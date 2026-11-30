@@ -77,8 +77,20 @@ export const IconDuplicates = (p) => <Svg {...p}><rect x="8.5" y="8.5" width="12
 export const IconSettings = (p) => <Svg {...p}><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></Svg>
 export const IconAdmin = (p) => <Svg {...p}><rect x="3" y="4" width="18" height="12" /><path d="M8 20h8M12 16v4M7 8h4M7 11h7" /></Svg>
 
+// Navigation en espaces (ADR-0027) : rail, palette, épinglés et récents.
+export const IconSearch = (p) => <Svg {...p}><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></Svg>
+export const IconPlus = (p) => <Svg {...p}><path d="M12 5v14M5 12h14" /></Svg>
+export const IconKey = (p) => <Svg {...p}><circle cx="8" cy="15" r="4" /><path d="m11 12 8.5-8.5M16.5 6.5l2.5 2.5M14.5 8.5l2 2" /></Svg>
+export const IconPin = (p) => <Svg {...p}><path d="M9 3.5h6l-1 5.5 3 3H7l3-3-1-5.5ZM12 12v8.5" /></Svg>
+export const IconClock = (p) => <Svg {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></Svg>
+export const IconLayers = (p) => <Svg {...p}><path d="M12 3 2.5 8 12 13l9.5-5L12 3Z" /><path d="m2.5 12 9.5 5 9.5-5M2.5 16l9.5 5 9.5-5" /></Svg>
+export const IconAssist = (p) => <Svg {...p}><path d="M12 2.5 15.5 6 12 9.5 8.5 6Z" /><path d="M6 12.5 9.5 16 6 19.5 2.5 16Z" /><path d="M18 12.5 21.5 16 18 19.5 14.5 16Z" /></Svg>
+export const IconCollapse = (p) => <Svg size={15} {...p}><path d="m11 7-5 5 5 5M18 7l-5 5 5 5" /></Svg>
+
 /** Icône de chaque entrée de section (Paramétrage, Administration) du registre. */
 export const SECTION_ICONS = {
+  preferences: IconPreferences,
+  tokens: IconKey,
   categories: IconTag,
   naming: IconNaming,
   discovery: IconRadar,
@@ -107,3 +119,16 @@ export const MODULE_ICONS = {
   'regulatory-notifications': IconDeclaration,
   project: IconProject,
 }
+
+/** Icône de chaque espace du rail (modules/registry.js, SPACES). */
+export const SPACE_ICONS = {
+  pilotage: IconConsole,
+  practices: IconLayers,
+  projects: IconProject,
+  compliance: IconCompliance,
+  assistance: IconAssist,
+  settings: IconSettings,
+}
+
+/** Toutes les icônes d'entrée, par clé : modules, sections, Pilotage. */
+export const NAV_ICONS = { console: IconConsole, report: IconReport, ...SECTION_ICONS, ...MODULE_ICONS }

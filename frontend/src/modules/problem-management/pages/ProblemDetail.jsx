@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { noteVisit } from '../../../core/navMemory'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { api, getUser } from '../../../api'
 import FiveWhys from '../components/FiveWhys'
@@ -117,6 +118,8 @@ export default function ProblemDetail() {
   const load = () => api.problems.get(id).then(setP).catch(e => setError(e.message))
   // Une autre fiche (lien suivi depuis l'onglet Liens) s'ouvre sur ses Informations.
   useEffect(() => { setTab('infos'); load() }, [id])
+  // NAV-06 : la fiche ouverte passe en tête des récents de l'espace Pilotage.
+  useEffect(() => { if (p) noteVisit({ href: `/problems/${p.id}`, reference: p.reference, title: p.title }) }, [p?.id])
   if (error) return <div className="error">{error}</div>
   if (!p) return <p>Chargement…</p>
   // PER-06 : qualifier le problème revient au gestionnaire de son périmètre (le rôle AD tant que la liste manque).

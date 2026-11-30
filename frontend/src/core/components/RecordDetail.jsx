@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { noteVisit } from '../navMemory'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getUser } from '../../api'
 import RecordForm, { toForm, toPayload } from './RecordForm'
@@ -105,6 +106,8 @@ export default function RecordDetail({ config, children, tab }) {
   const load = () => config.api.get(id).then(x => { setR(x); setVersion(v => v + 1) }).catch(e => setError(e.message))
   // Une autre fiche (lien suivi depuis l'onglet Liens) s'ouvre sur ses Informations.
   useEffect(() => { setCurrent('infos'); load() }, [id])
+  // NAV-06 : la fiche ouverte passe en tête des récents de l'espace Pilotage.
+  useEffect(() => { if (r) noteVisit({ href: `${config.basePath}/${r.id}`, reference: r.reference, title: r.title }) }, [r?.id])
   if (error) return <div className="error">{error}</div>
   if (!r) return <p>Chargement…</p>
 

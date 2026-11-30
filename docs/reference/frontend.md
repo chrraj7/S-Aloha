@@ -22,8 +22,12 @@ frontend/
     │   ├── fields.js             # champs communs (titre, description, responsable AD), formats de date
     │   ├── features.js           # fonctionnalités optionnelles activées (GET /api/features), useFeatures, OPT-04
     │   ├── itemTypes.js          # types reliables → libellé et page (miroir de ItemLinks côté API)
+    │   ├── navigation.js         # arbre de la navigation : espaces visibles, entrée active, palette (NAV-01 à NAV-05)
+    │   ├── navMemory.js          # épinglés et récents, dans le navigateur (NAV-06)
+    │   ├── useNavCounters.js     # compteurs des files (GET /api/console/counters, NAV-04)
     │   ├── components/
-    │   │   ├── Layout.jsx        # sidebar (desktop) / tiroir (mobile), construite depuis le registre
+    │   │   ├── Layout.jsx        # rail d'espaces et panneau (bureau) / tiroir (mobile), depuis le registre (ADR-0027)
+    │   │   ├── CommandPalette.jsx # palette « Aller à » (Ctrl K) : pages, récents, créations, fiche par référence
     │   │   ├── ThemeToggle.jsx   # bascule clair / sombre
     │   │   ├── icons.jsx         # icônes SVG en ligne
     │   │   ├── DirectoryPicker.jsx # recherche dans l'annuaire AD (utilisateur ou groupe)
@@ -40,14 +44,14 @@ frontend/
     │   └── pages/
     │       ├── Login.jsx         # panneau de marque (fonctionnalités : FEATURES), formulaire AD
     │       ├── Console.jsx       # « Ma console », orientée action
-    │       ├── Preferences.jsx   # préférences de notification par courriel (SOC-22)
+    │       ├── Preferences.jsx   # préférences de notification par courriel (SOC-22) ; AccessTokensPage (jetons d'accès, MCP-03)
     │       ├── SearchIndexAdmin.jsx # état et reconstruction de l'index de recherche (Admin)
     │       ├── admin/            # Perimeters, PerimeterDetail, Users, PlatformSettings, Health, AuditLog, Duplicates
     │       ├── settings/         # Categories
     │       ├── Reporting.jsx     # tableau de bord à onglets, filtres période et service, exports
     │       └── reporting/        # un composant par onglet, charts.jsx (graphiques SVG), exportCsv.js
     └── modules/
-        ├── registry.js           # registre des processus ITIL — source unique de la navigation
+        ├── registry.js           # espaces, modules, sections, Assistance, créations — source unique de la navigation
         ├── problem-management/
         │   ├── components/       # FiveWhys, Ishikawa, FtaTree
         │   └── pages/            # Problems, ProblemDetail (onglets), Actions
@@ -100,11 +104,11 @@ sauf le registre `modules/registry.js` (lu par `Layout`).
 
 ## Routes
 
-| Route | Page | Section de navigation |
+| Route | Page | Place dans la navigation (espace › entrée) |
 |---|---|---|
 | `/login` | `core/pages/Login` | — (publique) |
-| `/` | `core/pages/Console` | Pilotage |
-| `/reports` | `core/pages/Reporting` | Pilotage |
+| `/` | `core/pages/Console` | Pilotage › Ma console |
+| `/reports` | `core/pages/Reporting` | Pilotage › Reporting |
 | `/problems` | `modules/problem-management/pages/Problems` | Pratiques › Problèmes |
 | `/problems/:id` | `modules/problem-management/pages/ProblemDetail` | Pratiques › Problèmes |
 | `/actions` | `modules/problem-management/pages/Actions` | Pratiques › Problèmes |
@@ -113,67 +117,92 @@ sauf le registre `modules/registry.js` (lu par `Layout`).
 | `/changes`, `/changes/schedule`, `/changes/models`, `/changes/:id` | `modules/change-enablement/pages/*` (registre, calendrier, modèles standard `StandardChanges`, fiche) | Pratiques › Changements |
 | `/configuration`, `/configuration/:id` | `modules/service-configuration-management/pages/ConfigurationItems`, `ConfigurationItemDetail` | Pratiques › Configuration |
 | `/configuration/inventory` | `modules/service-configuration-management/pages/Inventory` | Pratiques › Configuration › Inventaire |
-| `/configuration/staging`, `/configuration/staging/:id` | `modules/service-configuration-management/pages/Staging`, `StagingAsset` | Pratiques › Configuration › Sas de staging (Manager, Admin) |
+| `/configuration/staging`, `/configuration/staging/:id` | `modules/service-configuration-management/pages/Staging`, `StagingAsset` | Pratiques › Configuration › Sas de staging (gestionnaires) |
+| `/configuration/assisted` | `modules/service-configuration-management/pages/AssistedCmdb` | Pratiques › Configuration › CMDB assistée (gestionnaires, fonctionnalité activée) ; aussi Assistance › CMDB assistée |
 | `/services`, `/services/:id`, `/agreements`, `/agreements/:id` | `modules/service-level-management/pages/*` | Pratiques › Niveaux de service |
 | `/knowledge`, `/knowledge/:id` | `modules/knowledge-management/pages/*` | Pratiques › Connaissances |
-| `/improvements`, `/improvements/:id` | `modules/continual-improvement/pages/*` | Pratiques › Amélioration (CSI) |
-| `/assessments`, `/assessments/:id` | `modules/compliance-assessment/pages/Assessments`, `AssessmentDetail` | Conformité & réglementation › NIS 2 |
-| `/regulatory-notifications`, `/regulatory-notifications/:id` | `modules/regulatory-notifications/pages/Declarations`, `DeclarationDetail` | Conformité & réglementation › Déclarations |
+| `/improvements`, `/improvements/:id` | `modules/continual-improvement/pages/*` | Pratiques › Amélioration continue |
+| `/assessments`, `/assessments/:id` | `modules/compliance-assessment/pages/Assessments`, `AssessmentDetail` | Conformité › Évaluations |
+| `/regulatory-notifications`, `/regulatory-notifications/:id` | `modules/regulatory-notifications/pages/Declarations`, `DeclarationDetail` | Conformité › Déclarations |
 | `/projects`, `/projects/:id` | `modules/project-management/pages/Projects`, `ProjectDetail` | Projets › Projets |
-| `/admin/perimeters`, `/admin/perimeters/:id` | `core/pages/admin/Perimeters`, `PerimeterDetail` | Administration › Périmètres (Admin) |
-| `/preferences` | `core/pages/Preferences` | Mes préférences : notifications par courriel (SOC-22), icône sous l'utilisateur dans la barre latérale |
-| `/admin/search` | `core/pages/SearchIndexAdmin` | Administration › Index de recherche (Admin) |
-| `/admin/users`, `/admin/platform`, `/admin/features`, `/admin/health`, `/admin/audit`, `/admin/duplicates` | `core/pages/admin/Users`, `PlatformSettings`, `OptionalFeatures` (avec `TriageSettings` : réglages et mesure du tri, TRI-10, TRI-13 ; `AssistedCmdbSettings` : de la CMDB assistée, CMA-10, CMA-12), `Health`, `AuditLog`, `Duplicates` | Administration › Utilisateurs et rôles, Messagerie et stockage, Fonctionnalités optionnelles, Santé, Journal d'audit, Nettoyage des doublons (Admin) |
-| `/settings/categories` | `core/pages/settings/Categories` | Paramétrage › Catégories d'incident et de problème (Manager, Admin) |
-| `/settings/discovery` | `modules/service-configuration-management/pages/DiscoverySettings` | Paramétrage › Découverte du réseau (Manager, Admin) ; onglets `?tab=` : tâches, identifiants, fins de support, clés et certificats, constructeurs (OUI) |
-| `/settings/nis2` | `modules/compliance-assessment/pages/ReferentialSettings` | Paramétrage › Référentiel NIS 2 (Admin) |
+| `/preferences` | `core/pages/Preferences` | Réglages › Mon compte › Préférences : notifications par courriel (SOC-22) ; aussi le menu du compte du rail |
+| `/preferences/tokens` | `core/pages/Preferences` (`AccessTokensPage`, avec `AccessTokens`) | Réglages › Mon compte › Jetons d'accès (serveur MCP activé, MCP-03) ; aussi Assistance › Serveur MCP |
+| `/settings/categories` | `core/pages/settings/Categories` | Réglages › Paramétrage › Catégories d'incident et de problème (gestionnaires) |
+| `/settings/naming` | `modules/service-configuration-management/pages/AssistedCmdb` (`NamingConventions`) | Réglages › Paramétrage › Convention de nommage (gestionnaires, CMDB assistée activée) |
+| `/settings/discovery` | `modules/service-configuration-management/pages/DiscoverySettings` | Réglages › Paramétrage › Découverte du réseau (gestionnaires) ; onglets `?tab=` : tâches, identifiants, fins de support, clés et certificats, constructeurs (OUI) |
+| `/settings/nis2` | `modules/compliance-assessment/pages/ReferentialSettings` | Réglages › Paramétrage › Référentiel NIS 2 (Admin) |
+| `/admin/perimeters`, `/admin/perimeters/:id` | `core/pages/admin/Perimeters`, `PerimeterDetail` | Réglages › Administration › Accès › Périmètres (Admin) |
+| `/admin/search` | `core/pages/SearchIndexAdmin` | Réglages › Administration › Plateforme › Index de recherche (Admin) |
+| `/admin/users`, `/admin/platform`, `/admin/features`, `/admin/health`, `/admin/audit`, `/admin/duplicates` | `core/pages/admin/Users`, `PlatformSettings`, `OptionalFeatures` (avec `TriageSettings` : réglages et mesure du tri, TRI-10, TRI-13 ; `AssistedCmdbSettings` : de la CMDB assistée, CMA-10, CMA-12 ; une carte par fonctionnalité, d'ancre `#<clé>`), `Health`, `AuditLog`, `Duplicates` | Réglages › Administration › Utilisateurs et rôles, Fonctionnalités optionnelles, Messagerie et stockage, Santé, Journal d'audit, Nettoyage des doublons (Admin) |
 
 Toutes les routes sauf `/login` passent par `Private` (jeton présent) et sont rendues dans
 `Layout`. Les droits réels sont contrôlés par l'API.
 
+Un registre commun (`RecordList`) et le registre des problèmes ouvrent leur formulaire de
+création quand l'adresse porte `?nouveau=1` et que l'utilisateur peut créer (NAV-05).
+
 ## Registre des modules
 
-`frontend/src/modules/registry.js` exporte :
+`frontend/src/modules/registry.js` est la **source unique de la navigation**
+([ADR-0027](../decisions/adr-0027-navigation-en-espaces.md)). Il exporte :
 
-- `GROUPS` — les groupes de modules, dans l'ordre de la barre latérale : **Pratiques**
-  (`id: 'practices'`, les pratiques ITIL), **Projets** (`id: 'projects'`, `tone: 'projects'`)
-  et **Conformité & réglementation**
-  (`id: 'compliance'`, `tone: 'compliance'`, obligations hors ITIL : NIS 2, et demain les
-  déclarations réglementaires). Un groupe sans module visible n'est pas affiché ;
+- `SPACES` — les espaces du rail, dans l'ordre : **Pilotage**, **Pratiques**, **Projets**
+  (`tone: 'projects'`), **Conformité** (`tone: 'compliance'`), **Assistance**
+  (`tone: 'assist'`) et **Réglages** (`bottom: true`, au pied du rail) ; chacun avec un
+  `label` et une `description` (menu volant du rail seul) ;
+- `PILOTAGE` — Ma console (`/`, `end: true` : elle ne couvre que `/`) et Reporting ;
+- `GROUPS` — les groupes de modules : **Pratiques** (`id: 'practices'`), **Projets**
+  (`id: 'projects'`) et **Conformité** (`id: 'compliance'`, obligations hors ITIL : NIS 2,
+  déclarations réglementaires, demain les référentiels importés) ;
 - `MODULES` — les modules, dans l'ordre du cycle de vie pour les pratiques : `id`, `label`,
   `description`, `status` (`active` | `soon`), `group` (clé de `GROUPS` ; absent,
-  `'practices'`, lu par `groupOf(module)`) et, pour un module actif, `href`
-  (point d'entrée), `routes` (préfixes d'URL qui l'activent dans la navigation), `pages`
-  (sous-entrées affichées quand le module est ouvert, facultatives ; quand une sous-page en
-  prolonge une autre — `/changes/schedule` sous `/changes` — la correspondance exacte l'emporte,
-  puis le préfixe le plus long : la fiche `/configuration/staging/3` active « Sas de staging »,
-  pas le registre `/configuration`) ;
-- `SECTIONS` — les sections de menu après les groupes de modules : **Paramétrage**
+  `'practices'`, lu par `groupOf(module)`), `assisted` (clé de la fonctionnalité assistée qui
+  alimente l'entrée : pastille « Assisté ») et, pour un module actif, `href` (point d'entrée),
+  `routes` (préfixes d'URL qui l'activent) et `pages` (sous-entrées, toujours visibles dans
+  le panneau). Une sous-entrée : `{ href, label, short?, roles?, feature?, counter?, assisted? }` ;
+  `short` est le libellé affiché dans le panneau (« Registre »), `label` reste son nom
+  accessible ; `counter` est la clé d'un compteur de file (`staging`, `assistedCmdb`,
+  NAV-04) ;
+- `SECTIONS` — les sections de l'espace Réglages : **Mon compte** (`id: 'account'`, tous :
+  Préférences, Jetons d'accès si le serveur MCP est activé), **Paramétrage**
   (`id: 'settings'`, `roles: ['Manager','Admin']`) et **Administration**
-  (`id: 'administration'`, `roles: ['Admin']`), chacune avec ses `entries`. Une entrée :
-  `{ href, label, description, icon, roles?, feature? }`, où `icon` est une clé de `SECTION_ICONS`
-  **propre à l'entrée** (`'categories'`, `'discovery'`, `'users'`, `'health'`…) : deux
-  entrées ne partagent jamais une icône, sans quoi on ne les distingue plus dans le rail
-  (vérifié par `Layout.rail.test.jsx`, modules compris). Une section n'est affichée que si au moins une de ses
-  entrées est visible pour le rôle (pas de section vide, vérifié par
-  `Layout.sections.test.jsx` sur le registre réel). Le titre de la section
-  Administration porte un marqueur ambre (`.nav-section.admin`) ;
-- `roles` (section, module ou sous-entrée, facultatif) : rôles qui voient l'entrée ; absent, tous.
-  `visibleFor(entry, role, features)` décide (une entrée qui porte `feature` exige en plus que cette
-  fonctionnalité optionnelle soit activée, OPT-04) ; la barre latérale masque les entrées réservées (l'API
-  reste seule juge des droits). Les sous-entrées de module et la section Paramétrage reçoivent le
-  **rôle de gestionnaire** (`useManagesPerimeter`) et non le rôle AD : « Manager » pour l'Admin ou
-  le gestionnaire d'au moins un périmètre, « User » sinon, le rôle AD tant que la liste n'est pas
-  chargée (ADR-0014 D4, PER-03 ; vérifié par `Layout.perimeter.test.jsx`) ;
+  (`id: 'administration'`, `roles: ['Admin']`, `tone: 'admin'`). Une entrée :
+  `{ href, label, description, icon, roles?, feature?, group?, assisted? }`, où `icon` est une
+  clé de `SECTION_ICONS` **propre à l'entrée** : deux entrées de `PILOTAGE`, `MODULES` et
+  `SECTIONS` ne partagent jamais une icône (vérifié par `Layout.rail.test.jsx`) ; `group`
+  range les entrées d'Administration sous un sous-titre (Accès, Plateforme, Traçabilité et
+  données) ;
+- `ASSISTANCE` — l'espace Assistance : une section par fonctionnalité assistée (`feature`),
+  avec ses raccourcis vers des pages qui existent ailleurs (NAV-07) ;
+- `CREATIONS` — les créations de « + Nouveau » et de la palette, vers `…?nouveau=1` (NAV-05) ;
+- `roles` (section, module, sous-entrée, création ; facultatif) : rôles qui voient l'entrée ;
+  absent, tous. `visibleFor(entry, role, features)` décide (une entrée qui porte `feature`
+  exige en plus que cette fonctionnalité optionnelle soit activée, OPT-04) ; la navigation
+  masque les entrées réservées (l'API reste seule juge des droits). Toute la navigation reçoit
+  le **rôle de gestionnaire** (`useManagesPerimeter`) et non le rôle AD : « Admin » pour
+  l'Admin, « Manager » pour le gestionnaire d'au moins un périmètre, « User » sinon, le rôle
+  AD tant que la liste n'est pas chargée (ADR-0014 D4, PER-03 ; vérifié par
+  `Layout.perimeter.test.jsx`).
+
+`frontend/src/core/navigation.js` en tire ce que montrent le rail, le panneau, le tiroir et
+la palette : `navTree(role, features)` (espaces visibles, avec leurs blocs et leurs entrées ;
+un espace ou une section sans entrée visible n'apparaît pas), `activeIn(space, location)`
+(l'entrée et la sous-entrée actives), `homeSpace(tree, location)` (l'espace de la page
+ouverte), `destinations(tree)` (les pages de la palette) et `creationsFor(role, features)`.
+Ces fonctions sont vérifiées par `core/navigation.test.js`.
 
 **Sous-entrée filtrée** : un `href` peut porter un filtre de registre
 (`/problems?status=Erreur+connue`) ; la page lit ce filtre dans l'URL et adapte son titre.
 Le filtre s'encode avec `URLSearchParams` **des deux côtés** (registre et page) : l'espace
 devient « + », sinon les URL ne se comparent pas.
 
-**Sous-entrée active** : correspondance de l'URL complète (chemin et filtre), puis du
-chemin, puis du préfixe. Les sous-entrées sont des `Link` (et non des `NavLink`, qui ne
-compare que le chemin) ; l'entrée active porte `aria-current="page"`.
+**Entrée active** (une seule par espace) : l'URL complète (chemin, filtre et ancre), puis le
+chemin et le filtre, puis le chemin, puis le préfixe le plus long — la fiche `/problems/12`
+active le registre, la fiche `/configuration/staging/3` active « Sas de staging », pas le
+registre `/configuration`. Une adresse à filtre ou à ancre ne vaut que pour elle-même
+(« Déclarer un incident » n'est pas actif sur une fiche d'incident). Les entrées sont des
+`Link` (et non des `NavLink`, qui ne compare que le chemin) ; l'entrée active porte
+`aria-current="page"`.
 
 Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 
@@ -194,44 +223,54 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 > **dérive du [référentiel fonctionnel](processus/readme.md)**. Chaque entrée ci-dessous
 > renvoie à la règle qui la justifie ; une entrée 🔜 apparaît dans le menu **quand sa
 > règle est implémentée**, jamais avant (pas de page vide). Le registre
-> `frontend/src/modules/registry.js` reste la source unique du menu.
+> `frontend/src/modules/registry.js` reste la source unique du menu
+> ([ADR-0027](../decisions/adr-0027-navigation-en-espaces.md)).
 
 ### Principes
 
+- **Des espaces, pas une liste.** Un **rail** de 64 px, toujours visible, porte les espaces :
+  **Pilotage**, **Pratiques**, **Projets**, **Conformité**, **Assistance** (dès qu'une
+  fonctionnalité assistée est activée) et, au pied, **Réglages**. Un **panneau** de 216 px
+  montre l'arbre de l'espace affiché. La liste ne dépasse donc plus l'écran, pour aucun rôle.
 - **Ordre du cycle de vie du service** pour les pratiques (incidents → demandes →
   problèmes → changements → configuration → niveaux de service → connaissances →
-  amélioration), comme aujourd'hui.
+  amélioration continue).
 - Chaque pratique ouvre sur son **registre** ; les sous-entrées sont les autres **objets**
-  de la pratique (§ 3 de son document) et ses **vues** (calendrier, impact).
-- **Six sections**, dans cet ordre : **Pilotage** (tous), **Pratiques** (tous, les
-  8 pratiques ITIL seulement), **Projets** (tous), **Conformité & réglementation** (tous),
-  **Paramétrage** (Manager, Admin) et **Administration** (Admin seul).
+  de la pratique (§ 3 de son document) et ses **vues** (calendrier, impact). Dans le panneau,
+  elles sont **toujours visibles**, en pastilles sous leur module.
 - **Projets** = la conduite des projets de la DSI ([gestion de projet](processus/gestion-de-projet.md)) :
-  une démarche bornée dans le temps, pas une pratique de service ; la mettre à part garde
-  aux Pratiques l'ordre du cycle de vie du service.
-- **Conformité & réglementation** = les **obligations réglementaires** qui ne relèvent
-  pas d'une pratique ITIL (NIS 2, déclarations réglementaires…). Les mêler aux pratiques
-  surchargerait la liste et brouillerait l'ordre du cycle de vie. Un futur module
-  réglementaire y déclare `group: 'compliance'` dans le registre.
-- **Sections repliables** : Pratiques, Projets, Conformité & réglementation, Paramétrage et
-  Administration ont un titre-bouton (`aria-expanded`, chevron) ; Pilotage ne se replie
-  pas. Le choix est mémorisé dans le navigateur (`localStorage`, clé
-  `s-aloha-nav-collapsed` ; confort seulement, sans échec si le stockage est bloqué) et
-  partagé par la barre latérale et le tiroir mobile. La section qui contient la **page
-  ouverte reste toujours dépliée** : on ne cache jamais où l'on se trouve.
-- Un **titre de section long** passe à la ligne au lieu d'être tronqué, dans la barre
-  latérale comme dans le tiroir mobile.
-- **Paramétrage** = le **fonctionnement des pratiques** : catalogues, modèles, périodes,
-  référentiels qui règlent la façon dont une pratique s'exerce. Délégable aux
-  gestionnaires. **Administration** = la **plateforme** elle-même : accès et rôles,
-  sécurité, santé, traçabilité. Admin seul.
-- Une **file de travail** (brouillons à publier, CI à vérifier) n'est pas du paramétrage :
-  elle reste une sous-entrée de sa pratique, éventuellement réservée par `roles`.
-- Une section n'apparaît que si elle a **au moins une entrée visible** pour le rôle : pas de
-  section vide (registre `SECTIONS`, champ `roles` des sections et des entrées).
+  une démarche bornée dans le temps, pas une pratique de service.
+- **Conformité** = les **obligations réglementaires** qui ne relèvent pas d'une pratique ITIL
+  (évaluations NIS 2, déclarations réglementaires, demain les référentiels importés). Un
+  futur module réglementaire y déclare `group: 'compliance'` dans le registre.
+- **Réglages** réunit **Mon compte** (tous), **Paramétrage** (le fonctionnement des pratiques :
+  catalogues, modèles, périodes, référentiels ; délégable aux gestionnaires) et
+  **Administration** (la plateforme elle-même : accès et rôles, sécurité, santé, traçabilité ;
+  Admin seul). « Faire » et « régler » ne se côtoient plus.
+- **Assistance** réunit les raccourcis des trois fonctionnalités assistées (tri assisté,
+  CMDB assistée, serveur MCP) vers des pages qui existent ailleurs : c'est leur vitrine dans
+  la navigation, jamais une page vide.
+- Une **file de travail** (brouillons à publier, CI à vérifier, sas de staging) n'est pas du
+  paramétrage : elle reste une sous-entrée de sa pratique, éventuellement réservée par `roles`,
+  et porte un **compteur**.
+- Une section ou un espace n'apparaît que s'il a **au moins une entrée visible** pour le rôle
+  (pas de section vide).
 - Ce qui est **propre à un enregistrement** (historique, commentaires, liens, impact) est un
   **onglet de sa fiche**, pas une entrée de menu.
-- **Pilotage** reste transverse à toutes les pratiques.
+
+### Règles de la navigation
+
+| Règle | Énoncé | Statut |
+|---|---|---|
+| NAV-01 | **Rail d'espaces** : marque (lien vers la console), « Aller à », « + Nouveau », puis Pilotage, Pratiques, Projets, Conformité, Assistance ; au pied, Réglages, la cloche (SOC-21) et le menu du compte. Un espace sans entrée visible pour le rôle n'apparaît pas ; l'espace de la page ouverte porte le liseré au dégradé de la marque | ✅ |
+| NAV-02 | **Panneau contextuel** : l'arbre de l'espace affiché, sous-entrées toujours visibles, une seule entrée active (`aria-current="page"`). L'espace affiché est celui de la page ouverte, ou celui choisi dans le rail tant qu'il contient la page ouverte ; un clic sur l'espace affiché, ou « Replier le panneau », laisse le rail seul (choix mémorisé dans le navigateur, clé `s-aloha-nav-rail`) ; le rail seul montre les entrées d'un espace dans un menu volant, au survol ou au focus | ✅ |
+| NAV-03 | **Palette « Aller à »** (Ctrl K, ⌘ K, ou la loupe du rail) : pages du menu visibles pour le rôle et les fonctionnalités, fiches récentes, créations permises ; une référence (`INC-2026-0007`, casse indifférente) ouvre sa fiche par `GET /api/links/resolve`, 404 hors de ses périmètres (PER-08). Flèches, Entrée, Échap ; fenêtre modale (`role="dialog"`, liste `listbox`) | ✅ |
+| NAV-04 | **Compteurs des files** : actifs du sas à traiter et propositions ouvertes de la CMDB assistée, à côté de leur entrée, par `GET /api/console/counters` (périmètres gérés seulement), relus en changeant de page au plus une fois par minute ; rien à zéro, rien pour qui ne gère aucun périmètre | ✅ |
+| NAV-05 | **« + Nouveau »** : créations courantes permises au rôle (incident, demande, problème, changement, CI, article, amélioration, projet ; évaluation pour les gestionnaires), vers le formulaire du registre par l'adresse `?nouveau=1` ; la pastille « Assisté » marque l'incident quand le tri est activé | ✅ |
+| NAV-06 | **Épinglés et récents** dans l'espace Pilotage : « Épingler la page ouverte » (page ou fiche, 8 au plus) ; les 5 dernières fiches ouvertes. Gardés dans le navigateur (`s-aloha-nav-pinned`, `s-aloha-nav-recent`), adresses internes seulement, sans échec si le stockage est bloqué | ✅ |
+| NAV-07 | **Espace Assistance** : une section par fonctionnalité assistée activée, des raccourcis vers des pages existantes (Déclarer un incident, Propositions à décider, Convention de nommage, Mes jetons d'accès ; pour l'Admin, la carte de la fonctionnalité). Ce n'est jamais l'espace de rattachement d'une page | ✅ |
+| NAV-08 | **Menu du compte** (avatar au pied du rail) : nom et rôle, Mes préférences, thème clair ou sombre, déconnexion, code source (AGPLv3) ; Échap ou un clic ailleurs le ferme. Le lien « Code source » reste aussi au pied du panneau | ✅ |
+| NAV-09 | **Tiroir mobile** (< 1024 px) : les espaces en rangée de boutons, le panneau dessous, puis le compte ; il se ferme en suivant un lien. La barre supérieure garde la loupe (palette), la cloche et la déconnexion | ✅ |
 
 ### Pilotage
 
@@ -239,7 +278,8 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 |---|---|---|---|
 | Ma console (filtre « Périmètre » dès que l'on en a plusieurs, PER-09) | Tous | [socle § 2](regles-metier.md#2-consoles-par-rôle) | ✅ |
 | Reporting : tableau de bord à onglets (synthèse, incidents, problèmes, changements et projets, conformité, configuration et inventaire), période, service, export CSV et PDF | Tous | [REP-01 à REP-53](reporting.md), [SOC-18, SOC-19](regles-metier.md#7-reporting) | ✅ |
-| Notifications : **cloche** au pied de la barre latérale (barre supérieure en mobile) avec compteur, pas une entrée de menu ; `core/components/NotificationBell.jsx` | Tous | [SOC-21](regles-metier.md#8-notifications) | ✅ |
+| Épinglés et récents | Tous | NAV-06 | ✅ |
+| Notifications : **cloche** au pied du rail (barre supérieure en mobile) avec compteur, pas une entrée de menu ; `core/components/NotificationBell.jsx` | Tous | [SOC-21](regles-metier.md#8-notifications) | ✅ |
 
 ### Pratiques
 
@@ -266,11 +306,11 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 | | SLA expirant : liste de la console (Relances, SLA en vigueur dont la fin de validité tombe dans les 30 jours) | Manager | SLM-24 | ✅ |
 | [Connaissances](processus/gestion-des-connaissances.md) | Base de connaissances, avec le bloc « Chercher d'abord » (recherche hybride) en tête du registre | Tous | KB-04, RAG-05 | ✅ |
 | | Brouillons à publier : bloc « Décisions » de la console (KB-21) ; fiche : onglet **Lecture** (Markdown, KB-10) et bloc « Cycle de l'article » (soumission, revue, archivage demandé, utilisation) | Manager, Admin (soumission : tous) | KB-21, KB-10, KB-17 | ✅ (console, fiche) / 🔜 (sous-entrée de menu) |
-| [Amélioration](processus/amelioration-continue.md) | Registre d'amélioration | Tous | CSI-01 | ✅ |
+| [Amélioration continue](processus/amelioration-continue.md) | Registre d'amélioration | Tous | CSI-01 | ✅ |
 
 ### Projets
 
-Section ouverte à **tous les rôles**, repère **vert** ; modules déclarés `group: 'projects'`.
+Espace ouvert à **tous les rôles**, repère **turquoise** ; modules déclarés `group: 'projects'`.
 
 | Module | Sous-entrée | Visible par | Règle | Statut |
 |---|---|---|---|---|
@@ -283,14 +323,14 @@ Risques, Incidents projet — puis **Liens** et **Historique**. Un composant ina
 d'onglet (PRJ-03). Le bouton de validation de fin d'étape n'apparaît que sur l'étape
 courante (PRJ-21).
 
-### Conformité & réglementation
+### Conformité
 
-Section ouverte à **tous les rôles**, repère **violet** ; elle ne contient que les modules
+Espace ouvert à **tous les rôles**, repère **violet** ; il ne contient que les modules
 déclarés `group: 'compliance'` dans le registre.
 
 | Module | Sous-entrée | Visible par | Règle | Statut |
 |---|---|---|---|---|
-| [NIS 2](processus/conformite-nis2.md) (page « Conformité NIS 2 ») | Registre des évaluations (« Évaluations ReCyF (ANSSI) ») ; fiche : Informations · Questionnaire · Synthèse · Liens | Tous | NIS-02, NIS-04, NIS-10 | ✅ |
+| [Évaluations](processus/conformite-nis2.md) (page « Conformité NIS 2 » ; registre commun des évaluations, qui accueillera les référentiels importés, F12) | Registre des évaluations (« Évaluations ReCyF (ANSSI) ») ; fiche : Informations · Questionnaire · Synthèse · Liens | Tous | NIS-02, NIS-04, NIS-10 | ✅ |
 | [Déclarations réglementaires](processus/declarations-reglementaires.md) (page « Déclarations réglementaires », `/regulatory-notifications`) | Registre (régime, incident, autorité, prochaine échéance en rouge si dépassée) ; fiche : contenu, envois, échéances et contenu envoyé · Liens · Commentaires · Historique | Tous (décisions : Manager) | DRG-01 à DRG-13 | ✅ |
 
 L'encadré « Déclarations réglementaires » et la qualification restent sur la **fiche d'un
@@ -298,11 +338,32 @@ incident cyber** (INC-41) : ce sont des éléments de l'incident, pas des entré
 La console des gestionnaires les reprend dans « Urgent » (incidents à qualifier, échéances
 proches ou dépassées).
 
+### Assistance
+
+Espace visible dès qu'une fonctionnalité assistée est activée (OPT-04), repère
+**turquoise cerclé** ; une section par fonctionnalité (NAV-07).
+
+| Section | Entrées | Visible par | Règle | Statut |
+|---|---|---|---|---|
+| Tri assisté des tickets | Déclarer un incident (`/incidents?nouveau=1`, suggestions à la saisie) ; Réglages et mesure (`/admin/features#assisted-ticket-triage`, Admin) | Tous ; Admin | [TRI-01 à TRI-14](tri-assiste-des-tickets.md) | ✅ |
+| CMDB assistée | Propositions à décider (`/configuration/assisted`, avec compteur) ; Convention de nommage ; Réglages et mesure (Admin) | Gestionnaires ; Admin | [CMA-01 à CMA-12](cmdb-assistee.md#3-règles) | ✅ |
+| Serveur MCP | Mes jetons d'accès (`/preferences/tokens`) ; Jetons de tous les comptes (`/admin/features#mcp-server`, Admin) | Tous ; Admin | [MCP-03, MCP-09](serveur-mcp.md) | ✅ |
+
+### Mon compte
+
+Section de l'espace Réglages, ouverte à **tous**.
+
+| Entrée | Contenu | Règle | Statut |
+|---|---|---|---|
+| Préférences (`/preferences`) | Notifications par courriel : aucun, immédiat, résumé quotidien | [SOC-22](regles-metier.md#8-notifications) | ✅ |
+| Jetons d'accès (`/preferences/tokens`), le serveur MCP activé ; pastille « Assisté » | Créer (nom, durée), lister, révoquer ; adresse du serveur à copier | [MCP-03](serveur-mcp.md) | ✅ |
+
 ### Paramétrage
 
-Section réservée aux **Manager et Admin** ; elle apparaît avec sa première entrée
-implémentée. Une entrée par objet de paramétrage, regroupées par pratique dans l'ordre du
-cycle de vie.
+Section de l'espace Réglages, réservée aux **gestionnaires** (rôle de gestionnaire d'un
+périmètre, ou Admin). Une entrée par objet de paramétrage, regroupées par pratique dans
+l'ordre du cycle de vie ; certains objets se règlent depuis leur pratique (indiqué dans le
+tableau).
 
 | Entrée | Visible par | Règle | Statut |
 |---|---|---|---|
@@ -313,23 +374,26 @@ cycle de vie.
 | Import des CI (CSV) : carte « Importer des CI (CSV) » du registre des CI | Admin | [CFG-30](processus/gestion-de-la-configuration.md) | ✅ |
 | Découverte du réseau (`/settings/discovery`) : tâches de scan (balayage IP, SNMP, Active Directory, SSH, Proxmox VE, vCenter, WinRM ; cible, port, identifiant, fréquence, fenêtre, lancement, dernier passage), identifiants du coffre (Admin : communautés SNMP v2c, utilisateurs SNMP v3, comptes SSH par mot de passe ou clé, jetons Proxmox, comptes vCenter et Windows ; secret jamais réaffiché), fins de support, clés d'hôte et certificats retenus (acceptation : Admin), constructeurs par préfixe MAC (import OUI : Admin) | Manager, Admin | [CFG-45 à CFG-57](processus/gestion-de-la-configuration.md) | ✅ |
 | Heures de service (calendriers) : champs d'ouverture et de fermeture de la fiche du service | Manager, Admin | [SLM-14](processus/gestion-des-niveaux-de-service.md) | ✅ |
-| Référentiel NIS 2 : structure embarquée et import du texte des exigences (`/settings/nis2`) | Admin | [NIS-20, NIS-21](processus/conformite-nis2.md) | ✅ |
+| Convention de nommage (`/settings/naming`), la CMDB assistée activée ; pastille « Assisté » | Manager, Admin | [CMA-04](cmdb-assistee.md#3-règles) | ✅ |
+| Référentiel NIS 2 : structure embarquée et import du texte des exigences (`/settings/nis2`) ; deviendra « Référentiels » (NIS 2 et référentiels importés) avec F12 | Admin | [NIS-20, NIS-21](processus/conformite-nis2.md) | ✅ |
 
 Le **catalogue des services** reste dans la pratique Niveaux de service : c'est un objet de
 la pratique, consulté par tous, pas un réglage.
 
-« Découverte du réseau » est la **première entrée ouverte aux gestionnaires** : la section
-Paramétrage apparaît pour eux, avec cette seule entrée (l'onglet du coffre y reste réservé à
-l'Admin) ; « Référentiel NIS 2 » reste à l'Admin.
-
+L'onglet du coffre de « Découverte du réseau » reste réservé à l'Admin, comme « Référentiel
+NIS 2 ». L'agent d'inventaire nomade (F13 phase 4) y ajoutera un onglet « Agents nomades »,
+sans entrée nouvelle.
 ### Administration
 
-Section réservée à l'**Admin** ; elle apparaît avec sa première entrée implémentée.
+Section de l'espace Réglages, réservée à l'**Admin**. Ses entrées sont rangées sous trois
+sous-titres (champ `group` du registre) : **Accès** (Utilisateurs et rôles, Périmètres),
+**Plateforme** (Fonctionnalités optionnelles, Messagerie et stockage, Index de recherche,
+Santé), **Traçabilité et données** (Journal d'audit, Nettoyage des doublons).
 
 | Entrée | Contenu | Règle | Statut |
 |---|---|---|---|
 | Utilisateurs et rôles (`/admin/users`) | Membres des groupes AD de rôle (annuaire), rôle effectif par périmètre et sa source, dernière connexion ; mapping groupes AD → rôles (lecture) ; affectations « sans accès » | [ADM-10 à ADM-13](administration.md) | ✅ |
-| Fonctionnalités optionnelles (`/admin/features`) | Tri assisté des tickets, CMDB assistée, serveur MCP : état (indisponible, coupée, activée), conteneur contrôlé, dépendances, activer ou couper avec confirmation ; une entrée de navigation qui porte `feature` n'apparaît qu'activée (`core/features.js`, lu à la connexion et à l'ouverture de la console) | [OPT-01 à OPT-04](fonctionnalites-optionnelles.md) | ✅ |
+| Fonctionnalités optionnelles (`/admin/features`) | Tri assisté des tickets, CMDB assistée, serveur MCP : état (indisponible, coupée, activée), conteneur contrôlé, dépendances, activer ou couper avec confirmation ; une carte par fonctionnalité, d'ancre `#<clé>` (cible des « Réglages et mesure » de l'Assistance) ; une entrée de navigation qui porte `feature` n'apparaît qu'activée (`core/features.js`, lu à la connexion et à l'ouverture de la console) | [OPT-01 à OPT-04](fonctionnalites-optionnelles.md) | ✅ |
 | Messagerie et stockage (`/admin/platform`) | SMTP (serveur, chiffrement, compte, expéditeur, adresse de l'interface, courriel d'essai) ; stockage S3 (adresse, bucket, clés, taille maximale, essai de dépôt) ; secrets jamais réaffichés | [ADM-60 à ADM-63](administration.md) | ✅ |
 | Santé (`/admin/health`) | Base, annuaire, embeddings, coffre, messagerie, stockage, tâches de fond, version déployée | [ADM-20, ADM-21](administration.md) | ✅ |
 | Journal d'audit (`/admin/audit`) | Journal global, filtrable par auteur, pratique, action, référence, période ; pages de 100 ; export CSV | [ADM-30, ADM-31](administration.md) | ✅ |
@@ -337,10 +401,8 @@ Section réservée à l'**Admin** ; elle apparaît avec sa première entrée imp
 | Périmètres | Périmètres (création, renommage, suppression douce, restauration, suppression définitive si rien n'y est rattaché), fiche avec compteurs par pratique et affectations d'utilisateurs ou de groupes AD (Manager, User) | [PER-01 à PER-12](perimetres.md) | ✅ |
 | Index de recherche | État du service d'embeddings et de l'index par source, reconstruction ; avis ambre si le service est injoignable | [RAG-08](recherche.md) | ✅ |
 
-« Index de recherche » est la **première entrée réelle** de la section : un Admin voit
-les six sections (Pilotage, Pratiques, Projets, Conformité & réglementation, Paramétrage,
-Administration), un Manager cinq (sans Administration), un User quatre (sans Paramétrage ni
-Administration).
+Dans l'espace Réglages, un Admin voit Mon compte, Paramétrage et Administration ; un
+gestionnaire, Mon compte et Paramétrage ; un User, Mon compte.
 
 ### Onglets communs des fiches
 
@@ -428,29 +490,35 @@ ligne des pages antérieures ; ne pas les utiliser dans du code nouveau.
 
 - **Angles adoucis** par les jetons `--radius-*` : badges et puces 3 px, boutons, champs et
   liens de navigation 6 px, cartes, tableaux et tuiles 10 px, fenêtres modales 14 px.
-- **Barre latérale** de 248 px sur `--bg-nav`, toujours sombre, en sections : *Pilotage*
-  (Console, Reporting), *Pratiques* (les pratiques ITIL), *Projets*, *Conformité &
-  réglementation*,
-  puis *Paramétrage* et *Administration* selon le rôle, **ancrées au pied de la liste**, à
-  l'écart du travail quotidien (§ Navigation cible). Le lien actif porte un fond bleu à 16 %
-  et un liseré au dégradé de la marque.
-- **Entrées compactes** (36 px) : icône et libellé seuls ; la description du registre
-  passe en infobulle. Les sous-entrées du module ouvert suivent un fil vertical aligné sur
-  l'icône. Seule la liste défile : marque et pied restent visibles.
-- **Pied** : avatar, nom et rôle, cloche, thème ; puis une rangée d'icônes (*Mes
-  préférences*, *Se déconnecter*, *Réduire le menu*) et le lien *Code source* (AGPLv3).
-- **Rail** (bureau seulement) : *Réduire le menu* ramène la barre à 64 px d'icônes,
-  choix mémorisé dans le navigateur (`localStorage`, clé `s-aloha-nav-rail` ; confort
-  seulement). Les libellés restent lus par les lecteurs d'écran ; les titres de section
-  deviennent un filet à losange, toutes sections dépliées. Au survol ou au focus, un **menu
-  volant** donne le libellé, la description et les sous-entrées ; *Paramétrage* et
-  *Administration* y tiennent chacune en une icône dont le menu volant liste les entrées.
-  Le tiroir mobile reste toujours déployé.
+- **Barre latérale** ([ADR-0027](../decisions/adr-0027-navigation-en-espaces.md)) sur
+  `--bg-nav`, toujours sombre : un **rail** de 64 px et un **panneau** de 216 px (280 px en
+  tout). Le rail porte la marque, la loupe de la palette, « + », les espaces (icônes de
+  20 px dans des boutons de 44 × 40 px), puis au pied Réglages, la cloche et l'avatar du
+  menu du compte. Le panneau porte la marque en texte (« S-Aloha », « Gestion des services
+  IT »), le titre de l'espace et « Replier le panneau », la liste de l'espace, puis le lien
+  *Code source* (AGPLv3). Seule la liste défile.
+- **Entrées compactes** (34 px) : icône de 18 px et libellé ; la description du registre
+  passe en infobulle. Le lien actif porte un fond bleu à 16 % et un liseré au dégradé de la
+  marque ; l'espace de la page ouverte porte le même liseré dans le rail.
+- **Sous-entrées en pastilles** (`.nav-chip`, 12,5 px) sous leur module, toujours visibles ;
+  la pastille active a un fond bleu et un soulignement bleu.
+- **Compteur** (`.nav-count`) : chiffre gras sur fond bleu à 22 %, à droite de l'entrée ;
+  **pastille « Assisté »** (`.nav-pill`) : capitales turquoise cerclées, sur l'entrée qu'une
+  fonctionnalité assistée activée alimente.
+- **Rail seul** (bureau) : panneau replié, choix mémorisé (`localStorage`, clé
+  `s-aloha-nav-rail` ; confort seulement). Au survol ou au focus d'un espace, un **menu
+  volant** (position fixe, jamais rogné) donne son nom, sa description et ses entrées. Les
+  menus « + Nouveau » et du compte s'ouvrent de même à droite du rail (`.popover`).
+- **Palette** (`.palette`) : fenêtre de 600 px au plus, au tiers haut de l'écran, sur un
+  voile `--bg-overlay` ; options groupées (Fiche, Récents, Aller à, Créer) sous un losange.
 - **Repères de section** : un **losange** devant le titre (le premier point de l'emblème) —
-  bleu pour Pilotage et les pratiques, **turquoise** pour Projets (`.nav-section.projects`),
-  **violet** pour Conformité & réglementation (`.nav-section.compliance`), **ambre** pour
-  Administration (`.nav-section.admin`). Le même losange, au ton de la liste, précède le
-  titre des listes de la console.
+  bleu pour Pilotage, les pratiques et Mon compte, **turquoise** pour Projets
+  (`.nav-section.projects`), **violet** pour Conformité (`.nav-section.compliance`),
+  **turquoise cerclé** pour les sections de l'Assistance (`.nav-section.assist`), **creux**
+  pour Paramétrage (`.nav-section.settings` : « régler » n'est pas « faire »), **ambre** pour
+  Administration (`.nav-section.admin`). Titres de section à 60 % d'opacité, au-dessus de
+  4,5:1 sur `--bg-nav`. Le même losange, au ton de la liste, précède le titre des listes de la
+  console.
 - **Le dégradé de la marque** est réservé à l'emblème, au liseré du lien actif et au
   soulignement de l'onglet actif (`--focus-line`) : il n'habille ni boutons ni fonds.
 - **Canevas** (`.bg-canvas`) : grille fine de 24 px et lueur bleue en coin, pour éviter un
@@ -488,7 +556,7 @@ ligne des pages antérieures ; ne pas les utiliser dans du code nouveau.
 ### Page de connexion
 
 - Le panneau de marque (gauche) ne liste pas les modules. De
-  haut en bas : marque, « Plateforme ITIL de la DSI », titre « Piloter le service IT, de
+  haut en bas : marque, « Gestion des services IT de la DSI », titre « Piloter le service IT, de
   l'incident à l'amélioration. », maxime malgache et sa
   traduction, explication du nom, puis « Ce que vous y faites » : quatre blocs de
   fonctionnalités (constante `FEATURES` de `Login.jsx`) : en tête les trois fonctionnalités
@@ -515,8 +583,8 @@ ligne des pages antérieures ; ne pas les utiliser dans du code nouveau.
 
 | Largeur | Comportement |
 |---|---|
-| ≥ 1024 px | sidebar fixe ; page de connexion avec panneau de marque |
-| < 1024 px | sidebar remplacée par une barre supérieure et un **tiroir** ; connexion compacte |
+| ≥ 1024 px | rail et panneau fixes (panneau repliable) ; page de connexion avec panneau de marque |
+| < 1024 px | barre latérale remplacée par une barre supérieure (menu, loupe, cloche, déconnexion) et un **tiroir** : espaces en boutons, panneau dessous (NAV-09) ; connexion compacte |
 | ≤ 640 px | grilles sur une colonne, tableaux défilants horizontalement |
 
 ## Session côté navigateur

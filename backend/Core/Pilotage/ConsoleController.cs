@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Auth;
 using SAloha.Api.Core.Data;
+using SAloha.Api.Core.Features;
 using SAloha.Api.Core.Perimeters;
 using SAloha.Api.Core.Records;
 using SAloha.Api.Modules.ChangeEnablement;
@@ -336,6 +337,32 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access) : Contro
                         MyAssignments = myAssignments, MySlaIncidents = mySla, MyProjectAlerts = myProjectAlerts,
                         MyChangeFollowUps = myFollowUps, MyIncidentFollowUps = myHeldLong, MyUnhelpfulArticles = myUnhelpful, MyFollowUpChecks = myFollowUpChecks,
                         MyCisToVerify = myToVerify, Management = management });
+    }
+
+    /// <summary>
+    /// NAV-04 : compteurs des files de travail que la navigation affiche à côté de leur entrée —
+    /// actifs du sas de staging à traiter (à rapprocher ou en conflit, CFG-40) et propositions
+    /// ouvertes de la CMDB assistée (CMA-03, la fonctionnalité activée). Comme la console
+    /// (ADR-0014 D4), ils ne portent que sur les périmètres dont l'utilisateur est gestionnaire ;
+    /// zéro pour qui n'en gère aucun. Deux comptages, sans liste : l'interface les relit en
+    /// changeant de page, au plus une fois par minute.
+    /// </summary>
+    [HttpGet("counters")]
+    public async Task<IActionResult> Counters([FromServices] IFeatureGate features)
+    {
+        var scope = await access.GetAsync();
+        var managed = scope.ManagedIds.ToList();
+        if (!scope.Global && managed.Count == 0) return Ok(new { Staging = 0, AssistedCmdb = 0 });
+        var all = scope.Global;
+        var staging = await db.DiscoveredAssets.AsNoTracking()
+            .CountAsync(a => Modules.ServiceConfigurationManagement.DiscoveredAsset.Open.Contains(a.Status) && (all || managed.Contains(a.PerimeterId)));
+        // Même file que GET /api/assisted-cmdb/proposals : propositions ouvertes sur un CI qui existe encore.
+        var assisted = await features.IsEnabledAsync(FeatureCatalog.AssistedCmdb, HttpContext.RequestAborted)
+            ? await db.Proposals.AsNoTracking()
+                .CountAsync(x => x.Feature == FeatureCatalog.AssistedCmdb && x.TargetType == "ci" && x.Status == Proposal.Open
+                                 && (all || managed.Contains(x.PerimeterId)) && db.ConfigurationItems.Any(c => c.Id == x.TargetId))
+            : 0;
+        return Ok(new { Staging = staging, AssistedCmdb = assisted });
     }
 
     /// <summary>Ligne de console désignant un enregistrement d'un processus.</summary>

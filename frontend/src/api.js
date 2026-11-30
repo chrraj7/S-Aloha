@@ -378,7 +378,9 @@ export const api = {
   links: {
     list: (type, id) => request(`/links?type=${type}&id=${id}`),
     create: (dto) => request('/links', { method: 'POST', body: JSON.stringify(dto) }),
-    remove: (id) => request('/links/' + id, { method: 'DELETE' })
+    remove: (id) => request('/links/' + id, { method: 'DELETE' }),
+    // NAV-03 : fiche désignée par sa référence (palette « Aller à »).
+    resolve: (reference) => request('/links/resolve?' + new URLSearchParams({ reference }))
   },
   search: {
     query: (q, types) => request('/search?' + new URLSearchParams({ q, ...(types ? { types } : {}) })),
@@ -386,7 +388,11 @@ export const api = {
     status: () => request('/search/status'),
     reindex: () => request('/search/reindex', { method: 'POST' })
   },
-  console: { get: (perimeter) => request('/console' + (perimeter ? '?perimeter=' + perimeter : '')) },
+  console: {
+    get: (perimeter) => request('/console' + (perimeter ? '?perimeter=' + perimeter : '')),
+    // NAV-04 : compteurs des files de la navigation.
+    counters: () => request('/console/counters'),
+  },
   directory: { search: (q) => request('/directory/search?q=' + encodeURIComponent(q)) },
   reports: {
     summary: () => request('/reports/summary'),

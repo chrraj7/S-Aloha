@@ -22,6 +22,9 @@ export default function Problems() {
   const [showForm, setShowForm] = useState(false)
   const [error, setError] = useState('')
   const nav = useNavigate()
+  // NAV-05 : « + Nouveau » ouvre le formulaire par l'adresse (`?nouveau=1`).
+  const asked = params.get('nouveau') === '1'
+  useEffect(() => { if (asked) setShowForm(true) }, [asked])
 
   const load = () => api.problems.list({ ...(status && { status }), ...(q && { q }) })
     .then(setItems).catch(e => setError(e.message))

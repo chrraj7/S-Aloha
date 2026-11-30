@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import RecordForm, { toForm, toPayload, applies } from './RecordForm'
 import StatusBadge from './StatusBadge'
 import PerimeterSelect from './PerimeterSelect'
@@ -60,6 +60,10 @@ export default function RecordList({ config, intro }) {
   // gère au moins un périmètre, pas selon le rôle AD.
   const manages = useManagesPerimeter()
   const canCreate = !config.noCreate && (!config.managerOnly || manages)
+  // NAV-05 : « + Nouveau » et l'Assistance ouvrent le formulaire par l'adresse (`?nouveau=1`).
+  const [params] = useSearchParams()
+  const asked = params.get('nouveau') === '1'
+  useEffect(() => { if (asked && canCreate) setShowForm(true) }, [asked, canCreate])
 
   const load = () => config.api.list({
     ...(status && { status }), ...(q && { q }), ...(mine && { owner: 'me' }),

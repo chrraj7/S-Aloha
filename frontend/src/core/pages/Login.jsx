@@ -50,7 +50,7 @@ export default function Login() {
 
         <div className="login-hero-body">
           <div className="login-message">
-            <p className="login-kicker">Plateforme ITIL de la DSI</p>
+            <p className="login-kicker">Gestion des services IT de la DSI</p>
             <h1>Piloter le service IT, de l'incident à l'amélioration.</h1>
             <p className="login-motto">
               <span lang="mg">« Ny fahaiza-manao ho amin'ny tolotra tsara kokoa. »</span>
@@ -82,7 +82,7 @@ export default function Login() {
             <div className="brand-mark large"><BrandMark size={40} /></div>
             <div>
               <p className="brand-name large">S-Aloha</p>
-              <p className="muted small">Plateforme ITIL</p>
+              <p className="muted small">Gestion des services IT</p>
             </div>
           </div>
           <div>
