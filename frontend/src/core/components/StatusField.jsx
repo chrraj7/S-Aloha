@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useId } from 'react'
 import { reachable } from '../useTransitions'
 
 /**
@@ -8,13 +8,14 @@ import { reachable } from '../useTransitions'
  * `statuses` : [{ value, manager? }] ; `reason`/`onReason` : motif d'un forçage.
  */
 export default function StatusField({ statuses, current, value, onChange, graph, isManager, isAdmin, disabled, reason, onReason }) {
+  const fid = useId() // libellés associés à leurs champs (accessibilité)
   const forced = s => !reachable(graph, current, s)
   const visible = statuses.filter(s => !forced(s.value) || isAdmin)
   return (
     <>
       <div className="field" style={{ maxWidth: 300 }}>
-        <label>Statut</label>
-        <select value={value} onChange={e => onChange(e.target.value)} disabled={disabled}>
+        <label htmlFor={fid + '-1'}>Statut</label>
+        <select id={fid + '-1'} value={value} onChange={e => onChange(e.target.value)} disabled={disabled}>
           {visible.map(s => (
             <option key={s.value} value={s.value} disabled={s.manager && !isManager && s.value !== current}>
               {s.value}{forced(s.value) ? ' (transition forcée)' : s.manager ? ' (gestionnaire)' : ''}
@@ -23,8 +24,8 @@ export default function StatusField({ statuses, current, value, onChange, graph,
       </div>
       {forced(value) && (
         <div className="field">
-          <label>Motif de la transition forcée *</label>
-          <input value={reason} onChange={e => onReason(e.target.value)}
+          <label htmlFor={fid + '-2'}>Motif de la transition forcée *</label>
+          <input id={fid + '-2'} value={reason} onChange={e => onReason(e.target.value)}
             placeholder="Obligatoire : tracé au journal d'audit" />
         </div>
       )}

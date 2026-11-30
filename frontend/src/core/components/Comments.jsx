@@ -35,7 +35,7 @@ export default function Comments({ type, id }) {
               <b>{c.authorDisplayName}</b> · {dateTimeFr(c.createdAt)}
               {c.visibility === 'Note' && <span className="badge t-wait">Note de travail</span>}
               {(isAdmin || c.author.toLowerCase() === me) &&
-                <button className="btn ghost small" style={{ marginLeft: 'auto' }} onClick={() => remove(c)} title="Retirer le commentaire">×</button>}
+                <button className="btn ghost small" style={{ marginLeft: 'auto' }} onClick={() => remove(c)} title="Retirer le commentaire" aria-label={`Retirer le commentaire de ${c.authorDisplayName}`}>×</button>}
             </div>
             <p className="comment-body">{c.body}</p>
           </li>))}

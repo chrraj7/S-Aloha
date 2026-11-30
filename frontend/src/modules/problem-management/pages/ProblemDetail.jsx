@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useId, useState } from 'react'
 import { noteVisit } from '../../../core/navMemory'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { api, getUser } from '../../../api'
@@ -161,6 +161,7 @@ export default function ProblemDetail() {
 }
 
 function Infos({ p, isManager, onSaved }) {
+  const fid = useId() // libellés associés à leurs champs (accessibilité)
   const graph = useTransitions(api.problems.transitions)
   const services = useServices() ?? []
   const categories = useCategories('problem')
@@ -187,49 +188,49 @@ function Infos({ p, isManager, onSaved }) {
   return (
     <div className="card">
       {msg && <div className="error" style={{ background: 'var(--blue-soft)', color: 'var(--navy)' }}>{msg}</div>}
-      <div className="field"><label>Titre</label>
-        <input value={f.title} onChange={set('title')} disabled={!isManager} /></div>
-      <div className="field"><label>Description</label>
-        <textarea rows={4} value={f.description} onChange={set('description')} disabled={!isManager} /></div>
+      <div className="field"><label htmlFor={fid + '-1'}>Titre</label>
+        <input id={fid + '-1'} value={f.title} onChange={set('title')} disabled={!isManager} /></div>
+      <div className="field"><label htmlFor={fid + '-2'}>Description</label>
+        <textarea id={fid + '-2'} rows={4} value={f.description} onChange={set('description')} disabled={!isManager} /></div>
       <div className="row3">
         <div><StatusField statuses={STATUSES.map(value => ({ value }))} current={p.status} value={f.status}
           onChange={status => setF({ ...f, status })} graph={graph} isManager={isManager}
           isAdmin={getUser()?.role === 'Admin'} disabled={!isManager} reason={reason} onReason={setReason} /></div>
-        <div className="field"><label>Impact</label>
-          <select value={f.impact} onChange={set('impact')} disabled={!isManager}>
+        <div className="field"><label htmlFor={fid + '-3'}>Impact</label>
+          <select id={fid + '-3'} value={f.impact} onChange={set('impact')} disabled={!isManager}>
             <option>Faible</option><option>Moyen</option><option>Élevé</option></select></div>
-        <div className="field"><label>Urgence</label>
-          <select value={f.urgency} onChange={set('urgency')} disabled={!isManager}>
+        <div className="field"><label htmlFor={fid + '-4'}>Urgence</label>
+          <select id={fid + '-4'} value={f.urgency} onChange={set('urgency')} disabled={!isManager}>
             <option>Faible</option><option>Moyenne</option><option>Élevée</option></select></div>
       </div>
       <div className="row2">
-        <div className="field"><label>Catégorie</label>
-          <CategoryInput categories={categories} value={f.category} onChange={set('category')} disabled={!isManager} /></div>
-        <div className="field"><label>Source</label>
-          <select value={f.source} onChange={set('source')} disabled={!isManager} aria-label="Source">
+        <div className="field"><label htmlFor={fid + '-5'}>Catégorie</label>
+          <CategoryInput id={fid + '-5'} categories={categories} value={f.category} onChange={set('category')} disabled={!isManager} /></div>
+        <div className="field"><label htmlFor={fid + '-6'}>Source</label>
+          <select id={fid + '-6'} value={f.source} onChange={set('source')} disabled={!isManager} aria-label="Source">
             <option value="Réactif">Réactif — issu d’incidents</option>
             <option value="Proactif">Proactif — tendance, analyse de risque</option>
           </select></div>
-        <div className="field"><label>Service affecté</label>
-          <ServiceSelect services={services} value={f.serviceId} onChange={set('serviceId')} disabled={!isManager}
+        <div className="field"><label htmlFor={fid + '-7'}>Service affecté</label>
+          <ServiceSelect id={fid + '-7'} services={services} value={f.serviceId} onChange={set('serviceId')} disabled={!isManager}
             legacy={!p.serviceId && p.affectedService} /></div>
       </div>
       <RecordForm fields={[OWNER]} form={f} onChange={patch => setF(prev => ({ ...prev, ...patch }))} disabled={!isManager} />
-      <div className="field"><label>Contournement (erreur connue)</label>
-        <textarea rows={2} value={f.knownErrorWorkaround} onChange={set('knownErrorWorkaround')} disabled={!isManager}
+      <div className="field"><label htmlFor={fid + '-8'}>Contournement (erreur connue)</label>
+        <textarea id={fid + '-8'} rows={2} value={f.knownErrorWorkaround} onChange={set('knownErrorWorkaround')} disabled={!isManager}
           placeholder="Solution de contournement documentée si le problème devient une erreur connue." /></div>
-      <div className="field"><label>Cause racine validée</label>
-        <textarea rows={2} value={f.rootCause} onChange={set('rootCause')} disabled={!isManager}
+      <div className="field"><label htmlFor={fid + '-9'}>Cause racine validée</label>
+        <textarea id={fid + '-9'} rows={2} value={f.rootCause} onChange={set('rootCause')} disabled={!isManager}
           placeholder="Renseignée à l'issue de l'analyse. Obligatoire pour résoudre." /></div>
       {/* PRB-10 : rouvrir un problème résolu ou clos exige un motif ; il reste affiché jusqu'à la résolution suivante. */}
       {((['Résolu', 'Clos'].includes(p.status) && f.status === 'En analyse') || p.reopenReason) && (
-        <div className="field"><label>Motif de réouverture{p.reopenReason ? '' : ' *'}</label>
-          <textarea rows={2} value={f.reopenReason} onChange={set('reopenReason')} disabled={!isManager}
+        <div className="field"><label htmlFor={fid + '-10'}>Motif de réouverture{p.reopenReason ? '' : ' *'}</label>
+          <textarea id={fid + '-10'} rows={2} value={f.reopenReason} onChange={set('reopenReason')} disabled={!isManager}
             placeholder="Récidive constatée, correctif inefficace…" /></div>
       )}
       {f.status === 'Clos' && (
-        <div className="field" style={{ maxWidth: 300 }}><label>Code de clôture *</label>
-          <select value={f.closureCode} onChange={set('closureCode')} disabled={!isManager}>
+        <div className="field" style={{ maxWidth: 300 }}><label htmlFor={fid + '-11'}>Code de clôture *</label>
+          <select id={fid + '-11'} value={f.closureCode} onChange={set('closureCode')} disabled={!isManager}>
             <option value="">—</option>
             {(p.status === 'Clos' ? CLOSURE_CODES : CLOSURE_FROM[p.status] ?? CLOSURE_CODES)
               .map(c => <option key={c}>{c}</option>)}
@@ -316,6 +317,7 @@ function Rca({ p, isManager, onSaved }) {
 }
 
 function ActionsTab({ p, isManager, onSaved }) {
+  const fid = useId() // libellés associés à leurs champs (accessibilité)
   const nav = useNavigate()
   const [deleting, setDeleting] = useState(null)
   const [showForm, setShowForm] = useState(false)
@@ -354,13 +356,13 @@ function ActionsTab({ p, isManager, onSaved }) {
 
       {showForm && (
         <div className="card" style={{ marginBottom: 20 }}>
-          <div className="field"><label>Titre</label>
-            <input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} /></div>
-          <div className="field"><label>Description</label>
-            <textarea rows={3} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} /></div>
-          <div className="field" style={{ maxWidth: 220 }}><label>Échéance</label>
-            <input type="date" value={f.dueDate} onChange={e => setF({ ...f, dueDate: e.target.value })} /></div>
-          <label>Matrice RACI</label>
+          <div className="field"><label htmlFor={fid + '-12'}>Titre</label>
+            <input id={fid + '-12'} value={f.title} onChange={e => setF({ ...f, title: e.target.value })} /></div>
+          <div className="field"><label htmlFor={fid + '-13'}>Description</label>
+            <textarea id={fid + '-13'} rows={3} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} /></div>
+          <div className="field" style={{ maxWidth: 220 }}><label htmlFor={fid + '-14'}>Échéance</label>
+            <input id={fid + '-14'} type="date" value={f.dueDate} onChange={e => setF({ ...f, dueDate: e.target.value })} /></div>
+          <span className="field-label">Matrice RACI</span>
           <RaciEditor value={f.raci} onChange={raci => setF({ ...f, raci })} />
           <button className="btn" style={{ marginTop: 14 }} onClick={submit} disabled={!f.title}>Créer l'action</button>
         </div>

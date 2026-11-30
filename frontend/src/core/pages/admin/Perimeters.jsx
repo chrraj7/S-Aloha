@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import { dateFr } from '../../fields'
@@ -8,6 +8,7 @@ import { dateFr } from '../../fields'
  * compris, grisés et restaurables —, création. La fiche porte le reste.
  */
 export default function Perimeters() {
+  const fid = useId() // libellés associés à leurs champs (accessibilité)
   const [list, setList] = useState(null)
   const [error, setError] = useState('')
   const [f, setF] = useState({ name: '', description: '' })
@@ -30,10 +31,10 @@ export default function Perimeters() {
       <div className="card" style={{ marginBottom: 20 }}>
         <h3 style={{ color: 'var(--navy)', marginBottom: 12 }}>Nouveau périmètre</h3>
         <div className="row2">
-          <div className="field"><label>Nom *</label>
-            <input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} placeholder="Ex. : Usine de Toamasina" /></div>
-          <div className="field"><label>Description</label>
-            <input value={f.description} onChange={e => setF({ ...f, description: e.target.value })} placeholder="Ex. : site de production" /></div>
+          <div className="field"><label htmlFor={fid + '-1'}>Nom *</label>
+            <input id={fid + '-1'} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} placeholder="Ex. : Usine de Toamasina" /></div>
+          <div className="field"><label htmlFor={fid + '-2'}>Description</label>
+            <input id={fid + '-2'} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} placeholder="Ex. : site de production" /></div>
         </div>
         <button className="btn" onClick={create} disabled={!f.name.trim()}>Créer</button>
       </div>

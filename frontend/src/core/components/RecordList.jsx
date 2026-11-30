@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useId, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import RecordForm, { toForm, toPayload, applies } from './RecordForm'
 import StatusBadge from './StatusBadge'
@@ -9,6 +9,7 @@ import TypingSuggestions from './TypingSuggestions'
 
 /** Formulaire de création : champs de la configuration, statut initial si le module le permet. */
 function NewRecord({ config, onCreated }) {
+  const fid = useId() // libellés associés à leurs champs (accessibilité)
   const [f, setF] = useState(() => ({ ...toForm(config.fields), status: '' }))
   const [perimeterId, setPerimeterId] = useState(null)
   const [error, setError] = useState('')
@@ -26,8 +27,8 @@ function NewRecord({ config, onCreated }) {
       {error && <div className="error">{error}</div>}
       <PerimeterSelect perimeters={perimeters} value={perimeterId} onChange={setPerimeterId} required />
       {config.statusAtCreation && (
-        <div className="field" style={{ maxWidth: 240 }}><label>Statut</label>
-          <select value={f.status} onChange={e => merge({ status: e.target.value })}>
+        <div className="field" style={{ maxWidth: 240 }}><label htmlFor={fid + '-1'}>Statut</label>
+          <select id={fid + '-1'} value={f.status} onChange={e => merge({ status: e.target.value })}>
             <option value="">{config.statusAtCreation}</option>
             {config.statuses.map(s => <option key={s.value}>{s.value}</option>)}
           </select></div>

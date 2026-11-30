@@ -474,7 +474,8 @@ tr.clickable { cursor: pointer; transition: background .15s; }
 tr.clickable:hover td { background: var(--bg-surface-hover); }
 
 /* ---- Formulaires ---- */
-label { display: block; font-weight: 500; font-size: var(--fs-sm); margin-bottom: 6px; color: var(--text-secondary); }
+/* Titre d'un groupe de contrôles (fenêtre horaire, case à cocher déjà libellée) : même aspect qu'un libellé. */
+label, .field-label { display: block; font-weight: 500; font-size: var(--fs-sm); margin-bottom: 6px; color: var(--text-secondary); }
 input, select, textarea {
   width: 100%; padding: 9px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
   font-size: 14px; background: var(--bg-surface); color: var(--text-primary); transition: border-color .15s, box-shadow .15s;

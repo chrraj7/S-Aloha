@@ -1,7 +1,8 @@
-import React from 'react'
+import React, { useId } from 'react'
 
 /** data = { problem: string, whys: string[], rootCause: string } */
 export default function FiveWhys({ data, onChange }) {
+  const fid = useId() // libellés associés à leurs champs (accessibilité)
   const whys = data.whys || ['']
   const set = (patch) => onChange({ ...data, ...patch })
   const setWhy = (i, v) => set({ whys: whys.map((w, idx) => idx === i ? v : w) })
@@ -9,8 +10,8 @@ export default function FiveWhys({ data, onChange }) {
   return (
     <div>
       <div className="field">
-        <label>Énoncé du problème</label>
-        <input value={data.problem || ''} onChange={e => set({ problem: e.target.value })}
+        <label htmlFor={fid + '-1'}>Énoncé du problème</label>
+        <input id={fid + '-1'} value={data.problem || ''} onChange={e => set({ problem: e.target.value })}
           placeholder="Que s'est-il passé, concrètement ?" />
       </div>
       <div className="why-chain">
@@ -20,8 +21,8 @@ export default function FiveWhys({ data, onChange }) {
             <div className="why-step">
               <div className="why-num">{i + 1}</div>
               <div className="why-body">
-                <label>Pourquoi ?</label>
-                <input value={w} onChange={e => setWhy(i, e.target.value)}
+                <label htmlFor={fid + '-pourquoi-' + i}>Pourquoi ? (niveau {i + 1})</label>
+                <input id={fid + '-pourquoi-' + i} value={w} onChange={e => setWhy(i, e.target.value)}
                   placeholder={'Cause de niveau ' + (i + 1)} />
               </div>
             </div>

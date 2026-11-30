@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useId, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../../api'
 import DirectoryPicker from '../../components/DirectoryPicker'
@@ -10,6 +10,7 @@ import { dateFr } from '../../fields'
  * User), suppression douce, restauration, suppression définitive si rien n'y est rattaché.
  */
 export default function PerimeterDetail() {
+  const fid = useId() // libellés associés à leurs champs (accessibilité)
   const { id } = useParams()
   const nav = useNavigate()
   const [p, setP] = useState(null)
@@ -42,10 +43,10 @@ export default function PerimeterDetail() {
 
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="row2">
-          <div className="field"><label>Nom</label>
-            <input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></div>
-          <div className="field"><label>Description</label>
-            <input value={f.description} onChange={e => setF({ ...f, description: e.target.value })} /></div>
+          <div className="field"><label htmlFor={fid + '-1'}>Nom</label>
+            <input id={fid + '-1'} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></div>
+          <div className="field"><label htmlFor={fid + '-2'}>Description</label>
+            <input id={fid + '-2'} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} /></div>
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <button className="btn" onClick={() => act(api.perimeters.update(p.id, f), 'Périmètre enregistré.')} disabled={!f.name.trim()}>Enregistrer</button>

@@ -38,14 +38,15 @@ export default function LinkedItems({ type, id, hint, refreshKey }) {
               <td style={l.hidden ? { color: 'var(--muted)', fontStyle: 'italic' } : undefined}>{l.title}</td>
               <td>{l.status}</td>
               <td style={{ textAlign: 'right' }}>
-                {!l.hidden && <button className="btn ghost small" onClick={() => remove(l.linkId)} title="Retirer le lien">×</button>}
+                {!l.hidden && <button className="btn ghost small" onClick={() => remove(l.linkId)} title="Retirer le lien" aria-label={`Retirer le lien vers ${l.reference}`}>×</button>}
               </td>
             </tr>))}
           </tbody>
         </table>
       )}
       <div style={{ display: 'flex', gap: 10 }}>
-        <input style={{ maxWidth: 260 }} value={reference} onChange={e => setReference(e.target.value)}
+        <label htmlFor={`lier-${type}-${id}`} className="sr-only">Référence de l'enregistrement à lier</label>
+        <input id={`lier-${type}-${id}`} style={{ maxWidth: 260 }} value={reference} onChange={e => setReference(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && reference && add()} placeholder="Référence, ex. PRB-2026-0001" />
         <button className="btn ghost" onClick={add} disabled={!reference}>Lier</button>
       </div>

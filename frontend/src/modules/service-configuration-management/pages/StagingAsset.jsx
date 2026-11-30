@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useId, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../../api'
 import { dateTimeFr } from '../../../core/fields'
@@ -98,6 +98,7 @@ function Match({ data }) {
 
 /** Création du CI depuis l'actif : formulaire du registre pré-rempli, mêmes règles (CFG-40). */
 function CreateCi({ data, onDone, onCancel }) {
+  const fid = useId() // libellés associés à leurs champs (accessibilité)
   const [f, setF] = useState(() => ({ ...toForm(ciConfig.fields, data.proposal), status: 'Planifié' }))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -112,8 +113,8 @@ function CreateCi({ data, onDone, onCancel }) {
       <h4 className="form-heading" style={{ marginTop: 0 }}>Nouveau CI</h4>
       {error && <div className="error" role="alert">{error}</div>}
       <div className="field" style={{ maxWidth: 240 }}>
-        <label>Statut</label>
-        <select value={f.status} onChange={e => merge({ status: e.target.value })}>
+        <label htmlFor={fid + '-1'}>Statut</label>
+        <select id={fid + '-1'} value={f.status} onChange={e => merge({ status: e.target.value })}>
           {['Planifié', 'En service', 'Hors service'].map(s => <option key={s}>{s}</option>)}
         </select>
         <small className="field-hint">En service : propriétaire exigé, et pour un équipement, constructeur, n° de série et emplacement.</small>

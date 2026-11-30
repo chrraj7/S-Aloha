@@ -525,7 +525,15 @@ ligne des pages antérieures ; ne pas les utiliser dans du code nouveau.
   fond plat sur les pages peu denses.
 - **Badges** de statut, de priorité et de rôle RACI, en casse de phrase ; tableaux cliquables.
 - **Accessibilité** : `:focus-visible` en anneau `--focus-ring` de 2 px, décalé de 2 px ;
-  `aria-label` sur les boutons-icônes.
+  `aria-label` sur les boutons-icônes, qui disent ce qu'ils retirent (« Retirer le lien vers
+  PRB-2026-0012 »). **Chaque libellé désigne son contrôle** : `htmlFor` et un identifiant tiré
+  de `useId` (jamais un identifiant fixe, que deux instances dupliqueraient ; dans une boucle,
+  l'index s'ajoute à l'identifiant) ; un champ obligatoire porte `aria-required`, son aide est
+  reliée par `aria-describedby` (`RecordForm`). Le titre d'un groupe de contrôles s'écrit
+  `<span className="field-label">`, même aspect qu'un libellé. Un fichier se choisit par un
+  vrai bouton qui ouvre le champ fichier caché (`Attachments`, import des constructeurs), jamais
+  par un `<label>` habillé en bouton. `Accessibilite.test.jsx` refuse tout libellé orphelin
+  (`<label>Texte</label>` sans contrôle désigné) dans le code.
 - **Impression** (`@media print`, `core/printTheme.js`) : la coque, bornée à la fenêtre à
   l'écran (`.shell` à 100vh, `.main` qui défile), se déroule entièrement — sinon une seule
   hauteur d'écran est imprimée ; impression **toujours en thème clair** (classe `dark` retirée
