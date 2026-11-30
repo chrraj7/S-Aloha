@@ -48,6 +48,21 @@ public class LinksController(AppDbContext db, PerimeterAccess access, Notifier n
         return Ok(result);
     }
 
+    /// <summary>
+    /// NAV-03 : enregistrement désigné par sa référence (« INC-2026-0007 », casse indifférente),
+    /// pour l'ouvrir depuis la palette « Aller à ». Hors de ses périmètres, la référence
+    /// n'existe pas (PER-08) : 404, comme une référence inconnue.
+    /// </summary>
+    [HttpGet("resolve")]
+    public async Task<IActionResult> Resolve([FromQuery] string? reference)
+    {
+        var key = (reference ?? "").Trim().ToUpper();
+        var kind = key.Length == 0 ? null : ItemLinks.ByReference(key);
+        var target = kind is null ? null : await kind.Query(db).FirstOrDefaultAsync(t => t.Reference == key);
+        if (kind is null || target is null || !(await access.GetAsync()).Sees(target)) return NotFound();
+        return Ok(new { kind.Type, target.Id, target.Reference, target.Title, target.Status });
+    }
+
     /// <summary>Relie (type, id) à l'enregistrement désigné par sa référence.</summary>
     [HttpPost]
     public async Task<IActionResult> Create(LinkDto dto)
