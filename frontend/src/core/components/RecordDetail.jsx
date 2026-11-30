@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import { noteVisit } from '../navMemory'
 import { useUnsavedGuard } from '../unsavedGuard'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { getUser } from '../../api'
-import RecordForm, { toForm, toPayload } from './RecordForm'
+import { api, getUser } from '../../api'
+import RecordForm, { applies, isRequired, toForm, toPayload } from './RecordForm'
 import StatusBadge from './StatusBadge'
 import LinkedItems from './LinkedItems'
 import { dateFr } from '../fields'
@@ -67,13 +67,21 @@ function Editor({ config, record, onSaved }) {
   const merge = patch => setF(prev => ({ ...prev, ...patch }))
   // Saisie de l'utilisateur : le champ est marqué modifié.
   const edit = patch => { setTouched({ ...touchedRef.current, ...Object.fromEntries(Object.keys(patch).map(k => [k, true])) }); merge(patch) }
-  const unsaved = Object.keys(touched).length > 0 || perimeterId !== record.perimeterId
+  // Non enregistré : un champ saisi diffère de l'enregistrement (revenir à la valeur d'origine ne compte pas).
+  const base = { ...toForm(config.fields, record), status: record.status }
+  const unsaved = Object.keys(touched).some(k => f[k] !== base[k]) || perimeterId !== record.perimeterId
   useUnsavedGuard(unsaved)
   const force = forceOptions(graph, record.status, f.status, reason)
   // SOC-15 : un enregistrement terminé se modifie par un gestionnaire ; un User peut seulement
   // le rouvrir (statut), si la pratique le permet.
   const finished = !!graph && (CLOSED.includes(record.status) || (graph[record.status] ?? []).length === 0)
   const locked = finished && !isManager
+  // F15, constat 38 (en partie) : les étapes suivantes en boutons, qui choisissent le statut ; les
+  // champs qu'exige le statut choisi sont annoncés. Le bouton « Enregistrer » reste l'action.
+  const nextSteps = (graph?.[record.status] ?? [])
+    .filter(s => s !== record.status && config.statuses.some(x => x.value === s && (!x.manager || isManager)))
+  const shown = config.fields.filter(x => (!x.show || x.show(record)) && applies(x, f, record))
+  const needed = f.status !== record.status ? shown.filter(x => x.requiredIn?.includes(f.status) && isRequired(x, f) && !f[x.key]) : []
 
   // `config.keep(record)` : champs que le formulaire ne montre pas mais que la
   // modification doit renvoyer tels quels (business case d'un projet, édité dans
@@ -100,13 +108,22 @@ function Editor({ config, record, onSaved }) {
         Enregistrement {record.status.toLowerCase()} : seul un gestionnaire le modifie.
         {(graph[record.status] ?? []).length > 0 ? ' Pour le reprendre, le rouvrir (statut).' : ''}
       </div>}
+      {!readOnly && !locked && nextSteps.length > 0 && (
+        <div className="step-shortcuts" role="group" aria-label="Étapes suivantes">
+          <span className="muted small">Passer à :</span>
+          {nextSteps.map(s => (
+            <button key={s} type="button" className={'btn small' + (f.status === s ? '' : ' ghost')} aria-pressed={f.status === s}
+              onClick={() => edit({ status: f.status === s ? record.status : s })}>{s}</button>))}
+        </div>)}
+      {needed.length > 0 && <div className="notice" role="status">
+        À renseigner pour « {f.status} » : {needed.map(x => x.label).join(', ')}.</div>}
       <StatusField statuses={config.statuses} current={record.status} value={f.status}
         onChange={status => edit({ status })} graph={graph} isManager={isManager} isAdmin={role === 'Admin'}
         disabled={readOnly} reason={reason} onReason={setReason} />
       {isManager && targets.some(p => p.id === record.perimeterId) &&
         <PerimeterSelect perimeters={targets} value={perimeterId} onChange={move} disabled={readOnly} />}
       {/* Un champ porteur de show(record) ne s'affiche que s'il s'applique ; sa valeur repart telle quelle. */}
-      <RecordForm fields={config.fields.filter(x => !x.show || x.show(record))} form={f} onChange={edit} isManager={isManager}
+      <RecordForm fields={config.fields.filter(x => !x.show || x.show(record))} form={f} onChange={edit} isManager={isManager} record={record}
         disabled={readOnly || (locked && f.status === record.status)} />
       <div style={{ display: 'flex', gap: 10 }}>
         {!readOnly && <button className="btn" onClick={save} disabled={!f.title || (force && !reason.trim()) || (locked && f.status === record.status)}>Enregistrer</button>}
@@ -142,6 +159,19 @@ export default function RecordDetail({ config, children, tab, urgent }) {
   const [current, setCurrent] = useState('infos')
   const perimeters = usePerimeters()
   const load = () => config.api.get(id).then(x => { setR(x); setVersion(v => v + 1) }).catch(e => setError(e.message))
+  // F15, constat 43 : les onglets communs disent ce qu'ils contiennent ; un compte manquant n'affiche rien.
+  const [counts, setCounts] = useState({})
+  useEffect(() => {
+    if (!r || !config.linkType) return undefined
+    let live = true
+    const count = (fn, of) => Promise.resolve().then(fn).then(of).catch(() => undefined)
+    Promise.all([
+      count(() => api.links.list(config.linkType, r.id), d => d.length),
+      count(() => api.comments.list(config.linkType, r.id), d => d.comments.length),
+      count(() => api.attachments.list(config.linkType, r.id), d => (d.enabled ? d.items.length : undefined)),
+    ]).then(([links, comments, attachments]) => { if (live) setCounts({ links, comments, attachments }) })
+    return () => { live = false }
+  }, [r?.id, version, current])
   // Une autre fiche (lien suivi depuis l'onglet Liens) s'ouvre sur ses Informations.
   useEffect(() => { setCurrent('infos'); load() }, [id])
   // NAV-06 : la fiche ouverte passe en tête des récents de l'espace Pilotage.
@@ -166,12 +196,14 @@ export default function RecordDetail({ config, children, tab, urgent }) {
         Créé par {r.createdByDisplayName} le {dateFr(r.createdAt)}
         {meta.map(m => <React.Fragment key={m}> · {m}</React.Fragment>)}
       </p>
-      {config.help && <p style={{ color: 'var(--muted)', fontSize: 13, marginTop: -16, marginBottom: 20 }}>{config.help}</p>}
+      {/* F15, constat 42 : les règles de la pratique, repliées ; on les ouvre au besoin. */}
+      {config.help && <details className="record-help"><summary>Règles de la pratique</summary><p>{config.help}</p></details>}
 
       <div className="tabs" role="tablist">
         {tabs.map(([k, l]) => (
           <button key={k} role="tab" aria-selected={current === k}
-            className={current === k ? 'on' : ''} onClick={() => setCurrent(k)}>{l}</button>))}
+            className={current === k ? 'on' : ''} onClick={() => setCurrent(k)}>
+            {l}{counts[k] > 0 && <span className="tab-badge">{counts[k]}</span>}</button>))}
       </div>
 
       {/* Gardé monté sur les autres onglets : la saisie en cours n'est pas perdue en changeant d'onglet. */}

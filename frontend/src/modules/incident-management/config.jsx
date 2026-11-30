@@ -10,6 +10,9 @@ export const SLA_TONE = { 'SLA dépassé': 't-bad', 'SLA en risque': 't-wait', '
   'SLA respecté': 't-done', 'SLA non respecté': 't-bad' }
 export const SlaBadge = ({ state }) => (state && state !== 'Sans SLA' ? <span className={'badge ' + (SLA_TONE[state] ?? '')}>{state}</span> : null)
 
+/** Statuts qui exigent la résolution et son code. */
+const RESOLVED = ['Résolu', 'Clos']
+
 export const incidentConfig = {
   title: 'Incidents',
   sub: 'Rétablir le service normal au plus vite et limiter l\'impact des interruptions (ITIL).',
@@ -33,19 +36,26 @@ export const incidentConfig = {
     ownerField('Assigné à'),
     // INC-17 : changer de groupe responsable (escalade fonctionnelle) se motive.
     { key: 'escalationReason', label: 'Motif d’escalade', type: 'textarea', rows: 2, create: false,
-      placeholder: 'Obligatoire pour confier l’incident à un autre groupe.' },
+      placeholder: 'Obligatoire pour confier l’incident à un autre groupe.',
+      // F15, constat 47 : seulement quand on change de responsable (ou qu'un motif existe).
+      when: (f, r) => !!f.escalationReason || (!!r?.ownerId && f.ownerId !== r.ownerId) },
     { key: 'isMajor', label: 'Gravité', type: 'checkbox', checkboxLabel: 'Incident majeur', managerOnly: true },
     // INC-40 : tout rôle marque un incident de sécurité (cyber), qui peut appeler des déclarations réglementaires.
     { key: 'isSecurity', label: 'Sécurité', type: 'checkbox', checkboxLabel: 'Incident de sécurité (cyber)' },
     { key: 'resolution', label: 'Résolution', type: 'textarea', create: false, rows: 3,
-      placeholder: 'Obligatoire pour passer à Résolu ou Clos.' },
-    { key: 'resolutionCode', label: 'Code de résolution', type: 'select', create: false,
-      options: ['Correctif appliqué', 'Contournement', 'Résolu sans action', 'Non reproductible', 'Doublon'] },
+      placeholder: 'Ce qui a rétabli le service.', requiredIn: RESOLVED,
+      when: f => RESOLVED.includes(f.status) || !!f.resolution },
+    { key: 'resolutionCode', label: 'Code de résolution', type: 'select', create: false, requiredIn: RESOLVED,
+      options: ['Correctif appliqué', 'Contournement', 'Résolu sans action', 'Non reproductible', 'Doublon'],
+      when: f => RESOLVED.includes(f.status) || !!f.resolutionCode },
     // INC-07 : motif obligatoire pour passer En attente ; l'horloge SLA s'arrête pendant l'attente (INC-22).
-    { key: 'onHoldReason', label: 'Motif d\'attente', type: 'select', create: false,
-      options: ['Attente utilisateur', 'Attente fournisseur', 'Attente changement'] },
+    { key: 'onHoldReason', label: 'Motif d\'attente', type: 'select', create: false, requiredIn: ['En attente'],
+      options: ['Attente utilisateur', 'Attente fournisseur', 'Attente changement'],
+      when: f => f.status === 'En attente' || !!f.onHoldReason },
+    // INC-11 : rouvrir un incident résolu se motive ; le motif reste affiché ensuite.
     { key: 'reopenReason', label: 'Motif de réouverture', type: 'textarea', create: false, rows: 2,
-      placeholder: 'Obligatoire pour rouvrir un incident résolu.' },
+      placeholder: 'Pourquoi l’incident n’est pas résolu.',
+      when: (f, r) => !!f.reopenReason || (RESOLVED.includes(r?.status) && !RESOLVED.includes(f.status)) },
   ],
   // INC-27 : début constaté, saisi par l'API (supervision) et absent du formulaire ; renvoyé
   // tel quel, sans quoi l'enregistrement de la fiche l'efface et l'incident sort du MTTD.
