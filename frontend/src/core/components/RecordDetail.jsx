@@ -40,11 +40,20 @@ function Editor({ config, record, onSaved }) {
   const readOnly = config.managerOnly && !isManager
   const [f, setF] = useState(() => ({ ...toForm(config.fields, record), status: record.status }))
   // Champs modifiés par l'utilisateur depuis le dernier enregistrement.
-  const [touched, setTouched] = useState({})
+  // L'état sert au rendu, la référence à la mise à jour : toujours exacte, même si une saisie
+  // précède l'effet (frappe rapide juste après l'affichage).
+  const [touched, setTouchedState] = useState({})
+  const touchedRef = useRef({})
+  const setTouched = next => { touchedRef.current = next; setTouchedState(next) }
+  // Ne se met à jour que sur un enregistrement rechargé, jamais au montage : la valeur initiale
+  // vient déjà de cet enregistrement.
+  const synced = useRef(record)
   useEffect(() => {
+    if (synced.current === record) return
+    synced.current = record
     setF(prev => {
       const next = { ...toForm(config.fields, record), status: record.status }
-      for (const k of Object.keys(touched)) next[k] = prev[k]
+      for (const k of Object.keys(touchedRef.current)) next[k] = prev[k]
       return next
     })
     if (!movedByUser.current) setPerimeterId(record.perimeterId)
@@ -57,7 +66,7 @@ function Editor({ config, record, onSaved }) {
   const [deleting, setDeleting] = useState(null)   // aperçu SOC-14 de la suppression
   const merge = patch => setF(prev => ({ ...prev, ...patch }))
   // Saisie de l'utilisateur : le champ est marqué modifié.
-  const edit = patch => { setTouched(prev => ({ ...prev, ...Object.fromEntries(Object.keys(patch).map(k => [k, true])) })); merge(patch) }
+  const edit = patch => { setTouched({ ...touchedRef.current, ...Object.fromEntries(Object.keys(patch).map(k => [k, true])) }); merge(patch) }
   const unsaved = Object.keys(touched).length > 0 || perimeterId !== record.perimeterId
   useUnsavedGuard(unsaved)
   const force = forceOptions(graph, record.status, f.status, reason)
