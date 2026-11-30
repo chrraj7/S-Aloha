@@ -21,6 +21,7 @@
   assistée activée, référence résolue dans ses périmètres et 404 ailleurs) ;
   `core/navigation.test.js`, `core/navMemory.test.js`, `Layout.test.jsx`,
   `Layout.rail.test.jsx`, `Layout.palette.test.jsx`, `Layout.perimeter.test.jsx`,
+  `Layout.groups.test.jsx` et `Layout.sections.test.jsx` (réécrits pour les espaces),
   `RecordList.nouveau.test.jsx` ; suite Vitest complète et construction de l'interface vertes.
 - **Fichiers** : `backend/Core/Pilotage/ConsoleController.cs`,
   `backend/Core/Links/LinksController.cs`, `frontend/src/modules/registry.js`,
