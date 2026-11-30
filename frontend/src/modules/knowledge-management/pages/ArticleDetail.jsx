@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useId, useState } from 'react'
 import { api, getUser } from '../../../api'
 import RecordDetail from '../../../core/components/RecordDetail'
 import useManagerOn from '../../../core/useManagerOn'
@@ -64,6 +64,7 @@ export function Versions({ article }) {
  * reste juge des droits ; les boutons ne s'affichent qu'à qui peut agir.
  */
 export function Lifecycle({ article, onSaved }) {
+  const fid = useId() // libellés associés à leurs champs (accessibilité)
   const user = getUser()
   // PER-06 : gestionnaire du périmètre de l'article (`OwnsOrManages` de l'API).
   const isManager = useManagerOn(article.perimeterId)
@@ -98,14 +99,14 @@ export function Lifecycle({ article, onSaved }) {
           {article.archiveRequestedAt && <> Archivage demandé par {article.archiveRequestedBy} : « {article.archiveRequestReason} ».</>}
         </p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <div className="field"><label>Prochaine revue (défaut : dans un an)</label>
-            <input type="date" value={next} onChange={e => setNext(e.target.value)} /></div>
+          <div className="field"><label htmlFor={fid + '-1'}>Prochaine revue (défaut : dans un an)</label>
+            <input id={fid + '-1'} type="date" value={next} onChange={e => setNext(e.target.value)} /></div>
           <button className="btn ghost" onClick={() => act(api.knowledge.review(article.id, next ? new Date(next).toISOString() : null),
             'Revue enregistrée : l\'article reste publié.')}>Confirmer l'article</button>
         </div>
         {!article.archiveRequestedAt && <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end', marginTop: 10 }}>
-          <div className="field" style={{ flex: 1 }}><label>Motif d'archivage</label>
-            <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Ex. : procédure remplacée, outil retiré" /></div>
+          <div className="field" style={{ flex: 1 }}><label htmlFor={fid + '-2'}>Motif d'archivage</label>
+            <input id={fid + '-2'} value={reason} onChange={e => setReason(e.target.value)} placeholder="Ex. : procédure remplacée, outil retiré" /></div>
           <button className="btn ghost" disabled={!reason.trim()} onClick={() => act(api.knowledge.requestArchive(article.id, reason),
             'Archivage demandé : un gestionnaire décidera.')}>Demander l'archivage</button>
         </div>}

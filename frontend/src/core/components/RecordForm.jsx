@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useId } from 'react'
 import DirectoryPicker from './DirectoryPicker'
 import { getUser } from '../../api'
 
@@ -73,7 +73,7 @@ export function toPayload(fields, form) {
   return p
 }
 
-function PersonInput({ fd, form, onChange, disabled }) {
+function PersonInput({ fd, form, onChange, disabled, id: inputId }) {
   const id = form[fd.key]
   const set = (entry) => onChange({
     [fd.key]: entry?.id ?? '', [fd.nameKey]: entry?.displayName ?? '',
@@ -84,25 +84,29 @@ function PersonInput({ fd, form, onChange, disabled }) {
       {id && (
         <span className="chip">
           {form[fd.typeKey] === 'Group' ? '👥' : '👤'} {form[fd.nameKey] || id}
-          {!disabled && <button type="button" onClick={() => set(null)} title="Retirer">×</button>}
+          {!disabled && <button type="button" onClick={() => set(null)} title="Retirer" aria-label={`Retirer ${form[fd.nameKey] || id}`}>×</button>}
         </span>
       )}
-      {!disabled && <DirectoryPicker onPick={set} placeholder={id ? 'Remplacer…' : 'Rechercher dans l\'annuaire…'} />}
+      {!disabled && <DirectoryPicker id={inputId} onPick={set} placeholder={id ? 'Remplacer…' : 'Rechercher dans l\'annuaire…'} />}
     </>
   )
 }
 
 function Field({ fd, form, onChange, disabled }) {
+  // Constat 46 (audit du 2026-11-30) : le libellé désigne son contrôle, l'obligation et l'aide y sont reliées.
+  const id = useId()
+  const hint = hintOf(fd, form)
+  const a11y = { id, 'aria-required': fd.required || undefined, 'aria-describedby': hint ? id + '-aide' : undefined }
   const v = form[fd.key]
   const set = e => onChange({ [fd.key]: fd.type === 'checkbox' ? e.target.checked : e.target.value })
   let input
   switch (fd.type) {
     case 'textarea':
-      input = <textarea rows={fd.rows ?? 4} value={v} onChange={set} disabled={disabled} placeholder={fd.placeholder} />
+      input = <textarea {...a11y} rows={fd.rows ?? 4} value={v} onChange={set} disabled={disabled} placeholder={fd.placeholder} />
       break
     case 'select':
       input = (
-        <select value={v} onChange={set} disabled={disabled}>
+        <select {...a11y} value={v} onChange={set} disabled={disabled}>
           {!fd.required && <option value="">—</option>}
           {fd.keepUnknown && v !== '' && !fd.options.some(o => (typeof o === 'object' ? o.value : o) === v)
             && <option value={v}>{fd.keepUnknown(v)}</option>}
@@ -111,24 +115,24 @@ function Field({ fd, form, onChange, disabled }) {
             : <option key={o}>{o}</option>)}
         </select>)
       break
-    case 'date': input = <input type="date" value={v} onChange={set} disabled={disabled} />; break
-    case 'time': input = <input type="time" value={v} onChange={set} disabled={disabled} />; break
-    case 'datetime': input = <input type="datetime-local" value={v} onChange={set} disabled={disabled} />; break
-    case 'number': input = <input type="number" step="any" value={v} onChange={set} disabled={disabled} />; break
+    case 'date': input = <input {...a11y} type="date" value={v} onChange={set} disabled={disabled} />; break
+    case 'time': input = <input {...a11y} type="time" value={v} onChange={set} disabled={disabled} />; break
+    case 'datetime': input = <input {...a11y} type="datetime-local" value={v} onChange={set} disabled={disabled} />; break
+    case 'number': input = <input {...a11y} type="number" step="any" value={v} onChange={set} disabled={disabled} />; break
     case 'checkbox':
       input = (
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 400 }}>
-          <input type="checkbox" checked={v} onChange={set} disabled={disabled} style={{ width: 'auto' }} /> {fd.checkboxLabel}
+          <input {...a11y} type="checkbox" checked={v} onChange={set} disabled={disabled} style={{ width: 'auto' }} /> {fd.checkboxLabel}
         </label>)
       break
-    case 'person': input = <PersonInput fd={fd} form={form} onChange={onChange} disabled={disabled} />; break
-    default: input = <input value={v} onChange={set} disabled={disabled} placeholder={fd.placeholder} />
+    case 'person': input = <PersonInput fd={fd} form={form} onChange={onChange} disabled={disabled} id={id} />; break
+    default: input = <input {...a11y} value={v} onChange={set} disabled={disabled} placeholder={fd.placeholder} />
   }
   return (
     <div className={'field' + (fd.full || fd.type === 'textarea' ? ' full' : '')}>
-      <label>{fd.label}{fd.required && ' *'}</label>
+      <label htmlFor={id}>{fd.label}{fd.required && ' *'}</label>
       {input}
-      {hintOf(fd, form) && <small className="field-hint">{hintOf(fd, form)}</small>}
+      {hint && <small className="field-hint" id={id + '-aide'}>{hint}</small>}
     </div>
   )
 }

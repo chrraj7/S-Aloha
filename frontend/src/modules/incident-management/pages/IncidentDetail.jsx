@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, getUser } from '../../../api'
 import { dateTimeFr } from '../../../core/fields'
@@ -125,6 +125,7 @@ export function Family({ incident, reload }) {
  * et ses déclarations (DRG-01). INC-44 : important au sens NIS 2 → proposé comme incident majeur.
  */
 export function Regulatory({ incident, reload }) {
+  const fid = useId() // libellés associés à leurs champs (accessibilité)
   // PER-06 : gestionnaire du périmètre de l'incident, comme l'API (ADR-0014 D4 : le rôle par
   // périmètre prime sur le rôle AD) ; tant que la liste n'est pas chargée, le rôle AD.
   const here = usePerimeters().find(p => p.id === incident.perimeterId)?.role
@@ -160,20 +161,20 @@ export function Regulatory({ incident, reload }) {
           </p>}
       {isManager && !incident.qualifiedAt && (
         <div className="form-grid">
-          <div className="field"><label>Incident important au sens de NIS 2 ?</label>
-            <select value={f.nis2Important} onChange={e => set({ nis2Important: e.target.value })} aria-label="NIS 2">
+          <div className="field"><label htmlFor={fid + '-1'}>Incident important au sens de NIS 2 ?</label>
+            <select id={fid + '-1'} value={f.nis2Important} onChange={e => set({ nis2Important: e.target.value })} aria-label="NIS 2">
               <option value="">—</option><option value="true">Oui : déclarer à l’ANSSI</option><option value="false">Non</option>
             </select></div>
-          <div className="field"><label>Motif (NIS 2){f.nis2Important === 'false' && ' *'}</label>
-            <input value={f.nis2Reason} onChange={e => set({ nis2Reason: e.target.value })} placeholder="Ex. : pas d’impact significatif sur le service" /></div>
-          <div className="field"><label>Violation de données à caractère personnel ?</label>
-            <select value={f.personalDataBreach} onChange={e => set({ personalDataBreach: e.target.value })} aria-label="RGPD">
+          <div className="field"><label htmlFor={fid + '-2'}>Motif (NIS 2){f.nis2Important === 'false' && ' *'}</label>
+            <input id={fid + '-2'} value={f.nis2Reason} onChange={e => set({ nis2Reason: e.target.value })} placeholder="Ex. : pas d’impact significatif sur le service" /></div>
+          <div className="field"><label htmlFor={fid + '-3'}>Violation de données à caractère personnel ?</label>
+            <select id={fid + '-3'} value={f.personalDataBreach} onChange={e => set({ personalDataBreach: e.target.value })} aria-label="RGPD">
               <option value="">—</option><option value="true">Oui : notifier la CNIL</option><option value="false">Non</option>
             </select></div>
-          <div className="field"><label>Motif (RGPD){f.personalDataBreach === 'false' && ' *'}</label>
-            <input value={f.personalDataBreachReason} onChange={e => set({ personalDataBreachReason: e.target.value })} placeholder="Ex. : aucune donnée personnelle concernée" /></div>
-          <div className="field"><label>Prise de connaissance</label>
-            <input type="datetime-local" value={f.awareAt} onChange={e => set({ awareAt: e.target.value })} aria-label="Prise de connaissance" />
+          <div className="field"><label htmlFor={fid + '-4'}>Motif (RGPD){f.personalDataBreach === 'false' && ' *'}</label>
+            <input id={fid + '-4'} value={f.personalDataBreachReason} onChange={e => set({ personalDataBreachReason: e.target.value })} placeholder="Ex. : aucune donnée personnelle concernée" /></div>
+          <div className="field"><label htmlFor={fid + '-5'}>Prise de connaissance</label>
+            <input id={fid + '-5'} type="datetime-local" value={f.awareAt} onChange={e => set({ awareAt: e.target.value })} aria-label="Prise de connaissance" />
             <small className="field-hint">Point de départ des délais ; par défaut, la déclaration de l’incident.</small></div>
         </div>)}
       {isManager && !incident.qualifiedAt && <button className="btn" onClick={qualify} disabled={!ready}>Qualifier</button>}

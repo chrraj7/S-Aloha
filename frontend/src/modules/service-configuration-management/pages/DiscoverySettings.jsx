@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, getUser } from '../../../api'
 import { dateFr, dateTimeFr } from '../../../core/fields'
@@ -45,6 +45,7 @@ const blankJob = { name: '', scanType: 'IpSweep', targetRange: '', portList: '',
   windowStart: '20:00', windowEnd: '06:00', isActive: true, assistedCmdb: false }
 
 function JobForm({ job, credentials, onSaved, onCancel }) {
+  const fid = useId() // libellés associés à leurs champs (accessibilité)
   const perimeters = usePerimeters().filter(p => ['Admin', 'Manager'].includes(p.role))
   const [f, setF] = useState(() => job ? { ...blankJob, ...job, credentialId: job.credentialId ?? '', portList: job.portList ?? '',
     windowStart: job.windowStart ?? '', windowEnd: job.windowEnd ?? '' } : blankJob)
@@ -74,40 +75,40 @@ function JobForm({ job, credentials, onSaved, onCancel }) {
       {error && <div className="error" role="alert">{error}</div>}
       {!job && <PerimeterSelect perimeters={perimeters} value={perimeterId} onChange={setPerimeterId} required />}
       <div className="form-grid">
-        <div className="field"><label>Nom *</label>
-          <input value={f.name} onChange={e => set({ name: e.target.value })} placeholder="Ex. : Réseau du siège" /></div>
-        <div className="field"><label>Type de scan *</label>
-          <select value={f.scanType} onChange={e => set({ scanType: e.target.value, credentialId: '' })}>
+        <div className="field"><label htmlFor={fid + '-1'}>Nom *</label>
+          <input id={fid + '-1'} value={f.name} onChange={e => set({ name: e.target.value })} placeholder="Ex. : Réseau du siège" /></div>
+        <div className="field"><label htmlFor={fid + '-2'}>Type de scan *</label>
+          <select id={fid + '-2'} value={f.scanType} onChange={e => set({ scanType: e.target.value, credentialId: '' })}>
             {Object.entries(SCAN_TYPES).map(([k, t]) => <option key={k} value={k}>{t.label}</option>)}
           </select>
           <small className="field-hint">{type.help}</small></div>
-        <div className="field full"><label>Cible{f.scanType !== 'ActiveDirectory' && ' *'}</label>
-          <input value={f.targetRange} onChange={e => set({ targetRange: e.target.value })} placeholder={type.target} /></div>
-        {f.scanType === 'IpSweep' && <div className="field full"><label>Ports TCP sondés</label>
-          <input value={f.portList} onChange={e => set({ portList: e.target.value })} placeholder="Par défaut : 22,80,443,135,445,3389,5985,9100" />
+        <div className="field full"><label htmlFor={fid + '-3'}>Cible{f.scanType !== 'ActiveDirectory' && ' *'}</label>
+          <input id={fid + '-3'} value={f.targetRange} onChange={e => set({ targetRange: e.target.value })} placeholder={type.target} /></div>
+        {f.scanType === 'IpSweep' && <div className="field full"><label htmlFor={fid + '-4'}>Ports TCP sondés</label>
+          <input id={fid + '-4'} value={f.portList} onChange={e => set({ portList: e.target.value })} placeholder="Par défaut : 22,80,443,135,445,3389,5985,9100" />
           <small className="field-hint">Séparés par des virgules, 50 au plus.</small></div>}
-        {['Ssh', 'WinRm'].includes(f.scanType) && <div className="field"><label>{f.scanType === 'Ssh' ? 'Port SSH' : 'Port WinRM (HTTPS)'}</label>
-          <input value={f.portList} onChange={e => set({ portList: e.target.value })} placeholder={f.scanType === 'Ssh' ? '22' : '5986'} inputMode="numeric" /></div>}
-        {type.credentials.length > 0 && <div className="field"><label>Identifiant du coffre{f.scanType !== 'ActiveDirectory' && ' *'}</label>
-          <select value={f.credentialId} onChange={e => set({ credentialId: e.target.value })}>
+        {['Ssh', 'WinRm'].includes(f.scanType) && <div className="field"><label htmlFor={fid + '-5'}>{f.scanType === 'Ssh' ? 'Port SSH' : 'Port WinRM (HTTPS)'}</label>
+          <input id={fid + '-5'} value={f.portList} onChange={e => set({ portList: e.target.value })} placeholder={f.scanType === 'Ssh' ? '22' : '5986'} inputMode="numeric" /></div>}
+        {type.credentials.length > 0 && <div className="field"><label htmlFor={fid + '-6'}>Identifiant du coffre{f.scanType !== 'ActiveDirectory' && ' *'}</label>
+          <select id={fid + '-6'} value={f.credentialId} onChange={e => set({ credentialId: e.target.value })}>
             <option value="">{f.scanType === 'ActiveDirectory' ? 'Compte de service de l’API' : '— Choisir —'}</option>
             {usable.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           {usable.length === 0 && <small className="field-hint">Aucun identifiant « {type.credentials.map(t => CREDENTIAL_TYPES[t].label).join(' » ou « ')} » : l’Admin l’ajoute dans l’onglet Identifiants.</small>}
         </div>}
-        <div className="field"><label>Fréquence (heures)</label>
-          <input type="number" min="0" value={f.frequencyHours} onChange={e => set({ frequencyHours: e.target.value })} />
+        <div className="field"><label htmlFor={fid + '-7'}>Fréquence (heures)</label>
+          <input id={fid + '-7'} type="number" min="0" value={f.frequencyHours} onChange={e => set({ frequencyHours: e.target.value })} />
           <small className="field-hint">0 : lancement manuel seulement.</small></div>
-        <div className="field"><label>Fenêtre de scan</label>
+        <div className="field"><span className="field-label">Fenêtre de scan</span>
           <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <input type="time" value={f.windowStart} onChange={e => set({ windowStart: e.target.value })} aria-label="Début de la fenêtre" />
             à <input type="time" value={f.windowEnd} onChange={e => set({ windowEnd: e.target.value })} aria-label="Fin de la fenêtre" />
           </span>
           <small className="field-hint">Heure locale ; hors heures ouvrées de préférence. Vide : à toute heure.</small></div>
-        <div className="field"><label>État</label>
+        <div className="field"><span className="field-label">État</span>
           <label className="check"><input type="checkbox" checked={f.isActive} onChange={e => set({ isActive: e.target.checked })} /> Active (lancements planifiés)</label></div>
         {/* CMA-08 : à la fin de la tâche, la CMDB assistée propose un CI candidat ou un type pour les actifs laissés au sas. */}
-        {assisted && <div className="field"><label>CMDB assistée</label>
+        {assisted && <div className="field"><span className="field-label">CMDB assistée</span>
           <label className="check"><input type="checkbox" checked={!!f.assistedCmdb} onChange={e => set({ assistedCmdb: e.target.checked })} /> Analyser avec la CMDB assistée</label>
           <small className="field-hint">Pour les actifs laissés au sas : un CI candidat ou un type, à décider sur la fiche de l’actif.</small></div>}
       </div>
@@ -187,6 +188,7 @@ function Jobs({ isAdmin }) {
 }
 
 function CredentialForm({ credential, onSaved, onCancel }) {
+  const fid = useId() // libellés associés à leurs champs (accessibilité)
   const perimeters = usePerimeters()
   const [f, setF] = useState({ name: credential?.name ?? '', credentialType: credential?.credentialType ?? 'SnmpV2c',
     username: credential?.username ?? '', domain: credential?.domain ?? '', secret: '',
@@ -211,62 +213,62 @@ function CredentialForm({ credential, onSaved, onCancel }) {
       {error && <div className="error" role="alert">{error}</div>}
       {!credential && <PerimeterSelect perimeters={perimeters} value={perimeterId} onChange={setPerimeterId} required />}
       <div className="form-grid">
-        <div className="field"><label>Nom *</label>
-          <input value={f.name} onChange={e => set({ name: e.target.value })} placeholder="Ex. : Communauté SNMP du siège" /></div>
-        <div className="field"><label>Type *</label>
-          <select value={f.credentialType} onChange={e => set({ credentialType: e.target.value })} disabled={credential?.usedBy > 0}>
+        <div className="field"><label htmlFor={fid + '-8'}>Nom *</label>
+          <input id={fid + '-8'} value={f.name} onChange={e => set({ name: e.target.value })} placeholder="Ex. : Communauté SNMP du siège" /></div>
+        <div className="field"><label htmlFor={fid + '-9'}>Type *</label>
+          <select id={fid + '-9'} value={f.credentialType} onChange={e => set({ credentialType: e.target.value })} disabled={credential?.usedBy > 0}>
             {Object.entries(CREDENTIAL_TYPES).map(([k, t]) => <option key={k} value={k}>{t.label}</option>)}
           </select></div>
         {f.credentialType === 'WindowsDomain' && <>
-          <div className="field"><label>Compte *</label>
-            <input value={f.username} onChange={e => set({ username: e.target.value })} placeholder="svc-decouverte" autoComplete="off" /></div>
-          <div className="field"><label>Domaine</label>
-            <input value={f.domain} onChange={e => set({ domain: e.target.value })} placeholder="MONDOMAINE" autoComplete="off" /></div>
+          <div className="field"><label htmlFor={fid + '-10'}>Compte *</label>
+            <input id={fid + '-10'} value={f.username} onChange={e => set({ username: e.target.value })} placeholder="svc-decouverte" autoComplete="off" /></div>
+          <div className="field"><label htmlFor={fid + '-11'}>Domaine</label>
+            <input id={fid + '-11'} value={f.domain} onChange={e => set({ domain: e.target.value })} placeholder="MONDOMAINE" autoComplete="off" /></div>
         </>}
-        {f.credentialType === 'ProxmoxToken' && <div className="field"><label>Identifiant du jeton *</label>
-          <input value={f.username} onChange={e => set({ username: e.target.value })} placeholder="inventaire@pve!saloha" autoComplete="off" />
+        {f.credentialType === 'ProxmoxToken' && <div className="field"><label htmlFor={fid + '-12'}>Identifiant du jeton *</label>
+          <input id={fid + '-12'} value={f.username} onChange={e => set({ username: e.target.value })} placeholder="inventaire@pve!saloha" autoComplete="off" />
           <small className="field-hint">utilisateur@royaume!nom du jeton ; rôle PVEAuditor suffisant.</small></div>}
-        {f.credentialType === 'VCenter' && <div className="field"><label>Compte *</label>
-          <input value={f.username} onChange={e => set({ username: e.target.value })} placeholder="inventaire@vsphere.local" autoComplete="off" />
+        {f.credentialType === 'VCenter' && <div className="field"><label htmlFor={fid + '-13'}>Compte *</label>
+          <input id={fid + '-13'} value={f.username} onChange={e => set({ username: e.target.value })} placeholder="inventaire@vsphere.local" autoComplete="off" />
           <small className="field-hint">Rôle Lecture seule suffisant.</small></div>}
         {f.credentialType === 'Ssh' && <>
-          <div className="field"><label>Compte *</label>
-            <input value={f.username} onChange={e => set({ username: e.target.value })} placeholder="svc-inventaire" autoComplete="off" />
+          <div className="field"><label htmlFor={fid + '-14'}>Compte *</label>
+            <input id={fid + '-14'} value={f.username} onChange={e => set({ username: e.target.value })} placeholder="svc-inventaire" autoComplete="off" />
             <small className="field-hint">Compte sans droits d’administration : l’inventaire n’utilise pas sudo.</small></div>
-          <div className="field"><label>Authentification</label>
-            <select value={f.sshMethod} onChange={e => set({ sshMethod: e.target.value })} aria-label="Authentification SSH">
+          <div className="field"><label htmlFor={fid + '-15'}>Authentification</label>
+            <select id={fid + '-15'} value={f.sshMethod} onChange={e => set({ sshMethod: e.target.value })} aria-label="Authentification SSH">
               <option value="password">Mot de passe</option>
               <option value="key">Clé privée</option>
             </select></div>
         </>}
         {sshKey && <>
-          <div className="field full"><label>Clé privée{!credential && ' *'}</label>
-            <textarea rows={5} value={f.privateKey} onChange={e => set({ privateKey: e.target.value })} spellCheck={false}
+          <div className="field full"><label htmlFor={fid + '-16'}>Clé privée{!credential && ' *'}</label>
+            <textarea id={fid + '-16'} rows={5} value={f.privateKey} onChange={e => set({ privateKey: e.target.value })} spellCheck={false}
               placeholder={credential ? 'Laisser vide pour conserver la clé actuelle' : '-----BEGIN OPENSSH PRIVATE KEY-----'} aria-label="Clé privée" />
             <small className="field-hint">OpenSSH ou PEM ; chiffrée dès l’enregistrement, jamais réaffichée.</small></div>
-          <div className="field"><label>Phrase de la clé</label>
-            <input type="password" value={f.keyPassphrase} onChange={e => set({ keyPassphrase: e.target.value })} autoComplete="new-password"
+          <div className="field"><label htmlFor={fid + '-17'}>Phrase de la clé</label>
+            <input id={fid + '-17'} type="password" value={f.keyPassphrase} onChange={e => set({ keyPassphrase: e.target.value })} autoComplete="new-password"
               placeholder="Si la clé est protégée" aria-label="Phrase de la clé" /></div>
         </>}
         {f.credentialType === 'SnmpV3' && <>
-          <div className="field"><label>Utilisateur (securityName) *</label>
-            <input value={f.username} onChange={e => set({ username: e.target.value })} placeholder="svc-snmp" autoComplete="off" /></div>
-          <div className="field"><label>Authentification</label>
-            <select value={f.authProtocol} onChange={e => set({ authProtocol: e.target.value })}>
+          <div className="field"><label htmlFor={fid + '-18'}>Utilisateur (securityName) *</label>
+            <input id={fid + '-18'} value={f.username} onChange={e => set({ username: e.target.value })} placeholder="svc-snmp" autoComplete="off" /></div>
+          <div className="field"><label htmlFor={fid + '-19'}>Authentification</label>
+            <select id={fid + '-19'} value={f.authProtocol} onChange={e => set({ authProtocol: e.target.value })}>
               {V3_AUTH.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
             </select></div>
-          <div className="field"><label>Chiffrement</label>
-            <select value={f.privProtocol} onChange={e => set({ privProtocol: e.target.value })}>
+          <div className="field"><label htmlFor={fid + '-20'}>Chiffrement</label>
+            <select id={fid + '-20'} value={f.privProtocol} onChange={e => set({ privProtocol: e.target.value })}>
               {V3_PRIV.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
             </select></div>
         </>}
-        {!sshKey && <div className="field"><label>{kind.secret}{!credential && ' *'}</label>
-          <input type="password" value={f.secret} onChange={e => set({ secret: e.target.value })} autoComplete="new-password"
+        {!sshKey && <div className="field"><label htmlFor={fid + '-21'}>{kind.secret}{!credential && ' *'}</label>
+          <input id={fid + '-21'} type="password" value={f.secret} onChange={e => set({ secret: e.target.value })} autoComplete="new-password"
             placeholder={credential ? 'Laisser vide pour conserver l’actuel' : ''} />
           <small className="field-hint">Chiffré dès l’enregistrement ; jamais réaffiché.{f.credentialType === 'SnmpV3' && ' 8 caractères au moins.'}</small></div>}
         {f.credentialType === 'SnmpV3' && f.privProtocol !== 'None' && (
-          <div className="field"><label>Phrase de chiffrement{!credential && ' *'}</label>
-            <input type="password" value={f.privacySecret} onChange={e => set({ privacySecret: e.target.value })} autoComplete="new-password"
+          <div className="field"><label htmlFor={fid + '-22'}>Phrase de chiffrement{!credential && ' *'}</label>
+            <input id={fid + '-22'} type="password" value={f.privacySecret} onChange={e => set({ privacySecret: e.target.value })} autoComplete="new-password"
               placeholder={credential ? 'Laisser vide pour conserver l’actuelle' : ''} />
             <small className="field-hint">8 caractères au moins.</small></div>
         )}
@@ -430,6 +432,7 @@ function MacVendors({ isAdmin }) {
   const [report, setReport] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const file = useRef(null)
   const load = () => api.discovery.macVendors.get().then(setStatus).catch(e => setError(e.message))
   useEffect(() => { load() }, [])
   const importFile = async file => {
@@ -456,11 +459,14 @@ function MacVendors({ isAdmin }) {
         </p>
       )}
       {isAdmin
-        ? <label className="btn ghost" style={{ display: 'inline-flex', cursor: busy ? 'wait' : 'pointer' }}>
-            {busy ? 'Import en cours…' : 'Importer oui.csv'}
-            <input type="file" accept=".csv,text/csv" hidden disabled={busy} aria-label="Fichier oui.csv"
+        // Constat 44 : un bouton, atteignable au clavier, ouvre le sélecteur ; le champ fichier reste caché.
+        ? <>
+            <button type="button" className="btn ghost" onClick={() => file.current?.click()} disabled={busy} aria-busy={busy || undefined}>
+              {busy ? 'Import en cours…' : 'Importer oui.csv'}
+            </button>
+            <input ref={file} type="file" accept=".csv,text/csv" hidden tabIndex={-1} disabled={busy} aria-label="Fichier oui.csv"
               onChange={e => { importFile(e.target.files[0]); e.target.value = '' }} />
-          </label>
+          </>
         : <p className="muted small">L’import est réservé aux administrateurs.</p>}
       {report && (
         <div className="notice ok" role="status" style={{ marginTop: 12 }}>

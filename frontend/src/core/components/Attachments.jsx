@@ -45,10 +45,11 @@ export default function Attachments({ type, id, perimeterId }) {
             </li>))}
         </ul>)}
       {data.enabled && <div style={{ marginTop: 12 }}>
-        <label className="btn ghost" style={{ cursor: busy ? 'wait' : 'pointer' }}>
+        {/* Constat 44 : un bouton, atteignable au clavier, ouvre le sélecteur ; le champ fichier reste caché. */}
+        <button type="button" className="btn ghost" onClick={() => input.current?.click()} disabled={busy} aria-busy={busy || undefined}>
           {busy ? 'Envoi…' : '+ Joindre un fichier'}
-          <input ref={input} type="file" hidden onChange={upload} disabled={busy} accept={data.extensions.join(',')} aria-label="Fichier à joindre" />
-        </label>
+        </button>
+        <input ref={input} type="file" hidden tabIndex={-1} onChange={upload} disabled={busy} accept={data.extensions.join(',')} aria-label="Fichier à joindre" />
         <small className="field-hint">{data.maxFileMb} Mo au plus · {data.extensions.join(', ')}</small>
       </div>}
     </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useId, useState } from 'react'
 import DirectoryPicker from './DirectoryPicker'
 
 const ROLES = [
@@ -10,6 +10,7 @@ const ROLES = [
 
 /** Sélecteur d'utilisateurs / groupes AD avec rôle RACI. */
 export default function RaciEditor({ value, onChange }) {
+  const fid = useId() // libellés associés à leurs champs (accessibilité)
   const [role, setRole] = useState('R')
 
   const add = (entry) => {
@@ -25,14 +26,14 @@ export default function RaciEditor({ value, onChange }) {
     <div>
       <div className="row2" style={{ alignItems: 'end' }}>
         <div className="field">
-          <label>Rôle RACI</label>
-          <select value={role} onChange={e => setRole(e.target.value)}>
+          <label htmlFor={fid + '-1'}>Rôle RACI</label>
+          <select id={fid + '-1'} value={role} onChange={e => setRole(e.target.value)}>
             {ROLES.map(r => <option key={r.code} value={r.code}>{r.code} — {r.label}</option>)}
           </select>
         </div>
         <div className="field">
-          <label>Utilisateur ou groupe AD</label>
-          <DirectoryPicker onPick={add} />
+          <label htmlFor={fid + '-2'}>Utilisateur ou groupe AD</label>
+          <DirectoryPicker id={fid + '-2'} onPick={add} />
         </div>
       </div>
       <div>

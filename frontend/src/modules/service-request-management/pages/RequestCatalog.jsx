@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useId, useState } from 'react'
 import { api } from '../../../api'
 import useManagesPerimeter from '../../../core/useManagesPerimeter'
 import useServices from '../../../core/useServices'
@@ -10,7 +10,7 @@ const EMPTY = { name: '', description: '', serviceId: '', requiresApproval: true
 export function TaskTemplates({ tasks, onChange }) {
   const set = (i, patch) => onChange(tasks.map((t, j) => (j === i ? { ...t, ...patch } : t)))
   return (
-    <div className="field full"><label>Tâches d’exécution prédéfinies</label>
+    <div className="field full"><span className="field-label">Tâches d’exécution prédéfinies</span>
       {tasks.map((t, i) => (
         <div className="toolbar" key={i} style={{ marginBottom: 6 }}>
           <input value={t.title} onChange={e => set(i, { title: e.target.value })} placeholder={`Tâche ${i + 1}, ex. : préparer le poste`}
@@ -31,6 +31,7 @@ export function TaskTemplates({ tasks, onChange }) {
  * (REQ-23). Tenu par les gestionnaires ; un modèle se désactive plutôt que de se supprimer.
  */
 export default function RequestCatalog() {
+  const fid = useId() // libellés associés à leurs champs (accessibilité)
   const [items, setItems] = useState(null)
   const [f, setF] = useState(null)   // modèle en édition (id absent : nouveau)
   const [error, setError] = useState('')
@@ -58,8 +59,8 @@ export default function RequestCatalog() {
           <div className="row2">
             <div className="field"><label htmlFor="cat-name">Objet demandé *</label>
               <input id="cat-name" value={f.name} onChange={set('name')} placeholder="Accès VPN, poste portable…" /></div>
-            <div className="field"><label>Service</label>
-              <ServiceSelect services={services.filter(s => s.status !== 'Retiré')} value={f.serviceId ?? ''} onChange={set('serviceId')} /></div>
+            <div className="field"><label htmlFor={fid + '-1'}>Service</label>
+              <ServiceSelect id={fid + '-1'} services={services.filter(s => s.status !== 'Retiré')} value={f.serviceId ?? ''} onChange={set('serviceId')} /></div>
           </div>
           <div className="field"><label htmlFor="cat-desc">Description</label>
             <textarea id="cat-desc" rows={2} value={f.description} onChange={set('description')} /></div>

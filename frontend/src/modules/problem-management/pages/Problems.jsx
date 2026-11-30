@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useId, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../../../api'
 import PerimeterSelect from '../../../core/components/PerimeterSelect'
@@ -78,6 +78,7 @@ export default function Problems() {
 }
 
 function NewProblem({ onCreated }) {
+  const fid = useId() // libellés associés à leurs champs (accessibilité)
   const [f, setF] = useState({ title: '', description: '', impact: 'Moyen', urgency: 'Moyenne', category: '', affectedService: '', serviceId: '', source: 'Réactif' })
   const services = useServices() ?? []
   const categories = useCategories('problem')
@@ -91,30 +92,30 @@ function NewProblem({ onCreated }) {
       <h3 style={{ color: 'var(--navy)', marginBottom: 14 }}>Déclarer un problème</h3>
       {error && <div className="error">{error}</div>}
       <PerimeterSelect perimeters={perimeters} value={perimeterId} onChange={setPerimeterId} required />
-      <div className="field"><label>Titre</label>
-        <input value={f.title} onChange={set('title')} placeholder="Ex. : Latence récurrente sur l'ERP en fin de mois" /></div>
-      <div className="field"><label>Description</label>
-        <textarea rows={4} value={f.description} onChange={set('description')}
+      <div className="field"><label htmlFor={fid + '-1'}>Titre</label>
+        <input id={fid + '-1'} value={f.title} onChange={set('title')} placeholder="Ex. : Latence récurrente sur l'ERP en fin de mois" /></div>
+      <div className="field"><label htmlFor={fid + '-2'}>Description</label>
+        <textarea id={fid + '-2'} rows={4} value={f.description} onChange={set('description')}
           placeholder="Symptômes observés, incidents liés, périmètre impacté…" /></div>
       {/* PRB-20 : réactif (issu d'incidents, à relier avant l'analyse) ou proactif. */}
-      <div className="field"><label>Source</label>
-        <select value={f.source} onChange={set('source')} aria-label="Source">
+      <div className="field"><label htmlFor={fid + '-3'}>Source</label>
+        <select id={fid + '-3'} value={f.source} onChange={set('source')} aria-label="Source">
           <option value="Réactif">Réactif — issu d’incidents (à relier avant l’analyse)</option>
           <option value="Proactif">Proactif — tendance, analyse de risque</option>
         </select></div>
       <div className="row2">
-        <div className="field"><label>Catégorie</label>
-          <CategoryInput categories={categories} value={f.category} onChange={set('category')}
+        <div className="field"><label htmlFor={fid + '-4'}>Catégorie</label>
+          <CategoryInput id={fid + '-4'} categories={categories} value={f.category} onChange={set('category')}
             placeholder="Réseau, Serveur, Application…" /></div>
-        <div className="field"><label>Service affecté</label>
-          <ServiceSelect services={services} value={f.serviceId} onChange={set('serviceId')} /></div>
+        <div className="field"><label htmlFor={fid + '-5'}>Service affecté</label>
+          <ServiceSelect id={fid + '-5'} services={services} value={f.serviceId} onChange={set('serviceId')} /></div>
       </div>
       <div className="row2">
-        <div className="field"><label>Impact</label>
-          <select value={f.impact} onChange={set('impact')}>
+        <div className="field"><label htmlFor={fid + '-6'}>Impact</label>
+          <select id={fid + '-6'} value={f.impact} onChange={set('impact')}>
             <option>Faible</option><option>Moyen</option><option>Élevé</option></select></div>
-        <div className="field"><label>Urgence</label>
-          <select value={f.urgency} onChange={set('urgency')}>
+        <div className="field"><label htmlFor={fid + '-7'}>Urgence</label>
+          <select id={fid + '-7'} value={f.urgency} onChange={set('urgency')}>
             <option>Faible</option><option>Moyenne</option><option>Élevée</option></select></div>
       </div>
       <button className="btn" onClick={submit} disabled={!f.title || (perimeters.length > 1 && !perimeterId)}>Enregistrer le problème</button>

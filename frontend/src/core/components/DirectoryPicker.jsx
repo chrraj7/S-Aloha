@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { api } from '../../api'
 
 /** Recherche en direct dans l'annuaire AD ; `onPick` reçoit { type, id, displayName }. */
-export default function DirectoryPicker({ onPick, placeholder = 'Tapez au moins 2 caractères…', disabled }) {
+export default function DirectoryPicker({ onPick, placeholder = 'Tapez au moins 2 caractères…', disabled, id }) {
   const [q, setQ] = useState('')
   const [results, setResults] = useState([])
 
@@ -16,7 +16,7 @@ export default function DirectoryPicker({ onPick, placeholder = 'Tapez au moins 
 
   return (
     <div className="raci-pick">
-      <input value={q} onChange={e => search(e.target.value)} placeholder={placeholder} disabled={disabled} />
+      <input id={id} value={q} onChange={e => search(e.target.value)} placeholder={placeholder} disabled={disabled} />
       {results.length > 0 && (
         <div className="raci-results">
           {results.map(r => (
