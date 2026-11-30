@@ -1,33 +1,56 @@
-// Registre des pratiques ITIL et des modules de conformité couverts par
-// S-Aloha, et des sections de paramétrage et d'administration — source unique
-// de la navigation (barre latérale : Pilotage, Pratiques, Conformité &
-// réglementation, Paramétrage, Administration). Un module passe de
-// `soon` à `active` le jour où son interface existe : rien d'autre à toucher
-// côté navigation. Cartographie et état : docs/reference/produit.md.
+// Registre des pratiques ITIL, des modules de conformité, des réglages et des
+// raccourcis des fonctionnalités assistées — source unique de la navigation
+// (ADR-0027) : un rail d'espaces (Pilotage, Pratiques, Projets, Conformité,
+// Assistance, Réglages) et un panneau qui montre l'arbre de l'espace choisi.
+// Un module passe de `soon` à `active` le jour où son interface existe : rien
+// d'autre à toucher côté navigation. Cartographie et état :
+// docs/reference/produit.md ; règles NAV : docs/reference/frontend.md.
+
+const MANAGERS = ['Manager', 'Admin']
 
 /**
- * Groupes de modules, dans l'ordre de la barre latérale. Les pratiques ITIL
- * d'un côté ; de l'autre, les obligations réglementaires (NIS 2, RGPD…) qui
- * ne relèvent pas d'une pratique ITIL : les mêler surchargerait la liste des
- * pratiques et brouillerait le cycle de vie du service. `tone` : repère de
- * couleur du titre de section.
+ * Espaces du rail, dans l'ordre. Un espace n'apparaît que s'il a au moins une
+ * entrée visible (NAV-01). `tone` : repère de couleur de son titre.
+ * - Pratiques, Projets, Conformité : les modules qui déclarent ce `group` ;
+ * - Assistance : raccourcis des fonctionnalités assistées activées, vers des
+ *   pages qui vivent ailleurs ; ce n'est jamais l'espace « de rattachement »
+ *   d'une page (NAV-07) ;
+ * - Réglages : Mon compte, Paramétrage, Administration, au pied du rail.
  */
+export const SPACES = [
+  { id: 'pilotage', label: 'Pilotage', description: 'Console, reporting, épinglés et récents' },
+  { id: 'practices', label: 'Pratiques', description: 'Les pratiques de gestion des services' },
+  { id: 'projects', label: 'Projets', description: 'Projets de la DSI', tone: 'projects' },
+  { id: 'compliance', label: 'Conformité', description: 'Évaluations et déclarations réglementaires', tone: 'compliance' },
+  { id: 'assistance', label: 'Assistance', description: 'Tri assisté, CMDB assistée, serveur MCP', tone: 'assist' },
+  { id: 'settings', label: 'Réglages', description: 'Mon compte, paramétrage, administration', bottom: true },
+]
+
+/** Pilotage : transverse à toutes les pratiques. */
+export const PILOTAGE = [
+  { href: '/', label: 'Ma console', description: 'Ce qui requiert votre intervention', icon: 'console', end: true },
+  { href: '/reports', label: 'Reporting', description: 'Indicateurs des processus', icon: 'report' },
+]
+
+/** Groupes de modules (espaces Pratiques, Projets, Conformité). */
 export const GROUPS = [
   { id: 'practices', label: 'Pratiques' },
   { id: 'projects', label: 'Projets', tone: 'projects' },
-  { id: 'compliance', label: 'Conformité & réglementation', tone: 'compliance' },
+  { id: 'compliance', label: 'Conformité', tone: 'compliance' },
 ]
 
 /**
  * Modules, dans l'ordre du cycle de vie du service pour les pratiques.
- * - `group`  : groupe de la barre latérale (GROUPS) ; absent, « practices » ;
+ * - `group`  : espace (GROUPS) ; absent, « practices » ;
  * - `href`   : point d'entrée du module ;
  * - `routes` : préfixes d'URL qui appartiennent au module (état actif) ;
- * - `pages`  : sous-entrées affichées quand le module est ouvert ; un `href`
- *              peut porter un filtre (`/problems?status=…`) ;
- * - `roles`  : (module ou sous-entrée) rôles qui voient l'entrée — absent, tous.
- *              Réservé au paramétrage d'une pratique (Manager, Admin) : l'entrée
- *              est masquée pour les autres rôles, que l'API refuse de toute façon.
+ * - `pages`  : sous-entrées, toujours visibles dans le panneau ; un `href`
+ *              peut porter un filtre (`/problems?status=…`) ; `short` : libellé
+ *              court du panneau ; `counter` : clé d'un compteur de file (NAV-04) ;
+ * - `roles`  : (module ou sous-entrée) rôles qui voient l'entrée — absent, tous ;
+ *              rôle de gestionnaire d'un périmètre (ADR-0014 D4), pas le rôle AD ;
+ * - `feature`: clé d'une fonctionnalité optionnelle ; l'entrée n'apparaît
+ *              qu'activée (OPT-04).
  *
  * Une entrée n'apparaît que lorsque sa règle est implémentée : pas de page
  * vide (docs/reference/frontend.md § Navigation cible).
@@ -35,21 +58,21 @@ export const GROUPS = [
 export const MODULES = [
   {
     id: 'incident', label: 'Incidents', description: 'Rétablir le service au plus vite', status: 'active',
-    href: '/incidents', routes: ['/incidents'],
+    href: '/incidents', routes: ['/incidents'], assisted: 'assisted-ticket-triage',
   },
   {
     id: 'request', label: 'Demandes', description: 'Demandes de service utilisateurs', status: 'active',
     href: '/requests', routes: ['/requests'],
     pages: [
-      { href: '/requests', label: 'Registre des demandes' },
-      { href: '/requests/catalog', label: 'Catalogue de demandes' },
+      { href: '/requests', label: 'Registre des demandes', short: 'Registre' },
+      { href: '/requests/catalog', label: 'Catalogue de demandes', short: 'Catalogue' },
     ],
   },
   {
     id: 'problem', label: 'Problèmes', description: 'Causes racines et erreurs connues', status: 'active',
     href: '/problems', routes: ['/problems', '/actions'],
     pages: [
-      { href: '/problems', label: 'Registre des problèmes' },
+      { href: '/problems', label: 'Registre des problèmes', short: 'Registre' },
       { href: '/problems?' + new URLSearchParams({ status: 'Erreur connue' }), label: 'Erreurs connues' },
       { href: '/actions', label: 'Actions correctives' },
     ],
@@ -58,8 +81,8 @@ export const MODULES = [
     id: 'change', label: 'Changements', description: 'Changements et mises en production', status: 'active',
     href: '/changes', routes: ['/changes'],
     pages: [
-      { href: '/changes', label: 'Registre des changements' },
-      { href: '/changes/schedule', label: 'Calendrier des changements' },
+      { href: '/changes', label: 'Registre des changements', short: 'Registre' },
+      { href: '/changes/schedule', label: 'Calendrier des changements', short: 'Calendrier' },
       { href: '/changes/models', label: 'Modèles standard' },
     ],
   },
@@ -67,19 +90,20 @@ export const MODULES = [
     id: 'configuration', label: 'Configuration', description: 'Actifs et dépendances (CMDB)', status: 'active',
     href: '/configuration', routes: ['/configuration'],
     pages: [
-      { href: '/configuration', label: 'Registre des CI' },
+      { href: '/configuration', label: 'Registre des CI', short: 'Registre' },
       { href: '/configuration/inventory', label: 'Inventaire' },
       // CFG-40 : file de travail des gestionnaires, pas un réglage (docs/reference/frontend.md).
-      { href: '/configuration/staging', label: 'Sas de staging', roles: ['Manager', 'Admin'] },
+      { href: '/configuration/staging', label: 'Sas de staging', roles: MANAGERS, counter: 'staging' },
       // CMA-01, CMA-03 : analyses et file des propositions, la CMDB assistée activée (OPT-04).
-      { href: '/configuration/assisted', label: 'CMDB assistée', roles: ['Manager', 'Admin'], feature: 'assisted-cmdb' },
+      { href: '/configuration/assisted', label: 'CMDB assistée', roles: MANAGERS, feature: 'assisted-cmdb', counter: 'assistedCmdb',
+        assisted: 'assisted-cmdb' },
     ],
   },
   {
     id: 'service-level', label: 'Niveaux de service', description: 'Catalogue, SLA et engagements', status: 'active',
     href: '/services', routes: ['/services', '/agreements'],
     pages: [
-      { href: '/services', label: 'Catalogue des services' },
+      { href: '/services', label: 'Catalogue des services', short: 'Catalogue' },
       { href: '/agreements', label: 'Accords (SLA)' },
     ],
   },
@@ -88,7 +112,7 @@ export const MODULES = [
     href: '/knowledge', routes: ['/knowledge'],
   },
   {
-    id: 'csi', label: 'Amélioration (CSI)', description: 'Amélioration continue des services', status: 'active',
+    id: 'csi', label: 'Amélioration continue', description: 'Amélioration continue des services', status: 'active',
     href: '/improvements', routes: ['/improvements'],
   },
   // --- Projets ---
@@ -98,10 +122,11 @@ export const MODULES = [
     id: 'project', group: 'projects', label: 'Projets', description: 'Agile, cycle en V, PRINCE2', status: 'active',
     href: '/projects', routes: ['/projects'],
   },
-  // --- Conformité & réglementation ---
+  // --- Conformité ---
   {
-    // Évaluation de conformité NIS 2 au Référentiel Cyber France de l'ANSSI.
-    id: 'compliance', group: 'compliance', label: 'NIS 2', description: 'Évaluations ReCyF (ANSSI)', status: 'active',
+    // Évaluations de conformité : NIS 2 au Référentiel Cyber France de l'ANSSI ;
+    // les référentiels importés rejoindront ce registre (F12, ADR-0025).
+    id: 'compliance', group: 'compliance', label: 'Évaluations', description: 'NIS 2 : Référentiel Cyber France (ANSSI)', status: 'active',
     href: '/assessments', routes: ['/assessments'],
   },
   {
@@ -115,24 +140,28 @@ export const MODULES = [
 export const groupOf = (module) => module.group ?? 'practices'
 
 /**
- * Sections réservées, après les pratiques. Une section n'apparaît que si elle
- * contient au moins une entrée visible pour le rôle : vides aujourd'hui, elles
- * restent invisibles jusqu'à leur première page (pas de section vide).
- * - Paramétrage : le fonctionnement des pratiques (catalogue de demandes,
- *   modèles de changement, périodes de gel, référentiels) — délégable aux
- *   gestionnaires ;
- * - Administration : la plateforme elle-même (utilisateurs et rôles, santé,
- *   journal d'audit) — Admin seul.
- * Une entrée : { href, label, description, icon (clé de SECTION_ICONS, propre à
- * l'entrée), roles?, feature? }. `feature` : clé d'une fonctionnalité optionnelle ;
- * l'entrée n'apparaît que si l'Admin l'a activée (OPT-04).
+ * Sections de l'espace Réglages, dans l'ordre. Une section n'apparaît que si
+ * elle contient au moins une entrée visible pour le rôle (pas de section vide).
+ * - Mon compte : préférences de l'utilisateur et ses jetons d'accès — tous ;
+ * - Paramétrage : le fonctionnement des pratiques (catégories, découverte,
+ *   référentiels) — délégable aux gestionnaires ;
+ * - Administration : la plateforme elle-même — Admin seul ; `group` range ses
+ *   entrées sous un surtitre (accès, plateforme, traçabilité et données).
+ * Une entrée : { href, label, description, icon (clé de SECTION_ICONS), roles?, feature?, group? }.
  */
 export const SECTIONS = [
   {
-    id: 'settings', label: 'Paramétrage', roles: ['Manager', 'Admin'], entries: [
+    id: 'account', label: 'Mon compte', entries: [
+      { href: '/preferences', label: 'Préférences', description: 'Notifications par courriel', icon: 'preferences', end: true },
+      { href: '/preferences/tokens', label: 'Jetons d’accès', description: 'Serveur MCP : un assistant lit S-Aloha avec vos droits',
+        icon: 'tokens', feature: 'mcp-server', assisted: 'mcp-server' },
+    ]
+  },
+  {
+    id: 'settings', label: 'Paramétrage', roles: MANAGERS, entries: [
       { href: '/settings/categories', label: 'Catégories', description: 'Incidents et problèmes', icon: 'categories' },
       { href: '/settings/naming', label: 'Convention de nommage', description: 'Noms des CI, pour la CMDB assistée', icon: 'naming',
-        feature: 'assisted-cmdb' },
+        feature: 'assisted-cmdb', assisted: 'assisted-cmdb' },
       { href: '/settings/discovery', label: 'Découverte du réseau', description: 'Tâches de scan, coffre, fins de support',
         icon: 'discovery' },
       { href: '/settings/nis2', label: 'Référentiel NIS 2', description: 'Structure et texte des exigences',
@@ -140,17 +169,67 @@ export const SECTIONS = [
     ]
   },
   {
-    id: 'administration', label: 'Administration', roles: ['Admin'], entries: [
-      { href: '/admin/users', label: 'Utilisateurs et rôles', description: 'Annuaire, rôles, connexions', icon: 'users' },
-      { href: '/admin/perimeters', label: 'Périmètres', description: 'Directions, sites, affectations', icon: 'perimeters' },
-      { href: '/admin/search', label: 'Index de recherche', description: 'État et reconstruction', icon: 'search-index' },
-      { href: '/admin/platform', label: 'Messagerie et stockage', description: 'SMTP des courriels, stockage S3 des pièces jointes', icon: 'platform' },
-      { href: '/admin/features', label: 'Fonctionnalités optionnelles', description: 'Tri assisté, CMDB assistée, serveur MCP', icon: 'features' },
-      { href: '/admin/health', label: 'Santé', description: 'Base, annuaire, services, version', icon: 'health' },
-      { href: '/admin/audit', label: "Journal d'audit", description: 'Toutes pratiques, export', icon: 'audit' },
-      { href: '/admin/duplicates', label: 'Nettoyage des doublons', description: 'Détection et fusion', icon: 'duplicates' },
+    id: 'administration', label: 'Administration', roles: ['Admin'], tone: 'admin', entries: [
+      { href: '/admin/users', label: 'Utilisateurs et rôles', description: 'Annuaire, rôles, connexions', icon: 'users', group: 'Accès' },
+      { href: '/admin/perimeters', label: 'Périmètres', description: 'Directions, sites, affectations', icon: 'perimeters', group: 'Accès' },
+      { href: '/admin/features', label: 'Fonctionnalités optionnelles', description: 'Tri assisté, CMDB assistée, serveur MCP', icon: 'features',
+        group: 'Plateforme' },
+      { href: '/admin/platform', label: 'Messagerie et stockage', description: 'SMTP des courriels, stockage S3 des pièces jointes', icon: 'platform',
+        group: 'Plateforme' },
+      { href: '/admin/search', label: 'Index de recherche', description: 'État et reconstruction', icon: 'search-index', group: 'Plateforme' },
+      { href: '/admin/health', label: 'Santé', description: 'Base, annuaire, services, version', icon: 'health', group: 'Plateforme' },
+      { href: '/admin/audit', label: "Journal d'audit", description: 'Toutes pratiques, export', icon: 'audit', group: 'Traçabilité et données' },
+      { href: '/admin/duplicates', label: 'Nettoyage des doublons', description: 'Détection et fusion', icon: 'duplicates', group: 'Traçabilité et données' },
     ]
   },
+]
+
+/**
+ * Espace Assistance (NAV-07) : une section par fonctionnalité assistée,
+ * visible quand l'Admin l'a activée ; chaque entrée mène à une page qui existe
+ * déjà ailleurs (formulaire d'incident, file des propositions, jetons…).
+ */
+export const ASSISTANCE = [
+  {
+    id: 'triage', label: 'Tri assisté des tickets', feature: 'assisted-ticket-triage', entries: [
+      { href: '/incidents?nouveau=1', label: 'Déclarer un incident', description: 'Catégorie, service, groupe et impact suggérés à la saisie',
+        icon: 'incident' },
+      { href: '/admin/features#assisted-ticket-triage', label: 'Réglages et mesure', description: 'Seuils, index des incidents ouverts, compteurs',
+        icon: 'features', roles: ['Admin'] },
+    ]
+  },
+  {
+    id: 'cmdb', label: 'CMDB assistée', feature: 'assisted-cmdb', entries: [
+      { href: '/configuration/assisted', label: 'Propositions à décider', description: 'Renommer, normaliser, reclasser, fusionner, relier',
+        icon: 'configuration', roles: MANAGERS, counter: 'assistedCmdb' },
+      { href: '/settings/naming', label: 'Convention de nommage', description: 'Noms des CI attendus', icon: 'naming', roles: MANAGERS },
+      { href: '/admin/features#assisted-cmdb', label: 'Réglages et mesure', description: 'Tâches, seuils, compteurs', icon: 'features',
+        roles: ['Admin'] },
+    ]
+  },
+  {
+    id: 'mcp', label: 'Serveur MCP', feature: 'mcp-server', entries: [
+      { href: '/preferences/tokens', label: 'Mes jetons d’accès', description: 'Un assistant lit S-Aloha avec vos droits', icon: 'tokens' },
+      { href: '/admin/features#mcp-server', label: 'Jetons de tous les comptes', description: 'Révocation', icon: 'features', roles: ['Admin'] },
+    ]
+  },
+]
+
+/**
+ * « + Nouveau » (NAV-05) : les créations courantes, vers le formulaire du
+ * registre (`?nouveau=1`). Mêmes conditions que le bouton du registre :
+ * `roles` pour les registres réservés aux gestionnaires d'un périmètre.
+ */
+export const CREATIONS = [
+  { href: '/incidents?nouveau=1', label: 'Incident', icon: 'incident', assisted: 'assisted-ticket-triage' },
+  { href: '/requests?nouveau=1', label: 'Demande de service', icon: 'request' },
+  { href: '/problems?nouveau=1', label: 'Problème', icon: 'problem' },
+  { href: '/changes?nouveau=1', label: 'Changement', icon: 'change' },
+  { href: '/configuration?nouveau=1', label: 'Élément de configuration', icon: 'configuration' },
+  { href: '/knowledge?nouveau=1', label: 'Article de connaissance', icon: 'knowledge' },
+  { href: '/improvements?nouveau=1', label: 'Amélioration', icon: 'csi' },
+  { href: '/projects?nouveau=1', label: 'Projet', icon: 'project' },
+  { href: '/assessments?nouveau=1', label: 'Évaluation NIS 2', icon: 'compliance', roles: MANAGERS },
 ]
 
 /**

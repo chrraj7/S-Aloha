@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest'
+import { REFERENCE, activeIn, creationsFor, destinations, fold, homeSpace, navTree } from './navigation'
+
+const ALL = new Set(['assisted-ticket-triage', 'assisted-cmdb', 'mcp-server'])
+const space = (tree, id) => tree.find((s) => s.id === id)
+const at = (url) => {
+  const u = new URL(url, 'http://s-aloha.test')
+  return { pathname: u.pathname, search: u.search, hash: u.hash }
+}
+const active = (tree, id, url) => {
+  const a = activeIn(space(tree, id), at(url))
+  return a && [a.entry.label, a.page?.label ?? null]
+}
+
+describe('NAV-01 : espaces du rail selon le rôle et les fonctionnalités', () => {
+  it.each([
+    ['User', ['pilotage', 'practices', 'projects', 'compliance', 'settings']],
+    ['Manager', ['pilotage', 'practices', 'projects', 'compliance', 'settings']],
+    ['Admin', ['pilotage', 'practices', 'projects', 'compliance', 'settings']],
+  ])('sans fonctionnalité assistée, un %s n’a pas d’Assistance', (role, ids) => {
+    expect(navTree(role, new Set()).map((s) => s.id)).toEqual(ids)
+  })
+
+  it('l’Assistance n’apparaît qu’avec une fonctionnalité activée, et ne montre que ses sections', () => {
+    expect(space(navTree('User', new Set(['mcp-server'])), 'assistance').blocks.map((b) => b.label)).toEqual(['Serveur MCP'])
+    const admin = space(navTree('Admin', ALL), 'assistance')
+    expect(admin.blocks.map((b) => b.label)).toEqual(['Tri assisté des tickets', 'CMDB assistée', 'Serveur MCP'])
+    // Un User ne voit que ce qui le concerne : déclarer un incident, ses jetons.
+    const user = space(navTree('User', ALL), 'assistance')
+    expect(user.blocks.flatMap((b) => b.entries.map((e) => e.label))).toEqual(['Déclarer un incident', 'Mes jetons d’accès'])
+  })
+
+  it('Réglages : Mon compte pour tous, Paramétrage pour les gestionnaires, Administration pour l’Admin', () => {
+    const blocks = (role) => space(navTree(role, new Set()), 'settings').blocks.map((b) => b.label)
+    expect(blocks('User')).toEqual(['Mon compte'])
+    expect(blocks('Manager')).toEqual(['Mon compte', 'Paramétrage'])
+    expect(blocks('Admin')).toEqual(['Mon compte', 'Paramétrage', 'Administration'])
+    // Les jetons d'accès n'existent qu'avec le serveur MCP (OPT-04).
+    const account = (features) => space(navTree('User', features), 'settings').blocks[0].entries.map((e) => e.label)
+    expect(account(new Set())).toEqual(['Préférences'])
+    expect(account(new Set(['mcp-server']))).toEqual(['Préférences', 'Jetons d’accès'])
+  })
+
+  it('libellés : Évaluations et Déclarations en Conformité, Amélioration continue dans les pratiques', () => {
+    const tree = navTree('User', new Set())
+    expect(space(tree, 'compliance').label).toBe('Conformité')
+    expect(space(tree, 'compliance').blocks[0].entries.map((e) => e.label)).toEqual(['Évaluations', 'Déclarations'])
+    expect(space(tree, 'practices').blocks[0].entries.map((e) => e.label)).toContain('Amélioration continue')
+    expect(space(tree, 'practices').blocks[0].entries.map((e) => e.label)).not.toContain('Évaluations')
+  })
+})
+
+describe('NAV-02 : une seule entrée active, d’après l’adresse ouverte', () => {
+  const tree = navTree('Admin', ALL)
+
+  it('le registre filtré a sa sous-entrée ; un autre filtre et une fiche restent au registre', () => {
+    expect(active(tree, 'practices', '/problems?status=Erreur+connue')).toEqual(['Problèmes', 'Erreurs connues'])
+    expect(active(tree, 'practices', '/problems?status=Nouveau')).toEqual(['Problèmes', 'Registre des problèmes'])
+    expect(active(tree, 'practices', '/problems/12')).toEqual(['Problèmes', 'Registre des problèmes'])
+    expect(active(tree, 'practices', '/actions')).toEqual(['Problèmes', 'Actions correctives'])
+  })
+
+  it('le préfixe le plus long l’emporte : une fiche d’actif reste sous le sas', () => {
+    expect(active(tree, 'practices', '/configuration/staging/3')).toEqual(['Configuration', 'Sas de staging'])
+    expect(active(tree, 'practices', '/configuration/7')).toEqual(['Configuration', 'Registre des CI'])
+    expect(active(tree, 'practices', '/incidents/5')).toEqual(['Incidents', null])
+  })
+
+  it('une adresse à filtre ou à ancre ne vaut que pour elle-même', () => {
+    expect(active(tree, 'assistance', '/incidents?nouveau=1')).toEqual(['Déclarer un incident', null])
+    expect(active(tree, 'assistance', '/incidents/5')).toBeNull()
+    expect(active(tree, 'assistance', '/admin/features#assisted-cmdb')).toEqual(['Réglages et mesure', null])
+    expect(activeIn(space(tree, 'assistance'), at('/admin/features#assisted-cmdb')).entry.href).toBe('/admin/features#assisted-cmdb')
+    expect(active(tree, 'assistance', '/admin/features')).toBeNull()
+  })
+
+  it('la console ne couvre que « / » ; Préférences ne couvre pas ses jetons', () => {
+    expect(active(tree, 'pilotage', '/')).toEqual(['Ma console', null])
+    expect(active(tree, 'pilotage', '/incidents')).toBeNull()
+    expect(active(tree, 'settings', '/preferences/tokens')).toEqual(['Jetons d’accès', null])
+    expect(active(tree, 'settings', '/admin/perimeters/4')).toEqual(['Périmètres', null])
+  })
+
+  it('l’espace de rattachement suit la page, jamais l’Assistance (NAV-07)', () => {
+    expect(homeSpace(tree, at('/configuration/assisted'))).toBe('practices')
+    expect(homeSpace(tree, at('/assessments/3'))).toBe('compliance')
+    expect(homeSpace(tree, at('/projects/2'))).toBe('projects')
+    expect(homeSpace(tree, at('/settings/naming'))).toBe('settings')
+    expect(homeSpace(tree, at('/reports'))).toBe('pilotage')
+    // Lien direct vers une page réservée : rangée quand même dans les Réglages.
+    expect(homeSpace(navTree('User', new Set()), at('/admin/health'))).toBe('settings')
+    expect(homeSpace(tree, at('/inconnue'))).toBe('pilotage')
+  })
+})
+
+describe('NAV-03, NAV-05 : palette et créations', () => {
+  it('chaque page une fois, avec son chemin ; l’Assistance ne double rien', () => {
+    const list = destinations(navTree('Admin', ALL))
+    const hrefs = list.map((d) => d.href)
+    expect(new Set(hrefs).size).toBe(hrefs.length)
+    expect(list.find((d) => d.href === '/configuration/staging').path).toBe('Pratiques › Configuration')
+    expect(list.find((d) => d.href === '/admin/health').path).toBe('Réglages › Administration')
+    expect(list.find((d) => d.href === '/settings/naming').path).toBe('Réglages › Paramétrage')
+    // Les raccourcis propres à l'Assistance restent trouvables.
+    expect(list.find((d) => d.href === '/incidents?nouveau=1').path).toBe('Assistance › Tri assisté des tickets')
+  })
+
+  it('les créations réservées suivent le rôle de gestionnaire', () => {
+    expect(creationsFor('User', new Set()).map((c) => c.label)).not.toContain('Évaluation NIS 2')
+    expect(creationsFor('Manager', new Set()).map((c) => c.label)).toContain('Évaluation NIS 2')
+  })
+
+  it('références et recherche sans accents', () => {
+    expect(REFERENCE.test('INC-2026-0007')).toBe(true)
+    expect(REFERENCE.test('ci-2026-0011')).toBe(true)
+    expect(REFERENCE.test('INC-2026')).toBe(false)
+    expect(fold('Réglages › Évaluations')).toBe('reglages › evaluations')
+  })
+})

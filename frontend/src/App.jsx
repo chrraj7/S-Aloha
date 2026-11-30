@@ -11,7 +11,7 @@ import PerimeterDetail from './core/pages/admin/PerimeterDetail'
 import Health from './core/pages/admin/Health'
 import PlatformSettings from './core/pages/admin/PlatformSettings'
 import OptionalFeatures from './core/pages/admin/OptionalFeatures'
-import Preferences from './core/pages/Preferences'
+import Preferences, { AccessTokensPage } from './core/pages/Preferences'
 import Users from './core/pages/admin/Users'
 import AuditLog from './core/pages/admin/AuditLog'
 import Duplicates from './core/pages/admin/Duplicates'
@@ -82,6 +82,7 @@ export default function App() {
         <Route path="admin/platform" element={<PlatformSettings />} />
         <Route path="admin/features" element={<OptionalFeatures />} />
         <Route path="preferences" element={<Preferences />} />
+        <Route path="preferences/tokens" element={<AccessTokensPage />} />
         <Route path="admin/audit" element={<AuditLog />} />
         <Route path="admin/duplicates" element={<Duplicates />} />
         {/* Pratique — Gestion des incidents */}
@@ -121,7 +122,7 @@ export default function App() {
         {/* Projets — la méthode active les composants (Scrum, Kanban, cycle en V, PRINCE2, hybride) */}
         <Route path="projects" element={<Projects />} />
         <Route path="projects/:id" element={<ProjectDetail />} />
-        {/* Conformité & réglementation — NIS 2 (évaluation au ReCyF) */}
+        {/* Conformité — évaluations NIS 2 (au ReCyF) et déclarations réglementaires */}
         <Route path="assessments" element={<Assessments />} />
         <Route path="assessments/:id" element={<AssessmentDetail />} />
         <Route path="regulatory-notifications" element={<Declarations />} />

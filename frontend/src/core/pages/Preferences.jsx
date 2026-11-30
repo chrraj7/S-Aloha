@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../../api'
 import { useFeatures } from '../features'
 import AccessTokens from './AccessTokens'
@@ -37,8 +38,20 @@ export default function Preferences() {
           <input id="mail-address" type="email" autoComplete="email" value={p.address ?? ''} onChange={e => setP({ ...p, address: e.target.value })} placeholder="prenom.nom@example.org" /></div>}
         <button className="btn" onClick={save} disabled={p.mode !== 'Aucun' && !p.address?.trim()}>Enregistrer</button>
       </div>
-      {/* MCP-03 : la fonctionnalité activée seulement (OPT-04). */}
-      {mcp && <AccessTokens />}
+      {/* MCP-03 : les jetons ont leur page (Réglages › Mon compte), la fonctionnalité activée seulement (OPT-04). */}
+      {mcp && <p className="muted small" style={{ marginTop: 16 }}>Jetons d’accès au serveur MCP : <Link to="/preferences/tokens">gérer mes jetons</Link>.</p>}
+    </>
+  )
+}
+
+/** MCP-03 : Réglages › Mon compte › Jetons d’accès — la fonctionnalité activée seulement (OPT-04). */
+export function AccessTokensPage() {
+  const mcp = useFeatures().has('mcp-server')
+  return (
+    <>
+      <h1 className="page-title">Jetons d’accès</h1>
+      <p className="page-sub">Un assistant compatible MCP lit S-Aloha avec vos droits, sans rien y écrire ; chaque jeton se révoque ici.</p>
+      {mcp ? <AccessTokens /> : <div className="notice" role="status">Le serveur MCP n’est pas activé par l’administrateur.</div>}
     </>
   )
 }

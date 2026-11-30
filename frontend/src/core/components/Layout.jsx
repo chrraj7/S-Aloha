@@ -1,116 +1,196 @@
-import React, { useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api, clearSession, getUser } from '../../api'
-import { GROUPS, MODULES, SECTIONS, groupOf, visibleFor } from '../../modules/registry'
 import { useFeatures } from '../features'
 import ThemeToggle from './ThemeToggle'
 import NotificationBell from './NotificationBell'
 import ErrorBoundary from './ErrorBoundary'
+import CommandPalette from './CommandPalette'
 import useManagesPerimeter from '../useManagesPerimeter'
+import useNavCounters from '../useNavCounters'
+import { activeIn, creationsFor, homeSpace, navTree } from '../navigation'
+import { togglePin, useNavMemory } from '../navMemory'
 import { SOURCE_URL, LICENSE_LABEL } from '../about'
 import {
-  BrandMark, IconConsole, IconReport, IconLogout, IconMenu, IconClose, IconPreferences, IconCode, IconRail,
-  IconSettings, IconAdmin, MODULE_ICONS, SECTION_ICONS,
+  BrandMark, IconClock, IconClose, IconCode, IconCollapse, IconConsole, IconLogout, IconMenu, IconPin, IconPlus,
+  IconPreferences, IconSearch, NAV_ICONS, SPACE_ICONS,
 } from './icons'
 
+// Navigation en espaces (ADR-0027, règles NAV-01 à NAV-09 de docs/reference/frontend.md) :
+// un rail d'espaces toujours visible et un panneau qui montre l'arbre de l'espace choisi.
+
 const ROLE_LABEL = { Admin: 'Administrateur', Manager: 'Gestionnaire', User: 'Utilisateur' }
-const SECTION_ICON = { settings: IconSettings, administration: IconAdmin }
-
-const PILOTAGE = [
-  { href: '/', label: 'Ma console', description: 'Ce qui requiert votre intervention', icon: IconConsole, end: true },
-  { href: '/reports', label: 'Reporting', description: 'Indicateurs des processus', icon: IconReport },
-]
-
-function SectionLabel({ children, divider, tone }) {
-  return <p className={'nav-section' + (divider ? ' divider' : '') + (tone ? ' ' + tone : '')}><span className="dot" /><span className="nav-section-label">{children}</span></p>
-}
-
-const COLLAPSED_KEY = 's-aloha-nav-collapsed'
+const SUBTITLE = 'Gestion des services IT'
 const RAIL_KEY = 's-aloha-nav-rail'
 
-/** Barre réduite à un rail d'icônes, mémorisée dans ce navigateur (confort, pas une donnée). */
-function useRail() {
+/** Panneau replié (rail seul), mémorisé dans ce navigateur (confort, pas une donnée). */
+function useRailOnly() {
   const [rail, setRail] = useState(() => {
     try { return localStorage.getItem(RAIL_KEY) === '1' } catch { return false }
   })
-  const toggle = () => setRail((prev) => {
-    try { localStorage.setItem(RAIL_KEY, prev ? '0' : '1') } catch { /* stockage indisponible : l'état reste en mémoire */ }
-    return !prev
-  })
-  return [rail, toggle]
-}
-
-/** Groupes repliés par l'utilisateur, mémorisés dans ce navigateur (confort, pas une donnée). */
-function useCollapsed() {
-  const [collapsed, setCollapsed] = useState(() => {
-    try { return new Set(JSON.parse(localStorage.getItem(COLLAPSED_KEY) || '[]')) } catch { return new Set() }
-  })
-  const toggle = (id) => setCollapsed((prev) => {
-    const next = new Set(prev)
-    if (next.has(id)) next.delete(id); else next.add(id)
-    try { localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...next])) } catch { /* stockage indisponible : l'état reste en mémoire */ }
+  const set = (next) => setRail(() => {
+    try { localStorage.setItem(RAIL_KEY, next ? '1' : '0') } catch { /* stockage indisponible : l'état reste en mémoire */ }
     return next
   })
-  return [collapsed, toggle]
+  return [rail, set]
 }
 
-const Chevron = () => (
-  <svg className="nav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
-)
+/** Position d'un menu volant à droite d'un élément du rail ; dans le bas de l'écran, il s'ouvre vers le haut. */
+const beside = (el) => {
+  const r = el.getBoundingClientRect()
+  return r.top > window.innerHeight * 0.6
+    ? { left: r.right, bottom: window.innerHeight - r.bottom }
+    : { left: r.right, top: r.top }
+}
+
+/** Ferme un menu ouvert par Échap ou par un clic ailleurs. */
+function useDismiss(open, ref, close) {
+  useEffect(() => {
+    if (!open) return undefined
+    const outside = (e) => { if (!ref.current?.contains(e.target)) close() }
+    const escape = (e) => { if (e.key === 'Escape') close() }
+    document.addEventListener('mousedown', outside)
+    document.addEventListener('keydown', escape)
+    return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', escape) }
+  }, [open])
+}
+
+const iconOf = (key) => NAV_ICONS[key] ?? IconConsole
+
+function SectionLabel({ children, tone }) {
+  return <p className={'nav-section' + (tone ? ' ' + tone : '')}><span className="dot" /><span className="nav-section-label">{children}</span></p>
+}
+
+/** NAV-04 : compteur d'une file de travail ; rien à zéro. */
+function Count({ n }) {
+  if (!(n > 0)) return null
+  return <span className="nav-count">{n > 99 ? '99+' : n}<span className="sr-only"> à traiter</span></span>
+}
+
+/** Pastille d'une entrée qu'une fonctionnalité assistée activée alimente. */
+function Assisted({ feature, features }) {
+  if (!feature || !features.has(feature)) return null
+  return <span className="nav-pill" title="Fonctionnalité assistée activée">Assisté</span>
+}
 
 /**
- * Section repliable de la barre latérale (Pratiques, Conformité &
- * réglementation, Paramétrage, Administration). La section qui contient la
- * page ouverte reste dépliée : on ne cache jamais où l'on se trouve. Dans le
- * rail, toutes les sections sont dépliées : le titre n'y est qu'un filet.
+ * Une entrée du panneau et ses sous-entrées, toujours visibles (NAV-02). Une sous-entrée
+ * au libellé court (« Registre ») garde son libellé complet comme nom accessible.
  */
-function NavGroup({ id, label, tone, current, collapsed, onToggle, rail, children }) {
-  const expanded = rail || current || !collapsed.has(id)
+function Entry({ entry, active, counters, features, onNavigate }) {
+  const Icon = iconOf(entry.icon)
+  if (entry.soon) {
+    return (
+      <div className="nav-link soon" aria-disabled="true" title={entry.label + ' — processus en préparation'}>
+        <span className="nav-icon"><Icon size={18} /></span><span className="nav-label">{entry.label}</span>
+        <span className="soon-badge">Bientôt</span>
+      </div>
+    )
+  }
+  const open = active?.entry === entry
+  const pages = entry.pages ?? []
   return (
-    <div className="nav-group">
-      <button type="button" className={'nav-section divider collapsible' + (tone ? ' ' + tone : '')}
-        aria-expanded={expanded} aria-controls={'nav-group-' + id} aria-disabled={current || rail || undefined}
-        title={rail ? label : current ? 'Contient la page ouverte' : expanded ? 'Replier la section' : 'Déplier la section'}
-        tabIndex={rail ? -1 : undefined} onClick={() => !current && !rail && onToggle(id)}>
-        <span className="dot" /><span className="nav-section-label">{label}</span><Chevron />
-      </button>
-      {expanded && <div id={'nav-group-' + id} className="nav-group-items">{children}</div>}
-    </div>
+    <>
+      <Link to={entry.href} onClick={onNavigate} title={entry.description}
+        aria-current={open && !active.page ? 'page' : undefined} className={'nav-link' + (open ? ' active' : '')}>
+        <span className="nav-icon"><Icon size={18} /></span>
+        <span className="nav-label">{entry.label}</span>
+        <Assisted feature={entry.assisted} features={features} />
+        <Count n={counters[entry.counter]} />
+      </Link>
+      {pages.length > 0 && (
+        <ul className="nav-chips">
+          {pages.map((p) => {
+            const on = open && active.page === p
+            return (
+              <li key={p.href}>
+                <Link to={p.href} onClick={onNavigate} aria-label={p.short ? p.label : undefined} aria-current={on ? 'page' : undefined}
+                  className={'nav-chip' + (on ? ' active' : '')}>
+                  {p.short ?? p.label}<Count n={counters[p.counter]} />
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </>
   )
 }
 
-/** La page ouverte relève-t-elle de ce préfixe d'URL ? */
-const within = (pathname, prefix) => pathname === prefix || pathname.startsWith(prefix + '/')
+/** NAV-06 : épinglés et récents de l'espace Pilotage. */
+function Memory({ location, currentLabel, onNavigate }) {
+  const { pinned, recent } = useNavMemory()
+  const record = recent.find((r) => r.href === location.pathname)
+  const target = record ?? (currentLabel ? { href: location.pathname + location.search, label: currentLabel } : null)
+  const here = target && pinned.some((p) => p.href === target.href)
+  const row = (e, Icon, unpin) => (
+    <div className="nav-memo-row" key={e.href}>
+      <Link to={e.href} onClick={onNavigate} className={'nav-memo' + (e.href === location.pathname + location.search ? ' active' : '')}>
+        <Icon size={14} />{e.reference && <span className="ref">{e.reference}</span>}<span className="nav-memo-label">{e.label}</span>
+      </Link>
+      {unpin && <button type="button" className="nav-unpin" onClick={() => togglePin(e)} aria-label={'Retirer « ' + e.label + ' » des épinglés'}
+        title="Retirer des épinglés"><IconClose size={12} /></button>}
+    </div>
+  )
+  return (
+    <>
+      <SectionLabel>Épinglés</SectionLabel>
+      {pinned.length === 0 && <p className="nav-empty">Épinglez une page ou une fiche pour la retrouver ici.</p>}
+      {pinned.map((e) => row(e, IconPin, true))}
+      {target && (
+        <button type="button" className="nav-pin" aria-pressed={here} onClick={() => togglePin(target)}>
+          <IconPin size={14} />{here ? 'Retirer la page ouverte des épinglés' : 'Épingler la page ouverte'}
+        </button>
+      )}
+      <SectionLabel>Récents</SectionLabel>
+      {recent.length === 0 && <p className="nav-empty">Les dernières fiches ouvertes s’afficheront ici.</p>}
+      {recent.map((e) => row(e, IconClock, false))}
+    </>
+  )
+}
 
-/**
- * Menu volant du rail : au survol ou au focus d'une
- * icône, le libellé, la description et les sous-entrées s'ouvrent à droite du
- * rail. Position fixe : le défilement de la barre ne le rogne pas.
- */
-function RailItem({ rail, label, description, children, flyout }) {
+/** Contenu d'un espace : ses blocs, sous-titres d'Administration compris. */
+function SpaceContent({ space, location, counters, features, currentLabel, onNavigate }) {
+  const active = activeIn(space, location)
+  return (
+    <>
+      {space.blocks.map((b) => {
+        let group = null
+        return (
+          <div key={b.id} className="nav-block">
+            {b.label && <SectionLabel tone={b.tone}>{b.label}</SectionLabel>}
+            {b.entries.map((e) => {
+              const head = e.group && e.group !== group ? <p className="nav-subhead">{e.group}</p> : null
+              group = e.group ?? group
+              return <React.Fragment key={e.href}>{head}<Entry entry={e} active={active} counters={counters} features={features} onNavigate={onNavigate} /></React.Fragment>
+            })}
+          </div>
+        )
+      })}
+      {space.id === 'pilotage' && <Memory location={location} currentLabel={currentLabel} onNavigate={onNavigate} />}
+    </>
+  )
+}
+
+/** Rail seul : au survol ou au focus d'un espace, ses entrées dans un menu volant (position fixe, jamais rogné). */
+function Flyout({ space, location, onNavigate, children }) {
   const [place, setPlace] = useState(null)
-  if (!rail) return children
-  // Collé au bord droit de l'entrée (pas d'interstice où le survol se perdrait) ;
-  // dans le bas de l'écran, il s'ouvre vers le haut.
-  const show = (e) => {
-    const r = e.currentTarget.getBoundingClientRect()
-    setPlace(r.top > window.innerHeight * 0.6
-      ? { left: r.right, bottom: window.innerHeight - r.bottom }
-      : { left: r.right, top: r.top })
-  }
+  const show = (e) => setPlace(beside(e.currentTarget))
   // relatedTarget n'est pas toujours un nœud (sortie de la fenêtre : window, ou null).
   const hide = (e) => { if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setPlace(null) }
+  const active = activeIn(space, location)
   return (
     <div className="rail-item" onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
       {children}
       {place && (
-        // Le cadre extérieur, transparent, comble l'écart jusqu'au panneau.
         <div className="rail-flyout" style={place}>
           <div className="rail-flyout-panel">
-            <p className="rail-flyout-title">{label}</p>
-            {description && <p className="rail-flyout-desc">{description}</p>}
-            {flyout}
+            <p className="rail-flyout-title">{space.label}</p>
+            {space.description && <p className="rail-flyout-desc">{space.description}</p>}
+            {space.blocks.flatMap((b) => b.entries).filter((e) => !e.soon).map((e) => (
+              <Link key={e.href} to={e.href} onClick={onNavigate} aria-current={active?.entry === e ? 'page' : undefined}
+                className={'nav-sublink' + (active?.entry === e ? ' active' : '')}>{e.label}</Link>
+            ))}
           </div>
         </div>
       )}
@@ -118,185 +198,64 @@ function RailItem({ rail, label, description, children, flyout }) {
   )
 }
 
-function NavItem({ href, label, description, icon: Icon, end, active, rail, onClick }) {
+/** « + Nouveau » (NAV-05) : les créations permises, vers le formulaire du registre. */
+function NewMenu({ creations, features }) {
+  const [place, setPlace] = useState(null)
+  const ref = useRef(null)
+  useDismiss(!!place, ref, () => setPlace(null))
+  if (creations.length === 0) return null
   return (
-    <RailItem rail={rail} label={label} description={description}>
-      <NavLink to={href} end={end} onClick={onClick} aria-label={rail ? label : undefined}
-        title={rail ? undefined : description}
-        className={({ isActive }) => 'nav-link' + ((active ?? isActive) ? ' active' : '')}>
-        <span className="nav-icon"><Icon /></span>
-        <span className="nav-label">{label}</span>
-      </NavLink>
-    </RailItem>
-  )
-}
-
-/** Chemin d'une sous-entrée, sans son filtre (`/problems?status=…` → `/problems`). */
-const pathOf = (href) => href.split('?')[0]
-
-function ModuleItem({ module, location, role, rail, onClick, features }) {
-  const Icon = MODULE_ICONS[module.id]
-  const { pathname, search } = location
-
-  // Un processus sans interface reste visible : la feuille de route se lit
-  // dans la navigation elle-même, sans laisser croire qu'il est utilisable.
-  if (module.status !== 'active') {
-    return (
-      <div className="nav-link soon" aria-disabled="true" title={module.label + ' — processus en préparation'}>
-        <span className="nav-icon"><Icon /></span>
-        <span className="nav-label">{module.label}</span>
-        <span className="soon-badge">Bientôt</span>
-      </div>
-    )
-  }
-
-  const open = module.routes.some((r) => pathname === r || pathname.startsWith(r + '/'))
-  const pages = (module.pages ?? []).filter((p) => visibleFor(p, role, features))
-  // Une seule sous-entrée active : l'URL complète d'abord (« Erreurs connues »
-  // est le registre filtré), puis le chemin seul (registre avec un autre
-  // filtre), puis le préfixe le plus long (fiche /problems/12 ; fiche d'actif
-  // /configuration/staging/3 sous « Sas de staging », pas sous le registre).
-  const active = pages.find((p) => p.href === pathname + search)
-    ?? pages.find((p) => p.href === pathname)
-    ?? [...pages].sort((a, b) => pathOf(b.href).length - pathOf(a.href).length)
-      .find((p) => pathname.startsWith(pathOf(p.href) + '/'))
-  // Link, pas NavLink : NavLink marquerait « active » et aria-current sur le
-  // seul chemin, donc le registre ET « Erreurs connues » (même chemin, autre
-  // filtre). L'état actif est calculé ci-dessus.
-  const sublinks = pages.map((p) => (
-    <Link key={p.href} to={p.href} onClick={onClick}
-      aria-current={p === active ? 'page' : undefined}
-      className={'nav-sublink' + (p === active ? ' active' : '')}>
-      {p.label}
-    </Link>
-  ))
-  // Dans le rail, les sous-entrées vivent dans le menu volant, quelle que soit la page ouverte.
-  if (rail) {
-    return (
-      <RailItem rail label={module.label} description={module.description} flyout={sublinks}>
-        <NavLink to={module.href} onClick={onClick} aria-label={module.label}
-          className={'nav-link' + (open ? ' active' : '')}>
-          <span className="nav-icon"><Icon /></span>
-          <span className="nav-label">{module.label}</span>
-        </NavLink>
-      </RailItem>
-    )
-  }
-  return (
-    <>
-      <NavItem href={module.href} label={module.label} description={module.description}
-        icon={Icon} active={open} onClick={onClick} />
-      {open && sublinks.length > 0 && <div className="nav-sublinks">{sublinks}</div>}
-    </>
-  )
-}
-
-function SidebarContent({ user, location, collapsed, onToggle, rail, onRail, onClose, onLogout }) {
-  const role = user?.role
-  // OPT-04 : les entrées d'une fonctionnalité optionnelle n'apparaissent qu'activée.
-  const features = useFeatures()
-  // PER-13 : Paramétrage suit le rôle de gestionnaire d'un périmètre, pas le rôle AD ; ses
-  // entrées réservées à l'Admin (Référentiel NIS 2) le restent.
-  const manages = useManagesPerimeter()
-  const managerRole = role === 'Admin' ? role : (manages ? 'Manager' : 'User')
-  const sectionRole = (s) => (s.id === 'settings' ? managerRole : role)
-  const group = (id, label, tone, current, children) => (
-    <NavGroup key={id} id={id} label={label} tone={tone} current={current}
-      collapsed={collapsed} onToggle={onToggle} rail={rail}>
-      {children}
-    </NavGroup>
-  )
-  return (
-    <div className="sidebar-inner">
-      <div className="sidebar-glow" aria-hidden />
-      <div className="brand">
-        <div className="brand-mark"><BrandMark /></div>
-        <div className="brand-text">
-          <p className="brand-name">S-Aloha</p>
-          <p className="brand-sub">Plateforme ITIL</p>
-        </div>
-      </div>
-
-      <nav className="nav" aria-label="Navigation principale">
-        <SectionLabel>Pilotage</SectionLabel>
-        {PILOTAGE.filter((item) => visibleFor(item, role, features))
-          .map((item) => <NavItem key={item.href} {...item} rail={rail} onClick={onClose} />)}
-
-        {GROUPS.map((g) => {
-          // Pas de section vide : sans module visible pour ce rôle, ni titre ni filet.
-          const modules = MODULES.filter((m) => groupOf(m) === g.id && visibleFor(m, role, features))
-          if (modules.length === 0) return null
-          const current = modules.some((m) => m.routes?.some((r) => within(location.pathname, r)))
-          return group(g.id, g.label, g.tone, current,
-            // ADR-0014 D4 : les sous-entrées réservées (sas, CMDB assistée) suivent elles aussi le
-            // rôle de gestionnaire d'un périmètre, comme l'API qui les sert (#439).
-            modules.map((m) => <ModuleItem key={m.id} module={m} location={location} role={managerRole} features={features} rail={rail} onClick={onClose} />))
-        })}
-
-        {/* Paramétrage et Administration au pied de la navigation, à l'écart
-            du travail quotidien. */}
-        <div className="nav-bottom">
-          {SECTIONS.filter((s) => visibleFor(s, sectionRole(s), features)).map((s) => {
-            const entries = s.entries.filter((e) => visibleFor(e, sectionRole(s), features))
-            if (entries.length === 0) return null
-            const current = entries.some((e) => within(location.pathname, e.href))
-            const tone = s.id === 'administration' ? 'admin' : undefined
-            // Rail : la section tient en une icône, ses entrées dans le menu volant.
-            if (rail) return (
-              <div key={s.id} className={'rail-section' + (tone ? ' ' + tone : '')}>
-                <SectionLabel divider tone={tone}>{s.label}</SectionLabel>
-                <RailItem rail label={s.label} flyout={entries.map((e) =>
-                  <Link key={e.href} to={e.href} onClick={onClose}
-                    aria-current={within(location.pathname, e.href) ? 'page' : undefined}
-                    className={'nav-sublink' + (within(location.pathname, e.href) ? ' active' : '')}>{e.label}</Link>)}>
-                  <NavLink to={entries[0].href} onClick={onClose} aria-label={s.label}
-                    className={'nav-link' + (current ? ' active' : '')}>
-                    <span className="nav-icon">{React.createElement(SECTION_ICON[s.id] ?? IconConsole)}</span>
-                    <span className="nav-label">{s.label}</span>
-                  </NavLink>
-                </RailItem>
-              </div>
+    <div className="rail-pop" ref={ref}>
+      <button type="button" className="rail-btn" aria-expanded={!!place} aria-controls="new-menu" aria-label="Nouveau" title="Nouveau…"
+        onClick={(e) => setPlace(place ? null : beside(e.currentTarget))}><IconPlus size={20} /></button>
+      {place && (
+        <div id="new-menu" className="popover" style={place}>
+          <p className="popover-title">Nouveau</p>
+          {creations.map((c) => {
+            const Icon = iconOf(c.icon)
+            return (
+              <Link key={c.href} to={c.href} className="menu-item" onClick={() => setPlace(null)}>
+                <Icon size={16} /><span>{c.label}</span><Assisted feature={c.assisted} features={features} />
+              </Link>
             )
-            return group(s.id, s.label, tone, current,
-              entries.map((e) =>
-                <NavItem key={e.href} href={e.href} label={e.label} description={e.description}
-                  icon={SECTION_ICONS[e.icon] ?? IconConsole} rail={rail} onClick={onClose} />))
           })}
         </div>
-      </nav>
-
-      <div className="sidebar-foot">
-        <div className="me">
-          <div className="avatar" title={rail ? `${user?.displayName ?? ''} · ${ROLE_LABEL[role] ?? role ?? ''}` : undefined}>
-            {(user?.displayName || '?').charAt(0).toUpperCase()}
-          </div>
-          <div className="me-text">
-            <p className="me-name">{user?.displayName}</p>
-            <p className="me-role">{ROLE_LABEL[role] ?? role}</p>
-          </div>
-          <NotificationBell placement="side" onNavigate={onClose} />
-          <ThemeToggle />
-        </div>
-        <div className="foot-actions">
-          {/* SOC-22 : courriels de notification. */}
-          <Link className="foot-action" to="/preferences" onClick={onClose} title="Mes préférences" aria-label="Mes préférences">
-            <IconPreferences /><span className="foot-label">Mes préférences</span>
-          </Link>
-          <button type="button" className="foot-action" onClick={onLogout} title="Se déconnecter" aria-label="Se déconnecter">
-            <IconLogout /><span className="foot-label">Se déconnecter</span>
-          </button>
-          {onRail && (
-            <button type="button" className="foot-action rail-toggle" onClick={onRail} aria-pressed={rail}
-              aria-label={rail ? 'Déployer le menu' : 'Réduire le menu'} title={rail ? 'Déployer le menu' : 'Réduire le menu'}>
-              <IconRail /><span className="foot-label">Réduire le menu</span>
-            </button>
-          )}
-        </div>
-        <a className="source-link" href={SOURCE_URL} target="_blank" rel="noreferrer" title={'Code source · ' + LICENSE_LABEL}>
-          <IconCode /><span className="foot-label">Code source · {LICENSE_LABEL}</span>
-        </a>
-      </div>
+      )}
     </div>
+  )
+}
+
+/** NAV-08 : menu du compte — préférences, thème, déconnexion, code source. */
+function AccountMenu({ user, role, onLogout }) {
+  const [place, setPlace] = useState(null)
+  const ref = useRef(null)
+  useDismiss(!!place, ref, () => setPlace(null))
+  const name = user?.displayName ?? ''
+  const roleLabel = ROLE_LABEL[role] ?? role ?? ''
+  return (
+    <div className="rail-pop" ref={ref}>
+      <button type="button" className="rail-avatar" aria-expanded={!!place} aria-controls="account-menu"
+        aria-label={`Votre compte : ${name}, ${roleLabel}`} title={`${name} · ${roleLabel}`}
+        onClick={(e) => setPlace(place ? null : beside(e.currentTarget))}>{(name || '?').charAt(0).toUpperCase()}</button>
+      {place && (
+        <div id="account-menu" className="popover" style={place}>
+          <p className="popover-title">{name}</p>
+          <p className="popover-sub">{roleLabel}</p>
+          <Link to="/preferences" className="menu-item" onClick={() => setPlace(null)}><IconPreferences size={16} /><span>Mes préférences</span></Link>
+          <ThemeToggle labelled />
+          <button type="button" className="menu-item" onClick={onLogout}><IconLogout size={16} /><span>Se déconnecter</span></button>
+          <a className="menu-item" href={SOURCE_URL} target="_blank" rel="noreferrer"><IconCode size={16} /><span>Code source · {LICENSE_LABEL}</span></a>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function SourceLink() {
+  return (
+    <a className="source-link" href={SOURCE_URL} target="_blank" rel="noreferrer" title={'Code source · ' + LICENSE_LABEL}>
+      <IconCode /><span>Code source · {LICENSE_LABEL}</span>
+    </a>
   )
 }
 
@@ -304,37 +263,150 @@ export default function Layout() {
   const user = getUser()
   const nav = useNavigate()
   const location = useLocation()
-  const [open, setOpen] = useState(false)
-  // Un seul état pour la barre latérale et le tiroir mobile.
-  const [collapsed, toggleCollapsed] = useCollapsed()
-  // Le rail ne concerne que la barre du bureau : le tiroir mobile reste déployé.
-  const [rail, toggleRail] = useRail()
+  const role = user?.role
+  // OPT-04 : les entrées d'une fonctionnalité optionnelle n'apparaissent qu'activée.
+  const features = useFeatures()
+  // ADR-0014 D4, PER-13 : files de travail, Paramétrage et créations réservées suivent le rôle de
+  // gestionnaire d'un périmètre, comme l'API qui les sert (#439) ; l'Administration reste à l'Admin.
+  const manages = useManagesPerimeter()
+  const managerRole = role === 'Admin' ? role : (manages ? 'Manager' : 'User')
+  const tree = useMemo(() => navTree(managerRole, features), [managerRole, features])
+  const creations = useMemo(() => creationsFor(managerRole, features), [managerRole, features])
+  const counters = useNavCounters(managerRole !== 'User', location.pathname)
+
+  const [railOnly, setRailOnly] = useRailOnly()
+  const [drawer, setDrawer] = useState(false)
+  const [palette, setPalette] = useState(false)
+  const opener = useRef(null)
+  // NAV-02 : l'espace affiché est celui de la page ouverte, ou celui choisi dans le rail
+  // tant qu'il contient la page ouverte.
+  const [chosen, setChosen] = useState(null)
+  const home = homeSpace(tree, location)
+  useEffect(() => {
+    setChosen((c) => (c && activeIn(tree.find((s) => s.id === c), location) ? c : null))
+  }, [location.pathname, location.search, location.hash])
+  const shown = tree.find((s) => s.id === chosen) ?? tree.find((s) => s.id === home) ?? tree[0]
+  const homeActive = activeIn(tree.find((s) => s.id === home), location)
+  const currentLabel = homeActive ? (homeActive.page?.label ?? homeActive.entry.label) : null
+
+  const openPalette = () => { opener.current = document.activeElement; setDrawer(false); setPalette(true) }
+  const closePalette = () => { setPalette(false); opener.current?.focus?.() }
+  // NAV-03 : Ctrl K (⌘ K) ouvre la palette depuis n'importe quelle page.
+  useEffect(() => {
+    const key = (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); openPalette() }
+    }
+    document.addEventListener('keydown', key)
+    return () => document.removeEventListener('keydown', key)
+  }, [])
+
   // S5 : l'API efface le cookie de session ; l'utilisateur affiché est oublié.
   const logout = () => api.logout().catch(() => {}).finally(() => { clearSession(); nav('/login') })
 
+  // Un espace du rail : un clic affiche son panneau ; sur l'espace déjà affiché, il replie le panneau.
+  const pick = (id) => {
+    if (railOnly) { setChosen(id); setRailOnly(false) }
+    else if (shown?.id === id) setRailOnly(true)
+    else setChosen(id)
+  }
+  const spaceButton = (s) => {
+    const Icon = SPACE_ICONS[s.id] ?? IconConsole
+    const button = (
+      <button key={s.id} type="button" onClick={() => pick(s.id)}
+        className={'rail-btn' + (home === s.id ? ' current' : '') + (s.id === 'assistance' ? ' assist' : '')}
+        aria-pressed={!railOnly && shown?.id === s.id} aria-current={home === s.id ? 'true' : undefined}
+        aria-label={s.label} title={railOnly ? undefined : s.label}>
+        <Icon size={20} />
+      </button>
+    )
+    return railOnly ? <Flyout key={s.id} space={s} location={location}>{button}</Flyout> : button
+  }
+
   return (
-    <div className={'shell' + (rail ? ' rail' : '')}>
-      <aside className="sidebar">
-        <SidebarContent user={user} location={location} collapsed={collapsed} onToggle={toggleCollapsed}
-          rail={rail} onRail={toggleRail} onLogout={logout} />
+    <div className={'shell' + (railOnly ? ' rail' : '')}>
+      <aside className="sidebar" aria-label="Navigation principale">
+        <div className="sidebar-inner">
+          <div className="sidebar-glow" aria-hidden />
+          <div className="space-rail">
+            <Link to="/" className="rail-brand" aria-label="S-Aloha, ma console" title={'S-Aloha · ' + SUBTITLE}><BrandMark size={30} /></Link>
+            <button type="button" className="rail-btn" onClick={openPalette} aria-label="Aller à (Ctrl K)" title="Aller à… (Ctrl K)">
+              <IconSearch size={20} />
+            </button>
+            <NewMenu creations={creations} features={features} />
+            <span className="rail-sep" aria-hidden />
+            {tree.filter((s) => !s.bottom).map(spaceButton)}
+            <span className="rail-push" />
+            {tree.filter((s) => s.bottom).map(spaceButton)}
+            <NotificationBell placement="side" />
+            <AccountMenu user={user} role={role} onLogout={logout} />
+          </div>
+          {!railOnly && shown && (
+            <div className="space-panel" id="nav-panel">
+              <div className="panel-brand">
+                <p className="brand-name">S-Aloha</p>
+                <p className="brand-sub">{SUBTITLE}</p>
+              </div>
+              <div className="panel-head">
+                <p className={'panel-title' + (shown.tone ? ' ' + shown.tone : '')}>{shown.label}</p>
+                <button type="button" className="panel-fold" onClick={() => setRailOnly(true)} aria-label="Replier le panneau" title="Replier le panneau">
+                  <IconCollapse />
+                </button>
+              </div>
+              <nav className="nav" aria-label={shown.label}>
+                <SpaceContent space={shown} location={location} counters={counters} features={features} currentLabel={currentLabel} />
+              </nav>
+              <div className="panel-foot"><SourceLink /></div>
+            </div>
+          )}
+        </div>
       </aside>
 
-      {open && (
+      {drawer && (
         <div className="drawer" role="dialog" aria-modal="true" aria-label="Navigation">
-          <div className="drawer-backdrop" onClick={() => setOpen(false)} />
+          <div className="drawer-backdrop" onClick={() => setDrawer(false)} />
           <div className="drawer-panel">
-            <button className="drawer-close" onClick={() => setOpen(false)} aria-label="Fermer la navigation"><IconClose /></button>
-            <SidebarContent user={user} location={location} collapsed={collapsed} onToggle={toggleCollapsed} onClose={() => setOpen(false)} onLogout={logout} />
+            <div className="drawer-inner">
+              <button className="drawer-close" onClick={() => setDrawer(false)} aria-label="Fermer la navigation"><IconClose /></button>
+              <div className="brand drawer-brand">
+                <div className="brand-mark"><BrandMark /></div>
+                <div className="brand-text"><p className="brand-name">S-Aloha</p><p className="brand-sub">{SUBTITLE}</p></div>
+              </div>
+              {/* NAV-09 : les espaces en rangée de boutons, le panneau dessous. */}
+              <div className="drawer-spaces" role="group" aria-label="Espaces">
+                {tree.map((s) => {
+                  const Icon = SPACE_ICONS[s.id] ?? IconConsole
+                  return (
+                    <button key={s.id} type="button" aria-pressed={shown?.id === s.id} onClick={() => setChosen(s.id)}
+                      className={'drawer-space' + (home === s.id ? ' current' : '') + (s.id === 'assistance' ? ' assist' : '')}>
+                      <Icon size={18} /><span>{s.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              <nav className="nav" aria-label={shown?.label}>
+                {shown && <SpaceContent space={shown} location={location} counters={counters} features={features} currentLabel={currentLabel}
+                  onNavigate={() => setDrawer(false)} />}
+              </nav>
+              <div className="drawer-foot">
+                <p className="drawer-me"><b>{user?.displayName}</b> · {ROLE_LABEL[role] ?? role}</p>
+                <ThemeToggle labelled />
+                <button type="button" className="menu-item" onClick={logout}><IconLogout size={16} /><span>Se déconnecter</span></button>
+                <SourceLink />
+              </div>
+            </div>
           </div>
         </div>
       )}
 
+      {palette && <CommandPalette tree={tree} creations={creations} features={features} onClose={closePalette} />}
+
       <div className="content">
         <header className="topbar">
-          <button className="topbar-btn" onClick={() => setOpen(true)} aria-label="Ouvrir la navigation"><IconMenu /></button>
+          <button className="topbar-btn" onClick={() => setDrawer(true)} aria-label="Ouvrir la navigation"><IconMenu /></button>
           <div className="brand-mark small"><BrandMark size={24} /></div>
           <span className="brand-name">S-Aloha</span>
-          <span className="push"><NotificationBell placement="top" /></span>
+          <button className="topbar-btn push" onClick={openPalette} aria-label="Aller à" title="Aller à…"><IconSearch /></button>
+          <NotificationBell placement="top" />
           <button className="topbar-btn" onClick={logout} aria-label="Se déconnecter" title="Se déconnecter"><IconLogout /></button>
         </header>
         <main className="main bg-canvas">
