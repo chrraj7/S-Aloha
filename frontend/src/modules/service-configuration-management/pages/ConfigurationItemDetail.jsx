@@ -199,11 +199,12 @@ export default function ConfigurationItemDetail() {
   // CMA-03 : l'encadré des propositions, la CMDB assistée activée seulement (OPT-04).
   const assisted = useFeatures().has('assisted-cmdb')
   return (
-    <RecordDetail config={ciConfig} tab={{
+    // F15, constat 57 : les propositions de la CMDB assistée au-dessus du formulaire.
+    <RecordDetail config={ciConfig} urgent={(r, reload) => assisted && <Proposals config={ciConfig} record={r} reload={reload} title="Propositions de la CMDB assistée" />} tab={{
       label: 'Relations et impact',
       render: (r, reload) => <><Relations ci={r} onChanged={reload} /><Impact ci={r} /></>
     }}>
-      {(r, reload) => <>{assisted && <Proposals config={ciConfig} record={r} reload={reload} title="Propositions de la CMDB assistée" />}<Attributes ci={r} onSaved={reload} /><Verification ci={r} onSaved={reload} /><DiscoveryTrace ci={r} /></>}
+      {(r, reload) => <><Attributes ci={r} onSaved={reload} /><Verification ci={r} onSaved={reload} /><DiscoveryTrace ci={r} /></>}
     </RecordDetail>
   )
 }

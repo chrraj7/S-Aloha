@@ -10,6 +10,7 @@ import useManagesPerimeter from '../useManagesPerimeter'
 import useNavCounters from '../useNavCounters'
 import { activeIn, creationsFor, homeSpace, navTree } from '../navigation'
 import { togglePin, useNavMemory } from '../navMemory'
+import { confirmLeave } from '../unsavedGuard'
 import { SOURCE_URL, LICENSE_LABEL } from '../about'
 import {
   BrandMark, IconClock, IconClose, IconCode, IconCollapse, IconConsole, IconLogout, IconMenu, IconPin, IconPlus,
@@ -306,7 +307,7 @@ export default function Layout() {
   }, [])
 
   // S5 : l'API efface le cookie de session ; l'utilisateur affiché est oublié.
-  const logout = () => api.logout().catch(() => {}).finally(() => { clearSession(); nav('/login') })
+  const logout = () => confirmLeave() && api.logout().catch(() => {}).finally(() => { clearSession(); nav('/login') })
 
   // Un espace du rail : un clic affiche son panneau ; sur l'espace déjà affiché, il replie le panneau.
   const pick = (id) => {
