@@ -76,8 +76,11 @@ du socle (`RecordList`, `RecordDetail`) : client d'API (`api.js` › `records(pa
 `bad`, `closed` — classes `.badge.t-*`) et marque `manager` des statuts réservés, champs du
 formulaire (`text`, `textarea`, `select`, `date`, `datetime`, `number`, `checkbox`, `person`),
 colonnes du registre, badges et mentions de l'en-tête. Un champ peut dépendre des autres
-valeurs (`when(form)` : le portefeuille applicatif ne s'affiche que pour une application,
-l'identification matérielle que pour un équipement), porter une aide (`hint`, texte ou
+valeurs et de l'enregistrement (`when(form, record)` : le portefeuille applicatif ne s'affiche
+que pour une application, l'identification matérielle que pour un équipement ; sur un incident,
+la résolution qu'au statut Résolu ou Clos, le motif d'attente qu'En attente, le motif de
+réouverture qu'en rouvrant, le motif d'escalade qu'en changeant de responsable), être
+obligatoire pour certains statuts seulement (`requiredIn`), porter une aide (`hint`, texte ou
 fonction des valeurs) ; `type: 'heading'` est un intertitre de bloc, sans valeur. Une page n'ajoute que ce qui est
 propre au processus :
 
@@ -421,6 +424,19 @@ un onglet sans contenu reste visible avec un état vide explicite.
 - tant qu'une saisie n'est pas enregistrée, « Modifications non enregistrées. » l'annonce, et
   quitter la fiche (lien de l'application, palette « Aller à », déconnexion, fermeture ou
   rechargement de l'onglet) demande confirmation (`core/unsavedGuard.js`).
+
+**Une fiche allégée** (chantier F15, étape 1c) :
+
+- **étapes suivantes en boutons** au-dessus du statut (« Passer à : En attente, Résolu »),
+  d'après le graphe des transitions et les statuts réservés au gestionnaire : un bouton choisit
+  le statut (un second clic le défait), les champs de l'étape paraissent, et « À renseigner pour
+  « Résolu » : Résolution, Code de résolution. » dit ce qui manque ; « Enregistrer » reste
+  l'action ;
+- seuls les champs qui servent s'affichent (`when(form, record)`), leur valeur repart telle
+  quelle ;
+- les **règles de la pratique** (`config.help`) sont repliées sous l'en-tête ;
+- les onglets Liens, Commentaires et Pièces jointes **disent ce qu'ils contiennent** (pastille
+  du nombre, relue en changeant d'onglet) ; rien à compter, pas de pastille.
 
 | Onglet | Contenu | Règle | Statut |
 |---|---|---|---|

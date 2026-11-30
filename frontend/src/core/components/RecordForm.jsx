@@ -13,16 +13,20 @@ import { getUser } from '../../api'
  * envoie la valeur d'une liste comme nombre (identifiant, étape…) ; `managerOnly`
  * fige le champ pour qui n'est ni Manager ni Admin (incident majeur, INC-13) ; en fonction
  * des valeurs saisies, seulement quand elle tient (note d'une amélioration validée, CSI-12).
- * `when(form)` n'affiche le champ que si la condition tient (champs du portefeuille pour une
- * application, CFG-43) ; `hint` : aide sous le champ ; `type: 'heading'` : intertitre d'un
+ * `when(form, record)` n'affiche le champ que si la condition tient (champs du portefeuille pour
+ * une application, CFG-43 ; champs d'une étape, selon le statut choisi et celui de
+ * l'enregistrement, F15 constat 47) ; `requiredIn` : statuts qui rendent le champ obligatoire ; `hint` : aide sous le champ ; `type: 'heading'` : intertitre d'un
  * bloc de champs (sans valeur), soumis au même `when`. `hint` peut dépendre des valeurs (fonction).
  */
 
 /** Champs porteurs d'une valeur (les intertitres n'en ont pas). */
 const valued = fields => fields.filter(fd => fd.type !== 'heading')
 
-/** Le champ s'applique-t-il aux valeurs saisies ? */
-export const applies = (fd, form) => !fd.when || fd.when(form)
+/** Le champ s'applique-t-il aux valeurs saisies (et à l'enregistrement, sur une fiche) ? */
+export const applies = (fd, form, record) => !fd.when || fd.when(form, record)
+
+/** Le champ est-il obligatoire, toujours ou pour le statut choisi (`requiredIn`) ? */
+export const isRequired = (fd, form) => !!fd.required || !!fd.requiredIn?.includes(form.status)
 
 /** Champ réservé aux gestionnaires : toujours, ou selon les valeurs saisies. */
 const managerOnly = (fd, form) => (typeof fd.managerOnly === 'function' ? fd.managerOnly(form) : !!fd.managerOnly)
@@ -96,7 +100,8 @@ function Field({ fd, form, onChange, disabled }) {
   // Constat 46 (audit du 2026-11-30) : le libellé désigne son contrôle, l'obligation et l'aide y sont reliées.
   const id = useId()
   const hint = hintOf(fd, form)
-  const a11y = { id, 'aria-required': fd.required || undefined, 'aria-describedby': hint ? id + '-aide' : undefined }
+  const required = isRequired(fd, form)
+  const a11y = { id, 'aria-required': required || undefined, 'aria-describedby': hint ? id + '-aide' : undefined }
   const v = form[fd.key]
   const set = e => onChange({ [fd.key]: fd.type === 'checkbox' ? e.target.checked : e.target.value })
   let input
@@ -130,7 +135,7 @@ function Field({ fd, form, onChange, disabled }) {
   }
   return (
     <div className={'field' + (fd.full || fd.type === 'textarea' ? ' full' : '')}>
-      <label htmlFor={id}>{fd.label}{fd.required && ' *'}</label>
+      <label htmlFor={id}>{fd.label}{required && ' *'}</label>
       {input}
       {hint && <small className="field-hint" id={id + '-aide'}>{hint}</small>}
     </div>
@@ -142,11 +147,11 @@ function Field({ fd, form, onChange, disabled }) {
  * `isManager` : rôle de gestionnaire sur le périmètre de l'enregistrement (PER-06), calculé
  * par la fiche ; sans lui, le rôle AD.
  */
-export default function RecordForm({ fields, form, onChange, disabled, creating, isManager: managerHere }) {
+export default function RecordForm({ fields, form, onChange, disabled, creating, isManager: managerHere, record }) {
   const isManager = managerHere ?? ['Admin', 'Manager'].includes(getUser()?.role)
   return (
     <div className="form-grid">
-      {fields.filter(fd => !(creating && fd.create === false) && !(!creating && fd.onlyCreate) && applies(fd, form)).map(fd =>
+      {fields.filter(fd => !(creating && fd.create === false) && !(!creating && fd.onlyCreate) && applies(fd, form, record)).map(fd =>
         fd.type === 'heading'
           ? <h4 key={fd.key} className="form-heading">{fd.label}{fd.hint && <small>{fd.hint}</small>}</h4>
           : <Field key={fd.key} fd={fd} form={form} onChange={onChange} disabled={disabled || fd.readOnly || (managerOnly(fd, form) && !isManager)} />)}
