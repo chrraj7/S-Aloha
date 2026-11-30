@@ -199,6 +199,7 @@ les entités EF sont renvoyées avec leurs navigations (`Analysis → Problem �
 | GET `/health/live`, GET `/health/ready` | — (anonyme) | Sondes de l'orchestrateur (O1) : vie du processus ; disponibilité, base comprise (503 sinon). Réponse réduite à l'état (`Healthy`, `Unhealthy`) | Program.cs, Core/Observability |
 | POST `/api/auth/login`, POST `/logout`, GET `/me` | — (`me` : User) | Authentification AD → cookie de session (jeton dans la réponse sur `returnToken`), déconnexion, utilisateur de la session | Core/Auth |
 | GET `/api/console` | User | Console par rôle, orientée action (blocs « à traiter » / « à suivre ») | Core/Pilotage |
+| GET `/api/console/counters` | User | Compteurs des files de la navigation : actifs du sas à traiter, propositions ouvertes de la CMDB assistée, dans les périmètres gérés (NAV-04) | Core/Pilotage |
 | GET/POST `/api/problems`, GET `/api/problems/{id}`, GET `/api/problems/transitions` | User | Liste (filtres statut, texte, `owner`, `perimeter`), détail, déclaration | Modules/ProblemManagement (socle) |
 | PUT `/api/problems/{id}` | Manager du périmètre | Qualification, statuts, cause racine, contournement, gestionnaire du problème ; transition forcée (Admin) | Modules/ProblemManagement (socle) |
 | DELETE `/api/problems/{id}`, GET `/{id}/deletion` | Admin | Suppression ; ce qu'elle emporte (SOC-14). Chaque registre du socle sert le même `GET …/{id}/deletion` | Modules/ProblemManagement, Core/Records |
@@ -236,6 +237,7 @@ les entités EF sont renvoyées avec leurs navigations (`Analysis → Problem �
 | GET `/api/attachments?type=&id=`, POST `/api/attachments` (multipart : `type`, `id`, `file`), GET `/api/attachments/{id}/content`, DELETE `/api/attachments/{id}` | User | Pièces jointes dans le stockage compatible S3 ([SOC-25](regles-metier.md#8-notifications), ADR-0020) ; retrait : auteur, gestionnaire du périmètre ou Admin | Core/Attachments |
 | GET `/api/comments?type=&id=`, POST `/api/comments`, DELETE `/api/comments/{id}` | User | Commentaires publics et notes de travail ([SOC-24](regles-metier.md#9-traçabilité-commentaires-administration)) ; retrait : auteur ou Admin | Core/Comments |
 | GET `/api/links?type=&id=`, POST `/api/links`, DELETE `/api/links/{id}` | User | Liens inter-processus, lus dans les deux sens | Core/Links |
+| GET `/api/links/resolve?reference=` | User | Fiche désignée par sa référence, pour la palette « Aller à » ; 404 hors de ses périmètres (NAV-03, PER-08) | Core/Links |
 | GET `/api/audit?type=&id=` | User | Historique d'un enregistrement (journal d'audit, SOC-20) ; visibilité de la fiche (PER-05), 404 hors périmètre ; périmètres et paramètres : Admin | Core/Audit |
 | PUT `…/{id}?force=true&reason=` | Admin | Transition forcée hors graphe, motif obligatoire et tracé (SOC-05) | Core/Audit, socle des pratiques et module Problèmes |
 | GET `/api/directory/search?q=` | User | Recherche utilisateurs/groupes AD (sélecteur RACI) | Core/Directory |

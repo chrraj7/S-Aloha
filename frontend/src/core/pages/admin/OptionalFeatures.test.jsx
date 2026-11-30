@@ -1,6 +1,7 @@
 import React from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import OptionalFeatures from './OptionalFeatures'
 import { api } from '../../../api'
 
@@ -25,7 +26,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 it('montre l’état, le conteneur et les dépendances de chaque fonctionnalité (OPT-01, OPT-02)', async () => {
-  render(<OptionalFeatures />)
+  render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
   expect(await screen.findByText('Tri assisté des tickets')).toBeTruthy()
   expect(screen.getByText('Coupée')).toBeTruthy()
   expect(screen.getByText('Indisponible')).toBeTruthy()
@@ -38,7 +39,7 @@ it('montre l’état, le conteneur et les dépendances de chaque fonctionnalité
 
 it('active après confirmation et affiche les avertissements (OPT-03)', async () => {
   api.admin.switchFeature.mockResolvedValue({ feature: triage('Activée'), warnings: ["Service d'embeddings : Non configuré."] })
-  render(<OptionalFeatures />)
+  render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
   fireEvent.click((await screen.findAllByRole('button', { name: 'Activer' }))[0])
   expect(window.confirm).toHaveBeenCalled()
   expect(api.admin.switchFeature).toHaveBeenCalledWith('assisted-ticket-triage', true)
@@ -49,7 +50,7 @@ it('active après confirmation et affiche les avertissements (OPT-03)', async ()
 
 it('affiche le motif d’un refus et ne change rien sans confirmation (OPT-03)', async () => {
   api.admin.switchFeature.mockRejectedValue(new Error('Conteneur « features » injoignable.'))
-  render(<OptionalFeatures />)
+  render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
   window.confirm.mockReturnValueOnce(false)
   fireEvent.click((await screen.findAllByRole('button', { name: 'Activer' }))[0])
   expect(api.admin.switchFeature).not.toHaveBeenCalled()
@@ -65,10 +66,10 @@ it('affiche le motif d’un refus et ne change rien sans confirmation (OPT-03)',
 it('TRI-06 : l’état de l’index des incidents ouverts du tri s’affiche, construit ou non', async () => {
   const built = { ...triage(), containerState: container({ status: { 'assisted-ticket-triage': { indexBuilt: true, openIncidents: 12, rebuiltAt: '2026-11-23T08:00:00Z' } } }) }
   api.admin.features.mockResolvedValue([built, cmdb])
-  render(<OptionalFeatures />)
+  render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
   expect(await screen.findByText(/12 incident\(s\), reconstruit le/)).toBeTruthy()
   cleanup()
   api.admin.features.mockResolvedValue([{ ...built, containerState: container({ status: { 'assisted-ticket-triage': { indexBuilt: false, openIncidents: 0 } } }) }, cmdb])
-  render(<OptionalFeatures />)
+  render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
   expect(await screen.findByText(/pas encore construit/)).toBeTruthy()
 })

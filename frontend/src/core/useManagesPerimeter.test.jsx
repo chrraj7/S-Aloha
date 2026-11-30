@@ -68,7 +68,9 @@ describe('Référentiels sans périmètre (PER-13)', () => {
     ['Manager AD, User partout', USER_PARTOUT, false],
   ])('%s : section Paramétrage du menu', (_, who, shown) => {
     as(who)
-    render(<MemoryRouter><Routes><Route path="*" element={<Layout />} /></Routes></MemoryRouter>)
+    // Espace Réglages (ADR-0027) : Mon compte pour tous, Paramétrage pour qui gère un périmètre.
+    render(<MemoryRouter initialEntries={['/preferences']}><Routes><Route path="*" element={<Layout />} /></Routes></MemoryRouter>)
+    expect(sections().includes('Mon compte')).toBe(true)
     expect(sections().includes('Paramétrage')).toBe(shown)
     expect(!!document.querySelector('.sidebar a[href="/settings/categories"]')).toBe(shown)
     // Le référentiel NIS 2 reste à l'Admin.

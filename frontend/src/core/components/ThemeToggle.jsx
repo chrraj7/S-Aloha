@@ -6,7 +6,8 @@ import { IconMoon, IconSun } from './icons'
 // session sombre. Ce composant ne fait que basculer la classe `dark`.
 const STORAGE_KEY = 's-aloha-theme'
 
-export default function ThemeToggle() {
+/** `labelled` : ligne de menu avec son libellé (menu du compte, tiroir mobile) au lieu d'une icône seule. */
+export default function ThemeToggle({ labelled = false }) {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
 
   const toggle = () => {
@@ -20,6 +21,11 @@ export default function ThemeToggle() {
     setDark(next)
   }
 
+  if (labelled) return (
+    <button type="button" className="menu-item" onClick={toggle}>
+      {dark ? <IconSun /> : <IconMoon />}<span>{dark ? 'Passer en mode clair' : 'Passer en mode sombre'}</span>
+    </button>
+  )
   return (
     <button type="button" className="icon-btn" onClick={toggle}
       aria-label={dark ? 'Passer en mode clair' : 'Passer en mode sombre'}

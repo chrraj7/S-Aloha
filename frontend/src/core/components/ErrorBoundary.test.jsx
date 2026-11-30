@@ -28,7 +28,9 @@ it('une page qui plante affiche un message, la navigation reste là, et changer 
   expect(within(alert).getByText('Cette page n’a pas pu s’afficher')).toBeTruthy()
   expect(within(alert).getByText('api.me.mailPreferences is not a function')).toBeTruthy()
 
+  // La page ouverte est dans l'espace Réglages : on passe à Pilotage pour atteindre Reporting (ADR-0027).
   const sidebar = document.querySelector('.sidebar')
+  fireEvent.click(within(sidebar).getByRole('button', { name: 'Pilotage' }))
   fireEvent.click(within(sidebar).getByRole('link', { name: 'Reporting' }))
   expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByText('Tableau de bord')).toBeTruthy()

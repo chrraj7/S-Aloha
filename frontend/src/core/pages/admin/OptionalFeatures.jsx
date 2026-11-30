@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { api } from '../../../api'
 import { dateTimeFr } from '../../fields'
 import { refreshFeatures } from '../../features'
@@ -31,7 +32,7 @@ function FeatureCard({ f, onSwitched }) {
       .finally(() => setBusy(false))
   }
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
+    <div className="card" id={f.key} style={{ marginBottom: 16, scrollMarginTop: 16 }}>
       <h2 className="card-title">{f.name} <span className={'badge ' + TONE[f.state]}>{f.state}</span></h2>
       <p className="muted small">{WHAT[f.key]}</p>
       {error && <div className="error" role="alert">{error}</div>}
@@ -70,6 +71,9 @@ export default function OptionalFeatures() {
   const [list, setList] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => { api.admin.features().then(setList).catch(e => setError(e.message)) }, [])
+  // NAV-07 : « Réglages et mesure » de l'Assistance mène à la carte de la fonctionnalité (`#clé`).
+  const { hash } = useLocation()
+  useEffect(() => { if (list && hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView?.({ block: 'start' }) }, [list, hash])
   if (!list) return error ? <div className="error">{error}</div> : <p>Vérification des conteneurs…</p>
   const replace = v => setList(l => l.map(x => (x.key === v.key ? v : x)))
   return (

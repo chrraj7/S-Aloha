@@ -19,7 +19,8 @@ vi.mock('../../api', () => ({
 
 afterEach(cleanup)
 
-const sublinks = () => [...document.querySelectorAll('.sidebar .nav-sublink')].map((a) => a.textContent)
+// Sous-entrées du panneau (ADR-0027) : un libellé court garde son libellé complet comme nom accessible.
+const sublinks = () => [...document.querySelectorAll('#nav-panel .nav-chip')].map((a) => a.getAttribute('aria-label') ?? a.textContent)
 const MANAGERS = ['Sas de staging', 'CMDB assistée']
 
 const renderAs = async (adRole, perimeterRole) => {

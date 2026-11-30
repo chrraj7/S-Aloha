@@ -179,18 +179,19 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 @keyframes slide-up { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
 
 /* ==========================================================================
-   Coque applicative
+   Coque applicative — navigation en espaces (ADR-0027)
    ========================================================================== */
 .shell { display: flex; height: 100vh; overflow: hidden; background: var(--bg-app); }
-.sidebar { width: 248px; flex-shrink: 0; transition: width .2s ease; }
+/* Rail de 64 px et panneau de 216 px ; panneau replié : le rail seul. */
+.sidebar { width: 280px; flex-shrink: 0; transition: width .2s ease; }
+.shell.rail .sidebar { width: 64px; }
 .content { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 .main { flex: 1; overflow-y: auto; padding: 40px; }
 .main-inner { max-width: 1280px; margin: 0 auto; animation: fade-in .2s ease-out both; }
 
 .sidebar-inner {
-  position: relative; height: 100%; display: flex; flex-direction: column; overflow: hidden;
+  position: relative; height: 100%; display: flex; overflow: hidden;
   background: var(--bg-nav); color: var(--text-on-nav); border-right: 1px solid rgb(74 168 255 / .14);
-  scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .12) transparent;
 }
 .sidebar-glow {
   position: absolute; top: -96px; left: 50%; width: 224px; height: 224px; transform: translateX(-50%);
@@ -199,7 +200,7 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 }
 
 .brand { position: relative; display: flex; align-items: center; gap: 12px; }
-.sidebar .brand, .drawer .brand { padding: 18px 18px 12px; }
+.drawer .brand { padding: 18px 18px 10px; }
 .brand-text { min-width: 0; }
 .brand-mark { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; }
 .brand-mark svg { width: 100%; height: 100%; }
@@ -207,155 +208,248 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 .brand-mark.large { width: 40px; height: 40px; }
 .brand-name { font-size: 18px; font-weight: 500; letter-spacing: .01em; color: var(--text-on-nav); line-height: 1; }
 .brand-name.large { font-size: 24px; }
-.brand-sub { margin-top: 6px; font-size: var(--fs-xs); font-weight: 500; color: rgb(255 255 255 / .5); }
+.brand-sub { margin-top: 6px; font-size: var(--fs-xs); font-weight: 500; color: rgb(255 255 255 / .6); }
+
+/* Rail d'espaces (NAV-01) : marque, recherche, « + », espaces ; Réglages, cloche et compte au pied. */
+.space-rail {
+  position: relative; z-index: 1; width: 64px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 14px 0 12px; border-right: 1px solid rgb(255 255 255 / .06); overflow-y: auto; scrollbar-width: none;
+}
+.shell.rail .space-rail { border-right: 0; }
+.rail-brand { width: 44px; height: 40px; margin-bottom: 6px; display: grid; place-items: center; border-radius: var(--radius-sm); }
+.rail-btn {
+  position: relative; width: 44px; height: 40px; flex-shrink: 0; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: var(--radius-sm); background: none; color: rgb(230 235 245 / .62); transition: background .15s, color .15s;
+}
+.rail-btn:hover { background: rgb(230 235 245 / .06); color: var(--text-on-nav); }
+.rail-btn[aria-pressed="true"], .rail-btn[aria-expanded="true"] { background: rgb(74 168 255 / .16); color: #fff; }
+/* Espace de la page ouverte : liseré au dégradé de la marque, au bord de la barre. */
+.rail-btn.current { color: var(--brand-blue); }
+.rail-btn.current::before {
+  content: ''; position: absolute; left: -10px; top: 8px; bottom: 8px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--brand-line);
+}
+.rail-btn.assist { color: var(--brand-teal); }
+.rail-brand:focus-visible, .rail-btn:focus-visible, .rail-avatar:focus-visible, .panel-fold:focus-visible,
+.nav-chip:focus-visible, .nav-memo:focus-visible, .nav-pin:focus-visible, .nav-unpin:focus-visible, .menu-item:focus-visible,
+.drawer-space:focus-visible { outline: 2px solid #a8f5e2; outline-offset: 2px; }
+.rail-sep { width: 28px; height: 1px; margin: 4px 0; flex-shrink: 0; background: rgb(255 255 255 / .1); }
+.rail-push { flex: 1; min-height: 8px; }
+.rail-item, .rail-pop { display: flex; flex-direction: column; align-items: center; }
+.rail-avatar {
+  width: 32px; height: 32px; margin-top: 6px; flex-shrink: 0; display: grid; place-items: center; padding: 0;
+  border: 1px solid rgb(74 168 255 / .3); border-radius: var(--radius-sm); background: rgb(74 168 255 / .16);
+  color: var(--brand-blue); font-family: var(--font-display); font-weight: 600;
+}
+.space-rail .notif-btn { width: 44px; height: 40px; color: rgb(230 235 245 / .62); }
+
+/* Panneau contextuel (NAV-02) : l'arbre de l'espace affiché ; seule la liste défile. */
+.space-panel { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.panel-brand { flex-shrink: 0; padding: 20px 16px 4px; }
+.panel-head { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 12px 8px 4px 16px; }
+.panel-title { flex: 1; min-width: 0; font-family: var(--font-display); font-size: var(--fs-base); font-weight: 600; color: var(--text-on-nav); }
+.panel-fold {
+  width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--radius-sm);
+  background: none; color: rgb(255 255 255 / .6);
+}
+.panel-fold:hover { background: rgb(255 255 255 / .06); color: #fff; }
+.panel-foot { flex-shrink: 0; padding: 8px 10px 12px; border-top: 1px solid rgb(255 255 255 / .06); }
 
 .nav {
-  position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 4px 10px 12px; display: flex; flex-direction: column; gap: 1px;
+  position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 12px 10px; display: flex; flex-direction: column; gap: 1px;
   scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .12) transparent;
 }
-/* Marque et pied (profil, réglages, rail) restent fixes : seule la liste défile. */
-.brand, .sidebar-foot { flex-shrink: 0; }
-/* Paramétrage et Administration au pied de la navigation, à l'écart du travail quotidien. */
-.nav-bottom { margin-top: auto; padding-top: 8px; }
+.nav-block { display: flex; flex-direction: column; gap: 1px; }
 .nav-section {
-  display: flex; align-items: center; gap: 8px; margin: 10px 0 2px; padding: 4px 10px;
-  font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: rgb(230 235 245 / .45);
+  display: flex; align-items: center; gap: 8px; margin: 12px 0 2px; padding: 4px 10px;
+  font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: rgb(230 235 245 / .6);
 }
-.nav-section.divider { margin-top: 12px; }
+.nav-block:first-child > .nav-section { margin-top: 4px; }
 /* Repère de section : un losange, le « premier point » de l'emblème. */
 .nav-section .dot { width: 6px; height: 6px; flex-shrink: 0; transform: rotate(45deg); background: var(--brand-blue); }
-/* Administration : portée globale, Admin seul — repère ambre, pour ne pas la
-   confondre avec une pratique au premier coup d'œil. */
+/* Administration : portée globale, Admin seul — repère ambre. */
 .nav-section.admin .dot { background: #ffad4a; }
-/* Projets : repère turquoise, distinct des pratiques et de la conformité. */
-.nav-section.projects .dot { background: var(--brand-teal); }
-/* Conformité & réglementation : obligations hors ITIL (NIS 2, RGPD…) — repère violet. */
-.nav-section.compliance .dot { background: #b794f6; }
-
-/* Section repliable : le titre est un bouton (aria-expanded), chevron à droite. */
-.nav-group-items { display: flex; flex-direction: column; gap: 1px; }
-.nav-section.collapsible {
-  width: 100%; background: none; border: 0;
-  font-family: inherit; text-align: left; cursor: pointer;
-}
-.nav-section.collapsible[aria-disabled="true"] { cursor: default; }
-.nav-section.collapsible:hover .nav-section-label { color: rgb(255 255 255 / .7); }
-.nav-section.collapsible:focus-visible { outline: 2px solid #a8f5e2; outline-offset: 2px; }
-/* Un titre long (« Conformité & réglementation ») passe à la ligne plutôt que d'être tronqué. */
+/* Paramétrage : un losange creux, « régler » n'est pas « faire ». */
+.nav-section.settings .dot { background: transparent; box-shadow: inset 0 0 0 1.5px #aeb6c8; }
+/* Fonctionnalités assistées : turquoise cerclé. */
+.nav-section.assist .dot { background: var(--brand-teal); box-shadow: 0 0 0 2px rgb(47 224 181 / .2); }
 .nav-section-label { flex: 1; min-width: 0; line-height: 1.35; }
-.nav-chevron { flex-shrink: 0; transition: transform .2s; opacity: .7; }
-.nav-section.collapsible[aria-expanded="false"] .nav-chevron { transform: rotate(-90deg); }
+.nav-subhead { margin: 8px 0 1px; padding: 0 10px 0 40px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: rgb(230 235 245 / .6); }
+.panel-title.projects { color: #c9fbee; }
+.panel-title.compliance { color: #e3d4fd; }
+.panel-title.assist { color: #c9fbee; }
 
 .nav-link {
-  position: relative; display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 6px 10px; border-radius: var(--radius-sm);
-  color: rgb(230 235 245 / .72); font-size: 14px; font-weight: 500; white-space: nowrap;
+  position: relative; display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 6px 10px; border-radius: var(--radius-sm);
+  color: rgb(230 235 245 / .76); font-size: 14px; font-weight: 500;
   text-decoration: none !important; transition: background .15s, color .15s;
 }
 .nav-link:hover { background: rgb(230 235 245 / .06); color: var(--text-on-nav); }
 .nav-link.active { background: rgb(74 168 255 / .16); color: #fff; }
-/* Lien actif : liseré au dégradé de la marque, au bord de la barre. */
 .nav-link.active::before {
   content: ''; position: absolute; left: -10px; top: 8px; bottom: 8px; width: 3px;
   border-radius: 0 3px 3px 0; background: var(--brand-line);
 }
 .nav-link:focus-visible, .nav-sublink:focus-visible { outline-color: #a8f5e2; }
-.nav-icon { flex-shrink: 0; display: flex; color: rgb(230 235 245 / .45); transition: color .15s; }
+.nav-icon { flex-shrink: 0; display: flex; color: rgb(230 235 245 / .5); transition: color .15s; }
 .nav-link:hover .nav-icon { color: var(--text-on-nav); }
 .nav-link.active .nav-icon { color: var(--brand-blue); }
-.nav-label { flex: 1; min-width: 0; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; }
-/* Sous-entrées du module ouvert : un fil vertical aligné sur l'icône. */
-.nav-sublinks { display: flex; flex-direction: column; margin: 2px 0 6px; }
-.nav-sublink {
-  display: block; margin-left: 19px; padding: 5px 12px 5px 18px; border-left: 1px solid rgb(255 255 255 / .1);
-  font-size: var(--fs-sm); color: rgb(255 255 255 / .55); text-decoration: none !important;
-}
-.nav-sublink:hover { color: rgb(255 255 255 / .85); }
-.nav-sublink.active { color: #fff; border-left-color: var(--brand-blue); }
-.nav-link.soon { cursor: not-allowed; color: rgb(255 255 255 / .25); border-left-color: transparent; background: none; }
-.nav-link.soon .nav-icon { color: rgb(255 255 255 / .18); }
+/* Un libellé long (« Fonctionnalités optionnelles ») passe à la ligne plutôt que d'être tronqué. */
+.nav-label { flex: 1; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.nav-link.soon { cursor: not-allowed; color: rgb(255 255 255 / .35); background: none; }
+.nav-link.soon .nav-icon { color: rgb(255 255 255 / .25); }
 .soon-badge {
   flex-shrink: 0; padding: 1px 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
-  border: 1px solid rgb(255 255 255 / .08); background: rgb(255 255 255 / .04); color: rgb(255 255 255 / .3);
+  border: 1px solid rgb(255 255 255 / .1); background: rgb(255 255 255 / .04); color: rgb(255 255 255 / .55);
 }
 
-.sidebar-foot { position: relative; padding: 12px 10px 14px; border-top: 1px solid rgb(255 255 255 / .06); }
-.me { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
-.avatar {
-  width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center;
-  border: 1px solid rgb(74 168 255 / .3); border-radius: var(--radius-sm); background: rgb(74 168 255 / .16); color: var(--brand-blue); font-family: var(--font-display); font-weight: 600;
+/* Sous-entrées toujours visibles, en pastilles sous leur module. */
+.nav-chips { display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 0 0 6px 30px; padding: 0; list-style: none; }
+.nav-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: var(--radius-xs);
+  font-size: 12.5px; line-height: 1.6; color: rgb(255 255 255 / .66); text-decoration: none !important;
 }
-.me-text { min-width: 0; flex: 1; }
-.me-name { font-size: var(--fs-base); font-weight: 600; color: rgb(255 255 255 / .8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.me-role { font-size: var(--fs-xs); font-weight: 500; color: rgb(255 255 255 / .45); }
+.nav-chip:hover { background: rgb(255 255 255 / .06); color: #fff; }
+.nav-chip.active { background: rgb(74 168 255 / .16); color: #fff; box-shadow: inset 0 -2px 0 var(--brand-blue); }
+/* NAV-04 : compteur d'une file de travail. */
+.nav-count {
+  flex-shrink: 0; min-width: 18px; padding: 0 5px; border-radius: var(--radius-xs); background: rgb(74 168 255 / .22);
+  color: #d6eaff; font-size: 11px; font-weight: 700; line-height: 1.6; text-align: center; font-variant-numeric: tabular-nums;
+}
+/* Pastille d'une fonctionnalité assistée activée. */
+.nav-pill {
+  flex-shrink: 0; padding: 1px 5px; border-radius: var(--radius-xs); border: 1px solid rgb(47 224 181 / .4); background: rgb(47 224 181 / .08);
+  color: #2fe0b5; font-size: 9.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1.5;
+}
+
+/* NAV-06 : épinglés et récents. */
+.nav-memo-row { display: flex; align-items: center; gap: 2px; }
+.nav-memo {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: var(--radius-sm);
+  font-size: 13px; color: rgb(255 255 255 / .72); text-decoration: none !important; white-space: nowrap;
+}
+.nav-memo:hover, .nav-memo.active { background: rgb(255 255 255 / .06); color: #fff; }
+.nav-memo svg { flex-shrink: 0; color: rgb(255 255 255 / .5); }
+.nav-memo .ref { flex-shrink: 0; font-family: var(--font-mono); font-size: 11.5px; color: rgb(255 255 255 / .85); }
+.nav-memo-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.nav-unpin {
+  width: 24px; height: 24px; flex-shrink: 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--radius-xs);
+  background: none; color: rgb(255 255 255 / .55);
+}
+.nav-unpin:hover { background: rgb(255 255 255 / .08); color: #fff; }
+.nav-pin {
+  display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; padding: 5px 10px; border: 1px dashed rgb(255 255 255 / .2);
+  border-radius: var(--radius-sm); background: none; color: rgb(255 255 255 / .7); font-size: 12.5px; text-align: left;
+}
+.nav-pin:hover { border-color: rgb(74 168 255 / .5); color: #fff; }
+.nav-pin[aria-pressed="true"] { border-style: solid; border-color: rgb(74 168 255 / .35); }
+.nav-empty { padding: 2px 10px 4px; font-size: 12.5px; line-height: 1.45; color: rgb(255 255 255 / .6); }
+
+/* Lien vers le code source — exigé par l'AGPLv3 (section 13), voir core/about.js. */
+.source-link { display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: 12px; color: rgb(255 255 255 / .6); white-space: nowrap; }
+.source-link svg { flex-shrink: 0; }
+.source-link:hover { color: rgb(255 255 255 / .85); }
+.login-card .source-link { display: block; }
+.login-card .source-link { padding: 0; text-align: center; color: var(--text-tertiary); }
+.login-card .source-link:hover { color: var(--accent-blue); }
+
 .icon-btn {
   width: 32px; height: 32px; display: grid; place-items: center; flex-shrink: 0;
   background: none; border: 1px solid transparent; border-radius: var(--radius-sm); color: rgb(255 255 255 / .6);
 }
 .icon-btn:hover { background: rgb(255 255 255 / .1); color: #fff; }
-.sidebar-foot .foot-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.sidebar-foot .source-link .foot-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
-/* Préférences, déconnexion et rail : une rangée d'icônes (libellés en infobulle et pour les lecteurs d'écran). */
-.foot-actions { display: flex; align-items: center; gap: 2px; margin-top: 8px; }
-.foot-actions .rail-toggle { margin-left: auto; }
-.foot-action {
-  display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
-  background: none; border: 0; border-radius: var(--radius-sm); color: rgb(255 255 255 / .55); font-size: var(--fs-sm); font-weight: 500;
-  text-align: left; white-space: nowrap; text-decoration: none !important;
+
+/* Menus du rail (« + Nouveau », compte) et menus volants du rail seul : position fixe, jamais rognés. */
+.popover {
+  position: fixed; z-index: 60; min-width: 220px; max-width: 300px; margin-left: 8px; padding: 8px 6px 6px;
+  border-radius: var(--radius-md); background: var(--bg-nav); border: 1px solid rgb(74 168 255 / .2); box-shadow: 0 12px 32px rgb(0 0 0 / .45);
+  color: var(--text-on-nav); animation: fade-in .12s both;
 }
-.foot-action:hover { background: rgb(255 255 255 / .06); color: rgb(255 255 255 / .85); }
-.source-link svg { flex-shrink: 0; }
-/* Lien vers le code source — exigé par l'AGPLv3 (section 13), voir core/about.js. */
-.source-link { display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 4px 8px; font-size: 12px; color: rgb(255 255 255 / .4); white-space: nowrap; }
-.source-link:hover { color: rgb(255 255 255 / .7); }
-.login-card .source-link { display: block; }
-.login-card .source-link { padding: 0; text-align: center; color: var(--text-tertiary); }
-.login-card .source-link:hover { color: var(--accent-blue); }
+.popover-title { padding: 0 10px; font-size: 14px; font-weight: 600; color: var(--text-on-nav); }
+.popover-sub { padding: 0 10px 4px; font-size: var(--fs-xs); color: rgb(255 255 255 / .6); }
+.menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: var(--radius-sm);
+  background: none; color: rgb(230 235 245 / .82); font-size: 14px; text-align: left; text-decoration: none !important;
+}
+.menu-item:hover { background: rgb(255 255 255 / .06); color: #fff; }
+.menu-item svg { flex-shrink: 0; color: rgb(255 255 255 / .6); }
+.menu-item span:first-of-type { flex: 1; min-width: 0; }
+.rail-flyout { position: fixed; z-index: 60; padding-left: 8px; animation: fade-in .12s both; }
+.rail-flyout-panel {
+  min-width: 200px; max-width: 280px; max-height: calc(100vh - 32px); overflow-y: auto; padding: 10px 6px 6px; border-radius: var(--radius-md);
+  background: var(--bg-nav); border: 1px solid rgb(74 168 255 / .2); box-shadow: 0 12px 32px rgb(0 0 0 / .45);
+}
+.rail-flyout-title { padding: 0 10px; font-size: 14px; font-weight: 600; color: var(--text-on-nav); }
+.rail-flyout-desc { padding: 2px 10px 4px; font-size: var(--fs-xs); color: rgb(255 255 255 / .6); }
+.nav-sublink { display: block; margin: 0; padding: 6px 10px; border-radius: var(--radius-sm); font-size: var(--fs-sm); color: rgb(255 255 255 / .7); text-decoration: none !important; }
+.nav-sublink:first-of-type { margin-top: 4px; }
+.nav-sublink:hover { background: rgb(255 255 255 / .06); color: #fff; }
+.nav-sublink.active { background: rgb(74 168 255 / .16); color: #fff; }
+
+/* NAV-03 : palette « Aller à ». */
+.palette-backdrop {
+  position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-start; justify-content: center;
+  padding: 12vh 16px 16px; background: var(--bg-overlay); backdrop-filter: blur(4px); animation: fade-in .12s both;
+}
+.palette {
+  width: min(600px, 100%); max-height: 76vh; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg-nav); color: #e6ebf5; border: 1px solid rgb(74 168 255 / .24); border-radius: var(--radius-lg); box-shadow: 0 18px 48px rgb(0 0 0 / .45);
+}
+.palette-input { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid rgb(255 255 255 / .08); color: rgb(255 255 255 / .6); }
+.palette-input:focus-within { box-shadow: inset 0 -2px 0 var(--brand-blue); }
+/* Le champ se fond dans la palette : le liseré bleu du conteneur (:focus-within) marque le focus. */
+.palette-input input, .palette-input input:hover, .palette-input input:focus, .palette-input input:focus-visible {
+  flex: 1; min-width: 0; width: auto; height: auto; padding: 0; border: 0; border-radius: 0; outline: none; box-shadow: none;
+  background: none; color: #fff; font: inherit; font-size: var(--fs-md);
+}
+.palette-input input::placeholder { color: rgb(255 255 255 / .55); }
+.palette-input kbd { font-family: var(--font-mono); font-size: 11px; padding: 1px 6px; border: 1px solid rgb(255 255 255 / .16); border-radius: var(--radius-xs); color: rgb(255 255 255 / .6); }
+.palette-error { margin: 8px 14px 0; padding: 6px 10px; border-radius: var(--radius-sm); background: rgb(255 107 95 / .14); color: #ffd2cd; font-size: var(--fs-sm); }
+.palette-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 6px; list-style: none; }
+.palette-group {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px 4px; font-size: 10.5px; font-weight: 600; letter-spacing: .12em;
+  text-transform: uppercase; color: rgb(230 235 245 / .6);
+}
+.palette-group .dot { width: 6px; height: 6px; transform: rotate(45deg); background: var(--brand-blue); }
+.palette-option { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--radius-sm); font-size: 14px; color: rgb(230 235 245 / .85); cursor: pointer; }
+.palette-option svg { flex-shrink: 0; color: rgb(255 255 255 / .6); }
+.palette-option.active { background: rgb(74 168 255 / .18); color: #fff; }
+.palette-label { flex-shrink: 0; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-hint { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: rgb(255 255 255 / .6); }
+.palette-empty { padding: 14px; font-size: var(--fs-sm); color: rgb(255 255 255 / .6); }
+.palette-foot { display: flex; flex-wrap: wrap; gap: 14px; padding: 8px 14px; border-top: 1px solid rgb(255 255 255 / .08); font-size: 11.5px; color: rgb(255 255 255 / .6); }
 
 .topbar {
   display: none; align-items: center; gap: 10px; padding: 12px 16px;
   background: var(--bg-nav); border-bottom: 1px solid rgb(74 168 255 / .14);
 }
-.topbar-btn { display: grid; place-items: center; background: none; border: none; color: rgb(255 255 255 / .45); }
+.topbar-btn { display: grid; place-items: center; background: none; border: none; color: rgb(255 255 255 / .6); }
 .topbar-btn:hover { color: rgb(255 255 255 / .85); }
 .topbar-btn.push { margin-left: auto; }
 
+/* Tiroir mobile (NAV-09) : espaces en rangée de boutons, le panneau dessous. */
 .drawer { position: fixed; inset: 0; z-index: 50; display: flex; }
 .drawer-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / .7); backdrop-filter: blur(4px); animation: fade-in .2s both; }
-.drawer-panel { position: relative; z-index: 51; width: 272px; animation: slide-up .2s both; }
+.drawer-panel { position: relative; z-index: 51; width: min(320px, 100vw); animation: slide-up .2s both; }
+.drawer-inner {
+  position: relative; height: 100%; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg-nav); color: var(--text-on-nav); border-right: 1px solid rgb(74 168 255 / .14);
+}
 .drawer-close {
   position: absolute; top: 16px; right: 12px; z-index: 2; width: 32px; height: 32px; display: grid; place-items: center;
   border-radius: var(--radius-sm); border: 1px solid rgb(255 255 255 / .08); background: rgb(255 255 255 / .06); color: rgb(255 255 255 / .6);
 }
-
-/* Rail : la barre réduite à ses icônes (bureau seulement, bouton « Réduire le
-   menu », mémorisé dans le navigateur). Libellés masqués visuellement mais lus
-   par les lecteurs d'écran ; sections réduites à un filet ; libellé,
-   description et sous-entrées dans un menu volant au survol ou au focus. */
-.shell.rail .sidebar { width: 64px; }
-.shell.rail .sidebar .brand { justify-content: center; padding: 18px 0 12px; }
-.shell.rail .sidebar :is(.brand-text, .nav-label, .nav-section-label, .nav-chevron, .me-text, .foot-label, .soon-badge) {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+.drawer-spaces { flex-shrink: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px 10px 8px; }
+.drawer-space {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border: 0;
+  border-radius: var(--radius-sm); background: rgb(255 255 255 / .03); color: rgb(230 235 245 / .7); font-size: 11.5px; font-weight: 500;
 }
-.shell.rail .sidebar .nav { padding: 4px 10px 12px; }
-.shell.rail .sidebar .nav-section { width: 100%; justify-content: center; margin: 8px 0 4px; padding: 0; height: 1px; background: rgb(255 255 255 / .08); cursor: default; }
-.shell.rail .sidebar .nav-section .dot { width: 5px; height: 5px; box-shadow: 0 0 0 4px var(--bg-nav); }
-.shell.rail .sidebar :is(.nav-link, .source-link) { justify-content: center; gap: 0; padding-left: 0; padding-right: 0; }
-.shell.rail .sidebar .foot-actions { flex-direction: column; }
-.shell.rail .sidebar .foot-actions .rail-toggle { margin-left: 0; }
-.shell.rail .sidebar .me { flex-direction: column; gap: 8px; padding: 0; }
-.shell.rail .sidebar .rail-toggle svg { transform: scaleX(-1); }
-.shell.rail .notif.side .notif-panel { left: 76px; }
-.rail-flyout { position: fixed; z-index: 60; padding-left: 8px; animation: fade-in .12s both; }
-.rail-flyout-panel {
-  min-width: 200px; max-width: 280px; padding: 10px 6px 6px; border-radius: var(--radius-md);
-  background: var(--bg-nav); border: 1px solid rgb(74 168 255 / .2); box-shadow: 0 12px 32px rgb(0 0 0 / .45);
-}
-.rail-flyout-title { padding: 0 10px; font-size: 14px; font-weight: 600; color: var(--text-on-nav); }
-.rail-flyout-desc { padding: 2px 10px 4px; font-size: var(--fs-xs); color: rgb(255 255 255 / .5); }
-.rail-flyout .nav-sublink { margin: 0; padding: 6px 10px; border-left: 0; border-radius: var(--radius-sm); }
-.rail-flyout .nav-sublink:first-of-type { margin-top: 4px; }
-.rail-flyout .nav-sublink:hover { background: rgb(255 255 255 / .06); }
-.rail-flyout .nav-sublink.active { background: rgb(74 168 255 / .16); }
+.drawer-space[aria-pressed="true"] { background: rgb(74 168 255 / .16); color: #fff; }
+.drawer-space.current { box-shadow: inset 0 -2px 0 var(--brand-blue); }
+.drawer-space.assist svg { color: var(--brand-teal); }
+.drawer-foot { flex-shrink: 0; padding: 8px 10px 12px; border-top: 1px solid rgb(255 255 255 / .06); }
+.drawer-me { padding: 0 10px 6px; font-size: var(--fs-sm); color: rgb(255 255 255 / .72); }
+.drawer-me b { color: #fff; font-weight: 600; }
 
 /* ==========================================================================
    Contenu
@@ -852,7 +946,7 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 .score-ring-n span { margin-top: 3px; font-size: 10px; color: var(--text-tertiary); }
 .report-body .health { padding: 16px 20px; border-left-width: 3px; }
 @media print {
-  .sidebar, .topbar, .drawer, .no-print, .chart-tip { display: none !important; }
+  .sidebar, .topbar, .drawer, .palette-backdrop, .popover, .no-print, .chart-tip { display: none !important; }
   .print-only { display: block; }
   /* À l'écran, la coque tient dans la fenêtre (100vh) et .main défile : à l'impression, tout
      se déroule, sinon le navigateur n'imprime qu'une hauteur d'écran (un PDF d'une page). */
@@ -970,7 +1064,8 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
   color: #04101f; font-size: var(--fs-2xs); font-weight: 600; line-height: 18px; text-align: center; }
 .notif-panel { position: fixed; z-index: 50; width: min(380px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto;
   background: var(--bg-surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); color: var(--text-primary); }
-.notif.side .notif-panel { left: 268px; bottom: 16px; }
+/* Cloche du rail : le panneau s’ouvre à droite du rail (64 px). */
+.notif.side .notif-panel { left: 76px; bottom: 16px; }
 .notif.top .notif-panel { right: 16px; top: 56px; }
 .notif-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); }
 .notif-empty { padding: 14px; }
