@@ -177,7 +177,7 @@ Brouillon ou En cours) ✅. Texte du référentiel incomplet (Relances, Admin, N
 
 ### Interface
 
-- **Registre** des évaluations : menu **Conformité & réglementation › NIS 2** (hors des
+- **Registre** des évaluations : espace **Conformité › Évaluations** (hors des
   pratiques ITIL, [frontend § Navigation cible](../frontend.md#navigation-cible)) ; la page
   garde le titre « Conformité NIS 2 ».
 - **Fiche** : Informations · **Questionnaire** · **Synthèse** · Liens.

@@ -35,6 +35,7 @@ son état actuel, et pas seulement *quel* est cet état.
 | [0024](adr-0024-serveur-mcp-conteneur-separe-lecture-seule.md) | Serveur MCP : conteneur séparé, lecture seule, jetons personnels | 2026-11-23 | accepté |
 | [0025](adr-0025-referentiels-de-conformite-importes.md) | Référentiels de conformité importés par l'organisation : rien dans le dépôt, colonnes, échelle et niveaux réglés à l'import | 2026-11-24 | proposé |
 | [0026](adr-0026-agent-d-inventaire-nomade.md) | Agent d'inventaire nomade : exécutable .NET autonome, rapport HTTPS sortant vers le sas, enrôlement par jeton de périmètre | 2026-11-24 | proposé |
+| [0027](adr-0027-navigation-en-espaces.md) | Navigation en espaces : un rail d'espaces et un panneau contextuel, une palette « Aller à » | 2026-11-30 | accepté |
 
 Les choix fondateurs antérieurs à cette base (authentification AD LDAP → JWT, analyses
 RCA stockées en JSON) sont décrits dans [`reference/architecture.md`](../reference/architecture.md)

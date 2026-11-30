@@ -67,7 +67,7 @@ où son interface existe ([ADR-0003](../decisions/adr-0003-plateforme-modulaire-
 | **Configuration** | Actifs et dépendances (CMDB) | Actif | `Modules/ServiceConfigurationManagement`, `modules/service-configuration-management` |
 | **Niveaux de service** | Catalogue, SLA et engagements | Actif | `Modules/ServiceLevelManagement`, `modules/service-level-management` |
 | **Connaissances** | Capitalisation et formation | Actif | `Modules/KnowledgeManagement`, `modules/knowledge-management` |
-| **Amélioration (CSI)** | Amélioration continue des services | Actif | `Modules/ContinualImprovement`, `modules/continual-improvement` |
+| **Amélioration continue** | Amélioration continue des services | Actif | `Modules/ContinualImprovement`, `modules/continual-improvement` |
 | **Conformité NIS 2** | Évaluer la conformité au Référentiel Cyber France (ANSSI) | Actif | `Modules/ComplianceAssessment`, `modules/compliance-assessment` |
 | **Déclarations réglementaires** | Déclarer les incidents de sécurité dans les délais légaux (NIS 2 : ANSSI ; RGPD : CNIL) | Actif | `Modules/RegulatoryNotifications`, `modules/regulatory-notifications` |
 | **Projets** | Conduire les projets de la DSI : Scrum, Kanban, Cycle en V, PRINCE2, hybride | Actif | `Modules/ProjectManagement`, `modules/project-management` |

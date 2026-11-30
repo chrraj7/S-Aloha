@@ -180,12 +180,13 @@ travail (ouvertes, dont je suis le responsable) et dans Revues échues (à renou
 
 ### Interface
 
-- **Paramétrage › Référentiels importés** (Admin) : versions par référentiel avec leur
+- **Réglages › Paramétrage › Référentiels**, onglet « Importés » (Admin ; l'entrée « Référentiel
+  NIS 2 » devient « Référentiels », onglets NIS 2 et Importés, [ADR-0027](../../decisions/adr-0027-navigation-en-espaces.md)) : versions par référentiel avec leur
   statut et le nombre d'évaluations ; assistant d'import (fichier, colonnes et aperçu,
   fiche, échelle et attestation, compte rendu) ; publier, retirer, supprimer ; échelle
   modifiable tant qu'aucune évaluation ne vise la version.
-- **Conformité & réglementation › Référentiels** : registre des évaluations sur
-  référentiels importés, filtrable par référentiel ; création (titre, périmètre, version
+- **Conformité › Évaluations** : le registre commun des évaluations (ADR-0025, point 5),
+  filtrable par référentiel ; création (titre, périmètre, version
   publiée) ; consultation des référentiels publiés.
 - **Fiche** d'une évaluation : Informations · **Questionnaire** · **Synthèse** ·
   Comparaison · Liens · Pièces jointes.
