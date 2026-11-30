@@ -35,12 +35,16 @@ function useRailOnly() {
   return [rail, set]
 }
 
-/** Position d'un menu volant à droite d'un élément du rail ; dans le bas de l'écran, il s'ouvre vers le haut. */
+/**
+ * Position d'un menu volant à droite du rail, à la hauteur de l'élément ; dans le bas de
+ * l'écran, il s'ouvre vers le haut.
+ */
 const beside = (el) => {
   const r = el.getBoundingClientRect()
+  const left = el.closest('.space-rail')?.getBoundingClientRect().right ?? r.right
   return r.top > window.innerHeight * 0.6
-    ? { left: r.right, bottom: window.innerHeight - r.bottom }
-    : { left: r.right, top: r.top }
+    ? { left, bottom: window.innerHeight - r.bottom }
+    : { left, top: r.top }
 }
 
 /** Ferme un menu ouvert par Échap ou par un clic ailleurs. */
@@ -125,7 +129,8 @@ function Memory({ location, currentLabel, onNavigate }) {
   const here = target && pinned.some((p) => p.href === target.href)
   const row = (e, Icon, unpin) => (
     <div className="nav-memo-row" key={e.href}>
-      <Link to={e.href} onClick={onNavigate} className={'nav-memo' + (e.href === location.pathname + location.search ? ' active' : '')}>
+      <Link to={e.href} onClick={onNavigate} title={e.reference ? `${e.reference} — ${e.label}` : e.label}
+        className={'nav-memo' + (e.href === location.pathname + location.search ? ' active' : '')}>
         <Icon size={14} />{e.reference && <span className="ref">{e.reference}</span>}<span className="nav-memo-label">{e.label}</span>
       </Link>
       {unpin && <button type="button" className="nav-unpin" onClick={() => togglePin(e)} aria-label={'Retirer « ' + e.label + ' » des épinglés'}

@@ -64,8 +64,10 @@ la barre (2026-11-30) a mesuré :
 - Deux routes nouvelles : `GET /api/console/counters` et `GET /api/links/resolve`.
 - Épinglés et récents ne suivent pas l'utilisateur d'un poste à l'autre : ils vivent dans le
   navigateur, comme le repli du menu (confort, pas une donnée).
-- Les tests de la coque sont réécrits ; `docs/reference/frontend.md` (Navigation cible,
-  Design) et les captures de `docs/screenshots` sont refaits dans la même PR.
+- Les tests de la coque sont réécrits et `docs/reference/frontend.md` (Navigation cible,
+  Design) refait dans la même PR. Les captures de `docs/screenshots` montrent encore
+  l'ancienne barre : elles seront refaites après la revue du contenu des pages, qui les
+  changera aussi.
 - F12 et F13 trouvent leur place sans entrée nouvelle : Évaluations (registre commun),
   Réglages › Paramétrage › Référentiels, onglet « Agents nomades » de Découverte du réseau.
 
