@@ -198,10 +198,13 @@ export default function IncidentDetail() {
   // OPT-04 : le tri coupé, ni bandeau ni encadré.
   const triage = useFeatures().has(TRIAGE)
   if (!config) return <p>Chargement…</p>
-  return <RecordDetail config={config}>{(r, reload) => <>
+  // F15, constats 40 et 49 : panne probable, suggestions du tri et déclarations au-dessus du formulaire.
+  return <RecordDetail config={config} urgent={(r, reload) => <>
     {triage && <OutageBanner incident={r} config={config} reload={reload} />}
     {triage && TRIAGED.includes(r.status) &&
       <Proposals config={config} record={r} reload={reload} title="Suggestions du tri assisté" reasonPrefix="Tri assisté : " />}
-    <Regulatory incident={r} reload={reload} /><Family incident={r} reload={reload} /><OpenProblem incident={r} /><SimilarCases type="incident" id={r.id} />
+    <Regulatory incident={r} reload={reload} />
+  </>}>{(r, reload) => <>
+    <Family incident={r} reload={reload} /><OpenProblem incident={r} /><SimilarCases type="incident" id={r.id} />
   </>}</RecordDetail>
 }

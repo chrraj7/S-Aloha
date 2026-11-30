@@ -409,6 +409,19 @@ gestionnaire, Mon compte et Paramétrage ; un User, Mon compte.
 Toutes les fiches d'enregistrement partagent la même structure d'onglets, dans cet ordre ;
 un onglet sans contenu reste visible avec un état vide explicite.
 
+**Ce qui presse d'abord, la saisie protégée** (`RecordDetail`, chantier F15, étape 1b) :
+
+- l'onglet Informations montre, **au-dessus du formulaire**, ce qui presse (`urgent(record,
+  reload)`) : panne probable, suggestions du tri assisté et déclarations réglementaires sur la
+  fiche d'un incident ; propositions de la CMDB assistée sur celle d'un CI ; échéances légales et
+  rubriques à compléter sur celle d'une déclaration. Le reste (`children`) vient dessous ;
+- **la saisie survit** aux actions des encadrés, qui rechargent la fiche : le formulaire n'est
+  recréé qu'en changeant d'enregistrement ; un champ modifié garde la valeur saisie, les autres
+  prennent celle de l'enregistrement rechargé. Il reste monté sur les autres onglets ;
+- tant qu'une saisie n'est pas enregistrée, « Modifications non enregistrées. » l'annonce, et
+  quitter la fiche (lien de l'application, palette « Aller à », déconnexion, fermeture ou
+  rechargement de l'onglet) demande confirmation (`core/unsavedGuard.js`).
+
 | Onglet | Contenu | Règle | Statut |
 |---|---|---|---|
 | Informations | Champs du § 3, actions de transition (§ 4) en boutons nommés par l'étape (« Prendre en charge », « Autoriser »…) | § 3 et § 4 de chaque pratique | ✅ (champs) / 🔜 (boutons de transition) |

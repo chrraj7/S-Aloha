@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { noteVisit } from '../navMemory'
+import { useUnsavedGuard } from '../unsavedGuard'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getUser } from '../../api'
 import RecordForm, { toForm, toPayload } from './RecordForm'
@@ -15,7 +16,12 @@ import DeleteDialog from './DeleteDialog'
 import PerimeterSelect from './PerimeterSelect'
 import usePerimeters, { perimeterName } from '../usePerimeters'
 
-/** Édition : statut + champs ; recréé (clé) à chaque rechargement de l'enregistrement. */
+/**
+ * Édition : statut + champs. Recréé (clé) quand on change d'enregistrement, pas à chaque
+ * rechargement : la saisie en cours survit aux actions des encadrés, qui rechargent la fiche
+ * (chantier F15, constat 39). Les champs modifiés gardent la valeur saisie, les autres prennent
+ * celle de l'enregistrement rechargé.
+ */
 /** SOC-15 : statuts de clôture des pratiques (avec ceux sans transition sortante). */
 const CLOSED = ['Clos', 'Close', 'Rejeté', 'Rejetée', 'Annulée', 'Réalisée', 'Abandonnée', 'Retiré']
 
@@ -27,16 +33,42 @@ function Editor({ config, record, onSaved }) {
   const here = perimeters.find(p => p.id === record.perimeterId)?.role
   const isManager = ['Admin', 'Manager'].includes(here ?? role)
   const [perimeterId, setPerimeterId] = useState(record.perimeterId)
+  const movedByUser = useRef(false)
+  const move = id => { movedByUser.current = true; setPerimeterId(id) }
   // PER-07 : déplacer vers un périmètre dont on est aussi gestionnaire.
   const targets = perimeters.filter(p => ['Admin', 'Manager'].includes(p.role))
   const readOnly = config.managerOnly && !isManager
   const [f, setF] = useState(() => ({ ...toForm(config.fields, record), status: record.status }))
+  // Champs modifiés par l'utilisateur depuis le dernier enregistrement.
+  // L'état sert au rendu, la référence à la mise à jour : toujours exacte, même si une saisie
+  // précède l'effet (frappe rapide juste après l'affichage).
+  const [touched, setTouchedState] = useState({})
+  const touchedRef = useRef({})
+  const setTouched = next => { touchedRef.current = next; setTouchedState(next) }
+  // Ne se met à jour que sur un enregistrement rechargé, jamais au montage : la valeur initiale
+  // vient déjà de cet enregistrement.
+  const synced = useRef(record)
+  useEffect(() => {
+    if (synced.current === record) return
+    synced.current = record
+    setF(prev => {
+      const next = { ...toForm(config.fields, record), status: record.status }
+      for (const k of Object.keys(touchedRef.current)) next[k] = prev[k]
+      return next
+    })
+    if (!movedByUser.current) setPerimeterId(record.perimeterId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [record])
   const [msg, setMsg] = useState(null)
   const nav = useNavigate()
   const graph = useTransitions(config.api.transitions)
   const [reason, setReason] = useState('')
   const [deleting, setDeleting] = useState(null)   // aperçu SOC-14 de la suppression
   const merge = patch => setF(prev => ({ ...prev, ...patch }))
+  // Saisie de l'utilisateur : le champ est marqué modifié.
+  const edit = patch => { setTouched({ ...touchedRef.current, ...Object.fromEntries(Object.keys(patch).map(k => [k, true])) }); merge(patch) }
+  const unsaved = Object.keys(touched).length > 0 || perimeterId !== record.perimeterId
+  useUnsavedGuard(unsaved)
   const force = forceOptions(graph, record.status, f.status, reason)
   // SOC-15 : un enregistrement terminé se modifie par un gestionnaire ; un User peut seulement
   // le rouvrir (statut), si la pratique le permet.
@@ -49,6 +81,8 @@ function Editor({ config, record, onSaved }) {
   const save = () => config.api.update(record.id, { ...(config.keep?.(record) ?? {}), ...toPayload(config.fields, f), status: f.status,
     perimeterId: perimeterId !== record.perimeterId ? perimeterId : null }, force)
     .then(saved => {
+      setTouched({})
+      movedByUser.current = false
       // L'API peut ramener le statut en arrière (article retouché, changement modifié).
       setMsg({ ok: true, text: saved.status === f.status ? 'Modifications enregistrées.'
         : `Modifications enregistrées. Statut repassé à « ${saved.status} » : une nouvelle validation d'un gestionnaire est requise.` })
@@ -67,15 +101,16 @@ function Editor({ config, record, onSaved }) {
         {(graph[record.status] ?? []).length > 0 ? ' Pour le reprendre, le rouvrir (statut).' : ''}
       </div>}
       <StatusField statuses={config.statuses} current={record.status} value={f.status}
-        onChange={status => merge({ status })} graph={graph} isManager={isManager} isAdmin={role === 'Admin'}
+        onChange={status => edit({ status })} graph={graph} isManager={isManager} isAdmin={role === 'Admin'}
         disabled={readOnly} reason={reason} onReason={setReason} />
       {isManager && targets.some(p => p.id === record.perimeterId) &&
-        <PerimeterSelect perimeters={targets} value={perimeterId} onChange={setPerimeterId} disabled={readOnly} />}
+        <PerimeterSelect perimeters={targets} value={perimeterId} onChange={move} disabled={readOnly} />}
       {/* Un champ porteur de show(record) ne s'affiche que s'il s'applique ; sa valeur repart telle quelle. */}
-      <RecordForm fields={config.fields.filter(x => !x.show || x.show(record))} form={f} onChange={merge} isManager={isManager}
+      <RecordForm fields={config.fields.filter(x => !x.show || x.show(record))} form={f} onChange={edit} isManager={isManager}
         disabled={readOnly || (locked && f.status === record.status)} />
       <div style={{ display: 'flex', gap: 10 }}>
         {!readOnly && <button className="btn" onClick={save} disabled={!f.title || (force && !reason.trim()) || (locked && f.status === record.status)}>Enregistrer</button>}
+        {unsaved && !readOnly && <span className="muted small" role="status" style={{ alignSelf: 'center' }}>Modifications non enregistrées.</span>}
         {role === 'Admin' && <button className="btn danger" style={{ marginLeft: 'auto' }} onClick={askRemove}>Supprimer</button>}
       </div>
       {deleting && <DeleteDialog reference={deleting.reference} title={deleting.title} impacts={deleting.impacts}
@@ -89,14 +124,17 @@ function Editor({ config, record, onSaved }) {
  * puis les onglets communs, dans l'ordre de docs/reference/frontend.md
  * § Navigation cible : Informations → onglet propre à la pratique → Liens.
  *
- * - `children(record, reload)` : complément de l'onglet Informations (action
- *   liée à l'enregistrement, ex. « Ouvrir un problème lié ») ;
+ * - `urgent(record, reload)` : ce qui presse, rendu au-dessus du formulaire de l'onglet
+ *   Informations (panne probable et suggestions du tri, propositions de la CMDB assistée,
+ *   échéances légales ; chantier F15, constats 40, 49, 57, 64) ;
+ * - `children(record, reload)` : complément de l'onglet Informations, sous le formulaire
+ *   (action liée à l'enregistrement, ex. « Ouvrir un problème lié ») ;
  * - `tab = { label, render(record, reload) }` : l'onglet propre à la pratique
  *   (relations et impact d'un CI, accords d'un service, conflits d'un changement) ;
  *   une liste `[{ label, render }, …]` quand la pratique en a plusieurs (évaluation
  *   NIS 2 : Questionnaire, Synthèse), dans l'ordre donné.
  */
-export default function RecordDetail({ config, children, tab }) {
+export default function RecordDetail({ config, children, tab, urgent }) {
   const { id } = useParams()
   const [r, setR] = useState(null)
   const [error, setError] = useState('')
@@ -136,10 +174,12 @@ export default function RecordDetail({ config, children, tab }) {
             className={current === k ? 'on' : ''} onClick={() => setCurrent(k)}>{l}</button>))}
       </div>
 
-      {current === 'infos' && <>
-        <Editor key={version} config={config} record={r} onSaved={load} />
+      {/* Gardé monté sur les autres onglets : la saisie en cours n'est pas perdue en changeant d'onglet. */}
+      <div hidden={current !== 'infos'}>
+        {urgent?.(r, load)}
+        <Editor key={r.id} config={config} record={r} onSaved={load} />
         {children?.(r, load)}
-      </>}
+      </div>
       {practice.map((t, i) => current === 'practice-' + i && <React.Fragment key={i}>{t.render(r, load)}</React.Fragment>)}
       {current === 'links' && <LinkedItems type={config.linkType} id={r.id} hint={config.linkHint} refreshKey={version} />}
       {current === 'comments' && <Comments type={config.linkType} id={r.id} />}

@@ -4,6 +4,7 @@ import { api } from '../../api'
 import { hrefOf } from '../itemTypes'
 import { REFERENCE, destinations, fold } from '../navigation'
 import { useNavMemory } from '../navMemory'
+import { confirmLeave } from '../unsavedGuard'
 import { IconClock, IconConsole, IconPlus, IconSearch, NAV_ICONS } from './icons'
 
 /** Options de la palette, dans l'ordre : fiche par sa référence, récents, pages, créations. */
@@ -44,6 +45,8 @@ export default function CommandPalette({ tree, creations, features, onClose }) {
 
   const choose = (o) => {
     if (!o || busy) return
+    // Saisie non enregistrée sur une fiche : confirmer avant de la quitter (F15, constat 39).
+    if (!confirmLeave()) return
     if (o.kind === 'reference') {
       setBusy(true)
       setError('')

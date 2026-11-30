@@ -53,5 +53,6 @@ export function Rubrics({ r }) {
 }
 
 export default function DeclarationDetail() {
-  return <RecordDetail config={declarationConfig}>{r => <><Rubrics r={r} /><Steps r={r} /></>}</RecordDetail>
+  // F15, constat 64 : échéances légales et rubriques à compléter au-dessus du formulaire.
+  return <RecordDetail config={declarationConfig} urgent={r => <><Steps r={r} /><Rubrics r={r} /></>} />
 }
