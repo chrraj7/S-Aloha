@@ -40,7 +40,7 @@ fondation fusionnée le 2026-11-23 (connexion AD, session dans SecureStore, inci
 en lecture seule). Elle est référencée dans le README et la référence depuis le 2026-11-27
 ([produit](reference/produit.md#accès--navigateur-et-mobile)).
 
-**Interface** (décision du 2026-11-30) : la navigation passe en espaces ([#446](https://github.com/chrraj7/S-Aloha/pull/446)) ; le chantier **F15** revoit ensuite le contenu des pages, dans l'ordre de ses étapes ([§ F15](#contenu-des-pages-f15)), captures à la fin.
+**Interface** (décision du 2026-11-30) : la navigation est passée en espaces le 2026-11-30 ([#446](https://github.com/chrraj7/S-Aloha/pull/446), [ADR-0027](decisions/adr-0027-navigation-en-espaces.md)) ; le chantier **F15** revoit ensuite le contenu des pages, dans l'ordre de ses étapes ([§ F15](#contenu-des-pages-f15)), captures à la fin.
 
 **Reste du plan** : le chantier **F14** (fonctionnalités optionnelles : tri assisté des
 tickets, CMDB assistée, serveur MCP) est livré et mis en avant le 2026-11-24
@@ -298,7 +298,7 @@ partage, téléversée comme aperçu social du dépôt le même jour.
 ### Contenu des pages (F15)
 
 **Décidé le 2026-11-30.** Après la refonte de la navigation en espaces
-([#446](https://github.com/chrraj7/S-Aloha/pull/446)), une revue de l'interface page par page a
+([#446](https://github.com/chrraj7/S-Aloha/pull/446), [ADR-0027](decisions/adr-0027-navigation-en-espaces.md)), une revue de l'interface page par page a
 relevé **94 constats**, dont 15 de gravité haute, 41 moyenne et 38 basse
 ([audit du 2026-11-30](archives/audit-contenus-2026-11-30.md) ; les numéros ci-dessous y
 renvoient). Les constats graves se concentrent sur quatre zones, qui touchent presque toutes
@@ -321,7 +321,7 @@ mention contraire. Estimation d'ensemble : trois à quatre semaines.
 
 | Étape | Contenu | Constats | Estimation | Statut |
 |---|---|---|---|---|
-| 0 | **Navigation en espaces** : rail, panneau contextuel, palette « Aller à », « + Nouveau », compteurs des files, épinglés et récents ; libellés « Gestion des services IT », « Amélioration continue », « Évaluations », « Conformité » | menu ; 16 et 74 en partie, 85 | — | en revue ([#446](https://github.com/chrraj7/S-Aloha/pull/446)) |
+| 0 | **Navigation en espaces** : rail, panneau contextuel, palette « Aller à », « + Nouveau », compteurs des files, épinglés et récents ; libellés « Gestion des services IT », « Amélioration continue », « Évaluations », « Conformité » | menu ; 16 et 74 en partie, 85 | — | ✅ 2026-11-30 ([#446](https://github.com/chrraj7/S-Aloha/pull/446), [ADR-0027](decisions/adr-0027-navigation-en-espaces.md)) |
 | 1 | **Saisie protégée et accessibilité** de la fiche commune. 1a : libellés associés aux champs (`htmlFor`, `aria-required`), pièce jointe au clavier, noms accessibles des boutons de retrait. 1b : la saisie survit aux actions des encadrés, garde avant de quitter une fiche modifiée, encadrés urgents (panne probable, propositions, échéances légales) au-dessus du formulaire. 1c : champs filtrés par statut, règles repliées, onglets comptés, raccourcis de transition qui préremplissent le statut et signalent les champs requis | 39, 40, 42, 43, 44, 45, 46, 47, 49, 55, 57, 64 ; 38 en partie | 2 à 3 jours, 3 PR | à faire |
 | 2 | **Console**. 2a (API) : cinq lignes au plus par liste avec leur total, pannes probables du tri assisté dans « Urgent », propositions de la CMDB assistée dans « Décisions » (fonctionnalités activées), un incident compté une seule fois. 2b (interface) : relances en tableau, une ligne par motif ; console vide qui propose de déclarer, de demander, de chercher ; date calculée au rendu | 1 à 6 | 1 à 2 jours, 2 PR | à faire |
 | 3 | **Registre commun et déclaration d'un incident**. 3a (API) : registre paginé, total rendu. 3b : lignes en vrais liens, filtres, recherche et page dans l'adresse, squelette de chargement, champs libellés, référence sur une ligne ; vues prédéfinies des incidents (mes incidents, non pris en charge, SLA en risque, majeurs) dans le panneau. 3c : page de déclaration en deux colonnes, le tri assisté en face des champs, « rattacher » proposé avant de créer un doublon | 11 à 17, 51 | 2 à 3 jours, 3 PR | à faire |

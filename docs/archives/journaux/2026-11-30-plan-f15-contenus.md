@@ -7,7 +7,8 @@
   son découpage en PR et son estimation, puis les règles du chantier et la liste des constats
   restants. L'audit de l'interface page par page est versé aux archives (94 constats : 15 de
   gravité haute, 41 moyenne, 38 basse).
-- **Pourquoi** : décision du mainteneur, en séance : après la navigation en espaces (#446),
+- **Pourquoi** : décision du mainteneur, en séance : après la navigation en espaces (#446,
+  fusionnée le même jour : étape 0 du chantier),
   retenir la variante la plus complète des cinq pages maquettées, la fiche cible livrée après
   une étape qui protège la saisie et rend la fiche accessible, et refaire les captures à la fin.
 - **Preuve** : chaque constat cité par le plan existe dans l'audit ; les quinze constats graves
