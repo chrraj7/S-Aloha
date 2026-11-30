@@ -18,7 +18,7 @@
 
 ## Prochaine séance
 
-*Mise à jour le 2026-11-27.* État : 413 règles ✅ ; 23 🔜, toutes en lot 3 : celles de F12 (15) et de
+*Mise à jour le 2026-11-30.* État : 413 règles ✅ ; 23 🔜, toutes en lot 3 : celles de F12 (15) et de
 F13 phase 4 (8), spécifiés le 2026-11-24 ([synthèse](reference/processus/readme.md)) ; les 60 règles des fonctionnalités optionnelles
 (F14) faites le 2026-11-24, [RAG-10](reference/recherche.md) (calibrage) le 2026-11-09,
 RAG-12 (indexation des pièces jointes) le 2026-11-24 ; tous les indicateurs des pratiques sont
@@ -39,6 +39,8 @@ TypeScript), vit dans son propre dépôt, en anglais, avec sa feuille de route ;
 fondation fusionnée le 2026-11-23 (connexion AD, session dans SecureStore, incidents récents
 en lecture seule). Elle est référencée dans le README et la référence depuis le 2026-11-27
 ([produit](reference/produit.md#accès--navigateur-et-mobile)).
+
+**Interface** (décision du 2026-11-30) : la navigation passe en espaces ([#446](https://github.com/chrraj7/S-Aloha/pull/446)) ; le chantier **F15** revoit ensuite le contenu des pages, dans l'ordre de ses étapes ([§ F15](#contenu-des-pages-f15)), captures à la fin.
 
 **Reste du plan** : le chantier **F14** (fonctionnalités optionnelles : tri assisté des
 tickets, CMDB assistée, serveur MCP) est livré et mis en avant le 2026-11-24
@@ -151,6 +153,7 @@ restantes sont spécifiées règle par règle dans [`reference/processus/`](refe
 | F12 | Conformité | 🔜 **Évaluations sur référentiels définis par l'Admin** (ex. CR-CMM, ISO 27002) : l'Admin importe un référentiel en CSV depuis sa console en choisissant les colonnes (domaine ou pratique, niveau, identifiant, question, preuve attendue) et règle l'échelle (ex. Implémenté = 1, Partiel = 0,5, Non = 0 ; un niveau n'est atteint que si tous ses points de contrôle et ceux des niveaux inférieurs sont implémentés). Le contenu est importé par l'organisation et **jamais versionné** dans le dépôt, même logique que l'[ADR-0012](decisions/adr-0012-referentiel-nis2-structure-versionnee-texte-importe.md) : CR-CMM est sous licence CC BY-NC 4.0, usage interne libre, œuvre dérivée ou revente soumises à l'accord écrit de ses auteurs (vérifié le 2026-10-12). Place : section Conformité & réglementation | Spécifié le 2026-11-24 : [REF](reference/processus/evaluations-referentiels-importes.md), REF-01 à REF-15 ; [ADR-0025](decisions/adr-0025-referentiels-de-conformite-importes.md) |
 | F13 | Configuration, Sécurité | **Découverte automatique du SI et CMDB augmentée** (phases 1 et 2, console de staging, Shadow IT et obsolescence faites le 2026-10-19, bannières, constructeur par préfixe MAC, SNMP v3, interfaces, inventaire SSH, hyperviseurs, flux réseau et WinRM le 2026-10-19 ; agent et preuves NIS 2 à venir) : approche hybride (agentless & agent léger), balayage IP / ICMP sweep, fingerprinting, synchronisation annuaire (AD / LDAP / Entra ID), cartographie des dépendances, protocoles standard (ICMP/ARP, SNMP v2c/v3, WMI/WinRM, SSH, REST), Credentials Vault, zone de staging et réconciliation, détection Shadow IT et alignement NIS 2 (ReCyF) | [Chantier F13](#découverte-automatique-et-cmdb-augmentée-f13) |
 | F14 | Incidents, Configuration, socle | ✅ **Fonctionnalités optionnelles**, exécutées hors de l'API (un conteneur commun, le serveur MCP à part), activées par l'Admin : tri assisté des tickets, CMDB assistée (modèle de langage dans le SI ou hébergé), serveur MCP en lecture seule. **Avant la version stable** (décision du 2026-11-23) ; 60 règles faites et mise en avant le 2026-11-24 ([#426](https://github.com/chrraj7/S-Aloha/issues/426)) | [Chantier F14](#fonctionnalités-optionnelles-f14) |
+| F15 | Toutes les pratiques, socle | 🔜 **Contenu des pages** : navigation en espaces, puis saisie protégée et accessibilité de la fiche, console, registre commun et déclaration d'un incident, files de décision, jetons d'accès et corrections rapides, fiche cible, captures. Décidé le 2026-11-30 après une revue de l'interface page par page (94 constats) | [Chantier F15](#contenu-des-pages-f15) |
 | Mobile | Incidents, puis demandes, problèmes et changements | 🔜 **Application mobile** [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), dépôt à part : prise en charge, affectation, commentaires et clôture des incidents, recherche et filtres, notifications push, mode hors ligne, publication dans les magasins. Client de l'API : une règle de gestion reste dans l'API, jamais dans le mobile | [Feuille de route du mobile](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md) (en anglais) |
 
 Ces chantiers sont décidés : leurs règles sont écrites et classées en lots (sauf l'application
@@ -291,6 +294,65 @@ connexion, dont les quatre blocs sont désormais les trois fonctionnalités assi
 console, puis les captures en tête de l'aperçu (saisie et panne probable du tri, propositions de
 la CMDB assistée, jetons du serveur MCP, prises sur l'environnement d'essai) et l'image de
 partage, téléversée comme aperçu social du dépôt le même jour.
+
+### Contenu des pages (F15)
+
+**Décidé le 2026-11-30.** Après la refonte de la navigation en espaces
+([#446](https://github.com/chrraj7/S-Aloha/pull/446)), une revue de l'interface page par page a
+relevé **94 constats**, dont 15 de gravité haute, 41 moyenne et 38 basse
+([audit du 2026-11-30](archives/audit-contenus-2026-11-30.md) ; les numéros ci-dessous y
+renvoient). Les constats graves se concentrent sur quatre zones, qui touchent presque toutes
+les pages :
+- la fiche commune et son formulaire (38, 39, 40, 44, 46) ;
+- le registre commun (11, 12) ;
+- la console (1, 2) ;
+- les files de décision (22, 26).
+
+Cinq pages ont été maquettées, deux variantes au plus chacune. Le mainteneur a retenu la
+recommandation : **la variante la plus complète partout**. Pour la fiche, la cible (en-tête
+d'action, boutons de transition, colonne de contexte) se livre **après** une première étape qui
+protège la saisie et rend la fiche accessible. Les **captures** de `docs/screenshots` se
+refont à la fin (étape 7), une fois les pages revues.
+
+#### Étapes
+
+Dans l'ordre de livraison ; une étape commence quand la précédente est fusionnée, sauf
+mention contraire. Estimation d'ensemble : trois à quatre semaines.
+
+| Étape | Contenu | Constats | Estimation | Statut |
+|---|---|---|---|---|
+| 0 | **Navigation en espaces** : rail, panneau contextuel, palette « Aller à », « + Nouveau », compteurs des files, épinglés et récents ; libellés « Gestion des services IT », « Amélioration continue », « Évaluations », « Conformité » | menu ; 16 et 74 en partie, 85 | — | en revue ([#446](https://github.com/chrraj7/S-Aloha/pull/446)) |
+| 1 | **Saisie protégée et accessibilité** de la fiche commune. 1a : libellés associés aux champs (`htmlFor`, `aria-required`), pièce jointe au clavier, noms accessibles des boutons de retrait. 1b : la saisie survit aux actions des encadrés, garde avant de quitter une fiche modifiée, encadrés urgents (panne probable, propositions, échéances légales) au-dessus du formulaire. 1c : champs filtrés par statut, règles repliées, onglets comptés, raccourcis de transition qui préremplissent le statut et signalent les champs requis | 39, 40, 42, 43, 44, 45, 46, 47, 49, 55, 57, 64 ; 38 en partie | 2 à 3 jours, 3 PR | à faire |
+| 2 | **Console**. 2a (API) : cinq lignes au plus par liste avec leur total, pannes probables du tri assisté dans « Urgent », propositions de la CMDB assistée dans « Décisions » (fonctionnalités activées), un incident compté une seule fois. 2b (interface) : relances en tableau, une ligne par motif ; console vide qui propose de déclarer, de demander, de chercher ; date calculée au rendu | 1 à 6 | 1 à 2 jours, 2 PR | à faire |
+| 3 | **Registre commun et déclaration d'un incident**. 3a (API) : registre paginé, total rendu. 3b : lignes en vrais liens, filtres, recherche et page dans l'adresse, squelette de chargement, champs libellés, référence sur une ligne ; vues prédéfinies des incidents (mes incidents, non pris en charge, SLA en risque, majeurs) dans le panneau. 3c : page de déclaration en deux colonnes, le tri assisté en face des champs, « rattacher » proposé avant de créer un doublon | 11 à 17, 51 | 2 à 3 jours, 3 PR | à faire |
+| 4 | **Files de décision**. 4a : CMDB assistée, la file d'abord (lancement en panneau, historique replié), tout sélectionner, filtres par tâche, périmètre et CI, décisions par lot verrouillées avec progression, mesure en une ligne. 4b : sas de staging, décisions par lot (API et règle nouvelles), vue filtrée et paginée par l'API, proposition de la CMDB assistée dans la liste. 4c : fiche d'un actif, « … et passer au suivant », preuves à côté de la décision | 22 à 24, 26 à 29, 67, 68 | 3 à 4 jours, 3 PR | à faire |
+| 5 | **Jetons d'accès et corrections rapides**. 5a : mise en route du serveur MCP en trois étapes (créer, configurer avec un exemple prérempli, vérifier par la dernière utilisation), « Copier » qui confirme, erreurs annoncées. 5b et suivantes : prérequis des fonctionnalités optionnelles en tête de page (78, 79) ; changement de clé SSH ou de certificat dans « Urgent » et en notification (75) ; retour à la page demandée après la connexion et erreur annoncée (83, 84) ; catalogue de demandes en cartes « Demander » (34) ; calendrier des changements navigable, gels posés sur les semaines (32, 33) ; questionnaire « sans réponse » (61) ; composant de message et boîte de confirmation communs (88, 92) ; identifiants de règle retirés des textes affichés (25, 94) | 72 à 74 ; 25, 32 à 34, 61, 75, 78, 79, 83, 84, 88, 92, 94 | 1 jour, puis environ 5 jours | à faire |
+| 6 | **Fiche cible**, pratique par pratique (incident, puis déclaration, demande, changement, les autres ensuite) : en-tête d'action, transitions en boutons nommés dont chacun ouvre une boîte qui ne demande que ses champs, transition forcée de l'Admin dans « Plus », informations en lecture par blocs avec « Modifier » par bloc, colonne de contexte (tri, même panne, cause sous-jacente, cas similaires), ouverture sur l'onglet utile (Lecture, Questionnaire, Tableau) ; déclaration réglementaire avec compte à rebours, frise des étapes légales et « Marquer comme envoyée » avec l'aperçu du contenu figé. La fiche d'un problème rejoint d'abord la fiche commune | 38, 41, 48, 50, 52, 53, 58, 60, 63, 65, 66, 70 | 5 à 8 jours | à faire |
+| 7 | **Captures et mise en avant** : `docs/screenshots` (29 captures) et image de partage refaites, aperçu du README. Les captures du tri assisté et de la CMDB assistée demandent les embeddings et un modèle de langage | — | 1 jour | à faire |
+
+**Constats restants**, hors des étapes : 7 à 10 (reporting), 18 à 21 (registre des problèmes,
+actions correctives), 30, 31 (inventaire), 35 à 37, 54, 56, 59, 62, 69, 71, 76, 77 (avec F12),
+80 à 82, 86, 87, 89 à 91, 93. Ils seront ouverts en issues ; les constats de gravité basse font de
+bonnes premières contributions.
+
+#### Règles du chantier
+
+- **Une PR par sous-partie** (1a, 1b…), sa documentation dans la même PR : la référence de
+  l'interface (`docs/reference/frontend.md`), les règles de la pratique touchée, le journal,
+  une note du journal des versions. Un constat corrigé est cité par son numéro dans la PR et
+  le journal.
+- **Tests** : chaque comportement nouveau a son test d'interface ; une route nouvelle ou
+  modifiée a son test d'API. Accessibilité vérifiée au clavier et au lecteur d'écran sur la page
+  touchée : libellés, focus, rôles, contraste de 4,5:1.
+- **Pas de page vide**, et une fonctionnalité assistée n'apparaît qu'activée.
+- **Les contrats de l'API ne cassent pas leurs clients** : l'application mobile et le serveur
+  MCP lisent les registres. La pagination de l'étape 3a garde le corps de la réponse (un
+  tableau) et rend le total à part ; à confirmer dans la PR de l'étape.
+- **Règles nouvelles** écrites avant le code, dans la même PR : blocs de la console (étape 2,
+  [règles métier § 2](reference/regles-metier.md#2-consoles-par-rôle)), décisions par lot du sas
+  (étape 4b), alerte de changement de clé (étape 5).
+- Pour les agents cloud, les règles de découpage de F14 s'appliquent : 10 fichiers au plus par
+  PR, documentation comprise.
 
 ### Sortie du MVP
 
