@@ -12,6 +12,7 @@ import usePerimeters from '../../../core/usePerimeters'
 import { useFeatures } from '../../../core/features'
 import Proposals from '../../../core/components/Proposals'
 import { toForm, toPayload } from '../../../core/components/RecordForm'
+import Notice from '../../../core/components/Notice'
 
 const TRIAGE = 'assisted-ticket-triage'
 /** TRI-01 : le tri suggère tant que l'incident est Nouveau ou En cours. */
@@ -81,7 +82,7 @@ export function OpenProblem({ incident }) {
       <h3 style={{ color: 'var(--navy)', marginBottom: 4 }}>Cause sous-jacente</h3>
       <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 10 }}>
         Incident récurrent ou cause inconnue : ouvrir un problème pour en rechercher la cause racine.</p>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       <button className="btn ghost" onClick={open}>Ouvrir un problème lié</button>
     </div>
   )
@@ -104,7 +105,7 @@ export function Family({ incident, reload }) {
   return (
     <section className="card" style={{ marginTop: 16 }} aria-label="Même panne">
       <h3 className="card-title">Même panne</h3>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       {family.parent && <p className="small">Rattaché à l’incident parent : <Link to={`/incidents/${family.parent.id}`}><b>{family.parent.reference}</b></Link> {family.parent.title}
         {!done && <> <button className="btn ghost small" onClick={() => attach('')}>Détacher</button></>}</p>}
       {family.children.length > 0 && <>
@@ -150,7 +151,7 @@ export function Regulatory({ incident, reload }) {
   return (
     <section className="card" style={{ marginTop: 16 }} aria-label="Déclarations réglementaires">
       <h3 className="card-title">Incident de sécurité : déclarations réglementaires</h3>
-      {msg && <div className={msg.ok ? 'notice ok' : 'error'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</div>}
+      <Notice msg={msg} />
       {incident.qualifiedAt
         ? <p className="small" style={{ marginBottom: 8 }}>
             Qualifié par {incident.qualifiedBy} le {dateTimeFr(incident.qualifiedAt)} — NIS 2 : {incident.nis2Important ? 'incident important' : `non important (${incident.nis2Reason})`} ;

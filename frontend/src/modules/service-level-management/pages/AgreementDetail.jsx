@@ -4,6 +4,7 @@ import RecordDetail from '../../../core/components/RecordDetail'
 import { dateFr, dateTimeFr } from '../../../core/fields'
 import usePerimeters from '../../../core/usePerimeters'
 import useAgreementConfig from './useAgreementConfig'
+import Notice from '../../../core/components/Notice'
 
 /**
  * SLM-22 : revues du SLA — le gestionnaire enregistre constats et décisions ; la
@@ -34,7 +35,7 @@ export function AgreementReviews({ agreement, onSaved }) {
         </div>))}
       {isManager && agreement.status !== 'Expiré' && (
         <div style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
-          {error && <div className="error">{error}</div>}
+          {error && <Notice tone="error">{error}</Notice>}
           <div className="row2">
             <div className="field"><label htmlFor="review-findings">Constats</label>
               <textarea id="review-findings" rows={2} value={f.findings} onChange={e => setF({ ...f, findings: e.target.value })}
@@ -61,7 +62,7 @@ export function AgreementCompliance({ agreement }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => { api.agreements.compliance(agreement.id).then(setData).catch(e => setError(e.message)) }, [agreement.id, agreement.updatedAt])
-  if (error) return <div className="error">{error}</div>
+  if (error) return <Notice tone="error">{error}</Notice>
   if (!data) return null
   return (
     <div className="card" style={{ marginTop: 16 }}>

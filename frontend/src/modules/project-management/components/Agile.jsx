@@ -5,6 +5,7 @@ import PartTable from './PartTable'
 import BurndownChart from './BurndownChart'
 import { componentsOf } from '../config'
 import useIsLead from '../rights'
+import Notice from '../../../core/components/Notice'
 
 export const STATUSES = ['À faire', 'En cours', 'En revue', 'Terminé']
 const TYPES = ['User story', 'Tâche', 'Bogue']
@@ -78,7 +79,7 @@ export function Board({ project, onChanged }) {
   const load = () => client.list().then(setItems).catch(e => setError(e.message))
   useEffect(() => { load() }, [project.id])
   const frozen = ['Clôturé', 'Abandonné'].includes(project.status)
-  if (!items) return error ? <div className="error">{error}</div> : <p>Chargement…</p>
+  if (!items) return error ? <Notice tone="error">{error}</Notice> : <p>Chargement…</p>
 
   const active = sprints?.find(s => s.status === 'Actif')
   const shown = sprints ? items.filter(w => active && w.sprintId === active.id) : items
@@ -91,7 +92,7 @@ export function Board({ project, onChanged }) {
       <p className="muted small" style={{ marginBottom: 12 }}>
         {sprints && !active ? 'Aucun sprint actif : activez un sprint pour alimenter le tableau.'
           : 'Faites glisser une carte, ou changez son statut dans sa liste.'}</p>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       <div className="board">
         {STATUSES.map(col => (
           <div key={col} className={'board-col' + (over === col ? ' over' : '')}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, getUser } from '../../../api'
+import Notice from '../../../core/components/Notice'
 
 export default function Actions() {
   const [items, setItems] = useState([])
@@ -22,7 +23,7 @@ export default function Actions() {
     <>
       <h1 className="page-title">Actions correctives</h1>
       <p className="page-sub">Suivi transverse des actions et de leurs affectations RACI.</p>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
 
       <div style={{ display: 'flex', gap: 10, marginBottom: 16, alignItems: 'center' }}>
         <select style={{ maxWidth: 180 }} value={status} onChange={e => setStatus(e.target.value)}>

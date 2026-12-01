@@ -4,6 +4,7 @@ import { toForm, toPayload } from '../../../core/components/RecordForm'
 import RecordForm from '../../../core/components/RecordForm'
 import { COMPONENTS, componentsOf, projectConfig } from '../config'
 import useIsLead from '../rights'
+import Notice from '../../../core/components/Notice'
 
 /** Corps complet du projet, avec des changements : l'API remplace l'enregistrement. */
 export const projectDto = (r, patch = {}) => ({
@@ -60,7 +61,7 @@ export default function Overview({ project, onChanged }) {
         <div className="card" style={{ marginTop: 16 }}>
           <h3 style={{ marginBottom: 4 }}>Composants du projet hybride</h3>
           <p className="muted small" style={{ marginBottom: 10 }}>Chaque composant ajoute son onglet. Désactiver un composant masque ses données sans les supprimer.</p>
-          {msg && <div className="error">{msg}</div>}
+          {msg && <Notice tone="error">{msg}</Notice>}
           <div className="component-grid">
             {COMPONENTS.map(c => (
               <label key={c.id} className="component-choice">
@@ -104,7 +105,7 @@ export function BusinessCase({ project, onChanged }) {
       <p className="muted small" style={{ marginBottom: 12 }}>
         {comps.includes('tolerances') && 'Au-delà des tolérances de délai et de coût, la synthèse signale le projet « Hors tolérance » : le chef de projet remonte une exception. '}
         {readOnly && 'Lecture seule : réservé au chef de projet et aux gestionnaires.'}</p>
-      {msg && <div className={msg.ok ? 'notice ok' : 'error'}>{msg.text}</div>}
+      <Notice msg={msg} />
       <RecordForm fields={fields} form={f} onChange={patch => setF(prev => ({ ...prev, ...patch }))} disabled={readOnly} />
       {!readOnly && <button className="btn" onClick={save}>Enregistrer</button>}
     </div>

@@ -1,6 +1,6 @@
 import React from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import OptionalFeatures from './OptionalFeatures'
 import { api } from '../../../api'
@@ -21,16 +21,23 @@ const cmdb = { key: 'assisted-cmdb', name: 'CMDB assistée', container: 'feature
 beforeEach(() => {
   api.admin.switchFeature.mockReset()
   api.admin.features.mockResolvedValue([triage(), cmdb])
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
 })
+// F15, constat 79 : chaque nom paraît dans le tableau d'état et sur sa carte ; la carte se cherche par son titre.
+const card = name => screen.getByRole('heading', { name: new RegExp(name) }).closest('.card')
+// F15, constats 80, 92 : activer ou couper passe par la boîte commune.
+const answer = async (label) => {
+  const dialog = await screen.findByRole('alertdialog')
+  fireEvent.click(within(dialog).getByRole('button', { name: label }))
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+}
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 it('montre l’état, le conteneur et les dépendances de chaque fonctionnalité (OPT-01, OPT-02)', async () => {
   render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
-  expect(await screen.findByText('Tri assisté des tickets')).toBeTruthy()
-  expect(screen.getByText('Coupée')).toBeTruthy()
-  expect(screen.getByText('Indisponible')).toBeTruthy()
-  expect(screen.getByText(/Modèle de langage/)).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: /Tri assisté des tickets/ })).toBeTruthy()
+  expect(screen.getAllByText('Coupée')).toHaveLength(2)
+  expect(screen.getAllByText('Indisponible')).toHaveLength(2)
+  expect(within(card('CMDB assistée')).getByText(/Modèle de langage/)).toBeTruthy()
   expect(screen.getAllByText(/obligatoire|facultatif/)).toHaveLength(2)
   // Indisponible : pas d'activation possible depuis la page.
   const buttons = screen.getAllByRole('button', { name: 'Activer' })
@@ -41,26 +48,28 @@ it('active après confirmation et affiche les avertissements (OPT-03)', async ()
   api.admin.switchFeature.mockResolvedValue({ feature: triage('Activée'), warnings: ["Service d'embeddings : Non configuré."] })
   render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
   fireEvent.click((await screen.findAllByRole('button', { name: 'Activer' }))[0])
-  expect(window.confirm).toHaveBeenCalled()
+  expect(await screen.findByRole('alertdialog', { name: 'Activer « Tri assisté des tickets » ?' })).toBeTruthy()
+  await answer('Activer')
   expect(api.admin.switchFeature).toHaveBeenCalledWith('assisted-ticket-triage', true)
   expect(await screen.findByText("Service d'embeddings : Non configuré.")).toBeTruthy()
-  expect(screen.getByText('Activée')).toBeTruthy()
+  expect(within(card('Tri assisté des tickets')).getByText('Activée')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Couper' })).toBeTruthy()
 })
 
 it('affiche le motif d’un refus et ne change rien sans confirmation (OPT-03)', async () => {
   api.admin.switchFeature.mockRejectedValue(new Error('Conteneur « features » injoignable.'))
   render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
-  window.confirm.mockReturnValueOnce(false)
   fireEvent.click((await screen.findAllByRole('button', { name: 'Activer' }))[0])
+  await answer('Annuler')
   expect(api.admin.switchFeature).not.toHaveBeenCalled()
   fireEvent.click(screen.getAllByRole('button', { name: 'Activer' })[0])
+  await answer('Activer')
   // L'alerte de la carte du tri : la carte « Modèle de langage », en bas de page, peut afficher la sienne
   // (sa lecture des réglages échoue ici), dans un ordre qui varie d'une exécution à l'autre.
-  const card = screen.getByRole('heading', { name: /Tri assisté des tickets/ }).closest('.card')
-  expect((await within(card).findByRole('alert')).textContent).toBe('Conteneur « features » injoignable.')
+  const triageCard = card('Tri assisté des tickets')
+  expect((await within(triageCard).findByRole('alert')).textContent).toBe('Conteneur « features » injoignable.')
   // Le refus ne change rien : la fonctionnalité reste coupée.
-  expect(within(card).getByText('Coupée')).toBeTruthy()
+  expect(within(triageCard).getByText('Coupée')).toBeTruthy()
 })
 
 it('TRI-06 : l’état de l’index des incidents ouverts du tri s’affiche, construit ou non', async () => {

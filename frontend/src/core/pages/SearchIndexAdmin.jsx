@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { api } from '../../api'
 import { dateTimeFr } from '../fields'
 import { ITEM_TYPES } from '../itemTypes'
+import Notice from '../components/Notice'
 
 /**
  * Administration → Index de recherche (RAG-08, Admin) : état de l'index et
@@ -15,13 +16,13 @@ export default function SearchIndexAdmin() {
   useEffect(() => { load() }, [])
   const reindex = () => api.search.reindex().then(r => { setMsg(r.message); setTimeout(load, 3000) }).catch(e => setError(e.message))
 
-  if (!s) return error ? <div className="error">{error}</div> : <p>Chargement…</p>
+  if (!s) return error ? <Notice tone="error">{error}</Notice> : <p>Chargement…</p>
   const e = s.embeddings
   return (
     <>
       <h1 className="page-title">Index de recherche</h1>
       <p className="page-sub">Recherche hybride : plein texte PostgreSQL et similarité de sens ({e.model}), fusionnés par rang.</p>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       <div className={'notice ' + (e.reachable ? 'ok' : 'warn')}>
         <div>
           <b>{!e.enabled ? 'Service d\'embeddings non configuré' : e.reachable ? 'Service d\'embeddings joignable' : 'Service d\'embeddings injoignable'}</b>

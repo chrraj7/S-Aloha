@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../../../api'
+import Notice from '../../components/Notice'
 
 const KEY = 'assisted-cmdb'
 
@@ -40,7 +41,7 @@ export default function AssistedCmdbSettings() {
   return (
     <section style={{ marginTop: 14 }} aria-label="CMDB assistée : réglages et mesure">
       <h3 className="card-title">Réglages</h3>
-      {msg && <div className={msg.ok ? 'notice ok' : 'error'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</div>}
+      <Notice msg={msg} />
       <fieldset className="field"><legend>Tâches proposées aux gestionnaires</legend>
         {TASKS.map(t => (
           <label key={t.key} style={{ marginRight: 14 }}>

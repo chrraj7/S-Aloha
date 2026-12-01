@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api'
 import { ITEM_TYPES, hrefOf } from '../itemTypes'
+import Notice from './Notice'
 
 /**
  * Enregistrements reliés à (type, id), tous processus confondus, et ajout
@@ -25,7 +26,7 @@ export default function LinkedItems({ type, id, hint, refreshKey }) {
     <div className="card">
       <h3 style={{ color: 'var(--navy)', marginBottom: 4 }}>Éléments liés ({items.length})</h3>
       {hint && <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 10 }}>{hint}</p>}
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       {items.length === 0 && <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 12 }}>Aucun élément lié pour l'instant.</p>}
       {items.length > 0 && (
         <table style={{ marginBottom: 12 }}>

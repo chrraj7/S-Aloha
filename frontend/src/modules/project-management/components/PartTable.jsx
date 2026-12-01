@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../../../api'
 import RecordForm, { toForm, toPayload } from '../../../core/components/RecordForm'
+import Notice from '../../../core/components/Notice'
+import { confirmAction } from '../../../core/components/ConfirmDialog'
 
 /**
  * Registre d'éléments d'un projet (phases, jalons, livrables, risques,
@@ -26,8 +28,8 @@ export default function PartTable({ project, segment, title, hint, fields, colum
   const save = () => (editing === 'new' ? client.create(toPayload(fields, form)) : client.update(editing.id, toPayload(fields, form)))
     .then(() => { setEditing(null); load(); onChanged?.() })
     .catch(e => setError(e.message))
-  const remove = (row) => window.confirm('Supprimer cet élément ?')
-    && client.remove(row.id).then(() => { load(); onChanged?.() }).catch(e => setError(e.message))
+  const remove = (row) => confirmAction({ title: 'Supprimer cet élément ?', confirmLabel: 'Supprimer', danger: true })
+    .then(ok => ok && client.remove(row.id).then(() => { load(); onChanged?.() }).catch(e => setError(e.message)))
 
   return (
     <div className="card" style={{ marginBottom: 16 }}>
@@ -36,7 +38,7 @@ export default function PartTable({ project, segment, title, hint, fields, colum
         {canWrite && !frozen && editing === null && <button className="btn small" onClick={() => open(null)}>+ Ajouter</button>}
       </div>
       {hint && <p className="muted small" style={{ marginBottom: 10 }}>{hint}</p>}
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       {editing !== null && (
         <div className="part-form">
           <RecordForm fields={fields} form={form} onChange={patch => setForm(f => ({ ...f, ...patch }))} creating={editing === 'new'} />

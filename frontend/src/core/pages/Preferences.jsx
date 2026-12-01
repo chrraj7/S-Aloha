@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../../api'
 import { useFeatures } from '../features'
 import AccessTokens from './AccessTokens'
+import Notice from '../components/Notice'
 
 const MODES = [
   { value: 'Aucun', label: 'Aucun courriel', hint: 'Les notifications restent dans l’application (cloche).' },
@@ -10,24 +11,28 @@ const MODES = [
   { value: 'Résumé quotidien', label: 'Résumé quotidien', hint: 'Un seul courriel par jour, avec les notifications des dernières 24 heures.' },
 ]
 
-/** SOC-22 : mes préférences — les notifications par courriel (aucun, immédiat, résumé quotidien). */
+/**
+ * SOC-22 : mes préférences — les notifications par courriel (aucun, immédiat, résumé quotidien) ;
+ * l'accès de l'assistant (MCP-03), la fonctionnalité activée (constat 74 de l'audit du 2026-11-30).
+ */
 export default function Preferences() {
   const [p, setP] = useState(null)
   const [msg, setMsg] = useState(null)
   const mcp = useFeatures().has('mcp-server')
   useEffect(() => { api.preferences.mail().then(setP).catch(e => setMsg({ ok: false, text: e.message })) }, [])
-  if (!p) return msg ? <div className="error">{msg.text}</div> : <p>Chargement…</p>
+  if (!p) return msg ? <div className="error" role="alert">{msg.text}</div> : <p>Chargement…</p>
   const save = () => api.preferences.saveMail({ mode: p.mode, address: p.address || null })
     .then(r => { setP(r); setMsg({ ok: true, text: 'Préférences enregistrées.' }) }).catch(e => setMsg({ ok: false, text: e.message }))
   return (
     <>
       <h1 className="page-title">Mes préférences</h1>
-      <p className="page-sub">Recevoir aussi vos notifications par courriel : les mêmes que la cloche, jamais au-delà de ce que vous pouvez consulter.</p>
+      <p className="page-sub">{mcp ? 'Vos notifications par courriel et l’accès de votre assistant à S-Aloha.' : 'Vos notifications par courriel.'}</p>
       {!p.mailEnabled && <div className="notice warn" role="status">L’envoi de courriels n’est pas encore activé par l’administrateur : votre choix sera appliqué dès son activation.</div>}
-      {msg && <div className={msg.ok ? 'notice ok' : 'error'} role="status">{msg.text}</div>}
+      <Notice msg={msg} />
       <div className="card">
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="card-title">Notifications par courriel</legend>
+          <p className="muted small">Les mêmes que la cloche, jamais au-delà de ce que vous pouvez consulter.</p>
           {MODES.map(m => (
             <label key={m.value} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: 8 }}>
               <input type="radio" name="mail-mode" style={{ width: 'auto', marginTop: 3 }} checked={p.mode === m.value} onChange={() => setP({ ...p, mode: m.value })} />
@@ -39,7 +44,12 @@ export default function Preferences() {
         <button className="btn" onClick={save} disabled={p.mode !== 'Aucun' && !p.address?.trim()}>Enregistrer</button>
       </div>
       {/* MCP-03 : les jetons ont leur page (Réglages › Mon compte), la fonctionnalité activée seulement (OPT-04). */}
-      {mcp && <p className="muted small" style={{ marginTop: 16 }}>Jetons d’accès au serveur MCP : <Link to="/preferences/tokens">gérer mes jetons</Link>.</p>}
+      {mcp && <div className="card" style={{ marginTop: 16 }}>
+        <h2 className="card-title">Interroger S-Aloha depuis votre assistant</h2>
+        <p className="muted small">Un assistant compatible MCP lit vos tickets, la connaissance ou l’impact d’un CI, avec vos droits,
+          sans rien écrire. La mise en route tient en trois étapes : un jeton, la configuration, une vérification.</p>
+        <Link className="btn ghost small" to="/preferences/tokens">Mettre en route ou gérer mes jetons</Link>
+      </div>}
     </>
   )
 }
@@ -50,7 +60,7 @@ export function AccessTokensPage() {
   return (
     <>
       <h1 className="page-title">Jetons d’accès</h1>
-      <p className="page-sub">Un assistant compatible MCP lit S-Aloha avec vos droits, sans rien y écrire ; chaque jeton se révoque ici.</p>
+      <p className="page-sub">Un assistant compatible MCP lit S-Aloha avec vos droits, sans rien y écrire. Trois étapes pour le mettre en route ; chaque jeton se révoque ici.</p>
       {mcp ? <AccessTokens /> : <div className="notice" role="status">Le serveur MCP n’est pas activé par l’administrateur.</div>}
     </>
   )

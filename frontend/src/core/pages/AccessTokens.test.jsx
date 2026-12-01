@@ -1,6 +1,6 @@
 import React from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import AccessTokens from './AccessTokens'
 
 const token = { id: 7, name: 'Éditeur', username: 'tech.mcp', displayName: 'Tech MCP', createdAt: '2026-11-24T10:00:00Z', expiresAt: '2026-12-24T10:00:00Z', lastUsedAt: null }
@@ -28,8 +28,10 @@ it('MCP-03 : le jeton créé ne s’affiche qu’une fois ; la liste ne le montr
   expect(screen.queryByTestId('token-secret')).toBeNull()
   expect(document.body.textContent).not.toContain('sat_secret-une-fois')
 
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
-  fireEvent.click(screen.getByText('Révoquer'))
+  // F15, constat 92 : la révocation se confirme dans la boîte commune.
+  fireEvent.click(screen.getByRole('button', { name: 'Révoquer le jeton « Éditeur »' }))
+  const dialog = await screen.findByRole('alertdialog', { name: 'Révoquer le jeton « Éditeur » ?' })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Révoquer' }))
   await waitFor(() => expect(api.tokens.revoke).toHaveBeenCalledWith(7))
   expect(await screen.findByText('Aucun jeton actif.')).toBeTruthy()
 })
@@ -39,7 +41,8 @@ it('MCP-03 : l’Admin voit les jetons de tous les comptes et les révoque, sans
   render(<AccessTokens admin />)
   expect(await screen.findByText('Tech MCP')).toBeTruthy()
   expect(screen.queryByText('Créer un jeton')).toBeNull()
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
-  fireEvent.click(screen.getByText('Révoquer'))
+  fireEvent.click(screen.getByRole('button', { name: 'Révoquer le jeton « Éditeur »' }))
+  const dialog = await screen.findByRole('alertdialog', { name: 'Révoquer le jeton « Éditeur » ?' })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Révoquer' }))
   await waitFor(() => expect(api.tokens.revokeAny).toHaveBeenCalledWith(7))
 })

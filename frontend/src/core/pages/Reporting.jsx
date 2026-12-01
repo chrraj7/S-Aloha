@@ -10,6 +10,7 @@ import ChangesProjectsTab, { changesProjectsCsv } from './reporting/ChangesProje
 import ComplianceTab, { complianceCsv } from './reporting/ComplianceTab'
 import ConfigurationTab, { configurationCsv } from './reporting/ConfigurationTab'
 import { date, downloadCsv } from './reporting/exportCsv'
+import Notice from '../components/Notice'
 
 /**
  * Onglets du tableau de bord (REP-xx, docs/reference/reporting.md) :
@@ -157,7 +158,7 @@ export default function Reporting() {
         <p className="notice small no-print">{tab.id === 'configuration'
           ? 'Le filtre de service ne s\'applique pas à la configuration : la CMDB est montrée en entier.'
           : 'Le filtre de service ne s\'applique pas aux changements ni aux projets, qui ne portent pas de service.'}</p>}
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
 
       {printing ? TABS.map((t, i) => (
         <section key={t.id} className="report-section">
