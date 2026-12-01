@@ -195,7 +195,7 @@ ligne sont à [sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/bl
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/26-tri-assiste-saisie.png" alt="Suggestions du tri assisté à la saisie" /><br/><b>Tri assisté à la saisie</b> — catégorie, service et impact suggérés avec leurs motifs, incidents ouverts proches</td>
+    <td width="50%"><img src="docs/screenshots/26-tri-assiste-saisie.png" alt="Suggestions du tri assisté à la saisie" /><br/><b>Tri assisté à la saisie</b> — catégorie, service et impact suggérés avec leurs motifs, en face des champs ; les cas déjà résolus à côté</td>
     <td width="50%"><img src="docs/screenshots/27-tri-assiste-panne-probable.png" alt="Panne probable" /><br/><b>Panne probable</b> — incidents ouverts rapprochés par leur sens ; rattachement et incident majeur proposés</td>
   </tr>
   <tr>
