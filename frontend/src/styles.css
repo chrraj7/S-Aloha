@@ -671,6 +671,8 @@ tr.is-selected td { background: color-mix(in srgb, var(--accent-blue-soft) 60%, 
 .setup-details summary { cursor: pointer; font-weight: 500; }
 .setup-details ul { margin: 8px 0; padding-left: 20px; }
 .copy-failed { margin-left: 6px; color: var(--accent-red); }
+/* F15 5b : une confirmation sans danger porte le liseré bleu ; la suppression garde le rouge. */
+.modal.neutral { border-top-color: var(--accent-blue); }
 
 /* F15 5b : fonctionnalités optionnelles — états en tête, prérequis avant les cartes, réglages repliés. */
 .feature-summary .table { margin: 0; }
