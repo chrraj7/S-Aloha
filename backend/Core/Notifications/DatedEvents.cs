@@ -4,6 +4,7 @@ using SAloha.Api.Modules.ChangeEnablement;
 using SAloha.Api.Modules.IncidentManagement;
 using SAloha.Api.Modules.ProblemManagement;
 using SAloha.Api.Modules.ServiceLevelManagement;
+using SAloha.Api.Modules.ServiceConfigurationManagement;
 using SAloha.Api.Modules.ServiceRequestManagement;
 
 namespace SAloha.Api.Core.Notifications;
@@ -140,6 +141,16 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail)
         {
             var ev = $"Fiche à vérifier (dernière vérification : {Day(c.LastVerifiedAt ?? c.CreatedAt)})";
             if (Fresh("ci", c.Id, ev)) notify.ToOwner(c, "ci", ev);
+        }
+
+        // CFG-53, F15 constat 75 : clé d'hôte SSH ou certificat d'hyperviseur changé, la connexion refusée
+        // en attendant l'Admin. Un signal de sécurité (interception possible), pas un réglage :
+        // gestionnaires du périmètre et Admin, une fois par empreinte nouvelle.
+        foreach (var k in await db.SshHostKeys.AsNoTracking().Where(k => k.PendingFingerprint != null).ToListAsync())
+        {
+            var ev = HostKeyChange.Event(k);
+            if (Fresh(HostKeyChange.Type, k.Id, ev))
+                notify.ToManagers(k.PerimeterId, HostKeyChange.Type, k.Id, HostKeyChange.Reference(k), HostKeyChange.Title(k), ev);
         }
 
         // NIS-16 : évaluation validée arrivée à la date de la prochaine évaluation → responsable.

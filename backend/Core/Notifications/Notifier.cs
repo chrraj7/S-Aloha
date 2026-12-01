@@ -54,6 +54,13 @@ public class Notifier(AppDbContext db, IHttpContextAccessor http)
     public void ToManagers(Record r, string type, string ev) =>
         Add(Notification.ToManagers, "", r.PerimeterId, type, r.Id, r.Reference, r.Title, ev);
 
+    /// <summary>
+    /// Les gestionnaires d'un périmètre (et les Admin), pour un objet qui n'est pas un
+    /// enregistrement : une clé d'hôte changée (CFG-53).
+    /// </summary>
+    public void ToManagers(int perimeterId, string type, int id, string reference, string title, string ev) =>
+        Add(Notification.ToManagers, "", perimeterId, type, id, reference, title, ev);
+
     public async Task SaveAsync()
     {
         if (_pending.Count == 0) return;
