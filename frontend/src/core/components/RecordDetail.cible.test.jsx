@@ -1,4 +1,6 @@
 import React from 'react'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -176,6 +178,20 @@ it('constat 50 : la colonne de contexte accompagne les informations', async () =
   const aside = await screen.findByRole('complementary', { name: 'Contexte' })
   expect(within(aside).getByText('Cas similaires à INC-2026-0009')).toBeTruthy()
   expect(aside.parentElement.className).toBe('record-layout has-aside')
+})
+
+it('constat 50 : avec la colonne de contexte, les informations se masquent sur un autre onglet', async () => {
+  renderAt(incidentConfig, { aside: () => <p>Cas similaires</p>, tab: { label: 'Analyse', render: () => <p>L’analyse</p> } })
+  const layout = (await screen.findByRole('complementary', { name: 'Contexte' })).parentElement
+  expect(layout.hidden).toBe(false)
+  fireEvent.click(screen.getByRole('tab', { name: 'Analyse' }))
+  expect(await screen.findByText('L’analyse')).toBeTruthy()
+  expect(layout.hidden).toBe(true)
+  // Dans un navigateur, la grille de .record-layout.has-aside l'emportait sur hidden : les informations restaient
+  // affichées au-dessus de l'onglet. jsdom masque tout élément hidden quel que soit le CSS : la feuille doit donc
+  // porter la règle qui rend hidden prioritaire.
+  const css = readFileSync(resolve(process.cwd(), 'src/styles.css'), 'utf8')
+  expect(css).toMatch(/^\[hidden\] \{ display: none !important; \}$/m)
 })
 
 it('constats 58, 60, 70 : la fiche s’ouvre sur l’onglet utile, le premier présent de la liste des préférences', async () => {

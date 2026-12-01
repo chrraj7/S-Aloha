@@ -460,7 +460,9 @@ un onglet sans contenu reste visible avec un état vide explicite.
   rubriques à compléter sur celle d'une déclaration. Le reste (`children`) vient dessous ;
 - **la saisie survit** aux actions des encadrés, qui rechargent la fiche : le formulaire n'est
   recréé qu'en changeant d'enregistrement ; un champ modifié garde la valeur saisie, les autres
-  prennent celle de l'enregistrement rechargé. Il reste monté sur les autres onglets ;
+  prennent celle de l'enregistrement rechargé. Il reste monté sur les autres onglets, masqué
+  par l'attribut `hidden`, que la règle de base `[hidden] { display: none !important; }` de
+  `styles.css` fait passer avant la grille de la colonne de contexte ;
 - tant qu'une saisie n'est pas enregistrée, « Modifications non enregistrées. » l'annonce, et
   quitter la fiche (lien de l'application, palette « Aller à », déconnexion, fermeture ou
   rechargement de l'onglet) demande confirmation (`core/unsavedGuard.js`).
