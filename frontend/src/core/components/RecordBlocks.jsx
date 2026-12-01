@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useUnsavedGuard } from '../unsavedGuard'
 import { dateFr, dateTimeFr } from '../fields'
 import RecordForm, { applies, toForm } from './RecordForm'
@@ -55,7 +55,7 @@ export function display(fd, record) {
  * les champs qui s'appliquent au statut s'affichent ; les motifs d'une étape viennent avec sa
  * boîte (en-tête d'action). Le titre est celui de la page : il se modifie dans son bloc.
  */
-export default function RecordBlocks({ config, record, editable, isManager, onSaved }) {
+export default function RecordBlocks({ config, record, editable, isManager, onSaved, focus }) {
   const [editing, setEditing] = useState(null)
   const [f, setF] = useState(null)
   const [edited, setEdited] = useState({})
@@ -71,6 +71,21 @@ export default function RecordBlocks({ config, record, editable, isManager, onSa
       .then(ok => ok && then())
     : then())
   const change = patch => { setEdited(prev => ({ ...prev, ...patch })); setF(prev => ({ ...prev, ...patch })) }
+  // `focus = { key }` : ouvrir le bloc du champ et y placer le curseur (rubrique manquante d'une déclaration).
+  const blocks = blocksOf(config)
+  useEffect(() => {
+    if (!focus || !editable) return
+    const i = blocks.findIndex(b => b.fields.some(fd => fd.key === focus.key))
+    if (i < 0) return
+    if (editing !== i) ask(() => start(i))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus])
+  useEffect(() => {
+    if (!focus || editing === null) return
+    const el = document.querySelector(`[data-field="${focus.key}"]`)
+    el?.scrollIntoView?.({ block: 'center' })
+    el?.querySelector('input, select, textarea')?.focus()
+  }, [focus, editing])
   const save = () => {
     setBusy(true)
     saveFields(config, record, edited, record.status)
@@ -87,7 +102,7 @@ export default function RecordBlocks({ config, record, editable, isManager, onSa
   return (
     <div className="record-blocks">
       <Notice msg={msg} />
-      {blocksOf(config).map((b, i) => {
+      {blocks.map((b, i) => {
         if (b.heading && !applies(b.heading, base, record)) return null
         const fields = b.fields.filter(fd => (!fd.show || fd.show(record)) && !fd.onlyCreate)
         const visible = fields.filter(fd => applies(fd, base, record) && fd.key !== 'title')

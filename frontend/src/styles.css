@@ -728,6 +728,22 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .record-fields dt { font-size: var(--fs-xs); color: var(--text-tertiary); margin-bottom: 2px; }
 .record-fields dd { margin: 0; }
 .record-fields dd.is-text { white-space: pre-line; }
+
+/* F15 6c : déclaration — compte à rebours, frise des étapes légales, rubriques à compléter. */
+.countdown { margin: 0 0 8px; padding: 8px 12px; border-left: 3px solid var(--accent-blue); background: var(--accent-blue-soft); border-radius: var(--radius-sm); }
+.countdown.is-soon { border-left-color: var(--accent-amber); background: var(--accent-amber-soft); }
+.countdown.is-late { border-left-color: var(--accent-red); background: var(--accent-red-soft); }
+.declaration-steps { margin-bottom: 16px; }
+.timeline { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.timeline-step { display: grid; grid-template-columns: 14px 1fr; gap: 10px; align-items: start; }
+.timeline-step .btn { margin-top: 6px; }
+.timeline-dot { width: 12px; height: 12px; margin-top: 4px; border-radius: 50%; border: 2px solid var(--border-strong, var(--border-default)); background: var(--bg-surface); }
+.timeline-step.is-done .timeline-dot { background: var(--accent-emerald); border-color: var(--accent-emerald); }
+.timeline-step.is-late .timeline-dot { background: var(--accent-red); border-color: var(--accent-red); }
+.rubrics { margin-bottom: 16px; }
+.rubrics-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.link-button { border: 0; background: none; padding: 0; color: var(--accent-blue); text-decoration: underline; cursor: pointer; font: inherit; }
+.frozen-preview { margin: 8px 0; padding: 10px 12px; background: var(--bg-surface-hover); border-radius: var(--radius-sm); }
 @media (max-width: 1100px) { .decision-layout { grid-template-columns: minmax(0, 1fr); } }
 
 /* Console (F15, étape 2b) : listes plafonnées, pastille « Assisté », relances en tableau, gestes de départ. */

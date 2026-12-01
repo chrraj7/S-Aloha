@@ -16,15 +16,22 @@ const VERBS = {
 }
 export const stepLabel = (config, from, to) => config.stepLabel?.(from, to) ?? VERBS[to] ?? `Passer à « ${to} »`
 
+/** Étapes permises depuis le statut courant (graphe de l'API), sans les statuts de gestionnaire pour un User. */
+export const nextSteps = (config, graph, record, isManager) => (graph?.[record.status] ?? [])
+  .filter(s => s !== record.status && config.statuses.some(x => x.value === s && (!x.manager || isManager)))
+
 /** Valeurs de formulaire d'un enregistrement, au statut donné. */
 const formAt = (config, record, status) => ({ ...toForm(config.fields, record), status })
 
 /**
  * Champs d'une étape (F15, constat 38) : ceux que le statut d'arrivée rend obligatoires, et ceux
  * qu'il fait apparaître (motif d'attente, résolution, motif de réouverture…). Rien d'autre :
- * le reste de la fiche se modifie par bloc.
+ * le reste de la fiche se modifie par bloc. `config.stepFields(statut, record)` : les clés de l'étape,
+ * quand la pratique les choisit (date d'envoi d'une déclaration, sans son contenu).
  */
 export const stepFields = (config, record, target) => {
+  const own = config.stepFields?.(target, record)
+  if (own) return config.fields.filter(fd => own.includes(fd.key) && (!fd.show || fd.show(record)))
   const before = formAt(config, record, record.status)
   const after = formAt(config, record, target)
   return config.fields.filter(fd => fd.type !== 'heading' && !fd.onlyCreate && (!fd.show || fd.show(record))
@@ -41,9 +48,11 @@ export const saveFields = (config, record, edited, status, opts, perimeterId = n
 }, opts)
 
 /** Boîte commune des étapes, actions et transitions forcées. */
-function StepDialog({ title, intro, confirmLabel, config, record, initialStatus, fieldsFor, statusChoices, forced, isManager, onDone, onClose }) {
-  const [f, setF] = useState(() => formAt(config, record, initialStatus))
-  const [edited, setEdited] = useState({ status: initialStatus })
+function StepDialog({ title, intro, confirmLabel, config, record, initialStatus, fieldsFor, statusChoices, forced, isManager, onDone, onClose, step }) {
+  // `config.stepDefaults(statut, record)` : valeurs proposées par l'étape (date d'envoi : maintenant).
+  const defaults = (step && config.stepDefaults?.(initialStatus, record)) ?? {}
+  const [f, setF] = useState(() => ({ ...formAt(config, record, initialStatus), ...defaults }))
+  const [edited, setEdited] = useState(() => ({ status: initialStatus, ...defaults }))
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -56,8 +65,12 @@ function StepDialog({ title, intro, confirmLabel, config, record, initialStatus,
   }, [])   // eslint-disable-line react-hooks/exhaustive-deps
   const change = patch => { setEdited(prev => ({ ...prev, ...patch })); setF(prev => ({ ...prev, ...patch })) }
   const fields = fieldsFor(f.status)
-  const missing = fields.filter(fd => isRequired(fd, f) && applies(fd, f, record) && (f[fd.key] === '' || f[fd.key] === null)).map(fd => fd.label)
-  const blocked = missing.length > 0 || (forced && (!reason.trim() || f.status === record.status))
+  const empty = fd => f[fd.key] === '' || f[fd.key] === null || f[fd.key] === undefined
+  const missing = fields.filter(fd => isRequired(fd, f) && applies(fd, f, record) && empty(fd)).map(fd => fd.label)
+  // Exigés par l'étape mais hors de la boîte : à compléter d'abord dans la fiche.
+  const elsewhere = config.fields.filter(fd => fd.requiredIn?.includes(f.status) && !fields.includes(fd)
+    && (!fd.show || fd.show(record)) && applies(fd, f, record) && empty(fd)).map(fd => fd.label)
+  const blocked = missing.length > 0 || elsewhere.length > 0 || (forced && (!reason.trim() || f.status === record.status))
   const submit = () => {
     setBusy(true)
     const { status, ...values } = edited
@@ -77,11 +90,14 @@ function StepDialog({ title, intro, confirmLabel, config, record, initialStatus,
               {statusChoices.map(s => <option key={s}>{s}</option>)}
             </select></div>)}
         {fields.length > 0 && <RecordForm fields={fields} form={f} onChange={change} isManager={isManager} record={record} />}
+        {/* `config.stepPreview(statut, valeurs, record)` : ce que l'étape fige (contenu d'une déclaration, DRG-07). */}
+        {step && config.stepPreview?.(f.status, f, record)}
         {forced && (
           <div className="field"><label htmlFor="step-reason">Motif de la transition forcée *</label>
             <input id="step-reason" value={reason} onChange={e => setReason(e.target.value)} aria-required="true"
               placeholder="Tracé au journal d’audit" /></div>)}
         {missing.length > 0 && <p className="muted small" role="status">À renseigner : {missing.join(', ')}.</p>}
+        {elsewhere.length > 0 && <p className="notice warn small" role="status">À compléter d’abord dans la fiche : {elsewhere.join(', ')}.</p>}
         {error && <div className="error" role="alert">{error}</div>}
         <div className="actions modal-actions">
           <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>Annuler</button>
@@ -125,19 +141,18 @@ function MoveDialog({ config, record, targets, onDone, onClose }) {
  *   ([{ label, fields: [clés], when(record, { isManager }) }], ex. « Escalader… ») ;
  * - « ⋯ Plus » : transition forcée de l'Admin (motif obligatoire, SOC-05), changement de
  *   périmètre (PER-07), suppression (SOC-14).
- * `graph` : transitions permises (useTransitions) ; `onChanged(saved, message, error)` recharge la
- * fiche et affiche le message.
+ * `graph` : transitions permises (useTransitions) ; `dialog`, `setDialog` : boîte ouverte, tenue par la
+ * fiche (une frise peut ouvrir une étape) ; `onChanged(saved, message, error)` recharge la fiche et
+ * affiche le message.
  */
-export default function RecordActions({ config, record, graph, onChanged }) {
+export default function RecordActions({ config, record, graph, onChanged, dialog, setDialog }) {
   const isAdmin = getUser()?.role === 'Admin'
   const isManager = useManagerOn(record.perimeterId)
   const targets = usePerimeters().filter(p => ['Admin', 'Manager'].includes(p.role))
   const nav = useNavigate()
-  const [dialog, setDialog] = useState(null)
   const more = useRef(null)
   const readOnly = config.managerOnly && !isManager
-  const next = (graph?.[record.status] ?? [])
-    .filter(s => s !== record.status && config.statuses.some(x => x.value === s && (!x.manager || isManager)))
+  const next = nextSteps(config, graph, record, isManager)
   const forceable = isAdmin && graph
     ? config.statuses.map(s => s.value).filter(s => s !== record.status && !reachable(graph, record.status, s)) : []
   const canMove = isManager && targets.length > 1 && targets.some(p => p.id === record.perimeterId)
@@ -173,7 +188,7 @@ export default function RecordActions({ config, record, graph, onChanged }) {
             </details>)}
         </div>)}
       {dialog?.kind === 'step' && (
-        <StepDialog config={config} record={record} isManager={isManager} initialStatus={dialog.target}
+        <StepDialog config={config} record={record} isManager={isManager} initialStatus={dialog.target} step
           title={`${stepLabel(config, record.status, dialog.target)} : ${record.reference}`}
           intro={`${record.status} → ${dialog.target}`} confirmLabel={stepLabel(config, record.status, dialog.target)}
           fieldsFor={s => stepFields(config, record, s)} onDone={done} onClose={close} />)}
