@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import { hrefOf } from '../../../core/itemTypes'
@@ -8,6 +8,7 @@ import Notice from '../../../core/components/Notice'
 
 const NA = 'na'
 const valueOf = (r) => (r.notApplicable ? NA : r.score ?? '')
+const isAnswered = (r) => r.notApplicable || (r.score !== null && r.score !== undefined)
 
 /**
  * NIS-08 : preuves d'une réponse — enregistrements désignés par leur référence
@@ -38,7 +39,7 @@ function Evidence({ assessmentId, req, readOnly }) {
             aria-label={`Preuve ${req.code}`} onKeyDown={e => e.key === 'Enter' && reference.trim() && add()} />
           <button className="btn ghost small" onClick={add} disabled={!reference.trim()}>Ajouter</button>
         </div>)}
-      {error && <div className="error small" style={{ margin: '4px 0 0' }}>{error}</div>}
+      {error && <div className="error small" role="alert" style={{ margin: '4px 0 0' }}>{error}</div>}
     </div>
   )
 }
@@ -58,7 +59,7 @@ function RequirementRow({ assessmentId, req, readOnly, onSaved }) {
   }
 
   return (
-    <tr>
+    <tr id={'req-' + req.id}>
       <td style={{ whiteSpace: 'nowrap', verticalAlign: 'top' }}>
         <b>{req.code}</b>
         {req.isoControls && <div className="muted small" title="Mesures ISO 27002:2022 correspondantes, selon la table de correspondance de l'ANSSI">
@@ -71,7 +72,7 @@ function RequirementRow({ assessmentId, req, readOnly, onSaved }) {
         {state.error && <Notice tone="error" style={{ marginTop: 6, marginBottom: 0 }}>{state.error}</Notice>}
       </td>
       <td style={{ verticalAlign: 'top', width: 250 }}>
-        <select value={value} disabled={readOnly} aria-label={`Réponse ${req.code}`}
+        <select id={'answer-' + req.id} value={value} disabled={readOnly} aria-label={`Réponse ${req.code}`}
           onChange={e => { setValue(e.target.value); save(e.target.value) }}>
           <option value="">— Sans réponse —</option>
           {SCORE_LABELS.map((l, i) => <option key={i} value={i}>{l}</option>)}
@@ -90,12 +91,25 @@ function RequirementRow({ assessmentId, req, readOnly, onSaved }) {
 
 /**
  * Questionnaire d'une évaluation, par objectif de sécurité puis thématique
- * (NIS-01, NIS-04). Chaque réponse est enregistrée aussitôt saisie.
+ * (NIS-01, NIS-04). Chaque réponse est enregistrée aussitôt saisie. Constat 61 de l'audit du
+ * 2026-11-30 : plusieurs objectifs ouverts à la fois, « Sans réponse seulement » et « Exigence
+ * suivante sans réponse » pour finir.
  */
 export default function Questionnaire({ assessment, onChanged }) {
   const [q, setQ] = useState(null)
   const [error, setError] = useState('')
-  const [open, setOpen] = useState(null)
+  const [open, setOpen] = useState(() => new Set())
+  // Exigences sans réponse au moment du filtre : une exigence répondue reste à l'écran, le temps de sa justification.
+  const [only, setOnly] = useState(null)
+  const [jump, setJump] = useState(null)
+  const cursor = useRef(null)
+  useEffect(() => {
+    if (jump === null) return
+    const row = document.getElementById('req-' + jump)
+    row?.scrollIntoView?.({ block: 'center' })
+    document.getElementById('answer-' + jump)?.focus()
+    setJump(null)
+  }, [jump])
   const readOnly = assessment.status === 'Validée'
   const load = () => api.assessments.questionnaire(assessment.id).then(setQ).catch(e => setError(e.message))
   useEffect(() => { load() }, [assessment.id])
@@ -103,7 +117,23 @@ export default function Questionnaire({ assessment, onChanged }) {
   if (!q) return <p>Chargement…</p>
 
   const all = q.objectives.flatMap(o => o.themes.flatMap(t => t.requirements))
-  const answered = (rs) => rs.filter(r => r.notApplicable || r.score !== null).length
+  const answered = (rs) => rs.filter(isAnswered).length
+  const objectiveOf = id => q.objectives.find(o => o.themes.some(t => t.requirements.some(r => r.id === id)))
+  const toggle = id => setOpen(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next })
+  const shown = r => !only || only.has(r.id)
+  const filter = on => setOnly(on ? new Set(all.filter(r => !isAnswered(r)).map(r => r.id)) : null)
+  // L'exigence sans réponse qui suit la dernière atteinte, en reprenant au début ; son objectif s'ouvre.
+  const next = () => {
+    const from = all.findIndex(r => r.id === cursor.current)
+    const target = [...all.slice(from + 1), ...all.slice(0, from + 1)].find(r => !isAnswered(r))
+    if (!target) return
+    cursor.current = target.id
+    const o = objectiveOf(target.id)
+    setOpen(prev => new Set(prev).add(o.id))
+    if (only && !only.has(target.id)) setOnly(prev => new Set(prev).add(target.id))
+    setJump(target.id)
+  }
+  const left = all.length - answered(all)
   const onSaved = (res) => {
     // Compteurs à jour sans recharger le questionnaire (saisie en cours ailleurs).
     setQ(prev => ({ ...prev, objectives: prev.objectives.map(o => ({ ...o, themes: o.themes.map(t => ({
@@ -113,20 +143,32 @@ export default function Questionnaire({ assessment, onChanged }) {
 
   return (
     <div className="card">
-      <p className="muted small" style={{ marginBottom: 12 }}>
+      <p className="muted small" style={{ marginBottom: 8 }}>
         {answered(all)} réponse(s) sur {all.length} exigences applicables à une {assessment.entityCategory.toLowerCase()} · {q.referentialVersion}
         {readOnly && ' · Évaluation validée : lecture seule.'}
       </p>
+      <progress className="questionnaire-progress" max={all.length || 1} value={answered(all)}
+        aria-label={`${answered(all)} réponses sur ${all.length}`} />
+      <div className="questionnaire-tools">
+        {!readOnly && <button type="button" className="btn small" onClick={next} disabled={left === 0}>
+          {left === 0 ? 'Toutes les exigences ont une réponse' : `Exigence suivante sans réponse (${left})`}</button>}
+        <label className="questionnaire-only">
+          <input type="checkbox" checked={!!only} onChange={e => filter(e.target.checked)} /> Sans réponse seulement</label>
+        <button type="button" className="btn ghost small" onClick={() => setOpen(new Set(q.objectives.map(o => o.id)))}>Tout déplier</button>
+        <button type="button" className="btn ghost small" onClick={() => setOpen(new Set())}>Tout replier</button>
+      </div>
       {q.objectives.map(o => {
         const rs = o.themes.flatMap(t => t.requirements)
-        const isOpen = open === o.id
+        const isOpen = open.has(o.id)
+        const themes = o.themes.map(t => ({ ...t, requirements: t.requirements.filter(shown) })).filter(t => t.requirements.length > 0)
+        if (only && themes.length === 0) return null
         return (
           <div key={o.id} style={{ borderTop: '1px solid var(--line)' }}>
-            <button className="obj-toggle" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : o.id)}>
+            <button className="obj-toggle" aria-expanded={isOpen} onClick={() => toggle(o.id)}>
               <span><b>{o.id}. {o.title}</b> <span className="muted small">· {o.pillar}</span></span>
               <span className="muted small">{answered(rs)}/{rs.length}</span>
             </button>
-            {isOpen && o.themes.map(t => (
+            {isOpen && themes.map(t => (
               <div key={t.theme} style={{ marginBottom: 14 }}>
                 <h4 style={{ margin: '6px 0' }}>{t.theme}</h4>
                 <table>
@@ -139,6 +181,7 @@ export default function Questionnaire({ assessment, onChanged }) {
           </div>
         )
       })}
+      {only && only.size === 0 && <p className="muted">Toutes les exigences ont une réponse.</p>}
     </div>
   )
 }

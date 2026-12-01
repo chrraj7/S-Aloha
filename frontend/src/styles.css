@@ -698,6 +698,12 @@ tr.is-selected td { background: color-mix(in srgb, var(--accent-blue-soft) 60%, 
   border-radius: var(--radius-sm); font-size: var(--fs-sm); }
 .schedule-warning { color: var(--accent-red); font-size: var(--fs-xs); font-weight: 600; }
 tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
+
+/* F15 5h : questionnaire — progression, sans réponse seulement, exigence suivante sans réponse. */
+.questionnaire-progress { width: 100%; height: 8px; margin-bottom: 12px; accent-color: var(--accent-blue); }
+.questionnaire-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+.questionnaire-only { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); }
+.questionnaire-only input { width: auto; }
 @media (max-width: 1100px) { .decision-layout { grid-template-columns: minmax(0, 1fr); } }
 
 /* Console (F15, étape 2b) : listes plafonnées, pastille « Assisté », relances en tableau, gestes de départ. */

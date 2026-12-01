@@ -76,7 +76,7 @@ export default function Synthesis({ assessment, onChanged }) {
           <h3 style={{ marginBottom: 4, flex: 1 }}>Écarts ({s.gaps.length})</h3>
           <button className="btn ghost small" onClick={() => exportAssessment(assessment.id).catch(e => setExportError(e.message))}>Exporter la synthèse (CSV)</button>
         </div>
-        {exportError && <div className="error small">{exportError}</div>}
+        {exportError && <div className="error small" role="alert">{exportError}</div>}
         <p className="muted small" style={{ marginBottom: 10 }}>
           Exigences notées sous 3, de l'écart le plus fort au plus faible. Chacune peut ouvrir une action au registre d'amélioration continue ; la colonne Action suit le plan de traitement.</p>
         {s.gaps.length === 0
@@ -96,7 +96,7 @@ export default function Synthesis({ assessment, onChanged }) {
                       : c?.reference
                       ? <Link to={'/improvements/' + c.id}>{c.reference}{c.status ? ` — ${c.status}` : ''} →</Link>
                       : <button className="btn ghost small" onClick={() => act(g.code)}>Créer une action d'amélioration</button>}
-                    {c?.error && <div className="error small" style={{ margin: '6px 0 0' }}>{c.error}</div>}
+                    {c?.error && <div className="error small" role="alert" style={{ margin: '6px 0 0' }}>{c.error}</div>}
                   </td>
                 </tr>)
             })}</tbody>

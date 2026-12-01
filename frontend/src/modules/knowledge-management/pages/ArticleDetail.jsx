@@ -22,7 +22,7 @@ export function Feedback({ article }) {
       <span className="small">Cet article vous a-t-il aidé ?</span>
       <button className={'btn small' + (vote === true ? '' : ' ghost')} aria-pressed={vote === true} onClick={() => send(true)}>Utile ({counts.helpful})</button>
       <button className={'btn small' + (vote === false ? '' : ' ghost')} aria-pressed={vote === false} onClick={() => send(false)}>Pas utile ({counts.notHelpful})</button>
-      {error && <span className="error small">{error}</span>}
+      {error && <span className="error small" role="alert">{error}</span>}
     </div>
   )
 }
