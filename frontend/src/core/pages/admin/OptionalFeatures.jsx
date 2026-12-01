@@ -18,7 +18,10 @@ const WHAT = {
   'mcp-server': 'Ouvre S-Aloha en lecture aux assistants des utilisateurs, avec les droits de chacun.',
 }
 
-function FeatureCard({ f, onSwitched }) {
+/** Prérequis réglé sur cette page : le modèle de langage (OPT-03, OPT-20). */
+const LANGUAGE_MODEL = 'language-model'
+
+function FeatureCard({ f, onSwitched, open }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [warnings, setWarnings] = useState([])
@@ -53,7 +56,8 @@ function FeatureCard({ f, onSwitched }) {
       {f.dependencies.length > 0 && (
         <ul className="small">
           {f.dependencies.map(d => (
-            <li key={d.key}><b>{d.name}</b> ({d.required ? 'obligatoire' : 'facultatif'}) : {d.ok ? 'prêt. ' : ''}{d.message}</li>
+            <li key={d.key}><b>{d.name}</b> ({d.required ? 'obligatoire' : 'facultatif'}) : {d.ok ? 'prêt. ' : ''}{d.message}
+              {!d.ok && d.key === LANGUAGE_MODEL && <> <a href={'#' + LANGUAGE_MODEL}>Régler le modèle de langage</a></>}</li>
           ))}
         </ul>
       )}
@@ -62,12 +66,16 @@ function FeatureCard({ f, onSwitched }) {
         {busy ? 'Vérification…' : on ? 'Couper' : 'Activer'}
       </button>
       {!on && !f.available && <p className="muted small">Indisponible tant que son conteneur ne la propose pas (exploitation).</p>}
-      {/* TRI-10, TRI-13 : réglages et mesure du tri, la fonctionnalité activée seulement (OPT-04). */}
-      {on && f.key === 'assisted-ticket-triage' && <TriageSettings />}
-      {/* CMA-10, CMA-12 : réglages et mesure de la CMDB assistée, activée seulement. */}
-      {on && f.key === 'assisted-cmdb' && <AssistedCmdbSettings />}
-      {/* MCP-03, MCP-09 : jetons actifs de tous les comptes, révocables. */}
-      {on && f.key === 'mcp-server' && <AccessTokens admin />}
+      {/* Constat 79 : réglages et mesure repliés ; ouverts quand l'adresse vise la carte (NAV-07). La fonctionnalité activée seulement (OPT-04). */}
+      {on && <details className="feature-settings" open={open}>
+        <summary>{f.key === 'mcp-server' ? 'Jetons de tous les comptes' : 'Réglages et mesure'}</summary>
+        {/* TRI-10, TRI-13 : réglages et mesure du tri. */}
+        {f.key === 'assisted-ticket-triage' && <TriageSettings />}
+        {/* CMA-10, CMA-12 : réglages et mesure de la CMDB assistée. */}
+        {f.key === 'assisted-cmdb' && <AssistedCmdbSettings />}
+        {/* MCP-03, MCP-09 : jetons actifs de tous les comptes, révocables. */}
+        {f.key === 'mcp-server' && <AccessTokens admin />}
+      </details>}
     </div>
   )
 }
@@ -82,14 +90,36 @@ export default function OptionalFeatures() {
   useEffect(() => { if (list && hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView?.({ block: 'start' }) }, [list, hash])
   if (!list) return error ? <Notice tone="error">{error}</Notice> : <p>Vérification des conteneurs…</p>
   const replace = v => setList(l => l.map(x => (x.key === v.key ? v : x)))
+  const target = decodeURIComponent(hash.slice(1))
+  const missing = f => f.dependencies.filter(d => d.required && !d.ok)
   return (
     <>
       <h1 className="page-title">Fonctionnalités optionnelles</h1>
       <p className="page-sub">Elles tournent hors de l’API, dans un conteneur à part : une panne de l’une d’elles n’atteint jamais le reste.
         Elles proposent ; une personne décide, et le journal d’audit garde l’origine de chaque modification.</p>
-      {list.map(f => <FeatureCard key={f.key} f={f} onSwitched={replace} />)}
-      {/* OPT-20 à OPT-27 : réglable et essayé avant d’activer la CMDB assistée, qui en dépend (OPT-03). */}
-      <LanguageModelSettings />
+      {/* Constat 79 : les trois états en tête, chacun menant à sa carte. */}
+      <div className="card feature-summary">
+        <div className="table-wrap"><table className="table">
+          <caption className="sr-only">État des fonctionnalités optionnelles</caption>
+          <thead><tr><th>Fonctionnalité</th><th>État</th><th>À faire</th></tr></thead>
+          <tbody>{list.map(f => (
+            <tr key={f.key}>
+              <td><a href={'#' + f.key}>{f.name}</a></td>
+              <td><span className={'badge ' + TONE[f.state]}>{f.state}</span></td>
+              <td className="small">{f.state === 'Activée' ? 'Rien'
+                : !f.available ? `Conteneur « ${f.container} » : ${f.containerState.message}`
+                  : missing(f).length ? <>Prérequis : {missing(f).map(d => d.key === LANGUAGE_MODEL
+                    ? <a key={d.key} href={'#' + LANGUAGE_MODEL}>{d.name.toLowerCase()} à régler</a> : <span key={d.key}>{d.name}</span>)}</>
+                    : 'Prête à activer'}</td>
+            </tr>))}
+          </tbody>
+        </table></div>
+      </div>
+      {/* Constat 78 : le prérequis avant les cartes. OPT-20 à OPT-27 : réglé et essayé avant d’activer la CMDB assistée, qui en dépend (OPT-03). */}
+      <section id={LANGUAGE_MODEL} className="feature-prerequisite" aria-label="Prérequis">
+        <LanguageModelSettings />
+      </section>
+      {list.map(f => <FeatureCard key={f.key} f={f} onSwitched={replace} open={target === f.key} />)}
     </>
   )
 }
