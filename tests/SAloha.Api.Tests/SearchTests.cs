@@ -65,6 +65,10 @@ public class SearchTests(ApiFixture api)
     {
         var reference = await PublishedArticle("Redémarrer le connecteur SAP-RFC9 bloqué",
             "Arrêter le service SAP-RFC9, vider la file, puis redémarrer.");
+        await WaitFor("SAP-RFC9", reference);
+        // Le lexical est cherché avant le vectoriel : la première réponse qui voit l'article peut
+        // tomber pendant l'écriture de l'index et ne le trouver que par le second. Une nouvelle
+        // recherche lit l'index écrit, comme dans les autres tests de ce fichier.
         var hit = await WaitFor("SAP-RFC9", reference);
         Assert.True(hit.GetProperty("lexical").GetBoolean());
 
