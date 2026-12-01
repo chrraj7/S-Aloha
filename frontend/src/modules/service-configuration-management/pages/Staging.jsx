@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../../api'
 import { dateTimeFr } from '../../../core/fields'
 import { SOURCE_LABELS } from '../config'
@@ -65,40 +65,73 @@ function Relations({ onChanged }) {
   )
 }
 const OPEN = ['À rapprocher', 'En conflit']
+const SIZE = 25
+/** Correspondance sûre : rapprochement proposé à 100 %, rien à arbitrer. */
+const safe = a => a.status === 'À rapprocher' && a.confidenceScore === 100 && a.matchedCi
 
 /**
- * Sas de staging (CFG-40) : les actifs découverts attendent ici d'être rapprochés d'un CI,
- * créés en CI ou ignorés. Gestionnaires, sur leurs périmètres.
+ * Sas de staging (CFG-40) : les actifs découverts attendent ici d'être rapprochés d'un CI, créés en CI ou
+ * ignorés. Gestionnaires, sur leurs périmètres. F15, étape 4b : vue filtrée et paginée par l'API, lignes en
+ * liens, décisions par lot (rapprocher les correspondances sûres, ignorer la sélection), proposition de la
+ * CMDB assistée dans la liste.
  */
 export default function Staging() {
   const [params, setParams] = useSearchParams()
   const view = VIEWS.find(v => v.id === params.get('view')) ?? VIEWS[0]
+  const page = Math.max(Number(params.get('page')) || 1, 1)
   const [summary, setSummary] = useState(null)
-  const [rows, setRows] = useState(null)
+  const [data, setData] = useState(null)
   const [q, setQ] = useState('')
   const [source, setSource] = useState('')
   const [error, setError] = useState('')
-  const nav = useNavigate()
+  const [selected, setSelected] = useState([])
+  const [progress, setProgress] = useState(null)
+  const [failures, setFailures] = useState([])
 
   const load = () => {
     api.discovery.staging.summary().then(setSummary).catch(e => setError(e.message))
     if (view.id === 'relations') return
-    api.discovery.staging.list({
-      ...(view.status && { status: view.status }), ...(view.id === 'unknown' && { unknown: true }),
-      ...(source && { source }), ...(q && { q })
-    }).then(list => setRows(view.id === 'open' ? list.filter(a => OPEN.includes(a.status)) : list)).catch(e => setError(e.message))
+    setData(null); setSelected([])
+    api.discovery.staging.page({
+      ...(view.status && { status: view.status }), ...(view.id === 'unknown' && { unknown: true }), ...(view.id === 'open' && { open: true }),
+      ...(source && { source }), ...(q && { q }), page, size: SIZE,
+    }).then(setData).catch(e => setError(e.message))
   }
-  useEffect(() => { load() }, [view.id, source])
+  useEffect(() => { load() }, [view.id, source, page])
+  const goto = patch => setParams(prev => {
+    const next = new URLSearchParams(prev)
+    for (const [k, v] of Object.entries(patch)) { if (v) next.set(k, v); else next.delete(k) }
+    return next
+  }, { replace: true })
+
+  const busy = progress !== null
+  const rows = data?.items
+  const open = (rows ?? []).filter(a => OPEN.includes(a.status))
+  const chosen = open.filter(a => selected.includes(a.id))
+  const sure = (chosen.length ? chosen : open).filter(safe)
+  const all = open.length > 0 && chosen.length === open.length
+  // Décision par lot : une requête par actif, mêmes règles qu'une à une ; un refus reste affiché.
+  const decide = async (items, label, act) => {
+    if (busy || items.length === 0) return
+    const failed = []
+    setProgress({ label, done: 0, total: items.length })
+    for (const [i, a] of items.entries()) {
+      try { await act(a) } catch (e) { failed.push(`${a.hostname ?? a.ipAddress} : ${e.message}`) }
+      setProgress(pr => pr && { ...pr, done: i + 1 })
+    }
+    setFailures(failed); setProgress(null); load()
+  }
 
   const empty = summary && Object.values(summary).every(n => n === 0)
+  const total = data?.total ?? 0
   return (
     <>
       <h1 className="page-title">Sas de staging</h1>
       <p className="page-sub">
         Les équipements découverts sur le réseau et dans l’annuaire attendent ici votre décision :
-        aucun n’entre dans la CMDB sans être rapproché d’un CI ou créé (CFG-40).
+        aucun n’entre dans la CMDB sans être rapproché d’un CI ou créé.
       </p>
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error" role="alert">{error}</div>}
 
       {empty ? (
         <div className="card empty-state">
@@ -120,40 +153,75 @@ export default function Staging() {
         </div>
 
         {view.id === 'relations' ? <Relations onChanged={load} /> : <>
-        <div className="toolbar">
-          <input style={{ maxWidth: 280 }} placeholder="IP, nom d’hôte, MAC, n° de série…" value={q}
-            onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && load()} aria-label="Rechercher un actif" />
-          <select style={{ maxWidth: 200 }} value={source} onChange={e => setSource(e.target.value)} aria-label="Source">
-            <option value="">Toutes les sources</option>
-            {Object.entries(SOURCE_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
-          <Link className="btn ghost" style={{ marginLeft: 'auto' }} to="/settings/discovery">Tâches de scan</Link>
-        </div>
+        <form className="registry-toolbar" role="search" aria-label="Filtrer le sas" onSubmit={e => { e.preventDefault(); goto({ page: '' }); load() }}>
+          <div className="field"><label htmlFor="sas-q">Rechercher</label>
+            <input id="sas-q" type="search" placeholder="IP, nom d’hôte, MAC, n° de série" value={q} onChange={e => setQ(e.target.value)} /></div>
+          <button type="submit" className="btn ghost">Rechercher</button>
+          <div className="field"><label htmlFor="sas-source">Source</label>
+            <select id="sas-source" value={source} onChange={e => { setSource(e.target.value); goto({ page: '' }) }}>
+              <option value="">Toutes les sources</option>
+              {Object.entries(SOURCE_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select></div>
+          <Link className="btn ghost registry-create" to="/settings/discovery">Tâches de scan</Link>
+        </form>
+        {failures.map(f => <div key={f} className="error" role="alert">{f}</div>)}
 
         <div className="table-scroll">
-          <table>
+          <table aria-busy={!rows || undefined}>
+            <caption className="sr-only">Actifs du sas{rows && ` : ${total}`}</caption>
             <thead><tr>
-              <th>Statut</th><th>Équipement</th><th>Adresse</th><th>Sources</th><th>Rapprochement</th><th>Vu le</th>
+              <th scope="col"><input type="checkbox" style={{ width: 'auto' }} aria-label="Tout sélectionner (page)" disabled={busy || open.length === 0}
+                checked={all} ref={el => { if (el) el.indeterminate = chosen.length > 0 && !all }}
+                onChange={() => setSelected(all ? [] : open.map(a => a.id))} /></th>
+              <th scope="col">Statut</th><th scope="col">Équipement</th><th scope="col">Adresse</th><th scope="col">Sources</th>
+              <th scope="col">Rapprochement</th><th scope="col">Vu le</th>
             </tr></thead>
             <tbody>
+              {!rows && [0, 1, 2].map(i => <tr key={i} aria-hidden="true">{Array.from({ length: 7 }, (_, j) => <td key={j}><span className="skeleton" /></td>)}</tr>)}
               {rows?.map(a => (
-                <tr key={a.id} className="clickable" onClick={() => nav('/configuration/staging/' + a.id)}>
+                <tr key={a.id} className={selected.includes(a.id) ? 'is-selected' : undefined}>
+                  <td>{OPEN.includes(a.status) && <input type="checkbox" style={{ width: 'auto' }} disabled={busy}
+                    aria-label={`Choisir ${a.hostname ?? a.ipAddress}`} checked={selected.includes(a.id)}
+                    onChange={() => setSelected(s => (s.includes(a.id) ? s.filter(x => x !== a.id) : [...s, a.id]))} />}</td>
                   <td><StagingBadge status={a.status} />{a.unknown && <span className="badge t-wait" style={{ marginLeft: 6 }}>Inconnu</span>}</td>
-                  <td><b>{a.hostname ?? a.ipAddress}</b><div className="muted small">{a.detectedType}{a.detectedOs && ` · ${a.detectedOs}`}</div></td>
+                  <td><Link to={'/configuration/staging/' + a.id}><b>{a.hostname ?? a.ipAddress}</b></Link>
+                    <div className="muted small">{a.detectedType}{a.detectedOs && ` · ${a.detectedOs}`}</div></td>
                   <td className="mono small">{a.ipAddress ?? '—'}{a.macAddress && <div className="muted">{a.macAddress}</div>}</td>
                   <td className="small"><Sources value={a.sources} /></td>
                   <td>
                     <ScoreMeter score={a.confidenceScore} rule={a.matchRule} />
                     {a.matchedCi && <div className="small">{a.status === 'Rapproché' ? '→ ' : 'proposé : '}<b>{a.matchedCi.reference}</b> {a.matchedCi.title}</div>}
+                    {/* CMA-08, F15 constat 23 : la proposition de la CMDB assistée, dans la liste. */}
+                    {a.assisted && <div className="small"><span className="c-pill">Assisté</span>{' '}
+                      {a.assisted.ci ? <>rapprocher de <b>{a.assisted.ci.reference}</b> {a.assisted.ci.title}</> : <>créer en <b>{a.assisted.ciType}</b></>}</div>}
                   </td>
                   <td className="small">{dateTimeFr(a.lastSeenAt)}</td>
                 </tr>
               ))}
-              {rows?.length === 0 && <tr><td colSpan={6} className="muted">Rien dans cette vue : tout est à jour.</td></tr>}
+              {rows?.length === 0 && <tr><td colSpan={7} className="muted">Rien dans cette vue : tout est à jour.</td></tr>}
             </tbody>
           </table>
         </div>
-        {!rows && !error && <p>Chargement…</p>}
+        {data && total > SIZE && (
+          <nav className="pager" aria-label="Pages du sas">
+            <span>{(page - 1) * SIZE + 1}–{Math.min(page * SIZE, total)} sur {total}</span>
+            <span className="pager-buttons">
+              <button type="button" className="btn ghost small" disabled={page <= 1} onClick={() => goto({ page: String(page - 1) })}>‹ Précédent</button>
+              <button type="button" className="btn ghost small" disabled={page * SIZE >= total} onClick={() => goto({ page: String(page + 1) })}>Suivant ›</button>
+            </span>
+          </nav>)}
+        {/* F15, constat 22 : décider par lot, avec les mêmes règles qu'une à une. */}
+        {open.length > 0 && (
+          <div className="bulk-bar" role="region" aria-label="Décision par lot">
+            <span>{chosen.length ? `${chosen.length} sélectionné(s)` : 'Aucune sélection : les correspondances sûres de la page'}</span>
+            <button className="btn small" disabled={busy || sure.length === 0}
+              onClick={() => decide(sure, 'Rapprochement', a => api.discovery.staging.reconcile(a.id, { action: 'update', targetCiId: a.matchedCi.id }))}>
+              Rapprocher les correspondances sûres ({sure.length})</button>
+            <button className="btn ghost small" disabled={busy || chosen.length === 0}
+              onClick={() => window.confirm(`Ignorer ${chosen.length} actif(s) ? Ils sortent de la file, et se rétablissent depuis la vue Ignorés.`)
+                && decide(chosen, 'Exclusion', a => api.discovery.staging.ignore(a.id))}>Ignorer la sélection</button>
+            <span className="bulk-progress" role="status" aria-live="polite">{busy ? `${progress.label}… ${progress.done} / ${progress.total}` : ''}</span>
+          </div>)}
         </>}
       </>}
     </>

@@ -240,10 +240,17 @@ export default function StagingAsset() {
   const { asset, targetCi } = data
   const remove = () => window.confirm('Supprimer cet actif du sas ? Il reviendra au prochain scan s’il est toujours présent.')
     && api.discovery.staging.remove(asset.id).then(() => nav('/configuration/staging')).catch(e => setError(e.message))
+  // F15, constat 67 : enchaîner les décisions sans revenir à la liste — l'actif suivant de la file « À traiter ».
+  const next = () => api.discovery.staging.page({ open: true, page: 1, size: 2 })
+    .then(({ items }) => { const n = items.find(a => a.id !== asset.id); nav(n ? '/configuration/staging/' + n.id : '/configuration/staging') })
+    .catch(e => setError(e.message))
 
   return (
     <>
-      <p style={{ marginBottom: 8 }}><Link to="/configuration/staging">← Sas de staging</Link></p>
+      <p className="page-nav">
+        <Link to="/configuration/staging">← Sas de staging</Link>
+        <button type="button" className="btn ghost small" onClick={next}>Actif suivant →</button>
+      </p>
       <h1 className="page-title">{asset.hostname ?? asset.ipAddress}</h1>
       <p className="page-sub">
         <StagingBadge status={asset.status} />{' '}
@@ -255,14 +262,18 @@ export default function StagingAsset() {
         <div className="notice ok">
           Rapproché de <Link to={'/configuration/' + targetCi.id}><b>{targetCi.reference}</b> {targetCi.title}</Link>
           {asset.reconciledBy && <> par {asset.reconciledBy}</>} le {dateTimeFr(asset.reconciledAt)}.
-          Les prochains scans tiendront son identification technique à jour.
+          Les prochains scans tiendront son identification technique à jour.{' '}
+          <button type="button" className="btn small" onClick={next}>Actif suivant →</button>
         </div>
       )}
 
-      <Decision data={data} onChanged={load} onError={setError} />
-      <div className="row2 stack-mobile" style={{ marginTop: 16 }}>
-        <Seen asset={asset} />
-        <Match data={data} />
+      {/* F15, constat 68 : la décision à côté de ses preuves (rapprochement, ce que la découverte a vu). */}
+      <div className="decision-layout">
+        <Decision data={data} onChanged={load} onError={setError} />
+        <div className="decision-evidence">
+          <Match data={data} />
+          <Seen asset={asset} />
+        </div>
       </div>
       <Software items={data.software} />
       <p style={{ marginTop: 16 }}><button className="btn danger small" onClick={remove}>Supprimer du sas</button></p>
