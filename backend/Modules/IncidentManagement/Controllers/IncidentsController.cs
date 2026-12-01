@@ -20,6 +20,18 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
     // INC-10 : la clôture d'un incident résolu est une décision du gestionnaire du périmètre.
     protected override bool RequiresManager(string status) => status == "Clos";
 
+    /// <summary>F15, étape 3 : vue « Majeurs » du registre (<c>major=1</c>).</summary>
+    protected override IQueryable<Incident> Filter(IQueryable<Incident> q) =>
+        Request.Query["major"] == "1" ? q.Where(i => i.IsMajor) : q;
+
+    /// <summary>F15, étape 3 : vue « SLA en risque » (<c>sla=risque</c>) : en risque ou dépassé (INC-24).</summary>
+    protected override Func<Incident, bool>? MemoryFilter()
+    {
+        if (Request.Query["sla"] != "risque") return null;
+        var now = DateTime.UtcNow;
+        return i => IncidentSla.State(i, now) is IncidentSla.AtRisk or IncidentSla.Breached;
+    }
+
     protected override string? Apply(Incident e, IncidentDto dto, bool creating)
     {
         var error = Allowed.Check("Impact", dto.Impact, Priority.Impacts)
