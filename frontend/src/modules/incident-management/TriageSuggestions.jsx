@@ -40,7 +40,8 @@ export default function TriageSuggestions({ form, merge, delay = 400 }) {
 
   if (!enabled || (suggestions.length === 0 && answer.related.length === 0)) return null
   return (
-    <div className="card suggestions" style={{ margin: '0 0 14px' }} aria-label="Suggestions du tri assisté">
+    // F15, constat 51 : annoncé aux lecteurs d'écran à son arrivée (aria-live).
+    <div className="card suggestions" style={{ margin: '0 0 14px' }} aria-label="Suggestions du tri assisté" aria-live="polite">
       {suggestions.length > 0 && <>
         <p className="small" style={{ marginBottom: 6 }}><b>Suggestions</b> du tri assisté, à appliquer ou non :</p>
         <ul className="small">{suggestions.map(s => (
@@ -53,7 +54,11 @@ export default function TriageSuggestions({ form, merge, delay = 400 }) {
       {answer.related.length > 0 && <>
         <p className="small" style={{ margin: '6px 0' }}><b>Incidents ouverts proches</b> : la même panne, peut-être.</p>
         <ul className="small">{answer.related.map(r => (
-          <li key={r.id}><Link to={`/incidents/${r.id}`}><b>{r.reference}</b></Link> {r.title} <span className="badge">{r.status}</span></li>))}
+          <li key={r.id} style={{ marginBottom: 4 }}><Link to={`/incidents/${r.id}`}><b>{r.reference}</b></Link> {r.title} <span className="badge">{r.status}</span>{' '}
+            {/* F15, constat 51 : rattacher plutôt que créer un doublon de plus (INC-16, à la création). */}
+            <button type="button" className="btn ghost small" aria-pressed={form._parent === r.reference}
+              onClick={() => merge({ _parent: form._parent === r.reference ? null : r.reference })}>
+              {form._parent === r.reference ? 'Ne plus rattacher' : `C'est la même panne : rattacher à ${r.reference}`}</button></li>))}
         </ul>
       </>}
     </div>

@@ -85,6 +85,8 @@ export const incidentConfig = {
   suggestOnTyping: true,
   // TRI-02 : suggestions du tri assisté à la saisie, s'il est activé.
   createExtras: ({ form, merge }) => <TriageSuggestions form={form} merge={merge} />,
+  // F15, constat 51 : « c'est la même panne » choisi à la saisie : l'incident créé est rattaché au parent (INC-16).
+  afterCreate: (r, form) => (form._parent ? api.incidents.setParent(r.id, form._parent) : null),
   // TRI-09 : les suggestions appliquées à la saisie partent avec la création, pour l'origine et la mesure.
   createOptions: form => (form._triage?.length
     ? { headers: { 'X-S-Aloha-Suggestions': encodeURIComponent(JSON.stringify(form._triage)) } } : undefined),
