@@ -9,6 +9,17 @@ export function getUser() {
 export function setUser(user) { sessionStorage.setItem('user', JSON.stringify(user)) }
 export function clearSession() { sessionStorage.clear() }
 
+/**
+ * Constat 83 de l'audit du 2026-11-30 : après la connexion, retour à la page demandée. Seul un
+ * chemin interne est suivi (« /incidents/12 »), jamais une autre origine (« //exemple »,
+ * « https:… ») ni la connexion elle-même ; sinon la console.
+ */
+export function safeNext(next) {
+  if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/'
+  return next === '/login' || next.startsWith('/login?') || next.startsWith('/login#') ? '/' : next
+}
+export const loginUrl = here => (safeNext(here) === '/' ? '/login' : '/login?next=' + encodeURIComponent(here))
+
 async function request(path, options = {}) {
   const res = await fetch(API + path, {
     ...options,
@@ -24,7 +35,7 @@ async function request(path, options = {}) {
   // Session expirée (sauf à la connexion et à la reprise de session, qui gèrent leur 401).
   if (res.status === 401 && !options.quiet) {
     clearSession()
-    window.location.href = '/login'
+    window.location.href = loginUrl(window.location.pathname + window.location.search + window.location.hash)
     throw new Error('Session expirée')
   }
   if (!res.ok) {
@@ -199,7 +210,7 @@ export const api = {
   },
   changes: {
     ...records('/changes'),
-    schedule: () => request('/changes/schedule'),
+    schedule: (from, to) => request('/changes/schedule' + (from ? `?from=${encodeURIComponent(from)}${to ? `&to=${encodeURIComponent(to)}` : ''}` : '')),
     conflicts: (id) => request(`/changes/${id}/conflicts`),
     // CHG-20 : décisions du CAB.
     approvals: (id) => request(`/changes/${id}/approvals`),
@@ -207,7 +218,7 @@ export const api = {
   },
   // CHG-25 : périodes de gel.
   changeFreezes: {
-    list: () => request('/change-freezes'),
+    list: (from, to) => request('/change-freezes' + (from ? `?from=${encodeURIComponent(from)}${to ? `&to=${encodeURIComponent(to)}` : ''}` : '')),
     create: dto => request('/change-freezes', { method: 'POST', body: JSON.stringify(dto) }),
     remove: id => request('/change-freezes/' + id, { method: 'DELETE' })
   },

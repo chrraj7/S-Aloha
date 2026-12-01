@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import useManagesPerimeter from '../../../core/useManagesPerimeter'
 import useServices from '../../../core/useServices'
@@ -26,10 +27,29 @@ export function TaskTemplates({ tasks, onChange }) {
   )
 }
 
+/** Carte d'un modèle proposé : « Demander » ouvre la demande, le modèle déjà choisi (F15, constat 34). */
+function CatalogCard({ item, service }) {
+  return (
+    <li className="card catalog-card">
+      <h2 className="catalog-card-title">{item.name}</h2>
+      {item.description && <p className="muted small">{item.description}</p>}
+      <ul className="chips catalog-card-facts" aria-label="Conditions">
+        {service && <li className="chip">{service}</li>}
+        <li className="chip">{item.requiresApproval ? 'Approbation requise' : 'Pré-approuvé'}</li>
+        {item.targetHours && <li className="chip">Délai cible : {item.targetHours} h</li>}
+      </ul>
+      <Link className="btn small catalog-card-action" to={`/requests?nouveau=1&catalogItemId=${item.id}`}
+        aria-label={`Demander : ${item.name}`}>Demander</Link>
+    </li>
+  )
+}
+
 /**
  * REQ-20 : catalogue de demandes. Chaque modèle donne l'objet demandé, le service, l'approbation
  * requise (REQ-21), le délai cible en heures de service (REQ-22) et le groupe d'exécution
  * (REQ-23). Tenu par les gestionnaires ; un modèle se désactive plutôt que de se supprimer.
+ * F15, constats 34 et 35 : la porte d'entrée du libre-service, en cartes « Demander » ; le
+ * tableau de gestion (groupe d'exécution, modèles désactivés) est réservé aux gestionnaires.
  */
 export default function RequestCatalog() {
   const fid = useId() // libellés associés à leurs champs (accessibilité)
@@ -38,6 +58,8 @@ export default function RequestCatalog() {
   const [error, setError] = useState('')
   const services = useServices() ?? []
   const manager = useManagesPerimeter()
+  const [manage, setManage] = useState(false)
+  const [search, setSearch] = useState('')
   const load = () => api.requestCatalog.list(true).then(setItems).catch(e => setError(e.message))
   useEffect(() => { load() }, [])
 
@@ -49,10 +71,42 @@ export default function RequestCatalog() {
   }
   const serviceName = id => services.find(s => s.id === id)?.title ?? '—'
 
+  const words = search.trim().toLowerCase()
+  const offered = (items ?? []).filter(i => i.active
+    && (!words || `${i.name} ${i.description ?? ''} ${serviceName(i.serviceId)}`.toLowerCase().includes(words)))
+
+  if (!manage) return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Catalogue de demandes</h1>
+          <p className="page-sub">Choisissez ce dont vous avez besoin : la demande part avec son service, son délai et, s’il le faut, son approbation.</p>
+        </div>
+        {manager && <button className="btn ghost small" onClick={() => setManage(true)}>Gérer le catalogue</button>}
+      </div>
+      <Notice tone="error">{error}</Notice>
+      <div className="registry-toolbar" role="search">
+        <div className="field"><label htmlFor="cat-search">Rechercher dans le catalogue</label>
+          <input id="cat-search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Accès, poste, logiciel…" /></div>
+      </div>
+      {!items ? <p className="muted">Chargement…</p> : offered.length > 0 ? (
+        <ul className="catalog-grid">{offered.map(i => <CatalogCard key={i.id} item={i} service={i.serviceId ? serviceName(i.serviceId) : null} />)}</ul>
+      ) : (
+        <p className="muted">{words ? 'Aucun modèle ne correspond.' : 'Aucun modèle proposé pour l’instant.'}{' '}
+          <Link to="/requests?nouveau=1">Faire une demande libre</Link></p>
+      )}
+    </>
+  )
+
   return (
     <>
-      <h1 className="page-title">Catalogue de demandes</h1>
-      <p className="page-sub">Modèles de demande proposés aux utilisateurs : objet, service, approbation, délai cible et groupe qui les traite.</p>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Gérer le catalogue de demandes</h1>
+          <p className="page-sub">Modèles de demande proposés aux utilisateurs : objet, service, approbation, délai cible et groupe qui les traite.</p>
+        </div>
+        <button className="btn ghost small" onClick={() => { setManage(false); setF(null) }}>Voir le catalogue</button>
+      </div>
       {error && <Notice tone="error">{error}</Notice>}
       {manager && !f && <button className="btn" style={{ marginBottom: 16 }} onClick={() => setF(EMPTY)}>+ Nouveau modèle</button>}
       {f && (

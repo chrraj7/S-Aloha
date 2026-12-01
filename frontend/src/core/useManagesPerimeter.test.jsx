@@ -1,6 +1,6 @@
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { fireEvent, cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import StandardChanges from '../modules/change-enablement/pages/StandardChanges'
@@ -50,8 +50,12 @@ describe('Référentiels sans périmètre (PER-13)', () => {
     expect(!!screen.queryByText('+ Nouveau modèle')).toBe(shown)
     cleanup()
 
-    render(<RequestCatalog />)
+    render(<MemoryRouter><RequestCatalog /></MemoryRouter>)
     await screen.findByRole('heading', { level: 1 })
+    // F15, constat 35 : la gestion du catalogue s'ouvre par « Gérer le catalogue », réservé aux gestionnaires.
+    const manage = screen.queryByRole('button', { name: 'Gérer le catalogue' })
+    expect(!!manage).toBe(shown)
+    if (manage) fireEvent.click(manage)
     expect(!!screen.queryByText('+ Nouveau modèle')).toBe(shown)
     cleanup()
 

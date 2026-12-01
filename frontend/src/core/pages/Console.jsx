@@ -128,7 +128,7 @@ export default function Console() {
   const cmdbRows = cmdb ? [{ id: 'cmdb', reference: 'CMDB assistée', title: cmdb.tasks.map(t => `${t.label} ${t.count}`).join(' · ') }] : []
 
   // Les quatre temps de la console, dans l'ordre où l'on doit les traiter.
-  const urgent = overdueN + L('probableOutages') + L('majorIncidents') + P('mySlaIncidents') + L('slaIncidents') + L('regulatory')
+  const urgent = overdueN + L('probableOutages') + L('hostKeyChanges') + L('majorIncidents') + P('mySlaIncidents') + L('slaIncidents') + L('regulatory')
   const decide = L('decisions') + L('toQualify') + staging.length + (cmdb?.total ?? 0)
   // NIS-23 : exigences du référentiel NIS 2 sans texte (Admin).
   const referential = m?.referentialWithoutText > 0
@@ -249,6 +249,10 @@ export default function Console() {
           hint="Périmètres que vous gérez : relancer le responsable, escalader." render={itemRow} />}
         {m && <List title="Incidents majeurs en cours" tone="red" rows={m.majorIncidents} total={L('majorIncidents')} onMore={more} onRow={goItem}
           hint="Coordonner le rétablissement et la communication." render={itemRow} />}
+        {/* CFG-53, constat 75 : un signal de sécurité, pas un réglage ; l'Admin vérifie l'empreinte puis accepte. */}
+        {m && <List title="Clés d’hôte et certificats changés" tone="red" rows={m.hostKeyChanges ?? []} total={L('hostKeyChanges')} onMore={more} onRow={goItem}
+          hint="La découverte refuse la connexion : interception possible. Vérifier l’empreinte sur l’équipement avant de l’accepter."
+          render={r => <Row reference={r.reference} title={r.title} meta={<span className="row-status">{r.status}</span>} />} />}
         {/* INC-41, DRG-11 : incidents de sécurité à qualifier, échéances légales proches ou dépassées. */}
         {m && <List title="Déclarations réglementaires" tone="red" rows={m.regulatory ?? []} total={L('regulatory')} onMore={more} onRow={goItem}
           hint="Qualifier les incidents de sécurité ; envoyer l’alerte ou la notification avant l’échéance légale." render={itemRow} />}

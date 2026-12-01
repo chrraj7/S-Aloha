@@ -90,7 +90,7 @@ export default function AssistedCmdbSettings() {
           {shown.analyses.done > 0 && <> — durée moyenne {seconds(shown.analyses.averageSeconds)}, la plus longue {seconds(shown.analyses.longestSeconds)}</>}
           {shown.analyses.failed > 0 && <> ; en échec : {shown.analyses.failed}</>}.</p>
         <p className="muted small">Expirée : laissée sans décision 30 jours. En attente : encore ouverte. Réponses non conformes : écartées par la
-          validation du schéma (OPT-25), réessayées une fois.</p>
+          validation du schéma, réessayées une fois.</p>
       </>}
     </section>
   )

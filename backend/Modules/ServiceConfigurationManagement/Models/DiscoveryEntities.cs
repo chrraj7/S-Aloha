@@ -182,6 +182,21 @@ public class SshHostKey : IHasPerimeter
 }
 
 /// <summary>
+/// CFG-53, F15 constat 75 : une clé d'hôte ou un certificat changé, signalé dans « Urgent » de la
+/// console et en notification. Ni l'un ni l'autre n'est un enregistrement : la ligne mène à
+/// l'onglet des clés de la découverte.
+/// </summary>
+public static class HostKeyChange
+{
+    public const string Type = "host-key";
+    public const string Page = "settings/discovery?tab=ssh";
+    public static string Reference(SshHostKey k) => $"{k.Host}:{k.Port}";
+    public static string Title(SshHostKey k) => k.Protocol == SshHostKey.Tls ? "Certificat d'hyperviseur changé" : "Clé d'hôte SSH changée";
+    /// <summary>Porte l'empreinte nouvelle : une autre empreinte plus tard est un autre événement.</summary>
+    public static string Event(SshHostKey k) => $"Connexion refusée, nouvelle empreinte {k.PendingFingerprint} à vérifier";
+}
+
+/// <summary>
 /// CFG-55 : relation déduite par la découverte entre deux actifs du sas (« hyperviseur Héberge
 /// VM »). Jamais créée seule dans la CMDB : le gestionnaire l'accepte, une fois les deux actifs
 /// rapprochés de leurs CI, ou l'écarte (elle n'est alors plus reproposée).

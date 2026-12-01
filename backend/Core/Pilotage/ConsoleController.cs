@@ -312,6 +312,13 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access) : Contro
                 Unknown = staged.Count(a => !a.InDirectory && a.MatchedCiId == null),
             };
 
+            // CFG-53, F15 constat 75 : clés d'hôte et certificats changés des périmètres gérés (« Urgent ») : la
+            // découverte refuse la connexion tant que l'Admin n'a pas vérifié l'empreinte.
+            var hostKeyChanges = (await db.SshHostKeys.AsNoTracking()
+                    .Where(k => k.PendingFingerprint != null && (all || managed.Contains(k.PerimeterId))).OrderBy(k => k.PendingSeenAt).ToListAsync())
+                .Select(k => new Item(Modules.ServiceConfigurationManagement.HostKeyChange.Type, k.Id, Modules.ServiceConfigurationManagement.HostKeyChange.Reference(k),
+                    Modules.ServiceConfigurationManagement.HostKeyChange.Title(k), $"Connexion refusée depuis {Elapsed(now - (k.PendingSeenAt ?? now))}")).ToList();
+
             // TRI-07, F15 constat 1 : pannes probables ouvertes des périmètres gérés, le tri assisté activé (« Urgent ») ;
             // une ligne mène au parent proposé (le plus ancien incident du groupe, ou son parent, INC-16).
             var outages = new List<Item>();
@@ -356,7 +363,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access) : Contro
                 if (tasks.Count > 0) assistedCmdb = new { Total = tasks.Sum(t => t.Count), Tasks = tasks };
             }
 
-            management = new { Staging = staging, ProbableOutages = outages, AssistedCmdb = assistedCmdb, ToQualify = toQualify, InAnalysisNoRootCause = inAnalysisNoRootCause,
+            management = new { Staging = staging, ProbableOutages = outages, HostKeyChanges = hostKeyChanges, AssistedCmdb = assistedCmdb, ToQualify = toQualify, InAnalysisNoRootCause = inAnalysisNoRootCause,
                                KnownErrorsNoAction = knownErrorsNoAction, OverdueActions = overdue,
                                MajorIncidents = majorIncidents, Decisions = decisions, ReviewsDue = reviewsDue,
                                OverdueRequests = overdueRequests, Regulatory = regulatory, ExpiringAgreements = expiringAgreements,

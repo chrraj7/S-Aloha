@@ -308,12 +308,12 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 | | Vues prédéfinies du registre, dans le panneau : mes incidents, non pris en charge, SLA en risque, majeurs | Tous | INC-06, INC-24, INC-12 | ✅ |
 | [Demandes](processus/gestion-des-demandes.md) | Registre des demandes | Tous | REQ-01 | ✅ |
 | | Nouvelle demande **depuis le catalogue** (choix d'un modèle) | Tous | REQ-20 | ✅ |
-| | Catalogue de demandes (modèles) | Tous ; écriture Manager | REQ-20 | ✅ |
+| | Catalogue de demandes : cartes des modèles proposés avec leurs conditions et « Demander » (la demande s'ouvre, le modèle choisi : un champ de la fiche dans l'adresse préremplit le formulaire), recherche ; « Gérer le catalogue » (gestionnaires) : tableau et formulaire des modèles | Tous ; écriture Manager | REQ-20 | ✅ |
 | [Problèmes](processus/gestion-des-problemes.md) | Registre des problèmes | Tous | PRB-01 | ✅ |
 | | Actions correctives (suivi transverse) | Tous | PRB-15 | ✅ |
 | | Erreurs connues : sous-entrée `/problems?status=Erreur+connue` | Tous | PRB-11 | ✅ |
 | [Changements](processus/habilitation-des-changements.md) | Registre des changements | Tous | CHG-01 | ✅ |
-| | Calendrier des changements (conflits, **périodes de gel**) | Tous | CHG-08, CHG-09, CHG-25 | ✅ |
+| | Calendrier des changements : cinq semaines navigables (`?du=`), conflits et **périodes de gel** posées sur les semaines qu'elles couvrent, changement non urgent dans un gel signalé ; gestion des gels repliée (gestionnaires) | Tous | CHG-08, CHG-09, CHG-25 | ✅ |
 | | Modèles de changement standard | Tous ; écriture Manager | CHG-26 | ✅ |
 | [Configuration](processus/gestion-de-la-configuration.md) | Registre des CI (filtre par type) | Tous | CFG-01, CFG-07 | ✅ |
 | | Inventaire : portefeuille applicatif et actifs matériels, export CSV, impression | Tous | CFG-39 | ✅ |
@@ -667,7 +667,10 @@ ligne des pages antérieures ; ne pas les utiliser dans du code nouveau.
 - Chaque requête (`api.js`) porte l'en-tête `X-S-Aloha: 1`, exigé par l'API sur toute
   modification (protection CSRF).
 - Déconnexion : `POST /api/auth/logout` (cookie effacé), puis profil oublié.
-- Une réponse **401** de l'API (session expirée) oublie le profil et renvoie vers `/login`.
+- Une réponse **401** de l'API (session expirée) oublie le profil et renvoie vers `/login?next=…` ;
+  une page protégée ouverte sans session aussi (`Private`). Après la connexion, la page demandée
+  s'ouvre (`safeNext` : un chemin interne seulement, jamais une autre origine ni `/login` ;
+  sinon la console). L'échec de connexion est annoncé (`role="alert"`).
 - La CSP de `nginx.conf` autorise le script de thème en ligne d'`index.html` par son empreinte
   SHA-256 : modifier ce script impose de mettre l'empreinte à jour (`src/security/csp.test.js`
   le vérifie).
