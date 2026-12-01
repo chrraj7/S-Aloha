@@ -99,8 +99,9 @@ export default function ChangeSchedule() {
     const freezes = (data?.freezes ?? []).filter(f => overlaps(new Date(f.start), new Date(f.end), from, to))
     return { from, to, items, freezes }
   })
-  const frozen = c => c.changeType !== 'Urgent' && (data?.freezes ?? [])
-    .filter(f => overlaps(new Date(c.plannedStart).getTime(), endOf(c), new Date(f.start).getTime(), new Date(f.end).getTime()))
+  // Les gels que traverse un changement ; aucun pour un urgent, qui peut s'y planifier (CHG-25).
+  const frozen = c => (c.changeType === 'Urgent' ? [] : (data?.freezes ?? [])
+    .filter(f => overlaps(new Date(c.plannedStart).getTime(), endOf(c), new Date(f.start).getTime(), new Date(f.end).getTime())))
 
   return (
     <>
