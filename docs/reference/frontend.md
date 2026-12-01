@@ -179,8 +179,9 @@ création quand l'adresse porte `?nouveau=1` et que l'utilisateur peut créer (N
   pagine (`records(path).page`, total lu dans `X-Total-Count`) ; sinon la liste entière ;
 - la référence et le titre de chaque ligne sont des liens ; trois lignes de squelette et
   `aria-busy` pendant le chargement ; champs de la barre libellés, barre en `role="search"` ;
-- le formulaire de création se met en deux colonnes quand la pratique aide à la saisie (cas
-  similaires, suggestions du tri en face des champs), dit ce qui manque (« À renseigner :
+- le formulaire de création se met en deux colonnes quand la pratique aide à la saisie : en
+  tête de la colonne, ce qui remplit les champs (`config.createExtras` : suggestions du tri,
+  même panne), puis les cas similaires, parfois longs ; il dit ce qui manque (« À renseigner :
   Titre, Impact. ») au lieu d'un bouton grisé muet ; `config.afterCreate(record, form)` est la
   suite propre à la pratique (rattacher l'incident créé à son parent, INC-16).
 

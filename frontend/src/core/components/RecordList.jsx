@@ -49,12 +49,13 @@ function NewRecord({ config, onCreated, initial }) {
       <h2 className="card-title">{config.createTitle}</h2>
       {error && <div className="error" role="alert">{error}</div>}
       {side ? (
-        // F15, constat 51 : cas similaires et suggestions du tri en face des champs qu'ils remplissent.
+        // F15, constat 51 : suggestions du tri en face des champs qu'elles remplissent, puis les cas
+        // similaires, parfois longs (ils repoussaient les suggestions sous les champs).
         <div className="new-record-grid">
           <div>{form}</div>
           <aside aria-label="Aide à la saisie">
-            {config.suggestOnTyping && <TypingSuggestions text={f.title} />}
             {config.createExtras?.({ form: f, merge })}
+            {config.suggestOnTyping && <TypingSuggestions text={f.title} />}
           </aside>
         </div>
       ) : form}
