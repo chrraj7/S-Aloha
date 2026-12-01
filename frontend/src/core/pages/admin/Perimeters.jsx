@@ -2,6 +2,7 @@ import React, { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import { dateFr } from '../../fields'
+import Notice from '../../components/Notice'
 
 /**
  * Administration › Périmètres (PER-01, ADR-0014) : liste des périmètres — supprimés
@@ -26,7 +27,7 @@ export default function Perimeters() {
         Directions, sites ou entités : chacun voit et décide dans ses périmètres. Un compte sans affectation garde son
         rôle AD sur « Organisation ».
       </p>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
 
       <div className="card" style={{ marginBottom: 20 }}>
         <h3 style={{ color: 'var(--navy)', marginBottom: 12 }}>Nouveau périmètre</h3>

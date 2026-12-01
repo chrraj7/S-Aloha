@@ -3,6 +3,7 @@ import { api } from '../../../api'
 import useManagesPerimeter from '../../../core/useManagesPerimeter'
 import useServices from '../../../core/useServices'
 import ServiceSelect from '../../../core/components/ServiceSelect'
+import Notice from '../../../core/components/Notice'
 
 const EMPTY = { name: '', description: '', serviceId: '', requiresApproval: true, targetHours: '', fulfillmentGroup: '', active: true, tasks: [] }
 
@@ -52,7 +53,7 @@ export default function RequestCatalog() {
     <>
       <h1 className="page-title">Catalogue de demandes</h1>
       <p className="page-sub">Modèles de demande proposés aux utilisateurs : objet, service, approbation, délai cible et groupe qui les traite.</p>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       {manager && !f && <button className="btn" style={{ marginBottom: 16 }} onClick={() => setF(EMPTY)}>+ Nouveau modèle</button>}
       {f && (
         <div className="card" style={{ marginBottom: 16 }}>

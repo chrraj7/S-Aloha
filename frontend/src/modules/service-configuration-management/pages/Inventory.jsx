@@ -5,6 +5,7 @@ import { dateFr } from '../../../core/fields'
 import { Kpi } from '../../../core/pages/reporting/charts'
 import { downloadCsv, date } from '../../../core/pages/reporting/exportCsv'
 import { CRITICALITIES, SUPPORT_TONES, WARRANTY_TONES } from '../config'
+import Notice from '../../../core/components/Notice'
 
 const pct = (part, total) => (total ? Math.round((100 * part) / total) : null)
 const yes = v => (v ? 'Oui' : 'Non')
@@ -110,7 +111,7 @@ export default function Inventory() {
     <>
       <h1 className="page-title">Inventaire</h1>
       <p className="page-sub">Portefeuille applicatif et actifs matériels de vos périmètres, tenus dans la CMDB.</p>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       {s && (
         <div className="kpi-row">
           <Kpi value={s.applications} label="Applications"

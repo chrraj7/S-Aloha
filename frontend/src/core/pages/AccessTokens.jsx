@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react'
 import { api } from '../../api'
 import { dateTimeFr } from '../fields'
 import CopyButton from '../components/CopyButton'
+import Notice from '../components/Notice'
+import { confirmAction } from '../components/ConfirmDialog'
 
 const DURATIONS = [7, 30, 90]
 const PLACEHOLDER = '<votre jeton>'
@@ -43,12 +45,10 @@ export default function AccessTokens({ admin = false }) {
   const create = () => api.tokens.create({ name: name.trim(), days })
     .then(r => { setSecret(r.secret); setName(''); setMsg(null); setCheck(null); load() })
     .catch(e => setMsg({ ok: false, text: e.message }))
-  const revoke = t => {
-    if (!window.confirm(`Révoquer le jeton « ${t.name} » ? Le client qui s'en sert perdra l'accès.`)) return
-    ;(admin ? api.tokens.revokeAny(t.id) : api.tokens.revoke(t.id))
+  const revoke = t => confirmAction({ title: `Révoquer le jeton « ${t.name} » ?`, body: 'Le client qui s’en sert perd l’accès à l’appel suivant.', confirmLabel: 'Révoquer', danger: true })
+    .then(ok => ok && (admin ? api.tokens.revokeAny(t.id) : api.tokens.revoke(t.id))
       .then(() => { setMsg({ ok: true, text: `Jeton « ${t.name} » révoqué.` }); load() })
-      .catch(e => setMsg({ ok: false, text: e.message }))
-  }
+      .catch(e => setMsg({ ok: false, text: e.message })))
   // Étape 3 : relit la liste ; un jeton dont la dernière utilisation est renseignée a servi.
   const verify = () => load().then(r => {
     if (!r) return
@@ -58,7 +58,7 @@ export default function AccessTokens({ admin = false }) {
         : { ok: false, text: 'Aucun appel reçu pour l’instant. Vérifiez l’adresse du serveur et l’en-tête Authorization, posez une question à l’assistant, puis vérifiez de nouveau.' })
   })
 
-  const message = msg && <div className={msg.ok ? 'notice ok' : 'error'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</div>
+  const message = <Notice msg={msg} />
   const table = list && (list.length === 0 ? <p className="muted small">Aucun jeton actif.</p> : (
     <div className="table-wrap"><table className="table">
       <thead><tr>{admin && <th>Compte</th>}<th>Nom</th><th>Créé le</th><th>Expire le</th><th>Dernière utilisation</th><th><span className="sr-only">Actions</span></th></tr></thead>

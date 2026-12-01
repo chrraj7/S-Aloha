@@ -20,6 +20,7 @@ import useServices from '../../../core/useServices'
 import ServiceSelect from '../../../core/components/ServiceSelect'
 import CategoryInput from '../../../core/components/CategoryInput'
 import useCategories from '../../../core/useCategories'
+import Notice from '../../../core/components/Notice'
 
 const STATUSES = ['Nouveau', 'En analyse', 'Erreur connue', 'Résolu', 'Clos']
 /** Codes de clôture (PRB-13) selon le statut d'origine ; une transition forcée les admet tous. */
@@ -67,7 +68,7 @@ export function KnownErrorArticle({ p }) {
   return (
     <div className="card" style={{ marginTop: 16 }}>
       <h3 style={{ color: 'var(--navy)', marginBottom: 4 }}>Article d'erreur connue</h3>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       {article
         ? <p style={{ fontSize: 13 }}>Documentée dans <Link to={'/knowledge/' + article.id}><b>{article.reference}</b></Link> — {article.title} ({article.status}).</p>
         : <>
@@ -102,7 +103,7 @@ export function ProblemChange({ p }) {
       <h3 style={{ color: 'var(--navy)', marginBottom: 4 }}>Correctif</h3>
       <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 10 }}>
         Mettre en œuvre le correctif par un changement, relié à ce problème.</p>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       <button className="btn ghost" onClick={create}>Créer un changement</button>
     </div>
   )
@@ -120,7 +121,7 @@ export default function ProblemDetail() {
   useEffect(() => { setTab('infos'); load() }, [id])
   // NAV-06 : la fiche ouverte passe en tête des récents de l'espace Pilotage.
   useEffect(() => { if (p) noteVisit({ href: `/problems/${p.id}`, reference: p.reference, title: p.title }) }, [p?.id])
-  if (error) return <div className="error">{error}</div>
+  if (error) return <Notice tone="error">{error}</Notice>
   if (!p) return <p>Chargement…</p>
   // PER-06 : qualifier le problème revient au gestionnaire de son périmètre (le rôle AD tant que la liste manque).
   const here = perimeters.find(x => x.id === p.perimeterId)?.role
@@ -187,7 +188,7 @@ function Infos({ p, isManager, onSaved }) {
 
   return (
     <div className="card">
-      {msg && <div className="error" style={{ background: 'var(--blue-soft)', color: 'var(--navy)' }}>{msg}</div>}
+      <Notice tone="ok">{msg}</Notice>
       <div className="field"><label htmlFor={fid + '-1'}>Titre</label>
         <input id={fid + '-1'} value={f.title} onChange={set('title')} disabled={!isManager} /></div>
       <div className="field"><label htmlFor={fid + '-2'}>Description</label>
@@ -296,7 +297,7 @@ function Rca({ p, isManager, onSaved }) {
       {current && (
         <>
           <h3 style={{ color: 'var(--navy)', marginBottom: 14 }}>{METHODS[current.method]}</h3>
-          {msg && <div className="error" style={{ background: 'var(--blue-soft)', color: 'var(--navy)' }}>{msg}</div>}
+          <Notice tone="ok">{msg}</Notice>
           {current.method === 'FIVE_WHYS' && <FiveWhys data={data} onChange={setData} />}
           {current.method === 'ISHIKAWA' && <Ishikawa data={data} onChange={setData} />}
           {current.method === 'FTA' && <FtaTree data={data} onChange={setData} />}
@@ -349,7 +350,7 @@ function ActionsTab({ p, isManager, onSaved }) {
 
   return (
     <>
-      {msg && <div className="error">{msg}</div>}
+      {msg && <Notice tone="error">{msg}</Notice>}
       <button className="btn" style={{ marginBottom: 16 }} onClick={() => setShowForm(v => !v)}>
         {showForm ? 'Fermer' : '+ Nouvelle action corrective'}
       </button>

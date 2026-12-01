@@ -5,6 +5,7 @@ import RecordDetail from '../../../core/components/RecordDetail'
 import { dateTimeFr } from '../../../core/fields'
 import usePerimeters from '../../../core/usePerimeters'
 import useChangeConfig from '../useChangeConfig'
+import Notice from '../../../core/components/Notice'
 
 /** Conflits de calendrier : autres changements sur le même CI, créneaux qui se chevauchent. */
 function Conflicts({ change }) {
@@ -13,7 +14,7 @@ function Conflicts({ change }) {
   if (conflicts.length === 0)
     return <div className="card"><p style={{ color: 'var(--muted)', fontSize: 13 }}>Aucun conflit de calendrier : aucun autre changement sur les mêmes CI pendant ce créneau.</p></div>
   return (
-    <div className="error">
+    <div className="notice warn" role="status">
       <b>Conflit de calendrier</b> — ce changement chevauche :
       <ul style={{ margin: '6px 0 0 18px' }}>
         {conflicts.map(c => (
@@ -32,7 +33,7 @@ export function ChangeImpact({ change }) {
   const [impact, setImpact] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => { api.configurationItems.impactOf('change', change.id).then(setImpact).catch(e => setError(e.message)) }, [change])
-  if (error) return <div className="error">{error}</div>
+  if (error) return <Notice tone="error">{error}</Notice>
   if (!impact) return <p>Chargement…</p>
   if (impact.cis.length === 0)
     return <div className="card"><p style={{ color: 'var(--muted)', fontSize: 13 }}>Aucun CI relié : reliez les CI touchés (onglet Liens) pour voir l'impact du changement.</p></div>
@@ -96,7 +97,7 @@ export function CabCard({ change, onDecided }) {
           <b>{a.approverDisplayName}</b> le {dateTimeFr(a.at)}{a.comment && <> — {a.comment}</>}</p>))}
       {canDecide && (
         <div style={{ marginTop: 8 }}>
-          {error && <div className="error">{error}</div>}
+          {error && <Notice tone="error">{error}</Notice>}
           <div className="field"><label htmlFor="cab-comment">Commentaire (obligatoire pour rejeter)</label>
             <textarea id="cab-comment" rows={2} value={comment} onChange={e => setComment(e.target.value)} /></div>
           <button className="btn" onClick={() => decide(true)}>Approuver</button>{' '}

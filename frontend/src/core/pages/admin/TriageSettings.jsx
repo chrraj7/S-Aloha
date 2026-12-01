@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../../../api'
+import Notice from '../../components/Notice'
 
 const KEY = 'assisted-ticket-triage'
 
@@ -42,7 +43,7 @@ export default function TriageSettings() {
   return (
     <section style={{ marginTop: 14 }} aria-label="Tri assisté : réglages et mesure">
       <h3 className="card-title">Réglages</h3>
-      {msg && <div className={msg.ok ? 'notice ok' : 'error'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</div>}
+      <Notice msg={msg} />
       <div className="form-grid">
         {NUMBERS.map(n => (
           <div className="field" key={n.key}><label htmlFor={`triage-${n.key}`}>{n.label}</label>

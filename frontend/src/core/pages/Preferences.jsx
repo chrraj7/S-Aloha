@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../../api'
 import { useFeatures } from '../features'
 import AccessTokens from './AccessTokens'
+import Notice from '../components/Notice'
 
 const MODES = [
   { value: 'Aucun', label: 'Aucun courriel', hint: 'Les notifications restent dans l’application (cloche).' },
@@ -27,7 +28,7 @@ export default function Preferences() {
       <h1 className="page-title">Mes préférences</h1>
       <p className="page-sub">{mcp ? 'Vos notifications par courriel et l’accès de votre assistant à S-Aloha.' : 'Vos notifications par courriel.'}</p>
       {!p.mailEnabled && <div className="notice warn" role="status">L’envoi de courriels n’est pas encore activé par l’administrateur : votre choix sera appliqué dès son activation.</div>}
-      {msg && <div className={msg.ok ? 'notice ok' : 'error'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</div>}
+      <Notice msg={msg} />
       <div className="card">
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="card-title">Notifications par courriel</legend>

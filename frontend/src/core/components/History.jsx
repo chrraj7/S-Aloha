@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../../api'
 import { dateTimeFr } from '../fields'
+import Notice from './Notice'
 
 const SAISIE = 'Saisie'
 const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)
@@ -52,7 +53,7 @@ export default function History({ type, id, labels = {}, refreshKey }) {
   return (
     <div className="card">
       <h3 style={{ color: 'var(--navy)', marginBottom: 10 }}>Historique</h3>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       {entries?.length === 0 && <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>Aucune entrée au journal.</p>}
       {origins.length > 1 && (
         <select style={{ maxWidth: 240, marginBottom: 8 }} value={origin} onChange={e => setOrigin(e.target.value)} aria-label="Origine">

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import useManagesPerimeter from '../../../core/useManagesPerimeter'
+import Notice from '../../../core/components/Notice'
 
 /** CHG-27 : revue d'un modèle suspendu — conclusion, puis remise en service ou désactivation. */
 export function Review({ model, onDone }) {
@@ -12,7 +13,7 @@ export function Review({ model, onDone }) {
     <div className="card" style={{ marginBottom: 16 }} aria-label={`Revue du modèle ${model.name}`}>
       <h3 className="card-title">Revue du modèle « {model.name} »</h3>
       <p className="small">Suspendu depuis l’échec de <Link to={`/changes/${model.suspendedByChangeId}`}>{model.suspendedByChange}</Link>.</p>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       <div className="field"><label htmlFor="std-review">Conclusion de la revue *</label>
         <textarea id="std-review" rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder="Cause de l’échec, plans revus ou non…" /></div>
       <button className="btn" onClick={() => send(true)} disabled={!note.trim()}>Remettre en service</button>{' '}
@@ -44,7 +45,7 @@ export default function StandardChanges() {
     <>
       <h1 className="page-title">Modèles de changement standard</h1>
       <p className="page-sub">Changements courants, à faible risque, évalués une fois : un changement Standard se crée depuis un modèle et est pré-autorisé. Un échec suspend le modèle jusqu’à la revue d’un gestionnaire.</p>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       {manager && !f && <button className="btn" style={{ marginBottom: 16 }} onClick={() => setF(EMPTY)}>+ Nouveau modèle</button>}
       {f && (
         <div className="card" style={{ marginBottom: 16 }}>

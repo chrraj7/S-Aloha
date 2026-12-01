@@ -7,6 +7,8 @@ import TriageSettings from './TriageSettings'
 import AssistedCmdbSettings from './AssistedCmdbSettings'
 import LanguageModelSettings from './LanguageModelSettings'
 import AccessTokens from '../AccessTokens'
+import Notice from '../../components/Notice'
+import { confirmAction } from '../../components/ConfirmDialog'
 
 const TONE = { Activée: 't-done', Coupée: 't-wait', Indisponible: 't-bad' }
 
@@ -22,15 +24,19 @@ function FeatureCard({ f, onSwitched }) {
   const [warnings, setWarnings] = useState([])
   const on = f.state === 'Activée'
   const c = f.containerState
-  const toggle = () => {
-    const verb = on ? 'Couper' : 'Activer'
-    if (!window.confirm(`${verb} « ${f.name} » ?${on ? ' Ses écrans et ses routes disparaissent ; ce qu’elle a produit est gardé.' : ''}`)) return
+  // Constat 80 : la boîte commune, plus la confirmation du navigateur.
+  const toggle = () => confirmAction({
+    title: `${on ? 'Couper' : 'Activer'} « ${f.name} » ?`,
+    body: on ? 'Ses écrans et ses routes disparaissent ; ce qu’elle a produit est gardé.' : undefined,
+    confirmLabel: on ? 'Couper' : 'Activer',
+  }).then(ok => {
+    if (!ok) return
     setBusy(true); setError(''); setWarnings([])
     api.admin.switchFeature(f.key, !on)
       .then(r => { setWarnings(r.warnings ?? []); onSwitched(r.feature); refreshFeatures(true) })
       .catch(e => setError(e.message))
       .finally(() => setBusy(false))
-  }
+  })
   return (
     <div className="card" id={f.key} style={{ marginBottom: 16, scrollMarginTop: 16 }}>
       <h2 className="card-title">{f.name} <span className={'badge ' + TONE[f.state]}>{f.state}</span></h2>
@@ -74,7 +80,7 @@ export default function OptionalFeatures() {
   // NAV-07 : « Réglages et mesure » de l'Assistance mène à la carte de la fonctionnalité (`#clé`).
   const { hash } = useLocation()
   useEffect(() => { if (list && hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView?.({ block: 'start' }) }, [list, hash])
-  if (!list) return error ? <div className="error">{error}</div> : <p>Vérification des conteneurs…</p>
+  if (!list) return error ? <Notice tone="error">{error}</Notice> : <p>Vérification des conteneurs…</p>
   const replace = v => setList(l => l.map(x => (x.key === v.key ? v : x)))
   return (
     <>

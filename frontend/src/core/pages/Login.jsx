@@ -4,6 +4,7 @@ import { api, setUser } from '../../api'
 import { refreshFeatures } from '../features'
 import { BrandMark, IconIncident, IconConfig, IconCode, IconConsole } from '../components/icons'
 import { SOURCE_URL, LICENSE_LABEL } from '../about'
+import Notice from '../components/Notice'
 
 // Ce que l'outil permet de faire, pas la liste de ses menus. Chaque bloc
 // renvoie à une fonctionnalité existante (docs/reference/regles-metier.md) ;
@@ -89,7 +90,7 @@ export default function Login() {
             <h2>Connexion</h2>
             <p className="muted small">Avec votre compte Active Directory.</p>
           </div>
-          {error && <div className="error">{error}</div>}
+          {error && <Notice tone="error">{error}</Notice>}
           <div className="field">
             <label htmlFor="username">Identifiant</label>
             <input id="username" value={username} onChange={e => setUsername(e.target.value)}

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { api, getUser } from '../../api'
 import { dateTimeFr } from '../fields'
+import Notice from './Notice'
+import { confirmAction } from './ConfirmDialog'
 
 /**
  * Fil de commentaires d'un enregistrement (SOC-24). Une note de travail ne se lit et ne
@@ -19,14 +21,14 @@ export default function Comments({ type, id }) {
 
   const send = () => api.comments.create({ type, id, visibility: note ? 'Note' : 'Public', body })
     .then(() => { setBody(''); setError(''); load() }).catch(e => setError(e.message))
-  const remove = (c) => window.confirm('Retirer ce commentaire ?')
-    && api.comments.remove(c.id).then(load).catch(e => setError(e.message))
+  const remove = (c) => confirmAction({ title: 'Retirer ce commentaire ?', confirmLabel: 'Retirer', danger: true })
+    .then(ok => ok && api.comments.remove(c.id).then(load).catch(e => setError(e.message)))
 
-  if (!data) return error ? <div className="error">{error}</div> : <p>Chargement…</p>
+  if (!data) return error ? <Notice tone="error">{error}</Notice> : <p>Chargement…</p>
   return (
     <div className="card">
       <h3 style={{ color: 'var(--navy)', marginBottom: 10 }}>Commentaires ({data.comments.length})</h3>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       {data.comments.length === 0 && <p className="muted" style={{ marginBottom: 12 }}>Aucun commentaire pour l'instant.</p>}
       <ul className="comments">
         {data.comments.map(c => (

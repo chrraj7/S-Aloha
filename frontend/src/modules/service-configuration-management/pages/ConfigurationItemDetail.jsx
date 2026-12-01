@@ -9,6 +9,7 @@ import { ciConfig, RELATION_TYPES } from '../config'
 import { Sources, StagingBadge } from '../components/Discovery'
 import { useFeatures } from '../../../core/features'
 import Proposals from '../../../core/components/Proposals'
+import Notice from '../../../core/components/Notice'
 
 /** Dépendances du CI : relations sortantes (ce CI → autre) et entrantes (autre → ce CI). */
 function Relations({ ci, onChanged }) {
@@ -26,7 +27,7 @@ function Relations({ ci, onChanged }) {
   return (
     <div className="card">
       <h3 style={{ color: 'var(--navy)', marginBottom: 10 }}>Relations ({rows.length})</h3>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       {rows.length > 0 && (
         <table style={{ marginBottom: 12 }}>
           <tbody>{rows.map(r => {
@@ -78,7 +79,7 @@ function Impact({ ci }) {
   return (
     <div className="card" style={{ marginTop: 16 }}>
       <h3 style={{ color: 'var(--navy)', marginBottom: 10 }}>Impact</h3>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       {impact && (
         <>
           <div className="row2">
@@ -126,7 +127,7 @@ export function Attributes({ ci, onSaved }) {
   return (
     <div className="card" style={{ marginTop: 16 }} aria-label="Attributs">
       <h3 className="card-title">Attributs ({ci.ciType})</h3>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       {f ? <>
         <div className="row3">{defined.map(a => (
           <div className="field" key={a.key}><label htmlFor={'attr-' + a.key}>{a.label}</label>
@@ -159,7 +160,7 @@ export function Verification({ ci, onSaved }) {
   return (
     <div className="card" style={{ marginTop: 16 }}>
       <h3 style={{ color: 'var(--navy)', marginBottom: 6 }}>Vérification</h3>
-      {msg && <div className="error" style={msg.ok ? { background: 'var(--blue-soft)', color: 'var(--navy)' } : undefined}>{msg.text}</div>}
+      <Notice msg={msg} />
       <p style={{ fontSize: 13, marginBottom: 10 }}>
         {ci.lastVerifiedAt ? `Vérifiée le ${dateFr(ci.lastVerifiedAt)} par ${ci.lastVerifiedBy}.` : 'Jamais vérifiée.'}
         {' '}Un CI en service non vérifié depuis 12 mois est signalé à son propriétaire.</p>
