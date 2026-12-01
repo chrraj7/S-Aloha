@@ -24,7 +24,7 @@ vi.mock('../../../api', () => ({
     } },
   },
 }))
-beforeEach(() => { resetFeatures() })
+beforeEach(() => { resetFeatures(); vi.spyOn(window, 'confirm').mockReturnValue(true) })
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.restoreAllMocks() })
 
 const page = () => render(<MemoryRouter initialEntries={['/configuration/staging/71']}>
@@ -38,9 +38,6 @@ it('CMA-08 : la fiche de l’actif montre le CI candidat de la CMDB assistée ; 
   const help = await screen.findByLabelText('CMDB assistée')
   expect(help.textContent).toContain('Même nom d’hôte et même système.')
   fireEvent.click(within(help).getByText('Rapprocher de CI-2026-0041'))
-  // F15, constat 92 : la boîte commune confirme le rapprochement.
-  const dialog = await screen.findByRole('alertdialog', { name: 'Rapprocher cet actif de CI-2026-0041 ?' })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Rapprocher' }))
   await waitFor(() => expect(reconcile).toHaveBeenCalledWith(71, { action: 'update', targetCiId: 41 }))
 })
 

@@ -100,7 +100,7 @@ it('constat 22 : « Rapprocher les correspondances sûres » ne prend que les ra
   expect(reconcile.mock.calls).toEqual([[1, { action: 'update', targetCiId: 31 }], [2, { action: 'update', targetCiId: 32 }]])
 })
 
-it('constats 22, 92 : « Ignorer la sélection » passe par la boîte commune ; annuler n’ignore rien', async () => {
+it('constat 22 : « Ignorer la sélection » se confirme ; refuser n’ignore rien', async () => {
   render_('/configuration/staging')
   fireEvent.click(await screen.findByLabelText('Choisir srv-4'))
   fireEvent.click(screen.getByLabelText('Choisir srv-5'))
@@ -108,15 +108,13 @@ it('constats 22, 92 : « Ignorer la sélection » passe par la boîte commune ; 
   expect(within(bar).getByText('2 sélectionné(s)')).toBeTruthy()
   // Une sélection sans correspondance sûre : rien à rapprocher par lot.
   expect(within(bar).getByRole('button', { name: 'Rapprocher les correspondances sûres (0)' }).disabled).toBe(true)
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
   fireEvent.click(within(bar).getByRole('button', { name: 'Ignorer la sélection' }))
-  let dialog = await screen.findByRole('alertdialog', { name: 'Ignorer 2 actif(s) ?' })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }))
-  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  expect(confirm.mock.calls[0][0]).toBe('Ignorer 2 actif(s) ? Ils sortent de la file, et se rétablissent depuis la vue Ignorés.')
   expect(ignore).not.toHaveBeenCalled()
   fireEvent.click(within(bar).getByRole('button', { name: 'Ignorer la sélection' }))
-  dialog = await screen.findByRole('alertdialog', { name: 'Ignorer 2 actif(s) ?' })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Ignorer' }))
   await waitFor(() => expect(ignore.mock.calls).toEqual([[4], [5]]))
+  confirm.mockRestore()
 })
 
 it('constat 67 : « Actif suivant → » ouvre le premier autre actif de la file à traiter', async () => {
