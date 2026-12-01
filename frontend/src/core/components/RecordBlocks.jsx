@@ -72,6 +72,12 @@ export default function RecordBlocks({ config, record, editable, isManager, onSa
       .then(ok => ok && then())
     : then())
   const change = patch => { setEdited(prev => ({ ...prev, ...patch })); setF(prev => ({ ...prev, ...patch })) }
+  // Constat 39 : une action d'encadré recharge la fiche pendant la saisie d'un bloc ; les champs
+  // saisis gardent leur valeur, les autres prennent celle de l'enregistrement rechargé.
+  useEffect(() => {
+    if (editing !== null) setF({ ...toForm(config.fields, record), status: record.status, ...edited })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [record])
   // `focus = { key }` : ouvrir le bloc du champ et y placer le curseur (rubrique manquante d'une déclaration).
   const blocks = blocksOf(config)
   useEffect(() => {

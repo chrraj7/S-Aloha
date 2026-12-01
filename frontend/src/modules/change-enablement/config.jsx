@@ -46,7 +46,6 @@ export const changeConfig = {
       placeholder: 'Obligatoire pour rejeter : communiqué au demandeur.' },
   ],
   // F15, étape 6 : fiche cible.
-  readView: true,
   blocks: [
     { title: 'Description', fields: ['title', 'description'] },
     { title: 'Évaluation', fields: ['changeType', 'risk', 'serviceId', 'implementationPlan', 'backoutPlan'] },

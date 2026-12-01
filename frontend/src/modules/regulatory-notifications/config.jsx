@@ -96,7 +96,6 @@ export const declarationConfig = {
   ],
   meta: r => [`${r.regime} · ${r.authority}`, `Prise de connaissance le ${dateTimeFr(r.awareAt)}`],
   // F15, étape 6 : fiche cible (constats 63 à 66).
-  readView: true,
   stepLabel: (from, to) => ({
     'À déclarer': 'Confirmer : à déclarer', 'Alerte précoce envoyée': 'Marquer l’alerte précoce envoyée',
     'Notification envoyée': 'Marquer la notification envoyée', 'Rapport final envoyé': 'Marquer le rapport final envoyé',

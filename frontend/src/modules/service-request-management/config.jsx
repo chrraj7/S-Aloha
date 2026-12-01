@@ -46,7 +46,6 @@ export const requestConfig = {
   suggestOnTyping: true,
   linkHint: 'Service du catalogue concerné, changement standard déclenché…',
   // F15, étape 6 : fiche cible.
-  readView: true,
   blocks: [
     { title: 'Demande', fields: ['title', 'requestedItem', 'serviceId', 'requestedFor', 'description'] },
     { title: 'Traitement', fields: ['ownerId', 'dueDate'] },

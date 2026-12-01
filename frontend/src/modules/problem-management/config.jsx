@@ -49,7 +49,6 @@ export const problemConfig = {
   badges: r => <span className={'badge ' + r.priority}>{r.priority}</span>,
   meta: r => [r.resolvedAt && `Résolu le ${dateFr(r.resolvedAt)}`, r.closureCode && `Clôture : ${r.closureCode}`,
     r.ownerDisplayName && `Gestionnaire : ${r.ownerDisplayName}`],
-  readView: true,
   blocks: [
     { title: 'Description', fields: ['title', 'description'] },
     { title: 'Classification', fields: ['impact', 'urgency', 'category', 'source', 'affectedService', 'serviceId'] },

@@ -54,7 +54,6 @@ export const IconSun = (p) => <Svg size={15} {...p}><circle cx="12" cy="12" r="4
 export const IconMoon = (p) => <Svg size={15} {...p}><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" /></Svg>
 export const IconPreferences = (p) => <Svg size={15} {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6" /></Svg>
 export const IconCode = (p) => <Svg size={15} {...p}><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16" /></Svg>
-export const IconRail = (p) => <Svg size={15} {...p}><rect x="3.5" y="4.5" width="17" height="15" /><path d="M9 4.5v15M15.5 10 13.5 12l2 2" /></Svg>
 
 // Entrées de Paramétrage et d'Administration : une icône par page, jamais
 // une icône commune à toute la section (on ne distinguerait plus les entrées
@@ -75,7 +74,6 @@ export const IconDuplicates = (p) => <Svg {...p}><rect x="8.5" y="8.5" width="12
 
 // Sections entières, dans le rail (une icône par section, menu volant des entrées).
 export const IconSettings = (p) => <Svg {...p}><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></Svg>
-export const IconAdmin = (p) => <Svg {...p}><rect x="3" y="4" width="18" height="12" /><path d="M8 20h8M12 16v4M7 8h4M7 11h7" /></Svg>
 
 // Navigation en espaces (ADR-0027) : rail, palette, épinglés et récents.
 export const IconSearch = (p) => <Svg {...p}><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></Svg>

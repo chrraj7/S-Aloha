@@ -59,7 +59,6 @@ export const incidentConfig = {
       when: (f, r) => !!f.reopenReason || (RESOLVED.includes(r?.status) && !RESOLVED.includes(f.status)) },
   ],
   // F15, étape 6 : fiche cible — en-tête d'action, informations en lecture par blocs.
-  readView: true,
   blocks: [
     { title: 'Description', fields: ['title', 'description'] },
     { title: 'Classification', fields: ['impact', 'urgency', 'category', 'affectedService', 'serviceId', 'channel'] },
