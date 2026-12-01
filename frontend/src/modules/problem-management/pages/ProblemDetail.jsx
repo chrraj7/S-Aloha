@@ -1,41 +1,20 @@
 import React, { useEffect, useId, useState } from 'react'
-import { noteVisit } from '../../../core/navMemory'
-import { useParams, Link, useNavigate } from 'react-router-dom'
-import { api, getUser } from '../../../api'
+import { Link, useNavigate } from 'react-router-dom'
+import { api } from '../../../api'
 import FiveWhys from '../components/FiveWhys'
 import Ishikawa from '../components/Ishikawa'
 import FtaTree from '../components/FtaTree'
 import RaciEditor from '../../../core/components/RaciEditor'
-import LinkedItems from '../../../core/components/LinkedItems'
 import SimilarCases from '../../../core/components/SimilarCases'
-import useTransitions from '../../../core/useTransitions'
-import StatusField, { forceOptions } from '../../../core/components/StatusField'
-import History from '../../../core/components/History'
-import Comments from '../../../core/components/Comments'
 import DeleteDialog from '../../../core/components/DeleteDialog'
-import RecordForm from '../../../core/components/RecordForm'
-import { ownerField } from '../../../core/fields'
-import usePerimeters, { perimeterName } from '../../../core/usePerimeters'
-import useServices from '../../../core/useServices'
-import ServiceSelect from '../../../core/components/ServiceSelect'
-import CategoryInput from '../../../core/components/CategoryInput'
-import useCategories from '../../../core/useCategories'
+import RecordDetail from '../../../core/components/RecordDetail'
+import { useServiceConfig } from '../../../core/useServices'
+import { useCategoryConfig } from '../../../core/useCategories'
+import useManagerOn from '../../../core/useManagerOn'
 import Notice from '../../../core/components/Notice'
+import { problemConfig } from '../config'
 
-const STATUSES = ['Nouveau', 'En analyse', 'Erreur connue', 'Résolu', 'Clos']
-/** Codes de clôture (PRB-13) selon le statut d'origine ; une transition forcée les admet tous. */
-const CLOSURE_CODES = ['Corrigé', 'Erreur connue acceptée', 'Doublon', 'Non retenu']
-const CLOSURE_FROM = { 'Résolu': ['Corrigé'], 'Erreur connue': ['Erreur connue acceptée'], Nouveau: ['Doublon', 'Non retenu'] }
-/** Libellés des champs au journal d'audit (SOC-20). */
-const LABELS = {
-  title: 'Titre', description: 'Description', impact: 'Impact', urgency: 'Urgence', priority: 'Priorité',
-  category: 'Catégorie', affectedService: 'Service affecté', knownErrorWorkaround: 'Contournement',
-  rootCause: 'Cause racine', closureCode: 'Code de clôture', ownerDisplayName: 'Gestionnaire du problème',
-  reopenReason: 'Motif de réouverture'
-}
-const OWNER = ownerField('Gestionnaire du problème')
 const METHODS = { FIVE_WHYS: '5 Pourquoi', ISHIKAWA: 'Ishikawa (6M)', FTA: 'Arbre des défaillances (FTA)' }
-const badge = s => s.replace(/[ é]/g, m => (m === ' ' ? '' : 'e'))
 
 /**
  * PRB-30, KB-12 : une erreur connue se documente dans la base de connaissances.
@@ -109,148 +88,28 @@ export function ProblemChange({ p }) {
   )
 }
 
+/**
+ * Fiche d'un problème (F15, constat 53) : la fiche commune, avec ses onglets propres (analyse de
+ * cause racine, actions correctives), l'article d'erreur connue et le correctif sous les
+ * informations, les cas similaires dans la colonne de contexte.
+ */
 export default function ProblemDetail() {
-  const { id } = useParams()
-  const [p, setP] = useState(null)
-  const [tab, setTab] = useState('infos')
-  const [error, setError] = useState('')
-  const perimeters = usePerimeters()
-
-  const load = () => api.problems.get(id).then(setP).catch(e => setError(e.message))
-  // Une autre fiche (lien suivi depuis l'onglet Liens) s'ouvre sur ses Informations.
-  useEffect(() => { setTab('infos'); load() }, [id])
-  // NAV-06 : la fiche ouverte passe en tête des récents de l'espace Pilotage.
-  useEffect(() => { if (p) noteVisit({ href: `/problems/${p.id}`, reference: p.reference, title: p.title }) }, [p?.id])
-  if (error) return <Notice tone="error">{error}</Notice>
-  if (!p) return <p>Chargement…</p>
-  // PER-06 : qualifier le problème revient au gestionnaire de son périmètre (le rôle AD tant que la liste manque).
-  const here = perimeters.find(x => x.id === p.perimeterId)?.role
-  const isManager = ['Admin', 'Manager'].includes(here ?? getUser()?.role)
-
+  const config = useCategoryConfig(useServiceConfig(problemConfig), 'problem')
+  if (!config) return <p>Chargement…</p>
   return (
-    <>
-      <p style={{ marginBottom: 8 }}><Link to="/problems">← Problèmes</Link></p>
-      <h1 className="page-title">{p.reference} — {p.title}</h1>
-      <p className="page-sub">
-        <span className={'badge ' + badge(p.status)}>{p.status}</span>{' '}
-        <span className={'badge ' + p.priority}>{p.priority}</span>{' '}
-        Déclaré par {p.createdByDisplayName} le {new Date(p.createdAt).toLocaleDateString('fr-FR')}
-        {p.resolvedAt && <> · Résolu le {new Date(p.resolvedAt).toLocaleDateString('fr-FR')}</>}
-        {p.closureCode && <> · Clôture : {p.closureCode}</>}
-        {p.ownerDisplayName && <> · Gestionnaire : {p.ownerDisplayName}</>}
-        {perimeters.length > 1 && <> · Périmètre : {perimeterName(perimeters, p.perimeterId)}</>}
-      </p>
-
-      {/* Onglets communs des fiches (docs/reference/frontend.md § Navigation
-          cible) : Informations → propres à la pratique → Liens. */}
-      <div className="tabs" role="tablist">
-        {[['infos', 'Informations'], ['rca', 'Analyse de cause racine'],
-          ['actions', `Actions correctives (${p.actions.length})`], ['links', 'Liens'], ['comments', 'Commentaires'], ['history', 'Historique']]
-          .map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k}
-            className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
-      </div>
-
-      {tab === 'infos' && <><Infos p={p} isManager={isManager} onSaved={load} /><KnownErrorArticle p={p} /><ProblemChange p={p} /><SimilarCases type="problem" id={p.id} /></>}
-      {tab === 'rca' && <Rca p={p} isManager={isManager} onSaved={load} />}
-      {tab === 'actions' && <ActionsTab p={p} isManager={isManager} onSaved={load} />}
-      {tab === 'comments' && <Comments type="problem" id={p.id} />}
-      {tab === 'history' && <History type="problem" id={p.id} labels={LABELS} refreshKey={p.updatedAt} />}
-      {tab === 'links' && <LinkedItems type="problem" id={p.id}
-        hint="Incidents à l'origine, changement qui corrige, article d'erreur connue…" />}
-    </>
+    <RecordDetail config={config}
+      tab={r => [
+        { label: 'Analyse de cause racine', render: (p, reload) => <Rca p={p} onSaved={reload} /> },
+        { label: `Actions correctives (${r.actions.length})`, render: (p, reload) => <ActionsTab p={p} onSaved={reload} /> },
+      ]}
+      aside={r => <SimilarCases type="problem" id={r.id} />}>
+      {r => <><KnownErrorArticle p={r} /><ProblemChange p={r} /></>}
+    </RecordDetail>
   )
 }
 
-function Infos({ p, isManager, onSaved }) {
-  const fid = useId() // libellés associés à leurs champs (accessibilité)
-  const graph = useTransitions(api.problems.transitions)
-  const services = useServices() ?? []
-  const categories = useCategories('problem')
-  const [reason, setReason] = useState('')
-  const [f, setF] = useState({
-    title: p.title, description: p.description, status: p.status, impact: p.impact,
-    urgency: p.urgency, category: p.category, affectedService: p.affectedService, serviceId: p.serviceId ?? '',
-    knownErrorWorkaround: p.knownErrorWorkaround || '', rootCause: p.rootCause || '',
-    closureCode: p.closureCode || '', reopenReason: p.reopenReason || '', source: p.source || 'Réactif',
-    ownerType: p.ownerType || '', ownerId: p.ownerId || '', ownerDisplayName: p.ownerDisplayName || ''
-  })
-  const [msg, setMsg] = useState('')
-  const [deleting, setDeleting] = useState(null)   // SOC-14 : aperçu de la suppression (Admin)
-  const nav = useNavigate()
-  const set = k => e => setF({ ...f, [k]: e.target.value })
-  const force = forceOptions(graph, p.status, f.status, reason)
-  // PRB-21 : le gestionnaire du problème est le responsable du socle ; vide, l'API
-  // désigne le gestionnaire qui enregistre.
-  const save = () => api.problems.update(p.id, { ...f, serviceId: f.serviceId ? Number(f.serviceId) : null, ownerType: f.ownerType || null, ownerId: f.ownerId || null,
-    ownerDisplayName: f.ownerDisplayName || null }, force)
-    .then(() => { setMsg('Modifications enregistrées.'); onSaved() })
-    .catch(e => setMsg(e.message))
-
-  return (
-    <div className="card">
-      <Notice tone="ok">{msg}</Notice>
-      <div className="field"><label htmlFor={fid + '-1'}>Titre</label>
-        <input id={fid + '-1'} value={f.title} onChange={set('title')} disabled={!isManager} /></div>
-      <div className="field"><label htmlFor={fid + '-2'}>Description</label>
-        <textarea id={fid + '-2'} rows={4} value={f.description} onChange={set('description')} disabled={!isManager} /></div>
-      <div className="row3">
-        <div><StatusField statuses={STATUSES.map(value => ({ value }))} current={p.status} value={f.status}
-          onChange={status => setF({ ...f, status })} graph={graph} isManager={isManager}
-          isAdmin={getUser()?.role === 'Admin'} disabled={!isManager} reason={reason} onReason={setReason} /></div>
-        <div className="field"><label htmlFor={fid + '-3'}>Impact</label>
-          <select id={fid + '-3'} value={f.impact} onChange={set('impact')} disabled={!isManager}>
-            <option>Faible</option><option>Moyen</option><option>Élevé</option></select></div>
-        <div className="field"><label htmlFor={fid + '-4'}>Urgence</label>
-          <select id={fid + '-4'} value={f.urgency} onChange={set('urgency')} disabled={!isManager}>
-            <option>Faible</option><option>Moyenne</option><option>Élevée</option></select></div>
-      </div>
-      <div className="row2">
-        <div className="field"><label htmlFor={fid + '-5'}>Catégorie</label>
-          <CategoryInput id={fid + '-5'} categories={categories} value={f.category} onChange={set('category')} disabled={!isManager} /></div>
-        <div className="field"><label htmlFor={fid + '-6'}>Source</label>
-          <select id={fid + '-6'} value={f.source} onChange={set('source')} disabled={!isManager} aria-label="Source">
-            <option value="Réactif">Réactif — issu d’incidents</option>
-            <option value="Proactif">Proactif — tendance, analyse de risque</option>
-          </select></div>
-        <div className="field"><label htmlFor={fid + '-7'}>Service affecté</label>
-          <ServiceSelect id={fid + '-7'} services={services} value={f.serviceId} onChange={set('serviceId')} disabled={!isManager}
-            legacy={!p.serviceId && p.affectedService} /></div>
-      </div>
-      <RecordForm fields={[OWNER]} form={f} onChange={patch => setF(prev => ({ ...prev, ...patch }))} disabled={!isManager} />
-      <div className="field"><label htmlFor={fid + '-8'}>Contournement (erreur connue)</label>
-        <textarea id={fid + '-8'} rows={2} value={f.knownErrorWorkaround} onChange={set('knownErrorWorkaround')} disabled={!isManager}
-          placeholder="Solution de contournement documentée si le problème devient une erreur connue." /></div>
-      <div className="field"><label htmlFor={fid + '-9'}>Cause racine validée</label>
-        <textarea id={fid + '-9'} rows={2} value={f.rootCause} onChange={set('rootCause')} disabled={!isManager}
-          placeholder="Renseignée à l'issue de l'analyse. Obligatoire pour résoudre." /></div>
-      {/* PRB-10 : rouvrir un problème résolu ou clos exige un motif ; il reste affiché jusqu'à la résolution suivante. */}
-      {((['Résolu', 'Clos'].includes(p.status) && f.status === 'En analyse') || p.reopenReason) && (
-        <div className="field"><label htmlFor={fid + '-10'}>Motif de réouverture{p.reopenReason ? '' : ' *'}</label>
-          <textarea id={fid + '-10'} rows={2} value={f.reopenReason} onChange={set('reopenReason')} disabled={!isManager}
-            placeholder="Récidive constatée, correctif inefficace…" /></div>
-      )}
-      {f.status === 'Clos' && (
-        <div className="field" style={{ maxWidth: 300 }}><label htmlFor={fid + '-11'}>Code de clôture *</label>
-          <select id={fid + '-11'} value={f.closureCode} onChange={set('closureCode')} disabled={!isManager}>
-            <option value="">—</option>
-            {(p.status === 'Clos' ? CLOSURE_CODES : CLOSURE_FROM[p.status] ?? CLOSURE_CODES)
-              .map(c => <option key={c}>{c}</option>)}
-          </select></div>
-      )}
-      <div className="actions">
-        {isManager
-          ? <button className="btn" onClick={save} disabled={force && !reason.trim()}>Enregistrer</button>
-          : <p style={{ color: 'var(--muted)', fontSize: 13 }}>Seuls les gestionnaires de problèmes peuvent modifier ces informations.</p>}
-        {getUser()?.role === 'Admin' && <button className="btn danger" style={{ marginLeft: 'auto' }}
-          onClick={() => api.problems.deletion(p.id).then(setDeleting).catch(e => setMsg(e.message))}>Supprimer</button>}
-      </div>
-      {deleting && <DeleteDialog reference={deleting.reference} title={deleting.title} impacts={deleting.impacts}
-        onConfirm={() => api.problems.remove(p.id).then(() => nav('/problems'))} onClose={() => setDeleting(null)} />}
-    </div>
-  )
-}
-
-function Rca({ p, isManager, onSaved }) {
+function Rca({ p, onSaved }) {
+  const isManager = useManagerOn(p.perimeterId)
   const [current, setCurrent] = useState(p.analyses[p.analyses.length - 1] || null)
   // Initialisation paresseuse : passée en valeur, l'expression était
   // réévaluée à CHAQUE rendu, et une analyse qu'on démarre (sans dataJson)
@@ -317,7 +176,8 @@ function Rca({ p, isManager, onSaved }) {
   )
 }
 
-function ActionsTab({ p, isManager, onSaved }) {
+function ActionsTab({ p, onSaved }) {
+  const isManager = useManagerOn(p.perimeterId)
   const fid = useId() // libellés associés à leurs champs (accessibilité)
   const nav = useNavigate()
   const [deleting, setDeleting] = useState(null)

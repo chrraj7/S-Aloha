@@ -96,13 +96,15 @@ function PersonInput({ fd, form, onChange, disabled, id: inputId }) {
   )
 }
 
-function Field({ fd, form, onChange, disabled }) {
+function Field({ fd, form, onChange, disabled, record }) {
   // Constat 46 (audit du 2026-11-30) : le libellé désigne son contrôle, l'obligation et l'aide y sont reliées.
   const id = useId()
   const hint = hintOf(fd, form)
   const required = isRequired(fd, form)
   const a11y = { id, 'aria-required': required || undefined, 'aria-describedby': hint ? id + '-aide' : undefined }
   const v = form[fd.key]
+  // `options(form, record)` : choix qui dépendent de l'enregistrement (codes de clôture d'un problème selon son statut).
+  const options = typeof fd.options === 'function' ? fd.options(form, record) : fd.options
   const set = e => onChange({ [fd.key]: fd.type === 'checkbox' ? e.target.checked : e.target.value })
   let input
   switch (fd.type) {
@@ -113,9 +115,9 @@ function Field({ fd, form, onChange, disabled }) {
       input = (
         <select {...a11y} value={v} onChange={set} disabled={disabled}>
           {!fd.required && <option value="">—</option>}
-          {fd.keepUnknown && v !== '' && !fd.options.some(o => (typeof o === 'object' ? o.value : o) === v)
+          {fd.keepUnknown && v !== '' && !options.some(o => (typeof o === 'object' ? o.value : o) === v)
             && <option value={v}>{fd.keepUnknown(v)}</option>}
-          {fd.options.map(o => typeof o === 'object'
+          {options.map(o => typeof o === 'object'
             ? <option key={o.value} value={o.value}>{o.label}</option>
             : <option key={o}>{o}</option>)}
         </select>)
@@ -154,7 +156,8 @@ export default function RecordForm({ fields, form, onChange, disabled, creating,
       {fields.filter(fd => !(creating && fd.create === false) && !(!creating && fd.onlyCreate) && applies(fd, form, record)).map(fd =>
         fd.type === 'heading'
           ? <h4 key={fd.key} className="form-heading">{fd.label}{fd.hint && <small>{fd.hint}</small>}</h4>
-          : <Field key={fd.key} fd={fd} form={form} onChange={onChange} disabled={disabled || fd.readOnly || (managerOnly(fd, form) && !isManager)} />)}
+          : <Field key={fd.key} fd={fd} form={form} onChange={onChange} record={record}
+            disabled={disabled || fd.readOnly || (managerOnly(fd, form) && !isManager)} />)}
     </div>
   )
 }
