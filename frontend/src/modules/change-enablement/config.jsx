@@ -9,6 +9,9 @@ export const changeStatuses = [
   { value: 'Planifié', tone: 'progress' }, { value: 'Mis en œuvre', tone: 'done' }, { value: 'Clos', tone: 'closed' },
 ]
 
+/** Statuts de la mise en œuvre : dates réelles et résultat (CHG-14). */
+const DONE = ['Mis en œuvre', 'Clos']
+
 export const changeConfig = {
   title: 'Changements',
   sub: 'Évaluer les risques, autoriser et planifier les changements pour qu\'ils réussissent (ITIL).',
@@ -20,25 +23,41 @@ export const changeConfig = {
     titleField('Titre', 'Ex. : Migration du serveur de fichiers vers le nouveau stockage'),
     { key: 'changeType', label: 'Type', type: 'select', options: ['Standard', 'Normal', 'Urgent'], required: true, default: 'Normal' },
     { key: 'risk', label: 'Risque', type: 'select', options: ['Faible', 'Moyen', 'Élevé'], required: true, default: 'Moyen' },
-    { key: 'plannedStart', label: 'Début planifié', type: 'datetime' },
-    { key: 'plannedEnd', label: 'Fin planifiée', type: 'datetime' },
+    { key: 'plannedStart', label: 'Début planifié', type: 'datetime', requiredIn: ['Planifié'] },
+    { key: 'plannedEnd', label: 'Fin planifiée', type: 'datetime', requiredIn: ['Planifié'] },
     ownerField('Responsable du changement'),
     descriptionField('Justification et périmètre'),
     { key: 'implementationPlan', label: 'Plan de mise en œuvre', type: 'textarea', rows: 3 },
     { key: 'backoutPlan', label: 'Plan de retour arrière', type: 'textarea', rows: 3 },
     // CHG-14 : dates réelles (début exigé pour Mis en œuvre, fin pour Clos).
-    { key: 'actualStart', label: 'Début réel', type: 'datetime', create: false },
-    { key: 'actualEnd', label: 'Fin réelle', type: 'datetime', create: false },
-    { key: 'outcome', label: 'Résultat', type: 'select', options: ['Réussi', 'Échoué'], create: false },
+    { key: 'actualStart', label: 'Début réel', type: 'datetime', create: false, requiredIn: ['Mis en œuvre'],
+      when: f => DONE.includes(f.status) || !!f.actualStart },
+    { key: 'actualEnd', label: 'Fin réelle', type: 'datetime', create: false, requiredIn: ['Clos'], when: f => DONE.includes(f.status) || !!f.actualEnd },
+    { key: 'outcome', label: 'Résultat', type: 'select', options: ['Réussi', 'Échoué'], create: false, when: f => DONE.includes(f.status) || !!f.outcome },
     // CHG-15 : exigée avant de clore un changement urgent ou échoué.
-    { key: 'pirNotes', label: 'Revue post-implémentation', type: 'textarea', rows: 3, create: false,
+    { key: 'pirNotes', label: 'Revue post-implémentation', type: 'textarea', rows: 3, create: false, requiredIn: ['Clos'],
+      when: f => !!f.pirNotes || (f.status === 'Clos' && (f.changeType === 'Urgent' || f.outcome === 'Échoué')),
       placeholder: 'Ce qui s\'est passé, causes, enseignements. Obligatoire pour clore un changement urgent ou échoué.' },
     // CHG-22 : exigé de l'autorité qui autorise un changement en conflit de calendrier.
     { key: 'conflictComment', label: 'Commentaire sur le conflit de calendrier', type: 'textarea', rows: 2, create: false, managerOnly: true,
       placeholder: 'Obligatoire pour autoriser un changement en conflit : pourquoi le conflit est acceptable, ou comment il sera géré.' },
-    { key: 'rejectionReason', label: 'Motif de rejet', type: 'textarea', rows: 2, create: false,
+    { key: 'rejectionReason', label: 'Motif de rejet', type: 'textarea', rows: 2, create: false, requiredIn: ['Rejeté'],
+      when: f => f.status === 'Rejeté' || !!f.rejectionReason,
       placeholder: 'Obligatoire pour rejeter : communiqué au demandeur.' },
   ],
+  // F15, étape 6 : fiche cible.
+  readView: true,
+  blocks: [
+    { title: 'Description', fields: ['title', 'description'] },
+    { title: 'Évaluation', fields: ['changeType', 'risk', 'serviceId', 'implementationPlan', 'backoutPlan'] },
+    { title: 'Planification', fields: ['ownerId', 'plannedStart', 'plannedEnd'] },
+    { title: 'Mise en œuvre', fields: ['actualStart', 'actualEnd', 'outcome', 'pirNotes'] },
+    { title: 'Décisions', fields: ['conflictComment', 'rejectionReason'] },
+  ],
+  stepLabel: (from, to) => ({
+    Demandé: 'Renvoyer en demande', Évalué: 'Évaluer', Autorisé: 'Autoriser', Rejeté: 'Rejeter', Planifié: 'Planifier',
+    'Mis en œuvre': 'Marquer mis en œuvre', Clos: 'Clore',
+  }[to]),
   columns: [
     { h: 'Type', v: r => r.changeType },
     { h: 'Risque', v: r => r.risk },

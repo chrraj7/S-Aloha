@@ -26,6 +26,8 @@ const money = (v) => (v === null || v === undefined ? '—' : Number(v).toLocale
 // Gestion de projet : la méthode active des composants, et les composants
 // décident des onglets de la fiche (docs/reference/processus/gestion-de-projet.md).
 export const projectConfig = {
+  // F15, constat 58 : l’équipe vient pour le tableau ou le backlog : la fiche s'ouvre sur cet onglet.
+  defaultTab: ['Tableau', 'Backlog'],
   title: 'Projets',
   sub: 'Suivi des projets selon leur méthode : Scrum, Kanban, cycle en V, PRINCE2 ou hybride.',
   api: api.projects, basePath: '/projects', linkType: 'project',

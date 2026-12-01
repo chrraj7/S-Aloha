@@ -62,7 +62,7 @@ export const incidentConfig = {
   readView: true,
   blocks: [
     { title: 'Description', fields: ['title', 'description'] },
-    { title: 'Classification', fields: ['impact', 'urgency', 'category', 'affectedService', 'channel'] },
+    { title: 'Classification', fields: ['impact', 'urgency', 'category', 'affectedService', 'serviceId', 'channel'] },
     { title: 'Personnes', fields: ['callerId', 'ownerId', 'escalationReason'] },
     { title: 'Gravité et sécurité', fields: ['isMajor', 'isSecurity'] },
     { title: 'Résolution', fields: ['resolution', 'resolutionCode', 'onHoldReason', 'reopenReason'] },
