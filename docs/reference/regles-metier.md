@@ -60,9 +60,11 @@ Chaque rôle dispose de sa propre console (page d'accueil « Ma console »), **o
 |---|---|---|
 | **Urgent** | Mes actions en retard (échéance dépassée) | Tous |
 | | Incidents majeurs en cours (ni Résolu ni Clos) | Manager, Admin |
-| | Incidents dont le SLA est en risque ou dépassé (INC-24) : les miens ; ceux des périmètres gérés | Tous ; Manager, Admin |
+| | Incidents dont le SLA est en risque ou dépassé (INC-24) : les miens ; ceux des périmètres gérés, hors des miens (un incident n'est compté qu'une fois) | Tous ; Manager, Admin |
+| | Pannes probables du tri assisté ([TRI-07](tri-assiste-des-tickets.md)), ouvertes, des périmètres gérés : une ligne par panne (« 4 incidents ouverts sur Messagerie », depuis quand), qui mène au parent proposé ; le tri assisté activé | Manager, Admin |
 | **Décisions** | Décisions en attente : changements Demandé/Évalué, demandes Soumise, améliorations Proposée | Manager, Admin |
 | | Problèmes à qualifier (statut Nouveau) | Manager, Admin |
+| | Propositions de la CMDB assistée à décider ([CMA-03](cmdb-assistee.md#3-règles)), par tâche (renommer, normaliser, relier…), des périmètres gérés ; la fonctionnalité activée | Manager, Admin |
 | **Relances** | Actions en retard toutes équipes, changements à relancer (CHG-30, CHG-31), demandes et projets en retard (à relancer) | Manager, Admin |
 | | Erreurs connues sans action corrective | Manager, Admin |
 | | Demandes en retard (REQ-30) | Manager, Admin |
@@ -83,6 +85,8 @@ d'administration propre reste à définir (A1, § 9).
 Les **indicateurs de volumétrie** (totaux problèmes/actions/analyses, déclarants distincts, dernière activité) ne relèvent pas de l'action : ils sont sur la page **Reporting**, accessible à tous les rôles.
 
 La composition des blocs est décidée **côté serveur** (`GET /api/console`) à partir du rôle porté par le jeton : un client ne peut pas obtenir un bloc qui ne correspond pas à son rôle.
+
+La page de la console demande des **listes plafonnées** (`limit`, 1 à 50) : chaque liste ne garde que ses premières lignes et son total est rendu à part (`totals`, sous le nom de la liste ; « mes actions » en retard et en cours séparément) ; les tuiles comptent les totaux. Sans `limit`, la réponse est entière : le serveur MCP et l'application mobile la lisent ainsi (chantier F15, constat 2).
 
 Les blocs **à venir** propres à chaque pratique (SLA en risque, demandes en retard,
 changements sans revue post-implémentation…) sont décrits au § 8 de chaque document de

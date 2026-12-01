@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +14,7 @@ using SAloha.Api.Modules.IncidentManagement;
 using SAloha.Api.Modules.KnowledgeManagement;
 using SAloha.Api.Modules.ProblemManagement;
 using SAloha.Api.Modules.ProjectManagement;
+using SAloha.Api.Modules.ServiceConfigurationManagement;
 using SAloha.Api.Modules.ServiceLevelManagement;
 using SAloha.Api.Modules.ServiceRequestManagement;
 
@@ -27,9 +30,11 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access) : Contro
     /// Console adaptée au rôle : User = mon activité, Manager/Admin = pilotage du processus.
     /// PER-09 : mon activité se limite à mes périmètres, le pilotage aux périmètres dont je
     /// suis gestionnaire ; l'Admin voit tout et peut filtrer par périmètre (<c>perimeter</c>).
+    /// F15, constat 2 : <c>limit</c> (1 à 50) réduit chaque liste à ses premières lignes et rend leur
+    /// total dans <c>totals</c> ; sans lui, la réponse est entière (serveur MCP, application mobile).
     /// </summary>
     [HttpGet]
-    public async Task<IActionResult> Get([FromQuery] int? perimeter)
+    public async Task<IActionResult> Get([FromQuery] int? perimeter, [FromQuery] int? limit, [FromServices] IFeatureGate features)
     {
         var scope = await access.GetAsync();
         var all = scope.Global && perimeter is null;
@@ -123,6 +128,8 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access) : Contro
         var mySla = slaOpen.Where(x => x.i.OwnerId != null && (x.i.OwnerType == "Group"
                 ? groups.Contains(x.i.OwnerId.ToLower()) : x.i.OwnerId.ToLower() == meKey))
             .Select(x => new Item("incident", x.i.Id, x.i.Reference, x.i.Title, x.State)).ToList();
+        // F15, constat 4 : un incident déjà dans « mes incidents » n'est pas recompté dans ceux des périmètres gérés.
+        var mySlaIds = mySla.Select(x => x.Id).ToHashSet();
 
         // CHG-30, CHG-31 : changements à relancer — les miens (responsable).
         var followUps = (await db.Changes.AsNoTracking()
@@ -305,7 +312,51 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access) : Contro
                 Unknown = staged.Count(a => !a.InDirectory && a.MatchedCiId == null),
             };
 
-            management = new { Staging = staging, ToQualify = toQualify, InAnalysisNoRootCause = inAnalysisNoRootCause,
+            // TRI-07, F15 constat 1 : pannes probables ouvertes des périmètres gérés, le tri assisté activé (« Urgent ») ;
+            // une ligne mène au parent proposé (le plus ancien incident du groupe, ou son parent, INC-16).
+            var outages = new List<Item>();
+            if (await features.IsEnabledAsync(FeatureCatalog.AssistedTriage, HttpContext.RequestAborted))
+            {
+                var open = await db.ProbableOutages.AsNoTracking().Include(o => o.Members)
+                    .Where(o => o.ClosedAt == null && (all || managed.Contains(o.PerimeterId))).OrderBy(o => o.CreatedAt).ToListAsync();
+                var memberIds = open.SelectMany(o => o.Members.Select(m => m.IncidentId)).Distinct().ToList();
+                var members = await db.Incidents.AsNoTracking()
+                    .Where(i => memberIds.Contains(i.Id) && InternalOutagesController.Open.Contains(i.Status))
+                    .Select(i => new { i.Id, i.Reference, i.CreatedAt, i.ParentId }).ToListAsync();
+                var parentIds = members.Where(i => i.ParentId != null).Select(i => i.ParentId!.Value).Distinct().ToList();
+                var parents = await db.Incidents.AsNoTracking().Where(i => parentIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Reference);
+                var serviceIds = open.Where(o => o.ServiceId != null).Select(o => o.ServiceId!.Value).Distinct().ToList();
+                var services = await db.Services.AsNoTracking().Where(x => serviceIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Title);
+                foreach (var o in open)
+                {
+                    var group = members.Where(i => o.Members.Any(m => m.IncidentId == i.Id)).OrderBy(i => i.CreatedAt).ThenBy(i => i.Id).ToList();
+                    if (group.Count < ProbableOutage.MinMembers) continue;
+                    var first = group[0];
+                    var parentId = first.ParentId ?? first.Id;
+                    var parentRef = first.ParentId is int pid && parents.TryGetValue(pid, out var r) ? r : first.Reference;
+                    var on = o.ServiceId is int sid && services.TryGetValue(sid, out var title) ? title : "un même service";
+                    outages.Add(new Item("incident", parentId, parentRef, $"{group.Count} incidents ouverts sur {on}",
+                        $"Panne probable depuis {Elapsed(now - first.CreatedAt)}"));
+                }
+            }
+
+            // CMA-03, F15 constat 1 : propositions de la CMDB assistée à décider, par tâche (« Décisions »), la
+            // fonctionnalité activée ; même file que GET /api/assisted-cmdb/proposals.
+            object? assistedCmdb = null;
+            if (await features.IsEnabledAsync(FeatureCatalog.AssistedCmdb, HttpContext.RequestAborted))
+            {
+                var byField = await db.Proposals.AsNoTracking()
+                    .Where(x => x.Feature == FeatureCatalog.AssistedCmdb && x.TargetType == "ci" && x.Status == Proposal.Open
+                                && (all || managed.Contains(x.PerimeterId)) && db.ConfigurationItems.Any(c => c.Id == x.TargetId))
+                    .GroupBy(x => x.Field).Select(g => new { Field = g.Key, Count = g.Count() }).ToListAsync();
+                var tasks = byField.GroupBy(f => AssistedCmdbProposalsController.TaskOfField.GetValueOrDefault(f.Field, ""))
+                    .Where(g => g.Key != "")
+                    .Select(g => new { Task = g.Key, Label = AssistedCmdbTasks.Labels.GetValueOrDefault(g.Key, g.Key), Count = g.Sum(x => x.Count) })
+                    .OrderByDescending(t => t.Count).ToList();
+                if (tasks.Count > 0) assistedCmdb = new { Total = tasks.Sum(t => t.Count), Tasks = tasks };
+            }
+
+            management = new { Staging = staging, ProbableOutages = outages, AssistedCmdb = assistedCmdb, ToQualify = toQualify, InAnalysisNoRootCause = inAnalysisNoRootCause,
                                KnownErrorsNoAction = knownErrorsNoAction, OverdueActions = overdue,
                                MajorIncidents = majorIncidents, Decisions = decisions, ReviewsDue = reviewsDue,
                                OverdueRequests = overdueRequests, Regulatory = regulatory, ExpiringAgreements = expiringAgreements,
@@ -329,14 +380,52 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access) : Contro
                                // CFG-15 : CI à vérifier des périmètres gérés.
                                CisToVerify = toVerify.Where(x => all || managed.Contains(x.c.PerimeterId)).Select(x => x.Item).ToList(),
                                // INC-24 : incidents en risque ou hors délai des périmètres gérés.
-                               SlaIncidents = slaOpen.Where(x => all || managed.Contains(x.i.PerimeterId))
+                               SlaIncidents = slaOpen.Where(x => (all || managed.Contains(x.i.PerimeterId)) && !mySlaIds.Contains(x.i.Id))
                                    .Select(x => new Item("incident", x.i.Id, x.i.Reference, x.i.Title, x.State)).ToList() };
         }
 
-        return Ok(new { Role = role, Username = me, MyProblems = myProblems, MyActions = myActions,
+        var body = new { Role = role, Username = me, MyProblems = myProblems, MyActions = myActions,
                         MyAssignments = myAssignments, MySlaIncidents = mySla, MyProjectAlerts = myProjectAlerts,
                         MyChangeFollowUps = myFollowUps, MyIncidentFollowUps = myHeldLong, MyUnhelpfulArticles = myUnhelpful, MyFollowUpChecks = myFollowUpChecks,
-                        MyCisToVerify = myToVerify, Management = management });
+                        MyCisToVerify = myToVerify, Management = management };
+        return limit is > 0 ? Ok(Capped(body, Math.Min(limit.Value, 50))) : Ok(body);
+    }
+
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+
+    /// <summary>
+    /// F15, constat 2 : chaque liste (bloc personnel et pilotage) réduite à ses <paramref name="limit"/>
+    /// premières lignes, son total dans <c>totals</c> sous le même nom. « Mes actions » mêle les actions
+    /// en retard (« Urgent ») et les autres (« Mon travail ») : chaque part garde ses premières lignes et
+    /// son total (<c>myActionsOverdue</c>, <c>myActionsOpen</c>).
+    /// </summary>
+    public static JsonObject Capped(object body, int limit)
+    {
+        var root = JsonSerializer.SerializeToNode(body, Web)!.AsObject();
+        var totals = new JsonObject();
+        void Cap(JsonObject o)
+        {
+            foreach (var (name, value) in o.ToList())
+            {
+                if (value is not JsonArray list) continue;
+                totals[name] = list.Count;
+                if (name == "myActions")
+                {
+                    var late = list.Where(a => a?["overdue"]?.GetValue<bool>() == true).ToList();
+                    var rest = list.Where(a => a?["overdue"]?.GetValue<bool>() != true).ToList();
+                    totals["myActionsOverdue"] = late.Count;
+                    totals["myActionsOpen"] = rest.Count;
+                    var kept = late.Take(limit).Concat(rest.Take(limit)).Select(a => a?.DeepClone()).ToArray();
+                    o[name] = new JsonArray(kept);
+                    continue;
+                }
+                while (list.Count > limit) list.RemoveAt(list.Count - 1);
+            }
+        }
+        Cap(root);
+        if (root["management"] is JsonObject management) Cap(management);
+        root["totals"] = totals;
+        return root;
     }
 
     /// <summary>
