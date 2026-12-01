@@ -6,6 +6,8 @@ export const ARTICLE_TYPES = ['Solution', 'Procédure', 'Erreur connue', 'FAQ']
 // Gestion des connaissances (ITIL) : maintenir et améliorer l'usage
 // efficace, efficient et pratique de l'information et des connaissances.
 export const knowledgeConfig = {
+  // F15, constat 70 : on vient lire un article : la fiche s'ouvre sur cet onglet.
+  defaultTab: 'Lecture',
   title: 'Connaissances',
   sub: 'Solutions, procédures, erreurs connues et FAQ : capitaliser pour résoudre plus vite et former (ITIL).',
   api: api.knowledge, basePath: '/knowledge', linkType: 'article',

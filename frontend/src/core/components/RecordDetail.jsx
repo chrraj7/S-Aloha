@@ -160,7 +160,7 @@ function Editor({ config, record, onSaved }) {
  * Fiche cible (F15, étape 6), pratique par pratique, `config.readView` : en-tête d'action
  * (étapes en boutons nommés, « ⋯ Plus »), ce qui presse sous l'en-tête, informations en lecture
  * par blocs avec « Modifier » par bloc (`config.blocks`), colonne de contexte. Sans lui, le
- * formulaire d'édition. `config.defaultTab` : libellé de l'onglet propre ouvert d'abord
+ * formulaire d'édition. `config.defaultTab` : libellé (ou liste de libellés, par préférence) de l'onglet propre ouvert d'abord
  * (Lecture d'un article, Questionnaire d'une évaluation, Tableau d'un projet ; constats 41, 58,
  * 60, 70).
  */
@@ -204,8 +204,9 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
   const tabs = [['infos', 'Informations'], ...practice.map((t, i) => ['practice-' + i, t.label]),
     config.linkType && ['links', 'Liens'], config.linkType && ['comments', 'Commentaires'], config.linkType && ['attachments', 'Pièces jointes'],
     config.linkType && ['history', 'Historique']].filter(Boolean)
-  const defaultTab = config.defaultTab && practice.findIndex(t => t.label === config.defaultTab)
-  const current = chosen ?? (defaultTab >= 0 && defaultTab !== false ? 'practice-' + defaultTab : 'infos')
+  // Le premier des onglets préférés que la fiche a (un projet sans tableau s'ouvre sur son backlog).
+  const defaultTab = [].concat(config.defaultTab ?? []).map(l => practice.findIndex(t => t.label === l)).find(i => i >= 0)
+  const current = chosen ?? (defaultTab !== undefined ? 'practice-' + defaultTab : 'infos')
   const target = !!config.readView
   // SOC-15 : un enregistrement terminé se modifie par un gestionnaire ; un User peut seulement le rouvrir.
   const finished = !!graph && (CLOSED.includes(r.status) || (graph[r.status] ?? []).length === 0)
