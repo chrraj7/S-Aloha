@@ -22,7 +22,9 @@ vi.mock('../../api', () => ({
 }))
 
 const { default: RecordDetail } = await import('./RecordDetail')
-const { incidentConfig } = await import('../../modules/incident-management/config')
+const { incidentConfig: real } = await import('../../modules/incident-management/config')
+// Le formulaire d'édition reste la fiche d'une pratique sans `readView` ; la fiche cible (étape 6) a ses propres tests.
+const incidentConfig = { ...real, readView: false }
 
 const base = { id: 9, reference: 'INC-2026-0009', title: 'VPN injoignable', description: '', impact: 'Moyen', urgency: 'Moyenne',
   ownerType: 'User', ownerId: 'gest', ownerDisplayName: 'Gestionnaire', perimeterId: 1, createdByDisplayName: 'U',
