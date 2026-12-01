@@ -43,6 +43,7 @@ export function display(fd, record) {
   if (fd.type === 'date') return dateFr(v)
   if (fd.type === 'datetime') return dateTimeFr(v)
   if (fd.type === 'select') {
+    if (typeof fd.options === 'function') return String(v)
     const o = fd.options.find(x => (typeof x === 'object' ? String(x.value) === String(v) : x === v))
     return o ? (typeof o === 'object' ? o.label : o) : (fd.keepUnknown?.(v) ?? String(v))
   }
