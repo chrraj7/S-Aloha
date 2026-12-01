@@ -134,7 +134,7 @@ function Field({ fd, form, onChange, disabled }) {
     default: input = <input {...a11y} value={v} onChange={set} disabled={disabled} placeholder={fd.placeholder} />
   }
   return (
-    <div className={'field' + (fd.full || fd.type === 'textarea' ? ' full' : '')}>
+    <div className={'field' + (fd.full || fd.type === 'textarea' ? ' full' : '')} data-field={fd.key}>
       <label htmlFor={id}>{fd.label}{required && ' *'}</label>
       {input}
       {hint && <small className="field-hint" id={id + '-aide'}>{hint}</small>}

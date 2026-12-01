@@ -16,7 +16,7 @@ import DeleteDialog from './DeleteDialog'
 import PerimeterSelect from './PerimeterSelect'
 import usePerimeters, { perimeterName } from '../usePerimeters'
 import Notice from './Notice'
-import RecordActions from './RecordActions'
+import RecordActions, { nextSteps } from './RecordActions'
 import RecordBlocks from './RecordBlocks'
 import useManagerOn from '../useManagerOn'
 
@@ -171,6 +171,8 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
   const [version, setVersion] = useState(0)
   const [chosen, setCurrent] = useState(null)
   const [notice, setNotice] = useState(null)
+  const [dialog, setDialog] = useState(null)
+  const [focus, setFocus] = useState(null)
   const graph = useTransitions(config.readView ? config.api.transitions : null)
   const isManager = useManagerOn(r?.perimeterId)
   const perimeters = usePerimeters()
@@ -189,7 +191,7 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
     return () => { live = false }
   }, [r?.id, version, chosen])
   // Une autre fiche (lien suivi depuis l'onglet Liens) s'ouvre sur son onglet par défaut.
-  useEffect(() => { setCurrent(null); setNotice(null); load() }, [id])
+  useEffect(() => { setCurrent(null); setNotice(null); setDialog(null); load() }, [id])
   // NAV-06 : la fiche ouverte passe en tête des récents de l'espace Pilotage.
   useEffect(() => { if (r) noteVisit({ href: `${config.basePath}/${r.id}`, reference: r.reference, title: r.title }) }, [r?.id])
   if (error) return <Notice tone="error">{error}</Notice>
@@ -209,7 +211,15 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
   const finished = !!graph && (CLOSED.includes(r.status) || (graph[r.status] ?? []).length === 0)
   const editable = !(config.managerOnly && !isManager) && !(finished && !isManager)
   const changed = (saved, text, failed) => { setNotice({ ok: !failed, text }); if (!failed) load() }
-  const context = aside?.(r, load)
+  // Pour les encadrés de la fiche cible : ouvrir une étape (frise d'une déclaration), aller à un champ
+  // (rubrique manquante, constat 63).
+  const allowed = target ? nextSteps(config, graph, r, isManager) : []
+  const ui = {
+    can: s => allowed.includes(s),
+    step: s => setDialog({ kind: 'step', target: s }),
+    edit: key => { setCurrent('infos'); setFocus({ key, at: Date.now() }) },
+  }
+  const context = aside?.(r, load, ui)
   return (
     <>
       <p style={{ marginBottom: 8 }}><Link to={config.basePath}>← {config.title}</Link></p>
@@ -221,12 +231,12 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
         {meta.map(m => <React.Fragment key={m}> · {m}</React.Fragment>)}
       </p>
       {target && config.headline?.(r)}
-      {target && <RecordActions config={config} record={r} graph={graph} onChanged={changed} />}
+      {target && <RecordActions config={config} record={r} graph={graph} onChanged={changed} dialog={dialog} setDialog={setDialog} />}
       {target && <Notice msg={notice} />}
       {/* F15, constat 42 : les règles de la pratique, repliées ; on les ouvre au besoin. */}
       {config.help && <details className="record-help"><summary>Règles de la pratique</summary><p>{config.help}</p></details>}
       {/* Fiche cible : ce qui presse sous l'en-tête, avant les onglets (constats 40, 49, 64). */}
-      {target && urgent?.(r, load)}
+      {target && urgent?.(r, load, ui)}
       {target && !editable && finished && <p className="muted small">Enregistrement {r.status.toLowerCase()} : seul un gestionnaire le modifie.</p>}
 
       <div className="tabs" role="tablist">
@@ -240,8 +250,8 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
       {target ? (
         <div hidden={current !== 'infos'} className={context ? 'record-layout has-aside' : 'record-layout'}>
           <div className="record-main">
-            <RecordBlocks key={r.id} config={config} record={r} editable={editable} isManager={isManager} onSaved={load} />
-            {children?.(r, load)}
+            <RecordBlocks key={r.id} config={config} record={r} editable={editable} isManager={isManager} onSaved={load} focus={focus} />
+            {children?.(r, load, ui)}
           </div>
           {context && <aside className="record-aside" aria-label="Contexte">{context}</aside>}
         </div>
