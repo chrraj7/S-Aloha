@@ -198,15 +198,25 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
     /// <summary>Après la création (référence attribuée, enregistré) : éléments dépendants à créer.</summary>
     protected virtual Task OnCreatedAsync(T e) => Task.CompletedTask;
     protected virtual IQueryable<T> Filter(IQueryable<T> q) => q;
+    /// <summary>
+    /// Filtre que la base ne sait pas calculer (état SLA d'un incident) : appliqué en mémoire, avant la
+    /// pagination ; null s'il n'y en a pas pour cette requête.
+    /// </summary>
+    protected virtual Func<T, bool>? MemoryFilter() => null;
     protected virtual IQueryable<T> Search(IQueryable<T> q, string key) =>
         q.Where(x => x.Title.ToLower().Contains(key) || x.Reference.ToLower().Contains(key));
     protected virtual IQueryable<T> WithDetails(IQueryable<T> q) => q;
     /// <summary>Lignes du registre : un module allège ici ses champs volumineux (contenu, plans).</summary>
     protected virtual async Task<IEnumerable<object>> ListItems(IQueryable<T> q) => (await q.ToListAsync()).Select(e => (object)View(e)!);
 
+    /// <summary>
+    /// Registre de la pratique. F15, constat 12 : avec <c>page</c> (et <c>size</c>, 25 par défaut, 200 au
+    /// plus), une page seulement et le total dans l'en-tête <c>X-Total-Count</c> ; le corps reste un
+    /// tableau. Sans <c>page</c>, le registre entier, comme avant (serveur MCP, application mobile).
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] string? status, [FromQuery] string? q, [FromQuery] string? owner,
-        [FromQuery] int? perimeter)
+        [FromQuery] int? perimeter, [FromQuery] int? page, [FromQuery] int? size)
     {
         var query = Filter(await InScopeAsync(db.Set<T>().AsNoTracking()));
         if (perimeter is not null) query = query.Where(x => x.PerimeterId == perimeter);
@@ -229,7 +239,19 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
                 query = query.Where(x => x.OwnerId != null && x.OwnerId.ToLower() == key);
             }
         }
-        return Ok(await ListItems(query.OrderByDescending(x => x.CreatedAt)));
+        var ordered = query.OrderByDescending(x => x.CreatedAt);
+        var take = Math.Clamp(size ?? 25, 1, 200);
+        var skip = (Math.Max(page ?? 1, 1) - 1) * take;
+        if (MemoryFilter() is { } keep)
+        {
+            var rows = (await ordered.ToListAsync()).Where(keep).ToList();
+            if (page is null) return Ok(rows.Select(e => (object)View(e)!));
+            Response.Headers["X-Total-Count"] = rows.Count.ToString();
+            return Ok(rows.Skip(skip).Take(take).Select(e => (object)View(e)!));
+        }
+        if (page is null) return Ok(await ListItems(ordered));
+        Response.Headers["X-Total-Count"] = (await ordered.CountAsync()).ToString();
+        return Ok(await ListItems(ordered.Skip(skip).Take(take)));
     }
 
     /// <summary>Graphe des transitions permises, pour proposer les seuls statuts accessibles.</summary>

@@ -59,6 +59,14 @@ export const MODULES = [
   {
     id: 'incident', label: 'Incidents', description: 'Rétablir le service au plus vite', status: 'active',
     href: '/incidents', routes: ['/incidents'], assisted: 'assisted-ticket-triage',
+    // F15, étape 3 : vues prédéfinies du registre (INC-06, INC-24, INC-12), lues dans l'adresse.
+    pages: [
+      { href: '/incidents', label: 'Registre des incidents', short: 'Registre' },
+      { href: '/incidents?mine=1', label: 'Mes incidents' },
+      { href: '/incidents?' + new URLSearchParams({ status: 'Nouveau' }), label: 'Non pris en charge' },
+      { href: '/incidents?sla=risque', label: 'SLA en risque' },
+      { href: '/incidents?major=1', label: 'Majeurs' },
+    ],
   },
   {
     id: 'request', label: 'Demandes', description: 'Demandes de service utilisateurs', status: 'active',

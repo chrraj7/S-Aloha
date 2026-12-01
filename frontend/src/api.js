@@ -54,6 +54,9 @@ const forced = (opts) => (opts?.force ? `?force=true&reason=${encodeURIComponent
 
 const records = (path) => ({
   list: (params = {}) => request(path + '?' + new URLSearchParams(params)),
+  // F15, constat 12 : une page du registre et le total (en-tête X-Total-Count).
+  page: (params = {}) => request(path + '?' + new URLSearchParams(params), { raw: true })
+    .then(async res => ({ items: await res.json(), total: Number(res.headers.get('X-Total-Count') ?? 0) })),
   get: (id) => request(`${path}/${id}`),
   // `opts.headers` : en-têtes propres à la création (suggestions appliquées à la saisie, TRI-09).
   create: (dto, opts = {}) => request(path, { method: 'POST', body: JSON.stringify(dto), headers: opts.headers }),

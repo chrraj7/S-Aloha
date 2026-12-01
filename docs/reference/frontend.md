@@ -144,6 +144,19 @@ Toutes les routes sauf `/login` passent par `Private` (jeton présent) et sont r
 Un registre commun (`RecordList`) et le registre des problèmes ouvrent leur formulaire de
 création quand l'adresse porte `?nouveau=1` et que l'utilisateur peut créer (NAV-05).
 
+**Registre commun** (chantier F15, étape 3) :
+- filtres, recherche et page vivent dans l'adresse (`status`, `q`, `mine=1`, `page`, filtre
+  propre au module, vue prédéfinie comme `major=1`) : une vue se partage, le retour depuis une
+  fiche la retrouve ; changer un filtre ramène à la première page ;
+- 25 lignes par page avec « 1–25 sur 214 » et « ‹ Précédent », « Suivant › », quand l'API
+  pagine (`records(path).page`, total lu dans `X-Total-Count`) ; sinon la liste entière ;
+- la référence et le titre de chaque ligne sont des liens ; trois lignes de squelette et
+  `aria-busy` pendant le chargement ; champs de la barre libellés, barre en `role="search"` ;
+- le formulaire de création se met en deux colonnes quand la pratique aide à la saisie (cas
+  similaires, suggestions du tri en face des champs), dit ce qui manque (« À renseigner :
+  Titre, Impact. ») au lieu d'un bouton grisé muet ; `config.afterCreate(record, form)` est la
+  suite propre à la pratique (rattacher l'incident créé à son parent, INC-16).
+
 ## Registre des modules
 
 `frontend/src/modules/registry.js` est la **source unique de la navigation**
@@ -289,7 +302,7 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 | Pratique | Sous-entrée | Visible par | Règle | Statut |
 |---|---|---|---|---|
 | [Incidents](processus/gestion-des-incidents.md) | Registre des incidents | Tous | INC-01 | ✅ |
-| | Filtres prédéfinis du registre : mes incidents, non pris en charge, SLA en risque, majeurs | Tous | INC-06, INC-24, INC-12 | ✅ (filtres de base) / 🔜 |
+| | Vues prédéfinies du registre, dans le panneau : mes incidents, non pris en charge, SLA en risque, majeurs | Tous | INC-06, INC-24, INC-12 | ✅ |
 | [Demandes](processus/gestion-des-demandes.md) | Registre des demandes | Tous | REQ-01 | ✅ |
 | | Nouvelle demande **depuis le catalogue** (choix d'un modèle) | Tous | REQ-20 | ✅ |
 | | Catalogue de demandes (modèles) | Tous ; écriture Manager | REQ-20 | ✅ |

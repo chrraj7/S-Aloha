@@ -63,7 +63,7 @@ describe('NAV-02 : une seule entrée active, d’après l’adresse ouverte', ()
   it('le préfixe le plus long l’emporte : une fiche d’actif reste sous le sas', () => {
     expect(active(tree, 'practices', '/configuration/staging/3')).toEqual(['Configuration', 'Sas de staging'])
     expect(active(tree, 'practices', '/configuration/7')).toEqual(['Configuration', 'Registre des CI'])
-    expect(active(tree, 'practices', '/incidents/5')).toEqual(['Incidents', null])
+    expect(active(tree, 'practices', '/incidents/5')).toEqual(['Incidents', 'Registre des incidents'])
   })
 
   it('une adresse à filtre ou à ancre ne vaut que pour elle-même', () => {
@@ -115,5 +115,21 @@ describe('NAV-03, NAV-05 : palette et créations', () => {
     expect(REFERENCE.test('ci-2026-0011')).toBe(true)
     expect(REFERENCE.test('INC-2026')).toBe(false)
     expect(fold('Réglages › Évaluations')).toBe('reglages › evaluations')
+  })
+})
+
+describe('F15, étape 3b (constat 15) : vues prédéfinies du registre des incidents', () => {
+  const tree = navTree('User', new Set())
+  it('le panneau propose mes incidents, non pris en charge, SLA en risque et majeurs', () => {
+    const incidents = space(tree, 'practices').blocks.flatMap((b) => b.entries).find((e) => e.label === 'Incidents')
+    expect(incidents.pages.map((p) => [p.label, p.href])).toEqual(expect.arrayContaining([
+      ['Mes incidents', '/incidents?mine=1'], ['Non pris en charge', '/incidents?status=Nouveau'],
+      ['SLA en risque', '/incidents?sla=risque'], ['Majeurs', '/incidents?major=1'],
+    ]))
+  })
+  it('chaque vue est l’entrée active de son adresse ; une fiche revient au registre', () => {
+    expect(active(tree, 'practices', '/incidents?sla=risque')).toEqual(['Incidents', 'SLA en risque'])
+    expect(active(tree, 'practices', '/incidents?major=1')).toEqual(['Incidents', 'Majeurs'])
+    expect(active(tree, 'practices', '/incidents/5')).toEqual(['Incidents', 'Registre des incidents'])
   })
 })
