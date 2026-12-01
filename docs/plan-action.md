@@ -332,10 +332,18 @@ mention contraire. Estimation d'ensemble : trois à quatre semaines.
 | 6 | **Fiche cible**, pratique par pratique (incident, puis déclaration, demande, changement, les autres ensuite) : en-tête d'action, transitions en boutons nommés dont chacun ouvre une boîte qui ne demande que ses champs, transition forcée de l'Admin dans « Plus », informations en lecture par blocs avec « Modifier » par bloc, colonne de contexte (tri, même panne, cause sous-jacente, cas similaires), ouverture sur l'onglet utile (Lecture, Questionnaire, Tableau) ; déclaration réglementaire avec compte à rebours, frise des étapes légales et « Marquer comme envoyée » avec l'aperçu du contenu figé. La fiche d'un problème rejoint d'abord la fiche commune | 38, 41, 48, 50, 52, 53, 58, 60, 63, 65, 66, 70 | 5 à 8 jours | ✅ 2026-12-01 (toutes les pratiques : étapes en boutons nommés et leurs boîtes, « ⋯ Plus », blocs en lecture, colonne de contexte, onglet utile ; déclaration : temps restant, frise, envoi avec le contenu figé ; problème sur la fiche commune) |
 | 7 | **Captures et mise en avant** : `docs/screenshots` (29 captures) et image de partage refaites, aperçu du README. Les captures du tri assisté et de la CMDB assistée demandent les embeddings et un modèle de langage | — | 1 jour | ✅ 2026-12-01 (29 captures et image de partage prises sur l'environnement d'essai à jour de `main`, les trois fonctionnalités assistées activées ; deux défauts vus en route et corrigés : onglets d'une fiche avec colonne de contexte, suggestions du tri sous les cas similaires, [#469](https://github.com/chrraj7/S-Aloha/pull/469) ; mise en page des fonctionnalités optionnelles signalée par le mainteneur, [#471](https://github.com/chrraj7/S-Aloha/pull/471)) |
 
-**Constats restants**, hors des étapes : 7 à 10 (reporting), 18 à 21 (registre des problèmes,
-actions correctives), 30, 31 (inventaire), 35 à 37, 54, 56, 59, 62, 69, 71, 76, 77 (avec F12),
-80 à 82, 86, 87, 89 à 91, 93. Ils seront ouverts en issues ; les constats de gravité basse font de
-bonnes premières contributions.
+**Constats restants**, hors des étapes, revus le 2026-12-01 sur `main` après l'étape 7 :
+- **ouverts en issues** : reporting, 7 à 9 ([#479](https://github.com/chrraj7/S-Aloha/issues/479)) et 10 ([#472](https://github.com/chrraj7/S-Aloha/issues/472)) ; registre des problèmes et
+  actions correctives, 18 à 21 ([#473](https://github.com/chrraj7/S-Aloha/issues/473)) ; inventaire, 30, 31 ([#480](https://github.com/chrraj7/S-Aloha/issues/480)) ; modèles de changement
+  standard, 36, 37 ([#474](https://github.com/chrraj7/S-Aloha/issues/474)) ; rangement des fiches, 56, 59, 62, 71 ([#475](https://github.com/chrraj7/S-Aloha/issues/475)) ; réglages, 76, 81, 82
+  ([#481](https://github.com/chrraj7/S-Aloha/issues/481)) ; cohérence des statuts, des dates et des styles, 87, 91, 93 ([#482](https://github.com/chrraj7/S-Aloha/issues/482)) ; chargements,
+  89 ([#476](https://github.com/chrraj7/S-Aloha/issues/476)) ; onglets, 90 ([#477](https://github.com/chrraj7/S-Aloha/issues/477)) ; libellés NIS 2 avec F12, 6, 62, 77 ([#478](https://github.com/chrraj7/S-Aloha/issues/478)). Les issues
+  de gravité basse les plus simples portent `good first issue` ;
+- **réglés par les étapes 5 et 6** : 35 (colonnes de gestion du catalogue réservées aux
+  gestionnaires), 54 (fiche du problème en lecture par blocs), 69 et 80 (boîte de confirmation
+  commune) ;
+- **tranché le 2026-12-01** : 86, la page de connexion présente les trois fonctionnalités assistées
+  même coupées : assumé, c'est une page de présentation (mise en avant décidée le 2026-11-23).
 
 #### Règles du chantier
 
