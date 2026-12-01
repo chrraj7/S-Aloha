@@ -706,7 +706,6 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .questionnaire-only input { width: auto; }
 
 /* F15 6 : fiche cible — en-tête d'action, « ⋯ Plus », blocs en lecture, colonne de contexte. */
-.modal.neutral { border-top-color: var(--accent-blue); }
 .record-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 16px; }
 .more-menu { position: relative; }
 .more-menu > summary { list-style: none; cursor: pointer; }
