@@ -123,7 +123,8 @@ function Queue({ version, onDecided }) {
     }
     setErrors(failed)
     setProgress(null)
-    onDecided(); load()
+    // La file se relit par `version`, que `onDecided` fait avancer (avec les analyses).
+    onDecided()
   }
   if (!list) return <p>Chargement…</p>
   const key = ci.trim().toLowerCase()

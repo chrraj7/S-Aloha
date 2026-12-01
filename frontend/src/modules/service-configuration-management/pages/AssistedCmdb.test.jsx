@@ -56,10 +56,13 @@ vi.mock('../../../api', () => ({
 afterEach(() => { cleanup(); vi.clearAllMocks(); settings = { tasks: ALL, maxItems: 500, stagingHelp: true } })
 
 const page = () => render(<MemoryRouter><AssistedCmdb /></MemoryRouter>)
+// F15, étape 4a : la file d'abord ; le lancement s'ouvre à la demande.
+const openLaunch = async () => fireEvent.click(await screen.findByRole('button', { name: 'Lancer une analyse…' }))
 
 it('CMA-12 : seules les tâches que l’Admin propose se lancent, dans la limite qu’il a réglée', async () => {
   settings = { tasks: ['rename', 'reclassify'], maxItems: 120, stagingHelp: true }
   page()
+  await openLaunch()
   expect(await screen.findByText(/120 CI au plus/)).toBeTruthy()
   expect(screen.queryByLabelText('Fusionner')).toBeNull()
   expect(screen.queryByLabelText('Normaliser')).toBeNull()
@@ -71,6 +74,7 @@ it('CMA-12 : seules les tâches que l’Admin propose se lancent, dans la limite
 it('CMA-01 : un gestionnaire lance une analyse avec ses tâches et suit les analyses, motif d’un échec compris', async () => {
   page()
   expect((await screen.findByText('En échec')).closest('tr').textContent).toContain('Pas de réponse du modèle en 120 s.')
+  await openLaunch()
   fireEvent.click(screen.getByLabelText('Reclasser'))
   fireEvent.click(screen.getByText('Lancer l’analyse'))
   await waitFor(() => expect(launch).toHaveBeenCalled())
@@ -91,8 +95,9 @@ it('CMA-03 : la file se décide par sélection ; un refus des règles du CI rest
   expect(apply.mock.calls[1][1]).toBe(2)
   expect(apply.mock.calls[1][2]).toMatchObject({ operatingSystem: 'Windows Server 2019 Standard', title: 'srvpaie1', status: 'En service' })
   expect((await screen.findByRole('alert')).textContent).toContain('Ce nom existe déjà en Production (CFG-17).')
-  fireEvent.change(screen.getByLabelText('Tâche'), { target: { value: 'rename' } })
-  await waitFor(() => expect(proposals).toHaveBeenLastCalledWith({ task: 'rename' }))
+  // Filtre de tâche en pastilles comptées, sur la file déjà chargée.
+  fireEvent.click(screen.getByRole('button', { name: 'Renommer 1' }))
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Renommer 1' }).getAttribute('aria-pressed')).toBe('true'))
   fireEvent.click((await screen.findAllByText('Rejeter'))[0])
   await waitFor(() => expect(reject).toHaveBeenCalledWith(12, 1))
 })

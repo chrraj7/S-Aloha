@@ -1,6 +1,6 @@
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import RecordForm, { toForm, toPayload } from '../../core/components/RecordForm'
 import { ciConfig } from './config'
@@ -24,7 +24,9 @@ vi.mock('../../api', () => ({
     discovery: {
       staging: {
         summary: () => Promise.resolve({ toReconcile: 2, conflicts: 1, unknown: 1, reconciled: 4, ignored: 0 }),
-        list: (...a) => list(...a), get: () => Promise.resolve(asset), reconcile: (...a) => reconcile(...a),
+        // F15, étape 4b : le sas lit une page et son total.
+        page: (...a) => list(...a).then(items => ({ items, total: items.length })),
+        get: () => Promise.resolve(asset), reconcile: (...a) => reconcile(...a),
         ignore: vi.fn(), restore: vi.fn(), remove: vi.fn(),
       },
       jobs: { list: () => Promise.resolve([]), run: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() },
@@ -68,7 +70,7 @@ describe('Sas de staging (CFG-40)', () => {
     expect(screen.getByRole('tab', { name: /À traiter/ }).textContent).toContain('3')
     expect(screen.getByText('CI-2026-0003')).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: /En conflit/ }))
-    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ status: 'En conflit' }))
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ status: 'En conflit', page: 1, size: 25 }))
   })
 
   it('fiche : l’action principale suit la suggestion, et rapproche du CI proposé', async () => {
@@ -79,7 +81,6 @@ describe('Sas de staging (CFG-40)', () => {
       targetCi: { id: 3, reference: 'CI-2026-0003', title: 'srv-a', ciType: 'Serveur', status: 'En service', ipAddress: '10.0.0.9' },
       proposal: { title: 'srv-a', ciType: 'Serveur' },
     }
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     at('/configuration/staging/7', '/configuration/staging/:id', <StagingAsset />)
     const primary = await screen.findByRole('button', { name: 'Rapprocher de CI-2026-0003' })
     expect(primary.className).toBe('btn')
@@ -87,6 +88,9 @@ describe('Sas de staging (CFG-40)', () => {
     // L'écart d'adresse IP est signalé dans la comparaison.
     expect(document.querySelector('tr.diff')).toBeTruthy()
     fireEvent.click(primary)
+    // F15, constat 92 : la boîte de confirmation commune nomme l'action.
+    const dialog = await screen.findByRole('alertdialog', { name: 'Rapprocher cet actif de CI-2026-0003 ?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Rapprocher' }))
     await waitFor(() => expect(reconcile).toHaveBeenCalledWith(7, { action: 'update', targetCiId: 3 }))
   })
 
