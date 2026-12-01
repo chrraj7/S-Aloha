@@ -125,7 +125,7 @@ export function Family({ incident, reload }) {
  * INC-41, INC-42 : qualification réglementaire d'un incident de sécurité par un gestionnaire,
  * et ses déclarations (DRG-01). INC-44 : important au sens NIS 2 → proposé comme incident majeur.
  */
-export function Regulatory({ incident, reload }) {
+export function Regulatory({ incident, config, reload }) {
   const fid = useId() // libellés associés à leurs champs (accessibilité)
   // PER-06 : gestionnaire du périmètre de l'incident, comme l'API (ADR-0014 D4 : le rôle par
   // périmètre prime sur le rôle AD) ; tant que la liste n'est pas chargée, le rôle AD.
@@ -143,9 +143,13 @@ export function Regulatory({ incident, reload }) {
     awareAt: f.awareAt ? new Date(f.awareAt).toISOString() : null,
   }).then(res => {
     setMsg({ ok: true, text: (res.created.length ? `Déclaration(s) créée(s) : ${res.created.join(', ')}.` : 'Qualification enregistrée, aucune déclaration requise.')
-      + (res.proposeMajor ? ' Incident important au sens de NIS 2 : le déclarer incident majeur (case « Incident majeur »).' : '') })
+      + (res.proposeMajor ? ' Incident important au sens de NIS 2 : à déclarer incident majeur.' : '') })
     reload()
   }).catch(e => setMsg({ ok: false, text: e.message }))
+  // F15, constat 52 : l'action, plutôt qu'un renvoi à la case du formulaire (INC-13, INC-44).
+  const declareMajor = () => api.incidents.get(incident.id)
+    .then(p => api.incidents.update(p.id, { ...(config.keep?.(p) ?? {}), ...toPayload(config.fields, { ...toForm(config.fields, p), isMajor: true }), status: p.status }))
+    .then(() => { setMsg({ ok: true, text: 'Incident déclaré majeur.' }); reload() }).catch(e => setMsg({ ok: false, text: e.message }))
   if (!incident.isSecurity) return null
   const ready = f.nis2Important !== '' && f.personalDataBreach !== ''
   return (
@@ -179,6 +183,9 @@ export function Regulatory({ incident, reload }) {
             <small className="field-hint">Point de départ des délais ; par défaut, la déclaration de l’incident.</small></div>
         </div>)}
       {isManager && !incident.qualifiedAt && <button className="btn" onClick={qualify} disabled={!ready}>Qualifier</button>}
+      {isManager && config && incident.nis2Important && !incident.isMajor && (
+        <p className="small"><button className="btn small" onClick={declareMajor}>Déclarer incident majeur</button>{' '}
+          <span className="muted">Important au sens de NIS 2.</span></p>)}
       {declarations?.length > 0 && (
         <div className="table-scroll" style={{ marginTop: 12 }}>
           <table className="compact">
@@ -199,13 +206,16 @@ export default function IncidentDetail() {
   // OPT-04 : le tri coupé, ni bandeau ni encadré.
   const triage = useFeatures().has(TRIAGE)
   if (!config) return <p>Chargement…</p>
-  // F15, constats 40 et 49 : panne probable, suggestions du tri et déclarations au-dessus du formulaire.
-  return <RecordDetail config={config} urgent={(r, reload) => <>
-    {triage && <OutageBanner incident={r} config={config} reload={reload} />}
-    {triage && TRIAGED.includes(r.status) &&
-      <Proposals config={config} record={r} reload={reload} title="Suggestions du tri assisté" reasonPrefix="Tri assisté : " />}
-    <Regulatory incident={r} reload={reload} />
-  </>}>{(r, reload) => <>
-    <Family incident={r} reload={reload} /><OpenProblem incident={r} /><SimilarCases type="incident" id={r.id} />
-  </>}</RecordDetail>
+  // F15, fiche cible : la panne probable sous l'en-tête (constats 40, 49) ; le tri, la même panne, la
+  // cause sous-jacente et les cas similaires dans la colonne de contexte (constat 50) ; la
+  // sécurité et ses déclarations sous les informations.
+  return <RecordDetail config={config}
+    urgent={(r, reload) => triage && <OutageBanner incident={r} config={config} reload={reload} />}
+    aside={(r, reload) => <>
+      {triage && TRIAGED.includes(r.status) &&
+        <Proposals config={config} record={r} reload={reload} title="Suggestions du tri assisté" reasonPrefix="Tri assisté : " />}
+      <Family incident={r} reload={reload} /><OpenProblem incident={r} /><SimilarCases type="incident" id={r.id} />
+    </>}>
+    {(r, reload) => <Regulatory incident={r} config={config} reload={reload} />}
+  </RecordDetail>
 }

@@ -33,7 +33,8 @@ export const incidentConfig = {
     // INC-04, INC-05 : canal de signalement et utilisateur affecté (déclarant métier).
     { key: 'channel', label: 'Canal', type: 'select', options: ['Portail', 'Téléphone', 'Courriel', 'Supervision', 'Sur place'] },
     { key: 'callerId', nameKey: 'callerDisplayName', label: 'Utilisateur affecté', type: 'person' },
-    ownerField('Assigné à'),
+    // INC-06 : la prise en charge (En cours) exige un responsable.
+    { ...ownerField('Assigné à'), requiredIn: ['En cours'] },
     // INC-17 : changer de groupe responsable (escalade fonctionnelle) se motive.
     { key: 'escalationReason', label: 'Motif d’escalade', type: 'textarea', rows: 2, create: false,
       placeholder: 'Obligatoire pour confier l’incident à un autre groupe.',
@@ -54,9 +55,24 @@ export const incidentConfig = {
       when: f => f.status === 'En attente' || !!f.onHoldReason },
     // INC-11 : rouvrir un incident résolu se motive ; le motif reste affiché ensuite.
     { key: 'reopenReason', label: 'Motif de réouverture', type: 'textarea', create: false, rows: 2,
-      placeholder: 'Pourquoi l’incident n’est pas résolu.',
+      placeholder: 'Pourquoi l’incident n’est pas résolu.', requiredIn: ['En cours'],
       when: (f, r) => !!f.reopenReason || (RESOLVED.includes(r?.status) && !RESOLVED.includes(f.status)) },
   ],
+  // F15, étape 6 : fiche cible — en-tête d'action, informations en lecture par blocs.
+  readView: true,
+  blocks: [
+    { title: 'Description', fields: ['title', 'description'] },
+    { title: 'Classification', fields: ['impact', 'urgency', 'category', 'affectedService', 'channel'] },
+    { title: 'Personnes', fields: ['callerId', 'ownerId', 'escalationReason'] },
+    { title: 'Gravité et sécurité', fields: ['isMajor', 'isSecurity'] },
+    { title: 'Résolution', fields: ['resolution', 'resolutionCode', 'onHoldReason', 'reopenReason'] },
+  ],
+  // Constat 38 : une étape porte le nom de ce qu'elle fait, selon d'où l'on part.
+  stepLabel: (from, to) => (to === 'En cours' ? (from === 'En attente' ? 'Reprendre' : RESOLVED.includes(from) ? 'Rouvrir' : 'Prendre en charge')
+    : { 'En attente': 'Mettre en attente', Résolu: 'Résoudre', Clos: 'Clore', Nouveau: 'Remettre à Nouveau' }[to]),
+  // INC-17 : confier l'incident à un autre groupe, motif compris, sans changer de statut.
+  actions: [{ label: 'Escalader…', fields: ['ownerId', 'escalationReason'], when: r => !RESOLVED.includes(r.status),
+    intro: 'Confier l’incident à un autre groupe ou à une autre personne ; le motif est tracé.' }],
   // INC-27 : début constaté, saisi par l'API (supervision) et absent du formulaire ; renvoyé
   // tel quel, sans quoi l'enregistrement de la fiche l'efface et l'incident sort du MTTD.
   keep: r => ({ occurredAt: r.occurredAt }),
