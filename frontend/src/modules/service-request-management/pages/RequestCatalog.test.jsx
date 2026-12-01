@@ -1,6 +1,7 @@
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import RequestCatalog from './RequestCatalog'
 
 const create = vi.fn(() => Promise.resolve({}))
@@ -19,13 +20,17 @@ vi.mock('../../../api', () => ({
 }))
 
 afterEach(() => { cleanup(); create.mockClear(); role = 'Manager' })
+// F15, constats 34, 35 : le catalogue est fait de cartes « Demander » ; son tableau de gestion est derrière « Gérer le catalogue ».
+const renderCatalog = () => render(<MemoryRouter><RequestCatalog /></MemoryRouter>)
 
 describe('Catalogue de demandes (REQ-20)', () => {
   it('liste les modèles et en crée un', async () => {
-    render(<RequestCatalog />)
-    expect(await screen.findByText('Clavier')).toBeTruthy()
-    expect(screen.getByText('Pré-approuvé')).toBeTruthy()
-    expect(screen.getByText('Désactivé')).toBeTruthy()
+    renderCatalog()
+    fireEvent.click(await screen.findByRole('button', { name: 'Gérer le catalogue' }))
+    const table = screen.getByRole('table')
+    expect(within(table).getByText('Clavier')).toBeTruthy()
+    expect(within(table).getByText('Pré-approuvé')).toBeTruthy()
+    expect(within(table).getByText('Désactivé')).toBeTruthy()
     fireEvent.click(screen.getByText('+ Nouveau modèle'))
     fireEvent.change(screen.getByLabelText('Objet demandé *'), { target: { value: 'Accès VPN' } })
     fireEvent.change(screen.getByLabelText('Délai cible (heures de service)'), { target: { value: '8' } })
@@ -36,8 +41,9 @@ describe('Catalogue de demandes (REQ-20)', () => {
 
   it('un utilisateur consulte sans modifier', async () => {
     role = 'User'
-    render(<RequestCatalog />)
+    renderCatalog()
     expect(await screen.findByText('Clavier')).toBeTruthy()
     expect(screen.queryByText('+ Nouveau modèle')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Gérer le catalogue' })).toBeNull()
   })
 })
