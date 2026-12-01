@@ -35,6 +35,9 @@ frontend/
     │   │   ├── RecordList.jsx    # registre d'un processus : filtres, création, tableau
     │   │   ├── RecordDetail.jsx  # fiche : en-tête, éditeur, contenu propre, éléments liés
     │   │   ├── RecordForm.jsx    # formulaire décrit par des champs ; conversions API ↔ formulaire
+    │   │   ├── Notice.jsx        # message de retour commun : erreur annoncée (role="alert"), réussite, avertissement, information
+    │   │   ├── ConfirmDialog.jsx # boîte de confirmation commune ; confirmAction() rend une promesse
+    │   │   ├── CopyButton.jsx    # « Copier » qui confirme, repli sans presse-papiers
     │   │   ├── StatusBadge.jsx   # badge de statut selon la tonalité déclarée
     │   │   ├── Comments.jsx      # fil de commentaires d'une fiche, public ou note de travail (SOC-24)
     │   │   ├── PerimeterSelect.jsx # choix du périmètre (création, déplacement), masqué avec un seul périmètre ; core/usePerimeters.js
@@ -372,7 +375,7 @@ Section de l'espace Réglages, ouverte à **tous**.
 | Entrée | Contenu | Règle | Statut |
 |---|---|---|---|
 | Préférences (`/preferences`) | Notifications par courriel : aucun, immédiat, résumé quotidien | [SOC-22](regles-metier.md#8-notifications) | ✅ |
-| Jetons d'accès (`/preferences/tokens`), le serveur MCP activé ; pastille « Assisté » | Créer (nom, durée), lister, révoquer ; adresse du serveur à copier | [MCP-03](serveur-mcp.md) | ✅ |
+| Jetons d'accès (`/preferences/tokens`), le serveur MCP activé ; pastille « Assisté » | Mise en route en trois étapes (créer, configurer avec un exemple prérempli, vérifier par la dernière utilisation), lister, révoquer ; « Copier » qui confirme. « Mes préférences » présente l'accès de l'assistant dans une carte | [MCP-03](serveur-mcp.md) | ✅ |
 
 ### Paramétrage
 
@@ -480,6 +483,13 @@ Langage visuel à jetons, en CSS natif sans Tailwind
 **version 2** : sombre par défaut, surfaces en couches, nouvel emblème
 ([ADR-0021](../decisions/adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md)). Tout est
 dans `frontend/src/styles.css`.
+
+**Messages et confirmations** (chantier F15, étape 5b) : un message de retour passe par `Notice`
+— une erreur en rouge, annoncée tout de suite (`role="alert"`) ; une réussite, un avertissement
+ou une information sans couper la lecture (`role="status"`). Une action à confirmer passe par
+`confirmAction({ title, body, confirmLabel, danger })`, jamais par `window.confirm` : le titre
+nomme l'action, le focus va sur « Annuler », Échap ferme ; liseré rouge pour une action
+destructrice, bleu sinon. Une suppression qui emporte d'autres éléments garde `DeleteDialog`.
 
 ### Jetons
 

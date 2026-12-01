@@ -47,7 +47,7 @@ sequenceDiagram
 
 | Endroit | Contenu | Statut |
 |---|---|---|
-| Réglages › Mon compte › **Jetons d'accès** (`/preferences/tokens` ; aussi Assistance › Serveur MCP ; tous les rôles, si la fonctionnalité est activée) | Créer (nom, durée : 7, 30 ou 90 jours), voir la liste (nom, création, expiration, dernière utilisation), révoquer ; adresse du serveur à copier ; le jeton n'est montré qu'une fois, juste après sa création (`AccessTokens`) | ✅ |
+| Réglages › Mon compte › **Jetons d'accès** (`/preferences/tokens` ; aussi Assistance › Serveur MCP ; tous les rôles, si la fonctionnalité est activée) | Mise en route en trois étapes : créer un jeton (nom, durée : 7, 30 ou 90 jours), configurer l'assistant avec un exemple prérempli (bloc `mcpServers`, adresse et en-tête `Authorization`, le jeton tant qu'il est affiché), vérifier par la dernière utilisation ; ce que l'assistant pourra lire (les six outils, en mots) ; « Copier » qui confirme ; liste des jetons et révocation confirmée ; le jeton n'est montré qu'une fois, juste après sa création (`AccessTokens`) | ✅ |
 | Administration › Fonctionnalités optionnelles › Serveur MCP | État du conteneur, tous les jetons actifs (compte, nom, expiration, dernière utilisation ; jamais le jeton), révocation | ✅ (jetons, la fonctionnalité activée ; état du conteneur : carte commune des fonctionnalités) |
 
 ## 4. API
