@@ -27,7 +27,7 @@ export function CiImport({ onDone }) {
       <textarea rows={6} aria-label="Contenu CSV" value={csv} onChange={e => { setCsv(e.target.value); setResult(null) }} style={{ marginTop: 8 }} />
       <button className="btn ghost" onClick={() => run(true)} disabled={busy || !csv.trim()}>Contrôler</button>{' '}
       <button className="btn" onClick={() => run(false)} disabled={busy || !csv.trim()}>Importer</button>
-      {result && <div className={result.ok ? 'notice ok' : 'error'} role="status" style={{ marginTop: 12 }}>{result.message}
+      {result && <div className={result.ok ? 'notice ok' : 'error'} role={result.ok ? 'status' : 'alert'} style={{ marginTop: 12 }}>{result.message}
         {result.errors?.length > 0 && <ul className="small">{result.errors.map(e => <li key={e.line}>Ligne {e.line}{e.name && ` (${e.name})`} : {e.message}</li>)}</ul>}
       </div>}
     </details>

@@ -7,6 +7,8 @@ import usePerimeters, { perimeterName } from '../../../core/usePerimeters'
 import useManagesPerimeter from '../../../core/useManagesPerimeter'
 import { useFeatures } from '../../../core/features'
 import { JOB_TONES, SOURCE_LABELS } from '../config'
+import Notice from '../../../core/components/Notice'
+import { confirmAction } from '../../../core/components/ConfirmDialog'
 
 const SSH_HELP = 'Inventaire en lecture seule, sans sudo : système, constructeur, logiciels installés, services actifs, ports en écoute, connexions établies (flux proposés). '
   + 'La clé d’hôte est retenue au premier contact ; si elle change, l’hôte est refusé jusqu’à acceptation par l’Admin.'
@@ -141,8 +143,8 @@ function Jobs({ isAdmin }) {
   }, [jobs])
 
   const run = j => api.discovery.jobs.run(j.id).then(load).catch(e => setError(e.message))
-  const remove = j => window.confirm(`Supprimer la tâche « ${j.name} » ? Les actifs déjà découverts restent dans le sas.`)
-    && api.discovery.jobs.remove(j.id).then(load).catch(e => setError(e.message))
+  const remove = j => confirmAction({ title: `Supprimer la tâche « ${j.name} » ?`, body: 'Les actifs déjà découverts restent dans le sas.', confirmLabel: 'Supprimer', danger: true })
+    .then(ok => ok && api.discovery.jobs.remove(j.id).then(load).catch(e => setError(e.message)))
   const saved = () => { setEditing(null); load() }
 
   return (
@@ -288,9 +290,9 @@ function Credentials() {
   const [error, setError] = useState('')
   const load = () => api.discovery.credentials.list().then(setData).catch(e => setError(e.message))
   useEffect(() => { load() }, [])
-  const remove = c => window.confirm(`Supprimer « ${c.name} » du coffre ?`)
-    && api.discovery.credentials.remove(c.id).then(load).catch(e => setError(e.message))
-  if (!data) return error ? <div className="error">{error}</div> : <p>Chargement…</p>
+  const remove = c => confirmAction({ title: `Supprimer « ${c.name} » du coffre ?`, confirmLabel: 'Supprimer', danger: true })
+    .then(ok => ok && api.discovery.credentials.remove(c.id).then(load).catch(e => setError(e.message)))
+  if (!data) return error ? <Notice tone="error">{error}</Notice> : <p>Chargement…</p>
   return (
     <>
       {error && <div className="error" role="alert">{error}</div>}
@@ -334,8 +336,8 @@ function EndOfLife({ canEdit }) {
   useEffect(() => { load() }, [])
   const add = () => api.discovery.endOfLife.create({ ...f, endOfSupport: f.endOfSupport || null })
     .then(() => { setF({ product: '', endOfSupport: '', notes: '' }); setError(''); load() }).catch(e => setError(e.message))
-  const remove = r => window.confirm(`Retirer la fin de support de « ${r.product} » ?`)
-    && api.discovery.endOfLife.remove(r.id).then(load).catch(e => setError(e.message))
+  const remove = r => confirmAction({ title: `Retirer la fin de support de « ${r.product} » ?`, confirmLabel: 'Retirer' })
+    .then(ok => ok && api.discovery.endOfLife.remove(r.id).then(load).catch(e => setError(e.message)))
   const today = new Date().toISOString().slice(0, 10)
   return (
     <>
@@ -381,12 +383,12 @@ function SshHostKeys({ isAdmin }) {
   const [error, setError] = useState('')
   const load = () => api.discovery.sshHostKeys.list().then(setKeys).catch(e => setError(e.message))
   useEffect(() => { load() }, [])
-  const accept = k => window.confirm(k.protocol === 'tls'
-    ? `Accepter le nouveau certificat de ${k.host} ? Vérifier d’abord son empreinte SHA-256 sur l’hyperviseur.`
-    : `Accepter la nouvelle clé de ${k.host} ? Vérifier d’abord son empreinte sur le serveur (ssh-keygen -lf).`)
-    && api.discovery.sshHostKeys.accept(k.id).then(load).catch(e => setError(e.message))
-  const forget = k => window.confirm(`Oublier ${k.host} ? Sa prochaine clé sera retenue sans contrôle.`)
-    && api.discovery.sshHostKeys.forget(k.id).then(load).catch(e => setError(e.message))
+  const accept = k => confirmAction(k.protocol === 'tls'
+    ? { title: `Accepter le nouveau certificat de ${k.host} ?`, body: 'Vérifiez d’abord son empreinte SHA-256 sur l’hyperviseur.', confirmLabel: 'Accepter' }
+    : { title: `Accepter la nouvelle clé de ${k.host} ?`, body: 'Vérifiez d’abord son empreinte sur le serveur (ssh-keygen -lf).', confirmLabel: 'Accepter' })
+    .then(ok => ok && api.discovery.sshHostKeys.accept(k.id).then(load).catch(e => setError(e.message)))
+  const forget = k => confirmAction({ title: `Oublier ${k.host} ?`, body: 'Sa prochaine clé sera retenue sans contrôle.', confirmLabel: 'Oublier', danger: true })
+    .then(ok => ok && api.discovery.sshHostKeys.forget(k.id).then(load).catch(e => setError(e.message)))
   return (
     <>
       <p className="muted small" style={{ marginBottom: 12 }}>

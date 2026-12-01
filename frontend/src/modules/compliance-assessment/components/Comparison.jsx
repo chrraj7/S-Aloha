@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import { dateFr } from '../../../core/fields'
+import Notice from '../../../core/components/Notice'
 
 const pct = p => (p === null || p === undefined ? '—' : `${p.toLocaleString('fr-FR')} %`)
 const delta = d => (d === null || d === undefined ? '—' : `${d > 0 ? '+' : ''}${d.toLocaleString('fr-FR')}`)
@@ -42,7 +43,7 @@ export default function Comparison({ assessment }) {
     api.assessments.compare(assessment.id, otherId).then(setC).catch(e => setError(e.message))
   }, [assessment.id, otherId])
 
-  if (error) return <div className="error">{error}</div>
+  if (error) return <Notice tone="error">{error}</Notice>
   if (!others) return <p>Chargement…</p>
   if (others.length === 0) return <div className="card"><p className="muted">Aucune autre évaluation de ce périmètre à comparer.</p></div>
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../../../api'
 import { dateTimeFr } from '../../fields'
+import Notice from '../../components/Notice'
 
 const TONE = { OK: 't-done', 'Dégradé': 't-wait', 'Hors service': 't-bad' }
 
@@ -11,7 +12,7 @@ export default function Health() {
   const [busy, setBusy] = useState(false)
   const load = () => { setBusy(true); api.admin.health().then(setH).catch(e => setError(e.message)).finally(() => setBusy(false)) }
   useEffect(() => { load() }, [])
-  if (!h) return error ? <div className="error">{error}</div> : <p>Vérification en cours…</p>
+  if (!h) return error ? <Notice tone="error">{error}</Notice> : <p>Vérification en cours…</p>
   return (
     <>
       <h1 className="page-title">Santé</h1>
@@ -19,7 +20,7 @@ export default function Health() {
         <span className={'badge ' + TONE[h.state]}>{h.state}</span>{' '}
         Version {h.version || 'inconnue'}{h.commit && <> ({h.commit})</>} · {h.environment} · démarrée le {dateTimeFr(h.startedAt)}
       </p>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       <div className="table-scroll">
         <table>
           <thead><tr><th>Composant</th><th>État</th><th>Détail</th><th>Durée</th></tr></thead>

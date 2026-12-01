@@ -15,6 +15,7 @@ import Attachments from './Attachments'
 import DeleteDialog from './DeleteDialog'
 import PerimeterSelect from './PerimeterSelect'
 import usePerimeters, { perimeterName } from '../usePerimeters'
+import Notice from './Notice'
 
 /**
  * Édition : statut + champs. Recréé (clé) quand on change d'enregistrement, pas à chaque
@@ -103,7 +104,7 @@ function Editor({ config, record, onSaved }) {
 
   return (
     <div className="card">
-      {msg && <div className="error" style={msg.ok ? { background: 'var(--blue-soft)', color: 'var(--navy)' } : undefined}>{msg.text}</div>}
+      <Notice msg={msg} />
       {locked && <div className="notice" role="note">
         Enregistrement {record.status.toLowerCase()} : seul un gestionnaire le modifie.
         {(graph[record.status] ?? []).length > 0 ? ' Pour le reprendre, le rouvrir (statut).' : ''}
@@ -176,7 +177,7 @@ export default function RecordDetail({ config, children, tab, urgent }) {
   useEffect(() => { setCurrent('infos'); load() }, [id])
   // NAV-06 : la fiche ouverte passe en tête des récents de l'espace Pilotage.
   useEffect(() => { if (r) noteVisit({ href: `${config.basePath}/${r.id}`, reference: r.reference, title: r.title }) }, [r?.id])
-  if (error) return <div className="error">{error}</div>
+  if (error) return <Notice tone="error">{error}</Notice>
   if (!r) return <p>Chargement…</p>
 
   const meta = [perimeters.length > 1 && `Périmètre : ${perimeterName(perimeters, r.perimeterId)}`,

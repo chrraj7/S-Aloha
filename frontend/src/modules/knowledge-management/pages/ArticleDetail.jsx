@@ -5,6 +5,7 @@ import useManagerOn from '../../../core/useManagerOn'
 import Markdown from '../../../core/components/Markdown'
 import { dateFr } from '../../../core/fields'
 import { knowledgeConfig } from '../config'
+import Notice from '../../../core/components/Notice'
 
 /** KB-13 : « utile / pas utile », un vote par lecteur, modifiable, sur la version publiée. */
 export function Feedback({ article }) {
@@ -84,7 +85,7 @@ export function Lifecycle({ article, onSaved }) {
   return (
     <div className="card" style={{ marginTop: 16 }}>
       <h3 style={{ color: 'var(--navy)', marginBottom: 8 }}>Cycle de l'article</h3>
-      {msg && <div className="error" style={msg.ok ? { background: 'var(--blue-soft)', color: 'var(--navy)' } : undefined}>{msg.text}</div>}
+      <Notice msg={msg} />
       {usage && <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 10 }}>
         Utilisation : {usage.incidents} incident(s) et {usage.requests} demande(s) reliés à cet article.</p>}
 

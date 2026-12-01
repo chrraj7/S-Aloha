@@ -5,6 +5,7 @@ import { dateTimeFr } from '../../../core/fields'
 import usePerimeters from '../../../core/usePerimeters'
 import { toForm, toPayload } from '../../../core/components/RecordForm'
 import { ciConfig } from '../config'
+import Notice from '../../../core/components/Notice'
 
 /** CMA-02 : les tâches d'une analyse, toutes exécutées par le conteneur. */
 export const TASKS = { rename: 'Renommer', normalize: 'Normaliser', reclassify: 'Reclasser', merge: 'Fusionner', relate: 'Relier', criticality: 'Criticité' }
@@ -280,7 +281,7 @@ export function NamingConventions() {
       <h1 className="page-title">Convention de nommage</h1>
       <p className="page-sub">La tâche Renommer de la CMDB assistée la transmet au modèle ; sans convention pour un type, elle ne s’y applique pas.
         Une description vide retire la convention.</p>
-      {message && <div className={message.ok ? 'notice ok' : 'error'} role={message.ok ? 'status' : 'alert'}>{message.text}</div>}
+      <Notice msg={message} />
       {types.map(t => {
         const n = list.find(x => x.ciType === t)
         return (

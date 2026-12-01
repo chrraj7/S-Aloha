@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../../../api'
 import { dateTimeFr } from '../../fields'
+import Notice from '../../components/Notice'
 
 /** Secret saisi : absent (inchangé), vide (effacé) ou nouvelle valeur. */
 export function SecretField({ id, label, stored, value, onChange }) {
@@ -14,7 +15,7 @@ export function SecretField({ id, label, stored, value, onChange }) {
   )
 }
 
-export const Result = ({ r }) => r && <div className={r.ok ? 'notice ok' : 'error'} role="status">{r.message}</div>
+export const Result = ({ r }) => <Notice msg={r && { ok: r.ok, text: r.message }} />
 
 const Updated = ({ s }) => s.updatedAt ? <p className="muted small">Modifié le {dateTimeFr(s.updatedAt)} par {s.updatedBy}.</p> : null
 
@@ -26,7 +27,7 @@ function MailCard() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => { api.admin.mail().then(setF).catch(e => setError(e.message)) }, [])
-  if (!f) return error ? <div className="error">{error}</div> : <p>Chargement…</p>
+  if (!f) return error ? <Notice tone="error">{error}</Notice> : <p>Chargement…</p>
   const set = k => e => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const save = () => api.admin.saveMail({ ...f, port: Number(f.port), password: password === null ? undefined : password })
     .then(s => { setF(s); setPassword(null); setError(''); setResult({ ok: true, message: 'Réglages enregistrés.' }) })
@@ -36,7 +37,7 @@ function MailCard() {
     <div className="card" style={{ marginBottom: 16 }}>
       <h2 className="card-title">Courriels (SMTP)</h2>
       <p className="muted small">Serveur d’envoi des courriels de la plateforme : notifications par courriel (SOC-22).</p>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         <input type="checkbox" style={{ width: 'auto' }} checked={f.enabled} onChange={set('enabled')} /> Envoi activé</label>
       <div className="row3">
@@ -75,7 +76,7 @@ function StorageCard() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => { api.admin.storage().then(setF).catch(e => setError(e.message)) }, [])
-  if (!f) return error ? <div className="error">{error}</div> : <p>Chargement…</p>
+  if (!f) return error ? <Notice tone="error">{error}</Notice> : <p>Chargement…</p>
   const set = k => e => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const save = () => api.admin.saveStorage({ ...f, maxFileMb: Number(f.maxFileMb), secretKey: secret === null ? undefined : secret })
     .then(s => { setF(s); setSecret(null); setError(''); setResult({ ok: true, message: 'Réglages enregistrés.' }) })
@@ -85,7 +86,7 @@ function StorageCard() {
     <div className="card">
       <h2 className="card-title">Pièces jointes (stockage S3)</h2>
       <p className="muted small">Stockage objet compatible S3, Garage par exemple : les fichiers joints aux enregistrements y sont déposés, hors de la base (SOC-25).</p>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         <input type="checkbox" style={{ width: 'auto' }} checked={f.enabled} onChange={set('enabled')} /> Pièces jointes activées</label>
       <div className="row3">

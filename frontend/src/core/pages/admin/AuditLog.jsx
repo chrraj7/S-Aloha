@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import { dateTimeFr } from '../../fields'
 import { ITEM_TYPES, hrefOf } from '../../itemTypes'
+import Notice from '../../components/Notice'
 
 const ACTIONS = ['Création', 'Modification', 'Transition', 'Transition forcée', 'Suppression', 'Lien ajouté', 'Lien retiré']
 // OPT-08 : origine d'une modification (saisie, ou proposition appliquée d'une fonctionnalité optionnelle).
@@ -28,7 +29,7 @@ export default function AuditLog() {
     <>
       <h1 className="page-title">Journal d'audit</h1>
       <p className="page-sub">Toutes les créations, modifications, transitions, suppressions et liens, toutes pratiques confondues.</p>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       <div className="toolbar" role="search" aria-label="Filtres du journal">
         <input style={{ maxWidth: 200 }} placeholder="Auteur" value={f.author} onChange={set('author')} onKeyDown={e => e.key === 'Enter' && search()} aria-label="Auteur" />
         <input style={{ maxWidth: 170 }} placeholder="Référence" value={f.reference} onChange={set('reference')} onKeyDown={e => e.key === 'Enter' && search()} aria-label="Référence" />

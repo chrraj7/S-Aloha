@@ -7,6 +7,7 @@ import useServices from '../../../core/useServices'
 import ServiceSelect from '../../../core/components/ServiceSelect'
 import CategoryInput from '../../../core/components/CategoryInput'
 import useCategories from '../../../core/useCategories'
+import Notice from '../../../core/components/Notice'
 
 const STATUSES = ['Nouveau', 'En analyse', 'Erreur connue', 'Résolu', 'Clos']
 const badge = s => s.replace(/[ é]/g, m => (m === ' ' ? '' : 'e'))
@@ -36,7 +37,7 @@ export default function Problems() {
       <p className="page-sub">{status === 'Erreur connue'
         ? 'Problèmes dont la cause est identifiée et le contournement documenté, en attente de correction définitive.'
         : 'Enregistrement et suivi des problèmes (ITIL).'}</p>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
 
       <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
         <input style={{ maxWidth: 260 }} placeholder="Rechercher (titre, référence)…"
@@ -90,7 +91,7 @@ function NewProblem({ onCreated }) {
   return (
     <div className="card" style={{ marginBottom: 20 }}>
       <h3 style={{ color: 'var(--navy)', marginBottom: 14 }}>Déclarer un problème</h3>
-      {error && <div className="error">{error}</div>}
+      {error && <Notice tone="error">{error}</Notice>}
       <PerimeterSelect perimeters={perimeters} value={perimeterId} onChange={setPerimeterId} required />
       <div className="field"><label htmlFor={fid + '-1'}>Titre</label>
         <input id={fid + '-1'} value={f.title} onChange={set('title')} placeholder="Ex. : Latence récurrente sur l'ERP en fin de mois" /></div>

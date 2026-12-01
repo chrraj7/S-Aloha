@@ -31,7 +31,7 @@ export function FollowUp({ improvement, onDone }) {
     <div className="card" style={{ marginTop: 16 }} aria-label="Durabilité">
       <h3 className="card-title">Durabilité</h3>
       <p className="small">Contrôle prévu le {dateFr(i.followUpDate)} : le résultat constaté tient-il dans la durée ?</p>
-      {msg && <div className={msg.ok ? 'notice ok' : 'error'} role="status">{msg.ok
+      {msg && <div className={msg.ok ? 'notice ok' : 'error'} role={msg.ok ? 'status' : 'alert'}>{msg.ok
         ? (msg.created ? <>Nouvelle amélioration ouverte : <Link to="/improvements">{msg.created}</Link>.</> : 'Contrôle enregistré.') : msg.text}</div>}
       {can && due && <>
         <div className="field"><label htmlFor="csi-note">Constat</label>

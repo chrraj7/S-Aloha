@@ -4,6 +4,7 @@ import { api } from '../../../api'
 import { hrefOf } from '../../../core/itemTypes'
 import { dateTimeFr } from '../../../core/fields'
 import { SCORE_LABELS } from '../config'
+import Notice from '../../../core/components/Notice'
 
 const NA = 'na'
 const valueOf = (r) => (r.notApplicable ? NA : r.score ?? '')
@@ -67,7 +68,7 @@ function RequirementRow({ assessmentId, req, readOnly, onSaved }) {
         {req.text
           ? <p style={{ whiteSpace: 'pre-line', margin: 0 }}>{req.text}</p>
           : <p className="muted small" style={{ margin: 0 }}>Texte de l'exigence non importé : un administrateur l'importe depuis Paramétrage → Référentiel NIS 2.</p>}
-        {state.error && <div className="error" style={{ marginTop: 6, marginBottom: 0 }}>{state.error}</div>}
+        {state.error && <Notice tone="error" style={{ marginTop: 6, marginBottom: 0 }}>{state.error}</Notice>}
       </td>
       <td style={{ verticalAlign: 'top', width: 250 }}>
         <select value={value} disabled={readOnly} aria-label={`Réponse ${req.code}`}
@@ -98,7 +99,7 @@ export default function Questionnaire({ assessment, onChanged }) {
   const readOnly = assessment.status === 'Validée'
   const load = () => api.assessments.questionnaire(assessment.id).then(setQ).catch(e => setError(e.message))
   useEffect(() => { load() }, [assessment.id])
-  if (error) return <div className="error">{error}</div>
+  if (error) return <Notice tone="error">{error}</Notice>
   if (!q) return <p>Chargement…</p>
 
   const all = q.objectives.flatMap(o => o.themes.flatMap(t => t.requirements))

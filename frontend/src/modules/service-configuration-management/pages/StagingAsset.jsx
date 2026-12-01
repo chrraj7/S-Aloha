@@ -6,6 +6,8 @@ import RecordForm, { toForm, toPayload } from '../../../core/components/RecordFo
 import { ciConfig, HARDWARE_TYPES, RULE_LABELS } from '../config'
 import { KeyValues, ScoreMeter, Sources, StagingBadge } from '../components/Discovery'
 import { useFeatures } from '../../../core/features'
+import Notice from '../../../core/components/Notice'
+import { confirmAction } from '../../../core/components/ConfirmDialog'
 
 const OPEN = ['À rapprocher', 'En conflit']
 const COMPARED = [
@@ -193,8 +195,8 @@ function Decision({ data, onChanged, onError }) {
   const { asset, suggestion, targetCi } = data
   const nav = useNavigate()
   const act = (p, then) => p.then(then ?? onChanged).catch(e => onError(e.message))
-  const update = ci => window.confirm(`Rapprocher cet actif de ${ci.reference} — ${ci.title} ?`)
-    && act(api.discovery.staging.reconcile(asset.id, { action: 'update', targetCiId: ci.id }))
+  const update = ci => confirmAction({ title: `Rapprocher cet actif de ${ci.reference} ?`, body: ci.title, confirmLabel: 'Rapprocher' })
+    .then(ok => ok && act(api.discovery.staging.reconcile(asset.id, { action: 'update', targetCiId: ci.id })))
   const proposeUpdate = targetCi && suggestion?.action !== 'CreateNew'
 
   if (asset.status === 'Ignoré') return (
@@ -217,8 +219,8 @@ function Decision({ data, onChanged, onError }) {
           <button className={proposeUpdate ? 'btn ghost' : 'btn'} onClick={() => setMode('create')}>Créer le CI</button>
           <button className="btn ghost" onClick={() => setMode('pick')}>Rapprocher d’un autre CI</button>
           <button className="btn ghost" style={{ marginLeft: 'auto' }}
-            onClick={() => window.confirm('Ignorer cet actif ? Il ne sera plus proposé à la réconciliation.')
-              && act(api.discovery.staging.ignore(asset.id))}>Ignorer</button>
+            onClick={() => confirmAction({ title: 'Ignorer cet actif ?', body: 'Il ne sera plus proposé à la réconciliation ; il se rétablit depuis la vue Ignorés.', confirmLabel: 'Ignorer' })
+              .then(ok => ok && act(api.discovery.staging.ignore(asset.id)))}>Ignorer</button>
         </div>
       )}
       {mode === 'create' && <CreateCi data={type ? { ...data, proposal: { ...data.proposal, ciType: type } } : data}
@@ -236,10 +238,10 @@ export default function StagingAsset() {
   const nav = useNavigate()
   const load = () => api.discovery.staging.get(id).then(d => { setData(d); setError('') }).catch(e => setError(e.message))
   useEffect(() => { load() }, [id])
-  if (!data) return error ? <div className="error">{error}</div> : <p>Chargement…</p>
+  if (!data) return error ? <Notice tone="error">{error}</Notice> : <p>Chargement…</p>
   const { asset, targetCi } = data
-  const remove = () => window.confirm('Supprimer cet actif du sas ? Il reviendra au prochain scan s’il est toujours présent.')
-    && api.discovery.staging.remove(asset.id).then(() => nav('/configuration/staging')).catch(e => setError(e.message))
+  const remove = () => confirmAction({ title: 'Supprimer cet actif du sas ?', body: 'Il reviendra au prochain scan s’il est toujours présent.', confirmLabel: 'Supprimer', danger: true })
+    .then(ok => ok && api.discovery.staging.remove(asset.id).then(() => nav('/configuration/staging')).catch(e => setError(e.message)))
   // F15, constat 67 : enchaîner les décisions sans revenir à la liste — l'actif suivant de la file « À traiter ».
   const next = () => api.discovery.staging.page({ open: true, page: 1, size: 2 })
     .then(({ items }) => { const n = items.find(a => a.id !== asset.id); nav(n ? '/configuration/staging/' + n.id : '/configuration/staging') })
@@ -259,7 +261,7 @@ export default function StagingAsset() {
       </p>
       {error && <div className="error" role="alert">{error}</div>}
       {asset.status === 'Rapproché' && targetCi && (
-        <div className="notice ok">
+        <div className="notice ok" role="status">
           Rapproché de <Link to={'/configuration/' + targetCi.id}><b>{targetCi.reference}</b> {targetCi.title}</Link>
           {asset.reconciledBy && <> par {asset.reconciledBy}</>} le {dateTimeFr(asset.reconciledAt)}.
           Les prochains scans tiendront son identification technique à jour.{' '}

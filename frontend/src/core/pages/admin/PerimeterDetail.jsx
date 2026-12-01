@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../../api'
 import DirectoryPicker from '../../components/DirectoryPicker'
 import { dateFr } from '../../fields'
+import Notice from '../../components/Notice'
+import { confirmAction } from '../../components/ConfirmDialog'
 
 /**
  * Fiche d'un périmètre (PER-01, PER-02, PER-12) : nom et description, enregistrements
@@ -21,15 +23,15 @@ export default function PerimeterDetail() {
     .then(x => { setP(x); setF({ name: x.name, description: x.description }) })
     .catch(e => setMsg({ ok: false, text: e.message }))
   useEffect(() => { load() }, [id])
-  if (!p) return msg ? <div className="error">{msg.text}</div> : <p>Chargement…</p>
+  if (!p) return msg ? <Notice tone="error">{msg.text}</Notice> : <p>Chargement…</p>
 
   const act = (call, ok, after = load) => call.then(r => { setMsg(ok && { ok: true, text: ok }); after(r) })
     .catch(e => setMsg({ ok: false, text: e.message }))
   const assign = (entry) => act(api.perimeters.assign(p.id,
     { principalType: entry.type, principalId: entry.id, principalDisplayName: entry.displayName, role }), null)
   const total = p.counts.reduce((n, c) => n + c.count, 0)
-  const purge = () => window.confirm(`Supprimer définitivement le périmètre « ${p.name} » ?`)
-    && act(api.perimeters.purge(p.id), null, () => nav('/admin/perimeters'))
+  const purge = () => confirmAction({ title: `Supprimer définitivement le périmètre « ${p.name} » ?`, confirmLabel: 'Supprimer définitivement', danger: true })
+    .then(ok => ok && act(api.perimeters.purge(p.id), null, () => nav('/admin/perimeters')))
 
   return (
     <>
@@ -39,7 +41,7 @@ export default function PerimeterDetail() {
         {p.deletedAt ? `Supprimé le ${dateFr(p.deletedAt)} par ${p.deletedBy}` : 'En service'}
         {' · '}Créé le {dateFr(p.createdAt)}{p.isDefault && ' · périmètre par défaut'}
       </p>
-      {msg && <div className="error" style={msg.ok ? { background: 'var(--blue-soft)', color: 'var(--navy)' } : undefined}>{msg.text}</div>}
+      <Notice msg={msg} />
 
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="row2">

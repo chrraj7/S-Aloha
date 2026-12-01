@@ -5,6 +5,7 @@ import useManagesPerimeter from '../../../core/useManagesPerimeter'
 import StatusBadge from '../../../core/components/StatusBadge'
 import { dateTimeFr } from '../../../core/fields'
 import { changeStatuses } from '../config'
+import Notice from '../../../core/components/Notice'
 
 /** Lundi de la semaine d'une date (clé de regroupement). */
 const mondayOf = iso => {
@@ -59,7 +60,7 @@ export default function ChangeSchedule() {
   const [error, setError] = useState('')
   const nav = useNavigate()
   useEffect(() => { api.changes.schedule().then(setItems).catch(e => setError(e.message)) }, [])
-  if (error) return <div className="error">{error}</div>
+  if (error) return <Notice tone="error">{error}</Notice>
   if (!items) return <p>Chargement…</p>
 
   const weeks = []

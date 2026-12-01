@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { api } from '../../api'
 import SearchHits from './SearchHits'
+import Notice from './Notice'
 
 /**
  * « Chercher d'abord » (KB-04, RAG-05) : une seule question interroge les
@@ -27,7 +28,7 @@ export default function KnowledgeSearch() {
           aria-label="Rechercher dans les connaissances" />
         <button className="btn" type="submit" disabled={!q.trim()}>Rechercher</button>
       </div>
-      {error && <div className="error" style={{ marginTop: 10, marginBottom: 0 }}>{error}</div>}
+      {error && <Notice tone="error" style={{ marginTop: 10, marginBottom: 0 }}>{error}</Notice>}
       {hits && <div style={{ marginTop: 14 }}><SearchHits hits={hits} empty="Aucun résultat : essayez d'autres mots, ou créez l'article qui manque." /></div>}
     </form>
   )

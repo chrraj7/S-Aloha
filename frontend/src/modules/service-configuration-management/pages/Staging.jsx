@@ -4,6 +4,7 @@ import { api } from '../../../api'
 import { dateTimeFr } from '../../../core/fields'
 import { SOURCE_LABELS } from '../config'
 import { ScoreMeter, Sources, StagingBadge } from '../components/Discovery'
+import { confirmAction } from '../../../core/components/ConfirmDialog'
 
 /** Vues du sas : chaque tuile filtre la liste ; « À traiter » réunit ce qui attend une décision. */
 const VIEWS = [
@@ -218,8 +219,8 @@ export default function Staging() {
               onClick={() => decide(sure, 'Rapprochement', a => api.discovery.staging.reconcile(a.id, { action: 'update', targetCiId: a.matchedCi.id }))}>
               Rapprocher les correspondances sûres ({sure.length})</button>
             <button className="btn ghost small" disabled={busy || chosen.length === 0}
-              onClick={() => window.confirm(`Ignorer ${chosen.length} actif(s) ? Ils sortent de la file, et se rétablissent depuis la vue Ignorés.`)
-                && decide(chosen, 'Exclusion', a => api.discovery.staging.ignore(a.id))}>Ignorer la sélection</button>
+              onClick={() => confirmAction({ title: `Ignorer ${chosen.length} actif(s) ?`, body: 'Ils sortent de la file, et se rétablissent depuis la vue Ignorés.', confirmLabel: 'Ignorer' })
+                .then(ok => ok && decide(chosen, 'Exclusion', a => api.discovery.staging.ignore(a.id)))}>Ignorer la sélection</button>
             <span className="bulk-progress" role="status" aria-live="polite">{busy ? `${progress.label}… ${progress.done} / ${progress.total}` : ''}</span>
           </div>)}
         </>}
