@@ -146,6 +146,8 @@
 
 /* ---- Base ---- */
 * { margin: 0; padding: 0; box-sizing: border-box; }
+/* L'attribut hidden l'emporte sur le display d'une classe (grille de la fiche avec colonne de contexte). */
+[hidden] { display: none !important; }
 html { font-size: 16px; scroll-behavior: smooth; }
 body {
   font-family: var(--font-sans); background: var(--bg-app); color: var(--text-primary);

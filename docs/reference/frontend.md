@@ -179,8 +179,9 @@ création quand l'adresse porte `?nouveau=1` et que l'utilisateur peut créer (N
   pagine (`records(path).page`, total lu dans `X-Total-Count`) ; sinon la liste entière ;
 - la référence et le titre de chaque ligne sont des liens ; trois lignes de squelette et
   `aria-busy` pendant le chargement ; champs de la barre libellés, barre en `role="search"` ;
-- le formulaire de création se met en deux colonnes quand la pratique aide à la saisie (cas
-  similaires, suggestions du tri en face des champs), dit ce qui manque (« À renseigner :
+- le formulaire de création se met en deux colonnes quand la pratique aide à la saisie : en
+  tête de la colonne, ce qui remplit les champs (`config.createExtras` : suggestions du tri,
+  même panne), puis les cas similaires, parfois longs ; il dit ce qui manque (« À renseigner :
   Titre, Impact. ») au lieu d'un bouton grisé muet ; `config.afterCreate(record, form)` est la
   suite propre à la pratique (rattacher l'incident créé à son parent, INC-16).
 
@@ -460,7 +461,9 @@ un onglet sans contenu reste visible avec un état vide explicite.
   rubriques à compléter sur celle d'une déclaration. Le reste (`children`) vient dessous ;
 - **la saisie survit** aux actions des encadrés, qui rechargent la fiche : le formulaire n'est
   recréé qu'en changeant d'enregistrement ; un champ modifié garde la valeur saisie, les autres
-  prennent celle de l'enregistrement rechargé. Il reste monté sur les autres onglets ;
+  prennent celle de l'enregistrement rechargé. Il reste monté sur les autres onglets, masqué
+  par l'attribut `hidden`, que la règle de base `[hidden] { display: none !important; }` de
+  `styles.css` fait passer avant la grille de la colonne de contexte ;
 - tant qu'une saisie n'est pas enregistrée, « Modifications non enregistrées. » l'annonce, et
   quitter la fiche (lien de l'application, palette « Aller à », déconnexion, fermeture ou
   rechargement de l'onglet) demande confirmation (`core/unsavedGuard.js`).

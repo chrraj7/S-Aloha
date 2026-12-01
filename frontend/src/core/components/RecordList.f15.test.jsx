@@ -100,6 +100,8 @@ it('constats 16, 51 : la création en deux colonnes dit ce qui manque, et la sui
   fireEvent.change(screen.getByLabelText(/^Titre/), { target: { value: 'VPN injoignable' } })
   fireEvent.change(screen.getByLabelText(/^Impact/), { target: { value: 'Élevé' } })
   expect(within(aside).getByText('Cas similaires à « VPN injoignable »')).toBeTruthy()
+  // Ce qui remplit les champs (suggestions du tri, « même panne ») en tête : les cas similaires, parfois longs, suivent.
+  expect([...aside.children].map(e => e.textContent)).toEqual(['Même panne', 'Cas similaires à « VPN injoignable »'])
   expect(screen.queryByText(/À renseigner/)).toBeNull()
   fireEvent.click(within(aside).getByRole('button', { name: 'Même panne' }))
   expect(screen.getByText('Sera rattaché à INC-2026-0001.')).toBeTruthy()
