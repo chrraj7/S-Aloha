@@ -36,7 +36,7 @@ function MailCard() {
   return (
     <div className="card" style={{ marginBottom: 16 }}>
       <h2 className="card-title">Courriels (SMTP)</h2>
-      <p className="muted small">Serveur d’envoi des courriels de la plateforme : notifications par courriel (SOC-22).</p>
+      <p className="muted small">Serveur d’envoi des courriels de la plateforme : notifications par courriel.</p>
       {error && <Notice tone="error">{error}</Notice>}
       <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         <input type="checkbox" style={{ width: 'auto' }} checked={f.enabled} onChange={set('enabled')} /> Envoi activé</label>
@@ -85,7 +85,7 @@ function StorageCard() {
   return (
     <div className="card">
       <h2 className="card-title">Pièces jointes (stockage S3)</h2>
-      <p className="muted small">Stockage objet compatible S3, Garage par exemple : les fichiers joints aux enregistrements y sont déposés, hors de la base (SOC-25).</p>
+      <p className="muted small">Stockage objet compatible S3, Garage par exemple : les fichiers joints aux enregistrements y sont déposés, hors de la base.</p>
       {error && <Notice tone="error">{error}</Notice>}
       <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         <input type="checkbox" style={{ width: 'auto' }} checked={f.enabled} onChange={set('enabled')} /> Pièces jointes activées</label>

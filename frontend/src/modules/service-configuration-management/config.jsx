@@ -45,7 +45,7 @@ export const ciConfig = {
     { key: 'operatingSystem', label: 'Système / micrologiciel', placeholder: 'Windows Server 2022, FortiOS 7.4…', when: isHardware },
 
     // Portefeuille applicatif (§ 3.3, CFG-43, CFG-48).
-    { key: '_app', type: 'heading', label: 'Portefeuille applicatif', hint: 'Gouvernance de l’application (CFG-43).', when: isApp },
+    { key: '_app', type: 'heading', label: 'Portefeuille applicatif', hint: 'Gouvernance de l’application.', when: isApp },
     { key: 'appCode', label: 'Code applicatif', placeholder: 'Ex. : FIN ou APP-FIN-001', hint: IN_SERVICE, when: isApp },
     { key: 'businessUnit', label: 'Direction utilisatrice', placeholder: 'Ex. : Direction financière', hint: IN_SERVICE, when: isApp },
     { key: 'businessOwnerId', nameKey: 'businessOwnerDisplayName', typeKey: 'businessOwnerType', label: 'Propriétaire métier',
@@ -61,7 +61,7 @@ export const ciConfig = {
     { key: 'nis2Scope', label: 'NIS 2', type: 'checkbox', checkboxLabel: 'Dans le périmètre NIS 2', when: isApp },
 
     // Actifs matériels (§ 3.4, CFG-44, CFG-47).
-    { key: '_hw', type: 'heading', label: 'Actif matériel', hint: 'Identification et cycle de vie (CFG-44, CFG-47).', when: isHardware },
+    { key: '_hw', type: 'heading', label: 'Actif matériel', hint: 'Identification et cycle de vie.', when: isHardware },
     { key: 'vendor', label: 'Constructeur', placeholder: 'Cisco, Dell, HPE…', when: isHardware,
       hint: f => PHYSICAL_TYPES.includes(f.ciType) ? IN_SERVICE : null },
     { key: 'model', label: 'Modèle', when: isHardware },
