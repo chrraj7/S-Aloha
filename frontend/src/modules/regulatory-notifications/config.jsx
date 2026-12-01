@@ -1,7 +1,35 @@
+import React from 'react'
 import { api } from '../../api'
 import { titleField, ownerField, dateTimeFr } from '../../core/fields'
 
 const YES_NO = [{ value: 'true', label: 'Oui' }, { value: 'false', label: 'Non' }]
+
+/** Statuts d'envoi (DRG-05) et le champ de leur date. */
+export const SENT = { 'Alerte précoce envoyée': 'earlyWarningSentAt', 'Notification envoyée': 'notificationSentAt', 'Rapport final envoyé': 'finalReportSentAt' }
+const EARLY = ['Alerte précoce envoyée']
+const NOTIFIED = ['Notification envoyée']
+const pad = n => String(n).padStart(2, '0')
+const nowLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}` }
+
+/** Temps restant ou dépassé, en mots : « 21 h 14 », « 2 j 5 h », « 35 min ». */
+export const remaining = ms => {
+  const m = Math.floor(Math.abs(ms) / 60000)
+  if (m >= 48 * 60) return `${Math.floor(m / 1440)} j ${Math.floor((m % 1440) / 60)} h`
+  return m >= 60 ? `${Math.floor(m / 60)} h ${pad(m % 60)}` : `${m} min`
+}
+
+/** Contenu figé à l'envoi (DRG-07), tel qu'il partira : aperçu de la boîte « Marquer … envoyée ». */
+const FROZEN = [['summary', 'Résumé'], ['impact', 'Impact'], ['measuresTaken', 'Mesures prises']]
+function FrozenPreview({ form }) {
+  return (
+    <div className="frozen-preview">
+      <p className="small"><b>Contenu qui sera figé à cet envoi</b> : il restera consultable tel quel, même modifié ensuite.</p>
+      <dl className="record-fields">{FROZEN.map(([k, l]) => (
+        <div key={k} className="full"><dt>{l}</dt><dd className="is-text">{form[k] || <span className="muted">Non renseigné</span>}</dd></div>))}
+      </dl>
+    </div>
+  )
+}
 
 /** Prochaine échéance d'une déclaration : étape et date, en rouge si dépassée (DRG-11). */
 export const nextDue = r => {
@@ -38,27 +66,27 @@ export const declarationConfig = {
     { key: 'awareAtReason', label: 'Motif du changement de la prise de connaissance', managerOnly: true, full: true,
       placeholder: 'Obligatoire si la prise de connaissance change : elle déplace les échéances.' },
     { key: '_content', type: 'heading', label: 'Contenu', hint: 'Complété par tous tant que la déclaration n’est pas close ; figé à chaque envoi.' },
-    { key: 'summary', label: 'Résumé', type: 'textarea', rows: 3 },
-    { key: 'impact', label: 'Impact (services, personnes, durée)', type: 'textarea', rows: 2 },
-    { key: 'measuresTaken', label: 'Mesures prises', type: 'textarea', rows: 2 },
-    { key: 'suspectedMalicious', label: 'Cause supposée malveillante', type: 'select', boolean: true, options: YES_NO, show: r => r.regime === 'NIS 2' },
-    { key: 'crossBorderImpact', label: 'Effets transfrontières', type: 'select', boolean: true, options: YES_NO, show: r => r.regime === 'NIS 2' },
+    { key: 'summary', label: 'Résumé', type: 'textarea', rows: 3, requiredIn: NOTIFIED },
+    { key: 'impact', label: 'Impact (services, personnes, durée)', type: 'textarea', rows: 2, requiredIn: NOTIFIED },
+    { key: 'measuresTaken', label: 'Mesures prises', type: 'textarea', rows: 2, requiredIn: NOTIFIED },
+    { key: 'suspectedMalicious', label: 'Cause supposée malveillante', type: 'select', boolean: true, options: YES_NO, show: r => r.regime === 'NIS 2', requiredIn: EARLY },
+    { key: 'crossBorderImpact', label: 'Effets transfrontières', type: 'select', boolean: true, options: YES_NO, show: r => r.regime === 'NIS 2', requiredIn: EARLY },
     // DRG-08 : rubriques du modèle de contenu de chaque régime.
     { key: 'severity', label: 'Gravité', type: 'select', options: ['Faible', 'Modérée', 'Importante', 'Critique'], show: r => r.regime === 'NIS 2' },
     { key: 'compromiseIndicators', label: 'Indicateurs de compromission', type: 'textarea', rows: 2, show: r => r.regime === 'NIS 2',
       placeholder: 'Adresses, domaines, empreintes, comptes utilisés…' },
     { key: 'breachNature', label: 'Nature de la violation', type: 'select', options: ['Confidentialité', 'Intégrité', 'Disponibilité'], show: r => r.regime === 'RGPD' },
-    { key: 'personalDataCategories', label: 'Catégories de données', placeholder: 'Ex. : identité, coordonnées, données bancaires', show: r => r.regime === 'RGPD' },
-    { key: 'dataSubjectsCount', label: 'Nombre approximatif de personnes', type: 'number', show: r => r.regime === 'RGPD' },
+    { key: 'personalDataCategories', label: 'Catégories de données', placeholder: 'Ex. : identité, coordonnées, données bancaires', show: r => r.regime === 'RGPD', requiredIn: NOTIFIED },
+    { key: 'dataSubjectsCount', label: 'Nombre approximatif de personnes', type: 'number', show: r => r.regime === 'RGPD', requiredIn: NOTIFIED },
     { key: 'likelyConsequences', label: 'Conséquences probables pour les personnes', type: 'textarea', rows: 2, show: r => r.regime === 'RGPD' },
     { key: 'lateReason', label: 'Motifs du retard (au-delà de 72 h)', type: 'textarea', rows: 2, show: r => r.regime === 'RGPD' },
     { key: '_sent', type: 'heading', label: 'Envois', hint: 'Date réelle de chaque envoi sur le portail de l’autorité ; gestionnaires.' },
-    { key: 'earlyWarningSentAt', label: 'Alerte précoce envoyée le', type: 'datetime', managerOnly: true, show: r => r.regime === 'NIS 2' },
-    { key: 'notificationSentAt', label: 'Notification envoyée le', type: 'datetime', managerOnly: true },
-    { key: 'finalReportSentAt', label: 'Rapport final envoyé le', type: 'datetime', managerOnly: true, show: r => r.regime === 'NIS 2' },
+    { key: 'earlyWarningSentAt', label: 'Alerte précoce envoyée le', type: 'datetime', managerOnly: true, show: r => r.regime === 'NIS 2', requiredIn: EARLY },
+    { key: 'notificationSentAt', label: 'Notification envoyée le', type: 'datetime', managerOnly: true, requiredIn: NOTIFIED },
+    { key: 'finalReportSentAt', label: 'Rapport final envoyé le', type: 'datetime', managerOnly: true, show: r => r.regime === 'NIS 2', requiredIn: ['Rapport final envoyé'] },
     { key: 'authorityCaseRef', label: 'Référence du dossier chez l’autorité', managerOnly: true },
     { key: 'notRequiredReason', label: 'Motif de non-déclaration', type: 'textarea', rows: 2, managerOnly: true,
-      placeholder: 'Obligatoire pour « Non requise ».' },
+      placeholder: 'Obligatoire pour « Non requise ».', requiredIn: ['Non requise'] },
   ],
   columns: [
     { h: 'Régime', v: r => r.regime },
@@ -67,6 +95,18 @@ export const declarationConfig = {
     { h: 'Prochaine échéance', v: nextDue },
   ],
   meta: r => [`${r.regime} · ${r.authority}`, `Prise de connaissance le ${dateTimeFr(r.awareAt)}`],
+  // F15, étape 6 : fiche cible (constats 63 à 66).
+  readView: true,
+  stepLabel: (from, to) => ({
+    'À déclarer': 'Confirmer : à déclarer', 'Alerte précoce envoyée': 'Marquer l’alerte précoce envoyée',
+    'Notification envoyée': 'Marquer la notification envoyée', 'Rapport final envoyé': 'Marquer le rapport final envoyé',
+    Close: 'Clore', 'Non requise': 'Déclarer non requise',
+  }[to]),
+  // Constat 66 : un envoi ne demande que sa date, proposée à maintenant ; la boîte montre le contenu
+  // qui sera figé et ce qui manque encore (rubriques exigées par l'envoi).
+  stepFields: to => (SENT[to] ? [SENT[to]] : undefined),
+  stepDefaults: to => (SENT[to] ? { [SENT[to]]: nowLocal() } : undefined),
+  stepPreview: (to, form) => (SENT[to] ? <FrozenPreview form={form} /> : null),
   help: 'NIS 2 : alerte précoce sous 24 h, notification sous 72 h, rapport final un mois après la notification. RGPD : notification sous 72 h, motifs du retard au-delà. Chaque envoi se fait sur le portail de l’autorité ; S-Aloha en garde la date et le contenu envoyé.',
   linkHint: 'Problème (cause racine du rapport final), changements correctifs, évaluation NIS 2…',
 }

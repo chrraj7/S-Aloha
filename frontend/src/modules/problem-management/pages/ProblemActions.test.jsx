@@ -1,6 +1,6 @@
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import ProblemDetail from './ProblemDetail'
 
@@ -57,7 +57,9 @@ describe('Actions correctives', () => {
 
   it('PRB-27, PER-04 : créer un changement depuis l\'action, dans le périmètre du problème, rattaché puis ouvert', async () => {
     await renderActions()
-    fireEvent.click(screen.getByText('Créer un changement'))
+    // L'onglet Informations reste monté (saisie protégée) : le bouton de l'action se cherche dans sa carte.
+    const action = screen.getByText('Corriger la fuite').closest('.card')
+    fireEvent.click(within(action).getByText('Créer un changement'))
     expect(await screen.findByText('Fiche du changement')).toBeTruthy()
     expect(changesCreate.mock.calls[0][0]).toMatchObject({ title: 'Corriger la fuite', changeType: 'Normal', perimeterId: 3 })
     expect(changesCreate.mock.calls[0][0].description).toContain('PRB-2026-0001')

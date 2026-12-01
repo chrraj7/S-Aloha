@@ -20,13 +20,15 @@ export const requestConfig = {
     { key: 'requestedFor', nameKey: 'requestedForDisplayName', label: 'Bénéficiaire', type: 'person' },
     // REQ-22 : calculée depuis le modèle à l'approbation ; ensuite, un gestionnaire seulement la modifie.
     { key: 'dueDate', label: 'Échéance', type: 'date' },
-    ownerField('Traitée par'),
+    // REQ-06 : la prise en charge exige un responsable.
+    { ...ownerField('Traitée par'), requiredIn: ['En cours'] },
     descriptionField('Précisions'),
-    { key: 'rejectionReason', label: 'Motif de rejet', type: 'textarea', rows: 2, create: false,
+    { key: 'rejectionReason', label: 'Motif de rejet', type: 'textarea', rows: 2, create: false, requiredIn: ['Rejetée'],
+      when: f => f.status === 'Rejetée' || !!f.rejectionReason,
       placeholder: 'Obligatoire pour rejeter : communiqué au demandeur.' },
     // REQ-10 : contestation d'une demande satisfaite (demandeur, bénéficiaire, gestionnaire).
-    { key: 'contestReason', label: 'Motif de contestation', type: 'textarea', rows: 2, create: false,
-      when: f => ['Satisfaite', 'En cours'].includes(f.status),
+    { key: 'contestReason', label: 'Motif de contestation', type: 'textarea', rows: 2, create: false, requiredIn: ['En cours'],
+      when: (f, r) => !!f.contestReason || (r?.status === 'Satisfaite' && f.status === 'En cours'),
       placeholder: 'Obligatoire pour renvoyer une demande satisfaite En cours : ce qui n’est pas conforme.' },
   ],
   columns: [
@@ -43,6 +45,16 @@ export const requestConfig = {
   help: 'Une demande se crée depuis un modèle du catalogue, qui en donne l\'objet, le service, le délai et le groupe qui la traite. Elle est approuvée (ou rejetée) par un gestionnaire avant d\'être traitée, sauf modèle pré-approuvé. Le bénéficiaire est par défaut le demandeur. Satisfaite, elle se conteste dans les 5 jours ouvrés, avec un motif. Un besoin non standard se requalifie en changement ou en incident. Les tâches du modèle sont créées à l\'approbation ; la demande n\'est satisfaite que ses tâches terminées ou annulées. Le demandeur confirme la clôture, sinon elle est automatique 5 jours ouvrés après la satisfaction.',
   suggestOnTyping: true,
   linkHint: 'Service du catalogue concerné, changement standard déclenché…',
+  // F15, étape 6 : fiche cible.
+  readView: true,
+  blocks: [
+    { title: 'Demande', fields: ['title', 'requestedItem', 'serviceId', 'requestedFor', 'description'] },
+    { title: 'Traitement', fields: ['ownerId', 'dueDate'] },
+    { title: 'Décisions', fields: ['rejectionReason', 'contestReason'] },
+  ],
+  stepLabel: (from, to) => (to === 'En cours' ? (from === 'Satisfaite' ? 'Contester' : 'Prendre en charge') : {
+    Approuvée: 'Approuver', Rejetée: 'Rejeter', Annulée: 'Annuler la demande', Satisfaite: 'Marquer satisfaite', Close: 'Confirmer la clôture',
+  }[to]),
 }
 
 /** REQ-20 : choix du modèle à la création (modèles actifs du catalogue). */

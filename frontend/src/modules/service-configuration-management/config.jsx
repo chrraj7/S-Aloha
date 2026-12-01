@@ -17,6 +17,9 @@ const IN_SERVICE = 'Requis pour un CI en service ou hors service.'
 // Gestion de la configuration des services (ITIL) : une information exacte
 // et fiable sur les services et les CI, quand et où elle est nécessaire.
 export const ciConfig = {
+  // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
+  readView: true,
+  stepLabel: (from, to) => ({ 'En service': 'Mettre en service', 'Hors service': 'Mettre hors service', Retiré: 'Retirer', Planifié: 'Repasser en planifié' }[to]),
   title: 'Configuration',
   sub: 'Éléments de configuration (CI) et leurs dépendances : une information fiable, disponible quand il le faut (ITIL).',
   api: api.configurationItems, basePath: '/configuration', linkType: 'ci',

@@ -121,7 +121,7 @@ pas en heures de service (contrairement aux SLA, SLM-14).
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
 | DRG-10 | **Échéances** : NIS 2 — `EarlyWarningDueAt` = `AwareAt` + 24 h, `NotificationDueAt` = `AwareAt` + 72 h, `FinalReportDueAt` = `NotificationSentAt` + 1 mois (à défaut, `NotificationDueAt` + 1 mois) ; RGPD — `NotificationDueAt` = `AwareAt` + 72 h. Recalculées si `AwareAt` change | ✅ | 2 |
-| DRG-11 | **Échéance proche** (moins de 6 h) ou **dépassée** ⇒ bloc « Urgent » de la console des gestionnaires, avec le temps restant ; une échéance dépassée reste signalée sur la fiche, même après l'envoi | ✅ | 2 |
+| DRG-11 | **Échéance proche** (moins de 6 h) ou **dépassée** ⇒ bloc « Urgent » de la console des gestionnaires, avec le temps restant ; une échéance dépassée reste signalée sur la fiche, même après l'envoi | ✅ (fiche : temps restant dans l'en-tête, ambre sous 6 h, rouge dépassé ; frise des étapes légales sous l'en-tête, chacune avec son état ; « Marquer comme envoyée… » propose la date, montre le contenu qui sera figé, et bloque tant qu'une rubrique exigée manque ; les rubriques manquantes mènent à leur champ ; F15, 2026-12-01) | 2 |
 | DRG-12 | **RGPD hors délai** : une notification envoyée après 72 h exige les **motifs du retard** | ✅ | 2 |
 | DRG-13 | Notifications (SOC-21) : déclaration créée → tous les gestionnaires ; échéance à 6 h → responsable et gestionnaires ; échéance dépassée → idem, chaque heure jusqu'à l'envoi | ✅ | 2 |
 
