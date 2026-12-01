@@ -63,7 +63,7 @@ describe('NAV-02 : une seule entrée active, d’après l’adresse ouverte', ()
   it('le préfixe le plus long l’emporte : une fiche d’actif reste sous le sas', () => {
     expect(active(tree, 'practices', '/configuration/staging/3')).toEqual(['Configuration', 'Sas de staging'])
     expect(active(tree, 'practices', '/configuration/7')).toEqual(['Configuration', 'Registre des CI'])
-    expect(active(tree, 'practices', '/incidents/5')).toEqual(['Incidents', null])
+    expect(active(tree, 'practices', '/incidents/5')).toEqual(['Incidents', 'Registre des incidents'])
   })
 
   it('une adresse à filtre ou à ancre ne vaut que pour elle-même', () => {

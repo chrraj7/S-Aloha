@@ -622,6 +622,24 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .c-follow { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; align-items: start; }
 .c-follow .c-list { margin-bottom: 0; }
 .c-foot { margin-top: 8px; font-size: var(--fs-sm); color: var(--text-secondary); }
+/* Registre (F15, étape 3) : barre de filtres libellés, liens, pages, squelette ; création en deux colonnes. */
+.table-wrap { overflow-x: auto; }
+.registry-toolbar { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; margin-bottom: 16px; }
+.registry-toolbar .field { margin: 0; min-width: 0; }
+.registry-toolbar input[type="search"] { width: 260px; max-width: 100%; }
+.registry-toolbar select { max-width: 220px; }
+.registry-mine { margin: 0 0 8px; }
+.registry-create { margin-left: auto; }
+td.row-ref, .row-ref { white-space: nowrap; }
+.row-link { color: inherit; text-decoration: none; }
+.row-link:hover, .row-link:focus-visible { text-decoration: underline; color: var(--accent-blue); }
+.skeleton { display: block; height: 12px; width: 70%; border-radius: var(--radius-xs); background: linear-gradient(90deg, var(--bg-surface-hover), var(--border-subtle), var(--bg-surface-hover)); }
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: var(--fs-sm); color: var(--text-secondary); }
+.pager-buttons { display: flex; gap: 8px; }
+.new-record-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 20px; align-items: start; }
+@media (max-width: 1100px) { .new-record-grid { grid-template-columns: minmax(0, 1fr); } }
+.new-record-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+
 /* Console (F15, étape 2b) : listes plafonnées, pastille « Assisté », relances en tableau, gestes de départ. */
 .c-clear-row { display: flex; align-items: center; gap: 16px; }
 .c-start { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
