@@ -8,9 +8,9 @@ import useManagesPerimeter from '../useManagesPerimeter'
 import TypingSuggestions from './TypingSuggestions'
 
 /** Formulaire de création : champs de la configuration, statut initial si le module le permet. */
-function NewRecord({ config, onCreated }) {
+function NewRecord({ config, onCreated, initial }) {
   const fid = useId() // libellés associés à leurs champs (accessibilité)
-  const [f, setF] = useState(() => ({ ...toForm(config.fields), status: '' }))
+  const [f, setF] = useState(() => ({ ...toForm(config.fields), status: '', ...initial }))
   const [perimeterId, setPerimeterId] = useState(null)
   const [error, setError] = useState('')
   const perimeters = usePerimeters()
@@ -93,6 +93,10 @@ export default function RecordList({ config, intro }) {
   // NAV-05 : « + Nouveau » et l'Assistance ouvrent le formulaire par l'adresse (`?nouveau=1`).
   const asked = params.get('nouveau') === '1'
   useEffect(() => { if (asked && canCreate) setShowForm(true) }, [asked, canCreate])
+  // F15, constat 34 : un champ de la fiche dans l'adresse préremplit le formulaire (« Demander » du
+  // catalogue : `?nouveau=1&catalogItemId=3`) ; il ne filtre pas le registre.
+  const prefilled = config.fields.filter(fd => params.has(fd.key)).map(fd => fd.key)
+  const initial = asked ? Object.fromEntries(prefilled.map(k => [k, params.get(k)])) : {}
 
   /** Change un filtre dans l'adresse ; tout filtre ramène à la première page. */
   const set = (patch) => setParams(prev => {
@@ -100,11 +104,12 @@ export default function RecordList({ config, intro }) {
     for (const [k, v] of Object.entries(patch)) { if (v) next.set(k, v); else next.delete(k) }
     if (!('page' in patch)) next.delete('page')
     next.delete('nouveau')
+    prefilled.forEach(k => next.delete(k))
     return next
   }, { replace: true })
 
   // Les paramètres d'une vue prédéfinie (`major`, `sla`…) passent tels quels à l'API.
-  const query = Object.fromEntries([...params].filter(([k]) => !['nouveau', 'mine', 'page'].includes(k)))
+  const query = Object.fromEntries([...params].filter(([k]) => !['nouveau', 'mine', 'page', ...prefilled].includes(k)))
   const key = JSON.stringify([query, mine, page])
   useEffect(() => {
     let live = true
@@ -160,7 +165,7 @@ export default function RecordList({ config, intro }) {
         )}
       </form>
 
-      {showForm && <NewRecord config={config} onCreated={r => nav(href(r))} />}
+      {showForm && <NewRecord config={config} initial={initial} onCreated={r => nav(href(r))} />}
 
       <div className="table-wrap">
         <table aria-busy={data === null || undefined}>
