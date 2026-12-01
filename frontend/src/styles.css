@@ -677,6 +677,13 @@ tr.is-selected td { background: color-mix(in srgb, var(--accent-blue-soft) 60%, 
 .feature-prerequisite { scroll-margin-top: 16px; }
 .feature-settings { margin-top: 12px; border-top: 1px solid var(--border-default); padding-top: 8px; }
 .feature-settings > summary { cursor: pointer; font-weight: 500; padding: 4px 0; }
+
+/* F15 5f : catalogue de demandes en cartes « Demander ». */
+.catalog-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.catalog-card { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.catalog-card-title { margin: 0; font-size: var(--fs-md, 16px); }
+.catalog-card-facts { margin: 0; padding: 0; list-style: none; }
+.catalog-card-action { align-self: flex-start; margin-top: auto; }
 @media (max-width: 1100px) { .decision-layout { grid-template-columns: minmax(0, 1fr); } }
 
 /* Console (F15, étape 2b) : listes plafonnées, pastille « Assisté », relances en tableau, gestes de départ. */
