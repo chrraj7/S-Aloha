@@ -89,3 +89,17 @@ it('constat 6 : la date se calcule à l’affichage', async () => {
     expect(await screen.findByText(/mardi 1 décembre/)).toBeTruthy()
   } finally { vi.useRealTimers() }
 })
+
+it('constat 75 : une clé d’hôte ou un certificat changé paraît dans Urgent, compté, et mène à l’onglet des clés', async () => {
+  const { hrefOf } = await import('../itemTypes')
+  get.mockResolvedValue({ ...manager, totals: undefined, management: { ...manager.management, probableOutages: [],
+    hostKeyChanges: [item('host-key', 12, 'srv-paie:22', 'Clé d’hôte SSH changée', 'Connexion refusée depuis 2 h 05')] } })
+  renderConsole()
+  const list = (await screen.findByText('Clés d’hôte et certificats changés')).closest('section')
+  expect(within(list).getByText('Clé d’hôte SSH changée')).toBeTruthy()
+  expect(within(list).getByText('Connexion refusée depuis 2 h 05')).toBeTruthy()
+  expect(tile('Urgent')).toBe('1')
+  // Pas de fiche : la ligne, comme la notification, mène à l'onglet des clés de la découverte.
+  expect(hrefOf('host-key', 12)).toBe('/settings/discovery?tab=ssh')
+  expect(hrefOf('incident', 12)).toBe('/incidents/12')
+})
