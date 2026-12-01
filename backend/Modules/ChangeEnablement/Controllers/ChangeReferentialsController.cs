@@ -16,10 +16,12 @@ namespace SAloha.Api.Modules.ChangeEnablement;
 public class ChangeFreezesController(AppDbContext db) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery] DateTime? from)
+    public async Task<IActionResult> List([FromQuery] DateTime? from, [FromQuery] DateTime? to)
     {
         var start = Dates.Utc(from) ?? DateTime.UtcNow.Date.AddDays(-7);
-        return Ok(await db.ChangeFreezes.AsNoTracking().Where(f => f.End >= start).OrderBy(f => f.Start).Select(f => ChangeFreezeView.From(f)).ToListAsync());
+        var end = Dates.Utc(to);
+        return Ok(await db.ChangeFreezes.AsNoTracking().Where(f => f.End >= start && (end == null || f.Start < end))
+            .OrderBy(f => f.Start).Select(f => ChangeFreezeView.From(f)).ToListAsync());
     }
 
     [HttpPost]

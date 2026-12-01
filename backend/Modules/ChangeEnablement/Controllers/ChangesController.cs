@@ -334,13 +334,15 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
     }
 
     /// <summary>Calendrier des changements : changements planifiés non rejetés, à partir d'une date.</summary>
+    /// <remarks>F15, constat 32 : <c>to</c> borne la fenêtre (calendrier navigable) ; sans lui, tout ce qui suit <c>from</c>.</remarks>
     [HttpGet("schedule")]
-    public async Task<IActionResult> Schedule([FromQuery] DateTime? from)
+    public async Task<IActionResult> Schedule([FromQuery] DateTime? from, [FromQuery] DateTime? to)
     {
         var start = Dates.Utc(from) ?? DateTime.UtcNow.Date.AddDays(-7);
+        var end = Dates.Utc(to);
         var items = await (await InScopeAsync(Db.Changes.AsNoTracking()))
             .Where(c => c.PlannedStart != null && c.Status != "Rejeté"
-                        && (c.PlannedEnd ?? c.PlannedStart) >= start)
+                        && (c.PlannedEnd ?? c.PlannedStart) >= start && (end == null || c.PlannedStart < end))
             .OrderBy(c => c.PlannedStart)
             .Select(c => new { c.Id, c.Reference, c.Title, c.Status, c.ChangeType, c.Risk,
                                c.PlannedStart, c.PlannedEnd, c.OwnerDisplayName })
