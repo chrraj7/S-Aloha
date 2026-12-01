@@ -33,7 +33,9 @@ frontend/
     │   │   ├── DirectoryPicker.jsx # recherche dans l'annuaire AD (utilisateur ou groupe)
     │   │   ├── RaciEditor.jsx    # éditeur RACI (rôle + DirectoryPicker)
     │   │   ├── RecordList.jsx    # registre d'un processus : filtres, création, tableau
-    │   │   ├── RecordDetail.jsx  # fiche : en-tête, éditeur, contenu propre, éléments liés
+    │   │   ├── RecordDetail.jsx  # fiche : en-tête d'action, ce qui presse, onglets, contexte
+    │   │   ├── RecordActions.jsx # étapes en boutons nommés et leurs boîtes, « ⋯ Plus »
+    │   │   ├── RecordBlocks.jsx  # informations en lecture par blocs, « Modifier » par bloc
     │   │   ├── RecordForm.jsx    # formulaire décrit par des champs ; conversions API ↔ formulaire
     │   │   ├── Notice.jsx        # message de retour commun : erreur annoncée (role="alert"), réussite, avertissement, information
     │   │   ├── ConfirmDialog.jsx # boîte de confirmation commune ; confirmAction() rend une promesse
@@ -73,7 +75,7 @@ frontend/
 
 ### Modules décrits par configuration
 
-Hors problèmes, chaque module tient dans un `config.jsx` lu par les composants génériques
+Chaque module tient dans un `config.jsx` lu par les composants génériques
 du socle (`RecordList`, `RecordDetail`) : client d'API (`api.js` › `records(path)`),
 `basePath`, `linkType`, statuts avec tonalité (`tone` : `new`, `progress`, `wait`, `done`,
 `bad`, `closed` — classes `.badge.t-*`) et marque `manager` des statuts réservés, champs du
@@ -96,14 +98,36 @@ propre au processus :
   problème ; services touchés et vérification sur un CI) ;
 - `RecordList` accepte un `intro` affiché sous le titre du registre (bloc « Chercher
   d'abord » des connaissances).
+- `urgent(record, reload, ui)` : ce qui presse, sous l'en-tête et avant les onglets (panne
+  probable, frise des étapes légales d'une déclaration) ; `aside(record, reload, ui)` : la
+  **colonne de contexte** de l'onglet Informations (suggestions du tri, même panne, cause
+  sous-jacente, cas similaires). `ui` ouvre une étape (`ui.step(statut)`, si `ui.can(statut)`)
+  ou un champ (`ui.edit(clé)`).
+
+**Fiche cible** (chantier F15, étape 6), déclarée par `readView: true` dans la configuration
+(toutes les pratiques) :
+- en-tête d'action : les étapes permises en **boutons nommés** (`stepLabel(de, vers)`, sinon le
+  verbe du statut) ; chaque bouton ouvre une boîte qui ne demande que les champs de l'étape —
+  ceux que le statut d'arrivée rend obligatoires (`requiredIn`) ou fait paraître (`when`), ou
+  ceux que la pratique choisit (`stepFields(vers, record)`), avec des valeurs proposées
+  (`stepDefaults`) et un aperçu (`stepPreview` : le contenu figé d'une déclaration) ; les champs
+  exigés restés vides ailleurs bloquent l'étape (« À compléter d'abord dans la fiche ») ;
+  `actions` : actions sans changement de statut (« Escalader… ») ; « ⋯ Plus » : transition
+  forcée de l'Admin (motif obligatoire), changement de périmètre, suppression ;
+- informations **en lecture par blocs** (`blocks : [{ title, fields }]`, sinon les intertitres,
+  sinon un bloc), seuls les champs qui s'appliquent ; « Modifier » ouvre un bloc à la fois et
+  n'envoie que ses champs, sur l'enregistrement le plus récent ; quitter un bloc modifié se
+  confirme ;
+- `defaultTab` : l'onglet ouvert d'abord, ou une liste par préférence (Lecture d'un article,
+  Questionnaire d'une évaluation, Tableau sinon Backlog d'un projet).
 
 `RecordDetail` affiche les onglets dans l'ordre **Informations → onglet de la pratique →
 Liens** (Liens si `config.linkType`). Un onglet vide affiche un message explicite ; une
-fiche s'ouvre toujours sur Informations. La fiche Problème, hors socle, suit le même ordre :
-Informations · Analyse de cause racine · Actions correctives · Liens. La liste des statuts
-ne propose que le statut courant et ses successeurs permis (`core/useTransitions.js`, graphe
-servi par l'API, SOC-05) ; les statuts réservés aux gestionnaires y sont désactivés pour
-les autres rôles. L'API reste seule juge.
+fiche s'ouvre sur Informations, sauf onglet par défaut. La fiche Problème est passée sur le
+socle (F15, constat 53) : Informations · Analyse de cause racine · Actions correctives · Liens ·
+Commentaires · Pièces jointes · Historique. Les étapes proposées sont le statut courant et ses
+successeurs permis (`core/useTransitions.js`, graphe servi par l'API, SOC-05) ; celles réservées
+aux gestionnaires ne paraissent pas pour les autres rôles. L'API reste seule juge.
 
 Règle de dépendance : `modules/*` peut importer `core/*` ; `core/*` n'importe aucun module,
 sauf le registre `modules/registry.js` (lu par `Layout`).
@@ -456,14 +480,14 @@ un onglet sans contenu reste visible avec un état vide explicite.
 
 | Onglet | Contenu | Règle | Statut |
 |---|---|---|---|
-| Informations | Champs du § 3, actions de transition (§ 4) en boutons nommés par l'étape (« Prendre en charge », « Autoriser »…) | § 3 et § 4 de chaque pratique | ✅ (champs) / 🔜 (boutons de transition) |
-| Suppression (Informations) | Bouton « Supprimer » (Admin ; analyse ou action d'un problème : Manager) ; boîte de dialogue `core/components/DeleteDialog.jsx` qui rappelle la référence et liste ce qui part avec, focus sur « Annuler », Échap pour fermer | SOC-14 | ✅ |
+| Informations | Champs du § 3 en lecture par blocs, « Modifier » par bloc ; actions de transition (§ 4) en boutons nommés par l'étape (« Prendre en charge », « Autoriser »…) dans l'en-tête ; colonne de contexte | § 3 et § 4 de chaque pratique | ✅ |
+| Suppression (« ⋯ Plus ») | « Supprimer… » (Admin ; analyse ou action d'un problème : Manager) ; boîte de dialogue `core/components/DeleteDialog.jsx` qui rappelle la référence et liste ce qui part avec, focus sur « Annuler », Échap pour fermer | SOC-14 | ✅ |
 | Propositions (Informations) | Fonctionnalité optionnelle activée seulement (OPT-04) : encadré commun des propositions ouvertes (`core/components/Proposals.jsx`), une ligne par champ, accepter (par la modification de la fiche, en-tête `X-S-Aloha-Proposal`), corriger, rejeter ; bandeau « Panne probable » de la fiche incident (`OutageBanner`, TRI-07) | OPT-15, TRI-07, TRI-09 | ✅ |
 | Propre à la pratique | Analyse de cause racine et Actions correctives (problème), Relations et impact (CI), Accords (SLA) (service), Conflits (changement) | PRB-05, CFG-04, SLM-02, CHG-09 | ✅ |
 | Liens | Enregistrements reliés, toutes pratiques ; onglet dédié ; un enregistrement d'un autre périmètre est listé masqué, sans lien ni retrait (PER-08) | SOC-12, PER-08 | ✅ |
 | Commentaires | Fil chronologique, public ou note de travail (marquée, invisible du demandeur) ; `core/components/Comments.jsx` | SOC-24 | ✅ |
 | Pièces jointes | Liste (nom, taille, auteur, date), téléchargement par lien, dépôt borné en taille et en types, retrait par l'auteur ou un gestionnaire ; avertissement si le stockage n'est pas activé ; `core/components/Attachments.jsx` | SOC-25 | ✅ |
-| Historique | Journal d'audit de l'enregistrement (`core/components/History.jsx`) ; un Admin voit aussi, dans la liste des statuts, les transitions hors graphe, marquées « transition forcée », avec motif obligatoire (`StatusField.jsx`) | SOC-20, SOC-05 | ✅ |
+| Historique | Journal d'audit de l'enregistrement (`core/components/History.jsx`) ; un Admin force une transition hors graphe depuis « ⋯ Plus », motif obligatoire, tracé au journal | SOC-20, SOC-05 | ✅ |
 
 Un bouton de transition n'apparaît que si la transition est **permise** depuis le statut
 courant (tableau § 4) et **autorisée** pour le rôle (§ 2) ; ses conditions (motif, champ
