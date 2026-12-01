@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Data;
 using SAloha.Api.Core.Perimeters;
 using SAloha.Api.Core.Platform;
+using SAloha.Api.Modules.ServiceConfigurationManagement;
 
 namespace SAloha.Api.Core.Notifications;
 
@@ -69,7 +70,9 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
         foreach (var n in items.Take(MaxItems))
         {
             b.AppendLine($"- {n.Reference} « {n.Title} » : {n.Event} ({n.ActorDisplayName}, {n.CreatedAt:dd/MM/yyyy HH:mm} UTC)");
-            if (!string.IsNullOrEmpty(s.PublicUrl) && Paths.TryGetValue(n.TargetType, out var path)) b.AppendLine($"  {s.PublicUrl}/{path}/{n.TargetId}");
+            if (string.IsNullOrEmpty(s.PublicUrl)) continue;
+            if (n.TargetType == HostKeyChange.Type) b.AppendLine($"  {s.PublicUrl}/{HostKeyChange.Page}");
+            else if (Paths.TryGetValue(n.TargetType, out var path)) b.AppendLine($"  {s.PublicUrl}/{path}/{n.TargetId}");
         }
         if (items.Count > MaxItems) b.AppendLine($"… et {items.Count - MaxItems} autre(s), dans l'application.");
         b.AppendLine().AppendLine("Ces courriels se règlent dans S-Aloha, menu « Mes préférences ».");

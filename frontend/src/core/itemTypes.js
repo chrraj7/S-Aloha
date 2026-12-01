@@ -15,4 +15,8 @@ export const ITEM_TYPES = {
   project: { label: 'Projet', path: '/projects' },
 }
 
-export const hrefOf = (type, id) => `${ITEM_TYPES[type]?.path ?? ''}/${id}`
+// Objets sans fiche propre : une notification ou une ligne de la console mène à leur page.
+// CFG-53, F15 constat 75 : une clé d'hôte ou un certificat changé (miroir de HostKeyChange côté API).
+const PAGES = { 'host-key': '/settings/discovery?tab=ssh' }
+
+export const hrefOf = (type, id) => PAGES[type] ?? `${ITEM_TYPES[type]?.path ?? ''}/${id}`
