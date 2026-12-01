@@ -389,7 +389,11 @@ export const api = {
     reindex: () => request('/search/reindex', { method: 'POST' })
   },
   console: {
-    get: (perimeter) => request('/console' + (perimeter ? '?perimeter=' + perimeter : '')),
+    // F15, constat 2 : `limit` plafonne chaque liste ; le total vient dans `totals`.
+    get: (perimeter, limit) => {
+      const q = new URLSearchParams({ ...(perimeter ? { perimeter } : {}), ...(limit ? { limit } : {}) }).toString()
+      return request('/console' + (q ? '?' + q : ''))
+    },
     // NAV-04 : compteurs des files de la navigation.
     counters: () => request('/console/counters'),
   },

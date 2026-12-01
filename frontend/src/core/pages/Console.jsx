@@ -2,12 +2,13 @@ import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import usePerimeters from '../usePerimeters'
 import { api, getUser } from '../../api'
-import { refreshFeatures } from '../features'
+import { refreshFeatures, useFeatures } from '../features'
 import { ITEM_TYPES, hrefOf } from '../itemTypes'
 
 const badge = s => s.replace(/[ é]/g, m => (m === ' ' ? '' : 'e'))
 const dateFr = d => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
-const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+// F15, constat 2 : lignes demandées par liste ; le total vient à part (`totals`).
+const LIMIT = 5
 
 const ROLE = {
   User: { label: 'Utilisateur', intro: 'Vos actions et les dossiers dont vous êtes responsable, du plus urgent au moins urgent.' },
@@ -24,14 +25,18 @@ const Check = () => (
     strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
 )
 
-/** Une liste du tableau de bord : titre, aide, lignes compactes cliquables.
- * Masquée si vide — la console ne montre que ce qui demande quelque chose. */
-function List({ title, hint, tone, rows, render, onRow }) {
-  if (rows.length === 0) return null
+/**
+ * Une liste du tableau de bord : titre, aide, lignes compactes cliquables. Masquée si vide — la
+ * console ne montre que ce qui demande quelque chose. F15, constat 2 : la console demande cinq
+ * lignes par liste ; `total` est le nombre réel, et « Voir les N » charge les listes entières.
+ */
+function List({ title, hint, tone, rows, render, onRow, total, onMore, pill }) {
+  const n = total ?? rows.length
+  if (n === 0) return null
   return (
     <section className={'c-list tone-' + tone}>
       <header>
-        <h3>{title} <span className="c-count">{rows.length}</span></h3>
+        <h3>{title} <span className="c-count">{n}</span>{pill}</h3>
         {hint && <p>{hint}</p>}
       </header>
       <ul>
@@ -44,9 +49,14 @@ function List({ title, hint, tone, rows, render, onRow }) {
           </li>
         ))}
       </ul>
+      {n > rows.length && onMore && (
+        <button type="button" className="c-more" onClick={onMore}>Voir les {n} →</button>)}
     </section>
   )
 }
+
+/** Pastille d'un bloc qu'une fonctionnalité assistée alimente. */
+const Assisted = () => <span className="c-pill" title="Fonctionnalité assistée">Assisté</span>
 
 /** Contenu d'une ligne : référence, titre, puis métadonnées alignées à droite. */
 const Row = ({ reference, title, meta }) => (
@@ -75,24 +85,37 @@ export default function Console() {
   const [c, setC] = useState(null)
   const [error, setError] = useState('')
   const [perimeter, setPerimeter] = useState('')
+  // F15, constat 2 : cinq lignes par liste ; « Voir les N » charge les listes entières.
+  const [whole, setWhole] = useState(false)
+  // Relances : le motif dont la liste est dépliée sous le tableau.
+  const [motif, setMotif] = useState(null)
   const perimeters = usePerimeters()
+  const features = useFeatures()
   const nav = useNavigate()
   // PER-09 : la console couvre mes périmètres ; avec plusieurs, on peut n'en regarder qu'un.
-  useEffect(() => { api.console.get(perimeter).then(setC).catch(e => setError(e.message)) }, [perimeter])
+  useEffect(() => { api.console.get(perimeter, whole ? undefined : LIMIT).then(setC).catch(e => setError(e.message)) }, [perimeter, whole])
   // OPT-04 : l'ouverture de la console relit les fonctionnalités activées.
   useEffect(() => { refreshFeatures(true) }, [])
-  if (error) return <div className="error">{error}</div>
+  if (error) return <div className="error" role="alert">{error}</div>
   if (!c) return <p className="muted">Chargement…</p>
 
+  // Constat 6 : la date se calcule à l'affichage (un onglet ouvert la veille affiche aujourd'hui).
+  const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
   const goP = r => nav('/problems/' + (r.problem ? r.problem.id : r.id))
   const goItem = r => nav(hrefOf(r.type, r.id))
   const m = c.management
   const role = ROLE[c.role] ?? ROLE.User
   const firstName = (getUser()?.displayName || '').split(' ')[0]
+  const more = () => setWhole(true)
+  // Total réel d'une liste (`totals` quand la console est plafonnée), sinon sa longueur.
+  const T = (k, rows) => c.totals?.[k] ?? rows?.length ?? 0
+  const L = k => T(k, m?.[k])
+  const P = k => T(k, c[k])
 
   const myOverdue = c.myActions.filter(a => a.overdue)
   const myTodo = c.myActions.filter(a => !a.overdue)
-  const L = k => m?.[k]?.length ?? 0
+  const overdueN = c.totals?.myActionsOverdue ?? myOverdue.length
+  const todoN = c.totals?.myActionsOpen ?? myTodo.length
   // CFG-40 : actifs découverts en attente de décision, regroupés par vue du sas.
   const st = m?.staging
   const staging = !st ? [] : [
@@ -100,27 +123,67 @@ export default function Console() {
     st.toReconcile > 0 && { id: 'open', reference: 'Sas de staging', title: `${st.toReconcile} actif(s) découvert(s) à rapprocher`,
       meta: st.unknown > 0 ? `dont ${st.unknown} inconnu(s)` : null, href: '/configuration/staging' },
   ].filter(Boolean)
+  // CMA-03 : propositions de la CMDB assistée, par tâche (la fonctionnalité activée).
+  const cmdb = m?.assistedCmdb
+  const cmdbRows = cmdb ? [{ id: 'cmdb', reference: 'CMDB assistée', title: cmdb.tasks.map(t => `${t.label} ${t.count}`).join(' · ') }] : []
 
   // Les quatre temps de la console, dans l'ordre où l'on doit les traiter.
-  const urgent = myOverdue.length + L('majorIncidents') + (c.mySlaIncidents?.length ?? 0) + L('slaIncidents') + L('regulatory')
-  const decide = L('decisions') + L('toQualify') + staging.length
+  const urgent = overdueN + L('probableOutages') + L('majorIncidents') + P('mySlaIncidents') + L('slaIncidents') + L('regulatory')
+  const decide = L('decisions') + L('toQualify') + staging.length + (cmdb?.total ?? 0)
   // NIS-23 : exigences du référentiel NIS 2 sans texte (Admin).
   const referential = m?.referentialWithoutText > 0
     ? [{ id: 'nis2', reference: 'Référentiel NIS 2', title: `${m.referentialWithoutText} exigence(s) encore sans texte : importer le texte de l’ANSSI`, href: '/settings/nis2' }] : []
-  const chase = L('overdueActions') + L('knownErrorsNoAction') + L('reviewsDue') + L('overdueRequests') + L('projectAlerts') + L('changeFollowUps') + L('incidentFollowUps') + L('idleProblems') + L('unhelpfulArticles') + L('cisToVerify') + L('expiringAgreements') + referential.length
-  const work = myTodo.length + c.myAssignments.length + (c.myProjectAlerts?.length ?? 0) + (c.myChangeFollowUps?.length ?? 0) + (c.myIncidentFollowUps?.length ?? 0) + (c.myUnhelpfulArticles?.length ?? 0) + (c.myFollowUpChecks?.length ?? 0) + (c.myCisToVerify?.length ?? 0)
-  const follow = c.myProblems.length + L('inAnalysisNoRootCause')
-
-  const tiles = [
-    { id: 'urgent', label: 'Urgent', caption: 'Retards et incidents majeurs', n: urgent, tone: 'red' },
-    m && { id: 'decisions', label: 'Décisions', caption: 'À autoriser, approuver, qualifier, rapprocher', n: decide, tone: 'blue' },
-    m && { id: 'relances', label: 'Relances', caption: 'Retards d’équipe, revues échues', n: chase, tone: 'amber' },
-    { id: 'travail', label: 'Mon travail', caption: 'Actions et dossiers en cours', n: work, tone: 'emerald' },
-  ].filter(Boolean)
+  const work = todoN + P('myAssignments') + P('myProjectAlerts') + P('myChangeFollowUps') + P('myIncidentFollowUps') + P('myUnhelpfulArticles') + P('myFollowUpChecks') + P('myCisToVerify')
+  const follow = P('myProblems') + L('inAnalysisNoRootCause')
 
   const itemRow = r => <Row reference={r.reference}
     title={r.title}
     meta={<><span className="row-kind">{ITEM_TYPES[r.type]?.label ?? r.type}</span><span className="row-status">{r.status}</span></>} />
+
+  // Constat 3 : les relances de l'équipe tiennent en un tableau, une ligne par motif ; une ligne
+  // déplie sa liste dessous. Un motif sans élément n'a pas de ligne.
+  const motifs = !m ? [] : [
+    { k: 'overdueActions', title: 'Actions en retard, toutes équipes', hint: 'À relancer auprès des responsables (R).', onRow: goP,
+      ref: r => r.problem.reference,
+      render: r => <Row reference={r.problem.reference} title={r.title}
+        meta={<><span className="row-who">{r.responsibles.join(', ') || '—'}</span><span className="row-date is-late">{dateFr(r.dueDate)}</span></>} /> },
+    { k: 'knownErrorsNoAction', title: 'Erreurs connues sans action corrective', hint: 'Une erreur connue doit porter au moins une action planifiée.', onRow: goP,
+      render: r => <Row reference={r.reference} title={r.title} meta={<span className={'badge ' + r.priority}>{r.priority}</span>} /> },
+    { k: 'reviewsDue', title: 'Revues échues', hint: 'Articles publiés et SLA en vigueur dont la date de revue est passée, évaluations à renouveler.' },
+    // SLM-24
+    { k: 'expiringAgreements', title: 'SLA expirant', hint: 'SLA en vigueur dont la fin de validité tombe dans les 30 jours : le renouveler ou le laisser expirer.' },
+    // REQ-30
+    { k: 'overdueRequests', title: 'Demandes en retard', hint: 'Échéance dépassée : relancer le responsable.' },
+    // PRJ-34
+    { k: 'projectAlerts', title: 'Projets à relancer', hint: 'Hors tolérance (délai, coût, fin prévue) ou jalons en retard.' },
+    // NIS-23
+    { k: 'referential', rows: referential, title: 'Référentiel NIS 2 incomplet', hint: 'Les évaluations portent sur des exigences dont le texte n’a pas été importé.',
+      onRow: r => nav(r.href), render: r => <Row reference={r.reference} title={r.title} /> },
+    // CHG-30, CHG-31
+    { k: 'changeFollowUps', title: 'Changements à relancer', hint: 'Fin planifiée passée sans mise en œuvre, ou mis en œuvre depuis plus de 2 jours ouvrés sans clôture.' },
+    // KB-13
+    { k: 'unhelpfulArticles', title: 'Articles jugés peu utiles', hint: 'Trois « pas utile » de plus que d’« utile » : faire revoir l’article par son responsable.' },
+    // PRB-32
+    { k: 'idleProblems', title: 'Problèmes sans activité', hint: 'Ni analyse, ni action, ni modification depuis 30 jours : relancer le gestionnaire du problème, ou le clore.' },
+    // INC-26
+    { k: 'incidentFollowUps', title: 'Incidents en attente prolongée', hint: 'En attente depuis plus de 5 jours ouvrés : relancer l’utilisateur, le fournisseur ou le changement attendu.' },
+    // CFG-15
+    { k: 'cisToVerify', title: 'CI à vérifier', hint: 'CI en service dont la fiche n’a pas été vérifiée depuis 12 mois : relancer le propriétaire, ou la vérifier.' },
+  ].map(x => ({ onRow: goItem, render: itemRow, ref: r => r.reference, ...x, rows: x.rows ?? m[x.k] ?? [] }))
+    .map(x => ({ ...x, n: x.k === 'referential' ? x.rows.length : L(x.k) }))
+    .filter(x => x.n > 0)
+  const chase = motifs.reduce((sum, x) => sum + x.n, 0)
+  const open = motifs.find(x => x.k === motif)
+
+  const tiles = [
+    { id: 'urgent', label: 'Urgent', caption: 'Retards, pannes et incidents majeurs', n: urgent, tone: 'red' },
+    m && { id: 'decisions', label: 'Décisions', caption: 'À autoriser, approuver, qualifier, rapprocher, décider', n: decide, tone: 'blue' },
+    m && { id: 'relances', label: 'Relances', caption: motifs.length > 1 ? `${motifs.length} motifs` : 'Retards d’équipe, revues échues', n: chase, tone: 'amber' },
+    { id: 'travail', label: 'Mon travail', caption: 'Actions et dossiers en cours', n: work, tone: 'emerald' },
+  ].filter(Boolean)
+
+  const triage = features.has('assisted-ticket-triage')
+  const mcp = features.has('mcp-server')
 
   return (
     <>
@@ -149,118 +212,121 @@ export default function Console() {
         ))}
       </nav>
 
+      {/* Constat 5 : une console vide propose les gestes de départ. */}
       {urgent + decide + chase + work === 0 && (
         <div className="c-clear">
-          <span className="c-clear-icon"><Check /></span>
-          <div>
-            <b>Tout est à jour</b>
-            <p>Aucune intervention ne vous est demandée pour le moment.</p>
+          <div className="c-clear-row">
+            <span className="c-clear-icon"><Check /></span>
+            <div>
+              <b>Tout est à jour</b>
+              <p>Aucune intervention ne vous est demandée pour le moment. Pour commencer :</p>
+            </div>
+          </div>
+          <div className="c-start">
+            <Link className="c-start-card" to="/incidents?nouveau=1"><b>Déclarer un incident {triage && <Assisted />}</b>
+              <span>{triage ? 'Catégorie, service et groupe suggérés d’après les incidents résolus.' : 'Une panne, un service dégradé, un poste qui ne répond plus.'}</span></Link>
+            <Link className="c-start-card" to="/requests/catalog"><b>Faire une demande</b><span>Depuis le catalogue : accès, matériel, logiciel.</span></Link>
+            <Link className="c-start-card" to="/knowledge"><b>Chercher une solution</b><span>Articles, erreurs connues, incidents résolus.</span></Link>
+            {mcp && <Link className="c-start-card" to="/preferences/tokens"><b>Interroger depuis votre assistant <Assisted /></b>
+              <span>Créer un jeton d’accès pour le serveur MCP, en lecture seule.</span></Link>}
           </div>
         </div>
       )}
 
       <Group id="urgent" title="Urgent" total={urgent}>
-        <List title="Mes actions en retard" tone="red" rows={myOverdue} onRow={goP}
+        <List title="Mes actions en retard" tone="red" rows={myOverdue} total={overdueN} onMore={more} onRow={goP}
           hint="Échéance dépassée : à traiter ou à replanifier."
           render={r => <Row reference={r.problem.reference} title={r.title}
             meta={<><Roles roles={r.myRoles} /><span className="row-date is-late">{dateFr(r.dueDate)}</span></>} />} />
+        {/* TRI-07, constat 1 : pannes probables du tri assisté ; une ligne mène au parent proposé. */}
+        {m && <List title="Pannes probables" tone="red" rows={m.probableOutages ?? []} total={L('probableOutages')} onMore={more} onRow={goItem}
+          pill={<Assisted />} hint="Plusieurs incidents ouverts semblent liés : rattacher les enfants au parent, déclarer l’incident majeur si besoin."
+          render={r => <Row reference={r.reference} title={r.title} meta={<span className="row-status">{r.status}</span>} />} />}
         {/* INC-24 : SLA en risque (moins de 25 % du délai) ou dépassé. */}
-        <List title="Mes incidents : SLA en risque ou dépassé" tone="red" rows={c.mySlaIncidents ?? []} onRow={goItem}
+        <List title="Mes incidents : SLA en risque ou dépassé" tone="red" rows={c.mySlaIncidents ?? []} total={P('mySlaIncidents')} onMore={more} onRow={goItem}
           hint="Échéance de résolution proche ou passée : à traiter en priorité." render={itemRow} />
-        {m && <List title="Incidents : SLA en risque ou dépassé" tone="red" rows={m.slaIncidents ?? []} onRow={goItem}
+        {m && <List title="Incidents : SLA en risque ou dépassé" tone="red" rows={m.slaIncidents ?? []} total={L('slaIncidents')} onMore={more} onRow={goItem}
           hint="Périmètres que vous gérez : relancer le responsable, escalader." render={itemRow} />}
-        {m && <List title="Incidents majeurs en cours" tone="red" rows={m.majorIncidents} onRow={goItem}
+        {m && <List title="Incidents majeurs en cours" tone="red" rows={m.majorIncidents} total={L('majorIncidents')} onMore={more} onRow={goItem}
           hint="Coordonner le rétablissement et la communication." render={itemRow} />}
         {/* INC-41, DRG-11 : incidents de sécurité à qualifier, échéances légales proches ou dépassées. */}
-        {m && <List title="Déclarations réglementaires" tone="red" rows={m.regulatory ?? []} onRow={goItem}
+        {m && <List title="Déclarations réglementaires" tone="red" rows={m.regulatory ?? []} total={L('regulatory')} onMore={more} onRow={goItem}
           hint="Qualifier les incidents de sécurité ; envoyer l’alerte ou la notification avant l’échéance légale." render={itemRow} />}
       </Group>
 
       {m && <Group id="decisions" title="Décisions" total={decide}>
-        <List title="En attente de votre décision" tone="blue" rows={m.decisions} onRow={goItem}
+        <List title="En attente de votre décision" tone="blue" rows={m.decisions} total={L('decisions')} onMore={more} onRow={goItem}
           hint="Changements à autoriser, demandes à approuver, améliorations à valider." render={itemRow} />
+        {/* CMA-03, constat 1 : propositions de la CMDB assistée, par tâche. */}
+        <List title="CMDB assistée : propositions à décider" tone="blue" rows={cmdbRows} total={cmdb?.total ?? 0} onRow={() => nav('/configuration/assisted')}
+          pill={<Assisted />} hint="Rien n’est appliqué sans vous : appliquer, corriger ou rejeter."
+          render={r => <Row reference={r.reference} title={r.title} />} />
         <List title="Découverte : actifs à traiter" tone="blue" rows={staging} onRow={r => nav(r.href)}
           hint="Rapprocher d’un CI, créer le CI ou ignorer : rien n’entre dans la CMDB sans votre décision."
           render={r => <Row reference={r.reference} title={r.title} meta={r.meta && <span className="row-status">{r.meta}</span>} />} />
-        <List title="Problèmes à qualifier" tone="blue" rows={m.toQualify} onRow={goP}
+        <List title="Problèmes à qualifier" tone="blue" rows={m.toQualify} total={L('toQualify')} onMore={more} onRow={goP}
           hint="Nouveaux problèmes : impact, urgence et catégorie à confirmer."
           render={r => <Row reference={r.reference} title={r.title}
             meta={<><span className={'badge ' + r.priority}>{r.priority}</span><span className="row-who">{r.createdByDisplayName}</span><span className="row-date">{dateFr(r.createdAt)}</span></>} />} />
       </Group>}
 
       {m && <Group id="relances" title="Relances" total={chase}>
-        <List title="Actions en retard, toutes équipes" tone="amber" rows={m.overdueActions} onRow={goP}
-          hint="À relancer auprès des responsables (R)."
-          render={r => <Row reference={r.problem.reference} title={r.title}
-            meta={<><span className="row-who">{r.responsibles.join(', ') || '—'}</span><span className="row-date is-late">{dateFr(r.dueDate)}</span></>} />} />
-        <List title="Erreurs connues sans action corrective" tone="amber" rows={m.knownErrorsNoAction} onRow={goP}
-          hint="Une erreur connue doit porter au moins une action planifiée."
-          render={r => <Row reference={r.reference} title={r.title}
-            meta={<span className={'badge ' + r.priority}>{r.priority}</span>} />} />
-        <List title="Revues échues" tone="amber" rows={m.reviewsDue} onRow={goItem}
-          hint="Articles publiés et SLA en vigueur dont la date de revue est passée, évaluations NIS 2 à renouveler." render={itemRow} />
-        {/* SLM-24 */}
-        <List title="SLA expirant" tone="amber" rows={m.expiringAgreements ?? []} onRow={goItem}
-          hint="SLA en vigueur dont la fin de validité tombe dans les 30 jours : le renouveler ou le laisser expirer." render={itemRow} />
-        {/* REQ-30 */}
-        <List title="Demandes en retard" tone="amber" rows={m.overdueRequests ?? []} onRow={goItem}
-          hint="Échéance dépassée : relancer le responsable." render={itemRow} />
-        {/* PRJ-34 */}
-        <List title="Projets à relancer" tone="amber" rows={m.projectAlerts ?? []} onRow={goItem}
-          hint="Hors tolérance (délai, coût, fin prévue) ou jalons en retard." render={itemRow} />
-        {/* NIS-23 */}
-        <List title="Référentiel NIS 2 incomplet" tone="amber" rows={referential} onRow={r => nav(r.href)}
-          hint="Les évaluations portent sur des exigences dont le texte n’a pas été importé."
-          render={r => <Row reference={r.reference} title={r.title} />} />
-        {/* CHG-30, CHG-31 */}
-        <List title="Changements à relancer" tone="amber" rows={m.changeFollowUps ?? []} onRow={goItem}
-          hint="Fin planifiée passée sans mise en œuvre, ou mis en œuvre depuis plus de 2 jours ouvrés sans clôture." render={itemRow} />
-        {/* KB-13 */}
-        <List title="Articles jugés peu utiles" tone="amber" rows={m.unhelpfulArticles ?? []} onRow={goItem}
-          hint="Trois « pas utile » de plus que d’« utile » : faire revoir l’article par son responsable." render={itemRow} />
-        {/* PRB-32 */}
-        <List title="Problèmes sans activité" tone="amber" rows={m.idleProblems ?? []} onRow={goItem}
-          hint="Ni analyse, ni action, ni modification depuis 30 jours : relancer le gestionnaire du problème, ou le clore." render={itemRow} />
-        {/* INC-26 */}
-        <List title="Incidents en attente prolongée" tone="amber" rows={m.incidentFollowUps ?? []} onRow={goItem}
-          hint="En attente depuis plus de 5 jours ouvrés : relancer l’utilisateur, le fournisseur ou le changement attendu." render={itemRow} />
-        {/* CFG-15 */}
-        <List title="CI à vérifier" tone="amber" rows={m.cisToVerify ?? []} onRow={goItem}
-          hint="CI en service dont la fiche n’a pas été vérifiée depuis 12 mois : relancer le propriétaire, ou la vérifier." render={itemRow} />
+        <div className="c-table">
+          <table>
+            <caption className="sr-only">Relances, une ligne par motif</caption>
+            <thead><tr><th scope="col">Motif</th><th scope="col">Nombre</th><th scope="col">Les plus anciens</th><th scope="col"><span className="sr-only">Détail</span></th></tr></thead>
+            <tbody>
+              {motifs.map(x => (
+                <tr key={x.k} className={motif === x.k ? 'is-open' : undefined}>
+                  <th scope="row">{x.title}</th>
+                  <td className="c-num">{x.n}</td>
+                  <td className="row-ref">{x.rows.slice(0, 3).map(x.ref).join(' · ')}</td>
+                  <td><button type="button" className="btn ghost small" aria-expanded={motif === x.k}
+                    onClick={() => { if (x.n > x.rows.length) more(); setMotif(motif === x.k ? null : x.k) }}>
+                    {motif === x.k ? 'Replier' : `Voir les ${x.n}`}</button></td>
+                </tr>))}
+            </tbody>
+          </table>
+        </div>
+        {open && <List title={open.title} tone="amber" rows={open.rows} total={open.n} onMore={more} onRow={open.onRow}
+          hint={open.hint} render={open.render} />}
       </Group>}
 
       <Group id="travail" title="Mon travail" total={work}>
-        <List title="Mes actions en cours" tone="emerald" rows={myTodo} onRow={goP}
+        <List title="Mes actions en cours" tone="emerald" rows={myTodo} total={todoN} onMore={more} onRow={goP}
           render={r => <Row reference={r.problem.reference} title={r.title}
             meta={<><Roles roles={r.myRoles} /><span className="row-status">{r.status}</span>{r.dueDate && <span className="row-date">{dateFr(r.dueDate)}</span>}</>} />} />
-        <List title="Mes dossiers ouverts" tone="emerald" rows={c.myAssignments} onRow={goItem}
+        <List title="Mes dossiers ouverts" tone="emerald" rows={c.myAssignments} total={P('myAssignments')} onMore={more} onRow={goItem}
           hint="Incidents, demandes, changements, améliorations et projets dont vous êtes responsable." render={itemRow} />
+        {/* Constat 3 : les relances personnelles, sous un intertitre, au ton du groupe. */}
+        {P('myProjectAlerts') + P('myChangeFollowUps') + P('myIncidentFollowUps') + P('myUnhelpfulArticles') + P('myFollowUpChecks') + P('myCisToVerify') > 0 &&
+          <h3 className="c-subhead">À relancer moi-même</h3>}
         {/* PRJ-34 : relances du chef de projet. */}
-        <List title="Mes projets à relancer" tone="amber" rows={c.myProjectAlerts ?? []} onRow={goItem}
+        <List title="Mes projets à relancer" tone="emerald" rows={c.myProjectAlerts ?? []} total={P('myProjectAlerts')} onMore={more} onRow={goItem}
           hint="Vos projets hors tolérance ou à jalons en retard." render={itemRow} />
         {/* CHG-30, CHG-31 : relances du responsable d'un changement. */}
-        <List title="Mes changements à relancer" tone="amber" rows={c.myChangeFollowUps ?? []} onRow={goItem}
+        <List title="Mes changements à relancer" tone="emerald" rows={c.myChangeFollowUps ?? []} total={P('myChangeFollowUps')} onMore={more} onRow={goItem}
           hint="Mettre en œuvre ou replanifier ; renseigner le résultat et clore." render={itemRow} />
         {/* INC-26 */}
-        <List title="Mes incidents en attente prolongée" tone="amber" rows={c.myIncidentFollowUps ?? []} onRow={goItem}
+        <List title="Mes incidents en attente prolongée" tone="emerald" rows={c.myIncidentFollowUps ?? []} total={P('myIncidentFollowUps')} onMore={more} onRow={goItem}
           hint="En attente depuis plus de 5 jours ouvrés : relancer, ou reprendre l’incident." render={itemRow} />
         {/* KB-13 */}
-        <List title="Mes articles jugés peu utiles" tone="amber" rows={c.myUnhelpfulArticles ?? []} onRow={goItem}
+        <List title="Mes articles jugés peu utiles" tone="emerald" rows={c.myUnhelpfulArticles ?? []} total={P('myUnhelpfulArticles')} onMore={more} onRow={goItem}
           hint="Les lecteurs ne s’y retrouvent pas : revoir le contenu." render={itemRow} />
         {/* CSI-15 */}
-        <List title="Contrôles de durabilité" tone="amber" rows={c.myFollowUpChecks ?? []} onRow={goItem}
+        <List title="Contrôles de durabilité" tone="emerald" rows={c.myFollowUpChecks ?? []} total={P('myFollowUpChecks')} onMore={more} onRow={goItem}
           hint="Le résultat de l’amélioration tient-il ? Confirmer, ou ouvrir une nouvelle amélioration." render={itemRow} />
         {/* CFG-15 */}
-        <List title="Mes CI à vérifier" tone="amber" rows={c.myCisToVerify ?? []} onRow={goItem}
+        <List title="Mes CI à vérifier" tone="emerald" rows={c.myCisToVerify ?? []} total={P('myCisToVerify')} onMore={more} onRow={goItem}
           hint="Fiche non vérifiée depuis 12 mois : la relire, la corriger si besoin, puis attester qu’elle est exacte." render={itemRow} />
       </Group>
 
       <Group id="suivi" title="À suivre" total={follow}>
         <div className="c-follow">
-          <List title="Mes problèmes déclarés" tone="neutral" rows={c.myProblems} onRow={goP}
+          <List title="Mes problèmes déclarés" tone="neutral" rows={c.myProblems} total={P('myProblems')} onMore={more} onRow={goP}
             render={r => <Row reference={r.reference} title={r.title}
               meta={<span className={'badge ' + badge(r.status)}>{r.status}</span>} />} />
-          {m && <List title="Analyses sans cause racine" tone="neutral" rows={m.inAnalysisNoRootCause} onRow={goP}
+          {m && <List title="Analyses sans cause racine" tone="neutral" rows={m.inAnalysisNoRootCause} total={L('inAnalysisNoRootCause')} onMore={more} onRow={goP}
             render={r => <Row reference={r.reference} title={r.title}
               meta={<span className="row-who">{r.analysesCount} analyse{r.analysesCount > 1 ? 's' : ''}</span>} />} />}
         </div>

@@ -570,7 +570,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .tone-neutral { --tone: var(--text-tertiary); }
 
 .c-clear {
-  display: flex; align-items: center; gap: 16px; margin-bottom: 40px; padding: 22px 24px;
+  margin-bottom: 40px; padding: 22px 24px;
   background: var(--accent-emerald-soft); border: 1px solid color-mix(in srgb, var(--accent-emerald) 35%, transparent); border-radius: var(--radius-md);
 }
 .c-clear-icon { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: var(--radius-sm); background: var(--accent-emerald); color: var(--on-accent); }
@@ -622,6 +622,30 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .c-follow { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; align-items: start; }
 .c-follow .c-list { margin-bottom: 0; }
 .c-foot { margin-top: 8px; font-size: var(--fs-sm); color: var(--text-secondary); }
+/* Console (F15, étape 2b) : listes plafonnées, pastille « Assisté », relances en tableau, gestes de départ. */
+.c-clear-row { display: flex; align-items: center; gap: 16px; }
+.c-start { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
+.c-start-card {
+  display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--border-default); border-radius: var(--radius-md);
+  background: var(--bg-surface); color: var(--text-primary); text-decoration: none !important;
+}
+.c-start-card:hover { border-color: var(--accent-blue); }
+.c-start-card b { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--fs-base); }
+.c-start-card span { font-size: var(--fs-sm); color: var(--text-secondary); }
+.c-pill {
+  display: inline-block; padding: 0 6px; border-radius: var(--radius-xs); border: 1px solid color-mix(in srgb, var(--accent-teal) 40%, transparent);
+  background: var(--accent-teal-soft); color: var(--accent-teal); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; line-height: 1.7;
+}
+.c-more {
+  display: block; width: 100%; padding: 10px 22px; border: 0; border-top: 1px solid var(--border-subtle); background: var(--bg-surface-hover);
+  color: var(--accent-blue); font-size: var(--fs-sm); font-weight: 500; text-align: left;
+}
+.c-more:hover { text-decoration: underline; }
+.c-table { overflow-x: auto; margin-bottom: 16px; }
+.c-table th[scope="row"] { font-weight: 500; text-align: left; }
+.c-table .c-num { font-variant-numeric: tabular-nums; font-weight: 600; }
+.c-table tr.is-open { background: var(--accent-amber-soft); }
+.c-subhead { margin: 18px 0 8px; font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
 
 /* ==========================================================================
    Connexion — panneau de marque + carte
