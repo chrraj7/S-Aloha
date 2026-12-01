@@ -16,6 +16,9 @@ import DeleteDialog from './DeleteDialog'
 import PerimeterSelect from './PerimeterSelect'
 import usePerimeters, { perimeterName } from '../usePerimeters'
 import Notice from './Notice'
+import RecordActions from './RecordActions'
+import RecordBlocks from './RecordBlocks'
+import useManagerOn from '../useManagerOn'
 
 /**
  * Édition : statut + champs. Recréé (clé) quand on change d'enregistrement, pas à chaque
@@ -151,13 +154,25 @@ function Editor({ config, record, onSaved }) {
  *   (relations et impact d'un CI, accords d'un service, conflits d'un changement) ;
  *   une liste `[{ label, render }, …]` quand la pratique en a plusieurs (évaluation
  *   NIS 2 : Questionnaire, Synthèse), dans l'ordre donné.
+ * - `aside(record, reload)` : colonne de contexte de l'onglet Informations (suggestions du tri,
+ *   même panne, cause sous-jacente, cas similaires ; F15, constat 50).
+ *
+ * Fiche cible (F15, étape 6), pratique par pratique, `config.readView` : en-tête d'action
+ * (étapes en boutons nommés, « ⋯ Plus »), ce qui presse sous l'en-tête, informations en lecture
+ * par blocs avec « Modifier » par bloc (`config.blocks`), colonne de contexte. Sans lui, le
+ * formulaire d'édition. `config.defaultTab` : libellé de l'onglet propre ouvert d'abord
+ * (Lecture d'un article, Questionnaire d'une évaluation, Tableau d'un projet ; constats 41, 58,
+ * 60, 70).
  */
-export default function RecordDetail({ config, children, tab, urgent }) {
+export default function RecordDetail({ config, children, tab, urgent, aside }) {
   const { id } = useParams()
   const [r, setR] = useState(null)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
-  const [current, setCurrent] = useState('infos')
+  const [chosen, setCurrent] = useState(null)
+  const [notice, setNotice] = useState(null)
+  const graph = useTransitions(config.readView ? config.api.transitions : null)
+  const isManager = useManagerOn(r?.perimeterId)
   const perimeters = usePerimeters()
   const load = () => config.api.get(id).then(x => { setR(x); setVersion(v => v + 1) }).catch(e => setError(e.message))
   // F15, constat 43 : les onglets communs disent ce qu'ils contiennent ; un compte manquant n'affiche rien.
@@ -172,9 +187,9 @@ export default function RecordDetail({ config, children, tab, urgent }) {
       count(() => api.attachments.list(config.linkType, r.id), d => (d.enabled ? d.items.length : undefined)),
     ]).then(([links, comments, attachments]) => { if (live) setCounts({ links, comments, attachments }) })
     return () => { live = false }
-  }, [r?.id, version, current])
-  // Une autre fiche (lien suivi depuis l'onglet Liens) s'ouvre sur ses Informations.
-  useEffect(() => { setCurrent('infos'); load() }, [id])
+  }, [r?.id, version, chosen])
+  // Une autre fiche (lien suivi depuis l'onglet Liens) s'ouvre sur son onglet par défaut.
+  useEffect(() => { setCurrent(null); setNotice(null); load() }, [id])
   // NAV-06 : la fiche ouverte passe en tête des récents de l'espace Pilotage.
   useEffect(() => { if (r) noteVisit({ href: `${config.basePath}/${r.id}`, reference: r.reference, title: r.title }) }, [r?.id])
   if (error) return <Notice tone="error">{error}</Notice>
@@ -187,6 +202,14 @@ export default function RecordDetail({ config, children, tab, urgent }) {
   const tabs = [['infos', 'Informations'], ...practice.map((t, i) => ['practice-' + i, t.label]),
     config.linkType && ['links', 'Liens'], config.linkType && ['comments', 'Commentaires'], config.linkType && ['attachments', 'Pièces jointes'],
     config.linkType && ['history', 'Historique']].filter(Boolean)
+  const defaultTab = config.defaultTab && practice.findIndex(t => t.label === config.defaultTab)
+  const current = chosen ?? (defaultTab >= 0 && defaultTab !== false ? 'practice-' + defaultTab : 'infos')
+  const target = !!config.readView
+  // SOC-15 : un enregistrement terminé se modifie par un gestionnaire ; un User peut seulement le rouvrir.
+  const finished = !!graph && (CLOSED.includes(r.status) || (graph[r.status] ?? []).length === 0)
+  const editable = !(config.managerOnly && !isManager) && !(finished && !isManager)
+  const changed = (saved, text, failed) => { setNotice({ ok: !failed, text }); if (!failed) load() }
+  const context = aside?.(r, load)
   return (
     <>
       <p style={{ marginBottom: 8 }}><Link to={config.basePath}>← {config.title}</Link></p>
@@ -197,8 +220,14 @@ export default function RecordDetail({ config, children, tab, urgent }) {
         Créé par {r.createdByDisplayName} le {dateFr(r.createdAt)}
         {meta.map(m => <React.Fragment key={m}> · {m}</React.Fragment>)}
       </p>
+      {target && config.headline?.(r)}
+      {target && <RecordActions config={config} record={r} graph={graph} onChanged={changed} />}
+      {target && <Notice msg={notice} />}
       {/* F15, constat 42 : les règles de la pratique, repliées ; on les ouvre au besoin. */}
       {config.help && <details className="record-help"><summary>Règles de la pratique</summary><p>{config.help}</p></details>}
+      {/* Fiche cible : ce qui presse sous l'en-tête, avant les onglets (constats 40, 49, 64). */}
+      {target && urgent?.(r, load)}
+      {target && !editable && finished && <p className="muted small">Enregistrement {r.status.toLowerCase()} : seul un gestionnaire le modifie.</p>}
 
       <div className="tabs" role="tablist">
         {tabs.map(([k, l]) => (
@@ -208,11 +237,22 @@ export default function RecordDetail({ config, children, tab, urgent }) {
       </div>
 
       {/* Gardé monté sur les autres onglets : la saisie en cours n'est pas perdue en changeant d'onglet. */}
-      <div hidden={current !== 'infos'}>
-        {urgent?.(r, load)}
-        <Editor key={r.id} config={config} record={r} onSaved={load} />
-        {children?.(r, load)}
-      </div>
+      {target ? (
+        <div hidden={current !== 'infos'} className={context ? 'record-layout has-aside' : 'record-layout'}>
+          <div className="record-main">
+            <RecordBlocks key={r.id} config={config} record={r} editable={editable} isManager={isManager} onSaved={load} />
+            {children?.(r, load)}
+          </div>
+          {context && <aside className="record-aside" aria-label="Contexte">{context}</aside>}
+        </div>
+      ) : (
+        <div hidden={current !== 'infos'}>
+          {urgent?.(r, load)}
+          <Editor key={r.id} config={config} record={r} onSaved={load} />
+          {children?.(r, load)}
+          {context}
+        </div>
+      )}
       {practice.map((t, i) => current === 'practice-' + i && <React.Fragment key={i}>{t.render(r, load)}</React.Fragment>)}
       {current === 'links' && <LinkedItems type={config.linkType} id={r.id} hint={config.linkHint} refreshKey={version} />}
       {current === 'comments' && <Comments type={config.linkType} id={r.id} />}

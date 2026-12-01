@@ -702,6 +702,32 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .questionnaire-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
 .questionnaire-only { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); }
 .questionnaire-only input { width: auto; }
+
+/* F15 6 : fiche cible — en-tête d'action, « ⋯ Plus », blocs en lecture, colonne de contexte. */
+.modal.neutral { border-top-color: var(--accent-blue); }
+.record-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 16px; }
+.more-menu { position: relative; }
+.more-menu > summary { list-style: none; cursor: pointer; }
+.more-menu > summary::-webkit-details-marker { display: none; }
+.more-menu-list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 220px; display: flex; flex-direction: column;
+  padding: 6px; background: var(--bg-surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); }
+.more-menu-item { text-align: left; padding: 8px 10px; border: 0; background: none; color: var(--text-primary); border-radius: var(--radius-sm); cursor: pointer; }
+.more-menu-item:hover, .more-menu-item:focus-visible { background: var(--bg-surface-hover); }
+.more-menu-item.danger { color: var(--accent-red); }
+.record-layout.has-aside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .record-layout.has-aside { grid-template-columns: minmax(0, 1fr); } }
+.record-aside { display: flex; flex-direction: column; gap: 16px; }
+/* Les encadrés gardent leur marge en ligne ailleurs ; ici, l'écart de la colonne suffit. */
+.record-aside > .card, .record-aside > section { margin: 0 !important; }
+.record-blocks { display: flex; flex-direction: column; gap: 16px; margin-bottom: 16px; }
+.record-block { margin: 0; }
+.record-block-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.record-block-head h2 { margin: 0; font-size: var(--fs-md); font-weight: 500; }
+.record-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 20px; margin: 0; }
+.record-fields > div.full { grid-column: 1 / -1; }
+.record-fields dt { font-size: var(--fs-xs); color: var(--text-tertiary); margin-bottom: 2px; }
+.record-fields dd { margin: 0; }
+.record-fields dd.is-text { white-space: pre-line; }
 @media (max-width: 1100px) { .decision-layout { grid-template-columns: minmax(0, 1fr); } }
 
 /* Console (F15, étape 2b) : listes plafonnées, pastille « Assisté », relances en tableau, gestes de départ. */

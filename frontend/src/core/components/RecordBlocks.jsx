@@ -1,0 +1,130 @@
+import React, { useState } from 'react'
+import { useUnsavedGuard } from '../unsavedGuard'
+import { dateFr, dateTimeFr } from '../fields'
+import RecordForm, { applies, toForm } from './RecordForm'
+import { saveFields } from './RecordActions'
+import { confirmAction } from './ConfirmDialog'
+import Notice from './Notice'
+
+/**
+ * Blocs de la vue de lecture : `config.blocks` ([{ title, fields: [clés] }], les champs non
+ * cités vont dans « Autres informations »), sinon les intertitres de la configuration
+ * (`type: 'heading'`, dont le `when` vaut pour tout le bloc), sinon un seul bloc.
+ */
+export function blocksOf(config) {
+  const valued = config.fields.filter(fd => fd.type !== 'heading')
+  if (config.blocks) {
+    const used = new Set(config.blocks.flatMap(b => b.fields))
+    const rest = valued.filter(fd => !used.has(fd.key))
+    return [
+      ...config.blocks.map(b => ({ title: b.title, fields: b.fields.map(k => valued.find(fd => fd.key === k)).filter(Boolean) })),
+      ...(rest.length ? [{ title: 'Autres informations', fields: rest }] : []),
+    ]
+  }
+  const blocks = []
+  let current = { title: 'Informations', fields: [] }
+  for (const fd of config.fields) {
+    if (fd.type === 'heading') {
+      if (current.fields.length) blocks.push(current)
+      current = { title: fd.label, heading: fd, fields: [] }
+    } else current.fields.push(fd)
+  }
+  if (current.fields.length) blocks.push(current)
+  return blocks
+}
+
+/** Valeur lisible d'un champ ; null s'il n'est pas renseigné. */
+export function display(fd, record) {
+  const v = record[fd.key]
+  if (fd.type === 'person') return record[fd.nameKey] || v || null
+  if (fd.type === 'checkbox') return v ? (fd.checkboxLabel ?? 'Oui') : 'Non'
+  if (v === null || v === undefined || v === '') return null
+  if (fd.boolean) return v === true || v === 'true' ? 'Oui' : 'Non'
+  if (fd.type === 'date') return dateFr(v)
+  if (fd.type === 'datetime') return dateTimeFr(v)
+  if (fd.type === 'select') {
+    const o = fd.options.find(x => (typeof x === 'object' ? String(x.value) === String(v) : x === v))
+    return o ? (typeof o === 'object' ? o.label : o) : (fd.keepUnknown?.(v) ?? String(v))
+  }
+  return String(v)
+}
+
+/**
+ * Informations d'une fiche en lecture, par blocs, avec « Modifier » par bloc (F15, constats 41
+ * et 47). Un seul bloc s'édite à la fois ; quitter un bloc modifié demande confirmation. Seuls
+ * les champs qui s'appliquent au statut s'affichent ; les motifs d'une étape viennent avec sa
+ * boîte (en-tête d'action). Le titre est celui de la page : il se modifie dans son bloc.
+ */
+export default function RecordBlocks({ config, record, editable, isManager, onSaved }) {
+  const [editing, setEditing] = useState(null)
+  const [f, setF] = useState(null)
+  const [edited, setEdited] = useState({})
+  const [msg, setMsg] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const base = { ...toForm(config.fields, record), status: record.status }
+  const dirty = Object.keys(edited).some(k => edited[k] !== base[k])
+  useUnsavedGuard(dirty)
+  const start = i => { setEditing(i); setF(base); setEdited({}); setMsg(null) }
+  const leave = () => { setEditing(null); setF(null); setEdited({}) }
+  const ask = then => (dirty
+    ? confirmAction({ title: 'Abandonner les modifications du bloc ?', body: 'Elles ne sont pas enregistrées.', confirmLabel: 'Abandonner', danger: true })
+      .then(ok => ok && then())
+    : then())
+  const change = patch => { setEdited(prev => ({ ...prev, ...patch })); setF(prev => ({ ...prev, ...patch })) }
+  const save = () => {
+    setBusy(true)
+    saveFields(config, record, edited, record.status)
+      .then(saved => {
+        leave()
+        setMsg({ ok: true, text: saved.status === record.status ? 'Modifications enregistrées.'
+          : `Modifications enregistrées. Statut repassé à « ${saved.status} » : une nouvelle validation d’un gestionnaire est requise.` })
+        onSaved()
+      })
+      .catch(e => setMsg({ ok: false, text: e.message }))
+      .finally(() => setBusy(false))
+  }
+
+  return (
+    <div className="record-blocks">
+      <Notice msg={msg} />
+      {blocksOf(config).map((b, i) => {
+        if (b.heading && !applies(b.heading, base, record)) return null
+        const fields = b.fields.filter(fd => (!fd.show || fd.show(record)) && !fd.onlyCreate)
+        const visible = fields.filter(fd => applies(fd, base, record) && fd.key !== 'title')
+        if (editing !== i && visible.length === 0) return null
+        const id = `bloc-${i}`
+        return (
+          <section key={b.title} className="card record-block" aria-labelledby={id}>
+            <div className="record-block-head">
+              <h2 id={id}>{b.title}</h2>
+              {editable && editing !== i && (
+                <button type="button" className="btn ghost small" aria-label={`Modifier : ${b.title}`} onClick={() => ask(() => start(i))}>Modifier</button>)}
+            </div>
+            {b.heading?.hint && <p className="muted small">{typeof b.heading.hint === 'function' ? b.heading.hint(base) : b.heading.hint}</p>}
+            {editing === i ? (
+              <>
+                <RecordForm fields={fields} form={f} onChange={change} isManager={isManager} record={record} />
+                <div className="actions">
+                  <button type="button" className="btn" onClick={save} disabled={busy || !f.title}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button>
+                  <button type="button" className="btn ghost" onClick={() => ask(leave)} disabled={busy}>Annuler</button>
+                  {dirty && <span className="muted small" role="status">Modifications non enregistrées.</span>}
+                </div>
+              </>
+            ) : (
+              <dl className="record-fields">
+                {visible.map(fd => {
+                  const v = display(fd, record)
+                  return (
+                    <div key={fd.key} className={fd.type === 'textarea' || fd.full ? 'full' : undefined}>
+                      <dt>{fd.label}</dt>
+                      <dd className={fd.type === 'textarea' ? 'is-text' : undefined}>{v ?? <span className="muted">Non renseigné</span>}</dd>
+                    </div>)
+                })}
+              </dl>
+            )}
+          </section>
+        )
+      })}
+    </div>
+  )
+}

@@ -17,7 +17,7 @@ export function ConfirmDialog({ title, body, confirmLabel = 'Confirmer', cancelL
   }, [])   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="modal-backdrop" onClick={e => e.target === e.currentTarget && onCancel()}>
-      <div className="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby={body ? 'confirm-body' : undefined}>
+      <div className={danger ? 'modal' : 'modal neutral'} role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby={body ? 'confirm-body' : undefined}>
         <h2 id="confirm-title">{title}</h2>
         {body && <p id="confirm-body">{body}</p>}
         <div className="actions modal-actions">
