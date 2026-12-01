@@ -210,7 +210,7 @@ export const api = {
   },
   changes: {
     ...records('/changes'),
-    schedule: () => request('/changes/schedule'),
+    schedule: (from, to) => request('/changes/schedule' + (from ? `?from=${encodeURIComponent(from)}${to ? `&to=${encodeURIComponent(to)}` : ''}` : '')),
     conflicts: (id) => request(`/changes/${id}/conflicts`),
     // CHG-20 : décisions du CAB.
     approvals: (id) => request(`/changes/${id}/approvals`),
@@ -218,7 +218,7 @@ export const api = {
   },
   // CHG-25 : périodes de gel.
   changeFreezes: {
-    list: () => request('/change-freezes'),
+    list: (from, to) => request('/change-freezes' + (from ? `?from=${encodeURIComponent(from)}${to ? `&to=${encodeURIComponent(to)}` : ''}` : '')),
     create: dto => request('/change-freezes', { method: 'POST', body: JSON.stringify(dto) }),
     remove: id => request('/change-freezes/' + id, { method: 'DELETE' })
   },

@@ -684,6 +684,18 @@ tr.is-selected td { background: color-mix(in srgb, var(--accent-blue-soft) 60%, 
 .catalog-card-title { margin: 0; font-size: var(--fs-md, 16px); }
 .catalog-card-facts { margin: 0; padding: 0; list-style: none; }
 .catalog-card-action { align-self: flex-start; margin-top: auto; }
+
+/* F15 5g : calendrier des changements navigable, gels posés sur les semaines. */
+.schedule-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.schedule-freezes { margin-bottom: 16px; }
+.schedule-freezes > summary { cursor: pointer; font-weight: 500; margin-bottom: 8px; }
+.schedule-week { margin-bottom: 14px; }
+.schedule-week.is-current { border-color: color-mix(in srgb, var(--accent-blue) 45%, transparent); }
+.schedule-week-title { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: var(--fs-md); }
+.schedule-freeze { margin: 0 0 10px; padding: 8px 12px; border-left: 3px solid var(--accent-blue); background: var(--accent-blue-soft);
+  border-radius: var(--radius-sm); font-size: var(--fs-sm); }
+.schedule-warning { color: var(--accent-red); font-size: var(--fs-xs); font-weight: 600; }
+tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 @media (max-width: 1100px) { .decision-layout { grid-template-columns: minmax(0, 1fr); } }
 
 /* Console (F15, étape 2b) : listes plafonnées, pastille « Assisté », relances en tableau, gestes de départ. */
