@@ -6,11 +6,14 @@ import { Regulatory } from './IncidentDetail'
 
 let role = 'Manager'
 let mine = []
+const major = { id: 7, title: 'Rançongiciel', description: '', impact: 'Élevé', urgency: 'Élevée', status: 'En cours', isSecurity: true, isMajor: false,
+  occurredAt: '2026-12-01T06:00:00Z', perimeterId: 1 }
+const updateIncident = vi.fn(() => Promise.resolve({}))
 const qualify = vi.fn(() => Promise.resolve({ created: ['DRG-2026-0001'], proposeMajor: true }))
 vi.mock('../../../api', () => ({
   getUser: () => ({ role }),
   api: {
-    incidents: { qualify: (...a) => qualify(...a) },
+    incidents: { qualify: (...a) => qualify(...a), get: id => Promise.resolve({ ...major, id }), update: (...a) => updateIncident(...a) },
     regulatoryNotifications: { list: () => Promise.resolve([]) },
     perimeters: { mine: () => Promise.resolve(mine) },
   }
@@ -57,4 +60,22 @@ it('PER-06 : le rôle sur le périmètre de l’incident prime sur le rôle AD',
   render(<MemoryRouter><Fresh incident={{ ...incident, perimeterId: 3 }} reload={() => {}} /></MemoryRouter>)
   expect(await screen.findByText(/À qualifier par un gestionnaire/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Qualifier' })).toBeNull()
+})
+
+it('F15, constat 52 : un incident important au sens de NIS 2 se déclare majeur d’un bouton, sans passer par le formulaire', async () => {
+  const { incidentConfig } = await import('../config')
+  const reload = vi.fn()
+  const qualified = { id: 7, isSecurity: true, isMajor: false, qualifiedAt: '2026-12-01T08:00:00Z', qualifiedBy: 'Chef', nis2Important: true,
+    personalDataBreach: false, personalDataBreachReason: 'Aucune donnée' }
+  render(<MemoryRouter><Regulatory incident={qualified} config={incidentConfig} reload={reload} /></MemoryRouter>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Déclarer incident majeur' }))
+  await waitFor(() => expect(updateIncident).toHaveBeenCalled())
+  expect(updateIncident.mock.calls[0][1]).toMatchObject({ isMajor: true, status: 'En cours', title: 'Rançongiciel', occurredAt: '2026-12-01T06:00:00Z' })
+  expect(await screen.findByText('Incident déclaré majeur.')).toBeTruthy()
+  expect(reload).toHaveBeenCalled()
+  cleanup()
+  // Déjà majeur, ou pour un utilisateur : pas de bouton.
+  render(<MemoryRouter><Regulatory incident={{ ...qualified, isMajor: true }} config={incidentConfig} reload={reload} /></MemoryRouter>)
+  await screen.findByText(/Qualifié par Chef/)
+  expect(screen.queryByRole('button', { name: 'Déclarer incident majeur' })).toBeNull()
 })

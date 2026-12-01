@@ -27,5 +27,6 @@ it('CSI-15 : le porteur conclut le contrôle ; « ne tient pas » exige un const
 
 it('DRG-08 : les rubriques attendues encore vides sont signalées', () => {
   render(<Rubrics r={{ regime: 'NIS 2', authority: 'ANSSI', missingRubrics: ['Gravité', 'Indicateurs de compromission'] }} />)
-  expect(screen.getByRole('status').textContent).toContain('Gravité, Indicateurs de compromission')
+  // F15, constat 63 : une liste à cocher, une rubrique par ligne.
+  expect(screen.getAllByRole('listitem').map(li => li.textContent.replace('☐ ', ''))).toEqual(['Gravité', 'Indicateurs de compromission'])
 })
