@@ -97,9 +97,8 @@ export default function OptionalFeatures() {
       <h1 className="page-title">Fonctionnalités optionnelles</h1>
       <p className="page-sub">Elles tournent hors de l’API, dans un conteneur à part : une panne de l’une d’elles n’atteint jamais le reste.
         Elles proposent ; une personne décide, et le journal d’audit garde l’origine de chaque modification.</p>
-      {/* Constat 79 : les trois états en tête, chacun menant à sa carte. */}
-      <div className="card feature-summary">
-        <div className="table-wrap"><table className="table">
+      {/* Constat 79 : les trois états en tête, chacun menant à sa carte. Le tableau porte son cadre : pas de carte autour. */}
+      <div className="table-wrap feature-summary"><table className="table">
           <caption className="sr-only">État des fonctionnalités optionnelles</caption>
           <thead><tr><th>Fonctionnalité</th><th>État</th><th>À faire</th></tr></thead>
           <tbody>{list.map(f => (
@@ -113,8 +112,7 @@ export default function OptionalFeatures() {
                     : 'Prête à activer'}</td>
             </tr>))}
           </tbody>
-        </table></div>
-      </div>
+      </table></div>
       {/* Constat 78 : le prérequis avant les cartes. OPT-20 à OPT-27 : réglé et essayé avant d’activer la CMDB assistée, qui en dépend (OPT-03). */}
       <section id={LANGUAGE_MODEL} className="feature-prerequisite" aria-label="Prérequis">
         <LanguageModelSettings />
