@@ -104,8 +104,8 @@ propre au processus :
   sous-jacente, cas similaires). `ui` ouvre une étape (`ui.step(statut)`, si `ui.can(statut)`)
   ou un champ (`ui.edit(clé)`).
 
-**Fiche cible** (chantier F15, étape 6), déclarée par `readView: true` dans la configuration
-(toutes les pratiques) :
+**Fiche cible** (chantier F15, étape 6), seule fiche de toutes les pratiques depuis le retrait
+de l'ancien formulaire d'édition :
 - en-tête d'action : les étapes permises en **boutons nommés** (`stepLabel(de, vers)`, sinon le
   verbe du statut) ; chaque bouton ouvre une boîte qui ne demande que les champs de l'étape —
   ceux que le statut d'arrivée rend obligatoires (`requiredIn`) ou fait paraître (`when`), ou
