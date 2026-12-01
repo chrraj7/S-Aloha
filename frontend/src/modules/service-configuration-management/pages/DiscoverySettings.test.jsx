@@ -1,6 +1,6 @@
 import React from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import DiscoverySettings from './DiscoverySettings'
 import { resetFeatures } from '../../../core/features'
@@ -78,10 +78,13 @@ it('CFG-52 : un compte SSH par clé privée n’envoie pas de mot de passe', asy
 })
 
 it('CFG-53 : l’Admin accepte une clé d’hôte changée', async () => {
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
   render(<MemoryRouter initialEntries={['/settings/discovery?tab=ssh']}><DiscoverySettings /></MemoryRouter>)
   expect(await screen.findByText('Clé changée')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Accepter la nouvelle clé' }))
+  // F15, constat 92 : la boîte commune rappelle de vérifier l'empreinte avant d'accepter.
+  const dialog = await screen.findByRole('alertdialog', { name: /^Accepter la nouvelle clé de / })
+  expect(dialog.textContent).toContain('Vérifiez d’abord son empreinte sur le serveur (ssh-keygen -lf).')
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Accepter' }))
   await waitFor(() => expect(acceptKey).toHaveBeenCalledWith(7))
 })
 

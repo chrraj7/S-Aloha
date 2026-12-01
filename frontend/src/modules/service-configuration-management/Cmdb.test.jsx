@@ -1,6 +1,6 @@
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import RecordForm, { toForm, toPayload } from '../../core/components/RecordForm'
 import { ciConfig } from './config'
@@ -81,7 +81,6 @@ describe('Sas de staging (CFG-40)', () => {
       targetCi: { id: 3, reference: 'CI-2026-0003', title: 'srv-a', ciType: 'Serveur', status: 'En service', ipAddress: '10.0.0.9' },
       proposal: { title: 'srv-a', ciType: 'Serveur' },
     }
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     at('/configuration/staging/7', '/configuration/staging/:id', <StagingAsset />)
     const primary = await screen.findByRole('button', { name: 'Rapprocher de CI-2026-0003' })
     expect(primary.className).toBe('btn')
@@ -89,6 +88,9 @@ describe('Sas de staging (CFG-40)', () => {
     // L'écart d'adresse IP est signalé dans la comparaison.
     expect(document.querySelector('tr.diff')).toBeTruthy()
     fireEvent.click(primary)
+    // F15, constat 92 : la boîte de confirmation commune nomme l'action.
+    const dialog = await screen.findByRole('alertdialog', { name: 'Rapprocher cet actif de CI-2026-0003 ?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Rapprocher' }))
     await waitFor(() => expect(reconcile).toHaveBeenCalledWith(7, { action: 'update', targetCiId: 3 }))
   })
 
