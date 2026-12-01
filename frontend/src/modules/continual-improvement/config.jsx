@@ -13,6 +13,9 @@ const arbitrated = form => ['Validée', 'En cours'].includes(form.status)
 // Amélioration continue (ITIL) : aligner les services sur l'évolution des
 // besoins par l'amélioration continue des produits, services et pratiques.
 export const improvementConfig = {
+  // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
+  readView: true,
+  stepLabel: (from, to) => ({ Validée: 'Valider', 'En cours': 'Démarrer', Réalisée: 'Marquer réalisée', Abandonnée: 'Abandonner', Proposée: 'Repasser en proposition' }[to]),
   title: 'Amélioration continue',
   sub: 'Registre d\'amélioration continue : opportunités, valeur attendue, mesures et avancement selon le modèle ITIL en 7 étapes.',
   api: api.improvements, basePath: '/improvements', linkType: 'improvement',
