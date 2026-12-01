@@ -671,6 +671,12 @@ tr.is-selected td { background: color-mix(in srgb, var(--accent-blue-soft) 60%, 
 .setup-details summary { cursor: pointer; font-weight: 500; }
 .setup-details ul { margin: 8px 0; padding-left: 20px; }
 .copy-failed { margin-left: 6px; color: var(--accent-red); }
+
+/* F15 5b : fonctionnalités optionnelles — états en tête, prérequis avant les cartes, réglages repliés. */
+.feature-summary .table { margin: 0; }
+.feature-prerequisite { scroll-margin-top: 16px; }
+.feature-settings { margin-top: 12px; border-top: 1px solid var(--border-default); padding-top: 8px; }
+.feature-settings > summary { cursor: pointer; font-weight: 500; padding: 4px 0; }
 @media (max-width: 1100px) { .decision-layout { grid-template-columns: minmax(0, 1fr); } }
 
 /* Console (F15, étape 2b) : listes plafonnées, pastille « Assisté », relances en tableau, gestes de départ. */
