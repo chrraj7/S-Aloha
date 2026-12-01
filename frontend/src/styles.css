@@ -656,6 +656,11 @@ tr.is-selected td { background: color-mix(in srgb, var(--accent-blue-soft) 60%, 
 .bulk-bar .btn.ghost { color: #cfe6ff; border-color: rgb(255 255 255 / .3); background: transparent; }
 .bulk-progress { margin-left: auto; font-variant-numeric: tabular-nums; }
 
+.page-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.decision-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.decision-evidence { display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 1100px) { .decision-layout { grid-template-columns: minmax(0, 1fr); } }
+
 /* Console (F15, étape 2b) : listes plafonnées, pastille « Assisté », relances en tableau, gestes de départ. */
 .c-clear-row { display: flex; align-items: center; gap: 16px; }
 .c-start { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }

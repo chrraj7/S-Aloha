@@ -1,7 +1,10 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Data;
+using SAloha.Api.Core.Features;
 using SAloha.Api.Core.Notifications;
 using SAloha.Api.Core.Perimeters;
 using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
@@ -28,9 +31,15 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
         return ids.Count == 0 ? null : db.Set<DiscoveredAsset>().Where(a => ids.Contains(a.PerimeterId));
     }
 
+    /// <summary>
+    /// Liste du sas. F15, étape 4b : <c>open</c> réunit côté serveur ce qui attend une décision (à rapprocher, en
+    /// conflit) ; avec <c>page</c> (et <c>size</c>, 25 par défaut), une page et le total dans <c>X-Total-Count</c> ;
+    /// la CMDB assistée activée, chaque actif porte sa proposition ouverte (<c>assisted</c>, CMA-08).
+    /// </summary>
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery] string? status, [FromQuery] string? source, [FromQuery] string? q,
-        [FromQuery] bool unknown = false, [FromQuery] int? ci = null, [FromQuery] int? perimeter = null)
+    public async Task<IActionResult> List([FromServices] IFeatureGate features, [FromQuery] string? status, [FromQuery] string? source,
+        [FromQuery] string? q, [FromQuery] bool unknown = false, [FromQuery] int? ci = null, [FromQuery] int? perimeter = null,
+        [FromQuery] bool open = false, [FromQuery] int? page = null, [FromQuery] int? size = null)
     {
         if (await ManagedAsync() is not { } query) return Forbid();
         // Un CI rapproché puis déplacé vers un périmètre invisible ne se décrit pas (PER-05).
@@ -42,6 +51,7 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
         if (!string.IsNullOrEmpty(status)) query = query.Where(a => a.Status == status);
         if (!string.IsNullOrEmpty(source)) query = query.Where(a => a.Sources.Contains(source));
         if (ci is not null) query = query.Where(a => a.MatchedCiId == ci);
+        if (open) query = query.Where(a => DiscoveredAsset.Open.Contains(a.Status));
         if (unknown) query = query.Where(a => !a.InDirectory && a.MatchedCiId == null && DiscoveredAsset.Open.Contains(a.Status));
         if (!string.IsNullOrWhiteSpace(q))
         {
@@ -50,8 +60,11 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
                                      || (a.MacAddress != null && a.MacAddress.ToLower().Contains(key))
                                      || (a.SerialNumber != null && a.SerialNumber.ToLower().Contains(key)));
         }
-        var rows = await query.OrderBy(a => a.Status == DiscoveredAsset.InConflict ? 0 : a.Status == DiscoveredAsset.ToReconcile ? 1 : 2)
-            .ThenByDescending(a => a.LastSeenAt).Take(1000)
+        var ordered = query.OrderBy(a => a.Status == DiscoveredAsset.InConflict ? 0 : a.Status == DiscoveredAsset.ToReconcile ? 1 : 2)
+            .ThenByDescending(a => a.LastSeenAt);
+        var take = Math.Clamp(size ?? 25, 1, 200);
+        if (page is not null) Response.Headers["X-Total-Count"] = (await ordered.CountAsync()).ToString();
+        var rows = await (page is null ? ordered.Take(1000) : ordered.Skip((Math.Max(page.Value, 1) - 1) * take).Take(take))
             .Select(a => new
             {
                 a.Id, a.PerimeterId, a.IpAddress, a.MacAddress, a.Hostname, a.DetectedType, a.DetectedOs, a.Vendor, a.Model,
@@ -60,8 +73,32 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
                 Unknown = !a.InDirectory && a.MatchedCiId == null && DiscoveredAsset.Open.Contains(a.Status),
                 MatchedCi = a.MatchedCi == null || !(global || visible.Contains(a.MatchedCi.PerimeterId)) ? null : new { a.MatchedCi.Id, a.MatchedCi.Reference, a.MatchedCi.Title }
             }).ToListAsync();
-        return Ok(rows);
+        if (!await features.IsEnabledAsync(FeatureCatalog.AssistedCmdb, HttpContext.RequestAborted)) return Ok(rows);
+
+        // CMA-08, F15 constat 23 : la proposition ouverte de la CMDB assistée, visible dans la liste.
+        var ids = rows.Select(r => r.Id).ToList();
+        var proposals = await db.Proposals.AsNoTracking()
+            .Where(p => p.Feature == FeatureCatalog.AssistedCmdb && p.TargetType == "asset" && p.Status == Proposal.Open && ids.Contains(p.TargetId))
+            .OrderBy(p => p.Id).Select(p => new { p.TargetId, p.Field, p.After }).ToListAsync();
+        var candidateIds = proposals.Where(p => p.Field == AssistedStaging.Candidate).Select(p => int.TryParse(p.After, out var c) ? c : 0).ToList();
+        var candidates = await db.ConfigurationItems.AsNoTracking().Where(c => candidateIds.Contains(c.Id))
+            .Select(c => new { c.Id, c.Reference, c.Title, c.PerimeterId }).ToDictionaryAsync(c => c.Id);
+        var json = JsonSerializer.SerializeToNode(rows, Web)!.AsArray();
+        foreach (var row in json.OfType<JsonObject>())
+        {
+            var id = row["id"]!.GetValue<int>();
+            var p = proposals.FirstOrDefault(x => x.TargetId == id);
+            if (p is null) continue;
+            if (p.Field == AssistedStaging.Candidate && int.TryParse(p.After, out var cid) && candidates.TryGetValue(cid, out var c)
+                && (global || visible.Contains(c.PerimeterId)))
+                row["assisted"] = new JsonObject { ["field"] = p.Field, ["ci"] = new JsonObject { ["id"] = c.Id, ["reference"] = c.Reference, ["title"] = c.Title } };
+            else if (p.Field == AssistedStaging.Type)
+                row["assisted"] = new JsonObject { ["field"] = p.Field, ["ciType"] = p.After };
+        }
+        return Ok(json);
     }
+
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
     /// <summary>Compteurs du sas (en-tête de la page, console des gestionnaires).</summary>
     [HttpGet("summary")]
