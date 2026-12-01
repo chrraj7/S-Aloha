@@ -26,6 +26,9 @@ const money = (v) => (v === null || v === undefined ? '—' : Number(v).toLocale
 // Gestion de projet : la méthode active des composants, et les composants
 // décident des onglets de la fiche (docs/reference/processus/gestion-de-projet.md).
 export const projectConfig = {
+  // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
+  readView: true,
+  stepLabel: (from, to) => (to === 'En cours' ? (from === 'Suspendu' ? 'Reprendre' : 'Lancer') : { Suspendu: 'Suspendre', Clôturé: 'Clôturer', Abandonné: 'Abandonner', Cadrage: 'Revenir au cadrage' }[to]),
   // F15, constat 58 : l’équipe vient pour le tableau ou le backlog : la fiche s'ouvre sur cet onglet.
   defaultTab: ['Tableau', 'Backlog'],
   title: 'Projets',
