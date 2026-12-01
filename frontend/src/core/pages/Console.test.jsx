@@ -1,6 +1,6 @@
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import Console from './Console'
 
@@ -30,6 +30,9 @@ vi.mock('../usePerimeters', () => ({ default: () => [] }))
 
 afterEach(cleanup)
 
+// F15, étape 2b : les relances de l'équipe tiennent en un tableau, une ligne par motif ; « Voir les N » déplie la liste.
+const deplier = motif => fireEvent.click(within(screen.getByText(motif, { selector: 'th' }).closest('tr')).getByRole('button'))
+
 describe('Console : projets et demandes en retard (PRJ-34, REQ-30)', () => {
   it('montre projets à valider, projets et demandes à relancer, mes projets à relancer', async () => {
     render(<MemoryRouter><Console /></MemoryRouter>)
@@ -37,6 +40,7 @@ describe('Console : projets et demandes en retard (PRJ-34, REQ-30)', () => {
     expect(screen.getByText('Demandes en retard')).toBeTruthy()
     expect(screen.getByText('Mes projets à relancer')).toBeTruthy()
     expect(screen.getByText('À valider')).toBeTruthy()
+    deplier('Projets à relancer')
     expect(screen.getByText('délai hors tolérance')).toBeTruthy()
     expect(screen.getByText('1 jalon(s) en retard')).toBeTruthy()
   })
@@ -48,6 +52,7 @@ describe('Console : changements à relancer (CHG-30, CHG-31), déclarations rég
     expect(await screen.findByText('Mes changements à relancer')).toBeTruthy()
     expect(screen.getByText('Fin planifiée passée sans mise en œuvre')).toBeTruthy()
     expect(screen.getByText('Changements à relancer')).toBeTruthy()
+    deplier('Changements à relancer')
     expect(screen.getByText('Mis en œuvre depuis plus de 2 jours ouvrés, sans clôture')).toBeTruthy()
     expect(screen.getByText('Déclarations réglementaires')).toBeTruthy()
     expect(screen.getByText('Alerte précoce : 4 h 10 restantes')).toBeTruthy()
@@ -60,6 +65,7 @@ describe('Console : CI à vérifier (CFG-15)', () => {
     expect(await screen.findByText('Mes CI à vérifier')).toBeTruthy()
     expect(screen.getByText('Dernière vérification : 02/10/2025')).toBeTruthy()
     expect(screen.getByText('CI à vérifier')).toBeTruthy()
+    deplier('CI à vérifier')
     expect(screen.getByText('Dernière vérification : 15/09/2025')).toBeTruthy()
     // Relances : demandes, projets, changements, CI à vérifier et SLA expirant ; Mon travail : 1 dossier, 1 projet, 1 changement, 1 CI.
     const tile = label => screen.getByText(label, { selector: '.c-tile-l' }).parentElement.querySelector('.c-tile-n').textContent
@@ -72,6 +78,7 @@ describe('Console : SLA expirant (SLM-24)', () => {
   it('montre dans Relances les SLA dont la fin de validité approche', async () => {
     render(<MemoryRouter><Console /></MemoryRouter>)
     expect(await screen.findByText('SLA expirant')).toBeTruthy()
+    deplier('SLA expirant')
     expect(screen.getByText('SLA Paie')).toBeTruthy()
     expect(screen.getByText('Expire le 12/12/2026')).toBeTruthy()
   })

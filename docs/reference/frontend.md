@@ -582,13 +582,24 @@ ligne des pages antérieures ; ne pas les utiliser dans du code nouveau.
 `core/pages/Console.jsx`, alimentée par `GET /api/console` (contenu par rôle :
 [règles métier § 2](regles-metier.md#2-consoles-par-rôle)).
 
-- En-tête : date et rôle, « Bonjour, <prénom> », phrase propre au rôle.
-- Tuiles de synthèse (`.c-tile`) : Urgent, Décisions, Relances, Mon travail ; une tuile mène
-  à son groupe, une tuile à zéro s'efface.
+- En-tête : date du jour (calculée à l'affichage) et rôle, « Bonjour, <prénom> », phrase
+  propre au rôle.
+- Tuiles de synthèse (`.c-tile`) : Urgent, Décisions, Relances, Mon travail ; elles comptent
+  les **totaux** ; une tuile mène à son groupe, une tuile à zéro s'efface.
 - Groupes dans l'ordre de traitement : Urgent, Décisions, Relances, Mon travail, À suivre.
-- Listes compactes `.c-list` (référence, titre, métadonnées, chevron) plutôt que des
-  tableaux ; ton de la liste par classe `tone-red`, `tone-blue`, `tone-amber`,
-  `tone-emerald`, `tone-neutral`. Pas de bandeau ni d'émojis ; état vide « Tout est à jour ».
+- Listes compactes `.c-list` (référence, titre, métadonnées, chevron) ; ton de la liste par
+  classe `tone-red`, `tone-blue`, `tone-amber`, `tone-emerald`, `tone-neutral`. La page demande
+  **cinq lignes par liste** (`GET /api/console?limit=5`) ; l'en-tête d'une liste donne son
+  total, et « Voir les N » recharge la console entière (chantier F15, étape 2b).
+- **Pannes probables** du tri assisté dans Urgent et **CMDB assistée : propositions à
+  décider** (par tâche) dans Décisions, avec la pastille « Assisté » (`.c-pill`), les
+  fonctionnalités activées.
+- **Relances** en tableau (`.c-table`) : une ligne par motif (nombre, les plus anciens) ;
+  « Voir les N » déplie la liste du motif sous le tableau. Les relances personnelles
+  rejoignent Mon travail sous l'intertitre « À relancer moi-même », au ton du groupe.
+- Pas de bandeau ni d'émojis ; état vide « Tout est à jour », avec les gestes de départ :
+  déclarer un incident (pastille « Assisté » si le tri est activé), faire une demande depuis le
+  catalogue, chercher une solution, et le serveur MCP s'il est activé.
 
 ### Page de connexion
 
