@@ -3,8 +3,6 @@
 // registre (modules/registry.js) pour un rôle et des fonctionnalités activées.
 import { ASSISTANCE, CREATIONS, MODULES, PILOTAGE, SECTIONS, SPACES, groupOf, visibleFor } from '../modules/registry'
 
-/** Chemin d'une adresse, sans filtre ni ancre (`/problems?status=…` → `/problems`). */
-export const pathOf = (href) => href.split(/[?#]/)[0]
 
 /** La page ouverte relève-t-elle de ce préfixe d'URL ? « / » ne couvre que la console. */
 export const within = (pathname, prefix) =>

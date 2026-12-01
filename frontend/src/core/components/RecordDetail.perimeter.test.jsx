@@ -1,6 +1,6 @@
 import React from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import RecordDetail from './RecordDetail'
 
@@ -24,17 +24,24 @@ const show = perimeterId => render(
   </MemoryRouter>)
 
 afterEach(() => { cleanup(); adRole = 'User' })
+// Fiche cible (F15, étape 6) : le champ se lit dans son bloc ; « Modifier » ouvre le formulaire du bloc.
+const ouvrir = async () => {
+  expect(await screen.findByText('Non')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Modifier : Informations' }))
+}
 
 // INC-13, PER-06 : un champ réservé aux gestionnaires suit le rôle sur le périmètre de
 // l'enregistrement (ADR-0014 D4), comme l'API, et non le rôle AD.
 it('active « Incident majeur » pour le Manager du périmètre de l\'incident, User dans l\'AD', async () => {
   show(1)
+  await ouvrir()
   const box = await screen.findByRole('checkbox', { name: /Incident majeur/ })
   await waitFor(() => expect(box.disabled).toBe(false))
 })
 
 it('grise « Incident majeur » sur un périmètre où l\'on est User', async () => {
   show(2)
+  await ouvrir()
   const box = await screen.findByRole('checkbox', { name: /Incident majeur/ })
   await new Promise(r => setTimeout(r, 50))
   expect(box.disabled).toBe(true)
@@ -43,6 +50,7 @@ it('grise « Incident majeur » sur un périmètre où l\'on est User', async ()
 it('grise « Incident majeur » pour un Manager AD qui n\'est que User du périmètre', async () => {
   adRole = 'Manager'
   show(2)
+  await ouvrir()
   const box = await screen.findByRole('checkbox', { name: /Incident majeur/ })
   await waitFor(() => expect(box.disabled).toBe(true))
 })

@@ -69,10 +69,10 @@ it('6a, incident et 6c, déclaration : mise en attente, réouverture, envoi', ()
   expect(keys(declarationConfig, { status: 'À déclarer', regime: 'RGPD' }, 'Non requise')).toEqual(['notRequiredReason'])
 })
 
-it('6f : toutes les pratiques ont la fiche cible et nomment leurs étapes', () => {
+it('6f : toutes les pratiques nomment leurs étapes (la fiche cible est la seule fiche)', () => {
   const all = [incidentConfig, requestConfig, changeConfig, problemConfig, declarationConfig, ciConfig, knowledgeConfig, projectConfig,
     assessmentConfig, improvementConfig, serviceConfig, agreementConfig([])]
-  expect(all.every(c => c.readView)).toBe(true)
+  expect(all.every(c => typeof c.stepLabel === 'function')).toBe(true)
   expect([
     stepLabel(ciConfig, 'Planifié', 'En service'), stepLabel(knowledgeConfig, 'Brouillon', 'Publié'),
     stepLabel(projectConfig, 'En cours', 'Suspendu'), stepLabel(projectConfig, 'Suspendu', 'En cours'),

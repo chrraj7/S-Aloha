@@ -24,6 +24,13 @@ const config = {
 }
 
 afterEach(() => { cleanup(); remove.mockClear() })
+// Fiche cible (F15, étape 6) : la suppression de l'Admin est dans « ⋯ Plus ».
+const supprimer = async () => {
+  fireEvent.click(await screen.findByText('⋯ Plus'))
+  const item = screen.getByRole('button', { name: 'Supprimer…' })
+  expect(item.className).toBe('more-menu-item danger')
+  fireEvent.click(item)
+}
 
 const open = () => render(
   <MemoryRouter initialEntries={['/changes/7']}>
@@ -36,7 +43,7 @@ const open = () => render(
 // SOC-14 : la confirmation rappelle la référence et compte ce qui part avec la suppression.
 it('la suppression demande confirmation, liste ce qui part avec et revient au registre', async () => {
   open()
-  fireEvent.click(await screen.findByRole('button', { name: 'Supprimer' }))
+  await supprimer()
   const dialog = await screen.findByRole('alertdialog')
   expect(dialog.textContent).toContain('CHG-2026-0007')
   expect(dialog.textContent).toContain('2 liens vers d\'autres enregistrements')
@@ -50,7 +57,7 @@ it('la suppression demande confirmation, liste ce qui part avec et revient au re
 
 it('Annuler ou Échap ferme sans rien supprimer', async () => {
   open()
-  fireEvent.click(await screen.findByRole('button', { name: 'Supprimer' }))
+  await supprimer()
   await screen.findByRole('alertdialog')
   // L'écoute d'Échap est posée par le même effet que le focus : l'attendre avant d'appuyer.
   await waitFor(() => expect(document.activeElement.textContent).toBe('Annuler'))

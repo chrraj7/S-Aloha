@@ -7,7 +7,6 @@ export const ARTICLE_TYPES = ['Solution', 'Procédure', 'Erreur connue', 'FAQ']
 // efficace, efficient et pratique de l'information et des connaissances.
 export const knowledgeConfig = {
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
-  readView: true,
   stepLabel: (from, to) => ({ Publié: 'Publier', Archivé: 'Archiver', Brouillon: 'Repasser en brouillon' }[to]),
   // F15, constat 70 : on vient lire un article : la fiche s'ouvre sur cet onglet.
   defaultTab: 'Lecture',

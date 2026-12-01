@@ -5,7 +5,6 @@ import { titleField, descriptionField, ownerField, dateFr } from '../../core/fie
 // orientées métier, et évaluer la prestation au regard de ces cibles.
 export const serviceConfig = {
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
-  readView: true,
   stepLabel: (from, to) => ({ 'En service': 'Mettre en service', Retiré: 'Retirer', 'En conception': 'Repasser en conception' }[to]),
   title: 'Catalogue des services',
   sub: 'Services délivrés aux métiers, avec leur criticité et leurs heures de service (ITIL). Tenu par les gestionnaires.',
@@ -41,7 +40,6 @@ const response = (p) => ({ key: 'responseHours' + p, label: `Prise en charge ${p
 /** Configuration des SLA : la liste des services du catalogue alimente le choix du service. */
 export const agreementConfig = (services) => ({
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
-  readView: true,
   stepLabel: (from, to) => ({ 'En vigueur': 'Mettre en vigueur', Expiré: 'Marquer expiré', Brouillon: 'Repasser en brouillon' }[to]),
   title: 'Accords de niveau de service',
   sub: 'Cibles convenues avec les clients (disponibilité, délais de prise en charge et de résolution par priorité) et revues (ITIL).',

@@ -3,9 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
-// Chantier F15, étape 1c : fiche allégée — champs d'étape selon le statut (constat 47), règles
-// repliées (42), onglets comptés (43), étapes suivantes en boutons (38 en partie). Configuration
-// réelle des incidents.
+// Chantier F15, étape 1c, sur la fiche cible (étape 6) : fiche allégée — champs d'étape selon le
+// statut (constat 47), règles repliées (42), onglets comptés (43), étapes en boutons (38).
+// Configuration réelle des incidents.
 let record
 vi.mock('../../api', () => ({
   getUser: () => ({ username: 'gest', displayName: 'Gestionnaire', role: 'Manager' }),
@@ -22,9 +22,7 @@ vi.mock('../../api', () => ({
 }))
 
 const { default: RecordDetail } = await import('./RecordDetail')
-const { incidentConfig: real } = await import('../../modules/incident-management/config')
-// Le formulaire d'édition reste la fiche d'une pratique sans `readView` ; la fiche cible (étape 6) a ses propres tests.
-const incidentConfig = { ...real, readView: false }
+const { incidentConfig } = await import('../../modules/incident-management/config')
 
 const base = { id: 9, reference: 'INC-2026-0009', title: 'VPN injoignable', description: '', impact: 'Moyen', urgency: 'Moyenne',
   ownerType: 'User', ownerId: 'gest', ownerDisplayName: 'Gestionnaire', perimeterId: 1, createdByDisplayName: 'U',
@@ -39,39 +37,46 @@ const renderDetail = () => render(
 )
 const champ = (nom) => screen.queryByLabelText(new RegExp('^' + nom))
 
+const lu = (nom) => screen.queryByText(nom, { selector: 'dt' })
+const boite = (nom) => screen.findByRole('dialog', { name: nom })
+
 it('constat 47 : un incident en cours ne montre pas les champs des autres étapes', async () => {
   renderDetail()
-  await screen.findByLabelText(/^Titre/)
+  await screen.findByRole('heading', { name: 'Classification' })
   for (const nom of ['Résolution', 'Code de résolution', 'Motif d\'attente', 'Motif de réouverture', 'Motif d’escalade']) {
-    expect(champ(nom), nom).toBeNull()
+    expect(lu(nom) ?? champ(nom), nom).toBeNull()
   }
+  // Le bloc de la résolution, vide à ce stade, ne paraît pas.
+  expect(screen.queryByRole('heading', { name: 'Résolution' })).toBeNull()
 })
 
-it('constat 38 : « Passer à : Résolu » choisit le statut, fait paraître ses champs et dit ce qu’il faut renseigner', async () => {
+it('constat 38 : « Résoudre… » fait paraître les champs de l’étape, obligatoires, et dit ce qu’il faut renseigner', async () => {
   renderDetail()
-  const etapes = await screen.findByRole('group', { name: 'Étapes suivantes' })
-  await waitFor(() => expect(within(etapes).getByRole('button', { name: 'Résolu' })).toBeTruthy())
-  fireEvent.click(within(etapes).getByRole('button', { name: 'Résolu' }))
-  expect(screen.getByLabelText(/^Statut/).value).toBe('Résolu')
-  expect(champ('Résolution').getAttribute('aria-required')).toBe('true')
-  expect(screen.getByText('À renseigner pour « Résolu » : Résolution, Code de résolution.')).toBeTruthy()
-  fireEvent.change(champ('Résolution'), { target: { value: 'Concentrateur VPN redémarré.' } })
-  fireEvent.change(champ('Code de résolution'), { target: { value: 'Correctif appliqué' } })
-  expect(screen.queryByText(/À renseigner pour/)).toBeNull()
-  // Revenir au statut d'origine : plus rien n'est à enregistrer côté statut.
-  fireEvent.click(within(etapes).getByRole('button', { name: 'Résolu' }))
-  expect(screen.getByLabelText(/^Statut/).value).toBe('En cours')
+  const etapes = await screen.findByRole('group', { name: 'Actions de la fiche' })
+  await waitFor(() => expect(within(etapes).getByRole('button', { name: 'Résoudre…' })).toBeTruthy())
+  fireEvent.click(within(etapes).getByRole('button', { name: 'Résoudre…' }))
+  const box = await boite('Résoudre : INC-2026-0009')
+  expect(within(box).getByLabelText(/^Résolution/).getAttribute('aria-required')).toBe('true')
+  expect(within(box).getByText('À renseigner : Résolution, Code de résolution.')).toBeTruthy()
+  fireEvent.change(within(box).getByLabelText(/^Résolution/), { target: { value: 'Concentrateur VPN redémarré.' } })
+  fireEvent.change(within(box).getByLabelText(/^Code de résolution/), { target: { value: 'Correctif appliqué' } })
+  expect(within(box).queryByText(/À renseigner/)).toBeNull()
+  // Annuler : le statut ne change pas.
+  fireEvent.click(within(box).getByRole('button', { name: 'Annuler' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(screen.getByText('En cours', { selector: '.badge' })).toBeTruthy()
 })
 
 it('constat 47 : rouvrir un incident résolu fait paraître le motif de réouverture', async () => {
   record = { ...base, status: 'Résolu', resolution: 'Redémarré', resolutionCode: 'Correctif appliqué' }
   renderDetail()
-  await screen.findByLabelText(/^Titre/)
-  expect(champ('Motif de réouverture')).toBeNull()
-  fireEvent.change(screen.getByLabelText(/^Statut/), { target: { value: 'En cours' } })
-  expect(champ('Motif de réouverture')).toBeTruthy()
+  await screen.findByRole('heading', { name: 'Résolution' })
+  expect(lu('Motif de réouverture')).toBeNull()
+  fireEvent.click(await screen.findByRole('button', { name: 'Rouvrir…' }))
+  const box = await boite('Rouvrir : INC-2026-0009')
+  expect(within(box).getByLabelText(/^Motif de réouverture/)).toBeTruthy()
   // La résolution saisie reste lisible.
-  expect(champ('Résolution').value).toBe('Redémarré')
+  expect(screen.getByText('Redémarré')).toBeTruthy()
 })
 
 it('constats 42 et 43 : règles repliées, onglets comptés', async () => {

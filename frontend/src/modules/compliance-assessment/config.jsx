@@ -8,7 +8,6 @@ export const CATEGORIES = ['Entité importante', 'Entité essentielle']
 // l'ANSSI. Règles NIS-xx : docs/reference/processus/conformite-nis2.md.
 export const assessmentConfig = {
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
-  readView: true,
   stepLabel: (from, to) => ({ 'En cours': 'Commencer', Validée: 'Valider', Brouillon: 'Repasser en brouillon' }[to]),
   // F15, constat 60 : on vient répondre au questionnaire : la fiche s'ouvre sur cet onglet.
   defaultTab: 'Questionnaire',

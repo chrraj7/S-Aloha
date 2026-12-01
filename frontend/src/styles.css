@@ -915,8 +915,7 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .report-toolbar select, .report-toolbar input { min-width: 160px; }
 .report-export { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
 .report-tabs button { display: inline-flex; align-items: center; gap: 8px; }
-/* Fiche (F15, étape 1c) : étapes suivantes en boutons, règles de la pratique repliées. */
-.step-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
+/* Fiche (F15, étape 1c) : règles de la pratique repliées. */
 .record-help { margin: -16px 0 20px; font-size: var(--fs-sm); color: var(--text-secondary); }
 .record-help summary { cursor: pointer; color: var(--accent-blue); width: fit-content; }
 .record-help p { margin-top: 6px; max-width: 90ch; }
