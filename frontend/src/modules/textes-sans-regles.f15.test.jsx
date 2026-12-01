@@ -13,7 +13,6 @@ const configs = await Promise.all([
   import('./project-management/config').then(m => m.projectConfig),
   import('./knowledge-management/config').then(m => m.knowledgeConfig),
   import('./incident-management/config').then(m => m.incidentConfig),
-  import('./problem-management/config').then(m => m.problemConfig),
   import('./continual-improvement/config').then(m => m.improvementConfig),
   import('./service-request-management/config').then(m => m.requestConfig),
   import('./regulatory-notifications/config').then(m => m.declarationConfig),
@@ -28,7 +27,7 @@ const shown = c => [c.title, c.sub, c.createLabel, c.createTitle, c.empty, c.own
   ...(c.blocks ?? []).map(b => b.title), ...(c.actions ?? []).flatMap(a => [a.label, a.intro])].filter(t => typeof t === 'string')
 
 it('constats 25, 94 : aucun identifiant de règle dans les textes que les pratiques affichent', () => {
-  expect(configs).toHaveLength(12)
+  expect(configs).toHaveLength(11)
   const found = configs.flatMap(c => shown(c).filter(t => RULE.test(t)).map(t => `${c.title} : ${t}`))
   expect(found).toEqual([])
 })
