@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '../../../api'
+import { api, getUser } from '../../../api'
 import { dateTimeFr } from '../../../core/fields'
 import usePerimeters from '../../../core/usePerimeters'
 import { toForm, toPayload } from '../../../core/components/RecordForm'
@@ -91,50 +91,81 @@ const decideOne = (p, how, keep) => {
 const PAIRS = ['merge', 'relation']
 const relationType = p => p.after.split('|').slice(1).join('|')
 
-/** CMA-03 : file des propositions, filtrée par tâche ; décision une à une ou par sélection. */
+/**
+ * CMA-03 : file des propositions ; décision une à une ou par sélection. F15, étape 4a : filtres par tâche
+ * (pastilles comptées), périmètre et CI ; « tout sélectionner » ; une décision par lot verrouille les
+ * boutons et montre sa progression.
+ */
 function Queue({ version, onDecided }) {
+  const managed = usePerimeters().filter(p => ['Admin', 'Manager'].includes(p.role))
   const [task, setTask] = useState('')
+  const [perimeter, setPerimeter] = useState('')
+  const [ci, setCi] = useState('')
   const [list, setList] = useState(null)
   const [selected, setSelected] = useState([])
   const [errors, setErrors] = useState([])
-  const load = () => Promise.resolve().then(() => api.assistedCmdb.proposals(task ? { task } : {}))
+  const [progress, setProgress] = useState(null)   // { label, done, total } pendant une décision par lot
+  const load = () => Promise.resolve().then(() => api.assistedCmdb.proposals(perimeter ? { perimeter } : {}))
     .then(l => { setList(l); setSelected([]) }).catch(e => setErrors([e.message]))
-  useEffect(() => { load() }, [task, version])
+  useEffect(() => { load() }, [perimeter, version])
+  const busy = progress !== null
   const decide = async (items, how, keep) => {
+    if (busy) return
     const failed = []
-    for (const p of items) {
+    setProgress({ label: how === 'reject' ? 'Rejet' : 'Application', done: 0, total: items.length })
+    for (const [i, p] of items.entries()) {
       try {
         await decideOne(p, how, keep)
       } catch (e) {
         failed.push(`${p.ciReference} — ${FIELD[p.field] ?? p.field} : ${e.message}`)
       }
+      setProgress(pr => pr && { ...pr, done: i + 1 })
     }
     setErrors(failed)
-    onDecided(); load()
+    setProgress(null)
+    // La file se relit par `version`, que `onDecided` fait avancer (avec les analyses).
+    onDecided()
   }
   if (!list) return <p>Chargement…</p>
-  const open = list.filter(p => !p.stale && (!PAIRS.includes(p.field) || p.other))
+  const key = ci.trim().toLowerCase()
+  const byCi = list.filter(p => !key || `${p.ciReference} ${p.ciTitle}`.toLowerCase().includes(key))
+  const shown = byCi.filter(p => !task || p.task === task)
+  const counts = Object.fromEntries(OFFERED.map(t => [t, byCi.filter(p => p.task === t).length]))
+  const open = shown.filter(p => !p.stale && (!PAIRS.includes(p.field) || p.other))
   const chosen = open.filter(p => selected.includes(p.id))
+  const all = open.length > 0 && chosen.length === open.length
   return (
     <div className="card">
-      <h2 className="card-title">Propositions à décider</h2>
-      <div className="toolbar">
-        <label htmlFor="cma-task" className="small">Tâche</label>
-        <select id="cma-task" value={task} onChange={e => setTask(e.target.value)}>
-          <option value="">Toutes</option>
-          {OFFERED.map(t => <option key={t} value={t}>{TASKS[t]}</option>)}
-        </select>
-        <button className="btn small" disabled={chosen.length === 0} onClick={() => decide(chosen, 'apply')}>Appliquer la sélection</button>
-        <button className="btn ghost small" disabled={chosen.length === 0} onClick={() => decide(chosen, 'reject')}>Rejeter la sélection</button>
+      <h2 className="card-title">Propositions à décider <span className="tab-badge">{list.length}</span></h2>
+      <div className="chips" role="group" aria-label="Filtrer par tâche">
+        <button type="button" className={'chip-filter' + (task === '' ? ' on' : '')} aria-pressed={task === ''} onClick={() => setTask('')}>
+          Toutes <span className="tab-badge">{byCi.length}</span></button>
+        {OFFERED.filter(t => counts[t] > 0).map(t => (
+          <button key={t} type="button" className={'chip-filter' + (task === t ? ' on' : '')} aria-pressed={task === t} onClick={() => setTask(t)}>
+            {TASKS[t]} <span className="tab-badge">{counts[t]}</span></button>))}
+      </div>
+      <div className="registry-toolbar">
+        {managed.length > 1 && (
+          <div className="field"><label htmlFor="cma-q-perimeter">Périmètre</label>
+            <select id="cma-q-perimeter" value={perimeter} onChange={e => setPerimeter(e.target.value)}>
+              <option value="">Tous mes périmètres</option>
+              {managed.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select></div>)}
+        <div className="field"><label htmlFor="cma-q-ci">CI</label>
+          <input id="cma-q-ci" type="search" value={ci} onChange={e => setCi(e.target.value)} placeholder="Référence ou nom" /></div>
       </div>
       {errors.map(e => <div key={e} className="error" role="alert">{e}</div>)}
-      {list.length === 0 ? <p className="muted small">Aucune proposition ouverte.</p> : (
-        <table className="table small">
-          <thead><tr><th><span className="sr-only">Choisir</span></th><th>CI</th><th>Tâche</th><th>Avant</th><th>Après</th><th>Motif</th><th /></tr></thead>
-          <tbody>{list.map(p => (
-            <tr key={p.id}>
+      {shown.length === 0 ? <p className="muted small">Aucune proposition ouverte.</p> : (
+        <div className="table-wrap"><table className="table small">
+          <thead><tr>
+            <th scope="col"><input type="checkbox" style={{ width: 'auto' }} aria-label="Tout sélectionner (liste filtrée)" disabled={busy || open.length === 0}
+              checked={all} ref={el => { if (el) el.indeterminate = chosen.length > 0 && !all }}
+              onChange={() => setSelected(all ? [] : open.map(p => p.id))} /></th>
+            <th scope="col">CI</th><th scope="col">Tâche</th><th scope="col">Avant</th><th scope="col">Après</th><th scope="col">Motif</th><th scope="col"><span className="sr-only">Décision</span></th></tr></thead>
+          <tbody>{shown.map(p => (
+            <tr key={p.id} className={selected.includes(p.id) ? 'is-selected' : undefined}>
               <td><input type="checkbox" style={{ width: 'auto' }} aria-label={`Choisir ${p.ciReference} ${FIELD[p.field] ?? p.field}`}
-                disabled={p.stale || (PAIRS.includes(p.field) && !p.other)}
+                disabled={busy || p.stale || (PAIRS.includes(p.field) && !p.other)}
                 checked={selected.includes(p.id)} onChange={() => setSelected(s => (s.includes(p.id) ? s.filter(x => x !== p.id) : [...s, p.id]))} /></td>
               <td><Link to={`/configuration/${p.ciId}`}>{p.ciReference}</Link> {p.ciTitle}</td>
               <td>{TASKS[p.task] ?? p.task} · {FIELD[p.field] ?? p.field}</td>
@@ -147,27 +178,39 @@ function Queue({ version, onDecided }) {
               <td>{p.reasons}</td>
               <td>{p.stale ? <span className="small">Périmée : le CI a changé, elle se recalcule.</span> : <div className="toolbar">
                 {p.field !== 'merge' && (p.field !== 'relation' || p.other) &&
-                  <button className="btn small" onClick={() => decide([p], 'apply')}>Appliquer</button>}
+                  <button className="btn small" disabled={busy} onClick={() => decide([p], 'apply')}>Appliquer</button>}
                 {p.field === 'merge' && p.other && <>
-                  <button className="btn small" onClick={() => decide([p], 'apply', p.other.id)}>Garder {p.other.reference}</button>
-                  <button className="btn ghost small" onClick={() => decide([p], 'apply', p.ciId)}>Garder {p.ciReference}</button></>}
+                  <button className="btn small" disabled={busy} onClick={() => decide([p], 'apply', p.other.id)}>Garder {p.other.reference}</button>
+                  <button className="btn ghost small" disabled={busy} onClick={() => decide([p], 'apply', p.ciId)}>Garder {p.ciReference}</button></>}
                 {PAIRS.includes(p.field) && !p.other && <span className="small">L’autre CI n’est pas visible.</span>}
-                <button className="btn ghost small" onClick={() => decide([p], 'reject')}>Rejeter</button>
+                <button className="btn ghost small" disabled={busy} onClick={() => decide([p], 'reject')}>Rejeter</button>
               </div>}</td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
+      {(chosen.length > 0 || busy) && (
+        <div className="bulk-bar" role="region" aria-label="Décision par lot">
+          <span>{chosen.length} sélectionnée{chosen.length > 1 ? 's' : ''}</span>
+          <button className="btn small" disabled={busy} onClick={() => decide(chosen, 'apply')}>Appliquer la sélection</button>
+          <button className="btn ghost small" disabled={busy} onClick={() => decide(chosen, 'reject')}>Rejeter la sélection</button>
+          <span className="bulk-progress" role="status" aria-live="polite">{busy ? `${progress.label}… ${progress.done} / ${progress.total}` : ''}</span>
+        </div>)}
     </div>
   )
 }
 
-/** Configuration › CMDB assistée (gestionnaires) : lancer, suivre, décider (CMA-01, CMA-03). */
+/**
+ * Configuration › CMDB assistée (gestionnaires) : décider, puis lancer et suivre (CMA-01, CMA-03). F15, étape 4a :
+ * la file vient d'abord ; le lancement s'ouvre à la demande, l'historique est replié.
+ */
 export default function AssistedCmdb() {
   const [analyses, setAnalyses] = useState([])
   const [version, setVersion] = useState(0)
   const [error, setError] = useState('')
   const [settings, setSettings] = useState(null)
+  const [launching, setLaunching] = useState(false)
+  const [measure, setMeasure] = useState(null)
   const reload = () => Promise.resolve().then(() => api.assistedCmdb.analyses()).then(setAnalyses).catch(e => setError(e.message))
   useEffect(() => { reload() }, [version])
   // CMA-12 : tâches proposées et limite réglées par l'Admin ; illisibles, celles par défaut (l'API refuse de toute façon).
@@ -175,27 +218,40 @@ export default function AssistedCmdb() {
     Promise.resolve().then(() => api.assistedCmdb.settings()).then(setSettings)
       .catch(() => setSettings({ tasks: OFFERED, maxItems: 500, stagingHelp: true }))
   }, [])
-  // Une analyse active se suit d'elle-même : relue toutes les 10 secondes.
-  const active = analyses.some(a => ['En file', 'En cours'].includes(a.status))
+  // CMA-10 : la part des propositions acceptées sur 30 jours, en une ligne (mesure réservée à l'Admin).
   useEffect(() => {
-    if (!active) return undefined
+    if (getUser()?.role !== 'Admin') return
+    Promise.resolve().then(() => api.admin.assistedCmdbMetrics()).then(m => {
+      const w = m?.windows?.[0]
+      const decided = (w?.tasks ?? []).reduce((n, t) => n + t.decided, 0)
+      const accepted = (w?.tasks ?? []).reduce((n, t) => n + t.accepted, 0)
+      if (decided > 0) setMeasure(`Sur ${w.days} jours : ${Math.round(accepted * 100 / decided)} % acceptées`)
+    }).catch(() => {})
+  }, [])
+  // Une analyse active se suit d'elle-même : relue toutes les 10 secondes.
+  const running = analyses.filter(a => ['En file', 'En cours'].includes(a.status))
+  useEffect(() => {
+    if (running.length === 0) return undefined
     const t = setInterval(() => setVersion(v => v + 1), 10000)
     return () => clearInterval(t)
-  }, [active])
+  }, [running.length])
   return (
     <>
-      <h1 className="page-title">CMDB assistée</h1>
-      <p className="page-sub">Le modèle de langage propose de renommer, normaliser, reclasser, fusionner et relier des CI, et la criticité des
-        applications qui n’en ont pas. Rien n’est appliqué sans
-        vous : chaque proposition s’accepte, se rejette, ou se corrige depuis la fiche du CI ; une fusion garde le CI de votre choix et
-        retire l’autre, ses liens, relations et actifs du sas reportés.</p>
-      {error && <div className="error" role="alert">{error}</div>}
-      {settings && <Launch settings={settings} onLaunched={() => setVersion(v => v + 1)} />}
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h2 className="card-title">Analyses</h2>
-        <Analyses list={analyses} />
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">CMDB assistée</h1>
+          <p className="page-sub">Rien n’est appliqué sans vous : appliquer, corriger depuis la fiche du CI, ou rejeter.{measure && <> · {measure}</>}</p>
+        </div>
+        {settings && <button type="button" className="btn ghost" aria-expanded={launching} onClick={() => setLaunching(v => !v)}>
+          {launching ? 'Fermer' : 'Lancer une analyse…'}</button>}
       </div>
+      {error && <div className="error" role="alert">{error}</div>}
+      {settings && launching && <Launch settings={settings} onLaunched={() => { setLaunching(false); setVersion(v => v + 1) }} />}
       <Queue version={version} onDecided={() => setVersion(v => v + 1)} />
+      <details className="card" style={{ marginTop: 16 }}>
+        <summary className="card-title">Analyses ({analyses.length}{running.length > 0 ? `, dont ${running.length} en cours` : ''})</summary>
+        <Analyses list={analyses} />
+      </details>
     </>
   )
 }

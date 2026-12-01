@@ -640,6 +640,27 @@ td.row-ref, .row-ref { white-space: nowrap; }
 @media (max-width: 1100px) { .new-record-grid { grid-template-columns: minmax(0, 1fr); } }
 .new-record-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
 
+/* Files de décision (F15, étape 4) : en-tête de page avec action, filtres en pastilles, barre de décision par lot. */
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.chip-filter {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--border-default); border-radius: var(--radius-sm);
+  background: var(--bg-surface); color: var(--text-secondary); font-size: var(--fs-sm);
+}
+.chip-filter.on { border-color: var(--accent-blue); color: var(--text-primary); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent-blue); }
+tr.is-selected td { background: color-mix(in srgb, var(--accent-blue-soft) 60%, var(--bg-surface)); }
+.bulk-bar {
+  position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; padding: 10px 14px;
+  border-radius: var(--radius-sm); background: var(--bg-nav); color: var(--text-on-nav); box-shadow: var(--shadow-md);
+}
+.bulk-bar .btn.ghost { color: #cfe6ff; border-color: rgb(255 255 255 / .3); background: transparent; }
+.bulk-progress { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+.page-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.decision-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.decision-evidence { display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 1100px) { .decision-layout { grid-template-columns: minmax(0, 1fr); } }
+
 /* Console (F15, étape 2b) : listes plafonnées, pastille « Assisté », relances en tableau, gestes de départ. */
 .c-clear-row { display: flex; align-items: center; gap: 16px; }
 .c-start { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }

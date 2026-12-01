@@ -253,6 +253,9 @@ export const api = {
     },
     staging: {
       list: (params = {}) => request('/discovery/staging?' + new URLSearchParams(params)),
+      // F15, constat 24 : une page du sas et le total (en-tête X-Total-Count).
+      page: (params = {}) => request('/discovery/staging?' + new URLSearchParams(params), { raw: true })
+        .then(async res => ({ items: await res.json(), total: Number(res.headers.get('X-Total-Count') ?? 0) })),
       summary: () => request('/discovery/staging/summary'),
       get: (id) => request('/discovery/staging/' + id),
       reconcile: (id, dto) => request(`/discovery/staging/${id}/reconcile`, { method: 'POST', body: JSON.stringify(dto) }),
