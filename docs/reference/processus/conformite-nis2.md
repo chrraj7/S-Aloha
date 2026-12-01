@@ -181,7 +181,9 @@ Brouillon ou En cours) ✅. Texte du référentiel incomplet (Relances, Admin, N
   pratiques ITIL, [frontend § Navigation cible](../frontend.md#navigation-cible)) ; la page
   garde le titre « Conformité NIS 2 ».
 - **Fiche** : Informations · **Questionnaire** · **Synthèse** · Liens.
-  - *Questionnaire* : exigences applicables regroupées par objectif (blocs repliables) ;
+  - *Questionnaire* : exigences applicables regroupées par objectif (blocs repliables, plusieurs
+    ouverts à la fois, « Tout déplier ») ; progression ; « Sans réponse seulement » et « Exigence
+    suivante sans réponse », qui ouvre son objectif et y place le curseur ;
     score ou « non applicable » enregistrés à la saisie, justification enregistrée à la
     sortie du champ ; lecture seule si l'évaluation est validée. Tant que le texte d'une
     exigence n'est pas importé, elle s'affiche par son identifiant et ses mesures ISO, avec

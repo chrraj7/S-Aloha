@@ -62,6 +62,7 @@ Chaque rôle dispose de sa propre console (page d'accueil « Ma console »), **o
 | | Incidents majeurs en cours (ni Résolu ni Clos) | Manager, Admin |
 | | Incidents dont le SLA est en risque ou dépassé (INC-24) : les miens ; ceux des périmètres gérés, hors des miens (un incident n'est compté qu'une fois) | Tous ; Manager, Admin |
 | | Pannes probables du tri assisté ([TRI-07](tri-assiste-des-tickets.md)), ouvertes, des périmètres gérés : une ligne par panne (« 4 incidents ouverts sur Messagerie », depuis quand), qui mène au parent proposé ; le tri assisté activé | Manager, Admin |
+| | Clés d'hôte SSH et certificats changés ([CFG-53](processus/gestion-de-la-configuration.md)) des périmètres gérés : la découverte refuse la connexion tant que l'Admin n'a pas vérifié l'empreinte ; une ligne par hôte, depuis quand ; elle mène à l'onglet des clés de la découverte | Manager, Admin |
 | **Décisions** | Décisions en attente : changements Demandé/Évalué, demandes Soumise, améliorations Proposée | Manager, Admin |
 | | Problèmes à qualifier (statut Nouveau) | Manager, Admin |
 | | Propositions de la CMDB assistée à décider ([CMA-03](cmdb-assistee.md#3-règles)), par tâche (renommer, normaliser, relier…), des périmètres gérés ; la fonctionnalité activée | Manager, Admin |
