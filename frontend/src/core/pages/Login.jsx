@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { api, setUser } from '../../api'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { api, safeNext, setUser } from '../../api'
 import { refreshFeatures } from '../features'
 import { BrandMark, IconIncident, IconConfig, IconCode, IconConsole } from '../components/icons'
 import { SOURCE_URL, LICENSE_LABEL } from '../about'
@@ -26,6 +26,7 @@ export default function Login() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const nav = useNavigate()
+  const [params] = useSearchParams()
 
   const submit = async (e) => {
     e.preventDefault()
@@ -33,7 +34,7 @@ export default function Login() {
     try {
       setUser(await api.login(username, password))
       refreshFeatures(true)   // OPT-04 : fonctionnalités activées, lues à la connexion
-      nav('/')
+      nav(safeNext(params.get('next')), { replace: true })   // constat 83 : la page demandée
     } catch (e) { setError(e.message) }
     finally { setBusy(false) }
   }

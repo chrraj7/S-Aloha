@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
-import { api, getUser, setUser } from './api'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { api, getUser, loginUrl, setUser } from './api'
 import Layout from './core/components/Layout'
 import Login from './core/pages/Login'
 import Console from './core/pages/Console'
@@ -53,16 +53,18 @@ import ReferentialSettings from './modules/compliance-assessment/pages/Referenti
 
 /**
  * Pages réservées : l'utilisateur affiché, ou la session reprise par le cookie HttpOnly
- * (nouvel onglet, rechargement : S5) ; sans session valide, la connexion.
+ * (nouvel onglet, rechargement : S5) ; sans session valide, la connexion, qui ramène ensuite
+ * à la page demandée (constat 83).
  */
 function Private({ children }) {
   const [state, setState] = useState(getUser() ? 'ok' : 'checking')
+  const here = useLocation()
   useEffect(() => {
     if (state !== 'checking') return
     api.me().then(user => { setUser(user); setState('ok') }).catch(() => setState('none'))
   }, [])
   if (state === 'checking') return <p className="muted" style={{ padding: 24 }}>Chargement…</p>
-  return state === 'ok' ? children : <Navigate to="/login" replace />
+  return state === 'ok' ? children : <Navigate to={loginUrl(here.pathname + here.search + here.hash)} replace />
 }
 
 export default function App() {
