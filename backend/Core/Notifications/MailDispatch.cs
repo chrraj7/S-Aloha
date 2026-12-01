@@ -62,6 +62,15 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
         ["project"] = "projects", ["notification"] = "regulatory-notifications", ["service"] = "services",
     };
 
+    /// <summary>
+    /// Lien d'une notification dans le courriel : la fiche de l'enregistrement, ou la page d'un objet
+    /// sans fiche (clé d'hôte changée, CFG-53) ; aucun sans adresse publique ni page connue.
+    /// </summary>
+    public static string? LinkOf(string? publicUrl, Notification n) =>
+        string.IsNullOrEmpty(publicUrl) ? null
+        : n.TargetType == HostKeyChange.Type ? $"{publicUrl}/{HostKeyChange.Page}"
+        : Paths.TryGetValue(n.TargetType, out var path) ? $"{publicUrl}/{path}/{n.TargetId}" : null;
+
     private static string Body(MailSettings s, MailPreference p, List<Notification> items)
     {
         var b = new StringBuilder();
@@ -70,9 +79,7 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
         foreach (var n in items.Take(MaxItems))
         {
             b.AppendLine($"- {n.Reference} « {n.Title} » : {n.Event} ({n.ActorDisplayName}, {n.CreatedAt:dd/MM/yyyy HH:mm} UTC)");
-            if (string.IsNullOrEmpty(s.PublicUrl)) continue;
-            if (n.TargetType == HostKeyChange.Type) b.AppendLine($"  {s.PublicUrl}/{HostKeyChange.Page}");
-            else if (Paths.TryGetValue(n.TargetType, out var path)) b.AppendLine($"  {s.PublicUrl}/{path}/{n.TargetId}");
+            if (LinkOf(s.PublicUrl, n) is { } link) b.AppendLine($"  {link}");
         }
         if (items.Count > MaxItems) b.AppendLine($"… et {items.Count - MaxItems} autre(s), dans l'application.");
         b.AppendLine().AppendLine("Ces courriels se règlent dans S-Aloha, menu « Mes préférences ».");
