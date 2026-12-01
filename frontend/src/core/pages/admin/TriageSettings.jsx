@@ -53,7 +53,7 @@ export default function TriageSettings() {
       </div>
       <fieldset className="field"><legend>Suggestions proposées</legend>
         {SWITCHES.map(s => (
-          <label key={s.key} style={{ marginRight: 14 }}>
+          <label key={s.key} className="check">
             <input type="checkbox" checked={!!settings[s.key]} onChange={e => set({ [s.key]: e.target.checked })} /> {s.label}
           </label>))}
       </fieldset>

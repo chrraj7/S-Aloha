@@ -1,6 +1,6 @@
 import React from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import TriageSettings from './TriageSettings'
 
 const defaults = { neighbours: 10, minVoters: 3, minSharePercent: 50, correlationWindowMinutes: 60, outageThreshold: 3,
@@ -29,6 +29,9 @@ it('TRI-13 : les réglages se lisent, se modifient et s’enregistrent, chaque s
   expect(neighbours.getAttribute('min')).toBe('5')
   expect(neighbours.getAttribute('max')).toBe('20')
   fireEvent.change(neighbours, { target: { value: '15' } })
+  const switches = within(screen.getByRole('group', { name: 'Suggestions proposées' })).getAllByRole('checkbox')
+  // Case et libellé sur une ligne (.check) : un libellé ordinaire met la case en pleine largeur, au-dessus du texte.
+  expect(switches.length > 0 && switches.every(c => c.closest('label').className === 'check')).toBe(true)
   fireEvent.click(screen.getByLabelText('Groupe responsable'))
   fireEvent.click(screen.getByText('Enregistrer les réglages'))
   await waitFor(() => expect(save).toHaveBeenCalled())

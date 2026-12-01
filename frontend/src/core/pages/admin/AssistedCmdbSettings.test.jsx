@@ -31,6 +31,8 @@ it('CMA-12 : les tâches proposées, les limites et l’aide au sas se règlent 
   const items = await screen.findByLabelText('CI au plus par analyse')
   expect([items.value, items.getAttribute('min'), items.getAttribute('max')]).toEqual(['500', '20', '500'])
   const tasks = within(screen.getByRole('group', { name: 'Tâches proposées aux gestionnaires' }))
+  // Case et libellé sur une ligne (.check) : un libellé ordinaire met la case en pleine largeur, au-dessus du texte.
+  expect(tasks.getAllByRole('checkbox').every(c => c.closest('label').className === 'check')).toBe(true)
   fireEvent.click(tasks.getByLabelText('Fusionner'))
   fireEvent.change(screen.getByLabelText('Paires au plus par requête (Fusionner)'), { target: { value: '20' } })
   fireEvent.click(screen.getByLabelText(/Aide au sas/))

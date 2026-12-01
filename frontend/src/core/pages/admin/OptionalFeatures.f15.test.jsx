@@ -30,6 +30,9 @@ it('constat 79 : un tableau d’état en tête, chaque ligne menant à sa carte,
   at('/admin/features')
   const table = await screen.findByRole('table', { name: 'État des fonctionnalités optionnelles' })
   const row = name => within(table).getByRole('link', { name }).closest('tr')
+  // Le tableau porte son cadre : pas de carte autour (cadre dans un cadre, collé à la carte suivante).
+  expect(table.closest('.card')).toBeNull()
+  expect(table.closest('.feature-summary')).toBeTruthy()
   expect(within(table).getByRole('link', { name: 'Tri assisté des tickets' }).getAttribute('href')).toBe('#assisted-ticket-triage')
   expect(row('Tri assisté des tickets').textContent).toContain('Rien')
   // Coupée mais prérequis manquant : le lien mène au réglage du modèle de langage.

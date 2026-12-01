@@ -44,7 +44,7 @@ export default function AssistedCmdbSettings() {
       <Notice msg={msg} />
       <fieldset className="field"><legend>Tâches proposées aux gestionnaires</legend>
         {TASKS.map(t => (
-          <label key={t.key} style={{ marginRight: 14 }}>
+          <label key={t.key} className="check">
             <input type="checkbox" checked={settings.tasks.includes(t.key)} onChange={() => toggle(t.key)} /> {t.label}
           </label>))}
       </fieldset>
