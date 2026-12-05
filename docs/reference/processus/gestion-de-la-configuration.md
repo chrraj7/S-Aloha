@@ -60,8 +60,8 @@ et l'arbitrage du portefeuille (choix d'investissement entre applications ou pro
 | Consulter les clés d'hôte SSH et certificats retenus | ✘ | ✔ | ✔ | ✅ CFG-53 |
 | Accepter une clé ou un certificat changé, oublier un hôte | ✘ | ✘ | ✔ | ✅ CFG-53 |
 | Accepter ou écarter une relation proposée par la découverte | ✘ | ✔ | ✔ | ✅ CFG-55 |
-| Créer, révoquer un jeton d'enrôlement d'agents nomades | ✘ | ✔ | ✔ | 🔜 CFG-58 |
-| Consulter, révoquer les agents nomades ; régler leur fréquence d'envoi | ✘ | ✔ | ✔ | 🔜 CFG-61, CFG-62 |
+| Créer, révoquer un jeton d'enrôlement d'agents d'inventaire | ✘ | ✔ | ✔ | 🔜 CFG-58 |
+| Consulter, révoquer les agents d'inventaire ; régler leur fréquence d'envoi | ✘ | ✔ | ✔ | 🔜 CFG-61, CFG-62 |
 | Importer en masse | ✘ | ✘ | ✔ | ✅ CFG-30 |
 | Supprimer un CI | ✘ | ✘ | ✔ | ✅ |
 
@@ -178,13 +178,13 @@ L'emplacement physique précis se saisit dans `Location` (§ 3.2).
 | Relation proposée (`RelationProposals`) | `SourceAssetId`, `TargetAssetId` (actifs du sas, suppression en cascade), `Type` (« Héberge », « Se connecte à »), `Reason`, `Status` (Proposée, Acceptée, Écartée), `LastSeenAt`, `DecidedAt`, `DecidedBy`, `RelationId`, périmètre | Relation déduite, validée par le gestionnaire (CFG-55, CFG-56) | ✅ |
 | Logiciel découvert (`DiscoveredSoftware`) | `AssetId` (actif du sas, suppression en cascade), `Name`, `Version` | Logiciels installés relevés par SSH, remplacés à chaque relevé (CFG-52) | ✅ |
 | Clé d'hôte SSH ou certificat TLS (`SshHostKeys`) | `Protocol` (ssh, tls), `Host`, `Port` (uniques par périmètre et protocole), `Algorithm`, `Fingerprint` (SHA-256), `FirstSeenAt`, `LastSeenAt`, `PendingAlgorithm`, `PendingFingerprint`, `PendingSeenAt`, `AcceptedAt`, `AcceptedBy`, périmètre | Confiance au premier contact (CFG-53) | ✅ |
-| Jeton d'enrôlement (`AgentEnrollmentTokens`) | `Name`, `Hash` (jeton haché, jamais conservé en clair), `ExpiresAt`, `MaxUses`, `Uses`, `RevokedAt`, `CreatedBy`, périmètre | Enrôlement des agents nomades (CFG-58) | 🔜 |
-| Agent nomade (`DiscoveryAgents`) | `Hostname`, `OperatingSystem`, `AgentVersion`, `SecretHash`, `TokenId`, `EnrolledAt`, `LastReportAt`, `AssetId` (actif du sas), `RevokedAt`, `RevokedBy`, périmètre ; réglage du périmètre `AgentIntervalHours` (24 par défaut) | Identité, rapports et suivi des agents (CFG-59 à CFG-62) ; leurs actifs portent la source « Agent » | 🔜 |
+| Jeton d'enrôlement (`AgentEnrollmentTokens`) | `Name`, `Hash` (jeton haché, jamais conservé en clair), `ExpiresAt`, `MaxUses`, `Uses`, `RevokedAt`, `CreatedBy`, périmètre | Enrôlement des agents d'inventaire (CFG-58) | 🔜 |
+| Agent d'inventaire (`DiscoveryAgents`) | `Hostname`, `OperatingSystem`, `AgentVersion`, `SecretHash`, `TokenId`, `EnrolledAt`, `LastReportAt`, `AssetId` (actif du sas), `RevokedAt`, `RevokedBy`, périmètre ; réglage du périmètre `AgentIntervalHours` (24 par défaut) | Identité, rapports et suivi des agents (CFG-59 à CFG-62) ; leurs actifs portent la source « Agent » | 🔜 |
 | Constructeur par préfixe MAC (`MacVendors`) | `Prefix` (OUI, 6 chiffres hexadécimaux, clé), `Organization` (sans forme juridique), `ImportedAt` | Constructeur d'un actif découvert sans SNMP (CFG-50) ; base importée, non fournie | ✅ |
 
-Types de scan et d'identifiant à venir avec leurs collecteurs : API cloud 🔜. L'agent nomade
-(phase 4 du chantier F13) n'est pas une tâche de scan : il dépose lui-même ses rapports
-(CFG-58 à CFG-64, [ADR-0026](../../decisions/adr-0026-agent-d-inventaire-nomade.md)). 🔜
+Types de scan et d'identifiant à venir avec leurs collecteurs : API cloud 🔜. L'agent d'inventaire
+(phase 4 du chantier F13) n'est pas une tâche de scan : il dépose lui-même ses rapports,
+depuis le réseau de l'organisation (CFG-58 à CFG-64, [ADR-0026](../../decisions/adr-0026-agent-d-inventaire-nomade.md)). 🔜
 
 ## 4. Cycle de vie
 
@@ -237,7 +237,7 @@ flowchart TD
         NET["Réseau local (ICMP / TCP / SNMP v2c et v3)"]
         SYS["Systèmes distants (SSH / WinRM)"]
         VIRT["Hyperviseurs (Proxmox VE / vCenter)"]
-        AGT["Agent nomade (HTTPS), à venir"]
+        AGT["Agent d'inventaire (HTTPS, réseau interne), à venir"]
     end
 
     subgraph Engine ["Moteur de découverte (service d'arrière-plan)"]
@@ -279,7 +279,7 @@ série et modèle de l'ENTITY-MIB) ✅ ; bannières SSH et HTTP (CFG-49) et cons
 préfixe MAC (CFG-50) ✅ ; SNMP v3 et table des interfaces (CFG-51) ✅ ;
 inventaire SSH (CFG-52, CFG-53) ✅ ; hyperviseurs Proxmox VE et vCenter, relation « Héberge »
 proposée (CFG-54, CFG-55) ✅ ; flux réseau proposés en « Se connecte à » (CFG-56) ✅ ; inventaire WinRM (CFG-57) ✅, à valider sur
-un Windows réel (phase 3) ; agent nomade 🔜
+un Windows réel (phase 3) ; agent d'inventaire 🔜
 (phase 4).
 
 ```mermaid
@@ -403,12 +403,12 @@ d'action](../../plan-action.md#découverte-automatique-et-cmdb-augmentée-f13)) 
 | CFG-55 | **Relations proposées** : la découverte propose « hôte Héberge machine » pour chaque machine dont l'hôte est vu par la même tâche ; rien n'entre dans la CMDB sans décision. Le gestionnaire du périmètre accepte la proposition une fois les deux actifs rapprochés de CI non retirés du périmètre de la proposition (un CI déplacé vers un autre périmètre, PER-07, ne se relie plus et n'est plus décrit à qui ne le voit pas, PER-05) — la relation est alors créée (ou reconnue si elle existe) — ou l'écarte ; une proposition acceptée ou écartée n'est pas reproposée par les scans suivants | ✅ | 3 |
 | CFG-56 | **Flux réseau** : l'inventaire SSH relève les connexions TCP établies de l'hôte (hors boucle locale, 200 au plus). Une connexion depuis un port local en écoute est entrante (« pair Se connecte à hôte », sur ce port), sinon sortante (« hôte Se connecte à pair », sur le port du pair). Les connexions entrantes sur le port SSH de l'inventaire (la session de la découverte, l'administration) sont écartées. Seul un pair qui est un actif du sas du même périmètre (même adresse IP) donne une relation proposée, validée comme en CFG-55 ; le motif réunit les ports vus | ✅ | 3 |
 | CFG-57 | **Inventaire WinRM (Windows)** : un scan WinRM interroge, en WS-Management sur HTTPS (port 5986 par défaut, un seul port ; HTTP non pris en charge), les hôtes de la plage qui ouvrent ce port, avec un compte Windows du coffre (de domaine ou local, membre de « Remote Management Users ») authentifié par NTLM — Basic n'est jamais proposé. Classes CIM lues : système (`Win32_OperatingSystem` : nom, version, serveur ou poste de travail), nom DNS et domaine, constructeur et modèle (`Win32_ComputerSystem`), numéro de série (`Win32_BIOS`), adresse MAC de la carte qui porte l'adresse scannée, logiciels (`Win32_InstalledWin32Program`), services actifs (`Win32_Service`), ports en écoute et connexions établies (`MSFT_NetTCPConnection`, flux de CFG-56 ; entrées sur les ports WinRM et bureau à distance écartées). Une classe absente (ancien Windows) est ignorée. Certificat retenu au premier contact (CFG-53). Tous les hôtes refusent le compte : la tâche échoue avec son motif. **À valider sur un Windows réel** : testé contre un serveur WS-Management factice (échange NTLM, Enumerate et Pull) | ✅ (à valider sur Windows réel) | 3 |
-| CFG-58 | **Jeton d'enrôlement** des agents nomades : un gestionnaire du périmètre le crée (nom, périmètre, validité de 1 à 90 jours, 7 par défaut, nombre d'enrôlements permis de 1 à 10 000, 100 par défaut) ; le jeton, préfixé `sae_`, s'affiche une seule fois et n'est conservé que haché ; il se révoque. La liste donne nom, périmètre, auteur, expiration, enrôlements faits et permis, état (actif, expiré, épuisé, révoqué). Un jeton d'enrôlement ne dépose jamais de rapport | 🔜 | 3 |
+| CFG-58 | **Jeton d'enrôlement** des agents d'inventaire : un gestionnaire du périmètre le crée (nom, périmètre, validité de 1 à 90 jours, 7 par défaut, nombre d'enrôlements permis de 1 à 10 000, 100 par défaut) ; le jeton, préfixé `sae_`, s'affiche une seule fois et n'est conservé que haché ; il se révoque. La liste donne nom, périmètre, auteur, expiration, enrôlements faits et permis, état (actif, expiré, épuisé, révoqué). Un jeton d'enrôlement ne dépose jamais de rapport | 🔜 | 3 |
 | CFG-59 | **Enrôlement** : l'agent échange une fois le jeton contre une **identité d'agent** propre (`POST /api/agent/enroll`, sans session, avec le jeton, le nom d'hôte, le système et la version de l'agent) : 201 avec l'identifiant et le secret de l'agent, rendus une seule fois, le secret conservé haché ; jeton inconnu, expiré, épuisé ou révoqué : 401 sans détail ; 10 essais par minute et par adresse au plus (429). Un même nom d'hôte réenrôlé dans le même périmètre remplace l'identité précédente, révoquée, et garde son actif du sas | 🔜 | 3 |
 | CFG-60 | **Rapport** (`POST /api/agent/report`, identité de l'agent, sans session) : JSON de 1 Mio au plus (413 au-delà, 400 s'il est mal formé) — nom d'hôte, FQDN et domaine, système et version, type (serveur ou poste de travail), constructeur, modèle, numéro de série, interfaces (nom, MAC, IP), logiciels installés (nom, version ; 5 000 au plus), services actifs. Il crée ou met à jour l'actif du sas du périmètre de l'agent, source « Agent », rapproché comme les autres (CFG-41, CFG-42, CFG-47) ; ses logiciels remplacent les précédents ; rien n'est écrit dans la CMDB. Un rapport moins de 30 minutes après le précédent : 429 avec `Retry-After` | 🔜 | 3 |
 | CFG-61 | **Fréquence** : la réponse au rapport donne l'intervalle du périmètre (24 heures par défaut, de 1 à 168, réglé par un gestionnaire) ; l'agent envoie au démarrage du service, puis à cet intervalle avec un aléa de 10 % ; sans réseau, il réessaie à délai croissant (5 minutes, doublé jusqu'à 1 heure) et ne garde que son dernier relevé | 🔜 | 3 |
 | CFG-62 | **Suivi et révocation** : liste des agents du périmètre (nom d'hôte, système, version, enrôlement, dernier rapport, actif du sas) ; un agent **silencieux** depuis plus de 30 jours, ou d'une version antérieure à celle de l'API, est signalé (liste, console Relances des gestionnaires) ; un gestionnaire le révoque : 401 à son rapport suivant, l'actif reste au sas | 🔜 | 3 |
-| CFG-63 | **L'agent** : exécutable .NET autonome en fichier unique, Windows x64 et Linux x64, installé en service (service Windows sous `LocalService`, unité systemd sous un utilisateur système dédié ; l'installation rend lisibles à son seul groupe les fichiers DMI réservés à root, pour le numéro de série). Configuration : adresse de S-Aloha et jeton d'enrôlement, effacé après l'enrôlement ; secret de l'agent protégé (DPAPI de la machine sous Windows, fichier lisible du seul compte de l'agent sous Linux). **HTTPS seulement** : certificat validé par le magasin du système ou par l'autorité fournie à l'installation ; une adresse `http://` est refusée. Il ne collecte **aucune donnée d'utilisateur** (ni compte connecté, ni fichiers, ni navigation) ; son journal local ne contient aucun secret | 🔜 | 3 |
+| CFG-63 | **L'agent** : exécutable .NET autonome en fichier unique, Windows x64 et Linux x64, installé en service (service Windows sous `LocalService`, unité systemd sous un utilisateur système dédié ; l'installation rend lisibles à son seul groupe les fichiers DMI réservés à root, pour le numéro de série). Configuration : adresse de S-Aloha et jeton d'enrôlement, effacé après l'enrôlement ; secret de l'agent protégé (DPAPI de la machine sous Windows, fichier lisible du seul compte de l'agent sous Linux). **HTTPS seulement** : certificat validé par le magasin du système ou par l'autorité fournie à l'installation ; une adresse `http://` est refusée. **Réseau de l'organisation seulement** (décision du 2026-12-05) : l'agent joint l'API sur site ou par le VPN de l'organisation ; S-Aloha n'expose pas ses routes sur Internet, et un poste qui ne revient jamais sur le réseau n'est pas inventorié. Il ne collecte **aucune donnée d'utilisateur** (ni compte connecté, ni fichiers, ni navigation) ; son journal local ne contient aucun secret | 🔜 | 3 |
 | CFG-64 | **Distribution** : à chaque version, les binaires de l'agent (Windows x64 avec script d'installation, Linux x64 en archive avec l'unité systemd) sont publiés avec leurs sommes SHA-256 et une **attestation de provenance** de la CI, vérifiable par l'organisation ; ni signature Authenticode fournie, ni mise à jour automatique : l'organisation signe si elle le souhaite et déploie par ses outils ([ADR-0026](../../decisions/adr-0026-agent-d-inventaire-nomade.md)) | 🔜 | 3 |
 
 ## 6. Délais, calculs et alertes
@@ -481,8 +481,8 @@ Indicateurs du tableau de bord : onglet [Configuration & inventaire](../reportin
 | `GET /api/discovery/end-of-life` | User | Référentiel des fins de support (CFG-47) |
 | `POST /api/discovery/end-of-life`, `PUT …/end-of-life/{id}`, `DELETE …/end-of-life/{id}` | gestionnaire d'un périmètre ([PER-13](../perimetres.md)) | Tenue du référentiel (CFG-47) |
 | `GET /api/discovery/agent-tokens`, `POST …/agent-tokens`, `DELETE …/agent-tokens/{id}` | gestionnaire du périmètre | Jetons d'enrôlement des agents : liste, création (jeton rendu une fois), révocation (CFG-58) |
-| `GET /api/discovery/agents`, `DELETE …/agents/{id}`, `PUT …/agents/settings` (`perimeterId`, `intervalHours`) | gestionnaire du périmètre | Agents nomades : suivi, révocation, fréquence d'envoi (CFG-61, CFG-62) |
-| `POST /api/agent/enroll`, `POST /api/agent/report` | jeton d'enrôlement, puis identité de l'agent ; sans session | Enrôlement et rapport des agents (CFG-59 à CFG-61) ; seules routes à exposer hors du réseau interne pour les postes nomades ([ADR-0026](../../decisions/adr-0026-agent-d-inventaire-nomade.md)) |
+| `GET /api/discovery/agents`, `DELETE …/agents/{id}`, `PUT …/agents/settings` (`perimeterId`, `intervalHours`) | gestionnaire du périmètre | Agents d'inventaire : suivi, révocation, fréquence d'envoi (CFG-61, CFG-62) |
+| `POST /api/agent/enroll`, `POST /api/agent/report` | jeton d'enrôlement, puis identité de l'agent ; sans session | Enrôlement et rapport des agents (CFG-59 à CFG-61), joints depuis le réseau de l'organisation seulement ([ADR-0026](../../decisions/adr-0026-agent-d-inventaire-nomade.md)) |
 | `GET /api/discovery/mac-vendors` | User | État de la base des constructeurs : nombre de préfixes, dernier import (CFG-50) |
 | `GET /api/discovery/ssh-host-keys` | User, gestionnaire d'un périmètre | Clés d'hôte SSH retenues, clés changées en tête (CFG-53) |
 | `POST /api/discovery/ssh-host-keys/{id}/accept`, `DELETE …/ssh-host-keys/{id}` | Admin | Acceptation d'une clé changée, oubli d'un hôte (CFG-53) |

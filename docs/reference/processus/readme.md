@@ -23,8 +23,8 @@
 | [Gestion des niveaux de service](gestion-des-niveaux-de-service.md) | SLM | 17 | 0 | 0 | 0 |
 | [Gestion des connaissances](gestion-des-connaissances.md) | KB | 16 | 0 | 0 | 0 |
 | [Amélioration continue](amelioration-continue.md) | CSI | 16 | 0 | 0 | 0 |
-| [Conformité NIS 2](conformite-nis2.md) | NIS | 23 | 0 | 0 | 1 |
-| [Évaluations sur référentiels importés](evaluations-referentiels-importes.md) | REF | 0 | 0 | 0 | 15 |
+| [Conformité NIS 2](conformite-nis2.md) | NIS | 23 | 0 | 0 | 4 |
+| [Évaluations sur référentiels importés](evaluations-referentiels-importes.md) (abandonné, 15 règles retirées) | REF | 0 | 0 | 0 | 0 |
 | [Déclarations réglementaires](declarations-reglementaires.md) | DRG | 12 | 0 | 0 | 0 |
 | [Gestion de projet](gestion-de-projet.md) | PRJ | 23 | 0 | 0 | 0 |
 | [Périmètres](../perimetres.md) | PER | 13 | 0 | 0 | 0 |
@@ -34,9 +34,9 @@
 | [Tri assisté des tickets](../tri-assiste-des-tickets.md) | TRI | 15 | 0 | 0 | 0 |
 | [CMDB assistée](../cmdb-assistee.md) | CMA | 13 | 0 | 0 | 0 |
 | [Serveur MCP](../serveur-mcp.md) | MCP | 9 | 0 | 0 | 0 |
-| **Total** | | **445** | **0** | **0** | **23** |
+| **Total** | | **445** | **0** | **0** | **11** |
 
-*Comptes au 2026-12-05 (main `22fe071`), sur les tableaux de règles (hors indicateurs du § 8
+*Comptes au 2026-12-05 (main `4f880e5`), sur les tableaux de règles (hors indicateurs du § 8
 des pratiques ; les règles REP du [reporting](../reporting.md) qui les affichent sont comptées).
 Les règles de la console d'administration (ADM, 20) et de la navigation en espaces (NAV, 9,
 [ADR-0027](../../decisions/adr-0027-navigation-en-espaces.md)) y sont comptées depuis le 2026-12-05 ; elles
@@ -50,8 +50,12 @@ version stable ; OPT-01 à OPT-08 (étape 1, #363) OPT-10 à OPT-17 (#364, parti
 OPT-20 à OPT-28 (étape 4, #366), CMA-01 à CMA-12 (étape 5, #367), MCP-03 et MCP-04
 (#368, partie 6a), puis MCP-01, MCP-02 et MCP-05 à MCP-09 (#368, partie 6b) le 2026-11-24 :
 les 60 règles sont faites. Les 15 règles des évaluations sur référentiels importés (REF,
-chantier F12) sont spécifiées le 2026-11-24, toutes en lot 3, comme les 8 de l'agent nomade et des
-preuves NIS 2 de la découverte (CFG-58 à CFG-64, NIS-25 ; F13 phase 4).*
+chantier F12) sont spécifiées le 2026-11-24, toutes en lot 3, comme les 8 de l'agent d'inventaire et des
+preuves NIS 2 de la découverte (CFG-58 à CFG-64, NIS-25 ; F13 phase 4). Le 2026-12-05, F12 est
+abandonné (ses 15 règles retirées, [ADR-0025](../../decisions/adr-0025-referentiels-de-conformite-importes.md)
+rejeté) au profit du référentiel NIS 2 configurable, NIS-26 à NIS-28 en lot 3
+([ADR-0028](../../decisions/adr-0028-referentiel-nis2-configurable.md)) ; l'agent est confirmé, sur le réseau
+de l'organisation seulement ([ADR-0026](../../decisions/adr-0026-agent-d-inventaire-nomade.md)).*
 
 ## Interface et navigation
 

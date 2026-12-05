@@ -424,13 +424,13 @@ tableau).
 | Découverte du réseau (`/settings/discovery`) : tâches de scan (balayage IP, SNMP, Active Directory, SSH, Proxmox VE, vCenter, WinRM ; cible, port, identifiant, fréquence, fenêtre, lancement, dernier passage ; le gestionnaire ne crée que le balayage IP et l'annuaire sans identifiant, et voit grisés le type, la cible, le port et l'identifiant d'une tâche qui en utilise un, CFG-46), identifiants du coffre (Admin : communautés SNMP v2c, utilisateurs SNMP v3, comptes SSH par mot de passe ou clé, jetons Proxmox, comptes vCenter et Windows ; secret jamais réaffiché), fins de support, clés d'hôte et certificats retenus (acceptation : Admin), constructeurs par préfixe MAC (import OUI : Admin) | Manager, Admin | [CFG-45 à CFG-57](processus/gestion-de-la-configuration.md) | ✅ |
 | Heures de service (calendriers) : champs d'ouverture et de fermeture de la fiche du service | Manager, Admin | [SLM-14](processus/gestion-des-niveaux-de-service.md) | ✅ |
 | Convention de nommage (`/settings/naming`), la CMDB assistée activée ; pastille « Assisté » | Manager, Admin | [CMA-04](cmdb-assistee.md#3-règles) | ✅ |
-| Référentiel NIS 2 : structure embarquée et import du texte des exigences (`/settings/nis2`) ; deviendra « Référentiels » (NIS 2 et référentiels importés) avec F12 | Admin | [NIS-20, NIS-21](processus/conformite-nis2.md) | ✅ |
+| Référentiel NIS 2 : structure embarquée et import du texte des exigences (`/settings/nis2`) ; import et export de la structure, niveaux des exigences à venir | Admin | [NIS-20, NIS-21](processus/conformite-nis2.md) ; [NIS-26, NIS-27](processus/conformite-nis2.md#5-règles-de-gestion) | ✅ ; 🔜 |
 
 Le **catalogue des services** reste dans la pratique Niveaux de service : c'est un objet de
 la pratique, consulté par tous, pas un réglage.
 
 L'onglet du coffre de « Découverte du réseau » reste réservé à l'Admin, comme « Référentiel
-NIS 2 ». L'agent d'inventaire nomade (F13 phase 4) y ajoutera un onglet « Agents nomades »,
+NIS 2 ». L'agent d'inventaire (F13 phase 4) y ajoutera un onglet « Agents d'inventaire »,
 sans entrée nouvelle.
 ### Administration
 
