@@ -232,9 +232,9 @@ rapprochés ([CMA-08](../cmdb-assistee.md)) ; la décision reste celle de CFG-40
 flowchart TD
     subgraph Sources ["Sources de découverte"]
         AD["Active Directory (LDAP / LDAPS)"]
-        NET["Réseau local (ICMP / TCP / SNMP v2c)"]
-        SYS["Systèmes distants (SSH / WinRM), à venir"]
-        VIRT["Hyperviseurs (Proxmox / VMware), à venir"]
+        NET["Réseau local (ICMP / TCP / SNMP v2c et v3)"]
+        SYS["Systèmes distants (SSH / WinRM)"]
+        VIRT["Hyperviseurs (Proxmox VE / vCenter)"]
         AGT["Agent nomade (HTTPS), à venir"]
     end
 
@@ -248,8 +248,8 @@ flowchart TD
 
     AD --> WORKER
     NET --> WORKER
-    SYS -.-> WORKER
-    VIRT -.-> WORKER
+    SYS --> WORKER
+    VIRT --> WORKER
     AGT -.-> WORKER
 
     subgraph StagingZone ["Sas de staging"]

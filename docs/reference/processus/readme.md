@@ -13,6 +13,8 @@
 | Pratique | Préfixe | ✅ | 🔜 lot 1 | 🔜 lot 2 | 🔜 lot 3 |
 |---|---|---|---|---|---|
 | [Socle commun](../regles-metier.md) | SOC | 27 | 0 | 0 | 0 |
+| [Administration](../administration.md) | ADM | 20 | 0 | 0 | 0 |
+| [Navigation](../frontend.md#règles-de-la-navigation) | NAV | 9 | 0 | 0 | 0 |
 | [Gestion des problèmes](gestion-des-problemes.md) | PRB | 30 | 0 | 0 | 0 |
 | [Gestion des incidents](gestion-des-incidents.md) | INC | 32 | 0 | 0 | 0 |
 | [Gestion des demandes de service](gestion-des-demandes.md) | REQ | 22 | 0 | 0 | 0 |
@@ -32,10 +34,13 @@
 | [Tri assisté des tickets](../tri-assiste-des-tickets.md) | TRI | 14 | 0 | 0 | 0 |
 | [CMDB assistée](../cmdb-assistee.md) | CMA | 12 | 0 | 0 | 0 |
 | [Serveur MCP](../serveur-mcp.md) | MCP | 9 | 0 | 0 | 0 |
-| **Total** | | **413** | **0** | **0** | **23** |
+| **Total** | | **442** | **0** | **0** | **23** |
 
-*Comptes au 2026-11-16 (main `84c4070`), sur les tableaux de règles (hors indicateurs du § 8
+*Comptes au 2026-12-05 (main `22fe071`), sur les tableaux de règles (hors indicateurs du § 8
 des pratiques ; les règles REP du [reporting](../reporting.md) qui les affichent sont comptées).
+Les règles de la console d'administration (ADM, 20) et de la navigation en espaces (NAV, 9,
+[ADR-0027](../../decisions/adr-0027-navigation-en-espaces.md)) y sont comptées depuis le 2026-12-05 ; elles
+étaient déjà toutes faites.
 Une règle faite en partie compte ✅ (7 règles, la part restante est décrite dans son statut).
 Dernière règle de lot 1, RAG-10 (calibrage de la recherche), faite le 2026-11-09 ; RAG-12
 (pièces jointes, lot 3) l'est le 2026-11-24. Les 60 règles des fonctionnalités optionnelles (OPT, TRI, CMA,
@@ -51,7 +56,8 @@ preuves NIS 2 de la découverte (CFG-58 à CFG-64, NIS-25 ; F13 phase 4).*
 
 La navigation de l'application (menus, sous-entrées, pages réservées aux gestionnaires,
 onglets des fiches, boutons de transition) dérive de ce référentiel :
-[frontend § Navigation cible](../frontend.md#navigation-cible). Une règle implémentée qui
+[frontend § Navigation cible](../frontend.md#navigation-cible), dont les règles NAV
+([§ Règles de la navigation](../frontend.md#règles-de-la-navigation)). Une règle implémentée qui
 ajoute une page ou un onglet met cette section à jour dans la même PR.
 
 ## Mode d'emploi pour implémenter une règle

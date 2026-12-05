@@ -17,6 +17,136 @@ ci-dessous, chaque lundi.
 
 ## Non publié
 
+### Ajouté
+
+- **Application mobile** : [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), client
+  iOS et Android de l'API (Expo, dépôt à part), est référencée dans le README et la
+  documentation : connexion par jeton, adresse à configurer (`EXPO_PUBLIC_API_URL`), sécurité
+  du jeton sur le téléphone.
+
+- **Console** : les gestionnaires y voient les pannes probables du tri assisté (« Urgent ») et les
+  propositions de la CMDB assistée à décider, par tâche (« Décisions »), quand ces fonctionnalités
+  sont activées.
+
+### Modifié
+
+- **Fiches** : ce qui presse vient au-dessus du formulaire : panne probable et suggestions du
+  tri assisté, déclarations réglementaires (incident), propositions de la CMDB assistée (CI),
+  échéances légales (déclaration).
+
+- **Fiches** : les étapes suivantes s'offrent en boutons (« Passer à : Résolu ») qui font paraître
+  les champs de l'étape et disent ce qu'il reste à renseigner ; un incident ne montre plus que
+  les champs qui servent à son statut (résolution, motif d'attente, de réouverture,
+  d'escalade) ; les règles de la pratique sont repliées ; les onglets Liens, Commentaires et
+  Pièces jointes affichent leur nombre.
+
+- **Console** : cinq lignes par liste, son total en tête et « Voir les N » pour tout afficher ;
+  les relances de l'équipe tiennent en un tableau, une ligne par motif, dépliable ; les
+  relances personnelles rejoignent « Mon travail » ; pannes probables et propositions de la
+  CMDB assistée marquées « Assisté ».
+- **Console vide** : elle propose de déclarer un incident, de faire une demande, de chercher
+  une solution, et le serveur MCP s'il est activé.
+
+- **Registres** : 25 lignes par page avec le total ; filtres, recherche et page dans l'adresse
+  (une vue se partage et se retrouve au retour d'une fiche) ; la référence et le titre sont des
+  liens ; un squelette pendant le chargement.
+- **Incidents** : vues « Mes incidents », « Non pris en charge », « SLA en risque » et
+  « Majeurs » dans le panneau.
+- **Déclarer un incident** : cas similaires et suggestions du tri en face des champs ; le
+  formulaire dit ce qui manque ; « C'est la même panne » rattache l'incident créé à l'incident
+  ouvert proche plutôt que d'en faire un doublon.
+
+- **CMDB assistée** : la file des propositions d'abord, avec des pastilles par tâche comptées,
+  les filtres de périmètre et de CI et « tout sélectionner » ; une décision par lot montre sa
+  progression et verrouille les boutons ; le lancement d'une analyse s'ouvre à la demande,
+  l'historique est replié ; l'Admin lit la part acceptée sur 30 jours en une ligne.
+- **Sas de staging** : liste filtrée et paginée par l'API, lignes en liens, proposition de la
+  CMDB assistée dans la ligne ; « Rapprocher les correspondances sûres » et « Ignorer la
+  sélection » ; la fiche d'un actif propose « Actif suivant → » et place la décision à côté de
+  ses preuves.
+
+- **Jetons d'accès** : la mise en route du serveur MCP tient en trois étapes — créer un jeton,
+  configurer l'assistant avec un exemple prérempli, vérifier que le premier appel est arrivé ;
+  « Copier » confirme la copie.
+- **Messages et confirmations** : une erreur est annoncée aux lecteurs d'écran ; les
+  confirmations du navigateur laissent place à une boîte qui nomme l'action.
+- **Fonctionnalités optionnelles** : un tableau d'état en tête de page, le modèle de langage
+  avant les cartes, les réglages de chaque fonctionnalité repliés.
+
+- **Console et notifications** : une clé d'hôte SSH ou un certificat changé paraît dans
+  « Urgent » des gestionnaires du périmètre et leur est notifié, courriel compris.
+- **Connexion** : après la connexion, la page demandée s'ouvre (lien d'une notification, fiche
+  partagée) ; un échec de connexion est annoncé.
+- **Catalogue de demandes** : des cartes « Demander » qui ouvrent la demande, le modèle choisi ;
+  la gestion du catalogue est réservée aux gestionnaires.
+- **Calendrier des changements** : cinq semaines navigables ; les périodes de gel sont posées sur
+  les semaines, et un changement qui y tombe est signalé.
+- **Questionnaire NIS 2** : plusieurs objectifs ouverts, « Sans réponse seulement » et « Exigence
+  suivante sans réponse ».
+- **Textes** : plus d'identifiant de règle interne dans les pages.
+
+- **Fiches** : les étapes sont des boutons nommés (« Prendre en charge », « Résoudre »,
+  « Autoriser »…) ; chacun ouvre une boîte qui ne demande que ce que l'étape exige. Les
+  informations se lisent par blocs, chacun avec son « Modifier » ; le contexte (tri assisté,
+  même panne, cause sous-jacente, cas similaires) tient dans une colonne à droite ; la
+  transition forcée, le changement de périmètre et la suppression passent dans « ⋯ Plus ».
+- **Déclarations réglementaires** : le temps restant avant l'échéance dans l'en-tête, la frise
+  des étapes légales, « Marquer comme envoyée » avec la date proposée et l'aperçu du contenu
+  figé ; chaque rubrique manquante mène à son champ.
+- **Problèmes** : la fiche rejoint celle des autres pratiques, pièces jointes comprises.
+- Un article s'ouvre sur sa lecture, une évaluation sur son questionnaire, un projet sur son
+  tableau.
+
+- **ITIL sans numéro d'édition** : documentation, modèle d'issue et image de partage citent les
+  pratiques ITIL sans numéro d'édition.
+
+- **Navigation en espaces** (ADR-0027) : un rail d'espaces (Pilotage, Pratiques, Projets,
+  Conformité, Assistance, Réglages) et un panneau qui montre l'arbre de l'espace choisi,
+  sous-entrées toujours visibles ; la liste ne dépasse plus l'écran, pour aucun rôle.
+- **Assistance** : tri assisté, CMDB assistée et serveur MCP ont leur espace dans le rail dès
+  qu'ils sont activés, et une pastille « Assisté » sur les entrées qu'ils alimentent.
+- **Palette « Aller à »** (Ctrl K) : une page du menu, une fiche récente, une création, ou une
+  fiche par sa référence ; **« + Nouveau »** ouvre le formulaire du registre.
+- **Compteurs** du sas de staging et des propositions de la CMDB assistée ; **épinglés et
+  récents** dans l'espace Pilotage.
+- **Libellés** : « Gestion des services IT », « Amélioration continue », « Évaluations »,
+  « Conformité » ; les jetons d'accès ont leur page (Réglages › Mon compte).
+
+### Corrigé
+
+- **Menu Configuration** : « Sas de staging » et « CMDB assistée » s'affichent selon le rôle de
+  gestionnaire d'un périmètre, comme l'API, et non plus selon le rôle AD (#439).
+
+- **Accessibilité des formulaires** : chaque libellé désigne son champ, dans tous les
+  formulaires ; un champ obligatoire et son aide sont annoncés aux lecteurs d'écran.
+- **Pièces jointes et import des constructeurs** : un vrai bouton ouvre le choix du fichier,
+  atteignable au clavier.
+- **Boutons de retrait** : « × » dit ce qu'il retire (lien, commentaire, personne) ; le champ
+  de liaison par référence a un libellé.
+
+- **Fiches** : une saisie en cours n'est plus effacée quand une action d'un encadré recharge la
+  fiche (appliquer une suggestion, rattacher, enregistrer les attributs d'un CI), ni en changeant
+  d'onglet ; quitter une fiche modifiée demande confirmation.
+
+- **Console** : un incident en risque dont on est responsable n'est plus compté deux fois.
+- **API de la console** : `GET /api/console?limit=` plafonne chaque liste et rend son total ; sans
+  `limit`, la réponse reste entière.
+
+- Le calendrier des changements ne tombe plus quand un changement urgent est planifié.
+
+- Sur une fiche avec colonne de contexte (problème, incident…), les informations ne restent plus
+  affichées au-dessus de l'onglet ouvert (analyse de cause racine, actions correctives…).
+- En déclarant un incident, les suggestions du tri assisté s'affichent en face des champs, avant
+  les cas similaires.
+
+- Fonctionnalités optionnelles : le tableau des états n'est plus encadré deux fois, et les cases
+  des réglages du tri assisté et de la CMDB assistée s'alignent avec leur libellé.
+
+### Retiré
+
+- L'ancien formulaire d'édition des fiches et la liste « Statut » : toutes les fiches passent par
+  les étapes nommées et les blocs en lecture.
+
 ## [1.0.0] — 2026-11-24
 
 Première version stable : tri assisté des tickets, CMDB assistée et serveur MCP (optionnels,
