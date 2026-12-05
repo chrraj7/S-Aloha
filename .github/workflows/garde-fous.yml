@@ -2,6 +2,8 @@
 # ou désactivé ; outillage de vérification modifié seulement avec l'étiquette `outillage`
 # du mainteneur. Rejoué quand une étiquette change. Classe de risque posée en étiquette
 # d'après les chemins touchés : `risque-doc`, `risque-code` ou `risque-sensible`.
+# Le script qui juge est celui de la BASE (lu par `git show`), jamais celui de la PR : une PR
+# qui modifie scripts/garde-fous.py est jugée par la version déjà fusionnée.
 name: Garde-fous
 
 on:
@@ -38,7 +40,9 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
           ETIQUETTES: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           AUTEUR: ${{ github.event.pull_request.user.login }}
-        run: python3 scripts/garde-fous.py "$BASE" "$HEAD" --etiquettes "$ETIQUETTES" --auteur "$AUTEUR"
+        run: |
+          git show "$BASE:scripts/garde-fous.py" > "$RUNNER_TEMP/garde-fous.py"
+          python3 "$RUNNER_TEMP/garde-fous.py" "$BASE" "$HEAD" --etiquettes "$ETIQUETTES" --auteur "$AUTEUR"
 
   risque:
     name: Classe de risque
@@ -66,7 +70,8 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          classe=$(python3 scripts/garde-fous.py "$BASE" "$HEAD" --risque)
+          git show "$BASE:scripts/garde-fous.py" > "$RUNNER_TEMP/garde-fous.py"
+          classe=$(python3 "$RUNNER_TEMP/garde-fous.py" "$BASE" "$HEAD" --risque)
           echo "Classe : $classe"
           # API REST : `gh pr edit` échoue sur la dépréciation des Projects classiques.
           actuelles=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '[.[].name] | join(",")')
