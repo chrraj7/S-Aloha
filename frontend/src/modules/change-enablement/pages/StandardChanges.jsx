@@ -24,10 +24,14 @@ export function Review({ model, onDone }) {
 
 const EMPTY = { name: '', description: '', implementationPlan: '', backoutPlan: '', risk: 'Faible', active: true }
 
+/** Adresse de la déclaration d'un changement Standard préremplie depuis un modèle (F15, constat 36). */
+export const createFrom = m => '/changes?' + new URLSearchParams({ nouveau: '1', changeType: 'Standard', standardModelId: String(m.id) })
+
 /**
  * CHG-26 : modèles de changement standard — plans types et risque, évalués une fois pour
  * toutes ; un changement Standard se crée depuis l'un d'eux et en est pré-autorisé.
- * Tenus par les gestionnaires ; désactivés plutôt que supprimés.
+ * Tenus par les gestionnaires ; désactivés plutôt que supprimés. F15, constats 36 et 37 : chaque
+ * modèle proposé crée son changement ; un modèle suspendu est signalé en tête de page.
  */
 export default function StandardChanges() {
   const [items, setItems] = useState(null)
@@ -40,12 +44,21 @@ export default function StandardChanges() {
   const set = k => e => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const save = () => (f.id ? api.standardChanges.update(f.id, f) : api.standardChanges.create(f))
     .then(() => { setF(null); setError(''); load() }).catch(e => setError(e.message))
+  const suspended = items?.filter(m => m.suspendedAt) ?? []
 
   return (
     <>
       <h1 className="page-title">Modèles de changement standard</h1>
       <p className="page-sub">Changements courants, à faible risque, évalués une fois : un changement Standard se crée depuis un modèle et est pré-autorisé. Un échec suspend le modèle jusqu’à la revue d’un gestionnaire.</p>
       {error && <Notice tone="error">{error}</Notice>}
+      {suspended.length > 0 && !review && (
+        <Notice tone="warn">
+          {suspended.length === 1 ? 'Un modèle est suspendu' : `${suspended.length} modèles sont suspendus`} après l’échec
+          d’un changement ({suspended.map(m => `« ${m.name} »`).join(', ')}) : aucun changement Standard ne se crée
+          depuis {suspended.length === 1 ? 'lui' : 'eux'} avant la revue d’un gestionnaire.
+          {manager && suspended.map(m => <React.Fragment key={m.id}>{' '}
+            <button className="btn small" onClick={() => setReview(m)}>Revoir « {m.name} »</button></React.Fragment>)}
+        </Notice>)}
       {manager && !f && <button className="btn" style={{ marginBottom: 16 }} onClick={() => setF(EMPTY)}>+ Nouveau modèle</button>}
       {f && (
         <div className="card" style={{ marginBottom: 16 }}>
@@ -71,7 +84,7 @@ export default function StandardChanges() {
       {review && <Review model={review} onDone={() => { setReview(null); load() }} />}
       {!items ? <p>Chargement…</p> : (
         <table>
-          <thead><tr><th>Modèle</th><th>Risque</th><th>Statut</th>{manager && <th />}</tr></thead>
+          <thead><tr><th>Modèle</th><th>Risque</th><th>Statut</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {items.map(m => (
               <tr key={m.id} style={m.active ? {} : { color: 'var(--muted)' }}>
@@ -79,8 +92,11 @@ export default function StandardChanges() {
                 <td>{m.risk}</td>
                 <td>{m.suspendedAt ? <span className="badge t-bad">Suspendu ({m.suspendedByChange})</span> : m.active ? 'Proposé' : 'Désactivé'}
                   {m.reviewedAt && !m.suspendedAt && <div className="muted small">Revu par {m.reviewedBy} : {m.reviewNote}</div>}</td>
-                {manager && <td><button className="btn ghost small" onClick={() => setF({ ...EMPTY, ...m })}>Modifier</button>
-                  {m.suspendedAt && <> <button className="btn small" onClick={() => setReview(m)}>Revoir</button></>}</td>}
+                <td className="row-actions">
+                  {m.active && !m.suspendedAt && <Link className="btn small" to={createFrom(m)}
+                    aria-label={`Créer un changement depuis « ${m.name} »`}>Créer un changement</Link>}
+                  {manager && <> <button className="btn ghost small" onClick={() => setF({ ...EMPTY, ...m })}>Modifier</button></>}
+                  {manager && m.suspendedAt && <> <button className="btn small" onClick={() => setReview(m)}>Revoir</button></>}</td>
               </tr>))}
             {items.length === 0 && <tr><td colSpan={4} className="muted">Aucun modèle : sans modèle, pas de changement Standard.</td></tr>}
           </tbody>

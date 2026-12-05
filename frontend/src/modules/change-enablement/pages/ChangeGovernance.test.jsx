@@ -1,6 +1,7 @@
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { CabCard } from './ChangeDetail'
 import StandardChanges from './StandardChanges'
 
@@ -47,7 +48,7 @@ describe('CAB (CHG-20)', () => {
 
 describe('Modèles standard (CHG-26)', () => {
   it('liste et crée un modèle avec ses plans', async () => {
-    render(<StandardChanges />)
+    render(<MemoryRouter><StandardChanges /></MemoryRouter>)
     expect(await screen.findByText('Redémarrage serveur')).toBeTruthy()
     fireEvent.click(screen.getByText('+ Nouveau modèle'))
     fireEvent.change(screen.getByLabelText('Nom *'), { target: { value: 'Rotation des journaux' } })
