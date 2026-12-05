@@ -35,6 +35,10 @@ PR en cours soldées ; elle attendait aussi F14, livré le 2026-11-24. Ses notes
 les **réserves** : RAG-10 à
 remesurer sur des données réelles, F12, F13 phase 4 (agent nomade), WinRM à valider sur un
 Windows réel (CFG-57), `dotnet format` (Q5), C8 et C9. Le tag a été posé par le mainteneur.
+La **v1.1.0** (décision du 2026-12-05) porte le correctif de sécurité CFG-46, la navigation en
+espaces, le contenu des pages revu (F15) et REP-70, sans migration ; préparée par la PR
+« Version 1.1.0 », le tag, la release et l'avis de sécurité reviennent au mainteneur. Le
+lancement (C7) se fait sur elle.
 
 **Application mobile** : [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), client iOS et Android (Expo, React Native,
 TypeScript), vit dans son propre dépôt, en anglais, avec sa feuille de route ; première
@@ -88,8 +92,8 @@ lancement de la v1.0.0 compris (C7).
   mainteneur ([protocole § 2](protocole-documentation.md#2-mettre-à-jour-la-référence)).
 - **Correctif de sécurité CFG-46** ([#486](https://github.com/chrraj7/S-Aloha/pull/486), fusionné le 2026-12-05) : la v1.0.0 laisse un
   gestionnaire de périmètre viser un hôte à lui avec une tâche de scan qui emploie un
-  identifiant du coffre. À décider : avis de sécurité GitHub (GHSA) et version corrective 1.0.1
-  (déroulé de la v1.0.0 ; la note « Mise à jour » demande de relire les tâches existantes).
+  identifiant du coffre. Corrigé dans la **v1.1.0** (décision du 2026-12-05) ; reste au
+  mainteneur le tag, la release et l'avis de sécurité GitHub (GHSA) pour la v1.0.0.
 - **Outillage** : [#497](https://github.com/chrraj7/S-Aloha/pull/497) (Garde-fous juge une PR avec le script de sa base) attend
   l'étiquette `outillage` ; le correctif de [#485](https://github.com/chrraj7/S-Aloha/issues/485) (une note du journal des versions à plusieurs
   rubriques est désormais versée sous chacune par `scripts/changelog.py`) aussi.
@@ -411,6 +415,6 @@ Accueil des contributeurs et financement du projet ; canaux et contreparties pub
 | ~~C2~~ | ~~Code de conduite, `.github/FUNDING.yml`~~ — faits le 2026-10-23 (Contributor Covenant 2.1, signalement privé par « Report content » de GitHub : activer **Settings › Moderation options › Reported content** du dépôt) | code + action |
 | ~~C5~~ | ~~Tableau GitHub Projects public alimenté par ce plan~~ — fait le 2026-10-23 : [S-Aloha — feuille de route](https://github.com/users/chrraj7/projects/3) (issues ouvertes et chantiers restants) | action |
 | ~~C6~~ | ~~Activer GitHub Sponsors~~ (profil public, objectif « 5 monthly sponsors ») ; **niveaux** décidés le 2026-10-23 — Soutien 5 $, Bronze 25 $, Argent 100 $, Or 500 $ par mois ([Soutenir](soutenir.md)) — créés sur la page Sponsors le 2026-10-23 — soldé ([ADR-0011](decisions/adr-0011-financement-sponsoring-et-services.md)) | action |
-| C7 | Lancement **à la version stable** (décision du 2026-10-23) : LinuxFr, Reddit, AlternativeTo, Framalibre (textes prêts) ; aperçu social du dépôt : image de partage refaite et téléversée le 2026-11-24 avec les trois fonctionnalités assistées ([protocole § 2](protocole-documentation.md#2-mettre-à-jour-la-référence)) ; awesome-selfhosted **4 mois après la première version stable** (première version de plus de 4 mois exigée ; les préversions retirées ne comptent plus) | action |
+| C7 | Lancement **à la version stable** (décision du 2026-10-23), **en janvier 2027 sur la v1.1.0** (décision du 2026-12-05 ; à partir du 12 janvier, après les fêtes) : LinuxFr, Reddit, AlternativeTo, Framalibre (textes prêts) ; aperçu social du dépôt : image de partage refaite et téléversée le 2026-11-24 avec les trois fonctionnalités assistées ([protocole § 2](protocole-documentation.md#2-mettre-à-jour-la-référence)) ; awesome-selfhosted **4 mois après la première version stable** (première version de plus de 4 mois exigée ; les préversions retirées ne comptent plus) | action |
 | C8 | Démo en ligne réinitialisée chaque nuit | décision |
 | C9 | `GOVERNANCE.md` dès le deuxième contributeur régulier | décision |

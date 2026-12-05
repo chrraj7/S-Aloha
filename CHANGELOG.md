@@ -17,7 +17,23 @@ ci-dessous, chaque lundi.
 
 ## Non publié
 
+## [1.1.0] — 2026-12-08
+
+Correctif de sécurité de la découverte du réseau (CFG-46), navigation en espaces et contenu des
+pages revu (chantier F15), qualité des fonctionnalités assistées dans le reporting des
+gestionnaires. Aucune migration de la base. Images
+`ghcr.io/chrraj7/s-aloha-{api,web,features,mcp,annuaire-demo}:v1.1.0` et `latest`.
+
+**Réserves** : celles de la 1.0.0 demeurent (RAG-10 et TRI-12 mesurés sur des données fictives,
+WinRM à valider sur un Windows réel, F12 et F13 phase 4 spécifiés mais pas implémentés, pas de
+démonstration en ligne, `dotnet format` absent de la CI) ; l'interface n'existe qu'en français.
+
 ### Ajouté
+
+- **Reporting › Fonctionnalités assistées** : les gestionnaires voient la qualité du tri assisté
+  (par champ) et de la CMDB assistée (par tâche) sur la période et leurs périmètres : part des
+  suggestions acceptées, corrigées, rejetées, laissées ou expirées, et celles en attente
+  (REP-70, TRI-15, CMA-13). L'onglet paraît quand une fonctionnalité assistée est activée.
 
 - **Application mobile** : [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), client
   iOS et Android de l'API (Expo, dépôt à part), est référencée dans le README et la
@@ -29,6 +45,53 @@ ci-dessous, chaque lundi.
   sont activées.
 
 ### Modifié
+
+- **Chargements** : les pages, les fiches et leurs onglets montrent un squelette pendant le
+  chargement, annoncé aux lecteurs d'écran, au lieu de « Chargement… » en texte brut.
+
+- **Statuts et dates** : les statuts s'affichent partout en badge de couleur (console, actions
+  correctives, catalogue de demandes) et les dates au même format dans toutes les pages ; les
+  intertitres des cartes ont tous la même allure.
+
+- **Inventaire** : les tuiles de synthèse ouvrent la liste qu'elles comptent (applications à
+  compléter, fin de support dépassée, garantie expirée) ; une application à la gouvernance
+  incomplète le dit dans sa ligne, pas seulement par sa couleur ; la colonne RTO / RPO ne se
+  coupe plus.
+
+- **Modèles de changement standard** : chaque modèle proposé a son bouton « Créer un
+  changement », qui ouvre la déclaration en Standard, le modèle choisi ; un modèle suspendu
+  après un échec est signalé en tête de page, avec sa revue pour les gestionnaires.
+
+- **Accessibilité des onglets** : sur les fiches, le reporting, les catégories, l'inventaire, la
+  découverte du réseau et le sas de staging, les onglets se parcourent aux flèches du clavier
+  (Début et Fin compris) et chacun annonce le panneau qu'il montre ; la période des mesures du tri
+  assisté et de la CMDB assistée (30 ou 90 jours) est un choix à bascule.
+
+- **Fiches** : la vérification et la découverte d'un CI, le cycle d'un article et ses versions
+  publiées passent dans la colonne de contexte, à côté des informations ; l'en-tête d'une fiche
+  ne coupe plus une date ou un montant en fin de ligne (projets notamment).
+- **Conformité NIS 2** : dans la synthèse, un pilier ou un objectif sans réponse dit « Pas encore
+  évalué », sans amorce de barre.
+
+- **Problèmes** : le registre est celui des autres pratiques (filtres et page dans l'adresse,
+  lignes en liens, « Dont je suis gestionnaire », 25 lignes par page) ; ses colonnes disent le
+  gestionnaire et le nombre d'actions correctives, « dont N en retard ».
+- **Actions correctives** : chaque action mène à la fiche de son problème, sur l'onglet des
+  actions et à sa place ; une action en retard le dit en toutes lettres ; le filtre de statut a
+  son libellé.
+- **Fiche d'un problème** : l'onglet des actions correctives donne son nombre par la pastille
+  commune des onglets.
+
+- **Convention de nommage** : un seul « Enregistrer les modifications » pour tous les types de
+  CI, qui dit lesquels ont changé.
+- **Administration** : les introductions de l'index de recherche et de la messagerie parlent
+  à l'utilisateur, sans nom de réglage d'exploitation ; Santé et Fonctionnalités optionnelles
+  renvoient l'une à l'autre pour l'état des conteneurs.
+
+- **Reporting** : les indicateurs de l'instant (incidents majeurs en cours, changements de la
+  semaine) disent qu'ils ne suivent pas la période ; la carte « Incidents et problèmes ouverts
+  par priorité » porte son vrai nom ; le rapport imprimé indique le périmètre, comme l'export
+  CSV.
 
 - **Fiches** : ce qui presse vient au-dessus du formulaire : panne probable et suggestions du
   tri assisté, déclarations réglementaires (incident), propositions de la CMDB assistée (CI),
@@ -142,10 +205,28 @@ ci-dessous, chaque lundi.
 - Fonctionnalités optionnelles : le tableau des états n'est plus encadré deux fois, et les cases
   des réglages du tri assisté et de la CMDB assistée s'alignent avec leur libellé.
 
+### Sécurité
+
+- **Découverte du réseau** : une tâche de scan qui utilise un identifiant du coffre (SNMP, SSH,
+  WinRM, Proxmox VE, vCenter, compte de domaine) est créée par l'Admin, seul à en changer le
+  type, la cible, le port ou l'identifiant. Un gestionnaire de périmètre pouvait jusqu'ici viser
+  un hôte de son choix et y recevoir le secret de l'identifiant ; il garde le lancement, la
+  planification, l'activation et les scans sans identifiant (CFG-46).
+
 ### Retiré
 
 - L'ancien formulaire d'édition des fiches et la liste « Statut » : toutes les fiches passent par
   les étapes nommées et les blocs en lecture.
+
+### Mise à jour
+
+- **Images** : `docker compose pull` puis `docker compose up -d` (défaut `latest`), ou
+  `S_ALOHA_VERSION=v1.1.0` pour figer cette version. Aucune migration de la base, aucun réglage
+  nouveau.
+- **Tâches de scan avec identifiant** : relire, dans Réglages › Paramétrage › Découverte du
+  réseau, la cible de chaque tâche qui utilise un identifiant du coffre et qu'un gestionnaire a
+  créée ou modifiée : la mise à jour n'en change aucune. Une cible douteuse se corrige par l'Admin,
+  et le secret de l'identifiant se remplace (CFG-45, CFG-46).
 
 ## [1.0.0] — 2026-11-24
 
