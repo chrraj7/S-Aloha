@@ -555,9 +555,18 @@ Définis sur `:root` (thème clair) et redéfinis sur `.dark` (thème sombre, **
 Contrastes vérifiés : tous les textes à **4,5:1** au moins sur toutes les surfaces, dans les
 deux thèmes ; chaque accent à 4,5:1 sur sa variante `-soft`.
 
-**Alias historiques** — `--navy`, `--ink`, `--muted`, `--line`, `--blue`, `--blue-soft`,
-`--ok`, `--warn`, `--danger` pointent vers les jetons. Ils existent pour les styles en
-ligne des pages antérieures ; ne pas les utiliser dans du code nouveau.
+**Alias historiques** — `--ink`, `--muted`, `--line`, `--blue`, `--blue-soft`, `--ok`,
+`--warn`, `--danger` pointent vers les jetons. Ils existent pour les styles en ligne des
+pages antérieures ; ne pas les utiliser dans du code nouveau. `--navy` est retiré le
+2026-12-05 : les intertitres des cartes passent par `.card-title` (`.tight` sous un
+intertitre suivi d'une explication) et `.subsection-title` (constat 91).
+
+**Cohérence** (constats 87 et 93, gardée par `core/coherence.f15.test.js`) : un statut
+s'affiche par `StatusBadge` (tonalité du module, ou celle des statuts communs quand la page
+n'a pas sa configuration), jamais par une classe tirée du libellé ni en texte nu ; une date
+par les fonctions de `core/fields.js` (`dateFr`, `dateTimeFr`, `dayMonthFr`, `shortDateFr`,
+`longDateFr`, `weekdayFr`, `monthYearFr`, `timeFr`), jamais par `toLocaleDateString` en
+ligne (l'export CSV garde son format).
 
 ### Typographie
 

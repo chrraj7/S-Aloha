@@ -2,6 +2,8 @@ import React, { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, getUser } from '../../../api'
 import Notice from '../../../core/components/Notice'
+import { dateFr } from '../../../core/fields'
+import StatusBadge from '../../../core/components/StatusBadge'
 
 /**
  * Suivi transverse des actions correctives. F15, constats 20 et 21 : chaque action mène à sa fiche
@@ -49,9 +51,9 @@ export default function Actions() {
             <tr key={a.id}>
               <td><Link to={`/problems/${a.problem.id}#action-${a.id}`}><b>{a.title}</b></Link></td>
               <td><Link to={'/problems/' + a.problem.id}>{a.problem.reference}</Link> — {a.problem.title}</td>
-              <td>{a.status}</td>
+              <td><StatusBadge status={a.status} /></td>
               <td style={overdue(a) ? { color: 'var(--danger)', fontWeight: 700 } : {}}>
-                {a.dueDate ? new Date(a.dueDate).toLocaleDateString('fr-FR') : '—'}
+                {dateFr(a.dueDate)}
                 {overdue(a) && <span className="badge t-bad" style={{ marginLeft: 6 }}>en retard</span>}
               </td>
               <td>{a.raci.map(r => (

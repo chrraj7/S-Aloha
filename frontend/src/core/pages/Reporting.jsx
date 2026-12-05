@@ -16,6 +16,7 @@ import { date, downloadCsv } from './reporting/exportCsv'
 import Notice from '../components/Notice'
 import Tabs, { useTabs } from '../components/Tabs'
 import Loading from '../components/Loading'
+import { dateTimeFr } from '../fields'
 
 /**
  * Onglets du tableau de bord (REP-xx, docs/reference/reporting.md) :
@@ -162,7 +163,7 @@ export default function Reporting() {
       <p className="print-only report-print-head">
         {/* Constat 9 : le périmètre, comme dans l'export CSV. */}
         Période du {date(bounds.from)} au {date(bounds.to)} — service : {service || 'tous'} — périmètre : {perimeter
-          ? perimeterName(perimeters, Number(perimeter)) : 'tous mes périmètres'} — édité le {new Date().toLocaleString('fr-FR')}
+          ? perimeterName(perimeters, Number(perimeter)) : 'tous mes périmètres'} — édité le {dateTimeFr(new Date())}
       </p>
       {service && !tab.service && !printing &&
         <p className="notice small no-print">{tab.id === 'configuration'

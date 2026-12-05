@@ -68,14 +68,14 @@ export default function PerimeterDetail() {
       </div>
 
       <div className="card" style={{ marginBottom: 16 }}>
-        <h3 style={{ color: 'var(--navy)', marginBottom: 8 }}>Enregistrements rattachés ({total})</h3>
+        <h3 className="card-title">Enregistrements rattachés ({total})</h3>
         <table>
           <tbody>{p.counts.map(c => <tr key={c.practice}><td>{c.practice}</td><td style={{ textAlign: 'right' }}>{c.count}</td></tr>)}</tbody>
         </table>
       </div>
 
       <div className="card">
-        <h3 style={{ color: 'var(--navy)', marginBottom: 4 }}>Affectations ({p.assignments.length})</h3>
+        <h3 className="card-title tight">Affectations ({p.assignments.length})</h3>
         <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 10 }}>
           Un utilisateur ou un groupe AD, Manager (décisions de gestionnaire) ou User. Le rôle par périmètre prime sur le
           rôle AD ; l'administrateur a une portée globale et ne s'affecte pas.</p>

@@ -41,14 +41,14 @@ export function ChangeImpact({ change }) {
   const ci = n => n.id ? <Link to={'/configuration/' + n.id}><b>{n.reference}</b> {n.title}</Link> : <span className="muted">{n.title}</span>
   return (
     <div className="card">
-      <h3 style={{ color: 'var(--navy)', marginBottom: 10 }}>Impact du changement</h3>
+      <h3 className="card-title">Impact du changement</h3>
       <div className="row2">
         <div>
-          <h4 style={{ color: 'var(--navy)', marginBottom: 6 }}>CI modifiés ({impact.cis.length})</h4>
+          <h4 className="subsection-title">CI modifiés ({impact.cis.length})</h4>
           {impact.cis.map(c => <div key={c.id} style={{ marginBottom: 6 }}>{ci(c)} <span className="muted">— {c.ciType}, {c.status}</span></div>)}
         </div>
         <div>
-          <h4 style={{ color: 'var(--navy)', marginBottom: 6 }}>Touchés en aval ({impact.downstream.length})</h4>
+          <h4 className="subsection-title">Touchés en aval ({impact.downstream.length})</h4>
           {impact.downstream.length === 0 && <p className="muted">Aucun.</p>}
           {impact.downstream.map((n, i) => (
             <div key={n.id || 'x' + i} style={{ paddingLeft: (n.depth - 1) * 18, marginBottom: 6 }}>
@@ -56,7 +56,7 @@ export function ChangeImpact({ change }) {
             </div>))}
         </div>
       </div>
-      <h4 style={{ color: 'var(--navy)', margin: '12px 0 6px' }}>Services touchés ({impact.services.length})</h4>
+      <h4 className="subsection-title spaced">Services touchés ({impact.services.length})</h4>
       {impact.services.length === 0 && <p className="muted">Aucun service du catalogue relié à ces CI.</p>}
       {impact.services.map(s => (
         <div key={s.id} style={{ marginBottom: 6 }}>
@@ -88,7 +88,7 @@ export function CabCard({ change, onDecided }) {
     .then(() => { setComment(''); setError(''); onDecided() }).catch(e => setError(e.message))
   return (
     <div className="card" style={{ marginTop: 16 }}>
-      <h3 style={{ color: 'var(--navy)', marginBottom: 4 }}>Comité consultatif des changements (CAB)</h3>
+      <h3 className="card-title tight">Comité consultatif des changements (CAB)</h3>
       <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 8 }}>
         Risque élevé : deux gestionnaires distincts approuvent ; un seul rejet, motivé, suffit à rejeter. Le demandeur ne siège pas.</p>
       {approvals.length === 0 && <p className="muted small">Aucune décision pour l'instant.</p>}

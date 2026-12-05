@@ -52,7 +52,7 @@ export default function History({ type, id, labels = {}, refreshKey }) {
   const shown = (entries ?? []).filter(e => !origin || (e.origin ?? SAISIE) === origin)
   return (
     <div className="card">
-      <h3 style={{ color: 'var(--navy)', marginBottom: 10 }}>Historique</h3>
+      <h3 className="card-title">Historique</h3>
       {error && <Notice tone="error">{error}</Notice>}
       {entries?.length === 0 && <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>Aucune entrée au journal.</p>}
       {origins.length > 1 && (

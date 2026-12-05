@@ -31,7 +31,7 @@ export default function Perimeters() {
       {error && <Notice tone="error">{error}</Notice>}
 
       <div className="card" style={{ marginBottom: 20 }}>
-        <h3 style={{ color: 'var(--navy)', marginBottom: 12 }}>Nouveau périmètre</h3>
+        <h3 className="card-title">Nouveau périmètre</h3>
         <div className="row2">
           <div className="field"><label htmlFor={fid + '-1'}>Nom *</label>
             <input id={fid + '-1'} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} placeholder="Ex. : Usine de Toamasina" /></div>

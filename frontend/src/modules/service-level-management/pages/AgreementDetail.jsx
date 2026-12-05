@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api, getUser } from '../../../api'
 import RecordDetail from '../../../core/components/RecordDetail'
-import { dateFr, dateTimeFr } from '../../../core/fields'
+import { dateFr, dateTimeFr, monthYearFr } from '../../../core/fields'
 import usePerimeters from '../../../core/usePerimeters'
 import useAgreementConfig from './useAgreementConfig'
 import Notice from '../../../core/components/Notice'
@@ -24,7 +24,7 @@ export function AgreementReviews({ agreement, onSaved }) {
 
   return (
     <div className="card" style={{ marginTop: 16 }}>
-      <h3 style={{ color: 'var(--navy)', marginBottom: 4 }}>Revues du SLA</h3>
+      <h3 className="card-title tight">Revues du SLA</h3>
       <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 10 }}>
         Prochaine revue : {dateFr(agreement.reviewDate)}. Une revue enregistrée la reporte de 12 mois, sauf date choisie.</p>
       {reviews.length === 0 && <p className="muted small">Aucune revue enregistrée.</p>}
@@ -53,7 +53,7 @@ export function AgreementReviews({ agreement, onSaved }) {
   )
 }
 
-const monthFr = p => new Date(p + '-01T00:00:00Z').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const monthFr = monthYearFr
 
 /**
  * SLM-20 : respect mesuré du SLA sur les six derniers mois — part des incidents du service
@@ -67,7 +67,7 @@ export function AgreementCompliance({ agreement }) {
   if (!data) return null
   return (
     <div className="card" style={{ marginTop: 16 }}>
-      <h3 style={{ color: 'var(--navy)', marginBottom: 4 }}>Respect du SLA</h3>
+      <h3 className="card-title tight">Respect du SLA</h3>
       <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 10 }}>
         Part des incidents du service résolus dans le délai, par mois
         {data.complianceTarget != null ? ` ; cible : ${data.complianceTarget} %. Un mois achevé sous la cible alerte les gestionnaires et propose une amélioration.` : ' ; aucune cible fixée : pas d\'alerte.'}

@@ -5,9 +5,9 @@ import { api, getUser } from '../../api'
 import { refreshFeatures, useFeatures } from '../features'
 import { ITEM_TYPES, hrefOf } from '../itemTypes'
 import Loading from '../components/Loading'
+import { shortDateFr, weekdayFr } from '../fields'
+import StatusBadge from '../components/StatusBadge'
 
-const badge = s => s.replace(/[ é]/g, m => (m === ' ' ? '' : 'e'))
-const dateFr = d => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 // F15, constat 2 : lignes demandées par liste ; le total vient à part (`totals`).
 const LIMIT = 5
 
@@ -101,7 +101,7 @@ export default function Console() {
   if (!c) return <Loading />
 
   // Constat 6 : la date se calcule à l'affichage (un onglet ouvert la veille affiche aujourd'hui).
-  const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const today = weekdayFr(new Date())
   const goP = r => nav('/problems/' + (r.problem ? r.problem.id : r.id))
   const goItem = r => nav(hrefOf(r.type, r.id))
   const m = c.management
@@ -147,7 +147,7 @@ export default function Console() {
     { k: 'overdueActions', title: 'Actions en retard, toutes équipes', hint: 'À relancer auprès des responsables (R).', onRow: goP,
       ref: r => r.problem.reference,
       render: r => <Row reference={r.problem.reference} title={r.title}
-        meta={<><span className="row-who">{r.responsibles.join(', ') || '—'}</span><span className="row-date is-late">{dateFr(r.dueDate)}</span></>} /> },
+        meta={<><span className="row-who">{r.responsibles.join(', ') || '—'}</span><span className="row-date is-late">{shortDateFr(r.dueDate)}</span></>} /> },
     { k: 'knownErrorsNoAction', title: 'Erreurs connues sans action corrective', hint: 'Une erreur connue doit porter au moins une action planifiée.', onRow: goP,
       render: r => <Row reference={r.reference} title={r.title} meta={<span className={'badge ' + r.priority}>{r.priority}</span>} /> },
     { k: 'reviewsDue', title: 'Revues échues', hint: 'Articles publiés et SLA en vigueur dont la date de revue est passée, évaluations à renouveler.' },
@@ -238,7 +238,7 @@ export default function Console() {
         <List title="Mes actions en retard" tone="red" rows={myOverdue} total={overdueN} onMore={more} onRow={goP}
           hint="Échéance dépassée : à traiter ou à replanifier."
           render={r => <Row reference={r.problem.reference} title={r.title}
-            meta={<><Roles roles={r.myRoles} /><span className="row-date is-late">{dateFr(r.dueDate)}</span></>} />} />
+            meta={<><Roles roles={r.myRoles} /><span className="row-date is-late">{shortDateFr(r.dueDate)}</span></>} />} />
         {/* TRI-07, constat 1 : pannes probables du tri assisté ; une ligne mène au parent proposé. */}
         {m && <List title="Pannes probables" tone="red" rows={m.probableOutages ?? []} total={L('probableOutages')} onMore={more} onRow={goItem}
           pill={<Assisted />} hint="Plusieurs incidents ouverts semblent liés : rattacher les enfants au parent, déclarer l’incident majeur si besoin."
@@ -272,7 +272,7 @@ export default function Console() {
         <List title="Problèmes à qualifier" tone="blue" rows={m.toQualify} total={L('toQualify')} onMore={more} onRow={goP}
           hint="Nouveaux problèmes : impact, urgence et catégorie à confirmer."
           render={r => <Row reference={r.reference} title={r.title}
-            meta={<><span className={'badge ' + r.priority}>{r.priority}</span><span className="row-who">{r.createdByDisplayName}</span><span className="row-date">{dateFr(r.createdAt)}</span></>} />} />
+            meta={<><span className={'badge ' + r.priority}>{r.priority}</span><span className="row-who">{r.createdByDisplayName}</span><span className="row-date">{shortDateFr(r.createdAt)}</span></>} />} />
       </Group>}
 
       {m && <Group id="relances" title="Relances" total={chase}>
@@ -300,7 +300,7 @@ export default function Console() {
       <Group id="travail" title="Mon travail" total={work}>
         <List title="Mes actions en cours" tone="emerald" rows={myTodo} total={todoN} onMore={more} onRow={goP}
           render={r => <Row reference={r.problem.reference} title={r.title}
-            meta={<><Roles roles={r.myRoles} /><span className="row-status">{r.status}</span>{r.dueDate && <span className="row-date">{dateFr(r.dueDate)}</span>}</>} />} />
+            meta={<><Roles roles={r.myRoles} /><span className="row-status">{r.status}</span>{r.dueDate && <span className="row-date">{shortDateFr(r.dueDate)}</span>}</>} />} />
         <List title="Mes dossiers ouverts" tone="emerald" rows={c.myAssignments} total={P('myAssignments')} onMore={more} onRow={goItem}
           hint="Incidents, demandes, changements, améliorations et projets dont vous êtes responsable." render={itemRow} />
         {/* Constat 3 : les relances personnelles, sous un intertitre, au ton du groupe. */}
@@ -330,7 +330,7 @@ export default function Console() {
         <div className="c-follow">
           <List title="Mes problèmes déclarés" tone="neutral" rows={c.myProblems} total={P('myProblems')} onMore={more} onRow={goP}
             render={r => <Row reference={r.reference} title={r.title}
-              meta={<span className={'badge ' + badge(r.status)}>{r.status}</span>} />} />
+              meta={<StatusBadge status={r.status} />} />} />
           {m && <List title="Analyses sans cause racine" tone="neutral" rows={m.inAnalysisNoRootCause} total={L('inAnalysisNoRootCause')} onMore={more} onRow={goP}
             render={r => <Row reference={r.reference} title={r.title}
               meta={<span className="row-who">{r.analysesCount} analyse{r.analysesCount > 1 ? 's' : ''}</span>} />} />}

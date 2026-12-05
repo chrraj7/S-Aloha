@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react'
+import { dayMonthFr } from '../../fields'
 
 // Graphiques du tableau de bord (guide de visualisation) : traits de 2 px,
 // grille fine, légende dès deux séries, étiquettes directes en bout de courbe,
 // réticule au survol et vue tableau. Couleurs : --chart-1 à --chart-3,
 // palette catégorielle validée en clair et en sombre (styles.css).
 
-const day = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
+const day = dayMonthFr
 
 /** Hauteur fixe des graphiques : le tracé suit la largeur de sa carte, jamais le texte. */
 const CHART_H = 220

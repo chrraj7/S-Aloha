@@ -24,7 +24,7 @@ export default function LinkedItems({ type, id, hint, refreshKey }) {
 
   return (
     <div className="card">
-      <h3 style={{ color: 'var(--navy)', marginBottom: 4 }}>Éléments liés ({items.length})</h3>
+      <h3 className="card-title tight">Éléments liés ({items.length})</h3>
       {hint && <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 10 }}>{hint}</p>}
       {error && <Notice tone="error">{error}</Notice>}
       {items.length === 0 && <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 12 }}>Aucun élément lié pour l'instant.</p>}
