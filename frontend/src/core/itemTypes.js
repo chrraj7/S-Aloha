@@ -17,6 +17,7 @@ export const ITEM_TYPES = {
 
 // Objets sans fiche propre : une notification ou une ligne de la console mène à leur page.
 // CFG-53, F15 constat 75 : une clé d'hôte ou un certificat changé (miroir de HostKeyChange côté API).
-const PAGES = { 'host-key': '/settings/discovery?tab=ssh' }
+// CFG-62 : un agent d'inventaire à relancer.
+const PAGES = { 'host-key': '/settings/discovery?tab=ssh', agent: '/settings/discovery?tab=agents' }
 
 export const hrefOf = (type, id) => PAGES[type] ?? `${ITEM_TYPES[type]?.path ?? ''}/${id}`

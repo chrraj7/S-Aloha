@@ -18,8 +18,9 @@
 
 ## Prochaine séance
 
-*Mise à jour le 2026-12-05.* État : 448 règles ✅ ; 8 🔜, toutes en lot 3 : celles de F13 phase 4 (spécifiées le
-2026-11-24, confirmées le 2026-12-05). Le référentiel NIS 2 configurable (NIS-26 à NIS-28),
+*Mise à jour le 2026-12-05.* État : 453 règles ✅ ; 3 🔜, toutes en lot 3 : celles de F13 phase 4 qui restent, l'exécutable
+de l'agent et sa distribution (CFG-63, CFG-64) et la preuve NIS 2 de la découverte (NIS-25) ;
+l'API de l'agent (CFG-58 à CFG-62) est faite le 2026-12-05 (#509). Le référentiel NIS 2 configurable (NIS-26 à NIS-28),
 décidé le 2026-12-05 à la place de F12 (dont les 15 règles sont retirées), est fait le même
 jour (#507) ([synthèse](reference/processus/readme.md), qui compte
 depuis le 2026-12-05 les règles de la console d'administration et de la navigation, ADM et
@@ -55,7 +56,7 @@ en lecture seule). Elle est référencée dans le README et la référence depui
 tickets, CMDB assistée, serveur MCP) est livré et mis en avant le 2026-11-24
 ([§ F14](#fonctionnalités-optionnelles-f14)), F15 le 2026-12-01 et ses constats restants le
 2026-12-05, le référentiel NIS 2 configurable le 2026-12-05 (#507) ; restent #478 (good first
-issue), l'agent d'inventaire (F13 phase 4, décidé le 2026-12-05 et prêt à implémenter, ci-dessous), l'action de l'exploitant avant mise en production (section 5 :
+issue), l'agent d'inventaire (F13 phase 4, décidé le 2026-12-05 ; API faite le même jour, #509 ; restent l'exécutable, sa distribution et NIS-25), l'action de l'exploitant avant mise en production (section 5 :
 S1 et S2 faits côté code, S3 et O1 le 2026-10-29) et les tâches de communauté (section 8),
 lancement de la v1.0.0 compris (C7).
 
@@ -217,7 +218,7 @@ jamais créées seules (même logique que le sas, CFG-40). Inventaire SSH fait l
 | **Phase 1** | **Socle de données, Credentials Vault & Directory Sync** | • Identification technique (IP, MAC, système), portefeuille applicatif (CFG-43, CFG-48) et actifs matériels (CFG-44) en colonnes dédiées ; CPU, RAM et autres attributs avec CFG-16.<br/>• Coffre d'identifiants chiffré AES-256-GCM, clé hors base (`DiscoveryCredentials` : comptes de service Windows, clés SSH, communautés SNMP).<br/>• Collecteur de l'annuaire, à part de `LdapService`, pour les ordinateurs du domaine (`objectCategory=computer`, recherche paginée).<br/>• Sas de staging (`DiscoveredAssets`) et moteur de réconciliation initiale (règles de matching par n° de série, MAC, FQDN). | ✅ (attributs génériques CFG-16 : lot 3) |
 | **Phase 2** | **Découverte réseau & SNMP (Agentless)** | • Ordonnanceur de découverte (`DiscoveryJob` : plages IP / CIDR, fréquence et fenêtre hors heures de bureau).<br/>• Moteur de balayage réseau (Ping ICMP sweep, sondes TCP ciblées) et empreinte passive (OUI MAC, TTL, bannières HTTP/SSH).<br/>• Collecte SNMP v2c/v3 (MIB-II, `sysDescr`, `ifTable` pour commutateurs, routeurs, pare-feu, NAS, imprimantes). | ✅ (bannières, OUI MAC, SNMP v3 et `ifTable` : CFG-49 à CFG-51) |
 | **Phase 3** | **Inventaire approfondi & Cartographie des dépendances** | • Connecteurs d'administration authentifiés : SSH (Linux/Unix) et WMI/WinRM (Windows) pour inventaire complet (OS, logiciels installés, services actifs).<br/>• Connecteurs REST pour hyperviseurs et Cloud (VMware, Proxmox, AWS/Azure).<br/>• Cartographie automatique des dépendances (*Dependency Mapping*) : déduction des relations *« Héberge »* (hyperviseur $\rightarrow$ VM) et *« Se connecte à »* / *« Dépend de »* (analyse des flux et ports d'écoute actifs). | ✅ SSH, Proxmox VE, vCenter, « Héberge » et flux proposés, WinRM à valider sur Windows réel (CFG-52 à CFG-57) ; 🔜 cloud |
-| **Phase 4** | **Agent nomade, Alignement NIS 2 & Console de Staging** | • Agent léger autonome pour les postes du réseau de l'organisation, sur site ou par son VPN (décision du 2026-12-05 : aucune exposition hors du réseau ; jeton d'enrôlement par périmètre échangé contre une identité d'agent, `POST /api/agent/report`).<br/>• Détection automatique du Shadow IT (actifs réseau non répertoriés) et de l'obsolescence (corrélation EOL) alimentant le module `ComplianceAssessment` (ReCyF Objectifs 4, 5, 6).<br/>• Interface utilisateur React : console de staging, tableau de réconciliation (diff avant/après) et validation par le Gestionnaire de configuration. | ✅ console de staging, Shadow IT, obsolescence, tableau de bord ; 🔜 agent ([CFG-58 à CFG-64](reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) et preuves NIS 2 (NIS-25), spécifiés le 2026-11-24 ([ADR-0026](decisions/adr-0026-agent-d-inventaire-nomade.md)) |
+| **Phase 4** | **Agent nomade, Alignement NIS 2 & Console de Staging** | • Agent léger autonome pour les postes du réseau de l'organisation, sur site ou par son VPN (décision du 2026-12-05 : aucune exposition hors du réseau ; jeton d'enrôlement par périmètre échangé contre une identité d'agent, `POST /api/agent/report`).<br/>• Détection automatique du Shadow IT (actifs réseau non répertoriés) et de l'obsolescence (corrélation EOL) alimentant le module `ComplianceAssessment` (ReCyF Objectifs 4, 5, 6).<br/>• Interface utilisateur React : console de staging, tableau de réconciliation (diff avant/après) et validation par le Gestionnaire de configuration. | ✅ console de staging, Shadow IT, obsolescence, tableau de bord, API de l'agent (CFG-58 à CFG-62, #509) ; 🔜 exécutable de l'agent et distribution ([CFG-58 à CFG-64](reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) et preuves NIS 2 (NIS-25), spécifiés le 2026-11-24 ([ADR-0026](decisions/adr-0026-agent-d-inventaire-nomade.md)) |
 
 **Lot 1** : terminé le 2026-10-13 (étapes 1 à 6, périmètres compris, NIS-18) ; RAG-10
 (calibrage de la recherche) le 2026-11-09, plancher 0,47. **Lot 2** : terminé le 2026-10-21 ([déclarations réglementaires](reference/processus/declarations-reglementaires.md)

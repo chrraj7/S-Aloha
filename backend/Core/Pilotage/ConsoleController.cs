@@ -363,7 +363,14 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access) : Contro
                 if (tasks.Count > 0) assistedCmdb = new { Total = tasks.Sum(t => t.Count), Tasks = tasks };
             }
 
-            management = new { Staging = staging, ProbableOutages = outages, HostKeyChanges = hostKeyChanges, AssistedCmdb = assistedCmdb, ToQualify = toQualify, InAnalysisNoRootCause = inAnalysisNoRootCause,
+            // CFG-62 : agents d'inventaire silencieux depuis plus de 30 jours ou en retard de version (« Relances »).
+            var agentsToFollow = (await db.DiscoveryAgents.AsNoTracking()
+                    .Where(a => a.RevokedAt == null && (all || managed.Contains(a.PerimeterId))).OrderBy(a => a.Hostname).ToListAsync())
+                .Select(a => (Agent: a, Reason: Modules.ServiceConfigurationManagement.Discovery.AgentReports.FollowUp(a, now)))
+                .Where(x => x.Reason is not null)
+                .Select(x => new Item("agent", x.Agent.Id, x.Agent.Hostname, x.Reason!, x.Agent.AgentVersion ?? "")).ToList();
+
+            management = new { Staging = staging, ProbableOutages = outages, HostKeyChanges = hostKeyChanges, AgentsToFollow = agentsToFollow, AssistedCmdb = assistedCmdb, ToQualify = toQualify, InAnalysisNoRootCause = inAnalysisNoRootCause,
                                KnownErrorsNoAction = knownErrorsNoAction, OverdueActions = overdue,
                                MajorIncidents = majorIncidents, Decisions = decisions, ReviewsDue = reviewsDue,
                                OverdueRequests = overdueRequests, Regulatory = regulatory, ExpiringAgreements = expiringAgreements,

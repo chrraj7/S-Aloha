@@ -65,6 +65,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<EndOfLifeRule> EndOfLifeRules => Set<EndOfLifeRule>();
     public DbSet<DiscoveredSoftware> DiscoveredSoftware => Set<DiscoveredSoftware>();
     public DbSet<SshHostKey> SshHostKeys => Set<SshHostKey>();
+    public DbSet<AgentEnrollmentToken> AgentEnrollmentTokens => Set<AgentEnrollmentToken>();
+    public DbSet<DiscoveryAgent> DiscoveryAgents => Set<DiscoveryAgent>();
     public DbSet<RelationProposal> RelationProposals => Set<RelationProposal>();
     public DbSet<Modules.ServiceConfigurationManagement.Discovery.MacVendor> MacVendors => Set<Modules.ServiceConfigurationManagement.Discovery.MacVendor>();
     // Niveaux de service
@@ -183,6 +185,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<RequestCatalogItem>().HasMany(x => x.Tasks).WithOne().HasForeignKey(t => t.CatalogItemId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<RequestTask>().HasOne<ServiceRequest>().WithMany().HasForeignKey(t => t.RequestId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<SshHostKey>().HasIndex(k => new { k.PerimeterId, k.Protocol, k.Host, k.Port }).IsUnique();
+        b.Entity<AgentEnrollmentToken>().HasIndex(t => t.Hash).IsUnique();
+        b.Entity<DiscoveryAgent>().HasIndex(a => new { a.PerimeterId, a.Hostname });
         b.Entity<RelationProposal>().HasOne(r => r.SourceAsset).WithMany().HasForeignKey(r => r.SourceAssetId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<RelationProposal>().HasOne(r => r.TargetAsset).WithMany().HasForeignKey(r => r.TargetAssetId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<RelationProposal>().HasIndex(r => new { r.SourceAssetId, r.TargetAssetId, r.Type }).IsUnique();

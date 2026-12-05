@@ -168,6 +168,9 @@ export default function Console() {
     { k: 'idleProblems', title: 'Problèmes sans activité', hint: 'Ni analyse, ni action, ni modification depuis 30 jours : relancer le gestionnaire du problème, ou le clore.' },
     // INC-26
     { k: 'incidentFollowUps', title: 'Incidents en attente prolongée', hint: 'En attente depuis plus de 5 jours ouvrés : relancer l’utilisateur, le fournisseur ou le changement attendu.' },
+    // CFG-62
+    { k: 'agentsToFollow', title: 'Agents d’inventaire à suivre', hint: 'Silencieux depuis plus de 30 jours, ou d’une version antérieure à celle de S-Aloha : vérifier le poste, ou révoquer l’agent.',
+      render: r => <Row reference={r.reference} title={r.title} meta={r.status && <span className="row-status">{r.status}</span>} /> },
     // CFG-15
     { k: 'cisToVerify', title: 'CI à vérifier', hint: 'CI en service dont la fiche n’a pas été vérifiée depuis 12 mois : relancer le propriétaire, ou la vérifier.' },
   ].map(x => ({ onRow: goItem, render: itemRow, ref: r => r.reference, ...x, rows: x.rows ?? m[x.k] ?? [] }))

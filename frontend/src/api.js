@@ -278,6 +278,15 @@ export const api = {
       remove: (id) => request('/discovery/jobs/' + id, { method: 'DELETE' }),
       run: (id) => request(`/discovery/jobs/${id}/run`, { method: 'POST' })
     },
+    // CFG-58 à CFG-62 : agents d'inventaire (jetons d'enrôlement, suivi, révocation, fréquence).
+    agents: {
+      tokens: () => request('/discovery/agent-tokens'),
+      createToken: (dto) => request('/discovery/agent-tokens', { method: 'POST', body: JSON.stringify(dto) }),
+      revokeToken: (id) => request('/discovery/agent-tokens/' + id, { method: 'DELETE' }),
+      list: () => request('/discovery/agents'),
+      revoke: (id) => request('/discovery/agents/' + id, { method: 'DELETE' }),
+      setInterval: (perimeterId, intervalHours) => request('/discovery/agents/settings', { method: 'PUT', body: JSON.stringify({ perimeterId, intervalHours }) })
+    },
     credentials: {
       list: () => request('/discovery/credentials'),
       create: (dto) => request('/discovery/credentials', { method: 'POST', body: JSON.stringify(dto) }),
