@@ -356,7 +356,10 @@ d'assertions) ou qui modifie l'outillage de vérification (workflows, scripts de
 configuration des tests) sans l'étiquette `outillage` du mainteneur ; il pose aussi la classe
 de risque de la PR d'après ses chemins : `risque-doc`, `risque-code` ou `risque-sensible`
 (authentification, données et migrations, périmètres, coffre, pièces jointes, exposition,
-dépendances, chaîne de construction). [`filet.yml`](../../.github/workflows/filet.yml) ouvre
+dépendances, chaîne de construction, et depuis le 2026-12-05 l'outillage de vérification
+lui-même). Le script qui juge est celui de la **base** de la PR (`git show "$BASE:scripts/garde-fous.py"`),
+jamais celui de sa tête : une PR qui modifie `garde-fous.py` est jugée par la version déjà
+fusionnée. [`filet.yml`](../../.github/workflows/filet.yml) ouvre
 une issue `main-rouge` quand la CI de `main` échoue, avec le commit, sa PR et la commande
 d'annulation. Trois workflows
 d'entretien : [`wiki.yml`](../../.github/workflows/wiki.yml) publie le wiki à chaque poussée
