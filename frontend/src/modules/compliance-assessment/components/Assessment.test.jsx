@@ -30,7 +30,7 @@ vi.mock('../../../api', () => ({
     answer: (...a) => answer(...a),
     score: () => Promise.resolve({
       percent: 33.3, maturity: { level: 2, name: 'Géré' }, applicable: 76, answered: 1, notApplicable: 0,
-      pillars: [{ pillar: 'Gouvernance', percent: 33.3 }],
+      pillars: [{ pillar: 'Gouvernance', percent: 33.3 }, { pillar: 'Défense', percent: null }],
       objectives: [{ id: 1, title: 'Recensement', pillar: 'Gouvernance', percent: 33.3, applicable: 3, answered: 1 }],
       gaps: [{ requirementId: 11, code: '1.1-EI/EE', theme: 'Recensement des SI', objectiveId: 1, score: 1, gap: 2 },
         { requirementId: 12, code: '1.2-EI/EE', theme: 'Cartographie', objectiveId: 1, score: 2, gap: 1,
@@ -137,3 +137,12 @@ describe('NIS-08 et NIS-09', () => {
     expect(screen.getAllByText('+2').length).toBe(1)
   })
 })
+
+it('F15, constat 62 : un pilier sans réponse dit « Pas encore évalué », sans amorce de barre ni valeur', async () => {
+  render(<MemoryRouter><Synthesis assessment={assessment()} onChanged={() => {}} /></MemoryRouter>)
+  const row = (await screen.findByTitle('Défense')).closest('.bar-row')
+  expect(row.textContent).toContain('Pas encore évalué')
+  expect(row.querySelector('.bar')).toBeNull()
+  expect(screen.getByTitle('Gouvernance').closest('.bar-row').querySelector('.bar')).toBeTruthy()
+})
+

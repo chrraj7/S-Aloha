@@ -24,8 +24,11 @@ function Bar({ label, percent, sub, stacked }) {
   return (
     <div className={'bar-row' + (stacked ? ' stacked' : '')}>
       <span className="lbl" title={label}>{label}</span>
-      <div className="bar-track"><div className="bar" style={{ width: (percent ?? 0) + '%' }} /></div>
-      <span className="val">{pct(percent)}</span>
+      {/* F15, constat 62 : sans réponse, ni amorce de barre ni « — » qui ressemble à une valeur. */}
+      {percent === null || percent === undefined
+        ? <span className="bar-track muted small">Pas encore évalué</span>
+        : <><div className="bar-track"><div className="bar" style={{ width: percent + '%' }} /></div>
+          <span className="val">{pct(percent)}</span></>}
       {sub && <span className="muted small" style={{ minWidth: 60 }}>{sub}</span>}
     </div>
   )
