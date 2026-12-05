@@ -38,7 +38,7 @@ const page = () => render(<MemoryRouter initialEntries={['/problems/1']}>
 it('constat 53 : les onglets communs, pièces jointes comprises, et les onglets propres au problème', async () => {
   page()
   await screen.findByRole('heading', { name: 'PRB-2026-0001 — Fuite mémoire' })
-  expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Informations', 'Analyse de cause racine', 'Actions correctives (0)',
+  expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Informations', 'Analyse de cause racine', 'Actions correctives',
     'Liens', 'Commentaires', 'Pièces jointes', 'Historique'])
   const classification = screen.getByRole('heading', { name: 'Classification' }).closest('section')
   expect(within(classification).getByText('Réactif — issu d’incidents')).toBeTruthy()

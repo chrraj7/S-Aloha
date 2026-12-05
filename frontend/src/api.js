@@ -162,15 +162,8 @@ export const api = {
     request('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }), quiet: true }),
   me: () => request('/auth/me', { quiet: true }),
   logout: () => request('/auth/logout', { method: 'POST', quiet: true }),
-  problems: {
-    list: (params = {}) => request('/problems?' + new URLSearchParams(params)),
-    get: (id) => request('/problems/' + id),
-    create: (dto) => request('/problems', { method: 'POST', body: JSON.stringify(dto) }),
-    update: (id, dto, opts) => request('/problems/' + id + forced(opts), { method: 'PUT', body: JSON.stringify(dto) }),
-    remove: (id) => request('/problems/' + id, { method: 'DELETE' }),
-    deletion: (id) => request(`/problems/${id}/deletion`),
-    transitions: () => request('/problems/transitions')
-  },
+  // F15, constat 18 : le registre des problèmes est le registre commun (page et total).
+  problems: { ...records('/problems') },
   analyses: {
     create: (pid, dto) => request(`/problems/${pid}/analyses`, { method: 'POST', body: JSON.stringify(dto) }),
     update: (pid, id, dto) => request(`/problems/${pid}/analyses/${id}`, { method: 'PUT', body: JSON.stringify(dto) }),

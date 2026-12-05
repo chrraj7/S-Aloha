@@ -135,12 +135,18 @@ public class ProblemsController(AppDbContext db) : RecordController<Problem, Pro
     protected override IQueryable<Problem> WithDetails(IQueryable<Problem> q) =>
         q.Include(x => x.Analyses).Include(x => x.Actions).ThenInclude(a => a.Raci);
 
-    // Le registre affiche le nombre d'actions, pas leur contenu.
-    protected override async Task<IEnumerable<object>> ListItems(IQueryable<Problem> q) =>
-        await q.Select(p => new
+    // Le registre affiche le nombre d'actions, pas leur contenu, et combien sont en retard (F15,
+    // constat 19) : ouvertes et échues avant aujourd'hui, comme le reporting (M6).
+    protected override async Task<IEnumerable<object>> ListItems(IQueryable<Problem> q)
+    {
+        var today = DateTime.UtcNow.Date;
+        return await q.Select(p => new
         {
             p.Id, p.Reference, p.Title, p.Status, p.Priority, p.Category, p.PerimeterId,
             p.AffectedService, p.OwnerId, p.OwnerDisplayName, p.CreatedByDisplayName, p.CreatedAt,
-            ActionsCount = p.Actions.Count
+            ActionsCount = p.Actions.Count,
+            OverdueActionsCount = p.Actions.Count(a => a.Status != "Terminée" && a.Status != "Annulée"
+                                                       && a.DueDate != null && a.DueDate < today)
         }).ToListAsync();
+    }
 }

@@ -10,12 +10,23 @@ export const CLOSURE_CODES = ['Corrigé', 'Erreur connue acceptée', 'Doublon', 
 const CLOSURE_FROM = { Résolu: ['Corrigé'], 'Erreur connue': ['Erreur connue acceptée'], Nouveau: ['Doublon', 'Non retenu'] }
 const DONE = ['Résolu', 'Clos']
 
+/** Nombre d'actions correctives d'un problème, et combien sont en retard, en toutes lettres. */
+export function ActionsCount({ total, overdue }) {
+  if (!total) return '—'
+  return <>{total}{overdue > 0 && <span className="badge t-bad" style={{ marginLeft: 6 }}>dont {overdue} en retard</span>}</>
+}
+
 /**
  * F15, constat 53 : la fiche d'un problème rejoint la fiche commune (onglets communs, pièces
  * jointes comprises) et sa forme cible : en-tête d'action, blocs en lecture.
  */
 export const problemConfig = {
-  title: 'Problèmes', api: api.problems, basePath: '/problems', linkType: 'problem',
+  title: 'Problèmes', sub: 'Enregistrement et suivi des problèmes (ITIL).',
+  api: api.problems, basePath: '/problems', linkType: 'problem',
+  // F15, constat 18 : le registre commun (filtres et page dans l'adresse, lignes en liens).
+  createLabel: '+ Déclarer un problème', createTitle: 'Déclarer un problème',
+  empty: 'Aucun problème à afficher.', ownerLabel: 'Dont je suis gestionnaire',
+  searchPlaceholder: 'Titre ou référence',
   // PER-06 : qualifier le problème revient au gestionnaire de son périmètre.
   managerOnly: true,
   statuses: [
@@ -23,29 +34,36 @@ export const problemConfig = {
     { value: 'Résolu', tone: 'done' }, { value: 'Clos', tone: 'closed' },
   ],
   fields: [
-    titleField('Titre'),
-    descriptionField('Description'),
-    { key: 'impact', label: 'Impact', type: 'select', options: ['Faible', 'Moyen', 'Élevé'], required: true },
-    { key: 'urgency', label: 'Urgence', type: 'select', options: ['Faible', 'Moyenne', 'Élevée'], required: true },
-    { key: 'category', label: 'Catégorie' },
+    titleField('Titre', 'Ex. : Latence récurrente sur l’ERP en fin de mois'),
+    descriptionField('Description', 'Symptômes observés, incidents liés, périmètre impacté…'),
+    { key: 'impact', label: 'Impact', type: 'select', options: ['Faible', 'Moyen', 'Élevé'], required: true, default: 'Moyen' },
+    { key: 'urgency', label: 'Urgence', type: 'select', options: ['Faible', 'Moyenne', 'Élevée'], required: true, default: 'Moyenne' },
+    { key: 'category', label: 'Catégorie', placeholder: 'Réseau, Serveur, Application…' },
     { key: 'source', label: 'Source', type: 'select', required: true, default: 'Réactif',
       options: [{ value: 'Réactif', label: 'Réactif — issu d’incidents' }, { value: 'Proactif', label: 'Proactif — tendance, analyse de risque' }] },
     { key: 'affectedService', label: 'Service affecté' },
     // PRB-21 : le gestionnaire du problème ; vide, l'API désigne le gestionnaire qui enregistre.
     ownerField('Gestionnaire du problème'),
-    { key: 'knownErrorWorkaround', label: 'Contournement (erreur connue)', type: 'textarea', rows: 2, requiredIn: ['Erreur connue'],
+    { key: 'knownErrorWorkaround', create: false, label: 'Contournement (erreur connue)', type: 'textarea', rows: 2, requiredIn: ['Erreur connue'],
       placeholder: 'Solution de contournement documentée si le problème devient une erreur connue.' },
-    { key: 'rootCause', label: 'Cause racine validée', type: 'textarea', rows: 2, requiredIn: ['Résolu'],
+    { key: 'rootCause', create: false, label: 'Cause racine validée', type: 'textarea', rows: 2, requiredIn: ['Résolu'],
       placeholder: 'Renseignée à l’issue de l’analyse. Obligatoire pour résoudre.' },
     // PRB-10 : rouvrir un problème résolu ou clos exige un motif ; il reste affiché jusqu'à la résolution suivante.
-    { key: 'reopenReason', label: 'Motif de réouverture', type: 'textarea', rows: 2, requiredIn: ['En analyse'],
+    { key: 'reopenReason', create: false, label: 'Motif de réouverture', type: 'textarea', rows: 2, requiredIn: ['En analyse'],
       when: (f, r) => !!f.reopenReason || (DONE.includes(r?.status) && f.status === 'En analyse'),
       placeholder: 'Récidive constatée, correctif inefficace…' },
-    { key: 'closureCode', label: 'Code de clôture', type: 'select', requiredIn: ['Clos'], when: f => f.status === 'Clos' || !!f.closureCode,
+    { key: 'closureCode', create: false, label: 'Code de clôture', type: 'select', requiredIn: ['Clos'], when: f => f.status === 'Clos' || !!f.closureCode,
       options: (f, r) => (!r || r.status === 'Clos' ? CLOSURE_CODES : CLOSURE_FROM[r.status] ?? CLOSURE_CODES) },
   ],
   // Sans lui, l'API efface l'ancien service saisi en texte (avant le catalogue).
   keep: r => ({ affectedService: r.affectedService }),
+  columns: [
+    { h: 'Priorité', v: r => <span className={'badge ' + r.priority}>{r.priority}</span> },
+    { h: 'Catégorie', v: r => r.category || '—' },
+    { h: 'Gestionnaire', v: r => r.ownerDisplayName || '—' },
+    // Constat 19 : le nombre d'actions dit combien sont en retard.
+    { h: 'Actions', v: r => <ActionsCount total={r.actionsCount} overdue={r.overdueActionsCount} /> },
+  ],
   badges: r => <span className={'badge ' + r.priority}>{r.priority}</span>,
   meta: r => [r.resolvedAt && `Résolu le ${dateFr(r.resolvedAt)}`, r.closureCode && `Clôture : ${r.closureCode}`,
     r.ownerDisplayName && `Gestionnaire : ${r.ownerDisplayName}`],

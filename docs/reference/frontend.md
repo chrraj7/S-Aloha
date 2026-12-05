@@ -59,7 +59,7 @@ frontend/
         ├── registry.js           # espaces, modules, sections, Assistance, créations — source unique de la navigation
         ├── problem-management/
         │   ├── components/       # FiveWhys, Ishikawa, FtaTree
-        │   └── pages/            # Problems, ProblemDetail (onglets), Actions
+        │   └── pages/            # Problems (registre commun), ProblemDetail (onglets), Actions
         ├── incident-management/          # config.jsx + pages Incidents, IncidentDetail
         ├── service-request-management/   # config.jsx + pages Requests, RequestDetail
         ├── change-enablement/            # config.jsx + pages Changes, ChangeDetail, ChangeSchedule, StandardChanges
@@ -168,8 +168,9 @@ sauf le registre `modules/registry.js` (lu par `Layout`).
 Toutes les routes sauf `/login` passent par `Private` (jeton présent) et sont rendues dans
 `Layout`. Les droits réels sont contrôlés par l'API.
 
-Un registre commun (`RecordList`) et le registre des problèmes ouvrent leur formulaire de
-création quand l'adresse porte `?nouveau=1` et que l'utilisateur peut créer (NAV-05).
+Le registre commun (`RecordList`), celui des problèmes compris depuis le 2026-12-05 (F15,
+constat 18), ouvre son formulaire de création quand l'adresse porte `?nouveau=1` et que
+l'utilisateur peut créer (NAV-05).
 
 **Registre commun** (chantier F15, étape 3) :
 - filtres, recherche et page vivent dans l'adresse (`status`, `q`, `mine=1`, `page`, filtre
@@ -334,8 +335,8 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 | [Demandes](processus/gestion-des-demandes.md) | Registre des demandes | Tous | REQ-01 | ✅ |
 | | Nouvelle demande **depuis le catalogue** (choix d'un modèle) | Tous | REQ-20 | ✅ |
 | | Catalogue de demandes : cartes des modèles proposés avec leurs conditions et « Demander » (la demande s'ouvre, le modèle choisi : un champ de la fiche dans l'adresse préremplit le formulaire), recherche ; « Gérer le catalogue » (gestionnaires) : tableau et formulaire des modèles | Tous ; écriture Manager | REQ-20 | ✅ |
-| [Problèmes](processus/gestion-des-problemes.md) | Registre des problèmes | Tous | PRB-01 | ✅ |
-| | Actions correctives (suivi transverse) | Tous | PRB-15 | ✅ |
+| [Problèmes](processus/gestion-des-problemes.md) | Registre des problèmes : le registre commun (filtres et page dans l'adresse, lignes en liens, « Dont je suis gestionnaire ») ; colonnes priorité, catégorie, gestionnaire, actions avec « dont N en retard » | Tous | PRB-01 | ✅ |
+| | Actions correctives (suivi transverse) : chaque action mène à la fiche du problème, onglet des actions, ancrée sur elle (`#action-12`) ; retard écrit « en retard » ; filtre de statut libellé | Tous | PRB-15 | ✅ |
 | | Erreurs connues : sous-entrée `/problems?status=Erreur+connue` | Tous | PRB-11 | ✅ |
 | [Changements](processus/habilitation-des-changements.md) | Registre des changements | Tous | CHG-01 | ✅ |
 | | Calendrier des changements : cinq semaines navigables (`?du=`), conflits et **périodes de gel** posées sur les semaines qu'elles couvrent, changement non urgent dans un gel signalé ; gestion des gels repliée (gestionnaires) | Tous | CHG-08, CHG-09, CHG-25 | ✅ |
@@ -479,7 +480,11 @@ un onglet sans contenu reste visible avec un état vide explicite.
   quelle ;
 - les **règles de la pratique** (`config.help`) sont repliées sous l'en-tête ;
 - les onglets Liens, Commentaires et Pièces jointes **disent ce qu'ils contiennent** (pastille
-  du nombre, relue en changeant d'onglet) ; rien à compter, pas de pastille.
+  du nombre, relue en changeant d'onglet) ; rien à compter, pas de pastille. Un onglet propre à
+  la pratique donne son compte par la même pastille (`count`, ex. Actions correctives d'un
+  problème), jamais dans son libellé ;
+- l'adresse d'une action corrective (`/problems/4#action-12`) ouvre la fiche du problème sur
+  l'onglet des actions, l'action amenée à l'écran et sous le focus.
 
 | Onglet | Contenu | Règle | Statut |
 |---|---|---|---|

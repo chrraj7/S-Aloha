@@ -185,7 +185,7 @@ mes problèmes déclarés, mes actions (en retard, en cours), actions en retard 
 
 | Route | Policy | Rôle |
 |---|---|---|
-| `GET/POST /api/problems`, `GET /api/problems/{id}` | User | Liste (filtres `status`, `q`, `owner=me`, `perimeter`), détail, déclaration — socle commun (`RecordController`) |
+| `GET/POST /api/problems`, `GET /api/problems/{id}` | User | Liste (filtres `status`, `q`, `owner=me`, `perimeter` ; `page` et `size` avec le total dans `X-Total-Count`), détail, déclaration — socle commun (`RecordController`) ; une ligne de la liste porte `actionsCount` et `overdueActionsCount` (actions ni terminées ni annulées, échues avant aujourd'hui) |
 | `PUT /api/problems/{id}` | Manager du périmètre | Qualification, statut, gestionnaire du problème ; `?force=true&reason=` (Admin, SOC-05) |
 | `DELETE /api/problems/{id}` | Admin | Suppression (liens compris) |
 | `GET/POST/PUT /api/problems/{id}/analyses[/{id}]`, `DELETE` : Manager | User | Analyses RCA |

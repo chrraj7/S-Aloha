@@ -97,4 +97,28 @@ public class ProblemLifecycleTests(ApiFixture api)
         Assert.False(Overdue("M6 due aujourd'hui"));
         Assert.True(Overdue("M6 due hier"));
     }
+
+    [Fact]
+    public async Task F15_constat_19_le_registre_compte_les_actions_en_retard_de_chaque_probleme()
+    {
+        var admin = api.Client();
+        var id = await CreateProblem(admin, "Constat 19 retards");
+        var today = DateTime.SpecifyKind(DateTime.UtcNow.Date, DateTimeKind.Utc);
+        await CreateAction(admin, id, "19 due hier", "rado.c19", today.AddDays(-1));
+        await CreateAction(admin, id, "19 due aujourd'hui", "rado.c19", today);
+        await CreateAction(admin, id, "19 sans échéance", "rado.c19", null);
+        // Une action terminée n'est jamais en retard, même échue.
+        await CreateAction(admin, id, "19 terminée hier", "rado.c19", today.AddDays(-1));
+        var finished = (await Json(await admin.GetAsync($"/api/problems/{id}"))).GetProperty("actions").EnumerateArray()
+            .Single(a => a.GetProperty("title").GetString() == "19 terminée hier");
+        await Json(await admin.PutAsJsonAsync($"/api/actions/{finished.GetProperty("id").GetInt32()}", new
+        {
+            title = "19 terminée hier", description = "", status = "Terminée", dueDate = today.AddDays(-1), raci = Raci("rado.c19")
+        }));
+
+        var row = (await Json(await admin.GetAsync("/api/problems?q=Constat 19 retards"))).EnumerateArray()
+            .Single(p => p.GetProperty("id").GetInt32() == id);
+        Assert.Equal(4, row.GetProperty("actionsCount").GetInt32());
+        Assert.Equal(1, row.GetProperty("overdueActionsCount").GetInt32());
+    }
 }
