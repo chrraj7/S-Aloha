@@ -12,14 +12,18 @@ import Loading from '../../../core/components/Loading'
 export async function exportAssessment(id) {
   const x = await api.assessments.export(id)
   downloadCsv(`${x.reference}-synthese.csv`, [{
-    title: `${x.reference} — ${x.title} (${x.entityCategory}, ${x.referentialVersion}, ${x.status}${x.validatedAt ? ' le ' + date(x.validatedAt) : ''})`,
-    header: ['Exigence', 'Objectif', 'Pilier', 'Thématique', 'Score', 'Non applicable', 'Justification', 'Écart', 'Action liée', 'Statut de l\'action', 'Preuves'],
+    title: `${x.reference} — ${x.title} (${x.entityCategory}, ${x.referentialVersion}, ${x.status}${x.validatedAt ? ' le ' + date(x.validatedAt) : ''})`
+      + (x.maturity ? ` — maturité ${x.maturity.level} ${x.maturity.name}, ${maturityRule(x.maturityRule)}` : ''),
+    header: ['Exigence', 'Objectif', 'Pilier', 'Thématique', 'Score', 'Non applicable', 'Justification', 'Écart', 'Action liée', 'Statut de l\'action', 'Preuves', 'Niveau'],
     rows: x.rows.map(r => [r.code, `${r.objectiveId}. ${r.objectiveTitle}`, r.pillar, r.theme, r.score,
-      r.notApplicable ? 'Oui' : '', r.justification, r.gap, r.action, r.actionStatus, r.evidence])
+      r.notApplicable ? 'Oui' : '', r.justification, r.gap, r.action, r.actionStatus, r.evidence, r.level])
   }])
 }
 
 const pct = (p) => (p === null || p === undefined ? '—' : `${p.toLocaleString('fr-FR')} %`)
+
+/** NIS-28 : règle appliquée à la maturité. */
+export const maturityRule = (rule) => rule === 'Niveaux' ? 'par niveaux' : 'par seuils de score'
 
 function Bar({ label, percent, sub, stacked }) {
   return (
@@ -59,10 +63,19 @@ export default function Synthesis({ assessment, onChanged }) {
       <div className="kpi-row">
         <div className="kpi"><div className="n">{pct(s.percent)}</div><div className="l">Score de conformité</div></div>
         <div className="kpi"><div className="n">{s.maturity ? `${s.maturity.level}/5` : '—'}</div>
-          <div className="l">Maturité{s.maturity && ` : ${s.maturity.name}`}</div></div>
+          <div className="l">Maturité{s.maturity && ` : ${s.maturity.name}`}
+            {s.maturityRule && <div className="small muted">{maturityRule(s.maturityRule)}</div>}</div></div>
         <div className="kpi"><div className="n">{s.answered}/{s.applicable}</div><div className="l">Exigences répondues</div></div>
         <div className="kpi"><div className="n">{s.gaps.length}</div><div className="l">Écarts</div></div>
       </div>
+
+      {/* NIS-28 : une partie seulement des exigences a un niveau ; la maturité reste par seuils. */}
+      {s.withoutLevel > 0 && (
+        <Notice tone="info">
+          Maturité calculée par seuils de score : {s.withoutLevel} exigence(s) évaluée(s) sans niveau. Quand toutes
+          en ont un (Paramétrage › Référentiel NIS 2), la maturité se calcule par niveaux.
+        </Notice>
+      )}
 
       <div className="row2" style={{ alignItems: 'start' }}>
         <div className="card">

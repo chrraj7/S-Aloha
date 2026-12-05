@@ -4,23 +4,24 @@ using SAloha.Api.Core.Data;
 
 namespace SAloha.Api.Modules.ComplianceAssessment;
 
-/// <summary>Exigence telle qu'une évaluation l'a évaluée (NIS-18).</summary>
-public record EvaluatedRequirement(int Id, string Code, int ObjectiveId, string ObjectiveTitle, string Pillar, string Theme, int Order);
+/// <summary>Exigence telle qu'une évaluation l'a évaluée (NIS-18), niveau compris (NIS-27 ; absent des évaluations figées avant).</summary>
+public record EvaluatedRequirement(int Id, string Code, int ObjectiveId, string ObjectiveTitle, string Pillar, string Theme, int Order,
+    int? Level = null);
 
 /// <summary>
 /// NIS-18 : une évaluation est rattachée à la version du référentiel évaluée. À la
 /// validation, la liste des exigences applicables (code, objectif, pilier, thématique)
 /// est figée : une nouvelle structure embarquée — exigence ajoutée, applicabilité ou
 /// objectif changés — ne modifie ni le score ni le questionnaire d'une évaluation
-/// validée. La rouvrir la réaligne sur le référentiel en vigueur.
+/// validée. La rouvrir la réaligne sur le référentiel en vigueur, embarqué ou importé (NIS-26).
 /// </summary>
 public static class AssessmentReferential
 {
-    /// <summary>Exigences applicables selon le référentiel embarqué aujourd'hui.</summary>
+    /// <summary>Exigences applicables selon le référentiel en vigueur (embarqué ou importé, NIS-26), hors exigences retirées.</summary>
     public static async Task<List<EvaluatedRequirement>> CurrentAsync(AppDbContext db, Assessment e) =>
-        (await db.SecurityRequirements.AsNoTracking().Include(r => r.Objective).ToListAsync())
+        (await db.SecurityRequirements.AsNoTracking().Include(r => r.Objective).Where(r => !r.Retired).ToListAsync())
             .Where(e.Applies).OrderBy(r => r.Order)
-            .Select(r => new EvaluatedRequirement(r.Id, r.Code, r.ObjectiveId, r.Objective!.Title, r.Objective.Pillar, r.Theme, r.Order))
+            .Select(r => new EvaluatedRequirement(r.Id, r.Code, r.ObjectiveId, r.Objective!.Title, r.Objective.Pillar, r.Theme, r.Order, r.Level))
             .ToList();
 
     /// <summary>Exigences de l'évaluation : figées si elle est validée, sinon celles du référentiel en vigueur.</summary>
@@ -38,7 +39,7 @@ public static class AssessmentReferential
             return;
         }
         e.FrozenRequirementsJson = null;
-        e.ReferentialVersion = ReferentialStore.Version;
+        e.ReferentialVersion = await ReferentialStore.CurrentVersionAsync(db);
     }
 
     /// <summary>

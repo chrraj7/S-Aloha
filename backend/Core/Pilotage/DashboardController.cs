@@ -438,6 +438,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             var resp = await db.AssessmentResponses.AsNoTracking().Where(r => r.AssessmentId == last.Id).ToDictionaryAsync(r => r.RequirementId);
             int? ScoreOf(EvaluatedRequirement r) => resp.TryGetValue(r.Id, out var x) && !x.NotApplicable ? x.Score : null;
             var percent = Scoring.Percent(reqs.Select(ScoreOf));
+            var maturity = Scoring.MaturityFor(percent, reqs.Select(r => (r.Level, ScoreOf(r), resp.TryGetValue(r.Id, out var x) && x.NotApplicable)));
             var linkedIds = await db.ItemLinks.Where(l => l.FromType == "assessment" && l.FromId == last.Id && l.ToType == "improvement").Select(l => l.ToId).ToListAsync();
             var improvements = linkedIds.Count;
             // NIS-31 : écarts traités — exigences en écart dotées d'une amélioration reliée (titre « NIS 2 code — », NIS-12).
@@ -458,7 +459,8 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             nis2 = new
             {
                 last.Id, last.Reference, last.Title, last.ValidatedAt, Percent = percent,
-                Maturity = percent is null ? null : Scoring.MaturityOf(percent.Value),
+                // NIS-28 : par niveaux si toutes les exigences évaluées en ont un (figés à la validation), sinon par seuils.
+                maturity.Maturity, MaturityRule = maturity.Rule,
                 Pillars = reqs.GroupBy(r => r.Pillar).Select(g => new { Pillar = g.Key, Percent = Scoring.Percent(g.Select(ScoreOf)) }),
                 Gaps = gaps.Count,
                 Improvements = improvements,

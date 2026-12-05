@@ -35,6 +35,29 @@ public class SecurityRequirement
     public int Order { get; set; }
     public string? Text { get; set; }
     public DateTime? TextImportedAt { get; set; }
+    /// <summary>NIS-27 : niveau de l'exigence (2 à 5), réglé par l'Admin ; vide par défaut.</summary>
+    public int? Level { get; set; }
+    /// <summary>
+    /// NIS-22, NIS-26 : absente de la structure en vigueur. Gardée en base (des réponses
+    /// peuvent la viser), elle n'est plus proposée aux évaluations non validées.
+    /// </summary>
+    public bool Retired { get; set; }
+}
+
+/// <summary>
+/// NIS-26 : version du référentiel en vigueur — la structure embarquée (par défaut) ou une
+/// structure importée par l'Admin, que l'alignement au démarrage ne touche plus (ADR-0028).
+/// Une seule ligne.
+/// </summary>
+public class ReferentialState
+{
+    public int Id { get; set; } = 1;
+    public bool Imported { get; set; }
+    [MaxLength(100)] public string Version { get; set; } = ReferentialStore.Version;
+    [MaxLength(200)] public string? ImportedBy { get; set; }
+    public DateTime? ImportedAt { get; set; }
+    /// <summary>Version embarquée à l'import : une version embarquée plus récente est signalée.</summary>
+    [MaxLength(100)] public string? EmbeddedVersion { get; set; }
 }
 
 /// <summary>
@@ -104,3 +127,6 @@ public record ResponseDto(int? Score, bool NotApplicable, string? Justification)
 public record GapActionDto(string Code);
 public record EvidenceDto(string Reference);
 public record ReferentialImportDto(string Csv);
+/// <summary>NIS-26 : fichier CSV ou XLSX encodé en base64, libellé de la version, aperçu seul ou enregistrement.</summary>
+public record StructureImportDto(string? FileName, string? Content, string? Version, bool Preview);
+public record LevelDto(int? Level);

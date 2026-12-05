@@ -36,7 +36,7 @@ figurent, sans leurs intitulés, protégés par le droit d'auteur de l'ISO.
 embarquée reste le référentiel par défaut ; l'Admin peut importer une **structure complète**
 (CSV ou XLSX), qui la remplace comme version en vigueur, et donner à chaque exigence un
 **niveau** : la maturité se calcule alors par niveaux, et non plus par seuils de score
-(NIS-26 à NIS-28). 🔜
+(NIS-26 à NIS-28).
 
 Hors périmètre : la déclaration d'incidents aux autorités, l'analyse de risques
 détaillée, la certification.
@@ -56,8 +56,8 @@ détaillée, la certification.
 | Créer, modifier, valider, rouvrir une évaluation | ✘ | ✔ | ✔ | ✅ NIS-02 |
 | Créer une action d'amélioration depuis un écart | ✘ | ✔ | ✔ | ✅ NIS-15 |
 | Importer le texte des exigences | ✘ | ✘ | ✔ | ✅ NIS-21 |
-| Importer ou exporter la structure, revenir à la structure embarquée | ✘ | ✘ | ✔ | 🔜 NIS-26 |
-| Régler le niveau d'une exigence | ✘ | ✘ | ✔ | 🔜 NIS-27 |
+| Importer ou exporter la structure, revenir à la structure embarquée | ✘ | ✘ | ✔ | ✅ NIS-26 |
+| Régler le niveau d'une exigence | ✘ | ✘ | ✔ | ✅ NIS-27 |
 | Supprimer une évaluation | ✘ | ✘ | ✔ | ✅ NIS-02 |
 
 ## 3. Données
@@ -72,8 +72,9 @@ démarrage**.
 |---|---|---|
 | Objectif (`SecurityObjectives`) | Numéro (1 à 20), titre, pilier : Gouvernance (6), Protection (9), Défense (2), Résilience (3) | ✅ |
 | Exigence (`SecurityRequirements`) | Code (ex. `5.B.4-EI/EE`), objectif, thématique, cibles (`ForImportant`, `ForEssential`), numéros des mesures ISO 27002 correspondantes selon la table de l'ANSSI (séparés par des espaces), ordre, **texte importé** et date d'import | ✅ |
-| Exigence : `Level` | Niveau de l'exigence, 2 à 5, vide par défaut (NIS-27) | 🔜 |
-| Version en vigueur (`ReferentialState`) | Libellé de la version en vigueur, source (embarquée ou importée), auteur et date de l'import, version embarquée connue au dernier démarrage (NIS-22, NIS-26) | 🔜 |
+| Exigence : `Level` | Niveau de l'exigence, 2 à 5, vide par défaut (NIS-27) | ✅ |
+| Exigence : `Retired` | Absente de la structure en vigueur : gardée en base (des réponses peuvent la viser), plus proposée aux évaluations non validées, plus répondue (400) (NIS-22, NIS-26) | ✅ |
+| Version en vigueur (`ReferentialStates`, une ligne) | Structure importée ou non, libellé de la version en vigueur, auteur et date de l'import, version embarquée connue à l'import (NIS-22, NIS-26) | ✅ |
 
 Cibles : 76 exigences « EI/EE » (entités importantes et essentielles) et 76 exigences
 « EE » (entités essentielles seulement) ; 130 exigences portent au moins une mesure ISO.
@@ -89,7 +90,7 @@ créateur, dates) : [socle](../regles-metier.md#5-règles-communes-aux-processus
 | `Status` | texte 30 | auto | Brouillon, En cours, Validée | ✅ |
 | `ValidatedBy`, `ValidatedAt` | texte, date | auto | Validation (SOC-08) | ✅ |
 | `ReferentialVersion` | texte 100 | auto | Version du référentiel évaluée (celle en vigueur à la création, puis à chaque réouverture) | ✅ NIS-18 |
-| `FrozenRequirementsJson` | texte (JSON) | auto | Exigences applicables figées à la validation (code, objectif, pilier, thématique ; niveau 🔜 NIS-27) ; effacées à la réouverture ; non exposé par l'API | ✅ NIS-18 |
+| `FrozenRequirementsJson` | texte (JSON) | auto | Exigences applicables figées à la validation (code, objectif, pilier, thématique, niveau NIS-27) ; effacées à la réouverture ; non exposé par l'API | ✅ NIS-18 |
 | `NextAssessmentDate` | date | | Prochaine évaluation : 12 mois après la validation si vide ; reste modifiable sur une évaluation validée | ✅ NIS-16 |
 
 ### Réponse (`AssessmentResponses`)
@@ -147,9 +148,9 @@ stateDiagram-v2
 |---|---|---|---|
 | NIS-20 | Tout rôle consulte le référentiel (objectifs, exigences, structure et texte importé) | ✅ | |
 | NIS-21 | **Import du texte** réservé à l'Admin (section Paramétrage) : CSV séparé par `;` ou `,`, avec une colonne d'identifiant (« Référence » ou « Code ») et une colonne de texte (« Contenu » ou « Texte ») ; BOM et champs multilignes acceptés ; compte rendu : exigences mises à jour, inchangées, codes inconnus, exigences encore sans texte | ✅ | |
-| NIS-22 | L'**alignement au démarrage** ajoute ce qui manque, met à jour thématique, cibles et mesures ISO, **n'écrase jamais le texte importé**, et garde en base une exigence retirée de la structure (des réponses peuvent la viser). Une fois une structure importée en vigueur (NIS-26), il ne la modifie plus : une version embarquée plus récente est seulement signalée à l'Admin (Paramétrage), qui peut y revenir | ✅ (structure importée : 🔜) | 3 |
-| NIS-26 | **Import de la structure** réservé à l'Admin (Paramétrage › Référentiel NIS 2) : CSV (séparateur `;` ou `,`, UTF-8 avec ou sans BOM, champs multilignes) ou classeur **XLSX** (première feuille), 5 Mio et 2 000 exigences au plus. Une ligne par exigence, colonnes reconnues par leur nom : code (« Code » ou « Référence », obligatoire, unique), numéro et titre de l'objectif, pilier (Gouvernance, Protection, Défense, Résilience), thématique, cibles (« EI/EE » ou « EE »), mesures ISO (numéros séparés par des espaces), texte (« Texte » ou « Contenu », facultatif), niveau (facultatif, NIS-27). L'Admin nomme la version (libellé unique, ex. « ReCyF 2.6 ») et voit un aperçu avant l'enregistrement. **Tout ou rien** : une ligne fautive (code vide ou en double, objectif sans titre ou de titre différent d'une ligne à l'autre, pilier ou cible inconnus, niveau hors bornes) refuse le fichier, et le compte rendu désigne chaque ligne. L'enregistrement aligne la base comme NIS-22 (ajoute, met à jour, garde en base l'exigence absente du fichier, retirée de la structure en vigueur ; le texte n'est remplacé que si le fichier en porte un) et fait de la version importée la **version en vigueur** ; les évaluations suivent NIS-18. L'Admin **exporte** la structure en vigueur (CSV, mêmes colonnes, texte et niveaux compris) pour la modifier et la réimporter, et peut **revenir à la structure embarquée**, réalignée aussitôt | 🔜 | 3 |
-| NIS-27 | **Niveau d'une exigence** : 2 *Géré*, 3 *Défini*, 4 *Maîtrisé et mesuré* ou 5 *Optimisé* (échelle de NIS-12 ; 1 *Initial* est le plancher, sans exigence), ou vide. L'Admin le règle exigence par exigence dans Paramétrage, ou par l'import (NIS-26) ; la structure embarquée n'en donne aucun, le ReCyF n'en définissant pas. Un niveau changé vaut pour les évaluations non validées ; une évaluation validée garde les niveaux figés avec ses exigences (NIS-18) | 🔜 | 3 |
+| NIS-22 | L'**alignement au démarrage** ajoute ce qui manque, met à jour thématique, cibles et mesures ISO, **n'écrase jamais le texte importé**, et garde en base une exigence retirée de la structure (des réponses peuvent la viser), marquée retirée : elle n'est plus proposée aux évaluations non validées. Il ne touche pas aux niveaux (NIS-27). Une fois une structure importée en vigueur (NIS-26), il ne la modifie plus : une version embarquée plus récente que celle connue à l'import est seulement signalée à l'Admin (Paramétrage), qui peut y revenir | ✅ | |
+| NIS-26 | **Import de la structure** réservé à l'Admin (Paramétrage › Référentiel NIS 2) : CSV (séparateur `;` ou `,`, UTF-8 avec ou sans BOM, champs multilignes) ou classeur **XLSX** (première feuille), 5 Mio et 2 000 exigences au plus. Une ligne par exigence, colonnes reconnues par leur nom : code (« Code » ou « Référence », obligatoire, unique), numéro et titre de l'objectif, pilier (Gouvernance, Protection, Défense, Résilience), thématique, cibles (« EI/EE » ou « EE »), mesures ISO (numéros séparés par des espaces), texte (« Texte » ou « Contenu », facultatif), niveau (facultatif, NIS-27). L'Admin nomme la version (libellé nouveau, ex. « ReCyF 2.6 » : déjà en vigueur, embarqué ou évalué par une évaluation ⇒ 409) et voit un aperçu avant l'enregistrement (compte rendu et 20 premières exigences). **Tout ou rien** : une ligne fautive (code vide ou en double, objectif sans titre ou de titre différent d'une ligne à l'autre, pilier ou cible inconnus, niveau hors bornes) refuse le fichier, et le compte rendu désigne chaque ligne. L'enregistrement aligne la base comme NIS-22 (ajoute, met à jour, garde en base l'exigence absente du fichier, retirée de la structure en vigueur ; le texte n'est remplacé que si le fichier en porte un) et fait de la version importée la **version en vigueur** ; les évaluations suivent NIS-18. L'Admin **exporte** la structure en vigueur (CSV, mêmes colonnes, texte et niveaux compris) pour la modifier et la réimporter, et peut **revenir à la structure embarquée**, réalignée aussitôt. Sans colonne Niveau, les niveaux en place sont gardés ; une exigence retirée ne se répond plus (400). Le classeur se lit sans bibliothèque (première feuille, chaînes partagées ou en ligne, nombres ; XML sans DTD ni entité externe) ; une cellule exportée qui commence par = + - @ porte une apostrophe, retirée à la relecture | ✅ | 3 |
+| NIS-27 | **Niveau d'une exigence** : 2 *Géré*, 3 *Défini*, 4 *Maîtrisé et mesuré* ou 5 *Optimisé* (échelle de NIS-12 ; 1 *Initial* est le plancher, sans exigence), ou vide. L'Admin le règle exigence par exigence dans Paramétrage, ou par l'import (NIS-26) ; la structure embarquée n'en donne aucun, le ReCyF n'en définissant pas. Un niveau changé vaut pour les évaluations non validées ; une évaluation validée garde les niveaux figés avec ses exigences (NIS-18) | ✅ | 3 |
 | NIS-23 | Les exigences **encore sans texte** sont signalées à l'Admin (console, Relances : nombre d'exigences sans texte, lien vers l'import) tant que l'import n'est pas complet | ✅ | 2 |
 
 ## 6. Délais, calculs et alertes
@@ -159,7 +160,7 @@ stateDiagram-v2
 | NIS-10 | **Score** (%) = Σ scores / (3 × nombre de réponses notées) × 100, arrondi au dixième ; « non applicable » et exigences sans réponse exclus. Même formule par thématique, objectif, pilier et global : chaque exigence pèse autant | ✅ | |
 | NIS-11 | Score **vide** (null) s'il n'y a aucune réponse notée | ✅ | |
 | NIS-12 | **Maturité** (échelle inspirée du CMMI) : 1 *Initial* < 25 % ; 2 *Géré* ≥ 25 % ; 3 *Défini* ≥ 50 % ; 4 *Maîtrisé et mesuré* ≥ 75 % ; 5 *Optimisé* ≥ 90 % ; par niveaux quand toutes les exigences applicables en ont un (NIS-28) | ✅ | |
-| NIS-28 | **Maturité par niveaux** : quand toutes les exigences applicables d'une évaluation ont un niveau (NIS-27), la maturité est le plus haut niveau N dont toutes les exigences applicables de niveau inférieur ou égal à N sont notées **3** (« non applicable » justifié exclu) ; aucun niveau 2 tenu : 1 *Initial*. Une seule exigence applicable sans niveau : la maturité suit les seuils (NIS-12), et la synthèse le dit avec le nombre d'exigences sans niveau. La synthèse, l'export (NIS-17) et le reporting (REP-40) indiquent la règle appliquée | 🔜 | 3 |
+| NIS-28 | **Maturité par niveaux** : quand toutes les exigences applicables d'une évaluation ont un niveau (NIS-27), la maturité est le plus haut niveau N dont toutes les exigences applicables de niveau inférieur ou égal à N sont notées **3** (« non applicable » justifié exclu) ; aucun niveau 2 tenu : 1 *Initial*. Une seule exigence évaluée sans niveau : la maturité suit les seuils (NIS-12) ; si une partie des exigences a un niveau, la synthèse donne le nombre d'exigences sans niveau. La synthèse, l'export (NIS-17) et le reporting (REP-40) indiquent la règle appliquée | ✅ | 3 |
 | NIS-13 | **Écart** d'une exigence = 3 − score ; la liste des écarts est triée par écart décroissant | ✅ | |
 | NIS-14 | La synthèse montre, pour chaque écart, l'**action d'amélioration** liée et son statut (plan de traitement) | ✅ | |
 | NIS-15 | **Créer une action d'amélioration** depuis un écart : enregistrement AMI (étape 2, priorité Élevée si score ≤ 1, sinon Moyenne ; mesure de départ = score, cible 3/3) relié à l'évaluation ; un seul par exigence (409 sinon, avec la référence existante, tue si l'action est dans un périmètre que l'appelant ne voit pas : [PER-08](../perimetres.md)) ; refusé sans écart noté (400) | ✅ | |
@@ -184,7 +185,7 @@ Brouillon ou En cours) ✅. Texte du référentiel incomplet (Relances, Admin, N
 | Indicateur | Calcul | Statut |
 |---|---|---|
 | Score global, par pilier, objectif, thématique | NIS-10 | ✅ (synthèse de l'évaluation) |
-| Niveau de maturité | NIS-12 ; par niveaux, NIS-28 | ✅ (seuils) ; 🔜 (niveaux) |
+| Niveau de maturité | NIS-12 ; par niveaux, NIS-28 | ✅ |
 | Écarts | NIS-13 | ✅ |
 | Évolution entre deux évaluations | NIS-09 | ✅ NIS-30 ([REP-45](../reporting.md#7-conformité-et-métriques)) |
 | Écarts traités | Écarts avec action d'amélioration / écarts | ✅ NIS-31 (REP-45) |
@@ -202,13 +203,13 @@ Brouillon ou En cours) ✅. Texte du référentiel incomplet (Relances, Admin, N
     sortie du champ ; lecture seule si l'évaluation est validée. Tant que le texte d'une
     exigence n'est pas importé, elle s'affiche par son identifiant et ses mesures ISO, avec
     un message qui renvoie vers l'import (Paramétrage).
-  - *Synthèse* : score global, maturité (et sa règle, niveaux ou seuils, 🔜 NIS-28), couverture (réponses / exigences applicables),
+  - *Synthèse* : score global, maturité (et sa règle, niveaux ou seuils, NIS-28 ; nombre d'exigences sans niveau quand une partie en a), couverture (réponses / exigences applicables),
     scores par pilier et par objectif (un bloc par objectif ; sans réponse, « Pas encore
     évalué », sans barre), écarts triés avec le bouton
     « Créer une action d'amélioration », remplacé par le lien vers l'AMI une fois créée.
 - **Paramétrage › Référentiel NIS 2** (Admin) : structure embarquée et import du texte ;
-  version en vigueur, import et export de la structure, retour à la structure embarquée,
-  niveaux des exigences (🔜 NIS-26, NIS-27).
+  version en vigueur, import (vérifier, puis enregistrer) et export de la structure, retour à
+  la structure embarquée, niveau de chaque exigence (NIS-26, NIS-27).
 
 ## 9. API
 
@@ -219,16 +220,16 @@ Brouillon ou En cours) ✅. Texte du référentiel incomplet (Relances, Admin, N
 | `DELETE /api/assessments/{id}` | Admin | Suppression |
 | `GET /api/assessments/{id}/questionnaire` | User | Exigences évaluées (figées si validée) et réponses ; `referentialVersion`, `currentReferentialVersion`, `frozen` (NIS-18) |
 | `PUT /api/assessments/{id}/responses/{requirementId}` | User | Réponse à une exigence |
-| `GET /api/assessments/{id}/score` | User | Scores, maturité, écarts et leur action d'amélioration (`action` : id, référence, statut — NIS-14 ; `hidden` sans référence pour une action d'un autre périmètre, PER-08) |
+| `GET /api/assessments/{id}/score` | User | Scores, maturité et sa règle (`maturityRule` : Niveaux ou Seuils, `withoutLevel`, NIS-28), écarts et leur action d'amélioration (`action` : id, référence, statut — NIS-14 ; `hidden` sans référence pour une action d'un autre périmètre, PER-08) |
 | `POST /api/assessments/{id}/responses/{requirementId}/evidence` (`{ reference }`), `DELETE /api/assessments/{id}/evidence/{evidenceId}` | User | Preuves d'une réponse (NIS-08) ; 400 si l'évaluation est validée ; 404 pour retirer une preuve masquée (PER-08) |
 | `POST /api/assessments/{id}/responses/{requirementId}/discovery-evidence` | User | Preuve calculée de la découverte, figée à sa date (NIS-25) ; 400 hors des thématiques visées ou si l'évaluation est validée |
 | `GET /api/assessments/{id}/compare/{otherId}` | User | Comparaison avec une évaluation du même périmètre (NIS-09) : global, piliers, objectifs, thématiques (actuel, autre, évolution) et exigences dont la réponse diffère |
 | `GET /api/assessments/{id}/export` | User | Lignes de l'export pour les auditeurs : une par exigence évaluée (NIS-17) ; l'interface en fait le CSV |
 | `POST /api/assessments/{id}/improvements` (`{ code }`) | Manager | Action d'amélioration depuis un écart |
-| `GET /api/compliance/referential` | User | Référentiel (objectifs et exigences) |
+| `GET /api/compliance/referential` | User | Référentiel en vigueur (version, source, structure embarquée plus récente, objectifs et exigences non retirées, niveaux) |
 | `POST /api/compliance/referential/import` | Admin | Import du texte des exigences |
-| `POST /api/compliance/referential/structure` (`preview` pour l'aperçu), `GET …/structure/export`, `POST …/structure/embedded` | Admin | Import de la structure (CSV ou XLSX), export de la structure en vigueur, retour à la structure embarquée (NIS-26, 🔜) |
-| `PUT /api/compliance/referential/requirements/{code}/level` (`{ level }`, 2 à 5 ou vide) | Admin | Niveau d'une exigence (NIS-27, 🔜) |
+| `POST /api/compliance/referential/structure` (`{ fileName, content }` en base64, `version`, `preview`), `GET …/structure/export`, `POST …/structure/embedded` | Admin | Import de la structure (CSV ou XLSX ; 400 avec les lignes refusées, 409 libellé déjà employé), export de la structure en vigueur (`{ version, csv }`), retour à la structure embarquée (NIS-26) |
+| `PUT /api/compliance/referential/requirements/{id}/level` (`{ level }`, 2 à 5 ou `null`) | Admin | Niveau d'une exigence en vigueur (NIS-27) |
 
 Type de lien inter-processus : `assessment` (préfixe `EVA`).
 

@@ -1511,6 +1511,35 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("AssessmentResponses");
                 });
 
+            modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.ReferentialState", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("EmbeddedVersion")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("Imported")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("ImportedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ImportedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ReferentialStates");
+                });
+
             modelBuilder.Entity("SAloha.Api.Modules.ComplianceAssessment.SecurityObjective", b =>
                 {
                     b.Property<int>("Id")
@@ -1555,11 +1584,17 @@ namespace SAloha.Api.Core.Data.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
+                    b.Property<int?>("Level")
+                        .HasColumnType("integer");
+
                     b.Property<int>("ObjectiveId")
                         .HasColumnType("integer");
 
                     b.Property<int>("Order")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("Retired")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Text")
                         .HasColumnType("text");

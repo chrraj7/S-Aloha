@@ -369,7 +369,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access) : Contro
                                OverdueRequests = overdueRequests, Regulatory = regulatory, ExpiringAgreements = expiringAgreements,
                                // NIS-23 : exigences du référentiel NIS 2 encore sans texte (Admin, qui l'importe).
                                ReferentialWithoutText = User.IsInRole("Admin")
-                                   ? await db.SecurityRequirements.CountAsync(r => r.Text == null || r.Text == "") : 0,
+                                   ? await db.SecurityRequirements.CountAsync(r => !r.Retired && (r.Text == null || r.Text == "")) : 0,
                                // CHG-30, CHG-31 : changements à relancer des périmètres gérés.
                                ChangeFollowUps = followUps.Where(x => all || managed.Contains(x.c.PerimeterId))
                                    .Select(x => new Item("change", x.c.Id, x.c.Reference, x.c.Title, x.Reason!)).ToList(),

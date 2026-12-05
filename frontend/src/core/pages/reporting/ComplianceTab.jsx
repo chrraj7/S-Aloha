@@ -25,7 +25,8 @@ export default function ComplianceTab({ data }) {
             <p className="small"><Link to={`/assessments/${nis2.id}`}>{nis2.reference}</Link> {nis2.title} — validée le {date(nis2.validatedAt)}</p>
             <div className="kpi-row">
               <Kpi value={fmt(nis2.percent, 0)} suffix=" %" label="Score de conformité" />
-              <Kpi value={nis2.maturity ? `${nis2.maturity.level}` : null} label={nis2.maturity ? `Maturité : ${nis2.maturity.name}` : 'Maturité'} />
+              <Kpi value={nis2.maturity ? `${nis2.maturity.level}` : null} label={nis2.maturity ? `Maturité : ${nis2.maturity.name}` : 'Maturité'}
+                sub={nis2.maturityRule === 'Niveaux' ? 'par niveaux (NIS-28)' : undefined} />
               <Kpi value={nis2.gaps} label="Exigences en écart" />
               <Kpi value={nis2.improvements} label="Améliorations reliées" />
               {/* NIS-30, NIS-31 */}
@@ -137,7 +138,7 @@ export const complianceCsv = (d) => [
   { title: 'Déclarations par issue', header: ['Régime', 'Déclarées', 'Non requises'], rows: (d.regulatory ?? []).map(r => [r.regime, r.declared ?? 0, r.notRequired]) },
   ...(d.nis2 ? [
     { title: `NIS 2 — ${d.nis2.reference} ${d.nis2.title}`, header: ['Indicateur', 'Valeur'], rows: [
-      ['Score (%)', d.nis2.percent], ['Maturité', d.nis2.maturity ? `${d.nis2.maturity.level} — ${d.nis2.maturity.name}` : ''],
+      ['Score (%)', d.nis2.percent], ['Maturité', d.nis2.maturity ? `${d.nis2.maturity.level} — ${d.nis2.maturity.name}${d.nis2.maturityRule === 'Niveaux' ? ' (par niveaux)' : ''}` : ''],
       ['Exigences en écart', d.nis2.gaps], ['Améliorations reliées', d.nis2.improvements],
       ['Écarts traités (%)', d.nis2.gapsTreatedRate ?? ''], ['Évolution du score (points)', d.nis2.delta ?? '']] },
     { title: 'NIS 2 — score par pilier', header: ['Pilier', 'Score (%)'], rows: d.nis2.pillars.map(p => [p.pillar, p.percent]) },

@@ -76,7 +76,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
     private async Task<(int Missing, int Unjustified)> Completeness(Assessment e)
     {
         var requirements = await Db.SecurityRequirements.AsNoTracking().ToListAsync();
-        var applicable = requirements.Where(e.Applies).Select(r => r.Id).ToHashSet();
+        var applicable = requirements.Where(r => !r.Retired && e.Applies(r)).Select(r => r.Id).ToHashSet();
         var responses = await Db.AssessmentResponses.AsNoTracking()
             .Where(r => r.AssessmentId == e.Id && applicable.Contains(r.RequirementId)).ToListAsync();
         var answered = responses.Where(r => r.NotApplicable || r.Score.HasValue).Select(r => r.RequirementId).ToHashSet();
@@ -100,7 +100,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         return Ok(new
         {
             e.ReferentialVersion,
-            CurrentReferentialVersion = ReferentialStore.Version,
+            CurrentReferentialVersion = await ReferentialStore.CurrentVersionAsync(Db),
             Frozen = e.FrozenRequirementsJson is not null,
             Objectives = evaluated.GroupBy(r => r.ObjectiveId).OrderBy(g => g.Key).Select(o => new
             {
@@ -114,7 +114,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
                         details.TryGetValue(r.Id, out var d);
                         return new
                         {
-                            r.Id, r.Code, d?.IsoControls, d?.Text,
+                            r.Id, r.Code, d?.IsoControls, d?.Text, r.Level,
                             resp?.Score, NotApplicable = resp?.NotApplicable ?? false,
                             Justification = resp?.Justification ?? "", resp?.UpdatedBy, resp?.UpdatedAt,
                             Evidence = evidence.GetValueOrDefault(r.Id) ?? []
@@ -137,6 +137,8 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         if (requirement is null) return NotFound();
         if (!e.Applies(requirement))
             return BadRequest(new { message = $"L'exigence {requirement.Code} ne s'applique pas à une {e.EntityCategory.ToLower()}." });
+        if (requirement.Retired)
+            return BadRequest(new { message = $"L'exigence {requirement.Code} n'est plus dans le référentiel en vigueur." });
         if (!dto.NotApplicable && dto.Score is not (null or >= 0 and <= Scoring.Max))
             return BadRequest(new { message = $"Le score va de 0 à {Scoring.Max}." });
 
@@ -163,10 +165,14 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
 
         var actions = await GapActionsAsync(id);
         var global = Scoring.Percent(items.Select(i => i.Score));
+        // NIS-12, NIS-28 : maturité par niveaux quand toutes les exigences évaluées en ont un, sinon par seuils.
+        var maturity = Scoring.MaturityFor(global, items.Select(i => (i.Req.Level, i.Score, i.Na)));
         return Ok(new
         {
             Percent = global,
-            Maturity = global is null ? null : Scoring.MaturityOf(global.Value),
+            maturity.Maturity,
+            MaturityRule = maturity.Rule,
+            maturity.WithoutLevel,
             Applicable = items.Count,
             Answered = items.Count(i => i.Score.HasValue || i.Na),
             NotApplicable = items.Count(i => i.Na),
@@ -240,9 +246,13 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
             .Where(r => r.AssessmentId == id).ToDictionaryAsync(r => r.RequirementId);
         var actions = await GapActionsAsync(id);
         var evidence = await EvidenceAsync(id);
+        var items = await ItemsAsync(e);
+        var maturity = Scoring.MaturityFor(Scoring.Percent(items.Select(i => i.Score)), items.Select(i => (i.Req.Level, i.Score, i.Na)));
         return Ok(new
         {
             e.Reference, e.Title, e.EntityCategory, e.Status, e.ReferentialVersion, e.ValidatedAt, e.NextAssessmentDate,
+            // NIS-17, NIS-28 : la maturité et la règle appliquée (niveaux ou seuils).
+            maturity.Maturity, MaturityRule = maturity.Rule,
             Rows = requirements.OrderBy(r => r.ObjectiveId).ThenBy(r => r.Order).Select(r =>
             {
                 responses.TryGetValue(r.Id, out var resp);
@@ -250,7 +260,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
                 var action = actions.GetValueOrDefault(r.Code);
                 return new
                 {
-                    r.Code, r.ObjectiveId, r.ObjectiveTitle, r.Pillar, r.Theme, Score = score,
+                    r.Code, r.ObjectiveId, r.ObjectiveTitle, r.Pillar, r.Theme, r.Level, Score = score,
                     NotApplicable = resp?.NotApplicable ?? false, Justification = resp?.Justification ?? "",
                     Gap = score is { } s ? Scoring.Gap(s) : (int?)null,
                     Action = action is { Hidden: true } ? HiddenAction : action?.Reference, ActionStatus = action?.Status,
@@ -372,6 +382,8 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         if (requirement is null) return NotFound();
         if (!e.Applies(requirement))
             return BadRequest(new { message = $"L'exigence {requirement.Code} ne s'applique pas à une {e.EntityCategory.ToLower()}." });
+        if (requirement.Retired)
+            return BadRequest(new { message = $"L'exigence {requirement.Code} n'est plus dans le référentiel en vigueur." });
 
         var reference = (dto.Reference ?? "").Trim().ToUpperInvariant();
         var kind = ItemLinks.ByReference(reference);
