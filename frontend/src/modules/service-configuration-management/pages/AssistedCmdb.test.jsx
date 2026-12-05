@@ -132,8 +132,14 @@ it('CMA-04 : la convention de nommage se tient par type ; une description vide l
   render(<MemoryRouter><NamingConventions /></MemoryRouter>)
   const server = await screen.findByLabelText('Description (Serveur)')
   expect(server.value).toBe('SRV-<RÔLE>-<NN>')
+  // Constat 76 : un seul « Enregistrer », qui dit ce qui reste à enregistrer.
+  expect(screen.getAllByRole('button', { name: /^Enregistrer/ })).toHaveLength(1)
+  expect(screen.getByRole('button', { name: 'Enregistrer' }).disabled).toBe(true)
   fireEvent.change(screen.getByLabelText('Exemples (Serveur), un par ligne'), { target: { value: 'SRV-PAIE-01\nSRV-MAIL-02' } })
-  fireEvent.click(screen.getAllByText('Enregistrer')[1])   // Applications d'abord, puis Serveurs
+  expect(screen.getByText('Modifiée, non enregistrée').closest('.card').textContent).toContain('Serveur')
+  expect(screen.getByText('Modifié : Serveur.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications (1)' }))
   await waitFor(() => expect(saveNaming).toHaveBeenCalledWith('Serveur', { description: 'SRV-<RÔLE>-<NN>', examples: ['SRV-PAIE-01', 'SRV-MAIL-02'] }))
-  expect(await screen.findByText('Convention « Serveur » enregistrée.')).toBeTruthy()
+  expect(saveNaming).toHaveBeenCalledTimes(1)
+  expect(await screen.findByText('Convention enregistrée : Serveur.')).toBeTruthy()
 })

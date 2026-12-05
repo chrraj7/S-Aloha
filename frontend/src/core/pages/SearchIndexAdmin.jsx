@@ -22,7 +22,8 @@ export default function SearchIndexAdmin() {
   return (
     <>
       <h1 className="page-title">Index de recherche</h1>
-      <p className="page-sub">Recherche hybride : plein texte PostgreSQL et similarité de sens ({e.model}), fusionnés par rang.</p>
+      {/* Constat 81 : l'introduction en langage d'utilisateur ; le détail technique est dans l'exploitation. */}
+      <p className="page-sub">La recherche trouve à la fois les mots saisis et les textes de même sens (modèle {e.model}) ; les deux listes de résultats sont réunies en une seule.</p>
       {error && <Notice tone="error">{error}</Notice>}
       <div className={'notice ' + (e.reachable ? 'ok' : 'warn')}>
         <div>

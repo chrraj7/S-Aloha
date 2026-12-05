@@ -119,7 +119,7 @@ vise l'autre (CMA-05).
 | Fiche CI | Encadré « Propositions » quand il en reste d'ouvertes ; une fusion ou une relation y cite l'autre CI, se rejette, et se décide dans la file | ✅ |
 | Sas de staging, liste et fiche d'un actif | Dans la liste, la proposition ouverte de chaque actif (« Assisté », jamais un CI hors de portée) ; sur la fiche, proposition de CI candidat ou de type (CMA-08), avec son motif : « Rapprocher de … » ou « Créer en … » (formulaire prérempli), ou la rejeter ; la décision reste celle du rapprochement | ✅ |
 | Paramétrage › Découverte, tâche de scan | Option « Analyser avec la CMDB assistée » (CMA-08), visible quand la CMDB assistée est activée et l'aide au sas réglée (CMA-12) | ✅ |
-| Paramétrage › Convention de nommage | Description et exemples par type de CI (CMA-04) | ✅ |
+| Paramétrage › Convention de nommage | Description et exemples par type de CI (CMA-04) ; un seul « Enregistrer les modifications », les types modifiés signalés (« Modifiée, non enregistrée ») | ✅ |
 | Administration › Fonctionnalités optionnelles › CMDB assistée | Réglages (CMA-12), mesure (CMA-10) | ✅ (la CMDB assistée activée ; mesure sur 30 ou 90 jours, par tâche : parts décidées, en attente, réponses non conformes, appel moyen ; durée des analyses) |
 
 ## 5. API

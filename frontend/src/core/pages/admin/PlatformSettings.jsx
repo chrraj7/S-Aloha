@@ -118,7 +118,7 @@ export default function PlatformSettings() {
   return (
     <>
       <h1 className="page-title">Messagerie et stockage</h1>
-      <p className="page-sub">Les secrets sont chiffrés par le coffre (clé <code>Discovery:VaultKey</code>) et ne sont jamais réaffichés ; chaque modification est tracée au journal d’audit. Les essais utilisent les réglages enregistrés.</p>
+      <p className="page-sub">Les mots de passe et les clés sont chiffrés dès l’enregistrement et ne sont jamais réaffichés ; chaque modification est tracée au journal d’audit. Les essais utilisent les réglages enregistrés.</p>
       <MailCard />
       <StorageCard />
     </>

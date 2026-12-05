@@ -82,3 +82,11 @@ it('TRI-06 : l’état de l’index des incidents ouverts du tri s’affiche, co
   render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
   expect(await screen.findByText(/pas encore construit/)).toBeTruthy()
 })
+
+it('constat 82 : chaque carte renvoie à la page Santé', async () => {
+  render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
+  await screen.findByRole('heading', { name: /Tri assisté des tickets/ })
+  const link = within(card('Tri assisté des tickets')).getByRole('link', { name: 'Voir la santé' })
+  expect(link.getAttribute('href')).toBe('/admin/health')
+})
+
