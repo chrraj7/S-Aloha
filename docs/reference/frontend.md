@@ -349,6 +349,7 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 | | Inventaire : portefeuille applicatif et actifs matériels, export CSV, impression ; tuiles de synthèse en boutons à bascule qui ouvrent la liste filtrée (applications à compléter, actifs, fin de support dépassée, garantie expirée) ; « Gouvernance incomplète » écrit dans la ligne, pas seulement sa couleur | Tous | CFG-39 | ✅ |
 | | Sas de staging : tuiles-filtres (à traiter, en conflit, inconnus, rapprochés, ignorés, relations proposées), vue filtrée et paginée par l'API (25 lignes, adresse `?view=&page=`), lignes en liens, proposition de la CMDB assistée dans la ligne, décisions par lot (« Rapprocher les correspondances sûres » : rapprochements à 100 % ; « Ignorer la sélection », confirmé) avec progression ; fiche d'un actif avec « Actif suivant → » et la décision à côté de ses preuves (rapprocher du CI proposé, créer le CI pré-rempli, rapprocher d'un autre CI, ignorer, rétablir), la comparaison découvert / CMDB, et ce que la découverte a vu (bannières, interfaces, services, ports en écoute, logiciels filtrables) ; vue Relations proposées (« Héberge », « Se connecte à » : accepter une fois les deux actifs rapprochés, ou écarter) | Manager, Admin | CFG-40 à CFG-42, CFG-49 à CFG-56 | ✅ |
 | | CI à vérifier : listes de la console (Mon travail pour le propriétaire, Relances pour le gestionnaire) | Tous (propriétaires), Manager | CFG-15 | ✅ |
+| | Agents d'inventaire à suivre : liste de la console (Relances : silencieux depuis plus de 30 jours, ou d'une version antérieure à l'API), vers l'onglet « Agents d'inventaire » | Manager | CFG-62 | ✅ |
 | [Niveaux de service](processus/gestion-des-niveaux-de-service.md) | Catalogue des services | Tous | SLM-01 | ✅ |
 | | Accords (SLA) | Tous | SLM-02 | ✅ |
 | | Respect des SLA (tableau mensuel) : tableau de bord, onglet Conformité, « Respect des SLA, par service » ; disponibilité sur la fiche du SLA | Tous | SLM-20, SLM-21 | ✅ |
@@ -430,8 +431,9 @@ Le **catalogue des services** reste dans la pratique Niveaux de service : c'est 
 la pratique, consulté par tous, pas un réglage.
 
 L'onglet du coffre de « Découverte du réseau » reste réservé à l'Admin, comme « Référentiel
-NIS 2 ». L'agent d'inventaire (F13 phase 4) y ajoutera un onglet « Agents d'inventaire »,
-sans entrée nouvelle.
+NIS 2 ». L'onglet « Agents d'inventaire » (gestionnaires et Admin, CFG-58 à CFG-62) y crée les jetons
+d'enrôlement (affichés une seule fois), suit et révoque les agents, règle la fréquence d'envoi
+de chaque périmètre, sans entrée nouvelle.
 ### Administration
 
 Section de l'espace Réglages, réservée à l'**Admin**. Ses entrées sont rangées sous trois

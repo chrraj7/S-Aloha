@@ -19,7 +19,7 @@
 | [Gestion des incidents](gestion-des-incidents.md) | INC | 32 | 0 | 0 | 0 |
 | [Gestion des demandes de service](gestion-des-demandes.md) | REQ | 22 | 0 | 0 | 0 |
 | [Habilitation des changements](habilitation-des-changements.md) | CHG | 27 | 0 | 0 | 0 |
-| [Gestion de la configuration](gestion-de-la-configuration.md) | CFG | 39 | 0 | 0 | 7 |
+| [Gestion de la configuration](gestion-de-la-configuration.md) | CFG | 44 | 0 | 0 | 2 |
 | [Gestion des niveaux de service](gestion-des-niveaux-de-service.md) | SLM | 17 | 0 | 0 | 0 |
 | [Gestion des connaissances](gestion-des-connaissances.md) | KB | 16 | 0 | 0 | 0 |
 | [Amélioration continue](amelioration-continue.md) | CSI | 16 | 0 | 0 | 0 |
@@ -34,7 +34,7 @@
 | [Tri assisté des tickets](../tri-assiste-des-tickets.md) | TRI | 15 | 0 | 0 | 0 |
 | [CMDB assistée](../cmdb-assistee.md) | CMA | 13 | 0 | 0 | 0 |
 | [Serveur MCP](../serveur-mcp.md) | MCP | 9 | 0 | 0 | 0 |
-| **Total** | | **448** | **0** | **0** | **8** |
+| **Total** | | **453** | **0** | **0** | **3** |
 
 *Comptes au 2026-12-05 (main `4f880e5`), sur les tableaux de règles (hors indicateurs du § 8
 des pratiques ; les règles REP du [reporting](../reporting.md) qui les affichent sont comptées).
@@ -55,7 +55,8 @@ preuves NIS 2 de la découverte (CFG-58 à CFG-64, NIS-25 ; F13 phase 4). Le 202
 abandonné (ses 15 règles retirées, [ADR-0025](../../decisions/adr-0025-referentiels-de-conformite-importes.md)
 rejeté) au profit du référentiel NIS 2 configurable, NIS-26 à NIS-28 en lot 3
 ([ADR-0028](../../decisions/adr-0028-referentiel-nis2-configurable.md)), faites le même jour (#507) ; l'agent est confirmé, sur le réseau
-de l'organisation seulement ([ADR-0026](../../decisions/adr-0026-agent-d-inventaire-nomade.md)).*
+de l'organisation seulement ([ADR-0026](../../decisions/adr-0026-agent-d-inventaire-nomade.md)), et son API (CFG-58 à CFG-62) faite le
+même jour (#509) ; restent l'exécutable et sa distribution (CFG-63, CFG-64) et NIS-25.*
 
 ## Interface et navigation
 

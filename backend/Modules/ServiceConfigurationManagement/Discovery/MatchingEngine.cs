@@ -15,7 +15,11 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
     public const int AutoThreshold = 80;
 
     public record Match(ConfigurationItem? Ci, int Score, string Rule, string Action, string? Conflict);
-    public record IngestResult(int Seen, int Added, int AutoReconciled, int Conflicts);
+    public record IngestResult(int Seen, int Added, int AutoReconciled, int Conflicts)
+    {
+        /// <summary>Actifs du sas créés ou mis à jour (l'agent d'inventaire retient le sien, CFG-60).</summary>
+        public IReadOnlyList<DiscoveredAsset> Assets { get; init; } = [];
+    }
 
     private bool AutoReconcile => config.GetValue("Discovery:AutoReconcile", true);
 
@@ -71,9 +75,16 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
     /// Entrée des observations d'une tâche dans le sas : un équipement déjà présent (même série,
     /// même MAC, même nom, ou même IP sans indice contraire) est mis à jour, pas dupliqué.
     /// </summary>
-    public async Task<IngestResult> IngestAsync(DiscoveryJob job, IEnumerable<Observation> observations, CancellationToken ct = default)
+    public Task<IngestResult> IngestAsync(DiscoveryJob job, IEnumerable<Observation> observations, CancellationToken ct = default) =>
+        IngestAsync(job.PerimeterId, job.Id, observations, ct);
+
+    /// <summary>
+    /// Fait entrer des observations au sas d'un périmètre : celles d'une tâche de scan, ou le
+    /// rapport d'un agent d'inventaire, sans tâche (CFG-60).
+    /// </summary>
+    public async Task<IngestResult> IngestAsync(int perimeterId, int? jobId, IEnumerable<Observation> observations, CancellationToken ct = default)
     {
-        var staged = await db.Set<DiscoveredAsset>().Where(x => x.PerimeterId == job.PerimeterId).ToListAsync(ct);
+        var staged = await db.Set<DiscoveredAsset>().Where(x => x.PerimeterId == perimeterId).ToListAsync(ct);
         int seen = 0, added = 0, auto = 0, conflicts = 0;
         var touched = new HashSet<DiscoveredAsset>();
         var hosted = new List<(DiscoveredAsset Asset, string Host, string? Reason)>();
@@ -91,12 +102,12 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
             var asset = FindStaged(staged, o);
             if (asset is null)
             {
-                asset = new DiscoveredAsset { PerimeterId = job.PerimeterId, FirstSeenAt = DateTime.UtcNow };
+                asset = new DiscoveredAsset { PerimeterId = perimeterId, FirstSeenAt = DateTime.UtcNow };
                 db.Set<DiscoveredAsset>().Add(asset);
                 staged.Add(asset);
                 added++;
             }
-            Merge(asset, o, job.Id);
+            Merge(asset, o, jobId);
             touched.Add(asset);
             if (o.Software is not null) await ReplaceSoftwareAsync(asset, o.Software, ct);
             if (o.HostedBy is { } host) hosted.Add((asset, host.Trim().ToLowerInvariant(), o.HostedReason));
@@ -133,9 +144,9 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
             auto++;
         }
         await db.SaveChangesAsync(ct);
-        if (hosted.Count > 0) await ProposeHostingAsync(job, touched, hosted, ct);
-        if (flows.Count > 0) await ProposeFlowsAsync(job, flows, ct);
-        return new IngestResult(seen, added, auto, conflicts);
+        if (hosted.Count > 0) await ProposeHostingAsync(perimeterId, touched, hosted, ct);
+        if (flows.Count > 0) await ProposeFlowsAsync(perimeterId, flows, ct);
+        return new IngestResult(seen, added, auto, conflicts) { Assets = touched.ToList() };
     }
 
     /// <summary>
@@ -143,7 +154,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
     /// même tâche (nom d'hôte ou adresse IP). Une proposition existante est seulement revue ;
     /// écartée, elle n'est pas reproposée.
     /// </summary>
-    private async Task ProposeHostingAsync(DiscoveryJob job, HashSet<DiscoveredAsset> touched,
+    private async Task ProposeHostingAsync(int perimeterId, HashSet<DiscoveredAsset> touched,
         List<(DiscoveredAsset Asset, string Host, string? Reason)> hosted, CancellationToken ct)
     {
         DiscoveredAsset? HostOf(string host) => touched.FirstOrDefault(a => a.Hostname == host || a.IpAddress == host
@@ -157,7 +168,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
             if (current is not null) { current.LastSeenAt = DateTime.UtcNow; continue; }
             var proposal = new RelationProposal
             {
-                PerimeterId = job.PerimeterId, SourceAssetId = server.Id, TargetAssetId = machine.Id, Type = "Héberge",
+                PerimeterId = perimeterId, SourceAssetId = server.Id, TargetAssetId = machine.Id, Type = "Héberge",
                 Reason = Truncated(reason ?? $"{host} héberge {machine.Hostname ?? machine.IpAddress}", 300)
             };
             db.RelationProposals.Add(proposal);
@@ -170,11 +181,11 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
     /// CFG-56 : « client Se connecte à serveur » pour chaque connexion établie vers (ou depuis)
     /// une adresse IP d'un autre actif du sas du même périmètre. Le motif réunit les ports vus.
     /// </summary>
-    private async Task ProposeFlowsAsync(DiscoveryJob job, List<(DiscoveredAsset Asset, IReadOnlyList<Flow> Flows, string Source)> seen,
+    private async Task ProposeFlowsAsync(int perimeterId, List<(DiscoveredAsset Asset, IReadOnlyList<Flow> Flows, string Source)> seen,
         CancellationToken ct)
     {
         var peers = seen.SelectMany(s => s.Flows.Select(f => f.PeerIp)).Distinct().ToList();
-        var byIp = (await db.Set<DiscoveredAsset>().Where(a => a.PerimeterId == job.PerimeterId && a.IpAddress != null && peers.Contains(a.IpAddress))
+        var byIp = (await db.Set<DiscoveredAsset>().Where(a => a.PerimeterId == perimeterId && a.IpAddress != null && peers.Contains(a.IpAddress))
             .ToListAsync(ct)).GroupBy(a => a.IpAddress!).ToDictionary(g => g.Key, g => g.First());
         var ids = seen.Select(s => s.Asset.Id).ToList();
         var existing = await db.RelationProposals
@@ -194,7 +205,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
                 }
                 var proposal = new RelationProposal
                 {
-                    PerimeterId = job.PerimeterId, SourceAssetId = from.Id, TargetAssetId = to.Id, Type = "Se connecte à",
+                    PerimeterId = perimeterId, SourceAssetId = from.Id, TargetAssetId = to.Id, Type = "Se connecte à",
                     Reason = Truncated($"{(source == "Ssh" ? "SSH" : source)} : connexion établie de {from.Hostname ?? from.IpAddress} vers {to.Hostname ?? to.IpAddress}, {port}", 300)
                 };
                 db.RelationProposals.Add(proposal);
@@ -242,7 +253,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
     }
 
     /// <summary>Fusion d'une observation : la plus précise l'emporte (annuaire et SNMP avant le balayage pour le système).</summary>
-    private static void Merge(DiscoveredAsset a, Observation o, int jobId)
+    private static void Merge(DiscoveredAsset a, Observation o, int? jobId)
     {
         a.IpAddress = o.IpAddress ?? a.IpAddress;
         a.MacAddress = o.MacAddress ?? a.MacAddress;
@@ -265,7 +276,8 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
         var sources = a.Sources.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
         if (!sources.Contains(o.Source)) sources.Add(o.Source);
         a.Sources = string.Join(",", sources);
-        a.JobId = jobId;
+        // Un rapport d'agent, sans tâche, garde la dernière tâche qui a vu l'actif.
+        a.JobId = jobId ?? a.JobId;
         a.LastSeenAt = DateTime.UtcNow;
         Truncate(a);
     }

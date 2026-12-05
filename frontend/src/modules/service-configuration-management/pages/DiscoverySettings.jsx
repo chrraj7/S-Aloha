@@ -11,6 +11,7 @@ import Notice from '../../../core/components/Notice'
 import { confirmAction } from '../../../core/components/ConfirmDialog'
 import Tabs, { useTabs } from '../../../core/components/Tabs'
 import Loading from '../../../core/components/Loading'
+import CopyButton from '../../../core/components/CopyButton'
 
 const SSH_HELP = 'Inventaire en lecture seule, sans sudo : système, constructeur, logiciels installés, services actifs, ports en écoute, connexions établies (flux proposés). '
   + 'La clé d’hôte est retenue au premier contact ; si elle change, l’hôte est refusé jusqu’à acceptation par l’Admin.'
@@ -439,6 +440,115 @@ function SshHostKeys({ isAdmin }) {
   )
 }
 
+const VALIDITY = [1, 7, 30, 90]
+
+/**
+ * Agents d'inventaire (CFG-58 à CFG-62, ADR-0026) : jetons d'enrôlement, affichés une seule fois ;
+ * agents des périmètres gérés, avec leur actif du sas et leur motif de relance ; fréquence
+ * d'envoi de chaque périmètre. L'agent joint S-Aloha depuis le réseau de l'organisation.
+ */
+function Agents() {
+  const fid = useId()
+  const perimeters = usePerimeters().filter(p => ['Admin', 'Manager'].includes(p.role))
+  const [data, setData] = useState(null)
+  const [tokens, setTokens] = useState(null)
+  const [error, setError] = useState('')
+  const [form, setForm] = useState({ name: '', validityDays: 7, maxUses: 100 })
+  const [perimeterId, setPerimeterId] = useState(null)
+  const [secret, setSecret] = useState(null)
+  const load = () => Promise.all([api.discovery.agents.list(), api.discovery.agents.tokens()])
+    .then(([d, t]) => { setData(d); setTokens(t) }).catch(e => setError(e.message))
+  useEffect(() => { load() }, [])
+  const run = p => { setError(''); return p.then(load).catch(e => setError(e.message)) }
+  const create = () => run(api.discovery.agents.createToken({ ...form, perimeterId: perimeterId ?? perimeters[0]?.id })
+    .then(r => { setSecret(r.token); setForm(f => ({ ...f, name: '' })) }))
+  const revokeToken = t => confirmAction({ title: `Révoquer le jeton « ${t.name} » ?`, body: 'Plus aucun poste ne pourra s’enrôler avec ; les agents déjà enrôlés continuent.', confirmLabel: 'Révoquer', danger: true })
+    .then(ok => ok && run(api.discovery.agents.revokeToken(t.id)))
+  const revoke = a => confirmAction({ title: `Révoquer l’agent de ${a.hostname} ?`, body: 'Son prochain rapport sera refusé ; son actif reste au sas. Le poste devra être réenrôlé.', confirmLabel: 'Révoquer', danger: true })
+    .then(ok => ok && run(api.discovery.agents.revoke(a.id)))
+  const saveInterval = (p, hours) => run(api.discovery.agents.setInterval(p.id, Number(hours)))
+  if (!data || !tokens) return error ? <Notice tone="error">{error}</Notice> : <Loading />
+  const many = data.perimeters.length > 1
+  return (
+    <>
+      <p className="muted small" style={{ marginBottom: 12 }}>
+        Pour les postes que la découverte n’interroge pas (pare-feu entrant, ni compte WinRM ni compte SSH) : l’agent, installé en service sur le
+        poste, envoie son inventaire au sas de staging. Il joint S-Aloha depuis le réseau de l’organisation, sur site ou par son VPN ; rien
+        n’est exposé sur Internet. Il s’enrôle une fois avec un jeton du périmètre, puis rapporte avec sa propre identité.
+      </p>
+      {error && <Notice tone="error">{error}</Notice>}
+
+      <h3 style={{ margin: '8px 0' }}>Jetons d’enrôlement</h3>
+      <div className="setup-form" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+        <div className="field"><label htmlFor={fid + '-n'}>Nom du jeton</label>
+          <input id={fid + '-n'} value={form.name} maxLength={100} placeholder="Ex. : postes du siège" onChange={e => setForm({ ...form, name: e.target.value })} /></div>
+        <div className="field"><label htmlFor={fid + '-v'}>Validité</label>
+          <select id={fid + '-v'} value={form.validityDays} onChange={e => setForm({ ...form, validityDays: Number(e.target.value) })}>
+            {VALIDITY.map(d => <option key={d} value={d}>{d} jour{d > 1 ? 's' : ''}</option>)}</select></div>
+        <div className="field"><label htmlFor={fid + '-u'}>Enrôlements permis</label>
+          <input id={fid + '-u'} type="number" min={1} max={10000} value={form.maxUses} onChange={e => setForm({ ...form, maxUses: Number(e.target.value) })} /></div>
+        <PerimeterSelect perimeters={perimeters} value={perimeterId} onChange={setPerimeterId} required />
+        <button className="btn" onClick={create} disabled={!form.name.trim() || (perimeters.length > 1 && !perimeterId)}>Créer un jeton</button>
+      </div>
+      {secret && <div className="notice warn" role="alert" style={{ marginTop: 8 }}>
+        <b>Copiez ce jeton maintenant : il ne sera plus affiché.</b> Il sert à l’installation de l’agent, puis s’efface du poste.<br />
+        <code data-testid="agent-token">{secret}</code> <CopyButton text={secret} label="Copier le jeton" />{' '}
+        <button className="btn ghost small" onClick={() => setSecret(null)}>J’ai copié le jeton</button>
+      </div>}
+      <div className="table-scroll" style={{ marginTop: 8 }}>
+        <table className="compact">
+          <thead><tr><th>Jeton</th>{many && <th>Périmètre</th>}<th>Expire le</th><th>Enrôlements</th><th>État</th><th></th></tr></thead>
+          <tbody>
+            {tokens.map(t => (
+              <tr key={t.id}>
+                <td><b>{t.name}</b><div className="small muted">{t.createdBy}</div></td>
+                {many && <td className="small">{perimeterName(perimeters, t.perimeterId)}</td>}
+                <td className="small">{dateTimeFr(t.expiresAt)}</td>
+                <td className="small">{t.uses} / {t.maxUses}</td>
+                <td><span className={'badge ' + (t.state === 'Actif' ? 't-done' : 't-closed')}>{t.state}</span></td>
+                <td className="row-actions">{t.state !== 'Révoqué' && <button className="btn ghost small" onClick={() => revokeToken(t)}>Révoquer</button>}</td>
+              </tr>))}
+            {tokens.length === 0 && <tr><td colSpan={many ? 6 : 5} className="muted">Aucun jeton.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style={{ margin: '16px 0 8px' }}>Agents</h3>
+      <div className="table-scroll">
+        <table className="compact">
+          <thead><tr><th>Poste</th>{many && <th>Périmètre</th>}<th>Version</th><th>Dernier rapport</th><th>Actif du sas</th><th>Suivi</th><th></th></tr></thead>
+          <tbody>
+            {data.agents.map(a => (
+              <tr key={a.id}>
+                <td><b>{a.hostname}</b><div className="small muted">{a.operatingSystem}</div></td>
+                {many && <td className="small">{perimeterName(perimeters, a.perimeterId)}</td>}
+                <td className="small">{a.agentVersion ?? '—'}</td>
+                <td className="small">{a.lastReportAt ? dateTimeFr(a.lastReportAt) : <span className="muted">aucun</span>}</td>
+                <td className="small">{a.asset ? <Link to={`/configuration/staging/${a.asset.id}`}>{a.asset.hostname ?? a.asset.ipAddress}</Link> : '—'}
+                  {a.asset && <div className="muted">{a.asset.status}</div>}</td>
+                <td>{a.revokedAt ? <span className="badge t-closed">Révoqué</span>
+                  : a.followUp ? <span className="badge t-wait" title={a.followUp}>À suivre</span> : <span className="badge t-done">Actif</span>}
+                  {!a.revokedAt && a.followUp && <div className="small">{a.followUp}</div>}</td>
+                <td className="row-actions">{!a.revokedAt && <button className="btn ghost small" onClick={() => revoke(a)}>Révoquer</button>}</td>
+              </tr>))}
+            {data.agents.length === 0 && <tr><td colSpan={many ? 7 : 6} className="muted">Aucun agent enrôlé.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style={{ margin: '16px 0 8px' }}>Fréquence d’envoi</h3>
+      <p className="muted small">L’agent envoie au démarrage du poste, puis à cet intervalle (1 à 168 heures) ; S-Aloha {data.apiVersion && `${data.apiVersion} `}signale
+        les agents d’une version antérieure.</p>
+      {data.perimeters.map(p => (
+        <div key={p.id} className="field" style={{ maxWidth: 320 }}>
+          <label htmlFor={`${fid}-i${p.id}`}>{many ? p.name : 'Intervalle'} (heures)</label>
+          <input id={`${fid}-i${p.id}`} type="number" min={1} max={168} defaultValue={p.intervalHours}
+            onBlur={e => Number(e.target.value) !== p.intervalHours && saveInterval(p, e.target.value)} />
+        </div>))}
+    </>
+  )
+}
+
 const IEEE_OUI_URL = 'https://standards-oui.ieee.org/oui/oui.csv'
 
 /**
@@ -510,6 +620,7 @@ export default function DiscoverySettings() {
     isAdmin && { id: 'credentials', label: 'Identifiants (coffre)' },
     { id: 'eol', label: 'Fins de support' },
     { id: 'ssh', label: 'Clés et certificats' },
+    (isAdmin || canEditEol) && { id: 'agents', label: 'Agents d’inventaire' },
     { id: 'oui', label: 'Constructeurs (OUI)' },
   ].filter(Boolean)
   const tab = tabs.find(t => t.id === params.get('tab')) ?? tabs[0]
@@ -527,6 +638,7 @@ export default function DiscoverySettings() {
         {tab.id === 'credentials' && <Credentials />}
         {tab.id === 'eol' && <EndOfLife canEdit={canEditEol} />}
         {tab.id === 'ssh' && <SshHostKeys isAdmin={isAdmin} />}
+        {tab.id === 'agents' && <Agents />}
         {tab.id === 'oui' && <MacVendors isAdmin={isAdmin} />}
       </div>
     </>

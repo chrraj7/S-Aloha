@@ -21,6 +21,8 @@ public class Perimeter
     [MaxLength(100)] public string CreatedBy { get; set; } = "";
     public DateTime? DeletedAt { get; set; }
     [MaxLength(100)] public string? DeletedBy { get; set; }
+    /// <summary>CFG-61 : intervalle d'envoi des agents d'inventaire du périmètre, 1 à 168 heures.</summary>
+    public int AgentIntervalHours { get; set; } = 24;
 }
 
 /// <summary>
