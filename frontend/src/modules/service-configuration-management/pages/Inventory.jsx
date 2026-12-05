@@ -27,13 +27,15 @@ function Applications({ rows }) {
           {rows.map(a => (
             <tr key={a.id} className={a.governed ? undefined : 'warn-row'}>
               <td className="mono">{a.appCode ?? '—'}</td>
-              <td><Link to={'/configuration/' + a.id}><b>{a.reference}</b> {a.title}</Link><div className="muted small">{a.status} · {a.environment}</div></td>
+              <td><Link to={'/configuration/' + a.id}><b>{a.reference}</b> {a.title}</Link><div className="muted small">{a.status} · {a.environment}</div>
+                {/* Constat 30 : écrit, pas seulement la couleur de la ligne (WCAG 1.4.1). */}
+                {!a.governed && <span className="badge t-wait">Gouvernance incomplète</span>}</td>
               <td>{a.businessUnit ?? '—'}</td>
               <td>{a.businessOwnerDisplayName ?? '—'}</td>
               <td>{a.technicalOwnerDisplayName ?? '—'}</td>
               <td>{a.criticality ? <span className={'badge crit-' + CRITICALITIES.indexOf(a.criticality)}>{a.criticality}</span> : '—'}</td>
               <td>{a.appLifecycle ?? '—'}</td>
-              <td className="mono">{a.rtoHours ?? '—'} h / {a.rpoHours ?? '—'} h</td>
+              <td className="mono nowrap">{a.rtoHours ?? '—'} h / {a.rpoHours ?? '—'} h</td>
               <td>{yes(a.gdprSensitive)}</td>
               <td>{yes(a.nis2Scope)}</td>
             </tr>
@@ -110,6 +112,15 @@ export default function Inventory() {
           h.operatingSystem, date(h.purchaseDate), date(h.warrantyExpiry), h.warranty, date(h.supportDate), h.supportState, h.supportSource]) }])
 
   const s = data?.summary
+  // Constat 31 : une tuile ouvre la liste qu'elle compte, filtre posé ; recliquée, elle l'ôte.
+  const pick = (tabId, filter) => ({
+    pressed: tab.id === tabId && only === filter,
+    onSelect: () => {
+      const again = tab.id === tabId && only === filter
+      setParams(tabId === 'applications' ? {} : { tab: tabId }, { replace: true })
+      setOnly(again ? '' : filter)
+    },
+  })
   return (
     <>
       <h1 className="page-title">Inventaire</h1>
@@ -117,14 +128,15 @@ export default function Inventory() {
       {error && <Notice tone="error">{error}</Notice>}
       {s && (
         <div className="kpi-row">
-          <Kpi value={s.applications} label="Applications"
+          <Kpi value={s.applications} label="Applications" {...pick('applications', s.applications - s.governed > 0 ? 'ungoverned' : '')}
             sub={s.applications ? `${pct(s.governed, s.applications)} % avec leur gouvernance complète` : null}
             alert={s.applications - s.governed > 0 ? `${s.applications - s.governed} à compléter` : null} />
-          <Kpi value={s.hardware} label="Actifs matériels"
+          <Kpi value={s.hardware} label="Actifs matériels" {...pick('hardware', '')}
             sub={s.missingSerial ? `${s.missingSerial} équipement(s) sans numéro de série` : null} />
           <Kpi value={s.supportPassed} label="Fin de support dépassée" alert={s.supportPassed > 0 ? 'À remplacer ou isoler' : null}
+            {...pick('hardware', 'Fin de support dépassée')}
             sub={s.supportNear ? `${s.supportNear} dans les 6 mois` : null} />
-          <Kpi value={s.warrantyExpired} label="Garantie expirée" />
+          <Kpi value={s.warrantyExpired} label="Garantie expirée" {...pick('hardware', 'Expirée')} />
         </div>
       )}
 

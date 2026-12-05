@@ -244,9 +244,18 @@ export function HBars({ title, data, empty = 'Aucune donnée sur la période.', 
  * et chiffre rouges, et la mention écrite de l'alerte (la couleur n'est
  * jamais le seul repère).
  */
-export function Kpi({ value, label, sub, alert, suffix = '' }) {
+export function Kpi({ value, label, sub, alert, suffix = '', onSelect, pressed }) {
+  const className = `kpi${alert ? ' alert' : ''}${value == null ? ' empty' : ''}`
+  // Une tuile qui filtre (constat 31) est un bouton à bascule ; son contenu reste du texte en ligne.
+  if (onSelect) return (
+    <button type="button" className={className + ' kpi-filter'} aria-pressed={!!pressed} onClick={onSelect}>
+      <span className="l">{label}</span>
+      <span className="n">{value ?? '—'}{value != null && <small>{suffix}</small>}</span>
+      {alert && <span className="kpi-alert">{alert}</span>}
+      {sub && <span className="kpi-sub">{sub}</span>}
+    </button>)
   return (
-    <div className={`kpi${alert ? ' alert' : ''}${value == null ? ' empty' : ''}`}>
+    <div className={className}>
       <div className="l">{label}</div>
       <div className="n">{value ?? '—'}{value != null && <small>{suffix}</small>}</div>
       {alert && <div className="kpi-alert">{alert}</div>}
