@@ -2,9 +2,10 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import { HBars, Kpi, Tolerance } from './charts'
 import { date, dateTime, fmt } from './exportCsv'
+import { dayMonthFr } from '../../fields'
 
 const DAY = 86400000
-const short = (d) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })
+const short = dayMonthFr
 const RISK_TONE = (score) => score >= 15 ? 't-bad' : score >= 8 ? 't-wait' : 't-done'
 
 /** Calendrier simplifié des changements à venir (REP-33) : une barre par changement sur 30 jours. */

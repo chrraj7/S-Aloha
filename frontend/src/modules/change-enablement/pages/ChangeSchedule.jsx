@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../../api'
 import useManagesPerimeter from '../../../core/useManagesPerimeter'
 import StatusBadge from '../../../core/components/StatusBadge'
-import { dateTimeFr } from '../../../core/fields'
+import { dateTimeFr, longDateFr } from '../../../core/fields'
 import { changeStatuses } from '../config'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
@@ -33,7 +33,7 @@ export function Freezes({ onChanged }) {
   if (!manager && items.length === 0) return null
   return (
     <div className="card" style={{ marginBottom: 14, borderLeft: '4px solid var(--danger)' }}>
-      <h3 style={{ color: 'var(--navy)', marginBottom: 6 }}>Périodes de gel</h3>
+      <h3 className="card-title tight">Périodes de gel</h3>
       <p className="muted small" style={{ marginBottom: 8 }}>Aucun changement ne s'y planifie, sauf urgent.</p>
       {items.length === 0 && <p className="muted small">Aucune période de gel à venir.</p>}
       {items.map(x => (
@@ -58,7 +58,7 @@ export function Freezes({ onChanged }) {
 const WEEKS = 5
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x }
 const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const longDay = d => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+const longDay = longDateFr
 const overlaps = (aStart, aEnd, bStart, bEnd) => aStart < bEnd && bStart < aEnd
 /** Fin d'un créneau : la fin planifiée, sinon le début (un instant). */
 const endOf = c => new Date(c.plannedEnd ?? c.plannedStart).getTime() + (c.plannedEnd ? 0 : 1)

@@ -26,7 +26,7 @@ function Relations({ ci, onChanged }) {
   ]
   return (
     <div className="card">
-      <h3 style={{ color: 'var(--navy)', marginBottom: 10 }}>Relations ({rows.length})</h3>
+      <h3 className="card-title">Relations ({rows.length})</h3>
       {error && <Notice tone="error">{error}</Notice>}
       {rows.length > 0 && (
         <table style={{ marginBottom: 12 }}>
@@ -58,7 +58,7 @@ function Relations({ ci, onChanged }) {
 function ImpactList({ title, hint, nodes }) {
   return (
     <div>
-      <h4 style={{ color: 'var(--navy)', marginBottom: 2 }}>{title} ({nodes.length})</h4>
+      <h4 className="subsection-title">{title} ({nodes.length})</h4>
       <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)', marginBottom: 8 }}>{hint}</p>
       {nodes.length === 0 && <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>Aucun.</p>}
       {nodes.map(n => (
@@ -78,7 +78,7 @@ function Impact({ ci }) {
   useEffect(() => { api.configurationItems.impact(ci.id).then(setImpact).catch(e => setError(e.message)) }, [ci])
   return (
     <div className="card" style={{ marginTop: 16 }}>
-      <h3 style={{ color: 'var(--navy)', marginBottom: 10 }}>Impact</h3>
+      <h3 className="card-title">Impact</h3>
       {error && <Notice tone="error">{error}</Notice>}
       {impact && (
         <>
@@ -97,7 +97,7 @@ function Impact({ ci }) {
 export function ServicesTouched({ services }) {
   return (
     <div style={{ marginTop: 12 }}>
-      <h4 style={{ color: 'var(--navy)', marginBottom: 2 }}>Services touchés ({services.length})</h4>
+      <h4 className="subsection-title">Services touchés ({services.length})</h4>
       <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)', marginBottom: 8 }}>
         Services supportés par ce CI ou par un CI en aval (liens CI ↔ service, onglet Liens).</p>
       {services.length === 0 && <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>Aucun.</p>}
@@ -159,7 +159,7 @@ export function Verification({ ci, onSaved }) {
     .then(() => { setMsg({ ok: true, text: 'Fiche attestée exacte.' }); onSaved() }).catch(e => setMsg({ ok: false, text: e.message }))
   return (
     <div className="card" style={{ marginTop: 16 }}>
-      <h3 style={{ color: 'var(--navy)', marginBottom: 6 }}>Vérification</h3>
+      <h3 className="card-title tight">Vérification</h3>
       <Notice msg={msg} />
       <p style={{ fontSize: 13, marginBottom: 10 }}>
         {ci.lastVerifiedAt ? `Vérifiée le ${dateFr(ci.lastVerifiedAt)} par ${ci.lastVerifiedBy}.` : 'Jamais vérifiée.'}

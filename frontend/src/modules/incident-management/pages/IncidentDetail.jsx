@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, getUser } from '../../../api'
-import { dateTimeFr } from '../../../core/fields'
+import { dateTimeFr, timeFr } from '../../../core/fields'
 import { nextDue } from '../../regulatory-notifications/config'
 import RecordDetail from '../../../core/components/RecordDetail'
 import SimilarCases from '../../../core/components/SimilarCases'
@@ -24,7 +24,7 @@ const BASIS = { ci: 'reliés à un même CI', sens: 'aux descriptions proches' }
 const since = d => {
   const t = new Date(d)
   return t.toDateString() === new Date().toDateString()
-    ? t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : dateTimeFr(d)
+    ? timeFr(t) : dateTimeFr(d)
 }
 
 /**
@@ -80,7 +80,7 @@ export function OpenProblem({ incident }) {
   }
   return (
     <div className="card" style={{ marginTop: 16 }}>
-      <h3 style={{ color: 'var(--navy)', marginBottom: 4 }}>Cause sous-jacente</h3>
+      <h3 className="card-title tight">Cause sous-jacente</h3>
       <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 10 }}>
         Incident récurrent ou cause inconnue : ouvrir un problème pour en rechercher la cause racine.</p>
       {error && <Notice tone="error">{error}</Notice>}

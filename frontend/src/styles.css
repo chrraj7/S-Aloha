@@ -91,7 +91,6 @@
 
   /* Alias historiques — les pages les utilisent en style en ligne. Résolus
      sur les jetons, ils suivent le thème sans toucher aux pages. */
-  --navy: var(--text-primary);
   --ink: var(--text-primary);
   --muted: var(--text-secondary);
   --line: var(--border-default);
@@ -954,6 +953,10 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .report-body > * { margin: 0; min-width: 0; }
 .card-title, .chart-card h3 { font-size: var(--fs-md); font-weight: 600; color: var(--text-primary); }
 .card-title { margin-bottom: 12px; }
+/* Constat 91 : les intertitres des cartes par leurs classes, plus par des styles en ligne. */
+.card-title.tight { margin-bottom: 4px; }
+.subsection-title { font-size: var(--fs-sm); font-weight: 600; color: var(--text-primary); margin: 0 0 6px; }
+.subsection-title.spaced { margin-top: 12px; }
 .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .card-head .card-title { margin-bottom: 0; }
 .sub-title { font-size: var(--fs-sm); font-weight: 600; margin: 16px 0 8px; color: var(--text-secondary); }

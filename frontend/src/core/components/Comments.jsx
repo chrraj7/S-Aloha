@@ -28,7 +28,7 @@ export default function Comments({ type, id }) {
   if (!data) return error ? <Notice tone="error">{error}</Notice> : <Loading />
   return (
     <div className="card">
-      <h3 style={{ color: 'var(--navy)', marginBottom: 10 }}>Commentaires ({data.comments.length})</h3>
+      <h3 className="card-title">Commentaires ({data.comments.length})</h3>
       {error && <Notice tone="error">{error}</Notice>}
       {data.comments.length === 0 && <p className="muted" style={{ marginBottom: 12 }}>Aucun commentaire pour l'instant.</p>}
       <ul className="comments">

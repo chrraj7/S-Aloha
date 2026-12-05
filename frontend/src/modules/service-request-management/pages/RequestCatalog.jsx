@@ -6,6 +6,7 @@ import useServices from '../../../core/useServices'
 import ServiceSelect from '../../../core/components/ServiceSelect'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
+import StatusBadge from '../../../core/components/StatusBadge'
 
 const EMPTY = { name: '', description: '', serviceId: '', requiresApproval: true, targetHours: '', fulfillmentGroup: '', active: true, tasks: [] }
 
@@ -148,7 +149,7 @@ export default function RequestCatalog() {
                 <td>{i.requiresApproval ? 'Requise' : 'Pré-approuvé'}</td>
                 <td>{i.targetHours ? `${i.targetHours} h` : '—'}</td>
                 <td>{i.fulfillmentGroup || '—'}</td>
-                <td>{i.active ? 'Proposé' : 'Désactivé'}</td>
+                <td><StatusBadge status={i.active ? 'Proposé' : 'Désactivé'} /></td>
                 {manager && <td><button className="btn ghost small" onClick={() => setF({ ...EMPTY, ...i, serviceId: i.serviceId ?? '', targetHours: i.targetHours ?? '', fulfillmentGroup: i.fulfillmentGroup ?? '', tasks: i.tasks ?? [] })}>Modifier</button></td>}
               </tr>))}
             {items.length === 0 && <tr><td colSpan={7} className="muted">Aucun modèle : les demandes restent libres.</td></tr>}

@@ -14,6 +14,7 @@ import useManagerOn from '../../../core/useManagerOn'
 import Notice from '../../../core/components/Notice'
 import { problemConfig } from '../config'
 import Loading from '../../../core/components/Loading'
+import { dateFr } from '../../../core/fields'
 
 const METHODS = { FIVE_WHYS: '5 Pourquoi', ISHIKAWA: 'Ishikawa (6M)', FTA: 'Arbre des défaillances (FTA)' }
 
@@ -47,7 +48,7 @@ export function KnownErrorArticle({ p }) {
   }
   return (
     <div className="card" style={{ marginTop: 16 }}>
-      <h3 style={{ color: 'var(--navy)', marginBottom: 4 }}>Article d'erreur connue</h3>
+      <h3 className="card-title tight">Article d'erreur connue</h3>
       {error && <Notice tone="error">{error}</Notice>}
       {article
         ? <p style={{ fontSize: 13 }}>Documentée dans <Link to={'/knowledge/' + article.id}><b>{article.reference}</b></Link> — {article.title} ({article.status}).</p>
@@ -80,7 +81,7 @@ export function ProblemChange({ p }) {
   }
   return (
     <div className="card" style={{ marginTop: 16 }}>
-      <h3 style={{ color: 'var(--navy)', marginBottom: 4 }}>Correctif</h3>
+      <h3 className="card-title tight">Correctif</h3>
       <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 10 }}>
         Mettre en œuvre le correctif par un changement, relié à ce problème.</p>
       {error && <Notice tone="error">{error}</Notice>}
@@ -145,7 +146,7 @@ function Rca({ p, onSaved }) {
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
         {p.analyses.map(a => (
           <button key={a.id} className={'btn small ' + (current?.id === a.id ? '' : 'ghost')} onClick={() => open(a)}>
-            {METHODS[a.method]} — {new Date(a.createdAt).toLocaleDateString('fr-FR')}
+            {METHODS[a.method]} — {dateFr(a.createdAt)}
           </button>
         ))}
         <span style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
@@ -159,7 +160,7 @@ function Rca({ p, onSaved }) {
 
       {current && (
         <>
-          <h3 style={{ color: 'var(--navy)', marginBottom: 14 }}>{METHODS[current.method]}</h3>
+          <h3 className="card-title">{METHODS[current.method]}</h3>
           <Notice tone="ok">{msg}</Notice>
           {current.method === 'FIVE_WHYS' && <FiveWhys data={data} onChange={setData} />}
           {current.method === 'ISHIKAWA' && <Ishikawa data={data} onChange={setData} />}
@@ -172,7 +173,7 @@ function Rca({ p, onSaved }) {
                 : <button className="btn ghost" onClick={validate}>Valider comme cause racine</button>)}
             {isManager && current.id && <button className="btn ghost" style={{ marginLeft: 'auto' }} onClick={() => setDeleting(true)}>Supprimer l'analyse</button>}
           </div>
-          {deleting && <DeleteDialog reference={`${METHODS[current.method]} du ${new Date(current.createdAt).toLocaleDateString('fr-FR')}`}
+          {deleting && <DeleteDialog reference={`${METHODS[current.method]} du ${dateFr(current.createdAt)}`}
             note="La cause racine validée du problème n'est pas modifiée." onConfirm={remove} onClose={() => setDeleting(false)} />}
         </>
       )}
@@ -248,10 +249,10 @@ function ActionsTab({ p, onSaved }) {
             </select>
           </div>
           <p style={{ fontSize: 13, color: 'var(--muted)', margin: '6px 0' }}>
-            {a.description} {a.dueDate && <> — Échéance : {new Date(a.dueDate).toLocaleDateString('fr-FR')}</>}
+            {a.description} {a.dueDate && <> — Échéance : {dateFr(a.dueDate)}</>}
           </p>
           {a.approvalRequestedAt && a.status === 'En cours' &&
-            <p style={{ fontSize: 13, margin: '0 0 6px' }}>⏳ Approbation demandée le {new Date(a.approvalRequestedAt).toLocaleDateString('fr-FR')} : l'approbateur (A) la déclare terminée.</p>}
+            <p style={{ fontSize: 13, margin: '0 0 6px' }}>⏳ Approbation demandée le {dateFr(a.approvalRequestedAt)} : l'approbateur (A) la déclare terminée.</p>}
           <div>
             {a.raci.map(r => (
               <span className="chip" key={r.id}>

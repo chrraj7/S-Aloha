@@ -84,7 +84,7 @@ export function Lifecycle({ article, onSaved }) {
 
   return (
     <div className="card" style={{ marginTop: 16 }}>
-      <h3 style={{ color: 'var(--navy)', marginBottom: 8 }}>Cycle de l'article</h3>
+      <h3 className="card-title">Cycle de l'article</h3>
       <Notice msg={msg} />
       {usage && <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 10 }}>
         Utilisation : {usage.incidents} incident(s) et {usage.requests} demande(s) reliés à cet article.</p>}

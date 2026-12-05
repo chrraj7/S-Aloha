@@ -9,7 +9,7 @@ import { serviceConfig } from '../config'
 function Agreements({ service }) {
   return (
     <div className="card">
-      <h3 style={{ color: 'var(--navy)', marginBottom: 10 }}>Accords de niveau de service ({service.agreements.length})</h3>
+      <h3 className="card-title">Accords de niveau de service ({service.agreements.length})</h3>
       {service.agreements.length === 0
         ? <p style={{ color: 'var(--muted)', fontSize: 13 }}>Aucun SLA pour ce service. <Link to="/agreements">Créer un SLA →</Link></p>
         : <table><thead><tr><th>Référence</th><th>Intitulé</th><th>Client</th><th>Disponibilité</th><th>Revue</th><th>Statut</th></tr></thead>
