@@ -17,7 +17,7 @@ ci-dessous, chaque lundi.
 
 ## Non publié
 
-## [1.1.0] — 2026-12-08
+## [1.1.0] — 2026-12-05
 
 Correctif de sécurité de la découverte du réseau (CFG-46), navigation en espaces et contenu des
 pages revu (chantier F15), qualité des fonctionnalités assistées dans le reporting des
