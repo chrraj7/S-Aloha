@@ -42,12 +42,12 @@ fondation fusionnée le 2026-11-23 (connexion AD, session dans SecureStore, inci
 en lecture seule). Elle est référencée dans le README et la référence depuis le 2026-11-27
 ([produit](reference/produit.md#accès--navigateur-et-mobile)).
 
-**Interface** (décision du 2026-11-30) : la navigation est passée en espaces le 2026-11-30 ([#446](https://github.com/chrraj7/S-Aloha/pull/446), [ADR-0027](decisions/adr-0027-navigation-en-espaces.md)) ; le chantier **F15** a revu ensuite le contenu des pages, dans l'ordre de ses étapes ([§ F15](#contenu-des-pages-f15)), captures comprises (livré le 2026-12-01). Ses constats restants sont ouverts en onze issues, [#472](https://github.com/chrraj7/S-Aloha/issues/472) à [#482](https://github.com/chrraj7/S-Aloha/issues/482), dont quatre `good first issue` ; [#478](https://github.com/chrraj7/S-Aloha/issues/478) (libellés NIS 2) attend F12.
+**Interface** (décision du 2026-11-30) : la navigation est passée en espaces le 2026-11-30 ([#446](https://github.com/chrraj7/S-Aloha/pull/446), [ADR-0027](decisions/adr-0027-navigation-en-espaces.md)) ; le chantier **F15** a revu ensuite le contenu des pages, dans l'ordre de ses étapes ([§ F15](#contenu-des-pages-f15)), captures comprises (livré le 2026-12-01). Ses constats restants, ouverts en onze issues ([#472](https://github.com/chrraj7/S-Aloha/issues/472) à [#482](https://github.com/chrraj7/S-Aloha/issues/482)), sont traités le 2026-12-05 ([#487](https://github.com/chrraj7/S-Aloha/pull/487) à [#496](https://github.com/chrraj7/S-Aloha/pull/496)), sauf [#478](https://github.com/chrraj7/S-Aloha/issues/478) (libellés NIS 2), qui attend F12.
 
 **Reste du plan** : le chantier **F14** (fonctionnalités optionnelles : tri assisté des
 tickets, CMDB assistée, serveur MCP) est livré et mis en avant le 2026-11-24
-([§ F14](#fonctionnalités-optionnelles-f14)), F15 le 2026-12-01 ; restent les issues des
-constats de F15 (code, sans arbitrage, sauf #478), les chantiers à arbitrer
+([§ F14](#fonctionnalités-optionnelles-f14)), F15 le 2026-12-01 et ses constats restants le
+2026-12-05 ; restent #478 (avec F12), les chantiers à arbitrer
 ci-dessous (F12 et F13 phase 4, spécifiés, à confirmer avant de les implémenter), l'action de l'exploitant avant mise en production (section 5 :
 S1 et S2 faits côté code, S3 et O1 le 2026-10-29) et les tâches de communauté (section 8),
 lancement de la v1.0.0 compris (C7).
@@ -82,6 +82,17 @@ lancement de la v1.0.0 compris (C7).
   (décision du 2026-11-27) : dépôt, wiki, image de partage et notes de la
   [release v1.0.0](https://github.com/chrraj7/S-Aloha/releases/tag/v1.0.0) n'en citent plus
   (vérifié le 2026-12-05).
+- **Captures** : les PR du 2026-12-05 ont changé des pages prises en capture le 2026-12-01 —
+  registre des problèmes (03), actions correctives (07), reporting (08), inventaire (22), console
+  (02), fiches d'un CI (20, 21) — à refaire sur l'environnement d'essai, à la demande du
+  mainteneur ([protocole § 2](protocole-documentation.md#2-mettre-à-jour-la-référence)).
+- **Correctif de sécurité CFG-46** ([#486](https://github.com/chrraj7/S-Aloha/pull/486), fusionné le 2026-12-05) : la v1.0.0 laisse un
+  gestionnaire de périmètre viser un hôte à lui avec une tâche de scan qui emploie un
+  identifiant du coffre. À décider : avis de sécurité GitHub (GHSA) et version corrective 1.0.1
+  (déroulé de la v1.0.0 ; la note « Mise à jour » demande de relire les tâches existantes).
+- **Outillage** : [#497](https://github.com/chrraj7/S-Aloha/pull/497) (Garde-fous juge une PR avec le script de sa base) attend
+  l'étiquette `outillage` ; [#485](https://github.com/chrraj7/S-Aloha/issues/485) (une note du journal des versions à plusieurs rubriques mal versée
+  par `scripts/changelog.py`) reste à corriger, `outillage` aussi.
 - **Application mobile** : éprouver [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) contre une instance v1.0.0
   (connexion, restauration de session, liste des incidents) ; son README ne nomme pas encore
   de version compatible.
@@ -156,7 +167,7 @@ restantes sont spécifiées règle par règle dans [`reference/processus/`](refe
 | F12 | Conformité | 🔜 **Évaluations sur référentiels définis par l'Admin** (ex. CR-CMM, ISO 27002) : l'Admin importe un référentiel en CSV depuis sa console en choisissant les colonnes (domaine ou pratique, niveau, identifiant, question, preuve attendue) et règle l'échelle (ex. Implémenté = 1, Partiel = 0,5, Non = 0 ; un niveau n'est atteint que si tous ses points de contrôle et ceux des niveaux inférieurs sont implémentés). Le contenu est importé par l'organisation et **jamais versionné** dans le dépôt, même logique que l'[ADR-0012](decisions/adr-0012-referentiel-nis2-structure-versionnee-texte-importe.md) : CR-CMM est sous licence CC BY-NC 4.0, usage interne libre, œuvre dérivée ou revente soumises à l'accord écrit de ses auteurs (vérifié le 2026-10-12). Place : espace Conformité, registre commun « Évaluations » ([ADR-0027](decisions/adr-0027-navigation-en-espaces.md)) | Spécifié le 2026-11-24 : [REF](reference/processus/evaluations-referentiels-importes.md), REF-01 à REF-15 ; [ADR-0025](decisions/adr-0025-referentiels-de-conformite-importes.md) |
 | F13 | Configuration, Sécurité | **Découverte automatique du SI et CMDB augmentée** (phases 1 et 2, console de staging, Shadow IT et obsolescence faites le 2026-10-19, bannières, constructeur par préfixe MAC, SNMP v3, interfaces, inventaire SSH, hyperviseurs, flux réseau et WinRM le 2026-10-19 ; agent et preuves NIS 2 à venir) : approche hybride (agentless & agent léger), balayage IP / ICMP sweep, fingerprinting, synchronisation annuaire (AD / LDAP / Entra ID), cartographie des dépendances, protocoles standard (ICMP/ARP, SNMP v2c/v3, WMI/WinRM, SSH, REST), Credentials Vault, zone de staging et réconciliation, détection Shadow IT et alignement NIS 2 (ReCyF) | [Chantier F13](#découverte-automatique-et-cmdb-augmentée-f13) |
 | F14 | Incidents, Configuration, socle | ✅ **Fonctionnalités optionnelles**, exécutées hors de l'API (un conteneur commun, le serveur MCP à part), activées par l'Admin : tri assisté des tickets, CMDB assistée (modèle de langage dans le SI ou hébergé), serveur MCP en lecture seule. **Avant la version stable** (décision du 2026-11-23) ; 60 règles faites et mise en avant le 2026-11-24 ([#426](https://github.com/chrraj7/S-Aloha/issues/426)) | [Chantier F14](#fonctionnalités-optionnelles-f14) |
-| F15 | Toutes les pratiques, socle | ✅ **Contenu des pages** : navigation en espaces, puis saisie protégée et accessibilité de la fiche, console, registre commun et déclaration d'un incident, files de décision, jetons d'accès et corrections rapides, fiche cible, captures. Décidé le 2026-11-30 après une revue de l'interface page par page (94 constats) ; sept étapes livrées du 2026-11-30 au 2026-12-01 ; les constats restants sont ouverts en issues, [#472](https://github.com/chrraj7/S-Aloha/issues/472) à [#482](https://github.com/chrraj7/S-Aloha/issues/482) | [Chantier F15](#contenu-des-pages-f15) |
+| F15 | Toutes les pratiques, socle | ✅ **Contenu des pages** : navigation en espaces, puis saisie protégée et accessibilité de la fiche, console, registre commun et déclaration d'un incident, files de décision, jetons d'accès et corrections rapides, fiche cible, captures. Décidé le 2026-11-30 après une revue de l'interface page par page (94 constats) ; sept étapes livrées du 2026-11-30 au 2026-12-01 ; les constats restants, ouverts en issues ([#472](https://github.com/chrraj7/S-Aloha/issues/472) à [#482](https://github.com/chrraj7/S-Aloha/issues/482)), traités le 2026-12-05 sauf #478, qui attend F12 | [Chantier F15](#contenu-des-pages-f15) |
 | Mobile | Incidents, puis demandes, problèmes et changements | 🔜 **Application mobile** [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), dépôt à part : prise en charge, affectation, commentaires et clôture des incidents, recherche et filtres, notifications push, mode hors ligne, publication dans les magasins. Client de l'API : une règle de gestion reste dans l'API, jamais dans le mobile | [Feuille de route du mobile](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md) (en anglais) |
 
 Ces chantiers sont décidés : leurs règles sont écrites et classées en lots (sauf l'application
@@ -335,13 +346,18 @@ mention contraire. Estimation d'ensemble : trois à quatre semaines.
 | 6 | **Fiche cible**, pratique par pratique (incident, puis déclaration, demande, changement, les autres ensuite) : en-tête d'action, transitions en boutons nommés dont chacun ouvre une boîte qui ne demande que ses champs, transition forcée de l'Admin dans « Plus », informations en lecture par blocs avec « Modifier » par bloc, colonne de contexte (tri, même panne, cause sous-jacente, cas similaires), ouverture sur l'onglet utile (Lecture, Questionnaire, Tableau) ; déclaration réglementaire avec compte à rebours, frise des étapes légales et « Marquer comme envoyée » avec l'aperçu du contenu figé. La fiche d'un problème rejoint d'abord la fiche commune | 38, 41, 48, 50, 52, 53, 58, 60, 63, 65, 66, 70 | 5 à 8 jours | ✅ 2026-12-01 (toutes les pratiques : étapes en boutons nommés et leurs boîtes, « ⋯ Plus », blocs en lecture, colonne de contexte, onglet utile ; déclaration : temps restant, frise, envoi avec le contenu figé ; problème sur la fiche commune) |
 | 7 | **Captures et mise en avant** : `docs/screenshots` (29 captures) et image de partage refaites, aperçu du README. Les captures du tri assisté et de la CMDB assistée demandent les embeddings et un modèle de langage | — | 1 jour | ✅ 2026-12-01 (29 captures et image de partage prises sur l'environnement d'essai à jour de `main`, les trois fonctionnalités assistées activées ; deux défauts vus en route et corrigés : onglets d'une fiche avec colonne de contexte, suggestions du tri sous les cas similaires, [#469](https://github.com/chrraj7/S-Aloha/pull/469) ; mise en page des fonctionnalités optionnelles signalée par le mainteneur, [#471](https://github.com/chrraj7/S-Aloha/pull/471)) |
 
-**Constats restants**, hors des étapes, revus le 2026-12-01 sur `main` après l'étape 7 :
-- **ouverts en issues** : reporting, 7 à 9 ([#479](https://github.com/chrraj7/S-Aloha/issues/479)) et 10 ([#472](https://github.com/chrraj7/S-Aloha/issues/472)) ; registre des problèmes et
-  actions correctives, 18 à 21 ([#473](https://github.com/chrraj7/S-Aloha/issues/473)) ; inventaire, 30, 31 ([#480](https://github.com/chrraj7/S-Aloha/issues/480)) ; modèles de changement
-  standard, 36, 37 ([#474](https://github.com/chrraj7/S-Aloha/issues/474)) ; rangement des fiches, 56, 59, 62, 71 ([#475](https://github.com/chrraj7/S-Aloha/issues/475)) ; réglages, 76, 81, 82
-  ([#481](https://github.com/chrraj7/S-Aloha/issues/481)) ; cohérence des statuts, des dates et des styles, 87, 91, 93 ([#482](https://github.com/chrraj7/S-Aloha/issues/482)) ; chargements,
-  89 ([#476](https://github.com/chrraj7/S-Aloha/issues/476)) ; onglets, 90 ([#477](https://github.com/chrraj7/S-Aloha/issues/477)) ; libellés NIS 2 avec F12, 6, 62, 77 ([#478](https://github.com/chrraj7/S-Aloha/issues/478)). Les issues
-  de gravité basse les plus simples portent `good first issue` ;
+**Constats restants**, hors des étapes, revus le 2026-12-01 sur `main` après l'étape 7 et
+ouverts en issues :
+- **traités le 2026-12-05** : registre des problèmes et actions correctives, 18 à 21
+  ([#473](https://github.com/chrraj7/S-Aloha/issues/473), PR [#487](https://github.com/chrraj7/S-Aloha/pull/487)) ; modèles de changement standard, 36, 37 ([#474](https://github.com/chrraj7/S-Aloha/issues/474), [#488](https://github.com/chrraj7/S-Aloha/pull/488)) ;
+  rangement des fiches, 56, 59, 62, 71 ([#475](https://github.com/chrraj7/S-Aloha/issues/475), [#489](https://github.com/chrraj7/S-Aloha/pull/489)) ; onglets, 90 ([#477](https://github.com/chrraj7/S-Aloha/issues/477), [#490](https://github.com/chrraj7/S-Aloha/pull/490)) ;
+  chargements, 89 ([#476](https://github.com/chrraj7/S-Aloha/issues/476), [#491](https://github.com/chrraj7/S-Aloha/pull/491)) ; qualité des fonctionnalités assistées dans le reporting, 10
+  ([#472](https://github.com/chrraj7/S-Aloha/issues/472), [#492](https://github.com/chrraj7/S-Aloha/pull/492), REP-70, TRI-15, CMA-13, décision du 2026-12-05 : restreinte aux périmètres
+  gérés) ; inventaire, 30, 31 ([#480](https://github.com/chrraj7/S-Aloha/issues/480), [#493](https://github.com/chrraj7/S-Aloha/pull/493)) ; reporting, 7 à 9 ([#479](https://github.com/chrraj7/S-Aloha/issues/479), [#494](https://github.com/chrraj7/S-Aloha/pull/494)) ;
+  réglages, 76, 81, 82 ([#481](https://github.com/chrraj7/S-Aloha/issues/481), [#495](https://github.com/chrraj7/S-Aloha/pull/495)) ; cohérence des statuts, des dates et des styles, 87, 91,
+  93 ([#482](https://github.com/chrraj7/S-Aloha/issues/482), [#496](https://github.com/chrraj7/S-Aloha/pull/496)). Les quatre `good first issue` ont été traitées aussi (décision du
+  2026-12-05) ;
+- **reste** : libellés NIS 2 à renommer avec F12, 6, 62, 77 ([#478](https://github.com/chrraj7/S-Aloha/issues/478)) ;
 - **réglés par les étapes 5 et 6** : 35 (colonnes de gestion du catalogue réservées aux
   gestionnaires), 54 (fiche du problème en lecture par blocs), 69 et 80 (boîte de confirmation
   commune) ;
