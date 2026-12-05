@@ -78,12 +78,16 @@ export function AgreementCompliance({ agreement }) {
           <tr key={m.period}>
             <td>{monthFr(m.period)}</td><td>{m.total}</td><td>{m.onTime}</td>
             <td style={m.met === false ? { color: 'var(--danger)', fontWeight: 700 } : {}}>
-              {m.percent == null ? '—' : `${m.percent.toLocaleString('fr-FR')} %`}{m.met === false && ' ⚠'}</td>
+              {m.percent == null ? '—' : `${m.percent.toLocaleString('fr-FR')} %`}
+              {m.met === false && <span className="badge t-bad" style={{ marginLeft: 6 }}>sous la cible</span>}
+            </td>
             <td className="small">{m.byPriority.map(p => `${p.priority} : ${p.onTime}/${p.total}`).join(' · ') || '—'}</td>
             {/* SLM-21 : disponibilité mesurée sur les incidents majeurs du service. */}
             <td style={m.availability?.met === false ? { color: 'var(--danger)', fontWeight: 700 } : {}}
               title={m.availability ? `${m.availability.downtimeHours.toLocaleString('fr-FR')} h d'indisponibilité, ${m.availability.majorIncidents} incident(s) majeur(s)` : undefined}>
-              {m.availability?.percent == null ? '—' : `${m.availability.percent.toLocaleString('fr-FR')} %`}{m.availability?.met === false && ' ⚠'}</td>
+              {m.availability?.percent == null ? '—' : `${m.availability.percent.toLocaleString('fr-FR')} %`}
+              {m.availability?.met === false && <span className="badge t-bad" style={{ marginLeft: 6 }}>sous la cible</span>}
+            </td>
           </tr>))}</tbody>
       </table>
     </div>
