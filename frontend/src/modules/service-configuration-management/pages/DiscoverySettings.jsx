@@ -9,6 +9,7 @@ import { useFeatures } from '../../../core/features'
 import { JOB_TONES, SOURCE_LABELS } from '../config'
 import Notice from '../../../core/components/Notice'
 import { confirmAction } from '../../../core/components/ConfirmDialog'
+import Tabs, { useTabs } from '../../../core/components/Tabs'
 
 const SSH_HELP = 'Inventaire en lecture seule, sans sudo : système, constructeur, logiciels installés, services actifs, ports en écoute, connexions établies (flux proposés). '
   + 'La clé d’hôte est retenue au premier contact ; si elle change, l’hôte est refusé jusqu’à acceptation par l’Admin.'
@@ -499,6 +500,7 @@ function MacVendors({ isAdmin }) {
  */
 export default function DiscoverySettings() {
   const [params, setParams] = useSearchParams()
+  const tabIds = useTabs()
   const role = getUser()?.role
   const isAdmin = role === 'Admin'
   const canEditEol = useManagesPerimeter()
@@ -517,15 +519,15 @@ export default function DiscoverySettings() {
         Ce que la découverte parcourt ({Object.values(SOURCE_LABELS).join(', ')}), avec quels identifiants et à quelle heure ;
         les équipements trouvés attendent dans le sas de staging.
       </p>
-      <div className="tabs" role="tablist">
-        {tabs.map(t => <button key={t.id} role="tab" aria-selected={t.id === tab.id} className={t.id === tab.id ? 'on' : ''}
-          onClick={() => setParams(t.id === 'jobs' ? {} : { tab: t.id }, { replace: true })}>{t.label}</button>)}
+      <Tabs ids={tabIds} tabs={tabs} current={tab.id} label="Découverte du réseau"
+        onSelect={id => setParams(id === 'jobs' ? {} : { tab: id }, { replace: true })} />
+      <div {...tabIds.panel(tab.id)}>
+        {tab.id === 'jobs' && <Jobs isAdmin={isAdmin} />}
+        {tab.id === 'credentials' && <Credentials />}
+        {tab.id === 'eol' && <EndOfLife canEdit={canEditEol} />}
+        {tab.id === 'ssh' && <SshHostKeys isAdmin={isAdmin} />}
+        {tab.id === 'oui' && <MacVendors isAdmin={isAdmin} />}
       </div>
-      {tab.id === 'jobs' && <Jobs isAdmin={isAdmin} />}
-      {tab.id === 'credentials' && <Credentials />}
-      {tab.id === 'eol' && <EndOfLife canEdit={canEditEol} />}
-      {tab.id === 'ssh' && <SshHostKeys isAdmin={isAdmin} />}
-      {tab.id === 'oui' && <MacVendors isAdmin={isAdmin} />}
     </>
   )
 }

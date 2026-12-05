@@ -54,7 +54,11 @@ it('TRI-10 : la mesure par champ sur 30 et 90 jours ; un champ surtout corrigé 
   expect(rows[1].textContent).toContain('6')
   // Groupe responsable : 75 % de corrigées sur 30 jours, à couper peut-être (TRI-13).
   expect(screen.getByText('Surtout corrigée : envisager de couper cette suggestion.').closest('tr').textContent).toContain('Groupe responsable')
-  fireEvent.click(screen.getByText('90 jours'))
+  // Constat 90 : un choix de période (boutons à bascule), pas des onglets.
+  expect(screen.getByRole('group', { name: 'Période de la mesure' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '30 jours' }).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.queryByRole('tab', { name: '90 jours' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '90 jours' }))
   expect(await screen.findByText('44 %', { selector: 'td' })).toBeTruthy()
   expect(screen.queryByText(/Surtout corrigée/)).toBeNull()
 })

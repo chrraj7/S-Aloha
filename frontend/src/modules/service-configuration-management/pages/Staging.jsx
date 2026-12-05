@@ -5,6 +5,7 @@ import { dateTimeFr } from '../../../core/fields'
 import { SOURCE_LABELS } from '../config'
 import { ScoreMeter, Sources, StagingBadge } from '../components/Discovery'
 import { confirmAction } from '../../../core/components/ConfirmDialog'
+import Tabs, { useTabs } from '../../../core/components/Tabs'
 
 /** Vues du sas : chaque tuile filtre la liste ; « À traiter » réunit ce qui attend une décision. */
 const VIEWS = [
@@ -78,6 +79,7 @@ const safe = a => a.status === 'À rapprocher' && a.confidenceScore === 100 && a
  */
 export default function Staging() {
   const [params, setParams] = useSearchParams()
+  const tabIds = useTabs()
   const view = VIEWS.find(v => v.id === params.get('view')) ?? VIEWS[0]
   const page = Math.max(Number(params.get('page')) || 1, 1)
   const [summary, setSummary] = useState(null)
@@ -141,18 +143,15 @@ export default function Staging() {
           <Link className="btn" to="/settings/discovery">Paramétrer la découverte</Link>
         </div>
       ) : <>
-        <div className="filter-tiles" role="tablist" aria-label="Vues du sas">
-          {VIEWS.map(v => (
-            <button key={v.id} type="button" role="tab" aria-selected={v.id === view.id}
-              className={`filter-tile tone-${v.tone}${v.id === view.id ? ' on' : ''}`}
-              onClick={() => setParams(v.id === 'open' ? {} : { view: v.id }, { replace: true })}>
-              <span className="n">{summary ? v.count(summary) : '…'}</span>
-              <span className="l">{v.label}</span>
-              <span className="h">{v.hint}</span>
-            </button>
-          ))}
-        </div>
+        <Tabs ids={tabIds} className="filter-tiles" label="Vues du sas" current={view.id}
+          onSelect={id => setParams(id === 'open' ? {} : { view: id }, { replace: true })}
+          tabClass={(v, on) => `filter-tile tone-${v.tone}${on ? ' on' : ''}`}
+          tabs={VIEWS.map(v => ({ ...v, content: <>
+            <span className="n">{summary ? v.count(summary) : '…'}</span>
+            <span className="l">{v.label}</span>
+            <span className="h">{v.hint}</span></> }))} />
 
+        <div {...tabIds.panel(view.id)}>
         {view.id === 'relations' ? <Relations onChanged={load} /> : <>
         <form className="registry-toolbar" role="search" aria-label="Filtrer le sas" onSubmit={e => { e.preventDefault(); goto({ page: '' }); load() }}>
           <div className="field"><label htmlFor="sas-q">Rechercher</label>
@@ -224,6 +223,7 @@ export default function Staging() {
             <span className="bulk-progress" role="status" aria-live="polite">{busy ? `${progress.label}… ${progress.done} / ${progress.total}` : ''}</span>
           </div>)}
         </>}
+        </div>
       </>}
     </>
   )

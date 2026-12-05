@@ -59,7 +59,11 @@ it('CMA-10 : la mesure par tâche sur 30 et 90 jours, réponses non conformes et
   expect(screen.getByText('Aide au sas', { selector: 'td' })).toBeTruthy()
   expect(screen.getByText(/durée moyenne 3 min 00 s, la plus longue 4 min 00 s/)).toBeTruthy()
   expect(screen.getByText('Surtout rejetée : envisager de retirer cette tâche.').closest('tr').textContent).toContain('Fusionner')
-  fireEvent.click(screen.getByText('90 jours'))
+  // Constat 90 : un choix de période (boutons à bascule), pas des onglets.
+  expect(screen.getByRole('group', { name: 'Période de la mesure' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '30 jours' }).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.queryByRole('tab', { name: '90 jours' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '90 jours' }))
   expect(await screen.findByText('40 %', { selector: 'td' })).toBeTruthy()
   expect(screen.getByText(/la plus longue 10 min 00 s/)).toBeTruthy()
   expect(screen.queryByText(/Surtout rejetée/)).toBeNull()

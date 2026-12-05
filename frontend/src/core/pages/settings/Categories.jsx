@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../../../api'
+import Tabs, { useTabs } from '../../components/Tabs'
 
 const TABS = [{ id: 'incident', label: 'Incidents' }, { id: 'problem', label: 'Problèmes' }]
 
@@ -33,6 +34,7 @@ function Row({ c, onSaved, onError }) {
  */
 export default function Categories() {
   const [params, setParams] = useSearchParams()
+  const tabIds = useTabs()
   const tab = TABS.find(t => t.id === params.get('practice')) ?? TABS[0]
   const [list, setList] = useState(null)
   const [name, setName] = useState('')
@@ -52,12 +54,10 @@ export default function Categories() {
         Les catégories proposées à la saisie des incidents et des problèmes. Une catégorie utilisée ne se supprime pas :
         désactivée, elle reste sur les enregistrements qui la portent mais ne se choisit plus.
       </p>
-      <div className="tabs" role="tablist">
-        {TABS.map(t => <button key={t.id} role="tab" aria-selected={t.id === tab.id} className={t.id === tab.id ? 'on' : ''}
-          onClick={() => setParams(t.id === 'incident' ? {} : { practice: t.id }, { replace: true })}>{t.label}</button>)}
-      </div>
+      <Tabs ids={tabIds} tabs={TABS} current={tab.id} label="Pratique"
+        onSelect={id => setParams(id === 'incident' ? {} : { practice: id }, { replace: true })} />
       {error && <div className="error" role="alert">{error}</div>}
-      <section className="card">
+      <section className="card" {...tabIds.panel(tab.id)}>
         <p className="muted small">
           {active === 0
             ? 'Aucune catégorie active : la catégorie se saisit librement.'

@@ -1,0 +1,49 @@
+import React, { useId, useRef } from 'react'
+
+/**
+ * Identifiants d'une barre d'onglets et de ses panneaux (constat 90 de l'audit du 2026-11-30) :
+ * `panel(id)` donne au panneau son rôle, son identifiant et l'onglet qui le nomme.
+ */
+export function useTabs() {
+  const base = useId()
+  const tabId = id => `${base}-tab-${id}`
+  const panelId = id => `${base}-panel-${id}`
+  return {
+    tabId, panelId,
+    panel: id => ({ role: 'tabpanel', id: panelId(id), 'aria-labelledby': tabId(id), tabIndex: 0 }),
+  }
+}
+
+/**
+ * Barre d'onglets selon le motif ARIA « Tabs » : `tablist`, `tab` relié à son panneau
+ * (`aria-controls`), un seul onglet dans l'ordre de tabulation, flèches gauche et droite (en
+ * boucle), Début et Fin ; l'onglet atteint au clavier est aussitôt choisi.
+ *
+ * `tabs` : `[{ id, label, content? }]`, `content` remplaçant le libellé (pastille, tuile) ;
+ * `tabClass(tab, on)` : classe d'un onglet (par défaut `on` pour l'onglet choisi).
+ */
+export default function Tabs({ ids, tabs, current, onSelect, label, className = 'tabs', tabClass = (t, on) => (on ? 'on' : '') }) {
+  const refs = useRef({})
+  const keys = (e, i) => {
+    const last = tabs.length - 1
+    const next = { ArrowRight: i === last ? 0 : i + 1, ArrowLeft: i === 0 ? last : i - 1, Home: 0, End: last }[e.key]
+    if (next === undefined) return
+    e.preventDefault()
+    const t = tabs[next]
+    onSelect(t.id)
+    refs.current[t.id]?.focus()
+  }
+  return (
+    <div className={className} role="tablist" aria-label={label}>
+      {tabs.map((t, i) => {
+        const on = t.id === current
+        return (
+          <button key={t.id} ref={el => { refs.current[t.id] = el }} type="button" role="tab" id={ids.tabId(t.id)}
+            aria-selected={on} aria-controls={on ? ids.panelId(t.id) : undefined} tabIndex={on ? 0 : -1}
+            className={tabClass(t, on) || undefined} onClick={() => onSelect(t.id)} onKeyDown={e => keys(e, i)}>
+            {t.content ?? t.label}
+          </button>)
+      })}
+    </div>
+  )
+}

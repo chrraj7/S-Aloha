@@ -6,6 +6,7 @@ import { Kpi } from '../../../core/pages/reporting/charts'
 import { downloadCsv, date } from '../../../core/pages/reporting/exportCsv'
 import { CRITICALITIES, SUPPORT_TONES, WARRANTY_TONES } from '../config'
 import Notice from '../../../core/components/Notice'
+import Tabs, { useTabs } from '../../../core/components/Tabs'
 
 const pct = (part, total) => (total ? Math.round((100 * part) / total) : null)
 const yes = v => (v ? 'Oui' : 'Non')
@@ -81,6 +82,7 @@ const TABS = [
 /** Rapport d'inventaire (CFG-39) : portefeuille applicatif et actifs matériels, export CSV et impression. */
 export default function Inventory() {
   const [params, setParams] = useSearchParams()
+  const tabIds = useTabs()
   const tab = TABS.find(t => t.id === params.get('tab')) ?? TABS[0]
   const [data, setData] = useState(null)
   const [retired, setRetired] = useState(false)
@@ -125,10 +127,9 @@ export default function Inventory() {
         </div>
       )}
 
-      <div className="tabs no-print" role="tablist">
-        {TABS.map(t => <button key={t.id} role="tab" aria-selected={t.id === tab.id} className={t.id === tab.id ? 'on' : ''}
-          onClick={() => { setOnly(''); setParams(t.id === 'applications' ? {} : { tab: t.id }, { replace: true }) }}>{t.label}</button>)}
-      </div>
+      <Tabs ids={tabIds} className="tabs no-print" tabs={TABS} current={tab.id} label="Inventaire"
+        onSelect={id => { setOnly(''); setParams(id === 'applications' ? {} : { tab: id }, { replace: true }) }} />
+      <div {...tabIds.panel(tab.id)}>
       <div className="toolbar no-print">
         <input style={{ maxWidth: 280 }} placeholder="Rechercher…" value={q} onChange={e => setQ(e.target.value)} aria-label="Rechercher dans l’inventaire" />
         <select style={{ maxWidth: 240 }} value={only} onChange={e => setOnly(e.target.value)} aria-label="Filtrer">
@@ -145,6 +146,7 @@ export default function Inventory() {
       </div>
       {!data && !error && <p>Chargement…</p>}
       {data && (tab.id === 'applications' ? <Applications rows={apps} /> : <Hardware rows={hardware} />)}
+      </div>
       <p className="muted small" style={{ marginTop: 12 }}>
         Fins de support : date de la fiche du CI, ou celle du référentiel <Link to="/settings/discovery?tab=eol">Fins de support</Link> dont
         le produit figure dans le système, le constructeur ou le modèle ; la plus proche l’emporte.
