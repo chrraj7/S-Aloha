@@ -41,6 +41,7 @@ frontend/
     │   │   ├── ConfirmDialog.jsx # boîte de confirmation commune ; confirmAction() rend une promesse
     │   │   ├── CopyButton.jsx    # « Copier » qui confirme, repli sans presse-papiers
     │   │   ├── StatusBadge.jsx   # badge de statut selon la tonalité déclarée
+    │   │   ├── Tabs.jsx          # onglets selon le motif ARIA « Tabs » : panneaux reliés, flèches, Début et Fin (useTabs)
     │   │   ├── Comments.jsx      # fil de commentaires d'une fiche, public ou note de travail (SOC-24)
     │   │   ├── PerimeterSelect.jsx # choix du périmètre (création, déplacement), masqué avec un seul périmètre ; core/usePerimeters.js
     │   │   ├── ServiceSelect.jsx # choix du service dans le catalogue (SLM-10) ; core/useServices.js (withServices pour les configurations)
@@ -455,6 +456,14 @@ gestionnaire, Mon compte et Paramétrage ; un User, Mon compte.
 
 Toutes les fiches d'enregistrement partagent la même structure d'onglets, dans cet ordre ;
 un onglet sans contenu reste visible avec un état vide explicite.
+
+**Onglets accessibles** (constat 90 de l'audit du 2026-11-30) : toute barre d'onglets passe par
+`core/components/Tabs.jsx` (fiche, reporting, catégories, inventaire, découverte du réseau, vues
+du sas de staging), selon le motif ARIA « Tabs » : `tablist` nommé, l'onglet choisi relié à son
+panneau (`aria-controls`, `tabpanel` nommé par son onglet, `useTabs().panel(id)`), un seul onglet
+dans l'ordre de tabulation, flèches gauche et droite en boucle, Début et Fin ; l'onglet atteint
+est aussitôt choisi. Un choix de période (mesures sur 30 ou 90 jours des fonctionnalités
+assistées) n'est pas un onglet : un groupe de boutons à bascule (`aria-pressed`).
 
 **Ce qui presse d'abord, la saisie protégée** (`RecordDetail`, chantier F15, étape 1b) :
 

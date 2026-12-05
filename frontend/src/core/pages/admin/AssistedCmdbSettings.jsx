@@ -63,8 +63,9 @@ export default function AssistedCmdbSettings() {
 
       <h3 className="card-title" style={{ marginTop: 18 }}>Mesure</h3>
       {!shown ? <p className="muted small">Mesure indisponible.</p> : <>
-        <div className="toolbar" role="tablist">
-          {[30, 90].map(d => <button key={d} role="tab" aria-selected={days === d} className={days === d ? 'btn small' : 'btn ghost small'}
+        {/* Constat 90 : un choix de période, pas des onglets. */}
+        <div className="toolbar" role="group" aria-label="Période de la mesure">
+          {[30, 90].map(d => <button key={d} type="button" aria-pressed={days === d} className={days === d ? 'btn small' : 'btn ghost small'}
             onClick={() => setDays(d)}>{d} jours</button>)}
         </div>
         <div className="table-scroll">

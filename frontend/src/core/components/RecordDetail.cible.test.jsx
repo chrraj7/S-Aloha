@@ -215,3 +215,14 @@ it('constat 59 : chaque élément de l’en-tête reste d’un seul tenant', asy
   expect(items).toEqual(['Créé par U le 30/11/2026', 'Validé par Chef le 01/12/2026 10:00', 'Budget 60 000 €'])
 })
 
+it('constat 90 : les onglets de la fiche suivent le motif ARIA, panneau relié, flèches du clavier', async () => {
+  renderAt()
+  const infos = await screen.findByRole('tab', { name: 'Informations' })
+  expect(screen.getByRole('tabpanel', { name: 'Informations' }).id).toBe(infos.getAttribute('aria-controls'))
+  fireEvent.keyDown(infos, { key: 'ArrowRight' })
+  const links = screen.getByRole('tab', { name: 'Liens' })
+  expect(links.getAttribute('aria-selected')).toBe('true')
+  expect(document.activeElement).toBe(links)
+  expect(screen.getByRole('tabpanel', { name: 'Liens' })).toBeTruthy()
+})
+

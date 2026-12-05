@@ -14,6 +14,7 @@ import Notice from './Notice'
 import RecordActions, { nextSteps } from './RecordActions'
 import RecordBlocks from './RecordBlocks'
 import useManagerOn from '../useManagerOn'
+import Tabs, { useTabs } from './Tabs'
 
 /** SOC-15 : statuts de clôture des pratiques (avec ceux sans transition sortante). */
 const CLOSED = ['Clos', 'Close', 'Rejeté', 'Rejetée', 'Annulée', 'Réalisée', 'Abandonnée', 'Retiré']
@@ -48,6 +49,7 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
   const [chosen, setCurrent] = useState(null)
+  const tabIds = useTabs()
   const [notice, setNotice] = useState(null)
   const [dialog, setDialog] = useState(null)
   const [focus, setFocus] = useState(null)
@@ -120,26 +122,24 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
       {urgent?.(r, load, ui)}
       {!editable && finished && <p className="muted small">Enregistrement {r.status.toLowerCase()} : seul un gestionnaire le modifie.</p>}
 
-      <div className="tabs" role="tablist">
-        {tabs.map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={current === k}
-            className={current === k ? 'on' : ''} onClick={() => setCurrent(k)}>
-            {l}{tabCounts[k] > 0 && <span className="tab-badge">{tabCounts[k]}</span>}</button>))}
-      </div>
+      {/* Constat 90 : motif ARIA « Tabs » (panneaux reliés, flèches du clavier). */}
+      <Tabs ids={tabIds} label="Onglets de la fiche" current={current} onSelect={setCurrent}
+        tabs={tabs.map(([k, l]) => ({ id: k, label: l,
+          content: <>{l}{tabCounts[k] > 0 && <span className="tab-badge">{tabCounts[k]}</span>}</> }))} />
 
       {/* Gardé monté sur les autres onglets : un bloc en cours de saisie n'est pas perdu en changeant d'onglet. */}
-      <div hidden={current !== 'infos'} className={context ? 'record-layout has-aside' : 'record-layout'}>
+      <div {...tabIds.panel('infos')} hidden={current !== 'infos'} className={context ? 'record-layout has-aside' : 'record-layout'}>
         <div className="record-main">
           <RecordBlocks key={r.id} config={config} record={r} editable={editable} isManager={isManager} onSaved={load} focus={focus} />
           {children?.(r, load, ui)}
         </div>
         {context && <aside className="record-aside" aria-label="Contexte">{context}</aside>}
       </div>
-      {practice.map((t, i) => current === 'practice-' + i && <React.Fragment key={i}>{t.render(r, load)}</React.Fragment>)}
-      {current === 'links' && <LinkedItems type={config.linkType} id={r.id} hint={config.linkHint} refreshKey={version} />}
-      {current === 'comments' && <Comments type={config.linkType} id={r.id} />}
-      {current === 'attachments' && <Attachments type={config.linkType} id={r.id} perimeterId={r.perimeterId} />}
-      {current === 'history' && <History type={config.linkType} id={r.id} labels={labelsOf(config.fields)} refreshKey={version} />}
+      {practice.map((t, i) => current === 'practice-' + i && <div key={i} {...tabIds.panel(current)}>{t.render(r, load)}</div>)}
+      {current === 'links' && <div {...tabIds.panel(current)}><LinkedItems type={config.linkType} id={r.id} hint={config.linkHint} refreshKey={version} /></div>}
+      {current === 'comments' && <div {...tabIds.panel(current)}><Comments type={config.linkType} id={r.id} /></div>}
+      {current === 'attachments' && <div {...tabIds.panel(current)}><Attachments type={config.linkType} id={r.id} perimeterId={r.perimeterId} /></div>}
+      {current === 'history' && <div {...tabIds.panel(current)}><History type={config.linkType} id={r.id} labels={labelsOf(config.fields)} refreshKey={version} /></div>}
     </>
   )
 }

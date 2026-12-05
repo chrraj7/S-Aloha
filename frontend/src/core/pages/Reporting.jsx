@@ -11,6 +11,7 @@ import ComplianceTab, { complianceCsv } from './reporting/ComplianceTab'
 import ConfigurationTab, { configurationCsv } from './reporting/ConfigurationTab'
 import { date, downloadCsv } from './reporting/exportCsv'
 import Notice from '../components/Notice'
+import Tabs, { useTabs } from '../components/Tabs'
 
 /**
  * Onglets du tableau de bord (REP-xx, docs/reference/reporting.md) :
@@ -60,6 +61,7 @@ export default function Reporting() {
   const [overview, setOverview] = useState(null)
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
+  const tabIds = useTabs()
   const [printing, setPrinting] = useState(null)   // données de tous les onglets, le temps de l'impression
 
   const set = (changes) => setParams(p => {
@@ -139,17 +141,13 @@ export default function Reporting() {
         </label>}
       </div>
 
-      <div className="tabs report-tabs no-print" role="tablist">
-        {TABS.map(t => {
+      <Tabs ids={tabIds} className="tabs report-tabs no-print" label="Onglets du tableau de bord" current={tab.id}
+        onSelect={id => set({ tab: id === 'overview' ? null : id })}
+        tabs={TABS.map(t => {
           const b = t.badge && badges[t.badge]
-          return (
-            <button key={t.id} role="tab" aria-selected={t.id === tab.id} className={t.id === tab.id ? 'on' : ''}
-              onClick={() => set({ tab: t.id === 'overview' ? null : t.id })}>
-              {t.label}
-              {b?.count > 0 && <span className={`tab-badge ${b.tone}`} aria-label={`${b.count} alerte(s)`}>{b.count}</span>}
-            </button>)
-        })}
-      </div>
+          return { id: t.id, label: t.label, content: <>{t.label}
+            {b?.count > 0 && <span className={`tab-badge ${b.tone}`} aria-label={`${b.count} alerte(s)`}>{b.count}</span>}</> }
+        })} />
 
       <p className="print-only report-print-head">
         Période du {date(bounds.from)} au {date(bounds.to)} — service : {service || 'tous'} — édité le {new Date().toLocaleString('fr-FR')}
@@ -165,7 +163,7 @@ export default function Reporting() {
           <h2 className="report-section-title">{t.label}</h2>
           <t.View data={printing[i]} />
         </section>
-      )) : current ? <div role="tabpanel" aria-label={tab.label}><tab.View data={current} /></div>
+      )) : current ? <div {...tabIds.panel(tab.id)}><tab.View data={current} /></div>
         : !error && <p>Chargement…</p>}
     </>
   )
