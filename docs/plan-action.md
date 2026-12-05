@@ -91,8 +91,8 @@ lancement de la v1.0.0 compris (C7).
   identifiant du coffre. À décider : avis de sécurité GitHub (GHSA) et version corrective 1.0.1
   (déroulé de la v1.0.0 ; la note « Mise à jour » demande de relire les tâches existantes).
 - **Outillage** : [#497](https://github.com/chrraj7/S-Aloha/pull/497) (Garde-fous juge une PR avec le script de sa base) attend
-  l'étiquette `outillage` ; [#485](https://github.com/chrraj7/S-Aloha/issues/485) (une note du journal des versions à plusieurs rubriques mal versée
-  par `scripts/changelog.py`) reste à corriger, `outillage` aussi.
+  l'étiquette `outillage` ; le correctif de [#485](https://github.com/chrraj7/S-Aloha/issues/485) (une note du journal des versions à plusieurs
+  rubriques est désormais versée sous chacune par `scripts/changelog.py`) aussi.
 - **Application mobile** : éprouver [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) contre une instance v1.0.0
   (connexion, restauration de session, liste des incidents) ; son README ne nomme pas encore
   de version compatible.
