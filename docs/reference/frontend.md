@@ -326,7 +326,7 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 | Entrée | Visible par | Règle | Statut |
 |---|---|---|---|
 | Ma console (filtre « Périmètre » dès que l'on en a plusieurs, PER-09) | Tous | [socle § 2](regles-metier.md#2-consoles-par-rôle) | ✅ |
-| Reporting : tableau de bord à onglets (synthèse, incidents, problèmes, changements et projets, conformité, configuration et inventaire), période, service, export CSV et PDF | Tous | [REP-01 à REP-53](reporting.md), [SOC-18, SOC-19](regles-metier.md#7-reporting) | ✅ |
+| Reporting : tableau de bord à onglets (synthèse, incidents, demandes, problèmes, changements et projets, conformité, configuration et inventaire ; fonctionnalités assistées pour les gestionnaires, une fonctionnalité activée), période, service, export CSV et PDF | Tous | [REP-01 à REP-70](reporting.md), [SOC-18, SOC-19](regles-metier.md#7-reporting) | ✅ |
 | Épinglés et récents | Tous | NAV-06 | ✅ |
 | Notifications : **cloche** au pied du rail (barre supérieure en mobile) avec compteur, pas une entrée de menu ; `core/components/NotificationBell.jsx` | Tous | [SOC-21](regles-metier.md#8-notifications) | ✅ |
 

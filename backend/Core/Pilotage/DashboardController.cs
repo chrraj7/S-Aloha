@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Data;
+using SAloha.Api.Core.Features;
 using SAloha.Api.Core.Perimeters;
 using SAloha.Api.Modules.ChangeEnablement;
 using SAloha.Api.Modules.ComplianceAssessment;
@@ -22,7 +23,7 @@ namespace SAloha.Api.Core.Pilotage;
 [ApiController]
 [Route("api/reports/dashboard")]
 [Authorize(Policy = "User")]
-public class DashboardController(AppDbContext db, PerimeterAccess access) : ControllerBase
+public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatureGate features) : ControllerBase
 {
     private ReportScope _scope = null!;
     private IQueryable<T> In<T>(IQueryable<T> q) where T : Records.Record => _scope.In(q);
@@ -572,6 +573,37 @@ public class DashboardController(AppDbContext db, PerimeterAccess access) : Cont
                     .Select(a => new { a.Id, a.Reference, a.Title, a.Status, Uses = usage[a.Id] }),
             },
         });
+    }
+
+    /// <summary>
+    /// REP-70 : onglet Fonctionnalités assistées, pour les gestionnaires (403 sinon) — la qualité des suggestions du tri
+    /// assisté par champ (TRI-15) et des propositions de la CMDB assistée par tâche (CMA-13), créées sur la période,
+    /// dans les périmètres gérés (tous pour l'Admin ; <c>perimeter</c> en retient un). Une fonctionnalité coupée : null.
+    /// </summary>
+    [HttpGet("assisted")]
+    public async Task<IActionResult> AssistedTab([FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] int? perimeter)
+    {
+        var managed = await ManagedAsync(perimeter);
+        if (managed is { Count: 0 }) return Forbid();
+        var f = Read(from, to, null);
+        var ct = HttpContext.RequestAborted;
+        var enabled = await features.EnabledAsync(ct);
+        IQueryable<Proposal> Of(string feature) => db.Proposals.AsNoTracking()
+            .Where(p => p.Feature == feature && p.CreatedAt >= f.From && p.CreatedAt < f.To && (managed == null || managed.Contains(p.PerimeterId)));
+
+        object? triage = null, cmdb = null;
+        if (enabled.Contains(FeatureCatalog.AssistedTriage))
+        {
+            var rows = await Of(FeatureCatalog.AssistedTriage).Where(p => p.TargetType == "incident")
+                .Select(p => new TriageMeasure.Row(p.Field, p.Status, p.TargetId, p.CreatedAt)).ToListAsync(ct);
+            triage = new { Fields = TriageMeasure.Fields(rows, await TriageMeasure.StillNewAsync(db, rows)) };
+        }
+        if (enabled.Contains(FeatureCatalog.AssistedCmdb))
+        {
+            var rows = await Of(FeatureCatalog.AssistedCmdb).Select(p => new { p.TargetType, p.Field, p.Status }).ToListAsync(ct);
+            cmdb = new { Tasks = AssistedCmdbMetricsController.Tasks(rows.Select(p => (p.TargetType, p.Field, p.Status))) };
+        }
+        return Ok(new { Triage = triage, Cmdb = cmdb });
     }
 
     /// <summary>Périmètres dont l'utilisateur est gestionnaire (sas de staging, PER-06) : null = tous.</summary>

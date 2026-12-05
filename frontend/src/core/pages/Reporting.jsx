@@ -9,6 +9,9 @@ import RequestsTab, { requestsCsv } from './reporting/RequestsTab'
 import ChangesProjectsTab, { changesProjectsCsv } from './reporting/ChangesProjectsTab'
 import ComplianceTab, { complianceCsv } from './reporting/ComplianceTab'
 import ConfigurationTab, { configurationCsv } from './reporting/ConfigurationTab'
+import AssistedTab, { assistedCsv } from './reporting/AssistedTab'
+import { useFeatures } from '../features'
+import useManagesPerimeter from '../useManagesPerimeter'
 import { date, downloadCsv } from './reporting/exportCsv'
 import Notice from '../components/Notice'
 import Tabs, { useTabs } from '../components/Tabs'
@@ -27,6 +30,9 @@ export const TABS = [
   { id: 'changes', label: 'Changements & projets', load: 'changes-projects', View: ChangesProjectsTab, csv: changesProjectsCsv, badge: 'changesProjects', service: false },
   { id: 'compliance', label: 'Conformité & métriques', load: 'compliance', View: ComplianceTab, csv: complianceCsv, badge: 'compliance', service: true },
   { id: 'configuration', label: 'Configuration & inventaire', load: 'configuration', View: ConfigurationTab, csv: configurationCsv, badge: 'configuration', service: false },
+  // REP-70 : gestionnaires, une fonctionnalité assistée activée.
+  { id: 'assisted', label: 'Fonctionnalités assistées', load: 'assisted', View: AssistedTab, csv: assistedCsv, service: false,
+    when: ({ features, manages }) => manages && (features.has('assisted-ticket-triage') || features.has('assisted-cmdb')) },
 ]
 
 export const PERIODS = [
@@ -48,7 +54,10 @@ export function periodBounds(period, from, to, today = new Date()) {
 
 export default function Reporting() {
   const [params, setParams] = useSearchParams()
-  const tab = TABS.find(t => t.id === params.get('tab')) ?? TABS[0]
+  const features = useFeatures()
+  const manages = useManagesPerimeter()
+  const tabs = TABS.filter(t => !t.when || t.when({ features, manages }))
+  const tab = tabs.find(t => t.id === params.get('tab')) ?? tabs[0]
   const period = params.get('period') ?? '30'
   const service = params.get('service') ?? ''
   const perimeter = params.get('perimeter') ?? ''
@@ -83,7 +92,7 @@ export default function Reporting() {
   // Export PDF (REP-08) : tous les onglets, imprimés par le navigateur.
   const exportPdf = async () => {
     try {
-      const all = await Promise.all(TABS.map(t => t.id === 'overview' ? overview : api.reports.dashboard(t.load, query)))
+      const all = await Promise.all(tabs.map(t => t.id === 'overview' ? overview : api.reports.dashboard(t.load, query)))
       setPrinting(all)
     } catch (e) { setError(e.message) }
   }
@@ -144,7 +153,7 @@ export default function Reporting() {
 
       <Tabs ids={tabIds} className="tabs report-tabs no-print" label="Onglets du tableau de bord" current={tab.id}
         onSelect={id => set({ tab: id === 'overview' ? null : id })}
-        tabs={TABS.map(t => {
+        tabs={tabs.map(t => {
           const b = t.badge && badges[t.badge]
           return { id: t.id, label: t.label, content: <>{t.label}
             {b?.count > 0 && <span className={`tab-badge ${b.tone}`} aria-label={`${b.count} alerte(s)`}>{b.count}</span>}</> }
@@ -159,7 +168,7 @@ export default function Reporting() {
           : 'Le filtre de service ne s\'applique pas aux changements ni aux projets, qui ne portent pas de service.'}</p>}
       {error && <Notice tone="error">{error}</Notice>}
 
-      {printing ? TABS.map((t, i) => (
+      {printing ? tabs.map((t, i) => (
         <section key={t.id} className="report-section">
           <h2 className="report-section-title">{t.label}</h2>
           <t.View data={printing[i]} />

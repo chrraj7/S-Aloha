@@ -37,6 +37,7 @@ Filtres communs, conservés dans l'URL (`?tab=&period=&from=&to=&service=&perime
 | Changements & projets | `GET /api/reports/dashboard/changes-projects` | REP-30 à REP-35 |
 | Conformité & métriques | `GET /api/reports/dashboard/compliance` | REP-40 à REP-45 |
 | Configuration & inventaire | `GET /api/reports/dashboard/configuration` | REP-50 à REP-54 |
+| Fonctionnalités assistées (gestionnaires) | `GET /api/reports/dashboard/assisted` | REP-70 |
 
 Paramètres : `from`, `to` (dates, incluses), `service` (facultatif, sans tenir compte de la
 casse). Policy : User. L'ancien point d'entrée `GET /api/reports/summary` reste servi.
@@ -144,7 +145,19 @@ sans modèle ([gestion des demandes](processus/gestion-des-demandes.md), § 8).
 | REP-62 | **Avis de satisfaction** par note (1 à 5) | ✅ | 3 |
 | REP-63 | **Demandes en retard** ([REQ-30](processus/gestion-des-demandes.md)) : 25 au plus, de l'échéance la plus ancienne à la plus récente, avec le lien vers la fiche ; export CSV de l'onglet | ✅ | 2 |
 
-## 10. Limites connues
+## 10. Fonctionnalités assistées
+
+Pour les gestionnaires, quand une fonctionnalité assistée est activée : la qualité de ce
+qu'elle propose, sur la période et dans les périmètres gérés (tous pour l'Admin). Décidé le
+2026-12-05 (constat 10 de l'[audit du 2026-11-30](../archives/audit-contenus-2026-11-30.md)) :
+les gestionnaires qui décident les suggestions en voient la qualité, restreinte à leurs
+périmètres ; la mesure de toute l'installation reste en Administration.
+
+| ID | Règle | Statut | Lot |
+|---|---|---|---|
+| REP-70 | **Onglet Fonctionnalités assistées** (gestionnaires d'au moins un périmètre, une fonctionnalité assistée activée ; 403 pour qui ne gère rien) : les suggestions du tri assisté par champ ([TRI-15](tri-assiste-des-tickets.md#3-règles)) et les propositions de la CMDB assistée par tâche ([CMA-13](cmdb-assistee.md#3-règles)) créées sur la période, dans les périmètres gérés (le filtre en retient un ; un périmètre qu'on ne gère pas : 403) : décidées, parts acceptées, corrigées, rejetées, laissées ou expirées, en attente ; sans décision, « — » ; une fonctionnalité coupée n'a pas sa partie ; export CSV de l'onglet | ✅ | 3 |
+
+## 11. Limites connues
 
 - Les **heures** des échéances SLA sont calendaires ; heures de service et suspension En
   attente viendront avec [INC-22](processus/gestion-des-incidents.md).

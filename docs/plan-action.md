@@ -18,7 +18,7 @@
 
 ## Prochaine séance
 
-*Mise à jour le 2026-12-05.* État : 442 règles ✅ ; 23 🔜, toutes en lot 3 : celles de F12 (15) et de
+*Mise à jour le 2026-12-05.* État : 445 règles ✅ ; 23 🔜, toutes en lot 3 : celles de F12 (15) et de
 F13 phase 4 (8), spécifiés le 2026-11-24 ([synthèse](reference/processus/readme.md), qui compte
 depuis le 2026-12-05 les règles de la console d'administration et de la navigation, ADM et
 NAV, toutes faites) ; les 60 règles des fonctionnalités optionnelles

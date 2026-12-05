@@ -33,6 +33,41 @@ public class AssistedCmdbMetricsController(AppDbContext db) : ControllerBase
         _ => null,
     };
 
+    /// <summary>Décisions d'une tâche : décidées (acceptées, corrigées, rejetées, expirées), en attente, et leurs parts.</summary>
+    public record Decided(int Total, int Accepted, int Corrected, int Rejected, int Expired, int Pending,
+        int AcceptedShare, int CorrectedShare, int RejectedShare, int ExpiredShare);
+
+    private static int Share(int n, int total) => total == 0 ? 0 : (int)Math.Round(n * 100.0 / total);
+
+    /// <summary>Décisions des propositions d'une tâche (statuts) ; les ouvertes attendent et ne comptent pas encore.</summary>
+    public static Decided DecisionsOf(IEnumerable<string> statuses)
+    {
+        var l = statuses.ToList();
+        int accepted = l.Count(s => s == Proposal.Accepted), corrected = l.Count(s => s == Proposal.Corrected),
+            rejected = l.Count(s => s == Proposal.Rejected), expired = l.Count(s => s == Proposal.Expired), pending = l.Count(s => s == Proposal.Open);
+        var decided = accepted + corrected + rejected + expired;
+        return new Decided(decided, accepted, corrected, rejected, expired, pending,
+            Share(accepted, decided), Share(corrected, decided), Share(rejected, decided), Share(expired, decided));
+    }
+
+    /// <summary>
+    /// CMA-13 : par tâche, les décisions des propositions (sans les réponses du modèle ni les durées, qui restent à
+    /// l'Admin) : le reporting des gestionnaires, sur la période et les périmètres gérés (REP-70).
+    /// </summary>
+    public static List<object> Tasks(IEnumerable<(string TargetType, string Field, string Status)> proposals)
+    {
+        var tasks = proposals.Select(p => (Task: TaskOf(p.TargetType, p.Field), p.Status)).ToList();
+        return Measured.Select(m =>
+        {
+            var d = DecisionsOf(tasks.Where(t => t.Task == m.Task).Select(t => t.Status));
+            return (object)new
+            {
+                m.Task, m.Label, Decided = d.Total, d.Accepted, d.Corrected, d.Rejected, d.Expired, d.Pending,
+                d.AcceptedShare, d.CorrectedShare, d.RejectedShare, d.ExpiredShare,
+            };
+        }).ToList();
+    }
+
     [HttpGet]
     public async Task<IActionResult> Get()
     {
@@ -47,8 +82,6 @@ public class AssistedCmdbMetricsController(AppDbContext db) : ControllerBase
         var analyses = await db.AssistedCmdbAnalyses.AsNoTracking()
             .Where(a => a.RequestedAt >= since && (a.Status == AssistedCmdbAnalysis.Done || a.Status == AssistedCmdbAnalysis.Failed))
             .Select(a => new { a.Status, a.RequestedAt, a.StartedAt, a.FinishedAt }).ToListAsync(ct);
-        static int Share(int n, int total) => total == 0 ? 0 : (int)Math.Round(n * 100.0 / total);
-
         object Window(int days)
         {
             var from = now.AddDays(-days);
@@ -59,20 +92,15 @@ public class AssistedCmdbMetricsController(AppDbContext db) : ControllerBase
                 Days = days,
                 Tasks = Measured.Select(m =>
                 {
-                    var mine = proposals.Where(p => p.Task == m.Task && p.CreatedAt >= from).ToList();
-                    int accepted = mine.Count(p => p.Status == Proposal.Accepted), corrected = mine.Count(p => p.Status == Proposal.Corrected),
-                        rejected = mine.Count(p => p.Status == Proposal.Rejected), expired = mine.Count(p => p.Status == Proposal.Expired),
-                        pending = mine.Count(p => p.Status == Proposal.Open);
-                    var decided = accepted + corrected + rejected + expired;
+                    var d = DecisionsOf(proposals.Where(p => p.Task == m.Task && p.CreatedAt >= from).Select(p => p.Status));
                     // OPT-25 : chaque appel valide rend une réponse conforme ; ses réponses écartées sont comptées à part.
                     var traced = calls.Where(c => c.Task == m.Task && c.At >= from).ToList();
                     var nonConforming = traced.Sum(c => c.Rejected);
                     var responses = nonConforming + traced.Count(c => c.Outcome == LanguageModelCall.Valid);
                     return new
                     {
-                        m.Task, m.Label, Decided = decided, Accepted = accepted, Corrected = corrected, Rejected = rejected, Expired = expired,
-                        Pending = pending, AcceptedShare = Share(accepted, decided), CorrectedShare = Share(corrected, decided),
-                        RejectedShare = Share(rejected, decided), ExpiredShare = Share(expired, decided),
+                        m.Task, m.Label, Decided = d.Total, d.Accepted, d.Corrected, d.Rejected, d.Expired,
+                        d.Pending, d.AcceptedShare, d.CorrectedShare, d.RejectedShare, d.ExpiredShare,
                         Calls = traced.Count, Responses = responses, NonConforming = nonConforming, NonConformingShare = Share(nonConforming, responses),
                         FailedCalls = traced.Count(c => c.Outcome is LanguageModelCall.TimedOut or LanguageModelCall.Failed),
                         AverageCallMs = traced.Count == 0 ? 0 : (int)Math.Round(traced.Average(c => c.DurationMs)),
