@@ -73,7 +73,7 @@ public class DiscoveryTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Forbidden, (await manager.PostAsJsonAsync("/api/discovery/credentials",
             new { name = "Pirate", credentialType = "SnmpV2c", secret = "x", perimeterId = p })).StatusCode);
 
-        var job = await Json(await manager.PostAsJsonAsync("/api/discovery/jobs", new
+        var job = await Json(await admin.PostAsJsonAsync("/api/discovery/jobs", new
         {
             name = "SNMP du site", scanType = "Snmp", targetRange = "10.45.0.0/24", credentialId = Id(created), perimeterId = p
         }));
@@ -242,6 +242,52 @@ public class DiscoveryTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task CFG_46_une_tache_qui_utilise_un_identifiant_du_coffre_est_fixee_par_l_Admin()
+    {
+        // Le gestionnaire ne lit jamais les secrets (CFG-45) : il ne choisit donc ni l'hôte qui les
+        // reçoit, ni l'identifiant envoyé. Il lance, planifie, active la tâche fixée par l'Admin.
+        var (p, admin, manager) = await Perimeter("cfg46c");
+        var ssh = Id(await Json(await admin.PostAsJsonAsync("/api/discovery/credentials",
+            new { name = "SSH 46c", credentialType = "Ssh", username = "inventaire", secret = "mot-de-passe-46c", perimeterId = p })));
+        var domain = Id(await Json(await admin.PostAsJsonAsync("/api/discovery/credentials",
+            new { name = "Domaine 46c", credentialType = "WindowsDomain", username = "svc-scan", secret = "mot-de-passe-dom", perimeterId = p })));
+        object Job(string scanType = "Ssh", string target = "10.46.3.0/24", string? ports = null, int? credentialId = null,
+            string name = "Inventaire 46c", int frequencyHours = 24, bool isActive = true) =>
+            new { name, scanType, targetRange = target, portList = ports, credentialId, frequencyHours, isActive, perimeterId = p };
+        async Task Refused(HttpResponseMessage res)
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
+            Assert.Contains("Admin seulement", await res.Content.ReadAsStringAsync());
+        }
+
+        // Création : avec un identifiant, Admin seul ; sans identifiant, le gestionnaire garde la main.
+        await Refused(await manager.PostAsJsonAsync("/api/discovery/jobs", Job(credentialId: ssh)));
+        await Refused(await manager.PostAsJsonAsync("/api/discovery/jobs", Job("ActiveDirectory", "", credentialId: domain)));
+        await Json(await manager.PostAsJsonAsync("/api/discovery/jobs", Job("ActiveDirectory", "")));
+        var sweep = Id(await Json(await manager.PostAsJsonAsync("/api/discovery/jobs", Job("IpSweep", "10.46.4.0/24"))));
+        // Un balayage du gestionnaire ne devient pas un scan authentifié vers sa cible.
+        await Refused(await manager.PutAsJsonAsync($"/api/discovery/jobs/{sweep}", Job(target: "10.46.4.0/24", credentialId: ssh)));
+
+        var job = Id(await Json(await admin.PostAsJsonAsync("/api/discovery/jobs", Job(credentialId: ssh))));
+        // Ni la cible, ni le port, ni le type, ni l'identifiant (retiré compris) ne changent par le gestionnaire.
+        await Refused(await manager.PutAsJsonAsync($"/api/discovery/jobs/{job}", Job(target: "10.99.0.5", credentialId: ssh)));
+        await Refused(await manager.PutAsJsonAsync($"/api/discovery/jobs/{job}", Job(ports: "2222", credentialId: ssh)));
+        await Refused(await manager.PutAsJsonAsync($"/api/discovery/jobs/{job}", Job("WinRm", credentialId: domain)));
+        await Refused(await manager.PutAsJsonAsync($"/api/discovery/jobs/{job}", Job("IpSweep")));
+        // Il la renomme, la planifie, la désactive et la lance.
+        var kept = await Json(await manager.PutAsJsonAsync($"/api/discovery/jobs/{job}",
+            Job(credentialId: ssh, name: "Inventaire du siège", frequencyHours: 0, isActive: false)));
+        Assert.Equal("Inventaire du siège", Str(kept, "name"));
+        Assert.Equal("10.46.3.0/24", Str(kept, "targetRange"));
+        Assert.Equal(ssh, kept.GetProperty("credentialId").GetInt32());
+        Assert.False(kept.GetProperty("isActive").GetBoolean());
+        await RunAndWait(manager, job);
+        // L'Admin, lui, en change la cible.
+        Assert.Equal("10.46.5.0/24", Str(await Json(await admin.PutAsJsonAsync($"/api/discovery/jobs/{job}",
+            Job(target: "10.46.5.0/24", credentialId: ssh))), "targetRange"));
+    }
+
+    [Fact]
     public async Task CFG_46_une_tache_en_echec_note_son_motif_sans_le_secret()
     {
         var (p, _, manager) = await Perimeter("cfg46b");
@@ -311,7 +357,7 @@ public class DiscoveryTests(ApiFixture api)
             new("Snmp", IpAddress: "10.51.0.2", Hostname: "sw-acces-51", Type: "Réseau",
                 Interfaces: "Gi0/1 · ethernet · active · 1000 Mb/s · 00:1A:2B:3C:51:01\nGi0/2 · ethernet · inactive"),
         ];
-        var job = await Json(await manager.PostAsJsonAsync("/api/discovery/jobs",
+        var job = await Json(await admin.PostAsJsonAsync("/api/discovery/jobs",
             new { name = "SNMP v3 51", scanType = "Snmp", targetRange = "10.51.0.0/24", credentialId = Id(cred), perimeterId = p }));
         await RunAndWait(manager, Id(job));
         var secret = SnmpV3Secret.Parse(FakeCollector.SecretsReceived["10.51.0.0/24"]!);
@@ -338,7 +384,7 @@ public class DiscoveryTests(ApiFixture api)
             new { name = "SSH sans compte", scanType = "Ssh", targetRange = "10.52.0.0/24", perimeterId = p })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync("/api/discovery/jobs",
             new { name = "SSH deux ports", scanType = "Ssh", targetRange = "10.52.0.0/24", portList = "22,2222", credentialId = Id(cred), perimeterId = p })).StatusCode);
-        var job = await Json(await manager.PostAsJsonAsync("/api/discovery/jobs",
+        var job = await Json(await admin.PostAsJsonAsync("/api/discovery/jobs",
             new { name = "Inventaire SSH 52", scanType = "Ssh", targetRange = "10.52.0.0/24", credentialId = Id(cred), perimeterId = p }));
 
         Observation Seen(params SoftwareItem[] software) => new("Ssh", IpAddress: "10.52.0.5", Hostname: "srv-52", Os: "Ubuntu 22.04.4 LTS",
@@ -369,7 +415,7 @@ public class DiscoveryTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync("/api/discovery/jobs",
             new { name = "Proxmox", scanType = "Proxmox", targetRange = "10.55.0.0/24", credentialId = Id(cred), perimeterId = p })).StatusCode);
         const string target = "https://pve55.test:8006";
-        var job = await Json(await manager.PostAsJsonAsync("/api/discovery/jobs",
+        var job = await Json(await admin.PostAsJsonAsync("/api/discovery/jobs",
             new { name = "Proxmox 55", scanType = "Proxmox", targetRange = target, credentialId = Id(cred), perimeterId = p }));
         FakeCollector.Observations[target] =
         [
@@ -410,7 +456,7 @@ public class DiscoveryTests(ApiFixture api)
         var (p, admin, manager) = await Perimeter("cfg56");
         var cred = await Json(await admin.PostAsJsonAsync("/api/discovery/credentials",
             new { name = "SSH", credentialType = "Ssh", username = "inventaire", secret = "mot-de-passe-56", perimeterId = p }));
-        var job = await Json(await manager.PostAsJsonAsync("/api/discovery/jobs",
+        var job = await Json(await admin.PostAsJsonAsync("/api/discovery/jobs",
             new { name = "Inventaire 56", scanType = "Ssh", targetRange = "10.56.0.0/24", credentialId = Id(cred), perimeterId = p }));
         FakeCollector.Observations["10.56.0.0/24"] =
         [
@@ -440,7 +486,7 @@ public class DiscoveryTests(ApiFixture api)
         var cred = await Json(await admin.PostAsJsonAsync("/api/discovery/credentials",
             new { name = "Jeton", credentialType = "ProxmoxToken", username = "inventaire@pve!saloha", secret = "s", perimeterId = a }));
         const string target = "https://pve-per07r.test:8006";
-        var job = await Json(await manager.PostAsJsonAsync("/api/discovery/jobs",
+        var job = await Json(await admin.PostAsJsonAsync("/api/discovery/jobs",
             new { name = "Proxmox per07r", scanType = "Proxmox", targetRange = target, credentialId = Id(cred), perimeterId = a }));
         FakeCollector.Observations[target] =
         [

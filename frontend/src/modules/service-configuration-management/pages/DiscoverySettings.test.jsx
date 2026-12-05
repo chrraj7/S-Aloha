@@ -11,6 +11,9 @@ const importOui = vi.fn(() => Promise.resolve({ imported: 2, skipped: 1 }))
 const createCredential = vi.fn(() => Promise.resolve({}))
 const acceptKey = vi.fn(() => Promise.resolve({}))
 const createJob = vi.fn(() => Promise.resolve({}))
+const updateJob = vi.fn(() => Promise.resolve({}))
+let jobs = []
+let credentialItems = []
 vi.mock('../../../api', () => ({
   getUser: () => ({ role }),
   api: {
@@ -18,9 +21,9 @@ vi.mock('../../../api', () => ({
     assistedCmdb: { settings: () => Promise.resolve({ tasks: ['rename'], maxItems: 500, stagingHelp }) },
     perimeters: { mine: () => Promise.resolve([{ id: 1, name: 'Siège' }]), list: () => Promise.resolve([{ id: 1, name: 'Siège' }]) },
     discovery: {
-      jobs: { list: () => Promise.resolve([]), create: (...a) => createJob(...a) },
+      jobs: { list: () => Promise.resolve(jobs), create: (...a) => createJob(...a), update: (...a) => updateJob(...a) },
       macVendors: { get: () => Promise.resolve({ count: 0, lastImport: null }), import: (...a) => importOui(...a) },
-      credentials: { list: () => Promise.resolve({ vaultConfigured: true, items: [] }), create: (...a) => createCredential(...a) },
+      credentials: { list: () => Promise.resolve({ vaultConfigured: true, items: credentialItems }), create: (...a) => createCredential(...a) },
       sshHostKeys: {
         list: () => Promise.resolve([{ id: 7, host: '10.0.0.5', port: 22, algorithm: 'ssh-ed25519', fingerprint: 'AAAA', changed: true,
           pendingAlgorithm: 'ssh-ed25519', pendingFingerprint: 'BBBB', pendingSeenAt: '2026-10-19T08:00:00Z', lastSeenAt: '2026-10-18T08:00:00Z' }]),
@@ -29,7 +32,7 @@ vi.mock('../../../api', () => ({
     }
   }
 }))
-afterEach(() => { cleanup(); vi.clearAllMocks(); role = 'Admin'; stagingHelp = true })
+afterEach(() => { cleanup(); vi.clearAllMocks(); role = 'Admin'; stagingHelp = true; jobs = []; credentialItems = [] })
 
 const page = () => render(<MemoryRouter initialEntries={['/settings/discovery?tab=oui']}><DiscoverySettings /></MemoryRouter>)
 
@@ -108,4 +111,35 @@ it('CMA-12 : l’aide au sas coupée par l’Admin, l’option n’est plus offe
   // Le temps que les réglages arrivent : l'option ne revient pas.
   await new Promise(r => setTimeout(r, 50))
   expect(screen.queryByLabelText('Analyser avec la CMDB assistée')).toBeNull()
+})
+
+it('CFG-46 : le gestionnaire ne crée que des scans sans identifiant du coffre', async () => {
+  role = 'Manager'
+  credentialItems = [{ id: 3, name: 'SSH du siège', credentialType: 'Ssh', perimeterId: 1 }]
+  render(<MemoryRouter initialEntries={['/settings/discovery']}><DiscoverySettings /></MemoryRouter>)
+  fireEvent.click(await screen.findByText('+ Nouvelle tâche de scan'))
+  const types = within(screen.getByLabelText('Type de scan *')).getAllByRole('option').map(o => o.value)
+  expect(types).toEqual(['IpSweep', 'ActiveDirectory'])
+  expect(screen.getByText(/sont créés par l’Admin/)).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Type de scan *'), { target: { value: 'ActiveDirectory' } })
+  // L'annuaire passe par le compte de service de l'API : pas de choix d'identifiant.
+  expect(screen.queryByLabelText(/Identifiant du coffre/)).toBeNull()
+})
+
+it('CFG-46 : une tâche avec identifiant du coffre garde sa cible, son port et son identifiant pour le gestionnaire', async () => {
+  role = 'Manager'
+  credentialItems = [{ id: 3, name: 'SSH du siège', credentialType: 'Ssh', perimeterId: 1 }]
+  jobs = [{ id: 9, perimeterId: 1, name: 'Inventaire SSH', scanType: 'Ssh', targetRange: '10.0.0.0/24', portList: '', credentialId: 3,
+    credential: { id: 3, name: 'SSH du siège', credentialType: 'Ssh' }, frequencyHours: 24, isActive: true, lastStatus: 'Réussie' }]
+  render(<MemoryRouter initialEntries={['/settings/discovery']}><DiscoverySettings /></MemoryRouter>)
+  fireEvent.click(await screen.findByRole('button', { name: /Modifier/ }))
+  expect(screen.getByLabelText('Type de scan *').disabled).toBe(true)
+  expect(screen.getByLabelText('Cible *').disabled).toBe(true)
+  expect(screen.getByLabelText('Port SSH').disabled).toBe(true)
+  expect(screen.getByLabelText(/Identifiant du coffre/).disabled).toBe(true)
+  expect(screen.getByText(/fixés par l’Admin/)).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Fréquence (heures)'), { target: { value: '0' } })
+  fireEvent.click(screen.getByText('Enregistrer'))
+  await waitFor(() => expect(updateJob).toHaveBeenCalled())
+  expect(updateJob.mock.calls[0]).toEqual([9, expect.objectContaining({ targetRange: '10.0.0.0/24', credentialId: 3, frequencyHours: 0 })])
 })

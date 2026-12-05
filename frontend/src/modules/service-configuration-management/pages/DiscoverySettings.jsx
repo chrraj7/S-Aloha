@@ -46,7 +46,10 @@ const BUSY = ['En file', 'En cours']
 const blankJob = { name: '', scanType: 'IpSweep', targetRange: '', portList: '', credentialId: '', frequencyHours: 24,
   windowStart: '20:00', windowEnd: '06:00', isActive: true, assistedCmdb: false }
 
-function JobForm({ job, credentials, onSaved, onCancel }) {
+/** Types de scan sans identifiant du coffre : les seuls qu'un gestionnaire crée lui-même (CFG-46). */
+const OPEN_SCAN_TYPES = ['IpSweep', 'ActiveDirectory']
+
+function JobForm({ job, credentials, isAdmin, onSaved, onCancel }) {
   const fid = useId() // libellés associés à leurs champs (accessibilité)
   const perimeters = usePerimeters().filter(p => ['Admin', 'Manager'].includes(p.role))
   const [f, setF] = useState(() => job ? { ...blankJob, ...job, credentialId: job.credentialId ?? '', portList: job.portList ?? '',
@@ -65,6 +68,10 @@ function JobForm({ job, credentials, onSaved, onCancel }) {
   useEffect(() => { if (!job && perimeterId === null && perimeters.length === 1) setPerimeterId(perimeters[0].id) }, [perimeters.length])
   const set = patch => setF(prev => ({ ...prev, ...patch }))
   const type = SCAN_TYPES[f.scanType]
+  // CFG-46 : une tâche qui utilise un identifiant du coffre est fixée par l'Admin (type, cible,
+  // port, identifiant) ; le gestionnaire la renomme, la planifie, l'active et la lance.
+  const locked = !isAdmin && !!job?.credentialId
+  const scanTypes = Object.entries(SCAN_TYPES).filter(([k]) => isAdmin || locked || OPEN_SCAN_TYPES.includes(k))
   const usable = credentials.filter(c => type.credentials.includes(c.credentialType) && (!perimeterId || c.perimeterId === perimeterId))
   const save = () => {
     const dto = { ...f, credentialId: f.credentialId ? Number(f.credentialId) : null, frequencyHours: Number(f.frequencyHours) || 0,
@@ -80,19 +87,26 @@ function JobForm({ job, credentials, onSaved, onCancel }) {
         <div className="field"><label htmlFor={fid + '-1'}>Nom *</label>
           <input id={fid + '-1'} value={f.name} onChange={e => set({ name: e.target.value })} placeholder="Ex. : Réseau du siège" /></div>
         <div className="field"><label htmlFor={fid + '-2'}>Type de scan *</label>
-          <select id={fid + '-2'} value={f.scanType} onChange={e => set({ scanType: e.target.value, credentialId: '' })}>
-            {Object.entries(SCAN_TYPES).map(([k, t]) => <option key={k} value={k}>{t.label}</option>)}
+          <select id={fid + '-2'} value={f.scanType} onChange={e => set({ scanType: e.target.value, credentialId: '' })} disabled={locked}>
+            {scanTypes.map(([k, t]) => <option key={k} value={k}>{t.label}</option>)}
           </select>
           <small className="field-hint">{type.help}</small></div>
+        {locked && <p className="field full field-hint" id={fid + '-fixe'}>Ce scan utilise un identifiant du coffre : son type, sa cible, son port
+          et son identifiant sont fixés par l’Admin. Vous le renommez, le planifiez, l’activez ou le lancez.</p>}
+        {!isAdmin && !locked && <p className="field full field-hint">Les scans qui utilisent un identifiant du coffre (SNMP, SSH, WinRM,
+          Proxmox VE, vCenter) sont créés par l’Admin ; vous les lancez et les planifiez ensuite.</p>}
         <div className="field full"><label htmlFor={fid + '-3'}>Cible{f.scanType !== 'ActiveDirectory' && ' *'}</label>
-          <input id={fid + '-3'} value={f.targetRange} onChange={e => set({ targetRange: e.target.value })} placeholder={type.target} /></div>
+          <input id={fid + '-3'} value={f.targetRange} onChange={e => set({ targetRange: e.target.value })} placeholder={type.target}
+            disabled={locked} aria-describedby={locked ? fid + '-fixe' : undefined} /></div>
         {f.scanType === 'IpSweep' && <div className="field full"><label htmlFor={fid + '-4'}>Ports TCP sondés</label>
           <input id={fid + '-4'} value={f.portList} onChange={e => set({ portList: e.target.value })} placeholder="Par défaut : 22,80,443,135,445,3389,5985,9100" />
           <small className="field-hint">Séparés par des virgules, 50 au plus.</small></div>}
         {['Ssh', 'WinRm'].includes(f.scanType) && <div className="field"><label htmlFor={fid + '-5'}>{f.scanType === 'Ssh' ? 'Port SSH' : 'Port WinRM (HTTPS)'}</label>
-          <input id={fid + '-5'} value={f.portList} onChange={e => set({ portList: e.target.value })} placeholder={f.scanType === 'Ssh' ? '22' : '5986'} inputMode="numeric" /></div>}
-        {type.credentials.length > 0 && <div className="field"><label htmlFor={fid + '-6'}>Identifiant du coffre{f.scanType !== 'ActiveDirectory' && ' *'}</label>
-          <select id={fid + '-6'} value={f.credentialId} onChange={e => set({ credentialId: e.target.value })}>
+          <input id={fid + '-5'} value={f.portList} onChange={e => set({ portList: e.target.value })} placeholder={f.scanType === 'Ssh' ? '22' : '5986'} inputMode="numeric"
+            disabled={locked} aria-describedby={locked ? fid + '-fixe' : undefined} /></div>}
+        {type.credentials.length > 0 && (isAdmin || locked) && <div className="field"><label htmlFor={fid + '-6'}>Identifiant du coffre{f.scanType !== 'ActiveDirectory' && ' *'}</label>
+          <select id={fid + '-6'} value={f.credentialId} onChange={e => set({ credentialId: e.target.value })} disabled={locked}
+            aria-describedby={locked ? fid + '-fixe' : undefined}>
             <option value="">{f.scanType === 'ActiveDirectory' ? 'Compte de service de l’API' : '— Choisir —'}</option>
             {usable.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -150,7 +164,7 @@ function Jobs({ isAdmin }) {
   return (
     <>
       {error && <div className="error" role="alert">{error}</div>}
-      {editing ? <JobForm job={editing === 'new' ? null : editing} credentials={credentials} onSaved={saved} onCancel={() => setEditing(null)} />
+      {editing ? <JobForm job={editing === 'new' ? null : editing} credentials={credentials} isAdmin={isAdmin} onSaved={saved} onCancel={() => setEditing(null)} />
         : <div className="toolbar"><button className="btn" onClick={() => setEditing('new')}>+ Nouvelle tâche de scan</button>
             <Link className="btn ghost" style={{ marginLeft: 'auto' }} to="/configuration/staging">Ouvrir le sas de staging</Link></div>}
       {jobs?.length === 0 && !editing && (
