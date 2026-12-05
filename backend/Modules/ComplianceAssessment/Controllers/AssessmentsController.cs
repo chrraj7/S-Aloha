@@ -117,7 +117,9 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
                             r.Id, r.Code, d?.IsoControls, d?.Text, r.Level,
                             resp?.Score, NotApplicable = resp?.NotApplicable ?? false,
                             Justification = resp?.Justification ?? "", resp?.UpdatedBy, resp?.UpdatedAt,
-                            Evidence = evidence.GetValueOrDefault(r.Id) ?? []
+                            Evidence = evidence.GetValueOrDefault(r.Id) ?? [],
+                            // NIS-25 : l'état de la découverte peut s'y joindre.
+                            DiscoveryEvidence = DiscoveryEvidence.Eligible(r.Theme)
                         };
                     })
                 })
@@ -264,7 +266,9 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
                     NotApplicable = resp?.NotApplicable ?? false, Justification = resp?.Justification ?? "",
                     Gap = score is { } s ? Scoring.Gap(s) : (int?)null,
                     Action = action is { Hidden: true } ? HiddenAction : action?.Reference, ActionStatus = action?.Status,
-                    Evidence = string.Join(" ", (evidence.GetValueOrDefault(r.Id) ?? []).Select(x => x.Hidden ? $"({HiddenEvidence})" : x.Reference))
+                    // NIS-25 : une preuve calculée se lit par son résumé daté.
+                    Evidence = string.Join(" ", (evidence.GetValueOrDefault(r.Id) ?? []).Select(x => x.Hidden ? $"({HiddenEvidence})"
+                        : x.TargetType == DiscoveryEvidence.Type ? $"({x.Title})" : x.Reference))
                 };
             })
         });
@@ -331,7 +335,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         }).ToList();
     }
 
-    public record Evidence(int Id, string TargetType, int TargetId, string Reference, string Title, bool Hidden = false);
+    public record Evidence(int Id, string TargetType, int TargetId, string Reference, string Title, bool Hidden = false, string? Content = null);
 
     private const string HiddenEvidence = "Enregistrement d'un autre périmètre";
 
@@ -347,7 +351,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         var hidden = await HiddenTargetsAsync(rows);
         return rows.GroupBy(x => x.RequirementId).ToDictionary(g => g.Key, g => g.Select(x => hidden.Contains((x.TargetType, x.TargetId))
             ? new Evidence(x.Id, "", 0, "", HiddenEvidence, true)
-            : new Evidence(x.Id, x.TargetType, x.TargetId, x.Reference, x.Title)).ToList());
+            : new Evidence(x.Id, x.TargetType, x.TargetId, x.Reference, x.Title, Content: x.Content)).ToList());
     }
 
     /// <summary>Cibles de preuves que le lecteur ne voit pas ; une cible disparue garde sa copie.</summary>
@@ -404,6 +408,37 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         Db.AssessmentEvidences.Add(evidence);
         await Db.SaveChangesAsync();
         return Ok(new Evidence(evidence.Id, evidence.TargetType, evidence.TargetId, evidence.Reference, evidence.Title));
+    }
+
+    /// <summary>
+    /// NIS-25 : joint à la réponse l'état de la découverte du périmètre de l'évaluation, figé à sa
+    /// date ; une seule par réponse, la joindre de nouveau la remplace. Exigences de recensement, de
+    /// cartographie et de maintien en condition seulement (400 sinon), tant que l'évaluation n'est
+    /// pas validée (NIS-06).
+    /// </summary>
+    [HttpPost("{id:int}/responses/{requirementId:int}/discovery-evidence")]
+    public async Task<IActionResult> AddDiscoveryEvidence(int id, int requirementId)
+    {
+        var e = await Db.Assessments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (e is null || !await VisibleAsync(e)) return NotFound();
+        if (e.Status == "Validée")
+            return BadRequest(new { message = "Une évaluation validée est figée : un gestionnaire doit la rouvrir." });
+        var requirement = await Db.SecurityRequirements.FindAsync(requirementId);
+        if (requirement is null) return NotFound();
+        if (!e.Applies(requirement) || requirement.Retired)
+            return BadRequest(new { message = $"L'exigence {requirement.Code} n'est pas évaluée par cette évaluation." });
+        if (!DiscoveryEvidence.Eligible(requirement.Theme))
+            return BadRequest(new { message = "L'état de la découverte se joint aux exigences de recensement, de cartographie et de maintien en condition." });
+
+        var snapshot = await DiscoveryEvidence.ComputeAsync(Db, e.PerimeterId, DateTime.UtcNow);
+        var evidence = await Db.AssessmentEvidences.FirstOrDefaultAsync(x => x.AssessmentId == id && x.RequirementId == requirementId
+                                                                           && x.TargetType == DiscoveryEvidence.Type);
+        if (evidence is null)
+            Db.AssessmentEvidences.Add(evidence = new AssessmentEvidence { AssessmentId = id, RequirementId = requirementId, TargetType = DiscoveryEvidence.Type });
+        evidence.Reference = snapshot.Reference; evidence.Title = snapshot.Title; evidence.Content = snapshot.Content;
+        evidence.CreatedBy = MyDisplay; evidence.CreatedAt = DateTime.UtcNow;
+        await Db.SaveChangesAsync();
+        return Ok(new Evidence(evidence.Id, evidence.TargetType, evidence.TargetId, evidence.Reference, evidence.Title, Content: evidence.Content));
     }
 
     [HttpDelete("{id:int}/evidence/{evidenceId:int}")]
