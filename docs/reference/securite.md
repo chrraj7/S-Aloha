@@ -72,7 +72,10 @@ complète : [`regles-metier.md`](regles-metier.md#1-rôles-et-droits).
 communautés SNMP v2c, phrases des utilisateurs SNMP v3 (MD5 et DES refusés, CFG-51), comptes SSH (mot de passe ou clé privée, CFG-52), jetons Proxmox VE et comptes vCenter (CFG-54) et comptes de domaine chiffrés en AES-256-GCM (chiffrement authentifié : une
 valeur altérée en base est refusée), clé dérivée de `Discovery:VaultKey`, tenue hors de la
 base ; l'API n'en renvoie jamais la valeur, et un échec de scan n'en cite pas. Écriture
-réservée à l'Admin. L'inventaire SSH vérifie la clé de l'hôte avant d'envoyer l'identifiant
+réservée à l'Admin, comme le choix de l'hôte qui reçoit un identifiant : une tâche de scan qui
+en utilise un est créée par l'Admin, seul à en changer le type, la cible, le port ou
+l'identifiant ; le gestionnaire du périmètre la lance et la planifie (CFG-46, depuis le
+2026-12-05 ; avant, il pouvait viser un hôte à lui et y recevoir le secret). L'inventaire SSH vérifie la clé de l'hôte avant d'envoyer l'identifiant
 (confiance au premier contact ; clé changée refusée jusqu'à acceptation par l'Admin, CFG-53) et
 n'exécute que des lectures, sans sudo : un compte sans droits d'administration suffit. Les API
 d'hyperviseurs ne sont appelées qu'en HTTPS ; un certificat autosigné est retenu au premier
