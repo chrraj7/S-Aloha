@@ -442,7 +442,7 @@ date de la dernière vérification (CFG-15) ✅. À venir : CI Hors service depu
 
 Pages de la pratique : registre des CI ✅, inventaire (CFG-39) ✅, sas de staging et fiche
 d'un actif (gestionnaires, CFG-40) ✅ ; paramétrage de la découverte (tâches, coffre, fins
-de support) ✅ ; bloc « Découverte » de la fiche d'un CI (actifs rapprochés, gestionnaires) ✅.
+de support) ✅ ; « Vérification » et « Découverte » (actifs rapprochés, gestionnaires) dans la colonne de contexte de la fiche d’un CI ✅.
 Indicateurs du tableau de bord : onglet [Configuration & inventaire](../reporting.md#8-configuration-et-inventaire)
 (REP-50 à REP-53).
 

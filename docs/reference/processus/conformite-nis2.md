@@ -189,7 +189,8 @@ Brouillon ou En cours) ✅. Texte du référentiel incomplet (Relances, Admin, N
     exigence n'est pas importé, elle s'affiche par son identifiant et ses mesures ISO, avec
     un message qui renvoie vers l'import (Paramétrage).
   - *Synthèse* : score global, maturité, couverture (réponses / exigences applicables),
-    scores par pilier et par objectif (un bloc par objectif), écarts triés avec le bouton
+    scores par pilier et par objectif (un bloc par objectif ; sans réponse, « Pas encore
+    évalué », sans barre), écarts triés avec le bouton
     « Créer une action d'amélioration », remplacé par le lien vers l'AMI une fois créée.
 - **Paramétrage › Référentiel NIS 2** (Admin) : structure embarquée et import du texte.
 

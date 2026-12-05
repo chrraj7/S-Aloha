@@ -118,8 +118,8 @@ export function Lifecycle({ article, onSaved }) {
 
 export default function ArticleDetail() {
   return (
-    <RecordDetail config={knowledgeConfig} tab={{ label: 'Lecture', render: r => <Reading article={r} /> }}>
-      {(r, reload) => <><Lifecycle article={r} onSaved={reload} /><Versions article={r} /></>}
-    </RecordDetail>
+    // F15, constat 71 : le cycle de l'article et ses versions dans la colonne de contexte de la fiche.
+    <RecordDetail config={knowledgeConfig} tab={{ label: 'Lecture', render: r => <Reading article={r} /> }}
+      aside={(r, reload) => <><Lifecycle article={r} onSaved={reload} /><Versions article={r} /></>} />
   )
 }

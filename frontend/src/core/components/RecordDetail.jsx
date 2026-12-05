@@ -107,8 +107,9 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
       <p className="page-sub">
         <StatusBadge statuses={config.statuses} status={r.status} />{' '}
         {config.badges?.(r)}{' '}
-        Créé par {r.createdByDisplayName} le {dateFr(r.createdAt)}
-        {meta.map(m => <React.Fragment key={m}> · {m}</React.Fragment>)}
+        {/* F15, constat 59 : chaque élément de l'en-tête reste d'un seul tenant (jamais coupé dans une date). */}
+        <span className="meta-item">Créé par {r.createdByDisplayName} le {dateFr(r.createdAt)}</span>
+        {meta.map(m => <React.Fragment key={m}> · <span className="meta-item">{m}</span></React.Fragment>)}
       </p>
       {config.headline?.(r)}
       <RecordActions config={config} record={r} graph={graph} onChanged={changed} dialog={dialog} setDialog={setDialog} />

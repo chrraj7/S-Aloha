@@ -204,8 +204,10 @@ export default function ConfigurationItemDetail() {
     <RecordDetail config={ciConfig} urgent={(r, reload) => assisted && <Proposals config={ciConfig} record={r} reload={reload} title="Propositions de la CMDB assistée" />} tab={{
       label: 'Relations et impact',
       render: (r, reload) => <><Relations ci={r} onChanged={reload} /><Impact ci={r} /></>
-    }}>
-      {(r, reload) => <><Attributes ci={r} onSaved={reload} /><Verification ci={r} onSaved={reload} /><DiscoveryTrace ci={r} /></>}
+    }}
+    // F15, constat 56 : la vérification et la découverte accompagnent la fiche, dans sa colonne de contexte.
+    aside={(r, reload) => <><Verification ci={r} onSaved={reload} /><DiscoveryTrace ci={r} /></>}>
+      {(r, reload) => <Attributes ci={r} onSaved={reload} />}
     </RecordDetail>
   )
 }

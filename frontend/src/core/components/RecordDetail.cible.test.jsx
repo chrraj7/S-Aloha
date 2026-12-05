@@ -207,3 +207,11 @@ it('constats 58, 60, 70 : la fiche s’ouvre sur l’onglet utile, le premier pr
   await screen.findByRole('tab', { name: 'Informations' })
   expect(screen.getByRole('tab', { name: 'Informations' }).getAttribute('aria-selected')).toBe('true')
 })
+
+it('constat 59 : chaque élément de l’en-tête reste d’un seul tenant', async () => {
+  renderAt({ ...incidentConfig, meta: () => ['Validé par Chef le 01/12/2026 10:00', 'Budget 60 000 €'] })
+  await screen.findByRole('heading', { name: 'INC-2026-0009 — VPN injoignable' })
+  const items = [...document.querySelectorAll('.page-sub .meta-item')].map(e => e.textContent)
+  expect(items).toEqual(['Créé par U le 30/11/2026', 'Validé par Chef le 01/12/2026 10:00', 'Budget 60 000 €'])
+})
+

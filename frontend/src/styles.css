@@ -724,6 +724,8 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .record-layout.has-aside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 16px; align-items: start; }
 @media (max-width: 1100px) { .record-layout.has-aside { grid-template-columns: minmax(0, 1fr); } }
 .record-aside { display: flex; flex-direction: column; gap: 16px; }
+/* En-tête d'une fiche : un élément (auteur et date, validation, budget…) ne se coupe pas (F15, constat 59). */
+.page-sub .meta-item { white-space: nowrap; }
 /* Les encadrés gardent leur marge en ligne ailleurs ; ici, l'écart de la colonne suffit. */
 .record-aside > .card, .record-aside > section { margin: 0 !important; }
 .record-blocks { display: flex; flex-direction: column; gap: 16px; margin-bottom: 16px; }
