@@ -35,6 +35,7 @@ function StructureImport({ onSaved }) {
   const [report, setReport] = useState(null)
   const [failure, setFailure] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [picker, setPicker] = useState(0)
 
   const send = async (preview) => {
     setBusy(true); setFailure(null)
@@ -42,7 +43,7 @@ function StructureImport({ onSaved }) {
     try {
       const r = await api.compliance.importStructure({ fileName: file.name, content: await toBase64(file), version, preview })
       setReport(r)
-      if (!preview) { setFile(null); setVersion(''); onSaved(r) }
+      if (!preview) { setFile(null); setVersion(''); setPicker(p => p + 1); onSaved(r) }
     } catch (e) { setReport(null); setFailure({ message: e.message, errors: e.body?.errors ?? [] }) } finally { setBusy(false) }
   }
   const reset = () => { setReport(null); setFailure(null) }
@@ -63,7 +64,7 @@ function StructureImport({ onSaved }) {
           <input value={version} maxLength={100} placeholder="Ex. : ReCyF 2.6" onChange={e => { setVersion(e.target.value); reset() }} />
         </label>
         <label className="small">Fichier
-          <input type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          <input key={picker} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             onChange={e => { setFile(e.target.files[0] ?? null); reset() }} />
         </label>
         <button className="btn ghost" disabled={busy || !file || !version.trim()} onClick={() => send(true)}>

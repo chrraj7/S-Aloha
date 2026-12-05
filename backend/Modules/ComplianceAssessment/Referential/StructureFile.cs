@@ -68,7 +68,8 @@ public static class StructureFile
         var ext = Path.GetExtension(fileName ?? "").ToLowerInvariant();
         if (ext == ".xls")
             throw new StructureFileException("Format .xls non lu : enregistrer le classeur en .xlsx, ou en CSV UTF-8.");
-        var zip = content.Length > 4 && content[0] == 'P' && content[1] == 'K';
+        // Signature d'une archive zip (PK\x03\x04) : un classeur, quel que soit son nom.
+        var zip = content.Length > 4 && content[0] == 'P' && content[1] == 'K' && content[2] == 3 && content[3] == 4;
         if (ext == ".xlsx" || zip) return Xlsx.FirstSheet(content);
         string text;
         try { text = new UTF8Encoding(false, true).GetString(content); }
