@@ -122,3 +122,16 @@ it('REP-70 : ni l’agent, ni une installation sans fonctionnalité assistée ne
   expect(screen.queryByRole('tab', { name: 'Fonctionnalités assistées' })).toBeNull()
 })
 
+it('constats 7 à 9 : indicateurs de l’instant signalés, carte des priorités nommée, périmètre à l’impression', async () => {
+  renderAt('/reports')
+  expect(await screen.findByText('75')).toBeTruthy()
+  const kpi = label => screen.getByText(label).closest('.kpi')
+  expect(kpi('Incidents majeurs en cours').textContent).toContain('À l’instant, hors période')
+  expect(kpi('Changements planifiés cette semaine').textContent).toContain('Semaine en cours, hors période')
+  // La période règle la résolution dans le SLA : pas de mention.
+  expect(kpi('Résolution dans le SLA').textContent).not.toContain('hors période')
+  expect(screen.getByRole('heading', { name: 'Incidents et problèmes ouverts par priorité' })).toBeTruthy()
+  expect(screen.queryByText(/Matrice d'impact/)).toBeNull()
+  expect(document.querySelector('.report-print-head').textContent).toContain('périmètre : tous mes périmètres')
+})
+

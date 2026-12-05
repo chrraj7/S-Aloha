@@ -29,11 +29,12 @@ export default function Overview({ data }) {
       </section>
 
       <div className="kpi-row">
-        <Kpi value={kpis.majorIncidentsOpen} label="Incidents majeurs en cours"
+        {/* Constat 7 : un indicateur de l'instant le dit, la période ne le règle pas. */}
+        <Kpi value={kpis.majorIncidentsOpen} label="Incidents majeurs en cours" sub="À l’instant, hors période"
           alert={kpis.majorIncidentsOpen > 0 ? 'Alerte : à traiter en priorité' : null} />
         <Kpi value={fmt(kpis.slaRate)} suffix=" %" label="Résolution dans le SLA"
           sub={kpis.slaMeasured ? `sur ${kpis.slaMeasured} incident(s) résolu(s) avec SLA` : 'Aucun incident résolu avec SLA'} />
-        <Kpi value={kpis.changesThisWeek} label="Changements planifiés cette semaine" />
+        <Kpi value={kpis.changesThisWeek} label="Changements planifiés cette semaine" sub="Semaine en cours, hors période" />
         <Kpi value={kpis.projectsAtRisk} label="Projets à risque ou en retard"
           sub={data.projectsAtRisk.slice(0, 3).map(p => p.reference).join(', ') || null} />
       </div>
@@ -45,8 +46,9 @@ export default function Overview({ data }) {
           { key: 'changes', label: 'Changements mis en œuvre', slot: 3 },
         ]} />
         <figure className="card chart-card">
-          <figcaption><h3>Matrice d'impact des priorités</h3></figcaption>
-          <p className="muted small">Incidents et problèmes ouverts, par priorité.</p>
+          {/* Constat 8 : un compte par priorité, pas une matrice impact × urgence. */}
+          <figcaption><h3>Incidents et problèmes ouverts par priorité</h3></figcaption>
+          <p className="muted small">À l’instant, hors période.</p>
           <div className="priority-matrix">
             {data.priorityMatrix.map(m => (
               <div key={m.level} className="pm-cell">
@@ -82,14 +84,14 @@ export const overviewCsv = (d) => [
   { title: 'Score de santé', header: ['Facteur', 'Nombre', 'Pénalité', 'Règle'],
     rows: [...d.health.factors.map(f => [f.label, f.count, f.penalty, f.rule]), ['Score', '', d.health.score, d.health.level]] },
   { title: 'Indicateurs clés', header: ['Indicateur', 'Valeur'], rows: [
-    ['Incidents majeurs en cours', d.kpis.majorIncidentsOpen],
+    ['Incidents majeurs en cours (à l’instant)', d.kpis.majorIncidentsOpen],
     ['Résolution dans le SLA (%)', d.kpis.slaRate],
     ['Incidents résolus avec SLA', d.kpis.slaMeasured],
-    ['Changements planifiés cette semaine', d.kpis.changesThisWeek],
+    ['Changements planifiés cette semaine (semaine en cours)', d.kpis.changesThisWeek],
     ['Projets à risque ou en retard', d.kpis.projectsAtRisk]] },
   { title: 'Volumétrie croisée', header: ['Jour', 'Incidents', 'Demandes', 'Changements'],
     rows: d.volume.map(v => [date(v.date), v.incidents, v.requests, v.changes]) },
-  { title: 'Matrice des priorités', header: ['Priorité', 'Incidents ouverts', 'Problèmes ouverts'],
+  { title: 'Incidents et problèmes ouverts par priorité (à l’instant)', header: ['Priorité', 'Incidents ouverts', 'Problèmes ouverts'],
     rows: d.priorityMatrix.map(m => [m.level, m.incidents, m.problems]) },
   { title: 'Projets à risque', header: ['Référence', 'Titre', 'Délai', 'Coût'],
     rows: d.projectsAtRisk.map(p => [p.reference, p.title, p.time, p.cost]) },
