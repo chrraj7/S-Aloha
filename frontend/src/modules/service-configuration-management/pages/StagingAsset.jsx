@@ -8,6 +8,7 @@ import { KeyValues, ScoreMeter, Sources, StagingBadge } from '../components/Disc
 import { useFeatures } from '../../../core/features'
 import Notice from '../../../core/components/Notice'
 import { confirmAction } from '../../../core/components/ConfirmDialog'
+import Loading from '../../../core/components/Loading'
 
 const OPEN = ['À rapprocher', 'En conflit']
 const COMPARED = [
@@ -238,7 +239,7 @@ export default function StagingAsset() {
   const nav = useNavigate()
   const load = () => api.discovery.staging.get(id).then(d => { setData(d); setError('') }).catch(e => setError(e.message))
   useEffect(() => { load() }, [id])
-  if (!data) return error ? <Notice tone="error">{error}</Notice> : <p>Chargement…</p>
+  if (!data) return error ? <Notice tone="error">{error}</Notice> : <Loading />
   const { asset, targetCi } = data
   const remove = () => confirmAction({ title: 'Supprimer cet actif du sas ?', body: 'Il reviendra au prochain scan s’il est toujours présent.', confirmLabel: 'Supprimer', danger: true })
     .then(ok => ok && api.discovery.staging.remove(asset.id).then(() => nav('/configuration/staging')).catch(e => setError(e.message)))

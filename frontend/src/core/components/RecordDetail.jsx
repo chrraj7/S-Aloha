@@ -15,6 +15,7 @@ import RecordActions, { nextSteps } from './RecordActions'
 import RecordBlocks from './RecordBlocks'
 import useManagerOn from '../useManagerOn'
 import Tabs, { useTabs } from './Tabs'
+import Loading from './Loading'
 
 /** SOC-15 : statuts de clôture des pratiques (avec ceux sans transition sortante). */
 const CLOSED = ['Clos', 'Close', 'Rejeté', 'Rejetée', 'Annulée', 'Réalisée', 'Abandonnée', 'Retiré']
@@ -75,7 +76,7 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
   // NAV-06 : la fiche ouverte passe en tête des récents de l'espace Pilotage.
   useEffect(() => { if (r) noteVisit({ href: `${config.basePath}/${r.id}`, reference: r.reference, title: r.title }) }, [r?.id])
   if (error) return <Notice tone="error">{error}</Notice>
-  if (!r) return <p>Chargement…</p>
+  if (!r) return <Loading page />
 
   const meta = [perimeters.length > 1 && `Périmètre : ${perimeterName(perimeters, r.perimeterId)}`,
     ...(config.meta?.(r) ?? [])].filter(Boolean)

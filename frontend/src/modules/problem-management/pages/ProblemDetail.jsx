@@ -13,6 +13,7 @@ import { useCategoryConfig } from '../../../core/useCategories'
 import useManagerOn from '../../../core/useManagerOn'
 import Notice from '../../../core/components/Notice'
 import { problemConfig } from '../config'
+import Loading from '../../../core/components/Loading'
 
 const METHODS = { FIVE_WHYS: '5 Pourquoi', ISHIKAWA: 'Ishikawa (6M)', FTA: 'Arbre des défaillances (FTA)' }
 
@@ -97,7 +98,7 @@ export default function ProblemDetail() {
   const config = useCategoryConfig(useServiceConfig(problemConfig), 'problem')
   // F15, constat 20 : une action ouverte depuis « Actions correctives » (`#action-12`) ouvre l'onglet.
   const toAction = useLocation().hash.startsWith('#action-')
-  if (!config) return <p>Chargement…</p>
+  if (!config) return <Loading page />
   return (
     <RecordDetail config={toAction ? { ...config, defaultTab: 'Actions correctives' } : config}
       tab={r => [

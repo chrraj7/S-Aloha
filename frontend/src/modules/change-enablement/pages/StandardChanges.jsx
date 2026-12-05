@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import useManagesPerimeter from '../../../core/useManagesPerimeter'
 import Notice from '../../../core/components/Notice'
+import Loading from '../../../core/components/Loading'
 
 /** CHG-27 : revue d'un modèle suspendu — conclusion, puis remise en service ou désactivation. */
 export function Review({ model, onDone }) {
@@ -82,7 +83,7 @@ export default function StandardChanges() {
           <button className="btn ghost" onClick={() => setF(null)}>Annuler</button>
         </div>)}
       {review && <Review model={review} onDone={() => { setReview(null); load() }} />}
-      {!items ? <p>Chargement…</p> : (
+      {!items ? <Loading /> : (
         <table>
           <thead><tr><th>Modèle</th><th>Risque</th><th>Statut</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>

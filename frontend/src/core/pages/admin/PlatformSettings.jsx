@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { api } from '../../../api'
 import { dateTimeFr } from '../../fields'
 import Notice from '../../components/Notice'
+import Loading from '../../components/Loading'
 
 /** Secret saisi : absent (inchangé), vide (effacé) ou nouvelle valeur. */
 export function SecretField({ id, label, stored, value, onChange }) {
@@ -27,7 +28,7 @@ function MailCard() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => { api.admin.mail().then(setF).catch(e => setError(e.message)) }, [])
-  if (!f) return error ? <Notice tone="error">{error}</Notice> : <p>Chargement…</p>
+  if (!f) return error ? <Notice tone="error">{error}</Notice> : <Loading />
   const set = k => e => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const save = () => api.admin.saveMail({ ...f, port: Number(f.port), password: password === null ? undefined : password })
     .then(s => { setF(s); setPassword(null); setError(''); setResult({ ok: true, message: 'Réglages enregistrés.' }) })
@@ -76,7 +77,7 @@ function StorageCard() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => { api.admin.storage().then(setF).catch(e => setError(e.message)) }, [])
-  if (!f) return error ? <Notice tone="error">{error}</Notice> : <p>Chargement…</p>
+  if (!f) return error ? <Notice tone="error">{error}</Notice> : <Loading />
   const set = k => e => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const save = () => api.admin.saveStorage({ ...f, maxFileMb: Number(f.maxFileMb), secretKey: secret === null ? undefined : secret })
     .then(s => { setF(s); setSecret(null); setError(''); setResult({ ok: true, message: 'Réglages enregistrés.' }) })

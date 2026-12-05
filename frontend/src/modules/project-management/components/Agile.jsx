@@ -6,6 +6,7 @@ import BurndownChart from './BurndownChart'
 import { componentsOf } from '../config'
 import useIsLead from '../rights'
 import Notice from '../../../core/components/Notice'
+import Loading from '../../../core/components/Loading'
 
 export const STATUSES = ['À faire', 'En cours', 'En revue', 'Terminé']
 const TYPES = ['User story', 'Tâche', 'Bogue']
@@ -79,7 +80,7 @@ export function Board({ project, onChanged }) {
   const load = () => client.list().then(setItems).catch(e => setError(e.message))
   useEffect(() => { load() }, [project.id])
   const frozen = ['Clôturé', 'Abandonné'].includes(project.status)
-  if (!items) return error ? <Notice tone="error">{error}</Notice> : <p>Chargement…</p>
+  if (!items) return error ? <Notice tone="error">{error}</Notice> : <Loading />
 
   const active = sprints?.find(s => s.status === 'Actif')
   const shown = sprints ? items.filter(w => active && w.sprintId === active.id) : items

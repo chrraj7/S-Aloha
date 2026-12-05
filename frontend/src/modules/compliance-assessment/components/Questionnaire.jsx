@@ -5,6 +5,7 @@ import { hrefOf } from '../../../core/itemTypes'
 import { dateTimeFr } from '../../../core/fields'
 import { SCORE_LABELS } from '../config'
 import Notice from '../../../core/components/Notice'
+import Loading from '../../../core/components/Loading'
 
 const NA = 'na'
 const valueOf = (r) => (r.notApplicable ? NA : r.score ?? '')
@@ -114,7 +115,7 @@ export default function Questionnaire({ assessment, onChanged }) {
   const load = () => api.assessments.questionnaire(assessment.id).then(setQ).catch(e => setError(e.message))
   useEffect(() => { load() }, [assessment.id])
   if (error) return <Notice tone="error">{error}</Notice>
-  if (!q) return <p>Chargement…</p>
+  if (!q) return <Loading />
 
   const all = q.objectives.flatMap(o => o.themes.flatMap(t => t.requirements))
   const answered = (rs) => rs.filter(isAnswered).length

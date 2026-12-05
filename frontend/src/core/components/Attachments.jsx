@@ -3,6 +3,7 @@ import { api, getUser } from '../../api'
 import { dateTimeFr } from '../fields'
 import useManagerOn from '../useManagerOn'
 import Notice from './Notice'
+import Loading from './Loading'
 
 const size = n => n < 1024 ? `${n} o` : n < 1024 * 1024 ? `${(n / 1024).toFixed(0)} Ko` : `${(n / 1024 / 1024).toFixed(1)} Mo`
 
@@ -21,7 +22,7 @@ export default function Attachments({ type, id, perimeterId }) {
   const isManager = useManagerOn(perimeterId)
   const load = () => api.attachments.list(type, id).then(setData).catch(e => setError(e.message))
   useEffect(() => { load() }, [type, id])
-  if (!data) return error ? <Notice tone="error">{error}</Notice> : <p>Chargement…</p>
+  if (!data) return error ? <Notice tone="error">{error}</Notice> : <Loading />
   const upload = e => {
     const file = e.target.files?.[0]
     if (!file) return

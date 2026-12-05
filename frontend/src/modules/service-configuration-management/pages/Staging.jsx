@@ -6,6 +6,7 @@ import { SOURCE_LABELS } from '../config'
 import { ScoreMeter, Sources, StagingBadge } from '../components/Discovery'
 import { confirmAction } from '../../../core/components/ConfirmDialog'
 import Tabs, { useTabs } from '../../../core/components/Tabs'
+import Loading from '../../../core/components/Loading'
 
 /** Vues du sas : chaque tuile filtre la liste ; « À traiter » réunit ce qui attend une décision. */
 const VIEWS = [
@@ -62,7 +63,7 @@ function Relations({ onChanged }) {
           </tbody>
         </table>
       </div>
-      {!rows && !error && <p>Chargement…</p>}
+      {!rows && !error && <Loading />}
     </>
   )
 }

@@ -5,6 +5,7 @@ import { dateFr, dateTimeFr } from '../../../core/fields'
 import usePerimeters from '../../../core/usePerimeters'
 import useAgreementConfig from './useAgreementConfig'
 import Notice from '../../../core/components/Notice'
+import Loading from '../../../core/components/Loading'
 
 /**
  * SLM-22 : revues du SLA — le gestionnaire enregistre constats et décisions ; la
@@ -93,5 +94,5 @@ export default function AgreementDetail() {
   const config = useAgreementConfig()
   return config
     ? <RecordDetail config={config}>{(r, reload) => <><AgreementCompliance agreement={r} /><AgreementReviews agreement={r} onSaved={reload} /></>}</RecordDetail>
-    : <p>Chargement…</p>
+    : <Loading page />
 }

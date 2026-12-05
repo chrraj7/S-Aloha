@@ -13,6 +13,7 @@ import { useFeatures } from '../../../core/features'
 import Proposals from '../../../core/components/Proposals'
 import { toForm, toPayload } from '../../../core/components/RecordForm'
 import Notice from '../../../core/components/Notice'
+import Loading from '../../../core/components/Loading'
 
 const TRIAGE = 'assisted-ticket-triage'
 /** TRI-01 : le tri suggère tant que l'incident est Nouveau ou En cours. */
@@ -205,7 +206,7 @@ export default function IncidentDetail() {
   const config = useCategoryConfig(useServiceConfig(incidentConfig), 'incident')
   // OPT-04 : le tri coupé, ni bandeau ni encadré.
   const triage = useFeatures().has(TRIAGE)
-  if (!config) return <p>Chargement…</p>
+  if (!config) return <Loading page />
   // F15, fiche cible : la panne probable sous l'en-tête (constats 40, 49) ; le tri, la même panne, la
   // cause sous-jacente et les cas similaires dans la colonne de contexte (constat 50) ; la
   // sécurité et ses déclarations sous les informations.

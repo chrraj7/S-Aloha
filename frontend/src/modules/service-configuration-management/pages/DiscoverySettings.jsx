@@ -10,6 +10,7 @@ import { JOB_TONES, SOURCE_LABELS } from '../config'
 import Notice from '../../../core/components/Notice'
 import { confirmAction } from '../../../core/components/ConfirmDialog'
 import Tabs, { useTabs } from '../../../core/components/Tabs'
+import Loading from '../../../core/components/Loading'
 
 const SSH_HELP = 'Inventaire en lecture seule, sans sudo : système, constructeur, logiciels installés, services actifs, ports en écoute, connexions établies (flux proposés). '
   + 'La clé d’hôte est retenue au premier contact ; si elle change, l’hôte est refusé jusqu’à acceptation par l’Admin.'
@@ -307,7 +308,7 @@ function Credentials() {
   useEffect(() => { load() }, [])
   const remove = c => confirmAction({ title: `Supprimer « ${c.name} » du coffre ?`, confirmLabel: 'Supprimer', danger: true })
     .then(ok => ok && api.discovery.credentials.remove(c.id).then(load).catch(e => setError(e.message)))
-  if (!data) return error ? <Notice tone="error">{error}</Notice> : <p>Chargement…</p>
+  if (!data) return error ? <Notice tone="error">{error}</Notice> : <Loading />
   return (
     <>
       {error && <div className="error" role="alert">{error}</div>}

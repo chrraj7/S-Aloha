@@ -12,6 +12,7 @@ import ConfigurationTab, { configurationCsv } from './reporting/ConfigurationTab
 import { date, downloadCsv } from './reporting/exportCsv'
 import Notice from '../components/Notice'
 import Tabs, { useTabs } from '../components/Tabs'
+import Loading from '../components/Loading'
 
 /**
  * Onglets du tableau de bord (REP-xx, docs/reference/reporting.md) :
@@ -164,7 +165,7 @@ export default function Reporting() {
           <t.View data={printing[i]} />
         </section>
       )) : current ? <div {...tabIds.panel(tab.id)}><tab.View data={current} /></div>
-        : !error && <p>Chargement…</p>}
+        : !error && <Loading />}
     </>
   )
 }

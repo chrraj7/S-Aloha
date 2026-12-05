@@ -37,6 +37,7 @@ frontend/
     │   │   ├── RecordActions.jsx # étapes en boutons nommés et leurs boîtes, « ⋯ Plus »
     │   │   ├── RecordBlocks.jsx  # informations en lecture par blocs, « Modifier » par bloc
     │   │   ├── RecordForm.jsx    # formulaire décrit par des champs ; conversions API ↔ formulaire
+    │   │   ├── Loading.jsx       # chargement commun : squelette annoncé (role="status", aria-busy), page ou zone
     │   │   ├── Notice.jsx        # message de retour commun : erreur annoncée (role="alert"), réussite, avertissement, information
     │   │   ├── ConfirmDialog.jsx # boîte de confirmation commune ; confirmAction() rend une promesse
     │   │   ├── CopyButton.jsx    # « Copier » qui confirme, repli sans presse-papiers
@@ -585,6 +586,12 @@ ligne des pages antérieures ; ne pas les utiliser dans du code nouveau.
 
 - **Angles adoucis** par les jetons `--radius-*` : badges et puces 3 px, boutons, champs et
   liens de navigation 6 px, cartes, tableaux et tuiles 10 px, fenêtres modales 14 px.
+- **Chargements en squelette** (constat 89 de l'audit du 2026-11-30) : une page, une fiche ou
+  une zone qui attend ses données montre `core/components/Loading.jsx` (lignes `.skeleton` de
+  largeurs variées, un titre pour une page entière avec `page`), annoncé par `role="status"`,
+  `aria-busy` et « Chargement… » pour les seuls lecteurs d'écran ; jamais « Chargement… » en
+  texte brut. Le registre commun et le sas de staging gardent leurs lignes de tableau en
+  squelette.
 - **Barre latérale** ([ADR-0027](../decisions/adr-0027-navigation-en-espaces.md)) sur
   `--bg-nav`, toujours sombre : un **rail** de 64 px et un **panneau** de 216 px (280 px en
   tout). Le rail porte la marque, la loupe de la palette, « + », les espaces (icônes de

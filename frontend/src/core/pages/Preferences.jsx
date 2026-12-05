@@ -4,6 +4,7 @@ import { api } from '../../api'
 import { useFeatures } from '../features'
 import AccessTokens from './AccessTokens'
 import Notice from '../components/Notice'
+import Loading from '../components/Loading'
 
 const MODES = [
   { value: 'Aucun', label: 'Aucun courriel', hint: 'Les notifications restent dans l’application (cloche).' },
@@ -20,7 +21,7 @@ export default function Preferences() {
   const [msg, setMsg] = useState(null)
   const mcp = useFeatures().has('mcp-server')
   useEffect(() => { api.preferences.mail().then(setP).catch(e => setMsg({ ok: false, text: e.message })) }, [])
-  if (!p) return msg ? <div className="error" role="alert">{msg.text}</div> : <p>Chargement…</p>
+  if (!p) return msg ? <div className="error" role="alert">{msg.text}</div> : <Loading />
   const save = () => api.preferences.saveMail({ mode: p.mode, address: p.address || null })
     .then(r => { setP(r); setMsg({ ok: true, text: 'Préférences enregistrées.' }) }).catch(e => setMsg({ ok: false, text: e.message }))
   return (

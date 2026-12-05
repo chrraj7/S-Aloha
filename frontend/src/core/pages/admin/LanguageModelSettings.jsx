@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { api } from '../../../api'
 import { dateTimeFr } from '../../fields'
 import { Result, SecretField } from './PlatformSettings'
+import Loading from '../../components/Loading'
 
 const IN_SI = 'Dans le SI'
 const HOSTED = 'Hébergé hors du SI'
@@ -44,7 +45,7 @@ export default function LanguageModelSettings() {
   useEffect(() => {
     Promise.resolve().then(() => api.admin.languageModel()).then(s => { setF(s); setSaved(s) }).catch(e => setError(e.message))
   }, [])
-  if (!f) return error ? <div className="error" role="alert">{error}</div> : <p>Chargement…</p>
+  if (!f) return error ? <div className="error" role="alert">{error}</div> : <Loading />
   const set = k => e => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   // OPT-22 : passer à « hébergé » demande une confirmation explicite, à chaque passage.
   const needsConfirm = f.location === HOSTED && saved.location !== HOSTED
