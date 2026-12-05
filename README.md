@@ -50,7 +50,10 @@ droits de l'utilisateur, par des jetons personnels révocables.
 **🎯 Une console qui dit quoi faire**
 Chacun arrive sur ce qui l'attend, classé par criticité : incidents majeurs, SLA en risque,
 changements à autoriser, demandes à approuver, actions en retard, revues échues. Une
-**cloche** prévient des affectations, des décisions et des échéances.
+**cloche** prévient des affectations, des décisions et des échéances. La navigation tient en
+cinq **espaces** (pilotage, pratiques, projets, conformité, assistance) ; la palette
+**« Aller à »** (Ctrl K) ouvre une page, ou une fiche par sa référence, et « + Nouveau »
+lance les créations courantes.
 
 **🔗 Des pratiques qui se parlent**
 Un incident ouvre un problème, un problème appelle un changement, un changement touche des
@@ -409,6 +412,8 @@ their attention, ranked by severity. **Assisted ticket triage, assisted CMDB, MC
   clean-up) and manager-maintained incident and problem categories.
 - **On every record**: comments (public or work notes), history, in-app notifications,
   links between records, hybrid search (keywords + semantic, local `bge-m3` model).
+- **Navigation**: five workspaces instead of one long menu, a "Go to" palette (Ctrl K) that
+  opens a page or a record by its reference, and a "+ New" button for everyday creations.
 - **Enterprise integration**: sign-in with the organisation's Active Directory, roles from
   its groups, no accounts to create; perimeter-scoped permissions.
 - **Mobile app**: [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), an iOS and Android client (Expo, React Native,

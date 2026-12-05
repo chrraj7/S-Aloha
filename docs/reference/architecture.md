@@ -34,13 +34,13 @@ droits et des données.
 |---|---|---|
 | Frontend | React 19 + Vite 8, react-router 7 | Build statique servi par nginx ; aucune dépendance UI lourde (CSS natif à jetons, voir [frontend.md](frontend.md)) |
 | Backend | ASP.NET Core 10 Web API (.NET 10 LTS) | Controllers REST, Swagger exposé sur `/swagger` (Swashbuckle 10, OpenAPI 3) |
-| ORM | Entity Framework Core 10 (10.0.13) | Provider Npgsql ; schéma par migrations EF, appliquées au démarrage ([ADR-0008](../decisions/adr-0008-migrations-ef.md)) |
-| Base | PostgreSQL 16 (provider Npgsql EF 10.0.3) | Remplaçable par SQL Server (provider EF + image du compose) |
+| ORM | Entity Framework Core 10 (10.0.15) | Provider Npgsql ; schéma par migrations EF, appliquées au démarrage ([ADR-0008](../decisions/adr-0008-migrations-ef.md)) |
+| Base | PostgreSQL 16 (provider Npgsql EF 10.0.4) | Remplaçable par SQL Server (provider EF + image du compose) |
 | Annuaire | Novell.Directory.Ldap.NETStandard 4 (API asynchrone) | Bind de service pour la recherche, bind utilisateur pour l'authentification ; référents AD ignorés, y compris dans la liste des membres des groupes de rôle (ADM-10) et la synchronisation de la découverte ; annuaire injoignable (serveur absent, compte de service refusé, délai `Ldap:TimeoutSeconds` dépassé) : 503 « Annuaire injoignable » à la connexion et à la recherche, jamais « identifiants invalides » (R6, R7) |
 | Découverte SNMP | Lextm.SharpSnmpLib 12.5 (licence MIT) | Codage des messages SNMP v2c et v3 et sécurité USM (authentification, chiffrement) ; envoi et attente des réponses bornés par un délai, dans `SnmpSession` (CFG-51) |
 | Inventaire SSH | SSH.NET 2026.0 (licence MIT) | Connexion par mot de passe ou clé privée, vérification de la clé d'hôte avant l'authentification (CFG-53), script d'inventaire en lecture seule (CFG-52) |
 | Inventaire WinRM | WS-Management (DSP0226) écrit dans `WsManClient`, `HttpClient` et NTLM géré de .NET | Énumération des classes CIM (Enumerate, Pull) sur HTTPS ; aucune bibliothèque GSSAPI requise dans l'image (CFG-57) |
-| Auth API | JWT Bearer (HS256, JwtBearer 10.0.13) | Claims : name, displayName, role, `adgroup` (un par groupe AD direct, SOC-10) ; expiration paramétrable |
+| Auth API | JWT Bearer (HS256, JwtBearer 10.0.15) | Claims : name, displayName, role, `adgroup` (un par groupe AD direct, SOC-10) ; expiration paramétrable |
 
 Observabilité ([ADR-0017](../decisions/adr-0017-observabilite-journal-json-et-opentelemetry.md)) : journal JSON
 hors développement, en-tête `traceparent` sur chaque réponse, traces et métriques
@@ -250,17 +250,19 @@ les entités EF sont renvoyées avec leurs navigations (`Analysis → Problem �
 
 ```
 src/
-├── api.js                        # client fetch + gestion JWT (401 ⇒ retour login)
-├── App.jsx                       # routes : / (Console), /reports, /problems, /problems/:id, /actions
+├── api.js                        # client fetch, cookie de session HttpOnly (ADR-0018) ; 401 ⇒ retour /login
+├── App.jsx                       # déclaration des routes
 ├── styles.css                    # jetons de design, thèmes clair/sombre
-├── core/                         # socle UI
-│   ├── components/               # Layout (sidebar), ThemeToggle, icons, RaciEditor
-│   └── pages/                    # Login, Console, Reporting
+├── core/                         # socle UI, transverse aux processus
+│   ├── navigation.js, navMemory.js # espaces, palette, épinglés et récents (NAV-01 à NAV-06)
+│   ├── components/               # Layout (rail d'espaces et panneau), CommandPalette, fiche commune
+│   │                             # (RecordList, RecordDetail, RecordActions, RecordBlocks, RecordForm),
+│   │                             # Notice, ConfirmDialog, Comments, LinkedItems, RaciEditor…
+│   └── pages/                    # Login, Console, Reporting, Preferences, admin/, settings/
 └── modules/
-    ├── registry.js               # registre des processus ITIL : source unique de la navigation
-    └── problem-management/
-        ├── components/           # FiveWhys, Ishikawa, FtaTree
-        └── pages/                # Problems, ProblemDetail (onglets), Actions
+    ├── registry.js               # espaces, modules, sections : source unique de la navigation (ADR-0027)
+    └── <pratique>/               # config.jsx (champs, colonnes, transitions) et pages propres ;
+                                  # problem-management : analyses FiveWhys, Ishikawa, FtaTree
 ```
 
 Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
@@ -277,7 +279,7 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
 
 | Suite | Commande | Outillage |
 |---|---|---|
-| API (intégration) | `TESTCONTAINERS_RYUK_DISABLED=true dotnet test tests/SAloha.Api.Tests` | xUnit + `WebApplicationFactory` sur un PostgreSQL jetable (Testcontainers 4.16, image `postgres:18-alpine`) ; **Docker requis** |
+| API (intégration) | `TESTCONTAINERS_RYUK_DISABLED=true dotnet test tests/SAloha.Api.Tests` | xUnit + `WebApplicationFactory` sur un PostgreSQL jetable (Testcontainers 4.17, image `pgvector/pgvector:0.8.7-pg18`) ; **Docker requis** |
 | Conteneur `features` | `dotnet test tests/SAloha.Features.Tests` | xUnit + `WebApplicationFactory` sur l'hôte (jeton du conteneur, contrôle de santé), règles du tri assisté en fonctions pures, et tri de bout en bout contre un port interne factice de l'API (fil d'événements, lectures, propositions) ; connecteur du modèle de langage contre un serveur d'inférence factice (pseudonymisation, schéma, essais, délai, une requête à la fois) ; analyse de la CMDB assistée de bout en bout contre une API et un modèle factices, sans base ; serveur MCP (dossier `Mcp/`) par le client du SDK contre une API publique factice (transport, origine, jeton, outils, marquage, limites, journal) |
 | Frontend | `cd frontend && npm test` | Vitest + Testing Library (jsdom) |
 
