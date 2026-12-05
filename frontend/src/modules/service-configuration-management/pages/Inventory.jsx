@@ -7,6 +7,7 @@ import { downloadCsv, date } from '../../../core/pages/reporting/exportCsv'
 import { CRITICALITIES, SUPPORT_TONES, WARRANTY_TONES } from '../config'
 import Notice from '../../../core/components/Notice'
 import Tabs, { useTabs } from '../../../core/components/Tabs'
+import Loading from '../../../core/components/Loading'
 
 const pct = (part, total) => (total ? Math.round((100 * part) / total) : null)
 const yes = v => (v ? 'Oui' : 'Non')
@@ -144,7 +145,7 @@ export default function Inventory() {
           <button className="btn small" onClick={() => window.print()} disabled={!data}>Imprimer</button>
         </span>
       </div>
-      {!data && !error && <p>Chargement…</p>}
+      {!data && !error && <Loading />}
       {data && (tab.id === 'applications' ? <Applications rows={apps} /> : <Hardware rows={hardware} />)}
       </div>
       <p className="muted small" style={{ marginTop: 12 }}>

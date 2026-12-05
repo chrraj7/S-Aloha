@@ -50,6 +50,7 @@ import AssessmentDetail from './modules/compliance-assessment/pages/AssessmentDe
 import Declarations from './modules/regulatory-notifications/pages/Declarations'
 import DeclarationDetail from './modules/regulatory-notifications/pages/DeclarationDetail'
 import ReferentialSettings from './modules/compliance-assessment/pages/ReferentialSettings'
+import Loading from './core/components/Loading'
 
 /**
  * Pages réservées : l'utilisateur affiché, ou la session reprise par le cookie HttpOnly
@@ -63,7 +64,7 @@ function Private({ children }) {
     if (state !== 'checking') return
     api.me().then(user => { setUser(user); setState('ok') }).catch(() => setState('none'))
   }, [])
-  if (state === 'checking') return <p className="muted" style={{ padding: 24 }}>Chargement…</p>
+  if (state === 'checking') return <div style={{ padding: 24 }}><Loading page /></div>
   return state === 'ok' ? children : <Navigate to={loginUrl(here.pathname + here.search + here.hash)} replace />
 }
 

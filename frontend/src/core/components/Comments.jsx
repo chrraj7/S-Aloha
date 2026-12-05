@@ -3,6 +3,7 @@ import { api, getUser } from '../../api'
 import { dateTimeFr } from '../fields'
 import Notice from './Notice'
 import { confirmAction } from './ConfirmDialog'
+import Loading from './Loading'
 
 /**
  * Fil de commentaires d'un enregistrement (SOC-24). Une note de travail ne se lit et ne
@@ -24,7 +25,7 @@ export default function Comments({ type, id }) {
   const remove = (c) => confirmAction({ title: 'Retirer ce commentaire ?', confirmLabel: 'Retirer', danger: true })
     .then(ok => ok && api.comments.remove(c.id).then(load).catch(e => setError(e.message)))
 
-  if (!data) return error ? <Notice tone="error">{error}</Notice> : <p>Chargement…</p>
+  if (!data) return error ? <Notice tone="error">{error}</Notice> : <Loading />
   return (
     <div className="card">
       <h3 style={{ color: 'var(--navy)', marginBottom: 10 }}>Commentaires ({data.comments.length})</h3>

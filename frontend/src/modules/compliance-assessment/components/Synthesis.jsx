@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import { downloadCsv, date } from '../../../core/pages/reporting/exportCsv'
 import Notice from '../../../core/components/Notice'
+import Loading from '../../../core/components/Loading'
 
 /**
  * NIS-17 : export pour les auditeurs — une ligne par exigence évaluée (score, justification,
@@ -47,7 +48,7 @@ export default function Synthesis({ assessment, onChanged }) {
   const load = () => api.assessments.score(assessment.id).then(setS).catch(e => setError(e.message))
   useEffect(() => { load() }, [assessment.id])
   if (error) return <Notice tone="error">{error}</Notice>
-  if (!s) return <p>Chargement…</p>
+  if (!s) return <Loading />
 
   const act = (code) => api.assessments.createImprovement(assessment.id, code)
     .then(r => { setCreated(c => ({ ...c, [code]: r })); onChanged(); load() })

@@ -5,6 +5,7 @@ import useManagesPerimeter from '../../../core/useManagesPerimeter'
 import useServices from '../../../core/useServices'
 import ServiceSelect from '../../../core/components/ServiceSelect'
 import Notice from '../../../core/components/Notice'
+import Loading from '../../../core/components/Loading'
 
 const EMPTY = { name: '', description: '', serviceId: '', requiresApproval: true, targetHours: '', fulfillmentGroup: '', active: true, tasks: [] }
 
@@ -89,7 +90,7 @@ export default function RequestCatalog() {
         <div className="field"><label htmlFor="cat-search">Rechercher dans le catalogue</label>
           <input id="cat-search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Accès, poste, logiciel…" /></div>
       </div>
-      {!items ? <p className="muted">Chargement…</p> : offered.length > 0 ? (
+      {!items ? <Loading /> : offered.length > 0 ? (
         <ul className="catalog-grid">{offered.map(i => <CatalogCard key={i.id} item={i} service={i.serviceId ? serviceName(i.serviceId) : null} />)}</ul>
       ) : (
         <p className="muted">{words ? 'Aucun modèle ne correspond.' : 'Aucun modèle proposé pour l’instant.'}{' '}
@@ -136,7 +137,7 @@ export default function RequestCatalog() {
           <button className="btn ghost" onClick={() => setF(null)}>Annuler</button>
         </div>
       )}
-      {!items ? <p>Chargement…</p> : (
+      {!items ? <Loading /> : (
         <table>
           <thead><tr><th>Objet demandé</th><th>Service</th><th>Approbation</th><th>Délai cible</th><th>Groupe d'exécution</th><th>Statut</th>{manager && <th />}</tr></thead>
           <tbody>

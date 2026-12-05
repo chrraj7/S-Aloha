@@ -3,6 +3,7 @@ import { api } from '../../api'
 import { dateTimeFr } from '../fields'
 import { ITEM_TYPES } from '../itemTypes'
 import Notice from '../components/Notice'
+import Loading from '../components/Loading'
 
 /**
  * Administration → Index de recherche (RAG-08, Admin) : état de l'index et
@@ -16,7 +17,7 @@ export default function SearchIndexAdmin() {
   useEffect(() => { load() }, [])
   const reindex = () => api.search.reindex().then(r => { setMsg(r.message); setTimeout(load, 3000) }).catch(e => setError(e.message))
 
-  if (!s) return error ? <Notice tone="error">{error}</Notice> : <p>Chargement…</p>
+  if (!s) return error ? <Notice tone="error">{error}</Notice> : <Loading />
   const e = s.embeddings
   return (
     <>

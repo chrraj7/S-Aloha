@@ -6,6 +6,7 @@ import { hrefOf } from '../../../core/itemTypes'
 import useManagerOn from '../../../core/useManagerOn'
 import useRequestConfig from '../useRequestConfig'
 import Notice from '../../../core/components/Notice'
+import Loading from '../../../core/components/Loading'
 
 /**
  * REQ-12 : une demande qui révèle un besoin non standard se requalifie en changement (ou en
@@ -56,7 +57,7 @@ export function RequestTasks({ request, reload }) {
   const change = (t, status) => api.requests.updateTask(request.id, t.id, { title: t.title, ownerType: t.ownerType, ownerId: t.ownerId, ownerDisplayName: t.ownerDisplayName, status })
     .then(() => { setError(''); load(); reload?.() }).catch(e => setError(e.message))
   const add = () => api.requests.addTask(request.id, { title }).then(() => { setTitle(''); setError(''); load() }).catch(e => setError(e.message))
-  if (!tasks) return error ? <Notice tone="error">{error}</Notice> : <p>Chargement…</p>
+  if (!tasks) return error ? <Notice tone="error">{error}</Notice> : <Loading />
   const open = tasks.filter(t => !['Terminée', 'Annulée'].includes(t.status)).length
   return (
     <div className="card">
@@ -118,5 +119,5 @@ export default function RequestDetail() {
     ? <RecordDetail config={config} tab={{ label: 'Tâches', render: (r, reload) => <RequestTasks request={r} reload={reload} /> }}>
         {(r, reload) => <><Requalify request={r} /><Satisfaction request={r} reload={reload} /></>}
       </RecordDetail>
-    : <p>Chargement…</p>
+    : <Loading page />
 }

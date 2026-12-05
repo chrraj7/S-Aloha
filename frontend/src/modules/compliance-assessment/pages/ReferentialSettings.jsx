@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { api, getUser } from '../../../api'
 import { dateTimeFr } from '../../../core/fields'
 import Notice from '../../../core/components/Notice'
+import Loading from '../../../core/components/Loading'
 
 const ANSSI_URL = 'https://cyber.gouv.fr/'
 
@@ -29,7 +30,7 @@ export default function ReferentialSettings() {
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
 
-  if (!ref) return error ? <Notice tone="error">{error}</Notice> : <p>Chargement…</p>
+  if (!ref) return error ? <Notice tone="error">{error}</Notice> : <Loading />
   return (
     <>
       <h1 className="page-title">Référentiel NIS 2</h1>

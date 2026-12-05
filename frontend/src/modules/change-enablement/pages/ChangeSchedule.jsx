@@ -6,6 +6,7 @@ import StatusBadge from '../../../core/components/StatusBadge'
 import { dateTimeFr } from '../../../core/fields'
 import { changeStatuses } from '../config'
 import Notice from '../../../core/components/Notice'
+import Loading from '../../../core/components/Loading'
 
 /** Lundi de la semaine d'une date (clé de regroupement). */
 const mondayOf = iso => {
@@ -117,7 +118,7 @@ export default function ChangeSchedule() {
       {/* CHG-25 : les gestionnaires posent et retirent les gels ; tout le monde les voit sur les semaines. */}
       {manager && <details className="schedule-freezes"><summary>Gérer les périodes de gel</summary>
         <Freezes onChanged={() => setVersion(v => v + 1)} /></details>}
-      {!data && !error && <p className="muted">Chargement…</p>}
+      {!data && !error && <Loading />}
       {data && weeks.map(w => (
         <section className={'card schedule-week' + (w.from.getTime() === thisWeek.getTime() ? ' is-current' : '')} key={w.from.getTime()}
           aria-labelledby={'week-' + w.from.getTime()}>

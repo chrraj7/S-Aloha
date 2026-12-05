@@ -4,6 +4,7 @@ import RecordList from '../../../core/components/RecordList'
 import { problemConfig } from '../config'
 import { useServiceConfig } from '../../../core/useServices'
 import { useCategoryConfig } from '../../../core/useCategories'
+import Loading from '../../../core/components/Loading'
 
 /**
  * Registre des problèmes (F15, constat 18) : le registre commun, comme les autres pratiques. Le
@@ -12,7 +13,7 @@ import { useCategoryConfig } from '../../../core/useCategories'
 export default function Problems() {
   const config = useCategoryConfig(useServiceConfig(problemConfig), 'problem')
   const [params] = useSearchParams()
-  if (!config) return <p>Chargement…</p>
+  if (!config) return <Loading page />
   const known = params.get('status') === 'Erreur connue'
   return <RecordList config={known ? {
     ...config, title: 'Erreurs connues',

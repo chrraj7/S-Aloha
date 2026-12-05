@@ -6,6 +6,7 @@ import { dateTimeFr } from '../../../core/fields'
 import usePerimeters from '../../../core/usePerimeters'
 import useChangeConfig from '../useChangeConfig'
 import Notice from '../../../core/components/Notice'
+import Loading from '../../../core/components/Loading'
 
 /** Conflits de calendrier : autres changements sur le même CI, créneaux qui se chevauchent. */
 function Conflicts({ change }) {
@@ -34,7 +35,7 @@ export function ChangeImpact({ change }) {
   const [error, setError] = useState('')
   useEffect(() => { api.configurationItems.impactOf('change', change.id).then(setImpact).catch(e => setError(e.message)) }, [change])
   if (error) return <Notice tone="error">{error}</Notice>
-  if (!impact) return <p>Chargement…</p>
+  if (!impact) return <Loading />
   if (impact.cis.length === 0)
     return <div className="card"><p style={{ color: 'var(--muted)', fontSize: 13 }}>Aucun CI relié : reliez les CI touchés (onglet Liens) pour voir l'impact du changement.</p></div>
   const ci = n => n.id ? <Link to={'/configuration/' + n.id}><b>{n.reference}</b> {n.title}</Link> : <span className="muted">{n.title}</span>
@@ -109,7 +110,7 @@ export function CabCard({ change, onDecided }) {
 
 export default function ChangeDetail() {
   const config = useChangeConfig()
-  if (!config) return <p>Chargement…</p>
+  if (!config) return <Loading page />
   return <RecordDetail config={config} tab={[
     { label: 'Conflits', render: r => <Conflicts change={r} /> },
     { label: 'Impact', render: r => <ChangeImpact change={r} /> },

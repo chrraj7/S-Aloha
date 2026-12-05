@@ -5,6 +5,7 @@ import DirectoryPicker from '../../components/DirectoryPicker'
 import { dateFr } from '../../fields'
 import Notice from '../../components/Notice'
 import { confirmAction } from '../../components/ConfirmDialog'
+import Loading from '../../components/Loading'
 
 /**
  * Fiche d'un périmètre (PER-01, PER-02, PER-12) : nom et description, enregistrements
@@ -23,7 +24,7 @@ export default function PerimeterDetail() {
     .then(x => { setP(x); setF({ name: x.name, description: x.description }) })
     .catch(e => setMsg({ ok: false, text: e.message }))
   useEffect(() => { load() }, [id])
-  if (!p) return msg ? <Notice tone="error">{msg.text}</Notice> : <p>Chargement…</p>
+  if (!p) return msg ? <Notice tone="error">{msg.text}</Notice> : <Loading />
 
   const act = (call, ok, after = load) => call.then(r => { setMsg(ok && { ok: true, text: ok }); after(r) })
     .catch(e => setMsg({ ok: false, text: e.message }))

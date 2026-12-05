@@ -6,6 +6,7 @@ import usePerimeters from '../../../core/usePerimeters'
 import { toForm, toPayload } from '../../../core/components/RecordForm'
 import { ciConfig } from '../config'
 import Notice from '../../../core/components/Notice'
+import Loading from '../../../core/components/Loading'
 
 /** CMA-02 : les tâches d'une analyse, toutes exécutées par le conteneur. */
 export const TASKS = { rename: 'Renommer', normalize: 'Normaliser', reclassify: 'Reclasser', merge: 'Fusionner', relate: 'Relier', criticality: 'Criticité' }
@@ -127,7 +128,7 @@ function Queue({ version, onDecided }) {
     // La file se relit par `version`, que `onDecided` fait avancer (avec les analyses).
     onDecided()
   }
-  if (!list) return <p>Chargement…</p>
+  if (!list) return <Loading />
   const key = ci.trim().toLowerCase()
   const byCi = list.filter(p => !key || `${p.ciReference} ${p.ciTitle}`.toLowerCase().includes(key))
   const shown = byCi.filter(p => !task || p.task === task)
@@ -272,7 +273,7 @@ export function NamingConventions() {
     })))
   }).catch(e => setMessage({ ok: false, text: e.message }))
   useEffect(() => { load() }, [])
-  if (!list) return message ? <div className="error" role="alert">{message.text}</div> : <p>Chargement…</p>
+  if (!list) return message ? <div className="error" role="alert">{message.text}</div> : <Loading />
   const save = t => api.assistedCmdb.saveNaming(t, { description: edits[t].description, examples: edits[t].examples.split('\n') })
     .then(() => { setMessage({ ok: true, text: `Convention « ${t} » enregistrée.` }); load() })
     .catch(e => setMessage({ ok: false, text: e.message }))

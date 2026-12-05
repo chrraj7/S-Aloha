@@ -3,6 +3,7 @@ import { api } from '../../../api'
 import RecordForm, { toForm, toPayload } from '../../../core/components/RecordForm'
 import Notice from '../../../core/components/Notice'
 import { confirmAction } from '../../../core/components/ConfirmDialog'
+import Loading from '../../../core/components/Loading'
 
 /**
  * Registre d'éléments d'un projet (phases, jalons, livrables, risques,
@@ -48,7 +49,7 @@ export default function PartTable({ project, segment, title, hint, fields, colum
           </div>
         </div>
       )}
-      {rows === null ? <p className="muted small">Chargement…</p>
+      {rows === null ? <Loading lines={1} />
         : rows.length === 0 ? <p className="muted small">{empty}</p>
         : <table>
           <thead><tr>{columns.map(c => <th key={c.h}>{c.h}</th>)}<th /></tr></thead>

@@ -4,6 +4,7 @@ import usePerimeters from '../usePerimeters'
 import { api, getUser } from '../../api'
 import { refreshFeatures, useFeatures } from '../features'
 import { ITEM_TYPES, hrefOf } from '../itemTypes'
+import Loading from '../components/Loading'
 
 const badge = s => s.replace(/[ é]/g, m => (m === ' ' ? '' : 'e'))
 const dateFr = d => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
@@ -97,7 +98,7 @@ export default function Console() {
   // OPT-04 : l'ouverture de la console relit les fonctionnalités activées.
   useEffect(() => { refreshFeatures(true) }, [])
   if (error) return <div className="error" role="alert">{error}</div>
-  if (!c) return <p className="muted">Chargement…</p>
+  if (!c) return <Loading />
 
   // Constat 6 : la date se calcule à l'affichage (un onglet ouvert la veille affiche aujourd'hui).
   const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })

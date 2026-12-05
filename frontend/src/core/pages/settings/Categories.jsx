@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../../../api'
 import Tabs, { useTabs } from '../../components/Tabs'
+import Loading from '../../components/Loading'
 
 const TABS = [{ id: 'incident', label: 'Incidents' }, { id: 'problem', label: 'Problèmes' }]
 
@@ -67,7 +68,7 @@ export default function Categories() {
           <input value={name} onChange={e => setName(e.target.value)} placeholder="Ex. : Réseau" aria-label="Nouvelle catégorie" maxLength={100} />
           <button className="btn" disabled={!name.trim()}>Ajouter</button>
         </form>
-        {!list && !error && <p>Chargement…</p>}
+        {!list && !error && <Loading />}
         {list?.length > 0 && (
           <div className="table-scroll">
             <table>

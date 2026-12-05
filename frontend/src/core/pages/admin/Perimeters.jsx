@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import { dateFr } from '../../fields'
 import Notice from '../../components/Notice'
+import Loading from '../../components/Loading'
 
 /**
  * Administration › Périmètres (PER-01, ADR-0014) : liste des périmètres — supprimés
@@ -40,7 +41,7 @@ export default function Perimeters() {
         <button className="btn" onClick={create} disabled={!f.name.trim()}>Créer</button>
       </div>
 
-      {!list ? <p>Chargement…</p> : (
+      {!list ? <Loading /> : (
         <table>
           <thead><tr><th>Périmètre</th><th>Description</th><th>Affectations</th><th>État</th><th /></tr></thead>
           <tbody>
