@@ -292,10 +292,10 @@ appartenir à l'un des groupes `GRP-SALOHA-ADMINS`, `GRP-SALOHA-MANAGERS` ou
 La plupart des évolutions sont déjà **spécifiées règle par règle**, avec leurs scénarios
 d'acceptation ([pratiques ITIL](docs/reference/processus/readme.md)). Les prochains chantiers :
 
-- 📋 **Référentiels de conformité importés** par l'organisation (ISO 27002, CR-CMM…), à côté
-  de NIS 2.
-- 🛰️ **Agent de découverte léger** pour les postes nomades, et **preuves NIS 2** nourries par
-  la découverte.
+- 📋 **Référentiel NIS 2 configurable** : structure importée en CSV ou XLSX, niveaux par
+  exigence, maturité par niveaux.
+- 🛰️ **Agent de découverte léger** pour les postes que la découverte sans agent n'interroge
+  pas, sur le réseau de l'organisation, et **preuves NIS 2** nourries par la découverte.
 - 📱 **[Application mobile](https://github.com/chrraj7/S-Aloha-mobile)** : traiter les incidents en mobilité, notifications push,
   mode hors ligne.
 

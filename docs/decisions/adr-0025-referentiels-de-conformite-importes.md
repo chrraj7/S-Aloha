@@ -3,7 +3,7 @@
 <sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
 
 - **Date** : 2026-11-24
-- **Statut** : proposé
+- **Statut** : rejeté le 2026-12-05 — la conformité reste centrée sur NIS 2, rendu configurable ([ADR-0028](adr-0028-referentiel-nis2-configurable.md))
 - **Décideur** : Leipa
 
 ## Contexte
@@ -89,3 +89,11 @@ Proposés ici, à confirmer avec la spécification : import tout ou rien (point 
 stricte des niveaux, poids 1 exigé (point 4) ; registre commun avec NIS 2 et version figée à
 la réouverture, contrairement à NIS-18 (point 5) ; CSV seul ; plafonds de la spécification
 (5 Mio, 2 000 points, 6 valeurs d'échelle, niveaux 1 à 9).
+
+## Décision du mainteneur — 2026-12-05
+
+**Rejeté** : le chantier F12 est abandonné. La conformité reste centrée sur NIS 2, rendu
+configurable : structure importable en CSV ou XLSX, niveaux par exigence réglés par l'Admin,
+maturité par niveaux ([ADR-0028](adr-0028-referentiel-nis2-configurable.md)). Deux idées
+d'ici y passent : la règle stricte des niveaux (poids maximal exigé) et la lecture des
+classeurs XLSX. Les règles REF-01 à REF-15 sont retirées.

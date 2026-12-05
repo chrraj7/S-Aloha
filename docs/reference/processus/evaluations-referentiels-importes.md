@@ -7,9 +7,16 @@
 > `backend/Modules/ComplianceAssessment`, `frontend/src/modules/compliance-assessment`.
 > Préfixe des règles : **REF**. Socle commun et conventions (✅ / 🔜, lots) :
 > [règles métier](../regles-metier.md). Décision :
-> [ADR-0025](../../decisions/adr-0025-referentiels-de-conformite-importes.md) (proposé).
+> [ADR-0025](../../decisions/adr-0025-referentiels-de-conformite-importes.md) (rejeté).
 > Chantier F12 du [plan d'action](../../plan-action.md#7-feuille-de-route-fonctionnelle),
 > spécifié le 2026-11-24.
+
+> **Abandonné le 2026-12-05** (décision du mainteneur) : la conformité reste centrée sur
+> NIS 2, rendu configurable — structure importable en CSV ou XLSX, niveaux par exigence,
+> maturité par niveaux ([ADR-0028](../../decisions/adr-0028-referentiel-nis2-configurable.md),
+> [NIS-26 à NIS-28](conformite-nis2.md#5-règles-de-gestion)). Les règles REF-01 à REF-15
+> sont **retirées** ; ce document reste pour l'historique, leurs identifiants ne sont pas
+> réattribués.
 
 <sub>[← Règles métier](../regles-metier.md) · [Toutes les pratiques](readme.md) · [Conformité NIS 2](conformite-nis2.md)</sub>
 
@@ -46,12 +53,12 @@ la saisie d'un référentiel point par point dans l'interface ; la certification
 
 | Action | User | Manager | Admin | Statut |
 |---|---|---|---|---|
-| Consulter les référentiels publiés et les évaluations | ✔ | ✔ | ✔ | 🔜 REF-14 |
-| Répondre à un point de contrôle | ✔ | ✔ | ✔ | 🔜 REF-08 |
-| Créer, modifier, valider, rouvrir une évaluation | ✘ | ✔ | ✔ | 🔜 REF-07 |
-| Créer une action d'amélioration depuis un écart | ✘ | ✔ | ✔ | 🔜 REF-11 |
-| Importer, publier, retirer, supprimer un référentiel ; régler son échelle | ✘ | ✘ | ✔ | 🔜 REF-01 à REF-06 |
-| Supprimer une évaluation | ✘ | ✘ | ✔ | 🔜 REF-07 |
+| Consulter les référentiels publiés et les évaluations | ✔ | ✔ | ✔ | *retirée* REF-14 |
+| Répondre à un point de contrôle | ✔ | ✔ | ✔ | *retirée* REF-08 |
+| Créer, modifier, valider, rouvrir une évaluation | ✘ | ✔ | ✔ | *retirée* REF-07 |
+| Créer une action d'amélioration depuis un écart | ✘ | ✔ | ✔ | *retirée* REF-11 |
+| Importer, publier, retirer, supprimer un référentiel ; régler son échelle | ✘ | ✘ | ✔ | *retirée* REF-01 à REF-06 |
+| Supprimer une évaluation | ✘ | ✘ | ✔ | *retirée* REF-07 |
 
 ## 3. Données
 
@@ -61,26 +68,26 @@ Une ligne par **version** importée d'un référentiel.
 
 | Champ | Type | Oblig. | Valeurs / règle | Statut |
 |---|---|---|---|---|
-| `Name` | texte 150 | ✔ | Nom du référentiel (« ISO/IEC 27002:2022 », « CR-CMM ») | 🔜 REF-03 |
-| `Version` | texte 50 | ✔ | Libellé de version, unique pour un nom | 🔜 REF-03, REF-06 |
-| `Publisher` | texte 150 | | Éditeur | 🔜 REF-03 |
-| `Terms` | texte 2 000 | | Conditions d'utilisation, affichées sur le référentiel et ses évaluations | 🔜 REF-03 |
-| `Status` | texte 20 | auto | Brouillon, Publié, Retiré | 🔜 REF-05 |
-| `ScaleJson` | texte (JSON) | ✔ | Valeurs de l'échelle : libellé (50) et poids (0 à 1, au centième), dans l'ordre d'affichage | 🔜 REF-04 |
-| `HasLevels` | booléen | auto | Vrai dès qu'un point porte un niveau | 🔜 REF-10 |
-| `AttestedBy`, `AttestedAt` | texte, date | ✔ | Administrateur qui atteste le droit d'usage, et quand | 🔜 REF-03 |
-| `ImportedBy`, `ImportedAt`, `PublishedAt`, `RetiredAt` | texte, dates | auto | | 🔜 REF-01, REF-05 |
+| `Name` | texte 150 | ✔ | Nom du référentiel (« ISO/IEC 27002:2022 », « CR-CMM ») | *retirée* REF-03 |
+| `Version` | texte 50 | ✔ | Libellé de version, unique pour un nom | *retirée* REF-03, REF-06 |
+| `Publisher` | texte 150 | | Éditeur | *retirée* REF-03 |
+| `Terms` | texte 2 000 | | Conditions d'utilisation, affichées sur le référentiel et ses évaluations | *retirée* REF-03 |
+| `Status` | texte 20 | auto | Brouillon, Publié, Retiré | *retirée* REF-05 |
+| `ScaleJson` | texte (JSON) | ✔ | Valeurs de l'échelle : libellé (50) et poids (0 à 1, au centième), dans l'ordre d'affichage | *retirée* REF-04 |
+| `HasLevels` | booléen | auto | Vrai dès qu'un point porte un niveau | *retirée* REF-10 |
+| `AttestedBy`, `AttestedAt` | texte, date | ✔ | Administrateur qui atteste le droit d'usage, et quand | *retirée* REF-03 |
+| `ImportedBy`, `ImportedAt`, `PublishedAt`, `RetiredAt` | texte, dates | auto | | *retirée* REF-01, REF-05 |
 
 ### Point de contrôle (`FrameworkControls`)
 
 | Champ | Type | Oblig. | Valeurs / règle | Statut |
 |---|---|---|---|---|
-| `Domain` | texte 200 | ✔ | Domaine ou pratique ; les domaines s'affichent dans l'ordre de leur première ligne | 🔜 REF-01 |
-| `Identifier` | texte 50 | ✔ | Unique dans la version ; rapproche les points d'une version à l'autre | 🔜 REF-02, REF-12 |
-| `Question` | texte 4 000 | ✔ | Texte du point, multiligne | 🔜 REF-01 |
-| `Level` | entier | | 1 à 9 | 🔜 REF-02, REF-10 |
-| `ExpectedEvidence` | texte 2 000 | | Preuve attendue, affichée au répondant | 🔜 REF-01 |
-| `Order` | entier | auto | Ordre de la ligne dans le fichier | 🔜 REF-01 |
+| `Domain` | texte 200 | ✔ | Domaine ou pratique ; les domaines s'affichent dans l'ordre de leur première ligne | *retirée* REF-01 |
+| `Identifier` | texte 50 | ✔ | Unique dans la version ; rapproche les points d'une version à l'autre | *retirée* REF-02, REF-12 |
+| `Question` | texte 4 000 | ✔ | Texte du point, multiligne | *retirée* REF-01 |
+| `Level` | entier | | 1 à 9 | *retirée* REF-02, REF-10 |
+| `ExpectedEvidence` | texte 2 000 | | Preuve attendue, affichée au répondant | *retirée* REF-01 |
+| `Order` | entier | auto | Ordre de la ligne dans le fichier | *retirée* REF-01 |
 
 ### Évaluation et réponse
 
@@ -90,11 +97,11 @@ avec ces écarts :
 
 | Champ | Règle | Statut |
 |---|---|---|
-| `FrameworkId` (évaluation) | Version évaluée, choisie à la création parmi les versions publiées ; vide pour une évaluation NIS 2 ; ne change plus | 🔜 REF-07 |
-| `EntityCategory` (évaluation) | Sans objet : tous les points de la version sont applicables | 🔜 REF-07 |
-| `ControlId` (réponse) | Point de contrôle de la version évaluée | 🔜 REF-08 |
-| `ScaleLabel`, `Weight` (réponse) | Libellé et poids de la valeur choisie, recopiés ; vides si non applicable | 🔜 REF-08 |
-| `NotApplicable`, `Justification`, preuves | Comme NIS 2 ([NIS-04, NIS-05, NIS-08](conformite-nis2.md#5-règles-de-gestion)) | 🔜 REF-08 |
+| `FrameworkId` (évaluation) | Version évaluée, choisie à la création parmi les versions publiées ; vide pour une évaluation NIS 2 ; ne change plus | *retirée* REF-07 |
+| `EntityCategory` (évaluation) | Sans objet : tous les points de la version sont applicables | *retirée* REF-07 |
+| `ControlId` (réponse) | Point de contrôle de la version évaluée | *retirée* REF-08 |
+| `ScaleLabel`, `Weight` (réponse) | Libellé et poids de la valeur choisie, recopiés ; vides si non applicable | *retirée* REF-08 |
+| `NotApplicable`, `Justification`, preuves | Comme NIS 2 ([NIS-04, NIS-05, NIS-08](conformite-nis2.md#5-règles-de-gestion)) | *retirée* REF-08 |
 
 ## 4. Cycle de vie
 
@@ -114,10 +121,10 @@ stateDiagram-v2
 
 | De → Vers | Qui | Conditions (400 ou 409 sinon) | Effets | Statut |
 |---|---|---|---|---|
-| — → Brouillon | Admin | Import valide (REF-02), attestation (REF-03) | Points, échelle | 🔜 REF-01 |
-| Brouillon → Publié | Admin | | Ouverte aux nouvelles évaluations | 🔜 REF-05 |
-| Publié → Retiré | Admin | | Plus de nouvelle évaluation ; les existantes restent consultables et se valident encore | 🔜 REF-05 |
-| Brouillon ou Retiré → supprimé | Admin | Aucune évaluation ne vise la version (409) | Points supprimés | 🔜 REF-05 |
+| — → Brouillon | Admin | Import valide (REF-02), attestation (REF-03) | Points, échelle | *retirée* REF-01 |
+| Brouillon → Publié | Admin | | Ouverte aux nouvelles évaluations | *retirée* REF-05 |
+| Publié → Retiré | Admin | | Plus de nouvelle évaluation ; les existantes restent consultables et se valident encore | *retirée* REF-05 |
+| Brouillon ou Retiré → supprimé | Admin | Aucune évaluation ne vise la version (409) | Points supprimés | *retirée* REF-05 |
 
 ### Évaluation
 
@@ -132,51 +139,51 @@ la version évaluée (REF-07).
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| REF-01 | **Import** réservé à l'Admin (Paramétrage › Référentiels importés), en trois étapes : dépôt d'un CSV (séparateur `;` ou `,`, UTF-8 avec ou sans BOM, champs multilignes, 5 Mio et 2 000 lignes de données au plus) ; **association des colonnes** : les en-têtes du fichier, chacun associé à un rôle (domaine, identifiant et question obligatoires ; niveau et preuve attendue facultatifs ; les autres colonnes ignorées), proposés d'après leur nom et modifiables, avec l'aperçu des 20 premières lignes ; enregistrement, qui crée la version en Brouillon | 🔜 | 3 |
-| REF-02 | **Contrôles, tout ou rien** : un domaine, un identifiant ou une question vide, un identifiant en double, un niveau qui n'est pas un entier de 1 à 9 refusent l'import entier (400) ; le compte rendu cite chaque ligne fautive (numéro du fichier, motif ; 50 au plus, puis leur nombre) ; rien n'est enregistré. Un import accepté rend le nombre de points, de domaines et de niveaux | 🔜 | 3 |
-| REF-03 | **Fiche d'une version** : nom, version (unique pour un nom, 409 sinon), éditeur, conditions d'utilisation ; l'Admin **atteste** que l'organisation peut faire usage de ce contenu (case obligatoire, 400 sinon ; nom et date conservés). Les conditions d'utilisation s'affichent sur le référentiel et sur chaque évaluation qui le vise | 🔜 | 3 |
-| REF-04 | **Échelle de réponse** réglée par l'Admin : 2 à 6 valeurs, chacune un libellé (unique) et un poids de 0 à 1 au centième, dont au moins une de poids 1 et une de poids 0 (400 sinon) ; par défaut « Implémenté » 1, « Partiel » 0,5, « Non implémenté » 0. « Non applicable » s'ajoute toujours, hors échelle. L'échelle se modifie tant qu'aucune évaluation ne vise la version (409 ensuite) | 🔜 | 3 |
-| REF-05 | **Statut** d'une version : Brouillon à l'import, invisible aux autres rôles ; **Publié** par l'Admin, seul statut qui accueille une évaluation nouvelle ; **Retiré** par l'Admin : plus d'évaluation nouvelle, les existantes restent consultables, se valident et se rouvrent. Suppression par l'Admin d'une version en Brouillon ou Retirée, sans évaluation (409 sinon) | 🔜 | 3 |
-| REF-06 | **Nouvelle version** : un import sous un nom existant, avec un autre libellé de version, crée une version distincte ; ses points se rapprochent de ceux des versions précédentes par leur identifiant (REF-12). Publier une version ne retire pas les autres | 🔜 | 3 |
-| REF-14 | Tout rôle **consulte** les versions publiées et retirées : domaines, points (question, niveau, preuve attendue), échelle, conditions d'utilisation ; l'Admin voit aussi les brouillons | 🔜 | 3 |
+| REF-01 | **Import** réservé à l'Admin (Paramétrage › Référentiels importés), en trois étapes : dépôt d'un CSV (séparateur `;` ou `,`, UTF-8 avec ou sans BOM, champs multilignes, 5 Mio et 2 000 lignes de données au plus) ; **association des colonnes** : les en-têtes du fichier, chacun associé à un rôle (domaine, identifiant et question obligatoires ; niveau et preuve attendue facultatifs ; les autres colonnes ignorées), proposés d'après leur nom et modifiables, avec l'aperçu des 20 premières lignes ; enregistrement, qui crée la version en Brouillon | *retirée* | 3 |
+| REF-02 | **Contrôles, tout ou rien** : un domaine, un identifiant ou une question vide, un identifiant en double, un niveau qui n'est pas un entier de 1 à 9 refusent l'import entier (400) ; le compte rendu cite chaque ligne fautive (numéro du fichier, motif ; 50 au plus, puis leur nombre) ; rien n'est enregistré. Un import accepté rend le nombre de points, de domaines et de niveaux | *retirée* | 3 |
+| REF-03 | **Fiche d'une version** : nom, version (unique pour un nom, 409 sinon), éditeur, conditions d'utilisation ; l'Admin **atteste** que l'organisation peut faire usage de ce contenu (case obligatoire, 400 sinon ; nom et date conservés). Les conditions d'utilisation s'affichent sur le référentiel et sur chaque évaluation qui le vise | *retirée* | 3 |
+| REF-04 | **Échelle de réponse** réglée par l'Admin : 2 à 6 valeurs, chacune un libellé (unique) et un poids de 0 à 1 au centième, dont au moins une de poids 1 et une de poids 0 (400 sinon) ; par défaut « Implémenté » 1, « Partiel » 0,5, « Non implémenté » 0. « Non applicable » s'ajoute toujours, hors échelle. L'échelle se modifie tant qu'aucune évaluation ne vise la version (409 ensuite) | *retirée* | 3 |
+| REF-05 | **Statut** d'une version : Brouillon à l'import, invisible aux autres rôles ; **Publié** par l'Admin, seul statut qui accueille une évaluation nouvelle ; **Retiré** par l'Admin : plus d'évaluation nouvelle, les existantes restent consultables, se valident et se rouvrent. Suppression par l'Admin d'une version en Brouillon ou Retirée, sans évaluation (409 sinon) | *retirée* | 3 |
+| REF-06 | **Nouvelle version** : un import sous un nom existant, avec un autre libellé de version, crée une version distincte ; ses points se rapprochent de ceux des versions précédentes par leur identifiant (REF-12). Publier une version ne retire pas les autres | *retirée* | 3 |
+| REF-14 | Tout rôle **consulte** les versions publiées et retirées : domaines, points (question, niveau, preuve attendue), échelle, conditions d'utilisation ; l'Admin voit aussi les brouillons | *retirée* | 3 |
 
 ### Évaluations
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| REF-07 | Une évaluation vise **une version publiée**, choisie à la création (400 sinon), et ne change plus de version, réouverture comprise. Elle suit les règles des évaluations NIS 2 : droits, référence et statuts (NIS-02), passage en cours (NIS-03), validation et non-applicabilité justifiée (NIS-05), évaluation validée figée (NIS-06), réouverture (NIS-07), revue périodique (NIS-16), notifications (NIS-24), périmètres ([PER](../perimetres.md)). Tous les points de la version sont applicables : pas de catégorie d'entité | 🔜 | 3 |
-| REF-08 | Tout rôle **répond** à un point de la version évaluée : une valeur de l'échelle (son libellé et son poids sont recopiés dans la réponse) ou « non applicable » avec justification ; un point d'une autre version ⇒ 400. Preuves comme NIS 2 ([NIS-08](conformite-nis2.md#5-règles-de-gestion)) ; la preuve attendue du point s'affiche à côté de la réponse | 🔜 | 3 |
-| REF-12 | **Comparaison** de deux évaluations d'un même référentiel (même nom, versions éventuellement différentes) et d'un même périmètre : score et niveau atteint, global et par domaine ; réponses qui diffèrent, points rapprochés par leur identifiant ; points présents dans une seule des deux versions listés à part. Entre deux référentiels ou deux périmètres : 400 | 🔜 | 3 |
-| REF-13 | **Export** de la synthèse pour les auditeurs (CSV `;`, BOM UTF-8) : une ligne par point évalué — domaine, identifiant, niveau, question, réponse (libellé et poids), non-applicabilité, justification, preuves, écart, action liée et son statut ; en tête, le référentiel, sa version et ses conditions d'utilisation | 🔜 | 3 |
+| REF-07 | Une évaluation vise **une version publiée**, choisie à la création (400 sinon), et ne change plus de version, réouverture comprise. Elle suit les règles des évaluations NIS 2 : droits, référence et statuts (NIS-02), passage en cours (NIS-03), validation et non-applicabilité justifiée (NIS-05), évaluation validée figée (NIS-06), réouverture (NIS-07), revue périodique (NIS-16), notifications (NIS-24), périmètres ([PER](../perimetres.md)). Tous les points de la version sont applicables : pas de catégorie d'entité | *retirée* | 3 |
+| REF-08 | Tout rôle **répond** à un point de la version évaluée : une valeur de l'échelle (son libellé et son poids sont recopiés dans la réponse) ou « non applicable » avec justification ; un point d'une autre version ⇒ 400. Preuves comme NIS 2 ([NIS-08](conformite-nis2.md#5-règles-de-gestion)) ; la preuve attendue du point s'affiche à côté de la réponse | *retirée* | 3 |
+| REF-12 | **Comparaison** de deux évaluations d'un même référentiel (même nom, versions éventuellement différentes) et d'un même périmètre : score et niveau atteint, global et par domaine ; réponses qui diffèrent, points rapprochés par leur identifiant ; points présents dans une seule des deux versions listés à part. Entre deux référentiels ou deux périmètres : 400 | *retirée* | 3 |
+| REF-13 | **Export** de la synthèse pour les auditeurs (CSV `;`, BOM UTF-8) : une ligne par point évalué — domaine, identifiant, niveau, question, réponse (libellé et poids), non-applicabilité, justification, preuves, écart, action liée et son statut ; en tête, le référentiel, sa version et ses conditions d'utilisation | *retirée* | 3 |
 
 ## 6. Délais, calculs et alertes
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| REF-09 | **Score** (%) = Σ poids des réponses notées / nombre de réponses notées × 100, arrondi au dixième ; « non applicable » et points sans réponse exclus ; par domaine et global, chaque point pesant autant ; vide s'il n'y a aucune réponse notée | 🔜 | 3 |
-| REF-10 | **Niveau atteint**, si la version a des niveaux : le plus haut niveau N tel que tout point applicable de niveau inférieur ou égal à N est noté à une valeur de **poids 1** ; 0 si le niveau 1 n'est pas atteint ; un niveau sans point applicable est franchi. Calculé globalement et par domaine, avec la **progression** du niveau suivant : part de ses points applicables notés à poids 1 (« niveau 2 atteint ; niveau 3 : 60 % »). Les points sans niveau comptent dans le score, pas dans les niveaux. Une version sans niveau n'a qu'un score | 🔜 | 3 |
-| REF-11 | **Écart** d'un point = 1 − poids ; liste des écarts triée par niveau croissant (les écarts qui bloquent le niveau suivant d'abord), puis par écart décroissant. **Action d'amélioration** depuis un écart, comme [NIS-15](conformite-nis2.md#6-délais-calculs-et-alertes) : enregistrement AMI à l'étape 2, priorité Élevée si le poids est inférieur à 0,5, sinon Moyenne, mesure de départ = libellé de la réponse, cible = la valeur de poids 1 ; relié à l'évaluation ; un seul par point (409 avec la référence existante) ; refusé sans écart (400) | 🔜 | 3 |
-| REF-15 | **Reporting**, onglet Conformité : pour chaque référentiel importé, la dernière évaluation validée de chaque périmètre visible, son score, son niveau atteint et l'évolution depuis la précédente ([REP](../reporting.md)) | 🔜 | 3 |
+| REF-09 | **Score** (%) = Σ poids des réponses notées / nombre de réponses notées × 100, arrondi au dixième ; « non applicable » et points sans réponse exclus ; par domaine et global, chaque point pesant autant ; vide s'il n'y a aucune réponse notée | *retirée* | 3 |
+| REF-10 | **Niveau atteint**, si la version a des niveaux : le plus haut niveau N tel que tout point applicable de niveau inférieur ou égal à N est noté à une valeur de **poids 1** ; 0 si le niveau 1 n'est pas atteint ; un niveau sans point applicable est franchi. Calculé globalement et par domaine, avec la **progression** du niveau suivant : part de ses points applicables notés à poids 1 (« niveau 2 atteint ; niveau 3 : 60 % »). Les points sans niveau comptent dans le score, pas dans les niveaux. Une version sans niveau n'a qu'un score | *retirée* | 3 |
+| REF-11 | **Écart** d'un point = 1 − poids ; liste des écarts triée par niveau croissant (les écarts qui bloquent le niveau suivant d'abord), puis par écart décroissant. **Action d'amélioration** depuis un écart, comme [NIS-15](conformite-nis2.md#6-délais-calculs-et-alertes) : enregistrement AMI à l'étape 2, priorité Élevée si le poids est inférieur à 0,5, sinon Moyenne, mesure de départ = libellé de la réponse, cible = la valeur de poids 1 ; relié à l'évaluation ; un seul par point (409 avec la référence existante) ; refusé sans écart (400) | *retirée* | 3 |
+| REF-15 | **Reporting**, onglet Conformité : pour chaque référentiel importé, la dernière évaluation validée de chaque périmètre visible, son score, son niveau atteint et l'évolution depuis la précédente ([REP](../reporting.md)) | *retirée* | 3 |
 
 ## 7. Liens avec les autres pratiques
 
 | Lien | Sens | Règle | Statut |
 |---|---|---|---|
-| Évaluation → Amélioration | Traitement d'un écart | REF-11, [CSI-10](amelioration-continue.md) | 🔜 |
-| Évaluation → Changement, Article, CI | Preuves de mise en œuvre | REF-08 | 🔜 |
-| Évaluation → Évaluation | Évaluation précédente du même référentiel et du même périmètre | REF-12 | 🔜 |
+| Évaluation → Amélioration | Traitement d'un écart | REF-11, [CSI-10](amelioration-continue.md) | *retirée* |
+| Évaluation → Changement, Article, CI | Preuves de mise en œuvre | REF-08 | *retirée* |
+| Évaluation → Évaluation | Évaluation précédente du même référentiel et du même périmètre | REF-12 | *retirée* |
 
 ## 8. Console et indicateurs
 
 Console : les évaluations sur référentiels importés figurent avec celles de NIS 2 dans Mon
-travail (ouvertes, dont je suis le responsable) et dans Revues échues (à renouveler, NIS-16) 🔜.
+travail (ouvertes, dont je suis le responsable) et dans Revues échues (à renouveler, NIS-16) *retirée*.
 
 | Indicateur | Calcul | Statut |
 |---|---|---|
-| Score global et par domaine | REF-09 | 🔜 |
-| Niveau atteint et progression du niveau suivant | REF-10 | 🔜 |
-| Écarts | REF-11 | 🔜 |
-| Évolution entre deux évaluations | REF-12, REF-15 | 🔜 |
+| Score global et par domaine | REF-09 | *retirée* |
+| Niveau atteint et progression du niveau suivant | REF-10 | *retirée* |
+| Écarts | REF-11 | *retirée* |
+| Évolution entre deux évaluations | REF-12, REF-15 | *retirée* |
 
 ### Interface
 

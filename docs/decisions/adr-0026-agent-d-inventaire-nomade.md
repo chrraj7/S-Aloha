@@ -3,7 +3,7 @@
 <sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
 
 - **Date** : 2026-11-24
-- **Statut** : proposé
+- **Statut** : accepté le 2026-12-05, sur le réseau de l'organisation seulement (voir la décision du mainteneur)
 - **Décideur** : Leipa
 
 ## Contexte
@@ -89,3 +89,22 @@ d'utilisateur (point 2) ; 24 heures par défaut, réglables de 1 à 168 par pér
 (conséquences) ; attestation de provenance plutôt qu'un certificat payant, et pas de mise à
 jour automatique (point 5) ; plateformes Windows x64 et Linux x64 d'abord (macOS et ARM
 plus tard).
+
+## Décision du mainteneur — 2026-12-05
+
+**Accepté, sur le réseau de l'organisation seulement.** Confirmés : langage .NET (point 1),
+aucune donnée d'utilisateur (point 2), 24 heures par défaut, réglables de 1 à 168 par
+périmètre (point 3), pas de mise à jour automatique, binaires publiés avec leurs sommes
+SHA-256 et une attestation de provenance (point 5), Windows x64 et Linux x64 d'abord.
+
+**Écartés** :
+
+- **Aucune exposition hors du réseau** : ni routes de l'agent publiées sur Internet, ni
+  montage décrit pour le faire. L'agent rapporte quand le poste est sur le réseau de
+  l'organisation, sur site ou par le VPN de celle-ci. Il sert aux postes que la découverte
+  sans agent n'interroge pas (pare-feu entrant, pas de compte WinRM ou SSH) ; un poste qui
+  ne revient jamais sur le réseau n'est pas inventorié. La conséquence « routes de l'agent ou
+  VPN » ci-dessus ne s'applique plus.
+- **Aucune signature de code** : ni certificat acheté, ni service de signature tiers.
+  L'organisation qui veut une signature Authenticode signe avec son propre certificat avant
+  de déployer.

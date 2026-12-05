@@ -3,7 +3,7 @@
 <sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
 
 - **Date** : 2026-10-08
-- **Statut** : accepté — amendé le 2026-10-08 (voir l'addendum)
+- **Statut** : accepté — amendé le 2026-10-08 (voir l'addendum) ; points 3 et 4 complétés par l'[ADR-0028](adr-0028-referentiel-nis2-configurable.md) le 2026-12-05 : la structure embarquée reste le défaut, l'Admin peut importer une structure qui la remplace
 - **Décideur** : Leipa
 
 ## Contexte

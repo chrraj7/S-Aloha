@@ -20,7 +20,7 @@ son état actuel, et pas seulement *quel* est cet état.
 | [0009](adr-0009-mode-demonstration-public.md) | Un mode démonstration public, avec son propre annuaire Active Directory | 2026-10-06 | accepté |
 | [0010](adr-0010-certificat-d-origine-dco.md) | Les contributions sont signées sous le DCO, sans cession de droits | 2026-10-06 | accepté |
 | [0011](adr-0011-financement-sponsoring-et-services.md) | Financement par le sponsoring et les services, en commençant par GitHub Sponsors | 2026-10-06 | accepté |
-| [0012](adr-0012-referentiel-nis2-structure-versionnee-texte-importe.md) | Référentiel NIS 2 : structure versionnée dans le dépôt, texte importé par l'administrateur | 2026-10-08 | accepté |
+| [0012](adr-0012-referentiel-nis2-structure-versionnee-texte-importe.md) | Référentiel NIS 2 : structure versionnée dans le dépôt, texte importé par l'administrateur | 2026-10-08 | accepté, points 3 et 4 complétés par [0028](adr-0028-referentiel-nis2-configurable.md) |
 | [0013](adr-0013-recherche-hybride-service-embeddings-separe.md) | Recherche hybride : embeddings dans un service séparé, plein texte PostgreSQL, vecteurs sans pgvector | 2026-10-08 | accepté, point 3 remplacé par [0022](adr-0022-pgvector-similarite-dans-postgresql.md) ; modèle hébergé permis pour le modèle de langage par [0023](adr-0023-fonctionnalites-optionnelles-et-modele-de-langage.md) |
 | [0014](adr-0014-perimetres-droits-scopes.md) | Périmètres : droits scopés, affectations d'utilisateurs et de groupes AD | 2026-10-10 | accepté |
 | [0015](adr-0015-gestion-de-projet-methode-active-composants.md) | Gestion de projet : la méthode active des composants | 2026-10-12 | accepté |
@@ -33,9 +33,10 @@ son état actuel, et pas seulement *quel* est cet état.
 | [0022](adr-0022-pgvector-similarite-dans-postgresql.md) | pgvector : la similarité des vecteurs est calculée dans PostgreSQL | 2026-11-09 | accepté |
 | [0023](adr-0023-fonctionnalites-optionnelles-et-modele-de-langage.md) | Fonctionnalités optionnelles : un conteneur commun, à part des fonctions de base, activé par l'Admin ; modèle de langage par un connecteur unique, dans le SI ou hébergé | 2026-11-23 | accepté, revient sur l'ADR-0013 pour le modèle de langage |
 | [0024](adr-0024-serveur-mcp-conteneur-separe-lecture-seule.md) | Serveur MCP : conteneur séparé, lecture seule, jetons personnels | 2026-11-23 | accepté |
-| [0025](adr-0025-referentiels-de-conformite-importes.md) | Référentiels de conformité importés par l'organisation : rien dans le dépôt, colonnes, échelle et niveaux réglés à l'import | 2026-11-24 | proposé |
-| [0026](adr-0026-agent-d-inventaire-nomade.md) | Agent d'inventaire nomade : exécutable .NET autonome, rapport HTTPS sortant vers le sas, enrôlement par jeton de périmètre | 2026-11-24 | proposé |
+| [0025](adr-0025-referentiels-de-conformite-importes.md) | Référentiels de conformité importés par l'organisation : rien dans le dépôt, colonnes, échelle et niveaux réglés à l'import | 2026-11-24 | rejeté le 2026-12-05 (voir [0028](adr-0028-referentiel-nis2-configurable.md)) |
+| [0026](adr-0026-agent-d-inventaire-nomade.md) | Agent d'inventaire nomade : exécutable .NET autonome, rapport HTTPS sortant vers le sas, enrôlement par jeton de périmètre | 2026-11-24 | accepté le 2026-12-05, réseau de l'organisation seulement |
 | [0027](adr-0027-navigation-en-espaces.md) | Navigation en espaces : un rail d'espaces et un panneau contextuel, une palette « Aller à » | 2026-11-30 | accepté |
+| [0028](adr-0028-referentiel-nis2-configurable.md) | Référentiel NIS 2 configurable : structure importable en CSV ou XLSX, niveaux par exigence, maturité par niveaux | 2026-12-05 | accepté |
 
 Les choix fondateurs antérieurs à cette base (authentification AD LDAP → JWT, analyses
 RCA stockées en JSON) sont décrits dans [`reference/architecture.md`](../reference/architecture.md)

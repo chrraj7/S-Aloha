@@ -31,8 +31,8 @@ qu'un sponsoring de fonctionnalité peut accélérer :
 
 | Chantier | Ce que l'organisation y gagne |
 |---|---|
-| **Référentiels de conformité importés** (ISO 27002, CR-CMM…) | Évaluer d'autres référentiels que NIS 2 avec le même outillage : scores, écarts, actions |
-| **Agent d'inventaire nomade** (découverte des postes hors réseau, [configuration](reference/processus/gestion-de-la-configuration.md)) | Une CMDB à jour pour les postes itinérants, preuves NIS 2 alimentées par la découverte |
+| **Référentiel NIS 2 configurable** ([conformité NIS 2](reference/processus/conformite-nis2.md)) | Suivre une nouvelle version du ReCyF ou l'adapter sans attendre une version de S-Aloha ; une maturité mesurée par niveaux |
+| **Agent d'inventaire** (postes que la découverte sans agent n'interroge pas, sur le réseau de l'organisation, [configuration](reference/processus/gestion-de-la-configuration.md)) | Une CMDB à jour pour les postes fermés aux connexions entrantes, preuves NIS 2 alimentées par la découverte |
 | **Application mobile** ([S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), iOS et Android) | Traiter les incidents en mobilité : prise en charge, commentaires, notifications push, mode hors ligne |
 | **Démonstration en ligne** | Essayer S-Aloha sans l'installer, sur un jeu de données remis à zéro chaque nuit |
 
