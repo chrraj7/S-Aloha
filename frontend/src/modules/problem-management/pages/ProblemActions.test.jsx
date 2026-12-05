@@ -43,7 +43,7 @@ const renderActions = async () => {
       </Routes>
     </MemoryRouter>
   )
-  fireEvent.click(await screen.findByText('Actions correctives (1)'))
+  fireEvent.click(await screen.findByRole('tab', { name: /^Actions correctives/ }))
 }
 
 afterEach(() => { cleanup(); role = 'User'; removeAction.mockClear() })
@@ -82,3 +82,17 @@ describe('Suppression d\'une action (SOC-14)', () => {
     await waitFor(() => expect(removeAction).toHaveBeenCalledWith(7))
   })
 })
+
+it('F15, constat 20 : une action désignée par l’adresse ouvre l’onglet des actions, centrée et sous le focus', async () => {
+  render(
+    <MemoryRouter initialEntries={['/problems/1#action-7']}>
+      <Routes><Route path="/problems/:id" element={<ProblemDetail />} /></Routes>
+    </MemoryRouter>
+  )
+  const tab = await screen.findByRole('tab', { name: /^Actions correctives/ })
+  expect(tab.getAttribute('aria-selected')).toBe('true')
+  // Le compte vient de la pastille commune des onglets, plus du libellé.
+  expect(tab.querySelector('.tab-badge').textContent).toBe('1')
+  await waitFor(() => expect(document.activeElement.id).toBe('action-7'))
+})
+

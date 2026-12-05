@@ -82,6 +82,8 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
   const tabs = [['infos', 'Informations'], ...practice.map((t, i) => ['practice-' + i, t.label]),
     config.linkType && ['links', 'Liens'], config.linkType && ['comments', 'Commentaires'], config.linkType && ['attachments', 'Pièces jointes'],
     config.linkType && ['history', 'Historique']].filter(Boolean)
+  // Un onglet de la pratique dit son compte par la même pastille que les onglets communs (`count`).
+  const tabCounts = { ...counts, ...Object.fromEntries(practice.map((t, i) => ['practice-' + i, t.count])) }
   // Le premier des onglets préférés que la fiche a (un projet sans tableau s'ouvre sur son backlog).
   const defaultTab = [].concat(config.defaultTab ?? []).map(l => practice.findIndex(t => t.label === l)).find(i => i >= 0)
   const current = chosen ?? (defaultTab !== undefined ? 'practice-' + defaultTab : 'infos')
@@ -121,7 +123,7 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
         {tabs.map(([k, l]) => (
           <button key={k} role="tab" aria-selected={current === k}
             className={current === k ? 'on' : ''} onClick={() => setCurrent(k)}>
-            {l}{counts[k] > 0 && <span className="tab-badge">{counts[k]}</span>}</button>))}
+            {l}{tabCounts[k] > 0 && <span className="tab-badge">{tabCounts[k]}</span>}</button>))}
       </div>
 
       {/* Gardé monté sur les autres onglets : un bloc en cours de saisie n'est pas perdu en changeant d'onglet. */}

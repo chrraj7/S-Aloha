@@ -1,9 +1,14 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, getUser } from '../../../api'
 import Notice from '../../../core/components/Notice'
 
+/**
+ * Suivi transverse des actions correctives. F15, constats 20 et 21 : chaque action mène à sa fiche
+ * (le problème, onglet des actions, ancré sur elle) ; le retard s'écrit en toutes lettres.
+ */
 export default function Actions() {
+  const fid = useId()
   const [items, setItems] = useState([])
   const [status, setStatus] = useState('')
   const [mine, setMine] = useState(false)
@@ -25,13 +30,14 @@ export default function Actions() {
       <p className="page-sub">Suivi transverse des actions et de leurs affectations RACI.</p>
       {error && <Notice tone="error">{error}</Notice>}
 
-      <div style={{ display: 'flex', gap: 10, marginBottom: 16, alignItems: 'center' }}>
-        <select style={{ maxWidth: 180 }} value={status} onChange={e => setStatus(e.target.value)}>
-          <option value="">Tous les statuts</option>
-          <option>À faire</option><option>En cours</option><option>Terminée</option><option>Annulée</option>
-        </select>
-        <label style={{ display: 'flex', gap: 6, alignItems: 'center', margin: 0, fontWeight: 600 }}>
-          <input type="checkbox" style={{ width: 'auto' }} checked={mine} onChange={e => setMine(e.target.checked)} />
+      <div className="registry-toolbar">
+        <div className="field"><label htmlFor={fid + '-s'}>Statut</label>
+          <select id={fid + '-s'} value={status} onChange={e => setStatus(e.target.value)}>
+            <option value="">Tous les statuts</option>
+            <option>À faire</option><option>En cours</option><option>Terminée</option><option>Annulée</option>
+          </select></div>
+        <label className="check registry-mine">
+          <input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)} />
           Mes affectations
         </label>
       </div>
@@ -41,12 +47,12 @@ export default function Actions() {
         <tbody>
           {items.map(a => (
             <tr key={a.id}>
-              <td><b>{a.title}</b></td>
+              <td><Link to={`/problems/${a.problem.id}#action-${a.id}`}><b>{a.title}</b></Link></td>
               <td><Link to={'/problems/' + a.problem.id}>{a.problem.reference}</Link> — {a.problem.title}</td>
               <td>{a.status}</td>
               <td style={overdue(a) ? { color: 'var(--danger)', fontWeight: 700 } : {}}>
                 {a.dueDate ? new Date(a.dueDate).toLocaleDateString('fr-FR') : '—'}
-                {overdue(a) && ' ⚠'}
+                {overdue(a) && <span className="badge t-bad" style={{ marginLeft: 6 }}>en retard</span>}
               </td>
               <td>{a.raci.map(r => (
                 <span className="chip" key={r.id}>

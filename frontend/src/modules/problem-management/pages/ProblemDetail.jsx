@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../../../api'
 import FiveWhys from '../components/FiveWhys'
 import Ishikawa from '../components/Ishikawa'
@@ -95,12 +95,15 @@ export function ProblemChange({ p }) {
  */
 export default function ProblemDetail() {
   const config = useCategoryConfig(useServiceConfig(problemConfig), 'problem')
+  // F15, constat 20 : une action ouverte depuis « Actions correctives » (`#action-12`) ouvre l'onglet.
+  const toAction = useLocation().hash.startsWith('#action-')
   if (!config) return <p>Chargement…</p>
   return (
-    <RecordDetail config={config}
+    <RecordDetail config={toAction ? { ...config, defaultTab: 'Actions correctives' } : config}
       tab={r => [
         { label: 'Analyse de cause racine', render: (p, reload) => <Rca p={p} onSaved={reload} /> },
-        { label: `Actions correctives (${r.actions.length})`, render: (p, reload) => <ActionsTab p={p} onSaved={reload} /> },
+        // Le compte par la pastille commune des onglets, plus dans le libellé.
+        { label: 'Actions correctives', count: r.actions.length, render: (p, reload) => <ActionsTab p={p} onSaved={reload} /> },
       ]}
       aside={r => <SimilarCases type="problem" id={r.id} />}>
       {r => <><KnownErrorArticle p={r} /><ProblemChange p={r} /></>}
@@ -178,6 +181,12 @@ function Rca({ p, onSaved }) {
 
 function ActionsTab({ p, onSaved }) {
   const isManager = useManagerOn(p.perimeterId)
+  // L'action désignée par l'adresse (`#action-12`) est amenée à l'écran et reçoit le focus.
+  const { hash } = useLocation()
+  useEffect(() => {
+    const el = hash.startsWith('#action-') && document.getElementById(hash.slice(1))
+    if (el) { el.scrollIntoView?.({ block: 'center' }); el.focus() }
+  }, [hash])
   const fid = useId() // libellés associés à leurs champs (accessibilité)
   const nav = useNavigate()
   const [deleting, setDeleting] = useState(null)
@@ -230,7 +239,7 @@ function ActionsTab({ p, onSaved }) {
       )}
 
       {p.actions.map(a => (
-        <div className="card" key={a.id} style={{ marginBottom: 12 }}>
+        <div className="card" key={a.id} id={'action-' + a.id} tabIndex={-1} style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <b style={{ flex: 1 }}>{a.title}</b>
             <select style={{ maxWidth: 150 }} value={a.status} onChange={e => setStatus(a, e.target.value)}>
