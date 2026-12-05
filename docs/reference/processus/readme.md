@@ -29,18 +29,19 @@
 | [Gestion de projet](gestion-de-projet.md) | PRJ | 23 | 0 | 0 | 0 |
 | [Périmètres](../perimetres.md) | PER | 13 | 0 | 0 | 0 |
 | [Recherche](../recherche.md) | RAG | 13 | 0 | 0 | 0 |
-| [Reporting](../reporting.md) | REP | 43 | 0 | 0 | 0 |
+| [Reporting](../reporting.md) | REP | 44 | 0 | 0 | 0 |
 | [Fonctionnalités optionnelles](../fonctionnalites-optionnelles.md) | OPT | 25 | 0 | 0 | 0 |
-| [Tri assisté des tickets](../tri-assiste-des-tickets.md) | TRI | 14 | 0 | 0 | 0 |
-| [CMDB assistée](../cmdb-assistee.md) | CMA | 12 | 0 | 0 | 0 |
+| [Tri assisté des tickets](../tri-assiste-des-tickets.md) | TRI | 15 | 0 | 0 | 0 |
+| [CMDB assistée](../cmdb-assistee.md) | CMA | 13 | 0 | 0 | 0 |
 | [Serveur MCP](../serveur-mcp.md) | MCP | 9 | 0 | 0 | 0 |
-| **Total** | | **442** | **0** | **0** | **23** |
+| **Total** | | **445** | **0** | **0** | **23** |
 
 *Comptes au 2026-12-05 (main `22fe071`), sur les tableaux de règles (hors indicateurs du § 8
 des pratiques ; les règles REP du [reporting](../reporting.md) qui les affichent sont comptées).
 Les règles de la console d'administration (ADM, 20) et de la navigation en espaces (NAV, 9,
 [ADR-0027](../../decisions/adr-0027-navigation-en-espaces.md)) y sont comptées depuis le 2026-12-05 ; elles
-étaient déjà toutes faites.
+étaient déjà toutes faites. REP-70, TRI-15 et CMA-13 (la qualité des fonctionnalités assistées
+dans le reporting des gestionnaires) sont écrites et faites le même jour.
 Une règle faite en partie compte ✅ (7 règles, la part restante est décrite dans son statut).
 Dernière règle de lot 1, RAG-10 (calibrage de la recherche), faite le 2026-11-09 ; RAG-12
 (pièces jointes, lot 3) l'est le 2026-11-24. Les 60 règles des fonctionnalités optionnelles (OPT, TRI, CMA,

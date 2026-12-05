@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom'
 import Reporting, { periodBounds } from './Reporting'
 import { toCsv } from './reporting/exportCsv'
+import { resetFeatures } from '../features'
 
 const overview = {
   period: { from: '2026-09-13', to: '2026-10-12' },
@@ -29,15 +30,26 @@ const incidents = {
             ownerDisplayName: 'Hery', resolutionDueAt: '2026-10-12T10:00:00Z', sla: 'SLA dépassé', affectedService: 'Messagerie' }]
 }
 
-const dashboard = vi.fn((tab) => Promise.resolve(tab === 'overview' ? overview : incidents))
+const assisted = {
+  triage: { fields: [{ field: 'category', label: 'Catégorie', decided: 4, acceptedShare: 50, correctedShare: 25, rejectedShare: 25, leftShare: 0, pending: 1 },
+    { field: 'impact', label: 'Impact', decided: 0, acceptedShare: 0, correctedShare: 0, rejectedShare: 0, leftShare: 0, pending: 0 }] },
+  cmdb: null,
+}
+const answer = (tab) => Promise.resolve(tab === 'overview' ? overview : tab === 'assisted' ? assisted : incidents)
+const dashboard = vi.fn(answer)
+let role = 'User'
+let enabled = []
 vi.mock('../../api', () => ({
+  getUser: () => ({ username: 'u', role }),
   api: {
+    features: () => Promise.resolve(enabled),
     services: { list: () => Promise.resolve([{ title: 'Paie' }, { title: 'Messagerie' }]) },
     reports: { dashboard: (...a) => dashboard(...a) }
   }
 }))
+vi.mock('../usePerimeters', () => ({ default: () => [], perimeterName: () => '' }))
 
-afterEach(() => { cleanup(); dashboard.mockClear() })
+afterEach(() => { cleanup(); dashboard.mockClear(); dashboard.mockImplementation(answer); role = 'User'; enabled = []; resetFeatures() })
 
 const renderAt = (url) => render(<MemoryRouter initialEntries={[url]}><Reporting /></MemoryRouter>)
 
@@ -83,3 +95,30 @@ it('CSV pour Excel : séparateur « ; », décimales à la française, champs pr
   const csv = toCsv([{ title: 'Indicateurs', header: ['Indicateur', 'Valeur'], rows: [['MTTR; heures', 5.5], ['Vide', null]] }])
   expect(csv).toBe('Indicateurs\r\nIndicateur;Valeur\r\n"MTTR; heures";5,5\r\nVide;')
 })
+
+it('REP-70, constat 10 : les gestionnaires lisent la qualité des fonctionnalités assistées activées', async () => {
+  role = 'Manager'
+  enabled = ['assisted-ticket-triage']
+  renderAt('/reports?tab=assisted')
+  const row = (await screen.findByText('Catégorie')).closest('tr')
+  const panel = screen.getByRole('tabpanel', { name: 'Fonctionnalités assistées' })
+  expect(dashboard).toHaveBeenCalledWith('assisted', expect.objectContaining({ from: expect.any(String) }))
+  expect([...row.querySelectorAll('td')].map(c => c.textContent)).toEqual(['Catégorie', '4', '50 %', '25 %', '25 %', '0 %', '1'])
+  // Rien de décidé : pas de part qui ressemble à une valeur.
+  expect([...within(panel).getByText('Impact').closest('tr').querySelectorAll('td')].map(c => c.textContent).slice(2, 6)).toEqual(['—', '—', '—', '—'])
+  // La CMDB assistée coupée n'a pas sa partie.
+  expect(within(panel).queryByText('CMDB assistée')).toBeNull()
+})
+
+it('REP-70 : ni l’agent, ni une installation sans fonctionnalité assistée ne voient l’onglet', async () => {
+  enabled = ['assisted-ticket-triage']
+  renderAt('/reports')
+  await screen.findByText('75')
+  expect(screen.queryByRole('tab', { name: 'Fonctionnalités assistées' })).toBeNull()
+  cleanup(); resetFeatures()
+  role = 'Manager'; enabled = []
+  renderAt('/reports')
+  await screen.findByText('75')
+  expect(screen.queryByRole('tab', { name: 'Fonctionnalités assistées' })).toBeNull()
+})
+
