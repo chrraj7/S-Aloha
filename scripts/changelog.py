@@ -3,7 +3,12 @@
 
 Chaque PR dépose sa note dans `changelog.d/<identifiant>.md` au lieu d'écrire dans
 `CHANGELOG.md` : deux PR ouvertes en même temps ne se gênent plus. Le fichier commence
-par la rubrique, suivie des puces de la note :
+par la rubrique, suivie des puces de la note ; une note peut porter plusieurs rubriques,
+chacune suivie de ses puces, et chaque morceau est versé sous la sienne (#485) :
+
+    ### Modifié
+
+    - **Console** : cinq lignes par liste, avec leur total.
 
     ### Corrigé
 
@@ -33,17 +38,29 @@ def notes():
 
 
 def lire(p):
-    """(rubrique, corps) d'une note, ou (None, message d'erreur)."""
+    """[(rubrique, corps), …] d'une note, dans son ordre, ou (None, message d'erreur)."""
     if not NOM.match(p.name):
         return None, 'nom attendu : identifiant en minuscules, chiffres et tirets, puis .md'
     lignes = p.read_text(encoding='utf-8').strip().split('\n')
-    m = re.match(r'^### (.+)$', lignes[0])
-    if not m or m.group(1).strip() not in RUBRIQUES:
+    if not re.match(r'^### ', lignes[0]):
         return None, f'première ligne attendue : « ### <rubrique> », parmi {", ".join(RUBRIQUES)}'
-    corps = '\n'.join(lignes[1:]).strip()
-    if not corps.startswith('- '):
-        return None, 'la note est une liste à puces sous la rubrique'
-    return m.group(1).strip(), corps
+    morceaux = []
+    for ligne in lignes:
+        m = re.match(r'^### (.+)$', ligne)
+        if m:
+            rubrique = m.group(1).strip()
+            if rubrique not in RUBRIQUES:
+                return None, f'rubrique « {rubrique} » inconnue : attendue parmi {", ".join(RUBRIQUES)}'
+            morceaux.append((rubrique, []))
+        else:
+            morceaux[-1][1].append(ligne)
+    sections = []
+    for rubrique, corps in morceaux:
+        corps = '\n'.join(corps).strip()
+        if not corps.startswith('- '):
+            return None, f'sous « ### {rubrique} », la note est une liste à puces'
+        sections.append((rubrique, corps))
+    return sections, None
 
 
 def assembler(lues):
@@ -52,7 +69,7 @@ def assembler(lues):
     fin = texte.index('\n## ', debut + 1)
     section = texte[debut:fin]
     for rubrique in reversed(RUBRIQUES):
-        corps = [c for _, r, c in lues if r == rubrique]
+        corps = [c for _, sections in lues for r, c in sections if r == rubrique]
         if not corps:
             continue
         titre = f'\n### {rubrique}\n'
@@ -64,18 +81,18 @@ def assembler(lues):
         pos = section.index(titre) + len(titre)
         section = section[:pos] + '\n' + '\n\n'.join(corps) + '\n' + section[pos:]
     CHANGELOG.write_text(texte[:debut] + section + texte[fin:], encoding='utf-8')
-    for p, _, _ in lues:
+    for p, _ in lues:
         p.unlink()
 
 
 def main(argv):
     lues, problemes = [], []
     for p in notes():
-        rubrique, corps = lire(p)
-        if rubrique is None:
-            problemes.append(f'changelog.d/{p.name}  {corps}')
+        sections, erreur = lire(p)
+        if sections is None:
+            problemes.append(f'changelog.d/{p.name}  {erreur}')
         else:
-            lues.append((p, rubrique, corps))
+            lues.append((p, sections))
     for pb in problemes:
         print(pb)
     if problemes:
