@@ -360,7 +360,13 @@ export const api = {
   },
   compliance: {
     referential: () => request('/compliance/referential'),
-    importText: (csv) => request('/compliance/referential/import', { method: 'POST', body: JSON.stringify({ csv }) })
+    importText: (csv) => request('/compliance/referential/import', { method: 'POST', body: JSON.stringify({ csv }) }),
+    // NIS-26 : structure complète en CSV ou XLSX (contenu en base64), aperçu ou enregistrement.
+    importStructure: (dto) => request('/compliance/referential/structure', { method: 'POST', body: JSON.stringify(dto) }),
+    exportStructure: () => request('/compliance/referential/structure/export'),
+    restoreEmbedded: () => request('/compliance/referential/structure/embedded', { method: 'POST' }),
+    // NIS-27 : niveau d'une exigence (2 à 5, ou null).
+    setLevel: (id, level) => request(`/compliance/referential/requirements/${id}/level`, { method: 'PUT', body: JSON.stringify({ level }) })
   },
   perimeters: {
     mine: () => request('/perimeters'),

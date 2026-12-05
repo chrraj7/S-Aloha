@@ -79,6 +79,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     // Conformité NIS 2
     public DbSet<SecurityObjective> SecurityObjectives => Set<SecurityObjective>();
     public DbSet<SecurityRequirement> SecurityRequirements => Set<SecurityRequirement>();
+    public DbSet<ReferentialState> ReferentialStates => Set<ReferentialState>();
     public DbSet<Assessment> Assessments => Set<Assessment>();
     public DbSet<AssessmentResponse> AssessmentResponses => Set<AssessmentResponse>();
     public DbSet<AssessmentEvidence> AssessmentEvidences => Set<AssessmentEvidence>();
@@ -150,6 +151,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<SecurityObjective>().HasMany(o => o.Requirements).WithOne(r => r.Objective!)
             .HasForeignKey(r => r.ObjectiveId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<SecurityRequirement>().HasIndex(r => r.Code).IsUnique();
+        b.Entity<ReferentialState>().Property(s => s.Id).ValueGeneratedNever();
         b.Entity<Assessment>().HasMany(a => a.Responses).WithOne(r => r.Assessment!)
             .HasForeignKey(r => r.AssessmentId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<AssessmentResponse>().HasOne(r => r.Requirement).WithMany()

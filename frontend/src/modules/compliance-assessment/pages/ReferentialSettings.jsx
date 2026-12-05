@@ -3,13 +3,112 @@ import { api, getUser } from '../../../api'
 import { dateTimeFr } from '../../../core/fields'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
+import { confirmAction } from '../../../core/components/ConfirmDialog'
 
 const ANSSI_URL = 'https://cyber.gouv.fr/'
 
+/** NIS-27 : niveaux d'une exigence, sur l'échelle de maturité (1 Initial est le plancher). */
+export const LEVELS = [[2, 'Géré'], [3, 'Défini'], [4, 'Maîtrisé et mesuré'], [5, 'Optimisé']]
+
+const toBase64 = (file) => new Promise((resolve, reject) => {
+  const reader = new FileReader()
+  reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '')
+  reader.onerror = () => reject(new Error('Fichier illisible.'))
+  reader.readAsDataURL(file)
+})
+
+function download(name, text) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
+  a.download = name
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
 /**
- * Paramétrage → Référentiel NIS 2 (Admin) : la structure du ReCyF est fournie
- * avec S-Aloha ; le texte des exigences, dont la réutilisation commerciale
- * est soumise à l'autorisation de l'ANSSI, est importé ici (NIS-21, ADR-0012).
+ * NIS-26 : import d'une structure complète (CSV ou XLSX), en deux temps — vérifier (aperçu,
+ * lignes refusées), puis enregistrer. Tout ou rien.
+ */
+function StructureImport({ onSaved }) {
+  const [file, setFile] = useState(null)
+  const [version, setVersion] = useState('')
+  const [report, setReport] = useState(null)
+  const [failure, setFailure] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [picker, setPicker] = useState(0)
+
+  const send = async (preview) => {
+    setBusy(true); setFailure(null)
+    if (preview) setReport(null)
+    try {
+      const r = await api.compliance.importStructure({ fileName: file.name, content: await toBase64(file), version, preview })
+      setReport(r)
+      if (!preview) { setFile(null); setVersion(''); setPicker(p => p + 1); onSaved(r) }
+    } catch (e) { setReport(null); setFailure({ message: e.message, errors: e.body?.errors ?? [] }) } finally { setBusy(false) }
+  }
+  const reset = () => { setReport(null); setFailure(null) }
+
+  return (
+    <div className="card" style={{ marginBottom: 16 }}>
+      <h3 style={{ marginBottom: 6 }}>Importer une structure</h3>
+      <p className="muted small" style={{ marginBottom: 10 }}>
+        Pour suivre une nouvelle version du ReCyF ou l'adapter à l'organisation : un fichier CSV (UTF-8, séparateur « ; » ou
+        « , ») ou un classeur XLSX (première feuille), une ligne par exigence, avec les colonnes <b>Code</b>, <b>Objectif</b> (numéro),
+        <b> Titre de l'objectif</b>, <b>Pilier</b> (Gouvernance, Protection, Défense ou Résilience), <b>Thématique</b>,
+        <b> Cibles</b> (« EI/EE » ou « EE ») et, facultatives, <b>Mesures ISO</b>, <b>Texte</b> et <b>Niveau</b> (2 à 5).
+        L'export ci-dessus donne ce format. Une seule ligne fautive refuse le fichier entier. La structure importée devient la
+        version en vigueur ; les évaluations validées gardent les exigences qu'elles ont évaluées.
+      </p>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+        <label className="small">Libellé de la version
+          <input value={version} maxLength={100} placeholder="Ex. : ReCyF 2.6" onChange={e => { setVersion(e.target.value); reset() }} />
+        </label>
+        <label className="small">Fichier
+          <input key={picker} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            onChange={e => { setFile(e.target.files[0] ?? null); reset() }} />
+        </label>
+        <button className="btn ghost" disabled={busy || !file || !version.trim()} onClick={() => send(true)}>
+          {busy && !report ? 'Vérification…' : 'Vérifier'}</button>
+        {report?.preview && (
+          <button className="btn" disabled={busy} onClick={() => send(false)}>Enregistrer la version « {report.version} »</button>
+        )}
+      </div>
+      {failure && (
+        <div style={{ marginTop: 12 }}>
+          <Notice tone="error">{failure.message}</Notice>
+          {failure.errors.length > 0 && (
+            <ul className="small" aria-label="Lignes refusées">
+              {failure.errors.map((e, i) => <li key={i}>Ligne {e.line} : {e.message}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
+      {report && (
+        <div className={`banner ${report.preview ? '' : 'ok '}card`} style={{ marginTop: 12, marginBottom: 0, display: 'block' }}>
+          <b>{report.preview ? 'Fichier vérifié, rien n\'est encore enregistré' : `Version « ${report.version} » en vigueur`}</b> :
+          {' '}{report.objectives} objectif(s), {report.requirements} exigence(s) — {report.added} nouvelle(s),
+          {' '}{report.updated} déjà connue(s), {report.retired} retirée(s) de la structure en vigueur ; {report.withText} avec
+          texte, {report.withLevel} avec niveau{!report.hasLevel && ' (colonne Niveau absente : niveaux actuels gardés)'}.
+          {report.preview && report.sample?.length > 0 && (
+            <table style={{ marginTop: 8 }}>
+              <thead><tr><th>Exigence</th><th>Objectif</th><th>Pilier</th><th>Thématique</th><th>Cibles</th><th>Niveau</th></tr></thead>
+              <tbody>{report.sample.map(r => (
+                <tr key={r.code}><td><b>{r.code}</b></td><td>{r.objective}</td><td>{r.pillar}</td><td>{r.theme}</td><td>{r.targets}</td><td>{r.level ?? '—'}</td></tr>
+              ))}</tbody>
+            </table>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Paramétrage → Référentiel NIS 2 (Admin). La structure du ReCyF est fournie avec S-Aloha ;
+ * le texte des exigences, dont la réutilisation commerciale est soumise à l'autorisation de
+ * l'ANSSI, est importé ici (NIS-21, ADR-0012). L'Admin peut aussi importer une structure
+ * complète qui remplace l'embarquée, l'exporter, y revenir (NIS-26), et régler le niveau de
+ * chaque exigence (NIS-27, ADR-0028).
  */
 export default function ReferentialSettings() {
   const [ref, setRef] = useState(null)
@@ -17,6 +116,7 @@ export default function ReferentialSettings() {
   const [report, setReport] = useState(null)
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState(null)
+  const [levelError, setLevelError] = useState('')
   const isAdmin = getUser()?.role === 'Admin'
   const load = () => api.compliance.referential().then(setRef).catch(e => setError(e.message))
   useEffect(() => { load() }, [])
@@ -30,12 +130,53 @@ export default function ReferentialSettings() {
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
 
+  const exportStructure = () => api.compliance.exportStructure()
+    .then(x => download(`referentiel-nis2-${x.version.replace(/[^\w.-]+/g, '-')}.csv`, x.csv))
+    .catch(e => setError(e.message))
+
+  const restore = () => confirmAction({
+    title: 'Revenir à la structure embarquée ?',
+    body: `Le ReCyF fourni avec S-Aloha (${ref.embeddedVersion}) redevient la version en vigueur ; les exigences absentes en sont retirées. Les évaluations validées gardent les exigences qu'elles ont évaluées.`,
+    confirmLabel: 'Revenir à l\'embarquée'
+  }).then(ok => ok && api.compliance.restoreEmbedded().then(load).catch(e => setError(e.message)))
+
+  const setLevel = (r, value) => {
+    setLevelError('')
+    api.compliance.setLevel(r.id, value === '' ? null : Number(value)).then(load).catch(e => setLevelError(`${r.code} : ${e.message}`))
+  }
+
   if (!ref) return error ? <Notice tone="error">{error}</Notice> : <Loading />
+  const imported = ref.source === 'Importée'
   return (
     <>
       <h1 className="page-title">Référentiel NIS 2</h1>
       <p className="page-sub">{ref.version} — {ref.objectives.length} objectifs de sécurité, {ref.requirements} exigences.</p>
       {error && <Notice tone="error">{error}</Notice>}
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <h3 style={{ marginBottom: 6 }}>Version en vigueur</h3>
+        <p style={{ marginBottom: 10 }}>
+          {imported
+            ? <>Structure <b>importée</b> : « {ref.version} »{ref.importedAt && <>, le {dateTimeFr(ref.importedAt)}</>}{ref.importedBy && <> par {ref.importedBy}</>}.</>
+            : <>Structure <b>embarquée</b>, fournie avec S-Aloha : {ref.version}.</>}
+          {' '}{ref.withLevel}/{ref.requirements} exigence(s) ont un niveau : la maturité d'une évaluation se calcule par
+          niveaux quand toutes ses exigences en ont un, sinon par seuils de score.
+        </p>
+        {ref.newerEmbedded && (
+          <Notice tone="warn">
+            S-Aloha fournit une structure embarquée plus récente ({ref.embeddedVersion}) que celle connue à l'import :
+            revenir à la structure embarquée pour l'adopter, ou importer la vôtre à jour.
+          </Notice>
+        )}
+        {isAdmin && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button className="btn ghost" onClick={exportStructure}>Exporter la structure (CSV)</button>
+            {imported && <button className="btn ghost" onClick={restore}>Revenir à la structure embarquée</button>}
+          </div>
+        )}
+      </div>
+
+      {isAdmin && <StructureImport onSaved={() => load()} />}
 
       <div className="card" style={{ marginBottom: 16 }}>
         <h3 style={{ marginBottom: 6 }}>Texte des exigences</h3>
@@ -67,23 +208,31 @@ export default function ReferentialSettings() {
         )}
       </div>
 
+      {levelError && <Notice tone="error">{levelError}</Notice>}
       {ref.objectives.map(o => {
         const isOpen = open === o.id
         return (
           <div key={o.id} className="card" style={{ marginBottom: 8, padding: 0 }}>
             <button className="obj-toggle" style={{ padding: '12px 16px' }} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : o.id)}>
               <span><b>{o.id}. {o.title}</b> <span className="muted small">· {o.pillar}</span></span>
-              <span className="muted small">{o.requirements.filter(r => r.text).length}/{o.requirements.length} avec texte</span>
+              <span className="muted small">{o.requirements.filter(r => r.text).length}/{o.requirements.length} avec texte
+                {' · '}{o.requirements.filter(r => r.level).length}/{o.requirements.length} avec niveau</span>
             </button>
             {isOpen && (
               <table>
-                <thead><tr><th>Exigence</th><th>Thématique</th><th>Cibles</th><th>ISO 27002</th><th>Texte</th></tr></thead>
+                <thead><tr><th>Exigence</th><th>Thématique</th><th>Cibles</th><th>ISO 27002</th><th>Niveau</th><th>Texte</th></tr></thead>
                 <tbody>{o.requirements.map(r => (
                   <tr key={r.id}>
                     <td style={{ whiteSpace: 'nowrap' }}><b>{r.code}</b></td>
                     <td>{r.theme}</td>
                     <td>{[r.forImportant && 'EI', r.forEssential && 'EE'].filter(Boolean).join(', ')}</td>
                     <td className="small">{r.isoControls.split(' ').filter(Boolean).map(c => c.replace('27002:2022-', '')).join(', ') || '—'}</td>
+                    <td>{isAdmin
+                      ? <select aria-label={`Niveau de ${r.code}`} value={r.level ?? ''} onChange={e => setLevel(r, e.target.value)}>
+                          <option value="">—</option>
+                          {LEVELS.map(([n, name]) => <option key={n} value={n}>{n} {name}</option>)}
+                        </select>
+                      : (LEVELS.find(([n]) => n === r.level)?.join(' ') ?? '—')}</td>
                     <td className="small" style={{ whiteSpace: 'pre-line' }}>{r.text || <span className="muted">non importé</span>}</td>
                   </tr>))}</tbody>
               </table>
