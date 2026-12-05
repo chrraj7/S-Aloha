@@ -1436,6 +1436,9 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Property<int>("AssessmentId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Content")
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
