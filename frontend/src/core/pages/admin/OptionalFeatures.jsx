@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { api } from '../../../api'
 import { dateTimeFr } from '../../fields'
 import { refreshFeatures } from '../../features'
@@ -48,7 +48,9 @@ function FeatureCard({ f, onSwitched, open }) {
       {warnings.map(w => <div key={w} className="notice" role="status">{w}</div>)}
       <p className="small"><b>Conteneur « {f.container} »</b> : {c.message}
         {c.reachable && c.tokenAccepted && <> Propose : {c.features.length ? c.features.join(', ') : 'aucune fonctionnalité'}.</>}
-        <span className="muted"> Contrôlé le {dateTimeFr(c.checkedAt)}.</span></p>
+        <span className="muted"> Contrôlé le {dateTimeFr(c.checkedAt)}.</span>
+        {/* Constat 82 : l'état des conteneurs se lit aussi dans Santé. */}
+        {' '}<Link to="/admin/health">Voir la santé</Link></p>
       {/* TRI-06 : index des incidents ouverts du tri, tenu dans la mémoire du conteneur. */}
       {f.key === 'assisted-ticket-triage' && c.status?.[f.key] && <p className="small"><b>Index des incidents ouverts</b> : {c.status[f.key].indexBuilt
         ? `${c.status[f.key].openIncidents} incident(s), reconstruit le ${dateTimeFr(c.status[f.key].rebuiltAt)}`

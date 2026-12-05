@@ -14,13 +14,14 @@ vi.mock('../../../api', () => ({
     health: () => Promise.resolve({ state: 'Dégradé', version: '0.3.0', commit: 'abc123', environment: 'Production',
       startedAt: '2026-10-19T08:00:00Z', checkedAt: '2026-10-19T10:00:00Z', components: [
         { name: 'Base de données', state: 'OK', message: 'Connectée, schéma à jour.', durationMs: 12 },
-        { name: 'Annuaire', state: 'Dégradé', message: 'Lent', durationMs: 900 }] }),
+        { name: 'Annuaire', state: 'Dégradé', message: 'Lent', durationMs: 900 },
+        { name: 'Conteneur « features »', state: 'OK', message: 'Joignable.', durationMs: 0 }] }),
     audit: (...a) => audit(...a), auditExport: (...a) => auditExport(...a) } }
 }))
 afterEach(() => { cleanup(); audit.mockClear() })
 
 it('Santé : état global, version et chaque composant', async () => {
-  render(<Health />)
+  render(<MemoryRouter><Health /></MemoryRouter>)
   expect(await screen.findByText('Base de données')).toBeTruthy()
   expect(screen.getByText(/Version 0.3.0/).textContent).toContain('abc123')
   expect(screen.getAllByText('Dégradé').length).toBe(2)
@@ -35,3 +36,11 @@ it('Journal d\'audit : lignes liées à la fiche, filtres envoyés à l\'API, ex
   fireEvent.click(screen.getByRole('button', { name: 'Exporter (CSV / Excel)' }))
   expect(auditExport).toHaveBeenCalledWith(expect.objectContaining({ author: 'hery' }))
 })
+
+it('constat 82 : un conteneur renvoie à Fonctionnalités optionnelles, les autres composants non', async () => {
+  render(<MemoryRouter><Health /></MemoryRouter>)
+  const row = (await screen.findByText('Conteneur « features »')).closest('tr')
+  expect(row.querySelector('a').getAttribute('href')).toBe('/admin/features')
+  expect(screen.getByText('Base de données').closest('tr').querySelector('a')).toBeNull()
+})
+

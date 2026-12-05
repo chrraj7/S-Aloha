@@ -262,21 +262,33 @@ export default function AssistedCmdb() {
 export function NamingConventions() {
   const [list, setList] = useState(null)
   const [edits, setEdits] = useState({})
+  const [saved, setSaved] = useState({})
+  const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null)
   const types = ciConfig.fields.find(f => f.key === 'ciType')?.options ?? ['Application', 'Serveur', 'Base de données', 'Réseau', 'Stockage',
     'Poste de travail', 'Logiciel', 'Autre']
   const load = () => Promise.resolve().then(() => api.assistedCmdb.naming()).then(l => {
     setList(l)
-    setEdits(Object.fromEntries(types.map(t => {
+    const values = Object.fromEntries(types.map(t => {
       const n = l.find(x => x.ciType === t)
       return [t, { description: n?.description ?? '', examples: (n?.examples ?? []).join('\n') }]
-    })))
+    }))
+    setEdits(values)
+    setSaved(values)
   }).catch(e => setMessage({ ok: false, text: e.message }))
   useEffect(() => { load() }, [])
   if (!list) return message ? <div className="error" role="alert">{message.text}</div> : <Loading />
-  const save = t => api.assistedCmdb.saveNaming(t, { description: edits[t].description, examples: edits[t].examples.split('\n') })
-    .then(() => { setMessage({ ok: true, text: `Convention « ${t} » enregistrée.` }); load() })
-    .catch(e => setMessage({ ok: false, text: e.message }))
+  // Constat 76 : un seul « Enregistrer » pour toute la convention ; les types modifiés sont signalés.
+  const changed = types.filter(t => edits[t] && saved[t]
+    && (edits[t].description !== saved[t].description || edits[t].examples !== saved[t].examples))
+  const save = async () => {
+    setBusy(true)
+    try {
+      for (const t of changed) await api.assistedCmdb.saveNaming(t, { description: edits[t].description, examples: edits[t].examples.split('\n') })
+      setMessage({ ok: true, text: `Convention enregistrée : ${changed.join(', ')}.` })
+      await load()
+    } catch (e) { setMessage({ ok: false, text: e.message }); load() } finally { setBusy(false) }
+  }
   const set = (t, k) => e => setEdits({ ...edits, [t]: { ...edits[t], [k]: e.target.value } })
   return (
     <>
@@ -284,19 +296,23 @@ export function NamingConventions() {
       <p className="page-sub">La tâche Renommer de la CMDB assistée la transmet au modèle ; sans convention pour un type, elle ne s’y applique pas.
         Une description vide retire la convention.</p>
       <Notice msg={message} />
+      <div className="toolbar">
+        <button className="btn" onClick={save} disabled={busy || changed.length === 0}>
+          {changed.length ? `Enregistrer les modifications (${changed.length})` : 'Enregistrer'}</button>
+        <span className="muted small" role="status">{changed.length ? `Modifié : ${changed.join(', ')}.` : 'Aucune modification.'}</span>
+      </div>
       {types.map(t => {
         const n = list.find(x => x.ciType === t)
         return (
           <div className="card" key={t} style={{ marginBottom: 12 }}>
-            <h2 className="card-title">{t}</h2>
+            <h2 className="card-title">{t}{changed.includes(t) && <> <span className="badge t-wait">Modifiée, non enregistrée</span></>}</h2>
             <div className="row2">
               <div className="field"><label htmlFor={`naming-${t}`}>Description ({t})</label>
                 <textarea id={`naming-${t}`} rows={2} maxLength={500} value={edits[t]?.description ?? ''} onChange={set(t, 'description')} /></div>
               <div className="field"><label htmlFor={`naming-ex-${t}`}>Exemples ({t}), un par ligne</label>
                 <textarea id={`naming-ex-${t}`} rows={2} value={edits[t]?.examples ?? ''} onChange={set(t, 'examples')} /></div>
             </div>
-            <button className="btn small" onClick={() => save(t)}>Enregistrer</button>
-            {n && <span className="muted small"> Modifiée le {dateTimeFr(n.updatedAt)} par {n.updatedBy}.</span>}
+            {n && <span className="muted small">Enregistrée le {dateTimeFr(n.updatedAt)} par {n.updatedBy}.</span>}
           </div>
         )
       })}

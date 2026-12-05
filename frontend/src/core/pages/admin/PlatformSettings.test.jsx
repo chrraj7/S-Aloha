@@ -38,3 +38,11 @@ it('Stockage : la clé secrète saisie part avec les réglages', async () => {
   fireEvent.click(screen.getByText('Tester le dépôt'))
   expect(await screen.findByText('Objet d’essai déposé')).toBeTruthy()
 })
+
+it('constat 81 : l’introduction parle à l’utilisateur, sans nom de réglage d’exploitation', async () => {
+  render(<PlatformSettings />)
+  const intro = (await screen.findByRole('heading', { name: 'Messagerie et stockage' })).nextElementSibling
+  expect(intro.textContent).toContain('chiffrés dès l’enregistrement')
+  expect(intro.textContent).not.toContain('VaultKey')
+})
+

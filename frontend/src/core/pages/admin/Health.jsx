@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import { dateTimeFr } from '../../fields'
 import Notice from '../../components/Notice'
@@ -28,7 +29,9 @@ export default function Health() {
             <tr key={c.name}>
               <td><b>{c.name}</b></td>
               <td><span className={'badge ' + TONE[c.state]}>{c.state}</span></td>
-              <td className="small">{c.message}</td>
+              <td className="small">{c.message}
+                {/* Constat 82 : un conteneur ou une fonctionnalité se règle dans Fonctionnalités optionnelles. */}
+                {/^(Conteneur « |Fonctionnalité : )/.test(c.name) && <> <Link to="/admin/features">Fonctionnalités optionnelles</Link></>}</td>
               <td className="small mono">{c.durationMs ? `${Math.round(c.durationMs)} ms` : '—'}</td>
             </tr>))}
           </tbody>
