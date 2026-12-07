@@ -20,7 +20,7 @@ frontend/
     ├── core/                     # socle UI, transverse aux processus
     │   ├── about.js              # URL du code source et licence (AGPLv3, VITE_SOURCE_URL)
     │   ├── fields.js             # champs communs (titre, description, responsable AD), formats de date, heure de l'organisation (ORG-11 à ORG-14)
-    │   ├── organisation.js       # fuseau de l'organisation lu sans connexion avant le premier affichage (GET /api/organisation, ORG-07)
+    │   ├── organisation.js       # organisation lue sans connexion avant le premier affichage, relue après un réglage : identité et fuseau, useOrganisation (GET /api/organisation, ORG-07)
     │   ├── features.js           # fonctionnalités optionnelles activées (GET /api/features), useFeatures, OPT-04
     │   ├── itemTypes.js          # types reliables → libellé et page (miroir de ItemLinks côté API)
     │   ├── navigation.js         # arbre de la navigation : espaces visibles, entrée active, palette (NAV-01 à NAV-05)
@@ -39,6 +39,7 @@ frontend/
     │   │   ├── RecordBlocks.jsx  # informations en lecture par blocs, « Modifier » par bloc
     │   │   ├── RecordForm.jsx    # formulaire décrit par des champs ; conversions API ↔ formulaire
     │   │   ├── Loading.jsx       # chargement commun : squelette annoncé (role="status", aria-busy), page ou zone
+    │   │   ├── OrganisationBrand.jsx # co-marquage (ORG-02 à ORG-06) : logo, en-tête du panneau, carte de connexion, contact du support
     │   │   ├── Notice.jsx        # message de retour commun : erreur annoncée (role="alert"), réussite, avertissement, information
     │   │   ├── ConfirmDialog.jsx # boîte de confirmation commune ; confirmAction() rend une promesse
     │   │   ├── CopyButton.jsx    # « Copier » qui confirme, repli sans presse-papiers
@@ -445,7 +446,7 @@ Santé), **Traçabilité et données** (Journal d'audit, Nettoyage des doublons)
 | Entrée | Contenu | Règle | Statut |
 |---|---|---|---|
 | Utilisateurs et rôles (`/admin/users`) | Membres des groupes AD de rôle (annuaire), rôle effectif par périmètre et sa source, dernière connexion ; mapping groupes AD → rôles (lecture) ; affectations « sans accès » | [ADM-10 à ADM-13](administration.md) | ✅ |
-| Organisation (`/admin/organisation`) | Carte Heure : fuseau de l'organisation (nom IANA, liste avec recherche ; motif affiché s'il est introuvable), heure de l'organisation à l'ouverture, calendrier ouvré proposé aux nouveaux services (jours, plage, jours fériés), heure du résumé quotidien ; le fuseau enregistré s'applique aussitôt à l'affichage. Carte Identité à l'étape 1b | [ORG-10 à ORG-18](organisation.md) | ✅ carte Heure |
+| Organisation (`/admin/organisation`) | Carte Identité : nom, nom court, message de la page de connexion, contact du support (courriel, téléphone, lien), logos pour fond clair et pour fond sombre déposés et retirés aussitôt, aperçu de l'en-tête du panneau et de la carte de connexion en clair et en sombre (fonds fixes, quel que soit le thème de la page) ; chaque carte n'envoie que ses champs. Carte Heure : fuseau de l'organisation (nom IANA, liste avec recherche ; motif affiché s'il est introuvable), heure de l'organisation à l'ouverture, calendrier ouvré proposé aux nouveaux services (jours, plage, jours fériés), heure du résumé quotidien ; le fuseau enregistré s'applique aussitôt à l'affichage. appliqués aussitôt à l'affichage (fuseau, en-tête, onglet) | [ORG-01 à ORG-18](organisation.md) | ✅ |
 | Fonctionnalités optionnelles (`/admin/features`) | Tri assisté des tickets, CMDB assistée, serveur MCP : état (indisponible, coupée, activée), conteneur contrôlé, dépendances, activer ou couper avec confirmation ; en tête, le tableau des états, qui porte son cadre (pas de carte autour) ; une carte par fonctionnalité, d'ancre `#<clé>` (cible des « Réglages et mesure » de l'Assistance), ses cases de réglage sur une ligne (`fieldset.field` sans cadre, libellés `.check`) ; une entrée de navigation qui porte `feature` n'apparaît qu'activée (`core/features.js`, lu à la connexion et à l'ouverture de la console) | [OPT-01 à OPT-04](fonctionnalites-optionnelles.md) | ✅ |
 | Messagerie et stockage (`/admin/platform`) | SMTP (serveur, chiffrement, compte, expéditeur, adresse de l'interface, courriel d'essai) ; stockage S3 (adresse, bucket, clés, taille maximale, essai de dépôt) ; secrets jamais réaffichés | [ADM-60 à ADM-63](administration.md) | ✅ |
 | Santé (`/admin/health`) | Base, annuaire, embeddings, coffre, messagerie, stockage, tâches de fond, version déployée ; un conteneur ou une fonctionnalité optionnelle renvoie à Fonctionnalités optionnelles, dont chaque carte renvoie à la Santé | [ADM-20, ADM-21](administration.md) | ✅ |
@@ -604,6 +605,10 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
   carte de connexion en thème clair, encres foncées (`#1463d6` → `#00745c`).
 - Rendu dans la barre latérale (32 px), la barre mobile et la page de connexion, sans tuile
   de fond ; chaque instance a son propre identifiant de dégradé (`useId`).
+- **Co-marquage** ([ORG-02 à ORG-06](organisation.md), ADR-0029) : un logo d'organisation réglé
+  prend la place de l'emblème dans le rail, le tiroir et la barre mobile (version pour fond
+  sombre, à défaut la claire) ; son nom passe en tête du panneau, « S-Aloha » dessous, et dans
+  le titre de l'onglet (« Papeete · S-Aloha »). Sans réglage, rien ne change.
 - Favicon (`public/favicon.svg`) : l'emblème sur une tuile marine arrondie.
 
 ### Principes
@@ -716,6 +721,10 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
 - **Un bloc de fonctionnalité correspond à une fonctionnalité réelle** : le mettre à jour
   quand une fonctionnalité change (ex. « Cibles SLA » tant que l'atteinte des SLA n'est pas
   mesurée, chantier F1).
+- **Organisation** ([ORG-03 à ORG-06](organisation.md)) : réglée par l'Admin, elle s'affiche en
+  tête de la carte de connexion (logo du thème actif, nom, « avec S-Aloha », message en texte
+  brut), et son contact du support sous le bouton ; le panneau de marque et ses quatre blocs
+  ne changent pas, le lien « Code source · AGPLv3 » reste (ORG-04).
 
 ### Thème clair / sombre
 
