@@ -18,9 +18,9 @@
 
 ## Prochaine séance
 
-*Mise à jour le 2026-12-05.* État : 453 règles ✅ ; 3 🔜, toutes en lot 3 : celles de F13 phase 4 qui restent, l'exécutable
-de l'agent et sa distribution (CFG-63, CFG-64) et la preuve NIS 2 de la découverte (NIS-25) ;
-l'API de l'agent (CFG-58 à CFG-62) est faite le 2026-12-05 (#509). Le référentiel NIS 2 configurable (NIS-26 à NIS-28),
+*Mise à jour le 2026-12-07.* État : 454 règles ✅ ; 2 🔜, toutes en lot 3 : celles de F13 phase 4 qui restent, l'exécutable
+de l'agent et sa distribution (CFG-63, CFG-64) ;
+l'API de l'agent (CFG-58 à CFG-62) est faite le 2026-12-05 (#509), la preuve NIS 2 de la découverte (NIS-25) le 2026-12-07 (#510). Le référentiel NIS 2 configurable (NIS-26 à NIS-28),
 décidé le 2026-12-05 à la place de F12 (dont les 15 règles sont retirées), est fait le même
 jour (#507) ([synthèse](reference/processus/readme.md), qui compte
 depuis le 2026-12-05 les règles de la console d'administration et de la navigation, ADM et
@@ -41,7 +41,7 @@ Windows réel (CFG-57), `dotnet format` (Q5), C8 et C9. Le tag a été posé par
 La **v1.1.0** (décision du 2026-12-05) porte le correctif de sécurité CFG-46, la navigation en
 espaces, le contenu des pages revu (F15) et REP-70, sans migration ; préparée par la PR
 « Version 1.1.0 », elle est taguée le 2026-12-05 (`v1.1.0`, tag avancé au jour même par décision
-du mainteneur) et ses images publiées ; restent la release et l'avis de sécurité. Le
+du mainteneur), ses images et sa release publiées le même jour ; reste l'avis de sécurité. Le
 lancement (C7) se fait sur elle.
 
 **Application mobile** : [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), client iOS et Android (Expo, React Native,
@@ -56,7 +56,7 @@ en lecture seule). Elle est référencée dans le README et la référence depui
 tickets, CMDB assistée, serveur MCP) est livré et mis en avant le 2026-11-24
 ([§ F14](#fonctionnalités-optionnelles-f14)), F15 le 2026-12-01 et ses constats restants le
 2026-12-05, le référentiel NIS 2 configurable le 2026-12-05 (#507) ; restent #478 (good first
-issue), l'agent d'inventaire (F13 phase 4, décidé le 2026-12-05 ; API faite le même jour, #509 ; restent l'exécutable, sa distribution et NIS-25), l'action de l'exploitant avant mise en production (section 5 :
+issue), l'agent d'inventaire (F13 phase 4, décidé le 2026-12-05 ; API faite le même jour, #509 ; NIS-25 le 2026-12-07 ; restent l'exécutable et sa distribution), l'action de l'exploitant avant mise en production (section 5 :
 S1 et S2 faits côté code, S3 et O1 le 2026-10-29) et les tâches de communauté (section 8),
 lancement de la v1.0.0 compris (C7).
 
@@ -96,11 +96,13 @@ lancement de la v1.0.0 compris (C7).
   mainteneur ([protocole § 2](protocole-documentation.md#2-mettre-à-jour-la-référence)).
 - **Correctif de sécurité CFG-46** ([#486](https://github.com/chrraj7/S-Aloha/pull/486), fusionné le 2026-12-05) : la v1.0.0 laisse un
   gestionnaire de périmètre viser un hôte à lui avec une tâche de scan qui emploie un
-  identifiant du coffre. Corrigé dans la **v1.1.0** (décision du 2026-12-05) ; reste au
-  mainteneur le tag, la release et l'avis de sécurité GitHub (GHSA) pour la v1.0.0.
-- **Outillage** : [#497](https://github.com/chrraj7/S-Aloha/pull/497) (Garde-fous juge une PR avec le script de sa base) attend
-  l'étiquette `outillage` ; le correctif de [#485](https://github.com/chrraj7/S-Aloha/issues/485) (une note du journal des versions à plusieurs
-  rubriques est désormais versée sous chacune par `scripts/changelog.py`) aussi.
+  identifiant du coffre. Corrigé dans la **v1.1.0** (décision du 2026-12-05 ; tag et release
+  le même jour) ; reste au mainteneur l'avis de sécurité GitHub (GHSA) pour la v1.0.0.
+- **Outillage** : [#497](https://github.com/chrraj7/S-Aloha/pull/497) (Garde-fous juge une PR avec le script de sa base) et le
+  correctif de [#485](https://github.com/chrraj7/S-Aloha/issues/485) ([#499](https://github.com/chrraj7/S-Aloha/pull/499)) sont fusionnés le 2026-12-05. Le 2026-12-07, première
+  contribution venue d'un fork fusionnée ([#508](https://github.com/chrraj7/S-Aloha/pull/508)) : une politique Actions du dépôt
+  autorise `pull_request_target` pour `contributions.yml`, bloqué par défaut par GitHub depuis le
+  2026-12-05, et Hygiène admet les trailers d'une PR de fork ([#515](https://github.com/chrraj7/S-Aloha/pull/515)).
 - **Application mobile** : éprouver [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) contre une instance v1.0.0
   (connexion, restauration de session, liste des incidents) ; son README ne nomme pas encore
   de version compatible.

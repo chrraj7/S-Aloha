@@ -349,6 +349,9 @@ export const api = {
     export: (id) => request(`/assessments/${id}/export`),
     addEvidence: (id, requirementId, reference) =>
       request(`/assessments/${id}/responses/${requirementId}/evidence`, { method: 'POST', body: JSON.stringify({ reference }) }),
+    // NIS-25 : état de la découverte du périmètre, figé à sa date ; le joindre de nouveau le remplace.
+    addDiscoveryEvidence: (id, requirementId) =>
+      request(`/assessments/${id}/responses/${requirementId}/discovery-evidence`, { method: 'POST' }),
     removeEvidence: (id, evidenceId) => request(`/assessments/${id}/evidence/${evidenceId}`, { method: 'DELETE' }),
     compare: (id, otherId) => request(`/assessments/${id}/compare/${otherId}`),
     createImprovement: (id, code) =>
