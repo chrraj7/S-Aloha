@@ -22,6 +22,7 @@ Ce qui est vrai en permanence, mis à jour avec le code.
 | 🔎 | [Recherche](reference/recherche.md) | Comprendre la recherche hybride : contenu indexé, cas similaires, service d'embeddings |
 | 🎛️ | [Fonctionnalités optionnelles](reference/fonctionnalites-optionnelles.md) | Activer ou couper le [tri assisté des tickets](reference/tri-assiste-des-tickets.md), la [CMDB assistée](reference/cmdb-assistee.md) et le [serveur MCP](reference/serveur-mcp.md), exécutés hors de l'API ; régler le modèle de langage |
 | 🛰️ | [Agent d'inventaire](reference/agent-d-inventaire.md) | Installer l'agent sur les postes, comprendre son architecture, ses flux, ce qu'il collecte et sa sécurité |
+| 🏢 | [Organisation](reference/organisation.md) | Nom, logo et fuseau de l'organisation, réglés par l'Admin (à venir) |
 | 🧭 | [Périmètres](reference/perimetres.md) | Droits scopés par direction, site ou entité (droits, visibilité, écran d'administration) |
 | 🛠️ | [Administration et référentiels](reference/administration.md) | Utilisateurs et rôles, santé, journal d'audit global, doublons, catégories (ADM) |
 | 🛡️ | [Sécurité](reference/securite.md) | Préparer une mise en production |
