@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import React, { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import usePerimeters from '../usePerimeters'
 import { api, getUser } from '../../api'
 import { refreshFeatures, useFeatures } from '../features'
@@ -93,6 +93,15 @@ export default function Console() {
   const perimeters = usePerimeters()
   const features = useFeatures()
   const nav = useNavigate()
+  // Constat C3 : la tuile choisie s'inscrit dans l'adresse (#decisions) ; au retour d'une fiche,
+  // la console rouvre sur ce groupe, une fois les listes arrivées (une seule fois par visite).
+  const { hash } = useLocation()
+  const restored = useRef(false)
+  useEffect(() => {
+    if (!c || restored.current) return
+    restored.current = true
+    if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView?.()
+  }, [c, hash])
   // PER-09 : la console couvre mes périmètres ; avec plusieurs, on peut n'en regarder qu'un.
   useEffect(() => { api.console.get(perimeter, whole ? undefined : LIMIT).then(setC).catch(e => setError(e.message)) }, [perimeter, whole])
   // OPT-04 : l'ouverture de la console relit les fonctionnalités activées.
@@ -124,13 +133,16 @@ export default function Console() {
     st.toReconcile > 0 && { id: 'open', reference: 'Sas de staging', title: `${st.toReconcile} actif(s) découvert(s) à rapprocher`,
       meta: st.unknown > 0 ? `dont ${st.unknown} inconnu(s)` : null, href: '/configuration/staging' },
   ].filter(Boolean)
+  // Constat C12 : le sas compte ses actifs (une décision par actif), comme le compteur du menu
+  // (NAV-04), et non ses vues.
+  const stagingN = st ? st.toReconcile + st.conflicts : 0
   // CMA-03 : propositions de la CMDB assistée, par tâche (la fonctionnalité activée).
   const cmdb = m?.assistedCmdb
   const cmdbRows = cmdb ? [{ id: 'cmdb', reference: 'CMDB assistée', title: cmdb.tasks.map(t => `${t.label} ${t.count}`).join(' · ') }] : []
 
   // Les quatre temps de la console, dans l'ordre où l'on doit les traiter.
   const urgent = overdueN + L('probableOutages') + L('hostKeyChanges') + L('majorIncidents') + P('mySlaIncidents') + L('slaIncidents') + L('regulatory')
-  const decide = L('decisions') + L('toQualify') + staging.length + (cmdb?.total ?? 0)
+  const decide = L('decisions') + L('toQualify') + stagingN + (cmdb?.total ?? 0)
   // NIS-23 : exigences du référentiel NIS 2 sans texte (Admin).
   const referential = m?.referentialWithoutText > 0
     ? [{ id: 'nis2', reference: 'Référentiel NIS 2', title: `${m.referentialWithoutText} exigence(s) encore sans texte : importer le texte de l’ANSSI`, href: '/settings/nis2' }] : []
@@ -207,7 +219,11 @@ export default function Console() {
       <nav className="c-tiles" aria-label="Synthèse">
         {tiles.map(t => (
           <a key={t.id} href={'#' + t.id} className={'c-tile tone-' + t.tone + (t.n === 0 ? ' is-zero' : '')}
-            onClick={e => { e.preventDefault(); document.getElementById(t.id)?.scrollIntoView({ behavior: 'smooth' }) }}
+            onClick={e => {
+              e.preventDefault()
+              nav({ hash: '#' + t.id }, { replace: true })
+              document.getElementById(t.id)?.scrollIntoView?.({ behavior: 'smooth' })
+            }}
             aria-disabled={t.n === 0}>
             <span className="c-tile-n">{t.n}</span>
             <span className="c-tile-l">{t.label}</span>
@@ -269,7 +285,7 @@ export default function Console() {
         <List title="CMDB assistée : propositions à décider" tone="blue" rows={cmdbRows} total={cmdb?.total ?? 0} onRow={() => nav('/configuration/assisted')}
           pill={<Assisted />} hint="Rien n’est appliqué sans vous : appliquer, corriger ou rejeter."
           render={r => <Row reference={r.reference} title={r.title} />} />
-        <List title="Découverte : actifs à traiter" tone="blue" rows={staging} onRow={r => nav(r.href)}
+        <List title="Découverte : actifs à traiter" tone="blue" rows={staging} total={stagingN} onRow={r => nav(r.href)}
           hint="Rapprocher d’un CI, créer le CI ou ignorer : rien n’entre dans la CMDB sans votre décision."
           render={r => <Row reference={r.reference} title={r.title} meta={r.meta && <span className="row-status">{r.meta}</span>} />} />
         <List title="Problèmes à qualifier" tone="blue" rows={m.toQualify} total={L('toQualify')} onMore={more} onRow={goP}

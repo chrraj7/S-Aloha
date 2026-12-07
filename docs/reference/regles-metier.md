@@ -78,7 +78,9 @@ Chaque rôle dispose de sa propre console (page d'accueil « Ma console »), **o
 
 En tête de console, des **tuiles de synthèse** comptent les éléments de chaque groupe à
 traiter (Urgent, Décisions, Relances, Mon travail ; les deux du milieu pour Manager et
-Admin) et mènent au groupe ; une tuile à zéro s'efface. Sans rien à traiter : « Tout est à jour ».
+Admin) et mènent au groupe, dont l'adresse garde l'ancre ; une tuile à zéro s'efface. Le sas de
+staging y compte pour ses actifs à traiter (une décision par actif). Sans rien à traiter :
+« Tout est à jour ».
 
 La console d'un **Admin** est celle d'un Manager, avec le même contenu : une console
 d'administration propre reste à définir (A1, § 9).
