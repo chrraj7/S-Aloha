@@ -140,8 +140,16 @@ public class DiscoveryJobsController(AppDbContext db, PerimeterAccess access, Di
             if (credential is null || credential.PerimeterId != job.PerimeterId)
                 return Bad("Choisir un identifiant du coffre du même périmètre que la tâche.");
         }
-        string[] expected = dto.ScanType switch { "Snmp" => ["SnmpV2c", "SnmpV3"], "ActiveDirectory" => ["WindowsDomain"], "Ssh" => ["Ssh"],
-            "Proxmox" => ["ProxmoxToken"], "VCenter" => ["VCenter"], "WinRm" => ["WindowsDomain"], _ => [] };
+        string[] expected = dto.ScanType switch
+        {
+            "Snmp" => ["SnmpV2c", "SnmpV3"],
+            "ActiveDirectory" => ["WindowsDomain"],
+            "Ssh" => ["Ssh"],
+            "Proxmox" => ["ProxmoxToken"],
+            "VCenter" => ["VCenter"],
+            "WinRm" => ["WindowsDomain"],
+            _ => []
+        };
         if (dto.ScanType == "Snmp" && credential is null) return Bad("Un scan SNMP exige une communauté v2c ou un utilisateur v3 du coffre.");
         if (dto.ScanType == "Ssh" && credential is null) return Bad("Un scan SSH exige un compte SSH du coffre.");
         if (dto.ScanType == "WinRm" && credential is null) return Bad("Un scan WinRM exige un compte Windows (de domaine ou local) du coffre.");

@@ -101,7 +101,10 @@ public class DiscoveryCredentialsController(AppDbContext db, PerimeterAccess acc
 
     private static string Secret(string? type) => type switch
     {
-        "SnmpV2c" => "La communauté SNMP", "SnmpV3" => "La phrase d'authentification", "Ssh" => "Le mot de passe ou la clé privée", "ProxmoxToken" => "Le secret du jeton",
+        "SnmpV2c" => "La communauté SNMP",
+        "SnmpV3" => "La phrase d'authentification",
+        "Ssh" => "Le mot de passe ou la clé privée",
+        "ProxmoxToken" => "Le secret du jeton",
         _ => "Le mot de passe"
     };
 

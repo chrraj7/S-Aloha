@@ -86,14 +86,21 @@ public static class CmdbTasks
 
     public static JsonElement SchemaOf(string task) => task switch
     {
-        Rename => RenameSchema, Normalize => NormalizeSchema, Reclassify => ReclassifySchema, Criticality => CriticalitySchema,
+        Rename => RenameSchema,
+        Normalize => NormalizeSchema,
+        Reclassify => ReclassifySchema,
+        Criticality => CriticalitySchema,
         _ => throw new ArgumentException($"Tâche inconnue : {task}", nameof(task)),
     };
 
     /// <summary>Champ du CI que la tâche propose de changer (OPT-14).</summary>
     public static string FieldOf(string task, string? champ = null) => task switch
     {
-        Rename => "title", Reclassify => "ciType", Criticality => "criticality", Normalize => champ ?? "", _ => "",
+        Rename => "title",
+        Reclassify => "ciType",
+        Criticality => "criticality",
+        Normalize => champ ?? "",
+        _ => "",
     };
 
     /// <summary>
@@ -154,8 +161,13 @@ public static class CmdbTasks
             }
             var current = field switch
             {
-                "title" => ci.Title, "ciType" => ci.CiType, "operatingSystem" => ci.OperatingSystem, "vendor" => ci.Vendor, "model" => ci.Model,
-                "criticality" => ci.Criticality, _ => null,
+                "title" => ci.Title,
+                "ciType" => ci.CiType,
+                "operatingSystem" => ci.OperatingSystem,
+                "vendor" => ci.Vendor,
+                "model" => ci.Model,
+                "criticality" => ci.Criticality,
+                _ => null,
             };
             if (task == Normalize && string.IsNullOrWhiteSpace(current))
             {

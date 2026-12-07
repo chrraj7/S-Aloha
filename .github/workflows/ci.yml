@@ -38,6 +38,10 @@ jobs:
         with:
           # L'API et le projet de tests ciblent net10.0 (LTS).
           dotnet-version: 10.0.x
+      # Q5 : blancs du code C# selon .editorconfig, sur tout le dépôt, avant toute construction (les
+      # fichiers générés de obj/ ne sont pas lus). Corriger en local : dotnet format whitespace --folder
+      - name: Formatage C#
+        run: dotnet format whitespace --folder --verify-no-changes
       - name: Tests
         run: dotnet test tests/SAloha.Api.Tests --collect:"XPlat Code Coverage" --results-directory couverture
         env:

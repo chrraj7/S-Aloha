@@ -35,8 +35,11 @@ public sealed class FakeFeaturesContainer : IAsyncLifetime
         _app.MapGet("/health", (HttpContext c) =>
             !Up ? Results.StatusCode(503)
             : c.Request.Headers.Authorization.ToString() != $"Bearer {Token}" ? Results.StatusCode(401)
-            : Results.Json(new { version = "essai", features = Features,
-                status = new Dictionary<string, object> { ["assisted-ticket-triage"] = new { indexBuilt = true, openIncidents = 42 }, ["inconnue"] = new { x = 1 } } }));
+            : Results.Json(new
+            {
+                version = "essai", features = Features,
+                status = new Dictionary<string, object> { ["assisted-ticket-triage"] = new { indexBuilt = true, openIncidents = 42 }, ["inconnue"] = new { x = 1 } }
+            }));
         await _app.StartAsync();
         Url = _app.Urls.Single();
     }

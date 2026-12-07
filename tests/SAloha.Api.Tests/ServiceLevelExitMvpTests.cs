@@ -173,8 +173,11 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         var svc = await Service(m, "Service SLM-15");
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "Avant retrait", impact = "Faible", urgency = "Faible", serviceId = svc }));
         // SLM-16 : l'incident est résolu avant le retrait du service.
-        await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new { title = "Avant retrait", impact = "Faible", urgency = "Faible", serviceId = svc,
-            status = "Résolu", resolution = "Rétabli", resolutionCode = "Correctif appliqué" }));
+        await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new
+        {
+            title = "Avant retrait", impact = "Faible", urgency = "Faible", serviceId = svc,
+            status = "Résolu", resolution = "Rétabli", resolutionCode = "Correctif appliqué"
+        }));
         await Json(await m.PutAsJsonAsync($"/api/services/{svc}", new
         {
             title = "Service SLM-15", status = "Retiré", criticality = "Moyenne", ownerType = "User", ownerId = "svc.owner", ownerDisplayName = "Owner"
@@ -183,8 +186,11 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/incidents", new { title = "Après", impact = "Faible", urgency = "Faible", serviceId = svc })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/agreements", Sla(svc, "SLM-15", null))).StatusCode);
         // L'incident qui le portait déjà se modifie toujours.
-        await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new { title = "Avant retrait (modifié)", impact = "Faible", urgency = "Faible", serviceId = svc,
-            resolution = "Rétabli", resolutionCode = "Correctif appliqué" }));
+        await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new
+        {
+            title = "Avant retrait (modifié)", impact = "Faible", urgency = "Faible", serviceId = svc,
+            resolution = "Rétabli", resolutionCode = "Correctif appliqué"
+        }));
     }
 
     [Fact]
@@ -212,8 +218,11 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         Assert.Contains("SLA", await Refused());
         await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, "SLM-16", "Expiré")));
         Assert.Contains(inc.GetProperty("reference").GetString()!, await Refused());
-        await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new { title = "SLM-16", impact = "Faible", urgency = "Faible", serviceId = svc,
-            status = "Résolu", resolution = "Rétabli", resolutionCode = "Correctif appliqué" }));
+        await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new
+        {
+            title = "SLM-16", impact = "Faible", urgency = "Faible", serviceId = svc,
+            status = "Résolu", resolution = "Rétabli", resolutionCode = "Correctif appliqué"
+        }));
         Assert.Contains(req.GetProperty("reference").GetString()!, await Refused());
         await Json(await m.PutAsJsonAsync($"/api/requests/{Id(req)}", new { title = "SLM-16", requestedItem = "Accès", serviceId = svc, status = "Annulée" }));
 

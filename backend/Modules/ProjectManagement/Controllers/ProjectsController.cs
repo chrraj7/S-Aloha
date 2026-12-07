@@ -137,13 +137,22 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
             Tolerances = new { Time = ProjectHealth.TimeTolerance(p, today), Cost = ProjectHealth.CostTolerance(p) },
             // PRJ-22 : date de fin prévue, et sa position par rapport à la tolérance de délai.
             Forecast = ProjectHealth.ForecastEnd(p, items, sprints, phases, today),
-            WorkItems = new { Total = items.Count, Done = items.Count(w => w.Status == "Terminé"),
-                Points = items.Sum(w => w.Points ?? 0), PointsDone = items.Where(w => w.Status == "Terminé").Sum(w => w.Points ?? 0) },
-            Phases = new { Total = phases.Count, Done = phases.Count(x => x.Status == "Terminée"),
-                Current = phases.OrderBy(x => x.Order).FirstOrDefault(x => x.Status == "En cours")?.Name },
+            WorkItems = new
+            {
+                Total = items.Count, Done = items.Count(w => w.Status == "Terminé"),
+                Points = items.Sum(w => w.Points ?? 0), PointsDone = items.Where(w => w.Status == "Terminé").Sum(w => w.Points ?? 0)
+            },
+            Phases = new
+            {
+                Total = phases.Count, Done = phases.Count(x => x.Status == "Terminée"),
+                Current = phases.OrderBy(x => x.Order).FirstOrDefault(x => x.Status == "En cours")?.Name
+            },
             Deliverables = new { Total = deliverables.Count, Validated = deliverables.Count(x => x.Status == "Validé") },
-            Milestones = new { Total = milestones.Count, Achieved = milestones.Count(x => x.AchievedAt != null),
-                Late = milestones.Count(x => x.AchievedAt == null && x.DueDate != null && x.DueDate.Value.Date < today) },
+            Milestones = new
+            {
+                Total = milestones.Count, Achieved = milestones.Count(x => x.AchievedAt != null),
+                Late = milestones.Count(x => x.AchievedAt == null && x.DueDate != null && x.DueDate.Value.Date < today)
+            },
             Risks = new { Open = risks.Count, Critical = risks.Count(r => r.Score >= 15) },
             OpenIssues = issues
         });

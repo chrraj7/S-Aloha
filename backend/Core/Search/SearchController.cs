@@ -64,8 +64,11 @@ public class SearchController(AppDbContext db, HybridSearch search, IEmbeddingCl
     public async Task<IActionResult> Status()
     {
         var byType = await db.SearchPassages.AsNoTracking().GroupBy(p => p.SourceType)
-            .Select(g => new { Type = g.Key, Records = g.Select(p => p.SourceId).Distinct().Count(), Passages = g.Count(),
-                WithVector = g.Count(p => p.Embedding != null) }).ToListAsync();
+            .Select(g => new
+            {
+                Type = g.Key, Records = g.Select(p => p.SourceId).Distinct().Count(), Passages = g.Count(),
+                WithVector = g.Count(p => p.Embedding != null)
+            }).ToListAsync();
         var reachable = embeddings.Enabled && await embeddings.EmbedAsync(["test"], TimeSpan.FromSeconds(5)) is not null;
         return Ok(new
         {

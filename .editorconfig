@@ -1,0 +1,14 @@
+# Style C# du dépôt (Q5) : vérifié par la CI (`dotnet format whitespace --folder --verify-no-changes`,
+# job API), corrigé en local par `dotnet format whitespace --folder`. Les réglages gardent le style
+# compact du code : plusieurs membres d'un initialiseur ou d'un type anonyme sur une ligne,
+# instructions et blocs courts sur une ligne, contenu d'un `case { … }` au niveau du `case`.
+root = true
+
+[*.cs]
+indent_style = space
+indent_size = 4
+csharp_new_line_before_members_in_object_initializers = false
+csharp_new_line_before_members_in_anonymous_types = false
+csharp_preserve_single_line_statements = true
+csharp_preserve_single_line_blocks = true
+csharp_indent_case_contents_when_block = false

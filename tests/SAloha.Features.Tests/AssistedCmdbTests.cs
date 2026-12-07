@@ -331,17 +331,20 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
 
     private static object Item(int id, string title, string type, string? os = null, string? description = null, string? ip = null, string? serial = null,
         int perimeter = 7) => new
-    {
-        id, perimeterId = perimeter, reference = $"CI-{id}", title, description, status = "En service", ciType = type, environment = "Production",
-        operatingSystem = os, vendor = (string?)null, model = (string?)null, serialNumber = serial, ipAddress = ip, macAddress = (string?)null,
-        ownerId = "hery.rakoto", outgoing = Array.Empty<object>(), incoming = Array.Empty<object>(),
-    };
+        {
+            id, perimeterId = perimeter, reference = $"CI-{id}", title, description, status = "En service", ciType = type, environment = "Production",
+            operatingSystem = os, vendor = (string?)null, model = (string?)null, serialNumber = serial, ipAddress = ip, macAddress = (string?)null,
+            ownerId = "hery.rakoto", outgoing = Array.Empty<object>(), incoming = Array.Empty<object>(),
+        };
 
     private void Analysis(int id, string[] tasks, string status = "En file", int perimeter = 7)
     {
         api.Analyses[id] = new { id, perimeterId = perimeter, tasks, configurationItemIds = (int[]?)null, status, itemCount = 3 };
-        api.Events.Enqueue(new { id = Interlocked.Increment(ref eventId), type = "analysis.requested", entityType = "cmdb-analysis", entityId = id,
-            perimeterId = perimeter, at = DateTime.UtcNow });
+        api.Events.Enqueue(new
+        {
+            id = Interlocked.Increment(ref eventId), type = "analysis.requested", entityType = "cmdb-analysis", entityId = id,
+            perimeterId = perimeter, at = DateTime.UtcNow
+        });
     }
 
     private async Task<JsonElement?> FinalReport(int id)
@@ -475,8 +478,11 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
             { "propositions": [ { "actif": 71, "ci": 41, "type": "Serveur", "motif": "Même nom d'hôte et même système." },
               { "actif": 72, "ci": 0, "type": "Poste de travail", "motif": "Ports d'impression ouverts." } ] }
             """;
-        api.Events.Enqueue(new { id = Interlocked.Increment(ref eventId), type = "discovery.finished", entityType = "discovery-job", entityId = 61,
-            perimeterId = 7, at = DateTime.UtcNow });
+        api.Events.Enqueue(new
+        {
+            id = Interlocked.Increment(ref eventId), type = "discovery.finished", entityType = "discovery-job", entityId = 61,
+            perimeterId = 7, at = DateTime.UtcNow
+        });
 
         using var container = Container();
         container.CreateClient();

@@ -46,9 +46,9 @@ public class LanguageModelSettingsTests(ApiFixture api) : IAsyncLifetime
 
     private static object Dto(string url, string location = "Dans le SI", string? key = null, bool enabled = true, bool confirm = false,
         int timeout = 120) => new
-    {
-        enabled, location, url, model = "qwen2.5:7b", key, timeoutSeconds = timeout, maxResponseKb = 64, confirmHosted = confirm,
-    };
+        {
+            enabled, location, url, model = "qwen2.5:7b", key, timeoutSeconds = timeout, maxResponseKb = 64, confirmHosted = confirm,
+        };
 
     [Fact]
     public async Task OPT_20_OPT_23_les_reglages_s_enregistrent_la_cle_au_coffre_jamais_renvoyee_et_traces()

@@ -55,8 +55,11 @@ public class TransitionsTests(ApiFixture api)
     {
         // Demandé → Autorisé saute l'évaluation (CHG-11) : refusé même à un Manager.
         var m = api.Client("Manager");
-        var dto = new { title = "Sans évaluation", changeType = "Normal", risk = "Moyen", status = (string?)null,
-            implementationPlan = "p", backoutPlan = "b" };
+        var dto = new
+        {
+            title = "Sans évaluation", changeType = "Normal", risk = "Moyen", status = (string?)null,
+            implementationPlan = "p", backoutPlan = "b"
+        };
         var c = await Json(await m.PostAsJsonAsync("/api/changes", dto));
         await Refused(await m.PutAsJsonAsync($"/api/changes/{Id(c)}", dto with { status = "Autorisé" }));
         await ChangeTestData.LinkCiAsync(m, Id(c));   // CHG-16

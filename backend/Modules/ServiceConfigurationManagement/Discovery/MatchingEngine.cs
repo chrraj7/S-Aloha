@@ -68,7 +68,10 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
 
     private static string Label(string rule) => rule switch
     {
-        "SerialNumber" => "numéro de série", "MacAddress" => "adresse MAC", "Hostname" => "nom d'hôte", _ => "adresse IP"
+        "SerialNumber" => "numéro de série",
+        "MacAddress" => "adresse MAC",
+        "Hostname" => "nom d'hôte",
+        _ => "adresse IP"
     };
 
     /// <summary>
@@ -93,7 +96,8 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
         {
             var o = raw with
             {
-                IpAddress = CiRules.NormalizeIp(raw.IpAddress), MacAddress = CiRules.NormalizeMac(raw.MacAddress),
+                IpAddress = CiRules.NormalizeIp(raw.IpAddress),
+                MacAddress = CiRules.NormalizeMac(raw.MacAddress),
                 Hostname = string.IsNullOrWhiteSpace(raw.Hostname) ? null : raw.Hostname.Trim().TrimEnd('.').ToLowerInvariant(),
                 SerialNumber = string.IsNullOrWhiteSpace(raw.SerialNumber) ? null : raw.SerialNumber.Trim()
             };

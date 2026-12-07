@@ -27,12 +27,12 @@ public class ChangeLifecycleTests(ApiFixture api)
 
     private static object Change(string type, string? status, DateTime? actualStart = null, DateTime? actualEnd = null,
         string? outcome = null, string? pir = null, string? ownerType = null, string? ownerId = null) => new
-    {
-        title = "CHG cycle", changeType = type, risk = "Moyen", status, outcome, pirNotes = pir,
-        ownerType, ownerId, ownerDisplayName = ownerId,
-        plannedStart = Slot, plannedEnd = Slot.AddHours(2), implementationPlan = "Appliquer", backoutPlan = "Restaurer",
-        actualStart, actualEnd
-    };
+        {
+            title = "CHG cycle", changeType = type, risk = "Moyen", status, outcome, pirNotes = pir,
+            ownerType, ownerId, ownerDisplayName = ownerId,
+            plannedStart = Slot, plannedEnd = Slot.AddHours(2), implementationPlan = "Appliquer", backoutPlan = "Restaurer",
+            actualStart, actualEnd
+        };
 
     /// <summary>Changement Normal ou Urgent conduit jusqu'à Planifié : demandeur, CI relié, autorisé par un autre gestionnaire.</summary>
     private async Task<(HttpClient Requester, string Url)> Planned(string type, string tag, string? ownerType = null, string? ownerId = null)

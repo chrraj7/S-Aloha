@@ -63,8 +63,11 @@ public class RequestCatalogTests(ApiFixture api)
         Assert.InRange(req.GetProperty("dueDate").GetDateTime().ToUniversalTime(), before.AddHours(24).AddSeconds(-5), DateTime.UtcNow.AddHours(24).AddSeconds(5));
 
         // REQ-22 : seul un gestionnaire modifie l'échéance.
-        object Dto(DateTime? due) => new { title = "Clavier cassé", requestedItem = "REQ-21 Clavier", dueDate = due, status = "Approuvée",
-            ownerType = "Group", ownerId = "GRP-SUPPORT-REQ21", ownerDisplayName = "GRP-SUPPORT-REQ21" };
+        object Dto(DateTime? due) => new
+        {
+            title = "Clavier cassé", requestedItem = "REQ-21 Clavier", dueDate = due, status = "Approuvée",
+            ownerType = "Group", ownerId = "GRP-SUPPORT-REQ21", ownerDisplayName = "GRP-SUPPORT-REQ21"
+        };
         var later = DateTime.UtcNow.Date.AddDays(10);
         Assert.Equal(HttpStatusCode.BadRequest, (await u.PutAsJsonAsync($"/api/requests/{Id(req)}", Dto(later))).StatusCode);
         Assert.Equal(later, (await Json(await m.PutAsJsonAsync($"/api/requests/{Id(req)}", Dto(later)))).GetProperty("dueDate").GetDateTime().Date);
@@ -88,9 +91,12 @@ public class RequestCatalogTests(ApiFixture api)
         var req = await Json(await u.PostAsJsonAsync("/api/requests", new { title = "Écran en panne", catalogItemId = Id(item) }));
         // Valeur relue en base (précision de PostgreSQL), pour la comparer aux réponses suivantes.
         var due = (await Json(await u.GetAsync($"/api/requests/{Id(req)}"))).GetProperty("dueDate").GetDateTime().ToUniversalTime();
-        object Dto(string status) => new { title = "Écran en panne", requestedItem = "REQ-22 Écran", status,
+        object Dto(string status) => new
+        {
+            title = "Écran en panne", requestedItem = "REQ-22 Écran", status,
             dueDate = DateTime.SpecifyKind(due.Date, DateTimeKind.Utc),
-            ownerType = "Group", ownerId = "GRP-ECRANS-REQ22J", ownerDisplayName = "GRP-ECRANS-REQ22J" };
+            ownerType = "Group", ownerId = "GRP-ECRANS-REQ22J", ownerDisplayName = "GRP-ECRANS-REQ22J"
+        };
 
         // Le User d'exécution prend la demande en charge : même jour, échéance inchangée, heure comprise.
         var taken = await Json(await u.PutAsJsonAsync($"/api/requests/{Id(req)}", Dto("En cours")));
@@ -113,8 +119,11 @@ public class RequestCatalogTests(ApiFixture api)
         Assert.Equal(wished, req.GetProperty("dueDate").GetDateTime().ToUniversalTime());
 
         var later = wished.AddDays(3);
-        var changed = await Json(await u.PutAsJsonAsync($"/api/requests/{Id(req)}", new { title = "Badge perdu", requestedItem = "REQ-22 Badge",
-            status = req.GetProperty("status").GetString(), dueDate = later }));
+        var changed = await Json(await u.PutAsJsonAsync($"/api/requests/{Id(req)}", new
+        {
+            title = "Badge perdu", requestedItem = "REQ-22 Badge",
+            status = req.GetProperty("status").GetString(), dueDate = later
+        }));
         Assert.Equal(later, changed.GetProperty("dueDate").GetDateTime().ToUniversalTime());
     }
 

@@ -34,11 +34,11 @@ public class ValidationRulesTests(ApiFixture api)
 
     private static object Incident(string title, string? status = null, string? owner = null,
         string? code = null, string? resolution = "Redémarrage", string? reopenReason = null) => new
-    {
-        title, impact = "Moyen", urgency = "Moyenne", status, resolution, resolutionCode = code,
-        reopenReason,
-        ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner
-    };
+        {
+            title, impact = "Moyen", urgency = "Moyenne", status, resolution, resolutionCode = code,
+            reopenReason,
+            ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner
+        };
 
     [Fact]
     public async Task INC_06_prise_en_charge_avec_responsable_et_premiere_reponse_horodatee()
@@ -209,10 +209,10 @@ public class ValidationRulesTests(ApiFixture api)
 
     private static object Problem(string? status = null, string impact = "Moyen", string? workaround = null,
         string? rootCause = null, string? closure = null) => new
-    {
-        title = "PRB", description = "d", status, impact, urgency = "Moyenne", category = "c", affectedService = "s",
-        knownErrorWorkaround = workaround, rootCause, closureCode = closure, reopenReason = "Réouverture motivée (PRB-10)", source = "Proactif"
-    };
+        {
+            title = "PRB", description = "d", status, impact, urgency = "Moyenne", category = "c", affectedService = "s",
+            knownErrorWorkaround = workaround, rootCause, closureCode = closure, reopenReason = "Réouverture motivée (PRB-10)", source = "Proactif"
+        };
 
     private static object Action(string? status = null, string a = "lova.rabe", int approvers = 1) => new
     {
@@ -230,8 +230,11 @@ public class ValidationRulesTests(ApiFixture api)
         var p = await Json(await m.PostAsJsonAsync("/api/problems", Problem()));
         await Refused(await m.PutAsJsonAsync($"/api/problems/{Id(p)}", Problem(impact: "Énorme")));
         await Refused(await m.PostAsJsonAsync($"/api/problems/{Id(p)}/analyses", new { method = "PARETO", dataJson = "{}", conclusion = (string?)null }));
-        var bad = new { title = "x", description = "", status = (string?)null, dueDate = (DateTime?)null,
-            raci = new[] { new { role = "X", assigneeType = "User", assigneeId = "a", assigneeDisplayName = "a" } } };
+        var bad = new
+        {
+            title = "x", description = "", status = (string?)null, dueDate = (DateTime?)null,
+            raci = new[] { new { role = "X", assigneeType = "User", assigneeId = "a", assigneeDisplayName = "a" } }
+        };
         await Refused(await m.PostAsJsonAsync($"/api/problems/{Id(p)}/actions", bad));
         var action = await Json(await m.PostAsJsonAsync($"/api/problems/{Id(p)}/actions", Action()));
         await Refused(await m.PutAsJsonAsync($"/api/actions/{Id(action)}", Action("Finie")));

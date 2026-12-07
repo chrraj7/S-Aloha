@@ -40,8 +40,11 @@ public class IndicatorsLot3Tests(ApiFixture api)
             foreach (var p in ps) p.Status = "Résolu";
             ps[0].RootCause = "Certificat expiré";
             db.ItemLinks.AddRange(ids.Select(i => new ItemLink { FromType = "incident", FromId = i, ToType = "problem", ToId = problems[0], CreatedBy = "admin.indic" }));
-            db.Notifications.Add(new Notification { RecipientType = Notification.ToManagers, PerimeterId = ps[0].PerimeterId, TargetType = "problem", TargetId = problems[0],
-                Reference = ps[0].Reference, Title = ps[0].Title, Event = "Récurrence après correctif : INC-x", Actor = "système", ActorDisplayName = "S-Aloha" });
+            db.Notifications.Add(new Notification
+            {
+                RecipientType = Notification.ToManagers, PerimeterId = ps[0].PerimeterId, TargetType = "problem", TargetId = problems[0],
+                Reference = ps[0].Reference, Title = ps[0].Title, Event = "Récurrence après correctif : INC-x", Actor = "système", ActorDisplayName = "S-Aloha"
+            });
             await db.SaveChangesAsync();
         }
         var q = $"service={Uri.EscapeDataString(_svc)}";

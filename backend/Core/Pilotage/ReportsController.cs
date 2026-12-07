@@ -67,8 +67,11 @@ public class ReportsController(AppDbContext db, PerimeterAccess access) : Contro
             OverdueActions = actions
                 .Where(a => a.Status != "Terminée" && a.Status != "Annulée"
                             && a.DueDate != null && a.DueDate < today)
-                .Select(a => new { a.Id, a.Title, a.DueDate,
-                    Responsibles = a.Raci.Where(r => r.Role == "R").Select(r => r.AssigneeDisplayName) }),
+                .Select(a => new
+                {
+                    a.Id, a.Title, a.DueDate,
+                    Responsibles = a.Raci.Where(r => r.Role == "R").Select(r => r.AssigneeDisplayName)
+                }),
             MttrDays = mttrDays,
             OpenProblems = problems.Count(p => p.Status != "Clos"),
             KnownErrors = problems.Count(p => p.Status == "Erreur connue"),

@@ -21,11 +21,11 @@ public class IncidentProblemLot2Tests(ApiFixture api)
 
     private static object Incident(string title, string? status = null, bool major = false, string ownerType = "User", string owner = "tech.inc",
         string? channel = null, string? caller = null, string? escalation = null) => new
-    {
-        title, description = "d", impact = "Moyen", urgency = "Moyenne", category = "", affectedService = "", status, isMajor = major,
-        ownerType, ownerId = owner, ownerDisplayName = owner, channel, callerId = caller, callerDisplayName = caller,
-        escalationReason = escalation, resolution = status is "Résolu" or "Clos" ? "Rétabli" : null, resolutionCode = status is "Résolu" or "Clos" ? "Correctif appliqué" : null
-    };
+        {
+            title, description = "d", impact = "Moyen", urgency = "Moyenne", category = "", affectedService = "", status, isMajor = major,
+            ownerType, ownerId = owner, ownerDisplayName = owner, channel, callerId = caller, callerDisplayName = caller,
+            escalationReason = escalation, resolution = status is "Résolu" or "Clos" ? "Rétabli" : null, resolutionCode = status is "Résolu" or "Clos" ? "Correctif appliqué" : null
+        };
 
     private static object Problem(string title, string? status = null, string? source = null, string? rootCause = null) => new
     {

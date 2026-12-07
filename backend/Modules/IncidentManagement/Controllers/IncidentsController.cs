@@ -211,7 +211,7 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
             // INC-16 (décision du 2026-11-10) : un enfant résolu ou clos ne se détache plus ; il suit
             // le parent déplacé, dans le même enregistrement. Chargé suivi : le journal d'audit trace
             // son changement de périmètre. Un lien hérité vers un troisième périmètre retient le parent
-        // (CheckMoveAsync) : ce cas n'arrive pas ici.
+            // (CheckMoveAsync) : ce cas n'arrive pas ici.
             var from0 = entry.Property(x => x.PerimeterId).OriginalValue;
             var followers = await Db.Incidents.Where(c => c.ParentId == e.Id && c.PerimeterId == from0 && Incident.Done.Contains(c.Status)).ToListAsync();
             foreach (var child in followers) child.PerimeterId = e.PerimeterId;

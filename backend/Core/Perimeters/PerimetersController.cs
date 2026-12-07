@@ -29,8 +29,11 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
         var list = await db.Perimeters.AsNoTracking()
             .Where(p => p.DeletedAt == null && (scope.Global || ids.Contains(p.Id))).OrderBy(p => p.Name)
             .Select(p => new { p.Id, p.Name, p.Description }).ToListAsync();
-        return Ok(list.Select(p => new { p.Id, p.Name, p.Description,
-            Role = scope.Global ? "Admin" : scope.Roles[p.Id] }));
+        return Ok(list.Select(p => new
+        {
+            p.Id, p.Name, p.Description,
+            Role = scope.Global ? "Admin" : scope.Roles[p.Id]
+        }));
     }
 
     /// <summary>Tous les périmètres, supprimés compris (grisés, restaurables).</summary>
@@ -53,8 +56,11 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
         if (p is null) return NotFound();
         var assignments = await db.PerimeterAssignments.AsNoTracking().Where(a => a.PerimeterId == id)
             .OrderBy(a => a.Role).ThenBy(a => a.PrincipalDisplayName).Select(a => PerimeterAssignmentView.From(a)).ToListAsync();
-        return Ok(new { p.Id, p.Name, p.Description, p.CreatedAt, p.CreatedBy, p.DeletedAt, p.DeletedBy,
-            IsDefault = p.Id == Perimeter.DefaultId, Counts = await CountsAsync(id), Assignments = assignments });
+        return Ok(new
+        {
+            p.Id, p.Name, p.Description, p.CreatedAt, p.CreatedBy, p.DeletedAt, p.DeletedBy,
+            IsDefault = p.Id == Perimeter.DefaultId, Counts = await CountsAsync(id), Assignments = assignments
+        });
     }
 
     [HttpPost("api/admin/perimeters")]
@@ -187,9 +193,12 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
         var twin = await db.Perimeters.AsNoTracking().Where(x => x.Id != p.Id && x.Name.ToLower() == key)
             .Select(x => new { x.Name, x.DeletedAt }).FirstOrDefaultAsync();
         if (twin is not null)
-            return Conflict(new { message = twin.DeletedAt is null
+            return Conflict(new
+            {
+                message = twin.DeletedAt is null
                 ? $"Un périmètre « {twin.Name} » existe déjà."
-                : $"Un périmètre supprimé porte déjà ce nom (« {twin.Name} ») : restaurez-le plutôt." });
+                : $"Un périmètre supprimé porte déjà ce nom (« {twin.Name} ») : restaurez-le plutôt."
+            });
         p.Name = name;
         p.Description = dto.Description?.Trim() ?? "";
         var length = Lengths.Check(p);

@@ -27,17 +27,20 @@ public class ItilModulesTests(ApiFixture api)
 
     private static object Incident(string title, string? status = null, string? resolution = null,
         string? owner = null, bool major = false, string? reopenReason = null) => new
-    {
-        title, description = "d", status, impact = "Élevé", urgency = "Moyenne", category = "Réseau",
-        affectedService = "Messagerie", isMajor = major, resolution, reopenReason,
-        resolutionCode = resolution is null ? null : "Correctif appliqué",
-        // Un responsable : la prise en charge (En cours) l'exige (INC-06).
-        ownerType = "User", ownerId = owner ?? "hery.rakoto", ownerDisplayName = owner ?? "Hery Rakoto"
-    };
+        {
+            title, description = "d", status, impact = "Élevé", urgency = "Moyenne", category = "Réseau",
+            affectedService = "Messagerie", isMajor = major, resolution, reopenReason,
+            resolutionCode = resolution is null ? null : "Correctif appliqué",
+            // Un responsable : la prise en charge (En cours) l'exige (INC-06).
+            ownerType = "User", ownerId = owner ?? "hery.rakoto", ownerDisplayName = owner ?? "Hery Rakoto"
+        };
 
     private static object Request(string title, string? status = null, string? owner = null) =>
-        new { title, status, requestedItem = "Accès VPN",
-            ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner };
+        new
+        {
+            title, status, requestedItem = "Accès VPN",
+            ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner
+        };
 
     // Créneau fixe : un créneau qui bougerait à chaque appel serait une
     // modification du changement, qui retire son autorisation (F10).
@@ -45,12 +48,12 @@ public class ItilModulesTests(ApiFixture api)
 
     private static object Change(string title, string type, string? status = null, string? outcome = null,
         string risk = "Moyen", string? owner = null) => new
-    {
-        title, status, changeType = type, risk, outcome, plannedStart = Slot, plannedEnd = Slot.AddHours(2),
-        ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner,
-        implementationPlan = "Appliquer", backoutPlan = "Restaurer", rejectionReason = "Hors périmètre",
-        actualStart = Slot, actualEnd = Slot.AddHours(1)   // CHG-14
-    };
+        {
+            title, status, changeType = type, risk, outcome, plannedStart = Slot, plannedEnd = Slot.AddHours(2),
+            ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner,
+            implementationPlan = "Appliquer", backoutPlan = "Restaurer", rejectionReason = "Hors périmètre",
+            actualStart = Slot, actualEnd = Slot.AddHours(1)   // CHG-14
+        };
 
     /// <summary>Utilisateur par défaut de <c>api.Client("User")</c>.</summary>
     private const string Me = "hery.rakoto";

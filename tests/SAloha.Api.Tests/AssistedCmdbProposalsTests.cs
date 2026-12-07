@@ -117,7 +117,7 @@ public class AssistedCmdbProposalsTests(ApiFixture api) : IAsyncLifetime
         // Accepter la normalisation : la proposition sort de la file ; la renommer restante, rejetée, en sort aussi.
         var normalize = all[1].GetProperty("id").GetInt32();
         request = new HttpRequestMessage(HttpMethod.Put, $"/api/configuration-items/{target}")
-            { Content = JsonContent.Create(Ci($"srvpaie-{tag}", perimeter, "Windows Server 2019 Standard")) };
+        { Content = JsonContent.Create(Ci($"srvpaie-{tag}", perimeter, "Windows Server 2019 Standard")) };
         request.Headers.Add("X-S-Aloha-Proposal", normalize.ToString());
         await Json(await gest.SendAsync(request));
         Assert.Equal(HttpStatusCode.NoContent, (await gest.PostAsync($"/api/configuration-items/{target}/proposals/{rename}/reject", null)).StatusCode);

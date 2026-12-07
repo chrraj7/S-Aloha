@@ -211,8 +211,11 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             // REP-15 : incidents à suivre — majeurs, et SLA en risque ou dépassé.
             Watch = open.Select(i => new { i, sla = Sla(i) }).Where(x => x.i.IsMajor || x.sla is "SLA en risque" or "SLA dépassé")
                 .OrderByDescending(x => x.i.IsMajor).ThenBy(x => x.i.ResolutionDueAt)
-                .Select(x => new { x.i.Id, x.i.Reference, x.i.Title, x.i.Priority, x.i.IsMajor, x.i.Status, x.i.OwnerDisplayName,
-                    x.i.ResolutionDueAt, Sla = x.sla, x.i.AffectedService }),
+                .Select(x => new
+                {
+                    x.i.Id, x.i.Reference, x.i.Title, x.i.Priority, x.i.IsMajor, x.i.Status, x.i.OwnerDisplayName,
+                    x.i.ResolutionDueAt, Sla = x.sla, x.i.AffectedService
+                }),
         });
     }
 
@@ -379,9 +382,12 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             var dl = deliverables.Where(x => x.ProjectId == p.Id).ToList();
             return dl.Count > 0 ? 100.0 * dl.Count(x => x.Status == "Validé") / dl.Count : null;
         }
-        var progress = projects.Select(p => new { p.Id, p.Reference, p.Title, p.Method, p.Status, Progress = Progress(p) is { } v ? Math.Round(v) : (double?)null,
+        var progress = projects.Select(p => new
+        {
+            p.Id, p.Reference, p.Title, p.Method, p.Status, Progress = Progress(p) is { } v ? Math.Round(v) : (double?)null,
             // Objet nommé : un tuple se sérialise vide en JSON.
-            Tolerance = Tolerance(p) is var t ? new { t.Time, t.Cost } : null }).ToList();
+            Tolerance = Tolerance(p) is var t ? new { t.Time, t.Cost } : null
+        }).ToList();
 
         return Ok(new
         {
@@ -393,8 +399,11 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                 // CHG-32 : part des changements urgents, sur la période et mois par mois.
                 UrgentShare = Pct(period.Count(c => c.ChangeType == "Urgent"), period.Count),
                 UrgentByMonth = period.GroupBy(c => new DateTime(c.CreatedAt.Year, c.CreatedAt.Month, 1)).OrderBy(g => g.Key)
-                    .Select(g => new { Month = g.Key.ToString("yyyy-MM"), Urgent = g.Count(c => c.ChangeType == "Urgent"), Total = g.Count(),
-                        Percent = Pct(g.Count(c => c.ChangeType == "Urgent"), g.Count()) }),
+                    .Select(g => new
+                    {
+                        Month = g.Key.ToString("yyyy-MM"), Urgent = g.Count(c => c.ChangeType == "Urgent"), Total = g.Count(),
+                        Percent = Pct(g.Count(c => c.ChangeType == "Urgent"), g.Count())
+                    }),
                 IncidentAfterChange = Pct(causedIncident.Count, implemented.Count),                                   // CHG-33
                 IncidentAfterChangeCount = causedIncident.Count,
                 // CHG-34 : délai moyen d'autorisation des changements Normal et Urgent autorisés sur la période.
@@ -413,8 +422,11 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                 .Select(c => new { c.Id, c.Reference, c.Title, c.ChangeType, c.Risk, c.Status, c.PlannedStart, c.PlannedEnd }),
             // REP-34 : matrice des risques projets ouverts (probabilité × impact).
             RiskMatrix = risks.GroupBy(r => new { r.Probability, r.Impact })
-                .Select(g => new { g.Key.Probability, g.Key.Impact, Count = g.Count(),
-                    Risks = g.Select(r => new { r.Title, Project = projects.First(p => p.Id == r.ProjectId).Reference }) }),
+                .Select(g => new
+                {
+                    g.Key.Probability, g.Key.Impact, Count = g.Count(),
+                    Risks = g.Select(r => new { r.Title, Project = projects.First(p => p.Id == r.ProjectId).Reference })
+                }),
         });
     }
 

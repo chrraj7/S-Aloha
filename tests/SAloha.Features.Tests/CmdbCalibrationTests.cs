@@ -115,8 +115,12 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
             var wrong = new List<string>();
             string[] fields = task switch
             {
-                CmdbTasks.Rename => ["title"], CmdbTasks.Normalize => CmdbTasks.NormalizedFields, CmdbTasks.Reclassify => ["ciType"],
-                CmdbTasks.Criticality => ["criticality"], Duplicates.Task => ["merge"], _ => ["relation"],
+                CmdbTasks.Rename => ["title"],
+                CmdbTasks.Normalize => CmdbTasks.NormalizedFields,
+                CmdbTasks.Reclassify => ["ciType"],
+                CmdbTasks.Criticality => ["criticality"],
+                Duplicates.Task => ["merge"],
+                _ => ["relation"],
             };
             foreach (var p in proposals.Where(p => fields.Contains(p.GetProperty("field").GetString())))
             {

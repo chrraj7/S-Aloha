@@ -147,8 +147,11 @@ public class RegulatoryNotificationsTests(ApiFixture api)
         var id = Id(await Json(await User.PostAsJsonAsync("/api/incidents", Incident("Base clients exposée"))));
         await Qualify(Manager, id, nis2: false, gdpr: true, awareAt: DateTime.UtcNow.AddHours(-80));
         var d = (await DeclarationsOf(Manager, id)).Single();
-        var content = new { summary = "Base exposée", impact = "Clients", measuresTaken = "Accès coupé",
-            personalDataCategories = "Identité, coordonnées", dataSubjectsCount = 1200 };
+        var content = new
+        {
+            summary = "Base exposée", impact = "Clients", measuresTaken = "Accès coupé",
+            personalDataCategories = "Identité, coordonnées", dataSubjectsCount = 1200
+        };
         d = await Json(await User.PutAsJsonAsync($"/api/regulatory-notifications/{Id(d)}", Update(d, content)));
         // DRG-12 : après 72 h, la notification RGPD exige les motifs du retard.
         var late = await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(d)}",

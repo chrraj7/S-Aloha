@@ -111,15 +111,15 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
 
     private static object Incident(int id, string status, int perimeter = 7, int? service = 1, int minutesAgo = 0, string title = "Outlook ne reçoit plus les courriels",
         int[]? cis = null) => new
-    {
-        incident = new
         {
-            id, perimeterId = perimeter, reference = $"INC-{id}", title, description = "Depuis ce matin",
-            status, category = "", serviceId = service, impact = "Moyen", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto",
-            createdAt = DateTime.UtcNow.AddMinutes(-minutesAgo),
-        },
-        configurationItemIds = cis ?? [5],
-    };
+            incident = new
+            {
+                id, perimeterId = perimeter, reference = $"INC-{id}", title, description = "Depuis ce matin",
+                status, category = "", serviceId = service, impact = "Moyen", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto",
+                createdAt = DateTime.UtcNow.AddMinutes(-minutesAgo),
+            },
+            configurationItemIds = cis ?? [5],
+        };
 
     private static long eventId = 1000;
     private static void Event(FakeInternalApi api, string type, int incident, int perimeter) =>

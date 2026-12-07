@@ -28,7 +28,7 @@ public static class TriageRules
     /// <summary>TRI-04 : criticité d'un service (Faible, Moyenne, Élevée) et d'un CI (CFG-43) en impact.</summary>
     private static readonly Dictionary<string, string> ServiceImpact = new() { ["Élevée"] = "Élevé", ["Moyenne"] = "Moyen", ["Faible"] = "Faible" };
     private static readonly Dictionary<string, string> CiImpact = new()
-        { ["Vitale"] = "Élevé", ["Majeure"] = "Élevé", ["Standard"] = "Moyen", ["Mineure"] = "Faible" };
+    { ["Vitale"] = "Élevé", ["Majeure"] = "Élevé", ["Standard"] = "Moyen", ["Mineure"] = "Faible" };
 
     public static IReadOnlyList<Suggestion> Suggest(IncidentData incident, SimilarResult similar, IReadOnlyList<ServiceData> services,
         IReadOnlyList<CategoryData> categories, IReadOnlyList<CiData> cis, TriageSettings settings, OutageGroup? outage = null)
