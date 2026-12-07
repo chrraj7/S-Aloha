@@ -68,7 +68,9 @@ sans référence à l'API : il n'en connaît que les deux routes.
 | `AgentApi.cs` | Client HTTPS : enrôlement, rapport, classement des réponses ; certificat validé par le système ou par l'autorité fournie |
 | `Schedule.cs` | Intervalle à 10 % près, nouvelles tentatives à délai croissant, délai d'un 429 |
 | `Inventory/` | Collecte : commune (`Inventory.cs` : nom, interfaces), Linux, Windows, lecture de la table SMBIOS (`Smbios.cs`) |
+| `agent/README.md` | Le README joint aux archives : vérifier, installer, commandes |
 | `agent/install/` | Installation : `linux/install.sh`, unité `saloha-agent.service`, règle `saloha-agent.tmpfiles` ; `windows/install.ps1` |
+| `scripts/publier-agent.sh`, `.github/workflows/agent.yml` | Archives, sommes SHA-256 et attestation de provenance, jointes à chaque release (CFG-64) |
 
 ## 3. Flux
 
@@ -164,11 +166,26 @@ sans rien envoyer : l'organisation vérifie elle-même ce qui part.
 ## 6. Installation et commandes
 
 **Prérequis** : un jeton d'enrôlement (Configuration › Découverte › Agents d'inventaire,
-gestionnaire du périmètre) et l'adresse HTTPS de S-Aloha joignable depuis le poste. Les
-binaires sont construits par `dotnet publish` ([§ 8](#8-construction-et-tests)) ; leur
-publication avec chaque version est l'objet de CFG-64.
+gestionnaire du périmètre) et l'adresse HTTPS de S-Aloha joignable depuis le poste.
 
-**Linux x64** (root, dans le dossier qui contient `saloha-agent` et `agent/install/linux/`) :
+**Télécharger et vérifier** ([CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) :
+chaque [release](https://github.com/chrraj7/S-Aloha/releases) porte
+`saloha-agent-<version>-linux-x64.tar.gz` (binaire, `install.sh`, unité systemd, règle
+tmpfiles), `saloha-agent-<version>-win-x64.zip` (`saloha-agent.exe`, `install.ps1`), chacun
+avec la licence et un README, et `SHA256SUMS`. Prendre la version de l'agent égale à celle de
+S-Aloha : la console signale un agent plus ancien (CFG-62).
+
+```bash
+sha256sum -c SHA256SUMS --ignore-missing
+gh attestation verify saloha-agent-1.2.0-linux-x64.tar.gz --repo chrraj7/S-Aloha
+```
+
+L'attestation de provenance prouve que l'archive sort de ce dépôt, du workflow
+`agent.yml` et du commit de la release ; l'organisation la vérifie avec la CLI GitHub
+(`gh attestation verify`) avant de déployer. Aucune signature de code n'est fournie : une organisation qui en veut une signe le binaire avec
+son propre certificat avant de déployer.
+
+**Linux x64** (root, dans le dossier extrait de l'archive) :
 
 ```bash
 sudo ./install.sh --server https://saloha.exemple.org --token sae_… [--ca /chemin/autorite.pem]
@@ -179,8 +196,7 @@ Le script crée le compte `saloha-agent`, installe le binaire dans `/opt/saloha-
 `/etc/saloha-agent/agent.json` (0600, au compte de l'agent), installe la règle tmpfiles du
 numéro de série et l'unité systemd, puis démarre le service.
 
-**Windows x64** (PowerShell en administrateur, dans le dossier de `saloha-agent.exe` et
-`install.ps1`) :
+**Windows x64** (PowerShell en administrateur, dans le dossier extrait de l'archive) :
 
 ```powershell
 .\install.ps1 -Server https://saloha.exemple.org -Token sae_... [-CaFile C:\chemin\autorite.pem]
@@ -240,14 +256,22 @@ S-Aloha.
 ## 8. Construction et tests
 
 ```bash
-dotnet publish agent/SAloha.Agent -c Release -r linux-x64 -p:Version=1.2.0 -o publication/linux
-dotnet publish agent/SAloha.Agent -c Release -r win-x64 -p:Version=1.2.0 -o publication/windows
+bash scripts/publier-agent.sh v1.2.0 publication     # les deux archives et SHA256SUMS
+dotnet publish agent/SAloha.Agent -c Release -r linux-x64 -p:Version=1.2.0 -o publication/linux   # le binaire seul
 dotnet test tests/SAloha.Agent.Tests
 ```
 
 Avec un identifiant d'exécution, le projet est publié autonome, en fichier unique compressé
-(environ 40 Mo) ; sans, il se construit et se teste comme une bibliothèque. La version vient
-de `-p:Version` (celle de la release, comme les images).
+(environ 40 Mo, 33 Mo en archive) ; sans, il se construit et se teste comme une bibliothèque.
+La version vient de `-p:Version` (celle de la release, comme les images).
+
+**Distribution** ([CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) :
+le workflow [`agent.yml`](../../.github/workflows/agent.yml) se déclenche quand le mainteneur
+**publie une release** : `scripts/publier-agent.sh` construit les deux archives et
+`SHA256SUMS`, `actions/attest-build-provenance` atteste les archives, puis elles sont
+jointes à la release. Le workflow ne crée ni ne publie aucune release lui-même. Sur une pull
+request qui touche `agent/`, le script ou le workflow, la même construction tourne, sans rien
+publier.
 
 | Tests | Ce qu'ils prouvent |
 |---|---|
@@ -256,6 +280,5 @@ de `-p:Version` (celle de la release, comme les images).
 
 ## 9. Hors de cette version
 
-- **Distribution** ([CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) : binaires, scripts et sommes SHA-256 publiés avec chaque version, avec une attestation de provenance de la CI (changement d'outillage, à venir).
 - macOS et ARM (ADR-0026 : Windows x64 et Linux x64 d'abord) ; paquets `.deb`, `.rpm` ou MSI.
 - Toute exposition hors du réseau de l'organisation (écartée par la décision du 2026-12-05).

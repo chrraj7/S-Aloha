@@ -150,7 +150,8 @@ règle par règle, avec ce qu'elle demande pour tourner
   d'identifiants chiffré, et relations « Héberge » et « Se connecte à » proposées au
   gestionnaire ; **[agent d'inventaire](docs/reference/agent-d-inventaire.md)** pour les
   postes Windows et Linux que la découverte sans agent n'interroge pas (service léger, HTTPS
-  sortant, aucune donnée d'utilisateur).
+  sortant, aucune donnée d'utilisateur), publié avec chaque version avec ses sommes SHA-256
+  et une attestation de provenance.
 
 ### 📈 Qualité de service et pilotage
 
@@ -293,12 +294,9 @@ appartenir à l'un des groupes `GRP-SALOHA-ADMINS`, `GRP-SALOHA-MANAGERS` ou
 
 ## Feuille de route
 
-La plupart des évolutions sont déjà **spécifiées règle par règle**, avec leurs scénarios
-d'acceptation ([pratiques ITIL](docs/reference/processus/readme.md)). Les prochains chantiers :
+Toutes les règles spécifiées sont faites, chacune avec ses scénarios d'acceptation
+([pratiques ITIL](docs/reference/processus/readme.md)). Le prochain chantier :
 
-- 🛰️ **Agent d'inventaire** : ses binaires publiés avec chaque version, avec leurs sommes
-  SHA-256 et une attestation de provenance (l'agent lui-même et les preuves NIS 2 de la
-  découverte sont faits).
 - 📱 **[Application mobile](https://github.com/chrraj7/S-Aloha-mobile)** : traiter les incidents en mobilité, notifications push,
   mode hors ligne.
 
@@ -425,8 +423,7 @@ their attention, ranked by severity. **Assisted ticket triage, assisted CMDB, MC
   TypeScript, AGPLv3) in its own repository: Active Directory sign-in, session kept in the
   device's secure storage, recent incidents read-only; incident handling, push notifications
   and offline mode are on its roadmap.
-- **Roadmap**: inventory agent binaries published with each release (SHA-256 checksums and
-  build provenance attestation), and the mobile app.
+- **Roadmap**: the mobile app; every specified rule is implemented.
 - **Stack**: ASP.NET Core 10 (LTS), EF Core, PostgreSQL 16, React 19 + Vite, Docker Compose.
 - **Try it**: `docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d`,
   then sign in at http://localhost as `demo.admin` / `Demo-Admin-2026` (a demo directory

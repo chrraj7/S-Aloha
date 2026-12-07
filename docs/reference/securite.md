@@ -119,7 +119,10 @@ fournie, jamais pour un autre nom). Le jeton d'enrôlement est effacé de sa con
 l'enrôlement ; l'identité d'agent est chiffrée par DPAPI de la machine (Windows) ou gardée dans
 un fichier 0600 de son compte (Linux). Il tourne sous `LocalService` ou un compte système
 dédié, en lecture seule hors de sa configuration (unité systemd durcie, `ProtectHome=true`) ;
-il ne collecte aucune donnée d'utilisateur et son journal ne contient aucun secret.
+il ne collecte aucune donnée d'utilisateur et son journal ne contient aucun secret. Ses
+archives sont jointes à chaque release avec leurs sommes SHA-256 et une **attestation de
+provenance** de la CI (`gh attestation verify`), sans signature de code : l'organisation
+vérifie, signe si elle le souhaite, et déploie par ses outils (CFG-64).
 
 ## Points de durcissement avant production
 
