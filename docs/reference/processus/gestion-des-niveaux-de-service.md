@@ -47,7 +47,7 @@ Champs communs (référence, titre, description, statut, responsable AD, créate
 | `Criticality` | texte 10 | ✔ | Faible, Moyenne, Élevée | ✅ |
 | `ServiceHours` | texte 150 | | Libellé des heures de service (« Lun–Ven 8 h–18 h ») | ✅ |
 | `Owner…` | AD | ✔ (🔜) | Propriétaire de service | ✅ |
-| `WorkingDays`, `OpeningTime`, `ClosingTime`, `Holidays`, `TimeZone` | textes | | Heures de service structurées (SLM-14) : jours « 1,2,3,4,5 » (1 = lundi), plage « HH:mm » (ouverture avant fermeture, les deux ou aucune), jours fériés « AAAA-MM-JJ », fuseau IANA (UTC par défaut) ; tout vide : 24 h/24, 7 j/7 | ✅ |
+| `WorkingDays`, `OpeningTime`, `ClosingTime`, `Holidays`, `TimeZone` | textes | | Heures de service structurées (SLM-14) : jours « 1,2,3,4,5 » (1 = lundi), plage « HH:mm » (ouverture avant fermeture, les deux ou aucune), jours fériés « AAAA-MM-JJ », fuseau IANA (celui de l'organisation par défaut, [ORG-15](../organisation.md)) ; tout vide : 24 h/24, 7 j/7 ; un nouveau service est prérempli du calendrier ouvré de l'organisation ([ORG-16](../organisation.md)) | ✅ |
 
 ### Accord de niveau de service (`Agreements`, `SLA-AAAA-NNNN`)
 

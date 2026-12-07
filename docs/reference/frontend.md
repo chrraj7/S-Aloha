@@ -19,7 +19,8 @@ frontend/
     ├── assets/fonts/             # Geologica, IBM Plex Sans et Mono (woff2, OFL)
     ├── core/                     # socle UI, transverse aux processus
     │   ├── about.js              # URL du code source et licence (AGPLv3, VITE_SOURCE_URL)
-    │   ├── fields.js             # champs communs (titre, description, responsable AD), formats de date
+    │   ├── fields.js             # champs communs (titre, description, responsable AD), formats de date, heure de l'organisation (ORG-11 à ORG-14)
+    │   ├── organisation.js       # fuseau de l'organisation lu sans connexion avant le premier affichage (GET /api/organisation, ORG-07)
     │   ├── features.js           # fonctionnalités optionnelles activées (GET /api/features), useFeatures, OPT-04
     │   ├── itemTypes.js          # types reliables → libellé et page (miroir de ItemLinks côté API)
     │   ├── navigation.js         # arbre de la navigation : espaces visibles, entrée active, palette (NAV-01 à NAV-05)
@@ -53,7 +54,7 @@ frontend/
     │       ├── Console.jsx       # « Ma console », orientée action
     │       ├── Preferences.jsx   # préférences de notification par courriel (SOC-22) ; AccessTokensPage (jetons d'accès, MCP-03)
     │       ├── SearchIndexAdmin.jsx # état et reconstruction de l'index de recherche (Admin)
-    │       ├── admin/            # Perimeters, PerimeterDetail, Users, PlatformSettings, Health, AuditLog, Duplicates
+    │       ├── admin/            # Perimeters, PerimeterDetail, Users, Organisation, PlatformSettings, Health, AuditLog, Duplicates
     │       ├── settings/         # Categories
     │       ├── Reporting.jsx     # tableau de bord à onglets, filtres période et service, exports
     │       └── reporting/        # un composant par onglet, charts.jsx (graphiques SVG), exportCsv.js
@@ -167,7 +168,7 @@ sauf le registre `modules/registry.js` (lu par `Layout`).
 | `/settings/nis2` | `modules/compliance-assessment/pages/ReferentialSettings` | Réglages › Paramétrage › Référentiel NIS 2 (Admin) |
 | `/admin/perimeters`, `/admin/perimeters/:id` | `core/pages/admin/Perimeters`, `PerimeterDetail` | Réglages › Administration › Accès › Périmètres (Admin) |
 | `/admin/search` | `core/pages/SearchIndexAdmin` | Réglages › Administration › Plateforme › Index de recherche (Admin) |
-| `/admin/users`, `/admin/platform`, `/admin/features`, `/admin/health`, `/admin/audit`, `/admin/duplicates` | `core/pages/admin/Users`, `PlatformSettings`, `OptionalFeatures` (avec `TriageSettings` : réglages et mesure du tri, TRI-10, TRI-13 ; `AssistedCmdbSettings` : de la CMDB assistée, CMA-10, CMA-12 ; une carte par fonctionnalité, d'ancre `#<clé>`), `Health`, `AuditLog`, `Duplicates` | Réglages › Administration › Utilisateurs et rôles, Fonctionnalités optionnelles, Messagerie et stockage, Santé, Journal d'audit, Nettoyage des doublons (Admin) |
+| `/admin/users`, `/admin/organisation`, `/admin/platform`, `/admin/features`, `/admin/health`, `/admin/audit`, `/admin/duplicates` | `core/pages/admin/Users`, `Organisation`, `PlatformSettings`, `OptionalFeatures` (avec `TriageSettings` : réglages et mesure du tri, TRI-10, TRI-13 ; `AssistedCmdbSettings` : de la CMDB assistée, CMA-10, CMA-12 ; une carte par fonctionnalité, d'ancre `#<clé>`), `Health`, `AuditLog`, `Duplicates` | Réglages › Administration › Utilisateurs et rôles, Organisation, Fonctionnalités optionnelles, Messagerie et stockage, Santé, Journal d'audit, Nettoyage des doublons (Admin) |
 
 Toutes les routes sauf `/login` passent par `Private` (jeton présent) et sont rendues dans
 `Layout`. Les droits réels sont contrôlés par l'API.
@@ -438,12 +439,13 @@ de chaque périmètre, sans entrée nouvelle.
 
 Section de l'espace Réglages, réservée à l'**Admin**. Ses entrées sont rangées sous trois
 sous-titres (champ `group` du registre) : **Accès** (Utilisateurs et rôles, Périmètres),
-**Plateforme** (Fonctionnalités optionnelles, Messagerie et stockage, Index de recherche,
+**Plateforme** (Organisation, Fonctionnalités optionnelles, Messagerie et stockage, Index de recherche,
 Santé), **Traçabilité et données** (Journal d'audit, Nettoyage des doublons).
 
 | Entrée | Contenu | Règle | Statut |
 |---|---|---|---|
 | Utilisateurs et rôles (`/admin/users`) | Membres des groupes AD de rôle (annuaire), rôle effectif par périmètre et sa source, dernière connexion ; mapping groupes AD → rôles (lecture) ; affectations « sans accès » | [ADM-10 à ADM-13](administration.md) | ✅ |
+| Organisation (`/admin/organisation`) | Carte Heure : fuseau de l'organisation (nom IANA, liste avec recherche ; motif affiché s'il est introuvable), heure de l'organisation à l'ouverture, calendrier ouvré proposé aux nouveaux services (jours, plage, jours fériés), heure du résumé quotidien ; le fuseau enregistré s'applique aussitôt à l'affichage. Carte Identité à l'étape 1b | [ORG-10 à ORG-18](organisation.md) | ✅ carte Heure |
 | Fonctionnalités optionnelles (`/admin/features`) | Tri assisté des tickets, CMDB assistée, serveur MCP : état (indisponible, coupée, activée), conteneur contrôlé, dépendances, activer ou couper avec confirmation ; en tête, le tableau des états, qui porte son cadre (pas de carte autour) ; une carte par fonctionnalité, d'ancre `#<clé>` (cible des « Réglages et mesure » de l'Assistance), ses cases de réglage sur une ligne (`fieldset.field` sans cadre, libellés `.check`) ; une entrée de navigation qui porte `feature` n'apparaît qu'activée (`core/features.js`, lu à la connexion et à l'ouverture de la console) | [OPT-01 à OPT-04](fonctionnalites-optionnelles.md) | ✅ |
 | Messagerie et stockage (`/admin/platform`) | SMTP (serveur, chiffrement, compte, expéditeur, adresse de l'interface, courriel d'essai) ; stockage S3 (adresse, bucket, clés, taille maximale, essai de dépôt) ; secrets jamais réaffichés | [ADM-60 à ADM-63](administration.md) | ✅ |
 | Santé (`/admin/health`) | Base, annuaire, embeddings, coffre, messagerie, stockage, tâches de fond, version déployée ; un conteneur ou une fonctionnalité optionnelle renvoie à Fonctionnalités optionnelles, dont chaque carte renvoie à la Santé | [ADM-20, ADM-21](administration.md) | ✅ |
@@ -566,9 +568,20 @@ intertitre suivi d'une explication) et `.subsection-title` (constat 91).
 **Cohérence** (constats 87 et 93, gardée par `core/coherence.f15.test.js`) : un statut
 s'affiche par `StatusBadge` (tonalité du module, ou celle des statuts communs quand la page
 n'a pas sa configuration), jamais par une classe tirée du libellé ni en texte nu ; une date
-par les fonctions de `core/fields.js` (`dateFr`, `dateTimeFr`, `dayMonthFr`, `shortDateFr`,
-`longDateFr`, `weekdayFr`, `monthYearFr`, `timeFr`), jamais par `toLocaleDateString` en
-ligne (l'export CSV garde son format).
+par les fonctions de `core/fields.js`, jamais par `toLocaleDateString` en ligne. Elles portent
+l'heure de l'organisation ([ORG-11 à ORG-14](organisation.md), ADR-0029), dont le fuseau est lu
+au chargement par `core/organisation.js` : un **instant** (création, résolution, journal)
+s'affiche dans ce fuseau (`dateFr`, `dateTimeFr`, `timeFr`, `dayMonthFr`, `shortDateFr`,
+`longDateFr`, `weekdayFr`), suivi du décalage (« 09:12 UTC+1 ») quand celui du poste diffère ;
+une **date du calendrier** (échéance, date de revue, dates de validité) ne se convertit
+jamais (`calendarFr`, `calendarShortFr`, `calendarDayMonthFr`, `calendarLongFr` ; `dueDateFr`
+pour l'échéance d'une demande, jour saisi ou instant calculé) ; « aujourd'hui » est le jour de
+l'organisation (`todayIso`, `dayOf`, `shiftDay`, `startOfDay`) ; un champ « date et heure » se
+lit et se saisit à son heure (`toZonedInput`, `fromZonedInput`, et `zoneLabel` à côté du
+champ). Le même test refuse hors de `core/fields.js` le jour en UTC
+(`new Date().toISOString().slice(0, 10)`) et l'heure du poste (`getHours()`, `getDate()`…).
+L'export CSV (`core/pages/reporting/exportCsv.js`) reprend ces fonctions, sans décalage :
+l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
 
 ### Typographie
 
