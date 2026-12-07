@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import RecordDetail from '../../../core/components/RecordDetail'
-import { dateFr } from '../../../core/fields'
+import { calendarFr } from '../../../core/fields'
 import { serviceConfig } from '../config'
 
 /** Accords de niveau de service rattachés au service. */
@@ -17,7 +17,7 @@ function Agreements({ service }) {
             <tr key={a.id}>
               <td><Link to={'/agreements/' + a.id}><b>{a.reference}</b></Link></td><td>{a.title}</td>
               <td>{a.customer || '—'}</td><td>{a.availabilityTarget != null ? a.availabilityTarget + ' %' : '—'}</td>
-              <td>{dateFr(a.reviewDate)}</td><td>{a.status}</td>
+              <td>{calendarFr(a.reviewDate)}</td><td>{a.status}</td>
             </tr>))}</tbody></table>}
     </div>
   )

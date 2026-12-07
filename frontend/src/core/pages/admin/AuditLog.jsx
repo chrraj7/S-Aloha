@@ -1,20 +1,20 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../../api'
-import { dateTimeFr } from '../../fields'
+import { dateTimeFr, todayIso, shiftDay } from '../../fields'
 import { ITEM_TYPES, hrefOf } from '../../itemTypes'
 import Notice from '../../components/Notice'
 
 const ACTIONS = ['Création', 'Modification', 'Transition', 'Transition forcée', 'Suppression', 'Lien ajouté', 'Lien retiré']
 // OPT-08 : origine d'une modification (saisie, ou proposition appliquée d'une fonctionnalité optionnelle).
 const ORIGINS = ['Saisie', 'Tri assisté des tickets', 'CMDB assistée']
-const iso = d => d.toISOString().slice(0, 10)
 
 /** Administration → Journal d'audit (ADM-30, ADM-31) : toutes pratiques, filtres, export CSV. */
 export default function AuditLog() {
-  const today = new Date()
+  // ORG-12 : les 30 derniers jours de l'organisation, bornes comprises.
+  const today = todayIso()
   const [f, setF] = useState({ author: '', type: '', action: '', reference: '', origin: '',
-    from: iso(new Date(today.getTime() - 29 * 864e5)), to: iso(today) })
+    from: shiftDay(today, -29), to: today })
   const [page, setPage] = useState(1)
   const [data, setData] = useState(null)
   const [error, setError] = useState('')

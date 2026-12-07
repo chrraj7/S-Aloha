@@ -12,11 +12,11 @@ import ConfigurationTab, { configurationCsv } from './reporting/ConfigurationTab
 import AssistedTab, { assistedCsv } from './reporting/AssistedTab'
 import { useFeatures } from '../features'
 import useManagesPerimeter from '../useManagesPerimeter'
-import { date, downloadCsv } from './reporting/exportCsv'
+import { day, downloadCsv } from './reporting/exportCsv'
 import Notice from '../components/Notice'
 import Tabs, { useTabs } from '../components/Tabs'
 import Loading from '../components/Loading'
-import { dateTimeFr } from '../fields'
+import { dateTimeFr, dayOf, shiftDay, calendarFr } from '../fields'
 
 /**
  * Onglets du tableau de bord (REP-xx, docs/reference/reporting.md) :
@@ -44,13 +44,14 @@ export const PERIODS = [
   { id: 'custom', label: 'Personnalisée' },
 ]
 
-const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-
-/** Bornes de la période choisie, au format attendu par l'API (bornes incluses). */
+/**
+ * Bornes de la période choisie, au format attendu par l'API (bornes incluses) : des jours de
+ * l'organisation (ORG-12), que l'API lit dans son fuseau.
+ */
 export function periodBounds(period, from, to, today = new Date()) {
   if (period === 'custom' && from && to) return { from, to }
-  const start = new Date(today); start.setDate(start.getDate() - (Number(period) || 30) + 1)
-  return { from: iso(start), to: iso(today) }
+  const last = typeof today === 'string' ? today : dayOf(today)
+  return { from: shiftDay(last, -(Number(period) || 30) + 1), to: last }
 }
 
 export default function Reporting() {
@@ -109,7 +110,7 @@ export default function Reporting() {
   // la vue ne reçoit jamais celles de l'onglet précédent.
   const current = tab.id === 'overview' ? overview : data?.tab === tab.id ? data.value : null
   const exportCsv = () => downloadCsv(`s-aloha-${tab.id}-${bounds.from}-${bounds.to}.csv`, [
-    { title: `S-Aloha — ${tab.label}`, header: ['Période', 'Service', 'Périmètre'], rows: [[`${date(bounds.from)} – ${date(bounds.to)}`, tab.service ? service || 'Tous' : 'Sans objet',
+    { title: `S-Aloha — ${tab.label}`, header: ['Période', 'Service', 'Périmètre'], rows: [[`${day(bounds.from)} – ${day(bounds.to)}`, tab.service ? service || 'Tous' : 'Sans objet',
       perimeter ? perimeterName(perimeters, Number(perimeter)) : 'Tous mes périmètres']] },
     ...tab.csv(current)])
   const badges = overview?.badges ?? {}
@@ -162,7 +163,7 @@ export default function Reporting() {
 
       <p className="print-only report-print-head">
         {/* Constat 9 : le périmètre, comme dans l'export CSV. */}
-        Période du {date(bounds.from)} au {date(bounds.to)} — service : {service || 'tous'} — périmètre : {perimeter
+        Période du {calendarFr(bounds.from)} au {calendarFr(bounds.to)} — service : {service || 'tous'} — périmètre : {perimeter
           ? perimeterName(perimeters, Number(perimeter)) : 'tous mes périmètres'} — édité le {dateTimeFr(new Date())}
       </p>
       {service && !tab.service && !printing &&

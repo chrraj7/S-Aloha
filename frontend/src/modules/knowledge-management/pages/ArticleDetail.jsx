@@ -3,7 +3,7 @@ import { api, getUser } from '../../../api'
 import RecordDetail from '../../../core/components/RecordDetail'
 import useManagerOn from '../../../core/useManagerOn'
 import Markdown from '../../../core/components/Markdown'
-import { dateFr } from '../../../core/fields'
+import { dateFr, calendarFr, todayIso } from '../../../core/fields'
 import { knowledgeConfig } from '../config'
 import Notice from '../../../core/components/Notice'
 
@@ -80,7 +80,7 @@ export function Lifecycle({ article, onSaved }) {
 
   const act = (call, ok) => call.then(() => { setMsg({ ok: true, text: ok }); onSaved() })
     .catch(e => setMsg({ ok: false, text: e.message }))
-  const reviewDue = article.reviewDate && article.reviewDate.slice(0, 10) <= new Date().toISOString().slice(0, 10)
+  const reviewDue = article.reviewDate && article.reviewDate.slice(0, 10) <= todayIso()
 
   return (
     <div className="card" style={{ marginTop: 16 }}>
@@ -96,7 +96,7 @@ export function Lifecycle({ article, onSaved }) {
 
       {article.status === 'Publié' && owns && <>
         <p style={{ fontSize: 13, marginBottom: 8 }}>
-          Prochaine revue : {dateFr(article.reviewDate)}{reviewDue && <b> — échue</b>}.
+          Prochaine revue : {calendarFr(article.reviewDate)}{reviewDue && <b> — échue</b>}.
           {article.archiveRequestedAt && <> Archivage demandé par {article.archiveRequestedBy} : « {article.archiveRequestReason} ».</>}
         </p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>

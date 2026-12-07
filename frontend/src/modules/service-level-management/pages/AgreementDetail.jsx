@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api, getUser } from '../../../api'
 import RecordDetail from '../../../core/components/RecordDetail'
-import { dateFr, dateTimeFr, monthYearFr } from '../../../core/fields'
+import { dateTimeFr, monthYearFr, calendarFr } from '../../../core/fields'
 import usePerimeters from '../../../core/usePerimeters'
 import useAgreementConfig from './useAgreementConfig'
 import Notice from '../../../core/components/Notice'
@@ -26,11 +26,11 @@ export function AgreementReviews({ agreement, onSaved }) {
     <div className="card" style={{ marginTop: 16 }}>
       <h3 className="card-title tight">Revues du SLA</h3>
       <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 10 }}>
-        Prochaine revue : {dateFr(agreement.reviewDate)}. Une revue enregistrée la reporte de 12 mois, sauf date choisie.</p>
+        Prochaine revue : {calendarFr(agreement.reviewDate)}. Une revue enregistrée la reporte de 12 mois, sauf date choisie.</p>
       {reviews.length === 0 && <p className="muted small">Aucune revue enregistrée.</p>}
       {reviews.map(r => (
         <div key={r.id} style={{ borderTop: '1px solid var(--line)', padding: '8px 0', fontSize: 13 }}>
-          <b>{dateTimeFr(r.reviewedAt)}</b> — {r.reviewedBy} · prochaine le {dateFr(r.nextReviewDate)}
+          <b>{dateTimeFr(r.reviewedAt)}</b> — {r.reviewedBy} · prochaine le {calendarFr(r.nextReviewDate)}
           {r.findings && <p style={{ margin: '4px 0', whiteSpace: 'pre-line' }}><b>Constats :</b> {r.findings}</p>}
           {r.decisions && <p style={{ margin: '4px 0', whiteSpace: 'pre-line' }}><b>Décisions :</b> {r.decisions}</p>}
         </div>))}

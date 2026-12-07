@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../../api'
-import { dateFr } from '../../../core/fields'
+import { calendarFr, todayIso } from '../../../core/fields'
 import { Kpi } from '../../../core/pages/reporting/charts'
-import { downloadCsv, date } from '../../../core/pages/reporting/exportCsv'
+import { downloadCsv, day } from '../../../core/pages/reporting/exportCsv'
 import { CRITICALITIES, SUPPORT_TONES, WARRANTY_TONES } from '../config'
 import Notice from '../../../core/components/Notice'
 import Tabs, { useTabs } from '../../../core/components/Tabs'
@@ -65,9 +65,9 @@ function Hardware({ rows }) {
               <td className="mono">{h.serialNumber ?? '—'}</td>
               <td>{h.location || '—'}</td>
               <td className="small">{h.operatingSystem ?? '—'}</td>
-              <td><Tone map={WARRANTY_TONES} value={h.warranty} />{h.warrantyExpiry && <div className="muted small">{dateFr(h.warrantyExpiry)}</div>}</td>
+              <td><Tone map={WARRANTY_TONES} value={h.warranty} />{h.warrantyExpiry && <div className="muted small">{calendarFr(h.warrantyExpiry)}</div>}</td>
               <td><Tone map={SUPPORT_TONES} value={h.supportState} />
-                {h.supportDate && <div className="muted small">{dateFr(h.supportDate)}{h.supportSource !== 'Fiche du CI' && ` · ${h.supportSource}`}</div>}</td>
+                {h.supportDate && <div className="muted small">{calendarFr(h.supportDate)}{h.supportSource !== 'Fiche du CI' && ` · ${h.supportSource}`}</div>}</td>
             </tr>
           ))}
           {rows.length === 0 && <tr><td colSpan={8} className="muted">Aucun actif matériel.</td></tr>}
@@ -101,7 +101,7 @@ export default function Inventory() {
     match([h.title, h.reference, h.vendor, h.model, h.serialNumber, h.location, h.ipAddress, h.operatingSystem], q)
     && (!only || h.supportState === only || h.warranty === only)), [data, q, only])
 
-  const exportCsv = () => downloadCsv(`s-aloha-inventaire-${tab.id}-${new Date().toISOString().slice(0, 10)}.csv`, tab.id === 'applications'
+  const exportCsv = () => downloadCsv(`s-aloha-inventaire-${tab.id}-${todayIso()}.csv`, tab.id === 'applications'
     ? [{ title: 'Portefeuille applicatif', header: ['Code', 'Référence', 'Application', 'Statut', 'Environnement', 'Direction', 'Propriétaire métier',
         'Responsable DSI', 'Criticité', 'Cycle', 'RTO (h)', 'RPO (h)', 'RGPD', 'NIS 2', 'Gouvernance complète'],
         rows: apps.map(a => [a.appCode, a.reference, a.title, a.status, a.environment, a.businessUnit, a.businessOwnerDisplayName,
@@ -109,7 +109,7 @@ export default function Inventory() {
     : [{ title: 'Actifs matériels', header: ['Référence', 'Équipement', 'Type', 'Statut', 'Constructeur', 'Modèle', 'N° de série', 'Emplacement',
         'Adresse IP', 'Système', 'Acquisition', 'Fin de garantie', 'Garantie', 'Fin de support', 'État du support', 'Source de la date'],
         rows: hardware.map(h => [h.reference, h.title, h.ciType, h.status, h.vendor, h.model, h.serialNumber, h.location, h.ipAddress,
-          h.operatingSystem, date(h.purchaseDate), date(h.warrantyExpiry), h.warranty, date(h.supportDate), h.supportState, h.supportSource]) }])
+          h.operatingSystem, day(h.purchaseDate), day(h.warrantyExpiry), h.warranty, day(h.supportDate), h.supportState, h.supportSource]) }])
 
   const s = data?.summary
   // Constat 31 : une tuile ouvre la liste qu'elle compte, filtre posé ; recliquée, elle l'ôte.

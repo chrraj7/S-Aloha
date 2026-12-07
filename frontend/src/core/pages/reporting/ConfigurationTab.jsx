@@ -1,7 +1,8 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { ColumnChart, HBars, Kpi, ReportHeading } from './charts'
-import { date, dateTime, fmt } from './exportCsv'
+import { date, dateTime, day, fmt, zoned } from './exportCsv'
+import { calendarFr, dateTimeFr } from '../../fields'
 
 const SOURCES = { IpSweep: 'Balayage IP', Snmp: 'SNMP', ActiveDirectory: 'Active Directory' }
 const SUPPORT_TONE = { 'Fin de support dépassée': 't-bad', 'Fin de support proche': 't-wait' }
@@ -64,7 +65,7 @@ export default function ConfigurationTab({ data }) {
                 <tbody>{data.obsolete.map(o => (
                   <tr key={o.id}>
                     <td><Link to={'/configuration/' + o.id}>{o.reference}</Link> {o.title}</td><td>{o.ciType}</td>
-                    <td><span className={'badge ' + (SUPPORT_TONE[o.state] ?? 't-closed')}>{date(o.date)}</span></td>
+                    <td><span className={'badge ' + (SUPPORT_TONE[o.state] ?? 't-closed')}>{calendarFr(o.date)}</span></td>
                     <td className="small">{o.source}</td>
                   </tr>))}</tbody>
               </table>
@@ -82,7 +83,7 @@ export default function ConfigurationTab({ data }) {
                   <tbody>{staging.unknownAssets.map(a => (
                     <tr key={a.id}>
                       <td><Link to={'/configuration/staging/' + a.id}>{a.hostname ?? a.ipAddress}</Link>{a.hostname && <span className="muted small"> {a.ipAddress}</span>}</td>
-                      <td>{a.detectedType}</td><td className="small">{dateTime(a.firstSeenAt)}</td>
+                      <td>{a.detectedType}</td><td className="small">{dateTimeFr(a.firstSeenAt)}</td>
                     </tr>))}</tbody>
                 </table>
               </div>
@@ -109,11 +110,11 @@ export const configurationCsv = (d) => [
   { title: 'CI les plus impliqués dans les incidents', header: ['Référence', 'CI', 'Type', 'Incidents'], rows: (d.topIncidentCis ?? []).map(c => [c.reference, c.title, c.ciType, c.incidents]) },
   { title: 'CI sans propriétaire ni relation', header: ['Référence', 'CI', 'Type', 'Statut'], rows: (d.orphanCis ?? []).map(c => [c.reference, c.title, c.ciType, c.status]) },
   { title: 'Actifs en fin de support', header: ['Référence', 'CI', 'Type', 'État', 'Date', 'Source'],
-    rows: d.obsolete.map(o => [o.reference, o.title, o.ciType, o.state, date(o.date), o.source]) },
+    rows: d.obsolete.map(o => [o.reference, o.title, o.ciType, o.state, day(o.date), o.source]) },
   ...(d.staging ? [
     { title: 'Découverte par jour', header: ['Jour', 'Nouveaux actifs', 'Rapprochés'],
       rows: d.staging.discovered.map(x => [date(x.date), x.discovered, x.reconciled]) },
-    { title: 'Actifs inconnus', header: ['Nom d’hôte', 'Adresse IP', 'Type', 'Sources', 'Détecté le'],
+    { title: 'Actifs inconnus', header: ['Nom d’hôte', 'Adresse IP', 'Type', 'Sources', zoned('Détecté le')],
       rows: d.staging.unknownAssets.map(a => [a.hostname, a.ipAddress, a.detectedType, a.sources, dateTime(a.firstSeenAt)]) },
   ] : []),
 ]

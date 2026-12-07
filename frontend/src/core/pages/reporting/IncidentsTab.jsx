@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { HBars, Kpi, LineChart } from './charts'
-import { date, dateTime, fmt } from './exportCsv'
+import { date, dateTime, fmt, zoned } from './exportCsv'
+import { dateTimeFr } from '../../fields'
 
 const SLA_TONE = { 'SLA dépassé': 't-bad', 'SLA en risque': 't-wait', 'Dans le SLA': 't-done', 'Sans SLA': 't-closed' }
 
@@ -61,7 +62,7 @@ export default function IncidentsTab({ data }) {
                   <td><span className={`badge ${w.priority}`}>{w.priority}</span></td>
                   <td>{w.status}</td>
                   <td>{w.ownerDisplayName ?? '—'}</td>
-                  <td>{w.resolutionDueAt ? dateTime(w.resolutionDueAt) : '—'}</td>
+                  <td>{dateTimeFr(w.resolutionDueAt)}</td>
                   <td><span className={`badge ${SLA_TONE[w.sla]}`}>{w.sla}</span></td>
                 </tr>))}</tbody>
             </table>
@@ -81,6 +82,6 @@ export const incidentsCsv = (d) => [
   { title: 'Burn-up', header: ['Jour', 'Créés (cumul)', 'Résolus (cumul)'], rows: d.burnUp.map(b => [date(b.date), b.created, b.resolved]) },
   { title: 'Par catégorie', header: ['Catégorie', 'Incidents'], rows: d.byCategory.map(c => [c.label, c.count]) },
   { title: 'Par service', header: ['Service', 'Incidents'], rows: d.byService.map(c => [c.label, c.count]) },
-  { title: 'Incidents à suivre', header: ['Référence', 'Titre', 'Priorité', 'Majeur', 'Statut', 'Responsable', 'Échéance', 'SLA', 'Service'],
+  { title: 'Incidents à suivre', header: ['Référence', 'Titre', 'Priorité', 'Majeur', 'Statut', 'Responsable', zoned('Échéance'), 'SLA', 'Service'],
     rows: d.watch.map(w => [w.reference, w.title, w.priority, w.isMajor ? 'Oui' : 'Non', w.status, w.ownerDisplayName, dateTime(w.resolutionDueAt), w.sla, w.affectedService]) },
 ]

@@ -10,6 +10,7 @@ import Perimeters from './core/pages/admin/Perimeters'
 import PerimeterDetail from './core/pages/admin/PerimeterDetail'
 import Health from './core/pages/admin/Health'
 import PlatformSettings from './core/pages/admin/PlatformSettings'
+import Organisation from './core/pages/admin/Organisation'
 import OptionalFeatures from './core/pages/admin/OptionalFeatures'
 import Preferences, { AccessTokensPage } from './core/pages/Preferences'
 import Users from './core/pages/admin/Users'
@@ -82,6 +83,7 @@ export default function App() {
         <Route path="admin/perimeters/:id" element={<PerimeterDetail />} />
         <Route path="admin/users" element={<Users />} />
         <Route path="admin/health" element={<Health />} />
+        <Route path="admin/organisation" element={<Organisation />} />
         <Route path="admin/platform" element={<PlatformSettings />} />
         <Route path="admin/features" element={<OptionalFeatures />} />
         <Route path="preferences" element={<Preferences />} />

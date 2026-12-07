@@ -70,6 +70,8 @@ export const IconMail = (p) => <Svg {...p}><rect x="3" y="5" width="18" height="
 export const IconHealth = (p) => <Svg {...p}><path d="M2.5 12h4l2.5-6 4 12 2.5-6h6" /></Svg>
 export const IconAudit = (p) => <Svg {...p}><path d="M8 4H5v17h14V4h-3" /><rect x="8" y="2.5" width="8" height="3.5" /><path d="M8.5 11h7M8.5 15h7M8.5 19h4" /></Svg>
 export const IconFeatures = (p) => <Svg {...p}><rect x="3" y="5" width="18" height="6" /><circle cx="15" cy="8" r="1.5" /><rect x="3" y="13" width="18" height="6" /><circle cx="9" cy="16" r="1.5" /></Svg>
+// ADR-0029 : l'organisation, un immeuble.
+export const IconOrganisation = (p) => <Svg {...p}><path d="M4 21V4.5l8-2v18.5M12 8l8 2.5V21M2.5 21h19M7.5 8h1.5M7.5 12h1.5M7.5 16h1.5M15.5 13h1.5M15.5 17h1.5" /></Svg>
 export const IconDuplicates = (p) => <Svg {...p}><rect x="8.5" y="8.5" width="12" height="12" /><path d="M15.5 8.5v-5h-12v12h5" /></Svg>
 
 // Sections entières, dans le rail (une icône par section, menu volant des entrées).
@@ -96,6 +98,7 @@ export const SECTION_ICONS = {
   users: IconUsers,
   perimeters: IconPerimeter,
   'search-index': IconIndex,
+  organisation: IconOrganisation,
   platform: IconMail,
   features: IconFeatures,
   health: IconHealth,

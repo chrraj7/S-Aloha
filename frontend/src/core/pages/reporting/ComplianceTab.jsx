@@ -1,7 +1,8 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { HBars, Kpi, ReportHeading } from './charts'
-import { date, fmt } from './exportCsv'
+import { day, fmt } from './exportCsv'
+import { calendarFr, dateFr } from '../../fields'
 
 const rateTone = (r) => r == null ? 't-closed' : r >= 95 ? 't-done' : r >= 80 ? 't-wait' : 't-bad'
 
@@ -22,7 +23,7 @@ export default function ComplianceTab({ data }) {
             <Link to="/assessments">Évaluer la conformité NIS 2 →</Link></p>
         ) : (
           <>
-            <p className="small"><Link to={`/assessments/${nis2.id}`}>{nis2.reference}</Link> {nis2.title} — validée le {date(nis2.validatedAt)}</p>
+            <p className="small"><Link to={`/assessments/${nis2.id}`}>{nis2.reference}</Link> {nis2.title} — validée le {dateFr(nis2.validatedAt)}</p>
             <div className="kpi-row">
               <Kpi value={fmt(nis2.percent, 0)} suffix=" %" label="Score de conformité" />
               <Kpi value={nis2.maturity ? `${nis2.maturity.level}` : null} label={nis2.maturity ? `Maturité : ${nis2.maturity.name}` : 'Maturité'}
@@ -81,7 +82,7 @@ export default function ComplianceTab({ data }) {
           <h4 className="sub-title">SLA à revoir</h4>
           {sla.toReview.length === 0 ? <p className="muted small">Aucun SLA en vigueur dont la revue est échue.</p> : (
             <ul className="plain-list">{sla.toReview.map(a => (
-              <li key={a.id}><Link to={`/agreements/${a.id}`}>{a.reference}</Link> {a.title} — {a.service}, revue prévue le {date(a.reviewDate)}</li>))}</ul>
+              <li key={a.id}><Link to={`/agreements/${a.id}`}>{a.reference}</Link> {a.title} — {a.service}, revue prévue le {calendarFr(a.reviewDate)}</li>))}</ul>
           )}
         </div>
         {/* SLM-31 : disponibilité mesurée des SLA dotés d'une cible, sur la période. */}
@@ -145,7 +146,7 @@ export const complianceCsv = (d) => [
   ] : []),
   { title: 'Respect des SLA par service', header: ['Service', 'Résolus', 'Dans le SLA', 'Taux (%)'],
     rows: d.sla.byService.map(s => [s.service, s.resolved, s.withinSla, s.rate]) },
-  { title: 'SLA à revoir', header: ['Référence', 'Titre', 'Service', 'Revue prévue'], rows: d.sla.toReview.map(a => [a.reference, a.title, a.service, date(a.reviewDate)]) },
+  { title: 'SLA à revoir', header: ['Référence', 'Titre', 'Service', 'Revue prévue'], rows: d.sla.toReview.map(a => [a.reference, a.title, a.service, day(a.reviewDate)]) },
   { title: 'Améliorations par statut', header: ['Statut', 'Nombre'], rows: d.improvements.byStatus.map(s => [s.status, s.count]) },
   { title: 'Améliorations réalisées par source', header: ['Source', 'Nombre'], rows: (d.improvements.completedBySource ?? []).map(s => [s.label, s.count]) },
   { title: 'Amélioration et déclarations', header: ['Indicateur', 'Valeur'], rows: [

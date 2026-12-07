@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../../../api'
-import { dateFr } from '../../../core/fields'
+import { calendarFr } from '../../../core/fields'
 import PartTable from './PartTable'
 import BurndownChart from './BurndownChart'
 import { componentsOf } from '../config'
@@ -142,7 +142,7 @@ export function Sprints({ project, onChanged }) {
         ]}
         columns={[
           { h: 'Sprint', v: r => <><b>{r.name}</b>{r.goal && <div className="muted small">{r.goal}</div>}</> },
-          { h: 'Dates', v: r => `${dateFr(r.startDate)} → ${dateFr(r.endDate)}` },
+          { h: 'Dates', v: r => `${calendarFr(r.startDate)} → ${calendarFr(r.endDate)}` },
           { h: 'Statut', v: r => <span className={'badge t-' + ({ Planifié: 'new', Actif: 'progress', Clos: 'closed' })[r.status]}>{r.status}</span> },
         ]} />
       {selected && burn && (

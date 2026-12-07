@@ -1,6 +1,6 @@
 import React from 'react'
 import { api } from '../../../api'
-import { dateFr, dateTimeFr } from '../../../core/fields'
+import { dateTimeFr, calendarFr, todayIso } from '../../../core/fields'
 import PartTable from './PartTable'
 import useIsLead from '../rights'
 
@@ -33,7 +33,7 @@ export function Phases({ project, stages, onChanged }) {
       columns={[
         { h: '#', v: r => r.order },
         { h: stages ? 'Étape' : 'Phase', v: r => <b>{r.name}</b> },
-        { h: 'Prévu', v: r => `${dateFr(r.plannedStart)} → ${dateFr(r.plannedEnd)}` },
+        { h: 'Prévu', v: r => `${calendarFr(r.plannedStart)} → ${calendarFr(r.plannedEnd)}` },
         { h: 'Statut', v: r => <>{badge(r.status, PHASE_TONE[r.status])}{r.approvedAt && <div className="muted small">Validée par {r.approvedBy}, {dateTimeFr(r.approvedAt)}</div>}</> },
       ]} />
   )
@@ -41,7 +41,7 @@ export function Phases({ project, stages, onChanged }) {
 
 export function Milestones({ project, onChanged }) {
   const lead = useIsLead(project)
-  const today = new Date().toISOString().slice(0, 10)
+  const today = todayIso()   // ORG-12 : le jour de l'organisation
   return (
     <PartTable project={project} segment="milestones" title="Jalons" onChanged={onChanged}
       hint="Échéances clés du projet ; un jalon dépassé sans être atteint est signalé en retard."
@@ -54,7 +54,7 @@ export function Milestones({ project, onChanged }) {
       ]}
       columns={[
         { h: 'Jalon', v: r => <b>{r.name}</b> },
-        { h: 'Échéance', v: r => dateFr(r.dueDate) },
+        { h: 'Échéance', v: r => calendarFr(r.dueDate) },
         { h: 'État', v: r => r.achievedAt ? badge('Atteint', 'done')
           : r.dueDate && r.dueDate.slice(0, 10) < today ? badge('En retard', 'bad') : badge('À venir', 'new') },
       ]} />
@@ -79,7 +79,7 @@ export function Deliverables({ project, onChanged }) {
       ]}
       columns={[
         { h: 'Livrable', v: r => <b>{r.name}</b> },
-        { h: 'Échéance', v: r => dateFr(r.dueDate) },
+        { h: 'Échéance', v: r => calendarFr(r.dueDate) },
         { h: 'Statut', v: r => <>{badge(r.status, DELIVERABLE_TONE[r.status])}{r.validatedBy && <div className="muted small">par {r.validatedBy}</div>}</> },
       ]} />
   )

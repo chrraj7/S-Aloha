@@ -5,7 +5,7 @@ import { api, getUser } from '../../api'
 import { refreshFeatures, useFeatures } from '../features'
 import { ITEM_TYPES, hrefOf } from '../itemTypes'
 import Loading from '../components/Loading'
-import { shortDateFr, weekdayFr } from '../fields'
+import { shortDateFr, weekdayFr, calendarShortFr } from '../fields'
 import StatusBadge from '../components/StatusBadge'
 
 // F15, constat 2 : lignes demandées par liste ; le total vient à part (`totals`).
@@ -159,7 +159,7 @@ export default function Console() {
     { k: 'overdueActions', title: 'Actions en retard, toutes équipes', hint: 'À relancer auprès des responsables (R).', onRow: goP,
       ref: r => r.problem.reference,
       render: r => <Row reference={r.problem.reference} title={r.title}
-        meta={<><span className="row-who">{r.responsibles.join(', ') || '—'}</span><span className="row-date is-late">{shortDateFr(r.dueDate)}</span></>} /> },
+        meta={<><span className="row-who">{r.responsibles.join(', ') || '—'}</span><span className="row-date is-late">{calendarShortFr(r.dueDate)}</span></>} /> },
     { k: 'knownErrorsNoAction', title: 'Erreurs connues sans action corrective', hint: 'Une erreur connue doit porter au moins une action planifiée.', onRow: goP,
       render: r => <Row reference={r.reference} title={r.title} meta={<span className={'badge ' + r.priority}>{r.priority}</span>} /> },
     { k: 'reviewsDue', title: 'Revues échues', hint: 'Articles publiés et SLA en vigueur dont la date de revue est passée, évaluations à renouveler.' },
@@ -257,7 +257,7 @@ export default function Console() {
         <List title="Mes actions en retard" tone="red" rows={myOverdue} total={overdueN} onMore={more} onRow={goP}
           hint="Échéance dépassée : à traiter ou à replanifier."
           render={r => <Row reference={r.problem.reference} title={r.title}
-            meta={<><Roles roles={r.myRoles} /><span className="row-date is-late">{shortDateFr(r.dueDate)}</span></>} />} />
+            meta={<><Roles roles={r.myRoles} /><span className="row-date is-late">{calendarShortFr(r.dueDate)}</span></>} />} />
         {/* TRI-07, constat 1 : pannes probables du tri assisté ; une ligne mène au parent proposé. */}
         {m && <List title="Pannes probables" tone="red" rows={m.probableOutages ?? []} total={L('probableOutages')} onMore={more} onRow={goItem}
           pill={<Assisted />} hint="Plusieurs incidents ouverts semblent liés : rattacher les enfants au parent, déclarer l’incident majeur si besoin."
@@ -319,7 +319,7 @@ export default function Console() {
       <Group id="travail" title="Mon travail" total={work}>
         <List title="Mes actions en cours" tone="emerald" rows={myTodo} total={todoN} onMore={more} onRow={goP}
           render={r => <Row reference={r.problem.reference} title={r.title}
-            meta={<><Roles roles={r.myRoles} /><span className="row-status">{r.status}</span>{r.dueDate && <span className="row-date">{shortDateFr(r.dueDate)}</span>}</>} />} />
+            meta={<><Roles roles={r.myRoles} /><span className="row-status">{r.status}</span>{r.dueDate && <span className="row-date">{calendarShortFr(r.dueDate)}</span>}</>} />} />
         <List title="Mes dossiers ouverts" tone="emerald" rows={c.myAssignments} total={P('myAssignments')} onMore={more} onRow={goItem}
           hint="Incidents, demandes, changements, améliorations et projets dont vous êtes responsable." render={itemRow} />
         {/* Constat 3 : les relances personnelles, sous un intertitre, au ton du groupe. */}

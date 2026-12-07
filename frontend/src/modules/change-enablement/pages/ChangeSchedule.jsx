@@ -3,18 +3,13 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../../api'
 import useManagesPerimeter from '../../../core/useManagesPerimeter'
 import StatusBadge from '../../../core/components/StatusBadge'
-import { dateTimeFr, longDateFr } from '../../../core/fields'
+import { calendarLongFr, dateTimeFr, dayOf, fromZonedInput, shiftDay, startOfDay, todayIso, weekdayOf, zoneLabel } from '../../../core/fields'
 import { changeStatuses } from '../config'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 
-/** Lundi de la semaine d'une date (clé de regroupement). */
-const mondayOf = iso => {
-  const d = new Date(iso)
-  d.setHours(0, 0, 0, 0)
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
-  return d
-}
+/** Lundi de la semaine d'un jour du calendrier `AAAA-MM-JJ` (clé de regroupement) ; les semaines sont celles de l'organisation (ORG-12). */
+const mondayOf = day => shiftDay(day, -((weekdayOf(day) + 6) % 7))
 
 /**
  * CHG-25 : périodes de gel — aucun changement (sauf urgent) ne s'y planifie. Lues par tous,
@@ -27,7 +22,8 @@ export function Freezes({ onChanged }) {
   const manager = useManagesPerimeter()
   const load = () => Promise.resolve().then(() => api.changeFreezes.list()).then(setItems).catch(() => setItems([]))
   useEffect(() => { load() }, [])
-  const add = () => api.changeFreezes.create({ start: new Date(f.start).toISOString(), end: new Date(f.end).toISOString(), reason: f.reason })
+  // ORG-14 : début et fin saisis à l'heure de l'organisation.
+  const add = () => api.changeFreezes.create({ start: fromZonedInput(f.start), end: fromZonedInput(f.end), reason: f.reason })
     .then(() => { setF({ start: '', end: '', reason: '' }); setError(''); load(); onChanged?.() }).catch(e => setError(e.message))
   const remove = id => api.changeFreezes.remove(id).then(() => { load(); onChanged?.() }).catch(e => setError(e.message))
   if (!manager && items.length === 0) return null
@@ -43,9 +39,10 @@ export function Freezes({ onChanged }) {
       {manager && (
         <div className="row3" style={{ marginTop: 8, alignItems: 'end' }}>
           <div className="field"><label htmlFor="freeze-start">Début</label>
-            <input id="freeze-start" type="datetime-local" value={f.start} onChange={e => setF({ ...f, start: e.target.value })} /></div>
+            <input id="freeze-start" type="datetime-local" value={f.start} onChange={e => setF({ ...f, start: e.target.value })} aria-describedby="freeze-zone" /></div>
           <div className="field"><label htmlFor="freeze-end">Fin</label>
-            <input id="freeze-end" type="datetime-local" value={f.end} onChange={e => setF({ ...f, end: e.target.value })} /></div>
+            <input id="freeze-end" type="datetime-local" value={f.end} onChange={e => setF({ ...f, end: e.target.value })} aria-describedby="freeze-zone" />
+            <small className="field-hint" id="freeze-zone">Début et fin à l’{zoneLabel()}.</small></div>
           <div className="field"><label htmlFor="freeze-reason">Motif</label>
             <input id="freeze-reason" value={f.reason} onChange={e => setF({ ...f, reason: e.target.value })} placeholder="Clôture comptable, fêtes…" /></div>
           <button className="btn" onClick={add} disabled={!f.start || !f.end || !f.reason.trim()}>Ajouter la période de gel</button>
@@ -56,9 +53,7 @@ export function Freezes({ onChanged }) {
 }
 
 const WEEKS = 5
-const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x }
-const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const longDay = longDateFr
+const longDay = calendarLongFr
 const overlaps = (aStart, aEnd, bStart, bEnd) => aStart < bEnd && bStart < aEnd
 /** Fin d'un créneau : la fin planifiée, sinon le début (un instant). */
 const endOf = c => new Date(c.plannedEnd ?? c.plannedStart).getTime() + (c.plannedEnd ? 0 : 1)
@@ -71,10 +66,12 @@ const endOf = c => new Date(c.plannedEnd ?? c.plannedStart).getTime() + (c.plann
  */
 export default function ChangeSchedule() {
   const [params, setParams] = useSearchParams()
-  const thisWeek = mondayOf(new Date())
-  const asked = params.get('du') ? mondayOf(params.get('du') + 'T00:00:00') : null
-  const start = asked && !Number.isNaN(asked.getTime()) ? asked : addDays(thisWeek, -7)
-  const end = addDays(start, 7 * WEEKS)
+  // Semaines de l'organisation : jours du calendrier `AAAA-MM-JJ`, bornées à minuit, heure de l'organisation (ORG-12).
+  const thisWeek = mondayOf(todayIso())
+  const du = params.get('du')
+  const asked = /^\d{4}-\d{2}-\d{2}$/.test(du ?? '') && !Number.isNaN(Date.parse(du)) ? mondayOf(du) : null
+  const start = asked ?? shiftDay(thisWeek, -7)
+  const end = shiftDay(start, 7 * WEEKS)
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
@@ -82,22 +79,23 @@ export default function ChangeSchedule() {
   useEffect(() => {
     let live = true
     setData(null)
-    Promise.all([api.changes.schedule(start.toISOString(), end.toISOString()), api.changeFreezes.list(start.toISOString(), end.toISOString())])
+    const [from, to] = [startOfDay(start).toISOString(), startOfDay(end).toISOString()]
+    Promise.all([api.changes.schedule(from, to), api.changeFreezes.list(from, to)])
       .then(([items, freezes]) => { if (live) setData({ items, freezes }) })
       .catch(e => { if (live) setError(e.message) })
     return () => { live = false }
-  }, [start.getTime(), version])   // eslint-disable-line react-hooks/exhaustive-deps
-  const go = d => setParams(d && d.getTime() !== addDays(thisWeek, -7).getTime() ? { du: isoDay(d) } : {})
+  }, [start, version])   // eslint-disable-line react-hooks/exhaustive-deps
+  const go = d => setParams(d && d !== shiftDay(thisWeek, -7) ? { du: d } : {})
 
   const weeks = Array.from({ length: WEEKS }, (_, i) => {
-    const from = addDays(start, 7 * i)
-    const to = addDays(from, 7)
+    const from = shiftDay(start, 7 * i)
+    const to = shiftDay(from, 7)
     // Un changement commencé avant la fenêtre se range dans sa première semaine.
     const items = (data?.items ?? []).filter(c => {
-      const at = Math.max(mondayOf(c.plannedStart).getTime(), start.getTime())
-      return at === from.getTime()
+      const monday = mondayOf(dayOf(c.plannedStart))
+      return (monday < start ? start : monday) === from
     })
-    const freezes = (data?.freezes ?? []).filter(f => overlaps(new Date(f.start), new Date(f.end), from, to))
+    const freezes = (data?.freezes ?? []).filter(f => overlaps(new Date(f.start), new Date(f.end), startOfDay(from), startOfDay(to)))
     return { from, to, items, freezes }
   })
   // Les gels que traverse un changement ; aucun pour un urgent, qui peut s'y planifier (CHG-25).
@@ -109,10 +107,10 @@ export default function ChangeSchedule() {
       <h1 className="page-title">Calendrier des changements</h1>
       <p className="page-sub">Changements planifiés (hors rejetés) et périodes de gel, semaine par semaine.</p>
       <nav className="schedule-nav" aria-label="Semaines affichées">
-        <button type="button" className="btn ghost small" onClick={() => go(addDays(start, -7 * WEEKS))}>← {WEEKS} semaines plus tôt</button>
+        <button type="button" className="btn ghost small" onClick={() => go(shiftDay(start, -7 * WEEKS))}>← {WEEKS} semaines plus tôt</button>
         <button type="button" className="btn ghost small" onClick={() => go(null)}>Semaine en cours</button>
-        <button type="button" className="btn ghost small" onClick={() => go(addDays(start, 7 * WEEKS))}>{WEEKS} semaines plus tard →</button>
-        <span className="muted small" aria-live="polite">Du {longDay(start)} au {longDay(addDays(end, -1))}</span>
+        <button type="button" className="btn ghost small" onClick={() => go(shiftDay(start, 7 * WEEKS))}>{WEEKS} semaines plus tard →</button>
+        <span className="muted small" aria-live="polite">Du {longDay(start)} au {longDay(shiftDay(end, -1))}</span>
       </nav>
       <Notice tone="error">{error}</Notice>
       {/* CHG-25 : les gestionnaires posent et retirent les gels ; tout le monde les voit sur les semaines. */}
@@ -120,10 +118,10 @@ export default function ChangeSchedule() {
         <Freezes onChanged={() => setVersion(v => v + 1)} /></details>}
       {!data && !error && <Loading />}
       {data && weeks.map(w => (
-        <section className={'card schedule-week' + (w.from.getTime() === thisWeek.getTime() ? ' is-current' : '')} key={w.from.getTime()}
-          aria-labelledby={'week-' + w.from.getTime()}>
-          <h2 className="schedule-week-title" id={'week-' + w.from.getTime()}>
-            Semaine du {longDay(w.from)}{w.from.getTime() === thisWeek.getTime() && <span className="badge t-progress">En cours</span>}
+        <section className={'card schedule-week' + (w.from === thisWeek ? ' is-current' : '')} key={w.from}
+          aria-labelledby={'week-' + w.from}>
+          <h2 className="schedule-week-title" id={'week-' + w.from}>
+            Semaine du {longDay(w.from)}{w.from === thisWeek && <span className="badge t-progress">En cours</span>}
           </h2>
           {w.freezes.map(f => (
             <p className="schedule-freeze" key={f.id}><span aria-hidden="true">❄ </span><b>Gel : {f.reason}</b>, du {dateTimeFr(f.start)} au {dateTimeFr(f.end)}.
