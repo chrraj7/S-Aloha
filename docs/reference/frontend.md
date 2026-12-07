@@ -669,7 +669,10 @@ ligne (l'export CSV garde son format).
 - En-tête : date du jour (calculée à l'affichage) et rôle, « Bonjour, <prénom> », phrase
   propre au rôle.
 - Tuiles de synthèse (`.c-tile`) : Urgent, Décisions, Relances, Mon travail ; elles comptent
-  les **totaux** ; une tuile mène à son groupe, une tuile à zéro s'efface.
+  les **totaux** ; une tuile mène à son groupe et l'inscrit dans l'adresse (`/#decisions`) : au
+  retour d'une fiche, la console rouvre sur ce groupe ; une tuile à zéro s'efface. Le sas de
+  staging compte ses **actifs** à traiter (à rapprocher ou en conflit), comme le compteur du menu
+  (NAV-04), et non ses vues.
 - Groupes dans l'ordre de traitement : Urgent, Décisions, Relances, Mon travail, À suivre.
 - Listes compactes `.c-list` (référence, titre, métadonnées, chevron) ; ton de la liste par
   classe `tone-red`, `tone-blue`, `tone-amber`, `tone-emerald`, `tone-neutral`. La page demande
