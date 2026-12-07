@@ -41,10 +41,11 @@ Windows réel (CFG-57), `dotnet format` (Q5), C8 et C9. Le tag a été posé par
 La **v1.1.0** (décision du 2026-12-05) porte le correctif de sécurité CFG-46, la navigation en
 espaces, le contenu des pages revu (F15) et REP-70, sans migration ; préparée par la PR
 « Version 1.1.0 », elle est taguée le 2026-12-05 (`v1.1.0`, tag avancé au jour même par décision
-du mainteneur), ses images et sa release publiées le même jour ; reste l'avis de sécurité. Le
-lancement (C7) se fait sur elle. **Pas de nouvelle version** (décision du 2026-12-07) : les nouveautés arrivées
-depuis (référentiel NIS 2 configurable, preuve NIS 2 de la découverte, agent d'inventaire) sont sur `main` et dans
-les images `edge` ; leurs notes attendent dans `changelog.d/` la prochaine version décidée.
+du mainteneur), ses images et sa release publiées le même jour ; l'avis de sécurité de la v1.0.0
+([GHSA-56wm-r36c-2wc6](https://github.com/chrraj7/S-Aloha/security/advisories/GHSA-56wm-r36c-2wc6), CFG-46) est publié le
+2026-12-07. Le lancement (C7) se fait sur elle. **Pas de nouvelle version** (décision du 2026-12-07) : les nouveautés arrivées
+depuis (référentiel NIS 2 configurable, preuve NIS 2 de la découverte, agent d'inventaire, organisation) sont sur `main`
+et dans les images `edge` ; leurs notes attendent dans `changelog.d/` la prochaine version décidée.
 
 **Application mobile** : [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), client iOS et Android (Expo, React Native,
 TypeScript), vit dans son propre dépôt, en anglais, avec sa feuille de route ; première
@@ -57,10 +58,14 @@ en lecture seule). Elle est référencée dans le README et la référence depui
 **Reste du plan** : le chantier **F14** (fonctionnalités optionnelles : tri assisté des
 tickets, CMDB assistée, serveur MCP) est livré et mis en avant le 2026-11-24
 ([§ F14](#fonctionnalités-optionnelles-f14)), F15 le 2026-12-01 et ses constats restants le
-2026-12-05, le référentiel NIS 2 configurable le 2026-12-05 (#507) ; restent #478 (good first
-issue), l'agent d'inventaire (F13 phase 4, décidé le 2026-12-05 ; API faite le même jour, #509 ; NIS-25, l'exécutable et sa distribution le 2026-12-07), l'action de l'exploitant avant mise en production (section 5 :
-S1 et S2 faits côté code, S3 et O1 le 2026-10-29) et les tâches de communauté (section 8),
-lancement de la v1.0.0 compris (C7).
+2026-12-05, le référentiel NIS 2 configurable le 2026-12-05 (#507), l'agent d'inventaire (F13
+phase 4) et l'organisation (F16) le 2026-12-07 ; restent la rédaction assistée (F17, spécifiée le
+2026-12-07, code après le lancement), les good first issues confiées aux contributeurs
+([#478](https://github.com/chrraj7/S-Aloha/issues/478), [#502](https://github.com/chrraj7/S-Aloha/issues/502) à [#504](https://github.com/chrraj7/S-Aloha/issues/504)) ou ouvertes le 2026-12-07
+([#527](https://github.com/chrraj7/S-Aloha/issues/527) à [#530](https://github.com/chrraj7/S-Aloha/issues/530)), `dotnet format` (Q5, [#519](https://github.com/chrraj7/S-Aloha/pull/519), après #503 et #504),
+l'action de l'exploitant avant mise en production (section 5 : S1 et S2 faits côté code, S3 et
+O1 le 2026-10-29) et les tâches de communauté (section 8), lancement compris (C7, du 12 au 26
+janvier 2027, sur la v1.1.0).
 
 **Organisation** (décision du 2026-12-07) : l'identité (nom, logo) et l'heure de l'organisation
 deviennent des réglages de l'Admin ([ADR-0029](decisions/adr-0029-identite-et-heure-de-l-organisation.md),
@@ -94,36 +99,37 @@ Spécifiée le 2026-12-07 après une revue du mainteneur ; son code vient **apr�
   L'AMD reste un laboratoire d'essais à la demande (déployé le 2026-10-23 avec main jusqu'à
   #172 ; S3 et SMTP essayés le 2026-10-24), hors du chemin de fusion.
 - **WinRM** ([CFG-57](reference/processus/gestion-de-la-configuration.md)) à valider sur un
-  Windows réel (aucun au laboratoire).
+  Windows réel : aucun au laboratoire. Confié à la communauté le 2026-12-07 par l'issue *help
+  wanted* [#531](https://github.com/chrraj7/S-Aloha/issues/531), qui donne la
+  procédure ([exploitation § Découverte du réseau](reference/exploitation.md#découverte-du-réseau)) à un contributeur disposant
+  d'un Windows Server (compte de « Remote Management Users », WinRM en HTTPS sur 5986) ;
+  attendu : le scénario de CFG-57 vérifié, rapport de l'actif au sas.
 - **Avant la production** : S1 et S2 sont faits côté code (section 5) ; reste à l'exploitant
   de fournir ses secrets et d'activer LDAPS et HTTPS sur son installation.
 - **v1.0.0 publiée le 2026-11-24** : tag sur `dd8db6e` (#434), [release](https://github.com/chrraj7/S-Aloha/releases/tag/v1.0.0)
   avec ses notes et ses réserves, images `v1.0.0` et `latest` publiques (tirage anonyme
-  vérifié), aperçu social du dépôt remplacé par l'image de partage refaite le même jour.
-  Reste au mainteneur le lancement (C7).
-- **Aperçu social** : l'image de partage refaite le 2026-12-01 avec les captures de F15
-  ([#470](https://github.com/chrraj7/S-Aloha/pull/470)) reste à téléverser comme aperçu social
-  du dépôt ([protocole § 2](protocole-documentation.md#2-mettre-à-jour-la-référence)) : GitHub
-  montre encore celle du 2026-11-27 (vérifié le 2026-12-05). Sans numéro d'édition d'ITIL
-  (décision du 2026-11-27) : dépôt, wiki, image de partage et notes de la
-  [release v1.0.0](https://github.com/chrraj7/S-Aloha/releases/tag/v1.0.0) n'en citent plus
-  (vérifié le 2026-12-05).
-- **Captures** : les PR du 2026-12-05 ont changé des pages prises en capture le 2026-12-01 —
-  registre des problèmes (03), actions correctives (07), reporting (08), inventaire (22), console
-  (02), fiches d'un CI (20, 21) — à refaire sur l'environnement d'essai, à la demande du
-  mainteneur ([protocole § 2](protocole-documentation.md#2-mettre-à-jour-la-référence)).
-- **Correctif de sécurité CFG-46** ([#486](https://github.com/chrraj7/S-Aloha/pull/486), fusionné le 2026-12-05) : la v1.0.0 laisse un
-  gestionnaire de périmètre viser un hôte à lui avec une tâche de scan qui emploie un
-  identifiant du coffre. Corrigé dans la **v1.1.0** (décision du 2026-12-05 ; tag et release
-  le même jour) ; reste au mainteneur l'avis de sécurité GitHub (GHSA) pour la v1.0.0.
+  vérifié), aperçu social du dépôt remplacé par l'image de partage refaite le même jour. Le
+  lancement (C7) se fait sur la v1.1.0 (section 8).
+- **Captures** (vérifié le 2026-12-07 : aucune refaite depuis le 2026-12-01, prises sur
+  l'AMD avec `main` 7dc5fec) — à refaire sur l'environnement d'essai, à la demande du
+  mainteneur ([protocole § 2](protocole-documentation.md#2-mettre-à-jour-la-référence)) :
+  console (02 : compteurs et tuiles revus, #487 à #496, #509, #521), registre des problèmes
+  (03, #487), actions correctives (07, #487), reporting (08, #494), synthèse NIS 2 (18 :
+  règle de maturité, #507), fiches d'un CI (20, 21, #489), inventaire (22, #493), découverte du
+  réseau (25 : section des agents d'inventaire, #509) ; et une capture nouvelle
+  d'Administration › Organisation (F16, la pile de démonstration sans nom ni logo ou avec une
+  organisation fictive, à décider). Inchangées : la connexion (01, sans réglage de
+  l'organisation) et la panne probable (27) : l'image de partage n'est pas à refaire.
 - **Outillage** : [#497](https://github.com/chrraj7/S-Aloha/pull/497) (Garde-fous juge une PR avec le script de sa base) et le
   correctif de [#485](https://github.com/chrraj7/S-Aloha/issues/485) ([#499](https://github.com/chrraj7/S-Aloha/pull/499)) sont fusionnés le 2026-12-05. Le 2026-12-07, première
   contribution venue d'un fork fusionnée ([#508](https://github.com/chrraj7/S-Aloha/pull/508)) : une politique Actions du dépôt
   autorise `pull_request_target` pour `contributions.yml`, bloqué par défaut par GitHub depuis le
   2026-12-05, et Hygiène admet les trailers d'une PR de fork ([#515](https://github.com/chrraj7/S-Aloha/pull/515)).
-- **Application mobile** : éprouver [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) contre une instance v1.0.0
-  (connexion, restauration de session, liste des incidents) ; son README ne nomme pas encore
-  de version compatible.
+- **Application mobile** : éprouver [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) contre une instance v1.1.0, la
+  dernière publiée (connexion, restauration de session, liste des incidents), puis nommer la
+  version compatible dans son README, qui n'en nomme pas encore ; la pile de démonstration
+  suffit (`docker-compose.demo.yml`, compte `demo.admin`). L'application lira aussi
+  l'organisation ([S-Aloha Mobile#8](https://github.com/chrraj7/S-Aloha-mobile/issues/8)).
 
 ## 1. Bloquants fonctionnels — le processus est inutilisable
 
