@@ -47,6 +47,11 @@ jobs:
       - name: Tests des conteneurs features et mcp
         if: ${{ !cancelled() }}
         run: dotnet test tests/SAloha.Features.Tests --collect:"XPlat Code Coverage" --results-directory couverture
+      # Agent d'inventaire (CFG-63, ADR-0026, dossier agent/) : sans réseau ni base. Son enrôlement et
+      # son rapport contre la vraie API sont dans les tests de l'API (AgentEndToEndTests).
+      - name: Tests de l'agent d'inventaire
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/SAloha.Agent.Tests --collect:"XPlat Code Coverage" --results-directory couverture
       # Q5 : la couverture se mesure et se montre, sans seuil qui bloque une PR. Les
       # migrations, générées, sont exclues : elles portaient le taux de lignes à 99 %.
       - name: Couverture (résumé et rapport)

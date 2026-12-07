@@ -1,0 +1,3 @@
+# Agent d'inventaire S-Aloha (CFG-63) : le numéro de série du poste est réservé à root ; il est
+# rendu lisible au seul groupe de l'agent, à chaque démarrage (/etc/tmpfiles.d/saloha-agent.conf).
+z /sys/class/dmi/id/product_serial 0440 root saloha-agent -

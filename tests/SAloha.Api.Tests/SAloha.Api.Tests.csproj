@@ -21,6 +21,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../backend/SAloha.Api.csproj" />
+    <!-- CFG-63 : le vrai agent contre la vraie API (AgentEndToEndTests). -->
+    <ProjectReference Include="../../agent/SAloha.Agent/SAloha.Agent.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Comme l'API (CFG-57) : NTLM géré par .NET, sans GSSAPI, pour le collecteur WinRM testé ici. -->

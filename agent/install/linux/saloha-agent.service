@@ -1,0 +1,35 @@
+# Agent d'inventaire S-Aloha (CFG-63) : un rapport au démarrage, puis à l'intervalle du
+# périmètre. Compte système dédié, sans privilège ; lecture seule partout sauf sa
+# configuration et son identité ; aucun accès aux répertoires personnels.
+[Unit]
+Description=Agent d'inventaire S-Aloha
+Documentation=https://github.com/chrraj7/S-Aloha/blob/main/docs/reference/exploitation.md
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=notify
+ExecStart=/opt/saloha-agent/saloha-agent run
+User=saloha-agent
+Group=saloha-agent
+Restart=on-failure
+RestartSec=60
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths=/etc/saloha-agent /var/lib/saloha-agent
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=true
+RestrictRealtime=true
+LockPersonality=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
