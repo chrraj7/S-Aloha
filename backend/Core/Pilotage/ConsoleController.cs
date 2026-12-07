@@ -24,7 +24,7 @@ namespace SAloha.Api.Core.Pilotage;
 [ApiController]
 [Route("api/console")]
 [Authorize(Policy = "User")]
-public class ConsoleController(AppDbContext db, PerimeterAccess access) : ControllerBase
+public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.Api.Core.Organisation.OrganisationClock clock) : ControllerBase
 {
     /// <summary>
     /// Console adaptée au rôle : User = mon activité, Manager/Admin = pilotage du processus.
@@ -51,7 +51,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access) : Contro
         // L'échéance est une date (stockée à minuit UTC) : une action n'est en
         // retard qu'à partir du LENDEMAIN de son échéance, pas dès le matin
         // du jour même (M6, revue du 2026-10-06).
-        var today = DateTime.UtcNow.Date;
+        var today = clock.Today;   // ORG-12 : le jour de l'organisation
 
         // --- Bloc personnel (tous les rôles) ---
         var myProblems = await db.Problems.AsNoTracking()
@@ -89,7 +89,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access) : Contro
         myAssignments.AddRange(await Mine(db.Assessments, "assessment", meKey, groups, ["Validée"], all, seen));
 
         // PRJ-34 : projets hors tolérance (délai, coût, prévision de fin) ou à jalons en retard.
-        var todayDate = DateTime.UtcNow.Date;
+        var todayDate = clock.Today;
         var openProjects = await db.Projects.AsNoTracking()
             .Where(p => !Project.Done.Contains(p.Status) && (all || seen.Contains(p.PerimeterId))).ToListAsync();
         var projectIds = openProjects.Select(p => p.Id).ToList();

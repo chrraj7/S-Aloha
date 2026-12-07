@@ -23,18 +23,19 @@ namespace SAloha.Api.Core.Pilotage;
 [ApiController]
 [Route("api/reports/dashboard")]
 [Authorize(Policy = "User")]
-public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatureGate features) : ControllerBase
+public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatureGate features, SAloha.Api.Core.Organisation.OrganisationClock clock) : ControllerBase
 {
     private ReportScope _scope = null!;
     private IQueryable<T> In<T>(IQueryable<T> q) where T : Records.Record => _scope.In(q);
 
     public record Filters(DateTime From, DateTime To, string? Service);
 
-    private static Filters Read(DateTime? from, DateTime? to, string? service)
+    /// <summary>Période du filtre : des jours du calendrier, bornés à minuit heure de l'organisation (ORG-12).</summary>
+    private Filters Read(DateTime? from, DateTime? to, string? service)
     {
-        var end = (to?.Date ?? DateTime.UtcNow.Date).AddDays(1);              // borne exclusive
-        var start = from?.Date ?? end.AddDays(-30);
-        return new Filters(DateTime.SpecifyKind(start, DateTimeKind.Utc), DateTime.SpecifyKind(end, DateTimeKind.Utc),
+        var last = (to?.Date ?? clock.Today).AddDays(1);                       // borne exclusive
+        var first = from?.Date ?? last.AddDays(-30);
+        return new Filters(clock.StartOfDayUtc(first), clock.StartOfDayUtc(last),
             string.IsNullOrWhiteSpace(service) ? null : service.Trim().ToLower());
     }
 
@@ -47,9 +48,9 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         (await In(db.Incidents.AsNoTracking()).ToListAsync()).Where(i => InService(i.AffectedService, f)).ToList();
 
     /// <summary>REP-05 : état des tolérances d'un projet (même calcul que sa synthèse, PRJ-31/32).</summary>
-    private static (string Time, string Cost) Tolerance(Project p)
+    private (string Time, string Cost) Tolerance(Project p)
     {
-        var today = DateTime.UtcNow.Date;
+        var today = clock.Today;
         string time = p.TargetEndDate is null ? "Sans objet"
             : today <= p.TargetEndDate.Value.Date ? "Dans la cible"
             : p.ToleranceDays is { } d && today <= p.TargetEndDate.Value.Date.AddDays(d) ? "À surveiller" : "Hors tolérance";
@@ -70,7 +71,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         var incidents = await Incidents(f);
         var open = incidents.Where(i => !Incident.Done.Contains(i.Status)).ToList();
         var problems = (await In(db.Problems.AsNoTracking()).ToListAsync()).Where(p => InService(p.AffectedService, f)).ToList();
-        var requestsOverdue = (await In(db.ServiceRequests.AsNoTracking()).ToListAsync()).Count(r => r.Overdue && InService(r.AffectedService, f));
+        var requestsOverdue = (await In(db.ServiceRequests.AsNoTracking()).ToListAsync()).Count(r => r.IsOverdue(clock.Today) && InService(r.AffectedService, f));
         var changes = await In(db.Changes.AsNoTracking()).ToListAsync();
         var requests = await In(db.ServiceRequests.AsNoTracking()).Where(r => r.CreatedAt >= f.From && r.CreatedAt < f.To).ToListAsync();
         var projects = await In(db.Projects.AsNoTracking()).Where(p => OpenProjects.Contains(p.Status)).ToListAsync();
@@ -234,7 +235,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         var approved = all.Where(r => Period(r.ApprovedAt) && r.ApprovedBy != "Modèle pré-approuvé").ToList();
         var rejected = all.Where(r => r.Status == "Rejetée" && Period(r.UpdatedAt)).ToList();
         var rated = all.Where(r => Period(r.SatisfactionAt) && r.SatisfactionScore != null).ToList();
-        var overdue = all.Where(r => r.Overdue).ToList();
+        var overdue = all.Where(r => r.IsOverdue(clock.Today)).ToList();
         return Ok(new
         {
             Kpis = new
@@ -276,7 +277,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
     {
         _scope = await ReportScope.ForAsync(access, perimeter);
         var f = Read(from, to, service);
-        var today = DateTime.UtcNow.Date;
+        var today = clock.Today;
         var problems = (await In(db.Problems.AsNoTracking()).ToListAsync()).Where(p => InService(p.AffectedService, f)).ToList();
         var ids = problems.Select(p => p.Id).ToHashSet();
         var links = await db.ItemLinks.AsNoTracking()
@@ -344,7 +345,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
     {
         _scope = await ReportScope.ForAsync(access, perimeter);
         var f = Read(from, to, null);
-        var today = DateTime.UtcNow.Date;
+        var today = clock.Today;
         var changes = await In(db.Changes.AsNoTracking()).ToListAsync();
         var period = changes.Where(c => c.CreatedAt >= f.From && c.CreatedAt < f.To).ToList();
         var outcomes = changes.Where(c => c.Outcome != null && c.ClosedAt >= f.From && c.ClosedAt < f.To).ToList();
@@ -392,7 +393,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                 ByType = Change.Types.Select(t => new { Type = t, Count = period.Count(c => c.ChangeType == t) }),     // REP-31
                 // CHG-32 : part des changements urgents, sur la période et mois par mois.
                 UrgentShare = Pct(period.Count(c => c.ChangeType == "Urgent"), period.Count),
-                UrgentByMonth = period.GroupBy(c => new DateTime(c.CreatedAt.Year, c.CreatedAt.Month, 1)).OrderBy(g => g.Key)
+                UrgentByMonth = period.GroupBy(c => clock.Local(c.CreatedAt) is var l ? new DateTime(l.Year, l.Month, 1) : default).OrderBy(g => g.Key)
                     .Select(g => new { Month = g.Key.ToString("yyyy-MM"), Urgent = g.Count(c => c.ChangeType == "Urgent"), Total = g.Count(),
                         Percent = Pct(g.Count(c => c.ChangeType == "Urgent"), g.Count()) }),
                 IncidentAfterChange = Pct(causedIncident.Count, implemented.Count),                                   // CHG-33
@@ -425,7 +426,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
     {
         _scope = await ReportScope.ForAsync(access, perimeter);
         var f = Read(from, to, service);
-        var today = DateTime.UtcNow.Date;
+        var today = clock.Today;
 
         // REP-40 : dernière évaluation NIS 2 validée — score, maturité, piliers (NIS-10 à NIS-12).
         var last = await In(db.Assessments.AsNoTracking()).Where(a => a.Status == "Validée")
@@ -622,7 +623,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
     /// <summary>REP-07 : badge de l'onglet Configuration — CI en fin de support dépassée, actifs du sas à traiter (gestionnaires).</summary>
     private async Task<(int Obsolete, int Staging)> ConfigurationBadgeAsync(int? perimeter)
     {
-        var today = DateTime.UtcNow.Date;
+        var today = clock.Today;
         var rules = await db.EndOfLifeRules.AsNoTracking().ToListAsync();
         var types = ConfigurationItem.HardwareTypes;
         var hardware = await In(db.ConfigurationItems.AsNoTracking()).Where(c => c.Status != "Retiré" && types.Contains(c.CiType)).ToListAsync();
@@ -642,7 +643,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
     {
         _scope = await ReportScope.ForAsync(access, perimeter);
         var f = Read(from, to, service);
-        var today = DateTime.UtcNow.Date;
+        var today = clock.Today;
         var cis = await In(db.ConfigurationItems.AsNoTracking()).Where(c => c.Status != "Retiré").ToListAsync();
         var rules = await db.EndOfLifeRules.AsNoTracking().ToListAsync();
         static IEnumerable<object> Bars(IEnumerable<string> keys, IEnumerable<string> order) =>

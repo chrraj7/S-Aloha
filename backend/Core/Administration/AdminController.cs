@@ -19,7 +19,8 @@ namespace SAloha.Api.Core.Administration;
 [Route("api/admin")]
 [Authorize(Policy = "Admin")]
 public class AdminController(AppDbContext db, LdapService directory, IDirectoryRoster roster, IEmbeddingClient embeddings, CredentialVault vault,
-    Heartbeats heartbeats, IConfiguration config, IHostEnvironment env, Features.FeatureStatus features, Features.IFeatureGate gate) : ControllerBase
+    Heartbeats heartbeats, IConfiguration config, IHostEnvironment env, Features.FeatureStatus features, Features.IFeatureGate gate,
+    Organisation.OrganisationClock clock) : ControllerBase
 {
     public const string Healthy = "OK", Degraded = "Dégradé", Down = "Hors service";
     public record Component(string Name, string State, string Message, double DurationMs);
@@ -64,6 +65,8 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
                 !embeddings.Enabled ? (Healthy, "Non configuré : recherche par les mots seulement.")
                 : await embeddings.EmbedAsync(["test"], TimeSpan.FromSeconds(5)) is not null ? (Healthy, $"Modèle {embeddings.Model} joignable.")
                 : (Degraded, $"Modèle {embeddings.Model} injoignable : recherche par les mots seulement.")),
+            await CheckAsync("Heure de l'organisation", () => Task.FromResult(clock.Problem is { } problem ? (Degraded, problem)
+                : (Healthy, $"Fuseau {clock.ZoneId} : il est {clock.LocalNow:HH:mm} pour l'organisation."))),
             await CheckAsync("Coffre de la découverte", async () =>
                 vault.Configured ? (Healthy, "Clé configurée.")
                 : await db.DiscoveryCredentials.AnyAsync() ? (Down, "Clé absente alors que des identifiants sont enregistrés : ils sont illisibles.")
@@ -256,8 +259,10 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
 
     private IQueryable<AuditEntry> Filter(AuditQuery f)
     {
-        var to = (Records.Dates.Utc(f.To)?.Date ?? DateTime.UtcNow.Date).AddDays(1);
-        var from = Records.Dates.Utc(f.From)?.Date ?? to.AddDays(-30);
+        // ORG-12 : des jours du calendrier, bornés à minuit heure de l'organisation.
+        var last = (Records.Dates.Utc(f.To)?.Date ?? clock.Today).AddDays(1);
+        var first = Records.Dates.Utc(f.From)?.Date ?? last.AddDays(-30);
+        var (from, to) = (clock.StartOfDayUtc(first), clock.StartOfDayUtc(last));
         var q = db.AuditEntries.AsNoTracking().Where(a => a.At >= from && a.At < to);
         if (!string.IsNullOrWhiteSpace(f.Author))
         {

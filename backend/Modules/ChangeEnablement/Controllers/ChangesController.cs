@@ -338,7 +338,7 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
     [HttpGet("schedule")]
     public async Task<IActionResult> Schedule([FromQuery] DateTime? from, [FromQuery] DateTime? to)
     {
-        var start = Dates.Utc(from) ?? DateTime.UtcNow.Date.AddDays(-7);
+        var start = Dates.Utc(from) ?? Clock.StartOfDayUtc(Clock.Today.AddDays(-7));
         var end = Dates.Utc(to);
         var items = await (await InScopeAsync(Db.Changes.AsNoTracking()))
             .Where(c => c.PlannedStart != null && c.Status != "Rejeté"

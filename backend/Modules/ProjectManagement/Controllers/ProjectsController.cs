@@ -128,7 +128,7 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
         var milestones = await Db.Milestones.AsNoTracking().Where(x => x.ProjectId == id).ToListAsync();
         var risks = await Db.ProjectRisks.AsNoTracking().Where(x => x.ProjectId == id && x.Status == "Ouvert").ToListAsync();
         var issues = await Db.ProjectIssues.AsNoTracking().CountAsync(x => x.ProjectId == id && x.Status != "Clos");
-        var today = DateTime.UtcNow.Date;
+        var today = Clock.Today;
         var sprints = await Db.Sprints.AsNoTracking().Where(x => x.ProjectId == id).ToListAsync();
 
         return Ok(new

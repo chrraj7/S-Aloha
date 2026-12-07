@@ -211,8 +211,8 @@ public class AgreementsController(AppDbContext db) : RecordController<ServiceLev
         if (e.Status == "Expiré") return BadRequest(new { message = "Un SLA expiré ne se revoit plus : créer un nouvel accord." });
         if (string.IsNullOrWhiteSpace(dto.Findings) && string.IsNullOrWhiteSpace(dto.Decisions))
             return BadRequest(new { message = "Renseigner les constats ou les décisions de la revue." });
-        var next = Dates.Utc(dto.NextReviewDate) ?? DateTime.UtcNow.Date.AddMonths(12);
-        if (next <= DateTime.UtcNow.Date) return BadRequest(new { message = "La prochaine revue doit être dans le futur." });
+        var next = Dates.Utc(dto.NextReviewDate) ?? Clock.Today.AddMonths(12);
+        if (next <= Clock.Today) return BadRequest(new { message = "La prochaine revue doit être dans le futur." });
         var review = new AgreementReview
         {
             AgreementId = id, ReviewedBy = MyDisplay, NextReviewDate = next,

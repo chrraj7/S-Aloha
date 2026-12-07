@@ -158,7 +158,7 @@ public class SprintsController(AppDbContext db) : ProjectPartController<Sprint, 
         var total = items.Sum(w => w.Points ?? 0);
         var start = s.StartDate.Value.Date;
         var days = (s.EndDate.Value.Date - start).Days;
-        var today = DateTime.UtcNow.Date;
+        var today = Clock.Today;
         return Ok(new
         {
             Total = total,

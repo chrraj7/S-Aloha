@@ -10,11 +10,11 @@ namespace SAloha.Api.Core.Notifications;
 /// <summary>
 /// SOC-22 : envoi par courriel des notifications, au relevé périodique. « Immédiat » : les
 /// nouvelles notifications depuis le dernier envoi, à chaque relevé ; « Résumé quotidien » :
-/// une fois par jour au plus. Mêmes notifications que la cloche (SOC-21, SOC-23), une par
+/// une fois par jour, au premier relevé après l'heure réglée par l'Admin, heure de l'organisation (ORG-18). Mêmes notifications que la cloche (SOC-21, SOC-23), une par
 /// événement, 24 heures au plus en arrière. SMTP non activé : rien ne part, rien n'est perdu.
 /// Un envoi en échec est réessayé au relevé suivant.
 /// </summary>
-public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch> logger)
+public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch> logger, Organisation.OrganisationClock clock)
 {
     public const int MaxItems = 50;
 
@@ -23,9 +23,13 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
         var settings = await mail.SettingsAsync();
         if (!MailSender.Ready(settings)) return 0;
         var sent = 0;
+        // ORG-18 : le résumé du jour part au premier relevé qui suit l'heure réglée, dans le fuseau de l'organisation.
+        var digestTime = await db.OrganisationSettings.AsNoTracking().Select(s => s.DigestTime).FirstOrDefaultAsync();
+        var at = TimeSpan.TryParseExact(digestTime, @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out var t) ? t : new TimeSpan(7, 30, 0);
+        var lastDigest = Organisation.OrganisationClock.LastOccurrenceIn(clock.Zone, at, now);
         foreach (var p in await db.MailPreferences.Where(x => x.Mode != MailPreference.None && x.Address != null).ToListAsync())
         {
-            if (p.Mode == MailPreference.Daily && now - p.SentUntil < TimeSpan.FromHours(24)) continue;
+            if (p.Mode == MailPreference.Daily && p.SentUntil >= lastDigest) continue;
             var since = p.SentUntil > now.AddHours(-24) ? p.SentUntil : now.AddHours(-24);
             var groups = p.GroupList();
             var all = p.Role == "Admin";
