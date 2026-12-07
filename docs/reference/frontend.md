@@ -431,7 +431,7 @@ Le **catalogue des services** reste dans la pratique Niveaux de service : c'est 
 la pratique, consulté par tous, pas un réglage.
 
 L'onglet du coffre de « Découverte du réseau » reste réservé à l'Admin, comme « Référentiel
-NIS 2 ». L'onglet « Agents d'inventaire » (gestionnaires et Admin, CFG-58 à CFG-62) y crée les jetons
+NIS 2 ». L'onglet « Agents d'inventaire » (gestionnaires et Admin, CFG-58 à CFG-62 ; l'agent lui-même : [agent d'inventaire](agent-d-inventaire.md)) y crée les jetons
 d'enrôlement (affichés une seule fois), suit et révoque les agents, règle la fréquence d'envoi
 de chaque périmètre, sans entrée nouvelle.
 ### Administration

@@ -35,6 +35,9 @@
 | **Actifs matériels** (*IT asset management*) | Inventaire du matériel physique (constructeur, numéro de série, emplacement, garantie, fin de support) ; volet matériel de la pratique ITIL *IT asset management*, tenu dans la CMDB, sans le volet financier ([configuration](processus/gestion-de-la-configuration.md), CFG-44). |
 | **Actif inconnu** (*Shadow IT*) | Équipement vu sur le réseau par la découverte, sans compte d'ordinateur dans l'annuaire ni CI rapproché (CFG-42). |
 | **Sas de staging** | Zone d'attente des actifs découverts automatiquement, rapprochés des CI existants avant toute entrée dans la CMDB (CFG-40, CFG-41). |
+| **Agent d'inventaire** | Service installé sur un poste Windows ou Linux qui envoie l'inventaire de ce poste au sas de staging, en HTTPS sortant, sur le réseau de l'organisation ; aucune donnée d'utilisateur ([agent d'inventaire](agent-d-inventaire.md), CFG-58 à CFG-64). |
+| **Jeton d'enrôlement** | Secret `sae_…` créé par un gestionnaire pour un périmètre, à durée et usages limités : l'agent l'échange une fois contre son identité, puis l'efface (CFG-58, CFG-59). |
+| **Identité d'agent** | Identifiant et secret `saa_…` propres à un poste, rendus à l'enrôlement : ils ne servent qu'à déposer ses rapports et se révoquent un à un (CFG-59, CFG-62). |
 | **Catalogue des services** | Liste des services délivrés aux métiers, avec leur criticité et leurs heures de service. |
 | **SLA** | *Service Level Agreement* : accord de niveau de service entre le fournisseur et un client, avec des cibles (disponibilité, délais de résolution). |
 | **Article de connaissance** | Solution, procédure, erreur connue documentée ou FAQ, publié après validation et revu périodiquement. |

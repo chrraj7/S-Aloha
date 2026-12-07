@@ -148,7 +148,9 @@ règle par règle, avec ce qu'elle demande pour tourner
   inventaire SSH des serveurs Linux et WinRM des serveurs Windows, hyperviseurs Proxmox VE et
   vCenter) avec sas de staging, rapprochement des CI, détection du Shadow IT, coffre
   d'identifiants chiffré, et relations « Héberge » et « Se connecte à » proposées au
-  gestionnaire.
+  gestionnaire ; **[agent d'inventaire](docs/reference/agent-d-inventaire.md)** pour les
+  postes Windows et Linux que la découverte sans agent n'interroge pas (service léger, HTTPS
+  sortant, aucune donnée d'utilisateur).
 
 ### 📈 Qualité de service et pilotage
 
@@ -169,8 +171,10 @@ règle par règle, avec ce qu'elle demande pour tourner
 
 - **[Conformité NIS 2](docs/reference/processus/conformite-nis2.md)** — évaluation au
   Référentiel Cyber France de l'ANSSI : questionnaire noté, scores et maturité, écarts reliés
-  à des actions d'amélioration, preuves liées aux enregistrements, comparaison entre deux
-  évaluations, export CSV pour l'auditeur, revue annuelle.
+  à des actions d'amélioration, preuves liées aux enregistrements et état de la découverte
+  joint en preuve, comparaison entre deux évaluations, export CSV pour l'auditeur, revue
+  annuelle ; référentiel configurable (structure importée en CSV ou XLSX, niveaux par
+  exigence, maturité par niveaux).
 - **[Déclarations réglementaires](docs/reference/processus/declarations-reglementaires.md)** —
   un incident de sécurité qualifié par un gestionnaire ouvre ses déclarations NIS 2 (ANSSI :
   alerte précoce 24 h, notification 72 h, rapport final) et RGPD (CNIL : 72 h) ; échéances
@@ -292,10 +296,9 @@ appartenir à l'un des groupes `GRP-SALOHA-ADMINS`, `GRP-SALOHA-MANAGERS` ou
 La plupart des évolutions sont déjà **spécifiées règle par règle**, avec leurs scénarios
 d'acceptation ([pratiques ITIL](docs/reference/processus/readme.md)). Les prochains chantiers :
 
-- 📋 **Référentiel NIS 2 configurable** : structure importée en CSV ou XLSX, niveaux par
-  exigence, maturité par niveaux.
-- 🛰️ **Agent de découverte léger** pour les postes que la découverte sans agent n'interroge
-  pas, sur le réseau de l'organisation, et **preuves NIS 2** nourries par la découverte.
+- 🛰️ **Agent d'inventaire** : ses binaires publiés avec chaque version, avec leurs sommes
+  SHA-256 et une attestation de provenance (l'agent lui-même et les preuves NIS 2 de la
+  découverte sont faits).
 - 📱 **[Application mobile](https://github.com/chrraj7/S-Aloha-mobile)** : traiter les incidents en mobilité, notifications push,
   mode hors ligne.
 
@@ -398,13 +401,15 @@ their attention, ranked by severity. **Assisted ticket triage, assisted CMDB, MC
   hardware assets, network discovery (IP sweep and banners, SNMP v2c/v3, Active Directory,
   SSH and WinRM inventory, Proxmox VE and vCenter hypervisors) through a staging area with
   CI reconciliation, shadow-IT detection, and hosting and network-flow relationships
-  proposed for approval.
+  proposed for approval; a lightweight inventory agent (Windows and Linux service, outbound
+  HTTPS, no user data) for devices that agentless discovery cannot reach.
 - **Service quality and steering**: service catalogue and SLAs with measured compliance,
   continual improvement (ITIL 7-step model, automatic proposals), a reporting dashboard
   (health score, MTTR/MTTD, FCR, SLA, CSV/PDF exports) and project management (Scrum,
   Kanban, V-model, PRINCE2 or hybrid).
 - **Security and compliance**: **NIS 2** self-assessment against the French ANSSI
-  framework (scores, gaps, evidence, comparison, auditor export), regulatory notifications of
+  framework (scores, gaps, evidence including a frozen discovery snapshot, comparison, auditor
+  export, configurable framework imported from CSV or XLSX), regulatory notifications of
   security incidents (NIS 2 early warning, notification and final report; GDPR 72 h) with legal
   deadlines and reminders, perimeter-scoped
   permissions (department, site, entity), full audit trail; an administration console
@@ -420,8 +425,8 @@ their attention, ranked by severity. **Assisted ticket triage, assisted CMDB, MC
   TypeScript, AGPLv3) in its own repository: Active Directory sign-in, session kept in the
   device's secure storage, recent incidents read-only; incident handling, push notifications
   and offline mode are on its roadmap.
-- **Roadmap**: imported compliance frameworks (ISO 27002, CR-CMM…), a lightweight discovery
-  agent for remote devices and NIS 2 evidence from discovery, and the mobile app.
+- **Roadmap**: inventory agent binaries published with each release (SHA-256 checksums and
+  build provenance attestation), and the mobile app.
 - **Stack**: ASP.NET Core 10 (LTS), EF Core, PostgreSQL 16, React 19 + Vite, Docker Compose.
 - **Try it**: `docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d`,
   then sign in at http://localhost as `demo.admin` / `Demo-Admin-2026` (a demo directory
