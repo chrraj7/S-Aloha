@@ -1,0 +1,81 @@
+# 🏢 Organisation
+
+> Identité et heure de l'organisation qui emploie S-Aloha, réglées par l'Admin
+> (Administration › Organisation). Le nom et le logo de l'organisation passent en premier,
+> S-Aloha reste nommé ; toutes les heures se lisent et se calculent dans le fuseau de
+> l'organisation. Préfixe des règles : **ORG**. Décision :
+> [ADR-0029](../decisions/adr-0029-identite-et-heure-de-l-organisation.md).
+
+<sub>[← Documentation](../readme.md) · [Administration](administration.md) · [Règles métier](regles-metier.md) · [Frontend](frontend.md) · [Exploitation](exploitation.md)</sub>
+
+## 1. Objectif
+
+Que chacun reconnaisse l'outil de son organisation, et que « aujourd'hui », « en retard » ou
+« 09:12 » veuillent dire la même chose pour tous, à Paris comme à Mahajanga ou à Papeete.
+
+## 2. Règles
+
+### Identité
+
+| ID | Règle | Statut | Lot |
+|---|---|---|---|
+| ORG-01 | **Réglage unique** (Admin) : Administration › Organisation, une seule ligne en base ; chaque modification est tracée au journal d'audit (type `parametre`, référence « Organisation », champ, avant et après ; pour un logo : « remplacé » ou « retiré », jamais son contenu) | 🔜 | 3 |
+| ORG-02 | **Sans réglage, rien ne change** : sans nom, l'interface affiche « S-Aloha » et « Gestion des services IT » ; sans logo, l'emblème de S-Aloha | 🔜 | 3 |
+| ORG-03 | **Nom** (100 caractères) et **nom court** (20, le nom par défaut). Ils paraissent dans l'en-tête du panneau de navigation (nom et logo), le titre de l'onglet (« <nom court> · S-Aloha »), la page de connexion, l'objet des courriels (« <nom court> : 3 nouvelles notifications ») et les pages d'erreur | 🔜 | 3 |
+| ORG-04 | **Co-marquage** : S-Aloha reste nommé (sous le nom de l'organisation dans le panneau, « avec S-Aloha » sur la page de connexion) ; le lien « Code source · AGPLv3 » reste sur la page de connexion et au pied de la navigation, sans réglage pour l'ôter ([ADR-0006](../decisions/adr-0006-licence-agplv3.md)) | 🔜 | 3 |
+| ORG-05 | **Logo** : une version pour le thème clair, une pour le thème sombre (facultative : à défaut, la claire) ; PNG ou WebP, 512 Ko au plus, de 32 à 2 048 pixels de côté ; type reconnu sur la signature du fichier, pas sur son nom ; SVG et tout autre format refusés (400). Gardé en base, servi par l'API avec un type fixe et `X-Content-Type-Options: nosniff` | 🔜 | 3 |
+| ORG-06 | **Page de connexion** : un message (300 caractères, texte brut) et le **contact du support** (courriel, téléphone, lien http(s)), repris sur les pages d'erreur et au pied des courriels | 🔜 | 3 |
+| ORG-07 | **Lecture publique** : `GET /api/organisation`, sans connexion, ne rend que le nom, le nom court, la présence et la version des logos, le message, le contact et le fuseau | 🔜 | 3 |
+
+### Heure
+
+| ID | Règle | Statut | Lot |
+|---|---|---|---|
+| ORG-10 | **Fuseau de l'organisation** : un nom IANA connu du système (400 sinon). À la mise à niveau : `Discovery:TimeZone` s'il est réglé, sinon `Europe/Paris`. Un fuseau devenu introuvable met la page Santé en « Dégradé » avec le motif ; jamais de repli silencieux sur UTC | 🔜 | 3 |
+| ORG-11 | **Instants et dates du calendrier** : un instant (création, résolution, journal d'audit) est stocké en UTC ; une **date du calendrier** (échéance, date de revue, jour férié, dates de validité) n'a pas de fuseau : elle s'affiche telle que saisie, jamais convertie | 🔜 | 3 |
+| ORG-12 | **Aujourd'hui** : côté serveur, la date du jour, le lendemain d'une échéance (retard, [PRB-19](processus/gestion-des-problemes.md)), les bornes de jour, de semaine et de mois de la console et du reporting, l'année des références ([SOC-01](regles-metier.md)) et la date de revue par défaut ([KB-11](processus/gestion-des-connaissances.md)) se calculent dans le fuseau de l'organisation | 🔜 | 3 |
+| ORG-13 | **Affichage** : toute heure s'affiche dans le fuseau de l'organisation, pour tous les utilisateurs ; quand le fuseau du poste diffère, le décalage suit l'heure (« 09:12 UTC+1 »). Les exports CSV ([SOC-19](regles-metier.md)) donnent les heures dans ce fuseau et le nomment dans l'en-tête de la colonne | 🔜 | 3 |
+| ORG-14 | **Saisie** : un champ « date et heure » (formulaires, périodes de gel, prise de connaissance d'un incident) se lit dans le fuseau de l'organisation, quel que soit le poste, et le dit à côté du champ | 🔜 | 3 |
+| ORG-15 | **Services** : un service sans fuseau ([SLM-14](processus/gestion-des-niveaux-de-service.md)) compte ses SLA dans le fuseau de l'organisation, et non plus en UTC | 🔜 | 3 |
+| ORG-16 | **Calendrier ouvré par défaut** (jours, plage horaire, jours fériés) : il préremplit un nouveau service, sans effet sur les services existants | 🔜 | 3 |
+| ORG-17 | **Découverte** : les fenêtres de scan ([CFG-46](processus/gestion-de-la-configuration.md)) suivent le fuseau de l'organisation ; `Discovery:TimeZone` ne sert plus qu'à la valeur initiale (ORG-10) | 🔜 | 3 |
+| ORG-18 | **Résumé quotidien** ([SOC-22](regles-metier.md#8-notifications)) : envoyé une fois par jour à l'heure réglée (07:30 par défaut), dans le fuseau de l'organisation, avec les notifications reçues depuis le précédent | 🔜 | 3 |
+
+## 3. Interface
+
+Toute vue tient dans l'écran de 1024×768 à 1920×1080 ; ce qui dépasse défile dans son cadre.
+
+| Endroit | Contenu | Statut |
+|---|---|---|
+| Administration › Organisation (Admin) | Deux cartes, Identité et Heure ; à côté de l'identité, un **aperçu** de l'en-tête du panneau et de la page de connexion, dans les deux thèmes ; dépôt et retrait des logos ; fuseau choisi dans une liste avec recherche, l'heure actuelle de l'organisation affichée | 🔜 |
+| Panneau de navigation | En tête : logo et nom de l'organisation, « S-Aloha » dessous ; sans réglage, l'en-tête actuel | 🔜 |
+| Page de connexion | Logo et nom de l'organisation, « avec S-Aloha », message, contact du support ; le panneau de marque et les quatre blocs restent | 🔜 |
+| Champs « date et heure » | Le fuseau à côté du champ (« heure de Paris ») | 🔜 |
+
+## 4. API
+
+| Route | Policy | Rôle |
+|---|---|---|
+| `GET /api/organisation` | Aucune | Lecture publique (ORG-07) |
+| `GET /api/organisation/logo?theme=clair\|sombre` | Aucune | Le logo (ORG-05), en cache avec son empreinte ; 404 sans logo |
+| `GET/PUT /api/admin/settings/organisation` | Admin | Identité et heure (ORG-01 à ORG-18) |
+| `PUT/DELETE /api/admin/settings/organisation/logo?theme=clair\|sombre` | Admin | Dépôt et retrait d'un logo (ORG-05) |
+
+## 5. Hors de cette version
+
+- **Identité réglementaire** : raison sociale, identifiant légal, catégorie NIS 2 par défaut
+  ([NIS-01](processus/conformite-nis2.md)), contacts RSSI et DPO pour les
+  [déclarations](processus/declarations-reglementaires.md).
+- Préférence de fuseau par utilisateur ; fuseau par périmètre.
+- Couleurs de l'organisation : le langage visuel reste celui de S-Aloha
+  ([ADR-0021](../decisions/adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md)).
+
+## 6. Scénarios d'acceptation
+
+- **ORG-02** — *Étant donné* une installation mise à niveau sans réglage, *quand* on ouvre la page de connexion, *alors* elle est identique à celle de la version précédente.
+- **ORG-04** — *Étant donné* un nom et un logo réglés, *quand* on ouvre la page de connexion, *alors* le lien « Code source · AGPLv3 » y figure, et aucun réglage ne permet de le retirer.
+- **ORG-05** — *Étant donné* un fichier SVG renommé en `.png`, *quand* l'Admin le dépose, *alors* 400 (signature non reconnue).
+- **ORG-11** — *Étant donné* une action d'échéance le 7 décembre et un poste réglé sur Pacific/Tahiti, *quand* on l'affiche, *alors* « 07/12/2026 ».
+- **ORG-12** — *Étant donné* l'organisation sur Pacific/Tahiti (UTC−10) et une action d'échéance le 7 décembre, *quand* il est 14 h le 7 décembre à Papeete, *alors* l'action n'est pas en retard ; elle l'est le 8 décembre à 00 h 00, heure de Papeete.
+- **ORG-13** — *Étant donné* l'organisation sur Europe/Paris et un poste sur Indian/Antananarivo, *quand* on affiche un incident créé à 08:12 UTC en hiver, *alors* « 09:12 UTC+1 ».
+- **ORG-15** — *Étant donné* un service ouvert de 08:00 à 18:00, sans fuseau, et l'organisation sur Europe/Paris, *quand* un incident est créé à 17:30 heure de Paris, *alors* son SLA ne compte que 30 minutes avant la fermeture.

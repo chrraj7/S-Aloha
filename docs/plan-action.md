@@ -18,7 +18,7 @@
 
 ## Prochaine séance
 
-*Mise à jour le 2026-12-07.* État : **456 règles ✅, aucune 🔜** : toutes les règles spécifiées sont faites. F13 phase 4 est
+*Mise à jour le 2026-12-07.* État : **456 règles ✅, 16 🔜** (organisation, lot 3, spécifiée le 2026-12-07, [§ F16](#organisation-f16)) ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
 close : l'API de l'agent (CFG-58 à CFG-62) le 2026-12-05 (#509), la preuve NIS 2 de la découverte (NIS-25) le 2026-12-07 (#510),
 l'exécutable de l'agent (CFG-63) et sa distribution avec chaque release (CFG-64) le même jour ([agent d'inventaire](reference/agent-d-inventaire.md)). Le référentiel NIS 2 configurable (NIS-26 à NIS-28),
 décidé le 2026-12-05 à la place de F12 (dont les 15 règles sont retirées), est fait le même
@@ -61,6 +61,12 @@ tickets, CMDB assistée, serveur MCP) est livré et mis en avant le 2026-11-24
 issue), l'agent d'inventaire (F13 phase 4, décidé le 2026-12-05 ; API faite le même jour, #509 ; NIS-25, l'exécutable et sa distribution le 2026-12-07), l'action de l'exploitant avant mise en production (section 5 :
 S1 et S2 faits côté code, S3 et O1 le 2026-10-29) et les tâches de communauté (section 8),
 lancement de la v1.0.0 compris (C7).
+
+**Organisation** (décision du 2026-12-07) : l'identité (nom, logo) et l'heure de l'organisation
+deviennent des réglages de l'Admin ([ADR-0029](decisions/adr-0029-identite-et-heure-de-l-organisation.md),
+[ORG-01 à ORG-18](reference/organisation.md), [§ F16](#organisation-f16)). L'étape « Heure »
+passe **avant le lancement** : elle corrige les jours comptés en UTC et les échéances affichées la
+veille à l'ouest de Greenwich, sans toucher aux captures.
 
 **À arbitrer avant de commencer** :
 
@@ -180,6 +186,7 @@ restantes sont spécifiées règle par règle dans [`reference/processus/`](refe
 | F13 | Configuration, Sécurité | **Découverte automatique du SI et CMDB augmentée** (phases 1 et 2, console de staging, Shadow IT et obsolescence faites le 2026-10-19, bannières, constructeur par préfixe MAC, SNMP v3, interfaces, inventaire SSH, hyperviseurs, flux réseau et WinRM le 2026-10-19 ; [agent d'inventaire](reference/agent-d-inventaire.md) et preuves NIS 2 le 2026-12-07 : chantier soldé) : approche hybride (agentless & agent léger), balayage IP / ICMP sweep, fingerprinting, lecture de l'annuaire (AD / LDAP / Entra ID), cartographie des dépendances, protocoles standard (ICMP/ARP, SNMP v2c/v3, WMI/WinRM, SSH, REST), Credentials Vault, zone de staging et réconciliation, détection Shadow IT et alignement NIS 2 (ReCyF) | [Chantier F13](#découverte-automatique-et-cmdb-augmentée-f13) |
 | F14 | Incidents, Configuration, socle | ✅ **Fonctionnalités optionnelles**, exécutées hors de l'API (un conteneur commun, le serveur MCP à part), activées par l'Admin : tri assisté des tickets, CMDB assistée (modèle de langage dans le SI ou hébergé), serveur MCP en lecture seule. **Avant la version stable** (décision du 2026-11-23) ; 60 règles faites et mise en avant le 2026-11-24 ([#426](https://github.com/chrraj7/S-Aloha/issues/426)) | [Chantier F14](#fonctionnalités-optionnelles-f14) |
 | F15 | Toutes les pratiques, socle | ✅ **Contenu des pages** : navigation en espaces, puis saisie protégée et accessibilité de la fiche, console, registre commun et déclaration d'un incident, files de décision, jetons d'accès et corrections rapides, fiche cible, captures. Décidé le 2026-11-30 après une revue de l'interface page par page (94 constats) ; sept étapes livrées du 2026-11-30 au 2026-12-01 ; les constats restants, ouverts en issues ([#472](https://github.com/chrraj7/S-Aloha/issues/472) à [#482](https://github.com/chrraj7/S-Aloha/issues/482)), traités le 2026-12-05 sauf #478 | [Chantier F15](#contenu-des-pages-f15) |
+| F16 | Socle, toutes les pratiques | 🔜 **Organisation** : nom, nom court, logo, message de connexion et contact du support réglés par l'Admin, en co-marquage avec S-Aloha ; un fuseau de l'organisation pour « aujourd'hui », les retards, le reporting, l'affichage et la saisie des heures, les services sans fuseau, la découverte et le résumé quotidien. Décidé et spécifié le 2026-12-07 ; étape « Heure » avant le lancement | [Chantier F16](#organisation-f16) |
 | Mobile | Incidents, puis demandes, problèmes et changements | 🔜 **Application mobile** [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), dépôt à part : prise en charge, affectation, commentaires et clôture des incidents, recherche et filtres, notifications push, mode hors ligne, publication dans les magasins. Client de l'API : une règle de gestion reste dans l'API, jamais dans le mobile | [Feuille de route du mobile](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md) (en anglais) |
 
 Ces chantiers sont décidés : leurs règles sont écrites et classées en lots (sauf l'application
@@ -394,6 +401,42 @@ ouverts en issues :
   (étape 4b), alerte de changement de clé (étape 5).
 - Pour les agents cloud, les règles de découpage de F14 s'appliquent : 10 fichiers au plus par
   PR, documentation comprise.
+
+### Organisation (F16)
+
+**Décidé le 2026-12-07.** S-Aloha n'avait pas de notion d'organisation : son nom écrit en dur
+(titre, panneau, page de connexion, objet des courriels), aucun logo, et le temps pris à quatre
+sources qui ne s'accordent pas — « aujourd'hui » en UTC côté serveur (une vingtaine d'appels),
+l'affichage au fuseau du navigateur (les dates sans heure comprises, donc la veille à l'ouest de
+Greenwich), un service sans fuseau en UTC, la découverte par une variable d'environnement. Le
+résumé quotidien part 24 heures après le précédent, à une heure qui dérive.
+
+Décisions du mainteneur ([ADR-0029](decisions/adr-0029-identite-et-heure-de-l-organisation.md)) :
+co-marquage (le lien « Code source · AGPLv3 » ne se règle pas) ; les heures au fuseau de
+l'organisation pour tous les utilisateurs ; un service sans fuseau suit celui de l'organisation ;
+sans nom ni logo réglés, rien ne change à l'écran ; l'identité réglementaire (raison sociale,
+identifiant légal, catégorie NIS 2 par défaut, contacts RSSI et DPO) plus tard.
+
+#### Étapes
+
+| Étape | Contenu | Règles |
+|---|---|---|
+| 0 | Spécification (cette décision) | — |
+| **1a. Heure** (avant le lancement) | Réglage du fuseau, valeur initiale reprise de `Discovery:TimeZone` ; horloge de l'organisation à la place des calculs en UTC ; affichage et saisie des heures au fuseau de l'organisation, dates du calendrier jamais converties ; services sans fuseau ; découverte ; résumé quotidien à heure fixe ; exports CSV ; Santé si le fuseau est introuvable | ORG-10 à ORG-18 |
+| 1b. Identité | Nom, nom court, logo clair et sombre, message de connexion, contact du support ; panneau, page de connexion, titre de l'onglet, objet et pied des courriels, pages d'erreur ; page Administration › Organisation avec aperçu | ORG-01 à ORG-07 |
+| 2. Identité réglementaire | Avec un besoin réel des évaluations NIS 2 ou des déclarations | à écrire |
+
+#### Règles du chantier
+
+- Une PR par étape, sa documentation dans la même PR, une note du journal des versions : le
+  passage d'UTC au fuseau de l'organisation pour les services sans fuseau (ORG-15) s'y annonce.
+- Tests à l'ouest et à l'est de Greenwich (Pacific/Tahiti, Pacific/Noumea), côté API par une
+  horloge simulée, côté interface par un fuseau du poste différent de celui de l'organisation.
+- À vérifier en 1a : la base des fuseaux (tzdata) dans l'image de l'API, faute de quoi la
+  découverte retombe aujourd'hui sur UTC sans le dire ; si les échéances SLA déjà calculées sont
+  stockées, ORG-15 ne vaut que pour les incidents créés après la mise à niveau.
+- La pile de démonstration ne règle pas de nom d'organisation pour les captures de décembre ;
+  une capture dédiée à Administration › Organisation suit l'étape 1b.
 
 ### Sortie du MVP
 
