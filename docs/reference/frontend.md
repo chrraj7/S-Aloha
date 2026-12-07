@@ -300,7 +300,10 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
   Admin seul). « Faire » et « régler » ne se côtoient plus.
 - **Assistance** réunit les raccourcis des trois fonctionnalités assistées (tri assisté,
   CMDB assistée, serveur MCP) vers des pages qui existent ailleurs : c'est leur vitrine dans
-  la navigation, jamais une page vide.
+  la navigation, jamais une page vide. La [rédaction assistée](redaction-assistee.md) (🔜, F17)
+  y aura sa section ; ses gestes vivent sur les fiches : encadré « Connaissance » d'un incident
+  résolu, « Préparer la revue de l'incident majeur » sur le problème, relecture côte à côte
+  pour le seul demandeur ([§ 4](redaction-assistee.md#4-interface)).
 - Une **file de travail** (brouillons à publier, CI à vérifier, sas de staging) n'est pas du
   paramétrage : elle reste une sous-entrée de sa pratique, éventuellement réservée par `roles`,
   et porte un **compteur**.

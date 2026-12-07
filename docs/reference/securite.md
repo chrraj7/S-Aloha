@@ -120,6 +120,14 @@ pixels de côté au plus ; le SVG, qui peut porter du script, est refusé. Il es
 type fixe et `X-Content-Type-Options: nosniff`, depuis la même origine : la CSP
 (`img-src 'self'`) ne change pas.
 
+**Rédaction assistée** (à venir, [F17](redaction-assistee.md)) : elle envoie au modèle de
+langage plus de texte que les autres fonctionnalités (descriptions, commentaires publics et
+notes de travail, chronologie), toujours pseudonymisé ([OPT-24](fonctionnalites-optionnelles.md#4-connecteur-de-modèle-de-langage)) ; les sources sont lues
+dans les périmètres du demandeur, et son brouillon n'est visible que de lui (RED-03, RED-09) ;
+un brouillon d'article, qui sera lu par toute l'organisation, ne rétablit ni comptes ni
+courriels et signale les noms d'hôte et les notes de travail qu'il reprend (RED-08). Une
+organisation qui emploie un modèle hébergé hors du SI l'inscrit à son registre des traitements.
+
 **Agent d'inventaire, côté poste** ([agent d'inventaire § 5](agent-d-inventaire.md#5-sécurité),
 CFG-63) : il n'ouvre aucun port et n'appelle que les deux routes `/api/agent/…`, en **HTTPS
 seulement** (adresse `http://` refusée ; certificat validé par le système ou par l'autorité

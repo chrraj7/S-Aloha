@@ -35,7 +35,8 @@
 | [CMDB assistée](../cmdb-assistee.md) | CMA | 13 | 0 | 0 | 0 |
 | [Serveur MCP](../serveur-mcp.md) | MCP | 9 | 0 | 0 | 0 |
 | [Organisation](../organisation.md) | ORG | 16 | 0 | 0 | 0 |
-| **Total** | | **472** | **0** | **0** | **0** |
+| [Rédaction assistée](../redaction-assistee.md) | RED | 0 | 0 | 0 | 14 |
+| **Total** | | **472** | **0** | **0** | **14** |
 
 *Comptes au 2026-12-05 (main `4f880e5`), sur les tableaux de règles (hors indicateurs du § 8
 des pratiques ; les règles REP du [reporting](../reporting.md) qui les affichent sont comptées).
@@ -62,7 +63,9 @@ l'[organisation](../organisation.md) (ORG, identité et heure réglées par l'Ad
 [ADR-0029](../../decisions/adr-0029-identite-et-heure-de-l-organisation.md), proposé) sont spécifiées, toutes en lot 3 ; ORG-10, ORG-12,
 ORG-15, ORG-17 et ORG-18 (l'heure de l'organisation côté API, étape 1a-1) sont faites le même jour, puis ORG-11, ORG-13,
 ORG-14 et ORG-16 (côté interface, étape 1a-2), et les sept règles de l'identité (ORG-01 à ORG-07, étape 1b) : toutes les
-règles spécifiées sont faites.*
+règles spécifiées sont faites. Le même soir, les 14 règles de la [rédaction assistée](../redaction-assistee.md) (RED,
+[ADR-0030](../../decisions/adr-0030-redaction-assistee.md), proposé, chantier F17) sont spécifiées, toutes en lot 3 ; leur
+code suit le lancement.*
 
 ## Interface et navigation
 
