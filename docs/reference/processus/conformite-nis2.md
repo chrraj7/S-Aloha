@@ -102,7 +102,7 @@ créateur, dates) : [socle](../regles-metier.md#5-règles-communes-aux-processus
 | `NotApplicable` | booléen | Exige une justification à la validation | ✅ |
 | `Justification` | texte | | ✅ |
 | `UpdatedBy`, `UpdatedAt` | | Dernier répondant | ✅ |
-| Preuves (`AssessmentEvidences`) | liens | Enregistrements désignés par leur référence (changement, article, CI…) : type, identifiant, référence et titre recopiés, auteur, date ; une même preuve une fois par exigence ; supprimées avec l'évaluation | ✅ NIS-08 (pièces jointes : sur l'évaluation, SOC-25 ; par réponse 🔜) |
+| Preuves (`AssessmentEvidences`) | liens | Enregistrements désignés par leur référence (changement, article, CI…) : type, identifiant, référence et titre recopiés, auteur, date ; une même preuve une fois par exigence ; supprimées avec l'évaluation ; preuve calculée de la découverte (NIS-25) : type `discovery`, sans cible, contenu figé (`Content`), une par réponse | ✅ NIS-08, NIS-25 (pièces jointes : sur l'évaluation, SOC-25 ; par réponse 🔜) |
 
 ## 4. Cycle de vie
 
@@ -140,7 +140,7 @@ stateDiagram-v2
 | NIS-16 | **Revue périodique** : une évaluation validée porte la date de la prochaine évaluation (12 mois par défaut) ; à l'échéance, relance au responsable (console, Relances) | ✅ (notification au pilote, relevé périodique ; console des gestionnaires, Revues échues « À renouveler ») | |
 | NIS-17 | **Export** de la synthèse (CSV : exigence, score, justification, écart, action liée) pour les auditeurs | ✅ (bouton « Exporter la synthèse (CSV) » ; une ligne par exigence évaluée, objectif, pilier, thématique, non-applicabilité et statut de l'action compris ; « ; » et BOM UTF-8) | |
 | NIS-18 | Une évaluation enregistre la **version du référentiel** évaluée ; une nouvelle version embarquée ne modifie pas une évaluation validée : à la validation, ses exigences applicables (code, objectif, pilier, thématique) sont figées, et son questionnaire, son score et la synthèse du reporting (REP-40) s'en servent ; la rouvrir la réaligne sur la version en vigueur. Les évaluations validées avant la règle sont figées au démarrage, avant l'alignement de la structure embarquée | ✅ | |
-| NIS-25 | **Preuve calculée de la découverte** : sur une exigence des thématiques « Recensement des SI », « Cartographie des systèmes d'information » ou « Maintien en condition opérationnelle et de sécurité » (objectifs 1 et 5), « Joindre l'état de la découverte » ajoute à la réponse une preuve **figée à sa date**, calculée dans le périmètre de l'évaluation : CI par type, actifs du sas rapprochés, à rapprocher et en conflit, actifs inconnus ([CFG-42](gestion-de-la-configuration.md#5-règles-de-gestion)), actifs en fin de support dépassée ou proche (CFG-47), dernier scan réussi par type de scan, agents nomades actifs et silencieux (CFG-62). Une seule par réponse : la joindre de nouveau la remplace. Comme les autres preuves (NIS-08), tant que l'évaluation n'est pas validée ; dans le questionnaire et l'export (NIS-17). Exigence d'une autre thématique : 400 | 🔜 | 3 |
+| NIS-25 | **Preuve calculée de la découverte** : sur une exigence des thématiques « Recensement des SI », « Cartographie des systèmes d'information » ou « Maintien en condition opérationnelle et de sécurité » (objectifs 1 et 5), « Joindre l'état de la découverte » ajoute à la réponse une preuve **figée à sa date**, calculée dans le périmètre de l'évaluation : CI par type, actifs du sas rapprochés, à rapprocher et en conflit, actifs inconnus ([CFG-42](gestion-de-la-configuration.md#5-règles-de-gestion)), actifs en fin de support dépassée ou proche (CFG-47), dernier scan réussi par type de scan, agents nomades actifs et silencieux (CFG-62). Une seule par réponse : la joindre de nouveau la remplace. Comme les autres preuves (NIS-08), tant que l'évaluation n'est pas validée ; dans le questionnaire et l'export (NIS-17). Exigence d'une autre thématique : 400 | ✅ (2026-12-07 : contenu figé dans `AssessmentEvidences.Content`, résumé daté en titre, détail dépliable dans le questionnaire, titre daté dans l'export ; thématiques reconnues par leur nom, accents, casse et apostrophes ignorés) | 3 |
 
 ### Référentiel
 
@@ -172,7 +172,7 @@ stateDiagram-v2
 |---|---|---|---|
 | Évaluation → Amélioration | Traitement d'un écart | NIS-15, [CSI-10](amelioration-continue.md) | ✅ |
 | Évaluation → Changement, Article, CI | Preuves de mise en œuvre | NIS-08 | ✅ (preuve d'une réponse, ou lien manuel de l'évaluation) |
-| Découverte → Évaluation | État de la découverte joint en preuve (recensement, cartographie, maintien en condition) | NIS-25, [CFG-42, CFG-47, CFG-62](gestion-de-la-configuration.md#5-règles-de-gestion) | 🔜 |
+| Découverte → Évaluation | État de la découverte joint en preuve (recensement, cartographie, maintien en condition) | NIS-25, [CFG-42, CFG-47, CFG-62](gestion-de-la-configuration.md#5-règles-de-gestion) | ✅ |
 | Évaluation → Évaluation | Évaluation précédente du même périmètre | NIS-09 | ✅ (comparaison, sans lien à créer) |
 | Incident cyber → Déclaration réglementaire | Obligation de notification NIS 2 (art. 23) | [DRG-01](declarations-reglementaires.md), [INC-41](gestion-des-incidents.md) | ✅ (la qualification ouvre une déclaration reliée à l'incident) |
 

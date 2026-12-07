@@ -115,6 +115,8 @@ public class AssessmentEvidence
     public int TargetId { get; set; }
     [MaxLength(30)] public string Reference { get; set; } = "";
     [MaxLength(200)] public string Title { get; set; } = "";
+    /// <summary>NIS-25 : contenu figé d'une preuve calculée (état de la découverte) ; vide pour un lien.</summary>
+    public string? Content { get; set; }
     [MaxLength(200)] public string CreatedBy { get; set; } = "";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

@@ -11,24 +11,47 @@ const NA = 'na'
 const valueOf = (r) => (r.notApplicable ? NA : r.score ?? '')
 const isAnswered = (r) => r.notApplicable || (r.score !== null && r.score !== undefined)
 
+/** NIS-25 : type d'une preuve calculée (état de la découverte), sans enregistrement visé. */
+const DISCOVERY = 'discovery'
+
 /**
  * NIS-08 : preuves d'une réponse — enregistrements désignés par leur référence
- * (changement, article, CI…) ; pièces jointes à venir avec SOC-25.
+ * (changement, article, CI…) ; pièces jointes à venir avec SOC-25. NIS-25 : sur une exigence de
+ * recensement, de cartographie ou de maintien en condition, l'état de la découverte du
+ * périmètre, figé à sa date ; le joindre de nouveau le remplace.
  */
 function Evidence({ assessmentId, req, readOnly }) {
   const [items, setItems] = useState(req.evidence ?? [])
   const [reference, setReference] = useState('')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const add = () => api.assessments.addEvidence(assessmentId, req.id, reference.trim())
     .then(x => { setItems(l => [...l, x]); setReference(''); setError('') }).catch(e => setError(e.message))
+  const discovery = () => {
+    setBusy(true)
+    api.assessments.addDiscoveryEvidence(assessmentId, req.id)
+      .then(x => { setItems(l => [...l.filter(y => y.targetType !== DISCOVERY), x]); setError('') })
+      .catch(e => setError(e.message)).finally(() => setBusy(false))
+  }
   const remove = x => api.assessments.removeEvidence(assessmentId, x.id)
     .then(() => setItems(l => l.filter(y => y.id !== x.id))).catch(e => setError(e.message))
   if (readOnly && items.length === 0) return null
+  const joined = items.some(x => x.targetType === DISCOVERY)
   return (
     <div style={{ marginTop: 6 }}>
       {items.map(x => x.hidden
         // PER-08 : preuve d'un autre périmètre, comptée mais ni décrite, ni liée, ni retirable.
         ? <span className="chip muted" key={x.id} style={{ fontStyle: 'italic' }}>{x.title}</span>
+        : x.targetType === DISCOVERY ? (
+        <details key={x.id} style={{ marginTop: 4 }}>
+          <summary>
+            <span className="chip">{x.title}
+              {!readOnly && <button onClick={e => { e.preventDefault(); remove(x) }} title="Retirer"
+                aria-label={`Retirer la preuve ${x.reference}`}>×</button>}
+            </span>
+          </summary>
+          <p className="small" style={{ whiteSpace: 'pre-line', margin: '4px 0 0' }}>{x.content}</p>
+        </details>)
         : (
         <span className="chip" key={x.id} title={x.title}>
           <Link to={hrefOf(x.targetType, x.targetId)}>{x.reference}</Link>
@@ -39,6 +62,11 @@ function Evidence({ assessmentId, req, readOnly }) {
           <input value={reference} onChange={e => setReference(e.target.value)} placeholder="Preuve : CHG-…, KB-…, CI-…"
             aria-label={`Preuve ${req.code}`} onKeyDown={e => e.key === 'Enter' && reference.trim() && add()} />
           <button className="btn ghost small" onClick={add} disabled={!reference.trim()}>Ajouter</button>
+          {req.discoveryEvidence && (
+            <button className="btn ghost small" onClick={discovery} disabled={busy}
+              title={joined ? "Remplace l'état joint par celui du jour" : "Ajoute l'état de la découverte du périmètre, figé à la date du jour"}>
+              Joindre l'état de la découverte
+            </button>)}
         </div>)}
       {error && <div className="error small" role="alert" style={{ margin: '4px 0 0' }}>{error}</div>}
     </div>
