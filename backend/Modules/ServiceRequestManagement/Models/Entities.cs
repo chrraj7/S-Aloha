@@ -51,9 +51,12 @@ public class ServiceRequest : Record, IServiceBound
     /// <summary>REQ-11 : clôture automatique, 5 jours ouvrés après la satisfaction sans contestation.</summary>
     public bool AutoClosed { get; set; }
 
-    /// <summary>REQ-30 : en retard le lendemain de l'échéance, tant qu'elle n'est ni satisfaite, ni close, ni rejetée, ni annulée.</summary>
-    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
-    public bool Overdue => DueDate is { } due && due.Date < DateTime.UtcNow.Date && !Done.Contains(Status);
+    /// <summary>
+    /// REQ-30 : en retard le lendemain de l'échéance, tant qu'elle n'est ni satisfaite, ni close, ni rejetée, ni annulée.
+    /// L'échéance est un instant (délai du SLA) : <paramref name="startOfToday"/> est minuit du jour, heure de
+    /// l'organisation, en UTC (ORG-12).
+    /// </summary>
+    public bool IsOverdue(DateTime startOfToday) => DueDate is { } due && due < startOfToday && !Done.Contains(Status);
 }
 
 public record ServiceRequestDto(string Title, string? Description, string? Status,

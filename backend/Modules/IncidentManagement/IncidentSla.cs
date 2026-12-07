@@ -55,10 +55,17 @@ public static class IncidentSla
         return calendar.Add(at, TimeSpan.FromHours(hours.Value) + TimeSpan.FromMinutes(e.HeldMinutes));
     }
 
-    /// <summary>SLM-14 : heures de service du service ; 24 h/24 sans service ni calendrier.</summary>
-    public static async Task<ServiceCalendar> CalendarAsync(AppDbContext db, int? serviceId) =>
-        serviceId is null ? ServiceCalendar.AlwaysOpen
-            : (await db.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == serviceId))?.Calendar() ?? ServiceCalendar.AlwaysOpen;
+    /// <summary>
+    /// SLM-14 : heures de service du service ; 24 h/24 sans service ni calendrier. Un service sans fuseau compte
+    /// dans celui de l'organisation (ORG-15).
+    /// </summary>
+    public static async Task<ServiceCalendar> CalendarAsync(AppDbContext db, int? serviceId)
+    {
+        if (serviceId is null || await db.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == serviceId) is not { } service)
+            return ServiceCalendar.AlwaysOpen;
+        var zone = string.IsNullOrWhiteSpace(service.TimeZone) ? await Core.Organisation.OrganisationClock.ZoneAsync(db) : TimeZoneInfo.Utc;
+        return service.Calendar(zone);
+    }
 
     /// <summary>Au démarrage : échéance des incidents antérieurs à INC-21 (ou dont le SLA est apparu depuis).</summary>
     /// <summary>Échéances manquantes calculées ; renvoie le nombre d'incidents mis à jour.</summary>

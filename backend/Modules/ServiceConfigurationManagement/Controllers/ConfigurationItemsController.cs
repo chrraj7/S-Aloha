@@ -202,7 +202,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     {
         var q = await InScopeAsync(Db.ConfigurationItems.AsNoTracking());
         if (!retired) q = q.Where(c => c.Status != "Retiré");
-        var today = DateTime.UtcNow.Date;
+        var today = Clock.Today;
         var rules = await Db.Set<EndOfLifeRule>().AsNoTracking().ToListAsync();
         var apps = await q.Where(c => c.CiType == "Application").OrderBy(c => c.AppCode ?? c.Title).ToListAsync();
         var hardwareTypes = ConfigurationItem.HardwareTypes;

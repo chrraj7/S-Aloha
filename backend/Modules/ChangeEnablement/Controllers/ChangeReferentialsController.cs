@@ -13,12 +13,12 @@ namespace SAloha.Api.Modules.ChangeEnablement;
 [ApiController]
 [Authorize(Policy = "User")]
 [Route("api/change-freezes")]
-public class ChangeFreezesController(AppDbContext db) : ControllerBase
+public class ChangeFreezesController(AppDbContext db, SAloha.Api.Core.Organisation.OrganisationClock clock) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] DateTime? from, [FromQuery] DateTime? to)
     {
-        var start = Dates.Utc(from) ?? DateTime.UtcNow.Date.AddDays(-7);
+        var start = Dates.Utc(from) ?? clock.StartOfDayUtc(clock.Today.AddDays(-7));
         var end = Dates.Utc(to);
         return Ok(await db.ChangeFreezes.AsNoTracking().Where(f => f.End >= start && (end == null || f.Start < end))
             .OrderBy(f => f.Start).Select(f => ChangeFreezeView.From(f)).ToListAsync());

@@ -28,6 +28,8 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
     protected abstract TView View(T e);
 
     protected AppDbContext Db => db;
+    /// <summary>ORG-12 : l'heure de l'organisation (« aujourd'hui », bornes d'un jour).</summary>
+    protected SAloha.Api.Core.Organisation.OrganisationClock Clock => HttpContext.RequestServices.GetRequiredService<SAloha.Api.Core.Organisation.OrganisationClock>();
     protected string Me => User.Identity?.Name ?? "";
     protected string MyDisplay => User.FindFirst("displayName")?.Value ?? Me;
     /// <summary>

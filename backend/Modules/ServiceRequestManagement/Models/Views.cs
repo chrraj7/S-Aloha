@@ -38,7 +38,7 @@ public record ServiceRequestView(
     DateTime CreatedAt,
     DateTime UpdatedAt)
 {
-    public static ServiceRequestView From(ServiceRequest e) => new(
+    public static ServiceRequestView From(ServiceRequest e, DateTime startOfToday) => new(
         e.RequestedItem,
         e.AffectedService,
         e.ServiceId,
@@ -58,7 +58,7 @@ public record ServiceRequestView(
         e.ClosedAt,
         e.CancelledAt,
         e.CatalogItemId,
-        e.Overdue,
+        e.IsOverdue(startOfToday),
         e.Id,
         e.PerimeterId,
         e.Reference,

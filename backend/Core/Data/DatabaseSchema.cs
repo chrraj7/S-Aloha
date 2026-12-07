@@ -54,6 +54,12 @@ public static class DatabaseSchema
         // NIS-18 : figer les évaluations validées avant d'aligner la structure embarquée (ADR-0012).
         Modules.ComplianceAssessment.AssessmentReferential.FreezeValidated(db);
         Modules.ComplianceAssessment.ReferentialStore.EnsureStructure(db);
+        // ORG-10 : à la mise à niveau, le fuseau de l'organisation prend la valeur de Discovery:TimeZone, sinon Europe/Paris.
+        if (!db.OrganisationSettings.Any())
+        {
+            db.OrganisationSettings.Add(new Organisation.OrganisationSettings { TimeZone = Organisation.OrganisationClock.InitialZone(config) });
+            db.SaveChanges();
+        }
     }
 
     private static bool TableExists(AppDbContext db, string table) =>

@@ -20,6 +20,8 @@ public abstract class ProjectPartController<T, TDto, TView>(AppDbContext db) : C
     protected abstract TView View(T e);
 
     protected AppDbContext Db => db;
+    /// <summary>ORG-12 : l'heure de l'organisation.</summary>
+    protected SAloha.Api.Core.Organisation.OrganisationClock Clock => HttpContext.RequestServices.GetRequiredService<SAloha.Api.Core.Organisation.OrganisationClock>();
     protected string Me => User.Identity?.Name ?? "";
     protected string MyDisplay => User.FindFirst("displayName")?.Value ?? Me;
 

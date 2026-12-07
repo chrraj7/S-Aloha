@@ -31,9 +31,11 @@ public sealed partial class ServiceCalendar
     /// <summary>
     /// Lit et contrôle la saisie : jours « 1,2,3,4,5 », heures « HH:mm » (ouverture avant
     /// fermeture, les deux ou aucune), jours fériés « AAAA-MM-JJ » séparés par des espaces,
-    /// virgules ou retours à la ligne, fuseau IANA (UTC par défaut).
+    /// virgules ou retours à la ligne, fuseau IANA ; sans fuseau, <paramref name="fallback"/> (celui de l'organisation,
+    /// ORG-15), UTC à défaut.
     /// </summary>
-    public static (ServiceCalendar? Calendar, string? Error) Parse(string? days, string? open, string? close, string? holidays, string? zone)
+    public static (ServiceCalendar? Calendar, string? Error) Parse(string? days, string? open, string? close, string? holidays, string? zone,
+        TimeZoneInfo? fallback = null)
     {
         var set = new HashSet<DayOfWeek>();
         foreach (var d in (days ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -58,7 +60,7 @@ public sealed partial class ServiceCalendar
             hol.Add(date);
         }
         TimeZoneInfo tz;
-        try { tz = string.IsNullOrWhiteSpace(zone) ? TimeZoneInfo.Utc : TimeZoneInfo.FindSystemTimeZoneById(zone.Trim()); }
+        try { tz = string.IsNullOrWhiteSpace(zone) ? fallback ?? TimeZoneInfo.Utc : TimeZoneInfo.FindSystemTimeZoneById(zone.Trim()); }
         catch (Exception) { return (null, $"Fuseau horaire inconnu : « {zone} » (ex. Europe/Paris, Indian/Antananarivo)."); }
         return (new ServiceCalendar(set, o, c, hol, tz), null);
     }

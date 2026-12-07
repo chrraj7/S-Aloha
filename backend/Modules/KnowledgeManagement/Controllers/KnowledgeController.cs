@@ -121,7 +121,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
             e.PublishedAt = DateTime.UtcNow; e.PublishedBy = MyDisplay;
             e.Version++; _published = true;   // KB-15
             // KB-11 : sans date de revue, l'article se revoit un an après sa publication.
-            e.ReviewDate ??= DateTime.UtcNow.Date.AddMonths(12);
+            e.ReviewDate ??= Clock.Today.AddMonths(12);
         }
         else if (e.Status == "Brouillon") { e.PublishedAt = null; e.PublishedBy = null; }
         // Une décision est prise : la soumission (KB-21) et la demande d'archivage (KB-17) sont soldées.
@@ -162,8 +162,8 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         ActOn(e.PerimeterId);
         if (e.Status != "Publié") return BadRequest(new { message = "Seul un article publié se revoit." });
         if (!OwnsOrManages(e)) return Forbid();
-        var next = Dates.Utc(dto.NextReviewDate) ?? DateTime.UtcNow.Date.AddMonths(12);
-        if (next <= DateTime.UtcNow) return BadRequest(new { message = "La prochaine revue doit être dans le futur." });
+        var next = Dates.Utc(dto.NextReviewDate) ?? Clock.Today.AddMonths(12);
+        if (next <= Clock.Today) return BadRequest(new { message = "La prochaine revue doit être dans le futur." });
         e.ReviewDate = next;
         e.LastReviewedAt = DateTime.UtcNow; e.LastReviewedBy = MyDisplay;
         e.ArchiveRequestedAt = null; e.ArchiveRequestedBy = null; e.ArchiveRequestReason = null;

@@ -11,13 +11,13 @@ namespace SAloha.Api.Core.Pilotage;
 [ApiController]
 [Route("api/reports")]
 [Authorize(Policy = "User")]
-public class ReportsController(AppDbContext db, PerimeterAccess access) : ControllerBase
+public class ReportsController(AppDbContext db, PerimeterAccess access, SAloha.Api.Core.Organisation.OrganisationClock clock) : ControllerBase
 {
     [HttpGet("summary")]
     public async Task<IActionResult> Summary([FromQuery] int? perimeter)
     {
         var scope = await ReportScope.ForAsync(access, perimeter);   // PER-09
-        var today = DateTime.UtcNow.Date; // en retard à partir du lendemain de l'échéance (M6)
+        var today = clock.Today; // en retard à partir du lendemain de l'échéance (M6), jour de l'organisation (ORG-12)
         var problems = await scope.In(db.Problems.AsNoTracking()).ToListAsync();
         var problemIds = problems.Select(p => p.Id).ToList();
         var actions = await db.Actions.AsNoTracking().Include(a => a.Raci).Where(a => problemIds.Contains(a.ProblemId)).ToListAsync();
