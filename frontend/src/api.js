@@ -164,7 +164,14 @@ export const api = {
     languageModelUsage: (days = 30) => request(`/admin/settings/language-model/usage?days=${days}`),
     // ORG-10, ORG-16, ORG-18 : Administration › Organisation, carte « Heure ».
     organisation: () => request('/admin/settings/organisation'),
-    saveOrganisation: (dto) => request('/admin/settings/organisation', { method: 'PUT', body: JSON.stringify(dto) })
+    saveOrganisation: (dto) => request('/admin/settings/organisation', { method: 'PUT', body: JSON.stringify(dto) }),
+    // ORG-05 : logos de l'organisation, déposés par un formulaire de fichier, un par thème (clair, sombre).
+    saveOrganisationLogo: (theme, file) => {
+      const form = new FormData()
+      form.append('file', file)
+      return request('/admin/settings/organisation/logo?theme=' + theme, { method: 'PUT', body: form })
+    },
+    removeOrganisationLogo: (theme) => request('/admin/settings/organisation/logo?theme=' + theme, { method: 'DELETE' })
   },
   login: (username, password) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }), quiet: true }),

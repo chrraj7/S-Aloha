@@ -1359,3 +1359,29 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 .fish-cat, .fish-cat li, .board-col, .board-card, .part-form, .dup-side, .comments li, .pick-list li,
 .pm-cell, .raci-results, .chart-tip, .why-root, .markdown pre, .score-meter .bar-track, .progress .bar-track { border-radius: var(--radius-sm); }
 .tab-badge, .soon-badge, .markdown code, .fta-gate, .swatch { border-radius: var(--radius-xs); }
+
+/* ---- Organisation (ADR-0029) : co-marquage ---- */
+/* ORG-05 : logo de l'organisation, à sa taille, sans déformation ; la version du thème actif seulement. */
+.org-logo { display: block; width: auto; object-fit: contain; }
+.org-logo.for-dark { display: none; }
+.dark .org-logo.for-dark { display: block; }
+.dark .org-logo.for-light { display: none; }
+.rail-brand .org-logo, .brand-mark .org-logo { max-width: 100% !important; }
+.panel-brand-logo { margin-bottom: 10px; }
+.panel-brand .brand-name { line-height: 1.2; overflow-wrap: anywhere; }
+.login-org { display: flex; flex-direction: column; gap: 12px; }
+.login-org-head { display: flex; align-items: center; gap: 12px; }
+.login-org-name { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+.login-org-message { white-space: pre-line; font-size: var(--fs-sm); color: var(--text-secondary); padding-left: 12px; border-left: 2px solid var(--border-default); }
+.support-contact a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+/* Aperçu d'Administration › Organisation : un fond fixe, quel que soit le thème de la page. */
+.org-preview { border-radius: var(--radius-md); padding: 16px; border: 1px solid var(--border-default); }
+.org-preview.nav { background: #0a1428; color: #e6ebf5; }
+.org-preview.light { background: #ffffff; color: #0b1220; }
+.org-preview.light .muted, .org-preview.light .login-org-message { color: #4a5568; }
+.org-preview.dark-bg { background: #111a2b; color: #e6ebf5; }
+.org-preview.dark-bg .muted, .org-preview.dark-bg .login-org-message { color: #a9b4c8; }
+.org-preview .panel-brand { padding: 0; }
+.org-previews { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 12px 0 16px; }
+.org-previews figcaption { margin-top: 6px; font-size: var(--fs-xs); color: var(--text-secondary); }
+@media (max-width: 900px) { .org-previews { grid-template-columns: 1fr; } }

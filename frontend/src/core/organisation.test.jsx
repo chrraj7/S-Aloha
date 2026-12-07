@@ -142,6 +142,8 @@ it('ORG-07 : le fuseau est lu sans connexion avant le premier affichage ; un nom
 
 it('Administration › Organisation : le fuseau, le calendrier par défaut et l’heure du résumé, appliqués dès l’enregistrement', async () => {
   save.mockImplementation(dto => Promise.resolve({ ...settings, ...dto, localNow: '2026-12-07T04:04:00', updatedAt: '2026-12-07T14:04:00Z', updatedBy: 'Admin' }))
+  // Après l'enregistrement, l'application relit l'organisation (sans connexion) : le nouveau fuseau.
+  read.mockResolvedValue({ timeZone: 'Pacific/Tahiti' })
   render(<Organisation />)
   expect(await screen.findByText('07/12/2026 15:04')).toBeTruthy()
   fireEvent.change(screen.getByLabelText('Fuseau horaire'), { target: { value: 'Pacific/Tahiti' } })
