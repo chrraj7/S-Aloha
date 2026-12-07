@@ -1,5 +1,8 @@
-# Analyse CodeQL en configuration avancée : actions, C# et JavaScript/TypeScript, sans
-# construction (build-mode none), suite de requêtes par défaut. La configuration par défaut
+# Analyse CodeQL en configuration avancée : actions et JavaScript/TypeScript sans construction
+# (build-mode none), C# compilé pour de bon (build-mode manual), suite de requêtes par défaut.
+# Sans construction, l'analyse du C# devinait une part des types et des appels : 78 % des appels
+# et 81 % des expressions résolus, sous le seuil de 85 % de CodeQL (alerte « Low C# analysis
+# quality », 2026-12-07). La configuration par défaut
 # de GitHub n'analysait pas les pull requests venues d'un fork, que la règle « résultats de
 # code scanning » de `main` bloquait alors sans fin (#346). Celle-ci analyse chaque pull
 # request vers `main`, fork compris (code scanning accepte les résultats d'une exécution
@@ -35,15 +38,34 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [actions, csharp, javascript-typescript]
+        include:
+          - language: actions
+            build-mode: none
+          - language: csharp
+            build-mode: manual
+          - language: javascript-typescript
+            build-mode: none
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - if: matrix.language == 'csharp'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.language }}
-          build-mode: none
+          build-mode: ${{ matrix.build-mode }}
+      # Les trois projets de tests référencent les sept projets C# : API, conteneurs features et mcp,
+      # agent d'inventaire. Sans serveur de compilation partagé, pour que CodeQL voie chaque appel
+      # au compilateur.
+      - name: Construction du C#
+        if: matrix.build-mode == 'manual'
+        run: |
+          dotnet build tests/SAloha.Api.Tests -p:UseSharedCompilation=false
+          dotnet build tests/SAloha.Features.Tests -p:UseSharedCompilation=false
+          dotnet build tests/SAloha.Agent.Tests -p:UseSharedCompilation=false
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:${{ matrix.language }}

@@ -360,7 +360,7 @@ par SHA, jeton en lecture seule (écriture des paquets pour le seul job Images e
 [`agent.yml`](../../.github/workflows/agent.yml) construit les archives de l'agent d'inventaire
 (`scripts/publier-agent.sh`) sur une pull request qui touche l'agent, sans rien publier ; à la
 publication d'une release par le mainteneur, il les atteste (`actions/attest-build-provenance`)
-et les joint à la release avec `SHA256SUMS` (CFG-64), seul job à écrire dans les releases. CodeQL ([`codeql.yml`](../../.github/workflows/codeql.yml) : workflows, C# et JavaScript, sur
+et les joint à la release avec `SHA256SUMS` (CFG-64), seul job à écrire dans les releases. CodeQL ([`codeql.yml`](../../.github/workflows/codeql.yml) : workflows, C# compilé et JavaScript, sur
 chaque pull request, fork compris, chaque poussée de `main` et chaque semaine) et Dependabot
 ([`.github/dependabot.yml`](../../.github/dependabot.yml)) complètent ; les mises à jour
 Dependabot mineures ou correctives se fusionnent d'elles-mêmes une fois la CI au vert
