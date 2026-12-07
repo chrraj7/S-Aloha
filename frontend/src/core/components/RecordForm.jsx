@@ -37,7 +37,6 @@ const managerOnly = (fd, form) => (typeof fd.managerOnly === 'function' ? fd.man
 /** Aide du champ : texte, ou fonction des valeurs saisies. */
 const hintOf = (fd, form) => (typeof fd.hint === 'function' ? fd.hint(form) : fd.hint)
 
-
 /** Valeurs de formulaire à partir d'un enregistrement de l'API (ou de valeurs par défaut). */
 export function toForm(fields, record = {}) {
   const f = {}
