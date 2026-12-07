@@ -188,6 +188,10 @@ règle par règle, avec ce qu'elle demande pour tourner
   l'annuaire avec leur dernière connexion, santé de la plateforme, journal d'audit global
   et export, nettoyage des doublons ; catégories d'incident et de problème tenues par les
   gestionnaires.
+- **[Organisation](docs/reference/organisation.md)** — nom, logo, message de connexion et
+  contact du support réglés par l'Admin, en co-marquage avec S-Aloha ; un **fuseau de
+  référence** pour toutes les heures affichées et saisies, « aujourd'hui », les retards, le
+  reporting, les SLA et le résumé quotidien, pour une équipe répartie sur plusieurs fuseaux.
 
 ## 📱 Application mobile
 
@@ -295,8 +299,12 @@ appartenir à l'un des groupes `GRP-SALOHA-ADMINS`, `GRP-SALOHA-MANAGERS` ou
 ## Feuille de route
 
 Toutes les règles spécifiées sont faites, chacune avec ses scénarios d'acceptation
-([pratiques ITIL](docs/reference/processus/readme.md)). Le prochain chantier :
+([pratiques ITIL](docs/reference/processus/readme.md)), sauf celles du prochain chantier,
+spécifié le 2026-12-07. Les prochains chantiers :
 
+- ✍️ **[Rédaction assistée](docs/reference/redaction-assistee.md)** : à la demande, le brouillon
+  d'un article de connaissance tiré d'un incident résolu ou de la revue d'un incident majeur ;
+  ses faits sont vérifiés par calcul, et une personne le relit, le décide et en reste l'auteur.
 - 📱 **[Application mobile](https://github.com/chrraj7/S-Aloha-mobile)** : traiter les incidents en mobilité, notifications push,
   mode hors ligne.
 
@@ -412,7 +420,9 @@ their attention, ranked by severity. **Assisted ticket triage, assisted CMDB, MC
   deadlines and reminders, perimeter-scoped
   permissions (department, site, entity), full audit trail; an administration console
   (users and roles from the directory, platform health, global audit log, duplicate
-  clean-up) and manager-maintained incident and problem categories.
+  clean-up) and manager-maintained incident and problem categories; the organisation's name,
+  logo, sign-in message and support contact shown alongside S-Aloha, and one reference time
+  zone for every time displayed or entered and every day computed.
 - **On every record**: comments (public or work notes), history, in-app notifications,
   links between records, hybrid search (keywords + semantic, local `bge-m3` model).
 - **Navigation**: five workspaces instead of one long menu, a "Go to" palette (Ctrl K) that
@@ -423,7 +433,9 @@ their attention, ranked by severity. **Assisted ticket triage, assisted CMDB, MC
   TypeScript, AGPLv3) in its own repository: Active Directory sign-in, session kept in the
   device's secure storage, recent incidents read-only; incident handling, push notifications
   and offline mode are on its roadmap.
-- **Roadmap**: the mobile app; every specified rule is implemented.
+- **Roadmap**: assisted drafting (on-demand drafts of a knowledge article or a major-incident
+  review, facts checked against the sources, a person reviews and decides), then the mobile
+  app; every specified rule is implemented except those of assisted drafting.
 - **Stack**: ASP.NET Core 10 (LTS), EF Core, PostgreSQL 16, React 19 + Vite, Docker Compose.
 - **Try it**: `docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d`,
   then sign in at http://localhost as `demo.admin` / `Demo-Admin-2026` (a demo directory

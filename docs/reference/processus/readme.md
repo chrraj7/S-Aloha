@@ -38,7 +38,7 @@
 | [Rédaction assistée](../redaction-assistee.md) | RED | 0 | 0 | 0 | 14 |
 | **Total** | | **472** | **0** | **0** | **14** |
 
-*Comptes au 2026-12-05 (main `4f880e5`), sur les tableaux de règles (hors indicateurs du § 8
+*Comptes au 2026-12-07 (main `9937f49`), sur les tableaux de règles (hors indicateurs du § 8
 des pratiques ; les règles REP du [reporting](../reporting.md) qui les affichent sont comptées).
 Les règles de la console d'administration (ADM, 20) et de la navigation en espaces (NAV, 9,
 [ADR-0027](../../decisions/adr-0027-navigation-en-espaces.md)) y sont comptées depuis le 2026-12-05 ; elles
