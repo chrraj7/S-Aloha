@@ -58,7 +58,8 @@ public class AdminHealthAuditTests(ApiFixture api)
         var export = await admin.GetAsync($"/api/admin/audit/export?reference={reference}");
         Assert.Equal("text/csv", export.Content.Headers.ContentType!.MediaType);
         var csv = await export.Content.ReadAsStringAsync();
-        Assert.StartsWith("Date;Auteur;Type;Référence;Action", csv.TrimStart('﻿'));
+        // ORG-13 : la date est à l'heure de l'organisation, l'en-tête nomme son fuseau.
+        Assert.Matches(@"^Date \([A-Za-z_]+(/[A-Za-z_+\-]+)*\);Auteur;Type;Référence;Action", csv.TrimStart('﻿'));
         Assert.Contains(reference, csv);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("Manager", "chef.adm30").GetAsync("/api/admin/audit")).StatusCode);

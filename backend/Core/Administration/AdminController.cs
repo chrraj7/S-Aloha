@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -308,14 +309,15 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
             if (v.Length > 0 && "=+-@\t\r".Contains(v[0]) && !Regex.IsMatch(v, @"^[+-]?\d+([.,]\d+)?$")) v = "'" + v;
             return v.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? $"\"{v.Replace("\"", "\"\"")}\"" : v;
         }
-        var csv = new StringBuilder("Date;Auteur;Type;Référence;Action;Champ;Ancienne valeur;Nouvelle valeur;Motif;Origine\r\n");
+        // ORG-13 : l'heure de l'organisation, dont l'en-tête nomme le fuseau.
+        var csv = new StringBuilder($"Date ({clock.ZoneId});Auteur;Type;Référence;Action;Champ;Ancienne valeur;Nouvelle valeur;Motif;Origine\r\n");
         foreach (var a in rows)
             csv.Append(string.Join(';', new[]
             {
-                a.At.ToString("dd/MM/yyyy HH:mm:ss"), Cell(a.AuthorDisplayName), a.EntityType, Cell(a.Reference), Cell(a.Action),
+                clock.Local(a.At).ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture), Cell(a.AuthorDisplayName), a.EntityType, Cell(a.Reference), Cell(a.Action),
                 Cell(a.Field), Cell(a.OldValue), Cell(a.NewValue), Cell(a.Reason), Cell(a.Origin)
             })).Append("\r\n");
         return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(),
-            "text/csv; charset=utf-8", $"s-aloha-journal-{DateTime.UtcNow:yyyy-MM-dd}.csv");
+            "text/csv; charset=utf-8", $"s-aloha-journal-{clock.Today:yyyy-MM-dd}.csv");
     }
 }

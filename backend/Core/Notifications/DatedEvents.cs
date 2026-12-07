@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Data;
+using SAloha.Api.Core.Organisation;
 using SAloha.Api.Modules.ChangeEnablement;
 using SAloha.Api.Modules.IncidentManagement;
 using SAloha.Api.Modules.ProblemManagement;
@@ -14,14 +15,16 @@ namespace SAloha.Api.Core.Notifications;
 /// périodique. Chaque événement n'est notifié qu'une fois par enregistrement (son libellé
 /// porte l'échéance quand elle peut changer).
 /// </summary>
-public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail)
+public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, OrganisationClock clock)
 {
     private static string Day(DateTime d) => d.ToString("dd/MM/yyyy");
 
     public async Task<int> RunAsync(DateTime now)
     {
         notify.AsSystem = true;
-        var today = now.Date;
+        // ORG-12 : la date du jour de l'organisation, à minuit UTC comme les dates du calendrier.
+        var today = OrganisationClock.TodayIn(clock.Zone, now);
+        var startOfToday = OrganisationClock.StartOfDayIn(clock.Zone, today);
         // Déjà notifiés (événements de la tâche, auteur « système ») : un même événement ne se répète pas.
         var since = now.AddDays(-400);
         var done = (await db.Notifications.AsNoTracking().Where(n => n.Actor == "système" && n.CreatedAt >= since)
@@ -162,8 +165,10 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail)
         }
 
         // REQ-30 : demande en retard (le lendemain de l'échéance) → responsable et gestionnaires.
-        foreach (var r in await db.ServiceRequests.AsNoTracking()
-                     .Where(r => r.DueDate != null && r.DueDate < today && !ServiceRequest.Done.Contains(r.Status)).ToListAsync())
+        var latest = startOfToday > today ? startOfToday : today;
+        foreach (var r in (await db.ServiceRequests.AsNoTracking()
+                     .Where(r => r.DueDate != null && r.DueDate < latest && !ServiceRequest.Done.Contains(r.Status)).ToListAsync())
+                 .Where(r => r.IsOverdue(today, startOfToday)))
         {
             var ev = $"Demande en retard (échéance : {Day(r.DueDate!.Value)})";
             if (!Fresh("request", r.Id, ev)) continue;

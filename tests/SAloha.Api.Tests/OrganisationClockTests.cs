@@ -1,5 +1,6 @@
 using SAloha.Api.Core.Itil;
 using SAloha.Api.Core.Organisation;
+using SAloha.Api.Modules.ServiceRequestManagement;
 
 namespace SAloha.Api.Tests;
 
@@ -79,5 +80,23 @@ public class OrganisationClockTests
         // Un fuseau propre au service l'emporte toujours.
         var (own, _) = ServiceCalendar.Parse("1,2,3,4,5", "08:00", "18:00", "", "Pacific/Tahiti", Paris);
         Assert.Equal(Utc(2026, 12, 7, 19), own!.Add(Utc(2026, 12, 7, 18), TimeSpan.FromHours(1)));
+    }
+
+    [Fact]
+    public void ORG_11_une_echeance_de_demande_saisie_au_jour_court_jusqu_a_minuit_heure_de_l_organisation()
+    {
+        bool Overdue(TimeZoneInfo zone, DateTime due, DateTime now)
+        {
+            var today = OrganisationClock.TodayIn(zone, now);
+            return new ServiceRequest { Status = "En cours", DueDate = due }.IsOverdue(today, OrganisationClock.StartOfDayIn(zone, today));
+        }
+        // Jour saisi (minuit UTC) : à l'ouest, pas de retard le jour même ; à l'est, pas de retard avant le lendemain.
+        Assert.False(Overdue(Papeete, Utc(2026, 12, 7), Utc(2026, 12, 8, 9, 59)));   // 7 décembre, 23 h 59 à Papeete
+        Assert.True(Overdue(Papeete, Utc(2026, 12, 7), Utc(2026, 12, 8, 10)));
+        Assert.False(Overdue(Noumea, Utc(2026, 12, 7), Utc(2026, 12, 7, 12, 59)));   // 7 décembre, 23 h 59 à Nouméa
+        Assert.True(Overdue(Noumea, Utc(2026, 12, 7), Utc(2026, 12, 7, 13)));
+        // Instant calculé (délai du modèle) : 7 décembre, 19 h à Papeete ; en retard à partir du 8, minuit à Papeete.
+        Assert.False(Overdue(Papeete, Utc(2026, 12, 8, 5), Utc(2026, 12, 8, 9, 59)));
+        Assert.True(Overdue(Papeete, Utc(2026, 12, 8, 5), Utc(2026, 12, 8, 10)));
     }
 }

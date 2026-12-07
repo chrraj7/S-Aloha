@@ -12,7 +12,7 @@ namespace SAloha.Api.Modules.ServiceRequestManagement;
 [Route("api/requests")]
 public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisation.OrganisationClock clock) : RecordController<ServiceRequest, ServiceRequestDto, ServiceRequestView>(db)
 {
-    protected override ServiceRequestView View(ServiceRequest e) => ServiceRequestView.From(e, clock.StartOfDayUtc(clock.Today));
+    protected override ServiceRequestView View(ServiceRequest e) => ServiceRequestView.From(e, clock.Today, clock.StartOfDayUtc(clock.Today));
     protected override string Code => "REQ";
     protected override string LinkType => "request";
     protected override string[] Statuses => ServiceRequest.Statuses;

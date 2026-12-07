@@ -242,10 +242,13 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 .Select(a => new Item("article", a.Id, a.Reference, a.Title, "Archivage demandé")).ToListAsync());
 
             // REQ-30 : demandes en retard (le lendemain de l'échéance).
-            var overdueRequests = await db.ServiceRequests.AsNoTracking()
-                .Where(r => r.DueDate != null && r.DueDate < startOfToday && !ServiceRequest.Done.Contains(r.Status) && (all || managed.Contains(r.PerimeterId)))
-                .OrderBy(r => r.DueDate)
-                .Select(r => new Item("request", r.Id, r.Reference, r.Title, r.Status)).ToListAsync();
+            // Un jour saisi se compare à la date du jour, un instant calculé à minuit de l'organisation (ORG-11, ORG-12).
+            var latest = startOfToday > today ? startOfToday : today;
+            var overdueRequests = (await db.ServiceRequests.AsNoTracking()
+                    .Where(r => r.DueDate != null && r.DueDate < latest && !ServiceRequest.Done.Contains(r.Status) && (all || managed.Contains(r.PerimeterId)))
+                    .OrderBy(r => r.DueDate).ToListAsync())
+                .Where(r => r.IsOverdue(today, startOfToday))
+                .Select(r => new Item("request", r.Id, r.Reference, r.Title, r.Status)).ToList();
 
             // CHG-27 : modèles standard suspendus après un échec, à revoir (le changement en échec y mène).
             var suspended = await db.StandardChangeModels.AsNoTracking().Where(m => m.SuspendedAt != null && m.SuspendedByChangeId != null)

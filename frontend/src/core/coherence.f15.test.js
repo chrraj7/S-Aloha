@@ -19,7 +19,12 @@ it('constat 91 : aucun style en ligne ne passe par l’alias historique --navy',
 
 it('constat 93 : une date affichée passe par core/fields, jamais par toLocaleDateString en ligne', () => {
   // `exportCsv.js` écrit les dates du fichier exporté, au format qu'Excel relit.
-  expect(offending(/toLocale(Date|Time)String\(/, ['core/fields.js', 'core/pages/reporting/exportCsv.js'])).toEqual([])
+  expect(offending(/toLocale(Date|Time)String\(/, ['core/fields.js'])).toEqual([])
+})
+
+it('ORG-12, ORG-14 : ni jour en UTC ni heure du poste hors de core/fields (le fuseau de l’organisation y vit)', () => {
+  expect(offending(/new Date\(\)\.toISOString\(\)\.slice\(0, 10\)/)).toEqual([])
+  expect(offending(/\.(getHours|getDate|getDay|getMonth|getFullYear|getMinutes)\(\)|\.setHours\(|toDateString\(/)).toEqual([])
 })
 
 it('constat 87 : aucun badge de statut tiré de son libellé', () => {

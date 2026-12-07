@@ -53,10 +53,15 @@ public class ServiceRequest : Record, IServiceBound
 
     /// <summary>
     /// REQ-30 : en retard le lendemain de l'échéance, tant qu'elle n'est ni satisfaite, ni close, ni rejetée, ni annulée.
-    /// L'échéance est un instant (délai du SLA) : <paramref name="startOfToday"/> est minuit du jour, heure de
-    /// l'organisation, en UTC (ORG-12).
+    /// L'échéance calculée par le délai du modèle est un instant, comparé à <paramref name="startOfToday"/> (minuit du jour,
+    /// heure de l'organisation, en UTC) ; un jour saisi au formulaire est rangé à minuit UTC comme toute date du calendrier
+    /// et se compare à <paramref name="today"/>, la date du jour de l'organisation (ORG-11, ORG-12).
     /// </summary>
-    public bool IsOverdue(DateTime startOfToday) => DueDate is { } due && due < startOfToday && !Done.Contains(Status);
+    public bool IsOverdue(DateTime today, DateTime startOfToday) =>
+        DueDate is { } due && !Done.Contains(Status) && (IsDay(due) ? due < today : due < startOfToday);
+
+    /// <summary>Une échéance saisie au jour (minuit UTC), et non calculée.</summary>
+    public static bool IsDay(DateTime due) => due.TimeOfDay == TimeSpan.Zero;
 }
 
 public record ServiceRequestDto(string Title, string? Description, string? Status,

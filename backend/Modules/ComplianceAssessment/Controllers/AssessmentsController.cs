@@ -4,6 +4,7 @@ using SAloha.Api.Core.Data;
 using SAloha.Api.Core.Links;
 using SAloha.Api.Core.Records;
 using SAloha.Api.Core.Notifications;
+using SAloha.Api.Core.Organisation;
 using SAloha.Api.Modules.ContinualImprovement;
 
 namespace SAloha.Api.Modules.ComplianceAssessment;
@@ -430,7 +431,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         if (!DiscoveryEvidence.Eligible(requirement.Theme))
             return BadRequest(new { message = "L'état de la découverte se joint aux exigences de recensement, de cartographie et de maintien en condition." });
 
-        var snapshot = await DiscoveryEvidence.ComputeAsync(Db, e.PerimeterId, DateTime.UtcNow);
+        var snapshot = await DiscoveryEvidence.ComputeAsync(Db, e.PerimeterId, DateTime.UtcNow, await OrganisationClock.ZoneAsync(Db));
         var evidence = await Db.AssessmentEvidences.FirstOrDefaultAsync(x => x.AssessmentId == id && x.RequirementId == requirementId
                                                                            && x.TargetType == DiscoveryEvidence.Type);
         if (evidence is null)
