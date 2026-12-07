@@ -31,19 +31,17 @@ Que chacun reconnaisse l'outil de son organisation, et que « aujourd'hui », «
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| ORG-10 | **Fuseau de l'organisation** : un nom IANA connu du système (400 sinon). À la mise à niveau : `Discovery:TimeZone` s'il est réglé, sinon `Europe/Paris`. Un fuseau devenu introuvable met la page Santé en « Dégradé » avec le motif ; jamais de repli silencieux sur UTC | 🔜 | 3 |
-| ORG-11 | **Instants et dates du calendrier** : un instant (création, résolution, journal d'audit) est stocké en UTC ; une **date du calendrier** (échéance, date de revue, jour férié, dates de validité) n'a pas de fuseau : elle s'affiche telle que saisie, jamais convertie | 🔜 | 3 |
-| ORG-12 | **Aujourd'hui** : côté serveur, la date du jour, le lendemain d'une échéance (retard, [PRB-19](processus/gestion-des-problemes.md)), les bornes de jour, de semaine et de mois de la console et du reporting, l'année des références ([SOC-01](regles-metier.md)) et la date de revue par défaut ([KB-11](processus/gestion-des-connaissances.md)) se calculent dans le fuseau de l'organisation | 🔜 | 3 |
-| ORG-13 | **Affichage** : toute heure s'affiche dans le fuseau de l'organisation, pour tous les utilisateurs ; quand le fuseau du poste diffère, le décalage suit l'heure (« 09:12 UTC+1 »). Les exports CSV ([SOC-19](regles-metier.md)) donnent les heures dans ce fuseau et le nomment dans l'en-tête de la colonne | 🔜 | 3 |
-| ORG-14 | **Saisie** : un champ « date et heure » (formulaires, périodes de gel, prise de connaissance d'un incident) se lit dans le fuseau de l'organisation, quel que soit le poste, et le dit à côté du champ | 🔜 | 3 |
-| ORG-15 | **Services** : un service sans fuseau ([SLM-14](processus/gestion-des-niveaux-de-service.md)) compte ses SLA dans le fuseau de l'organisation, et non plus en UTC | 🔜 | 3 |
-| ORG-16 | **Calendrier ouvré par défaut** (jours, plage horaire, jours fériés) : il préremplit un nouveau service, sans effet sur les services existants | 🔜 | 3 |
-| ORG-17 | **Découverte** : les fenêtres de scan ([CFG-46](processus/gestion-de-la-configuration.md)) suivent le fuseau de l'organisation ; `Discovery:TimeZone` ne sert plus qu'à la valeur initiale (ORG-10) | 🔜 | 3 |
-| ORG-18 | **Résumé quotidien** ([SOC-22](regles-metier.md#8-notifications)) : envoyé une fois par jour à l'heure réglée (07:30 par défaut), dans le fuseau de l'organisation, avec les notifications reçues depuis le précédent | 🔜 | 3 |
+| ORG-10 | **Fuseau de l'organisation** : un nom IANA connu du système (400 sinon). À la mise à niveau : `Discovery:TimeZone` s'il est réglé, sinon `Europe/Paris`. Un fuseau devenu introuvable met la page Santé en « Dégradé » avec le motif ; jamais de repli silencieux sur UTC | ✅ (réglage, valeur initiale au démarrage si la ligne manque, nom IANA exigé : un nom Windows est refusé ; Santé : « Heure de l'organisation » ; l'image de l'API porte tzdata, vérifié le 2026-12-07) | 3 |
+| ORG-11 | **Instants et dates du calendrier** : un instant (création, résolution, journal d'audit) est stocké en UTC ; une **date du calendrier** (échéance, date de revue, jour férié, dates de validité) n'a pas de fuseau : elle s'affiche telle que saisie, jamais convertie | 🔜 (API faite : les dates du calendrier se comparent à la date du jour de l'organisation, sans conversion ; affichage à l'étape 1a-2) | 3 |
+| ORG-12 | **Aujourd'hui** : côté serveur, la date du jour, le lendemain d'une échéance (retard, [PRB-19](processus/gestion-des-problemes.md)), les bornes de jour, de semaine et de mois de la console et du reporting, l'année des références ([SOC-01](regles-metier.md)) et la date de revue par défaut ([KB-11](processus/gestion-des-connaissances.md)) se calculent dans le fuseau de l'organisation | ✅ (`OrganisationClock` : console, reporting, retards, échéances des demandes comparées à minuit de l'organisation, bornes du journal d'audit, regroupement par mois, année des références, revue par défaut) | 3 |
+| ORG-13 | **Affichage** : toute heure s'affiche dans le fuseau de l'organisation, pour tous les utilisateurs ; quand le fuseau du poste diffère, le décalage suit l'heure (« 09:12 UTC+1 »). Les exports CSV ([SOC-19](regles-metier.md)) donnent les heures dans ce fuseau et le nomment dans l'en-tête de la colonne | 🔜 (étape 1a-2) | 3 |
+| ORG-14 | **Saisie** : un champ « date et heure » (formulaires, périodes de gel, prise de connaissance d'un incident) se lit dans le fuseau de l'organisation, quel que soit le poste, et le dit à côté du champ | 🔜 (étape 1a-2) | 3 |
+| ORG-15 | **Services** : un service sans fuseau ([SLM-14](processus/gestion-des-niveaux-de-service.md)) compte ses SLA dans le fuseau de l'organisation, et non plus en UTC | ✅ (les échéances SLA se calculent à la création : un incident antérieur garde les siennes) | 3 |
+| ORG-16 | **Calendrier ouvré par défaut** (jours, plage horaire, jours fériés) : il préremplit un nouveau service, sans effet sur les services existants | 🔜 (API faite : `GET /api/organisation/calendar` ; préremplissage du formulaire à l'étape 1a-2) | 3 |
+| ORG-17 | **Découverte** : les fenêtres de scan ([CFG-46](processus/gestion-de-la-configuration.md)) suivent le fuseau de l'organisation ; `Discovery:TimeZone` ne sert plus qu'à la valeur initiale (ORG-10) | ✅ (fuseau relu à chaque passage du planificateur) | 3 |
+| ORG-18 | **Résumé quotidien** ([SOC-22](regles-metier.md#8-notifications)) : envoyé une fois par jour à l'heure réglée (07:30 par défaut), dans le fuseau de l'organisation, avec les notifications reçues depuis le précédent | ✅ (au premier relevé après l'heure réglée, 07:30 par défaut) | 3 |
 
 ## 3. Interface
-
-Toute vue tient dans l'écran de 1024×768 à 1920×1080 ; ce qui dépasse défile dans son cadre.
 
 | Endroit | Contenu | Statut |
 |---|---|---|
@@ -56,9 +54,10 @@ Toute vue tient dans l'écran de 1024×768 à 1920×1080 ; ce qui dépasse défi
 
 | Route | Policy | Rôle |
 |---|---|---|
-| `GET /api/organisation` | Aucune | Lecture publique (ORG-07) |
+| `GET /api/organisation` | Aucune | Lecture publique (ORG-07) ; à l'étape 1a : le fuseau seul (`timeZone`) |
+| `GET /api/organisation/calendar` | User | Calendrier ouvré par défaut et fuseau, pour le formulaire d'un nouveau service (ORG-16) |
 | `GET /api/organisation/logo?theme=clair\|sombre` | Aucune | Le logo (ORG-05), en cache avec son empreinte ; 404 sans logo |
-| `GET/PUT /api/admin/settings/organisation` | Admin | Identité et heure (ORG-01 à ORG-18) |
+| `GET/PUT /api/admin/settings/organisation` | Admin | Identité et heure (ORG-01 à ORG-18) ; à l'étape 1a : `timeZone`, `defaultWorkingDays`, `defaultOpeningTime`, `defaultClosingTime`, `defaultHolidays`, `digestTime` ; la lecture rend aussi `localNow` (l'heure de l'organisation) et `problem` (fuseau introuvable) ; 400 : fuseau inconnu ou non IANA, calendrier invalide (règles de SLM-14), heure du résumé hors `HH:mm` |
 | `PUT/DELETE /api/admin/settings/organisation/logo?theme=clair\|sombre` | Admin | Dépôt et retrait d'un logo (ORG-05) |
 
 ## 5. Hors de cette version

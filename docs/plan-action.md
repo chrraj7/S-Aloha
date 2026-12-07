@@ -18,7 +18,7 @@
 
 ## Prochaine séance
 
-*Mise à jour le 2026-12-07.* État : **456 règles ✅, 16 🔜** (organisation, lot 3, spécifiée le 2026-12-07, [§ F16](#organisation-f16)) ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
+*Mise à jour le 2026-12-07.* État : **461 règles ✅, 11 🔜** (organisation, lot 3, spécifiée le 2026-12-07, [§ F16](#organisation-f16) ; l'heure côté API faite le même jour) ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
 close : l'API de l'agent (CFG-58 à CFG-62) le 2026-12-05 (#509), la preuve NIS 2 de la découverte (NIS-25) le 2026-12-07 (#510),
 l'exécutable de l'agent (CFG-63) et sa distribution avec chaque release (CFG-64) le même jour ([agent d'inventaire](reference/agent-d-inventaire.md)). Le référentiel NIS 2 configurable (NIS-26 à NIS-28),
 décidé le 2026-12-05 à la place de F12 (dont les 15 règles sont retirées), est fait le même
@@ -422,7 +422,8 @@ identifiant légal, catégorie NIS 2 par défaut, contacts RSSI et DPO) plus tar
 | Étape | Contenu | Règles |
 |---|---|---|
 | 0 | Spécification (cette décision) | — |
-| **1a. Heure** (avant le lancement) | Réglage du fuseau, valeur initiale reprise de `Discovery:TimeZone` ; horloge de l'organisation à la place des calculs en UTC ; affichage et saisie des heures au fuseau de l'organisation, dates du calendrier jamais converties ; services sans fuseau ; découverte ; résumé quotidien à heure fixe ; exports CSV ; Santé si le fuseau est introuvable | ORG-10 à ORG-18 |
+| **1a-1. Heure, côté API** (fait le 2026-12-07, [#523](https://github.com/chrraj7/S-Aloha/pull/523)) | Réglage du fuseau, valeur initiale reprise de `Discovery:TimeZone` ; horloge de l'organisation à la place des calculs en UTC ; services sans fuseau ; découverte ; résumé quotidien à heure fixe ; Santé si le fuseau est introuvable | ORG-10, ORG-12, ORG-15, ORG-17, ORG-18 ✅ |
+| **1a-2. Heure, côté interface** (avant le lancement) | Affichage et saisie des heures au fuseau de l'organisation, dates du calendrier jamais converties ; page Administration › Organisation (carte Heure) ; calendrier par défaut d'un nouveau service ; exports CSV | ORG-11, ORG-13, ORG-14, ORG-16 |
 | 1b. Identité | Nom, nom court, logo clair et sombre, message de connexion, contact du support ; panneau, page de connexion, titre de l'onglet, objet et pied des courriels, pages d'erreur ; page Administration › Organisation avec aperçu | ORG-01 à ORG-07 |
 | 2. Identité réglementaire | Avec un besoin réel des évaluations NIS 2 ou des déclarations | à écrire |
 
@@ -432,9 +433,9 @@ identifiant légal, catégorie NIS 2 par défaut, contacts RSSI et DPO) plus tar
   passage d'UTC au fuseau de l'organisation pour les services sans fuseau (ORG-15) s'y annonce.
 - Tests à l'ouest et à l'est de Greenwich (Pacific/Tahiti, Pacific/Noumea), côté API par une
   horloge simulée, côté interface par un fuseau du poste différent de celui de l'organisation.
-- À vérifier en 1a : la base des fuseaux (tzdata) dans l'image de l'API, faute de quoi la
-  découverte retombe aujourd'hui sur UTC sans le dire ; si les échéances SLA déjà calculées sont
-  stockées, ORG-15 ne vaut que pour les incidents créés après la mise à niveau.
+- Vérifié en 1a-1 : l'image de l'API (`aspnet:10.0`, Ubuntu 24.04) porte tzdata ; les échéances SLA
+  sont calculées à la création et gardées, donc ORG-15 ne vaut que pour les incidents créés après
+  la mise à niveau (le journal des versions le dit).
 - La pile de démonstration ne règle pas de nom d'organisation pour les captures de décembre ;
   une capture dédiée à Administration › Organisation suit l'étape 1b.
 
