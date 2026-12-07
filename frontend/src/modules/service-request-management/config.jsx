@@ -1,5 +1,5 @@
 import { api } from '../../api'
-import { titleField, descriptionField, ownerField, dateFr, dateTimeFr } from '../../core/fields'
+import { titleField, descriptionField, ownerField, dateTimeFr, dueDateFr } from '../../core/fields'
 
 // Gestion des demandes de service (ITIL) : traiter les demandes prédéfinies
 // initiées par les utilisateurs, de façon efficace et conviviale.
@@ -19,7 +19,8 @@ export const requestConfig = {
     { key: 'requestedItem', label: 'Objet demandé', placeholder: 'Repris du modèle s\'il est vide ; sinon : accès VPN, poste portable…' },
     { key: 'requestedFor', nameKey: 'requestedForDisplayName', label: 'Bénéficiaire', type: 'person' },
     // REQ-22 : calculée depuis le modèle à l'approbation ; ensuite, un gestionnaire seulement la modifie.
-    { key: 'dueDate', label: 'Échéance', type: 'date' },
+    // Un instant ou un jour saisi : lu par `dueDateFr` (ORG-11).
+    { key: 'dueDate', label: 'Échéance', type: 'date', format: dueDateFr },
     // REQ-06 : la prise en charge exige un responsable.
     { ...ownerField('Traitée par'), requiredIn: ['En cours'] },
     descriptionField('Précisions'),
@@ -35,10 +36,10 @@ export const requestConfig = {
     { h: 'Objet demandé', v: r => r.requestedItem },
     { h: 'Bénéficiaire', v: r => r.requestedForDisplayName || '—' },
     // REQ-30 : en retard le lendemain de l'échéance.
-    { h: 'Échéance', v: r => <span style={r.overdue ? { color: 'var(--danger)', fontWeight: 700 } : {}}>{dateFr(r.dueDate)}{r.overdue && ' ⚠'}</span> },
+    { h: 'Échéance', v: r => <span style={r.overdue ? { color: 'var(--danger)', fontWeight: 700 } : {}}>{dueDateFr(r.dueDate)}{r.overdue && ' ⚠'}</span> },
   ],
   meta: r => [r.approvedAt && `Approuvée par ${r.approvedBy} le ${dateTimeFr(r.approvedAt)}`,
-    r.overdue && `En retard : échéance du ${dateFr(r.dueDate)} dépassée`,
+    r.overdue && `En retard : échéance du ${dueDateFr(r.dueDate)} dépassée`,
     r.contestReason && `Contestée : ${r.contestReason}`, r.cancelReason && `Annulée — ${r.cancelReason}`,
     r.autoClosed && 'Close automatiquement, sans contestation dans les 5 jours ouvrés',
     r.satisfactionScore && `Satisfaction : ${r.satisfactionScore}/5${r.satisfactionComment ? ` — ${r.satisfactionComment}` : ''}`],

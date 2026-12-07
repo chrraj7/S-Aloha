@@ -5,7 +5,7 @@ import RecordForm from '../../../core/components/RecordForm'
 import { COMPONENTS, componentsOf, projectConfig } from '../config'
 import useIsLead from '../rights'
 import Notice from '../../../core/components/Notice'
-import { dateFr } from '../../../core/fields'
+import { calendarFr } from '../../../core/fields'
 
 /** Corps complet du projet, avec des changements : l'API remplace l'enregistrement. */
 export const projectDto = (r, patch = {}) => ({
@@ -40,7 +40,7 @@ export default function Overview({ project, onChanged }) {
             <div className="kpi"><div className="l">Coût</div><span className={'badge t-' + TOLERANCE_TONE[s.tolerances.cost]}>{s.tolerances.cost}</span></div>
             {/* PRJ-22 : date de fin prévue et sa position par rapport à la tolérance de délai. */}
             {s.forecast && <div className="kpi" title={s.forecast.basis}>
-              <div className="n">{dateFr(s.forecast.date)}</div>
+              <div className="n">{calendarFr(s.forecast.date)}</div>
               <div className="l">Fin prévue ({s.forecast.method.toLowerCase()}){' '}
                 {s.forecast.date && <span className={'badge t-' + TOLERANCE_TONE[s.forecast.tolerance]}>{s.forecast.tolerance}</span>}</div></div>}
             {(comps.includes('phases') || comps.includes('stages')) &&

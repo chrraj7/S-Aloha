@@ -142,4 +142,45 @@ public class OrganisationTests(ApiFixture api) : IAsyncLifetime
         clock.Now = new DateTime(2026, 12, 8, 10, 0, 0, DateTimeKind.Utc);
         Assert.True(await Overdue());
     }
+
+    [Fact]
+    public async Task ORG_11_a_Papeete_une_demande_echue_un_jour_saisi_n_est_en_retard_que_le_lendemain()
+    {
+        // L'échéance saisie au formulaire est un jour, rangé à minuit UTC : le 7 décembre court jusqu'à minuit à Papeete.
+        var clock = new FixedClock { Now = new DateTime(2026, 12, 8, 0, 0, 0, DateTimeKind.Utc) };   // 7 décembre, 14 h à Papeete
+        await using var factory = At(clock);
+        var admin = As(factory, "papeete.org", "Admin");
+        await Json(await admin.PutAsJsonAsync("/api/admin/settings/organisation", Settings("Pacific/Tahiti")));
+        var request = await Json(await admin.PostAsJsonAsync("/api/requests", new
+        {
+            title = "Poste du nouvel arrivant de Papeete", requestedItem = "Poste portable", status = (string?)null,
+            dueDate = new DateTime(2026, 12, 7, 0, 0, 0, DateTimeKind.Utc),
+        }));
+        var id = request.GetProperty("id").GetInt32();
+        async Task<bool> Overdue() => (await Json(await admin.GetAsync($"/api/requests/{id}"))).GetProperty("overdue").GetBoolean();
+
+        Assert.False(await Overdue());
+        clock.Now = new DateTime(2026, 12, 8, 9, 59, 0, DateTimeKind.Utc);   // 23 h 59 le 7 à Papeete
+        Assert.False(await Overdue());
+        clock.Now = new DateTime(2026, 12, 8, 10, 0, 0, DateTimeKind.Utc);   // minuit le 8 à Papeete
+        Assert.True(await Overdue());
+    }
+
+    [Fact]
+    public async Task ORG_13_l_export_du_journal_donne_l_heure_de_l_organisation_et_nomme_son_fuseau()
+    {
+        var admin = api.Client();
+        await Json(await admin.PutAsJsonAsync("/api/admin/settings/organisation", Settings("Pacific/Noumea")));
+        var entry = (await Json(await admin.GetAsync("/api/admin/audit?type=parametre"))).GetProperty("items").EnumerateArray()
+            .First(e => e.GetProperty("field").GetString() == "timeZone" && e.GetProperty("newValue").GetString() == "Pacific/Noumea");
+        var at = entry.GetProperty("at").GetDateTime().ToUniversalTime();
+        var local = TimeZoneInfo.ConvertTimeFromUtc(at, TimeZoneInfo.FindSystemTimeZoneById("Pacific/Noumea"));
+
+        var res = await admin.GetAsync("/api/admin/audit/export?type=parametre");
+        Assert.True(res.IsSuccessStatusCode);
+        var lines = (await res.Content.ReadAsStringAsync()).TrimStart('\uFEFF').Split("\r\n");
+        Assert.StartsWith("Date (Pacific/Noumea);Auteur;", lines[0]);
+        Assert.Contains(lines, l => l.StartsWith(local.ToString("dd/MM/yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture))
+                                    && l.Contains(";timeZone;") && l.Contains(";Pacific/Noumea;"));
+    }
 }

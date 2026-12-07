@@ -20,7 +20,7 @@
 | Administration | Périmètres | Admin | [PER-01 à PER-12](perimetres.md) | ✅ |
 | Administration | Index de recherche | Admin | [RAG-08](recherche.md) | ✅ |
 | Administration | Messagerie et stockage | Admin | ADM-60 à ADM-63 | ✅ |
-| Administration | Organisation (identité, heure) | Admin | [ORG-01 à ORG-18](organisation.md) | ✅ (API de l'heure) / 🔜 (page, identité) |
+| Administration | Organisation (identité, heure) | Admin | [ORG-01 à ORG-18](organisation.md) | ✅ (heure : API et page, carte Heure) / 🔜 (identité) |
 | Administration | Fonctionnalités optionnelles (tri assisté des tickets, CMDB assistée, serveur MCP, modèle de langage) | Admin | [OPT-01 à OPT-28](fonctionnalites-optionnelles.md), [TRI-10, TRI-13](tri-assiste-des-tickets.md), [CMA-10, CMA-12](cmdb-assistee.md), [MCP-03](serveur-mcp.md) | ✅ activation, conteneurs, dépendances (OPT-01 à OPT-08), modèle de langage (OPT-20 à OPT-28), réglages du tri (TRI-10, TRI-13) ; 🔜 réglages de la CMDB assistée (CMA-10, CMA-12) et du serveur MCP (MCP-03) |
 | Paramétrage | Catégories (incidents, problèmes) | Manager, Admin | ADM-50 à ADM-53 | ✅ |
 
@@ -45,7 +45,7 @@
 | ID | Règle | Statut |
 |---|---|---|
 | ADM-30 | **Journal global** ([SOC-20](regles-metier.md#9-traçabilité-commentaires-administration)) : toutes pratiques, du plus récent au plus ancien, filtrable par auteur, type d'enregistrement (pratique), action, référence et période (30 derniers jours par défaut) ; pages de 100 lignes ; chaque ligne mène à la fiche | ✅ |
-| ADM-31 | **Export CSV** des lignes filtrées (séparateur « ; », BOM UTF-8, comme [REP-08](reporting.md)), 10 000 lignes au plus ; une valeur texte qui commence par `=`, `+`, `-`, `@`, une tabulation ou un retour chariot est précédée d'une apostrophe, pour que le tableur la lise comme du texte | ✅ |
+| ADM-31 | **Export CSV** des lignes filtrées (séparateur « ; », BOM UTF-8, comme [REP-08](reporting.md)), 10 000 lignes au plus ; une valeur texte qui commence par `=`, `+`, `-`, `@`, une tabulation ou un retour chariot est précédée d'une apostrophe, pour que le tableur la lise comme du texte ; la date est à l'heure de l'organisation, dont l'en-tête nomme le fuseau (« Date (Europe/Paris) », [ORG-13](organisation.md)) | ✅ |
 
 ## 5. Nettoyage des doublons
 

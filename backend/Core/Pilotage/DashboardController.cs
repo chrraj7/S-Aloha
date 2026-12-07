@@ -71,7 +71,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         var incidents = await Incidents(f);
         var open = incidents.Where(i => !Incident.Done.Contains(i.Status)).ToList();
         var problems = (await In(db.Problems.AsNoTracking()).ToListAsync()).Where(p => InService(p.AffectedService, f)).ToList();
-        var requestsOverdue = (await In(db.ServiceRequests.AsNoTracking()).ToListAsync()).Count(r => r.IsOverdue(clock.StartOfDayUtc(clock.Today)) && InService(r.AffectedService, f));
+        var requestsOverdue = (await In(db.ServiceRequests.AsNoTracking()).ToListAsync()).Count(r => r.IsOverdue(clock.Today, clock.StartOfDayUtc(clock.Today)) && InService(r.AffectedService, f));
         var changes = await In(db.Changes.AsNoTracking()).ToListAsync();
         var requests = await In(db.ServiceRequests.AsNoTracking()).Where(r => r.CreatedAt >= f.From && r.CreatedAt < f.To).ToListAsync();
         var projects = await In(db.Projects.AsNoTracking()).Where(p => OpenProjects.Contains(p.Status)).ToListAsync();
@@ -94,9 +94,10 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
 
         // REP-02 : taux de résolution dans le SLA (INC-21), sur la période.
         var resolvedWithDue = incidents.Where(i => i.ResolvedAt >= f.From && i.ResolvedAt < f.To && i.ResolutionDueAt != null).ToList();
-        // Semaine calendaire courante, du lundi au dimanche (UTC).
-        var monday = now.Date.AddDays(-(((int)now.DayOfWeek + 6) % 7));
-        var thisWeek = changes.Count(c => c.PlannedStart >= monday && c.PlannedStart < monday.AddDays(7) && c.Status != "Rejeté");
+        // Semaine calendaire courante de l'organisation, du lundi au dimanche (ORG-12).
+        var monday = clock.Today.AddDays(-(((int)clock.Today.DayOfWeek + 6) % 7));
+        var (weekStart, weekEnd) = (clock.StartOfDayUtc(monday), clock.StartOfDayUtc(monday.AddDays(7)));
+        var thisWeek = changes.Count(c => c.PlannedStart >= weekStart && c.PlannedStart < weekEnd && c.Status != "Rejeté");
         var atRisk = projects.Select(p => new { p, t = Tolerance(p) })
             .Where(x => x.t.Time != "Dans la cible" && x.t.Time != "Sans objet" || x.t.Cost != "Dans la cible" && x.t.Cost != "Sans objet")
             .Select(x => new { x.p.Id, x.p.Reference, x.p.Title, x.t.Time, x.t.Cost }).ToList();
@@ -123,7 +124,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         });
 
         var rcaPending = await RcaPendingCount(problems);
-        var slaToReview = await In(db.Agreements).CountAsync(a => a.Status == "En vigueur" && a.ReviewDate < now.Date);
+        var slaToReview = await In(db.Agreements).CountAsync(a => a.Status == "En vigueur" && a.ReviewDate < clock.Today);
         var configuration = await ConfigurationBadgeAsync(perimeter);
         return Ok(new
         {
@@ -235,7 +236,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         var approved = all.Where(r => Period(r.ApprovedAt) && r.ApprovedBy != "Modèle pré-approuvé").ToList();
         var rejected = all.Where(r => r.Status == "Rejetée" && Period(r.UpdatedAt)).ToList();
         var rated = all.Where(r => Period(r.SatisfactionAt) && r.SatisfactionScore != null).ToList();
-        var overdue = all.Where(r => r.IsOverdue(clock.StartOfDayUtc(clock.Today))).ToList();
+        var overdue = all.Where(r => r.IsOverdue(clock.Today, clock.StartOfDayUtc(clock.Today))).ToList();
         return Ok(new
         {
             Kpis = new

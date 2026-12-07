@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Data;
+using SAloha.Api.Core.Organisation;
 using SAloha.Api.Modules.ServiceConfigurationManagement;
 using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
@@ -32,9 +33,9 @@ public static class DiscoveryEvidence
     /// (CFG-42), fins de support dépassées ou proches (CFG-47), dernier scan réussi par type, agents
     /// d'inventaire actifs et silencieux (CFG-62).
     /// </summary>
-    public static async Task<Snapshot> ComputeAsync(AppDbContext db, int perimeterId, DateTime now)
+    public static async Task<Snapshot> ComputeAsync(AppDbContext db, int perimeterId, DateTime now, TimeZoneInfo zone)
     {
-        var today = now.Date;
+        var today = OrganisationClock.TodayIn(zone, now);   // ORG-12 : les fins de support se comparent au jour de l'organisation
         var perimeter = await db.Perimeters.AsNoTracking().Where(p => p.Id == perimeterId).Select(p => p.Name).FirstOrDefaultAsync() ?? "";
         var cis = await db.ConfigurationItems.AsNoTracking().Where(c => c.PerimeterId == perimeterId && c.Status != "Retiré").ToListAsync();
         var rules = await db.EndOfLifeRules.AsNoTracking().ToListAsync();

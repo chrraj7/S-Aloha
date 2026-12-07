@@ -15,6 +15,15 @@ function NewRecord({ config, onCreated, initial }) {
   const [error, setError] = useState('')
   const perimeters = usePerimeters()
   const merge = patch => setF(prev => ({ ...prev, ...patch }))
+  // `createDefaults()` : valeurs proposées par l'API (calendrier ouvré de l'organisation pour un
+  // nouveau service, ORG-16) ; elles ne remplacent ni une saisie ni une valeur reçue dans l'adresse.
+  useEffect(() => {
+    let live = true
+    Promise.resolve().then(() => config.createDefaults?.()).then(d => {
+      if (live && d) setF(prev => ({ ...prev, ...Object.fromEntries(Object.entries(d).filter(([k, v]) => v != null && v !== '' && (prev[k] ?? '') === '')) }))
+    }).catch(() => {})
+    return () => { live = false }
+  }, [])   // eslint-disable-line react-hooks/exhaustive-deps
   // `createOptions(form)` : en-têtes propres à la pratique (suggestions du tri appliquées, TRI-09) ;
   // `afterCreate(record, form)` : suite propre à la pratique (rattacher l'incident à son parent, F15 3c).
   const submit = () => config.api.create({ ...toPayload(config.fields, f), status: f.status || null, perimeterId }, config.createOptions?.(f))

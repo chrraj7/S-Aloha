@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, getUser } from '../../../api'
-import { dateTimeFr, timeFr } from '../../../core/fields'
+import { dateTimeFr, timeFr, dayOf, todayIso, fromZonedInput, zoneLabel } from '../../../core/fields'
 import { nextDue } from '../../regulatory-notifications/config'
 import RecordDetail from '../../../core/components/RecordDetail'
 import SimilarCases from '../../../core/components/SimilarCases'
@@ -20,12 +20,8 @@ const TRIAGE = 'assisted-ticket-triage'
 const TRIAGED = ['Nouveau', 'En cours']
 const BASIS = { ci: 'reliés à un même CI', sens: 'aux descriptions proches' }
 
-/** « depuis 09:12 » le jour même, la date et l'heure sinon. */
-const since = d => {
-  const t = new Date(d)
-  return t.toDateString() === new Date().toDateString()
-    ? timeFr(t) : dateTimeFr(d)
-}
+/** « depuis 09:12 » le jour même (jour de l'organisation, ORG-12), la date et l'heure sinon. */
+const since = d => (dayOf(d) === todayIso() ? timeFr(d) : dateTimeFr(d))
 
 /**
  * TRI-07 : bandeau « Panne probable » des incidents liés d'un même périmètre. Il propose de rattacher l'incident
@@ -141,7 +137,7 @@ export function Regulatory({ incident, config, reload }) {
   const qualify = () => api.incidents.qualify(incident.id, {
     nis2Important: f.nis2Important === 'true', nis2Reason: f.nis2Reason || null,
     personalDataBreach: f.personalDataBreach === 'true', personalDataBreachReason: f.personalDataBreachReason || null,
-    awareAt: f.awareAt ? new Date(f.awareAt).toISOString() : null,
+    awareAt: f.awareAt ? fromZonedInput(f.awareAt) : null,   // ORG-14
   }).then(res => {
     setMsg({ ok: true, text: (res.created.length ? `Déclaration(s) créée(s) : ${res.created.join(', ')}.` : 'Qualification enregistrée, aucune déclaration requise.')
       + (res.proposeMajor ? ' Incident important au sens de NIS 2 : à déclarer incident majeur.' : '') })
@@ -181,7 +177,7 @@ export function Regulatory({ incident, config, reload }) {
             <input id={fid + '-4'} value={f.personalDataBreachReason} onChange={e => set({ personalDataBreachReason: e.target.value })} placeholder="Ex. : aucune donnée personnelle concernée" /></div>
           <div className="field"><label htmlFor={fid + '-5'}>Prise de connaissance</label>
             <input id={fid + '-5'} type="datetime-local" value={f.awareAt} onChange={e => set({ awareAt: e.target.value })} aria-label="Prise de connaissance" />
-            <small className="field-hint">Point de départ des délais ; par défaut, la déclaration de l’incident.</small></div>
+            <small className="field-hint">{zoneLabel().replace(/^h/, 'H')}. Point de départ des délais ; par défaut, la déclaration de l’incident.</small></div>
         </div>)}
       {isManager && !incident.qualifiedAt && <button className="btn" onClick={qualify} disabled={!ready}>Qualifier</button>}
       {isManager && config && incident.nis2Important && !incident.isMajor && (

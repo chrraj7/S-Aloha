@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useUnsavedGuard } from '../unsavedGuard'
-import { dateFr, dateTimeFr } from '../fields'
+import { dateTimeFr, calendarFr } from '../fields'
 import RecordForm, { applies, toForm } from './RecordForm'
 import { saveFields } from './RecordActions'
 import { confirmAction } from './ConfirmDialog'
@@ -40,7 +40,9 @@ export function display(fd, record) {
   if (fd.type === 'checkbox') return v ? (fd.checkboxLabel ?? 'Oui') : 'Non'
   if (v === null || v === undefined || v === '') return null
   if (fd.boolean) return v === true || v === 'true' ? 'Oui' : 'Non'
-  if (fd.type === 'date') return dateFr(v)
+  if (fd.format) return fd.format(v)
+  // ORG-11 : une date du calendrier n'est jamais convertie.
+  if (fd.type === 'date') return calendarFr(v)
   if (fd.type === 'datetime') return dateTimeFr(v)
   if (fd.type === 'select') {
     if (typeof fd.options === 'function') return String(v)

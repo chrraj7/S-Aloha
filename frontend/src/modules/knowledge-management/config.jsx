@@ -1,5 +1,5 @@
 import { api } from '../../api'
-import { titleField, descriptionField, ownerField, dateFr, dateTimeFr } from '../../core/fields'
+import { titleField, descriptionField, ownerField, dateFr, dateTimeFr, calendarFr } from '../../core/fields'
 
 export const ARTICLE_TYPES = ['Solution', 'Procédure', 'Erreur connue', 'FAQ']
 
@@ -33,7 +33,7 @@ export const knowledgeConfig = {
   columns: [
     { h: 'Type', v: r => r.articleType },
     { h: 'Mots-clés', v: r => r.keywords || '—' },
-    { h: 'Revue', v: r => dateFr(r.reviewDate) },
+    { h: 'Revue', v: r => calendarFr(r.reviewDate) },
   ],
   meta: r => [r.publishedAt && `Publié par ${r.publishedBy} le ${dateTimeFr(r.publishedAt)}`,
     r.lastReviewedAt && `Revu par ${r.lastReviewedBy} le ${dateFr(r.lastReviewedAt)}`],

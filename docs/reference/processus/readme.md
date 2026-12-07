@@ -34,8 +34,8 @@
 | [Tri assisté des tickets](../tri-assiste-des-tickets.md) | TRI | 15 | 0 | 0 | 0 |
 | [CMDB assistée](../cmdb-assistee.md) | CMA | 13 | 0 | 0 | 0 |
 | [Serveur MCP](../serveur-mcp.md) | MCP | 9 | 0 | 0 | 0 |
-| [Organisation](../organisation.md) | ORG | 5 | 0 | 0 | 11 |
-| **Total** | | **461** | **0** | **0** | **11** |
+| [Organisation](../organisation.md) | ORG | 9 | 0 | 0 | 7 |
+| **Total** | | **465** | **0** | **0** | **7** |
 
 *Comptes au 2026-12-05 (main `4f880e5`), sur les tableaux de règles (hors indicateurs du § 8
 des pratiques ; les règles REP du [reporting](../reporting.md) qui les affichent sont comptées).
@@ -60,7 +60,8 @@ de l'organisation seulement ([ADR-0026](../../decisions/adr-0026-agent-d-inventa
 même jour (#509) ; NIS-25, l'exécutable de l'agent (CFG-63) et sa distribution (CFG-64) sont faits le 2026-12-07 : toutes les règles spécifiées sont faites. Le même jour, les 16 règles de
 l'[organisation](../organisation.md) (ORG, identité et heure réglées par l'Admin,
 [ADR-0029](../../decisions/adr-0029-identite-et-heure-de-l-organisation.md), proposé) sont spécifiées, toutes en lot 3 ; ORG-10, ORG-12,
-ORG-15, ORG-17 et ORG-18 (l'heure de l'organisation côté API, étape 1a-1) sont faites le même jour.*
+ORG-15, ORG-17 et ORG-18 (l'heure de l'organisation côté API, étape 1a-1) sont faites le même jour, puis ORG-11, ORG-13,
+ORG-14 et ORG-16 (côté interface, étape 1a-2) : restent les sept règles de l'identité (ORG-01 à ORG-07, étape 1b).*
 
 ## Interface et navigation
 

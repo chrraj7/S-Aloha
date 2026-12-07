@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
-import { dayMonthFr } from '../../../core/fields'
+import { calendarDayMonthFr } from '../../../core/fields'
 
 const W = 640, H = 240, M = { top: 16, right: 56, bottom: 28, left: 36 }
-const day = dayMonthFr
+const day = calendarDayMonthFr
 /** Graduations rondes de l'axe des points (0, 5, 10…). */
 const ticks = (max) => {
   const step = max <= 10 ? 2 : max <= 25 ? 5 : max <= 50 ? 10 : Math.ceil(max / 5 / 10) * 10

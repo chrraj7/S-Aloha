@@ -85,6 +85,11 @@ const records = (path) => ({
 
 export const api = {
   audit: { list: (type, id) => request(`/audit?type=${type}&id=${id}`) },
+  // ORG-07 : lecture publique (le fuseau, à l'étape 1a) ; ORG-16 : calendrier ouvré proposé à un nouveau service.
+  organisation: {
+    get: () => request('/organisation', { quiet: true }),
+    calendar: () => request('/organisation/calendar')
+  },
   // OPT-04 : clés des fonctionnalités optionnelles activées.
   features: () => request('/features'),
   // TRI-02 : suggestions du tri assisté à la saisie d'un incident.
@@ -156,7 +161,10 @@ export const api = {
     languageModel: () => request('/admin/settings/language-model'),
     saveLanguageModel: (dto) => request('/admin/settings/language-model', { method: 'PUT', body: JSON.stringify(dto) }),
     testLanguageModel: () => request('/admin/settings/language-model/test', { method: 'POST' }),
-    languageModelUsage: (days = 30) => request(`/admin/settings/language-model/usage?days=${days}`)
+    languageModelUsage: (days = 30) => request(`/admin/settings/language-model/usage?days=${days}`),
+    // ORG-10, ORG-16, ORG-18 : Administration › Organisation, carte « Heure ».
+    organisation: () => request('/admin/settings/organisation'),
+    saveOrganisation: (dto) => request('/admin/settings/organisation', { method: 'PUT', body: JSON.stringify(dto) })
   },
   login: (username, password) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }), quiet: true }),

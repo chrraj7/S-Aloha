@@ -1,5 +1,5 @@
 import { api } from '../../api'
-import { titleField, descriptionField, ownerField, dateFr, dateTimeFr } from '../../core/fields'
+import { titleField, descriptionField, ownerField, dateTimeFr, calendarFr } from '../../core/fields'
 
 export const METHODS = ['Scrum', 'Kanban', 'Cycle en V', 'PRINCE2', 'Hybride']
 
@@ -60,7 +60,7 @@ export const projectConfig = {
   columns: [
     { h: 'Méthode', v: r => r.method },
     { h: 'Chef de projet', v: r => r.ownerDisplayName || '—' },
-    { h: 'Fin cible', v: r => dateFr(r.targetEndDate) },
+    { h: 'Fin cible', v: r => calendarFr(r.targetEndDate) },
   ],
   meta: r => [r.method, r.validatedAt && `Validé par ${r.validatedBy} le ${dateTimeFr(r.validatedAt)}`,
     r.budget !== null && r.budget !== undefined && `Budget ${money(r.budget)}`],

@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, getUser } from '../../../api'
-import { dateFr, dateTimeFr } from '../../../core/fields'
+import { dateFr, dateTimeFr, calendarFr, todayIso } from '../../../core/fields'
 import PerimeterSelect from '../../../core/components/PerimeterSelect'
 import usePerimeters, { perimeterName } from '../../../core/usePerimeters'
 import useManagesPerimeter from '../../../core/useManagesPerimeter'
@@ -355,7 +355,7 @@ function EndOfLife({ canEdit }) {
     .then(() => { setF({ product: '', endOfSupport: '', notes: '' }); setError(''); load() }).catch(e => setError(e.message))
   const remove = r => confirmAction({ title: `Retirer la fin de support de « ${r.product} » ?`, confirmLabel: 'Retirer' })
     .then(ok => ok && api.discovery.endOfLife.remove(r.id).then(load).catch(e => setError(e.message)))
-  const today = new Date().toISOString().slice(0, 10)
+  const today = todayIso()   // ORG-12 : le jour de l'organisation
   return (
     <>
       <p className="muted small" style={{ marginBottom: 12 }}>
@@ -379,7 +379,7 @@ function EndOfLife({ canEdit }) {
             {rules?.map(r => (
               <tr key={r.id}>
                 <td><b>{r.product}</b></td>
-                <td>{dateFr(r.endOfSupport)} {r.endOfSupport.slice(0, 10) < today && <span className="badge t-bad">Dépassée</span>}</td>
+                <td>{calendarFr(r.endOfSupport)} {r.endOfSupport.slice(0, 10) < today && <span className="badge t-bad">Dépassée</span>}</td>
                 <td className="small">{r.notes ?? '—'}</td>
                 <td className="row-actions">{canEdit && <button className="btn ghost small" onClick={() => remove(r)}>Retirer</button>}</td>
               </tr>))}
