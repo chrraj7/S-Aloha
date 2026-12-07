@@ -18,6 +18,7 @@ flowchart LR
     A -- "LDAP(S) 389/636" --> AD[["Active Directory<br/>on-prem"]]
     A -. "HTTP 11434, facultatif" .-> E["embeddings<br/>Ollama · bge-m3"]
     A -. "S3, facultatif" .-> G["garage<br/>pièces jointes"]
+    AG(["Agent d'inventaire<br/>postes Windows · Linux"]) -. "HTTPS sortant, /api/agent/, facultatif" .-> W
 ```
 
 Quatre containers de base, orchestrés par `docker-compose.yml` : **web** (nginx sert le build React et proxifie `/api/` vers l'API), **api** (ASP.NET Core 10), **db** (PostgreSQL 16 avec l'extension pgvector, [ADR-0022](../decisions/adr-0022-pgvector-similarite-dans-postgresql.md), volume persistant `pgdata`) et **embeddings** (Ollama, modèle `bge-m3`, réseau interne seulement), facultatif : sans lui, la recherche reste lexicale ([recherche](recherche.md), [ADR-0013](../decisions/adr-0013-recherche-hybride-service-embeddings-separe.md)). Trois autres ne démarrent qu'avec leur profil : **garage** (`pieces-jointes`, stockage compatible S3 des pièces jointes, [ADR-0020](../decisions/adr-0020-pieces-jointes-s3-et-smtp-configurables.md)), **features** (`fonctionnalites`, tri assisté et CMDB assistée, qui n'appelle que le port interne de l'API) et **mcp** (`mcp`, serveur MCP en lecture seule, relayé par nginx sur `/mcp`) ([fonctionnalités optionnelles](fonctionnalites-optionnelles.md)).
@@ -27,6 +28,12 @@ mobile [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) (iOS et Andro
 dépôt à part), qui demande le jeton à la connexion et l'envoie en `Authorization: Bearer`
 (§ 4). Le mobile ne porte aucune règle de gestion : l'API reste seule juge des sessions, des
 droits et des données.
+
+Hors des containers, l'**[agent d'inventaire](agent-d-inventaire.md)** (`agent/SAloha.Agent`,
+[ADR-0026](../decisions/adr-0026-agent-d-inventaire-nomade.md)) est un service installé sur
+les postes Windows et Linux de l'organisation : il s'enrôle par un jeton de périmètre, puis
+dépose l'inventaire du poste par `POST /api/agent/report`, en HTTPS sortant, sur le réseau de
+l'organisation ; le rapport entre au sas de staging comme les autres actifs découverts.
 
 ## 2. Stack
 
@@ -92,6 +99,11 @@ features/SAloha.Mcp/                  # conteneur mcp, serveur MCP en lecture se
 ├── PublicApi.cs                      # routes publiques de lecture de l'API, avec le jeton de l'utilisateur (MCP-02)
 ├── ReadTools.cs                      # les six outils (MCP-05) et leur ligne de journal (MCP-09)
 └── Shaper.cs                         # champs saisis sous « userEntered » (MCP-07), listes et textes coupés (MCP-08)
+
+agent/                                # agent d'inventaire (CFG-63, ADR-0026), installé sur les postes : voir agent-d-inventaire.md
+├── SAloha.Agent/                     # exécutable autonome : AgentWorker (service), AgentRunner (cycle), AgentApi (HTTPS), AgentConfig, IdentityStore, Schedule
+│   └── Inventory/                    # collecte : Inventory (nom, interfaces), LinuxInventory, WindowsInventory, Smbios
+└── install/                          # linux/ (install.sh, unité systemd, règle tmpfiles), windows/ (install.ps1)
 ```
 
 ### Socle commun des processus (`Core/Records`)
@@ -282,9 +294,10 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
 |---|---|---|
 | API (intégration) | `TESTCONTAINERS_RYUK_DISABLED=true dotnet test tests/SAloha.Api.Tests` | xUnit + `WebApplicationFactory` sur un PostgreSQL jetable (Testcontainers 4.17, image `pgvector/pgvector:0.8.7-pg18`) ; **Docker requis** |
 | Conteneur `features` | `dotnet test tests/SAloha.Features.Tests` | xUnit + `WebApplicationFactory` sur l'hôte (jeton du conteneur, contrôle de santé), règles du tri assisté en fonctions pures, et tri de bout en bout contre un port interne factice de l'API (fil d'événements, lectures, propositions) ; connecteur du modèle de langage contre un serveur d'inférence factice (pseudonymisation, schéma, essais, délai, une requête à la fois) ; analyse de la CMDB assistée de bout en bout contre une API et un modèle factices, sans base ; serveur MCP (dossier `Mcp/`) par le client du SDK contre une API publique factice (transport, origine, jeton, outils, marquage, limites, journal) |
+| Agent d'inventaire | `dotnet test tests/SAloha.Agent.Tests` | xUnit, sans réseau ni base : calendrier, configuration, identité, cycle contre une API simulée, certificat, lecture de l'inventaire ; son cycle contre la vraie API est dans les tests de l'API (`AgentEndToEndTests`) — [détail](agent-d-inventaire.md#8-construction-et-tests) |
 | Frontend | `cd frontend && npm test` | Vitest + Testing Library (jsdom) |
 
-- L'API, le conteneur `features` et leurs projets de tests ciblent **net10.0** (LTS) ; un seul SDK suffit, en local comme
+- L'API, le conteneur `features`, l'agent d'inventaire et leurs projets de tests ciblent **net10.0** (LTS) ; un seul SDK suffit, en local comme
   en CI.
 - Les jetons sont signés par la fixture (`ApiFixture`) avec la clé de configuration :
   l'Active Directory n'est pas sollicité.
@@ -309,7 +322,7 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
 ### Intégration continue
 
 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) rejoue ces contrôles à chaque
-push sur `main` et sur chaque pull request, en onze jobs : **API** (tests ci-dessus et
+push sur `main` et sur chaque pull request, en onze jobs : **API** (tests ci-dessus, agent d'inventaire compris, et
 `dotnet list package --vulnerable`, couverture publiée sans seuil), **Interface** (`npm ci`, tests, build,
 `npm audit` haut et critique par `scripts/check-audit-npm.py` : exception datée possible
 pour l'outillage de build et de test, jamais pour le paquet livré), **Documentation** (`scripts/check-docs.py`) et
