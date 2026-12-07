@@ -1,16 +1,41 @@
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { AgreementCompliance, AgreementReviews } from './AgreementDetail'
 
-const review = vi.fn(() => Promise.resolve({}))
-let role = 'Manager'
+const { review, state } = vi.hoisted(() => ({
+  review: vi.fn(() => Promise.resolve({})),
+  state: { role: 'Manager' },
+}))
 vi.mock('../../../api', () => ({
-  getUser: () => ({ username: 'lova.rabe', role }),
-  api: { agreements: { review: (...a) => review(...a), compliance: () => Promise.resolve({ complianceTarget: 90, months: [
-    { period: '2026-09', total: 3, onTime: 1, percent: 33.3, target: 90, met: false, byPriority: [{ priority: 'P4', total: 3, onTime: 1, percent: 33.3 }] },
-    { period: '2026-10', total: 0, onTime: 0, percent: null, target: 90, met: null, byPriority: [] }] }) },
-    perimeters: { mine: () => Promise.resolve([]) } }
+  getUser: () => ({ username: 'lova.rabe', role: state.role }),
+  api: {
+    agreements: {
+      review: (...a) => review(...a),
+      compliance: () => Promise.resolve({
+        complianceTarget: 90,
+        availabilityTarget: 99,
+        months: [
+          {
+            period: '2026-08', total: 4, onTime: 4, percent: 100, target: 90, met: true,
+            byPriority: [{ priority: 'P3', total: 4, onTime: 4, percent: 100 }],
+            availability: { percent: 99.5, met: true, downtimeHours: 0.5, majorIncidents: 0 },
+          },
+          {
+            period: '2026-09', total: 3, onTime: 1, percent: 33.3, target: 90, met: false,
+            byPriority: [{ priority: 'P4', total: 3, onTime: 1, percent: 33.3 }],
+            availability: { percent: 97.2, met: false, downtimeHours: 2.1, majorIncidents: 1 },
+          },
+          {
+            period: '2026-10', total: 0, onTime: 0, percent: null, target: 90, met: null,
+            byPriority: [],
+            availability: null,
+          },
+        ],
+      }),
+    },
+    perimeters: { mine: () => Promise.resolve([]) },
+  },
 }))
 vi.mock('../../../core/usePerimeters', () => ({ default: () => [] }))
 
@@ -20,7 +45,7 @@ const agreement = {
     findings: 'Délais P3 tenus à 92 %', decisions: '' }]
 }
 
-afterEach(() => { cleanup(); review.mockClear(); role = 'Manager' })
+afterEach(() => { cleanup(); review.mockClear(); state.role = 'Manager' })
 
 describe('Revues du SLA (SLM-22)', () => {
   it('affiche l\'historique et enregistre une revue', async () => {
@@ -34,18 +59,39 @@ describe('Revues du SLA (SLM-22)', () => {
   })
 
   it('un utilisateur voit les revues sans pouvoir en enregistrer', () => {
-    role = 'User'
+    state.role = 'User'
     render(<AgreementReviews agreement={agreement} onSaved={() => {}} />)
     expect(screen.getByText(/Délais P3 tenus à 92 %/)).toBeTruthy()
     expect(screen.queryByText('Enregistrer la revue')).toBeNull()
   })
 })
 
-describe('Respect du SLA (SLM-20)', () => {
-  it('affiche le respect mensuel et signale un mois sous la cible', async () => {
+describe('Respect du SLA (SLM-20, #501)', () => {
+  it('écrit « sous la cible » pour le respect et la disponibilité manqués, sans ⚠', async () => {
     render(<AgreementCompliance agreement={agreement} />)
     expect(await screen.findByText(/cible : 90 %/)).toBeTruthy()
-    expect(screen.getByText(/33,3 %/).textContent).toContain('⚠')
+
+    const below = screen.getByText(/33,3 %/).closest('tr')
+    expect(within(below).getAllByText('sous la cible')).toHaveLength(2)
+    expect(within(below).getByText(/97,2 %/)).toBeTruthy()
+    expect(below.textContent).not.toContain('⚠')
     expect(screen.getByText('P4 : 1/3')).toBeTruthy()
+  })
+
+  it('un mois tenu n\'affiche pas le badge d\'échec', async () => {
+    render(<AgreementCompliance agreement={agreement} />)
+    const ok = (await screen.findByText(/100 %/)).closest('tr')
+    expect(within(ok).queryByText('sous la cible')).toBeNull()
+    expect(ok.textContent).not.toContain('⚠')
+  })
+
+  it('une valeur manquante reste un tiret, sans badge', async () => {
+    render(<AgreementCompliance agreement={agreement} />)
+    await screen.findByText(/cible : 90 %/)
+    const unknown = screen.getByText('P4 : 1/3').closest('tbody')
+      .querySelectorAll('tr')[0]
+    // Le tableau est inversé : octobre (valeurs nulles) est en tête.
+    expect(within(unknown).getAllByText('—').length).toBeGreaterThanOrEqual(2)
+    expect(within(unknown).queryByText('sous la cible')).toBeNull()
   })
 })

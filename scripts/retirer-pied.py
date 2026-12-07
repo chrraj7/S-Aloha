@@ -7,7 +7,9 @@ séparateur « --- » qui la précède. Un commentaire d'issue ou de PR est supp
 republié propre, pour que l'ancien texte ne reste pas dans son historique ; une
 description de PR, une revue ou un commentaire de ligne est modifié.
 
-Sans motif, ou si le texte ne le contient pas, rien n'est fait.
+Sans motif, ou si le texte ne le contient pas, rien n'est fait. Seuls les textes du
+propriétaire du dépôt sont touchés : le texte d'un autre auteur (description de sa PR
+modifiée par le propriétaire, par exemple) reste tel quel (décision du 2026-12-07).
 """
 import json
 import os
@@ -54,6 +56,11 @@ def main():
         objet = donnees['comment']
     else:
         objet = donnees['pull_request']
+    auteur = (objet.get('user') or {}).get('login')
+    proprietaire = donnees['repository']['owner']['login']
+    if auteur != proprietaire:
+        print(f'Texte de {auteur}, pas du propriétaire : laissé tel quel.')
+        return
     texte = objet.get('body') or ''
     if motif not in texte:
         print('Aucun pied de page.')

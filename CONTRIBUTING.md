@@ -7,7 +7,7 @@ contribution est publiée sous la même licence. Chacun s'engage à respecter le
 > **EN:** Contributions are welcome in English or French. Every commit must be signed
 > off (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org/).
 > Pull requests from forks follow the same checks and are merged by rebase, so your signed
-> commits land in `main` as they are. A ⭐ on the repository helps other teams find S-Aloha.
+> commits land in `main` as they are, with their own trailers (co-authors included). A ⭐ on the repository helps other teams find S-Aloha.
 
 ## Par où commencer
 
@@ -112,10 +112,12 @@ effet observable le dit dans sa description : le mainteneur pose alors
 `preuve-non-requise`, puis relance le job **Preuve**, qui lit les étiquettes de la PR au
 moment où il tourne.
 
-Le job **Hygiène** refuse (contrôle exigé pour fusionner) tout trailer autre que
-`Signed-off-by` — ligne de co-auteur, lien de session d'un outil — et les termes réservés
-du projet (noms et adresses internes que le dépôt public ne doit pas contenir) :
-[`scripts/check-hygiene.py`](scripts/check-hygiene.py).
+Le job **Hygiène** (contrôle exigé pour fusionner) refuse les termes réservés du projet
+(noms et adresses internes que le dépôt public ne doit pas contenir) et, dans les commits
+du projet lui-même, tout trailer autre que `Signed-off-by` — ligne de co-auteur, lien de
+session d'un outil : [`scripts/check-hygiene.py`](scripts/check-hygiene.py). Une pull
+request venue d'un fork garde ses propres trailers, ligne de co-auteur comprise : seul le
+`Signed-off-by` de chaque commit y est exigé, par le job **DCO**.
 
 ## Soutenir sans coder
 
