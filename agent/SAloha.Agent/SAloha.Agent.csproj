@@ -3,7 +3,7 @@
   <!--
     Agent d'inventaire de S-Aloha (CFG-63, ADR-0026) : exécutable autonome, publié en fichier
     unique pour Windows x64 et Linux x64 :
-      dotnet publish agent/SAloha.Agent -c Release -r linux-x64 -p:Version=1.2.0
+      dotnet publish agent/SAloha.Agent -c Release -r linux-x64 -p:Version=X.Y.Z
     Sans identifiant d'exécution, le projet se construit et se teste comme une bibliothèque.
   -->
   <PropertyGroup>

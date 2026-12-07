@@ -168,8 +168,15 @@ sans rien envoyer : l'organisation vérifie elle-même ce qui part.
 **Prérequis** : un jeton d'enrôlement (Configuration › Découverte › Agents d'inventaire,
 gestionnaire du périmètre) et l'adresse HTTPS de S-Aloha joignable depuis le poste.
 
+> **Disponibilité** : l'agent et son API (CFG-58 à CFG-64) sont arrivés après la v1.1.0, et aucune
+> nouvelle version n'est prévue (décision du mainteneur du 2026-12-07). Ils sont sur `main` : l'API
+> dans les images `edge` ([exploitation § Versions et images](exploitation.md#versions-et-images)),
+> l'agent à construire depuis les sources ([§ 8](#8-construction-et-tests)). Une installation en v1.1.0
+> n'a pas les routes `/api/agent/…`. Les archives prêtes à télécharger viendront avec la prochaine
+> release.
+
 **Télécharger et vérifier** ([CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) :
-chaque [release](https://github.com/chrraj7/S-Aloha/releases) porte
+chaque [release](https://github.com/chrraj7/S-Aloha/releases) publiée depuis CFG-64 porte
 `saloha-agent-<version>-linux-x64.tar.gz` (binaire, `install.sh`, unité systemd, règle
 tmpfiles), `saloha-agent-<version>-win-x64.zip` (`saloha-agent.exe`, `install.ps1`), chacun
 avec la licence et un README, et `SHA256SUMS`. Prendre la version de l'agent égale à celle de
@@ -177,7 +184,7 @@ S-Aloha : la console signale un agent plus ancien (CFG-62).
 
 ```bash
 sha256sum -c SHA256SUMS --ignore-missing
-gh attestation verify saloha-agent-1.2.0-linux-x64.tar.gz --repo chrraj7/S-Aloha
+gh attestation verify saloha-agent-X.Y.Z-linux-x64.tar.gz --repo chrraj7/S-Aloha
 ```
 
 L'attestation de provenance prouve que l'archive sort de ce dépôt, du workflow
@@ -256,8 +263,8 @@ S-Aloha.
 ## 8. Construction et tests
 
 ```bash
-bash scripts/publier-agent.sh v1.2.0 publication     # les deux archives et SHA256SUMS
-dotnet publish agent/SAloha.Agent -c Release -r linux-x64 -p:Version=1.2.0 -o publication/linux   # le binaire seul
+bash scripts/publier-agent.sh vX.Y.Z publication     # les deux archives et SHA256SUMS
+dotnet publish agent/SAloha.Agent -c Release -r linux-x64 -p:Version=X.Y.Z -o publication/linux   # le binaire seul
 dotnet test tests/SAloha.Agent.Tests
 ```
 
