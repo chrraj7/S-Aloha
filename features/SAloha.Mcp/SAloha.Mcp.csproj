@@ -11,6 +11,6 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- SDK C# officiel du protocole (Apache-2.0), transport « Streamable HTTP » ; protocole 2026-07-28 (MCP-01). -->
-    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
   </ItemGroup>
 </Project>
