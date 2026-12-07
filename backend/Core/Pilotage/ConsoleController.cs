@@ -51,7 +51,8 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
         // L'échéance est une date (stockée à minuit UTC) : une action n'est en
         // retard qu'à partir du LENDEMAIN de son échéance, pas dès le matin
         // du jour même (M6, revue du 2026-10-06).
-        var today = clock.Today;   // ORG-12 : le jour de l'organisation
+        var today = clock.Today;   // ORG-12 : le jour de l'organisation (dates du calendrier, rangées à minuit UTC)
+        var startOfToday = clock.StartOfDayUtc(today);   // le même jour, pour comparer un instant (échéance d'une demande)
 
         // --- Bloc personnel (tous les rôles) ---
         var myProblems = await db.Problems.AsNoTracking()
@@ -242,7 +243,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
 
             // REQ-30 : demandes en retard (le lendemain de l'échéance).
             var overdueRequests = await db.ServiceRequests.AsNoTracking()
-                .Where(r => r.DueDate != null && r.DueDate < today && !ServiceRequest.Done.Contains(r.Status) && (all || managed.Contains(r.PerimeterId)))
+                .Where(r => r.DueDate != null && r.DueDate < startOfToday && !ServiceRequest.Done.Contains(r.Status) && (all || managed.Contains(r.PerimeterId)))
                 .OrderBy(r => r.DueDate)
                 .Select(r => new Item("request", r.Id, r.Reference, r.Title, r.Status)).ToListAsync();
 
