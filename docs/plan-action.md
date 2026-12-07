@@ -18,7 +18,7 @@
 
 ## Prochaine séance
 
-*Mise à jour le 2026-12-07.* État : **472 règles ✅, aucune 🔜** (organisation, lot 3, spécifiée le 2026-12-07 et faite le même jour, [§ F16](#organisation-f16) : l'heure côté API, puis côté interface, puis l'identité) ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
+*Mise à jour le 2026-12-07.* État : **472 règles ✅, 14 🔜** (rédaction assistée, lot 3, spécifiée le 2026-12-07, [§ F17](#rédaction-assistée-f17) ; son code suit le lancement) ; l'organisation (lot 3, [§ F16](#organisation-f16)) est spécifiée et faite le même jour : l'heure côté API, puis côté interface, puis l'identité ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
 close : l'API de l'agent (CFG-58 à CFG-62) le 2026-12-05 (#509), la preuve NIS 2 de la découverte (NIS-25) le 2026-12-07 (#510),
 l'exécutable de l'agent (CFG-63) et sa distribution avec chaque release (CFG-64) le même jour ([agent d'inventaire](reference/agent-d-inventaire.md)). Le référentiel NIS 2 configurable (NIS-26 à NIS-28),
 décidé le 2026-12-05 à la place de F12 (dont les 15 règles sont retirées), est fait le même
@@ -70,6 +70,13 @@ veille à l'ouest de Greenwich, sans toucher aux captures. Elle est faite le 202
 ([#523](https://github.com/chrraj7/S-Aloha/pull/523)) puis côté interface ([#524](https://github.com/chrraj7/S-Aloha/pull/524)) ;
 l'identité (étape 1b, [#525](https://github.com/chrraj7/S-Aloha/pull/525)) le même jour, sans effet sur les captures : la
 pile de démonstration ne règle ni nom ni logo.
+
+**Rédaction assistée** (décision du 2026-12-07) : une quatrième fonctionnalité assistée, à la
+demande, qui prépare le brouillon d'un article de connaissance tiré d'un incident résolu ou de
+la revue d'un incident majeur ; ses faits sont vérifiés par calcul et son demandeur seul le voit
+et le décide ([ADR-0030](decisions/adr-0030-redaction-assistee.md), proposé ;
+[RED-01 à RED-14](reference/redaction-assistee.md), [§ F17](#rédaction-assistée-f17)).
+Spécifiée le 2026-12-07 après une revue du mainteneur ; son code vient **après le lancement**.
 
 **À arbitrer avant de commencer** :
 
@@ -190,6 +197,7 @@ restantes sont spécifiées règle par règle dans [`reference/processus/`](refe
 | F14 | Incidents, Configuration, socle | ✅ **Fonctionnalités optionnelles**, exécutées hors de l'API (un conteneur commun, le serveur MCP à part), activées par l'Admin : tri assisté des tickets, CMDB assistée (modèle de langage dans le SI ou hébergé), serveur MCP en lecture seule. **Avant la version stable** (décision du 2026-11-23) ; 60 règles faites et mise en avant le 2026-11-24 ([#426](https://github.com/chrraj7/S-Aloha/issues/426)) | [Chantier F14](#fonctionnalités-optionnelles-f14) |
 | F15 | Toutes les pratiques, socle | ✅ **Contenu des pages** : navigation en espaces, puis saisie protégée et accessibilité de la fiche, console, registre commun et déclaration d'un incident, files de décision, jetons d'accès et corrections rapides, fiche cible, captures. Décidé le 2026-11-30 après une revue de l'interface page par page (94 constats) ; sept étapes livrées du 2026-11-30 au 2026-12-01 ; les constats restants, ouverts en issues ([#472](https://github.com/chrraj7/S-Aloha/issues/472) à [#482](https://github.com/chrraj7/S-Aloha/issues/482)), traités le 2026-12-05 sauf #478 | [Chantier F15](#contenu-des-pages-f15) |
 | F16 | Socle, toutes les pratiques | ✅ **Organisation** : nom, nom court, logo, message de connexion et contact du support réglés par l'Admin, en co-marquage avec S-Aloha ; un fuseau de l'organisation pour « aujourd'hui », les retards, le reporting, l'affichage et la saisie des heures, les services sans fuseau, la découverte et le résumé quotidien. Décidé, spécifié et fait le 2026-12-07 (heure, puis identité) ; l'identité réglementaire viendra avec un besoin réel | [Chantier F16](#organisation-f16) |
+| F17 | Connaissances, Incidents, Problèmes | 🔜 **Rédaction assistée** : fonctionnalité optionnelle du conteneur `features` ; à la demande, le brouillon d'un article de connaissance tiré d'un incident résolu, ou de la revue d'un incident majeur dans la description du problème relié ; rendu en proposition, visible du seul demandeur, jamais recalculé ; références, dates, heures et nombres vérifiés dans les sources ; mesurée et calibrée comme la CMDB assistée. Décidée et spécifiée le 2026-12-07 ; code après le lancement | [Chantier F17](#rédaction-assistée-f17) |
 | Mobile | Incidents, puis demandes, problèmes et changements | 🔜 **Application mobile** [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), dépôt à part : prise en charge, affectation, commentaires et clôture des incidents, recherche et filtres, notifications push, mode hors ligne, publication dans les magasins. Client de l'API : une règle de gestion reste dans l'API, jamais dans le mobile | [Feuille de route du mobile](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md) (en anglais) |
 
 Ces chantiers sont décidés : leurs règles sont écrites et classées en lots (sauf l'application
@@ -446,8 +454,49 @@ identifiant légal, catégorie NIS 2 par défaut, contacts RSSI et DPO) plus tar
 - Relevé en 1b et corrigé dans la même PR : les courriels de notification donnaient encore les
   heures en UTC ; le filtre « référence » du journal d'audit ne trouvait pas un réglage
   (« Organisation », « Messagerie »), la casse comptant.
-- Après la fusion de 1b : une capture d'Administration › Organisation (protocole § 2), et une
-  issue dans S-Aloha Mobile pour lire le nom et le logo (`GET /api/organisation`).
+- Après la fusion de 1b : une capture d'Administration › Organisation (protocole § 2), à la
+  demande du mainteneur ; l'application mobile lira le nom, le logo et le fuseau
+  ([S-Aloha Mobile#8](https://github.com/chrraj7/S-Aloha-mobile/issues/8), ouverte le 2026-12-07).
+
+### Rédaction assistée (F17)
+
+**Décidé et spécifié le 2026-12-07.** Une part du travail d'un centre de services est du
+texte qu'on n'écrit pas : l'article de connaissance après un incident résolu, la revue d'un
+incident majeur reconstituée à la main. La rédaction assistée en prépare le brouillon, à la
+demande ; une personne le relit, le modifie, l'accepte ou l'écarte, et en reste l'auteur.
+Un assistant de discussion intégré à la console a été écarté : la discussion libre passe par le
+serveur MCP ([ADR-0030](decisions/adr-0030-redaction-assistee.md), alternatives).
+
+Décisions du mainteneur (2026-12-07) : premier lot **Article** et **Revue d'incident majeur** ;
+à la demande seulement, avec une invite calculée sans modèle ; code après le lancement. Revue de
+la spécification le même soir, sept recommandations retenues : brouillon visible et décidé par
+son seul demandeur ; jamais recalculé, même quand la fiche change (clôture automatique d'un
+incident) ; dates et heures au format imposé `JJ/MM/AAAA HH:mm` pour que le contrôle des faits
+se calcule ; notes de travail gardées dans les sources et signalées à la relecture ; limite de
+demandes par heure en réglage de l'Admin ; relecture côte à côte dans un cadre à la hauteur de
+l'écran ; amendements d'OPT-14, OPT-15 et OPT-28. Et quatre réponses : une demande passe avant
+une analyse de fond ; la revue remplit la description du problème si elle est vide, sinon s'y
+ajoute sous un intertitre ; la règle des nombres se mesure au calibrage ; brouillons en français.
+
+#### Étapes
+
+| Étape | Contenu | Règles |
+|---|---|---|
+| 0 | Spécification (cette décision) | — |
+| 1. API | Demandes (table, routes, file d'événements), propositions en texte avec leur demandeur (`Proposals.After` élargi, migration), acceptation par création de l'article, lectures internes des commentaires et de la chronologie, réglages, origine « Rédaction assistée » | RED-03, RED-04, RED-09, RED-10, RED-13, RED-14 |
+| 2. Conteneur | `AssistedDrafting/` : file prioritaire sur les analyses de fond, sources, consignes versionnées, schémas, contrôle des faits, visibilité, dépôt des propositions | RED-01, RED-05 à RED-08 |
+| 3. Interface | Invite et encadré « Connaissance » de la fiche incident, bouton de la fiche problème, état de la demande, relecture côte à côte, page d'administration | RED-02, RED-09 |
+| 4. Calibrage et mesure | Jeu fictif `demo/donnees/redaction-assistee.json`, script de mesure, mesure sur l'AMD **à la demande du mainteneur**, valeurs par défaut ; mesure et reporting (REP-70) | RED-11, RED-12 |
+| 5. Mise en avant | À décider à la livraison : quatrième fonctionnalité en tête, ou non | — |
+
+#### Règles du chantier
+
+- Après le lancement (après le 2027-01-26), une PR par étape, sa documentation dans la même PR,
+  une note du journal des versions.
+- Le modèle employé au calibrage (qwen2.5:7b dans le SI) doit écrire un français lisible : la
+  mesure le dira ; une tâche sous 70 % est coupée par défaut.
+- Aucun texte ne sort de S-Aloha dans ce lot (ni courriel, ni copie vers une messagerie) ; la
+  relance et la synthèse d'un fil forment un second lot, à décider.
 - La pile de démonstration ne règle pas de nom d'organisation pour les captures de décembre ;
   une capture dédiée à Administration › Organisation suit l'étape 1b.
 
