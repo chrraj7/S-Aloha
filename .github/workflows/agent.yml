@@ -1,0 +1,63 @@
+# Agent d'inventaire (CFG-64, ADR-0026). À la publication d'une release par le mainteneur :
+# construit les archives de l'agent (Windows x64 avec install.ps1, Linux x64 avec install.sh,
+# l'unité systemd et la règle tmpfiles), leurs sommes SHA-256 et une attestation de provenance
+# (vérifiable par `gh attestation verify <archive> --repo chrraj7/S-Aloha`), puis les joint à la
+# release. Ni signature de code, ni mise à jour automatique : l'organisation signe si elle le
+# souhaite et déploie par ses outils. Sur une pull request qui touche l'agent, la même
+# construction, sans rien publier. Actions GitHub seulement, épinglées par SHA.
+name: Agent d'inventaire
+
+on:
+  release:
+    types: [published]
+  pull_request:
+    paths: ['agent/**', 'scripts/publier-agent.sh', '.github/workflows/agent.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  construction:
+    name: Construction des archives
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Archives et sommes
+        run: bash scripts/publier-agent.sh 0.0.0-pr publication
+
+  publication:
+    name: Archives jointes à la release
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # joindre les fichiers à la release
+      id-token: write      # attestation de provenance (OIDC)
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Archives et sommes
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: bash scripts/publier-agent.sh "$TAG" publication
+      - name: Attestation de provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: 'publication/saloha-agent-*'
+      - name: Fichiers joints à la release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" publication/saloha-agent-* publication/SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"

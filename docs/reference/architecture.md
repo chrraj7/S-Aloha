@@ -103,7 +103,8 @@ features/SAloha.Mcp/                  # conteneur mcp, serveur MCP en lecture se
 agent/                                # agent d'inventaire (CFG-63, ADR-0026), installé sur les postes : voir agent-d-inventaire.md
 ├── SAloha.Agent/                     # exécutable autonome : AgentWorker (service), AgentRunner (cycle), AgentApi (HTTPS), AgentConfig, IdentityStore, Schedule
 │   └── Inventory/                    # collecte : Inventory (nom, interfaces), LinuxInventory, WindowsInventory, Smbios
-└── install/                          # linux/ (install.sh, unité systemd, règle tmpfiles), windows/ (install.ps1)
+├── install/                          # linux/ (install.sh, unité systemd, règle tmpfiles), windows/ (install.ps1)
+└── README.md                         # joint aux archives publiées avec chaque release (scripts/publier-agent.sh, workflow agent.yml, CFG-64)
 ```
 
 ### Socle commun des processus (`Core/Records`)
@@ -355,7 +356,11 @@ sur un push sur `main` seulement, une fois les quatre premiers et la Recette ver
 la fois et seulement si le commit est encore la tête de `main`. Sur une pull request, une
 nouvelle poussée annule l'exécution en cours ; sur `main`, chaque commit garde la sienne
 jusqu'au bout, si bien que des fusions rapprochées sont toutes contrôlées. Actions épinglées
-par SHA, jeton en lecture seule (écriture des paquets pour le seul job Images edge). CodeQL ([`codeql.yml`](../../.github/workflows/codeql.yml) : workflows, C# et JavaScript, sur
+par SHA, jeton en lecture seule (écriture des paquets pour le seul job Images edge).
+[`agent.yml`](../../.github/workflows/agent.yml) construit les archives de l'agent d'inventaire
+(`scripts/publier-agent.sh`) sur une pull request qui touche l'agent, sans rien publier ; à la
+publication d'une release par le mainteneur, il les atteste (`actions/attest-build-provenance`)
+et les joint à la release avec `SHA256SUMS` (CFG-64), seul job à écrire dans les releases. CodeQL ([`codeql.yml`](../../.github/workflows/codeql.yml) : workflows, C# et JavaScript, sur
 chaque pull request, fork compris, chaque poussée de `main` et chaque semaine) et Dependabot
 ([`.github/dependabot.yml`](../../.github/dependabot.yml)) complètent ; les mises à jour
 Dependabot mineures ou correctives se fusionnent d'elles-mêmes une fois la CI au vert
