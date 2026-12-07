@@ -42,7 +42,9 @@ La **v1.1.0** (décision du 2026-12-05) porte le correctif de sécurité CFG-46,
 espaces, le contenu des pages revu (F15) et REP-70, sans migration ; préparée par la PR
 « Version 1.1.0 », elle est taguée le 2026-12-05 (`v1.1.0`, tag avancé au jour même par décision
 du mainteneur), ses images et sa release publiées le même jour ; reste l'avis de sécurité. Le
-lancement (C7) se fait sur elle.
+lancement (C7) se fait sur elle. **Pas de nouvelle version** (décision du 2026-12-07) : les nouveautés arrivées
+depuis (référentiel NIS 2 configurable, preuve NIS 2 de la découverte, agent d'inventaire) sont sur `main` et dans
+les images `edge` ; leurs notes attendent dans `changelog.d/` la prochaine version décidée.
 
 **Application mobile** : [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), client iOS et Android (Expo, React Native,
 TypeScript), vit dans son propre dépôt, en anglais, avec sa feuille de route ; première
