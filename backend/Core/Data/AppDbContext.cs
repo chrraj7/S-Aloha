@@ -41,6 +41,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Platform.StorageSettings> StorageSettings => Set<Platform.StorageSettings>();
     // ORG-01, ORG-10 à ORG-18 : réglages de l'organisation, une seule ligne (ADR-0029).
     public DbSet<Organisation.OrganisationSettings> OrganisationSettings => Set<Organisation.OrganisationSettings>();
+    // ORG-05 : logos de l'organisation, un par thème.
+    public DbSet<Organisation.OrganisationLogo> OrganisationLogos => Set<Organisation.OrganisationLogo>();
     public DbSet<Features.OptionalFeature> OptionalFeatures => Set<Features.OptionalFeature>();
     public DbSet<Auth.PersonalToken> PersonalTokens => Set<Auth.PersonalToken>();
     public DbSet<Features.FeatureEvent> FeatureEvents => Set<Features.FeatureEvent>();
@@ -262,6 +264,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<NamingConvention>().HasIndex(n => n.CiType).IsUnique();
         b.Entity<Platform.StorageSettings>().Property(s => s.Id).ValueGeneratedNever();
         b.Entity<Organisation.OrganisationSettings>().Property(s => s.Id).ValueGeneratedNever();
+        b.Entity<Organisation.OrganisationLogo>().HasKey(l => l.Theme);
         b.Entity<Features.FeatureEvent>().HasIndex(e => e.At);   // OPT-12 : purge par date
         b.Entity<Features.Proposal>().HasIndex(p => new { p.TargetType, p.TargetId, p.Status });
         b.Entity<Features.ProposalCount>().HasKey(c => new { c.Month, c.Feature, c.Field });
