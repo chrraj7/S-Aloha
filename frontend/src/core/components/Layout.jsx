@@ -12,8 +12,10 @@ import { activeIn, creationsFor, homeSpace, navTree } from '../navigation'
 import { togglePin, useNavMemory } from '../navMemory'
 import { confirmLeave } from '../unsavedGuard'
 import { SOURCE_URL, LICENSE_LABEL } from '../about'
+import { useOrganisation } from '../organisation'
+import { OrganisationLogo, PanelBrand } from './OrganisationBrand'
 import {
-  BrandMark, IconClock, IconClose, IconCode, IconCollapse, IconConsole, IconLogout, IconMenu, IconPin, IconPlus,
+  IconClock, IconClose, IconCode, IconCollapse, IconConsole, IconLogout, IconMenu, IconPin, IconPlus,
   IconPreferences, IconSearch, NAV_ICONS, SPACE_ICONS,
 } from './icons'
 
@@ -270,6 +272,8 @@ export default function Layout() {
   const nav = useNavigate()
   const location = useLocation()
   const role = user?.role
+  // ORG-02 à ORG-05 : co-marquage ; sans réglage, l'en-tête de S-Aloha.
+  const org = useOrganisation()
   // OPT-04 : les entrées d'une fonctionnalité optionnelle n'apparaissent qu'activée.
   const features = useFeatures()
   // ADR-0014 D4, PER-13 : files de travail, Paramétrage et créations réservées suivent le rôle de
@@ -334,7 +338,9 @@ export default function Layout() {
         <div className="sidebar-inner">
           <div className="sidebar-glow" aria-hidden />
           <div className="space-rail">
-            <Link to="/" className="rail-brand" aria-label="S-Aloha, ma console" title={'S-Aloha · ' + SUBTITLE}><BrandMark size={30} /></Link>
+            {/* ORG-05 : le logo de l'organisation à la place de l'emblème, s'il est réglé. */}
+            <Link to="/" className="rail-brand" aria-label={(org.name || 'S-Aloha') + ', ma console'}
+              title={org.name ? org.name + ' · S-Aloha' : 'S-Aloha · ' + SUBTITLE}><OrganisationLogo org={org} background="sombre" size={30} /></Link>
             <button type="button" className="rail-btn" onClick={openPalette} aria-label="Aller à (Ctrl K)" title="Aller à… (Ctrl K)">
               <IconSearch size={20} />
             </button>
@@ -348,10 +354,7 @@ export default function Layout() {
           </div>
           {!railOnly && shown && (
             <div className="space-panel" id="nav-panel">
-              <div className="panel-brand">
-                <p className="brand-name">S-Aloha</p>
-                <p className="brand-sub">{SUBTITLE}</p>
-              </div>
+              <PanelBrand org={org} subtitle={SUBTITLE} />
               <div className="panel-head">
                 <p className={'panel-title' + (shown.tone ? ' ' + shown.tone : '')}>{shown.label}</p>
                 <button type="button" className="panel-fold" onClick={() => setRailOnly(true)} aria-label="Replier le panneau" title="Replier le panneau">
@@ -374,8 +377,8 @@ export default function Layout() {
             <div className="drawer-inner">
               <button className="drawer-close" onClick={() => setDrawer(false)} aria-label="Fermer la navigation"><IconClose /></button>
               <div className="brand drawer-brand">
-                <div className="brand-mark"><BrandMark /></div>
-                <div className="brand-text"><p className="brand-name">S-Aloha</p><p className="brand-sub">{SUBTITLE}</p></div>
+                <div className="brand-mark"><OrganisationLogo org={org} background="sombre" /></div>
+                <div className="brand-text"><p className="brand-name">{org.name || 'S-Aloha'}</p><p className="brand-sub">{org.name ? 'S-Aloha' : SUBTITLE}</p></div>
               </div>
               {/* NAV-09 : les espaces en rangée de boutons, le panneau dessous. */}
               <div className="drawer-spaces" role="group" aria-label="Espaces">
@@ -409,8 +412,8 @@ export default function Layout() {
       <div className="content">
         <header className="topbar">
           <button className="topbar-btn" onClick={() => setDrawer(true)} aria-label="Ouvrir la navigation"><IconMenu /></button>
-          <div className="brand-mark small"><BrandMark size={24} /></div>
-          <span className="brand-name">S-Aloha</span>
+          <div className="brand-mark small"><OrganisationLogo org={org} background="sombre" size={24} /></div>
+          <span className="brand-name">{org.shortName || 'S-Aloha'}</span>
           <button className="topbar-btn push" onClick={openPalette} aria-label="Aller à" title="Aller à…"><IconSearch /></button>
           <NotificationBell placement="top" />
           <button className="topbar-btn" onClick={logout} aria-label="Se déconnecter" title="Se déconnecter"><IconLogout /></button>

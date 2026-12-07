@@ -5,6 +5,8 @@ import { refreshFeatures } from '../features'
 import { BrandMark, IconIncident, IconConfig, IconCode, IconConsole } from '../components/icons'
 import { SOURCE_URL, LICENSE_LABEL } from '../about'
 import Notice from '../components/Notice'
+import { useOrganisation } from '../organisation'
+import { LoginIdentity, SupportContact } from '../components/OrganisationBrand'
 
 // Ce que l'outil permet de faire, pas la liste de ses menus. Chaque bloc
 // renvoie à une fonctionnalité existante (docs/reference/regles-metier.md) ;
@@ -27,6 +29,8 @@ export default function Login() {
   const [busy, setBusy] = useState(false)
   const nav = useNavigate()
   const [params] = useSearchParams()
+  // ORG-03 à ORG-06 : l'organisation sur la carte de connexion ; le panneau de marque et ses quatre blocs restent.
+  const org = useOrganisation()
 
   const submit = async (e) => {
     e.preventDefault()
@@ -87,6 +91,7 @@ export default function Login() {
               <p className="muted small">Gestion des services IT</p>
             </div>
           </div>
+          <LoginIdentity org={org} />
           <div>
             <h2>Connexion</h2>
             <p className="muted small">Avec votre compte Active Directory.</p>
@@ -105,6 +110,8 @@ export default function Login() {
           <button className="btn block" type="submit" disabled={busy}>
             {busy ? 'Connexion…' : 'Se connecter'}
           </button>
+          <SupportContact org={org} />
+          {/* ORG-04 : ce lien reste, aucun réglage ne l'ôte (ADR-0006). */}
           <a className="source-link muted" href={SOURCE_URL} target="_blank" rel="noreferrer">Code source · {LICENSE_LABEL}</a>
         </form>
       </div>

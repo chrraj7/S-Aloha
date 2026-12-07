@@ -342,6 +342,18 @@
     "timeZone": "string",
     "workingDays": "string"
   },
+  "OrganisationLogosView": {
+    "clair": "string",
+    "sombre": "string"
+  },
+  "OrganisationPublicView": {
+    "loginMessage": "string",
+    "logos": "OrganisationLogosView",
+    "name": "string",
+    "shortName": "string",
+    "support": "OrganisationSupportView",
+    "timeZone": "string"
+  },
   "OrganisationSettingsView": {
     "defaultClosingTime": "string",
     "defaultHolidays": "string",
@@ -349,10 +361,20 @@
     "defaultWorkingDays": "string",
     "digestTime": "string",
     "localNow": "string:date-time",
+    "loginMessage": "string",
+    "logos": "OrganisationLogosView",
+    "name": "string",
     "problem": "string",
+    "shortName": "string",
+    "support": "OrganisationSupportView",
     "timeZone": "string",
     "updatedAt": "string:date-time",
     "updatedBy": "string"
+  },
+  "OrganisationSupportView": {
+    "email": "string",
+    "phone": "string",
+    "url": "string"
   },
   "PersonalTokenView": {
     "createdAt": "string:date-time",

@@ -18,7 +18,7 @@
 
 ## Prochaine séance
 
-*Mise à jour le 2026-12-07.* État : **465 règles ✅, 7 🔜** (organisation, lot 3, spécifiée le 2026-12-07, [§ F16](#organisation-f16) ; l'heure faite le même jour, côté API puis côté interface ; restent les sept règles de l'identité) ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
+*Mise à jour le 2026-12-07.* État : **472 règles ✅, aucune 🔜** (organisation, lot 3, spécifiée le 2026-12-07 et faite le même jour, [§ F16](#organisation-f16) : l'heure côté API, puis côté interface, puis l'identité) ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
 close : l'API de l'agent (CFG-58 à CFG-62) le 2026-12-05 (#509), la preuve NIS 2 de la découverte (NIS-25) le 2026-12-07 (#510),
 l'exécutable de l'agent (CFG-63) et sa distribution avec chaque release (CFG-64) le même jour ([agent d'inventaire](reference/agent-d-inventaire.md)). Le référentiel NIS 2 configurable (NIS-26 à NIS-28),
 décidé le 2026-12-05 à la place de F12 (dont les 15 règles sont retirées), est fait le même
@@ -68,7 +68,8 @@ deviennent des réglages de l'Admin ([ADR-0029](decisions/adr-0029-identite-et-h
 passe **avant le lancement** : elle corrige les jours comptés en UTC et les échéances affichées la
 veille à l'ouest de Greenwich, sans toucher aux captures. Elle est faite le 2026-12-07, côté API
 ([#523](https://github.com/chrraj7/S-Aloha/pull/523)) puis côté interface ([#524](https://github.com/chrraj7/S-Aloha/pull/524)) ;
-l'identité (étape 1b) suit.
+l'identité (étape 1b, [#525](https://github.com/chrraj7/S-Aloha/pull/525)) le même jour, sans effet sur les captures : la
+pile de démonstration ne règle ni nom ni logo.
 
 **À arbitrer avant de commencer** :
 
@@ -188,7 +189,7 @@ restantes sont spécifiées règle par règle dans [`reference/processus/`](refe
 | F13 | Configuration, Sécurité | **Découverte automatique du SI et CMDB augmentée** (phases 1 et 2, console de staging, Shadow IT et obsolescence faites le 2026-10-19, bannières, constructeur par préfixe MAC, SNMP v3, interfaces, inventaire SSH, hyperviseurs, flux réseau et WinRM le 2026-10-19 ; [agent d'inventaire](reference/agent-d-inventaire.md) et preuves NIS 2 le 2026-12-07 : chantier soldé) : approche hybride (agentless & agent léger), balayage IP / ICMP sweep, fingerprinting, lecture de l'annuaire (AD / LDAP / Entra ID), cartographie des dépendances, protocoles standard (ICMP/ARP, SNMP v2c/v3, WMI/WinRM, SSH, REST), Credentials Vault, zone de staging et réconciliation, détection Shadow IT et alignement NIS 2 (ReCyF) | [Chantier F13](#découverte-automatique-et-cmdb-augmentée-f13) |
 | F14 | Incidents, Configuration, socle | ✅ **Fonctionnalités optionnelles**, exécutées hors de l'API (un conteneur commun, le serveur MCP à part), activées par l'Admin : tri assisté des tickets, CMDB assistée (modèle de langage dans le SI ou hébergé), serveur MCP en lecture seule. **Avant la version stable** (décision du 2026-11-23) ; 60 règles faites et mise en avant le 2026-11-24 ([#426](https://github.com/chrraj7/S-Aloha/issues/426)) | [Chantier F14](#fonctionnalités-optionnelles-f14) |
 | F15 | Toutes les pratiques, socle | ✅ **Contenu des pages** : navigation en espaces, puis saisie protégée et accessibilité de la fiche, console, registre commun et déclaration d'un incident, files de décision, jetons d'accès et corrections rapides, fiche cible, captures. Décidé le 2026-11-30 après une revue de l'interface page par page (94 constats) ; sept étapes livrées du 2026-11-30 au 2026-12-01 ; les constats restants, ouverts en issues ([#472](https://github.com/chrraj7/S-Aloha/issues/472) à [#482](https://github.com/chrraj7/S-Aloha/issues/482)), traités le 2026-12-05 sauf #478 | [Chantier F15](#contenu-des-pages-f15) |
-| F16 | Socle, toutes les pratiques | 🔜 **Organisation** : nom, nom court, logo, message de connexion et contact du support réglés par l'Admin, en co-marquage avec S-Aloha ; un fuseau de l'organisation pour « aujourd'hui », les retards, le reporting, l'affichage et la saisie des heures, les services sans fuseau, la découverte et le résumé quotidien. Décidé et spécifié le 2026-12-07 ; l'heure faite le même jour (API et interface) ; reste l'identité | [Chantier F16](#organisation-f16) |
+| F16 | Socle, toutes les pratiques | ✅ **Organisation** : nom, nom court, logo, message de connexion et contact du support réglés par l'Admin, en co-marquage avec S-Aloha ; un fuseau de l'organisation pour « aujourd'hui », les retards, le reporting, l'affichage et la saisie des heures, les services sans fuseau, la découverte et le résumé quotidien. Décidé, spécifié et fait le 2026-12-07 (heure, puis identité) ; l'identité réglementaire viendra avec un besoin réel | [Chantier F16](#organisation-f16) |
 | Mobile | Incidents, puis demandes, problèmes et changements | 🔜 **Application mobile** [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), dépôt à part : prise en charge, affectation, commentaires et clôture des incidents, recherche et filtres, notifications push, mode hors ligne, publication dans les magasins. Client de l'API : une règle de gestion reste dans l'API, jamais dans le mobile | [Feuille de route du mobile](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md) (en anglais) |
 
 Ces chantiers sont décidés : leurs règles sont écrites et classées en lots (sauf l'application
@@ -426,7 +427,7 @@ identifiant légal, catégorie NIS 2 par défaut, contacts RSSI et DPO) plus tar
 | 0 | Spécification (cette décision) | — |
 | **1a-1. Heure, côté API** (fait le 2026-12-07, [#523](https://github.com/chrraj7/S-Aloha/pull/523)) | Réglage du fuseau, valeur initiale reprise de `Discovery:TimeZone` ; horloge de l'organisation à la place des calculs en UTC ; services sans fuseau ; découverte ; résumé quotidien à heure fixe ; Santé si le fuseau est introuvable | ORG-10, ORG-12, ORG-15, ORG-17, ORG-18 ✅ |
 | **1a-2. Heure, côté interface** (fait le 2026-12-07, [#524](https://github.com/chrraj7/S-Aloha/pull/524)) | Affichage et saisie des heures au fuseau de l'organisation, dates du calendrier jamais converties ; page Administration › Organisation (carte Heure) ; calendrier par défaut d'un nouveau service ; exports CSV | ORG-11, ORG-13, ORG-14, ORG-16 ✅ |
-| 1b. Identité | Nom, nom court, logo clair et sombre, message de connexion, contact du support ; panneau, page de connexion, titre de l'onglet, objet et pied des courriels, pages d'erreur ; page Administration › Organisation avec aperçu | ORG-01 à ORG-07 |
+| **1b. Identité** (fait le 2026-12-07, [#525](https://github.com/chrraj7/S-Aloha/pull/525)) | Nom, nom court, logo clair et sombre, message de connexion, contact du support ; panneau, page de connexion, titre de l'onglet, objet et pied des courriels, pages d'erreur ; page Administration › Organisation avec aperçu | ORG-01 à ORG-07 ✅ |
 | 2. Identité réglementaire | Avec un besoin réel des évaluations NIS 2 ou des déclarations | à écrire |
 
 #### Règles du chantier
@@ -442,6 +443,11 @@ identifiant légal, catégorie NIS 2 par défaut, contacts RSSI et DPO) plus tar
   (relances datées, semaine en cours du tableau de bord, preuve NIS 2 de la découverte, SLA à
   revoir) ; l'échéance d'une demande saisie au jour passait en retard dès son jour à l'ouest de
   Greenwich.
+- Relevé en 1b et corrigé dans la même PR : les courriels de notification donnaient encore les
+  heures en UTC ; le filtre « référence » du journal d'audit ne trouvait pas un réglage
+  (« Organisation », « Messagerie »), la casse comptant.
+- Après la fusion de 1b : une capture d'Administration › Organisation (protocole § 2), et une
+  issue dans S-Aloha Mobile pour lire le nom et le logo (`GET /api/organisation`).
 - La pile de démonstration ne règle pas de nom d'organisation pour les captures de décembre ;
   une capture dédiée à Administration › Organisation suit l'étape 1b.
 

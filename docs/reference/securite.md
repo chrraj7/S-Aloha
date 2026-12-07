@@ -112,6 +112,14 @@ est toujours vérifié ; « Aucun » chiffrement ne convient qu'à un relais du 
 | — | `mcp` | Serveur MCP (profil `mcp`) : non publié ; nginx relaie `/mcp` seul. Ni base, ni secret, ni port interne : il appelle le port public de l'API avec le jeton de l'utilisateur ; origine hors `Cors:AllowedOrigins` : 403, 60 requêtes par minute et par jeton ([MCP-01, MCP-02, MCP-08](serveur-mcp.md#2-règles)) |
 | — | `embeddings` | Non publié hors du réseau compose ; reçoit le texte des contenus indexés, qui **ne quitte pas le SI** (modèle exécuté localement, [ADR-0013](../decisions/adr-0013-recherche-hybride-service-embeddings-separe.md)) |
 
+**Logos de l'organisation** ([ORG-05](organisation.md)) : `GET /api/organisation` et
+`GET /api/organisation/logo` sont lisibles sans session (page de connexion, application mobile) et
+ne rendent que l'identité publique. Un logo n'est accepté que PNG ou WebP, reconnu sur la
+signature du fichier (jamais sur son nom ni sur le type annoncé), de 512 Ko et de 32 à 2 048
+pixels de côté au plus ; le SVG, qui peut porter du script, est refusé. Il est servi avec son
+type fixe et `X-Content-Type-Options: nosniff`, depuis la même origine : la CSP
+(`img-src 'self'`) ne change pas.
+
 **Agent d'inventaire, côté poste** ([agent d'inventaire § 5](agent-d-inventaire.md#5-sécurité),
 CFG-63) : il n'ouvre aucun port et n'appelle que les deux routes `/api/agent/…`, en **HTTPS
 seulement** (adresse `http://` refusée ; certificat validé par le système ou par l'autorité

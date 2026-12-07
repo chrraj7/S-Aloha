@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -12,8 +13,9 @@ using SAloha.Api.Core.Organisation;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Organisation (F16, ADR-0029), étape 1a : le fuseau réglé par l'Admin (ORG-10), la lecture publique (ORG-07),
-/// la trace au journal (ORG-01), la page Santé, et « aujourd'hui » calculé dans le fuseau de l'organisation (ORG-12).
+/// Organisation (F16, ADR-0029). Étape 1a : le fuseau réglé par l'Admin (ORG-10), la trace au journal (ORG-01), la
+/// page Santé, et « aujourd'hui » calculé dans le fuseau de l'organisation (ORG-12). Étape 1b : l'identité (nom, nom
+/// court, message, contact du support, ORG-02, ORG-03, ORG-06), les logos (ORG-05) et la lecture publique (ORG-07).
 /// </summary>
 [Collection("api")]
 public class OrganisationTests(ApiFixture api) : IAsyncLifetime
@@ -27,15 +29,20 @@ public class OrganisationTests(ApiFixture api) : IAsyncLifetime
         original = await Json(await api.Client().GetAsync("/api/admin/settings/organisation"));
     }
 
-    // Les autres tests partagent la base : les réglages d'origine sont rétablis, tous.
+    // Les autres tests partagent la base : les réglages d'origine sont rétablis, tous, et les logos retirés.
     public async Task DisposeAsync()
     {
-        string? S(string name) => original.GetProperty(name).ValueKind == JsonValueKind.Null ? null : original.GetProperty(name).GetString();
+        string? S(string name) => original.GetProperty(name).ValueKind == JsonValueKind.Null ? "" : original.GetProperty(name).GetString();
+        var support = original.GetProperty("support");
         await Json(await api.Client().PutAsJsonAsync("/api/admin/settings/organisation", new
         {
             timeZone = S("timeZone"), defaultWorkingDays = S("defaultWorkingDays"), defaultOpeningTime = S("defaultOpeningTime"),
             defaultClosingTime = S("defaultClosingTime"), defaultHolidays = S("defaultHolidays"), digestTime = S("digestTime"),
+            name = S("name"), shortName = S("shortName"), loginMessage = S("loginMessage"),
+            supportEmail = support.GetProperty("email").GetString(), supportPhone = support.GetProperty("phone").GetString(),
+            supportUrl = support.GetProperty("url").GetString(),
         }));
+        foreach (var theme in new[] { "clair", "sombre" }) await api.Client().DeleteAsync($"/api/admin/settings/organisation/logo?theme={theme}");
     }
 
     private static object Settings(string zone, string digest = "07:30") => new
@@ -76,8 +83,140 @@ public class OrganisationTests(ApiFixture api) : IAsyncLifetime
     {
         var org = await Json(await api.AnonymousClient().GetAsync("/api/organisation"));
         Assert.Equal(original.GetProperty("timeZone").GetString(), org.GetProperty("timeZone").GetString());
-        // Rien d'autre que ce que la page de connexion doit lire.
-        Assert.Single(org.EnumerateObject());
+        // Rien d'autre que ce que la page de connexion et l'application mobile doivent lire.
+        Assert.Equal(["loginMessage", "logos", "name", "shortName", "support", "timeZone"], org.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["email", "phone", "url"], org.GetProperty("support").EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["clair", "sombre"], org.GetProperty("logos").EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+    }
+
+    private static object Identity(string name, string shortName = "", string message = "", string email = "", string phone = "", string url = "") =>
+        new { name, shortName, loginMessage = message, supportEmail = email, supportPhone = phone, supportUrl = url };
+
+    [Fact]
+    public async Task ORG_02_03_06_l_Admin_regle_l_identite_lue_sans_connexion_et_tracee()
+    {
+        var admin = api.Client();
+        var put = (object dto) => admin.PutAsJsonAsync("/api/admin/settings/organisation", dto);
+        // Bornes et formats (ORG-03, ORG-06).
+        Assert.Equal(HttpStatusCode.BadRequest, (await put(Identity(new string('n', 101)))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await put(Identity("Mairie", new string('c', 21)))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await put(Identity("Mairie", message: new string('m', 301)))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await put(Identity("Mairie\nde Papeete"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await put(Identity("Mairie", email: "pas-un-courriel"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await put(Identity("Mairie", phone: "appelez-nous"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await put(Identity("Mairie", url: "javascript:alert(1)"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("Manager").PutAsJsonAsync("/api/admin/settings/organisation", Identity("Mairie"))).StatusCode);
+
+        await Json(await put(Identity("Mairie de Papeete", "", "Comptes de la mairie seulement.", "support@papeete.example", "+689 40 00 00 00",
+            "https://support.papeete.example")));
+        var org = await Json(await api.AnonymousClient().GetAsync("/api/organisation"));
+        Assert.Equal("Mairie de Papeete", org.GetProperty("name").GetString());
+        // ORG-03 : sans nom court, le nom.
+        Assert.Equal("Mairie de Papeete", org.GetProperty("shortName").GetString());
+        Assert.Equal("Comptes de la mairie seulement.", org.GetProperty("loginMessage").GetString());
+        Assert.Equal("support@papeete.example", org.GetProperty("support").GetProperty("email").GetString());
+        Assert.Equal("https://support.papeete.example", org.GetProperty("support").GetProperty("url").GetString());
+
+        // Un champ absent reste inchangé : la carte « Heure » s'enregistre sans toucher à l'identité.
+        await Json(await put(Settings("Europe/Paris")));
+        var settings = await Json(await admin.GetAsync("/api/admin/settings/organisation"));
+        Assert.Equal("Mairie de Papeete", settings.GetProperty("name").GetString());
+        Assert.Equal("+689 40 00 00 00", settings.GetProperty("support").GetProperty("phone").GetString());
+        // Une valeur vide efface ; le nom court réglé prend le pas sur le nom.
+        await Json(await put(new { shortName = "Papeete", supportPhone = "" }));
+        org = await Json(await api.AnonymousClient().GetAsync("/api/organisation"));
+        Assert.Equal("Papeete", org.GetProperty("shortName").GetString());
+        Assert.Equal("", org.GetProperty("support").GetProperty("phone").GetString());
+
+        // ORG-01 : chaque modification est au journal d'audit.
+        var audit = await Json(await admin.GetAsync("/api/admin/audit?type=parametre&reference=Organisation"));
+        Assert.Contains(audit.GetProperty("items").EnumerateArray(), e => e.GetProperty("field").GetString() == "name"
+            && e.GetProperty("newValue").GetString() == "Mairie de Papeete");
+        Assert.Contains(audit.GetProperty("items").EnumerateArray(), e => e.GetProperty("field").GetString() == "shortName"
+            && e.GetProperty("newValue").GetString() == "Papeete");
+    }
+
+    /// <summary>En-tête PNG (signature et bloc IHDR) : les dimensions se lisent sans décoder l'image.</summary>
+    private static byte[] Png(int width, int height, int size = 64)
+    {
+        var b = new byte[size];
+        new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }.CopyTo(b, 0);
+        b[11] = 13;
+        "IHDR"u8.ToArray().CopyTo(b, 12);
+        BinaryPrimitives.WriteInt32BigEndian(b.AsSpan(16), width);
+        BinaryPrimitives.WriteInt32BigEndian(b.AsSpan(20), height);
+        return b;
+    }
+
+    /// <summary>En-tête WebP sans perte (VP8L) : largeur − 1 et hauteur − 1 sur 14 bits.</summary>
+    private static byte[] WebP(int width, int height)
+    {
+        var b = new byte[48];
+        "RIFF"u8.ToArray().CopyTo(b, 0);
+        BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(4), b.Length - 8);
+        "WEBPVP8L"u8.ToArray().CopyTo(b, 8);
+        BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(16), b.Length - 20);
+        b[20] = 0x2F;
+        BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(21), (uint)(width - 1) | (uint)(height - 1) << 14);
+        return b;
+    }
+
+    private static MultipartFormDataContent Form(byte[] bytes, string name, string type)
+    {
+        var content = new ByteArrayContent(bytes);
+        content.Headers.ContentType = new MediaTypeHeaderValue(type);
+        return new MultipartFormDataContent { { content, "file", name } };
+    }
+
+    [Fact]
+    public async Task ORG_05_un_logo_PNG_ou_WebP_verifie_sur_son_contenu_servi_sans_detection_de_type()
+    {
+        var admin = api.Client();
+        Task<HttpResponseMessage> Upload(string theme, byte[] bytes, string name = "logo.png", string type = "image/png") =>
+            admin.PutAsync($"/api/admin/settings/organisation/logo?theme={theme}", Form(bytes, name, type));
+
+        // Refusés : un SVG renommé en .png, une image trop petite ou trop grande, un fichier trop lourd, un thème inconnu.
+        var svg = "<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>"u8.ToArray();
+        Assert.Equal(HttpStatusCode.BadRequest, (await Upload("clair", svg)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Upload("clair", Png(16, 16))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Upload("clair", Png(3000, 40))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Upload("clair", Png(64, 64, 513 * 1024))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Upload("bleu", Png(64, 64))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("Manager").PutAsync("/api/admin/settings/organisation/logo?theme=clair",
+            Form(Png(64, 64), "logo.png", "image/png"))).StatusCode);
+
+        // Accepté : le type vient de la signature, pas du nom ni du type annoncé.
+        var png = Png(256, 64);
+        var logos = await Json(await Upload("clair", png, "logo.webp", "image/webp"));
+        var version = logos.GetProperty("clair").GetString();
+        Assert.False(string.IsNullOrEmpty(version));
+        Assert.Equal(JsonValueKind.Null, logos.GetProperty("sombre").ValueKind);
+        Assert.Equal(version, (await Json(await api.AnonymousClient().GetAsync("/api/organisation"))).GetProperty("logos").GetProperty("clair").GetString());
+
+        var served = await api.AnonymousClient().GetAsync($"/api/organisation/logo?theme=clair&v={version}");
+        Assert.Equal(HttpStatusCode.OK, served.StatusCode);
+        Assert.Equal("image/png", served.Content.Headers.ContentType!.MediaType);
+        Assert.Equal("nosniff", served.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Contains("immutable", served.Headers.CacheControl!.ToString());
+        Assert.Equal(png, await served.Content.ReadAsByteArrayAsync());
+
+        // Le thème sombre : un WebP sans perte.
+        await Json(await Upload("sombre", WebP(128, 128), "sombre.png", "image/png"));
+        var dark = await api.AnonymousClient().GetAsync("/api/organisation/logo?theme=sombre");
+        Assert.Equal("image/webp", dark.Content.Headers.ContentType!.MediaType);
+        Assert.Contains("no-cache", dark.Headers.CacheControl!.ToString());
+
+        // Retrait : plus de logo, 404.
+        logos = await Json(await admin.DeleteAsync("/api/admin/settings/organisation/logo?theme=sombre"));
+        Assert.Equal(JsonValueKind.Null, logos.GetProperty("sombre").ValueKind);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.AnonymousClient().GetAsync("/api/organisation/logo?theme=sombre")).StatusCode);
+
+        // ORG-01 : « remplacé », « retiré », jamais le contenu.
+        await using var db = api.Database();
+        var audit = await db.AuditEntries.Where(a => a.Reference == "Organisation" && (a.Field == "logoClair" || a.Field == "logoSombre")).ToListAsync();
+        Assert.Contains(audit, a => a.Field == "logoClair" && a.NewValue == "remplacé");
+        Assert.Contains(audit, a => a.Field == "logoSombre" && a.NewValue == "retiré");
+        Assert.All(audit, a => Assert.True((a.NewValue ?? "").Length < 20));
     }
 
     [Fact]

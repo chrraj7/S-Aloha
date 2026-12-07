@@ -275,8 +275,9 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
         if (!string.IsNullOrWhiteSpace(f.Origin)) q = q.Where(a => a.Origin == f.Origin);   // OPT-08
         if (!string.IsNullOrWhiteSpace(f.Reference))
         {
+            // Sans égard à la casse : « inc-2026 » comme « Organisation » (réglages, ORG-01).
             var key = f.Reference.Trim().ToUpper();
-            q = q.Where(a => a.Reference.Contains(key));
+            q = q.Where(a => a.Reference.ToUpper().Contains(key));
         }
         return q.OrderByDescending(a => a.At).ThenByDescending(a => a.Id);
     }

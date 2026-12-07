@@ -180,7 +180,7 @@ export const SECTIONS = [
     id: 'administration', label: 'Administration', roles: ['Admin'], tone: 'admin', entries: [
       { href: '/admin/users', label: 'Utilisateurs et rôles', description: 'Annuaire, rôles, connexions', icon: 'users', group: 'Accès' },
       { href: '/admin/perimeters', label: 'Périmètres', description: 'Directions, sites, affectations', icon: 'perimeters', group: 'Accès' },
-      { href: '/admin/organisation', label: 'Organisation', description: 'Fuseau horaire, calendrier ouvré, résumé quotidien', icon: 'organisation',
+      { href: '/admin/organisation', label: 'Organisation', description: 'Nom, logo, contact du support, fuseau horaire', icon: 'organisation',
         group: 'Plateforme' },
       { href: '/admin/features', label: 'Fonctionnalités optionnelles', description: 'Tri assisté, CMDB assistée, serveur MCP', icon: 'features',
         group: 'Plateforme' },

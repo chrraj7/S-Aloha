@@ -27,6 +27,11 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
         var digestTime = await db.OrganisationSettings.AsNoTracking().Select(s => s.DigestTime).FirstOrDefaultAsync();
         var at = TimeSpan.TryParseExact(digestTime, @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out var t) ? t : new TimeSpan(7, 30, 0);
         var lastDigest = Organisation.OrganisationClock.LastOccurrenceIn(clock.Zone, at, now);
+        // ORG-03, ORG-06 : l'objet commence par le nom court de l'organisation ; le pied nomme S-Aloha et le support.
+        var organisation = await db.OrganisationSettings.AsNoTracking().FirstOrDefaultAsync();
+        var prefix = organisation is null || Organisation.OrganisationController.ShortOf(organisation) == "" ? "S-Aloha"
+            : Organisation.OrganisationController.ShortOf(organisation);
+        var support = Organisation.OrganisationController.SupportLine(organisation);
         foreach (var p in await db.MailPreferences.Where(x => x.Mode != MailPreference.None && x.Address != null).ToListAsync())
         {
             if (p.Mode == MailPreference.Daily && p.SentUntil >= lastDigest) continue;
@@ -41,7 +46,7 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
             if (items.Count == 0) { if (p.Mode == MailPreference.Daily) p.SentUntil = now; continue; }
             try
             {
-                await mail.SendAsync(settings!, [p.Address!], Subject(p, items.Count), Body(settings!, p, items));
+                await mail.SendAsync(settings!, [p.Address!], Subject(prefix, p, items.Count), Body(settings!, p, items, clock, support));
                 p.SentUntil = now;
                 sent++;
             }
@@ -55,9 +60,9 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
         return sent;
     }
 
-    private static string Subject(MailPreference p, int count) => p.Mode == MailPreference.Daily
-        ? $"S-Aloha : résumé du jour, {count} notification(s)"
-        : $"S-Aloha : {count} nouvelle(s) notification(s)";
+    private static string Subject(string prefix, MailPreference p, int count) => p.Mode == MailPreference.Daily
+        ? $"{prefix} : résumé du jour, {count} notification(s)"
+        : $"{prefix} : {count} nouvelle(s) notification(s)";
 
     private static readonly Dictionary<string, string> Paths = new()
     {
@@ -75,18 +80,20 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
         : n.TargetType == HostKeyChange.Type ? $"{publicUrl}/{HostKeyChange.Page}"
         : Paths.TryGetValue(n.TargetType, out var path) ? $"{publicUrl}/{path}/{n.TargetId}" : null;
 
-    private static string Body(MailSettings s, MailPreference p, List<Notification> items)
+    private static string Body(MailSettings s, MailPreference p, List<Notification> items, Organisation.OrganisationClock clock, string? support)
     {
         var b = new StringBuilder();
         b.AppendLine($"Bonjour {p.DisplayName},").AppendLine();
         b.AppendLine(p.Mode == MailPreference.Daily ? "Vos notifications des dernières 24 heures :" : "Vos nouvelles notifications :").AppendLine();
         foreach (var n in items.Take(MaxItems))
         {
-            b.AppendLine($"- {n.Reference} « {n.Title} » : {n.Event} ({n.ActorDisplayName}, {n.CreatedAt:dd/MM/yyyy HH:mm} UTC)");
+            // ORG-13 : l'heure de l'organisation, son fuseau nommé.
+            b.AppendLine($"- {n.Reference} « {n.Title} » : {n.Event} ({n.ActorDisplayName}, {clock.Local(n.CreatedAt):dd/MM/yyyy HH:mm} {clock.ZoneId})");
             if (LinkOf(s.PublicUrl, n) is { } link) b.AppendLine($"  {link}");
         }
         if (items.Count > MaxItems) b.AppendLine($"… et {items.Count - MaxItems} autre(s), dans l'application.");
         b.AppendLine().AppendLine("Ces courriels se règlent dans S-Aloha, menu « Mes préférences ».");
+        if (support is not null) b.AppendLine(support);
         return b.ToString();
     }
 }
