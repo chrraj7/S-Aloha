@@ -190,6 +190,10 @@ public sealed class FakeDraftingApi : IAsyncLifetime
     public readonly ConcurrentQueue<JsonElement> ModelRequests = new();
     /// <summary>Réponses du modèle tour à tour ; vide : panne (500).</summary>
     public readonly ConcurrentQueue<string> Replies = new();
+    /// <summary>RED-12 : un vrai modèle (adresse terminée par /v1, nom, délai) à la place du faux ; null : le faux.</summary>
+    public volatile string? ModelUrl;
+    public volatile string ModelName = "qwen2.5:7b";
+    public volatile int ModelTimeoutSeconds = 30;
 
     public async Task InitializeAsync()
     {
@@ -227,7 +231,8 @@ public sealed class FakeDraftingApi : IAsyncLifetime
         });
         app.MapGet("/internal/language-model", () => Results.Json(new
         {
-            enabled = true, location = "Dans le SI", url = Url + "/v1", model = "qwen2.5:7b", key = (string?)null, timeoutSeconds = 30, maxResponseKb = 64,
+            enabled = true, location = "Dans le SI", url = ModelUrl ?? Url + "/v1", model = ModelName, key = (string?)null,
+            timeoutSeconds = ModelTimeoutSeconds, maxResponseKb = 64,
         }));
         app.MapPost("/internal/language-model/calls", () => Results.Json(new { id = 1 }, statusCode: 201));
         app.MapPost("/v1/chat/completions", async (HttpContext c) =>

@@ -166,6 +166,8 @@ export const api = {
     triageMetrics: () => request('/admin/triage/metrics'),
     // CMA-10 : mesure de la CMDB assistée.
     assistedCmdbMetrics: () => request('/admin/assisted-cmdb/metrics'),
+    // RED-11 : mesure de la rédaction assistée.
+    assistedDraftingMetrics: () => request('/admin/assisted-drafting/metrics'),
     // OPT-20 à OPT-27 : modèle de langage, essai et compteurs des appels.
     languageModel: () => request('/admin/settings/language-model'),
     saveLanguageModel: (dto) => request('/admin/settings/language-model', { method: 'PUT', body: JSON.stringify(dto) }),

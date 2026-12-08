@@ -127,7 +127,7 @@ function Review({ task, draft, record, config, onDone, onRedo }) {
  */
 export default function AssistedDraft({ task, record, config, reload, invite }) {
   const { type, field, ask } = TASKS[task]
-  const [state, setState] = useState({ draft: undefined, request: null, offered: false })
+  const [state, setState] = useState({ draft: undefined, request: null, offered: false, usual: null })
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false)
 
@@ -135,11 +135,13 @@ export default function AssistedDraft({ task, record, config, reload, invite }) 
     Promise.resolve().then(() => config.api.proposals(record.id)).catch(() => []),
     Promise.resolve().then(() => api.assistedDrafting.list(type, record.id)).catch(() => []),
     // RED-13 : une tâche que l'Admin ne propose pas ne se demande pas ; un brouillon déjà là reste à décider.
-    Promise.resolve().then(() => api.assistedDrafting.settings()).then(s => (s?.tasks ?? []).includes(task)).catch(() => false),
-  ]).then(([proposals, requests, offered]) => setState({
+    Promise.resolve().then(() => api.assistedDrafting.settings()).catch(() => null),
+  ]).then(([proposals, requests, settings]) => setState({
     draft: (proposals ?? []).find(p => p.feature === DRAFTING && p.field === field) ?? null,
     request: (requests ?? [])[0] ?? null,
-    offered,
+    offered: (settings?.tasks ?? []).includes(task),
+    // RED-11 : la durée habituelle d'une demande de cette tâche, sur 30 jours.
+    usual: settings?.usualSeconds?.[task] ?? null,
   })), [config, record.id, type, field, task])
 
   useEffect(() => { load() }, [load, record.updatedAt])
@@ -159,7 +161,7 @@ export default function AssistedDraft({ task, record, config, reload, invite }) 
   const done = () => { setOpen(false); reload?.(); load() }
 
   if (state.draft === undefined) return null
-  const { draft, request: last, offered } = state
+  const { draft, request: last, offered, usual } = state
   if (!draft && !offered && !ACTIVE.includes(last?.status)) return null
   return (
     <section className="card" style={{ marginTop: 16 }} aria-label={TASKS[task].title}>
@@ -171,7 +173,8 @@ export default function AssistedDraft({ task, record, config, reload, invite }) 
           : <p className="small">Un brouillon vous attend{draft.changed ? ' (la fiche a changé depuis)' : ''}.{' '}
             <button className="btn small" onClick={() => setOpen(true)}>Relire le brouillon</button></p>)
         : waiting
-          ? <p className="small" role="status">En préparation… Vous pouvez quitter la page : le brouillon vous attendra ici.</p>
+          ? <p className="small" role="status">En préparation…{usual ? ` D’habitude, environ ${usual < 60 ? `${usual} s` : `${Math.round(usual / 60)} min`}.` : ''}
+            {' '}Vous pouvez quitter la page : le brouillon vous attendra ici.</p>
           : <>
             {last?.status === 'En échec' && <Notice tone="error">La préparation a échoué : {last.reason}</Notice>}
             {invite && last?.status !== 'En échec' && <p className="small">{invite}</p>}

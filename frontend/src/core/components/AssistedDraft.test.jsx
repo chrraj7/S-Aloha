@@ -159,3 +159,29 @@ it('RED-13 : les réglages de l’Admin se lisent, se modifient et s’enregistr
     expect.objectContaining({ tasks: ['article'], requestsPerHour: 5 })))
   expect(await screen.findByText('Réglages enregistrés.')).toBeTruthy()
 })
+
+it('RED-11 : la durée habituelle s’affiche pendant la préparation ; la mesure se lit dans les réglages', async () => {
+  setup({ requests: [{ id: 52, status: 'En cours' }] })
+  drafting.settings.mockResolvedValue({ tasks: ['article'], usualSeconds: { article: 42, review: null } })
+  const { unmount } = renderAt(<IncidentKnowledge incident={incident} config={configOf([])} />)
+  expect(await screen.findByText(/D’habitude, environ 42 s/)).toBeTruthy()
+  unmount()
+  const { api } = await import('../../api')
+  api.admin = {
+    featureSettings: vi.fn().mockResolvedValue({ tasks: ['article', 'review'], comments: 20, commentChars: 1000, commentsChars: 8000, requestsPerHour: 20, timeoutMinutes: 10 }),
+    assistedDraftingMetrics: vi.fn().mockResolvedValue({ windows: [{ days: 30, tasks: [
+      { task: 'article', label: 'Article', decided: 4, accepted: 1, corrected: 2, rejected: 1, expired: 0, pending: 1, acceptedShare: 25, correctedShare: 50,
+        rejectedShare: 25, expiredShare: 0, modifiedShare: 18, discardedSchema: 1, discardedFacts: 3, requests: 6, done: 5, failed: 1, averageSeconds: 75,
+        longestSeconds: 130, published: 2, publishedShare: 67 },
+      { task: 'review', label: 'Revue d’incident majeur', decided: 2, accepted: 0, corrected: 0, rejected: 2, expired: 0, pending: 0, acceptedShare: 0,
+        correctedShare: 0, rejectedShare: 100, expiredShare: 0, modifiedShare: 0, discardedSchema: 0, discardedFacts: 0, requests: 2, done: 2, failed: 0,
+        averageSeconds: 40, longestSeconds: 50, published: null, publishedShare: null },
+    ] }, { days: 90, tasks: [] }] }),
+  }
+  render(<AssistedDraftingSettings />)
+  expect(await screen.findByText(/18 % du texte/)).toBeTruthy()
+  expect(screen.getByText('2 (67 %)')).toBeTruthy()
+  expect(screen.getByText('1 min 15 s')).toBeTruthy()
+  expect(screen.getByText('1, 3')).toBeTruthy()
+  expect(screen.getByText(/Surtout rejetée/)).toBeTruthy()
+})

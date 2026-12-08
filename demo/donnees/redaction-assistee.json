@@ -1,0 +1,1138 @@
+{
+ "_lisez-moi": "Jeu d'essai fictif de la rédaction assistée (RED-12) : 30 incidents résolus, avec leur résolution et leurs commentaires, et 6 incidents majeurs, chacun relié à son problème, avec leur chronologie (journal d'audit, UTC), leurs enfants et leurs commentaires. « faits » : ce que le brouillon doit reprendre — pour un article, des mots de la résolution (en minuscules, cherchés sans casse) ; pour une revue, la référence de l'incident majeur et les dates et heures de sa création et de sa résolution, dans le fuseau du jeu. Lu par le calibrage (tests/SAloha.Features.Tests/DraftingCalibrationTests.cs).",
+ "fuseau": "Europe/Paris",
+ "incidents": [
+  {
+   "id": 501,
+   "reference": "INC-2026-0501",
+   "titre": "Plus aucune impression depuis le 2e étage",
+   "service": "Impression",
+   "categorie": "Matériel",
+   "description": "Les travaux partent dans la file et n'en sortent pas ; l'imprimante affiche Prête.",
+   "resolution": "Spouleur bloqué sur srv-print-02.corp.local : arrêt du service Spouleur d'impression, purge de la file, redémarrage du service.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Même chose au 3e étage."
+    },
+    {
+     "visibilite": "Note",
+     "texte": "File bloquée par un travail de 412 pages corrompu."
+    }
+   ],
+   "faits": [
+    "spouleur",
+    "file",
+    "redémarr"
+   ]
+  },
+  {
+   "id": 502,
+   "reference": "INC-2026-0502",
+   "titre": "Outlook ne se connecte plus après la mise à jour",
+   "service": "Messagerie",
+   "categorie": "Logiciel",
+   "description": "Outlook reste sur « Tentative de connexion » ; le webmail fonctionne.",
+   "resolution": "Profil Outlook corrompu après la mise à jour : création d'un nouveau profil, boîte rechargée depuis le serveur.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Le webmail marche, merci."
+    },
+    {
+     "visibilite": "Note",
+     "texte": "Écrire à l.rabe@exemple.fr quand c'est réglé."
+    }
+   ],
+   "faits": [
+    "profil",
+    "nouveau profil",
+    "recharg"
+   ]
+  },
+  {
+   "id": 503,
+   "reference": "INC-2026-0503",
+   "titre": "VPN refusé hors des locaux",
+   "service": "VPN",
+   "categorie": "Réseau",
+   "description": "Le client VPN répond « certificat expiré » à la connexion.",
+   "resolution": "Certificat machine expiré : renouvellement du certificat depuis la console d'inscription, puis reconnexion du client VPN.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Je travaille de chez moi demain."
+    },
+    {
+     "visibilite": "Note",
+     "texte": "Certificat expiré le 30/11/2026, renouvelé pour 12 mois."
+    }
+   ],
+   "faits": [
+    "certificat",
+    "renouvel",
+    "reconnexion"
+   ]
+  },
+  {
+   "id": 504,
+   "reference": "INC-2026-0504",
+   "titre": "Export de la paie en erreur",
+   "service": "Paie",
+   "categorie": "Logiciel",
+   "description": "L'export mensuel s'arrête à 37 % avec une erreur d'écriture.",
+   "resolution": "Partage de destination plein : purge des exports de plus de 13 mois, export relancé et terminé.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Note",
+     "texte": "Partage \\\\srv-fic-01\\paie plein à 100 %."
+    },
+    {
+     "visibilite": "Public",
+     "texte": "Export disponible, merci."
+    }
+   ],
+   "faits": [
+    "partage",
+    "purge",
+    "relanc"
+   ]
+  },
+  {
+   "id": 505,
+   "reference": "INC-2026-0505",
+   "titre": "Téléphones du standard muets",
+   "service": "Téléphonie",
+   "categorie": "Réseau",
+   "description": "Les postes du standard n'ont plus de tonalité.",
+   "resolution": "Commutateur PoE de l'accueil en défaut d'alimentation : port réinitialisé, téléphones réenregistrés sur le serveur d'appels.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Le standard reçoit à nouveau les appels."
+    }
+   ],
+   "faits": [
+    "poe",
+    "réinitialis",
+    "réenregistr"
+   ]
+  },
+  {
+   "id": 506,
+   "reference": "INC-2026-0506",
+   "titre": "Wi-Fi invité inaccessible en salle de réunion",
+   "service": "Wi-Fi",
+   "categorie": "Réseau",
+   "description": "Le portail captif ne s'affiche pas sur les ordinateurs des visiteurs.",
+   "resolution": "Bail DHCP du réseau invité épuisé : durée des baux ramenée à 4 heures, plage étendue.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Note",
+     "texte": "Plage 10.40.0.0/24 pleine : 254 baux sur 254."
+    },
+    {
+     "visibilite": "Public",
+     "texte": "Fonctionne pour la réunion de 14 h."
+    }
+   ],
+   "faits": [
+    "dhcp",
+    "bail",
+    "plage"
+   ]
+  },
+  {
+   "id": 507,
+   "reference": "INC-2026-0507",
+   "titre": "Accès refusé au dossier Achats",
+   "service": "Partages",
+   "categorie": "Accès",
+   "description": "Le dossier partagé Achats répond « accès refusé » depuis ce matin.",
+   "resolution": "Groupe d'accès retiré par erreur à la revue des droits : utilisateur réintégré dans le groupe Achats-Lecture, droits vérifiés.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "J'y ai à nouveau accès."
+    }
+   ],
+   "faits": [
+    "groupe",
+    "réintégr",
+    "droits"
+   ]
+  },
+  {
+   "id": 508,
+   "reference": "INC-2026-0508",
+   "titre": "Compte verrouillé à chaque ouverture de session",
+   "service": "Comptes",
+   "categorie": "Accès",
+   "description": "Le compte se verrouille dès la saisie du mot de passe.",
+   "resolution": "Ancien mot de passe enregistré sur le téléphone : identifiants supprimés du téléphone, compte déverrouillé.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Note",
+     "texte": "Verrouillages venant de l'adresse 10.20.8.44 (téléphone)."
+    },
+    {
+     "visibilite": "Public",
+     "texte": "Merci, plus de blocage."
+    }
+   ],
+   "faits": [
+    "téléphone",
+    "identifiants",
+    "déverrouill"
+   ]
+  },
+  {
+   "id": 509,
+   "reference": "INC-2026-0509",
+   "titre": "Écran noir au démarrage",
+   "service": "Poste de travail",
+   "categorie": "Matériel",
+   "description": "Le poste démarre mais l'écran reste noir.",
+   "resolution": "Câble DisplayPort défectueux : câble remplacé, écran testé sur deux sources.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "L'écran fonctionne."
+    }
+   ],
+   "faits": [
+    "câble",
+    "remplac",
+    "displayport"
+   ]
+  },
+  {
+   "id": 510,
+   "reference": "INC-2026-0510",
+   "titre": "Intranet très lent",
+   "service": "Intranet",
+   "categorie": "Logiciel",
+   "description": "Les pages de l'intranet mettent plus de 30 secondes à s'afficher.",
+   "resolution": "Cache du serveur web saturé : cache vidé, taille maximale du cache portée à 4 Go.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Note",
+     "texte": "Serveur intranet-01.corp.local, cache à 100 %."
+    },
+    {
+     "visibilite": "Public",
+     "texte": "C'est rapide maintenant."
+    }
+   ],
+   "faits": [
+    "cache",
+    "vidé",
+    "taille"
+   ]
+  },
+  {
+   "id": 511,
+   "reference": "INC-2026-0511",
+   "titre": "Commandes clients bloquées à la validation",
+   "service": "ERP",
+   "categorie": "Logiciel",
+   "description": "Les commandes restent en statut Brouillon après validation.",
+   "resolution": "Tâche planifiée de validation arrêtée après la sauvegarde : tâche redémarrée, commandes en attente retraitées.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Les commandes passent."
+    },
+    {
+     "visibilite": "Note",
+     "texte": "146 commandes retraitées."
+    }
+   ],
+   "faits": [
+    "tâche planifiée",
+    "redémarr",
+    "retrait"
+   ]
+  },
+  {
+   "id": 512,
+   "reference": "INC-2026-0512",
+   "titre": "Courriels externes rejetés",
+   "service": "Messagerie",
+   "categorie": "Logiciel",
+   "description": "Les clients reçoivent un message de rejet en écrivant au service commercial.",
+   "resolution": "Enregistrement SPF incomplet après le changement de prestataire : enregistrement corrigé, propagation vérifiée.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Note",
+     "texte": "Le nouveau relais n'était pas dans le SPF."
+    }
+   ],
+   "faits": [
+    "spf",
+    "enregistrement",
+    "propagation"
+   ]
+  },
+  {
+   "id": 513,
+   "reference": "INC-2026-0513",
+   "titre": "Badge refusé sur les copieurs",
+   "service": "Impression",
+   "categorie": "Matériel",
+   "description": "Le badge n'est plus reconnu par les copieurs pour libérer les impressions.",
+   "resolution": "Badge réédité sans mise à jour de l'annuaire d'impression : numéro de badge mis à jour dans l'annuaire.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Ça marche, merci."
+    }
+   ],
+   "faits": [
+    "badge",
+    "annuaire",
+    "mis à jour"
+   ]
+  },
+  {
+   "id": 514,
+   "reference": "INC-2026-0514",
+   "titre": "Alerte disque sur le serveur de fichiers",
+   "service": "Stockage",
+   "categorie": "Matériel",
+   "description": "Le serveur de fichiers signale un disque en défaut dans la grappe.",
+   "resolution": "Disque 3 de la grappe en défaut : disque remplacé à chaud, reconstruction terminée en 6 heures.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Note",
+     "texte": "Grappe RAID 6 de srv-fic-01, numéro de série du disque SN-AX7781."
+    },
+    {
+     "visibilite": "Public",
+     "texte": "Aucune donnée perdue."
+    }
+   ],
+   "faits": [
+    "disque",
+    "remplac",
+    "reconstruction"
+   ]
+  },
+  {
+   "id": 515,
+   "reference": "INC-2026-0515",
+   "titre": "Coupures réseau répétées au bâtiment B",
+   "service": "Réseau",
+   "categorie": "Réseau",
+   "description": "Le réseau coupe quelques secondes plusieurs fois par heure.",
+   "resolution": "Boucle réseau créée par un commutateur de bureau : commutateur retiré, protection contre les boucles activée sur le port.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Plus de coupure depuis hier."
+    },
+    {
+     "visibilite": "Note",
+     "texte": "Port 24 du commutateur d'étage."
+    }
+   ],
+   "faits": [
+    "boucle",
+    "commutateur",
+    "protection"
+   ]
+  },
+  {
+   "id": 516,
+   "reference": "INC-2026-0516",
+   "titre": "Nouvel arrivant sans accès",
+   "service": "Comptes",
+   "categorie": "Accès",
+   "description": "Le compte du nouvel arrivant n'existe pas le jour de son arrivée.",
+   "resolution": "Fiche RH créée sans date d'arrivée : date saisie, compte créé au passage suivant de l'import RH.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Compte reçu, merci."
+    }
+   ],
+   "faits": [
+    "date d'arrivée",
+    "compte",
+    "créé"
+   ]
+  },
+  {
+   "id": 517,
+   "reference": "INC-2026-0517",
+   "titre": "Pas de son en visioconférence",
+   "service": "Visio",
+   "categorie": "Logiciel",
+   "description": "Les participants n'entendent pas l'utilisateur.",
+   "resolution": "Micro du casque désactivé par le pilote audio : pilote réinstallé, périphérique par défaut corrigé.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "On m'entend."
+    }
+   ],
+   "faits": [
+    "pilote",
+    "réinstall",
+    "périphérique"
+   ]
+  },
+  {
+   "id": 518,
+   "reference": "INC-2026-0518",
+   "titre": "Factures en double",
+   "service": "ERP",
+   "categorie": "Logiciel",
+   "description": "Certaines factures fournisseurs apparaissent deux fois.",
+   "resolution": "Import relancé deux fois après une coupure : doublons supprimés, contrôle d'unicité activé sur l'import.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Note",
+     "texte": "38 factures en double supprimées."
+    }
+   ],
+   "faits": [
+    "doublon",
+    "unicité",
+    "import"
+   ]
+  },
+  {
+   "id": 519,
+   "reference": "INC-2026-0519",
+   "titre": "Disque du poste plein",
+   "service": "Poste de travail",
+   "categorie": "Logiciel",
+   "description": "Le poste signale moins de 1 Go d'espace libre.",
+   "resolution": "Dossier de cache du navigateur de 40 Go : cache vidé, limite configurée par stratégie.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "J'ai de nouveau de la place."
+    }
+   ],
+   "faits": [
+    "cache",
+    "navigateur",
+    "stratégie"
+   ]
+  },
+  {
+   "id": 520,
+   "reference": "INC-2026-0520",
+   "titre": "Sauvegarde de nuit en échec",
+   "service": "Sauvegarde",
+   "categorie": "Logiciel",
+   "description": "Le rapport de sauvegarde signale un échec sur le serveur de bases de données.",
+   "resolution": "Agent de sauvegarde arrêté après la mise à jour du serveur : agent redémarré, sauvegarde relancée et réussie.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Note",
+     "texte": "Serveur bdd-02.corp.local, agent version 12."
+    }
+   ],
+   "faits": [
+    "agent",
+    "redémarr",
+    "relanc"
+   ]
+  },
+  {
+   "id": 521,
+   "reference": "INC-2026-0521",
+   "titre": "Wi-Fi interne instable à l'atelier",
+   "service": "Wi-Fi",
+   "categorie": "Réseau",
+   "description": "Les terminaux de l'atelier perdent le Wi-Fi plusieurs fois par jour.",
+   "resolution": "Interférences avec la borne voisine sur le même canal : canal changé, puissance ajustée.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Plus de perte depuis ce matin."
+    }
+   ],
+   "faits": [
+    "canal",
+    "interférence",
+    "puissance"
+   ]
+  },
+  {
+   "id": 522,
+   "reference": "INC-2026-0522",
+   "titre": "Messagerie vocale inaccessible",
+   "service": "Téléphonie",
+   "categorie": "Logiciel",
+   "description": "Le code de la messagerie vocale est refusé.",
+   "resolution": "Code réinitialisé après trois essais erronés : nouveau code temporaire transmis, changement demandé à la première connexion.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Note",
+     "texte": "Transmis à m.andry@exemple.fr."
+    }
+   ],
+   "faits": [
+    "code",
+    "réinitialis",
+    "temporaire"
+   ]
+  },
+  {
+   "id": 523,
+   "reference": "INC-2026-0523",
+   "titre": "Fichiers Excel en lecture seule",
+   "service": "Partages",
+   "categorie": "Logiciel",
+   "description": "Les classeurs partagés s'ouvrent en lecture seule pour tous.",
+   "resolution": "Verrou laissé par une session fermée brutalement : session fermée sur le serveur de fichiers, verrou libéré.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Je peux modifier à nouveau."
+    }
+   ],
+   "faits": [
+    "verrou",
+    "session",
+    "libér"
+   ]
+  },
+  {
+   "id": 524,
+   "reference": "INC-2026-0524",
+   "titre": "Authentification unique refusée",
+   "service": "Intranet",
+   "categorie": "Accès",
+   "description": "L'intranet redemande les identifiants à chaque page.",
+   "resolution": "Horloge du poste décalée de 9 minutes : heure du poste alignée sur le domaine, authentification unique de retour.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Note",
+     "texte": "Écart de 9 minutes avec le contrôleur de domaine."
+    }
+   ],
+   "faits": [
+    "horloge",
+    "heure",
+    "authentification"
+   ]
+  },
+  {
+   "id": 525,
+   "reference": "INC-2026-0525",
+   "titre": "Boîte partagée invisible",
+   "service": "Messagerie",
+   "categorie": "Accès",
+   "description": "La boîte partagée du service n'apparaît plus dans Outlook.",
+   "resolution": "Droit d'accès complet retiré à la migration : droit réattribué, mappage automatique réactivé.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "La boîte est revenue."
+    }
+   ],
+   "faits": [
+    "droit",
+    "réattribu",
+    "mappage"
+   ]
+  },
+  {
+   "id": 526,
+   "reference": "INC-2026-0526",
+   "titre": "Impressions en noir et blanc seulement",
+   "service": "Impression",
+   "categorie": "Logiciel",
+   "description": "Les documents couleur sortent en noir et blanc.",
+   "resolution": "Stratégie d'impression appliquée par erreur au service : stratégie retirée, pilote couleur réappliqué.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Couleur rétablie."
+    }
+   ],
+   "faits": [
+    "stratégie",
+    "pilote",
+    "couleur"
+   ]
+  },
+  {
+   "id": 527,
+   "reference": "INC-2026-0527",
+   "titre": "Site distant injoignable",
+   "service": "Réseau",
+   "categorie": "Réseau",
+   "description": "Le site de l'entrepôt ne joint plus le siège.",
+   "resolution": "Lien opérateur coupé : bascule sur le lien de secours, ticket opérateur ouvert et lien rétabli après 3 heures.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Note",
+     "texte": "Routeur de l'entrepôt 10.60.0.1, lien principal rétabli."
+    },
+    {
+     "visibilite": "Public",
+     "texte": "L'entrepôt est de nouveau joignable."
+    }
+   ],
+   "faits": [
+    "lien",
+    "secours",
+    "opérateur"
+   ]
+  },
+  {
+   "id": 528,
+   "reference": "INC-2026-0528",
+   "titre": "Mot de passe expiré en télétravail",
+   "service": "Comptes",
+   "categorie": "Accès",
+   "description": "Impossible de changer le mot de passe hors des locaux.",
+   "resolution": "Changement de mot de passe impossible sans VPN : connexion VPN établie, mot de passe changé, cache des identifiants mis à jour.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "C'est bon."
+    }
+   ],
+   "faits": [
+    "vpn",
+    "mot de passe",
+    "cache"
+   ]
+  },
+  {
+   "id": 529,
+   "reference": "INC-2026-0529",
+   "titre": "Clavier sans fil qui saisit en double",
+   "service": "Poste de travail",
+   "categorie": "Matériel",
+   "description": "Certaines touches s'affichent deux fois.",
+   "resolution": "Récepteur du clavier trop éloigné : récepteur placé sur la rallonge USB avant, piles changées.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Plus de doublons."
+    }
+   ],
+   "faits": [
+    "récepteur",
+    "rallonge",
+    "piles"
+   ]
+  },
+  {
+   "id": 530,
+   "reference": "INC-2026-0530",
+   "titre": "Bulletins inaccessibles dans le portail",
+   "service": "Paie",
+   "categorie": "Accès",
+   "description": "Le portail des bulletins affiche une page blanche.",
+   "resolution": "Certificat du portail expiré : certificat renouvelé, service web redémarré.",
+   "code": "Correctif appliqué",
+   "commentaires": [
+    {
+     "visibilite": "Note",
+     "texte": "Portail paie.corp.local, certificat expiré le 01/12/2026."
+    }
+   ],
+   "faits": [
+    "certificat",
+    "renouvel",
+    "redémarr"
+   ]
+  }
+ ],
+ "majeurs": [
+  {
+   "id": 601,
+   "reference": "INC-2026-0601",
+   "titre": "Messagerie coupée pour tout le siège",
+   "service": "Messagerie",
+   "impact": "Élevé",
+   "description": "Plus aucun courriel envoyé ni reçu depuis 8 h.",
+   "resolution": "Relais SMTP redémarré après la saturation de sa file.",
+   "probleme": {
+    "id": 701,
+    "reference": "PRB-2026-0701",
+    "titre": "Coupures de messagerie"
+   },
+   "chronologie": [
+    {
+     "le": "2026-11-03T07:12:00Z",
+     "action": "Création",
+     "champ": null,
+     "avant": null,
+     "apres": "Nouveau"
+    },
+    {
+     "le": "2026-11-03T07:20:00Z",
+     "action": "Modification",
+     "champ": "isMajor",
+     "avant": "False",
+     "apres": "True"
+    },
+    {
+     "le": "2026-11-03T07:31:00Z",
+     "action": "Modification",
+     "champ": "ownerDisplayName",
+     "avant": null,
+     "apres": "Support N2"
+    },
+    {
+     "le": "2026-11-03T07:45:00Z",
+     "action": "Transition",
+     "champ": "status",
+     "avant": "Nouveau",
+     "apres": "En cours"
+    },
+    {
+     "le": "2026-11-03T09:47:00Z",
+     "action": "Modification",
+     "champ": "resolution",
+     "avant": null,
+     "apres": "Relais SMTP redémarré"
+    },
+    {
+     "le": "2026-11-03T09:47:00Z",
+     "action": "Transition",
+     "champ": "status",
+     "avant": "En cours",
+     "apres": "Résolu"
+    }
+   ],
+   "enfants": [
+    {
+     "id": 651,
+     "reference": "INC-2026-0651",
+     "titre": "Messagerie coupée pour tout le siège (Messagerie)",
+     "service": "Messagerie",
+     "rattache": "2026-11-03T07:35:00Z"
+    },
+    {
+     "id": 652,
+     "reference": "INC-2026-0652",
+     "titre": "Messagerie coupée pour tout le siège (Réseau)",
+     "service": "Réseau",
+     "rattache": "2026-11-03T07:52:00Z"
+    }
+   ],
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Communication faite à l'ensemble des utilisateurs."
+    },
+    {
+     "visibilite": "Note",
+     "texte": "Cause identifiée : relais smtp redémarré après la saturation de sa file."
+    }
+   ],
+   "faits": [
+    "INC-2026-0601",
+    "03/11/2026 08:12",
+    "03/11/2026 10:47"
+   ]
+  },
+  {
+   "id": 602,
+   "reference": "INC-2026-0602",
+   "titre": "ERP indisponible",
+   "service": "ERP",
+   "impact": "Élevé",
+   "description": "L'ERP ne répond plus pour aucun utilisateur.",
+   "resolution": "Base de données redémarrée après le blocage d'un verrou.",
+   "probleme": {
+    "id": 702,
+    "reference": "PRB-2026-0702",
+    "titre": "Indisponibilités de l'ERP"
+   },
+   "chronologie": [
+    {
+     "le": "2026-11-12T13:05:00Z",
+     "action": "Création",
+     "champ": null,
+     "avant": null,
+     "apres": "Nouveau"
+    },
+    {
+     "le": "2026-11-12T13:09:00Z",
+     "action": "Modification",
+     "champ": "isMajor",
+     "avant": "False",
+     "apres": "True"
+    },
+    {
+     "le": "2026-11-12T13:15:00Z",
+     "action": "Transition",
+     "champ": "status",
+     "avant": "Nouveau",
+     "apres": "En cours"
+    },
+    {
+     "le": "2026-11-12T14:40:00Z",
+     "action": "Transition",
+     "champ": "status",
+     "avant": "En cours",
+     "apres": "Résolu"
+    }
+   ],
+   "enfants": [
+    {
+     "id": 653,
+     "reference": "INC-2026-0653",
+     "titre": "ERP indisponible (ERP)",
+     "service": "ERP",
+     "rattache": "2026-11-12T13:20:00Z"
+    },
+    {
+     "id": 654,
+     "reference": "INC-2026-0654",
+     "titre": "ERP indisponible (ERP)",
+     "service": "ERP",
+     "rattache": "2026-11-12T13:22:00Z"
+    },
+    {
+     "id": 655,
+     "reference": "INC-2026-0655",
+     "titre": "ERP indisponible (Paie)",
+     "service": "Paie",
+     "rattache": "2026-11-12T13:30:00Z"
+    }
+   ],
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Communication faite à l'ensemble des utilisateurs."
+    },
+    {
+     "visibilite": "Note",
+     "texte": "Cause identifiée : base de données redémarrée après le blocage d'un verrou."
+    }
+   ],
+   "faits": [
+    "INC-2026-0602",
+    "12/11/2026 14:05",
+    "12/11/2026 15:40"
+   ]
+  },
+  {
+   "id": 603,
+   "reference": "INC-2026-0603",
+   "titre": "Réseau du site principal coupé",
+   "service": "Réseau",
+   "impact": "Élevé",
+   "description": "Aucun poste du site principal n'accède au réseau.",
+   "resolution": "Cœur de réseau redémarré après une mise à jour défaillante.",
+   "probleme": {
+    "id": 703,
+    "reference": "PRB-2026-0703",
+    "titre": "Coupures du cœur de réseau"
+   },
+   "chronologie": [
+    {
+     "le": "2026-11-18T06:02:00Z",
+     "action": "Création",
+     "champ": null,
+     "avant": null,
+     "apres": "Nouveau"
+    },
+    {
+     "le": "2026-11-18T06:05:00Z",
+     "action": "Modification",
+     "champ": "isMajor",
+     "avant": "False",
+     "apres": "True"
+    },
+    {
+     "le": "2026-11-18T06:10:00Z",
+     "action": "Modification",
+     "champ": "ownerDisplayName",
+     "avant": null,
+     "apres": "Réseau N3"
+    },
+    {
+     "le": "2026-11-18T06:12:00Z",
+     "action": "Transition",
+     "champ": "status",
+     "avant": "Nouveau",
+     "apres": "En cours"
+    },
+    {
+     "le": "2026-11-18T07:58:00Z",
+     "action": "Transition",
+     "champ": "status",
+     "avant": "En cours",
+     "apres": "Résolu"
+    }
+   ],
+   "enfants": [
+    {
+     "id": 656,
+     "reference": "INC-2026-0656",
+     "titre": "Réseau du site principal coupé (Téléphonie)",
+     "service": "Téléphonie",
+     "rattache": "2026-11-18T06:20:00Z"
+    }
+   ],
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Communication faite à l'ensemble des utilisateurs."
+    },
+    {
+     "visibilite": "Note",
+     "texte": "Cause identifiée : cœur de réseau redémarré après une mise à jour défaillante."
+    }
+   ],
+   "faits": [
+    "INC-2026-0603",
+    "18/11/2026 07:02",
+    "18/11/2026 08:58"
+   ]
+  },
+  {
+   "id": 604,
+   "reference": "INC-2026-0604",
+   "titre": "Paie inaccessible le jour de la clôture",
+   "service": "Paie",
+   "impact": "Élevé",
+   "description": "L'application de paie renvoie une erreur de connexion.",
+   "resolution": "Certificat du serveur d'application renouvelé.",
+   "probleme": {
+    "id": 704,
+    "reference": "PRB-2026-0704",
+    "titre": "Incidents de certificats"
+   },
+   "chronologie": [
+    {
+     "le": "2026-11-27T08:30:00Z",
+     "action": "Création",
+     "champ": null,
+     "avant": null,
+     "apres": "Nouveau"
+    },
+    {
+     "le": "2026-11-27T08:41:00Z",
+     "action": "Modification",
+     "champ": "isMajor",
+     "avant": "False",
+     "apres": "True"
+    },
+    {
+     "le": "2026-11-27T08:50:00Z",
+     "action": "Transition",
+     "champ": "status",
+     "avant": "Nouveau",
+     "apres": "En cours"
+    },
+    {
+     "le": "2026-11-27T10:12:00Z",
+     "action": "Transition",
+     "champ": "status",
+     "avant": "En cours",
+     "apres": "Résolu"
+    }
+   ],
+   "enfants": [],
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Communication faite à l'ensemble des utilisateurs."
+    },
+    {
+     "visibilite": "Note",
+     "texte": "Cause identifiée : certificat du serveur d'application renouvelé."
+    }
+   ],
+   "faits": [
+    "INC-2026-0604",
+    "27/11/2026 09:30",
+    "27/11/2026 11:12"
+   ]
+  },
+  {
+   "id": 605,
+   "reference": "INC-2026-0605",
+   "titre": "Téléphonie de l'accueil hors service",
+   "service": "Téléphonie",
+   "impact": "Élevé",
+   "description": "Aucun appel entrant n'aboutit au standard.",
+   "resolution": "Serveur d'appels basculé sur son secours.",
+   "probleme": {
+    "id": 705,
+    "reference": "PRB-2026-0705",
+    "titre": "Pannes du serveur d'appels"
+   },
+   "chronologie": [
+    {
+     "le": "2026-12-02T08:01:00Z",
+     "action": "Création",
+     "champ": null,
+     "avant": null,
+     "apres": "Nouveau"
+    },
+    {
+     "le": "2026-12-02T08:04:00Z",
+     "action": "Modification",
+     "champ": "isMajor",
+     "avant": "False",
+     "apres": "True"
+    },
+    {
+     "le": "2026-12-02T08:06:00Z",
+     "action": "Transition",
+     "champ": "status",
+     "avant": "Nouveau",
+     "apres": "En cours"
+    },
+    {
+     "le": "2026-12-02T08:55:00Z",
+     "action": "Transition",
+     "champ": "status",
+     "avant": "En cours",
+     "apres": "Résolu"
+    }
+   ],
+   "enfants": [
+    {
+     "id": 657,
+     "reference": "INC-2026-0657",
+     "titre": "Téléphonie de l'accueil hors service (Téléphonie)",
+     "service": "Téléphonie",
+     "rattache": "2026-12-02T08:15:00Z"
+    },
+    {
+     "id": 658,
+     "reference": "INC-2026-0658",
+     "titre": "Téléphonie de l'accueil hors service (Téléphonie)",
+     "service": "Téléphonie",
+     "rattache": "2026-12-02T08:17:00Z"
+    }
+   ],
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Communication faite à l'ensemble des utilisateurs."
+    },
+    {
+     "visibilite": "Note",
+     "texte": "Cause identifiée : serveur d'appels basculé sur son secours."
+    }
+   ],
+   "faits": [
+    "INC-2026-0605",
+    "02/12/2026 09:01",
+    "02/12/2026 09:55"
+   ]
+  },
+  {
+   "id": 606,
+   "reference": "INC-2026-0606",
+   "titre": "Partages de fichiers inaccessibles",
+   "service": "Partages",
+   "impact": "Élevé",
+   "description": "Les lecteurs réseau sont déconnectés pour tous.",
+   "resolution": "Service de partage redémarré après la saturation du disque système.",
+   "probleme": {
+    "id": 706,
+    "reference": "PRB-2026-0706",
+    "titre": "Saturations du serveur de fichiers"
+   },
+   "chronologie": [
+    {
+     "le": "2026-12-05T12:44:00Z",
+     "action": "Création",
+     "champ": null,
+     "avant": null,
+     "apres": "Nouveau"
+    },
+    {
+     "le": "2026-12-05T12:50:00Z",
+     "action": "Modification",
+     "champ": "isMajor",
+     "avant": "False",
+     "apres": "True"
+    },
+    {
+     "le": "2026-12-05T12:58:00Z",
+     "action": "Modification",
+     "champ": "ownerDisplayName",
+     "avant": null,
+     "apres": "Systèmes N2"
+    },
+    {
+     "le": "2026-12-05T13:02:00Z",
+     "action": "Transition",
+     "champ": "status",
+     "avant": "Nouveau",
+     "apres": "En cours"
+    },
+    {
+     "le": "2026-12-05T15:31:00Z",
+     "action": "Transition",
+     "champ": "status",
+     "avant": "En cours",
+     "apres": "Résolu"
+    }
+   ],
+   "enfants": [
+    {
+     "id": 659,
+     "reference": "INC-2026-0659",
+     "titre": "Partages de fichiers inaccessibles (Partages)",
+     "service": "Partages",
+     "rattache": "2026-12-05T13:10:00Z"
+    }
+   ],
+   "commentaires": [
+    {
+     "visibilite": "Public",
+     "texte": "Communication faite à l'ensemble des utilisateurs."
+    },
+    {
+     "visibilite": "Note",
+     "texte": "Cause identifiée : service de partage redémarré après la saturation du disque système."
+    }
+   ],
+   "faits": [
+    "INC-2026-0606",
+    "05/12/2026 13:44",
+    "05/12/2026 16:31"
+   ]
+  }
+ ]
+}

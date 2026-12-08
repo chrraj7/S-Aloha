@@ -299,14 +299,14 @@ appartenir à l'un des groupes `GRP-SALOHA-ADMINS`, `GRP-SALOHA-MANAGERS` ou
 ## Feuille de route
 
 Toutes les règles spécifiées sont faites, chacune avec ses scénarios d'acceptation
-([pratiques ITIL](docs/reference/processus/readme.md)), sauf la mesure et le calibrage de la
-rédaction assistée, en cours. Les prochains chantiers :
+([pratiques ITIL](docs/reference/processus/readme.md)), sauf le calibrage de la rédaction
+assistée, en cours. Les prochains chantiers :
 
 - ✍️ **[Rédaction assistée](docs/reference/redaction-assistee.md)** : à la demande, le brouillon
   d'un article de connaissance tiré d'un incident résolu ou de la revue d'un incident majeur ;
   ses faits sont vérifiés par calcul, et une personne le relit, le décide et en reste l'auteur.
-  L'API, le conteneur et l'interface sont faits ; restent la mesure et le calibrage, avant de
-  l'activer.
+  L'API, le conteneur, l'interface et la mesure sont faits ; reste le calibrage sur un modèle du
+  SI, avant de l'activer.
 - 📱 **[Application mobile](https://github.com/chrraj7/S-Aloha-mobile)** : traiter les incidents en mobilité, notifications push,
   mode hors ligne.
 

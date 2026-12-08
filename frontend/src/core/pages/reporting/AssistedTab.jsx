@@ -6,8 +6,9 @@ const share = (n, decided) => (decided ? `${n} %` : '—')
 
 /**
  * Onglet Fonctionnalités assistées (REP-70, constat 10 de l'audit du 2026-11-30) : pour les gestionnaires,
- * la qualité des suggestions du tri assisté par champ (TRI-15) et des propositions de la CMDB assistée par
- * tâche (CMA-13), créées sur la période, dans leurs périmètres. Une fonctionnalité coupée n'a pas sa partie.
+ * la qualité des suggestions du tri assisté par champ (TRI-15), des propositions de la CMDB assistée par
+ * tâche (CMA-13) et des brouillons de la rédaction assistée par tâche (RED-11), créés sur la période, dans
+ * leurs périmètres. Une fonctionnalité coupée n'a pas sa partie.
  */
 export default function AssistedTab({ data }) {
   return (
@@ -24,6 +25,12 @@ export default function AssistedTab({ data }) {
           <h3 className="card-title">CMDB assistée</h3>
           <Table rows={data.cmdb.tasks} first="Tâche" label={r => r.label} last="Expirées" lastShare={r => r.expiredShare} />
           <p className="muted small">Décider les propositions : <Link to="/configuration/assisted">CMDB assistée</Link>.</p>
+        </div>)}
+      {data.drafting && (
+        <div className="card">
+          <h3 className="card-title">Rédaction assistée</h3>
+          <Table rows={data.drafting.tasks} first="Tâche" label={r => r.label} last="Expirés" lastShare={r => r.expiredShare} />
+          <p className="muted small">Brouillons relus par leur seul demandeur : accepté tel quel, corrigé (le texte retouché), rejeté (écarté ou refait).</p>
         </div>)}
     </div>
   )
@@ -51,4 +58,6 @@ export const assistedCsv = (d) => [
     rows: d.triage.fields.map(f => [f.label, f.decided, f.acceptedShare, f.correctedShare, f.rejectedShare, f.leftShare, f.pending]) }] : []),
   ...(d?.cmdb ? [{ title: 'CMDB assistée', header: ['Tâche', 'Décidées', 'Acceptées (%)', 'Corrigées (%)', 'Rejetées (%)', 'Expirées (%)', 'En attente'],
     rows: d.cmdb.tasks.map(t => [t.label, t.decided, t.acceptedShare, t.correctedShare, t.rejectedShare, t.expiredShare, t.pending]) }] : []),
+  ...(d?.drafting ? [{ title: 'Rédaction assistée', header: ['Tâche', 'Décidés', 'Acceptés (%)', 'Corrigés (%)', 'Rejetés (%)', 'Expirés (%)', 'En attente'],
+    rows: d.drafting.tasks.map(t => [t.label, t.decided, t.acceptedShare, t.correctedShare, t.rejectedShare, t.expiredShare, t.pending]) }] : []),
 ]

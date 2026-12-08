@@ -33,7 +33,7 @@ export const TABS = [
   { id: 'configuration', label: 'Configuration & inventaire', load: 'configuration', View: ConfigurationTab, csv: configurationCsv, badge: 'configuration', service: false },
   // REP-70 : gestionnaires, une fonctionnalité assistée activée.
   { id: 'assisted', label: 'Fonctionnalités assistées', load: 'assisted', View: AssistedTab, csv: assistedCsv, service: false,
-    when: ({ features, manages }) => manages && (features.has('assisted-ticket-triage') || features.has('assisted-cmdb')) },
+    when: ({ features, manages }) => manages && ['assisted-ticket-triage', 'assisted-cmdb', 'assisted-drafting'].some(k => features.has(k)) },
 ]
 
 export const PERIODS = [

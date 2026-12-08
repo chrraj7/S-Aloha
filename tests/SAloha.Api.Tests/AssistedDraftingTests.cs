@@ -482,4 +482,62 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/incidents/{Id(gone)}")).StatusCode);
         Assert.False(await db.AssistedDraftingRequests.AnyAsync(r => r.TargetType == "incident" && r.TargetId == Id(gone)));
     }
+
+    [Fact]
+    public async Task RED_11_mesure_par_tache_part_modifiee_ecartes_duree_articles_publies_et_reporting_des_gestionnaires()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var perimeter = await SiteAsync(tag);
+        var admin = api.Client();
+        var incident = await IncidentAsync(admin, perimeter, $"Impression {tag}");
+        var major = await IncidentAsync(admin, perimeter, $"Messagerie {tag}", major: true);
+        var problem = await Json(await admin.PostAsJsonAsync("/api/problems", new
+        {
+            title = $"Coupures {tag}", description = "", impact = "Élevé", urgency = "Élevée", category = "Test", affectedService = "Test", perimeterId = perimeter,
+        }));
+        await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(major), toReference = Ref(problem) }));
+        using var factory = Factory();
+        var manager = As(factory, $"gest.{tag}", "User");
+        var root = As(factory, "hery.rakoto", "Admin");
+
+        // Un article : un brouillon écarté pour un fait absent, puis déposé, accepté avec un titre et un contenu retouchés.
+        var article = await Json(await Ask(manager, "article", "incident", Id(incident)));
+        var (_, draft) = await Deposit(factory, Id(article), "incident", Id(incident), "article", Article($"Impression bloquée {tag}"));
+        Assert.Equal(200, (await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(article)}",
+            new { status = "Terminée", discardedSchema = 0, discardedFacts = 1 })).Status);
+        var created = await Json(await manager.PostAsJsonAsync($"/api/assisted-drafting/proposals/{Id(draft)}/article",
+            JsonDocument.Parse(Article($"Imprimante bloquée {tag}", "1. Redémarrer le spouleur d'impression.")).RootElement));
+        // Publié par l'Admin (quatre yeux, KB-16) : publié dans les 30 jours.
+        Assert.True((await root.PutAsJsonAsync($"/api/knowledge/{Id(created)}", new
+        {
+            title = Str(created, "title"), description = Str(created, "description"), status = "Publié", articleType = "Solution",
+            content = Str(created, "content"), keywords = "impression, file",
+        })).IsSuccessStatusCode);
+        // Une revue : écartée.
+        var review = await Json(await Ask(manager, "review", "problem", Id(problem)));
+        var (_, reviewDraft) = await Deposit(factory, Id(review), "problem", Id(problem), "description", "### Symptômes et impact\n\nCoupure.");
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.PostAsync($"/api/problems/{Id(problem)}/proposals/{Id(reviewDraft)}/reject", null)).StatusCode);
+
+        var metrics = await Json(await root.GetAsync("/api/admin/assisted-drafting/metrics"));
+        var month = metrics.GetProperty("windows").EnumerateArray().Single(w => w.GetProperty("days").GetInt32() == 30).GetProperty("tasks");
+        var a = month.EnumerateArray().Single(t => Str(t, "task") == "article");
+        Assert.True(a.GetProperty("decided").GetInt32() >= 1);
+        Assert.True(a.GetProperty("corrected").GetInt32() >= 1);
+        Assert.InRange(a.GetProperty("modifiedShare").GetInt32(), 1, 99);
+        Assert.True(a.GetProperty("published").GetInt32() >= 1);
+        Assert.True(a.GetProperty("discardedFacts").GetInt32() >= 1);
+        Assert.True(a.GetProperty("done").GetInt32() >= 1);
+        var r = month.EnumerateArray().Single(t => Str(t, "task") == "review");
+        Assert.True(r.GetProperty("rejected").GetInt32() >= 1);
+        Assert.Equal(JsonValueKind.Null, r.GetProperty("published").ValueKind);
+        // La mesure est à l'Admin ; les gestionnaires lisent les décisions dans le reporting, pour leurs périmètres (REP-70).
+        Assert.Equal(HttpStatusCode.Forbidden, (await manager.GetAsync("/api/admin/assisted-drafting/metrics")).StatusCode);
+        var report = await Json(await manager.GetAsync($"/api/reports/dashboard/assisted?perimeter={perimeter}"));
+        var tasks = report.GetProperty("drafting").GetProperty("tasks").EnumerateArray().ToList();
+        Assert.Equal((1, 1), (tasks.Single(t => Str(t, "task") == "article").GetProperty("corrected").GetInt32(),
+            tasks.Single(t => Str(t, "task") == "review").GetProperty("rejected").GetInt32()));
+        // La durée habituelle d'une demande, pour l'écran « En préparation… ».
+        var settings = await Json(await manager.GetAsync("/api/assisted-drafting/settings"));
+        Assert.Equal(JsonValueKind.Number, settings.GetProperty("usualSeconds").GetProperty("article").ValueKind);
+    }
 }
