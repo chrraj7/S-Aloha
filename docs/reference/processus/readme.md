@@ -35,8 +35,8 @@
 | [CMDB assistée](../cmdb-assistee.md) | CMA | 13 | 0 | 0 | 0 |
 | [Serveur MCP](../serveur-mcp.md) | MCP | 9 | 0 | 0 | 0 |
 | [Organisation](../organisation.md) | ORG | 16 | 0 | 0 | 0 |
-| [Rédaction assistée](../redaction-assistee.md) | RED | 1 | 0 | 0 | 13 |
-| **Total** | | **473** | **0** | **0** | **13** |
+| [Rédaction assistée](../redaction-assistee.md) | RED | 8 | 0 | 0 | 6 |
+| **Total** | | **480** | **0** | **0** | **6** |
 
 *Comptes au 2026-12-07 (main `9937f49`), sur les tableaux de règles (hors indicateurs du § 8
 des pratiques ; les règles REP du [reporting](../reporting.md) qui les affichent sont comptées).
@@ -66,7 +66,8 @@ ORG-14 et ORG-16 (côté interface, étape 1a-2), et les sept règles de l'ident
 règles spécifiées sont faites. Le même soir, les 14 règles de la [rédaction assistée](../redaction-assistee.md) (RED,
 [ADR-0030](../../decisions/adr-0030-redaction-assistee.md), proposé, chantier F17) sont spécifiées, toutes en lot 3 ; leur
 code commence le 2026-12-08 sans attendre le lancement (décision du mainteneur du 2026-12-07) : RED-10 est faite avec l'API
-(étape 1), qui fait aussi la part d'API de RED-03, RED-04, RED-09, RED-13 et RED-14.*
+(étape 1), puis RED-01, RED-03 à RED-07 et RED-14 avec le conteneur (étape 2) ; restent RED-02, RED-08, RED-09 et RED-13
+(interface, étape 3), RED-11 et RED-12 (mesure et calibrage, étape 4).*
 
 ## Interface et navigation
 

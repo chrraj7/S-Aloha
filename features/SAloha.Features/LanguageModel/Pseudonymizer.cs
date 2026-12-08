@@ -18,6 +18,7 @@ public sealed partial class Pseudonymizer
     private readonly Dictionary<string, string> valueOf = [];
     private readonly Dictionary<string, int> counters = [];
     private readonly List<(string Kind, string Value)> declared = [];
+    private readonly HashSet<string> held = [];
 
     /// <summary>Jetons de cette requête et leur valeur, pour rétablir la réponse et reconnaître un jeton inventé.</summary>
     public IReadOnlyDictionary<string, string> Tokens => valueOf;
@@ -65,8 +66,25 @@ public sealed partial class Pseudonymizer
         return text;
     }
 
-    /// <summary>Rétablit les valeurs d'origine dans une réponse du modèle.</summary>
-    public string Restore(string text) => TokenPattern().Replace(text, m => valueOf.GetValueOrDefault(m.Value, m.Value));
+    /// <summary>
+    /// RED-08 : jetons de ces sortes laissés tels quels au rétablissement (comptes et courriels d'un brouillon d'article,
+    /// lu ensuite par toute l'organisation) ; l'appelant les remplace par un mot neutre.
+    /// </summary>
+    public Pseudonymizer Hold(params string[] kinds)
+    {
+        held.UnionWith(kinds);
+        return this;
+    }
+
+    /// <summary>Sorte d'un jeton : <c>HOTE_3</c> → <c>HOTE</c>.</summary>
+    public static string KindOf(string token) => token[..token.LastIndexOf('_')];
+
+    /// <summary>Rétablit les valeurs d'origine dans une réponse du modèle, sauf les sortes retenues (<see cref="Hold"/>).</summary>
+    public string Restore(string text) =>
+        TokenPattern().Replace(text, m => held.Contains(KindOf(m.Value)) ? m.Value : valueOf.GetValueOrDefault(m.Value, m.Value));
+
+    /// <summary>Jetons présents dans un texte (rétabli ou non).</summary>
+    public static IEnumerable<string> TokensIn(string text) => TokenPattern().Matches(text).Select(m => m.Value).Distinct();
 
     /// <summary>OPT-25 : jetons cités par la réponse que cette requête n'a pas émis (inventés par le modèle).</summary>
     public IReadOnlyList<string> UnknownTokens(string text) =>
