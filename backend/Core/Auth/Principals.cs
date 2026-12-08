@@ -22,8 +22,12 @@ public static class Principals
         user.FindAll(GroupClaim).Select(c => c.Value.ToLowerInvariant()).Distinct().ToList();
 
     /// <summary>Vrai si (type, id) désigne l'utilisateur ou l'un de ses groupes.</summary>
-    public static bool Designates(this ClaimsPrincipal user, string? type, string? id) =>
-        id is not null && (type == "Group"
-            ? user.GroupKeys().Contains(id.ToLowerInvariant())
-            : id.ToLowerInvariant() == user.MeKey());
+    public static bool Designates(this ClaimsPrincipal user, string? type, string? id) => Designates(user.MeKey(), user.GroupKeys(), type, id);
+
+    /// <summary>
+    /// Même règle pour un compte hors de la requête en cours (rédaction assistée, RED-03 : les sources se lisent avec les
+    /// droits du demandeur, gardés à la demande) : clés en minuscules.
+    /// </summary>
+    public static bool Designates(string me, IReadOnlyCollection<string> groups, string? type, string? id) =>
+        id is not null && (type == "Group" ? groups.Contains(id.ToLowerInvariant()) : id.ToLowerInvariant() == me);
 }

@@ -34,11 +34,19 @@ public class CommentsController(AppDbContext db, PerimeterAccess access) : Contr
         var scope = await access.GetAsync();
         if (target is null || !scope.Sees(target)) return (null, false);
         var r = await records.AsNoTracking().FirstAsync(x => x.Id == id);
-        var me = User.MeKey();
-        var handler = scope.ManagerOn(r.PerimeterId) || User.Designates(r.OwnerType, r.OwnerId);
+        return (r, NotesAllowed(scope, User.MeKey(), User.GroupKeys(), r));
+    }
+
+    /// <summary>
+    /// SOC-24 : lire et écrire les notes de travail d'un enregistrement visible. Partagé avec les lectures de la rédaction
+    /// assistée, qui l'appliquent aux droits du demandeur (RED-03, RED-05).
+    /// </summary>
+    public static bool NotesAllowed(PerimeterScope scope, string me, IReadOnlyCollection<string> groups, Record r)
+    {
+        var handler = scope.ManagerOn(r.PerimeterId) || Principals.Designates(me, groups, r.OwnerType, r.OwnerId);
         var requester = r.CreatedBy.ToLowerInvariant() == me
                         || (r is ServiceRequest sr && (sr.RequestedFor ?? "").ToLowerInvariant() == me);
-        return (r, scope.Sees(r.PerimeterId) && (handler || !requester));
+        return scope.Sees(r.PerimeterId) && (handler || !requester);
     }
 
     [HttpGet]

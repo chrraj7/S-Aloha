@@ -326,18 +326,27 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         // OPT-15 : cette modification applique une proposition d'une fonctionnalité optionnelle ;
         // elle passe par toutes les règles de la pratique, et le journal d'audit en garde l'origine.
         Proposal? proposal = null;
+        ProposalFields.Field? proposed = null;
         if (Request.Headers.TryGetValue(ProposalDecisions.Header, out var proposalHeader))
         {
             if (!int.TryParse(proposalHeader, out var proposalId)) return BadRequest(new { message = "Proposition invalide." });
             proposal = await db.Proposals.FirstOrDefaultAsync(p => p.Id == proposalId && p.TargetType == LinkType && p.TargetId == id && p.Status == Proposal.Open);
-            if (proposal is null || !await Gate.IsEnabledAsync(proposal.Feature))
+            // RED-09 : un brouillon n'existe que pour son demandeur.
+            if (proposal is null || !await Gate.IsEnabledAsync(proposal.Feature) || !ProposalDecisions.SeenBy(proposal, Me))
                 return NotFound(new { message = "Proposition introuvable ou déjà décidée." });
+            proposed = ProposalFields.Of(proposal.TargetType, proposal.Field);
             // Une proposition sur deux enregistrements (fusion, CMA-05) se décide par sa route propre.
-            if (ProposalFields.Of(proposal.TargetType, proposal.Field) is { Pair: true })
+            if (proposed is { Pair: true })
                 return BadRequest(new { message = "Cette proposition porte sur deux enregistrements : elle se décide par sa route propre." });
-            if (e.UpdatedAt > proposal.CreatedAt)
+            // RED-09 : un brouillon d'article s'accepte par la création de l'article.
+            if (proposed is { OwnRoute: true })
+                return BadRequest(new { message = "Ce brouillon s'accepte par sa route propre : POST /api/assisted-drafting/proposals/{id}/article." });
+            // RED-09 : un brouillon n'est jamais périmé ; la relecture dit seulement que la fiche a changé.
+            if (proposed is not { Draft: true } && e.UpdatedAt > proposal.CreatedAt)
                 return Conflict(new { message = $"Proposition périmée : {e.Reference} a été modifié depuis ; elle sera recalculée." });
         }
+        // Valeur du champ proposé avant la saisie : un brouillon de revue complète la description existante (RED-09).
+        var current = proposed?.Read(e);
         // SOC-15 : un enregistrement terminé se modifie par un gestionnaire ; un User le rouvre.
         if (!IsManager && FinalStatuses.Contains(e.Status) && (dto.Status is null || dto.Status == e.Status))
             return StatusCode(403, new { message = $"{e.Reference} est {e.Status.ToLowerInvariant()} : seul un gestionnaire le modifie ; le rouvrir pour le reprendre, si la pratique le permet." });
@@ -389,8 +398,9 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         if (proposal is not null)
         {
             // Valeur retenue : celle proposée (acceptée), ou une autre saisie par l'utilisateur (corrigée).
-            var final = ProposalFields.Of(proposal.TargetType, proposal.Field)?.Read(e);
-            await ProposalDecisions.DecideAsync(db, proposal, final == proposal.After ? Proposal.Accepted : Proposal.Corrected, final, MyDisplay);
+            var final = proposed?.Read(e);
+            var expected = proposed?.Expected?.Invoke(current, proposal.After) ?? proposal.After;
+            await ProposalDecisions.DecideAsync(db, proposal, final == expected ? Proposal.Accepted : Proposal.Corrected, final, MyDisplay);
         }
         // SOC-23 : la lecture filtre sur le périmètre copié dans la notification ; il suit le déplacement.
         if (moveTo is not null)
@@ -411,9 +421,16 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         var e = await db.Set<T>().AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
         var enabled = (await Gate.EnabledAsync()).ToList();
+        // RED-09 : un brouillon de la rédaction assistée ne se montre qu'à son demandeur.
+        var me = Me.ToLowerInvariant();
         var proposals = await db.Proposals.AsNoTracking()
-            .Where(p => p.TargetType == LinkType && p.TargetId == id && p.Status == Proposal.Open && enabled.Contains(p.Feature))
+            .Where(p => p.TargetType == LinkType && p.TargetId == id && p.Status == Proposal.Open && enabled.Contains(p.Feature)
+                && (p.RequestedBy == null || p.RequestedBy == me))
             .OrderBy(p => p.Id).ToListAsync();
+        // RED-09 : un brouillon n'est jamais périmé ; il dit si la fiche a changé depuis sa demande.
+        var requestIds = proposals.Select(p => p.RequestId).OfType<int>().ToList();
+        var askedAt = await db.AssistedDraftingRequests.AsNoTracking().Where(r => requestIds.Contains(r.Id))
+            .ToDictionaryAsync(r => r.Id, r => r.RequestedAt);
         var scope = await ScopeAsync();
         var cited = new Dictionary<(string, int), CitedView?>();
         foreach (var group in proposals.SelectMany(ProposalDecisions.Cited).Distinct().GroupBy(c => c.Type))
@@ -427,7 +444,8 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         }
         return Ok(proposals.Select(p => new ProposalView(p.Id, p.Feature, p.Field, p.Before, p.After, p.Reasons,
             ProposalDecisions.Cited(p).Select(c => cited.GetValueOrDefault((c.Type, c.Id))).OfType<CitedView>().ToList(),
-            p.Confidence, p.CreatedAt, e.UpdatedAt > p.CreatedAt)));
+            p.Confidence, p.CreatedAt, Stale: p.RequestedBy is null && e.UpdatedAt > p.CreatedAt,
+            Changed: p.RequestedBy is not null && e.UpdatedAt > (p.RequestId is { } r ? askedAt.GetValueOrDefault(r, p.CreatedAt) : p.CreatedAt))));
     }
 
     /// <summary>OPT-15 : rejeter une proposition, avec le droit de modifier l'enregistrement.</summary>
@@ -441,7 +459,9 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         ActOn(e.PerimeterId);
         if (!CanEdit(e)) return Forbid();
         var proposal = await db.Proposals.FirstOrDefaultAsync(p => p.Id == proposalId && p.TargetType == LinkType && p.TargetId == id && p.Status == Proposal.Open);
-        if (proposal is null || !await Gate.IsEnabledAsync(proposal.Feature)) return NotFound(new { message = "Proposition introuvable ou déjà décidée." });
+        // RED-09 : seul le demandeur écarte son brouillon.
+        if (proposal is null || !await Gate.IsEnabledAsync(proposal.Feature) || !ProposalDecisions.SeenBy(proposal, Me))
+            return NotFound(new { message = "Proposition introuvable ou déjà décidée." });
         await ProposalDecisions.DecideAsync(db, proposal, Proposal.Rejected, null, MyDisplay);
         return NoContent();
     }
@@ -477,8 +497,9 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         if (e is null) return NotFound();
         db.Set<T>().Remove(e);
         ItemLinks.RemoveFor(db, LinkType, id);
-        // OPT-17 : ses propositions aussi.
+        // OPT-17 : ses propositions aussi, et ses demandes de brouillon (RED-14).
         db.Proposals.RemoveRange(db.Proposals.Where(p => p.TargetType == LinkType && p.TargetId == id));
+        db.AssistedDraftingRequests.RemoveRange(db.AssistedDraftingRequests.Where(r => r.TargetType == LinkType && r.TargetId == id));
         // SOC-24 : ses commentaires partent avec lui.
         db.Comments.RemoveRange(db.Comments.Where(c => c.TargetType == LinkType && c.TargetId == id));
         // SOC-25 : ses pièces jointes aussi, base puis stockage.

@@ -10,12 +10,16 @@ public record FeatureDefinition(string Key, string Name, string Container, strin
 
 public static class FeatureCatalog
 {
-    public const string AssistedTriage = "assisted-ticket-triage", AssistedCmdb = "assisted-cmdb", McpServer = "mcp-server";
+    public const string AssistedTriage = "assisted-ticket-triage", AssistedCmdb = "assisted-cmdb", McpServer = "mcp-server",
+        AssistedDrafting = "assisted-drafting";
 
     /// <summary>Conteneur commun des fonctionnalités optionnelles, et conteneur propre du serveur MCP (ADR-0024).</summary>
     public const string FeaturesContainer = "features", McpContainer = "mcp";
 
-    /// <summary>Dépendances : service d'embeddings (facultatif pour le tri), modèle de langage (obligatoire pour la CMDB).</summary>
+    /// <summary>
+    /// Dépendances : service d'embeddings (facultatif pour le tri), modèle de langage (obligatoire pour la CMDB et la
+    /// rédaction assistée, OPT-03).
+    /// </summary>
     public const string Embeddings = "embeddings", LanguageModel = "language-model";
 
     public static readonly FeatureDefinition[] All =
@@ -23,6 +27,8 @@ public static class FeatureCatalog
         new(AssistedTriage, "Tri assisté des tickets", FeaturesContainer, [], [Embeddings]),
         new(AssistedCmdb, "CMDB assistée", FeaturesContainer, [LanguageModel], []),
         new(McpServer, "Serveur MCP", McpContainer, [], []),
+        // RED-01 (ADR-0030) : brouillons d'article et de revue d'incident majeur, rendus en propositions.
+        new(AssistedDrafting, "Rédaction assistée", FeaturesContainer, [LanguageModel], []),
     ];
 
     public static FeatureDefinition? ByKey(string? key) => All.FirstOrDefault(f => f.Key == key);
