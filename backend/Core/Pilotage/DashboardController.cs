@@ -581,7 +581,8 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
 
     /// <summary>
     /// REP-70 : onglet Fonctionnalités assistées, pour les gestionnaires (403 sinon) — la qualité des suggestions du tri
-    /// assisté par champ (TRI-15) et des propositions de la CMDB assistée par tâche (CMA-13), créées sur la période,
+    /// assisté par champ (TRI-15), des propositions de la CMDB assistée par tâche (CMA-13) et des brouillons de la rédaction
+    /// assistée par tâche (RED-11), créés sur la période,
     /// dans les périmètres gérés (tous pour l'Admin ; <c>perimeter</c> en retient un). Une fonctionnalité coupée : null.
     /// </summary>
     [HttpGet("assisted")]
@@ -595,7 +596,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         IQueryable<Proposal> Of(string feature) => db.Proposals.AsNoTracking()
             .Where(p => p.Feature == feature && p.CreatedAt >= f.From && p.CreatedAt < f.To && (managed == null || managed.Contains(p.PerimeterId)));
 
-        object? triage = null, cmdb = null;
+        object? triage = null, cmdb = null, drafting = null;
         if (enabled.Contains(FeatureCatalog.AssistedTriage))
         {
             var rows = await Of(FeatureCatalog.AssistedTriage).Where(p => p.TargetType == "incident")
@@ -607,7 +608,13 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             var rows = await Of(FeatureCatalog.AssistedCmdb).Select(p => new { p.TargetType, p.Field, p.Status }).ToListAsync(ct);
             cmdb = new { Tasks = AssistedCmdbMetricsController.Tasks(rows.Select(p => (p.TargetType, p.Field, p.Status))) };
         }
-        return Ok(new { Triage = triage, Cmdb = cmdb });
+        if (enabled.Contains(FeatureCatalog.AssistedDrafting))
+        {
+            // RED-11 : les décisions des brouillons de la période, dans les périmètres gérés (comme CMA-13).
+            var rows = await Of(FeatureCatalog.AssistedDrafting).Select(p => new { p.TargetType, p.Field, p.Status }).ToListAsync(ct);
+            drafting = new { Tasks = AssistedDraftingMeasure.Tasks(rows.Select(p => (p.TargetType, p.Field, p.Status))) };
+        }
+        return Ok(new { Triage = triage, Cmdb = cmdb, Drafting = drafting });
     }
 
     /// <summary>Périmètres dont l'utilisateur est gestionnaire (sas de staging, PER-06) : null = tous.</summary>

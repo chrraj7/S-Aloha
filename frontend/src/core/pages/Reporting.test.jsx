@@ -110,6 +110,22 @@ it('REP-70, constat 10 : les gestionnaires lisent la qualité des fonctionnalit�
   expect(within(panel).queryByText('CMDB assistée')).toBeNull()
 })
 
+it('REP-70, RED-11 : la rédaction assistée seule ouvre l’onglet, avec les décisions de ses brouillons par tâche', async () => {
+  role = 'Manager'
+  enabled = ['assisted-drafting']
+  dashboard.mockImplementation(tab => (tab === 'assisted'
+    ? Promise.resolve({ triage: null, cmdb: null, drafting: { tasks: [
+      { task: 'article', label: 'Article', decided: 4, acceptedShare: 25, correctedShare: 50, rejectedShare: 25, expiredShare: 0, pending: 1 },
+      { task: 'review', label: 'Revue d’incident majeur', decided: 0, acceptedShare: 0, correctedShare: 0, rejectedShare: 0, expiredShare: 0, pending: 0 },
+    ] } })
+    : answer(tab)))
+  renderAt('/reports?tab=assisted')
+  const row = (await screen.findByText('Article')).closest('tr')
+  expect([...row.querySelectorAll('td')].map(c => c.textContent)).toEqual(['Article', '4', '25 %', '50 %', '25 %', '0 %', '1'])
+  expect(screen.getByRole('heading', { name: 'Rédaction assistée' })).toBeTruthy()
+  dashboard.mockImplementation(answer)
+})
+
 it('REP-70 : ni l’agent, ni une installation sans fonctionnalité assistée ne voient l’onglet', async () => {
   enabled = ['assisted-ticket-triage']
   renderAt('/reports')

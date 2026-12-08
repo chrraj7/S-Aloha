@@ -236,10 +236,25 @@ public class AssistedDraftingController(AppDbContext db, PerimeterAccess access)
 {
     private string MeKey => User.MeKey();
 
-    /// <summary>RED-13 : ce que l'interface doit savoir des réglages : les tâches proposées.</summary>
+    /// <summary>
+    /// RED-13 : ce que l'interface doit savoir des réglages : les tâches proposées ; RED-11 : la durée habituelle d'une demande
+    /// de chaque tâche (médiane des demandes terminées sur 30 jours, en secondes), affichée pendant la préparation.
+    /// </summary>
     [HttpGet("settings")]
-    public async Task<IActionResult> Settings() =>
-        Ok(new { (await AssistedDraftingSettings.ReadAsync(db, HttpContext.RequestAborted)).Normalized().Tasks });
+    public async Task<IActionResult> Settings()
+    {
+        var ct = HttpContext.RequestAborted;
+        var since = DateTime.UtcNow.AddDays(-30);
+        var done = await db.AssistedDraftingRequests.AsNoTracking()
+            .Where(r => r.Status == AssistedDraftingRequest.Done && r.FinishedAt != null && r.RequestedAt >= since)
+            .Select(r => new { r.Task, r.RequestedAt, r.FinishedAt }).ToListAsync(ct);
+        return Ok(new
+        {
+            (await AssistedDraftingSettings.ReadAsync(db, ct)).Normalized().Tasks,
+            UsualSeconds = AssistedDraftingTasks.Labels.Keys.ToDictionary(t => t, t =>
+                AssistedDraftingMeasure.UsualSeconds(done.Where(r => r.Task == t).Select(r => (r.FinishedAt!.Value - r.RequestedAt).TotalSeconds))),
+        });
+    }
 
     [HttpPost("requests")]
     public async Task<IActionResult> Create(DraftingRequestInput input)

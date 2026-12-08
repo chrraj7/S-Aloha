@@ -155,7 +155,7 @@ périmètres ; la mesure de toute l'installation reste en Administration.
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| REP-70 | **Onglet Fonctionnalités assistées** (gestionnaires d'au moins un périmètre, une fonctionnalité assistée activée ; 403 pour qui ne gère rien) : les suggestions du tri assisté par champ ([TRI-15](tri-assiste-des-tickets.md#3-règles)) et les propositions de la CMDB assistée par tâche ([CMA-13](cmdb-assistee.md#3-règles)) créées sur la période, dans les périmètres gérés (le filtre en retient un ; un périmètre qu'on ne gère pas : 403) : décidées, parts acceptées, corrigées, rejetées, laissées ou expirées, en attente ; sans décision, « — » ; une fonctionnalité coupée n'a pas sa partie ; export CSV de l'onglet | ✅ ; rédaction assistée : 🔜 ([RED-11](redaction-assistee.md)) | 3 |
+| REP-70 | **Onglet Fonctionnalités assistées** (gestionnaires d'au moins un périmètre, une fonctionnalité assistée activée ; 403 pour qui ne gère rien) : les suggestions du tri assisté par champ ([TRI-15](tri-assiste-des-tickets.md#3-règles)) et les propositions de la CMDB assistée par tâche ([CMA-13](cmdb-assistee.md#3-règles)) créées sur la période, dans les périmètres gérés (le filtre en retient un ; un périmètre qu'on ne gère pas : 403) : décidées, parts acceptées, corrigées, rejetées, laissées ou expirées, en attente ; sans décision, « — » ; une fonctionnalité coupée n'a pas sa partie ; export CSV de l'onglet | ✅ (rédaction assistée comprise : décisions des brouillons par tâche, [RED-11](redaction-assistee.md)) | 3 |
 
 ## 11. Limites connues
 

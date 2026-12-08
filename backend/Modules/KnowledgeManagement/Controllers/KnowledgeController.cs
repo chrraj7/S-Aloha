@@ -164,7 +164,11 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
             await Db.SaveChangesAsync();
         }
         var same = ArticleDraft.Parse(p.After)?.Normalized().Json() == accepted.Json();
-        await ProposalDecisions.DecideAsync(Db, p, same ? Proposal.Accepted : Proposal.Corrected, accepted.Json(), MyDisplay);
+        // RED-11 : la valeur retenue garde l'article créé, pour mesurer sa publication dans les 30 jours.
+        var final = System.Text.Json.JsonSerializer.SerializeToNode(accepted, System.Text.Json.JsonSerializerOptions.Web)!.AsObject();
+        final["articleId"] = article.Id;
+        await ProposalDecisions.DecideAsync(Db, p, same ? Proposal.Accepted : Proposal.Corrected,
+            final.ToJsonString(System.Text.Json.JsonSerializerOptions.Web), MyDisplay);
         return CreatedAtAction(nameof(Get), new { id = article.Id }, article);
     }
 

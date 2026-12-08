@@ -18,7 +18,7 @@
 
 ## Prochaine séance
 
-*Mise à jour le 2026-12-08.* État : **484 règles ✅, 2 🔜** (rédaction assistée, lot 3, spécifiée le 2026-12-07, [§ F17](#rédaction-assistée-f17) ; son code a commencé le 2026-12-08 sans attendre le lancement, décision du mainteneur du 2026-12-07 : l'API, le conteneur et l'interface, étapes 1 à 3 ; restent la mesure et le calibrage) ; l'organisation (lot 3, [§ F16](#organisation-f16)) est spécifiée et faite le même jour : l'heure côté API, puis côté interface, puis l'identité ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
+*Mise à jour le 2026-12-08.* État : **485 règles ✅, 1 🔜** (rédaction assistée, lot 3, spécifiée le 2026-12-07, [§ F17](#rédaction-assistée-f17) ; son code a commencé le 2026-12-08 sans attendre le lancement, décision du mainteneur du 2026-12-07 : l'API, le conteneur, l'interface et la mesure ; reste le calibrage, RED-12) ; l'organisation (lot 3, [§ F16](#organisation-f16)) est spécifiée et faite le même jour : l'heure côté API, puis côté interface, puis l'identité ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
 close : l'API de l'agent (CFG-58 à CFG-62) le 2026-12-05 (#509), la preuve NIS 2 de la découverte (NIS-25) le 2026-12-07 (#510),
 l'exécutable de l'agent (CFG-63) et sa distribution avec chaque release (CFG-64) le même jour ([agent d'inventaire](reference/agent-d-inventaire.md)). Le référentiel NIS 2 configurable (NIS-26 à NIS-28),
 décidé le 2026-12-05 à la place de F12 (dont les 15 règles sont retirées), est fait le même
@@ -60,7 +60,7 @@ tickets, CMDB assistée, serveur MCP) est livré et mis en avant le 2026-11-24
 ([§ F14](#fonctionnalités-optionnelles-f14)), F15 le 2026-12-01 et ses constats restants le
 2026-12-05, le référentiel NIS 2 configurable le 2026-12-05 (#507), l'agent d'inventaire (F13
 phase 4) et l'organisation (F16) le 2026-12-07 ; restent la rédaction assistée (F17, spécifiée le
-2026-12-07, code commencé le 2026-12-08 : l'API, le conteneur et l'interface, étapes 1 à 3 ; restent la mesure et le calibrage), les good first issues confiées aux contributeurs
+2026-12-07, code commencé le 2026-12-08 : l'API, le conteneur, l'interface et la mesure ; reste le calibrage), les good first issues confiées aux contributeurs
 ([#478](https://github.com/chrraj7/S-Aloha/issues/478), [#502](https://github.com/chrraj7/S-Aloha/issues/502) à [#504](https://github.com/chrraj7/S-Aloha/issues/504)) ou ouvertes le 2026-12-07
 ([#527](https://github.com/chrraj7/S-Aloha/issues/527) à [#530](https://github.com/chrraj7/S-Aloha/issues/530)), `dotnet format` (Q5, [#519](https://github.com/chrraj7/S-Aloha/pull/519), après #503 et #504),
 l'action de l'exploitant avant mise en production (section 5 : S1 et S2 faits côté code, S3 et
@@ -495,7 +495,7 @@ ajoute sous un intertitre ; la règle des nombres se mesure au calibrage ; broui
 | 1. API ✅ (2026-12-08) | Demandes (table, routes, file d'événements), propositions en texte avec leur demandeur (`Proposals.After` élargi, migration), acceptation par création de l'article, lectures internes des sources avec les droits du demandeur (la fiche et ses liens, commentaires, chronologie), réglages, origine « Rédaction assistée » | RED-10 ✅ ; RED-03, RED-04, RED-09, RED-13, RED-14 côté API |
 | 2. Conteneur ✅ (2026-12-08) | `AssistedDrafting/` : file prioritaire sur les analyses de fond, sources, consignes versionnées, schémas, contrôle des faits, visibilité, dépôt des propositions | RED-01, RED-03 à RED-07, RED-14 ✅ ; RED-08 côté conteneur |
 | 3. Interface ✅ (2026-12-08) | Invite et encadré « Connaissance » de la fiche incident, bouton de la fiche problème, état de la demande, relecture côte à côte, page d'administration | RED-02, RED-08, RED-09, RED-13 ✅ |
-| 4. Calibrage et mesure | Jeu fictif `demo/donnees/redaction-assistee.json`, script de mesure, mesure sur l'AMD **à la demande du mainteneur**, valeurs par défaut ; mesure et reporting (REP-70) | RED-11, RED-12 |
+| 4. Calibrage et mesure | Mesure et reporting (REP-70) ✅, jeu fictif `demo/donnees/redaction-assistee.json` et script de mesure ✅ (2026-12-08) ; mesure sur l'AMD **à la demande du mainteneur**, puis valeurs par défaut | RED-11 ✅ ; RED-12 (la mesure) |
 | 5. Mise en avant | À décider à la livraison : quatrième fonctionnalité en tête, ou non | — |
 
 #### Règles du chantier
