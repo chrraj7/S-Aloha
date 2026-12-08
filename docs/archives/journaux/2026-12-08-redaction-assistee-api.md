@@ -22,7 +22,9 @@
   « ## Revue de l'incident majeur ». Un brouillon n'est jamais périmé : la liste des propositions
   le signale `changed` quand la fiche a changé depuis la demande. Origine « Rédaction assistée »
   au journal. Réglages de l'Admin (RED-13) ; demandes purgées à 90 jours et supprimées avec leur
-  fiche (RED-14).
+  fiche (RED-14). Interface : l'encadré « Suggestions du tri assisté » de la fiche incident ignore
+  les brouillons, qui auront leur relecture propre (étape 3) : sans cela, un brouillon déposé y
+  paraîtrait avec un « Appliquer » refusé.
 - **Pourquoi** : première étape du chantier F17 ([ADR-0030](../../decisions/adr-0030-redaction-assistee.md)),
   commencée sans attendre le lancement sur décision du mainteneur du 2026-12-07 au soir.
 - **Choix** : les sources se lisent avec les droits gardés à la demande, et non par des
@@ -38,14 +40,15 @@
   clôture, article relié et tracé, publication refusée au seul rédacteur ; brouillon modifié
   compté corrigé ; revue acceptée sous son intertitre, rejetée puis redemandée ; purge à 90 jours
   et suppression avec la fiche) ; `OptionalFeaturesTests` (catalogue, OPT-03 pour la rédaction
-  assistée) ; toute la suite de l'API.
+  assistée) ; toute la suite de l'API ; `Proposals.test.jsx` (brouillon absent des suggestions,
+  en échec sans le filtre) et toute la suite de l'interface ; construction de l'interface.
 - **Fichiers** : `backend/Core/Features/AssistedDrafting.cs`, `Proposals.cs`,
   `InternalProposalsController.cs`, `FeatureEvents.cs`, `FeatureSettings.cs`,
   `OptionalFeatures.cs`, `backend/Core/Records/RecordController.cs`,
   `backend/Core/Comments/CommentsController.cs`, `backend/Core/Auth/Principals.cs`,
   `backend/Core/Audit/AuditEntry.cs`, `backend/Core/Data/AppDbContext.cs`, migration
   `AssistedDraftingRequests`, `backend/Modules/KnowledgeManagement/Controllers/KnowledgeController.cs`,
-  leurs tests
+  `frontend/src/core/components/Proposals.jsx`, leurs tests
 - **Documentation** : `docs/reference/redaction-assistee.md` (RED-10 ✅, part d'API de RED-03,
   RED-04, RED-09, RED-13, RED-14, § 5), `docs/reference/fonctionnalites-optionnelles.md` (OPT-03,
   OPT-08, OPT-12 à OPT-15), `docs/reference/base-de-donnees.md`,

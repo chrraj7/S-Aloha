@@ -28,7 +28,9 @@ export default function Proposals({ config, record, reload, title = 'Suggestions
   const [proposals, setProposals] = useState([])
   const [editing, setEditing] = useState(null)   // { id, value, reason }
   const [error, setError] = useState('')
-  const load = () => Promise.resolve().then(() => config.api.proposals(record.id)).then(setProposals).catch(() => setProposals([]))
+  // RED-09 : un brouillon de la rédaction assistée a sa relecture propre, côte à côte ; il ne s'applique pas d'ici.
+  const load = () => Promise.resolve().then(() => config.api.proposals(record.id))
+    .then(list => setProposals(list.filter(p => p.feature !== 'assisted-drafting'))).catch(() => setProposals([]))
   useEffect(() => { load() }, [record.id, record.updatedAt])
 
   const fieldOf = p => config.fields.find(f => f.key === (FORM_KEY[p.field] ?? p.field))
