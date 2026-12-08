@@ -1,0 +1,7 @@
+### Ajouté
+
+- **Rédaction assistée, côté API** (F17, étape 1 ; [ADR-0030](docs/decisions/adr-0030-redaction-assistee.md)) : une demande de brouillon se fait à la demande, pour un article tiré d'un incident résolu ou clos, ou pour la revue d'un incident majeur sur le problème relié (`POST /api/assisted-drafting/requests`). Une seule demande ouverte par tâche et par fiche, 20 par utilisateur et par heure, en échec sans nouvelles du conteneur sous 10 minutes (RED-04). La demande garde les droits de son demandeur : les sources se lisent avec eux, notes de travail comprises s'il y a droit (RED-03). Le brouillon n'est visible et décidé que par son demandeur, et n'est jamais recalculé : la fiche qui a changé est seulement signalée (RED-09). Un brouillon d'article accepté devient un article au statut Brouillon, relié à l'incident, dont l'auteur est celui qui accepte (quatre yeux de KB-16 inchangés) ; une revue remplit la description du problème, ou s'y ajoute sous l'intertitre « Revue de l'incident majeur ». Le journal d'audit porte l'origine « Rédaction assistée » (RED-10). Réglages de l'Admin : tâches proposées, bornes des sources, demandes par heure, délai (RED-13). Le conteneur et l'interface suivent : d'ici là, la fonctionnalité reste indisponible.
+
+### Mise à jour
+
+- **Migration de la base** `AssistedDraftingRequests` (demandes de brouillon ; `Proposals.After` en `text`, demandeur et demande d'une proposition), appliquée au démarrage de l'API ou par `--migrate`.
