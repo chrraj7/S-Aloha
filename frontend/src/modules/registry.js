@@ -22,7 +22,7 @@ export const SPACES = [
   { id: 'practices', label: 'Pratiques', description: 'Les pratiques de gestion des services' },
   { id: 'projects', label: 'Projets', description: 'Projets de la DSI', tone: 'projects' },
   { id: 'compliance', label: 'Conformité', description: 'Évaluations et déclarations réglementaires', tone: 'compliance' },
-  { id: 'assistance', label: 'Assistance', description: 'Tri assisté, CMDB assistée, serveur MCP', tone: 'assist' },
+  { id: 'assistance', label: 'Assistance', description: 'Tri assisté, CMDB assistée, rédaction assistée, serveur MCP', tone: 'assist' },
   { id: 'settings', label: 'Réglages', description: 'Mon compte, paramétrage, administration', bottom: true },
 ]
 
@@ -182,7 +182,7 @@ export const SECTIONS = [
       { href: '/admin/perimeters', label: 'Périmètres', description: 'Directions, sites, affectations', icon: 'perimeters', group: 'Accès' },
       { href: '/admin/organisation', label: 'Organisation', description: 'Nom, logo, contact du support, fuseau horaire', icon: 'organisation',
         group: 'Plateforme' },
-      { href: '/admin/features', label: 'Fonctionnalités optionnelles', description: 'Tri assisté, CMDB assistée, serveur MCP', icon: 'features',
+      { href: '/admin/features', label: 'Fonctionnalités optionnelles', description: 'Tri assisté, CMDB assistée, rédaction assistée, serveur MCP', icon: 'features',
         group: 'Plateforme' },
       { href: '/admin/platform', label: 'Messagerie et stockage', description: 'SMTP des courriels, stockage S3 des pièces jointes', icon: 'platform',
         group: 'Plateforme' },
@@ -214,6 +214,13 @@ export const ASSISTANCE = [
         icon: 'configuration', roles: MANAGERS, counter: 'assistedCmdb' },
       { href: '/settings/naming', label: 'Convention de nommage', description: 'Noms des CI attendus', icon: 'naming', roles: MANAGERS },
       { href: '/admin/features#assisted-cmdb', label: 'Réglages et mesure', description: 'Tâches, seuils, compteurs', icon: 'features',
+        roles: ['Admin'] },
+    ]
+  },
+  {
+    // RED-02, RED-13 : les brouillons se demandent depuis les fiches (incident résolu, problème relié à un incident majeur).
+    id: 'drafting', label: 'Rédaction assistée', feature: 'assisted-drafting', entries: [
+      { href: '/admin/features#assisted-drafting', label: 'Réglages', description: 'Tâches, sources envoyées, demandes par heure', icon: 'features',
         roles: ['Admin'] },
     ]
   },

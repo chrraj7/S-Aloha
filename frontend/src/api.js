@@ -94,6 +94,15 @@ export const api = {
   features: () => request('/features'),
   // TRI-02 : suggestions du tri assisté à la saisie d'un incident.
   triage: { suggest: draft => request('/triage/suggest', { method: 'POST', body: JSON.stringify(draft) }) },
+  // RED-02 à RED-09 : rédaction assistée — tâches proposées, demandes de brouillon, acceptation d'un brouillon d'article
+  // (la revue s'accepte par la modification du problème, applyProposal).
+  assistedDrafting: {
+    settings: () => request('/assisted-drafting/settings'),
+    request: (task, targetType, targetId) => request('/assisted-drafting/requests', { method: 'POST', body: JSON.stringify({ task, targetType, targetId }) }),
+    get: id => request(`/assisted-drafting/requests/${id}`),
+    list: (targetType, targetId) => request(`/assisted-drafting/requests?targetType=${targetType}&targetId=${targetId}`),
+    acceptArticle: (proposal, draft) => request(`/assisted-drafting/proposals/${proposal}/article`, { method: 'POST', body: JSON.stringify(draft) }),
+  },
   // CMA-01, CMA-03, CMA-04 : CMDB assistée — analyses, file des propositions, convention de nommage.
   assistedCmdb: {
     analyses: (perimeter) => request('/assisted-cmdb/analyses' + (perimeter ? `?perimeter=${perimeter}` : '')),

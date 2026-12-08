@@ -1385,3 +1385,16 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 .org-previews { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 12px 0 16px; }
 .org-previews figcaption { margin-top: 6px; font-size: var(--fs-xs); color: var(--text-secondary); }
 @media (max-width: 900px) { .org-previews { grid-template-columns: 1fr; } }
+
+/* RED-09 : relecture d'un brouillon de la rédaction assistée, côte à côte, dans un cadre à la hauteur de l'écran ;
+   les sources et le brouillon défilent chacun dans le sien. Sur un écran étroit, l'un sous l'autre. */
+.draft-review { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.draft-panes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; height: min(70vh, calc(100vh - 220px)); min-height: 320px; }
+.draft-pane { overflow: auto; border: 1px solid var(--border-default); border-radius: 8px; padding: 10px 12px; }
+.draft-pane h4 { margin: 0 0 8px; }
+.draft-pane h5 { margin: 12px 0 4px; font-size: 13px; }
+.draft-pane textarea { width: 100%; }
+@media (max-width: 1100px) {
+  .draft-panes { grid-template-columns: 1fr; height: auto; }
+  .draft-pane { max-height: 60vh; }
+}

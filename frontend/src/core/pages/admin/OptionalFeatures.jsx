@@ -5,6 +5,7 @@ import { dateTimeFr } from '../../fields'
 import { refreshFeatures } from '../../features'
 import TriageSettings from './TriageSettings'
 import AssistedCmdbSettings from './AssistedCmdbSettings'
+import AssistedDraftingSettings from './AssistedDraftingSettings'
 import LanguageModelSettings from './LanguageModelSettings'
 import AccessTokens from '../AccessTokens'
 import Notice from '../../components/Notice'
@@ -75,6 +76,7 @@ function FeatureCard({ f, onSwitched, open }) {
         {f.key === 'assisted-ticket-triage' && <TriageSettings />}
         {/* CMA-10, CMA-12 : réglages et mesure de la CMDB assistée. */}
         {f.key === 'assisted-cmdb' && <AssistedCmdbSettings />}
+        {f.key === 'assisted-drafting' && <AssistedDraftingSettings />}
         {/* MCP-03, MCP-09 : jetons actifs de tous les comptes, révocables. */}
         {f.key === 'mcp-server' && <AccessTokens admin />}
       </details>}
