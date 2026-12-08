@@ -11,7 +11,7 @@ export const assessmentConfig = {
   stepLabel: (from, to) => ({ 'En cours': 'Commencer', Validée: 'Valider', Brouillon: 'Repasser en brouillon' }[to]),
   // F15, constat 60 : on vient répondre au questionnaire : la fiche s'ouvre sur cet onglet.
   defaultTab: 'Questionnaire',
-  title: 'Conformité NIS 2',
+  title: 'Évaluations',
   sub: 'Évaluations de conformité au Référentiel Cyber France (ReCyF) de l\'ANSSI : une réponse notée de 0 à 3 par exigence applicable, score et niveau de maturité.',
   api: api.assessments, basePath: '/assessments', linkType: 'assessment',
   createLabel: '+ Nouvelle évaluation', createTitle: 'Nouvelle évaluation NIS 2',
