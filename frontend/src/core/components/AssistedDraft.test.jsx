@@ -65,8 +65,9 @@ it('RED-02 : un incident ouvert, ou déjà relié à un article, ne montre pas l
   setup({ articles: [{ type: 'article', id: 12, reference: 'KB-2026-0012', title: 'Spouleur', status: 'Publié' }] })
   const { unmount } = renderAt(<IncidentKnowledge incident={incident} config={configOf([])} />)
   expect(await screen.findByText('KB-2026-0012')).toBeTruthy()
+  // L'encadré charge ses propositions, demandes et réglages après la liste des articles : attendre son bouton.
+  expect(await screen.findByText('Préparer un brouillon')).toBeTruthy()
   expect(screen.queryByText(/n’a pas d’article/)).toBeNull()
-  expect(screen.getByText('Préparer un brouillon')).toBeTruthy()
   unmount()
   renderAt(<IncidentKnowledge incident={{ ...incident, status: 'En cours' }} config={configOf([])} />)
   await new Promise(r => setTimeout(r, 0))
