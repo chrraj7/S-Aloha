@@ -11,6 +11,7 @@ import { useCategoryConfig } from '../../../core/useCategories'
 import usePerimeters from '../../../core/usePerimeters'
 import { useFeatures } from '../../../core/features'
 import Proposals from '../../../core/components/Proposals'
+import { DRAFTING, IncidentKnowledge } from '../../../core/components/AssistedDraft'
 import { toForm, toPayload } from '../../../core/components/RecordForm'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
@@ -201,7 +202,10 @@ export function Regulatory({ incident, config, reload }) {
 export default function IncidentDetail() {
   const config = useCategoryConfig(useServiceConfig(incidentConfig), 'incident')
   // OPT-04 : le tri coupé, ni bandeau ni encadré.
-  const triage = useFeatures().has(TRIAGE)
+  const features = useFeatures()
+  const triage = features.has(TRIAGE)
+  // RED-02 : l'encadré « Connaissance », la rédaction assistée activée.
+  const drafting = features.has(DRAFTING)
   if (!config) return <Loading page />
   // F15, fiche cible : la panne probable sous l'en-tête (constats 40, 49) ; le tri, la même panne, la
   // cause sous-jacente et les cas similaires dans la colonne de contexte (constat 50) ; la
@@ -213,6 +217,9 @@ export default function IncidentDetail() {
         <Proposals config={config} record={r} reload={reload} title="Suggestions du tri assisté" reasonPrefix="Tri assisté : " />}
       <Family incident={r} reload={reload} /><OpenProblem incident={r} /><SimilarCases type="incident" id={r.id} />
     </>}>
-    {(r, reload) => <Regulatory incident={r} config={config} reload={reload} />}
+    {(r, reload) => <>
+      <Regulatory incident={r} config={config} reload={reload} />
+      {drafting && <IncidentKnowledge incident={r} config={config} reload={reload} />}
+    </>}
   </RecordDetail>
 }
