@@ -91,8 +91,9 @@ backend/                              # projet SAloha.Api (namespace SAloha.Api.
 
 features/SAloha.Features/             # conteneur features, hors de l'API (ADR-0023), sans accès à la base
 ├── AssistedCmdb/                     # CMDB assistée : AssistedCmdb (analyse → lots → propositions, comptes rendus), CmdbTasks (consignes, schémas, entrée, lecture)
+├── AssistedDrafting/                 # rédaction assistée : AssistedDrafting (demande → sources → brouillon, comptes rendus), DraftingSources (RED-05), DraftingTasks (consignes, schémas, RED-08), Facts (RED-07)
 ├── Host/                             # ContainerHost (jeton, /health), ApiClient (port interne de l'API), EventLoop (fil, une file par fonctionnalité), EmbeddingClient
-├── LanguageModel/                    # connecteur du modèle de langage (OPT-21 à OPT-28) : LanguageModelClient, Pseudonymizer (jetons), SchemaCheck (sortie), LanguageModelEssay (essai, OPT-26)
+├── LanguageModel/                    # connecteur du modèle de langage (OPT-21 à OPT-28) : LanguageModelClient, ModelGate (une requête à la fois, priorité aux demandes), Pseudonymizer (jetons), SchemaCheck (sortie), LanguageModelEssay (essai, OPT-26)
 └── TicketTriage/                     # tri assisté des tickets : TicketTriage (fil → propositions, pannes), TriageRules (vote, impact, motifs), OpenIncidents (index des ouverts, corrélation)
 
 features/SAloha.Mcp/                  # conteneur mcp, serveur MCP en lecture seule (ADR-0024) : ni base, ni secret, ni port interne

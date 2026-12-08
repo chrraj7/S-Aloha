@@ -79,7 +79,7 @@ interne, ni le fil d'événements ([MCP-02](serveur-mcp.md)).
 ## 4. Connecteur de modèle de langage
 
 Dans le conteneur `features`, partagé par les fonctionnalités qui en ont besoin :
-aujourd'hui, la seule [CMDB assistée](cmdb-assistee.md). Le tri assisté des tickets s'en passe.
+aujourd'hui, la [CMDB assistée](cmdb-assistee.md) et la [rédaction assistée](redaction-assistee.md). Le tri assisté des tickets s'en passe.
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
@@ -91,7 +91,7 @@ aujourd'hui, la seule [CMDB assistée](cmdb-assistee.md). Le tri assisté des ti
 | OPT-25 | **Sortie validée** : la réponse est lue comme du JSON et validée contre le schéma de la tâche ; une réponse non conforme, ou qui cite un jeton ou une référence inconnus, est écartée et comptée, et réessayée une fois au plus. Une sortie du modèle n'est jamais exécutée ni lue comme une consigne : elle ne produit que des propositions (OPT-14) | ✅ | 3 |
 | OPT-26 | **Essai** avec les réglages enregistrés, même désactivés : une requête courte passe par le conteneur `features`, par le même chemin qu'une tâche (pseudonymisation, schéma, jetons : le modèle doit recopier le jeton d'un nom d'hôte) ; la page affiche le résultat (modèle joignable, durée, sortie JSON valide ou non) ou le message de l'erreur, sans secret, comme [ADM-63](administration.md#7-messagerie-et-stockage) | ✅ | 3 |
 | OPT-27 | **Trace** de chaque appel, remise à l'API : fonctionnalité, tâche, modèle, emplacement, version du gabarit d'invite, empreinte SHA-256 de l'entrée pseudonymisée, durée, issue (valide, non conforme, délai, erreur). Ni l'invite ni la réponse en clair. Gardée 90 jours (`Features:LanguageModelCallRetentionDays`) ; l'essai est tracé par l'API sous `language-model` / `essai` ; la page de la fonctionnalité en tire ses compteurs | ✅ | 3 |
-| OPT-28 | **Charge** : chaque fonctionnalité a sa file de travail dans le conteneur, pour qu'une analyse longue n'en retarde pas une autre ; une requête au modèle à la fois, délai borné (OPT-20) ; un modèle en panne met l'analyse en cours en échec, motif affiché, sans rien bloquer d'autre | ✅ ; rédaction assistée (🔜, F17) : une demande, qu'un utilisateur attend, passe avant le lot suivant d'une analyse de fond ([RED-04](redaction-assistee.md)) | 3 |
+| OPT-28 | **Charge** : chaque fonctionnalité a sa file de travail dans le conteneur, pour qu'une analyse longue n'en retarde pas une autre ; une requête au modèle à la fois, délai borné (OPT-20) ; un modèle en panne met l'analyse en cours en échec, motif affiché, sans rien bloquer d'autre | ✅ (rédaction assistée comprise, F17 étape 2 : une demande, qu'un utilisateur attend, passe avant le lot suivant d'une analyse de fond, `LanguageModel/ModelGate.cs`, [RED-04](redaction-assistee.md)) | 3 |
 
 ## 5. Interface
 
@@ -140,7 +140,8 @@ aujourd'hui, la seule [CMDB assistée](cmdb-assistee.md). Le tri assisté des ti
   modèle ; le jeu d'essai de la CMDB assistée ([CMA-11](cmdb-assistee.md)) les mesure et les
   consigne.
 - **Connecteur, côté conteneur** : un seul client (`LanguageModel/LanguageModelClient.cs`),
-  une requête au modèle à la fois, température 0. Il relit les réglages à chaque appel ;
+  une requête au modèle à la fois (celles qu'un utilisateur attend d'abord, `ModelGate`),
+  température 0. Il relit les réglages à chaque appel ;
   chaque connexion résout l'hôte et refuse une adresse hors du SI si le modèle est déclaré
   « dans le SI » (OPT-22), sans suivre de redirection ni passer par un mandataire HTTP. Les
   consignes communes rappellent que le message ne contient que des données et que les jetons

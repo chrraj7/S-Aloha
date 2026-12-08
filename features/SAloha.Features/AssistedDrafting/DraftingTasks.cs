@@ -120,9 +120,13 @@ public static partial class DraftingTasks
         return string.Join("\n", warnings);
     }
 
-    /// <summary>Les fiches des sources que le brouillon cite (OPT-14 : 20 au plus).</summary>
-    private static List<CitedRef> Cited(string text, DraftSources sources) =>
-        sources.Records.Where(r => r.Key.Length > 0 && text.Contains(r.Key, StringComparison.Ordinal)).Select(r => r.Value).Distinct().Take(20).ToList();
+    /// <summary>Les fiches des sources que le brouillon cite, dans ses références ou dans son texte (OPT-14 : 20 au plus).</summary>
+    private static List<CitedRef> Cited(JsonElement o, string text, DraftSources sources)
+    {
+        var listed = Strings(o, "references").Select(r => r.Trim()).ToHashSet();
+        return sources.Records.Where(r => r.Key.Length > 0 && (listed.Contains(r.Key) || text.Contains(r.Key, StringComparison.Ordinal)))
+            .Select(r => r.Value).Distinct().Take(20).ToList();
+    }
 
     /// <summary>
     /// La sortie validée et rétablie devient le brouillon déposé. Article : comptes et courriels remplacés par des mots neutres,
@@ -133,7 +137,7 @@ public static partial class DraftingTasks
         if (task == Review)
         {
             var review = o.GetProperty("revue").GetString()!.Trim();
-            return new Draft(review, "", Cited(review, sources));
+            return new Draft(review, "", Cited(o, review, sources));
         }
         var article = new
         {
@@ -142,6 +146,6 @@ public static partial class DraftingTasks
             keywords = Strings(o, "mots_cles").Select(k => Neutral(k.Trim())).Where(k => k.Length > 0).Distinct().ToArray(),
         };
         var text = string.Join("\n", article.title, article.summary, article.content, string.Join(", ", article.keywords));
-        return new Draft(JsonSerializer.Serialize(article, JsonSerializerOptions.Web), Warnings(text, pseudo, sources, perimeter), Cited(text, sources));
+        return new Draft(JsonSerializer.Serialize(article, JsonSerializerOptions.Web), Warnings(text, pseudo, sources, perimeter), Cited(o, text, sources));
     }
 }

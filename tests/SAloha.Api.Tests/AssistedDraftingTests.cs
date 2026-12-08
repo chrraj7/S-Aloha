@@ -256,6 +256,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(("article", Id(incident), 20), (Str(read, "task"), read.GetProperty("targetId").GetInt32(),
             read.GetProperty("limits").GetProperty("comments").GetInt32()));
         Assert.False(string.IsNullOrEmpty(Str(read, "timeZone")));
+        Assert.Equal($"Site {tag}", Str(read, "perimeterName"));   // RED-08 : nommé dans les avertissements
         // La chronologie : le journal d'audit de la fiche, du plus ancien au plus récent.
         var (_, history) = await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(mine)}/records/incident/{Id(incident)}/history");
         Assert.Equal("Création", Str(history.EnumerateArray().First(), "action"));
