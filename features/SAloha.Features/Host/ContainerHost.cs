@@ -28,7 +28,7 @@ public interface IEndpointFeature
 /// <summary>
 /// Hôte du conteneur <c>features</c> : jeton du conteneur (OPT-10), contrôle de santé (OPT-01), client du
 /// port interne de l'API et fil d'événements (OPT-12). Chaque fonctionnalité s'inscrit ici comme
-/// <see cref="IContainerFeature"/> : le tri assisté des tickets, la CMDB assistée.
+/// <see cref="IContainerFeature"/> : le tri assisté des tickets, la CMDB assistée, la rédaction assistée.
 /// </summary>
 public static class ContainerHost
 {
@@ -57,6 +57,10 @@ public static class ContainerHost
         builder.Services.AddSingleton<AssistedCmdb.AssistedCmdb>();
         builder.Services.AddSingleton<IContainerFeature>(sp => sp.GetRequiredService<AssistedCmdb.AssistedCmdb>());
         builder.Services.AddSingleton<IEventHandler>(sp => sp.GetRequiredService<AssistedCmdb.AssistedCmdb>());
+        // Rédaction assistée (F17, ADR-0030) : brouillons demandés par un utilisateur, prioritaires sur les analyses de fond.
+        builder.Services.AddSingleton<AssistedDrafting.AssistedDrafting>();
+        builder.Services.AddSingleton<IContainerFeature>(sp => sp.GetRequiredService<AssistedDrafting.AssistedDrafting>());
+        builder.Services.AddSingleton<IEventHandler>(sp => sp.GetRequiredService<AssistedDrafting.AssistedDrafting>());
     }
 
     public static void Map(WebApplication app)

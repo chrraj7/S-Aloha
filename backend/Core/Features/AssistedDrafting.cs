@@ -364,9 +364,11 @@ public class InternalAssistedDraftingController(AppDbContext db, OrganisationClo
         var (r, refusal) = await ActiveAsync(id);
         if (refusal is not null) return refusal;
         var settings = await AssistedDraftingSettings.ReadAsync(db);
+        // RED-08 : le périmètre de la fiche, nommé dans les avertissements d'un brouillon d'article.
+        var perimeterName = await db.Perimeters.AsNoTracking().Where(p => p.Id == r!.PerimeterId).Select(p => p.Name).FirstOrDefaultAsync();
         return Ok(new
         {
-            r!.Id, r.Task, r.TargetType, r.TargetId, r.PerimeterId, r.Status, r.RequestedAt,
+            r!.Id, r.Task, r.TargetType, r.TargetId, r.PerimeterId, PerimeterName = perimeterName, r.Status, r.RequestedAt,
             // RED-05, ORG-12 : les dates des sources s'écrivent dans le fuseau de l'organisation, nommé.
             TimeZone = clock.ZoneId,
             Limits = new { settings.Comments, settings.CommentChars, settings.CommentsChars },

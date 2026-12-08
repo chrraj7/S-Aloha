@@ -24,14 +24,20 @@ public record LanguageModelSettingsData(bool Enabled, string? Location, string? 
 /// Une tâche d'une fonctionnalité : consignes versionnées (<c>PromptVersion</c>, OPT-27), données de la tâche (seuls
 /// les champs utiles, OPT-24), schéma de la sortie (OPT-25) et, si besoin, un contrôle des références citées.
 /// </summary>
+/// <param name="Priority">Un utilisateur attend la réponse (RED-04) : elle passe avant les lots suivants d'une analyse de fond.</param>
+/// <param name="Facts">
+/// RED-07 : contrôle des faits de la sortie rétablie (références, dates, heures, nombres présents dans les sources) ; un écart
+/// l'écarte comme un écart au schéma, réessayé une fois, mais compté à part (« fait absent des sources »).
+/// </param>
 public record LanguageModelTask(string Feature, string Name, string PromptVersion, string Instructions, string Input, JsonElement Schema,
-    Func<JsonElement, string?>? Check = null);
+    Func<JsonElement, string?>? Check = null, bool Priority = false, Func<JsonElement, string?>? Facts = null);
 
 /// <summary>OPT-27 : trace d'un appel, sans l'invite ni la réponse en clair.</summary>
 public record LanguageModelCall(string Feature, string Task, string Model, string Location, string PromptVersion, string InputHash,
     int DurationMs, string Outcome, int Attempts, int Rejected, string? Error);
 
-public record LanguageModelResult(LanguageModelCall Call, JsonElement? Output)
+/// <param name="RejectedFacts">Réponses écartées pour un fait absent des sources (RED-07), comprises dans <c>Call.Rejected</c>.</param>
+public record LanguageModelResult(LanguageModelCall Call, JsonElement? Output, int RejectedFacts = 0)
 {
     public bool Valid => Call.Outcome == LanguageModelClient.Valid;
 }
@@ -41,7 +47,8 @@ public record LanguageModelResult(LanguageModelCall Call, JsonElement? Output)
 /// schéma de la tâche quand le serveur le permet. L'entrée est pseudonymisée (OPT-24) ; la sortie est lue comme du JSON,
 /// validée contre le schéma, ses jetons reconnus, puis rétablie (OPT-25) ; une réponse écartée est réessayée une fois.
 /// Une requête au modèle à la fois, délai et taille de réponse bornés ; une panne rend une issue en échec avec son motif,
-/// sans rien lever ni bloquer d'autre (OPT-28). L'emplacement est vérifié à chaque connexion (OPT-22).
+/// sans rien lever ni bloquer d'autre (OPT-28) ; une tâche qu'un utilisateur attend passe avant les lots suivants d'une analyse
+/// de fond (<see cref="ModelGate"/>, RED-04). L'emplacement est vérifié à chaque connexion (OPT-22).
 /// </summary>
 public sealed partial class LanguageModelClient(IHttpClientFactory factory, ApiClient api, ILogger<LanguageModelClient> log)
 {
@@ -50,7 +57,7 @@ public sealed partial class LanguageModelClient(IHttpClientFactory factory, ApiC
     private const int MaxAttempts = 2;
 
     private static readonly HttpRequestOptionsKey<bool> HostedOption = new("s-aloha-hosted");
-    private readonly SemaphoreSlim one = new(1, 1);
+    private readonly ModelGate gate = new();
     /// <summary>Serveurs qui refusent <c>response_format</c> : le schéma ne passe plus que par les consignes.</summary>
     private readonly HashSet<string> withoutFormat = [];
 
@@ -134,9 +141,10 @@ public sealed partial class LanguageModelClient(IHttpClientFactory factory, ApiC
         var input = pseudo.Apply(task.Input);
         var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(input)));
         var clock = Stopwatch.StartNew();
+        var rejectedFacts = 0;
         LanguageModelResult Done(string outcome, int attempts, int rejected, string? error, JsonElement? output = null) =>
             new(new LanguageModelCall(task.Feature, task.Name, settings?.Model ?? "", settings?.Location ?? "", task.PromptVersion, hash,
-                (int)clock.ElapsedMilliseconds, outcome, attempts, rejected, error), output);
+                (int)clock.ElapsedMilliseconds, outcome, attempts, rejected, error), output, rejectedFacts);
 
         if (settings is null) return Done(Error, 0, 0, "Réglages du modèle de langage illisibles : aucune fonctionnalité qui s'en sert n'est activée.");
         if (!settings.Enabled && !essay) return Done(Error, 0, 0, "Modèle de langage désactivé.");
@@ -144,8 +152,7 @@ public sealed partial class LanguageModelClient(IHttpClientFactory factory, ApiC
         if (!Uri.TryCreate(settings.Url.TrimEnd('/') + "/chat/completions", UriKind.Absolute, out var endpoint) || endpoint.Scheme is not ("http" or "https"))
             return Done(Error, 0, 0, "Adresse du modèle invalide.");
 
-        await one.WaitAsync(ct);
-        try
+        using (await gate.EnterAsync(task.Priority, ct))
         {
             clock.Restart();
             var rejected = 0;
@@ -183,13 +190,15 @@ public sealed partial class LanguageModelClient(IHttpClientFactory factory, ApiC
                     log.LogInformation("Réponse du modèle écartée ({Feature}, {Task}, essai {Attempt}) : {Error}", task.Feature, task.Name, attempt, invalid);
                     continue;
                 }
+                if (task.Facts?.Invoke(output!.Value) is { } absent)
+                {
+                    (rejected, rejectedFacts, lastError) = (rejected + 1, rejectedFacts + 1, absent);
+                    log.LogInformation("Réponse du modèle écartée ({Feature}, {Task}, essai {Attempt}) : fait absent des sources.", task.Feature, task.Name, attempt);
+                    continue;
+                }
                 return Done(Valid, attempt, rejected, null, output);
             }
             return Done(NonConforming, MaxAttempts, rejected, lastError);
-        }
-        finally
-        {
-            one.Release();
         }
     }
 
