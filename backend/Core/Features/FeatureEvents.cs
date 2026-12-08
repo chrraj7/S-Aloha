@@ -36,16 +36,18 @@ public static class FeatureEventSources
     public const string IncidentCreated = "incident.created", IncidentUpdated = "incident.updated",
         IncidentResolved = "incident.resolved", IncidentDeleted = "incident.deleted",
         CiCreated = "ci.created", CiUpdated = "ci.updated", CiRetired = "ci.retired", CiDeleted = "ci.deleted",
-        StagingCreated = "staging.created", DiscoveryFinished = "discovery.finished", AnalysisRequested = "analysis.requested";
+        StagingCreated = "staging.created", DiscoveryFinished = "discovery.finished", AnalysisRequested = "analysis.requested",
+        DraftRequested = "drafting.requested";
 
     public static readonly string[] AllTypes = [IncidentCreated, IncidentUpdated, IncidentResolved, IncidentDeleted,
-        CiCreated, CiUpdated, CiRetired, CiDeleted, StagingCreated, DiscoveryFinished, AnalysisRequested];
+        CiCreated, CiUpdated, CiRetired, CiDeleted, StagingCreated, DiscoveryFinished, AnalysisRequested, DraftRequested];
 
     /// <summary>Préfixes lus par chaque fonctionnalité ; le serveur MCP n'en lit aucun (ADR-0024).</summary>
     public static readonly Dictionary<string, string[]> Consumers = new()
     {
         [FeatureCatalog.AssistedTriage] = ["incident."],
         [FeatureCatalog.AssistedCmdb] = ["ci.", "staging.", "discovery.", "analysis."],
+        [FeatureCatalog.AssistedDrafting] = ["drafting."],
     };
 
     public static bool ConsumedBy(string type, IEnumerable<string> features) =>
@@ -69,6 +71,8 @@ public static class FeatureEventSources
             (DiscoveredAsset, EntityState.Added) => (StagingCreated, "staging"),
             // CMA-01 : une analyse lancée par un gestionnaire.
             (AssistedCmdbAnalysis, EntityState.Added) => (AnalysisRequested, "cmdb-analysis"),
+            // RED-02 : un brouillon demandé par un utilisateur.
+            (AssistedDraftingRequest, EntityState.Added) => (DraftRequested, "drafting-request"),
             (DiscoveryJob, EntityState.Modified) when Became(entry, "LastStatus", DiscoveryJob.Succeeded, DiscoveryJob.Failed)
                 => (DiscoveryFinished, "discovery-job"),
             _ => null
@@ -149,7 +153,7 @@ public class FeatureEventsInterceptor(IFeatureGate gate, ILogger<FeatureEventsIn
 
 /// <summary>
 /// OPT-12 : le fil garde 7 jours (Features:EventRetentionDays) ; OPT-27 : les traces des appels au modèle de langage,
-/// 90 jours (Features:LanguageModelCallRetentionDays). Purge quotidienne.
+/// 90 jours (Features:LanguageModelCallRetentionDays) ; RED-14 : les demandes de brouillon, 90 jours. Purge quotidienne.
 /// </summary>
 public class FeatureEventsRetention(IServiceScopeFactory scopes, IConfiguration config, ILogger<FeatureEventsRetention> logger) : BackgroundService
 {
@@ -163,6 +167,15 @@ public class FeatureEventsRetention(IServiceScopeFactory scopes, IConfiguration 
     {
         var limit = DateTime.UtcNow.AddDays(-days);
         return db.LanguageModelCalls.Where(c => c.At < limit).ExecuteDeleteAsync(ct);
+    }
+
+    /// <summary>RED-14 : une demande de brouillon est gardée 90 jours ; son brouillon, comme une proposition (OPT-17).</summary>
+    public const int DraftingRequestDays = 90;
+
+    public static Task<int> PurgeDraftingRequestsAsync(AppDbContext db, DateTime now, CancellationToken ct = default)
+    {
+        var limit = now.AddDays(-DraftingRequestDays);
+        return db.AssistedDraftingRequests.Where(r => r.RequestedAt < limit).ExecuteDeleteAsync(ct);
     }
 
     protected override async Task ExecuteAsync(CancellationToken ct)
@@ -179,6 +192,8 @@ public class FeatureEventsRetention(IServiceScopeFactory scopes, IConfiguration 
                 if (purged > 0) logger.LogInformation("Fil des fonctionnalités : {Count} événements de plus de {Days} jours purgés.", purged, days);
                 var calls = await PurgeCallsAsync(db, callDays, ct);
                 if (calls > 0) logger.LogInformation("Modèle de langage : {Count} traces d'appel de plus de {Days} jours purgées.", calls, callDays);
+                var requests = await PurgeDraftingRequestsAsync(db, DateTime.UtcNow, ct);
+                if (requests > 0) logger.LogInformation("Rédaction assistée : {Count} demandes de plus de {Days} jours purgées.", requests, DraftingRequestDays);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

@@ -35,6 +35,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Features.LanguageModelSettings> LanguageModelSettings => Set<Features.LanguageModelSettings>();
     public DbSet<Features.LanguageModelCall> LanguageModelCalls => Set<Features.LanguageModelCall>();
     public DbSet<AssistedCmdbAnalysis> AssistedCmdbAnalyses => Set<AssistedCmdbAnalysis>();
+    public DbSet<Features.AssistedDraftingRequest> AssistedDraftingRequests => Set<Features.AssistedDraftingRequest>();
     public DbSet<NamingConvention> NamingConventions => Set<NamingConvention>();
     public DbSet<Notifications.MailPreference> MailPreferences => Set<Notifications.MailPreference>();
     public DbSet<Attachments.Attachment> Attachments => Set<Attachments.Attachment>();
@@ -260,6 +261,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // CMA-01 : une seule analyse active (en file ou en cours) par périmètre, même sous deux lancements simultanés.
         b.Entity<AssistedCmdbAnalysis>().HasIndex(a => a.PerimeterId).IsUnique().HasFilter("\"Status\" IN ('En file', 'En cours')");
         b.Entity<AssistedCmdbAnalysis>().HasIndex(a => new { a.PerimeterId, a.Id });
+        // RED-04 : une seule demande de brouillon ouverte par tâche et par fiche ; les demandes d'un utilisateur (limite par heure).
+        b.Entity<Features.AssistedDraftingRequest>().HasIndex(r => new { r.Task, r.TargetType, r.TargetId }).IsUnique()
+            .HasFilter("\"Status\" IN ('Demandée', 'En cours')");
+        b.Entity<Features.AssistedDraftingRequest>().HasIndex(r => new { r.RequestedBy, r.RequestedAt });
         // CMA-04 : une convention par type de CI.
         b.Entity<NamingConvention>().HasIndex(n => n.CiType).IsUnique();
         b.Entity<Platform.StorageSettings>().Property(s => s.Id).ValueGeneratedNever();
