@@ -194,7 +194,7 @@ Brouillon ou En cours) ✅. Texte du référentiel incomplet (Relances, Admin, N
 
 - **Registre** des évaluations : espace **Conformité › Évaluations** (hors des
   pratiques ITIL, [frontend § Navigation cible](../frontend.md#navigation-cible)) ; la page
-  garde le titre « Conformité NIS 2 ».
+  garde le titre « Évaluations ».
 - **Fiche** : Informations · **Questionnaire** · **Synthèse** · Liens.
   - *Questionnaire* : exigences applicables regroupées par objectif (blocs repliables, plusieurs
     ouverts à la fois, « Tout déplier ») ; progression ; « Sans réponse seulement » et « Exigence
