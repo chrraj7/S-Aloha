@@ -47,7 +47,7 @@ sequenceDiagram
 
 | Endroit | Contenu | Statut |
 |---|---|---|
-| Réglages › Mon compte › **Jetons d'accès** (`/preferences/tokens` ; aussi Assistance › Serveur MCP ; tous les rôles, si la fonctionnalité est activée) | Mise en route en trois étapes : créer un jeton (nom, durée : 7, 30 ou 90 jours), configurer l'assistant avec un exemple prérempli (bloc `mcpServers`, adresse et en-tête `Authorization`, le jeton tant qu'il est affiché), vérifier par la dernière utilisation ; ce que l'assistant pourra lire (les six outils, en mots) ; « Copier » qui confirme ; liste des jetons et révocation confirmée ; le jeton n'est montré qu'une fois, juste après sa création (`AccessTokens`) | ✅ |
+| Réglages › Mon compte › **Jetons d'accès** (`/preferences/tokens` ; aussi Assistance › Serveur MCP ; tous les rôles, si la fonctionnalité est activée) | Mise en route en trois étapes : créer un jeton (nom, durée : 7, 30 ou 90 jours), configurer l'assistant avec un exemple prérempli (bloc `mcpServers`, adresse et en-tête `Authorization`, le jeton tant qu'il est affiché), vérifier par la dernière utilisation ; ce que l'assistant pourra lire (les sept outils, en mots) ; « Copier » qui confirme ; liste des jetons et révocation confirmée ; le jeton n'est montré qu'une fois, juste après sa création (`AccessTokens`) | ✅ |
 | Administration › Fonctionnalités optionnelles › Serveur MCP | État du conteneur, tous les jetons actifs (compte, nom, expiration, dernière utilisation ; jamais le jeton), révocation | ✅ (jetons, la fonctionnalité activée ; état du conteneur : carte commune des fonctionnalités) |
 
 ## 4. API
@@ -91,7 +91,7 @@ rend une erreur d'outil (« Introuvable : … », « … est un incident : cet o
 
 - **MCP-03** — *Étant donné* un jeton personnel, *quand* l'assistant appelle `PUT /api/incidents/12` avec lui, *alors* l'API refuse (401 ou 405) ; révoqué, le jeton est refusé à l'appel suivant.
 - **MCP-04** — *Étant donné* un utilisateur retiré de son groupe de rôle après la création de son jeton, *quand* l'assistant appelle un outil plus de 5 minutes après, *alors* l'appel est refusé (401).
-- **MCP-05** — *Étant donné* le serveur activé, *quand* le client demande la liste des outils, *alors* elle ne contient que les six outils de lecture.
+- **MCP-05** — *Étant donné* le serveur activé, *quand* le client demande la liste des outils, *alors* elle ne contient que les sept outils de lecture (dont `service_map`, [CAR-21](cartographie-et-resilience.md#34-nis-2-et-pilotage)).
 - **MCP-06** — *Étant donné* un utilisateur du seul périmètre Usine, *quand* il demande `get_record` d'un incident du Siège, *alors* l'outil répond « introuvable ».
 - **MCP-01** — *Étant donné* la fonctionnalité coupée, *quand* un client appelle `/mcp`, *alors* il reçoit 404, et ses jetons sont refusés par l'API.
 
