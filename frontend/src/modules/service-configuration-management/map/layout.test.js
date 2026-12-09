@@ -23,6 +23,23 @@ describe('cartographie — mise en page en trois tiers (CAR-01)', () => {
   })
 })
 
+describe('cartographie — niveaux dans un tier', () => {
+  it('place les données sous l’application qui les lit, l’hôte sous la machine qu’il héberge', () => {
+    const nodes = [node('app', 1), node('data', 1), node('vm', 0), node('host', 0)]
+    const { positions } = layout(nodes, [
+      { source: 'app', target: 'data', relation: 'Lit' }, { source: 'host', target: 'vm', relation: 'Héberge' },
+    ])
+    expect(positions.data.y).toBeGreaterThan(positions.app.y)
+    expect(positions.host.y).toBeGreaterThan(positions.vm.y)
+  })
+
+  it('ne boucle pas sur un cycle', () => {
+    const nodes = [node('a', 0), node('b', 0)]
+    const { positions } = layout(nodes, [{ source: 'a', target: 'b', relation: 'Dépend de' }, { source: 'b', target: 'a', relation: 'Dépend de' }])
+    expect(Object.keys(positions)).toHaveLength(2)
+  })
+})
+
 describe('cartographie — sens de la propagation (CFG-05, CAR-03, CAR-10)', () => {
   it('va de ce qui tombe vers ce qui est touché', () => {
     expect(propagation({ source: 'app', target: 'db', relation: 'Dépend de' })).toEqual({ from: 'db', to: 'app' })

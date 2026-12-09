@@ -31,8 +31,32 @@ export const PER_ROW = 10
 const byText = (a, b) => (a.distance ?? 0) - (b.distance ?? 0) || (a.reference || a.title).localeCompare(b.reference || b.title, 'fr')
 
 /**
- * Positions des nœuds : un tier par bande, de haut en bas ; dans un tier, les nœuds sont rangés au
- * barycentre de leurs voisins des autres tiers (deux passes), pour croiser moins d'arêtes.
+ * Niveau d'un nœud dans son tier : ce dont un autre nœud du même tier dépend se place en dessous de lui
+ * (les données sous l'application qui les lit, l'hôte sous la machine qu'il héberge). 0 en haut ; un
+ * cycle s'arrête au nombre de nœuds du tier.
+ */
+function levels(row, edges) {
+  const keys = new Set(row.map(n => n.key))
+  const below = new Map(row.map(n => [n.key, []]))   // consommateur → fournisseurs du même tier
+  for (const e of edges) {
+    const { from, to } = propagation(e)
+    if (keys.has(from) && keys.has(to) && from !== to) below.get(to).push(from)
+  }
+  const level = new Map(row.map(n => [n.key, 0]))
+  for (let i = 0; i < row.length; i++) {
+    let changed = false
+    for (const [consumer, providers] of below)
+      for (const p of providers)
+        if (level.get(p) < level.get(consumer) + 1 && level.get(consumer) + 1 < row.length) { level.set(p, level.get(consumer) + 1); changed = true }
+    if (!changed) break
+  }
+  return level
+}
+
+/**
+ * Positions des nœuds : un tier par bande, de haut en bas (CAR-01) ; dans un tier, une sous-ligne par
+ * niveau (voir `levels`), et au-delà de PER_ROW nœuds, plusieurs lignes. Dans une ligne, les nœuds sont
+ * rangés au barycentre de leurs voisins (deux passes), pour croiser moins d'arêtes.
  * Renvoie { positions: { clé: { x, y } }, bands: [{ tier, label, y, height }], width }.
  */
 export function layout(nodes, edges) {
@@ -41,42 +65,49 @@ export function layout(nodes, edges) {
     neighbours.get(e.source)?.push(e.target)
     neighbours.get(e.target)?.push(e.source)
   }
+  // Lignes de chaque tier : par niveau, puis coupées à PER_ROW.
+  const tiers = TIERS.map(({ tier, label }) => {
+    const row = nodes.filter(n => n.tier === tier).sort(byText)
+    const level = levels(row, edges)
+    const depth = Math.max(0, ...level.values())
+    const lines = []
+    for (let l = 0; l <= depth; l++) {
+      const at = row.filter(n => level.get(n.key) === l)
+      for (let i = 0; i < at.length; i += PER_ROW) lines.push(at.slice(i, i + PER_ROW))
+    }
+    return { tier, label, lines: lines.length ? lines : [[]] }
+  })
   const order = new Map()
-  const rows = TIERS.map(({ tier }) => nodes.filter(n => n.tier === tier).sort(byText))
-  rows.forEach(row => row.forEach((n, i) => order.set(n.key, i)))
+  const allLines = tiers.flatMap(t => t.lines)
+  allLines.forEach(line => line.forEach((n, i) => order.set(n.key, i)))
   const barycentre = n => {
     const others = neighbours.get(n.key).filter(k => order.has(k))
     return others.length ? others.reduce((s, k) => s + order.get(k), 0) / others.length : order.get(n.key)
   }
   for (let pass = 0; pass < 2; pass++) {
-    for (const row of rows) {
-      const scored = row.map(n => ({ n, score: barycentre(n) }))
+    for (const line of allLines) {
+      const scored = line.map(n => ({ n, score: barycentre(n) }))
       scored.sort((a, b) => a.score - b.score || byText(a.n, b.n))
-      scored.forEach(({ n }, i) => { row[i] = n; order.set(n.key, i) })
+      scored.forEach(({ n }, i) => { line[i] = n; order.set(n.key, i) })
     }
   }
 
-  const widest = Math.max(1, ...rows.map(r => Math.min(r.length, PER_ROW)))
+  const widest = Math.max(1, ...allLines.map(l => l.length))
   const width = widest * (NODE_WIDTH + GAP_X) - GAP_X
   const positions = {}
   const bands = []
   let y = 0
-  TIERS.forEach(({ tier, label }, t) => {
-    const row = rows[t]
-    const lines = Math.max(1, Math.ceil(row.length / PER_ROW))
-    const height = BAND_PADDING * 2 + lines * NODE_HEIGHT + (lines - 1) * GAP_Y
-    row.forEach((n, i) => {
-      const line = Math.floor(i / PER_ROW)
-      const inLine = Math.min(PER_ROW, row.length - line * PER_ROW)
-      const offset = (width - (inLine * (NODE_WIDTH + GAP_X) - GAP_X)) / 2
-      positions[n.key] = {
-        x: offset + (i % PER_ROW) * (NODE_WIDTH + GAP_X),
-        y: y + BAND_PADDING + line * (NODE_HEIGHT + GAP_Y),
-      }
+  for (const { tier, label, lines } of tiers) {
+    const height = BAND_PADDING * 2 + lines.length * NODE_HEIGHT + (lines.length - 1) * GAP_Y
+    lines.forEach((line, l) => {
+      const offset = (width - (line.length * (NODE_WIDTH + GAP_X) - GAP_X)) / 2
+      line.forEach((n, i) => {
+        positions[n.key] = { x: offset + i * (NODE_WIDTH + GAP_X), y: y + BAND_PADDING + l * (NODE_HEIGHT + GAP_Y) }
+      })
     })
     bands.push({ tier, label, y, height })
     y += height
-  })
+  }
   return { positions, bands, width }
 }
 
