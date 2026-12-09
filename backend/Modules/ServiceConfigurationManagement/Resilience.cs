@@ -253,4 +253,38 @@ public static class Resilience
             .Where(c => c.LastSuccess is null || c.LastSuccess <= limit)
             .OrderBy(c => c.LastSuccess ?? DateTime.MinValue).ThenBy(c => c.Reference).ToList();
     }
+
+    /// <summary>Indicateurs de la résilience (CAR-20), sur des périmètres : services, composants critiques, tests de restauration.</summary>
+    public record Indicators(int Services, int Mapped, int WithTargets, int ExceedingRto, int Critical, int CriticalComplete,
+        int Components, int TestsUpToDate);
+
+    /// <summary>
+    /// CAR-20 : services En service des périmètres (le leur, ou l'un de leurs CI sur la carte) — cartographiés, avec RTO et
+    /// RPO cibles, dont la durée estimée dépasse le RTO ; composants critiques à fiche complète ; CI des périmètres sur la carte
+    /// d'un de ces services, et ceux dont le dernier test réussi a moins de 12 mois.
+    /// </summary>
+    public static async Task<Indicators> IndicatorsAsync(AppDbContext db, PerimeterScope scope, DateTime today)
+    {
+        var graph = await ImpactGraph.LoadAsync(db);
+        var perimeters = await db.ConfigurationItems.AsNoTracking().Where(c => c.Status != "Retiré")
+            .ToDictionaryAsync(c => c.Id, c => c.PerimeterId);
+        var services = await db.Services.AsNoTracking().Where(s => s.Status == "En service").ToListAsync();
+        int considered = 0, mapped = 0, targets = 0, exceeding = 0;
+        var components = new HashSet<int>();
+        foreach (var s in services)
+        {
+            var map = await CmdbMap.UpstreamOfServiceAsync(db, s.Id, graph);
+            var mine = map.Where(n => perimeters.TryGetValue(n.Id, out var p) && scope.Sees(p)).Select(n => n.Id).ToList();
+            if (!scope.Global && !scope.Sees(s.PerimeterId) && mine.Count == 0) continue;
+            considered++;
+            if (map.Count > 0) mapped++;
+            if (s.RtoHours is not null && s.RpoHours is not null) targets++;
+            if ((await PlanAsync(db, scope, s.Id, today)).ExceedsRto) exceeding++;
+            components.UnionWith(mine);
+        }
+        var critical = await CriticalAsync(db, scope, today);
+        var last = await LastSuccessAsync(db, components);
+        return new Indicators(considered, mapped, targets, exceeding, critical.Count, critical.Count(c => c.Complete),
+            components.Count, components.Count(id => last.TryGetValue(id, out var d) && d > today.AddMonths(-12)));
+    }
 }

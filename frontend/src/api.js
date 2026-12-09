@@ -398,6 +398,9 @@ export const api = {
     // NIS-25 : état de la découverte du périmètre, figé à sa date ; le joindre de nouveau le remplace.
     addDiscoveryEvidence: (id, requirementId) =>
       request(`/assessments/${id}/responses/${requirementId}/discovery-evidence`, { method: 'POST' }),
+    // CAR-19 : état de la résilience du périmètre, figé à sa date.
+    addResilienceEvidence: (id, requirementId) =>
+      request(`/assessments/${id}/responses/${requirementId}/resilience-evidence`, { method: 'POST' }),
     removeEvidence: (id, evidenceId) => request(`/assessments/${id}/evidence/${evidenceId}`, { method: 'DELETE' }),
     compare: (id, otherId) => request(`/assessments/${id}/compare/${otherId}`),
     createImprovement: (id, code) =>

@@ -692,6 +692,20 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             };
         }
 
+        // CAR-20 : indicateurs de la résilience des périmètres gérés (gestionnaires seulement, comme la découverte).
+        object? resilience = null;
+        if (managed is not { Count: 0 })
+        {
+            var rscope = managed is null ? new PerimeterScope(true, new Dictionary<int, string>())
+                : new PerimeterScope(false, managed.ToDictionary(id => id, _ => "Manager"));
+            var r = await Resilience.IndicatorsAsync(db, rscope, today);
+            resilience = new
+            {
+                r.Services, Mapped = Pct(r.Mapped, r.Services), WithTargets = Pct(r.WithTargets, r.Services), r.ExceedingRto,
+                r.Critical, CriticalComplete = Pct(r.CriticalComplete, r.Critical), r.Components, TestsUpToDate = Pct(r.TestsUpToDate, r.Components),
+            };
+        }
+
         // CFG-32 : CI En service vérifiés depuis moins de 12 mois (CFG-15) ; CFG-34 : CI sans propriétaire ni relation.
         var inService = cis.Where(c => c.Status == "En service").ToList();
         var ciIds = cis.Select(c => c.Id).ToList();
@@ -730,6 +744,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                 .Select(c => new { c.Id, c.Reference, c.Title, c.CiType, Incidents = ciIncidents[c.Id] }),
             OrphanCis = orphans.OrderBy(c => c.CreatedAt).Take(25).Select(c => new { c.Id, c.Reference, c.Title, c.CiType, c.Status }),
             Staging = staging,
+            Resilience = resilience,
         });
     }
 }
