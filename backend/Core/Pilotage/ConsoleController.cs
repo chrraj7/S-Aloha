@@ -180,6 +180,16 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 ? groups.Contains(x.c.OwnerId.ToLower()) : x.c.OwnerId.ToLower() == meKey))
             .Select(x => x.Item).ToList();
 
+        // CAR-17 : CI de la carte d'un service En service sans test de restauration réussi depuis 12 mois — les miens
+        // (propriétaire), puis ceux des périmètres gérés.
+        var restorationDue = (await Modules.ServiceConfigurationManagement.Resilience.DueAsync(db, today))
+            .Where(c => all || seen.Contains(c.PerimeterId))
+            .Select(c => (c, Item: new Item("ci", c.Id, c.Reference, c.Title,
+                c.LastSuccess is { } last ? $"Dernier test réussi : {last:dd/MM/yyyy}" : "Jamais testé"))).ToList();
+        var myRestorationDue = restorationDue.Where(x => x.c.OwnerId != null && (x.c.OwnerType == "Group"
+                ? groups.Contains(x.c.OwnerId.ToLower()) : x.c.OwnerId.ToLower() == meKey))
+            .Select(x => x.Item).ToList();
+
         object? management = null;
         // ADR-0014 D4 : le pilotage revient à qui est gestionnaire d'au moins un périmètre.
         if (all || managed.Count > 0)
@@ -397,6 +407,8 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                                ProjectAlerts = projectAlerts.Where(x => all || managed.Contains(x.Project.PerimeterId)).Select(AlertItem).ToList(),
                                // CFG-15 : CI à vérifier des périmètres gérés.
                                CisToVerify = toVerify.Where(x => all || managed.Contains(x.c.PerimeterId)).Select(x => x.Item).ToList(),
+                               // CAR-17 : tests de restauration à refaire des périmètres gérés.
+                               RestorationTestsDue = restorationDue.Where(x => all || managed.Contains(x.c.PerimeterId)).Select(x => x.Item).ToList(),
                                // INC-24 : incidents en risque ou hors délai des périmètres gérés.
                                SlaIncidents = slaOpen.Where(x => (all || managed.Contains(x.i.PerimeterId)) && !mySlaIds.Contains(x.i.Id))
                                    .Select(x => new Item("incident", x.i.Id, x.i.Reference, x.i.Title, x.State)).ToList() };
@@ -405,7 +417,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
         var body = new { Role = role, Username = me, MyProblems = myProblems, MyActions = myActions,
                         MyAssignments = myAssignments, MySlaIncidents = mySla, MyProjectAlerts = myProjectAlerts,
                         MyChangeFollowUps = myFollowUps, MyIncidentFollowUps = myHeldLong, MyUnhelpfulArticles = myUnhelpful, MyFollowUpChecks = myFollowUpChecks,
-                        MyCisToVerify = myToVerify, Management = management };
+                        MyCisToVerify = myToVerify, MyRestorationTestsDue = myRestorationDue, Management = management };
         return limit is > 0 ? Ok(Capped(body, Math.Min(limit.Value, 50))) : Ok(body);
     }
 
