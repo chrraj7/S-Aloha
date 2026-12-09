@@ -3540,6 +3540,10 @@ namespace SAloha.Api.Core.Data.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb");
 
+                    b.Property<string>("AutomationTool")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("BusinessOwnerDisplayName")
                         .HasMaxLength(250)
                         .HasColumnType("character varying(250)");
@@ -3639,8 +3643,27 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Property<int>("PerimeterId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("ProcedureArticleId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("PurchaseDate")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RebuildAutomation")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("RebuildConfidence")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<decimal?>("RebuildHours")
+                        .HasPrecision(7, 1)
+                        .HasColumnType("numeric(7,1)");
+
+                    b.Property<string>("RecoverySite")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
 
                     b.Property<string>("Reference")
                         .IsRequired()
@@ -4216,6 +4239,50 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.ToTable("RelationProposals");
                 });
 
+            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.RestorationTest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("ConfigurationItemId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RecordedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("RecordedByDisplayName")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateTime>("TestedOn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConfigurationItemId", "TestedOn");
+
+                    b.ToTable("RestorationTests");
+                });
+
             modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.SshHostKey", b =>
                 {
                     b.Property<int>("Id")
@@ -4385,6 +4452,12 @@ namespace SAloha.Api.Core.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("RpoHours")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RtoHours")
+                        .HasColumnType("integer");
 
                     b.Property<string>("ServiceHours")
                         .IsRequired()
@@ -5280,6 +5353,17 @@ namespace SAloha.Api.Core.Data.Migrations
                     b.Navigation("SourceAsset");
 
                     b.Navigation("TargetAsset");
+                });
+
+            modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.RestorationTest", b =>
+                {
+                    b.HasOne("SAloha.Api.Modules.ServiceConfigurationManagement.ConfigurationItem", "ConfigurationItem")
+                        .WithMany()
+                        .HasForeignKey("ConfigurationItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ConfigurationItem");
                 });
 
             modelBuilder.Entity("SAloha.Api.Modules.ServiceConfigurationManagement.SshHostKey", b =>

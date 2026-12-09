@@ -60,9 +60,11 @@ public static class CiRules
         (e.TechnicalOwnerType, e.TechnicalOwnerId, e.TechnicalOwnerDisplayName) =
             app ? Person(dto.TechnicalOwnerType, dto.TechnicalOwnerId, dto.TechnicalOwnerDisplayName) : (null, null, null);
         e.Criticality = app ? Blank(dto.Criticality) : null;
-        e.RtoHours = app ? dto.RtoHours : null;
-        e.RpoHours = app ? dto.RpoHours : null;
-        e.GdprSensitive = app && dto.GdprSensitive;
+        // CAR-02 : une application et un jeu de données portent un RTO, un RPO et la sensibilité RGPD.
+        var continuity = ConfigurationItem.ContinuityTypes.Contains(e.CiType);
+        e.RtoHours = continuity ? dto.RtoHours : null;
+        e.RpoHours = continuity ? dto.RpoHours : null;
+        e.GdprSensitive = continuity && dto.GdprSensitive;
         e.Nis2Scope = app && dto.Nis2Scope;
         // CFG-48 : sans cycle saisi, celui du statut ; quand seul le statut change, le cycle s'aligne.
         var lifecycle = app ? Blank(dto.AppLifecycle) : null;

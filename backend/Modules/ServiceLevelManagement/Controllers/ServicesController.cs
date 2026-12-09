@@ -46,7 +46,10 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
     {
         var error = Allowed.Check("Criticité", dto.Criticality, ItService.Criticalities);
         if (error is not null) return error;
+        // CAR-04 : RTO et RPO cibles du service, facultatifs, en heures positives.
+        if (dto.RtoHours < 0 || dto.RpoHours < 0) return "Le RTO et le RPO cibles sont des durées positives, en heures.";
         e.Criticality = dto.Criticality!;
+        e.RtoHours = dto.RtoHours; e.RpoHours = dto.RpoHours;
         e.ServiceHours = dto.ServiceHours ?? "";
         // SLM-14 : heures de service structurées, contrôlées avant d'être enregistrées.
         var (_, invalid) = SAloha.Api.Core.Itil.ServiceCalendar.Parse(dto.WorkingDays, dto.OpeningTime, dto.ClosingTime, dto.Holidays, dto.TimeZone);
@@ -60,29 +63,57 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
     protected override IQueryable<ItService> WithDetails(IQueryable<ItService> q) => q.Include(s => s.Agreements);
 
     /// <summary>
-    /// CFG-18 : un service En service dont un CI relié est Hors service est « dégradé » ; la
-    /// fiche du service le signale, avec les CI en cause. Un CI d'un autre périmètre compte
-    /// dans la dégradation sans être décrit (PER-08).
+    /// CFG-18, CAR-09 : un service En service est « dégradé » dès qu'un CI de sa carte (CAR-05) est Hors service, et non plus
+    /// seulement un CI relié directement ; chaque CI en cause vient avec le chemin qui le relie au service, depuis le CI
+    /// qui supporte le service. Un CI d'un autre périmètre compte, sans être décrit (PER-08, CAR-08).
     /// </summary>
     [HttpGet("{id:int}/degradation")]
     public async Task<IActionResult> Degradation(int id)
     {
         var service = await Db.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
         if (service is null || !await VisibleAsync(service)) return NotFound();
-        var ciIds = await Db.ItemLinks.AsNoTracking()
-            .Where(l => (l.FromType == "service" && l.FromId == id && l.ToType == "ci") || (l.ToType == "service" && l.ToId == id && l.FromType == "ci"))
-            .Select(l => l.FromType == "ci" ? l.FromId : l.ToId).ToListAsync();
-        var outOfService = service.Status != "En service" ? []
-            : await Db.ConfigurationItems.AsNoTracking().Where(c => ciIds.Contains(c.Id) && c.Status == "Hors service")
-                .OrderBy(c => c.Reference).Select(c => new { c.Id, c.Reference, c.Title, c.PerimeterId }).ToListAsync();
+        if (service.Status != "En service") return Ok(new { Degraded = false, Cis = new List<DegradedCi>() });
+        var nodes = await ServiceConfigurationManagement.CmdbMap.UpstreamOfServiceAsync(Db, id);
+        var byId = nodes.ToDictionary(n => n.Id);
+        var cis = await Db.ConfigurationItems.AsNoTracking().Where(c => byId.Keys.Contains(c.Id))
+            .Select(c => new { c.Id, c.Reference, c.Title, c.Status, c.PerimeterId }).ToDictionaryAsync(c => c.Id);
         var scope = await ScopeAsync();
+        DegradationStep Describe(int ciId) => scope.Sees(cis[ciId].PerimeterId)
+            ? new(ciId, cis[ciId].Reference, cis[ciId].Title, false)
+            : new(0, "", ServiceConfigurationManagement.CmdbMap.Hidden, true);
+        // Chemin : du CI qui supporte le service jusqu'au CI en cause, par les nœuds Via.
+        List<DegradationStep> PathTo(int ciId)
+        {
+            var chain = new List<int>();
+            for (var current = ciId; current != 0; current = byId[current].Via) chain.Add(current);
+            chain.Reverse();
+            return chain.Select(Describe).ToList();
+        }
+        var outOfService = nodes.Where(n => cis.TryGetValue(n.Id, out var c) && c.Status == "Hors service")
+            .OrderBy(n => n.Depth).ThenBy(n => cis[n.Id].Reference).ToList();
         return Ok(new
         {
             Degraded = outOfService.Count > 0,
-            Cis = outOfService.Select(c => scope.Sees(c.PerimeterId)
-                ? new { c.Id, c.Reference, c.Title, Hidden = false }
-                : new { Id = 0, Reference = "", Title = "CI d'un autre périmètre", Hidden = true })
+            Cis = outOfService.Select(n =>
+            {
+                var d = Describe(n.Id);
+                return new DegradedCi(d.Id, d.Reference, d.Title, d.Hidden, n.Depth, PathTo(n.Id));
+            }).ToList(),
         });
+    }
+
+    /// <summary>Étape d'un chemin de dégradation : un CI, ou un CI d'un autre périmètre non décrit.</summary>
+    public record DegradationStep(int Id, string Reference, string Title, bool Hidden);
+    /// <summary>CI Hors service de la carte du service, à sa distance du service, avec son chemin.</summary>
+    public record DegradedCi(int Id, string Reference, string Title, bool Hidden, int Distance, List<DegradationStep> Path);
+
+    /// <summary>CAR-05 : carte d'un service — ses CI et, de proche en proche, tout ce dont ils dépendent.</summary>
+    [HttpGet("{id:int}/map")]
+    public async Task<IActionResult> Map(int id)
+    {
+        var service = await Db.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
+        if (service is null || !await VisibleAsync(service)) return NotFound();
+        return Ok(await ServiceConfigurationManagement.CmdbMap.OfServiceAsync(Db, await ScopeAsync(), id));
     }
 }
 

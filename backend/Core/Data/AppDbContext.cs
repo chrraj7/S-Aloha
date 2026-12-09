@@ -63,6 +63,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     // Configuration des services
     public DbSet<ConfigurationItem> ConfigurationItems => Set<ConfigurationItem>();
     public DbSet<CiRelationship> CiRelationships => Set<CiRelationship>();
+    public DbSet<RestorationTest> RestorationTests => Set<RestorationTest>();
     // Découverte automatique et sas de staging (CFG-40 à CFG-47)
     public DbSet<DiscoveredAsset> DiscoveredAssets => Set<DiscoveredAsset>();
     public DbSet<DiscoveryJob> DiscoveryJobs => Set<DiscoveryJob>();
@@ -177,6 +178,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<ConfigurationItem>().HasIndex(c => c.SerialNumber);
         b.Entity<ConfigurationItem>().HasIndex(c => c.MacAddress);
         b.Entity<ConfigurationItem>().HasIndex(c => c.AppCode);
+        // CAR-15, CAR-17 : fiche de reconstruction et tests de restauration.
+        b.Entity<ConfigurationItem>().Property(c => c.RebuildHours).HasPrecision(7, 1);
+        b.Entity<RestorationTest>().HasOne(t => t.ConfigurationItem).WithMany().HasForeignKey(t => t.ConfigurationItemId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<RestorationTest>().HasIndex(t => new { t.ConfigurationItemId, t.TestedOn });
         // Sas de staging : un CI supprimé rend ses actifs au rapprochement ; un identifiant
         // utilisé par une tâche ne se supprime pas (l'API le refuse avant, 409).
         b.Entity<DiscoveredAsset>().HasOne(a => a.MatchedCi).WithMany().HasForeignKey(a => a.MatchedCiId).OnDelete(DeleteBehavior.SetNull);
