@@ -1,0 +1,104 @@
+// CAR-10 : la carte dessinée par React Flow. Ce module est chargé à part (React.lazy) : le reste de
+// l'interface ne charge ni la bibliothèque ni sa feuille de style (ADR-0031).
+import React, { useEffect, useMemo } from 'react'
+import { ReactFlow, ReactFlowProvider, Background, Controls, MiniMap, Handle, Position, MarkerType, useReactFlow } from '@xyflow/react'
+import '@xyflow/react/dist/style.css'
+import './map.css'
+import { layout, propagation, NODE_WIDTH, NODE_HEIGHT } from './layout'
+
+// Libellés d'accessibilité de React Flow, en français.
+const ARIA = {
+  'node.a11yDescription.default': 'Entrée ou espace pour sélectionner ; un double clic ouvre la fiche.',
+  'node.a11yDescription.keyboardDisabled': 'Entrée ou espace pour sélectionner ; un double clic ouvre la fiche.',
+  'node.a11yDescription.ariaLiveMessage': ({ direction }) => `Élément déplacé vers ${direction}.`,
+  'edge.a11yDescription.default': 'Entrée ou espace pour sélectionner la relation.',
+  'controls.ariaLabel': 'Commandes de la carte',
+  'controls.zoomIn.ariaLabel': 'Zoomer',
+  'controls.zoomOut.ariaLabel': 'Dézoomer',
+  'controls.fitView.ariaLabel': 'Ajuster à la fenêtre',
+  'controls.interactive.ariaLabel': 'Verrouiller ou déverrouiller la carte',
+  'minimap.ariaLabel': 'Vue d’ensemble',
+  'handle.ariaLabel': 'Point d’attache',
+}
+
+const handles = ['top', 'bottom'].flatMap(side => [
+  <Handle key={'s-' + side} id={'s-' + side} type="source" position={side === 'top' ? Position.Top : Position.Bottom} isConnectable={false} />,
+  <Handle key={'t-' + side} id={'t-' + side} type="target" position={side === 'top' ? Position.Top : Position.Bottom} isConnectable={false} />,
+])
+
+function CmdbNode({ data }) {
+  const n = data.node
+  const cls = ['cmdb-node', n.kind === 'service' && 'is-service', n.status === 'Hors service' && 'is-down',
+    n.hidden && 'is-hidden', data.found && 'is-found'].filter(Boolean).join(' ')
+  return (
+    <div className={cls} title={n.hidden ? n.title : `${n.reference} ${n.title}`}>
+      {handles}
+      <div className="cmdb-type">{n.kind === 'service' ? 'Service' : n.ciType}</div>
+      <div className="cmdb-title">{n.hidden ? n.title : <>{n.reference} · {n.title}</>}</div>
+      {!n.hidden && <div className="cmdb-meta">{[n.status, n.criticality].filter(Boolean).join(' · ')}</div>}
+    </div>
+  )
+}
+
+function Band({ data }) {
+  return <div className="cmdb-band" style={{ width: data.width, height: data.height }}>{data.label}</div>
+}
+
+const nodeTypes = { cmdb: CmdbNode, band: Band }
+
+function Flow({ map, found, onOpen }) {
+  const { setCenter } = useReactFlow()
+  const { nodes, edges, positions } = useMemo(() => {
+    const { positions, bands, width } = layout(map.nodes, map.edges)
+    const bandNodes = bands.map(b => ({
+      id: 'band:' + b.tier, type: 'band', position: { x: -60, y: b.y }, selectable: false, draggable: false, focusable: false,
+      zIndex: -1, data: { label: b.label, width: width + 120, height: b.height },
+    }))
+    const nodes = map.nodes.map(n => ({
+      id: n.key, type: 'cmdb', position: positions[n.key], draggable: true, data: { node: n, found: n.key === found },
+      ariaLabel: n.hidden ? n.title : `${n.kind === 'service' ? 'Service' : n.ciType} ${n.reference} ${n.title}`,
+    }))
+    const byKey = new Map(map.nodes.map(n => [n.key, n]))
+    const name = k => { const n = byKey.get(k); return n.hidden ? n.title : n.reference }
+    const edges = map.edges.map((e, i) => {
+      // CAR-10 : la flèche suit la propagation d'une panne, de ce qui tombe vers ce qui est touché.
+      const { from, to } = propagation(e)
+      const up = positions[from].y > positions[to].y
+      const same = positions[from].y === positions[to].y
+      return {
+        id: `e${i}`, source: from, target: to, label: e.relation,
+        sourceHandle: same ? 's-bottom' : up ? 's-top' : 's-bottom', targetHandle: same ? 't-bottom' : up ? 't-bottom' : 't-top',
+        markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
+        ariaLabel: `${e.relation} ; une panne de ${name(from)} touche ${name(to)}`,
+      }
+    })
+    return { nodes: [...bandNodes, ...nodes], edges, positions }
+  }, [map, found])
+
+  useEffect(() => {
+    const p = found && positions[found]
+    if (p) setCenter(p.x + NODE_WIDTH / 2, p.y + NODE_HEIGHT / 2, { zoom: 1.2, duration: 400 })
+  }, [found, positions, setCenter])
+
+  return (
+    <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView minZoom={0.1} maxZoom={2}
+      nodesConnectable={false} elementsSelectable edgesFocusable deleteKeyCode={null} ariaLabelConfig={ARIA}
+      onNodeDoubleClick={(_, node) => node.type === 'cmdb' && onOpen(node.data.node)}
+      proOptions={{ hideAttribution: true }}>
+      <Background gap={24} />
+      <Controls showInteractive={false} />
+      <MiniMap pannable zoomable nodeClassName={n => n.type === 'band' ? 'mini-band'
+        : n.data.node.hidden ? 'mini-hidden' : n.data.node.status === 'Hors service' ? 'mini-down'
+          : n.data.node.kind === 'service' ? 'mini-service' : 'mini-ci'} />
+    </ReactFlow>
+  )
+}
+
+/** La carte : `map` est la réponse de l'API (nœuds, arêtes) ; `found`, la clé du nœud recherché ; `onOpen`, l'ouverture d'une fiche. */
+export default function CmdbFlow({ map, found, onOpen }) {
+  return (
+    <div className="cmdb-flow" role="region" aria-label="Carte de la CMDB">
+      <ReactFlowProvider><Flow map={map} found={found} onOpen={onOpen} /></ReactFlowProvider>
+    </div>
+  )
+}

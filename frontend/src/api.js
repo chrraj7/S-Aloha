@@ -260,7 +260,17 @@ export const api = {
     addRelation: (id, dto) => request(`/configuration-items/${id}/relations`, { method: 'POST', body: JSON.stringify(dto) }),
     removeRelation: (relId) => request('/configuration-items/relations/' + relId, { method: 'DELETE' }),
     // CFG-39 : rapport d'inventaire (portefeuille applicatif, actifs matériels).
-    inventory: (retired = false) => request('/configuration-items/inventory' + (retired ? '?retired=true' : ''))
+    inventory: (retired = false) => request('/configuration-items/inventory' + (retired ? '?retired=true' : '')),
+    // CAR-06, CAR-07 : carte d'un CI (profondeur 1 à 5), carte de la CMDB filtrée.
+    map: (id, depth = 2) => request(`/configuration-items/${id}/map?depth=${depth}`),
+    cmdbMap: (filters = {}) => {
+      const q = new URLSearchParams(Object.entries(filters).filter(([, v]) => v !== '' && v != null))
+      return request('/configuration-items/map' + (q.toString() ? '?' + q : ''))
+    },
+    // CAR-15, CAR-17 : fiche de reconstruction et tests de restauration.
+    reconstruction: (id) => request(`/configuration-items/${id}/reconstruction`),
+    saveReconstruction: (id, dto) => request(`/configuration-items/${id}/reconstruction`, { method: 'PUT', body: JSON.stringify(dto) }),
+    addRestorationTest: (id, dto) => request(`/configuration-items/${id}/restoration-tests`, { method: 'POST', body: JSON.stringify(dto) })
   },
   // Découverte automatique (CFG-40 à CFG-47) : sas de staging, tâches de scan, coffre, fins de support.
   discovery: {
@@ -329,7 +339,9 @@ export const api = {
   services: {
     ...records('/services'),
     // CFG-18 : CI hors service qui dégradent le service.
-    degradation: id => request(`/services/${id}/degradation`)
+    degradation: id => request(`/services/${id}/degradation`),
+    // CAR-05 : carte d'un service.
+    map: id => request(`/services/${id}/map`)
   },
   // ADM-50 : catégories d'incident et de problème (lecture par tous, tenue par les gestionnaires).
   categories: {

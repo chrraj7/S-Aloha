@@ -100,6 +100,8 @@ export const MODULES = [
     pages: [
       { href: '/configuration', label: 'Registre des CI', short: 'Registre' },
       { href: '/configuration/inventory', label: 'Inventaire' },
+      // F19, CAR-07 : la CMDB dessinée en trois tiers.
+      { href: '/configuration/map', label: 'Cartographie' },
       // CFG-40 : file de travail des gestionnaires, pas un réglage (docs/reference/frontend.md).
       { href: '/configuration/staging', label: 'Sas de staging', roles: MANAGERS, counter: 'staging' },
       // CMA-01, CMA-03 : analyses et file des propositions, la CMDB assistée activée (OPT-04).
