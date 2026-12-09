@@ -496,7 +496,7 @@ ajoute sous un intertitre ; la règle des nombres se mesure au calibrage ; broui
 | 2. Conteneur ✅ (2026-12-08) | `AssistedDrafting/` : file prioritaire sur les analyses de fond, sources, consignes versionnées, schémas, contrôle des faits, visibilité, dépôt des propositions | RED-01, RED-03 à RED-07, RED-14 ✅ ; RED-08 côté conteneur |
 | 3. Interface ✅ (2026-12-08) | Invite et encadré « Connaissance » de la fiche incident, bouton de la fiche problème, état de la demande, relecture côte à côte, page d'administration | RED-02, RED-08, RED-09, RED-13 ✅ |
 | 4. Calibrage et mesure | Mesure et reporting (REP-70) ✅, jeu fictif `demo/donnees/redaction-assistee.json` et script de mesure ✅ (2026-12-08) ; mesure sur l'AMD **à la demande du mainteneur**, puis valeurs par défaut | RED-11 ✅ ; RED-12 (la mesure) |
-| 5. Mise en avant | À décider à la livraison : quatrième fonctionnalité en tête, ou non | — |
+| 5. Mise en avant ✅ (décidée le 2026-12-08) | Décision du mainteneur : **pas de mise en avant** de la rédaction assistée ; elle ne rejoint pas le tri assisté, la CMDB assistée et le serveur MCP en tête des présentations (README, produit, soutenir) | — |
 
 #### Règles du chantier
 
