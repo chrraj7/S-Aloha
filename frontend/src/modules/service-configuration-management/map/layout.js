@@ -25,6 +25,21 @@ export const NODE_HEIGHT = 64
 const GAP_X = 40
 const GAP_Y = 40
 const BAND_PADDING = 36
+/** Écart vertical au-delà duquel une arête saute au moins une ligne (deux lignes voisines, même de deux tiers, sont plus proches). */
+const LONG_EDGE = NODE_HEIGHT + 2 * BAND_PADDING + 4
+
+/**
+ * Points d'attache d'une arête (CAR-10), de ce qui tombe (`from`) vers ce qui est touché (`to`) : vers le haut ou le bas
+ * entre deux lignes voisines ; par le côté droit quand elle saute une ligne, pour ne pas traverser les nœuds entre les deux ;
+ * par le bas entre deux nœuds d'une même ligne.
+ */
+export function handlesFor(from, to) {
+  const dy = to.y - from.y
+  if (Math.abs(dy) > LONG_EDGE) return { source: 's-right', target: 't-right' }
+  if (dy === 0) return { source: 's-bottom', target: 't-bottom' }
+  return dy < 0 ? { source: 's-top', target: 't-bottom' } : { source: 's-bottom', target: 't-top' }
+}
+
 /** Nœuds par ligne dans un tier : au-delà, le tier s'étend sur plusieurs lignes. */
 export const PER_ROW = 10
 
