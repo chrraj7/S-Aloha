@@ -11,8 +11,10 @@ const NA = 'na'
 const valueOf = (r) => (r.notApplicable ? NA : r.score ?? '')
 const isAnswered = (r) => r.notApplicable || (r.score !== null && r.score !== undefined)
 
-/** NIS-25 : type d'une preuve calculée (état de la découverte), sans enregistrement visé. */
+/** NIS-25, CAR-19 : types des preuves calculées (état de la découverte, de la résilience), sans enregistrement visé. */
 const DISCOVERY = 'discovery'
+const RESILIENCE = 'resilience'
+const COMPUTED = [DISCOVERY, RESILIENCE]
 
 /**
  * NIS-08 : preuves d'une réponse — enregistrements désignés par leur référence
@@ -27,22 +29,26 @@ function Evidence({ assessmentId, req, readOnly }) {
   const [busy, setBusy] = useState(false)
   const add = () => api.assessments.addEvidence(assessmentId, req.id, reference.trim())
     .then(x => { setItems(l => [...l, x]); setReference(''); setError('') }).catch(e => setError(e.message))
-  const discovery = () => {
+  // Joindre un état calculé : il remplace l'état du même type déjà joint.
+  const join = (type, call) => {
     setBusy(true)
-    api.assessments.addDiscoveryEvidence(assessmentId, req.id)
-      .then(x => { setItems(l => [...l.filter(y => y.targetType !== DISCOVERY), x]); setError('') })
+    call(assessmentId, req.id)
+      .then(x => { setItems(l => [...l.filter(y => y.targetType !== type), x]); setError('') })
       .catch(e => setError(e.message)).finally(() => setBusy(false))
   }
+  const discovery = () => join(DISCOVERY, api.assessments.addDiscoveryEvidence)
+  const resilience = () => join(RESILIENCE, api.assessments.addResilienceEvidence)
   const remove = x => api.assessments.removeEvidence(assessmentId, x.id)
     .then(() => setItems(l => l.filter(y => y.id !== x.id))).catch(e => setError(e.message))
   if (readOnly && items.length === 0) return null
   const joined = items.some(x => x.targetType === DISCOVERY)
+  const joinedResilience = items.some(x => x.targetType === RESILIENCE)
   return (
     <div style={{ marginTop: 6 }}>
       {items.map(x => x.hidden
         // PER-08 : preuve d'un autre périmètre, comptée mais ni décrite, ni liée, ni retirable.
         ? <span className="chip muted" key={x.id} style={{ fontStyle: 'italic' }}>{x.title}</span>
-        : x.targetType === DISCOVERY ? (
+        : COMPUTED.includes(x.targetType) ? (
         <details key={x.id} style={{ marginTop: 4 }}>
           <summary>
             <span className="chip">{x.title}
@@ -66,6 +72,11 @@ function Evidence({ assessmentId, req, readOnly }) {
             <button className="btn ghost small" onClick={discovery} disabled={busy}
               title={joined ? "Remplace l'état joint par celui du jour" : "Ajoute l'état de la découverte du périmètre, figé à la date du jour"}>
               Joindre l'état de la découverte
+            </button>)}
+          {req.resilienceEvidence && (
+            <button className="btn ghost small" onClick={resilience} disabled={busy}
+              title={joinedResilience ? "Remplace l'état joint par celui du jour" : "Ajoute l'état de la résilience du périmètre (cartographie, reconstruction, tests de restauration), figé à la date du jour"}>
+              Joindre l'état de la résilience
             </button>)}
         </div>)}
       {error && <div className="error small" role="alert" style={{ margin: '4px 0 0' }}>{error}</div>}

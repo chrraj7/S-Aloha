@@ -157,7 +157,7 @@ public class McpServerTests
         await using var server = Server(api.Url);
         await using var client = await Client(server);
         var tools = await client.ListToolsAsync();
-        Assert.Equal(["ci_impact", "get_record", "my_work", "search", "similar_cases", "triage_suggestions"], tools.Select(t => t.Name).Order());
+        Assert.Equal(["ci_impact", "get_record", "my_work", "search", "service_map", "similar_cases", "triage_suggestions"], tools.Select(t => t.Name).Order());
         Assert.All(tools, t =>
         {
             Assert.True(t.ProtocolTool.Annotations?.ReadOnlyHint, t.Name);
@@ -198,6 +198,17 @@ public class McpServerTests
         Assert.Equal("SVC-2026-0002", impact.GetProperty("services")[0].GetProperty("reference").GetString());
         Assert.Equal("INC-2026-0012", impact.GetProperty("openIncidents")[0].GetProperty("reference").GetString());
         Assert.Equal("CHG-2026-0004", impact.GetProperty("openChanges")[0].GetProperty("reference").GetString());
+
+        // CAR-21 : la carte d'un service, ses écarts et son ordre de reconstruction ; celle d'un CI, sans plan.
+        var map = await Json(client, "service_map", Ref("SVC-2026-0002"));
+        Assert.Equal(3, map.GetProperty("nodes").GetArrayLength());
+        Assert.Equal("rto", map.GetProperty("coherence")[0].GetProperty("kind").GetString());
+        Assert.Equal(5, map.GetProperty("reconstruction").GetProperty("estimatedHours").GetInt32());
+        Assert.Equal(2, map.GetProperty("reconstruction").GetProperty("waves").GetArrayLength());
+        var ciMap = await Json(client, "service_map", Ref("CI-2026-0005"));
+        Assert.Equal("ci", ciMap.GetProperty("type").GetString());
+        Assert.False(ciMap.TryGetProperty("reconstruction", out _));
+        Assert.Contains(api.Calls, c => c.Path == "/api/configuration-items/5/map?depth=2");
 
         // Les propositions du seul tri assisté, et la panne probable.
         var triage = await Json(client, "triage_suggestions", Ref("INC-2026-0012"));

@@ -121,6 +121,36 @@ public sealed class FakePublicApi : IAsyncDisposable
             openIncidents = new[] { new { id = 12, reference = "INC-2026-0012", title = "Outlook ne reçoit plus les courriels", status = "En cours", priority = "P2" } },
             openChanges = new[] { new { id = 4, reference = "CHG-2026-0004", title = "Mise à jour cumulative", status = "Planifié" } },
         }));
+        // CAR-21 : la carte d'un service, son ordre de reconstruction, et la carte d'un CI.
+        app.MapGet("/api/services", (string? q) => Results.Json(q == "SVC-2026-0002"
+            ? new object[] { new { id = 2, reference = "SVC-2026-0002", title = "Messagerie", status = "En service", criticality = "Élevée" } } : []));
+        app.MapGet("/api/services/2/map", () => Results.Json(new
+        {
+            nodes = new object[]
+            {
+                new { key = "service:2", kind = "service", id = 2, tier = 2, reference = "SVC-2026-0002", title = "Messagerie", status = "En service", hidden = false, distance = 0 },
+                new { key = "ci:6", kind = "ci", id = 6, tier = 1, reference = "CI-2026-0006", title = "Webmail", ciType = "Application", status = "En service", hidden = false, distance = 1 },
+                new { key = "ci:5", kind = "ci", id = 5, tier = 0, reference = "CI-2026-0005", title = "Serveur de messagerie", ciType = "Serveur", status = "En service", hidden = false, distance = 2 },
+            },
+            edges = new object[] { new { source = "ci:6", target = "service:2", relation = "Supporte" }, new { source = "ci:6", target = "ci:5", relation = "Dépend de" } },
+            truncated = false, omitted = 0, tooMany = false, count = 3,
+            coherence = new[] { new { kind = "rto", key = "ci:6", message = "CI-2026-0006 Webmail : RTO de 8 h, au-delà du RTO cible du service (4 h)." } },
+        }));
+        app.MapGet("/api/services/2/reconstruction", () => Results.Json(new
+        {
+            waves = new object[]
+            {
+                new { number = 1, items = new[] { new { key = "ci:5", id = 5, reference = "CI-2026-0005", title = "Serveur de messagerie", rebuildHours = 2 } } },
+                new { number = 2, items = new[] { new { key = "ci:6", id = 6, reference = "CI-2026-0006", title = "Webmail", rebuildHours = 3 } } },
+            },
+            estimatedHours = 5, missingDurations = Array.Empty<string>(), criticalPath = new[] { "ci:5", "ci:6" }, cycle = Array.Empty<string>(),
+            rtoHours = 4, exceedsRto = true, count = 2,
+        }));
+        app.MapGet("/api/configuration-items/5/map", (int depth) => Results.Json(new
+        {
+            nodes = new object[] { new { key = "ci:5", kind = "ci", id = 5, tier = 0, reference = "CI-2026-0005", title = "Serveur de messagerie", hidden = false, distance = 0 } },
+            edges = Array.Empty<object>(), truncated = false, omitted = 0, tooMany = false, count = 1,
+        }));
         app.MapGet("/api/console", () => Results.Json(new
         {
             role = "User", username = Username,

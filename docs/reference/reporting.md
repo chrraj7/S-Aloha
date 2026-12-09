@@ -123,7 +123,10 @@ Un tableau de bord en **widgets** (`reporting/charts.jsx`) :
 
 État de la CMDB **à date** (CI non retirés de mes périmètres) : la période ne règle que la
 graphique de la découverte. Le sas de staging n'est montré qu'aux gestionnaires, sur les
-périmètres qu'ils gèrent ([CFG-40](processus/gestion-de-la-configuration.md)).
+périmètres qu'ils gèrent ([CFG-40](processus/gestion-de-la-configuration.md)). La section « Résilience »,
+elle aussi pour les gestionnaires et leurs périmètres, suit la cartographie : services cartographiés, avec RTO et
+RPO cibles, dont la durée estimée de reconstruction dépasse le RTO cible ; composants critiques à fiche de
+reconstruction complète ; tests de restauration à jour ([CAR-20](cartographie-et-resilience.md#34-nis-2-et-pilotage)) ✅.
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|

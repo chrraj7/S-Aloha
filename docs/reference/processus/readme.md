@@ -36,8 +36,8 @@
 | [Serveur MCP](../serveur-mcp.md) | MCP | 9 | 0 | 0 | 0 |
 | [Organisation](../organisation.md) | ORG | 16 | 0 | 0 | 0 |
 | [Rédaction assistée](../redaction-assistee.md) | RED | 13 | 0 | 0 | 1 |
-| [Cartographie et résilience](../cartographie-et-resilience.md) | CAR | 18 | 0 | 0 | 3 |
-| **Total** | | **503** | **0** | **0** | **4** |
+| [Cartographie et résilience](../cartographie-et-resilience.md) | CAR | 21 | 0 | 0 | 0 |
+| **Total** | | **506** | **0** | **0** | **1** |
 
 *Comptes au 2026-12-09 (main `eec57c0`), sur les tableaux de règles (hors indicateurs du § 8
 des pratiques ; les règles REP du [reporting](../reporting.md) qui les affichent sont comptées).
@@ -73,7 +73,8 @@ avec l'interface (étape 3), et RED-11 avec la mesure (étape 4) ; reste RED-12,
 [ADR-0031](../../decisions/adr-0031-cartographie-et-resilience.md), proposé, chantier F19) sont spécifiées, toutes en lot 3 ; le même
 jour, la carte garde les trois tiers de la proposition, et l'étape 1 (modèle et API) fait CAR-01 à CAR-09, puis l'étape 2 (la carte par React Flow, la vue en
 tableau, l'onglet « Reconstruction ») CAR-10, CAR-11 et CAR-15, et l'étape 3 (la résilience) CAR-12 à CAR-14
-et CAR-16 à CAR-18.*
+et CAR-16 à CAR-18, puis l'étape 4 (la preuve NIS 2, les indicateurs, l'outil MCP) CAR-19 à CAR-21 : les 21 règles
+sont faites.*
 
 ## Interface et navigation
 

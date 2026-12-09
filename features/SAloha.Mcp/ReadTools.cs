@@ -11,7 +11,7 @@ using ModelContextProtocol.Server;
 namespace SAloha.Mcp;
 
 /// <summary>
-/// MCP-05 : les six outils du serveur, tous en lecture ; aucun outil d'écriture n'est déclaré. Chacun appelle les
+/// MCP-05 : les outils du serveur, tous en lecture (six, plus <c>service_map</c> de la cartographie, CAR-21) ; aucun outil d'écriture n'est déclaré. Chacun appelle les
 /// routes publiques de l'API avec le jeton de l'utilisateur (MCP-02), donc avec sa portée (MCP-06) : un enregistrement
 /// hors de ses périmètres est « introuvable ». Chaque appel laisse une ligne au journal (MCP-09).
 /// </summary>
@@ -38,7 +38,7 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
     private static readonly string[] MyWork =
     [
         "myAssignments", "mySlaIncidents", "myIncidentFollowUps", "myChangeFollowUps", "myProblems", "myActions",
-        "myProjectAlerts", "myUnhelpfulArticles", "myFollowUpChecks", "myCisToVerify",
+        "myProjectAlerts", "myUnhelpfulArticles", "myFollowUpChecks", "myCisToVerify", "myRestorationTestsDue",
     ];
 
     [GeneratedRegex(@"^([A-Z]{2,3})-\d{4}-\d{1,6}$")]
@@ -149,6 +149,39 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
                 if (key is "downstream" or "openIncidents" or "openChanges") count += list.Count;
             }
             return Done(shaped, shaper, count);
+        }, ct);
+
+    [McpServerTool(Name = "service_map", Title = "Carte d'un service ou d'un CI", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Carte de la CMDB (cartographie, F19) : pour un service, tout ce dont il dépend, en trois tiers (Tier 2 Métier, "
+        + "Tier 1 Applications et données, Tier 0 Infrastructure et composants techniques), ses écarts de continuité (RTO, RPO) et "
+        + "son ordre de reconstruction en vagues, avec la durée estimée ; pour un CI, ce qui l'entoure, en amont et en aval.")]
+    public Task<CallToolResult> ServiceMap(
+        [Description("Référence d'un service (SVC-2026-0002) ou d'un CI (CI-2026-0042)")] string reference,
+        CancellationToken ct = default) => RunAsync("service_map", async shaper =>
+        {
+            var (kind, item, failure) = await ResolveAsync(reference, ["service", "ci"], ct);
+            if (failure is not null) return failure;
+            var id = IdOf(item!);
+            var service = kind!.Type == "service";
+            var map = await api.GetAsync(service ? $"api/services/{id}/map" : $"api/configuration-items/{id}/map?depth=2", ct);
+            if (!map.Ok) return FromStatus(map, Reference(item!));
+            var shaped = new JsonObject
+            {
+                ["reference"] = Reference(item!), ["type"] = kind.Type,
+                ["nodes"] = shaper.Shape(map.Body?["nodes"]) ?? new JsonArray(),
+                ["edges"] = shaper.Shape(map.Body?["edges"]) ?? new JsonArray(),
+            };
+            if (service)
+            {
+                shaped["coherence"] = shaper.Shape(map.Body?["coherence"]) ?? new JsonArray();
+                var plan = await api.GetAsync($"api/services/{id}/reconstruction", ct);
+                if (!plan.Ok) return FromStatus(plan, Reference(item!));
+                var reconstruction = new JsonObject();
+                foreach (var key in new[] { "estimatedHours", "rtoHours", "exceedsRto", "missingDurations", "criticalPath", "cycle", "waves" })
+                    reconstruction[key] = shaper.Shape(plan.Body?[key]?.DeepClone());
+                shaped["reconstruction"] = reconstruction;
+            }
+            return Done(shaped, shaper, (shaped["nodes"] as JsonArray)?.Count ?? 0);
         }, ct);
 
     [McpServerTool(Name = "triage_suggestions", Title = "Propositions du tri assisté", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]

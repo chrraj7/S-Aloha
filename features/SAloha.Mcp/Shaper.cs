@@ -20,6 +20,8 @@ public sealed class Shaper(McpLimits limits)
         "reference", "status", "type", "targetType", "ownerType", "visibility", "priority", "impact", "urgency",
         "criticality", "environment", "ciType", "role", "channel", "relation", "field", "feature", "basis", "state",
         "username", "author", "createdBy", "updatedBy", "category", "changeType", "risk",
+        // CAR-21 : clés et nature calculées de la cartographie (nœuds, arêtes, écarts).
+        "kind", "key", "source", "target",
     };
 
     /// <summary>Vrai dès qu'une liste ou un texte a été coupé.</summary>

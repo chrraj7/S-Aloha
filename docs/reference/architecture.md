@@ -99,7 +99,7 @@ features/SAloha.Features/             # conteneur features, hors de l'API (ADR-0
 features/SAloha.Mcp/                  # conteneur mcp, serveur MCP en lecture seule (ADR-0024) : ni base, ni secret, ni port interne
 ├── McpHost.cs                        # /health, puis sur /mcp : origine (403), limite par jeton (429), jeton reconnu par l'API (404, 401, 503)
 ├── PublicApi.cs                      # routes publiques de lecture de l'API, avec le jeton de l'utilisateur (MCP-02)
-├── ReadTools.cs                      # les six outils (MCP-05) et leur ligne de journal (MCP-09)
+├── ReadTools.cs                      # les sept outils (MCP-05, dont service_map, CAR-21) et leur ligne de journal (MCP-09)
 └── Shaper.cs                         # champs saisis sous « userEntered » (MCP-07), listes et textes coupés (MCP-08)
 
 agent/                                # agent d'inventaire (CFG-63, ADR-0026), installé sur les postes : voir agent-d-inventaire.md
@@ -343,7 +343,7 @@ conteneur `mcp` du profil `mcp`, sans le service d'embeddings), les données
 d'exemple chargées par l'API (`demo/donnees/charger.py`), puis
 [`scripts/recette.py`](../../scripts/recette.py) par l'interface : connexion des trois rôles,
 jeu de données complet, santé de la base, de l'annuaire et du conteneur `features` (joignable,
-jeton reconnu), serveur MCP par nginx (`/mcp` en 404 coupé ; activé, les six outils listés et
+jeton reconnu), serveur MCP par nginx (`/mcp` en 404 coupé ; activé, les sept outils listés et
 `search` appelé avec un jeton personnel ; de nouveau 404 une fois coupé) ; c'est la recette avant fusion ;
 sur une pull request seulement, **Preuve** ([`scripts/preuve.py`](../../scripts/preuve.py) :
 les tests ajoutés ou modifiés par la PR, rejoués sur le code de la base, doivent échouer — sinon
