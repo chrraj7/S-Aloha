@@ -1,0 +1,54 @@
+import React from 'react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import CmdbMapPanel from './CmdbMapPanel'
+
+// La carte React Flow ne se dessine pas dans jsdom : elle est remplacée par une liste de ses nœuds.
+vi.mock('./CmdbFlow', () => ({
+  default: ({ map, found }) => <ul aria-label="Carte de la CMDB">{map.nodes.map(n =>
+    <li key={n.key} data-found={n.key === found ? 'oui' : 'non'}>{n.hidden ? n.title : n.reference}</li>)}</ul>,
+}))
+afterEach(() => { cleanup(); vi.clearAllMocks() })
+
+const map = {
+  nodes: [
+    { key: 'service:3', kind: 'service', id: 3, tier: 2, reference: 'SVC-2026-0003', title: 'Gestion des sinistres', status: 'En service', hidden: false, distance: 0 },
+    { key: 'ci:7', kind: 'ci', id: 7, tier: 1, reference: 'CI-2026-0007', title: 'Portail sinistre', ciType: 'Application', status: 'En service', hidden: false, distance: 1 },
+    { key: 'hidden:1', kind: 'ci', id: 0, tier: 0, reference: '', title: 'CI d\'un autre périmètre', ciType: 'Serveur', status: 'En service', hidden: true, distance: 2 },
+  ],
+  edges: [
+    { source: 'ci:7', target: 'service:3', relation: 'Supporte' },
+    { source: 'hidden:1', target: 'ci:7', relation: 'Héberge' },
+  ],
+  truncated: true, omitted: 4, tooMany: false, count: 3,
+}
+const show = (m = map) => render(<MemoryRouter><CmdbMapPanel reloadKey={1} csvName="carte.csv" load={() => Promise.resolve(m)} /></MemoryRouter>)
+
+it('CAR-05, CAR-10 : dessine la carte, dit qu’elle est tronquée, et trouve un élément', async () => {
+  show()
+  const carte = await screen.findByRole('list', { name: 'Carte de la CMDB' })
+  expect(within(carte).getAllByRole('listitem')).toHaveLength(3)
+  expect(screen.getByText(/Carte tronquée aux 500 éléments les plus proches : 4/)).toBeTruthy()
+  expect(screen.getByText('Tier 2 : 1 · Tier 1 : 1 · Tier 0 : 1')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Chercher un élément de la carte'), { target: { value: 'portail' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Chercher' }))
+  expect(within(carte).getByText('CI-2026-0007').getAttribute('data-found')).toBe('oui')
+})
+
+it('CAR-08, CAR-11 : la vue en tableau ne décrit pas un CI d’un autre périmètre', async () => {
+  show()
+  fireEvent.click(await screen.findByRole('button', { name: 'Tableau' }))
+  const table = screen.getByRole('table', { name: 'Carte en tableau' })
+  const rows = within(table).getAllByRole('row').slice(1).map(r => r.textContent)
+  expect(rows[0]).toContain('Tier 1 — Applications et données')
+  expect(rows[0]).toContain('Supporte')
+  expect(rows[1]).toContain('CI d\'un autre périmètre')
+  expect(within(table).queryByRole('link', { name: /autre périmètre/ })).toBeNull()
+})
+
+it('CAR-07 : au-delà de 500 éléments, demande un filtre au lieu de dessiner', async () => {
+  show({ nodes: [], edges: [], truncated: false, omitted: 0, tooMany: true, count: 812 })
+  expect(await screen.findByText(/La carte compte 812 éléments/)).toBeTruthy()
+  expect(screen.queryByRole('list', { name: 'Carte de la CMDB' })).toBeNull()
+})

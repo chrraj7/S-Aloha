@@ -39,7 +39,7 @@ l'organisation ; le rapport entre au sas de staging comme les autres actifs déc
 
 | Couche | Choix | Notes |
 |---|---|---|
-| Frontend | React 19 + Vite 8, react-router 7 | Build statique servi par nginx ; aucune dépendance UI lourde (CSS natif à jetons, voir [frontend.md](frontend.md)) ; React Flow pour les seules pages de cartographie, chargées à part (à venir, [ADR-0031](../decisions/adr-0031-cartographie-et-resilience.md)) |
+| Frontend | React 19 + Vite 8, react-router 7 | Build statique servi par nginx ; aucune dépendance UI lourde (CSS natif à jetons, voir [frontend.md](frontend.md)) ; React Flow (`@xyflow/react`) pour les seules cartes de la CMDB, dans un morceau chargé au premier affichage d'une carte ([ADR-0031](../decisions/adr-0031-cartographie-et-resilience.md)) |
 | Backend | ASP.NET Core 10 Web API (.NET 10 LTS) | Controllers REST, Swagger exposé sur `/swagger` (Swashbuckle 10, OpenAPI 3) |
 | ORM | Entity Framework Core 10 (10.0.15) | Provider Npgsql ; schéma par migrations EF, appliquées au démarrage ([ADR-0008](../decisions/adr-0008-migrations-ef.md)) |
 | Base | PostgreSQL 16 (provider Npgsql EF 10.0.4) | Remplaçable par SQL Server (provider EF + image du compose) |

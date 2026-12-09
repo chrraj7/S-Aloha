@@ -4,6 +4,7 @@ import { api } from '../../../api'
 import RecordDetail from '../../../core/components/RecordDetail'
 import { calendarFr } from '../../../core/fields'
 import { serviceConfig } from '../config'
+import CmdbMapPanel from '../../service-configuration-management/map/CmdbMapPanel'
 
 /** Accords de niveau de service rattachés au service. */
 function Agreements({ service }) {
@@ -42,7 +43,11 @@ export function Degradation({ service }) {
 }
 
 export default function ServiceDetail() {
-  return <RecordDetail config={serviceConfig} tab={{ label: 'Accords (SLA)', render: r => <Agreements service={r} /> }}>
+  return <RecordDetail config={serviceConfig} tab={[{ label: 'Accords (SLA)', render: r => <Agreements service={r} /> }, {
+    // CAR-05 : la carte du service, du métier à l'infrastructure.
+    label: 'Cartographie',
+    render: r => <CmdbMapPanel reloadKey={r.id} csvName={`s-aloha-cartographie-${r.reference}.csv`} load={() => api.services.map(r.id)} />,
+  }]}>
     {r => <Degradation service={r} />}
   </RecordDetail>
 }

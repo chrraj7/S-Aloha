@@ -48,8 +48,8 @@ la résilience de l'organisation et qui prépare dès maintenant la reconstructi
    testent donc en CI, et la preuve NIS 2 est calculée comme celle de la découverte (CAR-19,
    [NIS-25](../reference/processus/conformite-nis2.md#5-règles-de-gestion)).
 6. **Le dessin passe par React Flow** (`@xyflow/react`, licence MIT ; ses dépendances
-   `@xyflow/system`, `zustand`, `classcat` et `d3-*` sont sous licence MIT ou ISC, compatibles
-   avec l'[AGPLv3](adr-0006-licence-agplv3.md)). C'est le choix du mainteneur, pour le zoom, le
+   `@xyflow/system`, `zustand`, `classcat` et `d3-*` sont sous licence MIT, ISC ou BSD-3-Clause, pour
+   `d3-ease`, compatibles avec l'[AGPLv3](adr-0006-licence-agplv3.md)). C'est le choix du mainteneur, pour le zoom, le
    déplacement, la mini-carte et l'interaction prêts à l'emploi. Trois conditions s'y
    attachent :
    - les pages de cartographie se chargent à part, et le reste de l'interface ne charge pas la
@@ -62,8 +62,9 @@ la résilience de l'organisation et qui prépare dès maintenant la reconstructi
 ## Conséquences
 
 - L'interface passe de trois à quatre dépendances d'exécution directes ; le contrôle
-  « Dépendances ajoutées » de la CI le signalera à la PR de l'interface, qui renverra à cette
-  décision.
+  « Dépendances ajoutées » de la CI le signale à la PR de l'interface, qui renvoie à cette
+  décision. La bibliothèque et sa feuille de style forment un morceau à part (environ 86 Ko
+  compressés à l'étape 2), chargé au premier affichage d'une carte.
 - Le type de CI et les types de relation s'enrichissent (migration) ; CFG-02, CFG-05 et CFG-18
   sont amendées, et le catalogue des services gagne deux champs.
 - Une carte se calcule à la demande, bornée à 500 nœuds ; une carte globale du SI non filtrée

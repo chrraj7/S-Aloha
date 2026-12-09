@@ -396,7 +396,8 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         if (dto.RebuildHours is <= 0 or > 99999) return BadRequest(new { message = "La durée de reconstruction est une durée positive, en heures." });
         if (Blank(dto.RecoverySite)?.Length > 150) return BadRequest(new { message = "Site de secours : 150 caractères au plus." });
         if (Blank(dto.AutomationTool)?.Length > 100) return BadRequest(new { message = "Outil d'automatisation : 100 caractères au plus." });
-        if (dto.ProcedureArticleId is { } articleId && await VisibleArticleAsync(articleId) is null)
+        // Une procédure déjà retenue reste, même si l'utilisateur ne la voit pas (article d'un autre périmètre) ; une nouvelle doit être visible.
+        if (dto.ProcedureArticleId is { } articleId && articleId != e.ProcedureArticleId && await VisibleArticleAsync(articleId) is null)
             return BadRequest(new { message = "Procédure : aucun article de connaissance visible ne porte cet identifiant." });
         e.RebuildHours = dto.RebuildHours is { } h ? Math.Round(h, 1, MidpointRounding.AwayFromZero) : null;
         e.RecoverySite = Blank(dto.RecoverySite);

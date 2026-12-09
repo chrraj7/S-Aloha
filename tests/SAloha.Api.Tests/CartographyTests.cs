@@ -232,7 +232,26 @@ public class CartographyTests(ApiFixture api)
         var done = await Json(await owner.PostAsJsonAsync(tests, new { testedOn = DateTime.UtcNow.Date.AddDays(-7), result = "Réussi", comment = "Restauration en 2 h" }));
         Assert.True(done.GetProperty("complete").GetBoolean());
         Assert.Equal(2, done.GetProperty("tests").GetArrayLength());
-        await using var db = api.Database();
-        Assert.Equal(2, await db.RestorationTests.CountAsync(t => t.ConfigurationItemId == Id(vm)));
+        await using (var db = api.Database())
+            Assert.Equal(2, await db.RestorationTests.CountAsync(t => t.ConfigurationItemId == Id(vm)));
+
+        // La procédure passe dans un périmètre que le gestionnaire ne voit pas, en brouillon : la fiche ne la décrit plus,
+        // mais l'enregistrer de nouveau la garde ; en désigner une autre invisible est refusé.
+        var elsewhere = Id(await Json(await api.Client().PostAsJsonAsync("/api/admin/perimeters", new { name = $"Siège {tag}" })));
+        var hiddenArticle = Id(await Json(await api.Client().PostAsJsonAsync("/api/knowledge", new
+        {
+            title = $"Autre procédure {tag}", description = "Procédure", articleType = "Solution", content = "1. Restaurer", keywords = "pra",
+        })));
+        await using (var db = api.Database())
+        {
+            (await db.KnowledgeArticles.SingleAsync(a => a.Id == Id(article))).PerimeterId = elsewhere;
+            (await db.KnowledgeArticles.SingleAsync(a => a.Id == hiddenArticle)).PerimeterId = elsewhere;
+            await db.SaveChangesAsync();
+        }
+        var masked = await Json(await m.GetAsync(url));
+        Assert.True(masked.GetProperty("procedure").GetProperty("hidden").GetBoolean());
+        var kept = await Json(await m.PutAsJsonAsync(url, new { rebuildHours = 3, procedureArticleId = Id(article) }));
+        Assert.Equal(Id(article), kept.GetProperty("procedureArticleId").GetInt32());
+        Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, new { rebuildHours = 3, procedureArticleId = hiddenArticle })).StatusCode);
     }
 }

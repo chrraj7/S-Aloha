@@ -10,6 +10,7 @@ import { Sources, StagingBadge } from '../components/Discovery'
 import { useFeatures } from '../../../core/features'
 import Proposals from '../../../core/components/Proposals'
 import Notice from '../../../core/components/Notice'
+import Reconstruction from '../components/Reconstruction'
 
 /** Dépendances du CI : relations sortantes (ce CI → autre) et entrantes (autre → ce CI). */
 function Relations({ ci, onChanged }) {
@@ -79,6 +80,8 @@ function Impact({ ci }) {
   return (
     <div className="card" style={{ marginTop: 16 }}>
       <h3 className="card-title">Impact</h3>
+      {/* CAR-06 : la même vue, dessinée en trois tiers. */}
+      <p style={{ margin: '0 0 8px' }}><Link to={`/configuration/map?ci=${ci.id}`}>Voir sur la carte</Link></p>
       {error && <Notice tone="error">{error}</Notice>}
       {impact && (
         <>
@@ -201,10 +204,14 @@ export default function ConfigurationItemDetail() {
   const assisted = useFeatures().has('assisted-cmdb')
   return (
     // F15, constat 57 : les propositions de la CMDB assistée au-dessus du formulaire.
-    <RecordDetail config={ciConfig} urgent={(r, reload) => assisted && <Proposals config={ciConfig} record={r} reload={reload} title="Propositions de la CMDB assistée" />} tab={{
+    <RecordDetail config={ciConfig} urgent={(r, reload) => assisted && <Proposals config={ciConfig} record={r} reload={reload} title="Propositions de la CMDB assistée" />} tab={[{
       label: 'Relations et impact',
       render: (r, reload) => <><Relations ci={r} onChanged={reload} /><Impact ci={r} /></>
-    }}
+    }, {
+      // CAR-15, CAR-17 : fiche de reconstruction et tests de restauration.
+      label: 'Reconstruction',
+      render: r => <Reconstruction ci={r} />
+    }]}
     // F15, constat 56 : la vérification et la découverte accompagnent la fiche, dans sa colonne de contexte.
     aside={(r, reload) => <><Verification ci={r} onSaved={reload} /><DiscoveryTrace ci={r} /></>}>
       {(r, reload) => <Attributes ci={r} onSaved={reload} />}

@@ -36,8 +36,8 @@
 | [Serveur MCP](../serveur-mcp.md) | MCP | 9 | 0 | 0 | 0 |
 | [Organisation](../organisation.md) | ORG | 16 | 0 | 0 | 0 |
 | [Rédaction assistée](../redaction-assistee.md) | RED | 13 | 0 | 0 | 1 |
-| [Cartographie et résilience](../cartographie-et-resilience.md) | CAR | 9 | 0 | 0 | 12 |
-| **Total** | | **494** | **0** | **0** | **13** |
+| [Cartographie et résilience](../cartographie-et-resilience.md) | CAR | 12 | 0 | 0 | 9 |
+| **Total** | | **497** | **0** | **0** | **10** |
 
 *Comptes au 2026-12-09 (main `eec57c0`), sur les tableaux de règles (hors indicateurs du § 8
 des pratiques ; les règles REP du [reporting](../reporting.md) qui les affichent sont comptées).
@@ -71,7 +71,8 @@ code commence le 2026-12-08 sans attendre le lancement (décision du mainteneur 
 avec l'interface (étape 3), et RED-11 avec la mesure (étape 4) ; reste RED-12, le calibrage sur un modèle du SI. Le
 2026-12-09, les 21 règles de la [cartographie de la CMDB et résilience](../cartographie-et-resilience.md) (CAR,
 [ADR-0031](../../decisions/adr-0031-cartographie-et-resilience.md), proposé, chantier F19) sont spécifiées, toutes en lot 3 ; le même
-jour, la carte garde les trois tiers de la proposition, et l'étape 1 (modèle et API) fait CAR-01 à CAR-09.*
+jour, la carte garde les trois tiers de la proposition, et l'étape 1 (modèle et API) fait CAR-01 à CAR-09, puis l'étape 2 (la carte par React Flow, la vue en
+tableau, l'onglet « Reconstruction ») CAR-10, CAR-11 et CAR-15.*
 
 ## Interface et navigation
 
