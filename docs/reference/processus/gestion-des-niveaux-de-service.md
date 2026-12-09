@@ -47,6 +47,7 @@ Champs communs (référence, titre, description, statut, responsable AD, créate
 | `Criticality` | texte 10 | ✔ | Faible, Moyenne, Élevée | ✅ |
 | `ServiceHours` | texte 150 | | Libellé des heures de service (« Lun–Ven 8 h–18 h ») | ✅ |
 | `Owner…` | AD | ✔ (🔜) | Propriétaire de service | ✅ |
+| `RtoHours`, `RpoHours` | entier | | RTO et RPO cibles du service, en heures, positifs ; comparés à ceux des applications et des données de sa carte ([CAR-04, CAR-13](../cartographie-et-resilience.md)) | 🔜 |
 | `WorkingDays`, `OpeningTime`, `ClosingTime`, `Holidays`, `TimeZone` | textes | | Heures de service structurées (SLM-14) : jours « 1,2,3,4,5 » (1 = lundi), plage « HH:mm » (ouverture avant fermeture, les deux ou aucune), jours fériés « AAAA-MM-JJ », fuseau IANA (celui de l'organisation par défaut, [ORG-15](../organisation.md)) ; tout vide : 24 h/24, 7 j/7 ; un nouveau service est prérempli du calendrier ouvré de l'organisation ([ORG-16](../organisation.md)) | ✅ |
 
 ### Accord de niveau de service (`Agreements`, `SLA-AAAA-NNNN`)
@@ -102,7 +103,7 @@ ci-dessous sont permises (SOC-05).
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| SLM-01 | **Catalogue des services** : nom, criticité, heures de service, responsable ; tenu par les gestionnaires | ✅ | |
+| SLM-01 | **Catalogue des services** : nom, criticité, heures de service, responsable ; tenu par les gestionnaires | ✅ ; RTO et RPO cibles, carte et ordre de reconstruction du service : 🔜 ([CAR-04, CAR-05, CAR-16](../cartographie-et-resilience.md)) | |
 | SLM-02 | **SLA** rattaché à un service : client, disponibilité cible, délais de résolution P1 à P4, validité, date de revue ; tenus par les gestionnaires ; supprimer un service supprime ses SLA | ✅ | |
 | SLM-03 | Passer un SLA **En vigueur** exige des cibles complètes et croissantes, et l'unicité (service, client) parmi les SLA En vigueur | ✅ | 1 |
 | SLM-04 | Un SLA passe **Expiré** automatiquement le lendemain de `ValidTo` | ✅ (relevé périodique des événements datés ; notification « SLA expiré » aux gestionnaires ; le journal d'audit trace le passage) | |
@@ -132,6 +133,7 @@ ci-dessous sont permises (SOC-05).
 | Service → SLA | Engagements | SLM-02 | ✅ |
 | Incident → Service | Mesure du respect | SLM-10, SLM-20 | ✅ |
 | CI → Service | Services supportés | CFG-21 | ✅ |
+| Service → [Cartographie](../cartographie-et-resilience.md) | Carte du service, cohérence de ses RTO et RPO, ordre et durée de reconstruction | CAR-04, CAR-05, CAR-13, CAR-16, CAR-18 | 🔜 |
 | Demande → Service | Modèles de demande par service | REQ-20 | ✅ |
 | SLA → Amélioration | Écart à la cible | SLM-23, CSI-20 | ✅ |
 

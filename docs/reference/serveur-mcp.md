@@ -68,6 +68,7 @@ sequenceDiagram
 | `get_record` (`reference`) | `GET /api/<registre>?q=` puis `/{id}`, `GET /api/links`, `GET /api/comments` | `type`, `record`, `links`, `comments` |
 | `similar_cases` (`reference`, `limit` : 5) | `GET /api/search/similar` (incident, problème, article) | `results` |
 | `my_work` | `GET /api/console`, bloc personnel seulement (pas le pilotage) | une liste par section (`myAssignments`, `mySlaIncidents`…) |
+| `service_map` (`reference` d'un service ou d'un CI) — à venir, [CAR-21](cartographie-et-resilience.md#34-nis-2-et-pilotage) | `GET /api/services/{id}/map`, `GET /api/configuration-items/{id}/map`, `GET /api/services/{id}/reconstruction` | `nodes`, `edges`, `reconstruction` |
 | `ci_impact` (`reference` d'un CI) | `GET /api/configuration-items/{id}/impact` | `ci`, `downstream`, `upstream`, `services`, `openIncidents`, `openChanges` |
 | `triage_suggestions` (`reference` d'un incident) | `GET /api/incidents/{id}/triage`, `GET /api/incidents/{id}/proposals` | `enabled`, `proposals` (du seul tri), `outage` ; `enabled` faux quand le tri est coupé |
 

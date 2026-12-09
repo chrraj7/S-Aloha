@@ -39,6 +39,7 @@ son état actuel, et pas seulement *quel* est cet état.
 | [0028](adr-0028-referentiel-nis2-configurable.md) | Référentiel NIS 2 configurable : structure importable en CSV ou XLSX, niveaux par exigence, maturité par niveaux | 2026-12-05 | accepté |
 | [0029](adr-0029-identite-et-heure-de-l-organisation.md) | Identité et heure de l'organisation, réglées par l'Admin : co-marquage, un fuseau de référence pour les calculs et l'affichage | 2026-12-07 | proposé |
 | [0030](adr-0030-redaction-assistee.md) | Rédaction assistée : des brouillons de texte rendus en propositions, aux faits vérifiés, à la demande | 2026-12-07 | proposé |
+| [0031](adr-0031-cartographie-et-resilience.md) | Cartographie de la CMDB et résilience : une carte en couches, des données de reconstruction, React Flow | 2026-12-09 | proposé |
 
 Les choix fondateurs antérieurs à cette base (authentification AD LDAP → JWT, analyses
 RCA stockées en JSON) sont décrits dans [`reference/architecture.md`](../reference/architecture.md)
