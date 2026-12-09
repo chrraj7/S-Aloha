@@ -270,7 +270,10 @@ export const api = {
     // CAR-15, CAR-17 : fiche de reconstruction et tests de restauration.
     reconstruction: (id) => request(`/configuration-items/${id}/reconstruction`),
     saveReconstruction: (id, dto) => request(`/configuration-items/${id}/reconstruction`, { method: 'PUT', body: JSON.stringify(dto) }),
-    addRestorationTest: (id, dto) => request(`/configuration-items/${id}/restoration-tests`, { method: 'POST', body: JSON.stringify(dto) })
+    addRestorationTest: (id, dto) => request(`/configuration-items/${id}/restoration-tests`, { method: 'POST', body: JSON.stringify(dto) }),
+    // CAR-14, CAR-17 : composants critiques, tests de restauration à refaire.
+    critical: () => request('/configuration-items/critical'),
+    restorationDue: () => request('/configuration-items/restoration-due')
   },
   // Découverte automatique (CFG-40 à CFG-47) : sas de staging, tâches de scan, coffre, fins de support.
   discovery: {
@@ -340,8 +343,13 @@ export const api = {
     ...records('/services'),
     // CFG-18 : CI hors service qui dégradent le service.
     degradation: id => request(`/services/${id}/degradation`),
-    // CAR-05 : carte d'un service.
-    map: id => request(`/services/${id}/map`)
+    // CAR-05, CAR-13 : carte d'un service et écarts de continuité.
+    map: id => request(`/services/${id}/map`),
+    // CAR-16, CAR-18 : ordre et durée de reconstruction ; export CSV.
+    reconstruction: id => request(`/services/${id}/reconstruction`),
+    reconstructionCsv: id => download(`/services/${id}/reconstruction?format=csv`),
+    // CAR-13, CAR-18 : continuité des services en service (page Résilience).
+    continuity: () => request('/services/continuity')
   },
   // ADM-50 : catégories d'incident et de problème (lecture par tous, tenue par les gestionnaires).
   categories: {

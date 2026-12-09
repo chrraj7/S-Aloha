@@ -146,7 +146,7 @@ export default function Console() {
   // NIS-23 : exigences du référentiel NIS 2 sans texte (Admin).
   const referential = m?.referentialWithoutText > 0
     ? [{ id: 'nis2', reference: 'Référentiel NIS 2', title: `${m.referentialWithoutText} exigence(s) encore sans texte : importer le texte de l’ANSSI`, href: '/settings/nis2' }] : []
-  const work = todoN + P('myAssignments') + P('myProjectAlerts') + P('myChangeFollowUps') + P('myIncidentFollowUps') + P('myUnhelpfulArticles') + P('myFollowUpChecks') + P('myCisToVerify')
+  const work = todoN + P('myAssignments') + P('myProjectAlerts') + P('myChangeFollowUps') + P('myIncidentFollowUps') + P('myUnhelpfulArticles') + P('myFollowUpChecks') + P('myCisToVerify') + P('myRestorationTestsDue')
   const follow = P('myProblems') + L('inAnalysisNoRootCause')
 
   const itemRow = r => <Row reference={r.reference}
@@ -185,6 +185,8 @@ export default function Console() {
       render: r => <Row reference={r.reference} title={r.title} meta={r.status && <span className="row-status">{r.status}</span>} /> },
     // CFG-15
     { k: 'cisToVerify', title: 'CI à vérifier', hint: 'CI en service dont la fiche n’a pas été vérifiée depuis 12 mois : relancer le propriétaire, ou la vérifier.' },
+    // CAR-17
+    { k: 'restorationTestsDue', title: 'Tests de restauration à refaire', hint: 'CI dont un service dépend, sans test de restauration réussi depuis 12 mois : relancer le propriétaire.' },
   ].map(x => ({ onRow: goItem, render: itemRow, ref: r => r.reference, ...x, rows: x.rows ?? m[x.k] ?? [] }))
     .map(x => ({ ...x, n: x.k === 'referential' ? x.rows.length : L(x.k) }))
     .filter(x => x.n > 0)
@@ -323,7 +325,7 @@ export default function Console() {
         <List title="Mes dossiers ouverts" tone="emerald" rows={c.myAssignments} total={P('myAssignments')} onMore={more} onRow={goItem}
           hint="Incidents, demandes, changements, améliorations et projets dont vous êtes responsable." render={itemRow} />
         {/* Constat 3 : les relances personnelles, sous un intertitre, au ton du groupe. */}
-        {P('myProjectAlerts') + P('myChangeFollowUps') + P('myIncidentFollowUps') + P('myUnhelpfulArticles') + P('myFollowUpChecks') + P('myCisToVerify') > 0 &&
+        {P('myProjectAlerts') + P('myChangeFollowUps') + P('myIncidentFollowUps') + P('myUnhelpfulArticles') + P('myFollowUpChecks') + P('myCisToVerify') + P('myRestorationTestsDue') > 0 &&
           <h3 className="c-subhead">À relancer moi-même</h3>}
         {/* PRJ-34 : relances du chef de projet. */}
         <List title="Mes projets à relancer" tone="emerald" rows={c.myProjectAlerts ?? []} total={P('myProjectAlerts')} onMore={more} onRow={goItem}
@@ -343,6 +345,9 @@ export default function Console() {
         {/* CFG-15 */}
         <List title="Mes CI à vérifier" tone="emerald" rows={c.myCisToVerify ?? []} total={P('myCisToVerify')} onMore={more} onRow={goItem}
           hint="Fiche non vérifiée depuis 12 mois : la relire, la corriger si besoin, puis attester qu’elle est exacte." render={itemRow} />
+        {/* CAR-17 */}
+        <List title="Mes tests de restauration à refaire" tone="emerald" rows={c.myRestorationTestsDue ?? []} total={P('myRestorationTestsDue')} onMore={more} onRow={goItem}
+          hint="Un service dépend de ces CI : restaurer pour vérifier, puis enregistrer le test (onglet Reconstruction)." render={itemRow} />
       </Group>
 
       <Group id="suivi" title="À suivre" total={follow}>

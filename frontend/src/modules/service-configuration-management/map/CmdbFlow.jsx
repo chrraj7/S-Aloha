@@ -29,7 +29,8 @@ const handles = ['top', 'bottom'].flatMap(side => [
 function CmdbNode({ data }) {
   const n = data.node
   const cls = ['cmdb-node', n.kind === 'service' && 'is-service', n.status === 'Hors service' && 'is-down',
-    n.hidden && 'is-hidden', data.found && 'is-found'].filter(Boolean).join(' ')
+    n.hidden && 'is-hidden', data.found && 'is-found', data.failing && 'is-failing', data.touched && 'is-touched',
+    data.incoherent && 'is-incoherent'].filter(Boolean).join(' ')
   return (
     <div className={cls} title={n.hidden ? n.title : `${n.reference} ${n.title}`}>
       {handles}
@@ -46,7 +47,7 @@ function Band({ data }) {
 
 const nodeTypes = { cmdb: CmdbNode, band: Band }
 
-function Flow({ map, found, onOpen }) {
+function Flow({ map, found, onOpen, failing, touched, incoherent, onSelect }) {
   const { setCenter } = useReactFlow()
   const { nodes, edges, positions } = useMemo(() => {
     const { positions, bands, width } = layout(map.nodes, map.edges)
@@ -55,7 +56,8 @@ function Flow({ map, found, onOpen }) {
       zIndex: -1, data: { label: b.label, width: width + 120, height: b.height },
     }))
     const nodes = map.nodes.map(n => ({
-      id: n.key, type: 'cmdb', position: positions[n.key], draggable: true, data: { node: n, found: n.key === found },
+      id: n.key, type: 'cmdb', position: positions[n.key], draggable: true,
+      data: { node: n, found: n.key === found, failing: n.key === failing, touched: !!touched?.nodes.has(n.key), incoherent: !!incoherent?.has(n.key) },
       ariaLabel: n.hidden ? n.title : `${n.kind === 'service' ? 'Service' : n.ciType} ${n.reference} ${n.title}`,
     }))
     const byKey = new Map(map.nodes.map(n => [n.key, n]))
@@ -67,13 +69,14 @@ function Flow({ map, found, onOpen }) {
       const same = positions[from].y === positions[to].y
       return {
         id: `e${i}`, source: from, target: to, label: e.relation,
+        className: touched?.edges.has(i) ? 'is-touched' : undefined, animated: !!touched?.edges.has(i),
         sourceHandle: same ? 's-bottom' : up ? 's-top' : 's-bottom', targetHandle: same ? 't-bottom' : up ? 't-bottom' : 't-top',
         markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
         ariaLabel: `${e.relation} ; une panne de ${name(from)} touche ${name(to)}`,
       }
     })
     return { nodes: [...bandNodes, ...nodes], edges, positions }
-  }, [map, found])
+  }, [map, found, failing, touched, incoherent])
 
   useEffect(() => {
     const p = found && positions[found]
@@ -84,10 +87,12 @@ function Flow({ map, found, onOpen }) {
     <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView minZoom={0.1} maxZoom={2}
       nodesConnectable={false} elementsSelectable edgesFocusable deleteKeyCode={null} ariaLabelConfig={ARIA}
       onNodeDoubleClick={(_, node) => node.type === 'cmdb' && onOpen(node.data.node)}
+      onNodeClick={(_, node) => node.type === 'cmdb' && onSelect?.(node.data.node)}
       proOptions={{ hideAttribution: true }}>
       <Background gap={24} />
       <Controls showInteractive={false} />
       <MiniMap pannable zoomable nodeClassName={n => n.type === 'band' ? 'mini-band'
+        : n.data.failing ? 'mini-down' : n.data.touched ? 'mini-touched'
         : n.data.node.hidden ? 'mini-hidden' : n.data.node.status === 'Hors service' ? 'mini-down'
           : n.data.node.kind === 'service' ? 'mini-service' : 'mini-ci'} />
     </ReactFlow>
@@ -95,10 +100,10 @@ function Flow({ map, found, onOpen }) {
 }
 
 /** La carte : `map` est la réponse de l'API (nœuds, arêtes) ; `found`, la clé du nœud recherché ; `onOpen`, l'ouverture d'une fiche. */
-export default function CmdbFlow({ map, found, onOpen }) {
+export default function CmdbFlow(props) {
   return (
     <div className="cmdb-flow" role="region" aria-label="Carte de la CMDB">
-      <ReactFlowProvider><Flow map={map} found={found} onOpen={onOpen} /></ReactFlowProvider>
+      <ReactFlowProvider><Flow {...props} /></ReactFlowProvider>
     </div>
   )
 }

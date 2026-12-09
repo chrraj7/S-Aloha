@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { layout, propagation, tableRows, PER_ROW, tierLabel } from './layout'
+import { layout, propagation, tableRows, touchedBy, PER_ROW, tierLabel } from './layout'
 
 const node = (key, tier, extra = {}) => ({ key, tier, kind: key.startsWith('service') ? 'service' : 'ci', id: 1, reference: key.toUpperCase(), title: key, distance: 0, ...extra })
 
@@ -57,5 +57,21 @@ describe('cartographie — vue en tableau (CAR-11)', () => {
     }
     const rows = tableRows(map)
     expect(rows.map(r => [r.node.key, r.relation, r.other?.key ?? null])).toEqual([['app', 'Supporte', 'service:1'], ['seul', '', null]])
+  })
+})
+
+describe('cartographie — simulation d’une panne (CAR-12)', () => {
+  it('suit la propagation de proche en proche, jusqu’au service', () => {
+    const map = {
+      nodes: [node('service:1', 2), node('app', 1), node('data', 1), node('vm', 0), node('autre', 0)],
+      edges: [
+        { source: 'app', target: 'service:1', relation: 'Supporte' }, { source: 'app', target: 'data', relation: 'Lit' },
+        { source: 'vm', target: 'app', relation: 'Héberge' }, { source: 'autre', target: 'vm', relation: 'Dépend de' },
+      ],
+    }
+    const { nodes, edges } = touchedBy(map, 'vm')
+    expect([...nodes].sort()).toEqual(['app', 'autre', 'service:1'])   // « autre » dépend de la VM
+    expect([...edges].sort()).toEqual([0, 2, 3])
+    expect(touchedBy(map, 'service:1').nodes.size).toBe(0)
   })
 })

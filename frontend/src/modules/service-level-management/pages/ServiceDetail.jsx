@@ -5,6 +5,7 @@ import RecordDetail from '../../../core/components/RecordDetail'
 import { calendarFr } from '../../../core/fields'
 import { serviceConfig } from '../config'
 import CmdbMapPanel from '../../service-configuration-management/map/CmdbMapPanel'
+import ServiceReconstruction from '../../service-configuration-management/components/ServiceReconstruction'
 
 /** Accords de niveau de service rattachés au service. */
 function Agreements({ service }) {
@@ -47,6 +48,10 @@ export default function ServiceDetail() {
     // CAR-05 : la carte du service, du métier à l'infrastructure.
     label: 'Cartographie',
     render: r => <CmdbMapPanel reloadKey={r.id} csvName={`s-aloha-cartographie-${r.reference}.csv`} load={() => api.services.map(r.id)} />,
+  }, {
+    // CAR-16, CAR-18 : ordre et durée de reconstruction du service.
+    label: 'Reconstruction',
+    render: r => <ServiceReconstruction service={r} />,
   }]}>
     {r => <Degradation service={r} />}
   </RecordDetail>

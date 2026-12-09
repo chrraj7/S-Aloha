@@ -111,6 +111,28 @@ export function layout(nodes, edges) {
   return { positions, bands, width }
 }
 
+/**
+ * CAR-12 : ce que touche la panne d'un nœud, sur la carte — de proche en proche, dans le sens de la propagation.
+ * Renvoie { nodes: Set des clés touchées (sans le nœud lui-même), edges: Set des indices d'arêtes parcourues }.
+ */
+export function touchedBy(map, key) {
+  const out = new Map()
+  map.edges.forEach((e, i) => {
+    const { from, to } = propagation(e)
+    if (!out.has(from)) out.set(from, [])
+    out.get(from).push({ to, i })
+  })
+  const nodes = new Set(), edges = new Set(), queue = [key]
+  while (queue.length) {
+    const current = queue.shift()
+    for (const { to, i } of out.get(current) ?? []) {
+      edges.add(i)
+      if (to !== key && !nodes.has(to)) { nodes.add(to); queue.push(to) }
+    }
+  }
+  return { nodes, edges }
+}
+
 /** CAR-11 : lignes de la vue en tableau — une par relation, puis les nœuds sans relation. */
 export function tableRows(map) {
   const byKey = new Map(map.nodes.map(n => [n.key, n]))

@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Data;
 using SAloha.Api.Core.Perimeters;
@@ -34,8 +35,9 @@ public static class Resilience
     private record Ci(int Id, string Reference, string Title, string CiType, int PerimeterId, string? Criticality, int? RtoHours, int? RpoHours,
         decimal? RebuildHours, string? RecoverySite, int? ProcedureArticleId, string? OwnerType, string? OwnerId);
 
-    private static IQueryable<Ci> Cis(AppDbContext db) => db.ConfigurationItems.AsNoTracking()
-        .Select(c => new Ci(c.Id, c.Reference, c.Title, c.CiType, c.PerimeterId, c.Criticality, c.RtoHours, c.RpoHours,
+    /// <summary>CI filtrés puis projetés : le filtre passe avant la projection, pour que la base le traduise.</summary>
+    private static IQueryable<Ci> Cis(AppDbContext db, Expression<Func<ConfigurationItem, bool>> where) => db.ConfigurationItems.AsNoTracking()
+        .Where(where).Select(c => new Ci(c.Id, c.Reference, c.Title, c.CiType, c.PerimeterId, c.Criticality, c.RtoHours, c.RpoHours,
             c.RebuildHours, c.RecoverySite, c.ProcedureArticleId, c.OwnerType, c.OwnerId));
 
     /// <summary>Nom d'un CI pour l'utilisateur : sa référence et son titre, ou « CI d'un autre périmètre » (CAR-08).</summary>
@@ -74,7 +76,8 @@ public static class Resilience
         var graph = await ImpactGraph.LoadAsync(db);
         var nodes = await CmdbMap.UpstreamOfServiceAsync(db, serviceId, graph);
         var ids = nodes.Select(n => n.Id).ToHashSet();
-        var cis = (await Cis(db).Where(c => ids.Contains(c.Id)).ToListAsync()).ToDictionary(c => c.Id);
+        var idList = ids.ToList();
+        var cis = (await Cis(db, c => idList.Contains(c.Id)).ToListAsync()).ToDictionary(c => c.Id);
         // Prérequis : la panne de « from » touche « to », donc « from » se reconstruit avant « to ».
         var prereqs = ids.ToDictionary(id => id, _ => new HashSet<int>());
         foreach (var id in ids)
@@ -146,9 +149,9 @@ public static class Resilience
     {
         var service = await db.Services.AsNoTracking().FirstAsync(s => s.Id == serviceId);
         var nodes = await CmdbMap.UpstreamOfServiceAsync(db, serviceId);
-        var ids = nodes.Select(n => n.Id).ToHashSet();
-        var cis = await Cis(db).Where(c => ids.Contains(c.Id) && ConfigurationItem.ContinuityTypes.Contains(c.CiType))
-            .OrderBy(c => c.Reference).ToListAsync();
+        var ids = nodes.Select(n => n.Id).ToList();
+        var types = ConfigurationItem.ContinuityTypes;
+        var cis = (await Cis(db, c => ids.Contains(c.Id) && types.Contains(c.CiType)).ToListAsync()).OrderBy(c => c.Reference).ToList();
         var keyOf = Keys(nodes, await db.ConfigurationItems.AsNoTracking().Where(c => ids.Contains(c.Id))
             .ToDictionaryAsync(c => c.Id, c => c.PerimeterId), scope);
         var issues = new List<ContinuityIssue>();
@@ -206,7 +209,7 @@ public static class Resilience
                 (vitalByCi.TryGetValue(id, out var l) ? l : vitalByCi[id] = []).Add($"{app.Reference} {app.Title}");
 
         var candidates = byCi.Keys.Concat(vitalByCi.Keys).Distinct().ToList();
-        var cis = await Cis(db).Where(c => candidates.Contains(c.Id)).ToListAsync();
+        var cis = await Cis(db, c => candidates.Contains(c.Id)).ToListAsync();
         var lastSuccess = await LastSuccessAsync(db, candidates);
         var result = new List<CriticalComponent>();
         foreach (var c in cis.Where(c => scope.Sees(c.PerimeterId) && !retired.Contains(c.Id)))

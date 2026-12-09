@@ -451,7 +451,9 @@ dont les actifs inconnus (Décisions, gestionnaires, CFG-40) ✅ ; CI à vérifi
 non vérifiés depuis 12 mois, même calcul que la relance : ceux dont je suis propriétaire,
 groupes compris (Mon travail), et ceux des périmètres gérés (Relances, gestionnaires), avec la
 date de la dernière vérification (CFG-15) ✅ ; agents d'inventaire à suivre, silencieux depuis plus
-de 30 jours ou d'une version antérieure à l'API (Relances, gestionnaires, CFG-62) ✅. À venir : CI Hors service depuis plus de 7 jours
+de 30 jours ou d'une version antérieure à l'API (Relances, gestionnaires, CFG-62) ✅ ; tests de restauration à refaire —
+CI de la carte d'un service En service sans test réussi depuis 12 mois : ceux dont je suis propriétaire (Mon travail) et
+ceux des périmètres gérés (Relances, gestionnaires), avec la date du dernier test réussi ([CAR-17](../cartographie-et-resilience.md#33-reconstruction)) ✅. À venir : CI Hors service depuis plus de 7 jours
 (Relances, gestionnaires, lot 2).
 
 Pages de la pratique : registre des CI ✅, inventaire (CFG-39) ✅, sas de staging et fiche
