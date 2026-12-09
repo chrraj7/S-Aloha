@@ -1,8 +1,9 @@
 import { api } from '../../api'
 import { titleField, descriptionField, ownerField } from '../../core/fields'
 
-export const CI_TYPES = ['Application', 'Serveur', 'Base de données', 'Réseau', 'Stockage', 'Poste de travail', 'Logiciel', 'Autre']
-export const RELATION_TYPES = ['Dépend de', 'Héberge', 'Fait partie de', 'Se connecte à']
+export const CI_TYPES = ['Application', 'Serveur', 'Base de données', 'Réseau', 'Stockage', 'Poste de travail', 'Logiciel', 'Autre', 'Données']
+/** CFG-02 ; CAR-03 : « Possède », « Lit », « Écrit » vont d'une application vers des données. */
+export const RELATION_TYPES = ['Dépend de', 'Héberge', 'Fait partie de', 'Se connecte à', 'Possède', 'Lit', 'Écrit']
 /** Types qui portent une identification réseau et matérielle (§ 3.2, § 3.4 de la pratique). */
 export const HARDWARE_TYPES = ['Serveur', 'Réseau', 'Stockage', 'Poste de travail']
 /** CFG-44 : constructeur, numéro de série et emplacement exigés en service (un serveur peut être une VM). */
@@ -11,6 +12,9 @@ export const CRITICALITIES = ['Vitale', 'Majeure', 'Standard', 'Mineure']
 export const APP_LIFECYCLES = ['Étude', 'Développement', 'Homologation', 'En production', 'Dépréciée', 'Retirée']
 
 const isApp = f => f.ciType === 'Application'
+const isData = f => f.ciType === 'Données'
+/** CAR-02 : une application et un jeu de données portent un RTO, un RPO et la sensibilité RGPD. */
+const hasContinuity = f => isApp(f) || isData(f)
 const isHardware = f => HARDWARE_TYPES.includes(f.ciType)
 const IN_SERVICE = 'Requis pour un CI en service ou hors service.'
 
@@ -57,9 +61,11 @@ export const ciConfig = {
     { key: 'criticality', label: 'Criticité', type: 'select', options: CRITICALITIES, hint: IN_SERVICE, when: isApp },
     { key: 'appLifecycle', label: 'Cycle applicatif', type: 'select', options: APP_LIFECYCLES,
       hint: 'Planifié : étude à homologation ; en service : en production ou dépréciée. Vide : déduit du statut.', when: isApp },
-    { key: 'rtoHours', label: 'RTO (heures)', type: 'number', when: isApp },
-    { key: 'rpoHours', label: 'RPO (heures)', type: 'number', when: isApp },
-    { key: 'gdprSensitive', label: 'RGPD', type: 'checkbox', checkboxLabel: 'Données personnelles ou sensibles', when: isApp },
+    // Données (CAR-02) : un jeu de données, distinct du moteur « Base de données ».
+    { key: '_data', type: 'heading', label: 'Données', hint: 'Continuité et sensibilité du jeu de données.', when: isData },
+    { key: 'rtoHours', label: 'RTO (heures)', type: 'number', when: hasContinuity },
+    { key: 'rpoHours', label: 'RPO (heures)', type: 'number', when: hasContinuity },
+    { key: 'gdprSensitive', label: 'RGPD', type: 'checkbox', checkboxLabel: 'Données personnelles ou sensibles', when: hasContinuity },
     { key: 'nis2Scope', label: 'NIS 2', type: 'checkbox', checkboxLabel: 'Dans le périmètre NIS 2', when: isApp },
 
     // Actifs matériels (§ 3.4, CFG-44, CFG-47).

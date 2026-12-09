@@ -25,6 +25,7 @@ public static class CiAttributes
         ["Poste de travail"] = [new("user", "Utilisateur"), new("cpu", "Processeurs (cœurs)", Number), new("memoryGb", "Mémoire (Go)", Number)],
         ["Logiciel"] = [new("version", "Version"), new("publisher", "Éditeur"), new("license", "Licence"), new("installs", "Installations", Number)],
         ["Autre"] = [],
+        ["Données"] = [new("format", "Format"), new("volumeGb", "Volume (Go)", Number), new("retention", "Durée de conservation")],
     };
 
     /// <summary>

@@ -264,6 +264,8 @@
     "ownerType": "string",
     "perimeterId": "integer:int32",
     "reference": "string",
+    "rpoHours": "integer:int32",
+    "rtoHours": "integer:int32",
     "serviceHours": "string",
     "status": "string",
     "timeZone": "string",

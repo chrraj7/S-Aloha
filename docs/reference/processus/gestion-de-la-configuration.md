@@ -48,6 +48,8 @@ et l'arbitrage du portefeuille (choix d'investissement entre applications ou pro
 | Créer, modifier un CI, gérer ses relations | ✔ | ✔ | ✔ | ✅ |
 | Passer un CI à **Retiré**, ou le créer à ce statut | ✘ | ✔ | ✔ | ✅ CFG-12 |
 | Enregistrer une vérification | Propriétaire | ✔ | ✔ | ✅ CFG-15 |
+| Modifier la fiche de reconstruction | ✔ | ✔ | ✔ | ✅ [CAR-15](../cartographie-et-resilience.md#33-reconstruction) |
+| Enregistrer un test de restauration | Propriétaire | ✔ | ✔ | ✅ [CAR-17](../cartographie-et-resilience.md#33-reconstruction) |
 | Consulter le rapport d'inventaire | ✔ | ✔ | ✔ | ✅ CFG-39 |
 | Consulter le sas de staging | ✘ | ✔ | ✔ | ✅ CFG-40 |
 | Rapprocher, créer en CI, ignorer, rétablir ou supprimer un actif du staging | ✘ | ✔ | ✔ | ✅ CFG-40 |
@@ -113,14 +115,15 @@ flowchart TD
 Les flèches suivent le sens des relations (source → cible) ; la propagation d'une panne
 suit CFG-05.
 
-La [cartographie](../cartographie-et-resilience.md) (🔜, F19) dessine ce modèle en quatre bandes,
-les services du catalogue au-dessus, et y range les données avec les applications (CAR-01).
+La [cartographie](../cartographie-et-resilience.md) (🔜, F19) dessine la CMDB en trois tiers, sans
+changer ce modèle : Tier 2 Métier (les services du catalogue), Tier 1 Applications et données,
+Tier 0 Infrastructure et composants techniques, qui réunit les couches 2 et 3 (CAR-01).
 
 ### 3.2. Socle commun du CI (`ConfigurationItem`)
 
 | Champ | Type | Oblig. | Valeurs / règle | Statut |
 |---|---|---|---|---|
-| `CiType` | texte 30 | ✔ | Application, Serveur, Base de données, Réseau, Stockage, Poste de travail, Logiciel, Autre ; Données (jeu de données, [CAR-02](../cartographie-et-resilience.md#31-modèle-et-carte)) | ✅ ; Données : 🔜 |
+| `CiType` | texte 30 | ✔ | Application, Serveur, Base de données, Réseau, Stockage, Poste de travail, Logiciel, Autre ; Données (jeu de données, [CAR-02](../cartographie-et-resilience.md#31-modèle-et-carte)) | ✅ |
 | `Environment` | texte 20 | ✔ | Production, Recette, Développement, Autre | ✅ |
 | `Location` | texte 150 | | Emplacement ; pour le matériel physique : Site > Bâtiment > Salle > Baie > U (CFG-44) | ✅ |
 | `Status` | texte 30 | ✔ | Planifié, En service, Hors service, Retiré ; choisi à la création (défaut En service) | ✅ |
@@ -130,10 +133,11 @@ les services du catalogue au-dessus, et y range les données avec les applicatio
 | `Attributes` | clé/valeur (jsonb) | | Autres attributs propres au type (version, éditeur, CPU, mémoire…) ; clés définies par type, nombres et adresses vérifiés | ✅ CFG-16 |
 | `LastVerifiedAt`, `LastVerifiedBy` | date, AD | auto | Dernière vérification | ✅ CFG-15 |
 | Services supportés | liens CI ↔ service | | Les services du catalogue reliés au CI (onglet Liens) | ✅ CFG-21 |
+| `RebuildHours`, `RecoverySite`, `ProcedureArticleId`, `RebuildAutomation`, `AutomationTool`, `RebuildConfidence` | décimal, textes, lien | | Fiche de reconstruction : durée (heures, une décimale), site de secours, procédure (un article de connaissance), automatisation et son outil, niveau de confiance ; tests de restauration à part (`RestorationTests`) | ✅ API ([CAR-15, CAR-17](../cartographie-et-resilience.md#33-reconstruction)) ; onglet : 🔜 |
 
 **Relation** (`CiRelationships`) : source, cible, type orienté — *Dépend de*, *Héberge*,
 *Fait partie de*, *Se connecte à*. ✅ *Possède*, *Lit*, *Écrit*, d'une application vers des données
-([CAR-03](../cartographie-et-resilience.md#31-modèle-et-carte)). 🔜
+([CAR-03](../cartographie-et-resilience.md#31-modèle-et-carte)). ✅
 
 La recherche du registre porte aussi sur le code applicatif, le numéro de série et
 l'adresse IP. ✅
@@ -371,10 +375,10 @@ d'un actif :
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
 | CFG-01 | Un CI porte un nom, un type, un environnement, un emplacement et un propriétaire ; statut choisi à la création (« En service » par défaut) | ✅ | |
-| CFG-02 | **Relations** orientées entre CI (*Dépend de*, *Héberge*, *Fait partie de*, *Se connecte à*) ; la fiche montre les relations sortantes et entrantes | ✅ ; *Possède*, *Lit*, *Écrit* : 🔜 ([CAR-03](../cartographie-et-resilience.md#31-modèle-et-carte)) | |
+| CFG-02 | **Relations** orientées entre CI (*Dépend de*, *Héberge*, *Fait partie de*, *Se connecte à*) ; la fiche montre les relations sortantes et entrantes | ✅ (*Possède*, *Lit*, *Écrit* : [CAR-03](../cartographie-et-resilience.md#31-modèle-et-carte), 2026-12-09) | |
 | CFG-03 | Pas de relation d'un CI vers lui-même (400), ni de doublon même source, cible et type (409) | ✅ | |
 | CFG-04 | **Vue d'impact** transitive : **en aval**, les CI touchés si ce CI tombe ; **en amont**, ceux dont il dépend | ✅ | |
-| CFG-05 | **Sens de propagation** d'une panne : « A *dépend de* / *se connecte à* B » — la panne de B touche A ; « A *héberge* / *fait partie de* B » — la panne de A touche B | ✅ ; « A *possède* / *lit* / *écrit* B » — la panne de B touche A : 🔜 ([CAR-03](../cartographie-et-resilience.md#31-modèle-et-carte)) | |
+| CFG-05 | **Sens de propagation** d'une panne : « A *dépend de* / *se connecte à* B » — la panne de B touche A ; « A *héberge* / *fait partie de* B » — la panne de A touche B | ✅ ; « A *possède* / *lit* / *écrit* B » — la panne de B touche A ([CAR-03](../cartographie-et-resilience.md#31-modèle-et-carte), 2026-12-09) | |
 | CFG-06 | Dans la vue d'impact, chaque CI n'apparaît qu'une fois, à sa plus courte distance, avec la relation par laquelle il est atteint ; un cycle ne boucle pas | ✅ | |
 | CFG-07 | Registre filtrable par type (`type`), statut et texte ; le texte cherche aussi le code applicatif, le numéro de série et l'adresse IP | ✅ | |
 | CFG-10 | **Transitions contraintes** selon le § 4.1 (SOC-05) ; Retiré est final | ✅ | 1 |
@@ -385,7 +389,7 @@ d'un actif :
 | CFG-15 | **Vérification** : le propriétaire ou un Manager atteste que la fiche est exacte (`LastVerifiedAt`) ; un CI En service non vérifié depuis **12 mois** remonte en relance au propriétaire. Vérification par `POST /api/configuration-items/{id}/verify` ; relance par notification (relevé périodique). | ✅ | |
 | CFG-16 | **Attributs par type** : chaque type de CI définit des attributs facultatifs (Serveur : CPU, mémoire ; Application : version, éditeur, URL ; Poste de travail : utilisateur…). L'identification technique, le portefeuille applicatif et les actifs matériels (§ 3.2 à 3.4) sont des colonnes dédiées, hors de ces attributs | ✅ (catalogue `GET /api/configuration-items/attribute-types` : Serveur — processeurs, mémoire, disque, hyperviseur, rôle ; Application — version, éditeur, adresse, licence ; Base de données — moteur, version, taille, instance ; Réseau — micrologiciel, ports, rôle ; Stockage — capacité, protocole, RAID ; Poste de travail — utilisateur, processeurs, mémoire ; Logiciel — version, éditeur, licence, installations ; Autre — aucun. Clé inconnue, nombre ou adresse invalide : 400 ; valeur vide retirée ; saisie sans attributs : gardés ; changement de type : seuls ceux du nouveau type restent. Encadré « Attributs » de la fiche) | 3 |
 | CFG-17 | **Unicité** : deux CI non retirés ne peuvent pas avoir le même nom dans le même environnement (409) | ✅ | 1 |
-| CFG-18 | Un CI **Hors service** relié à un service En service signale ce service « dégradé » sur la fiche du service, avec les CI en cause (`GET /api/services/{id}/degradation`) | ✅ ; étendu à toute la carte du service, avec le chemin : 🔜 ([CAR-09](../cartographie-et-resilience.md#31-modèle-et-carte)) | 2 |
+| CFG-18 | Un CI **Hors service** relié à un service En service, directement ou de proche en proche (sa carte, CAR-05), signale ce service « dégradé » sur la fiche du service, avec les CI en cause et leur chemin (`GET /api/services/{id}/degradation`) | ✅ (étendu le 2026-12-09 à toute la carte du service, avec le chemin : [CAR-09](../cartographie-et-resilience.md#31-modèle-et-carte)) | 2 |
 
 Règles du chantier F13 (découverte automatique et CMDB augmentée, [plan
 d'action](../../plan-action.md#découverte-automatique-et-cmdb-augmentée-f13)) :

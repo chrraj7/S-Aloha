@@ -40,8 +40,8 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     protected override async Task BeforeSaveAsync(ConfigurationItem e, bool creating)
     {
         if (creating || e.Status != "Hors service" || Db.Entry(e).Property(x => x.Status).OriginalValue == "Hors service") return;
-        var graph = await ImpactGraphAsync();
-        _servicesTouched = await ServicesOfAsync(Traverse(e.Id, graph.Down).Select(x => x.Id).Append(e.Id));
+        var graph = await ImpactGraph.LoadAsync(Db);
+        _servicesTouched = await ServicesOfAsync(ImpactGraph.Traverse(e.Id, graph.Down).Select(x => x.Id).Append(e.Id));
     }
 
     /// <summary>CFG-16 : attributs définis pour chaque type de CI.</summary>
@@ -253,9 +253,9 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     public async Task<IActionResult> Impact(int id)
     {
         if (!await VisibleAsync(id)) return NotFound();
-        var graph = await ImpactGraphAsync();
-        var downstream = Traverse(id, graph.Down);
-        var upstream = Traverse(id, graph.Up);
+        var graph = await ImpactGraph.LoadAsync(Db);
+        var downstream = ImpactGraph.Traverse(id, graph.Down);
+        var upstream = ImpactGraph.Traverse(id, graph.Up);
         var describe = await DescriberAsync(downstream.Concat(upstream).SelectMany(n => new[] { n.Id, n.Via }));
         // CFG-21 : les services touchés si ce CI tombe (les siens et ceux des CI en aval).
         var services = await ServicesTouchedAsync(downstream.Select(n => n.Id).Append(id));
@@ -303,8 +303,8 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
             .Select(l => l.FromType == "ci" ? l.FromId : l.ToId).Distinct().ToListAsync();
         var cis = await Db.ConfigurationItems.AsNoTracking().Where(c => linked.Contains(c.Id)).ToListAsync();
         cis = cis.Where(c => scope.Sees(c.PerimeterId)).ToList();
-        var graph = await ImpactGraphAsync();
-        var downstream = cis.SelectMany(c => Traverse(c.Id, graph.Down))
+        var graph = await ImpactGraph.LoadAsync(Db);
+        var downstream = cis.SelectMany(c => ImpactGraph.Traverse(c.Id, graph.Down))
             .Where(n => !cis.Any(c => c.Id == n.Id))
             .GroupBy(n => n.Id).Select(g => g.OrderBy(n => n.Depth).First()).OrderBy(n => n.Depth).ToList();
         var describe = await DescriberAsync(downstream.SelectMany(n => new[] { n.Id, n.Via }));
@@ -316,20 +316,8 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         });
     }
 
-    private record Graph(ILookup<int, (int Next, string Type)> Down, ILookup<int, (int Next, string Type)> Up);
-
-    /// <summary>Arcs « la panne de From touche To », avec la relation d'origine, dans les deux sens.</summary>
-    private async Task<Graph> ImpactGraphAsync()
-    {
-        var relations = await Db.CiRelationships.AsNoTracking().ToListAsync();
-        var impacts = relations.Select(r => CiRelationship.FailureFlowsFromTarget(r.Type)
-            ? (From: r.TargetId, To: r.SourceId, r.Type)
-            : (From: r.SourceId, To: r.TargetId, r.Type)).ToList();
-        return new Graph(impacts.ToLookup(a => a.From, a => (Next: a.To, a.Type)), impacts.ToLookup(a => a.To, a => (Next: a.From, a.Type)));
-    }
-
     /// <summary>Description d'un nœud d'impact ; un CI d'un autre périmètre n'est pas décrit (PER-08).</summary>
-    private async Task<Func<ImpactNode, object>> DescriberAsync(IEnumerable<int> idList)
+    private async Task<Func<ImpactGraph.Node, object>> DescriberAsync(IEnumerable<int> idList)
     {
         var ids = idList.Distinct().ToList();
         var cis = await Db.ConfigurationItems.AsNoTracking().Where(c => ids.Contains(c.Id))
@@ -359,24 +347,126 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     private async Task<List<object>> ServicesTouchedAsync(IEnumerable<int> ciIds) =>
         (await ServicesOfAsync(ciIds)).Select(s => (object)new { s.Id, s.Reference, s.Title, s.Status, s.OwnerDisplayName }).ToList();
 
-    private record ImpactNode(int Id, int Depth, int Via, string Relation);
-
-    private static List<ImpactNode> Traverse(int start, ILookup<int, (int Next, string Type)> edges)
+    /// <summary>CAR-06 : carte d'un CI, son amont et son aval jusqu'à la profondeur choisie (1 à 5, 2 par défaut).</summary>
+    [HttpGet("{id:int}/map")]
+    public async Task<IActionResult> Map(int id, [FromQuery] int? depth)
     {
-        var seen = new HashSet<int> { start };
-        var result = new List<ImpactNode>();
-        var queue = new Queue<(int Id, int Depth)>([(start, 0)]);
-        while (queue.Count > 0)
+        if (!await VisibleAsync(id)) return NotFound();
+        var d = depth ?? 2;
+        if (d is < 1 or > 5) return BadRequest(new { message = "La profondeur va de 1 à 5." });
+        return Ok(await CmdbMap.OfCiAsync(Db, await ScopeAsync(), id, d));
+    }
+
+    /// <summary>CAR-07 : carte de la CMDB des périmètres de l'utilisateur, filtrée ; au-delà de 500 nœuds, le nombre seul.</summary>
+    [HttpGet("map")]
+    public async Task<IActionResult> CmdbMapOf([FromQuery] int? perimeter, [FromQuery] string? environment, [FromQuery] int? tier,
+        [FromQuery] string? type, [FromQuery] string? criticality, [FromQuery] int? service)
+    {
+        if (tier is < Tiers.Infrastructure or > Tiers.Business) return BadRequest(new { message = "Le tier vaut 0, 1 ou 2." });
+        var scope = await ScopeAsync();
+        if (perimeter is { } p && !scope.Sees(p)) return Forbid();
+        return Ok(await CmdbMap.OfCmdbAsync(Db, scope, new CmdbMapFilter(perimeter, environment, tier, type, criticality, service)));
+    }
+
+    /// <summary>
+    /// CAR-15 : fiche de reconstruction d'un CI, avec sa procédure (un article de connaissance), ses derniers tests de
+    /// restauration (CAR-17) et son état : complète quand la durée, la procédure et un test réussi depuis moins de 12 mois
+    /// sont là.
+    /// </summary>
+    [HttpGet("{id:int}/reconstruction")]
+    public async Task<IActionResult> Reconstruction(int id)
+    {
+        var e = await Db.ConfigurationItems.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id);
+        if (e is null || !await VisibleAsync(e)) return NotFound();
+        return Ok(await ReconstructionViewAsync(e));
+    }
+
+    /// <summary>CAR-15 : modifier la fiche de reconstruction, pour qui peut modifier le CI.</summary>
+    [HttpPut("{id:int}/reconstruction")]
+    public async Task<IActionResult> UpdateReconstruction(int id, ReconstructionDto dto)
+    {
+        var e = await Db.ConfigurationItems.FirstOrDefaultAsync(c => c.Id == id);
+        if (e is null || !await VisibleAsync(e)) return NotFound();
+        ActOn(e.PerimeterId);
+        if (!CanEdit(e)) return Forbid();
+        static string? Blank(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+        var error = Allowed.Check("Automatisation", Blank(dto.Automation), ConfigurationItem.Automations, optional: true)
+                    ?? Allowed.Check("Niveau de confiance", Blank(dto.Confidence), ConfigurationItem.Confidences, optional: true);
+        if (error is not null) return BadRequest(new { message = error });
+        if (dto.RebuildHours is <= 0 or > 99999) return BadRequest(new { message = "La durée de reconstruction est une durée positive, en heures." });
+        if (Blank(dto.RecoverySite)?.Length > 150) return BadRequest(new { message = "Site de secours : 150 caractères au plus." });
+        if (Blank(dto.AutomationTool)?.Length > 100) return BadRequest(new { message = "Outil d'automatisation : 100 caractères au plus." });
+        if (dto.ProcedureArticleId is { } articleId && await VisibleArticleAsync(articleId) is null)
+            return BadRequest(new { message = "Procédure : aucun article de connaissance visible ne porte cet identifiant." });
+        e.RebuildHours = dto.RebuildHours is { } h ? Math.Round(h, 1, MidpointRounding.AwayFromZero) : null;
+        e.RecoverySite = Blank(dto.RecoverySite);
+        e.ProcedureArticleId = dto.ProcedureArticleId;
+        e.RebuildAutomation = Blank(dto.Automation);
+        e.AutomationTool = e.RebuildAutomation is null or "Aucune" ? null : Blank(dto.AutomationTool);
+        e.RebuildConfidence = Blank(dto.Confidence);
+        e.UpdatedAt = DateTime.UtcNow;
+        await Db.SaveChangesAsync();
+        return Ok(await ReconstructionViewAsync(e));
+    }
+
+    /// <summary>CAR-17 : enregistrer un test de restauration, par le propriétaire du CI ou un gestionnaire (comme CFG-15).</summary>
+    [HttpPost("{id:int}/restoration-tests")]
+    public async Task<IActionResult> RecordRestorationTest(int id, RestorationTestDto dto)
+    {
+        var e = await Db.ConfigurationItems.FirstOrDefaultAsync(c => c.Id == id);
+        if (e is null || !await VisibleAsync(e)) return NotFound();
+        ActOn(e.PerimeterId);
+        if (!IsManager && !User.Designates(e.OwnerType, e.OwnerId)) return Forbid();
+        var error = Allowed.Check("Résultat", dto.Result, RestorationTest.Results);
+        if (error is not null) return BadRequest(new { message = error });
+        if (dto.TestedOn is not { } testedOn) return BadRequest(new { message = "Donner la date du test." });
+        var day = DateTime.SpecifyKind(testedOn.Date, DateTimeKind.Utc);
+        if (day > Clock.Today) return BadRequest(new { message = "La date du test ne peut pas être dans le futur." });
+        var comment = dto.Comment?.Trim() ?? "";
+        if (comment.Length > 1000) return BadRequest(new { message = "Commentaire : 1 000 caractères au plus." });
+        Db.RestorationTests.Add(new RestorationTest
         {
-            var (current, depth) = queue.Dequeue();
-            foreach (var (next, type) in edges[current])
-            {
-                if (!seen.Add(next)) continue;
-                result.Add(new ImpactNode(next, depth + 1, current, type));
-                queue.Enqueue((next, depth + 1));
-            }
-        }
-        return result;
+            ConfigurationItemId = e.Id, TestedOn = day, Result = dto.Result!, Comment = comment,
+            RecordedBy = Me, RecordedByDisplayName = MyDisplay,
+        });
+        await Db.SaveChangesAsync();
+        return Ok(await ReconstructionViewAsync(e));
+    }
+
+    /// <summary>Un article de connaissance visible : de mes périmètres, ou publié (PER-05) ; null sinon.</summary>
+    private async Task<KnowledgeManagement.KnowledgeArticle?> VisibleArticleAsync(int articleId)
+    {
+        var a = await Db.KnowledgeArticles.AsNoTracking().FirstOrDefaultAsync(x => x.Id == articleId);
+        return a is not null && (a.Status == "Publié" || (await ScopeAsync()).Sees(a.PerimeterId)) ? a : null;
+    }
+
+    private async Task<object> ReconstructionViewAsync(ConfigurationItem e)
+    {
+        var tests = await Db.RestorationTests.AsNoTracking().Where(t => t.ConfigurationItemId == e.Id)
+            .OrderByDescending(t => t.TestedOn).ThenByDescending(t => t.Id).Take(10)
+            .Select(t => new { t.Id, t.TestedOn, t.Result, t.Comment, t.RecordedByDisplayName, t.RecordedAt }).ToListAsync();
+        var lastSuccess = await Db.RestorationTests.AsNoTracking().Where(t => t.ConfigurationItemId == e.Id && t.Result == "Réussi")
+            .OrderByDescending(t => t.TestedOn).Select(t => (DateTime?)t.TestedOn).FirstOrDefaultAsync();
+        var article = e.ProcedureArticleId is { } articleId ? await Db.KnowledgeArticles.AsNoTracking().FirstOrDefaultAsync(a => a.Id == articleId) : null;
+        var scope = await ScopeAsync();
+        var articleVisible = article is not null && (article.Status == "Publié" || scope.Sees(article.PerimeterId));
+        var recentSuccess = lastSuccess is { } s && s > Clock.Today.AddMonths(-12);
+        var missing = new List<string>();
+        if (e.RebuildHours is null) missing.Add("durée de reconstruction");
+        if (article is null) missing.Add("procédure");
+        if (!recentSuccess) missing.Add("test de restauration réussi depuis moins de 12 mois");
+        ActOn(e.PerimeterId);
+        return new
+        {
+            e.Id, e.Reference, Tier = Tiers.Of(e.CiType), e.RebuildHours, e.RecoverySite, e.ProcedureArticleId,
+            Procedure = article is null ? null : articleVisible
+                ? new { article.Id, article.Reference, article.Title, article.Status, Hidden = false }
+                : new { Id = 0, Reference = "", Title = "Article d'un autre périmètre", article.Status, Hidden = true },
+            Automation = e.RebuildAutomation, e.AutomationTool, Confidence = e.RebuildConfidence,
+            LastSuccessfulTest = lastSuccess, Complete = missing.Count == 0, Missing = missing, Tests = tests,
+            CanEdit = scope.Sees(e.PerimeterId) && CanEdit(e),
+            CanRecordTest = scope.Sees(e.PerimeterId) && (IsManager || User.Designates(e.OwnerType, e.OwnerId)),
+        };
     }
 
     /// <summary>Relie ce CI à un autre, désigné par sa référence.</summary>
@@ -397,6 +487,9 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
             return BadRequest(new { message = "Un CI retiré ne peut plus être relié." });
         if (await Db.CiRelationships.AnyAsync(r => r.SourceId == id && r.TargetId == target.Id && r.Type == dto.Type))
             return Conflict(new { message = "Cette relation existe déjà." });
+        // CAR-03 : une relation de données va d'une application vers des données, qui ont au plus un propriétaire.
+        if (await CiRelationship.DataRefusalAsync(Db, source, target, dto.Type) is { } refusal)
+            return refusal.Status == 409 ? Conflict(new { message = refusal.Message }) : BadRequest(new { message = refusal.Message });
 
         var rel = new CiRelationship { SourceId = id, TargetId = target.Id, Type = dto.Type };
         Db.CiRelationships.Add(rel);

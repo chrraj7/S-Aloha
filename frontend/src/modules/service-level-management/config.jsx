@@ -23,6 +23,9 @@ export const serviceConfig = {
     // ORG-15 : sans fuseau, le service suit celui de l'organisation.
     { key: 'timeZone', label: 'Fuseau horaire', placeholder: 'Europe/Paris, Indian/Antananarivo… (vide : celui de l’organisation)' },
     { key: 'holidays', label: 'Jours fériés', type: 'textarea', rows: 2, placeholder: 'AAAA-MM-JJ, un par ligne ou séparés par des espaces' },
+    // CAR-04 : cibles de continuité du service, comparées à celles de ses applications et données.
+    { key: 'rtoHours', label: 'RTO cible (heures)', type: 'number', hint: 'Durée maximale d’interruption admissible.' },
+    { key: 'rpoHours', label: 'RPO cible (heures)', type: 'number', hint: 'Perte de données admissible.' },
     ownerField('Responsable du service'),
     descriptionField('Description', 'Ce que le service apporte aux utilisateurs', 3),
   ],

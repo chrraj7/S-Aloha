@@ -18,7 +18,7 @@
 
 ## Prochaine séance
 
-*Mise à jour le 2026-12-09.* État : **485 règles ✅, 22 🔜** : la cartographie de la CMDB et résilience, 21 règles du lot 3 spécifiées le 2026-12-09 ([§ F19](#cartographie-de-la-cmdb-et-résilience-f19)) ; la rédaction assistée, 1 (lot 3, spécifiée le 2026-12-07, [§ F17](#rédaction-assistée-f17) ; son code a commencé le 2026-12-08 sans attendre le lancement, décision du mainteneur du 2026-12-07 : l'API, le conteneur, l'interface et la mesure ; reste le calibrage, RED-12) ; l'organisation (lot 3, [§ F16](#organisation-f16)) est spécifiée et faite le même jour : l'heure côté API, puis côté interface, puis l'identité ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
+*Mise à jour le 2026-12-09.* État : **494 règles ✅, 13 🔜** : la cartographie de la CMDB et résilience, 12 (21 règles du lot 3 spécifiées le 2026-12-09, [§ F19](#cartographie-de-la-cmdb-et-résilience-f19) ; le modèle et l'API, CAR-01 à CAR-09, faits le même jour) ; la rédaction assistée, 1 (lot 3, spécifiée le 2026-12-07, [§ F17](#rédaction-assistée-f17) ; son code a commencé le 2026-12-08 sans attendre le lancement, décision du mainteneur du 2026-12-07 : l'API, le conteneur, l'interface et la mesure ; reste le calibrage, RED-12) ; l'organisation (lot 3, [§ F16](#organisation-f16)) est spécifiée et faite le même jour : l'heure côté API, puis côté interface, puis l'identité ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
 close : l'API de l'agent (CFG-58 à CFG-62) le 2026-12-05 (#509), la preuve NIS 2 de la découverte (NIS-25) le 2026-12-07 (#510),
 l'exécutable de l'agent (CFG-63) et sa distribution avec chaque release (CFG-64) le même jour ([agent d'inventaire](reference/agent-d-inventaire.md)). Le référentiel NIS 2 configurable (NIS-26 à NIS-28),
 décidé le 2026-12-05 à la place de F12 (dont les 15 règles sont retirées), est fait le même
@@ -87,12 +87,15 @@ commence **sans l'attendre** (décision du mainteneur du 2026-12-07 au soir) : l
 2026-12-08.
 
 **Cartographie de la CMDB et résilience** (décision du 2026-12-09) : la CMDB, lue aujourd'hui
-comme un inventaire, se dessine en quatre couches, des services du catalogue au matériel ; les
+comme un inventaire, se dessine en trois tiers (métier, applications et données, infrastructure et
+composants techniques) ; les
 données deviennent des CI ; chaque composant peut porter une fiche de reconstruction, d'où se
 calculent l'ordre et la durée de reconstruction d'un service ; une preuve calculée sert NIS 2
 (continuité et reprise d'activité) ([ADR-0031](decisions/adr-0031-cartographie-et-resilience.md), proposé ;
 [CAR-01 à CAR-21](reference/cartographie-et-resilience.md), [§ F19](#cartographie-de-la-cmdb-et-résilience-f19)).
-Proposée par le mainteneur le 2026-12-09, spécifiée le même jour ; le code commence aussitôt.
+Proposée par le mainteneur le 2026-12-09, spécifiée le même jour ; le modèle et l'API (étape 1) sont faits le même
+jour : type Données, cibles de continuité des services, cartes, dégradation de proche en proche, fiche de
+reconstruction et tests de restauration côté API.
 
 **À arbitrer avant de commencer** :
 
@@ -215,7 +218,7 @@ restantes sont spécifiées règle par règle dans [`reference/processus/`](refe
 | F15 | Toutes les pratiques, socle | ✅ **Contenu des pages** : navigation en espaces, puis saisie protégée et accessibilité de la fiche, console, registre commun et déclaration d'un incident, files de décision, jetons d'accès et corrections rapides, fiche cible, captures. Décidé le 2026-11-30 après une revue de l'interface page par page (94 constats) ; sept étapes livrées du 2026-11-30 au 2026-12-01 ; les constats restants, ouverts en issues ([#472](https://github.com/chrraj7/S-Aloha/issues/472) à [#482](https://github.com/chrraj7/S-Aloha/issues/482)), traités le 2026-12-05 sauf #478 | [Chantier F15](#contenu-des-pages-f15) |
 | F16 | Socle, toutes les pratiques | ✅ **Organisation** : nom, nom court, logo, message de connexion et contact du support réglés par l'Admin, en co-marquage avec S-Aloha ; un fuseau de l'organisation pour « aujourd'hui », les retards, le reporting, l'affichage et la saisie des heures, les services sans fuseau, la découverte et le résumé quotidien. Décidé, spécifié et fait le 2026-12-07 (heure, puis identité) ; l'identité réglementaire viendra avec un besoin réel | [Chantier F16](#organisation-f16) |
 | F17 | Connaissances, Incidents, Problèmes | 🔜 **Rédaction assistée** : fonctionnalité optionnelle du conteneur `features` ; à la demande, le brouillon d'un article de connaissance tiré d'un incident résolu, ou de la revue d'un incident majeur dans la description du problème relié ; rendu en proposition, visible du seul demandeur, jamais recalculé ; références, dates, heures et nombres vérifiés dans les sources ; mesurée et calibrée comme la CMDB assistée. Décidée et spécifiée le 2026-12-07 ; code commencé le 2026-12-08 (étapes 1 à 3 : l'API, le conteneur, l'interface) | [Chantier F17](#rédaction-assistée-f17) |
-| F19 | Configuration, Niveaux de service, Conformité NIS 2 | 🔜 **Cartographie de la CMDB et résilience** : carte en quatre couches (services, applications et données, infrastructure technique, matériel) d'un service, d'un CI ou de la CMDB filtrée, dessinée par React Flow ; type de CI « Données » et relations *Possède*, *Lit*, *Écrit* ; RTO et RPO cibles des services ; dégradation de proche en proche, composants critiques, simulation d'une panne ; fiche de reconstruction par CI, ordre en vagues, durée estimée par le chemin critique, tests de restauration ; preuve NIS 2 calculée. Proposé et spécifié le 2026-12-09 | [Chantier F19](#cartographie-de-la-cmdb-et-résilience-f19) |
+| F19 | Configuration, Niveaux de service, Conformité NIS 2 | 🔜 **Cartographie de la CMDB et résilience** : carte en trois tiers (Tier 2 Métier, Tier 1 Applications et données, Tier 0 Infrastructure et composants techniques) d'un service, d'un CI ou de la CMDB filtrée, dessinée par React Flow ; type de CI « Données » et relations *Possède*, *Lit*, *Écrit* ; RTO et RPO cibles des services ; dégradation de proche en proche, composants critiques, simulation d'une panne ; fiche de reconstruction par CI, ordre en vagues, durée estimée par le chemin critique, tests de restauration ; preuve NIS 2 calculée. Proposé et spécifié le 2026-12-09 | [Chantier F19](#cartographie-de-la-cmdb-et-résilience-f19) |
 | Mobile | Incidents, puis demandes, problèmes et changements | 🔜 **Application mobile** [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), dépôt à part : prise en charge, affectation, commentaires et clôture des incidents, recherche et filtres, notifications push, mode hors ligne, publication dans les magasins. Client de l'API : une règle de gestion reste dans l'API, jamais dans le mobile | [Feuille de route du mobile](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md) (en anglais) |
 
 Ces chantiers sont décidés : leurs règles sont écrites et classées en lots (sauf l'application
@@ -530,7 +533,10 @@ calculée pour NIS 2. Rien n'y emploie de modèle de langage : tout se calcule �
 ([ADR-0031](decisions/adr-0031-cartographie-et-resilience.md), [référence](reference/cartographie-et-resilience.md)).
 
 Décisions du mainteneur (2026-12-09), sur la revue de la proposition :
-- la couche métier est le **catalogue des services**, enrichi d'un RTO et d'un RPO cibles, sans
+- la carte garde les **trois tiers** de la proposition (Tier 2 Métier, Tier 1 Applications et
+  données, Tier 0 Infrastructure et composants techniques), sans les changer ; le modèle à trois
+  couches de la CMDB reste tel quel ;
+- le Tier 2 (métier) est le **catalogue des services**, enrichi d'un RTO et d'un RPO cibles, sans
   nouvel objet « processus métier » ;
 - les **données** deviennent un type de CI, avec les relations *Possède*, *Lit* et *Écrit* ;
 - le dessin passe par **React Flow** (`@xyflow/react`), sur des pages chargées à part, aux
@@ -548,7 +554,7 @@ Décisions du mainteneur (2026-12-09), sur la revue de la proposition :
 | Étape | Contenu | Règles |
 |---|---|---|
 | 0 | Spécification (cette décision) | — |
-| 1. Modèle et API | Type Données et ses relations, RTO et RPO cibles des services, fiche de reconstruction et tests de restauration (migration) ; cartes d'un service, d'un CI et de la CMDB, périmètres appliqués ; dégradation de proche en proche | CAR-01 à CAR-09, CAR-15, CAR-17 côté API |
+| 1. Modèle et API ✅ (2026-12-09) | Type Données et ses relations, RTO et RPO cibles des services, fiche de reconstruction et tests de restauration (migration) ; cartes d'un service, d'un CI et de la CMDB, périmètres appliqués ; dégradation de proche en proche | CAR-01 à CAR-09 ✅ ; CAR-15, CAR-17 côté API |
 | 2. Interface de la carte | Pages de cartographie par React Flow, chargées à part ; vue en tableau ; onglets « Cartographie » et « Reconstruction » des fiches ; saisie des données de continuité | CAR-10, CAR-11, CAR-15 ; CAR-17 côté interface |
 | 3. Résilience | Simulation d'une panne, cohérence de la continuité, composants critiques ; ordre de reconstruction en vagues, durée estimée et chemin critique, export ; relances des tests de restauration | CAR-12 à CAR-14, CAR-16 à CAR-18 |
 | 4. NIS 2 et pilotage | Preuve calculée de la résilience, indicateurs du reporting de la configuration, outil MCP `service_map` | CAR-19 à CAR-21 |
