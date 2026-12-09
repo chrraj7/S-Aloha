@@ -23,17 +23,20 @@ function Agreements({ service }) {
   )
 }
 
-/** CFG-18 : un service En service dont un CI relié est Hors service est signalé « dégradé ». */
+/** CFG-18, CAR-09 : un service En service dont un CI de sa carte est Hors service est signalé « dégradé », avec le chemin. */
 export function Degradation({ service }) {
   const [d, setD] = useState(null)
   useEffect(() => { Promise.resolve().then(() => api.services.degradation(service.id)).then(setD).catch(() => setD(null)) }, [service.id, service.status])
   if (!d?.degraded) return null
+  // PER-08, CAR-08 : un CI d'un autre périmètre compte, sans référence ni lien.
+  const name = c => c.hidden ? <i>{c.title}</i> : <><Link to={'/configuration/' + c.id}>{c.reference}</Link> {c.title}</>
   return (
     <div className="notice warn" role="alert" style={{ marginTop: 16 }}>
-      <b>Service dégradé</b> : {d.cis.length === 1 ? 'un CI qui le supporte est' : `${d.cis.length} CI qui le supportent sont`} hors service —{' '}
-      {/* PER-08 : un CI d'un autre périmètre compte, sans référence ni lien. */}
-      {d.cis.map((c, i) => <React.Fragment key={i}>{i > 0 && ', '}
-        {c.hidden ? <i>{c.title}</i> : <><Link to={'/configuration/' + c.id}>{c.reference}</Link> {c.title}</>}</React.Fragment>)}.
+      <b>Service dégradé</b> : {d.cis.length === 1 ? 'un CI dont il dépend est' : `${d.cis.length} CI dont il dépend sont`} hors service —{' '}
+      {d.cis.map((c, i) => <React.Fragment key={i}>{i > 0 && ', '}{name(c)}
+        {c.path?.length > 1 && <span style={{ color: 'var(--muted)' }}>
+          {' '}(par {c.path.slice(0, -1).map((s, j) => <React.Fragment key={j}>{j > 0 && ' → '}{s.hidden ? <i>{s.title}</i> : s.reference}</React.Fragment>)})
+        </span>}</React.Fragment>)}.
     </div>
   )
 }
