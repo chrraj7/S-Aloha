@@ -43,6 +43,7 @@ public class AssistedDrafting(ApiClient api, LanguageModelClient model, ILogger<
                 DraftingTasks.Review => await ReviewSourcesAsync(request, limits, pseudo, ct),
                 _ => throw new Refused($"Tâche inconnue : « {request.Task} »."),
             };
+            await DeclareAccountsAsync(request, sources, pseudo, ct);
             // RED-08 : un article publié est lu de toute l'organisation ; ses comptes et courriels ne sont jamais rétablis.
             if (request.Task == DraftingTasks.Article) pseudo.Hold(Pseudonymizer.Account, Pseudonymizer.Mail);
 
@@ -75,6 +76,24 @@ public class AssistedDrafting(ApiClient api, LanguageModelClient model, ILogger<
 
     private static string Cut(string reason) => reason.Length <= 500 ? reason : reason[..497] + "…";
 
+    /// <summary>Noms soumis à l'annuaire par demande, au plus (la borne de l'API).</summary>
+    public const int MaxAccountNames = 50;
+
+    /// <summary>
+    /// RED-08, OPT-24 : un nom <c>prenom.nom</c> des sources que l'annuaire connaît est un compte, pas un nom d'hôte : déclaré
+    /// comme tel, il part sous un jeton COMPTE et n'est jamais rétabli dans un article. Annuaire injoignable : un article ne
+    /// part pas (la demande passe En échec, à refaire) ; une revue, dont rien n'est retenu, part avec les seuls motifs.
+    /// </summary>
+    private async Task DeclareAccountsAsync(DraftingRequestData request, DraftSources sources, Pseudonymizer pseudo, CancellationToken ct)
+    {
+        var names = Pseudonymizer.AccountCandidates(sources.Text, MaxAccountNames);
+        if (names.Count == 0) return;
+        var accounts = await api.DraftAccountsAsync(request.Id, names, ct);
+        if (accounts is null && request.Task == DraftingTasks.Article)
+            throw new Refused("Annuaire injoignable : les comptes cités par l'incident ne peuvent pas être vérifiés avant l'envoi au modèle (RED-08). Refaire la demande plus tard.");
+        foreach (var account in accounts ?? []) pseudo.Declare(Pseudonymizer.Account, account);
+    }
+
     /// <summary>RED-01, RED-05 : l'incident résolu et ses commentaires, tels que le demandeur les voit.</summary>
     private async Task<DraftSources> ArticleSourcesAsync(DraftingRequestData r, DraftingLimits limits, Pseudonymizer pseudo, CancellationToken ct)
     {
@@ -105,9 +124,10 @@ public class AssistedDrafting(ApiClient api, LanguageModelClient model, ILogger<
             {
                 if ((await api.DraftRecordAsync(r.Id, "incident", childId, ct))?.Incident is not { } child) continue;
                 children.Add(child);
-                // Le rattachement : la dernière ligne de son journal qui le relie à cet incident majeur (INC-16).
-                if ((await api.DraftHistoryAsync(r.Id, "incident", childId, ct)).LastOrDefault(h => h.Field == "parentId"
-                        && h.NewValue == incident.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)) is { } line)
+                // Le rattachement : la dernière ligne de son journal qui le relie à cet incident majeur (INC-16, champ
+                // « incident parent », références de l'ancien et du nouveau parent).
+                if ((await api.DraftHistoryAsync(r.Id, "incident", childId, ct)).LastOrDefault(h => h.Field == DraftingSources.ParentField
+                        && h.NewValue == incident.Reference) is { } line)
                     attached[childId] = line.At;
             }
             majors.Add(new DraftingSources.Major(incident, await api.DraftHistoryAsync(r.Id, "incident", incident.Id, ct), children, attached,

@@ -60,6 +60,7 @@ public record DraftLink(string Type, int Id, string? Reference, string? Title, s
 public record DraftRecord(DraftIncident? Incident, DraftProblem? Problem, List<int>? ChildIds, List<DraftLink>? Links);
 public record DraftComment(int Id, string Visibility, string Body, string? Author, string? AuthorDisplayName, DateTime CreatedAt);
 public record DraftComments(List<DraftComment> Comments);
+public record DraftAccounts(List<string>? Accounts);
 public record DraftHistoryEntry(long Id, string Action, string? Field, string? OldValue, string? NewValue, string? Author, string? AuthorDisplayName,
     DateTime At);
 
@@ -260,6 +261,17 @@ public class ApiClient
 
     public async Task<List<DraftHistoryEntry>> DraftHistoryAsync(int request, string type, int id, CancellationToken ct) =>
         await SourceAsync<List<DraftHistoryEntry>>(request, type, id, "history", ct) ?? [];
+
+    /// <summary>
+    /// RED-08 : parmi ces noms de forme <c>prenom.nom</c>, ceux qui sont des comptes de l'annuaire ; null si l'API ne peut pas
+    /// le dire (annuaire injoignable, 503 ; demande finie, 409).
+    /// </summary>
+    public async Task<List<string>?> DraftAccountsAsync(int request, IReadOnlyCollection<string> names, CancellationToken ct)
+    {
+        using var res = await http.PostAsJsonAsync($"internal/assisted-drafting/requests/{request}/accounts", new { names }, Json, ct);
+        if (!res.IsSuccessStatusCode) return null;
+        return (await res.Content.ReadFromJsonAsync<DraftAccounts>(Json, ct))?.Accounts ?? [];
+    }
 
     /// <summary>OPT-14 : dépôt d'une proposition ; faux si l'API la refuse (champ, valeur, cible, fonctionnalité coupée).</summary>
     public async Task<bool> ProposeAsync(ProposalInput proposal, CancellationToken ct)

@@ -24,3 +24,17 @@ public sealed class FakeUserDirectory : IUserDirectory
         return new DirectoryAccount(role, parts.Skip(1).ToList());
     }
 }
+
+/// <summary>
+/// RED-08 : comptes de l'annuaire de test, sans LDAP — <c>lova.rabe</c>, <c>hery.rakoto</c>, <c>fara.rasoa</c> (casse
+/// ignorée) ; un nom qui contient « annuaire.hs » rend l'annuaire injoignable.
+/// </summary>
+public sealed class FakeAccountDirectory : IAccountDirectory
+{
+    private static readonly HashSet<string> Known = new(["lova.rabe", "hery.rakoto", "fara.rasoa"], StringComparer.OrdinalIgnoreCase);
+
+    public Task<IReadOnlyList<string>> ExistingAsync(IReadOnlyCollection<string> names) =>
+        names.Any(n => n.Contains("annuaire.hs", StringComparison.OrdinalIgnoreCase))
+            ? throw new DirectoryUnavailableException("Annuaire injoignable (test)")
+            : Task.FromResult<IReadOnlyList<string>>(names.Where(Known.Contains).ToList());
+}

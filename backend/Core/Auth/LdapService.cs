@@ -3,7 +3,7 @@ using SAloha.Api.Core.Directory;
 
 namespace SAloha.Api.Core.Auth;
 
-public class LdapService(IConfiguration config, ILogger<LdapService> logger) : IUserDirectory, IAuthenticator, IDirectoryRoster
+public class LdapService(IConfiguration config, ILogger<LdapService> logger) : IUserDirectory, IAuthenticator, IDirectoryRoster, IAccountDirectory
 {
     private string Host => config["Ldap:Host"]!;
     private int Port => int.Parse(config["Ldap:Port"] ?? "389");
@@ -183,6 +183,29 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var role = ResolveRole(groups);
         return role is null ? null : new DirectoryAccount(role, groups);
+    }
+
+    /// <summary>
+    /// RED-08 : les noms qui sont des comptes de l'annuaire (filtre <c>Ldap:UserFilter</c>), sur une seule liaison du compte
+    /// de service, une recherche bornée par nom ; l'appelant en limite le nombre.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> ExistingAsync(IReadOnlyCollection<string> names)
+    {
+        try
+        {
+            using var svc = await ServiceConnectAsync();
+            var found = new List<string>();
+            foreach (var name in names)
+            {
+                var filter = string.Format(config["Ldap:UserFilter"] ?? "(sAMAccountName={0})", EscapeFilter(name));
+                if ((await SearchEntriesAsync(svc, BaseDn, filter, ["cn"], 1)).Count > 0) found.Add(name);
+            }
+            return found;
+        }
+        catch (LdapException ex) when (Unavailable(ex))
+        {
+            throw new DirectoryUnavailableException("Annuaire injoignable.", ex);
+        }
     }
 
     private string? ResolveRole(HashSet<string> groups)

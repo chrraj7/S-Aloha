@@ -4,9 +4,14 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using SAloha.Api.Core.Auth;
 using SAloha.Api.Core.Features;
 using SAloha.Api.Core.Perimeters;
+using SAloha.Api.Modules.IncidentManagement;
 
 namespace SAloha.Api.Tests;
 
@@ -38,7 +43,13 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
         .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "S-Aloha")
         .UseSetting("Discovery:IntervalMinutes", "0").UseSetting("Discovery:VaultKey", "cle-du-coffre-de-test-uniquement-0123456789")
-        .UseSetting("Features:Token", FakeFeaturesContainer.Token).UseSetting("Features:InternalPort", "8081"));
+        .UseSetting("Features:Token", FakeFeaturesContainer.Token).UseSetting("Features:InternalPort", "8081")
+        // RED-08 : comptes de l'annuaire de test, sans LDAP.
+        .ConfigureTestServices(s =>
+        {
+            s.RemoveAll<IAccountDirectory>();
+            s.AddSingleton<IAccountDirectory, FakeAccountDirectory>();
+        }));
 
     private static HttpClient As(WebApplicationFactory<Program> factory, string username, string role, params string[] groups)
     {
@@ -322,6 +333,71 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         var all = await Json(await Ask(As(factory, "hery.rakoto", "Admin"), "review", "problem", Id(problem)));
         var (_, wide) = await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(all)}/records/incident/{Id(major)}");
         Assert.Equal([Id(child)], wide.GetProperty("childIds").EnumerateArray().Select(c => c.GetInt32()));
+    }
+
+    [Fact]
+    public async Task RED_05_INC_16_le_rattachement_trace_au_journal_de_l_enfant_date_la_chronologie_de_la_revue()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var siege = await SiteAsync(tag);
+        var admin = api.Client();
+        var major = await IncidentAsync(admin, siege, $"Messagerie coupée {tag}", major: true);
+        var relay = await IncidentAsync(admin, siege, $"Relais en panne {tag}", resolution: null, status: "En cours");
+        var child = await IncidentAsync(admin, siege, $"Plus de courriel {tag}", resolution: null, status: "En cours");
+        async Task Parent(string? reference) =>
+            await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(child)}/parent", new { parentReference = reference }));
+        static string? Opt(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+        // INC-16 par sa route : rattaché, rattaché de nouveau au même parent (rien ne change), à un autre, détaché, rattaché au majeur.
+        await Parent(Ref(major));
+        await Parent(Ref(major));
+        await Parent(Ref(relay));
+        await Parent(null);
+        await Parent(Ref(major));
+        var lines = (await Json(await admin.GetAsync($"/api/audit?type=incident&id={Id(child)}"))).EnumerateArray()
+            .Where(l => Opt(l, "field") == Incident.ParentField).Reverse().ToList();
+        Assert.Equal([(null, Ref(major)), (Ref(major), Ref(relay)), (Ref(relay), null), (null, Ref(major))],
+            lines.Select(l => (Opt(l, "oldValue"), Opt(l, "newValue"))));
+        Assert.All(lines, l => Assert.Equal(("Modification", "Saisie"), (Str(l, "action"), Str(l, "origin"))));
+
+        // RED-05 : la revue d'un problème relié au majeur lit l'enfant et, dans son historique, la ligne qui le rattache.
+        var problem = await Json(await admin.PostAsJsonAsync("/api/problems", new
+        {
+            title = $"Coupures de messagerie {tag}", description = "", impact = "Élevé", urgency = "Élevée", category = "Test", affectedService = "Test",
+            perimeterId = siege,
+        }));
+        await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(major), toReference = Ref(problem) }));
+        using var factory = Factory();
+        var request = await Json(await Ask(As(factory, $"gest.{tag}", "User"), "review", "problem", Id(problem)));
+        var (_, inc) = await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(request)}/records/incident/{Id(major)}");
+        Assert.Equal([Id(child)], inc.GetProperty("childIds").EnumerateArray().Select(c => c.GetInt32()));
+        var (status, history) = await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(request)}/records/incident/{Id(child)}/history");
+        Assert.Equal(200, status);
+        Assert.Equal(Ref(major), Opt(history.EnumerateArray().Last(h => Opt(h, "field") == Incident.ParentField), "newValue"));
+    }
+
+    [Fact]
+    public async Task RED_08_les_noms_prenom_nom_des_sources_verifies_dans_l_annuaire()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var perimeter = await SiteAsync(tag);
+        var incident = await IncidentAsync(api.Client(), perimeter, $"Compte verrouillé {tag}");
+        using var factory = Factory();
+        var request = await Json(await Ask(As(factory, $"gest.{tag}", "User"), "article", "incident", Id(incident)));
+        var path = $"/internal/assisted-drafting/requests/{Id(request)}/accounts";
+
+        // Seuls les comptes de l'annuaire reviennent, dans la graphie reçue ; une autre forme est ignorée, un doublon aussi.
+        var (status, found) = await Internal(factory, "POST", path, new { names = new[] { "Lova.Rabe", "srv01.lan", "a b", "lova.rabe", "x@y.fr", "config.json" } });
+        Assert.Equal(200, status);
+        Assert.Equal(["Lova.Rabe"], found.GetProperty("accounts").EnumerateArray().Select(a => a.GetString()));
+        Assert.Empty((await Internal(factory, "POST", path, new { names = Array.Empty<string>() })).Body.GetProperty("accounts").EnumerateArray());
+        // 50 noms au plus ; annuaire injoignable : 503, que le conteneur sait lire.
+        Assert.Equal(400, (await Internal(factory, "POST", path, new { names = Enumerable.Range(0, 51).Select(i => $"nom.n{i}") })).Status);
+        Assert.Equal(503, (await Internal(factory, "POST", path, new { names = new[] { "annuaire.hs" } })).Status);
+        // Une demande finie ne se lit plus, ni ses comptes ; une demande inconnue n'existe pas.
+        await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(request)}", new { status = "En échec", reason = "Essai." });
+        Assert.Equal(409, (await Internal(factory, "POST", path, new { names = new[] { "lova.rabe" } })).Status);
+        Assert.Equal(404, (await Internal(factory, "POST", "/internal/assisted-drafting/requests/999999/accounts", new { names = new[] { "lova.rabe" } })).Status);
     }
 
     [Fact]

@@ -77,6 +77,11 @@ public class Incident : Record, IServiceBound
     public int HeldMinutes { get; set; }                                 // INC-22 : attente cumulée, en minutes de service
     /// <summary>INC-16 : incident parent (même panne) ; un seul niveau : un parent n'a pas lui-même de parent.</summary>
     public int? ParentId { get; set; }
+    /// <summary>
+    /// INC-16, SOC-20 : champ du journal d'audit qui trace, sur l'enfant, son rattachement et son détachement (références de
+    /// l'ancien et du nouveau parent) ; la rédaction assistée y lit la date du rattachement (RED-05).
+    /// </summary>
+    public const string ParentField = "incident parent";
 
     /// <summary>INC-26 : délai, en jours ouvrés, au-delà duquel un incident En attente remonte au responsable.</summary>
     public const int HoldFollowUpBusinessDays = 5;

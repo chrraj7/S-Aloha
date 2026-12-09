@@ -152,7 +152,7 @@ public class DraftingCalibrationTests(ITestOutputHelper output)
             foreach (var c in major.Children)
             {
                 api.Records[$"incident/{c.Id}"] = Read(c);
-                api.Histories[$"incident/{c.Id}"] = new[] { new DraftHistoryEntry(1, "Modification", "parentId", null, major.Incident.Id.ToString(CultureInfo.InvariantCulture),
+                api.Histories[$"incident/{c.Id}"] = new[] { new DraftHistoryEntry(1, "Modification", DraftingSources.ParentField, null, major.Incident.Reference,
                     "u", "U", major.AttachedAt[c.Id]) };
             }
             Ask(DraftingTasks.Review, "problem", problem.Id, [.. Facts(m)]);
