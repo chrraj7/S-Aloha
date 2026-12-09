@@ -385,7 +385,7 @@ déclarés `group: 'compliance'` dans le registre.
 
 | Module | Sous-entrée | Visible par | Règle | Statut |
 |---|---|---|---|---|
-| [Évaluations](processus/conformite-nis2.md) (page « Conformité NIS 2 » ; registre commun des évaluations, qui accueillera les référentiels importés, F12) | Registre des évaluations (« Évaluations ReCyF (ANSSI) ») ; fiche : Informations · Questionnaire · Synthèse · Liens | Tous | NIS-02, NIS-04, NIS-10 | ✅ |
+| [Évaluations](processus/conformite-nis2.md) (registre commun des évaluations) | Registre des évaluations (« Évaluations ReCyF (ANSSI) ») ; fiche : Informations · Questionnaire · Synthèse · Liens | Tous | NIS-02, NIS-04, NIS-10 | ✅ |
 | [Déclarations réglementaires](processus/declarations-reglementaires.md) (page « Déclarations réglementaires », `/regulatory-notifications`) | Registre (régime, incident, autorité, prochaine échéance en rouge si dépassée) ; fiche : contenu, envois, échéances et contenu envoyé · Liens · Commentaires · Historique | Tous (décisions : Manager) | DRG-01 à DRG-13 | ✅ |
 
 L'encadré « Déclarations réglementaires » et la qualification restent sur la **fiche d'un
