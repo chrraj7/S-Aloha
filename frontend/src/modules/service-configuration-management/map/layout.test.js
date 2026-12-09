@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { layout, propagation, tableRows, touchedBy, PER_ROW, tierLabel } from './layout'
+import { layout, propagation, tableRows, touchedBy, handlesFor, PER_ROW, tierLabel } from './layout'
 
 const node = (key, tier, extra = {}) => ({ key, tier, kind: key.startsWith('service') ? 'service' : 'ci', id: 1, reference: key.toUpperCase(), title: key, distance: 0, ...extra })
 
@@ -73,5 +73,18 @@ describe('cartographie — simulation d’une panne (CAR-12)', () => {
     expect([...nodes].sort()).toEqual(['app', 'autre', 'service:1'])   // « autre » dépend de la VM
     expect([...edges].sort()).toEqual([0, 2, 3])
     expect(touchedBy(map, 'service:1').nodes.size).toBe(0)
+  })
+})
+
+describe('cartographie — points d’attache des arêtes (CAR-10)', () => {
+  it('relie deux lignes voisines par le haut et le bas, et fait passer par le côté une arête qui saute une ligne', () => {
+    const nodes = [node('service:1', 2), node('app', 1), node('vm', 0), node('host', 0)]
+    const edges = [{ source: 'app', target: 'service:1', relation: 'Supporte' }, { source: 'vm', target: 'app', relation: 'Héberge' },
+      { source: 'host', target: 'vm', relation: 'Héberge' }, { source: 'host', target: 'service:1', relation: 'Supporte' }]
+    const { positions } = layout(nodes, edges)
+    expect(handlesFor(positions.app, positions['service:1'])).toEqual({ source: 's-top', target: 't-bottom' })
+    expect(handlesFor(positions['service:1'], positions.app)).toEqual({ source: 's-bottom', target: 't-top' })
+    expect(handlesFor(positions.host, positions['service:1'])).toEqual({ source: 's-right', target: 't-right' })
+    expect(handlesFor({ x: 0, y: 10 }, { x: 300, y: 10 })).toEqual({ source: 's-bottom', target: 't-bottom' })
   })
 })

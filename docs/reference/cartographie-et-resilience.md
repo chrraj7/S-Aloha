@@ -71,6 +71,15 @@ des relations se calculent l'ordre de reconstruction (CAR-16) et la durée estim
 (CAR-18). Toute dépendance est **nécessaire** : la redondance (un groupe qui tient tant que *k*
 de ses *n* membres tiennent) n'est pas modélisée dans ce chantier (ADR-0031).
 
+La carte du service Messagerie des données de démonstration, la panne de sa baie de stockage simulée, avec les écarts de
+continuité au-dessus ; son plan de reconstruction ; les composants critiques.
+
+![Carte d'un service en trois tiers, panne simulée](../screenshots/31-cartographie-service.png)
+
+![Plan de reconstruction d'un service, en vagues, avec la durée estimée](../screenshots/32-plan-de-reconstruction.png)
+
+![Configuration › Résilience : composants critiques](../screenshots/33-resilience.png)
+
 ## 3. Règles
 
 ### 3.1. Modèle et carte
@@ -86,7 +95,7 @@ de ses *n* membres tiennent) n'est pas modélisée dans ce chantier (ADR-0031).
 | CAR-07 | **Carte de la CMDB** : les CI non retirés des périmètres de l'utilisateur et leurs relations, filtrés par périmètre, environnement, tier, type, criticité ou service. Au-delà de 500 nœuds, la page demande un filtre au lieu de dessiner | ✅ (2026-12-09 : `GET /api/configuration-items/map`, Configuration › Cartographie) | 3 |
 | CAR-08 | **Périmètres** : un nœud d'un périmètre que l'utilisateur ne voit pas figure comme « CI d'un autre périmètre », sans référence, titre ni lien ([PER-08](perimetres.md)) ; la carte se poursuit au-delà de lui, et il compte dans les calculs (CAR-09, CAR-13, CAR-14, CAR-16, CAR-18). Les services, référentiel partagé, sont visibles de tous ([PER-05](perimetres.md)) | ✅ (2026-12-09) | 3 |
 | CAR-09 | **Service dégradé, de proche en proche** : [CFG-18](processus/gestion-de-la-configuration.md#5-règles-de-gestion) s'étend à la carte du service. Un service En service est dégradé dès qu'un CI de sa carte (CAR-05) est Hors service, et non plus seulement un CI qui lui est relié directement ; la fiche du service nomme le CI et le chemin qui le relie au service | ✅ (2026-12-09) | 3 |
-| CAR-10 | **Dessin** : par React Flow (`@xyflow/react`, [ADR-0031](../decisions/adr-0031-cartographie-et-resilience.md)), sur des pages chargées à part (le reste de l'interface ne charge pas la bibliothèque). Les trois tiers de CAR-01, en bandes horizontales ; un nœud montre le type, la référence, le titre, le statut et la criticité ; une arête montre la relation, avec une flèche dans le sens de la propagation d'une panne. Positions calculées par couche ; déplacer un nœud ne s'enregistre pas. Zoom, déplacement, mini-carte, recherche d'un nœud, filtres ; un clic ouvre la fiche. Couleurs tirées des jetons du thème, clair et sombre ([ADR-0005](../decisions/adr-0005-langage-visuel-a-jetons-en-css-natif.md)) | ✅ (2026-12-09 ; dans un tier, ce dont un nœud du même tier dépend se place sur une ligne en dessous de lui) | 3 |
+| CAR-10 | **Dessin** : par React Flow (`@xyflow/react`, [ADR-0031](../decisions/adr-0031-cartographie-et-resilience.md)), sur des pages chargées à part (le reste de l'interface ne charge pas la bibliothèque). Les trois tiers de CAR-01, en bandes horizontales ; un nœud montre le type, la référence, le titre, le statut et la criticité ; une arête montre la relation, avec une flèche dans le sens de la propagation d'une panne. Positions calculées par couche ; déplacer un nœud ne s'enregistre pas. Zoom, déplacement, mini-carte, recherche d'un nœud, filtres ; un clic ouvre la fiche. Couleurs tirées des jetons du thème, clair et sombre ([ADR-0005](../decisions/adr-0005-langage-visuel-a-jetons-en-css-natif.md)) | ✅ (2026-12-09 ; dans un tier, ce dont un nœud du même tier dépend se place sur une ligne en dessous de lui ; une arête qui saute une ligne passe en équerre à droite de la colonne) | 3 |
 | CAR-11 | **Vue en tableau** : chaque carte a sa vue en tableau, au même contenu (tier, CI, relation, CI relié, distance), lisible au clavier et au lecteur d'écran, exportable en CSV | ✅ (2026-12-09) | 3 |
 
 ### 3.2. Résilience

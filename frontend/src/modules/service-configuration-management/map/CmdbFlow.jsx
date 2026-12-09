@@ -4,7 +4,7 @@ import React, { useEffect, useMemo } from 'react'
 import { ReactFlow, ReactFlowProvider, Background, Controls, MiniMap, Handle, Position, MarkerType, useReactFlow } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import './map.css'
-import { layout, propagation, NODE_WIDTH, NODE_HEIGHT } from './layout'
+import { layout, propagation, handlesFor, NODE_WIDTH, NODE_HEIGHT } from './layout'
 
 // Libellés d'accessibilité de React Flow, en français.
 const ARIA = {
@@ -21,9 +21,10 @@ const ARIA = {
   'handle.ariaLabel': 'Point d’attache',
 }
 
-const handles = ['top', 'bottom'].flatMap(side => [
-  <Handle key={'s-' + side} id={'s-' + side} type="source" position={side === 'top' ? Position.Top : Position.Bottom} isConnectable={false} />,
-  <Handle key={'t-' + side} id={'t-' + side} type="target" position={side === 'top' ? Position.Top : Position.Bottom} isConnectable={false} />,
+const SIDES = { top: Position.Top, bottom: Position.Bottom, right: Position.Right }
+const handles = Object.entries(SIDES).flatMap(([side, position]) => [
+  <Handle key={'s-' + side} id={'s-' + side} type="source" position={position} isConnectable={false} />,
+  <Handle key={'t-' + side} id={'t-' + side} type="target" position={position} isConnectable={false} />,
 ])
 
 function CmdbNode({ data }) {
@@ -65,12 +66,13 @@ function Flow({ map, found, onOpen, failing, touched, incoherent, onSelect }) {
     const edges = map.edges.map((e, i) => {
       // CAR-10 : la flèche suit la propagation d'une panne, de ce qui tombe vers ce qui est touché.
       const { from, to } = propagation(e)
-      const up = positions[from].y > positions[to].y
-      const same = positions[from].y === positions[to].y
+      const attach = handlesFor(positions[from], positions[to])
       return {
         id: `e${i}`, source: from, target: to, label: e.relation,
         className: touched?.edges.has(i) ? 'is-touched' : undefined, animated: !!touched?.edges.has(i),
-        sourceHandle: same ? 's-bottom' : up ? 's-top' : 's-bottom', targetHandle: same ? 't-bottom' : up ? 't-bottom' : 't-top',
+        sourceHandle: attach.source, targetHandle: attach.target,
+        // Une arête qui saute une ligne passe en équerre à droite de la colonne, même quand ses deux nœuds sont alignés.
+        ...(attach.source === 's-right' ? { type: 'smoothstep', pathOptions: { offset: 28, borderRadius: 10 } } : {}),
         markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
         ariaLabel: `${e.relation} ; une panne de ${name(from)} touche ${name(to)}`,
       }

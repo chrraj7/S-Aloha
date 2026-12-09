@@ -127,16 +127,13 @@ reconstruction d'un service, relances des tests de restauration. Mise en avant d
   avec ses notes et ses réserves, images `v1.0.0` et `latest` publiques (tirage anonyme
   vérifié), aperçu social du dépôt remplacé par l'image de partage refaite le même jour. Le
   lancement (C7) se fait sur la v1.1.0 (section 8).
-- **Captures** (vérifié le 2026-12-07 : aucune refaite depuis le 2026-12-01, prises sur
-  l'AMD avec `main` 7dc5fec) — à refaire sur l'environnement d'essai, à la demande du
-  mainteneur ([protocole § 2](protocole-documentation.md#2-mettre-à-jour-la-référence)) :
-  console (02 : compteurs et tuiles revus, #487 à #496, #509, #521), registre des problèmes
-  (03, #487), actions correctives (07, #487), reporting (08, #494), synthèse NIS 2 (18 :
-  règle de maturité, #507), fiches d'un CI (20, 21, #489), inventaire (22, #493), découverte du
-  réseau (25 : section des agents d'inventaire, #509) ; et une capture nouvelle
-  d'Administration › Organisation (F16, la pile de démonstration sans nom ni logo ou avec une
-  organisation fictive, à décider). Inchangées : la connexion (01, sans réglage de
-  l'organisation) et la panne probable (27) : l'image de partage n'est pas à refaire.
+- **Captures** : refaites le 2026-12-09 sur la pile de démonstration **locale** (`docker-compose.demo.yml`, données du
+  mode démonstration, historique de 30 jours), l'AMD étant alors indisponible : console (02), registre des problèmes
+  (03), actions correctives (07), reporting (08, 30 jours), synthèse NIS 2 (18), fiches d'un CI (20, 21), inventaire
+  (22), découverte du réseau (25) ; nouvelles : Administration › Organisation (30, sans réglage, comme la pile de
+  démonstration), et pour la cartographie (F19) la carte d'un service avec une panne simulée (31), son plan de
+  reconstruction (32) et les composants critiques (33). Inchangées : la connexion (01) et la panne probable (27) ;
+  l'image de partage n'est pas à refaire.
 - **Outillage** : [#497](https://github.com/chrraj7/S-Aloha/pull/497) (Garde-fous juge une PR avec le script de sa base) et le
   correctif de [#485](https://github.com/chrraj7/S-Aloha/issues/485) ([#499](https://github.com/chrraj7/S-Aloha/pull/499)) sont fusionnés le 2026-12-05. Le 2026-12-07, première
   contribution venue d'un fork fusionnée ([#508](https://github.com/chrraj7/S-Aloha/pull/508)) : une politique Actions du dépôt
@@ -561,7 +558,7 @@ Décisions du mainteneur (2026-12-09), sur la revue de la proposition :
 | 2. Interface de la carte ✅ (2026-12-09) | Pages de cartographie par React Flow, chargées à part ; vue en tableau ; onglets « Cartographie » et « Reconstruction » des fiches ; saisie des données de continuité | CAR-10, CAR-11, CAR-15 ✅ ; CAR-17 côté interface |
 | 3. Résilience ✅ (2026-12-09) | Simulation d'une panne, cohérence de la continuité, composants critiques ; ordre de reconstruction en vagues, durée estimée et chemin critique, export ; relances des tests de restauration | CAR-12 à CAR-14, CAR-16 à CAR-18 ✅ |
 | 4. NIS 2 et pilotage | Preuve calculée de la résilience, indicateurs du reporting de la configuration, outil MCP `service_map` | CAR-19 à CAR-21 |
-| 5. Captures et mise en avant | Captures de la carte (à la demande du mainteneur) ; **mise en avant décidée le 2026-12-09** : la cartographie et la résilience, pilier de S-Aloha pour NIS 2, rejoignent les fonctionnalités mises en tête des présentations (README, produit, soutenir), à la livraison | — |
+| 5. Captures et mise en avant | Captures de la carte : ✅ le 2026-12-09 (31 à 33, pile de démonstration locale) ; **mise en avant décidée le 2026-12-09** : la cartographie et la résilience, pilier de S-Aloha pour NIS 2, rejoignent les fonctionnalités mises en tête des présentations (README, produit, soutenir), à la livraison | — |
 
 #### Règles du chantier
 

@@ -50,6 +50,8 @@ Que chacun reconnaisse l'outil de son organisation, et que « aujourd'hui », «
 | Page de connexion | Logo et nom de l'organisation, « avec S-Aloha », message, contact du support ; le panneau de marque et les quatre blocs restent | ✅ |
 | Champs « date et heure » | Le fuseau à côté du champ (« heure de Paris ») | ✅ |
 
+![Administration › Organisation, sans réglage, comme la pile de démonstration](../screenshots/30-administration-organisation.png)
+
 ## 4. API
 
 | Route | Policy | Rôle |
