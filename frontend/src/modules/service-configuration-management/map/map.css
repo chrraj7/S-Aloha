@@ -56,3 +56,10 @@
 .cmdb-flow .react-flow__minimap .mini-down { fill: var(--accent-red); }
 .cmdb-flow .react-flow__minimap .mini-hidden { fill: var(--border-strong); }
 .cmdb-flow .react-flow__minimap .mini-band { fill: transparent; }
+/* CAR-12 : simulation d'une panne ; CAR-13 : écart de continuité. */
+.cmdb-node.is-failing { outline: 3px solid var(--accent-red); outline-offset: 2px; }
+.cmdb-node.is-touched { background: var(--accent-amber-soft); border-color: var(--accent-amber); }
+.cmdb-node.is-incoherent::after { content: '⚠'; position: absolute; top: 4px; right: 8px; color: var(--accent-amber); font-size: var(--fs-sm); }
+.cmdb-node { position: relative; }
+.cmdb-flow .react-flow__edge.is-touched path { stroke: var(--accent-red); stroke-width: 2; }
+.cmdb-flow .react-flow__minimap .mini-touched { fill: var(--accent-amber); }

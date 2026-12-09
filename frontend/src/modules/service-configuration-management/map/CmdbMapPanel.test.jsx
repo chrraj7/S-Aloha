@@ -52,3 +52,19 @@ it('CAR-07 : au-delà de 500 éléments, demande un filtre au lieu de dessiner',
   expect(await screen.findByText(/La carte compte 812 éléments/)).toBeTruthy()
   expect(screen.queryByRole('list', { name: 'Carte de la CMDB' })).toBeNull()
 })
+
+it('CAR-12 : simule la panne d’un élément sans rien modifier, et dit ce qu’elle touche', async () => {
+  show()
+  fireEvent.change(await screen.findByLabelText('Simuler la panne d’un élément'), { target: { value: 'ci:7' } })
+  const notice = screen.getByText(/Si/, { selector: 'div.notice' })
+  expect(notice.textContent).toContain('Si CI-2026-0007 Portail sinistre tombe : 1 élément touché, dont le service Gestion des sinistres.')
+  expect(notice.textContent).toContain('rien n’est modifié ni notifié')
+  fireEvent.click(screen.getByRole('button', { name: 'Arrêter la simulation' }))
+  expect(screen.queryByText(/Simulation seulement/)).toBeNull()
+})
+
+it('CAR-13 : affiche les écarts de continuité du service', async () => {
+  show({ ...map, truncated: false, coherence: [{ kind: 'rto', key: 'ci:7', message: 'CI-2026-0007 Portail sinistre : RTO de 8 h, au-delà du RTO cible du service (4 h).' }] })
+  expect(await screen.findByText('Continuité du service : 1 écart')).toBeTruthy()
+  expect(screen.getByText(/RTO de 8 h, au-delà du RTO cible/)).toBeTruthy()
+})

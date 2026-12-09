@@ -18,7 +18,7 @@
 
 ## Prochaine séance
 
-*Mise à jour le 2026-12-09.* État : **497 règles ✅, 10 🔜** : la cartographie de la CMDB et résilience, 9 (21 règles du lot 3 spécifiées le 2026-12-09, [§ F19](#cartographie-de-la-cmdb-et-résilience-f19) ; le modèle et l'API, CAR-01 à CAR-09, puis la carte, CAR-10, CAR-11 et CAR-15, faits le même jour) ; la rédaction assistée, 1 (lot 3, spécifiée le 2026-12-07, [§ F17](#rédaction-assistée-f17) ; son code a commencé le 2026-12-08 sans attendre le lancement, décision du mainteneur du 2026-12-07 : l'API, le conteneur, l'interface et la mesure ; reste le calibrage, RED-12) ; l'organisation (lot 3, [§ F16](#organisation-f16)) est spécifiée et faite le même jour : l'heure côté API, puis côté interface, puis l'identité ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
+*Mise à jour le 2026-12-09.* État : **503 règles ✅, 4 🔜** : la cartographie de la CMDB et résilience, 3 (21 règles du lot 3 spécifiées le 2026-12-09, [§ F19](#cartographie-de-la-cmdb-et-résilience-f19) ; le modèle et l'API, CAR-01 à CAR-09, puis la carte, CAR-10, CAR-11 et CAR-15, puis la résilience, CAR-12 à CAR-14 et CAR-16 à CAR-18, faits le même jour) ; la rédaction assistée, 1 (lot 3, spécifiée le 2026-12-07, [§ F17](#rédaction-assistée-f17) ; son code a commencé le 2026-12-08 sans attendre le lancement, décision du mainteneur du 2026-12-07 : l'API, le conteneur, l'interface et la mesure ; reste le calibrage, RED-12) ; l'organisation (lot 3, [§ F16](#organisation-f16)) est spécifiée et faite le même jour : l'heure côté API, puis côté interface, puis l'identité ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
 close : l'API de l'agent (CFG-58 à CFG-62) le 2026-12-05 (#509), la preuve NIS 2 de la découverte (NIS-25) le 2026-12-07 (#510),
 l'exécutable de l'agent (CFG-63) et sa distribution avec chaque release (CFG-64) le même jour ([agent d'inventaire](reference/agent-d-inventaire.md)). Le référentiel NIS 2 configurable (NIS-26 à NIS-28),
 décidé le 2026-12-05 à la place de F12 (dont les 15 règles sont retirées), est fait le même
@@ -96,7 +96,9 @@ calculent l'ordre et la durée de reconstruction d'un service ; une preuve calcu
 Proposée par le mainteneur le 2026-12-09, spécifiée le même jour ; le modèle et l'API (étape 1) sont faits le même
 jour : type Données, cibles de continuité des services, cartes, dégradation de proche en proche, fiche de
 reconstruction et tests de restauration côté API ; puis la carte (étape 2) : React Flow, vue en tableau,
-onglets « Cartographie » d'un service et « Reconstruction » d'un CI.
+onglets « Cartographie » d'un service et « Reconstruction » d'un CI ; puis la résilience (étape 3) :
+simulation d'une panne, cohérence de la continuité, composants critiques, ordre et durée de
+reconstruction d'un service, relances des tests de restauration. Mise en avant décidée le même jour.
 
 **À arbitrer avant de commencer** :
 
@@ -557,9 +559,9 @@ Décisions du mainteneur (2026-12-09), sur la revue de la proposition :
 | 0 | Spécification (cette décision) | — |
 | 1. Modèle et API ✅ (2026-12-09) | Type Données et ses relations, RTO et RPO cibles des services, fiche de reconstruction et tests de restauration (migration) ; cartes d'un service, d'un CI et de la CMDB, périmètres appliqués ; dégradation de proche en proche | CAR-01 à CAR-09 ✅ ; CAR-15, CAR-17 côté API |
 | 2. Interface de la carte ✅ (2026-12-09) | Pages de cartographie par React Flow, chargées à part ; vue en tableau ; onglets « Cartographie » et « Reconstruction » des fiches ; saisie des données de continuité | CAR-10, CAR-11, CAR-15 ✅ ; CAR-17 côté interface |
-| 3. Résilience | Simulation d'une panne, cohérence de la continuité, composants critiques ; ordre de reconstruction en vagues, durée estimée et chemin critique, export ; relances des tests de restauration | CAR-12 à CAR-14, CAR-16 à CAR-18 |
+| 3. Résilience ✅ (2026-12-09) | Simulation d'une panne, cohérence de la continuité, composants critiques ; ordre de reconstruction en vagues, durée estimée et chemin critique, export ; relances des tests de restauration | CAR-12 à CAR-14, CAR-16 à CAR-18 ✅ |
 | 4. NIS 2 et pilotage | Preuve calculée de la résilience, indicateurs du reporting de la configuration, outil MCP `service_map` | CAR-19 à CAR-21 |
-| 5. Captures et mise en avant | Captures de la carte (à la demande du mainteneur) ; mise en avant : à décider à la livraison | — |
+| 5. Captures et mise en avant | Captures de la carte (à la demande du mainteneur) ; **mise en avant décidée le 2026-12-09** : la cartographie et la résilience, pilier de S-Aloha pour NIS 2, rejoignent les fonctionnalités mises en tête des présentations (README, produit, soutenir), à la livraison | — |
 
 #### Règles du chantier
 
@@ -570,6 +572,14 @@ Décisions du mainteneur (2026-12-09), sur la revue de la proposition :
   l'API, sur des graphes construits pour l'occasion, cycles et périmètres compris.
 - La redondance (*k* membres sur *n*) n'est pas modélisée : toute dépendance est nécessaire ; à
   rouvrir avec un besoin réel.
+
+#### Suite décidée
+
+Décision du mainteneur du 2026-12-09 : après F19, deux compléments, à spécifier le moment venu.
+- **Suivi des exercices** : les exercices de reprise et de crise de l'organisation, leur
+  programme et leurs résultats (thématique NIS 2 « Exercices, tests et entraînements »).
+- **Pilotage de la capacité de reconstruction** de l'organisation : vue d'ensemble et évolution
+  dans le temps.
 
 ### Sortie du MVP
 

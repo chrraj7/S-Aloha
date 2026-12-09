@@ -368,6 +368,19 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         return Ok(await CmdbMap.OfCmdbAsync(Db, scope, new CmdbMapFilter(perimeter, environment, tier, type, criticality, service)));
     }
 
+    /// <summary>CAR-14 : composants critiques des périmètres de l'utilisateur.</summary>
+    [HttpGet("critical")]
+    public async Task<IActionResult> Critical() => Ok(await Resilience.CriticalAsync(Db, await ScopeAsync(), Clock.Today));
+
+    /// <summary>CAR-17 : CI de la carte d'un service, de mes périmètres, sans test de restauration réussi depuis 12 mois.</summary>
+    [HttpGet("restoration-due")]
+    public async Task<IActionResult> RestorationDue()
+    {
+        var scope = await ScopeAsync();
+        return Ok((await Resilience.DueAsync(Db, Clock.Today)).Where(c => scope.Sees(c.PerimeterId))
+            .Select(c => new { c.Id, c.Reference, c.Title, c.LastSuccess }));
+    }
+
     /// <summary>
     /// CAR-15 : fiche de reconstruction d'un CI, avec sa procédure (un article de connaissance), ses derniers tests de
     /// restauration (CAR-17) et son état : complète quand la durée, la procédure et un test réussi depuis moins de 12 mois

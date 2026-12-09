@@ -1,0 +1,171 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+
+namespace SAloha.Api.Tests;
+
+/// <summary>
+/// Cartographie et résilience, étape 3 (F19) : cohérence de la continuité (CAR-13), composants critiques (CAR-14), ordre de
+/// reconstruction (CAR-16), tests de restauration à refaire (CAR-17), durée estimée par le chemin critique (CAR-18).
+/// </summary>
+[Collection("api")]
+public class ResilienceTests(ApiFixture api)
+{
+    private static async Task<JsonElement> Json(HttpResponseMessage res)
+    {
+        var body = await res.Content.ReadAsStringAsync();
+        Assert.True(res.IsSuccessStatusCode, $"HTTP {(int)res.StatusCode} : {body}");
+        return JsonDocument.Parse(body).RootElement;
+    }
+
+    private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
+    private static string Ref(JsonElement e) => e.GetProperty("reference").GetString()!;
+
+    private static object Ci(string title, string type, string tag, int? rto = null, int? rpo = null, string criticality = "Majeure", string status = "En service") => new
+    {
+        title = $"{title}-{tag}", ciType = type, environment = "Production", status,
+        ownerType = "User", ownerId = $"owner.{tag}", ownerDisplayName = "Propriétaire",
+        appCode = type == "Application" ? $"R-{tag}-{title}".ToUpperInvariant() : null,
+        businessUnit = type == "Application" ? "Sinistres" : null,
+        businessOwnerType = type == "Application" ? "User" : null, businessOwnerId = type == "Application" ? $"metier.{tag}" : null,
+        technicalOwnerType = type == "Application" ? "User" : null, technicalOwnerId = type == "Application" ? $"dsi.{tag}" : null,
+        criticality = type == "Application" ? criticality : null,
+        rtoHours = rto, rpoHours = rpo,
+    };
+
+    private async Task<JsonElement> Create(HttpClient c, string title, string type, string tag, int? rto = null, int? rpo = null, string criticality = "Majeure") =>
+        await Json(await c.PostAsJsonAsync("/api/configuration-items", Ci(title, type, tag, rto, rpo, criticality)));
+
+    private static async Task Relate(HttpClient c, JsonElement source, string type, JsonElement target) =>
+        await Json(await c.PostAsJsonAsync($"/api/configuration-items/{Id(source)}/relations", new { type, targetReference = Ref(target) }));
+
+    private static async Task Rebuild(HttpClient c, JsonElement ci, decimal hours) =>
+        await Json(await c.PutAsJsonAsync($"/api/configuration-items/{Id(ci)}/reconstruction", new { rebuildHours = hours }));
+
+    /// <summary>Service (RTO 4 h, RPO 1 h) ← application (RTO 8 h) ; données (RPO 2 h) lues ; VM héberge l'application ; hôte héberge la VM.</summary>
+    private async Task<(HttpClient M, JsonElement Svc, JsonElement App, JsonElement Data, JsonElement Vm, JsonElement Host)> Setup(string tag, string criticality = "Élevée")
+    {
+        var m = api.Client("Manager", $"chef.{tag}");
+        var app = await Create(m, "portail", "Application", tag, rto: 8, rpo: 1);
+        var data = await Create(m, "base", "Données", tag, rto: 2, rpo: 2);
+        var vm = await Create(m, "vm", "Serveur", tag);
+        var host = await Create(m, "hote", "Serveur", tag);
+        await Relate(m, app, "Lit", data);
+        await Relate(m, vm, "Héberge", app);
+        await Relate(m, host, "Héberge", vm);
+        var svc = await Json(await m.PostAsJsonAsync("/api/services", new
+        {
+            title = $"Sinistres {tag}", status = "En service", criticality, serviceHours = "24/7",
+            ownerType = "User", ownerId = $"svc.{tag}", ownerDisplayName = "Responsable", rtoHours = 4, rpoHours = 1,
+        }));
+        await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(app), toReference = Ref(svc) }));
+        return (m, svc, app, data, vm, host);
+    }
+
+    [Fact]
+    public async Task CAR_16_CAR_18_ordre_en_vagues_et_duree_par_le_chemin_critique()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (m, svc, app, data, vm, host) = await Setup(tag);
+        var url = $"/api/services/{Id(svc)}/reconstruction";
+
+        // Sans durées : les vagues sont données, l'estimation est incomplète et nomme les CI sans durée.
+        var incomplete = await Json(await m.GetAsync(url));
+        Assert.Equal(JsonValueKind.Null, incomplete.GetProperty("estimatedHours").ValueKind);
+        Assert.Equal(4, incomplete.GetProperty("missingDurations").GetArrayLength());
+
+        // Hôte 2 h, VM 1 h, données 0,5 h, application 3 h : vagues {hôte, données}, {VM}, {application} ; 2 + 1 + 3 = 6 h.
+        await Rebuild(m, host, 2); await Rebuild(m, vm, 1); await Rebuild(m, data, 0.5m); await Rebuild(m, app, 3);
+        var plan = await Json(await m.GetAsync(url));
+        var waves = plan.GetProperty("waves").EnumerateArray()
+            .Select(w => w.GetProperty("items").EnumerateArray().Select(Ref).OrderBy(x => x).ToList()).ToList();
+        Assert.Equal(new[] { Ref(data), Ref(host) }.OrderBy(x => x), waves[0]);
+        Assert.Equal([Ref(vm)], waves[1]);
+        Assert.Equal([Ref(app)], waves[2]);
+        Assert.Equal(6m, plan.GetProperty("estimatedHours").GetDecimal());
+        Assert.Equal(new[] { $"ci:{Id(host)}", $"ci:{Id(vm)}", $"ci:{Id(app)}" }, plan.GetProperty("criticalPath").EnumerateArray().Select(x => x.GetString()));
+        Assert.True(plan.GetProperty("exceedsRto").GetBoolean());   // 6 h > RTO cible de 4 h
+
+        // Export CSV, ouvert par Excel : en-tête, une ligne par CI.
+        var csv = await m.GetAsync(url + "?format=csv");
+        Assert.Equal("text/csv", csv.Content.Headers.ContentType!.MediaType);
+        var text = Encoding.UTF8.GetString(await csv.Content.ReadAsByteArrayAsync()).TrimStart('﻿');
+        Assert.Contains("Durée estimée (heures);6", text);
+        Assert.Contains($"3;{Ref(app)};portail-{tag};Application;3;6;oui", text);
+
+        // Un cycle : signalé, aucun ordre.
+        await Relate(m, app, "Héberge", host);
+        var cycle = await Json(await m.GetAsync(url));
+        Assert.Equal(0, cycle.GetProperty("waves").GetArrayLength());
+        Assert.Contains($"{Ref(host)} hote-{tag}", cycle.GetProperty("cycle").EnumerateArray().Select(x => x.GetString()));
+    }
+
+    [Fact]
+    public async Task CAR_13_coherence_de_la_continuite_sur_la_carte_du_service()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (m, svc, app, data, vm, host) = await Setup(tag);
+        var map = await Json(await m.GetAsync($"/api/services/{Id(svc)}/map"));
+        var issues = map.GetProperty("coherence").EnumerateArray()
+            .Select(i => (i.GetProperty("kind").GetString(), i.GetProperty("key").GetString())).ToList();
+        Assert.Contains(("rto", $"ci:{Id(app)}"), issues);    // 8 h > 4 h
+        Assert.Contains(("rpo", $"ci:{Id(data)}"), issues);   // 2 h > 1 h
+        Assert.DoesNotContain(issues, i => i.Item2 == $"ci:{Id(vm)}");   // un serveur ne porte pas de RTO
+        Assert.DoesNotContain(issues, i => i.Item1 == "reconstruction");   // estimation incomplète : pas d'écart de durée
+
+        // La liste des services pour la page Résilience : celui-ci, avec ses écarts.
+        var continuity = await Json(await m.GetAsync("/api/services/continuity"));
+        var row = continuity.EnumerateArray().Single(r => Id(r) == Id(svc));
+        Assert.Equal(2, row.GetProperty("issues").GetArrayLength());
+        Assert.Equal(4, row.GetProperty("components").GetInt32());
+    }
+
+    [Fact]
+    public async Task CAR_14_composants_critiques()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (m, svc, app, data, vm, host) = await Setup(tag);
+        var lonely = await Create(m, "isole", "Serveur", tag);
+        var critical = await Json(await m.GetAsync("/api/configuration-items/critical"));
+        var mine = critical.EnumerateArray().Where(c => Ref(c).Length > 0 && new[] { Id(app), Id(data), Id(vm), Id(host), Id(lonely) }.Contains(Id(c))).ToList();
+        Assert.Equal(new[] { app, data, vm, host }.Select(Ref).OrderBy(x => x), mine.Select(Ref).OrderBy(x => x));
+        var hostRow = mine.Single(c => Id(c) == Id(host));
+        Assert.Equal((1, "Élevée", 4), (hostRow.GetProperty("services").GetInt32(), hostRow.GetProperty("highestCriticality").GetString(),
+            hostRow.GetProperty("shortestRtoHours").GetInt32()));
+        Assert.False(hostRow.GetProperty("complete").GetBoolean());
+
+        // Un service de criticité Moyenne ne rend pas ses composants critiques ; une application Vitale, si.
+        var tag2 = Guid.NewGuid().ToString("N")[..6];
+        var (m2, _, app2, _, vm2, _) = await Setup(tag2, "Moyenne");
+        var ids = (await Json(await m2.GetAsync("/api/configuration-items/critical"))).EnumerateArray().Select(Id).ToHashSet();
+        Assert.DoesNotContain(Id(vm2), ids);
+        var vital = await Create(m2, "paie", "Application", tag2, criticality: "Vitale");
+        await Relate(m2, vm2, "Héberge", vital);
+        var after = (await Json(await m2.GetAsync("/api/configuration-items/critical"))).EnumerateArray().ToList();
+        Assert.Equal("Vitale", after.Single(c => Id(c) == Id(vm2)).GetProperty("highestCriticality").GetString());
+    }
+
+    [Fact]
+    public async Task CAR_17_tests_de_restauration_a_refaire_dans_la_console()
+    {
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (m, svc, app, data, vm, host) = await Setup(tag);
+        var tests = $"/api/configuration-items/{Id(vm)}/restoration-tests";
+        await Json(await m.PostAsJsonAsync(tests, new { testedOn = DateTime.UtcNow.Date.AddMonths(-13), result = "Réussi" }));
+        await Json(await m.PostAsJsonAsync($"/api/configuration-items/{Id(host)}/restoration-tests", new { testedOn = DateTime.UtcNow.Date.AddDays(-3), result = "Réussi" }));
+
+        var due = (await Json(await m.GetAsync("/api/configuration-items/restoration-due"))).EnumerateArray().Select(Ref).ToList();
+        Assert.Contains(Ref(vm), due);        // test réussi de plus de 12 mois
+        Assert.Contains(Ref(app), due);       // jamais testé
+        Assert.DoesNotContain(Ref(host), due);
+
+        // Le propriétaire les voit dans Mon travail ; le gestionnaire, dans Relances.
+        var owner = await Json(await api.Client("User", $"owner.{tag}").GetAsync("/api/console"));
+        Assert.Contains(owner.GetProperty("myRestorationTestsDue").EnumerateArray(), i => Ref(i) == Ref(vm));
+        var manager = await Json(await m.GetAsync("/api/console"));
+        var relances = manager.GetProperty("management").GetProperty("restorationTestsDue").EnumerateArray().ToList();
+        Assert.Contains(relances, i => Ref(i) == Ref(app) && i.GetProperty("status").GetString() == "Jamais testé");
+    }
+}

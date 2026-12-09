@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Data;
@@ -113,7 +116,72 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
     {
         var service = await Db.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
         if (service is null || !await VisibleAsync(service)) return NotFound();
-        return Ok(await ServiceConfigurationManagement.CmdbMap.OfServiceAsync(Db, await ScopeAsync(), id));
+        var scope = await ScopeAsync();
+        var map = await ServiceConfigurationManagement.CmdbMap.OfServiceAsync(Db, scope, id);
+        // CAR-13 : les écarts de continuité du service, signalés sur sa carte.
+        return Ok(map with { Coherence = await ServiceConfigurationManagement.Resilience.CoherenceAsync(Db, scope, id, Clock.Today) });
+    }
+
+    /// <summary>
+    /// CAR-16, CAR-18 : ordre de reconstruction du service en vagues, durée estimée par le chemin critique, CI sans durée,
+    /// cycle éventuel ; <c>?format=csv</c> : le plan à imprimer ou à joindre au plan de reprise (vague, CI, durée,
+    /// procédure, site de secours), ouvert tel quel par Excel.
+    /// </summary>
+    [HttpGet("{id:int}/reconstruction")]
+    public async Task<IActionResult> Reconstruction(int id, [FromQuery] string? format)
+    {
+        var service = await Db.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
+        if (service is null || !await VisibleAsync(service)) return NotFound();
+        var plan = await ServiceConfigurationManagement.Resilience.PlanAsync(Db, await ScopeAsync(), id, Clock.Today);
+        if (format != "csv") return Ok(plan);
+        // OWASP « CSV Injection » : un texte qui commence par = + - @ reste du texte (comme l'export du journal, ADM-31).
+        static string Cell(string? v)
+        {
+            if (v is null) return "";
+            if (v.Length > 0 && "=+-@\t\r".Contains(v[0]) && !Regex.IsMatch(v, @"^[+-]?\d+([.,]\d+)?$")) v = "'" + v;
+            return v.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? $"\"{v.Replace("\"", "\"\"")}\"" : v;
+        }
+        var csv = new StringBuilder($"Plan de reconstruction : {Cell(service.Reference)} {Cell(service.Title)}\r\n");
+        if (plan.Cycle.Count > 0) csv.Append($"Cycle de dépendances, aucun ordre : {Cell(string.Join(", ", plan.Cycle))}\r\n");
+        csv.Append("Durée estimée (heures);").Append(plan.EstimatedHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "incomplète")
+            .Append(";RTO cible (heures);").Append(plan.RtoHours?.ToString(CultureInfo.InvariantCulture) ?? "").Append("\r\n\r\n");
+        csv.Append("Vague;Référence;CI;Type;Durée (heures);Fin au plus tôt (heures);Chemin critique;Procédure;Site de secours\r\n");
+        foreach (var w in plan.Waves)
+            foreach (var c in w.Items)
+                csv.Append(string.Join(';', new[]
+                {
+                    w.Number.ToString(CultureInfo.InvariantCulture), Cell(c.Reference), Cell(c.Title), Cell(c.CiType),
+                    c.RebuildHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "",
+                    c.EarliestFinish?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "", c.Critical ? "oui" : "",
+                    Cell(c.Procedure is null ? "" : c.Procedure.Hidden ? c.Procedure.Title : $"{c.Procedure.Reference} {c.Procedure.Title}"),
+                    Cell(c.RecoverySite),
+                })).Append("\r\n");
+        return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(),
+            "text/csv; charset=utf-8", $"s-aloha-reconstruction-{service.Reference}.csv");
+    }
+
+    /// <summary>
+    /// CAR-13, CAR-18 : la continuité des services En service — durée estimée de reconstruction, RTO et RPO cibles, écarts ;
+    /// ceux qui ont un écart d'abord (Configuration › Résilience).
+    /// </summary>
+    [HttpGet("continuity")]
+    public async Task<IActionResult> Continuity()
+    {
+        var scope = await ScopeAsync();
+        var services = await Db.Services.AsNoTracking().Where(s => s.Status == "En service").OrderBy(s => s.Title).ToListAsync();
+        var rows = new List<object>();
+        var withIssues = new List<(int Issues, string Title, object Row)>();
+        foreach (var s in services)
+        {
+            var plan = await ServiceConfigurationManagement.Resilience.PlanAsync(Db, scope, s.Id, Clock.Today);
+            var issues = await ServiceConfigurationManagement.Resilience.CoherenceAsync(Db, scope, s.Id, Clock.Today, plan);
+            withIssues.Add((issues.Count, s.Title, new
+            {
+                s.Id, s.Reference, s.Title, s.Criticality, s.RtoHours, s.RpoHours, plan.EstimatedHours, Components = plan.Count,
+                MissingDurations = plan.MissingDurations.Count, Cycle = plan.Cycle.Count > 0, plan.ExceedsRto, Issues = issues,
+            }));
+        }
+        return Ok(withIssues.OrderByDescending(x => x.Issues > 0).ThenBy(x => x.Title).Select(x => x.Row));
     }
 }
 

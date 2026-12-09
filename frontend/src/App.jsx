@@ -33,6 +33,7 @@ import ConfigurationItems from './modules/service-configuration-management/pages
 import ConfigurationItemDetail from './modules/service-configuration-management/pages/ConfigurationItemDetail'
 import Inventory from './modules/service-configuration-management/pages/Inventory'
 import Cartography from './modules/service-configuration-management/pages/Cartography'
+import Resilience from './modules/service-configuration-management/pages/Resilience'
 import Staging from './modules/service-configuration-management/pages/Staging'
 import StagingAsset from './modules/service-configuration-management/pages/StagingAsset'
 import DiscoverySettings from './modules/service-configuration-management/pages/DiscoverySettings'
@@ -111,6 +112,7 @@ export default function App() {
         <Route path="configuration" element={<ConfigurationItems />} />
         <Route path="configuration/inventory" element={<Inventory />} />
         <Route path="configuration/map" element={<Cartography />} />
+        <Route path="configuration/resilience" element={<Resilience />} />
         <Route path="configuration/staging" element={<Staging />} />
         <Route path="configuration/staging/:id" element={<StagingAsset />} />
         <Route path="configuration/assisted" element={<AssistedCmdb />} />

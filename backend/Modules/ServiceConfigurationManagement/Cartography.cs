@@ -79,7 +79,8 @@ public record MapEdge(string Source, string Target, string Relation);
 /// Une carte (CAR-05 à CAR-07). <c>Truncated</c> : bornée à <see cref="CmdbMap.MaxNodes"/> nœuds, <c>Omitted</c> en moins ;
 /// <c>TooMany</c> (carte de la CMDB seulement) : trop de nœuds pour dessiner, <c>Count</c> les donne, la page demande un filtre.
 /// </summary>
-public record CmdbMapView(IReadOnlyList<MapNode> Nodes, IReadOnlyList<MapEdge> Edges, bool Truncated, int Omitted, bool TooMany, int Count);
+public record CmdbMapView(IReadOnlyList<MapNode> Nodes, IReadOnlyList<MapEdge> Edges, bool Truncated, int Omitted, bool TooMany, int Count,
+    IReadOnlyList<ContinuityIssue>? Coherence = null);
 
 /// <summary>Filtres de la carte de la CMDB (CAR-07).</summary>
 public record CmdbMapFilter(int? Perimeter, string? Environment, int? Tier, string? Type, string? Criticality, int? Service);

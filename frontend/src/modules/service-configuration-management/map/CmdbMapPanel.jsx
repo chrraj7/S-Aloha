@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 import { downloadCsv } from '../../../core/pages/reporting/exportCsv'
-import { TIERS, tableRows, tierLabel, nodeName, nodeHref } from './layout'
+import { TIERS, tableRows, tierLabel, nodeName, nodeHref, touchedBy } from './layout'
 
 const CmdbFlow = lazy(() => import('./CmdbFlow'))
 
@@ -46,10 +46,11 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
   const [mode, setMode] = useState('carte')
   const [query, setQuery] = useState('')
   const [found, setFound] = useState(null)
+  const [failing, setFailing] = useState('')
 
   useEffect(() => {
     let live = true
-    setMap(null); setError(''); setFound(null)
+    setMap(null); setError(''); setFound(null); setFailing('')
     Promise.resolve().then(load).then(m => live && setMap(m)).catch(e => live && setError(e.message))
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -67,6 +68,12 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
     title: 'Cartographie de la CMDB', header: ['Tier', 'Élément', 'Relation', 'Élément relié', 'Distance'],
     rows: tableRows(map).map(r => [tierLabel(r.tier), nodeName(r.node), r.relation, nodeName(r.other), r.distance]),
   }])
+  // CAR-12 : la panne simulée d'un élément de la carte, sans rien modifier ni notifier.
+  const touched = useMemo(() => map && failing ? touchedBy(map, failing) : null, [map, failing])
+  const byKey = useMemo(() => new Map((map?.nodes ?? []).map(n => [n.key, n])), [map])
+  const touchedServices = touched ? [...touched.nodes].map(k => byKey.get(k)).filter(n => n?.kind === 'service') : []
+  // CAR-13 : écarts de continuité (carte d'un service), marqués sur leurs nœuds.
+  const incoherent = useMemo(() => new Set((map?.coherence ?? []).map(i => i.key).filter(Boolean)), [map])
   const counts = useMemo(() => map && TIERS.map(t => ({ ...t, count: map.nodes.filter(n => n.tier === t.tier).length })), [map])
 
   return (
@@ -76,6 +83,11 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
       {!map && !error && <Loading />}
       {map?.tooMany && <Notice tone="warn">La carte compte {map.count} éléments, au-delà des 500 qu’elle dessine : choisir un filtre.</Notice>}
       {map && !map.tooMany && <>
+        {map.coherence?.length > 0 && (
+          <div className="notice warn" role="status">
+            <b>Continuité du service : {map.coherence.length} écart{map.coherence.length > 1 ? 's' : ''}</b>
+            <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{map.coherence.map((i, k) => <li key={k}>{i.message}</li>)}</ul>
+          </div>)}
         {map.truncated && <Notice tone="warn">Carte tronquée aux 500 éléments les plus proches : {map.omitted} ne sont pas dessinés.</Notice>}
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0 12px' }}>
           <div role="group" aria-label="Affichage" className="segmented">
@@ -88,13 +100,26 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
             <button className="btn ghost small" type="submit">Chercher</button>
           </form>
           <button className="btn ghost small" onClick={exportCsv} disabled={map.nodes.length === 0}>Exporter (CSV / Excel)</button>
+          <select aria-label="Simuler la panne d’un élément" value={failing} onChange={e => setFailing(e.target.value)} style={{ maxWidth: 260 }}>
+            <option value="">Simuler une panne…</option>
+            {map.nodes.filter(n => !n.hidden).map(n => <option key={n.key} value={n.key}>{n.reference} {n.title}</option>)}
+          </select>
           <span className="muted small">{counts.map(c => `${c.label.split(' — ')[0]} : ${c.count}`).join(' · ')}</span>
         </div>
+        {touched && (
+          <div className="notice warn" role="status">
+            Si <b>{nodeName(byKey.get(failing))}</b> tombe : {touched.nodes.size === 0 ? 'rien d’autre sur cette carte n’est touché.'
+              : <>{touched.nodes.size} élément{touched.nodes.size > 1 ? 's' : ''} touché{touched.nodes.size > 1 ? 's' : ''}{touchedServices.length > 0
+                && <>, dont {touchedServices.length > 1 ? 'les services' : 'le service'} {touchedServices.map(s => s.title).join(', ')}</>}.</>}
+            {' '}Simulation seulement : rien n’est modifié ni notifié.{' '}
+            <button className="btn ghost small" onClick={() => setFailing('')}>Arrêter la simulation</button>
+          </div>)}
         {map.nodes.length === 0 ? <p className="muted">Aucun élément à cartographier.</p>
           : mode === 'tableau' ? <MapTable map={map} query={query} />
             : <Suspense fallback={<Loading />}>
-              <CmdbFlow map={map} found={found} onOpen={n => nodeHref(n) && navigate(nodeHref(n))} />
-              <p className="muted small" style={{ marginTop: 6 }}>Les flèches suivent la propagation d’une panne : de ce qui tombe vers ce qui est touché. Double-cliquer un élément ouvre sa fiche.</p>
+              <CmdbFlow map={map} found={found} onOpen={n => nodeHref(n) && navigate(nodeHref(n))}
+                failing={failing} touched={touched} incoherent={incoherent} onSelect={n => !n.hidden && failing && setFailing(n.key)} />
+              <p className="muted small" style={{ marginTop: 6 }}>Les flèches suivent la propagation d’une panne : de ce qui tombe vers ce qui est touché. Double-cliquer un élément ouvre sa fiche ; pendant une simulation, un clic simule sa panne.</p>
             </Suspense>}
       </>}
     </div>

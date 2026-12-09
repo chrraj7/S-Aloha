@@ -1,6 +1,7 @@
 # 🕸️ Cartographie de la CMDB et résilience
 
-> Chantier F19 (en cours : modèle, API et carte faits le 2026-12-09). La CMDB se lit aujourd'hui comme un inventaire : des registres et des
+> Chantier F19 (en cours : modèle, API, carte et résilience faits le 2026-12-09 ; restent la preuve NIS 2, les
+> indicateurs et l'outil MCP). La CMDB se lit aujourd'hui comme un inventaire : des registres et des
 > fiches. La cartographie la **dessine** en trois tiers : le métier (les services) en haut, puis
 > les applications et leurs données, puis l'infrastructure et les composants techniques. Elle sert la **résilience** de
 > l'organisation : savoir ce qu'une panne touche, ce qui est critique et dans quel ordre
@@ -92,18 +93,18 @@ de ses *n* membres tiennent) n'est pas modélisée dans ce chantier (ADR-0031).
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| CAR-12 | **Simulation « si ce composant tombe »** : choisir un nœud surligne ce qu'il touche (l'aval de CFG-04) et les services touchés, sans rien modifier ni notifier | 🔜 | 3 |
-| CAR-13 | **Cohérence de la continuité**, signalée sur la carte et la fiche du service, sans blocage : une application ou des données de sa carte dont le RTO dépasse le RTO cible du service ; des données dont le RPO dépasse son RPO cible ; une application ou des données sans RTO, dans la carte d'un service qui a un RTO cible ; une durée estimée de reconstruction (CAR-18) supérieure au RTO cible | 🔜 | 3 |
-| CAR-14 | **Composants critiques** : un CI est critique s'il touche (l'aval de CFG-04) au moins un service de criticité Élevée ou une application Vitale. La liste les classe par nombre de services touchés, criticité la plus haute et RTO cible le plus court, et dit si leur fiche de reconstruction est complète (CAR-15). Dans les périmètres de l'utilisateur | 🔜 | 3 |
+| CAR-12 | **Simulation « si ce composant tombe »** : choisir un nœud surligne ce qu'il touche (l'aval de CFG-04) et les services touchés, sans rien modifier ni notifier | ✅ (2026-12-09 : sur la carte affichée ; le choix se fait aussi au clavier, par une liste) | 3 |
+| CAR-13 | **Cohérence de la continuité**, signalée sur la carte et la fiche du service, sans blocage : une application ou des données de sa carte dont le RTO dépasse le RTO cible du service ; des données dont le RPO dépasse son RPO cible ; une application ou des données sans RTO, dans la carte d'un service qui a un RTO cible ; une durée estimée de reconstruction (CAR-18) supérieure au RTO cible | ✅ (2026-12-09 : dans la carte du service et Configuration › Résilience ; `GET /api/services/continuity`) | 3 |
+| CAR-14 | **Composants critiques** : un CI est critique s'il touche (l'aval de CFG-04) au moins un service de criticité Élevée ou une application Vitale. La liste les classe par nombre de services touchés, criticité la plus haute et RTO cible le plus court, et dit si leur fiche de reconstruction est complète (CAR-15). Dans les périmètres de l'utilisateur | ✅ (2026-12-09) | 3 |
 
 ### 3.3. Reconstruction
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
 | CAR-15 | **Fiche de reconstruction** d'un CI (onglet « Reconstruction ») : durée de reconstruction (heures, une décimale, positive), site de secours (texte 150), procédure (lien vers un article de connaissance, [KB](processus/gestion-des-connaissances.md)), automatisation (Aucune, Partielle, Complète) et son outil (texte 100), niveau de confiance (Faible, Moyen, Élevé). Modifiable par qui modifie le CI ; **complète** quand la durée, la procédure et un test de restauration réussi depuis moins de 12 mois (CAR-17) sont là | ✅ (2026-12-09 ; la procédure se désigne par la référence de l'article ; une procédure d'un autre périmètre déjà retenue est gardée) | 3 |
-| CAR-16 | **Ordre de reconstruction** d'un service : les CI de sa carte (CAR-05) rangés en **vagues**. Un CI vient après tout ce dont il dépend (CFG-05) ; la vague 1 n'a pas de prérequis. Un cycle de dépendances est signalé, avec les CI en cause, et l'ordre n'est pas donné. Imprimable et exportable en CSV (vague, CI, durée, procédure, site de secours) | 🔜 | 3 |
-| CAR-17 | **Tests de restauration** : le propriétaire du CI ou un Manager enregistre un test (date, résultat Réussi ou Échoué, commentaire), comme une vérification ([CFG-15](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) ; le dernier test s'affiche sur la fiche de reconstruction. Un CI de la carte d'un service, sans test réussi depuis **12 mois**, remonte en relance à son propriétaire (Mon travail) et aux gestionnaires du périmètre (Relances) | 🔜 (enregistrement et liste faits le 2026-12-09, onglet « Reconstruction » ; relances : étape 3) | 3 |
-| CAR-18 | **Durée estimée de reconstruction** d'un service : la plus longue chaîne de durées de l'ordre de reconstruction (CAR-16), les CI d'une même vague étant reconstruits en parallèle (chemin critique) ; la carte montre ce chemin. Un CI sans durée rend l'estimation **incomplète** : la fiche nomme ceux qui manquent, jamais une durée nulle | 🔜 | 3 |
+| CAR-16 | **Ordre de reconstruction** d'un service : les CI de sa carte (CAR-05) rangés en **vagues**. Un CI vient après tout ce dont il dépend (CFG-05) ; la vague 1 n'a pas de prérequis. Un cycle de dépendances est signalé, avec les CI en cause, et l'ordre n'est pas donné. Imprimable et exportable en CSV (vague, CI, durée, procédure, site de secours) | ✅ (2026-12-09 ; onglet « Reconstruction » du service) | 3 |
+| CAR-17 | **Tests de restauration** : le propriétaire du CI ou un Manager enregistre un test (date, résultat Réussi ou Échoué, commentaire), comme une vérification ([CFG-15](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) ; le dernier test s'affiche sur la fiche de reconstruction. Un CI de la carte d'un service, sans test réussi depuis **12 mois**, remonte en relance à son propriétaire (Mon travail) et aux gestionnaires du périmètre (Relances) | ✅ (2026-12-09 ; relances : Mon travail, Relances, Configuration › Résilience ; `GET /api/configuration-items/restoration-due`) | 3 |
+| CAR-18 | **Durée estimée de reconstruction** d'un service : la plus longue chaîne de durées de l'ordre de reconstruction (CAR-16), les CI d'une même vague étant reconstruits en parallèle (chemin critique) ; la carte montre ce chemin. Un CI sans durée rend l'estimation **incomplète** : la fiche nomme ceux qui manquent, jamais une durée nulle | ✅ (2026-12-09) | 3 |
 
 ### 3.4. NIS 2 et pilotage
 
@@ -118,10 +119,10 @@ de ses *n* membres tiennent) n'est pas modélisée dans ce chantier (ADR-0031).
 | Endroit | Contenu | Statut |
 |---|---|---|
 | Pratiques › Configuration › Cartographie (`/configuration/map`) | Carte de la CMDB en trois tiers (CAR-07) et ses filtres ; carte d'un CI (`?ci=`, CAR-06) ; recherche d'un élément ; bascule carte et tableau, export CSV (CAR-11) | ✅ |
-| Pratiques › Configuration › Résilience (`/configuration/resilience`) | Composants critiques (CAR-14), tests de restauration à refaire (CAR-17), services aux incohérences (CAR-13) | 🔜 |
-| Fiche d'un service | RTO et RPO cibles (✅), cohérence (CAR-13), dégradation et chemin (CAR-09, ✅) ; onglet « Cartographie » (CAR-05 ✅, simulation CAR-12) ; onglet « Reconstruction » : vagues, durée estimée et chemin critique, export (CAR-16, CAR-18) | 🔜 |
+| Pratiques › Configuration › Résilience (`/configuration/resilience`) | Composants critiques (CAR-14), tests de restauration à refaire (CAR-17), continuité des services : durée estimée et écarts (CAR-13, CAR-18) | ✅ |
+| Fiche d'un service | RTO et RPO cibles, dégradation et chemin (CAR-04, CAR-09) ; onglet « Cartographie » : carte, écarts de continuité (CAR-13), simulation d'une panne (CAR-12) ; onglet « Reconstruction » : vagues, durée estimée et chemin critique, export CSV, impression (CAR-16, CAR-18) | ✅ |
 | Fiche d'un CI | « Voir sur la carte » dans l'onglet « Relations et impact » (CAR-06) ; onglet « Reconstruction » : fiche et tests (CAR-15, CAR-17) ; type Données et ses relations (CAR-02, CAR-03) | ✅ |
-| Console | Tests de restauration à refaire : Mon travail (propriétaire), Relances (gestionnaires) (CAR-17) | 🔜 |
+| Console | Tests de restauration à refaire : Mon travail (propriétaire), Relances (gestionnaires) (CAR-17) | ✅ |
 | Évaluation NIS 2 | « Joindre l'état de la résilience » sur les exigences visées (CAR-19) | 🔜 |
 
 ## 5. API
@@ -135,6 +136,8 @@ de ses *n* membres tiennent) n'est pas modélisée dans ce chantier (ADR-0031).
 | `GET`, `PUT /api/configuration-items/{id}/reconstruction` | User ; écriture : droit de modifier le CI | Fiche de reconstruction (CAR-15) |
 | `POST /api/configuration-items/{id}/restoration-tests` | Propriétaire du CI ou Manager | Test de restauration (CAR-17) |
 | `GET /api/configuration-items/critical` | User | Composants critiques (CAR-14) |
+| `GET /api/configuration-items/restoration-due` | User | CI de mes périmètres sur la carte d'un service En service, sans test de restauration réussi depuis 12 mois (CAR-17) |
+| `GET /api/services/continuity` | User | Services En service : RTO et RPO cibles, durée estimée, écarts de continuité, ceux qui en ont d'abord (CAR-13, CAR-18) |
 | `POST /api/assessments/{id}/responses/{requirementId}/resilience-evidence` | User | Preuve calculée de la résilience (CAR-19) ; 400 hors des thématiques visées ou si l'évaluation est validée |
 
 ## 6. Scénarios d'acceptation
