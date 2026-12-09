@@ -25,6 +25,8 @@ public static class DraftingSources
     public const int FieldMax = 4000;
     /// <summary>Incidents majeurs, et enfants par incident, au plus dans une revue.</summary>
     public const int MaxMajors = 10, MaxChildrenRead = 20;
+    /// <summary>Champ du journal d'audit d'un enfant qui trace son rattachement (INC-16) : références de l'ancien et du nouveau parent.</summary>
+    public const string ParentField = "incident parent";
 
     public static string Cut(string? text, int max)
     {

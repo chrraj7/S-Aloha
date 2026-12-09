@@ -29,3 +29,13 @@ public interface IUserDirectory
     /// <summary>Le compte, ou null s'il n'existe pas ou n'est dans aucun groupe autorisé ; lève une exception si l'annuaire est injoignable.</summary>
     Task<DirectoryAccount?> FindAsync(string username);
 }
+
+/// <summary>
+/// RED-08, OPT-24 : les comptes de l'annuaire parmi des noms relevés dans un texte (forme <c>prenom.nom</c>), pour qu'un
+/// compte ne soit pas pris pour un nom d'hôte. Tout compte de l'annuaire compte, qu'il ait un rôle dans l'application ou non.
+/// </summary>
+public interface IAccountDirectory
+{
+    /// <summary>Les noms qui sont des comptes, dans la graphie reçue ; lève <see cref="DirectoryUnavailableException"/> si l'annuaire est injoignable.</summary>
+    Task<IReadOnlyList<string>> ExistingAsync(IReadOnlyCollection<string> names);
+}

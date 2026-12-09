@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -346,6 +347,9 @@ public class AssistedDraftingController(AppDbContext db, PerimeterAccess access)
 /// <summary>Compte rendu du conteneur : nouvel état, motif d'un échec, brouillons écartés par la validation.</summary>
 public record DraftingReport(string? Status, string? Reason, int? DiscardedSchema, int? DiscardedFacts);
 
+/// <summary>RED-08 : noms de forme <c>prenom.nom</c> relevés dans les sources, à vérifier dans l'annuaire.</summary>
+public record DraftingAccountsInput(List<string?>? Names);
+
 /// <summary>Un enregistrement lié, tel que le demandeur le voit.</summary>
 public record DraftingLinkView(string Type, int Id, string Reference, string Title, string Status);
 
@@ -358,9 +362,13 @@ public record DraftingLinkView(string Type, int Id, string Reference, string Tit
 [Route("internal/assisted-drafting/requests")]
 [Authorize(Policy = ContainerTokenHandler.Policy)]
 [InternalFeature(FeatureCatalog.AssistedDrafting)]
-public class InternalAssistedDraftingController(AppDbContext db, OrganisationClock clock) : ControllerBase
+public partial class InternalAssistedDraftingController(AppDbContext db, OrganisationClock clock) : ControllerBase
 {
     private static readonly string[] SourceTypes = ["incident", "problem"];
+    /// <summary>Noms soumis à l'annuaire par demande, au plus (RED-08).</summary>
+    public const int MaxAccountNames = 50;
+
+    [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9-]{0,40}\.[A-Za-z][A-Za-z0-9-]{0,40}$")] private static partial Regex AccountName();
 
     /// <summary>La demande ouverte, après expiration des demandes muettes ; sinon la réponse à rendre.</summary>
     private async Task<(AssistedDraftingRequest? Request, IActionResult? Refusal)> ActiveAsync(int id, bool tracked = false)
@@ -495,5 +503,31 @@ public class InternalAssistedDraftingController(AppDbContext db, OrganisationClo
         if (refusal is not null) return refusal;
         return Ok(await db.AuditEntries.AsNoTracking().Where(a => a.EntityType == type && a.EntityId == recordId)
             .OrderBy(a => a.At).ThenBy(a => a.Id).Select(a => AuditEntryView.From(a)).ToListAsync());
+    }
+
+    /// <summary>
+    /// RED-08, OPT-24 : parmi les noms de forme <c>prenom.nom</c> relevés dans les sources, ceux qui sont des comptes de
+    /// l'annuaire ; le conteneur les déclare comme comptes, jamais rétablis dans un article, au lieu de les prendre pour des
+    /// noms d'hôte. 50 noms au plus ; un nom d'une autre forme est ignoré ; annuaire injoignable : 503.
+    /// </summary>
+    [HttpPost("{id:int}/accounts")]
+    public async Task<IActionResult> Accounts(int id, DraftingAccountsInput input, [FromServices] IAccountDirectory directory,
+        [FromServices] ILogger<InternalAssistedDraftingController> logger)
+    {
+        var (_, refusal) = await ActiveAsync(id);
+        if (refusal is not null) return refusal;
+        var names = (input.Names ?? []).Select(n => n?.Trim() ?? "").Where(n => AccountName().IsMatch(n))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (names.Count > MaxAccountNames) return BadRequest(new { message = $"{MaxAccountNames} noms au plus par demande." });
+        if (names.Count == 0) return Ok(new { Accounts = Array.Empty<string>() });
+        try
+        {
+            return Ok(new { Accounts = await directory.ExistingAsync(names) });
+        }
+        catch (DirectoryUnavailableException ex)
+        {
+            logger.LogWarning("Demande de brouillon {Id} : comptes non vérifiés, {Error}", id, ex.Message);
+            return StatusCode(503, new { message = "Annuaire injoignable : les comptes des sources ne peuvent pas être vérifiés." });
+        }
     }
 }
