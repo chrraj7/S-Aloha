@@ -1,7 +1,6 @@
 # 🕸️ Cartographie de la CMDB et résilience
 
-> Chantier F19 (en cours : modèle, API, carte et résilience faits le 2026-12-09 ; restent la preuve NIS 2, les
-> indicateurs et l'outil MCP). La CMDB se lit aujourd'hui comme un inventaire : des registres et des
+> Chantier F19 : les 21 règles sont faites le 2026-12-09 ; restent les captures et la mise en avant, décidée. La CMDB se lit aujourd'hui comme un inventaire : des registres et des
 > fiches. La cartographie la **dessine** en trois tiers : le métier (les services) en haut, puis
 > les applications et leurs données, puis l'infrastructure et les composants techniques. Elle sert la **résilience** de
 > l'organisation : savoir ce qu'une panne touche, ce qui est critique et dans quel ordre
@@ -119,9 +118,9 @@ continuité au-dessus ; son plan de reconstruction ; les composants critiques.
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| CAR-19 | **Preuve calculée de la résilience** (comme [NIS-25](processus/conformite-nis2.md#5-règles-de-gestion)) : sur une exigence des thématiques « Cartographie des systèmes d'information », « Continuité et reprise d'activité » ou « Exercices, tests et entraînements », « Joindre l'état de la résilience » ajoute à la réponse une preuve **figée à sa date**, calculée dans le périmètre de l'évaluation : services En service cartographiés (au moins un CI) ; services avec RTO et RPO cibles, et ceux dont la durée estimée tient le RTO ; composants critiques à fiche de reconstruction complète ; tests de restauration de moins de 12 mois, échoués, jamais faits ; incohérences (CAR-13). Une par réponse, à côté de celle de la découverte ; tant que l'évaluation n'est pas validée ; exigence d'une autre thématique : 400 | 🔜 | 3 |
-| CAR-20 | **Indicateurs** (reporting de la configuration, gestionnaires, périmètres gérés) : part des services En service cartographiés, part avec RTO et RPO cibles, composants critiques à fiche complète, tests de restauration à jour, services dont la durée estimée dépasse le RTO cible | 🔜 | 3 |
-| CAR-21 | **Serveur MCP** : un outil `service_map`, en lecture seule, donne la carte d'un service ou d'un CI et l'ordre de reconstruction d'un service, dans les périmètres du jeton ([serveur MCP](serveur-mcp.md)) | 🔜 | 3 |
+| CAR-19 | **Preuve calculée de la résilience** (comme [NIS-25](processus/conformite-nis2.md#5-règles-de-gestion)) : sur une exigence des thématiques « Cartographie des systèmes d'information », « Continuité et reprise d'activité » ou « Exercices, tests et entraînements », « Joindre l'état de la résilience » ajoute à la réponse une preuve **figée à sa date**, calculée dans le périmètre de l'évaluation : services En service cartographiés (au moins un CI) ; services avec RTO et RPO cibles, et ceux dont la durée estimée tient le RTO ; composants critiques à fiche de reconstruction complète ; tests de restauration de moins de 12 mois, échoués, jamais faits ; incohérences (CAR-13). Une par réponse, à côté de celle de la découverte ; tant que l'évaluation n'est pas validée ; exigence d'une autre thématique : 400 | ✅ (2026-12-09 : type de preuve `resilience` ; services du périmètre de l'évaluation ou supportés par l'un de ses CI) | 3 |
+| CAR-20 | **Indicateurs** (reporting de la configuration, gestionnaires, périmètres gérés) : part des services En service cartographiés, part avec RTO et RPO cibles, composants critiques à fiche complète, tests de restauration à jour, services dont la durée estimée dépasse le RTO cible | ✅ (2026-12-09 : section « Résilience » de l'onglet Configuration et inventaire, et son export) | 3 |
+| CAR-21 | **Serveur MCP** : un outil `service_map`, en lecture seule, donne la carte d'un service ou d'un CI et l'ordre de reconstruction d'un service, dans les périmètres du jeton ([serveur MCP](serveur-mcp.md)) | ✅ (2026-12-09 ; « Mon travail » du serveur MCP porte aussi les tests de restauration à refaire) | 3 |
 
 ## 4. Interface
 
@@ -131,8 +130,9 @@ continuité au-dessus ; son plan de reconstruction ; les composants critiques.
 | Pratiques › Configuration › Résilience (`/configuration/resilience`) | Composants critiques (CAR-14), tests de restauration à refaire (CAR-17), continuité des services : durée estimée et écarts (CAR-13, CAR-18) | ✅ |
 | Fiche d'un service | RTO et RPO cibles, dégradation et chemin (CAR-04, CAR-09) ; onglet « Cartographie » : carte, écarts de continuité (CAR-13), simulation d'une panne (CAR-12) ; onglet « Reconstruction » : vagues, durée estimée et chemin critique, export CSV, impression (CAR-16, CAR-18) | ✅ |
 | Fiche d'un CI | « Voir sur la carte » dans l'onglet « Relations et impact » (CAR-06) ; onglet « Reconstruction » : fiche et tests (CAR-15, CAR-17) ; type Données et ses relations (CAR-02, CAR-03) | ✅ |
+| Reporting › Configuration et inventaire | Section « Résilience » (gestionnaires) : services cartographiés, avec RTO et RPO cibles, dont la reconstruction dépasse le RTO ; composants critiques à fiche complète ; tests de restauration à jour (CAR-20) | ✅ |
 | Console | Tests de restauration à refaire : Mon travail (propriétaire), Relances (gestionnaires) (CAR-17) | ✅ |
-| Évaluation NIS 2 | « Joindre l'état de la résilience » sur les exigences visées (CAR-19) | 🔜 |
+| Évaluation NIS 2 | « Joindre l'état de la résilience » sur les exigences visées (CAR-19) | ✅ |
 
 ## 5. API
 

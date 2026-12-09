@@ -16,6 +16,8 @@ const TOOLS = [
   ['Lister mon travail', 'comme la partie « Mon travail » de la console.'],
   ['Mesurer l’impact d’un CI', 'services, dépendances, incidents et changements ouverts.'],
   ['Lire le tri assisté', 'd’un incident, quand le tri est activé.'],
+  // CAR-21
+  ['Lire la carte', 'd’un service ou d’un CI, en trois tiers ; pour un service, ses écarts de continuité et son ordre de reconstruction.'],
 ]
 
 /** Exemple de configuration d'un client MCP qui lit une liste `mcpServers` en JSON. */

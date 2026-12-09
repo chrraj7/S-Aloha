@@ -119,8 +119,9 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
                             resp?.Score, NotApplicable = resp?.NotApplicable ?? false,
                             Justification = resp?.Justification ?? "", resp?.UpdatedBy, resp?.UpdatedAt,
                             Evidence = evidence.GetValueOrDefault(r.Id) ?? [],
-                            // NIS-25 : l'état de la découverte peut s'y joindre.
-                            DiscoveryEvidence = DiscoveryEvidence.Eligible(r.Theme)
+                            // NIS-25 : l'état de la découverte peut s'y joindre ; CAR-19 : celui de la résilience.
+                            DiscoveryEvidence = DiscoveryEvidence.Eligible(r.Theme),
+                            ResilienceEvidence = ResilienceEvidence.Eligible(r.Theme)
                         };
                     })
                 })
@@ -269,7 +270,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
                     Action = action is { Hidden: true } ? HiddenAction : action?.Reference, ActionStatus = action?.Status,
                     // NIS-25 : une preuve calculée se lit par son résumé daté.
                     Evidence = string.Join(" ", (evidence.GetValueOrDefault(r.Id) ?? []).Select(x => x.Hidden ? $"({HiddenEvidence})"
-                        : x.TargetType == DiscoveryEvidence.Type ? $"({x.Title})" : x.Reference))
+                        : ResilienceEvidence.Computed(x.TargetType) ? $"({x.Title})" : x.Reference))
                 };
             })
         });
@@ -436,6 +437,36 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
                                                                            && x.TargetType == DiscoveryEvidence.Type);
         if (evidence is null)
             Db.AssessmentEvidences.Add(evidence = new AssessmentEvidence { AssessmentId = id, RequirementId = requirementId, TargetType = DiscoveryEvidence.Type });
+        evidence.Reference = snapshot.Reference; evidence.Title = snapshot.Title; evidence.Content = snapshot.Content;
+        evidence.CreatedBy = MyDisplay; evidence.CreatedAt = DateTime.UtcNow;
+        await Db.SaveChangesAsync();
+        return Ok(new Evidence(evidence.Id, evidence.TargetType, evidence.TargetId, evidence.Reference, evidence.Title, Content: evidence.Content));
+    }
+
+    /// <summary>
+    /// CAR-19 : joindre à une réponse l'état de la résilience du périmètre de l'évaluation, figé à sa date ; le joindre de
+    /// nouveau le remplace. Exigences de cartographie, de continuité et reprise d'activité, d'exercices et de tests seulement
+    /// (400 sinon), tant que l'évaluation n'est pas validée (NIS-06).
+    /// </summary>
+    [HttpPost("{id:int}/responses/{requirementId:int}/resilience-evidence")]
+    public async Task<IActionResult> AddResilienceEvidence(int id, int requirementId)
+    {
+        var e = await Db.Assessments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (e is null || !await VisibleAsync(e)) return NotFound();
+        if (e.Status == "Validée")
+            return BadRequest(new { message = "Une évaluation validée est figée : un gestionnaire doit la rouvrir." });
+        var requirement = await Db.SecurityRequirements.FindAsync(requirementId);
+        if (requirement is null) return NotFound();
+        if (!e.Applies(requirement) || requirement.Retired)
+            return BadRequest(new { message = $"L'exigence {requirement.Code} n'est pas évaluée par cette évaluation." });
+        if (!ResilienceEvidence.Eligible(requirement.Theme))
+            return BadRequest(new { message = "L'état de la résilience se joint aux exigences de cartographie, de continuité et reprise d'activité, d'exercices et de tests." });
+
+        var snapshot = await ResilienceEvidence.ComputeAsync(Db, e.PerimeterId, DateTime.UtcNow, await OrganisationClock.ZoneAsync(Db));
+        var evidence = await Db.AssessmentEvidences.FirstOrDefaultAsync(x => x.AssessmentId == id && x.RequirementId == requirementId
+                                                                           && x.TargetType == ResilienceEvidence.Type);
+        if (evidence is null)
+            Db.AssessmentEvidences.Add(evidence = new AssessmentEvidence { AssessmentId = id, RequirementId = requirementId, TargetType = ResilienceEvidence.Type });
         evidence.Reference = snapshot.Reference; evidence.Title = snapshot.Title; evidence.Content = snapshot.Content;
         evidence.CreatedBy = MyDisplay; evidence.CreatedAt = DateTime.UtcNow;
         await Db.SaveChangesAsync();
