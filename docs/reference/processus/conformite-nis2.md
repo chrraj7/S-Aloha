@@ -173,6 +173,7 @@ stateDiagram-v2
 | Évaluation → Amélioration | Traitement d'un écart | NIS-15, [CSI-10](amelioration-continue.md) | ✅ |
 | Évaluation → Changement, Article, CI | Preuves de mise en œuvre | NIS-08 | ✅ (preuve d'une réponse, ou lien manuel de l'évaluation) |
 | Découverte → Évaluation | État de la découverte joint en preuve (recensement, cartographie, maintien en condition) | NIS-25, [CFG-42, CFG-47, CFG-62](gestion-de-la-configuration.md#5-règles-de-gestion) | ✅ |
+| Cartographie → Évaluation | État de la résilience joint en preuve (cartographie, continuité et reprise d'activité, exercices et tests) : services cartographiés, cibles de continuité, composants critiques, tests de restauration | [CAR-19](../cartographie-et-resilience.md#34-nis-2-et-pilotage) | 🔜 |
 | Évaluation → Évaluation | Évaluation précédente du même périmètre | NIS-09 | ✅ (comparaison, sans lien à créer) |
 | Incident cyber → Déclaration réglementaire | Obligation de notification NIS 2 (art. 23) | [DRG-01](declarations-reglementaires.md), [INC-41](gestion-des-incidents.md) | ✅ (la qualification ouvre une déclaration reliée à l'incident) |
 
