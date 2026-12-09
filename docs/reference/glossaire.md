@@ -39,7 +39,7 @@
 | **Jeton d'enrôlement** | Secret `sae_…` créé par un gestionnaire pour un périmètre, à durée et usages limités : l'agent l'échange une fois contre son identité, puis l'efface (CFG-58, CFG-59). |
 | **Identité d'agent** | Identifiant et secret `saa_…` propres à un poste, rendus à l'enrôlement : ils ne servent qu'à déposer ses rapports et se révoquent un à un (CFG-59, CFG-62). |
 | **Catalogue des services** | Liste des services délivrés aux métiers, avec leur criticité et leurs heures de service. |
-| **Cartographie** | Dessin de la CMDB en quatre couches, des services au matériel, à l'échelle d'un service, d'un CI ou de la CMDB filtrée (à venir, [F19](cartographie-et-resilience.md)). |
+| **Cartographie** | Dessin de la CMDB en trois tiers (Tier 2 Métier, Tier 1 Applications et données, Tier 0 Infrastructure et composants techniques), à l'échelle d'un service, d'un CI ou de la CMDB filtrée (à venir, [F19](cartographie-et-resilience.md)). |
 | **RTO, RPO** | Durée maximale d'interruption admissible (*Recovery Time Objective*) et perte de données admissible (*Recovery Point Objective*), en heures ; portés par les applications, les données et, en cible, par les services ([CAR-04](cartographie-et-resilience.md#31-modèle-et-carte)). |
 | **Chemin critique** | Plus longue chaîne de durées de reconstruction dans le graphe de dépendances d'un service : elle donne sa durée estimée de reconstruction ([CAR-18](cartographie-et-resilience.md#33-reconstruction)). |
 | **SLA** | *Service Level Agreement* : accord de niveau de service entre le fournisseur et un client, avec des cibles (disponibilité, délais de résolution). |

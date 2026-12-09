@@ -1,8 +1,8 @@
 # 🕸️ Cartographie de la CMDB et résilience
 
 > Chantier F19 (à venir). La CMDB se lit aujourd'hui comme un inventaire : des registres et des
-> fiches. La cartographie la **dessine** : les services en haut, puis les applications et leurs
-> données, l'infrastructure technique et le matériel. Elle sert la **résilience** de
+> fiches. La cartographie la **dessine** en trois tiers : le métier (les services) en haut, puis
+> les applications et leurs données, puis l'infrastructure et les composants techniques. Elle sert la **résilience** de
 > l'organisation : savoir ce qu'une panne touche, ce qui est critique et dans quel ordre
 > reconstruire un service, avec des preuves pour NIS 2. Tous les calculs sont déterministes,
 > sans modèle de langage. Préfixe des règles : **CAR**. Décision :
@@ -33,32 +33,36 @@ Ce qui existe déjà, et qu'elle ne refait pas :
 
 ## 2. Modèle
 
-Quatre couches, de haut en bas. Les flèches suivent le sens des relations (source → cible) ;
-la propagation d'une panne suit CFG-05, complétée par CAR-03.
+Trois tiers, de haut en bas, ceux de la proposition du chantier (décision du mainteneur du
+2026-12-09). Les flèches suivent le sens des relations (source → cible) ; la propagation d'une
+panne suit CFG-05, complétée par CAR-03.
 
 ```mermaid
 flowchart TD
-    subgraph L0 ["Services (catalogue)"]
-        SVC["Service<br/>criticité, RTO et RPO cibles"]
+    subgraph T2 ["Tier 2 — Métier"]
+        SVC["Service du catalogue<br/>criticité, RTO et RPO cibles"]
     end
-    subgraph L1 ["Applications et données"]
+    subgraph T1 ["Tier 1 — Applications et données"]
         APP["Application<br/>criticité, RTO, RPO"]
         DATA["Données<br/>RTO, RPO, RGPD"]
     end
-    subgraph L2 ["Infrastructure technique"]
+    subgraph T0 ["Tier 0 — Infrastructure et composants techniques"]
         SRV["Serveurs, VM, conteneurs"]
         DB["Bases de données, logiciels"]
-    end
-    subgraph L3 ["Matériel"]
-        HW["Serveurs physiques, réseau, stockage, postes"]
+        HW["Réseau, stockage, postes"]
     end
 
     APP -->|"Supporte"| SVC
     APP -->|"Possède, Lit, Écrit"| DATA
     SRV -->|"Héberge"| APP
     DATA -->|"Dépend de"| DB
-    HW -->|"Héberge"| SRV
+    SRV -->|"Se connecte à"| HW
 ```
+
+Les tiers ne remplacent pas le modèle à trois couches de la CMDB
+([CFG § 3.1](processus/gestion-de-la-configuration.md#31-modèle-à-trois-couches)), qui reste
+tel quel : le Tier 1 en reprend la couche des applications, le Tier 0 réunit ses couches
+« Infrastructure technique » et « Matériel ».
 
 Chaque CI de la carte d'un service peut porter une **fiche de reconstruction** (CAR-15) : durée,
 site de secours, procédure, automatisation, confiance, tests de restauration. De ces fiches et
@@ -72,17 +76,17 @@ de ses *n* membres tiennent) n'est pas modélisée dans ce chantier (ADR-0031).
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| CAR-01 | **Couches** : la carte range ses nœuds en quatre bandes, de haut en bas : **Services** (catalogue, SLM-01) ; **Applications et données** (types Application et Données) ; **Infrastructure technique** (Serveur sans numéro de série, Base de données, Logiciel, Autre) ; **Matériel** (Réseau, Stockage, Poste de travail, et Serveur qui porte un numéro de série, [CFG-44](processus/gestion-de-la-configuration.md#5-règles-de-gestion)). La couche se déduit du type ; elle ne se saisit pas | 🔜 | 3 |
+| CAR-01 | **Tiers** : la carte range ses nœuds en trois tiers, de haut en bas : **Tier 2 — Métier** (les services du catalogue, SLM-01) ; **Tier 1 — Applications et données** (types Application et Données) ; **Tier 0 — Infrastructure et composants techniques** (tous les autres types : Serveur, Base de données, Réseau, Stockage, Poste de travail, Logiciel, Autre). Le tier se déduit du type ; il ne se saisit pas | 🔜 | 3 |
 | CAR-02 | **Type « Données »** : un jeu de données (base client, entrepôt de données, stockage documentaire), distinct du type « Base de données », qui désigne le moteur. Comme une application, il porte un RTO, un RPO (heures, positifs) et la sensibilité RGPD ([CFG § 3.3](processus/gestion-de-la-configuration.md#33-portefeuille-applicatif-citype--application)) ; propriétaire obligatoire En service ([CFG-11](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) | 🔜 | 3 |
 | CAR-03 | **Relations des données** : *Possède*, *Lit* et *Écrit*, d'un CI Application vers un CI Données (400 pour un autre type de source ou de cible) ; un CI Données a au plus une application propriétaire (*Possède* ; 409 au second) ; CFG-03 s'applique. Propagation ([CFG-05](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) : la perte des données touche l'application qui les possède, les lit ou les écrit | 🔜 | 3 |
 | CAR-04 | **Continuité d'un service** : un service porte un **RTO cible** et un **RPO cible** (heures, positifs, facultatifs), tenus par les gestionnaires comme le reste du catalogue ([SLM-01](processus/gestion-des-niveaux-de-service.md)) ; la fiche du service les affiche avec l'état de cohérence (CAR-13) | 🔜 | 3 |
 | CAR-05 | **Carte d'un service** : le service, les CI qui le supportent ([CFG-21](processus/gestion-de-la-configuration.md#6-délais-calculs-et-alertes)), puis, de proche en proche, tout ce dont ils dépendent au sens de CFG-05 (l'amont de CFG-04) ; chaque CI une fois ([CFG-06](processus/gestion-de-la-configuration.md#5-règles-de-gestion)), avec les relations entre ces nœuds ; CI retirés exclus. Au plus 500 nœuds : au-delà, la carte est tronquée et le dit, avec le nombre de nœuds omis | 🔜 | 3 |
 | CAR-06 | **Carte d'un CI** : centrée sur le CI, son amont et son aval (CFG-04) jusqu'à une profondeur choisie (1 à 5, 2 par défaut), et les services touchés (CFG-21) ; même borne que CAR-05 | 🔜 | 3 |
-| CAR-07 | **Carte de la CMDB** : les CI non retirés des périmètres de l'utilisateur et leurs relations, filtrés par périmètre, environnement, couche, type, criticité ou service. Au-delà de 500 nœuds, la page demande un filtre au lieu de dessiner | 🔜 | 3 |
+| CAR-07 | **Carte de la CMDB** : les CI non retirés des périmètres de l'utilisateur et leurs relations, filtrés par périmètre, environnement, tier, type, criticité ou service. Au-delà de 500 nœuds, la page demande un filtre au lieu de dessiner | 🔜 | 3 |
 | CAR-08 | **Périmètres** : un nœud d'un périmètre que l'utilisateur ne voit pas figure comme « CI d'un autre périmètre », sans référence, titre ni lien ([PER-08](perimetres.md)) ; la carte se poursuit au-delà de lui, et il compte dans les calculs (CAR-09, CAR-13, CAR-14, CAR-16, CAR-18). Les services, référentiel partagé, sont visibles de tous ([PER-05](perimetres.md)) | 🔜 | 3 |
 | CAR-09 | **Service dégradé, de proche en proche** : [CFG-18](processus/gestion-de-la-configuration.md#5-règles-de-gestion) s'étend à la carte du service. Un service En service est dégradé dès qu'un CI de sa carte (CAR-05) est Hors service, et non plus seulement un CI qui lui est relié directement ; la fiche du service nomme le CI et le chemin qui le relie au service | 🔜 | 3 |
-| CAR-10 | **Dessin** : par React Flow (`@xyflow/react`, [ADR-0031](../decisions/adr-0031-cartographie-et-resilience.md)), sur des pages chargées à part (le reste de l'interface ne charge pas la bibliothèque). Bandes de CAR-01 ; un nœud montre le type, la référence, le titre, le statut et la criticité ; une arête montre la relation, avec une flèche dans le sens de la propagation d'une panne. Positions calculées par couche ; déplacer un nœud ne s'enregistre pas. Zoom, déplacement, mini-carte, recherche d'un nœud, filtres ; un clic ouvre la fiche. Couleurs tirées des jetons du thème, clair et sombre ([ADR-0005](../decisions/adr-0005-langage-visuel-a-jetons-en-css-natif.md)) | 🔜 | 3 |
-| CAR-11 | **Vue en tableau** : chaque carte a sa vue en tableau, au même contenu (couche, CI, relation, CI relié, distance), lisible au clavier et au lecteur d'écran, exportable en CSV | 🔜 | 3 |
+| CAR-10 | **Dessin** : par React Flow (`@xyflow/react`, [ADR-0031](../decisions/adr-0031-cartographie-et-resilience.md)), sur des pages chargées à part (le reste de l'interface ne charge pas la bibliothèque). Les trois tiers de CAR-01, en bandes horizontales ; un nœud montre le type, la référence, le titre, le statut et la criticité ; une arête montre la relation, avec une flèche dans le sens de la propagation d'une panne. Positions calculées par couche ; déplacer un nœud ne s'enregistre pas. Zoom, déplacement, mini-carte, recherche d'un nœud, filtres ; un clic ouvre la fiche. Couleurs tirées des jetons du thème, clair et sombre ([ADR-0005](../decisions/adr-0005-langage-visuel-a-jetons-en-css-natif.md)) | 🔜 | 3 |
+| CAR-11 | **Vue en tableau** : chaque carte a sa vue en tableau, au même contenu (tier, CI, relation, CI relié, distance), lisible au clavier et au lecteur d'écran, exportable en CSV | 🔜 | 3 |
 
 ### 3.2. Résilience
 
@@ -113,7 +117,7 @@ de ses *n* membres tiennent) n'est pas modélisée dans ce chantier (ADR-0031).
 
 | Endroit | Contenu | Statut |
 |---|---|---|
-| Pratiques › Configuration › Cartographie (`/configuration/map`) | Carte de la CMDB (CAR-07) et ses filtres ; recherche d'un nœud ; bascule carte et tableau (CAR-11) | 🔜 |
+| Pratiques › Configuration › Cartographie (`/configuration/map`) | Carte de la CMDB en trois tiers (CAR-07) et ses filtres ; recherche d'un nœud ; bascule carte et tableau (CAR-11) | 🔜 |
 | Pratiques › Configuration › Résilience (`/configuration/resilience`) | Composants critiques (CAR-14), tests de restauration à refaire (CAR-17), services aux incohérences (CAR-13) | 🔜 |
 | Fiche d'un service | RTO et RPO cibles, cohérence (CAR-13), dégradation et chemin (CAR-09) ; onglet « Cartographie » (CAR-05, CAR-12) ; onglet « Reconstruction » : vagues, durée estimée et chemin critique, export (CAR-16, CAR-18) | 🔜 |
 | Fiche d'un CI | « Voir sur la carte » dans l'onglet « Relations et impact » (CAR-06) ; onglet « Reconstruction » : fiche et tests (CAR-15, CAR-17) ; type Données et ses relations (CAR-02, CAR-03) | 🔜 |
@@ -126,7 +130,7 @@ de ses *n* membres tiennent) n'est pas modélisée dans ce chantier (ADR-0031).
 |---|---|---|
 | `GET /api/services/{id}/map` | User, service visible | Carte d'un service (CAR-05, CAR-08), cohérence (CAR-13) |
 | `GET /api/configuration-items/{id}/map?depth=` | User, CI visible | Carte d'un CI (CAR-06) |
-| `GET /api/configuration-items/map?perimeter=&environment=&layer=&type=&criticality=&service=` | User | Carte de la CMDB (CAR-07) ; au-delà de 500 nœuds, le nombre seul |
+| `GET /api/configuration-items/map?perimeter=&environment=&tier=&type=&criticality=&service=` | User | Carte de la CMDB (CAR-07) ; au-delà de 500 nœuds, le nombre seul |
 | `GET /api/services/{id}/reconstruction` | User, service visible | Vagues, durée estimée, chemin critique, CI sans durée, cycle éventuel (CAR-16, CAR-18) ; `?format=csv` |
 | `GET`, `PUT /api/configuration-items/{id}/reconstruction` | User ; écriture : droit de modifier le CI | Fiche de reconstruction (CAR-15) |
 | `POST /api/configuration-items/{id}/restoration-tests` | Propriétaire du CI ou Manager | Test de restauration (CAR-17) |
@@ -136,7 +140,7 @@ de ses *n* membres tiennent) n'est pas modélisée dans ce chantier (ADR-0031).
 ## 6. Scénarios d'acceptation
 
 - **CAR-03** — *Étant donné* une application « Portail Sinistre » qui *lit* les données « Base Sinistre », *quand* « Base Sinistre » passe Hors service, *alors* la vue d'impact de « Base Sinistre » cite « Portail Sinistre » en aval ; *quand* une seconde application déclare *posséder* « Base Sinistre », *alors* 409.
-- **CAR-05** — *Étant donné* le service « Gestion des sinistres » supporté par « Portail Sinistre », hébergé sur une VM elle-même hébergée sur un serveur physique, *quand* on ouvre sa carte, *alors* les quatre nœuds y figurent, chacun dans sa couche.
+- **CAR-05** — *Étant donné* le service « Gestion des sinistres » supporté par « Portail Sinistre », hébergé sur une VM elle-même hébergée sur un serveur physique, *quand* on ouvre sa carte, *alors* le service figure au Tier 2, l'application au Tier 1, la VM et le serveur physique au Tier 0.
 - **CAR-08** — *Étant donné* une VM du périmètre Usine sous une application du Siège, *quand* un utilisateur du seul Siège ouvre la carte du service, *alors* la VM figure comme « CI d'un autre périmètre », sans nom ni lien, et le serveur physique du Siège qui l'héberge figure en dessous.
 - **CAR-09** — *Étant donné* un service relié à une application qui dépend d'une base Hors service, *quand* on ouvre la fiche du service, *alors* il est signalé dégradé, avec la base et le chemin application → base.
 - **CAR-13** — *Étant donné* un service au RTO cible de 4 heures, dont une application a un RTO de 8 heures, *quand* on ouvre sa fiche, *alors* l'incohérence est signalée et rien n'est bloqué.

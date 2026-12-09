@@ -26,10 +26,12 @@ la résilience de l'organisation et qui prépare dès maintenant la reconstructi
 
 ## Décision
 
-1. **Une carte en couches de la CMDB**, à trois portées : un service, un CI, la CMDB filtrée
-   ([CAR-05 à CAR-07](../reference/cartographie-et-resilience.md#31-modèle-et-carte)). Quatre
-   bandes, de haut en bas : services, applications et données, infrastructure technique,
-   matériel. La couche se déduit du type du CI ; elle ne se saisit pas.
+1. **Une carte en trois tiers de la CMDB**, à trois portées : un service, un CI, la CMDB filtrée
+   ([CAR-05 à CAR-07](../reference/cartographie-et-resilience.md#31-modèle-et-carte)). Les tiers
+   sont ceux de la proposition, gardés tels quels (décision du mainteneur du 2026-12-09) :
+   Tier 2 — Métier, Tier 1 — Applications et données, Tier 0 — Infrastructure et composants
+   techniques. Le tier se déduit du type du CI ; il ne se saisit pas. Le modèle à trois couches
+   de la CMDB (CFG § 3.1) ne change pas.
 2. **La couche métier est le catalogue des services** existant. Il gagne un RTO et un RPO cibles
    (CAR-04). Il n'y a pas de nouvel objet « processus métier » : un seul objet métier évite de
    doubler le catalogue et ses SLA.
@@ -83,6 +85,9 @@ la résilience de l'organisation et qui prépare dès maintenant la reconstructi
   en tableau. Écarté par le mainteneur : il faudrait réécrire le zoom, le déplacement, la
   mini-carte et la sélection que React Flow apporte, pour un gain de poids qui disparaît avec un
   chargement à part.
+- **Quatre bandes** (services, applications et données, infrastructure technique, matériel),
+  spécifiées d'abord : écartées par le mainteneur le même jour, qui garde les trois tiers de la
+  proposition.
 - **La pile proposée avec React Flow** (TypeScript, Tailwind, Shadcn/UI) : écartée par les
   ADR-0004 et ADR-0005. L'interface reste en JavaScript, avec son CSS à jetons.
 - **Un objet « processus métier » au-dessus des services** : écarté, car il doublerait le

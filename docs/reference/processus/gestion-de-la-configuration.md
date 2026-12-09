@@ -113,8 +113,9 @@ flowchart TD
 Les flèches suivent le sens des relations (source → cible) ; la propagation d'une panne
 suit CFG-05.
 
-La [cartographie](../cartographie-et-resilience.md) (🔜, F19) dessine ce modèle en quatre bandes,
-les services du catalogue au-dessus, et y range les données avec les applications (CAR-01).
+La [cartographie](../cartographie-et-resilience.md) (🔜, F19) dessine la CMDB en trois tiers, sans
+changer ce modèle : Tier 2 Métier (les services du catalogue), Tier 1 Applications et données,
+Tier 0 Infrastructure et composants techniques, qui réunit les couches 2 et 3 (CAR-01).
 
 ### 3.2. Socle commun du CI (`ConfigurationItem`)
 
