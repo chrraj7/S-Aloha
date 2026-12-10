@@ -43,9 +43,13 @@ espaces, le contenu des pages revu (F15) et REP-70, sans migration ; préparée 
 « Version 1.1.0 », elle est taguée le 2026-12-05 (`v1.1.0`, tag avancé au jour même par décision
 du mainteneur), ses images et sa release publiées le même jour ; l'avis de sécurité de la v1.0.0
 ([GHSA-56wm-r36c-2wc6](https://github.com/chrraj7/S-Aloha/security/advisories/GHSA-56wm-r36c-2wc6), CFG-46) est publié le
-2026-12-07. Le lancement (C7) se fait sur elle. **Pas de nouvelle version** (décision du 2026-12-07) : les nouveautés arrivées
-depuis (référentiel NIS 2 configurable, preuve NIS 2 de la découverte, agent d'inventaire, organisation) sont sur `main`
-et dans les images `edge` ; leurs notes attendent dans `changelog.d/` la prochaine version décidée.
+2026-12-07. Le lancement (C7) se fait sur elle. **Pas de nouvelle version** tirée de `main` (décision du 2026-12-07) : les
+nouveautés arrivées depuis (référentiel NIS 2 configurable, preuve NIS 2 de la découverte, agent d'inventaire, organisation,
+rédaction assistée, cartographie et résilience) sont sur `main` et dans les images `edge` ; leurs notes attendent dans
+`changelog.d/` la prochaine version décidée. La **v1.1.1**, corrective de sécurité (CVE-2026-128145, décision du
+2026-12-10), est **tirée de la v1.1.0** sur la branche `pub/1.1` ([#554](https://github.com/chrraj7/S-Aloha/pull/554)), sans
+les nouveautés de `main` ; taguée et publiée par le mainteneur le 2026-12-10 (images `v1.1.1` et `latest`, runtime .NET
+10.0.16). C'est la dernière version publiée.
 
 **Application mobile** : [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), client iOS et Android (Expo, React Native,
 TypeScript), vit dans son propre dépôt, en anglais, avec sa feuille de route ; première
@@ -140,7 +144,7 @@ le 2026-12-10 (README, produit, Soutenir).
   contribution venue d'un fork fusionnée ([#508](https://github.com/chrraj7/S-Aloha/pull/508)) : une politique Actions du dépôt
   autorise `pull_request_target` pour `contributions.yml`, bloqué par défaut par GitHub depuis le
   2026-12-05, et Hygiène admet les trailers d'une PR de fork ([#515](https://github.com/chrraj7/S-Aloha/pull/515)).
-- **Application mobile** : éprouver [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) contre une instance v1.1.0, la
+- **Application mobile** : éprouver [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) contre une instance v1.1.1, la
   dernière publiée (connexion, restauration de session, liste des incidents), puis nommer la
   version compatible dans son README, qui n'en nomme pas encore ; la pile de démonstration
   suffit (`docker-compose.demo.yml`, compte `demo.admin`). L'application lira aussi

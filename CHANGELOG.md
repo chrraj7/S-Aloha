@@ -17,6 +17,20 @@ ci-dessous, chaque lundi.
 
 ## Non publié
 
+## [1.1.1] — 2026-12-10
+
+Version corrective de sécurité, tirée de la 1.1.0 : elle n'apporte que la correction de la
+CVE-2026-128145. Aucune migration de la base, aucun changement de configuration. Images
+`ghcr.io/chrraj7/s-aloha-{api,web,features,mcp,annuaire-demo}:v1.1.1` et `latest`.
+
+### Sécurité
+
+- **Dépendance de l'API** : `Microsoft.Bcl.Cryptography`, tirée par la validation des jetons, passe de la 10.0.2 à la 10.0.16, qui corrige un déni de service de .NET ([CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg), gravité haute). Les images, reconstruites, embarquent aussi le runtime .NET 10.0.16, visé par le même avis jusqu'à la 10.0.15.
+
+### Mise à jour
+
+- Depuis la 1.1.0 : `docker compose pull` puis `docker compose up -d` (ou `S_ALOHA_VERSION=v1.1.1`). Aucune autre étape.
+
 ## [1.1.0] — 2026-12-05
 
 Correctif de sécurité de la découverte du réseau (CFG-46), navigation en espaces et contenu des
