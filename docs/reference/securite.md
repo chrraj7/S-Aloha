@@ -168,6 +168,12 @@ par pollution de prototype). Passage à Vite 6.4, Vitest 4.1 et react-router 7.1
 dépendances transitives (postcss, esbuild, browserslist, source-map-js) suivent.
 `npm audit` : 0 vulnérabilité.
 
+Corrigé le 2026-12-10 : `Microsoft.Bcl.Cryptography` 10.0.2, tirée par `Microsoft.IdentityModel.Tokens`
+(JwtBearer), touchée par un déni de service de .NET jusqu'à la 10.0.15
+([CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg), gravité haute) ; épinglée en 10.0.16 dans
+le projet de l'API. Le même avis vise le runtime .NET jusqu'à la 10.0.15 : les images suivent la balise `10.0`
+de `mcr.microsoft.com/dotnet/aspnet` et prennent le runtime corrigé à leur prochaine construction.
+
 Mise à niveau du 2026-10-16 : .NET 10 (LTS) — EF Core et JwtBearer 10.0.13, Npgsql EF 10.0.3,
 Swashbuckle 10.3, Novell LDAP 4.0 — et React 19, Vite 8, Vitest 5. `dotnet list package
 --vulnerable --include-transitive` et `npm audit` : 0 vulnérabilité.
