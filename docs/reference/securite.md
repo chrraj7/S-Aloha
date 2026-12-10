@@ -171,8 +171,9 @@ dépendances transitives (postcss, esbuild, browserslist, source-map-js) suivent
 Corrigé le 2026-12-10 : `Microsoft.Bcl.Cryptography` 10.0.2, tirée par `Microsoft.IdentityModel.Tokens`
 (JwtBearer), touchée par un déni de service de .NET jusqu'à la 10.0.15
 ([CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg), gravité haute) ; épinglée en 10.0.16 dans
-le projet de l'API. Le même avis vise le runtime .NET jusqu'à la 10.0.15 : les images suivent la balise `10.0`
-de `mcr.microsoft.com/dotnet/aspnet` et prennent le runtime corrigé à leur prochaine construction.
+le projet de l'API ([#552](https://github.com/chrraj7/S-Aloha/pull/552)). Le même avis vise le runtime .NET jusqu'à
+la 10.0.15 : les images suivent la balise `10.0` de `mcr.microsoft.com/dotnet/aspnet`, passée en 10.0.16 le même jour.
+Versions touchées et conduite à tenir : [failles corrigées](#failles-corrigées).
 
 Mise à niveau du 2026-10-16 : .NET 10 (LTS) — EF Core et JwtBearer 10.0.13, Npgsql EF 10.0.3,
 Swashbuckle 10.3, Novell LDAP 4.0 — et React 19, Vite 8, Vitest 5. `dotnet list package
@@ -188,6 +189,16 @@ un avis (GHSA) par exception, inscrite dans le script et donc soumise à l'étiq
 Aucune exception en cours. La dernière, GHSA-fc5q-39xc-vjpf (picomatch ≤ 4.0.7, tiré par vite
 et vitest), est retirée le 2026-11-24 : l'avis a été retiré par GitHub le 2026-11-18, et le
 script la signalait sans objet.
+
+## Failles corrigées
+
+Les failles de S-Aloha et celles de ses dépendances qui touchent une version publiée. Seule la branche `main`
+reçoit les correctifs ([SECURITY.md](../../SECURITY.md)) ; une version publiée les porte à sa sortie.
+
+| Date | Avis | Composant | Gravité | Versions touchées | Corrigé dans | Pour l'exploitant |
+|---|---|---|---|---|---|---|
+| 2026-12-10 | [CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg) (déni de service de .NET) | Dépendance de l'API `Microsoft.Bcl.Cryptography` 10.0.2 (validation des jetons) et runtime .NET 10.0.15 des images | Haute | v1.0.0, v1.1.0 (images publiées) | `main` du 2026-12-10 ([#552](https://github.com/chrraj7/S-Aloha/pull/552)) ; images `edge` construites depuis | Passer aux images `edge`, ou reconstruire les images depuis `main` ; la prochaine version publiée portera le correctif |
+| 2026-12-05 | [GHSA-56wm-r36c-2wc6](https://github.com/chrraj7/S-Aloha/security/advisories/GHSA-56wm-r36c-2wc6) (avis publié le 2026-12-07) | Coffre de la découverte : un gestionnaire de périmètre pouvait faire envoyer un identifiant du coffre vers un hôte qu'il contrôle ([CFG-46](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) | Moyenne | v1.0.0 | v1.1.0 | Passer à la v1.1.0, puis relire la cible des tâches de scan qui utilisent un identifiant du coffre et remplacer le secret de tout identifiant employé par une tâche douteuse |
 
 ## Contrôles du dépôt
 
