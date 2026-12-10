@@ -19,10 +19,14 @@ mode démonstration active le tri assisté. Autour d'elles,
 un seul outil pour les pratiques du cycle de vie du service IT — incidents, demandes,
 problèmes, changements, configuration, niveaux de service, connaissances, amélioration
 continue — avec la **conformité NIS 2** et la **gestion de projet** de la DSI sur le même
-socle.
+socle. Pilier de NIS 2, la **[cartographie et résilience](cartographie-et-resilience.md)**
+dessine la CMDB en trois tiers, du métier à l'infrastructure, et prépare la reconstruction des
+services : composants critiques, ordre et durée de reconstruction comparés aux RTO, tests de
+restauration, preuve calculée pour l'évaluation NIS 2.
 
 Ce qu'il apporte, en bref : des tickets triés et une CMDB tenue avec l'aide de
 propositions que l'équipe décide, S-Aloha interrogeable depuis les assistants de chacun,
+un SI cartographié dont la reconstruction se prépare avant l'incident,
 une console qui dit à chacun quoi faire, des pratiques
 reliées entre elles, un cycle de vie ITIL tenu avec une trace de tout, une recherche qui
 trouve la solution avant le ticket, et un déploiement on-prem en logiciel libre. L'intégration
