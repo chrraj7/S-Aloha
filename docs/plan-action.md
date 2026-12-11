@@ -150,7 +150,10 @@ le 2026-12-10 (README, produit, Soutenir).
   incidents et mauvais mot de passe conformes, écrans non lancés sur un appareil. La v1.1.1 est nommée
   compatible dans son README ([S-Aloha Mobile#11](https://github.com/chrraj7/S-Aloha-mobile/pull/11)) ;
   ses deux alertes `minimatch` sont corrigées le même jour ([S-Aloha Mobile#12](https://github.com/chrraj7/S-Aloha-mobile/pull/12)).
-  Reste que l'application lise l'organisation ([S-Aloha Mobile#8](https://github.com/chrraj7/S-Aloha-mobile/issues/8)).
+  Elle lit l'organisation depuis le même jour ([S-Aloha Mobile#13](https://github.com/chrraj7/S-Aloha-mobile/pull/13), issue
+  [#8](https://github.com/chrraj7/S-Aloha-mobile/issues/8) close) : connexion co-marquée (logo, nom, « with S-Aloha », message,
+  contact du support), nom court en en-tête, écrans inchangés sans réglage et face à la v1.1.1 ; l'application n'affiche encore
+  aucune heure, la règle du fuseau attend son premier écran.
 
 ## 1. Bloquants fonctionnels — le processus est inutilisable
 
@@ -483,8 +486,10 @@ identifiant légal, catégorie NIS 2 par défaut, contacts RSSI et DPO) plus tar
   heures en UTC ; le filtre « référence » du journal d'audit ne trouvait pas un réglage
   (« Organisation », « Messagerie »), la casse comptant.
 - Après la fusion de 1b : une capture d'Administration › Organisation (protocole § 2), à la
-  demande du mainteneur ; l'application mobile lira le nom, le logo et le fuseau
-  ([S-Aloha Mobile#8](https://github.com/chrraj7/S-Aloha-mobile/issues/8), ouverte le 2026-12-07).
+  demande du mainteneur (faite le 2026-12-09) ; l'application mobile lit le nom, le logo, le message
+  et le contact du support depuis le 2026-12-11 ([S-Aloha Mobile#13](https://github.com/chrraj7/S-Aloha-mobile/pull/13),
+  issue [#8](https://github.com/chrraj7/S-Aloha-mobile/issues/8) ouverte le 2026-12-07) ; le fuseau attend son premier
+  écran qui montre une heure.
 
 ### Rédaction assistée (F17)
 

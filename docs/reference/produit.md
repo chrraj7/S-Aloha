@@ -123,7 +123,9 @@ session gardé dans le stockage sécurisé du téléphone, mêmes rôles, mêmes
 règles, tenus par le serveur. Sa première fondation affiche les incidents récents en lecture
 seule ; la prise en charge et les commentaires des incidents, les notifications push et le
 mode hors ligne sont à [sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md).
-Son README nomme les versions de S-Aloha éprouvées avec elle : la v1.1.1 depuis le 2026-12-11.
+Son README nomme les versions de S-Aloha éprouvées avec elle : la v1.1.1 depuis le 2026-12-11. Elle reprend
+l'identité de l'organisation ([organisation](organisation.md)) sur son écran de connexion et dans son en-tête, depuis
+le 2026-12-11, avec une version de S-Aloha qui l'expose (`main` et images `edge` en attendant la prochaine version).
 
 ## Les processus
 
