@@ -1,12 +1,16 @@
-# Fusion automatique des mises à jour Dependabot de version mineure ou corrective :
-# la fusion (squash) est programmée dès l'ouverture et n'a lieu qu'une fois les
-# contrôles exigés sur main au vert. Une version majeure (ADR-0004) ou une PR
-# modifiée par quelqu'un d'autre reste à la main. Pas d'action tierce : les
-# versions se lisent dans la description de la PR (« from X to Y »).
+# Fusion automatique des mises à jour Dependabot, à des conditions explicites, toutes exigées :
+#   1. la PR est ouverte par Dependabot, depuis une branche dependabot/* de ce dépôt ;
+#   2. ses commits sont tous de Dependabot (une PR retouchée par quelqu'un d'autre reste à la main) ;
+#   3. chaque dépendance mise à jour l'est en version corrective ou mineure, d'après le type
+#      que Dependabot écrit lui-même dans ses commits (« update-type: version-update:semver-… ») :
+#      une version majeure (ADR-0004), un type absent ou inconnu laissent la PR à la main.
+# La fusion (squash) est alors programmée, et n'a lieu qu'une fois les contrôles exigés sur main
+# au vert. Le détail de la décision est écrit dans le résumé de l'exécution. Pas d'action tierce.
 name: Dependabot
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
@@ -14,36 +18,53 @@ permissions:
 jobs:
   fusion:
     name: Fusion automatique
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && startsWith(github.event.pull_request.head.ref, 'dependabot/')
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PR: ${{ github.event.pull_request.html_url }}
     steps:
-      - name: Versions mineures ou correctives seulement
-        env:
-          BODY: ${{ github.event.pull_request.body }}
-        run: |
-          python3 - <<'PY'
-          import os, re, sys
-          paires = re.findall(r"from `?v?(\d+)[^\s`]*`? to `?v?(\d+)[^\s`]*`?", os.environ["BODY"])
-          if not paires:
-              sys.exit("Aucune version lue dans la description : fusion à la main.")
-          majeures = [p for p in paires if p[0] != p[1]]
-          if majeures:
-              sys.exit(f"Version majeure ({majeures[0][0]} → {majeures[0][1]}) : fusion à la main.")
-          print(f"{len(paires)} mise(s) à jour mineure(s) ou corrective(s).")
-          PY
-      - name: PR modifiée par Dependabot seul
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR: ${{ github.event.pull_request.html_url }}
+      - name: Commits de Dependabot seul, versions corrective ou mineure seulement
         run: |
           # github.actor se falsifie (zizmor, bot-conditions) : on lit les auteurs des commits.
-          autres=$(gh pr view "$PR" --json commits --jq '[.commits[].authors[].login] | map(select(. != "dependabot[bot]")) | length')
-          if [ "$autres" != 0 ]; then echo "PR modifiée par quelqu'un d'autre : fusion à la main."; exit 1; fi
+          gh pr view "$PR" --json commits > commits.json
+          python3 - <<'PY'
+          import json, os, re, sys
+          commits = json.load(open("commits.json"))["commits"]
+          resume = open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8")
+          def refus(motif):
+              resume.write(f"**Fusion à la main** : {motif}\n")
+              sys.exit(f"Fusion à la main : {motif}")
+          autres = sorted({a["login"] for c in commits for a in c["authors"]} - {"dependabot[bot]"})
+          if autres:
+              refus(f"PR modifiée par {', '.join(autres)}.")
+          # Bloc de métadonnées des commits de Dependabot :
+          #   - dependency-name: …
+          #     update-type: version-update:semver-patch
+          majs = []
+          for c in commits:
+              for bloc in re.split(r"^- dependency-name: ", c["messageBody"], flags=re.M)[1:]:
+                  nom = bloc.split("\n", 1)[0].strip().strip('"')
+                  t = re.search(r"^\s+update-type: (\S+)", bloc, flags=re.M)
+                  majs.append((nom, t.group(1) if t else "absent"))
+          majs = list(dict.fromkeys(majs))  # une même dépendance, mise à jour dans plusieurs dossiers
+          if not majs:
+              refus("aucune métadonnée de mise à jour dans les commits.")
+          admis = {"version-update:semver-patch", "version-update:semver-minor"}
+          resume.write("| Dépendance | Type | Fusion automatique |\n|---|---|---|\n")
+          for nom, t in majs:
+              resume.write(f"| `{nom}` | `{t}` | {'oui' if t in admis else 'non'} |\n")
+          hors = [f"{nom} ({t})" for nom, t in majs if t not in admis]
+          if hors:
+              refus(f"type hors des versions corrective et mineure : {', '.join(hors)}.")
+          resume.write(f"\n{len(majs)} mise(s) à jour corrective(s) ou mineure(s) : fusion programmée.\n")
+          print(f"{len(majs)} mise(s) à jour corrective(s) ou mineure(s).")
+          PY
       - name: Programmer la fusion
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR: ${{ github.event.pull_request.html_url }}
         run: gh pr merge --auto --squash "$PR"
