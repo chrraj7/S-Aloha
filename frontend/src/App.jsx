@@ -48,6 +48,7 @@ import Improvements from './modules/continual-improvement/pages/Improvements'
 import ImprovementDetail from './modules/continual-improvement/pages/ImprovementDetail'
 import Projects from './modules/project-management/pages/Projects'
 import ProjectDetail from './modules/project-management/pages/ProjectDetail'
+import Portfolio from './modules/project-management/pages/Portfolio'
 import Assessments from './modules/compliance-assessment/pages/Assessments'
 import AssessmentDetail from './modules/compliance-assessment/pages/AssessmentDetail'
 import Declarations from './modules/regulatory-notifications/pages/Declarations'
@@ -130,6 +131,7 @@ export default function App() {
         <Route path="improvements/:id" element={<ImprovementDetail />} />
         {/* Projets — la méthode active les composants (Scrum, Kanban, cycle en V, PRINCE2, hybride) */}
         <Route path="projects" element={<Projects />} />
+        <Route path="projects/portfolio" element={<Portfolio />} />
         <Route path="projects/:id" element={<ProjectDetail />} />
         {/* Conformité — évaluations NIS 2 (au ReCyF) et déclarations réglementaires */}
         <Route path="assessments" element={<Assessments />} />

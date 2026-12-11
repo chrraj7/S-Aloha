@@ -133,6 +133,11 @@ export const MODULES = [
     // PRINCE2, hybride) active les composants et les onglets du projet.
     id: 'project', group: 'projects', label: 'Projets', description: 'Agile, cycle en V, PRINCE2', status: 'active',
     href: '/projects', routes: ['/projects'],
+    pages: [
+      { href: '/projects', label: 'Registre des projets', short: 'Registre' },
+      // PRJ-35 : avancement, tolérances et risques des projets en cours.
+      { href: '/projects/portfolio', label: 'Portefeuille' },
+    ],
   },
   // --- Conformité ---
   {

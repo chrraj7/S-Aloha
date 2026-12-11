@@ -47,7 +47,7 @@ function Gantt({ items }) {
 }
 
 /** Matrice 5 × 5 des risques projets ouverts (REP-34) : probabilité en lignes, impact en colonnes. */
-function RiskMatrix({ cells }) {
+export function RiskMatrix({ cells }) {
   const at = (p, i) => cells.find(c => c.probability === p && c.impact === i)
   return (
     <figure className="card chart-card">
@@ -72,6 +72,36 @@ function RiskMatrix({ cells }) {
       </div>
       <p className="muted small chart-note">Nombre de risques ouverts par case. Teinte : score probabilité × impact (critique à partir de 15).</p>
     </figure>
+  )
+}
+
+/**
+ * Avancement et tolérances des projets en cours ou suspendus (REP-32, REP-05). `portfolio` : la
+ * vue de l'espace Projets (PRJ-35), tolérances juste après le projet (elles restent lisibles sur
+ * un écran étroit) et colonne du statut.
+ */
+export function ProjectsProgress({ projects, portfolio = false }) {
+  const tolerances = (p) => <><td><Tolerance value={p.tolerance.time} /></td><td><Tolerance value={p.tolerance.cost} /></td></>
+  return (
+    <div className="card">
+      <h3 className="card-title">Avancement des projets</h3>
+      {projects.length === 0 ? <p className="muted small">Aucun projet en cours.</p> : (
+        <div className="table-scroll">
+          <table className="compact">
+            <thead><tr><th>Projet</th>{portfolio && <><th>Délai</th><th>Coût</th></>}{!portfolio && <th>Méthode</th>}<th>Avancement</th>
+              {portfolio ? <><th>Méthode</th><th>Statut</th></> : <><th>Délai</th><th>Coût</th></>}</tr></thead>
+            <tbody>{projects.map(p => (
+              <tr key={p.id}>
+                <td><Link to={`/projects/${p.id}`}>{p.reference}</Link> {p.title}</td>
+                {portfolio ? tolerances(p) : <td>{p.method}</td>}
+                <td>{p.progress == null ? '—' : (
+                  <span className="progress"><span className="bar-track"><span className="bar" style={{ width: `${p.progress}%` }} /></span>{p.progress} %</span>)}</td>
+                {portfolio ? <><td>{p.method}</td><td>{p.status}</td></> : tolerances(p)}
+              </tr>))}</tbody>
+          </table>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -111,25 +141,7 @@ export default function ChangesProjectsTab({ data }) {
           note="Changements urgents / changements créés dans le mois." />
       </div>
 
-      <div className="card">
-        <h3 className="card-title">Avancement des projets</h3>
-        {data.projects.length === 0 ? <p className="muted small">Aucun projet en cours.</p> : (
-          <div className="table-scroll">
-            <table className="compact">
-              <thead><tr><th>Projet</th><th>Méthode</th><th>Avancement</th><th>Délai</th><th>Coût</th></tr></thead>
-              <tbody>{data.projects.map(p => (
-                <tr key={p.id}>
-                  <td><Link to={`/projects/${p.id}`}>{p.reference}</Link> {p.title}</td>
-                  <td>{p.method}</td>
-                  <td>{p.progress == null ? '—' : (
-                    <span className="progress"><span className="bar-track"><span className="bar" style={{ width: `${p.progress}%` }} /></span>{p.progress} %</span>)}</td>
-                  <td><Tolerance value={p.tolerance.time} /></td>
-                  <td><Tolerance value={p.tolerance.cost} /></td>
-                </tr>))}</tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <ProjectsProgress projects={data.projects} />
     </div>
   )
 }
