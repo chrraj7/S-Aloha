@@ -736,7 +736,9 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 @media (max-width: 1100px) { .record-layout.has-aside { grid-template-columns: minmax(0, 1fr); } }
 .record-aside { display: flex; flex-direction: column; gap: 16px; }
 /* En-tête d'une fiche : un élément (auteur et date, validation, budget…) ne se coupe pas (F15, constat 59). */
-.page-sub .meta-item { white-space: nowrap; }
+/* Insécable sur un écran large (constat 59) ; sur un téléphone, une mention longue passe à la ligne au lieu de pousser la page. */
+@media (min-width: 641px) { .page-sub .meta-item { white-space: nowrap; } }
+.page-sub .meta-item { overflow-wrap: anywhere; }
 /* Les encadrés gardent leur marge en ligne ailleurs ; ici, l'écart de la colonne suffit. */
 .record-aside > .card, .record-aside > section { margin: 0 !important; }
 .record-blocks { display: flex; flex-direction: column; gap: 16px; margin-bottom: 16px; }
@@ -836,7 +838,8 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 :root:not(.dark) .login-compact-brand { --mark-from: #1463d6; --mark-to: #00745c; }
 
 /* ---- Onglets ---- */
-.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border-default); margin-bottom: 20px; overflow-x: auto; }
+/* Une barre d'onglets ne défile jamais en largeur : elle passe à la ligne (aucun onglet caché, anneau de focus entier). */
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--border-default); margin-bottom: 20px; }
 .tabs button {
   position: relative; background: none; border: none; padding: 10px 14px; font-weight: 500; color: var(--text-secondary);
   border-radius: var(--radius-sm) var(--radius-sm) 0 0; font-size: 14px; white-space: nowrap;
@@ -844,13 +847,6 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .tabs button:hover { color: var(--text-primary); background: var(--bg-surface-hover); }
 .tabs button.on { color: var(--text-primary); }
 /* Onglet actif : soulignement au dégradé bleu → turquoise. */
-/* Barre plus large que sa place (Tabs.jsx) : le bord où il reste des onglets s'estompe. */
-.tabs.more-end { -webkit-mask-image: linear-gradient(to left, transparent, #000 56px); mask-image: linear-gradient(to left, transparent, #000 56px); }
-.tabs.more-start { -webkit-mask-image: linear-gradient(to right, transparent, #000 56px); mask-image: linear-gradient(to right, transparent, #000 56px); }
-.tabs.more-start.more-end {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
-}
 .tabs button.on::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; border-radius: 2px; background: var(--focus-line); }
 
 /* ---- Analyse : 5 Pourquoi ---- */
@@ -950,8 +946,6 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .report-toolbar select, .report-toolbar input { min-width: 160px; }
 .report-export { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
 .report-tabs button { display: inline-flex; align-items: center; gap: 8px; }
-/* Huit onglets : libellés courts, et passage à la ligne plutôt qu'une barre de défilement. */
-.tabs.report-tabs { flex-wrap: wrap; overflow-x: visible; row-gap: 2px; }
 /* Fiche (F15, étape 1c) : règles de la pratique repliées. */
 .record-help { margin: -16px 0 20px; font-size: var(--fs-sm); color: var(--text-secondary); }
 .record-help summary { cursor: pointer; color: var(--accent-blue); width: fit-content; }

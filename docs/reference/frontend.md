@@ -478,10 +478,9 @@ un onglet sans contenu reste visible avec un état vide explicite.
 du sas de staging), selon le motif ARIA « Tabs » : `tablist` nommé, l'onglet choisi relié à son
 panneau (`aria-controls`, `tabpanel` nommé par son onglet, `useTabs().panel(id)`), un seul onglet
 dans l'ordre de tabulation, flèches gauche et droite en boucle, Début et Fin ; l'onglet atteint
-est aussitôt choisi. Une barre plus large que sa place défile : le bord où il reste des onglets
-s'estompe (`more-start`, `more-end`) et l'onglet choisi est ramené en entier dans la barre, sans
-faire défiler la page ; celle du reporting, à huit onglets, passe à la ligne au lieu de défiler
-(`.report-tabs`). Un choix de période (mesures sur 30 ou 90 jours des fonctionnalités
+est aussitôt choisi. Une barre d'onglets ne défile jamais en largeur : plus large que sa place,
+elle passe à la ligne (`.tabs`), aucun onglet n'est caché et l'anneau de focus reste entier. Le
+compte d'un onglet de fiche est séparé de son libellé dans le nom lu (« Liens 6 »). Un choix de période (mesures sur 30 ou 90 jours des fonctionnalités
 assistées) n'est pas un onglet : un groupe de boutons à bascule (`aria-pressed`).
 
 **Ce qui presse d'abord, la saisie protégée** (`RecordDetail`, chantier F15, étape 1b) :
