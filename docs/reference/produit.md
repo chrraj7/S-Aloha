@@ -123,6 +123,7 @@ session gardé dans le stockage sécurisé du téléphone, mêmes rôles, mêmes
 règles, tenus par le serveur. Sa première fondation affiche les incidents récents en lecture
 seule ; la prise en charge et les commentaires des incidents, les notifications push et le
 mode hors ligne sont à [sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md).
+Son README nomme les versions de S-Aloha éprouvées avec elle : la v1.1.1 depuis le 2026-12-11.
 
 ## Les processus
 

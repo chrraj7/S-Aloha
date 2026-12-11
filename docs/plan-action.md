@@ -18,7 +18,7 @@
 
 ## Prochaine séance
 
-*Mise à jour le 2026-12-10.* État : **506 règles ✅, 1 🔜** : la cartographie de la CMDB et résilience, faite (21 règles du lot 3 spécifiées le 2026-12-09, [§ F19](#cartographie-de-la-cmdb-et-résilience-f19) ; le modèle et l'API, CAR-01 à CAR-09, puis la carte, CAR-10, CAR-11 et CAR-15, puis la résilience, CAR-12 à CAR-14 et CAR-16 à CAR-18, puis la preuve NIS 2, les indicateurs et l'outil MCP, CAR-19 à CAR-21, faits le même jour ; captures le même jour, mise en avant le 2026-12-10) ; la rédaction assistée, 1 (lot 3, spécifiée le 2026-12-07, [§ F17](#rédaction-assistée-f17) ; son code a commencé le 2026-12-08 sans attendre le lancement, décision du mainteneur du 2026-12-07 : l'API, le conteneur, l'interface et la mesure ; reste le calibrage, RED-12) ; l'organisation (lot 3, [§ F16](#organisation-f16)) est spécifiée et faite le même jour : l'heure côté API, puis côté interface, puis l'identité ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
+*Mise à jour le 2026-12-11.* État : **506 règles ✅, 1 🔜** : la cartographie de la CMDB et résilience, faite (21 règles du lot 3 spécifiées le 2026-12-09, [§ F19](#cartographie-de-la-cmdb-et-résilience-f19) ; le modèle et l'API, CAR-01 à CAR-09, puis la carte, CAR-10, CAR-11 et CAR-15, puis la résilience, CAR-12 à CAR-14 et CAR-16 à CAR-18, puis la preuve NIS 2, les indicateurs et l'outil MCP, CAR-19 à CAR-21, faits le même jour ; captures le même jour, mise en avant le 2026-12-10) ; la rédaction assistée, 1 (lot 3, spécifiée le 2026-12-07, [§ F17](#rédaction-assistée-f17) ; son code a commencé le 2026-12-08 sans attendre le lancement, décision du mainteneur du 2026-12-07 : l'API, le conteneur, l'interface et la mesure ; reste le calibrage, RED-12) ; l'organisation (lot 3, [§ F16](#organisation-f16)) est spécifiée et faite le même jour : l'heure côté API, puis côté interface, puis l'identité ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
 close : l'API de l'agent (CFG-58 à CFG-62) le 2026-12-05 (#509), la preuve NIS 2 de la découverte (NIS-25) le 2026-12-07 (#510),
 l'exécutable de l'agent (CFG-63) et sa distribution avec chaque release (CFG-64) le même jour ([agent d'inventaire](reference/agent-d-inventaire.md)). Le référentiel NIS 2 configurable (NIS-26 à NIS-28),
 décidé le 2026-12-05 à la place de F12 (dont les 15 règles sont retirées), est fait le même
@@ -144,11 +144,13 @@ le 2026-12-10 (README, produit, Soutenir).
   contribution venue d'un fork fusionnée ([#508](https://github.com/chrraj7/S-Aloha/pull/508)) : une politique Actions du dépôt
   autorise `pull_request_target` pour `contributions.yml`, bloqué par défaut par GitHub depuis le
   2026-12-05, et Hygiène admet les trailers d'une PR de fork ([#515](https://github.com/chrraj7/S-Aloha/pull/515)).
-- **Application mobile** : éprouver [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) contre une instance v1.1.1, la
-  dernière publiée (connexion, restauration de session, liste des incidents), puis nommer la
-  version compatible dans son README, qui n'en nomme pas encore ; la pile de démonstration
-  suffit (`docker-compose.demo.yml`, compte `demo.admin`). L'application lira aussi
-  l'organisation ([S-Aloha Mobile#8](https://github.com/chrraj7/S-Aloha-mobile/issues/8)).
+- **Application mobile** : ~~éprouvée contre la v1.1.1~~ le 2026-12-11 : pile de démonstration de la v1.1.1
+  (images publiées), client de l'application (`src/api.ts`) exécuté par Node.js pour les trois comptes de
+  démonstration, par l'interface comme par le port de l'API ; connexion, restauration de session, liste des
+  incidents et mauvais mot de passe conformes, écrans non lancés sur un appareil. La v1.1.1 est nommée
+  compatible dans son README ([S-Aloha Mobile#11](https://github.com/chrraj7/S-Aloha-mobile/pull/11)) ;
+  ses deux alertes `minimatch` sont corrigées le même jour ([S-Aloha Mobile#12](https://github.com/chrraj7/S-Aloha-mobile/pull/12)).
+  Reste que l'application lise l'organisation ([S-Aloha Mobile#8](https://github.com/chrraj7/S-Aloha-mobile/issues/8)).
 
 ## 1. Bloquants fonctionnels — le processus est inutilisable
 
