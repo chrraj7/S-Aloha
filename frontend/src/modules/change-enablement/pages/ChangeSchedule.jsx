@@ -7,6 +7,7 @@ import { calendarLongFr, dateTimeFr, dayOf, fromZonedInput, shiftDay, startOfDay
 import { changeStatuses } from '../config'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
+import DataTable from '../../../core/components/DataTable'
 
 /** Lundi de la semaine d'un jour du calendrier `AAAA-MM-JJ` (clé de regroupement) ; les semaines sont celles de l'organisation (ORG-12). */
 const mondayOf = day => shiftDay(day, -((weekdayOf(day) + 6) % 7))
@@ -127,28 +128,21 @@ export default function ChangeSchedule() {
             <p className="schedule-freeze" key={f.id}><span aria-hidden="true">❄ </span><b>Gel : {f.reason}</b>, du {dateTimeFr(f.start)} au {dateTimeFr(f.end)}.
               Aucun changement ne s’y planifie, sauf urgent.</p>))}
           {w.items.length === 0 ? <p className="muted small">Aucun changement planifié.</p> : (
-            <div className="table-wrap"><table>
-              <thead><tr><th>Début</th><th>Fin</th><th>Référence</th><th>Titre</th><th>Type</th><th>Risque</th><th>Responsable</th><th>Statut</th></tr></thead>
-              <tbody>{w.items.map(c => {
-                const inFreeze = frozen(c)
-                const flagged = c.conflicts.length > 0 || inFreeze.length > 0
-                return (
-                  <tr key={c.id} className={flagged ? 'is-flagged' : undefined}>
-                    <td>{dateTimeFr(c.plannedStart)}</td><td>{dateTimeFr(c.plannedEnd)}</td>
-                    <td className="row-ref"><Link to={'/changes/' + c.id}>{c.reference}</Link></td>
-                    <td>{c.title}
-                      {inFreeze.map(f => <div key={'gel-' + f.id} className="schedule-warning">Dans le gel « {f.reason} »</div>)}
-                      {c.conflicts.map(x => (
-                        <div key={x.changeId + '-' + x.ciId} className="schedule-warning">
-                          Conflit avec {x.changeReference} sur {x.ciReference} {x.ciTitle}
-                        </div>))}
-                    </td><td>{c.changeType}</td><td>{c.risk}</td>
-                    <td>{c.ownerDisplayName || '—'}</td>
-                    <td><StatusBadge statuses={changeStatuses} status={c.status} /></td>
-                  </tr>)
-              })}
-              </tbody>
-            </table></div>)}
+            <DataTable rows={w.items} rowClass={c => (c.conflicts.length > 0 || frozen(c).length > 0 ? 'is-flagged' : undefined)} columns={[
+              { h: 'Début', v: c => dateTimeFr(c.plannedStart) },
+              { h: 'Fin', v: c => dateTimeFr(c.plannedEnd) },
+              { h: 'Référence', cell: 'ref', className: 'row-ref', v: c => <Link to={'/changes/' + c.id}>{c.reference}</Link> },
+              { h: 'Titre', cell: 'title', v: c => <>{c.title}
+                {frozen(c).map(f => <div key={'gel-' + f.id} className="schedule-warning">Dans le gel « {f.reason} »</div>)}
+                {c.conflicts.map(x => (
+                  <div key={x.changeId + '-' + x.ciId} className="schedule-warning">
+                    Conflit avec {x.changeReference} sur {x.ciReference} {x.ciTitle}
+                  </div>))}</> },
+              { h: 'Type', v: c => c.changeType },
+              { h: 'Risque', v: c => c.risk },
+              { h: 'Responsable', v: c => c.ownerDisplayName },
+              { h: 'Statut', cell: 'status', v: c => <StatusBadge statuses={changeStatuses} status={c.status} /> },
+            ]} />)}
         </section>
       ))}
     </>

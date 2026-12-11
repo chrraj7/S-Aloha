@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../../../api'
 import Notice from '../../components/Notice'
+import DataTable from '../../components/DataTable'
 
 const KEY = 'assisted-drafting'
 
@@ -73,26 +74,20 @@ function Measure({ metrics, days, setDays, tasks }) {
       {[30, 90].map(d => <button key={d} type="button" aria-pressed={days === d} className={days === d ? 'btn small' : 'btn ghost small'}
         onClick={() => setDays(d)}>{d} jours</button>)}
     </div>
-    <div className="table-scroll">
-      <table className="compact">
-        <thead><tr><th>Tâche</th><th>Décidés</th><th>Acceptés</th><th>Corrigés (part modifiée)</th><th>Rejetés</th><th>Expirés</th><th>En attente</th>
-          <th>Écartés (forme, faits)</th><th>Demandes</th><th>Durée moyenne</th><th>Articles publiés sous 30 jours</th></tr></thead>
-        <tbody>{shown.tasks.map(t => {
-          const mostlyRejected = t.decided > 0 && t.rejectedShare >= 50 && tasks.includes(t.task)
-          return (
-            <tr key={t.task}>
-              <td>{t.label}{mostlyRejected && <div className="small" role="note">Surtout rejetée : envisager de retirer cette tâche.</div>}</td>
-              <td>{t.decided}</td><td>{t.decided ? `${t.acceptedShare} %` : '—'}</td>
-              <td>{t.decided ? `${t.correctedShare} %` : '—'}{t.corrected > 0 && ` (${t.modifiedShare} % du texte)`}</td>
-              <td>{t.decided ? `${t.rejectedShare} %` : '—'}</td><td>{t.decided ? `${t.expiredShare} %` : '—'}</td><td>{t.pending}</td>
-              <td>{t.discardedSchema}, {t.discardedFacts}</td>
-              <td>{t.requests}{t.failed > 0 && <div className="small muted">{t.failed} en échec</div>}</td>
-              <td>{t.done === 0 ? '—' : seconds(t.averageSeconds)}{t.done > 0 && <div className="small muted">la plus longue {seconds(t.longestSeconds)}</div>}</td>
-              <td>{t.published === null ? '—' : `${t.published} (${t.publishedShare} %)`}</td>
-            </tr>)
-        })}</tbody>
-      </table>
-    </div>
+    <DataTable compact rows={shown.tasks} rowKey={t => t.task} columns={[
+      { h: 'Tâche', v: t => <>{t.label}{t.decided > 0 && t.rejectedShare >= 50 && tasks.includes(t.task) &&
+        <div className="small" role="note">Surtout rejetée : envisager de retirer cette tâche.</div>}</> },
+      { h: 'Décidés', v: t => t.decided },
+      { h: 'Acceptés', v: t => t.decided ? `${t.acceptedShare} %` : null },
+      { h: 'Corrigés (part modifiée)', v: t => <>{t.decided ? `${t.correctedShare} %` : '—'}{t.corrected > 0 && ` (${t.modifiedShare} % du texte)`}</> },
+      { h: 'Rejetés', v: t => t.decided ? `${t.rejectedShare} %` : null },
+      { h: 'Expirés', v: t => t.decided ? `${t.expiredShare} %` : null },
+      { h: 'En attente', v: t => t.pending },
+      { h: 'Écartés (forme, faits)', v: t => `${t.discardedSchema}, ${t.discardedFacts}` },
+      { h: 'Demandes', v: t => <>{t.requests}{t.failed > 0 && <div className="small muted">{t.failed} en échec</div>}</> },
+      { h: 'Durée moyenne', v: t => <>{t.done === 0 ? '—' : seconds(t.averageSeconds)}{t.done > 0 && <div className="small muted">la plus longue {seconds(t.longestSeconds)}</div>}</> },
+      { h: 'Articles publiés sous 30 jours', v: t => t.published === null ? null : `${t.published} (${t.publishedShare} %)` },
+    ]} />
     <p className="muted small">Corrigé : le texte retouché à la relecture ; la part modifiée est la moyenne des brouillons corrigés. Expiré : laissé
       sans décision 30 jours. Écartés : brouillons refusés par la validation (forme, fait absent des sources), réessayés une fois.</p>
   </>

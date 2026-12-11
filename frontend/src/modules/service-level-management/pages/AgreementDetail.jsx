@@ -6,6 +6,7 @@ import usePerimeters from '../../../core/usePerimeters'
 import useAgreementConfig from './useAgreementConfig'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
+import DataTable from '../../../core/components/DataTable'
 
 /**
  * SLM-22 : revues du SLA — le gestionnaire enregistre constats et décisions ; la
@@ -72,24 +73,20 @@ export function AgreementCompliance({ agreement }) {
         Part des incidents du service résolus dans le délai, par mois
         {data.complianceTarget != null ? ` ; cible : ${data.complianceTarget} %. Un mois achevé sous la cible alerte les gestionnaires et propose une amélioration.` : ' ; aucune cible fixée : pas d\'alerte.'}
         {' '}Disponibilité : heures de service sans incident majeur{data.availabilityTarget != null ? ` (cible : ${data.availabilityTarget} %)` : ''}.</p>
-      <table>
-        <thead><tr><th>Mois</th><th>Incidents</th><th>Dans le délai</th><th>Respect</th><th>Par priorité</th><th>Disponibilité</th></tr></thead>
-        <tbody>{data.months.slice().reverse().map(m => (
-          <tr key={m.period}>
-            <td>{monthFr(m.period)}</td><td>{m.total}</td><td>{m.onTime}</td>
-            <td style={m.met === false ? { color: 'var(--danger)', fontWeight: 700 } : {}}>
-              {m.percent == null ? '—' : `${m.percent.toLocaleString('fr-FR')} %`}
-              {m.met === false && <span className="badge t-bad" style={{ marginLeft: 6 }}>sous la cible</span>}
-            </td>
-            <td className="small">{m.byPriority.map(p => `${p.priority} : ${p.onTime}/${p.total}`).join(' · ') || '—'}</td>
-            {/* SLM-21 : disponibilité mesurée sur les incidents majeurs du service. */}
-            <td style={m.availability?.met === false ? { color: 'var(--danger)', fontWeight: 700 } : {}}
-              title={m.availability ? `${m.availability.downtimeHours.toLocaleString('fr-FR')} h d'indisponibilité, ${m.availability.majorIncidents} incident(s) majeur(s)` : undefined}>
-              {m.availability?.percent == null ? '—' : `${m.availability.percent.toLocaleString('fr-FR')} %`}
-              {m.availability?.met === false && <span className="badge t-bad" style={{ marginLeft: 6 }}>sous la cible</span>}
-            </td>
-          </tr>))}</tbody>
-      </table>
+      <DataTable wrap={false} rows={data.months.slice().reverse()} rowKey={m => m.period} columns={[
+        { h: 'Mois', v: m => monthFr(m.period) },
+        { h: 'Incidents', v: m => m.total },
+        { h: 'Dans le délai', v: m => m.onTime },
+        { h: 'Respect', v: m => <span style={m.met === false ? { color: 'var(--danger)', fontWeight: 700 } : undefined}>
+          {m.percent == null ? '—' : `${m.percent.toLocaleString('fr-FR')} %`}
+          {m.met === false && <span className="badge t-bad" style={{ marginLeft: 6 }}>sous la cible</span>}</span> },
+        { h: 'Par priorité', className: 'small', cell: 'wide', v: m => m.byPriority.map(p => `${p.priority} : ${p.onTime}/${p.total}`).join(' · ') },
+        // SLM-21 : disponibilité mesurée sur les incidents majeurs du service.
+        { h: 'Disponibilité', v: m => <span style={m.availability?.met === false ? { color: 'var(--danger)', fontWeight: 700 } : undefined}
+          title={m.availability ? `${m.availability.downtimeHours.toLocaleString('fr-FR')} h d'indisponibilité, ${m.availability.majorIncidents} incident(s) majeur(s)` : undefined}>
+          {m.availability?.percent == null ? '—' : `${m.availability.percent.toLocaleString('fr-FR')} %`}
+          {m.availability?.met === false && <span className="badge t-bad" style={{ marginLeft: 6 }}>sous la cible</span>}</span> },
+      ]} />
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
+import DataTable from '../../../core/components/DataTable'
 
 const hours = h => h == null ? '—' : `${String(h).replace('.', ',')} h`
 
@@ -28,19 +29,18 @@ export default function ServiceReconstruction({ service }) {
         {plan.exceedsRto && <Notice tone="warn">La durée estimée dépasse le RTO cible du service.</Notice>}
         {plan.missingDurations.length > 0 && <Notice tone="warn">Estimation incomplète : sans durée de reconstruction — {plan.missingDurations.join(', ')}.</Notice>}
         <p className="muted small">Une vague se reconstruit en parallèle, après la précédente ; ★ marque le chemin critique, qui donne la durée estimée.</p>
-        <table aria-label="Vagues de reconstruction">
-          <thead><tr><th>Vague</th><th>CI</th><th>Type</th><th>Durée</th><th>Fin au plus tôt</th><th>Procédure</th><th>Site de secours</th></tr></thead>
-          <tbody>{plan.waves.flatMap(w => w.items.map((c, i) => (
-            <tr key={c.key}>
-              <td>{i === 0 ? w.number : ''}</td>
-              <td>{c.critical && <span title="Chemin critique" aria-label="Chemin critique">★ </span>}
-                {c.hidden ? <i>{c.title}</i> : <Link to={'/configuration/' + c.id}><b>{c.reference}</b> {c.title}</Link>}</td>
-              <td>{c.ciType}</td><td>{hours(c.rebuildHours)}</td><td>{hours(c.earliestFinish)}</td>
-              <td>{!c.procedure ? '—' : c.procedure.hidden ? <i>{c.procedure.title}</i>
-                : <Link to={'/knowledge/' + c.procedure.id}>{c.procedure.reference}</Link>}</td>
-              <td>{c.recoverySite || '—'}</td>
-            </tr>)))}</tbody>
-        </table>
+        <DataTable wrap={false} label="Vagues de reconstruction" rowKey={c => c.key}
+          rows={plan.waves.flatMap(w => w.items.map((c, i) => ({ ...c, wave: i === 0 ? w.number : '' })))} columns={[
+            { h: 'Vague', cell: 'ref', v: c => c.wave === '' ? <span aria-hidden="true" /> : c.wave },
+            { h: 'CI', cell: 'title', v: c => <>{c.critical && <span title="Chemin critique" aria-label="Chemin critique">★ </span>}
+              {c.hidden ? <i>{c.title}</i> : <Link to={'/configuration/' + c.id}><b>{c.reference}</b> {c.title}</Link>}</> },
+            { h: 'Type', v: c => c.ciType },
+            { h: 'Durée', v: c => hours(c.rebuildHours) },
+            { h: 'Fin au plus tôt', v: c => hours(c.earliestFinish) },
+            { h: 'Procédure', v: c => c.procedure && (c.procedure.hidden ? <i>{c.procedure.title}</i>
+              : <Link to={'/knowledge/' + c.procedure.id}>{c.procedure.reference}</Link>) },
+            { h: 'Site de secours', v: c => c.recoverySite },
+          ]} />
         <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
           <button className="btn ghost small" onClick={exportCsv}>Exporter (CSV / Excel)</button>
           <button className="btn ghost small" onClick={() => window.print()}>Imprimer</button>

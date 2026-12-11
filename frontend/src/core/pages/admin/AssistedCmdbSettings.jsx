@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../../../api'
 import Notice from '../../components/Notice'
+import DataTable from '../../components/DataTable'
 
 const KEY = 'assisted-cmdb'
 
@@ -68,25 +69,21 @@ export default function AssistedCmdbSettings() {
           {[30, 90].map(d => <button key={d} type="button" aria-pressed={days === d} className={days === d ? 'btn small' : 'btn ghost small'}
             onClick={() => setDays(d)}>{d} jours</button>)}
         </div>
-        <div className="table-scroll">
-          <table className="compact">
-            <thead><tr><th>Tâche</th><th>Décidées</th><th>Acceptées</th><th>Corrigées</th><th>Rejetées</th><th>Expirées</th><th>En attente</th>
-              <th>Réponses non conformes</th><th>Appel moyen</th></tr></thead>
-            <tbody>{shown.tasks.map(t => {
-              const offered = t.task === 'staging' ? settings.stagingHelp : settings.tasks.includes(t.task)
-              const mostlyRejected = t.decided > 0 && t.rejectedShare >= 50 && offered
-              return (
-                <tr key={t.task}>
-                  <td>{t.label}{mostlyRejected && <div className="small" role="note">Surtout rejetée : envisager de retirer cette tâche.</div>}</td>
-                  <td>{t.decided}</td><td>{t.acceptedShare} %</td><td>{t.correctedShare} %</td><td>{t.rejectedShare} %</td><td>{t.expiredShare} %</td>
-                  <td>{t.pending}</td>
-                  <td>{t.responses === 0 ? '—' : `${t.nonConformingShare} % (${t.nonConforming}/${t.responses})`}
-                    {t.failedCalls > 0 && <div className="small muted">{t.failedCalls} appel(s) en échec</div>}</td>
-                  <td>{t.calls === 0 ? '—' : `${(t.averageCallMs / 1000).toFixed(1).replace('.', ',')} s`}</td>
-                </tr>)
-            })}</tbody>
-          </table>
-        </div>
+        <DataTable compact rows={shown.tasks} rowKey={t => t.task} columns={[
+          { h: 'Tâche', v: t => {
+            const offered = t.task === 'staging' ? settings.stagingHelp : settings.tasks.includes(t.task)
+            return <>{t.label}{t.decided > 0 && t.rejectedShare >= 50 && offered && <div className="small" role="note">Surtout rejetée : envisager de retirer cette tâche.</div>}</>
+          } },
+          { h: 'Décidées', v: t => t.decided },
+          { h: 'Acceptées', v: t => `${t.acceptedShare} %` },
+          { h: 'Corrigées', v: t => `${t.correctedShare} %` },
+          { h: 'Rejetées', v: t => `${t.rejectedShare} %` },
+          { h: 'Expirées', v: t => `${t.expiredShare} %` },
+          { h: 'En attente', v: t => t.pending },
+          { h: 'Réponses non conformes', v: t => <>{t.responses === 0 ? '—' : `${t.nonConformingShare} % (${t.nonConforming}/${t.responses})`}
+            {t.failedCalls > 0 && <div className="small muted">{t.failedCalls} appel(s) en échec</div>}</> },
+          { h: 'Appel moyen', v: t => t.calls === 0 ? null : `${(t.averageCallMs / 1000).toFixed(1).replace('.', ',')} s` },
+        ]} />
         <p className="small">Analyses terminées : <b>{shown.analyses.done}</b>
           {shown.analyses.done > 0 && <> — durée moyenne {seconds(shown.analyses.averageSeconds)}, la plus longue {seconds(shown.analyses.longestSeconds)}</>}
           {shown.analyses.failed > 0 && <> ; en échec : {shown.analyses.failed}</>}.</p>
