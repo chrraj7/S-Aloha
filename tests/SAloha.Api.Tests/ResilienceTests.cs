@@ -148,6 +148,37 @@ public class ResilienceTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task CAR_14_une_application_Vitale_d_un_autre_perimetre_figure_sans_etre_nommee()
+    {
+        // CAR-08 : l'application compte (le serveur reste critique, « Vitale »), mais sans référence ni titre.
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var m = api.Client("Manager", $"chef.{tag}");
+        var srv = await Create(m, "srv", "Serveur", tag);
+        var paie = await Create(m, "paie", "Application", tag, criticality: "Vitale");
+        var autre = await Create(m, "rh", "Application", tag, criticality: "Vitale");
+        await Relate(m, srv, "Héberge", paie);
+        await Relate(m, srv, "Héberge", autre);
+        var elsewhere = Id(await Json(await api.Client().PostAsJsonAsync("/api/admin/perimeters", new { name = $"Usine {tag}" })));
+        await using (var db = api.Database())
+        {
+            foreach (var app in new[] { paie, autre })
+                (await db.ConfigurationItems.SingleAsync(c => c.Id == Id(app))).PerimeterId = elsewhere;
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await m.GetAsync($"/api/configuration-items/{Id(paie)}")).StatusCode);
+
+        var row = (await Json(await m.GetAsync("/api/configuration-items/critical"))).EnumerateArray().Single(c => Id(c) == Id(srv));
+        Assert.Equal("Vitale", row.GetProperty("highestCriticality").GetString());
+        var touches = row.GetProperty("touches").EnumerateArray().Select(t => t.GetString()!).ToList();
+        Assert.DoesNotContain(touches, t => t.Contains(Ref(paie)) || t.Contains($"paie-{tag}") || t.Contains(Ref(autre)));
+        Assert.Equal(new[] { "CI d'un autre périmètre", "CI d'un autre périmètre" }, touches);
+
+        // L'Admin les voit.
+        var admin = (await Json(await api.Client().GetAsync("/api/configuration-items/critical"))).EnumerateArray().Single(c => Id(c) == Id(srv));
+        Assert.Contains(admin.GetProperty("touches").EnumerateArray(), t => t.GetString() == $"{Ref(paie)} paie-{tag}");
+    }
+
+    [Fact]
     public async Task CAR_17_tests_de_restauration_a_refaire_dans_la_console()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
