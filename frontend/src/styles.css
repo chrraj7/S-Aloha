@@ -625,11 +625,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .row-date.is-late { color: var(--accent-red); font-weight: 600; }
 .row-chevron { flex-shrink: 0; color: var(--text-tertiary); transition: color .15s, transform .15s; }
 
-.c-follow { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; align-items: start; }
+/* `min(380px, 100%)` : sur un écran plus étroit que 380 px utiles, la colonne suit la largeur au lieu de déborder. */
+.c-follow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 16px; align-items: start; }
 .c-follow .c-list { margin-bottom: 0; }
 .c-foot { margin-top: 8px; font-size: var(--fs-sm); color: var(--text-secondary); }
 /* Registre (F15, étape 3) : barre de filtres libellés, liens, pages, squelette ; création en deux colonnes. */
-.table-wrap { overflow-x: auto; }
+/* Un cadre qui défile en largeur est aussi le cadre des éléments positionnés qu'il contient (le `.sr-only` d'un
+   en-tête de colonne) : sinon ils s'accrochent à `.main` et font défiler toute la page de côté sur un écran étroit. */
+.table-wrap { position: relative; overflow-x: auto; }
 .registry-toolbar { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; margin-bottom: 16px; }
 .registry-toolbar .field { margin: 0; min-width: 0; }
 .registry-toolbar input[type="search"] { width: 260px; max-width: 100%; }
@@ -782,7 +785,7 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
   color: var(--accent-blue); font-size: var(--fs-sm); font-weight: 500; text-align: left;
 }
 .c-more:hover { text-decoration: underline; }
-.c-table { overflow-x: auto; margin-bottom: 16px; }
+.c-table { position: relative; overflow-x: auto; margin-bottom: 16px; }
 .c-table th[scope="row"] { font-weight: 500; text-align: left; }
 .c-table .c-num { font-variant-numeric: tabular-nums; font-weight: 600; }
 .c-table tr.is-open { background: var(--accent-amber-soft); }
@@ -997,7 +1000,7 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .funnel .bar-track { flex: 1; min-width: 0; }
 .funnel .bar { height: 12px; min-width: 4px; }
 .funnel .val { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
-.table-scroll { overflow-x: auto; }
+.table-scroll { position: relative; overflow-x: auto; }
 table.compact th { padding: 9px 12px; }
 table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 .inline-filters { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -1219,7 +1222,15 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
   .row-chevron { display: none; }
   .main { padding: 16px; }
   .row2, .row3, .fishbone, .kpi-row { grid-template-columns: 1fr; }
-  table { display: block; overflow-x: auto; }
+  /* Le tableau défile lui-même : il est le cadre de ses éléments positionnés (voir `.table-wrap`). */
+  table { position: relative; display: block; overflow-x: auto; }
+  /* Le menu « Plus » d'une fiche s'ouvre sur la largeur de la barre d'actions, et non à partir de son bouton :
+     il sortait de l'écran par la droite. */
+  .record-actions { position: relative; }
+  .more-menu { position: static; }
+  .more-menu-list { left: 0; right: 0; min-width: 0; }
+  /* Un code en ligne long (en-tête d'un import CSV) se coupe plutôt que de pousser la page. */
+  p code { overflow-wrap: anywhere; }
 }
 
 /* Contenu Markdown d'un article (KB-10) : jetons du thème, angles droits. */
