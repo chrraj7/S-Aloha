@@ -10,7 +10,7 @@
 flowchart LR
     U(["Navigateur<br/>React"]) -- HTTP --> W["web<br/>nginx"]
     MO(["S-Aloha Mobile<br/>iOS · Android"]) -- "HTTPS, Bearer" --> W
-    W -- "/api/" --> A["api<br/>ASP.NET Core 10"]
+    W -- "/api/" --> A["api<br/>ASP.NET Core 11"]
     W -. "/mcp, facultatif" .-> MC["mcp<br/>serveur MCP"]
     MC -. "jeton de l'utilisateur" .-> A
     F["features<br/>tri, CMDB assistée"] -. "port interne 8081, facultatif" .-> A
@@ -21,7 +21,7 @@ flowchart LR
     AG(["Agent d'inventaire<br/>postes Windows · Linux"]) -. "HTTPS sortant, /api/agent/, facultatif" .-> W
 ```
 
-Quatre containers de base, orchestrés par `docker-compose.yml` : **web** (nginx sert le build React et proxifie `/api/` vers l'API), **api** (ASP.NET Core 10), **db** (PostgreSQL 16 avec l'extension pgvector, [ADR-0022](../decisions/adr-0022-pgvector-similarite-dans-postgresql.md), volume persistant `pgdata`) et **embeddings** (Ollama, modèle `bge-m3`, réseau interne seulement), facultatif : sans lui, la recherche reste lexicale ([recherche](recherche.md), [ADR-0013](../decisions/adr-0013-recherche-hybride-service-embeddings-separe.md)). Trois autres ne démarrent qu'avec leur profil : **garage** (`pieces-jointes`, stockage compatible S3 des pièces jointes, [ADR-0020](../decisions/adr-0020-pieces-jointes-s3-et-smtp-configurables.md)), **features** (`fonctionnalites`, tri assisté et CMDB assistée, qui n'appelle que le port interne de l'API) et **mcp** (`mcp`, serveur MCP en lecture seule, relayé par nginx sur `/mcp`) ([fonctionnalités optionnelles](fonctionnalites-optionnelles.md)).
+Quatre containers de base, orchestrés par `docker-compose.yml` : **web** (nginx sert le build React et proxifie `/api/` vers l'API), **api** (ASP.NET Core 11), **db** (PostgreSQL 16 avec l'extension pgvector, [ADR-0022](../decisions/adr-0022-pgvector-similarite-dans-postgresql.md), volume persistant `pgdata`) et **embeddings** (Ollama, modèle `bge-m3`, réseau interne seulement), facultatif : sans lui, la recherche reste lexicale ([recherche](recherche.md), [ADR-0013](../decisions/adr-0013-recherche-hybride-service-embeddings-separe.md)). Trois autres ne démarrent qu'avec leur profil : **garage** (`pieces-jointes`, stockage compatible S3 des pièces jointes, [ADR-0020](../decisions/adr-0020-pieces-jointes-s3-et-smtp-configurables.md)), **features** (`fonctionnalites`, tri assisté et CMDB assistée, qui n'appelle que le port interne de l'API) et **mcp** (`mcp`, serveur MCP en lecture seule, relayé par nginx sur `/mcp`) ([fonctionnalités optionnelles](fonctionnalites-optionnelles.md)).
 
 Deux clients utilisent l'API : l'interface web, par le cookie de session, et l'application
 mobile [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) (iOS et Android, Expo,
