@@ -177,8 +177,14 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
                 var plan = await api.GetAsync($"api/services/{id}/reconstruction", ct);
                 if (!plan.Ok) return FromStatus(plan, Reference(item!));
                 var reconstruction = new JsonObject();
-                foreach (var key in new[] { "estimatedHours", "rtoHours", "exceedsRto", "missingDurations", "criticalPath", "cycle", "waves" })
+                foreach (var key in new[] { "estimatedHours", "rtoHours", "exceedsRto", "criticalPath", "waves" })
                     reconstruction[key] = shaper.Shape(plan.Body?[key]?.DeepClone());
+                // MCP-07 : ces listes portent « référence titre » en chaînes nues, que le Shaper laisse telles quelles ; chaque
+                // nom passe dans un objet pour être marqué comme saisi, comme les titres des vagues.
+                foreach (var key in new[] { "missingDurations", "cycle" })
+                    reconstruction[key] = shaper.Shape(plan.Body?[key] is JsonArray names
+                        ? new JsonArray(names.Select(n => (JsonNode)new JsonObject { ["name"] = n?.DeepClone() }).ToArray())
+                        : null) ?? new JsonArray();
                 shaped["reconstruction"] = reconstruction;
             }
             return Done(shaped, shaper, (shaped["nodes"] as JsonArray)?.Count ?? 0);
