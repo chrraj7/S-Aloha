@@ -12,7 +12,8 @@ import { activeIn, creationsFor, homeSpace, navTree } from '../navigation'
 import { togglePin, useNavMemory } from '../navMemory'
 import { confirmLeave } from '../unsavedGuard'
 import { SOURCE_URL, LICENSE_LABEL } from '../about'
-import { useOrganisation } from '../organisation'
+import { setPageTitle, useOrganisation } from '../organisation'
+import useFocusTrap from '../useFocusTrap'
 import { OrganisationLogo, PanelBrand } from './OrganisationBrand'
 import {
   IconClock, IconClose, IconCode, IconCollapse, IconConsole, IconLogout, IconMenu, IconPin, IconPlus,
@@ -288,6 +289,20 @@ export default function Layout() {
   const [drawer, setDrawer] = useState(false)
   const [palette, setPalette] = useState(false)
   const opener = useRef(null)
+  // L'onglet du navigateur porte le titre de la page ouverte (son `h1`), qui arrive parfois après un chargement.
+  const inner = useRef(null)
+  useEffect(() => {
+    const el = inner.current
+    if (!el) return undefined
+    // `data-title` : le nom de la page quand son titre est une salutation (console).
+    const name = () => { const h = el.querySelector('h1'); setPageTitle(h?.dataset.title ?? h?.textContent ?? '') }
+    name()
+    const observer = new MutationObserver(name)
+    observer.observe(el, { childList: true, subtree: true, characterData: true })
+    return () => { observer.disconnect(); setPageTitle('') }
+  }, [])
+  const drawerBox = useRef(null)
+  useFocusTrap(drawerBox)
   // NAV-02 : l'espace affiché est celui de la page ouverte, ou celui choisi dans le rail
   // tant qu'il contient la page ouverte.
   const [chosen, setChosen] = useState(null)
@@ -371,7 +386,7 @@ export default function Layout() {
       </aside>
 
       {drawer && (
-        <div className="drawer" role="dialog" aria-modal="true" aria-label="Navigation">
+        <div className="drawer" role="dialog" aria-modal="true" aria-label="Navigation" ref={drawerBox}>
           <div className="drawer-backdrop" onClick={() => setDrawer(false)} />
           <div className="drawer-panel">
             <div className="drawer-inner">
@@ -420,7 +435,7 @@ export default function Layout() {
         </header>
         <main className="main bg-canvas">
           {/* Une page qui échoue n'emporte pas la navigation ; changer de page réarme la garde. */}
-          <div className="main-inner"><ErrorBoundary key={location.pathname}><Outlet /></ErrorBoundary></div>
+          <div className="main-inner" ref={inner}><ErrorBoundary key={location.pathname}><Outlet /></ErrorBoundary></div>
         </main>
       </div>
     </div>

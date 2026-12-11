@@ -26,11 +26,20 @@ const normalise = o => ({
 /** ORG-03 : « <nom court> · S-Aloha » dans l'onglet ; sans nom, « S-Aloha ». */
 export const documentTitle = o => (o.shortName ? `${o.shortName} · S-Aloha` : 'S-Aloha')
 
+// Titre de la page ouverte, placé devant : « INC-2026-0038 — VPN injoignable · Papeete · S-Aloha ».
+let page = ''
+const write = () => { if (typeof document !== 'undefined') document.title = (page ? `${page} · ` : '') + documentTitle(current) }
+/** Nomme la page ouverte dans l'onglet du navigateur (l'historique, les favoris, l'annonce d'un lecteur d'écran) ; vide : l'organisation seule. */
+export function setPageTitle(title) {
+  page = typeof title === 'string' ? title.replace(/\s+/g, ' ').trim().slice(0, 120) : ''
+  write()
+}
+
 export const getOrganisation = () => current
 export function setOrganisation(o) {
   current = normalise(o)
   setOrganisationTimeZone(current.timeZone)
-  if (typeof document !== 'undefined') document.title = documentTitle(current)
+  write()
   listeners.forEach(l => l())
 }
 const subscribe = l => { listeners.add(l); return () => listeners.delete(l) }
