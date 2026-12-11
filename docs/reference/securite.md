@@ -175,6 +175,12 @@ le projet de l'API ([#552](https://github.com/chrraj7/S-Aloha/pull/552)). Le mê
 la 10.0.15 : les images suivent la balise `10.0` de `mcr.microsoft.com/dotnet/aspnet`, passée en 10.0.16 le même jour.
 Versions touchées et conduite à tenir : [failles corrigées](#failles-corrigées).
 
+Mise à niveau du 2026-12-11 : .NET 11 (11.0.1, maintenu jusqu'en novembre 2028, comme .NET 10) — EF Core, JwtBearer et
+`Microsoft.Bcl.Cryptography` 11.0.1, Npgsql EF 11.0.0, Swashbuckle 11.0, MailKit 5.1 — et Node.js 26 (LTS) pour
+la construction du frontend, jsdom 31. L'épinglage de `System.Security.Cryptography.Pkcs` est retiré : en
+.NET 11 la bibliothèque vient du runtime, donc de l'image `aspnet:11.0`, corrigée avec elle. `dotnet list package
+--vulnerable --include-transitive` et `npm audit` : 0 vulnérabilité.
+
 Mise à niveau du 2026-10-16 : .NET 10 (LTS) — EF Core et JwtBearer 10.0.13, Npgsql EF 10.0.3,
 Swashbuckle 10.3, Novell LDAP 4.0 — et React 19, Vite 8, Vitest 5. `dotnet list package
 --vulnerable --include-transitive` et `npm audit` : 0 vulnérabilité.
