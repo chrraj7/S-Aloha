@@ -98,8 +98,24 @@ public static class Resilience
         var keys = Keys(nodes, cis.ToDictionary(c => c.Key, c => c.Value.PerimeterId), scope);
         var rto = service.RtoHours;
         if (remaining.Count > 0)
-            return new ReconstructionPlan([], null, [], [], remaining.Keys.Select(id => Name(cis[id], scope)).OrderBy(x => x).ToList(),
+        {
+            // Kahn laisse aussi l'aval du cycle (ce qui en dépend) : CAR-16 ne nomme que les CI qui reviennent sur eux-mêmes.
+            var next = remaining.SelectMany(r => r.Value.Select(p => (From: p, To: r.Key))).ToLookup(e => e.From, e => e.To);
+            bool OnCycle(int start)
+            {
+                var seen = new HashSet<int>();
+                var queue = new Queue<int>(next[start]);
+                while (queue.Count > 0)
+                {
+                    var id = queue.Dequeue();
+                    if (id == start) return true;
+                    if (seen.Add(id)) foreach (var n in next[id]) queue.Enqueue(n);
+                }
+                return false;
+            }
+            return new ReconstructionPlan([], null, [], [], remaining.Keys.Where(OnCycle).Select(id => Name(cis[id], scope)).OrderBy(x => x).ToList(),
                 rto, false, ids.Count);
+        }
 
         // CAR-18 : fin au plus tôt de chaque CI ; sans durée, l'estimation est incomplète.
         var missing = cis.Values.Where(c => c.RebuildHours is null).Select(c => Name(c, scope)).OrderBy(x => x).ToList();
