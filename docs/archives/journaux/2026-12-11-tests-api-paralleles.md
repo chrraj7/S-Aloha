@@ -18,6 +18,9 @@
   équilibrer les domaines (75 s au plus) ; un premier essai a fait échouer deux tests de
   `ImpactAndConflictTests` (identifiant du modèle standard d'une autre base), corrigé ; puis trois
   passes complètes au vert, 558 tests, 144 à 147 s contre 226 à 228 s en série sur la même
-  machine. La durée en CI se relit sur la PR.
+  machine. En CI (4 cœurs), l'étape « Tests » passe de 196 s (médiane) à 170 s : les tests
+  eux-mêmes durent 67 s au lieu de 79 à 100 s, mais l'instrumentation de la couverture (coverlet)
+  ajoute environ 50 s fixes avant le premier test (2 à 3 s avant son arrivée le 2026-11-03, 20 à
+  30 s juste après).
 - **Documentation** : `docs/reference/architecture.md` (§ 9, Tests)
 - **Commit** : Tests d'API en collections parallèles
