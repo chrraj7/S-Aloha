@@ -229,7 +229,7 @@ export function HBars({ title, data, empty = 'Aucune donnée sur la période.', 
       {data.length === 0 && <p className="muted small">{empty}</p>}
       <div className="hbars">
         {data.map(d => (
-          <div className="bar-row" key={d.label}>
+          <div className={`bar-row${d.count > 0 ? '' : ' is-zero'}`} key={d.label}>
             <span className="lbl" title={d.label}>{d.label}</span>
             <div className="bar-track"><div className={`bar ${tone ?? ''}`} style={{ width: `${(d.count / top) * 100}%` }} /></div>
             <span className="val">{d.count}{unit}{d.hint && <small className="muted"> {d.hint}</small>}</span>

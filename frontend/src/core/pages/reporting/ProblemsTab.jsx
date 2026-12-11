@@ -27,7 +27,7 @@ export default function ProblemsTab({ data }) {
           <figcaption><h3>Entonnoir de résolution</h3></figcaption>
           <ol className="funnel">
             {data.funnel.map(f => (
-              <li key={f.stage}>
+              <li key={f.stage} className={f.count > 0 ? undefined : 'is-zero'}>
                 <span className="lbl">{f.stage}</span>
                 <div className="bar-track"><div className="bar" style={{ width: `${(f.count / funnelMax) * 100}%` }} /></div>
                 <span className="val">{f.count}</span>

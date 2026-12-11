@@ -57,8 +57,12 @@ it('ouvre sur la synthèse : score de santé, alerte des incidents majeurs, badg
   renderAt('/reports')
   expect(await screen.findByText('75')).toBeTruthy()
   expect(screen.getByText('Alerte : à traiter en priorité')).toBeTruthy()
+  // Libellé court à l'écran, nom complet pour les lecteurs d'écran (les deux dans le texte).
   const tabs = screen.getAllByRole('tab').map(t => t.textContent)
-  expect(tabs).toEqual(['Synthèse globale', 'Incidents3', 'Demandes', 'Problèmes', 'Changements & projets', 'Conformité & métriques1', 'Configuration & inventaire'])
+  expect(tabs).toEqual(['SynthèseSynthèse globale', 'Incidents3', 'Demandes', 'Problèmes', 'Changements & projets',
+    'ConformitéConformité & métriques1', 'ConfigurationConfiguration & inventaire'])
+  expect(screen.getByRole('tab', { name: /^Conformité & métriques/ })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Synthèse globale' }).querySelector('[aria-hidden]').textContent).toBe('Synthèse')
   expect(screen.getByLabelText('3 alerte(s)').className).toContain('bad')
 })
 

@@ -28,6 +28,12 @@ Filtres communs, conservés dans l'URL (`?tab=&period=&from=&to=&service=&perime
   l'utilisateur (tous pour l'Admin) ; le filtre, affiché dès qu'on en a plusieurs, en retient
   un. Un périmètre qui n'est pas le sien ne renvoie rien.
 
+La barre d'onglets ne défile jamais : quatre onglets y portent un libellé court (« Synthèse »,
+« Conformité », « Configuration », « Assisté » ; le nom complet reste celui du panneau, de
+l'impression et des lecteurs d'écran), les huit tiennent ainsi sur une ligne sur un grand écran,
+et la barre passe à la ligne sur un écran plus étroit. Les filtres et les exports sont sur la
+ligne du titre.
+
 | Onglet | API | Règles |
 |---|---|---|
 | Synthèse globale | `GET /api/reports/dashboard/overview` | REP-01 à REP-07 |
@@ -54,6 +60,7 @@ Un tableau de bord en **widgets** (`reporting/charts.jsx`) :
   *Niveaux de service*, *Amélioration continue*, *Connaissances* ; *CMDB*, *Découverte et
   cycle de vie*.
 - **Score de santé** en jauge circulaire, à la couleur de son niveau.
+- **Barres horizontales** : une valeur nulle n'a pas de barre, et son chiffre est en retrait.
 - **Graphiques** dessinés à la largeur réelle de leur carte (hauteur fixe, graduations à
   11 px) : des **colonnes empilées** pour les comptes par jour (volumétrie, découverte) —
   par **semaine** au-delà de 45 jours —, avec le total de chaque série en légende ; une
