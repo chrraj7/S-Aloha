@@ -7,6 +7,7 @@ import { calendarFr } from '../../../core/fields'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 import Tabs, { useTabs } from '../../../core/components/Tabs'
+import DataTable from '../../../core/components/DataTable'
 
 const TABS = [
   { id: 'critical', label: 'Composants critiques' },
@@ -18,45 +19,38 @@ const hours = h => h == null ? '—' : `${String(h).replace('.', ',')} h`
 function Critical({ rows }) {
   if (rows.length === 0) return <p className="muted">Aucun composant critique : aucun CI de vos périmètres ne touche un service de criticité Élevée ni une application Vitale.</p>
   return (
-    <table aria-label="Composants critiques">
-      <thead><tr><th>CI</th><th>Type</th><th>Services touchés</th><th>Criticité la plus haute</th><th>RTO cible le plus court</th><th>Fiche de reconstruction</th></tr></thead>
-      <tbody>{rows.map(c => (
-        <tr key={c.id}>
-          <td><Link to={'/configuration/' + c.id}><b>{c.reference}</b> {c.title}</Link></td><td>{c.ciType}</td>
-          <td title={c.touches.join('\n')}>{c.services}</td><td>{c.highestCriticality}</td><td>{hours(c.shortestRtoHours)}</td>
-          <td>{c.complete ? 'Complète' : `Il manque ${c.missing.join(', ')}`}</td>
-        </tr>))}</tbody>
-    </table>
+    <DataTable wrap={false} label="Composants critiques" rows={rows} columns={[
+      { h: 'CI', v: c => <Link to={'/configuration/' + c.id}><b>{c.reference}</b> {c.title}</Link> },
+      { h: 'Type', v: c => c.ciType },
+      { h: 'Services touchés', v: c => <span title={c.touches.join('\n')}>{c.services}</span> },
+      { h: 'Criticité la plus haute', v: c => c.highestCriticality },
+      { h: 'RTO cible le plus court', v: c => hours(c.shortestRtoHours) },
+      { h: 'Fiche de reconstruction', cell: 'wide', v: c => c.complete ? 'Complète' : `Il manque ${c.missing.join(', ')}` },
+    ]} />
   )
 }
 
 function Due({ rows }) {
   if (rows.length === 0) return <p className="muted">Aucun test de restauration à refaire.</p>
   return (
-    <table aria-label="Tests de restauration à refaire">
-      <thead><tr><th>CI</th><th>Dernier test réussi</th></tr></thead>
-      <tbody>{rows.map(c => (
-        <tr key={c.id}>
-          <td><Link to={'/configuration/' + c.id}><b>{c.reference}</b> {c.title}</Link></td>
-          <td>{c.lastSuccess ? calendarFr(c.lastSuccess) : 'Jamais testé'}</td>
-        </tr>))}</tbody>
-    </table>
+    <DataTable wrap={false} label="Tests de restauration à refaire" rows={rows} columns={[
+      { h: 'CI', v: c => <Link to={'/configuration/' + c.id}><b>{c.reference}</b> {c.title}</Link> },
+      { h: 'Dernier test réussi', cell: 'wide', v: c => c.lastSuccess ? calendarFr(c.lastSuccess) : 'Jamais testé' },
+    ]} />
   )
 }
 
 function Services({ rows }) {
   if (rows.length === 0) return <p className="muted">Aucun service en service.</p>
   return (
-    <table aria-label="Continuité des services">
-      <thead><tr><th>Service</th><th>Criticité</th><th>RTO / RPO cibles</th><th>Durée estimée</th><th>Écarts</th></tr></thead>
-      <tbody>{rows.map(s => (
-        <tr key={s.id}>
-          <td><Link to={'/services/' + s.id}><b>{s.reference}</b> {s.title}</Link></td><td>{s.criticality}</td>
-          <td>{hours(s.rtoHours)} / {hours(s.rpoHours)}</td>
-          <td>{s.cycle ? 'Cycle : aucun ordre' : s.estimatedHours == null ? `Incomplète (${s.missingDurations} CI sans durée)` : hours(s.estimatedHours)}</td>
-          <td>{s.issues.length === 0 ? '—' : <ul style={{ margin: 0, paddingLeft: 16 }}>{s.issues.map((i, k) => <li key={k}>{i.message}</li>)}</ul>}</td>
-        </tr>))}</tbody>
-    </table>
+    <DataTable wrap={false} label="Continuité des services" rows={rows} columns={[
+      { h: 'Service', v: s => <Link to={'/services/' + s.id}><b>{s.reference}</b> {s.title}</Link> },
+      { h: 'Criticité', v: s => s.criticality },
+      { h: 'RTO / RPO cibles', v: s => <>{hours(s.rtoHours)} / {hours(s.rpoHours)}</> },
+      { h: 'Durée estimée', cell: 'wide',
+        v: s => s.cycle ? 'Cycle : aucun ordre' : s.estimatedHours == null ? `Incomplète (${s.missingDurations} CI sans durée)` : hours(s.estimatedHours) },
+      { h: 'Écarts', cell: 'wide', v: s => s.issues.length > 0 && <ul style={{ margin: 0, paddingLeft: 16 }}>{s.issues.map((i, k) => <li key={k}>{i.message}</li>)}</ul> },
+    ]} />
   )
 }
 

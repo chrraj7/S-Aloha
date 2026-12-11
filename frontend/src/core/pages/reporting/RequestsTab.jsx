@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { HBars, Kpi } from './charts'
 import { dueDate, fmt } from './exportCsv'
 import { dueDateFr } from '../../fields'
+import DataTable from '../../components/DataTable'
 
 /** Onglet Demandes (REP-60 à REP-63 : indicateurs REQ-40 à REQ-43). */
 export default function RequestsTab({ data }) {
@@ -24,39 +25,27 @@ export default function RequestsTab({ data }) {
       <div className="card">
         <h3 className="card-title">Par modèle du catalogue</h3>
         {data.byItem.length === 0 ? <p className="muted small">Aucune demande sur la période.</p> : (
-          <div className="table-scroll">
-            <table className="compact">
-              <thead><tr><th>Modèle</th><th>Créées</th><th>Délai moyen</th><th>Respect des délais</th><th>Approbation</th><th>Satisfaction</th></tr></thead>
-              <tbody>{data.byItem.map(i => (
-                <tr key={i.item}>
-                  <td>{i.item}</td>
-                  <td>{i.created}</td>
-                  <td>{i.fulfillmentHours == null ? '—' : `${fmt(i.fulfillmentHours)} h`}</td>
-                  <td>{i.onTime == null ? '—' : `${fmt(i.onTime)} %`}</td>
-                  <td>{i.approvalRate == null ? '—' : `${fmt(i.approvalRate)} %`}</td>
-                  <td>{i.satisfaction == null ? '—' : `${fmt(i.satisfaction)} / 5`}</td>
-                </tr>))}</tbody>
-            </table>
-          </div>
+          <DataTable compact rows={data.byItem} rowKey={i => i.item} columns={[
+            { h: 'Modèle', v: i => i.item },
+            { h: 'Créées', v: i => i.created },
+            { h: 'Délai moyen', v: i => i.fulfillmentHours == null ? null : `${fmt(i.fulfillmentHours)} h` },
+            { h: 'Respect des délais', v: i => i.onTime == null ? null : `${fmt(i.onTime)} %` },
+            { h: 'Approbation', v: i => i.approvalRate == null ? null : `${fmt(i.approvalRate)} %` },
+            { h: 'Satisfaction', v: i => i.satisfaction == null ? null : `${fmt(i.satisfaction)} / 5` },
+          ]} />
         )}
       </div>
 
       <div className="card">
         <h3 className="card-title">Demandes en retard</h3>
         {data.watch.length === 0 ? <p className="muted small">Aucune demande en retard.</p> : (
-          <div className="table-scroll">
-            <table className="compact">
-              <thead><tr><th>Demande</th><th>Modèle</th><th>Statut</th><th>Responsable</th><th>Échéance</th></tr></thead>
-              <tbody>{data.watch.map(w => (
-                <tr key={w.id}>
-                  <td><Link to={`/requests/${w.id}`}>{w.reference}</Link> {w.title}</td>
-                  <td>{w.item}</td>
-                  <td>{w.status}</td>
-                  <td>{w.ownerDisplayName ?? '—'}</td>
-                  <td>{dueDateFr(w.dueDate)}</td>
-                </tr>))}</tbody>
-            </table>
-          </div>
+          <DataTable compact rows={data.watch} columns={[
+            { h: 'Demande', v: w => <><Link to={`/requests/${w.id}`}>{w.reference}</Link> {w.title}</> },
+            { h: 'Modèle', v: w => w.item },
+            { h: 'Statut', v: w => w.status },
+            { h: 'Responsable', v: w => w.ownerDisplayName },
+            { h: 'Échéance', v: w => dueDateFr(w.dueDate) },
+          ]} />
         )}
       </div>
     </div>

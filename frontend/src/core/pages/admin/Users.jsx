@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import { dateFr } from '../../fields'
+import DataTable from '../../components/DataTable'
 
 const ROLE_TONE = { Admin: 't-bad', Manager: 't-progress', User: 't-closed' }
 
@@ -45,22 +46,14 @@ export default function Users() {
       </div>
       {!data && !error && <p>Lecture de l'annuaire…</p>}
       {data && (
-        <div className="table-scroll">
-          <table>
-            <thead><tr><th>Utilisateur</th><th>Rôle AD</th><th>Rôle par périmètre</th><th>Dernière connexion</th></tr></thead>
-            <tbody>
-              {data.users.map(u => (
-                <tr key={u.username}>
-                  <td><b>{u.displayName}</b><div className="muted small mono">{u.username}</div></td>
-                  <td><span className={'badge ' + ROLE_TONE[u.role]}>{u.role}</span></td>
-                  <td className="small">{u.perimeters === null ? 'Tous (portée globale)'
-                    : u.perimeters.map(p => <div key={p.id}><b>{p.name}</b> : {p.role}{p.via.length > 0 && <span className="muted"> ({p.via.join(', ')})</span>}</div>)}</td>
-                  <td className="small">{u.lastLoginAt ? dateFr(u.lastLoginAt) : <span className="muted">Jamais connecté (ou plus de 13 mois)</span>}</td>
-                </tr>))}
-              {data.users.length === 0 && <tr><td colSpan={4} className="muted">Aucun utilisateur ne correspond.</td></tr>}
-            </tbody>
-          </table>
-        </div>
+        <DataTable rows={data.users} rowKey={u => u.username} empty="Aucun utilisateur ne correspond." columns={[
+          { h: 'Utilisateur', v: u => <><b>{u.displayName}</b><div className="muted small mono">{u.username}</div></> },
+          { h: 'Rôle AD', cell: 'status', v: u => <span className={'badge ' + ROLE_TONE[u.role]}>{u.role}</span> },
+          { h: 'Rôle par périmètre', className: 'small', cell: 'wide', v: u => u.perimeters === null ? 'Tous (portée globale)'
+            : u.perimeters.map(p => <div key={p.id}><b>{p.name}</b> : {p.role}{p.via.length > 0 && <span className="muted"> ({p.via.join(', ')})</span>}</div>) },
+          { h: 'Dernière connexion', className: 'small', cell: 'wide',
+            v: u => u.lastLoginAt ? dateFr(u.lastLoginAt) : <span className="muted">Jamais connecté (ou plus de 13 mois)</span> },
+        ]} />
       )}
     </>
   )

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { api } from '../../api'
 import { dateTimeFr } from '../fields'
 import Notice from './Notice'
+import DataTable from './DataTable'
 
 const SAISIE = 'Saisie'
 const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)
@@ -62,18 +63,13 @@ export default function History({ type, id, labels = {}, refreshKey }) {
         </select>
       )}
       {entries?.length > 0 && (
-        <table>
-          <thead><tr><th>Date</th><th>Auteur</th><th>Action</th><th>Détail</th></tr></thead>
-          <tbody>{shown.map(e => (
-            <tr key={e.id}>
-              <td style={{ whiteSpace: 'nowrap' }}>{dateTimeFr(e.at)}</td>
-              <td>{e.authorDisplayName}</td>
-              <td>{e.action === 'Transition forcée' ? <span className="badge t-bad">{e.action}</span> : e.action}
-                {e.origin && e.origin !== SAISIE && <div><span className="badge t-progress">{e.origin}</span></div>}</td>
-              <td><Detail e={e} labels={labels} /></td>
-            </tr>))}
-          </tbody>
-        </table>
+        <DataTable wrap={false} rows={shown} columns={[
+          { h: 'Date', cell: 'ref', style: { whiteSpace: 'nowrap' }, v: e => dateTimeFr(e.at) },
+          { h: 'Auteur', cell: 'status', v: e => e.authorDisplayName },
+          { h: 'Action', cell: 'title', v: e => <>{e.action === 'Transition forcée' ? <span className="badge t-bad">{e.action}</span> : e.action}
+            {e.origin && e.origin !== SAISIE && <div><span className="badge t-progress">{e.origin}</span></div>}</> },
+          { h: 'Détail', cell: 'wide', v: e => <Detail e={e} labels={labels} /> },
+        ]} />
       )}
     </div>
   )

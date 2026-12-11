@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../../api'
 import { ITEM_TYPES, hrefOf } from '../itemTypes'
 import Notice from './Notice'
+import DataTable from './DataTable'
 
 /**
  * Enregistrements reliés à (type, id), tous processus confondus, et ajout
@@ -29,21 +30,15 @@ export default function LinkedItems({ type, id, hint, refreshKey }) {
       {error && <Notice tone="error">{error}</Notice>}
       {items.length === 0 && <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 12 }}>Aucun élément lié pour l'instant.</p>}
       {items.length > 0 && (
-        <table style={{ marginBottom: 12 }}>
-          <thead><tr><th>Type</th><th>Référence</th><th>Titre</th><th>Statut</th><th /></tr></thead>
-          <tbody>{items.map(l => (
-            <tr key={l.linkId}>
-              <td>{ITEM_TYPES[l.type]?.label ?? l.type}</td>
-              {/* PER-08 : un enregistrement d'un autre périmètre est signalé, ni ouvert ni délié. */}
-              <td>{l.hidden ? '—' : <Link to={hrefOf(l.type, l.id)}><b>{l.reference}</b></Link>}</td>
-              <td style={l.hidden ? { color: 'var(--muted)', fontStyle: 'italic' } : undefined}>{l.title}</td>
-              <td>{l.status}</td>
-              <td style={{ textAlign: 'right' }}>
-                {!l.hidden && <button className="btn ghost small" onClick={() => remove(l.linkId)} title="Retirer le lien" aria-label={`Retirer le lien vers ${l.reference}`}>×</button>}
-              </td>
-            </tr>))}
-          </tbody>
-        </table>
+        <DataTable wrap={false} style={{ marginBottom: 12 }} rows={items} rowKey={l => l.linkId} columns={[
+          { h: 'Type', v: l => ITEM_TYPES[l.type]?.label ?? l.type },
+          // PER-08 : un enregistrement d'un autre périmètre est signalé, ni ouvert ni délié.
+          { h: 'Référence', cell: 'ref', v: l => l.hidden ? null : <Link to={hrefOf(l.type, l.id)}><b>{l.reference}</b></Link> },
+          { h: 'Titre', cell: 'title', v: l => <span style={l.hidden ? { color: 'var(--muted)', fontStyle: 'italic' } : undefined}>{l.title}</span> },
+          { h: 'Statut', cell: 'status', v: l => l.status },
+          { h: 'Retirer', hidden: true, cell: 'actions', style: { textAlign: 'right' },
+            v: l => !l.hidden && <button className="btn ghost small" onClick={() => remove(l.linkId)} title="Retirer le lien" aria-label={`Retirer le lien vers ${l.reference}`}>×</button> },
+        ]} />
       )}
       <div style={{ display: 'flex', gap: 10 }}>
         <label htmlFor={`lier-${type}-${id}`} className="sr-only">Référence de l'enregistrement à lier</label>

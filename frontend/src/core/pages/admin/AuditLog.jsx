@@ -4,6 +4,7 @@ import { api } from '../../../api'
 import { dateTimeFr, todayIso, shiftDay } from '../../fields'
 import { ITEM_TYPES, hrefOf } from '../../itemTypes'
 import Notice from '../../components/Notice'
+import DataTable from '../../components/DataTable'
 
 const ACTIONS = ['Création', 'Modification', 'Transition', 'Transition forcée', 'Suppression', 'Lien ajouté', 'Lien retiré']
 // OPT-08 : origine d'une modification (saisie, ou proposition appliquée d'une fonctionnalité optionnelle).
@@ -52,25 +53,17 @@ export default function AuditLog() {
           disabled={!data?.total}>Exporter (CSV / Excel)</button>
       </div>
       {data && <p className="muted small" style={{ marginBottom: 8 }}>{data.total} ligne(s){data.total > 10000 && ' — l\'export en garde les 10 000 plus récentes'}.</p>}
-      <div className="table-scroll">
-        <table className="compact">
-          <thead><tr><th>Date</th><th>Auteur</th><th>Enregistrement</th><th>Action</th><th>Détail</th></tr></thead>
-          <tbody>
-            {data?.items.map(a => (
-              <tr key={a.id}>
-                <td className="small mono">{dateTimeFr(a.at)}</td>
-                <td>{a.authorDisplayName}</td>
-                <td>{a.action === 'Suppression' || !ITEM_TYPES[a.entityType] ? <b>{a.reference}</b>
-                  : <Link to={hrefOf(a.entityType, a.entityId)}><b>{a.reference}</b></Link>}
-                  <div className="muted small">{ITEM_TYPES[a.entityType]?.label ?? a.entityType}</div></td>
-                <td>{a.action}{a.origin && a.origin !== 'Saisie' && <div><span className="badge t-progress">{a.origin}</span></div>}</td>
-                <td className="small">{a.field && <><b>{a.field}</b> : </>}{a.oldValue != null && <span className="muted">{a.oldValue} → </span>}{a.newValue}
-                  {a.reason && <div className="muted">Motif : {a.reason}</div>}</td>
-              </tr>))}
-            {data?.items.length === 0 && <tr><td colSpan={5} className="muted">Aucune ligne pour ces filtres.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      <DataTable compact rows={data?.items ?? []} empty={data ? 'Aucune ligne pour ces filtres.' : undefined} columns={[
+        { h: 'Date', className: 'small mono', cell: 'ref', v: a => dateTimeFr(a.at) },
+        { h: 'Auteur', cell: 'status', v: a => a.authorDisplayName },
+        { h: 'Enregistrement', cell: 'title', v: a => <>{a.action === 'Suppression' || !ITEM_TYPES[a.entityType] ? <b>{a.reference}</b>
+          : <Link to={hrefOf(a.entityType, a.entityId)}><b>{a.reference}</b></Link>}
+          <div className="muted small">{ITEM_TYPES[a.entityType]?.label ?? a.entityType}</div></> },
+        { h: 'Action', v: a => <>{a.action}{a.origin && a.origin !== 'Saisie' && <div><span className="badge t-progress">{a.origin}</span></div>}</> },
+        { h: 'Détail', className: 'small', cell: 'wide', v: a => (a.field || a.oldValue != null || a.newValue || a.reason) && <>
+          {a.field && <><b>{a.field}</b> : </>}{a.oldValue != null && <span className="muted">{a.oldValue} → </span>}{a.newValue}
+          {a.reason && <div className="muted">Motif : {a.reason}</div>}</> },
+      ]} />
       {pages > 1 && (
         <div className="actions" style={{ marginTop: 12 }}>
           <button className="btn ghost small" onClick={() => setPage(p => p - 1)} disabled={page <= 1}>Précédente</button>

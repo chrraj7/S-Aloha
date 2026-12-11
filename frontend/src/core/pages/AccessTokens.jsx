@@ -4,6 +4,7 @@ import { dateTimeFr } from '../fields'
 import CopyButton from '../components/CopyButton'
 import Notice from '../components/Notice'
 import { confirmAction } from '../components/ConfirmDialog'
+import DataTable from '../components/DataTable'
 
 const DURATIONS = [7, 30, 90]
 const PLACEHOLDER = '<votre jeton>'
@@ -62,17 +63,15 @@ export default function AccessTokens({ admin = false }) {
 
   const message = <Notice msg={msg} />
   const table = list && (list.length === 0 ? <p className="muted small">Aucun jeton actif.</p> : (
-    <div className="table-wrap"><table className="table">
-      <thead><tr>{admin && <th>Compte</th>}<th>Nom</th><th>Créé le</th><th>Expire le</th><th>Dernière utilisation</th><th><span className="sr-only">Actions</span></th></tr></thead>
-      <tbody>{list.map(t => (
-        <tr key={t.id}>
-          {admin && <td>{t.displayName || t.username}</td>}
-          <td>{t.name}</td><td>{dateTimeFr(t.createdAt)}</td><td>{dateTimeFr(t.expiresAt)}</td>
-          <td>{t.lastUsedAt ? dateTimeFr(t.lastUsedAt) : 'jamais'}</td>
-          <td><button className="btn ghost small" onClick={() => revoke(t)} aria-label={`Révoquer le jeton « ${t.name} »`}>Révoquer</button></td>
-        </tr>))}
-      </tbody>
-    </table></div>))
+    <DataTable rows={list} columns={[
+      admin && { h: 'Compte', v: t => t.displayName || t.username },
+      { h: 'Nom', cell: 'title', v: t => t.name },
+      { h: 'Créé le', v: t => dateTimeFr(t.createdAt) },
+      { h: 'Expire le', v: t => dateTimeFr(t.expiresAt) },
+      { h: 'Dernière utilisation', v: t => t.lastUsedAt ? dateTimeFr(t.lastUsedAt) : 'jamais' },
+      { h: 'Actions', hidden: true, cell: 'actions',
+        v: t => <button className="btn ghost small" onClick={() => revoke(t)} aria-label={`Révoquer le jeton « ${t.name} »`}>Révoquer</button> },
+    ]} />))
 
   if (admin) return (
     <div className="card" style={{ marginTop: 16 }}>

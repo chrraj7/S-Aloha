@@ -8,6 +8,7 @@ import { CRITICALITIES, SUPPORT_TONES, WARRANTY_TONES } from '../config'
 import Notice from '../../../core/components/Notice'
 import Tabs, { useTabs } from '../../../core/components/Tabs'
 import Loading from '../../../core/components/Loading'
+import DataTable from '../../../core/components/DataTable'
 
 const pct = (part, total) => (total ? Math.round((100 * part) / total) : null)
 const yes = v => (v ? 'Oui' : 'Non')
@@ -17,63 +18,37 @@ const match = (text, q) => !q || text.some(t => (t ?? '').toLowerCase().includes
 /** Portefeuille applicatif : gouvernance, criticité, cycle de vie, exigences RGPD et NIS 2 (CFG-43). */
 function Applications({ rows }) {
   return (
-    <div className="table-scroll">
-      <table className="compact">
-        <thead><tr>
-          <th>Code</th><th>Application</th><th>Direction</th><th>Propriétaire métier</th><th>Responsable DSI</th>
-          <th>Criticité</th><th>Cycle</th><th>RTO / RPO</th><th>RGPD</th><th>NIS 2</th>
-        </tr></thead>
-        <tbody>
-          {rows.map(a => (
-            <tr key={a.id} className={a.governed ? undefined : 'warn-row'}>
-              <td className="mono">{a.appCode ?? '—'}</td>
-              <td><Link to={'/configuration/' + a.id}><b>{a.reference}</b> {a.title}</Link><div className="muted small">{a.status} · {a.environment}</div>
-                {/* Constat 30 : écrit, pas seulement la couleur de la ligne (WCAG 1.4.1). */}
-                {!a.governed && <span className="badge t-wait">Gouvernance incomplète</span>}</td>
-              <td>{a.businessUnit ?? '—'}</td>
-              <td>{a.businessOwnerDisplayName ?? '—'}</td>
-              <td>{a.technicalOwnerDisplayName ?? '—'}</td>
-              <td>{a.criticality ? <span className={'badge crit-' + CRITICALITIES.indexOf(a.criticality)}>{a.criticality}</span> : '—'}</td>
-              <td>{a.appLifecycle ?? '—'}</td>
-              <td className="mono nowrap">{a.rtoHours ?? '—'} h / {a.rpoHours ?? '—'} h</td>
-              <td>{yes(a.gdprSensitive)}</td>
-              <td>{yes(a.nis2Scope)}</td>
-            </tr>
-          ))}
-          {rows.length === 0 && <tr><td colSpan={10} className="muted">Aucune application.</td></tr>}
-        </tbody>
-      </table>
-    </div>
+    <DataTable compact rows={rows} rowClass={a => (a.governed ? undefined : 'warn-row')} empty="Aucune application." columns={[
+      { h: 'Code', className: 'mono', cell: 'ref', v: a => a.appCode },
+      // Constat 30 : écrit, pas seulement la couleur de la ligne (WCAG 1.4.1).
+      { h: 'Application', cell: 'title', v: a => <><Link to={'/configuration/' + a.id}><b>{a.reference}</b> {a.title}</Link><div className="muted small">{a.status} · {a.environment}</div>
+        {!a.governed && <span className="badge t-wait">Gouvernance incomplète</span>}</> },
+      { h: 'Direction', v: a => a.businessUnit },
+      { h: 'Propriétaire métier', v: a => a.businessOwnerDisplayName },
+      { h: 'Responsable DSI', v: a => a.technicalOwnerDisplayName },
+      { h: 'Criticité', cell: 'status', v: a => a.criticality && <span className={'badge crit-' + CRITICALITIES.indexOf(a.criticality)}>{a.criticality}</span> },
+      { h: 'Cycle', v: a => a.appLifecycle },
+      { h: 'RTO / RPO', className: 'mono nowrap', v: a => <>{a.rtoHours ?? '—'} h / {a.rpoHours ?? '—'} h</> },
+      { h: 'RGPD', v: a => yes(a.gdprSensitive) },
+      { h: 'NIS 2', v: a => yes(a.nis2Scope) },
+    ]} />
   )
 }
 
 /** Actifs matériels : identification, garantie et fin de support (CFG-44, CFG-47). */
 function Hardware({ rows }) {
   return (
-    <div className="table-scroll">
-      <table className="compact">
-        <thead><tr>
-          <th>Équipement</th><th>Type</th><th>Constructeur / modèle</th><th>N° de série</th><th>Emplacement</th>
-          <th>Système</th><th>Garantie</th><th>Fin de support</th>
-        </tr></thead>
-        <tbody>
-          {rows.map(h => (
-            <tr key={h.id}>
-              <td><Link to={'/configuration/' + h.id}><b>{h.reference}</b> {h.title}</Link><div className="muted small">{h.status}{h.ipAddress && ` · ${h.ipAddress}`}</div></td>
-              <td>{h.ciType}</td>
-              <td>{[h.vendor, h.model].filter(Boolean).join(' ') || '—'}</td>
-              <td className="mono">{h.serialNumber ?? '—'}</td>
-              <td>{h.location || '—'}</td>
-              <td className="small">{h.operatingSystem ?? '—'}</td>
-              <td><Tone map={WARRANTY_TONES} value={h.warranty} />{h.warrantyExpiry && <div className="muted small">{calendarFr(h.warrantyExpiry)}</div>}</td>
-              <td><Tone map={SUPPORT_TONES} value={h.supportState} />
-                {h.supportDate && <div className="muted small">{calendarFr(h.supportDate)}{h.supportSource !== 'Fiche du CI' && ` · ${h.supportSource}`}</div>}</td>
-            </tr>
-          ))}
-          {rows.length === 0 && <tr><td colSpan={8} className="muted">Aucun actif matériel.</td></tr>}
-        </tbody>
-      </table>
-    </div>
+    <DataTable compact rows={rows} empty="Aucun actif matériel." columns={[
+      { h: 'Équipement', v: h => <><Link to={'/configuration/' + h.id}><b>{h.reference}</b> {h.title}</Link><div className="muted small">{h.status}{h.ipAddress && ` · ${h.ipAddress}`}</div></> },
+      { h: 'Type', v: h => h.ciType },
+      { h: 'Constructeur / modèle', v: h => [h.vendor, h.model].filter(Boolean).join(' ') },
+      { h: 'N° de série', className: 'mono', v: h => h.serialNumber },
+      { h: 'Emplacement', v: h => h.location },
+      { h: 'Système', className: 'small', v: h => h.operatingSystem },
+      { h: 'Garantie', v: h => <><Tone map={WARRANTY_TONES} value={h.warranty} />{h.warrantyExpiry && <div className="muted small">{calendarFr(h.warrantyExpiry)}</div>}</> },
+      { h: 'Fin de support', v: h => <><Tone map={SUPPORT_TONES} value={h.supportState} />
+        {h.supportDate && <div className="muted small">{calendarFr(h.supportDate)}{h.supportSource !== 'Fiche du CI' && ` · ${h.supportSource}`}</div>}</> },
+    ]} />
   )
 }
 

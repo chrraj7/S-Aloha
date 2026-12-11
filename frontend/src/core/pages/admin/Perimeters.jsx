@@ -4,6 +4,7 @@ import { api } from '../../../api'
 import { dateFr } from '../../fields'
 import Notice from '../../components/Notice'
 import Loading from '../../components/Loading'
+import DataTable from '../../components/DataTable'
 
 /**
  * Administration › Périmètres (PER-01, ADR-0014) : liste des périmètres — supprimés
@@ -42,21 +43,14 @@ export default function Perimeters() {
       </div>
 
       {!list ? <Loading /> : (
-        <table>
-          <thead><tr><th>Périmètre</th><th>Description</th><th>Affectations</th><th>État</th><th /></tr></thead>
-          <tbody>
-            {list.map(p => (
-              <tr key={p.id} style={p.deletedAt ? { opacity: 0.55 } : undefined}>
-                <td><Link to={'/admin/perimeters/' + p.id}><b>{p.name}</b></Link></td>
-                <td>{p.description || '—'}</td>
-                <td>{p.assignments}</td>
-                <td>{p.deletedAt ? `Supprimé le ${dateFr(p.deletedAt)}` : 'En service'}</td>
-                <td style={{ textAlign: 'right' }}>
-                  {p.deletedAt && <button className="btn ghost small" onClick={() => restore(p.id)}>Restaurer</button>}
-                </td>
-              </tr>))}
-          </tbody>
-        </table>
+        <DataTable wrap={false} rows={list} rowStyle={p => (p.deletedAt ? { opacity: 0.55 } : undefined)} columns={[
+          { h: 'Périmètre', v: p => <Link to={'/admin/perimeters/' + p.id}><b>{p.name}</b></Link> },
+          { h: 'Description', v: p => p.description },
+          { h: 'Affectations', v: p => p.assignments },
+          { h: 'État', v: p => p.deletedAt ? `Supprimé le ${dateFr(p.deletedAt)}` : 'En service' },
+          { h: 'Actions', hidden: true, cell: 'actions', style: { textAlign: 'right' },
+            v: p => p.deletedAt && <button className="btn ghost small" onClick={() => restore(p.id)}>Restaurer</button> },
+        ]} />
       )}
     </>
   )

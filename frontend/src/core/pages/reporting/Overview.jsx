@@ -2,6 +2,7 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import { ColumnChart, Kpi, ScoreRing, Tolerance } from './charts'
 import { date, fmt } from './exportCsv'
+import DataTable from '../../components/DataTable'
 
 const LEVEL_TONE = { Bon: 't-done', Dégradé: 't-wait', Critique: 't-bad' }
 const PRIORITY = { Critique: 'P1', Élevée: 'P2', Moyenne: 'P3', Basse: 'P4' }
@@ -64,16 +65,11 @@ export default function Overview({ data }) {
       {data.projectsAtRisk.length > 0 && (
         <div className="card">
           <h3 className="card-title">Projets à risque ou en retard</h3>
-          <div className="table-scroll">
-            <table className="compact">
-              <thead><tr><th>Projet</th><th>Délai</th><th>Coût</th></tr></thead>
-              <tbody>{data.projectsAtRisk.map(p => (
-                <tr key={p.id}>
-                  <td><Link to={`/projects/${p.id}`}>{p.reference}</Link> {p.title}</td>
-                  <td><Tolerance value={p.time} /></td><td><Tolerance value={p.cost} /></td>
-                </tr>))}</tbody>
-            </table>
-          </div>
+          <DataTable compact rows={data.projectsAtRisk} columns={[
+            { h: 'Projet', v: p => <><Link to={`/projects/${p.id}`}>{p.reference}</Link> {p.title}</> },
+            { h: 'Délai', v: p => <Tolerance value={p.time} /> },
+            { h: 'Coût', v: p => <Tolerance value={p.cost} /> },
+          ]} />
         </div>
       )}
     </div>

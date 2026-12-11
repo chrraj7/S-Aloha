@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { HBars, Kpi, LineChart } from './charts'
 import { date, dateTime, fmt, zoned } from './exportCsv'
 import { dateTimeFr } from '../../fields'
+import DataTable from '../../components/DataTable'
 
 const SLA_TONE = { 'SLA dépassé': 't-bad', 'SLA en risque': 't-wait', 'Dans le SLA': 't-done', 'Sans SLA': 't-closed' }
 
@@ -52,21 +53,15 @@ export default function IncidentsTab({ data }) {
           </div>
         </div>
         {watch.length === 0 ? <p className="muted small">Aucun incident à suivre.</p> : (
-          <div className="table-scroll">
-            <table className="compact">
-              <thead><tr><th>Incident</th><th>Priorité</th><th>Statut</th><th>Responsable</th><th>Échéance</th><th>SLA</th></tr></thead>
-              <tbody>{watch.map(w => (
-                <tr key={w.id}>
-                  <td><Link to={`/incidents/${w.id}`}>{w.reference}</Link> {w.title}
-                    {w.isMajor && <span className="badge t-bad" style={{ marginLeft: 6 }}>Majeur</span>}</td>
-                  <td><span className={`badge ${w.priority}`}>{w.priority}</span></td>
-                  <td>{w.status}</td>
-                  <td>{w.ownerDisplayName ?? '—'}</td>
-                  <td>{dateTimeFr(w.resolutionDueAt)}</td>
-                  <td><span className={`badge ${SLA_TONE[w.sla]}`}>{w.sla}</span></td>
-                </tr>))}</tbody>
-            </table>
-          </div>
+          <DataTable compact rows={watch} columns={[
+            { h: 'Incident', v: w => <><Link to={`/incidents/${w.id}`}>{w.reference}</Link> {w.title}
+              {w.isMajor && <span className="badge t-bad" style={{ marginLeft: 6 }}>Majeur</span>}</> },
+            { h: 'Priorité', v: w => <span className={`badge ${w.priority}`}>{w.priority}</span> },
+            { h: 'Statut', v: w => w.status },
+            { h: 'Responsable', v: w => w.ownerDisplayName },
+            { h: 'Échéance', v: w => dateTimeFr(w.resolutionDueAt) },
+            { h: 'SLA', v: w => <span className={`badge ${SLA_TONE[w.sla]}`}>{w.sla}</span> },
+          ]} />
         )}
       </div>
     </div>

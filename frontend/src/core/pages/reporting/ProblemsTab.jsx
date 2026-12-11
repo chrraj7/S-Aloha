@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { HBars, Kpi } from './charts'
 import { day, fmt } from './exportCsv'
 import { calendarFr } from '../../fields'
+import DataTable from '../../components/DataTable'
 
 /** Onglet Problèmes (REP-20 à REP-25). */
 export default function ProblemsTab({ data }) {
@@ -48,18 +49,12 @@ export default function ProblemsTab({ data }) {
           <span><b>{actions.done}</b> terminée(s) sur la période</span>
         </div>
         {actions.overdueList.length === 0 ? <p className="muted small">Aucune action en retard.</p> : (
-          <div className="table-scroll">
-            <table className="compact">
-              <thead><tr><th>Action</th><th>Problème</th><th>Échéance</th><th>Responsable (R)</th></tr></thead>
-              <tbody>{actions.overdueList.map(a => (
-                <tr key={a.id}>
-                  <td>{a.title}</td>
-                  <td><Link to={`/problems/${a.problem.id}`}>{a.problem.reference}</Link></td>
-                  <td>{calendarFr(a.dueDate)}</td>
-                  <td>{a.responsibles.join(', ') || '—'}</td>
-                </tr>))}</tbody>
-            </table>
-          </div>
+          <DataTable compact rows={actions.overdueList} columns={[
+            { h: 'Action', v: a => a.title },
+            { h: 'Problème', v: a => <Link to={`/problems/${a.problem.id}`}>{a.problem.reference}</Link> },
+            { h: 'Échéance', v: a => calendarFr(a.dueDate) },
+            { h: 'Responsable (R)', v: a => a.responsibles.join(', ') },
+          ]} />
         )}
       </div>
 
@@ -67,11 +62,11 @@ export default function ProblemsTab({ data }) {
       <div className="card">
         <h3 className="card-title">Problèmes aux incidents les plus nombreux</h3>
         {(data.topProblems ?? []).length === 0 ? <p className="muted small">Aucun incident relié à un problème.</p> : (
-          <table className="compact">
-            <thead><tr><th>Problème</th><th>Statut</th><th>Incidents reliés</th></tr></thead>
-            <tbody>{data.topProblems.map(p => (
-              <tr key={p.id}><td><Link to={`/problems/${p.id}`}>{p.reference}</Link> {p.title}</td><td>{p.status}</td><td>{p.incidents}</td></tr>))}</tbody>
-          </table>)}
+          <DataTable compact rows={data.topProblems} columns={[
+            { h: 'Problème', v: p => <><Link to={`/problems/${p.id}`}>{p.reference}</Link> {p.title}</> },
+            { h: 'Statut', v: p => p.status },
+            { h: 'Incidents reliés', v: p => p.incidents },
+          ]} />)}
       </div>
     </div>
   )
