@@ -234,7 +234,11 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         string Item(ServiceRequest r) => r.CatalogItemId is { } id && items.TryGetValue(id, out var n) ? n : "Hors catalogue";
         var fulfilled = all.Where(r => Period(r.FulfilledAt)).ToList();
         var dated = fulfilled.Where(r => r.DueDate != null).ToList();
-        bool OnTime(ServiceRequest r) => r.FulfilledAt <= r.DueDate;
+        // REQ-41 : une échéance saisie est un jour (ORG-11), tenu jusqu'à la fin de ce jour pour l'organisation ;
+        // une échéance calculée reste un instant (#528).
+        bool OnTime(ServiceRequest r) => ServiceRequest.IsDay(r.DueDate!.Value)
+            ? r.FulfilledAt < clock.StartOfDayUtc(r.DueDate.Value.Date.AddDays(1))
+            : r.FulfilledAt <= r.DueDate;
         // REQ-42 : décisions de la période ; un modèle pré-approuvé ne compte pas. Rejetée est définitive : sa date est la dernière modification.
         var approved = all.Where(r => Period(r.ApprovedAt) && r.ApprovedBy != "Modèle pré-approuvé").ToList();
         var rejected = all.Where(r => r.Status == "Rejetée" && Period(r.UpdatedAt)).ToList();
