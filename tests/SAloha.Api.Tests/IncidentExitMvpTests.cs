@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>Incidents, sortie du MVP : rôle du responsable d'un incident majeur et sortie de « Nouveau » (INC-13), SLA en risque ou dépassé (INC-24).</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class IncidentExitMvpTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

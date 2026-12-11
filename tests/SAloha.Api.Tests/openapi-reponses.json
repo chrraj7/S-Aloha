@@ -264,6 +264,8 @@
     "ownerType": "string",
     "perimeterId": "integer:int32",
     "reference": "string",
+    "rpoHours": "integer:int32",
+    "rtoHours": "integer:int32",
     "serviceHours": "string",
     "status": "string",
     "timeZone": "string",
@@ -334,6 +336,47 @@
     "updatedAt": "string:date-time",
     "updatedBy": "string",
     "username": "string"
+  },
+  "OrganisationCalendarView": {
+    "closingTime": "string",
+    "holidays": "string",
+    "openingTime": "string",
+    "timeZone": "string",
+    "workingDays": "string"
+  },
+  "OrganisationLogosView": {
+    "clair": "string",
+    "sombre": "string"
+  },
+  "OrganisationPublicView": {
+    "loginMessage": "string",
+    "logos": "OrganisationLogosView",
+    "name": "string",
+    "shortName": "string",
+    "support": "OrganisationSupportView",
+    "timeZone": "string"
+  },
+  "OrganisationSettingsView": {
+    "defaultClosingTime": "string",
+    "defaultHolidays": "string",
+    "defaultOpeningTime": "string",
+    "defaultWorkingDays": "string",
+    "digestTime": "string",
+    "localNow": "string:date-time",
+    "loginMessage": "string",
+    "logos": "OrganisationLogosView",
+    "name": "string",
+    "problem": "string",
+    "shortName": "string",
+    "support": "OrganisationSupportView",
+    "timeZone": "string",
+    "updatedAt": "string:date-time",
+    "updatedBy": "string"
+  },
+  "OrganisationSupportView": {
+    "email": "string",
+    "phone": "string",
+    "url": "string"
   },
   "PersonalTokenView": {
     "createdAt": "string:date-time",

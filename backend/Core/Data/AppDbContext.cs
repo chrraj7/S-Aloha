@@ -35,10 +35,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Features.LanguageModelSettings> LanguageModelSettings => Set<Features.LanguageModelSettings>();
     public DbSet<Features.LanguageModelCall> LanguageModelCalls => Set<Features.LanguageModelCall>();
     public DbSet<AssistedCmdbAnalysis> AssistedCmdbAnalyses => Set<AssistedCmdbAnalysis>();
+    public DbSet<Features.AssistedDraftingRequest> AssistedDraftingRequests => Set<Features.AssistedDraftingRequest>();
     public DbSet<NamingConvention> NamingConventions => Set<NamingConvention>();
     public DbSet<Notifications.MailPreference> MailPreferences => Set<Notifications.MailPreference>();
     public DbSet<Attachments.Attachment> Attachments => Set<Attachments.Attachment>();
     public DbSet<Platform.StorageSettings> StorageSettings => Set<Platform.StorageSettings>();
+    // ORG-01, ORG-10 à ORG-18 : réglages de l'organisation, une seule ligne (ADR-0029).
+    public DbSet<Organisation.OrganisationSettings> OrganisationSettings => Set<Organisation.OrganisationSettings>();
+    // ORG-05 : logos de l'organisation, un par thème.
+    public DbSet<Organisation.OrganisationLogo> OrganisationLogos => Set<Organisation.OrganisationLogo>();
     public DbSet<Features.OptionalFeature> OptionalFeatures => Set<Features.OptionalFeature>();
     public DbSet<Auth.PersonalToken> PersonalTokens => Set<Auth.PersonalToken>();
     public DbSet<Features.FeatureEvent> FeatureEvents => Set<Features.FeatureEvent>();
@@ -58,6 +63,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     // Configuration des services
     public DbSet<ConfigurationItem> ConfigurationItems => Set<ConfigurationItem>();
     public DbSet<CiRelationship> CiRelationships => Set<CiRelationship>();
+    public DbSet<RestorationTest> RestorationTests => Set<RestorationTest>();
     // Découverte automatique et sas de staging (CFG-40 à CFG-47)
     public DbSet<DiscoveredAsset> DiscoveredAssets => Set<DiscoveredAsset>();
     public DbSet<DiscoveryJob> DiscoveryJobs => Set<DiscoveryJob>();
@@ -172,6 +178,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<ConfigurationItem>().HasIndex(c => c.SerialNumber);
         b.Entity<ConfigurationItem>().HasIndex(c => c.MacAddress);
         b.Entity<ConfigurationItem>().HasIndex(c => c.AppCode);
+        // CAR-15, CAR-17 : fiche de reconstruction et tests de restauration.
+        b.Entity<ConfigurationItem>().Property(c => c.RebuildHours).HasPrecision(7, 1);
+        b.Entity<RestorationTest>().HasOne(t => t.ConfigurationItem).WithMany().HasForeignKey(t => t.ConfigurationItemId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<RestorationTest>().HasIndex(t => new { t.ConfigurationItemId, t.TestedOn });
         // Sas de staging : un CI supprimé rend ses actifs au rapprochement ; un identifiant
         // utilisé par une tâche ne se supprime pas (l'API le refuse avant, 409).
         b.Entity<DiscoveredAsset>().HasOne(a => a.MatchedCi).WithMany().HasForeignKey(a => a.MatchedCiId).OnDelete(DeleteBehavior.SetNull);
@@ -256,9 +266,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // CMA-01 : une seule analyse active (en file ou en cours) par périmètre, même sous deux lancements simultanés.
         b.Entity<AssistedCmdbAnalysis>().HasIndex(a => a.PerimeterId).IsUnique().HasFilter("\"Status\" IN ('En file', 'En cours')");
         b.Entity<AssistedCmdbAnalysis>().HasIndex(a => new { a.PerimeterId, a.Id });
+        // RED-04 : une seule demande de brouillon ouverte par tâche et par fiche ; les demandes d'un utilisateur (limite par heure).
+        b.Entity<Features.AssistedDraftingRequest>().HasIndex(r => new { r.Task, r.TargetType, r.TargetId }).IsUnique()
+            .HasFilter("\"Status\" IN ('Demandée', 'En cours')");
+        b.Entity<Features.AssistedDraftingRequest>().HasIndex(r => new { r.RequestedBy, r.RequestedAt });
         // CMA-04 : une convention par type de CI.
         b.Entity<NamingConvention>().HasIndex(n => n.CiType).IsUnique();
         b.Entity<Platform.StorageSettings>().Property(s => s.Id).ValueGeneratedNever();
+        b.Entity<Organisation.OrganisationSettings>().Property(s => s.Id).ValueGeneratedNever();
+        b.Entity<Organisation.OrganisationLogo>().HasKey(l => l.Theme);
         b.Entity<Features.FeatureEvent>().HasIndex(e => e.At);   // OPT-12 : purge par date
         b.Entity<Features.Proposal>().HasIndex(p => new { p.TargetType, p.TargetId, p.Status });
         b.Entity<Features.ProposalCount>().HasKey(c => new { c.Month, c.Feature, c.Field });

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Records;
 
 namespace SAloha.Api.Modules.ServiceConfigurationManagement;
@@ -19,7 +20,12 @@ public class ConfigurationItem : Record
         ["Retiré"] = [],
     };
     public static readonly string[] Types =
-        ["Application", "Serveur", "Base de données", "Réseau", "Stockage", "Poste de travail", "Logiciel", "Autre"];
+        ["Application", "Serveur", "Base de données", "Réseau", "Stockage", "Poste de travail", "Logiciel", "Autre", "Données"];
+    /// <summary>CAR-02 : types qui portent un RTO, un RPO et la sensibilité RGPD (une application, un jeu de données).</summary>
+    public static readonly string[] ContinuityTypes = ["Application", "Données"];
+    /// <summary>CAR-15 : automatisation de la reconstruction, niveau de confiance de la fiche.</summary>
+    public static readonly string[] Automations = ["Aucune", "Partielle", "Complète"];
+    public static readonly string[] Confidences = ["Faible", "Moyen", "Élevé"];
     public static readonly string[] Environments = ["Production", "Recette", "Développement", "Autre"];
     /// <summary>Statuts où les champs « En service » du portefeuille et du matériel sont exigés (CFG-43, CFG-44).</summary>
     public static readonly string[] InOperation = ["En service", "Hors service"];
@@ -66,6 +72,15 @@ public class ConfigurationItem : Record
     public DateTime? WarrantyExpiry { get; set; }
     public DateTime? EndOfSupport { get; set; }
 
+    // Fiche de reconstruction (CAR-15) : tenue par sa route propre, hors de la saisie du CI.
+    public decimal? RebuildHours { get; set; }
+    [MaxLength(150)] public string? RecoverySite { get; set; }
+    /// <summary>Procédure de reconstruction : un article de connaissance.</summary>
+    public int? ProcedureArticleId { get; set; }
+    [MaxLength(10)] public string? RebuildAutomation { get; set; }
+    [MaxLength(100)] public string? AutomationTool { get; set; }
+    [MaxLength(10)] public string? RebuildConfidence { get; set; }
+
     /// <summary>CFG-16 : attributs propres au type (<see cref="CiAttributes"/>), en JSON.</summary>
     public Dictionary<string, string> Attributes { get; set; } = new();
 
@@ -76,14 +91,35 @@ public class ConfigurationItem : Record
 /// <summary>Relation orientée entre deux CI : « source » dépend de / héberge… « cible ».</summary>
 public class CiRelationship
 {
-    public static readonly string[] Types = ["Dépend de", "Héberge", "Fait partie de", "Se connecte à"];
+    public static readonly string[] Types = ["Dépend de", "Héberge", "Fait partie de", "Se connecte à", "Possède", "Lit", "Écrit"];
+    /// <summary>CAR-03 : relations d'une application vers des données.</summary>
+    public static readonly string[] DataTypes = ["Possède", "Lit", "Écrit"];
 
     /// <summary>
-    /// Sens de propagation d'une panne. « Source dépend de / se connecte à
-    /// cible » : la panne de la cible touche la source. « Source héberge /
-    /// fait partie de cible » : la panne de la source touche la cible.
+    /// Sens de propagation d'une panne (CFG-05, CAR-03). « Source dépend de / se connecte à
+    /// cible » et « application possède / lit / écrit données » : la panne de la cible touche la
+    /// source. « Source héberge / fait partie de cible » : la panne de la source touche la cible.
     /// </summary>
-    public static bool FailureFlowsFromTarget(string type) => type is "Dépend de" or "Se connecte à";
+    public static bool FailureFlowsFromTarget(string type) => type is "Dépend de" or "Se connecte à" or "Possède" or "Lit" or "Écrit";
+
+    /// <summary>
+    /// CAR-03 : une relation de données va d'une Application vers des Données (400) ; des données ont au plus une
+    /// application propriétaire (409). Code HTTP et message, ou null.
+    /// </summary>
+    public static async Task<(int Status, string Message)?> DataRefusalAsync(SAloha.Api.Core.Data.AppDbContext db,
+        ConfigurationItem source, ConfigurationItem target, string type)
+    {
+        if (!DataTypes.Contains(type)) return null;
+        if (source.CiType != "Application" || target.CiType != "Données")
+            return (400, $"« {type} » relie une application à des données : la source est de type Application, la cible de type Données.");
+        if (type == "Possède")
+        {
+            var owner = await db.CiRelationships.Where(r => r.TargetId == target.Id && r.Type == "Possède" && r.SourceId != source.Id)
+                .Select(r => r.Source!.Reference).FirstOrDefaultAsync();
+            if (owner is not null) return (409, $"Ces données ont déjà une application propriétaire ({owner}).");
+        }
+        return null;
+    }
 
     public int Id { get; set; }
     public int SourceId { get; set; }
@@ -110,3 +146,26 @@ public record ConfigurationItemDto(string Title, string? Description, string? St
 public record CiImportDto(string? Csv, int? PerimeterId = null);
 
 public record CiRelationshipDto(string TargetReference, string Type);
+
+/// <summary>CAR-17 : test de restauration d'un CI, enregistré par son propriétaire ou un gestionnaire.</summary>
+public class RestorationTest
+{
+    public static readonly string[] Results = ["Réussi", "Échoué"];
+    public int Id { get; set; }
+    public int ConfigurationItemId { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore] public ConfigurationItem? ConfigurationItem { get; set; }
+    /// <summary>Jour du test (minuit UTC, comme les autres dates sans heure).</summary>
+    public DateTime TestedOn { get; set; }
+    [MaxLength(10)] public string Result { get; set; } = "Réussi";
+    [MaxLength(1000)] public string Comment { get; set; } = "";
+    [MaxLength(200)] public string RecordedBy { get; set; } = "";
+    [MaxLength(250)] public string RecordedByDisplayName { get; set; } = "";
+    public DateTime RecordedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>CAR-15 : fiche de reconstruction saisie.</summary>
+public record ReconstructionDto(decimal? RebuildHours, string? RecoverySite, int? ProcedureArticleId,
+    string? Automation, string? AutomationTool, string? Confidence);
+
+/// <summary>CAR-17 : test de restauration saisi.</summary>
+public record RestorationTestDto(DateTime? TestedOn, string? Result, string? Comment);

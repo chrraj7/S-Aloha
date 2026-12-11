@@ -1,7 +1,8 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { HBars, Kpi } from './charts'
-import { date, fmt } from './exportCsv'
+import { dueDate, fmt } from './exportCsv'
+import { dueDateFr } from '../../fields'
 
 /** Onglet Demandes (REP-60 à REP-63 : indicateurs REQ-40 à REQ-43). */
 export default function RequestsTab({ data }) {
@@ -52,7 +53,7 @@ export default function RequestsTab({ data }) {
                   <td>{w.item}</td>
                   <td>{w.status}</td>
                   <td>{w.ownerDisplayName ?? '—'}</td>
-                  <td>{date(w.dueDate)}</td>
+                  <td>{dueDateFr(w.dueDate)}</td>
                 </tr>))}</tbody>
             </table>
           </div>
@@ -73,5 +74,5 @@ export const requestsCsv = (d) => [
     rows: d.byItem.map(i => [i.item, i.created, i.fulfillmentHours, i.onTime, i.approvalRate, i.satisfaction]) },
   { title: 'Avis par note', header: ['Note', 'Avis'], rows: d.scores.map(s => [s.score, s.count]) },
   { title: 'Demandes en retard', header: ['Référence', 'Titre', 'Modèle', 'Statut', 'Responsable', 'Échéance'],
-    rows: d.watch.map(w => [w.reference, w.title, w.item, w.status, w.ownerDisplayName ?? '', date(w.dueDate)]) },
+    rows: d.watch.map(w => [w.reference, w.title, w.item, w.status, w.ownerDisplayName ?? '', dueDate(w.dueDate)]) },
 ]

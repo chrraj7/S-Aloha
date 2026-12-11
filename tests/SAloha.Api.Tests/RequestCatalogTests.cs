@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>Demandes, sortie du MVP : catalogue (REQ-20), pré-approbation (REQ-21), échéance (REQ-22), groupe d'exécution (REQ-23), retard (REQ-30).</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class RequestCatalogTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

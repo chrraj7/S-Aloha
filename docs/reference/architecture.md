@@ -39,15 +39,15 @@ l'organisation ; le rapport entre au sas de staging comme les autres actifs déc
 
 | Couche | Choix | Notes |
 |---|---|---|
-| Frontend | React 19 + Vite 8, react-router 7 | Build statique servi par nginx ; aucune dépendance UI lourde (CSS natif à jetons, voir [frontend.md](frontend.md)) |
-| Backend | ASP.NET Core 10 Web API (.NET 10 LTS) | Controllers REST, Swagger exposé sur `/swagger` (Swashbuckle 10, OpenAPI 3) |
-| ORM | Entity Framework Core 10 (10.0.15) | Provider Npgsql ; schéma par migrations EF, appliquées au démarrage ([ADR-0008](../decisions/adr-0008-migrations-ef.md)) |
-| Base | PostgreSQL 16 (provider Npgsql EF 10.0.4) | Remplaçable par SQL Server (provider EF + image du compose) |
+| Frontend | React 19 + Vite 8, react-router 7 | Build statique servi par nginx ; aucune dépendance UI lourde (CSS natif à jetons, voir [frontend.md](frontend.md)) ; React Flow (`@xyflow/react`) pour les seules cartes de la CMDB, dans un morceau chargé au premier affichage d'une carte ([ADR-0031](../decisions/adr-0031-cartographie-et-resilience.md)) |
+| Backend | ASP.NET Core 11 Web API (.NET 11, maintenu jusqu'en novembre 2028) | Controllers REST, Swagger exposé sur `/swagger` (Swashbuckle 11, OpenAPI 3) |
+| ORM | Entity Framework Core 11 (11.0.1) | Provider Npgsql ; schéma par migrations EF, appliquées au démarrage ([ADR-0008](../decisions/adr-0008-migrations-ef.md)) |
+| Base | PostgreSQL 16 (provider Npgsql EF 11.0.0) | Remplaçable par SQL Server (provider EF + image du compose) |
 | Annuaire | Novell.Directory.Ldap.NETStandard 4 (API asynchrone) | Bind de service pour la recherche, bind utilisateur pour l'authentification ; référents AD ignorés, y compris dans la liste des membres des groupes de rôle (ADM-10) et la synchronisation de la découverte ; annuaire injoignable (serveur absent, compte de service refusé, délai `Ldap:TimeoutSeconds` dépassé) : 503 « Annuaire injoignable » à la connexion et à la recherche, jamais « identifiants invalides » (R6, R7) |
 | Découverte SNMP | Lextm.SharpSnmpLib 12.5 (licence MIT) | Codage des messages SNMP v2c et v3 et sécurité USM (authentification, chiffrement) ; envoi et attente des réponses bornés par un délai, dans `SnmpSession` (CFG-51) |
 | Inventaire SSH | SSH.NET 2026.0 (licence MIT) | Connexion par mot de passe ou clé privée, vérification de la clé d'hôte avant l'authentification (CFG-53), script d'inventaire en lecture seule (CFG-52) |
 | Inventaire WinRM | WS-Management (DSP0226) écrit dans `WsManClient`, `HttpClient` et NTLM géré de .NET | Énumération des classes CIM (Enumerate, Pull) sur HTTPS ; aucune bibliothèque GSSAPI requise dans l'image (CFG-57) |
-| Auth API | JWT Bearer (HS256, JwtBearer 10.0.15) | Claims : name, displayName, role, `adgroup` (un par groupe AD direct, SOC-10) ; expiration paramétrable |
+| Auth API | JWT Bearer (HS256, JwtBearer 11.0.1) | Claims : name, displayName, role, `adgroup` (un par groupe AD direct, SOC-10) ; expiration paramétrable |
 
 Observabilité ([ADR-0017](../decisions/adr-0017-observabilite-journal-json-et-opentelemetry.md)) : journal JSON
 hors développement, en-tête `traceparent` sur chaque réponse, traces et métriques
@@ -71,6 +71,7 @@ backend/                              # projet SAloha.Api (namespace SAloha.Api.
 │   ├── Itil/                         # Priority (matrice impact × urgence → P1–P4)
 │   ├── Links/                        # ItemLink, registre ItemLinks, LinksController (liens inter-processus)
 │   ├── Notifications/                # Notification, NotificationRead, Notifier (émission), DatedEvents (événements datés), NotificationsController (SOC-21)
+│   ├── Organisation/                 # OrganisationSettings, OrganisationLogo, LogoImage (signature PNG/WebP), OrganisationClock (heure de l'organisation, UtcClock), OrganisationController (ADR-0029)
 │   ├── Perimeters/                   # Perimeter, PerimeterAssignment, PerimeterAccess (rôle effectif), PerimetersController (ADR-0014)
 │   ├── Pilotage/                     # ConsoleController, ReportsController, DashboardController (vues transverses)
 │   └── Records/                      # Record (entité de base), RecordController<T,TDto>, Allowed, Dates
@@ -90,14 +91,15 @@ backend/                              # projet SAloha.Api (namespace SAloha.Api.
 
 features/SAloha.Features/             # conteneur features, hors de l'API (ADR-0023), sans accès à la base
 ├── AssistedCmdb/                     # CMDB assistée : AssistedCmdb (analyse → lots → propositions, comptes rendus), CmdbTasks (consignes, schémas, entrée, lecture)
+├── AssistedDrafting/                 # rédaction assistée : AssistedDrafting (demande → sources → brouillon, comptes rendus), DraftingSources (RED-05), DraftingTasks (consignes, schémas, RED-08), Facts (RED-07)
 ├── Host/                             # ContainerHost (jeton, /health), ApiClient (port interne de l'API), EventLoop (fil, une file par fonctionnalité), EmbeddingClient
-├── LanguageModel/                    # connecteur du modèle de langage (OPT-21 à OPT-28) : LanguageModelClient, Pseudonymizer (jetons), SchemaCheck (sortie), LanguageModelEssay (essai, OPT-26)
+├── LanguageModel/                    # connecteur du modèle de langage (OPT-21 à OPT-28) : LanguageModelClient, ModelGate (une requête à la fois, priorité aux demandes), Pseudonymizer (jetons), SchemaCheck (sortie), LanguageModelEssay (essai, OPT-26)
 └── TicketTriage/                     # tri assisté des tickets : TicketTriage (fil → propositions, pannes), TriageRules (vote, impact, motifs), OpenIncidents (index des ouverts, corrélation)
 
 features/SAloha.Mcp/                  # conteneur mcp, serveur MCP en lecture seule (ADR-0024) : ni base, ni secret, ni port interne
 ├── McpHost.cs                        # /health, puis sur /mcp : origine (403), limite par jeton (429), jeton reconnu par l'API (404, 401, 503)
 ├── PublicApi.cs                      # routes publiques de lecture de l'API, avec le jeton de l'utilisateur (MCP-02)
-├── ReadTools.cs                      # les six outils (MCP-05) et leur ligne de journal (MCP-09)
+├── ReadTools.cs                      # les sept outils (MCP-05, dont service_map, CAR-21) et leur ligne de journal (MCP-09)
 └── Shaper.cs                         # champs saisis sous « userEntered » (MCP-07), listes et textes coupés (MCP-08)
 
 agent/                                # agent d'inventaire (CFG-63, ADR-0026), installé sur les postes : voir agent-d-inventaire.md
@@ -208,6 +210,7 @@ les entités EF sont renvoyées avec leurs navigations (`Analysis → Problem �
 | GET, PUT `/api/admin/features/{key}/settings` ; GET `/internal/features/{key}/settings` | Admin ; jeton du conteneur, port interne, fonctionnalité activée | Réglages propres d'une fonctionnalité, bornés et tracés au journal d'audit ; lus par le conteneur (OPT-02, OPT-07, TRI-13) | Core/Features |
 | GET, PUT `/api/admin/settings/language-model`, POST `…/test`, GET `…/usage` ; GET `/internal/language-model`, POST `/internal/language-model/calls` | Admin ; jeton du conteneur, port interne, CMDB assistée activée | Modèle de langage : réglages, emplacement vérifié par résolution, clé au coffre jamais renvoyée ; essai par le conteneur, compteurs ; lecture par le conteneur, traces des appels gardées 90 jours (OPT-20, OPT-22, OPT-23, OPT-26, OPT-27) | Core/Features |
 | GET/PUT `/api/admin/settings/mail`, POST `…/mail/test`, GET/PUT `/api/admin/settings/storage`, POST `…/storage/test` | Admin | Messagerie (SMTP) et stockage S3 des pièces jointes, réglés et essayés depuis la console (ADM-60 à ADM-63, [ADR-0020](../decisions/adr-0020-pieces-jointes-s3-et-smtp-configurables.md)) | Core/Platform |
+| GET `/api/organisation`, GET `/api/organisation/logo?theme=&v=` ; GET `/api/organisation/calendar` ; GET/PUT `/api/admin/settings/organisation`, PUT/DELETE `/api/admin/settings/organisation/logo?theme=` | — (anonyme) ; User ; Admin | Organisation : identité publique et fuseau (lus sans session par la page de connexion et l'application mobile), logos, calendrier ouvré proposé à un nouveau service ; réglages de l'Admin, un champ absent inchangé, tracés au journal ([ORG-01 à ORG-18](organisation.md), [ADR-0029](../decisions/adr-0029-identite-et-heure-de-l-organisation.md)) | Core/Organisation |
 | GET `/api/categories?practice=`, POST, PUT `/{id}`, DELETE `/{id}` | User (lecture), Manager (écriture) | Catégories d'incident et de problème (ADM-50 à ADM-52, SOC-27) | Core/Itil |
 | GET `/health/live`, GET `/health/ready` | — (anonyme) | Sondes de l'orchestrateur (O1) : vie du processus ; disponibilité, base comprise (503 sinon). Réponse réduite à l'état (`Healthy`, `Unhealthy`) | Program.cs, Core/Observability |
 | POST `/api/auth/login`, POST `/logout`, GET `/me` | — (`me` : User) | Authentification AD → cookie de session (jeton dans la réponse sur `returnToken`), déconnexion, utilisateur de la session | Core/Auth |
@@ -221,12 +224,12 @@ les entités EF sont renvoyées avec leurs navigations (`Analysis → Problem �
 | GET/POST/PUT `/api/incidents[/{id}]` | User | Incidents (DELETE : Admin) ; vues du registre : `major=1` (majeurs), `sla=risque` (SLA en risque ou dépassé, INC-24) | Modules/IncidentManagement |
 | GET/POST/PUT `/api/requests[/{id}]` | User | Demandes ; Approuvée/Rejetée : Manager (DELETE : Admin) | Modules/ServiceRequestManagement |
 | GET/POST/PUT `/api/changes[/{id}]`, GET `/api/changes/schedule?from=&to=` (`to` exclu, facultatif), GET `/api/changes/{id}/conflicts` | User | Changements, calendrier et conflits ; Autorisé/Rejeté : Manager (DELETE : Admin) | Modules/ChangeEnablement |
-| GET/POST/PUT `/api/configuration-items[/{id}]`, GET `/{id}/impact`, GET `/impact-of?type=&id=`, GET `/inventory`, POST `/{id}/relations`, POST `/{id}/verify`, DELETE `/relations/{id}`, GET `/attribute-types`, POST `/import` (Admin) | User | CI, attributs par type (CFG-16), import CSV (CFG-30), relations, vue d'impact transitive, services touchés, incidents et changements ouverts reliés (MCP-05), impact d'un changement (CFG-20), rapport d'inventaire (CFG-39), vérification par le propriétaire ou un gestionnaire (CFG-15) (DELETE d'un CI : Admin) | Modules/ServiceConfigurationManagement |
+| GET/POST/PUT `/api/configuration-items[/{id}]`, GET `/{id}/impact`, GET `/impact-of?type=&id=`, GET `/inventory`, POST `/{id}/relations`, POST `/{id}/verify`, DELETE `/relations/{id}`, GET `/attribute-types`, POST `/import` (Admin), GET `/map`, `/{id}/map?depth=`, GET/PUT `/{id}/reconstruction`, POST `/{id}/restoration-tests`, GET `/critical`, `/restoration-due` | User | CI, attributs par type (CFG-16), import CSV (CFG-30), relations, cartes de la CMDB et d'un CI en trois tiers (CAR-06 à CAR-08), fiche de reconstruction et tests de restauration (CAR-15, CAR-17), composants critiques et tests à refaire (CAR-14, CAR-17), vue d'impact transitive, services touchés, incidents et changements ouverts reliés (MCP-05), impact d'un changement (CFG-20), rapport d'inventaire (CFG-39), vérification par le propriétaire ou un gestionnaire (CFG-15) (DELETE d'un CI : Admin) | Modules/ServiceConfigurationManagement |
 | `/api/discovery/staging[/{id}]` (GET : `open=true` pour les actifs à traiter, `page` et `size` avec le total dans `X-Total-Count`, `assisted` par actif la CMDB assistée activée ; `summary`, POST `reconcile`, `ignore`, `restore`, DELETE), `/api/discovery/jobs[/{id}]` (GET, POST, PUT, POST `run`, DELETE : Admin ; POST et PUT d'une tâche avec identifiant du coffre : Admin pour le type, la cible, le port et l'identifiant, CFG-46), `/api/discovery/credentials[/{id}]` (GET ; écriture : Admin), `/api/discovery/end-of-life[/{id}]` (GET ; écriture : Manager), `/api/discovery/mac-vendors` (GET ; POST `import` : Admin), `/api/discovery/ssh-host-keys[/{id}]` (GET ; POST `accept`, DELETE : Admin), `/api/discovery/relations[/{id}]` (GET, POST `accept`, `dismiss`), `/api/discovery/agent-tokens[/{id}]` (GET, POST, DELETE), `/api/discovery/agents[/{id}]` (GET, DELETE ; PUT `settings`) | User, gestionnaire du périmètre | Sas de staging, tâches de scan, coffre d'identifiants, fins de support, constructeurs par préfixe MAC, clés d'hôte et certificats, relations proposées (CFG-40 à CFG-55), jetons d'enrôlement, agents d'inventaire et leur fréquence (CFG-58 à CFG-62) ; exécution en tâche de fond (`DiscoveryWorker`, file `DiscoveryQueue`) | Modules/ServiceConfigurationManagement |
 | POST `/api/agent/enroll` ; POST `/api/agent/report` | Sans session : jeton d'enrôlement, puis `Authorization: Agent <id>.<secret>` | Enrôlement et rapports des agents d'inventaire, au sas par `MatchingEngine` (CFG-59 à CFG-61) ; réseau de l'organisation seulement (ADR-0026) | Modules/ServiceConfigurationManagement |
 | GET/POST `/api/changes/{id}/approvals` ; `/api/change-freezes` (GET `?from=&to=`) ; `/api/standard-changes` | User ; écriture Manager | CAB (CHG-20), périodes de gel (CHG-25), modèles standard (CHG-26), revue d'un modèle suspendu (`/api/standard-changes/{id}/review`, CHG-27) | Modules/ChangeEnablement |
 | GET `/api/request-catalog[/{id}]` ; POST/PUT (Manager) ; DELETE (Admin) | User | Catalogue de demandes (REQ-20) | Modules/ServiceRequestManagement |
-| GET `/api/services`, `/api/agreements`, `/api/agreements/{id}/compliance` ; POST/PUT ; POST `/api/agreements/{id}/reviews` | User ; écriture Manager | Catalogue des services, SLA, respect mesuré (SLM-20), disponibilité mesurée (SLM-21) et revues (SLM-22) (DELETE : Admin) | Modules/ServiceLevelManagement |
+| GET `/api/services`, `/api/services/{id}/map`, `/api/services/{id}/degradation`, `/api/services/{id}/reconstruction[?format=csv]`, `/api/services/continuity`, `/api/agreements`, `/api/agreements/{id}/compliance` ; POST/PUT ; POST `/api/agreements/{id}/reviews` | User ; écriture Manager | Catalogue des services (RTO et RPO cibles, CAR-04 ; carte d'un service et écarts de continuité, CAR-05, CAR-13 ; dégradation de proche en proche, CAR-09 ; ordre et durée de reconstruction, CAR-16, CAR-18 ; continuité des services), SLA, respect mesuré (SLM-20), disponibilité mesurée (SLM-21) et revues (SLM-22) (DELETE : Admin) | Modules/ServiceLevelManagement |
 | GET/POST/PUT `/api/knowledge[/{id}]` | User | Articles ; Publié, Archivé, réactivation : Manager (DELETE : Admin) | Modules/KnowledgeManagement |
 | POST `/api/knowledge/{id}/submit`, `/review`, `/archive-request` ; GET `/{id}/usage` | User ; revue et archivage : responsable ou Manager | Soumission, revue, demande d'archivage, utilisation (KB-14, KB-17, KB-21) | Modules/KnowledgeManagement |
 | GET/POST `/api/knowledge/{id}/feedback`, GET `/{id}/versions` | User | Retour des lecteurs (KB-13), versions publiées (KB-15) | Modules/KnowledgeManagement |
@@ -298,10 +301,18 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
 | Agent d'inventaire | `dotnet test tests/SAloha.Agent.Tests` | xUnit, sans réseau ni base : calendrier, configuration, identité, cycle contre une API simulée, certificat, lecture de l'inventaire ; son cycle contre la vraie API est dans les tests de l'API (`AgentEndToEndTests`) — [détail](agent-d-inventaire.md#8-construction-et-tests) |
 | Frontend | `cd frontend && npm test` | Vitest + Testing Library (jsdom) |
 
-- L'API, le conteneur `features`, l'agent d'inventaire et leurs projets de tests ciblent **net10.0** (LTS) ; un seul SDK suffit, en local comme
+- L'API, le conteneur `features`, l'agent d'inventaire et leurs projets de tests ciblent **net11.0** ; un seul SDK suffit, en local comme
   en CI.
 - Les jetons sont signés par la fixture (`ApiFixture`) avec la clé de configuration :
   l'Active Directory n'est pas sollicité.
+- Les tests d'API sont répartis en **collections par domaine**, chacune avec sa base et son API
+  (sa propre `ApiFixture`), que xUnit mène en même temps : `api` (socle, administration, droits,
+  recherche ; par défaut), `api-cmdb`, `api-fonctionnalites`, `api-pratiques` ; les classes
+  d'une même collection passent l'une après l'autre. Deux classes qui touchent un même état
+  statique de l'API restent ensemble ; `api-seul` passe seule, après les autres (annuaire ou service
+  d'embeddings factices coupés par un indicateur statique) ; un cache d'aide aux tests se garde
+  par fixture. Une nouvelle classe va dans la collection de
+  son domaine.
 - Couverture actuelle : bloquants B1 à B3 et majeurs M1, M2, M4, M5, M6 de la
   [revue fonctionnelle](../archives/revue-fonctionnelle-2026-10-06.md) — 6 tests d'API
   (`ProblemReferenceTests`, `ProblemLifecycleTests`) et 4 tests d'interface
@@ -313,13 +324,15 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
   F9 et F10 : article retouché, changement modifié) ; mise à niveau du schéma — 2 tests
   (`MigrationTests` : base créée par `EnsureCreated` avant et après les modules ITIL) ; et 2 tests
   d'interface (`RecordForm.test.jsx` : conversions formulaire ↔ API).
-- **Taux de couverture de l'API** (Q5) : mesuré à chaque exécution du job **API** de la CI
-  (coverlet, `--collect:"XPlat Code Coverage"`), sans seuil bloquant. Les taux de lignes et de
+- **Taux de couverture de l'API** (Q5) : mesuré à chaque exécution de la CI par le job
+  **Couverture**, qui rejoue les tests du job **API** instrumentés par coverlet
+  (`--collect:"XPlat Code Coverage"`), en parallèle, sans seuil bloquant : l'instrumentation
+  ajoutait au job API environ 50 s avant le premier test (2026-12-11). Les taux de lignes et de
   branches se lisent dans le résumé du job ; le rapport détaillé (HTML, par classe) est publié
   en artefact `couverture-api`, gardé 14 jours. Les migrations, générées, en sont exclues. En
   local : la même commande `dotnet test` avec `--collect:"XPlat Code Coverage"`, puis
   ReportGenerator sur `coverage.cobertura.xml`.
-- **Formatage du code C#** (Q5, depuis le 2026-12-07) : le job **API** commence par
+- **Formatage du code C#** (Q5, depuis le 2026-12-11) : le job **API** commence par
   `dotnet format whitespace --folder --verify-no-changes`, sur tout le dépôt, selon
   [`.editorconfig`](../../.editorconfig) : indentation de 4 espaces et style compact du code
   (plusieurs membres d'un initialiseur ou d'un type anonyme par ligne, instructions et blocs courts
@@ -329,8 +342,9 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
 ### Intégration continue
 
 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) rejoue ces contrôles à chaque
-push sur `main` et sur chaque pull request, en onze jobs : **API** (formatage du code C#, tests ci-dessus, agent d'inventaire compris, et
-`dotnet list package --vulnerable`, couverture publiée sans seuil), **Interface** (`npm ci`, tests, build,
+push sur `main` et sur chaque pull request, en douze jobs : **API** (formatage du code C#, tests ci-dessus, agent d'inventaire compris, et
+`dotnet list package --vulnerable`), **Couverture** (les mêmes tests instrumentés, en parallèle,
+taux publiés sans seuil), **Interface** (`npm ci`, tests, build,
 `npm audit` haut et critique par `scripts/check-audit-npm.py` : exception datée possible
 pour l'outillage de build et de test, jamais pour le paquet livré), **Documentation** (`scripts/check-docs.py`) et
 **Images Docker** (build des images de l'API, de l'interface et des conteneurs `features` et `mcp`, sans publication), **DCO** (chaque commit porte le
@@ -346,7 +360,7 @@ conteneur `mcp` du profil `mcp`, sans le service d'embeddings), les données
 d'exemple chargées par l'API (`demo/donnees/charger.py`), puis
 [`scripts/recette.py`](../../scripts/recette.py) par l'interface : connexion des trois rôles,
 jeu de données complet, santé de la base, de l'annuaire et du conteneur `features` (joignable,
-jeton reconnu), serveur MCP par nginx (`/mcp` en 404 coupé ; activé, les six outils listés et
+jeton reconnu), serveur MCP par nginx (`/mcp` en 404 coupé ; activé, les sept outils listés et
 `search` appelé avec un jeton personnel ; de nouveau 404 une fois coupé) ; c'est la recette avant fusion ;
 sur une pull request seulement, **Preuve** ([`scripts/preuve.py`](../../scripts/preuve.py) :
 les tests ajoutés ou modifiés par la PR, rejoués sur le code de la base, doivent échouer — sinon
@@ -366,11 +380,12 @@ par SHA, jeton en lecture seule (écriture des paquets pour le seul job Images e
 [`agent.yml`](../../.github/workflows/agent.yml) construit les archives de l'agent d'inventaire
 (`scripts/publier-agent.sh`) sur une pull request qui touche l'agent, sans rien publier ; à la
 publication d'une release par le mainteneur, il les atteste (`actions/attest-build-provenance`)
-et les joint à la release avec `SHA256SUMS` (CFG-64), seul job à écrire dans les releases. CodeQL ([`codeql.yml`](../../.github/workflows/codeql.yml) : workflows, C# et JavaScript, sur
+et les joint à la release avec `SHA256SUMS` (CFG-64), seul job à écrire dans les releases. CodeQL ([`codeql.yml`](../../.github/workflows/codeql.yml) : workflows, C# compilé et JavaScript, sur
 chaque pull request, fork compris, chaque poussée de `main` et chaque semaine) et Dependabot
 ([`.github/dependabot.yml`](../../.github/dependabot.yml)) complètent ; les mises à jour
 Dependabot mineures ou correctives se fusionnent d'elles-mêmes une fois la CI au vert
-([`.github/workflows/dependabot.yml`](../../.github/workflows/dependabot.yml)). Cette fusion se fait
+([`.github/workflows/dependabot.yml`](../../.github/workflows/dependabot.yml) : PR et commits de
+Dependabot seul, type de chaque dépendance lu dans ses commits, `semver-patch` ou `semver-minor`). Cette fusion se fait
 sous le jeton du workflow, qui ne déclenche ni la CI de `main`, ni Images edge, ni le Filet, et
 ne supprime pas la branche : [`dependabot-suivi.yml`](../../.github/workflows/dependabot-suivi.yml),
 toutes les 6 h, supprime la branche d'une PR fusionnée dont la tête n'a pas bougé et lance la
@@ -387,9 +402,8 @@ lui-même). Le script qui juge est celui de la **base** de la PR (`git show "$BA
 jamais celui de sa tête : une PR qui modifie `garde-fous.py` est jugée par la version déjà
 fusionnée. [`filet.yml`](../../.github/workflows/filet.yml) ouvre
 une issue `main-rouge` quand la CI de `main` échoue, avec le commit, sa PR et la commande
-d'annulation. Trois workflows
-d'entretien : [`wiki.yml`](../../.github/workflows/wiki.yml) publie le wiki à chaque poussée
-de `main` qui touche `docs/` ; [`commentaires.yml`](../../.github/workflows/commentaires.yml)
+d'annulation. Deux workflows
+d'entretien : [`commentaires.yml`](../../.github/workflows/commentaires.yml)
 retire des textes du compte du mainteneur (commentaires, descriptions et revues de PR) un
 pied de page ajouté automatiquement par un outil, dont le motif est lu dans le secret
 `PIED_A_RETIRER` (les textes d'un autre auteur, même modifiés par le mainteneur, restent tels

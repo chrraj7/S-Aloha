@@ -10,7 +10,7 @@ using SAloha.Api.Core.Features;
 namespace SAloha.Api.Tests;
 
 /// <summary>Réglages du tri assisté (TRI-13) : bornes, journal d'audit (OPT-07), lecture interne par le conteneur.</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class FeatureSettingsTests(ApiFixture api) : IAsyncLifetime
 {
     private const string Path = $"/api/admin/features/{FeatureCatalog.AssistedTriage}/settings";

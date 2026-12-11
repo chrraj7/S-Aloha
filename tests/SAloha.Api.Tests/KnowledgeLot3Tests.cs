@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>Connaissances, lot 3 : retour des lecteurs (KB-13), versions (KB-15), quatre yeux (KB-16).</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class KnowledgeLot3Tests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

@@ -1,7 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using SAloha.Api.Core.Audit;
 using SAloha.Api.Core.Auth;
 using SAloha.Api.Core.Data;
+using SAloha.Api.Core.Features;
+using SAloha.Api.Core.Links;
 using SAloha.Api.Core.Records;
 using SAloha.Api.Core.Notifications;
 
@@ -121,12 +124,52 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
             e.PublishedAt = DateTime.UtcNow; e.PublishedBy = MyDisplay;
             e.Version++; _published = true;   // KB-15
             // KB-11 : sans date de revue, l'article se revoit un an après sa publication.
-            e.ReviewDate ??= DateTime.UtcNow.Date.AddMonths(12);
+            e.ReviewDate ??= Clock.Today.AddMonths(12);
         }
         else if (e.Status == "Brouillon") { e.PublishedAt = null; e.PublishedBy = null; }
         // Une décision est prise : la soumission (KB-21) et la demande d'archivage (KB-17) sont soldées.
         if (e.Status != "Brouillon") { e.SubmittedAt = null; e.SubmittedBy = null; }
         if (e.Status != "Publié") { e.ArchiveRequestedAt = null; e.ArchiveRequestedBy = null; e.ArchiveRequestReason = null; }
+    }
+
+    /// <summary>
+    /// RED-09, RED-10 : accepter un brouillon d'article de la rédaction assistée, tel que le demandeur l'a relu — seul lui
+    /// le voit. L'article naît au statut Brouillon, dans le périmètre de l'incident, par les règles de toute création (son
+    /// créateur est celui qui accepte : KB-16 s'applique sans exception), relié à l'incident ; le journal porte l'origine
+    /// « Rédaction assistée » (OPT-08). Texte gardé tel quel : acceptée ; modifié : corrigée. Un brouillon n'est jamais
+    /// périmé (la fiche a pu changer depuis). La rédaction assistée coupée, la route n'existe pas (OPT-04).
+    /// </summary>
+    [HttpPost("~/api/assisted-drafting/proposals/{proposalId:int}/article")]
+    [RequiresFeature(FeatureCatalog.AssistedDrafting)]
+    public async Task<IActionResult> AcceptDraft(int proposalId, ArticleDraft input)
+    {
+        var p = await Db.Proposals.FirstOrDefaultAsync(x => x.Id == proposalId && x.Feature == FeatureCatalog.AssistedDrafting
+            && x.TargetType == "incident" && x.Field == "article" && x.Status == Proposal.Open);
+        var incident = p is null ? null : await Db.Incidents.AsNoTracking().FirstOrDefaultAsync(i => i.Id == p.TargetId);
+        if (p is null || incident is null || !ProposalDecisions.SeenBy(p, Me) || !(await ScopeAsync()).Sees(incident.PerimeterId))
+            return NotFound(new { message = "Proposition introuvable ou déjà décidée." });
+        var accepted = input.Normalized();
+        if (accepted.Error() is { } error) return BadRequest(new { message = error });
+
+        var dto = new KnowledgeArticleDto(accepted.Title!, accepted.Summary, null, null, null, null, accepted.Type, accepted.Content,
+            accepted.KeywordsText, null, incident.PerimeterId);
+        KnowledgeArticleView article;
+        using (AuditOrigin.Use(AuditEntry.AssistedDrafting))
+        {
+            var created = await Create(dto);
+            if (created.Result is not CreatedAtActionResult { Value: KnowledgeArticleView view }) return created.Result!;
+            article = view;
+            // SOC-12, RAG-09 : l'article est relié à l'incident dont il vient.
+            Db.ItemLinks.Add(new ItemLink { FromType = "incident", FromId = incident.Id, ToType = LinkType, ToId = article.Id, CreatedBy = Me });
+            await Db.SaveChangesAsync();
+        }
+        var same = ArticleDraft.Parse(p.After)?.Normalized().Json() == accepted.Json();
+        // RED-11 : la valeur retenue garde l'article créé, pour mesurer sa publication dans les 30 jours.
+        var final = System.Text.Json.JsonSerializer.SerializeToNode(accepted, System.Text.Json.JsonSerializerOptions.Web)!.AsObject();
+        final["articleId"] = article.Id;
+        await ProposalDecisions.DecideAsync(Db, p, same ? Proposal.Accepted : Proposal.Corrected,
+            final.ToJsonString(System.Text.Json.JsonSerializerOptions.Web), MyDisplay);
+        return CreatedAtAction(nameof(Get), new { id = article.Id }, article);
     }
 
     /// <summary>Responsable de l'article (en personne ou par un groupe AD) ou gestionnaire.</summary>
@@ -162,8 +205,8 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         ActOn(e.PerimeterId);
         if (e.Status != "Publié") return BadRequest(new { message = "Seul un article publié se revoit." });
         if (!OwnsOrManages(e)) return Forbid();
-        var next = Dates.Utc(dto.NextReviewDate) ?? DateTime.UtcNow.Date.AddMonths(12);
-        if (next <= DateTime.UtcNow) return BadRequest(new { message = "La prochaine revue doit être dans le futur." });
+        var next = Dates.Utc(dto.NextReviewDate) ?? Clock.Today.AddMonths(12);
+        if (next <= Clock.Today) return BadRequest(new { message = "La prochaine revue doit être dans le futur." });
         e.ReviewDate = next;
         e.LastReviewedAt = DateTime.UtcNow; e.LastReviewedBy = MyDisplay;
         e.ArchiveRequestedAt = null; e.ArchiveRequestedBy = null; e.ArchiveRequestReason = null;

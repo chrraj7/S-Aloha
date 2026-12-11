@@ -18,7 +18,7 @@
 
 ## Prochaine séance
 
-*Mise à jour le 2026-12-07.* État : **456 règles ✅, aucune 🔜** : toutes les règles spécifiées sont faites. F13 phase 4 est
+*Mise à jour le 2026-12-11.* État : **506 règles ✅, 1 🔜** : la cartographie de la CMDB et résilience, faite (21 règles du lot 3 spécifiées le 2026-12-09, [§ F19](#cartographie-de-la-cmdb-et-résilience-f19) ; le modèle et l'API, CAR-01 à CAR-09, puis la carte, CAR-10, CAR-11 et CAR-15, puis la résilience, CAR-12 à CAR-14 et CAR-16 à CAR-18, puis la preuve NIS 2, les indicateurs et l'outil MCP, CAR-19 à CAR-21, faits le même jour ; captures le même jour, mise en avant le 2026-12-10) ; la rédaction assistée, 1 (lot 3, spécifiée le 2026-12-07, [§ F17](#rédaction-assistée-f17) ; son code a commencé le 2026-12-08 sans attendre le lancement, décision du mainteneur du 2026-12-07 : l'API, le conteneur, l'interface et la mesure ; reste le calibrage, RED-12) ; l'organisation (lot 3, [§ F16](#organisation-f16)) est spécifiée et faite le même jour : l'heure côté API, puis côté interface, puis l'identité ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
 close : l'API de l'agent (CFG-58 à CFG-62) le 2026-12-05 (#509), la preuve NIS 2 de la découverte (NIS-25) le 2026-12-07 (#510),
 l'exécutable de l'agent (CFG-63) et sa distribution avec chaque release (CFG-64) le même jour ([agent d'inventaire](reference/agent-d-inventaire.md)). Le référentiel NIS 2 configurable (NIS-26 à NIS-28),
 décidé le 2026-12-05 à la place de F12 (dont les 15 règles sont retirées), est fait le même
@@ -41,10 +41,15 @@ Windows réel (CFG-57), `dotnet format` (Q5), C8 et C9. Le tag a été posé par
 La **v1.1.0** (décision du 2026-12-05) porte le correctif de sécurité CFG-46, la navigation en
 espaces, le contenu des pages revu (F15) et REP-70, sans migration ; préparée par la PR
 « Version 1.1.0 », elle est taguée le 2026-12-05 (`v1.1.0`, tag avancé au jour même par décision
-du mainteneur), ses images et sa release publiées le même jour ; reste l'avis de sécurité. Le
-lancement (C7) se fait sur elle. **Pas de nouvelle version** (décision du 2026-12-07) : les nouveautés arrivées
-depuis (référentiel NIS 2 configurable, preuve NIS 2 de la découverte, agent d'inventaire) sont sur `main` et dans
-les images `edge` ; leurs notes attendent dans `changelog.d/` la prochaine version décidée.
+du mainteneur), ses images et sa release publiées le même jour ; l'avis de sécurité de la v1.0.0
+([GHSA-56wm-r36c-2wc6](https://github.com/chrraj7/S-Aloha/security/advisories/GHSA-56wm-r36c-2wc6), CFG-46) est publié le
+2026-12-07. Le lancement (C7), prévu sur elle en janvier, est **reporté sans date** (décision du mainteneur du 2026-12-11 : la publication attend, le produit d'abord). **Pas de nouvelle version** tirée de `main` (décision du 2026-12-07) : les
+nouveautés arrivées depuis (référentiel NIS 2 configurable, preuve NIS 2 de la découverte, agent d'inventaire, organisation,
+rédaction assistée, cartographie et résilience) sont sur `main` et dans les images `edge` ; leurs notes attendent dans
+`changelog.d/` la prochaine version décidée. La **v1.1.1**, corrective de sécurité (CVE-2026-128145, décision du
+2026-12-10), est **tirée de la v1.1.0** sur la branche `pub/1.1` ([#554](https://github.com/chrraj7/S-Aloha/pull/554)), sans
+les nouveautés de `main` ; taguée et publiée par le mainteneur le 2026-12-10 (images `v1.1.1` et `latest`, runtime .NET
+10.0.16). C'est la dernière version publiée.
 
 **Application mobile** : [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), client iOS et Android (Expo, React Native,
 TypeScript), vit dans son propre dépôt, en anglais, avec sa feuille de route ; première
@@ -57,10 +62,48 @@ en lecture seule). Elle est référencée dans le README et la référence depui
 **Reste du plan** : le chantier **F14** (fonctionnalités optionnelles : tri assisté des
 tickets, CMDB assistée, serveur MCP) est livré et mis en avant le 2026-11-24
 ([§ F14](#fonctionnalités-optionnelles-f14)), F15 le 2026-12-01 et ses constats restants le
-2026-12-05, le référentiel NIS 2 configurable le 2026-12-05 (#507) ; restent #478 (good first
-issue), l'agent d'inventaire (F13 phase 4, décidé le 2026-12-05 ; API faite le même jour, #509 ; NIS-25, l'exécutable et sa distribution le 2026-12-07), l'action de l'exploitant avant mise en production (section 5 :
-S1 et S2 faits côté code, S3 et O1 le 2026-10-29) et les tâches de communauté (section 8),
-lancement de la v1.0.0 compris (C7).
+2026-12-05, le référentiel NIS 2 configurable le 2026-12-05 (#507), l'agent d'inventaire (F13
+phase 4) et l'organisation (F16) le 2026-12-07 ; la cartographie de la CMDB et résilience (F19) le 2026-12-09, mise en avant le 2026-12-10 ; restent la rédaction assistée (F17, spécifiée le
+2026-12-07, code commencé le 2026-12-08 : l'API, le conteneur, l'interface et la mesure ; reste le calibrage), les good first issues confiées aux contributeurs
+([#502](https://github.com/chrraj7/S-Aloha/issues/502) à [#504](https://github.com/chrraj7/S-Aloha/issues/504) ; [#478](https://github.com/chrraj7/S-Aloha/issues/478), première contribution d'un fork, faite le 2026-12-09 par [#533](https://github.com/chrraj7/S-Aloha/pull/533)) ou ouvertes le 2026-12-07
+([#527](https://github.com/chrraj7/S-Aloha/issues/527) à [#530](https://github.com/chrraj7/S-Aloha/issues/530)), `dotnet format` (Q5, [#519](https://github.com/chrraj7/S-Aloha/pull/519), remise à niveau sur `main` le 2026-12-11 sans attendre #503, à la demande du mainteneur),
+l'action de l'exploitant avant mise en production (section 5 : S1 et S2 faits côté code, S3 et
+O1 le 2026-10-29) et les tâches de communauté (section 8) ; le lancement (C7) est reporté sans
+date (décision du 2026-12-11).
+
+**Organisation** (décision du 2026-12-07) : l'identité (nom, logo) et l'heure de l'organisation
+deviennent des réglages de l'Admin ([ADR-0029](decisions/adr-0029-identite-et-heure-de-l-organisation.md),
+[ORG-01 à ORG-18](reference/organisation.md), [§ F16](#organisation-f16)). L'étape « Heure »
+passe **avant le lancement** : elle corrige les jours comptés en UTC et les échéances affichées la
+veille à l'ouest de Greenwich, sans toucher aux captures. Elle est faite le 2026-12-07, côté API
+([#523](https://github.com/chrraj7/S-Aloha/pull/523)) puis côté interface ([#524](https://github.com/chrraj7/S-Aloha/pull/524)) ;
+l'identité (étape 1b, [#525](https://github.com/chrraj7/S-Aloha/pull/525)) le même jour, sans effet sur les captures : la
+pile de démonstration ne règle ni nom ni logo.
+
+**Rédaction assistée** (décision du 2026-12-07) : une quatrième fonctionnalité assistée, à la
+demande, qui prépare le brouillon d'un article de connaissance tiré d'un incident résolu ou de
+la revue d'un incident majeur ; ses faits sont vérifiés par calcul et son demandeur seul le voit
+et le décide ([ADR-0030](decisions/adr-0030-redaction-assistee.md), proposé ;
+[RED-01 à RED-14](reference/redaction-assistee.md), [§ F17](#rédaction-assistée-f17)).
+Spécifiée le 2026-12-07 après une revue du mainteneur ; son code devait suivre le lancement, il
+commence **sans l'attendre** (décision du mainteneur du 2026-12-07 au soir) : l'API (étape 1) le
+2026-12-08.
+
+**Cartographie de la CMDB et résilience** (décision du 2026-12-09) : la CMDB, lue aujourd'hui
+comme un inventaire, se dessine en trois tiers (métier, applications et données, infrastructure et
+composants techniques) ; les
+données deviennent des CI ; chaque composant peut porter une fiche de reconstruction, d'où se
+calculent l'ordre et la durée de reconstruction d'un service ; une preuve calculée sert NIS 2
+(continuité et reprise d'activité) ([ADR-0031](decisions/adr-0031-cartographie-et-resilience.md), proposé ;
+[CAR-01 à CAR-21](reference/cartographie-et-resilience.md), [§ F19](#cartographie-de-la-cmdb-et-résilience-f19)).
+Proposée par le mainteneur le 2026-12-09, spécifiée le même jour ; le modèle et l'API (étape 1) sont faits le même
+jour : type Données, cibles de continuité des services, cartes, dégradation de proche en proche, fiche de
+reconstruction et tests de restauration côté API ; puis la carte (étape 2) : React Flow, vue en tableau,
+onglets « Cartographie » d'un service et « Reconstruction » d'un CI ; puis la résilience (étape 3) :
+simulation d'une panne, cohérence de la continuité, composants critiques, ordre et durée de
+reconstruction d'un service, relances des tests de restauration ; puis la preuve NIS 2 calculée, les
+indicateurs du reporting et l'outil MCP (étape 4) : les 21 règles sont faites. Captures le même jour ; mise en avant
+le 2026-12-10 (README, produit, Soutenir).
 
 **À arbitrer avant de commencer** :
 
@@ -78,36 +121,39 @@ lancement de la v1.0.0 compris (C7).
   L'AMD reste un laboratoire d'essais à la demande (déployé le 2026-10-23 avec main jusqu'à
   #172 ; S3 et SMTP essayés le 2026-10-24), hors du chemin de fusion.
 - **WinRM** ([CFG-57](reference/processus/gestion-de-la-configuration.md)) à valider sur un
-  Windows réel (aucun au laboratoire).
+  Windows réel : aucun au laboratoire. Confié à la communauté le 2026-12-07 par l'issue *help
+  wanted* [#531](https://github.com/chrraj7/S-Aloha/issues/531), qui donne la
+  procédure ([exploitation § Découverte du réseau](reference/exploitation.md#découverte-du-réseau)) à un contributeur disposant
+  d'un Windows Server (compte de « Remote Management Users », WinRM en HTTPS sur 5986) ;
+  attendu : le scénario de CFG-57 vérifié, rapport de l'actif au sas.
 - **Avant la production** : S1 et S2 sont faits côté code (section 5) ; reste à l'exploitant
   de fournir ses secrets et d'activer LDAPS et HTTPS sur son installation.
 - **v1.0.0 publiée le 2026-11-24** : tag sur `dd8db6e` (#434), [release](https://github.com/chrraj7/S-Aloha/releases/tag/v1.0.0)
   avec ses notes et ses réserves, images `v1.0.0` et `latest` publiques (tirage anonyme
-  vérifié), aperçu social du dépôt remplacé par l'image de partage refaite le même jour.
-  Reste au mainteneur le lancement (C7).
-- **Aperçu social** : l'image de partage refaite le 2026-12-01 avec les captures de F15
-  ([#470](https://github.com/chrraj7/S-Aloha/pull/470)) reste à téléverser comme aperçu social
-  du dépôt ([protocole § 2](protocole-documentation.md#2-mettre-à-jour-la-référence)) : GitHub
-  montre encore celle du 2026-11-27 (vérifié le 2026-12-05). Sans numéro d'édition d'ITIL
-  (décision du 2026-11-27) : dépôt, wiki, image de partage et notes de la
-  [release v1.0.0](https://github.com/chrraj7/S-Aloha/releases/tag/v1.0.0) n'en citent plus
-  (vérifié le 2026-12-05).
-- **Captures** : les PR du 2026-12-05 ont changé des pages prises en capture le 2026-12-01 —
-  registre des problèmes (03), actions correctives (07), reporting (08), inventaire (22), console
-  (02), fiches d'un CI (20, 21) — à refaire sur l'environnement d'essai, à la demande du
-  mainteneur ([protocole § 2](protocole-documentation.md#2-mettre-à-jour-la-référence)).
-- **Correctif de sécurité CFG-46** ([#486](https://github.com/chrraj7/S-Aloha/pull/486), fusionné le 2026-12-05) : la v1.0.0 laisse un
-  gestionnaire de périmètre viser un hôte à lui avec une tâche de scan qui emploie un
-  identifiant du coffre. Corrigé dans la **v1.1.0** (décision du 2026-12-05 ; tag et release
-  le même jour) ; reste au mainteneur l'avis de sécurité GitHub (GHSA) pour la v1.0.0.
+  vérifié), aperçu social du dépôt remplacé par l'image de partage refaite le même jour. Le
+  lancement (C7) est reporté sans date (section 8).
+- **Captures** : refaites le 2026-12-09 sur la pile de démonstration **locale** (`docker-compose.demo.yml`, données du
+  mode démonstration, historique de 30 jours), l'AMD étant alors indisponible : console (02), registre des problèmes
+  (03), actions correctives (07), reporting (08, 30 jours), synthèse NIS 2 (18), fiches d'un CI (20, 21), inventaire
+  (22), découverte du réseau (25) ; nouvelles : Administration › Organisation (30, sans réglage, comme la pile de
+  démonstration), et pour la cartographie (F19) la carte d'un service avec une panne simulée (31), son plan de
+  reconstruction (32) et les composants critiques (33). Inchangées : la connexion (01) et la panne probable (27) ;
+  l'image de partage n'est pas à refaire.
 - **Outillage** : [#497](https://github.com/chrraj7/S-Aloha/pull/497) (Garde-fous juge une PR avec le script de sa base) et le
   correctif de [#485](https://github.com/chrraj7/S-Aloha/issues/485) ([#499](https://github.com/chrraj7/S-Aloha/pull/499)) sont fusionnés le 2026-12-05. Le 2026-12-07, première
   contribution venue d'un fork fusionnée ([#508](https://github.com/chrraj7/S-Aloha/pull/508)) : une politique Actions du dépôt
   autorise `pull_request_target` pour `contributions.yml`, bloqué par défaut par GitHub depuis le
   2026-12-05, et Hygiène admet les trailers d'une PR de fork ([#515](https://github.com/chrraj7/S-Aloha/pull/515)).
-- **Application mobile** : éprouver [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) contre une instance v1.0.0
-  (connexion, restauration de session, liste des incidents) ; son README ne nomme pas encore
-  de version compatible.
+- **Application mobile** : ~~éprouvée contre la v1.1.1~~ le 2026-12-11 : pile de démonstration de la v1.1.1
+  (images publiées), client de l'application (`src/api.ts`) exécuté par Node.js pour les trois comptes de
+  démonstration, par l'interface comme par le port de l'API ; connexion, restauration de session, liste des
+  incidents et mauvais mot de passe conformes, écrans non lancés sur un appareil. La v1.1.1 est nommée
+  compatible dans son README ([S-Aloha Mobile#11](https://github.com/chrraj7/S-Aloha-mobile/pull/11)) ;
+  ses deux alertes `minimatch` sont corrigées le même jour ([S-Aloha Mobile#12](https://github.com/chrraj7/S-Aloha-mobile/pull/12)).
+  Elle lit l'organisation depuis le même jour ([S-Aloha Mobile#13](https://github.com/chrraj7/S-Aloha-mobile/pull/13), issue
+  [#8](https://github.com/chrraj7/S-Aloha-mobile/issues/8) close) : connexion co-marquée (logo, nom, « with S-Aloha », message,
+  contact du support), nom court en en-tête, écrans inchangés sans réglage et face à la v1.1.1 ; l'application n'affiche encore
+  aucune heure, la règle du fuseau attend son premier écran.
 
 ## 1. Bloquants fonctionnels — le processus est inutilisable
 
@@ -180,6 +226,9 @@ restantes sont spécifiées règle par règle dans [`reference/processus/`](refe
 | F13 | Configuration, Sécurité | **Découverte automatique du SI et CMDB augmentée** (phases 1 et 2, console de staging, Shadow IT et obsolescence faites le 2026-10-19, bannières, constructeur par préfixe MAC, SNMP v3, interfaces, inventaire SSH, hyperviseurs, flux réseau et WinRM le 2026-10-19 ; [agent d'inventaire](reference/agent-d-inventaire.md) et preuves NIS 2 le 2026-12-07 : chantier soldé) : approche hybride (agentless & agent léger), balayage IP / ICMP sweep, fingerprinting, lecture de l'annuaire (AD / LDAP / Entra ID), cartographie des dépendances, protocoles standard (ICMP/ARP, SNMP v2c/v3, WMI/WinRM, SSH, REST), Credentials Vault, zone de staging et réconciliation, détection Shadow IT et alignement NIS 2 (ReCyF) | [Chantier F13](#découverte-automatique-et-cmdb-augmentée-f13) |
 | F14 | Incidents, Configuration, socle | ✅ **Fonctionnalités optionnelles**, exécutées hors de l'API (un conteneur commun, le serveur MCP à part), activées par l'Admin : tri assisté des tickets, CMDB assistée (modèle de langage dans le SI ou hébergé), serveur MCP en lecture seule. **Avant la version stable** (décision du 2026-11-23) ; 60 règles faites et mise en avant le 2026-11-24 ([#426](https://github.com/chrraj7/S-Aloha/issues/426)) | [Chantier F14](#fonctionnalités-optionnelles-f14) |
 | F15 | Toutes les pratiques, socle | ✅ **Contenu des pages** : navigation en espaces, puis saisie protégée et accessibilité de la fiche, console, registre commun et déclaration d'un incident, files de décision, jetons d'accès et corrections rapides, fiche cible, captures. Décidé le 2026-11-30 après une revue de l'interface page par page (94 constats) ; sept étapes livrées du 2026-11-30 au 2026-12-01 ; les constats restants, ouverts en issues ([#472](https://github.com/chrraj7/S-Aloha/issues/472) à [#482](https://github.com/chrraj7/S-Aloha/issues/482)), traités le 2026-12-05 sauf #478 | [Chantier F15](#contenu-des-pages-f15) |
+| F16 | Socle, toutes les pratiques | ✅ **Organisation** : nom, nom court, logo, message de connexion et contact du support réglés par l'Admin, en co-marquage avec S-Aloha ; un fuseau de l'organisation pour « aujourd'hui », les retards, le reporting, l'affichage et la saisie des heures, les services sans fuseau, la découverte et le résumé quotidien. Décidé, spécifié et fait le 2026-12-07 (heure, puis identité) ; l'identité réglementaire viendra avec un besoin réel | [Chantier F16](#organisation-f16) |
+| F17 | Connaissances, Incidents, Problèmes | 🔜 **Rédaction assistée** : fonctionnalité optionnelle du conteneur `features` ; à la demande, le brouillon d'un article de connaissance tiré d'un incident résolu, ou de la revue d'un incident majeur dans la description du problème relié ; rendu en proposition, visible du seul demandeur, jamais recalculé ; références, dates, heures et nombres vérifiés dans les sources ; mesurée et calibrée comme la CMDB assistée. Décidée et spécifiée le 2026-12-07 ; code commencé le 2026-12-08 (étapes 1 à 3 : l'API, le conteneur, l'interface) | [Chantier F17](#rédaction-assistée-f17) |
+| F19 | Configuration, Niveaux de service, Conformité NIS 2 | ✅ **Cartographie de la CMDB et résilience** : carte en trois tiers (Tier 2 Métier, Tier 1 Applications et données, Tier 0 Infrastructure et composants techniques) d'un service, d'un CI ou de la CMDB filtrée, dessinée par React Flow ; type de CI « Données » et relations *Possède*, *Lit*, *Écrit* ; RTO et RPO cibles des services ; dégradation de proche en proche, composants critiques, simulation d'une panne ; fiche de reconstruction par CI, ordre en vagues, durée estimée par le chemin critique, tests de restauration ; preuve NIS 2 calculée. Proposé, spécifié et fait le 2026-12-09 (21 règles) ; mise en avant le 2026-12-10, pilier NIS 2 (README, produit, Soutenir) | [Chantier F19](#cartographie-de-la-cmdb-et-résilience-f19) |
 | Mobile | Incidents, puis demandes, problèmes et changements | 🔜 **Application mobile** [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), dépôt à part : prise en charge, affectation, commentaires et clôture des incidents, recherche et filtres, notifications push, mode hors ligne, publication dans les magasins. Client de l'API : une règle de gestion reste dans l'API, jamais dans le mobile | [Feuille de route du mobile](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md) (en anglais) |
 
 Ces chantiers sont décidés : leurs règles sont écrites et classées en lots (sauf l'application
@@ -395,6 +444,152 @@ ouverts en issues :
 - Pour les agents cloud, les règles de découpage de F14 s'appliquent : 10 fichiers au plus par
   PR, documentation comprise.
 
+### Organisation (F16)
+
+**Décidé le 2026-12-07.** S-Aloha n'avait pas de notion d'organisation : son nom écrit en dur
+(titre, panneau, page de connexion, objet des courriels), aucun logo, et le temps pris à quatre
+sources qui ne s'accordent pas — « aujourd'hui » en UTC côté serveur (une vingtaine d'appels),
+l'affichage au fuseau du navigateur (les dates sans heure comprises, donc la veille à l'ouest de
+Greenwich), un service sans fuseau en UTC, la découverte par une variable d'environnement. Le
+résumé quotidien part 24 heures après le précédent, à une heure qui dérive.
+
+Décisions du mainteneur ([ADR-0029](decisions/adr-0029-identite-et-heure-de-l-organisation.md)) :
+co-marquage (le lien « Code source · AGPLv3 » ne se règle pas) ; les heures au fuseau de
+l'organisation pour tous les utilisateurs ; un service sans fuseau suit celui de l'organisation ;
+sans nom ni logo réglés, rien ne change à l'écran ; l'identité réglementaire (raison sociale,
+identifiant légal, catégorie NIS 2 par défaut, contacts RSSI et DPO) plus tard.
+
+#### Étapes
+
+| Étape | Contenu | Règles |
+|---|---|---|
+| 0 | Spécification (cette décision) | — |
+| **1a-1. Heure, côté API** (fait le 2026-12-07, [#523](https://github.com/chrraj7/S-Aloha/pull/523)) | Réglage du fuseau, valeur initiale reprise de `Discovery:TimeZone` ; horloge de l'organisation à la place des calculs en UTC ; services sans fuseau ; découverte ; résumé quotidien à heure fixe ; Santé si le fuseau est introuvable | ORG-10, ORG-12, ORG-15, ORG-17, ORG-18 ✅ |
+| **1a-2. Heure, côté interface** (fait le 2026-12-07, [#524](https://github.com/chrraj7/S-Aloha/pull/524)) | Affichage et saisie des heures au fuseau de l'organisation, dates du calendrier jamais converties ; page Administration › Organisation (carte Heure) ; calendrier par défaut d'un nouveau service ; exports CSV | ORG-11, ORG-13, ORG-14, ORG-16 ✅ |
+| **1b. Identité** (fait le 2026-12-07, [#525](https://github.com/chrraj7/S-Aloha/pull/525)) | Nom, nom court, logo clair et sombre, message de connexion, contact du support ; panneau, page de connexion, titre de l'onglet, objet et pied des courriels, pages d'erreur ; page Administration › Organisation avec aperçu | ORG-01 à ORG-07 ✅ |
+| 2. Identité réglementaire | Avec un besoin réel des évaluations NIS 2 ou des déclarations | à écrire |
+
+#### Règles du chantier
+
+- Une PR par étape, sa documentation dans la même PR, une note du journal des versions : le
+  passage d'UTC au fuseau de l'organisation pour les services sans fuseau (ORG-15) s'y annonce.
+- Tests à l'ouest et à l'est de Greenwich (Pacific/Tahiti, Pacific/Noumea), côté API par une
+  horloge simulée, côté interface par un fuseau du poste différent de celui de l'organisation.
+- Vérifié en 1a-1 : l'image de l'API (`aspnet:10.0`, Ubuntu 24.04) porte tzdata ; les échéances SLA
+  sont calculées à la création et gardées, donc ORG-15 ne vaut que pour les incidents créés après
+  la mise à niveau (le journal des versions le dit).
+- Relevé en 1a-2 et corrigé dans la même PR : quatre calculs de jour restaient en UTC côté API
+  (relances datées, semaine en cours du tableau de bord, preuve NIS 2 de la découverte, SLA à
+  revoir) ; l'échéance d'une demande saisie au jour passait en retard dès son jour à l'ouest de
+  Greenwich.
+- Relevé en 1b et corrigé dans la même PR : les courriels de notification donnaient encore les
+  heures en UTC ; le filtre « référence » du journal d'audit ne trouvait pas un réglage
+  (« Organisation », « Messagerie »), la casse comptant.
+- Après la fusion de 1b : une capture d'Administration › Organisation (protocole § 2), à la
+  demande du mainteneur (faite le 2026-12-09) ; l'application mobile lit le nom, le logo, le message
+  et le contact du support depuis le 2026-12-11 ([S-Aloha Mobile#13](https://github.com/chrraj7/S-Aloha-mobile/pull/13),
+  issue [#8](https://github.com/chrraj7/S-Aloha-mobile/issues/8) ouverte le 2026-12-07) ; le fuseau attend son premier
+  écran qui montre une heure.
+
+### Rédaction assistée (F17)
+
+**Décidé et spécifié le 2026-12-07.** Une part du travail d'un centre de services est du
+texte qu'on n'écrit pas : l'article de connaissance après un incident résolu, la revue d'un
+incident majeur reconstituée à la main. La rédaction assistée en prépare le brouillon, à la
+demande ; une personne le relit, le modifie, l'accepte ou l'écarte, et en reste l'auteur.
+Un assistant de discussion intégré à la console a été écarté : la discussion libre passe par le
+serveur MCP ([ADR-0030](decisions/adr-0030-redaction-assistee.md), alternatives).
+
+Décisions du mainteneur (2026-12-07) : premier lot **Article** et **Revue d'incident majeur** ;
+à la demande seulement, avec une invite calculée sans modèle ; code après le lancement, puis dès à
+présent (décision du même soir). Revue de
+la spécification le même soir, sept recommandations retenues : brouillon visible et décidé par
+son seul demandeur ; jamais recalculé, même quand la fiche change (clôture automatique d'un
+incident) ; dates et heures au format imposé `JJ/MM/AAAA HH:mm` pour que le contrôle des faits
+se calcule ; notes de travail gardées dans les sources et signalées à la relecture ; limite de
+demandes par heure en réglage de l'Admin ; relecture côte à côte dans un cadre à la hauteur de
+l'écran ; amendements d'OPT-14, OPT-15 et OPT-28. Et quatre réponses : une demande passe avant
+une analyse de fond ; la revue remplit la description du problème si elle est vide, sinon s'y
+ajoute sous un intertitre ; la règle des nombres se mesure au calibrage ; brouillons en français.
+
+#### Étapes
+
+| Étape | Contenu | Règles |
+|---|---|---|
+| 0 | Spécification (cette décision) | — |
+| 1. API ✅ (2026-12-08) | Demandes (table, routes, file d'événements), propositions en texte avec leur demandeur (`Proposals.After` élargi, migration), acceptation par création de l'article, lectures internes des sources avec les droits du demandeur (la fiche et ses liens, commentaires, chronologie), réglages, origine « Rédaction assistée » | RED-10 ✅ ; RED-03, RED-04, RED-09, RED-13, RED-14 côté API |
+| 2. Conteneur ✅ (2026-12-08) | `AssistedDrafting/` : file prioritaire sur les analyses de fond, sources, consignes versionnées, schémas, contrôle des faits, visibilité, dépôt des propositions | RED-01, RED-03 à RED-07, RED-14 ✅ ; RED-08 côté conteneur |
+| 3. Interface ✅ (2026-12-08) | Invite et encadré « Connaissance » de la fiche incident, bouton de la fiche problème, état de la demande, relecture côte à côte, page d'administration | RED-02, RED-08, RED-09, RED-13 ✅ |
+| 4. Calibrage et mesure | Mesure et reporting (REP-70) ✅, jeu fictif `demo/donnees/redaction-assistee.json` et script de mesure ✅ (2026-12-08) ; mesure sur l'AMD **à la demande du mainteneur**, puis valeurs par défaut | RED-11 ✅ ; RED-12 (la mesure) |
+| 5. Mise en avant ✅ (décidée le 2026-12-08) | Décision du mainteneur : **pas de mise en avant** de la rédaction assistée ; elle ne rejoint pas le tri assisté, la CMDB assistée et le serveur MCP en tête des présentations (README, produit, soutenir) | — |
+
+#### Règles du chantier
+
+- Une PR par étape, sa documentation dans la même PR, une note du journal des versions. Prévu
+  après le lancement (après le 2027-01-26), le code commence dès le 2026-12-08 (décision du
+  mainteneur du 2026-12-07 au soir).
+- Le modèle employé au calibrage (qwen2.5:7b dans le SI) doit écrire un français lisible : la
+  mesure le dira ; une tâche sous 70 % est coupée par défaut.
+- Aucun texte ne sort de S-Aloha dans ce lot (ni courriel, ni copie vers une messagerie) ; la
+  relance et la synthèse d'un fil forment un second lot, à décider.
+- La pile de démonstration ne règle pas de nom d'organisation pour les captures de décembre ;
+  une capture dédiée à Administration › Organisation suit l'étape 1b.
+
+### Cartographie de la CMDB et résilience (F19)
+
+**Proposé par le mainteneur et spécifié le 2026-12-09.** La CMDB porte déjà les relations, la vue
+d'impact transitive et les services supportés, mais elle se lit fiche par fiche. F19 la dessine
+pour la **résilience** de l'organisation : voir ce dont un service dépend, ce qu'une panne
+touche, ce qui est critique, et **préparer dès maintenant la reconstruction**, avec une preuve
+calculée pour NIS 2. Rien n'y emploie de modèle de langage : tout se calcule à partir de la CMDB
+([ADR-0031](decisions/adr-0031-cartographie-et-resilience.md), [référence](reference/cartographie-et-resilience.md)).
+
+Décisions du mainteneur (2026-12-09), sur la revue de la proposition :
+- la carte garde les **trois tiers** de la proposition (Tier 2 Métier, Tier 1 Applications et
+  données, Tier 0 Infrastructure et composants techniques), sans les changer ; le modèle à trois
+  couches de la CMDB reste tel quel ;
+- le Tier 2 (métier) est le **catalogue des services**, enrichi d'un RTO et d'un RPO cibles, sans
+  nouvel objet « processus métier » ;
+- les **données** deviennent un type de CI, avec les relations *Possède*, *Lit* et *Écrit* ;
+- le dessin passe par **React Flow** (`@xyflow/react`), sur des pages chargées à part, aux
+  couleurs du thème, avec une vue en tableau ; la pile TypeScript, Tailwind et Shadcn/UI de la
+  proposition n'est pas retenue (ADR-0004, ADR-0005) ;
+- les trois volets (carte, analyse d'impact, reconstruction) sont spécifiés d'un coup, et la
+  fiche de reconstruction entre dès le modèle ;
+- l'analyse d'impact métier et les exercices de reprise restent hors du chantier : une pratique
+  à part, la gestion de la continuité des services, pourra suivre ;
+- spécification le 2026-12-09, code aussitôt ; la proposition déposée le même jour (#544) est
+  retirée du dépôt par la PR de spécification, cette section et la référence la remplacent.
+
+#### Étapes
+
+| Étape | Contenu | Règles |
+|---|---|---|
+| 0 | Spécification (cette décision) | — |
+| 1. Modèle et API ✅ (2026-12-09) | Type Données et ses relations, RTO et RPO cibles des services, fiche de reconstruction et tests de restauration (migration) ; cartes d'un service, d'un CI et de la CMDB, périmètres appliqués ; dégradation de proche en proche | CAR-01 à CAR-09 ✅ ; CAR-15, CAR-17 côté API |
+| 2. Interface de la carte ✅ (2026-12-09) | Pages de cartographie par React Flow, chargées à part ; vue en tableau ; onglets « Cartographie » et « Reconstruction » des fiches ; saisie des données de continuité | CAR-10, CAR-11, CAR-15 ✅ ; CAR-17 côté interface |
+| 3. Résilience ✅ (2026-12-09) | Simulation d'une panne, cohérence de la continuité, composants critiques ; ordre de reconstruction en vagues, durée estimée et chemin critique, export ; relances des tests de restauration | CAR-12 à CAR-14, CAR-16 à CAR-18 ✅ |
+| 4. NIS 2 et pilotage ✅ (2026-12-09) | Preuve calculée de la résilience, indicateurs du reporting de la configuration, outil MCP `service_map` | CAR-19 à CAR-21 ✅ |
+| 5. Captures et mise en avant ✅ (2026-12-09, 2026-12-10) | Captures de la carte, de son plan de reconstruction et de la page Résilience (31 à 33, pile de démonstration locale, #550). **Mise en avant décidée le 2026-12-09, faite le 2026-12-10** : la cartographie et la résilience, pilier de S-Aloha pour NIS 2, rejoignent les fonctionnalités en tête des présentations (README en français et en anglais : accroche, section, aperçu, feuille de route ; produit ; Soutenir). La page de connexion, l'image de partage et la description du dépôt restent celles des fonctionnalités assistées : à décider | — |
+
+#### Règles du chantier
+
+- Une PR par étape, sa documentation dans la même PR, une note du journal des versions.
+- La PR de l'étape 2 ajoute `@xyflow/react` : le contrôle « Dépendances ajoutées » la signale, la
+  PR renvoie à l'ADR-0031 ; le reste de l'interface ne charge pas la bibliothèque.
+- Les calculs (couches, chemins, vagues, durées, incohérences) se testent dans les tests de
+  l'API, sur des graphes construits pour l'occasion, cycles et périmètres compris.
+- La redondance (*k* membres sur *n*) n'est pas modélisée : toute dépendance est nécessaire ; à
+  rouvrir avec un besoin réel.
+
+#### Suite décidée
+
+Décision du mainteneur du 2026-12-09 : après F19, deux compléments, à spécifier le moment venu.
+- **Suivi des exercices** : les exercices de reprise et de crise de l'organisation, leur
+  programme et leurs résultats (thématique NIS 2 « Exercices, tests et entraînements »).
+- **Pilotage de la capacité de reconstruction** de l'organisation : vue d'ensemble et évolution
+  dans le temps.
+
 ### Sortie du MVP
 
 **Toutes les pratiques sont sorties du MVP le 2026-10-16.** Une pratique perdait la mention
@@ -423,6 +618,6 @@ Accueil des contributeurs et financement du projet ; canaux et contreparties pub
 | ~~C2~~ | ~~Code de conduite, `.github/FUNDING.yml`~~ — faits le 2026-10-23 (Contributor Covenant 2.1, signalement privé par « Report content » de GitHub : activer **Settings › Moderation options › Reported content** du dépôt) | code + action |
 | ~~C5~~ | ~~Tableau GitHub Projects public alimenté par ce plan~~ — fait le 2026-10-23 : [S-Aloha — feuille de route](https://github.com/users/chrraj7/projects/3) (issues ouvertes et chantiers restants) | action |
 | ~~C6~~ | ~~Activer GitHub Sponsors~~ (profil public, objectif « 5 monthly sponsors ») ; **niveaux** décidés le 2026-10-23 — Soutien 5 $, Bronze 25 $, Argent 100 $, Or 500 $ par mois ([Soutenir](soutenir.md)) — créés sur la page Sponsors le 2026-10-23 — soldé ([ADR-0011](decisions/adr-0011-financement-sponsoring-et-services.md)) | action |
-| C7 | Lancement **à la version stable** (décision du 2026-10-23), **en janvier 2027 sur la v1.1.0** (décision du 2026-12-05 ; à partir du 12 janvier, après les fêtes) : LinuxFr, Reddit, AlternativeTo, Framalibre (textes prêts) ; aperçu social du dépôt : image de partage refaite et téléversée le 2026-11-24 avec les trois fonctionnalités assistées ([protocole § 2](protocole-documentation.md#2-mettre-à-jour-la-référence)) ; awesome-selfhosted **4 mois après la première version stable** (première version de plus de 4 mois exigée ; les préversions retirées ne comptent plus) | action |
+| C7 | Lancement **à la version stable** (décision du 2026-10-23), **reporté sans date** (décision du 2026-12-11 : « on attendra le temps qu'il faut », le produit d'abord ; il était prévu en janvier 2027 sur la v1.1.0, décision du 2026-12-05) : LinuxFr, Reddit, AlternativeTo, Framalibre (textes à refaire sur la version qui sortira) ; aperçu social du dépôt : image de partage refaite et téléversée le 2026-11-24 avec les trois fonctionnalités assistées ([protocole § 2](protocole-documentation.md#2-mettre-à-jour-la-référence)) ; awesome-selfhosted **4 mois après la première version stable** (première version de plus de 4 mois exigée ; les préversions retirées ne comptent plus) | action |
 | C8 | Démo en ligne réinitialisée chaque nuit | décision |
 | C9 | `GOVERNANCE.md` dès le deuxième contributeur régulier | décision |

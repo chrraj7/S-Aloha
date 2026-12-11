@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SAloha.Api.Core.Data;
@@ -46,7 +49,10 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
     {
         var error = Allowed.Check("Criticité", dto.Criticality, ItService.Criticalities);
         if (error is not null) return error;
+        // CAR-04 : RTO et RPO cibles du service, facultatifs, en heures positives.
+        if (dto.RtoHours < 0 || dto.RpoHours < 0) return "Le RTO et le RPO cibles sont des durées positives, en heures.";
         e.Criticality = dto.Criticality!;
+        e.RtoHours = dto.RtoHours; e.RpoHours = dto.RpoHours;
         e.ServiceHours = dto.ServiceHours ?? "";
         // SLM-14 : heures de service structurées, contrôlées avant d'être enregistrées.
         var (_, invalid) = SAloha.Api.Core.Itil.ServiceCalendar.Parse(dto.WorkingDays, dto.OpeningTime, dto.ClosingTime, dto.Holidays, dto.TimeZone);
@@ -60,29 +66,122 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
     protected override IQueryable<ItService> WithDetails(IQueryable<ItService> q) => q.Include(s => s.Agreements);
 
     /// <summary>
-    /// CFG-18 : un service En service dont un CI relié est Hors service est « dégradé » ; la
-    /// fiche du service le signale, avec les CI en cause. Un CI d'un autre périmètre compte
-    /// dans la dégradation sans être décrit (PER-08).
+    /// CFG-18, CAR-09 : un service En service est « dégradé » dès qu'un CI de sa carte (CAR-05) est Hors service, et non plus
+    /// seulement un CI relié directement ; chaque CI en cause vient avec le chemin qui le relie au service, depuis le CI
+    /// qui supporte le service. Un CI d'un autre périmètre compte, sans être décrit (PER-08, CAR-08).
     /// </summary>
     [HttpGet("{id:int}/degradation")]
     public async Task<IActionResult> Degradation(int id)
     {
         var service = await Db.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
         if (service is null || !await VisibleAsync(service)) return NotFound();
-        var ciIds = await Db.ItemLinks.AsNoTracking()
-            .Where(l => (l.FromType == "service" && l.FromId == id && l.ToType == "ci") || (l.ToType == "service" && l.ToId == id && l.FromType == "ci"))
-            .Select(l => l.FromType == "ci" ? l.FromId : l.ToId).ToListAsync();
-        var outOfService = service.Status != "En service" ? []
-            : await Db.ConfigurationItems.AsNoTracking().Where(c => ciIds.Contains(c.Id) && c.Status == "Hors service")
-                .OrderBy(c => c.Reference).Select(c => new { c.Id, c.Reference, c.Title, c.PerimeterId }).ToListAsync();
+        if (service.Status != "En service") return Ok(new { Degraded = false, Cis = new List<DegradedCi>() });
+        var nodes = await ServiceConfigurationManagement.CmdbMap.UpstreamOfServiceAsync(Db, id);
+        var byId = nodes.ToDictionary(n => n.Id);
+        var cis = await Db.ConfigurationItems.AsNoTracking().Where(c => byId.Keys.Contains(c.Id))
+            .Select(c => new { c.Id, c.Reference, c.Title, c.Status, c.PerimeterId }).ToDictionaryAsync(c => c.Id);
         var scope = await ScopeAsync();
+        DegradationStep Describe(int ciId) => scope.Sees(cis[ciId].PerimeterId)
+            ? new(ciId, cis[ciId].Reference, cis[ciId].Title, false)
+            : new(0, "", ServiceConfigurationManagement.CmdbMap.Hidden, true);
+        // Chemin : du CI qui supporte le service jusqu'au CI en cause, par les nœuds Via.
+        List<DegradationStep> PathTo(int ciId)
+        {
+            var chain = new List<int>();
+            for (var current = ciId; current != 0; current = byId[current].Via) chain.Add(current);
+            chain.Reverse();
+            return chain.Select(Describe).ToList();
+        }
+        var outOfService = nodes.Where(n => cis.TryGetValue(n.Id, out var c) && c.Status == "Hors service")
+            .OrderBy(n => n.Depth).ThenBy(n => cis[n.Id].Reference).ToList();
         return Ok(new
         {
             Degraded = outOfService.Count > 0,
-            Cis = outOfService.Select(c => scope.Sees(c.PerimeterId)
-                ? new { c.Id, c.Reference, c.Title, Hidden = false }
-                : new { Id = 0, Reference = "", Title = "CI d'un autre périmètre", Hidden = true })
+            Cis = outOfService.Select(n =>
+            {
+                var d = Describe(n.Id);
+                return new DegradedCi(d.Id, d.Reference, d.Title, d.Hidden, n.Depth, PathTo(n.Id));
+            }).ToList(),
         });
+    }
+
+    /// <summary>Étape d'un chemin de dégradation : un CI, ou un CI d'un autre périmètre non décrit.</summary>
+    public record DegradationStep(int Id, string Reference, string Title, bool Hidden);
+    /// <summary>CI Hors service de la carte du service, à sa distance du service, avec son chemin.</summary>
+    public record DegradedCi(int Id, string Reference, string Title, bool Hidden, int Distance, List<DegradationStep> Path);
+
+    /// <summary>CAR-05 : carte d'un service — ses CI et, de proche en proche, tout ce dont ils dépendent.</summary>
+    [HttpGet("{id:int}/map")]
+    public async Task<IActionResult> Map(int id)
+    {
+        var service = await Db.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
+        if (service is null || !await VisibleAsync(service)) return NotFound();
+        var scope = await ScopeAsync();
+        var map = await ServiceConfigurationManagement.CmdbMap.OfServiceAsync(Db, scope, id);
+        // CAR-13 : les écarts de continuité du service, signalés sur sa carte.
+        return Ok(map with { Coherence = await ServiceConfigurationManagement.Resilience.CoherenceAsync(Db, scope, id, Clock.Today) });
+    }
+
+    /// <summary>
+    /// CAR-16, CAR-18 : ordre de reconstruction du service en vagues, durée estimée par le chemin critique, CI sans durée,
+    /// cycle éventuel ; <c>?format=csv</c> : le plan à imprimer ou à joindre au plan de reprise (vague, CI, durée,
+    /// procédure, site de secours), ouvert tel quel par Excel.
+    /// </summary>
+    [HttpGet("{id:int}/reconstruction")]
+    public async Task<IActionResult> Reconstruction(int id, [FromQuery] string? format)
+    {
+        var service = await Db.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
+        if (service is null || !await VisibleAsync(service)) return NotFound();
+        var plan = await ServiceConfigurationManagement.Resilience.PlanAsync(Db, await ScopeAsync(), id, Clock.Today);
+        if (format != "csv") return Ok(plan);
+        // OWASP « CSV Injection » : un texte qui commence par = + - @ reste du texte (comme l'export du journal, ADM-31).
+        static string Cell(string? v)
+        {
+            if (v is null) return "";
+            if (v.Length > 0 && "=+-@\t\r".Contains(v[0]) && !Regex.IsMatch(v, @"^[+-]?\d+([.,]\d+)?$")) v = "'" + v;
+            return v.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? $"\"{v.Replace("\"", "\"\"")}\"" : v;
+        }
+        var csv = new StringBuilder($"Plan de reconstruction : {Cell(service.Reference)} {Cell(service.Title)}\r\n");
+        if (plan.Cycle.Count > 0) csv.Append($"Cycle de dépendances, aucun ordre : {Cell(string.Join(", ", plan.Cycle))}\r\n");
+        csv.Append("Durée estimée (heures);").Append(plan.EstimatedHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "incomplète")
+            .Append(";RTO cible (heures);").Append(plan.RtoHours?.ToString(CultureInfo.InvariantCulture) ?? "").Append("\r\n\r\n");
+        csv.Append("Vague;Référence;CI;Type;Durée (heures);Fin au plus tôt (heures);Chemin critique;Procédure;Site de secours\r\n");
+        foreach (var w in plan.Waves)
+            foreach (var c in w.Items)
+                csv.Append(string.Join(';', new[]
+                {
+                    w.Number.ToString(CultureInfo.InvariantCulture), Cell(c.Reference), Cell(c.Title), Cell(c.CiType),
+                    c.RebuildHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "",
+                    c.EarliestFinish?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "", c.Critical ? "oui" : "",
+                    Cell(c.Procedure is null ? "" : c.Procedure.Hidden ? c.Procedure.Title : $"{c.Procedure.Reference} {c.Procedure.Title}"),
+                    Cell(c.RecoverySite),
+                })).Append("\r\n");
+        return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(),
+            "text/csv; charset=utf-8", $"s-aloha-reconstruction-{service.Reference}.csv");
+    }
+
+    /// <summary>
+    /// CAR-13, CAR-18 : la continuité des services En service — durée estimée de reconstruction, RTO et RPO cibles, écarts ;
+    /// ceux qui ont un écart d'abord (Configuration › Résilience).
+    /// </summary>
+    [HttpGet("continuity")]
+    public async Task<IActionResult> Continuity()
+    {
+        var scope = await ScopeAsync();
+        var services = await Db.Services.AsNoTracking().Where(s => s.Status == "En service").OrderBy(s => s.Title).ToListAsync();
+        var rows = new List<object>();
+        var withIssues = new List<(int Issues, string Title, object Row)>();
+        foreach (var s in services)
+        {
+            var plan = await ServiceConfigurationManagement.Resilience.PlanAsync(Db, scope, s.Id, Clock.Today);
+            var issues = await ServiceConfigurationManagement.Resilience.CoherenceAsync(Db, scope, s.Id, Clock.Today, plan);
+            withIssues.Add((issues.Count, s.Title, new
+            {
+                s.Id, s.Reference, s.Title, s.Criticality, s.RtoHours, s.RpoHours, plan.EstimatedHours, Components = plan.Count,
+                MissingDurations = plan.MissingDurations.Count, Cycle = plan.Cycle.Count > 0, plan.ExceedsRto, Issues = issues,
+            }));
+        }
+        return Ok(withIssues.OrderByDescending(x => x.Issues > 0).ThenBy(x => x.Title).Select(x => x.Row));
     }
 }
 
@@ -211,8 +310,8 @@ public class AgreementsController(AppDbContext db) : RecordController<ServiceLev
         if (e.Status == "Expiré") return BadRequest(new { message = "Un SLA expiré ne se revoit plus : créer un nouvel accord." });
         if (string.IsNullOrWhiteSpace(dto.Findings) && string.IsNullOrWhiteSpace(dto.Decisions))
             return BadRequest(new { message = "Renseigner les constats ou les décisions de la revue." });
-        var next = Dates.Utc(dto.NextReviewDate) ?? DateTime.UtcNow.Date.AddMonths(12);
-        if (next <= DateTime.UtcNow.Date) return BadRequest(new { message = "La prochaine revue doit être dans le futur." });
+        var next = Dates.Utc(dto.NextReviewDate) ?? Clock.Today.AddMonths(12);
+        if (next <= Clock.Today) return BadRequest(new { message = "La prochaine revue doit être dans le futur." });
         var review = new AgreementReview
         {
             AgreementId = id, ReviewedBy = MyDisplay, NextReviewDate = next,

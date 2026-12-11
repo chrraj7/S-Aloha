@@ -48,7 +48,7 @@ public sealed class FakeFeaturesContainer : IAsyncLifetime
 }
 
 /// <summary>Fonctionnalités optionnelles : activation, coupure, conteneurs, origine du journal (OPT-01 à OPT-08, ADR-0023).</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer container) : IClassFixture<FakeFeaturesContainer>, IAsyncLifetime
 {
     public Task InitializeAsync() => ResetAsync();
@@ -104,7 +104,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
     public async Task OPT_01_sans_conteneur_configure_toutes_sont_indisponibles()
     {
         var list = await Json(await api.Client().GetAsync("/api/admin/features"));
-        Assert.Equal(3, list.GetArrayLength());
+        Assert.Equal(FeatureCatalog.All.Length, list.GetArrayLength());
         foreach (var f in list.EnumerateArray())
         {
             Assert.Equal("Indisponible", f.GetProperty("state").GetString());
@@ -175,6 +175,9 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
         var admin = Client(factory);
         // CMDB assistée : modèle de langage non réglé.
         Assert.Contains("Modèle de langage", await Message(await Switch(admin, FeatureCatalog.AssistedCmdb, true)));
+        // Rédaction assistée (ADR-0030) : de même.
+        container.Features = [.. container.Features, FeatureCatalog.AssistedDrafting];
+        Assert.Contains("Modèle de langage", await Message(await Switch(admin, FeatureCatalog.AssistedDrafting, true)));
         // Tri assisté : sans service d'embeddings (non configuré ici), activé avec un avertissement.
         var result = await Json(await Switch(admin, FeatureCatalog.AssistedTriage, true));
         Assert.Equal("Activée", result.GetProperty("feature").GetProperty("state").GetString());

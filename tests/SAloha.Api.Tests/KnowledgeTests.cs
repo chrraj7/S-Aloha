@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace SAloha.Api.Tests;
 
 /// <summary>Connaissances au-delà du MVP : KB-11, KB-12, KB-14, KB-17, KB-18, KB-21.</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class KnowledgeTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

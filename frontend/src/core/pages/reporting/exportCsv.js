@@ -1,6 +1,8 @@
 // Export de l'onglet actif (REP-08) : CSV à séparateur « ; » et BOM UTF-8,
 // ouvert tel quel par Excel en français (accents et décimales conservés).
 
+import { calendarCsv, dateFr, dateTimeCsv, dueDateFr, organisationTimeZone } from '../../fields'
+
 // Un texte qui commence par = + - @, tabulation ou retour chariot serait évalué
 // comme une formule par le tableur (OWASP « CSV Injection ») : l'apostrophe le
 // garde en texte. Un nombre, même formaté (« -3,5 »), reste un nombre.
@@ -31,5 +33,13 @@ export function downloadCsv(name, sections) {
 }
 
 export const fmt = (v, digits = 1) => v == null ? null : v.toLocaleString('fr-FR', { maximumFractionDigits: digits })
-export const date = (iso) => iso ? new Date(iso).toLocaleDateString('fr-FR') : ''
-export const dateTime = (iso) => iso ? new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : ''
+/** Date d'un instant (création, validation, jour d'une série), jour de l'organisation (ORG-13). */
+export const date = (iso) => iso ? dateFr(iso) : ''
+/** Date et heure d'un instant, heure de l'organisation ; l'en-tête de la colonne nomme le fuseau (`zoned`, ORG-13). */
+export const dateTime = dateTimeCsv
+/** Date du calendrier (échéance, date de revue, fin de support), jamais convertie (ORG-11). */
+export const day = calendarCsv
+/** Échéance d'une demande : un instant ou un jour saisi (REQ-22). */
+export const dueDate = (iso) => iso ? dueDateFr(iso) : ''
+/** ORG-13 : en-tête d'une colonne d'heures, qui nomme le fuseau (« Début planifié (Europe/Paris) »). */
+export const zoned = (header) => `${header} (${organisationTimeZone()})`

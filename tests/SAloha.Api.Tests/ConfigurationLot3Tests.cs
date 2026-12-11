@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>Configuration, lot 3 : attributs par type (CFG-16), import en masse (CFG-30).</summary>
-[Collection("api")]
+[Collection("api-cmdb")]
 public class ConfigurationLot3Tests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

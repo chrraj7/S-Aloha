@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import React, { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import usePerimeters from '../usePerimeters'
 import { api, getUser } from '../../api'
 import { refreshFeatures, useFeatures } from '../features'
 import { ITEM_TYPES, hrefOf } from '../itemTypes'
 import Loading from '../components/Loading'
-import { shortDateFr, weekdayFr } from '../fields'
+import { shortDateFr, weekdayFr, calendarShortFr } from '../fields'
 import StatusBadge from '../components/StatusBadge'
 
 // F15, constat 2 : lignes demandées par liste ; le total vient à part (`totals`).
@@ -93,6 +93,15 @@ export default function Console() {
   const perimeters = usePerimeters()
   const features = useFeatures()
   const nav = useNavigate()
+  // Constat C3 : la tuile choisie s'inscrit dans l'adresse (#decisions) ; au retour d'une fiche,
+  // la console rouvre sur ce groupe, une fois les listes arrivées (une seule fois par visite).
+  const { hash } = useLocation()
+  const restored = useRef(false)
+  useEffect(() => {
+    if (!c || restored.current) return
+    restored.current = true
+    if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView?.()
+  }, [c, hash])
   // PER-09 : la console couvre mes périmètres ; avec plusieurs, on peut n'en regarder qu'un.
   useEffect(() => { api.console.get(perimeter, whole ? undefined : LIMIT).then(setC).catch(e => setError(e.message)) }, [perimeter, whole])
   // OPT-04 : l'ouverture de la console relit les fonctionnalités activées.
@@ -124,17 +133,20 @@ export default function Console() {
     st.toReconcile > 0 && { id: 'open', reference: 'Sas de staging', title: `${st.toReconcile} actif(s) découvert(s) à rapprocher`,
       meta: st.unknown > 0 ? `dont ${st.unknown} inconnu(s)` : null, href: '/configuration/staging' },
   ].filter(Boolean)
+  // Constat C12 : le sas compte ses actifs (une décision par actif), comme le compteur du menu
+  // (NAV-04), et non ses vues.
+  const stagingN = st ? st.toReconcile + st.conflicts : 0
   // CMA-03 : propositions de la CMDB assistée, par tâche (la fonctionnalité activée).
   const cmdb = m?.assistedCmdb
   const cmdbRows = cmdb ? [{ id: 'cmdb', reference: 'CMDB assistée', title: cmdb.tasks.map(t => `${t.label} ${t.count}`).join(' · ') }] : []
 
   // Les quatre temps de la console, dans l'ordre où l'on doit les traiter.
   const urgent = overdueN + L('probableOutages') + L('hostKeyChanges') + L('majorIncidents') + P('mySlaIncidents') + L('slaIncidents') + L('regulatory')
-  const decide = L('decisions') + L('toQualify') + staging.length + (cmdb?.total ?? 0)
+  const decide = L('decisions') + L('toQualify') + stagingN + (cmdb?.total ?? 0)
   // NIS-23 : exigences du référentiel NIS 2 sans texte (Admin).
   const referential = m?.referentialWithoutText > 0
     ? [{ id: 'nis2', reference: 'Référentiel NIS 2', title: `${m.referentialWithoutText} exigence(s) encore sans texte : importer le texte de l’ANSSI`, href: '/settings/nis2' }] : []
-  const work = todoN + P('myAssignments') + P('myProjectAlerts') + P('myChangeFollowUps') + P('myIncidentFollowUps') + P('myUnhelpfulArticles') + P('myFollowUpChecks') + P('myCisToVerify')
+  const work = todoN + P('myAssignments') + P('myProjectAlerts') + P('myChangeFollowUps') + P('myIncidentFollowUps') + P('myUnhelpfulArticles') + P('myFollowUpChecks') + P('myCisToVerify') + P('myRestorationTestsDue')
   const follow = P('myProblems') + L('inAnalysisNoRootCause')
 
   const itemRow = r => <Row reference={r.reference}
@@ -147,7 +159,7 @@ export default function Console() {
     { k: 'overdueActions', title: 'Actions en retard, toutes équipes', hint: 'À relancer auprès des responsables (R).', onRow: goP,
       ref: r => r.problem.reference,
       render: r => <Row reference={r.problem.reference} title={r.title}
-        meta={<><span className="row-who">{r.responsibles.join(', ') || '—'}</span><span className="row-date is-late">{shortDateFr(r.dueDate)}</span></>} /> },
+        meta={<><span className="row-who">{r.responsibles.join(', ') || '—'}</span><span className="row-date is-late">{calendarShortFr(r.dueDate)}</span></>} /> },
     { k: 'knownErrorsNoAction', title: 'Erreurs connues sans action corrective', hint: 'Une erreur connue doit porter au moins une action planifiée.', onRow: goP,
       render: r => <Row reference={r.reference} title={r.title} meta={<span className={'badge ' + r.priority}>{r.priority}</span>} /> },
     { k: 'reviewsDue', title: 'Revues échues', hint: 'Articles publiés et SLA en vigueur dont la date de revue est passée, évaluations à renouveler.' },
@@ -173,6 +185,8 @@ export default function Console() {
       render: r => <Row reference={r.reference} title={r.title} meta={r.status && <span className="row-status">{r.status}</span>} /> },
     // CFG-15
     { k: 'cisToVerify', title: 'CI à vérifier', hint: 'CI en service dont la fiche n’a pas été vérifiée depuis 12 mois : relancer le propriétaire, ou la vérifier.' },
+    // CAR-17
+    { k: 'restorationTestsDue', title: 'Tests de restauration à refaire', hint: 'CI dont un service dépend, sans test de restauration réussi depuis 12 mois : relancer le propriétaire.' },
   ].map(x => ({ onRow: goItem, render: itemRow, ref: r => r.reference, ...x, rows: x.rows ?? m[x.k] ?? [] }))
     .map(x => ({ ...x, n: x.k === 'referential' ? x.rows.length : L(x.k) }))
     .filter(x => x.n > 0)
@@ -180,7 +194,8 @@ export default function Console() {
   const open = motifs.find(x => x.k === motif)
 
   const tiles = [
-    { id: 'urgent', label: 'Urgent', caption: 'Retards, pannes et incidents majeurs', n: urgent, tone: 'red' },
+    // Constat C13 : l'Utilisateur ne voit ni pannes ni incidents majeurs, seulement ses retards et ses SLA en risque.
+    { id: 'urgent', label: 'Urgent', caption: m ? 'Retards, pannes et incidents majeurs' : 'Mes retards et SLA en risque', n: urgent, tone: 'red' },
     m && { id: 'decisions', label: 'Décisions', caption: 'À autoriser, approuver, qualifier, rapprocher, décider', n: decide, tone: 'blue' },
     m && { id: 'relances', label: 'Relances', caption: motifs.length > 1 ? `${motifs.length} motifs` : 'Retards d’équipe, revues échues', n: chase, tone: 'amber' },
     { id: 'travail', label: 'Mon travail', caption: 'Actions et dossiers en cours', n: work, tone: 'emerald' },
@@ -205,15 +220,21 @@ export default function Console() {
       </header>
 
       <nav className="c-tiles" aria-label="Synthèse">
-        {tiles.map(t => (
-          <a key={t.id} href={'#' + t.id} className={'c-tile tone-' + t.tone + (t.n === 0 ? ' is-zero' : '')}
-            onClick={e => { e.preventDefault(); document.getElementById(t.id)?.scrollIntoView({ behavior: 'smooth' }) }}
-            aria-disabled={t.n === 0}>
-            <span className="c-tile-n">{t.n}</span>
-            <span className="c-tile-l">{t.label}</span>
-            <span className="c-tile-c">{t.caption}</span>
-          </a>
-        ))}
+        {tiles.map(t => {
+          const body = <><span className="c-tile-n">{t.n}</span><span className="c-tile-l">{t.label}</span><span className="c-tile-c">{t.caption}</span></>
+          // Constat C4 : à zéro, la page n'a pas de groupe où mener ; la tuile reste un résumé lisible,
+          // pas un lien inerte, désactivé, dans l'ordre de tabulation.
+          if (t.n === 0) return <div key={t.id} className={'c-tile tone-' + t.tone + ' is-zero'}>{body}</div>
+          return (
+            <a key={t.id} href={'#' + t.id} className={'c-tile tone-' + t.tone}
+              onClick={e => {
+                e.preventDefault()
+                nav({ hash: '#' + t.id }, { replace: true })
+                document.getElementById(t.id)?.scrollIntoView?.({ behavior: 'smooth' })
+              }}>
+              {body}
+            </a>)
+        })}
       </nav>
 
       {/* Constat 5 : une console vide propose les gestes de départ. */}
@@ -241,7 +262,7 @@ export default function Console() {
         <List title="Mes actions en retard" tone="red" rows={myOverdue} total={overdueN} onMore={more} onRow={goP}
           hint="Échéance dépassée : à traiter ou à replanifier."
           render={r => <Row reference={r.problem.reference} title={r.title}
-            meta={<><Roles roles={r.myRoles} /><span className="row-date is-late">{shortDateFr(r.dueDate)}</span></>} />} />
+            meta={<><Roles roles={r.myRoles} /><span className="row-date is-late">{calendarShortFr(r.dueDate)}</span></>} />} />
         {/* TRI-07, constat 1 : pannes probables du tri assisté ; une ligne mène au parent proposé. */}
         {m && <List title="Pannes probables" tone="red" rows={m.probableOutages ?? []} total={L('probableOutages')} onMore={more} onRow={goItem}
           pill={<Assisted />} hint="Plusieurs incidents ouverts semblent liés : rattacher les enfants au parent, déclarer l’incident majeur si besoin."
@@ -269,7 +290,7 @@ export default function Console() {
         <List title="CMDB assistée : propositions à décider" tone="blue" rows={cmdbRows} total={cmdb?.total ?? 0} onRow={() => nav('/configuration/assisted')}
           pill={<Assisted />} hint="Rien n’est appliqué sans vous : appliquer, corriger ou rejeter."
           render={r => <Row reference={r.reference} title={r.title} />} />
-        <List title="Découverte : actifs à traiter" tone="blue" rows={staging} onRow={r => nav(r.href)}
+        <List title="Découverte : actifs à traiter" tone="blue" rows={staging} total={stagingN} onRow={r => nav(r.href)}
           hint="Rapprocher d’un CI, créer le CI ou ignorer : rien n’entre dans la CMDB sans votre décision."
           render={r => <Row reference={r.reference} title={r.title} meta={r.meta && <span className="row-status">{r.meta}</span>} />} />
         <List title="Problèmes à qualifier" tone="blue" rows={m.toQualify} total={L('toQualify')} onMore={more} onRow={goP}
@@ -303,11 +324,11 @@ export default function Console() {
       <Group id="travail" title="Mon travail" total={work}>
         <List title="Mes actions en cours" tone="emerald" rows={myTodo} total={todoN} onMore={more} onRow={goP}
           render={r => <Row reference={r.problem.reference} title={r.title}
-            meta={<><Roles roles={r.myRoles} /><span className="row-status">{r.status}</span>{r.dueDate && <span className="row-date">{shortDateFr(r.dueDate)}</span>}</>} />} />
+            meta={<><Roles roles={r.myRoles} /><span className="row-status">{r.status}</span>{r.dueDate && <span className="row-date">{calendarShortFr(r.dueDate)}</span>}</>} />} />
         <List title="Mes dossiers ouverts" tone="emerald" rows={c.myAssignments} total={P('myAssignments')} onMore={more} onRow={goItem}
           hint="Incidents, demandes, changements, améliorations et projets dont vous êtes responsable." render={itemRow} />
         {/* Constat 3 : les relances personnelles, sous un intertitre, au ton du groupe. */}
-        {P('myProjectAlerts') + P('myChangeFollowUps') + P('myIncidentFollowUps') + P('myUnhelpfulArticles') + P('myFollowUpChecks') + P('myCisToVerify') > 0 &&
+        {P('myProjectAlerts') + P('myChangeFollowUps') + P('myIncidentFollowUps') + P('myUnhelpfulArticles') + P('myFollowUpChecks') + P('myCisToVerify') + P('myRestorationTestsDue') > 0 &&
           <h3 className="c-subhead">À relancer moi-même</h3>}
         {/* PRJ-34 : relances du chef de projet. */}
         <List title="Mes projets à relancer" tone="emerald" rows={c.myProjectAlerts ?? []} total={P('myProjectAlerts')} onMore={more} onRow={goItem}
@@ -327,6 +348,9 @@ export default function Console() {
         {/* CFG-15 */}
         <List title="Mes CI à vérifier" tone="emerald" rows={c.myCisToVerify ?? []} total={P('myCisToVerify')} onMore={more} onRow={goItem}
           hint="Fiche non vérifiée depuis 12 mois : la relire, la corriger si besoin, puis attester qu’elle est exacte." render={itemRow} />
+        {/* CAR-17 */}
+        <List title="Mes tests de restauration à refaire" tone="emerald" rows={c.myRestorationTestsDue ?? []} total={P('myRestorationTestsDue')} onMore={more} onRow={goItem}
+          hint="Un service dépend de ces CI : restaurer pour vérifier, puis enregistrer le test (onglet Reconstruction)." render={itemRow} />
       </Group>
 
       <Group id="suivi" title="À suivre" total={follow}>

@@ -11,7 +11,7 @@ namespace SAloha.Api.Tests;
 /// déclarations (CFG-32 à 34, KB-30 à 32, CSI-30 à 32, SLM-31, NIS-30, NIS-31, DRG-21, DRG-22),
 /// mesurés dans un périmètre propre au test.
 /// </summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class IndicatorsLot3bTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

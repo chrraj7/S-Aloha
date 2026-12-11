@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>Niveaux de service : expiration (SLM-04), service du catalogue (SLM-10, SLM-15, INC-20), délais de prise en charge (SLM-13), heures de service et attente (SLM-14, INC-07, INC-22), respect mesuré et alerte (SLM-20, SLM-23, CSI-20), revue de SLA (SLM-22), SLA expirant dans la console (SLM-24).</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class ServiceLevelExitMvpTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

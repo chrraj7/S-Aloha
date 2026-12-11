@@ -94,3 +94,18 @@ it('constat 33 : la gestion des gels est repliée, pour les gestionnaires seulem
   expect(details.querySelector('summary').textContent).toBe('Gérer les périodes de gel')
   expect(details.open).toBe(false)
 })
+
+it('ORG-12 : les semaines sont celles de l’organisation, le poste étant ailleurs (Nouméa, UTC+11)', async () => {
+  const { setOrganisationTimeZone } = await import('../../../core/fields')
+  setOrganisationTimeZone('Pacific/Noumea')
+  try {
+    // Lundi 30 novembre, 23 h 30 à Nouméa : encore dimanche 29 en UTC.
+    vi.setSystemTime(new Date('2026-11-30T12:30:00Z'))
+    changes = [change(9, new Date('2026-11-29T22:00:00Z'))]   // lundi 30 novembre, 09:00 à Nouméa
+    at('/changes/schedule')
+    await screen.findByRole('heading', { name: /^Semaine du 23 novembre 2026/ })
+    expect(schedule).toHaveBeenCalledWith('2026-11-22T13:00:00.000Z', '2026-12-27T13:00:00.000Z')
+    expect(within(week('30 novembre 2026')).getByText('En cours')).toBeTruthy()
+    expect(within(week('30 novembre 2026')).getByText('CHG-2026-0009')).toBeTruthy()
+  } finally { setOrganisationTimeZone(null) }
+})

@@ -28,12 +28,6 @@ public static class ScanWindow
         && job.LastStatus is not (DiscoveryJob.Queued or DiscoveryJob.Running)
         && (job.LastRunAt is null || utcNow - job.LastRunAt.Value >= TimeSpan.FromHours(job.FrequencyHours))
         && Contains(job.WindowStart, job.WindowEnd, TimeOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utcNow, zone)));
-
-    public static TimeZoneInfo Zone(IConfiguration config)
-    {
-        try { return TimeZoneInfo.FindSystemTimeZoneById(config["Discovery:TimeZone"] ?? "Europe/Paris"); }
-        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException) { return TimeZoneInfo.Utc; }
-    }
 }
 
 /// <summary>
@@ -94,7 +88,7 @@ public class DiscoveryRunner(AppDbContext db, IEnumerable<IDiscoveryCollector> c
 /// tâche en file y est remise.
 /// </summary>
 public class DiscoveryWorker(IServiceScopeFactory scopes, DiscoveryQueue queue, IConfiguration config,
-    Core.Administration.Heartbeats heartbeats, ILogger<DiscoveryWorker> logger)
+    Core.Administration.Heartbeats heartbeats, ILogger<DiscoveryWorker> logger, Core.Organisation.OrganisationClock clock)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
@@ -143,11 +137,12 @@ public class DiscoveryWorker(IServiceScopeFactory scopes, DiscoveryQueue queue, 
 
     private async Task ScheduleAsync(TimeSpan every, CancellationToken ct)
     {
-        var zone = ScanWindow.Zone(config);
         while (!ct.IsCancellationRequested)
         {
             try
             {
+                // ORG-17 : les fenêtres de scan suivent le fuseau de l'organisation, relu à chaque passage.
+                var zone = clock.Zone;
                 await using var scope = scopes.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 var now = DateTime.UtcNow;

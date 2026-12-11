@@ -129,6 +129,20 @@ public class PlatformSettingsTests(ApiFixture api, FakeSmtpServer smtp, FakeS3Se
     };
 
     [Fact]
+    public async Task ORG_03_l_objet_du_courriel_commence_par_le_nom_court_de_l_organisation()
+    {
+        await Json(await Admin.PutAsJsonAsync("/api/admin/settings/mail", Mail("x")));
+        await Json(await Admin.PutAsJsonAsync("/api/admin/settings/organisation", new { name = "Mairie de Papeete", shortName = "Papeete" }));
+        try
+        {
+            var test = await Json(await Admin.PostAsJsonAsync("/api/admin/settings/mail/test", new { to = "org03@corp.local" }));
+            Assert.True(test.GetProperty("ok").GetBoolean(), test.GetProperty("message").GetString());
+            Assert.Contains(smtp.Messages, m => m.Contains("org03@corp.local") && m.Contains("Subject: Papeete : courriel d'essai"));
+        }
+        finally { await Json(await Admin.PutAsJsonAsync("/api/admin/settings/organisation", new { name = "", shortName = "" })); }
+    }
+
+    [Fact]
     public async Task ADM_60_62_smtp_regle_par_l_admin_mot_de_passe_chiffre_et_courriel_d_essai()
     {
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("Manager").GetAsync("/api/admin/settings/mail")).StatusCode);

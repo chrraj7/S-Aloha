@@ -155,7 +155,7 @@ public class ImprovementsController(AppDbContext db) : RecordController<Improvem
         if (!IsManager && !User.Designates(e.OwnerType, e.OwnerId)) return Forbid();
         if (e.Status != "Réalisée" || e.FollowUpDate is null) return BadRequest(new { message = "Seule une amélioration Réalisée avec une date de contrôle se contrôle." });
         if (e.FollowUpDoneAt is not null) return BadRequest(new { message = "Le contrôle de durabilité est déjà conclu." });
-        if (e.FollowUpDate.Value.Date > DateTime.UtcNow.Date) return BadRequest(new { message = $"Contrôle prévu le {e.FollowUpDate:dd/MM/yyyy}." });
+        if (e.FollowUpDate.Value.Date > Clock.Today) return BadRequest(new { message = $"Contrôle prévu le {e.FollowUpDate:dd/MM/yyyy}." });
         var note = string.IsNullOrWhiteSpace(dto.Note) ? null : dto.Note.Trim();
         if (!dto.Holds && note is null) return BadRequest(new { message = "Décrire ce qui ne tient pas : le constat ouvre la nouvelle amélioration." });
         (e.FollowUpDoneAt, e.FollowUpDoneBy, e.FollowUpHolds, e.FollowUpNote) = (DateTime.UtcNow, MyDisplay, dto.Holds, note);

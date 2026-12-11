@@ -13,7 +13,7 @@ namespace SAloha.Api.Tests;
 /// CFG-63 : l'exécutable de l'agent (sa logique d'enrôlement et de rapport) contre la vraie API —
 /// le contrat de CFG-59 et CFG-60 est tenu des deux côtés, et le poste arrive au sas.
 /// </summary>
-[Collection("api")]
+[Collection("api-cmdb")]
 public class AgentEndToEndTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

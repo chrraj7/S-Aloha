@@ -7,7 +7,7 @@ using SAloha.Api.Core.Auth;
 namespace SAloha.Api.Tests;
 
 /// <summary>Administration › Utilisateurs et rôles (ADM-10 à ADM-13).</summary>
-[Collection("api")]
+[Collection("api-seul")]
 public class AdminUsersTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

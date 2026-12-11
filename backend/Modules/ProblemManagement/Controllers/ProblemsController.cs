@@ -139,7 +139,7 @@ public class ProblemsController(AppDbContext db) : RecordController<Problem, Pro
     // constat 19) : ouvertes et échues avant aujourd'hui, comme le reporting (M6).
     protected override async Task<IEnumerable<object>> ListItems(IQueryable<Problem> q)
     {
-        var today = DateTime.UtcNow.Date;
+        var today = Clock.Today;
         return await q.Select(p => new
         {
             p.Id, p.Reference, p.Title, p.Status, p.Priority, p.Category, p.PerimeterId,

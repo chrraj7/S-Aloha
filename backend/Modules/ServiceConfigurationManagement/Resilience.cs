@@ -1,0 +1,308 @@
+using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
+using SAloha.Api.Core.Data;
+using SAloha.Api.Core.Perimeters;
+
+namespace SAloha.Api.Modules.ServiceConfigurationManagement;
+
+/// <summary>Procédure de reconstruction citée : un article de connaissance, ou « Article d'un autre périmètre ».</summary>
+public record ProcedureRef(int Id, string Reference, string Title, bool Hidden);
+
+/// <summary>Un CI d'une vague de reconstruction (CAR-16), avec sa fin au plus tôt quand les durées sont connues (CAR-18).</summary>
+public record WaveItem(string Key, int Id, string Reference, string Title, string CiType, bool Hidden, decimal? RebuildHours,
+    string? RecoverySite, ProcedureRef? Procedure, decimal? EarliestFinish, bool Critical);
+
+public record Wave(int Number, IReadOnlyList<WaveItem> Items);
+
+/// <summary>Écart de continuité d'un service (CAR-13) : nature, CI en cause (clé de la carte), message.</summary>
+public record ContinuityIssue(string Kind, string? Key, string Message);
+
+/// <summary>
+/// Plan de reconstruction d'un service (CAR-16, CAR-18) : vagues, durée estimée par le chemin critique (null si une durée
+/// manque), CI sans durée, chemin critique, cycle éventuel (alors aucune vague), RTO cible et dépassement.
+/// </summary>
+public record ReconstructionPlan(IReadOnlyList<Wave> Waves, decimal? EstimatedHours, IReadOnlyList<string> MissingDurations,
+    IReadOnlyList<string> CriticalPath, IReadOnlyList<string> Cycle, int? RtoHours, bool ExceedsRto, int Count);
+
+/// <summary>
+/// Résilience (F19, étape 3) : ordre et durée de reconstruction d'un service (CAR-16, CAR-18), cohérence de sa continuité
+/// (CAR-13), composants critiques (CAR-14), tests de restauration à refaire (CAR-17). Tout se calcule sur la CMDB.
+/// </summary>
+public static class Resilience
+{
+    public const string HiddenArticle = "Article d'un autre périmètre";
+
+    private record Ci(int Id, string Reference, string Title, string CiType, int PerimeterId, string? Criticality, int? RtoHours, int? RpoHours,
+        decimal? RebuildHours, string? RecoverySite, int? ProcedureArticleId, string? OwnerType, string? OwnerId);
+
+    /// <summary>CI filtrés puis projetés : le filtre passe avant la projection, pour que la base le traduise.</summary>
+    private static IQueryable<Ci> Cis(AppDbContext db, Expression<Func<ConfigurationItem, bool>> where) => db.ConfigurationItems.AsNoTracking()
+        .Where(where).Select(c => new Ci(c.Id, c.Reference, c.Title, c.CiType, c.PerimeterId, c.Criticality, c.RtoHours, c.RpoHours,
+            c.RebuildHours, c.RecoverySite, c.ProcedureArticleId, c.OwnerType, c.OwnerId));
+
+    /// <summary>Nom d'un CI pour l'utilisateur : sa référence et son titre, ou « CI d'un autre périmètre » (CAR-08).</summary>
+    private static string Name(Ci c, PerimeterScope scope) => scope.Sees(c.PerimeterId) ? $"{c.Reference} {c.Title}" : CmdbMap.Hidden;
+
+    /// <summary>Clés des nœuds, numérotées comme celles de la carte (CmdbMap) : par distance, puis identifiant.</summary>
+    private static Dictionary<int, string> Keys(IEnumerable<ImpactGraph.Node> nodes, IReadOnlyDictionary<int, int> perimeters, PerimeterScope scope)
+    {
+        var keys = new Dictionary<int, string>();
+        var hidden = 0;
+        foreach (var n in nodes.OrderBy(n => n.Depth).ThenBy(n => n.Id))
+            if (perimeters.TryGetValue(n.Id, out var p)) keys[n.Id] = scope.Sees(p) ? $"ci:{n.Id}" : $"hidden:{++hidden}";
+        return keys;
+    }
+
+    /// <summary>Dernier test de restauration réussi de chaque CI donné.</summary>
+    public static async Task<Dictionary<int, DateTime>> LastSuccessAsync(AppDbContext db, IEnumerable<int> ciIdList)
+    {
+        var ids = ciIdList.Distinct().ToList();
+        return (await db.RestorationTests.AsNoTracking().Where(t => ids.Contains(t.ConfigurationItemId) && t.Result == "Réussi")
+                .GroupBy(t => t.ConfigurationItemId).Select(g => new { Id = g.Key, Last = g.Max(t => t.TestedOn) }).ToListAsync())
+            .ToDictionary(x => x.Id, x => x.Last);
+    }
+
+    /// <summary>CAR-15 : fiche complète — durée, procédure et test réussi depuis moins de 12 mois.</summary>
+    public static bool Complete(decimal? rebuildHours, int? procedure, DateTime? lastSuccess, DateTime today) =>
+        rebuildHours is not null && procedure is not null && lastSuccess is { } s && s > today.AddMonths(-12);
+
+    /// <summary>
+    /// CAR-16, CAR-18 : les CI de la carte du service, en vagues (un CI après tout ce dont il dépend, CFG-05) ; la durée
+    /// estimée est la plus longue chaîne de durées, une vague se reconstruisant en parallèle. Un cycle : aucun ordre.
+    /// </summary>
+    public static async Task<ReconstructionPlan> PlanAsync(AppDbContext db, PerimeterScope scope, int serviceId, DateTime today)
+    {
+        var service = await db.Services.AsNoTracking().FirstAsync(s => s.Id == serviceId);
+        var graph = await ImpactGraph.LoadAsync(db);
+        var nodes = await CmdbMap.UpstreamOfServiceAsync(db, serviceId, graph);
+        var ids = nodes.Select(n => n.Id).ToHashSet();
+        var idList = ids.ToList();
+        var cis = (await Cis(db, c => idList.Contains(c.Id)).ToListAsync()).ToDictionary(c => c.Id);
+        // Prérequis : la panne de « from » touche « to », donc « from » se reconstruit avant « to ».
+        var prereqs = ids.ToDictionary(id => id, _ => new HashSet<int>());
+        foreach (var id in ids)
+            foreach (var (next, _) in graph.Down[id])
+                if (ids.Contains(next) && next != id) prereqs[next].Add(id);
+
+        // Vagues (Kahn) : la vague 1 n'a pas de prérequis.
+        var remaining = prereqs.ToDictionary(p => p.Key, p => new HashSet<int>(p.Value));
+        var waves = new List<List<int>>();
+        while (remaining.Count > 0)
+        {
+            var ready = remaining.Where(r => r.Value.Count == 0).Select(r => r.Key).OrderBy(id => cis[id].Reference).ToList();
+            if (ready.Count == 0) break;
+            waves.Add(ready);
+            foreach (var id in ready) remaining.Remove(id);
+            foreach (var pending in remaining.Values) pending.ExceptWith(ready);
+        }
+        var keys = Keys(nodes, cis.ToDictionary(c => c.Key, c => c.Value.PerimeterId), scope);
+        var rto = service.RtoHours;
+        if (remaining.Count > 0)
+        {
+            // Kahn laisse aussi l'aval du cycle (ce qui en dépend) : CAR-16 ne nomme que les CI qui reviennent sur eux-mêmes.
+            var next = remaining.SelectMany(r => r.Value.Select(p => (From: p, To: r.Key))).ToLookup(e => e.From, e => e.To);
+            bool OnCycle(int start)
+            {
+                var seen = new HashSet<int>();
+                var queue = new Queue<int>(next[start]);
+                while (queue.Count > 0)
+                {
+                    var id = queue.Dequeue();
+                    if (id == start) return true;
+                    if (seen.Add(id)) foreach (var n in next[id]) queue.Enqueue(n);
+                }
+                return false;
+            }
+            return new ReconstructionPlan([], null, [], [], remaining.Keys.Where(OnCycle).Select(id => Name(cis[id], scope)).OrderBy(x => x).ToList(),
+                rto, false, ids.Count);
+        }
+
+        // CAR-18 : fin au plus tôt de chaque CI ; sans durée, l'estimation est incomplète.
+        var missing = cis.Values.Where(c => c.RebuildHours is null).Select(c => Name(c, scope)).OrderBy(x => x).ToList();
+        var finish = new Dictionary<int, decimal>();
+        if (missing.Count == 0)
+            foreach (var id in waves.SelectMany(w => w))
+                finish[id] = cis[id].RebuildHours!.Value + prereqs[id].Select(p => finish[p]).DefaultIfEmpty(0).Max();
+        decimal? estimated = missing.Count == 0 && finish.Count > 0 ? finish.Values.Max() : missing.Count == 0 ? 0 : null;
+        var critical = new List<int>();
+        if (estimated is > 0)
+        {
+            var current = finish.OrderByDescending(f => f.Value).ThenBy(f => cis[f.Key].Reference).First().Key;
+            while (true)
+            {
+                critical.Add(current);
+                var before = prereqs[current].OrderByDescending(p => finish[p]).ThenBy(p => cis[p].Reference).ToList();
+                if (before.Count == 0) break;
+                current = before[0];
+            }
+            critical.Reverse();
+        }
+        var articleIds = cis.Values.Where(c => c.ProcedureArticleId is not null).Select(c => c.ProcedureArticleId!.Value).Distinct().ToList();
+        var articles = await db.KnowledgeArticles.AsNoTracking().Where(a => articleIds.Contains(a.Id))
+            .Select(a => new { a.Id, a.Reference, a.Title, a.Status, a.PerimeterId }).ToDictionaryAsync(a => a.Id);
+        ProcedureRef? Procedure(Ci c)
+        {
+            if (!scope.Sees(c.PerimeterId) || c.ProcedureArticleId is not { } id || !articles.TryGetValue(id, out var a)) return null;
+            return a.Status == "Publié" || scope.Sees(a.PerimeterId) ? new(a.Id, a.Reference, a.Title, false) : new(0, "", HiddenArticle, true);
+        }
+        WaveItem Item(int id)
+        {
+            var c = cis[id];
+            var seen = scope.Sees(c.PerimeterId);
+            return new WaveItem(keys[id], seen ? c.Id : 0, seen ? c.Reference : "", seen ? c.Title : CmdbMap.Hidden, c.CiType, !seen,
+                c.RebuildHours, seen ? c.RecoverySite : null, Procedure(c), finish.TryGetValue(id, out var f) ? f : null, critical.Contains(id));
+        }
+        return new ReconstructionPlan(waves.Select((w, i) => new Wave(i + 1, w.Select(Item).ToList())).ToList(), estimated, missing,
+            critical.Select(id => keys[id]).ToList(), [], rto, estimated is { } total && rto is { } target && total > target, ids.Count);
+    }
+
+    /// <summary>
+    /// CAR-13 : écarts de continuité d'un service, sans blocage — une application ou des données de sa carte au RTO plus long
+    /// que le RTO cible, ou sans RTO ; des données au RPO plus long que le RPO cible ; une durée estimée au-delà du RTO cible.
+    /// </summary>
+    public static async Task<List<ContinuityIssue>> CoherenceAsync(AppDbContext db, PerimeterScope scope, int serviceId, DateTime today,
+        ReconstructionPlan? plan = null)
+    {
+        var service = await db.Services.AsNoTracking().FirstAsync(s => s.Id == serviceId);
+        var nodes = await CmdbMap.UpstreamOfServiceAsync(db, serviceId);
+        var ids = nodes.Select(n => n.Id).ToList();
+        var types = ConfigurationItem.ContinuityTypes;
+        var cis = (await Cis(db, c => ids.Contains(c.Id) && types.Contains(c.CiType)).ToListAsync()).OrderBy(c => c.Reference).ToList();
+        var keyOf = Keys(nodes, await db.ConfigurationItems.AsNoTracking().Where(c => ids.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => c.PerimeterId), scope);
+        var issues = new List<ContinuityIssue>();
+        foreach (var c in cis)
+        {
+            var name = Name(c, scope);
+            if (service.RtoHours is { } rto)
+            {
+                if (c.RtoHours is null)
+                    issues.Add(new("rto-manquant", keyOf[c.Id], $"{name} : sans RTO, alors que le service vise {rto} h."));
+                else if (c.RtoHours > rto)
+                    issues.Add(new("rto", keyOf[c.Id], $"{name} : RTO de {c.RtoHours} h, au-delà du RTO cible du service ({rto} h)."));
+            }
+            if (c.CiType == "Données" && service.RpoHours is { } rpo && c.RpoHours > rpo)
+                issues.Add(new("rpo", keyOf[c.Id], $"{name} : RPO de {c.RpoHours} h, au-delà du RPO cible du service ({rpo} h)."));
+        }
+        plan ??= await PlanAsync(db, scope, serviceId, today);
+        if (plan.ExceedsRto)
+            issues.Add(new("reconstruction", null,
+                $"Durée estimée de reconstruction de {plan.EstimatedHours:0.#} h, au-delà du RTO cible du service ({plan.RtoHours} h)."));
+        return issues;
+    }
+
+    /// <summary>Pour chaque CI, les services (non retirés) dont il est sur la carte (CAR-05) : ce qu'il touche s'il tombe.</summary>
+    private static async Task<Dictionary<int, List<int>>> ServicesByCiAsync(AppDbContext db, ImpactGraph graph, IEnumerable<int> serviceIdList)
+    {
+        var result = new Dictionary<int, List<int>>();
+        foreach (var serviceId in serviceIdList)
+            foreach (var n in await CmdbMap.UpstreamOfServiceAsync(db, serviceId, graph))
+                (result.TryGetValue(n.Id, out var l) ? l : result[n.Id] = []).Add(serviceId);
+        return result;
+    }
+
+    public record CriticalComponent(int Id, string Reference, string Title, string CiType, int Services, string HighestCriticality,
+        int? ShortestRtoHours, IReadOnlyList<string> Touches, bool Complete, IReadOnlyList<string> Missing);
+
+    private static readonly string[] Ranks = ["Faible", "Moyenne", "Élevée", "Vitale"];
+
+    /// <summary>
+    /// CAR-14 : CI critiques des périmètres de l'utilisateur — ceux dont la perte touche un service de criticité Élevée ou une
+    /// application Vitale ; par nombre de services touchés, criticité la plus haute, RTO cible le plus court.
+    /// </summary>
+    public static async Task<List<CriticalComponent>> CriticalAsync(AppDbContext db, PerimeterScope scope, DateTime today)
+    {
+        var graph = await ImpactGraph.LoadAsync(db);
+        var services = await db.Services.AsNoTracking().Where(s => s.Status != "Retiré")
+            .Select(s => new { s.Id, s.Reference, s.Title, s.Criticality, s.RtoHours }).ToDictionaryAsync(s => s.Id);
+        var byCi = await ServicesByCiAsync(db, graph, services.Keys);
+        var retired = (await db.ConfigurationItems.AsNoTracking().Where(c => c.Status == "Retiré").Select(c => c.Id).ToListAsync()).ToHashSet();
+        var vital = await db.ConfigurationItems.AsNoTracking().Where(c => c.CiType == "Application" && c.Criticality == "Vitale" && c.Status != "Retiré")
+            .Select(c => new { c.Id, c.Reference, c.Title, c.PerimeterId }).ToListAsync();
+        // Toutes les applications Vitales comptent (CAR-08) ; celles d'un périmètre que l'utilisateur ne voit pas restent anonymes.
+        var vitalByCi = new Dictionary<int, List<string>>();
+        foreach (var app in vital)
+            foreach (var id in ImpactGraph.Traverse([app.Id], graph.Up, include: id => !retired.Contains(id)).Select(n => n.Id).Append(app.Id))
+                (vitalByCi.TryGetValue(id, out var l) ? l : vitalByCi[id] = [])
+                    .Add(scope.Sees(app.PerimeterId) ? $"{app.Reference} {app.Title}" : CmdbMap.Hidden);
+
+        var candidates = byCi.Keys.Concat(vitalByCi.Keys).Distinct().ToList();
+        var cis = await Cis(db, c => candidates.Contains(c.Id)).ToListAsync();
+        var lastSuccess = await LastSuccessAsync(db, candidates);
+        var result = new List<CriticalComponent>();
+        foreach (var c in cis.Where(c => scope.Sees(c.PerimeterId) && !retired.Contains(c.Id)))
+        {
+            var touched = byCi.GetValueOrDefault(c.Id, []).Select(id => services[id]).ToList();
+            var apps = vitalByCi.GetValueOrDefault(c.Id, []);
+            if (!touched.Any(s => s.Criticality == "Élevée") && apps.Count == 0) continue;
+            var highest = apps.Count > 0 ? "Vitale" : touched.Select(s => s.Criticality).MaxBy(x => Array.IndexOf(Ranks, x))!;
+            var missing = new List<string>();
+            if (c.RebuildHours is null) missing.Add("durée de reconstruction");
+            if (c.ProcedureArticleId is null) missing.Add("procédure");
+            var last = lastSuccess.TryGetValue(c.Id, out var d) ? d : (DateTime?)null;
+            if (!(last is { } s2 && s2 > today.AddMonths(-12))) missing.Add("test de restauration réussi depuis moins de 12 mois");
+            result.Add(new CriticalComponent(c.Id, c.Reference, c.Title, c.CiType, touched.Count, highest,
+                touched.Where(s => s.RtoHours is not null).Select(s => s.RtoHours).Min(),
+                touched.Select(s => $"{s.Reference} {s.Title}").Distinct().Concat(apps).ToList(), missing.Count == 0, missing));
+        }
+        return result.OrderByDescending(r => r.Services).ThenByDescending(r => Array.IndexOf(Ranks, r.HighestCriticality))
+            .ThenBy(r => r.ShortestRtoHours ?? int.MaxValue).ThenBy(r => r.Reference).ToList();
+    }
+
+    public record RestorationDue(int Id, string Reference, string Title, int PerimeterId, string? OwnerType, string? OwnerId, DateTime? LastSuccess);
+
+    /// <summary>
+    /// CAR-17 : CI non retirés de la carte d'un service En service, sans test de restauration réussi depuis 12 mois (jamais
+    /// testés compris), les plus anciens d'abord ; tous périmètres, la console filtre.
+    /// </summary>
+    public static async Task<List<RestorationDue>> DueAsync(AppDbContext db, DateTime today)
+    {
+        var graph = await ImpactGraph.LoadAsync(db);
+        var serviceIds = await db.Services.AsNoTracking().Where(s => s.Status == "En service").Select(s => s.Id).ToListAsync();
+        var ids = new HashSet<int>();
+        foreach (var serviceId in serviceIds)
+            foreach (var n in await CmdbMap.UpstreamOfServiceAsync(db, serviceId, graph)) ids.Add(n.Id);
+        var lastSuccess = await LastSuccessAsync(db, ids);
+        var limit = today.AddMonths(-12);
+        var cis = await db.ConfigurationItems.AsNoTracking().Where(c => ids.Contains(c.Id) && c.Status != "Retiré")
+            .Select(c => new { c.Id, c.Reference, c.Title, c.PerimeterId, c.OwnerType, c.OwnerId }).ToListAsync();
+        return cis.Select(c => new RestorationDue(c.Id, c.Reference, c.Title, c.PerimeterId, c.OwnerType, c.OwnerId,
+                lastSuccess.TryGetValue(c.Id, out var d) ? d : null))
+            .Where(c => c.LastSuccess is null || c.LastSuccess <= limit)
+            .OrderBy(c => c.LastSuccess ?? DateTime.MinValue).ThenBy(c => c.Reference).ToList();
+    }
+
+    /// <summary>Indicateurs de la résilience (CAR-20), sur des périmètres : services, composants critiques, tests de restauration.</summary>
+    public record Indicators(int Services, int Mapped, int WithTargets, int ExceedingRto, int Critical, int CriticalComplete,
+        int Components, int TestsUpToDate);
+
+    /// <summary>
+    /// CAR-20 : services En service des périmètres (le leur, ou l'un de leurs CI sur la carte) — cartographiés, avec RTO et
+    /// RPO cibles, dont la durée estimée dépasse le RTO ; composants critiques à fiche complète ; CI des périmètres sur la carte
+    /// d'un de ces services, et ceux dont le dernier test réussi a moins de 12 mois.
+    /// </summary>
+    public static async Task<Indicators> IndicatorsAsync(AppDbContext db, PerimeterScope scope, DateTime today)
+    {
+        var graph = await ImpactGraph.LoadAsync(db);
+        var perimeters = await db.ConfigurationItems.AsNoTracking().Where(c => c.Status != "Retiré")
+            .ToDictionaryAsync(c => c.Id, c => c.PerimeterId);
+        var services = await db.Services.AsNoTracking().Where(s => s.Status == "En service").ToListAsync();
+        int considered = 0, mapped = 0, targets = 0, exceeding = 0;
+        var components = new HashSet<int>();
+        foreach (var s in services)
+        {
+            var map = await CmdbMap.UpstreamOfServiceAsync(db, s.Id, graph);
+            var mine = map.Where(n => perimeters.TryGetValue(n.Id, out var p) && scope.Sees(p)).Select(n => n.Id).ToList();
+            if (!scope.Global && !scope.Sees(s.PerimeterId) && mine.Count == 0) continue;
+            considered++;
+            if (map.Count > 0) mapped++;
+            if (s.RtoHours is not null && s.RpoHours is not null) targets++;
+            if ((await PlanAsync(db, scope, s.Id, today)).ExceedsRto) exceeding++;
+            components.UnionWith(mine);
+        }
+        var critical = await CriticalAsync(db, scope, today);
+        var last = await LastSuccessAsync(db, components);
+        return new Indicators(considered, mapped, targets, exceeding, critical.Count, critical.Count(c => c.Complete),
+            components.Count, components.Count(id => last.TryGetValue(id, out var d) && d > today.AddMonths(-12)));
+    }
+}

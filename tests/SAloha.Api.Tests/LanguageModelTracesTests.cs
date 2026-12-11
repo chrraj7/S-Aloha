@@ -7,7 +7,7 @@ using SAloha.Api.Core.Features;
 namespace SAloha.Api.Tests;
 
 /// <summary>Traces des appels au modèle de langage, remises par le conteneur (OPT-27).</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class LanguageModelTracesTests(ApiFixture api) : IAsyncLifetime
 {
     public async Task InitializeAsync()

@@ -14,7 +14,9 @@ import useManagerOn from '../../../core/useManagerOn'
 import Notice from '../../../core/components/Notice'
 import { problemConfig } from '../config'
 import Loading from '../../../core/components/Loading'
-import { dateFr } from '../../../core/fields'
+import { DRAFTING, ProblemReview } from '../../../core/components/AssistedDraft'
+import { useFeatures } from '../../../core/features'
+import { dateFr, calendarFr } from '../../../core/fields'
 
 const METHODS = { FIVE_WHYS: '5 Pourquoi', ISHIKAWA: 'Ishikawa (6M)', FTA: 'Arbre des défaillances (FTA)' }
 
@@ -99,6 +101,8 @@ export default function ProblemDetail() {
   const config = useCategoryConfig(useServiceConfig(problemConfig), 'problem')
   // F15, constat 20 : une action ouverte depuis « Actions correctives » (`#action-12`) ouvre l'onglet.
   const toAction = useLocation().hash.startsWith('#action-')
+  // RED-01 : la revue d'un incident majeur, la rédaction assistée activée.
+  const drafting = useFeatures().has(DRAFTING)
   if (!config) return <Loading page />
   return (
     <RecordDetail config={toAction ? { ...config, defaultTab: 'Actions correctives' } : config}
@@ -108,7 +112,8 @@ export default function ProblemDetail() {
         { label: 'Actions correctives', count: r.actions.length, render: (p, reload) => <ActionsTab p={p} onSaved={reload} /> },
       ]}
       aside={r => <SimilarCases type="problem" id={r.id} />}>
-      {r => <><KnownErrorArticle p={r} /><ProblemChange p={r} /></>}
+      {(r, reload) => <><KnownErrorArticle p={r} /><ProblemChange p={r} />
+        {drafting && <ProblemReview problem={r} config={config} reload={reload} />}</>}
     </RecordDetail>
   )
 }
@@ -249,7 +254,7 @@ function ActionsTab({ p, onSaved }) {
             </select>
           </div>
           <p style={{ fontSize: 13, color: 'var(--muted)', margin: '6px 0' }}>
-            {a.description} {a.dueDate && <> — Échéance : {dateFr(a.dueDate)}</>}
+            {a.description} {a.dueDate && <> — Échéance : {calendarFr(a.dueDate)}</>}
           </p>
           {a.approvalRequestedAt && a.status === 'En cours' &&
             <p style={{ fontSize: 13, margin: '0 0 6px' }}>⏳ Approbation demandée le {dateFr(a.approvalRequestedAt)} : l'approbateur (A) la déclare terminée.</p>}

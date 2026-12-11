@@ -148,7 +148,7 @@ approbation ; seules les transitions ci-dessous sont permises (SOC-05).
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| REQ-30 | Une demande est **en retard** si son échéance est passée et qu'elle n'est ni Satisfaite, ni Close, ni Rejetée, ni Annulée ; même règle de date que PRB-19 (en retard le lendemain) | ✅ (`overdue` sur la fiche et le registre ; console, Relances des gestionnaires ; notification au responsable et aux gestionnaires, une fois) | |
+| REQ-30 | Une demande est **en retard** si son échéance est passée et qu'elle n'est ni Satisfaite, ni Close, ni Rejetée, ni Annulée ; même règle de date que PRB-19 (en retard le lendemain) | ✅ (`overdue` sur la fiche et le registre ; console, Relances des gestionnaires ; notification au responsable et aux gestionnaires, une fois ; une échéance saisie au jour court jusqu'à minuit, heure de l'organisation, une échéance calculée par le délai du modèle se compare à minuit du jour, [ORG-11, ORG-12](../organisation.md)) | |
 | REQ-31 | Notifications (SOC-21) : soumission → approbateurs ; approbation ou rejet → demandeur ; affectation → responsable ; satisfaction → demandeur et bénéficiaire | ✅ | |
 | REQ-32 | **Enquête de satisfaction** à la clôture (note 1 à 5, commentaire), facultative | ✅ | 3 |
 

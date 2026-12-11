@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>Dernières règles du lot 2 : SOC-15, CSI-22, NIS-23, CFG-18.</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class Lot2LastRulesTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

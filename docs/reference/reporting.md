@@ -71,7 +71,7 @@ Un tableau de bord en **widgets** (`reporting/charts.jsx`) :
 | REP-05 | **État de tolérance** d'un projet (délai, coût) : même calcul que la synthèse du projet ([PRJ-31, PRJ-32](processus/gestion-de-projet.md)) | ✅ | |
 | REP-06 | **Projets à risque ou en retard** : liste avec leur état de tolérance et le lien vers la fiche | ✅ | |
 | REP-07 | **Badges** des onglets : Incidents = majeurs ouverts + ouverts hors SLA (rouge s'il y a un majeur) ; Demandes = demandes en retard (REQ-30) ; Problèmes = RCA en attente (REP-22) ; Changements & projets = projets hors tolérance + changements en échec (rouge s'il y a un projet hors tolérance) ; Conformité = SLA à revoir ; Configuration = actifs matériels en fin de support dépassée + actifs du sas de staging à rapprocher ou en conflit, pour les gestionnaires (rouge s'il y a une fin de support dépassée) | ✅ | |
-| REP-08 | **Exports** : CSV de l'onglet actif (séparateur « ; », BOM UTF-8, décimales à la française : s'ouvre tel quel dans Excel ; une cellule texte qui commence par `=`, `+`, `-`, `@`, une tabulation ou un retour chariot est précédée d'une apostrophe et reste du texte, un nombre reste un nombre ; une cellule qui contient « ; », un guillemet, un saut de ligne ou un retour chariot est mise entre guillemets) ; **PDF** par l'impression du navigateur, sous un en-tête qui dit la période, le service et le périmètre (comme l'export CSV), tous les onglets chargés puis imprimés à la suite, chacun sur une nouvelle page, toujours en thème clair, barres et légendes comprises même sans l'option « arrière-plans » du navigateur | ✅ | |
+| REP-08 | **Exports** : CSV de l'onglet actif (séparateur « ; », BOM UTF-8, décimales à la française : s'ouvre tel quel dans Excel ; une cellule texte qui commence par `=`, `+`, `-`, `@`, une tabulation ou un retour chariot est précédée d'une apostrophe et reste du texte, un nombre reste un nombre ; une cellule qui contient « ; », un guillemet, un saut de ligne ou un retour chariot est mise entre guillemets ; les heures sont dans le fuseau de l'organisation, nommé dans l'en-tête de leur colonne, [ORG-13](organisation.md)) ; **PDF** par l'impression du navigateur, sous un en-tête qui dit la période, le service et le périmètre (comme l'export CSV), tous les onglets chargés puis imprimés à la suite, chacun sur une nouvelle page, toujours en thème clair, barres et légendes comprises même sans l'option « arrière-plans » du navigateur | ✅ | |
 
 ## 4. Incidents
 
@@ -123,7 +123,10 @@ Un tableau de bord en **widgets** (`reporting/charts.jsx`) :
 
 État de la CMDB **à date** (CI non retirés de mes périmètres) : la période ne règle que la
 graphique de la découverte. Le sas de staging n'est montré qu'aux gestionnaires, sur les
-périmètres qu'ils gèrent ([CFG-40](processus/gestion-de-la-configuration.md)).
+périmètres qu'ils gèrent ([CFG-40](processus/gestion-de-la-configuration.md)). La section « Résilience »,
+elle aussi pour les gestionnaires et leurs périmètres, suit la cartographie : services cartographiés, avec RTO et
+RPO cibles, dont la durée estimée de reconstruction dépasse le RTO cible ; composants critiques à fiche de
+reconstruction complète ; tests de restauration à jour ([CAR-20](cartographie-et-resilience.md#34-nis-2-et-pilotage)) ✅.
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
@@ -155,7 +158,7 @@ périmètres ; la mesure de toute l'installation reste en Administration.
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| REP-70 | **Onglet Fonctionnalités assistées** (gestionnaires d'au moins un périmètre, une fonctionnalité assistée activée ; 403 pour qui ne gère rien) : les suggestions du tri assisté par champ ([TRI-15](tri-assiste-des-tickets.md#3-règles)) et les propositions de la CMDB assistée par tâche ([CMA-13](cmdb-assistee.md#3-règles)) créées sur la période, dans les périmètres gérés (le filtre en retient un ; un périmètre qu'on ne gère pas : 403) : décidées, parts acceptées, corrigées, rejetées, laissées ou expirées, en attente ; sans décision, « — » ; une fonctionnalité coupée n'a pas sa partie ; export CSV de l'onglet | ✅ | 3 |
+| REP-70 | **Onglet Fonctionnalités assistées** (gestionnaires d'au moins un périmètre, une fonctionnalité assistée activée ; 403 pour qui ne gère rien) : les suggestions du tri assisté par champ ([TRI-15](tri-assiste-des-tickets.md#3-règles)) et les propositions de la CMDB assistée par tâche ([CMA-13](cmdb-assistee.md#3-règles)) créées sur la période, dans les périmètres gérés (le filtre en retient un ; un périmètre qu'on ne gère pas : 403) : décidées, parts acceptées, corrigées, rejetées, laissées ou expirées, en attente ; sans décision, « — » ; une fonctionnalité coupée n'a pas sa partie ; export CSV de l'onglet | ✅ (rédaction assistée comprise : décisions des brouillons par tâche, [RED-11](redaction-assistee.md)) | 3 |
 
 ## 11. Limites connues
 

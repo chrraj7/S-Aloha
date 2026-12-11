@@ -3,7 +3,7 @@
        utilisateur. Ni base, ni secret, ni route interne : il appelle les routes publiques de l'API avec le jeton
        personnel de l'utilisateur (MCP-02). -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>SAloha.Mcp</RootNamespace>

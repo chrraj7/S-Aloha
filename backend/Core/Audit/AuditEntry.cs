@@ -18,8 +18,9 @@ public class AuditEntry
     public const string LinkRemoved = "Lien retiré";
 
     /// <summary>OPT-08 : origine d'une modification ; « Saisie » sauf quand elle applique une proposition.</summary>
-    public const string Saisie = "Saisie", AssistedTriage = "Tri assisté des tickets", AssistedCmdb = "CMDB assistée";
-    public static readonly string[] Origins = [Saisie, AssistedTriage, AssistedCmdb];
+    public const string Saisie = "Saisie", AssistedTriage = "Tri assisté des tickets", AssistedCmdb = "CMDB assistée",
+        AssistedDrafting = "Rédaction assistée";
+    public static readonly string[] Origins = [Saisie, AssistedTriage, AssistedCmdb, AssistedDrafting];
 
     public long Id { get; set; }
     [MaxLength(20)] public string EntityType { get; set; } = "";

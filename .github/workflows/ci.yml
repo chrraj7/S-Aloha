@@ -1,5 +1,5 @@
 # Contrôles de chaque push sur main et de chaque pull request : tests de l'API
-# (PostgreSQL réel via Testcontainers), tests et build de l'interface, santé
+# (PostgreSQL réel via Testcontainers) et leur couverture, à part et sans seuil, tests et build de l'interface, santé
 # de la documentation, build des images (API, interface, conteneurs features et mcp), signature DCO de chaque commit
 # (ADR-0010), recette de la pile de démonstration sur une base vierge. Sur une pull request,
 # en plus : preuve que ses tests échouent sans son changement, dépendances ajoutées
@@ -36,28 +36,58 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          # L'API et le projet de tests ciblent net10.0 (LTS).
-          dotnet-version: 10.0.x
+          # L'API et le projet de tests ciblent net11.0.
+          dotnet-version: 11.0.x
       # Q5 : blancs du code C# selon .editorconfig, sur tout le dépôt, avant toute construction (les
       # fichiers générés de obj/ ne sont pas lus). Corriger en local : dotnet format whitespace --folder
       - name: Formatage C#
         run: dotnet format whitespace --folder --verify-no-changes
+      # Sans instrumentation : la couverture a son job (Couverture, plus bas), en parallèle.
       - name: Tests
-        run: dotnet test tests/SAloha.Api.Tests --collect:"XPlat Code Coverage" --results-directory couverture
+        run: dotnet test tests/SAloha.Api.Tests
         env:
           TESTCONTAINERS_RYUK_DISABLED: "true"
       # Conteneurs des fonctionnalités optionnelles (ADR-0023) et du serveur MCP (ADR-0024, dossier Mcp/) :
       # leurs hôtes seuls, sans base ni API.
       - name: Tests des conteneurs features et mcp
         if: ${{ !cancelled() }}
-        run: dotnet test tests/SAloha.Features.Tests --collect:"XPlat Code Coverage" --results-directory couverture
+        run: dotnet test tests/SAloha.Features.Tests
       # Agent d'inventaire (CFG-63, ADR-0026, dossier agent/) : sans réseau ni base. Son enrôlement et
       # son rapport contre la vraie API sont dans les tests de l'API (AgentEndToEndTests).
       - name: Tests de l'agent d'inventaire
         if: ${{ !cancelled() }}
+        run: dotnet test tests/SAloha.Agent.Tests
+      - name: Dépendances vulnérables
+        run: |
+          for projet in backend/SAloha.Api.csproj features/SAloha.Features/SAloha.Features.csproj features/SAloha.Mcp/SAloha.Mcp.csproj; do
+            dotnet list "$projet" package --vulnerable --include-transitive | tee -a vuln.txt
+          done
+          ! grep -q "has the following vulnerable packages" vuln.txt
+
+  couverture:
+    # Q5 : la couverture se mesure et se montre, sans seuil qui bloque une PR. Les mêmes tests que le
+    # job API, instrumentés par coverlet, dans un job à part et en parallèle : l'instrumentation
+    # ajoutait au job API environ 50 s avant le premier test (2026-12-11). Les migrations, générées,
+    # sont exclues : elles portaient le taux de lignes à 99 %.
+    name: Couverture (.NET)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 11.0.x
+      - name: Tests de l'API, instrumentés
+        run: dotnet test tests/SAloha.Api.Tests --collect:"XPlat Code Coverage" --results-directory couverture
+        env:
+          TESTCONTAINERS_RYUK_DISABLED: "true"
+      - name: Tests des conteneurs features et mcp, instrumentés
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/SAloha.Features.Tests --collect:"XPlat Code Coverage" --results-directory couverture
+      - name: Tests de l'agent d'inventaire, instrumentés
+        if: ${{ !cancelled() }}
         run: dotnet test tests/SAloha.Agent.Tests --collect:"XPlat Code Coverage" --results-directory couverture
-      # Q5 : la couverture se mesure et se montre, sans seuil qui bloque une PR. Les
-      # migrations, générées, sont exclues : elles portaient le taux de lignes à 99 %.
       - name: Couverture (résumé et rapport)
         if: ${{ !cancelled() }}
         run: |
@@ -71,12 +101,6 @@ jobs:
           name: couverture-api
           path: couverture/rapport
           retention-days: 14
-      - name: Dépendances vulnérables
-        run: |
-          for projet in backend/SAloha.Api.csproj features/SAloha.Features/SAloha.Features.csproj features/SAloha.Mcp/SAloha.Mcp.csproj; do
-            dotnet list "$projet" package --vulnerable --include-transitive | tee -a vuln.txt
-          done
-          ! grep -q "has the following vulnerable packages" vuln.txt
 
   web:
     name: Interface (React)
@@ -90,7 +114,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
@@ -176,10 +200,10 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
       - name: Tests de la PR sur la base
         env:
           BASE: ${{ github.event.pull_request.base.sha }}

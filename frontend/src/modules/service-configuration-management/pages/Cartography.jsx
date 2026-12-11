@@ -1,0 +1,61 @@
+// Pratiques › Configuration › Cartographie (F19) : la CMDB dessinée en trois tiers (CAR-07), ou
+// la carte d'un CI (`?ci=`, CAR-06), en carte ou en tableau.
+import React from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { api } from '../../../api'
+import usePerimeters from '../../../core/usePerimeters'
+import useServices, { serviceLabel } from '../../../core/useServices'
+import { todayIso } from '../../../core/fields'
+import CmdbMapPanel from '../map/CmdbMapPanel'
+import { TIERS } from '../map/layout'
+import { CI_TYPES, CRITICALITIES } from '../config'
+
+const FILTERS = ['perimeter', 'environment', 'tier', 'type', 'criticality', 'service']
+
+export default function Cartography() {
+  const [params, setParams] = useSearchParams()
+  const perimeters = usePerimeters()
+  const services = useServices() ?? []
+  const ci = params.get('ci')
+  const depth = params.get('depth') || '2'
+  const filters = Object.fromEntries(FILTERS.map(k => [k, params.get(k) ?? '']))
+  const set = (key, value) => {
+    const next = new URLSearchParams(params)
+    if (value === '' || value == null) next.delete(key); else next.set(key, value)
+    setParams(next, { replace: true })
+  }
+  const select = (key, label, options) => (
+    <select aria-label={label} value={filters[key]} onChange={e => set(key, e.target.value)} style={{ maxWidth: 220 }}>
+      <option value="">{label}</option>
+      {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </select>
+  )
+  const reloadKey = ci ? `ci:${ci}:${depth}` : FILTERS.map(k => filters[k]).join('|')
+  return (
+    <>
+      <h1 className="page-title">Cartographie</h1>
+      <p className="page-sub">La CMDB en trois tiers : le métier, les applications et leurs données, l’infrastructure et les composants techniques.</p>
+      <CmdbMapPanel reloadKey={reloadKey} csvName={`s-aloha-cartographie-${todayIso()}.csv`}
+        load={() => ci ? api.configurationItems.map(ci, depth) : api.configurationItems.cmdbMap(filters)}>
+        {ci
+          ? <div className="toolbar">
+            <span>Carte d’un CI, autour de lui.</span>
+            <label>Profondeur{' '}
+              <select aria-label="Profondeur" value={depth} onChange={e => set('depth', e.target.value)}>
+                {[1, 2, 3, 4, 5].map(d => <option key={d} value={d}>{d}</option>)}
+              </select>
+            </label>
+            <Link to="/configuration/map">Toute la CMDB</Link>
+          </div>
+          : <div className="toolbar">
+            {perimeters.length > 1 && select('perimeter', 'Tous mes périmètres', perimeters.map(p => ({ value: p.id, label: p.name })))}
+            {select('environment', 'Tous les environnements', ['Production', 'Recette', 'Développement', 'Autre'].map(v => ({ value: v, label: v })))}
+            {select('tier', 'Tous les tiers', TIERS.map(t => ({ value: t.tier, label: t.label })))}
+            {select('type', 'Tous les types', CI_TYPES.map(v => ({ value: v, label: v })))}
+            {select('criticality', 'Toutes les criticités', CRITICALITIES.map(v => ({ value: v, label: v })))}
+            {select('service', 'Tous les services', services.map(s => ({ value: s.id, label: serviceLabel(s) })))}
+          </div>}
+      </CmdbMapPanel>
+    </>
+  )
+}

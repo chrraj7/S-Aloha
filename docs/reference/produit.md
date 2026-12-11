@@ -19,10 +19,14 @@ mode démonstration active le tri assisté. Autour d'elles,
 un seul outil pour les pratiques du cycle de vie du service IT — incidents, demandes,
 problèmes, changements, configuration, niveaux de service, connaissances, amélioration
 continue — avec la **conformité NIS 2** et la **gestion de projet** de la DSI sur le même
-socle.
+socle. Pilier de NIS 2, la **[cartographie et résilience](cartographie-et-resilience.md)**
+dessine la CMDB en trois tiers, du métier à l'infrastructure, et prépare la reconstruction des
+services : composants critiques, ordre et durée de reconstruction comparés aux RTO, tests de
+restauration, preuve calculée pour l'évaluation NIS 2.
 
 Ce qu'il apporte, en bref : des tickets triés et une CMDB tenue avec l'aide de
 propositions que l'équipe décide, S-Aloha interrogeable depuis les assistants de chacun,
+un SI cartographié dont la reconstruction se prépare avant l'incident,
 une console qui dit à chacun quoi faire, des pratiques
 reliées entre elles, un cycle de vie ITIL tenu avec une trace de tout, une recherche qui
 trouve la solution avant le ticket, et un déploiement on-prem en logiciel libre. L'intégration
@@ -119,6 +123,9 @@ session gardé dans le stockage sécurisé du téléphone, mêmes rôles, mêmes
 règles, tenus par le serveur. Sa première fondation affiche les incidents récents en lecture
 seule ; la prise en charge et les commentaires des incidents, les notifications push et le
 mode hors ligne sont à [sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md).
+Son README nomme les versions de S-Aloha éprouvées avec elle : la v1.1.1 depuis le 2026-12-11. Elle reprend
+l'identité de l'organisation ([organisation](organisation.md)) sur son écran de connexion et dans son en-tête, depuis
+le 2026-12-11, avec une version de S-Aloha qui l'expose (`main` et images `edge` en attendant la prochaine version).
 
 ## Les processus
 

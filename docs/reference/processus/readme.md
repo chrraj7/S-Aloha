@@ -34,9 +34,12 @@
 | [Tri assisté des tickets](../tri-assiste-des-tickets.md) | TRI | 15 | 0 | 0 | 0 |
 | [CMDB assistée](../cmdb-assistee.md) | CMA | 13 | 0 | 0 | 0 |
 | [Serveur MCP](../serveur-mcp.md) | MCP | 9 | 0 | 0 | 0 |
-| **Total** | | **456** | **0** | **0** | **0** |
+| [Organisation](../organisation.md) | ORG | 16 | 0 | 0 | 0 |
+| [Rédaction assistée](../redaction-assistee.md) | RED | 13 | 0 | 0 | 1 |
+| [Cartographie et résilience](../cartographie-et-resilience.md) | CAR | 21 | 0 | 0 | 0 |
+| **Total** | | **506** | **0** | **0** | **1** |
 
-*Comptes au 2026-12-05 (main `4f880e5`), sur les tableaux de règles (hors indicateurs du § 8
+*Comptes au 2026-12-09 (main `eec57c0`), sur les tableaux de règles (hors indicateurs du § 8
 des pratiques ; les règles REP du [reporting](../reporting.md) qui les affichent sont comptées).
 Les règles de la console d'administration (ADM, 20) et de la navigation en espaces (NAV, 9,
 [ADR-0027](../../decisions/adr-0027-navigation-en-espaces.md)) y sont comptées depuis le 2026-12-05 ; elles
@@ -56,7 +59,22 @@ abandonné (ses 15 règles retirées, [ADR-0025](../../decisions/adr-0025-refere
 rejeté) au profit du référentiel NIS 2 configurable, NIS-26 à NIS-28 en lot 3
 ([ADR-0028](../../decisions/adr-0028-referentiel-nis2-configurable.md)), faites le même jour (#507) ; l'agent est confirmé, sur le réseau
 de l'organisation seulement ([ADR-0026](../../decisions/adr-0026-agent-d-inventaire-nomade.md)), et son API (CFG-58 à CFG-62) faite le
-même jour (#509) ; NIS-25, l'exécutable de l'agent (CFG-63) et sa distribution (CFG-64) sont faits le 2026-12-07 : toutes les règles spécifiées sont faites.*
+même jour (#509) ; NIS-25, l'exécutable de l'agent (CFG-63) et sa distribution (CFG-64) sont faits le 2026-12-07 : toutes les règles spécifiées sont faites. Le même jour, les 16 règles de
+l'[organisation](../organisation.md) (ORG, identité et heure réglées par l'Admin,
+[ADR-0029](../../decisions/adr-0029-identite-et-heure-de-l-organisation.md), proposé) sont spécifiées, toutes en lot 3 ; ORG-10, ORG-12,
+ORG-15, ORG-17 et ORG-18 (l'heure de l'organisation côté API, étape 1a-1) sont faites le même jour, puis ORG-11, ORG-13,
+ORG-14 et ORG-16 (côté interface, étape 1a-2), et les sept règles de l'identité (ORG-01 à ORG-07, étape 1b) : toutes les
+règles spécifiées sont faites. Le même soir, les 14 règles de la [rédaction assistée](../redaction-assistee.md) (RED,
+[ADR-0030](../../decisions/adr-0030-redaction-assistee.md), proposé, chantier F17) sont spécifiées, toutes en lot 3 ; leur
+code commence le 2026-12-08 sans attendre le lancement (décision du mainteneur du 2026-12-07) : RED-10 est faite avec l'API
+(étape 1), puis RED-01, RED-03 à RED-07 et RED-14 avec le conteneur (étape 2) ; puis RED-02, RED-08, RED-09 et RED-13
+avec l'interface (étape 3), et RED-11 avec la mesure (étape 4) ; reste RED-12, le calibrage sur un modèle du SI. Le
+2026-12-09, les 21 règles de la [cartographie de la CMDB et résilience](../cartographie-et-resilience.md) (CAR,
+[ADR-0031](../../decisions/adr-0031-cartographie-et-resilience.md), proposé, chantier F19) sont spécifiées, toutes en lot 3 ; le même
+jour, la carte garde les trois tiers de la proposition, et l'étape 1 (modèle et API) fait CAR-01 à CAR-09, puis l'étape 2 (la carte par React Flow, la vue en
+tableau, l'onglet « Reconstruction ») CAR-10, CAR-11 et CAR-15, et l'étape 3 (la résilience) CAR-12 à CAR-14
+et CAR-16 à CAR-18, puis l'étape 4 (la preuve NIS 2, les indicateurs, l'outil MCP) CAR-19 à CAR-21 : les 21 règles
+sont faites.*
 
 ## Interface et navigation
 

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>Changements, lot 2 : conflit commenté (CHG-22), relances (CHG-30, CHG-31), part des urgents (CHG-32).</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class ChangeFollowUpsTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

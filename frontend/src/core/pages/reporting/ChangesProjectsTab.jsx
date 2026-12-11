@@ -1,16 +1,17 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { HBars, Kpi, Tolerance } from './charts'
-import { date, dateTime, fmt } from './exportCsv'
-import { dayMonthFr } from '../../fields'
+import { dateTime, fmt, zoned } from './exportCsv'
+import { calendarDayMonthFr, dateTimeFr, shiftDay, startOfDay, todayIso } from '../../fields'
 
 const DAY = 86400000
-const short = dayMonthFr
 const RISK_TONE = (score) => score >= 15 ? 't-bad' : score >= 8 ? 't-wait' : 't-done'
 
 /** Calendrier simplifié des changements à venir (REP-33) : une barre par changement sur 30 jours. */
 function Gantt({ items }) {
-  const start = new Date(); start.setHours(0, 0, 0, 0)
+  // ORG-12 : l'échelle part de minuit, heure de l'organisation.
+  const today = todayIso()
+  const start = startOfDay(today)
   const span = 30 * DAY
   const pos = (d) => Math.max(0, Math.min(100, ((new Date(d) - start) / span) * 100))
   const weeks = [0, 7, 14, 21, 28]
@@ -23,7 +24,7 @@ function Gantt({ items }) {
       {items.length === 0 ? <p className="muted small">Aucun changement planifié.</p> : (
         <div className="gantt" role="list">
           <div className="gantt-scale" aria-hidden>
-            {weeks.map(w => <span key={w} style={{ left: `${(w / 30) * 100}%` }}>{short(new Date(start.getTime() + w * DAY))}</span>)}
+            {weeks.map(w => <span key={w} style={{ left: `${(w / 30) * 100}%` }}>{calendarDayMonthFr(shiftDay(today, w))}</span>)}
           </div>
           {items.map(c => {
             const left = pos(c.plannedStart)
@@ -32,9 +33,9 @@ function Gantt({ items }) {
               <div className="gantt-row" role="listitem" key={c.id}>
                 <div className="gantt-head">
                   <span className="lbl"><Link to={`/changes/${c.id}`}>{c.reference}</Link> {c.title}</span>
-                  <span className="val">{c.changeType} · {dateTime(c.plannedStart)}</span>
+                  <span className="val">{c.changeType} · {dateTimeFr(c.plannedStart)}</span>
                 </div>
-                <div className="gantt-track" title={`${dateTime(c.plannedStart)} → ${dateTime(c.plannedEnd)}`}>
+                <div className="gantt-track" title={`${dateTimeFr(c.plannedStart)} → ${dateTimeFr(c.plannedEnd)}`}>
                   <div className={`gantt-bar type-${c.changeType}`} style={{ left: `${left}%`, width: `${width}%` }} />
                 </div>
               </div>)
@@ -142,7 +143,7 @@ export const changesProjectsCsv = (d) => [
     ['Changements suivis d’un incident (%)', d.kpis.incidentAfterChange ?? ''], ['Délai moyen d’autorisation (heures)', d.kpis.authorizationHours ?? ''],
     ['Respect des créneaux (%)', d.kpis.slotRespect ?? ''],
     ['Avancement moyen des projets (%)', d.kpis.projectsProgress], ['Projets en cours', d.kpis.activeProjects]] },
-  { title: 'Changements des 30 prochains jours', header: ['Référence', 'Titre', 'Type', 'Risque', 'Statut', 'Début', 'Fin'],
+  { title: 'Changements des 30 prochains jours', header: ['Référence', 'Titre', 'Type', 'Risque', 'Statut', zoned('Début'), zoned('Fin')],
     rows: d.upcoming.map(c => [c.reference, c.title, c.changeType, c.risk, c.status, dateTime(c.plannedStart), dateTime(c.plannedEnd)]) },
   { title: 'Projets', header: ['Référence', 'Titre', 'Méthode', 'Avancement (%)', 'Délai', 'Coût'],
     rows: d.projects.map(p => [p.reference, p.title, p.method, p.progress, p.tolerance.time, p.tolerance.cost]) },

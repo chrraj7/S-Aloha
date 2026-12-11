@@ -169,10 +169,11 @@ sans rien envoyer : l'organisation vérifie elle-même ce qui part.
 gestionnaire du périmètre) et l'adresse HTTPS de S-Aloha joignable depuis le poste.
 
 > **Disponibilité** : l'agent et son API (CFG-58 à CFG-64) sont arrivés après la v1.1.0, et aucune
-> nouvelle version n'est prévue (décision du mainteneur du 2026-12-07). Ils sont sur `main` : l'API
+> nouvelle version tirée de `main` n'est prévue (décision du mainteneur du 2026-12-07) ; la v1.1.1, corrective
+> tirée de la v1.1.0, ne les contient pas. Ils sont sur `main` : l'API
 > dans les images `edge` ([exploitation § Versions et images](exploitation.md#versions-et-images)),
-> l'agent à construire depuis les sources ([§ 8](#8-construction-et-tests)). Une installation en v1.1.0
-> n'a pas les routes `/api/agent/…`. Les archives prêtes à télécharger viendront avec la prochaine
+> l'agent à construire depuis les sources ([§ 8](#8-construction-et-tests)). Une installation en v1.1.0 ou
+> v1.1.1 n'a pas les routes `/api/agent/…`. Les archives prêtes à télécharger viendront avec la prochaine
 > release.
 
 **Télécharger et vérifier** ([CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) :

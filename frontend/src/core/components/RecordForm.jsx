@@ -1,6 +1,7 @@
 import React, { useId } from 'react'
 import DirectoryPicker from './DirectoryPicker'
 import { getUser } from '../../api'
+import { fromZonedInput, toZonedInput, zoneLabel } from '../fields'
 
 /*
  * Formulaire décrit par une liste de champs (configuration des modules) :
@@ -19,6 +20,8 @@ import { getUser } from '../../api'
  * bloc de champs (sans valeur), soumis au même `when`. `hint` peut dépendre des valeurs (fonction).
  */
 
+const capitalized = s => s.charAt(0).toUpperCase() + s.slice(1)
+
 /** Champs porteurs d'une valeur (les intertitres n'en ont pas). */
 const valued = fields => fields.filter(fd => fd.type !== 'heading')
 
@@ -34,20 +37,14 @@ const managerOnly = (fd, form) => (typeof fd.managerOnly === 'function' ? fd.man
 /** Aide du champ : texte, ou fonction des valeurs saisies. */
 const hintOf = (fd, form) => (typeof fd.hint === 'function' ? fd.hint(form) : fd.hint)
 
-const pad = n => String(n).padStart(2, '0')
-/** ISO UTC → valeur d'un <input type="datetime-local"> (heure locale). */
-const toLocalInput = iso => {
-  const d = new Date(iso)
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
 /** Valeurs de formulaire à partir d'un enregistrement de l'API (ou de valeurs par défaut). */
 export function toForm(fields, record = {}) {
   const f = {}
   for (const fd of valued(fields)) {
     const v = record[fd.key] ?? fd.default
     if (fd.type === 'date') f[fd.key] = v ? String(v).slice(0, 10) : ''
-    else if (fd.type === 'datetime') f[fd.key] = v ? toLocalInput(v) : ''
+    // ORG-14 : un champ « date et heure » se lit et se saisit à l'heure de l'organisation, quel que soit le poste.
+    else if (fd.type === 'datetime') f[fd.key] = v ? toZonedInput(v) : ''
     else if (fd.type === 'checkbox') f[fd.key] = !!v
     else if (fd.boolean) f[fd.key] = v === true ? 'true' : v === false ? 'false' : ''
     else f[fd.key] = v ?? ''
@@ -64,7 +61,9 @@ export function toPayload(fields, form) {
   const p = {}
   for (const fd of valued(fields)) {
     const v = form[fd.key]
-    if (fd.type === 'date' || fd.type === 'datetime') p[fd.key] = v ? new Date(v).toISOString() : null
+    // ORG-11 : une date du calendrier part à minuit UTC de sa date (« 2026-12-07 » → 2026-12-07T00:00:00Z).
+    if (fd.type === 'date') p[fd.key] = v ? new Date(v).toISOString() : null
+    else if (fd.type === 'datetime') p[fd.key] = v ? fromZonedInput(v) : null
     else if (fd.type === 'number') p[fd.key] = v === '' || v === null ? null : Number(v)
     else if (fd.type === 'select') p[fd.key] = v === '' ? null : fd.numeric ? Number(v) : fd.boolean ? v === 'true' : v
     else p[fd.key] = v
@@ -101,7 +100,10 @@ function Field({ fd, form, onChange, disabled, record }) {
   const id = useId()
   const hint = hintOf(fd, form)
   const required = isRequired(fd, form)
-  const a11y = { id, 'aria-required': required || undefined, 'aria-describedby': hint ? id + '-aide' : undefined }
+  // ORG-14 : le fuseau de la saisie est dit à côté d'un champ « date et heure ».
+  const zoned = fd.type === 'datetime'
+  const describedBy = [hint && id + '-aide', zoned && id + '-fuseau'].filter(Boolean).join(' ') || undefined
+  const a11y = { id, 'aria-required': required || undefined, 'aria-describedby': describedBy }
   const v = form[fd.key]
   // `options(form, record)` : choix qui dépendent de l'enregistrement (codes de clôture d'un problème selon son statut).
   const options = typeof fd.options === 'function' ? fd.options(form, record) : fd.options
@@ -139,6 +141,7 @@ function Field({ fd, form, onChange, disabled, record }) {
     <div className={'field' + (fd.full || fd.type === 'textarea' ? ' full' : '')} data-field={fd.key}>
       <label htmlFor={id}>{fd.label}{required && ' *'}</label>
       {input}
+      {zoned && <small className="field-hint" id={id + '-fuseau'}>{capitalized(zoneLabel())}</small>}
       {hint && <small className="field-hint" id={id + '-aide'}>{hint}</small>}
     </div>
   )

@@ -31,8 +31,10 @@ public class InternalProposalsController(AppDbContext db, IFeatureGate gate) : C
         var target = await ProposalFields.LoadAsync(db, field.TargetType, input.TargetId);
         if (ProposalFields.Stamp(target) is not { } record) return NotFound(new { message = "Enregistrement introuvable." });
         var after = input.After?.Trim() ?? "";
-        if (after.Length > 2000) return BadRequest(new { message = "Valeur proposée : 2 000 caractères au plus." });
-        if (await field.Validate(db, target, after) is { } error) return BadRequest(new { message = error });
+        if (after.Length > field.MaxLength)
+            return BadRequest(new { message = $"Valeur proposée : {field.MaxLength / 1000} {field.MaxLength % 1000:000} caractères au plus." });
+        if (await field.Validate(db, target!, after) is { } error) return BadRequest(new { message = error });
+        if (field.Draft) return await DraftAsync(field, target!, record, after, input);
         if (field.Pair) return await PairAsync(feature.Key, field, record, after, input);
         var before = field.Read(target);
         if (string.Equals(before, after, StringComparison.Ordinal))
@@ -76,6 +78,41 @@ public class InternalProposalsController(AppDbContext db, IFeatureGate gate) : C
             Confidence = input.Confidence is { } c ? Math.Clamp(c, 0, 1) : null,
         };
         db.Proposals.Add(proposal);
+        await db.SaveChangesAsync();
+        return StatusCode(StatusCodes.Status201Created, new { proposal.Id, Created = true });
+    }
+
+    /// <summary>
+    /// RED-04, RED-09 : un brouillon de la rédaction assistée répond à une demande ouverte, de la même tâche et sur la même
+    /// fiche. Il se crée toujours (plusieurs demandeurs, plusieurs brouillons), porte le demandeur de la demande, seul à le
+    /// voir et à le décider, et termine la demande. Un brouillon d'article se garde normalisé.
+    /// </summary>
+    private async Task<IActionResult> DraftAsync(ProposalFields.Field field, object target, ProposalFields.Stamped record, string after, ProposalInput input)
+    {
+        if (input.RequestId is not { } requestId) return BadRequest(new { message = "Un brouillon porte l'identifiant de sa demande (requestId)." });
+        await AssistedDrafting.ExpireStaleAsync(db, await AssistedDraftingSettings.ReadAsync(db));
+        var request = await db.AssistedDraftingRequests.FirstOrDefaultAsync(r => r.Id == requestId);
+        if (request is null) return NotFound(new { message = "Demande introuvable." });
+        if (request.TargetType != field.TargetType || request.TargetId != record.Id
+            || AssistedDraftingTasks.Targets.GetValueOrDefault(request.Task) != (field.TargetType, field.Name))
+            return BadRequest(new { message = "Ce brouillon ne répond pas à cette demande (tâche ou fiche)." });
+        if (!AssistedDraftingRequest.ActiveStatuses.Contains(request.Status))
+            return Conflict(new { message = $"Demande {request.Status.ToLowerInvariant()} : brouillon refusé." });
+        var reasons = input.Reasons?.Trim() ?? "";
+        if (reasons.Length > 1000) return BadRequest(new { message = "Motifs : 1 000 caractères au plus." });
+
+        var now = DateTime.UtcNow;
+        var proposal = new Proposal
+        {
+            Feature = field.Feature, TargetType = field.TargetType, TargetId = record.Id, PerimeterId = record.PerimeterId, Field = field.Name,
+            Before = field.Read(target), After = field.OwnRoute ? ArticleDraft.Parse(after)!.Normalized().Json() : after, Reasons = reasons,
+            CitedJson = JsonSerializer.Serialize((input.Cited ?? []).Take(20).ToList(), JsonSerializerOptions.Web),
+            Confidence = input.Confidence is { } c ? Math.Clamp(c, 0, 1) : null, RequestedBy = request.RequestedBy, RequestId = request.Id,
+        };
+        db.Proposals.Add(proposal);
+        await db.SaveChangesAsync();
+        request.StartedAt ??= now;
+        (request.ProposalId, request.Status, request.FinishedAt, request.UpdatedAt) = (proposal.Id, AssistedDraftingRequest.Done, now, now);
         await db.SaveChangesAsync();
         return StatusCode(StatusCodes.Status201Created, new { proposal.Id, Created = true });
     }

@@ -5,7 +5,7 @@ using SAloha.Api.Modules.ProjectManagement;
 namespace SAloha.Api.Tests;
 
 /// <summary>Projets, sortie du MVP : prévision de la date de fin (PRJ-22), console (PRJ-34).</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class ProjectExitMvpTests(ApiFixture api)
 {
     private static readonly DateTime Today = new(2026, 10, 16, 0, 0, 0, DateTimeKind.Utc);

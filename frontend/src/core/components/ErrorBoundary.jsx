@@ -1,4 +1,6 @@
 import React from 'react'
+import { getOrganisation } from '../organisation'
+import { SupportContact } from './OrganisationBrand'
 
 /**
  * Garde d'erreur : une exception au rendu affiche un message au lieu de
@@ -32,6 +34,8 @@ export default class ErrorBoundary extends React.Component {
           {/* Lien simple, pas <Link> : la garde racine est hors du routeur. */}
           <a className="btn ghost" href="/">Retour à la console</a>
         </div>
+        {/* ORG-06 : le contact du support de l'organisation, s'il est réglé. */}
+        <SupportContact org={getOrganisation()} className="crash-text" />
         <details className="crash-details">
           <summary>Détail technique</summary>
           <pre>{String(error?.message ?? error)}</pre>

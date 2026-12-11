@@ -55,7 +55,7 @@ public sealed class FakeSuggestContainer : IAsyncLifetime
 }
 
 /// <summary>Appels de l'API vers le conteneur features (OPT-16) : 2 s au plus, réponse vide et journalisée en cas d'échec.</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class FeaturesClientTests(ApiFixture api, FakeSuggestContainer container) : IClassFixture<FakeSuggestContainer>, IAsyncLifetime
 {
     private sealed record Suggestion(string Category, int Votes);

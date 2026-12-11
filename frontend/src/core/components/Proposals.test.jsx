@@ -46,6 +46,14 @@ it('OPT-15, TRI-08 : une ligne par champ, valeur lisible, motif et sources ; app
   expect(dto).toMatchObject({ serviceId: 4, impact: 'Moyen', title: 'Outlook muet', status: 'Nouveau', occurredAt: '2026-11-23T08:00:00Z' })
 })
 
+it('RED-09 : un brouillon de la rédaction assistée ne paraît pas parmi les suggestions', async () => {
+  setup([service, { id: 33, feature: 'assisted-drafting', field: 'article', before: null, reasons: '', cited: [], stale: false, changed: false,
+    after: JSON.stringify({ type: 'Solution', title: 'Impression bloquée', summary: '', content: 'Redémarrer.', keywords: [] }) }])
+  expect(await screen.findByText('Service affecté : Messagerie')).toBeTruthy()
+  expect(screen.queryByText(/article/)).toBeNull()
+  expect(screen.getAllByText('Appliquer')).toHaveLength(1)
+})
+
 it('OPT-15 : corriger retient une autre valeur ; rejeter écarte la proposition', async () => {
   const { config } = setup([{ ...service, id: 32, field: 'impact', before: 'Moyen', after: 'Élevé', reasons: 'service Messagerie, criticité Élevée', cited: [] }])
   fireEvent.click(await screen.findByText('Corriger'))

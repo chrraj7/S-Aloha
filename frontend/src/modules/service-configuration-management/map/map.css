@@ -1,0 +1,65 @@
+/* Cartographie de la CMDB (F19, CAR-10) : React Flow aux couleurs des jetons du thème, clair et sombre (ADR-0005). */
+.cmdb-flow {
+  height: min(70vh, 720px);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-app);
+  --xy-background-color: var(--bg-app);
+  --xy-background-pattern-color: var(--border-subtle);
+  --xy-edge-stroke: var(--border-strong);
+  --xy-edge-stroke-selected: var(--accent-blue);
+  --xy-edge-label-background-color: var(--bg-surface);
+  --xy-edge-label-color: var(--text-secondary);
+  --xy-minimap-background-color: var(--bg-surface);
+  --xy-minimap-mask-background-color: rgb(127 127 127 / 0.15);
+  --xy-minimap-node-background-color: var(--border-default);
+  --xy-controls-button-background-color: var(--bg-surface);
+  --xy-controls-button-background-color-hover: var(--bg-surface-hover);
+  --xy-controls-button-color: var(--text-primary);
+  --xy-controls-button-color-hover: var(--text-primary);
+  --xy-controls-button-border-color: var(--border-default);
+  --xy-handle-background-color: transparent;
+  --xy-handle-border-color: transparent;
+}
+.cmdb-flow .react-flow__attribution { display: none; }
+.cmdb-band {
+  border-top: 1px dashed var(--border-default);
+  color: var(--text-tertiary);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 6px 10px;
+  pointer-events: none;
+}
+.cmdb-node {
+  width: 210px;
+  min-height: 64px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-default);
+  border-left: 4px solid var(--accent-blue);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  box-shadow: var(--shadow-sm);
+}
+.cmdb-node.is-service { border-left-color: var(--accent-teal); }
+.cmdb-node.is-down { border-left-color: var(--accent-red); }
+.cmdb-node.is-hidden { border-style: dashed; border-left-color: var(--border-strong); color: var(--text-tertiary); font-style: italic; }
+.cmdb-node.is-found { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.cmdb-node .cmdb-type { color: var(--text-tertiary); text-transform: uppercase; font-size: var(--fs-2xs); letter-spacing: 0.04em; }
+.cmdb-node .cmdb-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmdb-node .cmdb-meta { color: var(--text-secondary); }
+.cmdb-flow .react-flow__minimap .mini-service { fill: var(--accent-teal); }
+.cmdb-flow .react-flow__minimap .mini-ci { fill: var(--accent-blue); }
+.cmdb-flow .react-flow__minimap .mini-down { fill: var(--accent-red); }
+.cmdb-flow .react-flow__minimap .mini-hidden { fill: var(--border-strong); }
+.cmdb-flow .react-flow__minimap .mini-band { fill: transparent; }
+/* CAR-12 : simulation d'une panne ; CAR-13 : écart de continuité. */
+.cmdb-node.is-failing { outline: 3px solid var(--accent-red); outline-offset: 2px; }
+.cmdb-node.is-touched { background: var(--accent-amber-soft); border-color: var(--accent-amber); }
+.cmdb-node.is-incoherent::after { content: '⚠'; position: absolute; top: 4px; right: 8px; color: var(--accent-amber); font-size: var(--fs-sm); }
+.cmdb-node { position: relative; }
+.cmdb-flow .react-flow__edge.is-touched path { stroke: var(--accent-red); stroke-width: 2; }
+.cmdb-flow .react-flow__minimap .mini-touched { fill: var(--accent-amber); }

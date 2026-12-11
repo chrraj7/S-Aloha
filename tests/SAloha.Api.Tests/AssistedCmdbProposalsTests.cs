@@ -11,7 +11,7 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Tests;
 
 /// <summary>CMDB assistée : file des propositions et décision par les règles des CI (CMA-03).</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class AssistedCmdbProposalsTests(ApiFixture api) : IAsyncLifetime
 {
     private const string Queue = "/api/assisted-cmdb/proposals";

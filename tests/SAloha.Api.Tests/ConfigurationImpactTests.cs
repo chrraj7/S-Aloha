@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>Configuration : services touchés (CFG-21), impact d'un changement (CFG-20), notifications (CFG-22), vérification (CFG-15).</summary>
-[Collection("api")]
+[Collection("api-cmdb")]
 public class ConfigurationImpactTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

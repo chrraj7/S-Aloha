@@ -1,5 +1,5 @@
 import { api } from '../../api'
-import { titleField, descriptionField, ownerField, dateFr, dateTimeFr } from '../../core/fields'
+import { titleField, descriptionField, ownerField, dateTimeFr, calendarFr } from '../../core/fields'
 
 export const CATEGORIES = ['Entité importante', 'Entité essentielle']
 
@@ -11,7 +11,7 @@ export const assessmentConfig = {
   stepLabel: (from, to) => ({ 'En cours': 'Commencer', Validée: 'Valider', Brouillon: 'Repasser en brouillon' }[to]),
   // F15, constat 60 : on vient répondre au questionnaire : la fiche s'ouvre sur cet onglet.
   defaultTab: 'Questionnaire',
-  title: 'Conformité NIS 2',
+  title: 'Évaluations',
   sub: 'Évaluations de conformité au Référentiel Cyber France (ReCyF) de l\'ANSSI : une réponse notée de 0 à 3 par exigence applicable, score et niveau de maturité.',
   api: api.assessments, basePath: '/assessments', linkType: 'assessment',
   createLabel: '+ Nouvelle évaluation', createTitle: 'Nouvelle évaluation NIS 2',
@@ -33,10 +33,10 @@ export const assessmentConfig = {
   columns: [
     { h: 'Catégorie', v: r => r.entityCategory },
     { h: 'Pilote', v: r => r.ownerDisplayName || '—' },
-    { h: 'Prochaine évaluation', v: r => dateFr(r.nextAssessmentDate) },
+    { h: 'Prochaine évaluation', v: r => calendarFr(r.nextAssessmentDate) },
   ],
   meta: r => [r.validatedAt && `Validée par ${r.validatedBy} le ${dateTimeFr(r.validatedAt)}`,
-    r.nextAssessmentDate && `Prochaine évaluation le ${dateFr(r.nextAssessmentDate)}`],
+    r.nextAssessmentDate && `Prochaine évaluation le ${calendarFr(r.nextAssessmentDate)}`],
   help: 'Une entité importante est évaluée sur les exigences « EI/EE », une entité essentielle sur toutes. Créée et validée par un gestionnaire ; tout le monde peut répondre au questionnaire. Une évaluation validée est figée : la rouvrir (statut « En cours ») pour la modifier ; seule la date de la prochaine évaluation (12 mois après la validation par défaut) reste modifiable, le pilote est relancé à l\'échéance.',
   linkHint: 'Actions d\'amélioration issues des écarts, CI et services du périmètre…',
 }

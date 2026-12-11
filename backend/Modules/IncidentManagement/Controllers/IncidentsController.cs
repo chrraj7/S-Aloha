@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using SAloha.Api.Core.Audit;
 using SAloha.Api.Core.Data;
 using SAloha.Api.Core.Itil;
 using SAloha.Api.Core.Links;
@@ -408,7 +409,9 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         await ScopeAsync();
         ActOn(e.PerimeterId);
         if (Incident.Done.Contains(e.Status)) return BadRequest(new { message = "Incident résolu ou clos : son rattachement ne change plus." });
+        var before = e.ParentId;
         var reference = dto.ParentReference?.Trim();
+        string? now = null;
         if (string.IsNullOrEmpty(reference)) e.ParentId = null;
         else
         {
@@ -422,7 +425,16 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
                 : null;
             if (error is not null) return BadRequest(new { message = error });
             e.ParentId = parent!.Id;
+            now = parent.Reference;
         }
+        // SOC-20 : l'audit automatique ignore les identifiants ; le rattachement se trace ici, par les références (RED-05 y lit sa date).
+        if (e.ParentId != before)
+            Db.AuditEntries.Add(new AuditEntry
+            {
+                EntityType = "incident", EntityId = e.Id, Reference = e.Reference, Action = AuditEntry.Modification, Field = Incident.ParentField,
+                OldValue = before is int old ? await Db.Incidents.Where(x => x.Id == old).Select(x => x.Reference).FirstOrDefaultAsync() : null,
+                NewValue = now, Author = Me, AuthorDisplayName = MyDisplay, Origin = AuditOrigin.Current,
+            });
         e.UpdatedAt = DateTime.UtcNow;
         await Db.SaveChangesAsync();
         return Ok(View(e));

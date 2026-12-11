@@ -93,7 +93,8 @@ public partial class PlatformSettingsController(AppDbContext db, CredentialVault
         if (s is null || s.Host == "" || s.FromAddress == "") return BadRequest("Enregistrer d'abord le serveur et l'adresse d'expéditeur.");
         try
         {
-            await mail.SendAsync(s, [to.Address], "S-Aloha : courriel d'essai",
+            // ORG-03 : l'objet commence par le nom court de l'organisation.
+            await mail.SendAsync(s, [to.Address], $"{await Organisation.OrganisationController.MailPrefixAsync(db)} : courriel d'essai",
                 $"Courriel d'essai envoyé depuis la console d'administration par {MyDisplay}.\n\nServeur : {s.Host}:{s.Port} ({s.Security}).");
             return Ok(new ConnectionTest(true, $"Courriel d'essai remis au serveur {s.Host} pour {to.Address}."));
         }

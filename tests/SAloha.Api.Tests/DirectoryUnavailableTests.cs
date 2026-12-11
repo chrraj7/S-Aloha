@@ -47,4 +47,17 @@ public class DirectoryUnavailableTests(ApiFixture api)
         await Assert.ThrowsAsync<SAloha.Api.Core.Auth.DirectoryUnavailableException>(() => ldap.AuthenticateAsync("demo.user", "secret"));
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), $"Abandon après {watch.Elapsed.TotalSeconds:0.0} s");
     }
+
+    [Fact]
+    public async Task RED_08_R6_les_comptes_des_sources_ne_se_verifient_pas_sans_annuaire()
+    {
+        // Contrôleur introuvable : DirectoryUnavailableException, que la route des comptes rend en 503 (le conteneur n'envoie pas l'article).
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Ldap:Host"] = "dc01.mondomaine.local", ["Ldap:Port"] = "389", ["Ldap:BaseDn"] = "DC=mondomaine,DC=local",
+            ["Ldap:BindUser"] = "CN=svc,DC=mondomaine,DC=local", ["Ldap:BindPassword"] = "x", ["Ldap:TimeoutSeconds"] = "1"
+        }).Build();
+        var ldap = new SAloha.Api.Core.Auth.LdapService(config, Microsoft.Extensions.Logging.Abstractions.NullLogger<SAloha.Api.Core.Auth.LdapService>.Instance);
+        await Assert.ThrowsAsync<SAloha.Api.Core.Auth.DirectoryUnavailableException>(() => ldap.ExistingAsync(["lova.rabe"]));
+    }
 }

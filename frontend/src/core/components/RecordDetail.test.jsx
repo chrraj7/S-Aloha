@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import RecordDetail from './RecordDetail'
+import { assessmentConfig } from '../../modules/compliance-assessment/config'
 
 vi.mock('../../api', () => ({
   getUser: () => ({ username: 'u', displayName: 'U', role: 'Admin' }),
@@ -28,4 +29,33 @@ it('ordonne les onglets : Informations, propre à la pratique, Liens, Commentair
   )
   const tabs = (await screen.findAllByRole('tab')).map((t) => t.textContent)
   expect(tabs).toEqual(['Informations', 'Conflits', 'Liens', 'Commentaires', 'Pièces jointes', 'Historique'])
+})
+
+
+// Issue #478 : le lien de retour d'une évaluation porte le titre « Évaluations ».
+it('affiche « Évaluations » dans le lien de retour des évaluations', async () => {
+  const config = {
+    ...assessmentConfig,
+    fields: [],
+    api: {
+      get: () => Promise.resolve({
+        id: 7,
+        reference: 'EVAL-2026-0007',
+        title: 'Test',
+        status: 'Brouillon',
+        createdByDisplayName: 'U',
+        createdAt: '2026-10-07T08:00:00Z',
+      }),
+    },
+  }
+
+  render(
+    <MemoryRouter initialEntries={['/assessments/7']}>
+      <Routes>
+        <Route path="/assessments/:id" element={<RecordDetail config={config} />} />
+      </Routes>
+    </MemoryRouter>
+  )
+
+  expect(await screen.findByRole('link', { name: '← Évaluations' })).toBeTruthy()
 })

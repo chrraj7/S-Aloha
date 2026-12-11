@@ -6,7 +6,7 @@ using SAloha.Api.Modules.ComplianceAssessment;
 namespace SAloha.Api.Tests;
 
 /// <summary>NIS-18 : version du référentiel évaluée, évaluation validée figée face à une nouvelle version embarquée.</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class ReferentialVersionTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>Problèmes et changements, lot 3 : problème sans activité (PRB-32), modèle standard suspendu (CHG-27).</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class ProblemChangeLot3Tests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

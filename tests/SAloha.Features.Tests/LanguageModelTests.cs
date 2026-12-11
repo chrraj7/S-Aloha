@@ -44,6 +44,28 @@ public class PseudonymizerTests
     }
 
     [Fact]
+    public void OPT_24_une_valeur_declaree_n_est_remplacee_qu_entiere_et_un_courriel_l_est_en_entier()
+    {
+        // #541 : ni « COMPTE_1istrateur », ni « IP_14 » ; le courriel d'un compte déclaré reste un seul jeton.
+        var pseudo = new Pseudonymizer().Declare(Pseudonymizer.Account, "admin").Declare(Pseudonymizer.Account, "lova.rabe").Declare(Pseudonymizer.Ip, "10.1.2.3");
+        Assert.Equal("Droits administrateur rendus à COMPTE_1 ; écrire à COURRIEL_1 ; poste IP_2, passerelle IP_1.",
+            pseudo.Apply("Droits administrateur rendus à admin ; écrire à lova.rabe@exemple.fr ; poste 10.1.2.34, passerelle 10.1.2.3."));
+        Assert.Equal(("lova.rabe@exemple.fr", "10.1.2.34"), (pseudo.Tokens["COURRIEL_1"], pseudo.Tokens["IP_2"]));
+    }
+
+    [Fact]
+    public void RED_08_noms_prenom_nom_a_faire_verifier_dans_l_annuaire_puis_declares_comme_comptes()
+    {
+        // Ni la partie d'un courriel, ni un compte DOMAINE\nom, ni un nom à trois parties ; un doublon une fois.
+        var text = "Compte de lova.rabe déverrouillé sur srv-print-01.corp.local ; écrire à fara.rasoa@exemple.fr ; EXEMPLE\\hery.rakoto ; Lova.Rabe ; config.json.";
+        Assert.Equal(["lova.rabe", "config.json"], Pseudonymizer.AccountCandidates(text, 50));
+        Assert.Equal(["lova.rabe"], Pseudonymizer.AccountCandidates(text, 1));
+        // Sans l'annuaire, « lova.rabe » serait un nom d'hôte, rétabli dans un article ; déclaré, c'est un compte.
+        Assert.Contains("HOTE_", new Pseudonymizer().Apply("Compte de lova.rabe déverrouillé."));
+        Assert.Equal("Compte de COMPTE_1 déverrouillé.", new Pseudonymizer().Declare(Pseudonymizer.Account, "lova.rabe").Apply("Compte de lova.rabe déverrouillé."));
+    }
+
+    [Fact]
     public void OPT_25_le_schema_de_la_tache_borne_la_sortie()
     {
         var schema = JsonDocument.Parse("""

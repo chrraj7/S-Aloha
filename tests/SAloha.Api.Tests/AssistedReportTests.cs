@@ -11,7 +11,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Tests;
 
 /// <summary>REP-70, TRI-15, CMA-13 : la qualité des fonctionnalités assistées dans le reporting des gestionnaires.</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class AssistedReportTests(ApiFixture api) : IAsyncLifetime
 {
     public async Task InitializeAsync()

@@ -10,9 +10,9 @@ using SAloha.Api.Core.Auth;
 namespace SAloha.Api.Modules.ServiceRequestManagement;
 
 [Route("api/requests")]
-public class ServiceRequestsController(AppDbContext db) : RecordController<ServiceRequest, ServiceRequestDto, ServiceRequestView>(db)
+public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisation.OrganisationClock clock) : RecordController<ServiceRequest, ServiceRequestDto, ServiceRequestView>(db)
 {
-    protected override ServiceRequestView View(ServiceRequest e) => ServiceRequestView.From(e);
+    protected override ServiceRequestView View(ServiceRequest e) => ServiceRequestView.From(e, clock.Today, clock.StartOfDayUtc(clock.Today));
     protected override string Code => "REQ";
     protected override string LinkType => "request";
     protected override string[] Statuses => ServiceRequest.Statuses;
@@ -121,7 +121,7 @@ public class ServiceRequestsController(AppDbContext db) : RecordController<Servi
         if (item.TargetHours is int hours)
         {
             var calendar = item.ServiceId is int sid
-                ? (await Db.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == sid))?.Calendar() ?? ServiceCalendar.AlwaysOpen
+                ? (await Db.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == sid))?.Calendar(clock.Zone) ?? ServiceCalendar.AlwaysOpen
                 : ServiceCalendar.AlwaysOpen;
             e.DueDate = calendar.Add(DateTime.UtcNow, TimeSpan.FromHours(hours));
         }

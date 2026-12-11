@@ -6,7 +6,7 @@ using SAloha.Api.Modules.ComplianceAssessment;
 namespace SAloha.Api.Tests;
 
 /// <summary>Conformité NIS 2 — règles NIS-xx de docs/reference/processus/conformite-nis2.md.</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class ComplianceAssessmentTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

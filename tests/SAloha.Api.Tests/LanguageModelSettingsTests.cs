@@ -10,7 +10,7 @@ using SAloha.Api.Core.Features;
 namespace SAloha.Api.Tests;
 
 /// <summary>Réglages du modèle de langage (OPT-20), emplacement (OPT-22), clé au coffre et remise au conteneur (OPT-23).</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class LanguageModelSettingsTests(ApiFixture api) : IAsyncLifetime
 {
     private const string Path = "/api/admin/settings/language-model";

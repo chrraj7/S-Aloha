@@ -1,24 +1,49 @@
-# Publication d'une version : à chaque tag vX.Y.Z, construit et pousse les images sur
-# le registre GitHub (ghcr.io), étiquetées avec la version et « latest ».
+# Publication d'une version : à chaque tag de version vX.Y.Z poussé par le mainteneur, construit
+# et pousse les images sur le registre GitHub (ghcr.io), étiquetées avec la version, et avec
+# « latest » si c'est la plus haute version publiée.
 # Aucune action tierce hormis checkout (épinglée par SHA, comme dans ci.yml).
 name: Publication
 
 on:
   push:
-    tags: ['v*.*.*']
+    # Versions seulement : trois nombres, sans suffixe ni préversion (pas de v1.2.3-rc, ni de vX).
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   images:
     name: Images ghcr.io
+    # Le mainteneur seul publie : un tag poussé par un autre compte ne publie rien. La création
+    # des tags v* est en plus réservée aux administrateurs par une règle du dépôt.
+    if: github.actor == github.repository_owner
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Tag de version et « latest »
+        id: tags
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # Le filtre du déclencheur laisse passer des zéros en tête (v01.2.3) : refusés ici.
+          motif='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          [[ "$TAG" =~ $motif ]] || { echo "::error::« $TAG » n'est pas un tag de version vX.Y.Z."; exit 1; }
+          # « latest » suit la plus haute version : une corrective d'une série plus ancienne
+          # (v1.0.4 après v1.1.0) publie son tag sans faire reculer « latest ».
+          plus_haute=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/")' \
+            | grep -E "$motif" | sort -V | tail -1)
+          if [ "$plus_haute" = "$TAG" ]; then
+            echo "etiquettes=$TAG latest" >> "$GITHUB_OUTPUT"; echo "$TAG est la plus haute version : $TAG et latest."
+          else
+            echo "etiquettes=$TAG" >> "$GITHUB_OUTPUT"; echo "$plus_haute est plus haute : $TAG seulement, latest inchangé."
+          fi
       - name: Connexion au registre
         env:
           JETON: ${{ secrets.GITHUB_TOKEN }}
@@ -28,4 +53,7 @@ jobs:
         env:
           VERSION: ${{ github.ref_name }}
           COMMIT: ${{ github.sha }}
-        run: bash scripts/publier-images.sh "$VERSION" latest
+          ETIQUETTES: ${{ steps.tags.outputs.etiquettes }}
+        run: |
+          read -ra etiquettes <<<"$ETIQUETTES"
+          bash scripts/publier-images.sh "${etiquettes[@]}"

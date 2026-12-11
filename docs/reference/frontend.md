@@ -19,7 +19,8 @@ frontend/
     ├── assets/fonts/             # Geologica, IBM Plex Sans et Mono (woff2, OFL)
     ├── core/                     # socle UI, transverse aux processus
     │   ├── about.js              # URL du code source et licence (AGPLv3, VITE_SOURCE_URL)
-    │   ├── fields.js             # champs communs (titre, description, responsable AD), formats de date
+    │   ├── fields.js             # champs communs (titre, description, responsable AD), formats de date, heure de l'organisation (ORG-11 à ORG-14)
+    │   ├── organisation.js       # organisation lue sans connexion avant le premier affichage, relue après un réglage : identité et fuseau, useOrganisation (GET /api/organisation, ORG-07)
     │   ├── features.js           # fonctionnalités optionnelles activées (GET /api/features), useFeatures, OPT-04
     │   ├── itemTypes.js          # types reliables → libellé et page (miroir de ItemLinks côté API)
     │   ├── navigation.js         # arbre de la navigation : espaces visibles, entrée active, palette (NAV-01 à NAV-05)
@@ -38,6 +39,7 @@ frontend/
     │   │   ├── RecordBlocks.jsx  # informations en lecture par blocs, « Modifier » par bloc
     │   │   ├── RecordForm.jsx    # formulaire décrit par des champs ; conversions API ↔ formulaire
     │   │   ├── Loading.jsx       # chargement commun : squelette annoncé (role="status", aria-busy), page ou zone
+    │   │   ├── OrganisationBrand.jsx # co-marquage (ORG-02 à ORG-06) : logo, en-tête du panneau, carte de connexion, contact du support
     │   │   ├── Notice.jsx        # message de retour commun : erreur annoncée (role="alert"), réussite, avertissement, information
     │   │   ├── ConfirmDialog.jsx # boîte de confirmation commune ; confirmAction() rend une promesse
     │   │   ├── CopyButton.jsx    # « Copier » qui confirme, repli sans presse-papiers
@@ -53,7 +55,7 @@ frontend/
     │       ├── Console.jsx       # « Ma console », orientée action
     │       ├── Preferences.jsx   # préférences de notification par courriel (SOC-22) ; AccessTokensPage (jetons d'accès, MCP-03)
     │       ├── SearchIndexAdmin.jsx # état et reconstruction de l'index de recherche (Admin)
-    │       ├── admin/            # Perimeters, PerimeterDetail, Users, PlatformSettings, Health, AuditLog, Duplicates
+    │       ├── admin/            # Perimeters, PerimeterDetail, Users, Organisation, PlatformSettings, Health, AuditLog, Duplicates
     │       ├── settings/         # Categories
     │       ├── Reporting.jsx     # tableau de bord à onglets, filtres période et service, exports
     │       └── reporting/        # un composant par onglet, charts.jsx (graphiques SVG), exportCsv.js
@@ -65,7 +67,7 @@ frontend/
         ├── incident-management/          # config.jsx + pages Incidents, IncidentDetail
         ├── service-request-management/   # config.jsx + pages Requests, RequestDetail
         ├── change-enablement/            # config.jsx + pages Changes, ChangeDetail, ChangeSchedule, StandardChanges
-        ├── service-configuration-management/ # config.jsx + pages ConfigurationItems, ConfigurationItemDetail, Inventory, Staging, StagingAsset, DiscoverySettings
+        ├── service-configuration-management/ # config.jsx + pages ConfigurationItems, ConfigurationItemDetail, Inventory, Cartography, Staging, StagingAsset, DiscoverySettings ; map/ (cartographie F19 : layout.js en trois tiers, CmdbMapPanel, CmdbFlow chargé à part avec React Flow) ; components/Reconstruction
         ├── service-level-management/     # config.jsx + pages Services, ServiceDetail, Agreements, AgreementDetail
         ├── knowledge-management/         # config.jsx + pages Articles, ArticleDetail (onglet Lecture, cycle de l'article)
         ├── continual-improvement/        # config.jsx + pages Improvements, ImprovementDetail
@@ -151,6 +153,8 @@ sauf le registre `modules/registry.js` (lu par `Layout`).
 | `/changes`, `/changes/schedule`, `/changes/models`, `/changes/:id` | `modules/change-enablement/pages/*` (registre, calendrier, modèles standard `StandardChanges`, fiche) | Pratiques › Changements |
 | `/configuration`, `/configuration/:id` | `modules/service-configuration-management/pages/ConfigurationItems`, `ConfigurationItemDetail` | Pratiques › Configuration |
 | `/configuration/inventory` | `modules/service-configuration-management/pages/Inventory` | Pratiques › Configuration › Inventaire |
+| `/configuration/resilience` (`?tab=tests`, `?tab=services`) | `modules/service-configuration-management/pages/Resilience` | Pratiques › Configuration › Résilience |
+| `/configuration/map` (`?ci=&depth=` : carte d'un CI ; sinon filtres `perimeter`, `environment`, `tier`, `type`, `criticality`, `service`) | `modules/service-configuration-management/pages/Cartography` | Pratiques › Configuration › Cartographie |
 | `/configuration/staging`, `/configuration/staging/:id` | `modules/service-configuration-management/pages/Staging`, `StagingAsset` | Pratiques › Configuration › Sas de staging (gestionnaires) |
 | `/configuration/assisted` | `modules/service-configuration-management/pages/AssistedCmdb` | Pratiques › Configuration › CMDB assistée (gestionnaires, fonctionnalité activée) ; aussi Assistance › CMDB assistée |
 | `/services`, `/services/:id`, `/agreements`, `/agreements/:id` | `modules/service-level-management/pages/*` | Pratiques › Niveaux de service |
@@ -167,7 +171,7 @@ sauf le registre `modules/registry.js` (lu par `Layout`).
 | `/settings/nis2` | `modules/compliance-assessment/pages/ReferentialSettings` | Réglages › Paramétrage › Référentiel NIS 2 (Admin) |
 | `/admin/perimeters`, `/admin/perimeters/:id` | `core/pages/admin/Perimeters`, `PerimeterDetail` | Réglages › Administration › Accès › Périmètres (Admin) |
 | `/admin/search` | `core/pages/SearchIndexAdmin` | Réglages › Administration › Plateforme › Index de recherche (Admin) |
-| `/admin/users`, `/admin/platform`, `/admin/features`, `/admin/health`, `/admin/audit`, `/admin/duplicates` | `core/pages/admin/Users`, `PlatformSettings`, `OptionalFeatures` (avec `TriageSettings` : réglages et mesure du tri, TRI-10, TRI-13 ; `AssistedCmdbSettings` : de la CMDB assistée, CMA-10, CMA-12 ; une carte par fonctionnalité, d'ancre `#<clé>`), `Health`, `AuditLog`, `Duplicates` | Réglages › Administration › Utilisateurs et rôles, Fonctionnalités optionnelles, Messagerie et stockage, Santé, Journal d'audit, Nettoyage des doublons (Admin) |
+| `/admin/users`, `/admin/organisation`, `/admin/platform`, `/admin/features`, `/admin/health`, `/admin/audit`, `/admin/duplicates` | `core/pages/admin/Users`, `Organisation`, `PlatformSettings`, `OptionalFeatures` (avec `TriageSettings` : réglages et mesure du tri, TRI-10, TRI-13 ; `AssistedCmdbSettings` : de la CMDB assistée, CMA-10, CMA-12 ; `AssistedDraftingSettings` : réglages de la rédaction assistée, RED-13 ; une carte par fonctionnalité, d'ancre `#<clé>`), `Health`, `AuditLog`, `Duplicates` | Réglages › Administration › Utilisateurs et rôles, Organisation, Fonctionnalités optionnelles, Messagerie et stockage, Santé, Journal d'audit, Nettoyage des doublons (Admin) |
 
 Toutes les routes sauf `/login` passent par `Private` (jeton présent) et sont rendues dans
 `Layout`. Les droits réels sont contrôlés par l'API.
@@ -298,7 +302,10 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
   Admin seul). « Faire » et « régler » ne se côtoient plus.
 - **Assistance** réunit les raccourcis des trois fonctionnalités assistées (tri assisté,
   CMDB assistée, serveur MCP) vers des pages qui existent ailleurs : c'est leur vitrine dans
-  la navigation, jamais une page vide.
+  la navigation, jamais une page vide. La [rédaction assistée](redaction-assistee.md) (🔜, F17)
+  y aura sa section ; ses gestes vivent sur les fiches : encadré « Connaissance » d'un incident
+  résolu, « Préparer la revue de l'incident majeur » sur le problème, relecture côte à côte
+  pour le seul demandeur ([§ 4](redaction-assistee.md#4-interface)).
 - Une **file de travail** (brouillons à publier, CI à vérifier, sas de staging) n'est pas du
   paramétrage : elle reste une sous-entrée de sa pratique, éventuellement réservée par `roles`,
   et porte un **compteur**.
@@ -350,6 +357,8 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 | | Sas de staging : tuiles-filtres (à traiter, en conflit, inconnus, rapprochés, ignorés, relations proposées), vue filtrée et paginée par l'API (25 lignes, adresse `?view=&page=`), lignes en liens, proposition de la CMDB assistée dans la ligne, décisions par lot (« Rapprocher les correspondances sûres » : rapprochements à 100 % ; « Ignorer la sélection », confirmé) avec progression ; fiche d'un actif avec « Actif suivant → » et la décision à côté de ses preuves (rapprocher du CI proposé, créer le CI pré-rempli, rapprocher d'un autre CI, ignorer, rétablir), la comparaison découvert / CMDB, et ce que la découverte a vu (bannières, interfaces, services, ports en écoute, logiciels filtrables) ; vue Relations proposées (« Héberge », « Se connecte à » : accepter une fois les deux actifs rapprochés, ou écarter) | Manager, Admin | CFG-40 à CFG-42, CFG-49 à CFG-56 | ✅ |
 | | CI à vérifier : listes de la console (Mon travail pour le propriétaire, Relances pour le gestionnaire) | Tous (propriétaires), Manager | CFG-15 | ✅ |
 | | Agents d'inventaire à suivre : liste de la console (Relances : silencieux depuis plus de 30 jours, ou d'une version antérieure à l'API), vers l'onglet « Agents d'inventaire » | Manager | CFG-62 | ✅ |
+| | Cartographie (`/configuration/map`) : carte de la CMDB en trois tiers, filtres, recherche d'un élément, vue en tableau et export CSV ; carte d'un CI (« Voir sur la carte », onglet « Relations et impact ») ; onglet « Cartographie » de la fiche d'un service ; onglet « Reconstruction » de la fiche d'un CI (fiche, tests de restauration). React Flow, dans un morceau chargé au premier affichage d'une carte ([ADR-0031](../decisions/adr-0031-cartographie-et-resilience.md)) | Tous | [CAR-05 à CAR-11, CAR-15, CAR-17](cartographie-et-resilience.md) | ✅ (2026-12-09 ; simulation d'une panne, CAR-12, écarts de continuité sur la carte d'un service, CAR-13, et onglet « Reconstruction » d'un service, CAR-16 et CAR-18, le même jour) |
+| | Résilience (`/configuration/resilience`, onglets `?tab=` : composants critiques, `tests`, `services`) : composants critiques, tests de restauration à refaire, continuité des services ; tests à refaire aussi dans la console (Mon travail pour le propriétaire, Relances pour le gestionnaire) | Tous | [CAR-13, CAR-14, CAR-17, CAR-18](cartographie-et-resilience.md) | ✅ (2026-12-09) |
 | [Niveaux de service](processus/gestion-des-niveaux-de-service.md) | Catalogue des services | Tous | SLM-01 | ✅ |
 | | Accords (SLA) | Tous | SLM-02 | ✅ |
 | | Respect des SLA (tableau mensuel) : tableau de bord, onglet Conformité, « Respect des SLA, par service » ; disponibilité sur la fiche du SLA | Tous | SLM-20, SLM-21 | ✅ |
@@ -380,7 +389,7 @@ déclarés `group: 'compliance'` dans le registre.
 
 | Module | Sous-entrée | Visible par | Règle | Statut |
 |---|---|---|---|---|
-| [Évaluations](processus/conformite-nis2.md) (page « Conformité NIS 2 » ; registre commun des évaluations, qui accueillera les référentiels importés, F12) | Registre des évaluations (« Évaluations ReCyF (ANSSI) ») ; fiche : Informations · Questionnaire · Synthèse · Liens | Tous | NIS-02, NIS-04, NIS-10 | ✅ |
+| [Évaluations](processus/conformite-nis2.md) (registre commun des évaluations) | Registre des évaluations (« Évaluations ReCyF (ANSSI) ») ; fiche : Informations · Questionnaire · Synthèse · Liens | Tous | NIS-02, NIS-04, NIS-10 | ✅ |
 | [Déclarations réglementaires](processus/declarations-reglementaires.md) (page « Déclarations réglementaires », `/regulatory-notifications`) | Registre (régime, incident, autorité, prochaine échéance en rouge si dépassée) ; fiche : contenu, envois, échéances et contenu envoyé · Liens · Commentaires · Historique | Tous (décisions : Manager) | DRG-01 à DRG-13 | ✅ |
 
 L'encadré « Déclarations réglementaires » et la qualification restent sur la **fiche d'un
@@ -397,6 +406,7 @@ Espace visible dès qu'une fonctionnalité assistée est activée (OPT-04), rep�
 |---|---|---|---|---|
 | Tri assisté des tickets | Déclarer un incident (`/incidents?nouveau=1`, suggestions à la saisie) ; Réglages et mesure (`/admin/features#assisted-ticket-triage`, Admin) | Tous ; Admin | [TRI-01 à TRI-14](tri-assiste-des-tickets.md) | ✅ |
 | CMDB assistée | Propositions à décider (`/configuration/assisted`, avec compteur) ; Convention de nommage ; Réglages et mesure (Admin) | Gestionnaires ; Admin | [CMA-01 à CMA-12](cmdb-assistee.md#3-règles) | ✅ |
+| Rédaction assistée | Réglages (`/admin/features#assisted-drafting`, Admin) ; les brouillons se demandent depuis les fiches (incident résolu : encadré « Connaissance » ; problème relié à un incident majeur : revue), `core/components/AssistedDraft.jsx` | Admin ; demandeur | [RED-02, RED-09, RED-13](redaction-assistee.md#3-règles) | ✅ |
 | Serveur MCP | Mes jetons d'accès (`/preferences/tokens`) ; Jetons de tous les comptes (`/admin/features#mcp-server`, Admin) | Tous ; Admin | [MCP-03, MCP-09](serveur-mcp.md) | ✅ |
 
 ### Mon compte
@@ -438,13 +448,14 @@ de chaque périmètre, sans entrée nouvelle.
 
 Section de l'espace Réglages, réservée à l'**Admin**. Ses entrées sont rangées sous trois
 sous-titres (champ `group` du registre) : **Accès** (Utilisateurs et rôles, Périmètres),
-**Plateforme** (Fonctionnalités optionnelles, Messagerie et stockage, Index de recherche,
+**Plateforme** (Organisation, Fonctionnalités optionnelles, Messagerie et stockage, Index de recherche,
 Santé), **Traçabilité et données** (Journal d'audit, Nettoyage des doublons).
 
 | Entrée | Contenu | Règle | Statut |
 |---|---|---|---|
 | Utilisateurs et rôles (`/admin/users`) | Membres des groupes AD de rôle (annuaire), rôle effectif par périmètre et sa source, dernière connexion ; mapping groupes AD → rôles (lecture) ; affectations « sans accès » | [ADM-10 à ADM-13](administration.md) | ✅ |
-| Fonctionnalités optionnelles (`/admin/features`) | Tri assisté des tickets, CMDB assistée, serveur MCP : état (indisponible, coupée, activée), conteneur contrôlé, dépendances, activer ou couper avec confirmation ; en tête, le tableau des états, qui porte son cadre (pas de carte autour) ; une carte par fonctionnalité, d'ancre `#<clé>` (cible des « Réglages et mesure » de l'Assistance), ses cases de réglage sur une ligne (`fieldset.field` sans cadre, libellés `.check`) ; une entrée de navigation qui porte `feature` n'apparaît qu'activée (`core/features.js`, lu à la connexion et à l'ouverture de la console) | [OPT-01 à OPT-04](fonctionnalites-optionnelles.md) | ✅ |
+| Organisation (`/admin/organisation`) | Carte Identité : nom, nom court, message de la page de connexion, contact du support (courriel, téléphone, lien), logos pour fond clair et pour fond sombre déposés et retirés aussitôt, aperçu de l'en-tête du panneau et de la carte de connexion en clair et en sombre (fonds fixes, quel que soit le thème de la page) ; chaque carte n'envoie que ses champs. Carte Heure : fuseau de l'organisation (nom IANA, liste avec recherche ; motif affiché s'il est introuvable), heure de l'organisation à l'ouverture, calendrier ouvré proposé aux nouveaux services (jours, plage, jours fériés), heure du résumé quotidien ; le fuseau enregistré s'applique aussitôt à l'affichage. appliqués aussitôt à l'affichage (fuseau, en-tête, onglet) | [ORG-01 à ORG-18](organisation.md) | ✅ |
+| Fonctionnalités optionnelles (`/admin/features`) | Tri assisté des tickets, CMDB assistée, rédaction assistée, serveur MCP : état (indisponible, coupée, activée), conteneur contrôlé, dépendances, activer ou couper avec confirmation ; en tête, le tableau des états, qui porte son cadre (pas de carte autour) ; une carte par fonctionnalité, d'ancre `#<clé>` (cible des « Réglages et mesure » de l'Assistance), ses cases de réglage sur une ligne (`fieldset.field` sans cadre, libellés `.check`) ; une entrée de navigation qui porte `feature` n'apparaît qu'activée (`core/features.js`, lu à la connexion et à l'ouverture de la console) | [OPT-01 à OPT-04](fonctionnalites-optionnelles.md) | ✅ |
 | Messagerie et stockage (`/admin/platform`) | SMTP (serveur, chiffrement, compte, expéditeur, adresse de l'interface, courriel d'essai) ; stockage S3 (adresse, bucket, clés, taille maximale, essai de dépôt) ; secrets jamais réaffichés | [ADM-60 à ADM-63](administration.md) | ✅ |
 | Santé (`/admin/health`) | Base, annuaire, embeddings, coffre, messagerie, stockage, tâches de fond, version déployée ; un conteneur ou une fonctionnalité optionnelle renvoie à Fonctionnalités optionnelles, dont chaque carte renvoie à la Santé | [ADM-20, ADM-21](administration.md) | ✅ |
 | Journal d'audit (`/admin/audit`) | Journal global, filtrable par auteur, pratique, action, référence, période ; pages de 100 ; export CSV | [ADM-30, ADM-31](administration.md) | ✅ |
@@ -566,9 +577,20 @@ intertitre suivi d'une explication) et `.subsection-title` (constat 91).
 **Cohérence** (constats 87 et 93, gardée par `core/coherence.f15.test.js`) : un statut
 s'affiche par `StatusBadge` (tonalité du module, ou celle des statuts communs quand la page
 n'a pas sa configuration), jamais par une classe tirée du libellé ni en texte nu ; une date
-par les fonctions de `core/fields.js` (`dateFr`, `dateTimeFr`, `dayMonthFr`, `shortDateFr`,
-`longDateFr`, `weekdayFr`, `monthYearFr`, `timeFr`), jamais par `toLocaleDateString` en
-ligne (l'export CSV garde son format).
+par les fonctions de `core/fields.js`, jamais par `toLocaleDateString` en ligne. Elles portent
+l'heure de l'organisation ([ORG-11 à ORG-14](organisation.md), ADR-0029), dont le fuseau est lu
+au chargement par `core/organisation.js` : un **instant** (création, résolution, journal)
+s'affiche dans ce fuseau (`dateFr`, `dateTimeFr`, `timeFr`, `dayMonthFr`, `shortDateFr`,
+`longDateFr`, `weekdayFr`), suivi du décalage (« 09:12 UTC+1 ») quand celui du poste diffère ;
+une **date du calendrier** (échéance, date de revue, dates de validité) ne se convertit
+jamais (`calendarFr`, `calendarShortFr`, `calendarDayMonthFr`, `calendarLongFr` ; `dueDateFr`
+pour l'échéance d'une demande, jour saisi ou instant calculé) ; « aujourd'hui » est le jour de
+l'organisation (`todayIso`, `dayOf`, `shiftDay`, `startOfDay`) ; un champ « date et heure » se
+lit et se saisit à son heure (`toZonedInput`, `fromZonedInput`, et `zoneLabel` à côté du
+champ). Le même test refuse hors de `core/fields.js` le jour en UTC
+(`new Date().toISOString().slice(0, 10)`) et l'heure du poste (`getHours()`, `getDate()`…).
+L'export CSV (`core/pages/reporting/exportCsv.js`) reprend ces fonctions, sans décalage :
+l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
 
 ### Typographie
 
@@ -591,6 +613,10 @@ ligne (l'export CSV garde son format).
   carte de connexion en thème clair, encres foncées (`#1463d6` → `#00745c`).
 - Rendu dans la barre latérale (32 px), la barre mobile et la page de connexion, sans tuile
   de fond ; chaque instance a son propre identifiant de dégradé (`useId`).
+- **Co-marquage** ([ORG-02 à ORG-06](organisation.md), ADR-0029) : un logo d'organisation réglé
+  prend la place de l'emblème dans le rail, le tiroir et la barre mobile (version pour fond
+  sombre, à défaut la claire) ; son nom passe en tête du panneau, « S-Aloha » dessous, et dans
+  le titre de l'onglet (« Papeete · S-Aloha »). Sans réglage, rien ne change.
 - Favicon (`public/favicon.svg`) : l'emblème sur une tuile marine arrondie.
 
 ### Principes
@@ -669,7 +695,13 @@ ligne (l'export CSV garde son format).
 - En-tête : date du jour (calculée à l'affichage) et rôle, « Bonjour, <prénom> », phrase
   propre au rôle.
 - Tuiles de synthèse (`.c-tile`) : Urgent, Décisions, Relances, Mon travail ; elles comptent
-  les **totaux** ; une tuile mène à son groupe, une tuile à zéro s'efface.
+  les **totaux** ; une tuile mène à son groupe et l'inscrit dans l'adresse (`/#decisions`) : au
+  retour d'une fiche, la console rouvre sur ce groupe ; une tuile à zéro s'efface et devient un
+  simple résumé (`div`, chiffre en `--text-tertiary`, ≥ 4,5:1), pas un lien désactivé dans l'ordre
+  de tabulation, car son groupe n'est pas affiché (constat C4) ; la légende d'Urgent suit le rôle :
+  « Mes retards et SLA en risque » pour l'Utilisateur (constat C13). Le sas de
+  staging compte ses **actifs** à traiter (à rapprocher ou en conflit), comme le compteur du menu
+  (NAV-04), et non ses vues.
 - Groupes dans l'ordre de traitement : Urgent, Décisions, Relances, Mon travail, À suivre.
 - Listes compactes `.c-list` (référence, titre, métadonnées, chevron) ; ton de la liste par
   classe `tone-red`, `tone-blue`, `tone-amber`, `tone-emerald`, `tone-neutral`. La page demande
@@ -700,6 +732,10 @@ ligne (l'export CSV garde son format).
 - **Un bloc de fonctionnalité correspond à une fonctionnalité réelle** : le mettre à jour
   quand une fonctionnalité change (ex. « Cibles SLA » tant que l'atteinte des SLA n'est pas
   mesurée, chantier F1).
+- **Organisation** ([ORG-03 à ORG-06](organisation.md)) : réglée par l'Admin, elle s'affiche en
+  tête de la carte de connexion (logo du thème actif, nom, « avec S-Aloha », message en texte
+  brut), et son contact du support sous le bouton ; le panneau de marque et ses quatre blocs
+  ne changent pas, le lien « Code source · AGPLv3 » reste (ORG-04).
 
 ### Thème clair / sombre
 

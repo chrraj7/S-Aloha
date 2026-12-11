@@ -64,6 +64,7 @@ public static class FeatureSettings
     {
         [FeatureCatalog.AssistedTriage] = (typeof(TriageSettings), TriageSettings.Of),
         [FeatureCatalog.AssistedCmdb] = (typeof(AssistedCmdbSettings), AssistedCmdbSettings.Of),
+        [FeatureCatalog.AssistedDrafting] = (typeof(AssistedDraftingSettings), AssistedDraftingSettings.Of),
     };
 
     public static bool Has(string key) => Known.ContainsKey(key);
@@ -90,9 +91,9 @@ public static class FeatureSettings
 }
 
 /// <summary>
-/// TRI-13, CMA-12, OPT-02, OPT-07 : réglages propres d'une fonctionnalité, lus et modifiés par l'Admin ; chaque réglage
-/// changé est tracé au journal d'audit, une demande qui ne change rien n'écrit rien. Le tri assisté et la CMDB assistée en
-/// ont ; une autre clé : 404.
+/// TRI-13, CMA-12, RED-13, OPT-02, OPT-07 : réglages propres d'une fonctionnalité, lus et modifiés par l'Admin ; chaque
+/// réglage changé est tracé au journal d'audit, une demande qui ne change rien n'écrit rien. Le tri assisté, la CMDB assistée
+/// et la rédaction assistée en ont ; une autre clé : 404.
 /// </summary>
 [ApiController]
 [Route("api/admin/features/{key}/settings")]
@@ -111,6 +112,7 @@ public class FeatureSettingsController(AppDbContext db) : ControllerBase
         if (FeatureSettings.Parse(key, body) is not { } settings) return BadRequest(new { message = "Réglages illisibles." });
         if (settings.Error() is { } error) return BadRequest(new { message = error });
         if (settings is AssistedCmdbSettings cmdb) settings = cmdb.Normalized();
+        if (settings is AssistedDraftingSettings drafting) settings = drafting.Normalized();
         var ct = HttpContext.RequestAborted;
         var row = await db.OptionalFeatures.FirstOrDefaultAsync(f => f.Key == key, ct);
         var before = FeatureSettings.Of(key, row).Traced().ToDictionary(f => f.Label, f => f.Value);

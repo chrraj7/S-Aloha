@@ -112,6 +112,22 @@ est toujours vérifié ; « Aucun » chiffrement ne convient qu'à un relais du 
 | — | `mcp` | Serveur MCP (profil `mcp`) : non publié ; nginx relaie `/mcp` seul. Ni base, ni secret, ni port interne : il appelle le port public de l'API avec le jeton de l'utilisateur ; origine hors `Cors:AllowedOrigins` : 403, 60 requêtes par minute et par jeton ([MCP-01, MCP-02, MCP-08](serveur-mcp.md#2-règles)) |
 | — | `embeddings` | Non publié hors du réseau compose ; reçoit le texte des contenus indexés, qui **ne quitte pas le SI** (modèle exécuté localement, [ADR-0013](../decisions/adr-0013-recherche-hybride-service-embeddings-separe.md)) |
 
+**Logos de l'organisation** ([ORG-05](organisation.md)) : `GET /api/organisation` et
+`GET /api/organisation/logo` sont lisibles sans session (page de connexion, application mobile) et
+ne rendent que l'identité publique. Un logo n'est accepté que PNG ou WebP, reconnu sur la
+signature du fichier (jamais sur son nom ni sur le type annoncé), de 512 Ko et de 32 à 2 048
+pixels de côté au plus ; le SVG, qui peut porter du script, est refusé. Il est servi avec son
+type fixe et `X-Content-Type-Options: nosniff`, depuis la même origine : la CSP
+(`img-src 'self'`) ne change pas.
+
+**Rédaction assistée** (à venir, [F17](redaction-assistee.md)) : elle envoie au modèle de
+langage plus de texte que les autres fonctionnalités (descriptions, commentaires publics et
+notes de travail, chronologie), toujours pseudonymisé ([OPT-24](fonctionnalites-optionnelles.md#4-connecteur-de-modèle-de-langage)) ; les sources sont lues
+dans les périmètres du demandeur, et son brouillon n'est visible que de lui (RED-03, RED-09) ;
+un brouillon d'article, qui sera lu par toute l'organisation, ne rétablit ni comptes ni
+courriels et signale les noms d'hôte et les notes de travail qu'il reprend (RED-08). Une
+organisation qui emploie un modèle hébergé hors du SI l'inscrit à son registre des traitements.
+
 **Agent d'inventaire, côté poste** ([agent d'inventaire § 5](agent-d-inventaire.md#5-sécurité),
 CFG-63) : il n'ouvre aucun port et n'appelle que les deux routes `/api/agent/…`, en **HTTPS
 seulement** (adresse `http://` refusée ; certificat validé par le système ou par l'autorité
@@ -152,6 +168,19 @@ par pollution de prototype). Passage à Vite 6.4, Vitest 4.1 et react-router 7.1
 dépendances transitives (postcss, esbuild, browserslist, source-map-js) suivent.
 `npm audit` : 0 vulnérabilité.
 
+Corrigé le 2026-12-10 : `Microsoft.Bcl.Cryptography` 10.0.2, tirée par `Microsoft.IdentityModel.Tokens`
+(JwtBearer), touchée par un déni de service de .NET jusqu'à la 10.0.15
+([CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg), gravité haute) ; épinglée en 10.0.16 dans
+le projet de l'API ([#552](https://github.com/chrraj7/S-Aloha/pull/552)). Le même avis vise le runtime .NET jusqu'à
+la 10.0.15 : les images suivent la balise `10.0` de `mcr.microsoft.com/dotnet/aspnet`, passée en 10.0.16 le même jour.
+Versions touchées et conduite à tenir : [failles corrigées](#failles-corrigées).
+
+Mise à niveau du 2026-12-11 : .NET 11 (11.0.1, maintenu jusqu'en novembre 2028, comme .NET 10) — EF Core, JwtBearer et
+`Microsoft.Bcl.Cryptography` 11.0.1, Npgsql EF 11.0.0, Swashbuckle 11.0, MailKit 5.1 — et Node.js 26 (LTS) pour
+la construction du frontend, jsdom 31. L'épinglage de `System.Security.Cryptography.Pkcs` est retiré : en
+.NET 11 la bibliothèque vient du runtime, donc de l'image `aspnet:11.0`, corrigée avec elle. `dotnet list package
+--vulnerable --include-transitive` et `npm audit` : 0 vulnérabilité.
+
 Mise à niveau du 2026-10-16 : .NET 10 (LTS) — EF Core et JwtBearer 10.0.13, Npgsql EF 10.0.3,
 Swashbuckle 10.3, Novell LDAP 4.0 — et React 19, Vite 8, Vitest 5. `dotnet list package
 --vulnerable --include-transitive` et `npm audit` : 0 vulnérabilité.
@@ -167,6 +196,16 @@ Aucune exception en cours. La dernière, GHSA-fc5q-39xc-vjpf (picomatch ≤ 4.0.
 et vitest), est retirée le 2026-11-24 : l'avis a été retiré par GitHub le 2026-11-18, et le
 script la signalait sans objet.
 
+## Failles corrigées
+
+Les failles de S-Aloha et celles de ses dépendances qui touchent une version publiée. Seule la branche `main`
+reçoit les correctifs ([SECURITY.md](../../SECURITY.md)) ; une version publiée les porte à sa sortie.
+
+| Date | Avis | Composant | Gravité | Versions touchées | Corrigé dans | Pour l'exploitant |
+|---|---|---|---|---|---|---|
+| 2026-12-10 | [CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg) (déni de service de .NET) | Dépendance de l'API `Microsoft.Bcl.Cryptography` 10.0.2 (validation des jetons) et runtime .NET 10.0.15 des images | Haute | v1.0.0, v1.1.0 (images publiées) | **v1.1.1** (2026-12-10, corrective tirée de la v1.1.0) ; `main` du même jour ([#552](https://github.com/chrraj7/S-Aloha/pull/552)) et images `edge` construites depuis | Passer à la v1.1.1 : `docker compose pull` puis `up -d` ; une installation construite depuis les sources reconstruit ses images |
+| 2026-12-05 | [GHSA-56wm-r36c-2wc6](https://github.com/chrraj7/S-Aloha/security/advisories/GHSA-56wm-r36c-2wc6) (avis publié le 2026-12-07) | Coffre de la découverte : un gestionnaire de périmètre pouvait faire envoyer un identifiant du coffre vers un hôte qu'il contrôle ([CFG-46](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) | Moyenne | v1.0.0 | v1.1.0 | Passer à la v1.1.0, puis relire la cible des tâches de scan qui utilisent un identifiant du coffre et remplacer le secret de tout identifiant employé par une tâche douteuse |
+
 ## Contrôles du dépôt
 
 Réglages du dépôt GitHub public, en place depuis le 2026-10-06 :
@@ -175,8 +214,8 @@ Réglages du dépôt GitHub public, en place depuis le 2026-10-06 :
 |---|---|
 | Signalement privé de vulnérabilités | Les failles arrivent hors des issues publiques ([SECURITY.md](../../SECURITY.md)) |
 | Secret scanning + push protection | Un push contenant un secret reconnu est refusé |
-| Dependabot (alertes, correctifs, versions) | Alerte et PR de correctif dès qu'un avis touche une dépendance ; mises à jour hebdomadaires groupées (npm, NuGet, Docker, Docker Compose, Actions) ; une mise à jour mineure ou corrective se fusionne d'elle-même, CI au vert, une majeure reste à la main ; « Suivi Dependabot » ([`dependabot-suivi.yml`](../../.github/workflows/dependabot-suivi.yml), toutes les 6 h) supprime ensuite sa branche et lance la CI de `main`, que la fusion par le jeton du workflow ne déclenche pas |
-| CodeQL ([`codeql.yml`](../../.github/workflows/codeql.yml)) | Analyse statique des workflows, du C# et du JavaScript sur chaque pull request (fork compris), chaque poussée de `main` et chaque semaine ; une PR sans résultat CodeQL ne peut pas être fusionnée |
+| Dependabot (alertes, correctifs, versions) | Alerte et PR de correctif dès qu'un avis touche une dépendance ; mises à jour hebdomadaires groupées (npm, NuGet, Docker, Docker Compose, Actions) ; une mise à jour mineure ou corrective se fusionne d'elle-même, CI au vert, une majeure reste à la main : le type est celui que Dependabot écrit pour chaque dépendance dans ses commits, et une PR retouchée par quelqu'un d'autre, un type absent ou inconnu restent aussi à la main ([`dependabot.yml`](../../.github/workflows/dependabot.yml), décision détaillée dans le résumé de l'exécution) ; « Suivi Dependabot » ([`dependabot-suivi.yml`](../../.github/workflows/dependabot-suivi.yml), toutes les 6 h) supprime ensuite sa branche et lance la CI de `main`, que la fusion par le jeton du workflow ne déclenche pas |
+| CodeQL ([`codeql.yml`](../../.github/workflows/codeql.yml)) | Analyse statique des workflows, du C# (compilé pour l'analyse : sans construction, moins de 85 % des types et des appels étaient résolus) et du JavaScript sur chaque pull request (fork compris), chaque poussée de `main` et chaque semaine ; une PR sans résultat CodeQL ne peut pas être fusionnée |
 | CI ([architecture § Intégration continue](architecture.md#intégration-continue)) | Tests, build, audit des dépendances, santé de la doc |
 | Preuve et garde-fous | Une PR prouve son changement par un test qui échoue sans lui ; elle ne peut ni retirer ni désactiver de test, ni modifier l'outillage de vérification sans l'accord du mainteneur ; sa classe de risque est calculée d'après ses chemins |
 | Revue des dépendances et des workflows | Dépendance ajoutée vulnérable (haute, critique) ou sous licence incompatible refusée ; workflows analysés par actionlint et zizmor |

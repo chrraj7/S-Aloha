@@ -14,7 +14,7 @@ namespace SAloha.Api.Tests;
 /// niveaux des exigences (NIS-27), maturité par niveaux (NIS-28). Chaque test qui importe
 /// rend la structure embarquée à la fin : la base est commune aux tests.
 /// </summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class ReferentialStructureTests(ApiFixture api)
 {
     private const string Url = "/api/compliance/referential";

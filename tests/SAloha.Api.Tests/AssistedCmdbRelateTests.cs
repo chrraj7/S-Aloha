@@ -12,7 +12,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Tests;
 
 /// <summary>CMDB assistée : relations proposées entre deux CI (CMA-02, CMA-09) et criticité d'une application.</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
 {
     private const string Queue = "/api/assisted-cmdb/proposals";

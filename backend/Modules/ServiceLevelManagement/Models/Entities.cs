@@ -23,10 +23,14 @@ public class ItService : Record
     [MaxLength(5)] public string? OpeningTime { get; set; }           // « 08:00 »
     [MaxLength(5)] public string? ClosingTime { get; set; }           // « 18:00 »
     [MaxLength(2000)] public string Holidays { get; set; } = "";      // « 2026-12-25 2027-01-01 »
-    [MaxLength(64)] public string? TimeZone { get; set; }             // IANA, UTC par défaut
+    [MaxLength(64)] public string? TimeZone { get; set; }             // IANA ; vide : le fuseau de l'organisation (ORG-15)
+    /// <summary>CAR-04 : RTO et RPO cibles du service, en heures.</summary>
+    public int? RtoHours { get; set; }
+    public int? RpoHours { get; set; }
 
-    public SAloha.Api.Core.Itil.ServiceCalendar Calendar() =>
-        SAloha.Api.Core.Itil.ServiceCalendar.Parse(WorkingDays, OpeningTime, ClosingTime, Holidays, TimeZone).Calendar
+    /// <summary>SLM-14 : heures de service ; un service sans fuseau suit celui de l'organisation (ORG-15).</summary>
+    public SAloha.Api.Core.Itil.ServiceCalendar Calendar(TimeZoneInfo organisationZone) =>
+        SAloha.Api.Core.Itil.ServiceCalendar.Parse(WorkingDays, OpeningTime, ClosingTime, Holidays, TimeZone, organisationZone).Calendar
         ?? SAloha.Api.Core.Itil.ServiceCalendar.AlwaysOpen;
     public List<ServiceLevelAgreement> Agreements { get; set; } = new();
 }
@@ -83,7 +87,8 @@ public class AgreementReview
 public record ItServiceDto(string Title, string? Description, string? Status,
     string? OwnerType, string? OwnerId, string? OwnerDisplayName,
     string? Criticality, string? ServiceHours, int? PerimeterId = null,
-    string? WorkingDays = null, string? OpeningTime = null, string? ClosingTime = null, string? Holidays = null, string? TimeZone = null) : IRecordDto;
+    string? WorkingDays = null, string? OpeningTime = null, string? ClosingTime = null, string? Holidays = null, string? TimeZone = null,
+    int? RtoHours = null, int? RpoHours = null) : IRecordDto;
 
 public record ServiceLevelAgreementDto(string Title, string? Description, string? Status,
     string? OwnerType, string? OwnerId, string? OwnerDisplayName,

@@ -102,7 +102,7 @@ créateur, dates) : [socle](../regles-metier.md#5-règles-communes-aux-processus
 | `NotApplicable` | booléen | Exige une justification à la validation | ✅ |
 | `Justification` | texte | | ✅ |
 | `UpdatedBy`, `UpdatedAt` | | Dernier répondant | ✅ |
-| Preuves (`AssessmentEvidences`) | liens | Enregistrements désignés par leur référence (changement, article, CI…) : type, identifiant, référence et titre recopiés, auteur, date ; une même preuve une fois par exigence ; supprimées avec l'évaluation ; preuve calculée de la découverte (NIS-25) : type `discovery`, sans cible, contenu figé (`Content`), une par réponse | ✅ NIS-08, NIS-25 (pièces jointes : sur l'évaluation, SOC-25 ; par réponse 🔜) |
+| Preuves (`AssessmentEvidences`) | liens | Enregistrements désignés par leur référence (changement, article, CI…) : type, identifiant, référence et titre recopiés, auteur, date ; une même preuve une fois par exigence ; supprimées avec l'évaluation ; preuve calculée de la découverte (NIS-25) : type `discovery`, sans cible, contenu figé (`Content`), une par réponse ; preuve calculée de la résilience ([CAR-19](../cartographie-et-resilience.md#34-nis-2-et-pilotage)) : type `resilience`, de même | ✅ NIS-08, NIS-25 (pièces jointes : sur l'évaluation, SOC-25 ; par réponse 🔜) |
 
 ## 4. Cycle de vie
 
@@ -173,6 +173,7 @@ stateDiagram-v2
 | Évaluation → Amélioration | Traitement d'un écart | NIS-15, [CSI-10](amelioration-continue.md) | ✅ |
 | Évaluation → Changement, Article, CI | Preuves de mise en œuvre | NIS-08 | ✅ (preuve d'une réponse, ou lien manuel de l'évaluation) |
 | Découverte → Évaluation | État de la découverte joint en preuve (recensement, cartographie, maintien en condition) | NIS-25, [CFG-42, CFG-47, CFG-62](gestion-de-la-configuration.md#5-règles-de-gestion) | ✅ |
+| Cartographie → Évaluation | État de la résilience joint en preuve (cartographie, continuité et reprise d'activité, exercices et tests) : services cartographiés, cibles de continuité, composants critiques, tests de restauration | [CAR-19](../cartographie-et-resilience.md#34-nis-2-et-pilotage) | ✅ |
 | Évaluation → Évaluation | Évaluation précédente du même périmètre | NIS-09 | ✅ (comparaison, sans lien à créer) |
 | Incident cyber → Déclaration réglementaire | Obligation de notification NIS 2 (art. 23) | [DRG-01](declarations-reglementaires.md), [INC-41](gestion-des-incidents.md) | ✅ (la qualification ouvre une déclaration reliée à l'incident) |
 
@@ -194,7 +195,7 @@ Brouillon ou En cours) ✅. Texte du référentiel incomplet (Relances, Admin, N
 
 - **Registre** des évaluations : espace **Conformité › Évaluations** (hors des
   pratiques ITIL, [frontend § Navigation cible](../frontend.md#navigation-cible)) ; la page
-  garde le titre « Conformité NIS 2 ».
+  porte le titre du menu, « Évaluations ».
 - **Fiche** : Informations · **Questionnaire** · **Synthèse** · Liens.
   - *Questionnaire* : exigences applicables regroupées par objectif (blocs repliables, plusieurs
     ouverts à la fois, « Tout déplier ») ; progression ; « Sans réponse seulement » et « Exigence
@@ -223,6 +224,7 @@ Brouillon ou En cours) ✅. Texte du référentiel incomplet (Relances, Admin, N
 | `GET /api/assessments/{id}/score` | User | Scores, maturité et sa règle (`maturityRule` : Niveaux ou Seuils, `withoutLevel`, NIS-28), écarts et leur action d'amélioration (`action` : id, référence, statut — NIS-14 ; `hidden` sans référence pour une action d'un autre périmètre, PER-08) |
 | `POST /api/assessments/{id}/responses/{requirementId}/evidence` (`{ reference }`), `DELETE /api/assessments/{id}/evidence/{evidenceId}` | User | Preuves d'une réponse (NIS-08) ; 400 si l'évaluation est validée ; 404 pour retirer une preuve masquée (PER-08) |
 | `POST /api/assessments/{id}/responses/{requirementId}/discovery-evidence` | User | Preuve calculée de la découverte, figée à sa date (NIS-25) ; 400 hors des thématiques visées ou si l'évaluation est validée |
+| `POST /api/assessments/{id}/responses/{requirementId}/resilience-evidence` | User | Preuve calculée de la résilience, figée à sa date ([CAR-19](../cartographie-et-resilience.md#34-nis-2-et-pilotage)) ; 400 hors des thématiques « Cartographie des systèmes d'information », « Continuité et reprise d'activité », « Exercices, tests et entraînements », ou si l'évaluation est validée |
 | `GET /api/assessments/{id}/compare/{otherId}` | User | Comparaison avec une évaluation du même périmètre (NIS-09) : global, piliers, objectifs, thématiques (actuel, autre, évolution) et exigences dont la réponse diffère |
 | `GET /api/assessments/{id}/export` | User | Lignes de l'export pour les auditeurs : une par exigence évaluée (NIS-17) ; l'interface en fait le CSV |
 | `POST /api/assessments/{id}/improvements` (`{ code }`) | Manager | Action d'amélioration depuis un écart |

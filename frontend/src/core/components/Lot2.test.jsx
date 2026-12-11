@@ -12,7 +12,9 @@ vi.mock('../../api', () => ({
   api: {
     search: { query: (...a) => query(...a) },
     links: { create: (...a) => link(...a) },
-    services: { degradation: () => Promise.resolve({ degraded: true, cis: [{ id: 9, reference: 'CI-2026-0009', title: 'srv-paie' }] }) },
+    services: { degradation: () => Promise.resolve({ degraded: true, cis: [{ id: 9, reference: 'CI-2026-0009', title: 'srv-paie',
+      path: [{ id: 4, reference: 'CI-2026-0004', title: 'app-paie' }, { id: 0, reference: '', title: 'CI d’un autre périmètre', hidden: true },
+        { id: 9, reference: 'CI-2026-0009', title: 'srv-paie' }] }] }) },
   }
 }))
 afterEach(() => { cleanup(); vi.clearAllMocks() })
@@ -36,7 +38,10 @@ it('RAG-09 : relier en un clic l’article retenu à l’incident', async () => 
   expect(await screen.findByText('Relié')).toBeTruthy()
 })
 
-it('CFG-18 : un service dégradé l’affiche, avec le CI hors service', async () => {
+it('CFG-18, CAR-09 : un service dégradé l’affiche, avec le CI hors service et le chemin qui l’y relie', async () => {
   render(<MemoryRouter><Degradation service={{ id: 2, status: 'En service' }} /></MemoryRouter>)
-  expect((await screen.findByRole('alert')).textContent).toContain('CI-2026-0009')
+  const text = (await screen.findByRole('alert')).textContent
+  expect(text).toContain('un CI dont il dépend est hors service')
+  expect(text).toContain('CI-2026-0009')
+  expect(text).toContain('(par CI-2026-0004 → CI d’un autre périmètre)')
 })

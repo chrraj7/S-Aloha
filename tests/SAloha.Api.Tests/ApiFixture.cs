@@ -95,5 +95,33 @@ public sealed class ApiFixture : IAsyncLifetime
     }
 }
 
+// Collections des tests d'API, par domaine. Chacune a sa base et son API (sa propre ApiFixture) :
+// xUnit mène les collections en même temps, les classes d'une même collection l'une après l'autre.
+// Une nouvelle classe va dans la collection de son domaine, « api » par défaut. Deux classes qui
+// touchent un même état statique de l'API restent dans la même collection (enrôlement des agents :
+// AgentEnrollGuard, dans « api-cmdb ») ; une classe qui change un état statique des tests, que
+// toutes les API lisent, passe à part (« api-seul »). Un cache d'aide aux tests se garde par fixture
+// (ChangeTestData).
+
+/// <summary>Socle, administration, droits, recherche, notifications : la collection par défaut.</summary>
 [CollectionDefinition("api")]
 public class ApiCollection : ICollectionFixture<ApiFixture>;
+
+/// <summary>CMDB, découverte, agent d'inventaire, cartographie et résilience.</summary>
+[CollectionDefinition("api-cmdb")]
+public class ApiCmdbCollection : ICollectionFixture<ApiFixture>;
+
+/// <summary>Fonctionnalités optionnelles : tri, CMDB et rédaction assistés, modèle de langage, propositions.</summary>
+[CollectionDefinition("api-fonctionnalites")]
+public class ApiFonctionnalitesCollection : ICollectionFixture<ApiFixture>;
+
+/// <summary>Pratiques : incidents, problèmes, changements, demandes, connaissance, niveaux de service, conformité.</summary>
+[CollectionDefinition("api-pratiques")]
+public class ApiPratiquesCollection : ICollectionFixture<ApiFixture>;
+
+/// <summary>
+/// Seule, après les autres : <see cref="FakeRoster.Unavailable"/> et <see cref="FakeEmbeddingClient.Available"/>
+/// sont statiques, et l'annuaire ou le service d'embeddings coupés le seraient pour toutes les API en même temps.
+/// </summary>
+[CollectionDefinition("api-seul", DisableParallelization = true)]
+public class ApiSeulCollection : ICollectionFixture<ApiFixture>;

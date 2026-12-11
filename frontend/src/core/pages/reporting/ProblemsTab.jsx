@@ -1,7 +1,8 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { HBars, Kpi } from './charts'
-import { date, fmt } from './exportCsv'
+import { day, fmt } from './exportCsv'
+import { calendarFr } from '../../fields'
 
 /** Onglet Problèmes (REP-20 à REP-25). */
 export default function ProblemsTab({ data }) {
@@ -54,7 +55,7 @@ export default function ProblemsTab({ data }) {
                 <tr key={a.id}>
                   <td>{a.title}</td>
                   <td><Link to={`/problems/${a.problem.id}`}>{a.problem.reference}</Link></td>
-                  <td>{date(a.dueDate)}</td>
+                  <td>{calendarFr(a.dueDate)}</td>
                   <td>{a.responsibles.join(', ') || '—'}</td>
                 </tr>))}</tbody>
             </table>
@@ -86,5 +87,5 @@ export const problemsCsv = (d) => [
   { title: 'Top 5 des services', header: ['Service', 'Problèmes', 'Incidents liés'], rows: d.topServices.map(s => [s.label, s.count, s.incidents]) },
   { title: 'Actions correctives', header: ['Ouvertes', 'En retard', 'Terminées sur la période'], rows: [[d.actions.open, d.actions.overdue, d.actions.done]] },
   { title: 'Actions en retard', header: ['Action', 'Problème', 'Échéance', 'Responsable'],
-    rows: d.actions.overdueList.map(a => [a.title, a.problem.reference, date(a.dueDate), a.responsibles.join(', ')]) },
+    rows: d.actions.overdueList.map(a => [a.title, a.problem.reference, day(a.dueDate), a.responsibles.join(', ')]) },
 ]

@@ -1,5 +1,5 @@
 import { api } from '../../api'
-import { titleField, descriptionField, ownerField, dateFr, dateTimeFr } from '../../core/fields'
+import { titleField, descriptionField, ownerField, dateTimeFr, calendarFr } from '../../core/fields'
 
 /** Modèle d'amélioration continue ITIL, étapes 1 à 7. */
 export const STEPS = [
@@ -56,7 +56,7 @@ export const improvementConfig = {
     { h: 'Source', v: r => r.source },
     { h: 'Priorité', v: r => r.priority },
     { h: 'Porteur', v: r => r.ownerDisplayName || '—' },
-    { h: 'Échéance', v: r => dateFr(r.dueDate) },
+    { h: 'Échéance', v: r => calendarFr(r.dueDate) },
   ],
   meta: r => [r.validatedAt && `Validée par ${r.validatedBy} le ${dateTimeFr(r.validatedAt)}`],
   help: 'Validation par un gestionnaire, avec valeur attendue, mesures de départ et cible, et la note de valeur et d\'effort (1 à 3) dont découle la priorité. Réalisée : à l\'étape 6 au moins, avec le résultat constaté. Un abandon se motive.',

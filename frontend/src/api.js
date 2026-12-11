@@ -85,10 +85,24 @@ const records = (path) => ({
 
 export const api = {
   audit: { list: (type, id) => request(`/audit?type=${type}&id=${id}`) },
+  // ORG-07 : lecture publique (le fuseau, à l'étape 1a) ; ORG-16 : calendrier ouvré proposé à un nouveau service.
+  organisation: {
+    get: () => request('/organisation', { quiet: true }),
+    calendar: () => request('/organisation/calendar')
+  },
   // OPT-04 : clés des fonctionnalités optionnelles activées.
   features: () => request('/features'),
   // TRI-02 : suggestions du tri assisté à la saisie d'un incident.
   triage: { suggest: draft => request('/triage/suggest', { method: 'POST', body: JSON.stringify(draft) }) },
+  // RED-02 à RED-09 : rédaction assistée — tâches proposées, demandes de brouillon, acceptation d'un brouillon d'article
+  // (la revue s'accepte par la modification du problème, applyProposal).
+  assistedDrafting: {
+    settings: () => request('/assisted-drafting/settings'),
+    request: (task, targetType, targetId) => request('/assisted-drafting/requests', { method: 'POST', body: JSON.stringify({ task, targetType, targetId }) }),
+    get: id => request(`/assisted-drafting/requests/${id}`),
+    list: (targetType, targetId) => request(`/assisted-drafting/requests?targetType=${targetType}&targetId=${targetId}`),
+    acceptArticle: (proposal, draft) => request(`/assisted-drafting/proposals/${proposal}/article`, { method: 'POST', body: JSON.stringify(draft) }),
+  },
   // CMA-01, CMA-03, CMA-04 : CMDB assistée — analyses, file des propositions, convention de nommage.
   assistedCmdb: {
     analyses: (perimeter) => request('/assisted-cmdb/analyses' + (perimeter ? `?perimeter=${perimeter}` : '')),
@@ -152,11 +166,23 @@ export const api = {
     triageMetrics: () => request('/admin/triage/metrics'),
     // CMA-10 : mesure de la CMDB assistée.
     assistedCmdbMetrics: () => request('/admin/assisted-cmdb/metrics'),
+    // RED-11 : mesure de la rédaction assistée.
+    assistedDraftingMetrics: () => request('/admin/assisted-drafting/metrics'),
     // OPT-20 à OPT-27 : modèle de langage, essai et compteurs des appels.
     languageModel: () => request('/admin/settings/language-model'),
     saveLanguageModel: (dto) => request('/admin/settings/language-model', { method: 'PUT', body: JSON.stringify(dto) }),
     testLanguageModel: () => request('/admin/settings/language-model/test', { method: 'POST' }),
-    languageModelUsage: (days = 30) => request(`/admin/settings/language-model/usage?days=${days}`)
+    languageModelUsage: (days = 30) => request(`/admin/settings/language-model/usage?days=${days}`),
+    // ORG-10, ORG-16, ORG-18 : Administration › Organisation, carte « Heure ».
+    organisation: () => request('/admin/settings/organisation'),
+    saveOrganisation: (dto) => request('/admin/settings/organisation', { method: 'PUT', body: JSON.stringify(dto) }),
+    // ORG-05 : logos de l'organisation, déposés par un formulaire de fichier, un par thème (clair, sombre).
+    saveOrganisationLogo: (theme, file) => {
+      const form = new FormData()
+      form.append('file', file)
+      return request('/admin/settings/organisation/logo?theme=' + theme, { method: 'PUT', body: form })
+    },
+    removeOrganisationLogo: (theme) => request('/admin/settings/organisation/logo?theme=' + theme, { method: 'DELETE' })
   },
   login: (username, password) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }), quiet: true }),
@@ -234,7 +260,20 @@ export const api = {
     addRelation: (id, dto) => request(`/configuration-items/${id}/relations`, { method: 'POST', body: JSON.stringify(dto) }),
     removeRelation: (relId) => request('/configuration-items/relations/' + relId, { method: 'DELETE' }),
     // CFG-39 : rapport d'inventaire (portefeuille applicatif, actifs matériels).
-    inventory: (retired = false) => request('/configuration-items/inventory' + (retired ? '?retired=true' : ''))
+    inventory: (retired = false) => request('/configuration-items/inventory' + (retired ? '?retired=true' : '')),
+    // CAR-06, CAR-07 : carte d'un CI (profondeur 1 à 5), carte de la CMDB filtrée.
+    map: (id, depth = 2) => request(`/configuration-items/${id}/map?depth=${depth}`),
+    cmdbMap: (filters = {}) => {
+      const q = new URLSearchParams(Object.entries(filters).filter(([, v]) => v !== '' && v != null))
+      return request('/configuration-items/map' + (q.toString() ? '?' + q : ''))
+    },
+    // CAR-15, CAR-17 : fiche de reconstruction et tests de restauration.
+    reconstruction: (id) => request(`/configuration-items/${id}/reconstruction`),
+    saveReconstruction: (id, dto) => request(`/configuration-items/${id}/reconstruction`, { method: 'PUT', body: JSON.stringify(dto) }),
+    addRestorationTest: (id, dto) => request(`/configuration-items/${id}/restoration-tests`, { method: 'POST', body: JSON.stringify(dto) }),
+    // CAR-14, CAR-17 : composants critiques, tests de restauration à refaire.
+    critical: () => request('/configuration-items/critical'),
+    restorationDue: () => request('/configuration-items/restoration-due')
   },
   // Découverte automatique (CFG-40 à CFG-47) : sas de staging, tâches de scan, coffre, fins de support.
   discovery: {
@@ -303,7 +342,14 @@ export const api = {
   services: {
     ...records('/services'),
     // CFG-18 : CI hors service qui dégradent le service.
-    degradation: id => request(`/services/${id}/degradation`)
+    degradation: id => request(`/services/${id}/degradation`),
+    // CAR-05, CAR-13 : carte d'un service et écarts de continuité.
+    map: id => request(`/services/${id}/map`),
+    // CAR-16, CAR-18 : ordre et durée de reconstruction ; export CSV.
+    reconstruction: id => request(`/services/${id}/reconstruction`),
+    reconstructionCsv: id => download(`/services/${id}/reconstruction?format=csv`),
+    // CAR-13, CAR-18 : continuité des services en service (page Résilience).
+    continuity: () => request('/services/continuity')
   },
   // ADM-50 : catégories d'incident et de problème (lecture par tous, tenue par les gestionnaires).
   categories: {
@@ -352,6 +398,9 @@ export const api = {
     // NIS-25 : état de la découverte du périmètre, figé à sa date ; le joindre de nouveau le remplace.
     addDiscoveryEvidence: (id, requirementId) =>
       request(`/assessments/${id}/responses/${requirementId}/discovery-evidence`, { method: 'POST' }),
+    // CAR-19 : état de la résilience du périmètre, figé à sa date.
+    addResilienceEvidence: (id, requirementId) =>
+      request(`/assessments/${id}/responses/${requirementId}/resilience-evidence`, { method: 'POST' }),
     removeEvidence: (id, evidenceId) => request(`/assessments/${id}/evidence/${evidenceId}`, { method: 'DELETE' }),
     compare: (id, otherId) => request(`/assessments/${id}/compare/${otherId}`),
     createImprovement: (id, code) =>

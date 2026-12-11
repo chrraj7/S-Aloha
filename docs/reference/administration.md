@@ -20,6 +20,7 @@
 | Administration | Périmètres | Admin | [PER-01 à PER-12](perimetres.md) | ✅ |
 | Administration | Index de recherche | Admin | [RAG-08](recherche.md) | ✅ |
 | Administration | Messagerie et stockage | Admin | ADM-60 à ADM-63 | ✅ |
+| Administration | Organisation (identité, heure) | Admin | [ORG-01 à ORG-18](organisation.md) | ✅ |
 | Administration | Fonctionnalités optionnelles (tri assisté des tickets, CMDB assistée, serveur MCP, modèle de langage) | Admin | [OPT-01 à OPT-28](fonctionnalites-optionnelles.md), [TRI-10, TRI-13](tri-assiste-des-tickets.md), [CMA-10, CMA-12](cmdb-assistee.md), [MCP-03](serveur-mcp.md) | ✅ activation, conteneurs, dépendances (OPT-01 à OPT-08), modèle de langage (OPT-20 à OPT-28), réglages du tri (TRI-10, TRI-13) ; 🔜 réglages de la CMDB assistée (CMA-10, CMA-12) et du serveur MCP (MCP-03) |
 | Paramétrage | Catégories (incidents, problèmes) | Manager, Admin | ADM-50 à ADM-53 | ✅ |
 
@@ -44,7 +45,7 @@
 | ID | Règle | Statut |
 |---|---|---|
 | ADM-30 | **Journal global** ([SOC-20](regles-metier.md#9-traçabilité-commentaires-administration)) : toutes pratiques, du plus récent au plus ancien, filtrable par auteur, type d'enregistrement (pratique), action, référence et période (30 derniers jours par défaut) ; pages de 100 lignes ; chaque ligne mène à la fiche | ✅ |
-| ADM-31 | **Export CSV** des lignes filtrées (séparateur « ; », BOM UTF-8, comme [REP-08](reporting.md)), 10 000 lignes au plus ; une valeur texte qui commence par `=`, `+`, `-`, `@`, une tabulation ou un retour chariot est précédée d'une apostrophe, pour que le tableur la lise comme du texte | ✅ |
+| ADM-31 | **Export CSV** des lignes filtrées (séparateur « ; », BOM UTF-8, comme [REP-08](reporting.md)), 10 000 lignes au plus ; une valeur texte qui commence par `=`, `+`, `-`, `@`, une tabulation ou un retour chariot est précédée d'une apostrophe, pour que le tableur la lise comme du texte ; la date est à l'heure de l'organisation, dont l'en-tête nomme le fuseau (« Date (Europe/Paris) », [ORG-13](organisation.md)) | ✅ |
 
 ## 5. Nettoyage des doublons
 
@@ -86,5 +87,7 @@ deux sont désactivés tant que l'Admin ne les a pas réglés.
 | `GET /api/admin/duplicates`, `POST /api/admin/duplicates/merge`, `POST /api/admin/duplicates/dismiss` | Admin | Doublons, fusion, « pas un doublon » (ADM-40 à ADM-42) |
 | `GET/PUT /api/admin/settings/mail`, `POST …/mail/test` (`to`) | Admin | SMTP, courriel d'essai (ADM-60, ADM-62, ADM-63) |
 | `GET/PUT /api/admin/settings/storage`, `POST …/storage/test` | Admin | Stockage S3, essai de dépôt (ADM-61 à ADM-63) |
+| `GET/PUT /api/admin/settings/organisation` | Admin | Identité (nom, nom court, message de connexion, contact du support) et heure (fuseau, calendrier ouvré par défaut, heure du résumé quotidien) ; un champ absent reste inchangé ([ORG-01 à ORG-18](organisation.md)) |
+| `PUT/DELETE /api/admin/settings/organisation/logo?theme=clair\|sombre` | Admin | Logos de l'organisation, PNG ou WebP vérifiés sur leur signature ([ORG-05](organisation.md)) |
 | `GET /api/admin/features`, `PUT /api/admin/features/{key}` | Admin | Fonctionnalités optionnelles : état, activation, coupure ([OPT-01 à OPT-03](fonctionnalites-optionnelles.md)) |
 | `GET /api/categories?practice=`, `POST`, `PUT /{id}`, `DELETE /{id}` | User (lecture), gestionnaire d'un périmètre ([PER-13](perimetres.md)) (écriture) | Catégories (ADM-50 à ADM-52) |

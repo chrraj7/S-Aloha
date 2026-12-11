@@ -28,10 +28,12 @@ public static class References
         where T : class, IHasReference
     {
         var set = db.Set<T>();
+        // ORG-12 : l'année des références est celle de l'organisation (SOC-01).
+        var year = Organisation.OrganisationClock.TodayIn(await Organisation.OrganisationClock.ZoneAsync(db), DateTime.UtcNow).Year;
         for (var attempt = 1; ; attempt++)
         {
             var entity = build();
-            entity.Reference = await NextAsync(set, code);
+            entity.Reference = await NextAsync(set, code, year);
             set.Add(entity);
             try
             {
@@ -49,9 +51,9 @@ public static class References
         }
     }
 
-    private static async Task<string> NextAsync<T>(DbSet<T> set, string code) where T : class, IHasReference
+    private static async Task<string> NextAsync<T>(DbSet<T> set, string code, int year) where T : class, IHasReference
     {
-        var prefix = $"{code}-{DateTime.UtcNow.Year}-";
+        var prefix = $"{code}-{year}-";
         // Numéro sur 4 chiffres complétés de zéros : l'ordre alphabétique est
         // l'ordre numérique jusqu'à 9999 enregistrements dans l'année.
         var last = await set.Where(x => x.Reference.StartsWith(prefix))

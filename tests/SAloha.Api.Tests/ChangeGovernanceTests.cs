@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace SAloha.Api.Tests;
 
 /// <summary>Changements, sortie du MVP : CAB (CHG-20), périodes de gel (CHG-25), modèles standard (CHG-26).</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class ChangeGovernanceTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

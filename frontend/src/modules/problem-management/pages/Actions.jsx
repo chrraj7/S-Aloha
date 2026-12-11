@@ -2,7 +2,7 @@ import React, { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, getUser } from '../../../api'
 import Notice from '../../../core/components/Notice'
-import { dateFr } from '../../../core/fields'
+import { calendarFr, todayIso } from '../../../core/fields'
 import StatusBadge from '../../../core/components/StatusBadge'
 
 /**
@@ -24,7 +24,7 @@ export default function Actions() {
   // En retard à partir du LENDEMAIN de l'échéance, comme côté API (M6) :
   // comparer des dates AAAA-MM-JJ, pas un instant à minuit UTC.
   const overdue = a => a.dueDate && !['Terminée', 'Annulée'].includes(a.status)
-    && a.dueDate.slice(0, 10) < new Date().toISOString().slice(0, 10)
+    && a.dueDate.slice(0, 10) < todayIso()
 
   return (
     <>
@@ -53,7 +53,7 @@ export default function Actions() {
               <td><Link to={'/problems/' + a.problem.id}>{a.problem.reference}</Link> — {a.problem.title}</td>
               <td><StatusBadge status={a.status} /></td>
               <td style={overdue(a) ? { color: 'var(--danger)', fontWeight: 700 } : {}}>
-                {dateFr(a.dueDate)}
+                {calendarFr(a.dueDate)}
                 {overdue(a) && <span className="badge t-bad" style={{ marginLeft: 6 }}>en retard</span>}
               </td>
               <td>{a.raci.map(r => (

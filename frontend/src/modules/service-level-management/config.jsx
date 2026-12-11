@@ -1,5 +1,5 @@
 import { api } from '../../api'
-import { titleField, descriptionField, ownerField, dateFr } from '../../core/fields'
+import { titleField, descriptionField, ownerField, calendarFr } from '../../core/fields'
 
 // Gestion des niveaux de service (ITIL) : fixer des cibles claires et
 // orientées métier, et évaluer la prestation au regard de ces cibles.
@@ -20,8 +20,12 @@ export const serviceConfig = {
     { key: 'workingDays', label: 'Jours ouvrés', placeholder: '1,2,3,4,5 (1 = lundi … 7 = dimanche) ; vide : tous' },
     { key: 'openingTime', label: 'Ouverture', type: 'time' },
     { key: 'closingTime', label: 'Fermeture', type: 'time' },
-    { key: 'timeZone', label: 'Fuseau horaire', placeholder: 'Europe/Paris, Indian/Antananarivo… (UTC par défaut)' },
+    // ORG-15 : sans fuseau, le service suit celui de l'organisation.
+    { key: 'timeZone', label: 'Fuseau horaire', placeholder: 'Europe/Paris, Indian/Antananarivo… (vide : celui de l’organisation)' },
     { key: 'holidays', label: 'Jours fériés', type: 'textarea', rows: 2, placeholder: 'AAAA-MM-JJ, un par ligne ou séparés par des espaces' },
+    // CAR-04 : cibles de continuité du service, comparées à celles de ses applications et données.
+    { key: 'rtoHours', label: 'RTO cible (heures)', type: 'number', hint: 'Durée maximale d’interruption admissible.' },
+    { key: 'rpoHours', label: 'RPO cible (heures)', type: 'number', hint: 'Perte de données admissible.' },
     ownerField('Responsable du service'),
     descriptionField('Description', 'Ce que le service apporte aux utilisateurs', 3),
   ],
@@ -31,6 +35,9 @@ export const serviceConfig = {
     { h: 'Responsable', v: r => r.ownerDisplayName || '—' },
   ],
   linkHint: 'CI qui supportent le service, demandes qui le concernent…',
+  // ORG-16 : le calendrier ouvré de l'organisation préremplit un nouveau service.
+  createDefaults: () => api.organisation.calendar()
+    .then(c => ({ workingDays: c.workingDays, openingTime: c.openingTime, closingTime: c.closingTime, holidays: c.holidays })),
 }
 
 const hours = (p) => ({ key: 'resolutionHours' + p, label: `Résolution ${p} (heures)`, type: 'number' })
@@ -67,7 +74,7 @@ export const agreementConfig = (services) => ({
     { h: 'Service', v: r => r.service?.title ?? '—' },
     { h: 'Client', v: r => r.customer || '—' },
     { h: 'Disponibilité', v: r => (r.availabilityTarget != null ? r.availabilityTarget + ' %' : '—') },
-    { h: 'Revue', v: r => dateFr(r.reviewDate) },
+    { h: 'Revue', v: r => calendarFr(r.reviewDate) },
   ],
   linkHint: 'Services et CI couverts par l\'accord…',
 })

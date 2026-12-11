@@ -1,14 +1,15 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { ColumnChart, HBars, Kpi, ReportHeading } from './charts'
-import { date, dateTime, fmt } from './exportCsv'
+import { date, dateTime, day, fmt, zoned } from './exportCsv'
+import { calendarFr, dateTimeFr } from '../../fields'
 
 const SOURCES = { IpSweep: 'Balayage IP', Snmp: 'SNMP', ActiveDirectory: 'Active Directory' }
 const SUPPORT_TONE = { 'Fin de support dépassée': 't-bad', 'Fin de support proche': 't-wait' }
 
 /** Onglet Configuration et inventaire (REP-50 à REP-53) : état de la CMDB à date, découverte de la période. */
 export default function ConfigurationTab({ data }) {
-  const { kpis, staging } = data
+  const { kpis, staging, resilience } = data
   return (
     <div className="report-body">
       <ReportHeading>CMDB</ReportHeading>
@@ -28,6 +29,23 @@ export default function ConfigurationTab({ data }) {
         <Kpi value={fmt(kpis.accuracy, 0)} suffix=" %" label="Exactitude de la CMDB" sub={`CI en service vérifiés depuis moins de 12 mois, sur ${kpis.accuracyMeasured ?? 0} en service`} />
         <Kpi value={kpis.orphans} label="CI sans propriétaire ni relation" />
       </div>
+
+      {/* CAR-20 : la résilience des périmètres gérés (gestionnaires). */}
+      {resilience && <>
+        <ReportHeading tone="teal">Résilience</ReportHeading>
+        <div className="kpi-row">
+          <Kpi value={fmt(resilience.mapped, 0)} suffix=" %" label="Services cartographiés"
+            sub={`Au moins un CI, sur ${resilience.services} service(s) en service`} />
+          <Kpi value={fmt(resilience.withTargets, 0)} suffix=" %" label="Services avec RTO et RPO cibles" />
+          <Kpi value={resilience.exceedingRto} label="Services dont la reconstruction dépasse le RTO"
+            alert={resilience.exceedingRto > 0 ? 'Alerte : continuité (NIS 2)' : null}
+            sub={<Link to="/configuration/resilience?tab=services">Continuité des services</Link>} />
+          <Kpi value={fmt(resilience.criticalComplete, 0)} suffix=" %" label="Composants critiques à fiche complète"
+            sub={<Link to="/configuration/resilience">{resilience.critical} composant(s) critique(s)</Link>} />
+          <Kpi value={fmt(resilience.testsUpToDate, 0)} suffix=" %" label="Tests de restauration à jour"
+            sub={`Test réussi depuis moins de 12 mois, sur ${resilience.components} CI cartographié(s)`} />
+        </div>
+      </>}
 
       {/* CFG-33 */}
       {(data.topIncidentCis ?? []).length > 0 && <HBars title="CI les plus impliqués dans les incidents de la période"
@@ -64,7 +82,7 @@ export default function ConfigurationTab({ data }) {
                 <tbody>{data.obsolete.map(o => (
                   <tr key={o.id}>
                     <td><Link to={'/configuration/' + o.id}>{o.reference}</Link> {o.title}</td><td>{o.ciType}</td>
-                    <td><span className={'badge ' + (SUPPORT_TONE[o.state] ?? 't-closed')}>{date(o.date)}</span></td>
+                    <td><span className={'badge ' + (SUPPORT_TONE[o.state] ?? 't-closed')}>{calendarFr(o.date)}</span></td>
                     <td className="small">{o.source}</td>
                   </tr>))}</tbody>
               </table>
@@ -82,7 +100,7 @@ export default function ConfigurationTab({ data }) {
                   <tbody>{staging.unknownAssets.map(a => (
                     <tr key={a.id}>
                       <td><Link to={'/configuration/staging/' + a.id}>{a.hostname ?? a.ipAddress}</Link>{a.hostname && <span className="muted small"> {a.ipAddress}</span>}</td>
-                      <td>{a.detectedType}</td><td className="small">{dateTime(a.firstSeenAt)}</td>
+                      <td>{a.detectedType}</td><td className="small">{dateTimeFr(a.firstSeenAt)}</td>
                     </tr>))}</tbody>
                 </table>
               </div>
@@ -103,17 +121,22 @@ export const configurationCsv = (d) => [
     ['Fin de support dépassée', d.kpis.supportPassed], ['Fin de support dans les 6 mois', d.kpis.supportNear],
     ['Exactitude de la CMDB (%)', d.kpis.accuracy ?? ''], ['CI en service mesurés', d.kpis.accuracyMeasured ?? ''], ['CI sans propriétaire ni relation', d.kpis.orphans ?? ''],
     ...(d.staging ? [['Actifs à rapprocher', d.staging.toReconcile], ['Actifs en conflit', d.staging.conflicts],
-      ['Actifs inconnus', d.staging.unknown]] : [])] },
+      ['Actifs inconnus', d.staging.unknown]] : []),
+    // CAR-20
+    ...(d.resilience ? [['Services en service (résilience)', d.resilience.services], ['Services cartographiés (%)', d.resilience.mapped ?? ''],
+      ['Services avec RTO et RPO cibles (%)', d.resilience.withTargets ?? ''], ['Services dont la reconstruction dépasse le RTO', d.resilience.exceedingRto],
+      ['Composants critiques', d.resilience.critical], ['Composants critiques à fiche complète (%)', d.resilience.criticalComplete ?? ''],
+      ['CI cartographiés', d.resilience.components], ['Tests de restauration à jour (%)', d.resilience.testsUpToDate ?? '']] : [])] },
   bars('CI par type', d.byType), bars('CI par environnement', d.byEnvironment), bars('CI par statut', d.byStatus),
   bars('Applications par criticité', d.byCriticality), bars('Support des actifs matériels', d.support),
   { title: 'CI les plus impliqués dans les incidents', header: ['Référence', 'CI', 'Type', 'Incidents'], rows: (d.topIncidentCis ?? []).map(c => [c.reference, c.title, c.ciType, c.incidents]) },
   { title: 'CI sans propriétaire ni relation', header: ['Référence', 'CI', 'Type', 'Statut'], rows: (d.orphanCis ?? []).map(c => [c.reference, c.title, c.ciType, c.status]) },
   { title: 'Actifs en fin de support', header: ['Référence', 'CI', 'Type', 'État', 'Date', 'Source'],
-    rows: d.obsolete.map(o => [o.reference, o.title, o.ciType, o.state, date(o.date), o.source]) },
+    rows: d.obsolete.map(o => [o.reference, o.title, o.ciType, o.state, day(o.date), o.source]) },
   ...(d.staging ? [
     { title: 'Découverte par jour', header: ['Jour', 'Nouveaux actifs', 'Rapprochés'],
       rows: d.staging.discovered.map(x => [date(x.date), x.discovered, x.reconciled]) },
-    { title: 'Actifs inconnus', header: ['Nom d’hôte', 'Adresse IP', 'Type', 'Sources', 'Détecté le'],
+    { title: 'Actifs inconnus', header: ['Nom d’hôte', 'Adresse IP', 'Type', 'Sources', zoned('Détecté le')],
       rows: d.staging.unknownAssets.map(a => [a.hostname, a.ipAddress, a.detectedType, a.sources, dateTime(a.firstSeenAt)]) },
   ] : []),
 ]

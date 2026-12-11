@@ -24,7 +24,7 @@ namespace SAloha.Api.Core.Pilotage;
 [ApiController]
 [Route("api/console")]
 [Authorize(Policy = "User")]
-public class ConsoleController(AppDbContext db, PerimeterAccess access) : ControllerBase
+public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.Api.Core.Organisation.OrganisationClock clock) : ControllerBase
 {
     /// <summary>
     /// Console adaptée au rôle : User = mon activité, Manager/Admin = pilotage du processus.
@@ -51,7 +51,8 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access) : Contro
         // L'échéance est une date (stockée à minuit UTC) : une action n'est en
         // retard qu'à partir du LENDEMAIN de son échéance, pas dès le matin
         // du jour même (M6, revue du 2026-10-06).
-        var today = DateTime.UtcNow.Date;
+        var today = clock.Today;   // ORG-12 : le jour de l'organisation (dates du calendrier, rangées à minuit UTC)
+        var startOfToday = clock.StartOfDayUtc(today);   // le même jour, pour comparer un instant (échéance d'une demande)
 
         // --- Bloc personnel (tous les rôles) ---
         var myProblems = await db.Problems.AsNoTracking()
@@ -89,7 +90,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access) : Contro
         myAssignments.AddRange(await Mine(db.Assessments, "assessment", meKey, groups, ["Validée"], all, seen));
 
         // PRJ-34 : projets hors tolérance (délai, coût, prévision de fin) ou à jalons en retard.
-        var todayDate = DateTime.UtcNow.Date;
+        var todayDate = clock.Today;
         var openProjects = await db.Projects.AsNoTracking()
             .Where(p => !Project.Done.Contains(p.Status) && (all || seen.Contains(p.PerimeterId))).ToListAsync();
         var projectIds = openProjects.Select(p => p.Id).ToList();
@@ -179,6 +180,16 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access) : Contro
                 ? groups.Contains(x.c.OwnerId.ToLower()) : x.c.OwnerId.ToLower() == meKey))
             .Select(x => x.Item).ToList();
 
+        // CAR-17 : CI de la carte d'un service En service sans test de restauration réussi depuis 12 mois — les miens
+        // (propriétaire), puis ceux des périmètres gérés.
+        var restorationDue = (await Modules.ServiceConfigurationManagement.Resilience.DueAsync(db, today))
+            .Where(c => all || seen.Contains(c.PerimeterId))
+            .Select(c => (c, Item: new Item("ci", c.Id, c.Reference, c.Title,
+                c.LastSuccess is { } last ? $"Dernier test réussi : {last:dd/MM/yyyy}" : "Jamais testé"))).ToList();
+        var myRestorationDue = restorationDue.Where(x => x.c.OwnerId != null && (x.c.OwnerType == "Group"
+                ? groups.Contains(x.c.OwnerId.ToLower()) : x.c.OwnerId.ToLower() == meKey))
+            .Select(x => x.Item).ToList();
+
         object? management = null;
         // ADR-0014 D4 : le pilotage revient à qui est gestionnaire d'au moins un périmètre.
         if (all || managed.Count > 0)
@@ -241,10 +252,13 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access) : Contro
                 .Select(a => new Item("article", a.Id, a.Reference, a.Title, "Archivage demandé")).ToListAsync());
 
             // REQ-30 : demandes en retard (le lendemain de l'échéance).
-            var overdueRequests = await db.ServiceRequests.AsNoTracking()
-                .Where(r => r.DueDate != null && r.DueDate < today && !ServiceRequest.Done.Contains(r.Status) && (all || managed.Contains(r.PerimeterId)))
-                .OrderBy(r => r.DueDate)
-                .Select(r => new Item("request", r.Id, r.Reference, r.Title, r.Status)).ToListAsync();
+            // Un jour saisi se compare à la date du jour, un instant calculé à minuit de l'organisation (ORG-11, ORG-12).
+            var latest = startOfToday > today ? startOfToday : today;
+            var overdueRequests = (await db.ServiceRequests.AsNoTracking()
+                    .Where(r => r.DueDate != null && r.DueDate < latest && !ServiceRequest.Done.Contains(r.Status) && (all || managed.Contains(r.PerimeterId)))
+                    .OrderBy(r => r.DueDate).ToListAsync())
+                .Where(r => r.IsOverdue(today, startOfToday))
+                .Select(r => new Item("request", r.Id, r.Reference, r.Title, r.Status)).ToList();
 
             // CHG-27 : modèles standard suspendus après un échec, à revoir (le changement en échec y mène).
             var suspended = await db.StandardChangeModels.AsNoTracking().Where(m => m.SuspendedAt != null && m.SuspendedByChangeId != null)
@@ -395,6 +409,8 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access) : Contro
                 ProjectAlerts = projectAlerts.Where(x => all || managed.Contains(x.Project.PerimeterId)).Select(AlertItem).ToList(),
                 // CFG-15 : CI à vérifier des périmètres gérés.
                 CisToVerify = toVerify.Where(x => all || managed.Contains(x.c.PerimeterId)).Select(x => x.Item).ToList(),
+                // CAR-17 : tests de restauration à refaire des périmètres gérés.
+                RestorationTestsDue = restorationDue.Where(x => all || managed.Contains(x.c.PerimeterId)).Select(x => x.Item).ToList(),
                 // INC-24 : incidents en risque ou hors délai des périmètres gérés.
                 SlaIncidents = slaOpen.Where(x => (all || managed.Contains(x.i.PerimeterId)) && !mySlaIds.Contains(x.i.Id))
                                    .Select(x => new Item("incident", x.i.Id, x.i.Reference, x.i.Title, x.State)).ToList()
@@ -406,7 +422,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access) : Contro
             Role = role, Username = me, MyProblems = myProblems, MyActions = myActions,
             MyAssignments = myAssignments, MySlaIncidents = mySla, MyProjectAlerts = myProjectAlerts,
             MyChangeFollowUps = myFollowUps, MyIncidentFollowUps = myHeldLong, MyUnhelpfulArticles = myUnhelpful, MyFollowUpChecks = myFollowUpChecks,
-            MyCisToVerify = myToVerify, Management = management
+            MyCisToVerify = myToVerify, MyRestorationTestsDue = myRestorationDue, Management = management
         };
         return limit is > 0 ? Ok(Capped(body, Math.Min(limit.Value, 50))) : Ok(body);
     }

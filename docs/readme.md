@@ -22,6 +22,9 @@ Ce qui est vrai en permanence, mis à jour avec le code.
 | 🔎 | [Recherche](reference/recherche.md) | Comprendre la recherche hybride : contenu indexé, cas similaires, service d'embeddings |
 | 🎛️ | [Fonctionnalités optionnelles](reference/fonctionnalites-optionnelles.md) | Activer ou couper le [tri assisté des tickets](reference/tri-assiste-des-tickets.md), la [CMDB assistée](reference/cmdb-assistee.md) et le [serveur MCP](reference/serveur-mcp.md), exécutés hors de l'API ; régler le modèle de langage |
 | 🛰️ | [Agent d'inventaire](reference/agent-d-inventaire.md) | Installer l'agent sur les postes, comprendre son architecture, ses flux, ce qu'il collecte et sa sécurité |
+| 🏢 | [Organisation](reference/organisation.md) | Nom, logo, message, contact du support et fuseau de l'organisation, réglés par l'Admin, en co-marquage avec S-Aloha |
+| 🕸️ | [Cartographie et résilience](reference/cartographie-et-resilience.md) | Dessiner la CMDB en trois tiers, du métier à l'infrastructure ; composants critiques, ordre et durée de reconstruction, preuve NIS 2 (à venir, F19) |
+| ✍️ | [Rédaction assistée](reference/redaction-assistee.md) | Brouillons d'article de connaissance et de revue d'incident majeur, préparés à la demande, aux faits vérifiés (en cours, F17 : reste le calibrage) |
 | 🧭 | [Périmètres](reference/perimetres.md) | Droits scopés par direction, site ou entité (droits, visibilité, écran d'administration) |
 | 🛠️ | [Administration et référentiels](reference/administration.md) | Utilisateurs et rôles, santé, journal d'audit global, doublons, catégories (ADM) |
 | 🛡️ | [Sécurité](reference/securite.md) | Préparer une mise en production |
@@ -52,12 +55,6 @@ Le cycle : un constat daté part en **archives** ; ce qu'il révèle de durable 
 | un changement notable pour qui installe | une note dans [`changelog.d/`](../changelog.d/readme.md) |
 | une décision actée et structurante | un ADR dans [`decisions/`](decisions/readme.md) |
 | un fait durable sur le fonctionnement | le document de référence concerné, **dans le même commit que le code** ([ADR-0002](decisions/adr-0002-documentation-dans-le-depot.md)) |
-
-## Wiki
-
-Le [wiki du projet](https://github.com/chrraj7/S-Aloha/wiki) est généré depuis ce
-dossier par `scripts/sync-wiki.py` : on le lit, on ne l'édite pas
-([protocole § 6](protocole-documentation.md#6-publier-le-wiki)).
 
 ## Licence
 

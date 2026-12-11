@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>Incidents et problèmes, lot 2 : INC-04, INC-05, INC-10, INC-15, INC-17, PRB-07, PRB-20, PRB-22.</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class IncidentProblemLot2Tests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

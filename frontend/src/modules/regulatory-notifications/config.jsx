@@ -1,6 +1,6 @@
 import React from 'react'
 import { api } from '../../api'
-import { titleField, ownerField, dateTimeFr } from '../../core/fields'
+import { titleField, ownerField, dateTimeFr, toZonedInput } from '../../core/fields'
 
 const YES_NO = [{ value: 'true', label: 'Oui' }, { value: 'false', label: 'Non' }]
 
@@ -9,7 +9,6 @@ export const SENT = { 'Alerte précoce envoyée': 'earlyWarningSentAt', 'Notific
 const EARLY = ['Alerte précoce envoyée']
 const NOTIFIED = ['Notification envoyée']
 const pad = n => String(n).padStart(2, '0')
-const nowLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}` }
 
 /** Temps restant ou dépassé, en mots : « 21 h 14 », « 2 j 5 h », « 35 min ». */
 export const remaining = ms => {
@@ -104,7 +103,8 @@ export const declarationConfig = {
   // Constat 66 : un envoi ne demande que sa date, proposée à maintenant ; la boîte montre le contenu
   // qui sera figé et ce qui manque encore (rubriques exigées par l'envoi).
   stepFields: to => (SENT[to] ? [SENT[to]] : undefined),
-  stepDefaults: to => (SENT[to] ? { [SENT[to]]: nowLocal() } : undefined),
+  // ORG-14 : l'heure de l'envoi, à l'heure de l'organisation.
+  stepDefaults: to => (SENT[to] ? { [SENT[to]]: toZonedInput(new Date()) } : undefined),
   stepPreview: (to, form) => (SENT[to] ? <FrozenPreview form={form} /> : null),
   help: 'NIS 2 : alerte précoce sous 24 h, notification sous 72 h, rapport final un mois après la notification. RGPD : notification sous 72 h, motifs du retard au-delà. Chaque envoi se fait sur le portail de l’autorité ; S-Aloha en garde la date et le contenu envoyé.',
   linkHint: 'Problème (cause racine du rapport final), changements correctifs, évaluation NIS 2…',

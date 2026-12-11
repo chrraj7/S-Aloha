@@ -43,6 +43,9 @@ builder.Services.AddHostedService<SAloha.Api.Core.Features.FeatureEventsRetentio
 builder.Services.AddHostedService<SAloha.Api.Core.Features.ProposalsRetention>();
 builder.Services.AddScoped<SAloha.Api.Core.Administration.Duplicates>();
 builder.Services.AddSingleton<CredentialVault>();
+// ORG-10, ORG-12 : l'heure de l'organisation ; l'instant présent est remplaçable dans les tests.
+builder.Services.AddSingleton<SAloha.Api.Core.Organisation.UtcClock>();
+builder.Services.AddSingleton<SAloha.Api.Core.Organisation.OrganisationClock>();
 builder.Services.AddScoped<SAloha.Api.Core.Platform.MailSender>();
 builder.Services.AddScoped<SAloha.Api.Core.Notifications.MailDispatch>();
 builder.Services.AddScoped<SAloha.Api.Core.Platform.ObjectStorage>();
@@ -78,6 +81,7 @@ builder.Services.AddSingleton<LdapService>();
 builder.Services.AddSingleton<IUserDirectory>(sp => sp.GetRequiredService<LdapService>());
 builder.Services.AddSingleton<IAuthenticator>(sp => sp.GetRequiredService<LdapService>());
 builder.Services.AddSingleton<IDirectoryRoster>(sp => sp.GetRequiredService<LdapService>());
+builder.Services.AddSingleton<IAccountDirectory>(sp => sp.GetRequiredService<LdapService>());
 builder.Services.AddHostedService<SAloha.Api.Core.Administration.LastLoginRetention>();
 builder.Services.AddSingleton<TokenService>();
 

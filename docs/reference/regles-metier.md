@@ -78,7 +78,12 @@ Chaque rôle dispose de sa propre console (page d'accueil « Ma console »), **o
 
 En tête de console, des **tuiles de synthèse** comptent les éléments de chaque groupe à
 traiter (Urgent, Décisions, Relances, Mon travail ; les deux du milieu pour Manager et
-Admin) et mènent au groupe ; une tuile à zéro s'efface. Sans rien à traiter : « Tout est à jour ».
+Admin) et mènent au groupe, dont l'adresse garde l'ancre ; une tuile à zéro s'efface et n'est plus
+un lien (son groupe n'est pas affiché), son chiffre restant lisible. La légende d'Urgent dit ce que le
+rôle y trouve : retards, pannes et incidents majeurs pour Manager et Admin, ses retards et ses SLA
+en risque pour l'Utilisateur. Le sas de
+staging y compte pour ses actifs à traiter (une décision par actif). Sans rien à traiter :
+« Tout est à jour ».
 
 La console d'un **Admin** est celle d'un Manager, avec le même contenu : une console
 d'administration propre reste à définir (A1, § 9).
@@ -255,7 +260,7 @@ action et gestionnaire) ne s'affiche et ne se compte qu'une fois.
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
 | SOC-21 | Chaque événement listé au § 6 des documents de pratique notifie ses destinataires (responsable, groupe, demandeur, gestionnaires) dans l'application ; toute affectation notifie le nouveau responsable | ✅ (événements déclenchés par une action ; événements datés relevés par une tâche périodique : SLA en risque ou dépassé, P1 ouvert, J-1 d'un changement, action en retard, revues échues, SLA expirant) | |
-| SOC-22 | Envoi par **courriel** des mêmes notifications, configurable par utilisateur (aucun, immédiat, résumé quotidien) | ✅ (page « Mes préférences » : choix et adresse de réception ; envoi au relevé périodique, par le SMTP de la console (ADM-60) : « immédiat » à chaque relevé (15 minutes par défaut), « résumé quotidien » une fois par 24 h ; mêmes notifications que la cloche, une par événement, 24 h au plus en arrière, 50 par courriel, lien vers la fiche si l'adresse de l'interface est réglée ; rôle et groupes du compte relevés au choix puis à chaque connexion ; SMTP non activé : rien ne part ; envoi en échec réessayé au relevé suivant) | 3 |
+| SOC-22 | Envoi par **courriel** des mêmes notifications, configurable par utilisateur (aucun, immédiat, résumé quotidien) | ✅ (page « Mes préférences » : choix et adresse de réception ; envoi au relevé périodique, par le SMTP de la console (ADM-60) : « immédiat » à chaque relevé (15 minutes par défaut), « résumé quotidien » une fois par jour à l'heure réglée par l'Admin ([ORG-18](organisation.md)) ; objet « <nom court de l'organisation> : … » (« S-Aloha : … » sans réglage), heures dans le fuseau de l'organisation, pied qui nomme S-Aloha et le support ([ORG-03, ORG-06, ORG-13](organisation.md)) ; mêmes notifications que la cloche, une par événement, 24 h au plus en arrière, 50 par courriel, lien vers la fiche si l'adresse de l'interface est réglée ; rôle et groupes du compte relevés au choix puis à chaque connexion ; SMTP non activé : rien ne part ; envoi en échec réessayé au relevé suivant) | 3 |
 | SOC-23 | Une notification porte la référence, le titre, l'événement et un lien vers la fiche ; jamais de donnée au-delà de ce que le destinataire peut consulter (filtrée par ses périmètres à la lecture) ; quand l'enregistrement change de périmètre ([PER-07](perimetres.md)), ses notifications le suivent | ✅ | |
 
 ## 9. Traçabilité, commentaires, administration

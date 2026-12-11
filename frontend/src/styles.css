@@ -187,7 +187,9 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 .sidebar { width: 280px; flex-shrink: 0; transition: width .2s ease; }
 .shell.rail .sidebar { width: 64px; }
 .content { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
-.main { flex: 1; overflow-y: auto; padding: 40px; }
+/* Constat C9 : `.main` est le cadre des éléments positionnés de la page (`.sr-only` compris) ;
+   sans lui, ils s'accrochent à la racine et font défiler tout le document. */
+.main { position: relative; flex: 1; overflow-y: auto; padding: 40px; }
 .main-inner { max-width: 1280px; margin: 0 auto; animation: fade-in .2s ease-out both; }
 
 .sidebar-inner {
@@ -560,9 +562,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .c-tile-n { font-family: var(--font-display); font-size: 40px; line-height: 1; font-weight: 500; letter-spacing: -0.03em; color: var(--tone); font-variant-numeric: tabular-nums; }
 .c-tile-l { margin-top: 12px; font-family: var(--font-display); font-size: var(--fs-md); font-weight: 500; }
 .c-tile-c { margin-top: 2px; font-size: var(--fs-sm); color: var(--text-secondary); }
-.c-tile.is-zero { pointer-events: none; }
+/* Constat C4 : une tuile à zéro est un résumé, pas un lien : ni ombre ni survol, chiffre lisible (≥ 4,5:1). */
+.c-tile.is-zero, .c-tile.is-zero:hover { box-shadow: none; transform: none; border-color: var(--border-default); }
 .c-tile.is-zero::before { background: var(--border-default); }
-.c-tile.is-zero .c-tile-n { color: var(--text-disabled); }
+.c-tile.is-zero .c-tile-n { color: var(--text-tertiary); }
 .tone-red { --tone: var(--accent-red); }
 .tone-blue { --tone: var(--accent-blue); }
 .tone-amber { --tone: var(--accent-amber); }
@@ -598,8 +601,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .c-list h3::before { content: ''; width: 8px; height: 8px; flex-shrink: 0; transform: rotate(45deg); background: var(--tone, var(--accent-blue)); }
 .c-count {
   min-width: 24px; padding: 0 7px; border-radius: var(--radius-xs); font-family: var(--font-sans); font-size: 12px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums;
-  color: var(--tone); background: color-mix(in srgb, var(--tone) 16%, transparent);
+  color: var(--tone); background: color-mix(in srgb, var(--tone) 8%, transparent);
 }
+/* Constat C10 : teinte de 8 % en clair (4,6:1 au moins sur fond blanc), 16 % en sombre comme avant. */
+.dark .c-count { background: color-mix(in srgb, var(--tone) 16%, transparent); }
 .c-list.tone-neutral .c-count { color: var(--text-secondary); background: var(--bg-surface-hover); }
 .c-list > header p { margin-top: 4px; font-size: var(--fs-sm); color: var(--text-secondary); }
 .c-list ul { list-style: none; border-top: 1px solid var(--border-subtle); }
@@ -1355,3 +1360,42 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 .fish-cat, .fish-cat li, .board-col, .board-card, .part-form, .dup-side, .comments li, .pick-list li,
 .pm-cell, .raci-results, .chart-tip, .why-root, .markdown pre, .score-meter .bar-track, .progress .bar-track { border-radius: var(--radius-sm); }
 .tab-badge, .soon-badge, .markdown code, .fta-gate, .swatch { border-radius: var(--radius-xs); }
+
+/* ---- Organisation (ADR-0029) : co-marquage ---- */
+/* ORG-05 : logo de l'organisation, à sa taille, sans déformation ; la version du thème actif seulement. */
+.org-logo { display: block; width: auto; object-fit: contain; }
+.org-logo.for-dark { display: none; }
+.dark .org-logo.for-dark { display: block; }
+.dark .org-logo.for-light { display: none; }
+.rail-brand .org-logo, .brand-mark .org-logo { max-width: 100% !important; }
+.panel-brand-logo { margin-bottom: 10px; }
+.panel-brand .brand-name { line-height: 1.2; overflow-wrap: anywhere; }
+.login-org { display: flex; flex-direction: column; gap: 12px; }
+.login-org-head { display: flex; align-items: center; gap: 12px; }
+.login-org-name { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+.login-org-message { white-space: pre-line; font-size: var(--fs-sm); color: var(--text-secondary); padding-left: 12px; border-left: 2px solid var(--border-default); }
+.support-contact a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+/* Aperçu d'Administration › Organisation : un fond fixe, quel que soit le thème de la page. */
+.org-preview { border-radius: var(--radius-md); padding: 16px; border: 1px solid var(--border-default); }
+.org-preview.nav { background: #0a1428; color: #e6ebf5; }
+.org-preview.light { background: #ffffff; color: #0b1220; }
+.org-preview.light .muted, .org-preview.light .login-org-message { color: #4a5568; }
+.org-preview.dark-bg { background: #111a2b; color: #e6ebf5; }
+.org-preview.dark-bg .muted, .org-preview.dark-bg .login-org-message { color: #a9b4c8; }
+.org-preview .panel-brand { padding: 0; }
+.org-previews { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 12px 0 16px; }
+.org-previews figcaption { margin-top: 6px; font-size: var(--fs-xs); color: var(--text-secondary); }
+@media (max-width: 900px) { .org-previews { grid-template-columns: 1fr; } }
+
+/* RED-09 : relecture d'un brouillon de la rédaction assistée, côte à côte, dans un cadre à la hauteur de l'écran ;
+   les sources et le brouillon défilent chacun dans le sien. Sur un écran étroit, l'un sous l'autre. */
+.draft-review { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.draft-panes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; height: min(70vh, calc(100vh - 220px)); min-height: 320px; }
+.draft-pane { overflow: auto; border: 1px solid var(--border-default); border-radius: 8px; padding: 10px 12px; }
+.draft-pane h4 { margin: 0 0 8px; }
+.draft-pane h5 { margin: 12px 0 4px; font-size: 13px; }
+.draft-pane textarea { width: 100%; }
+@media (max-width: 1100px) {
+  .draft-panes { grid-template-columns: 1fr; height: auto; }
+  .draft-pane { max-height: 60vh; }
+}

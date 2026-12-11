@@ -7,17 +7,17 @@
 La plateforme ITIL libre qui **aide à trier les tickets**, **à tenir la CMDB à jour**<br/>
 et **s'ouvre à vos assistants**, et montre à chacun **ce qui requiert son intervention, maintenant**.
 
-**Tri assisté des tickets** · **CMDB assistée** · **Serveur MCP** · **10 pratiques ITIL** reliées entre elles · **NIS 2** intégré · **on-prem** et libre
+**Tri assisté des tickets** · **CMDB assistée** · **Serveur MCP** · **Cartographie et résilience** · **10 pratiques ITIL** reliées entre elles · **NIS 2** intégré · **on-prem** et libre
 
 [![CI](https://github.com/chrraj7/S-Aloha/actions/workflows/ci.yml/badge.svg)](https://github.com/chrraj7/S-Aloha/actions/workflows/ci.yml)
-![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
+![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 [![Licence AGPLv3](https://img.shields.io/badge/Licence-AGPLv3-A42E2B)](LICENSE)
 [![Étoiles](https://img.shields.io/github/stars/chrraj7/S-Aloha?style=flat&logo=github&label=%C3%A9toiles)](https://github.com/chrraj7/S-Aloha/stargazers)
 
-[Fonctionnalités assistées](#-fonctionnalités-assistées) · [Fonctionnalités](#fonctionnalités) · [Mobile](#-application-mobile) · [Aperçu](#aperçu) · [Essayer](#essayer-en-5-minutes) · [Feuille de route](#feuille-de-route) · [Contribuer](#contribuer-et-soutenir) · [English](#english)
+[Fonctionnalités assistées](#-fonctionnalités-assistées) · [Cartographie et résilience](#-cartographie-et-résilience-pilier-nis-2) · [Fonctionnalités](#fonctionnalités) · [Mobile](#-application-mobile) · [Aperçu](#aperçu) · [Essayer](#essayer-en-5-minutes) · [Feuille de route](#feuille-de-route) · [Contribuer](#contribuer-et-soutenir) · [English](#english)
 
 <br/>
 
@@ -86,8 +86,9 @@ site ou entité.
 - Les **DSI** — PME, ETI, collectivités, établissements publics — qui veulent des
   pratiques ITIL sans outil propriétaire, et une aide concrète pour trier les tickets
   et tenir la CMDB.
-- Les **entités soumises à NIS 2**, qui évaluent leur conformité et suivent leurs écarts au
-  même endroit que leurs incidents et leurs changements.
+- Les **entités soumises à NIS 2**, qui évaluent leur conformité, cartographient leur SI et
+  préparent la reconstruction de leurs services au même endroit que leurs incidents et leurs
+  changements.
 - Les **équipes support et exploitation**, les **gestionnaires de processus** et les
   **chefs de projet** de la DSI : un rôle applicatif chacun, tiré des groupes AD.
 
@@ -114,6 +115,27 @@ règle par règle, avec ce qu'elle demande pour tourner
   interrogent S-Aloha en **lecture seule** (recherche, fiches, cas similaires, « Mon
   travail », impact d'un CI, suggestions du tri), avec les droits de chacun, par des jetons
   personnels révocables ; rien ne s'y écrit.
+
+## 🧭 Cartographie et résilience, pilier NIS 2
+
+La CMDB ne se lit plus seulement comme un inventaire : elle se **dessine**, du métier à
+l'infrastructure, et prépare la **reconstruction** des services après un incident majeur ou
+une cyberattaque. Tout se calcule à partir de la CMDB, sans modèle de langage
+([cartographie et résilience](docs/reference/cartographie-et-resilience.md)).
+
+- **Carte en trois tiers** — Tier 2 Métier (les services), Tier 1 Applications et données,
+  Tier 0 Infrastructure et composants techniques : la carte d'un service, d'un CI ou de toute
+  la CMDB, dans les périmètres de chacun ; une panne simulée montre ce qu'elle touche, jusqu'aux
+  services.
+- **Continuité** — RTO et RPO cibles des services, écarts signalés (une application plus lente
+  à rétablir que son service, des données au RPO trop long), composants critiques classés.
+- **Reconstruction** — une fiche par composant (durée, site de secours, procédure,
+  automatisation), l'ordre de reconstruction d'un service en vagues et sa durée estimée par le
+  chemin critique, comparée à son RTO ; tests de restauration suivis et relancés au bout de
+  12 mois.
+- **Preuve NIS 2** — l'état de la résilience, calculé et figé à sa date, se joint aux
+  exigences de cartographie, de continuité et reprise d'activité, d'exercices et de tests ;
+  indicateurs au reporting, carte lisible depuis le serveur MCP.
 
 ## Fonctionnalités
 
@@ -172,8 +194,8 @@ règle par règle, avec ce qu'elle demande pour tourner
 
 - **[Conformité NIS 2](docs/reference/processus/conformite-nis2.md)** — évaluation au
   Référentiel Cyber France de l'ANSSI : questionnaire noté, scores et maturité, écarts reliés
-  à des actions d'amélioration, preuves liées aux enregistrements et état de la découverte
-  joint en preuve, comparaison entre deux évaluations, export CSV pour l'auditeur, revue
+  à des actions d'amélioration, preuves liées aux enregistrements, états de la découverte et
+  de la résilience joints en preuve, comparaison entre deux évaluations, export CSV pour l'auditeur, revue
   annuelle ; référentiel configurable (structure importée en CSV ou XLSX, niveaux par
   exigence, maturité par niveaux).
 - **[Déclarations réglementaires](docs/reference/processus/declarations-reglementaires.md)** —
@@ -188,6 +210,10 @@ règle par règle, avec ce qu'elle demande pour tourner
   l'annuaire avec leur dernière connexion, santé de la plateforme, journal d'audit global
   et export, nettoyage des doublons ; catégories d'incident et de problème tenues par les
   gestionnaires.
+- **[Organisation](docs/reference/organisation.md)** — nom, logo, message de connexion et
+  contact du support réglés par l'Admin, en co-marquage avec S-Aloha ; un **fuseau de
+  référence** pour toutes les heures affichées et saisies, « aujourd'hui », les retards, le
+  reporting, les SLA et le résumé quotidien, pour une équipe répartie sur plusieurs fuseaux.
 
 ## 📱 Application mobile
 
@@ -209,6 +235,10 @@ ligne sont à [sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/bl
   <tr>
     <td><img src="docs/screenshots/28-cmdb-assistee.png" alt="CMDB assistée" /><br/><b>CMDB assistée</b> — noms remis à la convention, types corrigés : un gestionnaire décide chaque proposition</td>
     <td><img src="docs/screenshots/29-serveur-mcp-jetons.png" alt="Jetons d'accès du serveur MCP" /><br/><b>Serveur MCP</b> — un jeton personnel et l'adresse à donner à son assistant, en lecture seule</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/31-cartographie-service.png" alt="Carte d'un service en trois tiers" /><br/><b>Cartographie</b> — un service en trois tiers, la panne de sa baie de stockage simulée, les écarts de continuité au-dessus</td>
+    <td><img src="docs/screenshots/32-plan-de-reconstruction.png" alt="Plan de reconstruction d'un service" /><br/><b>Plan de reconstruction</b> — les vagues, la durée estimée par le chemin critique, comparée au RTO cible</td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/09-incidents.png" alt="Registre des incidents" /><br/><b>Registre des incidents</b> — priorité, service, état du SLA</td>
@@ -259,7 +289,8 @@ ligne sont à [sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/bl
 ## Essayer en 5 minutes
 
 Pas besoin d'Active Directory : le **mode démonstration** démarre son propre annuaire et
-charge des données d'exemple fictives. Seul Docker est requis. Le **tri assisté des
+charge des données d'exemple fictives, cartographie et résilience, auto-évaluation NIS 2 et
+déclaration réglementaire comprises. Seul Docker est requis. Le **tri assisté des
 tickets** y est activé, avec des incidents qui forment une panne probable ; la CMDB assistée,
 qui demande un modèle de langage, et le serveur MCP y restent coupés, prêts à être activés
 par l'Admin.
@@ -295,8 +326,16 @@ appartenir à l'un des groupes `GRP-SALOHA-ADMINS`, `GRP-SALOHA-MANAGERS` ou
 ## Feuille de route
 
 Toutes les règles spécifiées sont faites, chacune avec ses scénarios d'acceptation
-([pratiques ITIL](docs/reference/processus/readme.md)). Le prochain chantier :
+([pratiques ITIL](docs/reference/processus/readme.md)), sauf le calibrage de la rédaction
+assistée, en cours. Les prochains chantiers :
 
+- ✍️ **[Rédaction assistée](docs/reference/redaction-assistee.md)** : à la demande, le brouillon
+  d'un article de connaissance tiré d'un incident résolu ou de la revue d'un incident majeur ;
+  ses faits sont vérifiés par calcul, et une personne le relit, le décide et en reste l'auteur.
+  L'API, le conteneur, l'interface et la mesure sont faits ; reste le calibrage sur un modèle du
+  SI, avant de l'activer.
+- 🧭 **Suite de la cartographie et résilience** : le suivi des exercices de reprise et de crise,
+  puis le pilotage de la capacité de reconstruction de l'organisation.
 - 📱 **[Application mobile](https://github.com/chrraj7/S-Aloha-mobile)** : traiter les incidents en mobilité, notifications push,
   mode hors ligne.
 
@@ -309,7 +348,7 @@ pour tous ([Soutenir S-Aloha](docs/soutenir.md)).
 | | |
 |---|---|
 | **Frontend** | React 19 + Vite, CSS natif à jetons, servi par nginx |
-| **API** | ASP.NET Core 10 (LTS) + Entity Framework Core, Swagger sur `/swagger` |
+| **API** | ASP.NET Core 11 + Entity Framework Core, Swagger sur `/swagger` |
 | **Données** | PostgreSQL 16 ; migrations EF appliquées au démarrage |
 | **Recherche** | Plein texte PostgreSQL + embeddings `bge-m3` dans un service séparé, facultatif |
 | **Fonctionnalités assistées** | Conteneur `features` hors de l'API (tri assisté, CMDB assistée), conteneur `mcp` ; modèle de langage au format `/v1/chat/completions`, dans le SI ou hébergé |
@@ -375,7 +414,7 @@ S-Aloha est un projet ouvert : code, documentation, retours d'usage, tout compte
 helps IT teams **triage tickets**, **keep their CMDB accurate** and **query it from their
 own assistants**, and lands each user on an action-oriented console showing what needs
 their attention, ranked by severity. **Assisted ticket triage, assisted CMDB, MCP server,
-10 linked ITIL practices, NIS 2 built in.**
+service mapping and resilience, 10 linked ITIL practices, NIS 2 built in.**
 
 - **Assisted features** (switched on or off by the administrator, run outside the API in
   a separate container; they only propose, a person decides; assisted triage is on in the
@@ -387,6 +426,13 @@ their attention, ranked by severity. **Assisted ticket triage, assisted CMDB, MC
   decided by a manager, with pseudonymised data); a read-only **MCP server** so that
   users' assistants can search tickets, knowledge and CI impact with each user's own
   permissions, through revocable personal tokens.
+- **Service mapping and resilience**, the NIS 2 pillar: the CMDB drawn in three tiers
+  (business services, applications and data, infrastructure and technical components) for a
+  service, a CI or the whole CMDB; a simulated failure shows what it reaches; RTO and RPO
+  targets per service with gaps flagged, critical components ranked; a rebuild sheet per
+  component, a service's rebuild order in waves and its estimated duration along the critical
+  path, compared with its RTO; restoration tests tracked; a frozen resilience snapshot joined as
+  NIS 2 evidence. All computed from the CMDB, with no language model.
 
 - **User support**: incidents (P1–P4, major incidents, response and resolution targets in
   service hours, SLA-at-risk warnings), service requests (catalogue, pre-approved
@@ -406,13 +452,15 @@ their attention, ranked by severity. **Assisted ticket triage, assisted CMDB, MC
   (health score, MTTR/MTTD, FCR, SLA, CSV/PDF exports) and project management (Scrum,
   Kanban, V-model, PRINCE2 or hybrid).
 - **Security and compliance**: **NIS 2** self-assessment against the French ANSSI
-  framework (scores, gaps, evidence including a frozen discovery snapshot, comparison, auditor
+  framework (scores, gaps, evidence including frozen discovery and resilience snapshots, comparison, auditor
   export, configurable framework imported from CSV or XLSX), regulatory notifications of
   security incidents (NIS 2 early warning, notification and final report; GDPR 72 h) with legal
   deadlines and reminders, perimeter-scoped
   permissions (department, site, entity), full audit trail; an administration console
   (users and roles from the directory, platform health, global audit log, duplicate
-  clean-up) and manager-maintained incident and problem categories.
+  clean-up) and manager-maintained incident and problem categories; the organisation's name,
+  logo, sign-in message and support contact shown alongside S-Aloha, and one reference time
+  zone for every time displayed or entered and every day computed.
 - **On every record**: comments (public or work notes), history, in-app notifications,
   links between records, hybrid search (keywords + semantic, local `bge-m3` model).
 - **Navigation**: five workspaces instead of one long menu, a "Go to" palette (Ctrl K) that
@@ -423,8 +471,10 @@ their attention, ranked by severity. **Assisted ticket triage, assisted CMDB, MC
   TypeScript, AGPLv3) in its own repository: Active Directory sign-in, session kept in the
   device's secure storage, recent incidents read-only; incident handling, push notifications
   and offline mode are on its roadmap.
-- **Roadmap**: the mobile app; every specified rule is implemented.
-- **Stack**: ASP.NET Core 10 (LTS), EF Core, PostgreSQL 16, React 19 + Vite, Docker Compose.
+- **Roadmap**: assisted drafting (on-demand drafts of a knowledge article or a major-incident
+  review, facts checked against the sources, a person reviews and decides), recovery exercise
+  tracking and the organisation's rebuild-capability steering, then the mobile app; every specified rule is implemented except those of assisted drafting.
+- **Stack**: ASP.NET Core 11, EF Core, PostgreSQL 16, React 19 + Vite, Docker Compose.
 - **Try it**: `docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d`,
   then sign in at http://localhost as `demo.admin` / `Demo-Admin-2026` (a demo directory
   is started for you).
