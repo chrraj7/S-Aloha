@@ -67,6 +67,41 @@ public class DraftingCalibrationTests(ITestOutputHelper output)
 
     private static IEnumerable<string> Facts(JsonElement e) => e.GetProperty("faits").EnumerateArray().Select(f => f.GetString()!);
 
+    /// <summary>
+    /// Le texte où chercher les faits attendus. Le brouillon d'un article est un objet JSON, dont les accents et les
+    /// apostrophes sont échappés (« \u00E9 ») : cherché tel quel, tout fait accentué comptait absent (mesure du
+    /// 2026-12-11 : 23 % au lieu de la part réelle). Ses chaînes sont décodées ; la revue, en texte, reste telle quelle.
+    /// </summary>
+    internal static string Readable(string after)
+    {
+        if (!after.TrimStart().StartsWith('{')) return after;
+        try
+        {
+            var parts = new List<string>();
+            void Walk(JsonElement e)
+            {
+                if (e.ValueKind == JsonValueKind.String) parts.Add(e.GetString()!);
+                else if (e.ValueKind == JsonValueKind.Object) foreach (var p in e.EnumerateObject()) Walk(p.Value);
+                else if (e.ValueKind == JsonValueKind.Array) foreach (var i in e.EnumerateArray()) Walk(i);
+            }
+            Walk(JsonDocument.Parse(after).RootElement);
+            return string.Join("\n\n", parts);
+        }
+        catch (JsonException) { return after; }
+    }
+
+    [Fact]
+    public void RED_12_la_mesure_lit_un_brouillon_d_article_decode()
+    {
+        var after = JsonSerializer.Serialize(new { title = "Spouleur bloqué", content = "Redémarrer le service d'impression.", keywords = new[] { "file d'attente" } });
+        Assert.DoesNotContain("Spouleur bloqué", after);   // échappé : « Spouleur bloqu\u00E9 »
+        var text = Readable(after);
+        Assert.Contains("Spouleur bloqué", text);
+        Assert.Contains("service d'impression", text);
+        Assert.Contains("file d'attente", text);
+        Assert.Equal("### Chronologie, texte simple", Readable("### Chronologie, texte simple"));
+    }
+
     [Fact]
     public void RED_12_le_jeu_compte_30_incidents_et_6_majeurs_dont_chaque_fait_attendu_figure_dans_les_sources()
     {
@@ -191,7 +226,7 @@ public class DraftingCalibrationTests(ITestOutputHelper output)
                 var proposal = api.Proposals.FirstOrDefault(p => p.GetProperty("requestId").GetInt32() == request);
                 if (proposal.ValueKind != JsonValueKind.Object) continue;
                 done++;
-                var text = proposal.GetProperty("after").GetString()!;
+                var text = Readable(proposal.GetProperty("after").GetString()!);
                 if (wanted.Count(w => text.Contains(w, StringComparison.OrdinalIgnoreCase)) >= Math.Ceiling(0.8 * wanted.Count)) covered++;
                 if (samples.Count(x => x.StartsWith($"### {task}", StringComparison.Ordinal)) < 5)
                     samples.Add($"### {task} — demande {request}\n\n{text}\n\n_Note de relecture (sur 5) : …_\n");
