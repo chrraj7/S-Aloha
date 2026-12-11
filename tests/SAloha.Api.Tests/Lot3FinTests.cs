@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>Fin du lot 3 : disponibilité mesurée (SLM-21), durabilité (CSI-15), modèle de contenu des déclarations (DRG-08).</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class Lot3FinTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

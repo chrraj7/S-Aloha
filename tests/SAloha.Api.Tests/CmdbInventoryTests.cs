@@ -8,7 +8,7 @@ namespace SAloha.Api.Tests;
 /// Portefeuille applicatif (CFG-43, CFG-48), actifs matériels (CFG-44), fins de support
 /// (CFG-47), rapport d'inventaire (CFG-39) et onglet Configuration du tableau de bord (REP-50 à REP-53).
 /// </summary>
-[Collection("api")]
+[Collection("api-cmdb")]
 public class CmdbInventoryTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

@@ -8,7 +8,7 @@ namespace SAloha.Api.Tests;
 /// Demande modifiée après l'approbation (décision du 2026-11-09, #257) : retour à Soumise
 /// (REQ-04), demande Satisfaite figée, bénéficiaire changé par le demandeur ou un gestionnaire.
 /// </summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class RequestReworkTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

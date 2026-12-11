@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>Demandes, lot 3 : tâches d'exécution (REQ-24, REQ-25), clôture (REQ-11), satisfaction (REQ-32).</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class RequestTasksTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

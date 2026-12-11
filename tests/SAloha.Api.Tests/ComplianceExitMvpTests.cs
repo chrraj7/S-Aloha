@@ -6,7 +6,7 @@ using SAloha.Api.Modules.ComplianceAssessment;
 namespace SAloha.Api.Tests;
 
 /// <summary>Conformité NIS 2 : preuves (NIS-08), comparaison (NIS-09), plan de traitement des écarts (NIS-14), revue périodique (NIS-16), export (NIS-17), Mon travail du pilote.</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class ComplianceExitMvpTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

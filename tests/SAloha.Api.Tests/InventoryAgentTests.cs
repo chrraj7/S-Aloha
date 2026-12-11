@@ -12,7 +12,7 @@ namespace SAloha.Api.Tests;
 /// Agent d'inventaire, côté API (CFG-58 à CFG-62, ADR-0026) : jetons d'enrôlement, enrôlement,
 /// rapports au sas, fréquence d'envoi, suivi et révocation.
 /// </summary>
-[Collection("api")]
+[Collection("api-cmdb")]
 public class InventoryAgentTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

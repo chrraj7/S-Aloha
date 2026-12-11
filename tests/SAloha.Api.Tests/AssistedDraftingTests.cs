@@ -20,7 +20,7 @@ namespace SAloha.Api.Tests;
 /// (RED-03, RED-05), brouillons déposés, relus et décidés par leur seul demandeur (RED-09), auteur et origine (RED-10),
 /// réglages (RED-13), conservation (RED-14).
 /// </summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
 {
     private const string Requests = "/api/assisted-drafting/requests";

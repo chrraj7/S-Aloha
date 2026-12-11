@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace SAloha.Api.Tests;
 
 /// <summary>Problèmes sur le socle commun : gestionnaire du problème (PRB-21), droits et registre du socle.</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class ProblemOnSocleTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

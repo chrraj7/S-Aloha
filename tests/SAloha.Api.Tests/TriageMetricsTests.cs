@@ -12,7 +12,7 @@ using SAloha.Api.Modules.IncidentManagement;
 namespace SAloha.Api.Tests;
 
 /// <summary>Mesure du tri (TRI-10), suggestions appliquées à la saisie (TRI-09, OPT-08), conservation des pannes (TRI-14).</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class TriageMetricsTests(ApiFixture api) : IAsyncLifetime
 {
     public async Task InitializeAsync()

@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace SAloha.Api.Tests;
 
 /// <summary>Modules ITIL (MVP) : références, valeurs fermées, décisions de gestionnaire, liens, console.</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class ItilModulesTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

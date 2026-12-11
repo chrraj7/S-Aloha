@@ -8,7 +8,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 namespace SAloha.Api.Tests;
 
 /// <summary>Découverte et sas de staging : CFG-40 à CFG-46 (collecteurs factices, FakeCollector).</summary>
-[Collection("api")]
+[Collection("api-cmdb")]
 public class DiscoveryTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

@@ -12,7 +12,7 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Tests;
 
 /// <summary>CMDB assistée : convention de nommage par type de CI (CMA-04), tenue par les gestionnaires, lue par le conteneur.</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class AssistedCmdbNamingTests(ApiFixture api) : IAsyncLifetime
 {
     private const string Path = "/api/assisted-cmdb/naming";

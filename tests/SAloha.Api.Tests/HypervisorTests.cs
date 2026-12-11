@@ -81,7 +81,7 @@ public sealed class FakeHypervisorFixture : IAsyncLifetime
 }
 
 /// <summary>Collecteurs Proxmox VE et vCenter (CFG-54) contre l'hyperviseur factice.</summary>
-[Collection("api")]
+[Collection("api-cmdb")]
 public class HypervisorTests(ApiFixture api, FakeHypervisorFixture hypervisor) : IClassFixture<FakeHypervisorFixture>
 {
     private async Task<List<Observation>> Collect(IDiscoveryCollector collector, int perimeter, string credentialType, string? user, string secret)

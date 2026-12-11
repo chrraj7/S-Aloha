@@ -12,7 +12,7 @@ namespace SAloha.Api.Tests;
 /// NIS-25 : l'état de la découverte joint en preuve à une exigence de recensement, de cartographie
 /// ou de maintien en condition, calculé dans le périmètre de l'évaluation et figé à sa date.
 /// </summary>
-[Collection("api")]
+[Collection("api-cmdb")]
 public class DiscoveryEvidenceTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

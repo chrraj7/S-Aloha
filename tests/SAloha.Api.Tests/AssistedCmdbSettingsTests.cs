@@ -15,7 +15,7 @@ namespace SAloha.Api.Tests;
 /// Réglages de la CMDB assistée (CMA-12) : tâches proposées, CI au plus par analyse, paires au plus par requête, aide au
 /// sas ; bornes, journal d'audit (OPT-07), lecture par les gestionnaires et par le conteneur.
 /// </summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
 {
     private const string Path = $"/api/admin/features/{FeatureCatalog.AssistedCmdb}/settings";

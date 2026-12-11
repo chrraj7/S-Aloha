@@ -13,7 +13,7 @@ namespace SAloha.Api.Tests;
 /// des gestionnaires du périmètre et leur est notifié, une fois par empreinte nouvelle, avec un
 /// lien vers l'onglet des clés dans le courriel.
 /// </summary>
-[Collection("api")]
+[Collection("api-cmdb")]
 public class HostKeyChangeF15Tests(ApiFixture api) : IAsyncLifetime
 {
     // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.

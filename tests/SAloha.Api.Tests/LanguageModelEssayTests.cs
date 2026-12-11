@@ -46,7 +46,7 @@ public sealed class FakeEssayContainer : IAsyncLifetime
 }
 
 /// <summary>Essai du modèle de langage (OPT-26), traces des appels et compteurs (OPT-27).</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class LanguageModelEssayTests(ApiFixture api, FakeEssayContainer container) : IClassFixture<FakeEssayContainer>, IAsyncLifetime
 {
     private const string Path = "/api/admin/settings/language-model";

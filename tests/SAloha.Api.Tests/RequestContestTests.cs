@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>Demandes, lot 2 : bénéficiaire (REQ-07), contestation (REQ-10), requalification (REQ-12).</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class RequestContestTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

@@ -11,7 +11,7 @@ namespace SAloha.Api.Tests;
 /// Cartographie et résilience, étape 4 (F19) : preuve calculée de la résilience pour NIS 2 (CAR-19) et indicateurs du
 /// reporting de la configuration (CAR-20), dans le périmètre de l'évaluation ou les périmètres gérés.
 /// </summary>
-[Collection("api")]
+[Collection("api-cmdb")]
 public class ResilienceEvidenceTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

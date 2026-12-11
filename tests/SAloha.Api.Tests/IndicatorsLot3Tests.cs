@@ -7,7 +7,7 @@ using SAloha.Api.Core.Notifications;
 namespace SAloha.Api.Tests;
 
 /// <summary>Indicateurs des incidents, problèmes et changements au tableau de bord (INC-31, INC-33, PRB-33 à PRB-35, CHG-33 à CHG-35).</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class IndicatorsLot3Tests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)
