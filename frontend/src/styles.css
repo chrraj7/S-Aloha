@@ -1218,6 +1218,28 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
   .row2, .row3, .fishbone, .kpi-row { grid-template-columns: 1fr; }
   /* Le tableau défile lui-même : il est le cadre de ses éléments positionnés (voir `.table-wrap`). */
   table { position: relative; display: block; overflow-x: auto; }
+  /* Une carte par ligne (`table.cards`) : plus rien à faire glisser de côté, les actions d'une ligne restent
+     sous le doigt. L'en-tête reste lu par les lecteurs d'écran ; dans la carte, `data-label` nomme chaque valeur.
+     `data-cell` place une cellule : `ref` et `status` sur la première ligne, `title`, `wide` et `actions` sur
+     toute la largeur ; les autres vont par deux. */
+  table.cards { overflow: visible; border: 0; border-radius: 0; background: none; }
+  table.cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.cards tbody { display: grid; gap: 10px; }
+  table.cards tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; align-items: start; padding: 12px 14px;
+    background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md);
+  }
+  table.cards tr.is-selected { border-color: var(--accent-blue); }
+  table.cards td { display: block; min-width: 0; padding: 0; border: 0; background: none; overflow-wrap: anywhere; }
+  table.cards td[data-label]::before {
+    content: attr(data-label); display: block; margin-bottom: 2px; font-size: var(--fs-2xs); font-weight: 600;
+    text-transform: uppercase; letter-spacing: .06em; color: var(--text-tertiary);
+  }
+  table.cards td[data-cell="ref"] { grid-column: 1; grid-row: 1; }
+  table.cards td[data-cell="status"] { grid-column: 2; grid-row: 1; justify-self: end; text-align: right; }
+  table.cards td[data-cell="title"], table.cards td[data-cell="wide"], table.cards td[data-cell="actions"], table.cards td[colspan] { grid-column: 1 / -1; }
+  table.cards td[data-cell="title"] { font-size: var(--fs-md); font-weight: 500; }
+  table.cards td[data-cell="actions"] { padding-top: 8px; border-top: 1px solid var(--border-subtle); }
   /* Le menu « Plus » d'une fiche s'ouvre sur la largeur de la barre d'actions, et non à partir de son bouton :
      il sortait de l'écran par la droite. */
   .record-actions { position: relative; }

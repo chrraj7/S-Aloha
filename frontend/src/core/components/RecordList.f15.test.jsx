@@ -121,3 +121,10 @@ it('constat 34 : un champ de la fiche dans l’adresse préremplit le formulaire
   fireEvent.change(screen.getByLabelText('Statut'), { target: { value: 'Nouveau' } })
   await waitFor(() => expect(where()).toBe('/incidents?status=Nouveau'))
 })
+
+it('carte par ligne sur téléphone : chaque valeur porte le nom de sa colonne, référence, titre et statut ont leur place', async () => {
+  renderAt('/incidents', config({ columns: [{ h: 'Priorité', v: () => 'P2' }, { h: 'Service', v: () => 'Messagerie' }] }))
+  const line = (await screen.findByText('Incident 5')).closest('tr')
+  expect(line.closest('table').className).toContain('cards')
+  expect([...line.children].map(c => c.dataset.cell ?? c.dataset.label)).toEqual(['ref', 'title', 'Priorité', 'Service', 'status'])
+})

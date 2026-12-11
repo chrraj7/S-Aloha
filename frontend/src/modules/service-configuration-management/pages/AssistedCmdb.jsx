@@ -158,7 +158,7 @@ function Queue({ version, onDecided }) {
       </div>
       {errors.map(e => <div key={e} className="error" role="alert">{e}</div>)}
       {shown.length === 0 ? <p className="muted small">Aucune proposition ouverte.</p> : (
-        <div className="table-wrap"><table className="table small">
+        <div className="table-wrap"><table className="table small cards">
           <thead><tr>
             <th scope="col"><input type="checkbox" style={{ width: 'auto' }} aria-label="Tout sélectionner (liste filtrée)" disabled={busy || open.length === 0}
               checked={all} ref={el => { if (el) el.indeterminate = chosen.length > 0 && !all }}
@@ -166,19 +166,19 @@ function Queue({ version, onDecided }) {
             <th scope="col">CI</th><th scope="col">Tâche</th><th scope="col">Avant</th><th scope="col">Après</th><th scope="col">Motif</th><th scope="col"><span className="sr-only">Décision</span></th></tr></thead>
           <tbody>{shown.map(p => (
             <tr key={p.id} className={selected.includes(p.id) ? 'is-selected' : undefined}>
-              <td><input type="checkbox" style={{ width: 'auto' }} aria-label={`Choisir ${p.ciReference} ${FIELD[p.field] ?? p.field}`}
+              <td data-cell="ref"><input type="checkbox" style={{ width: 'auto' }} aria-label={`Choisir ${p.ciReference} ${FIELD[p.field] ?? p.field}`}
                 disabled={busy || p.stale || (PAIRS.includes(p.field) && !p.other)}
                 checked={selected.includes(p.id)} onChange={() => setSelected(s => (s.includes(p.id) ? s.filter(x => x !== p.id) : [...s, p.id]))} /></td>
-              <td><Link to={`/configuration/${p.ciId}`}>{p.ciReference}</Link> {p.ciTitle}</td>
-              <td>{TASKS[p.task] ?? p.task} · {FIELD[p.field] ?? p.field}</td>
+              <td data-cell="title"><Link to={`/configuration/${p.ciId}`}>{p.ciReference}</Link> {p.ciTitle}</td>
+              <td data-cell="status">{TASKS[p.task] ?? p.task} · {FIELD[p.field] ?? p.field}</td>
               {p.field === 'merge'
-                ? <><td>{p.ciReference} retiré</td>
-                  <td>{p.other ? <>fusionné dans <Link to={`/configuration/${p.other.id}`}>{p.other.reference}</Link> {p.other.title}</> : '—'}</td></>
+                ? <><td data-label="Avant">{p.ciReference} retiré</td>
+                  <td data-label="Après">{p.other ? <>fusionné dans <Link to={`/configuration/${p.other.id}`}>{p.other.reference}</Link> {p.other.title}</> : '—'}</td></>
                 : p.field === 'relation'
-                  ? <><td>—</td><td><b>{relationType(p)}</b> {p.other ? <><Link to={`/configuration/${p.other.id}`}>{p.other.reference}</Link> {p.other.title}</> : '—'}</td></>
-                  : <><td>{p.before ?? '—'}</td><td><b>{p.after}</b></td></>}
-              <td>{p.reasons}</td>
-              <td>{p.stale ? <span className="small">Périmée : le CI a changé, elle se recalcule.</span> : <div className="toolbar">
+                  ? <><td data-label="Avant">—</td><td data-label="Après"><b>{relationType(p)}</b> {p.other ? <><Link to={`/configuration/${p.other.id}`}>{p.other.reference}</Link> {p.other.title}</> : '—'}</td></>
+                  : <><td data-label="Avant">{p.before ?? '—'}</td><td data-label="Après"><b>{p.after}</b></td></>}
+              <td data-cell="wide" data-label="Motif">{p.reasons}</td>
+              <td data-cell="actions">{p.stale ? <span className="small">Périmée : le CI a changé, elle se recalcule.</span> : <div className="toolbar">
                 {p.field !== 'merge' && (p.field !== 'relation' || p.other) &&
                   <button className="btn small" disabled={busy} onClick={() => decide([p], 'apply')}>Appliquer</button>}
                 {p.field === 'merge' && p.other && <>

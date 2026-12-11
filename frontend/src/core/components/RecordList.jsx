@@ -178,7 +178,8 @@ export default function RecordList({ config, intro }) {
       {showForm && <NewRecord config={config} initial={initial} onCreated={r => nav(href(r))} />}
 
       <div className="table-wrap">
-        <table aria-busy={data === null || undefined}>
+        {/* `cards` : sur téléphone, une carte par ligne (styles.css) ; `data-label` nomme la valeur dans la carte. */}
+        <table className="cards" aria-busy={data === null || undefined}>
           <caption className="sr-only">{config.title}{data && ` : ${total} enregistrement(s)`}</caption>
           <thead><tr>
             <th scope="col">Référence</th><th scope="col">{config.titleLabel ?? 'Titre'}</th>
@@ -191,10 +192,10 @@ export default function RecordList({ config, intro }) {
               </tr>))}
             {data?.items.map(r => (
               <tr key={r.id}>
-                <td className="row-ref"><Link to={href(r)}><b>{r.reference}</b></Link></td>
-                <td><Link to={href(r)} className="row-link">{r.title}</Link></td>
-                {config.columns.map(c => <td key={c.h}>{c.v(r)}</td>)}
-                <td><StatusBadge statuses={config.statuses} status={r.status} /></td>
+                <td className="row-ref" data-cell="ref"><Link to={href(r)}><b>{r.reference}</b></Link></td>
+                <td data-cell="title"><Link to={href(r)} className="row-link">{r.title}</Link></td>
+                {config.columns.map(c => <td key={c.h} data-label={c.h}>{c.v(r)}</td>)}
+                <td data-cell="status"><StatusBadge statuses={config.statuses} status={r.status} /></td>
               </tr>
             ))}
             {data?.items.length === 0 && <tr><td colSpan={config.columns.length + 3} style={{ color: 'var(--muted)' }}>
