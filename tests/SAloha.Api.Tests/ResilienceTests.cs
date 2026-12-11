@@ -103,6 +103,21 @@ public class ResilienceTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task CAR_16_un_cycle_ne_nomme_que_les_CI_qui_en_font_partie()
+    {
+        // Données ↔ moteur forment le cycle ; l'application, qui lit les données, vient après lui sans en faire partie.
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (m, svc, app, data, vm, host) = await Setup(tag);
+        var engine = await Create(m, "moteur", "Serveur", tag);
+        await Relate(m, data, "Dépend de", engine);
+        await Relate(m, engine, "Dépend de", data);
+        var plan = await Json(await m.GetAsync($"/api/services/{Id(svc)}/reconstruction"));
+        Assert.Equal(0, plan.GetProperty("waves").GetArrayLength());
+        Assert.Equal(new[] { $"{Ref(data)} base-{tag}", $"{Ref(engine)} moteur-{tag}" }.OrderBy(x => x),
+            plan.GetProperty("cycle").EnumerateArray().Select(x => x.GetString()!));
+    }
+
+    [Fact]
     public async Task CAR_13_coherence_de_la_continuite_sur_la_carte_du_service()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
