@@ -126,7 +126,8 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
       {/* Constat 90 : motif ARIA « Tabs » (panneaux reliés, flèches du clavier). */}
       <Tabs ids={tabIds} label="Onglets de la fiche" current={current} onSelect={setCurrent}
         tabs={tabs.map(([k, l]) => ({ id: k, label: l,
-          content: <>{l}{tabCounts[k] > 0 && <span className="tab-badge">{tabCounts[k]}</span>}</> }))} />
+          // L'espace sépare le libellé du compte dans le nom lu : « Liens 6 », pas « Liens6 ».
+          content: <>{l}{tabCounts[k] > 0 && <>{' '}<span className="tab-badge">{tabCounts[k]}</span></>}</> }))} />
 
       {/* Gardé monté sur les autres onglets : un bloc en cours de saisie n'est pas perdu en changeant d'onglet. */}
       <div {...tabIds.panel('infos')} hidden={current !== 'infos'} className={context ? 'record-layout has-aside' : 'record-layout'}>

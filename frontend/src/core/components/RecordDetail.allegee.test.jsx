@@ -83,8 +83,8 @@ it('constats 42 et 43 : règles repliées, onglets comptés', async () => {
   renderDetail()
   const regles = (await screen.findByText('Règles de la pratique')).closest('details')
   expect(regles.open).toBe(false)
-  await waitFor(() => expect(screen.getByRole('tab', { name: 'Liens2' })).toBeTruthy())
-  expect(screen.getByRole('tab', { name: 'Commentaires1' })).toBeTruthy()
+  await waitFor(() => expect(screen.getByRole('tab', { name: 'Liens 2' })).toBeTruthy())
+  expect(screen.getByRole('tab', { name: 'Commentaires 1' })).toBeTruthy()
   // Rien à compter : pas de pastille.
   expect(screen.getByRole('tab', { name: 'Pièces jointes' })).toBeTruthy()
 })
