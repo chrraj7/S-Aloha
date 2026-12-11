@@ -289,7 +289,8 @@ ligne sont à [sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/bl
 ## Essayer en 5 minutes
 
 Pas besoin d'Active Directory : le **mode démonstration** démarre son propre annuaire et
-charge des données d'exemple fictives. Seul Docker est requis. Le **tri assisté des
+charge des données d'exemple fictives, cartographie et résilience, auto-évaluation NIS 2 et
+déclaration réglementaire comprises. Seul Docker est requis. Le **tri assisté des
 tickets** y est activé, avec des incidents qui forment une panne probable ; la CMDB assistée,
 qui demande un modèle de langage, et le serveur MCP y restent coupés, prêts à être activés
 par l'Admin.

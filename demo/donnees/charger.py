@@ -233,6 +233,7 @@ def main():
         'outcome': None, 'dueDate': jour(45), 'value': 3, 'effort': 2}, 'Validée')
 
     complements(m, u, a, messagerie, erp, mail, bdd, parefeu)
+    piliers(m, u)
     tri_assiste(m, a)
     print('✔ Données de démonstration chargées.')
 
@@ -365,6 +366,99 @@ def complements(m, u, a, messagerie, erp, mail, bdd, parefeu):
             'priority': priorite, 'benefit': 'Moins d’incidents escaladés', 'baseline': 'À mesurer',
             'target': 'À définir', 'outcome': None, 'dueDate': jour(60), 'value': 3, 'effort': 2}, statut)
 
+
+
+def piliers(m, u):
+    """Ce que le README met en avant, présent dès la démonstration : la résilience (cibles de continuité, données,
+    fiches de reconstruction, tests de restauration), la conformité NIS 2 (une auto-évaluation renseignée aux trois
+    cinquièmes), un incident de sécurité notifié à l'autorité, et deux projets."""
+    # --- Résilience (CAR) : cibles des services, deux jeux de données, fiches, tests de restauration ----------------
+    services = {s['title']: s for s in appel('GET', '/api/services', m)}
+    for titre, rto, rpo in [('Messagerie', 6, 1), ('ERP Finances', 8, 4), ('Accès distant (VPN)', 2, 24)]:
+        s = appel('GET', f"/api/services/{services[titre]['id']}", m)
+        corps = {k: s.get(k) for k in ['title', 'description', 'status', 'ownerType', 'ownerId', 'ownerDisplayName',
+                 'criticality', 'serviceHours', 'perimeterId', 'workingDays', 'openingTime', 'closingTime', 'holidays', 'timeZone']}
+        appel('PUT', f"/api/services/{s['id']}", m, {**corps, 'rtoHours': rto, 'rpoHours': rpo})
+    cis = {c['title']: c for c in appel('GET', '/api/configuration-items', m)}
+    for titre, desc, rto, rpo in [('Boîtes aux lettres', 'Boîtes aux lettres et calendriers de l’organisation.', 4, 2),
+                                  ('Comptabilité générale', 'Écritures, tiers et paie de l’ERP.', 6, 4)]:
+        cis[titre] = appel('POST', '/api/configuration-items', m, {**MARC, 'title': titre, 'description': desc,
+            'ciType': 'Données', 'environment': 'Production', 'location': 'Salle serveurs — siège', 'status': 'En service',
+            'rtoHours': rto, 'rpoHours': rpo, 'gdprSensitive': True})
+    for source, type_, cible in [('APP-EXCHANGE', 'Possède', 'Boîtes aux lettres'), ('Boîtes aux lettres', 'Dépend de', 'SAN-01'),
+                                 ('APP-ERP', 'Possède', 'Comptabilité générale'), ('Comptabilité générale', 'Dépend de', 'BDD-ERP-01')]:
+        appel('POST', f"/api/configuration-items/{cis[source]['id']}/relations", m,
+              {'targetReference': cis[cible]['reference'], 'type': type_})
+    article = next((x for x in appel('GET', '/api/knowledge', m) if x['status'] == 'Publié'), None)
+    secours = 'Site de secours de Toamasina'
+    for titre, heures, site, auto, outil, confiance, procedure in [
+            ('SAN-01', 6, secours, 'Partielle', 'Scripts de restauration', 'Moyen', True),
+            ('SRV-MAIL-01', 3, secours, 'Complète', 'Terraform', 'Élevé', True),
+            ('APP-EXCHANGE', 2, secours, 'Partielle', 'Scripts PowerShell', 'Moyen', False),
+            ('Boîtes aux lettres', 4, secours, 'Aucune', None, 'Faible', False),
+            ('FW-SIEGE-01', 1, None, 'Complète', 'Sauvegarde de configuration', 'Élevé', False),
+            ('BDD-ERP-01', 2, secours, 'Partielle', 'Ansible', 'Moyen', True),
+            ('APP-ERP', 3, secours, 'Partielle', 'Ansible', 'Moyen', False),
+            ('Comptabilité générale', 2, secours, 'Aucune', None, 'Moyen', False),
+            ('VPN-GW-01', 1.5, None, 'Complète', 'Sauvegarde de configuration', 'Élevé', False)]:
+        appel('PUT', f"/api/configuration-items/{cis[titre]['id']}/reconstruction", m, {
+            'rebuildHours': heures, 'recoverySite': site, 'automation': auto, 'automationTool': outil, 'confidence': confiance,
+            'procedureArticleId': article['id'] if procedure and article else None})
+    # Un test de plus de 12 mois et un test échoué : la page Résilience en relance deux (CAR-18).
+    for titre, jours, resultat, commentaire in [
+            ('SAN-01', 21, 'Réussi', 'Restauration complète de la baie en 5 h 40.'),
+            ('SRV-MAIL-01', 45, 'Réussi', 'Serveur reconstruit sur le site de secours.'),
+            ('BDD-ERP-01', 400, 'Réussi', ''),
+            ('FW-SIEGE-01', 9, 'Échoué', 'Configuration restaurée incomplète : règles NAT absentes.')]:
+        appel('POST', f"/api/configuration-items/{cis[titre]['id']}/restoration-tests", m,
+              {'testedOn': jour(-jours)[:10], 'result': resultat, 'comment': commentaire})
+
+    # --- Conformité NIS 2 : une auto-évaluation renseignée aux trois cinquièmes --------------------------------------
+    corps = {**MARC, 'title': 'Évaluation NIS 2 — SI interne 2026', 'entityCategory': 'Entité essentielle',
+             'description': 'Auto-évaluation sur le référentiel embarqué, avant l’audit de mars.'}
+    e = appel('POST', '/api/assessments', m, corps)
+    e = appel('PUT', f'/api/assessments/{e["id"]}', m, {**corps, 'status': 'En cours'})
+    q = appel('GET', f'/api/assessments/{e["id"]}/questionnaire', m)
+    exigences = [r for o in q['objectives'] for t in o['themes'] for r in t['requirements']]
+    for i, r in enumerate(exigences[:len(exigences) * 3 // 5]):
+        rep = ({'score': None, 'notApplicable': True, 'justification': 'Aucun système concerné dans ce périmètre.'} if i % 11 == 10
+               else {'score': (i * 7) % 4, 'notApplicable': False, 'justification': 'Constat de l’auto-évaluation.'})
+        appel('PUT', f'/api/assessments/{e["id"]}/responses/{r["id"]}', m, rep)
+
+    # --- Incident de sécurité (INC-40) et sa notification à l'autorité, à déclarer (DRG) -------------------------------
+    cyber = creer(m, '/api/incidents', {**MARC, 'title': 'Compte de messagerie compromis : hameçonnage envoyé aux partenaires',
+        'description': 'Un compte de la comptabilité a envoyé 400 messages d’hameçonnage à des fournisseurs en une heure.',
+        'impact': 'Élevé', 'urgency': 'Élevée', 'category': 'Sécurité', 'affectedService': 'Messagerie',
+        'isMajor': False, 'isSecurity': True, 'resolution': None}, 'En cours')
+    note = {**MARC, 'title': 'Compromission d’un compte de messagerie', 'incidentId': cyber['id'], 'regime': 'NIS 2',
+            'description': 'Hameçonnage envoyé depuis un compte interne à des partenaires extérieurs.',
+            'summary': 'Identifiants d’un compte de la comptabilité dérobés ; 400 messages d’hameçonnage envoyés à des fournisseurs.',
+            'impact': 'Partenaires exposés à l’hameçonnage ; compte bloqué, sessions révoquées.',
+            'suspectedMalicious': True, 'crossBorderImpact': False}
+    creer(m, '/api/regulatory-notifications', note, 'À déclarer')
+
+    # --- Projets : un Scrum mené par un non-gestionnaire (PRJ-04), un Kanban --------------------------------------------
+    p = creer(m, '/api/projects', {**URSULA, 'method': 'Scrum', 'title': 'Portail libre-service v2',
+        'description': 'Refonte du portail de demandes : catalogue, suivi, notifications.',
+        'startDate': jour(-42), 'targetEndDate': jour(48), 'budget': 60000, 'actualCost': 31000}, 'En cours')
+    sprint = appel('POST', f'/api/projects/{p["id"]}/sprints', u, {'name': 'Sprint 2', 'goal': 'Déposer et suivre une demande',
+        'startDate': jour(-7), 'endDate': jour(6), 'status': 'Actif'})
+    for rang, (titre, points, statut) in enumerate([('Déposer une demande depuis le catalogue', 8, 'Terminé'),
+            ('Suivre l’avancement de ma demande', 5, 'En revue'), ('Notification à chaque changement de statut', 3, 'En cours'),
+            ('Pièce jointe à la demande', 3, 'À faire')]):
+        appel('POST', f'/api/projects/{p["id"]}/workitems', u, {'type': 'User story', 'title': titre, 'description': f'{titre}.',
+            'points': points, 'rank': rang, 'acceptanceCriteria': 'Vérifié en recette par le demandeur.', 'sprintId': sprint['id'],
+            'status': statut, 'assigneeId': 'demo.user', 'assigneeDisplayName': 'Ursula Utilisatrice'})
+    k = creer(m, '/api/projects', {**MARC, 'method': 'Kanban', 'title': 'Industrialisation du poste de travail',
+        'description': 'Flux continu d’améliorations du master et du déploiement des postes.',
+        'startDate': jour(-60), 'targetEndDate': jour(120)}, 'En cours')
+    for rang, (titre, statut, type_) in enumerate([('Master Windows 11 24H2', 'Terminé', 'Tâche'),
+            ('Déploiement automatique des pilotes', 'En revue', 'Tâche'), ('Profil itinérant trop lent à l’ouverture', 'En cours', 'Bogue'),
+            ('Inventaire automatique vers la CMDB', 'À faire', 'User story')]):
+        appel('POST', f'/api/projects/{k["id"]}/workitems', m, {'type': type_, 'title': titre, 'description': f'{titre}.',
+            'points': None, 'rank': rang, 'acceptanceCriteria': '', 'sprintId': None, 'status': statut,
+            'assigneeId': 'demo.manager' if statut != 'À faire' else None,
+            'assigneeDisplayName': 'Marc Manager' if statut != 'À faire' else None})
 
 
 def activer_tri(admin):
