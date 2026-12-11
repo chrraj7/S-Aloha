@@ -143,7 +143,8 @@ public sealed class FakePublicApi : IAsyncDisposable
                 new { number = 1, items = new[] { new { key = "ci:5", id = 5, reference = "CI-2026-0005", title = "Serveur de messagerie", rebuildHours = 2 } } },
                 new { number = 2, items = new[] { new { key = "ci:6", id = 6, reference = "CI-2026-0006", title = "Webmail", rebuildHours = 3 } } },
             },
-            estimatedHours = 5, missingDurations = Array.Empty<string>(), criticalPath = new[] { "ci:5", "ci:6" }, cycle = Array.Empty<string>(),
+            estimatedHours = 5, missingDurations = new[] { "CI-2026-0006 Webmail" }, criticalPath = new[] { "ci:5", "ci:6" },
+            cycle = new[] { "CI-2026-0005 Serveur de messagerie" },
             rtoHours = 4, exceedsRto = true, count = 2,
         }));
         app.MapGet("/api/configuration-items/5/map", (int depth) => Results.Json(new

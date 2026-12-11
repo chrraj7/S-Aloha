@@ -205,6 +205,12 @@ public class McpServerTests
         Assert.Equal("rto", map.GetProperty("coherence")[0].GetProperty("kind").GetString());
         Assert.Equal(5, map.GetProperty("reconstruction").GetProperty("estimatedHours").GetInt32());
         Assert.Equal(2, map.GetProperty("reconstruction").GetProperty("waves").GetArrayLength());
+        // MCP-07 : les noms des CI sans durée et du cycle sont des titres saisis, marqués comme ceux des vagues ; le chemin
+        // critique, fait de clés, reste à côté.
+        var reconstruction = map.GetProperty("reconstruction");
+        Assert.Equal("CI-2026-0006 Webmail", reconstruction.GetProperty("missingDurations")[0].GetProperty("userEntered").GetProperty("name").GetString());
+        Assert.Equal("CI-2026-0005 Serveur de messagerie", reconstruction.GetProperty("cycle")[0].GetProperty("userEntered").GetProperty("name").GetString());
+        Assert.Equal("ci:5", reconstruction.GetProperty("criticalPath")[0].GetString());
         var ciMap = await Json(client, "service_map", Ref("CI-2026-0005"));
         Assert.Equal("ci", ciMap.GetProperty("type").GetString());
         Assert.False(ciMap.TryGetProperty("reconstruction", out _));
