@@ -316,8 +316,10 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
   F9 et F10 : article retouché, changement modifié) ; mise à niveau du schéma — 2 tests
   (`MigrationTests` : base créée par `EnsureCreated` avant et après les modules ITIL) ; et 2 tests
   d'interface (`RecordForm.test.jsx` : conversions formulaire ↔ API).
-- **Taux de couverture de l'API** (Q5) : mesuré à chaque exécution du job **API** de la CI
-  (coverlet, `--collect:"XPlat Code Coverage"`), sans seuil bloquant. Les taux de lignes et de
+- **Taux de couverture de l'API** (Q5) : mesuré à chaque exécution de la CI par le job
+  **Couverture**, qui rejoue les tests du job **API** instrumentés par coverlet
+  (`--collect:"XPlat Code Coverage"`), en parallèle, sans seuil bloquant : l'instrumentation
+  ajoutait au job API environ 50 s avant le premier test (2026-12-11). Les taux de lignes et de
   branches se lisent dans le résumé du job ; le rapport détaillé (HTML, par classe) est publié
   en artefact `couverture-api`, gardé 14 jours. Les migrations, générées, en sont exclues. En
   local : la même commande `dotnet test` avec `--collect:"XPlat Code Coverage"`, puis
@@ -326,8 +328,9 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
 ### Intégration continue
 
 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) rejoue ces contrôles à chaque
-push sur `main` et sur chaque pull request, en onze jobs : **API** (tests ci-dessus, agent d'inventaire compris, et
-`dotnet list package --vulnerable`, couverture publiée sans seuil), **Interface** (`npm ci`, tests, build,
+push sur `main` et sur chaque pull request, en douze jobs : **API** (tests ci-dessus, agent d'inventaire compris, et
+`dotnet list package --vulnerable`), **Couverture** (les mêmes tests instrumentés, en parallèle,
+taux publiés sans seuil), **Interface** (`npm ci`, tests, build,
 `npm audit` haut et critique par `scripts/check-audit-npm.py` : exception datée possible
 pour l'outillage de build et de test, jamais pour le paquet livré), **Documentation** (`scripts/check-docs.py`) et
 **Images Docker** (build des images de l'API, de l'interface et des conteneurs `features` et `mcp`, sans publication), **DCO** (chaque commit porte le
