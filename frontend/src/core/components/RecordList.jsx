@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import RecordForm, { toForm, toPayload, applies } from './RecordForm'
 import StatusBadge from './StatusBadge'
@@ -102,21 +102,34 @@ export default function RecordList({ config, intro }) {
   const canCreate = !config.noCreate && (!config.managerOnly || manages)
   // NAV-05 : « + Nouveau » et l'Assistance ouvrent le formulaire par l'adresse (`?nouveau=1`).
   const asked = params.get('nouveau') === '1'
-  useEffect(() => { if (asked && canCreate) setShowForm(true) }, [asked, canCreate])
+  // Le formulaire suit l'adresse : il s'ouvre quand elle le demande et se referme quand elle ne le demande plus
+  // (retour au registre par le menu), au lieu de rester ouvert au-dessus de la liste. Un filtre posé pendant la
+  // saisie retire la demande de l'adresse sans fermer le formulaire : la saisie n'est pas perdue.
+  const filtering = useRef(false)
+  useEffect(() => {
+    if (!asked && filtering.current) { filtering.current = false; return }
+    setShowForm(asked && canCreate)
+  }, [asked, canCreate])
   // F15, constat 34 : un champ de la fiche dans l'adresse préremplit le formulaire (« Demander » du
   // catalogue : `?nouveau=1&catalogItemId=3`) ; il ne filtre pas le registre.
   const prefilled = config.fields.filter(fd => params.has(fd.key)).map(fd => fd.key)
   const initial = asked ? Object.fromEntries(prefilled.map(k => [k, params.get(k)])) : {}
 
   /** Change un filtre dans l'adresse ; tout filtre ramène à la première page. */
-  const set = (patch) => setParams(prev => {
+  const set = (patch) => { filtering.current = asked; return setParams(prev => {
     const next = new URLSearchParams(prev)
     for (const [k, v] of Object.entries(patch)) { if (v) next.set(k, v); else next.delete(k) }
     if (!('page' in patch)) next.delete('page')
     next.delete('nouveau')
     prefilled.forEach(k => next.delete(k))
     return next
-  }, { replace: true })
+  }, { replace: true }) }
+
+  /** « Fermer » retire aussi la demande de l'adresse : le formulaire ne revient ni au rechargement ni au retour. */
+  const toggleForm = () => {
+    if (showForm && asked) { set({}); filtering.current = false }
+    setShowForm(v => !v)
+  }
 
   // Les paramètres d'une vue prédéfinie (`major`, `sla`…) passent tels quels à l'API.
   const query = Object.fromEntries([...params].filter(([k]) => !['nouveau', 'mine', 'page', ...prefilled].includes(k)))
@@ -169,7 +182,7 @@ export default function RecordList({ config, intro }) {
           </label>
         )}
         {canCreate && (
-          <button type="button" className="btn registry-create" onClick={() => setShowForm(v => !v)}>
+          <button type="button" className="btn registry-create" onClick={toggleForm}>
             {showForm ? 'Fermer' : config.createLabel}
           </button>
         )}
