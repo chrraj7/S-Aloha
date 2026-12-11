@@ -756,7 +756,12 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
 |---|---|
 | ≥ 1024 px | rail et panneau fixes (panneau repliable) ; page de connexion avec panneau de marque |
 | < 1024 px | barre latérale remplacée par une barre supérieure (menu, loupe, cloche, déconnexion) et un **tiroir** : espaces en boutons, panneau dessous (NAV-09) ; connexion compacte |
-| ≤ 640 px | grilles sur une colonne, tableaux défilants horizontalement |
+| ≤ 640 px | grilles sur une colonne, tableaux défilants horizontalement ; le menu « Plus » d'une fiche s'ouvre sur la largeur de la barre d'actions |
+
+La page elle-même ne défile jamais de côté : un cadre qui défile en largeur (`.table-wrap`, `.table-scroll`,
+`.c-table`, et le tableau lui-même à 640 px et moins) est `position: relative`, pour encadrer aussi ses éléments
+positionnés (le `.sr-only` d'un en-tête de colonne) ; une grille `auto-fit` borne sa colonne par
+`min(<largeur>, 100%)`. Vérifié le 2026-12-11 sur 51 pages et formulaires, à 390 px et à 820 px de large.
 
 ## Session côté navigateur
 
