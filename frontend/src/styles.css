@@ -841,6 +841,13 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .tabs button:hover { color: var(--text-primary); background: var(--bg-surface-hover); }
 .tabs button.on { color: var(--text-primary); }
 /* Onglet actif : soulignement au dégradé bleu → turquoise. */
+/* Barre plus large que sa place (Tabs.jsx) : le bord où il reste des onglets s'estompe. */
+.tabs.more-end { -webkit-mask-image: linear-gradient(to left, transparent, #000 56px); mask-image: linear-gradient(to left, transparent, #000 56px); }
+.tabs.more-start { -webkit-mask-image: linear-gradient(to right, transparent, #000 56px); mask-image: linear-gradient(to right, transparent, #000 56px); }
+.tabs.more-start.more-end {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+}
 .tabs button.on::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; border-radius: 2px; background: var(--focus-line); }
 
 /* ---- Analyse : 5 Pourquoi ---- */
@@ -889,6 +896,9 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .bar-row.stacked { flex-wrap: wrap; row-gap: 4px; }
 .bar-row.stacked .lbl { width: 100%; }
 .bar-row .val { font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Valeur nulle : pas de barre (la largeur minimale en dessinait une), chiffre en retrait. */
+.bar-row.is-zero .bar, .funnel .is-zero .bar { display: none; }
+.bar-row.is-zero .val, .funnel .is-zero .val { font-weight: 500; color: var(--text-tertiary); }
 
 /* ---- Objectif repliable (questionnaire et référentiel NIS 2) ---- */
 .obj-toggle {
@@ -937,6 +947,8 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .report-toolbar select, .report-toolbar input { min-width: 160px; }
 .report-export { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
 .report-tabs button { display: inline-flex; align-items: center; gap: 8px; }
+/* Huit onglets : libellés courts, et passage à la ligne plutôt qu'une barre de défilement. */
+.tabs.report-tabs { flex-wrap: wrap; overflow-x: visible; row-gap: 2px; }
 /* Fiche (F15, étape 1c) : règles de la pratique repliées. */
 .record-help { margin: -16px 0 20px; font-size: var(--fs-sm); color: var(--text-secondary); }
 .record-help summary { cursor: pointer; color: var(--accent-blue); width: fit-content; }
@@ -1068,10 +1080,10 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 .report-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 20px; }
 .report-head .page-title { margin-bottom: 4px; }
 .report-head .page-sub { margin-bottom: 0; font-size: var(--fs-base); }
-.report-toolbar {
-  align-items: flex-end; padding: 12px 16px; background: var(--bg-surface); border: 1px solid var(--border-default);
-  border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
-}
+/* Filtres et exports sur la ligne du titre : le premier indicateur remonte d'autant. */
+.report-head > :first-child { flex: 1 1 240px; min-width: 0; }
+.report-controls { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: 12px 16px; }
+.report-toolbar { align-items: flex-end; margin-bottom: 0; }
 .report-toolbar select, .report-toolbar input { padding-top: 7px; padding-bottom: 7px; }
 .report-export { align-self: flex-end; }
 .report-export .btn { min-height: 36px; }
@@ -1176,7 +1188,8 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
    Responsive — en dessous de 1024 px, la sidebar devient un tiroir
    ========================================================================== */
 @media (max-width: 1023px) {
-  .report-grid, .report-grid.wide, .report-grid.split { grid-template-columns: 1fr; }
+  /* minmax(0, …) : sans lui, un graphique ou un tableau large pousse la carte hors de l'écran. */
+  .report-grid, .report-grid.wide, .report-grid.split { grid-template-columns: minmax(0, 1fr); }
   .report-export { margin-left: 0; }
   .sidebar { display: none; }
   .topbar { display: flex; }
@@ -1188,7 +1201,9 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 @media (max-width: 640px) {
   .page-title { font-size: 26px; }
   .health { flex-direction: column; align-items: flex-start; gap: 8px; }
-  .report-toolbar label, .report-toolbar select, .report-toolbar input { width: 100%; min-width: 0; }
+  .report-controls, .report-toolbar { width: 100%; justify-content: flex-start; }
+  .report-toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .report-toolbar select, .report-toolbar input { width: 100%; min-width: 0; }
   .gantt-head { flex-direction: column; gap: 0; }
   .hbars .bar-row .lbl, .funnel .lbl { width: 110px; }
   .c-tiles { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 32px; }

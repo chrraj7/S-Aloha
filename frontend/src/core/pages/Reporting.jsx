@@ -24,15 +24,15 @@ import { dateTimeFr, dayOf, shiftDay, calendarFr } from '../fields'
  * `service` — le filtre de service s'applique-t-il à l'onglet.
  */
 export const TABS = [
-  { id: 'overview', label: 'Synthèse globale', load: 'overview', View: Overview, csv: overviewCsv, service: true },
+  { id: 'overview', label: 'Synthèse globale', short: 'Synthèse', load: 'overview', View: Overview, csv: overviewCsv, service: true },
   { id: 'incidents', label: 'Incidents', load: 'incidents', View: IncidentsTab, csv: incidentsCsv, badge: 'incidents', service: true },
   { id: 'requests', label: 'Demandes', load: 'requests', View: RequestsTab, csv: requestsCsv, badge: 'requests', service: true },
   { id: 'problems', label: 'Problèmes', load: 'problems', View: ProblemsTab, csv: problemsCsv, badge: 'problems', service: true },
   { id: 'changes', label: 'Changements & projets', load: 'changes-projects', View: ChangesProjectsTab, csv: changesProjectsCsv, badge: 'changesProjects', service: false },
-  { id: 'compliance', label: 'Conformité & métriques', load: 'compliance', View: ComplianceTab, csv: complianceCsv, badge: 'compliance', service: true },
-  { id: 'configuration', label: 'Configuration & inventaire', load: 'configuration', View: ConfigurationTab, csv: configurationCsv, badge: 'configuration', service: false },
+  { id: 'compliance', label: 'Conformité & métriques', short: 'Conformité', load: 'compliance', View: ComplianceTab, csv: complianceCsv, badge: 'compliance', service: true },
+  { id: 'configuration', label: 'Configuration & inventaire', short: 'Configuration', load: 'configuration', View: ConfigurationTab, csv: configurationCsv, badge: 'configuration', service: false },
   // REP-70 : gestionnaires, une fonctionnalité assistée activée.
-  { id: 'assisted', label: 'Fonctionnalités assistées', load: 'assisted', View: AssistedTab, csv: assistedCsv, service: false,
+  { id: 'assisted', label: 'Fonctionnalités assistées', short: 'Assisté', load: 'assisted', View: AssistedTab, csv: assistedCsv, service: false,
     when: ({ features, manages }) => manages && ['assisted-ticket-triage', 'assisted-cmdb', 'assisted-drafting'].some(k => features.has(k)) },
 ]
 
@@ -122,42 +122,43 @@ export default function Reporting() {
           <h1 className="page-title">Reporting</h1>
           <p className="page-sub">Indicateurs des pratiques, sur la période et le service choisis.</p>
         </div>
-        <div className="report-export no-print">
-          <button className="btn ghost small" onClick={exportCsv} disabled={!current}>Exporter l'onglet (CSV / Excel)</button>
-          <button className="btn small" onClick={exportPdf} disabled={!overview}>Rapport complet (PDF)</button>
+        <div className="report-controls no-print">
+          <div className="report-toolbar" role="search" aria-label="Filtres du tableau de bord">
+            <label>Période
+              <select value={period} onChange={e => set(e.target.value === 'custom'
+                ? { period: 'custom', from: bounds.from, to: bounds.to } : { period: e.target.value, from: null, to: null })}>
+                {PERIODS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+              </select>
+            </label>
+            {period === 'custom' && <>
+              <label>Du <input type="date" value={bounds.from} max={bounds.to} onChange={e => e.target.value && set({ from: e.target.value })} /></label>
+              <label>Au <input type="date" value={bounds.to} min={bounds.from} onChange={e => e.target.value && set({ to: e.target.value })} /></label>
+            </>}
+            <label>Service
+              <select value={service} onChange={e => set({ service: e.target.value })}>
+                <option value="">Tous les services</option>
+                {services.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </label>
+            {perimeters.length > 1 && <label>Périmètre
+              <select value={perimeter} onChange={e => set({ perimeter: e.target.value })}>
+                <option value="">Tous mes périmètres</option>
+                {perimeters.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </label>}
+          </div>
+          <div className="report-export">
+            <button className="btn ghost small" onClick={exportCsv} disabled={!current}>Exporter l'onglet (CSV / Excel)</button>
+            <button className="btn small" onClick={exportPdf} disabled={!overview}>Rapport complet (PDF)</button>
+          </div>
         </div>
-      </div>
-
-      <div className="report-toolbar no-print" role="search" aria-label="Filtres du tableau de bord">
-        <label>Période
-          <select value={period} onChange={e => set(e.target.value === 'custom'
-            ? { period: 'custom', from: bounds.from, to: bounds.to } : { period: e.target.value, from: null, to: null })}>
-            {PERIODS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
-          </select>
-        </label>
-        {period === 'custom' && <>
-          <label>Du <input type="date" value={bounds.from} max={bounds.to} onChange={e => e.target.value && set({ from: e.target.value })} /></label>
-          <label>Au <input type="date" value={bounds.to} min={bounds.from} onChange={e => e.target.value && set({ to: e.target.value })} /></label>
-        </>}
-        <label>Service
-          <select value={service} onChange={e => set({ service: e.target.value })}>
-            <option value="">Tous les services</option>
-            {services.map(s => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </label>
-        {perimeters.length > 1 && <label>Périmètre
-          <select value={perimeter} onChange={e => set({ perimeter: e.target.value })}>
-            <option value="">Tous mes périmètres</option>
-            {perimeters.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-        </label>}
       </div>
 
       <Tabs ids={tabIds} className="tabs report-tabs no-print" label="Onglets du tableau de bord" current={tab.id}
         onSelect={id => set({ tab: id === 'overview' ? null : id })}
         tabs={tabs.map(t => {
           const b = t.badge && badges[t.badge]
-          return { id: t.id, label: t.label, content: <>{t.label}
+          return { id: t.id, label: t.label, content: <>{t.short ? <><span aria-hidden="true" title={t.label}>{t.short}</span><span className="sr-only">{t.label}</span></> : t.label}
             {b?.count > 0 && <span className={`tab-badge ${b.tone}`} aria-label={`${b.count} alerte(s)`}>{b.count}</span>}</> }
         })} />
 
