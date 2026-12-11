@@ -43,7 +43,7 @@ espaces, le contenu des pages revu (F15) et REP-70, sans migration ; préparée 
 « Version 1.1.0 », elle est taguée le 2026-12-05 (`v1.1.0`, tag avancé au jour même par décision
 du mainteneur), ses images et sa release publiées le même jour ; l'avis de sécurité de la v1.0.0
 ([GHSA-56wm-r36c-2wc6](https://github.com/chrraj7/S-Aloha/security/advisories/GHSA-56wm-r36c-2wc6), CFG-46) est publié le
-2026-12-07. Le lancement (C7) se fait sur elle. **Pas de nouvelle version** tirée de `main` (décision du 2026-12-07) : les
+2026-12-07. Le lancement (C7), prévu sur elle en janvier, est **reporté sans date** (décision du mainteneur du 2026-12-11 : la publication attend, le produit d'abord). **Pas de nouvelle version** tirée de `main` (décision du 2026-12-07) : les
 nouveautés arrivées depuis (référentiel NIS 2 configurable, preuve NIS 2 de la découverte, agent d'inventaire, organisation,
 rédaction assistée, cartographie et résilience) sont sur `main` et dans les images `edge` ; leurs notes attendent dans
 `changelog.d/` la prochaine version décidée. La **v1.1.1**, corrective de sécurité (CVE-2026-128145, décision du
@@ -68,8 +68,8 @@ phase 4) et l'organisation (F16) le 2026-12-07 ; la cartographie de la CMDB et r
 ([#502](https://github.com/chrraj7/S-Aloha/issues/502) à [#504](https://github.com/chrraj7/S-Aloha/issues/504) ; [#478](https://github.com/chrraj7/S-Aloha/issues/478), première contribution d'un fork, faite le 2026-12-09 par [#533](https://github.com/chrraj7/S-Aloha/pull/533)) ou ouvertes le 2026-12-07
 ([#527](https://github.com/chrraj7/S-Aloha/issues/527) à [#530](https://github.com/chrraj7/S-Aloha/issues/530)), `dotnet format` (Q5, [#519](https://github.com/chrraj7/S-Aloha/pull/519), après #503 et #504),
 l'action de l'exploitant avant mise en production (section 5 : S1 et S2 faits côté code, S3 et
-O1 le 2026-10-29) et les tâches de communauté (section 8), lancement compris (C7, du 12 au 26
-janvier 2027, sur la v1.1.0).
+O1 le 2026-10-29) et les tâches de communauté (section 8) ; le lancement (C7) est reporté sans
+date (décision du 2026-12-11).
 
 **Organisation** (décision du 2026-12-07) : l'identité (nom, logo) et l'heure de l'organisation
 deviennent des réglages de l'Admin ([ADR-0029](decisions/adr-0029-identite-et-heure-de-l-organisation.md),
@@ -131,7 +131,7 @@ le 2026-12-10 (README, produit, Soutenir).
 - **v1.0.0 publiée le 2026-11-24** : tag sur `dd8db6e` (#434), [release](https://github.com/chrraj7/S-Aloha/releases/tag/v1.0.0)
   avec ses notes et ses réserves, images `v1.0.0` et `latest` publiques (tirage anonyme
   vérifié), aperçu social du dépôt remplacé par l'image de partage refaite le même jour. Le
-  lancement (C7) se fait sur la v1.1.0 (section 8).
+  lancement (C7) est reporté sans date (section 8).
 - **Captures** : refaites le 2026-12-09 sur la pile de démonstration **locale** (`docker-compose.demo.yml`, données du
   mode démonstration, historique de 30 jours), l'AMD étant alors indisponible : console (02), registre des problèmes
   (03), actions correctives (07), reporting (08, 30 jours), synthèse NIS 2 (18), fiches d'un CI (20, 21), inventaire
@@ -618,6 +618,6 @@ Accueil des contributeurs et financement du projet ; canaux et contreparties pub
 | ~~C2~~ | ~~Code de conduite, `.github/FUNDING.yml`~~ — faits le 2026-10-23 (Contributor Covenant 2.1, signalement privé par « Report content » de GitHub : activer **Settings › Moderation options › Reported content** du dépôt) | code + action |
 | ~~C5~~ | ~~Tableau GitHub Projects public alimenté par ce plan~~ — fait le 2026-10-23 : [S-Aloha — feuille de route](https://github.com/users/chrraj7/projects/3) (issues ouvertes et chantiers restants) | action |
 | ~~C6~~ | ~~Activer GitHub Sponsors~~ (profil public, objectif « 5 monthly sponsors ») ; **niveaux** décidés le 2026-10-23 — Soutien 5 $, Bronze 25 $, Argent 100 $, Or 500 $ par mois ([Soutenir](soutenir.md)) — créés sur la page Sponsors le 2026-10-23 — soldé ([ADR-0011](decisions/adr-0011-financement-sponsoring-et-services.md)) | action |
-| C7 | Lancement **à la version stable** (décision du 2026-10-23), **en janvier 2027 sur la v1.1.0** (décision du 2026-12-05 ; à partir du 12 janvier, après les fêtes) : LinuxFr, Reddit, AlternativeTo, Framalibre (textes prêts) ; aperçu social du dépôt : image de partage refaite et téléversée le 2026-11-24 avec les trois fonctionnalités assistées ([protocole § 2](protocole-documentation.md#2-mettre-à-jour-la-référence)) ; awesome-selfhosted **4 mois après la première version stable** (première version de plus de 4 mois exigée ; les préversions retirées ne comptent plus) | action |
+| C7 | Lancement **à la version stable** (décision du 2026-10-23), **reporté sans date** (décision du 2026-12-11 : « on attendra le temps qu'il faut », le produit d'abord ; il était prévu en janvier 2027 sur la v1.1.0, décision du 2026-12-05) : LinuxFr, Reddit, AlternativeTo, Framalibre (textes à refaire sur la version qui sortira) ; aperçu social du dépôt : image de partage refaite et téléversée le 2026-11-24 avec les trois fonctionnalités assistées ([protocole § 2](protocole-documentation.md#2-mettre-à-jour-la-référence)) ; awesome-selfhosted **4 mois après la première version stable** (première version de plus de 4 mois exigée ; les préversions retirées ne comptent plus) | action |
 | C8 | Démo en ligne réinitialisée chaque nuit | décision |
 | C9 | `GOVERNANCE.md` dès le deuxième contributeur régulier | décision |
