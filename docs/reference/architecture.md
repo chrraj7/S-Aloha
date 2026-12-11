@@ -40,14 +40,14 @@ l'organisation ; le rapport entre au sas de staging comme les autres actifs déc
 | Couche | Choix | Notes |
 |---|---|---|
 | Frontend | React 19 + Vite 8, react-router 7 | Build statique servi par nginx ; aucune dépendance UI lourde (CSS natif à jetons, voir [frontend.md](frontend.md)) ; React Flow (`@xyflow/react`) pour les seules cartes de la CMDB, dans un morceau chargé au premier affichage d'une carte ([ADR-0031](../decisions/adr-0031-cartographie-et-resilience.md)) |
-| Backend | ASP.NET Core 10 Web API (.NET 10 LTS) | Controllers REST, Swagger exposé sur `/swagger` (Swashbuckle 10, OpenAPI 3) |
-| ORM | Entity Framework Core 10 (10.0.15) | Provider Npgsql ; schéma par migrations EF, appliquées au démarrage ([ADR-0008](../decisions/adr-0008-migrations-ef.md)) |
-| Base | PostgreSQL 16 (provider Npgsql EF 10.0.4) | Remplaçable par SQL Server (provider EF + image du compose) |
+| Backend | ASP.NET Core 11 Web API (.NET 11, maintenu jusqu'en novembre 2028) | Controllers REST, Swagger exposé sur `/swagger` (Swashbuckle 11, OpenAPI 3) |
+| ORM | Entity Framework Core 11 (11.0.1) | Provider Npgsql ; schéma par migrations EF, appliquées au démarrage ([ADR-0008](../decisions/adr-0008-migrations-ef.md)) |
+| Base | PostgreSQL 16 (provider Npgsql EF 11.0.0) | Remplaçable par SQL Server (provider EF + image du compose) |
 | Annuaire | Novell.Directory.Ldap.NETStandard 4 (API asynchrone) | Bind de service pour la recherche, bind utilisateur pour l'authentification ; référents AD ignorés, y compris dans la liste des membres des groupes de rôle (ADM-10) et la synchronisation de la découverte ; annuaire injoignable (serveur absent, compte de service refusé, délai `Ldap:TimeoutSeconds` dépassé) : 503 « Annuaire injoignable » à la connexion et à la recherche, jamais « identifiants invalides » (R6, R7) |
 | Découverte SNMP | Lextm.SharpSnmpLib 12.5 (licence MIT) | Codage des messages SNMP v2c et v3 et sécurité USM (authentification, chiffrement) ; envoi et attente des réponses bornés par un délai, dans `SnmpSession` (CFG-51) |
 | Inventaire SSH | SSH.NET 2026.0 (licence MIT) | Connexion par mot de passe ou clé privée, vérification de la clé d'hôte avant l'authentification (CFG-53), script d'inventaire en lecture seule (CFG-52) |
 | Inventaire WinRM | WS-Management (DSP0226) écrit dans `WsManClient`, `HttpClient` et NTLM géré de .NET | Énumération des classes CIM (Enumerate, Pull) sur HTTPS ; aucune bibliothèque GSSAPI requise dans l'image (CFG-57) |
-| Auth API | JWT Bearer (HS256, JwtBearer 10.0.15) | Claims : name, displayName, role, `adgroup` (un par groupe AD direct, SOC-10) ; expiration paramétrable |
+| Auth API | JWT Bearer (HS256, JwtBearer 11.0.1) | Claims : name, displayName, role, `adgroup` (un par groupe AD direct, SOC-10) ; expiration paramétrable |
 
 Observabilité ([ADR-0017](../decisions/adr-0017-observabilite-journal-json-et-opentelemetry.md)) : journal JSON
 hors développement, en-tête `traceparent` sur chaque réponse, traces et métriques
@@ -301,7 +301,7 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
 | Agent d'inventaire | `dotnet test tests/SAloha.Agent.Tests` | xUnit, sans réseau ni base : calendrier, configuration, identité, cycle contre une API simulée, certificat, lecture de l'inventaire ; son cycle contre la vraie API est dans les tests de l'API (`AgentEndToEndTests`) — [détail](agent-d-inventaire.md#8-construction-et-tests) |
 | Frontend | `cd frontend && npm test` | Vitest + Testing Library (jsdom) |
 
-- L'API, le conteneur `features`, l'agent d'inventaire et leurs projets de tests ciblent **net10.0** (LTS) ; un seul SDK suffit, en local comme
+- L'API, le conteneur `features`, l'agent d'inventaire et leurs projets de tests ciblent **net11.0** ; un seul SDK suffit, en local comme
   en CI.
 - Les jetons sont signés par la fixture (`ApiFixture`) avec la clé de configuration :
   l'Active Directory n'est pas sollicité.

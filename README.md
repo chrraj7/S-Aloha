@@ -10,7 +10,7 @@ et **s'ouvre à vos assistants**, et montre à chacun **ce qui requiert son inte
 **Tri assisté des tickets** · **CMDB assistée** · **Serveur MCP** · **Cartographie et résilience** · **10 pratiques ITIL** reliées entre elles · **NIS 2** intégré · **on-prem** et libre
 
 [![CI](https://github.com/chrraj7/S-Aloha/actions/workflows/ci.yml/badge.svg)](https://github.com/chrraj7/S-Aloha/actions/workflows/ci.yml)
-![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
+![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
@@ -347,7 +347,7 @@ pour tous ([Soutenir S-Aloha](docs/soutenir.md)).
 | | |
 |---|---|
 | **Frontend** | React 19 + Vite, CSS natif à jetons, servi par nginx |
-| **API** | ASP.NET Core 10 (LTS) + Entity Framework Core, Swagger sur `/swagger` |
+| **API** | ASP.NET Core 11 + Entity Framework Core, Swagger sur `/swagger` |
 | **Données** | PostgreSQL 16 ; migrations EF appliquées au démarrage |
 | **Recherche** | Plein texte PostgreSQL + embeddings `bge-m3` dans un service séparé, facultatif |
 | **Fonctionnalités assistées** | Conteneur `features` hors de l'API (tri assisté, CMDB assistée), conteneur `mcp` ; modèle de langage au format `/v1/chat/completions`, dans le SI ou hébergé |
@@ -473,7 +473,7 @@ service mapping and resilience, 10 linked ITIL practices, NIS 2 built in.**
 - **Roadmap**: assisted drafting (on-demand drafts of a knowledge article or a major-incident
   review, facts checked against the sources, a person reviews and decides), recovery exercise
   tracking and the organisation's rebuild-capability steering, then the mobile app; every specified rule is implemented except those of assisted drafting.
-- **Stack**: ASP.NET Core 10 (LTS), EF Core, PostgreSQL 16, React 19 + Vite, Docker Compose.
+- **Stack**: ASP.NET Core 11, EF Core, PostgreSQL 16, React 19 + Vite, Docker Compose.
 - **Try it**: `docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d`,
   then sign in at http://localhost as `demo.admin` / `Demo-Admin-2026` (a demo directory
   is started for you).

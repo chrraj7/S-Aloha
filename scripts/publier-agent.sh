@@ -7,7 +7,7 @@
 #   saloha-agent-<version>-win-x64.zip       saloha-agent.exe, install.ps1
 #   SHA256SUMS                               sommes des deux archives (sha256sum -c SHA256SUMS)
 # Chaque archive porte aussi LICENSE et le README de l'agent. Lancé par
-# .github/workflows/agent.yml ; utilisable tel quel en local (SDK .NET 10, tar, python3).
+# .github/workflows/agent.yml ; utilisable tel quel en local (SDK .NET 11, tar, python3).
 set -euo pipefail
 
 version=${1:?version attendue (vX.Y.Z ou X.Y.Z)}

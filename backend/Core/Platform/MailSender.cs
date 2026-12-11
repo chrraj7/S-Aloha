@@ -1,3 +1,4 @@
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.EntityFrameworkCore;
@@ -40,7 +41,7 @@ public class MailSender(AppDbContext db, CredentialVault vault)
         await client.ConnectAsync(s.Host, s.Port, security, ct);
         if (!string.IsNullOrWhiteSpace(s.Username))
             await client.AuthenticateAsync(s.Username, s.EncryptedPassword is null ? "" : vault.Unprotect(s.EncryptedPassword), ct);
-        await client.SendAsync(message, ct);
+        await client.SendAsync(new SendRequest(message), ct);
         await client.DisconnectAsync(true, ct);
     }
 }
