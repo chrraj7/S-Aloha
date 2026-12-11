@@ -50,7 +50,7 @@ Les contreparties sont publiques et identiques pour tous à niveau égal.
 | Niveau | Par mois | Contrepartie |
 |---|---|---|
 | Soutien | 5 $ | Nom dans les notes de version |
-| Bronze | 25 $ | Logo dans le README et le wiki |
+| Bronze | 25 $ | Logo dans le README |
 | Argent | 100 $ | Logo et vote sur l'ordre de la feuille de route |
 | Or | 500 $ | Logo en tête, point mensuel avec le mainteneur, priorité sur les correctifs |
 

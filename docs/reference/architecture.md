@@ -367,7 +367,8 @@ et les joint à la release avec `SHA256SUMS` (CFG-64), seul job à écrire dans 
 chaque pull request, fork compris, chaque poussée de `main` et chaque semaine) et Dependabot
 ([`.github/dependabot.yml`](../../.github/dependabot.yml)) complètent ; les mises à jour
 Dependabot mineures ou correctives se fusionnent d'elles-mêmes une fois la CI au vert
-([`.github/workflows/dependabot.yml`](../../.github/workflows/dependabot.yml)). Cette fusion se fait
+([`.github/workflows/dependabot.yml`](../../.github/workflows/dependabot.yml) : PR et commits de
+Dependabot seul, type de chaque dépendance lu dans ses commits, `semver-patch` ou `semver-minor`). Cette fusion se fait
 sous le jeton du workflow, qui ne déclenche ni la CI de `main`, ni Images edge, ni le Filet, et
 ne supprime pas la branche : [`dependabot-suivi.yml`](../../.github/workflows/dependabot-suivi.yml),
 toutes les 6 h, supprime la branche d'une PR fusionnée dont la tête n'a pas bougé et lance la
@@ -384,9 +385,8 @@ lui-même). Le script qui juge est celui de la **base** de la PR (`git show "$BA
 jamais celui de sa tête : une PR qui modifie `garde-fous.py` est jugée par la version déjà
 fusionnée. [`filet.yml`](../../.github/workflows/filet.yml) ouvre
 une issue `main-rouge` quand la CI de `main` échoue, avec le commit, sa PR et la commande
-d'annulation. Trois workflows
-d'entretien : [`wiki.yml`](../../.github/workflows/wiki.yml) publie le wiki à chaque poussée
-de `main` qui touche `docs/` ; [`commentaires.yml`](../../.github/workflows/commentaires.yml)
+d'annulation. Deux workflows
+d'entretien : [`commentaires.yml`](../../.github/workflows/commentaires.yml)
 retire des textes du compte du mainteneur (commentaires, descriptions et revues de PR) un
 pied de page ajouté automatiquement par un outil, dont le motif est lu dans le secret
 `PIED_A_RETIRER` (les textes d'un autre auteur, même modifiés par le mainteneur, restent tels

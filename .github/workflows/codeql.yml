@@ -58,14 +58,24 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
       # Les trois projets de tests référencent les sept projets C# : API, conteneurs features et mcp,
-      # agent d'inventaire. Sans serveur de compilation partagé, pour que CodeQL voie chaque appel
-      # au compilateur.
+      # agent d'inventaire. Une seule construction, par une solution de circonstance : MSBuild mène les
+      # projets indépendants en parallèle (trois constructions successives : 95 s, une seule : 80 s, en
+      # local). Sans serveur de compilation partagé, pour que CodeQL voie chaque appel au compilateur ;
+      # sans les analyseurs Roslyn, que CodeQL n'utilise pas et que le job API de la CI fait tourner
+      # (74 s → 64 s en local).
       - name: Construction du C#
         if: matrix.build-mode == 'manual'
+        # La solution est écrite telle quelle : `dotnet sln add` varie selon le SDK (il ajoute aussi les
+        # projets référencés, puis refuse l'agent en double). Les références se construisent d'elles-mêmes.
         run: |
-          dotnet build tests/SAloha.Api.Tests -p:UseSharedCompilation=false
-          dotnet build tests/SAloha.Features.Tests -p:UseSharedCompilation=false
-          dotnet build tests/SAloha.Agent.Tests -p:UseSharedCompilation=false
+          cat > codeql.slnx <<'XML'
+          <Solution>
+            <Project Path="tests/SAloha.Api.Tests/SAloha.Api.Tests.csproj" />
+            <Project Path="tests/SAloha.Features.Tests/SAloha.Features.Tests.csproj" />
+            <Project Path="tests/SAloha.Agent.Tests/SAloha.Agent.Tests.csproj" />
+          </Solution>
+          XML
+          dotnet build codeql.slnx -p:UseSharedCompilation=false -p:RunAnalyzers=false
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:${{ matrix.language }}
