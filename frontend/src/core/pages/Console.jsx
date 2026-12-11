@@ -194,7 +194,8 @@ export default function Console() {
   const open = motifs.find(x => x.k === motif)
 
   const tiles = [
-    { id: 'urgent', label: 'Urgent', caption: 'Retards, pannes et incidents majeurs', n: urgent, tone: 'red' },
+    // Constat C13 : l'Utilisateur ne voit ni pannes ni incidents majeurs, seulement ses retards et ses SLA en risque.
+    { id: 'urgent', label: 'Urgent', caption: m ? 'Retards, pannes et incidents majeurs' : 'Mes retards et SLA en risque', n: urgent, tone: 'red' },
     m && { id: 'decisions', label: 'Décisions', caption: 'À autoriser, approuver, qualifier, rapprocher, décider', n: decide, tone: 'blue' },
     m && { id: 'relances', label: 'Relances', caption: motifs.length > 1 ? `${motifs.length} motifs` : 'Retards d’équipe, revues échues', n: chase, tone: 'amber' },
     { id: 'travail', label: 'Mon travail', caption: 'Actions et dossiers en cours', n: work, tone: 'emerald' },
@@ -219,19 +220,21 @@ export default function Console() {
       </header>
 
       <nav className="c-tiles" aria-label="Synthèse">
-        {tiles.map(t => (
-          <a key={t.id} href={'#' + t.id} className={'c-tile tone-' + t.tone + (t.n === 0 ? ' is-zero' : '')}
-            onClick={e => {
-              e.preventDefault()
-              nav({ hash: '#' + t.id }, { replace: true })
-              document.getElementById(t.id)?.scrollIntoView?.({ behavior: 'smooth' })
-            }}
-            aria-disabled={t.n === 0}>
-            <span className="c-tile-n">{t.n}</span>
-            <span className="c-tile-l">{t.label}</span>
-            <span className="c-tile-c">{t.caption}</span>
-          </a>
-        ))}
+        {tiles.map(t => {
+          const body = <><span className="c-tile-n">{t.n}</span><span className="c-tile-l">{t.label}</span><span className="c-tile-c">{t.caption}</span></>
+          // Constat C4 : à zéro, la page n'a pas de groupe où mener ; la tuile reste un résumé lisible,
+          // pas un lien inerte, désactivé, dans l'ordre de tabulation.
+          if (t.n === 0) return <div key={t.id} className={'c-tile tone-' + t.tone + ' is-zero'}>{body}</div>
+          return (
+            <a key={t.id} href={'#' + t.id} className={'c-tile tone-' + t.tone}
+              onClick={e => {
+                e.preventDefault()
+                nav({ hash: '#' + t.id }, { replace: true })
+                document.getElementById(t.id)?.scrollIntoView?.({ behavior: 'smooth' })
+              }}>
+              {body}
+            </a>)
+        })}
       </nav>
 
       {/* Constat 5 : une console vide propose les gestes de départ. */}

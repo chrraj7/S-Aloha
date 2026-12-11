@@ -696,7 +696,10 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
   propre au rôle.
 - Tuiles de synthèse (`.c-tile`) : Urgent, Décisions, Relances, Mon travail ; elles comptent
   les **totaux** ; une tuile mène à son groupe et l'inscrit dans l'adresse (`/#decisions`) : au
-  retour d'une fiche, la console rouvre sur ce groupe ; une tuile à zéro s'efface. Le sas de
+  retour d'une fiche, la console rouvre sur ce groupe ; une tuile à zéro s'efface et devient un
+  simple résumé (`div`, chiffre en `--text-tertiary`, ≥ 4,5:1), pas un lien désactivé dans l'ordre
+  de tabulation, car son groupe n'est pas affiché (constat C4) ; la légende d'Urgent suit le rôle :
+  « Mes retards et SLA en risque » pour l'Utilisateur (constat C13). Le sas de
   staging compte ses **actifs** à traiter (à rapprocher ou en conflit), comme le compteur du menu
   (NAV-04), et non ses vues.
 - Groupes dans l'ordre de traitement : Urgent, Décisions, Relances, Mon travail, À suivre.
