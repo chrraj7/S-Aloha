@@ -760,12 +760,19 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
 |---|---|
 | ≥ 1024 px | rail et panneau fixes (panneau repliable) ; page de connexion avec panneau de marque |
 | < 1024 px | barre latérale remplacée par une barre supérieure (menu, loupe, cloche, déconnexion) et un **tiroir** : espaces en boutons, panneau dessous (NAV-09) ; connexion compacte |
-| ≤ 640 px | grilles sur une colonne, tableaux défilants horizontalement ; le menu « Plus » d'une fiche s'ouvre sur la largeur de la barre d'actions |
+| ≤ 640 px | grilles sur une colonne ; **une carte par ligne** pour les tableaux qui portent la classe `cards` (les onze registres, les actions correctives, les propositions de la CMDB assistée), les autres tableaux défilent horizontalement ; le menu « Plus » d'une fiche s'ouvre sur la largeur de la barre d'actions |
 
 La page elle-même ne défile jamais de côté : un cadre qui défile en largeur (`.table-wrap`, `.table-scroll`,
 `.c-table`, et le tableau lui-même à 640 px et moins) est `position: relative`, pour encadrer aussi ses éléments
 positionnés (le `.sr-only` d'un en-tête de colonne) ; une grille `auto-fit` borne sa colonne par
 `min(<largeur>, 100%)`. Vérifié le 2026-12-11 sur 51 pages et formulaires, à 390 px et à 820 px de large.
+
+**Carte par ligne** (audit de design du 2026-12-11, décision du mainteneur) : sous 640 px, un tableau `table.cards`
+montre chaque ligne en carte au lieu de défiler de côté. `data-label="<colonne>"` sur une cellule écrit le nom de la
+colonne au-dessus de sa valeur ; `data-cell` la place : `ref` et `status` sur la première ligne de la carte, `title`,
+`wide` et `actions` sur toute la largeur, les autres cellules par deux. L'en-tête du tableau reste dans la page pour
+les lecteurs d'écran. Un nouveau tableau de registre ou de file de décision adopte ce motif ; les boutons d'une ligne
+vont dans la cellule `actions`.
 
 ## Session côté navigateur
 
