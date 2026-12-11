@@ -202,11 +202,13 @@ public static class Resilience
         var byCi = await ServicesByCiAsync(db, graph, services.Keys);
         var retired = (await db.ConfigurationItems.AsNoTracking().Where(c => c.Status == "Retiré").Select(c => c.Id).ToListAsync()).ToHashSet();
         var vital = await db.ConfigurationItems.AsNoTracking().Where(c => c.CiType == "Application" && c.Criticality == "Vitale" && c.Status != "Retiré")
-            .Select(c => new { c.Id, c.Reference, c.Title }).ToListAsync();
+            .Select(c => new { c.Id, c.Reference, c.Title, c.PerimeterId }).ToListAsync();
+        // Toutes les applications Vitales comptent (CAR-08) ; celles d'un périmètre que l'utilisateur ne voit pas restent anonymes.
         var vitalByCi = new Dictionary<int, List<string>>();
         foreach (var app in vital)
             foreach (var id in ImpactGraph.Traverse([app.Id], graph.Up, include: id => !retired.Contains(id)).Select(n => n.Id).Append(app.Id))
-                (vitalByCi.TryGetValue(id, out var l) ? l : vitalByCi[id] = []).Add($"{app.Reference} {app.Title}");
+                (vitalByCi.TryGetValue(id, out var l) ? l : vitalByCi[id] = [])
+                    .Add(scope.Sees(app.PerimeterId) ? $"{app.Reference} {app.Title}" : CmdbMap.Hidden);
 
         var candidates = byCi.Keys.Concat(vitalByCi.Keys).Distinct().ToList();
         var cis = await Cis(db, c => candidates.Contains(c.Id)).ToListAsync();
@@ -225,7 +227,7 @@ public static class Resilience
             if (!(last is { } s2 && s2 > today.AddMonths(-12))) missing.Add("test de restauration réussi depuis moins de 12 mois");
             result.Add(new CriticalComponent(c.Id, c.Reference, c.Title, c.CiType, touched.Count, highest,
                 touched.Where(s => s.RtoHours is not null).Select(s => s.RtoHours).Min(),
-                touched.Select(s => $"{s.Reference} {s.Title}").Concat(apps).Distinct().ToList(), missing.Count == 0, missing));
+                touched.Select(s => $"{s.Reference} {s.Title}").Distinct().Concat(apps).ToList(), missing.Count == 0, missing));
         }
         return result.OrderByDescending(r => r.Services).ThenByDescending(r => Array.IndexOf(Ranks, r.HighestCriticality))
             .ThenBy(r => r.ShortestRtoHours ?? int.MaxValue).ThenBy(r => r.Reference).ToList();
