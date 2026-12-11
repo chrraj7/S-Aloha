@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { resetFeatures } from '../features'
 
-// Audit de la console du 2026-12-07 : défauts corrigés sans changer le design (C3, C9, C10, C12).
+// Audit de la console du 2026-12-07 : défauts corrigés sans changer le design (C3, C4, C9, C10, C12, C13).
 const item = (type, id, reference, title, status) => ({ type, id, reference, title, status })
 const manager = {
   role: 'Manager', username: 'chef', myProblems: [], myActions: [], mySlaIncidents: [], myAssignments: [],
@@ -70,4 +70,32 @@ it('C9 et C10 : `.main` encadre les éléments positionnés ; compteur des liste
   expect(css).toMatch(/^\.main \{ position: relative;/m)
   expect(css).toMatch(/^ {2}color: var\(--tone\); background: color-mix\(in srgb, var\(--tone\) 8%, transparent\);$/m)
   expect(css).toMatch(/^\.dark \.c-count \{ background: color-mix\(in srgb, var\(--tone\) 16%, transparent\); \}$/m)
+})
+
+it('C4 : une tuile à zéro est un résumé lisible, pas un lien inerte dans l’ordre de tabulation', async () => {
+  get.mockResolvedValue(manager)
+  renderAt()
+  await screen.findByText('Décisions', { selector: 'h2' })
+  const relances = tile('Relances')   // aucun motif de relance : 0
+  expect(relances.querySelector('.c-tile-n').textContent).toBe('0')
+  expect(relances.tagName).toBe('DIV')
+  expect(relances.hasAttribute('href')).toBe(false)
+  expect(relances.hasAttribute('aria-disabled')).toBe(false)
+  expect(screen.queryByRole('link', { name: /Relances/ })).toBeNull()
+  expect(screen.getByRole('link', { name: /Décisions/ }).getAttribute('href')).toBe('#decisions')
+  const css = readFileSync(resolve(process.cwd(), 'src/styles.css'), 'utf8')
+  expect(css).toMatch(/^\.c-tile\.is-zero \.c-tile-n \{ color: var\(--text-tertiary\); \}$/m)
+  expect(css).not.toMatch(/\.c-tile\.is-zero \{ pointer-events: none; \}/)
+})
+
+it('C13 : la légende d’Urgent dit ce que l’Utilisateur y trouve, sans pannes ni incidents majeurs', async () => {
+  get.mockResolvedValue({ role: 'User', username: 'chef', myProblems: [], myActions: [], mySlaIncidents: [], myAssignments: [], management: null })
+  renderAt()
+  await screen.findByText('Urgent', { selector: '.c-tile-l' })
+  expect(tile('Urgent').querySelector('.c-tile-c').textContent).toBe('Mes retards et SLA en risque')
+  cleanup()
+  get.mockResolvedValue(manager)
+  renderAt()
+  await screen.findByText('Décisions', { selector: 'h2' })
+  expect(tile('Urgent').querySelector('.c-tile-c').textContent).toBe('Retards, pannes et incidents majeurs')
 })
