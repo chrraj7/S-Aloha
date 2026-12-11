@@ -764,6 +764,12 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
 - Chaque requête (`api.js`) porte l'en-tête `X-S-Aloha: 1`, exigé par l'API sur toute
   modification (protection CSRF).
 - Déconnexion : `POST /api/auth/logout` (cookie effacé), puis profil oublié.
+- Une réponse **403** ou **404** sans message de l'API se dit en clair : « Accès réservé : votre
+  rôle ne permet pas d'ouvrir cette page ou de faire cette action. », « Introuvable : cette fiche
+  ou cette page n'existe pas, ou plus. » ; un message de l'API l'emporte. La page d'une
+  fonctionnalité optionnelle coupée (CMDB assistée, convention de nommage) passe par
+  `FeatureGate` : elle dit que la fonctionnalité n'est pas activée, et à l'Admin où l'activer,
+  sans appeler l'API (OPT-04).
 - Une réponse **401** de l'API (session expirée) oublie le profil et renvoie vers `/login?next=…` ;
   une page protégée ouverte sans session aussi (`Private`). Après la connexion, la page demandée
   s'ouvre (`safeNext` : un chemin interne seulement, jamais une autre origine ni `/login` ;

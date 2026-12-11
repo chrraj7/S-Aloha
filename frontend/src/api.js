@@ -41,6 +41,9 @@ async function request(path, options = {}) {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
     if (res.status === 413 && !body.message) throw new Error('Fichier trop volumineux pour le serveur (413) : vérifier la taille admise par le proxy.')
+    // Un refus d'accès ou une adresse inconnue sans message de l'API : le dire, pas « une erreur ».
+    if (res.status === 403 && !body.message) throw Object.assign(new Error('Accès réservé : votre rôle ne permet pas d’ouvrir cette page ou de faire cette action.'), { body })
+    if (res.status === 404 && !body.message) throw Object.assign(new Error('Introuvable : cette fiche ou cette page n’existe pas, ou plus.'), { body })
     // Le corps reste joint à l'erreur : un rapport détaillé (import CSV, CFG-30) s'y lit.
     throw Object.assign(new Error(body.message || 'Une erreur est survenue (' + res.status + ')'), { body })
   }
