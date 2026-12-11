@@ -18,7 +18,7 @@
 
 ## Prochaine séance
 
-*Mise à jour le 2026-12-11.* État : **506 règles ✅, 1 🔜** : la cartographie de la CMDB et résilience, faite (21 règles du lot 3 spécifiées le 2026-12-09, [§ F19](#cartographie-de-la-cmdb-et-résilience-f19) ; le modèle et l'API, CAR-01 à CAR-09, puis la carte, CAR-10, CAR-11 et CAR-15, puis la résilience, CAR-12 à CAR-14 et CAR-16 à CAR-18, puis la preuve NIS 2, les indicateurs et l'outil MCP, CAR-19 à CAR-21, faits le même jour ; captures le même jour, mise en avant le 2026-12-10) ; la rédaction assistée, 1 (lot 3, spécifiée le 2026-12-07, [§ F17](#rédaction-assistée-f17) ; son code a commencé le 2026-12-08 sans attendre le lancement, décision du mainteneur du 2026-12-07 : l'API, le conteneur, l'interface et la mesure ; reste le calibrage, RED-12) ; l'organisation (lot 3, [§ F16](#organisation-f16)) est spécifiée et faite le même jour : l'heure côté API, puis côté interface, puis l'identité ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
+*Mise à jour le 2026-12-11.* État : **506 règles ✅, 1 🔜** : la cartographie de la CMDB et résilience, faite (21 règles du lot 3 spécifiées le 2026-12-09, [§ F19](#cartographie-de-la-cmdb-et-résilience-f19) ; le modèle et l'API, CAR-01 à CAR-09, puis la carte, CAR-10, CAR-11 et CAR-15, puis la résilience, CAR-12 à CAR-14 et CAR-16 à CAR-18, puis la preuve NIS 2, les indicateurs et l'outil MCP, CAR-19 à CAR-21, faits le même jour ; captures le même jour, mise en avant le 2026-12-10) ; la rédaction assistée, 1 (lot 3, spécifiée le 2026-12-07, [§ F17](#rédaction-assistée-f17) ; son code a commencé le 2026-12-08 sans attendre le lancement, décision du mainteneur du 2026-12-07 : l'API, le conteneur, l'interface et la mesure ; calibrage mesuré le 2026-12-11, reste la note de relecture du mainteneur, RED-12) ; l'organisation (lot 3, [§ F16](#organisation-f16)) est spécifiée et faite le même jour : l'heure côté API, puis côté interface, puis l'identité ; toutes les règles spécifiées auparavant sont faites. F13 phase 4 est
 close : l'API de l'agent (CFG-58 à CFG-62) le 2026-12-05 (#509), la preuve NIS 2 de la découverte (NIS-25) le 2026-12-07 (#510),
 l'exécutable de l'agent (CFG-63) et sa distribution avec chaque release (CFG-64) le même jour ([agent d'inventaire](reference/agent-d-inventaire.md)). Le référentiel NIS 2 configurable (NIS-26 à NIS-28),
 décidé le 2026-12-05 à la place de F12 (dont les 15 règles sont retirées), est fait le même
@@ -64,7 +64,7 @@ tickets, CMDB assistée, serveur MCP) est livré et mis en avant le 2026-11-24
 ([§ F14](#fonctionnalités-optionnelles-f14)), F15 le 2026-12-01 et ses constats restants le
 2026-12-05, le référentiel NIS 2 configurable le 2026-12-05 (#507), l'agent d'inventaire (F13
 phase 4) et l'organisation (F16) le 2026-12-07 ; la cartographie de la CMDB et résilience (F19) le 2026-12-09, mise en avant le 2026-12-10 ; restent la rédaction assistée (F17, spécifiée le
-2026-12-07, code commencé le 2026-12-08 : l'API, le conteneur, l'interface et la mesure ; reste le calibrage), les good first issues confiées aux contributeurs
+2026-12-07, code commencé le 2026-12-08 : l'API, le conteneur, l'interface et la mesure ; calibrage mesuré le 2026-12-11, reste la note de relecture du mainteneur), les good first issues confiées aux contributeurs
 ([#502](https://github.com/chrraj7/S-Aloha/issues/502) à [#504](https://github.com/chrraj7/S-Aloha/issues/504) ; [#478](https://github.com/chrraj7/S-Aloha/issues/478), première contribution d'un fork, faite le 2026-12-09 par [#533](https://github.com/chrraj7/S-Aloha/pull/533)) ou ouvertes le 2026-12-07
 ([#527](https://github.com/chrraj7/S-Aloha/issues/527) à [#530](https://github.com/chrraj7/S-Aloha/issues/530)), `dotnet format` (Q5, [#519](https://github.com/chrraj7/S-Aloha/pull/519), après #503 et #504),
 l'action de l'exploitant avant mise en production (section 5 : S1 et S2 faits côté code, S3 et
@@ -144,6 +144,14 @@ le 2026-12-10 (README, produit, Soutenir).
   contribution venue d'un fork fusionnée ([#508](https://github.com/chrraj7/S-Aloha/pull/508)) : une politique Actions du dépôt
   autorise `pull_request_target` pour `contributions.yml`, bloqué par défaut par GitHub depuis le
   2026-12-05, et Hygiène admet les trailers d'une PR de fork ([#515](https://github.com/chrraj7/S-Aloha/pull/515)).
+- **Revue du produit de bout en bout** (2026-12-11, décision « le produit d'abord ») : chaque page de l'interface
+  ouverte avec les trois rôles de démonstration sur une pile `main` (142 pages, aucune erreur JavaScript). Corrigé le
+  même jour : la démonstration, qui ne montrait ni résilience renseignée, ni évaluation NIS 2, ni déclaration
+  réglementaire, ni projet ([#570](https://github.com/chrraj7/S-Aloha/pull/570)) ; deux constats de la console
+  ([#569](https://github.com/chrraj7/S-Aloha/pull/569)) ; les messages « Une erreur est survenue (403/404) » d'une
+  page réservée ou d'une fonctionnalité coupée ([#571](https://github.com/chrraj7/S-Aloha/pull/571), en double clé :
+  l'énoncé d'OPT-04 y change). Les captures 31 à 33 du README viennent encore de données hors dépôt, proches de
+  celles que la démonstration charge désormais : à refaire sur elle à la prochaine série de captures.
 - **Application mobile** : ~~éprouvée contre la v1.1.1~~ le 2026-12-11 : pile de démonstration de la v1.1.1
   (images publiées), client de l'application (`src/api.ts`) exécuté par Node.js pour les trois comptes de
   démonstration, par l'interface comme par le port de l'API ; connexion, restauration de session, liste des
