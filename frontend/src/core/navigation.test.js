@@ -60,6 +60,12 @@ describe('NAV-02 : une seule entrée active, d’après l’adresse ouverte', ()
     expect(active(tree, 'practices', '/actions')).toEqual(['Problèmes', 'Actions correctives'])
   })
 
+  it('le portefeuille a sa sous-entrée dans l’espace Projets ; une fiche reste au registre (PRJ-35)', () => {
+    expect(active(tree, 'projects', '/projects/portfolio')).toEqual(['Projets', 'Portefeuille'])
+    expect(active(tree, 'projects', '/projects/12')).toEqual(['Projets', 'Registre des projets'])
+    expect(active(tree, 'projects', '/projects')).toEqual(['Projets', 'Registre des projets'])
+  })
+
   it('le préfixe le plus long l’emporte : une fiche d’actif reste sous le sas', () => {
     expect(active(tree, 'practices', '/configuration/staging/3')).toEqual(['Configuration', 'Sas de staging'])
     expect(active(tree, 'practices', '/configuration/7')).toEqual(['Configuration', 'Registre des CI'])

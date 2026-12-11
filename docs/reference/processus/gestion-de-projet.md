@@ -168,6 +168,7 @@ Synthèse du projet : `GET /api/projects/{id}/summary`.
 | PRJ-32 | **Tolérance de coût** : *Dans la cible* si coût réel ≤ budget, *À surveiller* jusqu'à budget × (1 + tolérance %), puis *Hors tolérance* ; *Sans objet* comme PRJ-31 | ✅ | |
 | PRJ-33 | Risques ouverts, risques **critiques**, incidents projet ouverts | ✅ | |
 | PRJ-34 | Console : projets hors tolérance et jalons en retard (Relances, chef de projet et gestionnaires) ; projets à valider (Décisions) ; mes projets (Mon travail) | ✅ | |
+| PRJ-35 | **Portefeuille** (`/projects/portfolio`, espace Projets) : les projets En cours ou Suspendus des périmètres de l'utilisateur (le filtre en retient un, dès qu'on en a plusieurs) — leur nombre et les suspendus, l'avancement moyen ([REP-32](../reporting.md)), les projets hors tolérance de délai ou de coût (PRJ-31, PRJ-32), les risques ouverts et les critiques (score ≥ 15, PRJ-15) ; le tableau d'avancement, hors tolérance d'abord, puis à surveiller, avec le lien vers chaque fiche ; les projets par méthode ; la matrice des risques ([REP-34](../reporting.md)). Mêmes données que l'onglet « Changements & projets » du reporting | ✅ (2026-12-11) | |
 
 ## 7. Liens avec les autres pratiques
 
@@ -187,8 +188,8 @@ PRJ-22, PRJ-30 à PRJ-33.
 
 | Indicateur | Calcul | Statut |
 |---|---|---|
-| Volumétrie par statut et par méthode | | 🔜 |
-| Projets hors tolérance | PRJ-31, PRJ-32 | ✅ (reporting : [REP-05 à REP-07](../reporting.md)) |
+| Volumétrie par statut et par méthode | Par méthode, projets En cours ou Suspendus : portefeuille (PRJ-35) ; par statut : à venir | 🔜 |
+| Projets hors tolérance | PRJ-31, PRJ-32 | ✅ (portefeuille : PRJ-35 ; reporting : [REP-05 à REP-07](../reporting.md)) |
 
 ## 9. API
 
@@ -218,3 +219,4 @@ livrables, sprints, éléments de travail (`backlog` ou `board`), risques, incid
 - **PRJ-12** — *Étant donné* un sprint Actif, *quand* on en active un second, *alors* 400 ; à la clôture, ses éléments non terminés reviennent au backlog.
 - **PRJ-15** — *Quand* un risque a probabilité 3 et impact 5, *alors* sa criticité vaut 15 et il est critique.
 - **PRJ-21** — *Quand* le chef de projet valide la fin de l'étape Initialisation, *alors* elle est Terminée et Livraison 1 passe En cours.
+- **PRJ-35** — *Étant donné* trois projets en cours dont un hors tolérance de délai et un à surveiller, *quand* on ouvre le portefeuille, *alors* « Projets hors tolérance » vaut 1 (délai : 1, coût : 0) et le tableau les range dans cet ordre : hors tolérance, à surveiller, dans la cible.

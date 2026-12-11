@@ -112,7 +112,7 @@ Un tableau de bord en **widgets** (`reporting/charts.jsx`) :
 | REP-31 | Changements **par type** (Standard, Normal, Urgent) créés sur la période | ✅ | |
 | REP-32 | **Avancement** des projets En cours ou Suspendus : points terminés, sinon phases ou étapes terminées, sinon livrables validés ; moyenne des projets mesurables | ✅ | |
 | REP-33 | **Calendrier** des changements des 30 prochains jours (hors rejetés et clos), en Gantt | ✅ | |
-| REP-34 | **Matrice 5 × 5** des risques ouverts des projets actifs (probabilité × impact) | ✅ | |
+| REP-34 | **Matrice 5 × 5** des risques ouverts des projets actifs (probabilité × impact) ; l'avancement, les tolérances et cette matrice se lisent aussi dans l'espace Projets ([PRJ-35](processus/gestion-de-projet.md#6-synthèse-calculs-et-alertes)) | ✅ | |
 | REP-35 | **Effets des changements** : part des changements mis en œuvre sur la période reliés à un incident créé dans les 7 jours qui suivent ([CHG-33](processus/habilitation-des-changements.md)) ; délai moyen d'autorisation des Normal et Urgent autorisés sur la période (CHG-34) ; **respect des créneaux** — dates réelles comprises dans les dates planifiées, parmi les changements mis en œuvre aux dates réelles saisies (CHG-35) | ✅ | 2, 3 |
 
 ## 7. Conformité et métriques
