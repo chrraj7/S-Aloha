@@ -18,9 +18,12 @@
   4. **CI plus courte, après mesure** (20 exécutions réussies de la CI, 8 de CodeQL) : durée murale
      médiane de 5 min ; chemin critique : l'étape « Tests » de l'API (196 s, dont 38 s de
      restauration et de construction) et « Analyze (csharp) » de CodeQL (4,3 min, dont 156 s de
-     construction). L'image PostgreSQL des tests se télécharge en arrière-plan dès le début du
-     job ; CodeQL construit les trois projets de tests en une fois (95 s → 80 s en local).
-     Aucun contrôle retiré ni allégé.
+     construction). CodeQL construit les trois projets de tests en une fois, par une solution
+     écrite dans le job (95 s → 80 s en local), sans les analyseurs Roslyn, qu'il n'utilise pas
+     et que le job API fait tourner (74 s → 64 s en local). Essayé puis retiré : télécharger l'image
+     PostgreSQL des tests en arrière-plan ; l'attente avant les tests (≈ 50 s) n'en vient pas,
+     et la décompression ralentit la construction (61 s au lieu de 38 s). Aucun contrôle retiré
+     ni allégé.
 - **Pourquoi** : le wiki n'existe plus ; un compte autre que le mainteneur pouvait publier des
   images, et une corrective d'une ancienne série aurait fait reculer `latest` ; une expression sur
   la description lisait la version sans le type que Dependabot donne lui-même ; les attentes de
