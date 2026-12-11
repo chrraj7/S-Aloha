@@ -40,7 +40,7 @@ public class OpenApiTests(ApiFixture api)
         var schemas = (await Document()).GetProperty("components").GetProperty("schemas").EnumerateObject().ToList();
         var entities = typeof(SAloha.Api.Core.Data.AppDbContext).GetProperties()
             .Where(p => p.PropertyType.IsGenericType).Select(p => p.PropertyType.GetGenericArguments()[0].Name).ToHashSet();
-        Assert.Empty(schemas.Select(s => s.Name).Where(entities.Contains));
+        Assert.DoesNotContain(schemas, s => entities.Contains(s.Name));
 
         // Vues de réponse : nom → champs (nom et type), triés pour une différence lisible.
         var contract = new JsonObject();
