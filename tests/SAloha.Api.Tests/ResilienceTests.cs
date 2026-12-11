@@ -10,7 +10,7 @@ namespace SAloha.Api.Tests;
 /// Cartographie et résilience, étape 3 (F19) : cohérence de la continuité (CAR-13), composants critiques (CAR-14), ordre de
 /// reconstruction (CAR-16), tests de restauration à refaire (CAR-17), durée estimée par le chemin critique (CAR-18).
 /// </summary>
-[Collection("api")]
+[Collection("api-cmdb")]
 public class ResilienceTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

@@ -13,7 +13,7 @@ using SAloha.Api.Core.Features;
 namespace SAloha.Api.Tests;
 
 /// <summary>Contrat entre l'API et le conteneur des fonctionnalités : port interne, jeton, fil d'événements (OPT-10 à OPT-12).</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class InternalContractTests(ApiFixture api, FakeFeaturesContainer container) : IClassFixture<FakeFeaturesContainer>, IAsyncLifetime
 {
     private const int InternalPort = 8081;

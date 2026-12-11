@@ -4,7 +4,7 @@ using System.Net.Http.Json;
 namespace SAloha.Api.Tests;
 
 /// <summary>Références PRB-AAAA-NNNN — constats B2 et B3 de la revue du 2026-10-06.</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class ProblemReferenceTests(ApiFixture api)
 {
     private record Created(int Id, string Reference);

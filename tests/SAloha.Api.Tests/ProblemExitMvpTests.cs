@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace SAloha.Api.Tests;
 
 /// <summary>Problèmes, sortie du MVP : motif de réouverture (PRB-10), approbation par l'A (PRB-25), changement depuis une action (PRB-27).</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class ProblemExitMvpTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

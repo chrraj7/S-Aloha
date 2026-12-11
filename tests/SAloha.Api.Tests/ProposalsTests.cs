@@ -11,7 +11,7 @@ using SAloha.Api.Core.Features;
 namespace SAloha.Api.Tests;
 
 /// <summary>Propositions des fonctionnalités optionnelles : dépôt, décision, conservation (OPT-14, OPT-15, OPT-17).</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : IClassFixture<FakeFeaturesContainer>, IAsyncLifetime
 {
     public async Task InitializeAsync()

@@ -11,7 +11,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Tests;
 
 /// <summary>Mesure de la CMDB assistée (CMA-10) : par tâche, sur 30 et 90 jours ; réponses non conformes ; durée des analyses.</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class AssistedCmdbMetricsTests(ApiFixture api) : IAsyncLifetime
 {
     private const string Path = "/api/admin/assisted-cmdb/metrics";

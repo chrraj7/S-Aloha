@@ -15,7 +15,7 @@ using SAloha.Api.Core.Search;
 namespace SAloha.Api.Tests;
 
 /// <summary>Lectures internes du tri assisté (OPT-13) : vues de l'API publique, jeton, fonctionnalité activée, périmètres.</summary>
-[Collection("api")]
+[Collection("api-seul")]
 public class InternalTriageReadsTests(ApiFixture api) : IAsyncLifetime
 {
     public async Task InitializeAsync()

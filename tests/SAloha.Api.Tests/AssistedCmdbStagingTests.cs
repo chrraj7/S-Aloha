@@ -12,7 +12,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Tests;
 
 /// <summary>CMDB assistée : aide au sas (CMA-08), propositions sur les actifs décidées au rapprochement (CFG-40).</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class AssistedCmdbStagingTests(ApiFixture api) : IAsyncLifetime
 {
     private const string Queue = "/api/assisted-cmdb/proposals";

@@ -45,7 +45,7 @@ public sealed class FakeFeaturesContainer : IAsyncLifetime
 }
 
 /// <summary>Fonctionnalités optionnelles : activation, coupure, conteneurs, origine du journal (OPT-01 à OPT-08, ADR-0023).</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer container) : IClassFixture<FakeFeaturesContainer>, IAsyncLifetime
 {
     public Task InitializeAsync() => ResetAsync();

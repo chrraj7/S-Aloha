@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace SAloha.Api.Tests;
 
 /// <summary>Changements, sortie du MVP : dates réelles (CHG-14), revue post-implémentation (CHG-15), CI reliés (CHG-16), séparation des tâches (CHG-21).</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class ChangeLifecycleTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

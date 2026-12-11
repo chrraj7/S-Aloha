@@ -10,7 +10,7 @@ namespace SAloha.Api.Tests;
 /// cibles de continuité d'un service (CAR-04), cartes d'un service, d'un CI et de la CMDB (CAR-05 à CAR-08), dégradation de
 /// proche en proche (CAR-09), fiche de reconstruction et tests de restauration (CAR-15, CAR-17).
 /// </summary>
-[Collection("api")]
+[Collection("api-cmdb")]
 public class CartographyTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

@@ -15,7 +15,7 @@ namespace SAloha.Api.Tests;
 /// CMDB assistée, contrat avec le conteneur (CMA-01, OPT-12, OPT-13) : l'analyse lancée part au fil, le conteneur la lit,
 /// lit les CI du périmètre et en rend compte.
 /// </summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class AssistedCmdbContractTests(ApiFixture api) : IAsyncLifetime
 {
     public async Task InitializeAsync()

@@ -12,7 +12,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Tests;
 
 /// <summary>CMDB assistée : lancer et suivre une analyse (CMA-01), gestionnaires du périmètre, une à la fois.</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
 {
     private const string Path = "/api/assisted-cmdb/analyses";

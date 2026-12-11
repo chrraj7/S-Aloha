@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>Incidents de sécurité et déclarations réglementaires : INC-40 à INC-44, DRG-01 à DRG-13.</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class RegulatoryNotificationsTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

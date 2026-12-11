@@ -13,7 +13,7 @@ using SAloha.Api.Core.Notifications;
 namespace SAloha.Api.Tests;
 
 /// <summary>Pannes probables signalées par le tri assisté (TRI-07, TRI-11) et lecture des incidents ouverts (OPT-13, TRI-06).</summary>
-[Collection("api")]
+[Collection("api-cmdb")]
 public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
 {
     public async Task InitializeAsync()

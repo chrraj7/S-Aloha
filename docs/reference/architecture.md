@@ -305,6 +305,14 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
   en CI.
 - Les jetons sont signés par la fixture (`ApiFixture`) avec la clé de configuration :
   l'Active Directory n'est pas sollicité.
+- Les tests d'API sont répartis en **collections par domaine**, chacune avec sa base et son API
+  (sa propre `ApiFixture`), que xUnit mène en même temps : `api` (socle, administration, droits,
+  recherche ; par défaut), `api-cmdb`, `api-fonctionnalites`, `api-pratiques` ; les classes
+  d'une même collection passent l'une après l'autre. Deux classes qui touchent un même état
+  statique de l'API restent ensemble ; `api-seul` passe seule, après les autres (annuaire ou service
+  d'embeddings factices coupés par un indicateur statique) ; un cache d'aide aux tests se garde
+  par fixture. Une nouvelle classe va dans la collection de
+  son domaine.
 - Couverture actuelle : bloquants B1 à B3 et majeurs M1, M2, M4, M5, M6 de la
   [revue fonctionnelle](../archives/revue-fonctionnelle-2026-10-06.md) — 6 tests d'API
   (`ProblemReferenceTests`, `ProblemLifecycleTests`) et 4 tests d'interface

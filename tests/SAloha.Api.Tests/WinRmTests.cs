@@ -153,7 +153,7 @@ public sealed class FakeWinRmFixture : IAsyncLifetime
 }
 
 /// <summary>Collecteur WinRM (CFG-57) contre le serveur WS-Management factice.</summary>
-[Collection("api")]
+[Collection("api-cmdb")]
 public class WinRmTests(ApiFixture api, FakeWinRmFixture winrm) : IClassFixture<FakeWinRmFixture>
 {
     private async Task<int> NewPerimeter(string tag)

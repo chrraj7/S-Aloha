@@ -7,7 +7,7 @@ using SAloha.Api.Core.Search;
 namespace SAloha.Api.Tests;
 
 /// <summary>Recherche hybride — règles RAG-xx de docs/reference/processus/recherche.md.</summary>
-[Collection("api")]
+[Collection("api-seul")]
 public class SearchTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

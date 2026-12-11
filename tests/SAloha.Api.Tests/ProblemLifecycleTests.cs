@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace SAloha.Api.Tests;
 
 /// <summary>Constats M2, M4, M5 et M6 de la revue du 2026-10-06.</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class ProblemLifecycleTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

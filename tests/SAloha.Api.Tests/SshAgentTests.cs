@@ -48,7 +48,7 @@ public sealed class SshServerFixture : IAsyncLifetime
 }
 
 /// <summary>Collecteur SSH contre un serveur réel : inventaire (CFG-52), clé d'hôte (CFG-53).</summary>
-[Collection("api")]
+[Collection("api-cmdb")]
 public class SshAgentTests(ApiFixture api, SshServerFixture ssh) : IClassFixture<SshServerFixture>
 {
     private readonly SshServerFixture _ssh = ssh;

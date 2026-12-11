@@ -41,7 +41,7 @@ public sealed class FakeTriageContainer : IAsyncLifetime
 }
 
 /// <summary>Suggestions à la saisie relayées au conteneur (TRI-02, OPT-16) ; périmètres de l'agent et sources visibles (TRI-11).</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class TriageSuggestTests(ApiFixture api, FakeTriageContainer container) : IClassFixture<FakeTriageContainer>, IAsyncLifetime
 {
     public async Task InitializeAsync()

@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace SAloha.Api.Tests;
 
 /// <summary>Vue d'impact d'un CI (#30) et conflits du calendrier des changements (#29).</summary>
-[Collection("api")]
+[Collection("api-cmdb")]
 public class ImpactAndConflictTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

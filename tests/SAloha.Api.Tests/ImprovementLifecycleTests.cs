@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>Amélioration continue : source (CSI-10), priorisation (CSI-12), retard (CSI-21), récurrence (CSI-20, PRB-23).</summary>
-[Collection("api")]
+[Collection("api-pratiques")]
 public class ImprovementLifecycleTests(ApiFixture api)
 {
     private static async Task<JsonElement> Json(HttpResponseMessage res)

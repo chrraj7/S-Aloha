@@ -12,7 +12,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Tests;
 
 /// <summary>CMDB assistée : fusion de deux CI (CMA-05) et paires rejetées (CMA-06, côté API).</summary>
-[Collection("api")]
+[Collection("api-fonctionnalites")]
 public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
 {
     private const string Queue = "/api/assisted-cmdb/proposals";
