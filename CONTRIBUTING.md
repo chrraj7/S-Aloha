@@ -26,6 +26,9 @@ contribution est publiée sous la même licence. Chacun s'engage à respecter le
 
   puis connectez-vous sur http://localhost avec `demo.admin` / `Demo-Admin-2026`
   (autres comptes : [README](README.md#essayer-en-5-minutes)).
+- Sans rien installer : le dépôt fournit un environnement de développement
+  (`.devcontainer/devcontainer.json`, pour GitHub Codespaces ou l'extension Dev Containers)
+  avec .NET 11, Node 26 et Docker, dépendances déjà restaurées.
 - Pour savoir **quoi** implémenter : chaque pratique ITIL a sa spécification dans
   [`docs/reference/processus/`](docs/reference/processus/readme.md), dont le tableau
   d'accueil compte les règles 🔜 « à implémenter » par pratique et par lot.
