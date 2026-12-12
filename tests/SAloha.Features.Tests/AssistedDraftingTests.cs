@@ -296,13 +296,13 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
 
     private static object Incident(int id, bool major = false, int? parent = null, string service = "Messagerie",
         string resolution = "Relais SMTP redémarré sur mail-01.corp.local.") => new
-    {
-        id, perimeterId = 7, reference = $"INC-2026-{id:0000}", title = $"Messagerie coupée {id}", description = "Plus aucun courriel envoyé.",
-        status = "Résolu", impact = "Élevé", category = "Messagerie", affectedService = service, isMajor = major,
-        resolution, resolutionCode = "Correctif appliqué", parentId = parent,
-        ownerId = "fara.rasoa", ownerDisplayName = "Fara Rasoa", callerId = "lova.rabe", callerDisplayName = "Lova Rabe", createdBy = "lova.rabe",
-        createdByDisplayName = "Lova Rabe", createdAt = DateTime.UtcNow,
-    };
+        {
+            id, perimeterId = 7, reference = $"INC-2026-{id:0000}", title = $"Messagerie coupée {id}", description = "Plus aucun courriel envoyé.",
+            status = "Résolu", impact = "Élevé", category = "Messagerie", affectedService = service, isMajor = major,
+            resolution, resolutionCode = "Correctif appliqué", parentId = parent,
+            ownerId = "fara.rasoa", ownerDisplayName = "Fara Rasoa", callerId = "lova.rabe", callerDisplayName = "Lova Rabe", createdBy = "lova.rabe",
+            createdByDisplayName = "Lova Rabe", createdAt = DateTime.UtcNow,
+        };
 
     private void Request(int id, string task, string type, int target)
     {
@@ -312,8 +312,11 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
             ["status"] = "Demandée", ["requestedAt"] = DateTime.UtcNow, ["timeZone"] = "Europe/Paris",
             ["limits"] = new { comments = 20, commentChars = 1000, commentsChars = 8000 },
         };
-        api.Events.Enqueue(new { id = Interlocked.Increment(ref eventId), type = "drafting.requested", entityType = "drafting-request", entityId = id,
-            perimeterId = 7, at = DateTime.UtcNow });
+        api.Events.Enqueue(new
+        {
+            id = Interlocked.Increment(ref eventId), type = "drafting.requested", entityType = "drafting-request", entityId = id,
+            perimeterId = 7, at = DateTime.UtcNow
+        });
     }
 
     private async Task<JsonElement?> FinalReport(int id)

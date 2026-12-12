@@ -133,8 +133,11 @@ public class InternalContractTests(ApiFixture api, FakeFeaturesContainer contain
             await db.SaveChangesAsync();
         }
         // CMDB assistée coupée : un CI créé n'inscrit rien.
-        Assert.True((await admin.PostAsJsonAsync("/api/configuration-items", new { title = "fil-srv", ciType = "Serveur", environment = "Production",
-            ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto" })).IsSuccessStatusCode);
+        Assert.True((await admin.PostAsJsonAsync("/api/configuration-items", new
+        {
+            title = "fil-srv", ciType = "Serveur", environment = "Production",
+            ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto"
+        })).IsSuccessStatusCode);
 
         var (status, body) = await Internal(factory, $"/internal/events?after={cursor}", FakeFeaturesContainer.Token);
         Assert.Equal(200, status);

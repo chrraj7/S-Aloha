@@ -28,10 +28,10 @@ public class KnowledgeTests(ApiFixture api)
 
     private static object Article(string title, string? status = null, string content = "## Étapes\n1. Redémarrer",
         string type = "Solution", DateTime? review = null, string? owner = null) => new
-    {
-        title, description = "Résumé", status, articleType = type, content, keywords = "test", reviewDate = review,
-        ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner
-    };
+        {
+            title, description = "Résumé", status, articleType = type, content, keywords = "test", reviewDate = review,
+            ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner
+        };
 
     private static IEnumerable<(string Ref, string Status)> Lines(JsonElement console, string group) =>
         console.GetProperty("management").GetProperty(group).EnumerateArray()

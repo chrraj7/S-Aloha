@@ -58,7 +58,8 @@ public class ContainerProbe(HttpClient http, IConfiguration config)
             var status = root.TryGetProperty("status", out var st) && st.ValueKind == JsonValueKind.Object
                 ? st.EnumerateObject().Where(p => features.Contains(p.Name)).ToDictionary(p => p.Name, p => p.Value.Clone()) : [];
             return new ContainerState(container, true, true, true, version, features,
-                $"Joignable{(version is null ? "" : $", version {version}")}.", DateTime.UtcNow) { Status = status };
+                $"Joignable{(version is null ? "" : $", version {version}")}.", DateTime.UtcNow)
+            { Status = status };
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {

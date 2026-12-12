@@ -48,10 +48,10 @@ public class LanguageModelTracesTests(ApiFixture api) : IAsyncLifetime
 
     internal static object Call(string feature = FeatureCatalog.AssistedCmdb, string outcome = LanguageModelCall.Valid, int duration = 1200,
         int rejected = 0, string? hash = null) => new
-    {
-        feature, task = "proprietaire", model = "qwen2.5:7b", location = "Dans le SI", promptVersion = "1", inputHash = hash ?? new string('0', 64),
-        durationMs = duration, outcome, attempts = rejected + 1, rejected, error = (string?)null,
-    };
+        {
+            feature, task = "proprietaire", model = "qwen2.5:7b", location = "Dans le SI", promptVersion = "1", inputHash = hash ?? new string('0', 64),
+            durationMs = duration, outcome, attempts = rejected + 1, rejected, error = (string?)null,
+        };
 
     [Fact]
     public async Task OPT_27_le_conteneur_remet_la_trace_de_chaque_appel_sans_l_invite_ni_la_reponse()

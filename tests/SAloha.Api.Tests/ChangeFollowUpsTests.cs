@@ -21,11 +21,11 @@ public class ChangeFollowUpsTests(ApiFixture api)
 
     private static object Change(string title, string type, string risk, string? status, DateTime start, string owner,
         int? model = null, string? conflictComment = null, DateTime? actualStart = null) => new
-    {
-        title, changeType = type, risk, status, standardModelId = model, ownerType = "User", ownerId = owner, ownerDisplayName = owner,
-        plannedStart = start, plannedEnd = start.AddHours(2), implementationPlan = "Appliquer", backoutPlan = "Restaurer",
-        conflictComment, actualStart
-    };
+        {
+            title, changeType = type, risk, status, standardModelId = model, ownerType = "User", ownerId = owner, ownerDisplayName = owner,
+            plannedStart = start, plannedEnd = start.AddHours(2), implementationPlan = "Appliquer", backoutPlan = "Restaurer",
+            conflictComment, actualStart
+        };
 
     private static async Task Link(HttpClient c, int change, string ciReference) =>
         await Json(await c.PostAsJsonAsync("/api/links", new { fromType = "change", fromId = change, toReference = ciReference }));

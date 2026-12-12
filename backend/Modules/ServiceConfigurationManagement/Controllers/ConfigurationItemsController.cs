@@ -78,8 +78,11 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         var header = rows[0].Select(Key).ToList();
         var unknown = header.Where(h => h != "" && !ImportColumns.Select(Key).Contains(h)).ToList();
         if (!header.Contains("nom") || !header.Contains("type") || unknown.Count > 0)
-            return BadRequest(new { message = $"En-tête attendu : {string.Join(";", ImportColumns)} (nom et type obligatoires)"
-                + (unknown.Count > 0 ? $" ; colonnes inconnues : {string.Join(", ", unknown)}." : ".") });
+            return BadRequest(new
+            {
+                message = $"En-tête attendu : {string.Join(";", ImportColumns)} (nom et type obligatoires)"
+                + (unknown.Count > 0 ? $" ; colonnes inconnues : {string.Join(", ", unknown)}." : ".")
+            });
         string Cell(List<string> row, string column) { var i = header.IndexOf(Key(column)); return i >= 0 && i < row.Count ? row[i].Trim() : ""; }
 
         var errors = new List<object>();
@@ -260,8 +263,11 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         // CFG-21 : les services touchés si ce CI tombe (les siens et ceux des CI en aval).
         var services = await ServicesTouchedAsync(downstream.Select(n => n.Id).Append(id));
         var (incidents, changes) = await OpenLinkedAsync(id);
-        return Ok(new { Downstream = downstream.Select(describe), Upstream = upstream.Select(describe), Services = services,
-            OpenIncidents = incidents, OpenChanges = changes });
+        return Ok(new
+        {
+            Downstream = downstream.Select(describe), Upstream = upstream.Select(describe), Services = services,
+            OpenIncidents = incidents, OpenChanges = changes
+        });
     }
 
     /// <summary>MCP-05 : incidents et changements ouverts reliés à ce CI, dans les périmètres de l'utilisateur (PER-08), les plus anciens d'abord.</summary>

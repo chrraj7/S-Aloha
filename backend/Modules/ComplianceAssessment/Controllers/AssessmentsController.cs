@@ -506,8 +506,11 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         var other = await ItemsAsync(o);
         static double? Delta(double? a, double? b) => a is null || b is null ? null : Math.Round(a.Value - b.Value, 1);
         object Row(IEnumerable<Item> a, IEnumerable<Item> b) =>
-            new { Current = Scoring.Percent(a.Select(i => i.Score)), Other = Scoring.Percent(b.Select(i => i.Score)),
-                  Delta = Delta(Scoring.Percent(a.Select(i => i.Score)), Scoring.Percent(b.Select(i => i.Score))) };
+            new
+            {
+                Current = Scoring.Percent(a.Select(i => i.Score)), Other = Scoring.Percent(b.Select(i => i.Score)),
+                Delta = Delta(Scoring.Percent(a.Select(i => i.Score)), Scoring.Percent(b.Select(i => i.Score)))
+            };
 
         var otherByCode = other.ToDictionary(i => i.Req.Code);
         var currentByCode = current.ToDictionary(i => i.Req.Code);
@@ -539,8 +542,11 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
             {
                 var a = currentByCode.GetValueOrDefault(r.Code);
                 var b = otherByCode.GetValueOrDefault(r.Code);
-                return new { r.Code, r.ObjectiveId, r.Theme, Current = Show(a), Other = Show(b),
-                             Delta = a?.Score is { } x && b?.Score is { } y ? x - y : (int?)null };
+                return new
+                {
+                    r.Code, r.ObjectiveId, r.Theme, Current = Show(a), Other = Show(b),
+                    Delta = a?.Score is { } x && b?.Score is { } y ? x - y : (int?)null
+                };
             }).Where(x => x.Current != x.Other)
         });
     }

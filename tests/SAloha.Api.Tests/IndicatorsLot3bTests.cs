@@ -29,8 +29,11 @@ public class IndicatorsLot3bTests(ApiFixture api)
     public async Task CFG_32_34_exactitude_ci_impliques_et_ci_orphelins()
     {
         var p = await Perimeter();
-        object Ci(string t, string status, string? owner) => new { title = $"{t}-{p}", ciType = "Autre", environment = "Production", status, perimeterId = p,
-            ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner };
+        object Ci(string t, string status, string? owner) => new
+        {
+            title = $"{t}-{p}", ciType = "Autre", environment = "Production", status, perimeterId = p,
+            ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner
+        };
         var a = await Json(await Admin.PostAsJsonAsync("/api/configuration-items", Ci("ci-a", "En service", "own.a")));
         var b = await Json(await Admin.PostAsJsonAsync("/api/configuration-items", Ci("ci-b", "En service", "own.b")));
         await Json(await Admin.PostAsJsonAsync("/api/configuration-items", Ci("ci-orphelin", "Planifié", null)));
@@ -69,8 +72,11 @@ public class IndicatorsLot3bTests(ApiFixture api)
         await Json(await Admin.PostAsJsonAsync($"/api/incidents/{Id(cyber)}/qualification", new { nis2Important = true, personalDataBreach = false, personalDataBreachReason = "Aucune donnée" }));
         // SLM-31 : SLA du périmètre avec une cible de disponibilité, un incident majeur de 2 h.
         var svc = Id(await Json(await Admin.PostAsJsonAsync("/api/services", new { title = $"Svc indic2 {p}", status = "En service", criticality = "Moyenne", perimeterId = p, ownerType = "User", ownerId = "o", ownerDisplayName = "O" })));
-        object Sla(string? status) => new { title = "SLA indic2", status, serviceId = svc, customer = "c", resolutionHoursP1 = 4, resolutionHoursP2 = 8, resolutionHoursP3 = 24, resolutionHoursP4 = 48,
-            validFrom = now.Date.AddMonths(-2), availabilityTarget = 99.99, perimeterId = p };
+        object Sla(string? status) => new
+        {
+            title = "SLA indic2", status, serviceId = svc, customer = "c", resolutionHoursP1 = 4, resolutionHoursP2 = 8, resolutionHoursP3 = 24, resolutionHoursP4 = 48,
+            validFrom = now.Date.AddMonths(-2), availabilityTarget = 99.99, perimeterId = p
+        };
         var sla = await Json(await Admin.PostAsJsonAsync("/api/agreements", Sla(null)));
         await Json(await Admin.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla("En vigueur")));
         var major = Id(await Json(await Admin.PostAsJsonAsync("/api/incidents", new { title = "Arrêt du service", impact = "Faible", urgency = "Faible", serviceId = svc, perimeterId = p })));

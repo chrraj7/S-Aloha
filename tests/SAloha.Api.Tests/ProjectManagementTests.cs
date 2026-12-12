@@ -18,13 +18,13 @@ public class ProjectManagementTests(ApiFixture api)
     private static object Project(string title, string method, string[]? components = null, string? status = null,
         string? justification = null, DateTime? end = null, decimal? budget = null, decimal? cost = null,
         int? tolDays = null, decimal? tolCost = null, string? ownerId = null, DateTime? start = null, string? abandonReason = null) => new
-    {
-        title, description = "", status, ownerType = ownerId is null ? null : "User", ownerId, ownerDisplayName = ownerId,
-        method, components, startDate = start, targetEndDate = end, budget, actualCost = cost,
-        justification, expectedBenefits = (string?)null, expectedCosts = (string?)null, majorRisks = (string?)null,
-        toleranceDays = tolDays, toleranceCostPercent = tolCost, toleranceScope = (string?)null, toleranceQuality = (string?)null,
-        abandonReason
-    };
+        {
+            title, description = "", status, ownerType = ownerId is null ? null : "User", ownerId, ownerDisplayName = ownerId,
+            method, components, startDate = start, targetEndDate = end, budget, actualCost = cost,
+            justification, expectedBenefits = (string?)null, expectedCosts = (string?)null, majorRisks = (string?)null,
+            toleranceDays = tolDays, toleranceCostPercent = tolCost, toleranceScope = (string?)null, toleranceQuality = (string?)null,
+            abandonReason
+        };
 
     private static string[] Components(JsonElement p) => p.GetProperty("components").GetString()!.Split(',');
 

@@ -21,10 +21,10 @@ public class IncidentLot3Tests(ApiFixture api)
 
     private static object Incident(string title, string? status = null, string owner = "tech.inc16", string? onHold = null,
         string? resolution = null, string? code = null) => new
-    {
-        title, description = "d", impact = "Moyen", urgency = "Moyenne", category = "", affectedService = "", status, isMajor = false,
-        ownerType = "User", ownerId = owner, ownerDisplayName = owner, onHoldReason = onHold, resolution, resolutionCode = code
-    };
+        {
+            title, description = "d", impact = "Moyen", urgency = "Moyenne", category = "", affectedService = "", status, isMajor = false,
+            ownerType = "User", ownerId = owner, ownerDisplayName = owner, onHoldReason = onHold, resolution, resolutionCode = code
+        };
 
     [Fact]
     public async Task INC_16_resoudre_le_parent_resout_ses_enfants_avec_la_meme_resolution()
@@ -82,7 +82,7 @@ public class IncidentLot3Tests(ApiFixture api)
         foreach (var c in new[] { alone, linked, plain })
             await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(c)}/parent", new { parentReference = Str(parent, "reference") }));
         var p = await Json(await m.PostAsJsonAsync("/api/problems", new
-            { title = "Cause de la panne du stockage", description = "d", impact = "Moyen", urgency = "Moyenne", category = "", affectedService = "", source = "Proactif" }));
+        { title = "Cause de la panne du stockage", description = "d", impact = "Moyen", urgency = "Moyenne", category = "", affectedService = "", source = "Proactif" }));
         await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(linked), toReference = Str(p, "reference") }));
 
         var resolved = await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(parent)}",

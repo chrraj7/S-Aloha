@@ -74,8 +74,11 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
     }
 
     private static object Triage(int incident, string field, string after, params CitedRef[] cited) =>
-        new { feature = FeatureCatalog.AssistedTriage, targetType = "incident", targetId = incident, field, after,
-              reasons = "7 des 10 incidents résolus les plus proches", cited, confidence = 0.7 };
+        new
+        {
+            feature = FeatureCatalog.AssistedTriage, targetType = "incident", targetId = incident, field, after,
+            reasons = "7 des 10 incidents résolus les plus proches", cited, confidence = 0.7
+        };
 
     private static object Incident(string title, string impact = "Moyen", string category = "") => new
     {
@@ -119,8 +122,11 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
         Assert.Equal(400, (await Propose(factory, Triage(id, "title", "Autre titre"))).Status);   // champ non proposable
         Assert.Equal(404, (await Propose(factory, Triage(999_999, "impact", "Élevé"))).Status);
         // Une fonctionnalité coupée (CMDB assistée) ne dépose rien.
-        Assert.Equal(403, (await Propose(factory, new { feature = FeatureCatalog.AssistedCmdb, targetType = "ci", targetId = 1,
-            field = "ciType", after = "Serveur" })).Status);
+        Assert.Equal(403, (await Propose(factory, new
+        {
+            feature = FeatureCatalog.AssistedCmdb, targetType = "ci", targetId = 1,
+            field = "ciType", after = "Serveur"
+        })).Status);
 
         await using var db = api.Database();
         var row = await db.Proposals.AsNoTracking().SingleAsync(p => p.Id == proposal);
@@ -245,16 +251,22 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
         // D'abord la criticité du service (Faible), puis une panne probable (Élevé) : une seule ligne pour l'impact.
         var (created, first) = await Propose(factory, Triage(id, "impact", "Faible"));
         Assert.Equal(201, created);
-        var (replaced, second) = await Propose(factory, new { feature = FeatureCatalog.AssistedTriage, targetType = "incident", targetId = id,
-            field = "impact", after = "Élevé", reasons = "Panne probable : 3 incidents ouverts sur le service Impression" });
+        var (replaced, second) = await Propose(factory, new
+        {
+            feature = FeatureCatalog.AssistedTriage, targetType = "incident", targetId = id,
+            field = "impact", after = "Élevé", reasons = "Panne probable : 3 incidents ouverts sur le service Impression"
+        });
         Assert.Equal(200, replaced);
         Assert.Equal(first!.Value.GetProperty("id").GetInt32(), second!.Value.GetProperty("id").GetInt32());
         var only = Assert.Single((await Json(await admin.GetAsync($"/api/incidents/{id}/proposals"))).EnumerateArray());
         Assert.Equal(("Élevé", "Panne probable : 3 incidents ouverts sur le service Impression"),
             (only.GetProperty("after").GetString(), only.GetProperty("reasons").GetString()));
         // La panne grossit : même valeur, motif à jour.
-        await Propose(factory, new { feature = FeatureCatalog.AssistedTriage, targetType = "incident", targetId = id,
-            field = "impact", after = "Élevé", reasons = "Panne probable : 5 incidents ouverts sur le service Impression" });
+        await Propose(factory, new
+        {
+            feature = FeatureCatalog.AssistedTriage, targetType = "incident", targetId = id,
+            field = "impact", after = "Élevé", reasons = "Panne probable : 5 incidents ouverts sur le service Impression"
+        });
         Assert.Equal("Panne probable : 5 incidents ouverts sur le service Impression",
             Assert.Single((await Json(await admin.GetAsync($"/api/incidents/{id}/proposals"))).EnumerateArray()).GetProperty("reasons").GetString());
         // Un autre champ a sa propre ligne.
@@ -298,10 +310,16 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
         var admin = Admin(factory);
         var id = await CreateIncident(admin, "Conservation (OPT-17)");
         await using var db = api.Database();
-        var old = new Proposal { Feature = FeatureCatalog.AssistedTriage, TargetType = "incident", TargetId = id, Field = "impact",
-            After = "Élevé", CreatedAt = DateTime.UtcNow.AddDays(-31) };
-        var decided = new Proposal { Feature = FeatureCatalog.AssistedTriage, TargetType = "incident", TargetId = id, Field = "category",
-            After = "Réseau", Status = Proposal.Rejected, CreatedAt = DateTime.UtcNow.AddMonths(-15), DecidedAt = DateTime.UtcNow.AddMonths(-14) };
+        var old = new Proposal
+        {
+            Feature = FeatureCatalog.AssistedTriage, TargetType = "incident", TargetId = id, Field = "impact",
+            After = "Élevé", CreatedAt = DateTime.UtcNow.AddDays(-31)
+        };
+        var decided = new Proposal
+        {
+            Feature = FeatureCatalog.AssistedTriage, TargetType = "incident", TargetId = id, Field = "category",
+            After = "Réseau", Status = Proposal.Rejected, CreatedAt = DateTime.UtcNow.AddMonths(-15), DecidedAt = DateTime.UtcNow.AddMonths(-14)
+        };
         db.Proposals.AddRange(old, decided);
         await db.SaveChangesAsync();
 

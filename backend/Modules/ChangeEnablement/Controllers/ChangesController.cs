@@ -344,8 +344,11 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
             .Where(c => c.PlannedStart != null && c.Status != "Rejeté"
                         && (c.PlannedEnd ?? c.PlannedStart) >= start && (end == null || c.PlannedStart < end))
             .OrderBy(c => c.PlannedStart)
-            .Select(c => new { c.Id, c.Reference, c.Title, c.Status, c.ChangeType, c.Risk,
-                               c.PlannedStart, c.PlannedEnd, c.OwnerDisplayName })
+            .Select(c => new
+            {
+                c.Id, c.Reference, c.Title, c.Status, c.ChangeType, c.Risk,
+                c.PlannedStart, c.PlannedEnd, c.OwnerDisplayName
+            })
             .ToListAsync();
         var conflicts = await ConflictsAsync();
         var visible = await VisibleChangeIdsAsync();
@@ -406,15 +409,15 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
             var ci = cis[onCi.Key];
             var changes = onCi.Select(t => t.Change).ToList();
             foreach (var a in changes)
-            foreach (var b in changes.Where(b => b != a))
-            {
-                var (pa, pb) = (planned[a], planned[b]);
-                if (pa.Start < pb.End && pb.Start < pa.End)
+                foreach (var b in changes.Where(b => b != a))
                 {
-                    if (!result.TryGetValue(a, out var list)) result[a] = list = [];
-                    list.Add(new Conflict(ci.Id, ci.Reference, ci.Title, b, pb.Reference, pb.Title));
+                    var (pa, pb) = (planned[a], planned[b]);
+                    if (pa.Start < pb.End && pb.Start < pa.End)
+                    {
+                        if (!result.TryGetValue(a, out var list)) result[a] = list = [];
+                        list.Add(new Conflict(ci.Id, ci.Reference, ci.Title, b, pb.Reference, pb.Title));
+                    }
                 }
-            }
         }
         return result;
     }

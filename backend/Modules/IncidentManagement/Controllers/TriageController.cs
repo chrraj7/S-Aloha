@@ -36,8 +36,11 @@ public class TriageController(AppDbContext db, PerimeterAccess access, FeaturesC
         var perimeters = scope.Global ? await db.Perimeters.AsNoTracking().Select(p => p.Id).ToListAsync() : scope.Ids.ToList();
         if (perimeters.Count == 0) return Ok(empty);
         var answer = await features.PostAsync<ContainerDraftSuggestions>(FeatureCatalog.AssistedTriage, "/triage/suggest",
-            new { draft.Title, draft.Description, draft.ServiceId, draft.ConfigurationItemIds, draft.Category, draft.Impact, draft.OwnerType, draft.OwnerId,
-                  Perimeters = perimeters }, HttpContext.RequestAborted);
+            new
+            {
+                draft.Title, draft.Description, draft.ServiceId, draft.ConfigurationItemIds, draft.Category, draft.Impact, draft.OwnerType, draft.OwnerId,
+                Perimeters = perimeters
+            }, HttpContext.RequestAborted);
         if (answer is null) return Ok(empty);
 
         // Sources citées et incidents proches : seulement ce que l'agent voit (TRI-11, PER-05).

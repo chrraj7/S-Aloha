@@ -74,8 +74,11 @@ public class AssistedCmdbMetricsTests(ApiFixture api) : IAsyncLifetime
                 // L'aide au sas : propositions sur un actif ; « ciType » d'un actif ne compte pas pour Reclasser.
                 P("asset", "matchedCiId", Proposal.Accepted), P("asset", "ciType", Proposal.Corrected),
                 // Une autre fonctionnalité ne compte pas.
-                new Proposal { Feature = FeatureCatalog.AssistedTriage, TargetType = "incident", TargetId = 1, PerimeterId = perimeter, Field = "category",
-                    After = "x", Status = Proposal.Accepted, CreatedAt = now });
+                new Proposal
+                {
+                    Feature = FeatureCatalog.AssistedTriage, TargetType = "incident", TargetId = 1, PerimeterId = perimeter, Field = "category",
+                    After = "x", Status = Proposal.Accepted, CreatedAt = now
+                });
             LanguageModelCall C(string task, string outcome, int rejected, int ms, int daysAgo = 1, string feature = FeatureCatalog.AssistedCmdb) => new()
             {
                 At = now.AddDays(-daysAgo), Feature = feature, Task = task, Outcome = outcome, Rejected = rejected, DurationMs = ms, Attempts = 1,

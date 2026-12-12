@@ -332,11 +332,17 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
   en artefact `couverture-api`, gardé 14 jours. Les migrations, générées, en sont exclues. En
   local : la même commande `dotnet test` avec `--collect:"XPlat Code Coverage"`, puis
   ReportGenerator sur `coverage.cobertura.xml`.
+- **Formatage du code C#** (Q5, depuis le 2026-12-11) : le job **API** commence par
+  `dotnet format whitespace --folder --verify-no-changes`, sur tout le dépôt, selon
+  [`.editorconfig`](../../.editorconfig) : indentation de 4 espaces et style compact du code
+  (plusieurs membres d'un initialiseur ou d'un type anonyme par ligne, instructions et blocs courts
+  sur une ligne, contenu d'un `case { … }` au niveau du `case`). Seuls les blancs sont contrôlés,
+  ni le nommage ni les analyseurs. En local, `dotnet format whitespace --folder` corrige.
 
 ### Intégration continue
 
 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) rejoue ces contrôles à chaque
-push sur `main` et sur chaque pull request, en douze jobs : **API** (tests ci-dessus, agent d'inventaire compris, et
+push sur `main` et sur chaque pull request, en douze jobs : **API** (formatage du code C#, tests ci-dessus, agent d'inventaire compris, et
 `dotnet list package --vulnerable`), **Couverture** (les mêmes tests instrumentés, en parallèle,
 taux publiés sans seuil), **Interface** (`npm ci`, tests, build,
 `npm audit` haut et critique par `scripts/check-audit-npm.py` : exception datée possible

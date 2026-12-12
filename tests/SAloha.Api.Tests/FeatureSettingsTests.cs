@@ -41,10 +41,10 @@ public class FeatureSettingsTests(ApiFixture api) : IAsyncLifetime
 
     private static object Settings(int neighbours = 10, int minVoters = 3, int minSharePercent = 50, int window = 60, int outage = 3,
         double similarity = 0.60, bool group = true) => new
-    {
-        neighbours, minVoters, minSharePercent, correlationWindowMinutes = window, outageThreshold = outage, correlationMinSimilarity = similarity,
-        suggestCategory = true, suggestService = true, suggestGroup = group, suggestImpact = true, suggestOutage = true,
-    };
+        {
+            neighbours, minVoters, minSharePercent, correlationWindowMinutes = window, outageThreshold = outage, correlationMinSimilarity = similarity,
+            suggestCategory = true, suggestService = true, suggestGroup = group, suggestImpact = true, suggestOutage = true,
+        };
 
     [Fact]
     public async Task TRI_13_les_reglages_par_defaut_se_modifient_et_chaque_changement_est_trace()

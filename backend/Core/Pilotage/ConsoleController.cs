@@ -384,40 +384,46 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 .Where(x => x.Reason is not null)
                 .Select(x => new Item("agent", x.Agent.Id, x.Agent.Hostname, x.Reason!, x.Agent.AgentVersion ?? "")).ToList();
 
-            management = new { Staging = staging, ProbableOutages = outages, HostKeyChanges = hostKeyChanges, AgentsToFollow = agentsToFollow, AssistedCmdb = assistedCmdb, ToQualify = toQualify, InAnalysisNoRootCause = inAnalysisNoRootCause,
-                               KnownErrorsNoAction = knownErrorsNoAction, OverdueActions = overdue,
-                               MajorIncidents = majorIncidents, Decisions = decisions, ReviewsDue = reviewsDue,
-                               OverdueRequests = overdueRequests, Regulatory = regulatory, ExpiringAgreements = expiringAgreements,
-                               // NIS-23 : exigences du référentiel NIS 2 encore sans texte (Admin, qui l'importe).
-                               ReferentialWithoutText = User.IsInRole("Admin")
+            management = new
+            {
+                Staging = staging, ProbableOutages = outages, HostKeyChanges = hostKeyChanges, AgentsToFollow = agentsToFollow, AssistedCmdb = assistedCmdb, ToQualify = toQualify, InAnalysisNoRootCause = inAnalysisNoRootCause,
+                KnownErrorsNoAction = knownErrorsNoAction, OverdueActions = overdue,
+                MajorIncidents = majorIncidents, Decisions = decisions, ReviewsDue = reviewsDue,
+                OverdueRequests = overdueRequests, Regulatory = regulatory, ExpiringAgreements = expiringAgreements,
+                // NIS-23 : exigences du référentiel NIS 2 encore sans texte (Admin, qui l'importe).
+                ReferentialWithoutText = User.IsInRole("Admin")
                                    ? await db.SecurityRequirements.CountAsync(r => !r.Retired && (r.Text == null || r.Text == "")) : 0,
-                               // CHG-30, CHG-31 : changements à relancer des périmètres gérés.
-                               ChangeFollowUps = followUps.Where(x => all || managed.Contains(x.c.PerimeterId))
+                // CHG-30, CHG-31 : changements à relancer des périmètres gérés.
+                ChangeFollowUps = followUps.Where(x => all || managed.Contains(x.c.PerimeterId))
                                    .Select(x => new Item("change", x.c.Id, x.c.Reference, x.c.Title, x.Reason!)).ToList(),
-                               // KB-13 : articles jugés peu utiles des périmètres gérés.
-                               UnhelpfulArticles = unhelpful.Where(a => all || managed.Contains(a.PerimeterId)).Select(Unhelpful).ToList(),
-                               // PRB-32 : problèmes ouverts sans activité depuis 30 jours.
-                               IdleProblems = (await ProblemRules.IdleAsync(db, now, id => all || managed.Contains(id)))
+                // KB-13 : articles jugés peu utiles des périmètres gérés.
+                UnhelpfulArticles = unhelpful.Where(a => all || managed.Contains(a.PerimeterId)).Select(Unhelpful).ToList(),
+                // PRB-32 : problèmes ouverts sans activité depuis 30 jours.
+                IdleProblems = (await ProblemRules.IdleAsync(db, now, id => all || managed.Contains(id)))
                                    .Select(x => new Item("problem", x.Problem.Id, x.Problem.Reference, x.Problem.Title,
                                        $"Sans activité depuis le {x.LastActivity:dd/MM/yyyy}")).ToList(),
-                               // INC-26 : incidents En attente prolongée des périmètres gérés.
-                               IncidentFollowUps = heldLong.Where(x => all || managed.Contains(x.i.PerimeterId))
+                // INC-26 : incidents En attente prolongée des périmètres gérés.
+                IncidentFollowUps = heldLong.Where(x => all || managed.Contains(x.i.PerimeterId))
                                    .Select(x => new Item("incident", x.i.Id, x.i.Reference, x.i.Title, x.Reason!)).ToList(),
-                               // PRJ-34 : projets des périmètres gérés hors tolérance ou à jalons en retard.
-                               ProjectAlerts = projectAlerts.Where(x => all || managed.Contains(x.Project.PerimeterId)).Select(AlertItem).ToList(),
-                               // CFG-15 : CI à vérifier des périmètres gérés.
-                               CisToVerify = toVerify.Where(x => all || managed.Contains(x.c.PerimeterId)).Select(x => x.Item).ToList(),
-                               // CAR-17 : tests de restauration à refaire des périmètres gérés.
-                               RestorationTestsDue = restorationDue.Where(x => all || managed.Contains(x.c.PerimeterId)).Select(x => x.Item).ToList(),
-                               // INC-24 : incidents en risque ou hors délai des périmètres gérés.
-                               SlaIncidents = slaOpen.Where(x => (all || managed.Contains(x.i.PerimeterId)) && !mySlaIds.Contains(x.i.Id))
-                                   .Select(x => new Item("incident", x.i.Id, x.i.Reference, x.i.Title, x.State)).ToList() };
+                // PRJ-34 : projets des périmètres gérés hors tolérance ou à jalons en retard.
+                ProjectAlerts = projectAlerts.Where(x => all || managed.Contains(x.Project.PerimeterId)).Select(AlertItem).ToList(),
+                // CFG-15 : CI à vérifier des périmètres gérés.
+                CisToVerify = toVerify.Where(x => all || managed.Contains(x.c.PerimeterId)).Select(x => x.Item).ToList(),
+                // CAR-17 : tests de restauration à refaire des périmètres gérés.
+                RestorationTestsDue = restorationDue.Where(x => all || managed.Contains(x.c.PerimeterId)).Select(x => x.Item).ToList(),
+                // INC-24 : incidents en risque ou hors délai des périmètres gérés.
+                SlaIncidents = slaOpen.Where(x => (all || managed.Contains(x.i.PerimeterId)) && !mySlaIds.Contains(x.i.Id))
+                                   .Select(x => new Item("incident", x.i.Id, x.i.Reference, x.i.Title, x.State)).ToList()
+            };
         }
 
-        var body = new { Role = role, Username = me, MyProblems = myProblems, MyActions = myActions,
-                        MyAssignments = myAssignments, MySlaIncidents = mySla, MyProjectAlerts = myProjectAlerts,
-                        MyChangeFollowUps = myFollowUps, MyIncidentFollowUps = myHeldLong, MyUnhelpfulArticles = myUnhelpful, MyFollowUpChecks = myFollowUpChecks,
-                        MyCisToVerify = myToVerify, MyRestorationTestsDue = myRestorationDue, Management = management };
+        var body = new
+        {
+            Role = role, Username = me, MyProblems = myProblems, MyActions = myActions,
+            MyAssignments = myAssignments, MySlaIncidents = mySla, MyProjectAlerts = myProjectAlerts,
+            MyChangeFollowUps = myFollowUps, MyIncidentFollowUps = myHeldLong, MyUnhelpfulArticles = myUnhelpful, MyFollowUpChecks = myFollowUpChecks,
+            MyCisToVerify = myToVerify, MyRestorationTestsDue = myRestorationDue, Management = management
+        };
         return limit is > 0 ? Ok(Capped(body, Math.Min(limit.Value, 50))) : Ok(body);
     }
 

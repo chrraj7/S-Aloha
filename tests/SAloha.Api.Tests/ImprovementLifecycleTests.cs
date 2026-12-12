@@ -21,11 +21,11 @@ public class ImprovementLifecycleTests(ApiFixture api)
 
     private static object Ami(string title, string? status = null, string? source = null, int? value = null, int? effort = null,
         string? origin = null, DateTime? due = null, string? owner = null) => new
-    {
-        title, step = 2, priority = "Moyenne", status, benefit = "b", baseline = "5 j", target = "2 j",
-        source, value, effort, originReference = origin, dueDate = due,
-        ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner
-    };
+        {
+            title, step = 2, priority = "Moyenne", status, benefit = "b", baseline = "5 j", target = "2 j",
+            source, value, effort, originReference = origin, dueDate = due,
+            ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner
+        };
 
     [Fact]
     public async Task CSI_10_source_et_enregistrement_d_origine()
@@ -83,8 +83,11 @@ public class ImprovementLifecycleTests(ApiFixture api)
         var raised = await u.PutAsJsonAsync(url, Ami("Réduire les relances", "Validée", value: 3, effort: 1));
         Assert.Equal(HttpStatusCode.BadRequest, raised.StatusCode);
         Assert.Contains("décision de gestionnaire", await raised.Content.ReadAsStringAsync());
-        var cleared = await u.PutAsJsonAsync(url, new { title = "Réduire les relances", step = 2, priority = "Élevée", status = "Validée",
-            benefit = "b", baseline = "5 j", target = "2 j" });
+        var cleared = await u.PutAsJsonAsync(url, new
+        {
+            title = "Réduire les relances", step = 2, priority = "Élevée", status = "Validée",
+            benefit = "b", baseline = "5 j", target = "2 j"
+        });
         Assert.Equal(HttpStatusCode.BadRequest, cleared.StatusCode);
         // Témoin : le même User modifie le reste de la fiche en renvoyant la note telle quelle.
         var kept = await Json(await u.PutAsJsonAsync(url, Ami("Réduire les relances (retitrée)", "Validée", value: 1, effort: 3)));
