@@ -38,6 +38,7 @@ import Staging from './modules/service-configuration-management/pages/Staging'
 import StagingAsset from './modules/service-configuration-management/pages/StagingAsset'
 import DiscoverySettings from './modules/service-configuration-management/pages/DiscoverySettings'
 import AssistedCmdb, { NamingConventions } from './modules/service-configuration-management/pages/AssistedCmdb'
+import FeatureGate from './core/components/FeatureGate'
 import Services from './modules/service-level-management/pages/Services'
 import ServiceDetail from './modules/service-level-management/pages/ServiceDetail'
 import Agreements from './modules/service-level-management/pages/Agreements'
@@ -116,7 +117,7 @@ export default function App() {
         <Route path="configuration/resilience" element={<Resilience />} />
         <Route path="configuration/staging" element={<Staging />} />
         <Route path="configuration/staging/:id" element={<StagingAsset />} />
-        <Route path="configuration/assisted" element={<AssistedCmdb />} />
+        <Route path="configuration/assisted" element={<FeatureGate feature="assisted-cmdb" title="CMDB assistée" name="La CMDB assistée"><AssistedCmdb /></FeatureGate>} />
         <Route path="configuration/:id" element={<ConfigurationItemDetail />} />
         {/* Pratique — Gestion des niveaux de service */}
         <Route path="services" element={<Services />} />
@@ -140,7 +141,7 @@ export default function App() {
         <Route path="regulatory-notifications/:id" element={<DeclarationDetail />} />
         {/* Paramétrage */}
         <Route path="settings/categories" element={<Categories />} />
-        <Route path="settings/naming" element={<NamingConventions />} />
+        <Route path="settings/naming" element={<FeatureGate feature="assisted-cmdb" title="Convention de nommage" name="La CMDB assistée, qui l’utilise,"><NamingConventions /></FeatureGate>} />
         <Route path="settings/discovery" element={<DiscoverySettings />} />
         <Route path="settings/nis2" element={<ReferentialSettings />} />
       </Route>

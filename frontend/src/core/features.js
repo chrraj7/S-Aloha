@@ -40,5 +40,8 @@ export function useFeatures() {
   return keys
 }
 
+/** La première lecture est-elle revenue ? Avant, l'ensemble vide ne dit pas encore « rien d'activé ». */
+export const featuresKnown = () => cache.at > 0
+
 /** Pour les tests : repart d'un cache vide. */
 export const resetFeatures = () => { cache = { keys: new Set(), at: 0 }; pending = null }
