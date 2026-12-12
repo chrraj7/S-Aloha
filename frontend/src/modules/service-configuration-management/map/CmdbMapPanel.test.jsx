@@ -73,3 +73,17 @@ it('CAR-13 : affiche les écarts de continuité du service', async () => {
   expect(await screen.findByText('Continuité du service : 1 écart')).toBeTruthy()
   expect(screen.getByText(/RTO de 8 h, au-delà du RTO cible/)).toBeTruthy()
 })
+
+// Audit de design, A41 : sur téléphone la carte est illisible ; la vue en tableau s'ouvre d'abord.
+it('A41 : à 640 px et moins, la vue en tableau s’ouvre par défaut, la carte reste à un clic', async () => {
+  const before = window.matchMedia
+  window.matchMedia = q => ({ matches: q === '(max-width: 640px)', media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })
+  try {
+    show()
+    expect(await screen.findByRole('table', { name: 'Carte en tableau' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Tableau' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByRole('list', { name: 'Carte de la CMDB' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Carte' }))
+    expect(await screen.findByRole('list', { name: 'Carte de la CMDB' })).toBeTruthy()
+  } finally { window.matchMedia = before }
+})

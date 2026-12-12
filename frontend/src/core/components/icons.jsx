@@ -87,6 +87,25 @@ export const IconLayers = (p) => <Svg {...p}><path d="M12 3 2.5 8 12 13l9.5-5L12
 export const IconAssist = (p) => <Svg {...p}><path d="M12 2.5 15.5 6 12 9.5 8.5 6Z" /><path d="M6 12.5 9.5 16 6 19.5 2.5 16Z" /><path d="M18 12.5 21.5 16 18 19.5 14.5 16Z" /></Svg>
 export const IconCollapse = (p) => <Svg size={15} {...p}><path d="m11 7-5 5 5 5M18 7l-5 5 5 5" /></Svg>
 
+// Types de CI et services, sur les briques de la cartographie (F19) : une silhouette par famille d'équipement.
+export const IconCiService = (p) => <Svg {...p}><path d="M7 18.5h10.5a4 4 0 0 0 .6-8 6 6 0 0 0-11.6-1.4A4.5 4.5 0 0 0 7 18.5Z" /></Svg>
+export const IconCiApplication = (p) => <Svg {...p}><rect x="3" y="4" width="18" height="16" /><path d="M3 8.5h18M6 6.3h.01M8.5 6.3h.01" /><rect x="6.5" y="11.5" width="4" height="5" /><path d="M13.5 12h4M13.5 14.5h4M13.5 17h2.5" /></Svg>
+export const IconCiServer = (p) => <Svg {...p}><rect x="4" y="3.5" width="16" height="7" /><rect x="4" y="13.5" width="16" height="7" /><path d="M7.5 7h.01M7.5 17h.01M11 7h5.5M11 17h5.5" /></Svg>
+export const IconCiDatabase = (p) => <Svg {...p}><ellipse cx="12" cy="5.5" rx="7.5" ry="2.5" /><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5" /></Svg>
+export const IconCiData = (p) => <Svg {...p}><rect x="3.5" y="4" width="17" height="16" /><path d="M3.5 9h17M3.5 14.5h17M9.5 9v11" /></Svg>
+export const IconCiNetwork = (p) => <Svg {...p}><rect x="3" y="13" width="18" height="6.5" /><path d="M6.5 16.2h.01M9.5 16.2h.01M12.5 16.2h.01M16.5 13V9.5" /><path d="M13.5 7.5a4.2 4.2 0 0 1 6 0M11.5 5.2a7 7 0 0 1 10 0" /></Svg>
+export const IconCiStorage = (p) => <Svg {...p}><rect x="4" y="3.5" width="16" height="17" /><circle cx="12" cy="10.5" r="4" /><path d="M12 10.5h.01M7.5 17.5h9" /></Svg>
+export const IconCiWorkstation = (p) => <Svg {...p}><rect x="3" y="4" width="18" height="12" /><path d="M9 20h6M12 16v4" /></Svg>
+export const IconCiSoftware = (p) => <Svg {...p}><path d="M12 2.8 20 7v10l-8 4.2L4 17V7l8-4.2Z" /><path d="m4 7 8 4.2L20 7M12 11.2v10" /></Svg>
+export const IconCiOther = (p) => <Svg {...p}><rect x="4" y="4" width="16" height="16" /><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" /></Svg>
+
+/** Icône d'un élément de la cartographie : un service, ou un CI selon son type (à défaut, « Autre »). */
+const CI_ICONS = {
+  Application: IconCiApplication, Serveur: IconCiServer, 'Base de données': IconCiDatabase, Données: IconCiData,
+  Réseau: IconCiNetwork, Stockage: IconCiStorage, 'Poste de travail': IconCiWorkstation, Logiciel: IconCiSoftware,
+}
+export const ciIconFor = (kind, ciType) => (kind === 'service' ? IconCiService : CI_ICONS[ciType] ?? IconCiOther)
+
 /** Icône de chaque entrée de section (Paramétrage, Administration) du registre. */
 export const SECTION_ICONS = {
   preferences: IconPreferences,

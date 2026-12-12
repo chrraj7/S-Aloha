@@ -44,6 +44,13 @@
   line-height: 1.35;
   box-shadow: var(--shadow-sm);
 }
+/* L'icône du type à gauche, le texte à droite ; les poignées de React Flow, en position absolue, n'occupent pas de case. */
+.cmdb-node { display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 8px; align-items: center; }
+.cmdb-node .cmdb-icon { display: grid; place-items: center; width: 26px; height: 26px; color: var(--accent-blue); }
+.cmdb-node .cmdb-text { min-width: 0; }
+.cmdb-node.is-service .cmdb-icon { color: var(--accent-teal); }
+.cmdb-node.is-down .cmdb-icon { color: var(--accent-red); }
+.cmdb-node.is-hidden .cmdb-icon { color: var(--text-tertiary); }
 .cmdb-node.is-service { border-left-color: var(--accent-teal); }
 .cmdb-node.is-down { border-left-color: var(--accent-red); }
 .cmdb-node.is-hidden { border-style: dashed; border-left-color: var(--border-strong); color: var(--text-tertiary); font-style: italic; }
@@ -59,7 +66,12 @@
 /* CAR-12 : simulation d'une panne ; CAR-13 : écart de continuité. */
 .cmdb-node.is-failing { outline: 3px solid var(--accent-red); outline-offset: 2px; }
 .cmdb-node.is-touched { background: var(--accent-amber-soft); border-color: var(--accent-amber); }
-.cmdb-node.is-incoherent::after { content: '⚠'; position: absolute; top: 4px; right: 8px; color: var(--accent-amber); font-size: var(--fs-sm); }
+.cmdb-node.is-incoherent::after {
+  content: '!'; position: absolute; top: 5px; right: 7px; width: 16px; height: 16px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--accent-amber); color: var(--bg-surface); font-size: 11px; font-weight: 700; line-height: 1;
+}
+.cmdb-panel { display: flex; gap: 6px; }
+.cmdb-panel .btn { background: var(--bg-surface); }
 .cmdb-node { position: relative; }
 .cmdb-flow .react-flow__edge.is-touched path { stroke: var(--accent-red); stroke-width: 2; }
 .cmdb-flow .react-flow__minimap .mini-touched { fill: var(--accent-amber); }

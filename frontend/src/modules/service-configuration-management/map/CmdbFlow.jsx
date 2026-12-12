@@ -1,10 +1,11 @@
 // CAR-10 : la carte dessinée par React Flow. Ce module est chargé à part (React.lazy) : le reste de
 // l'interface ne charge ni la bibliothèque ni sa feuille de style (ADR-0031).
 import React, { useEffect, useMemo } from 'react'
-import { ReactFlow, ReactFlowProvider, Background, Controls, MiniMap, Handle, Position, MarkerType, useReactFlow } from '@xyflow/react'
+import { ReactFlow, ReactFlowProvider, Background, Controls, MiniMap, Panel, Handle, Position, MarkerType, useReactFlow } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import './map.css'
 import { layout, propagation, handlesFor, NODE_WIDTH, NODE_HEIGHT } from './layout'
+import { ciIconFor } from '../../../core/components/icons'
 
 // Libellés d'accessibilité de React Flow, en français.
 const ARIA = {
@@ -27,17 +28,22 @@ const handles = Object.entries(SIDES).flatMap(([side, position]) => [
   <Handle key={'t-' + side} id={'t-' + side} type="target" position={position} isConnectable={false} />,
 ])
 
-function CmdbNode({ data }) {
+/** Brique d'un élément : l'icône de son type (serveur, réseau, stockage…), puis type, référence et titre, état. */
+export function CmdbNode({ data }) {
   const n = data.node
+  const Icon = ciIconFor(n.kind, n.ciType)
   const cls = ['cmdb-node', n.kind === 'service' && 'is-service', n.status === 'Hors service' && 'is-down',
     n.hidden && 'is-hidden', data.found && 'is-found', data.failing && 'is-failing', data.touched && 'is-touched',
     data.incoherent && 'is-incoherent'].filter(Boolean).join(' ')
   return (
     <div className={cls} title={n.hidden ? n.title : `${n.reference} ${n.title}`}>
       {handles}
-      <div className="cmdb-type">{n.kind === 'service' ? 'Service' : n.ciType}</div>
-      <div className="cmdb-title">{n.hidden ? n.title : <>{n.reference} · {n.title}</>}</div>
-      {!n.hidden && <div className="cmdb-meta">{[n.status, n.criticality].filter(Boolean).join(' · ')}</div>}
+      <span className="cmdb-icon"><Icon size={22} /></span>
+      <div className="cmdb-text">
+        <div className="cmdb-type">{n.kind === 'service' ? 'Service' : n.ciType}</div>
+        <div className="cmdb-title">{n.hidden ? n.title : <>{n.reference} · {n.title}</>}</div>
+        {!n.hidden && <div className="cmdb-meta">{[n.status, n.criticality].filter(Boolean).join(' · ')}</div>}
+      </div>
     </div>
   )
 }
@@ -48,8 +54,14 @@ function Band({ data }) {
 
 const nodeTypes = { cmdb: CmdbNode, band: Band }
 
+/**
+ * Échelle plancher à l'ouverture (audit de design, A41) : une grande carte ajustée à la fenêtre rendait ses
+ * textes à moins de 5 px. Elle s'ouvre donc lisible, quitte à être partielle ; « Tout voir » donne la vue d'ensemble.
+ */
+export const OPENING = { minZoom: 0.6, maxZoom: 1 }
+
 function Flow({ map, found, onOpen, failing, touched, incoherent, onSelect }) {
-  const { setCenter } = useReactFlow()
+  const { setCenter, fitView } = useReactFlow()
   const { nodes, edges, positions } = useMemo(() => {
     const { positions, bands, width } = layout(map.nodes, map.edges)
     const bandNodes = bands.map(b => ({
@@ -86,13 +98,17 @@ function Flow({ map, found, onOpen, failing, touched, incoherent, onSelect }) {
   }, [found, positions, setCenter])
 
   return (
-    <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView minZoom={0.1} maxZoom={2}
+    <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView fitViewOptions={OPENING} minZoom={0.1} maxZoom={2}
       nodesConnectable={false} elementsSelectable edgesFocusable deleteKeyCode={null} ariaLabelConfig={ARIA}
       onNodeDoubleClick={(_, node) => node.type === 'cmdb' && onOpen(node.data.node)}
       onNodeClick={(_, node) => node.type === 'cmdb' && onSelect?.(node.data.node)}
       proOptions={{ hideAttribution: true }}>
       <Background gap={24} />
       <Controls showInteractive={false} />
+      <Panel position="top-right" className="cmdb-panel">
+        <button type="button" className="btn ghost small" onClick={() => fitView({ duration: 300 })}>Tout voir</button>
+        <button type="button" className="btn ghost small" onClick={() => fitView({ ...OPENING, duration: 300 })}>Vue lisible</button>
+      </Panel>
       <MiniMap pannable zoomable nodeClassName={n => n.type === 'band' ? 'mini-band'
         : n.data.failing ? 'mini-down' : n.data.touched ? 'mini-touched'
         : n.data.node.hidden ? 'mini-hidden' : n.data.node.status === 'Hors service' ? 'mini-down'
