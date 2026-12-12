@@ -14,7 +14,7 @@ const DONE = ['Mis en œuvre', 'Clos']
 
 export const changeConfig = {
   title: 'Changements',
-  sub: 'Évaluer les risques, autoriser et planifier les changements pour qu\'ils réussissent (ITIL).',
+  sub: 'Proposez un changement, faites-le autoriser et planifiez-le ; suivez sa mise en œuvre.',
   api: api.changes, basePath: '/changes', linkType: 'change',
   createLabel: '+ Demander un changement', createTitle: 'Demande de changement',
   empty: 'Aucun changement enregistré.', ownerLabel: 'Sous ma responsabilité',

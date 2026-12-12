@@ -1,11 +1,12 @@
 import { api } from '../../api'
+import { IconIncident } from '../../core/components/icons'
 import { titleField, descriptionField, ownerField, dateTimeFr, dueDateFr } from '../../core/fields'
 
 // Gestion des demandes de service (ITIL) : traiter les demandes prédéfinies
 // initiées par les utilisateurs, de façon efficace et conviviale.
 export const requestConfig = {
   title: 'Demandes',
-  sub: 'Traiter les demandes de service des utilisateurs (accès, matériel, information) selon la qualité convenue (ITIL).',
+  sub: 'Demandez un accès, du matériel ou une information, et suivez le traitement de votre demande.',
   api: api.requests, basePath: '/requests', linkType: 'request',
   createLabel: '+ Nouvelle demande', createTitle: 'Nouvelle demande de service',
   empty: 'Aucune demande enregistrée.', ownerLabel: 'Traitées par moi',
@@ -36,7 +37,7 @@ export const requestConfig = {
     { h: 'Objet demandé', fold: true, v: r => r.requestedItem },
     { h: 'Bénéficiaire', fold: true, v: r => r.requestedForDisplayName || '—' },
     // REQ-30 : en retard le lendemain de l'échéance.
-    { h: 'Échéance', v: r => <span style={r.overdue ? { color: 'var(--danger)', fontWeight: 700 } : {}}>{dueDateFr(r.dueDate)}{r.overdue && ' ⚠'}</span> },
+    { h: 'Échéance', v: r => <span style={r.overdue ? { color: 'var(--danger)', fontWeight: 700 } : {}}>{dueDateFr(r.dueDate)}{r.overdue && <> <IconIncident size={13} className="inline-icon" /><span className="sr-only"> (dépassée)</span></>}</span> },
   ],
   meta: r => [r.approvedAt && `Approuvée par ${r.approvedBy} le ${dateTimeFr(r.approvedAt)}`,
     r.overdue && { text: `En retard : échéance du ${dueDateFr(r.dueDate)} dépassée`, tone: 'bad' },

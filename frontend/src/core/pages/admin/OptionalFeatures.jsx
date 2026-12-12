@@ -14,6 +14,10 @@ import DataTable from '../../components/DataTable'
 import Loading from '../../components/Loading'
 
 const TONE = { Activée: 't-done', Coupée: 't-wait', Indisponible: 't-bad' }
+// L'API dit « Coupée » ; l'écran dit « Désactivée », le mot des autres réglages (modèle, catégorie).
+const STATE_LABEL = { Coupée: 'Désactivée' }
+const stateLabel = state => STATE_LABEL[state] ?? state
+const StateBadge = ({ state }) => <span className={'badge ' + TONE[state]}>{stateLabel(state)}</span>
 
 const WHAT = {
   'assisted-ticket-triage': 'Suggère la catégorie, le service, le groupe et l’impact d’un incident à la saisie, et signale les incidents ouverts qui semblent liés.',
@@ -32,9 +36,9 @@ function FeatureCard({ f, onSwitched, open }) {
   const c = f.containerState
   // Constat 80 : la boîte commune, plus la confirmation du navigateur.
   const toggle = () => confirmAction({
-    title: `${on ? 'Couper' : 'Activer'} « ${f.name} » ?`,
+    title: `${on ? 'Désactiver' : 'Activer'} « ${f.name} » ?`,
     body: on ? 'Ses écrans et ses routes disparaissent ; ce qu’elle a produit est gardé.' : undefined,
-    confirmLabel: on ? 'Couper' : 'Activer',
+    confirmLabel: on ? 'Désactiver' : 'Activer',
   }).then(ok => {
     if (!ok) return
     setBusy(true); setError(''); setWarnings([])
@@ -45,19 +49,24 @@ function FeatureCard({ f, onSwitched, open }) {
   })
   return (
     <div className="card" id={f.key} style={{ marginBottom: 16, scrollMarginTop: 16 }}>
-      <h2 className="card-title">{f.name} <span className={'badge ' + TONE[f.state]}>{f.state}</span></h2>
+      <h2 className="card-title">{f.name} <StateBadge state={f.state} /></h2>
       <p className="muted small">{WHAT[f.key]}</p>
       {error && <div className="error" role="alert">{error}</div>}
       {warnings.map(w => <div key={w} className="notice warn" role="status">{w}</div>)}
-      <p className="small"><b>Conteneur « {f.container} »</b> : {c.message}
-        {c.reachable && c.tokenAccepted && <> Propose : {c.features.length ? c.features.join(', ') : 'aucune fonctionnalité'}.</>}
-        <span className="muted"> Contrôlé le {dateTimeFr(c.checkedAt)}.</span>
-        {/* Constat 82 : l'état des conteneurs se lit aussi dans Santé. */}
-        {' '}<Link to="/admin/health">Voir la santé</Link></p>
-      {/* TRI-06 : index des incidents ouverts du tri, tenu dans la mémoire du conteneur. */}
-      {f.key === 'assisted-ticket-triage' && c.status?.[f.key] && <p className="small"><b>Index des incidents ouverts</b> : {c.status[f.key].indexBuilt
-        ? `${c.status[f.key].openIncidents} incident(s), reconstruit le ${dateTimeFr(c.status[f.key].rebuiltAt)}`
-        : 'pas encore construit (au premier enregistrement d’un incident)'}.</p>}
+      {/* Audit de design, A54 : le détail d'exploitation (conteneur, version, index) replié ; ouvert quand le conteneur
+          ne propose pas la fonctionnalité, puisque c'est alors lui qu'il faut regarder. */}
+      <details className="feature-technical" open={!f.available}>
+        <summary>Détail technique</summary>
+        <p className="small"><b>Conteneur « {f.container} »</b> : {c.message}
+          {c.reachable && c.tokenAccepted && <> Propose : {c.features.length ? c.features.join(', ') : 'aucune fonctionnalité'}.</>}
+          <span className="muted"> Contrôlé le {dateTimeFr(c.checkedAt)}.</span>
+          {/* Constat 82 : l'état des conteneurs se lit aussi dans Santé. */}
+          {' '}<Link to="/admin/health">Voir la santé</Link></p>
+        {/* TRI-06 : index des incidents ouverts du tri, tenu dans la mémoire du conteneur. */}
+        {f.key === 'assisted-ticket-triage' && c.status?.[f.key] && <p className="small"><b>Index des incidents ouverts</b> : {c.status[f.key].indexBuilt
+          ? `${c.status[f.key].openIncidents} incident(s), reconstruit le ${dateTimeFr(c.status[f.key].rebuiltAt)}`
+          : 'pas encore construit (au premier enregistrement d’un incident)'}.</p>}
+      </details>
       {f.dependencies.length > 0 && (
         <ul className="small">
           {f.dependencies.map(d => (
@@ -66,9 +75,9 @@ function FeatureCard({ f, onSwitched, open }) {
           ))}
         </ul>
       )}
-      {f.updatedAt && <p className="muted small">{on ? 'Activée' : 'Coupée'} le {dateTimeFr(f.updatedAt)} par {f.updatedBy}.</p>}
+      {f.updatedAt && <p className="muted small">{on ? 'Activée' : 'Désactivée'} le {dateTimeFr(f.updatedAt)} par {f.updatedBy}.</p>}
       <button className={on ? 'btn ghost' : 'btn'} onClick={toggle} disabled={busy || (!on && !f.available)}>
-        {busy ? 'Vérification…' : on ? 'Couper' : 'Activer'}
+        {busy ? 'Vérification…' : on ? 'Désactiver' : 'Activer'}
       </button>
       {!on && !f.available && <p className="muted small">Indisponible tant que son conteneur ne la propose pas (exploitation).</p>}
       {/* Constat 79 : réglages et mesure repliés ; ouverts quand l'adresse vise la carte (NAV-07). La fonctionnalité activée seulement (OPT-04). */}
@@ -106,7 +115,7 @@ export default function OptionalFeatures() {
       {/* Constat 79 : les trois états en tête, chacun menant à sa carte. Le tableau porte son cadre : pas de carte autour. */}
       <div className="feature-summary"><DataTable caption="État des fonctionnalités optionnelles" rows={list} rowKey={f => f.key} columns={[
         { h: 'Fonctionnalité', v: f => <a href={'#' + f.key}>{f.name}</a> },
-        { h: 'État', cell: 'status', v: f => <span className={'badge ' + TONE[f.state]}>{f.state}</span> },
+        { h: 'État', cell: 'status', v: f => <StateBadge state={f.state} /> },
         { h: 'À faire', className: 'small', cell: 'wide', v: f => f.state === 'Activée' ? 'Rien'
           : !f.available ? `Conteneur « ${f.container} » : ${f.containerState.message}`
             : missing(f).length ? <>Prérequis : {missing(f).map(d => d.key === LANGUAGE_MODEL

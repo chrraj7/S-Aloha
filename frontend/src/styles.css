@@ -565,6 +565,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 
 /* Tuiles de synthèse : un chiffre par temps de la console, lien vers le groupe. */
 .c-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 48px; }
+/* « À suivre » n'a pas de tuile : un lien sous la rangée mène au groupe, en bas de page. */
+.c-tiles:has(+ .c-also) { margin-bottom: 12px; }
+.c-also { margin: 0 0 36px; font-size: var(--fs-sm); }
 .c-tile {
   --tone: var(--accent-blue);
   position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 20px; background: var(--bg-surface);
@@ -721,6 +724,13 @@ fieldset.field .check { margin-right: 14px; }
 .feature-prerequisite { scroll-margin-top: 16px; }
 .feature-settings { margin-top: 12px; border-top: 1px solid var(--border-default); padding-top: 8px; }
 .feature-settings > summary { cursor: pointer; font-weight: 500; padding: 4px 0; }
+.feature-technical { margin: 8px 0; }
+.feature-technical > summary { cursor: pointer; font-size: var(--fs-sm); color: var(--text-secondary); padding: 2px 0; }
+.feature-technical > p { margin-top: 6px; }
+.updated-note { margin-top: 10px; }
+label.updated-note { display: block; margin-top: 12px; }
+/* Icône au fil d'un texte (personne, groupe, gel, attente) : calée sur la ligne de base, couleur du texte. */
+.inline-icon { vertical-align: -0.15em; flex-shrink: 0; }
 
 /* F15 5f : catalogue de demandes en cartes « Demander ». */
 .catalog-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }

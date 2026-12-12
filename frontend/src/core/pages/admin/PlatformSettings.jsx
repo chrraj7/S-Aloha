@@ -18,7 +18,7 @@ export function SecretField({ id, label, stored, value, onChange }) {
 
 export const Result = ({ r }) => <Notice msg={r && { ok: r.ok, text: r.message }} />
 
-const Updated = ({ s }) => s.updatedAt ? <p className="muted small">Modifié le {dateTimeFr(s.updatedAt)} par {s.updatedBy}.</p> : null
+const Updated = ({ s }) => s.updatedAt ? <p className="muted small updated-note">Modifié le {dateTimeFr(s.updatedAt)} par {s.updatedBy}.</p> : null
 
 /** ADM-60, ADM-62 : serveur SMTP des courriels. */
 function MailCard() {
@@ -61,8 +61,9 @@ function MailCard() {
         <input id="smtp-url" value={f.publicUrl ?? ''} onChange={set('publicUrl')} placeholder="https://itsm.example.org" /></div>
       <button className="btn" onClick={save}>Enregistrer</button>
       <Updated s={f} />
-      <div className="toolbar" style={{ marginTop: 12 }}>
-        <input aria-label="Destinataire du courriel d’essai" value={to} onChange={e => setTo(e.target.value)} placeholder="Destinataire de l’essai" />
+      <label htmlFor="smtp-test-to" className="updated-note">Destinataire du courriel d’essai</label>
+      <div className="toolbar">
+        <input id="smtp-test-to" value={to} onChange={e => setTo(e.target.value)} placeholder="nom@example.org" />
         <button className="btn ghost" onClick={test} disabled={!to.trim()}>Envoyer un courriel d’essai</button>
       </div>
       <Result r={result} />

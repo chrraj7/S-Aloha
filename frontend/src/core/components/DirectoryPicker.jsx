@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { AssigneeIcon } from './icons'
 import { api } from '../../api'
 
 /** Recherche en direct dans l'annuaire AD ; `onPick` reçoit { type, id, displayName }. */
@@ -21,7 +22,7 @@ export default function DirectoryPicker({ onPick, placeholder = 'Tapez au moins 
         <div className="raci-results">
           {results.map(r => (
             <div key={r.type + r.id} onClick={() => pick(r)}>
-              {r.type === 'Group' ? '👥 ' : '👤 '}{r.displayName} <span style={{ color: 'var(--muted)' }}>({r.id})</span>
+              <AssigneeIcon type={r.type} /> {r.displayName} <span style={{ color: 'var(--muted)' }}>({r.id})</span>
             </div>
           ))}
         </div>

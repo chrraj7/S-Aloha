@@ -7,6 +7,7 @@ import { calendarLongFr, dateTimeFr, dayOf, fromZonedInput, shiftDay, startOfDay
 import { changeStatuses } from '../config'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
+import { IconFreeze } from '../../../core/components/icons'
 import DataTable from '../../../core/components/DataTable'
 
 /** Lundi de la semaine d'un jour du calendrier `AAAA-MM-JJ` (clé de regroupement) ; les semaines sont celles de l'organisation (ORG-12). */
@@ -35,7 +36,7 @@ export function Freezes({ onChanged }) {
       {items.length === 0 && <p className="muted small">Aucune période de gel à venir.</p>}
       {items.map(x => (
         <p key={x.id} style={{ fontSize: 13, margin: '4px 0' }}>
-          ❄ <b>{x.reason}</b> : du {dateTimeFr(x.start)} au {dateTimeFr(x.end)}
+          <IconFreeze size={14} className="inline-icon" /> <b>{x.reason}</b> : du {dateTimeFr(x.start)} au {dateTimeFr(x.end)}
           {manager && <> <button className="btn ghost small" onClick={() => remove(x.id)}>Retirer</button></>}</p>))}
       {manager && (
         <div className="row3" style={{ marginTop: 8, alignItems: 'end' }}>
@@ -125,7 +126,7 @@ export default function ChangeSchedule() {
             Semaine du {longDay(w.from)}{w.from === thisWeek && <span className="badge t-progress">En cours</span>}
           </h2>
           {w.freezes.map(f => (
-            <p className="schedule-freeze" key={f.id}><span aria-hidden="true">❄ </span><b>Gel : {f.reason}</b>, du {dateTimeFr(f.start)} au {dateTimeFr(f.end)}.
+            <p className="schedule-freeze" key={f.id}><IconFreeze size={14} className="inline-icon" /> <b>Gel : {f.reason}</b>, du {dateTimeFr(f.start)} au {dateTimeFr(f.end)}.
               Aucun changement ne s’y planifie, sauf urgent.</p>))}
           {w.items.length === 0 ? <p className="muted small">Aucun changement planifié.</p> : (
             <DataTable rows={w.items} rowClass={c => (c.conflicts.length > 0 || frozen(c).length > 0 ? 'is-flagged' : undefined)} columns={[

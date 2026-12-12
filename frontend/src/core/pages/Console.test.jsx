@@ -83,3 +83,24 @@ describe('Console : SLA expirant (SLM-24)', () => {
     expect(screen.getByText('Expire le 12/12/2026')).toBeTruthy()
   })
 })
+
+describe('Console : lien « À suivre » sous les tuiles (audit de design, A31)', () => {
+  it('ne montre pas le lien quand le groupe est vide', async () => {
+    render(<MemoryRouter><Console /></MemoryRouter>)
+    await screen.findByText('Projets à relancer')
+    expect(screen.queryByRole('link', { name: /^À suivre/ })).toBeNull()
+  })
+  it('mène au groupe « À suivre » avec son nombre, sans tuile de plus', async () => {
+    const before = data.myProblems
+    data.myProblems = [{ id: 1, reference: 'PRB-2026-0001', title: 'Lenteurs du lundi', status: 'En analyse' }]
+    try {
+      render(<MemoryRouter><Console /></MemoryRouter>)
+      const link = await screen.findByRole('link', { name: 'À suivre (1)' })
+      expect(link.getAttribute('href')).toBe('#suivi')
+      expect(document.getElementById('suivi')).toBeTruthy()
+      expect(document.querySelectorAll('.c-tiles .c-tile')).toHaveLength(4)
+      // Une ligne coupée garde son titre entier en infobulle (A30).
+      expect(screen.getByText('Lenteurs du lundi').getAttribute('title')).toBe('Lenteurs du lundi')
+    } finally { data.myProblems = before }
+  })
+})

@@ -13,7 +13,7 @@ export const knowledgeConfig = {
   // F15, constat 70 : on vient lire un article : la fiche s'ouvre sur cet onglet.
   defaultTab: 'Lecture',
   title: 'Connaissances',
-  sub: 'Solutions, procédures, erreurs connues et FAQ : capitaliser pour résoudre plus vite et former (ITIL).',
+  sub: 'Solutions, procédures, erreurs connues et FAQ : trouvez une réponse, ou rédigez celle qui manque.',
   api: api.knowledge, basePath: '/knowledge', linkType: 'article',
   createLabel: '+ Rédiger un article', createTitle: 'Nouvel article',
   empty: 'Aucun article dans la base de connaissances.', ownerLabel: 'Dont je suis responsable',

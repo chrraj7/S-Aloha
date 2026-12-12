@@ -17,6 +17,7 @@ import { problemConfig } from '../config'
 import Loading from '../../../core/components/Loading'
 import { DRAFTING, ProblemReview } from '../../../core/components/AssistedDraft'
 import { useFeatures } from '../../../core/features'
+import { AssigneeIcon, IconClock } from '../../../core/components/icons'
 import { dateFr, calendarFr } from '../../../core/fields'
 
 const METHODS = { FIVE_WHYS: '5 Pourquoi', ISHIKAWA: 'Ishikawa (6M)', FTA: 'Arbre des défaillances (FTA)' }
@@ -259,12 +260,12 @@ function ActionsTab({ p, onSaved }) {
               {overdue(a) && <span className="badge t-bad" style={{ marginLeft: 6 }}>en retard</span>}</>}
           </p>
           {a.approvalRequestedAt && a.status === 'En cours' &&
-            <p style={{ fontSize: 13, margin: '0 0 6px' }}>⏳ Approbation demandée le {dateFr(a.approvalRequestedAt)} : l'approbateur (A) la déclare terminée.</p>}
+            <p style={{ fontSize: 13, margin: '0 0 6px' }}><IconClock size={14} className="inline-icon" /> Approbation demandée le {dateFr(a.approvalRequestedAt)} : l'approbateur (A) la déclare terminée.</p>}
           <div>
             {a.raci.map(r => (
               <span className="chip" key={r.id}>
                 <span className={'badge ' + r.role}>{r.role}</span>
-                {r.assigneeType === 'Group' ? '👥' : '👤'} {r.assigneeDisplayName}
+                <AssigneeIcon type={r.assigneeType} /> {r.assigneeDisplayName}
               </span>
             ))}
           </div>

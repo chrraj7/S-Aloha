@@ -64,7 +64,7 @@ const Assisted = () => <span className="c-pill" title="Fonctionnalité assistée
 const Row = ({ reference, title, meta }) => (
   <>
     <span className="row-ref">{reference}</span>
-    <span className="row-title">{title}</span>
+    <span className="row-title" title={typeof title === 'string' ? title : undefined}>{title}</span>
     <span className="row-meta">{meta}</span>
   </>
 )
@@ -237,6 +237,15 @@ export default function Console() {
             </a>)
         })}
       </nav>
+      {/* Audit de design, A31 : le groupe « À suivre » est en bas de page, sans tuile ; ce lien y mène. */}
+      {follow > 0 && (
+        <p className="c-also">
+          <a href="#suivi" onClick={e => {
+            e.preventDefault()
+            nav({ hash: '#suivi' }, { replace: true })
+            document.getElementById('suivi')?.scrollIntoView?.({ behavior: 'smooth' })
+          }}>À suivre ({follow})</a>
+        </p>)}
 
       {/* Constat 5 : une console vide propose les gestes de départ. */}
       {urgent + decide + chase + work === 0 && (

@@ -35,7 +35,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
 it('montre l’état, le conteneur et les dépendances de chaque fonctionnalité (OPT-01, OPT-02)', async () => {
   render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
   expect(await screen.findByRole('heading', { name: /Tri assisté des tickets/ })).toBeTruthy()
-  expect(screen.getAllByText('Coupée')).toHaveLength(2)
+  expect(screen.getAllByText('Désactivée')).toHaveLength(2)
   expect(screen.getAllByText('Indisponible')).toHaveLength(2)
   expect(within(card('CMDB assistée')).getByText(/Modèle de langage/)).toBeTruthy()
   expect(screen.getAllByText(/obligatoire|facultatif/)).toHaveLength(2)
@@ -53,7 +53,7 @@ it('active après confirmation et affiche les avertissements (OPT-03)', async ()
   expect(api.admin.switchFeature).toHaveBeenCalledWith('assisted-ticket-triage', true)
   expect(await screen.findByText("Service d'embeddings : Non configuré.")).toBeTruthy()
   expect(within(card('Tri assisté des tickets')).getByText('Activée')).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Couper' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Désactiver' })).toBeTruthy()
 })
 
 it('affiche le motif d’un refus et ne change rien sans confirmation (OPT-03)', async () => {
@@ -69,7 +69,7 @@ it('affiche le motif d’un refus et ne change rien sans confirmation (OPT-03)',
   const triageCard = card('Tri assisté des tickets')
   expect((await within(triageCard).findByRole('alert')).textContent).toBe('Conteneur « features » injoignable.')
   // Le refus ne change rien : la fonctionnalité reste coupée.
-  expect(within(triageCard).getByText('Coupée')).toBeTruthy()
+  expect(within(triageCard).getByText('Désactivée')).toBeTruthy()
 })
 
 it('TRI-06 : l’état de l’index des incidents ouverts du tri s’affiche, construit ou non', async () => {
@@ -90,3 +90,15 @@ it('constat 82 : chaque carte renvoie à la page Santé', async () => {
   expect(link.getAttribute('href')).toBe('/admin/health')
 })
 
+
+it('audit de design, A54 : le détail du conteneur est replié, ouvert seulement quand la fonctionnalité est indisponible', async () => {
+  render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
+  await screen.findByRole('heading', { name: /Tri assisté des tickets/ })
+  const detail = name => card(name).querySelector('details.feature-technical')
+  expect(within(detail('Tri assisté des tickets')).getByText('Détail technique')).toBeTruthy()
+  expect(detail('Tri assisté des tickets').textContent).toContain('Conteneur « features »')
+  expect(detail('Tri assisté des tickets').open).toBe(false)
+  expect(detail('CMDB assistée').open).toBe(true)
+  // L'API dit « Coupée » ; l'écran ne le dit plus.
+  expect(screen.queryByText('Coupée')).toBeNull()
+})
