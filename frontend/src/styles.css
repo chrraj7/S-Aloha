@@ -511,6 +511,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .btn.ghost:hover:not(:disabled) { background: var(--accent-blue-soft); }
 .btn.small { padding: 5px 12px; font-size: var(--fs-sm); }
 .btn.danger { background: var(--accent-red); border-color: var(--accent-red); }
+/* Suppression ou retrait dans une rangée d'actions : en contour, au ton rouge (pas le bleu d'une action ordinaire). */
+.btn.ghost.danger { background: transparent; color: var(--accent-red); border-color: color-mix(in srgb, var(--accent-red) 50%, transparent); }
+.btn.ghost.danger:hover:not(:disabled) { background: var(--accent-red-soft); }
+/* Une liste de contenu garde son retrait : la remise à zéro générale laissait la puce hors de son cadre. */
+:where(ul, ol):where(:not([class]), .small) { padding-left: 20px; }
 .btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-red) 88%, var(--text-primary)); }
 .inline-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0; }
 .inline-form input { flex: 1 1 180px; min-width: 0; }
@@ -610,7 +615,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .dark .c-count { background: color-mix(in srgb, var(--tone) 16%, transparent); }
 .c-list.tone-neutral .c-count { color: var(--text-secondary); background: var(--bg-surface-hover); }
 .c-list > header p { margin-top: 4px; font-size: var(--fs-sm); color: var(--text-secondary); }
-.c-list ul { list-style: none; border-top: 1px solid var(--border-subtle); }
+.c-list ul { list-style: none; padding: 0; border-top: 1px solid var(--border-subtle); }
 .c-list li + li { border-top: 1px solid var(--border-subtle); }
 .c-list li button {
   width: 100%; display: flex; align-items: center; gap: 16px; padding: 14px 22px;
@@ -930,7 +935,12 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .obj-toggle:hover b { color: var(--accent-blue); }
 
 /* ---- Avis d'état (service joignable ou non) ---- */
-.notice { padding: 12px 16px; margin-bottom: 16px; border: 1px solid; border-radius: var(--radius-sm); }
+/* Sans ton déclaré, un avis prend celui d'une information : un oubli ne laisse plus un cadre nu. */
+.notice {
+  padding: 12px 16px; margin-bottom: 16px; border: 1px solid; border-radius: var(--radius-sm);
+  background: var(--accent-blue-soft); border-color: color-mix(in srgb, var(--accent-blue) 35%, transparent);
+}
+.notice.bad { background: var(--accent-red-soft); border-color: color-mix(in srgb, var(--accent-red) 45%, transparent); }
 .notice.ok { background: var(--accent-emerald-soft); border-color: color-mix(in srgb, var(--accent-emerald) 35%, transparent); }
 .notice.warn { background: var(--accent-amber-soft); border-color: color-mix(in srgb, var(--accent-amber) 35%, transparent); }
 .notice.info { background: var(--accent-blue-soft); border-color: color-mix(in srgb, var(--accent-blue) 35%, transparent); }
@@ -1043,7 +1053,7 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 .health-body { min-width: 0; color: var(--text-secondary); }
 .health details { margin-top: 6px; }
 .health summary { cursor: pointer; color: var(--accent-blue); }
-.health details ul { margin: 6px 0 0 18px; }
+.health details ul { margin: 6px 0 0; }
 
 .priority-matrix { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
 .pm-cell { border: 1px solid var(--border-default); padding: 10px 12px; font-size: var(--fs-sm); color: var(--text-secondary); display: grid; gap: 4px; }

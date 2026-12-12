@@ -16,6 +16,7 @@ import { toForm, toPayload } from '../../../core/components/RecordForm'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 import DataTable from '../../../core/components/DataTable'
+import StatusBadge from '../../../core/components/StatusBadge'
 
 const TRIAGE = 'assisted-ticket-triage'
 /** TRI-01 : le tri suggère tant que l'incident est Nouveau ou En cours. */
@@ -42,12 +43,12 @@ export function OutageBanner({ incident, config, reload }) {
     .then(p => api.incidents.update(p.id, { ...(config.keep?.(p) ?? {}), ...toPayload(config.fields, { ...toForm(config.fields, p), isMajor: true }), status: p.status }))
     .then(() => { setError(''); reload(); load() }).catch(e => setError(e.message))
   return (
-    <section className="card notice" style={{ marginTop: 16 }} role="status" aria-label="Panne probable">
+    <section className={'card notice ' + (parent?.isMajor ? 'warn' : 'bad')} style={{ marginTop: 16 }} role="status" aria-label="Panne probable">
       <h3 className="card-title">Panne probable</h3>
       <p><b>{outage.count} incidents ouverts {outage.service ? `sur ${outage.service.title}` : BASIS[outage.basis] ?? 'liés'} depuis {since(outage.since)}</b></p>
       {error && <div className="error" role="alert">{error}</div>}
       <ul className="small">{outage.members.map(m => (
-        <li key={m.id}>{m.id === incident.id ? <b>{m.reference}</b> : <Link to={`/incidents/${m.id}`}><b>{m.reference}</b></Link>} {m.title} <span className="badge">{m.status}</span></li>))}
+        <li key={m.id}>{m.id === incident.id ? <b>{m.reference}</b> : <Link to={`/incidents/${m.id}`}><b>{m.reference}</b></Link>} {m.title} <StatusBadge statuses={config.statuses} status={m.status} /></li>))}
       </ul>
       <div className="toolbar">
         {parent && parent.id !== incident.id && !incident.parentId && <button className="btn small" onClick={attach}>Rattacher à {parent.reference}</button>}

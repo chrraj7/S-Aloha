@@ -1,6 +1,6 @@
 import React from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { OutageBanner } from './IncidentDetail'
 
@@ -64,4 +64,17 @@ it('TRI-07 : sans panne probable, pas de bandeau ; lien par le sens dit autremen
   outage = group({ basis: 'sens', service: null, count: 3 })
   page()
   expect(await screen.findByText(/3 incidents ouverts aux descriptions proches depuis/)).toBeTruthy()
+})
+
+it('le bandeau porte un ton d’alerte : rouge tant que le parent n’est pas majeur, ambre ensuite ; les statuts sont des badges', async () => {
+  outage = group()
+  page()
+  const banner = await screen.findByLabelText('Panne probable')
+  expect(banner.className).toBe('card notice bad')
+  // Un statut inconnu de la configuration garde un ton (StatusBadge), plus un badge nu.
+  expect(within(banner).getByText('En cours').className).toMatch(/^badge t-/)
+  cleanup()
+  outage = group({ parent: { id: 4, reference: 'INC-2026-0004', title: 'Messagerie coupée', isMajor: true } })
+  page()
+  expect((await screen.findByLabelText('Panne probable')).className).toBe('card notice warn')
 })

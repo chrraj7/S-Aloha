@@ -168,7 +168,7 @@ export default function Reporting() {
           ? perimeterName(perimeters, Number(perimeter)) : 'tous mes périmètres'} — édité le {dateTimeFr(new Date())}
       </p>
       {service && !tab.service && !printing &&
-        <p className="notice small no-print">{tab.id === 'configuration'
+        <p className="notice info small no-print">{tab.id === 'configuration'
           ? 'Le filtre de service ne s\'applique pas à la configuration : la CMDB est montrée en entier.'
           : 'Le filtre de service ne s\'applique pas aux changements ni aux projets, qui ne portent pas de service.'}</p>}
       {error && <Notice tone="error">{error}</Notice>}

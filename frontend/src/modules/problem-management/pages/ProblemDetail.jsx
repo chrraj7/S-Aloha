@@ -176,7 +176,7 @@ function Rca({ p, onSaved }) {
               current.validatedAt
                 ? <span className="badge t-done" title={`Validée par ${current.validatedBy}`}>Cause racine retenue</span>
                 : <button className="btn ghost" onClick={validate}>Valider comme cause racine</button>)}
-            {isManager && current.id && <button className="btn ghost" style={{ marginLeft: 'auto' }} onClick={() => setDeleting(true)}>Supprimer l'analyse</button>}
+            {isManager && current.id && <button className="btn ghost danger" style={{ marginLeft: 'auto' }} onClick={() => setDeleting(true)}>Supprimer l'analyse</button>}
           </div>
           {deleting && <DeleteDialog reference={`${METHODS[current.method]} du ${dateFr(current.createdAt)}`}
             note="La cause racine validée du problème n'est pas modifiée." onConfirm={remove} onClose={() => setDeleting(false)} />}
@@ -273,7 +273,7 @@ function ActionsTab({ p, onSaved }) {
               ? <span style={{ fontSize: 13 }}>Correctif : <Link to={'/changes/' + a.changeId}><b>{a.changeReference}</b></Link></span>
               : !['Terminée', 'Annulée'].includes(a.status) &&
                 <button className="btn ghost small" onClick={() => createChange(a)}>Créer un changement</button>}
-            {isManager && <button className="btn ghost small" style={{ marginLeft: 'auto' }} onClick={() => setDeleting(a)}
+            {isManager && <button className="btn ghost small danger" style={{ marginLeft: 'auto' }} onClick={() => setDeleting(a)}
               aria-label={`Supprimer l'action ${a.title}`}>Supprimer</button>}
           </div>
         </div>
