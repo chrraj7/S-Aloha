@@ -29,5 +29,6 @@ theme:
     - search.highlight
 
 plugins:
+  - meta
   - search:
       lang: fr
