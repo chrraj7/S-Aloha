@@ -83,3 +83,15 @@ it('6f : toutes les pratiques nomment leurs étapes (la fiche cible est la seule
   expect(stepLabel({}, 'A', 'Résolu')).toBe('Résoudre')
   expect(stepLabel({}, 'A', 'Inventé')).toBe('Passer à « Inventé »')
 })
+
+// Audit de design du 2026-12-11, A47 : « Motif d'abandon » ne s'affiche que pour un projet abandonné.
+it('projet : le motif d’abandon paraît à l’étape « Abandonner », pas sur un projet en cours', async () => {
+  const { projectConfig } = await import('./project-management/config')
+  const { applies } = await import('../core/components/RecordForm')
+  const reason = projectConfig.fields.find(f => f.key === 'abandonReason')
+  const running = { status: 'En cours', title: 'Portail', abandonReason: '' }
+  expect(applies(reason, running, running)).toBe(false)
+  expect(stepFields(projectConfig, running, 'Abandonné').map(f => f.key)).toContain('abandonReason')
+  const abandoned = { status: 'Abandonné', title: 'Portail', abandonReason: 'Budget retiré' }
+  expect(applies(reason, abandoned, abandoned)).toBe(true)
+})

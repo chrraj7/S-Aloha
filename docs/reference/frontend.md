@@ -577,7 +577,11 @@ comme la fiche (libellés des configurations des pratiques) et écrit une date t
 information : il n'y a plus de cadre nu ; le bandeau « Panne probable » d'un incident est au ton d'alerte (`bad`, rouge,
 tant que l'incident parent n'est pas majeur ; `warn` ensuite) et ses statuts passent par `StatusBadge`. Une
 suppression ou un retrait dans une rangée d'actions est en contour rouge (`btn ghost danger`), jamais au bleu d'une
-action ordinaire. Une liste de contenu (sans classe, ou `.small`) garde un retrait de 20 px. Un champ d'une rangée d'outils porte son
+action ordinaire. Une liste de contenu (sans classe, ou `.small`) garde un retrait de 20 px. Un nombre s'écrit à la française par
+`numberFr` (`core/fields.js` : espace des milliers, virgule), y compris les champs `number` d'une fiche ; une case
+décochée répète sa question (« Incident majeur : non »). Un registre dit « Rien ne correspond à ces filtres », avec
+« Effacer les filtres », quand une recherche, un filtre ou une vue écarte tout, et garde sa phrase propre quand il est
+vide. Un champ d'une rangée d'outils porte son
 libellé au-dessus de lui (`inline-field`), jamais un simple exemple ; un exemple commence par « Ex. : ». Une action à confirmer passe par
 `confirmAction({ title, body, confirmLabel, danger })`, jamais par `window.confirm` : le titre
 nomme l'action, le focus va sur « Annuler » et ne sort pas de la boîte, Échap ferme ; liseré rouge pour une action

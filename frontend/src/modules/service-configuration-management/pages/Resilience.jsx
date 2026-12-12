@@ -8,6 +8,17 @@ import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 import Tabs, { useTabs } from '../../../core/components/Tabs'
 import DataTable from '../../../core/components/DataTable'
+import { CRITICALITIES } from '../config'
+
+/** Ce qui manque à une fiche de reconstruction, en mots courts ; le détail au survol et pour les lecteurs d'écran. */
+const SHORT = [[/^durée/, 'Durée'], [/^procédure/, 'Procédure'], [/^test/, 'Test']]
+function Missing({ items }) {
+  return <span>Il manque : {items.map(m => (
+    <span key={m} className="badge t-wait" title={m} style={{ marginRight: 4 }}>{SHORT.find(([re]) => re.test(m))?.[1] ?? m}<span className="sr-only"> ({m})</span></span>))}</span>
+}
+
+/** Criticité en badge, au même ton que dans l'inventaire. */
+const criticality = c => c && <span className={'badge crit-' + CRITICALITIES.indexOf(c)}>{c}</span>
 
 const TABS = [
   { id: 'critical', label: 'Composants critiques' },
@@ -23,9 +34,9 @@ function Critical({ rows }) {
       { h: 'CI', v: c => <Link to={'/configuration/' + c.id}><b>{c.reference}</b> {c.title}</Link> },
       { h: 'Type', v: c => c.ciType },
       { h: 'Services touchés', v: c => <span title={c.touches.join('\n')}>{c.services}</span> },
-      { h: 'Criticité la plus haute', v: c => c.highestCriticality },
+      { h: 'Criticité la plus haute', v: c => criticality(c.highestCriticality) },
       { h: 'RTO cible le plus court', v: c => hours(c.shortestRtoHours) },
-      { h: 'Fiche de reconstruction', cell: 'wide', v: c => c.complete ? 'Complète' : `Il manque ${c.missing.join(', ')}` },
+      { h: 'Fiche de reconstruction', cell: 'wide', v: c => c.complete ? <span className="badge t-done">Complète</span> : <Missing items={c.missing} /> },
     ]} />
   )
 }
@@ -45,7 +56,7 @@ function Services({ rows }) {
   return (
     <DataTable wrap={false} label="Continuité des services" rows={rows} columns={[
       { h: 'Service', v: s => <Link to={'/services/' + s.id}><b>{s.reference}</b> {s.title}</Link> },
-      { h: 'Criticité', v: s => s.criticality },
+      { h: 'Criticité', v: s => criticality(s.criticality) },
       { h: 'RTO / RPO cibles', v: s => <>{hours(s.rtoHours)} / {hours(s.rpoHours)}</> },
       { h: 'Durée estimée', cell: 'wide',
         v: s => s.cycle ? 'Cycle : aucun ordre' : s.estimatedHours == null ? `Incomplète (${s.missingDurations} CI sans durée)` : hours(s.estimatedHours) },

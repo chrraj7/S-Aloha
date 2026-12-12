@@ -17,6 +17,7 @@ import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 import DataTable from '../../../core/components/DataTable'
 import StatusBadge from '../../../core/components/StatusBadge'
+import { declarationConfig } from '../../regulatory-notifications/config'
 
 const TRIAGE = 'assisted-ticket-triage'
 /** TRI-01 : le tri suggère tant que l'incident est Nouveau ou En cours. */
@@ -192,7 +193,7 @@ export function Regulatory({ incident, config, reload }) {
         <DataTable compact style={{ marginTop: 12 }} rows={declarations} columns={[
           { h: 'Déclaration', v: d => <Link to={'/regulatory-notifications/' + d.id}><b>{d.reference}</b></Link> },
           { h: 'Régime', v: d => <>{d.regime} · {d.authority}</> },
-          { h: 'Statut', v: d => d.status },
+          { h: 'Statut', v: d => <StatusBadge statuses={declarationConfig.statuses} status={d.status} /> },
           { h: 'Prochaine échéance', v: d => nextDue(d) },
         ]} />)}
     </section>

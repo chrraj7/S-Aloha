@@ -47,7 +47,8 @@ export default function Perimeters() {
           { h: 'Périmètre', v: p => <Link to={'/admin/perimeters/' + p.id}><b>{p.name}</b></Link> },
           { h: 'Description', v: p => p.description },
           { h: 'Affectations', v: p => p.assignments },
-          { h: 'État', v: p => p.deletedAt ? `Supprimé le ${dateFr(p.deletedAt)}` : 'En service' },
+          { h: 'État', cell: 'status', v: p => p.deletedAt
+            ? <span className="badge t-closed">Supprimé le {dateFr(p.deletedAt)}</span> : <span className="badge t-done">En service</span> },
           { h: 'Actions', hidden: true, cell: 'actions', style: { textAlign: 'right' },
             v: p => p.deletedAt && <button className="btn ghost small" onClick={() => restore(p.id)}>Restaurer</button> },
         ]} />

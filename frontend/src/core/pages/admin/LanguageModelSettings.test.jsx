@@ -60,5 +60,5 @@ it('OPT-26, OPT-27 : l’essai affiche son résultat, puis les compteurs des app
   fireEvent.click(screen.getByText('Essayer le modèle'))
   expect(await screen.findByText('Modèle qwen2.5:7b joignable : réponse JSON valide en 840 ms.')).toBeTruthy()
   await waitFor(() => expect(usage).toHaveBeenCalledTimes(2))
-  expect(screen.getByText('Essai').closest('tr').textContent).toContain('0.9 s')
+  expect(screen.getByText('Essai').closest('tr').textContent).toContain('0,9 s')
 })

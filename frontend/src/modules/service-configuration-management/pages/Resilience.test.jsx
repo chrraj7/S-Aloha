@@ -23,7 +23,7 @@ afterEach(cleanup)
 it('CAR-13, CAR-14, CAR-17 : composants critiques, tests à refaire, continuité des services', async () => {
   render(<MemoryRouter initialEntries={['/configuration/resilience']}><Resilience /></MemoryRouter>)
   const critical = await screen.findByRole('table', { name: 'Composants critiques' })
-  expect(within(critical).getAllByRole('row')[1].textContent).toContain('Il manque procédure')
+  expect(within(critical).getAllByRole('row')[1].textContent).toContain('Il manque : Procédure')
   fireEvent.click(screen.getByRole('tab', { name: 'Tests de restauration à refaire' }))
   expect(within(await screen.findByRole('table', { name: 'Tests de restauration à refaire' })).getByText('Jamais testé')).toBeTruthy()
   fireEvent.click(screen.getByRole('tab', { name: 'Continuité des services' }))

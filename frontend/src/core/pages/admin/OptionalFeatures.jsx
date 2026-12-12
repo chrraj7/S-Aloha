@@ -11,6 +11,7 @@ import AccessTokens from '../AccessTokens'
 import Notice from '../../components/Notice'
 import { confirmAction } from '../../components/ConfirmDialog'
 import DataTable from '../../components/DataTable'
+import Loading from '../../components/Loading'
 
 const TONE = { Activée: 't-done', Coupée: 't-wait', Indisponible: 't-bad' }
 
@@ -93,7 +94,7 @@ export default function OptionalFeatures() {
   // NAV-07 : « Réglages et mesure » de l'Assistance mène à la carte de la fonctionnalité (`#clé`).
   const { hash } = useLocation()
   useEffect(() => { if (list && hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView?.({ block: 'start' }) }, [list, hash])
-  if (!list) return error ? <Notice tone="error">{error}</Notice> : <p>Vérification des conteneurs…</p>
+  if (!list) return error ? <Notice tone="error">{error}</Notice> : <Loading label="Vérification des conteneurs…" lines={5} />
   const replace = v => setList(l => l.map(x => (x.key === v.key ? v : x)))
   const target = decodeURIComponent(hash.slice(1))
   const missing = f => f.dependencies.filter(d => d.required && !d.ok)

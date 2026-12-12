@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useUnsavedGuard } from '../unsavedGuard'
-import { dateTimeFr, calendarFr } from '../fields'
+import { dateTimeFr, calendarFr, numberFr } from '../fields'
 import RecordForm, { applies, toForm } from './RecordForm'
 import { saveFields } from './RecordActions'
 import { confirmAction } from './ConfirmDialog'
@@ -37,13 +37,15 @@ export function blocksOf(config) {
 export function display(fd, record) {
   const v = record[fd.key]
   if (fd.type === 'person') return record[fd.nameKey] || v || null
-  if (fd.type === 'checkbox') return v ? (fd.checkboxLabel ?? 'Oui') : 'Non'
+  // Une case décochée répète sa question : « Incident majeur : non », pas un « Non » sous « Gravité ».
+  if (fd.type === 'checkbox') return v ? (fd.checkboxLabel ?? 'Oui') : fd.checkboxLabel ? `${fd.checkboxLabel} : non` : 'Non'
   if (v === null || v === undefined || v === '') return null
   if (fd.boolean) return v === true || v === 'true' ? 'Oui' : 'Non'
   if (fd.format) return fd.format(v)
   // ORG-11 : une date du calendrier n'est jamais convertie.
   if (fd.type === 'date') return calendarFr(v)
   if (fd.type === 'datetime') return dateTimeFr(v)
+  if (fd.type === 'number') return numberFr(v)
   if (fd.type === 'select') {
     if (typeof fd.options === 'function') return String(v)
     const o = fd.options.find(x => (typeof x === 'object' ? String(x.value) === String(v) : x === v))

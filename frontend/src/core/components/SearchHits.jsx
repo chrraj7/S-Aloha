@@ -5,7 +5,8 @@ import { ITEM_TYPES, hrefOf } from '../itemTypes'
 
 /** Comment l'élément a été trouvé : par les mots (lexical), par le sens (vectoriel), ou les deux. */
 function How({ hit }) {
-  const label = hit.lexical && hit.semantic ? 'mots et sens' : hit.lexical ? 'mots' : 'sens'
+  // Dit en clair pourquoi le résultat est proposé : il contient les mots cherchés, il parle du même sujet, ou les deux.
+  const label = hit.lexical && hit.semantic ? 'mêmes mots, même sujet' : hit.lexical ? 'mêmes mots' : 'même sujet'
   return <span className="muted small" title="Correspondance trouvée par les mots du texte, par la proximité de sens, ou les deux">{label}</span>
 }
 

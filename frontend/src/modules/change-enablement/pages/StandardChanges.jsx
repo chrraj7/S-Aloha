@@ -5,6 +5,7 @@ import useManagesPerimeter from '../../../core/useManagesPerimeter'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 import DataTable from '../../../core/components/DataTable'
+import StatusBadge from '../../../core/components/StatusBadge'
 
 /** CHG-27 : revue d'un modèle suspendu — conclusion, puis remise en service ou désactivation. */
 export function Review({ model, onDone }) {
@@ -89,7 +90,7 @@ export default function StandardChanges() {
           empty="Aucun modèle : sans modèle, pas de changement Standard." columns={[
             { h: 'Modèle', v: m => <><b>{m.name}</b>{m.description && <div className="muted small">{m.description}</div>}</> },
             { h: 'Risque', v: m => m.risk },
-            { h: 'Statut', v: m => <>{m.suspendedAt ? <span className="badge t-bad">Suspendu ({m.suspendedByChange})</span> : m.active ? 'Proposé' : 'Désactivé'}
+            { h: 'Statut', v: m => <>{m.suspendedAt ? <span className="badge t-bad">Suspendu ({m.suspendedByChange})</span> : <StatusBadge status={m.active ? 'Proposé' : 'Désactivé'} />}
               {m.reviewedAt && !m.suspendedAt && <div className="muted small">Revu par {m.reviewedBy} : {m.reviewNote}</div>}</> },
             { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: m => (m.active && !m.suspendedAt || manager) && <>
               {m.active && !m.suspendedAt && <Link className="btn small" to={createFrom(m)}

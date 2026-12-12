@@ -4,6 +4,7 @@ import { api } from '../../../api'
 import { dateFr } from '../../fields'
 import { ITEM_TYPES, hrefOf } from '../../itemTypes'
 import DeleteDialog from '../../components/DeleteDialog'
+import Loading from '../../components/Loading'
 
 /** Un enregistrement d'une paire : référence, titre, statut, ce qu'il porte. */
 function SideCard({ type, side }) {
@@ -38,7 +39,7 @@ export default function Duplicates() {
       <p className="page-sub">Enregistrements d'une même pratique et d'un même périmètre, au titre identique (casse, accents et ponctuation ignorés), créés à 7 jours d'intervalle au plus.</p>
       {error && <div className="error" role="alert">{error}</div>}
       {msg && <div className="notice ok" role="status">{msg}</div>}
-      {!pairs && !error && <p>Recherche des doublons…</p>}
+      {!pairs && !error && <Loading label="Recherche des doublons…" lines={4} />}
       {pairs?.length === 0 && (
         <div className="card empty-state"><h3>Aucun doublon probable</h3>
           <p className="muted">Incidents, demandes, problèmes, changements, articles et améliorations sont examinés.</p></div>

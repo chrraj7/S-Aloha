@@ -4,6 +4,7 @@ import { api } from '../../../api'
 import { dateTimeFr } from '../../fields'
 import Notice from '../../components/Notice'
 import DataTable from '../../components/DataTable'
+import Loading from '../../components/Loading'
 
 const TONE = { OK: 't-done', 'Dégradé': 't-wait', 'Hors service': 't-bad' }
 
@@ -14,7 +15,7 @@ export default function Health() {
   const [busy, setBusy] = useState(false)
   const load = () => { setBusy(true); api.admin.health().then(setH).catch(e => setError(e.message)).finally(() => setBusy(false)) }
   useEffect(() => { load() }, [])
-  if (!h) return error ? <Notice tone="error">{error}</Notice> : <p>Vérification en cours…</p>
+  if (!h) return error ? <Notice tone="error">{error}</Notice> : <Loading label="Vérification en cours…" lines={5} />
   return (
     <>
       <h1 className="page-title">Santé</h1>

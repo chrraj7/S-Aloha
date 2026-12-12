@@ -148,3 +148,13 @@ export const zoneLabel = () => {
   const city = z.split('/').pop().replace(/_/g, ' ')
   return (/^[AEIOUÉ]/i.test(city) ? 'heure d’' : 'heure de ') + city
 }
+
+/**
+ * Nombre à la française : espace des milliers, virgule décimale (« 250 000 », « 99,8 », « 29,0 »). `digits` fixe le
+ * nombre de décimales ; sans lui, celles du nombre, trois au plus. Une valeur qui n'est pas un nombre revient telle quelle.
+ */
+export const numberFr = (v, digits) => {
+  const n = typeof v === 'number' ? v : Number(String(v).replace(',', '.'))
+  if (v === null || v === undefined || v === '' || Number.isNaN(n)) return v ?? ''
+  return n.toLocaleString('fr-FR', digits === undefined ? { maximumFractionDigits: 3 } : { minimumFractionDigits: digits, maximumFractionDigits: digits })
+}
