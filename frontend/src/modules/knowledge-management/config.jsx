@@ -32,7 +32,7 @@ export const knowledgeConfig = {
   ],
   columns: [
     { h: 'Type', v: r => r.articleType },
-    { h: 'Mots-clés', v: r => r.keywords || '—' },
+    { h: 'Mots-clés', fold: true, v: r => r.keywords || '—' },
     { h: 'Revue', v: r => calendarFr(r.reviewDate) },
   ],
   meta: r => [r.publishedAt && `Publié par ${r.publishedBy} le ${dateTimeFr(r.publishedAt)}`,

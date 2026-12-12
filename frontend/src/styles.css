@@ -637,6 +637,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
    en-tête de colonne) : sinon ils s'accrochent à `.main` et font défiler toute la page de côté sur un écran étroit. */
 .table-wrap { position: relative; overflow-x: auto; }
 .registry-back { margin: 0 0 12px; }
+/* Colonnes secondaires (`fold`, DataTable) : quand le cadre est étroit (1 024 px de fenêtre avec le panneau ouvert),
+   elles quittent les colonnes et se lisent sous le titre, en ligne grise ; le statut reste à l'écran. */
+.table-wrap { container-type: inline-size; }
+.row-folded { display: none; margin-top: 3px; font-size: var(--fs-xs); font-weight: 400; color: var(--text-tertiary); }
+@container (max-width: 860px) {
+  .col-fold { display: none; }
+  .row-folded { display: block; }
+  /* La place rendue par les colonnes repliées va au titre, pas aux colonnes courtes. */
+  [data-cell="title"] { width: 55%; }
+}
 .registry-toolbar { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; margin-bottom: 16px; }
 .registry-toolbar .field { margin: 0; min-width: 0; }
 .registry-toolbar input[type="search"] { width: 260px; max-width: 100%; }
@@ -1256,6 +1266,10 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
   table.cards tr:has([data-cell="ref"], [data-cell="status"]) > [data-cell="title"] { grid-row: 2; }
   /* Une suite de références passe à la ligne dans la carte au lieu d'être coupée. */
   table.cards .row-ref { white-space: normal; }
+  /* Dans la carte, chaque valeur a sa place : les colonnes secondaires reviennent, la ligne grise s'efface. */
+  table.cards :is(td, tbody th).col-fold { display: block; }
+  table.cards .row-folded { display: none; }
+  table.cards [data-cell="title"] { width: auto; }
   table.cards tbody th { text-align: left; text-transform: none; letter-spacing: 0; color: inherit; }
   table.cards :is(td, tbody th)[data-cell="actions"] { padding-top: 8px; border-top: 1px solid var(--border-subtle); }
   /* Le menu « Plus » d'une fiche s'ouvre sur la largeur de la barre d'actions, et non à partir de son bouton :

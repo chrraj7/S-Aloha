@@ -31,8 +31,8 @@ export const assessmentConfig = {
     descriptionField('Périmètre', 'Systèmes d\'information, sites et activités couverts…', 3),
   ],
   columns: [
-    { h: 'Catégorie', v: r => r.entityCategory },
-    { h: 'Pilote', v: r => r.ownerDisplayName || '—' },
+    { h: 'Catégorie', fold: true, v: r => r.entityCategory },
+    { h: 'Pilote', fold: true, v: r => r.ownerDisplayName || '—' },
     { h: 'Prochaine évaluation', v: r => calendarFr(r.nextAssessmentDate) },
   ],
   meta: r => [r.validatedAt && `Validée par ${r.validatedBy} le ${dateTimeFr(r.validatedAt)}`,

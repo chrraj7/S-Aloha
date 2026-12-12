@@ -52,10 +52,10 @@ export const improvementConfig = {
       placeholder: 'Obligatoire pour abandonner.' },
   ],
   columns: [
-    { h: 'Étape', v: r => `${r.step}. ${STEPS[r.step - 1]}` },
-    { h: 'Source', v: r => r.source },
+    { h: 'Étape', fold: true, v: r => `${r.step}. ${STEPS[r.step - 1]}` },
+    { h: 'Source', fold: true, v: r => r.source },
     { h: 'Priorité', v: r => r.priority },
-    { h: 'Porteur', v: r => r.ownerDisplayName || '—' },
+    { h: 'Porteur', fold: true, v: r => r.ownerDisplayName || '—' },
     { h: 'Échéance', v: r => calendarFr(r.dueDate) },
   ],
   meta: r => [r.validatedAt && `Validée par ${r.validatedBy} le ${dateTimeFr(r.validatedAt)}`],

@@ -33,8 +33,8 @@ export const requestConfig = {
       placeholder: 'Obligatoire pour renvoyer une demande satisfaite En cours : ce qui n’est pas conforme.' },
   ],
   columns: [
-    { h: 'Objet demandé', v: r => r.requestedItem },
-    { h: 'Bénéficiaire', v: r => r.requestedForDisplayName || '—' },
+    { h: 'Objet demandé', fold: true, v: r => r.requestedItem },
+    { h: 'Bénéficiaire', fold: true, v: r => r.requestedForDisplayName || '—' },
     // REQ-30 : en retard le lendemain de l'échéance.
     { h: 'Échéance', v: r => <span style={r.overdue ? { color: 'var(--danger)', fontWeight: 700 } : {}}>{dueDateFr(r.dueDate)}{r.overdue && ' ⚠'}</span> },
   ],

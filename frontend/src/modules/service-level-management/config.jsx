@@ -31,8 +31,8 @@ export const serviceConfig = {
   ],
   columns: [
     { h: 'Criticité', v: r => r.criticality },
-    { h: 'Heures de service', v: r => r.serviceHours || '—' },
-    { h: 'Responsable', v: r => r.ownerDisplayName || '—' },
+    { h: 'Heures de service', fold: true, v: r => r.serviceHours || '—' },
+    { h: 'Responsable', fold: true, v: r => r.ownerDisplayName || '—' },
   ],
   linkHint: 'CI qui supportent le service, demandes qui le concernent…',
   // ORG-16 : le calendrier ouvré de l'organisation préremplit un nouveau service.
@@ -72,8 +72,8 @@ export const agreementConfig = (services) => ({
   ],
   columns: [
     { h: 'Service', v: r => r.service?.title ?? '—' },
-    { h: 'Client', v: r => r.customer || '—' },
-    { h: 'Disponibilité', v: r => (r.availabilityTarget != null ? r.availabilityTarget + ' %' : '—') },
+    { h: 'Client', fold: true, v: r => r.customer || '—' },
+    { h: 'Disponibilité', fold: true, v: r => (r.availabilityTarget != null ? r.availabilityTarget + ' %' : '—') },
     { h: 'Revue', v: r => calendarFr(r.reviewDate) },
   ],
   linkHint: 'Services et CI couverts par l\'accord…',
