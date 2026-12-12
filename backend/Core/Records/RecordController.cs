@@ -208,6 +208,43 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
     protected virtual IQueryable<T> Search(IQueryable<T> q, string key) =>
         q.Where(x => x.Title.ToLower().Contains(key) || x.Reference.ToLower().Contains(key));
     protected virtual IQueryable<T> WithDetails(IQueryable<T> q) => q;
+    /// <summary>
+    /// Tri propre à la pratique (priorité, échéance) pour la clé <paramref name="key"/> du paramètre
+    /// <c>sort</c> ; null : clé inconnue de la pratique. Une date absente se range après les autres,
+    /// dans les deux sens.
+    /// </summary>
+    protected virtual IOrderedQueryable<T>? SortBy(IQueryable<T> q, string key, bool descending) => null;
+
+    /// <summary>
+    /// Ordre du registre : <c>reference</c>, <c>status</c> (dans l'ordre du cycle de vie, pas de
+    /// l'alphabet) ou une clé de la pratique, puis du plus récent au plus ancien ; sans clé connue,
+    /// du plus récent au plus ancien.
+    /// </summary>
+    private IOrderedQueryable<T> Order(IQueryable<T> q, string? sort)
+    {
+        var descending = sort?.StartsWith('-') == true;
+        var key = sort?.TrimStart('-');
+        var by = key switch
+        {
+            null or "" => null,
+            "reference" => descending ? q.OrderByDescending(x => x.Reference) : q.OrderBy(x => x.Reference),
+            "status" => descending ? q.OrderByDescending(StatusRank()) : q.OrderBy(StatusRank()),
+            _ => SortBy(q, key, descending),
+        };
+        return by is null ? q.OrderByDescending(x => x.CreatedAt) : by.ThenByDescending(x => x.CreatedAt);
+    }
+
+    /// <summary>Rang d'un statut dans <see cref="Statuses"/>, calculé par la base (<c>CASE</c>).</summary>
+    private Expression<Func<T, int>> StatusRank()
+    {
+        var x = Expression.Parameter(typeof(T), "x");
+        var status = Expression.Property(x, nameof(Record.Status));
+        Expression rank = Expression.Constant(Statuses.Length);
+        for (var i = Statuses.Length - 1; i >= 0; i--)
+            rank = Expression.Condition(Expression.Equal(status, Expression.Constant(Statuses[i])), Expression.Constant(i), rank);
+        return Expression.Lambda<Func<T, int>>(rank, x);
+    }
+
     /// <summary>Lignes du registre : un module allège ici ses champs volumineux (contenu, plans).</summary>
     protected virtual async Task<IEnumerable<object>> ListItems(IQueryable<T> q) => (await q.ToListAsync()).Select(e => (object)View(e)!);
 
@@ -215,10 +252,12 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
     /// Registre de la pratique. F15, constat 12 : avec <c>page</c> (et <c>size</c>, 25 par défaut, 200 au
     /// plus), une page seulement et le total dans l'en-tête <c>X-Total-Count</c> ; le corps reste un
     /// tableau. Sans <c>page</c>, le registre entier, comme avant (serveur MCP, application mobile).
+    /// <c>sort</c> choisit l'ordre (<c>reference</c>, <c>status</c>, clés de la pratique ; préfixe <c>-</c> :
+    /// décroissant) ; absent ou inconnu, du plus récent au plus ancien.
     /// </summary>
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] string? status, [FromQuery] string? q, [FromQuery] string? owner,
-        [FromQuery] int? perimeter, [FromQuery] int? page, [FromQuery] int? size)
+        [FromQuery] int? perimeter, [FromQuery] int? page, [FromQuery] int? size, [FromQuery] string? sort = null)
     {
         var query = Filter(await InScopeAsync(db.Set<T>().AsNoTracking()));
         if (perimeter is not null) query = query.Where(x => x.PerimeterId == perimeter);
@@ -241,7 +280,7 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
                 query = query.Where(x => x.OwnerId != null && x.OwnerId.ToLower() == key);
             }
         }
-        var ordered = query.OrderByDescending(x => x.CreatedAt);
+        var ordered = Order(query, sort);
         var take = Math.Clamp(size ?? 25, 1, 200);
         var skip = (Math.Max(page ?? 1, 1) - 1) * take;
         if (MemoryFilter() is { } keep)

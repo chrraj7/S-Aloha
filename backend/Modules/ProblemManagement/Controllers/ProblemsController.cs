@@ -22,6 +22,9 @@ public class ProblemsController(AppDbContext db) : RecordController<Problem, Pro
     protected override string Code => "PRB";
     protected override string LinkType => "problem";
     protected override string[] Statuses => ProblemManagement.Problem.Statuses;
+    /// <summary>Tri du registre par priorité (<c>sort=priority</c> : P1 d'abord).</summary>
+    protected override IOrderedQueryable<Problem>? SortBy(IQueryable<Problem> q, string key, bool descending) =>
+        key != "priority" ? null : descending ? q.OrderByDescending(p => p.Priority) : q.OrderBy(p => p.Priority);
     protected override IReadOnlyDictionary<string, string[]> Transitions => ProblemManagement.Problem.Transitions;
 
     // Qualifier un problème : gestionnaire du périmètre (tableau des droits, PER-06).

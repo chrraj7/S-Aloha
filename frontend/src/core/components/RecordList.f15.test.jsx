@@ -159,3 +159,49 @@ it('audit de design, A21 : la pagination commune disparaît quand tout tient sur
   await screen.findByText('Incident 5')
   expect(screen.queryByRole('navigation', { name: 'Pages du registre' })).toBeNull()
 })
+
+// Audit de design, A25 : le registre dit son ordre et se trie par ses en-têtes ; le tri vit dans l'adresse.
+it('A25 : l’ordre par défaut est écrit ; un en-tête triable fait le tour croissant, décroissant, par défaut', async () => {
+  const c = config({ columns: [{ h: 'Priorité', sort: 'priority', v: () => 'P3' }, { h: 'Service', v: () => '—' }] })
+  renderAt('/incidents?status=Nouveau&page=2', c)
+  await screen.findByText('Incident 5')
+  expect(screen.getByText('Les plus récents d’abord.')).toBeTruthy()
+  const header = name => screen.getByRole('columnheader', { name: new RegExp('^' + name) })
+  expect(header('Priorité').getAttribute('aria-sort')).toBe('none')
+  // Une colonne sans clé de tri reste un en-tête inerte.
+  expect(within(header('Service')).queryByRole('button')).toBeNull()
+  expect(header('Service').hasAttribute('aria-sort')).toBe(false)
+
+  fireEvent.click(within(header('Priorité')).getByRole('button'))
+  // Trier ramène à la première page et garde les filtres.
+  await waitFor(() => expect(where()).toBe('/incidents?status=Nouveau&sort=priority'))
+  await waitFor(() => expect(page).toHaveBeenLastCalledWith({ status: 'Nouveau', sort: 'priority', page: 1, size: 25 }))
+  expect(header('Priorité').getAttribute('aria-sort')).toBe('ascending')
+  expect(screen.getByText(/Trié par priorité, ordre croissant\./)).toBeTruthy()
+
+  fireEvent.click(within(header('Priorité')).getByRole('button'))
+  await waitFor(() => expect(where()).toBe('/incidents?status=Nouveau&sort=-priority'))
+  expect(header('Priorité').getAttribute('aria-sort')).toBe('descending')
+  expect(screen.getByText(/ordre décroissant\./)).toBeTruthy()
+
+  fireEvent.click(within(header('Priorité')).getByRole('button'))
+  await waitFor(() => expect(where()).toBe('/incidents?status=Nouveau'))
+  expect(screen.getByText('Les plus récents d’abord.')).toBeTruthy()
+})
+
+it('A25 : Référence et Statut se trient dans tout registre ; « Revenir aux plus récents » retire le tri', async () => {
+  renderAt('/incidents?sort=-status')
+  await screen.findByText('Incident 5')
+  expect(page).toHaveBeenLastCalledWith({ sort: '-status', page: 1, size: 25 })
+  expect(screen.getByRole('columnheader', { name: /^Statut/ }).getAttribute('aria-sort')).toBe('descending')
+  expect(screen.getByRole('columnheader', { name: /^Référence/ }).getAttribute('aria-sort')).toBe('none')
+  fireEvent.click(screen.getByRole('button', { name: 'Revenir aux plus récents' }))
+  await waitFor(() => expect(where()).toBe('/incidents'))
+})
+
+it('A25 : un tri seul n’est pas un filtre — le registre vide garde son message', async () => {
+  page = vi.fn(() => Promise.resolve({ items: [], total: 0 }))
+  renderAt('/incidents?sort=reference')
+  expect(await screen.findByText('Aucun incident.')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Effacer les filtres' })).toBeNull()
+})

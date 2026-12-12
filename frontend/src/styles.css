@@ -681,6 +681,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
   .registry-mine { margin: 0; }
   .registry-create { margin-left: 0; justify-self: start; }
 }
+/* Ordre du registre, écrit sous la barre ; en-tête triable : un bouton qui garde l'allure de l'en-tête. */
+.registry-order { margin: -6px 0 10px; }
+.th-sort { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.th-sort:hover { color: var(--text-primary); }
+.th-sort:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 3px; border-radius: var(--radius-xs); }
+.th-sort-mark { font-size: 9px; opacity: .5; }
+th[aria-sort="ascending"] .th-sort-mark, th[aria-sort="descending"] .th-sort-mark { opacity: 1; color: var(--accent-blue); }
 td.row-ref, .row-ref { white-space: nowrap; }
 .row-link { color: inherit; text-decoration: none; }
 .row-link:hover, .row-link:focus-visible { text-decoration: underline; color: var(--accent-blue); }
