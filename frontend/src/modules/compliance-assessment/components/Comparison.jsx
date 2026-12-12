@@ -8,7 +8,8 @@ import DataTable from '../../../core/components/DataTable'
 
 const pct = p => (p === null || p === undefined ? '—' : `${p.toLocaleString('fr-FR')} %`)
 const delta = d => (d === null || d === undefined ? '—' : `${d > 0 ? '+' : ''}${d.toLocaleString('fr-FR')}`)
-const tone = d => (d > 0 ? { color: 'var(--accent-emerald)' } : d < 0 ? { color: 'var(--accent-red)' } : {})
+// Évolution d'un score : la hausse en vert, la baisse en rouge (classes `.delta.is-up`, `.delta.is-down`).
+const tone = d => (d > 0 ? 'delta is-up' : d < 0 ? 'delta is-down' : 'delta')
 
 /** Un score a bougé entre les deux évaluations (un score absent d'un côté ou identique ne compte pas). */
 const moved = score => score.delta !== null && score.delta !== undefined && score.delta !== 0
@@ -22,7 +23,7 @@ function ScoreRow({ label, score, sub, toggle }) {
           : sub ? label : <b>{label}</b>}
       </td>
       <td>{pct(score.other)}</td><td>{pct(score.current)}</td>
-      <td style={{ fontWeight: 600, ...tone(score.delta) }}>{delta(score.delta)}{score.delta != null && ' pt'}</td>
+      <td className={tone(score.delta)}>{delta(score.delta)}{score.delta != null && ' pt'}</td>
     </tr>
   )
 }
@@ -67,7 +68,7 @@ export default function Comparison({ assessment }) {
 
   return (
     <div className="card">
-      <div className="field" style={{ maxWidth: 480 }}>
+      <div className="field compare-with">
         <label htmlFor="compare-with">Comparer avec</label>
         <select id="compare-with" value={otherId} onChange={e => setOtherId(e.target.value)}>
           {others.map(a => <option key={a.id} value={a.id}>
@@ -99,7 +100,7 @@ export default function Comparison({ assessment }) {
         {onlyMoved && hidden > 0 && (
           <p className="muted small compare-hidden">{hidden} score{hidden > 1 ? 's' : ''} sans évolution masqué{hidden > 1 ? 's' : ''}.{' '}
             <button type="button" className="link-button" onClick={() => setOnlyMoved(false)}>Tout afficher</button></p>)}
-        <h3 style={{ margin: '16px 0 6px' }}>Exigences dont la réponse a changé ({c.requirements.length})</h3>
+        <h3 className="compare-subtitle">Exigences dont la réponse a changé ({c.requirements.length})</h3>
         {c.requirements.length === 0
           ? <p className="muted small">Aucune.</p>
           : <DataTable wrap={false} rows={c.requirements} rowKey={r => r.code} columns={[
@@ -107,9 +108,9 @@ export default function Comparison({ assessment }) {
             { h: 'Thématique', cell: 'wide', v: r => r.theme },
             { h: c.other.reference, v: r => r.other },
             { h: c.current.reference, v: r => r.current },
-            { h: 'Évolution', cell: 'status', v: r => <span style={{ fontWeight: 600, ...tone(r.delta) }}>{delta(r.delta)}</span> },
+            { h: 'Évolution', cell: 'status', v: r => <span className={tone(r.delta)}>{delta(r.delta)}</span> },
           ]} />}
-        <p className="muted small" style={{ marginTop: 8 }}>
+        <p className="muted small compare-link">
           <Link to={'/assessments/' + c.other.id}>Ouvrir {c.other.reference}</Link></p>
       </>}
     </div>

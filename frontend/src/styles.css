@@ -1570,6 +1570,7 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 /* Case à cocher et son libellé sur une ligne (le libellé reste un <label>, la case ne prend pas toute la largeur). */
 label.inline-check { display: flex; gap: 6px; align-items: center; }
 label.inline-check > input { width: auto; }
+label.inline-check.regular { font-weight: 400; }
 /* Case à cocher hors libellé (colonne « Choisir » d'un tableau) : elle ne prend pas toute la largeur. */
 .auto-width { width: auto; }
 .text-xs { font-size: var(--fs-xs); }
@@ -1722,3 +1723,22 @@ label.inline-check > input { width: auto; }
 .conflict-list { margin: 6px 0 0 18px; padding-left: 20px; }
 .cab-decision { margin: 4px 0; }
 .cab-form { margin-top: 8px; }
+
+/* ---- Tableaux d'un projet, tri assisté, comparaison, liens, commentaires ---- */
+.part-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.part-title { flex: 1; }
+.part-actions { display: flex; gap: 8px; }
+.triage-card { margin: 0 0 14px; }
+.triage-lead { margin-bottom: 6px; }
+.triage-related { margin: 6px 0; }
+.triage-item { margin-bottom: 4px; }
+.delta { font-weight: 600; }
+.delta.is-up { color: var(--accent-emerald); }
+.delta.is-down { color: var(--accent-red); }
+.compare-with { max-width: 480px; }
+.compare-subtitle { margin: 16px 0 6px; }
+.compare-link { margin-top: 8px; }
+.links-table { margin-bottom: 12px; }
+.links-add { display: flex; gap: 10px; }
+.links-ref { max-width: 260px; }
+.comment-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
