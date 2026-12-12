@@ -76,6 +76,12 @@ Code et documentation sont sous [AGPLv3](../LICENSE)
 - **Un document, une nature** : constat, plan, décision ou référence, jamais un mélange.
 - Diagrammes en **Mermaid**, affichés directement par GitHub.
 - Captures d'écran dans [`screenshots/`](screenshots/), à régénérer quand l'interface change.
+- Cette documentation est aussi publiée en [site](https://chrraj7.github.io/S-Aloha/),
+  reconstruit à chaque fusion (`mkdocs.yml`). Rien ne se renomme ni ne se réécrit pour
+  lui : `scripts/mkdocs-accueil.py` fait des `readme.md` les pages d'accueil, envoie vers
+  le dépôt les liens qui sortent du site (fichiers hors de `docs/`, archives) et donne à
+  chaque page sa description. Le menu se règle dans `mkdocs.yml` (`nav`), la vitrine de
+  l'accueil dans `assets/site/accueil.html`.
 - Le code cite parfois la doc (`docs/reference/frontend.md § Design`, `ADR-0005`) : un
   renommage impose de mettre à jour ces renvois (`grep -rn "docs/\|ADR-" backend frontend/src`).
 - Avant de committer :

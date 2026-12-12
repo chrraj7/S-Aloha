@@ -1,0 +1,70 @@
+<section class="sa-vitrine">
+  <div class="sa-vitrine__texte">
+    <p class="sa-vitrine__surtitre">Libre (AGPLv3) · chez vous · en une commande</p>
+    <h1>S-Aloha, la plateforme ITIL et NIS 2 libre</h1>
+    <p class="sa-vitrine__accroche">
+      Elle aide à <strong>trier les tickets</strong>, à <strong>tenir la CMDB à jour</strong>,
+      s'ouvre à vos assistants par un <strong>serveur MCP</strong>, et montre à chacun ce qui
+      requiert son intervention, maintenant.
+    </p>
+    <p class="sa-vitrine__actions">
+      <a class="md-button md-button--primary" href="reference/exploitation/">Installer</a>
+      <a class="md-button" href="reference/produit/">Découvrir le produit</a>
+      <a class="md-button" href="https://github.com/chrraj7/S-Aloha">Code source</a>
+    </p>
+  </div>
+  <figure class="sa-vitrine__image">
+    <img src="screenshots/02-console-admin.png" width="1440" height="900"
+         alt="Console S-Aloha : ce qui attend chacun, classé par criticité" fetchpriority="high">
+  </figure>
+</section>
+
+<section class="sa-cartes" aria-label="Ce que fait S-Aloha">
+  <a class="sa-carte" href="reference/tri-assiste-des-tickets/">
+    <h2>Tri assisté des tickets</h2>
+    <p>Catégorie, service, groupe et impact suggérés dès la saisie, d'après les incidents
+       déjà résolus ; la panne probable est signalée. L'agent décide.</p>
+  </a>
+  <a class="sa-carte" href="reference/cmdb-assistee/">
+    <h2>CMDB assistée</h2>
+    <p>Renommer, normaliser, reclasser, fusionner les doublons, relier les CI : chaque
+       proposition s'affiche avant et après, un gestionnaire la décide.</p>
+  </a>
+  <a class="sa-carte" href="reference/serveur-mcp/">
+    <h2>Serveur MCP</h2>
+    <p>Vos assistants interrogent tickets, connaissance et impact d'un CI en lecture seule,
+       avec les droits de l'utilisateur et des jetons révocables.</p>
+  </a>
+  <a class="sa-carte" href="reference/cartographie-et-resilience/">
+    <h2>Cartographie et résilience</h2>
+    <p>La CMDB dessinée en trois tiers, du métier à l'infrastructure ; composants
+       critiques, ordre et durée de reconstruction.</p>
+  </a>
+  <a class="sa-carte" href="reference/processus/">
+    <h2>Dix pratiques ITIL reliées</h2>
+    <p>Incidents, problèmes, changements, demandes, configuration, niveaux de service,
+       connaissances, amélioration continue : tout se relie par référence.</p>
+  </a>
+  <a class="sa-carte" href="reference/processus/conformite-nis2/">
+    <h2>Conformité NIS 2</h2>
+    <p>Auto-évaluation sur le référentiel ReCyF de l'ANSSI, plan d'action et déclarations
+       réglementaires, dans le même outil que l'exploitation.</p>
+  </a>
+</section>
+
+<section class="sa-essai" data-md-color-scheme="slate" markdown="1">
+
+## Essayer en cinq minutes
+
+Seul Docker est requis : le mode démonstration démarre son propre annuaire et charge des
+données d'exemple fictives.
+
+```bash
+git clone https://github.com/chrraj7/S-Aloha.git && cd S-Aloha
+docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
+```
+
+Puis ouvrez `http://localhost` ; les comptes de démonstration sont dans le
+[README](https://github.com/chrraj7/S-Aloha#essayer-en-5-minutes).
+
+</section>
