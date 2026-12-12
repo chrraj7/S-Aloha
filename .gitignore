@@ -11,3 +11,6 @@ __pycache__/
 # Certificats et clés du serveur HTTPS (S2)
 https/certs/*.pem
 https/certs/*.key
+
+# Site de documentation construit par MkDocs (publié par .github/workflows/pages.yml)
+/site/
