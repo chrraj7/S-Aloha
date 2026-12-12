@@ -4,6 +4,7 @@ import { api, getUser } from '../../../api'
 import Notice from '../../../core/components/Notice'
 import { calendarFr, todayIso } from '../../../core/fields'
 import StatusBadge from '../../../core/components/StatusBadge'
+import DataTable from '../../../core/components/DataTable'
 
 /**
  * Suivi transverse des actions correctives. F15, constats 20 et 21 : chaque action mène à sa fiche
@@ -44,28 +45,18 @@ export default function Actions() {
         </label>
       </div>
 
-      <table className="cards">
-        <thead><tr><th>Action</th><th>Problème</th><th>Statut</th><th>Échéance</th><th>RACI</th></tr></thead>
-        <tbody>
-          {items.map(a => (
-            <tr key={a.id}>
-              <td data-cell="title"><Link to={`/problems/${a.problem.id}#action-${a.id}`}><b>{a.title}</b></Link></td>
-              <td data-cell="wide" data-label="Problème"><Link to={'/problems/' + a.problem.id}>{a.problem.reference}</Link> — {a.problem.title}</td>
-              <td data-label="Statut"><StatusBadge status={a.status} /></td>
-              <td data-label="Échéance" style={overdue(a) ? { color: 'var(--danger)', fontWeight: 700 } : {}}>
-                {calendarFr(a.dueDate)}
-                {overdue(a) && <span className="badge t-bad" style={{ marginLeft: 6 }}>en retard</span>}
-              </td>
-              <td data-cell="wide" data-label="RACI">{a.raci.map(r => (
-                <span className="chip" key={r.id}>
-                  <span className={'badge ' + r.role}>{r.role}</span>{r.assigneeDisplayName}
-                </span>))}
-              </td>
-            </tr>
-          ))}
-          {items.length === 0 && <tr><td colSpan={5} style={{ color: 'var(--muted)' }}>Aucune action à afficher.</td></tr>}
-        </tbody>
-      </table>
+      <DataTable wrap={false} rows={items} empty="Aucune action à afficher." columns={[
+        { h: 'Action', cell: 'title', v: a => <Link to={`/problems/${a.problem.id}#action-${a.id}`}><b>{a.title}</b></Link> },
+        { h: 'Problème', cell: 'wide', v: a => <><Link to={'/problems/' + a.problem.id}>{a.problem.reference}</Link> — {a.problem.title}</> },
+        { h: 'Statut', v: a => <StatusBadge status={a.status} /> },
+        { h: 'Échéance', v: a => <span style={overdue(a) ? { color: 'var(--danger)', fontWeight: 700 } : undefined}>
+          {calendarFr(a.dueDate)}
+          {overdue(a) && <span className="badge t-bad" style={{ marginLeft: 6 }}>en retard</span>}</span> },
+        { h: 'RACI', cell: 'wide', v: a => a.raci.length > 0 && a.raci.map(r => (
+          <span className="chip" key={r.id}>
+            <span className={'badge ' + r.role}>{r.role}</span>{r.assigneeDisplayName}
+          </span>)) },
+      ]} />
     </>
   )
 }

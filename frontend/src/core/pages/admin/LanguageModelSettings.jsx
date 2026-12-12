@@ -3,6 +3,7 @@ import { api } from '../../../api'
 import { dateTimeFr } from '../../fields'
 import { Result, SecretField } from './PlatformSettings'
 import Loading from '../../components/Loading'
+import DataTable from '../../components/DataTable'
 
 const IN_SI = 'Dans le SI'
 const HOSTED = 'Hébergé hors du SI'
@@ -17,14 +18,17 @@ function Usage({ version }) {
   if (!usage) return null
   if (usage.rows.length === 0) return <p className="muted small">Aucun appel au modèle ces {usage.days} derniers jours.</p>
   return (
-    <table className="table small" style={{ marginTop: 8 }}>
-      <caption className="muted small" style={{ textAlign: 'left' }}>Appels des {usage.days} derniers jours (traces gardées 90 jours)</caption>
-      <thead><tr><th>Origine</th><th>Issue</th><th>Appels</th><th>Durée moyenne</th><th>Réponses écartées</th><th>Dernier</th></tr></thead>
-      <tbody>{usage.rows.map(r => (
-        <tr key={r.feature + r.outcome}><td>{FEATURE[r.feature] ?? r.feature}</td><td>{r.outcome}</td><td>{r.count}</td>
-          <td>{(r.averageMs / 1000).toFixed(1)} s</td><td>{r.rejected}</td><td>{dateTimeFr(r.last)}</td></tr>
-      ))}</tbody>
-    </table>
+    <>
+      <p className="muted small" style={{ margin: '8px 0 4px' }}>Appels des {usage.days} derniers jours (traces gardées 90 jours)</p>
+      <DataTable compact wrap={false} caption={`Appels des ${usage.days} derniers jours`} rows={usage.rows} rowKey={r => r.feature + r.outcome} columns={[
+        { h: 'Origine', v: r => FEATURE[r.feature] ?? r.feature },
+        { h: 'Issue', cell: 'status', v: r => r.outcome },
+        { h: 'Appels', v: r => r.count },
+        { h: 'Durée moyenne', v: r => `${(r.averageMs / 1000).toFixed(1)} s` },
+        { h: 'Réponses écartées', v: r => r.rejected },
+        { h: 'Dernier', v: r => dateTimeFr(r.last) },
+      ]} />
+    </>
   )
 }
 

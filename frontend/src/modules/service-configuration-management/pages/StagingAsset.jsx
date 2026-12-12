@@ -9,6 +9,7 @@ import { useFeatures } from '../../../core/features'
 import Notice from '../../../core/components/Notice'
 import { confirmAction } from '../../../core/components/ConfirmDialog'
 import Loading from '../../../core/components/Loading'
+import DataTable from '../../../core/components/DataTable'
 
 const OPEN = ['À rapprocher', 'En conflit']
 const COMPARED = [
@@ -48,12 +49,10 @@ function Software({ items }) {
     <section className="card" style={{ marginTop: 16 }}>
       <h3 className="card-title">Logiciels installés ({items.length})</h3>
       <input value={q} onChange={e => setQ(e.target.value)} placeholder="Filtrer, ex. openssl" aria-label="Filtrer les logiciels" style={{ maxWidth: 280, marginBottom: 8 }} />
-      <div className="table-scroll" style={{ maxHeight: 360 }}>
-        <table className="compact">
-          <thead><tr><th>Logiciel</th><th>Version</th></tr></thead>
-          <tbody>{shown.slice(0, 500).map(s => <tr key={s.name}><td>{s.name}</td><td className="small">{s.version ?? '—'}</td></tr>)}</tbody>
-        </table>
-      </div>
+      <DataTable compact cards={false} style={{ maxHeight: 360 }} rows={shown.slice(0, 500)} rowKey={s => s.name} columns={[
+        { h: 'Logiciel', v: s => s.name },
+        { h: 'Version', className: 'small', v: s => s.version },
+      ]} />
       {shown.length > 500 && <p className="muted small">500 premiers affichés : affiner le filtre.</p>}
     </section>
   )
@@ -79,17 +78,14 @@ function Match({ data }) {
             <Link to={'/configuration/' + targetCi.id}><b>{targetCi.reference}</b> {targetCi.title}</Link>
             <span className="muted"> — {targetCi.ciType}, {targetCi.status}</span>
           </p>
-          <table className="compact compare">
-            <thead><tr><th></th><th>Découvert</th><th>En CMDB</th></tr></thead>
-            <tbody>{COMPARED.map(([label, a, c]) => {
-              const seen = asset[a] || null, known = targetCi[c] || null
-              const differs = seen && known && String(seen).toLowerCase() !== String(known).toLowerCase()
-              return (
-                <tr key={label} className={differs ? 'diff' : undefined}>
-                  <th scope="row">{label}</th><td>{seen ?? '—'}</td><td>{known ?? '—'}{differs && <span className="sr-only"> (différent)</span>}</td>
-                </tr>)
-            })}</tbody>
-          </table>
+          <DataTable compact wrap={false} cards={false} className="compare" rows={COMPARED.map(([label, a, c]) => {
+            const seen = asset[a] || null, known = targetCi[c] || null
+            return { label, seen, known, differs: seen && known && String(seen).toLowerCase() !== String(known).toLowerCase() }
+          })} rowKey={r => r.label} rowClass={r => (r.differs ? 'diff' : undefined)} columns={[
+            { h: 'Champ', hidden: true, rowHeader: true, v: r => r.label },
+            { h: 'Découvert', v: r => r.seen },
+            { h: 'En CMDB', v: r => r.known == null ? null : <>{r.known}{r.differs && <span className="sr-only"> (différent)</span>}</> },
+          ]} />
           <p className="muted small" style={{ marginTop: 8 }}>
             Rapprocher met à jour l’IP, la MAC et le système du CI ; constructeur, modèle et numéro de série ne sont remplis que s’ils manquent.
           </p>

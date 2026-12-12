@@ -7,6 +7,7 @@ import { ScoreMeter, Sources, StagingBadge } from '../components/Discovery'
 import { confirmAction } from '../../../core/components/ConfirmDialog'
 import Tabs, { useTabs } from '../../../core/components/Tabs'
 import Loading from '../../../core/components/Loading'
+import DataTable from '../../../core/components/DataTable'
 
 /** Vues du sas : chaque tuile filtre la liste ; « À traiter » réunit ce qui attend une décision. */
 const VIEWS = [
@@ -43,26 +44,16 @@ function Relations({ onChanged }) {
   return (
     <>
       {error && <div className="error" role="alert">{error}</div>}
-      <div className="table-scroll">
-        <table>
-          <thead><tr><th>Source</th><th>Relation</th><th>Cible</th><th>Motif</th><th></th></tr></thead>
-          <tbody>
-            {rows?.map(r => (
-              <tr key={r.id}>
-                <td><Side asset={r.source} /></td>
-                <td><span className="badge t-progress">{r.type}</span></td>
-                <td><Side asset={r.target} /></td>
-                <td className="small">{r.reason}<div className="muted">vue le {dateTimeFr(r.lastSeenAt)}</div></td>
-                <td className="row-actions">
-                  <button className="btn small" onClick={() => act(api.discovery.relations.accept, r)} disabled={!r.ready}
-                    title={r.ready ? undefined : 'Rapprocher d’abord les deux actifs de leurs CI'}>Accepter</button>
-                  <button className="btn ghost small" onClick={() => act(api.discovery.relations.dismiss, r)}>Écarter</button>
-                </td>
-              </tr>))}
-            {rows?.length === 0 && <tr><td colSpan={5} className="muted">Aucune relation à valider.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      <DataTable rows={rows ?? []} empty={rows ? 'Aucune relation à valider.' : undefined} columns={[
+        { h: 'Source', cell: 'title', v: r => <Side asset={r.source} /> },
+        { h: 'Relation', cell: 'status', v: r => <span className="badge t-progress">{r.type}</span> },
+        { h: 'Cible', cell: 'wide', v: r => <Side asset={r.target} /> },
+        { h: 'Motif', className: 'small', cell: 'wide', v: r => <>{r.reason}<div className="muted">vue le {dateTimeFr(r.lastSeenAt)}</div></> },
+        { h: 'Décision', hidden: true, cell: 'actions', className: 'row-actions', v: r => <>
+          <button className="btn small" onClick={() => act(api.discovery.relations.accept, r)} disabled={!r.ready}
+            title={r.ready ? undefined : 'Rapprocher d’abord les deux actifs de leurs CI'}>Accepter</button>
+          <button className="btn ghost small" onClick={() => act(api.discovery.relations.dismiss, r)}>Écarter</button></> },
+      ]} />
       {!rows && !error && <Loading />}
     </>
   )
@@ -167,42 +158,29 @@ export default function Staging() {
         </form>
         {failures.map(f => <div key={f} className="error" role="alert">{f}</div>)}
 
-        <div className="table-scroll">
-          <table aria-busy={!rows || undefined}>
-            <caption className="sr-only">Actifs du sas{rows && ` : ${total}`}</caption>
-            <thead><tr>
-              <th scope="col"><input type="checkbox" style={{ width: 'auto' }} aria-label="Tout sélectionner (page)" disabled={busy || open.length === 0}
+        <DataTable busy={!rows} rows={rows ?? []} empty="Rien dans cette vue : tout est à jour."
+          caption={`Actifs du sas${rows ? ` : ${total}` : ''}`} rowClass={a => (selected.includes(a.id) ? 'is-selected' : undefined)} columns={[
+            { h: 'Choisir', cell: 'ref', head: (
+              <input type="checkbox" style={{ width: 'auto' }} aria-label="Tout sélectionner (page)" disabled={busy || open.length === 0}
                 checked={all} ref={el => { if (el) el.indeterminate = chosen.length > 0 && !all }}
-                onChange={() => setSelected(all ? [] : open.map(a => a.id))} /></th>
-              <th scope="col">Statut</th><th scope="col">Équipement</th><th scope="col">Adresse</th><th scope="col">Sources</th>
-              <th scope="col">Rapprochement</th><th scope="col">Vu le</th>
-            </tr></thead>
-            <tbody>
-              {!rows && [0, 1, 2].map(i => <tr key={i} aria-hidden="true">{Array.from({ length: 7 }, (_, j) => <td key={j}><span className="skeleton" /></td>)}</tr>)}
-              {rows?.map(a => (
-                <tr key={a.id} className={selected.includes(a.id) ? 'is-selected' : undefined}>
-                  <td>{OPEN.includes(a.status) && <input type="checkbox" style={{ width: 'auto' }} disabled={busy}
-                    aria-label={`Choisir ${a.hostname ?? a.ipAddress}`} checked={selected.includes(a.id)}
-                    onChange={() => setSelected(s => (s.includes(a.id) ? s.filter(x => x !== a.id) : [...s, a.id]))} />}</td>
-                  <td><StagingBadge status={a.status} />{a.unknown && <span className="badge t-wait" style={{ marginLeft: 6 }}>Inconnu</span>}</td>
-                  <td><Link to={'/configuration/staging/' + a.id}><b>{a.hostname ?? a.ipAddress}</b></Link>
-                    <div className="muted small">{a.detectedType}{a.detectedOs && ` · ${a.detectedOs}`}</div></td>
-                  <td className="mono small">{a.ipAddress ?? '—'}{a.macAddress && <div className="muted">{a.macAddress}</div>}</td>
-                  <td className="small"><Sources value={a.sources} /></td>
-                  <td>
-                    <ScoreMeter score={a.confidenceScore} rule={a.matchRule} />
-                    {a.matchedCi && <div className="small">{a.status === 'Rapproché' ? '→ ' : 'proposé : '}<b>{a.matchedCi.reference}</b> {a.matchedCi.title}</div>}
-                    {/* CMA-08, F15 constat 23 : la proposition de la CMDB assistée, dans la liste. */}
-                    {a.assisted && <div className="small"><span className="c-pill">Assisté</span>{' '}
-                      {a.assisted.ci ? <>rapprocher de <b>{a.assisted.ci.reference}</b> {a.assisted.ci.title}</> : <>créer en <b>{a.assisted.ciType}</b></>}</div>}
-                  </td>
-                  <td className="small">{dateTimeFr(a.lastSeenAt)}</td>
-                </tr>
-              ))}
-              {rows?.length === 0 && <tr><td colSpan={7} className="muted">Rien dans cette vue : tout est à jour.</td></tr>}
-            </tbody>
-          </table>
-        </div>
+                onChange={() => setSelected(all ? [] : open.map(a => a.id))} />),
+              v: a => OPEN.includes(a.status) ? (
+                <input type="checkbox" style={{ width: 'auto' }} disabled={busy}
+                  aria-label={`Choisir ${a.hostname ?? a.ipAddress}`} checked={selected.includes(a.id)}
+                  onChange={() => setSelected(s => (s.includes(a.id) ? s.filter(x => x !== a.id) : [...s, a.id]))} />) : <span aria-hidden="true" /> },
+            { h: 'Statut', cell: 'status', v: a => <><StagingBadge status={a.status} />{a.unknown && <span className="badge t-wait" style={{ marginLeft: 6 }}>Inconnu</span>}</> },
+            { h: 'Équipement', cell: 'title', v: a => <><Link to={'/configuration/staging/' + a.id}><b>{a.hostname ?? a.ipAddress}</b></Link>
+              <div className="muted small">{a.detectedType}{a.detectedOs && ` · ${a.detectedOs}`}</div></> },
+            { h: 'Adresse', className: 'mono small', v: a => <>{a.ipAddress ?? '—'}{a.macAddress && <div className="muted">{a.macAddress}</div>}</> },
+            { h: 'Sources', className: 'small', v: a => <Sources value={a.sources} /> },
+            // CMA-08, F15 constat 23 : la proposition de la CMDB assistée, dans la liste.
+            { h: 'Rapprochement', cell: 'wide', v: a => <>
+              <ScoreMeter score={a.confidenceScore} rule={a.matchRule} />
+              {a.matchedCi && <div className="small">{a.status === 'Rapproché' ? '→ ' : 'proposé : '}<b>{a.matchedCi.reference}</b> {a.matchedCi.title}</div>}
+              {a.assisted && <div className="small"><span className="c-pill">Assisté</span>{' '}
+                {a.assisted.ci ? <>rapprocher de <b>{a.assisted.ci.reference}</b> {a.assisted.ci.title}</> : <>créer en <b>{a.assisted.ciType}</b></>}</div>}</> },
+            { h: 'Vu le', className: 'small', v: a => dateTimeFr(a.lastSeenAt) },
+          ]} />
         {data && total > SIZE && (
           <nav className="pager" aria-label="Pages du sas">
             <span>{(page - 1) * SIZE + 1}–{Math.min(page * SIZE, total)} sur {total}</span>

@@ -80,3 +80,14 @@ it('une colonne secondaire garde sa colonne et se répète sous le titre, pour l
   const { container } = render(<DataTable rows={rows} columns={[{ h: 'Nom', v: r => r.name }]} />)
   expect(container.querySelector('.row-folded')).toBeNull()
 })
+
+it('accepte un contenu d’en-tête (case « tout sélectionner ») et des en-têtes réservés aux lecteurs d’écran', () => {
+  const { container } = render(<DataTable headless rows={rows} columns={[
+    { h: 'Choisir', cell: 'ref', head: <input type="checkbox" aria-label="Tout sélectionner" />, v: r => <input type="checkbox" aria-label={`Choisir ${r.name}`} /> },
+    { h: 'Nom', cell: 'title', v: r => r.name },
+  ]} />)
+  expect(screen.getByLabelText('Tout sélectionner').closest('th').getAttribute('scope')).toBe('col')
+  expect(screen.getByLabelText('Choisir Alpha').closest('td').dataset.cell).toBe('ref')
+  expect(container.querySelector('thead').className).toBe('sr-only')
+  expect(screen.getAllByRole('columnheader')).toHaveLength(2)
+})

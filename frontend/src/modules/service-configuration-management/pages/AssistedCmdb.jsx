@@ -7,6 +7,7 @@ import { toForm, toPayload } from '../../../core/components/RecordForm'
 import { ciConfig } from '../config'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
+import DataTable from '../../../core/components/DataTable'
 
 /** CMA-02 : les tâches d'une analyse, toutes exécutées par le conteneur. */
 export const TASKS = { rename: 'Renommer', normalize: 'Normaliser', reclassify: 'Reclasser', merge: 'Fusionner', relate: 'Relier', criticality: 'Criticité' }
@@ -56,15 +57,16 @@ function Launch({ onLaunched, settings }) {
 function Analyses({ list }) {
   if (list.length === 0) return <p className="muted small">Aucune analyse pour l’instant.</p>
   return (
-    <table className="table small">
-      <thead><tr><th>N°</th><th>Périmètre</th><th>Tâches</th><th>CI</th><th>Statut</th><th>Propositions</th><th>Écartées</th><th>Lancée</th></tr></thead>
-      <tbody>{list.map(a => (
-        <tr key={a.id}><td>{a.id}</td><td>{a.perimeterName}</td><td>{a.tasks.map(t => TASKS[t] ?? t).join(', ')}</td>
-          <td>{a.wholePerimeter ? `${a.itemCount} (tout le périmètre)` : a.itemCount}</td>
-          <td><span className={'badge ' + (TONE[a.status] ?? '')}>{a.status}</span>{a.reason && <div className="small">{a.reason}</div>}</td>
-          <td>{a.proposalCount}</td><td>{a.rejectedCount}</td><td>{dateTimeFr(a.requestedAt)} par {a.requestedBy}</td></tr>
-      ))}</tbody>
-    </table>
+    <DataTable compact wrap={false} rows={list} columns={[
+      { h: 'N°', cell: 'ref', v: a => a.id },
+      { h: 'Périmètre', cell: 'title', v: a => a.perimeterName },
+      { h: 'Tâches', cell: 'wide', v: a => a.tasks.map(t => TASKS[t] ?? t).join(', ') },
+      { h: 'CI', v: a => a.wholePerimeter ? `${a.itemCount} (tout le périmètre)` : a.itemCount },
+      { h: 'Statut', cell: 'status', v: a => <><span className={'badge ' + (TONE[a.status] ?? '')}>{a.status}</span>{a.reason && <div className="small">{a.reason}</div>}</> },
+      { h: 'Propositions', v: a => a.proposalCount },
+      { h: 'Écartées', v: a => a.rejectedCount },
+      { h: 'Lancée', cell: 'wide', v: a => <>{dateTimeFr(a.requestedAt)} par {a.requestedBy}</> },
+    ]} />
   )
 }
 
@@ -158,38 +160,35 @@ function Queue({ version, onDecided }) {
       </div>
       {errors.map(e => <div key={e} className="error" role="alert">{e}</div>)}
       {shown.length === 0 ? <p className="muted small">Aucune proposition ouverte.</p> : (
-        <div className="table-wrap"><table className="table small cards">
-          <thead><tr>
-            <th scope="col"><input type="checkbox" style={{ width: 'auto' }} aria-label="Tout sélectionner (liste filtrée)" disabled={busy || open.length === 0}
+        <DataTable compact rows={shown} rowClass={p => (selected.includes(p.id) ? 'is-selected' : undefined)} columns={[
+          { h: 'Choisir', cell: 'ref', head: (
+            <input type="checkbox" style={{ width: 'auto' }} aria-label="Tout sélectionner (liste filtrée)" disabled={busy || open.length === 0}
               checked={all} ref={el => { if (el) el.indeterminate = chosen.length > 0 && !all }}
-              onChange={() => setSelected(all ? [] : open.map(p => p.id))} /></th>
-            <th scope="col">CI</th><th scope="col">Tâche</th><th scope="col">Avant</th><th scope="col">Après</th><th scope="col">Motif</th><th scope="col"><span className="sr-only">Décision</span></th></tr></thead>
-          <tbody>{shown.map(p => (
-            <tr key={p.id} className={selected.includes(p.id) ? 'is-selected' : undefined}>
-              <td data-cell="ref"><input type="checkbox" style={{ width: 'auto' }} aria-label={`Choisir ${p.ciReference} ${FIELD[p.field] ?? p.field}`}
+              onChange={() => setSelected(all ? [] : open.map(p => p.id))} />),
+            v: p => (
+              <input type="checkbox" style={{ width: 'auto' }} aria-label={`Choisir ${p.ciReference} ${FIELD[p.field] ?? p.field}`}
                 disabled={busy || p.stale || (PAIRS.includes(p.field) && !p.other)}
-                checked={selected.includes(p.id)} onChange={() => setSelected(s => (s.includes(p.id) ? s.filter(x => x !== p.id) : [...s, p.id]))} /></td>
-              <td data-cell="title"><Link to={`/configuration/${p.ciId}`}>{p.ciReference}</Link> {p.ciTitle}</td>
-              <td data-cell="status">{TASKS[p.task] ?? p.task} · {FIELD[p.field] ?? p.field}</td>
-              {p.field === 'merge'
-                ? <><td data-label="Avant">{p.ciReference} retiré</td>
-                  <td data-label="Après">{p.other ? <>fusionné dans <Link to={`/configuration/${p.other.id}`}>{p.other.reference}</Link> {p.other.title}</> : '—'}</td></>
-                : p.field === 'relation'
-                  ? <><td data-label="Avant">—</td><td data-label="Après"><b>{relationType(p)}</b> {p.other ? <><Link to={`/configuration/${p.other.id}`}>{p.other.reference}</Link> {p.other.title}</> : '—'}</td></>
-                  : <><td data-label="Avant">{p.before ?? '—'}</td><td data-label="Après"><b>{p.after}</b></td></>}
-              <td data-cell="wide" data-label="Motif">{p.reasons}</td>
-              <td data-cell="actions">{p.stale ? <span className="small">Périmée : le CI a changé, elle se recalcule.</span> : <div className="toolbar">
-                {p.field !== 'merge' && (p.field !== 'relation' || p.other) &&
-                  <button className="btn small" disabled={busy} onClick={() => decide([p], 'apply')}>Appliquer</button>}
-                {p.field === 'merge' && p.other && <>
-                  <button className="btn small" disabled={busy} onClick={() => decide([p], 'apply', p.other.id)}>Garder {p.other.reference}</button>
-                  <button className="btn ghost small" disabled={busy} onClick={() => decide([p], 'apply', p.ciId)}>Garder {p.ciReference}</button></>}
-                {PAIRS.includes(p.field) && !p.other && <span className="small">L’autre CI n’est pas visible.</span>}
-                <button className="btn ghost small" disabled={busy} onClick={() => decide([p], 'reject')}>Rejeter</button>
-              </div>}</td>
-            </tr>
-          ))}</tbody>
-        </table></div>
+                checked={selected.includes(p.id)} onChange={() => setSelected(s => (s.includes(p.id) ? s.filter(x => x !== p.id) : [...s, p.id]))} />) },
+          { h: 'CI', cell: 'title', v: p => <><Link to={`/configuration/${p.ciId}`}>{p.ciReference}</Link> {p.ciTitle}</> },
+          { h: 'Tâche', cell: 'status', v: p => <>{TASKS[p.task] ?? p.task} · {FIELD[p.field] ?? p.field}</> },
+          { h: 'Avant', v: p => p.field === 'merge' ? `${p.ciReference} retiré` : p.field === 'relation' ? null : p.before },
+          { h: 'Après', v: p => p.field === 'merge'
+            ? (p.other ? <>fusionné dans <Link to={`/configuration/${p.other.id}`}>{p.other.reference}</Link> {p.other.title}</> : null)
+            : p.field === 'relation'
+              ? <><b>{relationType(p)}</b> {p.other ? <><Link to={`/configuration/${p.other.id}`}>{p.other.reference}</Link> {p.other.title}</> : '—'}</>
+              : <b>{p.after}</b> },
+          { h: 'Motif', cell: 'wide', v: p => p.reasons },
+          { h: 'Décision', hidden: true, cell: 'actions', v: p => p.stale ? <span className="small">Périmée : le CI a changé, elle se recalcule.</span> : (
+            <div className="toolbar">
+              {p.field !== 'merge' && (p.field !== 'relation' || p.other) &&
+                <button className="btn small" disabled={busy} onClick={() => decide([p], 'apply')}>Appliquer</button>}
+              {p.field === 'merge' && p.other && <>
+                <button className="btn small" disabled={busy} onClick={() => decide([p], 'apply', p.other.id)}>Garder {p.other.reference}</button>
+                <button className="btn ghost small" disabled={busy} onClick={() => decide([p], 'apply', p.ciId)}>Garder {p.ciReference}</button></>}
+              {PAIRS.includes(p.field) && !p.other && <span className="small">L’autre CI n’est pas visible.</span>}
+              <button className="btn ghost small" disabled={busy} onClick={() => decide([p], 'reject')}>Rejeter</button>
+            </div>) },
+        ]} />
       )}
       {(chosen.length > 0 || busy) && (
         <div className="bulk-bar" role="region" aria-label="Décision par lot">

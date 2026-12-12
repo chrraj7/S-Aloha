@@ -4,6 +4,7 @@ import { api } from '../../../api'
 import { dateFr } from '../../../core/fields'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
+import DataTable from '../../../core/components/DataTable'
 
 const pct = p => (p === null || p === undefined ? '—' : `${p.toLocaleString('fr-FR')} %`)
 const delta = d => (d === null || d === undefined ? '—' : `${d > 0 ? '+' : ''}${d.toLocaleString('fr-FR')}`)
@@ -75,12 +76,13 @@ export default function Comparison({ assessment }) {
         <h3 style={{ margin: '16px 0 6px' }}>Exigences dont la réponse a changé ({c.requirements.length})</h3>
         {c.requirements.length === 0
           ? <p className="muted small">Aucune.</p>
-          : <table>
-            <thead><tr><th>Exigence</th><th>Thématique</th><th>{c.other.reference}</th><th>{c.current.reference}</th><th>Évolution</th></tr></thead>
-            <tbody>{c.requirements.map(r => (
-              <tr key={r.code}><td><b>{r.code}</b></td><td>{r.theme}</td><td>{r.other}</td><td>{r.current}</td>
-                <td style={{ fontWeight: 600, ...tone(r.delta) }}>{delta(r.delta)}</td></tr>))}</tbody>
-          </table>}
+          : <DataTable wrap={false} rows={c.requirements} rowKey={r => r.code} columns={[
+            { h: 'Exigence', v: r => <b>{r.code}</b> },
+            { h: 'Thématique', cell: 'wide', v: r => r.theme },
+            { h: c.other.reference, v: r => r.other },
+            { h: c.current.reference, v: r => r.current },
+            { h: 'Évolution', cell: 'status', v: r => <span style={{ fontWeight: 600, ...tone(r.delta) }}>{delta(r.delta)}</span> },
+          ]} />}
         <p className="muted small" style={{ marginTop: 8 }}>
           <Link to={'/assessments/' + c.other.id}>Ouvrir {c.other.reference}</Link></p>
       </>}
