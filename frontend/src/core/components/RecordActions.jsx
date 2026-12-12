@@ -17,6 +17,13 @@ const VERBS = {
 }
 export const stepLabel = (config, from, to) => config.stepLabel?.(from, to) ?? VERBS[to] ?? `Passer à « ${to} »`
 
+/**
+ * Bouton principal d'une fiche (décision du mainteneur du 2026-12-12) : le premier pas qui avance. Une étape que la
+ * pratique déclare `arrête` ou `recule` (`config.stepIntent(de, vers)`) reste en contour ; sans pas qui avance, aucun
+ * bouton plein — « Retirer », « Suspendre », « Archiver » ou « Rouvrir » ne sont plus le bouton le plus visible.
+ */
+export const mainStep = (config, from, steps) => steps.find(s => !config.stepIntent?.(from, s))
+
 /** Étapes permises depuis le statut courant (graphe de l'API), sans les statuts de gestionnaire pour un User. */
 export const nextSteps = (config, graph, record, isManager) => (graph?.[record.status] ?? [])
   .filter(s => s !== record.status && config.statuses.some(x => x.value === s && (!x.manager || isManager)))
@@ -157,6 +164,9 @@ export default function RecordActions({ config, record, graph, onChanged, dialog
   const more = useRef(null)
   const readOnly = config.managerOnly && !isManager
   const next = nextSteps(config, graph, record, isManager)
+  const main = mainStep(config, record.status, next)
+  // Le bouton principal vient en premier ; les autres gardent l'ordre du cycle.
+  const ordered = main ? [main, ...next.filter(s => s !== main)] : next
   const forceable = isAdmin && graph
     ? config.statuses.map(s => s.value).filter(s => s !== record.status && !reachable(graph, record.status, s)) : []
   const canMove = isManager && targets.length > 1 && targets.some(p => p.id === record.perimeterId)
@@ -188,8 +198,8 @@ export default function RecordActions({ config, record, graph, onChanged, dialog
     <>
       {(next.length > 0 || actions.length > 0 || forceable.length > 0 || canMove || isAdmin) && (
         <div className="record-actions" role="group" aria-label="Actions de la fiche">
-          {!readOnly && next.map((s, i) => (
-            <button key={s} type="button" className={'btn small' + (i === 0 ? '' : ' ghost')}
+          {!readOnly && ordered.map(s => (
+            <button key={s} type="button" className={'btn small' + (s === main ? '' : ' ghost')}
               onClick={() => open({ kind: 'step', target: s })}>{stepLabel(config, record.status, s)}…</button>))}
           {actions.map(a => (
             <button key={a.label} type="button" className="btn ghost small" onClick={() => open({ kind: 'action', action: a })}>{a.label}</button>))}

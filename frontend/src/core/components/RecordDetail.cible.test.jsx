@@ -50,9 +50,11 @@ const dialog = name => screen.findByRole('dialog', { name })
 it('constats 38, 47 : « Résoudre… » ne demande que la résolution et son code, et bloque tant qu’ils manquent', async () => {
   renderAt()
   const actions = await screen.findByRole('group', { name: 'Actions de la fiche' })
-  expect(within(actions).getAllByRole('button').map(b => b.textContent)).toEqual(['Mettre en attente…', 'Résoudre…', 'Escalader…'])
-  // La première étape est l'action principale ; rien de plus pour le gestionnaire d'un seul périmètre.
-  expect(within(actions).getByRole('button', { name: 'Mettre en attente…' }).className).toBe('btn small')
+  expect(within(actions).getAllByRole('button').map(b => b.textContent)).toEqual(['Résoudre…', 'Mettre en attente…', 'Escalader…'])
+  // Le premier pas qui avance est l'action principale, placée en tête ; la mise en attente, qui arrête, reste en
+  // contour ; rien de plus pour le gestionnaire d'un seul périmètre.
+  expect(within(actions).getByRole('button', { name: 'Résoudre…' }).className).toBe('btn small')
+  expect(within(actions).getByRole('button', { name: 'Mettre en attente…' }).className).toBe('btn small ghost')
   expect(within(actions).queryByText('⋯ Plus')).toBeNull()
   fireEvent.click(within(actions).getByRole('button', { name: 'Résoudre…' }))
   const box = await dialog('Résoudre : INC-2026-0009')

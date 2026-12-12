@@ -74,6 +74,8 @@ export const problemConfig = {
     { title: 'Cause et contournement', fields: ['rootCause', 'knownErrorWorkaround'] },
     { title: 'Clôture', fields: ['reopenReason', 'closureCode'] },
   ],
+  // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
+  stepIntent: (from, to) => (to === 'Clos' && from === 'Nouveau' ? 'arrête' : to === 'En analyse' && DONE.includes(from) ? 'recule' : undefined),
   stepLabel: (from, to) => (to === 'En analyse' ? (DONE.includes(from) ? 'Rouvrir' : 'Analyser')
     : { 'Erreur connue': 'Déclarer erreur connue', Résolu: 'Résoudre', Clos: 'Clore' }[to]),
   help: 'Réactif : relié à au moins un incident avant l’analyse. Erreur connue : un contournement documenté. Résolu : la cause racine validée, et les actions correctives terminées ou annulées (une erreur connue, au moins une terminée). Clos : un code de clôture selon l’origine ; un doublon est relié au problème conservé. Rouvrir se motive.',

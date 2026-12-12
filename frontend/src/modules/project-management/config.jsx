@@ -27,6 +27,8 @@ const money = (v) => (v === null || v === undefined ? '—' : Number(v).toLocale
 // décident des onglets de la fiche (docs/reference/processus/gestion-de-projet.md).
 export const projectConfig = {
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
+  // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
+  stepIntent: (from, to) => (['Suspendu', 'Abandonné'].includes(to) || (to === 'Clôturé' && from === 'En cours') ? 'arrête' : to === 'Cadrage' ? 'recule' : undefined),
   stepLabel: (from, to) => (to === 'En cours' ? (from === 'Suspendu' ? 'Reprendre' : 'Lancer') : { Suspendu: 'Suspendre', Clôturé: 'Clôturer', Abandonné: 'Abandonner', Cadrage: 'Revenir au cadrage' }[to]),
   // F15, constat 58 : l’équipe vient pour le tableau ou le backlog : la fiche s'ouvre sur cet onglet.
   defaultTab: ['Tableau', 'Backlog'],

@@ -53,6 +53,8 @@ export const changeConfig = {
     { title: 'Mise en œuvre', fields: ['actualStart', 'actualEnd', 'outcome', 'pirNotes'] },
     { title: 'Décisions', fields: ['conflictComment', 'rejectionReason'] },
   ],
+  // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
+  stepIntent: (from, to) => ({ Rejeté: 'arrête', Demandé: 'recule' }[to]),
   stepLabel: (from, to) => ({
     Demandé: 'Renvoyer en demande', Évalué: 'Évaluer', Autorisé: 'Autoriser', Rejeté: 'Rejeter', Planifié: 'Planifier',
     'Mis en œuvre': 'Marquer mis en œuvre', Clos: 'Clore',
