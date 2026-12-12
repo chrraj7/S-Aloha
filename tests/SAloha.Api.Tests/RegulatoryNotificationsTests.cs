@@ -54,7 +54,7 @@ public class RegulatoryNotificationsTests(ApiFixture api)
         var id = Id(incident);
         // INC-41 : en attente de qualification, l'incident est dans l'Urgent des gestionnaires.
         var console = await Json(await Manager.GetAsync("/api/console"));
-        Assert.Contains(console.GetProperty("management").GetProperty("regulatory").EnumerateArray(), r => Id(r) == id && Str(r, "status").StartsWith("To qualify"));
+        Assert.Contains(console.GetProperty("management").GetProperty("regulatory").EnumerateArray(), r => Id(r) == id && Str(r, "status").StartsWith("À qualifier"));
 
         Assert.Equal(HttpStatusCode.Forbidden, (await User.PostAsJsonAsync($"/api/incidents/{id}/qualification",
             new { nis2Important = true, personalDataBreach = true })).StatusCode);
@@ -68,7 +68,7 @@ public class RegulatoryNotificationsTests(ApiFixture api)
         Assert.Equal(2, result.GetProperty("created").GetArrayLength());
         Assert.True(result.GetProperty("proposeMajor").GetBoolean());   // INC-44
         var declarations = await DeclarationsOf(User, id);
-        Assert.Equal(new[] { "NIS 2", "GDPR" }, declarations.Select(d => Str(d, "regime")).Order());
+        Assert.Equal(new[] { "GDPR", "NIS 2" }, declarations.Select(d => Str(d, "regime")).Order());
         Assert.All(declarations, d => Assert.Equal(("To declare", Str(incident, "reference")), (Str(d, "status"), Str(d, "incidentReference"))));
         Assert.Equal(("ANSSI", "CNIL"), (Str(declarations.Single(d => Str(d, "regime") == "NIS 2"), "authority"),
             Str(declarations.Single(d => Str(d, "regime") == "GDPR"), "authority")));

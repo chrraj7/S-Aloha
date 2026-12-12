@@ -67,7 +67,7 @@ public class TriageMetricsTests(ApiFixture api) : IAsyncLifetime
         return req;
     }
 
-    private const string Applied = """[{"feature":"assisted-ticket-triage","field":"impact","value":"Élevé"}]""";
+    private const string Applied = """[{"feature":"assisted-ticket-triage","field":"impact","value":"High"}]""";
 
     [Fact]
     public async Task TRI_09_une_suggestion_appliquee_a_la_saisie_compte_acceptee_et_se_trace_avec_son_origine()

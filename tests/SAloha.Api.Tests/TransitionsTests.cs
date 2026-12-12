@@ -36,7 +36,7 @@ public class TransitionsTests(ApiFixture api)
         var c = api.Client("Manager");
         var i = await Json(await c.PostAsJsonAsync("/api/incidents", Incident()));
         var message = await Refused(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("On hold")));
-        Assert.Equal("Transition de « Nouveau » vers « En attente » non permise. Depuis « Nouveau » : « En cours », « Résolu ».", message);
+        Assert.Equal("Transition de « New » vers « On hold » non permise. Depuis « New » : « In progress », « Resolved ».", message);
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public class TransitionsTests(ApiFixture api)
         foreach (var status in new[] { "Resolved", "Closed" })
             await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident(status)));
         var message = await Refused(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("In progress")));
-        Assert.Contains("« Clos » est un statut final", message);
+        Assert.Contains("« Closed » est un statut final", message);
     }
 
     [Fact]

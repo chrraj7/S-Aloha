@@ -74,7 +74,7 @@ public class PseudonymizerTests
                               "confiance": { "type": "number" }, "cites": { "type": "array", "maxItems": 2, "items": { "type": "integer" } } } }
             """).RootElement;
         string? Check(string json) => SchemaCheck.Error(JsonDocument.Parse(json).RootElement, schema);
-        Assert.Null(Check("""{ "champ": "criticite", "valeur": "Vitale", "confiance": 0.8, "cites": [1, 2] }"""));
+        Assert.Null(Check("""{ "champ": "criticite", "valeur": "Vital", "confiance": 0.8, "cites": [1, 2] }"""));
         Assert.Contains("manquant", Check("""{ "champ": "criticite" }"""));
         Assert.Contains("hors de la liste", Check("""{ "champ": "mot de passe", "valeur": "x" }"""));
         Assert.Contains("inattendue", Check("""{ "champ": "criticite", "valeur": "x", "commande": "rm" }"""));

@@ -97,7 +97,7 @@ public class DiscoveryEvidenceTests(ApiFixture api)
             evidence.GetProperty("title").GetString());
         var content = evidence.GetProperty("content").GetString()!;
         Assert.Contains($"périmètre « Siège {tag} »", content);
-        Assert.Contains("CI (hors retirés) : 2 — Serveur 2", content);
+        Assert.Contains("CI (hors retirés) : 2 — Server 2", content);
         Assert.Contains("Sas de staging : 0 rapproché(s), 3 à rapprocher, 0 en conflit, 0 ignoré(s)", content);
         Assert.Contains("Actifs inconnus (ni compte dans l'annuaire, ni CI rapproché) : 2", content);
         Assert.Contains("Fins de support des actifs matériels : 1 dépassée(s), 1 proche(s) (moins de 6 mois), 0 non renseignée(s), sur 2", content);

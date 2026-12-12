@@ -117,7 +117,7 @@ public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(["rename", "normalize"], a.GetProperty("tasks").EnumerateArray().Select(t => t.GetString()));
 
         // Une seule à la fois par périmètre.
-        Assert.Contains("déjà en file", await Message(await gest.PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = new[] { "reclassify" } }),
+        Assert.Contains("déjà queued", await Message(await gest.PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = new[] { "reclassify" } }),
             HttpStatusCode.Conflict));
 
         // Suivi : la liste du périmètre et la fiche ; un autre gestionnaire ne la voit pas.

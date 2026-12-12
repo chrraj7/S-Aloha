@@ -123,13 +123,13 @@ public class ReferentialStructureTests(ApiFixture api)
 
         // Texte multiligne : le numéro de ligne d'une erreur suit le fichier ; apostrophe de l'export retirée.
         var csv = Encoding.UTF8.GetBytes("Code;Objectif;Titre de l'objectif;Pilier;Thématique;Cibles;Texte\n"
-            + "B.1;1;Obj;Gouvernance;Thème;EI/EE;\"Ligne un\nligne deux\"\n"
+            + "B.1;1;Obj;Governance;Thème;EI/EE;\"Ligne un\nligne deux\"\n"
             + "B.2;1;Obj;Inconnu;Thème;EI/EE;x\n"
-            + "B.3;1;Obj;Gouvernance;Thème;EE;'-tiret");
+            + "B.3;1;Obj;Governance;Thème;EE;'-tiret");
         var multi = Assert.Throws<StructureFileException>(() => StructureFile.Parse(StructureFile.Read("s.csv", csv)));
         Assert.Equal(4, Assert.Single(multi.Errors).Line);
         var ok = StructureFile.Parse(StructureFile.Read("s.csv", Encoding.UTF8.GetBytes(
-            "code;OBJECTIF;Titre de l’objectif;pilier;Thematique;cibles;Contenu\nB.3;1;Obj;defense;Thème;EE;'-tiret")));
+            "code;OBJECTIF;Titre de l’objectif;pilier;Thematique;cibles;Contenu\nB.3;1;Obj;defence;Thème;EE;'-tiret")));
         Assert.Equal("-tiret", ok.Requirements[0].Text);
         Assert.Equal("Defence", ok.Objectives[0].Pillar);
     }
