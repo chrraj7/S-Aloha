@@ -225,7 +225,7 @@ filtres et tri, fiche, commentaires, déclaration, modification, affectation, ch
 incident majeur, liens, historique) et les demandes de service (soumission depuis le catalogue, pour soi
 ou pour autrui, approbation, traitement, tâches, requalification, satisfaction) ; elle fait avancer les
 problèmes et les changements, lit les articles, les éléments de configuration et les services, et donne les
-notifications, les indicateurs, la recherche et les enregistrements épinglés, en thème clair ou sombre, sur
+notifications, les indicateurs, les listes de la console, la recherche et les enregistrements épinglés, en thème clair ou sombre, sur
 téléphone comme sur tablette.
 L'API de S-Aloha reste seule juge des sessions, des droits et des règles, et le mobile s'en
 tient à l'API existante. Mode hors ligne et essais sur appareil sont à [sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md).
@@ -491,7 +491,7 @@ service mapping and resilience, 10 linked ITIL practices, NIS 2 built in.**
   status changes, major incidents, links, history) and service requests (submitting from the catalogue, for oneself or someone else,
   approval, fulfilment, tasks, requalifying, satisfaction); problems and changes moved through their statuses; articles,
   configuration items and services read; notifications, indicators, search, choice of server; light and dark themes,
-  tablets, filters kept between sessions, pinned and recent records. It keeps to the existing API; offline mode and
+  tablets, filters kept between sessions, pinned and recent records, the lists of the web console. It keeps to the existing API; offline mode and
   device tests are on its roadmap.
 - **Roadmap**: assisted drafting (on-demand drafts of a knowledge article or a major-incident
   review, facts checked against the sources, a person reviews and decides), recovery exercise
