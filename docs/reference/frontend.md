@@ -810,7 +810,13 @@ changements, les écarts d'une évaluation, les composants d'un projet, le plan 
 respect mensuel d'un accord, les déclarations d'un incident ; troisième lot le 2026-12-12 : la carte de la CMDB en
 tableau, le catalogue de demandes, les tâches d'une demande, les accords d'un service, les tests de restauration d'un
 CI, les affectations d'un périmètre ; puis le registre commun (les onze registres) et les relances de la console.
-Un tableau
+Dernier lot le même jour : les actions
+correctives, le sas de staging (actifs et relations proposées), la CMDB assistée (analyses et propositions), la
+découverte du réseau (tâches, identifiants, fins de support, clés et certificats, jetons et agents), les réglages
+NIS 2, les appels du modèle de langage, la comparaison des exigences, la fiche d'un actif du sas, les données d'un
+graphique et deux listes sans en-tête visible (`headless`) ; une case « tout sélectionner » passe par `head`. Restent
+écrits à la main, parce que chaque ligne y est un composant qui se modifie sur place : le questionnaire d'une
+évaluation, les scores d'une comparaison, les catégories. Un tableau
 nouveau passe par lui ; les tableaux à structure propre (questionnaire, comparaison d'évaluations, calendrier,
 lignes modifiables sur place) restent écrits à la main tant qu'ils ne sont pas repris.
 

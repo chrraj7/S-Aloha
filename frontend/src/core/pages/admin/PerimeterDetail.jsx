@@ -70,9 +70,10 @@ export default function PerimeterDetail() {
 
       <div className="card" style={{ marginBottom: 16 }}>
         <h3 className="card-title">Enregistrements rattachés ({total})</h3>
-        <table>
-          <tbody>{p.counts.map(c => <tr key={c.practice}><td>{c.practice}</td><td style={{ textAlign: 'right' }}>{c.count}</td></tr>)}</tbody>
-        </table>
+        <DataTable wrap={false} cards={false} headless rows={p.counts} rowKey={c => c.practice} columns={[
+          { h: 'Pratique', v: c => c.practice },
+          { h: 'Enregistrements', style: { textAlign: 'right' }, v: c => c.count },
+        ]} />
       </div>
 
       <div className="card">

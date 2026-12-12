@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { calendarDayMonthFr } from '../../../core/fields'
+import DataTable from '../../../core/components/DataTable'
 
 const W = 640, H = 240, M = { top: 16, right: 56, bottom: 28, left: 36 }
 const day = calendarDayMonthFr
@@ -50,10 +51,11 @@ export default function BurndownChart({ data, sprintName }) {
           {table ? 'Voir le graphique' : 'Voir les données'}</button>
       </div>
       {table ? (
-        <table>
-          <thead><tr><th>Jour</th><th>Idéal</th><th>Points restants</th></tr></thead>
-          <tbody>{days.map(d => <tr key={d.date}><td>{day(d.date)}</td><td>{d.ideal}</td><td>{d.remaining ?? '—'}</td></tr>)}</tbody>
-        </table>
+        <DataTable wrap={false} cards={false} rows={days} rowKey={d => d.date} columns={[
+          { h: 'Jour', v: d => day(d.date) },
+          { h: 'Idéal', v: d => d.ideal },
+          { h: 'Points restants', v: d => d.remaining },
+        ]} />
       ) : (
         <div className="chart-wrap">
           <svg viewBox={`0 0 ${W} ${H}`} role="img" onMouseMove={onMove} onMouseLeave={() => setHover(null)}

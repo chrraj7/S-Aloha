@@ -10,20 +10,22 @@ const PLACED = ['ref', 'title', 'status', 'actions']
  *
  * - `columns` : `[{ h, v, cell?, label?, hidden?, rowHeader?, className?, style? }]` — `h` l'en-tête,
  *   `v(row, index)` la valeur (une valeur vide s'écrit « — »), `hidden` un en-tête réservé aux lecteurs d'écran
- *   (colonne d'actions), `rowHeader` la cellule qui nomme la ligne (`<th scope="row">`), `cell` la place de la cellule dans la carte d'un téléphone (`ref`, `title`, `status`,
+ *   (colonne d'actions), `head` un contenu d'en-tête autre que du texte (case « tout sélectionner » ; `h` reste le
+ *   nom de la colonne), `rowHeader` la cellule qui nomme la ligne (`<th scope="row">`), `cell` la place de la cellule dans la carte d'un téléphone (`ref`, `title`, `status`,
  *   `wide`, `actions` ; la première colonne est le titre si aucune ne l'est), `label` le nom écrit dans la
  *   carte quand il diffère de l'en-tête ;
  *   `fold` une colonne secondaire : quand le cadre du tableau est étroit, elle quitte les colonnes et se lit sous
  *   le titre de la ligne, en ligne grise (rien n'est masqué) ;
  * - `rows`, `rowKey(row, index)` (par défaut `row.id`), `rowClass(row)`, `rowStyle(row)` ;
  * - `caption` : légende lue par les lecteurs d'écran (`label` : le nom du tableau, sans légende) ; `empty` : phrase d'une liste vide (sans elle, rien) ;
+ * - `headless` : en-têtes de colonne réservés aux lecteurs d'écran (liste à deux colonnes qui se lit seule) ;
  * - `compact` : lignes serrées ; `cards` (vrai par défaut) : une carte par ligne sous 640 px ;
  * - `wrap` (vrai par défaut) : cadre qui défile en largeur entre 640 px et la largeur du tableau ; une chaîne
  *   donne la classe du cadre à la place de `table-wrap` ;
  * - `busy` : chargement en cours — `aria-busy` et trois lignes d'attente à la place des lignes (`skeleton` : leur nombre).
  */
 export default function DataTable({ columns, rows, rowKey = r => r.id, rowClass, rowStyle, caption, label, empty, compact = false, cards = true,
-  wrap = true, busy = false, skeleton = 3, className = '', style }) {
+  wrap = true, busy = false, skeleton = 3, headless = false, className = '', style }) {
   const cols = columns.filter(Boolean)
   const titled = cols.some(c => c.cell === 'title' || c.cell === 'ref')
   const place = (c, i) => c.cell ?? (!titled && i === 0 ? 'title' : undefined)
@@ -33,8 +35,8 @@ export default function DataTable({ columns, rows, rowKey = r => r.id, rowClass,
     <table className={[compact && 'compact', cards && 'cards', className].filter(Boolean).join(' ') || undefined} style={wrap ? undefined : style}
       aria-label={label} aria-busy={busy || undefined}>
       {caption && <caption className="sr-only">{caption}</caption>}
-      <thead><tr>{cols.map((c, i) => (
-        <th key={c.key ?? c.h ?? i} scope="col" className={cls(c)} style={c.style}>{c.hidden ? <span className="sr-only">{c.h}</span> : c.h}</th>))}</tr></thead>
+      <thead className={headless ? 'sr-only' : undefined}><tr>{cols.map((c, i) => (
+        <th key={c.key ?? c.h ?? i} scope="col" className={cls(c)} style={c.style}>{c.head ?? (c.hidden ? <span className="sr-only">{c.h}</span> : c.h)}</th>))}</tr></thead>
       <tbody>
         {busy && Array.from({ length: skeleton }, (_, n) => (
           <tr key={'attente-' + n} aria-hidden="true" className="skeleton-row">

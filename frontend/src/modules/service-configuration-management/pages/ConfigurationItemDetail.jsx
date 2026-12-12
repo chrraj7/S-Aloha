@@ -11,6 +11,7 @@ import { useFeatures } from '../../../core/features'
 import Proposals from '../../../core/components/Proposals'
 import Notice from '../../../core/components/Notice'
 import Reconstruction from '../components/Reconstruction'
+import DataTable from '../../../core/components/DataTable'
 
 /** Dépendances du CI : relations sortantes (ce CI → autre) et entrantes (autre → ce CI). */
 function Relations({ ci, onChanged }) {
@@ -30,18 +31,15 @@ function Relations({ ci, onChanged }) {
       <h3 className="card-title">Relations ({rows.length})</h3>
       {error && <Notice tone="error">{error}</Notice>}
       {rows.length > 0 && (
-        <table style={{ marginBottom: 12 }}>
-          <tbody>{rows.map(r => {
+        <DataTable wrap={false} cards={false} headless style={{ marginBottom: 12 }} rows={rows} columns={[
+          { h: 'Relation', v: r => {
             const other = <Link to={'/configuration/' + r.other.id}><b>{r.other.reference}</b> {r.other.title}</Link>
-            return (
-              <tr key={r.id}>
-                <td>{r.before ? <>{other} {r.text}</> : <>{r.text} {other}</>}</td>
-                <td style={{ textAlign: 'right' }}>
-                  <button className="btn ghost small" onClick={() => remove(r.id)} title="Retirer la relation">×</button>
-                </td>
-              </tr>)
-          })}</tbody>
-        </table>
+            return r.before ? <>{other} {r.text}</> : <>{r.text} {other}</>
+          } },
+          { h: 'Retirer', style: { textAlign: 'right' }, v: r => (
+            <button className="btn ghost small" onClick={() => remove(r.id)} title="Retirer la relation"
+              aria-label={`Retirer la relation avec ${r.other.reference}`}>×</button>) },
+        ]} />
       )}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <select style={{ maxWidth: 180 }} value={type} onChange={e => setType(e.target.value)}>

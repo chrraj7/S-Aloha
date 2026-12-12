@@ -12,6 +12,7 @@ import { confirmAction } from '../../../core/components/ConfirmDialog'
 import Tabs, { useTabs } from '../../../core/components/Tabs'
 import Loading from '../../../core/components/Loading'
 import CopyButton from '../../../core/components/CopyButton'
+import DataTable from '../../../core/components/DataTable'
 
 const SSH_HELP = 'Inventaire en lecture seule, sans sudo : système, constructeur, logiciels installés, services actifs, ports en écoute, connexions établies (flux proposés). '
   + 'La clé d’hôte est retenue au premier contact ; si elle change, l’hôte est refusé jusqu’à acceptation par l’Admin.'
@@ -178,29 +179,21 @@ function Jobs({ isAdmin }) {
         </div>
       )}
       {jobs?.length > 0 && (
-        <div className="table-scroll">
-          <table>
-            <thead><tr><th>Tâche</th><th>Cible</th><th>Planification</th><th>Dernier passage</th><th></th></tr></thead>
-            <tbody>{jobs.map(j => (
-              <tr key={j.id}>
-                <td><b>{j.name}</b><div className="muted small">{SCAN_TYPES[j.scanType]?.label ?? j.scanType}
-                  {j.credential && ` · ${j.credential.name}`}{perimeters.length > 1 && ` · ${perimeterName(perimeters, j.perimeterId)}`}</div></td>
-                <td className="mono small">{j.targetRange || 'Annuaire configuré'}</td>
-                <td className="small">{!j.isActive ? 'Désactivée' : j.frequencyHours === 0 ? 'Manuelle' : `Toutes les ${j.frequencyHours} h`}
-                  {j.isActive && j.frequencyHours > 0 && j.windowStart && <div className="muted">entre {j.windowStart} et {j.windowEnd}</div>}</td>
-                <td><span className={'badge ' + (JOB_TONES[j.lastStatus] ?? 't-closed')}>{j.lastStatus}</span>
-                  {j.lastRunAt && <div className="muted small">{dateTimeFr(j.lastRunAt)}{j.lastFoundCount != null && ` · ${j.lastFoundCount} équipement(s)`}</div>}
-                  {j.lastError && <div className="small" style={{ color: 'var(--accent-red)' }}>{j.lastError}</div>}</td>
-                <td className="row-actions">
-                  <button className="btn small" onClick={() => run(j)} disabled={BUSY.includes(j.lastStatus)}>
-                    {BUSY.includes(j.lastStatus) ? j.lastStatus + '…' : 'Lancer'}</button>
-                  <button className="btn ghost small" onClick={() => setEditing(j)}>Modifier</button>
-                  {isAdmin && <button className="btn ghost small" onClick={() => remove(j)} aria-label={`Supprimer ${j.name}`}>Supprimer</button>}
-                </td>
-              </tr>))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable rows={jobs} columns={[
+          { h: 'Tâche', v: j => <><b>{j.name}</b><div className="muted small">{SCAN_TYPES[j.scanType]?.label ?? j.scanType}
+            {j.credential && ` · ${j.credential.name}`}{perimeters.length > 1 && ` · ${perimeterName(perimeters, j.perimeterId)}`}</div></> },
+          { h: 'Cible', className: 'mono small', v: j => j.targetRange || 'Annuaire configuré' },
+          { h: 'Planification', className: 'small', v: j => <>{!j.isActive ? 'Désactivée' : j.frequencyHours === 0 ? 'Manuelle' : `Toutes les ${j.frequencyHours} h`}
+            {j.isActive && j.frequencyHours > 0 && j.windowStart && <div className="muted">entre {j.windowStart} et {j.windowEnd}</div>}</> },
+          { h: 'Dernier passage', cell: 'wide', v: j => <><span className={'badge ' + (JOB_TONES[j.lastStatus] ?? 't-closed')}>{j.lastStatus}</span>
+            {j.lastRunAt && <div className="muted small">{dateTimeFr(j.lastRunAt)}{j.lastFoundCount != null && ` · ${j.lastFoundCount} équipement(s)`}</div>}
+            {j.lastError && <div className="small" style={{ color: 'var(--accent-red)' }}>{j.lastError}</div>}</> },
+          { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: j => <>
+            <button className="btn small" onClick={() => run(j)} disabled={BUSY.includes(j.lastStatus)}>
+              {BUSY.includes(j.lastStatus) ? j.lastStatus + '…' : 'Lancer'}</button>
+            <button className="btn ghost small" onClick={() => setEditing(j)}>Modifier</button>
+            {isAdmin && <button className="btn ghost small" onClick={() => remove(j)} aria-label={`Supprimer ${j.name}`}>Supprimer</button>}</> },
+        ]} />
       )}
     </>
   )
@@ -319,27 +312,17 @@ function Credentials() {
       </div>}
       {editing ? <CredentialForm credential={editing === 'new' ? null : editing} onSaved={() => { setEditing(null); load() }} onCancel={() => setEditing(null)} />
         : <div className="toolbar"><button className="btn" onClick={() => setEditing('new')} disabled={!data.vaultConfigured}>+ Nouvel identifiant</button></div>}
-      <div className="table-scroll">
-        <table>
-          <thead><tr><th>Identifiant</th><th>Type</th><th>Compte</th><th>Secret</th><th>Utilisé par</th><th></th></tr></thead>
-          <tbody>
-            {data.items.map(c => (
-              <tr key={c.id}>
-                <td><b>{c.name}</b></td>
-                <td>{CREDENTIAL_TYPES[c.credentialType]?.label ?? c.credentialType}{c.credentialType === 'SnmpV3' && <div className="muted small">{c.authProtocol} · {c.privProtocol === 'None' ? 'sans chiffrement' : c.privProtocol}</div>}</td>
-                <td>{c.username ? `${c.domain ? c.domain + '\\' : ''}${c.username}` : '—'}</td>
-                <td className="small">{c.hasSecret ? <>Enregistré, chiffré{c.secretChangedAt && <div className="muted">changé le {dateFr(c.secretChangedAt)}</div>}</> : 'Absent'}</td>
-                <td>{c.usedBy ? `${c.usedBy} tâche(s)` : '—'}</td>
-                <td className="row-actions">
-                  <button className="btn ghost small" onClick={() => setEditing(c)}>Modifier ou remplacer le secret</button>
-                  <button className="btn ghost small" onClick={() => remove(c)} disabled={c.usedBy > 0}
-                    title={c.usedBy > 0 ? 'Utilisé par des tâches de scan' : undefined}>Supprimer</button>
-                </td>
-              </tr>))}
-            {data.items.length === 0 && <tr><td colSpan={6} className="muted">Aucun identifiant. Un scan SNMP exige une communauté v2c ou un utilisateur v3 ; un scan de l’annuaire peut utiliser un compte de domaine dédié.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      <DataTable rows={data.items} columns={[
+        { h: 'Identifiant', v: c => <b>{c.name}</b> },
+        { h: 'Type', v: c => <>{CREDENTIAL_TYPES[c.credentialType]?.label ?? c.credentialType}{c.credentialType === 'SnmpV3' && <div className="muted small">{c.authProtocol} · {c.privProtocol === 'None' ? 'sans chiffrement' : c.privProtocol}</div>}</> },
+        { h: 'Compte', v: c => c.username ? `${c.domain ? c.domain + '\\' : ''}${c.username}` : null },
+        { h: 'Secret', className: 'small', v: c => c.hasSecret ? <>Enregistré, chiffré{c.secretChangedAt && <div className="muted">changé le {dateFr(c.secretChangedAt)}</div>}</> : 'Absent' },
+        { h: 'Utilisé par', v: c => c.usedBy ? `${c.usedBy} tâche(s)` : null },
+        { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: c => <>
+          <button className="btn ghost small" onClick={() => setEditing(c)}>Modifier ou remplacer le secret</button>
+          <button className="btn ghost small" onClick={() => remove(c)} disabled={c.usedBy > 0}
+            title={c.usedBy > 0 ? 'Utilisé par des tâches de scan' : undefined}>Supprimer</button></> },
+      ]} empty="Aucun identifiant. Un scan SNMP exige une communauté v2c ou un utilisateur v3 ; un scan de l’annuaire peut utiliser un compte de domaine dédié." />
     </>
   )
 }
@@ -372,21 +355,12 @@ function EndOfLife({ canEdit }) {
           <button className="btn" onClick={add} disabled={!f.product.trim() || !f.endOfSupport}>Ajouter</button>
         </div>
       )}
-      <div className="table-scroll">
-        <table className="compact">
-          <thead><tr><th>Produit</th><th>Fin de support</th><th>Note</th><th></th></tr></thead>
-          <tbody>
-            {rules?.map(r => (
-              <tr key={r.id}>
-                <td><b>{r.product}</b></td>
-                <td>{calendarFr(r.endOfSupport)} {r.endOfSupport.slice(0, 10) < today && <span className="badge t-bad">Dépassée</span>}</td>
-                <td className="small">{r.notes ?? '—'}</td>
-                <td className="row-actions">{canEdit && <button className="btn ghost small" onClick={() => remove(r)}>Retirer</button>}</td>
-              </tr>))}
-            {rules?.length === 0 && <tr><td colSpan={4} className="muted">Aucune fin de support enregistrée.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      <DataTable compact rows={rules ?? []} empty={rules ? 'Aucune fin de support enregistrée.' : undefined} columns={[
+        { h: 'Produit', v: r => <b>{r.product}</b> },
+        { h: 'Fin de support', v: r => <>{calendarFr(r.endOfSupport)} {r.endOfSupport.slice(0, 10) < today && <span className="badge t-bad">Dépassée</span>}</> },
+        { h: 'Note', className: 'small', cell: 'wide', v: r => r.notes },
+        canEdit && { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: r => <button className="btn ghost small" onClick={() => remove(r)}>Retirer</button> },
+      ]} />
     </>
   )
 }
@@ -414,28 +388,18 @@ function SshHostKeys({ isAdmin }) {
         plus inventorié tant que l’Admin n’a pas accepté la nouvelle clé.
       </p>
       {error && <div className="error" role="alert">{error}</div>}
-      <div className="table-scroll">
-        <table className="compact">
-          <thead><tr><th>Hôte</th><th>Type</th><th>Clé retenue</th><th>État</th><th>Vue le</th><th></th></tr></thead>
-          <tbody>
-            {keys?.map(k => (
-              <tr key={k.id}>
-                <td><b>{k.host}</b>{k.port !== 22 && <span className="muted">:{k.port}</span>}</td>
-                <td className="small">{k.protocol === 'tls' ? 'Certificat TLS' : 'Clé SSH'}</td>
-                <td className="small"><code>{k.algorithm} SHA256:{k.fingerprint}</code></td>
-                <td>{k.changed
-                  ? <><span className="badge t-bad">{k.protocol === 'tls' ? 'Certificat changé' : 'Clé changée'}</span><div className="small"><code>{k.pendingAlgorithm} SHA256:{k.pendingFingerprint}</code></div></>
-                  : <span className="badge t-done">De confiance</span>}</td>
-                <td className="small">{dateTimeFr(k.changed ? k.pendingSeenAt : k.lastSeenAt)}</td>
-                <td className="row-actions">{isAdmin && <>
-                  {k.changed && <button className="btn small" onClick={() => accept(k)}>{k.protocol === 'tls' ? 'Accepter le nouveau certificat' : 'Accepter la nouvelle clé'}</button>}
-                  <button className="btn ghost small" onClick={() => forget(k)}>Oublier</button>
-                </>}</td>
-              </tr>))}
-            {keys?.length === 0 && <tr><td colSpan={6} className="muted">Aucune clé ni aucun certificat retenu.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      <DataTable compact rows={keys ?? []} empty={keys ? 'Aucune clé ni aucun certificat retenu.' : undefined} columns={[
+        { h: 'Hôte', v: k => <><b>{k.host}</b>{k.port !== 22 && <span className="muted">:{k.port}</span>}</> },
+        { h: 'Type', className: 'small', v: k => k.protocol === 'tls' ? 'Certificat TLS' : 'Clé SSH' },
+        { h: 'Clé retenue', className: 'small', cell: 'wide', v: k => <code>{k.algorithm} SHA256:{k.fingerprint}</code> },
+        { h: 'État', cell: 'status', v: k => k.changed
+          ? <><span className="badge t-bad">{k.protocol === 'tls' ? 'Certificat changé' : 'Clé changée'}</span><div className="small"><code>{k.pendingAlgorithm} SHA256:{k.pendingFingerprint}</code></div></>
+          : <span className="badge t-done">De confiance</span> },
+        { h: 'Vue le', className: 'small', v: k => dateTimeFr(k.changed ? k.pendingSeenAt : k.lastSeenAt) },
+        isAdmin && { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: k => <>
+          {k.changed && <button className="btn small" onClick={() => accept(k)}>{k.protocol === 'tls' ? 'Accepter le nouveau certificat' : 'Accepter la nouvelle clé'}</button>}
+          <button className="btn ghost small" onClick={() => forget(k)}>Oublier</button></> },
+      ]} />
     </>
   )
 }
@@ -495,46 +459,28 @@ function Agents() {
         <code data-testid="agent-token">{secret}</code> <CopyButton text={secret} label="Copier le jeton" />{' '}
         <button className="btn ghost small" onClick={() => setSecret(null)}>J’ai copié le jeton</button>
       </div>}
-      <div className="table-scroll" style={{ marginTop: 8 }}>
-        <table className="compact">
-          <thead><tr><th>Jeton</th>{many && <th>Périmètre</th>}<th>Expire le</th><th>Enrôlements</th><th>État</th><th></th></tr></thead>
-          <tbody>
-            {tokens.map(t => (
-              <tr key={t.id}>
-                <td><b>{t.name}</b><div className="small muted">{t.createdBy}</div></td>
-                {many && <td className="small">{perimeterName(perimeters, t.perimeterId)}</td>}
-                <td className="small">{dateTimeFr(t.expiresAt)}</td>
-                <td className="small">{t.uses} / {t.maxUses}</td>
-                <td><span className={'badge ' + (t.state === 'Actif' ? 't-done' : 't-closed')}>{t.state}</span></td>
-                <td className="row-actions">{t.state !== 'Révoqué' && <button className="btn ghost small" onClick={() => revokeToken(t)}>Révoquer</button>}</td>
-              </tr>))}
-            {tokens.length === 0 && <tr><td colSpan={many ? 6 : 5} className="muted">Aucun jeton.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      <DataTable compact style={{ marginTop: 8 }} rows={tokens} empty="Aucun jeton." columns={[
+        { h: 'Jeton', v: t => <><b>{t.name}</b><div className="small muted">{t.createdBy}</div></> },
+        many && { h: 'Périmètre', className: 'small', v: t => perimeterName(perimeters, t.perimeterId) },
+        { h: 'Expire le', className: 'small', v: t => dateTimeFr(t.expiresAt) },
+        { h: 'Enrôlements', className: 'small', v: t => `${t.uses} / ${t.maxUses}` },
+        { h: 'État', cell: 'status', v: t => <span className={'badge ' + (t.state === 'Actif' ? 't-done' : 't-closed')}>{t.state}</span> },
+        { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: t => t.state !== 'Révoqué' && <button className="btn ghost small" onClick={() => revokeToken(t)}>Révoquer</button> },
+      ]} />
 
       <h3 style={{ margin: '16px 0 8px' }}>Agents</h3>
-      <div className="table-scroll">
-        <table className="compact">
-          <thead><tr><th>Poste</th>{many && <th>Périmètre</th>}<th>Version</th><th>Dernier rapport</th><th>Actif du sas</th><th>Suivi</th><th></th></tr></thead>
-          <tbody>
-            {data.agents.map(a => (
-              <tr key={a.id}>
-                <td><b>{a.hostname}</b><div className="small muted">{a.operatingSystem}</div></td>
-                {many && <td className="small">{perimeterName(perimeters, a.perimeterId)}</td>}
-                <td className="small">{a.agentVersion ?? '—'}</td>
-                <td className="small">{a.lastReportAt ? dateTimeFr(a.lastReportAt) : <span className="muted">aucun</span>}</td>
-                <td className="small">{a.asset ? <Link to={`/configuration/staging/${a.asset.id}`}>{a.asset.hostname ?? a.asset.ipAddress}</Link> : '—'}
-                  {a.asset && <div className="muted">{a.asset.status}</div>}</td>
-                <td>{a.revokedAt ? <span className="badge t-closed">Révoqué</span>
-                  : a.followUp ? <span className="badge t-wait" title={a.followUp}>À suivre</span> : <span className="badge t-done">Actif</span>}
-                  {!a.revokedAt && a.followUp && <div className="small">{a.followUp}</div>}</td>
-                <td className="row-actions">{!a.revokedAt && <button className="btn ghost small" onClick={() => revoke(a)}>Révoquer</button>}</td>
-              </tr>))}
-            {data.agents.length === 0 && <tr><td colSpan={many ? 7 : 6} className="muted">Aucun agent enrôlé.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      <DataTable compact rows={data.agents} empty="Aucun agent enrôlé." columns={[
+        { h: 'Poste', v: a => <><b>{a.hostname}</b><div className="small muted">{a.operatingSystem}</div></> },
+        many && { h: 'Périmètre', className: 'small', v: a => perimeterName(perimeters, a.perimeterId) },
+        { h: 'Version', className: 'small', v: a => a.agentVersion },
+        { h: 'Dernier rapport', className: 'small', v: a => a.lastReportAt ? dateTimeFr(a.lastReportAt) : <span className="muted">aucun</span> },
+        { h: 'Actif du sas', className: 'small', v: a => a.asset && <><Link to={`/configuration/staging/${a.asset.id}`}>{a.asset.hostname ?? a.asset.ipAddress}</Link>
+          <div className="muted">{a.asset.status}</div></> },
+        { h: 'Suivi', cell: 'status', v: a => <>{a.revokedAt ? <span className="badge t-closed">Révoqué</span>
+          : a.followUp ? <span className="badge t-wait" title={a.followUp}>À suivre</span> : <span className="badge t-done">Actif</span>}
+          {!a.revokedAt && a.followUp && <div className="small">{a.followUp}</div>}</> },
+        { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: a => !a.revokedAt && <button className="btn ghost small" onClick={() => revoke(a)}>Révoquer</button> },
+      ]} />
 
       <h3 style={{ margin: '16px 0 8px' }}>Fréquence d’envoi</h3>
       <p className="muted small">L’agent envoie au démarrage du poste, puis à cet intervalle (1 à 168 heures) ; S-Aloha {data.apiVersion && `${data.apiVersion} `}signale

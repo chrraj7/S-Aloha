@@ -4,6 +4,7 @@ import { dateTimeFr } from '../../../core/fields'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 import { confirmAction } from '../../../core/components/ConfirmDialog'
+import DataTable from '../../../core/components/DataTable'
 
 const ANSSI_URL = 'https://cyber.gouv.fr/'
 
@@ -90,12 +91,14 @@ function StructureImport({ onSaved }) {
           {' '}{report.updated} déjà connue(s), {report.retired} retirée(s) de la structure en vigueur ; {report.withText} avec
           texte, {report.withLevel} avec niveau{!report.hasLevel && ' (colonne Niveau absente : niveaux actuels gardés)'}.
           {report.preview && report.sample?.length > 0 && (
-            <table style={{ marginTop: 8 }}>
-              <thead><tr><th>Exigence</th><th>Objectif</th><th>Pilier</th><th>Thématique</th><th>Cibles</th><th>Niveau</th></tr></thead>
-              <tbody>{report.sample.map(r => (
-                <tr key={r.code}><td><b>{r.code}</b></td><td>{r.objective}</td><td>{r.pillar}</td><td>{r.theme}</td><td>{r.targets}</td><td>{r.level ?? '—'}</td></tr>
-              ))}</tbody>
-            </table>
+            <DataTable wrap={false} style={{ marginTop: 8 }} rows={report.sample} rowKey={r => r.code} columns={[
+              { h: 'Exigence', v: r => <b>{r.code}</b> },
+              { h: 'Objectif', v: r => r.objective },
+              { h: 'Pilier', v: r => r.pillar },
+              { h: 'Thématique', cell: 'wide', v: r => r.theme },
+              { h: 'Cibles', v: r => r.targets },
+              { h: 'Niveau', v: r => r.level },
+            ]} />
           )}
         </div>
       )}
@@ -219,23 +222,19 @@ export default function ReferentialSettings() {
                 {' · '}{o.requirements.filter(r => r.level).length}/{o.requirements.length} avec niveau</span>
             </button>
             {isOpen && (
-              <table>
-                <thead><tr><th>Exigence</th><th>Thématique</th><th>Cibles</th><th>ISO 27002</th><th>Niveau</th><th>Texte</th></tr></thead>
-                <tbody>{o.requirements.map(r => (
-                  <tr key={r.id}>
-                    <td style={{ whiteSpace: 'nowrap' }}><b>{r.code}</b></td>
-                    <td>{r.theme}</td>
-                    <td>{[r.forImportant && 'EI', r.forEssential && 'EE'].filter(Boolean).join(', ')}</td>
-                    <td className="small">{r.isoControls.split(' ').filter(Boolean).map(c => c.replace('27002:2022-', '')).join(', ') || '—'}</td>
-                    <td>{isAdmin
-                      ? <select aria-label={`Niveau de ${r.code}`} value={r.level ?? ''} onChange={e => setLevel(r, e.target.value)}>
-                          <option value="">—</option>
-                          {LEVELS.map(([n, name]) => <option key={n} value={n}>{n} {name}</option>)}
-                        </select>
-                      : (LEVELS.find(([n]) => n === r.level)?.join(' ') ?? '—')}</td>
-                    <td className="small" style={{ whiteSpace: 'pre-line' }}>{r.text || <span className="muted">non importé</span>}</td>
-                  </tr>))}</tbody>
-              </table>
+              <DataTable wrap={false} rows={o.requirements} columns={[
+                { h: 'Exigence', style: { whiteSpace: 'nowrap' }, v: r => <b>{r.code}</b> },
+                { h: 'Thématique', v: r => r.theme },
+                { h: 'Cibles', v: r => [r.forImportant && 'EI', r.forEssential && 'EE'].filter(Boolean).join(', ') },
+                { h: 'ISO 27002', className: 'small', v: r => r.isoControls.split(' ').filter(Boolean).map(c => c.replace('27002:2022-', '')).join(', ') },
+                { h: 'Niveau', v: r => isAdmin
+                  ? <select aria-label={`Niveau de ${r.code}`} value={r.level ?? ''} onChange={e => setLevel(r, e.target.value)}>
+                      <option value="">—</option>
+                      {LEVELS.map(([n, name]) => <option key={n} value={n}>{n} {name}</option>)}
+                    </select>
+                  : LEVELS.find(([n]) => n === r.level)?.join(' ') },
+                { h: 'Texte', className: 'small', cell: 'wide', style: { whiteSpace: 'pre-line' }, v: r => r.text || <span className="muted">non importé</span> },
+              ]} />
             )}
           </div>
         )

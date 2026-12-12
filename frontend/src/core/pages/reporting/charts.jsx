@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { dayMonthFr } from '../../fields'
+import Table from '../../components/DataTable'
 
 // Graphiques du tableau de bord (guide de visualisation) : traits de 2 px,
 // grille fine, légende dès deux séries, étiquettes directes en bout de courbe,
@@ -124,12 +125,10 @@ export function LineChart({ title, days, series, unit = '' }) {
 
 function DataTable({ first, rows, series }) {
   return (
-    <div className="table-scroll">
-      <table className="compact">
-        <thead><tr><th>{first}</th>{series.map(s => <th key={s.key}>{s.label}</th>)}</tr></thead>
-        <tbody>{rows.map(d => <tr key={d.date}><td>{day(d.date)}</td>{series.map(s => <td key={s.key}>{d[s.key]}</td>)}</tr>)}</tbody>
-      </table>
-    </div>
+    <Table compact cards={false} wrap="table-scroll" rows={rows} rowKey={d => d.date} columns={[
+      { h: first, v: d => day(d.date) },
+      ...series.map(x => ({ h: x.label, key: x.key, v: d => d[x.key] })),
+    ]} />
   )
 }
 
