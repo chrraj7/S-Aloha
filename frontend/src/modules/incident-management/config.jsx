@@ -13,6 +13,9 @@ export const SlaBadge = ({ state }) => (state && state !== 'Sans SLA' ? <span cl
 /** Statuts qui exigent la résolution et son code. */
 const RESOLVED = ['Résolu', 'Clos']
 
+/** Mention d'échéance : texte simple tant qu'elle tient, mise en avant une fois dépassée. */
+const late = (due, text) => (new Date(due) < new Date() ? { text, tone: 'bad' } : text)
+
 export const incidentConfig = {
   title: 'Incidents',
   sub: 'Rétablir le service normal au plus vite et limiter l\'impact des interruptions (ITIL).',
@@ -90,9 +93,10 @@ export const incidentConfig = {
     <SlaBadge state={r.slaState} />
   </>,
   // SLM-13, INC-21 : échéances tirées du SLA en vigueur du service.
-  meta: r => [!r.firstResponseAt && r.responseDueAt && `Prise en charge attendue avant le ${dateTimeFr(r.responseDueAt)}`,
+  // Une échéance dépassée sort du gris de l'en-tête (ton `bad`).
+  meta: r => [!r.firstResponseAt && r.responseDueAt && late(r.responseDueAt, `Prise en charge attendue avant le ${dateTimeFr(r.responseDueAt)}`),
     r.firstResponseAt && `Pris en charge le ${dateTimeFr(r.firstResponseAt)}`,
-    !r.resolvedAt && r.resolutionDueAt && `Résolution attendue avant le ${dateTimeFr(r.resolutionDueAt)}`,
+    !r.resolvedAt && r.resolutionDueAt && late(r.resolutionDueAt, `Résolution attendue avant le ${dateTimeFr(r.resolutionDueAt)}`),
     r.resolvedAt && `Résolu le ${dateTimeFr(r.resolvedAt)}`,
     r.reopenCount > 0 && `Rouvert ${r.reopenCount} fois`,
     r.status === 'En attente' && r.onHoldSince && `En attente depuis le ${dateTimeFr(r.onHoldSince)} (horloge SLA suspendue)`,

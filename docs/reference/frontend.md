@@ -113,6 +113,11 @@ propre au processus :
 
 **Fiche cible** (chantier F15, étape 6), seule fiche de toutes les pratiques depuis le retrait
 de l'ancien formulaire d'édition :
+- en-tête : statut, badges de la pratique, « Créé par », puis les mentions de la pratique (`meta(record)`), sur toute
+  la largeur et séparées par un espace régulier ; une mention qui presse s'écrit `{ text, tone: 'bad' }` et sort du
+  gris en badge (échéance de prise en charge ou de résolution dépassée d'un incident, demande en retard) ;
+- onglet ouvert dans l'adresse : `?tab=historique` (nom de l'onglet sans accent ni espace, `tabSlug`) ; l'onglet par
+  défaut ne s'écrit pas, un nom inconnu y ramène ; un lien peut donc mener à l'historique ou aux liens d'une fiche ;
 - en-tête d'action : les étapes permises en **boutons nommés** (`stepLabel(de, vers)`, sinon le
   verbe du statut) ; chaque bouton ouvre une boîte qui ne demande que les champs de l'étape —
   ceux que le statut d'arrivée rend obligatoires (`requiredIn`) ou fait paraître (`when`), ou

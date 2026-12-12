@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { noteVisit } from '../navMemory'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../../api'
 import StatusBadge from './StatusBadge'
 import LinkedItems from './LinkedItems'
@@ -18,6 +18,9 @@ import Tabs, { useTabs } from './Tabs'
 import Loading from './Loading'
 
 /** SOC-15 : statuts de clôture des pratiques (avec ceux sans transition sortante). */
+/** Nom d'un onglet dans l'adresse : « Pièces jointes » → `pieces-jointes`. */
+export const tabSlug = label => label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
 const CLOSED = ['Clos', 'Close', 'Rejeté', 'Rejetée', 'Annulée', 'Réalisée', 'Abandonnée', 'Retiré']
 
 /**
@@ -49,7 +52,9 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
   const [r, setR] = useState(null)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
-  const [chosen, setCurrent] = useState(null)
+  // L'onglet ouvert vit dans l'adresse (`?tab=historique`, comme le reporting et la résilience) : un lien y mène, le retour d'une fiche liée le retrouve.
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('tab')
   const tabIds = useTabs()
   const [notice, setNotice] = useState(null)
   const [dialog, setDialog] = useState(null)
@@ -70,16 +75,17 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
       count(() => api.attachments.list(config.linkType, r.id), d => (d.enabled ? d.items.length : undefined)),
     ]).then(([links, comments, attachments]) => { if (live) setCounts({ links, comments, attachments }) })
     return () => { live = false }
-  }, [r?.id, version, chosen])
+  }, [r?.id, version, asked])
   // Une autre fiche (lien suivi depuis l'onglet Liens) s'ouvre sur son onglet par défaut.
-  useEffect(() => { setCurrent(null); setNotice(null); setDialog(null); load() }, [id])
+  useEffect(() => { setNotice(null); setDialog(null); load() }, [id])
   // NAV-06 : la fiche ouverte passe en tête des récents de l'espace Pilotage.
   useEffect(() => { if (r) noteVisit({ href: `${config.basePath}/${r.id}`, reference: r.reference, title: r.title }) }, [r?.id])
   if (error) return <Notice tone="error">{error}</Notice>
   if (!r) return <Loading page />
 
+  // Une mention de l'en-tête est un texte, ou `{ text, tone }` quand elle presse (échéance dépassée : `bad`).
   const meta = [perimeters.length > 1 && `Périmètre : ${perimeterName(perimeters, r.perimeterId)}`,
-    ...(config.meta?.(r) ?? [])].filter(Boolean)
+    ...(config.meta?.(r) ?? [])].filter(Boolean).map(m => (typeof m === 'string' ? { text: m } : m))
   // `tab` : objet, liste, ou fonction de l'enregistrement (onglets d'un projet selon ses composants).
   const practice = tab ? [].concat(typeof tab === 'function' ? tab(r) : tab) : []
   const tabs = [['infos', 'Informations'], ...practice.map((t, i) => ['practice-' + i, t.label]),
@@ -89,7 +95,14 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
   const tabCounts = { ...counts, ...Object.fromEntries(practice.map((t, i) => ['practice-' + i, t.count])) }
   // Le premier des onglets préférés que la fiche a (un projet sans tableau s'ouvre sur son backlog).
   const defaultTab = [].concat(config.defaultTab ?? []).map(l => practice.findIndex(t => t.label === l)).find(i => i >= 0)
-  const current = chosen ?? (defaultTab !== undefined ? 'practice-' + defaultTab : 'infos')
+  const first = defaultTab !== undefined ? 'practice-' + defaultTab : 'infos'
+  const current = tabs.find(([, l]) => tabSlug(l) === asked)?.[0] ?? first
+  // L'onglet par défaut ne s'écrit pas dans l'adresse ; les autres remplacent l'entrée d'historique en cours.
+  const setCurrent = (key) => setParams(prev => {
+    const next = new URLSearchParams(prev)
+    if (key === first) next.delete('tab'); else next.set('tab', tabSlug(tabs.find(([k]) => k === key)[1]))
+    return next
+  }, { replace: true })
   // SOC-15 : un enregistrement terminé se modifie par un gestionnaire ; un User peut seulement le rouvrir.
   const finished = !!graph && (CLOSED.includes(r.status) || (graph[r.status] ?? []).length === 0)
   const editable = !(config.managerOnly && !isManager) && !(finished && !isManager)
@@ -107,12 +120,16 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
     <>
       <p style={{ marginBottom: 8 }}><Link to={config.basePath}>← {config.title}</Link></p>
       <h1 className="page-title">{r.reference} — {r.title}</h1>
-      <p className="page-sub">
-        <StatusBadge statuses={config.statuses} status={r.status} />{' '}
-        {config.badges?.(r)}{' '}
+      {/* Les éléments de l'en-tête se suivent sur toute la largeur, séparés par un espace et non par un « · » qui
+          restait seul en fin de ligne ; ce qui presse (`tone`) sort du gris en badge. */}
+      <p className="page-sub record-sub">
+        <StatusBadge statuses={config.statuses} status={r.status} />
+        {config.badges?.(r)}
         {/* F15, constat 59 : chaque élément de l'en-tête reste d'un seul tenant (jamais coupé dans une date). */}
         <span className="meta-item">Créé par {r.createdByDisplayName} le {dateFr(r.createdAt)}</span>
-        {meta.map(m => <React.Fragment key={m}> · <span className="meta-item">{m}</span></React.Fragment>)}
+        {meta.map(m => (m.tone
+          ? <span key={m.text} className={'badge t-' + m.tone}>{m.text}</span>
+          : <span key={m.text} className="meta-item">{m.text}</span>))}
       </p>
       {config.headline?.(r)}
       <RecordActions config={config} record={r} graph={graph} onChanged={changed} dialog={dialog} setDialog={setDialog} />
@@ -121,7 +138,7 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
       {config.help && <details className="record-help"><summary>Règles de la pratique</summary><p>{config.help}</p></details>}
       {/* Fiche cible : ce qui presse sous l'en-tête, avant les onglets (constats 40, 49, 64). */}
       {urgent?.(r, load, ui)}
-      {!editable && finished && <p className="muted small">Enregistrement {r.status.toLowerCase()} : seul un gestionnaire le modifie.</p>}
+      {!editable && finished && <p className="muted small record-note">Enregistrement {r.status.toLowerCase()} : seul un gestionnaire le modifie.</p>}
 
       {/* Constat 90 : motif ARIA « Tabs » (panneaux reliés, flèches du clavier). */}
       <Tabs ids={tabIds} label="Onglets de la fiche" current={current} onSelect={setCurrent}
