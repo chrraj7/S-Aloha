@@ -6,6 +6,7 @@ import { calendarFr } from '../../../core/fields'
 import { serviceConfig } from '../config'
 import CmdbMapPanel from '../../service-configuration-management/map/CmdbMapPanel'
 import ServiceReconstruction from '../../service-configuration-management/components/ServiceReconstruction'
+import DataTable from '../../../core/components/DataTable'
 
 /** Accords de niveau de service rattachés au service. */
 function Agreements({ service }) {
@@ -14,13 +15,14 @@ function Agreements({ service }) {
       <h3 className="card-title">Accords de niveau de service ({service.agreements.length})</h3>
       {service.agreements.length === 0
         ? <p style={{ color: 'var(--muted)', fontSize: 13 }}>Aucun SLA pour ce service. <Link to="/agreements">Créer un SLA →</Link></p>
-        : <table><thead><tr><th>Référence</th><th>Intitulé</th><th>Client</th><th>Disponibilité</th><th>Revue</th><th>Statut</th></tr></thead>
-          <tbody>{service.agreements.map(a => (
-            <tr key={a.id}>
-              <td><Link to={'/agreements/' + a.id}><b>{a.reference}</b></Link></td><td>{a.title}</td>
-              <td>{a.customer || '—'}</td><td>{a.availabilityTarget != null ? a.availabilityTarget + ' %' : '—'}</td>
-              <td>{calendarFr(a.reviewDate)}</td><td>{a.status}</td>
-            </tr>))}</tbody></table>}
+        : <DataTable wrap={false} rows={service.agreements} columns={[
+          { h: 'Référence', cell: 'ref', v: a => <Link to={'/agreements/' + a.id}><b>{a.reference}</b></Link> },
+          { h: 'Intitulé', cell: 'title', v: a => a.title },
+          { h: 'Client', v: a => a.customer },
+          { h: 'Disponibilité', v: a => a.availabilityTarget != null ? a.availabilityTarget + ' %' : null },
+          { h: 'Revue', v: a => calendarFr(a.reviewDate) },
+          { h: 'Statut', cell: 'status', v: a => a.status },
+        ]} />}
     </div>
   )
 }

@@ -7,6 +7,7 @@ import useManagerOn from '../../../core/useManagerOn'
 import useRequestConfig from '../useRequestConfig'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
+import DataTable from '../../../core/components/DataTable'
 
 /**
  * REQ-12 : une demande qui révèle un besoin non standard se requalifie en changement (ou en
@@ -69,18 +70,13 @@ export function RequestTasks({ request, reload }) {
           : `${open} tâche(s) encore ouverte(s) : la demande ne peut pas encore être satisfaite.`}
       </p>
       {tasks.length > 0 && (
-        <div className="table-scroll">
-          <table className="compact">
-            <thead><tr><th>Tâche</th><th>Responsable</th><th>Statut</th></tr></thead>
-            <tbody>{tasks.map(t => (
-              <tr key={t.id}>
-                <td>{t.title}{!t.fromCatalog && <span className="muted small"> (ajoutée)</span>}</td>
-                <td>{t.ownerDisplayName ?? '—'}</td>
-                <td><select value={t.status} onChange={e => change(t, e.target.value)} disabled={!editable} aria-label={`Statut de « ${t.title} »`}>
-                  {TASK_STATUSES.map(s => <option key={s}>{s}</option>)}</select></td>
-              </tr>))}</tbody>
-          </table>
-        </div>)}
+        <DataTable compact rows={tasks} columns={[
+          { h: 'Tâche', v: t => <>{t.title}{!t.fromCatalog && <span className="muted small"> (ajoutée)</span>}</> },
+          { h: 'Responsable', v: t => t.ownerDisplayName },
+          { h: 'Statut', v: t => (
+            <select value={t.status} onChange={e => change(t, e.target.value)} disabled={!editable} aria-label={`Statut de « ${t.title} »`}>
+              {TASK_STATUSES.map(s => <option key={s}>{s}</option>)}</select>) },
+        ]} />)}
       {editable && <div className="toolbar" style={{ marginTop: 8 }}>
         <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Nouvelle tâche" aria-label="Nouvelle tâche" style={{ flex: 1 }} />
         <button className="btn ghost small" onClick={add} disabled={!title.trim()}>Ajouter</button>

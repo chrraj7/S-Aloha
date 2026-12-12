@@ -6,6 +6,7 @@ import { dateFr } from '../../fields'
 import Notice from '../../components/Notice'
 import { confirmAction } from '../../components/ConfirmDialog'
 import Loading from '../../components/Loading'
+import DataTable from '../../components/DataTable'
 
 /**
  * Fiche d'un périmètre (PER-01, PER-02, PER-12) : nom et description, enregistrements
@@ -80,19 +81,13 @@ export default function PerimeterDetail() {
           Un utilisateur ou un groupe AD, Manager (décisions de gestionnaire) ou User. Le rôle par périmètre prime sur le
           rôle AD ; l'administrateur a une portée globale et ne s'affecte pas.</p>
         {p.assignments.length > 0 && (
-          <table style={{ marginBottom: 12 }}>
-            <thead><tr><th>Utilisateur ou groupe</th><th>Rôle</th><th /></tr></thead>
-            <tbody>{p.assignments.map(a => (
-              <tr key={a.id}>
-                <td>{a.principalType === 'Group' ? '👥' : '👤'} {a.principalDisplayName} <span className="muted">({a.principalId})</span></td>
-                <td><span className={'badge ' + (a.role === 'Manager' ? 't-progress' : 't-new')}>{a.role}</span></td>
-                <td style={{ textAlign: 'right' }}>
-                  <button className="btn ghost small" title="Retirer l'affectation"
-                    onClick={() => act(api.perimeters.unassign(a.id), null)}>×</button>
-                </td>
-              </tr>))}
-            </tbody>
-          </table>
+          <DataTable wrap={false} style={{ marginBottom: 12 }} rows={p.assignments} columns={[
+            { h: 'Utilisateur ou groupe', v: a => <>{a.principalType === 'Group' ? '👥' : '👤'} {a.principalDisplayName} <span className="muted">({a.principalId})</span></> },
+            { h: 'Rôle', cell: 'status', v: a => <span className={'badge ' + (a.role === 'Manager' ? 't-progress' : 't-new')}>{a.role}</span> },
+            { h: 'Retirer', hidden: true, cell: 'actions', style: { textAlign: 'right' }, v: a => (
+              <button className="btn ghost small" title="Retirer l'affectation" aria-label={`Retirer l'affectation de ${a.principalDisplayName}`}
+                onClick={() => act(api.perimeters.unassign(a.id), null)}>×</button>) },
+          ]} />
         )}
         {!p.deletedAt && (
           <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flexWrap: 'wrap' }}>

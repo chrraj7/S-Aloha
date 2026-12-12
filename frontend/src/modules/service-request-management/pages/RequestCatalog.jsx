@@ -7,6 +7,7 @@ import ServiceSelect from '../../../core/components/ServiceSelect'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 import StatusBadge from '../../../core/components/StatusBadge'
+import DataTable from '../../../core/components/DataTable'
 
 const EMPTY = { name: '', description: '', serviceId: '', requiresApproval: true, targetHours: '', fulfillmentGroup: '', active: true, tasks: [] }
 
@@ -139,22 +140,16 @@ export default function RequestCatalog() {
         </div>
       )}
       {!items ? <Loading /> : (
-        <table>
-          <thead><tr><th>Objet demandé</th><th>Service</th><th>Approbation</th><th>Délai cible</th><th>Groupe d'exécution</th><th>Statut</th>{manager && <th />}</tr></thead>
-          <tbody>
-            {items.map(i => (
-              <tr key={i.id} style={i.active ? {} : { color: 'var(--muted)' }}>
-                <td><b>{i.name}</b>{i.description && <div className="muted small">{i.description}</div>}</td>
-                <td>{serviceName(i.serviceId)}</td>
-                <td>{i.requiresApproval ? 'Requise' : 'Pré-approuvé'}</td>
-                <td>{i.targetHours ? `${i.targetHours} h` : '—'}</td>
-                <td>{i.fulfillmentGroup || '—'}</td>
-                <td><StatusBadge status={i.active ? 'Proposé' : 'Désactivé'} /></td>
-                {manager && <td><button className="btn ghost small" onClick={() => setF({ ...EMPTY, ...i, serviceId: i.serviceId ?? '', targetHours: i.targetHours ?? '', fulfillmentGroup: i.fulfillmentGroup ?? '', tasks: i.tasks ?? [] })}>Modifier</button></td>}
-              </tr>))}
-            {items.length === 0 && <tr><td colSpan={7} className="muted">Aucun modèle : les demandes restent libres.</td></tr>}
-          </tbody>
-        </table>)}
+        <DataTable wrap={false} rows={items} rowStyle={i => (i.active ? {} : { color: 'var(--muted)' })}
+          empty="Aucun modèle : les demandes restent libres." columns={[
+            { h: 'Objet demandé', v: i => <><b>{i.name}</b>{i.description && <div className="muted small">{i.description}</div>}</> },
+            { h: 'Service', v: i => serviceName(i.serviceId) },
+            { h: 'Approbation', v: i => i.requiresApproval ? 'Requise' : 'Pré-approuvé' },
+            { h: 'Délai cible', v: i => i.targetHours ? `${i.targetHours} h` : null },
+            { h: 'Groupe d\'exécution', v: i => i.fulfillmentGroup },
+            { h: 'Statut', cell: 'status', v: i => <StatusBadge status={i.active ? 'Proposé' : 'Désactivé'} /> },
+            manager && { h: 'Actions', hidden: true, cell: 'actions', v: i => <button className="btn ghost small" onClick={() => setF({ ...EMPTY, ...i, serviceId: i.serviceId ?? '', targetHours: i.targetHours ?? '', fulfillmentGroup: i.fulfillmentGroup ?? '', tasks: i.tasks ?? [] })}>Modifier</button> },
+          ]} />)}
     </>
   )
 }
