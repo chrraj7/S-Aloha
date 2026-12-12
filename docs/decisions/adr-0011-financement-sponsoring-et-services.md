@@ -50,3 +50,11 @@ exclue. La stratégie communauté
 La stratégie communauté est devenue un document interne : le lien qui y menait dans le
 contexte ci-dessus est retiré. Les canaux et les contreparties retenus sont présentés
 publiquement dans [Soutenir S-Aloha](../soutenir.md). La décision est inchangée.
+
+## Addendum — 2026-12-12
+
+Le profil GitHub Sponsors du mainteneur est actif et `.github/FUNDING.yml` est publié.
+Le recours à **Open Collective** est écarté : **GitHub Sponsors** couvre déjà les dons
+ponctuels et récurrents des organisations avec génération automatique de justificatifs
+comptables, sans multiplier les plateformes ni les frais d'hébergement fiscal. La page
+[Soutenir S-Aloha](../soutenir.md) est mise à jour en conséquence.
