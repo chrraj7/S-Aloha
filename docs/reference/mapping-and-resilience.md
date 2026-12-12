@@ -1,162 +1,162 @@
-# 🕸️ Cartographie de la CMDB et résilience
+# 🕸️ CMDB mapping and resilience
 
-> <!-- site:hors -->Chantier F19, fait : les 21 règles le 2026-12-09, les captures le même jour, la mise en avant le 2026-12-10. <!-- /site:hors -->La CMDB se lit aujourd'hui comme un inventaire : des registres et des
-> fiches. La cartographie la **dessine** en trois tiers : le métier (les services) en haut, puis
-> les applications et leurs données, puis l'infrastructure et les composants techniques. Elle sert la **résilience** de
-> l'organisation : savoir ce qu'une panne touche, ce qui est critique et dans quel ordre
-> reconstruire un service, avec des preuves pour NIS 2. Tous les calculs sont déterministes,
-> sans modèle de langage. Préfixe des règles : **CAR**. Décision :
+> <!-- site:hors -->Work stream F19, done: the 21 rules on 2026-12-09, the screenshots the same day, the highlighting on 2026-12-10. <!-- /site:hors -->Until now the CMDB has read like an inventory: registers and
+> records. Mapping **draws** it in three tiers: the business (the services) at the top, then
+> the applications and their data, then the infrastructure and the technical components. It serves the organisation's
+> **resilience**: knowing what an outage affects, what is critical and in which order
+> to rebuild a service, with evidence for NIS 2. All the computations are deterministic,
+> without a language model. Rule prefix: **CAR**. Decision:
 > [ADR-0031](../decisions/adr-0031-mapping-and-resilience.md).
 
-<sub>[← Gestion de la configuration](practices/service-configuration-management.md) · [Gestion des niveaux de service](practices/service-level-management.md) · [Conformité NIS 2](practices/nis2-compliance.md)</sub>
+<sub>[← Service configuration management](practices/service-configuration-management.md) · [Service level management](practices/service-level-management.md) · [NIS 2 compliance](practices/nis2-compliance.md)</sub>
 
-## 1. Objectif
+## 1. Purpose
 
-Après un incident majeur ou une cyberattaque, trois questions comptent : quel service est
-touché, de quoi dépend-il, dans quel ordre le reconstruire. La CMDB contient déjà une partie des
-réponses, mais on ne les voit qu'une fiche à la fois. La cartographie les montre d'un coup et
-y ajoute ce qui manque pour la reprise : les données comme objets, les cibles de continuité des
-services et une fiche de reconstruction par composant.
+After a major incident or a cyberattack, three questions matter: which service is
+affected, what does it depend on, in which order should it be rebuilt. The CMDB already holds part of the
+answers, but they can only be seen one record at a time. Mapping shows them at once and
+adds what is missing for recovery: data as objects, the services' continuity
+targets and a rebuild sheet per component.
 
-Ce qui existe déjà, et qu'elle ne refait pas :
+What already exists, and that it does not redo:
 
-| Existant | Règle |
+| Existing | Rule |
 |---|---|
-| Modèle à trois couches : applications, infrastructure technique, matériel | [CFG § 3.1](practices/service-configuration-management.md#31-modèle-à-trois-couches) |
-| Relations orientées entre CI : *Dépend de*, *Héberge*, *Fait partie de*, *Se connecte à* | [CFG-02, CFG-03](practices/service-configuration-management.md#5-règles-de-gestion) |
-| Vue d'impact transitive, en amont et en aval, sens de propagation d'une panne | [CFG-04 à CFG-06](practices/service-configuration-management.md#5-règles-de-gestion) |
-| Services supportés par un CI, services touchés, impact d'un changement, notifications | [CFG-20 à CFG-22](practices/service-configuration-management.md#6-délais-calculs-et-alertes) |
-| Portefeuille applicatif : criticité, RTO et RPO, propriétaires métier et technique | [CFG-43](practices/service-configuration-management.md#5-règles-de-gestion) |
-| Catalogue des services : criticité, propriétaire, heures de service, SLA | [SLM-01](practices/service-level-management.md) |
-| Relations proposées par la découverte, puis par la CMDB assistée | [CFG-55, CFG-56](practices/service-configuration-management.md#5-règles-de-gestion), [CMDB assistée](assisted-cmdb.md) |
-| Preuve calculée de la découverte pour NIS 2 | [NIS-25](practices/nis2-compliance.md#5-règles-de-gestion) |
+| Three-layer model: applications, technical infrastructure, hardware | [CFG § 3.1](practices/service-configuration-management.md#31-modèle-à-trois-couches) |
+| Directed relations between CIs: *Depends on*, *Hosts*, *Part of*, *Connects to* | [CFG-02, CFG-03](practices/service-configuration-management.md#5-règles-de-gestion) |
+| Transitive impact view, upstream and downstream, direction in which an outage spreads | [CFG-04 to CFG-06](practices/service-configuration-management.md#5-règles-de-gestion) |
+| Services supported by a CI, services affected, impact of a change, notifications | [CFG-20 to CFG-22](practices/service-configuration-management.md#6-délais-calculs-et-alertes) |
+| Application portfolio: criticality, RTO and RPO, business and technical owners | [CFG-43](practices/service-configuration-management.md#5-règles-de-gestion) |
+| Service catalogue: criticality, owner, service hours, SLA | [SLM-01](practices/service-level-management.md) |
+| Relations proposed by discovery, then by the assisted CMDB | [CFG-55, CFG-56](practices/service-configuration-management.md#5-règles-de-gestion), [assisted CMDB](assisted-cmdb.md) |
+| Computed discovery evidence for NIS 2 | [NIS-25](practices/nis2-compliance.md#5-règles-de-gestion) |
 
-## 2. Modèle
+## 2. Model
 
-Trois tiers, de haut en bas, ceux de la proposition du chantier (décision du mainteneur du
-2026-12-09). Les flèches suivent le sens des relations (source → cible) ; la propagation d'une
-panne suit CFG-05, complétée par CAR-03.
+Three tiers, from top to bottom, those of the work stream's proposal (maintainer's decision of
+2026-12-09). The arrows follow the direction of the relations (source → target); the spread of an
+outage follows CFG-05, completed by CAR-03.
 
 ```mermaid
 flowchart TD
-    subgraph T2 ["Tier 2 — Métier"]
-        SVC["Service du catalogue<br/>criticité, RTO et RPO cibles"]
+    subgraph T2 ["Tier 2 — Business"]
+        SVC["Catalogue service<br/>criticality, target RTO and RPO"]
     end
-    subgraph T1 ["Tier 1 — Applications et données"]
-        APP["Application<br/>criticité, RTO, RPO"]
-        DATA["Données<br/>RTO, RPO, RGPD"]
+    subgraph T1 ["Tier 1 — Applications and data"]
+        APP["Application<br/>criticality, RTO, RPO"]
+        DATA["Data<br/>RTO, RPO, GDPR"]
     end
-    subgraph T0 ["Tier 0 — Infrastructure et composants techniques"]
-        SRV["Serveurs, VM, conteneurs"]
-        DB["Bases de données, logiciels"]
-        HW["Réseau, stockage, postes"]
+    subgraph T0 ["Tier 0 — Infrastructure and technical components"]
+        SRV["Servers, VMs, containers"]
+        DB["Databases, software"]
+        HW["Network, storage, workstations"]
     end
 
-    APP -->|"Supporte"| SVC
-    APP -->|"Possède, Lit, Écrit"| DATA
-    SRV -->|"Héberge"| APP
-    DATA -->|"Dépend de"| DB
-    SRV -->|"Se connecte à"| HW
+    APP -->|"Supports"| SVC
+    APP -->|"Owns, Reads, Writes"| DATA
+    SRV -->|"Hosts"| APP
+    DATA -->|"Depends on"| DB
+    SRV -->|"Connects to"| HW
 ```
 
-Les tiers ne remplacent pas le modèle à trois couches de la CMDB
-([CFG § 3.1](practices/service-configuration-management.md#31-modèle-à-trois-couches)), qui reste
-tel quel : le Tier 1 en reprend la couche des applications, le Tier 0 réunit ses couches
-« Infrastructure technique » et « Matériel ».
+The tiers do not replace the CMDB's three-layer model
+([CFG § 3.1](practices/service-configuration-management.md#31-modèle-à-trois-couches)), which stays
+as it is: Tier 1 takes up its applications layer, Tier 0 brings together its
+“Technical infrastructure” and “Hardware” layers.
 
-Chaque CI de la carte d'un service peut porter une **fiche de reconstruction** (CAR-15) : durée,
-site de secours, procédure, automatisation, confiance, tests de restauration. De ces fiches et
-des relations se calculent l'ordre de reconstruction (CAR-16) et la durée estimée d'un service
-(CAR-18). Toute dépendance est **nécessaire** : la redondance (un groupe qui tient tant que *k*
-de ses *n* membres tiennent) n'est pas modélisée dans ce chantier (ADR-0031).
+Each CI of a service's map can carry a **rebuild sheet** (CAR-15): duration,
+recovery site, procedure, automation, confidence, restore tests. From these sheets and
+the relations, the rebuild order (CAR-16) and the estimated duration of a service
+(CAR-18) are computed. Every dependency is **required**: redundancy (a group that holds as long as *k*
+of its *n* members hold) is not modelled in this work stream (ADR-0031).
 
-La carte du service Messagerie des données de démonstration, la panne de sa baie de stockage simulée, avec les écarts de
-continuité au-dessus ; son plan de reconstruction ; les composants critiques.
+The map of the Email service from the demo data, with the failure of its storage array simulated and the continuity
+gaps above; its rebuild plan; the critical components.
 
-![Carte d'un service en trois tiers, panne simulée](../screenshots/31-cartographie-service.png)
+![Map of a service in three tiers, simulated outage](../screenshots/31-cartographie-service.png)
 
-![Plan de reconstruction d'un service, en vagues, avec la durée estimée](../screenshots/32-plan-de-reconstruction.png)
+![Rebuild plan of a service, in waves, with the estimated duration](../screenshots/32-plan-de-reconstruction.png)
 
-![Configuration › Résilience : composants critiques](../screenshots/33-resilience.png)
+![Configuration › Resilience: critical components](../screenshots/33-resilience.png)
 
-## 3. Règles
+## 3. Rules
 
-### 3.1. Modèle et carte
+### 3.1. Model and map
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| CAR-01 | **Tiers** : la carte range ses nœuds en trois tiers, de haut en bas : **Tier 2 — Métier** (les services du catalogue, SLM-01) ; **Tier 1 — Applications et données** (types Application et Données) ; **Tier 0 — Infrastructure et composants techniques** (tous les autres types : Serveur, Base de données, Réseau, Stockage, Poste de travail, Logiciel, Autre). Le tier se déduit du type ; il ne se saisit pas | ✅ (2026-12-09 : chaque nœud des cartes porte son tier, `tier` 2, 1 ou 0) | 3 |
-| CAR-02 | **Type « Données »** : un jeu de données (base client, entrepôt de données, stockage documentaire), distinct du type « Base de données », qui désigne le moteur. Comme une application, il porte un RTO, un RPO (heures, positifs) et la sensibilité RGPD ([CFG § 3.3](practices/service-configuration-management.md#33-portefeuille-applicatif-citype--application)) ; propriétaire obligatoire En service ([CFG-11](practices/service-configuration-management.md#5-règles-de-gestion)) | ✅ (2026-12-09) | 3 |
-| CAR-03 | **Relations des données** : *Possède*, *Lit* et *Écrit*, d'un CI Application vers un CI Données (400 pour un autre type de source ou de cible) ; un CI Données a au plus une application propriétaire (*Possède* ; 409 au second) ; CFG-03 s'applique. Propagation ([CFG-05](practices/service-configuration-management.md#5-règles-de-gestion)) : la perte des données touche l'application qui les possède, les lit ou les écrit | ✅ (2026-12-09 ; aussi pour les relations proposées par la CMDB assistée) | 3 |
-| CAR-04 | **Continuité d'un service** : un service porte un **RTO cible** et un **RPO cible** (heures, positifs, facultatifs), tenus par les gestionnaires comme le reste du catalogue ([SLM-01](practices/service-level-management.md)) ; la fiche du service les affiche avec l'état de cohérence (CAR-13) | ✅ (2026-12-09 ; l'état de cohérence vient avec CAR-13, étape 3) | 3 |
-| CAR-05 | **Carte d'un service** : le service, les CI qui le supportent ([CFG-21](practices/service-configuration-management.md#6-délais-calculs-et-alertes)), puis, de proche en proche, tout ce dont ils dépendent au sens de CFG-05 (l'amont de CFG-04) ; chaque CI une fois ([CFG-06](practices/service-configuration-management.md#5-règles-de-gestion)), avec les relations entre ces nœuds ; CI retirés exclus. Au plus 500 nœuds : au-delà, la carte est tronquée et le dit, avec le nombre de nœuds omis | ✅ (2026-12-09 : `GET /api/services/{id}/map`, onglet « Cartographie » du service) | 3 |
-| CAR-06 | **Carte d'un CI** : centrée sur le CI, son amont et son aval (CFG-04) jusqu'à une profondeur choisie (1 à 5, 2 par défaut), et les services touchés (CFG-21) ; même borne que CAR-05 | ✅ (2026-12-09 : `GET /api/configuration-items/{id}/map`, « Voir sur la carte ») | 3 |
-| CAR-07 | **Carte de la CMDB** : les CI non retirés des périmètres de l'utilisateur et leurs relations, filtrés par périmètre, environnement, tier, type, criticité ou service. Au-delà de 500 nœuds, la page demande un filtre au lieu de dessiner | ✅ (2026-12-09 : `GET /api/configuration-items/map`, Configuration › Cartographie) | 3 |
-| CAR-08 | **Périmètres** : un nœud d'un périmètre que l'utilisateur ne voit pas figure comme « CI d'un autre périmètre », sans référence, titre ni lien ([PER-08](perimeters.md)) ; la carte se poursuit au-delà de lui, et il compte dans les calculs (CAR-09, CAR-13, CAR-14, CAR-16, CAR-18). Les services, référentiel partagé, sont visibles de tous ([PER-05](perimeters.md)) | ✅ (2026-12-09) | 3 |
-| CAR-09 | **Service dégradé, de proche en proche** : [CFG-18](practices/service-configuration-management.md#5-règles-de-gestion) s'étend à la carte du service. Un service En service est dégradé dès qu'un CI de sa carte (CAR-05) est Hors service, et non plus seulement un CI qui lui est relié directement ; la fiche du service nomme le CI et le chemin qui le relie au service | ✅ (2026-12-09) | 3 |
-| CAR-10 | **Dessin** : par React Flow (`@xyflow/react`, [ADR-0031](../decisions/adr-0031-mapping-and-resilience.md)), sur des pages chargées à part (le reste de l'interface ne charge pas la bibliothèque). Les trois tiers de CAR-01, en bandes horizontales ; un nœud montre le type, la référence, le titre, le statut et la criticité ; une arête montre la relation, avec une flèche dans le sens de la propagation d'une panne. Positions calculées par couche ; déplacer un nœud ne s'enregistre pas. Zoom, déplacement, mini-carte, recherche d'un nœud, filtres ; un clic ouvre la fiche. Couleurs tirées des jetons du thème, clair et sombre ([ADR-0005](../decisions/adr-0005-token-based-visual-language-in-native-css.md)) | ✅ (2026-12-09 ; dans un tier, ce dont un nœud du même tier dépend se place sur une ligne en dessous de lui ; une arête qui saute une ligne passe en équerre à droite de la colonne) | 3 |
-| CAR-11 | **Vue en tableau** : chaque carte a sa vue en tableau, au même contenu (tier, CI, relation, CI relié, distance), lisible au clavier et au lecteur d'écran, exportable en CSV | ✅ (2026-12-09) | 3 |
+| CAR-01 | **Tiers**: the map sorts its nodes into three tiers, from top to bottom: **Tier 2 — Business** (the catalogue services, SLM-01); **Tier 1 — Applications and data** (Application and Data types); **Tier 0 — Infrastructure and technical components** (every other type: Server, Database, Network, Storage, Workstation, Software, Other). The tier is deduced from the type; it is not entered | ✅ (2026-12-09: each node of the maps carries its tier, `tier` 2, 1 or 0) | 3 |
+| CAR-02 | **“Data” type**: a data set (customer base, data warehouse, document store), distinct from the “Database” type, which designates the engine. Like an application, it carries an RTO, an RPO (hours, positive) and GDPR sensitivity ([CFG § 3.3](practices/service-configuration-management.md#33-portefeuille-applicatif-citype--application)); owner mandatory In service ([CFG-11](practices/service-configuration-management.md#5-règles-de-gestion)) | ✅ (2026-12-09) | 3 |
+| CAR-03 | **Data relations**: *Owns*, *Reads* and *Writes*, from an Application CI to a Data CI (400 for another source or target type); a Data CI has at most one owning application (*Owns*; 409 for the second); CFG-03 applies. Spread ([CFG-05](practices/service-configuration-management.md#5-règles-de-gestion)): the loss of the data affects the application that owns, reads or writes it | ✅ (2026-12-09; also for the relations proposed by the assisted CMDB) | 3 |
+| CAR-04 | **Continuity of a service**: a service carries a **target RTO** and a **target RPO** (hours, positive, optional), kept by the managers like the rest of the catalogue ([SLM-01](practices/service-level-management.md)); the service record shows them with the consistency state (CAR-13) | ✅ (2026-12-09; the consistency state comes with CAR-13, step 3) | 3 |
+| CAR-05 | **Map of a service**: the service, the CIs that support it ([CFG-21](practices/service-configuration-management.md#6-délais-calculs-et-alertes)), then, step by step, everything they depend on within the meaning of CFG-05 (the upstream of CFG-04); each CI once ([CFG-06](practices/service-configuration-management.md#5-règles-de-gestion)), with the relations between these nodes; retired CIs excluded. At most 500 nodes: beyond, the map is truncated and says so, with the number of nodes left out | ✅ (2026-12-09: `GET /api/services/{id}/map`, the service's “Mapping” tab) | 3 |
+| CAR-06 | **Map of a CI**: centred on the CI, its upstream and its downstream (CFG-04) down to a chosen depth (1 to 5, 2 by default), and the services affected (CFG-21); same bound as CAR-05 | ✅ (2026-12-09: `GET /api/configuration-items/{id}/map`, “Show on the map”) | 3 |
+| CAR-07 | **Map of the CMDB**: the non-retired CIs of the user's perimeters and their relations, filtered by perimeter, environment, tier, type, criticality or service. Beyond 500 nodes, the page asks for a filter instead of drawing | ✅ (2026-12-09: `GET /api/configuration-items/map`, Configuration › Mapping) | 3 |
+| CAR-08 | **Perimeters**: a node of a perimeter the user does not see appears as “CI of another perimeter”, without reference, title or link ([PER-08](perimeters.md)); the map continues beyond it, and it counts in the computations (CAR-09, CAR-13, CAR-14, CAR-16, CAR-18). The services, a shared catalogue, are visible to everyone ([PER-05](perimeters.md)) | ✅ (2026-12-09) | 3 |
+| CAR-09 | **Degraded service, step by step**: [CFG-18](practices/service-configuration-management.md#5-règles-de-gestion) extends to the service's map. An In service service is degraded as soon as a CI of its map (CAR-05) is Out of service, and no longer only a CI linked to it directly; the service record names the CI and the path that links it to the service | ✅ (2026-12-09) | 3 |
+| CAR-10 | **Drawing**: by React Flow (`@xyflow/react`, [ADR-0031](../decisions/adr-0031-mapping-and-resilience.md)), on pages loaded separately (the rest of the interface does not load the library). The three tiers of CAR-01, in horizontal bands; a node shows the type, the reference, the title, the status and the criticality; an edge shows the relation, with an arrow in the direction an outage spreads. Positions computed per layer; moving a node is not saved. Zoom, pan, minimap, search for a node, filters; a click opens the record. Colours taken from the theme's tokens, light and dark ([ADR-0005](../decisions/adr-0005-token-based-visual-language-in-native-css.md)) | ✅ (2026-12-09; within a tier, what a node of the same tier depends on is placed on a row below it; an edge that skips a row goes round at a right angle to the right of the column) | 3 |
+| CAR-11 | **Table view**: each map has its table view, with the same content (tier, CI, relation, related CI, distance), usable with the keyboard and a screen reader, exportable as CSV | ✅ (2026-12-09) | 3 |
 
-### 3.2. Résilience
+### 3.2. Resilience
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| CAR-12 | **Simulation « si ce composant tombe »** : choisir un nœud surligne ce qu'il touche (l'aval de CFG-04) et les services touchés, sans rien modifier ni notifier | ✅ (2026-12-09 : sur la carte affichée ; le choix se fait aussi au clavier, par une liste) | 3 |
-| CAR-13 | **Cohérence de la continuité**, signalée sur la carte et la fiche du service, sans blocage : une application ou des données de sa carte dont le RTO dépasse le RTO cible du service ; des données dont le RPO dépasse son RPO cible ; une application ou des données sans RTO, dans la carte d'un service qui a un RTO cible ; une durée estimée de reconstruction (CAR-18) supérieure au RTO cible | ✅ (2026-12-09 : dans la carte du service et Configuration › Résilience ; `GET /api/services/continuity`) | 3 |
-| CAR-14 | **Composants critiques** : un CI est critique s'il touche (l'aval de CFG-04) au moins un service de criticité Élevée ou une application Vitale. La liste les classe par nombre de services touchés, criticité la plus haute et RTO cible le plus court, et dit si leur fiche de reconstruction est complète (CAR-15). Dans les périmètres de l'utilisateur | ✅ (2026-12-09) | 3 |
+| CAR-12 | **“What if this component fails” simulation**: choosing a node highlights what it affects (the downstream of CFG-04) and the services affected, without modifying or notifying anything | ✅ (2026-12-09: on the displayed map; the choice can also be made with the keyboard, through a list) | 3 |
+| CAR-13 | **Continuity consistency**, flagged on the map and the service record, without blocking: an application or data of its map whose RTO exceeds the service's target RTO; data whose RPO exceeds its target RPO; an application or data without an RTO, in the map of a service that has a target RTO; an estimated rebuild duration (CAR-18) above the target RTO | ✅ (2026-12-09: in the service's map and Configuration › Resilience; `GET /api/services/continuity`) | 3 |
+| CAR-14 | **Critical components**: a CI is critical if it affects (the downstream of CFG-04) at least one service of High criticality or a Vital application. The list ranks them by number of services affected, highest criticality and shortest target RTO, and says whether their rebuild sheet is complete (CAR-15). In the user's perimeters | ✅ (2026-12-09) | 3 |
 
-### 3.3. Reconstruction
+### 3.3. Rebuild
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| CAR-15 | **Fiche de reconstruction** d'un CI (onglet « Reconstruction ») : durée de reconstruction (heures, une décimale, positive), site de secours (texte 150), procédure (lien vers un article de connaissance, [KB](practices/knowledge-management.md)), automatisation (Aucune, Partielle, Complète) et son outil (texte 100), niveau de confiance (Faible, Moyen, Élevé). Modifiable par qui modifie le CI ; **complète** quand la durée, la procédure et un test de restauration réussi depuis moins de 12 mois (CAR-17) sont là | ✅ (2026-12-09 ; la procédure se désigne par la référence de l'article ; une procédure d'un autre périmètre déjà retenue est gardée) | 3 |
-| CAR-16 | **Ordre de reconstruction** d'un service : les CI de sa carte (CAR-05) rangés en **vagues**. Un CI vient après tout ce dont il dépend (CFG-05) ; la vague 1 n'a pas de prérequis. Un cycle de dépendances est signalé, avec les CI en cause, et l'ordre n'est pas donné. Imprimable et exportable en CSV (vague, CI, durée, procédure, site de secours) | ✅ (2026-12-09 ; onglet « Reconstruction » du service) | 3 |
-| CAR-17 | **Tests de restauration** : le propriétaire du CI ou un Manager enregistre un test (date, résultat Réussi ou Échoué, commentaire), comme une vérification ([CFG-15](practices/service-configuration-management.md#5-règles-de-gestion)) ; le dernier test s'affiche sur la fiche de reconstruction. Un CI de la carte d'un service, sans test réussi depuis **12 mois**, remonte en relance à son propriétaire (Mon travail) et aux gestionnaires du périmètre (Relances) | ✅ (2026-12-09 ; relances : Mon travail, Relances, Configuration › Résilience ; `GET /api/configuration-items/restoration-due`) | 3 |
-| CAR-18 | **Durée estimée de reconstruction** d'un service : la plus longue chaîne de durées de l'ordre de reconstruction (CAR-16), les CI d'une même vague étant reconstruits en parallèle (chemin critique) ; la carte montre ce chemin. Un CI sans durée rend l'estimation **incomplète** : la fiche nomme ceux qui manquent, jamais une durée nulle | ✅ (2026-12-09) | 3 |
+| CAR-15 | **Rebuild sheet** of a CI (“Rebuild” tab): rebuild duration (hours, one decimal, positive), recovery site (text 150), procedure (link to a knowledge article, [KB](practices/knowledge-management.md)), automation (None, Partial, Full) and its tool (text 100), confidence level (Low, Medium, High). Editable by whoever edits the CI; **complete** when the duration, the procedure and a successful restore test less than 12 months old (CAR-17) are there | ✅ (2026-12-09; the procedure is designated by the article's reference; a procedure of another perimeter already chosen is kept) | 3 |
+| CAR-16 | **Rebuild order** of a service: the CIs of its map (CAR-05) sorted into **waves**. A CI comes after everything it depends on (CFG-05); wave 1 has no prerequisite. A dependency cycle is flagged, with the CIs involved, and the order is not given. Printable and exportable as CSV (wave, CI, duration, procedure, recovery site) | ✅ (2026-12-09; the service's “Rebuild” tab) | 3 |
+| CAR-17 | **Restore tests**: the CI's owner or a Manager records a test (date, Successful or Failed result, comment), like a verification ([CFG-15](practices/service-configuration-management.md#5-règles-de-gestion)); the last test is shown on the rebuild sheet. A CI of a service's map without a successful test for **12 months** is chased with its owner (My work) and the perimeter's managers (Follow-ups) | ✅ (2026-12-09; chasers: My work, Follow-ups, Configuration › Resilience; `GET /api/configuration-items/restoration-due`) | 3 |
+| CAR-18 | **Estimated rebuild duration** of a service: the longest chain of durations in the rebuild order (CAR-16), the CIs of one wave being rebuilt in parallel (critical path); the map shows this path. A CI without a duration makes the estimate **incomplete**: the record names the missing ones, never a zero duration | ✅ (2026-12-09) | 3 |
 
-### 3.4. NIS 2 et pilotage
+### 3.4. NIS 2 and steering
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| CAR-19 | **Preuve calculée de la résilience** (comme [NIS-25](practices/nis2-compliance.md#5-règles-de-gestion)) : sur une exigence des thématiques « Cartographie des systèmes d'information », « Continuité et reprise d'activité » ou « Exercices, tests et entraînements », « Joindre l'état de la résilience » ajoute à la réponse une preuve **figée à sa date**, calculée dans le périmètre de l'évaluation : services En service cartographiés (au moins un CI) ; services avec RTO et RPO cibles, et ceux dont la durée estimée tient le RTO ; composants critiques à fiche de reconstruction complète ; tests de restauration de moins de 12 mois, échoués, jamais faits ; incohérences (CAR-13). Une par réponse, à côté de celle de la découverte ; tant que l'évaluation n'est pas validée ; exigence d'une autre thématique : 400 | ✅ (2026-12-09 : type de preuve `resilience` ; services du périmètre de l'évaluation ou supportés par l'un de ses CI) | 3 |
-| CAR-20 | **Indicateurs** (reporting de la configuration, gestionnaires, périmètres gérés) : part des services En service cartographiés, part avec RTO et RPO cibles, composants critiques à fiche complète, tests de restauration à jour, services dont la durée estimée dépasse le RTO cible | ✅ (2026-12-09 : section « Résilience » de l'onglet Configuration et inventaire, et son export) | 3 |
-| CAR-21 | **Serveur MCP** : un outil `service_map`, en lecture seule, donne la carte d'un service ou d'un CI et l'ordre de reconstruction d'un service, dans les périmètres du jeton ([serveur MCP](mcp-server.md)) | ✅ (2026-12-09 ; « Mon travail » du serveur MCP porte aussi les tests de restauration à refaire) | 3 |
+| CAR-19 | **Computed resilience evidence** (like [NIS-25](practices/nis2-compliance.md#5-règles-de-gestion)): on a requirement of the themes “Cartographie des systèmes d'information” (information systems mapping), “Continuité et reprise d'activité” (business continuity and recovery) or “Exercices, tests et entraînements” (exercises, tests and drills), “Attach the resilience state” adds to the answer a piece of evidence **frozen at its date**, computed within the assessment's perimeter: In service services mapped (at least one CI); services with target RTO and RPO, and those whose estimated duration meets the RTO; critical components with a complete rebuild sheet; restore tests less than 12 months old, failed, never done; inconsistencies (CAR-13). One per answer, next to the discovery one; as long as the assessment is not validated; requirement of another theme: 400 | ✅ (2026-12-09: evidence type `resilience`; services of the assessment's perimeter or supported by one of its CIs) | 3 |
+| CAR-20 | **Indicators** (configuration reporting, managers, managed perimeters): share of In service services mapped, share with target RTO and RPO, critical components with a complete sheet, restore tests up to date, services whose estimated duration exceeds the target RTO | ✅ (2026-12-09: “Resilience” section of the Configuration and inventory tab, and its export) | 3 |
+| CAR-21 | **MCP server**: a read-only `service_map` tool gives the map of a service or a CI and the rebuild order of a service, within the token's perimeters ([MCP server](mcp-server.md)) | ✅ (2026-12-09; the MCP server's “My work” also carries the restore tests to redo) | 3 |
 
 ## 4. Interface
 
-| Endroit | Contenu | Statut |
+| Place | Content | Status |
 |---|---|---|
-| Pratiques › Configuration › Cartographie (`/configuration/map`) | Carte de la CMDB en trois tiers (CAR-07) et ses filtres ; carte d'un CI (`?ci=`, CAR-06) ; recherche d'un élément ; bascule carte et tableau, export CSV (CAR-11) | ✅ |
-| Pratiques › Configuration › Résilience (`/configuration/resilience`) | Composants critiques (CAR-14), tests de restauration à refaire (CAR-17), continuité des services : durée estimée et écarts (CAR-13, CAR-18) | ✅ |
-| Fiche d'un service | RTO et RPO cibles, dégradation et chemin (CAR-04, CAR-09) ; onglet « Cartographie » : carte, écarts de continuité (CAR-13), simulation d'une panne (CAR-12) ; onglet « Reconstruction » : vagues, durée estimée et chemin critique, export CSV, impression (CAR-16, CAR-18) | ✅ |
-| Fiche d'un CI | « Voir sur la carte » dans l'onglet « Relations et impact » (CAR-06) ; onglet « Reconstruction » : fiche et tests (CAR-15, CAR-17) ; type Données et ses relations (CAR-02, CAR-03) | ✅ |
-| Reporting › Configuration et inventaire | Section « Résilience » (gestionnaires) : services cartographiés, avec RTO et RPO cibles, dont la reconstruction dépasse le RTO ; composants critiques à fiche complète ; tests de restauration à jour (CAR-20) | ✅ |
-| Console | Tests de restauration à refaire : Mon travail (propriétaire), Relances (gestionnaires) (CAR-17) | ✅ |
-| Évaluation NIS 2 | « Joindre l'état de la résilience » sur les exigences visées (CAR-19) | ✅ |
+| Practices › Configuration › Mapping (`/configuration/map`) | Map of the CMDB in three tiers (CAR-07) and its filters; map of a CI (`?ci=`, CAR-06); search for an item; switch between map and table, CSV export (CAR-11) | ✅ |
+| Practices › Configuration › Resilience (`/configuration/resilience`) | Critical components (CAR-14), restore tests to redo (CAR-17), continuity of the services: estimated duration and gaps (CAR-13, CAR-18) | ✅ |
+| Service record | Target RTO and RPO, degradation and path (CAR-04, CAR-09); “Mapping” tab: map, continuity gaps (CAR-13), outage simulation (CAR-12); “Rebuild” tab: waves, estimated duration and critical path, CSV export, printing (CAR-16, CAR-18) | ✅ |
+| CI record | “Show on the map” in the “Relations and impact” tab (CAR-06); “Rebuild” tab: sheet and tests (CAR-15, CAR-17); Data type and its relations (CAR-02, CAR-03) | ✅ |
+| Reporting › Configuration and inventory | “Resilience” section (managers): services mapped, with target RTO and RPO, whose rebuild exceeds the RTO; critical components with a complete sheet; restore tests up to date (CAR-20) | ✅ |
+| Console | Restore tests to redo: My work (owner), Follow-ups (managers) (CAR-17) | ✅ |
+| NIS 2 assessment | “Attach the resilience state” on the targeted requirements (CAR-19) | ✅ |
 
 ## 5. API
 
-| Route | Policy | Rôle |
+| Route | Policy | Role |
 |---|---|---|
-| `GET /api/services/{id}/map` | User, service visible | Carte d'un service (CAR-05, CAR-08), cohérence (CAR-13) |
-| `GET /api/configuration-items/{id}/map?depth=` | User, CI visible | Carte d'un CI (CAR-06) |
-| `GET /api/configuration-items/map?perimeter=&environment=&tier=&type=&criticality=&service=` | User | Carte de la CMDB (CAR-07) ; au-delà de 500 nœuds, le nombre seul |
-| `GET /api/services/{id}/reconstruction` | User, service visible | Vagues, durée estimée, chemin critique, CI sans durée, cycle éventuel (CAR-16, CAR-18) ; `?format=csv` |
-| `GET`, `PUT /api/configuration-items/{id}/reconstruction` | User ; écriture : droit de modifier le CI | Fiche de reconstruction (CAR-15) |
-| `POST /api/configuration-items/{id}/restoration-tests` | Propriétaire du CI ou Manager | Test de restauration (CAR-17) |
-| `GET /api/configuration-items/critical` | User | Composants critiques (CAR-14) |
-| `GET /api/configuration-items/restoration-due` | User | CI de mes périmètres sur la carte d'un service En service, sans test de restauration réussi depuis 12 mois (CAR-17) |
-| `GET /api/services/continuity` | User | Services En service : RTO et RPO cibles, durée estimée, écarts de continuité, ceux qui en ont d'abord (CAR-13, CAR-18) |
-| `POST /api/assessments/{id}/responses/{requirementId}/resilience-evidence` | User | Preuve calculée de la résilience (CAR-19) ; 400 hors des thématiques visées ou si l'évaluation est validée |
+| `GET /api/services/{id}/map` | User, service visible | Map of a service (CAR-05, CAR-08), consistency (CAR-13) |
+| `GET /api/configuration-items/{id}/map?depth=` | User, CI visible | Map of a CI (CAR-06) |
+| `GET /api/configuration-items/map?perimeter=&environment=&tier=&type=&criticality=&service=` | User | Map of the CMDB (CAR-07); beyond 500 nodes, the number only |
+| `GET /api/services/{id}/reconstruction` | User, service visible | Waves, estimated duration, critical path, CIs without a duration, possible cycle (CAR-16, CAR-18); `?format=csv` |
+| `GET`, `PUT /api/configuration-items/{id}/reconstruction` | User; write: right to edit the CI | Rebuild sheet (CAR-15) |
+| `POST /api/configuration-items/{id}/restoration-tests` | CI owner or Manager | Restore test (CAR-17) |
+| `GET /api/configuration-items/critical` | User | Critical components (CAR-14) |
+| `GET /api/configuration-items/restoration-due` | User | CIs of my perimeters on the map of an In service service, without a successful restore test for 12 months (CAR-17) |
+| `GET /api/services/continuity` | User | In service services: target RTO and RPO, estimated duration, continuity gaps, those with gaps first (CAR-13, CAR-18) |
+| `POST /api/assessments/{id}/responses/{requirementId}/resilience-evidence` | User | Computed resilience evidence (CAR-19); 400 outside the targeted themes or if the assessment is validated |
 
-## 6. Scénarios d'acceptation
+## 6. Acceptance scenarios
 
-- **CAR-03** — *Étant donné* une application « Portail Sinistre » qui *lit* les données « Base Sinistre », *quand* « Base Sinistre » passe Hors service, *alors* la vue d'impact de « Base Sinistre » cite « Portail Sinistre » en aval ; *quand* une seconde application déclare *posséder* « Base Sinistre », *alors* 409.
-- **CAR-05** — *Étant donné* le service « Gestion des sinistres » supporté par « Portail Sinistre », hébergé sur une VM elle-même hébergée sur un serveur physique, *quand* on ouvre sa carte, *alors* le service figure au Tier 2, l'application au Tier 1, la VM et le serveur physique au Tier 0.
-- **CAR-08** — *Étant donné* une VM du périmètre Usine sous une application du Siège, *quand* un utilisateur du seul Siège ouvre la carte du service, *alors* la VM figure comme « CI d'un autre périmètre », sans nom ni lien, et le serveur physique du Siège qui l'héberge figure en dessous.
-- **CAR-09** — *Étant donné* un service relié à une application qui dépend d'une base Hors service, *quand* on ouvre la fiche du service, *alors* il est signalé dégradé, avec la base et le chemin application → base.
-- **CAR-13** — *Étant donné* un service au RTO cible de 4 heures, dont une application a un RTO de 8 heures, *quand* on ouvre sa fiche, *alors* l'incohérence est signalée et rien n'est bloqué.
-- **CAR-16** — *Étant donné* un serveur physique (2 h), une VM (1 h) qu'il héberge et une application (3 h) que la VM héberge, *quand* on demande l'ordre de reconstruction du service, *alors* trois vagues dans cet ordre et une durée estimée de 6 heures (CAR-18) ; *quand* une relation crée un cycle, *alors* le cycle est signalé et aucun ordre n'est donné.
-- **CAR-18** — *Étant donné* la même carte sans durée pour la VM, *quand* on ouvre l'onglet Reconstruction, *alors* l'estimation est dite incomplète et nomme la VM.
-- **CAR-17** — *Étant donné* un CI de la carte d'un service dont le dernier test réussi date de 13 mois, *quand* son propriétaire ouvre la console, *alors* le CI figure dans Mon travail parmi les tests de restauration à refaire.
-- **CAR-19** — *Étant donné* une évaluation En cours du périmètre Siège et l'exigence `13.1-EI/EE`, *quand* un User joint l'état de la résilience, *alors* une preuve datée du jour donne les services cartographiés et les tests de restauration du seul Siège ; sur l'exigence `10.A.1-EI/EE`, 400.
+- **CAR-03** — *Given* an application “Claims Portal” that *reads* the data “Claims Base”, *when* “Claims Base” goes Out of service, *then* the impact view of “Claims Base” cites “Claims Portal” downstream; *when* a second application declares that it *owns* “Claims Base”, *then* 409.
+- **CAR-05** — *Given* the service “Claims management” supported by “Claims Portal”, hosted on a VM itself hosted on a physical server, *when* its map is opened, *then* the service is in Tier 2, the application in Tier 1, the VM and the physical server in Tier 0.
+- **CAR-08** — *Given* a VM of the Factory perimeter under an application of Headquarters, *when* a user of Headquarters only opens the service's map, *then* the VM appears as “CI of another perimeter”, without a name or a link, and the Headquarters physical server that hosts it appears below.
+- **CAR-09** — *Given* a service linked to an application that depends on a database that is Out of service, *when* the service record is opened, *then* it is flagged as degraded, with the database and the path application → database.
+- **CAR-13** — *Given* a service with a target RTO of 4 hours, one of whose applications has an RTO of 8 hours, *when* its record is opened, *then* the inconsistency is flagged and nothing is blocked.
+- **CAR-16** — *Given* a physical server (2 h), a VM (1 h) that it hosts and an application (3 h) that the VM hosts, *when* the service's rebuild order is requested, *then* three waves in this order and an estimated duration of 6 hours (CAR-18); *when* a relation creates a cycle, *then* the cycle is flagged and no order is given.
+- **CAR-18** — *Given* the same map without a duration for the VM, *when* the Rebuild tab is opened, *then* the estimate is said to be incomplete and names the VM.
+- **CAR-17** — *Given* a CI of a service's map whose last successful test is 13 months old, *when* its owner opens the console, *then* the CI appears in My work among the restore tests to redo.
+- **CAR-19** — *Given* an In progress assessment of the Headquarters perimeter and the requirement `13.1-EI/EE`, *when* a User attaches the resilience state, *then* a piece of evidence dated that day gives the mapped services and the restore tests of Headquarters only; on the requirement `10.A.1-EI/EE`, 400.

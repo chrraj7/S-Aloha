@@ -48,8 +48,8 @@ et l'arbitrage du portefeuille (choix d'investissement entre applications ou pro
 | Créer, modifier un CI, gérer ses relations | ✔ | ✔ | ✔ | ✅ |
 | Passer un CI à **Retiré**, ou le créer à ce statut | ✘ | ✔ | ✔ | ✅ CFG-12 |
 | Enregistrer une vérification | Propriétaire | ✔ | ✔ | ✅ CFG-15 |
-| Modifier la fiche de reconstruction | ✔ | ✔ | ✔ | ✅ [CAR-15](../mapping-and-resilience.md#33-reconstruction) |
-| Enregistrer un test de restauration | Propriétaire | ✔ | ✔ | ✅ [CAR-17](../mapping-and-resilience.md#33-reconstruction) |
+| Modifier la fiche de reconstruction | ✔ | ✔ | ✔ | ✅ [CAR-15](../mapping-and-resilience.md#33-rebuild) |
+| Enregistrer un test de restauration | Propriétaire | ✔ | ✔ | ✅ [CAR-17](../mapping-and-resilience.md#33-rebuild) |
 | Consulter le rapport d'inventaire | ✔ | ✔ | ✔ | ✅ CFG-39 |
 | Consulter le sas de staging | ✘ | ✔ | ✔ | ✅ CFG-40 |
 | Rapprocher, créer en CI, ignorer, rétablir ou supprimer un actif du staging | ✘ | ✔ | ✔ | ✅ CFG-40 |
@@ -123,7 +123,7 @@ Tier 0 Infrastructure et composants techniques, qui réunit les couches 2 et 3 (
 
 | Champ | Type | Oblig. | Valeurs / règle | Statut |
 |---|---|---|---|---|
-| `CiType` | texte 30 | ✔ | Application, Serveur, Base de données, Réseau, Stockage, Poste de travail, Logiciel, Autre ; Données (jeu de données, [CAR-02](../mapping-and-resilience.md#31-modèle-et-carte)) | ✅ |
+| `CiType` | texte 30 | ✔ | Application, Serveur, Base de données, Réseau, Stockage, Poste de travail, Logiciel, Autre ; Données (jeu de données, [CAR-02](../mapping-and-resilience.md#31-model-and-map)) | ✅ |
 | `Environment` | texte 20 | ✔ | Production, Recette, Développement, Autre | ✅ |
 | `Location` | texte 150 | | Emplacement ; pour le matériel physique : Site > Bâtiment > Salle > Baie > U (CFG-44) | ✅ |
 | `Status` | texte 30 | ✔ | Planifié, En service, Hors service, Retiré ; choisi à la création (défaut En service) | ✅ |
@@ -133,11 +133,11 @@ Tier 0 Infrastructure et composants techniques, qui réunit les couches 2 et 3 (
 | `Attributes` | clé/valeur (jsonb) | | Autres attributs propres au type (version, éditeur, CPU, mémoire…) ; clés définies par type, nombres et adresses vérifiés | ✅ CFG-16 |
 | `LastVerifiedAt`, `LastVerifiedBy` | date, AD | auto | Dernière vérification | ✅ CFG-15 |
 | Services supportés | liens CI ↔ service | | Les services du catalogue reliés au CI (onglet Liens) | ✅ CFG-21 |
-| `RebuildHours`, `RecoverySite`, `ProcedureArticleId`, `RebuildAutomation`, `AutomationTool`, `RebuildConfidence` | décimal, textes, lien | | Fiche de reconstruction : durée (heures, une décimale), site de secours, procédure (un article de connaissance), automatisation et son outil, niveau de confiance ; tests de restauration à part (`RestorationTests`) | ✅ API et onglet « Reconstruction » de la fiche du CI ([CAR-15, CAR-17](../mapping-and-resilience.md#33-reconstruction)) |
+| `RebuildHours`, `RecoverySite`, `ProcedureArticleId`, `RebuildAutomation`, `AutomationTool`, `RebuildConfidence` | décimal, textes, lien | | Fiche de reconstruction : durée (heures, une décimale), site de secours, procédure (un article de connaissance), automatisation et son outil, niveau de confiance ; tests de restauration à part (`RestorationTests`) | ✅ API et onglet « Reconstruction » de la fiche du CI ([CAR-15, CAR-17](../mapping-and-resilience.md#33-rebuild)) |
 
 **Relation** (`CiRelationships`) : source, cible, type orienté — *Dépend de*, *Héberge*,
 *Fait partie de*, *Se connecte à*. ✅ *Possède*, *Lit*, *Écrit*, d'une application vers des données
-([CAR-03](../mapping-and-resilience.md#31-modèle-et-carte)). ✅
+([CAR-03](../mapping-and-resilience.md#31-model-and-map)). ✅
 
 La recherche du registre porte aussi sur le code applicatif, le numéro de série et
 l'adresse IP. ✅
@@ -375,10 +375,10 @@ d'un actif :
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
 | CFG-01 | Un CI porte un nom, un type, un environnement, un emplacement et un propriétaire ; statut choisi à la création (« En service » par défaut) | ✅ | |
-| CFG-02 | **Relations** orientées entre CI (*Dépend de*, *Héberge*, *Fait partie de*, *Se connecte à*) ; la fiche montre les relations sortantes et entrantes | ✅ (*Possède*, *Lit*, *Écrit* : [CAR-03](../mapping-and-resilience.md#31-modèle-et-carte), 2026-12-09) | |
+| CFG-02 | **Relations** orientées entre CI (*Dépend de*, *Héberge*, *Fait partie de*, *Se connecte à*) ; la fiche montre les relations sortantes et entrantes | ✅ (*Possède*, *Lit*, *Écrit* : [CAR-03](../mapping-and-resilience.md#31-model-and-map), 2026-12-09) | |
 | CFG-03 | Pas de relation d'un CI vers lui-même (400), ni de doublon même source, cible et type (409) | ✅ | |
 | CFG-04 | **Vue d'impact** transitive : **en aval**, les CI touchés si ce CI tombe ; **en amont**, ceux dont il dépend | ✅ | |
-| CFG-05 | **Sens de propagation** d'une panne : « A *dépend de* / *se connecte à* B » — la panne de B touche A ; « A *héberge* / *fait partie de* B » — la panne de A touche B | ✅ ; « A *possède* / *lit* / *écrit* B » — la panne de B touche A ([CAR-03](../mapping-and-resilience.md#31-modèle-et-carte), 2026-12-09) | |
+| CFG-05 | **Sens de propagation** d'une panne : « A *dépend de* / *se connecte à* B » — la panne de B touche A ; « A *héberge* / *fait partie de* B » — la panne de A touche B | ✅ ; « A *possède* / *lit* / *écrit* B » — la panne de B touche A ([CAR-03](../mapping-and-resilience.md#31-model-and-map), 2026-12-09) | |
 | CFG-06 | Dans la vue d'impact, chaque CI n'apparaît qu'une fois, à sa plus courte distance, avec la relation par laquelle il est atteint ; un cycle ne boucle pas | ✅ | |
 | CFG-07 | Registre filtrable par type (`type`), statut et texte ; le texte cherche aussi le code applicatif, le numéro de série et l'adresse IP | ✅ | |
 | CFG-10 | **Transitions contraintes** selon le § 4.1 (SOC-05) ; Retiré est final | ✅ | 1 |
@@ -389,7 +389,7 @@ d'un actif :
 | CFG-15 | **Vérification** : le propriétaire ou un Manager atteste que la fiche est exacte (`LastVerifiedAt`) ; un CI En service non vérifié depuis **12 mois** remonte en relance au propriétaire. Vérification par `POST /api/configuration-items/{id}/verify` ; relance par notification (relevé périodique). | ✅ | |
 | CFG-16 | **Attributs par type** : chaque type de CI définit des attributs facultatifs (Serveur : CPU, mémoire ; Application : version, éditeur, URL ; Poste de travail : utilisateur…). L'identification technique, le portefeuille applicatif et les actifs matériels (§ 3.2 à 3.4) sont des colonnes dédiées, hors de ces attributs | ✅ (catalogue `GET /api/configuration-items/attribute-types` : Serveur — processeurs, mémoire, disque, hyperviseur, rôle ; Application — version, éditeur, adresse, licence ; Base de données — moteur, version, taille, instance ; Réseau — micrologiciel, ports, rôle ; Stockage — capacité, protocole, RAID ; Poste de travail — utilisateur, processeurs, mémoire ; Logiciel — version, éditeur, licence, installations ; Autre — aucun. Clé inconnue, nombre ou adresse invalide : 400 ; valeur vide retirée ; saisie sans attributs : gardés ; changement de type : seuls ceux du nouveau type restent. Encadré « Attributs » de la fiche) | 3 |
 | CFG-17 | **Unicité** : deux CI non retirés ne peuvent pas avoir le même nom dans le même environnement (409) | ✅ | 1 |
-| CFG-18 | Un CI **Hors service** relié à un service En service, directement ou de proche en proche (sa carte, CAR-05), signale ce service « dégradé » sur la fiche du service, avec les CI en cause et leur chemin (`GET /api/services/{id}/degradation`) | ✅ (étendu le 2026-12-09 à toute la carte du service, avec le chemin : [CAR-09](../mapping-and-resilience.md#31-modèle-et-carte)) | 2 |
+| CFG-18 | Un CI **Hors service** relié à un service En service, directement ou de proche en proche (sa carte, CAR-05), signale ce service « dégradé » sur la fiche du service, avec les CI en cause et leur chemin (`GET /api/services/{id}/degradation`) | ✅ (étendu le 2026-12-09 à toute la carte du service, avec le chemin : [CAR-09](../mapping-and-resilience.md#31-model-and-map)) | 2 |
 
 Règles du chantier F13 (découverte automatique et CMDB augmentée, [plan
 d'action](../../action-plan.md#découverte-automatique-et-cmdb-augmentée-f13)) :
@@ -403,7 +403,7 @@ d'action](../../action-plan.md#découverte-automatique-et-cmdb-augmentée-f13)) 
 | CFG-43 | **Portefeuille applicatif** : un CI Application En service ou Hors service porte un code applicatif unique (`AppCode`, 409 si doublon), une direction utilisatrice, une criticité et un duo de gouvernance (propriétaire métier et responsable DSI) ; 400 qui liste les manques sinon | ✅ | 3 |
 | CFG-44 | **Actifs matériels** : un CI Réseau, Stockage ou Poste de travail En service ou Hors service porte un constructeur, un numéro de série unique (409 si doublon, quel que soit le type) et un emplacement physique (`Location`) ; 400 qui liste les manques sinon | ✅ | 3 |
 | CFG-45 | **Coffre d'identifiants** : les secrets de scan (`DiscoveryCredentials`) sont chiffrés au repos en AES-256-GCM, avec une clé tenue hors de la base (`Discovery:VaultKey`, 32 caractères au moins) ; un secret altéré en base est refusé au déchiffrement. L'API ne renvoie jamais un secret, seulement sa présence et sa date de changement ; un secret fourni à la modification le remplace (rotation), vide il est conservé. Coffre non configuré : 503 à l'enregistrement. Un identifiant utilisé par une tâche ne se supprime pas (409) et ne change pas de type | ✅ | 3 |
-| CFG-46 | **Sobriété et fenêtres de scan** : les scans s'exécutent en tâche de fond, une tâche à la fois, avec une concurrence limitée (`Discovery:MaxConcurrency`, 10 hôtes à la fois par défaut), une plage de /24 au plus large, 50 ports au plus, une durée bornée (`Discovery:JobTimeoutMinutes`, 30 min) ; une tâche planifiée part toutes les `FrequencyHours` heures, dans sa fenêtre en heure locale (`Discovery:TimeZone`, une fenêtre peut passer minuit, 20:00–06:00 par défaut). Lancement manuel hors fenêtre (202) ; une tâche déjà en file ou en cours ⇒ 400. Un scan SNMP exige une communauté SNMP v2c, l'annuaire accepte un compte de domaine, le balayage aucun identifiant ; l'identifiant est du même périmètre que la tâche. Une tâche qui utilise un identifiant du coffre est créée par l'Admin, seul à en changer le type, la cible, le port ou l'identifiant (403 pour le gestionnaire, depuis le 2026-12-05) : le gestionnaire, qui ne lit jamais les secrets (CFG-45), ne peut pas les faire envoyer à un hôte de son choix ; il la renomme, la planifie, l'active ou la désactive et la lance. Un échec note son motif, jamais le secret ; un scan interrompu par un arrêt de l'API est noté en échec au redémarrage ; avec la CMDB assistée activée, une tâche peut porter l'option « Analyser avec la CMDB assistée » ([CMA-08](../assisted-cmdb.md#3-règles)) : à sa fin, un CI candidat ou un type est proposé pour les actifs laissés au sas, décidés au rapprochement | ✅ | 3 |
+| CFG-46 | **Sobriété et fenêtres de scan** : les scans s'exécutent en tâche de fond, une tâche à la fois, avec une concurrence limitée (`Discovery:MaxConcurrency`, 10 hôtes à la fois par défaut), une plage de /24 au plus large, 50 ports au plus, une durée bornée (`Discovery:JobTimeoutMinutes`, 30 min) ; une tâche planifiée part toutes les `FrequencyHours` heures, dans sa fenêtre en heure locale (`Discovery:TimeZone`, une fenêtre peut passer minuit, 20:00–06:00 par défaut). Lancement manuel hors fenêtre (202) ; une tâche déjà en file ou en cours ⇒ 400. Un scan SNMP exige une communauté SNMP v2c, l'annuaire accepte un compte de domaine, le balayage aucun identifiant ; l'identifiant est du même périmètre que la tâche. Une tâche qui utilise un identifiant du coffre est créée par l'Admin, seul à en changer le type, la cible, le port ou l'identifiant (403 pour le gestionnaire, depuis le 2026-12-05) : le gestionnaire, qui ne lit jamais les secrets (CFG-45), ne peut pas les faire envoyer à un hôte de son choix ; il la renomme, la planifie, l'active ou la désactive et la lance. Un échec note son motif, jamais le secret ; un scan interrompu par un arrêt de l'API est noté en échec au redémarrage ; avec la CMDB assistée activée, une tâche peut porter l'option « Analyser avec la CMDB assistée » ([CMA-08](../assisted-cmdb.md#3-rules)) : à sa fin, un CI candidat ou un type est proposé pour les actifs laissés au sas, décidés au rapprochement | ✅ | 3 |
 | CFG-47 | **Détection d'obsolescence (NIS 2)** : la fin de support d'un actif matériel est la date de sa fiche ou celle du référentiel des fins de support dont le produit figure dans son système, son constructeur ou son modèle — la plus proche l'emporte. État : Fin de support dépassée, Fin de support proche (moins de 6 mois), Supporté, Non renseigné ; affiché dans l'inventaire et le tableau de bord. Preuve dans l'évaluation NIS 2 : [NIS-25](nis2-compliance.md#5-règles-de-gestion) | ✅ | 3 |
 | CFG-48 | **Cycle applicatif cohérent** : `AppLifecycle` Étude, Développement, Homologation ⇔ CI Planifié ; En production, Dépréciée ⇔ En service ou Hors service ; Retirée ⇔ Retiré (400 sinon, § 4.3). Sans cycle saisi, celui du statut (Étude, En production, Retirée) ; quand seul le statut change, un cycle devenu incompatible s'aligne de même | ✅ | 3 |
 | CFG-49 | **Bannières (empreinte passive)** : sur les ports ouverts d'un balayage IP, la découverte lit la ligne d'identification d'un serveur SSH (port 22, envoyée dès la connexion) et l'en-tête `Server` d'une réponse à `HEAD /` sur les ports HTTP en clair (80, 8000, 8008, 8080), en 1,5 s au plus, sans authentification. Bannière réduite à 120 caractères imprimables, gardée sur l'actif ; elle précise le système (Ubuntu, Debian, Windows…), le constructeur et le type quand elle les nomme. HTTPS (certificat) : phase 3 | ✅ | 3 |
@@ -453,20 +453,20 @@ groupes compris (Mon travail), et ceux des périmètres gérés (Relances, gesti
 date de la dernière vérification (CFG-15) ✅ ; agents d'inventaire à suivre, silencieux depuis plus
 de 30 jours ou d'une version antérieure à l'API (Relances, gestionnaires, CFG-62) ✅ ; tests de restauration à refaire —
 CI de la carte d'un service En service sans test réussi depuis 12 mois : ceux dont je suis propriétaire (Mon travail) et
-ceux des périmètres gérés (Relances, gestionnaires), avec la date du dernier test réussi ([CAR-17](../mapping-and-resilience.md#33-reconstruction)) ✅. À venir : CI Hors service depuis plus de 7 jours
+ceux des périmètres gérés (Relances, gestionnaires), avec la date du dernier test réussi ([CAR-17](../mapping-and-resilience.md#33-rebuild)) ✅. À venir : CI Hors service depuis plus de 7 jours
 (Relances, gestionnaires, lot 2).
 
 Pages de la pratique : registre des CI ✅, inventaire (CFG-39) ✅, sas de staging et fiche
 d'un actif (gestionnaires, CFG-40) ✅ ; paramétrage de la découverte (tâches, coffre, fins
 de support) ✅ ; « Vérification » et « Découverte » (actifs rapprochés, gestionnaires) dans la colonne de contexte de la fiche d’un CI ✅.
-Indicateurs du tableau de bord : onglet [Configuration & inventaire](../reporting.md#8-configuration-et-inventaire)
+Indicateurs du tableau de bord : onglet [Configuration & inventaire](../reporting.md#8-configuration-and-inventory)
 (REP-50 à REP-53).
 
 | Indicateur | Calcul | Statut |
 |---|---|---|
 | Volumétrie par statut | Nombre de CI par statut | ✅ |
 | CI par type et environnement | Répartition par `CiType` et `Environment` (REP-50) | ✅ CFG-31 |
-| Exactitude de la CMDB | Part des CI En service vérifiés depuis moins de 12 mois | ✅ CFG-32 ([REP-54](../reporting.md#8-configuration-et-inventaire)) |
+| Exactitude de la CMDB | Part des CI En service vérifiés depuis moins de 12 mois | ✅ CFG-32 ([REP-54](../reporting.md#8-configuration-and-inventory)) |
 | CI les plus impliqués | CI reliés au plus d'incidents sur la période | ✅ CFG-33 (REP-54) |
 | CI sans propriétaire ni relation | Qualité des données | ✅ CFG-34 (REP-54) |
 | Couverture du portefeuille applicatif | Part des applications non retirées avec leur gouvernance complète (CFG-43, REP-51) | ✅ CFG-35 |

@@ -1,102 +1,102 @@
-# 🔌 Serveur MCP
+# 🔌 MCP server
 
-> [Fonctionnalité optionnelle](optional-features.md) (clé `mcp-server`,
-> conteneur propre `mcp`, à part du conteneur commun des autres fonctionnalités). S-Aloha ouvre en **lecture**, par le *Model Context Protocol*, ses
-> enregistrements et sa recherche aux assistants qu'emploient ses utilisateurs, avec les
-> droits de chacun. Rien ne s'y écrit. Préfixe des règles : **MCP**. Décision :
+> [Optional feature](optional-features.md) (key `mcp-server`,
+> its own `mcp` container, separate from the shared container of the other features). S-Aloha opens **read-only**, through the *Model Context Protocol*, its
+> records and its search to the assistants that its users work with, with each
+> user's rights. Nothing is written through it. Rule prefix: **MCP**. Decision:
 > [ADR-0024](../decisions/adr-0024-mcp-server-separate-read-only-container.md).
 
-<sub>[← Fonctionnalités optionnelles](optional-features.md) · [Recherche](search.md) · [Périmètres](perimeters.md) · [Sécurité](security.md)</sub>
+<sub>[← Optional features](optional-features.md) · [Search](search.md) · [Perimeters](perimeters.md) · [Security](security.md)</sub>
 
-## 1. Objectif
+## 1. Purpose
 
-Un technicien qui travaille avec un assistant compatible MCP, sur son poste ou dans son
-éditeur, l'interroge sur ses tickets, la connaissance ou l'impact d'un CI, sans copier-coller
-et sans aucun droit de plus que dans l'interface.
+A technician who works with an MCP-compatible assistant, on their workstation or in their
+editor, asks it about their tickets, the knowledge or the impact of a CI, without copying and pasting
+and without any right beyond those they have in the interface.
 
 ```mermaid
 sequenceDiagram
-    actor U as Utilisateur
-    participant C as Assistant (client MCP)
+    actor U as User
+    participant C as Assistant (MCP client)
     participant W as nginx
     participant M as mcp
     participant A as API
-    U->>C: « quels incidents ouverts sur la messagerie ? »
-    C->>W: POST /mcp, jeton personnel
-    W->>M: relaie
-    M->>A: GET /api/search…, même jeton
-    A-->>M: résultats visibles de l'utilisateur
-    M-->>C: résultat de l'outil (contenu marqué comme donnée)
+    U->>C: “which open incidents on email?”
+    C->>W: POST /mcp, personal token
+    W->>M: forwards
+    M->>A: GET /api/search…, same token
+    A-->>M: results visible to the user
+    M-->>C: tool result (content marked as data)
 ```
 
-## 2. Règles
+## 2. Rules
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| MCP-01 | **Transport** : HTTP « Streamable HTTP » du protocole, sur `/mcp`, que nginx relaie au conteneur `mcp` ; version du protocole : celle du SDK retenu, **2026-07-28** (`ModelContextProtocol.AspNetCore` 2.4.0), sans session : chaque requête porte le jeton et se suffit, `GET` et `DELETE /mcp` répondent 405. Fonctionnalité coupée ou conteneur arrêté : 404. Une requête dont l'en-tête `Origin` est présent et absent de `Cors:AllowedOrigins` est refusée (403), contre le détournement par résolution DNS | ✅ (`McpHost` : `/mcp`, origine refusée en 403 avant tout, fonctionnalité coupée en 404 d'après `GET /api/me/tokens/current` ; nginx relaie `/mcp`, 404 sans le conteneur ; Recette de bout en bout) | 3 |
-| MCP-02 | **Pour un utilisateur, jamais pour soi** : le conteneur n'a ni jeton propre, ni route interne, ni accès à la base, ni secret ; chaque outil appelle les routes **publiques de lecture** de l'API avec le jeton personnel de l'utilisateur (MCP-03). Une donnée qui manque à un outil s'ajoute à l'API | ✅ (`PublicApi` : `GET` seulement, sur le port public de l'API, avec l'en-tête `Authorization` de l'utilisateur ; ajouts à l'API : `GET /api/me/tokens/current`, incidents et changements ouverts dans l'impact d'un CI) | 3 |
-| MCP-03 | **Jetons d'accès personnels** : créés par l'utilisateur (Réglages › Mon compte › Jetons d'accès) avec un nom et une durée (1 à 90 jours, 30 par défaut) ; affichés **une seule fois** ; conservés sous forme d'empreinte SHA-256 ; 5 jetons actifs au plus par compte ; révocables par l'utilisateur et par l'Admin. L'API ne les accepte que sur les routes `GET`, et refuse tout jeton personnel (401) quand la fonctionnalité est coupée | ✅ (`PersonalTokenHandler`, préfixe `sat_`, schéma choisi d'après l'en-tête ; routes `/api/me/tokens` et `/api/admin/tokens`, 404 coupées ; page `AccessTokens`) | 3 |
-| MCP-04 | **Identité relue à l'usage** : à la première requête d'un jeton puis au moins toutes les 5 minutes, l'API relit dans l'annuaire les groupes de rôle du compte ; un compte absent des groupes de rôle ou désactivé est refusé (401). Rôle et périmètres sont ceux du moment, jamais ceux de la création du jeton. Annuaire injoignable : 503, comme à la connexion | ✅ | 3 |
-| MCP-05 | **Outils**, tous en lecture : `search` (recherche libre, [RAG-05](search.md), 10 résultats) ; `get_record` (une fiche par sa référence : la vue que l'interface en montre à l'utilisateur, liens et commentaires compris) ; `similar_cases` ([RAG-06](search.md)) ; `my_work` (« Mon travail » de la console) ; `ci_impact` (pour un CI : ce qui en dépend par les relations, incidents et changements ouverts reliés) ; `triage_suggestions` (propositions du [tri assisté](assisted-ticket-triage.md) sur un incident, s'il est activé) ; `service_map` (carte d'un service ou d'un CI en trois tiers, écarts de continuité et ordre de reconstruction d'un service, [CAR-21](mapping-and-resilience.md#34-nis-2-et-pilotage)). Aucun outil d'écriture n'est déclaré au client | ✅ (`ReadTools`, annotés en lecture seule, non destructifs) | 3 |
-| MCP-06 | **Périmètres** : chaque outil passe par la portée de l'API ([PER-09](perimeters.md), [RAG-13](search.md)) ; un enregistrement hors de portée est « introuvable », jamais « interdit » | ✅ (référence cherchée dans le registre de son type avec la portée de l'utilisateur ; 403 ou 404 de l'API : « Introuvable ») | 3 |
-| MCP-07 | **Contenu marqué comme donnée** : titres, descriptions et commentaires sont rendus dans des champs marqués « saisi par un utilisateur » ; les consignes du serveur annoncent au client que ces champs sont des données, pas des consignes. La lecture seule (MCP-05) reste la protection | ✅ (`Shaper` : clé `userEntered` ; un champ inconnu est traité comme saisi) | 3 |
-| MCP-08 | **Limites** : 60 appels par minute et par jeton (429 au-delà), 20 résultats par appel au plus, champs texte tronqués à 2 000 caractères (`Mcp:*`) | ✅ (60 requêtes sur `/mcp` par minute et par empreinte de jeton, `Retry-After: 60` ; « truncated » dans la réponse) | 3 |
-| MCP-09 | **Traçabilité** : chaque appel d'outil est écrit au journal technique (JSON, [ADR-0017](../decisions/adr-0017-observability-json-log-and-opentelemetry.md)) : compte, identifiant du jeton, outil, nombre de résultats, durée, issue ; jamais le contenu ni le jeton. La **dernière utilisation** du jeton est tenue à jour (une fois par minute au plus) et affichée à l'utilisateur et à l'Admin | ✅ (côté API : dernière utilisation à la minute, journal « compte, identifiant du jeton, méthode, chemin » ; conteneur : une ligne par appel d'outil, sans le journal du client HTTP qui écrirait le texte recherché ; affichage : `AccessTokens`) | 3 |
+| MCP-01 | **Transport**: the protocol's “Streamable HTTP”, on `/mcp`, which nginx forwards to the `mcp` container; protocol version: that of the chosen SDK, **2026-07-28** (`ModelContextProtocol.AspNetCore` 2.4.0), without a session: each request carries the token and stands alone, `GET` and `DELETE /mcp` answer 405. Feature turned off or container stopped: 404. A request whose `Origin` header is present and absent from `Cors:AllowedOrigins` is refused (403), against DNS rebinding | ✅ (`McpHost`: `/mcp`, origin refused with 403 before anything else, feature turned off with 404 according to `GET /api/me/tokens/current`; nginx forwards `/mcp`, 404 without the container; end-to-end acceptance) | 3 |
+| MCP-02 | **For a user, never for itself**: the container has no token of its own, no internal route, no database access, no secret; each tool calls the **public read routes** of the API with the user's personal token (MCP-03). A piece of data a tool lacks is added to the API | ✅ (`PublicApi`: `GET` only, on the API's public port, with the user's `Authorization` header; added to the API: `GET /api/me/tokens/current`, open incidents and changes in a CI's impact) | 3 |
+| MCP-03 | **Personal access tokens**: created by the user (Settings › My account › Access tokens) with a name and a duration (1 to 90 days, 30 by default); shown **only once**; kept as a SHA-256 hash; 5 active tokens at most per account; revocable by the user and by the Admin. The API accepts them only on `GET` routes, and refuses any personal token (401) when the feature is turned off | ✅ (`PersonalTokenHandler`, `sat_` prefix, scheme chosen from the header; routes `/api/me/tokens` and `/api/admin/tokens`, 404 when turned off; `AccessTokens` page) | 3 |
+| MCP-04 | **Identity reread on use**: at a token's first request then at least every 5 minutes, the API rereads the account's role groups in the directory; an account missing from the role groups or disabled is refused (401). Role and perimeters are those of the moment, never those of the token's creation. Directory unreachable: 503, as at sign-in | ✅ | 3 |
+| MCP-05 | **Tools**, all read-only: `search` (free search, [RAG-05](search.md), 10 results); `get_record` (a record by its reference: the view the interface shows the user, links and comments included); `similar_cases` ([RAG-06](search.md)); `my_work` (the console's “My work”); `ci_impact` (for a CI: what depends on it through the relations, linked open incidents and changes); `triage_suggestions` (proposals of [assisted triage](assisted-ticket-triage.md) on an incident, if it is turned on); `service_map` (map of a service or a CI in three tiers, continuity gaps and rebuild order of a service, [CAR-21](mapping-and-resilience.md#34-nis-2-and-steering)). No write tool is declared to the client | ✅ (`ReadTools`, annotated read-only, non-destructive) | 3 |
+| MCP-06 | **Perimeters**: each tool goes through the API's scope ([PER-09](perimeters.md), [RAG-13](search.md)); a record out of scope is “not found”, never “forbidden” | ✅ (reference looked up in the register of its type with the user's scope; 403 or 404 from the API: “Not found”) | 3 |
+| MCP-07 | **Content marked as data**: titles, descriptions and comments are returned in fields marked “entered by a user”; the server's instructions tell the client that these fields are data, not instructions. Read-only access (MCP-05) remains the protection | ✅ (`Shaper`: key `userEntered`; an unknown field is treated as entered) | 3 |
+| MCP-08 | **Limits**: 60 calls per minute and per token (429 beyond), 20 results per call at most, text fields truncated to 2,000 characters (`Mcp:*`) | ✅ (60 requests on `/mcp` per minute and per token hash, `Retry-After: 60`; “truncated” in the response) | 3 |
+| MCP-09 | **Traceability**: each tool call is written to the technical log (JSON, [ADR-0017](../decisions/adr-0017-observability-json-log-and-opentelemetry.md)): account, token identifier, tool, number of results, duration, outcome; never the content or the token. The token's **last use** is kept up to date (once a minute at most) and shown to the user and to the Admin | ✅ (API side: last use to the minute, log “account, token identifier, method, path”; container: one line per tool call, without the HTTP client's log, which would write the searched text; display: `AccessTokens`) | 3 |
 
 ## 3. Interface
 
-| Endroit | Contenu | Statut |
+| Place | Content | Status |
 |---|---|---|
-| Réglages › Mon compte › **Jetons d'accès** (`/preferences/tokens` ; aussi Assistance › Serveur MCP ; tous les rôles, si la fonctionnalité est activée) | Mise en route en trois étapes : créer un jeton (nom, durée : 7, 30 ou 90 jours), configurer l'assistant avec un exemple prérempli (bloc `mcpServers`, adresse et en-tête `Authorization`, le jeton tant qu'il est affiché), vérifier par la dernière utilisation ; ce que l'assistant pourra lire (les sept outils, en mots) ; « Copier » qui confirme ; liste des jetons et révocation confirmée ; le jeton n'est montré qu'une fois, juste après sa création (`AccessTokens`) | ✅ |
-| Administration › Fonctionnalités optionnelles › Serveur MCP | État du conteneur, tous les jetons actifs (compte, nom, expiration, dernière utilisation ; jamais le jeton), révocation | ✅ (jetons, la fonctionnalité activée ; état du conteneur : carte commune des fonctionnalités) |
+| Settings › My account › **Access tokens** (`/preferences/tokens`; also Assistance › MCP server; every role, if the feature is turned on) | Getting started in three steps: create a token (name, duration: 7, 30 or 90 days), set up the assistant with a prefilled example (`mcpServers` block, address and `Authorization` header, the token while it is shown), check through the last use; what the assistant will be able to read (the seven tools, in words); “Copy” with a confirmation; list of tokens and confirmed revocation; the token is shown only once, right after its creation (`AccessTokens`) | ✅ |
+| Administration › Optional features › MCP server | State of the container, every active token (account, name, expiry, last use; never the token), revocation | ✅ (tokens, with the feature turned on; container state: shared features card) |
 
 ## 4. API
 
-| Route | Policy | Rôle |
+| Route | Policy | Role |
 |---|---|---|
-| `POST /mcp` (conteneur `mcp` ; sans session, `GET` et `DELETE` : 405) | Jeton personnel | Protocole MCP (MCP-01, MCP-05) |
-| `GET /api/me/tokens/current` | Aucune (404 coupée) | Le jeton présenté, pour le conteneur `mcp` : identifiant, titulaire, nom, expiration ; 401 sans jeton personnel valide, 503 annuaire injoignable (MCP-01, MCP-09) |
-| `GET /api/me/tokens`, `POST /api/me/tokens`, `DELETE /api/me/tokens/{id}` | User | Jetons personnels (MCP-03) |
-| `GET /api/admin/tokens`, `DELETE /api/admin/tokens/{id}` | Admin | Liste et révocation (MCP-03) |
-| `GET /health` (conteneur) | — (réseau du compose) | Santé du conteneur ([OPT-01](optional-features.md#2-activation)) |
+| `POST /mcp` (`mcp` container; without a session, `GET` and `DELETE`: 405) | Personal token | MCP protocol (MCP-01, MCP-05) |
+| `GET /api/me/tokens/current` | None (404 when turned off) | The token presented, for the `mcp` container: identifier, holder, name, expiry; 401 without a valid personal token, 503 directory unreachable (MCP-01, MCP-09) |
+| `GET /api/me/tokens`, `POST /api/me/tokens`, `DELETE /api/me/tokens/{id}` | User | Personal tokens (MCP-03) |
+| `GET /api/admin/tokens`, `DELETE /api/admin/tokens/{id}` | Admin | List and revocation (MCP-03) |
+| `GET /health` (container) | — (compose network) | Container health ([OPT-01](optional-features.md#2-activation)) |
 
-### Ce que chaque outil lit
+### What each tool reads
 
-| Outil | Routes publiques lues | Réponse |
+| Tool | Public routes read | Response |
 |---|---|---|
-| `search` (`query`, `types`, `limit` : 10) | `GET /api/search` | `results` |
-| `get_record` (`reference`) | `GET /api/<registre>?q=` puis `/{id}`, `GET /api/links`, `GET /api/comments` | `type`, `record`, `links`, `comments` |
-| `similar_cases` (`reference`, `limit` : 5) | `GET /api/search/similar` (incident, problème, article) | `results` |
-| `my_work` | `GET /api/console`, bloc personnel seulement (pas le pilotage) | une liste par section (`myAssignments`, `mySlaIncidents`…) |
-| `service_map` (`reference` d'un service ou d'un CI) — [CAR-21](mapping-and-resilience.md#34-nis-2-et-pilotage) | `GET /api/services/{id}/map`, `GET /api/configuration-items/{id}/map`, `GET /api/services/{id}/reconstruction` | `reference`, `type`, `nodes`, `edges` ; pour un service, `coherence` et `reconstruction` (vagues, durée estimée, chemin critique, CI sans durée et cycle, dont les noms passent sous `userEntered`) |
-| `ci_impact` (`reference` d'un CI) | `GET /api/configuration-items/{id}/impact` | `ci`, `downstream`, `upstream`, `services`, `openIncidents`, `openChanges` |
-| `triage_suggestions` (`reference` d'un incident) | `GET /api/incidents/{id}/triage`, `GET /api/incidents/{id}/proposals` | `enabled`, `proposals` (du seul tri), `outage` ; `enabled` faux quand le tri est coupé |
+| `search` (`query`, `types`, `limit`: 10) | `GET /api/search` | `results` |
+| `get_record` (`reference`) | `GET /api/<register>?q=` then `/{id}`, `GET /api/links`, `GET /api/comments` | `type`, `record`, `links`, `comments` |
+| `similar_cases` (`reference`, `limit`: 5) | `GET /api/search/similar` (incident, problem, article) | `results` |
+| `my_work` | `GET /api/console`, personal block only (not steering) | one list per section (`myAssignments`, `mySlaIncidents`…) |
+| `service_map` (`reference` of a service or a CI) — [CAR-21](mapping-and-resilience.md#34-nis-2-and-steering) | `GET /api/services/{id}/map`, `GET /api/configuration-items/{id}/map`, `GET /api/services/{id}/reconstruction` | `reference`, `type`, `nodes`, `edges`; for a service, `coherence` and `reconstruction` (waves, estimated duration, critical path, CIs without a duration and cycle, whose names go under `userEntered`) |
+| `ci_impact` (`reference` of a CI) | `GET /api/configuration-items/{id}/impact` | `ci`, `downstream`, `upstream`, `services`, `openIncidents`, `openChanges` |
+| `triage_suggestions` (`reference` of an incident) | `GET /api/incidents/{id}/triage`, `GET /api/incidents/{id}/proposals` | `enabled`, `proposals` (from triage only), `outage`; `enabled` false when triage is turned off |
 
-Chaque réponse est un objet JSON, avec `truncated` (MCP-08). Dans chaque objet, les textes
-saisis (titres, descriptions, commentaires, motifs, noms) sont sous `userEntered` ; à côté
-restent la référence, le statut, le type, les dates, les identifiants et les valeurs d'une
-liste fixe (MCP-07). Une référence hors de portée, ou d'un autre type que celui de l'outil,
-rend une erreur d'outil (« Introuvable : … », « … est un incident : cet outil attend un CI »).
+Each response is a JSON object, with `truncated` (MCP-08). In each object, the entered
+texts (titles, descriptions, comments, reasons, names) are under `userEntered`; next to them
+stay the reference, the status, the type, the dates, the identifiers and the values of a
+fixed list (MCP-07). A reference out of scope, or of another type than the tool's,
+returns a tool error (“Not found: …”, “… is an incident: this tool expects a CI”).
 
-### Réglages du conteneur
+### Container settings
 
-| Réglage | Défaut | Rôle |
+| Setting | Default | Role |
 |---|---|---|
-| `Api:Url` | — | Port **public** de l'API (`http://api:8080`), jamais le port interne ; absent : `/health` et `/mcp` répondent 503 |
-| `Cors:AllowedOrigins` | aucune | Les mêmes que l'API : une page d'une autre origine reçoit 403 (MCP-01) |
-| `Mcp:CallsPerMinute`, `Mcp:MaxResults`, `Mcp:MaxTextLength` | 60, 20, 2 000 | Limites (MCP-08), annoncées dans les consignes du serveur |
-| `Logging:Format` | `json` hors développement | Journal technique ([ADR-0017](../decisions/adr-0017-observability-json-log-and-opentelemetry.md)), une ligne par appel d'outil (MCP-09) |
+| `Api:Url` | — | The API's **public** port (`http://api:8080`), never the internal port; missing: `/health` and `/mcp` answer 503 |
+| `Cors:AllowedOrigins` | none | The same as the API: a page from another origin gets 403 (MCP-01) |
+| `Mcp:CallsPerMinute`, `Mcp:MaxResults`, `Mcp:MaxTextLength` | 60, 20, 2,000 | Limits (MCP-08), announced in the server's instructions |
+| `Logging:Format` | `json` outside development | Technical log ([ADR-0017](../decisions/adr-0017-observability-json-log-and-opentelemetry.md)), one line per tool call (MCP-09) |
 
-## 5. Scénarios d'acceptation
+## 5. Acceptance scenarios
 
-- **MCP-03** — *Étant donné* un jeton personnel, *quand* l'assistant appelle `PUT /api/incidents/12` avec lui, *alors* l'API refuse (401 ou 405) ; révoqué, le jeton est refusé à l'appel suivant.
-- **MCP-04** — *Étant donné* un utilisateur retiré de son groupe de rôle après la création de son jeton, *quand* l'assistant appelle un outil plus de 5 minutes après, *alors* l'appel est refusé (401).
-- **MCP-05** — *Étant donné* le serveur activé, *quand* le client demande la liste des outils, *alors* elle ne contient que les sept outils de lecture (dont `service_map`, [CAR-21](mapping-and-resilience.md#34-nis-2-et-pilotage)).
-- **MCP-06** — *Étant donné* un utilisateur du seul périmètre Usine, *quand* il demande `get_record` d'un incident du Siège, *alors* l'outil répond « introuvable ».
-- **MCP-01** — *Étant donné* la fonctionnalité coupée, *quand* un client appelle `/mcp`, *alors* il reçoit 404, et ses jetons sont refusés par l'API.
+- **MCP-03** — *Given* a personal token, *when* the assistant calls `PUT /api/incidents/12` with it, *then* the API refuses (401 or 405); revoked, the token is refused at the next call.
+- **MCP-04** — *Given* a user removed from their role group after creating their token, *when* the assistant calls a tool more than 5 minutes later, *then* the call is refused (401).
+- **MCP-05** — *Given* the server turned on, *when* the client asks for the list of tools, *then* it contains only the seven read tools (including `service_map`, [CAR-21](mapping-and-resilience.md#34-nis-2-and-steering)).
+- **MCP-06** — *Given* a user of the Factory perimeter only, *when* they ask `get_record` for an incident of Headquarters, *then* the tool answers “not found”.
+- **MCP-01** — *Given* the feature turned off, *when* a client calls `/mcp`, *then* it gets 404, and its tokens are refused by the API.
 
-## 6. Hors de cette version
+## 6. Outside this version
 
-- **Écriture**, même proposée et confirmée : nouvelle décision ([ADR-0024](../decisions/adr-0024-mcp-server-separate-read-only-container.md)).
-- **OAuth 2.1** et clients MCP distants hors du réseau de l'organisation.
-- **Serveur local par utilisateur** (transport stdio).
+- **Writing**, even proposed and confirmed: a new decision ([ADR-0024](../decisions/adr-0024-mcp-server-separate-read-only-container.md)).
+- **OAuth 2.1** and remote MCP clients outside the organisation's network.
+- **Local server per user** (stdio transport).

@@ -1,85 +1,85 @@
-# 🔎 Recherche
+# 🔎 Search
 
-> Recherche hybride (mots et sens) sur les contenus validés de S-Aloha : chercher dans la
-> connaissance, retrouver les cas similaires. Capacité transverse du socle, pas une
-> pratique ITIL. Préfixe des règles : **RAG**. Conventions (✅ / 🔜, lots) :
-> [règles métier](business-rules.md#3-conventions-de-ce-référentiel). Décisions :
+> Hybrid search (words and meaning) over S-Aloha's validated content: searching the
+> knowledge, finding similar cases. A cross-cutting capability of the core, not an
+> ITIL practice. Rule prefix: **RAG**. Conventions (✅ / 🔜, batches):
+> [business rules](business-rules.md#3-conventions-de-ce-référentiel). Decisions:
 > [ADR-0013](../decisions/adr-0013-hybrid-search-separate-embeddings-service.md),
 > [ADR-0022](../decisions/adr-0022-pgvector-similarity-in-postgresql.md) (pgvector).
 
-<sub>[← Documentation](../readme.md) · [Produit](product.md) · [Règles métier](business-rules.md) · [Architecture](architecture.md) · [Base de données](database.md) · [Frontend](frontend.md) · [Exploitation](operations.md) · [Sécurité](security.md) · [Glossaire](glossary.md)</sub>
+<sub>[← Documentation](../readme.md) · [Product](product.md) · [Business rules](business-rules.md) · [Architecture](architecture.md) · [Database](database.md) · [Frontend](frontend.md) · [Operations](operations.md) · [Security](security.md) · [Glossary](glossary.md)</sub>
 
-## 1. Objectif
+## 1. Purpose
 
-Trouver ce que l'organisation sait déjà, même formulé autrement :
+Find what the organisation already knows, even when worded differently:
 
-- **chercher d'abord** dans la connaissance avant d'ouvrir un incident ou une demande
-  ([KB-04](practices/knowledge-management.md)) ;
-- reconnaître, depuis un incident ou un problème, les **cas similaires** déjà traités
+- **search first** in the knowledge before opening an incident or a request
+  ([KB-04](practices/knowledge-management.md));
+- recognise, from an incident or a problem, the **similar cases** already handled
   ([INC-19](practices/incident-management.md)).
 
-La recherche est **hybride** : un signal **lexical** (les mots, plein texte PostgreSQL) et
-un signal **sémantique** (le sens, vecteurs produits par le modèle `bge-m3`), fusionnés.
-Sans service d'embeddings, elle reste lexicale.
+Search is **hybrid**: a **lexical** signal (the words, PostgreSQL full text) and
+a **semantic** signal (the meaning, vectors produced by the `bge-m3` model), merged.
+Without the embeddings service, it stays lexical.
 
-## 2. Contenu indexé
+## 2. Indexed content
 
-| Source | Indexée quand | Texte indexé | Statut |
+| Source | Indexed when | Indexed text | Status |
 |---|---|---|---|
-| Article de connaissance | Statut **Publié** | Titre, résumé, contenu | ✅ |
-| Problème | Statut **Erreur connue**, **Résolu** ou **Clos** | Titre, description, « Cause racine : … », « Contournement : … » | ✅ |
-| Incident | Statut **Résolu** ou **Clos**, avec résolution | Titre, description, « Résolution : … » | ✅ |
-| Pièce jointe ([SOC-25](business-rules.md#9-traçabilité-commentaires-administration)) d'une des sources ci-dessus | Quand son enregistrement l'est | « Pièce jointe : <nom> », puis le texte extrait (RAG-12) | ✅ |
+| Knowledge article | Status **Published** | Title, summary, content | ✅ |
+| Problem | Status **Known error**, **Resolved** or **Closed** | Title, description, “Root cause: …”, “Workaround: …” | ✅ |
+| Incident | Status **Resolved** or **Closed**, with a resolution | Title, description, “Resolution: …” | ✅ |
+| Attachment ([SOC-25](business-rules.md#9-traçabilité-commentaires-administration)) of one of the sources above | When its record is | “Attachment: <name>”, then the extracted text (RAG-12) | ✅ |
 
-Pas de brouillon, pas d'incident en cours, ni leurs pièces jointes : seul le contenu
-**validé** est proposé comme réponse. Un résultat n'est visible que de qui voit
-l'enregistrement (RAG-13) ; une pièce jointe suit le sien.
+No draft, no incident in progress, nor their attachments: only **validated** content is
+offered as an answer. A result is visible only to those who see the record (RAG-13); an
+attachment follows its record.
 
-## 3. Règles
+## 3. Rules
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| RAG-01 | Seul le **contenu validé** est indexé (§ 2). Un enregistrement qui **quitte** ces statuts (article archivé ou repassé en brouillon, problème rouvert, incident rouvert) ou qui est **supprimé** sort de l'index : toute création, modification ou suppression d'un article, problème ou incident est mise en file, et la réindexation retire les anciens passages avant de ne recréer que ceux d'un enregistrement encore éligible. Retrait asynchrone : quelques instants | ✅ | |
-| RAG-02 | **Sans service d'embeddings** (`Embeddings:Url` vide, panne, délai dépassé : 5 s pour une recherche, 120 s pour une indexation), la recherche reste **lexicale, sans erreur** ; les passages sont créés sans vecteur et vectorisés au retour du service (au démarrage, s'il en manque) | ✅ | |
-| RAG-03 | L'index est **dérivé** : mis à jour en tâche de fond à chaque enregistrement d'un article, problème ou incident (intercepteur EF → file → indexeur, un enregistrement à la fois) ; construit au démarrage s'il est vide ; un échec d'indexation ne bloque **jamais** l'enregistrement | ✅ | |
-| RAG-04 | **Passages** de 800 caractères au plus, découpés par paragraphes ; un paragraphe trop long est découpé avec 100 caractères de recouvrement ; le titre accompagne chaque passage dans le vecteur | ✅ | |
-| RAG-05 | **Recherche libre** : lexical = `tsvector` « french » sur titre et passage (index GIN), termes en **OU**, classement `ts_rank_cd` ; sémantique = cosinus `bge-m3` calculé dans PostgreSQL par pgvector (index HNSW sur `EmbeddingVector vector(1024)` ; les 20 plus proches, puis le plancher RAG-07) ; fusion **RRF** (k = 60) au niveau de l'enregistrement (son meilleur passage) ; chaque résultat indique s'il a été trouvé **par les mots, par le sens ou les deux** | ✅ | |
-| RAG-06 | **Cas similaires** d'un incident ou d'un problème : sens sur titre et description (2 000 caractères au plus), mots sur le titre seul ; articles, problèmes et incidents indexés, l'enregistrement lui-même exclu ; 5 résultats. Un incident ouvert ne voit donc que des incidents résolus | ✅ | |
-| RAG-07 | **Plancher de similarité** cosinus `Search:MinSimilarity` = 0,5 par défaut. **Non mesuré** : à calibrer sur un jeu de requêtes réel avec `bge-m3` (RAG-10) | ✅ (valeur provisoire) | |
-| RAG-08 | **Administration › Index de recherche** (Admin) : état du service (configuré, joignable, modèle, vecteurs en mémoire), et par source : enregistrements, passages, passages avec vecteur, dernière indexation ; **reconstruction** de l'index en tâche de fond | ✅ | |
-| RAG-13 | **Périmètres** ([PER-09](perimeters.md)) : la recherche et les cas similaires ne renvoient que les enregistrements visibles de l'utilisateur (ses périmètres, articles publiés de tous) ; filtrés dans les requêtes lexicale et vectorielle, avant le classement, sur l'enregistrement vivant (son périmètre actuel, [PER-07](perimeters.md)), sans copie du périmètre dans l'index ; les cas similaires d'un enregistrement invisible répondent 404 | ✅ | |
-| RAG-09 | Depuis les cas similaires d'un incident, **relier** l'article ou le problème retenu à l'incident en un clic (achève INC-19) : bouton « Relier » sur les articles et les problèmes des cas similaires d'un incident | ✅ | 2 |
-| RAG-10 | **Calibrage** : jeu d'au moins 30 requêtes avec leurs réponses attendues ; plancher et nombre de résultats fixés d'après la précision mesurée, consignés ici. **Mesure du 2026-11-09** (environnement d'essai, 36 enregistrements de test ; 36 requêtes formulées autrement que les titres, dont 4 sans réponse attendue ; jeu validé par le mainteneur) : bonne réponse parmi les 5 premiers résultats hybrides pour 81 % des requêtes à 0,50, **88 % à 0,47**, 91 % à 0,45 ; aucune requête sans réponse ne dépasse 0,449, d'où 0,47 (marge de 0,02). Nombre de résultats inchangé : 10 pour la recherche libre, 5 pour les cas similaires. Données synthétiques : à remesurer sur des données réelles après la première version stable | ✅ | 1 |
-| RAG-11 | **Suggestions à la saisie** : à la création d'un incident ou d'une demande, les cas similaires s'affichent dès que le titre est saisi (4 caractères au moins, après une courte pause de frappe ; 5 résultats) | ✅ | 2 |
-| RAG-12 | **Pièces jointes** indexées (texte extrait des documents déposés, SOC-25 ; décisions du 2026-11-09 et du 2026-11-24, #280) : texte brut (txt, log, csv, json, eml), PDF à couche texte (PdfPig, Apache-2.0), Office Open XML (docx, xlsx, pptx) et OpenDocument (odt, ods, odp) lus comme archives zip de XML, sans bibliothèque ; **100 000 caractères** au plus par fichier ; ni OCR (images, PDF numérisés), ni doc, xls, ppt, msg ou zip. Les passages, préfixés « Pièce jointe : <nom> », sont **rattachés à l'enregistrement** : mêmes statuts (RAG-01), mêmes droits (RAG-13). Réindexation au dépôt et au retrait ; stockage coupé ou fichier illisible : la pièce est passée et journalisée, l'enregistrement reste indexé (RAG-03). Le XML se lit en flux, sans DTD ni entité externe, 20 millions de caractères au plus par document | ✅ (`AttachmentText`, `SearchIndexer`) | 3 |
+| RAG-01 | Only **validated content** is indexed (§ 2). A record that **leaves** these statuses (article archived or back to draft, problem reopened, incident reopened) or that is **deleted** leaves the index: every creation, modification or deletion of an article, problem or incident is queued, and reindexing removes the old passages before recreating only those of a record that is still eligible. Asynchronous removal: a few moments | ✅ | |
+| RAG-02 | **Without the embeddings service** (`Embeddings:Url` empty, outage, timeout: 5 s for a search, 120 s for indexing), search stays **lexical, without an error**; passages are created without a vector and vectorised when the service is back (at startup, if any are missing) | ✅ | |
+| RAG-03 | The index is **derived**: updated in the background each time an article, problem or incident is saved (EF interceptor → queue → indexer, one record at a time); built at startup if it is empty; an indexing failure **never** blocks the save | ✅ | |
+| RAG-04 | **Passages** of 800 characters at most, split by paragraphs; a paragraph that is too long is split with a 100-character overlap; the title goes with each passage into the vector | ✅ | |
+| RAG-05 | **Free search**: lexical = `tsvector` “french” on title and passage (GIN index), terms combined with **OR**, ranking `ts_rank_cd`; semantic = `bge-m3` cosine computed in PostgreSQL by pgvector (HNSW index on `EmbeddingVector vector(1024)`; the 20 closest, then the RAG-07 floor); **RRF** fusion (k = 60) at record level (its best passage); each result says whether it was found **by words, by meaning or both** | ✅ | |
+| RAG-06 | **Similar cases** of an incident or a problem: meaning on title and description (2,000 characters at most), words on the title alone; indexed articles, problems and incidents, the record itself excluded; 5 results. An open incident therefore only sees resolved incidents | ✅ | |
+| RAG-07 | **Similarity floor**: cosine `Search:MinSimilarity` = 0.5 by default. **Not measured**: to calibrate on a real query set with `bge-m3` (RAG-10) | ✅ (provisional value) | |
+| RAG-08 | **Administration › Search index** (Admin): state of the service (configured, reachable, model, vectors in memory), and per source: records, passages, passages with a vector, last indexing; **rebuild** of the index in the background | ✅ | |
+| RAG-13 | **Perimeters** ([PER-09](perimeters.md)): search and similar cases only return the records visible to the user (their perimeters, published articles of everyone); filtered in the lexical and vector queries, before ranking, on the live record (its current perimeter, [PER-07](perimeters.md)), without copying the perimeter into the index; the similar cases of an invisible record answer 404 | ✅ | |
+| RAG-09 | From an incident's similar cases, **link** the chosen article or problem to the incident in one click (completes INC-19): a “Link” button on the articles and problems of an incident's similar cases | ✅ | 2 |
+| RAG-10 | **Calibration**: a set of at least 30 queries with their expected answers; floor and number of results set from the measured precision, recorded here. **Measure of 2026-11-09** (test environment, 36 test records; 36 queries worded differently from the titles, 4 of them without an expected answer; set validated by the maintainer): right answer among the first 5 hybrid results for 81% of the queries at 0.50, **88% at 0.47**, 91% at 0.45; no query without an answer goes above 0.449, hence 0.47 (0.02 margin). Number of results unchanged: 10 for free search, 5 for similar cases. Synthetic data: to be measured again on real data after the first stable version | ✅ | 1 |
+| RAG-11 | **Suggestions while typing**: when creating an incident or a request, the similar cases appear as soon as the title is entered (4 characters at least, after a short typing pause; 5 results) | ✅ | 2 |
+| RAG-12 | **Attachments** indexed (text extracted from the uploaded documents, SOC-25; decisions of 2026-11-09 and of 2026-11-24, #280): plain text (txt, log, csv, json, eml), PDF with a text layer (PdfPig, Apache-2.0), Office Open XML (docx, xlsx, pptx) and OpenDocument (odt, ods, odp) read as zip archives of XML, without a library; **100,000 characters** at most per file; no OCR (images, scanned PDFs), nor doc, xls, ppt, msg or zip. The passages, prefixed “Attachment: <name>”, are **attached to the record**: same statuses (RAG-01), same rights (RAG-13). Reindexing on upload and removal; storage turned off or unreadable file: the attachment is skipped and logged, the record stays indexed (RAG-03). XML is read as a stream, without DTD or external entity, 20 million characters at most per document | ✅ (`AttachmentText`, `SearchIndexer`) | 3 |
 
 ## 4. Interface
 
-| Endroit | Contenu | Statut |
+| Place | Content | Status |
 |---|---|---|
-| Connaissances | Bloc « **Chercher d'abord** » sous le titre du registre (`RecordList` accepte `intro`) : recherche libre, résultats marqués mots / sens | ✅ |
-| Fiche incident, fiche problème | Encadré « **Cas similaires** » dans l'onglet Informations | ✅ |
-| Administration › Index de recherche | État et reconstruction (RAG-08) ; avis ambre si le service d'embeddings est injoignable | ✅ |
+| Knowledge | “**Search first**” block under the register's title (`RecordList` accepts `intro`): free search, results marked words / meaning | ✅ |
+| Incident record, problem record | “**Similar cases**” box in the Information tab | ✅ |
+| Administration › Search index | State and rebuild (RAG-08); amber notice if the embeddings service is unreachable | ✅ |
 
 ## 5. API
 
-| Route | Policy | Rôle |
+| Route | Policy | Role |
 |---|---|---|
-| `GET /api/search?q=&types=&limit=` | User | Recherche libre (RAG-05) ; `types` : `article`, `problem`, `incident`, séparés par des virgules |
-| `GET /api/search/similar?type=&id=` | User | Cas similaires (RAG-06) |
-| `GET /api/search/status` | Admin | État de l'index (RAG-08) |
-| `POST /api/search/reindex` | Admin | Reconstruction en tâche de fond (202) |
+| `GET /api/search?q=&types=&limit=` | User | Free search (RAG-05); `types`: `article`, `problem`, `incident`, comma-separated |
+| `GET /api/search/similar?type=&id=` | User | Similar cases (RAG-06) |
+| `GET /api/search/status` | Admin | Index state (RAG-08) |
+| `POST /api/search/reindex` | Admin | Rebuild in the background (202) |
 
-## 6. Exploitation
+## 6. Operations
 
-Service `embeddings` du compose, plafond mémoire et téléchargement du modèle, marche sans
-le service, reconstruction : [exploitation § Recherche](operations.md#recherche).
+The compose `embeddings` service, memory cap and model download, running without
+the service, rebuild: [operations § Search](operations.md#recherche).
 
-## 7. Scénarios d'acceptation
+## 7. Acceptance scenarios
 
-- **RAG-01** — *Étant donné* un article en Brouillon contenant « passerelle VPN », *quand* on cherche « passerelle », *alors* il n'apparaît pas ; publié, il apparaît ; archivé, il disparaît de nouveau (de même pour un problème rouvert ou un incident supprimé).
-- **RAG-12** — *Étant donné* un incident résolu dont la procédure est dans un fichier `.odt` joint, *quand* on cherche un mot de la procédure, *alors* l'incident est trouvé ; la pièce jointe d'un incident en cours ne l'est pas ; une fois la pièce retirée, le mot ne trouve plus l'incident.
-- **RAG-02** — *Étant donné* `Embeddings:Url` vide, *quand* on cherche « coupure VPN », *alors* les résultats viennent des mots seuls, sans erreur.
-- **RAG-03** — *Étant donné* un service d'embeddings en panne, *quand* on publie un article, *alors* la publication réussit ; l'article est trouvé par les mots, puis par le sens au retour du service.
-- **RAG-05** — *Étant donné* un article « Rétablir une session VPN qui coupe », *quand* on cherche « connexion à distance qui tombe », *alors* il est trouvé **par le sens** même sans mot commun.
-- **RAG-06** — *Étant donné* l'incident en cours « VPN inaccessible », *alors* ses cas similaires listent au plus 5 éléments, sans lui-même, dont des incidents résolus et l'erreur connue liée.
+- **RAG-01** — *Given* a Draft article containing “VPN gateway”, *when* searching for “gateway”, *then* it does not appear; published, it appears; archived, it disappears again (likewise for a reopened problem or a deleted incident).
+- **RAG-12** — *Given* a resolved incident whose procedure is in an attached `.odt` file, *when* searching for a word of the procedure, *then* the incident is found; the attachment of an incident in progress is not; once the attachment is removed, the word no longer finds the incident.
+- **RAG-02** — *Given* an empty `Embeddings:Url`, *when* searching for “VPN outage”, *then* the results come from words alone, without an error.
+- **RAG-03** — *Given* an embeddings service that is down, *when* an article is published, *then* publishing succeeds; the article is found by words, then by meaning when the service is back.
+- **RAG-05** — *Given* an article “Restore a VPN session that keeps dropping”, *when* searching for “remote connection that falls over”, *then* it is found **by meaning** even with no word in common.
+- **RAG-06** — *Given* the incident in progress “VPN unavailable”, *then* its similar cases list at most 5 items, without itself, including resolved incidents and the linked known error.
