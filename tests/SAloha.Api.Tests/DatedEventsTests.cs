@@ -30,9 +30,9 @@ public class DatedEventsTests(ApiFixture api)
     {
         var m = api.Client("Manager", "chef.dated");
         var tech = api.Client("User", "tech.dated");
-        object Inc(string title) => new { title, impact = "Faible", urgency = "Faible", ownerType = "User", ownerId = "tech.dated", ownerDisplayName = "Tech" };
-        var late = await Json(await m.PostAsJsonAsync("/api/incidents", Inc("SLA dépassé")));
-        var risk = await Json(await m.PostAsJsonAsync("/api/incidents", Inc("SLA en risque")));
+        object Inc(string title) => new { title, impact = "Low", urgency = "Low", ownerType = "User", ownerId = "tech.dated", ownerDisplayName = "Tech" };
+        var late = await Json(await m.PostAsJsonAsync("/api/incidents", Inc("SLA breached")));
+        var risk = await Json(await m.PostAsJsonAsync("/api/incidents", Inc("SLA at risk")));
         await using (var db = api.Database())
         {
             var now = DateTime.UtcNow;
@@ -44,9 +44,9 @@ public class DatedEventsTests(ApiFixture api)
         }
         await Run();
         await Run();   // pas de doublon
-        Assert.Equal(["SLA dépassé"], (await Events(tech, Ref(late))).Where(e => e != "Confié à vous"));
-        Assert.Contains("SLA dépassé", await Events(api.Client("Manager", "autre.chef.dated"), Ref(late)));   // INC-18 : escalade
-        Assert.Equal(["SLA en risque"], (await Events(tech, Ref(risk))).Where(e => e != "Confié à vous"));
+        Assert.Equal(["SLA breached"], (await Events(tech, Ref(late))).Where(e => e != "Confié à vous"));
+        Assert.Contains("SLA breached", await Events(api.Client("Manager", "autre.chef.dated"), Ref(late)));   // INC-18 : escalade
+        Assert.Equal(["SLA at risk"], (await Events(tech, Ref(risk))).Where(e => e != "Confié à vous"));
     }
 
     [Fact]
@@ -57,18 +57,18 @@ public class DatedEventsTests(ApiFixture api)
         // CHG-24 : mise en œuvre dans moins de 24 h.
         var change = await Json(await m.PostAsJsonAsync("/api/changes", new
         {
-            title = "Bascule DNS", changeType = "Normal", risk = "Faible", ownerType = "User", ownerId = "owner.dated2", ownerDisplayName = "Owner",
+            title = "Bascule DNS", changeType = "Normal", risk = "Low", ownerType = "User", ownerId = "owner.dated2", ownerDisplayName = "Owner",
             plannedStart = DateTime.UtcNow.AddHours(12), plannedEnd = DateTime.UtcNow.AddHours(14), implementationPlan = "Plan", backoutPlan = "Retour"
         }));
         // KB-20 : article publié dont la revue est passée.
         var article = await Json(await m.PostAsJsonAsync("/api/knowledge", new
         {
-            title = "Procédure DNS", articleType = "Procédure", content = "Étapes", ownerType = "User", ownerId = "owner.dated2", ownerDisplayName = "Owner"
+            title = "Procédure DNS", articleType = "Procedure", content = "Étapes", ownerType = "User", ownerId = "owner.dated2", ownerDisplayName = "Owner"
         }));
         // PRB-31 : action en retard.
         var p = await Json(await m.PostAsJsonAsync("/api/problems", new
         {
-            title = "Résolution DNS lente", description = "d", impact = "Moyen", urgency = "Moyenne", category = "c", affectedService = "s"
+            title = "Résolution DNS lente", description = "d", impact = "Medium", urgency = "Medium", category = "c", affectedService = "s"
         }));
         await Json(await m.PostAsJsonAsync($"/api/problems/{Id(p)}/actions", new
         {
@@ -81,9 +81,9 @@ public class DatedEventsTests(ApiFixture api)
         }));
         await using (var db = api.Database())
         {
-            (await db.Changes.FirstAsync(x => x.Id == Id(change))).Status = "Planifié";
+            (await db.Changes.FirstAsync(x => x.Id == Id(change))).Status = "Scheduled";
             var a = await db.KnowledgeArticles.FirstAsync(x => x.Id == Id(article));
-            a.Status = "Publié"; a.ReviewDate = DateTime.UtcNow.Date.AddDays(-1);
+            a.Status = "Published"; a.ReviewDate = DateTime.UtcNow.Date.AddDays(-1);
             await db.SaveChangesAsync();
         }
         await Run();
@@ -123,12 +123,12 @@ public class DatedEventsTests(ApiFixture api)
             var m = api.Client("Manager", "chef.dated529");
             var change = await Json(await m.PostAsJsonAsync("/api/changes", new
             {
-                title = "Bascule de nuit", changeType = "Normal", risk = "Faible", ownerType = "User", ownerId = "owner.dated529", ownerDisplayName = "Owner",
+                title = "Bascule de nuit", changeType = "Normal", risk = "Low", ownerType = "User", ownerId = "owner.dated529", ownerDisplayName = "Owner",
                 plannedStart = start, plannedEnd = start.AddHours(1), implementationPlan = "Plan", backoutPlan = "Retour"
             }));
             await using (var db = api.Database())
             {
-                (await db.Changes.FirstAsync(x => x.Id == Id(change))).Status = "Planifié";
+                (await db.Changes.FirstAsync(x => x.Id == Id(change))).Status = "Scheduled";
                 await db.SaveChangesAsync();
             }
             await Run();

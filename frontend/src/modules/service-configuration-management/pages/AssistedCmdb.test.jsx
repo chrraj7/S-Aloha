@@ -4,20 +4,20 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom'
 import AssistedCmdb, { NamingConventions } from './AssistedCmdb'
 
-const ci = { id: 12, reference: 'CI-2026-0012', title: 'srvpaie1', ciType: 'Serveur', environment: 'Production', status: 'En service',
+const ci = { id: 12, reference: 'CI-2026-0012', title: 'srvpaie1', ciType: 'Server', environment: 'Production', status: 'In service',
   operatingSystem: 'Win2019 std', ownerType: 'User', ownerId: 'ci.owner', ownerDisplayName: 'Owner', perimeterId: 7 }
 const queue = [
   { id: 1, ciId: 12, ciReference: 'CI-2026-0012', ciTitle: 'srvpaie1', perimeterId: 7, task: 'rename', field: 'title', before: 'srvpaie1',
     after: 'SRV-PAIE-01', reasons: 'Convention des serveurs.', createdAt: '2026-11-24T09:00:00Z', stale: false },
   { id: 2, ciId: 12, ciReference: 'CI-2026-0012', ciTitle: 'srvpaie1', perimeterId: 7, task: 'normalize', field: 'operatingSystem', before: 'Win2019 std',
     after: 'Windows Server 2019 Standard', reasons: 'Écriture normalisée.', createdAt: '2026-11-24T09:00:00Z', stale: false },
-  { id: 3, ciId: 14, ciReference: 'CI-2026-0014', ciTitle: 'appli', perimeterId: 7, task: 'reclassify', field: 'ciType', before: 'Autre',
+  { id: 3, ciId: 14, ciReference: 'CI-2026-0014', ciTitle: 'appli', perimeterId: 7, task: 'reclassify', field: 'ciType', before: 'Other',
     after: 'Application', reasons: 'Une application.', createdAt: '2026-11-24T09:00:00Z', stale: true },
   { id: 4, ciId: 15, ciReference: 'CI-2026-0015', ciTitle: 'Serveur paie prod', perimeterId: 7, task: 'merge', field: 'merge', before: null,
     after: '16', reasons: 'Même serveur de paie.', createdAt: '2026-11-24T09:00:00Z', stale: false,
     other: { id: 16, reference: 'CI-2026-0016', title: 'SRV-PAIE-01' } },
   { id: 5, ciId: 17, ciReference: 'CI-2026-0017', ciTitle: 'APP-PAIE', perimeterId: 7, task: 'relate', field: 'relation', before: null,
-    after: '18|Dépend de', reasons: 'La description cite la base.', createdAt: '2026-11-24T09:00:00Z', stale: false,
+    after: '18|Depends on', reasons: 'La description cite la base.', createdAt: '2026-11-24T09:00:00Z', stale: false,
     other: { id: 18, reference: 'CI-2026-0018', title: 'BDD-PAIE' } },
 ]
 const launch = vi.fn(dto => Promise.resolve({ id: 9, ...dto }))
@@ -34,12 +34,12 @@ vi.mock('../../../api', () => ({
     perimeters: { mine: () => Promise.resolve([{ id: 7, name: 'Siège', role: 'Manager' }]) },
     assistedCmdb: {
       analyses: () => Promise.resolve([{ id: 8, perimeterId: 7, perimeterName: 'Siège', tasks: ['normalize'], wholePerimeter: true, itemCount: 40,
-        status: 'En échec', reason: 'Pas de réponse du modèle en 120 s.', proposalCount: 0, rejectedCount: 0, requestedBy: 'Hery Rakoto',
+        status: 'Failed', reason: 'Pas de réponse du modèle en 120 s.', proposalCount: 0, rejectedCount: 0, requestedBy: 'Hery Rakoto',
         requestedAt: '2026-11-24T08:00:00Z' }]),
       launch: d => launch(d),
       settings: () => Promise.resolve(settings),
       proposals: p => proposals(p),
-      naming: () => Promise.resolve([{ ciType: 'Serveur', description: 'SRV-<RÔLE>-<NN>', examples: ['SRV-PAIE-01'], updatedAt: '2026-11-24T08:00:00Z',
+      naming: () => Promise.resolve([{ ciType: 'Server', description: 'SRV-<RÔLE>-<NN>', examples: ['SRV-PAIE-01'], updatedAt: '2026-11-24T08:00:00Z',
         updatedBy: 'Hery Rakoto' }]),
       saveNaming: (t, d) => saveNaming(t, d),
       merge: (...a) => merge(...a),
@@ -73,7 +73,7 @@ it('CMA-12 : seules les tâches que l’Admin propose se lancent, dans la limite
 
 it('CMA-01 : un gestionnaire lance une analyse avec ses tâches et suit les analyses, motif d’un échec compris', async () => {
   page()
-  expect((await screen.findByText('En échec')).closest('tr').textContent).toContain('Pas de réponse du modèle en 120 s.')
+  expect((await screen.findByText('Failed')).closest('tr').textContent).toContain('Pas de réponse du modèle en 120 s.')
   await openLaunch()
   fireEvent.click(screen.getByLabelText('Reclasser'))
   fireEvent.click(screen.getByText('Lancer l’analyse'))
@@ -93,7 +93,7 @@ it('CMA-03 : la file se décide par sélection ; un refus des règles du CI rest
   // Accepter passe par la modification du CI : la valeur proposée, l'en-tête de la proposition (OPT-15).
   expect(apply.mock.calls[1][0]).toBe(12)
   expect(apply.mock.calls[1][1]).toBe(2)
-  expect(apply.mock.calls[1][2]).toMatchObject({ operatingSystem: 'Windows Server 2019 Standard', title: 'srvpaie1', status: 'En service' })
+  expect(apply.mock.calls[1][2]).toMatchObject({ operatingSystem: 'Windows Server 2019 Standard', title: 'srvpaie1', status: 'In service' })
   expect((await screen.findByRole('alert')).textContent).toContain('Ce nom existe déjà en Production (CFG-17).')
   // Filtre de tâche en pastilles comptées, sur la file déjà chargée.
   fireEvent.click(screen.getByRole('button', { name: 'Renommer 1' }))
@@ -112,7 +112,7 @@ it('CMA-05 : une fusion garde le CI suggéré ou l’autre, au choix du gestionn
   fireEvent.click(await screen.findByText('Garder CI-2026-0015'))
   await waitFor(() => expect(merge).toHaveBeenLastCalledWith(4, 15))
   // Par sélection, la fusion garde le CI suggéré.
-  fireEvent.click(screen.getByLabelText('Choisir CI-2026-0015 Fusion'))
+  fireEvent.click(screen.getByLabelText('Choisir CI-2026-0015 Merge'))
   fireEvent.click(screen.getByText('Appliquer la sélection'))
   await waitFor(() => expect(merge).toHaveBeenCalledTimes(3))
   expect(merge.mock.calls[2]).toEqual([4, 16])
@@ -122,7 +122,7 @@ it('CMA-05 : une fusion garde le CI suggéré ou l’autre, au choix du gestionn
 it('CMA-02 : une relation proposée montre son type et sa cible, et s’accepte par sa route', async () => {
   page()
   const row = (await screen.findByText('La description cite la base.')).closest('tr')
-  expect(row.textContent).toContain('Dépend de CI-2026-0018 BDD-PAIE')
+  expect(row.textContent).toContain('Depends on CI-2026-0018 BDD-PAIE')
   fireEvent.click(within(row).getByText('Appliquer'))
   await waitFor(() => expect(relate).toHaveBeenCalledWith(5))
   expect(apply).not.toHaveBeenCalled()
@@ -130,24 +130,24 @@ it('CMA-02 : une relation proposée montre son type et sa cible, et s’accepte 
 
 it('CMA-04 : la convention de nommage se tient par type ; une description vide la retire', async () => {
   render(<MemoryRouter><NamingConventions /></MemoryRouter>)
-  const server = await screen.findByLabelText('Description (Serveur)')
+  const server = await screen.findByLabelText('Description (Server)')
   expect(server.value).toBe('SRV-<RÔLE>-<NN>')
   // Constat 76 : un seul « Enregistrer », qui dit ce qui reste à enregistrer.
   expect(screen.getAllByRole('button', { name: /^Enregistrer/ })).toHaveLength(1)
   expect(screen.getByRole('button', { name: 'Enregistrer' }).disabled).toBe(true)
-  fireEvent.change(screen.getByLabelText('Exemples (Serveur), un par ligne'), { target: { value: 'SRV-PAIE-01\nSRV-MAIL-02' } })
-  expect(screen.getByText('Modifiée, non enregistrée').closest('.card').textContent).toContain('Serveur')
-  expect(screen.getByText('Modifié : Serveur.')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Exemples (Server), un par ligne'), { target: { value: 'SRV-PAIE-01\nSRV-MAIL-02' } })
+  expect(screen.getByText('Modifiée, non enregistrée').closest('.card').textContent).toContain('Server')
+  expect(screen.getByText('Modifié : Server.')).toBeTruthy()
   // Audit de design, A48 : la zone grandit avec ses lignes ; l'enregistrement est en bas, collé à l'écran, après les types.
-  expect(screen.getByLabelText('Exemples (Serveur), un par ligne').rows).toBe(2)
-  fireEvent.change(screen.getByLabelText('Exemples (Serveur), un par ligne'), { target: { value: 'SRV-PAIE-01\nSRV-MAIL-02\nSRV-WEB-03\nSRV-BDD-04' } })
-  expect(screen.getByLabelText('Exemples (Serveur), un par ligne').rows).toBe(4)
-  fireEvent.change(screen.getByLabelText('Exemples (Serveur), un par ligne'), { target: { value: 'SRV-PAIE-01\nSRV-MAIL-02' } })
+  expect(screen.getByLabelText('Exemples (Server), un par ligne').rows).toBe(2)
+  fireEvent.change(screen.getByLabelText('Exemples (Server), un par ligne'), { target: { value: 'SRV-PAIE-01\nSRV-MAIL-02\nSRV-WEB-03\nSRV-BDD-04' } })
+  expect(screen.getByLabelText('Exemples (Server), un par ligne').rows).toBe(4)
+  fireEvent.change(screen.getByLabelText('Exemples (Server), un par ligne'), { target: { value: 'SRV-PAIE-01\nSRV-MAIL-02' } })
   const bar = screen.getByRole('button', { name: 'Enregistrer les modifications (1)' }).closest('.sticky-save')
   expect(bar).toBeTruthy()
-  expect(screen.getByLabelText('Description (Serveur)').compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(screen.getByLabelText('Description (Server)').compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications (1)' }))
-  await waitFor(() => expect(saveNaming).toHaveBeenCalledWith('Serveur', { description: 'SRV-<RÔLE>-<NN>', examples: ['SRV-PAIE-01', 'SRV-MAIL-02'] }))
+  await waitFor(() => expect(saveNaming).toHaveBeenCalledWith('Server', { description: 'SRV-<RÔLE>-<NN>', examples: ['SRV-PAIE-01', 'SRV-MAIL-02'] }))
   expect(saveNaming).toHaveBeenCalledTimes(1)
-  expect(await screen.findByText('Convention enregistrée : Serveur.')).toBeTruthy()
+  expect(await screen.findByText('Convention enregistrée : Server.')).toBeTruthy()
 })

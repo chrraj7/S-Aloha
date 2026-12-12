@@ -179,7 +179,7 @@ public class McpServerTests
         // La fiche telle que l'interface la montre, avec liens et commentaires.
         var record = await Json(client, "get_record", Ref("inc-2026-0012"));
         Assert.Equal("incident", record.GetProperty("type").GetString());
-        Assert.Equal("En cours", record.GetProperty("record").GetProperty("status").GetString());
+        Assert.Equal("In progress", record.GetProperty("record").GetProperty("status").GetString());
         Assert.Equal("CI-2026-0005", record.GetProperty("links")[0].GetProperty("reference").GetString());
         Assert.Equal(1, record.GetProperty("comments").GetArrayLength());
 

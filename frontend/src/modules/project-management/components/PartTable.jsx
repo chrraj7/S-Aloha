@@ -22,7 +22,7 @@ export default function PartTable({ project, segment, title, hint, fields, colum
   const [editing, setEditing] = useState(null)        // null, 'new' ou l'élément modifié
   const [form, setForm] = useState({})
   const [error, setError] = useState('')
-  const frozen = ['Clôturé', 'Abandonné'].includes(project.status)
+  const frozen = ['Closed', 'Abandoned'].includes(project.status)
   const load = () => client.list().then(setRows).catch(e => setError(e.message))
   useEffect(() => { load() }, [project.id, segment])
 

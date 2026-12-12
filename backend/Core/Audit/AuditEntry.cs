@@ -9,17 +9,17 @@ namespace SAloha.Api.Core.Audit;
 /// </summary>
 public class AuditEntry
 {
-    public const string Creation = "Création";
+    public const string Creation = "Creation";
     public const string Modification = "Modification";
     public const string Transition = "Transition";
-    public const string ForcedTransition = "Transition forcée";
-    public const string Deletion = "Suppression";
-    public const string LinkAdded = "Lien ajouté";
-    public const string LinkRemoved = "Lien retiré";
+    public const string ForcedTransition = "Forced transition";
+    public const string Deletion = "Deletion";
+    public const string LinkAdded = "Link added";
+    public const string LinkRemoved = "Link removed";
 
     /// <summary>OPT-08 : origine d'une modification ; « Saisie » sauf quand elle applique une proposition.</summary>
-    public const string Saisie = "Saisie", AssistedTriage = "Tri assisté des tickets", AssistedCmdb = "CMDB assistée",
-        AssistedDrafting = "Rédaction assistée";
+    public const string Saisie = "Manual", AssistedTriage = "Assisted ticket triage", AssistedCmdb = "Assisted CMDB",
+        AssistedDrafting = "Assisted drafting";
     public static readonly string[] Origins = [Saisie, AssistedTriage, AssistedCmdb, AssistedDrafting];
 
     public long Id { get; set; }

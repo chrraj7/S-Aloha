@@ -35,7 +35,7 @@ public static class StructureFile
     public const int MaxBytes = 5 * 1024 * 1024;
     public const int MaxRequirements = 2000;
     public const int MinLevel = 2, MaxLevel = 5;
-    public static readonly string[] Pillars = ["Gouvernance", "Protection", "Défense", "Résilience"];
+    public static readonly string[] Pillars = ["Governance", "Protection", "Defence", "Resilience"];
 
     /// <summary>En-têtes de l'export (NIS-26), relus tels quels par l'import.</summary>
     public static readonly string[] Header =

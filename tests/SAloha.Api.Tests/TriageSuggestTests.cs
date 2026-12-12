@@ -100,10 +100,10 @@ public class TriageSuggestTests(ApiFixture api, FakeTriageContainer container) :
             new { principalType = "User", principalId = "agent.tri11s", principalDisplayName = "Agent", role = "User" }));
         var service = Id(await Json(await admin.PostAsJsonAsync("/api/services", new
         {
-            title = "Messagerie TRI-11 saisie", status = "En service", criticality = "Élevée", serviceHours = "24/7", perimeterId = siege,
+            title = "Messagerie TRI-11 saisie", status = "In service", criticality = "High", serviceHours = "24/7", perimeterId = siege,
             ownerType = "User", ownerId = "svc.tri11s", ownerDisplayName = "Responsable",
         })));
-        object Incident(string title, int p) => new { title, description = "d", impact = "Moyen", urgency = "Moyenne", perimeterId = p, isMajor = false };
+        object Incident(string title, int p) => new { title, description = "d", impact = "Medium", urgency = "Medium", perimeterId = p, isMajor = false };
         var mine = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident("Voisin du Siège (TRI-11)", siege)));
         var hidden = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident("Voisin de l'Usine (TRI-11)", usine)));
         container.Answer = new

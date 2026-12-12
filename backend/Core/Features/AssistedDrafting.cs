@@ -39,7 +39,7 @@ public static class AssistedDraftingTasks
 /// </summary>
 public class AssistedDraftingRequest : IHasPerimeter
 {
-    public const string Requested = "Demandée", Running = "En cours", Done = "Terminée", Failed = "En échec";
+    public const string Requested = "Requested", Running = "In progress", Done = "Done", Failed = "Failed";
     public static readonly string[] Statuses = [Requested, Running, Done, Failed];
     public static readonly string[] ActiveStatuses = [Requested, Running];
 

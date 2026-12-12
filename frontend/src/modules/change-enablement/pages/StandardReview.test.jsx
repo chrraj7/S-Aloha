@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import StandardChanges from './StandardChanges'
 
 const review = vi.fn(() => Promise.resolve({}))
-const models = [{ id: 3, name: 'Correctifs mensuels', description: '', risk: 'Faible', active: true,
+const models = [{ id: 3, name: 'Correctifs mensuels', description: '', risk: 'Low', active: true,
   suspendedAt: '2026-10-23T08:00:00Z', suspendedByChangeId: 12, suspendedByChange: 'CHG-2026-0012' }]
 vi.mock('../../../api', () => ({
   getUser: () => ({ role: 'Manager' }),

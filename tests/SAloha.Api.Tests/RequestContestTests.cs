@@ -21,7 +21,7 @@ public class RequestContestTests(ApiFixture api)
 
     private static object Request(string title, string? status = null, string? requestedFor = null, string? contestReason = null) => new
     {
-        title, requestedItem = "Poste de travail", status, requestedFor, requestedForDisplayName = requestedFor,
+        title, requestedItem = "Workstation", status, requestedFor, requestedForDisplayName = requestedFor,
         ownerType = "User", ownerId = "tech.req", ownerDisplayName = "Tech", contestReason
     };
 
@@ -43,9 +43,9 @@ public class RequestContestTests(ApiFixture api)
         var manager = api.Client("Manager", "req10.chef");
         var r = await Json(await requester.PostAsJsonAsync("/api/requests", Request(title, requestedFor: requestedFor)));
         var url = $"/api/requests/{Id(r)}";
-        await Json(await manager.PutAsJsonAsync(url, Request(title, "Approuvée", requestedFor)));
-        await Json(await manager.PutAsJsonAsync(url, Request(title, "En cours", requestedFor)));
-        return await Json(await manager.PutAsJsonAsync(url, Request(title, "Satisfaite", requestedFor)));
+        await Json(await manager.PutAsJsonAsync(url, Request(title, "Approved", requestedFor)));
+        await Json(await manager.PutAsJsonAsync(url, Request(title, "In progress", requestedFor)));
+        return await Json(await manager.PutAsJsonAsync(url, Request(title, "Fulfilled", requestedFor)));
     }
 
     [Fact]
@@ -59,31 +59,31 @@ public class RequestContestTests(ApiFixture api)
         };
         async Task<string> InProgress(string ownerType = "User", string ownerId = "tech.req25s")
         {
-            var r = await Json(await requester.PostAsJsonAsync("/api/requests", Body("Soumise", ownerType, ownerId)));
+            var r = await Json(await requester.PostAsJsonAsync("/api/requests", Body("Submitted", ownerType, ownerId)));
             var url = $"/api/requests/{Id(r)}";
-            await Json(await manager.PutAsJsonAsync(url, Body("Approuvée", ownerType, ownerId)));
-            await Json(await manager.PutAsJsonAsync(url, Body("En cours", ownerType, ownerId)));
+            await Json(await manager.PutAsJsonAsync(url, Body("Approved", ownerType, ownerId)));
+            await Json(await manager.PutAsJsonAsync(url, Body("In progress", ownerType, ownerId)));
             return url;
         }
 
         // Ni le tiers, ni le demandeur : la satisfaction est déclarée par qui exécute (§ 4).
         var url = await InProgress();
-        Assert.Equal(HttpStatusCode.BadRequest, (await api.Client("User", "req25s.tiers").PutAsJsonAsync(url, Body("Satisfaite"))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await requester.PutAsJsonAsync(url, Body("Satisfaite"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.Client("User", "req25s.tiers").PutAsJsonAsync(url, Body("Fulfilled"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await requester.PutAsJsonAsync(url, Body("Fulfilled"))).StatusCode);
         // Se désigner responsable dans la même modification ne suffit pas : le responsable d'avant compte.
         Assert.Equal(HttpStatusCode.BadRequest,
-            (await requester.PutAsJsonAsync(url, Body("Satisfaite", ownerId: "req25s.demandeur"))).StatusCode);
-        Assert.Equal("En cours", Str(await Json(await requester.GetAsync(url)), "status"));
+            (await requester.PutAsJsonAsync(url, Body("Fulfilled", ownerId: "req25s.demandeur"))).StatusCode);
+        Assert.Equal("In progress", Str(await Json(await requester.GetAsync(url)), "status"));
         // Le responsable, oui.
-        Assert.Equal("Satisfaite", Str(await Json(await api.Client("User", "tech.req25s").PutAsJsonAsync(url, Body("Satisfaite"))), "status"));
+        Assert.Equal("Fulfilled", Str(await Json(await api.Client("User", "tech.req25s").PutAsJsonAsync(url, Body("Fulfilled"))), "status"));
 
         // Responsable de type groupe : un membre du groupe satisfait la demande.
         var grp = await InProgress("Group", "GRP-REQ25S");
-        Assert.Equal("Satisfaite", Str(await Json(await api.Client("User", "membre.req25s", "GRP-REQ25S").PutAsJsonAsync(grp, Body("Satisfaite", "Group", "GRP-REQ25S"))), "status"));
+        Assert.Equal("Fulfilled", Str(await Json(await api.Client("User", "membre.req25s", "GRP-REQ25S").PutAsJsonAsync(grp, Body("Fulfilled", "Group", "GRP-REQ25S"))), "status"));
 
         // Un gestionnaire, oui.
         var m = await InProgress();
-        Assert.Equal("Satisfaite", Str(await Json(await manager.PutAsJsonAsync(m, Body("Satisfaite"))), "status"));
+        Assert.Equal("Fulfilled", Str(await Json(await manager.PutAsJsonAsync(m, Body("Fulfilled"))), "status"));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public class RequestContestTests(ApiFixture api)
         var requester = api.Client("User", "req13.demandeur");
         object Body(string status, string? ownerId, string? contestReason = null) => new
         {
-            title = "Écran supplémentaire", requestedItem = "Poste de travail", status, contestReason,
+            title = "Écran supplémentaire", requestedItem = "Workstation", status, contestReason,
             ownerType = ownerId is null ? null : "User", ownerId, ownerDisplayName = ownerId
         };
         async Task<string> Refused(HttpResponseMessage res)
@@ -102,30 +102,30 @@ public class RequestContestTests(ApiFixture api)
             Assert.True(res.StatusCode == HttpStatusCode.BadRequest, $"Attendu 400, reçu {(int)res.StatusCode} : {body}");
             return body;
         }
-        var r = await Json(await requester.PostAsJsonAsync("/api/requests", Body("Soumise", null)));
+        var r = await Json(await requester.PostAsJsonAsync("/api/requests", Body("Submitted", null)));
         var url = $"/api/requests/{Id(r)}";
-        await Json(await manager.PutAsJsonAsync(url, Body("Approuvée", null)));
-        await Json(await requester.PutAsJsonAsync(url, Body("En cours", "req13.demandeur")));
+        await Json(await manager.PutAsJsonAsync(url, Body("Approved", null)));
+        await Json(await requester.PutAsJsonAsync(url, Body("In progress", "req13.demandeur")));
 
         // Déjà En cours : ni le responsable ni un gestionnaire ne retirent le responsable sans en désigner un autre.
-        Assert.Contains("garde un responsable", await Refused(await requester.PutAsJsonAsync(url, Body("En cours", null))));
-        Assert.Contains("garde un responsable", await Refused(await manager.PutAsJsonAsync(url, Body("En cours", null))));
-        Assert.Equal(("En cours", "req13.demandeur"), (Str(await Json(await requester.GetAsync(url)), "status"), Str(await Json(await requester.GetAsync(url)), "ownerId")));
+        Assert.Contains("garde un responsable", await Refused(await requester.PutAsJsonAsync(url, Body("In progress", null))));
+        Assert.Contains("garde un responsable", await Refused(await manager.PutAsJsonAsync(url, Body("In progress", null))));
+        Assert.Equal(("In progress", "req13.demandeur"), (Str(await Json(await requester.GetAsync(url)), "status"), Str(await Json(await requester.GetAsync(url)), "ownerId")));
         // Changer de responsable reste permis.
-        Assert.Equal("tech.req13", Str(await Json(await manager.PutAsJsonAsync(url, Body("En cours", "tech.req13"))), "ownerId"));
+        Assert.Equal("tech.req13", Str(await Json(await manager.PutAsJsonAsync(url, Body("In progress", "tech.req13"))), "ownerId"));
 
         // Contestation (Satisfaite → En cours, REQ-10) envoyée sans responsable : refusée, la demande reste Satisfaite.
-        await Json(await manager.PutAsJsonAsync(url, Body("Satisfaite", "tech.req13")));
-        Assert.Contains("Désigner le responsable", await Refused(await requester.PutAsJsonAsync(url, Body("En cours", null, "Pas conforme"))));
-        Assert.Equal("Satisfaite", Str(await Json(await requester.GetAsync(url)), "status"));
-        Assert.Equal("En cours", Str(await Json(await requester.PutAsJsonAsync(url, Body("En cours", "tech.req13", "Pas conforme"))), "status"));
+        await Json(await manager.PutAsJsonAsync(url, Body("Fulfilled", "tech.req13")));
+        Assert.Contains("Désigner le responsable", await Refused(await requester.PutAsJsonAsync(url, Body("In progress", null, "Pas conforme"))));
+        Assert.Equal("Fulfilled", Str(await Json(await requester.GetAsync(url)), "status"));
+        Assert.Equal("In progress", Str(await Json(await requester.PutAsJsonAsync(url, Body("In progress", "tech.req13", "Pas conforme"))), "status"));
 
         // Une demande En cours restée sans responsable avant la règle se modifie encore, et reçoit un responsable.
         await using (var db = api.Database())
             await db.ServiceRequests.Where(x => x.Id == Id(r)).ExecuteUpdateAsync(u => u
                 .SetProperty(x => x.OwnerId, (string?)null).SetProperty(x => x.OwnerType, (string?)null).SetProperty(x => x.OwnerDisplayName, (string?)null));
-        await Json(await manager.PutAsJsonAsync(url, Body("En cours", null, "Pas conforme")));
-        Assert.Equal("tech.req13", Str(await Json(await manager.PutAsJsonAsync(url, Body("En cours", "tech.req13", "Pas conforme"))), "ownerId"));
+        await Json(await manager.PutAsJsonAsync(url, Body("In progress", null, "Pas conforme")));
+        Assert.Equal("tech.req13", Str(await Json(await manager.PutAsJsonAsync(url, Body("In progress", "tech.req13", "Pas conforme"))), "ownerId"));
     }
 
     [Fact]
@@ -136,11 +136,11 @@ public class RequestContestTests(ApiFixture api)
         var url = $"/api/requests/{Id(r)}";
         // Un tiers ne conteste pas ; une contestation se motive.
         Assert.Equal(HttpStatusCode.BadRequest, (await api.Client("User", "req10.tiers").PutAsJsonAsync(url,
-            Request("Contestée", "En cours", "req10.beneficiaire", "Pas conforme"))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await requester.PutAsJsonAsync(url, Request("Contestée", "En cours", "req10.beneficiaire"))).StatusCode);
+            Request("Contestée", "In progress", "req10.beneficiaire", "Pas conforme"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await requester.PutAsJsonAsync(url, Request("Contestée", "In progress", "req10.beneficiaire"))).StatusCode);
         var contested = await Json(await api.Client("User", "req10.beneficiaire").PutAsJsonAsync(url,
-            Request("Contestée", "En cours", "req10.beneficiaire", "Écran livré sans station d'accueil")));
-        Assert.Equal(("En cours", "Écran livré sans station d'accueil"), (Str(contested, "status"), Str(contested, "contestReason")));
+            Request("Contestée", "In progress", "req10.beneficiaire", "Écran livré sans station d'accueil")));
+        Assert.Equal(("In progress", "Écran livré sans station d'accueil"), (Str(contested, "status"), Str(contested, "contestReason")));
         Assert.Equal(JsonValueKind.Null, contested.GetProperty("fulfilledAt").ValueKind);
         await using (var db = api.Database())
             Assert.True(await db.Notifications.AnyAsync(n => n.TargetType == "request" && n.TargetId == Id(r) && n.Event == "Demande contestée"));
@@ -153,7 +153,7 @@ public class RequestContestTests(ApiFixture api)
             e.FulfilledAt = DateTime.UtcNow.AddDays(-10);
             await db.SaveChangesAsync();
         }
-        var late = await requester.PutAsJsonAsync($"/api/requests/{Id(old)}", Request("Trop tard", "En cours", null, "Toujours pas"));
+        var late = await requester.PutAsJsonAsync($"/api/requests/{Id(old)}", Request("Trop tard", "In progress", null, "Toujours pas"));
         Assert.Equal(HttpStatusCode.BadRequest, late.StatusCode);
         Assert.Contains("Délai de contestation", await late.Content.ReadAsStringAsync());
     }
@@ -172,10 +172,10 @@ public class RequestContestTests(ApiFixture api)
         var change = result.GetProperty("target");
         Assert.StartsWith("CHG-", Str(change, "reference"));
         var request = result.GetProperty("request");
-        Assert.Equal("Annulée", Str(request, "status"));
+        Assert.Equal("Cancelled", Str(request, "status"));
         Assert.Contains(Str(change, "reference")!, Str(request, "cancelReason"));
         var created = await Json(await requester.GetAsync($"/api/changes/{Id(change)}"));
-        Assert.Equal(("Demandé", "Normal"), (Str(created, "status"), Str(created, "changeType")));
+        Assert.Equal(("Requested", "Normal"), (Str(created, "status"), Str(created, "changeType")));
         var links = (await Json(await requester.GetAsync($"/api/links?type=request&id={Id(r)}"))).EnumerateArray().Select(l => Str(l, "reference"));
         Assert.Contains(Str(change, "reference"), links);
         // Annulée : elle ne se requalifie plus.
@@ -193,7 +193,7 @@ public class RequestContestTests(ApiFixture api)
         var m = api.Client("Manager", "req12sla.manager");
         var svc = Id(await Json(await m.PostAsJsonAsync("/api/services", new
         {
-            title = "Service REQ-12 SLA", status = "En service", criticality = "Moyenne", ownerType = "User", ownerId = "svc.owner", ownerDisplayName = "Owner"
+            title = "Service REQ-12 SLA", status = "In service", criticality = "Medium", ownerType = "User", ownerId = "svc.owner", ownerDisplayName = "Owner"
         })));
         object Sla(string? status) => new
         {
@@ -202,9 +202,9 @@ public class RequestContestTests(ApiFixture api)
             responseHoursP1 = 1, responseHoursP2 = 2, responseHoursP3 = 4, responseHoursP4 = 8
         };
         var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(null)));
-        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla("En vigueur")));
+        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla("Active")));
         // Témoin : un incident déclaré directement sur le service a son échéance.
-        var direct = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "Témoin REQ-12", impact = "Moyen", urgency = "Moyenne", serviceId = svc }));
+        var direct = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "Témoin REQ-12", impact = "Medium", urgency = "Medium", serviceId = svc }));
         Assert.Equal(JsonValueKind.String, direct.GetProperty("resolutionDueAt").ValueKind);
         var requester = api.Client("User", "req12sla.demandeur");
         var r = await Json(await requester.PostAsJsonAsync("/api/requests", new
@@ -220,6 +220,6 @@ public class RequestContestTests(ApiFixture api)
         Assert.Equal(svc, incident.GetProperty("serviceId").GetInt32());
         Assert.Equal(JsonValueKind.String, incident.GetProperty("resolutionDueAt").ValueKind);
         Assert.Equal(JsonValueKind.String, incident.GetProperty("responseDueAt").ValueKind);
-        Assert.NotEqual("Sans SLA", Str(incident, "slaState"));
+        Assert.NotEqual("No SLA", Str(incident, "slaState"));
     }
 }

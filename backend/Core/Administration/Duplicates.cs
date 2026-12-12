@@ -140,7 +140,7 @@ public class Duplicates(AppDbContext db)
         var now = DateTime.UtcNow;
         AuditEntry Trace(Record r, string text) => new()
         {
-            EntityType = type, EntityId = r.Id, Reference = r.Reference, Action = "Fusion", NewValue = text,
+            EntityType = type, EntityId = r.Id, Reference = r.Reference, Action = "Merge", NewValue = text,
             Author = author, AuthorDisplayName = authorDisplay, At = now
         };
         db.AuditEntries.Add(Trace(keep, $"{remove.Reference} « {remove.Title} » fusionné ici : {moved} lien(s), {comments.Count} commentaire(s) reportés."));

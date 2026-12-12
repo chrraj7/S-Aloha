@@ -66,30 +66,30 @@ public class ProblemsController(AppDbContext db) : RecordController<Problem, Pro
     {
         var changing = target != p.Status;
         // PRB-10 : rouvrir un problème résolu ou clos exige un motif.
-        if (changing && target == "En analyse" && p.Status is "Résolu" or "Clos" && string.IsNullOrWhiteSpace(p.ReopenReason))
+        if (changing && target == "Under analysis" && p.Status is "Resolved" or "Closed" && string.IsNullOrWhiteSpace(p.ReopenReason))
             return "Motiver la réouverture du problème.";
         // PRB-20 : un problème réactif quitte Nouveau relié à au moins un incident (sauf clôture).
-        if (changing && p.Status == "Nouveau" && target != "Clos" && p.Source == "Réactif"
+        if (changing && p.Status == "New" && target != "Closed" && p.Source == "Reactive"
             && (p.Id == 0 || !await ItemLinks.IsLinkedToAsync(Db, "problem", p.Id, "incident")))
             return "Problème réactif : le relier à au moins un incident (onglet Liens) avant de l'analyser, ou le déclarer proactif.";
         switch (target)
         {
-            case "Erreur connue" when string.IsNullOrWhiteSpace(p.KnownErrorWorkaround):
+            case "Known error" when string.IsNullOrWhiteSpace(p.KnownErrorWorkaround):
                 return "Documenter le contournement : une erreur connue en a toujours un.";
-            case "Résolu":
+            case "Resolved":
                 if (string.IsNullOrWhiteSpace(p.RootCause)) return "Renseigner la cause racine validée pour résoudre le problème.";
                 if (!changing) return null;
                 var actions = await Db.Actions.Where(a => a.ProblemId == p.Id).Select(a => a.Status).ToListAsync();
                 if (actions.Any(s => ProblemRules.OpenActionStatuses.Contains(s)))
                     return "Des actions correctives sont encore ouvertes : les terminer ou les annuler avant de résoudre.";
-                if (p.Status == "Erreur connue" && !actions.Contains("Terminée"))
+                if (p.Status == "Known error" && !actions.Contains("Done"))
                     return "Une erreur connue se résout par au moins une action corrective terminée.";
                 return null;
-            case "Clos":
+            case "Closed":
                 var allowed = changing ? ProblemRules.ClosureCodesFrom(p.Status) : ProblemRules.ClosureCodes;
                 if (p.ClosureCode is null || !allowed.Contains(p.ClosureCode))
                     return $"Choisir un code de clôture : {string.Join(", ", allowed)}.";
-                if (p.ClosureCode == "Doublon" && !await ItemLinks.IsLinkedToAsync(Db, "problem", p.Id, "problem"))
+                if (p.ClosureCode == "Duplicate" && !await ItemLinks.IsLinkedToAsync(Db, "problem", p.Id, "problem"))
                     return "Un doublon doit être relié au problème conservé (onglet Liens).";
                 return null;
             default:
@@ -116,23 +116,23 @@ public class ProblemsController(AppDbContext db) : RecordController<Problem, Pro
     // PRB-31 : problème qualifié ou clos → déclarant.
     protected override void OnNotify(Problem p, string? from, Notifier n)
     {
-        if (from == "Nouveau" && p.Status != "Clos") n.ToCreator(p, LinkType, "Problème qualifié");
-        if (from is not null && from != "" && p.Status == "Clos") n.ToCreator(p, LinkType, "Problème clos");
+        if (from == "New" && p.Status != "Closed") n.ToCreator(p, LinkType, "Problème qualifié");
+        if (from is not null && from != "" && p.Status == "Closed") n.ToCreator(p, LinkType, "Problème clos");
     }
 
     protected override void OnStatusChanged(Problem p, string from)
     {
         // Rouvert, un problème n'est plus clos : garder ClosedAt le faisait
         // compter dans le MTTR comme résolu (M4, revue du 2026-10-06).
-        p.ClosedAt = p.Status == "Clos" ? DateTime.UtcNow : null;
+        p.ClosedAt = p.Status == "Closed" ? DateTime.UtcNow : null;
         // PRB-14 : ResolvedAt posé à l'entrée de Résolu, effacé au retour en analyse.
-        if (p.Status == "Résolu") p.ResolvedAt = DateTime.UtcNow;
-        else if (p.Status == "En analyse") p.ResolvedAt = null;
+        if (p.Status == "Resolved") p.ResolvedAt = DateTime.UtcNow;
+        else if (p.Status == "Under analysis") p.ResolvedAt = null;
         // Une réouverture efface le code de clôture.
-        if (from == "Clos") p.ClosureCode = null;
+        if (from == "Closed") p.ClosureCode = null;
         // PRB-10 : le motif vaut pour la réouverture en cours ; effacé à la résolution ou
         // à la clôture suivante (l'historique le garde), une nouvelle réouverture en exige un.
-        if (p.Status is "Résolu" or "Clos") p.ReopenReason = null;
+        if (p.Status is "Resolved" or "Closed") p.ReopenReason = null;
     }
 
     protected override IQueryable<Problem> WithDetails(IQueryable<Problem> q) =>
@@ -148,7 +148,7 @@ public class ProblemsController(AppDbContext db) : RecordController<Problem, Pro
             p.Id, p.Reference, p.Title, p.Status, p.Priority, p.Category, p.PerimeterId,
             p.AffectedService, p.OwnerId, p.OwnerDisplayName, p.CreatedByDisplayName, p.CreatedAt,
             ActionsCount = p.Actions.Count,
-            OverdueActionsCount = p.Actions.Count(a => a.Status != "Terminée" && a.Status != "Annulée"
+            OverdueActionsCount = p.Actions.Count(a => a.Status != "Done" && a.Status != "Cancelled"
                                                        && a.DueDate != null && a.DueDate < today)
         }).ToListAsync();
     }

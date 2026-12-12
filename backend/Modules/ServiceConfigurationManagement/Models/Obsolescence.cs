@@ -7,13 +7,13 @@ namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 /// </summary>
 public static class Obsolescence
 {
-    public const string Passed = "Fin de support dépassée";
-    public const string Near = "Fin de support proche";
-    public const string Supported = "Supporté";
-    public const string Unknown = "Non renseigné";
-    public const string WarrantyExpired = "Expirée";
-    public const string WarrantyNear = "Expire bientôt";
-    public const string WarrantyCovered = "Sous garantie";
+    public const string Passed = "End of support passed";
+    public const string Near = "End of support near";
+    public const string Supported = "Supported";
+    public const string Unknown = "Not specified";
+    public const string WarrantyExpired = "Expired";
+    public const string WarrantyNear = "Expiring soon";
+    public const string WarrantyCovered = "Under warranty";
     public static readonly TimeSpan Horizon = TimeSpan.FromDays(182);
 
     public record Support(string State, DateTime? Date, string? Source);

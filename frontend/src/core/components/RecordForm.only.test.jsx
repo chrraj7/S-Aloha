@@ -24,12 +24,12 @@ describe('Champs selon le formulaire', () => {
     expect(screen.getByText('Valeur')).toBeTruthy()
   })
   it('champ réservé selon les valeurs saisies (CSI-12 : note d\'une amélioration validée)', () => {
-    const note = [{ key: 'value', label: 'Valeur', managerOnly: form => form.status === 'Validée' }]
-    const { container, rerender } = render(<RecordForm fields={note} form={{ value: '2', status: 'Proposée' }} onChange={() => {}} />)
+    const note = [{ key: 'value', label: 'Valeur', managerOnly: form => form.status === 'Validated' }]
+    const { container, rerender } = render(<RecordForm fields={note} form={{ value: '2', status: 'Proposed' }} onChange={() => {}} />)
     expect(container.querySelector('input').disabled).toBe(false)
-    rerender(<RecordForm fields={note} form={{ value: '2', status: 'Validée' }} onChange={() => {}} />)
+    rerender(<RecordForm fields={note} form={{ value: '2', status: 'Validated' }} onChange={() => {}} />)
     expect(container.querySelector('input').disabled).toBe(true)
-    rerender(<RecordForm fields={note} form={{ value: '2', status: 'Validée' }} onChange={() => {}} isManager />)
+    rerender(<RecordForm fields={note} form={{ value: '2', status: 'Validated' }} onChange={() => {}} isManager />)
     expect(container.querySelector('input').disabled).toBe(false)
   })
   it('champ heure (SLM-14 : ouverture et fermeture du service)', () => {

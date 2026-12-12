@@ -11,7 +11,7 @@ import { confirmAction } from '../../../core/components/ConfirmDialog'
 import Loading from '../../../core/components/Loading'
 import DataTable from '../../../core/components/DataTable'
 
-const OPEN = ['À rapprocher', 'En conflit']
+const OPEN = ['To reconcile', 'In conflict']
 const COMPARED = [
   ['Adresse IP', 'ipAddress', 'ipAddress'], ['Adresse MAC', 'macAddress', 'macAddress'],
   ['Système', 'detectedOs', 'operatingSystem'], ['Constructeur', 'vendor', 'vendor'], ['Modèle', 'model', 'model'],
@@ -50,7 +50,7 @@ function Software({ items }) {
       <h3 className="card-title">Logiciels installés ({items.length})</h3>
       <input value={q} onChange={e => setQ(e.target.value)} placeholder="Filtrer, ex. openssl" aria-label="Filtrer les logiciels" className="software-filter" />
       <DataTable compact cards={false} wrap="table-wrap software-list" rows={shown.slice(0, 500)} rowKey={s => s.name} columns={[
-        { h: 'Logiciel', v: s => s.name },
+        { h: 'Software', v: s => s.name },
         { h: 'Version', className: 'small', v: s => s.version },
       ]} />
       {shown.length > 500 && <p className="muted small">500 premiers affichés : affiner le filtre.</p>}
@@ -74,7 +74,7 @@ function Match({ data }) {
       ) : (
         <>
           <p className="small gap-below-sm">
-            {asset.status === 'Rapproché' ? 'CI rapproché' : `CI proposé (${RULE_LABELS[rule] ?? rule})`} :{' '}
+            {asset.status === 'Reconciled' ? 'CI rapproché' : `CI proposé (${RULE_LABELS[rule] ?? rule})`} :{' '}
             <Link to={'/configuration/' + targetCi.id}><b>{targetCi.reference}</b> {targetCi.title}</Link>
             <span className="muted"> — {targetCi.ciType}, {targetCi.status}</span>
           </p>
@@ -98,7 +98,7 @@ function Match({ data }) {
 /** Création du CI depuis l'actif : formulaire du registre pré-rempli, mêmes règles (CFG-40). */
 function CreateCi({ data, onDone, onCancel }) {
   const fid = useId() // libellés associés à leurs champs (accessibilité)
-  const [f, setF] = useState(() => ({ ...toForm(ciConfig.fields, data.proposal), status: 'Planifié' }))
+  const [f, setF] = useState(() => ({ ...toForm(ciConfig.fields, data.proposal), status: 'Scheduled' }))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const merge = patch => setF(prev => ({ ...prev, ...patch }))
@@ -114,7 +114,7 @@ function CreateCi({ data, onDone, onCancel }) {
       <div className="field field-status">
         <label htmlFor={fid + '-1'}>Statut</label>
         <select id={fid + '-1'} value={f.status} onChange={e => merge({ status: e.target.value })}>
-          {['Planifié', 'En service', 'Hors service'].map(s => <option key={s}>{s}</option>)}
+          {['Scheduled', 'In service', 'Out of service'].map(s => <option key={s}>{s}</option>)}
         </select>
         <small className="field-hint">En service : propriétaire exigé, et pour un équipement, constructeur, n° de série et emplacement.</small>
       </div>
@@ -132,7 +132,7 @@ function PickCi({ asset, onPick, onCancel }) {
   const [q, setQ] = useState(asset.hostname?.split('.')[0] ?? asset.ipAddress ?? '')
   const [found, setFound] = useState(null)
   const search = () => api.configurationItems.list({ q, perimeter: asset.perimeterId })
-    .then(l => setFound(l.filter(c => HARDWARE_TYPES.includes(c.ciType) && c.status !== 'Retiré'))).catch(() => setFound([]))
+    .then(l => setFound(l.filter(c => HARDWARE_TYPES.includes(c.ciType) && c.status !== 'Retired'))).catch(() => setFound([]))
   useEffect(() => { if (q) search() }, [])
   return (
     <div className="part-form">
@@ -167,8 +167,8 @@ function AssistedHelp({ asset, onUpdate, onCreate, onError }) {
   if (!enabled || list.length === 0) return null
   const reject = p => api.discovery.staging.rejectProposal(asset.id, p.id).then(load).catch(e => onError(e.message))
   return (
-    <div className="suggestions assisted-help" aria-label="CMDB assistée">
-      <h4 className="form-heading flush-top">Proposé par la CMDB assistée</h4>
+    <div className="suggestions assisted-help" aria-label="Assisted CMDB">
+      <h4 className="form-heading flush-top">Proposé par la Assisted CMDB</h4>
       {list.map(p => (
         <div key={p.id} className="suggestion">
           {p.field === 'matchedCiId'
@@ -196,7 +196,7 @@ function Decision({ data, onChanged, onError }) {
     .then(ok => ok && act(api.discovery.staging.reconcile(asset.id, { action: 'update', targetCiId: ci.id })))
   const proposeUpdate = targetCi && suggestion?.action !== 'CreateNew'
 
-  if (asset.status === 'Ignoré') return (
+  if (asset.status === 'Ignored') return (
     <section className="card decision">
       <h3 className="card-title">Actif ignoré</h3>
       <p className="muted small">Il reste en mémoire pour ne pas revenir à chaque scan. Le rétablir le remet à rapprocher.</p>
@@ -257,7 +257,7 @@ export default function StagingAsset() {
         {asset.detectedType}{asset.ipAddress && asset.hostname && ` · ${asset.ipAddress}`}
       </p>
       {error && <div className="error" role="alert">{error}</div>}
-      {asset.status === 'Rapproché' && targetCi && (
+      {asset.status === 'Reconciled' && targetCi && (
         <div className="notice ok" role="status">
           Rapproché de <Link to={'/configuration/' + targetCi.id}><b>{targetCi.reference}</b> {targetCi.title}</Link>
           {asset.reconciledBy && <> par {asset.reconciledBy}</>} le {dateTimeFr(asset.reconciledAt)}.

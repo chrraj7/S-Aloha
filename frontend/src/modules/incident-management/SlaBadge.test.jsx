@@ -8,10 +8,10 @@ import { SlaBadge } from './config'
 afterEach(cleanup)
 
 describe('État SLA (INC-24)', () => {
-  it('marque un SLA dépassé ou en risque, rien sans SLA', () => {
-    const { container } = render(<><SlaBadge state="SLA dépassé" /><SlaBadge state="SLA en risque" /><SlaBadge state="Sans SLA" /></>)
-    expect(screen.getByText('SLA dépassé').className).toContain('t-bad')
-    expect(screen.getByText('SLA en risque').className).toContain('t-wait')
+  it('marque un SLA breached ou en risque, rien sans SLA', () => {
+    const { container } = render(<><SlaBadge state="SLA breached" /><SlaBadge state="SLA at risk" /><SlaBadge state="No SLA" /></>)
+    expect(screen.getByText('SLA breached').className).toContain('t-bad')
+    expect(screen.getByText('SLA at risk').className).toContain('t-wait')
     expect(container.querySelectorAll('.badge').length).toBe(2)
   })
 })

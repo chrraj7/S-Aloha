@@ -32,17 +32,17 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
     // PRJ-08 : le chef de projet propose, un gestionnaire valide le cadrage
     // (403 pour le chef de projet, même sur son projet). Reprendre un projet
     // suspendu ne demande pas de nouvelle validation.
-    protected override bool RequiresManager(string status) => status == "En cours" && _savedStatus == "Cadrage";
+    protected override bool RequiresManager(string status) => status == "In progress" && _savedStatus == "Scoping";
 
     // PRJ-05 : cycle de vie du projet.
     protected override IReadOnlyDictionary<string, string[]>? Transitions => new Dictionary<string, string[]>
     {
-        ["Cadrage"] = ["En cours", "Abandonné"],
-        ["En cours"] = ["Suspendu", "Clôturé", "Abandonné"],
-        ["Suspendu"] = ["En cours", "Abandonné"],
+        ["Scoping"] = ["In progress", "Abandoned"],
+        ["In progress"] = ["Suspended", "Closed", "Abandoned"],
+        ["Suspended"] = ["In progress", "Abandoned"],
         // Clôturé et Abandonné sont définitifs : un projet relancé est un nouveau projet.
-        ["Clôturé"] = [],
-        ["Abandonné"] = [],
+        ["Closed"] = [],
+        ["Abandoned"] = [],
     };
 
     protected override string? Apply(Project e, ProjectDto dto, bool creating)
@@ -81,7 +81,7 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
 
     protected override string? CheckStatus(Project e, string status)
     {
-        if (status == "En cours")
+        if (status == "In progress")
         {
             // PRJ-08 : un projet validé a un chef de projet et un calendrier ;
             // PRJ-06 : en PRINCE2, une affaire justifiée.
@@ -91,7 +91,7 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
                 return "Le business case doit être justifié avant de lancer le projet.";
         }
         // PRJ-09 : un abandon se motive.
-        if (status == "Abandonné" && string.IsNullOrWhiteSpace(e.AbandonReason))
+        if (status == "Abandoned" && string.IsNullOrWhiteSpace(e.AbandonReason))
             return "Indiquer le motif de l'abandon.";
         return null;
     }
@@ -99,13 +99,13 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
     protected override void OnStatusChanged(Project e, string from)
     {
         e.ClosedAt = Project.Done.Contains(e.Status) ? DateTime.UtcNow : null;
-        if (from == "Cadrage" && e.Status == "En cours") { e.ValidatedAt = DateTime.UtcNow; e.ValidatedBy = MyDisplay; }
+        if (from == "Scoping" && e.Status == "In progress") { e.ValidatedAt = DateTime.UtcNow; e.ValidatedBy = MyDisplay; }
     }
 
     /// <summary>PRJ-10, PRJ-20 : phases du V ou étapes PRINCE2 proposées à la création, modifiables ensuite.</summary>
     protected override async Task OnCreatedAsync(Project p)
     {
-        var (kind, names) = p.Has(Methods.Stages) ? ("Étape", Methods.Prince2Stages)
+        var (kind, names) = p.Has(Methods.Stages) ? ("Step", Methods.Prince2Stages)
             : p.Method == Methods.VModel ? ("Phase", Methods.VPhases) : ("", Array.Empty<string>());
         for (var i = 0; i < names.Length; i++)
             Db.ProjectPhases.Add(new ProjectPhase { ProjectId = p.Id, Kind = kind, Name = names[i], Order = i + 1, CreatedBy = Me });
@@ -126,8 +126,8 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
         var phases = await Db.ProjectPhases.AsNoTracking().Where(x => x.ProjectId == id).ToListAsync();
         var deliverables = await Db.Deliverables.AsNoTracking().Where(x => x.ProjectId == id).ToListAsync();
         var milestones = await Db.Milestones.AsNoTracking().Where(x => x.ProjectId == id).ToListAsync();
-        var risks = await Db.ProjectRisks.AsNoTracking().Where(x => x.ProjectId == id && x.Status == "Ouvert").ToListAsync();
-        var issues = await Db.ProjectIssues.AsNoTracking().CountAsync(x => x.ProjectId == id && x.Status != "Clos");
+        var risks = await Db.ProjectRisks.AsNoTracking().Where(x => x.ProjectId == id && x.Status == "Open").ToListAsync();
+        var issues = await Db.ProjectIssues.AsNoTracking().CountAsync(x => x.ProjectId == id && x.Status != "Closed");
         var today = Clock.Today;
         var sprints = await Db.Sprints.AsNoTracking().Where(x => x.ProjectId == id).ToListAsync();
 
@@ -139,15 +139,15 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
             Forecast = ProjectHealth.ForecastEnd(p, items, sprints, phases, today),
             WorkItems = new
             {
-                Total = items.Count, Done = items.Count(w => w.Status == "Terminé"),
-                Points = items.Sum(w => w.Points ?? 0), PointsDone = items.Where(w => w.Status == "Terminé").Sum(w => w.Points ?? 0)
+                Total = items.Count, Done = items.Count(w => w.Status == "Done"),
+                Points = items.Sum(w => w.Points ?? 0), PointsDone = items.Where(w => w.Status == "Done").Sum(w => w.Points ?? 0)
             },
             Phases = new
             {
-                Total = phases.Count, Done = phases.Count(x => x.Status == "Terminée"),
-                Current = phases.OrderBy(x => x.Order).FirstOrDefault(x => x.Status == "En cours")?.Name
+                Total = phases.Count, Done = phases.Count(x => x.Status == "Done"),
+                Current = phases.OrderBy(x => x.Order).FirstOrDefault(x => x.Status == "In progress")?.Name
             },
-            Deliverables = new { Total = deliverables.Count, Validated = deliverables.Count(x => x.Status == "Validé") },
+            Deliverables = new { Total = deliverables.Count, Validated = deliverables.Count(x => x.Status == "Validated") },
             Milestones = new
             {
                 Total = milestones.Count, Achieved = milestones.Count(x => x.AchievedAt != null),

@@ -18,7 +18,7 @@ public class ProblemLifecycleTests(ApiFixture api)
     private static async Task<int> CreateProblem(HttpClient client, string title) =>
         (await Json(await client.PostAsJsonAsync("/api/problems", new
         {
-            title, description = "d", impact = "Moyen", urgency = "Moyenne", category = "Test", affectedService = "Test"
+            title, description = "d", impact = "Medium", urgency = "Medium", category = "Test", affectedService = "Test"
         }))).GetProperty("id").GetInt32();
 
     private static object Raci(string responsible) => new[]
@@ -58,16 +58,16 @@ public class ProblemLifecycleTests(ApiFixture api)
         var problem = await Json(await manager.GetAsync($"/api/problems/{id}"));
         object Update(string status) => new
         {
-            title = "M4 réouverture", description = "d", status, impact = "Moyen", urgency = "Moyenne",
+            title = "M4 réouverture", description = "d", status, impact = "Medium", urgency = "Medium",
             category = "Test", affectedService = "Test", knownErrorWorkaround = (string?)null, rootCause = (string?)null,
-            closureCode = "Non retenu",  // clôture depuis Nouveau (PRB-13)
+            closureCode = "Not pursued",  // clôture depuis Nouveau (PRB-13)
             reopenReason = "Réouverture motivée (PRB-10)"
         };
 
-        var closed = await Json(await manager.PutAsJsonAsync($"/api/problems/{id}", Update("Clos")));
+        var closed = await Json(await manager.PutAsJsonAsync($"/api/problems/{id}", Update("Closed")));
         Assert.NotEqual(JsonValueKind.Null, closed.GetProperty("closedAt").ValueKind);
 
-        var reopened = await Json(await manager.PutAsJsonAsync($"/api/problems/{id}", Update("En analyse")));
+        var reopened = await Json(await manager.PutAsJsonAsync($"/api/problems/{id}", Update("Under analysis")));
         Assert.Equal(JsonValueKind.Null, reopened.GetProperty("closedAt").ValueKind);
     }
 
@@ -113,7 +113,7 @@ public class ProblemLifecycleTests(ApiFixture api)
             .Single(a => a.GetProperty("title").GetString() == "19 terminée hier");
         await Json(await admin.PutAsJsonAsync($"/api/actions/{finished.GetProperty("id").GetInt32()}", new
         {
-            title = "19 terminée hier", description = "", status = "Terminée", dueDate = today.AddDays(-1), raci = Raci("rado.c19")
+            title = "19 terminée hier", description = "", status = "Done", dueDate = today.AddDays(-1), raci = Raci("rado.c19")
         }));
 
         var row = (await Json(await admin.GetAsync("/api/problems?q=Constat 19 retards"))).EnumerateArray()

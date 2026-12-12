@@ -13,7 +13,7 @@ export const tierLabel = t => TIERS.find(x => x.tier === t)?.label ?? ''
  * CFG-05, CAR-03 : la panne de la cible touche la source (« dépend de », « se connecte à », relations des données) ;
  * sinon celle de la source touche la cible (« héberge », « fait partie de », « supporte » un service).
  */
-const FROM_TARGET = ['Dépend de', 'Se connecte à', 'Possède', 'Lit', 'Écrit']
+const FROM_TARGET = ['Depends on', 'Connects to', 'Owns', 'Reads', 'Writes']
 export const failureFlowsFromTarget = relation => FROM_TARGET.includes(relation)
 
 /** Arête dans le sens de la propagation d'une panne : de ce qui tombe vers ce qui est touché. */

@@ -22,7 +22,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
     protected override string LinkType => "assessment";
     protected override string[] Statuses => Assessment.Statuses;
     protected override bool ManagerOnly => true;
-    protected override bool RequiresManager(string status) => status == "Validée";
+    protected override bool RequiresManager(string status) => status == "Validated";
 
     protected override string? Apply(Assessment e, AssessmentDto dto, bool creating)
     {
@@ -39,10 +39,10 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         // NIS-07 : une évaluation validée est figée ; seul un gestionnaire la
         // rouvre (ManagerOnly), en changeant son statut. La date de la prochaine évaluation
         // reste modifiable : elle planifie la suite, sans toucher au résultat (NIS-16).
-        if (e.Status == "Validée" && status == "Validée" && e.Id != 0
+        if (e.Status == "Validated" && status == "Validated" && e.Id != 0
             && Db.Entry(e).Properties.Any(p => p.IsModified && p.Metadata.Name is not (nameof(Record.UpdatedAt) or nameof(Assessment.NextAssessmentDate))))
             return "Une évaluation validée est figée : la rouvrir (statut « En cours ») pour la modifier.";
-        if (status != "Validée" || e.Status == "Validée") return null;
+        if (status != "Validated" || e.Status == "Validated") return null;
 
         // NIS-05 : toutes les exigences applicables ont une réponse, et toute
         // exigence déclarée non applicable est justifiée.
@@ -60,13 +60,13 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
     // NIS-24 : validation ou réouverture → responsable (la création lui est notifiée par le socle).
     protected override void OnNotify(Assessment e, string? from, Notifier n)
     {
-        if (from == "Validée") n.ToOwner(e, LinkType, "Évaluation rouverte");
-        else if (from is not null && from != "" && e.Status == "Validée") n.ToOwner(e, LinkType, "Évaluation validée");
+        if (from == "Validated") n.ToOwner(e, LinkType, "Évaluation rouverte");
+        else if (from is not null && from != "" && e.Status == "Validated") n.ToOwner(e, LinkType, "Évaluation validée");
     }
 
     protected override void OnStatusChanged(Assessment e, string from)
     {
-        if (e.Status == "Validée")
+        if (e.Status == "Validated")
         {
             e.ValidatedAt = DateTime.UtcNow; e.ValidatedBy = MyDisplay;
             e.NextAssessmentDate ??= e.ValidatedAt.Value.Date.AddMonths(12);   // NIS-16
@@ -135,7 +135,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
     {
         var e = await Db.Assessments.FirstOrDefaultAsync(x => x.Id == id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
-        if (e.Status == "Validée")
+        if (e.Status == "Validated")
             return BadRequest(new { message = "Une évaluation validée est figée : un gestionnaire doit la rouvrir." });
         var requirement = await Db.SecurityRequirements.FindAsync(requirementId);
         if (requirement is null) return NotFound();
@@ -153,7 +153,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         r.Justification = dto.Justification?.Trim() ?? "";
         r.UpdatedBy = MyDisplay; r.UpdatedAt = DateTime.UtcNow;
         // Une première réponse engage l'évaluation (NIS-03).
-        if (e.Status == "Brouillon") e.Status = "En cours";
+        if (e.Status == "Draft") e.Status = "In progress";
         e.UpdatedAt = DateTime.UtcNow;
         await Db.SaveChangesAsync();
         return Ok(new { r.RequirementId, r.Score, r.NotApplicable, r.Justification, r.UpdatedBy, r.UpdatedAt, AssessmentStatus = e.Status });
@@ -210,7 +210,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
 
     public record GapAction(int Id, string Reference, string Status, bool Hidden = false);
 
-    private const string HiddenAction = "Action d'un autre périmètre";
+    private const string HiddenAction = "Action in another perimeter";
 
     /// <summary>
     /// NIS-14 : actions d'amélioration reliées à l'évaluation, par code d'exigence (titre
@@ -313,7 +313,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
                 + $"(objectif de sécurité {requirement.ObjectiveId} — {requirement.Objective!.Title}) : "
                 + $"score {response.Score}/{Scoring.Max}."
                 + (string.IsNullOrWhiteSpace(response.Justification) ? "" : $"\n\nConstat : {response.Justification}"),
-            Status = Improvement.Statuses[0], Step = 2, Priority = response.Score <= 1 ? "Élevée" : "Moyenne",
+            Status = Improvement.Statuses[0], Step = 2, Priority = response.Score <= 1 ? "High" : "Medium",
             Baseline = $"Score {response.Score}/{Scoring.Max}", Target = $"Score {Scoring.Max}/{Scoring.Max}",
             CreatedBy = Me, CreatedByDisplayName = MyDisplay
         });
@@ -339,7 +339,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
 
     public record Evidence(int Id, string TargetType, int TargetId, string Reference, string Title, bool Hidden = false, string? Content = null);
 
-    private const string HiddenEvidence = "Enregistrement d'un autre périmètre";
+    private const string HiddenEvidence = "Record in another perimeter";
 
     /// <summary>
     /// NIS-08 : preuves par exigence. La copie (référence, titre) n'est servie que si le lecteur
@@ -382,7 +382,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
     {
         var e = await Db.Assessments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
-        if (e.Status == "Validée")
+        if (e.Status == "Validated")
             return BadRequest(new { message = "Une évaluation validée est figée : un gestionnaire doit la rouvrir." });
         var requirement = await Db.SecurityRequirements.FindAsync(requirementId);
         if (requirement is null) return NotFound();
@@ -423,7 +423,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
     {
         var e = await Db.Assessments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
-        if (e.Status == "Validée")
+        if (e.Status == "Validated")
             return BadRequest(new { message = "Une évaluation validée est figée : un gestionnaire doit la rouvrir." });
         var requirement = await Db.SecurityRequirements.FindAsync(requirementId);
         if (requirement is null) return NotFound();
@@ -453,7 +453,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
     {
         var e = await Db.Assessments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
-        if (e.Status == "Validée")
+        if (e.Status == "Validated")
             return BadRequest(new { message = "Une évaluation validée est figée : un gestionnaire doit la rouvrir." });
         var requirement = await Db.SecurityRequirements.FindAsync(requirementId);
         if (requirement is null) return NotFound();
@@ -481,7 +481,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         if (e is null || evidence is null || !await VisibleAsync(e)) return NotFound();
         // PER-08 : une preuve masquée ne se retire pas, comme un lien vers un autre périmètre.
         if ((await HiddenTargetsAsync([evidence])).Count > 0) return NotFound();
-        if (e.Status == "Validée")
+        if (e.Status == "Validated")
             return BadRequest(new { message = "Une évaluation validée est figée : un gestionnaire doit la rouvrir." });
         Db.AssessmentEvidences.Remove(evidence);
         await Db.SaveChangesAsync();

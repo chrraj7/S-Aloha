@@ -39,7 +39,7 @@ export default function AssistedDraftingSettings() {
     .then(saved => { setSettings(saved); setMsg({ ok: true, text: 'Réglages enregistrés.' }) })
     .catch(e => setMsg({ ok: false, text: e.message }))
   return (
-    <section className="feature-tuning" aria-label="Rédaction assistée : réglages et mesure">
+    <section className="feature-tuning" aria-label="Assisted drafting : réglages et mesure">
       <h3 className="card-title">Réglages</h3>
       <Notice msg={msg} />
       <fieldset className="field"><legend>Tâches proposées</legend>
@@ -75,14 +75,14 @@ function Measure({ metrics, days, setDays, tasks }) {
         onClick={() => setDays(d)}>{d} jours</button>)}
     </div>
     <DataTable compact rows={shown.tasks} rowKey={t => t.task} columns={[
-      { h: 'Tâche', v: t => <>{t.label}{t.decided > 0 && t.rejectedShare >= 50 && tasks.includes(t.task) &&
+      { h: 'Task', v: t => <>{t.label}{t.decided > 0 && t.rejectedShare >= 50 && tasks.includes(t.task) &&
         <div className="small" role="note">Surtout rejetée : envisager de retirer cette tâche.</div>}</> },
       { h: 'Décidés', v: t => t.decided },
       { h: 'Acceptés', v: t => t.decided ? `${t.acceptedShare} %` : null },
       { h: 'Corrigés (part modifiée)', v: t => <>{t.decided ? `${t.correctedShare} %` : '—'}{t.corrected > 0 && ` (${t.modifiedShare} % du texte)`}</> },
       { h: 'Rejetés', v: t => t.decided ? `${t.rejectedShare} %` : null },
       { h: 'Expirés', v: t => t.decided ? `${t.expiredShare} %` : null },
-      { h: 'En attente', v: t => t.pending },
+      { h: 'On hold', v: t => t.pending },
       { h: 'Écartés (forme, faits)', v: t => `${t.discardedSchema}, ${t.discardedFacts}` },
       { h: 'Demandes', v: t => <>{t.requests}{t.failed > 0 && <div className="small muted">{t.failed} en échec</div>}</> },
       { h: 'Durée moyenne', v: t => <>{t.done === 0 ? '—' : seconds(t.averageSeconds)}{t.done > 0 && <div className="small muted">la plus longue {seconds(t.longestSeconds)}</div>}</> },

@@ -84,11 +84,11 @@ public class InternalTriageReadsTests(ApiFixture api) : IAsyncLifetime
 
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
 
-    private static object Incident(string title, int perimeter, string status = "Nouveau", int? serviceId = null) => new
+    private static object Incident(string title, int perimeter, string status = "New", int? serviceId = null) => new
     {
-        title, description = "Les courriels n'arrivent plus dans la boîte de réception", status, impact = "Moyen", urgency = "Moyenne",
+        title, description = "Les courriels n'arrivent plus dans la boîte de réception", status, impact = "Medium", urgency = "Medium",
         perimeterId = perimeter, serviceId, isMajor = false,
-        resolution = status == "Résolu" ? "Redémarrage du connecteur" : null, resolutionCode = status == "Résolu" ? "Correctif appliqué" : null,
+        resolution = status == "Resolved" ? "Redémarrage du connecteur" : null, resolutionCode = status == "Resolved" ? "Fix applied" : null,
     };
 
     /// <summary>Un incident résolu : créé, puis résolu (il n'entre dans l'index qu'à ce moment, RAG-03).</summary>
@@ -96,7 +96,7 @@ public class InternalTriageReadsTests(ApiFixture api) : IAsyncLifetime
     {
         var admin = api.Client();
         var created = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident(title, perimeter)));
-        return await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(created)}", Incident(title, perimeter, "Résolu")));
+        return await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(created)}", Incident(title, perimeter, "Resolved")));
     }
 
     private static List<JsonElement> Neighbours(JsonElement body) => body.GetProperty("neighbours").EnumerateArray().ToList();
@@ -143,18 +143,18 @@ public class InternalTriageReadsTests(ApiFixture api) : IAsyncLifetime
         var perimeter = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Siège OPT-13 lecture" })));
         var service = await Json(await admin.PostAsJsonAsync("/api/services", new
         {
-            title = "Messagerie OPT-13", status = "En service", criticality = "Élevée", serviceHours = "24/7", perimeterId = perimeter,
+            title = "Messagerie OPT-13", status = "In service", criticality = "High", serviceHours = "24/7", perimeterId = perimeter,
             ownerType = "User", ownerId = "svc.opt13", ownerDisplayName = "Responsable",
         }));
         var ci = await Json(await admin.PostAsJsonAsync("/api/configuration-items", new
         {
-            title = "Exchange OPT-13", ciType = "Application", environment = "Production", status = "Planifié", perimeterId = perimeter,
+            title = "Exchange OPT-13", ciType = "Application", environment = "Production", status = "Scheduled", perimeterId = perimeter,
             ownerType = "User", ownerId = "ci.opt13", ownerDisplayName = "Responsable",
         }));
         var incident = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident("Outlook muet OPT-13", perimeter, serviceId: Id(service))));
         await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(incident), toReference = ci.GetProperty("reference").GetString() }));
         await using (var db = api.Database())
-            await db.ConfigurationItems.Where(c => c.Id == Id(ci)).ExecuteUpdateAsync(c => c.SetProperty(x => x.Criticality, "Vitale"));
+            await db.ConfigurationItems.Where(c => c.Id == Id(ci)).ExecuteUpdateAsync(c => c.SetProperty(x => x.Criticality, "Vital"));
 
         await SwitchAsync(FeatureCatalog.AssistedTriage);
         using var factory = Factory();
@@ -162,15 +162,15 @@ public class InternalTriageReadsTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(200, status);
         var view = read!.Value.GetProperty("incident");
         Assert.Equal(Id(service), view.GetProperty("serviceId").GetInt32());
-        Assert.Equal("Nouveau", view.GetProperty("status").GetString());
+        Assert.Equal("New", view.GetProperty("status").GetString());
         Assert.Equal(perimeter, view.GetProperty("perimeterId").GetInt32());
         Assert.Equal([Id(ci)], read.Value.GetProperty("configurationItemIds").EnumerateArray().Select(e => e.GetInt32()));
 
         var (_, cis) = await Internal(factory, "GET", $"/internal/configuration-items?ids={Id(ci)},999999");
-        Assert.Equal("Vitale", Assert.Single(cis!.Value.EnumerateArray()).GetProperty("criticality").GetString());
+        Assert.Equal("Vital", Assert.Single(cis!.Value.EnumerateArray()).GetProperty("criticality").GetString());
         var (_, services) = await Internal(factory, "GET", "/internal/services");
         var listed = services!.Value.EnumerateArray().Single(s => Id(s) == Id(service));
-        Assert.Equal(("Élevée", "En service"), (listed.GetProperty("criticality").GetString(), listed.GetProperty("status").GetString()));
+        Assert.Equal(("High", "In service"), (listed.GetProperty("criticality").GetString(), listed.GetProperty("status").GetString()));
         var (_, categories) = await Internal(factory, "GET", "/internal/categories?practice=incident");
         Assert.Equal(JsonValueKind.Array, categories!.Value.ValueKind);
         Assert.Equal(400, (await Internal(factory, "GET", "/internal/categories?practice=change")).Status);
@@ -203,7 +203,7 @@ public class InternalTriageReadsTests(ApiFixture api) : IAsyncLifetime
         Assert.DoesNotContain(Id(open), ids);    // RAG-01 : un incident ouvert n'est pas dans l'index
         Assert.True(body.GetProperty("semantic").GetBoolean());
         var neighbour = Neighbours(body).Single(n => Id(n.GetProperty("incident")) == Id(near));
-        Assert.Equal("Résolu", neighbour.GetProperty("incident").GetProperty("status").GetString());
+        Assert.Equal("Resolved", neighbour.GetProperty("incident").GetProperty("status").GetString());
         Assert.True(neighbour.GetProperty("score").GetDouble() > 0);
 
         // Sans service d'embeddings : les mots seuls, et la réponse le dit (motif « par les mots seuls », TRI-08).

@@ -16,7 +16,7 @@ vi.mock('../../../api', () => ({
     regulatoryNotifications: {
       get: () => Promise.resolve({ ...record }),
       update: (...a) => { update(...a); return Promise.resolve({ ...record, ...a[1] }) },
-      transitions: () => Promise.resolve({ 'À déclarer': ['Alerte précoce envoyée', 'Non requise'], 'Alerte précoce envoyée': ['Notification envoyée'] }),
+      transitions: () => Promise.resolve({ 'To declare': ['Early warning sent', 'Not required'], 'Early warning sent': ['Notification sent'] }),
     },
     links: { list: () => Promise.resolve([]) },
     comments: { list: () => Promise.resolve({ comments: [] }) },
@@ -27,7 +27,7 @@ vi.mock('../../../core/usePerimeters', () => ({ default: () => [], perimeterName
 
 const { default: DeclarationDetail, Countdown } = await import('./DeclarationDetail')
 const nis2 = () => ({
-  id: 3, reference: 'DRG-2026-0003', title: 'NIS 2 — INC-2026-0040', status: 'À déclarer', regime: 'NIS 2', authority: 'ANSSI',
+  id: 3, reference: 'DRG-2026-0003', title: 'NIS 2 — INC-2026-0040', status: 'To declare', regime: 'NIS 2', authority: 'ANSSI',
   incidentId: 40, incidentReference: 'INC-2026-0040', incidentTitle: 'Rançongiciel', perimeterId: 1, createdByDisplayName: 'S-Aloha',
   createdAt: hours(-10), awareAt: hours(-10), summary: 'Chiffrement de serveurs', impact: null, measuresTaken: null,
   suspectedMalicious: null, crossBorderImpact: null, severity: null, missingRubrics: ['Malveillance supposée', 'Gravité'],
@@ -82,7 +82,7 @@ it('constat 66 : « Marquer comme envoyée » propose la date, montre le contenu
   page()
   fireEvent.click(await screen.findByRole('button', { name: 'Marquer comme envoyée…' }))
   const box = await screen.findByRole('dialog', { name: 'Marquer l’alerte précoce envoyée : DRG-2026-0003' })
-  const sent = within(box).getByLabelText(/^Alerte précoce envoyée le/)
+  const sent = within(box).getByLabelText(/^Early warning sent le/)
   const d = new Date(NOW)
   expect(sent.value).toBe(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)
   // Une seule saisie : la date ; le contenu se lit, figé à l'envoi.
@@ -101,7 +101,7 @@ it('constat 66 : le contenu complet, l’envoi se marque avec sa date et fait pa
   fireEvent.click(within(box).getByRole('button', { name: 'Marquer l’alerte précoce envoyée' }))
   await waitFor(() => expect(update).toHaveBeenCalled())
   const dto = update.mock.calls[0][1]
-  expect(dto.status).toBe('Alerte précoce envoyée')
+  expect(dto.status).toBe('Early warning sent')
   expect(new Date(dto.earlyWarningSentAt).getTime()).toBe(Math.floor(NOW.getTime() / 60000) * 60000)
   expect(dto).toMatchObject({ incidentId: 40, regime: 'NIS 2', summary: 'Chiffrement de serveurs', suspectedMalicious: true })
 })

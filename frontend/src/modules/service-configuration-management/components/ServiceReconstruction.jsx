@@ -37,7 +37,7 @@ export default function ServiceReconstruction({ service }) {
             { h: 'Type', v: c => c.ciType },
             { h: 'Durée', v: c => hours(c.rebuildHours) },
             { h: 'Fin au plus tôt', v: c => hours(c.earliestFinish) },
-            { h: 'Procédure', v: c => c.procedure && (c.procedure.hidden ? <i>{c.procedure.title}</i>
+            { h: 'Procedure', v: c => c.procedure && (c.procedure.hidden ? <i>{c.procedure.title}</i>
               : <Link to={'/knowledge/' + c.procedure.id}>{c.procedure.reference}</Link>) },
             { h: 'Site de secours', v: c => c.recoverySite },
           ]} />

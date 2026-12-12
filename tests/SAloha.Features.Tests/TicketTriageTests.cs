@@ -52,7 +52,7 @@ public sealed class FakeInternalApi : IAsyncLifetime
         app.MapGet("/internal/incidents/open", (int after) => Results.Json(new
         {
             items = Incidents.OrderBy(i => i.Key).Where(i => i.Key > after).Select(i => JsonSerializer.SerializeToElement(i.Value, JsonSerializerOptions.Web))
-                .Where(i => i.GetProperty("incident").GetProperty("status").GetString() is "Nouveau" or "En cours" or "En attente").ToList(),
+                .Where(i => i.GetProperty("incident").GetProperty("status").GetString() is "New" or "In progress" or "On hold").ToList(),
             next = (int?)null,
         }));
         app.MapGet("/internal/features/assisted-ticket-triage/settings", () => Settings is { } s ? Results.Json(s) : Results.NotFound());
@@ -79,11 +79,11 @@ public sealed class FakeInternalApi : IAsyncLifetime
         });
         app.MapGet("/internal/services", () => Results.Json(new[]
         {
-            new { id = 1, reference = "SVC-1", title = "Messagerie", status = "En service", criticality = "Moyenne" },
+            new { id = 1, reference = "SVC-1", title = "Messagerie", status = "In service", criticality = "Medium" },
         }));
         app.MapGet("/internal/categories", () => Results.Json(new[] { new { id = 1, practice = "incident", name = "Messagerie", active = true, usage = 7 } }));
         app.MapGet("/internal/configuration-items", (string ids) => Results.Json(ids.Split(',').Select(int.Parse)
-            .Select(id => new { id, reference = $"CI-{id}", title = "Exchange", criticality = "Vitale" })));
+            .Select(id => new { id, reference = $"CI-{id}", title = "Exchange", criticality = "Vital" })));
         app.MapPost("/internal/proposals", async (HttpContext c) =>
         {
             Proposals.Enqueue(await JsonSerializer.DeserializeAsync<JsonElement>(c.Request.Body));
@@ -115,7 +115,7 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
             incident = new
             {
                 id, perimeterId = perimeter, reference = $"INC-{id}", title, description = "Depuis ce matin",
-                status, category = "", serviceId = service, impact = "Moyen", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto",
+                status, category = "", serviceId = service, impact = "Medium", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto",
                 createdAt = DateTime.UtcNow.AddMinutes(-minutesAgo),
             },
             configurationItemIds = cis ?? [5],
@@ -141,7 +141,7 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
     private static object Resolved(int id, string category) => new
     {
         score = 0.5, lexical = true, semantic = true,
-        incident = new { id, perimeterId = 7, reference = $"INC-{id}", title = "Messagerie", status = "Résolu", category, serviceId = 1 },
+        incident = new { id, perimeterId = 7, reference = $"INC-{id}", title = "Messagerie", status = "Resolved", category, serviceId = 1 },
     };
 
     private static List<JsonElement> ProposalsFor(FakeInternalApi api, int id) =>
@@ -156,8 +156,8 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
     [Fact]
     public async Task TRI_02_apres_un_enregistrement_le_conteneur_depose_ses_propositions_dans_le_perimetre_de_l_incident()
     {
-        api.Incidents[1] = Incident(1, "Nouveau");
-        api.Incidents[2] = Incident(2, "Résolu");
+        api.Incidents[1] = Incident(1, "New");
+        api.Incidents[2] = Incident(2, "Resolved");
         api.Similar = new { semantic = true, neighbours = new[] { Resolved(11, "Messagerie"), Resolved(12, "Messagerie"), Resolved(13, "Messagerie") } };
         api.Events.Enqueue(new { id = 1, type = "incident.created", entityType = "incident", entityId = 1, perimeterId = 7, at = DateTime.UtcNow });
         api.Events.Enqueue(new { id = 2, type = "incident.updated", entityType = "incident", entityId = 2, perimeterId = 7, at = DateTime.UtcNow });
@@ -173,7 +173,7 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
         Assert.Equal("3 des 3 incidents résolus les plus proches portent la catégorie Messagerie", category.GetProperty("reasons").GetString());
         // TRI-04 : le CI relié Vital l'emporte sur le service de criticité Moyenne.
         var impact = proposals.Single(p => p.GetProperty("field").GetString() == "impact");
-        Assert.Equal("Élevé", impact.GetProperty("after").GetString());
+        Assert.Equal("High", impact.GetProperty("after").GetString());
 
         // TRI-11 : en tâche de fond, les voisins se cherchent dans le seul périmètre de l'incident, lui exclu.
         var query = api.SimilarQueries.First(q => q.GetProperty("excludeId").GetInt32() == 1);
@@ -191,7 +191,7 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
     public async Task OPT_12_sans_fonctionnalite_activee_le_conteneur_attend_puis_rattrape_le_fil()
     {
         api.EventsForbidden = true;
-        api.Incidents[21] = Incident(21, "En cours");
+        api.Incidents[21] = Incident(21, "In progress");
         api.Similar = new { semantic = true, neighbours = Array.Empty<object>() };
         api.Events.Enqueue(new { id = 21, type = "incident.created", entityType = "incident", entityId = 21, perimeterId = 7, at = DateTime.UtcNow });
 
@@ -210,10 +210,10 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
     public async Task TRI_05_trois_incidents_d_un_service_forment_une_panne_signalee_une_fois_avec_l_impact_eleve()
     {
         // Scénario de TRI-05 : trois incidents ouverts sur Messagerie en 20 minutes au Siège ; un quatrième à l'Usine.
-        api.Incidents[31] = Incident(31, "Nouveau", perimeter: 9, minutesAgo: 20, cis: []);
-        api.Incidents[32] = Incident(32, "En cours", perimeter: 9, minutesAgo: 10, cis: []);
-        api.Incidents[33] = Incident(33, "Nouveau", perimeter: 9, minutesAgo: 0, cis: []);
-        api.Incidents[34] = Incident(34, "Nouveau", perimeter: 10, minutesAgo: 5, cis: []);
+        api.Incidents[31] = Incident(31, "New", perimeter: 9, minutesAgo: 20, cis: []);
+        api.Incidents[32] = Incident(32, "In progress", perimeter: 9, minutesAgo: 10, cis: []);
+        api.Incidents[33] = Incident(33, "New", perimeter: 9, minutesAgo: 0, cis: []);
+        api.Incidents[34] = Incident(34, "New", perimeter: 10, minutesAgo: 5, cis: []);
         foreach (var (id, p) in new[] { (31, 9), (32, 9), (33, 9), (34, 10) }) Event(api, "incident.created", id, p);
 
         using var container = Container();
@@ -228,7 +228,7 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
         foreach (var id in new[] { 31, 32, 33 })
         {
             var impact = (await WaitFor(api, id, 1)).First(p => p.GetProperty("field").GetString() == "impact");
-            Assert.Equal(("Élevé", "Panne probable : 3 incidents ouverts sur le service Messagerie"),
+            Assert.Equal(("High", "Panne probable : 3 incidents ouverts sur le service Messagerie"),
                 (impact.GetProperty("after").GetString(), impact.GetProperty("reasons").GetString()));
         }
         await Task.Delay(300);
@@ -239,20 +239,20 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
     public async Task TRI_06_par_le_sens_puis_un_incident_resolu_sort_de_l_index_et_la_panne_se_ferme()
     {
         // Sans service commun ni CI : seul le sens les lie.
-        api.Incidents[41] = Incident(41, "Nouveau", perimeter: 11, service: null, minutesAgo: 30, title: "VPN injoignable depuis le site de Lyon", cis: []);
-        api.Incidents[42] = Incident(42, "Nouveau", perimeter: 11, service: null, minutesAgo: 20, title: "Impossible de me connecter au VPN", cis: []);
-        api.Incidents[43] = Incident(43, "Nouveau", perimeter: 11, service: null, minutesAgo: 10, title: "Le VPN coupe sans cesse", cis: []);
-        api.Incidents[44] = Incident(44, "Nouveau", perimeter: 11, service: null, minutesAgo: 5, title: "Imprimante bloquée", cis: []);
+        api.Incidents[41] = Incident(41, "New", perimeter: 11, service: null, minutesAgo: 30, title: "VPN injoignable depuis le site de Lyon", cis: []);
+        api.Incidents[42] = Incident(42, "New", perimeter: 11, service: null, minutesAgo: 20, title: "Impossible de me connecter au VPN", cis: []);
+        api.Incidents[43] = Incident(43, "New", perimeter: 11, service: null, minutesAgo: 10, title: "Le VPN coupe sans cesse", cis: []);
+        api.Incidents[44] = Incident(44, "New", perimeter: 11, service: null, minutesAgo: 5, title: "Imprimante bloquée", cis: []);
         foreach (var id in new[] { 41, 42, 43, 44 }) Event(api, "incident.created", id, 11);
 
         using var container = Container();
         _ = container.Services;
         var formed = Assert.Single(await OutagesWith(api, 41, o => !Closed(o)));
         Assert.Equal([41, 42, 43], formed.GetProperty("members").EnumerateArray().Select(m => m.GetInt32()));
-        Assert.Equal(("sens", "3 incidents ouverts aux descriptions proches"), (formed.GetProperty("basis").GetString(), formed.GetProperty("reasons").GetString()));
+        Assert.Equal(("meaning", "3 incidents ouverts aux descriptions proches"), (formed.GetProperty("basis").GetString(), formed.GetProperty("reasons").GetString()));
 
         // L'un est résolu : il sort de l'index, il n'en reste que deux, la panne est signalée fermée.
-        api.Incidents[42] = Incident(42, "Résolu", perimeter: 11, service: null, minutesAgo: 20, title: "Impossible de me connecter au VPN", cis: []);
+        api.Incidents[42] = Incident(42, "Resolved", perimeter: 11, service: null, minutesAgo: 20, title: "Impossible de me connecter au VPN", cis: []);
         Event(api, "incident.resolved", 42, 11);
         var closed = Assert.Single(await OutagesWith(api, 41, Closed));
         Assert.Equal([41, 42, 43], closed.GetProperty("members").EnumerateArray().Select(m => m.GetInt32()));
@@ -262,8 +262,8 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
     public async Task TRI_02_a_la_saisie_le_conteneur_suggere_dans_les_perimetres_donnes_avec_les_incidents_ouverts_proches()
     {
         // Deux incidents ouverts sur un service : l'index les connaît dès le premier événement.
-        api.Incidents[51] = Incident(51, "Nouveau", perimeter: 12, service: 2, minutesAgo: 15, cis: []);
-        api.Incidents[52] = Incident(52, "En cours", perimeter: 12, service: 2, minutesAgo: 5, cis: []);
+        api.Incidents[51] = Incident(51, "New", perimeter: 12, service: 2, minutesAgo: 15, cis: []);
+        api.Incidents[52] = Incident(52, "In progress", perimeter: 12, service: 2, minutesAgo: 5, cis: []);
         Event(api, "incident.created", 52, 12);
         api.Similar = new { semantic = true, neighbours = new[] { Resolved(61, "Messagerie"), Resolved(62, "Messagerie"), Resolved(63, "Messagerie") } };
 
@@ -282,7 +282,7 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
         var res = await client.PostAsJsonAsync("/triage/suggest", new
         {
             title = "Outlook ne reçoit plus les courriels", description = "Depuis ce matin", serviceId = 2, configurationItemIds = Array.Empty<int>(),
-            impact = "Moyen", perimeters = new[] { 12, 13 },
+            impact = "Medium", perimeters = new[] { 12, 13 },
         });
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         var body = JsonDocument.Parse(await res.Content.ReadAsStringAsync()).RootElement;
@@ -296,7 +296,7 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
         // Les deux incidents ouverts du service sont proches ; avec le brouillon, ils font une panne probable (TRI-04).
         Assert.Equal([52, 51], body.GetProperty("related").EnumerateArray().Select(e => e.GetInt32()));
         var impact = suggestions.Single(x => x.GetProperty("field").GetString() == "impact");
-        Assert.Equal(("Élevé", "Panne probable : 3 incidents ouverts liés, celui-ci compris"),
+        Assert.Equal(("High", "Panne probable : 3 incidents ouverts liés, celui-ci compris"),
             (impact.GetProperty("value").GetString(), impact.GetProperty("reasons").GetString()));
 
         // Un titre trop court ne cherche rien ; sans le jeton, rien ne répond (OPT-10).
@@ -317,9 +317,9 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
         };
         try
         {
-            api.Incidents[71] = Incident(71, "Nouveau", perimeter: 14, minutesAgo: 20, cis: []);
-            api.Incidents[72] = Incident(72, "Nouveau", perimeter: 14, minutesAgo: 10, cis: []);
-            api.Incidents[73] = Incident(73, "Nouveau", perimeter: 14, minutesAgo: 0, cis: [5]);
+            api.Incidents[71] = Incident(71, "New", perimeter: 14, minutesAgo: 20, cis: []);
+            api.Incidents[72] = Incident(72, "New", perimeter: 14, minutesAgo: 10, cis: []);
+            api.Incidents[73] = Incident(73, "New", perimeter: 14, minutesAgo: 0, cis: [5]);
             api.Similar = new { semantic = true, neighbours = new[] { Resolved(81, "Messagerie"), Resolved(82, "Messagerie"), Resolved(83, "Messagerie") } };
             foreach (var id in new[] { 71, 72, 73 }) Event(api, "incident.created", id, 14);
 
@@ -333,7 +333,7 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
             Assert.DoesNotContain(ProposalsFor(api, 73), p => p.GetProperty("field").GetString() == "category");
             // Panne probable coupée : trois incidents d'un service, aucun signalement ; l'impact vient du CI (Vital).
             Assert.DoesNotContain(api.Outages, o => o.GetProperty("members").EnumerateArray().Any(m => m.GetInt32() == 71));
-            Assert.Equal("CI relié de criticité Vitale", proposals.Single(p => p.GetProperty("field").GetString() == "impact").GetProperty("reasons").GetString());
+            Assert.Equal("CI relié de criticité Vital", proposals.Single(p => p.GetProperty("field").GetString() == "impact").GetProperty("reasons").GetString());
         }
         finally { api.Settings = null; }
     }

@@ -21,7 +21,7 @@ vi.mock('../../api', () => ({
     incidents: {
       get: () => Promise.resolve({ ...record }),
       update: (...a) => { update(...a); return Promise.resolve({ ...record, ...a[1] }) },
-      transitions: () => Promise.resolve({ Nouveau: ['En cours'], 'En cours': ['En attente', 'Résolu'], 'En attente': ['En cours'], Résolu: ['En cours', 'Clos'], Clos: [] }),
+      transitions: () => Promise.resolve({ New: ['In progress'], 'In progress': ['On hold', 'Resolved'], 'On hold': ['In progress'], Resolved: ['In progress', 'Closed'], Closed: [] }),
       deletion: () => Promise.resolve({ reference: 'INC-2026-0009', title: 'VPN injoignable', impacts: [] }),
       remove: (...a) => remove(...a),
     },
@@ -35,10 +35,10 @@ vi.mock('../usePerimeters', () => ({ default: () => perimeters, perimeterName: (
 const { default: RecordDetail } = await import('./RecordDetail')
 const { incidentConfig } = await import('../../modules/incident-management/config')
 
-const base = { id: 9, reference: 'INC-2026-0009', title: 'VPN injoignable', description: 'Rien ne passe', impact: 'Moyen', urgency: 'Moyenne',
+const base = { id: 9, reference: 'INC-2026-0009', title: 'VPN injoignable', description: 'Rien ne passe', impact: 'Medium', urgency: 'Medium',
   ownerType: 'User', ownerId: 'gest', ownerDisplayName: 'Gestionnaire', perimeterId: 1, createdByDisplayName: 'U',
   createdAt: '2026-11-30T08:00:00Z', priority: 'P3', occurredAt: '2026-11-30T07:00:00Z' }
-beforeEach(() => { record = { ...base, status: 'En cours' }; role = 'Manager'; perimeters = [] })
+beforeEach(() => { record = { ...base, status: 'In progress' }; role = 'Manager'; perimeters = [] })
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 const renderAt = (config = incidentConfig, props = {}) => render(<MemoryRouter initialEntries={['/incidents/9']}>
@@ -58,24 +58,24 @@ it('constats 38, 47 : « Résoudre… » ne demande que la résolution et son co
   expect(within(actions).queryByText('⋯ Plus')).toBeNull()
   fireEvent.click(within(actions).getByRole('button', { name: 'Résoudre…' }))
   const box = await dialog('Résoudre : INC-2026-0009')
-  expect(within(box).getByText('En cours → Résolu')).toBeTruthy()
+  expect(within(box).getByText('In progress → Resolved')).toBeTruthy()
   expect(within(box).queryByLabelText(/^Impact/)).toBeNull()
   expect(within(box).getByText('À renseigner : Résolution, Code de résolution.')).toBeTruthy()
   expect(within(box).getByRole('button', { name: 'Résoudre' }).disabled).toBe(true)
   fireEvent.change(within(box).getByLabelText(/^Résolution/), { target: { value: 'Redémarrage du concentrateur' } })
-  fireEvent.change(within(box).getByLabelText(/^Code de résolution/), { target: { value: 'Correctif appliqué' } })
+  fireEvent.change(within(box).getByLabelText(/^Code de résolution/), { target: { value: 'Fix applied' } })
   fireEvent.click(within(box).getByRole('button', { name: 'Résoudre' }))
   await waitFor(() => expect(update).toHaveBeenCalled())
   const [id, dto, opts] = update.mock.calls[0]
   expect(id).toBe(9)
-  expect(dto).toMatchObject({ status: 'Résolu', resolution: 'Redémarrage du concentrateur', resolutionCode: 'Correctif appliqué',
+  expect(dto).toMatchObject({ status: 'Resolved', resolution: 'Redémarrage du concentrateur', resolutionCode: 'Fix applied',
     title: 'VPN injoignable', description: 'Rien ne passe', occurredAt: '2026-11-30T07:00:00Z', perimeterId: null })
   expect(opts).toBeUndefined()
-  expect(await screen.findByText('Statut : Résolu.')).toBeTruthy()
+  expect(await screen.findByText('Statut : Resolved.')).toBeTruthy()
 })
 
 it('constat 38 : « Prendre en charge » exige un responsable ; « Rouvrir » exige son motif', async () => {
-  record = { ...base, status: 'Nouveau', ownerId: null, ownerType: null, ownerDisplayName: null }
+  record = { ...base, status: 'New', ownerId: null, ownerType: null, ownerDisplayName: null }
   renderAt()
   fireEvent.click(await screen.findByRole('button', { name: 'Prendre en charge…' }))
   const take = await dialog('Prendre en charge : INC-2026-0009')
@@ -83,7 +83,7 @@ it('constat 38 : « Prendre en charge » exige un responsable ; « Rouvrir » ex
   fireEvent.keyDown(window, { key: 'Escape' })
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   cleanup()
-  record = { ...base, status: 'Résolu', resolution: 'Redémarrage', resolutionCode: 'Correctif appliqué' }
+  record = { ...base, status: 'Resolved', resolution: 'Redémarrage', resolutionCode: 'Fix applied' }
   renderAt()
   fireEvent.click(await screen.findByRole('button', { name: 'Rouvrir…' }))
   const reopen = await dialog('Rouvrir : INC-2026-0009')
@@ -100,25 +100,25 @@ it('constat 41 : les informations se lisent par blocs ; « Modifier » n’envoi
   expect(screen.queryByRole('heading', { name: 'Résolution' })).toBeNull()
   expect(screen.queryByLabelText(/^Impact/)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Modifier : Classification' }))
-  fireEvent.change(screen.getByLabelText(/^Catégorie/), { target: { value: 'Réseau' } })
+  fireEvent.change(screen.getByLabelText(/^Catégorie/), { target: { value: 'Network' } })
   expect(screen.getByText('Modifications non enregistrées.')).toBeTruthy()
   // Un seul bloc à la fois : les autres n'offrent plus « Modifier » qu'après confirmation.
   record = { ...record, description: 'Rien ne passe depuis 9 h' }
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
   await waitFor(() => expect(update).toHaveBeenCalled())
-  expect(update.mock.calls[0][1]).toMatchObject({ category: 'Réseau', status: 'En cours', description: 'Rien ne passe' })
+  expect(update.mock.calls[0][1]).toMatchObject({ category: 'Network', status: 'In progress', description: 'Rien ne passe' })
   expect(await screen.findByText('Modifications enregistrées.')).toBeTruthy()
 })
 
 it('constat 39 : quitter un bloc modifié demande confirmation ; annuler garde la saisie', async () => {
   renderAt()
   fireEvent.click(await screen.findByRole('button', { name: 'Modifier : Classification' }))
-  fireEvent.change(screen.getByLabelText(/^Catégorie/), { target: { value: 'Réseau' } })
+  fireEvent.change(screen.getByLabelText(/^Catégorie/), { target: { value: 'Network' } })
   fireEvent.click(screen.getByRole('button', { name: 'Modifier : Description' }))
   let box = await screen.findByRole('alertdialog', { name: 'Abandonner les modifications du bloc ?' })
   fireEvent.click(within(box).getByRole('button', { name: 'Annuler' }))
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
-  expect(screen.getByLabelText(/^Catégorie/).value).toBe('Réseau')
+  expect(screen.getByLabelText(/^Catégorie/).value).toBe('Network')
   fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
   box = await screen.findByRole('alertdialog', { name: 'Abandonner les modifications du bloc ?' })
   fireEvent.click(within(box).getByRole('button', { name: 'Abandonner' }))
@@ -134,13 +134,13 @@ it('constat 48 : la transition forcée est dans « ⋯ Plus », pour l’Admin, 
   const box = await dialog('Forcer une transition : INC-2026-0009')
   const confirm = within(box).getByRole('button', { name: 'Forcer la transition' })
   expect(confirm.className).toBe('btn danger')
-  expect(within(box).getAllByRole('option').map(o => o.textContent)).toEqual(['—', 'Nouveau', 'Clos'])
-  fireEvent.change(within(box).getByLabelText('Statut d’arrivée'), { target: { value: 'Nouveau' } })
+  expect(within(box).getAllByRole('option').map(o => o.textContent)).toEqual(['—', 'New', 'Closed'])
+  fireEvent.change(within(box).getByLabelText('Statut d’arrivée'), { target: { value: 'New' } })
   expect(confirm.disabled).toBe(true)
   fireEvent.change(within(box).getByLabelText(/^Motif de la transition forcée/), { target: { value: 'Erreur de saisie' } })
   fireEvent.click(confirm)
   await waitFor(() => expect(update).toHaveBeenCalled())
-  expect(update.mock.calls[0][1].status).toBe('Nouveau')
+  expect(update.mock.calls[0][1].status).toBe('New')
   expect(update.mock.calls[0][2]).toEqual({ force: true, reason: 'Erreur de saisie' })
 })
 
@@ -154,7 +154,7 @@ it('constat 48 : un gestionnaire n’a ni transition forcée ni suppression ; ce
   const box = await dialog('Changer INC-2026-0009 de périmètre')
   fireEvent.change(within(box).getByRole('combobox'), { target: { value: '2' } })
   fireEvent.click(within(box).getByRole('button', { name: 'Déplacer' }))
-  await waitFor(() => expect(update.mock.calls[0][1]).toMatchObject({ perimeterId: 2, status: 'En cours' }))
+  await waitFor(() => expect(update.mock.calls[0][1]).toMatchObject({ perimeterId: 2, status: 'In progress' }))
 })
 
 it('SOC-14 : l’Admin supprime depuis « ⋯ Plus », après la boîte de suppression', async () => {
@@ -169,9 +169,9 @@ it('SOC-14 : l’Admin supprime depuis « ⋯ Plus », après la boîte de suppr
 
 it('SOC-15 : un utilisateur lit un incident clos sans pouvoir le modifier', async () => {
   role = 'User'
-  record = { ...base, status: 'Clos', resolution: 'Redémarrage', resolutionCode: 'Correctif appliqué' }
+  record = { ...base, status: 'Closed', resolution: 'Redémarrage', resolutionCode: 'Fix applied' }
   renderAt()
-  expect(await screen.findByText('Enregistrement clos : seul un gestionnaire le modifie.')).toBeTruthy()
+  expect(await screen.findByText('Enregistrement closed : seul un gestionnaire le modifie.')).toBeTruthy()
   expect(screen.queryByRole('button', { name: /^Modifier/ })).toBeNull()
   expect(screen.getByText('Redémarrage')).toBeTruthy()
 })

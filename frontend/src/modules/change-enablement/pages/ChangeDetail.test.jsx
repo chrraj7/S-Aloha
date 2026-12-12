@@ -11,11 +11,11 @@ afterEach(cleanup)
 describe("Impact d'un changement (CFG-20)", () => {
   it('liste les CI modifiés, ceux touchés en aval et les services', async () => {
     impact = {
-      cis: [{ id: 1, reference: 'CI-2026-0001', title: 'srv-erp', ciType: 'Serveur', status: 'En service' }],
+      cis: [{ id: 1, reference: 'CI-2026-0001', title: 'srv-erp', ciType: 'Server', status: 'In service' }],
       downstream: [
-        { id: 2, reference: 'CI-2026-0002', title: 'app-paie', depth: 1, relation: 'Dépend de', via: { reference: 'CI-2026-0001' } },
-        { id: 0, reference: "CI d'un autre périmètre", title: "CI d'un autre périmètre", depth: 2, relation: 'Dépend de', via: { reference: 'CI-2026-0002' } }],
-      services: [{ id: 5, reference: 'SVC-2026-0005', title: 'Paie', status: 'En service', ownerDisplayName: 'RH' }],
+        { id: 2, reference: 'CI-2026-0002', title: 'app-paie', depth: 1, relation: 'Depends on', via: { reference: 'CI-2026-0001' } },
+        { id: 0, reference: "CI in another perimeter", title: "CI in another perimeter", depth: 2, relation: 'Depends on', via: { reference: 'CI-2026-0002' } }],
+      services: [{ id: 5, reference: 'SVC-2026-0005', title: 'Paie', status: 'In service', ownerDisplayName: 'RH' }],
     }
     render(<MemoryRouter><ChangeImpact change={{ id: 9 }} /></MemoryRouter>)
     expect(await screen.findByText('Touchés en aval (2)')).toBeTruthy()

@@ -23,7 +23,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
     Heartbeats heartbeats, IConfiguration config, IHostEnvironment env, Features.FeatureStatus features, Features.IFeatureGate gate,
     Organisation.OrganisationClock clock) : ControllerBase
 {
-    public const string Healthy = "OK", Degraded = "Dégradé", Down = "Hors service";
+    public const string Healthy = "OK", Degraded = "Degraded", Down = "Out of service";
     public record Component(string Name, string State, string Message, double DurationMs);
 
     private static readonly DateTime StartedAt = Process.GetCurrentProcess().StartTime.ToUniversalTime();
@@ -50,7 +50,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
     {
         var components = new List<Component>
         {
-            await CheckAsync("Base de données", async () =>
+            await CheckAsync("Database", async () =>
             {
                 if (!await db.Database.CanConnectAsync()) return (Down, "Connexion impossible.");
                 var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();

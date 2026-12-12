@@ -126,17 +126,17 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
 
     /// <summary>Un incident du périmètre, créé par <paramref name="by"/>, passé Résolu (ou laissé ouvert) en base.</summary>
     private async Task<JsonElement> IncidentAsync(HttpClient by, int perimeter, string title, string? resolution = "Service d'impression redémarré.",
-        bool major = false, string status = "Résolu")
+        bool major = false, string status = "Resolved")
     {
         var incident = await Json(await by.PostAsJsonAsync("/api/incidents", new
         {
-            title, description = "Plus aucune impression depuis 8 h.", impact = "Moyen", urgency = "Moyenne", category = "Test", affectedService = "Test",
+            title, description = "Plus aucune impression depuis 8 h.", impact = "Medium", urgency = "Medium", category = "Test", affectedService = "Test",
             isMajor = major, perimeterId = perimeter,
         }));
         await using var db = api.Database();
         var row = await db.Incidents.SingleAsync(i => i.Id == Id(incident));
-        (row.Status, row.Resolution, row.ResolutionCode, row.ResolvedAt) = (status, resolution, resolution is null ? null : "Correctif appliqué",
-            status == "Résolu" ? DateTime.UtcNow : null);
+        (row.Status, row.Resolution, row.ResolutionCode, row.ResolvedAt) = (status, resolution, resolution is null ? null : "Fix applied",
+            status == "Resolved" ? DateTime.UtcNow : null);
         await db.SaveChangesAsync();
         return incident;
     }
@@ -167,7 +167,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         await SiteAsync($"{tag}b");   // l'agent d'un autre périmètre
         var admin = api.Client();
         var incident = await IncidentAsync(admin, perimeter, $"Impression {tag}");
-        var open = await IncidentAsync(admin, perimeter, $"Impression lente {tag}", status: "En cours");
+        var open = await IncidentAsync(admin, perimeter, $"Impression lente {tag}", status: "In progress");
         var bare = await IncidentAsync(admin, perimeter, $"Impression muette {tag}", resolution: null);
         using var factory = Factory();
         var agent = As(factory, $"agent.{tag}", "User");
@@ -184,13 +184,13 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         var res = await Ask(agent, "article", "incident", Id(incident));
         Assert.Equal(HttpStatusCode.Accepted, res.StatusCode);
         var request = await Json(res);
-        Assert.Equal(("Demandée", "article", "incident", Id(incident)), (Str(request, "status"), Str(request, "task"), Str(request, "targetType"),
+        Assert.Equal(("Requested", "article", "incident", Id(incident)), (Str(request, "status"), Str(request, "task"), Str(request, "targetType"),
             request.GetProperty("targetId").GetInt32()));
 
         // RED-04 : une seule demande ouverte par tâche et par fiche, quel que soit le demandeur.
         Assert.Contains("déjà en préparation", await Message(await Ask(colleague, "article", "incident", Id(incident)), HttpStatusCode.Conflict));
         // La demande n'existe que pour son demandeur.
-        Assert.Equal("Demandée", Str(await Json(await agent.GetAsync($"{Requests}/{Id(request)}")), "status"));
+        Assert.Equal("Requested", Str(await Json(await agent.GetAsync($"{Requests}/{Id(request)}")), "status"));
         Assert.Equal(HttpStatusCode.NotFound, (await colleague.GetAsync($"{Requests}/{Id(request)}")).StatusCode);
         Assert.Single((await Json(await agent.GetAsync($"{Requests}?targetType=incident&targetId={Id(incident)}"))).EnumerateArray());
         Assert.Empty((await Json(await colleague.GetAsync($"{Requests}?targetType=incident&targetId={Id(incident)}"))).EnumerateArray());
@@ -219,7 +219,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
             new { tasks = new[] { "review", "article", "review" }, requestsPerHour = 1 }));
         Assert.Equal(["article", "review"], saved.GetProperty("tasks").EnumerateArray().Select(t => t.GetString()));
         await using (var db = api.Database())
-            Assert.True(await db.AuditEntries.AnyAsync(a => a.Field == "Rédaction assistée — Demandes par utilisateur et par heure" && a.NewValue == "1"));
+            Assert.True(await db.AuditEntries.AnyAsync(a => a.Field == "Assisted drafting — Demandes par utilisateur et par heure" && a.NewValue == "1"));
 
         // RED-04 : sans compte rendu dans le délai, la demande passe En échec, avec son motif.
         var request = await Json(await Ask(agent, "article", "incident", Id(first)));
@@ -227,7 +227,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
             await db.AssistedDraftingRequests.Where(r => r.Id == Id(request))
                 .ExecuteUpdateAsync(u => u.SetProperty(r => r.UpdatedAt, DateTime.UtcNow.AddMinutes(-11)));
         var failed = await Json(await agent.GetAsync($"{Requests}/{Id(request)}"));
-        Assert.Equal("En échec", Str(failed, "status"));
+        Assert.Equal("Failed", Str(failed, "status"));
         Assert.Contains("10 minutes", Str(failed, "reason"));
 
         // RED-04 : 1 demande par heure (réglage) : la deuxième attend.
@@ -270,16 +270,16 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal($"Site {tag}", Str(read, "perimeterName"));   // RED-08 : nommé dans les avertissements
         // La chronologie : le journal d'audit de la fiche, du plus ancien au plus récent.
         var (_, history) = await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(mine)}/records/incident/{Id(incident)}/history");
-        Assert.Equal("Création", Str(history.EnumerateArray().First(), "action"));
+        Assert.Equal("Creation", Str(history.EnumerateArray().First(), "action"));
 
         // Échec rapporté : la demande est finie, ses sources ne se lisent plus.
-        Assert.Contains("motif", Str((await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(mine)}", new { status = "En échec" })).Body, "message"));
-        Assert.Equal(200, (await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(mine)}", new { status = "En cours" })).Status);
+        Assert.Contains("motif", Str((await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(mine)}", new { status = "Failed" })).Body, "message"));
+        Assert.Equal(200, (await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(mine)}", new { status = "In progress" })).Status);
         Assert.Equal(200, (await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(mine)}",
-            new { status = "En échec", reason = "Modèle injoignable.", discardedSchema = 1 })).Status);
+            new { status = "Failed", reason = "Modèle injoignable.", discardedSchema = 1 })).Status);
         Assert.Equal(409, (await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(mine)}/records/incident/{Id(incident)}/comments")).Status);
         var shown = await Json(await agent.GetAsync($"{Requests}/{Id(mine)}"));
-        Assert.Equal(("En échec", "Modèle injoignable."), (Str(shown, "status"), Str(shown, "reason")));
+        Assert.Equal(("Failed", "Modèle injoignable."), (Str(shown, "status"), Str(shown, "reason")));
 
         // Le gestionnaire du périmètre traite l'incident : il lit aussi les notes de travail.
         var theirs = await Json(await Ask(manager, "article", "incident", Id(incident)));
@@ -303,12 +303,12 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
             await db.Incidents.Where(i => i.Id == Id(child)).ExecuteUpdateAsync(u => u.SetProperty(i => i.ParentId, Id(major)));
         var problem = await Json(await admin.PostAsJsonAsync("/api/problems", new
         {
-            title = $"Coupures de messagerie {tag}", description = "", impact = "Élevé", urgency = "Élevée", category = "Test", affectedService = "Test",
+            title = $"Coupures de messagerie {tag}", description = "", impact = "High", urgency = "High", category = "Test", affectedService = "Test",
             perimeterId = siege,
         }));
         var lonely = await Json(await admin.PostAsJsonAsync("/api/problems", new
         {
-            title = $"Lenteurs {tag}", description = "d", impact = "Faible", urgency = "Faible", category = "Test", affectedService = "Test", perimeterId = siege,
+            title = $"Lenteurs {tag}", description = "d", impact = "Low", urgency = "Low", category = "Test", affectedService = "Test", perimeterId = siege,
         }));
         await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(major), toReference = Ref(problem) }));
         using var factory = Factory();
@@ -328,7 +328,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(404, (await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(request)}/records/incident/{Id(child)}/history")).Status);
 
         // L'Admin voit tous les périmètres : sa demande lit l'enfant (une seule demande ouverte : celle du gestionnaire close d'abord).
-        await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(request)}", new { status = "En échec", reason = "Essai." });
+        await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(request)}", new { status = "Failed", reason = "Essai." });
         // Client de cette fabrique : celui du banc partagé garde 30 s l'état « coupée » d'un test précédent (OPT-04).
         var all = await Json(await Ask(As(factory, "hery.rakoto", "Admin"), "review", "problem", Id(problem)));
         var (_, wide) = await Internal(factory, "GET", $"/internal/assisted-drafting/requests/{Id(all)}/records/incident/{Id(major)}");
@@ -342,8 +342,8 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         var siege = await SiteAsync(tag);
         var admin = api.Client();
         var major = await IncidentAsync(admin, siege, $"Messagerie coupée {tag}", major: true);
-        var relay = await IncidentAsync(admin, siege, $"Relais en panne {tag}", resolution: null, status: "En cours");
-        var child = await IncidentAsync(admin, siege, $"Plus de courriel {tag}", resolution: null, status: "En cours");
+        var relay = await IncidentAsync(admin, siege, $"Relais en panne {tag}", resolution: null, status: "In progress");
+        var child = await IncidentAsync(admin, siege, $"Plus de courriel {tag}", resolution: null, status: "In progress");
         async Task Parent(string? reference) =>
             await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(child)}/parent", new { parentReference = reference }));
         static string? Opt(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
@@ -358,12 +358,12 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
             .Where(l => Opt(l, "field") == Incident.ParentField).Reverse().ToList();
         Assert.Equal([(null, Ref(major)), (Ref(major), Ref(relay)), (Ref(relay), null), (null, Ref(major))],
             lines.Select(l => (Opt(l, "oldValue"), Opt(l, "newValue"))));
-        Assert.All(lines, l => Assert.Equal(("Modification", "Saisie"), (Str(l, "action"), Str(l, "origin"))));
+        Assert.All(lines, l => Assert.Equal(("Modification", "Manual"), (Str(l, "action"), Str(l, "origin"))));
 
         // RED-05 : la revue d'un problème relié au majeur lit l'enfant et, dans son historique, la ligne qui le rattache.
         var problem = await Json(await admin.PostAsJsonAsync("/api/problems", new
         {
-            title = $"Coupures de messagerie {tag}", description = "", impact = "Élevé", urgency = "Élevée", category = "Test", affectedService = "Test",
+            title = $"Coupures de messagerie {tag}", description = "", impact = "High", urgency = "High", category = "Test", affectedService = "Test",
             perimeterId = siege,
         }));
         await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(major), toReference = Ref(problem) }));
@@ -395,7 +395,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(400, (await Internal(factory, "POST", path, new { names = Enumerable.Range(0, 51).Select(i => $"nom.n{i}") })).Status);
         Assert.Equal(503, (await Internal(factory, "POST", path, new { names = new[] { "annuaire.hs" } })).Status);
         // Une demande finie ne se lit plus, ni ses comptes ; une demande inconnue n'existe pas.
-        await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(request)}", new { status = "En échec", reason = "Essai." });
+        await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(request)}", new { status = "Failed", reason = "Essai." });
         Assert.Equal(409, (await Internal(factory, "POST", path, new { names = new[] { "lova.rabe" } })).Status);
         Assert.Equal(404, (await Internal(factory, "POST", "/internal/assisted-drafting/requests/999999/accounts", new { names = new[] { "lova.rabe" } })).Status);
     }
@@ -423,9 +423,9 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(201, status);
         var proposal = Id(created);
         var done = await Json(await manager.GetAsync($"{Requests}/{Id(request)}"));
-        Assert.Equal(("Terminée", proposal), (Str(done, "status"), done.GetProperty("proposalId").GetInt32()));
+        Assert.Equal(("Done", proposal), (Str(done, "status"), done.GetProperty("proposalId").GetInt32()));
         // Demande terminée : un second dépôt est refusé.
-        Assert.Equal(409, (await Deposit(factory, Id(request), "incident", Id(incident), "article", Article("Autre"))).Status);
+        Assert.Equal(409, (await Deposit(factory, Id(request), "incident", Id(incident), "article", Article("Other"))).Status);
 
         // RED-09 : seul le demandeur voit son brouillon, et le décide.
         var drafts = await Json(await manager.GetAsync($"/api/incidents/{Id(incident)}/proposals"));
@@ -438,34 +438,34 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         // Un brouillon d'article ne s'accepte pas par la modification de l'incident.
         var put = new HttpRequestMessage(HttpMethod.Put, $"/api/incidents/{Id(incident)}")
         {
-            Content = JsonContent.Create(new { title = $"Impression {tag}", impact = "Moyen", urgency = "Moyenne", isMajor = false }),
+            Content = JsonContent.Create(new { title = $"Impression {tag}", impact = "Medium", urgency = "Medium", isMajor = false }),
         };
         put.Headers.Add("X-S-Aloha-Proposal", proposal.ToString());
         Assert.Contains("route propre", await Message(await manager.SendAsync(put), HttpStatusCode.BadRequest));
 
         // RED-09 : la fiche change (clôture) ; le brouillon n'est pas recalculé, il le dit, et reste acceptable.
         await using (var db = api.Database())
-            await db.Incidents.Where(i => i.Id == Id(incident)).ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "Clos")
+            await db.Incidents.Where(i => i.Id == Id(incident)).ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "Closed")
                 .SetProperty(i => i.UpdatedAt, DateTime.UtcNow.AddMinutes(1)));
         Assert.True((await Json(await manager.GetAsync($"/api/incidents/{Id(incident)}/proposals"))).EnumerateArray().Single().GetProperty("changed").GetBoolean());
 
         var res = await manager.PostAsJsonAsync($"/api/assisted-drafting/proposals/{proposal}/article", JsonDocument.Parse(Article($"Impression bloquée {tag}")).RootElement);
         Assert.Equal(HttpStatusCode.Created, res.StatusCode);
         var article = await Json(res);
-        Assert.Equal(("Brouillon", $"gest.{tag}", perimeter), (Str(article, "status"), Str(article, "createdBy"), article.GetProperty("perimeterId").GetInt32()));
+        Assert.Equal(("Draft", $"gest.{tag}", perimeter), (Str(article, "status"), Str(article, "createdBy"), article.GetProperty("perimeterId").GetInt32()));
         await using (var db = api.Database())
         {
             var p = await db.Proposals.AsNoTracking().SingleAsync(x => x.Id == proposal);
-            Assert.Equal(("Acceptée", $"gest.{tag}"), (p.Status, p.RequestedBy));
+            Assert.Equal(("Accepted", $"gest.{tag}"), (p.Status, p.RequestedBy));
             Assert.True(await db.ItemLinks.AnyAsync(l => l.FromType == "incident" && l.FromId == Id(incident) && l.ToType == "article" && l.ToId == Id(article)));
         }
         // RED-10 : le journal de l'article porte l'origine « Rédaction assistée ».
         var audit = (await Json(await admin.GetAsync($"/api/audit?type=article&id={Id(article)}"))).EnumerateArray().ToList();
-        Assert.Contains(audit, a => Str(a, "action") == "Création" && Str(a, "origin") == "Rédaction assistée");
+        Assert.Contains(audit, a => Str(a, "action") == "Creation" && Str(a, "origin") == "Assisted drafting");
         // RED-10, KB-16 : seul rédacteur, le gestionnaire ne publie pas l'article qu'il a accepté.
         var publish = await manager.PutAsJsonAsync($"/api/knowledge/{Id(article)}", new
         {
-            title = Str(article, "title"), description = Str(article, "description"), status = "Publié", articleType = "Solution",
+            title = Str(article, "title"), description = Str(article, "description"), status = "Published", articleType = "Solution",
             content = Str(article, "content"), keywords = "impression, file",
         });
         Assert.Contains("Quatre yeux", await Message(publish, HttpStatusCode.BadRequest));
@@ -487,7 +487,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Created, (await agent.PostAsJsonAsync($"/api/assisted-drafting/proposals/{Id(created)}/article", edited)).StatusCode);
         await using var db = api.Database();
         var p = await db.Proposals.AsNoTracking().SingleAsync(x => x.Id == Id(created));
-        Assert.Equal("Corrigée", p.Status);
+        Assert.Equal("Corrected", p.Status);
         Assert.Contains("spouleur", p.FinalValue);
     }
 
@@ -500,7 +500,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         var major = await IncidentAsync(admin, perimeter, $"Messagerie coupée {tag}", major: true);
         object Problem(string description) => new
         {
-            title = $"Coupures de messagerie {tag}", description, impact = "Élevé", urgency = "Élevée", category = "Test", affectedService = "Test",
+            title = $"Coupures de messagerie {tag}", description, impact = "High", urgency = "High", category = "Test", affectedService = "Test",
             perimeterId = perimeter,
         };
         var problem = await Json(await admin.PostAsJsonAsync("/api/problems", Problem("Constat initial.")));
@@ -524,9 +524,9 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         Assert.Contains("## Revue de l'incident majeur", Str(updated, "description"));
         await using (var db = api.Database())
         {
-            Assert.Equal("Acceptée", (await db.Proposals.AsNoTracking().SingleAsync(p => p.Id == Id(created))).Status);
+            Assert.Equal("Accepted", (await db.Proposals.AsNoTracking().SingleAsync(p => p.Id == Id(created))).Status);
             Assert.True(await db.AuditEntries.AnyAsync(a => a.EntityType == "problem" && a.EntityId == Id(problem) && a.Field == "description"
-                && a.Origin == "Rédaction assistée" && a.Author == $"gest.{tag}"));
+                && a.Origin == "Assisted drafting" && a.Author == $"gest.{tag}"));
         }
 
         // « Refaire » : la revue est écartée, puis redemandée.
@@ -534,7 +534,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         var (_, again) = await Deposit(factory, Id(second), "problem", Id(problem), "description", review);
         Assert.Equal(HttpStatusCode.NoContent, (await manager.PostAsync($"/api/problems/{Id(problem)}/proposals/{Id(again)}/reject", null)).StatusCode);
         await using (var db = api.Database())
-            Assert.Equal("Rejetée", (await db.Proposals.AsNoTracking().SingleAsync(p => p.Id == Id(again))).Status);
+            Assert.Equal("Rejected", (await db.Proposals.AsNoTracking().SingleAsync(p => p.Id == Id(again))).Status);
         Assert.Equal(HttpStatusCode.Accepted, (await Ask(manager, "review", "problem", Id(problem))).StatusCode);
     }
 
@@ -569,7 +569,7 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         var major = await IncidentAsync(admin, perimeter, $"Messagerie {tag}", major: true);
         var problem = await Json(await admin.PostAsJsonAsync("/api/problems", new
         {
-            title = $"Coupures {tag}", description = "", impact = "Élevé", urgency = "Élevée", category = "Test", affectedService = "Test", perimeterId = perimeter,
+            title = $"Coupures {tag}", description = "", impact = "High", urgency = "High", category = "Test", affectedService = "Test", perimeterId = perimeter,
         }));
         await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(major), toReference = Ref(problem) }));
         using var factory = Factory();
@@ -580,13 +580,13 @@ public class AssistedDraftingTests(ApiFixture api) : IAsyncLifetime
         var article = await Json(await Ask(manager, "article", "incident", Id(incident)));
         var (_, draft) = await Deposit(factory, Id(article), "incident", Id(incident), "article", Article($"Impression bloquée {tag}"));
         Assert.Equal(200, (await Internal(factory, "POST", $"/internal/assisted-drafting/requests/{Id(article)}",
-            new { status = "Terminée", discardedSchema = 0, discardedFacts = 1 })).Status);
+            new { status = "Done", discardedSchema = 0, discardedFacts = 1 })).Status);
         var created = await Json(await manager.PostAsJsonAsync($"/api/assisted-drafting/proposals/{Id(draft)}/article",
             JsonDocument.Parse(Article($"Imprimante bloquée {tag}", "1. Redémarrer le spouleur d'impression.")).RootElement));
         // Publié par l'Admin (quatre yeux, KB-16) : publié dans les 30 jours.
         Assert.True((await root.PutAsJsonAsync($"/api/knowledge/{Id(created)}", new
         {
-            title = Str(created, "title"), description = Str(created, "description"), status = "Publié", articleType = "Solution",
+            title = Str(created, "title"), description = Str(created, "description"), status = "Published", articleType = "Solution",
             content = Str(created, "content"), keywords = "impression, file",
         })).IsSuccessStatusCode);
         // Une revue : écartée.

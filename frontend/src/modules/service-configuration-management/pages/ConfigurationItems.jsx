@@ -23,7 +23,7 @@ export function CiImport({ onDone }) {
   return (
     <details className="card gap-below">
       <summary><b>Importer des CI (CSV)</b></summary>
-      <p className="muted small">En-tête : <code>nom;type;environnement;emplacement;propriétaire;statut</code> (nom et type obligatoires ; statut Planifié, environnement Production par défaut). Séparateur « ; » ou « , ».</p>
+      <p className="muted small">Header: <code>name;type;environment;location;owner;status</code> (name and type required; status Scheduled and environment Production by default). Separator ";" or ",".</p>
       <FileButton label="Choisir un fichier CSV" inputLabel="Fichier CSV" accept=".csv,text/csv" onFile={file} />
       <textarea rows={6} aria-label="Contenu CSV" value={csv} onChange={e => { setCsv(e.target.value); setResult(null) }} className="gap-above-sm" />
       <button className="btn ghost" onClick={() => run(true)} disabled={busy || !csv.trim()}>Contrôler</button>{' '}

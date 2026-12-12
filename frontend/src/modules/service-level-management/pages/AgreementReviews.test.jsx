@@ -40,7 +40,7 @@ vi.mock('../../../api', () => ({
 vi.mock('../../../core/usePerimeters', () => ({ default: () => [] }))
 
 const agreement = {
-  id: 4, perimeterId: 1, status: 'En vigueur', reviewDate: '2027-10-14T00:00:00Z',
+  id: 4, perimeterId: 1, status: 'Active', reviewDate: '2027-10-14T00:00:00Z',
   reviews: [{ id: 1, reviewedAt: '2026-10-14T09:00:00Z', reviewedBy: 'Lova Rabe', nextReviewDate: '2027-10-14T00:00:00Z',
     findings: 'Délais P3 tenus à 92 %', decisions: '' }]
 }

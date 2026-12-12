@@ -7,14 +7,14 @@ import AuditLog from './AuditLog'
 
 const audit = vi.fn(() => Promise.resolve({ total: 1, page: 1, pageSize: 100, items: [
   { id: 1, at: '2026-10-19T10:00:00Z', authorDisplayName: 'Hery', entityType: 'incident', entityId: 4, reference: 'INC-2026-0004',
-    action: 'Modification', field: 'status', oldValue: 'Nouveau', newValue: 'En cours', reason: null }] }))
+    action: 'Modification', field: 'status', oldValue: 'New', newValue: 'In progress', reason: null }] }))
 const auditExport = vi.fn(() => Promise.resolve())
 vi.mock('../../../api', () => ({
   api: { admin: {
-    health: () => Promise.resolve({ state: 'Dégradé', version: '0.3.0', commit: 'abc123', environment: 'Production',
+    health: () => Promise.resolve({ state: 'Degraded', version: '0.3.0', commit: 'abc123', environment: 'Production',
       startedAt: '2026-10-19T08:00:00Z', checkedAt: '2026-10-19T10:00:00Z', components: [
-        { name: 'Base de données', state: 'OK', message: 'Connectée, schéma à jour.', durationMs: 12 },
-        { name: 'Annuaire', state: 'Dégradé', message: 'Lent', durationMs: 900 },
+        { name: 'Database', state: 'OK', message: 'Connectée, schéma à jour.', durationMs: 12 },
+        { name: 'Annuaire', state: 'Degraded', message: 'Lent', durationMs: 900 },
         { name: 'Conteneur « features »', state: 'OK', message: 'Joignable.', durationMs: 0 }] }),
     audit: (...a) => audit(...a), auditExport: (...a) => auditExport(...a) } }
 }))
@@ -22,9 +22,9 @@ afterEach(() => { cleanup(); audit.mockClear() })
 
 it('Santé : état global, version et chaque composant', async () => {
   render(<MemoryRouter><Health /></MemoryRouter>)
-  expect(await screen.findByText('Base de données')).toBeTruthy()
+  expect(await screen.findByText('Database')).toBeTruthy()
   expect(screen.getByText(/Version 0.3.0/).textContent).toContain('abc123')
-  expect(screen.getAllByText('Dégradé').length).toBe(2)
+  expect(screen.getAllByText('Degraded').length).toBe(2)
 })
 
 it('Journal d\'audit : lignes liées à la fiche, filtres envoyés à l\'API, export', async () => {
@@ -41,6 +41,6 @@ it('constat 82 : un conteneur renvoie à Fonctionnalités optionnelles, les autr
   render(<MemoryRouter><Health /></MemoryRouter>)
   const row = (await screen.findByText('Conteneur « features »')).closest('tr')
   expect(row.querySelector('a').getAttribute('href')).toBe('/admin/features')
-  expect(screen.getByText('Base de données').closest('tr').querySelector('a')).toBeNull()
+  expect(screen.getByText('Database').closest('tr').querySelector('a')).toBeNull()
 })
 

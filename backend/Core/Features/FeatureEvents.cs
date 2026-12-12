@@ -64,10 +64,10 @@ public static class FeatureEventSources
         {
             (Incident, EntityState.Added) => (IncidentCreated, "incident"),
             (Incident, EntityState.Deleted) => (IncidentDeleted, "incident"),
-            (Incident, EntityState.Modified) => (Became(entry, "Status", "Résolu") ? IncidentResolved : IncidentUpdated, "incident"),
+            (Incident, EntityState.Modified) => (Became(entry, "Status", "Resolved") ? IncidentResolved : IncidentUpdated, "incident"),
             (ConfigurationItem, EntityState.Added) => (CiCreated, "ci"),
             (ConfigurationItem, EntityState.Deleted) => (CiDeleted, "ci"),
-            (ConfigurationItem, EntityState.Modified) => (Became(entry, "Status", "Retiré") ? CiRetired : CiUpdated, "ci"),
+            (ConfigurationItem, EntityState.Modified) => (Became(entry, "Status", "Retired") ? CiRetired : CiUpdated, "ci"),
             (DiscoveredAsset, EntityState.Added) => (StagingCreated, "staging"),
             // CMA-01 : une analyse lancée par un gestionnaire.
             (AssistedCmdbAnalysis, EntityState.Added) => (AnalysisRequested, "cmdb-analysis"),
@@ -191,9 +191,9 @@ public class FeatureEventsRetention(IServiceScopeFactory scopes, IConfiguration 
                 var purged = await PurgeAsync(db, days, ct);
                 if (purged > 0) logger.LogInformation("Fil des fonctionnalités : {Count} événements de plus de {Days} jours purgés.", purged, days);
                 var calls = await PurgeCallsAsync(db, callDays, ct);
-                if (calls > 0) logger.LogInformation("Modèle de langage : {Count} traces d'appel de plus de {Days} jours purgées.", calls, callDays);
+                if (calls > 0) logger.LogInformation("Language model : {Count} traces d'appel de plus de {Days} jours purgées.", calls, callDays);
                 var requests = await PurgeDraftingRequestsAsync(db, DateTime.UtcNow, ct);
-                if (requests > 0) logger.LogInformation("Rédaction assistée : {Count} demandes de plus de {Days} jours purgées.", requests, DraftingRequestDays);
+                if (requests > 0) logger.LogInformation("Assisted drafting : {Count} demandes de plus de {Days} jours purgées.", requests, DraftingRequestDays);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

@@ -2,7 +2,7 @@
   "_lisez-moi": "Jeu d'essai fictif du tri assisté des tickets (TRI-12) : incidents résolus (les voisins), essais formulés autrement avec leur réponse attendue (mesure du vote), incidents ouverts dont une panne (mesure de la corrélation). Chargé en partie par charger.py pour le mode démonstration ; lu en entier par calibrer-tri.py.",
   "themes": {
     "messagerie": { "categorie": "Messagerie", "service": "Messagerie", "groupe": "GRP-MESSAGERIE" },
-    "vpn": { "categorie": "Réseau", "service": "Accès distant (VPN)", "groupe": "GRP-RESEAU" },
+    "vpn": { "categorie": "Network", "service": "Accès distant (VPN)", "groupe": "GRP-RESEAU" },
     "erp": { "categorie": "Application", "service": "ERP Finances", "groupe": "GRP-APPLICATIONS" },
     "impression": { "categorie": "Matériel", "service": "Impression", "groupe": "GRP-SUPPORT" }
   },

@@ -5,15 +5,15 @@ import { MemoryRouter } from 'react-router-dom'
 import Staging from './Staging'
 
 const accept = vi.fn(() => Promise.resolve({}))
-const side = (id, hostname, ci) => ({ id, hostname, ipAddress: null, status: ci ? 'Rapproché' : 'À rapprocher', ci })
+const side = (id, hostname, ci) => ({ id, hostname, ipAddress: null, status: ci ? 'Reconciled' : 'To reconcile', ci })
 vi.mock('../../../api', () => ({
   api: { discovery: {
     staging: { summary: () => Promise.resolve({ toReconcile: 1, conflicts: 0, unknown: 0, reconciled: 2, ignored: 0, relations: 2 }), list: () => Promise.resolve([]) },
     relations: {
       list: () => Promise.resolve([
-        { id: 1, type: 'Héberge', reason: 'Proxmox VE : VM 101 sur le nœud pve1', lastSeenAt: '2026-10-19T08:00:00Z', ready: true,
+        { id: 1, type: 'Hosts', reason: 'Proxmox VE : VM 101 sur le nœud pve1', lastSeenAt: '2026-10-19T08:00:00Z', ready: true,
           source: side(10, 'pve1', { id: 5, reference: 'CI-2026-0005', title: 'pve1' }), target: side(11, 'srv-web', { id: 6, reference: 'CI-2026-0006', title: 'srv-web' }) },
-        { id: 2, type: 'Héberge', reason: 'Proxmox VE : conteneur 200 sur le nœud pve1', lastSeenAt: '2026-10-19T08:00:00Z', ready: false,
+        { id: 2, type: 'Hosts', reason: 'Proxmox VE : conteneur 200 sur le nœud pve1', lastSeenAt: '2026-10-19T08:00:00Z', ready: false,
           source: side(10, 'pve1', { id: 5, reference: 'CI-2026-0005', title: 'pve1' }), target: side(12, 'ct-dns', null) },
       ]),
       accept: (...a) => accept(...a), dismiss: () => Promise.resolve({})

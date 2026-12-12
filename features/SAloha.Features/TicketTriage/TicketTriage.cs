@@ -91,7 +91,7 @@ public class TicketTriage(ApiClient api, EmbeddingClient embeddings, ILogger<Tic
     {
         var title = draft.Title?.Trim() ?? "";
         if (title.Length < 4 || draft.Perimeters is not { Length: > 0 } perimeters) return DraftSuggestions.Empty;
-        var incident = new IncidentData(0, perimeters[0], null, title, draft.Description, "Nouveau", draft.Category, draft.ServiceId,
+        var incident = new IncidentData(0, perimeters[0], null, title, draft.Description, "New", draft.Category, draft.ServiceId,
             draft.Impact, draft.OwnerType, draft.OwnerId, null, DateTime.UtcNow);
         var (services, categories) = await ReferenceAsync(ct);   // réglages compris, avant le nombre de voisins
         var similar = await api.SimilarAsync(new SimilarQuery(title, draft.Description, perimeters, null, Settings.Neighbours), ct);
@@ -103,7 +103,7 @@ public class TicketTriage(ApiClient api, EmbeddingClient embeddings, ILogger<Tic
         {
             var text = OpenEntry.TextOf(incident);
             var vector = (await embeddings.EmbedAsync([text], ct))?[0];
-            var probe = new OpenEntry(0, 0, draft.ServiceId, draft.ConfigurationItemIds ?? [], DateTime.UtcNow, "Nouveau", draft.Impact ?? "", text, vector);
+            var probe = new OpenEntry(0, 0, draft.ServiceId, draft.ConfigurationItemIds ?? [], DateTime.UtcNow, "New", draft.Impact ?? "", text, vector);
             related = perimeters.SelectMany(p => Index.InPerimeter(p).Where(e => OpenIncidents.Linked(probe with { PerimeterId = p }, e, Correlation)))
                 .OrderByDescending(e => e.CreatedAt).ToList();
         }

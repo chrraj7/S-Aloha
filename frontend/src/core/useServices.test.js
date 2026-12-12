@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { withServices } from './useServices'
 
-const services = [{ id: 1, title: 'Messagerie', status: 'En service' }, { id: 2, title: 'Fax', status: 'Retiré' }]
+const services = [{ id: 1, title: 'Messagerie', status: 'In service' }, { id: 2, title: 'Fax', status: 'Retired' }]
 
 describe('Service du catalogue (SLM-10)', () => {
   it('remplace le texte libre par le choix du service', () => {

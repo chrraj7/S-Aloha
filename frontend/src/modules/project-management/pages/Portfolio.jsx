@@ -8,7 +8,7 @@ import { HBars, Kpi } from '../../../core/pages/reporting/charts'
 import { ProjectsProgress, RiskMatrix } from '../../../core/pages/reporting/ChangesProjectsTab'
 import { fmt } from '../../../core/pages/reporting/exportCsv'
 
-const OUT = 'Hors tolérance'
+const OUT = 'Out of tolerance'
 const CRITICAL = 15   // score probabilité × impact d'un risque critique (REP-34)
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`
 
@@ -41,7 +41,7 @@ export default function Portfolio() {
     .map(m => ({ label: m, count: count(p => p.method === m) }))
   // Les projets qui demandent une décision d'abord : hors tolérance, puis à surveiller.
   const rank = (p) => [p.tolerance.time, p.tolerance.cost].includes(OUT) ? 0
-    : [p.tolerance.time, p.tolerance.cost].includes('À surveiller') ? 1 : 2
+    : [p.tolerance.time, p.tolerance.cost].includes('To watch') ? 1 : 2
   const ordered = [...projects].sort((a, b) => rank(a) - rank(b))
 
   return (
@@ -67,7 +67,7 @@ export default function Portfolio() {
         <div className="report-body">
           <div className="kpi-row">
             <Kpi value={projects.length} label="Projets en cours ou suspendus"
-              sub={projects.length ? `${count(p => p.status === 'Suspendu')} suspendu(s)` : 'Aucun projet en cours'} />
+              sub={projects.length ? `${count(p => p.status === 'Suspended')} suspendu(s)` : 'Aucun projet en cours'} />
             <Kpi value={fmt(data.kpis.projectsProgress, 0)} suffix=" %" label="Avancement moyen"
               sub="Points, sinon phases, sinon livrables" />
             <Kpi value={out} label="Projets hors tolérance" alert={out > 0 ? 'À arbitrer' : null}

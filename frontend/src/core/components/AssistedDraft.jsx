@@ -7,8 +7,8 @@ import Notice from './Notice'
 import useManagerOn from '../useManagerOn'
 
 export const DRAFTING = 'assisted-drafting'
-const ACTIVE = ['Demandée', 'En cours']
-const ARTICLE_TYPES = ['Solution', 'Procédure', 'Erreur connue', 'FAQ']
+const ACTIVE = ['Requested', 'In progress']
+const ARTICLE_TYPES = ['Solution', 'Procedure', 'Known error', 'FAQ']
 /** RED-09 : l'intertitre sous lequel la revue s'ajoute à une description déjà remplie (même règle que l'API). */
 export const REVIEW_HEADING = "## Revue de l'incident majeur"
 
@@ -84,7 +84,7 @@ function Review({ task, draft, record, config, onDone, onRedo }) {
             <p className="small muted">Préparée depuis les incidents majeurs reliés que vous voyez, leur chronologie et leurs commentaires.</p>
           </>}
         </section>
-        <section className="draft-pane" aria-label="Brouillon">
+        <section className="draft-pane" aria-label="Draft">
           <div className="toolbar" role="group" aria-label="Affichage du brouillon">
             <button type="button" className={preview ? 'btn ghost small' : 'btn small'} aria-pressed={!preview} onClick={() => setPreview(false)}>Modifier</button>
             <button type="button" className={preview ? 'btn small' : 'btn ghost small'} aria-pressed={preview} onClick={() => setPreview(true)}>Aperçu</button>
@@ -176,9 +176,9 @@ export default function AssistedDraft({ task, record, config, reload, invite }) 
           ? <p className="small" role="status">En préparation…{usual ? ` D’habitude, environ ${usual < 60 ? `${usual} s` : `${Math.round(usual / 60)} min`}.` : ''}
             {' '}Vous pouvez quitter la page : le brouillon vous attendra ici.</p>
           : <>
-            {last?.status === 'En échec' && <Notice tone="error">La préparation a échoué : {last.reason}</Notice>}
-            {invite && last?.status !== 'En échec' && <p className="small">{invite}</p>}
-            <button className="btn ghost" onClick={request}>{last?.status === 'En échec' ? 'Réessayer' : ask}</button>
+            {last?.status === 'Failed' && <Notice tone="error">La préparation a échoué : {last.reason}</Notice>}
+            {invite && last?.status !== 'Failed' && <p className="small">{invite}</p>}
+            <button className="btn ghost" onClick={request}>{last?.status === 'Failed' ? 'Réessayer' : ask}</button>
           </>}
     </section>
   )
@@ -194,7 +194,7 @@ export function IncidentKnowledge({ incident, config, reload }) {
     Promise.resolve().then(() => api.links.list('incident', incident.id))
       .then(l => setArticles((l ?? []).filter(x => x.type === 'article'))).catch(() => setArticles([]))
   }, [incident.id, incident.updatedAt])
-  if (!['Résolu', 'Clos'].includes(incident.status) || !(incident.resolution ?? '').trim() || articles === null) return null
+  if (!['Resolved', 'Closed'].includes(incident.status) || !(incident.resolution ?? '').trim() || articles === null) return null
   return <>
     {articles.length > 0 && (
       <ul className="small" aria-label="Articles reliés" style={{ marginTop: 16 }}>

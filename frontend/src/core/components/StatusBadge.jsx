@@ -5,8 +5,8 @@ import React from 'react'
  * module (console, actions correctives) ; celle du module prime.
  */
 const COMMON = {
-  Nouveau: 'new', 'À faire': 'new', 'En cours': 'progress', 'En analyse': 'progress', 'En attente': 'wait', 'Erreur connue': 'wait',
-  Résolu: 'done', Terminée: 'done', Proposé: 'done', Clos: 'closed', Close: 'closed', Annulée: 'closed', Désactivé: 'closed',
+  New: 'new', 'To do': 'new', 'In progress': 'progress', 'Under analysis': 'progress', 'On hold': 'wait', 'Known error': 'wait',
+  Resolved: 'done', Done: 'done', Proposé: 'done', Closed: 'closed', Closed: 'closed', Cancelled: 'closed', Désactivé: 'closed',
 }
 
 /**

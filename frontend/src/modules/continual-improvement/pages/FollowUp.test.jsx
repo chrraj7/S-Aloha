@@ -12,7 +12,7 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(() => { cleanup(); followUp.mockClear() })
 
-const improvement = { id: 3, status: 'Réalisée', followUpDate: '2026-01-01T00:00:00Z', followUpDoneAt: null, ownerType: 'User', ownerId: 'porteur' }
+const improvement = { id: 3, status: 'Completed', followUpDate: '2026-01-01T00:00:00Z', followUpDoneAt: null, ownerType: 'User', ownerId: 'porteur' }
 
 it('CSI-15 : le porteur conclut le contrôle ; « ne tient pas » exige un constat et ouvre une amélioration', async () => {
   const onDone = vi.fn()

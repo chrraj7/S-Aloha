@@ -89,9 +89,9 @@ public static class AgentReports
         var os = Clean(string.Join(' ', new[] { r.OperatingSystem, r.OsVersion }.Where(x => !string.IsNullOrWhiteSpace(x))), 150);
         var kind = (r.Kind ?? "").Trim().ToLowerInvariant() switch
         {
-            "server" or "serveur" => "Serveur",
-            "workstation" or "poste de travail" => "Poste de travail",
-            _ => "Autre",
+            "server" or "serveur" => "Server",
+            "workstation" or "poste de travail" => "Workstation",
+            _ => "Other",
         };
         var vendor = Clean(r.Manufacturer, 150);
         return new Observation(Source,

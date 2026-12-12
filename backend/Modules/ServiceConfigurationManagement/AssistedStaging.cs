@@ -23,7 +23,7 @@ public static class AssistedStaging
         var asset = (DiscoveredAsset)target;
         var ci = int.TryParse(value, out var id) ? await db.ConfigurationItems.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id) : null;
         if (ci is null || ci.PerimeterId != asset.PerimeterId) return $"CI candidat inconnu ou hors du périmètre de l'actif : « {value} ».";
-        if (ci.Status == "Retiré") return $"{ci.Reference} est retiré : il ne peut plus être rapproché (CFG-14).";
+        if (ci.Status == "Retired") return $"{ci.Reference} est retiré : il ne peut plus être rapproché (CFG-14).";
         if (!ConfigurationItem.HardwareTypes.Contains(ci.CiType)) return $"{ci.Reference} est de type {ci.CiType} : un actif se rapproche d'un serveur ou d'un équipement.";
         return null;
     }

@@ -26,14 +26,14 @@ public static class Staging
 {
     public const string Task = "staging";
     public const int AssetsPerRequest = 20, MaxCandidates = 5;
-    private static readonly string[] Hardware = ["Serveur", "Réseau", "Stockage", "Poste de travail"];
+    private static readonly string[] Hardware = ["Server", "Network", "Storage", "Workstation"];
 
     private static string? Short(string? host) => host?.Split('.')[0];
 
     public static List<StagingSubject> Subjects(IReadOnlyList<StagingAsset> assets, IReadOnlyList<CiRecord> items) =>
         assets.OrderBy(a => a.Id).Select(asset =>
         {
-            var scored = items.Where(c => Hardware.Contains(c.CiType) && c.Status != "Retiré" && c.PerimeterId == asset.PerimeterId)
+            var scored = items.Where(c => Hardware.Contains(c.CiType) && c.Status != "Retired" && c.PerimeterId == asset.PerimeterId)
                 .Select(c => (Ci: c, Score: c.Id == asset.MatchedCiId ? 2
                     : Math.Max(Duplicates.Closeness(Short(asset.Hostname), c.Title), Duplicates.Closeness(asset.Hostname, c.Title))))
                 .Where(x => x.Score > 0).OrderByDescending(x => x.Score).ThenBy(x => x.Ci.Id).Take(MaxCandidates).Select(x => x.Ci).ToList();

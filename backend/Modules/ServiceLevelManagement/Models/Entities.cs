@@ -6,17 +6,17 @@ namespace SAloha.Api.Modules.ServiceLevelManagement;
 /// <summary>Service du catalogue (ITIL, gestion des niveaux de service). Le titre porte le nom du service.</summary>
 public class ItService : Record
 {
-    public static readonly string[] Statuses = ["En conception", "En service", "Retiré"];
+    public static readonly string[] Statuses = ["In design", "In service", "Retired"];
     /// <summary>Transitions permises (SOC-05, § 4 de la pratique) ; liste vide : statut final.</summary>
     public static readonly Dictionary<string, string[]> Transitions = new()
     {
-        ["En conception"] = ["En service"],
-        ["En service"] = ["Retiré"],
-        ["Retiré"] = [],
+        ["In design"] = ["In service"],
+        ["In service"] = ["Retired"],
+        ["Retired"] = [],
     };
-    public static readonly string[] Criticalities = ["Faible", "Moyenne", "Élevée"];
+    public static readonly string[] Criticalities = ["Low", "Medium", "High"];
 
-    [MaxLength(10)] public string Criticality { get; set; } = "Moyenne";
+    [MaxLength(10)] public string Criticality { get; set; } = "Medium";
     [MaxLength(150)] public string ServiceHours { get; set; } = "";    // ex. Lun–Ven 8h–18h (libellé)
     // SLM-14 : heures de service structurées (ServiceCalendar) ; toutes vides : 24 h/24, 7 j/7.
     [MaxLength(20)] public string WorkingDays { get; set; } = "";      // « 1,2,3,4,5 » (1 = lundi)
@@ -41,13 +41,13 @@ public class ItService : Record
 /// </summary>
 public class ServiceLevelAgreement : Record
 {
-    public static readonly string[] Statuses = ["Brouillon", "En vigueur", "Expiré"];
+    public static readonly string[] Statuses = ["Draft", "Active", "Expired"];
     /// <summary>Transitions permises (SOC-05, § 4 de la pratique) ; liste vide : statut final.</summary>
     public static readonly Dictionary<string, string[]> Transitions = new()
     {
-        ["Brouillon"] = ["En vigueur"],
-        ["En vigueur"] = ["Expiré", "Brouillon"],
-        ["Expiré"] = [],   // un nouvel accord se crée
+        ["Draft"] = ["Active"],
+        ["Active"] = ["Expired", "Draft"],
+        ["Expired"] = [],   // un nouvel accord se crée
     };
 
     public int ServiceId { get; set; }

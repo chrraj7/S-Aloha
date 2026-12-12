@@ -12,8 +12,8 @@ import DataTable from '../../../core/components/DataTable'
 /** CMA-02 : les tâches d'une analyse, toutes exécutées par le conteneur. */
 export const TASKS = { rename: 'Renommer', normalize: 'Normaliser', reclassify: 'Reclasser', merge: 'Fusionner', relate: 'Relier', criticality: 'Criticité' }
 const OFFERED = ['rename', 'normalize', 'reclassify', 'criticality', 'relate', 'merge']
-const FIELD = { title: 'Nom', ciType: 'Type', operatingSystem: 'Système', vendor: 'Constructeur', model: 'Modèle', criticality: 'Criticité', merge: 'Fusion', relation: 'Relation' }
-const TONE = { 'En file': 't-wait', 'En cours': 't-wait', Terminée: 't-done', 'En échec': 't-bad' }
+const FIELD = { title: 'Nom', ciType: 'Type', operatingSystem: 'Système', vendor: 'Constructeur', model: 'Modèle', criticality: 'Criticité', merge: 'Merge', relation: 'Relation' }
+const TONE = { 'Queued': 't-wait', 'In progress': 't-wait', Done: 't-done', 'Failed': 't-bad' }
 
 /** CMA-01 : lancer une analyse sur un périmètre géré, avec les tâches que l'Admin propose (CMA-12). */
 function Launch({ onLaunched, settings }) {
@@ -170,7 +170,7 @@ function Queue({ version, onDecided }) {
                 disabled={busy || p.stale || (PAIRS.includes(p.field) && !p.other)}
                 checked={selected.includes(p.id)} onChange={() => setSelected(s => (s.includes(p.id) ? s.filter(x => x !== p.id) : [...s, p.id]))} />) },
           { h: 'CI', cell: 'title', v: p => <><Link to={`/configuration/${p.ciId}`}>{p.ciReference}</Link> {p.ciTitle}</> },
-          { h: 'Tâche', cell: 'status', v: p => <>{TASKS[p.task] ?? p.task} · {FIELD[p.field] ?? p.field}</> },
+          { h: 'Task', cell: 'status', v: p => <>{TASKS[p.task] ?? p.task} · {FIELD[p.field] ?? p.field}</> },
           { h: 'Avant', v: p => p.field === 'merge' ? `${p.ciReference} retiré` : p.field === 'relation' ? null : p.before },
           { h: 'Après', v: p => p.field === 'merge'
             ? (p.other ? <>fusionné dans <Link to={`/configuration/${p.other.id}`}>{p.other.reference}</Link> {p.other.title}</> : null)
@@ -230,7 +230,7 @@ export default function AssistedCmdb() {
     }).catch(() => {})
   }, [])
   // Une analyse active se suit d'elle-même : relue toutes les 10 secondes.
-  const running = analyses.filter(a => ['En file', 'En cours'].includes(a.status))
+  const running = analyses.filter(a => ['Queued', 'In progress'].includes(a.status))
   useEffect(() => {
     if (running.length === 0) return undefined
     const t = setInterval(() => setVersion(v => v + 1), 10000)
@@ -240,7 +240,7 @@ export default function AssistedCmdb() {
     <>
       <div className="page-head">
         <div>
-          <h1 className="page-title">CMDB assistée</h1>
+          <h1 className="page-title">Assisted CMDB</h1>
           <p className="page-sub">Rien n’est appliqué sans vous : appliquer, corriger depuis la fiche du CI, ou rejeter.{measure && <> · {measure}</>}</p>
         </div>
         {settings && <button type="button" className="btn ghost" aria-expanded={launching} onClick={() => setLaunching(v => !v)}>
@@ -264,8 +264,8 @@ export function NamingConventions() {
   const [saved, setSaved] = useState({})
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null)
-  const types = ciConfig.fields.find(f => f.key === 'ciType')?.options ?? ['Application', 'Serveur', 'Base de données', 'Réseau', 'Stockage',
-    'Poste de travail', 'Logiciel', 'Autre']
+  const types = ciConfig.fields.find(f => f.key === 'ciType')?.options ?? ['Application', 'Server', 'Database', 'Network', 'Storage',
+    'Workstation', 'Software', 'Other']
   const load = () => Promise.resolve().then(() => api.assistedCmdb.naming()).then(l => {
     setList(l)
     const values = Object.fromEntries(types.map(t => {
@@ -294,7 +294,7 @@ export function NamingConventions() {
   return (
     <>
       <h1 className="page-title">Convention de nommage</h1>
-      <p className="page-sub">La tâche Renommer de la CMDB assistée la transmet au modèle ; sans convention pour un type, elle ne s’y applique pas.
+      <p className="page-sub">La tâche Renommer de la Assisted CMDB la transmet au modèle ; sans convention pour un type, elle ne s’y applique pas.
         Une description vide retire la convention.</p>
       <Notice msg={message} />
       {types.map(t => {

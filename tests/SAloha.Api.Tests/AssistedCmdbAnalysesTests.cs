@@ -89,10 +89,10 @@ public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
             await db.SaveChangesAsync();
         }
         var cis = new List<int>();
-        foreach (var (title, status) in new[] { ($"srvpaie-{tag}", "En service"), ($"ancien-{tag}", "Retiré") })
+        foreach (var (title, status) in new[] { ($"srvpaie-{tag}", "In service"), ($"ancien-{tag}", "Retired") })
             cis.Add((await Json(await admin.PostAsJsonAsync("/api/configuration-items", new
             {
-                title, ciType = "Serveur", environment = "Production", location = "Siège", status, perimeterId = perimeter,
+                title, ciType = "Server", environment = "Production", location = "Siège", status, perimeterId = perimeter,
                 ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
             }))).GetProperty("id").GetInt32());
         return (perimeter, manager, cis.ToArray());
@@ -112,18 +112,18 @@ public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
         var res = await gest.PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = new[] { "rename", "normalize", "rename" } });
         Assert.Equal(HttpStatusCode.Accepted, res.StatusCode);
         var a = await Json(res);
-        Assert.Equal(("En file", true, 1, manager), (a.GetProperty("status").GetString(), a.GetProperty("wholePerimeter").GetBoolean(),
+        Assert.Equal(("Queued", true, 1, manager), (a.GetProperty("status").GetString(), a.GetProperty("wholePerimeter").GetBoolean(),
             a.GetProperty("itemCount").GetInt32(), a.GetProperty("requestedBy").GetString()));   // le CI retiré n'est pas compté
         Assert.Equal(["rename", "normalize"], a.GetProperty("tasks").EnumerateArray().Select(t => t.GetString()));
 
         // Une seule à la fois par périmètre.
-        Assert.Contains("déjà en file", await Message(await gest.PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = new[] { "reclassify" } }),
+        Assert.Contains("déjà queued", await Message(await gest.PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = new[] { "reclassify" } }),
             HttpStatusCode.Conflict));
 
         // Suivi : la liste du périmètre et la fiche ; un autre gestionnaire ne la voit pas.
         var id = a.GetProperty("id").GetInt32();
         Assert.Equal(id, (await Json(await gest.GetAsync($"{Path}?perimeter={perimeter}")))[0].GetProperty("id").GetInt32());
-        Assert.Equal("En file", (await Json(await gest.GetAsync($"{Path}/{id}"))).GetProperty("status").GetString());
+        Assert.Equal("Queued", (await Json(await gest.GetAsync($"{Path}/{id}"))).GetProperty("status").GetString());
         var other = As(factory, "gest.ailleurs", "User");
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"{Path}/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync($"{Path}?perimeter={perimeter}")).StatusCode);
@@ -134,7 +134,7 @@ public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
         var next = await gest.PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = new[] { "reclassify" }, configurationItemIds = new[] { cis[0] } });
         Assert.Equal(HttpStatusCode.Accepted, next.StatusCode);
         var stale = await Json(await gest.GetAsync($"{Path}/{id}"));
-        Assert.Equal("En échec", stale.GetProperty("status").GetString());
+        Assert.Equal("Failed", stale.GetProperty("status").GetString());
         Assert.Contains("aucun compte rendu du conteneur", stale.GetProperty("reason").GetString());
         Assert.False((await Json(next)).GetProperty("wholePerimeter").GetBoolean());
     }

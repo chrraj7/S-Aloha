@@ -35,8 +35,8 @@ public class AssistedCmdb(ApiClient api, LanguageModelClient model, ILogger<Assi
         if (e.EntityType != "cmdb-analysis") return;
         var analysis = await api.AnalysisAsync(e.EntityId, ct);
         // Rejoué après un redémarrage, ou déjà prise : une analyse qui n'est plus en file ne se refait pas.
-        if (analysis is null || analysis.Status != "En file") return;
-        if (!await api.ReportAnalysisAsync(analysis.Id, new AnalysisReport("En cours"), ct)) return;
+        if (analysis is null || analysis.Status != "Queued") return;
+        if (!await api.ReportAnalysisAsync(analysis.Id, new AnalysisReport("In progress"), ct)) return;
 
         int proposals = 0, rejected = 0;
         // Une requête au modèle : la sortie validée, ou null (non conforme deux fois : comptée, on continue) ; un modèle en
@@ -47,7 +47,7 @@ public class AssistedCmdb(ApiClient api, LanguageModelClient model, ILogger<Assi
             var result = await model.RunAsync(new LanguageModelTask(FeatureKey, task, CmdbTasks.PromptVersion, instructions, input, schema), pseudo, ct);
             rejected += result.Call.Rejected;
             if (result.Call.Outcome is LanguageModelClient.Error or LanguageModelClient.Timeout)
-                throw new ModelFailed(result.Call.Error ?? "Modèle de langage en échec.");
+                throw new ModelFailed(result.Call.Error ?? "Language model en échec.");
             return result.Output;
         }
         async Task ProposeAsync(int ci, string field, string value, string reasons)
@@ -55,7 +55,7 @@ public class AssistedCmdb(ApiClient api, LanguageModelClient model, ILogger<Assi
             if (await api.ProposeAsync(new ProposalInput(FeatureKey, "ci", ci, field, value, reasons, [], null), ct)) proposals++;
             else rejected++;
         }
-        Task KeepAliveAsync() => api.ReportAnalysisAsync(analysis.Id, new AnalysisReport("En cours", null, proposals, rejected), ct);
+        Task KeepAliveAsync() => api.ReportAnalysisAsync(analysis.Id, new AnalysisReport("In progress", null, proposals, rejected), ct);
 
         try
         {
@@ -125,16 +125,16 @@ public class AssistedCmdb(ApiClient api, LanguageModelClient model, ILogger<Assi
                     await KeepAliveAsync();
                 }
             }
-            await api.ReportAnalysisAsync(analysis.Id, new AnalysisReport("Terminée", null, proposals, rejected), ct);
+            await api.ReportAnalysisAsync(analysis.Id, new AnalysisReport("Done", null, proposals, rejected), ct);
         }
         catch (ModelFailed failure)
         {
-            await api.ReportAnalysisAsync(analysis.Id, new AnalysisReport("En échec", failure.Message, proposals, rejected), ct);
+            await api.ReportAnalysisAsync(analysis.Id, new AnalysisReport("Failed", failure.Message, proposals, rejected), ct);
         }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException && !ct.IsCancellationRequested)
         {
             log.LogWarning("Analyse {Id} en échec : {Error}", analysis.Id, ex.Message.Split('\n')[0]);
-            await api.ReportAnalysisAsync(analysis.Id, new AnalysisReport("En échec", $"Lecture ou dépôt impossible : {ex.Message.Split('\n')[0]}",
+            await api.ReportAnalysisAsync(analysis.Id, new AnalysisReport("Failed", $"Lecture ou dépôt impossible : {ex.Message.Split('\n')[0]}",
                 proposals, rejected), ct);
         }
     }
@@ -183,7 +183,7 @@ public class AssistedCmdb(ApiClient api, LanguageModelClient model, ILogger<Assi
         {
             foreach (var chunk in ids.Chunk(50)) items.AddRange(await api.CiRecordsAsync(chunk, ct));
             // Une sélection ne sort jamais du périmètre de l'analyse (CMA-07).
-            return items.Where(c => c.PerimeterId == analysis.PerimeterId && c.Status != "Retiré").ToList();
+            return items.Where(c => c.PerimeterId == analysis.PerimeterId && c.Status != "Retired").ToList();
         }
         for (var after = 0; ;)
         {

@@ -33,7 +33,7 @@ public class InternalConfigurationItemsController(AppDbContext db, IFeatureGate 
             var page = await db.ConfigurationItems.AsNoTracking().AsSplitQuery()
                 .Include(c => c.Outgoing).ThenInclude(r => r.Target)
                 .Include(c => c.Incoming).ThenInclude(r => r.Source)
-                .Where(c => c.PerimeterId == p && c.Status != "Retiré" && c.Id > after).OrderBy(c => c.Id).Take(PageSize).ToListAsync();
+                .Where(c => c.PerimeterId == p && c.Status != "Retired" && c.Id > after).OrderBy(c => c.Id).Take(PageSize).ToListAsync();
             return Ok(page.Select(ConfigurationItemView.From));
         }
         var wanted = (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

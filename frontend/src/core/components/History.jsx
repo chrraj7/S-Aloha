@@ -5,7 +5,7 @@ import Notice from './Notice'
 import DataTable from './DataTable'
 import FilterField from './FilterField'
 
-const SAISIE = 'Saisie'
+const SAISIE = 'Manual'
 const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)
 /** Valeur d'une trace : « — » si vide, une date technique à l'heure de l'organisation. */
 export const show = v => (v == null || v === '' ? '—' : isDate(v) ? dateTimeFr(v) : v)
@@ -19,16 +19,16 @@ function Value({ v }) {
 function Detail({ e, labels }) {
   const label = f => labels[f] ?? f
   switch (e.action) {
-    case 'Création':
+    case 'Creation':
       return <>{e.field ? <b>{e.field}</b> : <>Statut initial : <b>{show(e.newValue)}</b></>}</>
-    case 'Suppression':
+    case 'Deletion':
       return <>{e.field ? <b>{e.field}</b> : <>Statut : {show(e.oldValue)}</>}</>
-    case 'Lien ajouté':
+    case 'Link added':
       return <>{e.field && <>{e.field} </>}<b>{show(e.newValue)}</b></>
-    case 'Lien retiré':
+    case 'Link removed':
       return <>{e.field && <>{e.field} </>}<s>{show(e.oldValue)}</s></>
     // ADM-41, CMA-05 : la fusion d'un doublon, décrite d'une phrase.
-    case 'Fusion':
+    case 'Merge':
       return <>{show(e.newValue)}</>
     default:
       return (
@@ -72,7 +72,7 @@ export default function History({ type, id, labels = {}, refreshKey }) {
         <DataTable wrap={false} rows={shown} columns={[
           { h: 'Date', cell: 'ref', style: { whiteSpace: 'nowrap' }, v: e => dateTimeFr(e.at) },
           { h: 'Auteur', cell: 'status', v: e => e.authorDisplayName },
-          { h: 'Action', cell: 'title', v: e => <>{e.action === 'Transition forcée' ? <span className="badge t-bad">{e.action}</span> : e.action}
+          { h: 'Action', cell: 'title', v: e => <>{e.action === 'Forced transition' ? <span className="badge t-bad">{e.action}</span> : e.action}
             {e.origin && e.origin !== SAISIE && <div><span className="badge t-progress">{e.origin}</span></div>}</> },
           { h: 'Détail', cell: 'wide', v: e => <Detail e={e} labels={labels} /> },
         ]} />

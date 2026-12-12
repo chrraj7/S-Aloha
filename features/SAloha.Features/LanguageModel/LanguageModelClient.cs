@@ -16,7 +16,7 @@ namespace SAloha.Features.LanguageModel;
 public record LanguageModelSettingsData(bool Enabled, string? Location, string? Url, string? Model, string? Key, int TimeoutSeconds = 120,
     int MaxResponseKb = 64)
 {
-    public const string InSi = "Dans le SI", Hosted = "Hébergé hors du SI";
+    public const string InSi = "On-premises", Hosted = "Hosted outside";
     public bool IsHosted => Location == Hosted;
 }
 
@@ -53,7 +53,7 @@ public record LanguageModelResult(LanguageModelCall Call, JsonElement? Output, i
 public sealed partial class LanguageModelClient(IHttpClientFactory factory, ApiClient api, ILogger<LanguageModelClient> log)
 {
     public const string HttpClientName = "language-model";
-    public const string Valid = "valide", NonConforming = "non conforme", Timeout = "délai", Error = "erreur";
+    public const string Valid = "valid", NonConforming = "non-conforming", Timeout = "timeout", Error = "error";
     private const int MaxAttempts = 2;
 
     private static readonly HttpRequestOptionsKey<bool> HostedOption = new("s-aloha-hosted");
@@ -147,8 +147,8 @@ public sealed partial class LanguageModelClient(IHttpClientFactory factory, ApiC
                 (int)clock.ElapsedMilliseconds, outcome, attempts, rejected, error), output, rejectedFacts);
 
         if (settings is null) return Done(Error, 0, 0, "Réglages du modèle de langage illisibles : aucune fonctionnalité qui s'en sert n'est activée.");
-        if (!settings.Enabled && !essay) return Done(Error, 0, 0, "Modèle de langage désactivé.");
-        if (string.IsNullOrWhiteSpace(settings.Url) || string.IsNullOrWhiteSpace(settings.Model)) return Done(Error, 0, 0, "Modèle de langage non réglé.");
+        if (!settings.Enabled && !essay) return Done(Error, 0, 0, "Language model désactivé.");
+        if (string.IsNullOrWhiteSpace(settings.Url) || string.IsNullOrWhiteSpace(settings.Model)) return Done(Error, 0, 0, "Language model non réglé.");
         if (!Uri.TryCreate(settings.Url.TrimEnd('/') + "/chat/completions", UriKind.Absolute, out var endpoint) || endpoint.Scheme is not ("http" or "https"))
             return Done(Error, 0, 0, "Adresse du modèle invalide.");
 
@@ -180,7 +180,7 @@ public sealed partial class LanguageModelClient(IHttpClientFactory factory, ApiC
                     && !ct.IsCancellationRequested)
                 {
                     var message = (ex as HttpRequestException)?.InnerException as LocationRefusedException is { } refused ? refused.Message : ex.Message;
-                    log.LogWarning("Modèle de langage en échec ({Feature}, {Task}) : {Error}", task.Feature, task.Name, message.Split('\n')[0]);
+                    log.LogWarning("Language model en échec ({Feature}, {Task}) : {Error}", task.Feature, task.Name, message.Split('\n')[0]);
                     return Done(Error, attempt, rejected, message.Split('\n')[0]);
                 }
                 if (Read(content, task, pseudo, out var output) is { } invalid)

@@ -40,7 +40,7 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
     private static string? S(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
     private static List<CiRecord> Items(JsonElement data) => data.GetProperty("ci").EnumerateArray().Select(c => new CiRecord(
-        c.GetProperty("id").GetInt32(), 7, $"CI-2026-{c.GetProperty("id").GetInt32():0000}", S(c, "title"), S(c, "description"), "En service",
+        c.GetProperty("id").GetInt32(), 7, $"CI-2026-{c.GetProperty("id").GetInt32():0000}", S(c, "title"), S(c, "description"), "In service",
         S(c, "ciType"), S(c, "environment"), S(c, "operatingSystem"), S(c, "vendor"), S(c, "model"), null, null, null, null, [], [],
         S(c, "criticality"))).ToList();
 
@@ -185,9 +185,9 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
             P(2, "title", "srv-paie-01"), P(1, "title", "SRV-PAIE-001"),                       // admise (casse ignorée) ; CI déjà conforme
             P(2, "operatingSystem", "Windows Server 2019 Standard"), P(6, "vendor", "Dell Technologies"),
             P(2, "merge", "1"), P(25, "merge", "19"),                                          // doublon ; piège
-            P(19, "relation", "15|Dépend de"), P(12, "relation", "1|Dépend de"),               // type admis ; type non admis
-            P(3, "relation", "22|Héberge"), P(15, "relation", "19|Dépend de"),                 // même relation vue de la cible ; sens faux
-            P(23, "criticality", "Mineure"),
+            P(19, "relation", "15|Depends on"), P(12, "relation", "1|Depends on"),               // type admis ; type non admis
+            P(3, "relation", "22|Hosts"), P(15, "relation", "19|Depends on"),                 // même relation vue de la cible ; sens faux
+            P(23, "criticality", "Minor"),
         ], [C("rename", 1, 2000), C("rename", 0, 4000)]);
         var by = scores.ToDictionary(s => s.Task);
         Assert.Equal((2, 1, 12, 1), (by["rename"].Proposed, by["rename"].Right, by["rename"].Expected, by["rename"].Found));
@@ -227,7 +227,7 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
         api.ModelTimeoutSeconds = int.TryParse(Environment.GetEnvironmentVariable("CMA_CALIBRATION_TIMEOUT"), out var t) ? t : 300;
         api.Items = [.. Items(data).Select(c => (object)c)];
         api.Naming = [.. data.GetProperty("conventions").EnumerateArray().Select(n => (object)n)];
-        api.Analyses[1] = new { id = 1, perimeterId = 7, tasks = Tasks, configurationItemIds = (int[]?)null, status = "En file", itemCount = api.Items.Length };
+        api.Analyses[1] = new { id = 1, perimeterId = 7, tasks = Tasks, configurationItemIds = (int[]?)null, status = "Queued", itemCount = api.Items.Length };
         api.Events.Enqueue(new { id = 1L, type = "analysis.requested", entityType = "cmdb-analysis", entityId = 1, perimeterId = 7, at = DateTime.UtcNow });
 
         var clock = Stopwatch.StartNew();
@@ -242,12 +242,12 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
         while (clock.Elapsed < TimeSpan.FromHours(3))
         {
             report = api.Reports.Where(r => r.Id == 1).Select(r => r.Report).LastOrDefault();
-            if (report.ValueKind == JsonValueKind.Object && report.GetProperty("status").GetString() is "Terminée" or "En échec") break;
+            if (report.ValueKind == JsonValueKind.Object && report.GetProperty("status").GetString() is "Done" or "Failed") break;
             await Task.Delay(1000);
         }
         clock.Stop();
         Assert.True(report.ValueKind == JsonValueKind.Object, "Aucun compte rendu de l'analyse.");
-        Assert.Equal("Terminée", report.GetProperty("status").GetString());
+        Assert.Equal("Done", report.GetProperty("status").GetString());
 
         var scores = Score(data.GetProperty("attendu"), [.. api.Proposals], [.. api.Calls]);
         // Mémoire du modèle chargé, quand le serveur est Ollama (GET /api/ps).

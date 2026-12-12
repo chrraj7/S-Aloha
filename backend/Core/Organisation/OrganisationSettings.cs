@@ -39,7 +39,7 @@ public class OrganisationSettings
 /// </summary>
 public class OrganisationLogo
 {
-    public const string Light = "clair", Dark = "sombre";
+    public const string Light = "light", Dark = "dark";
     public static readonly string[] Themes = [Light, Dark];
 
     [MaxLength(6)] public string Theme { get; set; } = Light;
@@ -64,7 +64,7 @@ public record OrganisationSettingsDto(string? TimeZone, string? DefaultWorkingDa
     string? SupportEmail = null, string? SupportPhone = null, string? SupportUrl = null);
 
 /// <summary>Présence et version (empreinte) des deux logos ; null : pas de logo.</summary>
-public record OrganisationLogosView(string? Clair, string? Sombre);
+public record OrganisationLogosView(string? Light, string? Dark);
 
 /// <summary>ORG-06 : contact du support ; une valeur vide n'est pas affichée.</summary>
 public record OrganisationSupportView(string Email, string Phone, string Url);

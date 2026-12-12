@@ -30,9 +30,9 @@ const LABELS = Object.fromEntries(Object.entries({
 const fieldLabel = a => (a.field === 'status' ? 'Statut' : LABELS[a.entityType]?.[a.field] ?? a.field)
 
 
-const ACTIONS = ['Création', 'Modification', 'Transition', 'Transition forcée', 'Suppression', 'Lien ajouté', 'Lien retiré']
+const ACTIONS = ['Creation', 'Modification', 'Transition', 'Forced transition', 'Deletion', 'Link added', 'Link removed']
 // OPT-08 : origine d'une modification (saisie, ou proposition appliquée d'une fonctionnalité optionnelle).
-const ORIGINS = ['Saisie', 'Tri assisté des tickets', 'CMDB assistée']
+const ORIGINS = ['Manual', 'Assisted ticket triage', 'Assisted CMDB']
 
 /** Administration → Journal d'audit (ADM-30, ADM-31) : toutes pratiques, filtres, export CSV. */
 export default function AuditLog() {
@@ -89,10 +89,10 @@ export default function AuditLog() {
       <DataTable compact rows={data?.items ?? []} empty={data ? 'Aucune ligne pour ces filtres.' : undefined} columns={[
         { h: 'Date', className: 'small mono', cell: 'ref', v: a => dateTimeFr(a.at) },
         { h: 'Auteur', cell: 'status', v: a => a.authorDisplayName },
-        { h: 'Enregistrement', cell: 'title', v: a => <>{a.action === 'Suppression' || !ITEM_TYPES[a.entityType] ? <b>{a.reference}</b>
+        { h: 'Enregistrement', cell: 'title', v: a => <>{a.action === 'Deletion' || !ITEM_TYPES[a.entityType] ? <b>{a.reference}</b>
           : <Link to={hrefOf(a.entityType, a.entityId)}><b>{a.reference}</b></Link>}
           <div className="muted small">{ITEM_TYPES[a.entityType]?.label ?? a.entityType}</div></> },
-        { h: 'Action', v: a => <>{a.action}{a.origin && a.origin !== 'Saisie' && <div><span className="badge t-progress">{a.origin}</span></div>}</> },
+        { h: 'Action', v: a => <>{a.action}{a.origin && a.origin !== 'Manual' && <div><span className="badge t-progress">{a.origin}</span></div>}</> },
         { h: 'Détail', className: 'small', cell: 'wide', v: a => (a.field || a.oldValue != null || a.newValue || a.reason) && <>
           {a.field && <><b>{fieldLabel(a)}</b> : </>}{a.oldValue != null && <span className="muted">{show(a.oldValue)} → </span>}{a.newValue != null && a.newValue !== '' && show(a.newValue)}
           {a.reason && <div className="muted">Motif : {a.reason}</div>}</> },

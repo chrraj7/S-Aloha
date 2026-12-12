@@ -14,7 +14,7 @@ import DataTable from '../../../core/components/DataTable'
  * Une action corrective est en retard à partir du LENDEMAIN de son échéance, comme côté API (M6) : on compare des
  * dates AAAA-MM-JJ, pas un instant à minuit UTC. Partagé avec la fiche du problème, qui le dit de la même façon.
  */
-export const overdue = a => !!a.dueDate && !['Terminée', 'Annulée'].includes(a.status) && a.dueDate.slice(0, 10) < todayIso()
+export const overdue = a => !!a.dueDate && !['Done', 'Cancelled'].includes(a.status) && a.dueDate.slice(0, 10) < todayIso()
 
 export default function Actions() {
   const fid = useId()
@@ -39,7 +39,7 @@ export default function Actions() {
         <div className="field"><label htmlFor={fid + '-s'}>Statut</label>
           <select id={fid + '-s'} value={status} onChange={e => setStatus(e.target.value)}>
             <option value="">Tous les statuts</option>
-            <option>À faire</option><option>En cours</option><option>Terminée</option><option>Annulée</option>
+            <option>To do</option><option>In progress</option><option>Done</option><option>Cancelled</option>
           </select></div>
         <label className="check registry-mine">
           <input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)} />
@@ -49,7 +49,7 @@ export default function Actions() {
 
       <DataTable wrap={false} rows={items} empty="Aucune action à afficher." columns={[
         { h: 'Action', cell: 'title', v: a => <Link to={`/problems/${a.problem.id}#action-${a.id}`}><b>{a.title}</b></Link> },
-        { h: 'Problème', cell: 'wide', v: a => <><Link to={'/problems/' + a.problem.id}>{a.problem.reference}</Link> — {a.problem.title}</> },
+        { h: 'Problem', cell: 'wide', v: a => <><Link to={'/problems/' + a.problem.id}>{a.problem.reference}</Link> — {a.problem.title}</> },
         { h: 'Statut', v: a => <StatusBadge status={a.status} /> },
         { h: 'Échéance', v: a => <span style={overdue(a) ? { color: 'var(--accent-red)', fontWeight: 700 } : undefined}>
           {calendarFr(a.dueDate)}

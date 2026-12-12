@@ -9,7 +9,7 @@ let role = 'Manager'
 vi.mock('../../../api', () => ({
   getUser: () => ({ role }),
   api: {
-    services: { list: () => Promise.resolve([{ id: 1, title: 'Postes de travail', status: 'En service' }]) },
+    services: { list: () => Promise.resolve([{ id: 1, title: 'Postes de travail', status: 'In service' }]) },
     requestCatalog: {
       list: () => Promise.resolve([
         { id: 3, name: 'Clavier', description: '', serviceId: 1, requiresApproval: false, targetHours: 24, fulfillmentGroup: 'GRP-SUPPORT', active: true },

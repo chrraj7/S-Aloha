@@ -120,22 +120,22 @@ public class InternalContractTests(ApiFixture api, FakeFeaturesContainer contain
         while (Events((await Internal(factory, $"/internal/events?after={cursor}", FakeFeaturesContainer.Token)).Body!.Value) is { Count: > 0 } more)
             cursor = more[^1].GetProperty("id").GetInt64();
 
-        var created = await admin.PostAsJsonAsync("/api/incidents", new { title = "Fil des fonctionnalités", impact = "Faible", urgency = "Faible" });
+        var created = await admin.PostAsJsonAsync("/api/incidents", new { title = "Fil des fonctionnalités", impact = "Low", urgency = "Low" });
         var incident = JsonDocument.Parse(await created.Content.ReadAsStringAsync()).RootElement;
         var id = incident.GetProperty("id").GetInt32();
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var row = await db.Incidents.SingleAsync(i => i.Id == id);
-            row.Urgency = "Moyenne";
+            row.Urgency = "Medium";
             await db.SaveChangesAsync();
-            (row.Status, row.Resolution, row.ResolutionCode, row.ResolvedAt) = ("Résolu", "Redémarrage du service", "Résolu", DateTime.UtcNow);
+            (row.Status, row.Resolution, row.ResolutionCode, row.ResolvedAt) = ("Resolved", "Redémarrage du service", "Resolved", DateTime.UtcNow);
             await db.SaveChangesAsync();
         }
         // CMDB assistée coupée : un CI créé n'inscrit rien.
         Assert.True((await admin.PostAsJsonAsync("/api/configuration-items", new
         {
-            title = "fil-srv", ciType = "Serveur", environment = "Production",
+            title = "fil-srv", ciType = "Server", environment = "Production",
             ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto"
         })).IsSuccessStatusCode);
 
@@ -162,7 +162,7 @@ public class InternalContractTests(ApiFixture api, FakeFeaturesContainer contain
         await using var db = api.Database();
         var before = await db.FeatureEvents.CountAsync();
         Assert.True((await Admin(factory).PostAsJsonAsync("/api/incidents",
-            new { title = "Aucune fonctionnalité activée", impact = "Faible", urgency = "Faible" })).IsSuccessStatusCode);
+            new { title = "Aucune fonctionnalité activée", impact = "Low", urgency = "Low" })).IsSuccessStatusCode);
         Assert.Equal(before, await db.FeatureEvents.CountAsync());
     }
 

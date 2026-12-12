@@ -13,7 +13,7 @@ const manager = {
   management: {
     toQualify: [], inAnalysisNoRootCause: [], knownErrorsNoAction: [], overdueActions: [], majorIncidents: [], slaIncidents: [],
     reviewsDue: [], regulatory: [], probableOutages: [],
-    decisions: [item('change', 112, 'CHG-2026-0112', 'Mise à jour du noyau du cluster', 'Demandé')],
+    decisions: [item('change', 112, 'CHG-2026-0112', 'Mise à jour du noyau du cluster', 'Requested')],
     staging: { toReconcile: 12, conflicts: 2, unknown: 3 },
     assistedCmdb: { total: 10, tasks: [{ task: 'rename', label: 'Renommer', count: 10 }] },
   },
@@ -94,7 +94,7 @@ it('C13 : la légende d’Urgent dit ce que l’Utilisateur y trouve, sans panne
   get.mockResolvedValue({ role: 'User', username: 'chef', myProblems: [], myActions: [], mySlaIncidents: [], myAssignments: [], management: null })
   renderAt()
   await screen.findByText('Urgent', { selector: '.c-tile-l' })
-  expect(tile('Urgent').querySelector('.c-tile-c').textContent).toBe('Mes retards et SLA en risque')
+  expect(tile('Urgent').querySelector('.c-tile-c').textContent).toBe('Mes retards et SLA at risk')
   cleanup()
   get.mockResolvedValue(manager)
   renderAt()

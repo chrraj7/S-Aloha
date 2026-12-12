@@ -32,8 +32,8 @@ public class FeatureStatus(AppDbContext db, ContainerProbe probe, IEmbeddingClie
                 // OPT-20 : réglé et activé par l'Admin ; l'essai (OPT-26) dit s'il répond.
                 var lm = await db.LanguageModelSettings.AsNoTracking().FirstOrDefaultAsync(ct);
                 return lm is { Ready: true }
-                    ? new(key, "Modèle de langage", required, true, $"Modèle {lm.Model} réglé ({lm.Location.ToLowerInvariant()}).")
-                    : new(key, "Modèle de langage", required, false, lm is null || lm.Url == "" ? "Non réglé." : "Réglé mais désactivé.");
+                    ? new(key, "Language model", required, true, $"Modèle {lm.Model} réglé ({lm.Location.ToLowerInvariant()}).")
+                    : new(key, "Language model", required, false, lm is null || lm.Url == "" ? "Non réglé." : "Réglé mais désactivé.");
             default:
                 return new(key, key, required, false, "Dépendance inconnue.");
         }

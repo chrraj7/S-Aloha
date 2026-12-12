@@ -74,7 +74,7 @@ public class PseudonymizerTests
                               "confiance": { "type": "number" }, "cites": { "type": "array", "maxItems": 2, "items": { "type": "integer" } } } }
             """).RootElement;
         string? Check(string json) => SchemaCheck.Error(JsonDocument.Parse(json).RootElement, schema);
-        Assert.Null(Check("""{ "champ": "criticite", "valeur": "Vitale", "confiance": 0.8, "cites": [1, 2] }"""));
+        Assert.Null(Check("""{ "champ": "criticite", "valeur": "Vital", "confiance": 0.8, "cites": [1, 2] }"""));
         Assert.Contains("manquant", Check("""{ "champ": "criticite" }"""));
         Assert.Contains("hors de la liste", Check("""{ "champ": "mot de passe", "valeur": "x" }"""));
         Assert.Contains("inattendue", Check("""{ "champ": "criticite", "valeur": "x", "commande": "rm" }"""));
@@ -325,7 +325,7 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
         var result = await Client().RunAsync(Job(), new Pseudonymizer(), CancellationToken.None);
         Assert.True(result.Valid, result.Call.Error);
         var trace = Assert.Single(model.Traces);
-        Assert.Equal(("assisted-cmdb", "proprietaire", "qwen2.5:7b", "Dans le SI", "v1", "valide", result.Call.InputHash),
+        Assert.Equal(("assisted-cmdb", "proprietaire", "qwen2.5:7b", "On-premises", "v1", "valid", result.Call.InputHash),
             (trace.GetProperty("feature").GetString(), trace.GetProperty("task").GetString(), trace.GetProperty("model").GetString(),
              trace.GetProperty("location").GetString(), trace.GetProperty("promptVersion").GetString(), trace.GetProperty("outcome").GetString(),
              trace.GetProperty("inputHash").GetString()));
@@ -343,7 +343,7 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
     public async Task OPT_26_l_essai_passe_par_le_chemin_d_une_tache_et_rend_sa_trace()
     {
         Clear();
-        model.Settings = null;   // CMDB assistée coupée : l'essai ne lit rien à l'API, il reçoit ses réglages.
+        model.Settings = null;   // Assisted CMDB coupée : l'essai ne lit rien à l'API, il reçoit ses réglages.
         var http = container.CreateClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await http.PostAsJsonAsync("/language-model/test", Settings(enabled: false))).StatusCode);
         http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", FakeInternalApi.Token);
@@ -352,7 +352,7 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
         model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "etat": "pret", "hote": "HOTE_1" }""")));
         var ok = JsonDocument.Parse(await (await http.PostAsJsonAsync("/language-model/test", Settings(enabled: false))).Content.ReadAsStringAsync())
             .RootElement.GetProperty("call");
-        Assert.Equal(("language-model", "essai", "valide"), (ok.GetProperty("feature").GetString(), ok.GetProperty("task").GetString(), ok.GetProperty("outcome").GetString()));
+        Assert.Equal(("language-model", "essai", "valid"), (ok.GetProperty("feature").GetString(), ok.GetProperty("task").GetString(), ok.GetProperty("outcome").GetString()));
         Assert.DoesNotContain(LanguageModelEssay.Host, model.Requests.Last().GetRawText());
         Assert.Empty(model.Traces);
 
@@ -361,7 +361,7 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
         model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "etat": "pret", "hote": "serveur" }""")));
         var bad = JsonDocument.Parse(await (await http.PostAsJsonAsync("/language-model/test", Settings())).Content.ReadAsStringAsync())
             .RootElement.GetProperty("call");
-        Assert.Equal("non conforme", bad.GetProperty("outcome").GetString());
+        Assert.Equal("non-conforming", bad.GetProperty("outcome").GetString());
         Assert.Contains("jeton du nom d'hôte", bad.GetProperty("error").GetString());
     }
 }

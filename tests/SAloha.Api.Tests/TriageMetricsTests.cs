@@ -61,32 +61,32 @@ public class TriageMetricsTests(ApiFixture api) : IAsyncLifetime
     {
         var req = new HttpRequestMessage(HttpMethod.Post, "/api/incidents")
         {
-            Content = JsonContent.Create(new { title, description = "d", impact, urgency = "Moyenne", isMajor = false }),
+            Content = JsonContent.Create(new { title, description = "d", impact, urgency = "Medium", isMajor = false }),
         };
         if (suggestions is not null) req.Headers.Add(ProposalDecisions.SuggestionsHeader, Uri.EscapeDataString(suggestions));
         return req;
     }
 
-    private const string Applied = """[{"feature":"assisted-ticket-triage","field":"impact","value":"Élevé"}]""";
+    private const string Applied = """[{"feature":"assisted-ticket-triage","field":"impact","value":"High"}]""";
 
     [Fact]
     public async Task TRI_09_une_suggestion_appliquee_a_la_saisie_compte_acceptee_et_se_trace_avec_son_origine()
     {
         using var factory = Factory();
         var admin = Admin(factory);
-        var created = await Json(await admin.SendAsync(Create("Messagerie coupée (TRI-09)", "Élevé", Applied)));
+        var created = await Json(await admin.SendAsync(Create("Messagerie coupée (TRI-09)", "High", Applied)));
         var id = created.GetProperty("id").GetInt32();
         await using (var db = api.Database())
         {
             var p = await db.Proposals.AsNoTracking().SingleAsync(x => x.TargetType == "incident" && x.TargetId == id);
-            Assert.Equal((Proposal.Accepted, "impact", "Élevé", "Élevé"), (p.Status, p.Field, p.After, p.FinalValue));
+            Assert.Equal((Proposal.Accepted, "impact", "High", "High"), (p.Status, p.Field, p.After, p.FinalValue));
             var line = await db.AuditEntries.AsNoTracking().SingleAsync(a => a.EntityType == "incident" && a.EntityId == id && a.Field == "impact");
-            Assert.Equal((AuditEntry.AssistedTriage, "Élevé"), (line.Origin, line.NewValue));
+            Assert.Equal((AuditEntry.AssistedTriage, "High"), (line.Origin, line.NewValue));
         }
 
         // La valeur changée avant l'enregistrement, un en-tête illisible : rien n'est compté, la création passe.
-        var changed = await Json(await admin.SendAsync(Create("Messagerie lente (TRI-09)", "Faible", Applied)));
-        var broken = await Json(await admin.SendAsync(Create("Messagerie muette (TRI-09)", "Élevé", "{pas du JSON")));
+        var changed = await Json(await admin.SendAsync(Create("Messagerie lente (TRI-09)", "Low", Applied)));
+        var broken = await Json(await admin.SendAsync(Create("Messagerie muette (TRI-09)", "High", "{pas du JSON")));
         await using (var db = api.Database())
         {
             var ids = new[] { changed.GetProperty("id").GetInt32(), broken.GetProperty("id").GetInt32() };
@@ -96,7 +96,7 @@ public class TriageMetricsTests(ApiFixture api) : IAsyncLifetime
         // Tri coupé : l'en-tête est ignoré.
         await SwitchAsync();
         using var off = Factory();
-        var ignored = await Json(await Admin(off).SendAsync(Create("Messagerie hors tri (TRI-09)", "Élevé", Applied)));
+        var ignored = await Json(await Admin(off).SendAsync(Create("Messagerie hors tri (TRI-09)", "High", Applied)));
         await using (var db = api.Database())
             Assert.False(await db.Proposals.AnyAsync(x => x.TargetType == "incident" && x.TargetId == ignored.GetProperty("id").GetInt32()));
     }
@@ -108,14 +108,14 @@ public class TriageMetricsTests(ApiFixture api) : IAsyncLifetime
         var admin = Admin(factory);
         async Task<int> Incident(string title, string? status = null)
         {
-            var id = (await Json(await admin.SendAsync(Create(title, "Moyen", null)))).GetProperty("id").GetInt32();
+            var id = (await Json(await admin.SendAsync(Create(title, "Medium", null)))).GetProperty("id").GetInt32();
             if (status is not null)
                 await using (var db = api.Database())
                     await db.Incidents.Where(i => i.Id == id).ExecuteUpdateAsync(i => i.SetProperty(x => x.Status, status));
             return id;
         }
         var fresh = await Incident("Nouveau (TRI-10)");
-        var taken = await Incident("En cours (TRI-10)", "En cours");
+        var taken = await Incident("En cours (TRI-10)", "In progress");
         var now = DateTime.UtcNow;
         Proposal P(string field, string status, int target, int daysAgo) => new()
         {
@@ -164,7 +164,7 @@ public class TriageMetricsTests(ApiFixture api) : IAsyncLifetime
     {
         using var factory = Factory();
         var admin = Admin(factory);
-        var a = (await Json(await admin.SendAsync(Create("Panne ancienne (TRI-14)", "Moyen", null)))).GetProperty("id").GetInt32();
+        var a = (await Json(await admin.SendAsync(Create("Panne ancienne (TRI-14)", "Medium", null)))).GetProperty("id").GetInt32();
         var now = DateTime.UtcNow;
         int old, recent, open;
         await using (var db = api.Database())

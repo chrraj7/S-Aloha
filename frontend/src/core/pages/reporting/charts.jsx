@@ -283,6 +283,6 @@ export function ScoreRing({ score, tone }) {
   )
 }
 
-const TOLERANCE_TONE = { 'Dans la cible': 't-done', 'À surveiller': 't-wait', 'Hors tolérance': 't-bad', 'Sans objet': 't-closed' }
+const TOLERANCE_TONE = { 'On target': 't-done', 'To watch': 't-wait', 'Out of tolerance': 't-bad', 'Not applicable': 't-closed' }
 /** État d'une tolérance de projet (PRJ-31/32). */
 export const Tolerance = ({ value }) => <span className={`badge ${TOLERANCE_TONE[value] ?? 't-closed'}`}>{value}</span>

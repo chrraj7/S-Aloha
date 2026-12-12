@@ -6,7 +6,7 @@ import { IconBox } from '../../../core/components/icons'
 import { declarationConfig, remaining } from '../config'
 
 /** Statut atteint par l'envoi de chaque étape légale (DRG-05). */
-const STEP_STATUS = { 'Alerte précoce': 'Alerte précoce envoyée', Notification: 'Notification envoyée', 'Rapport final': 'Rapport final envoyé' }
+const STEP_STATUS = { 'Alerte précoce': 'Early warning sent', Notification: 'Notification sent', 'Rapport final': 'Final report sent' }
 const SIX_HOURS = 6 * 3600 * 1000
 /** Rubriques de l'API (RegulatoryNotification.Rubrics) et leur champ. */
 const RUBRIC_KEYS = {

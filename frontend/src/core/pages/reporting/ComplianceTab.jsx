@@ -28,7 +28,7 @@ export default function ComplianceTab({ data }) {
             <div className="kpi-row">
               <Kpi value={fmt(nis2.percent, 0)} suffix=" %" label="Score de conformité" />
               <Kpi value={nis2.maturity ? `${nis2.maturity.level}` : null} label={nis2.maturity ? `Maturité : ${nis2.maturity.name}` : 'Maturité'}
-                sub={nis2.maturityRule === 'Niveaux' ? 'par niveaux (NIS-28)' : undefined} />
+                sub={nis2.maturityRule === 'Levels' ? 'par niveaux (NIS-28)' : undefined} />
               <Kpi value={nis2.gaps} label="Exigences en écart" />
               <Kpi value={nis2.improvements} label="Améliorations reliées" />
               {/* NIS-30, NIS-31 */}
@@ -55,7 +55,7 @@ export default function ComplianceTab({ data }) {
               { h: 'Régime', v: r => <b>{r.regime}</b> },
               { h: 'Déclarations', v: r => r.total },
               { h: 'Déclarées', v: r => r.declared ?? 0 },
-              { h: 'En cours', v: r => r.inProgress },
+              { h: 'In progress', v: r => r.inProgress },
               { h: 'Non requises', v: r => r.notRequired },
               { h: 'Délais tenus', className: 'small', cell: 'wide',
                 v: r => r.steps.length === 0 ? null : r.steps.map(s => `${s.step} : ${s.onTime}/${s.sent} (${s.percent} %)`).join(' · ') },
@@ -73,7 +73,7 @@ export default function ComplianceTab({ data }) {
             <DataTable compact rows={sla.byService} rowKey={s => s.service} columns={[
               { h: 'Service', v: s => s.service },
               { h: 'Résolus', v: s => s.resolved },
-              { h: 'Dans le SLA', v: s => s.withinSla },
+              { h: 'Within SLA', v: s => s.withinSla },
               { h: 'Taux', v: s => <span className={`badge ${rateTone(s.rate)}`}>{fmt(s.rate)} %</span> },
             ]} />
           )}
@@ -89,7 +89,7 @@ export default function ComplianceTab({ data }) {
           <DataTable compact rows={availability} columns={[
             { h: 'SLA', v: a => <><Link to={`/agreements/${a.id}`}>{a.reference}</Link> {a.title}</> },
             { h: 'Service', v: a => a.service },
-            { h: 'Disponibilité', v: a => <span className={`badge ${a.met === false ? 't-bad' : 't-done'}`}>{a.percent == null ? '—' : `${fmt(a.percent, 2)} %`}</span> },
+            { h: 'Availability', v: a => <span className={`badge ${a.met === false ? 't-bad' : 't-done'}`}>{a.percent == null ? '—' : `${fmt(a.percent, 2)} %`}</span> },
             { h: 'Cible', v: a => `${a.target} %` },
             { h: 'Indisponibilité', className: 'small', v: a => `${fmt(a.downtimeHours)} h, ${a.majorIncidents} incident(s) majeur(s)` },
           ]} />
@@ -127,18 +127,18 @@ export default function ComplianceTab({ data }) {
 }
 
 export const complianceCsv = (d) => [
-  { title: 'Déclarations réglementaires', header: ['Régime', 'Déclarations', 'En cours', 'Non requises', 'Étape', 'Envois', 'Dans les délais', '%'],
+  { title: 'Déclarations réglementaires', header: ['Régime', 'Déclarations', 'In progress', 'Non requises', 'Step', 'Envois', 'Dans les délais', '%'],
     rows: (d.regulatory ?? []).flatMap(r => (r.steps.length ? r.steps : [{ step: '', sent: 0, onTime: 0, percent: '' }])
       .map(s => [r.regime, r.total, r.inProgress, r.notRequired, s.step, s.sent, s.onTime, s.percent])) },
   { title: 'Déclarations par issue', header: ['Régime', 'Déclarées', 'Non requises'], rows: (d.regulatory ?? []).map(r => [r.regime, r.declared ?? 0, r.notRequired]) },
   ...(d.nis2 ? [
     { title: `NIS 2 — ${d.nis2.reference} ${d.nis2.title}`, header: ['Indicateur', 'Valeur'], rows: [
-      ['Score (%)', d.nis2.percent], ['Maturité', d.nis2.maturity ? `${d.nis2.maturity.level} — ${d.nis2.maturity.name}${d.nis2.maturityRule === 'Niveaux' ? ' (par niveaux)' : ''}` : ''],
+      ['Score (%)', d.nis2.percent], ['Maturité', d.nis2.maturity ? `${d.nis2.maturity.level} — ${d.nis2.maturity.name}${d.nis2.maturityRule === 'Levels' ? ' (par niveaux)' : ''}` : ''],
       ['Exigences en écart', d.nis2.gaps], ['Améliorations reliées', d.nis2.improvements],
       ['Écarts traités (%)', d.nis2.gapsTreatedRate ?? ''], ['Évolution du score (points)', d.nis2.delta ?? '']] },
     { title: 'NIS 2 — score par pilier', header: ['Pilier', 'Score (%)'], rows: d.nis2.pillars.map(p => [p.pillar, p.percent]) },
   ] : []),
-  { title: 'Respect des SLA par service', header: ['Service', 'Résolus', 'Dans le SLA', 'Taux (%)'],
+  { title: 'Respect des SLA par service', header: ['Service', 'Résolus', 'Within SLA', 'Taux (%)'],
     rows: d.sla.byService.map(s => [s.service, s.resolved, s.withinSla, s.rate]) },
   { title: 'SLA à revoir', header: ['Référence', 'Titre', 'Service', 'Revue prévue'], rows: d.sla.toReview.map(a => [a.reference, a.title, a.service, day(a.reviewDate)]) },
   { title: 'Améliorations par statut', header: ['Statut', 'Nombre'], rows: d.improvements.byStatus.map(s => [s.status, s.count]) },

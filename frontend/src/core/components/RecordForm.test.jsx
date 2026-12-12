@@ -5,7 +5,7 @@ const fields = [
   { key: 'title' },
   { key: 'dueDate', type: 'date' },
   { key: 'serviceId', type: 'select', numeric: true, required: true },
-  { key: 'risk', type: 'select', options: ['Faible'] },
+  { key: 'risk', type: 'select', options: ['Low'] },
   { key: 'availabilityTarget', type: 'number' },
   { key: 'isMajor', type: 'checkbox' },
   { key: 'ownerId', nameKey: 'ownerDisplayName', typeKey: 'ownerType', type: 'person' },
@@ -14,14 +14,14 @@ const fields = [
 describe('RecordForm — conversions API ↔ formulaire', () => {
   it('un enregistrement fait l\'aller-retour sans perte', () => {
     const record = {
-      title: 'T', dueDate: '2026-10-12T00:00:00Z', serviceId: 3, risk: 'Faible', availabilityTarget: 99.5,
+      title: 'T', dueDate: '2026-10-12T00:00:00Z', serviceId: 3, risk: 'Low', availabilityTarget: 99.5,
       isMajor: true, ownerId: 'fara.rasoa', ownerDisplayName: 'Fara Rasoa', ownerType: 'User'
     }
     const form = toForm(fields, record)
     expect(form.dueDate).toBe('2026-10-12')
     const p = toPayload(fields, form)
     expect(p).toMatchObject({
-      title: 'T', serviceId: 3, risk: 'Faible', availabilityTarget: 99.5, isMajor: true,
+      title: 'T', serviceId: 3, risk: 'Low', availabilityTarget: 99.5, isMajor: true,
       ownerId: 'fara.rasoa', ownerDisplayName: 'Fara Rasoa', ownerType: 'User'
     })
     expect(p.dueDate.slice(0, 10)).toBe('2026-10-12')

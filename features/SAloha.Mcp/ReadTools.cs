@@ -275,7 +275,7 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
         HttpStatusCode.Unauthorized => Fail("refuse",
             "Jeton refusé par S-Aloha (expiré, révoqué, ou compte retiré) : en créer un dans Préférences › Jetons d'accès."),
         HttpStatusCode.ServiceUnavailable => Fail("indisponible", "S-Aloha est momentanément indisponible : réessayer dans quelques minutes."),
-        _ => Fail("erreur", $"S-Aloha a répondu {(int)answer.Status} pour {what}."),
+        _ => Fail("error", $"S-Aloha a répondu {(int)answer.Status} pour {what}."),
     };
 
     private int Clamp(int limit, int fallback) => limit <= 0 ? Math.Min(fallback, Limits.MaxResults) : Math.Min(limit, Limits.MaxResults);

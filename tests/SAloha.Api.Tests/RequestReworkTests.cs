@@ -33,7 +33,7 @@ public class RequestReworkTests(ApiFixture api)
     {
         var r = await Json(await requester.PostAsJsonAsync("/api/requests", Request(item)));
         var url = $"/api/requests/{Id(r)}";
-        await Json(await Manager.PutAsJsonAsync(url, Request(item, "Approuvée")));
+        await Json(await Manager.PutAsJsonAsync(url, Request(item, "Approved")));
         return url;
     }
 
@@ -43,20 +43,20 @@ public class RequestReworkTests(ApiFixture api)
         var requester = api.Client("User", "demandeur.req04r");
         // Approuvée : changer l'objet efface l'approbation.
         var url = await Approved(requester);
-        var back = await Json(await requester.PutAsJsonAsync(url, Request("Serveur de calcul GPU", "En cours")));
-        Assert.Equal("Soumise", Str(back, "status"));
+        var back = await Json(await requester.PutAsJsonAsync(url, Request("Serveur de calcul GPU", "In progress")));
+        Assert.Equal("Submitted", Str(back, "status"));
         Assert.Equal(JsonValueKind.Null, back.GetProperty("approvedBy").ValueKind);
-        Assert.Equal(HttpStatusCode.BadRequest, (await requester.PutAsJsonAsync(url, Request("Serveur de calcul GPU", "En cours"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await requester.PutAsJsonAsync(url, Request("Serveur de calcul GPU", "In progress"))).StatusCode);
         // Témoin : le titre seul ne touche pas à l'approbation.
         var other = await Approved(requester);
         var kept = await Json(await requester.PutAsJsonAsync(other, new
         {
             title = "Matériel (précisé)", requestedItem = "Souris", ownerType = "User", ownerId = "tech.req04r", ownerDisplayName = "Tech"
         }));
-        Assert.Equal("Approuvée", Str(kept, "status"));
+        Assert.Equal("Approved", Str(kept, "status"));
         // En cours : même retour, y compris par un gestionnaire.
-        await Json(await requester.PutAsJsonAsync(other, Request("Souris", "En cours")));
-        Assert.Equal("Soumise", Str(await Json(await Manager.PutAsJsonAsync(other, Request("Clavier", "En cours"))), "status"));
+        await Json(await requester.PutAsJsonAsync(other, Request("Souris", "In progress")));
+        Assert.Equal("Submitted", Str(await Json(await Manager.PutAsJsonAsync(other, Request("Clavier", "In progress"))), "status"));
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class RequestReworkTests(ApiFixture api)
         Assert.Contains("bénéficiaire", await refused.Content.ReadAsStringAsync());
         // Le demandeur le change : la demande repart à l'approbation.
         var moved = await Json(await requester.PutAsJsonAsync(url, Request("Souris", requestedFor: "collegue.req10r")));
-        Assert.Equal(("collegue.req10r", "Soumise"), (Str(moved, "requestedFor"), Str(moved, "status")));
+        Assert.Equal(("collegue.req10r", "Submitted"), (Str(moved, "requestedFor"), Str(moved, "status")));
     }
 
     [Fact]
@@ -78,8 +78,8 @@ public class RequestReworkTests(ApiFixture api)
     {
         var requester = api.Client("User", "demandeur.satr");
         var url = await Approved(requester);
-        await Json(await Manager.PutAsJsonAsync(url, Request("Souris", "En cours")));
-        await Json(await Manager.PutAsJsonAsync(url, Request("Souris", "Satisfaite")));
+        await Json(await Manager.PutAsJsonAsync(url, Request("Souris", "In progress")));
+        await Json(await Manager.PutAsJsonAsync(url, Request("Souris", "Fulfilled")));
         // Le détour de l'issue : un tiers se fait bénéficiaire pour contester.
         Assert.Equal(HttpStatusCode.BadRequest,
             (await api.Client("User", "tiers.satr").PutAsJsonAsync(url, Request("Souris", requestedFor: "tiers.satr"))).StatusCode);
@@ -87,8 +87,8 @@ public class RequestReworkTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.BadRequest, (await requester.PutAsJsonAsync(url, Request("Clavier"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Manager.PutAsJsonAsync(url, Request("Souris", requestedFor: "collegue.satr"))).StatusCode);
         // La contestation, sans rien changer d'autre, reste possible (REQ-10).
-        var contested = await Json(await requester.PutAsJsonAsync(url, Request("Souris", "En cours", contestReason: "Souris sans fil attendue")));
-        Assert.Equal("En cours", Str(contested, "status"));
+        var contested = await Json(await requester.PutAsJsonAsync(url, Request("Souris", "In progress", contestReason: "Souris sans fil attendue")));
+        Assert.Equal("In progress", Str(contested, "status"));
     }
 
     /// <summary>
@@ -107,21 +107,21 @@ public class RequestReworkTests(ApiFixture api)
         var requester = api.Client("User", "demandeur.req04s");
         var r = await Json(await requester.PostAsJsonAsync("/api/requests", new { title = "Matériel", requestedItem = "Souris", affectedService = label }));
         var url = $"/api/requests/{Id(r)}";
-        await Json(await Manager.PutAsJsonAsync(url, Form("Approuvée")));
+        await Json(await Manager.PutAsJsonAsync(url, Form("Approved")));
         // La fiche ouverte puis enregistrée telle quelle : ni service effacé, ni approbation perdue.
         var saved = await Json(await requester.PutAsJsonAsync(url, Form()));
-        Assert.Equal((label, "Approuvée"), (Str(saved, "affectedService"), Str(saved, "status")));
-        await Json(await Manager.PutAsJsonAsync(url, Form("En cours")));
-        await Json(await Manager.PutAsJsonAsync(url, Form("Satisfaite")));
+        Assert.Equal((label, "Approved"), (Str(saved, "affectedService"), Str(saved, "status")));
+        await Json(await Manager.PutAsJsonAsync(url, Form("In progress")));
+        await Json(await Manager.PutAsJsonAsync(url, Form("Fulfilled")));
         // REQ-10 : la contestation par la fiche reste possible.
-        var contested = await Json(await requester.PutAsJsonAsync(url, Form("En cours", "Souris sans fil attendue")));
-        Assert.Equal((label, "En cours"), (Str(contested, "affectedService"), Str(contested, "status")));
+        var contested = await Json(await requester.PutAsJsonAsync(url, Form("In progress", "Souris sans fil attendue")));
+        Assert.Equal((label, "In progress"), (Str(contested, "affectedService"), Str(contested, "status")));
         // Cas voisin : un libellé vide envoyé exprès retire le service, et c'est une modification (REQ-04).
         var cleared = await Json(await requester.PutAsJsonAsync(url, new
         {
             title = "Matériel", requestedItem = "Souris", affectedService = "", ownerType = "User", ownerId = "tech.req04r", ownerDisplayName = "Tech"
         }));
-        Assert.Equal(("", "Soumise"), (Str(cleared, "affectedService"), Str(cleared, "status")));
+        Assert.Equal(("", "Submitted"), (Str(cleared, "affectedService"), Str(cleared, "status")));
     }
 
     [Fact]
@@ -129,11 +129,11 @@ public class RequestReworkTests(ApiFixture api)
     {
         var svc = await Json(await api.Client().PostAsJsonAsync("/api/services", new
         {
-            title = "Poste de travail req04s", status = "En service", criticality = "Moyenne", ownerType = "User", ownerId = "o", ownerDisplayName = "O"
+            title = "Workstation req04s", status = "In service", criticality = "Medium", ownerType = "User", ownerId = "o", ownerDisplayName = "O"
         }));
         var requester = api.Client("User", "demandeur.req04t");
         var r = await Json(await requester.PostAsJsonAsync("/api/requests", Form(serviceId: Id(svc))));
-        Assert.Equal("Poste de travail req04s", Str(r, "affectedService"));
+        Assert.Equal("Workstation req04s", Str(r, "affectedService"));
         // « Aucun service » choisi dans la fiche : le libellé recopié du catalogue ne le rattache pas de nouveau.
         var removed = await Json(await requester.PutAsJsonAsync($"/api/requests/{Id(r)}", Form()));
         Assert.Equal(JsonValueKind.Null, removed.GetProperty("serviceId").ValueKind);

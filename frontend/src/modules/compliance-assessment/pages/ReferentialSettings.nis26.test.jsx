@@ -8,7 +8,7 @@ const referential = (over = {}) => ({
   version: 'ReCyF 2.6', source: 'Importée', importedBy: 'Hery', importedAt: '2026-12-05T10:00:00Z',
   embeddedVersion: 'ReCyF v2.5 du 17/03/2026 (version de travail)', newerEmbedded: false,
   requirements: 2, withText: 1, withLevel: 1, lastImport: null,
-  objectives: [{ id: 1, title: 'Recensement', pillar: 'Gouvernance', requirements: [
+  objectives: [{ id: 1, title: 'Recensement', pillar: 'Governance', requirements: [
     { id: 11, code: '1.1-EI/EE', theme: 'Recensement des SI', forImportant: true, forEssential: true, isoControls: '', text: 'Texte', level: 2 },
     { id: 12, code: '1.2-EI/EE', theme: 'Recensement des SI', forImportant: true, forEssential: true, isoControls: '', text: null, level: null },
   ] }],
@@ -32,7 +32,7 @@ vi.mock('../../../api', () => ({
     },
     assessments: {
       score: () => Promise.resolve({
-        percent: 83.3, maturity: { level: 4, name: 'Maîtrisé et mesuré' }, maturityRule: 'Seuils', withoutLevel: 3,
+        percent: 83.3, maturity: { level: 4, name: 'Maîtrisé et mesuré' }, maturityRule: 'Thresholds', withoutLevel: 3,
         applicable: 4, answered: 4, notApplicable: 0, pillars: [], objectives: [], gaps: [] }),
     },
   },
@@ -47,7 +47,7 @@ describe('Référentiel NIS 2 configurable (NIS-26 à NIS-28)', () => {
     importStructure.mockResolvedValueOnce({
       preview: true, version: 'ReCyF 2.7', objectives: 1, requirements: 2, added: 1, updated: 1, retired: 0,
       withText: 1, withLevel: 1, hasText: true, hasLevel: true,
-      sample: [{ code: 'N.1-EE', objective: 1, pillar: 'Gouvernance', theme: 'Nouveau', targets: 'EE', level: 3 }] })
+      sample: [{ code: 'N.1-EE', objective: 1, pillar: 'Governance', theme: 'New', targets: 'EE', level: 3 }] })
       .mockResolvedValueOnce({ preview: false, version: 'ReCyF 2.7', objectives: 1, requirements: 2, added: 1, updated: 1,
         retired: 0, withText: 1, withLevel: 1, hasText: true, hasLevel: true, sample: [] })
     render(<ReferentialSettings />)

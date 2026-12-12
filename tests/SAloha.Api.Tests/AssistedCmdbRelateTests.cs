@@ -86,7 +86,7 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
 
     private static object Ci(string title, int perimeter, string environment = "Production") => new
     {
-        title, ciType = "Serveur", environment, location = "Siège", status = "En service", perimeterId = perimeter,
+        title, ciType = "Server", environment, location = "Siège", status = "In service", perimeterId = perimeter,
         ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
     };
 
@@ -112,7 +112,7 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
 
     private static object App(string title, int perimeter) => new
     {
-        title, ciType = "Application", environment = "Production", location = "Siège", status = "Planifié", perimeterId = perimeter,
+        title, ciType = "Application", environment = "Production", location = "Siège", status = "Scheduled", perimeterId = perimeter,
         ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
     };
 
@@ -127,22 +127,22 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
         var db1 = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci($"BDD-PAIE-{tag}", perimeter)));
         var vm = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci($"VM-PAIE-{tag}", perimeter)));
         var usine = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci($"BDD-USINE-{tag}", elsewhere)));
-        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(vm)}/relations", new { targetReference = Ref(app), type = "Héberge" }));
+        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(vm)}/relations", new { targetReference = Ref(app), type = "Hosts" }));
 
         using var factory = Factory();
         // OPT-14 : « <cible>|<type> » ; ni vers soi, ni hors liste, ni entre périmètres, ni déjà existante, ni mal formée.
-        Assert.Equal(400, (await Propose(factory, Id(app), "relation", $"{Id(app)}|Dépend de")).Status);
+        Assert.Equal(400, (await Propose(factory, Id(app), "relation", $"{Id(app)}|Depends on")).Status);
         Assert.Equal(400, (await Propose(factory, Id(app), "relation", $"{Id(db1)}|Utilise")).Status);
-        Assert.Equal(400, (await Propose(factory, Id(app), "relation", $"{Id(usine)}|Dépend de")).Status);
-        Assert.Equal(400, (await Propose(factory, Id(vm), "relation", $"{Id(app)}|Héberge")).Status);
+        Assert.Equal(400, (await Propose(factory, Id(app), "relation", $"{Id(usine)}|Depends on")).Status);
+        Assert.Equal(400, (await Propose(factory, Id(vm), "relation", $"{Id(app)}|Hosts")).Status);
         Assert.Equal(400, (await Propose(factory, Id(app), "relation", Ref(db1))).Status);
-        var (status, body) = await Propose(factory, Id(app), "relation", $"{Id(db1)}|Se connecte à", "La description cite la base de paie.");
+        var (status, body) = await Propose(factory, Id(app), "relation", $"{Id(db1)}|Connects to", "La description cite la base de paie.");
         Assert.Equal(201, status);
         var relate = JsonDocument.Parse(body).RootElement.GetProperty("id").GetInt32();
         // Le sens compte : la même relation est la même proposition, l'inverse en est une autre ; plusieurs restent ouvertes.
-        Assert.Equal((200, relate), ((await Propose(factory, Id(app), "relation", $"{Id(db1)}|Se connecte à")) is var again ? again.Status : 0,
+        Assert.Equal((200, relate), ((await Propose(factory, Id(app), "relation", $"{Id(db1)}|Connects to")) is var again ? again.Status : 0,
             JsonDocument.Parse(again.Body).RootElement.GetProperty("id").GetInt32()));
-        var (reverseStatus, reverseBody) = await Propose(factory, Id(db1), "relation", $"{Id(app)}|Fait partie de");
+        var (reverseStatus, reverseBody) = await Propose(factory, Id(db1), "relation", $"{Id(app)}|Part of");
         Assert.Equal(201, reverseStatus);
         var reverse = JsonDocument.Parse(reverseBody).RootElement.GetProperty("id").GetInt32();
 
@@ -157,26 +157,26 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
 
         // Accepter en corrigeant le type : la relation se crée, la proposition est corrigée, le journal porte l'origine.
         Assert.Equal(HttpStatusCode.BadRequest, (await gest.PostAsJsonAsync($"{Queue}/{relate}/relate", new { type = "Utilise" })).StatusCode);
-        var created = await Json(await gest.PostAsJsonAsync($"{Queue}/{relate}/relate", new { type = "Dépend de" }));
-        Assert.Equal(("Dépend de", Id(db1)), (created.GetProperty("type").GetString(), created.GetProperty("target").GetProperty("id").GetInt32()));
+        var created = await Json(await gest.PostAsJsonAsync($"{Queue}/{relate}/relate", new { type = "Depends on" }));
+        Assert.Equal(("Depends on", Id(db1)), (created.GetProperty("type").GetString(), created.GetProperty("target").GetProperty("id").GetInt32()));
         await using (var db = api.Database())
         {
-            Assert.True(await db.CiRelationships.AnyAsync(r => r.SourceId == Id(app) && r.TargetId == Id(db1) && r.Type == "Dépend de"));
+            Assert.True(await db.CiRelationships.AnyAsync(r => r.SourceId == Id(app) && r.TargetId == Id(db1) && r.Type == "Depends on"));
             var decided = await db.Proposals.AsNoTracking().SingleAsync(p => p.Id == relate);
-            Assert.Equal(("Corrigée", $"{Id(db1)}|Dépend de"), (decided.Status, decided.FinalValue));
+            Assert.Equal(("Corrected", $"{Id(db1)}|Depends on"), (decided.Status, decided.FinalValue));
         }
         var audit = (await Json(await admin.GetAsync($"/api/audit?type=ci&id={Id(app)}"))).EnumerateArray();
-        Assert.Contains(audit, a => a.GetProperty("action").GetString() == "Lien ajouté" && a.GetProperty("newValue").GetString() == Ref(db1)
-            && a.GetProperty("origin").GetString() == "CMDB assistée");
+        Assert.Contains(audit, a => a.GetProperty("action").GetString() == "Link added" && a.GetProperty("newValue").GetString() == Ref(db1)
+            && a.GetProperty("origin").GetString() == "Assisted CMDB");
 
         // Une relation créée depuis à la main : l'accepter est refusé (409, CFG-03), elle reste à rejeter.
-        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(db1)}/relations", new { targetReference = Ref(app), type = "Fait partie de" }));
+        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(db1)}/relations", new { targetReference = Ref(app), type = "Part of" }));
         Assert.Equal(HttpStatusCode.Conflict, (await gest.PostAsJsonAsync($"{Queue}/{reverse}/relate", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await gest.PostAsync($"/api/configuration-items/{Id(db1)}/proposals/{reverse}/reject", null)).StatusCode);
 
         // Rejetée, elle ne revient pas, même redéposée par le conteneur.
         await Json(await admin.DeleteAsync($"/api/configuration-items/relations/{(await RelationId(Id(db1), Id(app)))}"));
-        Assert.Equal(200, (await Propose(factory, Id(db1), "relation", $"{Id(app)}|Fait partie de")).Status);
+        Assert.Equal(200, (await Propose(factory, Id(db1), "relation", $"{Id(app)}|Part of")).Status);
         Assert.Equal(0, (await Json(await gest.GetAsync($"{Queue}?perimeter={perimeter}"))).GetArrayLength());
 
         // La CMDB assistée coupée, la route n'existe pas (OPT-04).
@@ -199,7 +199,7 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
         var app = await Json(await api.Client().PostAsJsonAsync("/api/configuration-items", App($"Paie {tag}", perimeter)));
         using var factory = Factory();
         Assert.Equal(400, (await Propose(factory, Id(app), "criticality", "Capitale")).Status);
-        var (status, body) = await Propose(factory, Id(app), "criticality", "Vitale", "La paie arrête l'activité si elle tombe.");
+        var (status, body) = await Propose(factory, Id(app), "criticality", "Vital", "La paie arrête l'activité si elle tombe.");
         Assert.Equal(201, status);
         var id = JsonDocument.Parse(body).RootElement.GetProperty("id").GetInt32();
         var gest = As(factory, manager, "User");
@@ -209,13 +209,13 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
         {
             Content = JsonContent.Create(new
             {
-                title = $"Paie {tag}", ciType = "Application", environment = "Production", location = "Siège", status = "Planifié", perimeterId = perimeter,
-                ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner", criticality = "Vitale",
+                title = $"Paie {tag}", ciType = "Application", environment = "Production", location = "Siège", status = "Scheduled", perimeterId = perimeter,
+                ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner", criticality = "Vital",
             }),
         };
         put.Headers.Add("X-S-Aloha-Proposal", id.ToString());
-        Assert.Equal("Vitale", (await Json(await gest.SendAsync(put))).GetProperty("criticality").GetString());
+        Assert.Equal("Vital", (await Json(await gest.SendAsync(put))).GetProperty("criticality").GetString());
         await using var db = api.Database();
-        Assert.Equal("Acceptée", await db.Proposals.Where(p => p.Id == id).Select(p => p.Status).SingleAsync());
+        Assert.Equal("Accepted", await db.Proposals.Where(p => p.Id == id).Select(p => p.Status).SingleAsync());
     }
 }

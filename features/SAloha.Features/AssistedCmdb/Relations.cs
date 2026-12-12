@@ -21,7 +21,7 @@ public static class Relations
     public const string Task = "relate";
     /// <summary>CI sources par requête, comme les lots des autres tâches.</summary>
     public const int SourcesPerRequest = 20;
-    public static readonly string[] Types = ["Dépend de", "Héberge", "Fait partie de", "Se connecte à"];
+    public static readonly string[] Types = ["Depends on", "Hosts", "Part of", "Connects to"];
 
     /// <summary>Un nom cité : son nom normalisé (quatre caractères au moins), entier dans la description normalisée, ou sa référence.</summary>
     private static bool Cites(string description, string normalized, CiRecord target)
@@ -47,9 +47,9 @@ public static class Relations
 
     public const string Instructions =
         "Tu repères les relations qui manquent entre des CI d'une CMDB. Chaque CI source est donné avec les CI que sa description "
-        + "cite (« cibles »). Propose une relation seulement si la description l'établit, avec son sens : « Dépend de » (la source a "
-        + "besoin de la cible pour fonctionner), « Héberge » (la source fait tourner la cible), « Fait partie de » (la source est un "
-        + "élément de la cible), « Se connecte à » (la source échange avec la cible). Ne propose ni une relation déjà listée dans "
+        + "cite (« cibles »). Propose une relation seulement si la description l'établit, avec son sens : « Depends on » (la source a "
+        + "besoin de la cible pour fonctionner), « Hosts » (la source fait tourner la cible), « Part of » (la source est un "
+        + "élément de la cible), « Connects to » (la source échange avec la cible). Ne propose ni une relation déjà listée dans "
         + "« relations », ni une relation simplement possible." + CmdbTasks.Common;
 
     /// <summary>CMA-07 : chaque source décrite par ses champs utiles, pseudonymisés ; ses cibles par leur nom et leur type.</summary>

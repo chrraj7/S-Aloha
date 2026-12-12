@@ -6,7 +6,7 @@ import TypingSuggestions from './TypingSuggestions'
 import SearchHits from './SearchHits'
 import { Degradation } from '../../modules/service-level-management/pages/ServiceDetail'
 
-const query = vi.fn(() => Promise.resolve([{ type: 'article', id: 3, reference: 'KB-2026-0003', title: 'VPN : réinitialiser le client', status: 'Publié', snippet: 's', lexical: true }]))
+const query = vi.fn(() => Promise.resolve([{ type: 'article', id: 3, reference: 'KB-2026-0003', title: 'VPN : réinitialiser le client', status: 'Published', snippet: 's', lexical: true }]))
 const link = vi.fn(() => Promise.resolve({}))
 vi.mock('../../api', () => ({
   api: {
@@ -29,8 +29,8 @@ it('RAG-11 : cas similaires dès la saisie du titre, après une pause de frappe'
 
 it('RAG-09 : relier en un clic l’article retenu à l’incident', async () => {
   render(<MemoryRouter><SearchHits linkFrom={{ type: 'incident', id: 7 }}
-    hits={[{ type: 'article', id: 3, reference: 'KB-2026-0003', title: 'VPN', status: 'Publié', snippet: '', lexical: true },
-      { type: 'incident', id: 4, reference: 'INC-2026-0004', title: 'VPN', status: 'Résolu', snippet: '', semantic: true }]} /></MemoryRouter>)
+    hits={[{ type: 'article', id: 3, reference: 'KB-2026-0003', title: 'VPN', status: 'Published', snippet: '', lexical: true },
+      { type: 'incident', id: 4, reference: 'INC-2026-0004', title: 'VPN', status: 'Resolved', snippet: '', semantic: true }]} /></MemoryRouter>)
   const buttons = screen.getAllByRole('button', { name: 'Relier' })
   expect(buttons).toHaveLength(1)   // un incident résolu se consulte, il ne se relie pas d'ici
   fireEvent.click(buttons[0])
@@ -39,7 +39,7 @@ it('RAG-09 : relier en un clic l’article retenu à l’incident', async () => 
 })
 
 it('CFG-18, CAR-09 : un service dégradé l’affiche, avec le CI hors service et le chemin qui l’y relie', async () => {
-  render(<MemoryRouter><Degradation service={{ id: 2, status: 'En service' }} /></MemoryRouter>)
+  render(<MemoryRouter><Degradation service={{ id: 2, status: 'In service' }} /></MemoryRouter>)
   const text = (await screen.findByRole('alert')).textContent
   expect(text).toContain('un CI dont il dépend est hors service')
   expect(text).toContain('CI-2026-0009')

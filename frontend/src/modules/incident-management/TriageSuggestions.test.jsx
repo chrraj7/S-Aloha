@@ -17,7 +17,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); enabled = ['assisted-ticket-tri
 
 /** Formulaire minimal : le titre se tape, les champs reçoivent ce qu'on applique. */
 function Form({ initial = {} }) {
-  const [form, setForm] = useState({ title: '', description: '', impact: 'Moyen', category: '', serviceId: '', ownerId: '', ownerType: '', ...initial })
+  const [form, setForm] = useState({ title: '', description: '', impact: 'Medium', category: '', serviceId: '', ownerId: '', ownerType: '', ...initial })
   const merge = patch => setForm(f => ({ ...f, ...patch }))
   return <MemoryRouter>
     <input aria-label="Titre" value={form.title} onChange={e => merge({ title: e.target.value })} />
@@ -34,7 +34,7 @@ it('TRI-02 : dès 4 caractères, une ligne par champ avec son motif ; appliquer 
       { field: 'serviceId', value: '4', label: 'Messagerie Exchange', reasons: '6 des 10 incidents résolus les plus proches portent le service Messagerie Exchange', cited: [] },
       { field: 'owner', value: 'GRP-MESSAGERIE', label: 'GRP-MESSAGERIE', reasons: '5 des 10 incidents résolus les plus proches ont été traités par GRP-MESSAGERIE', cited: [] },
     ],
-    related: [{ id: 21, reference: 'INC-2026-0021', title: 'Outlook muet au siège', status: 'Nouveau' }],
+    related: [{ id: 21, reference: 'INC-2026-0021', title: 'Outlook muet au siège', status: 'New' }],
   }
   render(<Form />)
   fireEvent.change(screen.getByLabelText('Titre'), { target: { value: 'Out' } })
@@ -42,7 +42,7 @@ it('TRI-02 : dès 4 caractères, une ligne par champ avec son motif ; appliquer 
   expect(suggest).not.toHaveBeenCalled()   // moins de 4 caractères
   fireEvent.change(screen.getByLabelText('Titre'), { target: { value: 'Outlook ne reçoit plus' } })
   expect(await screen.findByText('Catégorie : Messagerie')).toBeTruthy()
-  expect(suggest).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Outlook ne reçoit plus', impact: 'Moyen' }))
+  expect(suggest).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Outlook ne reçoit plus', impact: 'Medium' }))
   expect(screen.getByText(/7 des 10 incidents résolus/)).toBeTruthy()
   expect(screen.getByText('Service : Messagerie Exchange')).toBeTruthy()
   // Incidents ouverts proches, en liens.

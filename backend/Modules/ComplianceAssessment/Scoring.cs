@@ -40,7 +40,7 @@ public static class Scoring
         return Math.Round(valid.Sum() * 100.0 / (Max * valid.Count), 1);
     }
 
-    public const string ByLevels = "Niveaux", ByThresholds = "Seuils";
+    public const string ByLevels = "Levels", ByThresholds = "Thresholds";
 
     /// <summary>Maturité retenue, règle appliquée, et exigences sans niveau quand une partie seulement en a.</summary>
     public record MaturityResult(Maturity? Maturity, string Rule, int WithoutLevel);

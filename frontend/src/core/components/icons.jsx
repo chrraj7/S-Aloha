@@ -101,8 +101,8 @@ export const IconCiOther = (p) => <Svg {...p}><rect x="4" y="4" width="16" heigh
 
 /** Icône d'un élément de la cartographie : un service, ou un CI selon son type (à défaut, « Autre »). */
 const CI_ICONS = {
-  Application: IconCiApplication, Serveur: IconCiServer, 'Base de données': IconCiDatabase, Données: IconCiData,
-  Réseau: IconCiNetwork, Stockage: IconCiStorage, 'Poste de travail': IconCiWorkstation, Logiciel: IconCiSoftware,
+  Application: IconCiApplication, Server: IconCiServer, 'Database': IconCiDatabase, Data: IconCiData,
+  Network: IconCiNetwork, Storage: IconCiStorage, 'Workstation': IconCiWorkstation, Software: IconCiSoftware,
 }
 export const ciIconFor = (kind, ciType) => (kind === 'service' ? IconCiService : CI_ICONS[ciType] ?? IconCiOther)
 

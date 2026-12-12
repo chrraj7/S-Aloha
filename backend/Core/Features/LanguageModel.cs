@@ -16,7 +16,7 @@ namespace SAloha.Api.Core.Features;
 /// </summary>
 public class LanguageModelSettings
 {
-    public const string InSi = "Dans le SI", Hosted = "Hébergé hors du SI";
+    public const string InSi = "On-premises", Hosted = "Hosted outside";
     public static readonly string[] Locations = [InSi, Hosted];
 
     public int Id { get; set; } = 1;
@@ -54,7 +54,7 @@ public record LanguageModelView(bool Enabled, string Location, string Url, strin
 /// </summary>
 public class LanguageModelCall
 {
-    public const string Valid = "valide", NonConforming = "non conforme", TimedOut = "délai", Failed = "erreur";
+    public const string Valid = "valid", NonConforming = "non-conforming", TimedOut = "timeout", Failed = "error";
     public static readonly string[] Outcomes = [Valid, NonConforming, TimedOut, Failed];
     /// <summary>L'essai de la page (OPT-26) se trace sous ce nom, hors de toute fonctionnalité.</summary>
     public const string EssayFeature = "language-model", EssayTask = "essai";
@@ -151,7 +151,7 @@ public static class LanguageModelLocation
 [Authorize(Policy = "Admin")]
 public class LanguageModelController(AppDbContext db, CredentialVault vault, FeaturesClient features) : ControllerBase
 {
-    public const string AuditReference = "Modèle de langage";
+    public const string AuditReference = "Language model";
 
     [HttpGet]
     public async Task<LanguageModelView> Get() =>

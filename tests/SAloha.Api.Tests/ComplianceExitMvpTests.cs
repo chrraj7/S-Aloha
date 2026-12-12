@@ -49,7 +49,7 @@ public class ComplianceExitMvpTests(ApiFixture api)
         var improvement = await Json(await m.PostAsJsonAsync($"/api/assessments/{id}/improvements", new { code }));
         gap = (await Json(await m.GetAsync($"/api/assessments/{id}/score"))).GetProperty("gaps")[0];
         Assert.Equal(improvement.GetProperty("reference").GetString(), gap.GetProperty("action").GetProperty("reference").GetString());
-        Assert.Equal("Proposée", gap.GetProperty("action").GetProperty("status").GetString());
+        Assert.Equal("Proposed", gap.GetProperty("action").GetProperty("status").GetString());
 
         // NIS-17 : une ligne par exigence évaluée, écart et action liée compris ; lisible de tous.
         var export = await Json(await api.Client("User", "nis14.auditeur").GetAsync($"/api/assessments/{id}/export"));
@@ -71,14 +71,14 @@ public class ComplianceExitMvpTests(ApiFixture api)
         var url = $"/api/assessments/{id}";
 
         // Validée sans date : 12 mois après la validation.
-        var validated = await Json(await m.PutAsJsonAsync(url, Dto("NIS-16", "Validée")));
+        var validated = await Json(await m.PutAsJsonAsync(url, Dto("NIS-16", "Validated")));
         var next = validated.GetProperty("nextAssessmentDate").GetDateTime();
         Assert.Equal(DateTime.UtcNow.Date.AddMonths(12), next.Date);
 
         // Figée, l'évaluation garde sa date modifiable ; le reste ne l'est pas.
         var yesterday = DateTime.UtcNow.Date.AddDays(-1);
-        await Json(await m.PutAsJsonAsync(url, Dto("NIS-16", "Validée", yesterday)));
-        Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Dto("NIS-16 renommée", "Validée", yesterday))).StatusCode);
+        await Json(await m.PutAsJsonAsync(url, Dto("NIS-16", "Validated", yesterday)));
+        Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Dto("NIS-16 renommée", "Validated", yesterday))).StatusCode);
 
         // Échéance atteinte : relance au pilote, une seule fois.
         await Json(await api.Client().PostAsync("/api/notifications/run", null));
@@ -97,7 +97,7 @@ public class ComplianceExitMvpTests(ApiFixture api)
         var m = api.Client("Manager", "nis08.manager");
         var u = api.Client("User", "nis08.user");
         var (id, _, code) = await Answered(m, "NIS-08");
-        var change = await Json(await u.PostAsJsonAsync("/api/changes", new { title = "Inventaire du SI", changeType = "Normal", risk = "Faible" }));
+        var change = await Json(await u.PostAsJsonAsync("/api/changes", new { title = "Inventaire du SI", changeType = "Normal", risk = "Low" }));
         var reference = change.GetProperty("reference").GetString();
         var requirement = Requirement(await Json(await u.GetAsync($"/api/assessments/{id}/questionnaire")), code);
         var url = $"/api/assessments/{id}/responses/{requirement.GetProperty("id").GetInt32()}/evidence";
@@ -118,9 +118,9 @@ public class ComplianceExitMvpTests(ApiFixture api)
 
         // Validée, l'évaluation est figée : ni ajout ni retrait (NIS-06).
         var evidenceId = evidence.GetProperty("id").GetInt32();
-        await Json(await m.PutAsJsonAsync($"/api/assessments/{id}", Dto("NIS-08", "Validée")));
+        await Json(await m.PutAsJsonAsync($"/api/assessments/{id}", Dto("NIS-08", "Validated")));
         Assert.Equal(HttpStatusCode.BadRequest, (await u.DeleteAsync($"/api/assessments/{id}/evidence/{evidenceId}")).StatusCode);
-        await Json(await m.PutAsJsonAsync($"/api/assessments/{id}", Dto("NIS-08", "En cours")));
+        await Json(await m.PutAsJsonAsync($"/api/assessments/{id}", Dto("NIS-08", "In progress")));
         Assert.Equal(HttpStatusCode.NoContent, (await u.DeleteAsync($"/api/assessments/{id}/evidence/{evidenceId}")).StatusCode);
         requirement = Requirement(await Json(await u.GetAsync($"/api/assessments/{id}/questionnaire")), code);
         Assert.Equal(0, requirement.GetProperty("evidence").GetArrayLength());
@@ -162,12 +162,12 @@ public class ComplianceExitMvpTests(ApiFixture api)
         var m = api.Client("Manager", "nismt.manager");
         var open = await Json(await m.PostAsJsonAsync("/api/assessments", Dto("Mon travail ouverte", null, owner: "nismt.pilote")));
         var (validatedId, _, _) = await Answered(m, "Mon travail validée");
-        await Json(await m.PutAsJsonAsync($"/api/assessments/{validatedId}", Dto("Mon travail validée", "Validée", owner: "nismt.pilote")));
+        await Json(await m.PutAsJsonAsync($"/api/assessments/{validatedId}", Dto("Mon travail validée", "Validated", owner: "nismt.pilote")));
 
         // Le pilote voit son évaluation ouverte dans Mon travail ; une évaluation validée n'y est plus.
         var mine = (await Json(await api.Client("User", "nismt.pilote").GetAsync("/api/console"))).GetProperty("myAssignments").EnumerateArray().ToList();
         Assert.Contains(mine, a => a.GetProperty("type").GetString() == "assessment" && a.GetProperty("id").GetInt32() == open.GetProperty("id").GetInt32()
-                                   && a.GetProperty("status").GetString() == "Brouillon");
+                                   && a.GetProperty("status").GetString() == "Draft");
         Assert.DoesNotContain(mine, a => a.GetProperty("type").GetString() == "assessment" && a.GetProperty("id").GetInt32() == validatedId);
 
         // Un autre compte ne la voit pas dans son Mon travail.

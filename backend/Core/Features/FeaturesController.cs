@@ -14,7 +14,7 @@ namespace SAloha.Api.Core.Features;
 [Route("api")]
 public class FeaturesController(AppDbContext db, FeatureStatus status, ContainerProbe probe, IFeatureGate gate) : ControllerBase
 {
-    public const string AuditType = "parametre", AuditReference = "Fonctionnalités";
+    public const string AuditType = "setting", AuditReference = "Features";
 
     /// <summary>OPT-04 : les clés des fonctionnalités activées, et rien d'autre.</summary>
     [HttpGet("features")]

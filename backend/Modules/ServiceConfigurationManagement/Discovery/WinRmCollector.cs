@@ -178,7 +178,7 @@ public class WinRmCollector(AppDbContext db, ILogger<WinRmCollector> logger) : I
         var version = One(os, "Version");
         var osName = caption is null ? null : version is null ? caption : $"{caption} ({version})";
         // ProductType : 1 poste de travail, 2 contrôleur de domaine, 3 serveur.
-        var type = One(os, "ProductType") == "1" ? "Poste de travail" : "Serveur";
+        var type = One(os, "ProductType") == "1" ? "Workstation" : "Server";
         var host = One(system, "DNSHostName") ?? One(os, "CSName");
         var domain = One(system, "PartOfDomain") == "true" ? One(system, "Domain") : null;
         var hostname = host is null ? null : (domain is null ? host : $"{host}.{domain}").ToLowerInvariant();

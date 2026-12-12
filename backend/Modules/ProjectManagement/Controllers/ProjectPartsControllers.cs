@@ -18,7 +18,7 @@ public class PhasesController(AppDbContext db) : ProjectPartController<ProjectPh
     {
         var error = Required(dto.Name, "Nom") ?? Allowed.Check("Statut", dto.Status, ProjectPhase.Statuses, optional: true);
         if (error is not null) return error;
-        e.Kind = project.Has(Methods.Stages) && !project.Has(Methods.Phases) ? "Étape"
+        e.Kind = project.Has(Methods.Stages) && !project.Has(Methods.Phases) ? "Step"
             : Allowed.Check("Type", dto.Kind, ProjectPhase.Kinds, optional: true) is null && dto.Kind is { Length: > 0 } k ? k : "Phase";
         e.Name = dto.Name.Trim();
         e.Order = dto.Order ?? e.Order;
@@ -26,7 +26,7 @@ public class PhasesController(AppDbContext db) : ProjectPartController<ProjectPh
         if (e.PlannedStart is not null && e.PlannedEnd is not null && e.PlannedEnd < e.PlannedStart)
             return "La fin prévue précède le début prévu.";
         // PRJ-21 : une étape PRINCE2 ne se termine que par la validation de fin d'étape.
-        if (dto.Status == "Terminée" && e.Kind == "Étape" && e.ApprovedAt is null)
+        if (dto.Status == "Done" && e.Kind == "Step" && e.ApprovedAt is null)
             return "Une étape se termine par sa validation de fin d'étape.";
         e.Status = dto.Status ?? e.Status;
         return null;
@@ -48,16 +48,16 @@ public class PhasesController(AppDbContext db) : ProjectPartController<ProjectPh
         if (error is not null) return error;
         var e = await Db.ProjectPhases.FirstOrDefaultAsync(x => x.Id == id && x.ProjectId == projectId);
         if (e is null) return NotFound();
-        if (e.Status == "Terminée") return BadRequest(new { message = "Cette étape est déjà terminée." });
+        if (e.Status == "Done") return BadRequest(new { message = "Cette étape est déjà terminée." });
         // On n'engage qu'une étape à la fois : les précédentes doivent être terminées.
-        var pending = await Db.ProjectPhases.Where(x => x.ProjectId == projectId && x.Order < e.Order && x.Status != "Terminée")
+        var pending = await Db.ProjectPhases.Where(x => x.ProjectId == projectId && x.Order < e.Order && x.Status != "Done")
             .OrderBy(x => x.Order).Select(x => x.Name).FirstOrDefaultAsync();
         if (pending is not null) return BadRequest(new { message = $"Valider d'abord l'étape « {pending} »." });
-        e.Status = "Terminée"; e.ApprovedAt = DateTime.UtcNow; e.ApprovedBy = MyDisplay;
+        e.Status = "Done"; e.ApprovedAt = DateTime.UtcNow; e.ApprovedBy = MyDisplay;
         // L'étape suivante démarre (PRINCE2 : on n'engage qu'une étape à la fois).
-        var next = await Db.ProjectPhases.Where(x => x.ProjectId == projectId && x.Order > e.Order && x.Status == "À venir")
+        var next = await Db.ProjectPhases.Where(x => x.ProjectId == projectId && x.Order > e.Order && x.Status == "Upcoming")
             .OrderBy(x => x.Order).FirstOrDefaultAsync();
-        if (next is not null) next.Status = "En cours";
+        if (next is not null) next.Status = "In progress";
         await Db.SaveChangesAsync();
         return Ok(View(e));
     }
@@ -94,12 +94,12 @@ public class DeliverablesController(AppDbContext db) : ProjectPartController<Del
         var error = Required(dto.Name, "Nom") ?? Allowed.Check("Statut", dto.Status, Deliverable.Statuses, optional: true);
         if (error is not null) return error;
         var status = dto.Status ?? e.Status;
-        if (status == "Validé" && e.Status != "Validé" && !IsLead(project))
+        if (status == "Validated" && e.Status != "Validated" && !IsLead(project))
             return "Seul le chef de projet ou un gestionnaire valide un livrable.";
         e.Name = dto.Name.Trim(); e.Description = dto.Description ?? ""; e.PhaseId = dto.PhaseId;
         e.DueDate = Dates.Utc(dto.DueDate);
-        if (status == "Validé" && e.Status != "Validé") { e.ValidatedAt = DateTime.UtcNow; e.ValidatedBy = MyDisplay; }
-        else if (status != "Validé") { e.ValidatedAt = null; e.ValidatedBy = null; }
+        if (status == "Validated" && e.Status != "Validated") { e.ValidatedAt = DateTime.UtcNow; e.ValidatedBy = MyDisplay; }
+        else if (status != "Validated") { e.ValidatedAt = null; e.ValidatedBy = null; }
         e.Status = status;
         return null;
     }
@@ -119,10 +119,10 @@ public class SprintsController(AppDbContext db) : ProjectPartController<Sprint, 
         var error = Required(dto.Name, "Nom") ?? Allowed.Check("Statut", dto.Status, Sprint.Statuses, optional: true);
         if (error is not null) return error;
         var status = dto.Status ?? e.Status;
-        if (e.Status == "Clos" && status != "Clos") return "Un sprint clos ne se rouvre pas.";
+        if (e.Status == "Closed" && status != "Closed") return "Un sprint clos ne se rouvre pas.";
         e.Name = dto.Name.Trim(); e.Goal = dto.Goal ?? "";
         e.StartDate = Dates.Utc(dto.StartDate); e.EndDate = Dates.Utc(dto.EndDate);
-        if (status == "Actif" && (e.StartDate is null || e.EndDate is null))
+        if (status == "Active" && (e.StartDate is null || e.EndDate is null))
             return "Un sprint actif a une date de début et une date de fin.";
         if (e.StartDate is not null && e.EndDate is not null && e.EndDate < e.StartDate)
             return "La fin du sprint précède son début.";
@@ -131,14 +131,14 @@ public class SprintsController(AppDbContext db) : ProjectPartController<Sprint, 
     }
 
     protected override async Task<string?> ValidateAsync(Sprint e, Sprint? before) =>
-        e.Status == "Actif" && await Db.Sprints.AnyAsync(x => x.ProjectId == e.ProjectId && x.Id != e.Id && x.Status == "Actif")
+        e.Status == "Active" && await Db.Sprints.AnyAsync(x => x.ProjectId == e.ProjectId && x.Id != e.Id && x.Status == "Active")
             ? "Un autre sprint est déjà actif : le clore d'abord." : null;
 
     protected override async Task OnSavingAsync(Sprint e, Sprint? before)
     {
         // À la clôture, ce qui n'est pas terminé retourne au backlog.
-        if (e.Status == "Clos" && before?.Status != "Clos")
-            await Db.WorkItems.Where(w => w.SprintId == e.Id && w.Status != "Terminé")
+        if (e.Status == "Closed" && before?.Status != "Closed")
+            await Db.WorkItems.Where(w => w.SprintId == e.Id && w.Status != "Done")
                 .ExecuteUpdateAsync(s => s.SetProperty(w => w.SprintId, (int?)null));
     }
 
@@ -153,7 +153,7 @@ public class SprintsController(AppDbContext db) : ProjectPartController<Sprint, 
         var s = await Db.Sprints.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && x.ProjectId == projectId);
         if (s is null) return NotFound();
         if (s.StartDate is null || s.EndDate is null) return BadRequest(new { message = "Le sprint n'a pas de dates." });
-        var items = await Db.WorkItems.AsNoTracking().Where(w => w.SprintId == id || (s.Status == "Clos" && w.ProjectId == projectId
+        var items = await Db.WorkItems.AsNoTracking().Where(w => w.SprintId == id || (s.Status == "Closed" && w.ProjectId == projectId
             && w.CompletedAt != null && w.CompletedAt >= s.StartDate && w.CompletedAt < s.EndDate.Value.AddDays(1))).ToListAsync();
         var total = items.Sum(w => w.Points ?? 0);
         var start = s.StartDate.Value.Date;
@@ -199,8 +199,8 @@ public class WorkItemsController(AppDbContext db) : ProjectPartController<WorkIt
         var status = dto.Status ?? e.Status;
         // La date d'achèvement nourrit le burndown : posée à l'entrée dans
         // « Terminé », effacée si l'élément en ressort.
-        if (status == "Terminé" && e.Status != "Terminé") e.CompletedAt = DateTime.UtcNow;
-        else if (status != "Terminé") e.CompletedAt = null;
+        if (status == "Done" && e.Status != "Done") e.CompletedAt = DateTime.UtcNow;
+        else if (status != "Done") e.CompletedAt = null;
         e.Status = status;
         var hasAssignee = !string.IsNullOrWhiteSpace(dto.AssigneeId);
         e.AssigneeId = hasAssignee ? dto.AssigneeId : null;
@@ -213,7 +213,7 @@ public class WorkItemsController(AppDbContext db) : ProjectPartController<WorkIt
         if (e.SprintId is null || e.SprintId == before?.SprintId) return null;
         var sprint = await Db.Sprints.AsNoTracking().FirstOrDefaultAsync(s => s.Id == e.SprintId && s.ProjectId == e.ProjectId);
         if (sprint is null) return "Sprint inconnu pour ce projet.";
-        return sprint.Status == "Clos" ? "On n'ajoute rien à un sprint clos." : null;
+        return sprint.Status == "Closed" ? "On n'ajoute rien à un sprint clos." : null;
     }
 
     protected override async Task OnSavingAsync(WorkItem e, WorkItem? before)
@@ -252,7 +252,7 @@ public class ProjectIssuesController(AppDbContext db) : ProjectPartController<Pr
 {
     protected override ProjectIssueView View(ProjectIssue e) => ProjectIssueView.From(e);
     protected override string[] Components => [Methods.Issues];
-    protected override IQueryable<ProjectIssue> Order(IQueryable<ProjectIssue> q) => q.OrderBy(x => x.Status == "Clos").ThenByDescending(x => x.CreatedAt);
+    protected override IQueryable<ProjectIssue> Order(IQueryable<ProjectIssue> q) => q.OrderBy(x => x.Status == "Closed").ThenByDescending(x => x.CreatedAt);
 
     protected override string? Apply(ProjectIssue e, IssueDto dto, Project project, bool creating)
     {
@@ -261,10 +261,10 @@ public class ProjectIssuesController(AppDbContext db) : ProjectPartController<Pr
             ?? Allowed.Check("Statut", dto.Status, ProjectIssue.Statuses, optional: true);
         if (error is not null) return error;
         var status = dto.Status ?? e.Status;
-        if (status == "Clos" && string.IsNullOrWhiteSpace(dto.Resolution)) return "Décrire la résolution avant de clore.";
+        if (status == "Closed" && string.IsNullOrWhiteSpace(dto.Resolution)) return "Décrire la résolution avant de clore.";
         e.Type = dto.Type ?? e.Type; e.Title = dto.Title.Trim(); e.Description = dto.Description ?? "";
         e.Severity = dto.Severity ?? e.Severity; e.Resolution = dto.Resolution;
-        e.ClosedAt = status == "Clos" ? e.ClosedAt ?? DateTime.UtcNow : null;
+        e.ClosedAt = status == "Closed" ? e.ClosedAt ?? DateTime.UtcNow : null;
         e.Status = status;
         return null;
     }

@@ -21,7 +21,7 @@ afterEach(cleanup)
 
 // Sous-entrées du panneau (ADR-0027) : un libellé court garde son libellé complet comme nom accessible.
 const sublinks = () => [...document.querySelectorAll('#nav-panel .nav-chip')].map((a) => a.getAttribute('aria-label') ?? a.textContent)
-const MANAGERS = ['Sas de staging', 'CMDB assistée']
+const MANAGERS = ['Sas de staging', 'Assisted CMDB']
 
 const renderAs = async (adRole, perimeterRole) => {
   role = adRole
@@ -35,7 +35,7 @@ const renderAs = async (adRole, perimeterRole) => {
   await waitFor(() => expect(sublinks()).toContain('Inventaire'))
 }
 
-it('un User AD gestionnaire d\'un périmètre voit le sas et la CMDB assistée', async () => {
+it('un User AD gestionnaire d\'un périmètre voit le sas et la Assisted CMDB', async () => {
   await renderAs('User', 'Manager')
   await waitFor(() => expect(sublinks()).toEqual(expect.arrayContaining(MANAGERS)))
 })
@@ -43,7 +43,7 @@ it('un User AD gestionnaire d\'un périmètre voit le sas et la CMDB assistée',
 it('un Manager AD simple utilisateur de ses périmètres ne les voit pas', async () => {
   await renderAs('Manager', 'User')
   await waitFor(() => expect(sublinks()).not.toContain('Sas de staging'))
-  expect(sublinks()).not.toContain('CMDB assistée')
+  expect(sublinks()).not.toContain('Assisted CMDB')
   expect(sublinks()).toEqual(expect.arrayContaining(['Registre des CI', 'Inventaire']))
 })
 

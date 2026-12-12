@@ -5,9 +5,9 @@ import { Result, SecretField } from './PlatformSettings'
 import Loading from '../../components/Loading'
 import DataTable from '../../components/DataTable'
 
-const IN_SI = 'Dans le SI'
-const HOSTED = 'Hébergé hors du SI'
-const FEATURE = { 'language-model': 'Essai', 'assisted-cmdb': 'CMDB assistée' }
+const IN_SI = 'On-premises'
+const HOSTED = 'Hosted outside'
+const FEATURE = { 'language-model': 'Essai', 'assisted-cmdb': 'Assisted CMDB' }
 
 /** OPT-27 : compteurs des appels des 30 derniers jours, tirés des traces. */
 function Usage({ version }) {
@@ -69,8 +69,8 @@ export default function LanguageModelSettings() {
   }
   return (
     <div className="card gap-below">
-      <h2 className="card-title">Modèle de langage</h2>
-      <p className="muted small">Le modèle dont se sert la CMDB assistée, au format de complétion de conversation (Ollama, vLLM, LocalAI,
+      <h2 className="card-title">Language model</h2>
+      <p className="muted small">Le modèle dont se sert la Assisted CMDB, au format de complétion de conversation (Ollama, vLLM, LocalAI,
         llama.cpp ou une offre hébergée). Avant chaque envoi, les adresses, noms d’hôte, numéros de série, comptes et courriels sont
         remplacés par des jetons ; aucun secret du coffre n’est envoyé.</p>
       {saved.dataLeavesSi && (

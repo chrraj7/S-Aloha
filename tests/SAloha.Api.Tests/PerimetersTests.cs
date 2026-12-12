@@ -28,7 +28,7 @@ public class PerimetersTests(ApiFixture api)
     public async Task PER_10_les_enregistrements_sont_dans_Organisation_par_defaut()
     {
         var u = api.Client("User", "user.per10");
-        var inc = await Json(await u.PostAsJsonAsync("/api/incidents", new { title = "PER-10", impact = "Faible", urgency = "Faible" }));
+        var inc = await Json(await u.PostAsJsonAsync("/api/incidents", new { title = "PER-10", impact = "Low", urgency = "Low" }));
         Assert.Equal(1, inc.GetProperty("perimeterId").GetInt32());
         var visible = await Json(await u.GetAsync("/api/perimeters"));
         Assert.Contains(visible.EnumerateArray(), p => p.GetProperty("name").GetString() == "Organisation");
@@ -105,9 +105,9 @@ public class PerimetersTests(ApiFixture api)
 
         var journal = (await Json(await admin.GetAsync($"/api/audit?type=perimeter&id={Id(p)}"))).EnumerateArray()
             .Select(e => (Action: e.GetProperty("action").GetString(), Field: e.TryGetProperty("field", out var f) ? f.GetString() : null)).ToList();
-        Assert.Contains(journal, e => e.Action == "Création" && e.Field == null);
+        Assert.Contains(journal, e => e.Action == "Creation" && e.Field == null);
         Assert.Contains(journal, e => e.Action == "Modification" && e.Field == "name");
-        Assert.Contains(journal, e => e.Action == "Création" && e.Field!.StartsWith("affectation User de Équipe site"));
-        Assert.Contains(journal, e => e.Action == "Suppression" && e.Field == "douce");
+        Assert.Contains(journal, e => e.Action == "Creation" && e.Field!.StartsWith("affectation User de Équipe site"));
+        Assert.Contains(journal, e => e.Action == "Deletion" && e.Field == "douce");
     }
 }

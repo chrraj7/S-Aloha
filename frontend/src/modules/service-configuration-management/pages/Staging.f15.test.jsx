@@ -7,7 +7,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 // sas filtré et paginé par l'API, décisions par lot avec progression, proposition de la CMDB
 // assistée dans la liste ; fiche d'un actif : « Actif suivant », preuves à côté de la décision.
 const asset = (id, extra = {}) => ({
-  id, status: 'À rapprocher', hostname: `srv-${id}`, ipAddress: `10.0.0.${id}`, detectedType: 'Serveur', sources: 'IpSweep',
+  id, status: 'To reconcile', hostname: `srv-${id}`, ipAddress: `10.0.0.${id}`, detectedType: 'Server', sources: 'IpSweep',
   confidenceScore: 40, matchRule: 'Hostname', unknown: false, lastSeenAt: '2026-11-30T08:00:00Z', matchedCi: null, ...extra,
 })
 let items
@@ -28,7 +28,7 @@ vi.mock('../../../api', () => ({
       reconcile: (...a) => reconcile(...a),
       ignore: (...a) => ignore(...a),
       get: id => Promise.resolve({ asset: asset(Number(id), { perimeterId: 7, inDirectory: true, firstSeenAt: '2026-11-30T08:00:00Z' }),
-        suggestion: null, targetCi: null, proposal: { title: `srv-${id}`, ciType: 'Serveur' }, software: [] }),
+        suggestion: null, targetCi: null, proposal: { title: `srv-${id}`, ciType: 'Server' }, software: [] }),
       proposals: () => Promise.resolve([]),
     } },
   },
@@ -41,9 +41,9 @@ beforeEach(() => {
   items = [
     asset(1, { confidenceScore: 100, matchedCi: { id: 31, reference: 'CI-2026-0031', title: 'srv-1' } }),
     asset(2, { confidenceScore: 100, matchedCi: { id: 32, reference: 'CI-2026-0032', title: 'srv-2' } }),
-    asset(3, { status: 'En conflit', confidenceScore: 100, matchedCi: { id: 33, reference: 'CI-2026-0033', title: 'srv-3' } }),
+    asset(3, { status: 'In conflict', confidenceScore: 100, matchedCi: { id: 33, reference: 'CI-2026-0033', title: 'srv-3' } }),
     asset(4, { assisted: { field: 'matchedCiId', ci: { id: 34, reference: 'CI-2026-0034', title: 'SRV-PAIE' } } }),
-    asset(5, { assisted: { field: 'ciType', ciType: 'Poste de travail' } }),
+    asset(5, { assisted: { field: 'ciType', ciType: 'Workstation' } }),
   ]
   total = 5
 })
@@ -62,8 +62,8 @@ it('constats 27, 25 : la vue « À traiter » est filtrée et paginée par l’A
   expect(screen.getByRole('link', { name: 'srv-4' }).getAttribute('href')).toBe('/configuration/staging/4')
   expect(document.body.textContent).not.toMatch(/\(CFG-\d+\)/)
   // Changer de vue ramène à la première page.
-  fireEvent.click(screen.getByRole('tab', { name: /En conflit/ }))
-  await waitFor(() => expect(page).toHaveBeenLastCalledWith({ status: 'En conflit', page: 1, size: 25 }))
+  fireEvent.click(screen.getByRole('tab', { name: /In conflict/ }))
+  await waitFor(() => expect(page).toHaveBeenLastCalledWith({ status: 'In conflict', page: 1, size: 25 }))
 })
 
 it('constat 27 : plus d’une page, la navigation par pages paraît et suit l’adresse', async () => {
@@ -76,12 +76,12 @@ it('constat 27 : plus d’une page, la navigation par pages paraît et suit l’
   await waitFor(() => expect(page).toHaveBeenLastCalledWith({ open: true, page: 2, size: 25 }))
 })
 
-it('constat 23 : la proposition de la CMDB assistée se lit dans la liste', async () => {
+it('constat 23 : la proposition de la Assisted CMDB se lit dans la liste', async () => {
   render_('/configuration/staging')
   const row4 = (await screen.findByRole('link', { name: 'srv-4' })).closest('tr')
   expect(within(row4).getByText('Assisté')).toBeTruthy()
   expect(row4.textContent).toContain('rapprocher de CI-2026-0034 SRV-PAIE')
-  expect(screen.getByRole('link', { name: 'srv-5' }).closest('tr').textContent).toContain('créer en Poste de travail')
+  expect(screen.getByRole('link', { name: 'srv-5' }).closest('tr').textContent).toContain('créer en Workstation')
 })
 
 it('constat 22 : « Rapprocher les correspondances sûres » ne prend que les rapprochements à 100 %, verrouille et montre sa progression', async () => {

@@ -38,7 +38,7 @@ public class AttachmentsTests(ApiFixture api, FakeS3Server s3) : IClassFixture<F
     public async Task SOC_25_pieces_jointes_deposees_verifiees_telechargees_et_retirees()
     {
         var agent = api.Client("User", "agent.soc25");
-        var inc = await Json(await agent.PostAsJsonAsync("/api/incidents", new { title = "Écran bleu au démarrage", impact = "Faible", urgency = "Faible" }));
+        var inc = await Json(await agent.PostAsJsonAsync("/api/incidents", new { title = "Écran bleu au démarrage", impact = "Low", urgency = "Low" }));
         var pdf = Encoding.ASCII.GetBytes("%PDF-1.7\n% rapport de plantage\n");
         Assert.Equal(HttpStatusCode.BadRequest, (await Upload(agent, Id(inc), "rapport.pdf", pdf)).StatusCode);   // stockage non activé
         await Json(await Storage(true));

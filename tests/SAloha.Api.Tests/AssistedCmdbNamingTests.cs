@@ -77,21 +77,21 @@ public class AssistedCmdbNamingTests(ApiFixture api) : IAsyncLifetime
         }
         using var factory = Factory();
         var manager = As(factory, "gest.nommage", "User");
-        var saved = await Json(await manager.PutAsJsonAsync($"{Path}/Serveur",
+        var saved = await Json(await manager.PutAsJsonAsync($"{Path}/Server",
             new { description = "SRV-<RÔLE>-<NN>, en majuscules", examples = new[] { "SRV-PAIE-01", " SRV-MAIL-02 ", "SRV-PAIE-01", "" } }));
-        Assert.Equal(("Serveur", "SRV-<RÔLE>-<NN>, en majuscules"), (saved.GetProperty("ciType").GetString(), saved.GetProperty("description").GetString()));
+        Assert.Equal(("Server", "SRV-<RÔLE>-<NN>, en majuscules"), (saved.GetProperty("ciType").GetString(), saved.GetProperty("description").GetString()));
         Assert.Equal(["SRV-PAIE-01", "SRV-MAIL-02"], saved.GetProperty("examples").EnumerateArray().Select(e => e.GetString()));
-        await Json(await manager.PutAsJsonAsync($"{Path}/{Uri.EscapeDataString("Base de données")}", new { description = "BDD-<APPLI>-<ENV>", examples = new[] { "BDD-PAIE-PROD" } }));
+        await Json(await manager.PutAsJsonAsync($"{Path}/{Uri.EscapeDataString("Database")}", new { description = "BDD-<APPLI>-<ENV>", examples = new[] { "BDD-PAIE-PROD" } }));
 
         // Lecture pour tous, dans l'ordre des types ; écriture refusée à un simple utilisateur.
         var agent = As(factory, "agent.simple", "User");
-        Assert.Equal(["Serveur", "Base de données"], (await Json(await agent.GetAsync(Path))).EnumerateArray().Select(n => n.GetProperty("ciType").GetString()));
-        Assert.Equal(HttpStatusCode.Forbidden, (await agent.PutAsJsonAsync($"{Path}/Serveur", new { description = "x" })).StatusCode);
+        Assert.Equal(["Server", "Database"], (await Json(await agent.GetAsync(Path))).EnumerateArray().Select(n => n.GetProperty("ciType").GetString()));
+        Assert.Equal(HttpStatusCode.Forbidden, (await agent.PutAsJsonAsync($"{Path}/Server", new { description = "x" })).StatusCode);
 
         // Bornes : type inconnu, description trop longue, trop d'exemples.
         Assert.Contains("Type de CI inconnu", await Refused(await manager.PutAsJsonAsync($"{Path}/Imprimante", new { description = "IMP-<NN>" })));
-        Assert.Contains("500 caractères", await Refused(await manager.PutAsJsonAsync($"{Path}/Serveur", new { description = new string('x', 501) })));
-        Assert.Contains("5 exemples", await Refused(await manager.PutAsJsonAsync($"{Path}/Serveur",
+        Assert.Contains("500 caractères", await Refused(await manager.PutAsJsonAsync($"{Path}/Server", new { description = new string('x', 501) })));
+        Assert.Contains("5 exemples", await Refused(await manager.PutAsJsonAsync($"{Path}/Server",
             new { description = "SRV", examples = Enumerable.Range(1, 6).Select(i => $"SRV-{i}").ToArray() })));
 
         // Le conteneur lit les conventions sur le port interne (format attendu par la tâche Renommer).
@@ -102,11 +102,11 @@ public class AssistedCmdbNamingTests(ApiFixture api) : IAsyncLifetime
         });
         Assert.Equal(200, context.Response.StatusCode);
         var read = JsonDocument.Parse(await new StreamReader(context.Response.Body, Encoding.UTF8).ReadToEndAsync()).RootElement;
-        Assert.Equal(("Serveur", "SRV-<RÔLE>-<NN>, en majuscules", "SRV-MAIL-02"), (read[0].GetProperty("ciType").GetString(),
+        Assert.Equal(("Server", "SRV-<RÔLE>-<NN>, en majuscules", "SRV-MAIL-02"), (read[0].GetProperty("ciType").GetString(),
             read[0].GetProperty("description").GetString(), read[0].GetProperty("examples")[1].GetString()));
 
         // Une description vide retire la convention : Renommer ne s'applique plus à ce type.
-        Assert.Equal(HttpStatusCode.NoContent, (await manager.PutAsJsonAsync($"{Path}/Serveur", new { description = "" })).StatusCode);
-        Assert.Equal(["Base de données"], (await Json(await agent.GetAsync(Path))).EnumerateArray().Select(n => n.GetProperty("ciType").GetString()));
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.PutAsJsonAsync($"{Path}/Server", new { description = "" })).StatusCode);
+        Assert.Equal(["Database"], (await Json(await agent.GetAsync(Path))).EnumerateArray().Select(n => n.GetProperty("ciType").GetString()));
     }
 }

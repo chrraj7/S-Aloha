@@ -20,7 +20,7 @@ namespace SAloha.Api.Core.Platform;
 [Authorize(Policy = "Admin")]
 public partial class PlatformSettingsController(AppDbContext db, CredentialVault vault, MailSender mail, ObjectStorage storage) : ControllerBase
 {
-    public const string AuditType = "parametre";
+    public const string AuditType = "setting";
 
     private string Me => User.Identity?.Name ?? "";
     private string MyDisplay => User.FindFirst("displayName")?.Value ?? Me;
@@ -130,7 +130,7 @@ public partial class PlatformSettingsController(AppDbContext db, CredentialVault
         var secret = Secret(s.EncryptedSecretKey, dto.SecretKey);
         if (dto.Enabled && (endpoint == "" || bucket == "" || accessKey == "" || secret is null))
             return BadRequest("Adresse, bucket, clé d'accès et clé secrète requis pour activer le stockage.");
-        Trace("Stockage", 1,
+        Trace("Storage", 1,
         [
             ("enabled", s.Enabled ? "oui" : "non", dto.Enabled ? "oui" : "non"), ("endpoint", s.Endpoint, endpoint), ("region", s.Region, region),
             ("bucket", s.Bucket, bucket), ("accessKey", s.AccessKey, accessKey), ("pathStyle", s.PathStyle ? "oui" : "non", dto.PathStyle ? "oui" : "non"),

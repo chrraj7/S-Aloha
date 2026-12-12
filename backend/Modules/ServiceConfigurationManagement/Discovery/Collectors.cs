@@ -8,7 +8,7 @@ public record Observation(
     string Source,
     string? IpAddress = null, string? MacAddress = null, string? Hostname = null,
     string? SerialNumber = null, string? Vendor = null, string? Model = null, string? Os = null,
-    string Type = "Autre", string? OpenPorts = null, string? Location = null,
+    string Type = "Other", string? OpenPorts = null, string? Location = null,
     bool InDirectory = false, string? Raw = null, string? Banners = null, string? Interfaces = null,
     IReadOnlyList<SoftwareItem>? Software = null, string? Services = null, string? ListeningPorts = null,
     string? HostedBy = null, string? HostedReason = null, IReadOnlyList<Flow>? Flows = null);
@@ -133,13 +133,13 @@ public static class Fingerprint
 {
     public static (string Type, string? Os) FromPorts(IReadOnlyCollection<int> open, int? ttl)
     {
-        if (open.Contains(9100) || open.Contains(515) || open.Contains(631)) return ("Autre", "Imprimante (micrologiciel)");
+        if (open.Contains(9100) || open.Contains(515) || open.Contains(631)) return ("Other", "Imprimante (micrologiciel)");
         var windows = open.Contains(135) || open.Contains(445) || open.Contains(5985);
-        if (windows) return (open.Contains(3389) && !open.Contains(139) ? "Serveur" : "Poste de travail", "Microsoft Windows");
-        if (open.Contains(22)) return ("Serveur", ttl is > 0 and <= 64 ? "Linux / Unix" : null);
-        if (open.Contains(161) || open.Contains(23)) return ("Réseau", null);
-        if (open.Contains(80) || open.Contains(443)) return ("Autre", null);
-        return ("Autre", null);
+        if (windows) return (open.Contains(3389) && !open.Contains(139) ? "Server" : "Workstation", "Microsoft Windows");
+        if (open.Contains(22)) return ("Server", ttl is > 0 and <= 64 ? "Linux / Unix" : null);
+        if (open.Contains(161) || open.Contains(23)) return ("Network", null);
+        if (open.Contains(80) || open.Contains(443)) return ("Other", null);
+        return ("Other", null);
     }
 
     /// <summary>
@@ -159,17 +159,17 @@ public static class Fingerprint
                 else if (t.Contains("debian")) os = "Linux Debian";
                 else if (t.Contains("raspbian")) os = "Linux Raspbian";
                 else if (t.Contains("freebsd")) os = "FreeBSD";
-                else if (t.Contains("cisco")) (vendor, type) = ("Cisco", "Réseau");
-                else if (t.Contains("rosssh")) (vendor, os, type) = ("MikroTik", "RouterOS", "Réseau");
+                else if (t.Contains("cisco")) (vendor, type) = ("Cisco", "Network");
+                else if (t.Contains("rosssh")) (vendor, os, type) = ("MikroTik", "RouterOS", "Network");
                 else if (t.Contains("openssh")) os ??= "Linux / Unix";
             }
             else
             {
-                if (t.StartsWith("microsoft-iis")) (os, type) = ("Microsoft Windows", "Serveur");
-                else if (t.Contains("hp http server") || t.Contains("hp-chaisoe")) (vendor, os, type) = ("HP", "Imprimante (micrologiciel)", "Autre");
-                else if (t.Contains("synology")) (vendor, type) = ("Synology", "Stockage");
-                else if (t.Contains("qnap")) (vendor, type) = ("QNAP", "Stockage");
-                else if (t.Contains("routeros") || t.Contains("mikrotik")) (vendor, os, type) = ("MikroTik", "RouterOS", "Réseau");
+                if (t.StartsWith("microsoft-iis")) (os, type) = ("Microsoft Windows", "Server");
+                else if (t.Contains("hp http server") || t.Contains("hp-chaisoe")) (vendor, os, type) = ("HP", "Imprimante (micrologiciel)", "Other");
+                else if (t.Contains("synology")) (vendor, type) = ("Synology", "Storage");
+                else if (t.Contains("qnap")) (vendor, type) = ("QNAP", "Storage");
+                else if (t.Contains("routeros") || t.Contains("mikrotik")) (vendor, os, type) = ("MikroTik", "RouterOS", "Network");
                 else if (t.Contains("ubuntu")) os ??= "Linux Ubuntu";
                 else if (t.Contains("debian")) os ??= "Linux Debian";
             }
@@ -180,19 +180,19 @@ public static class Fingerprint
     /// <summary>Constructeur, modèle, système et type d'après la chaîne <c>sysDescr</c> (MIB-II).</summary>
     public static (string? Vendor, string? Model, string? Os, string Type) FromSysDescr(string? sysDescr)
     {
-        if (string.IsNullOrWhiteSpace(sysDescr)) return (null, null, null, "Réseau");
+        if (string.IsNullOrWhiteSpace(sysDescr)) return (null, null, null, "Network");
         var d = sysDescr.ToLowerInvariant();
         var os = sysDescr.Length > 150 ? sysDescr[..150] : sysDescr;
-        if (d.Contains("cisco")) return ("Cisco", null, os, "Réseau");
-        if (d.Contains("juniper") || d.Contains("junos")) return ("Juniper", null, os, "Réseau");
-        if (d.Contains("fortigate") || d.Contains("fortios")) return ("Fortinet", null, os, "Réseau");
-        if (d.Contains("procurve") || d.Contains("aruba")) return ("HPE Aruba", null, os, "Réseau");
-        if (d.Contains("mikrotik") || d.Contains("routeros")) return ("MikroTik", null, os, "Réseau");
-        if (d.Contains("synology") || d.Contains("diskstation")) return ("Synology", null, os, "Stockage");
-        if (d.Contains("qnap")) return ("QNAP", null, os, "Stockage");
-        if (d.Contains("printer") || d.Contains("laserjet") || d.Contains("imprimante")) return (null, null, os, "Autre");
-        if (d.Contains("windows")) return ("Microsoft", null, os, "Serveur");
-        if (d.Contains("linux")) return (null, null, os, "Serveur");
-        return (null, null, os, "Réseau");
+        if (d.Contains("cisco")) return ("Cisco", null, os, "Network");
+        if (d.Contains("juniper") || d.Contains("junos")) return ("Juniper", null, os, "Network");
+        if (d.Contains("fortigate") || d.Contains("fortios")) return ("Fortinet", null, os, "Network");
+        if (d.Contains("procurve") || d.Contains("aruba")) return ("HPE Aruba", null, os, "Network");
+        if (d.Contains("mikrotik") || d.Contains("routeros")) return ("MikroTik", null, os, "Network");
+        if (d.Contains("synology") || d.Contains("diskstation")) return ("Synology", null, os, "Storage");
+        if (d.Contains("qnap")) return ("QNAP", null, os, "Storage");
+        if (d.Contains("printer") || d.Contains("laserjet") || d.Contains("imprimante")) return (null, null, os, "Other");
+        if (d.Contains("windows")) return ("Microsoft", null, os, "Server");
+        if (d.Contains("linux")) return (null, null, os, "Server");
+        return (null, null, os, "Network");
     }
 }

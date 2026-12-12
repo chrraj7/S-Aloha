@@ -24,7 +24,7 @@ describe('NAV-01 : espaces du rail selon le rôle et les fonctionnalités', () =
   it('l’Assistance n’apparaît qu’avec une fonctionnalité activée, et ne montre que ses sections', () => {
     expect(space(navTree('User', new Set(['mcp-server'])), 'assistance').blocks.map((b) => b.label)).toEqual(['Serveur MCP'])
     const admin = space(navTree('Admin', ALL), 'assistance')
-    expect(admin.blocks.map((b) => b.label)).toEqual(['Tri assisté des tickets', 'CMDB assistée', 'Serveur MCP'])
+    expect(admin.blocks.map((b) => b.label)).toEqual(['Assisted ticket triage', 'Assisted CMDB', 'Serveur MCP'])
     // Un User ne voit que ce qui le concerne : déclarer un incident, ses jetons.
     const user = space(navTree('User', ALL), 'assistance')
     expect(user.blocks.flatMap((b) => b.entries.map((e) => e.label))).toEqual(['Déclarer un incident', 'Mes jetons d’accès'])
@@ -54,8 +54,8 @@ describe('NAV-02 : une seule entrée active, d’après l’adresse ouverte', ()
   const tree = navTree('Admin', ALL)
 
   it('le registre filtré a sa sous-entrée ; un autre filtre et une fiche restent au registre', () => {
-    expect(active(tree, 'practices', '/problems?status=Erreur+connue')).toEqual(['Problèmes', 'Erreurs connues'])
-    expect(active(tree, 'practices', '/problems?status=Nouveau')).toEqual(['Problèmes', 'Registre des problèmes'])
+    expect(active(tree, 'practices', '/problems?status=Known+error')).toEqual(['Problèmes', 'Erreurs connues'])
+    expect(active(tree, 'practices', '/problems?status=New')).toEqual(['Problèmes', 'Registre des problèmes'])
     expect(active(tree, 'practices', '/problems/12')).toEqual(['Problèmes', 'Registre des problèmes'])
     expect(active(tree, 'practices', '/actions')).toEqual(['Problèmes', 'Actions correctives'])
   })
@@ -68,11 +68,11 @@ describe('NAV-02 : une seule entrée active, d’après l’adresse ouverte', ()
 
   it('les vues prédéfinies des projets ont leur sous-entrée ; un autre statut reste au registre (lot 9)', () => {
     const pages = space(tree, 'projects').blocks[0].entries[0].pages.map((p) => p.label)
-    expect(pages).toEqual(['Registre des projets', 'Mes projets', 'En cadrage', 'En cours', 'Portefeuille'])
+    expect(pages).toEqual(['Registre des projets', 'Mes projets', 'En cadrage', 'In progress', 'Portefeuille'])
     expect(active(tree, 'projects', '/projects?mine=1')).toEqual(['Projets', 'Mes projets'])
-    expect(active(tree, 'projects', '/projects?status=Cadrage')).toEqual(['Projets', 'En cadrage'])
-    expect(active(tree, 'projects', '/projects?status=En+cours')).toEqual(['Projets', 'En cours'])
-    expect(active(tree, 'projects', '/projects?status=Suspendu')).toEqual(['Projets', 'Registre des projets'])
+    expect(active(tree, 'projects', '/projects?status=Scoping')).toEqual(['Projets', 'En cadrage'])
+    expect(active(tree, 'projects', '/projects?status=In+progress')).toEqual(['Projets', 'In progress'])
+    expect(active(tree, 'projects', '/projects?status=Suspended')).toEqual(['Projets', 'Registre des projets'])
   })
 
   it('le préfixe le plus long l’emporte : une fiche d’actif reste sous le sas', () => {
@@ -117,7 +117,7 @@ describe('NAV-03, NAV-05 : palette et créations', () => {
     expect(list.find((d) => d.href === '/admin/health').path).toBe('Réglages › Administration')
     expect(list.find((d) => d.href === '/settings/naming').path).toBe('Réglages › Paramétrage')
     // Les raccourcis propres à l'Assistance restent trouvables.
-    expect(list.find((d) => d.href === '/incidents?nouveau=1').path).toBe('Assistance › Tri assisté des tickets')
+    expect(list.find((d) => d.href === '/incidents?nouveau=1').path).toBe('Assistance › Assisted ticket triage')
   })
 
   it('les créations réservées suivent le rôle de gestionnaire', () => {
@@ -135,15 +135,15 @@ describe('NAV-03, NAV-05 : palette et créations', () => {
 
 describe('F15, étape 3b (constat 15) : vues prédéfinies du registre des incidents', () => {
   const tree = navTree('User', new Set())
-  it('le panneau propose mes incidents, non pris en charge, SLA en risque et majeurs', () => {
+  it('le panneau propose mes incidents, non pris en charge, SLA at risk et majeurs', () => {
     const incidents = space(tree, 'practices').blocks.flatMap((b) => b.entries).find((e) => e.label === 'Incidents')
     expect(incidents.pages.map((p) => [p.label, p.href])).toEqual(expect.arrayContaining([
-      ['Mes incidents', '/incidents?mine=1'], ['Non pris en charge', '/incidents?status=Nouveau'],
-      ['SLA en risque', '/incidents?sla=risque'], ['Majeurs', '/incidents?major=1'],
+      ['Mes incidents', '/incidents?mine=1'], ['Non pris en charge', '/incidents?status=New'],
+      ['SLA at risk', '/incidents?sla=risque'], ['Majeurs', '/incidents?major=1'],
     ]))
   })
   it('chaque vue est l’entrée active de son adresse ; une fiche revient au registre', () => {
-    expect(active(tree, 'practices', '/incidents?sla=risque')).toEqual(['Incidents', 'SLA en risque'])
+    expect(active(tree, 'practices', '/incidents?sla=risque')).toEqual(['Incidents', 'SLA at risk'])
     expect(active(tree, 'practices', '/incidents?major=1')).toEqual(['Incidents', 'Majeurs'])
     expect(active(tree, 'practices', '/incidents/5')).toEqual(['Incidents', 'Registre des incidents'])
   })

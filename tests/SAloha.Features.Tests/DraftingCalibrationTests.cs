@@ -39,9 +39,9 @@ public class DraftingCalibrationTests(ITestOutputHelper output)
     private static DateTime Utc(string s) => DateTime.Parse(s, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal);
 
     private static DraftIncident Incident(JsonElement i, bool major = false, int? parent = null) => new(i.GetProperty("id").GetInt32(), 7, S(i, "reference"),
-        S(i, "titre"), i.TryGetProperty("description", out var d) ? d.GetString() : null, "Résolu", i.TryGetProperty("impact", out var imp) ? imp.GetString() : "Moyen",
+        S(i, "titre"), i.TryGetProperty("description", out var d) ? d.GetString() : null, "Resolved", i.TryGetProperty("impact", out var imp) ? imp.GetString() : "Medium",
         i.TryGetProperty("categorie", out var c) ? c.GetString() : null, S(i, "service"), major, i.TryGetProperty("resolution", out var r) ? r.GetString() : null,
-        "Correctif appliqué", parent, null, null, null, null, null, null, new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc));
+        "Fix applied", parent, null, null, null, null, null, null, new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc));
 
     private static List<DraftComment> Comments(JsonElement i) => i.TryGetProperty("commentaires", out var list)
         ? list.EnumerateArray().Select((c, n) => new DraftComment(n + 1, S(c, "visibilite"), S(c, "texte"), null, null,
@@ -62,7 +62,7 @@ public class DraftingCalibrationTests(ITestOutputHelper output)
     private static DraftProblem Problem(JsonElement m)
     {
         var p = m.GetProperty("probleme");
-        return new DraftProblem(p.GetProperty("id").GetInt32(), 7, S(p, "reference"), S(p, "titre"), "", "À faire");
+        return new DraftProblem(p.GetProperty("id").GetInt32(), 7, S(p, "reference"), S(p, "titre"), "", "To do");
     }
 
     private static IEnumerable<string> Facts(JsonElement e) => e.GetProperty("faits").EnumerateArray().Select(f => f.GetString()!);
@@ -161,7 +161,7 @@ public class DraftingCalibrationTests(ITestOutputHelper output)
             api.Requests[id] = new()
             {
                 ["id"] = id, ["task"] = task, ["targetType"] = type, ["targetId"] = target, ["perimeterId"] = 7, ["perimeterName"] = "Siège",
-                ["status"] = "Demandée", ["requestedAt"] = DateTime.UtcNow, ["timeZone"] = S(data, "fuseau"),
+                ["status"] = "Requested", ["requestedAt"] = DateTime.UtcNow, ["timeZone"] = S(data, "fuseau"),
                 ["limits"] = new { comments = 20, commentChars = 1000, commentsChars = 8000 },
             };
             api.Events.Enqueue(new { id = (long)id, type = "drafting.requested", entityType = "drafting-request", entityId = id, perimeterId = 7, at = DateTime.UtcNow });
@@ -179,7 +179,7 @@ public class DraftingCalibrationTests(ITestOutputHelper output)
             var problem = Problem(m);
             api.Records[$"problem/{problem.Id}"] = new
             {
-                problem, links = new[] { new { type = "incident", id = major.Incident.Id, reference = major.Incident.Reference, title = major.Incident.Title, status = "Résolu" } },
+                problem, links = new[] { new { type = "incident", id = major.Incident.Id, reference = major.Incident.Reference, title = major.Incident.Title, status = "Resolved" } },
             };
             api.Records[$"incident/{major.Incident.Id}"] = Read(major.Incident, major.Children.Select(c => c.Id));
             api.Histories[$"incident/{major.Incident.Id}"] = major.History;
@@ -202,7 +202,7 @@ public class DraftingCalibrationTests(ITestOutputHelper output)
         });
         container.CreateClient();
         JsonElement? Final(int request) => api.Reports.Where(r => r.Id == request).Select(r => (JsonElement?)r.Report)
-            .LastOrDefault(r => r!.Value.GetProperty("status").GetString() is "Terminée" or "En échec");
+            .LastOrDefault(r => r!.Value.GetProperty("status").GetString() is "Done" or "Failed");
         while (clock.Elapsed < TimeSpan.FromHours(3) && expected.Keys.Any(k => Final(k) is null)) await Task.Delay(1000);
         clock.Stop();
 

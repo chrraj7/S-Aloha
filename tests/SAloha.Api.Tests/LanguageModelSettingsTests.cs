@@ -44,7 +44,7 @@ public class LanguageModelSettingsTests(ApiFixture api) : IAsyncLifetime
         return JsonDocument.Parse(await res.Content.ReadAsStringAsync()).RootElement.GetProperty("message").GetString()!;
     }
 
-    private static object Dto(string url, string location = "Dans le SI", string? key = null, bool enabled = true, bool confirm = false,
+    private static object Dto(string url, string location = "On-premises", string? key = null, bool enabled = true, bool confirm = false,
         int timeout = 120) => new
         {
             enabled, location, url, model = "qwen2.5:7b", key, timeoutSeconds = timeout, maxResponseKb = 64, confirmHosted = confirm,
@@ -55,7 +55,7 @@ public class LanguageModelSettingsTests(ApiFixture api) : IAsyncLifetime
     {
         var admin = api.Client();
         var empty = await Json(await admin.GetAsync(Path));
-        Assert.Equal((false, "Dans le SI", 120, false), (empty.GetProperty("enabled").GetBoolean(), empty.GetProperty("location").GetString(),
+        Assert.Equal((false, "On-premises", 120, false), (empty.GetProperty("enabled").GetBoolean(), empty.GetProperty("location").GetString(),
             empty.GetProperty("timeoutSeconds").GetInt32(), empty.GetProperty("hasKey").GetBoolean()));
 
         long last;
@@ -87,17 +87,17 @@ public class LanguageModelSettingsTests(ApiFixture api) : IAsyncLifetime
         // Adresse publique déclarée « dans le SI » : refusée.
         Assert.Contains("se résout hors du SI", await Refused(await admin.PutAsJsonAsync(Path, Dto("https://8.8.8.8/v1"))));
         // Hébergé sans confirmation : refusé ; confirmé : accepté, et la page le dit en permanence.
-        Assert.Contains("quittent le SI", await Refused(await admin.PutAsJsonAsync(Path, Dto("https://8.8.8.8/v1", "Hébergé hors du SI"))));
-        var hosted = await Json(await admin.PutAsJsonAsync(Path, Dto("https://8.8.8.8/v1", "Hébergé hors du SI", confirm: true)));
+        Assert.Contains("quittent le SI", await Refused(await admin.PutAsJsonAsync(Path, Dto("https://8.8.8.8/v1", "Hosted outside"))));
+        var hosted = await Json(await admin.PutAsJsonAsync(Path, Dto("https://8.8.8.8/v1", "Hosted outside", confirm: true)));
         Assert.True(hosted.GetProperty("dataLeavesSi").GetBoolean());
         Assert.NotEqual(JsonValueKind.Null, hosted.GetProperty("hostedConfirmedAt").ValueKind);
         // Adresse de bouclage, privée ou locale au lien : dans le SI.
         foreach (var url in new[] { "http://127.0.0.1:11434/v1", "http://localhost:11434/v1", "http://172.20.0.9/v1", "http://[fd00::1]/v1" })
-            Assert.Equal("Dans le SI", (await Json(await admin.PutAsJsonAsync(Path, Dto(url)))).GetProperty("location").GetString());
+            Assert.Equal("On-premises", (await Json(await admin.PutAsJsonAsync(Path, Dto(url)))).GetProperty("location").GetString());
         // Chaque changement d'emplacement est tracé (OPT-07).
         await using var db = api.Database();
-        Assert.Contains(await db.AuditEntries.AsNoTracking().Where(a => a.Reference == "Modèle de langage" && a.Field == "location").ToListAsync(),
-            a => a.OldValue == "Hébergé hors du SI" && a.NewValue == "Dans le SI");
+        Assert.Contains(await db.AuditEntries.AsNoTracking().Where(a => a.Reference == "Language model" && a.Field == "location").ToListAsync(),
+            a => a.OldValue == "Hosted outside" && a.NewValue == "On-premises");
     }
 
     [Fact]

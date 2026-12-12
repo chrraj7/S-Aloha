@@ -17,7 +17,7 @@ vi.mock('../api', () => ({
     attachments: {
       list: () => Promise.resolve({ enabled: true, maxFileMb: 1, extensions: ['.pdf'], items: [
         { id: 2, fileName: 'capture.pdf', contentType: 'application/pdf', size: 10, createdBy: 'autre',
-          createdByDisplayName: 'Autre', createdAt: '2026-10-23T09:00:00Z' }] }),
+          createdByDisplayName: 'Other', createdAt: '2026-10-23T09:00:00Z' }] }),
       contentUrl: id => `/api/attachments/${id}/content`
     }
   }
@@ -40,15 +40,15 @@ describe('Décisions de gestionnaire d\'une fiche (PER-06)', () => {
     ['Manager AD, User du Siège', USER_SIEGE, false],
   ])('%s', async (_, who, manager) => {
     as(who)
-    render(<Lifecycle article={{ id: 3, status: 'Publié', reviewDate: '2027-01-01', ...owner }} onSaved={() => {}} />)
+    render(<Lifecycle article={{ id: 3, status: 'Published', reviewDate: '2027-01-01', ...owner }} onSaved={() => {}} />)
     expect(!!screen.queryByText("Confirmer l'article")).toBe(manager)
     cleanup()
     // KB-21 : la soumission est montrée à qui n'est pas gestionnaire du périmètre.
-    render(<Lifecycle article={{ id: 4, status: 'Brouillon', ...owner }} onSaved={() => {}} />)
+    render(<Lifecycle article={{ id: 4, status: 'Draft', ...owner }} onSaved={() => {}} />)
     expect(!!screen.queryByText('Soumettre à publication')).toBe(!manager)
     cleanup()
 
-    render(<MemoryRouter><FollowUp improvement={{ id: 5, status: 'Réalisée', followUpDate: '2026-01-01', ...owner }}
+    render(<MemoryRouter><FollowUp improvement={{ id: 5, status: 'Completed', followUpDate: '2026-01-01', ...owner }}
       onDone={() => {}} /></MemoryRouter>)
     expect(!!screen.queryByText('Le résultat tient')).toBe(manager)
     cleanup()
@@ -63,14 +63,14 @@ describe('Décisions de gestionnaire d\'une fiche (PER-06)', () => {
     cleanup()
 
     // PRJ-04 : chef de projet ou gestionnaire du périmètre du projet (#268).
-    render(<BusinessCase project={{ id: 8, status: 'En cours', components: 'business-case', ...owner }} onChanged={() => {}} />)
+    render(<BusinessCase project={{ id: 8, status: 'In progress', components: 'business-case', ...owner }} onChanged={() => {}} />)
     expect(!!screen.queryByText('Enregistrer')).toBe(manager)
     expect(!!screen.queryByText(/Lecture seule/)).toBe(!manager)
   })
 
   it('PRJ-04 : le chef de projet garde la main sans être gestionnaire', () => {
     as({ role: 'User', perimeters: [{ id: SIEGE, name: 'Siège', role: 'User' }] })
-    render(<BusinessCase project={{ id: 8, status: 'En cours', components: 'business-case', perimeterId: SIEGE,
+    render(<BusinessCase project={{ id: 8, status: 'In progress', components: 'business-case', perimeterId: SIEGE,
       ownerType: 'User', ownerId: 'Lova' }} onChanged={() => {}} />)
     expect(screen.getByText('Enregistrer')).toBeTruthy()
   })

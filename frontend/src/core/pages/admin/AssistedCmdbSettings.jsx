@@ -41,7 +41,7 @@ export default function AssistedCmdbSettings() {
     .catch(e => setMsg({ ok: false, text: e.message }))
   const shown = metrics?.windows?.find(w => w.days === days)
   return (
-    <section className="feature-tuning" aria-label="CMDB assistée : réglages et mesure">
+    <section className="feature-tuning" aria-label="Assisted CMDB : réglages et mesure">
       <h3 className="card-title">Réglages</h3>
       <Notice msg={msg} />
       <fieldset className="field"><legend>Tâches proposées aux gestionnaires</legend>
@@ -71,7 +71,7 @@ export default function AssistedCmdbSettings() {
             onClick={() => setDays(d)}>{d} jours</button>)}
         </div>
         <DataTable compact rows={shown.tasks} rowKey={t => t.task} columns={[
-          { h: 'Tâche', v: t => {
+          { h: 'Task', v: t => {
             const offered = t.task === 'staging' ? settings.stagingHelp : settings.tasks.includes(t.task)
             return <>{t.label}{t.decided > 0 && t.rejectedShare >= 50 && offered && <div className="small" role="note">Surtout rejetée : envisager de retirer cette tâche.</div>}</>
           } },
@@ -80,7 +80,7 @@ export default function AssistedCmdbSettings() {
           { h: 'Corrigées', v: t => `${t.correctedShare} %` },
           { h: 'Rejetées', v: t => `${t.rejectedShare} %` },
           { h: 'Expirées', v: t => `${t.expiredShare} %` },
-          { h: 'En attente', v: t => t.pending },
+          { h: 'On hold', v: t => t.pending },
           { h: 'Réponses non conformes', v: t => <>{t.responses === 0 ? '—' : `${t.nonConformingShare} % (${t.nonConforming}/${t.responses})`}
             {t.failedCalls > 0 && <div className="small muted">{t.failedCalls} appel(s) en échec</div>}</> },
           { h: 'Appel moyen', v: t => t.calls === 0 ? null : `${numberFr(t.averageCallMs / 1000, 1)} s` },

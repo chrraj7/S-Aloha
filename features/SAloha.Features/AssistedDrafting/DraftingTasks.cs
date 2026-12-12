@@ -17,7 +17,7 @@ public static partial class DraftingTasks
 {
     public const string Article = "article", Review = "review";
     public const string PromptVersion = "1";
-    public static readonly string[] ArticleTypes = ["Solution", "Procédure", "Erreur connue", "FAQ"];
+    public static readonly string[] ArticleTypes = ["Solution", "Procedure", "Known error", "FAQ"];
     /// <summary>RED-01 : les quatre parties de la revue, intertitres imposés.</summary>
     public static readonly string[] ReviewParts = ["### Symptômes et impact", "### Chronologie", "### Rétablissement", "### Pistes pour l'analyse"];
 
@@ -46,7 +46,7 @@ public static partial class DraftingTasks
 
     public const string ArticleInstructions =
         "Tâche : à partir d'un incident résolu, prépare le brouillon d'un article de connaissance réutilisable par d'autres techniciens. "
-        + "Choisis le type (Solution, Procédure, Erreur connue, FAQ). Titre court qui décrit le symptôme ; résumé d'une ou deux phrases ; "
+        + "Choisis le type (Solution, Procedure, Known error, FAQ). Titre court qui décrit le symptôme ; résumé d'une ou deux phrases ; "
         + "contenu en Markdown : symptômes, cause si les données la donnent, résolution en étapes numérotées. Ne nomme personne et ne cite "
         + "aucun compte ni courriel : écris « l'utilisateur » ou « le technicien ». Mots-clés : 10 au plus. " + Common;
 

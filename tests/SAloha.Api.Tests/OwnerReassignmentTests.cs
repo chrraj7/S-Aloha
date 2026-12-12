@@ -58,22 +58,22 @@ public class OwnerReassignmentTests(ApiFixture api)
     {
         object Body(string? status, string ownerType, string? ownerId) => new
         {
-            title = "CHG réaffectation", changeType = "Normal", risk = "Moyen", status, ownerType, ownerId, ownerDisplayName = ownerId,
+            title = "CHG réaffectation", changeType = "Normal", risk = "Medium", status, ownerType, ownerId, ownerDisplayName = ownerId,
             plannedStart = Slot, plannedEnd = Slot.AddHours(2), implementationPlan = "Appliquer", backoutPlan = "Restaurer",
-            actualStart = status == "Mis en œuvre" ? Slot : (DateTime?)null
+            actualStart = status == "Implemented" ? Slot : (DateTime?)null
         };
         var requester = api.Client("Manager", "demandeur.chg269");
         var c = await Json(await requester.PostAsJsonAsync("/api/changes", Body(null, "User", "resp.chg269")));
         var url = $"/api/changes/{Id(c)}";
         await ChangeTestData.LinkCiAsync(requester, Id(c));
-        await Json(await requester.PutAsJsonAsync(url, Body("Évalué", "User", "resp.chg269")));
+        await Json(await requester.PutAsJsonAsync(url, Body("Assessed", "User", "resp.chg269")));
         // Avant l'autorisation, le responsable se modifie librement.
-        await Json(await api.Client("User", "tiers.chg269").PutAsJsonAsync(url, Body("Évalué", "User", "tiers.chg269")));
-        await Json(await api.Client("User", "tiers.chg269").PutAsJsonAsync(url, Body("Évalué", "User", "resp.chg269")));
-        await Json(await api.Client("Manager", "autorite.chg269").PutAsJsonAsync(url, Body("Autorisé", "User", "resp.chg269")));
-        await Json(await requester.PutAsJsonAsync(url, Body("Planifié", "User", "resp.chg269")));
+        await Json(await api.Client("User", "tiers.chg269").PutAsJsonAsync(url, Body("Assessed", "User", "tiers.chg269")));
+        await Json(await api.Client("User", "tiers.chg269").PutAsJsonAsync(url, Body("Assessed", "User", "resp.chg269")));
+        await Json(await api.Client("Manager", "autorite.chg269").PutAsJsonAsync(url, Body("Authorised", "User", "resp.chg269")));
+        await Json(await requester.PutAsJsonAsync(url, Body("Scheduled", "User", "resp.chg269")));
 
-        await Reassignment(url, Body, "Planifié", "Mis en œuvre", "resp.chg269", "tiers.chg269", "le réaffecte");
+        await Reassignment(url, Body, "Scheduled", "Implemented", "resp.chg269", "tiers.chg269", "le réaffecte");
     }
 
     [Fact]
@@ -84,14 +84,14 @@ public class OwnerReassignmentTests(ApiFixture api)
             title = "Accès à l'outil de paie", requestedItem = "Accès applicatif", status, ownerType, ownerId, ownerDisplayName = ownerId
         };
         var manager = api.Client("Manager", "req269.manager");
-        var r = await Json(await api.Client("User", "req269.demandeur").PostAsJsonAsync("/api/requests", Body("Soumise", "User", "tech.req269")));
+        var r = await Json(await api.Client("User", "req269.demandeur").PostAsJsonAsync("/api/requests", Body("Submitted", "User", "tech.req269")));
         var url = $"/api/requests/{Id(r)}";
-        await Json(await manager.PutAsJsonAsync(url, Body("Approuvée", "User", "tech.req269")));
+        await Json(await manager.PutAsJsonAsync(url, Body("Approved", "User", "tech.req269")));
         // Avant le traitement, le responsable se modifie librement.
-        await Json(await api.Client("User", "tiers.req269").PutAsJsonAsync(url, Body("Approuvée", "User", "tiers.req269")));
-        await Json(await api.Client("User", "tiers.req269").PutAsJsonAsync(url, Body("En cours", "User", "tech.req269")));
+        await Json(await api.Client("User", "tiers.req269").PutAsJsonAsync(url, Body("Approved", "User", "tiers.req269")));
+        await Json(await api.Client("User", "tiers.req269").PutAsJsonAsync(url, Body("In progress", "User", "tech.req269")));
 
-        await Reassignment(url, Body, "En cours", "Satisfaite", "tech.req269", "tiers.req269", "la réaffecte");
+        await Reassignment(url, Body, "In progress", "Fulfilled", "tech.req269", "tiers.req269", "la réaffecte");
     }
 
     [Fact]
@@ -99,38 +99,38 @@ public class OwnerReassignmentTests(ApiFixture api)
     {
         object Body(string? status, string ownerType, string? ownerId) => new
         {
-            title = "Supervision des sauvegardes", step = 2, priority = "Moyenne", status, benefit = "b", baseline = "5 j", target = "2 j",
+            title = "Supervision des sauvegardes", step = 2, priority = "Medium", status, benefit = "b", baseline = "5 j", target = "2 j",
             value = 2, effort = 2, ownerType, ownerId, ownerDisplayName = ownerId
         };
         var manager = api.Client("Manager", "csi269.manager");
-        var a = await Json(await manager.PostAsJsonAsync("/api/improvements", Body("Proposée", "User", "porteur.csi269")));
+        var a = await Json(await manager.PostAsJsonAsync("/api/improvements", Body("Proposed", "User", "porteur.csi269")));
         var url = $"/api/improvements/{Id(a)}";
         // Proposée : le porteur se modifie librement.
-        await Json(await api.Client("User", "tiers.csi269").PutAsJsonAsync(url, Body("Proposée", "User", "tiers.csi269")));
-        await Json(await manager.PutAsJsonAsync(url, Body("Validée", "User", "porteur.csi269")));
+        await Json(await api.Client("User", "tiers.csi269").PutAsJsonAsync(url, Body("Proposed", "User", "tiers.csi269")));
+        await Json(await manager.PutAsJsonAsync(url, Body("Validated", "User", "porteur.csi269")));
 
-        await Reassignment(url, Body, "Validée", "En cours", "porteur.csi269", "tiers.csi269", "en change le porteur");
+        await Reassignment(url, Body, "Validated", "In progress", "porteur.csi269", "tiers.csi269", "en change le porteur");
 
         // Membre du groupe porteur : il réaffecte.
-        var g = await Json(await manager.PostAsJsonAsync("/api/improvements", Body("Proposée", "Group", "GRP-CSI269")));
+        var g = await Json(await manager.PostAsJsonAsync("/api/improvements", Body("Proposed", "Group", "GRP-CSI269")));
         var gurl = $"/api/improvements/{Id(g)}";
-        await Json(await manager.PutAsJsonAsync(gurl, Body("Validée", "Group", "GRP-CSI269")));
-        Assert.Contains("en change le porteur", await Refused(await api.Client("User", "tiers.csi269").PutAsJsonAsync(gurl, Body("Validée", "User", "tiers.csi269"))));
-        await Json(await api.Client("User", "membre.csi269", "GRP-CSI269").PutAsJsonAsync(gurl, Body("Validée", "User", "tiers.csi269")));
+        await Json(await manager.PutAsJsonAsync(gurl, Body("Validated", "Group", "GRP-CSI269")));
+        Assert.Contains("en change le porteur", await Refused(await api.Client("User", "tiers.csi269").PutAsJsonAsync(gurl, Body("Validated", "User", "tiers.csi269"))));
+        await Json(await api.Client("User", "membre.csi269", "GRP-CSI269").PutAsJsonAsync(gurl, Body("Validated", "User", "tiers.csi269")));
 
         // Sans porteur : un User ne se désigne pas (ni seul, ni en engageant d'un même envoi), il
         // modifie encore le reste de la fiche ; un gestionnaire fait la première désignation.
-        var free = await Json(await manager.PostAsJsonAsync("/api/improvements", Body("Proposée", "User", null)));
+        var free = await Json(await manager.PostAsJsonAsync("/api/improvements", Body("Proposed", "User", null)));
         var furl = $"/api/improvements/{Id(free)}";
-        await Json(await manager.PutAsJsonAsync(furl, Body("Validée", "User", null)));
+        await Json(await manager.PutAsJsonAsync(furl, Body("Validated", "User", null)));
         var third = api.Client("User", "tiers.csi269");
-        Assert.Contains("un gestionnaire le désigne", await Refused(await third.PutAsJsonAsync(furl, Body("Validée", "User", "tiers.csi269"))));
-        Assert.Contains("Seul le porteur", await Refused(await third.PutAsJsonAsync(furl, Body("En cours", "User", "tiers.csi269"))));
-        Assert.Contains("un gestionnaire le désigne", await Refused(await third.PutAsJsonAsync(furl, Body("Validée", "Group", "GRP-TIERS"))));
-        await Json(await third.PutAsJsonAsync(furl, Body("Validée", "User", null)));
+        Assert.Contains("un gestionnaire le désigne", await Refused(await third.PutAsJsonAsync(furl, Body("Validated", "User", "tiers.csi269"))));
+        Assert.Contains("Seul le porteur", await Refused(await third.PutAsJsonAsync(furl, Body("In progress", "User", "tiers.csi269"))));
+        Assert.Contains("un gestionnaire le désigne", await Refused(await third.PutAsJsonAsync(furl, Body("Validated", "Group", "GRP-TIERS"))));
+        await Json(await third.PutAsJsonAsync(furl, Body("Validated", "User", null)));
         Assert.Equal(JsonValueKind.Null, (await Json(await third.GetAsync(furl))).GetProperty("ownerId").ValueKind);
-        Assert.Equal("tiers.csi269", Str(await Json(await manager.PutAsJsonAsync(furl, Body("Validée", "User", "tiers.csi269"))), "ownerId"));
-        Assert.Equal("En cours", Str(await Json(await third.PutAsJsonAsync(furl, Body("En cours", "User", "tiers.csi269"))), "status"));
+        Assert.Equal("tiers.csi269", Str(await Json(await manager.PutAsJsonAsync(furl, Body("Validated", "User", "tiers.csi269"))), "ownerId"));
+        Assert.Equal("In progress", Str(await Json(await third.PutAsJsonAsync(furl, Body("In progress", "User", "tiers.csi269"))), "status"));
     }
 
     [Fact]
@@ -138,26 +138,26 @@ public class OwnerReassignmentTests(ApiFixture api)
     {
         object Body(string? status, string? ownerId) => new
         {
-            title = "CHG sans responsable", changeType = "Normal", risk = "Moyen", status,
+            title = "CHG sans responsable", changeType = "Normal", risk = "Medium", status,
             ownerType = ownerId is null ? null : "User", ownerId, ownerDisplayName = ownerId,
             plannedStart = Slot, plannedEnd = Slot.AddHours(2), implementationPlan = "Appliquer", backoutPlan = "Restaurer",
-            actualStart = status == "Mis en œuvre" ? Slot : (DateTime?)null
+            actualStart = status == "Implemented" ? Slot : (DateTime?)null
         };
         var requester = api.Client("Manager", "demandeur.chg269s");
         var c = await Json(await requester.PostAsJsonAsync("/api/changes", Body(null, null)));
         var url = $"/api/changes/{Id(c)}";
         await ChangeTestData.LinkCiAsync(requester, Id(c));
-        await Json(await requester.PutAsJsonAsync(url, Body("Évalué", null)));
-        await Json(await api.Client("Manager", "autorite.chg269s").PutAsJsonAsync(url, Body("Autorisé", null)));
-        await Json(await requester.PutAsJsonAsync(url, Body("Planifié", null)));
+        await Json(await requester.PutAsJsonAsync(url, Body("Assessed", null)));
+        await Json(await api.Client("Manager", "autorite.chg269s").PutAsJsonAsync(url, Body("Authorised", null)));
+        await Json(await requester.PutAsJsonAsync(url, Body("Scheduled", null)));
 
         // Le détour sur un changement sans titulaire : se désigner, puis mettre en œuvre.
         var third = api.Client("User", "tiers.chg269s");
-        Assert.Contains("un gestionnaire le désigne", await Refused(await third.PutAsJsonAsync(url, Body("Planifié", "tiers.chg269s"))));
+        Assert.Contains("un gestionnaire le désigne", await Refused(await third.PutAsJsonAsync(url, Body("Scheduled", "tiers.chg269s"))));
         var kept = await Json(await third.GetAsync(url));
-        Assert.Equal(("Planifié", JsonValueKind.Null), (Str(kept, "status"), kept.GetProperty("ownerId").ValueKind));
+        Assert.Equal(("Scheduled", JsonValueKind.Null), (Str(kept, "status"), kept.GetProperty("ownerId").ValueKind));
         // Un gestionnaire le confie ; le responsable désigné met alors en œuvre.
-        await Json(await requester.PutAsJsonAsync(url, Body("Planifié", "tiers.chg269s")));
-        Assert.Equal("Mis en œuvre", Str(await Json(await third.PutAsJsonAsync(url, Body("Mis en œuvre", "tiers.chg269s"))), "status"));
+        await Json(await requester.PutAsJsonAsync(url, Body("Scheduled", "tiers.chg269s")));
+        Assert.Equal("Implemented", Str(await Json(await third.PutAsJsonAsync(url, Body("Implemented", "tiers.chg269s"))), "status"));
     }
 }

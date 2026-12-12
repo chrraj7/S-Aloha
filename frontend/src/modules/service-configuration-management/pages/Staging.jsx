@@ -14,11 +14,11 @@ import EmptyState from '../../../core/components/EmptyState'
 /** Vues du sas : chaque tuile filtre la liste ; « À traiter » réunit ce qui attend une décision. */
 const VIEWS = [
   { id: 'open', label: 'À traiter', count: s => s.toReconcile + s.conflicts, tone: 'blue', hint: 'À rapprocher ou en conflit' },
-  { id: 'conflict', label: 'En conflit', count: s => s.conflicts, tone: 'red', hint: 'Critères contradictoires', status: 'En conflit' },
+  { id: 'conflict', label: 'In conflict', count: s => s.conflicts, tone: 'red', hint: 'Critères contradictoires', status: 'In conflict' },
   { id: 'unknown', label: 'Actifs inconnus', count: s => s.unknown, tone: 'amber', hint: 'Ni dans l’annuaire ni en CMDB (Shadow IT)' },
-  { id: 'reconciled', label: 'Rapprochés', count: s => s.reconciled, tone: 'emerald', hint: 'Reliés à un CI', status: 'Rapproché' },
-  { id: 'ignored', label: 'Ignorés', count: s => s.ignored, tone: 'neutral', hint: 'Exclus de la CMDB', status: 'Ignoré' },
-  { id: 'relations', label: 'Relations proposées', count: s => s.relations ?? 0, tone: 'violet', hint: 'Héberge, Se connecte à : à valider' },
+  { id: 'reconciled', label: 'Rapprochés', count: s => s.reconciled, tone: 'emerald', hint: 'Reliés à un CI', status: 'Reconciled' },
+  { id: 'ignored', label: 'Ignorés', count: s => s.ignored, tone: 'neutral', hint: 'Exclus de la CMDB', status: 'Ignored' },
+  { id: 'relations', label: 'Relations proposées', count: s => s.relations ?? 0, tone: 'violet', hint: 'Héberge, Connects to : à valider' },
 ]
 
 /** Un côté d'une relation proposée : l'actif du sas et le CI dont il est rapproché. */
@@ -40,7 +40,7 @@ function Side({ asset }) {
 function Relations({ onChanged }) {
   const [rows, setRows] = useState(null)
   const [error, setError] = useState('')
-  const load = () => api.discovery.relations.list({ status: 'Proposée' }).then(setRows).catch(e => setError(e.message))
+  const load = () => api.discovery.relations.list({ status: 'Proposed' }).then(setRows).catch(e => setError(e.message))
   useEffect(() => { load() }, [])
   const act = (fn, r) => fn(r.id).then(() => { setError(''); load(); onChanged() }).catch(e => setError(e.message))
   return (
@@ -60,10 +60,10 @@ function Relations({ onChanged }) {
     </>
   )
 }
-const OPEN = ['À rapprocher', 'En conflit']
+const OPEN = ['To reconcile', 'In conflict']
 const SIZE = 25
 /** Correspondance sûre : rapprochement proposé à 100 %, rien à arbitrer. */
-const safe = a => a.status === 'À rapprocher' && a.confidenceScore === 100 && a.matchedCi
+const safe = a => a.status === 'To reconcile' && a.confidenceScore === 100 && a.matchedCi
 
 /**
  * Sas de staging (CFG-40) : les actifs découverts attendent ici d'être rapprochés d'un CI, créés en CI ou
@@ -176,7 +176,7 @@ export default function Staging() {
             // CMA-08, F15 constat 23 : la proposition de la CMDB assistée, dans la liste.
             { h: 'Rapprochement', cell: 'wide', v: a => <>
               <ScoreMeter score={a.confidenceScore} rule={a.matchRule} />
-              {a.matchedCi && <div className="small">{a.status === 'Rapproché' ? '→ ' : 'proposé : '}<b>{a.matchedCi.reference}</b> {a.matchedCi.title}</div>}
+              {a.matchedCi && <div className="small">{a.status === 'Reconciled' ? '→ ' : 'proposé : '}<b>{a.matchedCi.reference}</b> {a.matchedCi.title}</div>}
               {a.assisted && <div className="small"><span className="c-pill">Assisté</span>{' '}
                 {a.assisted.ci ? <>rapprocher de <b>{a.assisted.ci.reference}</b> {a.assisted.ci.title}</> : <>créer en <b>{a.assisted.ciType}</b></>}</div>}</> },
             { h: 'Vu le', className: 'small', v: a => dateTimeFr(a.lastSeenAt) },

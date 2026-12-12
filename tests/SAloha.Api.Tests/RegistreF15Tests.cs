@@ -29,7 +29,7 @@ public class RegistreF15Tests(ApiFixture api) : IAsyncLifetime
     {
         var e = await Json(await api.Client().PostAsJsonAsync("/api/incidents", new
         {
-            title, description = "Signalé par la supervision", impact = "Moyen", urgency = "Moyenne",
+            title, description = "Signalé par la supervision", impact = "Medium", urgency = "Medium",
         }));
         return e.GetProperty("id").GetInt32();
     }
@@ -80,8 +80,8 @@ public class RegistreF15Tests(ApiFixture api) : IAsyncLifetime
         await using (var db = api.Database())
         {
             // b passe en cours avec la plus haute priorité ; c est clos, priorité la plus basse.
-            await db.Incidents.Where(i => i.Id == b).ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "En cours").SetProperty(i => i.Priority, "P1"));
-            await db.Incidents.Where(i => i.Id == c).ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "Clos").SetProperty(i => i.Priority, "P4"));
+            await db.Incidents.Where(i => i.Id == b).ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "In progress").SetProperty(i => i.Priority, "P1"));
+            await db.Incidents.Where(i => i.Id == c).ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "Closed").SetProperty(i => i.Priority, "P4"));
             await db.Incidents.Where(i => i.Id == a).ExecuteUpdateAsync(u => u.SetProperty(i => i.Priority, "P2"));
         }
         async Task<List<int>> Sorted(string sort) => Ids(await Json(await api.Client().GetAsync($"/api/incidents?q={tag}&page=1&size=10&sort={sort}")));
@@ -106,7 +106,7 @@ public class RegistreF15Tests(ApiFixture api) : IAsyncLifetime
         var tag = Guid.NewGuid().ToString("N")[..8];
         async Task<int> Request(string title) => (await Json(await api.Client().PostAsJsonAsync("/api/requests", new
         {
-            title, description = "Pour le nouvel arrivant", requestedItem = "Poste de travail",
+            title, description = "Pour le nouvel arrivant", requestedItem = "Workstation",
         }))).GetProperty("id").GetInt32();
         var soon = await Request($"Écran {tag}");
         var later = await Request($"Clavier {tag}");
@@ -135,7 +135,7 @@ public class RegistreF15Tests(ApiFixture api) : IAsyncLifetime
             await db.Incidents.Where(i => i.Id == major).ExecuteUpdateAsync(u => u.SetProperty(i => i.IsMajor, true));
             var due = DateTime.UtcNow.AddHours(-1);
             await db.Incidents.Where(i => i.Id == breached)
-                .ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "En cours").SetProperty(i => i.ResolutionDueAt, due));
+                .ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "In progress").SetProperty(i => i.ResolutionDueAt, due));
             await db.Incidents.Where(i => i.Id == calm)
                 .ExecuteUpdateAsync(u => u.SetProperty(i => i.ResolutionDueAt, DateTime.UtcNow.AddDays(10)));
         }

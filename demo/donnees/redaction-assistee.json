@@ -10,7 +10,7 @@
    "categorie": "Matériel",
    "description": "Les travaux partent dans la file et n'en sortent pas ; l'imprimante affiche Prête.",
    "resolution": "Spouleur bloqué sur srv-print-02.corp.local : arrêt du service Spouleur d'impression, purge de la file, redémarrage du service.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -32,10 +32,10 @@
    "reference": "INC-2026-0502",
    "titre": "Outlook ne se connecte plus après la mise à jour",
    "service": "Messagerie",
-   "categorie": "Logiciel",
+   "categorie": "Software",
    "description": "Outlook reste sur « Tentative de connexion » ; le webmail fonctionne.",
    "resolution": "Profil Outlook corrompu après la mise à jour : création d'un nouveau profil, boîte rechargée depuis le serveur.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -57,10 +57,10 @@
    "reference": "INC-2026-0503",
    "titre": "VPN refusé hors des locaux",
    "service": "VPN",
-   "categorie": "Réseau",
+   "categorie": "Network",
    "description": "Le client VPN répond « certificat expiré » à la connexion.",
    "resolution": "Certificat machine expiré : renouvellement du certificat depuis la console d'inscription, puis reconnexion du client VPN.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -82,10 +82,10 @@
    "reference": "INC-2026-0504",
    "titre": "Export de la paie en erreur",
    "service": "Paie",
-   "categorie": "Logiciel",
+   "categorie": "Software",
    "description": "L'export mensuel s'arrête à 37 % avec une erreur d'écriture.",
    "resolution": "Partage de destination plein : purge des exports de plus de 13 mois, export relancé et terminé.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Note",
@@ -107,10 +107,10 @@
    "reference": "INC-2026-0505",
    "titre": "Téléphones du standard muets",
    "service": "Téléphonie",
-   "categorie": "Réseau",
+   "categorie": "Network",
    "description": "Les postes du standard n'ont plus de tonalité.",
    "resolution": "Commutateur PoE de l'accueil en défaut d'alimentation : port réinitialisé, téléphones réenregistrés sur le serveur d'appels.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -128,10 +128,10 @@
    "reference": "INC-2026-0506",
    "titre": "Wi-Fi invité inaccessible en salle de réunion",
    "service": "Wi-Fi",
-   "categorie": "Réseau",
+   "categorie": "Network",
    "description": "Le portail captif ne s'affiche pas sur les ordinateurs des visiteurs.",
    "resolution": "Bail DHCP du réseau invité épuisé : durée des baux ramenée à 4 heures, plage étendue.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Note",
@@ -156,7 +156,7 @@
    "categorie": "Accès",
    "description": "Le dossier partagé Achats répond « accès refusé » depuis ce matin.",
    "resolution": "Groupe d'accès retiré par erreur à la revue des droits : utilisateur réintégré dans le groupe Achats-Lecture, droits vérifiés.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -177,7 +177,7 @@
    "categorie": "Accès",
    "description": "Le compte se verrouille dès la saisie du mot de passe.",
    "resolution": "Ancien mot de passe enregistré sur le téléphone : identifiants supprimés du téléphone, compte déverrouillé.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Note",
@@ -198,11 +198,11 @@
    "id": 509,
    "reference": "INC-2026-0509",
    "titre": "Écran noir au démarrage",
-   "service": "Poste de travail",
+   "service": "Workstation",
    "categorie": "Matériel",
    "description": "Le poste démarre mais l'écran reste noir.",
    "resolution": "Câble DisplayPort défectueux : câble remplacé, écran testé sur deux sources.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -220,10 +220,10 @@
    "reference": "INC-2026-0510",
    "titre": "Intranet très lent",
    "service": "Intranet",
-   "categorie": "Logiciel",
+   "categorie": "Software",
    "description": "Les pages de l'intranet mettent plus de 30 secondes à s'afficher.",
    "resolution": "Cache du serveur web saturé : cache vidé, taille maximale du cache portée à 4 Go.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Note",
@@ -245,10 +245,10 @@
    "reference": "INC-2026-0511",
    "titre": "Commandes clients bloquées à la validation",
    "service": "ERP",
-   "categorie": "Logiciel",
+   "categorie": "Software",
    "description": "Les commandes restent en statut Brouillon après validation.",
    "resolution": "Tâche planifiée de validation arrêtée après la sauvegarde : tâche redémarrée, commandes en attente retraitées.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -270,10 +270,10 @@
    "reference": "INC-2026-0512",
    "titre": "Courriels externes rejetés",
    "service": "Messagerie",
-   "categorie": "Logiciel",
+   "categorie": "Software",
    "description": "Les clients reçoivent un message de rejet en écrivant au service commercial.",
    "resolution": "Enregistrement SPF incomplet après le changement de prestataire : enregistrement corrigé, propagation vérifiée.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Note",
@@ -294,7 +294,7 @@
    "categorie": "Matériel",
    "description": "Le badge n'est plus reconnu par les copieurs pour libérer les impressions.",
    "resolution": "Badge réédité sans mise à jour de l'annuaire d'impression : numéro de badge mis à jour dans l'annuaire.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -311,11 +311,11 @@
    "id": 514,
    "reference": "INC-2026-0514",
    "titre": "Alerte disque sur le serveur de fichiers",
-   "service": "Stockage",
+   "service": "Storage",
    "categorie": "Matériel",
    "description": "Le serveur de fichiers signale un disque en défaut dans la grappe.",
    "resolution": "Disque 3 de la grappe en défaut : disque remplacé à chaud, reconstruction terminée en 6 heures.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Note",
@@ -336,11 +336,11 @@
    "id": 515,
    "reference": "INC-2026-0515",
    "titre": "Coupures réseau répétées au bâtiment B",
-   "service": "Réseau",
-   "categorie": "Réseau",
+   "service": "Network",
+   "categorie": "Network",
    "description": "Le réseau coupe quelques secondes plusieurs fois par heure.",
    "resolution": "Boucle réseau créée par un commutateur de bureau : commutateur retiré, protection contre les boucles activée sur le port.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -365,7 +365,7 @@
    "categorie": "Accès",
    "description": "Le compte du nouvel arrivant n'existe pas le jour de son arrivée.",
    "resolution": "Fiche RH créée sans date d'arrivée : date saisie, compte créé au passage suivant de l'import RH.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -383,10 +383,10 @@
    "reference": "INC-2026-0517",
    "titre": "Pas de son en visioconférence",
    "service": "Visio",
-   "categorie": "Logiciel",
+   "categorie": "Software",
    "description": "Les participants n'entendent pas l'utilisateur.",
    "resolution": "Micro du casque désactivé par le pilote audio : pilote réinstallé, périphérique par défaut corrigé.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -404,10 +404,10 @@
    "reference": "INC-2026-0518",
    "titre": "Factures en double",
    "service": "ERP",
-   "categorie": "Logiciel",
+   "categorie": "Software",
    "description": "Certaines factures fournisseurs apparaissent deux fois.",
    "resolution": "Import relancé deux fois après une coupure : doublons supprimés, contrôle d'unicité activé sur l'import.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Note",
@@ -424,11 +424,11 @@
    "id": 519,
    "reference": "INC-2026-0519",
    "titre": "Disque du poste plein",
-   "service": "Poste de travail",
-   "categorie": "Logiciel",
+   "service": "Workstation",
+   "categorie": "Software",
    "description": "Le poste signale moins de 1 Go d'espace libre.",
    "resolution": "Dossier de cache du navigateur de 40 Go : cache vidé, limite configurée par stratégie.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -446,10 +446,10 @@
    "reference": "INC-2026-0520",
    "titre": "Sauvegarde de nuit en échec",
    "service": "Sauvegarde",
-   "categorie": "Logiciel",
+   "categorie": "Software",
    "description": "Le rapport de sauvegarde signale un échec sur le serveur de bases de données.",
    "resolution": "Agent de sauvegarde arrêté après la mise à jour du serveur : agent redémarré, sauvegarde relancée et réussie.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Note",
@@ -467,10 +467,10 @@
    "reference": "INC-2026-0521",
    "titre": "Wi-Fi interne instable à l'atelier",
    "service": "Wi-Fi",
-   "categorie": "Réseau",
+   "categorie": "Network",
    "description": "Les terminaux de l'atelier perdent le Wi-Fi plusieurs fois par jour.",
    "resolution": "Interférences avec la borne voisine sur le même canal : canal changé, puissance ajustée.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -488,10 +488,10 @@
    "reference": "INC-2026-0522",
    "titre": "Messagerie vocale inaccessible",
    "service": "Téléphonie",
-   "categorie": "Logiciel",
+   "categorie": "Software",
    "description": "Le code de la messagerie vocale est refusé.",
    "resolution": "Code réinitialisé après trois essais erronés : nouveau code temporaire transmis, changement demandé à la première connexion.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Note",
@@ -509,10 +509,10 @@
    "reference": "INC-2026-0523",
    "titre": "Fichiers Excel en lecture seule",
    "service": "Partages",
-   "categorie": "Logiciel",
+   "categorie": "Software",
    "description": "Les classeurs partagés s'ouvrent en lecture seule pour tous.",
    "resolution": "Verrou laissé par une session fermée brutalement : session fermée sur le serveur de fichiers, verrou libéré.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -533,7 +533,7 @@
    "categorie": "Accès",
    "description": "L'intranet redemande les identifiants à chaque page.",
    "resolution": "Horloge du poste décalée de 9 minutes : heure du poste alignée sur le domaine, authentification unique de retour.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Note",
@@ -554,7 +554,7 @@
    "categorie": "Accès",
    "description": "La boîte partagée du service n'apparaît plus dans Outlook.",
    "resolution": "Droit d'accès complet retiré à la migration : droit réattribué, mappage automatique réactivé.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -572,10 +572,10 @@
    "reference": "INC-2026-0526",
    "titre": "Impressions en noir et blanc seulement",
    "service": "Impression",
-   "categorie": "Logiciel",
+   "categorie": "Software",
    "description": "Les documents couleur sortent en noir et blanc.",
    "resolution": "Stratégie d'impression appliquée par erreur au service : stratégie retirée, pilote couleur réappliqué.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -592,11 +592,11 @@
    "id": 527,
    "reference": "INC-2026-0527",
    "titre": "Site distant injoignable",
-   "service": "Réseau",
-   "categorie": "Réseau",
+   "service": "Network",
+   "categorie": "Network",
    "description": "Le site de l'entrepôt ne joint plus le siège.",
    "resolution": "Lien opérateur coupé : bascule sur le lien de secours, ticket opérateur ouvert et lien rétabli après 3 heures.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Note",
@@ -621,7 +621,7 @@
    "categorie": "Accès",
    "description": "Impossible de changer le mot de passe hors des locaux.",
    "resolution": "Changement de mot de passe impossible sans VPN : connexion VPN établie, mot de passe changé, cache des identifiants mis à jour.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -638,11 +638,11 @@
    "id": 529,
    "reference": "INC-2026-0529",
    "titre": "Clavier sans fil qui saisit en double",
-   "service": "Poste de travail",
+   "service": "Workstation",
    "categorie": "Matériel",
    "description": "Certaines touches s'affichent deux fois.",
    "resolution": "Récepteur du clavier trop éloigné : récepteur placé sur la rallonge USB avant, piles changées.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Public",
@@ -663,7 +663,7 @@
    "categorie": "Accès",
    "description": "Le portail des bulletins affiche une page blanche.",
    "resolution": "Certificat du portail expiré : certificat renouvelé, service web redémarré.",
-   "code": "Correctif appliqué",
+   "code": "Fix applied",
    "commentaires": [
     {
      "visibilite": "Note",
@@ -683,7 +683,7 @@
    "reference": "INC-2026-0601",
    "titre": "Messagerie coupée pour tout le siège",
    "service": "Messagerie",
-   "impact": "Élevé",
+   "impact": "High",
    "description": "Plus aucun courriel envoyé ni reçu depuis 8 h.",
    "resolution": "Relais SMTP redémarré après la saturation de sa file.",
    "probleme": {
@@ -694,10 +694,10 @@
    "chronologie": [
     {
      "le": "2026-11-03T07:12:00Z",
-     "action": "Création",
+     "action": "Creation",
      "champ": null,
      "avant": null,
-     "apres": "Nouveau"
+     "apres": "New"
     },
     {
      "le": "2026-11-03T07:20:00Z",
@@ -717,8 +717,8 @@
      "le": "2026-11-03T07:45:00Z",
      "action": "Transition",
      "champ": "status",
-     "avant": "Nouveau",
-     "apres": "En cours"
+     "avant": "New",
+     "apres": "In progress"
     },
     {
      "le": "2026-11-03T09:47:00Z",
@@ -731,8 +731,8 @@
      "le": "2026-11-03T09:47:00Z",
      "action": "Transition",
      "champ": "status",
-     "avant": "En cours",
-     "apres": "Résolu"
+     "avant": "In progress",
+     "apres": "Resolved"
     }
    ],
    "enfants": [
@@ -747,7 +747,7 @@
      "id": 652,
      "reference": "INC-2026-0652",
      "titre": "Messagerie coupée pour tout le siège (Réseau)",
-     "service": "Réseau",
+     "service": "Network",
      "rattache": "2026-11-03T07:52:00Z"
     }
    ],
@@ -772,7 +772,7 @@
    "reference": "INC-2026-0602",
    "titre": "ERP indisponible",
    "service": "ERP",
-   "impact": "Élevé",
+   "impact": "High",
    "description": "L'ERP ne répond plus pour aucun utilisateur.",
    "resolution": "Base de données redémarrée après le blocage d'un verrou.",
    "probleme": {
@@ -783,10 +783,10 @@
    "chronologie": [
     {
      "le": "2026-11-12T13:05:00Z",
-     "action": "Création",
+     "action": "Creation",
      "champ": null,
      "avant": null,
-     "apres": "Nouveau"
+     "apres": "New"
     },
     {
      "le": "2026-11-12T13:09:00Z",
@@ -799,15 +799,15 @@
      "le": "2026-11-12T13:15:00Z",
      "action": "Transition",
      "champ": "status",
-     "avant": "Nouveau",
-     "apres": "En cours"
+     "avant": "New",
+     "apres": "In progress"
     },
     {
      "le": "2026-11-12T14:40:00Z",
      "action": "Transition",
      "champ": "status",
-     "avant": "En cours",
-     "apres": "Résolu"
+     "avant": "In progress",
+     "apres": "Resolved"
     }
    ],
    "enfants": [
@@ -853,8 +853,8 @@
    "id": 603,
    "reference": "INC-2026-0603",
    "titre": "Réseau du site principal coupé",
-   "service": "Réseau",
-   "impact": "Élevé",
+   "service": "Network",
+   "impact": "High",
    "description": "Aucun poste du site principal n'accède au réseau.",
    "resolution": "Cœur de réseau redémarré après une mise à jour défaillante.",
    "probleme": {
@@ -865,10 +865,10 @@
    "chronologie": [
     {
      "le": "2026-11-18T06:02:00Z",
-     "action": "Création",
+     "action": "Creation",
      "champ": null,
      "avant": null,
-     "apres": "Nouveau"
+     "apres": "New"
     },
     {
      "le": "2026-11-18T06:05:00Z",
@@ -888,15 +888,15 @@
      "le": "2026-11-18T06:12:00Z",
      "action": "Transition",
      "champ": "status",
-     "avant": "Nouveau",
-     "apres": "En cours"
+     "avant": "New",
+     "apres": "In progress"
     },
     {
      "le": "2026-11-18T07:58:00Z",
      "action": "Transition",
      "champ": "status",
-     "avant": "En cours",
-     "apres": "Résolu"
+     "avant": "In progress",
+     "apres": "Resolved"
     }
    ],
    "enfants": [
@@ -929,7 +929,7 @@
    "reference": "INC-2026-0604",
    "titre": "Paie inaccessible le jour de la clôture",
    "service": "Paie",
-   "impact": "Élevé",
+   "impact": "High",
    "description": "L'application de paie renvoie une erreur de connexion.",
    "resolution": "Certificat du serveur d'application renouvelé.",
    "probleme": {
@@ -940,10 +940,10 @@
    "chronologie": [
     {
      "le": "2026-11-27T08:30:00Z",
-     "action": "Création",
+     "action": "Creation",
      "champ": null,
      "avant": null,
-     "apres": "Nouveau"
+     "apres": "New"
     },
     {
      "le": "2026-11-27T08:41:00Z",
@@ -956,15 +956,15 @@
      "le": "2026-11-27T08:50:00Z",
      "action": "Transition",
      "champ": "status",
-     "avant": "Nouveau",
-     "apres": "En cours"
+     "avant": "New",
+     "apres": "In progress"
     },
     {
      "le": "2026-11-27T10:12:00Z",
      "action": "Transition",
      "champ": "status",
-     "avant": "En cours",
-     "apres": "Résolu"
+     "avant": "In progress",
+     "apres": "Resolved"
     }
    ],
    "enfants": [],
@@ -989,7 +989,7 @@
    "reference": "INC-2026-0605",
    "titre": "Téléphonie de l'accueil hors service",
    "service": "Téléphonie",
-   "impact": "Élevé",
+   "impact": "High",
    "description": "Aucun appel entrant n'aboutit au standard.",
    "resolution": "Serveur d'appels basculé sur son secours.",
    "probleme": {
@@ -1000,10 +1000,10 @@
    "chronologie": [
     {
      "le": "2026-12-02T08:01:00Z",
-     "action": "Création",
+     "action": "Creation",
      "champ": null,
      "avant": null,
-     "apres": "Nouveau"
+     "apres": "New"
     },
     {
      "le": "2026-12-02T08:04:00Z",
@@ -1016,15 +1016,15 @@
      "le": "2026-12-02T08:06:00Z",
      "action": "Transition",
      "champ": "status",
-     "avant": "Nouveau",
-     "apres": "En cours"
+     "avant": "New",
+     "apres": "In progress"
     },
     {
      "le": "2026-12-02T08:55:00Z",
      "action": "Transition",
      "champ": "status",
-     "avant": "En cours",
-     "apres": "Résolu"
+     "avant": "In progress",
+     "apres": "Resolved"
     }
    ],
    "enfants": [
@@ -1064,7 +1064,7 @@
    "reference": "INC-2026-0606",
    "titre": "Partages de fichiers inaccessibles",
    "service": "Partages",
-   "impact": "Élevé",
+   "impact": "High",
    "description": "Les lecteurs réseau sont déconnectés pour tous.",
    "resolution": "Service de partage redémarré après la saturation du disque système.",
    "probleme": {
@@ -1075,10 +1075,10 @@
    "chronologie": [
     {
      "le": "2026-12-05T12:44:00Z",
-     "action": "Création",
+     "action": "Creation",
      "champ": null,
      "avant": null,
-     "apres": "Nouveau"
+     "apres": "New"
     },
     {
      "le": "2026-12-05T12:50:00Z",
@@ -1098,15 +1098,15 @@
      "le": "2026-12-05T13:02:00Z",
      "action": "Transition",
      "champ": "status",
-     "avant": "Nouveau",
-     "apres": "En cours"
+     "avant": "New",
+     "apres": "In progress"
     },
     {
      "le": "2026-12-05T15:31:00Z",
      "action": "Transition",
      "champ": "status",
-     "avant": "En cours",
-     "apres": "Résolu"
+     "avant": "In progress",
+     "apres": "Resolved"
     }
    ],
    "enfants": [

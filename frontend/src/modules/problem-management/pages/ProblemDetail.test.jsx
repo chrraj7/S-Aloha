@@ -12,7 +12,7 @@ vi.mock('../../../api', () => ({
     problems: {
       get: () => Promise.resolve({
         id: 1, reference: 'PRB-2026-0001', title: 'Lenteurs messagerie', description: '',
-        status: 'Nouveau', impact: 'Moyen', urgency: 'Moyenne', priority: 'P3', category: '',
+        status: 'New', impact: 'Medium', urgency: 'Medium', priority: 'P3', category: '',
         affectedService: '', createdByDisplayName: 'Hery Rakoto', createdAt: '2026-10-06T08:00:00Z',
         analyses: [], actions: []
       })

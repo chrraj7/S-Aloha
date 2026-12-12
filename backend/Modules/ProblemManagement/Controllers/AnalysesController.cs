@@ -35,11 +35,11 @@ public class AnalysesController(AppDbContext db, PerimeterAccess access) : Contr
         var error = Lengths.Check(a);
         if (error is not null) return BadRequest(new { message = error });
         db.Analyses.Add(a);
-        // un problème avec analyse en cours passe "En analyse" s'il était Nouveau — sauf un
+        // un problème avec analyse en cours passe "Under analysis" s'il était Nouveau — sauf un
         // problème réactif encore sans incident relié (PRB-20), qui reste Nouveau.
         var p = await db.Problems.FindAsync(problemId);
-        if (p!.Status == "Nouveau" && (p.Source != "Réactif" || await Core.Links.ItemLinks.IsLinkedToAsync(db, "problem", p.Id, "incident")))
-        { p.Status = "En analyse"; p.UpdatedAt = DateTime.UtcNow; }
+        if (p!.Status == "New" && (p.Source != "Reactive" || await Core.Links.ItemLinks.IsLinkedToAsync(db, "problem", p.Id, "incident")))
+        { p.Status = "Under analysis"; p.UpdatedAt = DateTime.UtcNow; }
         await db.SaveChangesAsync();
         return Ok(RcaAnalysisView.From(a));
     }
@@ -66,7 +66,7 @@ public class AnalysesController(AppDbContext db, PerimeterAccess access) : Contr
         if (a is null) return NotFound();
         if (string.IsNullOrWhiteSpace(a.Conclusion)) return BadRequest(new { message = "Cette analyse n'a pas encore de conclusion à valider." });
         var p = await db.Problems.FirstAsync(x => x.Id == problemId);
-        if (p.Status is "Résolu" or "Clos") return BadRequest(new { message = $"Problème {p.Status.ToLowerInvariant()} : sa cause racine ne change plus." });
+        if (p.Status is "Resolved" or "Closed") return BadRequest(new { message = $"Problème {p.Status.ToLowerInvariant()} : sa cause racine ne change plus." });
         p.RootCause = a.Conclusion.Trim();
         p.UpdatedAt = DateTime.UtcNow;
         foreach (var other in await db.Analyses.Where(x => x.ProblemId == problemId && x.ValidatedAt != null).ToListAsync())

@@ -55,7 +55,7 @@ function TimeCard({ ref, onDirty }) {
           <datalist id="org-zones">{ZONES.map(z => <option key={z} value={z} />)}</datalist>
           <small className="field-hint" id="org-zone-aide">Un nom IANA : Europe/Paris, Indian/Antananarivo, Pacific/Tahiti…
             Heure de l’organisation à l’ouverture de la page : <b>{wallClock(f.localNow)}</b>.</small></div>
-        <div className="field"><label htmlFor="org-digest">Résumé quotidien des courriels</label>
+        <div className="field"><label htmlFor="org-digest">Daily digest des courriels</label>
           <input id="org-digest" type="time" value={f.digestTime} onChange={set('digestTime')} aria-describedby="org-digest-aide" />
           <small className="field-hint" id="org-digest-aide">Envoyé chaque jour à cette heure, heure de l’organisation, à qui l’a choisi.</small></div>
       </div>
@@ -83,7 +83,7 @@ function TimeCard({ ref, onDirty }) {
   )
 }
 
-const LOGOS = [['clair', 'Logo pour fond clair'], ['sombre', 'Logo pour fond sombre (facultatif : à défaut, le clair)']]
+const LOGOS = [['light', 'Logo pour fond clair'], ['dark', 'Logo pour fond sombre (facultatif : à défaut, le clair)']]
 
 /** L'organisation telle que l'interface la lit (ORG-07), d'après les réglages saisis : pour l'aperçu. */
 const previewOf = f => ({
@@ -104,7 +104,7 @@ function IdentityCard({ ref, onDirty }) {
   useEffect(() => {
     api.admin.organisation().then(s => setF({
       name: s.name ?? '', shortName: s.shortName ?? '', loginMessage: s.loginMessage ?? '', supportEmail: s.support?.email ?? '',
-      supportPhone: s.support?.phone ?? '', supportUrl: s.support?.url ?? '', logos: s.logos ?? { clair: null, sombre: null }, timeZone: s.timeZone,
+      supportPhone: s.support?.phone ?? '', supportUrl: s.support?.url ?? '', logos: s.logos ?? { light: null, dark: null }, timeZone: s.timeZone,
     })).catch(e => setError(e.message))
   }, [])
   if (!f) return error ? <Notice tone="error">{error}</Notice> : <Loading />
@@ -153,7 +153,7 @@ function IdentityCard({ ref, onDirty }) {
         {LOGOS.map(([theme, label]) => (
           <div className="field" key={theme}>
             <label htmlFor={'org-logo-' + theme}>{label}</label>
-            <div className={'org-preview logo-preview ' + (theme === 'sombre' ? 'nav' : 'light')}>
+            <div className={'org-preview logo-preview ' + (theme === 'dark' ? 'nav' : 'light')}>
               {f.logos[theme] ? <OrganisationLogo org={{ logos: { [theme]: f.logos[theme] } }} background={theme} size={40} />
                 : <span className="small">Aucun logo.</span>}
             </div>
@@ -169,11 +169,11 @@ function IdentityCard({ ref, onDirty }) {
       <div className="org-previews">
         <figure><div className="org-preview nav"><PanelBrand org={org} subtitle="Gestion des services IT" /></div>
           <figcaption>En-tête du panneau de navigation</figcaption></figure>
-        <figure><div className="org-preview light"><LoginIdentity org={org} background="clair" /><SupportContact org={org} />
-          {!org.name && !org.logos.clair && !org.loginMessage && <span className="small">Carte de connexion inchangée.</span>}</div>
+        <figure><div className="org-preview light"><LoginIdentity org={org} background="light" /><SupportContact org={org} />
+          {!org.name && !org.logos.light && !org.loginMessage && <span className="small">Carte de connexion inchangée.</span>}</div>
           <figcaption>Page de connexion, thème clair</figcaption></figure>
-        <figure><div className="org-preview dark-bg"><LoginIdentity org={org} background="sombre" /><SupportContact org={org} />
-          {!org.name && !org.logos.clair && !org.loginMessage && <span className="small">Carte de connexion inchangée.</span>}</div>
+        <figure><div className="org-preview dark-bg"><LoginIdentity org={org} background="dark" /><SupportContact org={org} />
+          {!org.name && !org.logos.light && !org.loginMessage && <span className="small">Carte de connexion inchangée.</span>}</div>
           <figcaption>Page de connexion, thème sombre</figcaption></figure>
       </div>
     </div>

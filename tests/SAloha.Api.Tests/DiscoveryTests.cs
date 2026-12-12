@@ -33,7 +33,7 @@ public class DiscoveryTests(ApiFixture api)
 
     private static object Server(string title, int perimeter, string? serial = null, string? ip = null) => new
     {
-        title, ciType = "Serveur", environment = "Production", status = "En service", perimeterId = perimeter,
+        title, ciType = "Server", environment = "Production", status = "In service", perimeterId = perimeter,
         ownerType = "User", ownerId = "owner.cfg", ownerDisplayName = "Owner", serialNumber = serial, ipAddress = ip
     };
 
@@ -126,17 +126,17 @@ public class DiscoveryTests(ApiFixture api)
         // Une application homonyme n'est jamais rapprochée d'un hôte.
         await Json(await admin.PostAsJsonAsync("/api/configuration-items", new
         {
-            title = "inconnu-41", ciType = "Application", environment = "Production", status = "Planifié", perimeterId = p
+            title = "inconnu-41", ciType = "Application", environment = "Production", status = "Scheduled", perimeterId = p
         }));
 
         FakeCollector.Observations["10.41.0.0/24"] =
         [
-            new("IpSweep", IpAddress: "10.41.0.10", SerialNumber: "sn-41-a", Os: "Linux / Unix", Type: "Serveur"),
-            new("IpSweep", IpAddress: "10.41.0.20", Hostname: "SRV-NOM-41.corp.local", MacAddress: "00-1a-2b-3c-4d-41", Type: "Serveur"),
-            new("IpSweep", IpAddress: "10.41.0.30", Type: "Serveur"),
-            new("IpSweep", IpAddress: "10.41.0.40", Hostname: "srv-autre-41", SerialNumber: "SN-41-X", Type: "Serveur"),
-            new("IpSweep", IpAddress: "10.41.0.50", Hostname: "inconnu-41.corp.local", Type: "Poste de travail", OpenPorts: "445"),
-            new("IpSweep", IpAddress: "10.41.0.60", Hostname: "pc-annuaire-41.corp.local", Type: "Poste de travail"),
+            new("IpSweep", IpAddress: "10.41.0.10", SerialNumber: "sn-41-a", Os: "Linux / Unix", Type: "Server"),
+            new("IpSweep", IpAddress: "10.41.0.20", Hostname: "SRV-NOM-41.corp.local", MacAddress: "00-1a-2b-3c-4d-41", Type: "Server"),
+            new("IpSweep", IpAddress: "10.41.0.30", Type: "Server"),
+            new("IpSweep", IpAddress: "10.41.0.40", Hostname: "srv-autre-41", SerialNumber: "SN-41-X", Type: "Server"),
+            new("IpSweep", IpAddress: "10.41.0.50", Hostname: "inconnu-41.corp.local", Type: "Workstation", OpenPorts: "445"),
+            new("IpSweep", IpAddress: "10.41.0.60", Hostname: "pc-annuaire-41.corp.local", Type: "Workstation"),
         ];
         var job = await Json(await manager.PostAsJsonAsync("/api/discovery/jobs",
             new { name = "Balayage 41", scanType = "IpSweep", targetRange = "10.41.0.0/24", perimeterId = p }));
@@ -161,7 +161,7 @@ public class DiscoveryTests(ApiFixture api)
         Assert.True(unknown.GetProperty("unknown").GetBoolean());
 
         // Synchronisation de l'annuaire : l'ordinateur rejoint l'actif déjà vu (même nom), sans doublon.
-        FakeCollector.Observations["DC=cfg41"] = [new("ActiveDirectory", Hostname: "pc-annuaire-41.corp.local", Os: "Windows 11 Pro", Type: "Poste de travail", InDirectory: true)];
+        FakeCollector.Observations["DC=cfg41"] = [new("ActiveDirectory", Hostname: "pc-annuaire-41.corp.local", Os: "Windows 11 Pro", Type: "Workstation", InDirectory: true)];
         var ad = await Json(await manager.PostAsJsonAsync("/api/discovery/jobs",
             new { name = "Annuaire 41", scanType = "ActiveDirectory", targetRange = "DC=cfg41", perimeterId = p }));
         await RunAndWait(manager, Id(ad));
@@ -187,9 +187,9 @@ public class DiscoveryTests(ApiFixture api)
         var target = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server("srv-cible-40", p, ip: "10.40.0.9")));
         FakeCollector.Observations["10.40.0.0/24"] =
         [
-            new("IpSweep", IpAddress: "10.40.0.5", Hostname: "pc-nouveau-40", Type: "Poste de travail"),
-            new("IpSweep", IpAddress: "10.40.0.9", Os: "Linux / Unix", Type: "Serveur"),
-            new("IpSweep", IpAddress: "10.40.0.7", Hostname: "imprimante-40", Type: "Autre"),
+            new("IpSweep", IpAddress: "10.40.0.5", Hostname: "pc-nouveau-40", Type: "Workstation"),
+            new("IpSweep", IpAddress: "10.40.0.9", Os: "Linux / Unix", Type: "Server"),
+            new("IpSweep", IpAddress: "10.40.0.7", Hostname: "imprimante-40", Type: "Other"),
         ];
         var job = await Json(await manager.PostAsJsonAsync("/api/discovery/jobs",
             new { name = "Balayage 40", scanType = "IpSweep", targetRange = "10.40.0.0/24", perimeterId = p }));
@@ -199,29 +199,29 @@ public class DiscoveryTests(ApiFixture api)
 
         // La fiche propose un CI pré-rempli.
         var sheet = await Json(await manager.GetAsync($"/api/discovery/staging/{At("10.40.0.5")}"));
-        Assert.Equal(("pc-nouveau-40", "Poste de travail"), (Str(sheet.GetProperty("proposal"), "title"), Str(sheet.GetProperty("proposal"), "ciType")));
+        Assert.Equal(("pc-nouveau-40", "Workstation"), (Str(sheet.GetProperty("proposal"), "title"), Str(sheet.GetProperty("proposal"), "ciType")));
 
         object Ci(string status, string? owner = null, string? serial = null) => new
         {
             action = "create", ci = new
             {
-                title = "pc-nouveau-40", ciType = "Poste de travail", environment = "Production", status, location = "Siège, 2e étage",
+                title = "pc-nouveau-40", ciType = "Workstation", environment = "Production", status, location = "Siège, 2e étage",
                 ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner, vendor = "Dell", serialNumber = serial,
                 ipAddress = "10.40.0.5"
             }
         };
         var reconcile = $"/api/discovery/staging/{At("10.40.0.5")}/reconcile";
         // CFG-11 puis CFG-44 : mêmes contrôles que le registre.
-        Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync(reconcile, Ci("En service"))).StatusCode);
-        var noSerial = await manager.PostAsJsonAsync(reconcile, Ci("En service", owner: "tiana.cfg40"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync(reconcile, Ci("In service"))).StatusCode);
+        var noSerial = await manager.PostAsJsonAsync(reconcile, Ci("In service", owner: "tiana.cfg40"));
         Assert.Equal(HttpStatusCode.BadRequest, noSerial.StatusCode);
         Assert.Contains("CFG-44", await noSerial.Content.ReadAsStringAsync());
-        var created = await Json(await manager.PostAsJsonAsync(reconcile, Ci("En service", owner: "tiana.cfg40", serial: "SN-40-NEW")));
+        var created = await Json(await manager.PostAsJsonAsync(reconcile, Ci("In service", owner: "tiana.cfg40", serial: "SN-40-NEW")));
         var ci = created.GetProperty("configurationItem");
         Assert.StartsWith("CI-", Str(ci, "reference"));
         var fresh = await Json(await admin.GetAsync($"/api/configuration-items/{Id(ci)}"));
         Assert.Equal((p, "10.40.0.5", "SN-40-NEW"), (fresh.GetProperty("perimeterId").GetInt32(), Str(fresh, "ipAddress"), Str(fresh, "serialNumber")));
-        Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync(reconcile, Ci("Planifié"))).StatusCode);   // déjà rapproché
+        Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync(reconcile, Ci("Scheduled"))).StatusCode);   // déjà rapproché
 
         // Rapprochement manuel d'un conflit vers le CI choisi.
         Assert.Equal(DiscoveredAsset.InConflict, Str(assets.Single(a => Str(a, "ipAddress") == "10.40.0.9"), "status"));
@@ -322,9 +322,9 @@ public class DiscoveryTests(ApiFixture api)
 
         FakeCollector.Observations["10.50.0.0/24"] =
         [
-            new("IpSweep", IpAddress: "10.50.0.10", MacAddress: "0c:50:50:00:00:10", Type: "Serveur", OpenPorts: "22",
+            new("IpSweep", IpAddress: "10.50.0.10", MacAddress: "0c:50:50:00:00:10", Type: "Server", OpenPorts: "22",
                 Os: "Linux Ubuntu", Banners: "22 SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5"),
-            new("IpSweep", IpAddress: "10.50.0.20", MacAddress: "0e:50:50:00:00:20", Type: "Poste de travail"),
+            new("IpSweep", IpAddress: "10.50.0.20", MacAddress: "0e:50:50:00:00:20", Type: "Workstation"),
         ];
         var job = await Json(await manager.PostAsJsonAsync("/api/discovery/jobs",
             new { name = "Balayage 50", scanType = "IpSweep", targetRange = "10.50.0.0/24", perimeterId = p }));
@@ -354,7 +354,7 @@ public class DiscoveryTests(ApiFixture api)
 
         FakeCollector.Observations["10.51.0.0/24"] =
         [
-            new("Snmp", IpAddress: "10.51.0.2", Hostname: "sw-acces-51", Type: "Réseau",
+            new("Snmp", IpAddress: "10.51.0.2", Hostname: "sw-acces-51", Type: "Network",
                 Interfaces: "Gi0/1 · ethernet · active · 1000 Mb/s · 00:1A:2B:3C:51:01\nGi0/2 · ethernet · inactive"),
         ];
         var job = await Json(await admin.PostAsJsonAsync("/api/discovery/jobs",
@@ -388,7 +388,7 @@ public class DiscoveryTests(ApiFixture api)
             new { name = "Inventaire SSH 52", scanType = "Ssh", targetRange = "10.52.0.0/24", credentialId = Id(cred), perimeterId = p }));
 
         Observation Seen(params SoftwareItem[] software) => new("Ssh", IpAddress: "10.52.0.5", Hostname: "srv-52", Os: "Ubuntu 22.04.4 LTS",
-            Type: "Serveur", Software: software, Services: "nginx\nssh", ListeningPorts: "22,80");
+            Type: "Server", Software: software, Services: "nginx\nssh", ListeningPorts: "22,80");
         FakeCollector.Observations["10.52.0.0/24"] = [Seen(new SoftwareItem("nginx", "1.18.0"), new SoftwareItem("openssh-server", "8.9p1"))];
         await RunAndWait(manager, Id(job));
         Assert.Equal(new SshSecret("mot-de-passe-52", null, null), SshSecret.Parse(FakeCollector.SecretsReceived["10.52.0.0/24"]!));
@@ -419,17 +419,17 @@ public class DiscoveryTests(ApiFixture api)
             new { name = "Proxmox 55", scanType = "Proxmox", targetRange = target, credentialId = Id(cred), perimeterId = p }));
         FakeCollector.Observations[target] =
         [
-            new("Proxmox", IpAddress: "10.55.0.1", Hostname: "pve55", SerialNumber: "SN-55-H", Os: "Proxmox VE 8.2.4", Type: "Serveur"),
-            new("Proxmox", Hostname: "vm-55", SerialNumber: "SN-55-V", Type: "Serveur", HostedBy: "pve55", HostedReason: "Proxmox VE : VM 101 sur le nœud pve55"),
-            new("Proxmox", Hostname: "vm-55b", MacAddress: "BC:24:11:55:00:02", Type: "Serveur", HostedBy: "pve55"),
+            new("Proxmox", IpAddress: "10.55.0.1", Hostname: "pve55", SerialNumber: "SN-55-H", Os: "Proxmox VE 8.2.4", Type: "Server"),
+            new("Proxmox", Hostname: "vm-55", SerialNumber: "SN-55-V", Type: "Server", HostedBy: "pve55", HostedReason: "Proxmox VE : VM 101 sur le nœud pve55"),
+            new("Proxmox", Hostname: "vm-55b", MacAddress: "BC:24:11:55:00:02", Type: "Server", HostedBy: "pve55"),
         ];
         await RunAndWait(manager, Id(job));
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", "agent.cfg55").GetAsync("/api/discovery/relations")).StatusCode);
-        var proposals = (await Json(await manager.GetAsync("/api/discovery/relations?status=Proposée"))).EnumerateArray()
+        var proposals = (await Json(await manager.GetAsync("/api/discovery/relations?status=Proposed"))).EnumerateArray()
             .Where(r => r.GetProperty("perimeterId").GetInt32() == p).ToList();
         Assert.Equal(2, proposals.Count);
         JsonElement For(string name) => proposals.Single(r => Str(r.GetProperty("target"), "hostname") == name);
-        Assert.Equal(("Héberge", "pve55", "Proxmox VE : VM 101 sur le nœud pve55"),
+        Assert.Equal(("Hosts", "pve55", "Proxmox VE : VM 101 sur le nœud pve55"),
             (Str(For("vm-55"), "type"), Str(For("vm-55").GetProperty("source"), "hostname"), Str(For("vm-55"), "reason")));
 
         // Rien n'entre dans la CMDB sans décision ; une VM non rapprochée ne peut pas être reliée.
@@ -441,7 +441,7 @@ public class DiscoveryTests(ApiFixture api)
         var accepted = await Json(await manager.PostAsync($"/api/discovery/relations/{Id(For("vm-55"))}/accept", null));
         Assert.Equal(RelationProposal.Accepted, Str(accepted, "status"));
         await using (var db = api.Database())
-            Assert.True(await db.CiRelationships.AnyAsync(r => r.SourceId == Id(hostCi) && r.TargetId == Id(vmCi) && r.Type == "Héberge"));
+            Assert.True(await db.CiRelationships.AnyAsync(r => r.SourceId == Id(hostCi) && r.TargetId == Id(vmCi) && r.Type == "Hosts"));
         await Json(await manager.PostAsync($"/api/discovery/relations/{Id(For("vm-55b"))}/dismiss", null));
 
         // Un nouveau scan ne repropose ni la relation acceptée, ni l'écartée.
@@ -460,18 +460,18 @@ public class DiscoveryTests(ApiFixture api)
             new { name = "Inventaire 56", scanType = "Ssh", targetRange = "10.56.0.0/24", credentialId = Id(cred), perimeterId = p }));
         FakeCollector.Observations["10.56.0.0/24"] =
         [
-            new("Ssh", IpAddress: "10.56.0.10", Hostname: "app-56", Type: "Serveur", ListeningPorts: "22,443",
+            new("Ssh", IpAddress: "10.56.0.10", Hostname: "app-56", Type: "Server", ListeningPorts: "22,443",
                 Flows: [new Flow(true, "10.56.0.20", 5432), new Flow(true, "10.56.0.20", 6379), new Flow(false, "10.56.0.30", 443), new Flow(true, "192.0.2.1", 443)]),
-            new("Ssh", IpAddress: "10.56.0.20", Hostname: "db-56", Type: "Serveur"),
-            new("Ssh", IpAddress: "10.56.0.30", Hostname: "proxy-56", Type: "Serveur"),
+            new("Ssh", IpAddress: "10.56.0.20", Hostname: "db-56", Type: "Server"),
+            new("Ssh", IpAddress: "10.56.0.30", Hostname: "proxy-56", Type: "Server"),
         ];
         await RunAndWait(manager, Id(job));
-        var proposals = (await Json(await manager.GetAsync("/api/discovery/relations?status=Proposée"))).EnumerateArray()
+        var proposals = (await Json(await manager.GetAsync("/api/discovery/relations?status=Proposed"))).EnumerateArray()
             .Where(r => r.GetProperty("perimeterId").GetInt32() == p).ToList();
         string Pair(JsonElement r) => $"{Str(r.GetProperty("source"), "hostname")} → {Str(r.GetProperty("target"), "hostname")}";
         // Sortant vers la base (deux ports, une proposition) ; entrant depuis le proxy ; l'adresse inconnue du sas est ignorée.
         Assert.Equal(new[] { "app-56 → db-56", "proxy-56 → app-56" }, proposals.Select(Pair).Order());
-        Assert.All(proposals, r => Assert.Equal("Se connecte à", Str(r, "type")));
+        Assert.All(proposals, r => Assert.Equal("Connects to", Str(r, "type")));
         var db = proposals.Single(r => Pair(r) == "app-56 → db-56");
         Assert.Contains("port 5432", Str(db, "reason"));
         Assert.Contains("port 6379", Str(db, "reason"));
@@ -490,11 +490,11 @@ public class DiscoveryTests(ApiFixture api)
             new { name = "Proxmox per07r", scanType = "Proxmox", targetRange = target, credentialId = Id(cred), perimeterId = a }));
         FakeCollector.Observations[target] =
         [
-            new("Proxmox", IpAddress: "10.88.0.1", Hostname: "pve-per07r", SerialNumber: "SN-PER07R-H", Type: "Serveur"),
-            new("Proxmox", Hostname: "vm-per07r", SerialNumber: "SN-PER07R-V", Type: "Serveur", HostedBy: "pve-per07r"),
+            new("Proxmox", IpAddress: "10.88.0.1", Hostname: "pve-per07r", SerialNumber: "SN-PER07R-H", Type: "Server"),
+            new("Proxmox", Hostname: "vm-per07r", SerialNumber: "SN-PER07R-V", Type: "Server", HostedBy: "pve-per07r"),
         ];
         await RunAndWait(manager, Id(job));
-        async Task<JsonElement> Proposal() => (await Json(await manager.GetAsync("/api/discovery/relations?status=Proposée"))).EnumerateArray()
+        async Task<JsonElement> Proposal() => (await Json(await manager.GetAsync("/api/discovery/relations?status=Proposed"))).EnumerateArray()
             .Single(r => r.GetProperty("perimeterId").GetInt32() == a);
         Assert.True((await Proposal()).GetProperty("ready").GetBoolean());
 
@@ -518,7 +518,7 @@ public class DiscoveryTests(ApiFixture api)
         var (a, admin, manager) = await Perimeter("per07d");
         var b = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Site per07d-b" })));
         var ci = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server("srv-per07d", a, "SN-PER07D", "10.87.0.9")));
-        FakeCollector.Observations["10.87.0.0/24"] = [new("IpSweep", IpAddress: "10.87.0.9", SerialNumber: "SN-PER07D", Type: "Serveur")];
+        FakeCollector.Observations["10.87.0.0/24"] = [new("IpSweep", IpAddress: "10.87.0.9", SerialNumber: "SN-PER07D", Type: "Server")];
         var job = Id(await Json(await manager.PostAsJsonAsync("/api/discovery/jobs",
             new { name = "Balayage per07d", scanType = "IpSweep", targetRange = "10.87.0.0/24", perimeterId = a })));
         await RunAndWait(manager, job);
@@ -532,7 +532,7 @@ public class DiscoveryTests(ApiFixture api)
         Assert.Equal(JsonValueKind.Null, (await Json(await manager.GetAsync($"/api/discovery/staging/{Id(asset)}"))).GetProperty("targetCi").ValueKind);
 
         // Une nouvelle découverte de A ne réécrit pas le CI de B.
-        FakeCollector.Observations["10.87.0.0/24"] = [new("IpSweep", IpAddress: "10.87.0.77", SerialNumber: "SN-PER07D", Os: "OS-ECRIT-DEPUIS-A", Type: "Serveur")];
+        FakeCollector.Observations["10.87.0.0/24"] = [new("IpSweep", IpAddress: "10.87.0.77", SerialNumber: "SN-PER07D", Os: "OS-ECRIT-DEPUIS-A", Type: "Server")];
         await RunAndWait(manager, job);
         var moved = await Json(await admin.GetAsync($"/api/configuration-items/{Id(ci)}"));
         Assert.Equal((b, "10.87.0.9"), (moved.GetProperty("perimeterId").GetInt32(), Str(moved, "ipAddress")));

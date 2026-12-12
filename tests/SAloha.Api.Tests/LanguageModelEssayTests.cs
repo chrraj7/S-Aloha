@@ -33,7 +33,7 @@ public sealed class FakeEssayContainer : IAsyncLifetime
             {
                 call = new
                 {
-                    feature = LanguageModelCall.EssayFeature, task = LanguageModelCall.EssayTask, model = "qwen2.5:7b", location = "Dans le SI",
+                    feature = LanguageModelCall.EssayFeature, task = LanguageModelCall.EssayTask, model = "qwen2.5:7b", location = "On-premises",
                     promptVersion = "1", inputHash = new string('a', 64), durationMs = 840, outcome = Outcome, attempts = 1, rejected = 0, error = Error,
                 },
             });
@@ -92,7 +92,7 @@ public class LanguageModelEssayTests(ApiFixture api, FakeEssayContainer containe
 
     private static object Settings(bool enabled) => new
     {
-        enabled, location = "Dans le SI", url = "http://10.0.0.5:11434/v1", model = "qwen2.5:7b", key = "cle-de-l-essai",
+        enabled, location = "On-premises", url = "http://10.0.0.5:11434/v1", model = "qwen2.5:7b", key = "cle-de-l-essai",
         timeoutSeconds = 30, maxResponseKb = 64,
     };
 
@@ -141,7 +141,7 @@ public class LanguageModelEssayTests(ApiFixture api, FakeEssayContainer containe
             LanguageModelCall Trace(string outcome, int ms, int rejected = 0, int daysAgo = 0) => new()
             {
                 At = DateTime.UtcNow.AddDays(-daysAgo), Feature = FeatureCatalog.AssistedCmdb, Task = "proprietaire", Model = "qwen2.5:7b",
-                Location = "Dans le SI", PromptVersion = "1", InputHash = new string('0', 64), DurationMs = ms, Outcome = outcome,
+                Location = "On-premises", PromptVersion = "1", InputHash = new string('0', 64), DurationMs = ms, Outcome = outcome,
                 Attempts = rejected + 1, Rejected = rejected,
             };
             db.LanguageModelCalls.AddRange(Trace(LanguageModelCall.Valid, 1000), Trace(LanguageModelCall.Valid, 3000),

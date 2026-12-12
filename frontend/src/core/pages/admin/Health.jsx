@@ -6,7 +6,7 @@ import Notice from '../../components/Notice'
 import DataTable from '../../components/DataTable'
 import Loading from '../../components/Loading'
 
-const TONE = { OK: 't-done', 'Dégradé': 't-wait', 'Hors service': 't-bad' }
+const TONE = { OK: 't-done', 'Degraded': 't-wait', 'Out of service': 't-bad' }
 
 /** Administration → Santé (ADM-20, ADM-21) : état des composants et version déployée. */
 export default function Health() {

@@ -12,8 +12,8 @@ export function Feedback({ article }) {
   const [vote, setVote] = useState(null)
   const [counts, setCounts] = useState({ helpful: article.helpfulCount, notHelpful: article.notHelpfulCount })
   const [error, setError] = useState('')
-  useEffect(() => { if (article.status === 'Publié') api.knowledge.myFeedback(article.id).then(r => setVote(r.myVote)).catch(() => {}) }, [article.id, article.version])
-  if (article.status !== 'Publié') return null
+  useEffect(() => { if (article.status === 'Published') api.knowledge.myFeedback(article.id).then(r => setVote(r.myVote)).catch(() => {}) }, [article.id, article.version])
+  if (article.status !== 'Published') return null
   const send = helpful => api.knowledge.feedback(article.id, helpful)
     .then(r => { setVote(r.myVote); setCounts({ helpful: r.view.helpfulCount, notHelpful: r.view.notHelpfulCount }); setError('') })
     .catch(e => setError(e.message))
@@ -89,12 +89,12 @@ export function Lifecycle({ article, onSaved }) {
       {usage && <p className="card-hint">
         Utilisation : {usage.incidents} incident(s) et {usage.requests} demande(s) reliés à cet article.</p>}
 
-      {article.status === 'Brouillon' && (article.submittedAt
+      {article.status === 'Draft' && (article.submittedAt
         ? <p className="small">Soumis à publication par {article.submittedBy} le {dateFr(article.submittedAt)} : en attente d'un gestionnaire.</p>
         : !isManager && <button className="btn ghost" onClick={() => act(api.knowledge.submit(article.id),
             'Article soumis : il apparaît dans les décisions des gestionnaires.')}>Soumettre à publication</button>)}
 
-      {article.status === 'Publié' && owns && <>
+      {article.status === 'Published' && owns && <>
         <p className="small article-review">
           Prochaine revue : {calendarFr(article.reviewDate)}{reviewDue && <b> — échue</b>}.
           {article.archiveRequestedAt && <> Archivage demandé par {article.archiveRequestedBy} : « {article.archiveRequestReason} ».</>}

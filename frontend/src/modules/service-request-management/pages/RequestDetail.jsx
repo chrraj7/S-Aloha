@@ -22,7 +22,7 @@ export function Requalify({ request }) {
   const user = getUser()
   const manager = useManagerOn(request.perimeterId)
   const allowed = manager || user?.username?.toLowerCase() === request.createdBy?.toLowerCase()
-  if (!allowed || !['Soumise', 'Approuvée'].includes(request.status)) return null
+  if (!allowed || !['Submitted', 'Approved'].includes(request.status)) return null
   const go = () => api.requests.requalify(request.id, { target, reason })
     .then(r => nav(hrefOf(r.target.type, r.target.id))).catch(e => setError(e.message))
   return (
@@ -46,7 +46,7 @@ export function Requalify({ request }) {
   )
 }
 
-const TASK_STATUSES = ['À faire', 'En cours', 'Terminée', 'Annulée']
+const TASK_STATUSES = ['To do', 'In progress', 'Done', 'Cancelled']
 
 /** REQ-24, REQ-25 : tâches d'exécution de la demande ; elle n'est satisfaite que toutes terminées ou annulées. */
 export function RequestTasks({ request, reload }) {
@@ -55,12 +55,12 @@ export function RequestTasks({ request, reload }) {
   const [error, setError] = useState('')
   const load = () => api.requests.tasks(request.id).then(setTasks).catch(e => setError(e.message))
   useEffect(() => { load() }, [request.id, request.status])
-  const editable = ['Approuvée', 'En cours'].includes(request.status)
+  const editable = ['Approved', 'In progress'].includes(request.status)
   const change = (t, status) => api.requests.updateTask(request.id, t.id, { title: t.title, ownerType: t.ownerType, ownerId: t.ownerId, ownerDisplayName: t.ownerDisplayName, status })
     .then(() => { setError(''); load(); reload?.() }).catch(e => setError(e.message))
   const add = () => api.requests.addTask(request.id, { title }).then(() => { setTitle(''); setError(''); load() }).catch(e => setError(e.message))
   if (!tasks) return error ? <Notice tone="error">{error}</Notice> : <Loading />
-  const open = tasks.filter(t => !['Terminée', 'Annulée'].includes(t.status)).length
+  const open = tasks.filter(t => !['Done', 'Cancelled'].includes(t.status)).length
   return (
     <div className="card">
       <h3 className="card-title">Tâches d’exécution</h3>
@@ -72,7 +72,7 @@ export function RequestTasks({ request, reload }) {
       </p>
       {tasks.length > 0 && (
         <DataTable compact rows={tasks} columns={[
-          { h: 'Tâche', v: t => <>{t.title}{!t.fromCatalog && <span className="muted small"> (ajoutée)</span>}</> },
+          { h: 'Task', v: t => <>{t.title}{!t.fromCatalog && <span className="muted small"> (ajoutée)</span>}</> },
           { h: 'Responsable', v: t => t.ownerDisplayName },
           { h: 'Statut', v: t => (
             <select value={t.status} onChange={e => change(t, e.target.value)} disabled={!editable} aria-label={`Statut de « ${t.title} »`}>
@@ -93,7 +93,7 @@ export function Satisfaction({ request, reload }) {
   const [error, setError] = useState('')
   const me = getUser()?.username?.toLowerCase()
   const mine = [request.createdBy, request.requestedFor].some(u => u?.toLowerCase() === me)
-  if (request.status !== 'Close' || !mine) return null
+  if (request.status !== 'Closed' || !mine) return null
   const send = () => api.requests.rate(request.id, { score, comment }).then(() => { setError(''); reload?.() }).catch(e => setError(e.message))
   return (
     <section className="card gap-above" aria-label="Satisfaction">

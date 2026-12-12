@@ -19,7 +19,7 @@ public static class ChangeTestData
             if (StandardModels.TryGetValue(api, out var id)) return id;
             var res = await api.Client().PostAsJsonAsync("/api/standard-changes", new
             {
-                name = "Modèle standard de test", description = "Tests", implementationPlan = "Appliquer", backoutPlan = "Restaurer", risk = "Faible"
+                name = "Modèle standard de test", description = "Tests", implementationPlan = "Appliquer", backoutPlan = "Restaurer", risk = "Low"
             });
             var body = await res.Content.ReadAsStringAsync();
             if (!res.IsSuccessStatusCode) throw new InvalidOperationException($"Modèle standard : {(int)res.StatusCode} {body}");
@@ -33,8 +33,8 @@ public static class ChangeTestData
     {
         var ci = await client.PostAsJsonAsync("/api/configuration-items", new
         {
-            title = $"CI test {Guid.NewGuid():N}"[..20], ciType = "Serveur", environment = "Production", location = "Test",
-            status = "En service", ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner"
+            title = $"CI test {Guid.NewGuid():N}"[..20], ciType = "Server", environment = "Production", location = "Test",
+            status = "In service", ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner"
         });
         var body = await ci.Content.ReadAsStringAsync();
         if (!ci.IsSuccessStatusCode) throw new InvalidOperationException($"CI : {(int)ci.StatusCode} {body}");

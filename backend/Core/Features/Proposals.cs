@@ -16,7 +16,7 @@ namespace SAloha.Api.Core.Features;
 /// </summary>
 public class Proposal
 {
-    public const string Open = "Ouverte", Accepted = "Acceptée", Corrected = "Corrigée", Rejected = "Rejetée", Expired = "Expirée";
+    public const string Open = "Open", Accepted = "Accepted", Corrected = "Corrected", Rejected = "Rejected", Expired = "Expired";
 
     public int Id { get; set; }
     [MaxLength(40)] public string Feature { get; set; } = "";
@@ -113,7 +113,7 @@ public static class ProposalFields
         new("incident", "category", FeatureCatalog.AssistedTriage, e => ((Incident)e).Category,
             async (db, _, v) => (await Category.CheckAsync(db, "incident", v, null)).Error ?? (string.IsNullOrWhiteSpace(v) ? "Catégorie vide." : null)),
         new("incident", "serviceId", FeatureCatalog.AssistedTriage, e => ((Incident)e).ServiceId?.ToString(),
-            async (db, _, v) => int.TryParse(v, out var id) && await db.Services.AnyAsync(s => s.Id == id && s.Status == "En service")
+            async (db, _, v) => int.TryParse(v, out var id) && await db.Services.AnyAsync(s => s.Id == id && s.Status == "In service")
                 ? null : $"Service inconnu ou hors service : « {v} »."),
         new("incident", "owner", FeatureCatalog.AssistedTriage, e => ((Incident)e) is { OwnerType: "Group" } i ? i.OwnerId : null,
             Text("Groupe responsable", 200)),

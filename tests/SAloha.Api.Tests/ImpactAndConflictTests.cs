@@ -20,7 +20,7 @@ public class ImpactAndConflictTests(ApiFixture api)
 
     private static async Task<JsonElement> Ci(HttpClient c, string name) =>
         await Json(await c.PostAsJsonAsync("/api/configuration-items",
-            new { title = name, ciType = "Serveur", environment = "Production", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto" }));
+            new { title = name, ciType = "Server", environment = "Production", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto" }));
 
     private static async Task Relate(HttpClient c, JsonElement source, JsonElement target, string type) =>
         await Json(await c.PostAsJsonAsync($"/api/configuration-items/{Id(source)}/relations",
@@ -37,9 +37,9 @@ public class ImpactAndConflictTests(ApiFixture api)
         var bdd = await Ci(c, "impact-bdd");
         var hote = await Ci(c, "impact-hote");
         var baie = await Ci(c, "impact-baie");
-        await Relate(c, appli, bdd, "Dépend de");     // la panne de bdd touche appli
-        await Relate(c, hote, bdd, "Héberge");        // la panne de hote touche bdd
-        await Relate(c, hote, baie, "Dépend de");     // la panne de baie touche hote
+        await Relate(c, appli, bdd, "Depends on");     // la panne de bdd touche appli
+        await Relate(c, hote, bdd, "Hosts");        // la panne de hote touche bdd
+        await Relate(c, hote, baie, "Depends on");     // la panne de baie touche hote
 
         var fromBaie = await Json(await c.GetAsync($"/api/configuration-items/{Id(baie)}/impact"));
         Assert.Equal(new[] { Ref(hote), Ref(bdd), Ref(appli) }, Refs(fromBaie, "downstream"));
@@ -60,9 +60,9 @@ public class ImpactAndConflictTests(ApiFixture api)
         var a = await Ci(c, "cycle-a");
         var b = await Ci(c, "cycle-b");
         var d = await Ci(c, "cycle-c");
-        await Relate(c, a, b, "Se connecte à");
-        await Relate(c, b, d, "Se connecte à");
-        await Relate(c, d, a, "Se connecte à");
+        await Relate(c, a, b, "Connects to");
+        await Relate(c, b, d, "Connects to");
+        await Relate(c, d, a, "Connects to");
 
         var impact = await Json(await c.GetAsync($"/api/configuration-items/{Id(a)}/impact"));
         var down = Refs(impact, "downstream");
@@ -85,7 +85,7 @@ public class ImpactAndConflictTests(ApiFixture api)
         int? model = type == "Standard" ? await ChangeTestData.StandardModelIdAsync(api) : null;   // CHG-26
         var chg = await Json(await c.PostAsJsonAsync("/api/changes", new
         {
-            title, changeType = type, standardModelId = model, risk = "Faible", implementationPlan = "p", backoutPlan = "b",
+            title, changeType = type, standardModelId = model, risk = "Low", implementationPlan = "p", backoutPlan = "b",
             plannedStart = Day.AddHours(startHour), plannedEnd = endHour is null ? (DateTime?)null : Day.AddHours(endHour.Value)
         }));
         await Json(await c.PostAsJsonAsync("/api/links", new { fromType = "change", fromId = Id(chg), toReference = Ref(ci) }));
@@ -130,10 +130,10 @@ public class ImpactAndConflictTests(ApiFixture api)
         Assert.Single(await ConflictsOf(c, a));
 
         // Un changement se rejette après évaluation (CHG-11).
-        foreach (var status in new[] { "Évalué", "Rejeté" })
+        foreach (var status in new[] { "Assessed", "Rejected" })
             await Json(await c.PutAsJsonAsync($"/api/changes/{Id(b)}", new
             {
-                title = "Rejet B", changeType = "Normal", risk = "Faible", status, implementationPlan = "p", backoutPlan = "b",
+                title = "Rejet B", changeType = "Normal", risk = "Low", status, implementationPlan = "p", backoutPlan = "b",
                 rejectionReason = "Créneau occupé",
                 plannedStart = Day.AddHours(11), plannedEnd = Day.AddHours(13)
             }));

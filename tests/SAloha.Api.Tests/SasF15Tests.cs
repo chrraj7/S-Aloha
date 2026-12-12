@@ -71,7 +71,7 @@ public class SasF15Tests(ApiFixture api) : IAsyncLifetime
 
     private async Task<int> Ci(string title, int perimeter) => Id(await Json(await api.Client().PostAsJsonAsync("/api/configuration-items", new
     {
-        title, ciType = "Serveur", environment = "Production", location = "Siège", status = "En service", perimeterId = perimeter,
+        title, ciType = "Server", environment = "Production", location = "Siège", status = "In service", perimeterId = perimeter,
         ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
     })));
 
@@ -80,7 +80,7 @@ public class SasF15Tests(ApiFixture api) : IAsyncLifetime
         await using var db = api.Database();
         var list = rows.Select((r, i) => new DiscoveredAsset
         {
-            PerimeterId = perimeter, Hostname = r.Host, IpAddress = $"10.62.0.{i + 2}", DetectedType = "Serveur", Status = r.Status,
+            PerimeterId = perimeter, Hostname = r.Host, IpAddress = $"10.62.0.{i + 2}", DetectedType = "Server", Status = r.Status,
             LastSeenAt = DateTime.UtcNow.AddMinutes(-i),
         }).ToArray();
         db.DiscoveredAssets.AddRange(list);
@@ -133,7 +133,7 @@ public class SasF15Tests(ApiFixture api) : IAsyncLifetime
                 Before = null, After = after, Reasons = "Même nom d'hôte.",
             };
             db.Proposals.AddRange(Proposed(ids[0], AssistedStaging.Candidate, visible.ToString()),
-                Proposed(ids[1], AssistedStaging.Candidate, hidden.ToString()), Proposed(ids[2], AssistedStaging.Type, "Poste de travail"));
+                Proposed(ids[1], AssistedStaging.Candidate, hidden.ToString()), Proposed(ids[2], AssistedStaging.Type, "Workstation"));
             await db.SaveChangesAsync();
         }
 
@@ -158,6 +158,6 @@ public class SasF15Tests(ApiFixture api) : IAsyncLifetime
         // Le CI candidat d'un autre périmètre ne se décrit pas (PER-05) : pas de proposition affichée.
         Assert.False(byId[ids[1]].TryGetProperty("assisted", out _));
         var type = byId[ids[2]].GetProperty("assisted");
-        Assert.Equal(("ciType", "Poste de travail"), (type.GetProperty("field").GetString(), type.GetProperty("ciType").GetString()));
+        Assert.Equal(("ciType", "Workstation"), (type.GetProperty("field").GetString(), type.GetProperty("ciType").GetString()));
     }
 }

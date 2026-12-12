@@ -31,7 +31,7 @@ public sealed record OutageGroup(int PerimeterId, IReadOnlyList<int> Members, st
 public class OpenIncidents
 {
     /// <summary>TRI-05 : ouverts au sens de la corrélation.</summary>
-    public static readonly string[] Open = ["Nouveau", "En cours", "En attente"];
+    public static readonly string[] Open = ["New", "In progress", "On hold"];
 
     private readonly Dictionary<int, OpenEntry> entries = [];
     public bool Built { get; private set; }
@@ -97,8 +97,8 @@ public class OpenIncidents
             var (basis, service, reasons) =
                 commonService is { } sid ? ("service", (int?)sid, $"{n} incidents ouverts sur le service {serviceTitles.GetValueOrDefault(sid, $"n° {sid}")}")
                 : commonCi ? ("ci", null, $"{n} incidents ouverts reliés à un même CI")
-                : kinds.Sens > 0 && kinds.Service == 0 && kinds.Ci == 0 ? ("sens", null, $"{n} incidents ouverts aux descriptions proches")
-                : (kinds.Sens >= Math.Max(kinds.Service, kinds.Ci) ? "sens" : kinds.Ci > kinds.Service ? "ci" : "service", (int?)null,
+                : kinds.Sens > 0 && kinds.Service == 0 && kinds.Ci == 0 ? ("meaning", null, $"{n} incidents ouverts aux descriptions proches")
+                : (kinds.Sens >= Math.Max(kinds.Service, kinds.Ci) ? "meaning" : kinds.Ci > kinds.Service ? "ci" : "service", (int?)null,
                    $"{n} incidents ouverts liés par leur service, un CI ou leur description");
             groups.Add(new OutageGroup(start.PerimeterId, ordered.Select(m => m.Id).ToList(), basis, service, reasons));
         }

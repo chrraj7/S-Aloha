@@ -17,7 +17,7 @@ public class CategoriesTests(ApiFixture api)
 
     private static object Incident(string title, string category) => new
     {
-        title, description = "d", impact = "Faible", urgency = "Faible", category, affectedService = "Test"
+        title, description = "d", impact = "Low", urgency = "Low", category, affectedService = "Test"
     };
 
     /// <summary>La base est partagée : la liste créée par un test est vidée à la fin, la saisie redevient libre.</summary>
@@ -56,7 +56,7 @@ public class CategoriesTests(ApiFixture api)
             // Liste propre à la pratique : les problèmes restent libres.
             await Json(await manager.PostAsJsonAsync("/api/problems", new
             {
-                title = "Problème adm50", description = "d", impact = "Moyen", urgency = "Moyenne", category = "Inconnue adm50", affectedService = "Test"
+                title = "Problème adm50", description = "d", impact = "Medium", urgency = "Medium", category = "Inconnue adm50", affectedService = "Test"
             }));
 
             var listed = (await Json(await api.Client("User", "agent.adm50").GetAsync("/api/categories?practice=incident"))).EnumerateArray()

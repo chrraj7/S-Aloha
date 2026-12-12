@@ -37,7 +37,7 @@ public static class DiscoveryEvidence
     {
         var today = OrganisationClock.TodayIn(zone, now);   // ORG-12 : les fins de support se comparent au jour de l'organisation
         var perimeter = await db.Perimeters.AsNoTracking().Where(p => p.Id == perimeterId).Select(p => p.Name).FirstOrDefaultAsync() ?? "";
-        var cis = await db.ConfigurationItems.AsNoTracking().Where(c => c.PerimeterId == perimeterId && c.Status != "Retiré").ToListAsync();
+        var cis = await db.ConfigurationItems.AsNoTracking().Where(c => c.PerimeterId == perimeterId && c.Status != "Retired").ToListAsync();
         var rules = await db.EndOfLifeRules.AsNoTracking().ToListAsync();
         var support = cis.Where(c => ConfigurationItem.HardwareTypes.Contains(c.CiType))
             .Select(c => Obsolescence.Of(c, rules, today).State).ToList();

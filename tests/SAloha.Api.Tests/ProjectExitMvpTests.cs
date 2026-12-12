@@ -11,7 +11,7 @@ public class ProjectExitMvpTests(ApiFixture api)
     private static readonly DateTime Today = new(2026, 10, 16, 0, 0, 0, DateTimeKind.Utc);
 
     private static Project P(string method = "Scrum", DateTime? start = null, DateTime? target = null, int? tolDays = null) =>
-        new() { Method = method, Status = "En cours", StartDate = start, TargetEndDate = target, ToleranceDays = tolDays };
+        new() { Method = method, Status = "In progress", StartDate = start, TargetEndDate = target, ToleranceDays = tolDays };
 
     [Fact]
     public void PRJ_22_prevision_par_la_velocite()
@@ -19,13 +19,13 @@ public class ProjectExitMvpTests(ApiFixture api)
         // Deux sprints clos de 14 jours, 10 et 6 points terminés : 8 points par sprint ; 20 restants → 3 sprints.
         var sprints = new List<Sprint>
         {
-            new() { Id = 1, Status = "Clos", StartDate = Today.AddDays(-28), EndDate = Today.AddDays(-14) },
-            new() { Id = 2, Status = "Clos", StartDate = Today.AddDays(-14), EndDate = Today },
+            new() { Id = 1, Status = "Closed", StartDate = Today.AddDays(-28), EndDate = Today.AddDays(-14) },
+            new() { Id = 2, Status = "Closed", StartDate = Today.AddDays(-14), EndDate = Today },
         };
         var items = new List<WorkItem>
         {
-            new() { SprintId = 1, Points = 10, Status = "Terminé" }, new() { SprintId = 2, Points = 6, Status = "Terminé" },
-            new() { Points = 20, Status = "À faire" },
+            new() { SprintId = 1, Points = 10, Status = "Done" }, new() { SprintId = 2, Points = 6, Status = "Done" },
+            new() { Points = 20, Status = "To do" },
         };
         var f = ProjectHealth.ForecastEnd(P(target: Today.AddDays(30), tolDays: 20), items, sprints, [], Today);
         Assert.Equal("Vélocité", f.Method);
@@ -38,11 +38,11 @@ public class ProjectExitMvpTests(ApiFixture api)
     {
         var phases = new List<ProjectPhase>
         {
-            new() { Name = "Conception", Order = 1, Status = "Terminée", PlannedEnd = Today.AddDays(-30) },
-            new() { Name = "Réalisation", Order = 2, Status = "En cours", PlannedEnd = Today.AddDays(-5) },
-            new() { Name = "Recette", Order = 3, Status = "À venir", PlannedEnd = Today.AddDays(20) },
+            new() { Name = "Conception", Order = 1, Status = "Done", PlannedEnd = Today.AddDays(-30) },
+            new() { Name = "Réalisation", Order = 2, Status = "In progress", PlannedEnd = Today.AddDays(-5) },
+            new() { Name = "Acceptance", Order = 3, Status = "Upcoming", PlannedEnd = Today.AddDays(20) },
         };
-        var f = ProjectHealth.ForecastEnd(P("Cycle en V", target: Today.AddDays(20)), [], [], phases, Today);
+        var f = ProjectHealth.ForecastEnd(P("V-model", target: Today.AddDays(20)), [], [], phases, Today);
         Assert.Equal("Phases", f.Method);
         Assert.Equal(Today.AddDays(25), f.Date);   // fin de la recette + 5 jours de retard de la réalisation
         Assert.Equal(ProjectHealth.Out, f.Tolerance);
@@ -51,7 +51,7 @@ public class ProjectExitMvpTests(ApiFixture api)
     [Fact]
     public void PRJ_22_prevision_par_l_avancement_et_sans_donnees()
     {
-        var items = new List<WorkItem> { new() { Status = "Terminé" }, new() { Status = "À faire" }, new() { Status = "En cours" }, new() { Status = "À faire" } };
+        var items = new List<WorkItem> { new() { Status = "Done" }, new() { Status = "To do" }, new() { Status = "In progress" }, new() { Status = "To do" } };
         // Un élément sur quatre en 10 jours : 40 jours au même rythme.
         var f = ProjectHealth.ForecastEnd(P("Kanban", start: Today.AddDays(-10), target: Today.AddDays(60)), items, [], [], Today);
         Assert.Equal("Avancement", f.Method);
@@ -77,14 +77,14 @@ public class ProjectExitMvpTests(ApiFixture api)
         object Dto(string title, string? status = null) => new
         {
             title, description = "", status, ownerType = "User", ownerId = "prj34.chef", ownerDisplayName = "Chef",
-            method = "Cycle en V", components = (string[]?)null, startDate = DateTime.UtcNow.Date.AddDays(-30), targetEndDate = DateTime.UtcNow.Date.AddDays(60),
+            method = "V-model", components = (string[]?)null, startDate = DateTime.UtcNow.Date.AddDays(-30), targetEndDate = DateTime.UtcNow.Date.AddDays(60),
             budget = (decimal?)null, actualCost = (decimal?)null, justification = (string?)null, expectedBenefits = (string?)null,
             expectedCosts = (string?)null, majorRisks = (string?)null, toleranceDays = 10, toleranceCostPercent = (decimal?)null,
             toleranceScope = (string?)null, toleranceQuality = (string?)null, abandonReason = (string?)null
         };
         var draft = await Json(await lead.PostAsJsonAsync("/api/projects", Dto("PRJ-34 en cadrage")));
         var running = await Json(await lead.PostAsJsonAsync("/api/projects", Dto("PRJ-34 en cours")));
-        await Json(await m.PutAsJsonAsync($"/api/projects/{Id(running)}", Dto("PRJ-34 en cours", "En cours")));
+        await Json(await m.PutAsJsonAsync($"/api/projects/{Id(running)}", Dto("PRJ-34 en cours", "In progress")));
         await Json(await lead.PostAsJsonAsync($"/api/projects/{Id(running)}/milestones",
             new { name = "Jalon dépassé", phaseId = (int?)null, dueDate = DateTime.UtcNow.Date.AddDays(-3), achieved = false }));
 
@@ -100,6 +100,6 @@ public class ProjectExitMvpTests(ApiFixture api)
 
         // La synthèse porte la prévision (PRJ-22).
         var summary = await Json(await lead.GetAsync($"/api/projects/{Id(running)}/summary"));
-        Assert.Equal("Aucune", summary.GetProperty("forecast").GetProperty("method").GetString());
+        Assert.Equal("None", summary.GetProperty("forecast").GetProperty("method").GetString());
     }
 }

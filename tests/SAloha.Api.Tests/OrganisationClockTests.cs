@@ -88,7 +88,7 @@ public class OrganisationClockTests
         bool Overdue(TimeZoneInfo zone, DateTime due, DateTime now)
         {
             var today = OrganisationClock.TodayIn(zone, now);
-            return new ServiceRequest { Status = "En cours", DueDate = due }.IsOverdue(today, OrganisationClock.StartOfDayIn(zone, today));
+            return new ServiceRequest { Status = "In progress", DueDate = due }.IsOverdue(today, OrganisationClock.StartOfDayIn(zone, today));
         }
         // Jour saisi (minuit UTC) : à l'ouest, pas de retard le jour même ; à l'est, pas de retard avant le lendemain.
         Assert.False(Overdue(Papeete, Utc(2026, 12, 7), Utc(2026, 12, 8, 9, 59)));   // 7 décembre, 23 h 59 à Papeete

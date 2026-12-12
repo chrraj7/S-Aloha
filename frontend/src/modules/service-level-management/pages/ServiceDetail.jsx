@@ -19,7 +19,7 @@ function Agreements({ service }) {
           { h: 'Référence', cell: 'ref', v: a => <Link to={'/agreements/' + a.id}><b>{a.reference}</b></Link> },
           { h: 'Intitulé', cell: 'title', v: a => a.title },
           { h: 'Client', v: a => a.customer },
-          { h: 'Disponibilité', v: a => a.availabilityTarget != null ? a.availabilityTarget + ' %' : null },
+          { h: 'Availability', v: a => a.availabilityTarget != null ? a.availabilityTarget + ' %' : null },
           { h: 'Revue', v: a => calendarFr(a.reviewDate) },
           { h: 'Statut', cell: 'status', v: a => a.status },
         ]} />}

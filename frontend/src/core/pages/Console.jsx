@@ -139,7 +139,7 @@ export default function Console() {
   const stagingN = st ? st.toReconcile + st.conflicts : 0
   // CMA-03 : propositions de la CMDB assistée, par tâche (la fonctionnalité activée).
   const cmdb = m?.assistedCmdb
-  const cmdbRows = cmdb ? [{ id: 'cmdb', reference: 'CMDB assistée', title: cmdb.tasks.map(t => `${t.label} ${t.count}`).join(' · ') }] : []
+  const cmdbRows = cmdb ? [{ id: 'cmdb', reference: 'Assisted CMDB', title: cmdb.tasks.map(t => `${t.label} ${t.count}`).join(' · ') }] : []
 
   // Les quatre temps de la console, dans l'ordre où l'on doit les traiter.
   const urgent = overdueN + L('probableOutages') + L('hostKeyChanges') + L('majorIncidents') + P('mySlaIncidents') + L('slaIncidents') + L('regulatory')
@@ -169,7 +169,7 @@ export default function Console() {
     // REQ-30
     { k: 'overdueRequests', title: 'Demandes en retard', hint: 'Échéance dépassée : relancer le responsable.' },
     // PRJ-34
-    { k: 'projectAlerts', title: 'Projets à relancer', hint: 'Hors tolérance (délai, coût, fin prévue) ou jalons en retard.' },
+    { k: 'projectAlerts', title: 'Projets à relancer', hint: 'Out of tolerance (délai, coût, fin prévue) ou jalons en retard.' },
     // NIS-23
     { k: 'referential', rows: referential, title: 'Référentiel NIS 2 incomplet', hint: 'Les évaluations portent sur des exigences dont le texte n’a pas été importé.',
       onRow: r => nav(r.href), render: r => <Row reference={r.reference} title={r.title} /> },
@@ -196,7 +196,7 @@ export default function Console() {
 
   const tiles = [
     // Constat C13 : l'Utilisateur ne voit ni pannes ni incidents majeurs, seulement ses retards et ses SLA en risque.
-    { id: 'urgent', label: 'Urgent', caption: m ? 'Retards, pannes et incidents majeurs' : 'Mes retards et SLA en risque', n: urgent, tone: 'red' },
+    { id: 'urgent', label: 'Urgent', caption: m ? 'Retards, pannes et incidents majeurs' : 'Mes retards et SLA at risk', n: urgent, tone: 'red' },
     m && { id: 'decisions', label: 'Décisions', caption: 'À autoriser, approuver, qualifier, rapprocher, décider', n: decide, tone: 'blue' },
     m && { id: 'relances', label: 'Relances', caption: motifs.length > 1 ? `${motifs.length} motifs` : 'Retards d’équipe, revues échues', n: chase, tone: 'amber' },
     { id: 'travail', label: 'Mon travail', caption: 'Actions et dossiers en cours', n: work, tone: 'emerald' },
@@ -277,10 +277,10 @@ export default function Console() {
         {m && <List title="Pannes probables" tone="red" rows={m.probableOutages ?? []} total={L('probableOutages')} onMore={more} onRow={goItem}
           pill={<Assisted />} hint="Plusieurs incidents ouverts semblent liés : rattacher les enfants au parent, déclarer l’incident majeur si besoin."
           render={r => <Row reference={r.reference} title={r.title} meta={<span className="row-status">{r.status}</span>} />} />}
-        {/* INC-24 : SLA en risque (moins de 25 % du délai) ou dépassé. */}
-        <List title="Mes incidents : SLA en risque ou dépassé" tone="red" rows={c.mySlaIncidents ?? []} total={P('mySlaIncidents')} onMore={more} onRow={goItem}
+        {/* INC-24 : SLA at risk (moins de 25 % du délai) ou dépassé. */}
+        <List title="Mes incidents : SLA at risk ou dépassé" tone="red" rows={c.mySlaIncidents ?? []} total={P('mySlaIncidents')} onMore={more} onRow={goItem}
           hint="Échéance de résolution proche ou passée : à traiter en priorité." render={itemRow} />
-        {m && <List title="Incidents : SLA en risque ou dépassé" tone="red" rows={m.slaIncidents ?? []} total={L('slaIncidents')} onMore={more} onRow={goItem}
+        {m && <List title="Incidents : SLA at risk ou dépassé" tone="red" rows={m.slaIncidents ?? []} total={L('slaIncidents')} onMore={more} onRow={goItem}
           hint="Périmètres que vous gérez : relancer le responsable, escalader." render={itemRow} />}
         {m && <List title="Incidents majeurs en cours" tone="red" rows={m.majorIncidents} total={L('majorIncidents')} onMore={more} onRow={goItem}
           hint="Coordonner le rétablissement et la communication." render={itemRow} />}
@@ -296,8 +296,8 @@ export default function Console() {
       {m && <Group id="decisions" title="Décisions" total={decide}>
         <List title="En attente de votre décision" tone="blue" rows={m.decisions} total={L('decisions')} onMore={more} onRow={goItem}
           hint="Changements à autoriser, demandes à approuver, améliorations à valider." render={itemRow} />
-        {/* CMA-03, constat 1 : propositions de la CMDB assistée, par tâche. */}
-        <List title="CMDB assistée : propositions à décider" tone="blue" rows={cmdbRows} total={cmdb?.total ?? 0} onRow={() => nav('/configuration/assisted')}
+        {/* CMA-03, constat 1 : propositions de la Assisted CMDB, par tâche. */}
+        <List title="Assisted CMDB : propositions à décider" tone="blue" rows={cmdbRows} total={cmdb?.total ?? 0} onRow={() => nav('/configuration/assisted')}
           pill={<Assisted />} hint="Rien n’est appliqué sans vous : appliquer, corriger ou rejeter."
           render={r => <Row reference={r.reference} title={r.title} />} />
         <List title="Découverte : actifs à traiter" tone="blue" rows={staging} total={stagingN} onRow={r => nav(r.href)}

@@ -345,8 +345,8 @@
     "workingDays": "string"
   },
   "OrganisationLogosView": {
-    "clair": "string",
-    "sombre": "string"
+    "dark": "string",
+    "light": "string"
   },
   "OrganisationPublicView": {
     "loginMessage": "string",

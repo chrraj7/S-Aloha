@@ -11,12 +11,12 @@ namespace SAloha.Api.Modules.RegulatoryNotifications;
 /// </summary>
 public class RegulatoryNotification : Record
 {
-    public const string Nis2 = "NIS 2", Gdpr = "RGPD";
+    public const string Nis2 = "NIS 2", Gdpr = "GDPR";
     public static readonly string[] Regimes = [Nis2, Gdpr];
 
-    public const string ToQualify = "À qualifier", NotRequired = "Non requise", ToDeclare = "À déclarer",
-        EarlyWarningSent = "Alerte précoce envoyée", NotificationSent = "Notification envoyée",
-        FinalReportSent = "Rapport final envoyé", Closed = "Close";
+    public const string ToQualify = "To qualify", NotRequired = "Not required", ToDeclare = "To declare",
+        EarlyWarningSent = "Early warning sent", NotificationSent = "Notification sent",
+        FinalReportSent = "Final report sent", Closed = "Closed";
     public static readonly string[] Statuses = [ToQualify, ToDeclare, EarlyWarningSent, NotificationSent, FinalReportSent, Closed, NotRequired];
     public static readonly string[] Done = [Closed, NotRequired];
 
@@ -64,8 +64,8 @@ public class RegulatoryNotification : Record
     [MaxLength(100)] public string? BreachNature { get; set; }
     public string? LikelyConsequences { get; set; }
 
-    public static readonly string[] Severities = ["Faible", "Modérée", "Importante", "Critique"];
-    public static readonly string[] BreachNatures = ["Confidentialité", "Intégrité", "Disponibilité"];
+    public static readonly string[] Severities = ["Low", "Moderate", "Significant", "Critical"];
+    public static readonly string[] BreachNatures = ["Confidentiality", "Integrity", "Availability"];
 
     /// <summary>
     /// DRG-08 : rubriques attendues du régime (clé de l'API, libellé) et celles encore vides.

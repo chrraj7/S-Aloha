@@ -26,7 +26,7 @@ public class DiscoveryEvidenceTests(ApiFixture api)
 
     private static object Server(string title, int perimeter, DateTime endOfSupport) => new
     {
-        title, ciType = "Serveur", environment = "Production", status = "En service", perimeterId = perimeter, endOfSupport,
+        title, ciType = "Server", environment = "Production", status = "In service", perimeterId = perimeter, endOfSupport,
         ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
     };
 
@@ -97,7 +97,7 @@ public class DiscoveryEvidenceTests(ApiFixture api)
             evidence.GetProperty("title").GetString());
         var content = evidence.GetProperty("content").GetString()!;
         Assert.Contains($"périmètre « Siège {tag} »", content);
-        Assert.Contains("CI (hors retirés) : 2 — Serveur 2", content);
+        Assert.Contains("CI (hors retirés) : 2 — Server 2", content);
         Assert.Contains("Sas de staging : 0 rapproché(s), 3 à rapprocher, 0 en conflit, 0 ignoré(s)", content);
         Assert.Contains("Actifs inconnus (ni compte dans l'annuaire, ni CI rapproché) : 2", content);
         Assert.Contains("Fins de support des actifs matériels : 1 dépassée(s), 1 proche(s) (moins de 6 mois), 0 non renseignée(s), sur 2", content);
@@ -129,7 +129,7 @@ public class DiscoveryEvidenceTests(ApiFixture api)
         await using (var db = api.Database())
         {
             // Validée (NIS-05 exige toutes les réponses : le statut est posé directement).
-            (await db.Assessments.FindAsync(id))!.Status = "Validée";
+            (await db.Assessments.FindAsync(id))!.Status = "Validated";
             await db.SaveChangesAsync();
         }
         Assert.Equal(HttpStatusCode.BadRequest, (await user.PostAsync(url, null)).StatusCode);

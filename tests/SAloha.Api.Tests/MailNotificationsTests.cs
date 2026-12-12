@@ -20,7 +20,7 @@ public class MailNotificationsTests(ApiFixture api, FakeSmtpServer smtp) : IClas
 
     private Task<HttpResponseMessage> Smtp(bool enabled) => api.Client("Admin", "admin.soc22").PutAsJsonAsync("/api/admin/settings/mail", new
     {
-        enabled, host = "127.0.0.1", port = smtp.Port, security = "Aucun", fromAddress = "itsm@corp.local", fromName = "S-Aloha", publicUrl = "https://itsm.corp.local/"
+        enabled, host = "127.0.0.1", port = smtp.Port, security = "None", fromAddress = "itsm@corp.local", fromName = "S-Aloha", publicUrl = "https://itsm.corp.local/"
     });
 
     private async Task Run() => await Json(await api.Client("Admin", "admin.soc22").PostAsync("/api/notifications/run", null));
@@ -31,17 +31,17 @@ public class MailNotificationsTests(ApiFixture api, FakeSmtpServer smtp) : IClas
     {
         var reader = api.Client("User", "lecteur.soc22", "GRP-SOC22");
         Assert.Equal(HttpStatusCode.BadRequest, (await reader.PutAsJsonAsync("/api/me/mail-preferences", new { mode = "Toujours", address = "a@b.c" })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await reader.PutAsJsonAsync("/api/me/mail-preferences", new { mode = "Immédiat" })).StatusCode);
-        Assert.Equal("Aucun", (await Json(await reader.GetAsync("/api/me/mail-preferences"))).GetProperty("mode").GetString());
-        var saved = await Json(await reader.PutAsJsonAsync("/api/me/mail-preferences", new { mode = "Immédiat", address = "lecteur.soc22@corp.local" }));
-        Assert.Equal(("Immédiat", "lecteur.soc22@corp.local"), (saved.GetProperty("mode").GetString(), saved.GetProperty("address").GetString()));
+        Assert.Equal(HttpStatusCode.BadRequest, (await reader.PutAsJsonAsync("/api/me/mail-preferences", new { mode = "Immediate" })).StatusCode);
+        Assert.Equal("None", (await Json(await reader.GetAsync("/api/me/mail-preferences"))).GetProperty("mode").GetString());
+        var saved = await Json(await reader.PutAsJsonAsync("/api/me/mail-preferences", new { mode = "Immediate", address = "lecteur.soc22@corp.local" }));
+        Assert.Equal(("Immediate", "lecteur.soc22@corp.local"), (saved.GetProperty("mode").GetString(), saved.GetProperty("address").GetString()));
 
         await Json(await Smtp(true));
         try
         {
             // Confié à lui, puis à son groupe : deux notifications, envoyées au relevé suivant.
             var m = api.Client("Manager", "chef.soc22");
-            object Inc(string title, string type, string owner) => new { title, impact = "Faible", urgency = "Faible", ownerType = type, ownerId = owner, ownerDisplayName = owner };
+            object Inc(string title, string type, string owner) => new { title, impact = "Low", urgency = "Low", ownerType = type, ownerId = owner, ownerDisplayName = owner };
             var mine = await Json(await m.PostAsJsonAsync("/api/incidents", Inc("Imprimante du 2e étage", "User", "lecteur.soc22")));
             await Json(await m.PostAsJsonAsync("/api/incidents", Inc("Scanner du 2e étage", "Group", "GRP-SOC22")));
             await Run();
@@ -55,7 +55,7 @@ public class MailNotificationsTests(ApiFixture api, FakeSmtpServer smtp) : IClas
 
             // Résumé quotidien : rien avant 24 h, puis un résumé.
             var daily = api.Client("User", "resume.soc22");
-            await Json(await daily.PutAsJsonAsync("/api/me/mail-preferences", new { mode = "Résumé quotidien", address = "resume.soc22@corp.local" }));
+            await Json(await daily.PutAsJsonAsync("/api/me/mail-preferences", new { mode = "Daily digest", address = "resume.soc22@corp.local" }));
             await Json(await m.PostAsJsonAsync("/api/incidents", Inc("Badge refusé", "User", "resume.soc22")));
             await Run();
             Assert.Empty(To("resume.soc22@corp.local"));
@@ -69,7 +69,7 @@ public class MailNotificationsTests(ApiFixture api, FakeSmtpServer smtp) : IClas
             Assert.Contains("Badge refus", Assert.Single(To("resume.soc22@corp.local")));   // objet et accents encodés en MIME : on cherche une partie ASCII
 
             // « Aucun » : plus rien ; le choix sans adresse n'est pas gardé.
-            await Json(await reader.PutAsJsonAsync("/api/me/mail-preferences", new { mode = "Aucun" }));
+            await Json(await reader.PutAsJsonAsync("/api/me/mail-preferences", new { mode = "None" }));
             await using var check = api.Database();
             Assert.False(await check.MailPreferences.AnyAsync(x => x.Username == "lecteur.soc22"));
         }

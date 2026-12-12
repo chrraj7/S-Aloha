@@ -30,7 +30,7 @@ public record ReconstructionPlan(IReadOnlyList<Wave> Waves, decimal? EstimatedHo
 /// </summary>
 public static class Resilience
 {
-    public const string HiddenArticle = "Article d'un autre périmètre";
+    public const string HiddenArticle = "Article in another perimeter";
 
     private record Ci(int Id, string Reference, string Title, string CiType, int PerimeterId, string? Criticality, int? RtoHours, int? RpoHours,
         decimal? RebuildHours, string? RecoverySite, int? ProcedureArticleId, string? OwnerType, string? OwnerId);
@@ -57,7 +57,7 @@ public static class Resilience
     public static async Task<Dictionary<int, DateTime>> LastSuccessAsync(AppDbContext db, IEnumerable<int> ciIdList)
     {
         var ids = ciIdList.Distinct().ToList();
-        return (await db.RestorationTests.AsNoTracking().Where(t => ids.Contains(t.ConfigurationItemId) && t.Result == "Réussi")
+        return (await db.RestorationTests.AsNoTracking().Where(t => ids.Contains(t.ConfigurationItemId) && t.Result == "Successful")
                 .GroupBy(t => t.ConfigurationItemId).Select(g => new { Id = g.Key, Last = g.Max(t => t.TestedOn) }).ToListAsync())
             .ToDictionary(x => x.Id, x => x.Last);
     }
@@ -180,7 +180,7 @@ public static class Resilience
         ProcedureRef? Procedure(Ci c)
         {
             if (!scope.Sees(c.PerimeterId) || c.ProcedureArticleId is not { } id || !articles.TryGetValue(id, out var a)) return null;
-            return a.Status == "Publié" || scope.Sees(a.PerimeterId) ? new(a.Id, a.Reference, a.Title, false) : new(0, "", HiddenArticle, true);
+            return a.Status == "Published" || scope.Sees(a.PerimeterId) ? new(a.Id, a.Reference, a.Title, false) : new(0, "", HiddenArticle, true);
         }
         WaveItem Item(int id)
         {
@@ -224,7 +224,7 @@ public static class Resilience
                 else if (c.RtoHours > rto)
                     issues.Add(new("rto", keyOf[c.Id], $"{name} : RTO de {c.RtoHours} h, au-delà du RTO cible du service ({rto} h)."));
             }
-            if (c.CiType == "Données" && serviceRpo is { } rpo && c.RpoHours > rpo)
+            if (c.CiType == "Data" && serviceRpo is { } rpo && c.RpoHours > rpo)
                 issues.Add(new("rpo", keyOf[c.Id], $"{name} : RPO de {c.RpoHours} h, au-delà du RPO cible du service ({rpo} h)."));
         }
         if (plan.ExceedsRto)
@@ -246,7 +246,7 @@ public static class Resilience
     public record CriticalComponent(int Id, string Reference, string Title, string CiType, int Services, string HighestCriticality,
         int? ShortestRtoHours, IReadOnlyList<string> Touches, bool Complete, IReadOnlyList<string> Missing);
 
-    private static readonly string[] Ranks = ["Faible", "Moyenne", "Élevée", "Vitale"];
+    private static readonly string[] Ranks = ["Low", "Medium", "High", "Vital"];
 
     /// <summary>
     /// CAR-14 : CI critiques des périmètres de l'utilisateur — ceux dont la perte touche un service de criticité Élevée ou une
@@ -255,11 +255,11 @@ public static class Resilience
     public static async Task<List<CriticalComponent>> CriticalAsync(AppDbContext db, PerimeterScope scope, DateTime today)
     {
         var graph = await ImpactGraph.LoadAsync(db);
-        var services = await db.Services.AsNoTracking().Where(s => s.Status != "Retiré")
+        var services = await db.Services.AsNoTracking().Where(s => s.Status != "Retired")
             .Select(s => new { s.Id, s.Reference, s.Title, s.Criticality, s.RtoHours }).ToDictionaryAsync(s => s.Id);
         var byCi = await ServicesByCiAsync(db, graph, services.Keys);
-        var retired = (await db.ConfigurationItems.AsNoTracking().Where(c => c.Status == "Retiré").Select(c => c.Id).ToListAsync()).ToHashSet();
-        var vital = await db.ConfigurationItems.AsNoTracking().Where(c => c.CiType == "Application" && c.Criticality == "Vitale" && c.Status != "Retiré")
+        var retired = (await db.ConfigurationItems.AsNoTracking().Where(c => c.Status == "Retired").Select(c => c.Id).ToListAsync()).ToHashSet();
+        var vital = await db.ConfigurationItems.AsNoTracking().Where(c => c.CiType == "Application" && c.Criticality == "Vital" && c.Status != "Retired")
             .Select(c => new { c.Id, c.Reference, c.Title, c.PerimeterId }).ToListAsync();
         // Toutes les applications Vitales comptent (CAR-08) ; celles d'un périmètre que l'utilisateur ne voit pas restent anonymes.
         var vitalByCi = new Dictionary<int, List<string>>();
@@ -276,8 +276,8 @@ public static class Resilience
         {
             var touched = byCi.GetValueOrDefault(c.Id, []).Select(id => services[id]).ToList();
             var apps = vitalByCi.GetValueOrDefault(c.Id, []);
-            if (!touched.Any(s => s.Criticality == "Élevée") && apps.Count == 0) continue;
-            var highest = apps.Count > 0 ? "Vitale" : touched.Select(s => s.Criticality).MaxBy(x => Array.IndexOf(Ranks, x))!;
+            if (!touched.Any(s => s.Criticality == "High") && apps.Count == 0) continue;
+            var highest = apps.Count > 0 ? "Vital" : touched.Select(s => s.Criticality).MaxBy(x => Array.IndexOf(Ranks, x))!;
             var missing = new List<string>();
             if (c.RebuildHours is null) missing.Add("durée de reconstruction");
             if (c.ProcedureArticleId is null) missing.Add("procédure");
@@ -300,13 +300,13 @@ public static class Resilience
     public static async Task<List<RestorationDue>> DueAsync(AppDbContext db, DateTime today)
     {
         var graph = await ImpactGraph.LoadAsync(db);
-        var serviceIds = await db.Services.AsNoTracking().Where(s => s.Status == "En service").Select(s => s.Id).ToListAsync();
+        var serviceIds = await db.Services.AsNoTracking().Where(s => s.Status == "In service").Select(s => s.Id).ToListAsync();
         var ids = new HashSet<int>();
         foreach (var serviceId in serviceIds)
             foreach (var n in await CmdbMap.UpstreamOfServiceAsync(db, serviceId, graph)) ids.Add(n.Id);
         var lastSuccess = await LastSuccessAsync(db, ids);
         var limit = today.AddMonths(-12);
-        var cis = await db.ConfigurationItems.AsNoTracking().Where(c => ids.Contains(c.Id) && c.Status != "Retiré")
+        var cis = await db.ConfigurationItems.AsNoTracking().Where(c => ids.Contains(c.Id) && c.Status != "Retired")
             .Select(c => new { c.Id, c.Reference, c.Title, c.PerimeterId, c.OwnerType, c.OwnerId }).ToListAsync();
         return cis.Select(c => new RestorationDue(c.Id, c.Reference, c.Title, c.PerimeterId, c.OwnerType, c.OwnerId,
                 lastSuccess.TryGetValue(c.Id, out var d) ? d : null))
@@ -326,9 +326,9 @@ public static class Resilience
     public static async Task<Indicators> IndicatorsAsync(AppDbContext db, PerimeterScope scope, DateTime today)
     {
         var graph = await ImpactGraph.LoadAsync(db);
-        var perimeters = await db.ConfigurationItems.AsNoTracking().Where(c => c.Status != "Retiré")
+        var perimeters = await db.ConfigurationItems.AsNoTracking().Where(c => c.Status != "Retired")
             .ToDictionaryAsync(c => c.Id, c => c.PerimeterId);
-        var services = await db.Services.AsNoTracking().Where(s => s.Status == "En service").ToListAsync();
+        var services = await db.Services.AsNoTracking().Where(s => s.Status == "In service").ToListAsync();
         int considered = 0, mapped = 0, targets = 0, exceeding = 0;
         var components = new HashSet<int>();
         foreach (var s in services)

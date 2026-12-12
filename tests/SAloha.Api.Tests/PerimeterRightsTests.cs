@@ -39,7 +39,7 @@ public class PerimeterRightsTests(ApiFixture api)
 
     private static object Change(string title, int perimeter, string? status = null) => new
     {
-        title, changeType = "Normal", risk = "Faible", status, perimeterId = perimeter,
+        title, changeType = "Normal", risk = "Low", status, perimeterId = perimeter,
         plannedStart = DateTime.UtcNow.AddDays(3), plannedEnd = DateTime.UtcNow.AddDays(3).AddHours(2),
         implementationPlan = "Plan", backoutPlan = "Retour arrière"
     };
@@ -78,13 +78,13 @@ public class PerimeterRightsTests(ApiFixture api)
         var cu = await Json(await admin.PostAsJsonAsync("/api/changes", Change("Change Usine", usine)));
         await ChangeTestData.LinkCiAsync(admin, Id(cs));   // CHG-16
         await ChangeTestData.LinkCiAsync(admin, Id(cu));
-        await Json(await admin.PutAsJsonAsync($"/api/changes/{Id(cs)}", Change("Change Siège", siege, "Évalué")));
-        await Json(await admin.PutAsJsonAsync($"/api/changes/{Id(cu)}", Change("Change Usine", usine, "Évalué")));
+        await Json(await admin.PutAsJsonAsync($"/api/changes/{Id(cs)}", Change("Change Siège", siege, "Assessed")));
+        await Json(await admin.PutAsJsonAsync($"/api/changes/{Id(cu)}", Change("Change Usine", usine, "Assessed")));
 
         // Lova : Manager du Siège, User de l'Usine — son rôle AD (User) ne compte pas (D4).
         var l = api.Client("User", lova);
-        Assert.Equal(HttpStatusCode.Forbidden, (await l.PutAsJsonAsync($"/api/changes/{Id(cu)}", Change("Change Usine", usine, "Autorisé"))).StatusCode);
-        Assert.Equal("Autorisé", (await Json(await l.PutAsJsonAsync($"/api/changes/{Id(cs)}", Change("Change Siège", siege, "Autorisé"))))
+        Assert.Equal(HttpStatusCode.Forbidden, (await l.PutAsJsonAsync($"/api/changes/{Id(cu)}", Change("Change Usine", usine, "Authorised"))).StatusCode);
+        Assert.Equal("Authorised", (await Json(await l.PutAsJsonAsync($"/api/changes/{Id(cs)}", Change("Change Siège", siege, "Authorised"))))
             .GetProperty("status").GetString());
 
         // Un Manager AD sans affectation reste sur « Organisation » : rien à l'Usine.
@@ -93,7 +93,7 @@ public class PerimeterRightsTests(ApiFixture api)
 
         // Le groupe GRP-USINE est Manager de l'Usine (SOC-10).
         var membre = api.Client("User", "membre.per06", group);
-        Assert.Equal("Autorisé", (await Json(await membre.PutAsJsonAsync($"/api/changes/{Id(cu)}", Change("Change Usine", usine, "Autorisé"))))
+        Assert.Equal("Authorised", (await Json(await membre.PutAsJsonAsync($"/api/changes/{Id(cu)}", Change("Change Usine", usine, "Authorised"))))
             .GetProperty("status").GetString());
     }
 
@@ -105,15 +105,15 @@ public class PerimeterRightsTests(ApiFixture api)
         var l = api.Client("User", lova);
 
         // Tiana n'a que le Siège : il est proposé d'office ; l'Usine lui est fermée.
-        var mine = await Json(await t.PostAsJsonAsync("/api/incidents", new { title = "Imprimante Siège", impact = "Faible", urgency = "Faible" }));
+        var mine = await Json(await t.PostAsJsonAsync("/api/incidents", new { title = "Imprimante Siège", impact = "Low", urgency = "Low" }));
         Assert.Equal(siege, mine.GetProperty("perimeterId").GetInt32());
         Assert.Equal(HttpStatusCode.Forbidden, (await t.PostAsJsonAsync("/api/incidents",
-            new { title = "Hors périmètre", impact = "Faible", urgency = "Faible", perimeterId = usine })).StatusCode);
+            new { title = "Hors périmètre", impact = "Low", urgency = "Low", perimeterId = usine })).StatusCode);
         // Lova a deux périmètres : elle choisit.
         Assert.Equal(HttpStatusCode.BadRequest, (await l.PostAsJsonAsync("/api/incidents",
-            new { title = "Sans périmètre", impact = "Faible", urgency = "Faible" })).StatusCode);
+            new { title = "Sans périmètre", impact = "Low", urgency = "Low" })).StatusCode);
         var usineInc = await Json(await l.PostAsJsonAsync("/api/incidents",
-            new { title = "Presse Usine", impact = "Faible", urgency = "Faible", perimeterId = usine }));
+            new { title = "Presse Usine", impact = "Low", urgency = "Low", perimeterId = usine }));
 
         // Visibilité : Tiana ne voit pas l'incident de l'Usine.
         var list = await Json(await t.GetAsync("/api/incidents"));
@@ -124,7 +124,7 @@ public class PerimeterRightsTests(ApiFixture api)
         // Problèmes : même règle.
         var pu = await Json(await l.PostAsJsonAsync("/api/problems", new
         {
-            title = "Problème Usine", description = "d", impact = "Faible", urgency = "Faible",
+            title = "Problème Usine", description = "d", impact = "Low", urgency = "Low",
             category = "c", affectedService = "s", perimeterId = usine
         }));
         Assert.DoesNotContain(Ref(pu), Refs(await Json(await t.GetAsync("/api/problems"))));
@@ -132,7 +132,7 @@ public class PerimeterRightsTests(ApiFixture api)
         // Lova est User de l'Usine : elle ne qualifie pas ce problème.
         Assert.Equal(HttpStatusCode.Forbidden, (await l.PutAsJsonAsync($"/api/problems/{Id(pu)}", new
         {
-            title = "Problème Usine", description = "d", status = "En analyse", impact = "Faible", urgency = "Faible",
+            title = "Problème Usine", description = "d", status = "Under analysis", impact = "Low", urgency = "Low",
             category = "c", affectedService = "s"
         })).StatusCode);
 
@@ -140,23 +140,23 @@ public class PerimeterRightsTests(ApiFixture api)
         var admin = api.Client();
         var svc = await Json(await admin.PostAsJsonAsync("/api/services", new
         {
-            title = "Supervision Usine per05", status = "En conception", criticality = "Moyenne", serviceHours = "24/7", perimeterId = usine
+            title = "Supervision Usine per05", status = "In design", criticality = "Medium", serviceHours = "24/7", perimeterId = usine
         }));
         Assert.Equal(HttpStatusCode.OK, (await t.GetAsync($"/api/services/{Id(svc)}")).StatusCode);
         var article = await Json(await admin.PostAsJsonAsync("/api/knowledge", new
         {
-            title = "Procédure Usine", articleType = "Procédure", content = "Étapes", perimeterId = usine
+            title = "Procédure Usine", articleType = "Procedure", content = "Étapes", perimeterId = usine
         }));
         Assert.Equal(HttpStatusCode.NotFound, (await t.GetAsync($"/api/knowledge/{Id(article)}")).StatusCode);
         await Json(await admin.PutAsJsonAsync($"/api/knowledge/{Id(article)}", new
         {
-            title = "Procédure Usine", articleType = "Procédure", content = "Étapes", status = "Publié"
+            title = "Procédure Usine", articleType = "Procedure", content = "Étapes", status = "Published"
         }));
         Assert.Contains(Ref(article), Refs(await Json(await t.GetAsync("/api/knowledge"))));
         // Lu, mais pas modifiable hors de son périmètre.
         Assert.Equal(HttpStatusCode.Forbidden, (await t.PutAsJsonAsync($"/api/knowledge/{Id(article)}", new
         {
-            title = "Procédure Usine retouchée", articleType = "Procédure", content = "Étapes"
+            title = "Procédure Usine retouchée", articleType = "Procedure", content = "Étapes"
         })).StatusCode);
     }
 
@@ -166,8 +166,8 @@ public class PerimeterRightsTests(ApiFixture api)
         var (siege, usine, lova, _, _) = await Setup("per07");
         var l = api.Client("User", lova);
         var inc = await Json(await l.PostAsJsonAsync("/api/incidents",
-            new { title = "À déplacer", impact = "Faible", urgency = "Faible", perimeterId = siege }));
-        object Move(int p) => new { title = "À déplacer", impact = "Faible", urgency = "Faible", perimeterId = p };
+            new { title = "À déplacer", impact = "Low", urgency = "Low", perimeterId = siege }));
+        object Move(int p) => new { title = "À déplacer", impact = "Low", urgency = "Low", perimeterId = p };
 
         // Manager du Siège mais User de l'Usine : refusé.
         Assert.Equal(HttpStatusCode.Forbidden, (await l.PutAsJsonAsync($"/api/incidents/{Id(inc)}", Move(usine))).StatusCode);
@@ -187,7 +187,7 @@ public class PerimeterRightsTests(ApiFixture api)
         var admin = api.Client();
         object Inc(string title, int p) => new
         {
-            title, impact = "Faible", urgency = "Faible", perimeterId = p, ownerType = "User", ownerId = tiana, ownerDisplayName = tiana
+            title, impact = "Low", urgency = "Low", perimeterId = p, ownerType = "User", ownerId = tiana, ownerDisplayName = tiana
         };
         var parent = await Json(await t.PostAsJsonAsync("/api/incidents", Inc("Coupure réseau Siège", siege)));
         var child = await Json(await t.PostAsJsonAsync("/api/incidents", Inc("Poste injoignable", siege)));
@@ -217,7 +217,7 @@ public class PerimeterRightsTests(ApiFixture api)
         var admin = api.Client();
         object Inc(string title, int p) => new
         {
-            title, impact = "Faible", urgency = "Faible", perimeterId = p, ownerType = "User", ownerId = tiana, ownerDisplayName = tiana
+            title, impact = "Low", urgency = "Low", perimeterId = p, ownerType = "User", ownerId = tiana, ownerDisplayName = tiana
         };
         var parent = await Json(await t.PostAsJsonAsync("/api/incidents", Inc("Coupure réseau Siège", siege)));
         var child = await Json(await t.PostAsJsonAsync("/api/incidents", Inc("Poste injoignable", siege)));
@@ -249,9 +249,9 @@ public class PerimeterRightsTests(ApiFixture api)
         var usineReader = api.Client("User", "membre.per07f", group);
         object Inc(string title, int p, string? status = null, bool security = false) => new
         {
-            title, impact = "Faible", urgency = "Faible", perimeterId = p, status, isSecurity = security,
+            title, impact = "Low", urgency = "Low", perimeterId = p, status, isSecurity = security,
             ownerType = "User", ownerId = tiana, ownerDisplayName = tiana,
-            resolution = status == "Résolu" ? "Poste rebranché" : null, resolutionCode = status == "Résolu" ? "Correctif appliqué" : null
+            resolution = status == "Resolved" ? "Poste rebranché" : null, resolutionCode = status == "Resolved" ? "Fix applied" : null
         };
         var parent = await Json(await t.PostAsJsonAsync("/api/incidents", Inc("Coupure réseau Siège", siege)));
         var done = await Json(await t.PostAsJsonAsync("/api/incidents", Inc("Poste injoignable", siege, security: true)));
@@ -261,8 +261,8 @@ public class PerimeterRightsTests(ApiFixture api)
         // L'enfant terminé porte une déclaration et des notifications : elles ont une copie du périmètre.
         await Json(await admin.PostAsJsonAsync($"/api/incidents/{Id(done)}/qualification",
             new { nis2Important = true, personalDataBreach = false, personalDataBreachReason = "Aucune donnée" }));
-        await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(done)}", Inc("Poste injoignable", siege, "En cours", true)));
-        await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(done)}", Inc("Poste injoignable", siege, "Résolu", true)));
+        await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(done)}", Inc("Poste injoignable", siege, "In progress", true)));
+        await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(done)}", Inc("Poste injoignable", siege, "Resolved", true)));
         // Résolu, il ne se détache plus : c'est l'impasse que la règle lève.
         Assert.Equal(HttpStatusCode.BadRequest,
             (await t.PutAsJsonAsync($"/api/incidents/{Id(done)}/parent", new { parentReference = "" })).StatusCode);
@@ -278,7 +278,7 @@ public class PerimeterRightsTests(ApiFixture api)
         var moved = await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("Coupure réseau Siège", usine)));
         Assert.Equal(usine, moved.GetProperty("perimeterId").GetInt32());
         var followed = await Json(await usineReader.GetAsync($"/api/incidents/{Id(done)}"));
-        Assert.Equal((usine, Id(parent), "Résolu"),
+        Assert.Equal((usine, Id(parent), "Resolved"),
             (followed.GetProperty("perimeterId").GetInt32(), followed.GetProperty("parentId").GetInt32(), followed.GetProperty("status").GetString()));
         Assert.Equal(HttpStatusCode.NotFound, (await t.GetAsync($"/api/incidents/{Id(done)}")).StatusCode);
         Assert.Equal([Ref(done)], Refs((await Json(await usineReader.GetAsync($"/api/incidents/{Id(parent)}/family"))).GetProperty("children")));
@@ -306,15 +306,15 @@ public class PerimeterRightsTests(ApiFixture api)
         var depot = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Dépôt per07g" })));
         object Inc(string title, int p, string? status = null) => new
         {
-            title, impact = "Faible", urgency = "Faible", perimeterId = p, status,
+            title, impact = "Low", urgency = "Low", perimeterId = p, status,
             ownerType = "User", ownerId = tiana, ownerDisplayName = tiana,
-            resolution = status == "Résolu" ? "Poste rebranché" : null, resolutionCode = status == "Résolu" ? "Correctif appliqué" : null
+            resolution = status == "Resolved" ? "Poste rebranché" : null, resolutionCode = status == "Resolved" ? "Fix applied" : null
         };
         var parent = await Json(await t.PostAsJsonAsync("/api/incidents", Inc("Coupure réseau Siège", siege)));
         var child = await Json(await t.PostAsJsonAsync("/api/incidents", Inc("Poste injoignable", siege)));
         await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(child)}/parent", new { parentReference = Ref(parent) }));
-        await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(child)}", Inc("Poste injoignable", siege, "En cours")));
-        await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(child)}", Inc("Poste injoignable", siege, "Résolu")));
+        await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(child)}", Inc("Poste injoignable", siege, "In progress")));
+        await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(child)}", Inc("Poste injoignable", siege, "Resolved")));
         // Lien hérité d'avant PER-07 : l'enfant terminé est au Dépôt, où celui qui déplace n'a pas forcément de droit.
         await using (var db = api.Database())
             await db.Incidents.Where(x => x.Id == Id(child)).ExecuteUpdateAsync(u => u.SetProperty(x => x.PerimeterId, depot));
@@ -341,7 +341,7 @@ public class PerimeterRightsTests(ApiFixture api)
         var usineReader = api.Client("User", "membre.per07d", group);
         object Inc(int p) => new
         {
-            title = "Fuite confidentielle", impact = "Élevé", urgency = "Élevée", isSecurity = true, perimeterId = p,
+            title = "Fuite confidentielle", impact = "High", urgency = "High", isSecurity = true, perimeterId = p,
             ownerType = "User", ownerId = tiana, ownerDisplayName = tiana
         };
         async Task<List<JsonElement>> Declarations(HttpClient c, int incident) =>
@@ -374,9 +374,9 @@ public class PerimeterRightsTests(ApiFixture api)
         var t = api.Client("User", tiana);
         object Inc(string title, int p, string? status = null) => new
         {
-            title, impact = "Faible", urgency = "Faible", perimeterId = p, status,
+            title, impact = "Low", urgency = "Low", perimeterId = p, status,
             ownerType = "User", ownerId = tiana, ownerDisplayName = tiana,
-            resolution = status == "Résolu" ? "Commutateur remplacé" : null, resolutionCode = status == "Résolu" ? "Correctif appliqué" : null
+            resolution = status == "Resolved" ? "Commutateur remplacé" : null, resolutionCode = status == "Resolved" ? "Fix applied" : null
         };
         var parent = await Json(await t.PostAsJsonAsync("/api/incidents", Inc("Coupure réseau Siège", siege)));
         var child = await Json(await t.PostAsJsonAsync("/api/incidents", Inc("Poste injoignable", siege)));
@@ -387,13 +387,13 @@ public class PerimeterRightsTests(ApiFixture api)
             await db.Incidents.Where(x => x.Id == Id(child)).ExecuteUpdateAsync(u => u.SetProperty(x => x.PerimeterId, usine));
         Assert.Equal(HttpStatusCode.NotFound, (await t.GetAsync($"/api/incidents/{Id(child)}")).StatusCode);
 
-        await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("Coupure réseau Siège", siege, "En cours")));
-        var resolved = await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("Coupure réseau Siège", siege, "Résolu")));
-        Assert.Equal("Résolu", resolved.GetProperty("status").GetString());
+        await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("Coupure réseau Siège", siege, "In progress")));
+        var resolved = await Json(await t.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("Coupure réseau Siège", siege, "Resolved")));
+        Assert.Equal("Resolved", resolved.GetProperty("status").GetString());
 
         // La cascade (INC-16) ne franchit pas le périmètre : l'enfant de l'Usine reste ouvert, intact.
         var c = await Json(await api.Client().GetAsync($"/api/incidents/{Id(child)}"));
-        Assert.Equal("Nouveau", c.GetProperty("status").GetString());
+        Assert.Equal("New", c.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, c.GetProperty("resolution").ValueKind);
     }
 
@@ -404,7 +404,7 @@ public class PerimeterRightsTests(ApiFixture api)
         var t = api.Client("User", tiana);
         var l = api.Client("User", lova);
         var inc = await Json(await l.PostAsJsonAsync("/api/incidents",
-            new { title = "Presse Usine", impact = "Faible", urgency = "Faible", perimeterId = usine }));
+            new { title = "Presse Usine", impact = "Low", urgency = "Low", perimeterId = usine }));
         Assert.Equal(HttpStatusCode.NotFound, (await t.GetAsync($"/api/incidents/{Id(inc)}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await t.GetAsync($"/api/audit?type=incident&id={Id(inc)}")).StatusCode);
         Assert.NotEmpty((await Json(await l.GetAsync($"/api/audit?type=incident&id={Id(inc)}"))).EnumerateArray());
@@ -412,7 +412,7 @@ public class PerimeterRightsTests(ApiFixture api)
         // Référentiel partagé (D2) : l'historique suit la fiche, lisible de tous.
         var svc = await Json(await api.Client().PostAsJsonAsync("/api/services", new
         {
-            title = "Supervision Usine per05h", status = "En conception", criticality = "Moyenne", serviceHours = "24/7", perimeterId = usine
+            title = "Supervision Usine per05h", status = "In design", criticality = "Medium", serviceHours = "24/7", perimeterId = usine
         }));
         Assert.Equal(HttpStatusCode.OK, (await t.GetAsync($"/api/audit?type=service&id={Id(svc)}")).StatusCode);
 
@@ -427,7 +427,7 @@ public class PerimeterRightsTests(ApiFixture api)
     {
         await Setup("per10");   // des affectations existent pour d'autres comptes
         var u = api.Client("User", "sans.affectation.per10");
-        var inc = await Json(await u.PostAsJsonAsync("/api/incidents", new { title = "PER-10", impact = "Faible", urgency = "Faible" }));
+        var inc = await Json(await u.PostAsJsonAsync("/api/incidents", new { title = "PER-10", impact = "Low", urgency = "Low" }));
         Assert.Equal(1, inc.GetProperty("perimeterId").GetInt32());
     }
 }

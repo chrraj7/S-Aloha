@@ -101,7 +101,7 @@ it('sans saisie, la palette propose d’abord les fiches récentes', () => {
 it('« + Nouveau » liste les créations permises et ouvre le formulaire du registre', async () => {
   features = ['assisted-ticket-triage']
   renderAt('/')
-  fireEvent.click(within(sidebar()).getByRole('button', { name: 'Nouveau' }))
+  fireEvent.click(within(sidebar()).getByRole('button', { name: 'New' }))
   const menu = document.getElementById('new-menu')
   expect(within(menu).queryByRole('link', { name: /Évaluation NIS 2/ })).toBeNull()
   // Le tri assisté activé : la création d'un incident porte la pastille.

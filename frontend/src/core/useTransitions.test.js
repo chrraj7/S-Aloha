@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { reachable } from './useTransitions'
 
-const graph = { Nouveau: ['En cours', 'Résolu'], Clos: [] }
+const graph = { New: ['In progress', 'Resolved'], Closed: [] }
 
 describe('reachable — statuts proposés (SOC-05)', () => {
   it('propose le statut courant et ses successeurs seulement', () => {
-    expect(['Nouveau', 'En cours', 'En attente', 'Résolu', 'Clos'].filter(s => reachable(graph, 'Nouveau', s)))
-      .toEqual(['Nouveau', 'En cours', 'Résolu'])
+    expect(['New', 'In progress', 'On hold', 'Resolved', 'Closed'].filter(s => reachable(graph, 'New', s)))
+      .toEqual(['New', 'In progress', 'Resolved'])
   })
   it('un statut final ne propose que lui-même', () => {
-    expect(['Nouveau', 'Clos'].filter(s => reachable(graph, 'Clos', s))).toEqual(['Clos'])
+    expect(['New', 'Closed'].filter(s => reachable(graph, 'Closed', s))).toEqual(['Closed'])
   })
   it('sans graphe (pas encore chargé), tout reste proposé', () => {
-    expect(reachable(null, 'Nouveau', 'Clos')).toBe(true)
+    expect(reachable(null, 'New', 'Closed')).toBe(true)
   })
 })

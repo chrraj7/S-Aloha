@@ -7,9 +7,9 @@ namespace SAloha.Api.Modules.ProblemManagement;
 /// <summary>Valeurs fermées (PRB-02) et règles RACI (PRB-17) du module Problèmes.</summary>
 public static class ProblemRules
 {
-    public static readonly string[] ClosureCodes = ["Corrigé", "Erreur connue acceptée", "Doublon", "Non retenu"];
-    public static readonly string[] ActionStatuses = ["À faire", "En cours", "Terminée", "Annulée"];
-    public static readonly string[] OpenActionStatuses = ["À faire", "En cours"];
+    public static readonly string[] ClosureCodes = ["Fixed", "Known error accepted", "Duplicate", "Not pursued"];
+    public static readonly string[] ActionStatuses = ["To do", "In progress", "Done", "Cancelled"];
+    public static readonly string[] OpenActionStatuses = ["To do", "In progress"];
     public static readonly string[] Methods = ["FIVE_WHYS", "ISHIKAWA", "FTA"];
     public static readonly string[] RaciRoles = ["R", "A", "C", "I"];
     public static readonly string[] AssigneeTypes = ["User", "Group"];
@@ -26,7 +26,7 @@ public static class ProblemRules
     {
         var limit = now.AddDays(-IdleDays);
         var candidates = (await db.Problems.AsNoTracking()
-            .Where(p => p.Status != "Résolu" && p.Status != "Clos" && p.UpdatedAt < limit).ToListAsync()).Where(p => inScope(p.PerimeterId)).ToList();
+            .Where(p => p.Status != "Resolved" && p.Status != "Closed" && p.UpdatedAt < limit).ToListAsync()).Where(p => inScope(p.PerimeterId)).ToList();
         if (candidates.Count == 0) return [];
         var ids = candidates.Select(p => p.Id).ToList();
         var dates = new List<(int Id, DateTime At)>();
@@ -51,9 +51,9 @@ public static class ProblemRules
     /// </summary>
     public static string[] ClosureCodesFrom(string from) => from switch
     {
-        "Résolu" => ["Corrigé"],
-        "Erreur connue" => ["Erreur connue acceptée"],
-        "Nouveau" => ["Doublon", "Non retenu"],
+        "Resolved" => ["Fixed"],
+        "Known error" => ["Known error accepted"],
+        "New" => ["Duplicate", "Not pursued"],
         _ => ClosureCodes
     };
 

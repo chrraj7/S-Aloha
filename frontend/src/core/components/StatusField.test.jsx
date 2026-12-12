@@ -11,11 +11,11 @@ vi.mock('../../api', () => ({ getUser: () => ({ username: 'u', role }) }))
 vi.mock('../usePerimeters', () => ({ default: () => [] }))
 const { default: RecordActions, nextSteps } = await import('./RecordActions')
 
-const statuses = [{ value: 'Nouveau' }, { value: 'En cours' }, { value: 'Clos' }]
-const graph = { Nouveau: ['En cours'], 'En cours': ['Clos'], Clos: [] }
+const statuses = [{ value: 'New' }, { value: 'In progress' }, { value: 'Closed' }]
+const graph = { New: ['In progress'], 'In progress': ['Closed'], Closed: [] }
 const update = vi.fn((id, dto) => Promise.resolve({ id, ...dto }))
 const config = { statuses, fields: [{ key: 'title', label: 'Titre', required: true }], api: { update: (...a) => update(...a) }, basePath: '/x' }
-const record = { id: 3, reference: 'X-2026-0003', title: 'Essai', status: 'Nouveau', perimeterId: 1 }
+const record = { id: 3, reference: 'X-2026-0003', title: 'Essai', status: 'New', perimeterId: 1 }
 const dialogState = { value: null }
 let rerender = () => {}
 
@@ -34,7 +34,7 @@ describe('Transitions et forçage (SOC-05)', () => {
   it('un non-Admin ne voit que les successeurs du statut courant, sans transition forcée', () => {
     mount()
     expect(within(screen.getByRole('group', { name: 'Actions de la fiche' })).getAllByRole('button').map(b => b.textContent)).toEqual(['Prendre en charge…'])
-    expect(nextSteps(config, graph, record, true)).toEqual(['En cours'])
+    expect(nextSteps(config, graph, record, true)).toEqual(['In progress'])
     expect(screen.queryByText('⋯ Plus')).toBeNull()
   })
   it('un Admin force une transition hors du graphe depuis « ⋯ Plus », et doit la motiver', async () => {
@@ -43,8 +43,8 @@ describe('Transitions et forçage (SOC-05)', () => {
     fireEvent.click(screen.getByText('⋯ Plus'))
     fireEvent.click(screen.getByRole('button', { name: 'Forcer une transition…' }))
     const box = await screen.findByRole('dialog', { name: 'Forcer une transition : X-2026-0003' })
-    expect(within(box).getAllByRole('option').map(o => o.textContent)).toEqual(['—', 'Clos'])
-    fireEvent.change(within(box).getByLabelText('Statut d’arrivée'), { target: { value: 'Clos' } })
+    expect(within(box).getAllByRole('option').map(o => o.textContent)).toEqual(['—', 'Closed'])
+    fireEvent.change(within(box).getByLabelText('Statut d’arrivée'), { target: { value: 'Closed' } })
     expect(within(box).getByText('Motif de la transition forcée *')).toBeTruthy()
     expect(within(box).getByRole('button', { name: 'Forcer la transition' }).disabled).toBe(true)
   })
@@ -58,7 +58,7 @@ describe('Transitions et forçage (SOC-05)', () => {
     dialogState.value = { kind: 'force' }
     rerender()
     const box = await screen.findByRole('dialog', { name: 'Forcer une transition : X-2026-0003' })
-    fireEvent.change(within(box).getByLabelText('Statut d’arrivée'), { target: { value: 'Clos' } })
+    fireEvent.change(within(box).getByLabelText('Statut d’arrivée'), { target: { value: 'Closed' } })
     fireEvent.change(within(box).getByLabelText(/^Motif de la transition forcée/), { target: { value: 'motif' } })
     fireEvent.click(within(box).getByRole('button', { name: 'Forcer la transition' }))
     await waitFor(() => expect(update).toHaveBeenCalledTimes(2))

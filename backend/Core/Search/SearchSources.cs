@@ -16,7 +16,7 @@ namespace SAloha.Api.Core.Search;
 public static class SearchSources
 {
     public static readonly string[] Types = ["article", "problem", "incident"];
-    private static readonly string[] SolvedProblem = ["Erreur connue", "Résolu", "Clos"];
+    private static readonly string[] SolvedProblem = ["Known error", "Resolved", "Closed"];
 
     public record Document(string Type, int Id, string Reference, string Title, string Status, string Text);
 
@@ -50,7 +50,7 @@ public static class SearchSources
 
     private static bool Eligible(Document d) => d.Type switch
     {
-        "article" => d.Status == "Publié",
+        "article" => d.Status == "Published",
         "problem" => SolvedProblem.Contains(d.Status),
         "incident" => Incident.Done.Contains(d.Status) && d.Text.Contains("Résolution : "),
         _ => false
@@ -59,7 +59,7 @@ public static class SearchSources
     /// <summary>Identifiants candidats d'un type (réindexation complète).</summary>
     public static Task<List<int>> IdsAsync(AppDbContext db, string type) => type switch
     {
-        "article" => db.KnowledgeArticles.Where(a => a.Status == "Publié").Select(a => a.Id).ToListAsync(),
+        "article" => db.KnowledgeArticles.Where(a => a.Status == "Published").Select(a => a.Id).ToListAsync(),
         "problem" => db.Problems.Where(p => SolvedProblem.Contains(p.Status)).Select(p => p.Id).ToListAsync(),
         "incident" => db.Incidents.Where(i => Incident.Done.Contains(i.Status)).Select(i => i.Id).ToListAsync(),
         _ => Task.FromResult(new List<int>())

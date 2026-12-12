@@ -36,10 +36,10 @@ DETAILS_CI = {
     'SRV-MAIL-01': {'operatingSystem': 'Microsoft Windows Server 2016 Standard', 'ipAddress': '10.0.1.10'},
     'SAN-01': {'vendor': 'Synology', 'model': 'RackStation RS3621xs+', 'serialNumber': 'SYN-DEMO-0003', 'ipAddress': '10.0.1.20'},
     'SW-MAHAJANGA-01': {'vendor': 'Cisco', 'model': 'Catalyst 1000', 'serialNumber': 'FOC-DEMO-0004', 'ipAddress': '10.20.0.2'},
-    'APP-EXCHANGE': {'appCode': 'MSG', 'businessUnit': 'Secrétariat général', 'criticality': 'Majeure', 'rtoHours': 8,
+    'APP-EXCHANGE': {'appCode': 'MSG', 'businessUnit': 'Secrétariat général', 'criticality': 'Major', 'rtoHours': 8,
                      'rpoHours': 4, 'gdprSensitive': True, 'nis2Scope': True, **DSI, 'businessOwnerType': 'User',
                      'businessOwnerId': 'demo.user', 'businessOwnerDisplayName': 'Ursula Utilisatrice'},
-    'APP-ERP': {'appCode': 'ERP', 'businessUnit': 'Direction financière', 'criticality': 'Vitale', 'rtoHours': 4,
+    'APP-ERP': {'appCode': 'ERP', 'businessUnit': 'Direction financière', 'criticality': 'Vital', 'rtoHours': 4,
                 'rpoHours': 1, 'gdprSensitive': True, 'nis2Scope': True, **DSI, 'businessOwnerType': 'User',
                 'businessOwnerId': 'demo.user', 'businessOwnerDisplayName': 'Ursula Utilisatrice'},
 }
@@ -98,30 +98,30 @@ def main():
     # --- Catalogue des services et niveaux de service ---------------------------
     messagerie = creer(m, '/api/services', {**MARC, 'title': 'Messagerie',
         'description': 'Courriel et calendriers de toute l’organisation.',
-        'criticality': 'Élevée', 'serviceHours': '24 h/24, 7 j/7'}, 'En service')
+        'criticality': 'High', 'serviceHours': '24 h/24, 7 j/7'}, 'In service')
     vpn = creer(m, '/api/services', {**MARC, 'title': 'Accès distant (VPN)',
         'description': 'Connexion sécurisée au réseau interne depuis l’extérieur.',
-        'criticality': 'Élevée', 'serviceHours': 'Jours ouvrés, 7 h – 20 h'}, 'En service')
+        'criticality': 'High', 'serviceHours': 'Jours ouvrés, 7 h – 20 h'}, 'In service')
     erp = creer(m, '/api/services', {**MARC, 'title': 'ERP Finances',
         'description': 'Comptabilité, achats et paie.',
-        'criticality': 'Moyenne', 'serviceHours': 'Jours ouvrés, 8 h – 18 h'}, 'En service')
+        'criticality': 'Medium', 'serviceHours': 'Jours ouvrés, 8 h – 18 h'}, 'In service')
     creer(m, '/api/agreements', {**MARC, 'title': 'SLA Accès distant — Directions régionales',
         'description': 'Engagement de disponibilité et de résolution du VPN.',
         'serviceId': vpn['id'], 'customer': 'Directions régionales', 'availabilityTarget': 99.5,
         'resolutionHoursP1': 4, 'resolutionHoursP2': 8, 'resolutionHoursP3': 24, 'resolutionHoursP4': 72,
-        'validFrom': jour(-90), 'validTo': jour(275), 'reviewDate': jour(-3)}, 'En vigueur')
+        'validFrom': jour(-90), 'validTo': jour(275), 'reviewDate': jour(-3)}, 'Active')
 
     # --- Configuration (CMDB) ----------------------------------------------------
     def ci(titre, type_, desc):
         return creer(m, '/api/configuration-items', {**MARC, 'title': titre, 'description': desc,
             'ciType': type_, 'environment': 'Production', 'location': 'Salle serveurs — siège',
             **DETAILS_CI.get(titre, {})})
-    passerelle = ci('VPN-GW-01', 'Réseau', 'Passerelle VPN principale.')
-    parefeu = ci('FW-SIEGE-01', 'Réseau', 'Pare-feu périmétrique du siège.')
-    mail = ci('SRV-MAIL-01', 'Serveur', 'Serveur de messagerie.')
-    bdd = ci('BDD-ERP-01', 'Base de données', 'Base PostgreSQL de l’ERP.')
-    for source, cible, type_ in [(passerelle, parefeu, 'Dépend de'), (mail, parefeu, 'Dépend de'),
-                                 (bdd, parefeu, 'Se connecte à')]:
+    passerelle = ci('VPN-GW-01', 'Network', 'Passerelle VPN principale.')
+    parefeu = ci('FW-SIEGE-01', 'Network', 'Pare-feu périmétrique du siège.')
+    mail = ci('SRV-MAIL-01', 'Server', 'Serveur de messagerie.')
+    bdd = ci('BDD-ERP-01', 'Database', 'Base PostgreSQL de l’ERP.')
+    for source, cible, type_ in [(passerelle, parefeu, 'Depends on'), (mail, parefeu, 'Depends on'),
+                                 (bdd, parefeu, 'Connects to')]:
         appel('POST', f'/api/configuration-items/{source["id"]}/relations', m,
               {'targetReference': cible['reference'], 'type': type_})
     lier(m, 'ci', passerelle['id'], vpn['reference'])
@@ -132,18 +132,18 @@ def main():
     # Incident majeur : déclaré par un gestionnaire, responsable nominatif (INC-13).
     inc_vpn = creer(m, '/api/incidents', {**MARC, 'title': 'VPN inaccessible pour les directions régionales',
         'description': 'Depuis 8 h, aucune connexion VPN n’aboutit hors du siège.',
-        'impact': 'Élevé', 'urgency': 'Élevée', 'category': 'Réseau',
-        'affectedService': 'Accès distant (VPN)', 'isMajor': True, 'resolution': None}, 'En cours')
+        'impact': 'High', 'urgency': 'High', 'category': 'Network',
+        'affectedService': 'Accès distant (VPN)', 'isMajor': True, 'resolution': None}, 'In progress')
     lier(m, 'incident', inc_vpn['id'], passerelle['reference'])
     inc_vpn2 = creer(u, '/api/incidents', {**URSULA, 'title': 'Coupures VPN toutes les 20 minutes',
         'description': 'Les sessions VPN tombent régulièrement à Toamasina.',
-        'impact': 'Moyen', 'urgency': 'Moyenne', 'category': 'Réseau',
+        'impact': 'Medium', 'urgency': 'Medium', 'category': 'Network',
         'affectedService': 'Accès distant (VPN)', 'isMajor': False,
         'resolution': 'Redémarrage de la passerelle : contournement en attendant l’analyse.',
-        'resolutionCode': 'Contournement'}, 'Résolu')
+        'resolutionCode': 'Workaround'}, 'Resolved')
     creer(u, '/api/incidents', {**URSULA, 'title': 'Messagerie lente le matin',
         'description': 'Ouverture des boîtes aux lettres très lente entre 8 h et 9 h.',
-        'impact': 'Faible', 'urgency': 'Moyenne', 'category': 'Messagerie',
+        'impact': 'Low', 'urgency': 'Medium', 'category': 'Messagerie',
         'affectedService': 'Messagerie', 'isMajor': False, 'resolution': None})
 
     # --- Problèmes, analyse, actions ---------------------------------------------
@@ -154,7 +154,7 @@ def main():
 
     p_vpn = probleme('Coupures récurrentes du VPN',
         'Plusieurs incidents de coupure VPN depuis la mise à jour du mois dernier.',
-        'Élevé', 'Moyenne', 'Réseau', 'Accès distant (VPN)')
+        'High', 'Medium', 'Network', 'Accès distant (VPN)')
     # PRB-20 : un problème réactif passe en analyse une fois relié à un incident.
     lier(u, 'problem', p_vpn['id'], inc_vpn['reference'])
     lier(u, 'problem', p_vpn['id'], inc_vpn2['reference'])
@@ -169,8 +169,8 @@ def main():
             ensure_ascii=False),
         'conclusion': 'Mise à jour du firmware sans sauvegarde préalable de la configuration'})
     appel('PUT', f'/api/problems/{p_vpn["id"]}', m, {'title': p_vpn['title'],
-        'description': p_vpn['description'], 'status': 'Erreur connue', 'impact': 'Élevé',
-        'urgency': 'Moyenne', 'category': 'Réseau', 'affectedService': 'Accès distant (VPN)',
+        'description': p_vpn['description'], 'status': 'Known error', 'impact': 'High',
+        'urgency': 'Medium', 'category': 'Network', 'affectedService': 'Accès distant (VPN)',
         'knownErrorWorkaround': 'Redémarrer la passerelle VPN-GW-01 ; les sessions tiennent ensuite plusieurs heures.',
         'rootCause': 'Mise à jour du firmware sans sauvegarde préalable de la configuration'})
     raci = [{'role': 'R', 'assigneeType': 'User', 'assigneeId': 'demo.user', 'assigneeDisplayName': 'Ursula Utilisatrice'},
@@ -184,28 +184,28 @@ def main():
     lier(u, 'problem', p_vpn['id'], passerelle['reference'])
 
     probleme('Échecs intermittents des sauvegardes nocturnes',
-        'La sauvegarde de BDD-ERP-01 échoue une nuit sur trois.', 'Moyen', 'Moyenne',
-        'Stockage', 'ERP Finances')
+        'La sauvegarde de BDD-ERP-01 échoue une nuit sur trois.', 'Medium', 'Medium',
+        'Storage', 'ERP Finances')
 
     # --- Changement lié au problème ----------------------------------------------
     chg = {**MARC, 'title': 'Corriger la configuration de la passerelle VPN',
         'description': 'Restaurer la durée de vie des clés et sauvegarder la configuration.',
-        'changeType': 'Normal', 'risk': 'Moyen', 'plannedStart': jour(5), 'plannedEnd': jour(5),
+        'changeType': 'Normal', 'risk': 'Medium', 'plannedStart': jour(5), 'plannedEnd': jour(5),
         'implementationPlan': '1. Sauvegarder la configuration\n2. Corriger la durée de vie des clés\n3. Tester depuis une direction régionale',
         'backoutPlan': 'Restaurer la configuration sauvegardée.', 'outcome': None}
     changement = creer(m, '/api/changes', chg)
     # Un CI relié avant l'évaluation : l'analyse d'impact en part.
     lier(m, 'change', changement['id'], p_vpn['reference'])
     lier(m, 'change', changement['id'], passerelle['reference'])
-    appel('PUT', f'/api/changes/{changement["id"]}', m, {**chg, 'status': 'Évalué'})
-    appel('PUT', f'/api/changes/{changement["id"]}', a, {**chg, 'status': 'Autorisé'})
-    appel('PUT', f'/api/changes/{changement["id"]}', m, {**chg, 'status': 'Planifié'})
+    appel('PUT', f'/api/changes/{changement["id"]}', m, {**chg, 'status': 'Assessed'})
+    appel('PUT', f'/api/changes/{changement["id"]}', a, {**chg, 'status': 'Authorised'})
+    appel('PUT', f'/api/changes/{changement["id"]}', m, {**chg, 'status': 'Scheduled'})
     # Un changement standard naît d'un modèle du catalogue, préautorisé.
     modele = appel('POST', '/api/standard-changes', m, {'name': 'Boîte aux lettres partagée',
         'description': 'Création d’une boîte partagée pour un service.', 'implementationPlan': 'Procédure standard.',
-        'backoutPlan': 'Supprimer la boîte.', 'risk': 'Faible'})
+        'backoutPlan': 'Supprimer la boîte.', 'risk': 'Low'})
     creer(u, '/api/changes', {**URSULA, 'title': 'Ajout d’une boîte aux lettres partagée « Achats »',
-        'description': 'Changement standard du catalogue.', 'changeType': 'Standard', 'risk': 'Faible',
+        'description': 'Changement standard du catalogue.', 'changeType': 'Standard', 'risk': 'Low',
         'plannedStart': jour(2), 'plannedEnd': jour(2), 'implementationPlan': 'Procédure standard.',
         'backoutPlan': 'Supprimer la boîte.', 'outcome': None, 'standardModelId': modele['id']})
 
@@ -217,20 +217,20 @@ def main():
     creer(m, '/api/requests', {**URSULA, 'title': 'Ordinateur portable pour le service Achats',
         'description': 'Remplacement d’un poste en panne.', 'requestedItem': 'Ordinateur portable',
         'requestedFor': 'demo.user', 'requestedForDisplayName': 'Ursula Utilisatrice',
-        'dueDate': jour(7)}, 'Approuvée')
+        'dueDate': jour(7)}, 'Approved')
 
     # --- Connaissances -----------------------------------------------------------
     article = creer(m, '/api/knowledge', {**MARC, 'title': 'Rétablir une session VPN qui coupe',
-        'description': 'Contournement de l’erreur connue sur VPN-GW-01.', 'articleType': 'Erreur connue',
+        'description': 'Contournement de l’erreur connue sur VPN-GW-01.', 'articleType': 'Known error',
         'content': 'Symptôme : la session VPN tombe toutes les 20 minutes.\n\nContournement : redémarrer la passerelle VPN-GW-01 depuis la console d’administration, puis demander aux utilisateurs de se reconnecter.\n\nCorrection définitive : changement planifié.',
-        'keywords': 'vpn, coupure, passerelle', 'reviewDate': jour(60)}, 'Publié', par=a)
+        'keywords': 'vpn, coupure, passerelle', 'reviewDate': jour(60)}, 'Published', par=a)
     lier(m, 'article', article['id'], p_vpn['reference'])
 
     # --- Amélioration continue ---------------------------------------------------
     creer(m, '/api/improvements', {**MARC, 'title': 'Réduire le délai de résolution des incidents P2',
-        'description': 'Les incidents P2 dépassent souvent la cible de 8 h.', 'step': 2, 'priority': 'Élevée',
+        'description': 'Les incidents P2 dépassent souvent la cible de 8 h.', 'step': 2, 'priority': 'High',
         'benefit': 'Respect du SLA Accès distant', 'baseline': '11 h en moyenne', 'target': '6 h',
-        'outcome': None, 'dueDate': jour(45), 'value': 3, 'effort': 2}, 'Validée')
+        'outcome': None, 'dueDate': jour(45), 'value': 3, 'effort': 2}, 'Validated')
 
     complements(m, u, a, messagerie, erp, mail, bdd, parefeu)
     piliers(m, u)
@@ -243,18 +243,18 @@ def complements(m, u, a, messagerie, erp, mail, bdd, parefeu):
     # --- Services et SLA ---------------------------------------------------------
     impression = creer(m, '/api/services', {**MARC, 'title': 'Impression',
         'description': 'Impression et numérisation sur les sites.',
-        'criticality': 'Faible', 'serviceHours': 'Jours ouvrés, 8 h – 17 h'}, 'En service')
+        'criticality': 'Low', 'serviceHours': 'Jours ouvrés, 8 h – 17 h'}, 'In service')
     creer(m, '/api/services', {**MARC, 'title': 'Téléphonie IP',
-        'description': 'Postes téléphoniques et standard.', 'criticality': 'Moyenne',
-        'serviceHours': '24 h/24, 7 j/7'}, 'En conception')
+        'description': 'Postes téléphoniques et standard.', 'criticality': 'Medium',
+        'serviceHours': '24 h/24, 7 j/7'}, 'In design')
     sla = {**MARC, 'resolutionHoursP1': 4, 'resolutionHoursP2': 8, 'resolutionHoursP3': 24,
            'resolutionHoursP4': 72, 'validFrom': jour(-180), 'validTo': jour(185)}
     creer(m, '/api/agreements', {**sla, 'title': 'SLA Messagerie — toutes directions',
         'description': 'Disponibilité et résolution de la messagerie.', 'serviceId': messagerie['id'],
-        'customer': 'Toutes directions', 'availabilityTarget': 99.5, 'reviewDate': jour(120)}, 'En vigueur')
+        'customer': 'Toutes directions', 'availabilityTarget': 99.5, 'reviewDate': jour(120)}, 'Active')
     creer(m, '/api/agreements', {**sla, 'title': 'SLA ERP — Direction financière',
         'description': 'Engagement renforcé pendant les clôtures.', 'serviceId': erp['id'],
-        'customer': 'Direction financière', 'availabilityTarget': 99.8, 'reviewDate': jour(60)}, 'En vigueur')
+        'customer': 'Direction financière', 'availabilityTarget': 99.8, 'reviewDate': jour(60)}, 'Active')
     creer(m, '/api/agreements', {**sla, 'title': 'SLA Impression — sites régionaux',
         'description': 'En cours de négociation.', 'serviceId': impression['id'],
         'customer': 'Sites régionaux', 'availabilityTarget': 98, 'reviewDate': None})
@@ -267,13 +267,13 @@ def complements(m, u, a, messagerie, erp, mail, bdd, parefeu):
             corps['status'] = statut
         return appel('POST', '/api/configuration-items', m, corps)
     exchange = ci('APP-EXCHANGE', 'Application', 'Salle serveurs — siège', 'Messagerie Exchange.')
-    san = ci('SAN-01', 'Stockage', 'Salle serveurs — siège', 'Baie de stockage partagée.')
+    san = ci('SAN-01', 'Storage', 'Salle serveurs — siège', 'Baie de stockage partagée.')
     app_erp = ci('APP-ERP', 'Application', 'Salle serveurs — siège', 'Application ERP.')
-    imp = ci('IMP-TOAMASINA-01', 'Autre', 'Agence de Toamasina', 'Imprimante multifonction.', 'Hors service')
-    ci('SW-MAHAJANGA-01', 'Réseau', 'Agence de Mahajanga', 'Commutateur d’agence.')
-    for source, cible, type_ in [(exchange, mail, 'Dépend de'), (mail, san, 'Dépend de'),
-                                 (app_erp, bdd, 'Dépend de'), (bdd, san, 'Dépend de'),
-                                 (imp, parefeu, 'Se connecte à')]:
+    imp = ci('IMP-TOAMASINA-01', 'Other', 'Agence de Toamasina', 'Imprimante multifonction.', 'Out of service')
+    ci('SW-MAHAJANGA-01', 'Network', 'Agence de Mahajanga', 'Commutateur d’agence.')
+    for source, cible, type_ in [(exchange, mail, 'Depends on'), (mail, san, 'Depends on'),
+                                 (app_erp, bdd, 'Depends on'), (bdd, san, 'Depends on'),
+                                 (imp, parefeu, 'Connects to')]:
         appel('POST', f'/api/configuration-items/{source["id"]}/relations', m,
               {'targetReference': cible['reference'], 'type': type_})
     lier(m, 'ci', exchange['id'], messagerie['reference'])
@@ -288,18 +288,18 @@ def complements(m, u, a, messagerie, erp, mail, bdd, parefeu):
         return creer(u, '/api/incidents', {**URSULA, 'title': titre, 'description': desc,
             'impact': impact, 'urgency': urgence, 'category': cat, 'affectedService': service,
             'isMajor': False, 'resolution': resolution,
-            'resolutionCode': 'Correctif appliqué' if resolution else None, **autres}, statut, par)
+            'resolutionCode': 'Fix applied' if resolution else None, **autres}, statut, par)
     incident('ERP inaccessible pendant la clôture mensuelle', 'Erreur de connexion à la base.',
-             'Élevé', 'Élevée', 'Application', 'ERP Finances', 'Résolu',
+             'High', 'High', 'Application', 'ERP Finances', 'Resolved',
              'Redémarrage du service de base de données ; surveillance renforcée.')
     incident('Imprimante de Toamasina hors ligne', 'Plus aucune impression depuis ce matin.',
-             'Faible', 'Moyenne', 'Matériel', 'Impression', ['En cours', 'En attente'],
-             onHoldReason='Attente fournisseur')
+             'Low', 'Medium', 'Matériel', 'Impression', ['In progress', 'On hold'],
+             onHoldReason='Awaiting supplier')
     incident('Boîte aux lettres pleine', 'Réception bloquée pour un utilisateur.',
-             'Faible', 'Faible', 'Messagerie', 'Messagerie', ['Résolu', 'Clos'], 'Archivage et quota relevé.',
+             'Low', 'Low', 'Messagerie', 'Messagerie', ['Resolved', 'Closed'], 'Archivage et quota relevé.',
              par=m)  # INC-10 : la clôture revient au gestionnaire
     inc_erp = incident('Lenteurs ERP en fin de journée', 'Temps de réponse supérieurs à 10 s.',
-                       'Moyen', 'Moyenne', 'Application', 'ERP Finances')
+                       'Medium', 'Medium', 'Application', 'ERP Finances')
 
     # --- Problèmes ---------------------------------------------------------------
     def probleme(titre, desc, impact, urgence, cat, service):
@@ -307,7 +307,7 @@ def complements(m, u, a, messagerie, erp, mail, bdd, parefeu):
             'impact': impact, 'urgency': urgence, 'category': cat, 'affectedService': service,
             'status': None, 'knownErrorWorkaround': None, 'rootCause': None})
     p_erp = probleme('Lenteurs récurrentes de l’ERP en fin de journée',
-        'Temps de réponse dégradés chaque soir depuis trois semaines.', 'Moyen', 'Moyenne',
+        'Temps de réponse dégradés chaque soir depuis trois semaines.', 'Medium', 'Medium',
         'Application', 'ERP Finances')
     lier(u, 'problem', p_erp['id'], inc_erp['reference'])  # PRB-20
     appel('POST', f'/api/problems/{p_erp["id"]}/analyses', u, {'method': 'ISHIKAWA',
@@ -317,51 +317,51 @@ def complements(m, u, a, messagerie, erp, mail, bdd, parefeu):
             'Matière': ['Index manquant sur les écritures'], 'Mesure': ['Pas de supervision des temps de réponse']},
             'rootCause': ''}, ensure_ascii=False), 'conclusion': None})
     p_mail = probleme('Boîtes aux lettres saturées', 'Quotas atteints sans alerte préalable.',
-        'Faible', 'Moyenne', 'Messagerie', 'Messagerie')
+        'Low', 'Medium', 'Messagerie', 'Messagerie')
     appel('PUT', f'/api/problems/{p_mail["id"]}', m, {'title': p_mail['title'],
-        'description': p_mail['description'], 'status': 'Clos', 'impact': 'Faible', 'urgency': 'Moyenne',
+        'description': p_mail['description'], 'status': 'Closed', 'impact': 'Low', 'urgency': 'Medium',
         'category': 'Messagerie', 'affectedService': 'Messagerie', 'knownErrorWorkaround': None,
         'rootCause': 'Aucune alerte de quota configurée sur le serveur de messagerie.',
-        'closureCode': 'Non retenu'})
+        'closureCode': 'Not pursued'})
 
     # --- Changements -------------------------------------------------------------
     chg = {**MARC, 'title': 'Mise à jour du serveur de messagerie', 'description': 'Correctifs de sécurité mensuels.',
-        'changeType': 'Normal', 'risk': 'Moyen', 'plannedStart': jour(-12), 'plannedEnd': jour(-12),
+        'changeType': 'Normal', 'risk': 'Medium', 'plannedStart': jour(-12), 'plannedEnd': jour(-12),
         'implementationPlan': 'Appliquer les correctifs, redémarrer, vérifier les flux.',
         'backoutPlan': 'Désinstaller les correctifs.', 'outcome': None}
     c = creer(m, '/api/changes', chg)
     lier(m, 'change', c['id'], mail['reference'])
-    appel('PUT', f'/api/changes/{c["id"]}', m, {**chg, 'status': 'Évalué'})
-    appel('PUT', f'/api/changes/{c["id"]}', a, {**chg, 'status': 'Autorisé'})
-    appel('PUT', f'/api/changes/{c["id"]}', m, {**chg, 'status': 'Planifié'})
+    appel('PUT', f'/api/changes/{c["id"]}', m, {**chg, 'status': 'Assessed'})
+    appel('PUT', f'/api/changes/{c["id"]}', a, {**chg, 'status': 'Authorised'})
+    appel('PUT', f'/api/changes/{c["id"]}', m, {**chg, 'status': 'Scheduled'})
     # Début et fin réels exigés pour la mise en œuvre et la clôture.
     chg = {**chg, 'actualStart': jour(-12), 'actualEnd': jour(-12)}
-    appel('PUT', f'/api/changes/{c["id"]}', m, {**chg, 'status': 'Mis en œuvre'})
-    appel('PUT', f'/api/changes/{c["id"]}', m, {**chg, 'status': 'Clos', 'outcome': 'Réussi'})
+    appel('PUT', f'/api/changes/{c["id"]}', m, {**chg, 'status': 'Implemented'})
+    appel('PUT', f'/api/changes/{c["id"]}', m, {**chg, 'status': 'Closed', 'outcome': 'Successful'})
     ajout = creer(u, '/api/changes', {**URSULA, 'title': 'Ajout d’un index sur les écritures comptables',
-        'description': 'Correctif des lenteurs de l’ERP.', 'changeType': 'Normal', 'risk': 'Faible',
+        'description': 'Correctif des lenteurs de l’ERP.', 'changeType': 'Normal', 'risk': 'Low',
         'plannedStart': jour(7), 'plannedEnd': jour(7), 'implementationPlan': 'Créer l’index hors production, puis en production.',
         'backoutPlan': 'Supprimer l’index.', 'outcome': None})
     lier(u, 'change', ajout['id'], p_erp['reference'])
     lier(u, 'change', ajout['id'], bdd['reference'])
     appel('PUT', f'/api/changes/{ajout["id"]}', m, {**URSULA, 'title': ajout['title'], 'description': ajout['description'],
-        'changeType': 'Normal', 'risk': 'Faible', 'plannedStart': jour(7), 'plannedEnd': jour(7),
+        'changeType': 'Normal', 'risk': 'Low', 'plannedStart': jour(7), 'plannedEnd': jour(7),
         'implementationPlan': ajout['implementationPlan'], 'backoutPlan': ajout['backoutPlan'],
-        'outcome': None, 'status': 'Évalué'})
+        'outcome': None, 'status': 'Assessed'})
 
     # --- Demandes, connaissances, amélioration -----------------------------------
     creer(u, '/api/requests', {**URSULA, 'title': 'Accès à l’ERP pour le contrôle de gestion',
         'description': 'Profil lecture seule.', 'requestedItem': 'Habilitation ERP',
         'requestedFor': 'demo.user', 'requestedForDisplayName': 'Ursula Utilisatrice', 'dueDate': jour(3)})
     for titre, type_, contenu in [
-        ('Configurer la messagerie sur un téléphone', 'Procédure', 'Paramètres du compte, serveur et authentification.'),
+        ('Configurer la messagerie sur un téléphone', 'Procedure', 'Paramètres du compte, serveur et authentification.'),
         ('Que faire si l’ERP est lent ?', 'FAQ', 'Vérifier l’heure : les traitements par lots tournent à 17 h.'),
         ('Libérer de l’espace dans sa boîte aux lettres', 'Solution', 'Archiver les messages de plus d’un an.')]:
         creer(m, '/api/knowledge', {**MARC, 'title': titre, 'description': '', 'articleType': type_,
-            'content': contenu, 'keywords': '', 'reviewDate': jour(200)}, 'Publié', par=a)
+            'content': contenu, 'keywords': '', 'reviewDate': jour(200)}, 'Published', par=a)
     for titre, etape, priorite, statut in [
-        ('Superviser les temps de réponse des applications', 4, 'Élevée', 'Validée'),
-        ('Former les agences à la résolution de premier niveau', 1, 'Moyenne', None)]:
+        ('Superviser les temps de réponse des applications', 4, 'High', 'Validated'),
+        ('Former les agences à la résolution de premier niveau', 1, 'Medium', None)]:
         creer(m, '/api/improvements', {**MARC, 'title': titre, 'description': '', 'step': etape,
             'priority': priorite, 'benefit': 'Moins d’incidents escaladés', 'baseline': 'À mesurer',
             'target': 'À définir', 'outcome': None, 'dueDate': jour(60), 'value': 3, 'effort': 2}, statut)
@@ -383,41 +383,41 @@ def piliers(m, u):
     for titre, desc, rto, rpo in [('Boîtes aux lettres', 'Boîtes aux lettres et calendriers de l’organisation.', 4, 2),
                                   ('Comptabilité générale', 'Écritures, tiers et paie de l’ERP.', 6, 4)]:
         cis[titre] = appel('POST', '/api/configuration-items', m, {**MARC, 'title': titre, 'description': desc,
-            'ciType': 'Données', 'environment': 'Production', 'location': 'Salle serveurs — siège', 'status': 'En service',
+            'ciType': 'Data', 'environment': 'Production', 'location': 'Salle serveurs — siège', 'status': 'In service',
             'rtoHours': rto, 'rpoHours': rpo, 'gdprSensitive': True})
-    for source, type_, cible in [('APP-EXCHANGE', 'Possède', 'Boîtes aux lettres'), ('Boîtes aux lettres', 'Dépend de', 'SAN-01'),
-                                 ('APP-ERP', 'Possède', 'Comptabilité générale'), ('Comptabilité générale', 'Dépend de', 'BDD-ERP-01')]:
+    for source, type_, cible in [('APP-EXCHANGE', 'Owns', 'Boîtes aux lettres'), ('Boîtes aux lettres', 'Depends on', 'SAN-01'),
+                                 ('APP-ERP', 'Owns', 'Comptabilité générale'), ('Comptabilité générale', 'Depends on', 'BDD-ERP-01')]:
         appel('POST', f"/api/configuration-items/{cis[source]['id']}/relations", m,
               {'targetReference': cis[cible]['reference'], 'type': type_})
-    article = next((x for x in appel('GET', '/api/knowledge', m) if x['status'] == 'Publié'), None)
+    article = next((x for x in appel('GET', '/api/knowledge', m) if x['status'] == 'Published'), None)
     secours = 'Site de secours de Toamasina'
     for titre, heures, site, auto, outil, confiance, procedure in [
-            ('SAN-01', 6, secours, 'Partielle', 'Scripts de restauration', 'Moyen', True),
-            ('SRV-MAIL-01', 3, secours, 'Complète', 'Terraform', 'Élevé', True),
-            ('APP-EXCHANGE', 2, secours, 'Partielle', 'Scripts PowerShell', 'Moyen', False),
-            ('Boîtes aux lettres', 4, secours, 'Aucune', None, 'Faible', False),
-            ('FW-SIEGE-01', 1, None, 'Complète', 'Sauvegarde de configuration', 'Élevé', False),
-            ('BDD-ERP-01', 2, secours, 'Partielle', 'Ansible', 'Moyen', True),
-            ('APP-ERP', 3, secours, 'Partielle', 'Ansible', 'Moyen', False),
-            ('Comptabilité générale', 2, secours, 'Aucune', None, 'Moyen', False),
-            ('VPN-GW-01', 1.5, None, 'Complète', 'Sauvegarde de configuration', 'Élevé', False)]:
+            ('SAN-01', 6, secours, 'Partial', 'Scripts de restauration', 'Medium', True),
+            ('SRV-MAIL-01', 3, secours, 'Full', 'Terraform', 'High', True),
+            ('APP-EXCHANGE', 2, secours, 'Partial', 'Scripts PowerShell', 'Medium', False),
+            ('Boîtes aux lettres', 4, secours, 'None', None, 'Low', False),
+            ('FW-SIEGE-01', 1, None, 'Full', 'Sauvegarde de configuration', 'High', False),
+            ('BDD-ERP-01', 2, secours, 'Partial', 'Ansible', 'Medium', True),
+            ('APP-ERP', 3, secours, 'Partial', 'Ansible', 'Medium', False),
+            ('Comptabilité générale', 2, secours, 'None', None, 'Medium', False),
+            ('VPN-GW-01', 1.5, None, 'Full', 'Sauvegarde de configuration', 'High', False)]:
         appel('PUT', f"/api/configuration-items/{cis[titre]['id']}/reconstruction", m, {
             'rebuildHours': heures, 'recoverySite': site, 'automation': auto, 'automationTool': outil, 'confidence': confiance,
             'procedureArticleId': article['id'] if procedure and article else None})
     # Un test de plus de 12 mois et un test échoué : la page Résilience en relance deux (CAR-18).
     for titre, jours, resultat, commentaire in [
-            ('SAN-01', 21, 'Réussi', 'Restauration complète de la baie en 5 h 40.'),
-            ('SRV-MAIL-01', 45, 'Réussi', 'Serveur reconstruit sur le site de secours.'),
-            ('BDD-ERP-01', 400, 'Réussi', ''),
-            ('FW-SIEGE-01', 9, 'Échoué', 'Configuration restaurée incomplète : règles NAT absentes.')]:
+            ('SAN-01', 21, 'Successful', 'Restauration complète de la baie en 5 h 40.'),
+            ('SRV-MAIL-01', 45, 'Successful', 'Serveur reconstruit sur le site de secours.'),
+            ('BDD-ERP-01', 400, 'Successful', ''),
+            ('FW-SIEGE-01', 9, 'Failed', 'Configuration restaurée incomplète : règles NAT absentes.')]:
         appel('POST', f"/api/configuration-items/{cis[titre]['id']}/restoration-tests", m,
               {'testedOn': jour(-jours)[:10], 'result': resultat, 'comment': commentaire})
 
     # --- Conformité NIS 2 : une auto-évaluation renseignée aux trois cinquièmes --------------------------------------
-    corps = {**MARC, 'title': 'Évaluation NIS 2 — SI interne 2026', 'entityCategory': 'Entité essentielle',
+    corps = {**MARC, 'title': 'Évaluation NIS 2 — SI interne 2026', 'entityCategory': 'Essential entity',
              'description': 'Auto-évaluation sur le référentiel embarqué, avant l’audit de mars.'}
     e = appel('POST', '/api/assessments', m, corps)
-    e = appel('PUT', f'/api/assessments/{e["id"]}', m, {**corps, 'status': 'En cours'})
+    e = appel('PUT', f'/api/assessments/{e["id"]}', m, {**corps, 'status': 'In progress'})
     q = appel('GET', f'/api/assessments/{e["id"]}/questionnaire', m)
     exigences = [r for o in q['objectives'] for t in o['themes'] for r in t['requirements']]
     for i, r in enumerate(exigences[:len(exigences) * 3 // 5]):
@@ -428,37 +428,37 @@ def piliers(m, u):
     # --- Incident de sécurité (INC-40) et sa notification à l'autorité, à déclarer (DRG) -------------------------------
     cyber = creer(m, '/api/incidents', {**MARC, 'title': 'Compte de messagerie compromis : hameçonnage envoyé aux partenaires',
         'description': 'Un compte de la comptabilité a envoyé 400 messages d’hameçonnage à des fournisseurs en une heure.',
-        'impact': 'Élevé', 'urgency': 'Élevée', 'category': 'Sécurité', 'affectedService': 'Messagerie',
-        'isMajor': False, 'isSecurity': True, 'resolution': None}, 'En cours')
+        'impact': 'High', 'urgency': 'High', 'category': 'Sécurité', 'affectedService': 'Messagerie',
+        'isMajor': False, 'isSecurity': True, 'resolution': None}, 'In progress')
     note = {**MARC, 'title': 'Compromission d’un compte de messagerie', 'incidentId': cyber['id'], 'regime': 'NIS 2',
             'description': 'Hameçonnage envoyé depuis un compte interne à des partenaires extérieurs.',
             'summary': 'Identifiants d’un compte de la comptabilité dérobés ; 400 messages d’hameçonnage envoyés à des fournisseurs.',
             'impact': 'Partenaires exposés à l’hameçonnage ; compte bloqué, sessions révoquées.',
             'suspectedMalicious': True, 'crossBorderImpact': False}
-    creer(m, '/api/regulatory-notifications', note, 'À déclarer')
+    creer(m, '/api/regulatory-notifications', note, 'To declare')
 
     # --- Projets : un Scrum mené par un non-gestionnaire (PRJ-04), un Kanban --------------------------------------------
     p = creer(m, '/api/projects', {**URSULA, 'method': 'Scrum', 'title': 'Portail libre-service v2',
         'description': 'Refonte du portail de demandes : catalogue, suivi, notifications.',
-        'startDate': jour(-42), 'targetEndDate': jour(48), 'budget': 60000, 'actualCost': 31000}, 'En cours')
+        'startDate': jour(-42), 'targetEndDate': jour(48), 'budget': 60000, 'actualCost': 31000}, 'In progress')
     sprint = appel('POST', f'/api/projects/{p["id"]}/sprints', u, {'name': 'Sprint 2', 'goal': 'Déposer et suivre une demande',
-        'startDate': jour(-7), 'endDate': jour(6), 'status': 'Actif'})
-    for rang, (titre, points, statut) in enumerate([('Déposer une demande depuis le catalogue', 8, 'Terminé'),
-            ('Suivre l’avancement de ma demande', 5, 'En revue'), ('Notification à chaque changement de statut', 3, 'En cours'),
-            ('Pièce jointe à la demande', 3, 'À faire')]):
+        'startDate': jour(-7), 'endDate': jour(6), 'status': 'Active'})
+    for rang, (titre, points, statut) in enumerate([('Déposer une demande depuis le catalogue', 8, 'Done'),
+            ('Suivre l’avancement de ma demande', 5, 'In review'), ('Notification à chaque changement de statut', 3, 'In progress'),
+            ('Pièce jointe à la demande', 3, 'To do')]):
         appel('POST', f'/api/projects/{p["id"]}/workitems', u, {'type': 'User story', 'title': titre, 'description': f'{titre}.',
             'points': points, 'rank': rang, 'acceptanceCriteria': 'Vérifié en recette par le demandeur.', 'sprintId': sprint['id'],
             'status': statut, 'assigneeId': 'demo.user', 'assigneeDisplayName': 'Ursula Utilisatrice'})
     k = creer(m, '/api/projects', {**MARC, 'method': 'Kanban', 'title': 'Industrialisation du poste de travail',
         'description': 'Flux continu d’améliorations du master et du déploiement des postes.',
-        'startDate': jour(-60), 'targetEndDate': jour(120)}, 'En cours')
-    for rang, (titre, statut, type_) in enumerate([('Master Windows 11 24H2', 'Terminé', 'Tâche'),
-            ('Déploiement automatique des pilotes', 'En revue', 'Tâche'), ('Profil itinérant trop lent à l’ouverture', 'En cours', 'Bogue'),
-            ('Inventaire automatique vers la CMDB', 'À faire', 'User story')]):
+        'startDate': jour(-60), 'targetEndDate': jour(120)}, 'In progress')
+    for rang, (titre, statut, type_) in enumerate([('Master Windows 11 24H2', 'Done', 'Task'),
+            ('Déploiement automatique des pilotes', 'In review', 'Task'), ('Profil itinérant trop lent à l’ouverture', 'In progress', 'Bug'),
+            ('Inventaire automatique vers la CMDB', 'To do', 'User story')]):
         appel('POST', f'/api/projects/{k["id"]}/workitems', m, {'type': type_, 'title': titre, 'description': f'{titre}.',
             'points': None, 'rank': rang, 'acceptanceCriteria': '', 'sprintId': None, 'status': statut,
-            'assigneeId': 'demo.manager' if statut != 'À faire' else None,
-            'assigneeDisplayName': 'Marc Manager' if statut != 'À faire' else None})
+            'assigneeId': 'demo.manager' if statut != 'To do' else None,
+            'assigneeDisplayName': 'Marc Manager' if statut != 'To do' else None})
 
 
 def activer_tri(admin):
@@ -501,12 +501,12 @@ def tri_assiste(m, a):
     services = {s['title']: s['id'] for s in appel('GET', '/api/services', m)}
     def corps(titre, desc, theme, groupe=True):
         t = jeu['themes'][theme] if theme else {}
-        return {'title': titre, 'description': desc, 'impact': 'Moyen', 'urgency': 'Moyenne', 'isMajor': False,
+        return {'title': titre, 'description': desc, 'impact': 'Medium', 'urgency': 'Medium', 'isMajor': False,
                 'category': t.get('categorie', ''), 'serviceId': services.get(t.get('service')),
                 **({'ownerType': 'Group', 'ownerId': t['groupe'], 'ownerDisplayName': t['groupe']} if groupe and t else {})}
     for r in jeu['resolus']:
         creer(m, '/api/incidents', {**corps(r['titre'], r['description'], r['theme']), 'resolution': r['resolution'],
-                                    'resolutionCode': 'Correctif appliqué'}, 'Résolu')
+                                    'resolutionCode': 'Fix applied'}, 'Resolved')
     if not activer_tri(a):
         print('Tri assisté non activé : conteneur « features » injoignable (profil « fonctionnalites »).')
         return

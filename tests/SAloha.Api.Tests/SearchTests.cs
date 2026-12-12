@@ -43,7 +43,7 @@ public class SearchTests(ApiFixture api)
         // KB-16 : un autre compte rédige, le gestionnaire publie.
         var a = await Json(await api.Client("User", "redacteur.search").PostAsJsonAsync("/api/knowledge", new { title, description = "", articleType = "Solution", content, keywords = "" }));
         await Json(await manager.PutAsJsonAsync($"/api/knowledge/{a.GetProperty("id").GetInt32()}",
-            new { title, description = "", status = "Publié", articleType = "Solution", content, keywords = "" }));
+            new { title, description = "", status = "Published", articleType = "Solution", content, keywords = "" }));
         return a.GetProperty("reference").GetString()!;
     }
 
@@ -83,17 +83,17 @@ public class SearchTests(ApiFixture api)
         object Incident(string status, string? resolution) => new
         {
             title = "Imprimante HP-M607 du 3e étage hors ligne", description = "Bourrage récurrent", status,
-            impact = "Faible", urgency = "Moyenne", category = "Poste de travail", affectedService = "Impression", isMajor = false, resolution,
-            resolutionCode = resolution is null ? null : "Correctif appliqué"
+            impact = "Low", urgency = "Medium", category = "Workstation", affectedService = "Impression", isMajor = false, resolution,
+            resolutionCode = resolution is null ? null : "Fix applied"
         };
-        var inc = await Json(await user.PostAsJsonAsync("/api/incidents", Incident("Nouveau", null)));
+        var inc = await Json(await user.PostAsJsonAsync("/api/incidents", Incident("New", null)));
         var incRef = inc.GetProperty("reference").GetString()!;
         await Task.Delay(1000);
         Assert.False(await Finds("HP-M607", incRef));
-        await Json(await user.PutAsJsonAsync($"/api/incidents/{inc.GetProperty("id").GetInt32()}", Incident("Résolu", "Remplacement du rouleau d'entraînement.")));
+        await Json(await user.PutAsJsonAsync($"/api/incidents/{inc.GetProperty("id").GetInt32()}", Incident("Resolved", "Remplacement du rouleau d'entraînement.")));
         var resolved = await WaitFor("HP-M607", incRef);
         Assert.Contains("rouleau", (await Json(await user.GetAsync("/api/search?q=rouleau"))).ToString());
-        Assert.Equal("Résolu", resolved.GetProperty("status").GetString());
+        Assert.Equal("Resolved", resolved.GetProperty("status").GetString());
     }
 
     /// <summary>Attend que la recherche NE voie PLUS la cible (retrait traité en tâche de fond).</summary>
@@ -117,23 +117,23 @@ public class SearchTests(ApiFixture api)
         var article = await Json(await manager.GetAsync("/api/knowledge?q=XJ-ARCHIVE"));
         var articleId = article[0].GetProperty("id").GetInt32();
         await Json(await manager.PutAsJsonAsync($"/api/knowledge/{articleId}",
-            new { title = "Procédure XJ-ARCHIVE", description = "", status = "Archivé", articleType = "Solution", content = "Contenu XJ-ARCHIVE", keywords = "" }));
+            new { title = "Procédure XJ-ARCHIVE", description = "", status = "Archived", articleType = "Solution", content = "Contenu XJ-ARCHIVE", keywords = "" }));
         await WaitGone("XJ-ARCHIVE", reference);
 
         // Problème établi puis rouvert.
         var p = await Json(await manager.PostAsJsonAsync("/api/problems", new
         {
-            title = "Problème QW-ROUVERT", description = "d", impact = "Moyen", urgency = "Moyenne", category = "Test", affectedService = "Test", source = "Proactif"
+            title = "Problème QW-ROUVERT", description = "d", impact = "Medium", urgency = "Medium", category = "Test", affectedService = "Test", source = "Proactive"
         }));
         var pid = p.GetProperty("id").GetInt32();
         var pref = p.GetProperty("reference").GetString()!;
         object Problem(string status) => new
         {
-            title = "Problème QW-ROUVERT", description = "d", status, impact = "Moyen", urgency = "Moyenne", category = "Test",
+            title = "Problème QW-ROUVERT", description = "d", status, impact = "Medium", urgency = "Medium", category = "Test",
             affectedService = "Test", knownErrorWorkaround = "Relancer le service", rootCause = "Fuite mémoire du service", reopenReason = "Réouverture motivée (PRB-10)"
         };
-        await Json(await manager.PutAsJsonAsync($"/api/problems/{pid}", Problem("En analyse")));
-        await Json(await manager.PutAsJsonAsync($"/api/problems/{pid}", Problem("Erreur connue")));
+        await Json(await manager.PutAsJsonAsync($"/api/problems/{pid}", Problem("Under analysis")));
+        await Json(await manager.PutAsJsonAsync($"/api/problems/{pid}", Problem("Known error")));
         await WaitFor("QW-ROUVERT", pref);
         // Réouverture permise depuis Résolu (PRB-10) : Erreur connue → Résolu → En analyse.
         // Une erreur connue se résout par une action corrective terminée (PRB-12).
@@ -145,24 +145,24 @@ public class SearchTests(ApiFixture api)
         var action = await Json(await manager.PostAsJsonAsync($"/api/problems/{pid}/actions",
             new { title = "Corriger la fuite", description = "", dueDate = (DateTime?)null, raci }));
         await Json(await manager.PutAsJsonAsync($"/api/actions/{action.GetProperty("id").GetInt32()}",
-            new { title = "Corriger la fuite", description = "", status = "Terminée", dueDate = (DateTime?)null, raci }));
-        await Json(await manager.PutAsJsonAsync($"/api/problems/{pid}", Problem("Résolu")));
-        await Json(await manager.PutAsJsonAsync($"/api/problems/{pid}", Problem("En analyse")));
+            new { title = "Corriger la fuite", description = "", status = "Done", dueDate = (DateTime?)null, raci }));
+        await Json(await manager.PutAsJsonAsync($"/api/problems/{pid}", Problem("Resolved")));
+        await Json(await manager.PutAsJsonAsync($"/api/problems/{pid}", Problem("Under analysis")));
         await WaitGone("QW-ROUVERT", pref);
 
         // Incident résolu puis supprimé (Admin).
         var user = api.Client("User", "tiana.ravelo");
         var inc = await Json(await user.PostAsJsonAsync("/api/incidents", new
         {
-            title = "Incident ZD-SUPPRIME", description = "d", status = "Nouveau", impact = "Faible", urgency = "Faible",
+            title = "Incident ZD-SUPPRIME", description = "d", status = "New", impact = "Low", urgency = "Low",
             category = "Test", affectedService = "Test", isMajor = false, resolution = (string?)null
         }));
         var iid = inc.GetProperty("id").GetInt32();
         var iref = inc.GetProperty("reference").GetString()!;
         await Json(await user.PutAsJsonAsync($"/api/incidents/{iid}", new
         {
-            title = "Incident ZD-SUPPRIME", description = "d", status = "Résolu", impact = "Faible", urgency = "Faible",
-            category = "Test", affectedService = "Test", isMajor = false, resolution = "Corrigé", resolutionCode = "Correctif appliqué"
+            title = "Incident ZD-SUPPRIME", description = "d", status = "Resolved", impact = "Low", urgency = "Low",
+            category = "Test", affectedService = "Test", isMajor = false, resolution = "Fixed", resolutionCode = "Fix applied"
         }));
         await WaitFor("ZD-SUPPRIME", iref);
         Assert.Equal(HttpStatusCode.NoContent, (await api.Client().DeleteAsync($"/api/incidents/{iid}")).StatusCode);
@@ -226,8 +226,8 @@ public class SearchTests(ApiFixture api)
         var user = api.Client("User", "tiana.ravelo");
         var inc = await Json(await user.PostAsJsonAsync("/api/incidents", new
         {
-            title = "Coupures du VPN en télétravail", description = "Plusieurs agents perdent la connexion distante ; il faut plusieurs minutes pour se remettre en place", status = "Nouveau",
-            impact = "Moyen", urgency = "Moyenne", category = "Réseau", affectedService = "VPN", isMajor = false, resolution = (string?)null
+            title = "Coupures du VPN en télétravail", description = "Plusieurs agents perdent la connexion distante ; il faut plusieurs minutes pour se remettre en place", status = "New",
+            impact = "Medium", urgency = "Medium", category = "Network", affectedService = "VPN", isMajor = false, resolution = (string?)null
         }));
         var id = inc.GetProperty("id").GetInt32();
         var similar = await Json(await user.GetAsync($"/api/search/similar?type=incident&id={id}"));

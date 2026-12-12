@@ -22,7 +22,7 @@ export const SPACES = [
   { id: 'practices', label: 'Pratiques', description: 'Les pratiques de gestion des services' },
   { id: 'projects', label: 'Projets', description: 'Projets de la DSI', tone: 'projects' },
   { id: 'compliance', label: 'Conformité', description: 'Évaluations et déclarations réglementaires', tone: 'compliance' },
-  { id: 'assistance', label: 'Assistance', description: 'Tri assisté, CMDB assistée, rédaction assistée, serveur MCP', tone: 'assist' },
+  { id: 'assistance', label: 'Assistance', description: 'Tri assisté, Assisted CMDB, rédaction assistée, serveur MCP', tone: 'assist' },
   { id: 'settings', label: 'Réglages', description: 'Mon compte, paramétrage, administration', bottom: true },
 ]
 
@@ -63,8 +63,8 @@ export const MODULES = [
     pages: [
       { href: '/incidents', label: 'Registre des incidents', short: 'Registre' },
       { href: '/incidents?mine=1', label: 'Mes incidents' },
-      { href: '/incidents?' + new URLSearchParams({ status: 'Nouveau' }), label: 'Non pris en charge' },
-      { href: '/incidents?sla=risque', label: 'SLA en risque' },
+      { href: '/incidents?' + new URLSearchParams({ status: 'New' }), label: 'Non pris en charge' },
+      { href: '/incidents?sla=risque', label: 'SLA at risk' },
       { href: '/incidents?major=1', label: 'Majeurs' },
     ],
   },
@@ -81,7 +81,7 @@ export const MODULES = [
     href: '/problems', routes: ['/problems', '/actions'],
     pages: [
       { href: '/problems', label: 'Registre des problèmes', short: 'Registre' },
-      { href: '/problems?' + new URLSearchParams({ status: 'Erreur connue' }), label: 'Erreurs connues' },
+      { href: '/problems?' + new URLSearchParams({ status: 'Known error' }), label: 'Erreurs connues' },
       { href: '/actions', label: 'Actions correctives' },
     ],
   },
@@ -103,11 +103,11 @@ export const MODULES = [
       // F19, CAR-07 : la CMDB dessinée en trois tiers.
       { href: '/configuration/map', label: 'Cartographie' },
       // CAR-13, CAR-14, CAR-17 : composants critiques, tests à refaire, continuité des services.
-      { href: '/configuration/resilience', label: 'Résilience' },
+      { href: '/configuration/resilience', label: 'Resilience' },
       // CFG-40 : file de travail des gestionnaires, pas un réglage (docs/reference/frontend.md).
       { href: '/configuration/staging', label: 'Sas de staging', roles: MANAGERS, counter: 'staging' },
       // CMA-01, CMA-03 : analyses et file des propositions, la CMDB assistée activée (OPT-04).
-      { href: '/configuration/assisted', label: 'CMDB assistée', roles: MANAGERS, feature: 'assisted-cmdb', counter: 'assistedCmdb',
+      { href: '/configuration/assisted', label: 'Assisted CMDB', roles: MANAGERS, feature: 'assisted-cmdb', counter: 'assistedCmdb',
         assisted: 'assisted-cmdb' },
     ],
   },
@@ -137,8 +137,8 @@ export const MODULES = [
       { href: '/projects', label: 'Registre des projets', short: 'Registre' },
       // Audit de design du 2026-12-11, lot 9 (A57, option A) : vues prédéfinies du registre, lues dans l'adresse.
       { href: '/projects?mine=1', label: 'Mes projets' },
-      { href: '/projects?' + new URLSearchParams({ status: 'Cadrage' }), label: 'En cadrage' },
-      { href: '/projects?' + new URLSearchParams({ status: 'En cours' }), label: 'En cours' },
+      { href: '/projects?' + new URLSearchParams({ status: 'Scoping' }), label: 'En cadrage' },
+      { href: '/projects?' + new URLSearchParams({ status: 'In progress' }), label: 'In progress' },
       // PRJ-35 : avancement, tolérances et risques des projets en cours.
       { href: '/projects/portfolio', label: 'Portefeuille' },
     ],
@@ -181,7 +181,7 @@ export const SECTIONS = [
   {
     id: 'settings', label: 'Paramétrage', roles: MANAGERS, entries: [
       { href: '/settings/categories', label: 'Catégories', description: 'Incidents et problèmes', icon: 'categories' },
-      { href: '/settings/naming', label: 'Convention de nommage', description: 'Noms des CI, pour la CMDB assistée', icon: 'naming',
+      { href: '/settings/naming', label: 'Convention de nommage', description: 'Noms des CI, pour la Assisted CMDB', icon: 'naming',
         feature: 'assisted-cmdb', assisted: 'assisted-cmdb' },
       { href: '/settings/discovery', label: 'Découverte du réseau', description: 'Tâches de scan, coffre, fins de support',
         icon: 'discovery' },
@@ -195,7 +195,7 @@ export const SECTIONS = [
       { href: '/admin/perimeters', label: 'Périmètres', description: 'Directions, sites, affectations', icon: 'perimeters', group: 'Accès' },
       { href: '/admin/organisation', label: 'Organisation', description: 'Nom, logo, contact du support, fuseau horaire', icon: 'organisation',
         group: 'Plateforme' },
-      { href: '/admin/features', label: 'Fonctionnalités optionnelles', description: 'Tri assisté, CMDB assistée, rédaction assistée, serveur MCP', icon: 'features',
+      { href: '/admin/features', label: 'Fonctionnalités optionnelles', description: 'Tri assisté, Assisted CMDB, rédaction assistée, serveur MCP', icon: 'features',
         group: 'Plateforme' },
       { href: '/admin/platform', label: 'Messagerie et stockage', description: 'SMTP des courriels, stockage S3 des pièces jointes', icon: 'platform',
         group: 'Plateforme' },
@@ -214,7 +214,7 @@ export const SECTIONS = [
  */
 export const ASSISTANCE = [
   {
-    id: 'triage', label: 'Tri assisté des tickets', feature: 'assisted-ticket-triage', entries: [
+    id: 'triage', label: 'Assisted ticket triage', feature: 'assisted-ticket-triage', entries: [
       { href: '/incidents?nouveau=1', label: 'Déclarer un incident', description: 'Catégorie, service, groupe et impact suggérés à la saisie',
         icon: 'incident' },
       { href: '/admin/features#assisted-ticket-triage', label: 'Réglages et mesure', description: 'Seuils, index des incidents ouverts, compteurs',
@@ -222,7 +222,7 @@ export const ASSISTANCE = [
     ]
   },
   {
-    id: 'cmdb', label: 'CMDB assistée', feature: 'assisted-cmdb', entries: [
+    id: 'cmdb', label: 'Assisted CMDB', feature: 'assisted-cmdb', entries: [
       { href: '/configuration/assisted', label: 'Propositions à décider', description: 'Renommer, normaliser, reclasser, fusionner, relier',
         icon: 'configuration', roles: MANAGERS, counter: 'assistedCmdb' },
       { href: '/settings/naming', label: 'Convention de nommage', description: 'Noms des CI attendus', icon: 'naming', roles: MANAGERS },
@@ -232,7 +232,7 @@ export const ASSISTANCE = [
   },
   {
     // RED-02, RED-13 : les brouillons se demandent depuis les fiches (incident résolu, problème relié à un incident majeur).
-    id: 'drafting', label: 'Rédaction assistée', feature: 'assisted-drafting', entries: [
+    id: 'drafting', label: 'Assisted drafting', feature: 'assisted-drafting', entries: [
       { href: '/admin/features#assisted-drafting', label: 'Réglages', description: 'Tâches, sources envoyées, demandes par heure', icon: 'features',
         roles: ['Admin'] },
     ]
@@ -253,7 +253,7 @@ export const ASSISTANCE = [
 export const CREATIONS = [
   { href: '/incidents?nouveau=1', label: 'Incident', icon: 'incident', assisted: 'assisted-ticket-triage' },
   { href: '/requests?nouveau=1', label: 'Demande de service', icon: 'request' },
-  { href: '/problems?nouveau=1', label: 'Problème', icon: 'problem' },
+  { href: '/problems?nouveau=1', label: 'Problem', icon: 'problem' },
   { href: '/changes?nouveau=1', label: 'Changement', icon: 'change' },
   { href: '/configuration?nouveau=1', label: 'Élément de configuration', icon: 'configuration' },
   { href: '/knowledge?nouveau=1', label: 'Article de connaissance', icon: 'knowledge' },

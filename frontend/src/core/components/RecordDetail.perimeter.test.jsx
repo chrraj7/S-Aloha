@@ -12,9 +12,9 @@ vi.mock('../../api', () => ({
 }))
 
 const config = perimeterId => ({
-  title: 'Incidents', basePath: '/incidents', statuses: [{ value: 'Nouveau' }],
+  title: 'Incidents', basePath: '/incidents', statuses: [{ value: 'New' }],
   fields: [{ key: 'isMajor', label: 'Gravité', type: 'checkbox', checkboxLabel: 'Incident majeur', managerOnly: true }],
-  api: { get: () => Promise.resolve({ id: 7, reference: 'INC-2026-0007', title: 'Test', status: 'Nouveau', perimeterId,
+  api: { get: () => Promise.resolve({ id: 7, reference: 'INC-2026-0007', title: 'Test', status: 'New', perimeterId,
     isMajor: false, createdByDisplayName: 'Lova', createdAt: '2026-10-07T08:00:00Z' }) }
 })
 

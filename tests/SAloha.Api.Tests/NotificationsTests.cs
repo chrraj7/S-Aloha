@@ -31,7 +31,7 @@ public class NotificationsTests(ApiFixture api)
         var tech = api.Client("User", "tech.n21");
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new
         {
-            title = "Imprimante", impact = "Faible", urgency = "Faible", ownerType = "User", ownerId = "Tech.N21", ownerDisplayName = "Tech"
+            title = "Imprimante", impact = "Low", urgency = "Low", ownerType = "User", ownerId = "Tech.N21", ownerDisplayName = "Tech"
         }));
         Assert.Equal(["Confié à vous"], await Events(tech, Ref(inc)));
         Assert.Empty(await Events(m, Ref(inc)));
@@ -58,7 +58,7 @@ public class NotificationsTests(ApiFixture api)
         var membre = api.Client("User", "membre.n21g", "GRP-RESEAU-N21");
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new
         {
-            title = "Switch", impact = "Faible", urgency = "Faible", ownerType = "Group", ownerId = "GRP-RESEAU-N21", ownerDisplayName = "Réseau"
+            title = "Switch", impact = "Low", urgency = "Low", ownerType = "Group", ownerId = "GRP-RESEAU-N21", ownerDisplayName = "Network"
         }));
         Assert.Equal(["Confié à votre groupe"], await Events(membre, Ref(inc)));
         Assert.Equal(HttpStatusCode.NoContent, (await membre.PostAsync("/api/notifications/read-all", null)).StatusCode);
@@ -75,7 +75,7 @@ public class NotificationsTests(ApiFixture api)
         Assert.Contains("Demande à approuver", await Events(m, Ref(r)));
         Assert.Empty(await Events(demandeur, Ref(r)));
 
-        await Json(await m.PutAsJsonAsync($"/api/requests/{Id(r)}", Req("Approuvée")));
+        await Json(await m.PutAsJsonAsync($"/api/requests/{Id(r)}", Req("Approved")));
         Assert.Contains("Demande approuvée", await Events(demandeur, Ref(r)));
         Assert.Contains("Demande approuvée", await Events(api.Client("User", "beneficiaire.n21"), Ref(r)));
     }
@@ -106,7 +106,7 @@ public class NotificationsTests(ApiFixture api)
         await Assign(usine, "chef.usine.n23", "Manager");
         object Incident(int p) => new
         {
-            title = "Titre confidentiel N23", impact = "Faible", urgency = "Faible", perimeterId = p,
+            title = "Titre confidentiel N23", impact = "Low", urgency = "Low", perimeterId = p,
             ownerType = "User", ownerId = "tiana.n23", ownerDisplayName = "Tiana"
         };
         object Request(int p) => new { title = "Badge N23", requestedItem = "Badge", perimeterId = p };
@@ -138,7 +138,7 @@ public class NotificationsTests(ApiFixture api)
         var chefUsine = api.Client("User", "chef.usine.n23d");
         object Incident(int p) => new
         {
-            title = "Titre confidentiel N23D", impact = "Élevé", urgency = "Élevée", isSecurity = true, perimeterId = p,
+            title = "Titre confidentiel N23D", impact = "High", urgency = "High", isSecurity = true, perimeterId = p,
             ownerType = "User", ownerId = "chef.siege.n23d", ownerDisplayName = "Chef"
         };
         var inc = Id(await Json(await admin.PostAsJsonAsync("/api/incidents", Incident(siege))));
@@ -160,7 +160,7 @@ public class NotificationsTests(ApiFixture api)
         var m = api.Client("Manager", "chef.prb31");
         var p = await Json(await m.PostAsJsonAsync("/api/problems", new
         {
-            title = "Lenteurs ERP", description = "d", impact = "Moyen", urgency = "Moyenne", category = "c", affectedService = "s"
+            title = "Lenteurs ERP", description = "d", impact = "Medium", urgency = "Medium", category = "c", affectedService = "s"
         }));
         await Json(await m.PostAsJsonAsync($"/api/problems/{Id(p)}/actions", new
         {

@@ -67,9 +67,9 @@ public class ReferentialState
 /// </summary>
 public class Assessment : Record
 {
-    public static readonly string[] Statuses = ["Brouillon", "En cours", "Validée"];
-    public const string Important = "Entité importante";
-    public const string Essential = "Entité essentielle";
+    public static readonly string[] Statuses = ["Draft", "In progress", "Validated"];
+    public const string Important = "Important entity";
+    public const string Essential = "Essential entity";
     public static readonly string[] Categories = [Important, Essential];
 
     [MaxLength(30)] public string EntityCategory { get; set; } = Important;

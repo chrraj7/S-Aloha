@@ -26,8 +26,8 @@ public class TransitionsTests(ApiFixture api)
 
     private static object Incident(string? status = null) => new
     {
-        title = "Transition", impact = "Moyen", urgency = "Moyenne", status, resolution = "Corrigé",
-        resolutionCode = "Correctif appliqué", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto"
+        title = "Transition", impact = "Medium", urgency = "Medium", status, resolution = "Fixed",
+        resolutionCode = "Fix applied", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto"
     };
 
     [Fact]
@@ -35,8 +35,8 @@ public class TransitionsTests(ApiFixture api)
     {
         var c = api.Client("Manager");
         var i = await Json(await c.PostAsJsonAsync("/api/incidents", Incident()));
-        var message = await Refused(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("En attente")));
-        Assert.Equal("Transition de « Nouveau » vers « En attente » non permise. Depuis « Nouveau » : « En cours », « Résolu ».", message);
+        var message = await Refused(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("On hold")));
+        Assert.Equal("Transition de « New » vers « On hold » non permise. Depuis « New » : « In progress », « Resolved ».", message);
     }
 
     [Fact]
@@ -44,10 +44,10 @@ public class TransitionsTests(ApiFixture api)
     {
         var c = api.Client("Manager");
         var i = await Json(await c.PostAsJsonAsync("/api/incidents", Incident()));
-        foreach (var status in new[] { "Résolu", "Clos" })
+        foreach (var status in new[] { "Resolved", "Closed" })
             await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident(status)));
-        var message = await Refused(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("En cours")));
-        Assert.Contains("« Clos » est un statut final", message);
+        var message = await Refused(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("In progress")));
+        Assert.Contains("« Closed » est un statut final", message);
     }
 
     [Fact]
@@ -57,15 +57,15 @@ public class TransitionsTests(ApiFixture api)
         var m = api.Client("Manager");
         var dto = new
         {
-            title = "Sans évaluation", changeType = "Normal", risk = "Moyen", status = (string?)null,
+            title = "Sans évaluation", changeType = "Normal", risk = "Medium", status = (string?)null,
             implementationPlan = "p", backoutPlan = "b"
         };
         var c = await Json(await m.PostAsJsonAsync("/api/changes", dto));
-        await Refused(await m.PutAsJsonAsync($"/api/changes/{Id(c)}", dto with { status = "Autorisé" }));
+        await Refused(await m.PutAsJsonAsync($"/api/changes/{Id(c)}", dto with { status = "Authorised" }));
         await ChangeTestData.LinkCiAsync(m, Id(c));   // CHG-16
-        await Json(await m.PutAsJsonAsync($"/api/changes/{Id(c)}", dto with { status = "Évalué" }));
+        await Json(await m.PutAsJsonAsync($"/api/changes/{Id(c)}", dto with { status = "Assessed" }));
         // CHG-21 : un autre gestionnaire que le demandeur autorise.
-        await Json(await api.Client("Manager", "chef.transitions").PutAsJsonAsync($"/api/changes/{Id(c)}", dto with { status = "Autorisé" }));
+        await Json(await api.Client("Manager", "chef.transitions").PutAsJsonAsync($"/api/changes/{Id(c)}", dto with { status = "Authorised" }));
     }
 
     [Fact]
@@ -74,10 +74,10 @@ public class TransitionsTests(ApiFixture api)
         var m = api.Client("Manager");
         object Dto(string? status) => new { title = "Dépublier", articleType = "FAQ", content = "c", status };
         var a = await Json(await api.Client("User", "redacteur.transitions").PostAsJsonAsync("/api/knowledge", Dto(null)));   // KB-16
-        await Json(await m.PutAsJsonAsync($"/api/knowledge/{Id(a)}", Dto("Publié")));
-        await Refused(await m.PutAsJsonAsync($"/api/knowledge/{Id(a)}", Dto("Brouillon")));
-        await Json(await m.PutAsJsonAsync($"/api/knowledge/{Id(a)}", Dto("Archivé")));
-        await Json(await m.PutAsJsonAsync($"/api/knowledge/{Id(a)}", Dto("Brouillon")));
+        await Json(await m.PutAsJsonAsync($"/api/knowledge/{Id(a)}", Dto("Published")));
+        await Refused(await m.PutAsJsonAsync($"/api/knowledge/{Id(a)}", Dto("Draft")));
+        await Json(await m.PutAsJsonAsync($"/api/knowledge/{Id(a)}", Dto("Archived")));
+        await Json(await m.PutAsJsonAsync($"/api/knowledge/{Id(a)}", Dto("Draft")));
     }
 
     [Fact]
@@ -86,24 +86,24 @@ public class TransitionsTests(ApiFixture api)
         var m = api.Client("Manager");
         object Dto(string? status) => new
         {
-            title = "Transitions PRB", description = "d", status, impact = "Moyen", urgency = "Moyenne",
+            title = "Transitions PRB", description = "d", status, impact = "Medium", urgency = "Medium",
             category = "c", affectedService = "s", knownErrorWorkaround = (string?)null, rootCause = "Cause établie",
-            closureCode = "Corrigé", reopenReason = "Réouverture motivée (PRB-10)", source = "Proactif"
+            closureCode = "Fixed", reopenReason = "Réouverture motivée (PRB-10)", source = "Proactive"
         };
         var p = await Json(await m.PostAsJsonAsync("/api/problems", Dto(null)));
-        await Refused(await m.PutAsJsonAsync($"/api/problems/{Id(p)}", Dto("Résolu")));
-        foreach (var status in new[] { "En analyse", "Résolu", "Clos", "En analyse" })
+        await Refused(await m.PutAsJsonAsync($"/api/problems/{Id(p)}", Dto("Resolved")));
+        foreach (var status in new[] { "Under analysis", "Resolved", "Closed", "Under analysis" })
             await Json(await m.PutAsJsonAsync($"/api/problems/{Id(p)}", Dto(status)));
     }
 
     [Theory]
-    [InlineData("/api/incidents", "Clos")]
-    [InlineData("/api/requests", "Close")]
-    [InlineData("/api/changes", "Clos")]
-    [InlineData("/api/configuration-items", "Retiré")]
-    [InlineData("/api/services", "Retiré")]
-    [InlineData("/api/agreements", "Expiré")]
-    [InlineData("/api/improvements", "Réalisée")]
+    [InlineData("/api/incidents", "Closed")]
+    [InlineData("/api/requests", "Closed")]
+    [InlineData("/api/changes", "Closed")]
+    [InlineData("/api/configuration-items", "Retired")]
+    [InlineData("/api/services", "Retired")]
+    [InlineData("/api/agreements", "Expired")]
+    [InlineData("/api/improvements", "Completed")]
     [InlineData("/api/problems", null)]
     public async Task Chaque_pratique_expose_son_graphe_de_transitions(string path, string? final)
     {

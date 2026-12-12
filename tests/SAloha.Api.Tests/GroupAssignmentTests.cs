@@ -44,7 +44,7 @@ public class GroupAssignmentTests(ApiFixture api)
 
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new
         {
-            title = "Imprimante du 2e étage", impact = "Faible", urgency = "Faible",
+            title = "Imprimante du 2e étage", impact = "Low", urgency = "Low",
             ownerType = "Group", ownerId = "Support-N1-SOC10", ownerDisplayName = "Support N1"
         }));
         var reference = inc.GetProperty("reference").GetString();
@@ -65,8 +65,8 @@ public class GroupAssignmentTests(ApiFixture api)
         var homonym = api.Client("User", "reseau-soc10");    // compte nommé comme le groupe, sans en être membre
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new
         {
-            title = "Switch du 3e", impact = "Faible", urgency = "Faible",
-            ownerType = "Group", ownerId = "reseau-soc10", ownerDisplayName = "Réseau"
+            title = "Switch du 3e", impact = "Low", urgency = "Low",
+            ownerType = "Group", ownerId = "reseau-soc10", ownerDisplayName = "Network"
         }));
         Assert.DoesNotContain(inc.GetProperty("reference").GetString(),
             Refs(await Json(await homonym.GetAsync("/api/incidents?owner=me"))));
@@ -81,8 +81,8 @@ public class GroupAssignmentTests(ApiFixture api)
 
         var p = await Json(await m.PostAsJsonAsync("/api/problems", new
         {
-            title = "Saturation disque", description = "d", impact = "Moyen", urgency = "Moyenne",
-            category = "Infra", affectedService = "Stockage"
+            title = "Saturation disque", description = "d", impact = "Medium", urgency = "Medium",
+            category = "Infra", affectedService = "Storage"
         }));
         var dto = new
         {
@@ -106,7 +106,7 @@ public class GroupAssignmentTests(ApiFixture api)
 
         // Membre du groupe R : il modifie l'action (PRB-24) ; un tiers non.
         Assert.Equal(HttpStatusCode.OK, (await member.PutAsJsonAsync($"/api/actions/{Id(a)}", dto with { title = "Étendre le volume à 2 To" })).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await outsider.PutAsJsonAsync($"/api/actions/{Id(a)}", dto with { title = "Autre" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await outsider.PutAsJsonAsync($"/api/actions/{Id(a)}", dto with { title = "Other" })).StatusCode);
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class GroupAssignmentTests(ApiFixture api)
         var m = api.Client("Manager", "manager.dates");
         var p = await Json(await m.PostAsJsonAsync("/api/problems", new
         {
-            title = "Échéance sans fuseau", description = "d", impact = "Faible", urgency = "Faible",
+            title = "Échéance sans fuseau", description = "d", impact = "Low", urgency = "Low",
             category = "Essai", affectedService = "Essai"
         }));
         var res = await m.PostAsync($"/api/problems/{Id(p)}/actions", new StringContent(

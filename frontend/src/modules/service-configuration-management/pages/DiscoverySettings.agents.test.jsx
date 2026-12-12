@@ -17,10 +17,10 @@ vi.mock('../../../api', () => ({
       jobs: { list: () => Promise.resolve([]) },
       agents: {
         tokens: () => Promise.resolve([{ id: 2, perimeterId: 1, name: 'Postes du siège', expiresAt: '2026-12-12T10:00:00Z', maxUses: 100, uses: 4,
-          createdBy: 'Chef', state: 'Actif' }]),
+          createdBy: 'Chef', state: 'Active' }]),
         list: () => Promise.resolve({ apiVersion: '1.1.0', perimeters: [{ id: 1, name: 'Siège', intervalHours: 24 }], agents: [
           { id: 9, perimeterId: 1, hostname: 'pc-compta.corp.local', operatingSystem: 'Windows 11 Pro', agentVersion: '1.0.0',
-            lastReportAt: '2026-10-01T08:00:00Z', asset: { id: 41, status: 'À rapprocher', hostname: 'pc-compta.corp.local' },
+            lastReportAt: '2026-10-01T08:00:00Z', asset: { id: 41, status: 'To reconcile', hostname: 'pc-compta.corp.local' },
             followUp: 'Silencieux depuis 65 jours', revokedAt: null }] }),
         createToken: (...a) => createToken(...a),
         revokeToken: () => Promise.resolve({}),

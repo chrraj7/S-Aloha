@@ -14,8 +14,8 @@ import FilterField from '../../../core/components/FilterField'
 const pct = (part, total) => (total ? Math.round((100 * part) / total) : null)
 const yes = v => (v ? 'Oui' : 'Non')
 // Le badge est réservé à ce qui demande une action ou atteste un état ; une date non renseignée s'écrit en gris.
-const Tone = ({ map, value }) => (value === 'Non renseigné' || !value
-  ? <span className="muted small">Non renseigné</span>
+const Tone = ({ map, value }) => (value === 'Not specified' || !value
+  ? <span className="muted small">Not specified</span>
   : <span className={'badge ' + (map[value] ?? 't-closed')}>{value}</span>)
 const match = (text, q) => !q || text.some(t => (t ?? '').toLowerCase().includes(q.toLowerCase()))
 
@@ -33,7 +33,7 @@ function Applications({ rows }) {
       { h: 'Criticité', cell: 'status', v: a => a.criticality && <span className={'badge crit-' + CRITICALITIES.indexOf(a.criticality)}>{a.criticality}</span> },
       { h: 'Cycle', v: a => a.appLifecycle },
       { h: 'RTO / RPO', className: 'mono nowrap', v: a => <>{a.rtoHours ?? '—'} h / {a.rpoHours ?? '—'} h</> },
-      { h: 'RGPD', v: a => yes(a.gdprSensitive) },
+      { h: 'GDPR', v: a => yes(a.gdprSensitive) },
       { h: 'NIS 2', v: a => yes(a.nis2Scope) },
     ]} />
   )
@@ -82,7 +82,7 @@ export default function Inventory() {
 
   const exportCsv = () => downloadCsv(`s-aloha-inventaire-${tab.id}-${todayIso()}.csv`, tab.id === 'applications'
     ? [{ title: 'Portefeuille applicatif', header: ['Code', 'Référence', 'Application', 'Statut', 'Environnement', 'Direction', 'Propriétaire métier',
-        'Responsable DSI', 'Criticité', 'Cycle', 'RTO (h)', 'RPO (h)', 'RGPD', 'NIS 2', 'Gouvernance complète'],
+        'Responsable DSI', 'Criticité', 'Cycle', 'RTO (h)', 'RPO (h)', 'GDPR', 'NIS 2', 'Gouvernance complète'],
         rows: apps.map(a => [a.appCode, a.reference, a.title, a.status, a.environment, a.businessUnit, a.businessOwnerDisplayName,
           a.technicalOwnerDisplayName, a.criticality, a.appLifecycle, a.rtoHours, a.rpoHours, yes(a.gdprSensitive), yes(a.nis2Scope), yes(a.governed)]) }]
     : [{ title: 'Actifs matériels', header: ['Référence', 'Équipement', 'Type', 'Statut', 'Constructeur', 'Modèle', 'N° de série', 'Emplacement',
@@ -113,10 +113,10 @@ export default function Inventory() {
             alert={s.applications - s.governed > 0 ? `${s.applications - s.governed} à compléter` : null} />
           <Kpi value={s.hardware} label="Actifs matériels" {...pick('hardware', '')}
             sub={s.missingSerial ? `${s.missingSerial} équipement(s) sans numéro de série` : null} />
-          <Kpi value={s.supportPassed} label="Fin de support dépassée" alert={s.supportPassed > 0 ? 'À remplacer ou isoler' : null}
-            {...pick('hardware', 'Fin de support dépassée')}
+          <Kpi value={s.supportPassed} label="End of support passed" alert={s.supportPassed > 0 ? 'À remplacer ou isoler' : null}
+            {...pick('hardware', 'End of support passed')}
             sub={s.supportNear ? `${s.supportNear} dans les 6 mois` : null} />
-          <Kpi value={s.warrantyExpired} label="Garantie expirée" {...pick('hardware', 'Expirée')} />
+          <Kpi value={s.warrantyExpired} label="Garantie expirée" {...pick('hardware', 'Expired')} />
         </div>
       )}
 
@@ -132,7 +132,7 @@ export default function Inventory() {
             <option value="">Tout</option>
             {tab.id === 'applications'
               ? <><option value="ungoverned">Gouvernance incomplète</option>{CRITICALITIES.map(c => <option key={c} value={c}>Criticité {c.toLowerCase()}</option>)}</>
-              : Object.keys(SUPPORT_TONES).concat('Expirée', 'Expire bientôt').map(v => <option key={v} value={v}>{v}</option>)}
+              : Object.keys(SUPPORT_TONES).concat('Expired', 'Expiring soon').map(v => <option key={v} value={v}>{v}</option>)}
           </select>
         </FilterField>
         <label className="check registry-mine"><input type="checkbox" checked={retired} onChange={e => setRetired(e.target.checked)} /> Inclure les retirés</label>

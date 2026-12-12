@@ -22,7 +22,7 @@ public class IncidentLot3Tests(ApiFixture api)
     private static object Incident(string title, string? status = null, string owner = "tech.inc16", string? onHold = null,
         string? resolution = null, string? code = null) => new
         {
-            title, description = "d", impact = "Moyen", urgency = "Moyenne", category = "", affectedService = "", status, isMajor = false,
+            title, description = "d", impact = "Medium", urgency = "Medium", category = "", affectedService = "", status, isMajor = false,
             ownerType = "User", ownerId = owner, ownerDisplayName = owner, onHoldReason = onHold, resolution, resolutionCode = code
         };
 
@@ -51,17 +51,17 @@ public class IncidentLot3Tests(ApiFixture api)
         Assert.Equal(2, family.GetProperty("children").GetArrayLength());
         Assert.Equal(Str(parent, "reference"), Str((await Json(await agent.GetAsync($"/api/incidents/{Id(child)}/family"))).GetProperty("parent"), "reference"));
 
-        await Json(await agent.PutAsJsonAsync($"/api/incidents/{Id(held)}", Incident("Imprimante injoignable (bâtiment B)", "En cours")));
-        await Json(await agent.PutAsJsonAsync($"/api/incidents/{Id(held)}", Incident("Imprimante injoignable (bâtiment B)", "En attente", onHold: "Attente fournisseur")));
+        await Json(await agent.PutAsJsonAsync($"/api/incidents/{Id(held)}", Incident("Imprimante injoignable (bâtiment B)", "In progress")));
+        await Json(await agent.PutAsJsonAsync($"/api/incidents/{Id(held)}", Incident("Imprimante injoignable (bâtiment B)", "On hold", onHold: "Awaiting supplier")));
         await Json(await agent.PutAsJsonAsync($"/api/incidents/{Id(parent)}",
-            Incident("Coupure du réseau du bâtiment B", "Résolu", resolution: "Commutateur remplacé", code: "Correctif appliqué")));
+            Incident("Coupure du réseau du bâtiment B", "Resolved", resolution: "Commutateur remplacé", code: "Fix applied")));
         foreach (var c in new[] { child, held })
         {
             var r = await Json(await agent.GetAsync($"/api/incidents/{Id(c)}"));
-            Assert.Equal(("Résolu", "Commutateur remplacé", "Correctif appliqué"), (Str(r, "status"), Str(r, "resolution"), Str(r, "resolutionCode")));
+            Assert.Equal(("Resolved", "Commutateur remplacé", "Fix applied"), (Str(r, "status"), Str(r, "resolution"), Str(r, "resolutionCode")));
             Assert.Equal(JsonValueKind.Null, r.GetProperty("onHoldSince").ValueKind);
         }
-        Assert.Equal("Nouveau", Str(await Json(await agent.GetAsync($"/api/incidents/{Id(other)}")), "status"));   // détaché : inchangé
+        Assert.Equal("New", Str(await Json(await agent.GetAsync($"/api/incidents/{Id(other)}")), "status"));   // détaché : inchangé
         Assert.Equal(HttpStatusCode.BadRequest, (await Attach(child, null)).StatusCode);   // résolu : rattachement figé
     }
 
@@ -72,7 +72,7 @@ public class IncidentLot3Tests(ApiFixture api)
         var m = api.Client("Manager", "chef.inc16m");
         object Major(string title) => new
         {
-            title, description = "d", impact = "Élevé", urgency = "Élevée", category = "", affectedService = "", isMajor = true,
+            title, description = "d", impact = "High", urgency = "High", category = "", affectedService = "", isMajor = true,
             ownerType = "User", ownerId = "chef.inc16m", ownerDisplayName = "chef.inc16m"
         };
         var parent = await Json(await m.PostAsJsonAsync("/api/incidents", Incident("Panne du stockage partagé", owner: "chef.inc16m")));
@@ -82,18 +82,18 @@ public class IncidentLot3Tests(ApiFixture api)
         foreach (var c in new[] { alone, linked, plain })
             await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(c)}/parent", new { parentReference = Str(parent, "reference") }));
         var p = await Json(await m.PostAsJsonAsync("/api/problems", new
-        { title = "Cause de la panne du stockage", description = "d", impact = "Moyen", urgency = "Moyenne", category = "", affectedService = "", source = "Proactif" }));
+        { title = "Cause de la panne du stockage", description = "d", impact = "Medium", urgency = "Medium", category = "", affectedService = "", source = "Proactive" }));
         await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(linked), toReference = Str(p, "reference") }));
 
         var resolved = await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(parent)}",
-            Incident("Panne du stockage partagé", "Résolu", owner: "chef.inc16m", resolution: "Contrôleur remplacé", code: "Correctif appliqué")));
-        Assert.Equal("Résolu", Str(resolved, "status"));
+            Incident("Panne du stockage partagé", "Resolved", owner: "chef.inc16m", resolution: "Contrôleur remplacé", code: "Fix applied")));
+        Assert.Equal("Resolved", Str(resolved, "status"));
         var left = resolved.GetProperty("unresolvedChildren").EnumerateArray().ToList();
         Assert.Equal(Str(alone, "reference"), Str(Assert.Single(left), "reference"));
         Assert.Contains("problème", Str(left[0], "reason"));
-        Assert.Equal("Nouveau", Str(await Json(await m.GetAsync($"/api/incidents/{Id(alone)}")), "status"));
+        Assert.Equal("New", Str(await Json(await m.GetAsync($"/api/incidents/{Id(alone)}")), "status"));
         foreach (var c in new[] { linked, plain })
-            Assert.Equal("Résolu", Str(await Json(await m.GetAsync($"/api/incidents/{Id(c)}")), "status"));
+            Assert.Equal("Resolved", Str(await Json(await m.GetAsync($"/api/incidents/{Id(c)}")), "status"));
     }
 
     [Fact]
@@ -107,17 +107,17 @@ public class IncidentLot3Tests(ApiFixture api)
         await Json(await agent.PutAsJsonAsync($"/api/incidents/{Id(child)}/parent", new { parentReference = Str(parent, "reference") }));
         // Témoin : l'enfant ne se résout pas en Doublon sans lien vers l'incident conservé.
         Assert.Equal(HttpStatusCode.BadRequest, (await agent.PutAsJsonAsync($"/api/incidents/{Id(child)}",
-            Incident("Facture non imprimée (2e étage)", "Résolu", resolution: "Même panne", code: "Doublon"))).StatusCode);
+            Incident("Facture non imprimée (2e étage)", "Resolved", resolution: "Même panne", code: "Duplicate"))).StatusCode);
         await Json(await agent.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(parent), toReference = Str(kept, "reference") }));
 
         var resolved = await Json(await agent.PutAsJsonAsync($"/api/incidents/{Id(parent)}",
-            Incident("Impression impossible au 2e étage", "Résolu", resolution: "Même panne", code: "Doublon")));
-        Assert.Equal("Résolu", Str(resolved, "status"));
+            Incident("Impression impossible au 2e étage", "Resolved", resolution: "Même panne", code: "Duplicate")));
+        Assert.Equal("Resolved", Str(resolved, "status"));
         var left = Assert.Single(resolved.GetProperty("unresolvedChildren").EnumerateArray());
         Assert.Equal(Str(child, "reference"), Str(left, "reference"));
         Assert.Contains("doublon", Str(left, "reason"));
         var c = await Json(await agent.GetAsync($"/api/incidents/{Id(child)}"));
-        Assert.Equal("Nouveau", Str(c, "status"));
+        Assert.Equal("New", Str(c, "status"));
         Assert.Equal(JsonValueKind.Null, c.GetProperty("resolutionCode").ValueKind);
     }
 
@@ -127,8 +127,8 @@ public class IncidentLot3Tests(ApiFixture api)
         var owner = api.Client("User", "tech.inc26");
         var i = await Json(await owner.PostAsJsonAsync("/api/incidents", Incident("Licence en attente du fournisseur", owner: "tech.inc26")));
         var url = $"/api/incidents/{Id(i)}";
-        await Json(await owner.PutAsJsonAsync(url, Incident("Licence en attente du fournisseur", "En cours", owner: "tech.inc26")));
-        await Json(await owner.PutAsJsonAsync(url, Incident("Licence en attente du fournisseur", "En attente", owner: "tech.inc26", onHold: "Attente fournisseur")));
+        await Json(await owner.PutAsJsonAsync(url, Incident("Licence en attente du fournisseur", "In progress", owner: "tech.inc26")));
+        await Json(await owner.PutAsJsonAsync(url, Incident("Licence en attente du fournisseur", "On hold", owner: "tech.inc26", onHold: "Awaiting supplier")));
         Assert.Equal(JsonValueKind.Null, (await Json(await owner.GetAsync(url))).GetProperty("holdFollowUp").ValueKind);
         await using (var db = api.Database())
         {
@@ -136,7 +136,7 @@ public class IncidentLot3Tests(ApiFixture api)
             e.OnHoldSince = DateTime.UtcNow.AddDays(-10);
             await db.SaveChangesAsync();
         }
-        Assert.Contains("Attente fournisseur", Str(await Json(await owner.GetAsync(url)), "holdFollowUp"));
+        Assert.Contains("Awaiting supplier", Str(await Json(await owner.GetAsync(url)), "holdFollowUp"));
         var console = await Json(await owner.GetAsync("/api/console"));
         Assert.Contains(console.GetProperty("myIncidentFollowUps").EnumerateArray(), x => x.GetProperty("id").GetInt32() == Id(i));
         var managers = await Json(await api.Client("Manager", "chef.inc26").GetAsync("/api/console"));

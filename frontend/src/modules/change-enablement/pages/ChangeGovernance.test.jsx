@@ -16,7 +16,7 @@ vi.mock('../../../api', () => ({
       decide: (...a) => decide(...a)
     },
     standardChanges: {
-      list: () => Promise.resolve([{ id: 2, name: 'Redémarrage serveur', description: '', risk: 'Faible', active: true }]),
+      list: () => Promise.resolve([{ id: 2, name: 'Redémarrage serveur', description: '', risk: 'Low', active: true }]),
       create: (...a) => createModel(...a), update: vi.fn()
     }
   }
@@ -25,7 +25,7 @@ vi.mock('../../../core/usePerimeters', () => ({ default: () => [] }))
 
 afterEach(() => { cleanup(); decide.mockClear(); createModel.mockClear(); user = { username: 'chef.b', role: 'Manager' } })
 
-const change = { id: 9, perimeterId: 1, requiresCab: true, status: 'Évalué', createdBy: 'demandeur', updatedAt: 'x' }
+const change = { id: 9, perimeterId: 1, requiresCab: true, status: 'Assessed', createdBy: 'demandeur', updatedAt: 'x' }
 
 describe('CAB (CHG-20)', () => {
   it('montre les décisions et laisse un autre gestionnaire décider ; rejet motivé', async () => {
@@ -56,6 +56,6 @@ describe('Modèles standard (CHG-26)', () => {
     fireEvent.change(screen.getByLabelText('Plan de retour arrière *'), { target: { value: 'Restaurer' } })
     fireEvent.click(screen.getByText('Enregistrer'))
     await waitFor(() => expect(createModel).toHaveBeenCalled())
-    expect(createModel.mock.calls[0][0]).toMatchObject({ name: 'Rotation des journaux', risk: 'Faible' })
+    expect(createModel.mock.calls[0][0]).toMatchObject({ name: 'Rotation des journaux', risk: 'Low' })
   })
 })

@@ -38,7 +38,7 @@ public class RelationProposalsController(AppDbContext db, PerimeterAccess access
     /// peut entrer dans la CMDB (PER-07 : un CI déplacé ne se relie plus depuis l'ancien périmètre).
     /// </summary>
     private static bool Ready(RelationProposal r) =>
-        r.SourceAsset?.MatchedCi is { Status: not "Retiré" } s && r.TargetAsset?.MatchedCi is { Status: not "Retiré" } t
+        r.SourceAsset?.MatchedCi is { Status: not "Retired" } s && r.TargetAsset?.MatchedCi is { Status: not "Retired" } t
         && s.PerimeterId == r.PerimeterId && t.PerimeterId == r.PerimeterId
         && r.SourceAsset.Status == DiscoveredAsset.Reconciled && r.TargetAsset.Status == DiscoveredAsset.Reconciled;
 

@@ -32,7 +32,7 @@ public class ChangeFollowUpsTests(ApiFixture api)
 
     private static async Task<string> Ci(HttpClient c, string name) => Ref(await Json(await c.PostAsJsonAsync("/api/configuration-items", new
     {
-        title = name, ciType = "Serveur", environment = "Production", location = "Test", status = "En service",
+        title = name, ciType = "Server", environment = "Production", location = "Test", status = "In service",
         ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner"
     })));
 
@@ -43,25 +43,25 @@ public class ChangeFollowUpsTests(ApiFixture api)
         var authority = api.Client("Manager", "chg22.autorite");
         var slot = DateTime.UtcNow.Date.AddDays(80).AddHours(20);
         var ci = await Ci(requester, $"chg22-{Guid.NewGuid():N}"[..14]);
-        var other = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Conflit 22 autre", "Normal", "Moyen", null, slot.AddHours(1), "chg22.demandeur")));
+        var other = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Conflit 22 autre", "Normal", "Medium", null, slot.AddHours(1), "chg22.demandeur")));
         await Link(requester, Id(other), ci);
-        var c = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Conflit 22", "Normal", "Moyen", null, slot, "chg22.demandeur")));
+        var c = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Conflit 22", "Normal", "Medium", null, slot, "chg22.demandeur")));
         var url = $"/api/changes/{Id(c)}";
         await Link(requester, Id(c), ci);
-        await Json(await requester.PutAsJsonAsync(url, Change("Conflit 22", "Normal", "Moyen", "Évalué", slot, "chg22.demandeur")));
+        await Json(await requester.PutAsJsonAsync(url, Change("Conflit 22", "Normal", "Medium", "Assessed", slot, "chg22.demandeur")));
 
-        var refused = await authority.PutAsJsonAsync(url, Change("Conflit 22", "Normal", "Moyen", "Autorisé", slot, "chg22.demandeur"));
+        var refused = await authority.PutAsJsonAsync(url, Change("Conflit 22", "Normal", "Medium", "Authorised", slot, "chg22.demandeur"));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains(Ref(other), await refused.Content.ReadAsStringAsync());
-        var ok = await Json(await authority.PutAsJsonAsync(url, Change("Conflit 22", "Normal", "Moyen", "Autorisé", slot, "chg22.demandeur",
+        var ok = await Json(await authority.PutAsJsonAsync(url, Change("Conflit 22", "Normal", "Medium", "Authorised", slot, "chg22.demandeur",
             conflictComment: "Même équipe d'intervention, enchaînement prévu")));
-        Assert.Equal(("Autorisé", "Même équipe d'intervention, enchaînement prévu"),
+        Assert.Equal(("Authorised", "Même équipe d'intervention, enchaînement prévu"),
             (ok.GetProperty("status").GetString(), ok.GetProperty("conflictComment").GetString()));
 
         // CAB : une approbation d'un changement en conflit se commente aussi.
-        var cab = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Conflit 22 CAB", "Normal", "Élevé", null, slot, "chg22.demandeur")));
+        var cab = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Conflit 22 CAB", "Normal", "High", null, slot, "chg22.demandeur")));
         await Link(requester, Id(cab), ci);
-        await Json(await requester.PutAsJsonAsync($"/api/changes/{Id(cab)}", Change("Conflit 22 CAB", "Normal", "Élevé", "Évalué", slot, "chg22.demandeur")));
+        await Json(await requester.PutAsJsonAsync($"/api/changes/{Id(cab)}", Change("Conflit 22 CAB", "Normal", "High", "Assessed", slot, "chg22.demandeur")));
         Assert.Equal(HttpStatusCode.BadRequest, (await authority.PostAsJsonAsync($"/api/changes/{Id(cab)}/approvals", new { approve = true })).StatusCode);
         await Json(await authority.PostAsJsonAsync($"/api/changes/{Id(cab)}/approvals", new { approve = true, comment = "Conflit accepté" }));
     }
@@ -73,26 +73,26 @@ public class ChangeFollowUpsTests(ApiFixture api)
         var authority = api.Client("Manager", "chg22r.autorite");
         var slot = DateTime.UtcNow.Date.AddDays(85).AddHours(20);
         var ci = await Ci(requester, $"chg22r-{Guid.NewGuid():N}"[..15]);
-        var other = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Replanif 22 autre", "Normal", "Moyen", null, slot, "chg22r.demandeur")));
+        var other = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Replanif 22 autre", "Normal", "Medium", null, slot, "chg22r.demandeur")));
         await Link(requester, Id(other), ci);
         async Task<string> Authorized()
         {
-            var c = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Replanif 22", "Normal", "Moyen", null, slot.AddDays(1), "chg22r.demandeur")));
+            var c = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Replanif 22", "Normal", "Medium", null, slot.AddDays(1), "chg22r.demandeur")));
             await Link(requester, Id(c), ci);
-            await Json(await requester.PutAsJsonAsync($"/api/changes/{Id(c)}", Change("Replanif 22", "Normal", "Moyen", "Évalué", slot.AddDays(1), "chg22r.demandeur")));
-            await Json(await authority.PutAsJsonAsync($"/api/changes/{Id(c)}", Change("Replanif 22", "Normal", "Moyen", "Autorisé", slot.AddDays(1), "chg22r.demandeur")));
+            await Json(await requester.PutAsJsonAsync($"/api/changes/{Id(c)}", Change("Replanif 22", "Normal", "Medium", "Assessed", slot.AddDays(1), "chg22r.demandeur")));
+            await Json(await authority.PutAsJsonAsync($"/api/changes/{Id(c)}", Change("Replanif 22", "Normal", "Medium", "Authorised", slot.AddDays(1), "chg22r.demandeur")));
             return $"/api/changes/{Id(c)}";
         }
 
         // Replanifié sur le créneau de l'autre changement, sans commentaire : retour à Évalué.
         var url = await Authorized();
-        var moved = await Json(await authority.PutAsJsonAsync(url, Change("Replanif 22", "Normal", "Moyen", "Autorisé", slot.AddHours(1), "chg22r.demandeur")));
-        Assert.Equal("Évalué", moved.GetProperty("status").GetString());
+        var moved = await Json(await authority.PutAsJsonAsync(url, Change("Replanif 22", "Normal", "Medium", "Authorised", slot.AddHours(1), "chg22r.demandeur")));
+        Assert.Equal("Assessed", moved.GetProperty("status").GetString());
         // Avec le commentaire de l'autorité, la modification vaut autorisation (CHG-07).
         url = await Authorized();
-        var commented = await Json(await authority.PutAsJsonAsync(url, Change("Replanif 22", "Normal", "Moyen", "Autorisé", slot.AddHours(1), "chg22r.demandeur",
+        var commented = await Json(await authority.PutAsJsonAsync(url, Change("Replanif 22", "Normal", "Medium", "Authorised", slot.AddHours(1), "chg22r.demandeur",
             conflictComment: "Enchaînement prévu avec l'autre intervention")));
-        Assert.Equal("Autorisé", commented.GetProperty("status").GetString());
+        Assert.Equal("Authorised", commented.GetProperty("status").GetString());
     }
 
     [Fact]
@@ -102,14 +102,14 @@ public class ChangeFollowUpsTests(ApiFixture api)
         var model = await ChangeTestData.StandardModelIdAsync(api);
         // CHG-30 : planifié, fin planifiée passée, jamais mis en œuvre.
         var past = DateTime.UtcNow.AddDays(-1).AddHours(-3);
-        var late = await Json(await owner.PostAsJsonAsync("/api/changes", Change("Relance 30", "Standard", "Faible", null, past, "chg30.responsable", model)));
-        await Json(await owner.PutAsJsonAsync($"/api/changes/{Id(late)}", Change("Relance 30", "Standard", "Faible", "Planifié", past, "chg30.responsable", model)));
+        var late = await Json(await owner.PostAsJsonAsync("/api/changes", Change("Relance 30", "Standard", "Low", null, past, "chg30.responsable", model)));
+        await Json(await owner.PutAsJsonAsync($"/api/changes/{Id(late)}", Change("Relance 30", "Standard", "Low", "Scheduled", past, "chg30.responsable", model)));
         // CHG-31 : mis en œuvre il y a plus de 2 jours ouvrés, pas clos.
         var start = DateTime.UtcNow.AddDays(-6);
-        var open = await Json(await owner.PostAsJsonAsync("/api/changes", Change("Relance 31", "Standard", "Faible", null, start, "chg30.responsable", model)));
-        await Json(await owner.PutAsJsonAsync($"/api/changes/{Id(open)}", Change("Relance 31", "Standard", "Faible", "Planifié", start, "chg30.responsable", model)));
+        var open = await Json(await owner.PostAsJsonAsync("/api/changes", Change("Relance 31", "Standard", "Low", null, start, "chg30.responsable", model)));
+        await Json(await owner.PutAsJsonAsync($"/api/changes/{Id(open)}", Change("Relance 31", "Standard", "Low", "Scheduled", start, "chg30.responsable", model)));
         await Json(await owner.PutAsJsonAsync($"/api/changes/{Id(open)}",
-            Change("Relance 31", "Standard", "Faible", "Mis en œuvre", start, "chg30.responsable", model, actualStart: start)));
+            Change("Relance 31", "Standard", "Low", "Implemented", start, "chg30.responsable", model, actualStart: start)));
         await using (var db = api.Database())
         {
             var c = await db.Changes.SingleAsync(x => x.Id == Id(open));
@@ -117,12 +117,12 @@ public class ChangeFollowUpsTests(ApiFixture api)
             await db.SaveChangesAsync();
         }
         // Un changement récent ne se relance pas.
-        var fresh = await Json(await owner.PostAsJsonAsync("/api/changes", Change("Pas de relance", "Standard", "Faible", null,
+        var fresh = await Json(await owner.PostAsJsonAsync("/api/changes", Change("Pas de relance", "Standard", "Low", null,
             DateTime.UtcNow.AddDays(3), "chg30.responsable", model)));
 
         var mine = (await Json(await owner.GetAsync("/api/console"))).GetProperty("myChangeFollowUps").EnumerateArray().ToList();
         Assert.Contains(mine, i => Id(i) == Id(late) && i.GetProperty("status").GetString()!.StartsWith("Fin planifiée passée"));
-        Assert.Contains(mine, i => Id(i) == Id(open) && i.GetProperty("status").GetString()!.StartsWith("Mis en œuvre depuis plus de 2 jours ouvrés"));
+        Assert.Contains(mine, i => Id(i) == Id(open) && i.GetProperty("status").GetString()!.StartsWith("Implemented depuis plus de 2 jours ouvrés"));
         Assert.DoesNotContain(mine, i => Id(i) == Id(fresh));
         var managed = (await Json(await api.Client("Manager", "chg30.chef").GetAsync("/api/console")))
             .GetProperty("management").GetProperty("changeFollowUps").EnumerateArray();
@@ -142,7 +142,7 @@ public class ChangeFollowUpsTests(ApiFixture api)
     public async Task CHG_32_part_des_changements_urgents_par_mois()
     {
         var c = api.Client("Manager", "chg32.chef");
-        await Json(await c.PostAsJsonAsync("/api/changes", Change("Urgent 32", "Urgent", "Moyen", null, DateTime.UtcNow.AddDays(2), "chg32.chef")));
+        await Json(await c.PostAsJsonAsync("/api/changes", Change("Urgent 32", "Emergency", "Medium", null, DateTime.UtcNow.AddDays(2), "chg32.chef")));
         var kpis = (await Json(await c.GetAsync("/api/reports/dashboard/changes-projects"))).GetProperty("kpis");
         Assert.True(kpis.GetProperty("urgentShare").GetDouble() > 0);
         var month = kpis.GetProperty("urgentByMonth").EnumerateArray().Single(m => m.GetProperty("month").GetString() == DateTime.UtcNow.ToString("yyyy-MM"));

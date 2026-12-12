@@ -56,7 +56,7 @@ public class CommentsTests(ApiFixture api)
     {
         var auteur = api.Client("User", "auteur.soc24");
         var autre = api.Client("User", "autre.soc24");
-        var inc = await Json(await auteur.PostAsJsonAsync("/api/incidents", new { title = "Écran noir", impact = "Faible", urgency = "Faible" }));
+        var inc = await Json(await auteur.PostAsJsonAsync("/api/incidents", new { title = "Écran noir", impact = "Low", urgency = "Low" }));
         Assert.Equal(HttpStatusCode.BadRequest, (await auteur.PostAsJsonAsync("/api/comments", new { type = "incident", id = Id(inc), body = "  " })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await auteur.PostAsJsonAsync("/api/comments",
             new { type = "incident", id = Id(inc), body = new string('x', 4001) })).StatusCode);
@@ -82,7 +82,7 @@ public class CommentsTests(ApiFixture api)
         var usine = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Usine SOC-24" })));
         await Json(await admin.PostAsJsonAsync($"/api/admin/perimeters/{usine}/assignments",
             new { principalType = "User", principalId = "usine.soc24", principalDisplayName = "U", role = "User" }));
-        var inc = await Json(await admin.PostAsJsonAsync("/api/incidents", new { title = "Presse", impact = "Faible", urgency = "Faible", perimeterId = usine }));
+        var inc = await Json(await admin.PostAsJsonAsync("/api/incidents", new { title = "Presse", impact = "Low", urgency = "Low", perimeterId = usine }));
         var c = await Json(await admin.PostAsJsonAsync("/api/comments", new { type = "incident", id = Id(inc), body = "Visible de l'Usine seulement." }));
         var dehors = api.Client("User", "siege.soc24");   // sans affectation : Organisation seulement
         Assert.Equal(HttpStatusCode.NotFound, (await dehors.GetAsync($"/api/comments?type=incident&id={Id(inc)}")).StatusCode);

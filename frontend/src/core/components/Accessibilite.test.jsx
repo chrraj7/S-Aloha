@@ -17,7 +17,7 @@ vi.mock('../../api', () => ({
       upload: () => Promise.resolve({}), remove: () => Promise.resolve(null), contentUrl: (id) => `/api/attachments/${id}/content`,
     },
     links: {
-      list: () => Promise.resolve([{ linkId: 3, type: 'problem', id: 12, reference: 'PRB-2026-0012', title: 'Coupures VPN', status: 'En analyse', hidden: false }]),
+      list: () => Promise.resolve([{ linkId: 3, type: 'problem', id: 12, reference: 'PRB-2026-0012', title: 'Coupures VPN', status: 'Under analysis', hidden: false }]),
     },
     directory: { search: () => Promise.resolve([]) },
   },
@@ -43,7 +43,7 @@ it('constat 46 : aucun libellé orphelin dans le code (<label>Texte</label> sans
 it('constat 46 : chaque champ du formulaire commun porte son libellé, son obligation et son aide', () => {
   const fields = [
     { key: 'title', label: 'Titre', required: true, hint: 'Une phrase courte' },
-    { key: 'impact', label: 'Impact', type: 'select', options: ['Faible', 'Élevé'] },
+    { key: 'impact', label: 'Impact', type: 'select', options: ['Low', 'High'] },
     { key: 'isMajor', label: 'Gravité', type: 'checkbox', checkboxLabel: 'Incident majeur' },
     { key: 'ownerId', label: 'Responsable', type: 'person', nameKey: 'ownerDisplayName' },
   ]

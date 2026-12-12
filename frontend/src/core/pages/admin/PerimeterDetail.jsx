@@ -42,7 +42,7 @@ export default function PerimeterDetail() {
       <p className="page-back"><Link to="/admin/perimeters">← Périmètres</Link></p>
       <h1 className="page-title">{p.name}</h1>
       <p className="page-sub">
-        {p.deletedAt ? `Supprimé le ${dateFr(p.deletedAt)} par ${p.deletedBy}` : 'En service'}
+        {p.deletedAt ? `Supprimé le ${dateFr(p.deletedAt)} par ${p.deletedBy}` : 'In service'}
         {' · '}Créé le {dateFr(p.createdAt)}{p.isDefault && ' · périmètre par défaut'}
       </p>
       <Notice msg={msg} />

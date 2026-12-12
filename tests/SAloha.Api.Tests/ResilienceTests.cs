@@ -26,7 +26,7 @@ public class ResilienceTests(ApiFixture api)
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
     private static string Ref(JsonElement e) => e.GetProperty("reference").GetString()!;
 
-    private static object Ci(string title, string type, string tag, int? rto = null, int? rpo = null, string criticality = "Majeure", string status = "En service") => new
+    private static object Ci(string title, string type, string tag, int? rto = null, int? rpo = null, string criticality = "Major", string status = "In service") => new
     {
         title = $"{title}-{tag}", ciType = type, environment = "Production", status,
         ownerType = "User", ownerId = $"owner.{tag}", ownerDisplayName = "Propriétaire",
@@ -38,7 +38,7 @@ public class ResilienceTests(ApiFixture api)
         rtoHours = rto, rpoHours = rpo,
     };
 
-    private async Task<JsonElement> Create(HttpClient c, string title, string type, string tag, int? rto = null, int? rpo = null, string criticality = "Majeure") =>
+    private async Task<JsonElement> Create(HttpClient c, string title, string type, string tag, int? rto = null, int? rpo = null, string criticality = "Major") =>
         await Json(await c.PostAsJsonAsync("/api/configuration-items", Ci(title, type, tag, rto, rpo, criticality)));
 
     private static async Task Relate(HttpClient c, JsonElement source, string type, JsonElement target) =>
@@ -48,19 +48,19 @@ public class ResilienceTests(ApiFixture api)
         await Json(await c.PutAsJsonAsync($"/api/configuration-items/{Id(ci)}/reconstruction", new { rebuildHours = hours }));
 
     /// <summary>Service (RTO 4 h, RPO 1 h) ← application (RTO 8 h) ; données (RPO 2 h) lues ; VM héberge l'application ; hôte héberge la VM.</summary>
-    private async Task<(HttpClient M, JsonElement Svc, JsonElement App, JsonElement Data, JsonElement Vm, JsonElement Host)> Setup(string tag, string criticality = "Élevée")
+    private async Task<(HttpClient M, JsonElement Svc, JsonElement App, JsonElement Data, JsonElement Vm, JsonElement Host)> Setup(string tag, string criticality = "High")
     {
         var m = api.Client("Manager", $"chef.{tag}");
         var app = await Create(m, "portail", "Application", tag, rto: 8, rpo: 1);
-        var data = await Create(m, "base", "Données", tag, rto: 2, rpo: 2);
-        var vm = await Create(m, "vm", "Serveur", tag);
-        var host = await Create(m, "hote", "Serveur", tag);
-        await Relate(m, app, "Lit", data);
-        await Relate(m, vm, "Héberge", app);
-        await Relate(m, host, "Héberge", vm);
+        var data = await Create(m, "base", "Data", tag, rto: 2, rpo: 2);
+        var vm = await Create(m, "vm", "Server", tag);
+        var host = await Create(m, "hote", "Server", tag);
+        await Relate(m, app, "Reads", data);
+        await Relate(m, vm, "Hosts", app);
+        await Relate(m, host, "Hosts", vm);
         var svc = await Json(await m.PostAsJsonAsync("/api/services", new
         {
-            title = $"Sinistres {tag}", status = "En service", criticality, serviceHours = "24/7",
+            title = $"Sinistres {tag}", status = "In service", criticality, serviceHours = "24/7",
             ownerType = "User", ownerId = $"svc.{tag}", ownerDisplayName = "Responsable", rtoHours = 4, rpoHours = 1,
         }));
         await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(app), toReference = Ref(svc) }));
@@ -99,7 +99,7 @@ public class ResilienceTests(ApiFixture api)
         Assert.Contains($"3;{Ref(app)};portail-{tag};Application;3;6;oui", text);
 
         // Un cycle : signalé, aucun ordre.
-        await Relate(m, app, "Héberge", host);
+        await Relate(m, app, "Hosts", host);
         var cycle = await Json(await m.GetAsync(url));
         Assert.Equal(0, cycle.GetProperty("waves").GetArrayLength());
         Assert.Contains($"{Ref(host)} hote-{tag}", cycle.GetProperty("cycle").EnumerateArray().Select(x => x.GetString()));
@@ -111,9 +111,9 @@ public class ResilienceTests(ApiFixture api)
         // Données ↔ moteur forment le cycle ; l'application, qui lit les données, vient après lui sans en faire partie.
         var tag = Guid.NewGuid().ToString("N")[..6];
         var (m, svc, app, data, vm, host) = await Setup(tag);
-        var engine = await Create(m, "moteur", "Serveur", tag);
-        await Relate(m, data, "Dépend de", engine);
-        await Relate(m, engine, "Dépend de", data);
+        var engine = await Create(m, "moteur", "Server", tag);
+        await Relate(m, data, "Depends on", engine);
+        await Relate(m, engine, "Depends on", data);
         var plan = await Json(await m.GetAsync($"/api/services/{Id(svc)}/reconstruction"));
         Assert.Equal(0, plan.GetProperty("waves").GetArrayLength());
         Assert.Equal(new[] { $"{Ref(data)} base-{tag}", $"{Ref(engine)} moteur-{tag}" }.OrderBy(x => x),
@@ -126,9 +126,9 @@ public class ResilienceTests(ApiFixture api)
         // Un CI dont le titre porte des points-virgules, pris dans un cycle : son nom reste une seule cellule de texte.
         var tag = Guid.NewGuid().ToString("N")[..6];
         var (m, svc, app, data, vm, host) = await Setup(tag);
-        var engine = await Create(m, "moteur;=1+41;x", "Serveur", tag);
-        await Relate(m, data, "Dépend de", engine);
-        await Relate(m, engine, "Dépend de", data);
+        var engine = await Create(m, "moteur;=1+41;x", "Server", tag);
+        await Relate(m, data, "Depends on", engine);
+        await Relate(m, engine, "Depends on", data);
         var res = await m.GetAsync($"/api/services/{Id(svc)}/reconstruction?format=csv");
         var text = Encoding.UTF8.GetString(await res.Content.ReadAsByteArrayAsync()).TrimStart('\uFEFF');
         var rows = text.Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Select(Cells).ToList();
@@ -231,7 +231,7 @@ public class ResilienceTests(ApiFixture api)
         {
             var other = await Json(await m.PostAsJsonAsync("/api/services", new
             {
-                title = $"Sinistres {tag} {i:00}", status = "En service", criticality = "Élevée", serviceHours = "24/7",
+                title = $"Sinistres {tag} {i:00}", status = "In service", criticality = "High", serviceHours = "24/7",
                 ownerType = "User", ownerId = $"svc.{tag}", ownerDisplayName = "Responsable", rtoHours = 4, rpoHours = 1,
             }));
             await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(app), toReference = Ref(other) }));
@@ -252,24 +252,24 @@ public class ResilienceTests(ApiFixture api)
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
         var (m, svc, app, data, vm, host) = await Setup(tag);
-        var lonely = await Create(m, "isole", "Serveur", tag);
+        var lonely = await Create(m, "isole", "Server", tag);
         var critical = await Json(await m.GetAsync("/api/configuration-items/critical"));
         var mine = critical.EnumerateArray().Where(c => Ref(c).Length > 0 && new[] { Id(app), Id(data), Id(vm), Id(host), Id(lonely) }.Contains(Id(c))).ToList();
         Assert.Equal(new[] { app, data, vm, host }.Select(Ref).OrderBy(x => x), mine.Select(Ref).OrderBy(x => x));
         var hostRow = mine.Single(c => Id(c) == Id(host));
-        Assert.Equal((1, "Élevée", 4), (hostRow.GetProperty("services").GetInt32(), hostRow.GetProperty("highestCriticality").GetString(),
+        Assert.Equal((1, "High", 4), (hostRow.GetProperty("services").GetInt32(), hostRow.GetProperty("highestCriticality").GetString(),
             hostRow.GetProperty("shortestRtoHours").GetInt32()));
         Assert.False(hostRow.GetProperty("complete").GetBoolean());
 
         // Un service de criticité Moyenne ne rend pas ses composants critiques ; une application Vitale, si.
         var tag2 = Guid.NewGuid().ToString("N")[..6];
-        var (m2, _, app2, _, vm2, _) = await Setup(tag2, "Moyenne");
+        var (m2, _, app2, _, vm2, _) = await Setup(tag2, "Medium");
         var ids = (await Json(await m2.GetAsync("/api/configuration-items/critical"))).EnumerateArray().Select(Id).ToHashSet();
         Assert.DoesNotContain(Id(vm2), ids);
-        var vital = await Create(m2, "paie", "Application", tag2, criticality: "Vitale");
-        await Relate(m2, vm2, "Héberge", vital);
+        var vital = await Create(m2, "paie", "Application", tag2, criticality: "Vital");
+        await Relate(m2, vm2, "Hosts", vital);
         var after = (await Json(await m2.GetAsync("/api/configuration-items/critical"))).EnumerateArray().ToList();
-        Assert.Equal("Vitale", after.Single(c => Id(c) == Id(vm2)).GetProperty("highestCriticality").GetString());
+        Assert.Equal("Vital", after.Single(c => Id(c) == Id(vm2)).GetProperty("highestCriticality").GetString());
     }
 
     [Fact]
@@ -278,11 +278,11 @@ public class ResilienceTests(ApiFixture api)
         // CAR-08 : l'application compte (le serveur reste critique, « Vitale »), mais sans référence ni titre.
         var tag = Guid.NewGuid().ToString("N")[..6];
         var m = api.Client("Manager", $"chef.{tag}");
-        var srv = await Create(m, "srv", "Serveur", tag);
-        var paie = await Create(m, "paie", "Application", tag, criticality: "Vitale");
-        var autre = await Create(m, "rh", "Application", tag, criticality: "Vitale");
-        await Relate(m, srv, "Héberge", paie);
-        await Relate(m, srv, "Héberge", autre);
+        var srv = await Create(m, "srv", "Server", tag);
+        var paie = await Create(m, "paie", "Application", tag, criticality: "Vital");
+        var autre = await Create(m, "rh", "Application", tag, criticality: "Vital");
+        await Relate(m, srv, "Hosts", paie);
+        await Relate(m, srv, "Hosts", autre);
         var elsewhere = Id(await Json(await api.Client().PostAsJsonAsync("/api/admin/perimeters", new { name = $"Usine {tag}" })));
         await using (var db = api.Database())
         {
@@ -293,10 +293,10 @@ public class ResilienceTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NotFound, (await m.GetAsync($"/api/configuration-items/{Id(paie)}")).StatusCode);
 
         var row = (await Json(await m.GetAsync("/api/configuration-items/critical"))).EnumerateArray().Single(c => Id(c) == Id(srv));
-        Assert.Equal("Vitale", row.GetProperty("highestCriticality").GetString());
+        Assert.Equal("Vital", row.GetProperty("highestCriticality").GetString());
         var touches = row.GetProperty("touches").EnumerateArray().Select(t => t.GetString()!).ToList();
         Assert.DoesNotContain(touches, t => t.Contains(Ref(paie)) || t.Contains($"paie-{tag}") || t.Contains(Ref(autre)));
-        Assert.Equal(new[] { "CI d'un autre périmètre", "CI d'un autre périmètre" }, touches);
+        Assert.Equal(new[] { "CI in another perimeter", "CI in another perimeter" }, touches);
 
         // L'Admin les voit.
         var admin = (await Json(await api.Client().GetAsync("/api/configuration-items/critical"))).EnumerateArray().Single(c => Id(c) == Id(srv));
@@ -309,8 +309,8 @@ public class ResilienceTests(ApiFixture api)
         var tag = Guid.NewGuid().ToString("N")[..6];
         var (m, svc, app, data, vm, host) = await Setup(tag);
         var tests = $"/api/configuration-items/{Id(vm)}/restoration-tests";
-        await Json(await m.PostAsJsonAsync(tests, new { testedOn = DateTime.UtcNow.Date.AddMonths(-13), result = "Réussi" }));
-        await Json(await m.PostAsJsonAsync($"/api/configuration-items/{Id(host)}/restoration-tests", new { testedOn = DateTime.UtcNow.Date.AddDays(-3), result = "Réussi" }));
+        await Json(await m.PostAsJsonAsync(tests, new { testedOn = DateTime.UtcNow.Date.AddMonths(-13), result = "Successful" }));
+        await Json(await m.PostAsJsonAsync($"/api/configuration-items/{Id(host)}/restoration-tests", new { testedOn = DateTime.UtcNow.Date.AddDays(-3), result = "Successful" }));
 
         var due = (await Json(await m.GetAsync("/api/configuration-items/restoration-due"))).EnumerateArray().Select(Ref).ToList();
         Assert.Contains(Ref(vm), due);        // test réussi de plus de 12 mois

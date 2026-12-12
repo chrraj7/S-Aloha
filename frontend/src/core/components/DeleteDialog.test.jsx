@@ -12,11 +12,11 @@ vi.mock('../../api', () => ({
 const remove = vi.fn(() => Promise.resolve(null))
 const config = {
   title: 'Changements', basePath: '/changes', linkType: 'change', fields: [],
-  statuses: [{ value: 'Nouveau' }],
+  statuses: [{ value: 'New' }],
   api: {
-    get: () => Promise.resolve({ id: 7, reference: 'CHG-2026-0007', title: 'Test', status: 'Nouveau',
+    get: () => Promise.resolve({ id: 7, reference: 'CHG-2026-0007', title: 'Test', status: 'New',
       createdByDisplayName: 'U', createdAt: '2026-10-07T08:00:00Z' }),
-    transitions: () => Promise.resolve({ Nouveau: [] }),
+    transitions: () => Promise.resolve({ New: [] }),
     deletion: () => Promise.resolve({ id: 7, reference: 'CHG-2026-0007', title: 'Test',
       impacts: [{ label: 'liens vers d\'autres enregistrements', count: 2 }, { label: 'décisions du CAB', count: 1 }] }),
     remove: (...a) => remove(...a),

@@ -35,7 +35,7 @@ public class ReferentialStructureTests(ApiFixture api)
     private static string[][] Structure(string pillar = "Protection") =>
     [
         Header,
-        ["1.1-EI/EE", "1", "Recensement des systèmes d’information", "Gouvernance", "Recensement des SI", "EI/EE", "27002:2022-5.9", "Texte de l'organisation", "2"],
+        ["1.1-EI/EE", "1", "Recensement des systèmes d’information", "Governance", "Recensement des SI", "EI/EE", "27002:2022-5.9", "Texte de l'organisation", "2"],
         ["T.1-EI/EE", "30", "Objectif de l'organisation", pillar, "Thème interne", "EI/EE", "", "Mesure interne", "3"],
         ["T.2-EE", "30", "Objectif de l'organisation", pillar, "Thème interne", "EE", "", "", ""],
     ];
@@ -103,11 +103,11 @@ public class ReferentialStructureTests(ApiFixture api)
         var rows = new[]
         {
             Header,
-            new[] { "A.1", "1", "Objectif", "Gouvernance", "Thème", "EI/EE", "", "", "" },
-            new[] { "A.1", "1", "Objectif", "Gouvernance", "Thème", "EI/EE", "", "", "" },
-            new[] { "A.2", "1", "Autre titre", "Gouvernance", "Thème", "EI/EE", "", "", "" },
-            new[] { "A.3", "2", "Objectif 2", "Gouvernance", "Thème", "EI", "", "", "" },
-            new[] { "A.4", "2", "Objectif 2", "Gouvernance", "Thème", "EE", "", "", "1" },
+            new[] { "A.1", "1", "Objectif", "Governance", "Thème", "EI/EE", "", "", "" },
+            new[] { "A.1", "1", "Objectif", "Governance", "Thème", "EI/EE", "", "", "" },
+            new[] { "A.2", "1", "Autre titre", "Governance", "Thème", "EI/EE", "", "", "" },
+            new[] { "A.3", "2", "Objectif 2", "Governance", "Thème", "EI", "", "", "" },
+            new[] { "A.4", "2", "Objectif 2", "Governance", "Thème", "EE", "", "", "1" },
         };
         var ex = Assert.Throws<StructureFileException>(() => StructureFile.Parse(StructureFile.Read("s.csv", Csv(rows))));
         Assert.Equal([3, 4, 5, 6], ex.Errors.Select(e => e.Line));
@@ -123,15 +123,15 @@ public class ReferentialStructureTests(ApiFixture api)
 
         // Texte multiligne : le numéro de ligne d'une erreur suit le fichier ; apostrophe de l'export retirée.
         var csv = Encoding.UTF8.GetBytes("Code;Objectif;Titre de l'objectif;Pilier;Thématique;Cibles;Texte\n"
-            + "B.1;1;Obj;Gouvernance;Thème;EI/EE;\"Ligne un\nligne deux\"\n"
+            + "B.1;1;Obj;Governance;Thème;EI/EE;\"Ligne un\nligne deux\"\n"
             + "B.2;1;Obj;Inconnu;Thème;EI/EE;x\n"
-            + "B.3;1;Obj;Gouvernance;Thème;EE;'-tiret");
+            + "B.3;1;Obj;Governance;Thème;EE;'-tiret");
         var multi = Assert.Throws<StructureFileException>(() => StructureFile.Parse(StructureFile.Read("s.csv", csv)));
         Assert.Equal(4, Assert.Single(multi.Errors).Line);
         var ok = StructureFile.Parse(StructureFile.Read("s.csv", Encoding.UTF8.GetBytes(
-            "code;OBJECTIF;Titre de l’objectif;pilier;Thematique;cibles;Contenu\nB.3;1;Obj;defense;Thème;EE;'-tiret")));
+            "code;OBJECTIF;Titre de l’objectif;pilier;Thematique;cibles;Contenu\nB.3;1;Obj;defence;Thème;EE;'-tiret")));
         Assert.Equal("-tiret", ok.Requirements[0].Text);
-        Assert.Equal("Défense", ok.Objectives[0].Pillar);
+        Assert.Equal("Defence", ok.Objectives[0].Pillar);
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class ReferentialStructureTests(ApiFixture api)
         await using (var db = api.Database())
         {
             var e = await db.Assessments.FirstAsync(x => x.Id == validated);
-            e.Status = "Validée"; e.FrozenRequirementsJson = null;
+            e.Status = "Validated"; e.FrozenRequirementsJson = null;
             await db.SaveChangesAsync();
             AssessmentReferential.FreezeValidated(db);
         }

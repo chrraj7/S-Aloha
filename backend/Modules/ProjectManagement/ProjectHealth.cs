@@ -6,7 +6,7 @@ namespace SAloha.Api.Modules.ProjectManagement;
 /// </summary>
 public static class ProjectHealth
 {
-    public const string Within = "Dans la cible", Watch = "À surveiller", Out = "Hors tolérance", NotApplicable = "Sans objet";
+    public const string Within = "On target", Watch = "To watch", Out = "Out of tolerance", NotApplicable = "Not applicable";
 
     /// <summary>PRJ-31 : tolérance de délai à la date du jour.</summary>
     public static string TimeTolerance(Project p, DateTime today) =>
@@ -42,13 +42,13 @@ public static class ProjectHealth
         today = today.Date;
         Forecast Done(DateTime? date, string method, string basis) =>
             new(date?.Date, method, basis, date is null || p.TargetEndDate is null || Project.Done.Contains(p.Status) ? NotApplicable : Against(p, date.Value));
-        if (Project.Done.Contains(p.Status)) return new(null, "Aucune", "Projet terminé.", NotApplicable);
+        if (Project.Done.Contains(p.Status)) return new(null, "None", "Projet terminé.", NotApplicable);
 
-        int total = items.Sum(w => w.Points ?? 0), done = items.Where(w => w.Status == "Terminé").Sum(w => w.Points ?? 0);
-        var closed = sprints.Where(s => s.Status == "Clos" && s.StartDate is not null && s.EndDate is not null).ToList();
+        int total = items.Sum(w => w.Points ?? 0), done = items.Where(w => w.Status == "Done").Sum(w => w.Points ?? 0);
+        var closed = sprints.Where(s => s.Status == "Closed" && s.StartDate is not null && s.EndDate is not null).ToList();
         if (closed.Count > 0 && total > 0)
         {
-            var velocity = closed.Average(s => items.Where(w => w.SprintId == s.Id && w.Status == "Terminé").Sum(w => w.Points ?? 0));
+            var velocity = closed.Average(s => items.Where(w => w.SprintId == s.Id && w.Status == "Done").Sum(w => w.Points ?? 0));
             var length = Math.Max(1, closed.Average(s => (s.EndDate!.Value.Date - s.StartDate!.Value.Date).TotalDays));
             var remaining = total - done;
             if (remaining <= 0) return Done(today, "Vélocité", "Tous les points sont terminés.");
@@ -60,11 +60,11 @@ public static class ProjectHealth
             }
         }
 
-        var open = phases.Where(x => x.Status != "Terminée").ToList();
+        var open = phases.Where(x => x.Status != "Done").ToList();
         if (phases.Count > 0 && open.Count == 0) return Done(today, "Phases", "Toutes les phases sont terminées.");
         if (open.Count > 0 && open.All(x => x.PlannedEnd is not null))
         {
-            var current = open.Where(x => x.Status == "En cours").OrderBy(x => x.Order).FirstOrDefault();
+            var current = open.Where(x => x.Status == "In progress").OrderBy(x => x.Order).FirstOrDefault();
             var slip = current?.PlannedEnd is { } end && end.Date < today ? today - end.Date : TimeSpan.Zero;
             var last = open.Max(x => x.PlannedEnd!.Value.Date) + slip;
             return Done(last, "Phases", slip > TimeSpan.Zero
@@ -72,13 +72,13 @@ public static class ProjectHealth
                 : "Fin planifiée de la dernière phase non terminée.");
         }
 
-        var (part, whole) = total > 0 ? (done, total) : (items.Count(w => w.Status == "Terminé"), items.Count);
+        var (part, whole) = total > 0 ? (done, total) : (items.Count(w => w.Status == "Done"), items.Count);
         if (p.StartDate is { } start && whole > 0 && part > 0 && today > start.Date)
         {
             var elapsed = (today - start.Date).TotalDays;
             var forecast = start.Date.AddDays(Math.Ceiling(elapsed * whole / part));
             return Done(forecast, "Avancement", $"{part} sur {whole} terminé(s) en {elapsed:0} jour(s), au même rythme.");
         }
-        return new(null, "Aucune", "Données insuffisantes : ni sprint clos, ni phases planifiées, ni avancement.", NotApplicable);
+        return new(null, "None", "Données insuffisantes : ni sprint clos, ni phases planifiées, ni avancement.", NotApplicable);
     }
 }

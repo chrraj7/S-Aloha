@@ -13,9 +13,9 @@ import { confirmAction } from '../../components/ConfirmDialog'
 import DataTable from '../../components/DataTable'
 import Loading from '../../components/Loading'
 
-const TONE = { Activée: 't-done', Coupée: 't-wait', Indisponible: 't-bad' }
+const TONE = { On: 't-done', Off: 't-wait', Unavailable: 't-bad' }
 // L'API dit « Coupée » ; l'écran dit « Désactivée », le mot des autres réglages (modèle, catégorie).
-const STATE_LABEL = { Coupée: 'Désactivée' }
+const STATE_LABEL = { Off: 'Désactivée' }
 const stateLabel = state => STATE_LABEL[state] ?? state
 const StateBadge = ({ state }) => <span className={'badge ' + TONE[state]}>{stateLabel(state)}</span>
 
@@ -32,7 +32,7 @@ function FeatureCard({ f, onSwitched, open }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [warnings, setWarnings] = useState([])
-  const on = f.state === 'Activée'
+  const on = f.state === 'On'
   const c = f.containerState
   // Constat 80 : la boîte commune, plus la confirmation du navigateur.
   const toggle = () => confirmAction({
@@ -75,7 +75,7 @@ function FeatureCard({ f, onSwitched, open }) {
           ))}
         </ul>
       )}
-      {f.updatedAt && <p className="muted small">{on ? 'Activée' : 'Désactivée'} le {dateTimeFr(f.updatedAt)} par {f.updatedBy}.</p>}
+      {f.updatedAt && <p className="muted small">{on ? 'On' : 'Désactivée'} le {dateTimeFr(f.updatedAt)} par {f.updatedBy}.</p>}
       <button className={on ? 'btn ghost' : 'btn'} onClick={toggle} disabled={busy || (!on && !f.available)}>
         {busy ? 'Vérification…' : on ? 'Désactiver' : 'Activer'}
       </button>
@@ -85,7 +85,7 @@ function FeatureCard({ f, onSwitched, open }) {
         <summary>{f.key === 'mcp-server' ? 'Jetons de tous les comptes' : 'Réglages et mesure'}</summary>
         {/* TRI-10, TRI-13 : réglages et mesure du tri. */}
         {f.key === 'assisted-ticket-triage' && <TriageSettings />}
-        {/* CMA-10, CMA-12 : réglages et mesure de la CMDB assistée. */}
+        {/* CMA-10, CMA-12 : réglages et mesure de la Assisted CMDB. */}
         {f.key === 'assisted-cmdb' && <AssistedCmdbSettings />}
         {f.key === 'assisted-drafting' && <AssistedDraftingSettings />}
         {/* MCP-03, MCP-09 : jetons actifs de tous les comptes, révocables. */}
@@ -116,13 +116,13 @@ export default function OptionalFeatures() {
       <div className="feature-summary"><DataTable caption="État des fonctionnalités optionnelles" rows={list} rowKey={f => f.key} columns={[
         { h: 'Fonctionnalité', v: f => <a href={'#' + f.key}>{f.name}</a> },
         { h: 'État', cell: 'status', v: f => <StateBadge state={f.state} /> },
-        { h: 'À faire', className: 'small', cell: 'wide', v: f => f.state === 'Activée' ? 'Rien'
+        { h: 'To do', className: 'small', cell: 'wide', v: f => f.state === 'On' ? 'Rien'
           : !f.available ? `Conteneur « ${f.container} » : ${f.containerState.message}`
             : missing(f).length ? <>Prérequis : {missing(f).map(d => d.key === LANGUAGE_MODEL
               ? <a key={d.key} href={'#' + LANGUAGE_MODEL}>{d.name.toLowerCase()} à régler</a> : <span key={d.key}>{d.name}</span>)}</>
               : 'Prête à activer' },
       ]} /></div>
-      {/* Constat 78 : le prérequis avant les cartes. OPT-20 à OPT-27 : réglé et essayé avant d’activer la CMDB assistée, qui en dépend (OPT-03). */}
+      {/* Constat 78 : le prérequis avant les cartes. OPT-20 à OPT-27 : réglé et essayé avant d’activer la Assisted CMDB, qui en dépend (OPT-03). */}
       <section id={LANGUAGE_MODEL} className="feature-prerequisite" aria-label="Prérequis">
         <LanguageModelSettings />
       </section>

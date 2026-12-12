@@ -88,7 +88,7 @@ public static class SlaCompliance
         var count = 0;
         var previous = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-1);
         foreach (var sla in await db.Agreements.AsNoTracking()
-                     .Where(a => a.Status == "En vigueur" && (a.ComplianceTarget != null || a.AvailabilityTarget != null)).ToListAsync())
+                     .Where(a => a.Status == "Active" && (a.ComplianceTarget != null || a.AvailabilityTarget != null)).ToListAsync())
         {
             if (sla.ValidFrom is { } vf && vf >= previous.AddMonths(1)) continue;   // accord pas encore en vigueur ce mois-là
             var m = await MonthAsync(db, sla, previous, now);
@@ -118,10 +118,10 @@ public static class SlaCompliance
         var improvement = await References.CreateAsync(db, "AMI", () => new Improvement
         {
             Title = title.Length > 200 ? title[..200] : title, Description = description,
-            Status = "Proposée", Step = 2, Priority = "Moyenne", Source = "SLA", PerimeterId = sla.PerimeterId,
-            Baseline = baseline, Target = target, CreatedBy = "système", CreatedByDisplayName = "Système"
+            Status = "Proposed", Step = 2, Priority = "Medium", Source = "SLA", PerimeterId = sla.PerimeterId,
+            Baseline = baseline, Target = target, CreatedBy = "system", CreatedByDisplayName = "Système"
         });
-        db.ItemLinks.Add(new ItemLink { FromType = "improvement", FromId = improvement.Id, ToType = "agreement", ToId = sla.Id, CreatedBy = "système" });
+        db.ItemLinks.Add(new ItemLink { FromType = "improvement", FromId = improvement.Id, ToType = "agreement", ToId = sla.Id, CreatedBy = "system" });
         await db.SaveChangesAsync();
         notify.ToManagers(improvement, "improvement", "Amélioration proposée");
         return 1;

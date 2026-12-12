@@ -71,7 +71,7 @@ it('constat 74 : une erreur est annoncée (role="alert")', async () => {
 })
 
 it('constat 74 : les préférences présentent l’accès de l’assistant, la fonctionnalité activée seulement', async () => {
-  api.preferences = { mail: () => Promise.resolve({ mode: 'Aucun', address: null, mailEnabled: true }) }
+  api.preferences = { mail: () => Promise.resolve({ mode: 'None', address: null, mailEnabled: true }) }
   resetFeatures()
   api.features = () => Promise.resolve(['mcp-server'])
   render(<MemoryRouter><Preferences /></MemoryRouter>)

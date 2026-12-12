@@ -22,8 +22,8 @@ afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 const map = {
   nodes: [
-    { key: 'service:3', kind: 'service', id: 3, tier: 2, reference: 'SVC-2026-0003', title: 'Paie', status: 'En service', hidden: false },
-    { key: 'ci:7', kind: 'ci', id: 7, tier: 1, reference: 'CI-2026-0007', title: 'Portail', ciType: 'Application', status: 'En service', hidden: false },
+    { key: 'service:3', kind: 'service', id: 3, tier: 2, reference: 'SVC-2026-0003', title: 'Paie', status: 'In service', hidden: false },
+    { key: 'ci:7', kind: 'ci', id: 7, tier: 1, reference: 'CI-2026-0007', title: 'Portal', ciType: 'Application', status: 'In service', hidden: false },
   ],
   edges: [{ source: 'ci:7', target: 'service:3', relation: 'Supporte' }],
 }
@@ -47,9 +47,9 @@ it('chaque brique porte l’icône de son type : service, serveur, réseau, stoc
   const { CmdbNode } = await import('./CmdbFlow')
   const { ciIconFor, IconCiService, IconCiServer, IconCiNetwork, IconCiStorage, IconCiOther } = await import('../../../core/components/icons')
   expect(ciIconFor('service', undefined)).toBe(IconCiService)
-  expect(ciIconFor('ci', 'Serveur')).toBe(IconCiServer)
-  expect(ciIconFor('ci', 'Réseau')).toBe(IconCiNetwork)
-  expect(ciIconFor('ci', 'Stockage')).toBe(IconCiStorage)
+  expect(ciIconFor('ci', 'Server')).toBe(IconCiServer)
+  expect(ciIconFor('ci', 'Network')).toBe(IconCiNetwork)
+  expect(ciIconFor('ci', 'Storage')).toBe(IconCiStorage)
   expect(ciIconFor('ci', 'Type inconnu')).toBe(IconCiOther)
   const { container } = render(<CmdbNode data={{ node: map.nodes[1] }} />)
   const icon = container.querySelector('.cmdb-icon svg')

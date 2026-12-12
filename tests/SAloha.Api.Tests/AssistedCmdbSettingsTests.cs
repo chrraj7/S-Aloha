@@ -106,7 +106,7 @@ public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
         }
         var ci = (await Json(await admin.PostAsJsonAsync("/api/configuration-items", new
         {
-            title = $"srvpaie-{tag}", ciType = "Serveur", environment = "Production", location = "Siège", status = "En service", perimeterId = perimeter,
+            title = $"srvpaie-{tag}", ciType = "Server", environment = "Production", location = "Siège", status = "In service", perimeterId = perimeter,
             ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
         }))).GetProperty("id").GetInt32();
         return (perimeter, manager, ci);
@@ -133,10 +133,10 @@ public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
             var lines = await db.AuditEntries.AsNoTracking().Where(a => a.Id > last).OrderBy(a => a.Id).ToListAsync();
             Assert.Equal(
             [
-                ("CMDB assistée — Tâches proposées", "Renommer, Reclasser, Criticité", "Renommer, Reclasser"),
-                ("CMDB assistée — CI au plus par analyse", "500", "20"), ("CMDB assistée — Paires au plus par requête", "50", "10"),
+                ("Assisted CMDB — Tâches proposées", "Renommer, Reclasser, Criticité", "Renommer, Reclasser"),
+                ("Assisted CMDB — CI au plus par analyse", "500", "20"), ("Assisted CMDB — Paires au plus par requête", "50", "10"),
             ], lines.Select(a => (a.Field, a.OldValue, a.NewValue)));
-            Assert.All(lines, a => Assert.Equal(("parametre", "Fonctionnalités"), (a.EntityType, a.Reference)));
+            Assert.All(lines, a => Assert.Equal(("setting", "Features"), (a.EntityType, a.Reference)));
             last = lines[^1].Id;
             // La fonctionnalité reste activée : les réglages ne touchent qu'à leur colonne.
             Assert.True((await db.OptionalFeatures.AsNoTracking().SingleAsync(f => f.Key == FeatureCatalog.AssistedCmdb)).Enabled);
@@ -195,7 +195,7 @@ public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
         {
             db.DiscoveredAssets.Add(new DiscoveredAsset
             {
-                PerimeterId = perimeter, Hostname = $"inconnu-{tag}", IpAddress = "10.62.0.9", DetectedType = "Serveur", Status = DiscoveredAsset.ToReconcile,
+                PerimeterId = perimeter, Hostname = $"inconnu-{tag}", IpAddress = "10.62.0.9", DetectedType = "Server", Status = DiscoveredAsset.ToReconcile,
                 JobId = job,
             });
             await db.SaveChangesAsync();
