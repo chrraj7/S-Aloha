@@ -20,8 +20,14 @@
   publiées de la v1.1.1, avec les trois comptes de démonstration ; une modification sans changement de chaque
   incident ouvert ne déplace que la date de mise à jour ; écrans déroulés dans un navigateur sans écran en
   390 × 844. Les écrans n'ont pas été lancés sur un appareil.
-- **Reste** : essais sur iOS et Android ; déclaration d'un incident et affectation à un tiers ; notifications
-  push, mode hors ligne, publication dans les magasins.
+- **Suite, le même jour** (S-Aloha Mobile#18 et #19) : déclaration d'un incident (titre, description, impact,
+  urgence, marque sécurité, et les services, catégories, canal et périmètre proposés par l'organisation) ;
+  affectation à une personne ou à un groupe trouvés dans l'annuaire, le passage à un autre groupe exigeant son
+  motif (INC-17) ; modification des champs d'un incident ouvert, où seuls les champs changés sont écrits sur
+  la fiche relue juste avant. Éprouvé sur le laboratoire (`main` du 2026-12-09) par le client et par les
+  écrans, avec des incidents d'essai supprimés ensuite.
+- **Reste** : essais sur iOS et Android ; demandes, problèmes et changements ; notifications push, mode hors
+  ligne, publication dans les magasins.
 - **Documentation** : `docs/plan-action.md` (état, actions en attente, feuille de route), `docs/reference/produit.md`,
   `README.md`
 - **Commit** : L'application mobile traite les incidents
