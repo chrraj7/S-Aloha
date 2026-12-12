@@ -49,18 +49,18 @@ public static class IpRange
         var parts = text.Split('/');
         if (!IPAddress.TryParse(parts[0], out var ip) || ip.AddressFamily != AddressFamily.InterNetwork)
         {
-            error = $"Plage invalide : « {text} » (attendu : une adresse IPv4 ou un réseau CIDR, ex. 192.168.1.0/24).";
+            error = $"Invalid range: “{text}” (expected: an IPv4 address or a CIDR network, e.g. 10.0.1.0/24).";
             return null;
         }
         if (parts.Length == 1) return [ip];
         if (parts.Length > 2 || !int.TryParse(parts[1], out var prefix) || prefix is < 0 or > 32)
         {
-            error = $"Masque invalide : « {text} ».";
+            error = $"Invalid mask: “{text}”.";
             return null;
         }
         if (prefix < WidestPrefix)
         {
-            error = $"Plage trop large : /{prefix}. Découper en réseaux de /{WidestPrefix} au plus (254 hôtes).";
+            error = $"Range too wide: /{prefix}. Split it into networks of /{WidestPrefix} at most (254 hosts).";
             return null;
         }
         var b = ip.GetAddressBytes();
@@ -88,12 +88,12 @@ public static class IpRange
         {
             if (!int.TryParse(item, out var p) || p is < 1 or > 65535)
             {
-                error = $"Port invalide : « {item} » (1 à 65535).";
+                error = $"Invalid port: “{item}” (1 to 65535).";
                 return null;
             }
             if (!ports.Contains(p)) ports.Add(p);
         }
-        if (ports.Count > 50) { error = "50 ports au plus par tâche."; return null; }
+        if (ports.Count > 50) { error = "50 ports at most per job."; return null; }
         return [.. ports];
     }
 }
@@ -133,7 +133,7 @@ public static class Fingerprint
 {
     public static (string Type, string? Os) FromPorts(IReadOnlyCollection<int> open, int? ttl)
     {
-        if (open.Contains(9100) || open.Contains(515) || open.Contains(631)) return ("Other", "Imprimante (micrologiciel)");
+        if (open.Contains(9100) || open.Contains(515) || open.Contains(631)) return ("Other", "Printer (firmware)");
         var windows = open.Contains(135) || open.Contains(445) || open.Contains(5985);
         if (windows) return (open.Contains(3389) && !open.Contains(139) ? "Server" : "Workstation", "Microsoft Windows");
         if (open.Contains(22)) return ("Server", ttl is > 0 and <= 64 ? "Linux / Unix" : null);
@@ -166,7 +166,7 @@ public static class Fingerprint
             else
             {
                 if (t.StartsWith("microsoft-iis")) (os, type) = ("Microsoft Windows", "Server");
-                else if (t.Contains("hp http server") || t.Contains("hp-chaisoe")) (vendor, os, type) = ("HP", "Imprimante (micrologiciel)", "Other");
+                else if (t.Contains("hp http server") || t.Contains("hp-chaisoe")) (vendor, os, type) = ("HP", "Printer (firmware)", "Other");
                 else if (t.Contains("synology")) (vendor, type) = ("Synology", "Storage");
                 else if (t.Contains("qnap")) (vendor, type) = ("QNAP", "Storage");
                 else if (t.Contains("routeros") || t.Contains("mikrotik")) (vendor, os, type) = ("MikroTik", "RouterOS", "Network");

@@ -47,12 +47,12 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
 
     protected override string? Apply(Project e, ProjectDto dto, bool creating)
     {
-        var error = Allowed.Check("Méthode", dto.Method, Methods.All);
+        var error = Allowed.Check("Method", dto.Method, Methods.All);
         if (error is not null) return error;
         var unknown = (dto.Components ?? []).Except(Methods.Components).ToList();
-        if (unknown.Count > 0) return $"Composant inconnu : {string.Join(", ", unknown)}.";
-        if (dto.ToleranceCostPercent is < 0 || dto.ToleranceDays is < 0) return "Une tolérance ne peut pas être négative.";
-        if (dto.Budget is < 0 || dto.ActualCost is < 0) return "Un montant ne peut pas être négatif.";
+        if (unknown.Count > 0) return $"Unknown component: {string.Join(", ", unknown)}.";
+        if (dto.ToleranceCostPercent is < 0 || dto.ToleranceDays is < 0) return "A tolerance cannot be negative.";
+        if (dto.Budget is < 0 || dto.ActualCost is < 0) return "An amount cannot be negative.";
 
         e.Method = dto.Method!;
         // PRJ-03 : la méthode fixe les composants ; l'hybride les choisit, au
@@ -64,7 +64,7 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
         e.StartDate = Dates.Utc(dto.StartDate);
         e.TargetEndDate = Dates.Utc(dto.TargetEndDate);
         if (e.StartDate is not null && e.TargetEndDate is not null && e.TargetEndDate < e.StartDate)
-            return "La date de fin cible précède la date de début.";
+            return "The target end date comes before the start date.";
         e.Budget = dto.Budget; e.ActualCost = dto.ActualCost;
         e.Justification = dto.Justification; e.ExpectedBenefits = dto.ExpectedBenefits;
         e.ExpectedCosts = dto.ExpectedCosts; e.MajorRisks = dto.MajorRisks;
@@ -85,14 +85,14 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
         {
             // PRJ-08 : un projet validé a un chef de projet et un calendrier ;
             // PRJ-06 : en PRINCE2, une affaire justifiée.
-            if (string.IsNullOrWhiteSpace(e.OwnerId)) return "Désigner un chef de projet avant de lancer le projet.";
-            if (e.StartDate is null || e.TargetEndDate is null) return "Renseigner les dates de début et de fin cible avant de lancer le projet.";
+            if (string.IsNullOrWhiteSpace(e.OwnerId)) return "Appoint a project manager before starting the project.";
+            if (e.StartDate is null || e.TargetEndDate is null) return "Fill in the start and target end dates before starting the project.";
             if (e.Has(Methods.BusinessCase) && string.IsNullOrWhiteSpace(e.Justification))
-                return "Le business case doit être justifié avant de lancer le projet.";
+                return "The business case must be justified before starting the project.";
         }
         // PRJ-09 : un abandon se motive.
         if (status == "Abandoned" && string.IsNullOrWhiteSpace(e.AbandonReason))
-            return "Indiquer le motif de l'abandon.";
+            return "Give the reason for abandoning it.";
         return null;
     }
 

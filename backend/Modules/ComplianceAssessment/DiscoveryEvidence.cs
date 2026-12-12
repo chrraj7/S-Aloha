@@ -21,7 +21,7 @@ public static class DiscoveryEvidence
     private static readonly string[] Themes =
         ["Recensement des SI", "Cartographie des systèmes d'information", "Maintien en condition opérationnelle et de sécurité"];
 
-    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+    private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
 
     /// <summary>Exigence d'une des thématiques visées (accents, casse et apostrophes ignorés).</summary>
     public static bool Eligible(string theme) => Themes.Any(t => StructureFile.Norm(t) == StructureFile.Norm(theme));
@@ -49,23 +49,23 @@ public static class DiscoveryEvidence
 
         int unknown = assets.Count(a => a.Unknown), passed = support.Count(s => s == Obsolescence.Passed), near = support.Count(s => s == Obsolescence.Near);
         var silent = agents.Count(a => now - (a.LastReportAt ?? a.EnrolledAt) > AgentReports.SilentAfter);
-        string Date(DateTime d) => d.ToString("dd/MM/yyyy", Fr);
+        string Date(DateTime d) => d.ToString("dd/MM/yyyy", En);
 
         var sb = new StringBuilder();
-        sb.AppendLine($"État de la découverte, périmètre « {perimeter} », le {Date(now)}");
-        sb.AppendLine($"CI (hors retirés) : {cis.Count}" + (cis.Count == 0 ? "" : " — "
+        sb.AppendLine($"State of discovery, perimeter “{perimeter}”, on {Date(now)}");
+        sb.AppendLine($"CIs (not retired): {cis.Count}" + (cis.Count == 0 ? "" : " — "
             + string.Join(", ", cis.GroupBy(c => c.CiType).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}"))));
-        sb.AppendLine($"Sas de staging : {assets.Count(a => a.Status == DiscoveredAsset.Reconciled)} rapproché(s), "
-            + $"{assets.Count(a => a.Status == DiscoveredAsset.ToReconcile)} à rapprocher, {assets.Count(a => a.Status == DiscoveredAsset.InConflict)} en conflit, "
-            + $"{assets.Count(a => a.Status == DiscoveredAsset.Ignored)} ignoré(s)");
-        sb.AppendLine($"Actifs inconnus (ni compte dans l'annuaire, ni CI rapproché) : {unknown}");
-        sb.AppendLine($"Fins de support des actifs matériels : {passed} dépassée(s), {near} proche(s) (moins de 6 mois), "
-            + $"{support.Count(s => s == Obsolescence.Unknown)} non renseignée(s), sur {support.Count}");
-        sb.AppendLine("Dernier scan réussi : " + (scans.Count == 0 ? "aucun"
-            : string.Join(", ", scans.OrderBy(s => s.ScanType).Select(s => $"{s.ScanType} le {Date(s.Last!.Value)}"))));
-        sb.Append($"Agents d'inventaire : {agents.Count - silent} actif(s), {silent} silencieux depuis plus de 30 jours");
+        sb.AppendLine($"Staging area: {assets.Count(a => a.Status == DiscoveredAsset.Reconciled)} reconciled, "
+            + $"{assets.Count(a => a.Status == DiscoveredAsset.ToReconcile)} to reconcile, {assets.Count(a => a.Status == DiscoveredAsset.InConflict)} in conflict, "
+            + $"{assets.Count(a => a.Status == DiscoveredAsset.Ignored)} ignored");
+        sb.AppendLine($"Unknown assets (no account in the directory, no reconciled CI): {unknown}");
+        sb.AppendLine($"Ends of support of hardware assets: {passed} passed, {near} near (less than 6 months), "
+            + $"{support.Count(s => s == Obsolescence.Unknown)} not specified, out of {support.Count}");
+        sb.AppendLine("Last successful scan: " + (scans.Count == 0 ? "none"
+            : string.Join(", ", scans.OrderBy(s => s.ScanType).Select(s => $"{s.ScanType} on {Date(s.Last!.Value)}"))));
+        sb.Append($"Inventory agents: {agents.Count - silent} active, {silent} silent for more than 30 days");
 
-        var title = $"État de la découverte du {Date(now)} : {unknown} actif(s) inconnu(s), {passed + near} en fin de support dépassée ou proche";
-        return new Snapshot($"Découverte du {Date(now)}", title.Length <= 200 ? title : title[..200], sb.ToString());
+        var title = $"State of discovery of {Date(now)}: {unknown} unknown asset(s), {passed + near} with end of support passed or near";
+        return new Snapshot($"Discovery of {Date(now)}", title.Length <= 200 ? title : title[..200], sb.ToString());
     }
 }

@@ -84,11 +84,11 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         var outOfTolerance = projects.Count(p => Tolerance(p) is var t && (t.Time == "Out of tolerance" || t.Cost == "Out of tolerance"));
         var factors = new[]
         {
-            new { Label = "Incidents majeurs ouverts", Count = majorOpen, Penalty = Math.Min(50, majorOpen * 25), Rule = "−25 chacun, 50 au plus" },
-            new { Label = "Incidents P1 ouverts (non majeurs)", Count = p1Open, Penalty = Math.Min(30, p1Open * 10), Rule = "−10 chacun, 30 au plus" },
-            new { Label = "Incidents ouverts hors SLA", Count = breached, Penalty = Math.Min(25, breached * 5), Rule = "−5 chacun, 25 au plus" },
-            new { Label = "Changements en échec sur la période", Count = failed, Penalty = Math.Min(20, failed * 5), Rule = "−5 chacun, 20 au plus" },
-            new { Label = "Projets hors tolérance", Count = outOfTolerance, Penalty = Math.Min(20, outOfTolerance * 10), Rule = "−10 chacun, 20 au plus" },
+            new { Label = "Open major incidents", Count = majorOpen, Penalty = Math.Min(50, majorOpen * 25), Rule = "−25 each, 50 at most" },
+            new { Label = "Open P1 incidents (not major)", Count = p1Open, Penalty = Math.Min(30, p1Open * 10), Rule = "−10 each, 30 at most" },
+            new { Label = "Open incidents outside SLA", Count = breached, Penalty = Math.Min(25, breached * 5), Rule = "−5 each, 25 at most" },
+            new { Label = "Failed changes over the period", Count = failed, Penalty = Math.Min(20, failed * 5), Rule = "−5 each, 20 at most" },
+            new { Label = "Projects out of tolerance", Count = outOfTolerance, Penalty = Math.Min(20, outOfTolerance * 10), Rule = "−10 each, 20 at most" },
         };
         var score = Math.Max(0, 100 - factors.Sum(x => x.Penalty));
 
@@ -196,7 +196,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             Backlog = new[]
             {
                 new { Bucket = "< 24 h", Count = open.Count(i => now - i.CreatedAt < TimeSpan.FromHours(24)) },
-                new { Bucket = "1 à 7 j", Count = open.Count(i => now - i.CreatedAt >= TimeSpan.FromHours(24) && now - i.CreatedAt < TimeSpan.FromDays(7)) },
+                new { Bucket = "1 to 7 d", Count = open.Count(i => now - i.CreatedAt >= TimeSpan.FromHours(24) && now - i.CreatedAt < TimeSpan.FromDays(7)) },
                 new { Bucket = "> 7 j", Count = open.Count(i => now - i.CreatedAt >= TimeSpan.FromDays(7)) },
             },
             // REP-14 : burn-up — cumul des créés et des résolus depuis le début de la période.
@@ -206,7 +206,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                 Created = created.Count(i => i.CreatedAt < d.AddDays(1)),
                 Resolved = resolved.Count(i => i.ResolvedAt < d.AddDays(1)),
             }),
-            ByCategory = created.GroupBy(i => i.Category == "" ? "Non catégorisé" : i.Category)
+            ByCategory = created.GroupBy(i => i.Category == "" ? "Uncategorised" : i.Category)
                 .Select(g => new { Label = g.Key, Count = g.Count() }).OrderByDescending(x => x.Count),
             ByService = created.GroupBy(i => i.AffectedService == "" ? "Not specified" : i.AffectedService)
                 .Select(g => new { Label = g.Key, Count = g.Count() }).OrderByDescending(x => x.Count),
@@ -231,7 +231,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         bool Period(DateTime? d) => d >= f.From && d < f.To;
         var all = (await In(db.ServiceRequests.AsNoTracking()).ToListAsync()).Where(r => InService(r.AffectedService, f)).ToList();
         var items = await db.RequestCatalogItems.AsNoTracking().ToDictionaryAsync(i => i.Id, i => i.Name);
-        string Item(ServiceRequest r) => r.CatalogItemId is { } id && items.TryGetValue(id, out var n) ? n : "Hors catalogue";
+        string Item(ServiceRequest r) => r.CatalogItemId is { } id && items.TryGetValue(id, out var n) ? n : "Off catalogue";
         var fulfilled = all.Where(r => Period(r.FulfilledAt)).ToList();
         var dated = fulfilled.Where(r => r.DueDate != null).ToList();
         // REQ-41 : une échéance saisie est un jour (ORG-11), tenu jusqu'à la fin de ce jour pour l'organisation ;
@@ -240,7 +240,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             ? r.FulfilledAt < clock.StartOfDayUtc(r.DueDate.Value.Date.AddDays(1))
             : r.FulfilledAt <= r.DueDate;
         // REQ-42 : décisions de la période ; un modèle pré-approuvé ne compte pas. Rejetée est définitive : sa date est la dernière modification.
-        var approved = all.Where(r => Period(r.ApprovedAt) && r.ApprovedBy != "Modèle pré-approuvé").ToList();
+        var approved = all.Where(r => Period(r.ApprovedAt) && r.ApprovedBy != "Pre-approved template").ToList();
         var rejected = all.Where(r => r.Status == "Rejected" && Period(r.UpdatedAt)).ToList();
         var rated = all.Where(r => Period(r.SatisfactionAt) && r.SatisfactionScore != null).ToList();
         var overdue = all.Where(r => r.IsOverdue(clock.Today, clock.StartOfDayUtc(clock.Today))).ToList();
@@ -313,7 +313,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                     problems.Count(p => p.Status is "Resolved" or "Closed")),
                 // PRB-35 : problèmes résolus ou clos qui ont reçu un nouvel incident sur la période (PRB-23).
                 Recurrences = (await db.Notifications.AsNoTracking()
-                        .Where(n => n.TargetType == "problem" && n.Event.StartsWith("Récurrence après correctif") && n.CreatedAt >= f.From && n.CreatedAt < f.To)
+                        .Where(n => n.TargetType == "problem" && n.Event.StartsWith("Recurrence after fix") && n.CreatedAt >= f.From && n.CreatedAt < f.To)
                         .Select(n => n.TargetId).Distinct().ToListAsync()).Count(ids.Contains),
             },
             // PRB-34 : problèmes qui regroupent le plus d'incidents.
@@ -326,10 +326,10 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             // REP-24 : entonnoir — où en sont les problèmes (statut courant, correctif planifié = action ou changement).
             Funnel = new[]
             {
-                new { Stage = "Identifié", Count = problems.Count(p => p.Status == "New") },
-                new { Stage = "RCA en cours", Count = problems.Count(p => p.Status == "Under analysis") },
-                new { Stage = "Contournement trouvé", Count = problems.Count(p => p.Status == "Known error" && !FixPlanned(p)) },
-                new { Stage = "Correctif planifié", Count = open.Count(p => p.Status != "New" && FixPlanned(p)) },
+                new { Stage = "Identified", Count = problems.Count(p => p.Status == "New") },
+                new { Stage = "RCA in progress", Count = problems.Count(p => p.Status == "Under analysis") },
+                new { Stage = "Workaround found", Count = problems.Count(p => p.Status == "Known error" && !FixPlanned(p)) },
+                new { Stage = "Fix scheduled", Count = open.Count(p => p.Status != "New" && FixPlanned(p)) },
                 new { Stage = "Closed", Count = problems.Count(p => p.Status is "Resolved" or "Closed") },
             },
             // REP-25 : actions correctives.
@@ -512,7 +512,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             var steps = new List<(string Step, DateTime? Due, DateTime? Sent)>();
             foreach (var d in list)
             {
-                if (regime == Modules.RegulatoryNotifications.RegulatoryNotification.Nis2) steps.Add(("Alerte précoce", d.EarlyWarningDueAt, d.EarlyWarningSentAt));
+                if (regime == Modules.RegulatoryNotifications.RegulatoryNotification.Nis2) steps.Add(("Early warning", d.EarlyWarningDueAt, d.EarlyWarningSentAt));
                 steps.Add(("Notification", d.NotificationDueAt, d.NotificationSentAt));
                 if (regime == Modules.RegulatoryNotifications.RegulatoryNotification.Nis2) steps.Add(("Rapport final", d.FinalReportDueAt, d.FinalReportSentAt));
             }
@@ -753,7 +753,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             ByType = Bars(cis.Select(c => c.CiType), ConfigurationItem.Types),
             ByEnvironment = Bars(cis.Select(c => c.Environment), ConfigurationItem.Environments),
             ByStatus = Bars(cis.Select(c => c.Status), ConfigurationItem.Statuses),
-            ByCriticality = Bars(apps.Select(a => a.Criticality ?? "Non renseignée"), [.. ConfigurationItem.Criticalities, "Non renseignée"]),
+            ByCriticality = Bars(apps.Select(a => a.Criticality ?? "Not specified"), [.. ConfigurationItem.Criticalities, "Not specified"]),
             Support = Bars(hardware.Select(h => h.Support.State), [Obsolescence.Passed, Obsolescence.Near, Obsolescence.Supported, Obsolescence.Unknown]),
             Obsolete = obsolete,
             TopIncidentCis = cis.Where(c => ciIncidents.ContainsKey(c.Id)).OrderByDescending(c => ciIncidents[c.Id]).Take(10)

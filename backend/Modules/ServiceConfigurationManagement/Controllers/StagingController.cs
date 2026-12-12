@@ -144,7 +144,7 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
             },
             Proposal = new
             {
-                Title = asset.Hostname?.Split('.')[0] ?? asset.IpAddress ?? $"actif-{asset.Id}",
+                Title = asset.Hostname?.Split('.')[0] ?? asset.IpAddress ?? $"asset-{asset.Id}",
                 CiType = ConfigurationItem.Types.Contains(asset.DetectedType) ? asset.DetectedType : "Other",
                 asset.IpAddress, asset.MacAddress, OperatingSystem = asset.DetectedOs, asset.Vendor, asset.Model, asset.SerialNumber,
                 Location = asset.Location ?? ""
@@ -162,26 +162,26 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
         if (await ManagedAsync() is not { } query) return Forbid();
         var asset = await query.FirstOrDefaultAsync(a => a.Id == id);
         if (asset is null) return NotFound();
-        if (asset.Status == DiscoveredAsset.Reconciled) return BadRequest(new { message = "Cet actif est déjà rapproché." });
+        if (asset.Status == DiscoveredAsset.Reconciled) return BadRequest(new { message = "This asset is already reconciled." });
 
         ConfigurationItem ci;
         if (dto.Action == "update")
         {
             var found = await db.ConfigurationItems.FirstOrDefaultAsync(c => c.Id == dto.TargetCiId);
             if (found is null || found.PerimeterId != asset.PerimeterId)
-                return BadRequest(new { message = "Choisir un CI du même périmètre que l'actif." });
+                return BadRequest(new { message = "Choose a CI in the same perimeter as the asset." });
             ci = found;
-            if (ci.Status == "Retired") return BadRequest(new { message = $"{ci.Reference} est retiré : il ne peut plus être rapproché (CFG-14)." });
+            if (ci.Status == "Retired") return BadRequest(new { message = $"{ci.Reference} is retired: it can no longer be reconciled (CFG-14)." });
             if (!ConfigurationItem.HardwareTypes.Contains(ci.CiType))
-                return BadRequest(new { message = $"{ci.Reference} est de type {ci.CiType} : un actif découvert se rapproche d'un serveur ou d'un équipement." });
+                return BadRequest(new { message = $"{ci.Reference} is of type {ci.CiType}: a discovered asset is reconciled with a server or a device." });
             if (await matching.ApplyAsync(ci, asset) is { } conflict) return Conflict(new { message = conflict });
         }
         else if (dto.Action == "create")
         {
-            if (dto.Ci is not { } form) return BadRequest(new { message = "Décrire le CI à créer." });
-            if (string.IsNullOrWhiteSpace(form.Title)) return BadRequest(new { message = "Le titre est obligatoire." });
+            if (dto.Ci is not { } form) return BadRequest(new { message = "Describe the CI to create." });
+            if (string.IsNullOrWhiteSpace(form.Title)) return BadRequest(new { message = "The title is required." });
             var status = string.IsNullOrEmpty(form.Status) ? "Scheduled" : form.Status;
-            var error = Core.Records.Allowed.Check("Statut", status, ["Scheduled", "In service", "Out of service"]);
+            var error = Core.Records.Allowed.Check("Status", status, ["Scheduled", "In service", "Out of service"]);
             if (error is not null) return BadRequest(new { message = error });
             ConfigurationItem Build()
             {
@@ -205,10 +205,10 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
             ci = await References.CreateAsync(db, "CI", Build);
             // SOC-21 : le propriétaire désigné est prévenu, comme à une création depuis le registre.
             var notify = HttpContext.RequestServices.GetRequiredService<Notifier>();
-            if (ci.OwnerId is not null) notify.ToOwner(ci, "ci", ci.OwnerType == "Group" ? "Confié à votre groupe" : "Confié à vous");
+            if (ci.OwnerId is not null) notify.ToOwner(ci, "ci", ci.OwnerType == "Group" ? "Assigned to your group" : "Assigned to you");
             await notify.SaveAsync();
         }
-        else return BadRequest(new { message = "Action invalide : « update » (CI existant) ou « create » (nouveau CI)." });
+        else return BadRequest(new { message = "Invalid action: “update” (existing CI) or “create” (new CI)." });
 
         MatchingEngine.MarkReconciled(asset, ci, Me);
         asset.SuggestedAction = dto.Action == "create" ? "CreateNew" : "UpdateExisting";
@@ -231,7 +231,7 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
         var asset = await query.FirstOrDefaultAsync(a => a.Id == id);
         if (asset is null) return NotFound();
         if (!from.Contains(asset.Status))
-            return BadRequest(new { message = $"Un actif « {asset.Status} » ne peut pas passer à « {to} »." });
+            return BadRequest(new { message = $"An asset “{asset.Status}” cannot move to “{to}”." });
         asset.Status = to;
         if (to == DiscoveredAsset.ToReconcile) asset.MatchedCiId = null;
         await db.SaveChangesAsync();

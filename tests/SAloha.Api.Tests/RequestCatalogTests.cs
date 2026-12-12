@@ -57,7 +57,7 @@ public class RequestCatalogTests(ApiFixture api)
         var before = DateTime.UtcNow;
         var req = await Json(await u.PostAsJsonAsync("/api/requests", new { title = "Clavier cassé", catalogItemId = Id(item) }));
         Assert.Equal("Approved", req.GetProperty("status").GetString());
-        Assert.Equal("Modèle pré-approuvé", req.GetProperty("approvedBy").GetString());
+        Assert.Equal("Pre-approved template", req.GetProperty("approvedBy").GetString());
         Assert.Equal("GRP-SUPPORT-REQ21", req.GetProperty("ownerId").GetString());
         Assert.Equal("Group", req.GetProperty("ownerType").GetString());
         Assert.InRange(req.GetProperty("dueDate").GetDateTime().ToUniversalTime(), before.AddHours(24).AddSeconds(-5), DateTime.UtcNow.AddHours(24).AddSeconds(5));
@@ -150,6 +150,6 @@ public class RequestCatalogTests(ApiFixture api)
         var events = (await Json(await api.Client("User", "req30.tech").GetAsync("/api/notifications"))).GetProperty("items").EnumerateArray()
             .Where(n => n.GetProperty("reference").GetString() == req.GetProperty("reference").GetString())
             .Select(n => n.GetProperty("event").GetString()!).ToList();
-        Assert.Single(events, e => e.StartsWith("Demande en retard"));
+        Assert.Single(events, e => e.StartsWith("Overdue request"));
     }
 }

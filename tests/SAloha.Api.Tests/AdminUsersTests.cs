@@ -42,7 +42,7 @@ public class AdminUsersTests(ApiFixture api)
         Assert.NotEqual(JsonValueKind.Null, tiana.GetProperty("lastLoginAt").ValueKind);
         var onSite = tiana.GetProperty("perimeters").EnumerateArray().Single(p => p.GetProperty("id").GetInt32() == site);
         Assert.Equal("Manager", onSite.GetProperty("role").GetString());   // par son groupe AD (PER-03, ADR-0014 D4)
-        Assert.Contains("groupe Équipe adm10", onSite.GetProperty("via").EnumerateArray().Select(v => v.GetString()));
+        Assert.Contains("group Équipe adm10", onSite.GetProperty("via").EnumerateArray().Select(v => v.GetString()));
         var hery = res.GetProperty("users").EnumerateArray().Single(u => u.GetProperty("username").GetString() == "hery.adm10");
         Assert.Equal(JsonValueKind.Null, hery.GetProperty("perimeters").ValueKind);   // Admin : portée globale
         Assert.Equal(JsonValueKind.Null, hery.GetProperty("lastLoginAt").ValueKind);

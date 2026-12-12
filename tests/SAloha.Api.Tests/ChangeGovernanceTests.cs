@@ -151,7 +151,7 @@ public class ChangeGovernanceTests(ApiFixture api)
             var res = await requester.PutAsJsonAsync(url, Change(type, "Medium", "Scheduled", slot));
             return res.StatusCode == HttpStatusCode.OK ? "Scheduled" : (await res.Content.ReadAsStringAsync());
         }
-        Assert.Contains("période de gel", await Plan("Normal", start.AddDays(1)));
+        Assert.Contains("freeze period", await Plan("Normal", start.AddDays(1)));
         Assert.Equal("Scheduled", await Plan("Emergency", start.AddDays(1)));
         Assert.Equal("Scheduled", await Plan("Normal", start.AddDays(3)));
         Assert.Equal(HttpStatusCode.NoContent, (await m.DeleteAsync($"/api/change-freezes/{Id(freeze)}")).StatusCode);

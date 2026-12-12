@@ -111,10 +111,10 @@ public class ReferentialStructureTests(ApiFixture api)
         };
         var ex = Assert.Throws<StructureFileException>(() => StructureFile.Parse(StructureFile.Read("s.csv", Csv(rows))));
         Assert.Equal([3, 4, 5, 6], ex.Errors.Select(e => e.Line));
-        Assert.Contains("en double", ex.Errors[0].Message);
-        Assert.Contains("décrit autrement", ex.Errors[1].Message);
+        Assert.Contains("duplicate", ex.Errors[0].Message);
+        Assert.Contains("described differently", ex.Errors[1].Message);
         Assert.Contains("cibles", ex.Errors[2].Message);
-        Assert.Contains("niveau", ex.Errors[3].Message);
+        Assert.Contains("level", ex.Errors[3].Message);
 
         // Une colonne obligatoire manque : le message nomme la colonne.
         var missing = Assert.Throws<StructureFileException>(() =>
@@ -175,7 +175,7 @@ public class ReferentialStructureTests(ApiFixture api)
             await Json(await admin.PostAsJsonAsync($"{Url}/structure", Upload("s.xlsx", Workbook(Structure()), "ReCyF test 2.6")));
             var current = await Json(await admin.GetAsync(Url));
             Assert.Equal("ReCyF test 2.6", current.GetProperty("version").GetString());
-            Assert.Equal("Importée", current.GetProperty("source").GetString());
+            Assert.Equal("Imported", current.GetProperty("source").GetString());
             Assert.Equal(3, current.GetProperty("requirements").GetInt32());
             Assert.Equal(2, current.GetProperty("objectives").GetArrayLength());
             Assert.Equal(2, current.GetProperty("withLevel").GetInt32());
@@ -233,7 +233,7 @@ public class ReferentialStructureTests(ApiFixture api)
         // Retour à la structure embarquée : le ReCyF entier, de nouveau en vigueur.
         var restored = await Json(await admin.GetAsync(Url));
         Assert.Equal(ReferentialStore.Version, restored.GetProperty("version").GetString());
-        Assert.Equal("Embarquée", restored.GetProperty("source").GetString());
+        Assert.Equal("Built in", restored.GetProperty("source").GetString());
         Assert.Equal(152, restored.GetProperty("requirements").GetInt32());
         Assert.Equal(20, restored.GetProperty("objectives").GetArrayLength());
     }

@@ -64,7 +64,7 @@ export const MODULES = [
       { href: '/incidents', label: 'Registre des incidents', short: 'Registre' },
       { href: '/incidents?mine=1', label: 'Mes incidents' },
       { href: '/incidents?' + new URLSearchParams({ status: 'New' }), label: 'Non pris en charge' },
-      { href: '/incidents?sla=risque', label: 'SLA at risk' },
+      { href: '/incidents?sla=at-risk', label: 'SLA at risk' },
       { href: '/incidents?major=1', label: 'Majeurs' },
     ],
   },

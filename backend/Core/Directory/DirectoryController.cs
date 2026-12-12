@@ -18,8 +18,8 @@ public class DirectoryController(LdapService ldap, ILogger<DirectoryController> 
         catch (DirectoryUnavailableException ex)
         {
             // R6 : 503 explicite plutôt qu'une erreur 500.
-            logger.LogError(ex, "Recherche impossible : annuaire injoignable");
-            return StatusCode(503, new { message = "Annuaire injoignable : la recherche de personnes et de groupes est impossible pour le moment." });
+            logger.LogError(ex, "Search impossible: directory unreachable");
+            return StatusCode(503, new { message = "Directory unreachable: searching for people and groups is impossible for now." });
         }
     }
 }

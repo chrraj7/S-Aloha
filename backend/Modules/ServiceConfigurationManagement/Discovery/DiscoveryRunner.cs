@@ -43,7 +43,7 @@ public class DiscoveryRunner(AppDbContext db, IEnumerable<IDiscoveryCollector> c
         var job = await db.Set<DiscoveryJob>().Include(j => j.Credential).FirstOrDefaultAsync(j => j.Id == jobId, ct);
         if (job is null) return;
         // O2 : une trace par exécution (type de scan, résultat, nombre d'équipements vus).
-        using var activity = Core.Observability.Telemetry.Source.StartActivity("Découverte : " + job.ScanType);
+        using var activity = Core.Observability.Telemetry.Source.StartActivity("Discovery: " + job.ScanType);
         activity?.SetTag("saloha.discovery.scan_type", job.ScanType);
         job.LastStatus = DiscoveryJob.Running;
         job.LastError = null;
@@ -51,7 +51,7 @@ public class DiscoveryRunner(AppDbContext db, IEnumerable<IDiscoveryCollector> c
         try
         {
             var collector = collectors.FirstOrDefault(c => c.ScanType == job.ScanType)
-                            ?? throw new InvalidOperationException($"Aucun collecteur pour le type « {job.ScanType} ».");
+                            ?? throw new InvalidOperationException($"No collector for type “{job.ScanType}”.");
             var secret = job.Credential is { } cred ? vault.Unprotect(cred.EncryptedSecret) : null;
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
             limit.CancelAfter(TimeSpan.FromMinutes(config.GetValue("Discovery:JobTimeoutMinutes", 30)));
@@ -60,7 +60,7 @@ public class DiscoveryRunner(AppDbContext db, IEnumerable<IDiscoveryCollector> c
             var result = await matching.IngestAsync(job, observations, ct);
             job.LastStatus = DiscoveryJob.Succeeded;
             job.LastFoundCount = result.Seen;
-            logger.LogInformation("Découverte « {Name} » : {Seen} équipement(s), {Added} nouveau(x), {Auto} rapproché(s), {Conflicts} conflit(s).",
+            logger.LogInformation("Discovery “{Name}”: {Seen} device(s), {Added} new, {Auto} reconciled, {Conflicts} conflict(s).",
                 job.Name, result.Seen, result.Added, result.AutoReconciled, result.Conflicts);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
@@ -68,9 +68,9 @@ public class DiscoveryRunner(AppDbContext db, IEnumerable<IDiscoveryCollector> c
             db.ChangeTracker.Clear();
             job = await db.Set<DiscoveryJob>().FirstAsync(j => j.Id == jobId, CancellationToken.None);
             job.LastStatus = DiscoveryJob.Failed;
-            var message = ex is OperationCanceledException ? "Durée maximale du scan dépassée." : ex.Message;
+            var message = ex is OperationCanceledException ? "Maximum scan duration exceeded." : ex.Message;
             job.LastError = message.Length > 500 ? message[..500] : message;
-            logger.LogWarning(ex, "Découverte « {Name} » en échec", job.Name);
+            logger.LogWarning(ex, "Discovery “{Name}” failed", job.Name);
         }
         job.LastRunAt = DateTime.UtcNow;
         await db.SaveChangesAsync(CancellationToken.None);
@@ -109,13 +109,13 @@ public class DiscoveryWorker(IServiceScopeFactory scopes, DiscoveryQueue queue, 
             {
                 if (job.LastStatus == DiscoveryJob.Queued) { queue.Enqueue(job.Id); continue; }
                 job.LastStatus = DiscoveryJob.Failed;
-                job.LastError = "Scan interrompu par un arrêt de l'API.";
+                job.LastError = "Scan interrupted by an API shutdown.";
             }
             await db.SaveChangesAsync(ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(ex, "Découverte : reprise des tâches interrompues en échec.");
+            logger.LogError(ex, "Discovery: recovery of interrupted jobs failed.");
         }
     }
 
@@ -130,7 +130,7 @@ public class DiscoveryWorker(IServiceScopeFactory scopes, DiscoveryQueue queue, 
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError(ex, "Découverte : exécution de la tâche {Id} en échec.", jobId);
+                logger.LogError(ex, "Discovery: run of job {Id} failed.", jobId);
             }
         }
     }
@@ -157,7 +157,7 @@ public class DiscoveryWorker(IServiceScopeFactory scopes, DiscoveryQueue queue, 
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError(ex, "Découverte : planification en échec.");
+                logger.LogError(ex, "Discovery: scheduling failed.");
                 heartbeats.Record("discovery", false, ex.Message.Split('\n')[0]);
             }
             await Task.Delay(every, ct);

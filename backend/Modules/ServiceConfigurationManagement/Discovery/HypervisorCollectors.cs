@@ -59,7 +59,7 @@ public sealed class HypervisorApi : IDisposable
         Uri.TryCreate(target?.Trim(), UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.Host.Length > 0
             && uri.AbsolutePath is "/" or "" && string.IsNullOrEmpty(uri.Query)
             ? null
-            : $"Adresse d'API invalide : « {target} » (attendu : https://hôte[:port], ex. https://pve.corp.local:8006).";
+            : $"Invalid API address: “{target}” (expected: https://host[:port], e.g. https://pve.corp.local:8006).";
 
     public static async Task<HypervisorApi> OpenAsync(AppDbContext db, int perimeter, string target, CancellationToken ct)
     {
@@ -97,16 +97,16 @@ public sealed class HypervisorApi : IDisposable
         catch (HttpRequestException ex) when (CertificateRefused)
         {
             throw new InvalidOperationException(
-                $"Certificat de {BaseUri.Host} changé depuis le premier contact : connexion refusée jusqu'à acceptation par l'Admin.", ex);
+                $"Certificate of {BaseUri.Host} changed since the first contact: connection refused until the Admin accepts it.", ex);
         }
         using (response)
         {
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-                throw new UnauthorizedAccessException($"Accès refusé par {BaseUri.Host} ({(int)response.StatusCode}).");
+                throw new UnauthorizedAccessException($"Access refused by {BaseUri.Host} ({(int)response.StatusCode}).");
             var text = await response.Content.ReadAsStringAsync(ct);
             // WS-Management signale ses fautes en 500 avec un corps SOAP : l'appelant le lit.
             if (!response.IsSuccessStatusCode && (int)response.StatusCode != 500)
-                throw new InvalidOperationException($"{BaseUri.Host} : POST {path} a répondu {(int)response.StatusCode}.");
+                throw new InvalidOperationException($"{BaseUri.Host}: POST {path} answered {(int)response.StatusCode}.");
             return text;
         }
     }
@@ -121,16 +121,16 @@ public sealed class HypervisorApi : IDisposable
         catch (HttpRequestException ex) when (CertificateRefused)
         {
             throw new InvalidOperationException(
-                $"Certificat de {BaseUri.Host} changé depuis le premier contact : connexion refusée jusqu'à acceptation par l'Admin.", ex);
+                $"Certificate of {BaseUri.Host} changed since the first contact: connection refused until the Admin accepts it.", ex);
         }
         using (response)
         {
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-                throw new InvalidOperationException($"Accès refusé par l'API de {BaseUri.Host} ({(int)response.StatusCode}) : vérifier l'identifiant du coffre.");
+                throw new InvalidOperationException($"Access refused by the API of {BaseUri.Host} ({(int)response.StatusCode}): check the credential in the vault.");
             if (!response.IsSuccessStatusCode)
             {
                 if (optional) return default;
-                throw new InvalidOperationException($"API de {BaseUri.Host} : {method} {path} a répondu {(int)response.StatusCode}.");
+                throw new InvalidOperationException($"API of {BaseUri.Host}: {method} {path} answered {(int)response.StatusCode}.");
             }
             var body = await response.Content.ReadAsStringAsync(ct);
             return body.Length == 0 ? default : JsonDocument.Parse(body).RootElement.Clone();
@@ -180,8 +180,8 @@ public class ProxmoxCollector(AppDbContext db) : IDiscoveryCollector
                 var config = Data(await api.SendAsync(HttpMethod.Get, $"api2/json/nodes/{Uri.EscapeDataString(node)}/{kind}/{id}/config", Auth, ct, optional: true));
                 results.Add(new Observation("Proxmox", MacAddress: MacOf(config), Hostname: name?.ToLowerInvariant(),
                     Os: OsType(HypervisorApi.Str(config, "ostype")), Type: "Server",
-                    Raw: $"Proxmox : {(kind == "qemu" ? "VM" : "conteneur")} {id} ({HypervisorApi.Str(vm, "status")}) sur le nœud {node}",
-                    HostedBy: node.ToLowerInvariant(), HostedReason: $"Proxmox VE : {(kind == "qemu" ? "VM" : "conteneur")} {id} sur le nœud {node}"));
+                    Raw: $"Proxmox : {(kind == "qemu" ? "VM" : "conteneur")} {id} ({HypervisorApi.Str(vm, "status")}) on node {node}",
+                    HostedBy: node.ToLowerInvariant(), HostedReason: $"Proxmox VE : {(kind == "qemu" ? "VM" : "conteneur")} {id} on node {node}"));
             }
             return results;
         }
@@ -214,7 +214,7 @@ public class ProxmoxCollector(AppDbContext db) : IDiscoveryCollector
         "win10" => "Microsoft Windows 10 / Server 2016-2019",
         "win8" => "Microsoft Windows 8 / Server 2012",
         "win7" => "Microsoft Windows 7 / Server 2008 R2",
-        "wxp" or "w2k" or "w2k3" or "w2k8" or "wvista" => "Microsoft Windows (ancien)",
+        "wxp" or "w2k" or "w2k3" or "w2k8" or "wvista" => "Microsoft Windows (legacy)",
         "solaris" => "Solaris",
         "other" or "unmanaged" => null,
         _ => char.ToUpperInvariant(ostype[0]) + ostype[1..]
@@ -257,8 +257,8 @@ public class VCenterCollector(AppDbContext db) : IDiscoveryCollector
                     var name = HypervisorApi.Str(identity, "host_name") ?? HypervisorApi.Str(vm, "name");
                     results.Add(new Observation("VCenter", IpAddress: HypervisorApi.Str(identity, "ip_address"), MacAddress: MacOf(detail),
                         Hostname: name?.ToLowerInvariant(), Os: GuestOs(identity, HypervisorApi.Str(detail, "guest_OS")), Type: "Server",
-                        Raw: $"vCenter : VM {vmId} ({HypervisorApi.Str(vm, "power_state")}) sur l'hôte {hostName}",
-                        HostedBy: hostIp ?? hostName, HostedReason: $"vCenter : VM {vmId} sur l'hôte {hostName}"));
+                        Raw: $"vCenter : VM {vmId} ({HypervisorApi.Str(vm, "power_state")}) on host {hostName}",
+                        HostedBy: hostIp ?? hostName, HostedReason: $"vCenter: VM {vmId} on host {hostName}"));
                 }
             }
             return results;

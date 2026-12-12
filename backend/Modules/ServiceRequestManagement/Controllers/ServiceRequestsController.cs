@@ -29,7 +29,7 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
     {
         // REQ-20 : le modèle se choisit à la création ; il donne l'objet demandé et le service.
         if (creating) e.CatalogItemId = dto.CatalogItemId;
-        if (string.IsNullOrWhiteSpace(dto.RequestedItem) && e.CatalogItemId is null) return "Préciser l'objet demandé, ou choisir un modèle du catalogue.";
+        if (string.IsNullOrWhiteSpace(dto.RequestedItem) && e.CatalogItemId is null) return "Specify the requested item, or choose a template from the catalogue.";
         e.RequestedItem = dto.RequestedItem?.Trim() ?? "";
         // REQ-07 : le bénéficiaire vaut le demandeur par défaut ; une demande pour autrui garde les deux.
         if (!string.IsNullOrWhiteSpace(dto.RequestedFor))
@@ -58,10 +58,10 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
     protected override async Task<string?> ValidateAsync(ServiceRequest e)
     {
         var item = await ItemAsync(e);
-        if (e.CatalogItemId is not null && item is null) return "Choisir un modèle du catalogue de demandes.";
+        if (e.CatalogItemId is not null && item is null) return "Choose a template from the request catalogue.";
         if (_dueChangedByUser && item?.TargetHours is not null)
-            return "Seul un gestionnaire modifie l'échéance d'une demande issue d'un modèle à délai cible.";
-        if (e.Id == 0 && item is { Active: false }) return $"Le modèle « {item.Name} » n'est plus proposé.";
+            return "Only a manager changes the due date of a request from a template with a target time.";
+        if (e.Id == 0 && item is { Active: false }) return $"The template “{item.Name}” is no longer offered.";
         _preApproved = e.Id == 0 && item is { RequiresApproval: false };
         FromItem(e, item);
         var error = await ServiceCatalog.ResolveAsync(Db, e);
@@ -80,13 +80,13 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
         var entry = Db.Entry(e);
         var beneficiary = !string.Equals(entry.Property(x => x.RequestedFor).OriginalValue, e.RequestedFor, StringComparison.OrdinalIgnoreCase);
         if (beneficiary && !IsManager && !string.Equals(e.CreatedBy, Me, StringComparison.OrdinalIgnoreCase))
-            return "Seul le demandeur ou un gestionnaire change le bénéficiaire de la demande.";
+            return "Only the requester or a manager changes the request's beneficiary.";
         var reworded = beneficiary
             || entry.Property(x => x.RequestedItem).OriginalValue != e.RequestedItem
             || entry.Property(x => x.ServiceId).OriginalValue != e.ServiceId
             || !string.Equals(entry.Property(x => x.AffectedService).OriginalValue, e.AffectedService, StringComparison.OrdinalIgnoreCase);
         if (reworded && e.Status is "Fulfilled" or "Closed")
-            return $"Demande {e.Status.ToLowerInvariant()} : l'objet demandé, le service et le bénéficiaire ne se modifient plus ; soumettre une nouvelle demande.";
+            return $"Request {e.Status.ToLowerInvariant()}: the requested item, the service and the beneficiary no longer change; submit a new request.";
         _reworded = reworded && e.Status is "Approved" or "In progress";
         return null;
     }
@@ -176,16 +176,16 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
         // REQ-25 : une demande en cours n'est réaffectée que par son responsable ou un gestionnaire ;
         // sinon la règle ci-dessous se contournait en deux envois.
         if (e.Status == "In progress" && ReassignedByThirdParty(e))
-            return "Seul le responsable de la demande ou un gestionnaire la réaffecte une fois la demande en cours.";
+            return "Only the request owner or a manager reassigns it once the request is in progress.";
         if (status == "Fulfilled" && e.Status != "Fulfilled" && e.Id != 0)
         {
             // Responsable d'avant la modification : se désigner et satisfaire d'un même envoi ne suffit pas.
             var owner = Db.Entry(e);
             if (!IsManager && !User.Designates(owner.Property(x => x.OwnerType).OriginalValue, owner.Property(x => x.OwnerId).OriginalValue))
-                return "Seul le responsable de la demande ou un gestionnaire la déclare satisfaite.";
+                return "Only the request owner or a manager declares it fulfilled.";
             var open = await Db.RequestTasks.Where(t => t.RequestId == e.Id && !RequestTask.Finished.Contains(t.Status)).Select(t => t.Title).ToListAsync();
             if (open.Count > 0)
-                return $"Tâches encore ouvertes ({string.Join(", ", open.Select(t => $"« {t} »"))}) : les terminer ou les annuler avant de satisfaire la demande.";
+                return $"Tasks still open ({string.Join(", ", open.Select(t => $"“{t}”"))}): complete or cancel them before fulfilling the request.";
         }
         return CheckStatus(e, status);
     }
@@ -193,7 +193,7 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
     protected override string? CheckStatus(ServiceRequest e, string status)
     {
         if (e.ApprovedAt is null && status is "In progress" or "Fulfilled" or "Closed")
-            return "La demande doit d'abord être approuvée par un gestionnaire.";
+            return "The request must first be approved by a manager.";
         // REQ-13 : une demande en cours a quelqu'un pour la satisfaire. Le groupe d'exécution du
         // modèle est déjà responsable à l'approbation (REQ-23) : reste la demande libre. La règle
         // tient sur le statut visé, pas sur une transition : mise en traitement, contestation
@@ -202,27 +202,27 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
         if (status == "In progress" && string.IsNullOrWhiteSpace(e.OwnerId)
             && (e.Status != "In progress" || !string.IsNullOrWhiteSpace(Db.Entry(e).Property(x => x.OwnerId).OriginalValue)))
             return e.Status == "In progress"
-                ? "Une demande En cours garde un responsable : en désigner un autre plutôt que le retirer."
-                : "Désigner le responsable de la demande avant de la passer En cours.";
+                ? "A request In progress keeps an owner: appoint another one rather than remove them."
+                : "Appoint the request owner before moving it to In progress.";
         // REQ-06 : un rejet se motive, le motif est communiqué au demandeur.
         if (status == "Rejected" && e.RejectionReason is null)
-            return "Motiver le rejet : le motif est communiqué au demandeur.";
+            return "Give a reason for the rejection: the reason is passed on to the requester.";
         // REQ-09 : annulation par le demandeur ou un gestionnaire.
         if (status == "Cancelled" && !IsManager && !string.Equals(e.CreatedBy, Me, StringComparison.OrdinalIgnoreCase))
-            return "Seul le demandeur ou un gestionnaire peut annuler la demande.";
+            return "Only the requester or a manager can cancel the request.";
         // REQ-11 : la clôture est la confirmation du demandeur (ou d'un gestionnaire) ; sinon automatique.
         if (status == "Closed" && e.Status != "Closed" && !IsManager && !string.Equals(e.CreatedBy, Me, StringComparison.OrdinalIgnoreCase))
-            return "Seul le demandeur ou un gestionnaire confirme la clôture ; sans contestation, elle est automatique 5 jours ouvrés après la satisfaction.";
+            return "Only the requester or a manager confirms the closure; without a dispute, it is automatic 5 working days after fulfilment.";
         // REQ-10 : contestation d'une demande satisfaite — demandeur, bénéficiaire ou gestionnaire,
         // motivée, dans les 5 jours ouvrés.
         if (e.Status == "Fulfilled" && status == "In progress")
         {
             if (!IsManager && !string.Equals(e.CreatedBy, Me, StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(e.RequestedFor, Me, StringComparison.OrdinalIgnoreCase))
-                return "Seul le demandeur, le bénéficiaire ou un gestionnaire peut contester une demande satisfaite.";
-            if (e.ContestReason is null) return "Motiver la contestation : ce qui n'est pas conforme à la demande.";
+                return "Only the requester, the beneficiary or a manager can dispute a fulfilled request.";
+            if (e.ContestReason is null) return "Give a reason for the dispute: what does not match the request.";
             if (e.FulfilledAt is { } at && DateTime.UtcNow > Dates.AddBusinessDays(at, ServiceRequest.ContestBusinessDays))
-                return $"Délai de contestation dépassé ({ServiceRequest.ContestBusinessDays} jours ouvrés) : soumettre une nouvelle demande.";
+                return $"Dispute period exceeded ({ServiceRequest.ContestBusinessDays} working days): submit a new request.";
         }
         return null;
     }
@@ -231,13 +231,13 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
     protected override void OnNotify(ServiceRequest e, string? from, Notifier n)
     {
         // REQ-21 : une demande pré-approuvée n'attend aucun approbateur.
-        if (from == "") { if (e.Status == "Submitted") n.ToManagers(e, LinkType, "Demande à approuver"); return; }
+        if (from == "") { if (e.Status == "Submitted") n.ToManagers(e, LinkType, "Request to approve"); return; }
         if (from is null) return;
         // REQ-04 : renvoyée à Soumise par une modification après l'approbation → approbateurs.
-        if (e.Status == "Submitted") { n.ToManagers(e, LinkType, "Demande à approuver"); return; }
+        if (e.Status == "Submitted") { n.ToManagers(e, LinkType, "Request to approve"); return; }
         // REQ-10 : une contestation → responsable.
-        if (from == "Fulfilled" && e.Status == "In progress") { n.ToOwner(e, LinkType, "Demande contestée"); return; }
-        var ev = e.Status switch { "Approved" => "Demande approuvée", "Rejected" => "Demande rejetée", "Fulfilled" => "Demande satisfaite", _ => null };
+        if (from == "Fulfilled" && e.Status == "In progress") { n.ToOwner(e, LinkType, "Request disputed"); return; }
+        var ev = e.Status switch { "Approved" => "Request approved", "Rejected" => "Request rejected", "Fulfilled" => "Request fulfilled", _ => null };
         if (ev is null) return;
         n.ToCreator(e, LinkType, ev);
         n.ToUser(e, LinkType, e.RequestedFor, ev);
@@ -245,7 +245,7 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
 
     protected override void OnStatusChanged(ServiceRequest e, string from)
     {
-        if (e.Status == "Approved") { e.ApprovedAt = DateTime.UtcNow; e.ApprovedBy = from == "" && _preApproved ? "Modèle pré-approuvé" : MyDisplay; }
+        if (e.Status == "Approved") { e.ApprovedAt = DateTime.UtcNow; e.ApprovedBy = from == "" && _preApproved ? "Pre-approved template" : MyDisplay; }
         else if (e.Status is "Submitted" or "Rejected") { e.ApprovedAt = null; e.ApprovedBy = null; }
         e.FulfilledAt = e.Status is "Fulfilled" or "Closed" && e.ApprovedAt is not null
             ? e.FulfilledAt ?? DateTime.UtcNow : null;
@@ -268,21 +268,21 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
         await ScopeAsync();
         ActOn(e.PerimeterId);
         if (!IsManager && !string.Equals(e.CreatedBy, Me, StringComparison.OrdinalIgnoreCase)) return Forbid();
-        if (dto.Target is not ("change" or "incident")) return BadRequest(new { message = "Requalifier en changement (« change ») ou en incident (« incident »)." });
+        if (dto.Target is not ("change" or "incident")) return BadRequest(new { message = "Requalify as a change (“change”) or an incident (“incident”)." });
         if (e.Status is not ("Submitted" or "Approved"))
-            return BadRequest(new { message = $"Demande {e.Status.ToLowerInvariant()} : seule une demande Soumise ou Approuvée se requalifie." });
+            return BadRequest(new { message = $"Request {e.Status.ToLowerInvariant()}: only a Submitted or Approved request is requalified." });
         var reason = dto.Reason?.Trim();
-        if (string.IsNullOrEmpty(reason)) return BadRequest(new { message = "Motiver la requalification : ce qui rend le besoin non standard." });
+        if (string.IsNullOrEmpty(reason)) return BadRequest(new { message = "Give a reason for the requalification: what makes the need non-standard." });
 
         Core.Records.Record target = dto.Target == "change"
             ? await References.CreateAsync(Db, "CHG", () => new ChangeEnablement.Change
             {
-                PerimeterId = e.PerimeterId, Title = e.Title, Description = $"{e.Description}\n\nRequalifié depuis {e.Reference} : {reason}".Trim(),
+                PerimeterId = e.PerimeterId, Title = e.Title, Description = $"{e.Description}\n\nRequalified from {e.Reference}: {reason}".Trim(),
                 Status = "Requested", ChangeType = "Normal", Risk = "Medium", CreatedBy = Me, CreatedByDisplayName = MyDisplay
             })
             : await References.CreateAsync(Db, "INC", () => new IncidentManagement.Incident
             {
-                PerimeterId = e.PerimeterId, Title = e.Title, Description = $"{e.Description}\n\nRequalifié depuis {e.Reference} : {reason}".Trim(),
+                PerimeterId = e.PerimeterId, Title = e.Title, Description = $"{e.Description}\n\nRequalified from {e.Reference}: {reason}".Trim(),
                 Status = "New", Impact = "Medium", Urgency = "Medium", Priority = Priority.Compute("Medium", "Medium"),
                 ServiceId = e.ServiceId, AffectedService = e.AffectedService, CreatedBy = Me, CreatedByDisplayName = MyDisplay
             });
@@ -295,14 +295,14 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
         Db.ItemLinks.Add(new ItemLink { FromType = LinkType, FromId = e.Id, ToType = dto.Target, ToId = target.Id, CreatedBy = Me });
         var from = e.Status;
         e.Status = "Cancelled";
-        e.CancelReason = $"Requalifiée en {(dto.Target == "change" ? "changement" : "incident")} {target.Reference} : {reason}";
+        e.CancelReason = $"Requalified as {(dto.Target == "change" ? "changement" : "incident")} {target.Reference} : {reason}";
         if (e.CancelReason.Length > 2000) e.CancelReason = e.CancelReason[..2000];
         OnStatusChanged(e, from);
         e.UpdatedAt = DateTime.UtcNow;
         await Db.SaveChangesAsync();
         var n = Notify;
-        n.ToCreator(e, LinkType, "Demande requalifiée");
-        if (dto.Target == "change") n.ToManagers(target, "change", "Changement demandé");
+        n.ToCreator(e, LinkType, "Request requalified");
+        if (dto.Target == "change") n.ToManagers(target, "change", "Change requested");
         await n.SaveAsync();
         return Ok(new { Request = View(e), Target = new { Type = dto.Target, target.Id, target.Reference } });
     }
@@ -327,8 +327,8 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
     }
 
     private static string? CheckTask(RequestTaskDto dto) =>
-        string.IsNullOrWhiteSpace(dto.Title) ? "Nommer la tâche."
-        : Allowed.Check("Statut de la tâche", dto.Status, RequestTask.Statuses, optional: true);
+        string.IsNullOrWhiteSpace(dto.Title) ? "Name the task."
+        : Allowed.Check("Task status", dto.Status, RequestTask.Statuses, optional: true);
 
     /// <summary>REQ-24 : on ajoute une tâche à une demande en cours de traitement.</summary>
     [HttpPost("{id:int}/tasks")]
@@ -336,7 +336,7 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
     {
         var (e, refusal) = await OpenAsync(id);
         if (e is null) return refusal!;
-        if (e.Status is not ("Approved" or "In progress")) return BadRequest(new { message = "Les tâches s'ajoutent à une demande approuvée ou en cours." });
+        if (e.Status is not ("Approved" or "In progress")) return BadRequest(new { message = "Tasks are added to an approved or in-progress request." });
         if (CheckTask(dto) is { } error) return BadRequest(new { message = error });
         var order = (await Db.RequestTasks.Where(t => t.RequestId == id).MaxAsync(t => (int?)t.Order) ?? 0) + 1;
         var task = new RequestTask
@@ -360,7 +360,7 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
         if (e is null) return refusal!;
         var task = await Db.RequestTasks.FirstOrDefaultAsync(t => t.Id == taskId && t.RequestId == id);
         if (task is null) return NotFound();
-        if (ServiceRequest.Done.Contains(e.Status)) return BadRequest(new { message = $"Demande {e.Status.ToLowerInvariant()} : ses tâches ne changent plus." });
+        if (ServiceRequest.Done.Contains(e.Status)) return BadRequest(new { message = $"Request {e.Status.ToLowerInvariant()}: its tasks no longer change." });
         if (CheckTask(dto) is { } error) return BadRequest(new { message = error });
         task.Title = dto.Title.Trim();
         (task.OwnerType, task.OwnerId, task.OwnerDisplayName) = string.IsNullOrWhiteSpace(dto.OwnerId) ? (null, null, null)
@@ -382,7 +382,7 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
         if (!IsManager) return Forbid();
         var task = await Db.RequestTasks.FirstOrDefaultAsync(t => t.Id == taskId && t.RequestId == id);
         if (task is null) return NotFound();
-        if (task.FromCatalog) return BadRequest(new { message = "Une tâche du modèle ne se supprime pas : l'annuler." });
+        if (task.FromCatalog) return BadRequest(new { message = "A template task is not deleted: cancel it." });
         Db.RequestTasks.Remove(task);
         await Db.SaveChangesAsync();
         return NoContent();
@@ -395,9 +395,9 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
         var (e, refusal) = await OpenAsync(id);
         if (e is null) return refusal!;
         if (!string.Equals(e.CreatedBy, Me, StringComparison.OrdinalIgnoreCase) && !string.Equals(e.RequestedFor, Me, StringComparison.OrdinalIgnoreCase))
-            return StatusCode(403, new { message = "L'enquête de satisfaction est réservée au demandeur et au bénéficiaire." });
-        if (e.Status != "Closed") return BadRequest(new { message = "L'enquête de satisfaction se remplit une fois la demande close." });
-        if (dto.Score is < 1 or > 5) return BadRequest(new { message = "Noter la demande de 1 à 5." });
+            return StatusCode(403, new { message = "The satisfaction survey is reserved for the requester and the beneficiary." });
+        if (e.Status != "Closed") return BadRequest(new { message = "The satisfaction survey is filled in once the request is closed." });
+        if (dto.Score is < 1 or > 5) return BadRequest(new { message = "Rate the request from 1 to 5." });
         (e.SatisfactionScore, e.SatisfactionComment, e.SatisfactionAt) = (dto.Score, string.IsNullOrWhiteSpace(dto.Comment) ? null : dto.Comment.Trim(), DateTime.UtcNow);
         e.UpdatedAt = DateTime.UtcNow;
         await Db.SaveChangesAsync();
@@ -418,7 +418,7 @@ public static class RequestAutoClose
         foreach (var r in due)
         {
             (r.Status, r.ClosedAt, r.AutoClosed, r.UpdatedAt) = ("Closed", now, true, now);
-            notify.ToCreator(r, "request", "Demande close automatiquement");
+            notify.ToCreator(r, "request", "Request closed automatically");
         }
         if (due.Count > 0) await db.SaveChangesAsync();
         return due.Count;

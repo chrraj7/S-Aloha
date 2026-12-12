@@ -48,11 +48,11 @@ public class AuditRetention(IServiceScopeFactory scopes, IConfiguration config, 
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 var limit = DateTime.UtcNow.AddYears(-years);
                 var purged = await db.AuditEntries.Where(a => a.At < limit).ExecuteDeleteAsync(ct);
-                if (purged > 0) logger.LogInformation("Journal d'audit : {Count} lignes de plus de {Years} ans purgées.", purged, years);
+                if (purged > 0) logger.LogInformation("Audit log: {Count} lines older than {Years} years purged.", purged, years);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError(ex, "Journal d'audit : purge en échec.");
+                logger.LogError(ex, "Audit log: purge failed.");
             }
             await Task.Delay(TimeSpan.FromDays(1), ct);
         }

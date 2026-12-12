@@ -58,7 +58,7 @@ public record RegulatoryNotificationView(
         static DeclarationStep Step(string name, DateTime? due, DateTime? sent, DateTime now) =>
             new(name, due, sent, due is { } d && (sent ?? now) > d);
         var steps = new List<DeclarationStep>();
-        if (e.Regime == RegulatoryNotification.Nis2) steps.Add(Step("Alerte précoce", e.EarlyWarningDueAt, e.EarlyWarningSentAt, now));
+        if (e.Regime == RegulatoryNotification.Nis2) steps.Add(Step("Early warning", e.EarlyWarningDueAt, e.EarlyWarningSentAt, now));
         steps.Add(Step("Notification", e.NotificationDueAt, e.NotificationSentAt, now));
         if (e.Regime == RegulatoryNotification.Nis2) steps.Add(Step("Rapport final", e.FinalReportDueAt, e.FinalReportSentAt, now));
         var next = e.NextDue();

@@ -35,7 +35,7 @@ public class Lot2LastRulesTests(ApiFixture api)
         // Terminée : un User ne la modifie pas…
         var refused = await user.PutAsJsonAsync(url, Improvement("Réduire les ressaisies (précisé)", "Abandoned", "Hors budget"));
         Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
-        Assert.Contains("seul un gestionnaire", await refused.Content.ReadAsStringAsync());
+        Assert.Contains("only a manager", await refused.Content.ReadAsStringAsync());
         // … un gestionnaire, si ;
         await Json(await manager.PutAsJsonAsync(url, Improvement("Réduire les ressaisies (précisé)", "Abandoned", "Hors budget")));
         // … et un User la reprend par la transition permise (Abandonnée → Proposée).
@@ -55,7 +55,7 @@ public class Lot2LastRulesTests(ApiFixture api)
             await db.SaveChangesAsync();
         }
         var decisions = (await Json(await m.GetAsync("/api/console"))).GetProperty("management").GetProperty("decisions").EnumerateArray().ToList();
-        Assert.Equal("Proposée depuis 40 jours : revue du registre", Str(decisions.Single(d => Str(d, "type") == "improvement" && Id(d) == Id(old)), "status"));
+        Assert.Equal("Proposed 40 days ago: register review", Str(decisions.Single(d => Str(d, "type") == "improvement" && Id(d) == Id(old)), "status"));
         Assert.Equal("Proposed", Str(decisions.Single(d => Str(d, "type") == "improvement" && Id(d) == Id(fresh)), "status"));
     }
 

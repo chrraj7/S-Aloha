@@ -46,8 +46,8 @@ public class ProblemChangeLot3Tests(ApiFixture api)
         await Json(await api.Client("Admin", "admin.prb32").PostAsync("/api/notifications/run", null));
         await Json(await api.Client("Admin", "admin.prb32").PostAsync("/api/notifications/run", null));
         await using var check = api.Database();
-        Assert.Equal(1, await check.Notifications.CountAsync(n => n.TargetType == "problem" && n.TargetId == Id(idle) && n.Event.StartsWith("Sans activité depuis")));
-        Assert.False(await check.Notifications.AnyAsync(n => n.TargetType == "problem" && n.TargetId == Id(active) && n.Event.StartsWith("Sans activité depuis")));
+        Assert.Equal(1, await check.Notifications.CountAsync(n => n.TargetType == "problem" && n.TargetId == Id(idle) && n.Event.StartsWith("No activity since")));
+        Assert.False(await check.Notifications.AnyAsync(n => n.TargetType == "problem" && n.TargetId == Id(active) && n.Event.StartsWith("No activity since")));
     }
 
     [Fact]
@@ -72,12 +72,12 @@ public class ProblemChangeLot3Tests(ApiFixture api)
         Assert.Equal(c.GetProperty("reference").GetString(), suspended.GetProperty("suspendedByChange").GetString());
         var refused = await u.PostAsJsonAsync("/api/changes", Change());
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Contains("suspendu", await refused.Content.ReadAsStringAsync());
+        Assert.Contains("suspended", await refused.Content.ReadAsStringAsync());
         var console = await Json(await m.GetAsync("/api/console"));
         Assert.Contains(console.GetProperty("management").GetProperty("decisions").EnumerateArray(),
-            x => Id(x) == Id(c) && x.GetProperty("status").GetString()!.Contains("suspendu"));
+            x => Id(x) == Id(c) && x.GetProperty("status").GetString()!.Contains("suspended"));
         await using (var db = api.Database())
-            Assert.True(await db.Notifications.AnyAsync(n => n.TargetType == "change" && n.TargetId == Id(c) && n.Event.StartsWith("Modèle standard suspendu")));
+            Assert.True(await db.Notifications.AnyAsync(n => n.TargetType == "change" && n.TargetId == Id(c) && n.Event.StartsWith("Standard model suspended")));
 
         // Revue : gestionnaire, motivée ; le modèle est remis en service.
         var review = $"/api/standard-changes/{Id(model)}/review";

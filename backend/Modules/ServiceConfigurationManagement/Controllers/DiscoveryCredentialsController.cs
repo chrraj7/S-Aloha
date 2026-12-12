@@ -46,7 +46,7 @@ public class DiscoveryCredentialsController(AppDbContext db, PerimeterAccess acc
     {
         if (!vault.Configured) return StatusCode(503, new { message = CredentialVault.NotConfigured });
         if (string.IsNullOrEmpty(dto.Secret) && string.IsNullOrEmpty(dto.PrivateKey))
-            return BadRequest(new { message = Secret(dto.CredentialType) + " est obligatoire." });
+            return BadRequest(new { message = Secret(dto.CredentialType) + " is required." });
         var (perimeterId, refused, forbidden) = await access.ChooseAsync(dto.PerimeterId);
         if (forbidden) return Forbid();
         if (refused is not null) return BadRequest(new { message = refused });
@@ -67,7 +67,7 @@ public class DiscoveryCredentialsController(AppDbContext db, PerimeterAccess acc
         var c = await db.Set<DiscoveryCredential>().FirstOrDefaultAsync(x => x.Id == id);
         if (c is null) return NotFound();
         if (dto.CredentialType != c.CredentialType && await db.Set<DiscoveryJob>().AnyAsync(j => j.CredentialId == id))
-            return BadRequest(new { message = "Cet identifiant sert à des tâches de scan : son type ne peut plus changer." });
+            return BadRequest(new { message = "This credential is used by scan jobs: its type can no longer change." });
         var typeBefore = c.CredentialType;
         var hadPrivacy = typeBefore == "SnmpV3" && c.PrivProtocol != "None";
         if (Apply(c, dto) is { } error) return BadRequest(new { message = error });
@@ -93,7 +93,7 @@ public class DiscoveryCredentialsController(AppDbContext db, PerimeterAccess acc
         if (c is null) return NotFound();
         var jobs = await db.Set<DiscoveryJob>().Where(j => j.CredentialId == id).Select(j => j.Name).ToListAsync();
         if (jobs.Count > 0)
-            return Conflict(new { message = $"Identifiant utilisé par {string.Join(", ", jobs.Select(n => $"« {n} »"))} : changer d'abord ces tâches." });
+            return Conflict(new { message = $"Credential used by {string.Join(", ", jobs.Select(n => $"“{n}”"))}: change these jobs first." });
         db.Remove(c);
         await db.SaveChangesAsync();
         return NoContent();
@@ -101,11 +101,11 @@ public class DiscoveryCredentialsController(AppDbContext db, PerimeterAccess acc
 
     private static string Secret(string? type) => type switch
     {
-        "SnmpV2c" => "La communauté SNMP",
-        "SnmpV3" => "La phrase d'authentification",
-        "Ssh" => "Le mot de passe ou la clé privée",
-        "ProxmoxToken" => "Le secret du jeton",
-        _ => "Le mot de passe"
+        "SnmpV2c" => "The SNMP community",
+        "SnmpV3" => "The authentication passphrase",
+        "Ssh" => "The password or the private key",
+        "ProxmoxToken" => "The token secret",
+        _ => "The password"
     };
 
     /// <summary>Passage au chiffrement SNMP v3 sans phrase de chiffrement connue : il faut la fournir.</summary>
@@ -128,40 +128,40 @@ public class DiscoveryCredentialsController(AppDbContext db, PerimeterAccess acc
                 plain = new SshSecret(null, dto.PrivateKey.Trim(), string.IsNullOrEmpty(dto.KeyPassphrase) ? null : dto.KeyPassphrase).Serialize();
                 return null;
             }
-            if (string.IsNullOrEmpty(dto.Secret)) return Secret(c.CredentialType) + " est obligatoire.";
+            if (string.IsNullOrEmpty(dto.Secret)) return Secret(c.CredentialType) + " is required.";
             plain = new SshSecret(dto.Secret, null, null).Serialize();
             return null;
         }
         if (c.CredentialType != "SnmpV3")
         {
-            if (string.IsNullOrEmpty(dto.Secret)) return Secret(c.CredentialType) + " est obligatoire.";
+            if (string.IsNullOrEmpty(dto.Secret)) return Secret(c.CredentialType) + " is required.";
             plain = dto.Secret;
             return null;
         }
         var auth = string.IsNullOrEmpty(dto.Secret) ? current?.Auth : dto.Secret;
         var priv = c.PrivProtocol == "None" ? null : string.IsNullOrEmpty(dto.PrivacySecret) ? current?.Priv : dto.PrivacySecret;
-        if (auth is null || auth.Length < 8) return "La phrase d'authentification SNMP v3 compte 8 caractères au moins.";
+        if (auth is null || auth.Length < 8) return "The SNMP v3 authentication passphrase has 8 characters at least.";
         if (c.PrivProtocol != "None" && (priv is null || priv.Length < 8))
-            return "La phrase de chiffrement SNMP v3 compte 8 caractères au moins (ou choisir « None » : authentification seule).";
+            return "The SNMP v3 privacy passphrase has 8 characters at least (or choose “None”: authentication only).";
         plain = new SnmpV3Secret(auth, priv).Serialize();
         return null;
     }
 
     private static string? Apply(DiscoveryCredential c, DiscoveryCredentialDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.Name)) return "Nommer l'identifiant (ex. « Communauté SNMP du siège »).";
-        if (Allowed.Check("Type d'identifiant", dto.CredentialType, DiscoveryCredential.Types) is { } error) return error;
+        if (string.IsNullOrWhiteSpace(dto.Name)) return "Name the credential (e.g. “Head office SNMP community”).";
+        if (Allowed.Check("Credential type", dto.CredentialType, DiscoveryCredential.Types) is { } error) return error;
         if (dto.CredentialType == "WindowsDomain" && string.IsNullOrWhiteSpace(dto.Username))
-            return "Un compte de domaine porte son nom de compte.";
+            return "A domain account carries its account name.";
         var v3 = dto.CredentialType == "SnmpV3";
-        if (v3 && string.IsNullOrWhiteSpace(dto.Username)) return "Un utilisateur SNMP v3 porte son nom (securityName).";
-        if (dto.CredentialType == "Ssh" && string.IsNullOrWhiteSpace(dto.Username)) return "Un compte SSH porte son nom de compte.";
+        if (v3 && string.IsNullOrWhiteSpace(dto.Username)) return "An SNMP v3 user carries its name (securityName).";
+        if (dto.CredentialType == "Ssh" && string.IsNullOrWhiteSpace(dto.Username)) return "An SSH account carries its account name.";
         // CFG-54 : jeton Proxmox « utilisateur@royaume!nom » ; compte vCenter « utilisateur@domaine ».
         if (dto.CredentialType == "ProxmoxToken" && (dto.Username is not { } tokenId || !tokenId.Contains('@') || !tokenId.Contains('!')))
-            return "Un jeton Proxmox VE porte son identifiant complet, ex. « inventaire@pve!saloha ».";
-        if (dto.CredentialType == "VCenter" && string.IsNullOrWhiteSpace(dto.Username)) return "Un compte vCenter porte son nom, ex. « inventaire@vsphere.local ».";
-        if (v3 && Allowed.Check("Authentification SNMP v3", dto.AuthProtocol ?? "SHA256", SnmpAccess.AuthProtocols) is { } auth) return auth;
-        if (v3 && Allowed.Check("Chiffrement SNMP v3", dto.PrivProtocol ?? "AES", SnmpAccess.PrivProtocols) is { } priv) return priv;
+            return "A Proxmox VE token carries its full identifier, e.g. “inventory@pve!saloha”.";
+        if (dto.CredentialType == "VCenter" && string.IsNullOrWhiteSpace(dto.Username)) return "A vCenter account carries its name, e.g. “inventory@vsphere.local”.";
+        if (v3 && Allowed.Check("SNMP v3 authentication", dto.AuthProtocol ?? "SHA256", SnmpAccess.AuthProtocols) is { } auth) return auth;
+        if (v3 && Allowed.Check("SNMP v3 privacy", dto.PrivProtocol ?? "AES", SnmpAccess.PrivProtocols) is { } priv) return priv;
         c.Name = dto.Name.Trim();
         c.CredentialType = dto.CredentialType;
         c.Username = dto.CredentialType is "WindowsDomain" or "SnmpV3" or "Ssh" or "ProxmoxToken" or "VCenter" ? dto.Username?.Trim() : null;
@@ -222,11 +222,11 @@ public class EndOfLifeRulesController(AppDbContext db) : ControllerBase
     private async Task<string?> ApplyAsync(EndOfLifeRule rule, EndOfLifeRuleDto dto)
     {
         var product = dto.Product?.Trim() ?? "";
-        if (product.Length < 3) return "Nommer le produit (3 caractères au moins), tel qu'il apparaît dans le système des CI (ex. « Windows Server 2012 »).";
-        if (dto.EndOfSupport is null) return "Indiquer la date de fin de support.";
+        if (product.Length < 3) return "Name the product (3 characters at least), as it appears in the CIs' operating system (e.g. “Windows Server 2012”).";
+        if (dto.EndOfSupport is null) return "Give the end-of-support date.";
         var key = product.ToLower();
         if (await db.Set<EndOfLifeRule>().AnyAsync(r => r.Id != rule.Id && r.Product.ToLower() == key))
-            return $"« {product} » a déjà une date de fin de support.";
+            return $"“{product}” already has an end-of-support date.";
         rule.Product = product;
         rule.EndOfSupport = Dates.Utc(dto.EndOfSupport)!.Value.Date;
         rule.Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim();

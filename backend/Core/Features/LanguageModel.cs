@@ -82,11 +82,11 @@ public record LanguageModelCallInput(string? Feature, string? Task, string? Mode
     /// <summary>Champs bornés ; rend le motif d'un refus, ou null.</summary>
     public string? Invalid(bool essay = false)
     {
-        if (!essay && FeatureCatalog.ByKey(Feature)?.Container != FeatureCatalog.FeaturesContainer) return $"Fonctionnalité inconnue : {Feature}.";
-        if (!LanguageModelCall.Outcomes.Contains(Outcome)) return $"Issue inconnue : {Outcome}. Valeurs : {string.Join(", ", LanguageModelCall.Outcomes)}.";
-        if (string.IsNullOrWhiteSpace(Task) || Task.Length > 50 || (PromptVersion?.Length ?? 0) > 20 || (Model?.Length ?? 0) > 100) return "Tâche, version ou modèle hors bornes.";
-        if (InputHash is null || !System.Text.RegularExpressions.Regex.IsMatch(InputHash, "^[0-9a-f]{64}$")) return "Empreinte SHA-256 attendue, en hexadécimal minuscule.";
-        if (DurationMs < 0 || Attempts < 0 || Rejected < 0) return "Durée, essais et réponses écartées positifs.";
+        if (!essay && FeatureCatalog.ByKey(Feature)?.Container != FeatureCatalog.FeaturesContainer) return $"Unknown feature: {Feature}.";
+        if (!LanguageModelCall.Outcomes.Contains(Outcome)) return $"Unknown outcome: {Outcome}. Values: {string.Join(", ", LanguageModelCall.Outcomes)}.";
+        if (string.IsNullOrWhiteSpace(Task) || Task.Length > 50 || (PromptVersion?.Length ?? 0) > 20 || (Model?.Length ?? 0) > 100) return "Task, version or model out of bounds.";
+        if (InputHash is null || !System.Text.RegularExpressions.Regex.IsMatch(InputHash, "^[0-9a-f]{64}$")) return "SHA-256 fingerprint expected, in lowercase hexadecimal.";
+        if (DurationMs < 0 || Attempts < 0 || Rejected < 0) return "Duration, attempts and discarded responses must be positive.";
         return null;
     }
 
@@ -136,8 +136,8 @@ public static class LanguageModelLocation
         {
             addresses = IPAddress.TryParse(uri.Host.Trim('[', ']'), out var literal) ? [literal] : await Dns.GetHostAddressesAsync(uri.DnsSafeHost, ct);
         }
-        catch (SocketException) { return (null, $"Adresse introuvable : {uri.Host} ne se résout pas."); }
-        if (addresses.Length == 0) return (null, $"Adresse introuvable : {uri.Host} ne se résout pas.");
+        catch (SocketException) { return (null, $"Address not found: {uri.Host} does not resolve."); }
+        if (addresses.Length == 0) return (null, $"Address not found: {uri.Host} does not resolve.");
         return (addresses.FirstOrDefault(a => !IsInternal(a)), null);
     }
 }
@@ -162,22 +162,22 @@ public class LanguageModelController(AppDbContext db, CredentialVault vault, Fea
     {
         var location = dto.Location ?? LanguageModelSettings.InSi;
         if (!LanguageModelSettings.Locations.Contains(location))
-            return BadRequest(new { message = $"Emplacement inconnu : « {location} ». Valeurs : {string.Join(", ", LanguageModelSettings.Locations)}." });
+            return BadRequest(new { message = $"Unknown location: “{location}”. Values: {string.Join(", ", LanguageModelSettings.Locations)}." });
         var url = dto.Url?.Trim().TrimEnd('/') ?? "";
         var model = dto.Model?.Trim() ?? "";
-        if (dto.TimeoutSeconds is < 10 or > 300) return BadRequest(new { message = "Délai d'une requête : de 10 à 300 secondes." });
-        if (dto.MaxResponseKb is < 1 or > 1024) return BadRequest(new { message = "Taille maximale d'une réponse : de 1 à 1 024 Ko." });
-        if (dto.Enabled && (url == "" || model == "")) return BadRequest(new { message = "Adresse et nom du modèle requis pour l'activer." });
+        if (dto.TimeoutSeconds is < 10 or > 300) return BadRequest(new { message = "Request time limit: from 10 to 300 seconds." });
+        if (dto.MaxResponseKb is < 1 or > 1024) return BadRequest(new { message = "Maximum size of a response: from 1 to 1,024 KB." });
+        if (dto.Enabled && (url == "" || model == "")) return BadRequest(new { message = "Address and model name required to switch it on." });
         if (url != "")
         {
             if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") || uri.Query != "" || uri.UserInfo != ""
                 || !uri.AbsolutePath.TrimEnd('/').EndsWith("/v1", StringComparison.Ordinal))
-                return BadRequest(new { message = "Adresse invalide : l'API du modèle en http(s), terminée par /v1 (par exemple http://modele.interne:11434/v1)." });
+                return BadRequest(new { message = "Invalid address: the model's API in http(s), ending with /v1 (for example http://model.internal:11434/v1)." });
             // OPT-22 : l'emplacement déclaré doit couvrir l'adresse résolue.
             var (outside, error) = await LanguageModelLocation.ResolveAsync(uri, HttpContext.RequestAborted);
             if (error is not null) return BadRequest(new { message = error });
             if (outside is not null && location == LanguageModelSettings.InSi)
-                return BadRequest(new { message = $"{uri.Host} se résout hors du SI ({outside}) : déclarer le modèle « {LanguageModelSettings.Hosted} »." });
+                return BadRequest(new { message = $"{uri.Host} resolves outside the IT estate ({outside}): declare the model “{LanguageModelSettings.Hosted}”." });
         }
         if (!string.IsNullOrEmpty(dto.Key) && !vault.Configured) return BadRequest(new { message = CredentialVault.NotConfigured });
 
@@ -186,16 +186,16 @@ public class LanguageModelController(AppDbContext db, CredentialVault vault, Fea
         var hosted = location == LanguageModelSettings.Hosted;
         // OPT-22 : déclarer un modèle hébergé demande une confirmation explicite, à chaque passage vers « hébergé ».
         if (hosted && s.Location != LanguageModelSettings.Hosted && !dto.ConfirmHosted)
-            return BadRequest(new { message = "Confirmer que les données envoyées au modèle quittent le SI (et l'inscrire au registre des traitements)." });
+            return BadRequest(new { message = "Confirm that the data sent to the model leaves the IT estate (and record it in the register of processing activities)." });
         var key = dto.Key is null ? s.EncryptedKey : dto.Key == "" ? null : vault.Protect(dto.Key);
         var me = User.Identity?.Name ?? "";
         var display = User.FindFirst("displayName")?.Value ?? me;
-        string Yes(bool v) => v ? "oui" : "non";
+        string Yes(bool v) => v ? "yes" : "no";
         foreach (var (field, old, @new) in new (string, string?, string?)[]
         {
             ("enabled", Yes(s.Enabled), Yes(dto.Enabled)), ("location", s.Location, location), ("url", s.Url, url), ("model", s.Model, model),
             ("timeoutSeconds", s.TimeoutSeconds.ToString(), dto.TimeoutSeconds.ToString()), ("maxResponseKb", s.MaxResponseKb.ToString(), dto.MaxResponseKb.ToString()),
-            ("key", null, s.EncryptedKey == key ? null : key is null ? "effacée" : "modifiée"),
+            ("key", null, s.EncryptedKey == key ? null : key is null ? "erased" : "changed"),
         }.Where(c => c.Item2 != c.Item3))
             db.AuditEntries.Add(new AuditEntry
             {
@@ -222,22 +222,22 @@ public class LanguageModelController(AppDbContext db, CredentialVault vault, Fea
     public async Task<IActionResult> Test()
     {
         var s = await db.LanguageModelSettings.AsNoTracking().FirstOrDefaultAsync();
-        if (s is null || s.Url == "" || s.Model == "") return BadRequest(new { message = "Enregistrer d'abord l'adresse et le nom du modèle." });
+        if (s is null || s.Url == "" || s.Model == "") return BadRequest(new { message = "Save the model's address and name first." });
         if (s.EncryptedKey is not null && !vault.Configured) return BadRequest(new { message = CredentialVault.NotConfigured });
         var settings = new { s.Enabled, s.Location, s.Url, s.Model, Key = s.EncryptedKey is null ? null : vault.Unprotect(s.EncryptedKey), s.TimeoutSeconds, s.MaxResponseKb };
         // Deux essais au plus (OPT-25), chacun borné par le délai réglé.
         var (reply, failure) = await features.EssayAsync<EssayReply>("/language-model/test", settings,
             TimeSpan.FromSeconds(s.TimeoutSeconds * 2 + 10), HttpContext.RequestAborted);
         if (reply?.Call is not { } call || call.Invalid(essay: true) is not null)
-            return Ok(new LanguageModelTestResult(false, $"Conteneur features injoignable ou hors contrat : {failure ?? "réponse illisible"}."));
+            return Ok(new LanguageModelTestResult(false, $"Features container unreachable or out of contract: {failure ?? "réponse illisible"}."));
         db.LanguageModelCalls.Add(call.ToEntity(LanguageModelCall.EssayFeature));
         await db.SaveChangesAsync();
         var message = call.Outcome switch
         {
-            LanguageModelCall.Valid => $"Modèle {s.Model} joignable : réponse JSON valide en {call.DurationMs} ms.",
-            LanguageModelCall.NonConforming => $"Modèle joignable, mais sa réponse n'est pas conforme au schéma de l'essai : {call.Error}",
-            LanguageModelCall.TimedOut => $"Pas de réponse du modèle en {s.TimeoutSeconds} s.",
-            _ => $"Échec : {call.Error}",
+            LanguageModelCall.Valid => $"Model {s.Model} reachable: valid JSON response in {call.DurationMs} ms.",
+            LanguageModelCall.NonConforming => $"Model reachable, but its response does not match the trial's schema: {call.Error}",
+            LanguageModelCall.TimedOut => $"No response from the model within {s.TimeoutSeconds} s.",
+            _ => $"Failure: {call.Error}",
         };
         return Ok(new LanguageModelTestResult(call.Outcome == LanguageModelCall.Valid, message, call.Outcome, call.DurationMs));
     }

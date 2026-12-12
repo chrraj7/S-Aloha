@@ -52,7 +52,7 @@ public class ComposeSecretsTests
         {
             ["Jwt:Key"] = new string('x', 64), ["Ldap:BindPassword"] = "", ["ConnectionStrings:Default"] = "Host=db;Password=autre"
         }).Build();
-        Assert.Contains("Ldap:BindPassword est vide", Assert.Single(SampleSecrets.Problems(config)));
+        Assert.Contains("Ldap:BindPassword is empty", Assert.Single(SampleSecrets.Problems(config)));
     }
 
     [Fact]

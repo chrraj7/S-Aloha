@@ -15,7 +15,7 @@ public record SshSecret(string? Password, string? PrivateKey, string? Passphrase
 {
     public string Serialize() => JsonSerializer.Serialize(this);
     public static SshSecret Parse(string stored) =>
-        JsonSerializer.Deserialize<SshSecret>(stored) ?? throw new InvalidOperationException("Secret SSH illisible.");
+        JsonSerializer.Deserialize<SshSecret>(stored) ?? throw new InvalidOperationException("Unreadable SSH secret.");
 
     /// <summary>Message d'erreur si la clé privée ne se lit pas (format, phrase), ou null.</summary>
     public static string? CheckKey(string privateKey, string? passphrase)
@@ -28,7 +28,7 @@ public record SshSecret(string? Password, string? PrivateKey, string? Passphrase
         }
         catch (Exception ex) when (ex is SshException or SshPassPhraseNullOrEmptyException or ArgumentException or InvalidOperationException or NotSupportedException)
         {
-            return "Clé privée SSH illisible (format OpenSSH ou PEM attendu, ou phrase de la clé incorrecte).";
+            return "Unreadable SSH private key (OpenSSH or PEM format expected, or wrong key passphrase).";
         }
     }
 
@@ -73,7 +73,7 @@ public class SshCollector(AppDbContext db, ILogger<SshCollector> logger) : IDisc
     public async Task<List<Observation>> CollectAsync(CollectContext context, CancellationToken ct)
     {
         var hosts = IpRange.Parse(context.Job.TargetRange, out var error) ?? throw new InvalidOperationException(error);
-        var credential = context.Credential ?? throw new InvalidOperationException("Compte SSH absent : choisir un identifiant SSH du coffre.");
+        var credential = context.Credential ?? throw new InvalidOperationException("SSH account missing: choose an SSH credential from the vault.");
         var secret = SshSecret.Parse(context.Secret ?? throw new InvalidOperationException("Secret SSH absent."));
         var port = SshPort(context.Job.PortList);
         var perimeter = context.Job.PerimeterId;
@@ -122,7 +122,7 @@ public class SshCollector(AppDbContext db, ILogger<SshCollector> logger) : IDisc
         catch (Exception ex) when (ex is SshException or SocketException or ProxyException or TimeoutException
                                        or OperationCanceledException && !ct.IsCancellationRequested)
         {
-            logger.LogDebug("SSH sans inventaire pour {Host}:{Port} : {Error}", host, port, ex.Message);
+            logger.LogDebug("SSH without inventory for {Host}:{Port}: {Error}", host, port, ex.Message);
             return null;
         }
         finally

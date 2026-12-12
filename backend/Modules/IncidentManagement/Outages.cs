@@ -62,19 +62,19 @@ public class InternalOutagesController(AppDbContext db, Notifier notify) : Contr
     [HttpPost]
     public async Task<IActionResult> Signal(OutageInput input)
     {
-        if (input.Feature != FeatureCatalog.AssistedTriage) return BadRequest(new { message = "Seul le tri assisté signale une panne probable." });
+        if (input.Feature != FeatureCatalog.AssistedTriage) return BadRequest(new { message = "Only assisted triage flags a probable outage." });
         var ids = (input.Members ?? []).Distinct().ToList();
-        if (ids.Count == 0 || ids.Count > MaxMembers) return BadRequest(new { message = $"De 1 à {MaxMembers} incidents." });
+        if (ids.Count == 0 || ids.Count > MaxMembers) return BadRequest(new { message = $"From 1 to {MaxMembers} incidents." });
         if (!input.Closed && !ProbableOutage.Bases.Contains(input.Basis))
-            return BadRequest(new { message = $"Lien inconnu : « {input.Basis} ». Valeurs : {string.Join(", ", ProbableOutage.Bases)}." });
+            return BadRequest(new { message = $"Unknown link: “{input.Basis}”. Values: {string.Join(", ", ProbableOutage.Bases)}." });
         var reasons = input.Reasons?.Trim() ?? "";
-        if (reasons.Length > 500) return BadRequest(new { message = "Motif : 500 caractères au plus." });
+        if (reasons.Length > 500) return BadRequest(new { message = "Reason: 500 characters at most." });
 
         var incidents = await db.Incidents.AsNoTracking().Where(i => ids.Contains(i.Id))
             .Select(i => new { i.Id, i.PerimeterId, i.Status, i.CreatedAt, i.Reference, i.Title }).ToListAsync();
         // TRI-11 : une panne probable ne regroupe jamais deux périmètres.
         if (incidents.Select(i => i.PerimeterId).Distinct().Count() > 1)
-            return BadRequest(new { message = "Une panne probable ne regroupe jamais deux périmètres." });
+            return BadRequest(new { message = "A probable outage never spans two perimeters." });
         var open = incidents.Where(i => Open.Contains(i.Status)).OrderBy(i => i.CreatedAt).ThenBy(i => i.Id).ToList();
         var known = await db.ProbableOutages.Include(o => o.Members)
             .Where(o => o.ClosedAt == null && o.Members.Any(m => ids.Contains(m.IncidentId))).OrderBy(o => o.Id).ToListAsync();
@@ -108,7 +108,7 @@ public class InternalOutagesController(AppDbContext db, Notifier notify) : Contr
             // TRI-07 : à la formation du groupe, une seule notification, sur le plus ancien incident.
             var anchor = await db.Incidents.AsNoTracking().FirstAsync(i => i.Id == open[0].Id);
             notify.AsSystem = true;
-            notify.ToManagers(anchor, "incident", $"Panne probable : {(reasons == "" ? $"{open.Count} incidents ouverts" : reasons)}");
+            notify.ToManagers(anchor, "incident", $"Probable outage: {(reasons == "" ? $"{open.Count} open incidents" : reasons)}");
         }
         await db.SaveChangesAsync();
         if (created) await notify.SaveAsync();

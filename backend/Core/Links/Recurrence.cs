@@ -28,7 +28,7 @@ public static class Recurrence
         if (problem is null || problem.Status is not ("Resolved" or "Closed")) return;
         var incident = await db.Incidents.AsNoTracking().Where(i => i.Id == incidentId).Select(i => i.Reference).FirstAsync();
 
-        notify.ToManagers(problem, "problem", $"Récurrence après correctif : {incident}");
+        notify.ToManagers(problem, "problem", $"Recurrence after fix: {incident}");
 
         // Une amélioration ouverte déjà reliée au problème suffit.
         var linked = await db.ItemLinks.Where(l => (l.FromType == "problem" && l.FromId == problemId && l.ToType == "improvement")
@@ -40,18 +40,18 @@ public static class Recurrence
             return;
         }
 
-        var title = $"Récurrence de {problem.Reference} : {problem.Title}";
+        var title = $"Recurrence of {problem.Reference}: {problem.Title}";
         var improvement = await References.CreateAsync(db, "AMI", () => new Improvement
         {
             Title = title.Length > 200 ? title[..200] : title,
-            Description = $"Le problème {problem.Reference}, {problem.Status.ToLower()}, a reçu un nouvel incident relié ({incident}) : "
-                          + "le correctif ne tient pas, ou la cause est plus large. Proposée automatiquement (CSI-20).",
+            Description = $"Problem {problem.Reference}, {problem.Status.ToLower()}, received a new linked incident ({incident}): "
+                          + "the fix does not hold, or the cause is broader. Proposed automatically (CSI-20).",
             Status = "Proposed", Step = 2, Priority = "Medium", Source = "Problem", PerimeterId = problem.PerimeterId,
             CreatedBy = actor, CreatedByDisplayName = actorDisplay
         });
         db.ItemLinks.Add(new ItemLink { FromType = "improvement", FromId = improvement.Id, ToType = "problem", ToId = problemId, CreatedBy = actor });
         await db.SaveChangesAsync();
-        notify.ToManagers(improvement, "improvement", "Amélioration proposée");
+        notify.ToManagers(improvement, "improvement", "Improvement proposed");
         await notify.SaveAsync();
     }
 }

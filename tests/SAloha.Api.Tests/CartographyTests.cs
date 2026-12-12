@@ -135,7 +135,7 @@ public class CartographyTests(ApiFixture api)
             nodes[Ref(host)].GetProperty("distance").GetInt32()));
         var edges = map.GetProperty("edges").EnumerateArray()
             .Select(e => (e.GetProperty("source").GetString(), e.GetProperty("relation").GetString(), e.GetProperty("target").GetString())).ToList();
-        Assert.Contains(($"ci:{Id(app)}", "Supporte", $"service:{Id(svc)}"), edges);
+        Assert.Contains(($"ci:{Id(app)}", "Supports", $"service:{Id(svc)}"), edges);
         Assert.Contains(($"ci:{Id(app)}", "Reads", $"ci:{Id(data)}"), edges);
         Assert.Contains(($"ci:{Id(host)}", "Hosts", $"ci:{Id(vm)}"), edges);
         Assert.False(map.GetProperty("truncated").GetBoolean());
@@ -218,7 +218,7 @@ public class CartographyTests(ApiFixture api)
         }));
         Assert.Equal(2.5m, sheet.GetProperty("rebuildHours").GetDecimal());
         Assert.Equal(Ref(article), sheet.GetProperty("procedure").GetProperty("reference").GetString());
-        Assert.Equal(new[] { "test de restauration réussi depuis moins de 12 mois" }, sheet.GetProperty("missing").EnumerateArray().Select(x => x.GetString()));
+        Assert.Equal(new[] { "restoration test successful within the last 12 months" }, sheet.GetProperty("missing").EnumerateArray().Select(x => x.GetString()));
 
         // CAR-17 : le propriétaire ou un gestionnaire enregistre un test ; un autre utilisateur, non.
         var tests = $"/api/configuration-items/{Id(vm)}/restoration-tests";

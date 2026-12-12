@@ -15,12 +15,12 @@ public static class LogoImage
     /// <summary>Le type et les dimensions du logo, ou le motif du refus.</summary>
     public static (Info? Info, string? Error) Read(ReadOnlySpan<byte> b)
     {
-        if (b.Length == 0) return (null, "Fichier vide.");
-        if (b.Length > MaxBytes) return (null, "Logo trop lourd : 512 Ko au plus.");
+        if (b.Length == 0) return (null, "Empty file.");
+        if (b.Length > MaxBytes) return (null, "Logo too heavy: 512 KB at most.");
         var info = Png(b) ?? WebP(b);
-        if (info is null) return (null, "Format non reconnu : un logo est un PNG ou un WebP (le SVG est refusé).");
+        if (info is null) return (null, "Format not recognised: a logo is a PNG or a WebP (SVG is refused).");
         if (info.Width < MinSide || info.Height < MinSide || info.Width > MaxSide || info.Height > MaxSide)
-            return (null, $"Dimensions refusées ({info.Width} × {info.Height}) : de {MinSide} à {MaxSide} pixels de côté.");
+            return (null, $"Dimensions refused ({info.Width} × {info.Height}): from {MinSide} to {MaxSide} pixels per side.");
         return (info, null);
     }
 

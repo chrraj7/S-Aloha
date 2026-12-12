@@ -32,7 +32,7 @@ public class Category
         if (active.Count == 0) return (null, name);
         var match = active.FirstOrDefault(c => string.Equals(c, name, StringComparison.OrdinalIgnoreCase));
         return match is not null ? (null, match)
-            : ($"Catégorie inconnue : « {name} ». Catégories : {string.Join(", ", active.Order())}.", name);
+            : ($"Unknown category: “{name}”. Categories: {string.Join(", ", active.Order())}.", name);
     }
 }
 
@@ -52,7 +52,7 @@ public class CategoriesController(AppDbContext db) : ControllerBase
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] string practice)
     {
-        if (Allowed.Check("Pratique", practice, Category.Practices) is { } error) return BadRequest(new { message = error });
+        if (Allowed.Check("Practice", practice, Category.Practices) is { } error) return BadRequest(new { message = error });
         var usage = await UsageAsync(db, practice);
         var list = await db.Categories.AsNoTracking().Where(c => c.Practice == practice).OrderBy(c => c.Name).ToListAsync();
         return Ok(list.Select(c => new CategoryView(c.Id, c.Practice, c.Name, c.Active, usage.GetValueOrDefault(c.Name.ToLower()))));
@@ -76,7 +76,7 @@ public class CategoriesController(AppDbContext db) : ControllerBase
     {
         var c = await db.Categories.FirstOrDefaultAsync(x => x.Id == id);
         if (c is null) return NotFound();
-        if (dto.Practice != c.Practice) return BadRequest(new { message = "Une catégorie ne change pas de pratique." });
+        if (dto.Practice != c.Practice) return BadRequest(new { message = "A category does not change practice." });
         if (await ApplyAsync(c, dto) is { } error) return BadRequest(new { message = error });
         await db.SaveChangesAsync();
         return Ok(new CategoryView(c.Id, c.Practice, c.Name, c.Active, (await UsageAsync(db, c.Practice)).GetValueOrDefault(c.Name.ToLower())));
@@ -90,7 +90,7 @@ public class CategoriesController(AppDbContext db) : ControllerBase
         var c = await db.Categories.FirstOrDefaultAsync(x => x.Id == id);
         if (c is null) return NotFound();
         var used = (await UsageAsync(db, c.Practice)).GetValueOrDefault(c.Name.ToLower());
-        if (used > 0) return Conflict(new { message = $"« {c.Name} » est utilisée par {used} enregistrement(s) : la désactiver plutôt que la supprimer." });
+        if (used > 0) return Conflict(new { message = $"“{c.Name}” is used by {used} record(s): switch it off rather than delete it." });
         db.Categories.Remove(c);
         await db.SaveChangesAsync();
         return NoContent();
@@ -98,12 +98,12 @@ public class CategoriesController(AppDbContext db) : ControllerBase
 
     private async Task<string?> ApplyAsync(Category c, CategoryDto dto)
     {
-        if (Allowed.Check("Pratique", dto.Practice, Category.Practices) is { } error) return error;
+        if (Allowed.Check("Practice", dto.Practice, Category.Practices) is { } error) return error;
         var name = dto.Name?.Trim() ?? "";
-        if (name == "") return "Nommer la catégorie.";
+        if (name == "") return "Name the category.";
         var key = name.ToLower();
         if (await db.Categories.AnyAsync(x => x.Id != c.Id && x.Practice == dto.Practice && x.Name.ToLower() == key))
-            return $"La catégorie « {name} » existe déjà.";
+            return $"The category “{name}” already exists.";
         c.Practice = dto.Practice; c.Name = name; c.Active = dto.Active;
         return Lengths.Check(c);
     }
@@ -122,7 +122,7 @@ public class InternalCategoriesController(AppDbContext db) : ControllerBase
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] string practice)
     {
-        if (Allowed.Check("Pratique", practice, Category.Practices) is { } error) return BadRequest(new { message = error });
+        if (Allowed.Check("Practice", practice, Category.Practices) is { } error) return BadRequest(new { message = error });
         var usage = await CategoriesController.UsageAsync(db, practice);
         var list = await db.Categories.AsNoTracking().Where(c => c.Practice == practice).OrderBy(c => c.Name).ToListAsync();
         return Ok(list.Select(c => new CategoryView(c.Id, c.Practice, c.Name, c.Active, usage.GetValueOrDefault(c.Name.ToLower()))));

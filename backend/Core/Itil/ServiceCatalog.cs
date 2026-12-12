@@ -32,8 +32,8 @@ public static class ServiceCatalog
             var choosing = !tracked || !Equals(entry.Property(nameof(IServiceBound.ServiceId)).OriginalValue, e.ServiceId);
             var s = await db.Services.AsNoTracking().Where(x => x.Id == id)
                 .Select(x => new { x.Title, x.Status }).FirstOrDefaultAsync();
-            if (s is null) return "Choisir un service du catalogue.";
-            if (choosing && s.Status == "Retired") return $"Le service « {s.Title} » est retiré : en choisir un autre.";
+            if (s is null) return "Choose a service from the catalogue.";
+            if (choosing && s.Status == "Retired") return $"The service “{s.Title}” is retired: choose another one.";
             e.AffectedService = s.Title;
             return null;
         }
@@ -48,7 +48,7 @@ public static class ServiceCatalog
         // Par son nom : un nouveau choix si le nom change (casse ignorée).
         var renamed = !tracked || !string.Equals(entry.Property(nameof(IServiceBound.AffectedService)).OriginalValue as string,
                                                  name, StringComparison.OrdinalIgnoreCase);
-        if (renamed && match.Status == "Retired") return $"Le service « {match.Title} » est retiré : en choisir un autre.";
+        if (renamed && match.Status == "Retired") return $"The service “{match.Title}” is retired: choose another one.";
         e.ServiceId = match.Id; e.AffectedService = match.Title;
         return null;
     }

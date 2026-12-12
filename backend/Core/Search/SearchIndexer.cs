@@ -58,11 +58,11 @@ public class SearchIndexer(AppDbContext db, IEmbeddingClient embeddings, ObjectS
             {
                 await using var content = await storage.GetAsync(settings!, file.StorageKey, ct);
                 var text = await AttachmentText.ExtractAsync(file.FileName, content, ct);
-                chunks.AddRange(Chunker.Split(text).Select(c => $"Pièce jointe : {file.FileName}\n{c}"));
+                chunks.AddRange(Chunker.Split(text).Select(c => $"Attachment: {file.FileName}\n{c}"));
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogWarning("Pièce jointe {Id} de {Type} {Record} non indexée : {Error}", file.Id, type, id, ex.Message.Split('\n')[0]);
+                logger.LogWarning("Attachment {Id} of {Type} {Record} not indexed: {Error}", file.Id, type, id, ex.Message.Split('\n')[0]);
             }
         }
         return chunks;
@@ -79,7 +79,7 @@ public class SearchIndexer(AppDbContext db, IEmbeddingClient embeddings, ObjectS
                 await ReindexAsync(type, id, ct);
                 count++;
             }
-        logger.LogInformation("Index de recherche reconstruit : {Count} enregistrement(s) examiné(s).", count);
+        logger.LogInformation("Search index rebuilt: {Count} record(s) examined.", count);
     }
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max];

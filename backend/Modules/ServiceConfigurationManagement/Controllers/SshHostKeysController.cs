@@ -41,7 +41,7 @@ public class SshHostKeysController(AppDbContext db, PerimeterAccess access) : Co
     {
         var key = await db.SshHostKeys.FirstOrDefaultAsync(k => k.Id == id);
         if (key is null) return NotFound();
-        if (key.PendingFingerprint is null) return BadRequest(new { message = "Aucune clé changée à accepter pour cet hôte." });
+        if (key.PendingFingerprint is null) return BadRequest(new { message = "No changed key to accept for this host." });
         (key.Algorithm, key.Fingerprint) = (key.PendingAlgorithm ?? key.Algorithm, key.PendingFingerprint);
         (key.PendingAlgorithm, key.PendingFingerprint, key.PendingSeenAt) = (null, null, null);
         (key.AcceptedAt, key.AcceptedBy) = (DateTime.UtcNow, User.Identity?.Name);

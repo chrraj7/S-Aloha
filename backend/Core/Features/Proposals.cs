@@ -101,36 +101,36 @@ public static class ProposalFields
     private static int? Id(string v) => int.TryParse(v, out var id) ? id : null;
 
     private static Func<AppDbContext, object, string, Task<string?>> OneOf(string label, string[] values) =>
-        (_, _, v) => Task.FromResult(values.Contains(v) ? null : $"{label} inconnu(e) : « {v} ». Valeurs : {string.Join(", ", values)}.");
+        (_, _, v) => Task.FromResult(values.Contains(v) ? null : $"Unknown {label}: “{v}”. Values: {string.Join(", ", values)}.");
 
     private static Func<AppDbContext, object, string, Task<string?>> Text(string label, int max) =>
-        (_, _, v) => Task.FromResult(string.IsNullOrWhiteSpace(v) ? $"{label} vide." : v.Length > max ? $"{label} : {max} caractères au plus." : null);
+        (_, _, v) => Task.FromResult(string.IsNullOrWhiteSpace(v) ? $"Empty {label}." : v.Length > max ? $"{label}: {max} characters at most." : null);
 
     public static readonly Field[] All =
     [
         // Tri assisté des tickets (TRI-03, TRI-04).
         new("incident", "impact", FeatureCatalog.AssistedTriage, e => ((Incident)e).Impact, OneOf("Impact", Priority.Impacts)),
         new("incident", "category", FeatureCatalog.AssistedTriage, e => ((Incident)e).Category,
-            async (db, _, v) => (await Category.CheckAsync(db, "incident", v, null)).Error ?? (string.IsNullOrWhiteSpace(v) ? "Catégorie vide." : null)),
+            async (db, _, v) => (await Category.CheckAsync(db, "incident", v, null)).Error ?? (string.IsNullOrWhiteSpace(v) ? "Empty category." : null)),
         new("incident", "serviceId", FeatureCatalog.AssistedTriage, e => ((Incident)e).ServiceId?.ToString(),
             async (db, _, v) => int.TryParse(v, out var id) && await db.Services.AnyAsync(s => s.Id == id && s.Status == "In service")
-                ? null : $"Service inconnu ou hors service : « {v} »."),
+                ? null : $"Unknown or retired service: “{v}”."),
         new("incident", "owner", FeatureCatalog.AssistedTriage, e => ((Incident)e) is { OwnerType: "Group" } i ? i.OwnerId : null,
-            Text("Groupe responsable", 200)),
+            Text("Assignment group", 200)),
         // CMDB assistée (CMA-02).
-        new("ci", "title", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).Title, Text("Nom", 200)),
-        new("ci", "ciType", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).CiType, OneOf("Type de CI", ConfigurationItem.Types)),
-        new("ci", "criticality", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).Criticality, OneOf("Criticité", ConfigurationItem.Criticalities)),
-        new("ci", "operatingSystem", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).OperatingSystem, Text("Système", 150)),
-        new("ci", "vendor", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).Vendor, Text("Constructeur", 100)),
-        new("ci", "model", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).Model, Text("Modèle", 100)),
+        new("ci", "title", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).Title, Text("Name", 200)),
+        new("ci", "ciType", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).CiType, OneOf("CI type", ConfigurationItem.Types)),
+        new("ci", "criticality", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).Criticality, OneOf("Criticality", ConfigurationItem.Criticalities)),
+        new("ci", "operatingSystem", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).OperatingSystem, Text("Operating system", 150)),
+        new("ci", "vendor", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).Vendor, Text("Vendor", 100)),
+        new("ci", "model", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).Model, Text("Model", 100)),
         // CMA-05 : fusionner le CI visé dans l'autre (son identifiant), que la proposition suggère de conserver.
         new("ci", Merge, FeatureCatalog.AssistedCmdb, _ => null, CiMerge.ValidateAsync, Id, target => target.ToString()),
         // CMA-02 : relier le CI visé à un autre, « <identifiant>|<type de relation> » ; le sens compte.
         new("ci", Relation, FeatureCatalog.AssistedCmdb, _ => null, CiRelate.ValidateAsync, v => CiRelate.Parse(v)?.Target),
         // CMA-08 : aide au sas, un CI candidat pour l'actif, ou un type pour la création ; décidée au rapprochement (CFG-40).
         new("asset", "matchedCiId", FeatureCatalog.AssistedCmdb, e => ((DiscoveredAsset)e).MatchedCiId?.ToString(), AssistedStaging.ValidateCandidateAsync),
-        new("asset", "ciType", FeatureCatalog.AssistedCmdb, e => ((DiscoveredAsset)e).DetectedType, OneOf("Type de CI", ConfigurationItem.Types)),
+        new("asset", "ciType", FeatureCatalog.AssistedCmdb, e => ((DiscoveredAsset)e).DetectedType, OneOf("CI type", ConfigurationItem.Types)),
         // Rédaction assistée (RED-01, RED-06) : un brouillon d'article sur un incident résolu, accepté par sa création ;
         // la revue d'un incident majeur dans la description du problème, qu'elle remplit ou complète (RED-09).
         new("incident", "article", FeatureCatalog.AssistedDrafting, _ => null, ArticleDraft.ValidateAsync,
@@ -212,7 +212,7 @@ public static class ProposalDecisions
             var p = new Proposal
             {
                 Feature = field.Feature, TargetType = targetType, TargetId = e.Id, PerimeterId = e.PerimeterId, Field = field.Name,
-                Before = null, After = value!, Reasons = "Appliquée à la saisie", CitedJson = "[]", CreatedAt = now,
+                Before = null, After = value!, Reasons = "Applied while typing", CitedJson = "[]", CreatedAt = now,
                 Status = Proposal.Accepted, FinalValue = value, DecidedAt = now, DecidedBy = by,
             };
             db.Proposals.Add(p);
@@ -278,7 +278,7 @@ public class ProposalsRetention(IServiceScopeFactory scopes, ILogger<ProposalsRe
         var stale = await db.Proposals.Where(p => p.Status == Proposal.Open && p.CreatedAt < now - OpenFor).ToListAsync();
         foreach (var p in stale)
         {
-            (p.Status, p.DecidedAt, p.DecidedBy) = (Proposal.Expired, now, "Système");
+            (p.Status, p.DecidedAt, p.DecidedBy) = (Proposal.Expired, now, "Operating system");
             await ProposalDecisions.CountAsync(db, p, Proposal.Expired);
             await db.SaveChangesAsync();
         }
@@ -297,11 +297,11 @@ public class ProposalsRetention(IServiceScopeFactory scopes, ILogger<ProposalsRe
             {
                 await using var scope = scopes.CreateAsyncScope();
                 var (expired, purged) = await RunAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), DateTime.UtcNow);
-                if (expired + purged > 0) logger.LogInformation("Propositions : {Expired} expirées, {Purged} purgées.", expired, purged);
+                if (expired + purged > 0) logger.LogInformation("Proposals: {Expired} expired, {Purged} purged.", expired, purged);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError(ex, "Propositions : passe de conservation en échec.");
+                logger.LogError(ex, "Proposals: retention pass failed.");
             }
             await Task.Delay(TimeSpan.FromDays(1), ct);
         }

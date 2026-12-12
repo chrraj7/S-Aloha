@@ -26,12 +26,12 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
     /// <summary>Types désignés par une référence XXX-AAAA-NNNN (<c>ItemLinks.Kinds</c> de l'API) et leur registre public.</summary>
     private static readonly Kind[] Kinds =
     [
-        new("INC", "incident", "incidents", "un incident"), new("REQ", "request", "requests", "une demande"),
-        new("PRB", "problem", "problems", "un problème"), new("CHG", "change", "changes", "un changement"),
-        new("CI", "ci", "configuration-items", "un CI"), new("SVC", "service", "services", "un service"),
-        new("SLA", "agreement", "agreements", "un accord de niveau de service"), new("KB", "article", "knowledge", "un article"),
-        new("AMI", "improvement", "improvements", "une amélioration"), new("EVA", "assessment", "assessments", "une évaluation"),
-        new("PRJ", "project", "projects", "un projet"), new("DRG", "notification", "regulatory-notifications", "une notification réglementaire"),
+        new("INC", "incident", "incidents", "an incident"), new("REQ", "request", "requests", "a request"),
+        new("PRB", "problem", "problems", "a problem"), new("CHG", "change", "changes", "a change"),
+        new("CI", "ci", "configuration-items", "a CI"), new("SVC", "service", "services", "a service"),
+        new("SLA", "agreement", "agreements", "a service level agreement"), new("KB", "article", "knowledge", "an article"),
+        new("AMI", "improvement", "improvements", "an improvement"), new("EVA", "assessment", "assessments", "an assessment"),
+        new("PRJ", "project", "projects", "a project"), new("DRG", "notification", "regulatory-notifications", "a regulatory notification"),
     ];
 
     /// <summary>Sections personnelles de la console (« Mon travail ») ; le bloc de pilotage n'en fait pas partie.</summary>
@@ -48,31 +48,31 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
 
     private sealed record Answer(string Outcome, int Count, CallToolResult Result);
 
-    [McpServerTool(Name = "search", Title = "Rechercher dans S-Aloha", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Recherche libre dans S-Aloha : articles publiés de la base de connaissance, problèmes et erreurs connues, incidents "
-        + "résolus. Rend pour chaque résultat sa référence, son type, son statut et un extrait.")]
+    [McpServerTool(Name = "search", Title = "Search S-Aloha", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Free search in S-Aloha: published articles of the knowledge base, problems and known errors, resolved "
+        + "incidents. Returns for each result its reference, its type, its status and an excerpt.")]
     public Task<CallToolResult> Search(
-        [Description("Texte recherché, en langage courant (symptôme, message d'erreur, nom d'application…)")] string query,
-        [Description("Types à chercher, séparés par des virgules, parmi article, problem, incident ; tous par défaut")] string? types = null,
-        [Description("Nombre de résultats, 10 par défaut")] int limit = 10,
+        [Description("Text searched for, in plain language (symptom, error message, application name…)")] string query,
+        [Description("Types to search, separated by commas, among article, problem, incident; all by default")] string? types = null,
+        [Description("Number of results, 10 by default")] int limit = 10,
         CancellationToken ct = default) => RunAsync("search", async shaper =>
         {
             var text = (query ?? "").Trim();
-            if (text.Length == 0) return Fail("invalide", "Texte de recherche requis.");
+            if (text.Length == 0) return Fail("invalid", "Search text required.");
             if (text.Length > Limits.MaxTextLength) text = text[..Limits.MaxTextLength];
             var path = $"api/search?q={Uri.EscapeDataString(text)}&limit={Clamp(limit, 10)}"
                        + (string.IsNullOrWhiteSpace(types) ? "" : $"&types={Uri.EscapeDataString(types.Trim())}");
             var found = await api.GetAsync(path, ct);
-            if (!found.Ok) return FromStatus(found, "la recherche");
+            if (!found.Ok) return FromStatus(found, "the search");
             var results = shaper.Shape(found.Body) as JsonArray ?? [];
             return Done(new JsonObject { ["results"] = results }, shaper, results.Count);
         }, ct);
 
-    [McpServerTool(Name = "get_record", Title = "Lire une fiche", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Une fiche de S-Aloha par sa référence (INC-2026-0012, REQ-…, PRB-…, CHG-…, CI-…, SVC-…, SLA-…, KB-…, AMI-…, EVA-…, "
-        + "PRJ-…, DRG-…) : la vue que l'interface en montre à l'utilisateur, avec ses liens et ses commentaires.")]
+    [McpServerTool(Name = "get_record", Title = "Read a record", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("An S-Aloha record by its reference (INC-2026-0012, REQ-…, PRB-…, CHG-…, CI-…, SVC-…, SLA-…, KB-…, AMI-…, EVA-…, "
+        + "PRJ-…, DRG-…): the view the interface shows the user, with its links and its comments.")]
     public Task<CallToolResult> GetRecord(
-        [Description("Référence de la fiche, par exemple INC-2026-0012")] string reference,
+        [Description("Reference of the record, for example INC-2026-0012")] string reference,
         CancellationToken ct = default) => RunAsync("get_record", async shaper =>
         {
             var (kind, item, failure) = await ResolveAsync(reference, null, ct);
@@ -91,12 +91,12 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
             }, shaper, 1);
         }, ct);
 
-    [McpServerTool(Name = "similar_cases", Title = "Cas similaires", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Cas similaires à un incident, un problème ou un article : incidents résolus, problèmes et articles publiés les plus "
-        + "proches de son titre et de sa description.")]
+    [McpServerTool(Name = "similar_cases", Title = "Similar cases", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Cases similar to an incident, a problem or an article: resolved incidents, problems and published articles closest "
+        + "to its title and its description.")]
     public Task<CallToolResult> SimilarCases(
-        [Description("Référence de l'incident, du problème ou de l'article, par exemple INC-2026-0012")] string reference,
-        [Description("Nombre de résultats, 5 par défaut")] int limit = 5,
+        [Description("Reference of the incident, problem or article, for example INC-2026-0012")] string reference,
+        [Description("Number of results, 5 by default")] int limit = 5,
         CancellationToken ct = default) => RunAsync("similar_cases", async shaper =>
         {
             var (kind, item, failure) = await ResolveAsync(reference, ["incident", "problem", "article"], ct);
@@ -107,13 +107,13 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
             return Done(new JsonObject { ["reference"] = Reference(item!), ["results"] = results }, shaper, results.Count);
         }, ct);
 
-    [McpServerTool(Name = "my_work", Title = "Mon travail", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("« Mon travail » de la console de S-Aloha pour l'utilisateur : ce qui lui est confié ou à l'un de ses groupes "
-        + "(incidents, demandes, problèmes, changements, actions, projets), les échéances menacées et les relances.")]
+    [McpServerTool(Name = "my_work", Title = "My work", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("“My work” from the S-Aloha console for the user: what is assigned to them or to one of their groups "
+        + "(incidents, requests, problems, changes, actions, projects), the threatened deadlines and the reminders.")]
     public Task<CallToolResult> MyWorkTool(CancellationToken ct = default) => RunAsync("my_work", async shaper =>
     {
         var console = await api.GetAsync("api/console", ct);
-        if (!console.Ok) return FromStatus(console, "la console");
+        if (!console.Ok) return FromStatus(console, "the console");
         var work = new JsonObject();
         var count = 0;
         foreach (var section in MyWork)
@@ -126,11 +126,11 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
         return Done(work, shaper, count);
     }, ct);
 
-    [McpServerTool(Name = "ci_impact", Title = "Impact d'un CI", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Impact d'un élément de configuration (CI) : ce qui en dépend par les relations (en aval) et ce dont il dépend "
-        + "(en amont), les services touchés, les incidents et les changements ouverts qui lui sont reliés.")]
+    [McpServerTool(Name = "ci_impact", Title = "Impact of a CI", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Impact of a configuration item (CI): what depends on it through relationships (downstream) and what it depends on "
+        + "(upstream), the services affected, the open incidents and changes linked to it.")]
     public Task<CallToolResult> CiImpact(
-        [Description("Référence du CI, par exemple CI-2026-0042")] string reference,
+        [Description("Reference of the CI, for example CI-2026-0042")] string reference,
         CancellationToken ct = default) => RunAsync("ci_impact", async shaper =>
         {
             var (_, item, failure) = await ResolveAsync(reference, ["ci"], ct);
@@ -151,12 +151,12 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
             return Done(shaped, shaper, count);
         }, ct);
 
-    [McpServerTool(Name = "service_map", Title = "Carte d'un service ou d'un CI", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Carte de la CMDB (cartographie, F19) : pour un service, tout ce dont il dépend, en trois tiers (Tier 2 Métier, "
-        + "Tier 1 Applications et données, Tier 0 Infrastructure et composants techniques), ses écarts de continuité (RTO, RPO) et "
-        + "son ordre de reconstruction en vagues, avec la durée estimée ; pour un CI, ce qui l'entoure, en amont et en aval.")]
+    [McpServerTool(Name = "service_map", Title = "Map of a service or a CI", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Map of the CMDB (service mapping, F19): for a service, everything it depends on, in three tiers (Tier 2 Business, "
+        + "Tier 1 Applications and data, Tier 0 Infrastructure and technical components), its continuity gaps (RTO, RPO) and "
+        + "its rebuild order in waves, with the estimated duration; for a CI, what surrounds it, upstream and downstream.")]
     public Task<CallToolResult> ServiceMap(
-        [Description("Référence d'un service (SVC-2026-0002) ou d'un CI (CI-2026-0042)")] string reference,
+        [Description("Reference of a service (SVC-2026-0002) or a CI (CI-2026-0042)")] string reference,
         CancellationToken ct = default) => RunAsync("service_map", async shaper =>
         {
             var (kind, item, failure) = await ResolveAsync(reference, ["service", "ci"], ct);
@@ -190,11 +190,11 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
             return Done(shaped, shaper, (shaped["nodes"] as JsonArray)?.Count ?? 0);
         }, ct);
 
-    [McpServerTool(Name = "triage_suggestions", Title = "Propositions du tri assisté", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Propositions du tri assisté des tickets sur un incident (catégorie, service, groupe, impact, avec leurs motifs) et "
-        + "la panne probable qu'il partage avec d'autres incidents ouverts. Rien si le tri assisté n'est pas activé.")]
+    [McpServerTool(Name = "triage_suggestions", Title = "Assisted triage proposals", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Proposals of assisted ticket triage on an incident (category, service, group, impact, with their reasons) and "
+        + "the probable outage it shares with other open incidents. Nothing if assisted triage is not switched on.")]
     public Task<CallToolResult> TriageSuggestions(
-        [Description("Référence de l'incident, par exemple INC-2026-0012")] string reference,
+        [Description("Reference of the incident, for example INC-2026-0012")] string reference,
         CancellationToken ct = default) => RunAsync("triage_suggestions", async shaper =>
         {
             var (_, item, failure) = await ResolveAsync(reference, ["incident"], ct);
@@ -206,7 +206,7 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
                 return Done(new JsonObject
                 {
                     ["reference"] = Reference(item!), ["enabled"] = false,
-                    ["message"] = "Le tri assisté des tickets n'est pas activé dans S-Aloha.",
+                    ["message"] = "Assisted ticket triage is not switched on in S-Aloha.",
                 }, shaper, 0);
             if (!triage.Ok) return FromStatus(triage, Reference(item!));
             var proposals = await api.GetAsync($"api/incidents/{id}/proposals", ct);
@@ -231,15 +231,15 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
         var match = ReferencePattern().Match(wanted);
         var kind = match.Success ? Kinds.FirstOrDefault(k => k.Code == match.Groups[1].Value) : null;
         if (kind is null)
-            return (null, null, Fail("invalide", $"Référence non reconnue : « {Clip(reference)} ». Forme attendue : INC-2026-0012, CHG-2026-0003, CI-2026-0042…"));
+            return (null, null, Fail("invalid", $"Reference not recognised: “{Clip(reference)}”. Expected form: INC-2026-0012, CHG-2026-0003, CI-2026-0042…"));
         if (only is not null && !only.Contains(kind.Type))
-            return (null, null, Fail("invalide", $"{wanted} est {kind.Label} : cet outil attend "
-                + string.Join(" ou ", Kinds.Where(k => only.Contains(k.Type)).Select(k => k.Label)) + "."));
+            return (null, null, Fail("invalid", $"{wanted} is {kind.Label}: this tool expects "
+                + string.Join(" or ", Kinds.Where(k => only.Contains(k.Type)).Select(k => k.Label)) + "."));
         var list = await api.GetAsync($"api/{kind.Path}?q={Uri.EscapeDataString(wanted)}", ct);
         if (!list.Ok) return (null, null, FromStatus(list, wanted));
         var item = (list.Body as JsonArray ?? []).OfType<JsonObject>()
             .FirstOrDefault(o => string.Equals(Text(o["reference"]), wanted, StringComparison.OrdinalIgnoreCase));
-        return item is null ? (null, null, Fail("introuvable", $"Introuvable : {wanted}.")) : (kind, item, null);
+        return item is null ? (null, null, Fail("not found", $"Not found: {wanted}.")) : (kind, item, null);
     }
 
     /// <summary>MCP-09 : exécute un outil, puis écrit au journal compte, jeton, outil, résultats, durée et issue ; jamais le contenu.</summary>
@@ -250,11 +250,11 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
         try { answer = await body(new Shaper(Limits)); }
         catch (Exception ex) when (ex is HttpRequestException or JsonException || ex is TaskCanceledException && !ct.IsCancellationRequested)
         {
-            logger.LogWarning("Outil MCP {Tool} : API injoignable ou réponse illisible ({Error})", tool, ex.GetType().Name);
-            answer = Fail("indisponible", "S-Aloha ne répond pas : réessayer dans quelques minutes.");
+            logger.LogWarning("MCP tool {Tool}: API unreachable or unreadable response ({Error})", tool, ex.GetType().Name);
+            answer = Fail("unavailable", "S-Aloha does not respond: try again in a few minutes.");
         }
         var caller = McpHost.CallerOf(context.HttpContext);
-        logger.LogInformation("Outil MCP {Tool} pour {Username}, jeton {TokenId} : {Outcome}, {Results} résultat(s), {DurationMs} ms",
+        logger.LogInformation("MCP tool {Tool} for {Username}, token {TokenId}: {Outcome}, {Results} result(s), {DurationMs} ms",
             tool, caller?.Username, caller?.TokenId, answer.Outcome, answer.Count, watch.ElapsedMilliseconds);
         return answer.Result;
     }
@@ -271,11 +271,11 @@ public sealed partial class ReadTools(PublicApi api, IOptions<McpLimits> options
     /// <summary>MCP-06 : hors de portée (404, 403) se dit « introuvable », jamais « interdit ».</summary>
     private static Answer FromStatus(ApiAnswer answer, string what) => answer.Status switch
     {
-        HttpStatusCode.NotFound or HttpStatusCode.Forbidden => Fail("introuvable", $"Introuvable : {what}."),
+        HttpStatusCode.NotFound or HttpStatusCode.Forbidden => Fail("not found", $"Not found: {what}."),
         HttpStatusCode.Unauthorized => Fail("refuse",
-            "Jeton refusé par S-Aloha (expiré, révoqué, ou compte retiré) : en créer un dans Préférences › Jetons d'accès."),
-        HttpStatusCode.ServiceUnavailable => Fail("indisponible", "S-Aloha est momentanément indisponible : réessayer dans quelques minutes."),
-        _ => Fail("error", $"S-Aloha a répondu {(int)answer.Status} pour {what}."),
+            "Token refused by S-Aloha (expired, revoked, or account removed): create one in Preferences › Access tokens."),
+        HttpStatusCode.ServiceUnavailable => Fail("unavailable", "S-Aloha is temporarily unavailable: try again in a few minutes."),
+        _ => Fail("error", $"S-Aloha answered {(int)answer.Status} for {what}."),
     };
 
     private int Clamp(int limit, int fallback) => limit <= 0 ? Math.Min(fallback, Limits.MaxResults) : Math.Min(limit, Limits.MaxResults);

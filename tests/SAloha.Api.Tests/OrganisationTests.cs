@@ -214,8 +214,8 @@ public class OrganisationTests(ApiFixture api) : IAsyncLifetime
         // ORG-01 : « remplacé », « retiré », jamais le contenu.
         await using var db = api.Database();
         var audit = await db.AuditEntries.Where(a => a.Reference == "Organisation" && (a.Field == "logoLight" || a.Field == "logoDark")).ToListAsync();
-        Assert.Contains(audit, a => a.Field == "logoLight" && a.NewValue == "remplacé");
-        Assert.Contains(audit, a => a.Field == "logoDark" && a.NewValue == "retiré");
+        Assert.Contains(audit, a => a.Field == "logoLight" && a.NewValue == "replaced");
+        Assert.Contains(audit, a => a.Field == "logoDark" && a.NewValue == "removed");
         Assert.All(audit, a => Assert.True((a.NewValue ?? "").Length < 20));
     }
 
@@ -244,7 +244,7 @@ public class OrganisationTests(ApiFixture api) : IAsyncLifetime
 
         // Page Santé : le fuseau est trouvé, l'heure de l'organisation est donnée.
         var health = await Json(await admin.GetAsync("/api/admin/health"));
-        var component = health.GetProperty("components").EnumerateArray().Single(c => c.GetProperty("name").GetString() == "Heure de l'organisation");
+        var component = health.GetProperty("components").EnumerateArray().Single(c => c.GetProperty("name").GetString() == "Organisation time");
         Assert.Equal("OK", component.GetProperty("state").GetString());
         Assert.Contains("Indian/Antananarivo", component.GetProperty("message").GetString());
     }
@@ -318,7 +318,7 @@ public class OrganisationTests(ApiFixture api) : IAsyncLifetime
         var res = await admin.GetAsync("/api/admin/audit/export?type=setting");
         Assert.True(res.IsSuccessStatusCode);
         var lines = (await res.Content.ReadAsStringAsync()).TrimStart('\uFEFF').Split("\r\n");
-        Assert.StartsWith("Date (Pacific/Noumea);Auteur;", lines[0]);
+        Assert.StartsWith("Date (Pacific/Noumea);Author;", lines[0]);
         Assert.Contains(lines, l => l.StartsWith(local.ToString("dd/MM/yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture))
                                     && l.Contains(";timeZone;") && l.Contains(";Pacific/Noumea;"));
     }

@@ -104,7 +104,7 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
                     drafts.Add(new Draft("ci", null, r.SourceId, null, relAction, r.Type, null, null, null, ("ci", r.TargetId)));
                     break;
                 case CorrectiveAction a:
-                    drafts.AddRange(Child(entry, "problem", a.ProblemId, $"action « {Cut(a.Title, 60)} »"));
+                    drafts.AddRange(Child(entry, "problem", a.ProblemId, $"action “{Cut(a.Title, 60)}”"));
                     break;
                 case RcaAnalysis an:
                     drafts.AddRange(Child(entry, "problem", an.ProblemId, $"analyse {an.Method}"));
@@ -114,7 +114,7 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
                     break;
                 case PerimeterAssignment pa:
                     drafts.AddRange(Child(entry, "perimeter", pa.PerimeterId,
-                        Cut($"affectation {pa.Role} de {pa.PrincipalDisplayName} ({(pa.PrincipalType == "Group" ? "groupe" : "utilisateur")})", 100)));
+                        Cut($"assignment {pa.Role} of {pa.PrincipalDisplayName} ({(pa.PrincipalType == "Group" ? "group" : "user")})", 100)));
                     break;
                 default:
                     var type = TypeOf(entry.Entity);
@@ -146,7 +146,7 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
             var after = Describe(mine.Where(e => e.State != EntityState.Deleted).Select(e => e.Entity));
             if (before == after) continue;
             yield return new Draft("problem", null, action.Entity.ProblemId, null, AuditEntry.Modification,
-                Cut($"action « {Cut(action.Entity.Title, 60)} » · RACI", 100), before, after, null);
+                Cut($"action “{Cut(action.Entity.Title, 60)}” · RACI", 100), before, after, null);
         }
     }
 
@@ -161,7 +161,7 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
             .OrderBy(r => "RACI".IndexOf(r.Role, StringComparison.Ordinal)).ThenBy(r => r.AssigneeDisplayName, StringComparer.Ordinal)
             .ThenBy(r => r.AssigneeId, StringComparer.Ordinal)
             .Select(r => $"{r.Role} {(string.IsNullOrEmpty(r.AssigneeDisplayName) ? r.AssigneeId : r.AssigneeDisplayName)}"
-                         + (r.AssigneeType == "Group" ? " (groupe)" : "")));
+                         + (r.AssigneeType == "Group" ? " (group)" : "")));
         return text.Length == 0 ? null : Cut(text, MaxValue);
     }
 
@@ -202,14 +202,14 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
         }
         if (entry.State == EntityState.Deleted)
         {
-            yield return new Draft("perimeter", null, p.Id, p.Name, AuditEntry.Deletion, "définitive", null, null, null);
+            yield return new Draft("perimeter", null, p.Id, p.Name, AuditEntry.Deletion, "permanent", null, null, null);
             yield break;
         }
         var deleted = entry.Property(nameof(Perimeter.DeletedAt));
         if (deleted.IsModified && (deleted.OriginalValue is null) != (deleted.CurrentValue is null))
             yield return deleted.CurrentValue is null
-                ? new Draft("perimeter", null, p.Id, p.Name, AuditEntry.Modification, "restauration", null, null, null)
-                : new Draft("perimeter", null, p.Id, p.Name, AuditEntry.Deletion, "douce", null, null, null);
+                ? new Draft("perimeter", null, p.Id, p.Name, AuditEntry.Modification, "restoration", null, null, null)
+                : new Draft("perimeter", null, p.Id, p.Name, AuditEntry.Deletion, "soft", null, null, null);
         foreach (var (name, old, now) in Changes(entry))
             yield return new Draft("perimeter", null, p.Id, p.Name, AuditEntry.Modification, name, old, now, null);
     }
@@ -249,7 +249,7 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
     {
         null => null,
         DateTime d => d.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture),
-        bool b => b ? "oui" : "non",
+        bool b => b ? "yes" : "no",
         IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
         _ => string.IsNullOrEmpty(value.ToString()) ? null : Cut(value.ToString()!, MaxValue)
     };
@@ -302,7 +302,7 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // L'enregistrement métier est déjà fait : un échec du journal est signalé, pas propagé.
-            logger.LogError(ex, "Journal d'audit : écriture en échec.");
+            logger.LogError(ex, "Audit log: write failed.");
         }
     }
 }

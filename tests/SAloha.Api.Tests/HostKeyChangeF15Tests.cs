@@ -71,10 +71,10 @@ public class HostKeyChangeF15Tests(ApiFixture api) : IAsyncLifetime
         var urgent = Items((await Json(await api.Client("User", manager).GetAsync($"/api/console?perimeter={perimeter}")))
             .GetProperty("management").GetProperty("hostKeyChanges"));
         var ssh = Assert.Single(urgent, i => i.GetProperty("id").GetInt32() == changed);
-        Assert.Equal(("host-key", "Clé d'hôte SSH changée"), (ssh.GetProperty("type").GetString(), ssh.GetProperty("title").GetString()));
+        Assert.Equal(("host-key", "SSH host key changed"), (ssh.GetProperty("type").GetString(), ssh.GetProperty("title").GetString()));
         Assert.EndsWith(":22", ssh.GetProperty("reference").GetString());
-        Assert.StartsWith("Connexion refusée depuis 2 h", ssh.GetProperty("status").GetString());
-        Assert.Equal("Certificat d'hyperviseur changé", Assert.Single(urgent, i => i.GetProperty("id").GetInt32() == cert).GetProperty("title").GetString());
+        Assert.StartsWith("Connection refused for 2 h", ssh.GetProperty("status").GetString());
+        Assert.Equal("Hypervisor certificate changed", Assert.Single(urgent, i => i.GetProperty("id").GetInt32() == cert).GetProperty("title").GetString());
         Assert.DoesNotContain(urgent, i => i.GetProperty("id").GetInt32() == calm);
 
         // Le gestionnaire d'un autre périmètre ne la voit pas.
@@ -96,14 +96,14 @@ public class HostKeyChangeF15Tests(ApiFixture api) : IAsyncLifetime
 
         await Run();
         await Run();   // pas de doublon
-        Assert.Equal([$"Connexion refusée, nouvelle empreinte SHA256:premiere-{tag} à vérifier"], await Events());
+        Assert.Equal([$"Connection refused, new fingerprint SHA256:premiere-{tag} to check"], await Events());
 
         // Une autre empreinte plus tard : un autre événement.
         await using (var db = api.Database())
             await db.SshHostKeys.Where(k => k.Id == id).ExecuteUpdateAsync(u => u.SetProperty(k => k.PendingFingerprint, $"SHA256:seconde-{tag}"));
         await Run();
         Assert.Equal(2, (await Events()).Count);
-        Assert.Contains($"Connexion refusée, nouvelle empreinte SHA256:seconde-{tag} à vérifier", await Events());
+        Assert.Contains($"Connection refused, new fingerprint SHA256:seconde-{tag} to check", await Events());
     }
 
     [Fact]

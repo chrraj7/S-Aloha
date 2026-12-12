@@ -122,7 +122,7 @@ public class ComplianceAssessmentTests(ApiFixture api)
             await Json(await user.PutAsJsonAsync($"/api/assessments/{id}/responses/{rid}", body));
         }
         var unjustified = await manager.PutAsJsonAsync($"/api/assessments/{id}", Update("Validated"));
-        Assert.Contains("non applicable", await unjustified.Content.ReadAsStringAsync());
+        Assert.Contains("not applicable", await unjustified.Content.ReadAsStringAsync());
         await Json(await user.PutAsJsonAsync($"/api/assessments/{id}/responses/{na}", new { score = (int?)null, notApplicable = true, justification = "Pas d'accès distant" }));
 
         // NIS-10/12 : un seul écart de 2 points sur (applicable − 1) notées.

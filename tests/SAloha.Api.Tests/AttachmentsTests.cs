@@ -66,13 +66,13 @@ public class AttachmentsTests(ApiFixture api, FakeS3Server s3) : IClassFixture<F
             Assert.Equal(HttpStatusCode.NoContent, (await agent.DeleteAsync($"/api/attachments/{Id(a)}")).StatusCode);
             Assert.DoesNotContain(s3.Objects.Keys, k => k.Contains($"/incident/{Id(inc)}/"));
             await using (var db = api.Database())
-                Assert.Equal(2, await db.AuditEntries.CountAsync(x => x.EntityType == "incident" && x.EntityId == Id(inc) && x.Field == "pièce jointe"));
+                Assert.Equal(2, await db.AuditEntries.CountAsync(x => x.EntityType == "incident" && x.EntityId == Id(inc) && x.Field == "attachment"));
 
             // Supprimer l'enregistrement emporte ses pièces jointes, en base et dans le stockage.
             await Json(await Upload(agent, Id(inc), "capture.png", [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3]));
             var admin = api.Client("Admin", "admin.soc25");
             var preview = await Json(await admin.GetAsync($"/api/incidents/{Id(inc)}/deletion"));
-            Assert.Contains(preview.GetProperty("impacts").EnumerateArray(), i => i.GetProperty("label").GetString() == "pièces jointes");
+            Assert.Contains(preview.GetProperty("impacts").EnumerateArray(), i => i.GetProperty("label").GetString() == "attachments");
             Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/incidents/{Id(inc)}")).StatusCode);
             await using var check = api.Database();
             Assert.False(await check.Attachments.AnyAsync(x => x.TargetType == "incident" && x.TargetId == Id(inc)));

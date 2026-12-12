@@ -95,8 +95,8 @@ public class ResilienceTests(ApiFixture api)
         var csv = await m.GetAsync(url + "?format=csv");
         Assert.Equal("text/csv", csv.Content.Headers.ContentType!.MediaType);
         var text = Encoding.UTF8.GetString(await csv.Content.ReadAsByteArrayAsync()).TrimStart('﻿');
-        Assert.Contains("Durée estimée (heures);6", text);
-        Assert.Contains($"3;{Ref(app)};portail-{tag};Application;3;6;oui", text);
+        Assert.Contains("Estimated duration (hours);6", text);
+        Assert.Contains($"3;{Ref(app)};portail-{tag};Application;3;6;yes", text);
 
         // Un cycle : signalé, aucun ordre.
         await Relate(m, app, "Hosts", host);
@@ -133,8 +133,8 @@ public class ResilienceTests(ApiFixture api)
         var text = Encoding.UTF8.GetString(await res.Content.ReadAsByteArrayAsync()).TrimStart('\uFEFF');
         var rows = text.Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Select(Cells).ToList();
 
-        Assert.Equal(["Plan de reconstruction", Ref(svc), $"Sinistres {tag}"], rows[0]);
-        var cycle = rows.Single(r => r[0] == "Cycle de dépendances, aucun ordre");
+        Assert.Equal(["Rebuild plan", Ref(svc), $"Sinistres {tag}"], rows[0]);
+        var cycle = rows.Single(r => r[0] == "Dependency cycle, no order");
         Assert.Equal(2, cycle.Count);
         Assert.Contains($"{Ref(engine)} moteur;=1+41;x-{tag}", cycle[1]);
         Assert.DoesNotContain(rows.SelectMany(r => r), c => c.Length > 0 && "=+@".Contains(c[0]));
@@ -322,6 +322,6 @@ public class ResilienceTests(ApiFixture api)
         Assert.Contains(owner.GetProperty("myRestorationTestsDue").EnumerateArray(), i => Ref(i) == Ref(vm));
         var manager = await Json(await m.GetAsync("/api/console"));
         var relances = manager.GetProperty("management").GetProperty("restorationTestsDue").EnumerateArray().ToList();
-        Assert.Contains(relances, i => Ref(i) == Ref(app) && i.GetProperty("status").GetString() == "Jamais testé");
+        Assert.Contains(relances, i => Ref(i) == Ref(app) && i.GetProperty("status").GetString() == "Never tested");
     }
 }

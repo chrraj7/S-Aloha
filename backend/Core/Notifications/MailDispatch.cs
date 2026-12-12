@@ -53,7 +53,7 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 // Le message d'erreur de MailKit ne porte pas le mot de passe ; l'adresse du destinataire n'est pas journalisée.
-                logger.LogWarning("Courriel de notifications non envoyé ({Mode}) : {Error}", p.Mode, ex.Message.Split('\n')[0]);
+                logger.LogWarning("Notification email not sent ({Mode}): {Error}", p.Mode, ex.Message.Split('\n')[0]);
             }
         }
         await db.SaveChangesAsync();
@@ -61,8 +61,8 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
     }
 
     private static string Subject(string prefix, MailPreference p, int count) => p.Mode == MailPreference.Daily
-        ? $"{prefix} : résumé du jour, {count} notification(s)"
-        : $"{prefix} : {count} nouvelle(s) notification(s)";
+        ? $"{prefix}: daily digest, {count} notification(s)"
+        : $"{prefix}: {count} new notification(s)";
 
     private static readonly Dictionary<string, string> Paths = new()
     {
@@ -83,16 +83,16 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
     private static string Body(MailSettings s, MailPreference p, List<Notification> items, Organisation.OrganisationClock clock, string? support)
     {
         var b = new StringBuilder();
-        b.AppendLine($"Bonjour {p.DisplayName},").AppendLine();
-        b.AppendLine(p.Mode == MailPreference.Daily ? "Vos notifications des dernières 24 heures :" : "Vos nouvelles notifications :").AppendLine();
+        b.AppendLine($"Hello {p.DisplayName},").AppendLine();
+        b.AppendLine(p.Mode == MailPreference.Daily ? "Your notifications of the last 24 hours:" : "Your new notifications:").AppendLine();
         foreach (var n in items.Take(MaxItems))
         {
             // ORG-13 : l'heure de l'organisation, son fuseau nommé.
-            b.AppendLine($"- {n.Reference} « {n.Title} » : {n.Event} ({n.ActorDisplayName}, {clock.Local(n.CreatedAt):dd/MM/yyyy HH:mm} {clock.ZoneId})");
+            b.AppendLine($"- {n.Reference} “{n.Title}”: {n.Event} ({n.ActorDisplayName}, {clock.Local(n.CreatedAt):dd/MM/yyyy HH:mm} {clock.ZoneId})");
             if (LinkOf(s.PublicUrl, n) is { } link) b.AppendLine($"  {link}");
         }
-        if (items.Count > MaxItems) b.AppendLine($"… et {items.Count - MaxItems} autre(s), dans l'application.");
-        b.AppendLine().AppendLine("Ces courriels se règlent dans S-Aloha, menu « Mes préférences ».");
+        if (items.Count > MaxItems) b.AppendLine($"… and {items.Count - MaxItems} more, in the application.");
+        b.AppendLine().AppendLine("These emails are set in S-Aloha, menu “My preferences”.");
         if (support is not null) b.AppendLine(support);
         return b.ToString();
     }

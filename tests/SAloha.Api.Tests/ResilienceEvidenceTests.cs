@@ -90,13 +90,13 @@ public class ResilienceEvidenceTests(ApiFixture api)
         var date = DateTime.UtcNow.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         var evidence = await Json(await user.PostAsync($"/api/assessments/{id}/responses/{Id(reprise)}/resilience-evidence", null));
         Assert.Equal("resilience", evidence.GetProperty("targetType").GetString());
-        Assert.Equal($"Résilience du {date}", evidence.GetProperty("reference").GetString());
+        Assert.Equal($"Resilience of {date}", evidence.GetProperty("reference").GetString());
         var content = evidence.GetProperty("content").GetString()!;
-        Assert.Contains($"périmètre « Siège {tag} »", content);
+        Assert.Contains($"perimeter “Siège {tag}”", content);
         // 3 h estimées (la VM 1 h, puis le serveur 2 h) : le RTO cible de 4 h est tenu.
-        Assert.Contains("Services en service : 1, dont 1 cartographié(s) (au moins un CI), 1 avec RTO et RPO cibles, 1 dont la durée estimée de reconstruction tient le RTO cible", content);
-        Assert.Contains("Composants critiques : 2, dont 0 à fiche de reconstruction complète", content);   // aucune procédure
-        Assert.Contains("Tests de restauration des CI cartographiés (2) : 1 réussi(s) depuis moins de 12 mois, 1 dont le dernier a échoué, 0 jamais testé(s)", content);
+        Assert.Contains("Services in service: 1, of which 1 mapped (at least one CI), 1 with target RTO and RPO, 1 whose estimated rebuild duration meets the target RTO", content);
+        Assert.Contains("Critical components: 2, of which 0 with a complete rebuild sheet", content);   // aucune procédure
+        Assert.Contains("Restoration tests of mapped CIs (2): 1 successful within the last 12 months, 1 whose last one failed, 0 never tested", content);
 
         // Une seule par réponse, à côté de celle de la découverte ; l'export la cite par son titre daté.
         await Json(await user.PostAsync($"/api/assessments/{id}/responses/{Id(cartographie)}/discovery-evidence", null));

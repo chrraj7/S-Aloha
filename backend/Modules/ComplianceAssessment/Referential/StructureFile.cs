@@ -63,32 +63,32 @@ public static class StructureFile
     /// <summary>Lignes du fichier, avec leur numéro (en-tête : ligne 1).</summary>
     public static List<(int Line, List<string> Cells)> Read(string? fileName, byte[] content)
     {
-        if (content.Length == 0) throw new StructureFileException("Le fichier est vide.");
-        if (content.Length > MaxBytes) throw new StructureFileException("Le fichier dépasse 5 Mio.");
+        if (content.Length == 0) throw new StructureFileException("The file is empty.");
+        if (content.Length > MaxBytes) throw new StructureFileException("The file exceeds 5 MiB.");
         var ext = Path.GetExtension(fileName ?? "").ToLowerInvariant();
         if (ext == ".xls")
-            throw new StructureFileException("Format .xls non lu : enregistrer le classeur en .xlsx, ou en CSV UTF-8.");
+            throw new StructureFileException(".xls format not read: save the workbook as .xlsx, or as UTF-8 CSV.");
         // Signature d'une archive zip (PK\x03\x04) : un classeur, quel que soit son nom.
         var zip = content.Length > 4 && content[0] == 'P' && content[1] == 'K' && content[2] == 3 && content[3] == 4;
         if (ext == ".xlsx" || zip) return Xlsx.FirstSheet(content);
         string text;
         try { text = new UTF8Encoding(false, true).GetString(content); }
-        catch (DecoderFallbackException) { throw new StructureFileException("Le fichier CSV doit être encodé en UTF-8."); }
+        catch (DecoderFallbackException) { throw new StructureFileException("The CSV file must be UTF-8 encoded."); }
         return Csv.ParseRows(text);
     }
 
     public static ParsedStructure Parse(List<(int Line, List<string> Cells)> rows)
     {
         rows = rows.Where(r => r.Cells.Any(c => c.Trim().Length > 0)).ToList();
-        if (rows.Count < 2) throw new StructureFileException("Le fichier est vide ou ne contient que l'en-tête.");
+        if (rows.Count < 2) throw new StructureFileException("The file is empty or contains only the header.");
         var header = rows[0].Cells.Select(Norm).ToList();
         var col = Aliases.ToDictionary(a => a.Key, a => header.FindIndex(h => a.Value.Contains(h)));
-        var missing = Required.Where(r => col[r.Key] < 0).Select(r => $"« {r.Label} »").ToList();
+        var missing = Required.Where(r => col[r.Key] < 0).Select(r => $"“{r.Label}”").ToList();
         if (missing.Count > 0)
-            throw new StructureFileException($"Colonne(s) manquante(s) : {string.Join(", ", missing)}. En-tête attendu : "
+            throw new StructureFileException($"Missing column(s): {string.Join(", ", missing)}. En-tête attendu : "
                 + string.Join(" ; ", Header) + " (Mesures ISO, Texte et Niveau facultatifs).");
         if (rows.Count - 1 > MaxRequirements)
-            throw new StructureFileException($"{rows.Count - 1} exigences : {MaxRequirements} au plus.");
+            throw new StructureFileException($"{rows.Count - 1} requirements: {MaxRequirements} at most.");
 
         var errors = new List<StructureError>();
         var objectives = new Dictionary<int, (ParsedObjective Objective, int Line)>();
@@ -103,40 +103,40 @@ public static class StructureFile
             var before = errors.Count;
 
             var code = Cell("code");
-            if (code.Length == 0) Error("code vide");
-            else if (code.Length > 20) Error($"code « {code} » de plus de 20 caractères");
-            else if (codes.TryGetValue(code, out var first)) Error($"code « {code} » en double (déjà ligne {first})");
+            if (code.Length == 0) Error("empty code");
+            else if (code.Length > 20) Error($"code “{code}” longer than 20 characters");
+            else if (codes.TryGetValue(code, out var first)) Error($"duplicate code “{code}” (already line {first})");
             else codes[code] = line;
 
             if (!int.TryParse(Cell("objective"), NumberStyles.None, CultureInfo.InvariantCulture, out var number) || number is < 1 or > 999)
-                Error($"numéro d'objectif « {Cell("objective")} » invalide (entier de 1 à 999)");
+                Error($"objective number “{Cell("objective")}” invalid (integer from 1 to 999)");
             var title = Cell("title");
-            if (title.Length == 0) Error("objectif sans titre");
-            else if (title.Length > 200) Error("titre de l'objectif de plus de 200 caractères");
+            if (title.Length == 0) Error("objective without a title");
+            else if (title.Length > 200) Error("objective title longer than 200 characters");
             var pillar = Pillars.FirstOrDefault(p => Norm(p) == Norm(Cell("pillar")));
-            if (pillar is null) Error($"pilier « {Cell("pillar")} » inconnu ({string.Join(", ", Pillars)})");
+            if (pillar is null) Error($"pillar “{Cell("pillar")}” unknown ({string.Join(", ", Pillars)})");
 
             var theme = Cell("theme");
-            if (theme.Length == 0) Error("thématique vide");
-            else if (theme.Length > 150) Error("thématique de plus de 150 caractères");
+            if (theme.Length == 0) Error("empty theme");
+            else if (theme.Length > 150) Error("theme longer than 150 characters");
             var targets = Cell("targets").Replace(" ", "").ToUpperInvariant();
             if (targets is not ("EI/EE" or "EE")) Error($"cibles « {Cell("targets")} » inconnues (« EI/EE » ou « EE »)");
             var iso = string.Join(' ', Cell("iso").Split((char[])[' ', '\n', '\r', '\t'], StringSplitOptions.RemoveEmptyEntries));
-            if (iso.Length > 300) Error("mesures ISO de plus de 300 caractères");
+            if (iso.Length > 300) Error("ISO controls longer than 300 characters");
 
             int? level = null;
             var rawLevel = Cell("level");
             if (rawLevel.Length > 0)
             {
                 if (int.TryParse(rawLevel, NumberStyles.None, CultureInfo.InvariantCulture, out var l) && l is >= MinLevel and <= MaxLevel) level = l;
-                else Error($"niveau « {rawLevel} » hors bornes ({MinLevel} à {MaxLevel}, ou vide)");
+                else Error($"level “{rawLevel}” out of bounds ({MinLevel} to {MaxLevel}, or empty)");
             }
 
             if (number is >= 1 and <= 999 && title.Length is > 0 and <= 200 && pillar is not null)
             {
                 if (!objectives.TryGetValue(number, out var known)) objectives[number] = (new ParsedObjective(number, title, pillar), line);
                 else if (known.Objective.Title != title || known.Objective.Pillar != pillar)
-                    Error($"objectif {number} décrit autrement qu'à la ligne {known.Line} (titre ou pilier différent)");
+                    Error($"objective {number} described differently from line {known.Line} (different title or pillar)");
             }
             if (errors.Count == before)
                 requirements.Add(new ParsedRequirement(line, code, number, theme, targets == "EI/EE", true, iso,
@@ -144,7 +144,7 @@ public static class StructureFile
         }
 
         if (errors.Count > 0)
-            throw new StructureFileException($"{errors.Select(e => e.Line).Distinct().Count()} ligne(s) refusée(s) : rien n'est enregistré.", errors);
+            throw new StructureFileException($"{errors.Select(e => e.Line).Distinct().Count()} line(s) refused: nothing is saved.", errors);
         return new ParsedStructure(objectives.Values.Select(o => o.Objective).OrderBy(o => o.Number).ToList(), requirements, hasText, hasLevel);
     }
 
@@ -200,16 +200,16 @@ public static class Xlsx
             using var zip = new ZipArchive(new MemoryStream(content), ZipArchiveMode.Read);
             var shared = SharedStrings(zip);
             var sheet = zip.GetEntry(FirstSheetPath(zip) ?? "xl/worksheets/sheet1.xml")
-                ?? throw new StructureFileException("Classeur sans feuille lisible.");
+                ?? throw new StructureFileException("Workbook without a readable sheet.");
             return Rows(Open(sheet), shared);
         }
-        catch (InvalidDataException) { throw new StructureFileException("Classeur XLSX illisible (archive endommagée)."); }
-        catch (XmlException) { throw new StructureFileException("Classeur XLSX illisible (XML invalide)."); }
+        catch (InvalidDataException) { throw new StructureFileException("Unreadable XLSX workbook (damaged archive)."); }
+        catch (XmlException) { throw new StructureFileException("Unreadable XLSX workbook (invalid XML)."); }
     }
 
     private static XmlReader Open(ZipArchiveEntry entry)
     {
-        if (entry.Length > MaxPartBytes) throw new StructureFileException("Classeur XLSX trop volumineux une fois décompressé.");
+        if (entry.Length > MaxPartBytes) throw new StructureFileException("XLSX workbook too large once decompressed.");
         return XmlReader.Create(entry.Open(), Settings);
     }
 
@@ -294,7 +294,7 @@ public static class Xlsx
                 row[index] = value;
             }
             if (rows.Count > StructureFile.MaxRequirements + 1000)
-                throw new StructureFileException($"Plus de {StructureFile.MaxRequirements} exigences.");
+                throw new StructureFileException($"More than {StructureFile.MaxRequirements} requirements.");
             xml.Read();
         }
         return rows;

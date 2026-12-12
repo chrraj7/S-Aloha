@@ -83,7 +83,7 @@ public class AdminDuplicatesTests(ApiFixture api)
         await Json(await admin.PostAsJsonAsync($"/api/problems/{Id(b)}/analyses", new { method = "FIVE_WHYS", dataJson = "{}", conclusion = (string?)null }));
         var refused = await admin.PostAsJsonAsync("/api/admin/duplicates/merge", new { type = "problem", keepId = Id(a), removeId = Id(b) });
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Contains("analyses de cause racine", await refused.Content.ReadAsStringAsync());
+        Assert.Contains("root-cause analyses", await refused.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/api/problems/{Id(b)}")).StatusCode);
 
         Assert.Single(await PairsWith(admin, Id(a)));

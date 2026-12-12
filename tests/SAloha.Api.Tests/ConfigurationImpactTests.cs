@@ -114,7 +114,7 @@ public class ConfigurationImpactTests(ApiFixture api)
         }));
         var events = (await Json(await api.Client("User", "svcowner.cfg22").GetAsync("/api/notifications"))).GetProperty("items")
             .EnumerateArray().Where(n => n.GetProperty("reference").GetString() == Ref(srv)).Select(n => n.GetProperty("event").GetString()).ToList();
-        Assert.Contains($"CI passé hors service : service {Ref(svc)} touché", events);
+        Assert.Contains($"CI moved out of service: service {Ref(svc)} affected", events);
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public class ConfigurationImpactTests(ApiFixture api)
         await Json(await api.Client().PostAsync("/api/notifications/run", null));
         var events = (await Json(await owner.GetAsync("/api/notifications"))).GetProperty("items").EnumerateArray()
             .Where(n => n.GetProperty("reference").GetString() == Ref(srv)).Select(n => n.GetProperty("event").GetString()!).ToList();
-        Assert.Contains(events, e => e.StartsWith("Fiche à vérifier"));
+        Assert.Contains(events, e => e.StartsWith("Record to verify"));
     }
 
     [Fact]

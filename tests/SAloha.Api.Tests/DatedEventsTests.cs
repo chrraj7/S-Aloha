@@ -44,9 +44,9 @@ public class DatedEventsTests(ApiFixture api)
         }
         await Run();
         await Run();   // pas de doublon
-        Assert.Equal(["SLA breached"], (await Events(tech, Ref(late))).Where(e => e != "Confié à vous"));
+        Assert.Equal(["SLA breached"], (await Events(tech, Ref(late))).Where(e => e != "Assigned to you"));
         Assert.Contains("SLA breached", await Events(api.Client("Manager", "autre.chef.dated"), Ref(late)));   // INC-18 : escalade
-        Assert.Equal(["SLA at risk"], (await Events(tech, Ref(risk))).Where(e => e != "Confié à vous"));
+        Assert.Equal(["SLA at risk"], (await Events(tech, Ref(risk))).Where(e => e != "Assigned to you"));
     }
 
     [Fact]
@@ -88,16 +88,16 @@ public class DatedEventsTests(ApiFixture api)
         }
         await Run();
         await Run();
-        Assert.Single(await Events(owner, Ref(change)), e => e.StartsWith("Mise en œuvre le"));
-        Assert.Single(await Events(owner, Ref(article)), e => e.StartsWith("Revue de l'article échue"));
-        Assert.Single(await Events(owner, Ref(p)), e => e.StartsWith("Action en retard : Changer de résolveur"));
+        Assert.Single(await Events(owner, Ref(change)), e => e.StartsWith("Implementation on"));
+        Assert.Single(await Events(owner, Ref(article)), e => e.StartsWith("Article review overdue"));
+        Assert.Single(await Events(owner, Ref(p)), e => e.StartsWith("Overdue action: Changer de résolveur"));
         // Les gestionnaires aussi, même s'ils ne sont pas l'A.
-        Assert.Contains(await Events(api.Client("Manager", "autre.chef.dated2"), Ref(p)), e => e.StartsWith("Action en retard"));
+        Assert.Contains(await Events(api.Client("Manager", "autre.chef.dated2"), Ref(p)), e => e.StartsWith("Overdue action"));
         // A de l'action ET gestionnaire : une seule notification affichée, lue d'un coup.
         var chef = api.Client("Manager", "chef.dated2");
-        Assert.Single(await Events(chef, Ref(p)), e => e.StartsWith("Action en retard"));
+        Assert.Single(await Events(chef, Ref(p)), e => e.StartsWith("Overdue action"));
         var n = (await Json(await chef.GetAsync("/api/notifications"))).GetProperty("items").EnumerateArray()
-            .First(x => x.GetProperty("reference").GetString() == Ref(p) && x.GetProperty("event").GetString()!.StartsWith("Action en retard"));
+            .First(x => x.GetProperty("reference").GetString() == Ref(p) && x.GetProperty("event").GetString()!.StartsWith("Overdue action"));
         await chef.PostAsync($"/api/notifications/{n.GetProperty("id").GetInt64()}/read", null);
         Assert.True((await Json(await chef.GetAsync("/api/notifications"))).GetProperty("items").EnumerateArray()
             .Where(x => x.GetProperty("reference").GetString() == Ref(p)).All(x => x.GetProperty("read").GetBoolean()));
@@ -132,7 +132,7 @@ public class DatedEventsTests(ApiFixture api)
                 await db.SaveChangesAsync();
             }
             await Run();
-            Assert.Contains($"Mise en œuvre le {start.AddHours(11):dd/MM/yyyy}", await Events(api.Client("User", "owner.dated529"), Ref(change)));
+            Assert.Contains($"Implementation on {start.AddHours(11):dd/MM/yyyy}", await Events(api.Client("User", "owner.dated529"), Ref(change)));
         }
         finally { await Json(await admin.PutAsJsonAsync("/api/admin/settings/organisation", new { timeZone = before })); }
     }

@@ -143,7 +143,7 @@ public class RegistreF15Tests(ApiFixture api) : IAsyncLifetime
         Assert.Equal([major], Ids(await Json(await api.Client().GetAsync($"/api/incidents?q={tag}&major=1"))));
 
         // Filtre calculé (état du SLA) : appliqué avant la page, le total compte les seuls incidents retenus.
-        var risk = await api.Client().GetAsync($"/api/incidents?q={tag}&sla=risque&page=1&size=25");
+        var risk = await api.Client().GetAsync($"/api/incidents?q={tag}&sla=at-risk&page=1&size=25");
         Assert.Equal([breached], Ids(await Json(risk)));
         Assert.Equal("1", Assert.Single(risk.Headers.GetValues("X-Total-Count")));
 

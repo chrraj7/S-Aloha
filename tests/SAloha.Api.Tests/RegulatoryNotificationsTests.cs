@@ -54,7 +54,7 @@ public class RegulatoryNotificationsTests(ApiFixture api)
         var id = Id(incident);
         // INC-41 : en attente de qualification, l'incident est dans l'Urgent des gestionnaires.
         var console = await Json(await Manager.GetAsync("/api/console"));
-        Assert.Contains(console.GetProperty("management").GetProperty("regulatory").EnumerateArray(), r => Id(r) == id && Str(r, "status").StartsWith("À qualifier"));
+        Assert.Contains(console.GetProperty("management").GetProperty("regulatory").EnumerateArray(), r => Id(r) == id && Str(r, "status").StartsWith("To qualify"));
 
         Assert.Equal(HttpStatusCode.Forbidden, (await User.PostAsJsonAsync($"/api/incidents/{id}/qualification",
             new { nis2Important = true, personalDataBreach = true })).StatusCode);
@@ -130,7 +130,7 @@ public class RegulatoryNotificationsTests(ApiFixture api)
         d = await Json(await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{did}",
             Update(d, new { status = "Early warning sent", earlyWarningSentAt = sent, authorityCaseRef = "ANSSI-2026-042" })));
         var version = Assert.Single(d.GetProperty("sentVersions").EnumerateArray());
-        Assert.Equal(("Alerte précoce", "Chiffrement des partages"), (Str(version, "step"), Str(version, "summary")));
+        Assert.Equal(("Early warning", "Chiffrement des partages"), (Str(version, "step"), Str(version, "summary")));
         Assert.Equal("Notification", Str(d, "nextStep"));
         // INC-43 : l'incident ne se clôt pas tant que la déclaration est en cours.
         var incident = await Json(await Manager.GetAsync($"/api/incidents/{id}"));
@@ -157,7 +157,7 @@ public class RegulatoryNotificationsTests(ApiFixture api)
         var late = await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(d)}",
             Update(d, new { status = "Notification sent", notificationSentAt = DateTime.UtcNow }));
         Assert.Equal(HttpStatusCode.BadRequest, late.StatusCode);
-        Assert.Contains("retard", await Message(late));
+        Assert.Contains("delay", await Message(late));
         d = await Json(await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(d)}",
             Update(d, new { status = "Notification sent", notificationSentAt = DateTime.UtcNow, lateReason = "Périmètre établi au 3e jour" })));
         Assert.True(d.GetProperty("steps")[0].GetProperty("late").GetBoolean());
@@ -189,12 +189,12 @@ public class RegulatoryNotificationsTests(ApiFixture api)
         await Qualify(Manager, id, nis2: true, gdpr: false, awareAt: DateTime.UtcNow.AddHours(-19));   // alerte due dans 5 h
         var d = (await DeclarationsOf(Manager, id)).Single();
         var regulatory = (await Json(await Manager.GetAsync("/api/console"))).GetProperty("management").GetProperty("regulatory").EnumerateArray();
-        Assert.Contains(regulatory, r => Str(r, "type") == "notification" && Id(r) == Id(d) && Str(r, "status").StartsWith("Alerte précoce : 4 h"));
+        Assert.Contains(regulatory, r => Str(r, "type") == "notification" && Id(r) == Id(d) && Str(r, "status").StartsWith("Early warning: 4 h"));
 
         await Json(await api.Client("Admin", "admin.drg").PostAsync("/api/notifications/run", null));
         await using var db = api.Database();
         var events = await db.Notifications.Where(n => n.TargetType == "notification" && n.TargetId == Id(d)).Select(n => n.Event).ToListAsync();
-        Assert.True(events.Any(e => e.StartsWith("Alerte précoce : échéance dans moins de 6 h")), string.Join(" | ", events));
-        Assert.True(await db.Notifications.AnyAsync(n => n.TargetType == "notification" && n.TargetId == Id(d) && n.Event == "Déclaration réglementaire créée"));
+        Assert.True(events.Any(e => e.StartsWith("Early warning: deadline in less than 6 h")), string.Join(" | ", events));
+        Assert.True(await db.Notifications.AnyAsync(n => n.TargetType == "notification" && n.TargetId == Id(d) && n.Event == "Regulatory notification created"));
     }
 }

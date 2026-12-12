@@ -24,18 +24,18 @@ public class FeatureStatus(AppDbContext db, ContainerProbe probe, IEmbeddingClie
         {
             case FeatureCatalog.Embeddings:
                 if (!embeddings.Enabled)
-                    return new(key, "Service d'embeddings", required, false, "Non configuré : voisins par les mots seuls, pas de corrélation par le sens.");
+                    return new(key, "Embeddings service", required, false, "Not configured: neighbours by keywords only, no correlation by meaning.");
                 var ok = await embeddings.EmbedAsync(["test"], TimeSpan.FromSeconds(5), ct) is not null;
-                return new(key, "Service d'embeddings", required, ok, ok ? $"Modèle {embeddings.Model} joignable."
-                    : $"Modèle {embeddings.Model} injoignable : voisins par les mots seuls, pas de corrélation par le sens.");
+                return new(key, "Embeddings service", required, ok, ok ? $"Model {embeddings.Model} reachable."
+                    : $"Model {embeddings.Model} unreachable: neighbours by keywords only, no correlation by meaning.");
             case FeatureCatalog.LanguageModel:
                 // OPT-20 : réglé et activé par l'Admin ; l'essai (OPT-26) dit s'il répond.
                 var lm = await db.LanguageModelSettings.AsNoTracking().FirstOrDefaultAsync(ct);
                 return lm is { Ready: true }
-                    ? new(key, "Language model", required, true, $"Modèle {lm.Model} réglé ({lm.Location.ToLowerInvariant()}).")
-                    : new(key, "Language model", required, false, lm is null || lm.Url == "" ? "Non réglé." : "Réglé mais désactivé.");
+                    ? new(key, "Language model", required, true, $"Model {lm.Model} set ({lm.Location.ToLowerInvariant()}).")
+                    : new(key, "Language model", required, false, lm is null || lm.Url == "" ? "Not set." : "Set but switched off.");
             default:
-                return new(key, key, required, false, "Dépendance inconnue.");
+                return new(key, key, required, false, "Unknown dependency.");
         }
     }
 
@@ -68,14 +68,14 @@ public class FeatureStatus(AppDbContext db, ContainerProbe probe, IEmbeddingClie
     /// <summary>OPT-03 : motif du refus d'activer, ou null si l'activation est permise.</summary>
     public static string? ActivationRefusal(FeatureDefinition feature, ContainerState container, List<DependencyState> dependencies)
     {
-        var name = $"Conteneur « {feature.Container} »";
+        var name = $"Container “{feature.Container}”";
         if (!container.Configured)
-            return $"{name} non configuré ({(feature.Container == FeatureCatalog.McpContainer ? "Mcp:Url" : "Features:Url")}) : fonctionnalité indisponible.";
-        if (!container.Reachable) return $"{name} injoignable : {container.Message}";
+            return $"{name} not configured ({(feature.Container == FeatureCatalog.McpContainer ? "Mcp:Url" : "Features:Url")}): feature unavailable.";
+        if (!container.Reachable) return $"{name} unreachable: {container.Message}";
         if (!container.TokenAccepted) return $"{name} : {container.Message}";
         if (!container.Features.Contains(feature.Key))
-            return $"{name}{(container.Version is null ? "" : $" (version {container.Version})")} : il ne propose pas « {feature.Name} ».";
+            return $"{name}{(container.Version is null ? "" : $" (version {container.Version})")}: it does not offer “{feature.Name}”.";
         var missing = dependencies.Where(d => d.Required && !d.Ok).ToList();
-        return missing.Count == 0 ? null : $"Dépendance manquante : {string.Join(" ; ", missing.Select(d => $"{d.Name} — {d.Message}"))}";
+        return missing.Count == 0 ? null : $"Missing dependency: {string.Join(" ; ", missing.Select(d => $"{d.Name} — {d.Message}"))}";
     }
 }

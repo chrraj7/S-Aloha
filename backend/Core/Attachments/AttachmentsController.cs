@@ -40,7 +40,7 @@ public class AttachmentsController(AppDbContext db, PerimeterAccess access, Obje
 
     private void Trace(Record r, string type, string action, string text) => db.AuditEntries.Add(new Audit.AuditEntry
     {
-        EntityType = type, EntityId = r.Id, Reference = r.Reference, Action = action, Field = "pièce jointe", NewValue = text,
+        EntityType = type, EntityId = r.Id, Reference = r.Reference, Action = action, Field = "attachment", NewValue = text,
         Author = Me, AuthorDisplayName = MyDisplay, At = DateTime.UtcNow
     });
 
@@ -65,9 +65,9 @@ public class AttachmentsController(AppDbContext db, PerimeterAccess access, Obje
         // Déposer suppose d'être dans le périmètre de l'enregistrement (PER-05, PER-06).
         if (!scope.Sees(record.PerimeterId)) return Forbid();
         var settings = await storage.SettingsAsync();
-        if (!ObjectStorage.Ready(settings)) return BadRequest(new { message = "Pièces jointes non activées : l'administrateur règle le stockage (Administration › Messagerie et stockage)." });
-        if (file is null || file.Length == 0) return BadRequest(new { message = "Choisir un fichier non vide." });
-        if (file.Length > settings!.MaxFileMb * 1024L * 1024) return BadRequest(new { message = $"Fichier trop volumineux : {settings.MaxFileMb} Mo au plus." });
+        if (!ObjectStorage.Ready(settings)) return BadRequest(new { message = "Attachments are not switched on: the administrator sets up storage (Administration › Mail and storage)." });
+        if (file is null || file.Length == 0) return BadRequest(new { message = "Choose a non-empty file." });
+        if (file.Length > settings!.MaxFileMb * 1024L * 1024) return BadRequest(new { message = $"File too large: {settings.MaxFileMb} MB at most." });
 
         var name = AttachmentTypes.SafeName(file.FileName);
         await using var buffer = new MemoryStream();
@@ -79,17 +79,17 @@ public class AttachmentsController(AppDbContext db, PerimeterAccess access, Obje
         var a = new Attachment
         {
             TargetType = type, TargetId = id, FileName = name, ContentType = contentType!, Size = bytes.Length,
-            Sha256 = Convert.ToHexStringLower(SHA256.HashData(bytes)), StorageKey = $"pieces-jointes/{type}/{id}/{Guid.NewGuid():N}",
+            Sha256 = Convert.ToHexStringLower(SHA256.HashData(bytes)), StorageKey = $"attachments/{type}/{id}/{Guid.NewGuid():N}",
             CreatedBy = Me, CreatedByDisplayName = MyDisplay
         };
         try { await storage.PutAsync(settings, a.StorageKey, new MemoryStream(bytes), contentType!); }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError("Pièce jointe non déposée dans le stockage : {Error}", ex.Message.Split('\n')[0]);
-            return StatusCode(503, new { message = "Stockage des pièces jointes injoignable : réessayer plus tard." });
+            logger.LogError("Attachment not stored: {Error}", ex.Message.Split('\n')[0]);
+            return StatusCode(503, new { message = "Attachment storage unreachable: try again later." });
         }
         db.Attachments.Add(a);
-        Trace(record, type, "Pièce jointe ajoutée", $"{name} ({bytes.Length} octets)");
+        Trace(record, type, "Attachment added", $"{name} ({bytes.Length} octets)");
         await db.SaveChangesAsync();
         return Ok(AttachmentView.From(a));
     }
@@ -101,13 +101,13 @@ public class AttachmentsController(AppDbContext db, PerimeterAccess access, Obje
         var a = await db.Attachments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == attachmentId);
         if (a is null || (await ResolveAsync(a.TargetType, a.TargetId)).Record is null) return NotFound();
         var settings = await storage.SettingsAsync();
-        if (!ObjectStorage.Ready(settings)) return StatusCode(503, new { message = "Stockage des pièces jointes non activé." });
+        if (!ObjectStorage.Ready(settings)) return StatusCode(503, new { message = "Attachment storage not switched on." });
         Stream content;
         try { content = await storage.GetAsync(settings!, a.StorageKey); }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError("Pièce jointe illisible dans le stockage : {Error}", ex.Message.Split('\n')[0]);
-            return StatusCode(503, new { message = "Stockage des pièces jointes injoignable : réessayer plus tard." });
+            logger.LogError("Attachment unreadable in storage: {Error}", ex.Message.Split('\n')[0]);
+            return StatusCode(503, new { message = "Attachment storage unreachable: try again later." });
         }
         Response.Headers["X-Content-Type-Options"] = "nosniff";
         Response.Headers["Content-Security-Policy"] = "default-src 'none'; sandbox";
@@ -124,7 +124,7 @@ public class AttachmentsController(AppDbContext db, PerimeterAccess access, Obje
         if (record is null) return NotFound();
         if (!scope.ManagerOn(record.PerimeterId) && !string.Equals(a.CreatedBy, Me, StringComparison.OrdinalIgnoreCase)) return Forbid();
         db.Attachments.Remove(a);
-        Trace(record, a.TargetType, "Pièce jointe retirée", a.FileName);
+        Trace(record, a.TargetType, "Attachment removed", a.FileName);
         await db.SaveChangesAsync();
         await RemoveObjectsAsync(storage, [a.StorageKey], logger);
         return NoContent();
@@ -139,7 +139,7 @@ public class AttachmentsController(AppDbContext db, PerimeterAccess access, Obje
             try { await storage.DeleteAsync(settings!, key); }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogWarning("Objet de pièce jointe non supprimé du stockage : {Error}", ex.Message.Split('\n')[0]);
+                logger.LogWarning("Attachment object not deleted from storage: {Error}", ex.Message.Split('\n')[0]);
             }
     }
 }

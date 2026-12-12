@@ -49,11 +49,11 @@ public class AgentsController(AppDbContext db, PerimeterAccess access) : Control
     public async Task<IActionResult> CreateToken(AgentTokenDto dto)
     {
         var name = (dto.Name ?? "").Trim();
-        if (name.Length is 0 or > 100) return BadRequest(new { message = "Nommer le jeton (100 caractères au plus)." });
+        if (name.Length is 0 or > 100) return BadRequest(new { message = "Name the token (100 characters at most)." });
         var days = dto.ValidityDays ?? 7;
-        if (days is < 1 or > 90) return BadRequest(new { message = "Validité de 1 à 90 jours." });
+        if (days is < 1 or > 90) return BadRequest(new { message = "Validity from 1 to 90 days." });
         var uses = dto.MaxUses ?? 100;
-        if (uses is < 1 or > 10_000) return BadRequest(new { message = "Nombre d'enrôlements permis de 1 à 10 000." });
+        if (uses is < 1 or > 10_000) return BadRequest(new { message = "Number of enrolments allowed from 1 to 10,000." });
         var (perimeter, error, forbidden) = await access.ChooseAsync(dto.PerimeterId);
         if (forbidden) return Forbid();
         if (error is not null) return BadRequest(new { message = error });
@@ -127,7 +127,7 @@ public class AgentsController(AppDbContext db, PerimeterAccess access) : Control
     public async Task<IActionResult> Settings(AgentIntervalDto dto)
     {
         if (dto.IntervalHours is < AgentReports.MinIntervalHours or > AgentReports.MaxIntervalHours)
-            return BadRequest(new { message = $"Intervalle de {AgentReports.MinIntervalHours} à {AgentReports.MaxIntervalHours} heures." });
+            return BadRequest(new { message = $"Interval from {AgentReports.MinIntervalHours} to {AgentReports.MaxIntervalHours} hours." });
         var perimeter = await db.Perimeters.FirstOrDefaultAsync(p => p.Id == dto.PerimeterId && p.DeletedAt == null);
         if (perimeter is null || !(await access.GetAsync()).ManagerOn(perimeter.Id)) return NotFound();
         perimeter.AgentIntervalHours = dto.IntervalHours;
@@ -147,7 +147,7 @@ public class AgentsController(AppDbContext db, PerimeterAccess access) : Control
 [AllowAnonymous]
 public class AgentController(AppDbContext db, MatchingEngine matching) : ControllerBase
 {
-    private string Address => HttpContext.Connection.RemoteIpAddress?.ToString() ?? "inconnue";
+    private string Address => HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
     [HttpPost("enroll")]
     public async Task<IActionResult> Enroll(AgentEnrollDto dto)
@@ -166,12 +166,12 @@ public class AgentController(AppDbContext db, MatchingEngine matching) : Control
             return Unauthorized();
         }
         var hostname = (dto.Hostname ?? "").Trim().TrimEnd('.').ToLowerInvariant();
-        if (hostname.Length is 0 or > 200) return BadRequest(new { message = "Nom d'hôte requis (200 caractères au plus)." });
+        if (hostname.Length is 0 or > 200) return BadRequest(new { message = "Host name required (200 characters at most)." });
 
         // Réenrôlé dans le même périmètre : l'identité précédente est révoquée, son actif gardé.
         var previous = await db.DiscoveryAgents.Where(a => a.PerimeterId == token.PerimeterId && a.Hostname == hostname && a.RevokedAt == null)
             .OrderByDescending(a => a.EnrolledAt).ToListAsync();
-        foreach (var p in previous) (p.RevokedAt, p.RevokedBy) = (now, "Réenrôlement");
+        foreach (var p in previous) (p.RevokedAt, p.RevokedBy) = (now, "Re-enrolment");
 
         var secret = AgentReports.NewSecret(DiscoveryAgent.SecretPrefix);
         var agent = new DiscoveryAgent
@@ -215,9 +215,9 @@ public class AgentController(AppDbContext db, MatchingEngine matching) : Control
         }
         AgentReportDto? report;
         try { report = JsonSerializer.Deserialize<AgentReportDto>(body.ToArray(), JsonSerializerOptions.Web); }
-        catch (JsonException) { return BadRequest(new { message = "Rapport illisible (JSON attendu)." }); }
+        catch (JsonException) { return BadRequest(new { message = "Unreadable report (JSON expected)." }); }
         if (report is null || string.IsNullOrWhiteSpace(report.Hostname))
-            return BadRequest(new { message = "Rapport sans nom d'hôte." });
+            return BadRequest(new { message = "Report without a host name." });
 
         var result = await matching.IngestAsync(agent.PerimeterId, null, [AgentReports.ToObservation(report)], ct);
         agent.AssetId = result.Assets.FirstOrDefault()?.Id ?? agent.AssetId;

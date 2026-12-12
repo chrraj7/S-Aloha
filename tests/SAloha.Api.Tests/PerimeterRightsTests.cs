@@ -226,7 +226,7 @@ public class PerimeterRightsTests(ApiFixture api)
         // Un enfant au Siège : le déplacement du parent vers l'Usine est refusé, rien ne change.
         var refused = await admin.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("Coupure réseau Siège", usine));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Contains("enfant", await refused.Content.ReadAsStringAsync());
+        Assert.Contains("child", await refused.Content.ReadAsStringAsync());
         Assert.Equal(siege, (await Json(await admin.GetAsync($"/api/incidents/{Id(parent)}"))).GetProperty("perimeterId").GetInt32());
         var family = await Json(await admin.GetAsync($"/api/incidents/{Id(parent)}/family"));
         Assert.Equal([Ref(child)], Refs(family.GetProperty("children")));
@@ -270,7 +270,7 @@ public class PerimeterRightsTests(ApiFixture api)
         // L'enfant ouvert retient le parent, lui seul est compté ; rien ne change.
         var refused = await admin.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("Coupure réseau Siège", usine));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Contains("1 incident(s) enfant(s) ouvert(s)", await refused.Content.ReadAsStringAsync());
+        Assert.Contains("1 open child incident(s)", await refused.Content.ReadAsStringAsync());
         Assert.Equal(siege, (await Json(await admin.GetAsync($"/api/incidents/{Id(done)}"))).GetProperty("perimeterId").GetInt32());
 
         // L'enfant ouvert détaché, le parent se déplace et emmène l'enfant terminé, toujours rattaché.
@@ -323,7 +323,7 @@ public class PerimeterRightsTests(ApiFixture api)
         // rien ne bouge, ni le parent ni l'enfant.
         var refused = await admin.PutAsJsonAsync($"/api/incidents/{Id(parent)}", Inc("Coupure réseau Siège", usine));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Contains("rattaché(s) avant la règle PER-07", await refused.Content.ReadAsStringAsync());
+        Assert.Contains("attached before rule PER-07", await refused.Content.ReadAsStringAsync());
         var kept = await Json(await admin.GetAsync($"/api/incidents/{Id(child)}"));
         Assert.Equal((depot, Id(parent)), (kept.GetProperty("perimeterId").GetInt32(), kept.GetProperty("parentId").GetInt32()));
         Assert.Equal(siege, (await Json(await admin.GetAsync($"/api/incidents/{Id(parent)}"))).GetProperty("perimeterId").GetInt32());

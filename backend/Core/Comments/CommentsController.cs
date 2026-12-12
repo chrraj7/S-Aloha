@@ -66,12 +66,12 @@ public class CommentsController(AppDbContext db, PerimeterAccess access) : Contr
         var (record, notes) = await ResolveAsync(dto.Type, dto.Id);
         if (record is null) return NotFound();
         var visibility = string.IsNullOrEmpty(dto.Visibility) ? Comment.Public : dto.Visibility;
-        var error = Allowed.Check("Visibilité", visibility, Comment.Visibilities);
+        var error = Allowed.Check("Visibility", visibility, Comment.Visibilities);
         if (error is not null) return BadRequest(new { message = error });
         if (visibility == Comment.WorkNote && !notes) return Forbid();
         var body = dto.Body?.Trim() ?? "";
-        if (body.Length == 0) return BadRequest(new { message = "Le commentaire est vide." });
-        if (body.Length > Comment.MaxBody) return BadRequest(new { message = $"Un commentaire compte au plus {Comment.MaxBody} caractères." });
+        if (body.Length == 0) return BadRequest(new { message = "The comment is empty." });
+        if (body.Length > Comment.MaxBody) return BadRequest(new { message = $"A comment has {Comment.MaxBody} characters at most." });
         var c = new Comment
         {
             TargetType = dto.Type, TargetId = dto.Id, Visibility = visibility, Body = body,

@@ -32,7 +32,7 @@ public class KnowledgeLot3Tests(ApiFixture api)
         var own = await Json(await chef.PostAsJsonAsync("/api/knowledge", Article("Procédure écrite par le chef")));
         var refused = await chef.PutAsJsonAsync($"/api/knowledge/{Id(own)}", Article("Procédure écrite par le chef", "Published"));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Contains("Quatre yeux", await refused.Content.ReadAsStringAsync());
+        Assert.Contains("Four eyes", await refused.Content.ReadAsStringAsync());
         Assert.Equal("Draft", (await Json(await chef.PostAsJsonAsync("/api/knowledge", Article("Direct", "Published")))).GetProperty("status").GetString());   // un article naît brouillon
         Assert.Equal("Published", (await Json(await api.Client("Admin", "admin.kb16").PutAsJsonAsync($"/api/knowledge/{Id(own)}",
             Article("Procédure écrite par le chef", "Published")))).GetProperty("status").GetString());
@@ -104,7 +104,7 @@ public class KnowledgeLot3Tests(ApiFixture api)
 
         await using (var db = api.Database())
             Assert.Equal(1, await db.Notifications.CountAsync(n => n.TargetType == "article" && n.TargetId == Id(a)
-                                                                   && n.RecipientId == "responsable.kb13" && n.Event == "Article jugé peu utile par ses lecteurs"));
+                                                                   && n.RecipientId == "responsable.kb13" && n.Event == "Article rated not very useful by its readers"));
         var mine = await Json(await api.Client("User", "responsable.kb13").GetAsync("/api/console"));
         Assert.Contains(mine.GetProperty("myUnhelpfulArticles").EnumerateArray(), x => Id(x) == Id(a));
         var managers = await Json(await chef.GetAsync("/api/console"));

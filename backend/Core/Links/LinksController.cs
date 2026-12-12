@@ -68,7 +68,7 @@ public class LinksController(AppDbContext db, PerimeterAccess access, Notifier n
     public async Task<IActionResult> Create(LinkDto dto)
     {
         var from = ItemLinks.ByType(dto.FromType);
-        if (from is null) return BadRequest(new { message = $"Type inconnu : « {dto.FromType} »." });
+        if (from is null) return BadRequest(new { message = $"Unknown type: “{dto.FromType}”." });
         var scope = await access.GetAsync();
         var source = await from.Query(db).FirstOrDefaultAsync(t => t.Id == dto.FromId);
         if (source is null || !scope.Sees(source)) return NotFound();
@@ -78,18 +78,18 @@ public class LinksController(AppDbContext db, PerimeterAccess access, Notifier n
         var target = to is null ? null : await to.Query(db).FirstOrDefaultAsync(t => t.Reference == reference);
         // PER-08 : relier suppose de voir les deux ; hors de ses périmètres, la référence n'existe pas.
         if (to is null || target is null || !scope.Sees(target))
-            return BadRequest(new { message = $"Aucun enregistrement de référence « {dto.ToReference} »." });
+            return BadRequest(new { message = $"No record with reference “{dto.ToReference}”." });
         if (to.Type == from.Type && target.Id == dto.FromId)
-            return BadRequest(new { message = "Un enregistrement ne peut pas être relié à lui-même." });
+            return BadRequest(new { message = "A record cannot be linked to itself." });
         // CFG-14 : un CI retiré ne peut plus être relié.
         if (from.Type == "ci" && await db.ConfigurationItems.AnyAsync(c => c.Id == dto.FromId && c.Status == "Retired"))
-            return BadRequest(new { message = "Un CI retiré ne peut plus être relié." });
+            return BadRequest(new { message = "A retired CI can no longer be linked." });
         if (to.Type == "ci" && target.Status == "Retired")
-            return BadRequest(new { message = "Un CI retiré ne peut plus être relié." });
+            return BadRequest(new { message = "A retired CI can no longer be linked." });
         if (await db.ItemLinks.AnyAsync(l =>
                 (l.FromType == from.Type && l.FromId == dto.FromId && l.ToType == to.Type && l.ToId == target.Id) ||
                 (l.FromType == to.Type && l.FromId == target.Id && l.ToType == from.Type && l.ToId == dto.FromId)))
-            return Conflict(new { message = "Ce lien existe déjà." });
+            return Conflict(new { message = "This link already exists." });
 
         var link = new ItemLink
         {

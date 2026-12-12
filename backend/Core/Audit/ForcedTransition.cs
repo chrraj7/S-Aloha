@@ -15,7 +15,7 @@ public static class ForcedTransition
         if (http.Request.Query["force"] != "true") return (refusal, false);
         if (!http.User.IsInRole("Admin")) return (null, true);
         var reason = http.Request.Query["reason"].ToString().Trim();
-        if (reason.Length == 0) return ("Motif obligatoire pour forcer une transition.", false);
+        if (reason.Length == 0) return ("A reason is required to force a transition.", false);
         http.Items[AuditInterceptor.ForcedReasonKey] = reason;
         return (null, false);
     }

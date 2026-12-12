@@ -136,7 +136,7 @@ public sealed class RunnerTests : IDisposable
         Assert.Equal(TimeSpan.FromHours(24), (await runner.RunAsync(CancellationToken.None)).Next);
         api.Report = _ => (HttpStatusCode.BadRequest, """{ "message": "Rapport sans nom d'hôte." }""");
         Assert.Equal(TimeSpan.FromHours(24), (await runner.RunAsync(CancellationToken.None)).Next);
-        Assert.Contains(log.Lines, l => l.Contains("Rapport sans nom d'hôte."));
+        Assert.Contains(log.Lines, l => l.Contains("Report without a host name."));
         Assert.Equal(5, Store.Load()!.AgentId); // l'identité reste
     }
 

@@ -104,11 +104,11 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
         var projectAlerts = openProjects.Select(p =>
         {
             var reasons = new List<string>();
-            if (ProjectHealth.TimeTolerance(p, todayDate) == ProjectHealth.Out) reasons.Add("délai hors tolérance");
-            if (ProjectHealth.CostTolerance(p) == ProjectHealth.Out) reasons.Add("coût hors tolérance");
+            if (ProjectHealth.TimeTolerance(p, todayDate) == ProjectHealth.Out) reasons.Add("schedule out of tolerance");
+            if (ProjectHealth.CostTolerance(p) == ProjectHealth.Out) reasons.Add("cost out of tolerance");
             if (ProjectHealth.ForecastEnd(p, projectItems[p.Id].ToList(), projectSprints[p.Id].ToList(), projectPhases[p.Id].ToList(), todayDate).Tolerance == ProjectHealth.Out)
-                reasons.Add("fin prévue hors tolérance");
-            if (lateMilestones.GetValueOrDefault(p.Id) is var late and > 0) reasons.Add($"{late} jalon(s) en retard");
+                reasons.Add("forecast end out of tolerance");
+            if (lateMilestones.GetValueOrDefault(p.Id) is var late and > 0) reasons.Add($"{late} overdue milestone(s)");
             return (Project: p, Reasons: reasons);
         }).Where(x => x.Reasons.Count > 0).ToList();
         Item AlertItem((Project Project, List<string> Reasons) x) =>
@@ -155,7 +155,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
             .Where(a => a.Status == "Published" && a.NotHelpfulCount - a.HelpfulCount >= margin && (all || seen.Contains(a.PerimeterId)))
             .OrderByDescending(a => a.NotHelpfulCount - a.HelpfulCount).ToListAsync();
         Item Unhelpful(Modules.KnowledgeManagement.KnowledgeArticle a) =>
-            new("article", a.Id, a.Reference, a.Title, $"Peu utile : {a.NotHelpfulCount} « pas utile », {a.HelpfulCount} « utile »");
+            new("article", a.Id, a.Reference, a.Title, $"Not very useful: {a.NotHelpfulCount} “not useful”, {a.HelpfulCount} “useful”");
         var myUnhelpful = unhelpful.Where(a => a.OwnerId != null && (a.OwnerType == "Group"
                 ? groups.Contains(a.OwnerId.ToLower()) : a.OwnerId.ToLower() == meKey)).Select(Unhelpful).ToList();
 
@@ -164,7 +164,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 .Where(x => x.Status == "Completed" && x.FollowUpDate != null && x.FollowUpDate <= today && x.FollowUpDoneAt == null
                             && (all || seen.Contains(x.PerimeterId))).OrderBy(x => x.FollowUpDate).ToListAsync())
             .Where(x => x.OwnerId != null && (x.OwnerType == "Group" ? groups.Contains(x.OwnerId.ToLower()) : x.OwnerId.ToLower() == meKey))
-            .Select(x => new Item("improvement", x.Id, x.Reference, x.Title, $"Contrôle de durabilité du {x.FollowUpDate:dd/MM/yyyy}")).ToList();
+            .Select(x => new Item("improvement", x.Id, x.Reference, x.Title, $"Sustainability check of {x.FollowUpDate:dd/MM/yyyy}")).ToList();
 
         // CFG-15 : CI En service non vérifiés depuis 12 mois — les miens (propriétaire), puis ceux des
         // périmètres gérés. Même calcul que la relance par notification (DatedEvents) : les deux
@@ -175,7 +175,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                             && (all || seen.Contains(c.PerimeterId)))
                 .OrderBy(c => c.LastVerifiedAt ?? c.CreatedAt).ToListAsync())
             .Select(c => (c, Item: new Item("ci", c.Id, c.Reference, c.Title,
-                $"Dernière vérification : {c.LastVerifiedAt ?? c.CreatedAt:dd/MM/yyyy}"))).ToList();
+                $"Last verification: {c.LastVerifiedAt ?? c.CreatedAt:dd/MM/yyyy}"))).ToList();
         var myToVerify = toVerify.Where(x => x.c.OwnerId != null && (x.c.OwnerType == "Group"
                 ? groups.Contains(x.c.OwnerId.ToLower()) : x.c.OwnerId.ToLower() == meKey))
             .Select(x => x.Item).ToList();
@@ -185,7 +185,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
         var restorationDue = (await Modules.ServiceConfigurationManagement.Resilience.DueAsync(db, today))
             .Where(c => all || seen.Contains(c.PerimeterId))
             .Select(c => (c, Item: new Item("ci", c.Id, c.Reference, c.Title,
-                c.LastSuccess is { } last ? $"Dernier test réussi : {last:dd/MM/yyyy}" : "Jamais testé"))).ToList();
+                c.LastSuccess is { } last ? $"Last successful test: {last:dd/MM/yyyy}" : "Never tested"))).ToList();
         var myRestorationDue = restorationDue.Where(x => x.c.OwnerId != null && (x.c.OwnerType == "Group"
                 ? groups.Contains(x.c.OwnerId.ToLower()) : x.c.OwnerId.ToLower() == meKey))
             .Select(x => x.Item).ToList();
@@ -225,7 +225,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 .Where(i => i.IsMajor && !Incident.Done.Contains(i.Status) && (all || managed.Contains(i.PerimeterId)))
                 // INC-13 : un majeur sans responsable est signalé « Responsable à désigner ».
                 .Select(i => new Item("incident", i.Id, i.Reference, i.Title,
-                    i.OwnerId == null || i.OwnerId == "" ? "Responsable à désigner" : i.Status)).ToListAsync();
+                    i.OwnerId == null || i.OwnerId == "" ? "Owner to appoint" : i.Status)).ToListAsync();
 
             // Décisions de gestionnaire en attente : autoriser, approuver, valider.
             var decisions = new List<Item>();
@@ -235,21 +235,21 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
             decisions.AddRange(await db.Incidents.AsNoTracking()
                 .Where(i => i.IsMajor && Incident.Done.Contains(i.Status) && !withProblem.Contains(i.Id) && (all || managed.Contains(i.PerimeterId)))
                 .OrderBy(i => i.ResolvedAt)
-                .Select(i => new Item("incident", i.Id, i.Reference, i.Title, "Problème à ouvrir")).ToListAsync());
+                .Select(i => new Item("incident", i.Id, i.Reference, i.Title, "Problem to open")).ToListAsync());
             decisions.AddRange(await InStatus(db.Changes, "change", all, managed, "Requested", "Assessed"));
             decisions.AddRange(await InStatus(db.ServiceRequests, "request", all, managed, "Submitted"));
             // CSI-22 : revue du registre — une amélioration proposée depuis plus de 30 jours est signalée comme telle.
             decisions.AddRange((await db.Improvements.AsNoTracking()
                     .Where(x => x.Status == "Proposed" && (all || managed.Contains(x.PerimeterId))).OrderBy(x => x.CreatedAt).ToListAsync())
                 .Select(x => new Item("improvement", x.Id, x.Reference, x.Title, (now - x.CreatedAt).TotalDays > 30
-                    ? $"Proposée depuis {(int)(now - x.CreatedAt).TotalDays} jours : revue du registre" : x.Status)));
+                    ? $"Proposed {(int)(now - x.CreatedAt).TotalDays} days ago: register review" : x.Status)));
             // Connaissances : brouillons soumis à publication (KB-21), archivages demandés à la revue (KB-17).
             decisions.AddRange(await db.KnowledgeArticles.AsNoTracking()
                 .Where(a => a.Status == "Draft" && a.SubmittedAt != null && (all || managed.Contains(a.PerimeterId))).OrderBy(a => a.SubmittedAt)
-                .Select(a => new Item("article", a.Id, a.Reference, a.Title, "À publier")).ToListAsync());
+                .Select(a => new Item("article", a.Id, a.Reference, a.Title, "To publish")).ToListAsync());
             decisions.AddRange(await db.KnowledgeArticles.AsNoTracking()
                 .Where(a => a.Status == "Published" && a.ArchiveRequestedAt != null && (all || managed.Contains(a.PerimeterId))).OrderBy(a => a.ArchiveRequestedAt)
-                .Select(a => new Item("article", a.Id, a.Reference, a.Title, "Archivage demandé")).ToListAsync());
+                .Select(a => new Item("article", a.Id, a.Reference, a.Title, "Archiving requested")).ToListAsync());
 
             // REQ-30 : demandes en retard (le lendemain de l'échéance).
             // Un jour saisi se compare à la date du jour, un instant calculé à minuit de l'organisation (ORG-11, ORG-12).
@@ -265,12 +265,12 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 .ToDictionaryAsync(m => m.SuspendedByChangeId!.Value, m => m.Name);
             decisions.AddRange((await db.Changes.AsNoTracking()
                     .Where(c => suspended.Keys.Contains(c.Id) && (all || managed.Contains(c.PerimeterId))).ToListAsync())
-                .Select(c => new Item("change", c.Id, c.Reference, c.Title, $"Modèle standard « {suspended[c.Id]} » suspendu : revue à faire")));
+                .Select(c => new Item("change", c.Id, c.Reference, c.Title, $"Standard model “{suspended[c.Id]}” suspended: review due")));
 
             // PRJ-34 : projets en cadrage, à valider par un gestionnaire.
             decisions.AddRange(await db.Projects.AsNoTracking()
                 .Where(p => p.Status == "Scoping" && (all || managed.Contains(p.PerimeterId))).OrderBy(p => p.CreatedAt)
-                .Select(p => new Item("project", p.Id, p.Reference, p.Title, "À valider")).ToListAsync());
+                .Select(p => new Item("project", p.Id, p.Reference, p.Title, "To validate")).ToListAsync());
 
             // Revues échues : articles publiés et SLA en vigueur dont la date de revue est passée.
             var reviewsDue = new List<Item>();
@@ -283,7 +283,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 .Where(a => a.Status == "Published" && a.ArticleType == "Known error" && (all || managed.Contains(a.PerimeterId))
                             && db.ItemLinks.Any(l => (l.FromType == "article" && l.FromId == a.Id && l.ToType == "problem" && fixedProblems.Contains(l.ToId))
                                                   || (l.ToType == "article" && l.ToId == a.Id && l.FromType == "problem" && fixedProblems.Contains(l.FromId))))
-                .Select(a => new Item("article", a.Id, a.Reference, a.Title, "À archiver : problème corrigé")).ToListAsync());
+                .Select(a => new Item("article", a.Id, a.Reference, a.Title, "To archive: problem fixed")).ToListAsync());
             reviewsDue.AddRange(await db.Agreements.AsNoTracking()
                 .Where(a => a.Status == "Active" && a.ReviewDate != null && a.ReviewDate < today && (all || managed.Contains(a.PerimeterId)))
                 .Select(a => new Item("agreement", a.Id, a.Reference, a.Title, a.Status)).ToListAsync());
@@ -293,17 +293,17 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                     .Where(a => a.Status == "Active" && a.ValidTo != null && a.ValidTo >= today && a.ValidTo <= expiringLimit
                                 && (all || managed.Contains(a.PerimeterId)))
                     .OrderBy(a => a.ValidTo).ToListAsync())
-                .Select(a => new Item("agreement", a.Id, a.Reference, a.Title, $"Expire le {a.ValidTo:dd/MM/yyyy}")).ToList();
+                .Select(a => new Item("agreement", a.Id, a.Reference, a.Title, $"Expires on {a.ValidTo:dd/MM/yyyy}")).ToList();
             // NIS-16 : évaluation NIS 2 validée arrivée à la date de la prochaine évaluation.
             reviewsDue.AddRange(await db.Assessments.AsNoTracking()
                 .Where(a => a.Status == "Validated" && a.NextAssessmentDate != null && a.NextAssessmentDate <= today && (all || managed.Contains(a.PerimeterId)))
-                .Select(a => new Item("assessment", a.Id, a.Reference, a.Title, "À renouveler")).ToListAsync());
+                .Select(a => new Item("assessment", a.Id, a.Reference, a.Title, "To renew")).ToListAsync());
 
             // INC-41 : incidents cyber pas encore qualifiés ; DRG-11 : échéances légales proches (moins de 6 h) ou dépassées.
             var regulatory = (await db.Incidents.AsNoTracking()
                     .Where(i => i.IsSecurity && i.QualifiedAt == null && i.Status != "Closed" && (all || managed.Contains(i.PerimeterId)))
                     .OrderBy(i => i.CreatedAt).ToListAsync())
-                .Select(i => new Item("incident", i.Id, i.Reference, i.Title, $"À qualifier ({Elapsed(now - i.CreatedAt)} depuis la déclaration)"))
+                .Select(i => new Item("incident", i.Id, i.Reference, i.Title, $"To qualify ({Elapsed(now - i.CreatedAt)} since it was reported)"))
                 .ToList();
             regulatory.AddRange((await db.RegulatoryNotifications.AsNoTracking()
                     .Where(d => !Modules.RegulatoryNotifications.RegulatoryNotification.Done.Contains(d.Status) && (all || managed.Contains(d.PerimeterId)))
@@ -312,8 +312,8 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 .Where(x => x.Next is { } n && n.Due - now < TimeSpan.FromHours(6))
                 .OrderBy(x => x.Next!.Value.Due)
                 .Select(x => new Item("notification", x.d.Id, x.d.Reference, x.d.Title, x.Next!.Value.Due < now
-                    ? $"{x.Next.Value.Step} : échéance dépassée de {Elapsed(now - x.Next.Value.Due)}"
-                    : $"{x.Next.Value.Step} : {Elapsed(x.Next.Value.Due - now)} restantes")));
+                    ? $"{x.Next.Value.Step}: deadline passed by {Elapsed(now - x.Next.Value.Due)}"
+                    : $"{x.Next.Value.Step}: {Elapsed(x.Next.Value.Due - now)} remaining")));
 
             // CFG-40 : sas de staging des périmètres gérés — actifs à rapprocher, en conflit, inconnus (CFG-42).
             var staged = await db.DiscoveredAssets.AsNoTracking()
@@ -331,7 +331,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
             var hostKeyChanges = (await db.SshHostKeys.AsNoTracking()
                     .Where(k => k.PendingFingerprint != null && (all || managed.Contains(k.PerimeterId))).OrderBy(k => k.PendingSeenAt).ToListAsync())
                 .Select(k => new Item(Modules.ServiceConfigurationManagement.HostKeyChange.Type, k.Id, Modules.ServiceConfigurationManagement.HostKeyChange.Reference(k),
-                    Modules.ServiceConfigurationManagement.HostKeyChange.Title(k), $"Connexion refusée depuis {Elapsed(now - (k.PendingSeenAt ?? now))}")).ToList();
+                    Modules.ServiceConfigurationManagement.HostKeyChange.Title(k), $"Connection refused for {Elapsed(now - (k.PendingSeenAt ?? now))}")).ToList();
 
             // TRI-07, F15 constat 1 : pannes probables ouvertes des périmètres gérés, le tri assisté activé (« Urgent ») ;
             // une ligne mène au parent proposé (le plus ancien incident du groupe, ou son parent, INC-16).
@@ -355,9 +355,9 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                     var first = group[0];
                     var parentId = first.ParentId ?? first.Id;
                     var parentRef = first.ParentId is int pid && parents.TryGetValue(pid, out var r) ? r : first.Reference;
-                    var on = o.ServiceId is int sid && services.TryGetValue(sid, out var title) ? title : "un même service";
-                    outages.Add(new Item("incident", parentId, parentRef, $"{group.Count} incidents ouverts sur {on}",
-                        $"Panne probable depuis {Elapsed(now - first.CreatedAt)}"));
+                    var on = o.ServiceId is int sid && services.TryGetValue(sid, out var title) ? title : "the same service";
+                    outages.Add(new Item("incident", parentId, parentRef, $"{group.Count} open incidents on {on}",
+                        $"Probable outage for {Elapsed(now - first.CreatedAt)}"));
                 }
             }
 
@@ -401,7 +401,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 // PRB-32 : problèmes ouverts sans activité depuis 30 jours.
                 IdleProblems = (await ProblemRules.IdleAsync(db, now, id => all || managed.Contains(id)))
                                    .Select(x => new Item("problem", x.Problem.Id, x.Problem.Reference, x.Problem.Title,
-                                       $"Sans activité depuis le {x.LastActivity:dd/MM/yyyy}")).ToList(),
+                                       $"No activity since {x.LastActivity:dd/MM/yyyy}")).ToList(),
                 // INC-26 : incidents En attente prolongée des périmètres gérés.
                 IncidentFollowUps = heldLong.Where(x => all || managed.Contains(x.i.PerimeterId))
                                    .Select(x => new Item("incident", x.i.Id, x.i.Reference, x.i.Title, x.Reason!)).ToList(),

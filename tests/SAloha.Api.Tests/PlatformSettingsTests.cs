@@ -137,7 +137,7 @@ public class PlatformSettingsTests(ApiFixture api, FakeSmtpServer smtp, FakeS3Se
         {
             var test = await Json(await Admin.PostAsJsonAsync("/api/admin/settings/mail/test", new { to = "org03@corp.local" }));
             Assert.True(test.GetProperty("ok").GetBoolean(), test.GetProperty("message").GetString());
-            Assert.Contains(smtp.Messages, m => m.Contains("org03@corp.local") && m.Contains("Subject: Papeete : courriel d'essai"));
+            Assert.Contains(smtp.Messages, m => m.Contains("org03@corp.local") && m.Contains("Subject: Papeete: test email"));
         }
         finally { await Json(await Admin.PutAsJsonAsync("/api/admin/settings/organisation", new { name = "", shortName = "" })); }
     }
@@ -156,8 +156,8 @@ public class PlatformSettingsTests(ApiFixture api, FakeSmtpServer smtp, FakeS3Se
         await using (var db = api.Database())
         {
             Assert.StartsWith("v1:", (await db.MailSettings.SingleAsync()).EncryptedPassword);
-            var audit = await db.AuditEntries.Where(a => a.EntityType == "setting" && a.Reference == "Messagerie").ToListAsync();
-            Assert.Contains(audit, a => a.Field == "password" && a.NewValue == "modifié");
+            var audit = await db.AuditEntries.Where(a => a.EntityType == "setting" && a.Reference == "Mail").ToListAsync();
+            Assert.Contains(audit, a => a.Field == "password" && a.NewValue == "changed");
             Assert.DoesNotContain(audit, a => (a.NewValue ?? "").Contains("mot-de-passe-smtp"));
         }
 
@@ -165,7 +165,7 @@ public class PlatformSettingsTests(ApiFixture api, FakeSmtpServer smtp, FakeS3Se
         var test = await Json(await Admin.PostAsJsonAsync("/api/admin/settings/mail/test", new { to = "admin@corp.local" }));
         Assert.True(test.GetProperty("ok").GetBoolean(), test.GetProperty("message").GetString());
         Assert.Contains("relais:mot-de-passe-smtp", smtp.Logins);
-        Assert.Contains(smtp.Messages, m => m.Contains("courriel d'essai", StringComparison.OrdinalIgnoreCase) && m.Contains("admin@corp.local"));
+        Assert.Contains(smtp.Messages, m => m.Contains("test email", StringComparison.OrdinalIgnoreCase) && m.Contains("admin@corp.local"));
         Assert.Equal(HttpStatusCode.BadRequest, (await Admin.PostAsJsonAsync("/api/admin/settings/mail/test", new { to = "pas-une-adresse" })).StatusCode);
 
         // Mot de passe absent : inchangé ; vide : effacé. Serveur injoignable : échec expliqué, pas d'erreur 500.
@@ -201,7 +201,7 @@ public class PlatformSettingsTests(ApiFixture api, FakeSmtpServer smtp, FakeS3Se
 
         var health = await Json(await Admin.GetAsync("/api/admin/health"));
         Assert.Contains(health.GetProperty("components").EnumerateArray(), c =>
-            c.GetProperty("name").GetString() == "Stockage des pièces jointes (S3)" && c.GetProperty("message").GetString()!.Contains(FakeS3Server.Bucket));
+            c.GetProperty("name").GetString() == "Attachment storage (S3)" && c.GetProperty("message").GetString()!.Contains(FakeS3Server.Bucket));
 
         // Clé d'accès refusée par le stockage : échec expliqué.
         await Json(await Admin.PutAsJsonAsync("/api/admin/settings/storage", Storage(null, accessKey: "GKinconnue")));

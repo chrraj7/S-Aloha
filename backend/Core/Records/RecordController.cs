@@ -192,7 +192,7 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         var n = Notify;
         if (!string.IsNullOrWhiteSpace(e.OwnerId)
             && (!string.Equals(e.OwnerId, ownerBefore.Id, StringComparison.OrdinalIgnoreCase) || e.OwnerType != ownerBefore.Type))
-            n.ToOwner(e, LinkType, e.OwnerType == "Group" ? "Confié à votre groupe" : "Confié à vous");
+            n.ToOwner(e, LinkType, e.OwnerType == "Group" ? "Assigned to your group" : "Assigned to you");
         OnNotify(e, from, n);
         await n.SaveAsync();
     }
@@ -320,7 +320,7 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         if (!CanCreate()) return Forbid();
         var probe = new T { PerimeterId = perimeterId.Value };
         var error = Fill(probe, dto, true) ?? await ValidateAsync(probe)
-            ?? (StatusChosenAtCreation ? Allowed.Check("Statut", dto.Status, Statuses, optional: true) : null);
+            ?? (StatusChosenAtCreation ? Allowed.Check("Status", dto.Status, Statuses, optional: true) : null);
         if (error is not null) return BadRequest(new { message = error });
         // Les conditions du statut de création s'appliquent aussi (CI En service : propriétaire, CFG-11).
         var chosen = StatusChosenAtCreation && !string.IsNullOrEmpty(dto.Status);
@@ -368,27 +368,27 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         ProposalFields.Field? proposed = null;
         if (Request.Headers.TryGetValue(ProposalDecisions.Header, out var proposalHeader))
         {
-            if (!int.TryParse(proposalHeader, out var proposalId)) return BadRequest(new { message = "Proposition invalide." });
+            if (!int.TryParse(proposalHeader, out var proposalId)) return BadRequest(new { message = "Invalid proposal." });
             proposal = await db.Proposals.FirstOrDefaultAsync(p => p.Id == proposalId && p.TargetType == LinkType && p.TargetId == id && p.Status == Proposal.Open);
             // RED-09 : un brouillon n'existe que pour son demandeur.
             if (proposal is null || !await Gate.IsEnabledAsync(proposal.Feature) || !ProposalDecisions.SeenBy(proposal, Me))
-                return NotFound(new { message = "Proposition introuvable ou déjà décidée." });
+                return NotFound(new { message = "Proposal not found or already decided." });
             proposed = ProposalFields.Of(proposal.TargetType, proposal.Field);
             // Une proposition sur deux enregistrements (fusion, CMA-05) se décide par sa route propre.
             if (proposed is { Pair: true })
-                return BadRequest(new { message = "Cette proposition porte sur deux enregistrements : elle se décide par sa route propre." });
+                return BadRequest(new { message = "This proposal concerns two records: it is decided through its own route." });
             // RED-09 : un brouillon d'article s'accepte par la création de l'article.
             if (proposed is { OwnRoute: true })
-                return BadRequest(new { message = "Ce brouillon s'accepte par sa route propre : POST /api/assisted-drafting/proposals/{id}/article." });
+                return BadRequest(new { message = "This draft is accepted through its own route: POST /api/assisted-drafting/proposals/{id}/article." });
             // RED-09 : un brouillon n'est jamais périmé ; la relecture dit seulement que la fiche a changé.
             if (proposed is not { Draft: true } && e.UpdatedAt > proposal.CreatedAt)
-                return Conflict(new { message = $"Proposition périmée : {e.Reference} a été modifié depuis ; elle sera recalculée." });
+                return Conflict(new { message = $"Outdated proposal: {e.Reference} has been changed since; it will be recomputed." });
         }
         // Valeur du champ proposé avant la saisie : un brouillon de revue complète la description existante (RED-09).
         var current = proposed?.Read(e);
         // SOC-15 : un enregistrement terminé se modifie par un gestionnaire ; un User le rouvre.
         if (!IsManager && FinalStatuses.Contains(e.Status) && (dto.Status is null || dto.Status == e.Status))
-            return StatusCode(403, new { message = $"{e.Reference} est {e.Status.ToLowerInvariant()} : seul un gestionnaire le modifie ; le rouvrir pour le reprendre, si la pratique le permet." });
+            return StatusCode(403, new { message = $"{e.Reference} is {e.Status.ToLowerInvariant()}: only a manager changes it; reopen it to take it up again, if the practice allows." });
         // PER-07 : changer de périmètre exige d'être gestionnaire des deux (ou Admin).
         var moveTo = dto.PerimeterId is { } wanted && wanted != e.PerimeterId ? wanted : (int?)null;
         if (moveTo is not null)
@@ -412,7 +412,7 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         var changing = target != e.Status;
         if (changing && demoted is null)
         {
-            error = Allowed.Check("Statut", target, Statuses);
+            error = Allowed.Check("Status", target, Statuses);
             if (error is not null) return BadRequest(new { message = error });
             var (refused, forbidden) = ForcedTransition.Apply(HttpContext,
                 Transitions is null ? null : StatusGraph.Check(Transitions, e.Status, target));
@@ -500,7 +500,7 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         var proposal = await db.Proposals.FirstOrDefaultAsync(p => p.Id == proposalId && p.TargetType == LinkType && p.TargetId == id && p.Status == Proposal.Open);
         // RED-09 : seul le demandeur écarte son brouillon.
         if (proposal is null || !await Gate.IsEnabledAsync(proposal.Feature) || !ProposalDecisions.SeenBy(proposal, Me))
-            return NotFound(new { message = "Proposition introuvable ou déjà décidée." });
+            return NotFound(new { message = "Proposal not found or already decided." });
         await ProposalDecisions.DecideAsync(db, proposal, Proposal.Rejected, null, MyDisplay);
         return NoContent();
     }
@@ -521,9 +521,9 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         var notifications = await db.Notifications.CountAsync(n => n.TargetType == LinkType && n.TargetId == id);
         var impacts = (await Deletion.CascadeAsync<T>(db, id))
             .Prepend(new Deletion.Impact("notifications", notifications))
-            .Prepend(new Deletion.Impact("pièces jointes", attachments))
-            .Prepend(new Deletion.Impact("commentaires", comments))
-            .Prepend(new Deletion.Impact("liens vers d'autres enregistrements", links))
+            .Prepend(new Deletion.Impact("attachments", attachments))
+            .Prepend(new Deletion.Impact("comments", comments))
+            .Prepend(new Deletion.Impact("links to other records", links))
             .Where(i => i.Count > 0).ToList();
         return Ok(new { e.Id, e.Reference, e.Title, Impacts = impacts });
     }
@@ -575,8 +575,8 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
 
     protected string? Fill(T e, TDto dto, bool creating)
     {
-        if (string.IsNullOrWhiteSpace(dto.Title)) return "Le titre est obligatoire.";
-        var error = Allowed.Check("Type de responsable", dto.OwnerType, ["User", "Group"], optional: true);
+        if (string.IsNullOrWhiteSpace(dto.Title)) return "The title is required.";
+        var error = Allowed.Check("Owner type", dto.OwnerType, ["User", "Group"], optional: true);
         if (error is not null) return error;
         e.Title = dto.Title.Trim();
         e.Description = dto.Description ?? "";

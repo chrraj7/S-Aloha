@@ -56,8 +56,8 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
                          && Fresh("incident", i.Id, "SLA at risk"))
                     notify.ToOwner(i, "incident", "SLA at risk");
             }
-            if (i.Priority == "P1" && Fresh("incident", i.Id, "Incident P1 ouvert"))
-                notify.ToManagers(i, "incident", "Incident P1 ouvert");
+            if (i.Priority == "P1" && Fresh("incident", i.Id, "P1 incident open"))
+                notify.ToManagers(i, "incident", "P1 incident open");
             // INC-26 : En attente depuis plus de 5 jours ouvrés → responsable, une fois par attente.
             if (i.HoldFollowUp(now) is { } held && Fresh("incident", i.Id, held))
                 notify.ToOwner(i, "incident", held);
@@ -70,8 +70,8 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
         {
             if (d.NextDue() is not { } next) continue;
             var ev = next.Due < now
-                ? $"{next.Step} : échéance dépassée (relance de {now.ToLocalTime():dd/MM HH} h)"
-                : next.Due - now < TimeSpan.FromHours(6) ? $"{next.Step} : échéance dans moins de 6 h ({next.Due.ToLocalTime():dd/MM HH:mm})" : null;
+                ? $"{next.Step}: deadline passed (reminder of {now.ToLocalTime():dd/MM HH}:00)"
+                : next.Due - now < TimeSpan.FromHours(6) ? $"{next.Step}: deadline in less than 6 h ({next.Due.ToLocalTime():dd/MM HH:mm})" : null;
             if (ev is null || !Fresh("notification", d.Id, ev)) continue;
             notify.ToOwner(d, "notification", ev);
             notify.ToManagers(d, "notification", ev);
@@ -87,7 +87,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
                      .Where(c => (c.Status == "Authorised" || c.Status == "Scheduled") && c.PlannedStart > now && c.PlannedStart <= now.AddDays(1))
                      .ToListAsync())
         {
-            var ev = $"Mise en œuvre le {DayOf(c.PlannedStart!.Value)}";
+            var ev = $"Implementation on {DayOf(c.PlannedStart!.Value)}";
             if (Fresh("change", c.Id, ev)) notify.ToOwner(c, "change", ev);
         }
 
@@ -95,14 +95,14 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
         foreach (var x in await db.Improvements.AsNoTracking()
                      .Where(x => x.Status == "Completed" && x.FollowUpDate != null && x.FollowUpDate <= today && x.FollowUpDoneAt == null).ToListAsync())
         {
-            var ev = $"Contrôle de durabilité à faire (prévu le {Day(x.FollowUpDate!.Value)})";
+            var ev = $"Sustainability check due (planned on {Day(x.FollowUpDate!.Value)})";
             if (Fresh("improvement", x.Id, ev)) notify.ToOwner(x, "improvement", ev);
         }
 
         // PRB-32 : problème ouvert sans activité depuis 30 jours → gestionnaires, une fois par période d'inactivité.
         foreach (var (p, last) in await ProblemRules.IdleAsync(db, now, _ => true))
         {
-            var ev = $"Sans activité depuis le {DayOf(last)}";
+            var ev = $"No activity since {DayOf(last)}";
             if (Fresh("problem", p.Id, ev)) notify.ToManagers(p, "problem", ev);
         }
 
@@ -111,7 +111,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
                      .Where(a => a.Status != "Done" && a.Status != "Cancelled" && a.DueDate != null && a.DueDate < today)
                      .ToListAsync())
         {
-            var ev = $"Action en retard : {a.Title} (échéance {Day(a.DueDate!.Value)})";
+            var ev = $"Overdue action: {a.Title} (due {Day(a.DueDate!.Value)})";
             ev = ev.Length > 200 ? ev[..200] : ev;
             if (!Fresh("problem", a.ProblemId, ev)) continue;
             foreach (var r in a.Raci.Where(r => r.Role is "R" or "A"))
@@ -123,7 +123,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
         foreach (var k in await db.KnowledgeArticles.AsNoTracking()
                      .Where(k => k.Status == "Published" && k.ReviewDate != null && k.ReviewDate < today).ToListAsync())
         {
-            var ev = $"Revue de l'article échue ({Day(k.ReviewDate!.Value)})";
+            var ev = $"Article review overdue ({Day(k.ReviewDate!.Value)})";
             if (!Fresh("article", k.Id, ev)) continue;
             if (!string.IsNullOrWhiteSpace(k.OwnerId)) notify.ToOwner(k, "article", ev);
             else notify.ToCreator(k, "article", ev);
@@ -133,7 +133,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
         foreach (var i in await db.Improvements.AsNoTracking()
                      .Where(i => i.Status == "In progress" && i.DueDate != null && i.DueDate < today).ToListAsync())
         {
-            var ev = $"Amélioration en retard (échéance {Day(i.DueDate!.Value)})";
+            var ev = $"Overdue improvement (due {Day(i.DueDate!.Value)})";
             if (!Fresh("improvement", i.Id, ev)) continue;
             if (!string.IsNullOrWhiteSpace(i.OwnerId)) notify.ToOwner(i, "improvement", ev);
             else notify.ToCreator(i, "improvement", ev);
@@ -144,7 +144,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
         foreach (var c in await db.ConfigurationItems.AsNoTracking()
                      .Where(c => c.Status == "In service" && (c.LastVerifiedAt ?? c.CreatedAt) < limit).ToListAsync())
         {
-            var ev = $"Fiche à vérifier (dernière vérification : {DayOf(c.LastVerifiedAt ?? c.CreatedAt)})";
+            var ev = $"Record to verify (last verification: {DayOf(c.LastVerifiedAt ?? c.CreatedAt)})";
             if (Fresh("ci", c.Id, ev)) notify.ToOwner(c, "ci", ev);
         }
 
@@ -162,7 +162,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
         foreach (var a in await db.Assessments.AsNoTracking()
                      .Where(a => a.Status == "Validated" && a.NextAssessmentDate != null && a.NextAssessmentDate <= today).ToListAsync())
         {
-            var ev = $"Évaluation à renouveler (échéance : {Day(a.NextAssessmentDate!.Value)})";
+            var ev = $"Assessment to renew (due: {Day(a.NextAssessmentDate!.Value)})";
             if (Fresh("assessment", a.Id, ev)) notify.ToOwner(a, "assessment", ev);
         }
 
@@ -172,7 +172,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
                      .Where(r => r.DueDate != null && r.DueDate < latest && !ServiceRequest.Done.Contains(r.Status)).ToListAsync())
                  .Where(r => r.IsOverdue(today, startOfToday)))
         {
-            var ev = $"Demande en retard (échéance : {(ServiceRequest.IsDay(r.DueDate!.Value) ? Day(r.DueDate.Value) : DayOf(r.DueDate.Value))})";
+            var ev = $"Overdue request (due: {(ServiceRequest.IsDay(r.DueDate!.Value) ? Day(r.DueDate.Value) : DayOf(r.DueDate.Value))})";
             if (!Fresh("request", r.Id, ev)) continue;
             notify.ToOwner(r, "request", ev);
             notify.ToManagers(r, "request", ev);
@@ -184,7 +184,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
         foreach (var s in expired)
         {
             s.Status = "Expired"; s.UpdatedAt = now;
-            notify.ToManagers(s, "agreement", $"SLA expiré (fin de validité : {Day(s.ValidTo!.Value)})");
+            notify.ToManagers(s, "agreement", $"SLA expired (end of validity: {Day(s.ValidTo!.Value)})");
             count++;
         }
         if (expired.Count > 0) await db.SaveChangesAsync();
@@ -194,12 +194,12 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
         {
             if (s.ValidTo is { } end && end >= today && end <= today.AddDays(30))
             {
-                var ev = $"SLA expirant le {Day(end)}";
+                var ev = $"SLA expiring on {Day(end)}";
                 if (Fresh("agreement", s.Id, ev)) notify.ToManagers(s, "agreement", ev);
             }
             if (s.ReviewDate is { } review && review < today)
             {
-                var ev = $"Revue du SLA échue ({Day(review)})";
+                var ev = $"SLA review overdue ({Day(review)})";
                 if (Fresh("agreement", s.Id, ev)) notify.ToPrincipal(s, "agreement", s.Service?.OwnerType, s.Service?.OwnerId, ev);
             }
         }
@@ -235,12 +235,12 @@ public class DatedEventsWorker(IServiceScopeFactory scopes, IConfiguration confi
             {
                 await using var scope = scopes.CreateAsyncScope();
                 var n = await scope.ServiceProvider.GetRequiredService<DatedEvents>().RunAsync(DateTime.UtcNow);
-                if (n > 0) logger.LogInformation("Notifications datées : {Count} événement(s).", n);
+                if (n > 0) logger.LogInformation("Dated notifications: {Count} event(s).", n);
                 heartbeats.Record("notifications", true);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError(ex, "Notifications datées : relevé en échec.");
+                logger.LogError(ex, "Dated notifications: scan failed.");
                 heartbeats.Record("notifications", false, ex.Message.Split('\n')[0]);
             }
         }

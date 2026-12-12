@@ -40,28 +40,28 @@ public sealed partial class ServiceCalendar
         var set = new HashSet<DayOfWeek>();
         foreach (var d in (days ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            if (!int.TryParse(d, out var n) || n is < 1 or > 7) return (null, $"Jour ouvré invalide : « {d} » (1 = lundi … 7 = dimanche).");
+            if (!int.TryParse(d, out var n) || n is < 1 or > 7) return (null, $"Invalid working day: “{d}” (1 = Monday … 7 = Sunday).");
             set.Add((DayOfWeek)(n % 7));
         }
         bool hasOpen = !string.IsNullOrWhiteSpace(open), hasClose = !string.IsNullOrWhiteSpace(close);
-        if (hasOpen != hasClose) return (null, "Renseigner l'heure d'ouverture et l'heure de fermeture, ou aucune.");
+        if (hasOpen != hasClose) return (null, "Fill in the opening and closing times, or neither.");
         TimeSpan? o = null, c = null;
         if (hasOpen)
         {
-            if (!Time().IsMatch(open!.Trim()) || !Time().IsMatch(close!.Trim())) return (null, "Heures au format HH:mm (ex. 08:00).");
+            if (!Time().IsMatch(open!.Trim()) || !Time().IsMatch(close!.Trim())) return (null, "Times in HH:mm format (e.g. 08:00).");
             o = TimeSpan.Parse(open.Trim(), CultureInfo.InvariantCulture); c = TimeSpan.Parse(close.Trim(), CultureInfo.InvariantCulture);
-            if (c <= o) return (null, "L'heure de fermeture doit suivre l'heure d'ouverture.");
+            if (c <= o) return (null, "The closing time must follow the opening time.");
         }
         var hol = new HashSet<DateOnly>();
         foreach (var h in (holidays ?? "").Split([',', ' ', '\n', '\r', ';'], StringSplitOptions.RemoveEmptyEntries))
         {
             if (!DateOnly.TryParseExact(h, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-                return (null, $"Jour férié invalide : « {h} » (format AAAA-MM-JJ).");
+                return (null, $"Invalid public holiday: “{h}” (format YYYY-MM-DD).");
             hol.Add(date);
         }
         TimeZoneInfo tz;
         try { tz = string.IsNullOrWhiteSpace(zone) ? fallback ?? TimeZoneInfo.Utc : TimeZoneInfo.FindSystemTimeZoneById(zone.Trim()); }
-        catch (Exception) { return (null, $"Fuseau horaire inconnu : « {zone} » (ex. Europe/Paris, Indian/Antananarivo)."); }
+        catch (Exception) { return (null, $"Unknown time zone: “{zone}” (e.g. Europe/Paris, Indian/Antananarivo)."); }
         return (new ServiceCalendar(set, o, c, hol, tz), null);
     }
 

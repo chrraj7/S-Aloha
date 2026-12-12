@@ -32,7 +32,7 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
     /// <summary>F15, étape 3 : vue « SLA en risque » (<c>sla=risque</c>) : en risque ou dépassé (INC-24).</summary>
     protected override Func<Incident, bool>? MemoryFilter()
     {
-        if (Request.Query["sla"] != "risque") return null;
+        if (Request.Query["sla"] != "at-risk") return null;
         var now = DateTime.UtcNow;
         return i => IncidentSla.State(i, now) is IncidentSla.AtRisk or IncidentSla.Breached;
     }
@@ -40,17 +40,17 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
     protected override string? Apply(Incident e, IncidentDto dto, bool creating)
     {
         var error = Allowed.Check("Impact", dto.Impact, Priority.Impacts)
-                    ?? Allowed.Check("Urgence", dto.Urgency, Priority.Urgencies)
-                    ?? Allowed.Check("Code de résolution", dto.ResolutionCode, Incident.ResolutionCodes, optional: true)
-                    ?? Allowed.Check("Motif d'attente", dto.OnHoldReason, Incident.OnHoldReasons, optional: true)
+                    ?? Allowed.Check("Urgency", dto.Urgency, Priority.Urgencies)
+                    ?? Allowed.Check("Resolution code", dto.ResolutionCode, Incident.ResolutionCodes, optional: true)
+                    ?? Allowed.Check("Hold reason", dto.OnHoldReason, Incident.OnHoldReasons, optional: true)
                     ?? Allowed.Check("Canal", dto.Channel, Incident.Channels, optional: true);
         if (error is not null) return error;
 
         // INC-13 : seul un gestionnaire déclare ou retire le caractère majeur.
         if (creating && dto.IsMajor && !IsManager)
-            return "Seul un gestionnaire peut déclarer un incident majeur.";
+            return "Only a manager can declare a major incident.";
         if (!creating && dto.IsMajor != e.IsMajor && !IsManager)
-            return "Seul un gestionnaire peut déclarer ou retirer le caractère majeur d'un incident.";
+            return "Only a manager can declare or withdraw the major status of an incident.";
 
         e.Impact = dto.Impact!; e.Urgency = dto.Urgency!;
         _becameMajor = dto.IsMajor && (creating || !e.IsMajor);
@@ -61,15 +61,15 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         // INC-13 : un incident majeur a une personne pour responsable (pas un groupe),
         // désignée par un gestionnaire ; les autres champs restent modifiables par tous.
         if (e.IsMajor && e.OwnerType == "Group")
-            return "Un incident majeur doit avoir un gestionnaire pour responsable (pas un groupe).";
+            return "A major incident must have a manager as owner (not a group).";
         if (e.IsMajor && !IsManager && e.OwnerId != OriginalOwner(e, creating))
-            return "Seul un gestionnaire désigne le responsable d'un incident majeur.";
+            return "Only a manager appoints the owner of a major incident.";
 
         // INC-40 : tout rôle marque un incident de sécurité ; non précisé, la marque reste.
         if (dto.IsSecurity is { } security)
         {
             if (!security && e.IsSecurity && e.QualifiedAt is not null)
-                return "Incident qualifié au titre des déclarations réglementaires : il reste un incident de sécurité.";
+                return "Incident qualified for regulatory notifications: it remains a security incident.";
             e.IsSecurity = security;
         }
         e.Category = dto.Category ?? "";
@@ -85,7 +85,7 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         // INC-27 : début constaté, jamais postérieur à la déclaration.
         e.OccurredAt = Dates.Utc(dto.OccurredAt);
         if (e.OccurredAt > (creating ? DateTime.UtcNow : e.CreatedAt).AddMinutes(5))
-            return "Le début constaté ne peut pas être postérieur à la déclaration de l'incident.";
+            return "The observed start cannot be later than the incident's report.";
         // INC-23 : un changement de responsable exclut la résolution au premier contact.
         if (!creating && e.OwnerId != OriginalOwner(e, creating)) e.OwnerChanged = true;
         // INC-04, INC-05 : canal et utilisateur affecté ; INC-17 : escalade vers un autre groupe motivée.
@@ -96,7 +96,7 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         if (!creating && e.OwnerType == "Group" && e.OwnerId != OriginalOwner(e, creating))
         {
             if (reason is null || reason == Db.Entry(e).Property(x => x.EscalationReason).OriginalValue)
-                return "Motiver l'escalade vers un autre groupe : le motif est tracé dans l'historique.";
+                return "Give a reason for escalating to another group: the reason is traced in the history.";
         }
         e.EscalationReason = reason;
         return null;
@@ -130,11 +130,11 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         catch (Exception ex)
         {
             HttpContext.RequestServices.GetRequiredService<ILogger<IncidentsController>>()
-                .LogWarning(ex, "Annuaire injoignable : rôle du responsable {Owner} de l'incident majeur non vérifié", e.OwnerId.Replace("\n", ""));
+                .LogWarning(ex, "Directory unreachable: role of the owner {Owner} of the major incident not checked", e.OwnerId.Replace("\n", ""));
             return null;
         }
         return manager == true ? null
-            : $"Le responsable d'un incident majeur doit être gestionnaire du périmètre de l'incident : {e.OwnerDisplayName ?? e.OwnerId} ne l'est pas.";
+            : $"The owner of a major incident must be a manager of the incident's perimeter: {e.OwnerDisplayName ?? e.OwnerId} is not.";
     }
 
     /// <summary>Responsable avant la modification (aucun à la création).</summary>
@@ -146,24 +146,24 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         // INC-07 : l'attente est motivée (motif fermé) ; vérifié à l'entrée En attente, pour qu'un
         // incident déjà en attente avant la règle reste modifiable.
         if (status == "On hold" && e.Status != "On hold" && e.OnHoldReason is null)
-            return $"Choisir le motif de l'attente : {string.Join(", ", Incident.OnHoldReasons)}.";
+            return $"Choose the reason for the hold: {string.Join(", ", Incident.OnHoldReasons)}.";
 
         // INC-13 (décision du 2026-10-26) : un majeur se déclare sans responsable, mais ne quitte
         // « Nouveau » qu'avec un gestionnaire pour responsable (vérifié à sa désignation).
         if (e.IsMajor && e.Status == "New" && status != "New" && string.IsNullOrWhiteSpace(e.OwnerId))
-            return "Incident majeur : désigner un gestionnaire pour responsable avant de le sortir de « Nouveau ».";
+            return "Major incident: appoint a manager as owner before moving it out of “New”.";
 
         // INC-06 : la prise en charge suppose un responsable, utilisateur ou groupe.
         if (status == "In progress" && string.IsNullOrWhiteSpace(e.OwnerId))
-            return "Désigner un responsable (utilisateur ou groupe) pour prendre l'incident en charge.";
+            return "Appoint an owner (user or group) to take the incident on.";
 
         // INC-11 : réouverture d'un incident Résolu dans les 10 jours ouvrés, avec motif.
         if (e.Status == "Resolved" && status == "In progress")
         {
             if (e.ResolvedAt is not null && DateTime.UtcNow > Dates.AddBusinessDays(e.ResolvedAt.Value, Incident.ReopenBusinessDays))
-                return $"Délai de réouverture dépassé ({Incident.ReopenBusinessDays} jours ouvrés). Créer un nouvel incident et le relier à celui-ci.";
+                return $"Reopening period exceeded ({Incident.ReopenBusinessDays} working days). Create a new incident and link it to this one.";
             if (string.IsNullOrWhiteSpace(e.ReopenReason))
-                return "Motiver la réouverture de l'incident.";
+                return "Give a reason for reopening the incident.";
         }
 
         if (!Incident.Done.Contains(status)) return null;
@@ -174,18 +174,18 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
                 .Where(d => d.IncidentId == e.Id && !RegulatoryNotifications.RegulatoryNotification.Done.Contains(d.Status))
                 .Select(d => d.Reference).ToListAsync();
             if (open.Count > 0)
-                return $"Déclarations réglementaires en cours ({string.Join(", ", open)}) : les clore ou les déclarer non requises avant de clore l'incident.";
+                return $"Regulatory notifications in progress ({string.Join(", ", open)}): close them or declare them not required before closing the incident.";
         }
         if (string.IsNullOrWhiteSpace(e.Resolution))
-            return "Décrire la résolution avant de résoudre ou clore l'incident.";
+            return "Describe the resolution before resolving or closing the incident.";
         // INC-15 : un incident majeur se résout relié à un problème (la revue s'y conduit).
         if (status == "Resolved" && e.Status != "Resolved" && e.IsMajor && !await ItemLinks.IsLinkedToAsync(Db, "incident", e.Id, "problem"))
-            return "Incident majeur : le relier à un problème (existant, ou « Ouvrir un problème lié ») avant de le résoudre : la revue de l'incident majeur s'y conduit.";
+            return "Major incident: link it to a problem (existing, or “Open a linked problem”) before resolving it: the major incident review is conducted there.";
         // INC-08 : code de résolution ; un doublon est relié à l'incident conservé.
         if (e.ResolutionCode is null)
-            return $"Choisir un code de résolution : {string.Join(", ", Incident.ResolutionCodes)}.";
+            return $"Choose a resolution code: {string.Join(", ", Incident.ResolutionCodes)}.";
         if (e.ResolutionCode == "Duplicate" && !await ItemLinks.IsLinkedToAsync(Db, "incident", e.Id, "incident"))
-            return "Un doublon doit être relié à l'incident conservé (onglet Liens).";
+            return "A duplicate must be linked to the incident kept (Links tab).";
         return null;
     }
 
@@ -261,18 +261,18 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         {
             if (parent.ResolutionCode == "Duplicate")
             {
-                _unresolvedChildren.Add(new(child.Reference, "Parent résolu en doublon (INC-08) : relier l'enfant à l'incident conservé, puis le résoudre, ou le détacher."));
+                _unresolvedChildren.Add(new(child.Reference, "Parent resolved as a duplicate (INC-08): link the child to the incident kept, then resolve it, or detach it."));
                 continue;
             }
             if (child.IsMajor && !await ItemLinks.IsLinkedToAsync(Db, "incident", child.Id, "problem"))
             {
-                _unresolvedChildren.Add(new(child.Reference, "Incident majeur sans problème relié (INC-15) : le relier à un problème, puis le résoudre."));
+                _unresolvedChildren.Add(new(child.Reference, "Major incident without a linked problem (INC-15): link it to a problem, then resolve it."));
                 continue;
             }
             // INC-13 : la cascade ne sort pas de « Nouveau » un majeur sans responsable.
             if (child.IsMajor && child.Status == "New" && string.IsNullOrWhiteSpace(child.OwnerId))
             {
-                _unresolvedChildren.Add(new(child.Reference, "Incident majeur sans responsable (INC-13) : désigner un gestionnaire pour responsable, puis le résoudre."));
+                _unresolvedChildren.Add(new(child.Reference, "Major incident without an owner (INC-13): appoint a manager as owner, then resolve it."));
                 continue;
             }
             if (child.Status == "On hold" && child.OnHoldSince is { } since)
@@ -281,8 +281,8 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
             (child.Status, child.Resolution, child.ResolutionCode) = ("Resolved", parent.Resolution, parent.ResolutionCode);
             (child.OnHoldSince, child.OnHoldReason, child.UpdatedAt) = (null, null, now);
             OnStatusChanged(child, from);
-            Notify.ToCreator(child, LinkType, "Incident résolu");
-            Notify.ToUser(child, LinkType, child.CallerId, "Incident résolu");
+            Notify.ToCreator(child, LinkType, "Incident resolved");
+            Notify.ToUser(child, LinkType, child.CallerId, "Incident resolved");
         }
     }
 
@@ -294,9 +294,9 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
     // INC-25 : incident majeur déclaré → gestionnaires ; résolution → déclarant.
     protected override void OnNotify(Incident e, string? from, Notifier n)
     {
-        if (_becameMajor) n.ToManagers(e, LinkType, "Incident majeur déclaré");
+        if (_becameMajor) n.ToManagers(e, LinkType, "Major incident declared");
         // INC-05 : l'utilisateur affecté reçoit les notifications publiques, comme le déclarant.
-        if (from is not null && e.Status == "Resolved") { n.ToCreator(e, LinkType, "Incident résolu"); n.ToUser(e, LinkType, e.CallerId, "Incident résolu"); }
+        if (from is not null && e.Status == "Resolved") { n.ToCreator(e, LinkType, "Incident resolved"); n.ToUser(e, LinkType, e.CallerId, "Incident resolved"); }
     }
 
     protected override void OnStatusChanged(Incident e, string from)
@@ -387,17 +387,17 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         {
             var parent = await Db.Incidents.AsNoTracking().Where(x => x.Id == pid).Select(x => new { x.Reference, x.PerimeterId }).FirstOrDefaultAsync();
             if (parent is not null && parent.PerimeterId != to)
-                return $"Rattaché à {parent.Reference}, d'un autre périmètre : détacher d'abord l'incident de son parent pour le déplacer.";
+                return $"Attached to {parent.Reference}, in another perimeter: first detach the incident from its parent to move it.";
         }
         // Le nombre seul : les références des enfants d'un autre périmètre ne sont pas forcément visibles (PER-05).
         var children = await Db.Incidents.CountAsync(x => x.ParentId == e.Id && x.PerimeterId != to && !Incident.Done.Contains(x.Status));
         if (children > 0)
-            return $"{e.Reference} a {children} incident(s) enfant(s) ouvert(s) qui resteraient dans un autre périmètre : les détacher d'abord pour déplacer le parent (les enfants résolus ou clos le suivent).";
+            return $"{e.Reference} has {children} open child incident(s) that would stay in another perimeter: detach them first to move the parent (resolved or closed children follow it).";
         // Décision du mainteneur du 2026-11-18 (PR #308) : un enfant terminé d'un troisième périmètre
         // (lien hérité d'avant PER-07) ne se détache plus et ne suit pas ; il retient le parent, comme avant.
         var legacy = await Db.Incidents.CountAsync(x => x.ParentId == e.Id && x.PerimeterId != to && x.PerimeterId != e.PerimeterId);
         return legacy == 0 ? null
-            : $"{e.Reference} a {legacy} incident(s) enfant(s) résolu(s) ou clos d'un autre périmètre, rattaché(s) avant la règle PER-07 : le parent ne peut pas changer de périmètre.";
+            : $"{e.Reference} has {legacy} resolved or closed child incident(s) in another perimeter, attached before rule PER-07: the parent cannot change perimeter.";
     }
 
     /// <summary>
@@ -412,7 +412,7 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         if (e is null || !await VisibleAsync(e)) return NotFound();
         await ScopeAsync();
         ActOn(e.PerimeterId);
-        if (Incident.Done.Contains(e.Status)) return BadRequest(new { message = "Incident résolu ou clos : son rattachement ne change plus." });
+        if (Incident.Done.Contains(e.Status)) return BadRequest(new { message = "Incident resolved or closed: its attachment no longer changes." });
         var before = e.ParentId;
         var reference = dto.ParentReference?.Trim();
         string? now = null;
@@ -420,12 +420,12 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         else
         {
             var parent = await Db.Incidents.FirstOrDefaultAsync(x => x.Reference.ToLower() == reference.ToLower());
-            var error = parent is null || !await VisibleAsync(parent) ? (string?)$"Incident {reference} introuvable."
-                : parent.Id == e.Id ? "Un incident ne peut pas être son propre parent."
-                : parent.PerimeterId != e.PerimeterId ? "Le parent doit être dans le même périmètre que l'incident."
-                : parent.Status == "Closed" ? "Le parent est clos : rattacher à un incident ouvert."
-                : parent.ParentId is not null ? $"{parent.Reference} est lui-même rattaché à un parent : rattacher à ce dernier."
-                : await Db.Incidents.AnyAsync(x => x.ParentId == e.Id) ? "Cet incident a des enfants : il ne peut pas être rattaché à un parent."
+            var error = parent is null || !await VisibleAsync(parent) ? (string?)$"Incident {reference} not found."
+                : parent.Id == e.Id ? "An incident cannot be its own parent."
+                : parent.PerimeterId != e.PerimeterId ? "The parent must be in the same perimeter as the incident."
+                : parent.Status == "Closed" ? "The parent is closed: attach to an open incident."
+                : parent.ParentId is not null ? $"{parent.Reference} is itself attached to a parent: attach to the latter."
+                : await Db.Incidents.AnyAsync(x => x.ParentId == e.Id) ? "This incident has children: it cannot be attached to a parent."
                 : null;
             if (error is not null) return BadRequest(new { message = error });
             e.ParentId = parent!.Id;
@@ -458,13 +458,13 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         await ScopeAsync();
         ActOn(e.PerimeterId);
         if (!IsManager) return Forbid();
-        if (!e.IsSecurity) return BadRequest(new { message = "Marquer d'abord l'incident comme incident de sécurité (cyber)." });
+        if (!e.IsSecurity) return BadRequest(new { message = "First mark the incident as a security (cyber) incident." });
         if (!dto.Nis2Important && string.IsNullOrWhiteSpace(dto.Nis2Reason))
-            return BadRequest(new { message = "Motiver pourquoi l'incident n'est pas important au sens de NIS 2." });
+            return BadRequest(new { message = "Give a reason why the incident is not significant within the meaning of NIS 2." });
         if (!dto.PersonalDataBreach && string.IsNullOrWhiteSpace(dto.PersonalDataBreachReason))
-            return BadRequest(new { message = "Motiver pourquoi l'incident n'est pas une violation de données à caractère personnel." });
+            return BadRequest(new { message = "Give a reason why the incident is not a personal data breach." });
         var awareAt = Dates.Utc(dto.AwareAt) ?? e.CreatedAt;
-        if (awareAt > DateTime.UtcNow.AddMinutes(5)) return BadRequest(new { message = "La prise de connaissance ne peut pas être dans le futur." });
+        if (awareAt > DateTime.UtcNow.AddMinutes(5)) return BadRequest(new { message = "Awareness cannot be in the future." });
 
         (e.Nis2Important, e.Nis2Reason) = (dto.Nis2Important, dto.Nis2Reason?.Trim());
         (e.PersonalDataBreach, e.PersonalDataBreachReason) = (dto.PersonalDataBreach, dto.PersonalDataBreachReason?.Trim());
@@ -491,7 +491,7 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
                 return d;
             });
             Db.ItemLinks.Add(new ItemLink { FromType = "notification", FromId = declaration.Id, ToType = "incident", ToId = id, CreatedBy = Me });
-            Notify.ToManagers(declaration, "notification", "Déclaration réglementaire créée");   // DRG-13
+            Notify.ToManagers(declaration, "notification", "Regulatory notification created");   // DRG-13
             created.Add(declaration.Reference);
         }
         await Db.SaveChangesAsync();
@@ -521,8 +521,8 @@ public static class IncidentAutoClose
         foreach (var i in due.Where(i => !declared.Contains(i.Id)))
         {
             (i.Status, i.ClosedAt, i.UpdatedAt) = ("Closed", now, now);
-            notify.ToCreator(i, "incident", "Incident clos automatiquement");
-            notify.ToUser(i, "incident", i.CallerId, "Incident clos automatiquement");
+            notify.ToCreator(i, "incident", "Incident closed automatically");
+            notify.ToUser(i, "incident", i.CallerId, "Incident closed automatically");
             closed++;
         }
         if (closed > 0) await db.SaveChangesAsync();

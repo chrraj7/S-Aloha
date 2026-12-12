@@ -29,7 +29,7 @@ public class ItilModulesTests(ApiFixture api)
         string? owner = null, bool major = false, string? reopenReason = null) => new
         {
             title, description = "d", status, impact = "High", urgency = "Medium", category = "Network",
-            affectedService = "Messagerie", isMajor = major, resolution, reopenReason,
+            affectedService = "Mail", isMajor = major, resolution, reopenReason,
             resolutionCode = resolution is null ? null : "Fix applied",
             // Un responsable : la prise en charge (En cours) l'exige (INC-06).
             ownerType = "User", ownerId = owner ?? "hery.rakoto", ownerDisplayName = owner ?? "Hery Rakoto"
@@ -143,7 +143,7 @@ public class ItilModulesTests(ApiFixture api)
         // REQ-13 : une demande libre approuvée sans responsable ne passe pas En cours.
         var refused = await Put(user, "/api/requests", Id(r), Request("Approbation", "In progress"));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Contains("responsable", (await refused.Content.ReadAsStringAsync()).ToLowerInvariant());
+        Assert.Contains("owner", (await refused.Content.ReadAsStringAsync()).ToLowerInvariant());
         Assert.Equal("Approved", Str(await Json(await user.GetAsync($"/api/requests/{Id(r)}")), "status"));
         // Responsable désigné : elle passe En cours (même envoi).
         var started = await Json(await Put(user, "/api/requests", Id(r), Request("Approbation", "In progress", Me)));

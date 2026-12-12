@@ -139,11 +139,11 @@ describe('F15, étape 3b (constat 15) : vues prédéfinies du registre des incid
     const incidents = space(tree, 'practices').blocks.flatMap((b) => b.entries).find((e) => e.label === 'Incidents')
     expect(incidents.pages.map((p) => [p.label, p.href])).toEqual(expect.arrayContaining([
       ['Mes incidents', '/incidents?mine=1'], ['Non pris en charge', '/incidents?status=New'],
-      ['SLA at risk', '/incidents?sla=risque'], ['Majeurs', '/incidents?major=1'],
+      ['SLA at risk', '/incidents?sla=at-risk'], ['Majeurs', '/incidents?major=1'],
     ]))
   })
   it('chaque vue est l’entrée active de son adresse ; une fiche revient au registre', () => {
-    expect(active(tree, 'practices', '/incidents?sla=risque')).toEqual(['Incidents', 'SLA at risk'])
+    expect(active(tree, 'practices', '/incidents?sla=at-risk')).toEqual(['Incidents', 'SLA at risk'])
     expect(active(tree, 'practices', '/incidents?major=1')).toEqual(['Incidents', 'Majeurs'])
     expect(active(tree, 'practices', '/incidents/5')).toEqual(['Incidents', 'Registre des incidents'])
   })

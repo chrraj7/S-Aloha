@@ -26,7 +26,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
 
     protected override string? Apply(Assessment e, AssessmentDto dto, bool creating)
     {
-        var error = Allowed.Check("Catégorie d'entité", dto.EntityCategory, Assessment.Categories);
+        var error = Allowed.Check("Entity category", dto.EntityCategory, Assessment.Categories);
         if (error is not null) return error;
         e.EntityCategory = dto.EntityCategory!;
         // NIS-16 : date de la prochaine évaluation, fixée par le gestionnaire (sinon à la validation).
@@ -41,16 +41,16 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         // reste modifiable : elle planifie la suite, sans toucher au résultat (NIS-16).
         if (e.Status == "Validated" && status == "Validated" && e.Id != 0
             && Db.Entry(e).Properties.Any(p => p.IsModified && p.Metadata.Name is not (nameof(Record.UpdatedAt) or nameof(Assessment.NextAssessmentDate))))
-            return "Une évaluation validée est figée : la rouvrir (statut « En cours ») pour la modifier.";
+            return "A validated assessment is frozen: reopen it (status “In progress”) to change it.";
         if (status != "Validated" || e.Status == "Validated") return null;
 
         // NIS-05 : toutes les exigences applicables ont une réponse, et toute
         // exigence déclarée non applicable est justifiée.
         var (missing, unjustified) = await Completeness(e);
         if (missing > 0)
-            return $"Validation impossible : {missing} exigence(s) applicable(s) sans réponse.";
+            return $"Validation impossible: {missing} applicable requirement(s) without an answer.";
         if (unjustified > 0)
-            return $"Validation impossible : {unjustified} exigence(s) déclarée(s) non applicable(s) sans justification.";
+            return $"Validation impossible: {unjustified} requirement(s) declared not applicable without justification.";
         return null;
     }
 
@@ -60,8 +60,8 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
     // NIS-24 : validation ou réouverture → responsable (la création lui est notifiée par le socle).
     protected override void OnNotify(Assessment e, string? from, Notifier n)
     {
-        if (from == "Validated") n.ToOwner(e, LinkType, "Évaluation rouverte");
-        else if (from is not null && from != "" && e.Status == "Validated") n.ToOwner(e, LinkType, "Évaluation validée");
+        if (from == "Validated") n.ToOwner(e, LinkType, "Assessment reopened");
+        else if (from is not null && from != "" && e.Status == "Validated") n.ToOwner(e, LinkType, "Assessment validated");
     }
 
     protected override void OnStatusChanged(Assessment e, string from)
@@ -136,15 +136,15 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         var e = await Db.Assessments.FirstOrDefaultAsync(x => x.Id == id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
         if (e.Status == "Validated")
-            return BadRequest(new { message = "Une évaluation validée est figée : un gestionnaire doit la rouvrir." });
+            return BadRequest(new { message = "A validated assessment is frozen: a manager must reopen it." });
         var requirement = await Db.SecurityRequirements.FindAsync(requirementId);
         if (requirement is null) return NotFound();
         if (!e.Applies(requirement))
-            return BadRequest(new { message = $"L'exigence {requirement.Code} ne s'applique pas à une {e.EntityCategory.ToLower()}." });
+            return BadRequest(new { message = $"Requirement {requirement.Code} does not apply to an {e.EntityCategory.ToLower()}." });
         if (requirement.Retired)
-            return BadRequest(new { message = $"L'exigence {requirement.Code} n'est plus dans le référentiel en vigueur." });
+            return BadRequest(new { message = $"Requirement {requirement.Code} is no longer in the framework in force." });
         if (!dto.NotApplicable && dto.Score is not (null or >= 0 and <= Scoring.Max))
-            return BadRequest(new { message = $"Le score va de 0 à {Scoring.Max}." });
+            return BadRequest(new { message = $"The score goes from 0 to {Scoring.Max}." });
 
         var r = await Db.AssessmentResponses.FirstOrDefaultAsync(x => x.AssessmentId == id && x.RequirementId == requirementId);
         if (r is null) Db.AssessmentResponses.Add(r = new AssessmentResponse { AssessmentId = id, RequirementId = requirementId });
@@ -293,7 +293,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         var response = await Db.AssessmentResponses.AsNoTracking()
             .FirstOrDefaultAsync(r => r.AssessmentId == id && r.RequirementId == requirement.Id);
         if (response is not { NotApplicable: false, Score: < Scoring.Max })
-            return BadRequest(new { message = $"L'exigence {requirement.Code} ne présente pas d'écart noté." });
+            return BadRequest(new { message = $"Requirement {requirement.Code} has no scored gap." });
 
         var prefix = $"NIS 2 {requirement.Code} — ";
         var linked = await Db.ItemLinks.Where(l => l.FromType == LinkType && l.FromId == id && l.ToType == "improvement")
@@ -302,15 +302,15 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
             .FirstOrDefaultAsync(i => linked.Contains(i.Id) && i.Title.StartsWith(prefix));
         if (existing is not null)
             return (await ScopeAsync()).Sees(existing.PerimeterId)
-                ? Conflict(new { message = $"Cet écart est déjà traité par {existing.Reference}.", existing.Id, existing.Reference })
-                : Conflict(new { message = "Cet écart est déjà traité par une action d'un autre périmètre." });
+                ? Conflict(new { message = $"This gap is already handled by {existing.Reference}.", existing.Id, existing.Reference })
+                : Conflict(new { message = "This gap is already handled by an action in another perimeter." });
 
         var improvement = await References.CreateAsync(Db, "AMI", () => new Improvement
         {
             PerimeterId = e.PerimeterId,
             Title = (prefix + requirement.Theme).Length > 200 ? (prefix + requirement.Theme)[..200] : prefix + requirement.Theme,
-            Description = $"Écart relevé par l'évaluation {e.Reference} sur l'exigence {requirement.Code} "
-                + $"(objectif de sécurité {requirement.ObjectiveId} — {requirement.Objective!.Title}) : "
+            Description = $"Gap found by assessment {e.Reference} on requirement {requirement.Code} "
+                + $"(security objective {requirement.ObjectiveId} — {requirement.Objective!.Title}): "
                 + $"score {response.Score}/{Scoring.Max}."
                 + (string.IsNullOrWhiteSpace(response.Justification) ? "" : $"\n\nConstat : {response.Justification}"),
             Status = Improvement.Statuses[0], Step = 2, Priority = response.Score <= 1 ? "High" : "Medium",
@@ -383,23 +383,23 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         var e = await Db.Assessments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
         if (e.Status == "Validated")
-            return BadRequest(new { message = "Une évaluation validée est figée : un gestionnaire doit la rouvrir." });
+            return BadRequest(new { message = "A validated assessment is frozen: a manager must reopen it." });
         var requirement = await Db.SecurityRequirements.FindAsync(requirementId);
         if (requirement is null) return NotFound();
         if (!e.Applies(requirement))
-            return BadRequest(new { message = $"L'exigence {requirement.Code} ne s'applique pas à une {e.EntityCategory.ToLower()}." });
+            return BadRequest(new { message = $"Requirement {requirement.Code} does not apply to an {e.EntityCategory.ToLower()}." });
         if (requirement.Retired)
-            return BadRequest(new { message = $"L'exigence {requirement.Code} n'est plus dans le référentiel en vigueur." });
+            return BadRequest(new { message = $"Requirement {requirement.Code} is no longer in the framework in force." });
 
         var reference = (dto.Reference ?? "").Trim().ToUpperInvariant();
         var kind = ItemLinks.ByReference(reference);
         var target = kind is null || kind.Type == LinkType ? null
             : await kind.Query(Db).FirstOrDefaultAsync(t => t.Reference == reference);
         if (target is null || !(await ScopeAsync()).Sees(target))
-            return BadRequest(new { message = $"Aucun enregistrement {reference} : une preuve est un changement, un article, un CI… existant." });
+            return BadRequest(new { message = $"No record {reference}: evidence is an existing change, article, CI…" });
         if (await Db.AssessmentEvidences.AnyAsync(x => x.AssessmentId == id && x.RequirementId == requirementId
                                                      && x.TargetType == kind!.Type && x.TargetId == target.Id))
-            return Conflict(new { message = $"{target.Reference} est déjà une preuve de cette exigence." });
+            return Conflict(new { message = $"{target.Reference} is already evidence for this requirement." });
 
         var evidence = new AssessmentEvidence
         {
@@ -424,13 +424,13 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         var e = await Db.Assessments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
         if (e.Status == "Validated")
-            return BadRequest(new { message = "Une évaluation validée est figée : un gestionnaire doit la rouvrir." });
+            return BadRequest(new { message = "A validated assessment is frozen: a manager must reopen it." });
         var requirement = await Db.SecurityRequirements.FindAsync(requirementId);
         if (requirement is null) return NotFound();
         if (!e.Applies(requirement) || requirement.Retired)
-            return BadRequest(new { message = $"L'exigence {requirement.Code} n'est pas évaluée par cette évaluation." });
+            return BadRequest(new { message = $"Requirement {requirement.Code} is not assessed by this assessment." });
         if (!DiscoveryEvidence.Eligible(requirement.Theme))
-            return BadRequest(new { message = "L'état de la découverte se joint aux exigences de recensement, de cartographie et de maintien en condition." });
+            return BadRequest(new { message = "The state of discovery is attached to the requirements on inventory, mapping and operational maintenance." });
 
         var snapshot = await DiscoveryEvidence.ComputeAsync(Db, e.PerimeterId, DateTime.UtcNow, await OrganisationClock.ZoneAsync(Db));
         var evidence = await Db.AssessmentEvidences.FirstOrDefaultAsync(x => x.AssessmentId == id && x.RequirementId == requirementId
@@ -454,13 +454,13 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         var e = await Db.Assessments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
         if (e.Status == "Validated")
-            return BadRequest(new { message = "Une évaluation validée est figée : un gestionnaire doit la rouvrir." });
+            return BadRequest(new { message = "A validated assessment is frozen: a manager must reopen it." });
         var requirement = await Db.SecurityRequirements.FindAsync(requirementId);
         if (requirement is null) return NotFound();
         if (!e.Applies(requirement) || requirement.Retired)
-            return BadRequest(new { message = $"L'exigence {requirement.Code} n'est pas évaluée par cette évaluation." });
+            return BadRequest(new { message = $"Requirement {requirement.Code} is not assessed by this assessment." });
         if (!ResilienceEvidence.Eligible(requirement.Theme))
-            return BadRequest(new { message = "L'état de la résilience se joint aux exigences de cartographie, de continuité et reprise d'activité, d'exercices et de tests." });
+            return BadRequest(new { message = "The state of resilience is attached to the requirements on mapping, business continuity and recovery, exercises and tests." });
 
         var snapshot = await ResilienceEvidence.ComputeAsync(Db, e.PerimeterId, DateTime.UtcNow, await OrganisationClock.ZoneAsync(Db));
         var evidence = await Db.AssessmentEvidences.FirstOrDefaultAsync(x => x.AssessmentId == id && x.RequirementId == requirementId
@@ -482,7 +482,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         // PER-08 : une preuve masquée ne se retire pas, comme un lien vers un autre périmètre.
         if ((await HiddenTargetsAsync([evidence])).Count > 0) return NotFound();
         if (e.Status == "Validated")
-            return BadRequest(new { message = "Une évaluation validée est figée : un gestionnaire doit la rouvrir." });
+            return BadRequest(new { message = "A validated assessment is frozen: a manager must reopen it." });
         Db.AssessmentEvidences.Remove(evidence);
         await Db.SaveChangesAsync();
         return NoContent();
@@ -498,9 +498,9 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         var e = await Db.Assessments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         var o = await Db.Assessments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == otherId);
         if (e is null || o is null || !await VisibleAsync(e) || !await VisibleAsync(o)) return NotFound();
-        if (id == otherId) return BadRequest(new { message = "Choisir une autre évaluation à comparer." });
+        if (id == otherId) return BadRequest(new { message = "Choose another assessment to compare." });
         if (e.PerimeterId != o.PerimeterId)
-            return BadRequest(new { message = "Seules deux évaluations du même périmètre se comparent." });
+            return BadRequest(new { message = "Only two assessments of the same perimeter can be compared." });
 
         var current = await ItemsAsync(e);
         var other = await ItemsAsync(o);
@@ -515,7 +515,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         var otherByCode = other.ToDictionary(i => i.Req.Code);
         var currentByCode = current.ToDictionary(i => i.Req.Code);
         var all = current.Select(i => i.Req).Concat(other.Select(i => i.Req).Where(r => !currentByCode.ContainsKey(r.Code))).ToList();
-        string Show(Item? i) => i is null ? "Non évaluée" : i.Na ? "Non applicable" : i.Score?.ToString() ?? "Sans réponse";
+        string Show(Item? i) => i is null ? "Not assessed" : i.Na ? "Non applicable" : i.Score?.ToString() ?? "No answer";
 
         return Ok(new
         {

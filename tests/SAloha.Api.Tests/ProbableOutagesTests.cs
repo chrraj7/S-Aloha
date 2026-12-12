@@ -112,7 +112,7 @@ public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
     {
         await using var db = api.Database();
         return await db.Notifications.AsNoTracking()
-            .CountAsync(n => n.PerimeterId == perimeter && n.RecipientType == Notification.ToManagers && n.Event.StartsWith("Panne probable"));
+            .CountAsync(n => n.PerimeterId == perimeter && n.RecipientType == Notification.ToManagers && n.Event.StartsWith("Probable outage"));
     }
 
     [Fact]
@@ -130,8 +130,8 @@ public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(1, await NotificationsAsync(siege));
         await using (var db = api.Database())
         {
-            var note = await db.Notifications.AsNoTracking().SingleAsync(n => n.PerimeterId == siege && n.Event.StartsWith("Panne probable"));
-            Assert.Equal((Id(a), "Panne probable : 3 incidents ouverts sur le même service"), (note.TargetId, note.Event));
+            var note = await db.Notifications.AsNoTracking().SingleAsync(n => n.PerimeterId == siege && n.Event.StartsWith("Probable outage"));
+            Assert.Equal((Id(a), "Probable outage: 3 incidents ouverts sur le même service"), (note.TargetId, note.Event));
         }
 
         // Un quatrième incident rejoint le groupe : même panne, aucune notification de plus.

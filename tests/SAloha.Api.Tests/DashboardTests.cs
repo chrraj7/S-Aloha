@@ -67,7 +67,7 @@ public class DashboardTests(ApiFixture api)
     {
         var res = await api.Client("User").PostAsJsonAsync("/api/incidents", Incident("Futur", occurredAt: DateTime.UtcNow.AddHours(2)));
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
-        Assert.Contains("début constaté", await res.Content.ReadAsStringAsync());
+        Assert.Contains("observed start", await res.Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class DashboardTests(ApiFixture api)
         // Les projets, sans service, comptent quel que soit le filtre : on vérifie la pénalité et la somme.
         var health = overview.GetProperty("health");
         var factors = health.GetProperty("factors").EnumerateArray().ToList();
-        Assert.Equal(25, factors.Single(f => f.GetProperty("label").GetString() == "Incidents majeurs ouverts").GetProperty("penalty").GetInt32());
+        Assert.Equal(25, factors.Single(f => f.GetProperty("label").GetString() == "Open major incidents").GetProperty("penalty").GetInt32());
         Assert.Equal(100 - factors.Sum(f => f.GetProperty("penalty").GetInt32()), health.GetProperty("score").GetInt32());
         Assert.Equal("bad", overview.GetProperty("badges").GetProperty("incidents").GetProperty("tone").GetString());
         Assert.Equal(30, overview.GetProperty("volume").GetArrayLength());
@@ -128,7 +128,7 @@ public class DashboardTests(ApiFixture api)
         var tab = await Json(await m.GetAsync($"/api/reports/dashboard/problems?service={Uri.EscapeDataString(_svc)}"));
         Assert.Equal(1, tab.GetProperty("kpis").GetProperty("open").GetInt32());
         var funnel = tab.GetProperty("funnel");
-        Assert.Equal("Identifié", funnel[0].GetProperty("stage").GetString());
+        Assert.Equal("Identified", funnel[0].GetProperty("stage").GetString());
         Assert.Equal(1, funnel[0].GetProperty("count").GetInt32());
         Assert.Equal(_svc, tab.GetProperty("topServices")[0].GetProperty("label").GetString());
     }

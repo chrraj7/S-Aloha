@@ -30,8 +30,8 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     protected override void OnNotify(ConfigurationItem e, string? from, Notifier n)
     {
         if (from is null || from == "" || e.Status != "Out of service") return;
-        n.ToOwner(e, LinkType, "CI passé hors service");
-        foreach (var s in _servicesTouched) n.ToPrincipal(e, LinkType, s.OwnerType, s.OwnerId, $"CI passé hors service : service {s.Reference} touché");
+        n.ToOwner(e, LinkType, "CI moved out of service");
+        foreach (var s in _servicesTouched) n.ToPrincipal(e, LinkType, s.OwnerType, s.OwnerId, $"CI moved out of service: service {s.Reference} affected");
     }
 
     private List<ServiceLevelManagement.ItService> _servicesTouched = [];
@@ -73,8 +73,8 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         ActOn(perimeterId!.Value);
 
         var rows = ComplianceAssessment.Csv.Parse(dto.Csv ?? "");
-        if (rows.Count < 2) return BadRequest(new { message = "Fichier vide : une ligne d'en-tête puis une ligne par CI." });
-        if (rows.Count - 1 > MaxImportLines) return BadRequest(new { message = $"{MaxImportLines} lignes au plus par import." });
+        if (rows.Count < 2) return BadRequest(new { message = "Empty file: one header line, then one line per CI." });
+        if (rows.Count - 1 > MaxImportLines) return BadRequest(new { message = $"{MaxImportLines} lines at most per import." });
         var header = rows[0].Select(Key).ToList();
         var unknown = header.Where(h => h != "" && !ImportColumns.Select(Key).Contains(h)).ToList();
         if (!header.Contains("name") || !header.Contains("type") || unknown.Count > 0)
@@ -98,17 +98,17 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
                 Cell(row, "type"), Cell(row, "environment") is var env && env != "" ? env : "Production", Cell(row, "location"), perimeterId);
             var probe = new ConfigurationItem { PerimeterId = perimeterId.Value };
             var error = Fill(probe, line, true) ?? await ValidateAsync(probe)
-                ?? Allowed.Check("Statut", line.Status, Statuses)
+                ?? Allowed.Check("Status", line.Status, Statuses)
                 ?? await CheckStatusAsync(probe, line.Status!) ?? await ConflictAsync(probe);
             // CFG-17 : un nom par environnement, aussi entre les lignes du fichier.
             if (error is null && !seen.Add($"{probe.Title.ToLowerInvariant()}|{probe.Environment}"))
-                error = $"« {probe.Title} » figure deux fois pour l'environnement {probe.Environment} dans le fichier.";
+                error = $"“{probe.Title}” appears twice for the {probe.Environment} environment in the file.";
             if (error is not null) errors.Add(new { Line = n + 1, Name = line.Title, Message = error });
             else accepted.Add(line);
         }
         if (errors.Count > 0)
-            return BadRequest(new { message = $"{errors.Count} ligne(s) refusée(s) : rien n'a été importé.", Created = 0, Errors = errors });
-        if (dryRun) return Ok(new { message = $"{accepted.Count} CI prêts à importer.", Created = 0, Ready = accepted.Count, Errors = errors });
+            return BadRequest(new { message = $"{errors.Count} line(s) refused: nothing was imported.", Created = 0, Errors = errors });
+        if (dryRun) return Ok(new { message = $"{accepted.Count} CIs ready to import.", Created = 0, Ready = accepted.Count, Errors = errors });
 
         await using var tx = await Db.Database.BeginTransactionAsync();
         var created = new List<string>();
@@ -125,7 +125,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
             created.Add(e.Reference);
         }
         await tx.CommitAsync();
-        return Ok(new { message = $"{created.Count} CI importés.", Created = created.Count, References = created, Errors = errors });
+        return Ok(new { message = $"{created.Count} CIs imported.", Created = created.Count, References = created, Errors = errors });
     }
 
     /// <summary>CFG-15 : le propriétaire (ou un gestionnaire) atteste que la fiche est exacte.</summary>
@@ -174,7 +174,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
 
             var openRefs = openIncidents.Concat(openChanges).ToList();
             if (openRefs.Count > 0)
-                return $"Ce CI est relié à des enregistrements encore ouverts : {string.Join(", ", openRefs)}.";
+                return $"This CI is linked to records that are still open: {string.Join(", ", openRefs)}.";
         }
 
         return null;
@@ -359,7 +359,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     {
         if (!await VisibleAsync(id)) return NotFound();
         var d = depth ?? 2;
-        if (d is < 1 or > 5) return BadRequest(new { message = "La profondeur va de 1 à 5." });
+        if (d is < 1 or > 5) return BadRequest(new { message = "The depth goes from 1 to 5." });
         return Ok(await CmdbMap.OfCiAsync(Db, await ScopeAsync(), id, d));
     }
 
@@ -368,7 +368,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     public async Task<IActionResult> CmdbMapOf([FromQuery] int? perimeter, [FromQuery] string? environment, [FromQuery] int? tier,
         [FromQuery] string? type, [FromQuery] string? criticality, [FromQuery] int? service)
     {
-        if (tier is < Tiers.Infrastructure or > Tiers.Business) return BadRequest(new { message = "Le tier vaut 0, 1 ou 2." });
+        if (tier is < Tiers.Infrastructure or > Tiers.Business) return BadRequest(new { message = "The tier is 0, 1 or 2." });
         var scope = await ScopeAsync();
         if (perimeter is { } p && !scope.Sees(p)) return Forbid();
         return Ok(await CmdbMap.OfCmdbAsync(Db, scope, new CmdbMapFilter(perimeter, environment, tier, type, criticality, service)));
@@ -409,15 +409,15 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         ActOn(e.PerimeterId);
         if (!CanEdit(e)) return Forbid();
         static string? Blank(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
-        var error = Allowed.Check("Automatisation", Blank(dto.Automation), ConfigurationItem.Automations, optional: true)
-                    ?? Allowed.Check("Niveau de confiance", Blank(dto.Confidence), ConfigurationItem.Confidences, optional: true);
+        var error = Allowed.Check("Automation", Blank(dto.Automation), ConfigurationItem.Automations, optional: true)
+                    ?? Allowed.Check("Confidence level", Blank(dto.Confidence), ConfigurationItem.Confidences, optional: true);
         if (error is not null) return BadRequest(new { message = error });
-        if (dto.RebuildHours is <= 0 or > 99999) return BadRequest(new { message = "La durée de reconstruction est une durée positive, en heures." });
-        if (Blank(dto.RecoverySite)?.Length > 150) return BadRequest(new { message = "Site de secours : 150 caractères au plus." });
-        if (Blank(dto.AutomationTool)?.Length > 100) return BadRequest(new { message = "Outil d'automatisation : 100 caractères au plus." });
+        if (dto.RebuildHours is <= 0 or > 99999) return BadRequest(new { message = "The rebuild duration is a positive duration, in hours." });
+        if (Blank(dto.RecoverySite)?.Length > 150) return BadRequest(new { message = "Recovery site: 150 characters at most." });
+        if (Blank(dto.AutomationTool)?.Length > 100) return BadRequest(new { message = "Automation tool: 100 characters at most." });
         // Une procédure déjà retenue reste, même si l'utilisateur ne la voit pas (article d'un autre périmètre) ; une nouvelle doit être visible.
         if (dto.ProcedureArticleId is { } articleId && articleId != e.ProcedureArticleId && await VisibleArticleAsync(articleId) is null)
-            return BadRequest(new { message = "Procédure : aucun article de connaissance visible ne porte cet identifiant." });
+            return BadRequest(new { message = "Procedure: no visible knowledge article has this identifier." });
         e.RebuildHours = dto.RebuildHours is { } h ? Math.Round(h, 1, MidpointRounding.AwayFromZero) : null;
         e.RecoverySite = Blank(dto.RecoverySite);
         e.ProcedureArticleId = dto.ProcedureArticleId;
@@ -437,13 +437,13 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         if (e is null || !await VisibleAsync(e)) return NotFound();
         ActOn(e.PerimeterId);
         if (!IsManager && !User.Designates(e.OwnerType, e.OwnerId)) return Forbid();
-        var error = Allowed.Check("Résultat", dto.Result, RestorationTest.Results);
+        var error = Allowed.Check("Outcome", dto.Result, RestorationTest.Results);
         if (error is not null) return BadRequest(new { message = error });
-        if (dto.TestedOn is not { } testedOn) return BadRequest(new { message = "Donner la date du test." });
+        if (dto.TestedOn is not { } testedOn) return BadRequest(new { message = "Give the date of the test." });
         var day = DateTime.SpecifyKind(testedOn.Date, DateTimeKind.Utc);
-        if (day > Clock.Today) return BadRequest(new { message = "La date du test ne peut pas être dans le futur." });
+        if (day > Clock.Today) return BadRequest(new { message = "The date of the test cannot be in the future." });
         var comment = dto.Comment?.Trim() ?? "";
-        if (comment.Length > 1000) return BadRequest(new { message = "Commentaire : 1 000 caractères au plus." });
+        if (comment.Length > 1000) return BadRequest(new { message = "Comment: 1,000 characters at most." });
         Db.RestorationTests.Add(new RestorationTest
         {
             ConfigurationItemId = e.Id, TestedOn = day, Result = dto.Result!, Comment = comment,
@@ -472,9 +472,9 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         var articleVisible = article is not null && (article.Status == "Published" || scope.Sees(article.PerimeterId));
         var recentSuccess = lastSuccess is { } s && s > Clock.Today.AddMonths(-12);
         var missing = new List<string>();
-        if (e.RebuildHours is null) missing.Add("durée de reconstruction");
-        if (article is null) missing.Add("procédure");
-        if (!recentSuccess) missing.Add("test de restauration réussi depuis moins de 12 mois");
+        if (e.RebuildHours is null) missing.Add("rebuild duration");
+        if (article is null) missing.Add("procedure");
+        if (!recentSuccess) missing.Add("restoration test successful within the last 12 months");
         ActOn(e.PerimeterId);
         return new
         {
@@ -493,20 +493,20 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     [HttpPost("{id:int}/relations")]
     public async Task<IActionResult> AddRelation(int id, CiRelationshipDto dto)
     {
-        var error = Allowed.Check("Type de relation", dto.Type, CiRelationship.Types);
+        var error = Allowed.Check("Relationship type", dto.Type, CiRelationship.Types);
         if (error is not null) return BadRequest(new { message = error });
         var source = await Db.ConfigurationItems.FirstOrDefaultAsync(c => c.Id == id);
         if (source is null || !await VisibleAsync(source)) return NotFound();
         var reference = dto.TargetReference.Trim().ToUpper();
         var target = await Db.ConfigurationItems.FirstOrDefaultAsync(c => c.Reference == reference);
         // PER-08 : relier suppose de voir les deux CI.
-        if (target is null || !await VisibleAsync(target)) return BadRequest(new { message = $"Aucun CI de référence « {dto.TargetReference} »." });
-        if (target.Id == id) return BadRequest(new { message = "Un CI ne peut pas être relié à lui-même." });
+        if (target is null || !await VisibleAsync(target)) return BadRequest(new { message = $"No CI with reference “{dto.TargetReference}”." });
+        if (target.Id == id) return BadRequest(new { message = "A CI cannot be linked to itself." });
         // CFG-14 : un CI retiré ne peut plus être relié.
         if (source.Status == "Retired" || target.Status == "Retired")
-            return BadRequest(new { message = "Un CI retiré ne peut plus être relié." });
+            return BadRequest(new { message = "A retired CI can no longer be linked." });
         if (await Db.CiRelationships.AnyAsync(r => r.SourceId == id && r.TargetId == target.Id && r.Type == dto.Type))
-            return Conflict(new { message = "Cette relation existe déjà." });
+            return Conflict(new { message = "This relationship already exists." });
         // CAR-03 : une relation de données va d'une application vers des données, qui ont au plus un propriétaire.
         if (await CiRelationship.DataRefusalAsync(Db, source, target, dto.Type) is { } refusal)
             return refusal.Status == 409 ? Conflict(new { message = refusal.Message }) : BadRequest(new { message = refusal.Message });

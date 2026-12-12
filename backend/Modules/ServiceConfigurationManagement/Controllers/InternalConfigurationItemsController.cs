@@ -38,7 +38,7 @@ public class InternalConfigurationItemsController(AppDbContext db, IFeatureGate 
         }
         var wanted = (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(v => int.TryParse(v, out var id) ? id : 0).Where(id => id > 0).Distinct().ToList();
-        if (wanted.Count > MaxIds) return BadRequest(new { message = $"{MaxIds} identifiants au plus." });
+        if (wanted.Count > MaxIds) return BadRequest(new { message = $"{MaxIds} identifiers at most." });
         if (wanted.Count == 0) return Ok(Array.Empty<ConfigurationItemView>());
         var items = await db.ConfigurationItems.AsNoTracking().AsSplitQuery()
             .Include(c => c.Outgoing).ThenInclude(r => r.Target)

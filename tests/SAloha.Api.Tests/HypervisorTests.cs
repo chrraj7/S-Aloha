@@ -125,7 +125,7 @@ public class HypervisorTests(ApiFixture api, FakeHypervisorFixture hypervisor) :
     public async Task CFG_54_jeton_refuse_la_tache_echoue_avec_son_motif()
     {
         var error = await Assert.ThrowsAsync<InvalidOperationException>(async () => await Proxmox(await NewPerimeter("cfg54b"), "mauvais-secret"));
-        Assert.Contains("Accès refusé", error.Message);
+        Assert.Contains("Access refused", error.Message);
         Assert.DoesNotContain("mauvais-secret", error.Message);
     }
 
@@ -141,7 +141,7 @@ public class HypervisorTests(ApiFixture api, FakeHypervisorFixture hypervisor) :
             await db.SaveChangesAsync();
         }
         var error = await Assert.ThrowsAsync<InvalidOperationException>(async () => await Proxmox(perimeter));
-        Assert.Contains("Certificat", error.Message);
+        Assert.Contains("Certificate", error.Message);
         await using var check = api.Database();
         Assert.NotNull((await check.SshHostKeys.SingleAsync(k => k.PerimeterId == perimeter)).PendingFingerprint);
     }

@@ -45,10 +45,10 @@ public class DeletionTests(ApiFixture api)
         var preview = await Json(await admin.GetAsync($"/api/problems/{Id(p)}/deletion"));
         Assert.Equal(p.GetProperty("reference").GetString(), preview.GetProperty("reference").GetString());
         var impacts = Impacts(preview);
-        Assert.Equal(1, impacts["liens vers d'autres enregistrements"]);
-        Assert.Equal(1, impacts["commentaires"]);
-        Assert.Equal(1, impacts["analyses de cause racine"]);
-        Assert.Equal(1, impacts["actions correctives"]);
+        Assert.Equal(1, impacts["links to other records"]);
+        Assert.Equal(1, impacts["comments"]);
+        Assert.Equal(1, impacts["root-cause analyses"]);
+        Assert.Equal(1, impacts["corrective actions"]);
 
         // Réservé à l'Admin, comme la suppression.
         var manager = api.Client("Manager", "chef.soc14");
@@ -73,7 +73,7 @@ public class DeletionTests(ApiFixture api)
         var b = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci("srv-soc14-b")));
         await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(a)}/relations",
             new { targetReference = b.GetProperty("reference").GetString(), type = "Depends on" }));
-        Assert.Equal(1, Impacts(await Json(await admin.GetAsync($"/api/configuration-items/{Id(b)}/deletion")))["relations entre CI"]);
+        Assert.Equal(1, Impacts(await Json(await admin.GetAsync($"/api/configuration-items/{Id(b)}/deletion")))["relationships between CIs"]);
 
         var lone = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci("srv-soc14-seul")));
         Assert.Empty(Impacts(await Json(await admin.GetAsync($"/api/configuration-items/{Id(lone)}/deletion"))));

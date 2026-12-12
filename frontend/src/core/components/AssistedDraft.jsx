@@ -10,7 +10,7 @@ export const DRAFTING = 'assisted-drafting'
 const ACTIVE = ['Requested', 'In progress']
 const ARTICLE_TYPES = ['Solution', 'Procedure', 'Known error', 'FAQ']
 /** RED-09 : l'intertitre sous lequel la revue s'ajoute à une description déjà remplie (même règle que l'API). */
-export const REVIEW_HEADING = "## Revue de l'incident majeur"
+export const REVIEW_HEADING = '## Major incident review'
 
 /** RED-09 : la description qu'« Remplir la description » enregistre. */
 export const combine = (current, review) =>

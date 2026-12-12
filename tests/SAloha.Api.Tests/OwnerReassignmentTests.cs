@@ -73,7 +73,7 @@ public class OwnerReassignmentTests(ApiFixture api)
         await Json(await api.Client("Manager", "autorite.chg269").PutAsJsonAsync(url, Body("Authorised", "User", "resp.chg269")));
         await Json(await requester.PutAsJsonAsync(url, Body("Scheduled", "User", "resp.chg269")));
 
-        await Reassignment(url, Body, "Scheduled", "Implemented", "resp.chg269", "tiers.chg269", "le réaffecte");
+        await Reassignment(url, Body, "Scheduled", "Implemented", "resp.chg269", "tiers.chg269", "reassigns it");
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public class OwnerReassignmentTests(ApiFixture api)
         await Json(await api.Client("User", "tiers.req269").PutAsJsonAsync(url, Body("Approved", "User", "tiers.req269")));
         await Json(await api.Client("User", "tiers.req269").PutAsJsonAsync(url, Body("In progress", "User", "tech.req269")));
 
-        await Reassignment(url, Body, "In progress", "Fulfilled", "tech.req269", "tiers.req269", "la réaffecte");
+        await Reassignment(url, Body, "In progress", "Fulfilled", "tech.req269", "tiers.req269", "reassigns it");
     }
 
     [Fact]
@@ -109,13 +109,13 @@ public class OwnerReassignmentTests(ApiFixture api)
         await Json(await api.Client("User", "tiers.csi269").PutAsJsonAsync(url, Body("Proposed", "User", "tiers.csi269")));
         await Json(await manager.PutAsJsonAsync(url, Body("Validated", "User", "porteur.csi269")));
 
-        await Reassignment(url, Body, "Validated", "In progress", "porteur.csi269", "tiers.csi269", "en change le porteur");
+        await Reassignment(url, Body, "Validated", "In progress", "porteur.csi269", "tiers.csi269", "changes its owner");
 
         // Membre du groupe porteur : il réaffecte.
         var g = await Json(await manager.PostAsJsonAsync("/api/improvements", Body("Proposed", "Group", "GRP-CSI269")));
         var gurl = $"/api/improvements/{Id(g)}";
         await Json(await manager.PutAsJsonAsync(gurl, Body("Validated", "Group", "GRP-CSI269")));
-        Assert.Contains("en change le porteur", await Refused(await api.Client("User", "tiers.csi269").PutAsJsonAsync(gurl, Body("Validated", "User", "tiers.csi269"))));
+        Assert.Contains("changes its owner", await Refused(await api.Client("User", "tiers.csi269").PutAsJsonAsync(gurl, Body("Validated", "User", "tiers.csi269"))));
         await Json(await api.Client("User", "membre.csi269", "GRP-CSI269").PutAsJsonAsync(gurl, Body("Validated", "User", "tiers.csi269")));
 
         // Sans porteur : un User ne se désigne pas (ni seul, ni en engageant d'un même envoi), il
@@ -124,9 +124,9 @@ public class OwnerReassignmentTests(ApiFixture api)
         var furl = $"/api/improvements/{Id(free)}";
         await Json(await manager.PutAsJsonAsync(furl, Body("Validated", "User", null)));
         var third = api.Client("User", "tiers.csi269");
-        Assert.Contains("un gestionnaire le désigne", await Refused(await third.PutAsJsonAsync(furl, Body("Validated", "User", "tiers.csi269"))));
-        Assert.Contains("Seul le porteur", await Refused(await third.PutAsJsonAsync(furl, Body("In progress", "User", "tiers.csi269"))));
-        Assert.Contains("un gestionnaire le désigne", await Refused(await third.PutAsJsonAsync(furl, Body("Validated", "Group", "GRP-TIERS"))));
+        Assert.Contains("a manager appoints one", await Refused(await third.PutAsJsonAsync(furl, Body("Validated", "User", "tiers.csi269"))));
+        Assert.Contains("Only the improvement owner", await Refused(await third.PutAsJsonAsync(furl, Body("In progress", "User", "tiers.csi269"))));
+        Assert.Contains("a manager appoints one", await Refused(await third.PutAsJsonAsync(furl, Body("Validated", "Group", "GRP-TIERS"))));
         await Json(await third.PutAsJsonAsync(furl, Body("Validated", "User", null)));
         Assert.Equal(JsonValueKind.Null, (await Json(await third.GetAsync(furl))).GetProperty("ownerId").ValueKind);
         Assert.Equal("tiers.csi269", Str(await Json(await manager.PutAsJsonAsync(furl, Body("Validated", "User", "tiers.csi269"))), "ownerId"));
@@ -153,7 +153,7 @@ public class OwnerReassignmentTests(ApiFixture api)
 
         // Le détour sur un changement sans titulaire : se désigner, puis mettre en œuvre.
         var third = api.Client("User", "tiers.chg269s");
-        Assert.Contains("un gestionnaire le désigne", await Refused(await third.PutAsJsonAsync(url, Body("Scheduled", "tiers.chg269s"))));
+        Assert.Contains("a manager appoints one", await Refused(await third.PutAsJsonAsync(url, Body("Scheduled", "tiers.chg269s"))));
         var kept = await Json(await third.GetAsync(url));
         Assert.Equal(("Scheduled", JsonValueKind.Null), (Str(kept, "status"), kept.GetProperty("ownerId").ValueKind));
         // Un gestionnaire le confie ; le responsable désigné met alors en œuvre.

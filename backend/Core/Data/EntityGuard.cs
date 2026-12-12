@@ -21,5 +21,5 @@ public sealed class EntityGuard : JsonConverterFactory
 
     public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options) =>
         throw new InvalidOperationException(
-            $"Entité EF « {typeToConvert.Name} » sérialisée par l'API : renvoyer ou recevoir un DTO (ADR-0016).");
+            $"EF entity “{typeToConvert.Name}” serialised by the API: return or receive a DTO (ADR-0016).");
 }

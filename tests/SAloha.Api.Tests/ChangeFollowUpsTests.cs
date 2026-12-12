@@ -121,13 +121,13 @@ public class ChangeFollowUpsTests(ApiFixture api)
             DateTime.UtcNow.AddDays(3), "chg30.responsable", model)));
 
         var mine = (await Json(await owner.GetAsync("/api/console"))).GetProperty("myChangeFollowUps").EnumerateArray().ToList();
-        Assert.Contains(mine, i => Id(i) == Id(late) && i.GetProperty("status").GetString()!.StartsWith("Fin planifiée passée"));
-        Assert.Contains(mine, i => Id(i) == Id(open) && i.GetProperty("status").GetString()!.StartsWith("Implemented depuis plus de 2 jours ouvrés"));
+        Assert.Contains(mine, i => Id(i) == Id(late) && i.GetProperty("status").GetString()!.StartsWith("Planned end passed"));
+        Assert.Contains(mine, i => Id(i) == Id(open) && i.GetProperty("status").GetString()!.StartsWith("Implemented for more than 2 working days"));
         Assert.DoesNotContain(mine, i => Id(i) == Id(fresh));
         var managed = (await Json(await api.Client("Manager", "chg30.chef").GetAsync("/api/console")))
             .GetProperty("management").GetProperty("changeFollowUps").EnumerateArray();
         Assert.Contains(managed, i => Id(i) == Id(late));
-        Assert.Equal("Fin planifiée passée sans mise en œuvre",
+        Assert.Equal("Planned end passed without implementation",
             (await Json(await owner.GetAsync($"/api/changes/{Id(late)}"))).GetProperty("followUp").GetString());
 
         // Notification au responsable, une fois par motif.
@@ -135,7 +135,7 @@ public class ChangeFollowUpsTests(ApiFixture api)
         await Json(await api.Client("Admin", "admin.chg30").PostAsync("/api/notifications/run", null));
         await using var check = api.Database();
         Assert.Equal(1, await check.Notifications.CountAsync(n => n.TargetType == "change" && n.TargetId == Id(late)
-                                                                 && n.Event == "Fin planifiée passée sans mise en œuvre"));
+                                                                 && n.Event == "Planned end passed without implementation"));
     }
 
     [Fact]

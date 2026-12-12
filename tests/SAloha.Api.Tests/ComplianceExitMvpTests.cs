@@ -85,10 +85,10 @@ public class ComplianceExitMvpTests(ApiFixture api)
         await Json(await api.Client().PostAsync("/api/notifications/run", null));
         var events = (await Json(await api.Client("User", "nis.pilote").GetAsync("/api/notifications"))).GetProperty("items").EnumerateArray()
             .Where(n => n.GetProperty("reference").GetString() == reference).Select(n => n.GetProperty("event").GetString()).ToList();
-        Assert.Single(events, e => e!.StartsWith("Évaluation à renouveler"));
+        Assert.Single(events, e => e!.StartsWith("Assessment to renew"));
         // Console du gestionnaire : relance « À renouveler » (Revues échues).
         var due = (await Json(await m.GetAsync("/api/console"))).GetProperty("management").GetProperty("reviewsDue").EnumerateArray();
-        Assert.Contains(due, d => d.GetProperty("reference").GetString() == reference && d.GetProperty("status").GetString() == "À renouveler");
+        Assert.Contains(due, d => d.GetProperty("reference").GetString() == reference && d.GetProperty("status").GetString() == "To renew");
     }
 
     [Fact]

@@ -141,7 +141,7 @@ public class InventoryAgentTests(ApiFixture api)
         await using (var db = api.Database())
         {
             var agents = await db.DiscoveryAgents.AsNoTracking().Where(a => a.PerimeterId == p && a.Hostname == "pc-01.corp.local").ToListAsync();
-            Assert.Equal("Réenrôlement", agents.Single(a => a.Id == first.Item1).RevokedBy);
+            Assert.Equal("Re-enrolment", agents.Single(a => a.Id == first.Item1).RevokedBy);
             Assert.Equal(agents.Single(a => a.Id == first.Item1).AssetId, agents.Single(a => a.Id == second.Id).AssetId);
             Assert.NotNull(agents.Single(a => a.Id == second.Id).AssetId);
         }
@@ -222,7 +222,7 @@ public class InventoryAgentTests(ApiFixture api)
 
         await Rewind(agent.Id, TimeSpan.FromDays(31));
         row = (await Json(await manager.GetAsync("/api/discovery/agents"))).GetProperty("agents").EnumerateArray().Single(a => Id(a) == agent.Id);
-        Assert.StartsWith("Silencieux depuis 31 jours", row.GetProperty("followUp").GetString());
+        Assert.StartsWith("Silent for 31 days", row.GetProperty("followUp").GetString());
         var console = await Json(await manager.GetAsync($"/api/console?perimeter={p}"));
         Assert.Contains(console.GetProperty("management").GetProperty("agentsToFollow").EnumerateArray(),
             x => Id(x) == agent.Id && x.GetProperty("type").GetString() == "agent");

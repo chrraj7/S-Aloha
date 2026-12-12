@@ -18,7 +18,7 @@ const map = {
     { key: 'hidden:1', kind: 'ci', id: 0, tier: 0, reference: '', title: 'CI in another perimeter', ciType: 'Server', status: 'In service', hidden: true, distance: 2 },
   ],
   edges: [
-    { source: 'ci:7', target: 'service:3', relation: 'Supporte' },
+    { source: 'ci:7', target: 'service:3', relation: 'Supports' },
     { source: 'hidden:1', target: 'ci:7', relation: 'Hosts' },
   ],
   truncated: true, omitted: 4, tooMany: false, count: 3,
@@ -42,7 +42,7 @@ it('CAR-08, CAR-11 : la vue en tableau ne décrit pas un CI d’un autre périm�
   const table = screen.getByRole('table', { name: 'Carte en tableau' })
   const rows = within(table).getAllByRole('row').slice(1).map(r => r.textContent)
   expect(rows[0]).toContain('Tier 1 — Applications et données')
-  expect(rows[0]).toContain('Supporte')
+  expect(rows[0]).toContain('Supports')
   expect(rows[1]).toContain('CI in another perimeter')
   expect(within(table).queryByRole('link', { name: /autre périmètre/ })).toBeNull()
   // Tableau commun : en-têtes de colonne, et dans la carte d'un téléphone le tier en tête, l'élément en titre.

@@ -39,11 +39,11 @@ public class RegulatoryNotificationsController(AppDbContext db)
     {
         if (creating)
         {
-            if (Allowed.Check("Régime", dto.Regime, RegulatoryNotification.Regimes) is { } regimeError) return regimeError;
+            if (Allowed.Check("Regime", dto.Regime, RegulatoryNotification.Regimes) is { } regimeError) return regimeError;
             (e.IncidentId, e.Regime) = (dto.IncidentId, dto.Regime!);
         }
         else if (dto.IncidentId != e.IncidentId || (dto.Regime is not null && dto.Regime != e.Regime))
-            return "Une déclaration ne change ni d'incident ni de régime : en créer une autre.";
+            return "A notification changes neither incident nor regime: create another one.";
 
         // DRG-07 : le contenu se complète tant que la déclaration n'est pas close.
         var content = (dto.Summary, dto.Impact, dto.MeasuresTaken, dto.SuspectedMalicious, dto.CrossBorderImpact,
@@ -53,12 +53,12 @@ public class RegulatoryNotificationsController(AppDbContext db)
         var rubrics = (Text(dto.Severity), Text(dto.CompromiseIndicators), Text(dto.BreachNature), Text(dto.LikelyConsequences));
         if (!creating && RegulatoryNotification.Done.Contains(e.Status)
             && (Clean(content) != Clean(before) || rubrics != (e.Severity, e.CompromiseIndicators, e.BreachNature, e.LikelyConsequences)))
-            return $"Déclaration {e.Status.ToLowerInvariant()} : son contenu ne se modifie plus.";
+            return $"Notification {e.Status.ToLowerInvariant()}: its content can no longer be changed.";
         // DRG-08 : rubriques du modèle de contenu, valeurs fermées pour la gravité et la nature.
-        if (Allowed.Check("Gravité", rubrics.Item1, RegulatoryNotification.Severities, optional: true) is { } severityError) return severityError;
-        if (Allowed.Check("Nature de la violation", rubrics.Item3, RegulatoryNotification.BreachNatures, optional: true) is { } natureError) return natureError;
+        if (Allowed.Check("Severity", rubrics.Item1, RegulatoryNotification.Severities, optional: true) is { } severityError) return severityError;
+        if (Allowed.Check("Nature of the breach", rubrics.Item3, RegulatoryNotification.BreachNatures, optional: true) is { } natureError) return natureError;
         (e.Severity, e.CompromiseIndicators, e.BreachNature, e.LikelyConsequences) = rubrics;
-        if (dto.DataSubjectsCount is < 0) return "Le nombre de personnes concernées ne peut pas être négatif.";
+        if (dto.DataSubjectsCount is < 0) return "The number of people concerned cannot be negative.";
         e.Summary = Text(dto.Summary); e.Impact = Text(dto.Impact); e.MeasuresTaken = Text(dto.MeasuresTaken);
         e.SuspectedMalicious = dto.SuspectedMalicious; e.CrossBorderImpact = dto.CrossBorderImpact;
         e.PersonalDataCategories = Text(dto.PersonalDataCategories); e.DataSubjectsCount = dto.DataSubjectsCount;
@@ -71,17 +71,17 @@ public class RegulatoryNotificationsController(AppDbContext db)
         var managed = (authority, awareAt, sent, Text(dto.AuthorityCaseRef), Text(dto.NotRequiredReason));
         var current = (e.Authority, e.AwareAt, (e.EarlyWarningSentAt, e.NotificationSentAt, e.FinalReportSentAt), e.AuthorityCaseRef, e.NotRequiredReason);
         if (!creating && managed != current && !IsManager)
-            return "Seul un gestionnaire modifie l'autorité, la prise de connaissance, les envois ou le motif de non-déclaration.";
+            return "Only a manager changes the authority, the awareness time, the submissions or the reason for not notifying.";
         if (!creating && awareAt != e.AwareAt && string.IsNullOrWhiteSpace(dto.AwareAtReason))
-            return "Motiver le changement de la prise de connaissance : il déplace les échéances légales.";
+            return "Give a reason for changing the awareness time: it moves the legal deadlines.";
 
         // DRG-05 : un envoi a sa date réelle, ni avant la prise de connaissance ni dans le futur.
         var reference = awareAt == default ? (DateTime?)null : awareAt;
-        foreach (var (label, at) in new[] { ("de l'alerte précoce", sent.Item1), ("de la notification", sent.Item2), ("du rapport final", sent.Item3) })
+        foreach (var (label, at) in new[] { ("of the early warning", sent.Item1), ("of the notification", sent.Item2), ("of the final report", sent.Item3) })
         {
             if (at is null) continue;
-            if (at > DateTime.UtcNow.AddMinutes(5)) return $"La date d'envoi {label} ne peut pas être dans le futur.";
-            if (reference is { } r && at < r) return $"La date d'envoi {label} ne peut pas précéder la prise de connaissance.";
+            if (at > DateTime.UtcNow.AddMinutes(5)) return $"The submission date {label} cannot be in the future.";
+            if (reference is { } r && at < r) return $"The submission date {label} cannot come before awareness.";
         }
         e.Authority = authority;
         if (awareAt != default)
@@ -105,9 +105,9 @@ public class RegulatoryNotificationsController(AppDbContext db)
     protected override async Task<string?> ValidateAsync(RegulatoryNotification e)
     {
         var incident = await Db.Incidents.AsNoTracking().FirstOrDefaultAsync(i => i.Id == e.IncidentId);
-        if (incident is null || !(await ScopeAsync()).Sees(incident.PerimeterId)) return "Aucun incident de cet identifiant.";
-        if (!incident.IsSecurity) return $"{incident.Reference} n'est pas marqué incident de sécurité : une déclaration réglementaire porte sur un incident cyber.";
-        if (incident.PerimeterId != e.PerimeterId) return "Une déclaration est dans le périmètre de son incident.";
+        if (incident is null || !(await ScopeAsync()).Sees(incident.PerimeterId)) return "No incident with this identifier.";
+        if (!incident.IsSecurity) return $"{incident.Reference} is not marked as a security incident: a regulatory notification concerns a cyber incident.";
+        if (incident.PerimeterId != e.PerimeterId) return "A notification is in the perimeter of its incident.";
         return null;
     }
 
@@ -117,12 +117,12 @@ public class RegulatoryNotificationsController(AppDbContext db)
     /// </summary>
     protected override async Task<string?> CheckMoveAsync(RegulatoryNotification e, int to) =>
         await Db.Incidents.AnyAsync(i => i.Id == e.IncidentId && i.PerimeterId != to)
-            ? "Une déclaration est dans le périmètre de son incident : déplacer l'incident, ses déclarations le suivent." : null;
+            ? "A notification is in the perimeter of its incident: move the incident, its notifications follow it." : null;
 
     /// <summary>DRG-03 : une déclaration par régime et par incident.</summary>
     protected override async Task<string?> ConflictAsync(RegulatoryNotification e) =>
         await Db.RegulatoryNotifications.AnyAsync(x => x.Id != e.Id && x.IncidentId == e.IncidentId && x.Regime == e.Regime)
-            ? $"Cet incident a déjà une déclaration {e.Regime}." : null;
+            ? $"This incident already has a {e.Regime} notification." : null;
 
     protected override string? CheckStatus(RegulatoryNotification e, string status)
     {
@@ -130,29 +130,29 @@ public class RegulatoryNotificationsController(AppDbContext db)
         switch (status)
         {
             case RegulatoryNotification.NotRequired when e.NotRequiredReason is null:
-                return "Motiver la décision de ne pas déclarer (ex. incident non important au sens NIS 2).";   // DRG-04
+                return "Give a reason for the decision not to notify (e.g. incident not significant within the meaning of NIS 2).";   // DRG-04
             case RegulatoryNotification.EarlyWarningSent when e.Status != status:
-                if (!nis2) return "L'alerte précoce est une étape de NIS 2 : une déclaration RGPD passe directement à la notification.";
-                if (e.EarlyWarningSentAt is null) return "Renseigner la date d'envoi de l'alerte précoce.";
+                if (!nis2) return "The early warning is a NIS 2 step: a GDPR notification goes directly to the notification.";
+                if (e.EarlyWarningSentAt is null) return "Fill in the submission date of the early warning.";
                 if (e.SuspectedMalicious is null || e.CrossBorderImpact is null)
-                    return "L'alerte précoce indique si la cause est supposée malveillante et si l'incident a des effets transfrontières.";
+                    return "The early warning states whether the cause is suspected to be malicious and whether the incident has cross-border effects.";
                 break;
             case RegulatoryNotification.NotificationSent when e.Status != status:
-                if (nis2 && e.EarlyWarningSentAt is null) return "NIS 2 : envoyer d'abord l'alerte précoce.";   // DRG-06
-                if (e.NotificationSentAt is null) return "Renseigner la date d'envoi de la notification.";
+                if (nis2 && e.EarlyWarningSentAt is null) return "NIS 2: send the early warning first.";   // DRG-06
+                if (e.NotificationSentAt is null) return "Fill in the submission date of the notification.";
                 if (e.Summary is null || e.Impact is null || e.MeasuresTaken is null)
-                    return "La notification porte un résumé, l'impact et les mesures prises.";
+                    return "The notification carries a summary, the impact and the measures taken.";
                 if (!nis2 && (e.PersonalDataCategories is null || e.DataSubjectsCount is null))
-                    return "RGPD : renseigner les catégories de données et le nombre approximatif de personnes concernées.";
+                    return "GDPR: fill in the categories of data and the approximate number of people concerned.";
                 if (!nis2 && e.NotificationSentAt > e.AwareAt.AddHours(72) && e.LateReason is null)
-                    return "RGPD : notification envoyée après 72 h, en indiquer les motifs du retard.";   // DRG-12
+                    return "GDPR: notification sent after 72 h, give the reasons for the delay.";   // DRG-12
                 break;
             case RegulatoryNotification.FinalReportSent when e.Status != status:
-                if (!nis2) return "Le rapport final est une étape de NIS 2.";
-                if (e.FinalReportSentAt is null) return "Renseigner la date d'envoi du rapport final.";
+                if (!nis2) return "The final report is a NIS 2 step.";
+                if (e.FinalReportSentAt is null) return "Fill in the submission date of the final report.";
                 break;
             case RegulatoryNotification.Closed when e.Status == RegulatoryNotification.NotificationSent && nis2:
-                return "NIS 2 : envoyer le rapport final avant de clore la déclaration.";
+                return "NIS 2: send the final report before closing the notification.";
         }
         return null;
     }
@@ -162,7 +162,7 @@ public class RegulatoryNotificationsController(AppDbContext db)
     {
         switch (e.Status)
         {
-            case RegulatoryNotification.EarlyWarningSent: e.Freeze("Alerte précoce", e.EarlyWarningSentAt!.Value); break;
+            case RegulatoryNotification.EarlyWarningSent: e.Freeze("Early warning", e.EarlyWarningSentAt!.Value); break;
             case RegulatoryNotification.NotificationSent: e.Freeze("Notification", e.NotificationSentAt!.Value); break;
             case RegulatoryNotification.FinalReportSent: e.Freeze("Rapport final", e.FinalReportSentAt!.Value); break;
         }
@@ -181,7 +181,7 @@ public class RegulatoryNotificationsController(AppDbContext db)
     /// <summary>DRG-13 : déclaration créée → tous les gestionnaires.</summary>
     protected override void OnNotify(RegulatoryNotification e, string? from, Notifier n)
     {
-        if (from is null) n.ToManagers(e, LinkType, "Déclaration réglementaire créée");
+        if (from is null) n.ToManagers(e, LinkType, "Regulatory notification created");
     }
 
     /// <summary>La déclaration est reliée à son incident (onglet Liens des deux fiches).</summary>

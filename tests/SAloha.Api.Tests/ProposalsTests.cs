@@ -162,7 +162,7 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
         }
 
         // Corrigée : l'utilisateur retient une autre valeur que celle proposée.
-        var (_, second) = await Propose(factory, Triage(id, "category", "Messagerie"));
+        var (_, second) = await Propose(factory, Triage(id, "category", "Mail"));
         var other = second!.Value.GetProperty("id").GetInt32();
         Assert.Equal(HttpStatusCode.OK, (await admin.SendAsync(Apply(id, other, Incident("Outlook ne reçoit plus (OPT-15)", "High", "Network")))).StatusCode);
         await using (var db = api.Database())
@@ -189,7 +189,7 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
         Assert.True((await Json(await admin.GetAsync($"/api/incidents/{id}/proposals"))).EnumerateArray().Single().GetProperty("stale").GetBoolean());
         var res = await admin.SendAsync(Apply(id, proposal, Incident("Imprimante du 2e étage (périmée)", "High")));
         Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
-        Assert.Contains("périmée", await res.Content.ReadAsStringAsync());
+        Assert.Contains("Outdated", await res.Content.ReadAsStringAsync());
     }
 
     [Fact]

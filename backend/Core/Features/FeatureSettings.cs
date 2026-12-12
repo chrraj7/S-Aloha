@@ -28,28 +28,28 @@ public record TriageSettings(int Neighbours = 10, int MinVoters = 3, int MinShar
     bool SuggestGroup = true, bool SuggestImpact = true, bool SuggestOutage = true) : IFeatureSettings
 {
     private static string N(int v) => v.ToString(CultureInfo.InvariantCulture);
-    private static string Yes(bool v) => v ? "oui" : "non";
+    private static string Yes(bool v) => v ? "yes" : "no";
 
     /// <summary>Champs tracés au journal d'audit (OPT-07) : libellé et valeur lisible.</summary>
     public static readonly (string Label, Func<TriageSettings, string> Read)[] Fields =
     [
-        ("Voisins", s => N(s.Neighbours)), ("Votants minimaux", s => N(s.MinVoters)), ("Part minimale (%)", s => N(s.MinSharePercent)),
-        ("Fenêtre de corrélation (min)", s => N(s.CorrelationWindowMinutes)), ("Seuil de panne probable", s => N(s.OutageThreshold)),
-        ("Seuil de similarité", s => s.CorrelationMinSimilarity.ToString("0.00", CultureInfo.GetCultureInfo("fr-FR"))),
-        ("Suggérer la catégorie", s => Yes(s.SuggestCategory)), ("Suggérer le service", s => Yes(s.SuggestService)),
-        ("Suggérer le groupe", s => Yes(s.SuggestGroup)), ("Suggérer l'impact", s => Yes(s.SuggestImpact)),
-        ("Signaler les pannes probables", s => Yes(s.SuggestOutage)),
+        ("Neighbours", s => N(s.Neighbours)), ("Minimum voters", s => N(s.MinVoters)), ("Minimum share (%)", s => N(s.MinSharePercent)),
+        ("Correlation window (min)", s => N(s.CorrelationWindowMinutes)), ("Probable outage threshold", s => N(s.OutageThreshold)),
+        ("Similarity threshold", s => s.CorrelationMinSimilarity.ToString("0.00", CultureInfo.GetCultureInfo("en-GB"))),
+        ("Suggest the category", s => Yes(s.SuggestCategory)), ("Suggest the service", s => Yes(s.SuggestService)),
+        ("Suggest the group", s => Yes(s.SuggestGroup)), ("Suggest the impact", s => Yes(s.SuggestImpact)),
+        ("Flag probable outages", s => Yes(s.SuggestOutage)),
     ];
 
     /// <summary>TRI-13 : message (400) si un réglage sort de ses bornes, null sinon.</summary>
     public string? Error()
     {
         static string? Range(string label, double v, double min, double max) =>
-            v < min || v > max ? $"{label} : de {min.ToString(CultureInfo.GetCultureInfo("fr-FR"))} à {max.ToString(CultureInfo.GetCultureInfo("fr-FR"))}." : null;
-        return Range("Voisins", Neighbours, 5, 20) ?? Range("Votants minimaux", MinVoters, 2, 10)
-            ?? Range("Part minimale (%)", MinSharePercent, 50, 100) ?? Range("Fenêtre de corrélation (min)", CorrelationWindowMinutes, 15, 240)
-            ?? Range("Seuil de panne probable", OutageThreshold, 2, 20) ?? Range("Seuil de similarité", CorrelationMinSimilarity, 0.40, 0.95)
-            ?? (MinVoters > Neighbours ? "Votants minimaux : pas plus que de voisins." : null);
+            v < min || v > max ? $"{label}: from {min.ToString(CultureInfo.GetCultureInfo("en-GB"))} to {max.ToString(CultureInfo.GetCultureInfo("en-GB"))}." : null;
+        return Range("Neighbours", Neighbours, 5, 20) ?? Range("Minimum voters", MinVoters, 2, 10)
+            ?? Range("Minimum share (%)", MinSharePercent, 50, 100) ?? Range("Correlation window (min)", CorrelationWindowMinutes, 15, 240)
+            ?? Range("Probable outage threshold", OutageThreshold, 2, 20) ?? Range("Similarity threshold", CorrelationMinSimilarity, 0.40, 0.95)
+            ?? (MinVoters > Neighbours ? "Minimum voters: no more than neighbours." : null);
     }
 
     public IEnumerable<(string Label, string Value)> Traced() => Fields.Select(f => (f.Label, f.Read(this)));
@@ -109,7 +109,7 @@ public class FeatureSettingsController(AppDbContext db) : ControllerBase
     {
         var feature = FeatureCatalog.ByKey(key);
         if (feature is null || !FeatureSettings.Has(key)) return NotFound();
-        if (FeatureSettings.Parse(key, body) is not { } settings) return BadRequest(new { message = "Réglages illisibles." });
+        if (FeatureSettings.Parse(key, body) is not { } settings) return BadRequest(new { message = "Unreadable settings." });
         if (settings.Error() is { } error) return BadRequest(new { message = error });
         if (settings is AssistedCmdbSettings cmdb) settings = cmdb.Normalized();
         if (settings is AssistedDraftingSettings drafting) settings = drafting.Normalized();

@@ -79,7 +79,7 @@ public class DiscoveryJobsController(AppDbContext db, PerimeterAccess access, Di
     {
         var job = await db.Set<DiscoveryJob>().FirstOrDefaultAsync(j => j.Id == id);
         if (job is null) return NotFound();
-        if (job.LastStatus == DiscoveryJob.Running) return BadRequest(new { message = "Ce scan est en cours : attendre sa fin pour supprimer la tâche." });
+        if (job.LastStatus == DiscoveryJob.Running) return BadRequest(new { message = "This scan is running: wait for it to end before deleting the job." });
         db.Remove(job);
         await db.SaveChangesAsync();
         return NoContent();
@@ -92,7 +92,7 @@ public class DiscoveryJobsController(AppDbContext db, PerimeterAccess access, Di
         var job = await db.Set<DiscoveryJob>().FirstOrDefaultAsync(j => j.Id == id);
         if (job is null || !(await ScopeAsync()).ManagerOn(job.PerimeterId)) return NotFound();
         if (job.LastStatus is DiscoveryJob.Queued or DiscoveryJob.Running)
-            return BadRequest(new { message = $"Ce scan est déjà {job.LastStatus.ToLowerInvariant()}." });
+            return BadRequest(new { message = $"This scan is already {job.LastStatus.ToLowerInvariant()}." });
         job.LastStatus = DiscoveryJob.Queued;
         await db.SaveChangesAsync();
         queue.Enqueue(job.Id);
@@ -101,14 +101,14 @@ public class DiscoveryJobsController(AppDbContext db, PerimeterAccess access, Di
 
     /// <summary>Refus d'un gestionnaire sur une tâche avec identifiant du coffre (CFG-46).</summary>
     public const string CredentialReserved =
-        "Une tâche qui utilise un identifiant du coffre se crée, et son type, sa cible, son port ou son identifiant se changent, par l'Admin seulement.";
+        "A job that uses a credential from the vault is created, and its type, target, port or credential changed, by the Admin only.";
 
     private BadRequestObjectResult Bad(string message) => BadRequest(new { message });
 
     private async Task<IActionResult?> ApplyAsync(DiscoveryJob job, DiscoveryJobDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.Name)) return Bad("Nommer la tâche de scan.");
-        if (Allowed.Check("Type de scan", dto.ScanType, DiscoveryJob.ScanTypes) is { } error) return Bad(error);
+        if (string.IsNullOrWhiteSpace(dto.Name)) return Bad("Name the scan job.");
+        if (Allowed.Check("Scan type", dto.ScanType, DiscoveryJob.ScanTypes) is { } error) return Bad(error);
         var target = dto.TargetRange?.Trim() ?? "";
         if (DiscoveryJob.ApiScanTypes.Contains(dto.ScanType))
         {
@@ -116,20 +116,20 @@ public class DiscoveryJobsController(AppDbContext db, PerimeterAccess access, Di
         }
         else if (dto.ScanType != "ActiveDirectory" && IpRange.Validate(target) is { } rangeError) return Bad(rangeError);
         var ports = dto.ScanType == "IpSweep" ? (string.IsNullOrWhiteSpace(dto.PortList) ? DiscoveryJob.DefaultPorts : dto.PortList) : "";
-        if (dto.ScanType == "IpSweep" && IpRange.Ports(ports, out var portError) is null) return Bad(portError ?? "Ports TCP invalides.");
+        if (dto.ScanType == "IpSweep" && IpRange.Ports(ports, out var portError) is null) return Bad(portError ?? "Invalid TCP ports.");
         // SSH, WinRM : un seul port, 22 ou 5986 par défaut (CFG-52, CFG-57).
         if (dto.ScanType is "Ssh" or "WinRm" && !string.IsNullOrWhiteSpace(dto.PortList))
         {
             if (IpRange.Ports(dto.PortList, out var sshError) is not [_])
-                return Bad(sshError ?? $"Un scan {(dto.ScanType == "Ssh" ? "SSH" : "WinRM")} vise un seul port ({(dto.ScanType == "Ssh" ? 22 : 5986)} par défaut).");
+                return Bad(sshError ?? $"A {(dto.ScanType == "Ssh" ? "SSH" : "WinRM")} scan targets a single port ({(dto.ScanType == "Ssh" ? 22 : 5986)} by default).");
             ports = dto.PortList.Trim();
         }
-        if (dto.FrequencyHours is < 0 or > 24 * 31) return Bad("Fréquence en heures : 0 (lancement manuel) à 744 (un mois).");
+        if (dto.FrequencyHours is < 0 or > 24 * 31) return Bad("Frequency in hours: 0 (manual start) to 744 (one month).");
         TimeOnly? start = null, end = null;
         if (!string.IsNullOrWhiteSpace(dto.WindowStart) || !string.IsNullOrWhiteSpace(dto.WindowEnd))
         {
             if (!TimeOnly.TryParse(dto.WindowStart, out var s) || !TimeOnly.TryParse(dto.WindowEnd, out var e))
-                return Bad("Fenêtre de scan : heures de début et de fin au format HH:mm, ou aucune des deux.");
+                return Bad("Scan window: start and end times in HH:mm format, or neither.");
             (start, end) = (s, e);
         }
 
@@ -138,7 +138,7 @@ public class DiscoveryJobsController(AppDbContext db, PerimeterAccess access, Di
         {
             credential = await db.Set<DiscoveryCredential>().AsNoTracking().FirstOrDefaultAsync(c => c.Id == credId);
             if (credential is null || credential.PerimeterId != job.PerimeterId)
-                return Bad("Choisir un identifiant du coffre du même périmètre que la tâche.");
+                return Bad("Choose a credential from the vault in the same perimeter as the job.");
         }
         string[] expected = dto.ScanType switch
         {
@@ -150,14 +150,14 @@ public class DiscoveryJobsController(AppDbContext db, PerimeterAccess access, Di
             "WinRm" => ["WindowsDomain"],
             _ => []
         };
-        if (dto.ScanType == "Snmp" && credential is null) return Bad("Un scan SNMP exige une communauté v2c ou un utilisateur v3 du coffre.");
-        if (dto.ScanType == "Ssh" && credential is null) return Bad("Un scan SSH exige un compte SSH du coffre.");
-        if (dto.ScanType == "WinRm" && credential is null) return Bad("Un scan WinRM exige un compte Windows (de domaine ou local) du coffre.");
+        if (dto.ScanType == "Snmp" && credential is null) return Bad("An SNMP scan requires a v2c community or a v3 user from the vault.");
+        if (dto.ScanType == "Ssh" && credential is null) return Bad("An SSH scan requires an SSH account from the vault.");
+        if (dto.ScanType == "WinRm" && credential is null) return Bad("A WinRM scan requires a Windows account (domain or local) from the vault.");
         if (DiscoveryJob.ApiScanTypes.Contains(dto.ScanType) && credential is null)
-            return Bad(dto.ScanType == "Proxmox" ? "Un scan Proxmox VE exige un jeton d'API du coffre." : "Un scan vCenter exige un compte vCenter du coffre.");
+            return Bad(dto.ScanType == "Proxmox" ? "A Proxmox VE scan requires an API token from the vault." : "A vCenter scan requires a vCenter account from the vault.");
         if (credential is not null && !expected.Contains(credential.CredentialType))
-            return Bad(expected.Length == 0 ? "Un balayage IP n'utilise pas d'identifiant."
-                : $"Un scan {dto.ScanType} attend un identifiant {string.Join(" ou ", expected)}, pas {credential.CredentialType}.");
+            return Bad(expected.Length == 0 ? "An IP sweep uses no credential."
+                : $"A {dto.ScanType} scan expects a credential {string.Join(" ou ", expected)}, not {credential.CredentialType}.");
 
         // Une tâche qui utilise un identifiant du coffre : l'Admin seul la crée et en fixe le type, la
         // cible, le port et l'identifiant ; le gestionnaire la lance, la planifie, l'active (CFG-46).

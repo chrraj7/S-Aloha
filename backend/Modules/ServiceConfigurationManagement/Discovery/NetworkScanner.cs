@@ -51,7 +51,7 @@ public class NetworkScanner(ILogger<NetworkScanner> logger) : IDiscoveryCollecto
         }
         catch (Exception ex) when (ex is PingException or PlatformNotSupportedException or UnauthorizedAccessException)
         {
-            logger.LogDebug(ex, "Ping indisponible pour {Ip} : sondage TCP seul", ip);
+            logger.LogDebug(ex, "Ping unavailable for {Ip}: TCP probe only", ip);
         }
 
         var open = new List<int>();

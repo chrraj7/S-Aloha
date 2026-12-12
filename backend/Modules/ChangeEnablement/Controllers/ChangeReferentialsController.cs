@@ -33,8 +33,8 @@ public class ChangeFreezesController(AppDbContext db, SAloha.Api.Core.Organisati
             Start = Dates.Utc(dto.Start)!.Value, End = Dates.Utc(dto.End)!.Value, Reason = dto.Reason?.Trim() ?? "",
             CreatedBy = User.Identity?.Name ?? ""
         };
-        if (f.End <= f.Start) return BadRequest(new { message = "La fin du gel doit suivre son début." });
-        if (f.Reason == "") return BadRequest(new { message = "Motiver la période de gel (clôture comptable, fêtes…)." });
+        if (f.End <= f.Start) return BadRequest(new { message = "The end of the freeze must follow its start." });
+        if (f.Reason == "") return BadRequest(new { message = "Give a reason for the freeze period (financial closing, holidays…)." });
         var error = Lengths.Check(f);
         if (error is not null) return BadRequest(new { message = error });
         db.ChangeFreezes.Add(f);
@@ -69,11 +69,11 @@ public class StandardChangeModelsController(AppDbContext db) : ControllerBase
 
     private static string? Fill(StandardChangeModel m, StandardChangeModelDto dto)
     {
-        var error = Allowed.Check("Risque", dto.Risk, Change.Risks);
+        var error = Allowed.Check("Risk", dto.Risk, Change.Risks);
         if (error is not null) return error;
-        if (string.IsNullOrWhiteSpace(dto.Name)) return "Nommer le modèle.";
+        if (string.IsNullOrWhiteSpace(dto.Name)) return "Name the model.";
         if (string.IsNullOrWhiteSpace(dto.ImplementationPlan) || string.IsNullOrWhiteSpace(dto.BackoutPlan))
-            return "Un modèle standard porte un plan de mise en œuvre et un plan de retour arrière : il est évalué une fois pour toutes.";
+            return "A standard model carries an implementation plan and a backout plan: it is assessed once and for all.";
         m.Name = dto.Name.Trim(); m.Description = dto.Description?.Trim() ?? "";
         m.ImplementationPlan = dto.ImplementationPlan.Trim(); m.BackoutPlan = dto.BackoutPlan.Trim();
         m.Risk = dto.Risk!; m.Active = dto.Active; m.UpdatedAt = DateTime.UtcNow;
@@ -114,8 +114,8 @@ public class StandardChangeModelsController(AppDbContext db) : ControllerBase
     {
         var m = await db.StandardChangeModels.FirstOrDefaultAsync(x => x.Id == id);
         if (m is null) return NotFound();
-        if (m.SuspendedAt is null) return BadRequest(new { message = "Ce modèle n'est pas suspendu." });
-        if (string.IsNullOrWhiteSpace(dto.Note)) return BadRequest(new { message = "Conclure la revue : cause de l'échec, plans revus ou non." });
+        if (m.SuspendedAt is null) return BadRequest(new { message = "This model is not suspended." });
+        if (string.IsNullOrWhiteSpace(dto.Note)) return BadRequest(new { message = "Conclude the review: cause of the failure, plans reviewed or not." });
         (m.ReviewedAt, m.ReviewedBy, m.ReviewNote) = (DateTime.UtcNow, User.FindFirst("displayName")?.Value ?? User.Identity?.Name, dto.Note.Trim());
         m.SuspendedAt = null;
         if (!dto.Keep) m.Active = false;
@@ -131,7 +131,7 @@ public class StandardChangeModelsController(AppDbContext db) : ControllerBase
         var m = await db.StandardChangeModels.FirstOrDefaultAsync(x => x.Id == id);
         if (m is null) return NotFound();
         if (await db.Changes.AnyAsync(c => c.StandardModelId == id))
-            return BadRequest(new { message = "Des changements viennent de ce modèle : le désactiver plutôt que le supprimer." });
+            return BadRequest(new { message = "Changes come from this model: switch it off rather than delete it." });
         db.StandardChangeModels.Remove(m);
         await db.SaveChangesAsync();
         return NoContent();

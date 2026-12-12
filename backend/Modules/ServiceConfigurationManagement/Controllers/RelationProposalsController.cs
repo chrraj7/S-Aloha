@@ -68,11 +68,11 @@ public class RelationProposalsController(AppDbContext db, PerimeterAccess access
         if (await ManagedAsync() is not { } query) return Forbid();
         var r = await WithAssets(query).FirstOrDefaultAsync(x => x.Id == id);
         if (r is null) return NotFound();
-        if (r.Status != RelationProposal.Proposed) return BadRequest(new { message = $"Proposition déjà {r.Status.ToLowerInvariant()}." });
+        if (r.Status != RelationProposal.Proposed) return BadRequest(new { message = $"Proposal already {r.Status.ToLowerInvariant()}." });
         if (!Ready(r))
-            return BadRequest(new { message = "Rapprocher d'abord les deux actifs de leurs CI (non retirés) : la relation relie des CI de la CMDB." });
+            return BadRequest(new { message = "First reconcile both assets with their CIs (not retired): the relationship links CIs of the CMDB." });
         var (source, target) = (r.SourceAsset!.MatchedCi!, r.TargetAsset!.MatchedCi!);
-        if (source.Id == target.Id) return BadRequest(new { message = "Les deux actifs sont rapprochés du même CI." });
+        if (source.Id == target.Id) return BadRequest(new { message = "Both assets are reconciled with the same CI." });
         var relation = await db.CiRelationships.FirstOrDefaultAsync(x => x.SourceId == source.Id && x.TargetId == target.Id && x.Type == r.Type);
         if (relation is null)
         {
@@ -91,7 +91,7 @@ public class RelationProposalsController(AppDbContext db, PerimeterAccess access
         if (await ManagedAsync() is not { } query) return Forbid();
         var r = await WithAssets(query).FirstOrDefaultAsync(x => x.Id == id);
         if (r is null) return NotFound();
-        if (r.Status != RelationProposal.Proposed) return BadRequest(new { message = $"Proposition déjà {r.Status.ToLowerInvariant()}." });
+        if (r.Status != RelationProposal.Proposed) return BadRequest(new { message = $"Proposal already {r.Status.ToLowerInvariant()}." });
         (r.Status, r.DecidedAt, r.DecidedBy) = (RelationProposal.Dismissed, DateTime.UtcNow, User.Identity?.Name);
         await db.SaveChangesAsync();
         return Ok(View(r, await access.GetAsync()));

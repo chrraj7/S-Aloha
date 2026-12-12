@@ -54,54 +54,54 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
             {
                 if (!await db.Database.CanConnectAsync()) return (Down, "Connexion impossible.");
                 var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
-                return pending.Count == 0 ? (Healthy, "Connectée, schéma à jour.")
-                    : (Degraded, $"{pending.Count} migration(s) en attente : {string.Join(", ", pending)}.");
+                return pending.Count == 0 ? (Healthy, "Connected, schema up to date.")
+                    : (Degraded, $"{pending.Count} pending migration(s): {string.Join(", ", pending)}.");
             }),
-            await CheckAsync("Annuaire", async () =>
+            await CheckAsync("Directory", async () =>
             {
                 await directory.ProbeAsync();
-                return (Healthy, "Compte de service accepté.");
+                return (Healthy, "Service account accepted.");
             }),
-            await CheckAsync("Embeddings (recherche sémantique)", async () =>
-                !embeddings.Enabled ? (Healthy, "Non configuré : recherche par les mots seulement.")
-                : await embeddings.EmbedAsync(["test"], TimeSpan.FromSeconds(5)) is not null ? (Healthy, $"Modèle {embeddings.Model} joignable.")
-                : (Degraded, $"Modèle {embeddings.Model} injoignable : recherche par les mots seulement.")),
-            await CheckAsync("Heure de l'organisation", () => Task.FromResult(clock.Problem is { } problem ? (Degraded, problem)
-                : (Healthy, $"Fuseau {clock.ZoneId} : il est {clock.LocalNow:HH:mm} pour l'organisation."))),
-            await CheckAsync("Coffre de la découverte", async () =>
-                vault.Configured ? (Healthy, "Clé configurée.")
-                : await db.DiscoveryCredentials.AnyAsync() ? (Down, "Clé absente alors que des identifiants sont enregistrés : ils sont illisibles.")
-                : (Degraded, "Clé non configurée : aucun identifiant ne peut être enregistré.")),
+            await CheckAsync("Embeddings (semantic search)", async () =>
+                !embeddings.Enabled ? (Healthy, "Not configured: keyword search only.")
+                : await embeddings.EmbedAsync(["test"], TimeSpan.FromSeconds(5)) is not null ? (Healthy, $"Model {embeddings.Model} reachable.")
+                : (Degraded, $"Model {embeddings.Model} unreachable: keyword search only.")),
+            await CheckAsync("Organisation time", () => Task.FromResult(clock.Problem is { } problem ? (Degraded, problem)
+                : (Healthy, $"Time zone {clock.ZoneId}: it is {clock.LocalNow:HH:mm} for the organisation."))),
+            await CheckAsync("Discovery vault", async () =>
+                vault.Configured ? (Healthy, "Key configured.")
+                : await db.DiscoveryCredentials.AnyAsync() ? (Down, "Key missing while credentials are stored: they cannot be read.")
+                : (Degraded, "Key not configured: no credential can be stored.")),
             // ADM-60, ADM-61 : réglés dans la console ; l'essai de connexion est sur la page Messagerie et stockage.
-            await CheckAsync("Messagerie (SMTP)", async () => await db.MailSettings.AsNoTracking().FirstOrDefaultAsync() switch
+            await CheckAsync("Mail (SMTP)", async () => await db.MailSettings.AsNoTracking().FirstOrDefaultAsync() switch
             {
-                { Enabled: true, EncryptedPassword: not null } when !vault.Configured => (Down, "Clé du coffre absente : le mot de passe SMTP est illisible."),
-                { Enabled: true } m when Platform.MailSender.Ready(m) => (Healthy, $"Activée : {m.Host}:{m.Port}, expéditeur {m.FromAddress}."),
-                _ => (Healthy, "Non activée : notifications dans l'application seulement."),
+                { Enabled: true, EncryptedPassword: not null } when !vault.Configured => (Down, "Vault key missing: the SMTP password cannot be read."),
+                { Enabled: true } m when Platform.MailSender.Ready(m) => (Healthy, $"On: {m.Host}:{m.Port}, sender {m.FromAddress}."),
+                _ => (Healthy, "Off: in-app notifications only."),
             }),
-            await CheckAsync("Stockage des pièces jointes (S3)", async () => await db.StorageSettings.AsNoTracking().FirstOrDefaultAsync() switch
+            await CheckAsync("Attachment storage (S3)", async () => await db.StorageSettings.AsNoTracking().FirstOrDefaultAsync() switch
             {
-                { Enabled: true } s when Platform.ObjectStorage.Ready(s) && !vault.Configured => (Down, "Clé du coffre absente : la clé secrète est illisible."),
-                { Enabled: true } s when Platform.ObjectStorage.Ready(s) => (Healthy, $"Activé : {s.Endpoint}, bucket {s.Bucket}."),
-                _ => (Healthy, "Non activé : pas de pièces jointes."),
+                { Enabled: true } s when Platform.ObjectStorage.Ready(s) && !vault.Configured => (Down, "Vault key missing: the secret key cannot be read."),
+                { Enabled: true } s when Platform.ObjectStorage.Ready(s) => (Healthy, $"On: {s.Endpoint}, bucket {s.Bucket}."),
+                _ => (Healthy, "Off: no attachments."),
             }),
             // O1 : rattrapage des échéances SLA, une fois après le démarrage.
             heartbeats.Last(Modules.IncidentManagement.SlaBackfill.Task) switch
             {
-                null => new Component("Rattrapage des échéances SLA", Healthy, "En cours depuis le démarrage.", 0),
-                { Ok: false } b => new Component("Rattrapage des échéances SLA", Degraded, $"En échec : {b.Message}", 0),
-                var b => new Component("Rattrapage des échéances SLA", Healthy, $"Fait le {b.At:dd/MM/yyyy HH:mm} UTC : {b.Message}", 0),
+                null => new Component("SLA due date backfill", Healthy, "Running since startup.", 0),
+                { Ok: false } b => new Component("SLA due date backfill", Degraded, $"Failed: {b.Message}", 0),
+                var b => new Component("SLA due date backfill", Healthy, $"Done on {b.At:dd/MM/yyyy HH:mm} UTC: {b.Message}", 0),
             },
-            Background("Notifications datées", "notifications", TimeSpan.FromMinutes(3 * config.GetValue("Notifications:IntervalMinutes", 15)),
+            Background("Dated notifications", "notifications", TimeSpan.FromMinutes(3 * config.GetValue("Notifications:IntervalMinutes", 15)),
                 config.GetValue("Notifications:IntervalMinutes", 15) <= 0),
-            Background("Planificateur de la découverte", "discovery", TimeSpan.FromMinutes(3 * config.GetValue("Discovery:IntervalMinutes", 5)),
+            Background("Discovery scheduler", "discovery", TimeSpan.FromMinutes(3 * config.GetValue("Discovery:IntervalMinutes", 5)),
                 config.GetValue("Discovery:IntervalMinutes", 5) <= 0),
-            await CheckAsync("Tâches de découverte", async () =>
+            await CheckAsync("Discovery jobs", async () =>
             {
                 var failed = await db.DiscoveryJobs.AsNoTracking().Where(j => j.IsActive && j.LastStatus == DiscoveryJob.Failed)
                     .Select(j => j.Name).ToListAsync();
-                return failed.Count == 0 ? (Healthy, "Aucune tâche active en échec.")
-                    : (Degraded, $"En échec : {string.Join(", ", failed.Select(n => $"« {n} »"))}.");
+                return failed.Count == 0 ? (Healthy, "No active job has failed.")
+                    : (Degraded, $"Failed: {string.Join(", ", failed.Select(n => $"“{n}”"))}.");
             }),
         };
         components.AddRange(await FeatureComponentsAsync());
@@ -130,22 +130,22 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
         {
             var onIt = Features.FeatureCatalog.All.Where(f => f.Container == name && enabled.Contains(f.Key)).Select(f => f.Name).ToList();
             if (!state.Configured && onIt.Count == 0) continue;
-            var label = $"Conteneur « {name} »";
+            var label = $"Container “{name}”";
             list.Add(state.Reachable && state.TokenAccepted
                 ? new Component(label, Healthy, $"{state.Message} Propose : {(state.Features.Length == 0 ? "aucune fonctionnalité" : string.Join(", ", state.Features))}.", 0)
-                : new Component(label, Degraded, onIt.Count == 0 ? state.Message : $"{state.Message} Suspendues : {string.Join(", ", onIt)}.", 0));
+                : new Component(label, Degraded, onIt.Count == 0 ? state.Message : $"{state.Message} Suspended: {string.Join(", ", onIt)}.", 0));
         }
         foreach (var feature in Features.FeatureCatalog.All.Where(f => enabled.Contains(f.Key)))
         {
-            var label = $"Fonctionnalité : {feature.Name}";
+            var label = $"Feature: {feature.Name}";
             var container = containers[feature.Container];
             var dependencies = await features.DependenciesAsync(feature);
             var missing = dependencies.Where(d => d.Required && !d.Ok).Select(d => $"{d.Name} — {d.Message}").ToList();
             var optional = dependencies.Where(d => !d.Required && !d.Ok).Select(d => $"{d.Name} — {d.Message}").ToList();
             list.Add(!container.Declares(feature.Key)
-                    ? new Component(label, Degraded, $"Activée, conteneur « {feature.Container} » indisponible : {container.Message}", 0)
-                : missing.Count > 0 ? new Component(label, Degraded, $"Activée, dépendance manquante : {string.Join(" ; ", missing)}.", 0)
-                : new Component(label, Healthy, optional.Count == 0 ? "Activée." : $"Activée ; {string.Join(" ; ", optional)}", 0));
+                    ? new Component(label, Degraded, $"On, container “{feature.Container}” unavailable: {container.Message}", 0)
+                : missing.Count > 0 ? new Component(label, Degraded, $"On, missing dependency: {string.Join(" ; ", missing)}.", 0)
+                : new Component(label, Healthy, optional.Count == 0 ? "On." : $"On; {string.Join(" ; ", optional)}", 0));
         }
         return list;
     }
@@ -153,17 +153,17 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
     /// <summary>Tâche de fond : dernier passage récent, ou désactivée par la configuration.</summary>
     private Component Background(string name, string task, TimeSpan late, bool disabled)
     {
-        if (disabled) return new Component(name, Healthy, "Désactivée par la configuration.", 0);
+        if (disabled) return new Component(name, Healthy, "Switched off by the configuration.", 0);
         var beat = heartbeats.Last(task);
         if (beat is null)
             return DateTime.UtcNow - StartedAt > late
-                ? new Component(name, Degraded, "Aucun passage depuis le démarrage.", 0)
-                : new Component(name, Healthy, "Pas encore passée depuis le démarrage.", 0);
-        var when = $"dernier passage le {beat.At:dd/MM/yyyy HH:mm} UTC";
-        if (!beat.Ok) return new Component(name, Degraded, $"En échec ({when}) : {beat.Message}", 0);
+                ? new Component(name, Degraded, "No run since startup.", 0)
+                : new Component(name, Healthy, "Not run yet since startup.", 0);
+        var when = $"last run on {beat.At:dd/MM/yyyy HH:mm} UTC";
+        if (!beat.Ok) return new Component(name, Degraded, $"Failed ({when}): {beat.Message}", 0);
         return DateTime.UtcNow - beat.At > late
-            ? new Component(name, Degraded, $"En retard ({when}).", 0)
-            : new Component(name, Healthy, $"À l'heure ({when}).", 0);
+            ? new Component(name, Degraded, $"Late ({when}).", 0)
+            : new Component(name, Healthy, $"On time ({when}).", 0);
     }
 
     /// <summary>
@@ -179,7 +179,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
         catch (DirectoryUnavailableException)
         {
             // ADM-13 : pas de liste partielle.
-            return StatusCode(503, new { message = "Annuaire injoignable : la liste des utilisateurs est indisponible pour le moment." });
+            return StatusCode(503, new { message = "Directory unreachable: the user list is unavailable for now." });
         }
         var perimeters = await db.Perimeters.AsNoTracking().Where(p => p.DeletedAt == null).ToDictionaryAsync(p => p.Id, p => p.Name);
         var assignments = await db.PerimeterAssignments.AsNoTracking().Where(a => perimeters.Keys.Contains(a.PerimeterId)).ToListAsync();
@@ -203,7 +203,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
                     Id = p.Key, Name = perimeters[p.Key], Role = p.Value,
                     Via = assignments.Where(a => a.PerimeterId == p.Key && (a.PrincipalType == "User"
                             ? a.PrincipalId.ToLower() == key : groups.Contains(a.PrincipalId.ToLower())))
-                        .Select(a => a.PrincipalType == "User" ? "affectation directe" : $"groupe {a.PrincipalDisplayName}").Distinct().ToList()
+                        .Select(a => a.PrincipalType == "User" ? "direct assignment" : $"group {a.PrincipalDisplayName}").Distinct().ToList()
                 }).OrderBy(p => p.Name).ToList(),
                 LastLoginAt = logins.TryGetValue(key, out var at) ? at : (DateTime?)null
             });
@@ -241,7 +241,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
     [HttpPost("duplicates/merge")]
     public async Task<IActionResult> Merge(MergeDto dto, [FromServices] Duplicates duplicates)
     {
-        if (!Administration.Duplicates.Supports(dto.Type)) return BadRequest(new { message = $"Pratique non prise en charge : « {dto.Type} »." });
+        if (!Administration.Duplicates.Supports(dto.Type)) return BadRequest(new { message = $"Practice not supported: “{dto.Type}”." });
         var me = User.Identity?.Name ?? "";
         var result = await duplicates.MergeAsync(dto.Type, dto.KeepId, dto.RemoveId, me, User.FindFirst("displayName")?.Value ?? me);
         return result.Error is not null ? BadRequest(new { message = result.Error }) : Ok(new { result.LinksMoved, result.CommentsMoved });
@@ -251,7 +251,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
     [HttpPost("duplicates/dismiss")]
     public async Task<IActionResult> Dismiss(DismissDto dto, [FromServices] Duplicates duplicates)
     {
-        if (!Administration.Duplicates.Supports(dto.Type)) return BadRequest(new { message = $"Pratique non prise en charge : « {dto.Type} »." });
+        if (!Administration.Duplicates.Supports(dto.Type)) return BadRequest(new { message = $"Practice not supported: “{dto.Type}”." });
         await duplicates.DismissAsync(dto.Type, dto.FirstId, dto.SecondId, User.Identity?.Name ?? "");
         return NoContent();
     }
@@ -311,7 +311,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
             return v.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? $"\"{v.Replace("\"", "\"\"")}\"" : v;
         }
         // ORG-13 : l'heure de l'organisation, dont l'en-tête nomme le fuseau.
-        var csv = new StringBuilder($"Date ({clock.ZoneId});Auteur;Type;Référence;Action;Champ;Ancienne valeur;Nouvelle valeur;Motif;Origine\r\n");
+        var csv = new StringBuilder($"Date ({clock.ZoneId});Author;Type;Reference;Action;Field;Old value;New value;Reason;Origin\r\n");
         foreach (var a in rows)
             csv.Append(string.Join(';', new[]
             {

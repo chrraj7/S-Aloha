@@ -23,9 +23,9 @@ public class AdminHealthAuditTests(ApiFixture api)
             .ToDictionary(c => c.GetProperty("name").GetString()!, c => c.GetProperty("state").GetString()!);
         Assert.Equal("OK", components["Database"]);
         // L'annuaire de la configuration de test n'existe pas : hors service, sans faire échouer la page.
-        Assert.Equal("Out of service", components["Annuaire"]);
-        Assert.Equal("OK", components["Coffre de la découverte"]);
-        Assert.Contains("Notifications datées", components.Keys);
+        Assert.Equal("Out of service", components["Directory"]);
+        Assert.Equal("OK", components["Discovery vault"]);
+        Assert.Contains("Dated notifications", components.Keys);
         Assert.Equal("Out of service", health.GetProperty("state").GetString());
         Assert.False(string.IsNullOrEmpty(health.GetProperty("version").GetString()));
         var raw = health.GetRawText();
@@ -59,7 +59,7 @@ public class AdminHealthAuditTests(ApiFixture api)
         Assert.Equal("text/csv", export.Content.Headers.ContentType!.MediaType);
         var csv = await export.Content.ReadAsStringAsync();
         // ORG-13 : la date est à l'heure de l'organisation, l'en-tête nomme son fuseau.
-        Assert.Matches(@"^Date \([A-Za-z_]+(/[A-Za-z_+\-]+)*\);Auteur;Type;Référence;Action", csv.TrimStart('﻿'));
+        Assert.Matches(@"^Date \([A-Za-z_]+(/[A-Za-z_+\-]+)*\);Author;Type;Reference;Action", csv.TrimStart('﻿'));
         Assert.Contains(reference, csv);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("Manager", "chef.adm30").GetAsync("/api/admin/audit")).StatusCode);

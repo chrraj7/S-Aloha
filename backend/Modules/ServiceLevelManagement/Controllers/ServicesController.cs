@@ -28,29 +28,29 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
     protected override async Task<string?> CheckStatusAsync(ItService e, string status)
     {
         if (status == "In service" && string.IsNullOrWhiteSpace(e.OwnerId))
-            return "Désigner le responsable du service : il est obligatoire pour un service en service.";
+            return "Appoint the service owner: it is required for a service in service.";
         if (status != "Retired" || e.Status == "Retired") return null;
 
         var agreements = await Db.Agreements.AsNoTracking()
             .Where(a => a.ServiceId == e.Id && a.Status == "Active").Select(a => a.Reference).ToListAsync();
         if (agreements.Count > 0)
-            return $"Ce service porte un SLA En vigueur ({string.Join(", ", agreements)}) : le faire expirer avant de retirer le service.";
+            return $"This service holds an Active SLA ({string.Join(", ", agreements)}): make it expire before retiring the service.";
         var incidents = await Db.Incidents.AsNoTracking()
             .Where(i => i.ServiceId == e.Id && !IncidentManagement.Incident.Done.Contains(i.Status)).Select(i => i.Reference).ToListAsync();
         var requests = await Db.ServiceRequests.AsNoTracking()
             .Where(r => r.ServiceId == e.Id && !ServiceRequestManagement.ServiceRequest.Done.Contains(r.Status)).Select(r => r.Reference).ToListAsync();
         var open = incidents.Concat(requests).ToList();
         return open.Count > 0
-            ? $"Ce service porte des enregistrements encore ouverts : {string.Join(", ", open)}. Les traiter avant de retirer le service."
+            ? $"This service holds records that are still open: {string.Join(", ", open)}. Handle them before retiring the service."
             : null;
     }
 
     protected override string? Apply(ItService e, ItServiceDto dto, bool creating)
     {
-        var error = Allowed.Check("Criticité", dto.Criticality, ItService.Criticalities);
+        var error = Allowed.Check("Criticality", dto.Criticality, ItService.Criticalities);
         if (error is not null) return error;
         // CAR-04 : RTO et RPO cibles du service, facultatifs, en heures positives.
-        if (dto.RtoHours < 0 || dto.RpoHours < 0) return "Le RTO et le RPO cibles sont des durées positives, en heures.";
+        if (dto.RtoHours < 0 || dto.RpoHours < 0) return "The target RTO and RPO are positive durations, in hours.";
         e.Criticality = dto.Criticality!;
         e.RtoHours = dto.RtoHours; e.RpoHours = dto.RpoHours;
         e.ServiceHours = dto.ServiceHours ?? "";
@@ -142,18 +142,18 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
             return v.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? $"\"{v.Replace("\"", "\"\"")}\"" : v;
         }
         // Chaque valeur dans son propre champ : entourée de guillemets au milieu d'un texte, elle ne serait plus une cellule.
-        var csv = new StringBuilder("Plan de reconstruction;").Append(Cell(service.Reference)).Append(';').Append(Cell(service.Title)).Append("\r\n");
-        if (plan.Cycle.Count > 0) csv.Append("Cycle de dépendances, aucun ordre;").Append(Cell(string.Join(", ", plan.Cycle))).Append("\r\n");
-        csv.Append("Durée estimée (heures);").Append(plan.EstimatedHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "incomplète")
-            .Append(";RTO cible (heures);").Append(plan.RtoHours?.ToString(CultureInfo.InvariantCulture) ?? "").Append("\r\n\r\n");
-        csv.Append("Vague;Référence;CI;Type;Durée (heures);Fin au plus tôt (heures);Chemin critique;Procédure;Site de secours\r\n");
+        var csv = new StringBuilder("Rebuild plan;").Append(Cell(service.Reference)).Append(';').Append(Cell(service.Title)).Append("\r\n");
+        if (plan.Cycle.Count > 0) csv.Append("Dependency cycle, no order;").Append(Cell(string.Join(", ", plan.Cycle))).Append("\r\n");
+        csv.Append("Estimated duration (hours);").Append(plan.EstimatedHours?.ToString("0.#", CultureInfo.GetCultureInfo("en-GB")) ?? "incomplete")
+            .Append(";Target RTO (hours);").Append(plan.RtoHours?.ToString(CultureInfo.InvariantCulture) ?? "").Append("\r\n\r\n");
+        csv.Append("Wave;Reference;CI;Type;Duration (hours);Earliest end (hours);Critical path;Procedure;Recovery site\r\n");
         foreach (var w in plan.Waves)
             foreach (var c in w.Items)
                 csv.Append(string.Join(';', new[]
                 {
                     w.Number.ToString(CultureInfo.InvariantCulture), Cell(c.Reference), Cell(c.Title), Cell(c.CiType),
-                    c.RebuildHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "",
-                    c.EarliestFinish?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "", c.Critical ? "oui" : "",
+                    c.RebuildHours?.ToString("0.#", CultureInfo.GetCultureInfo("en-GB")) ?? "",
+                    c.EarliestFinish?.ToString("0.#", CultureInfo.GetCultureInfo("en-GB")) ?? "", c.Critical ? "yes" : "",
                     Cell(c.Procedure is null ? "" : c.Procedure.Hidden ? c.Procedure.Title : $"{c.Procedure.Reference} {c.Procedure.Title}"),
                     Cell(c.RecoverySite),
                 })).Append("\r\n");
@@ -194,14 +194,14 @@ public class AgreementsController(AppDbContext db) : RecordController<ServiceLev
 
     protected override string? Apply(ServiceLevelAgreement e, ServiceLevelAgreementDto dto, bool creating)
     {
-        if (dto.AvailabilityTarget is < 0 or > 100) return "La disponibilité cible est un pourcentage (0 à 100).";
-        if (dto.ComplianceTarget is <= 0 or > 100) return "La cible de respect est un pourcentage (au-dessus de 0, jusqu'à 100).";
+        if (dto.AvailabilityTarget is < 0 or > 100) return "The target availability is a percentage (0 to 100).";
+        if (dto.ComplianceTarget is <= 0 or > 100) return "The compliance target is a percentage (above 0, up to 100).";
         int?[] hours = [dto.ResolutionHoursP1, dto.ResolutionHoursP2, dto.ResolutionHoursP3, dto.ResolutionHoursP4];
-        if (hours.Any(h => h is <= 0)) return "Les délais de résolution sont des nombres d'heures positifs.";
+        if (hours.Any(h => h is <= 0)) return "Resolution times are positive numbers of hours.";
         int?[] response = [dto.ResponseHoursP1, dto.ResponseHoursP2, dto.ResponseHoursP3, dto.ResponseHoursP4];
-        if (response.Any(h => h is <= 0)) return "Les délais de prise en charge sont des nombres d'heures positifs.";
+        if (response.Any(h => h is <= 0)) return "Response times are positive numbers of hours.";
         if (dto.ValidFrom is not null && dto.ValidTo is not null && dto.ValidTo < dto.ValidFrom)
-            return "La fin de validité précède son début.";
+            return "The end of validity comes before its start.";
         e.ServiceId = dto.ServiceId;
         e.Customer = dto.Customer ?? "";
         e.AvailabilityTarget = dto.AvailabilityTarget;
@@ -218,10 +218,10 @@ public class AgreementsController(AppDbContext db) : RecordController<ServiceLev
     protected override async Task<string?> ValidateAsync(ServiceLevelAgreement e)
     {
         var status = await Db.Services.Where(s => s.Id == e.ServiceId).Select(s => s.Status).FirstOrDefaultAsync();
-        if (status is null) return "Choisir un service du catalogue.";
+        if (status is null) return "Choose a service from the catalogue.";
         // SLM-15 : un service retiré ne reçoit plus de nouvel accord.
         var changed = e.Id == 0 || !Equals(Db.Entry(e).Property(x => x.ServiceId).OriginalValue, e.ServiceId);
-        return changed && status == "Retired" ? "Le service est retiré : il ne reçoit plus de nouvel accord." : null;
+        return changed && status == "Retired" ? "The service is retired: it no longer receives new agreements." : null;
     }
 
     /// <summary>
@@ -234,33 +234,33 @@ public class AgreementsController(AppDbContext db) : RecordController<ServiceLev
         if (status != "Active") return null;
         int?[] hours = [e.ResolutionHoursP1, e.ResolutionHoursP2, e.ResolutionHoursP3, e.ResolutionHoursP4];
         if (hours.Any(h => h is null))
-            return "Renseigner les délais de résolution P1 à P4 pour mettre l'accord en vigueur.";
+            return "Fill in the P1 to P4 resolution times to put the agreement in force.";
         for (var i = 1; i < hours.Length; i++)
             if (hours[i] < hours[i - 1])
-                return $"Les délais de résolution doivent croître de P1 à P4 (P{i} : {hours[i - 1]} h, P{i + 1} : {hours[i]} h).";
+                return $"Resolution times must increase from P1 to P4 (P{i}: {hours[i - 1]} h, P{i + 1}: {hours[i]} h).";
         // SLM-13 : délais de prise en charge facultatifs ; donnés, ils sont complets, croissants
         // et ne dépassent pas le délai de résolution de la même priorité.
         int?[] response = [e.ResponseHoursP1, e.ResponseHoursP2, e.ResponseHoursP3, e.ResponseHoursP4];
         if (response.Any(h => h is not null))
         {
             if (response.Any(h => h is null))
-                return "Renseigner les délais de prise en charge P1 à P4, ou aucun.";
+                return "Fill in the P1 to P4 response times, or none.";
             for (var i = 0; i < response.Length; i++)
             {
                 if (i > 0 && response[i] < response[i - 1])
-                    return $"Les délais de prise en charge doivent croître de P1 à P4 (P{i} : {response[i - 1]} h, P{i + 1} : {response[i]} h).";
+                    return $"Response times must increase from P1 to P4 (P{i}: {response[i - 1]} h, P{i + 1}: {response[i]} h).";
                 if (response[i] > hours[i])
-                    return $"Le délai de prise en charge P{i + 1} ({response[i]} h) dépasse son délai de résolution ({hours[i]} h).";
+                    return $"The P{i + 1} response time ({response[i]} h) exceeds its resolution time ({hours[i]} h).";
             }
         }
-        if (e.ValidFrom is null) return "Renseigner la date de début de validité.";
+        if (e.ValidFrom is null) return "Fill in the start date of validity.";
         if (!await Db.Services.AnyAsync(s => s.Id == e.ServiceId && s.Status == "In service"))
-            return "Le service de l'accord doit être en service.";
+            return "The agreement's service must be in service.";
         var customer = e.Customer.ToLower();
         var other = await Db.Agreements.AsNoTracking()
             .Where(a => a.Id != e.Id && a.Status == "Active" && a.ServiceId == e.ServiceId && a.Customer.ToLower() == customer)
             .Select(a => a.Reference).FirstOrDefaultAsync();
-        return other is null ? null : $"Un accord est déjà en vigueur pour ce service et ce client ({other}).";
+        return other is null ? null : $"An agreement is already in force for this service and this customer ({other}).";
     }
 
     protected override IQueryable<ServiceLevelAgreement> Filter(IQueryable<ServiceLevelAgreement> q) =>
@@ -285,8 +285,8 @@ public class AgreementsController(AppDbContext db) : RecordController<ServiceLev
         var last = Month(to) ?? new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
         var first = Month(from) ?? last.AddMonths(-5);
         if ((from is not null && Month(from) is null) || (to is not null && Month(to) is null))
-            return BadRequest(new { message = "Mois au format AAAA-MM." });
-        if (first > last || first < last.AddMonths(-23)) return BadRequest(new { message = "Période de 1 à 24 mois." });
+            return BadRequest(new { message = "Month in YYYY-MM format." });
+        if (first > last || first < last.AddMonths(-23)) return BadRequest(new { message = "Period from 1 to 24 months." });
         var months = new List<SAloha.Api.Core.Itil.SlaCompliance.Month>();
         for (var m = first; m <= last; m = m.AddMonths(1)) months.Add(await SAloha.Api.Core.Itil.SlaCompliance.MonthAsync(Db, e, m, now));
         return Ok(new { e.ComplianceTarget, e.AvailabilityTarget, Months = months });
@@ -303,11 +303,11 @@ public class AgreementsController(AppDbContext db) : RecordController<ServiceLev
         if (e is null || !await VisibleAsync(e)) return NotFound();
         ActOn(e.PerimeterId);
         if (!IsManager) return Forbid();
-        if (e.Status == "Expired") return BadRequest(new { message = "Un SLA expiré ne se revoit plus : créer un nouvel accord." });
+        if (e.Status == "Expired") return BadRequest(new { message = "An expired SLA is no longer reviewed: create a new agreement." });
         if (string.IsNullOrWhiteSpace(dto.Findings) && string.IsNullOrWhiteSpace(dto.Decisions))
-            return BadRequest(new { message = "Renseigner les constats ou les décisions de la revue." });
+            return BadRequest(new { message = "Fill in the findings or the decisions of the review." });
         var next = Dates.Utc(dto.NextReviewDate) ?? Clock.Today.AddMonths(12);
-        if (next <= Clock.Today) return BadRequest(new { message = "La prochaine revue doit être dans le futur." });
+        if (next <= Clock.Today) return BadRequest(new { message = "The next review must be in the future." });
         var review = new AgreementReview
         {
             AgreementId = id, ReviewedBy = MyDisplay, NextReviewDate = next,

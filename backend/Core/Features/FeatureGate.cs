@@ -46,7 +46,7 @@ public class FeatureGate(IServiceScopeFactory scopes) : IFeatureGate
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false)]
 public sealed class RequiresFeatureAttribute(string key) : Attribute, IAsyncActionFilter
 {
-    public string Key { get; } = FeatureCatalog.ByKey(key)?.Key ?? throw new ArgumentException($"Fonctionnalité inconnue : {key}", nameof(key));
+    public string Key { get; } = FeatureCatalog.ByKey(key)?.Key ?? throw new ArgumentException($"Unknown feature: {key}", nameof(key));
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {

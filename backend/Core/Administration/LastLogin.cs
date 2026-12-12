@@ -38,11 +38,11 @@ public class LastLoginRetention(IServiceScopeFactory scopes, IConfiguration conf
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 var limit = DateTime.UtcNow.AddMonths(-months);
                 var purged = await db.LastLogins.Where(l => l.At < limit).ExecuteDeleteAsync(ct);
-                if (purged > 0) logger.LogInformation("Dernières connexions : {Count} compte(s) inactif(s) depuis {Months} mois effacé(s).", purged, months);
+                if (purged > 0) logger.LogInformation("Last sign-ins: {Count} account(s) inactive for {Months} months erased.", purged, months);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError(ex, "Dernières connexions : purge en échec.");
+                logger.LogError(ex, "Last sign-ins: purge failed.");
             }
             await Task.Delay(TimeSpan.FromDays(1), ct);
         }

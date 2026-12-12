@@ -63,7 +63,7 @@ public class FeatureSettingsTests(ApiFixture api) : IAsyncLifetime
         await using (var db = api.Database())
         {
             var lines = await db.AuditEntries.AsNoTracking().Where(a => a.Id > last).OrderBy(a => a.Id).ToListAsync();
-            Assert.Equal([("Assisted ticket triage — Voisins", "10", "15"), ("Assisted ticket triage — Suggérer le groupe", "oui", "non")],
+            Assert.Equal([("Assisted ticket triage — Neighbours", "10", "15"), ("Assisted ticket triage — Suggest the group", "yes", "no")],
                 lines.Select(a => (a.Field, a.OldValue, a.NewValue)));
             Assert.All(lines, a => Assert.Equal(("setting", "Features"), (a.EntityType, a.Reference)));
             last = lines[^1].Id;
@@ -82,14 +82,14 @@ public class FeatureSettingsTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(4, 3, 50, 60, 3, 0.60, "Voisins")]
-    [InlineData(21, 3, 50, 60, 3, 0.60, "Voisins")]
-    [InlineData(10, 1, 50, 60, 3, 0.60, "Votants minimaux")]
-    [InlineData(10, 3, 49, 60, 3, 0.60, "Part minimale")]
-    [InlineData(10, 3, 50, 241, 3, 0.60, "Fenêtre de corrélation")]
-    [InlineData(10, 3, 50, 60, 1, 0.60, "Seuil de panne probable")]
-    [InlineData(10, 3, 50, 60, 3, 0.96, "Seuil de similarité")]
-    [InlineData(5, 6, 50, 60, 3, 0.60, "pas plus que de voisins")]
+    [InlineData(4, 3, 50, 60, 3, 0.60, "Neighbours")]
+    [InlineData(21, 3, 50, 60, 3, 0.60, "Neighbours")]
+    [InlineData(10, 1, 50, 60, 3, 0.60, "Minimum voters")]
+    [InlineData(10, 3, 49, 60, 3, 0.60, "Minimum share")]
+    [InlineData(10, 3, 50, 241, 3, 0.60, "Correlation window")]
+    [InlineData(10, 3, 50, 60, 1, 0.60, "Probable outage threshold")]
+    [InlineData(10, 3, 50, 60, 3, 0.96, "Similarity threshold")]
+    [InlineData(5, 6, 50, 60, 3, 0.60, "no more than neighbours")]
     public async Task TRI_13_un_reglage_hors_de_ses_bornes_est_refuse(int neighbours, int minVoters, int share, int window, int outage, double similarity,
         string expected)
     {

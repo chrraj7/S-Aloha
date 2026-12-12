@@ -54,7 +54,7 @@ public class FeaturesController(AppDbContext db, FeatureStatus status, Container
             {
                 EntityType = AuditType, EntityId = Array.IndexOf(FeatureCatalog.All, feature) + 1, Reference = AuditReference,
                 Action = AuditEntry.Modification, Field = feature.Name,
-                OldValue = row.Enabled ? "activée" : "coupée", NewValue = dto.Enabled ? "activée" : "coupée",
+                OldValue = row.Enabled ? "switched on" : "switched off", NewValue = dto.Enabled ? "switched on" : "switched off",
                 Author = me, AuthorDisplayName = display, At = DateTime.UtcNow
             });
             (row.Enabled, row.UpdatedAt, row.UpdatedBy) = (dto.Enabled, DateTime.UtcNow, display);

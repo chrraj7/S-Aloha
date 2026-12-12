@@ -43,7 +43,7 @@ public class IndicatorsLot3Tests(ApiFixture api)
             db.Notifications.Add(new Notification
             {
                 RecipientType = Notification.ToManagers, PerimeterId = ps[0].PerimeterId, TargetType = "problem", TargetId = problems[0],
-                Reference = ps[0].Reference, Title = ps[0].Title, Event = "Récurrence après correctif : INC-x", Actor = "system", ActorDisplayName = "S-Aloha"
+                Reference = ps[0].Reference, Title = ps[0].Title, Event = "Recurrence after fix: INC-x", Actor = "system", ActorDisplayName = "S-Aloha"
             });
             await db.SaveChangesAsync();
         }

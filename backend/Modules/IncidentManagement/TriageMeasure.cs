@@ -15,7 +15,7 @@ public static class TriageMeasure
 
     /// <summary>Champs mesurés, dans l'ordre de la page, et leur libellé.</summary>
     public static readonly (string Field, string Label)[] Measured =
-        [("category", "Catégorie"), ("serviceId", "Service"), ("owner", "Groupe responsable"), ("impact", "Impact")];
+        [("category", "Category"), ("serviceId", "Service"), ("owner", "Assignment group"), ("impact", "Impact")];
 
     /// <summary>Incidents visés par une suggestion ouverte et encore « Nouveau » : leurs suggestions attendent.</summary>
     public static async Task<HashSet<int>> StillNewAsync(AppDbContext db, IEnumerable<Row> rows)

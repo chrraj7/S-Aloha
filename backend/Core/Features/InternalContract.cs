@@ -54,10 +54,10 @@ public class ContainerTokenHandler(IOptionsMonitor<AuthenticationSchemeOptions> 
         var expected = config["Features:Token"] ?? "";
         var header = Request.Headers.Authorization.ToString();
         if (!header.StartsWith("Bearer ", StringComparison.Ordinal)) return Task.FromResult(AuthenticateResult.NoResult());
-        if (expected.Length < MinLength) return Task.FromResult(AuthenticateResult.Fail("Jeton du conteneur non configuré."));
+        if (expected.Length < MinLength) return Task.FromResult(AuthenticateResult.Fail("Container token not configured."));
         var given = Encoding.UTF8.GetBytes(header["Bearer ".Length..]);
         if (!CryptographicOperations.FixedTimeEquals(given, Encoding.UTF8.GetBytes(expected)))
-            return Task.FromResult(AuthenticateResult.Fail("Jeton du conteneur refusé."));
+            return Task.FromResult(AuthenticateResult.Fail("Container token refused."));
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, FeatureCatalog.FeaturesContainer), new Claim(ClaimTypes.Role, Role)], SchemeName);
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName)));
     }
@@ -70,7 +70,7 @@ public class ContainerTokenHandler(IOptionsMonitor<AuthenticationSchemeOptions> 
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false)]
 public sealed class InternalFeatureAttribute(params string[] keys) : Attribute, IAsyncActionFilter
 {
-    public string[] Keys { get; } = keys.Select(k => FeatureCatalog.ByKey(k)?.Key ?? throw new ArgumentException($"Fonctionnalité inconnue : {k}", nameof(keys))).ToArray();
+    public string[] Keys { get; } = keys.Select(k => FeatureCatalog.ByKey(k)?.Key ?? throw new ArgumentException($"Unknown feature: {k}", nameof(keys))).ToArray();
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {

@@ -18,7 +18,7 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
     private async Task NotifyAssigneesAsync(CorrectiveAction a, IEnumerable<RaciAssignment> before)
     {
         var problem = await db.Problems.AsNoTracking().FirstAsync(p => p.Id == a.ProblemId);
-        var ev = $"Action corrective affectée : {a.Title}";
+        var ev = $"Corrective action assigned: {a.Title}";
         foreach (var r in a.Raci.Where(r => r.Role is "R" or "A"
                      && !before.Any(b => b.Role == r.Role && b.AssigneeType == r.AssigneeType
                                          && string.Equals(b.AssigneeId, r.AssigneeId, StringComparison.OrdinalIgnoreCase))))
@@ -98,13 +98,13 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
         if (!isManager && !isRorA && !StatusOnly(a, dto)) return Forbid();
 
         // PRB-02 : statut fermé ; PRB-17 : les règles RACI valent aussi à la modification (#23).
-        var invalid = Allowed.Check("Statut d'action", dto.Status, ProblemRules.ActionStatuses, optional: true)
+        var invalid = Allowed.Check("Action status", dto.Status, ProblemRules.ActionStatuses, optional: true)
                       ?? ProblemRules.CheckRaci(dto.Raci);
         if (invalid is not null) return BadRequest(new { message = invalid });
         // PRB-25 : une action ne passe à Terminée qu'avec l'accord de son A (ou d'un gestionnaire) ;
         // son R la passe En cours puis demande l'approbation.
         if (dto.Status == "Done" && a.Status != "Done" && !isManager && !IsAccountable(a))
-            return StatusCode(403, new { message = "Seul l'approbateur (A) de l'action ou un gestionnaire la déclare terminée : demander l'approbation." });
+            return StatusCode(403, new { message = "Only the approver (A) of the action or a manager declares it done: ask for approval." });
         a.Title = dto.Title; a.Description = dto.Description; a.DueDate = Dates.Utc(dto.DueDate);
         if (dto.Status != null && dto.Status != a.Status)
         {
@@ -144,14 +144,14 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
         var isR = a.Raci.Any(r => r.Role == "R" && User.Designates(r.AssigneeType, r.AssigneeId));
         if (!isR && !(await access.GetAsync()).ManagerOn(perimeter.Value)) return Forbid();
         if (a.Status != "In progress")
-            return BadRequest(new { message = "Passer l'action En cours avant de demander son approbation." });
+            return BadRequest(new { message = "Move the action to In progress before asking for its approval." });
         if (!a.Raci.Any(r => r.Role == "A"))
-            return BadRequest(new { message = "L'action n'a pas d'approbateur (A) : en désigner un dans la matrice RACI." });
+            return BadRequest(new { message = "The action has no approver (A): appoint one in the RACI matrix." });
         a.ApprovalRequestedAt = DateTime.UtcNow;
         a.ApprovalRequestedBy = User.Identity?.Name;
         await db.SaveChangesAsync();
         var problem = await db.Problems.AsNoTracking().FirstAsync(p => p.Id == a.ProblemId);
-        var ev = $"Approbation demandée : {a.Title}";
+        var ev = $"Approval requested: {a.Title}";
         foreach (var r in a.Raci.Where(r => r.Role == "A"))
             notify.ToPrincipal(problem, "problem", r.AssigneeType, r.AssigneeId, ev.Length > 200 ? ev[..200] : ev);
         await notify.SaveAsync();
@@ -175,7 +175,7 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
             .Where(c => c.Reference == dto.Reference.Trim().ToUpper())
             .Select(c => new { c.Id, c.Reference, c.PerimeterId }).FirstOrDefaultAsync();
         if (change is null || !scope.Sees(change.PerimeterId))
-            return BadRequest(new { message = $"Changement introuvable : {dto.Reference}." });
+            return BadRequest(new { message = $"Change not found: {dto.Reference}." });
         a.ChangeId = change.Id; a.ChangeReference = change.Reference;
         var linked = await db.ItemLinks.AnyAsync(l =>
             (l.FromType == "problem" && l.FromId == a.ProblemId && l.ToType == "change" && l.ToId == change.Id) ||

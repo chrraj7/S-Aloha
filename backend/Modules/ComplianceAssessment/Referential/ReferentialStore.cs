@@ -174,7 +174,7 @@ public static class ReferentialStore
     public static async Task<ImportReport> ImportTextAsync(AppDbContext db, string csv)
     {
         var rows = Csv.Parse(csv);
-        if (rows.Count < 2) throw new FormatException("Le fichier est vide ou ne contient que l'en-tête.");
+        if (rows.Count < 2) throw new FormatException("The file is empty or contains only the header.");
         var header = rows[0].Select(h => h.Trim()).ToList();
         var codeCol = IndexOf(header, "Référence", "Reference", "Code");
         var textCol = IndexOf(header, "Contenu", "Texte", "Text");

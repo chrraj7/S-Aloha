@@ -37,11 +37,11 @@ public class FeaturesClient(HttpClient client, IConfiguration config, IFeatureGa
     public async Task<T?> PostAsync<T>(string feature, string path, object body, CancellationToken ct = default) where T : class
     {
         if (FeatureCatalog.ByKey(feature)?.Container != FeatureCatalog.FeaturesContainer)
-            throw new ArgumentException($"Fonctionnalité inconnue du conteneur features : {feature}", nameof(feature));
+            throw new ArgumentException($"Feature unknown to the features container: {feature}", nameof(feature));
         if (!await gate.IsEnabledAsync(feature, ct)) return null;
         var (result, failure, elapsed) = await SendAsync<T>(path, body, Timeout, ct);
         if (result is null && failure is not null)
-            logger.LogWarning("Conteneur features : appel {Path} ({Feature}) sans réponse, {Failure}, après {Elapsed} ms ; réponse vide rendue.",
+            logger.LogWarning("Features container: call {Path} ({Feature}) without response, {Failure}, after {Elapsed} ms; empty response returned.",
                 path, feature, failure, elapsed);
         return result;
     }
@@ -53,7 +53,7 @@ public class FeaturesClient(HttpClient client, IConfiguration config, IFeatureGa
     public async Task<(T? Result, string? Failure)> EssayAsync<T>(string path, object body, TimeSpan timeout, CancellationToken ct) where T : class
     {
         var (result, failure, elapsed) = await SendAsync<T>(path, body, timeout, ct);
-        if (failure is not null) logger.LogWarning("Conteneur features : essai {Path} sans réponse, {Failure}, après {Elapsed} ms.", path, failure, elapsed);
+        if (failure is not null) logger.LogWarning("Features container: trial {Path} without response, {Failure}, after {Elapsed} ms.", path, failure, elapsed);
         return (result, failure);
     }
 
@@ -61,7 +61,7 @@ public class FeaturesClient(HttpClient client, IConfiguration config, IFeatureGa
     {
         var url = config["Features:Url"]?.Trim().TrimEnd('/');
         if (string.IsNullOrEmpty(url) || !Uri.TryCreate(url + path, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
-            return (null, "adresse absente ou invalide (Features:Url)", 0);
+            return (null, "address missing or invalid (Features:Url)", 0);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, uri) { Content = JsonContent.Create(body, options: Json) };
         var token = config["Features:Token"];
@@ -78,9 +78,9 @@ public class FeaturesClient(HttpClient client, IConfiguration config, IFeatureGa
             {
                 var result = await response.Content.ReadFromJsonAsync<T>(Json, timeout.Token);
                 if (result is not null) return (result, null, Elapsed());
-                failure = "réponse vide";
+                failure = "empty response";
             }
-            else failure = $"réponse {(int)response.StatusCode}";
+            else failure = $"response {(int)response.StatusCode}";
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -89,15 +89,15 @@ public class FeaturesClient(HttpClient client, IConfiguration config, IFeatureGa
         }
         catch (OperationCanceledException)
         {
-            failure = $"délai de {limit.TotalSeconds:0} s dépassé";
+            failure = $"time limit of {limit.TotalSeconds:0} s exceeded";
         }
         catch (HttpRequestException ex)
         {
-            failure = $"injoignable ({ex.HttpRequestError})";
+            failure = $"unreachable ({ex.HttpRequestError})";
         }
         catch (JsonException)
         {
-            failure = "réponse illisible";
+            failure = "unreadable response";
         }
         return (null, failure, Elapsed());
     }

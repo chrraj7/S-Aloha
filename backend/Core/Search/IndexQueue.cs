@@ -49,7 +49,7 @@ public class IndexWorker(IServiceScopeFactory scopes, IndexQueue queue, ILogger<
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 // L'index est dérivé : un échec ne doit jamais bloquer le processus métier.
-                logger.LogError(ex, "Indexation de {Type} {Id} en échec.", type, id);
+                logger.LogError(ex, "Indexing of {Type} {Id} failed.", type, id);
             }
         }
     }

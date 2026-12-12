@@ -110,7 +110,7 @@ public class TriageSuggestTests(ApiFixture api, FakeTriageContainer container) :
         {
             suggestions = new object[]
             {
-                new { field = "category", value = "Messagerie", reasons = "2 des 2 incidents résolus les plus proches portent la catégorie Messagerie",
+                new { field = "category", value = "Mail", reasons = "2 des 2 incidents résolus les plus proches portent la catégorie Messagerie",
                       cited = new[] { new { type = "incident", id = Id(mine) }, new { type = "incident", id = Id(hidden) } } },
                 new { field = "serviceId", value = service.ToString(), reasons = "3 des 3 incidents résolus les plus proches portent le service", cited = Array.Empty<object>() },
             },

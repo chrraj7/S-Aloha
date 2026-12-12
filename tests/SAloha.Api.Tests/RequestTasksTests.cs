@@ -120,6 +120,6 @@ public class RequestTasksTests(ApiFixture api)
         Assert.Equal(("Closed", true), (Str(auto, "status"), auto.GetProperty("autoClosed").GetBoolean()));
         Assert.Equal("Fulfilled", Str(await Json(await requester.GetAsync($"/api/requests/{Id(recent)}")), "status"));
         await using var check = api.Database();
-        Assert.True(await check.Notifications.AnyAsync(n => n.TargetType == "request" && n.TargetId == Id(later) && n.Event == "Demande close automatiquement"));
+        Assert.True(await check.Notifications.AnyAsync(n => n.TargetType == "request" && n.TargetId == Id(later) && n.Event == "Request closed automatically"));
     }
 }

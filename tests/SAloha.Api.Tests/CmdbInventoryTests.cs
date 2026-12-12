@@ -50,8 +50,8 @@ public class CmdbInventoryTests(ApiFixture api)
         var missing = await m.PostAsJsonAsync("/api/configuration-items", Without(App("cfg43"), "appCode", "businessOwnerId"));
         Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
         var message = await missing.Content.ReadAsStringAsync();
-        Assert.Contains("code applicatif", message);
-        Assert.Contains("propriétaire métier", message);
+        Assert.Contains("application code", message);
+        Assert.Contains("business owner", message);
 
         var app = await Json(await m.PostAsJsonAsync("/api/configuration-items", App("cfg43")));
         Assert.Equal(("ERP-CFG43", "In production", "GRP-TMA-cfg43"), (Str(app, "appCode"), Str(app, "appLifecycle"), Str(app, "technicalOwnerId")));
@@ -84,7 +84,7 @@ public class CmdbInventoryTests(ApiFixture api)
         };
         var res = await m.PostAsJsonAsync("/api/configuration-items", dto);
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
-        Assert.Contains("numéro de série", await res.Content.ReadAsStringAsync());
+        Assert.Contains("serial number", await res.Content.ReadAsStringAsync());
 
         dto["serialNumber"] = "FOC-CFG44";
         var sw = await Json(await m.PostAsJsonAsync("/api/configuration-items", dto));
@@ -137,7 +137,7 @@ public class CmdbInventoryTests(ApiFixture api)
         JsonElement Hw(JsonElement ci) => inventory.GetProperty("hardware").EnumerateArray().Single(h => Id(h) == Id(ci));
         Assert.Equal(("End of support passed", "Windows Server 2008 cfg47", "Expired"),
             (Str(Hw(old), "supportState"), Str(Hw(old), "supportSource"), Str(Hw(old), "warranty")));
-        Assert.Equal(("End of support near", "Fiche du CI", "Under warranty"),
+        Assert.Equal(("End of support near", "CI record", "Under warranty"),
             (Str(Hw(soon), "supportState"), Str(Hw(soon), "supportSource"), Str(Hw(soon), "warranty")));
         Assert.True(inventory.GetProperty("summary").GetProperty("supportPassed").GetInt32() >= 1);
 

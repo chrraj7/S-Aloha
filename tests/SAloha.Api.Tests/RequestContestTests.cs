@@ -108,15 +108,15 @@ public class RequestContestTests(ApiFixture api)
         await Json(await requester.PutAsJsonAsync(url, Body("In progress", "req13.demandeur")));
 
         // Déjà En cours : ni le responsable ni un gestionnaire ne retirent le responsable sans en désigner un autre.
-        Assert.Contains("garde un responsable", await Refused(await requester.PutAsJsonAsync(url, Body("In progress", null))));
-        Assert.Contains("garde un responsable", await Refused(await manager.PutAsJsonAsync(url, Body("In progress", null))));
+        Assert.Contains("keeps an owner", await Refused(await requester.PutAsJsonAsync(url, Body("In progress", null))));
+        Assert.Contains("keeps an owner", await Refused(await manager.PutAsJsonAsync(url, Body("In progress", null))));
         Assert.Equal(("In progress", "req13.demandeur"), (Str(await Json(await requester.GetAsync(url)), "status"), Str(await Json(await requester.GetAsync(url)), "ownerId")));
         // Changer de responsable reste permis.
         Assert.Equal("tech.req13", Str(await Json(await manager.PutAsJsonAsync(url, Body("In progress", "tech.req13"))), "ownerId"));
 
         // Contestation (Satisfaite → En cours, REQ-10) envoyée sans responsable : refusée, la demande reste Satisfaite.
         await Json(await manager.PutAsJsonAsync(url, Body("Fulfilled", "tech.req13")));
-        Assert.Contains("Désigner le responsable", await Refused(await requester.PutAsJsonAsync(url, Body("In progress", null, "Pas conforme"))));
+        Assert.Contains("Appoint the request owner", await Refused(await requester.PutAsJsonAsync(url, Body("In progress", null, "Pas conforme"))));
         Assert.Equal("Fulfilled", Str(await Json(await requester.GetAsync(url)), "status"));
         Assert.Equal("In progress", Str(await Json(await requester.PutAsJsonAsync(url, Body("In progress", "tech.req13", "Pas conforme"))), "status"));
 
@@ -143,7 +143,7 @@ public class RequestContestTests(ApiFixture api)
         Assert.Equal(("In progress", "Écran livré sans station d'accueil"), (Str(contested, "status"), Str(contested, "contestReason")));
         Assert.Equal(JsonValueKind.Null, contested.GetProperty("fulfilledAt").ValueKind);
         await using (var db = api.Database())
-            Assert.True(await db.Notifications.AnyAsync(n => n.TargetType == "request" && n.TargetId == Id(r) && n.Event == "Demande contestée"));
+            Assert.True(await db.Notifications.AnyAsync(n => n.TargetType == "request" && n.TargetId == Id(r) && n.Event == "Request disputed"));
 
         // Au-delà de 5 jours ouvrés, la contestation est refusée.
         var old = await Satisfied(requester, "Trop tard");
@@ -155,7 +155,7 @@ public class RequestContestTests(ApiFixture api)
         }
         var late = await requester.PutAsJsonAsync($"/api/requests/{Id(old)}", Request("Trop tard", "In progress", null, "Toujours pas"));
         Assert.Equal(HttpStatusCode.BadRequest, late.StatusCode);
-        Assert.Contains("Délai de contestation", await late.Content.ReadAsStringAsync());
+        Assert.Contains("Dispute period", await late.Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -209,7 +209,7 @@ public class RequestContestTests(ApiFixture api)
         var requester = api.Client("User", "req12sla.demandeur");
         var r = await Json(await requester.PostAsJsonAsync("/api/requests", new
         {
-            title = "Messagerie inaccessible", requestedItem = "Messagerie", serviceId = svc,
+            title = "Messagerie inaccessible", requestedItem = "Mail", serviceId = svc,
             ownerType = "User", ownerId = "tech.req", ownerDisplayName = "Tech"
         }));
         var target = (await Json(await requester.PostAsJsonAsync($"/api/requests/{Id(r)}/requalify",

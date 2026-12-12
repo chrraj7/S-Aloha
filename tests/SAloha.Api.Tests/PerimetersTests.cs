@@ -48,7 +48,7 @@ public class PerimetersTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("Manager").PostAsJsonAsync("/api/admin/perimeters", new { name = "Interdit" })).StatusCode);
 
         var siege = await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Siège PER-01", description = "Direction générale" }));
-        Assert.Contains("existe déjà", await Refused(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "siège per-01" }), HttpStatusCode.Conflict));
+        Assert.Contains("already exists", await Refused(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "siège per-01" }), HttpStatusCode.Conflict));
         await Refused(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "  " }), HttpStatusCode.BadRequest);
         var renamed = await Json(await admin.PutAsJsonAsync($"/api/admin/perimeters/{Id(siege)}", new { name = "Siège PER-01 (Antananarivo)", description = "DG" }));
         Assert.Equal("Siège PER-01 (Antananarivo)", renamed.GetProperty("name").GetString());
@@ -57,7 +57,7 @@ public class PerimetersTests(ApiFixture api)
         await Json(await admin.DeleteAsync($"/api/admin/perimeters/{Id(siege)}"));
         var visible = await Json(await api.Client("User").GetAsync("/api/perimeters"));
         Assert.DoesNotContain(visible.EnumerateArray(), p => Id(p) == Id(siege));
-        Assert.Contains("restaurez", await Refused(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Siège PER-01 (Antananarivo)" }), HttpStatusCode.Conflict));
+        Assert.Contains("restore it", await Refused(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Siège PER-01 (Antananarivo)" }), HttpStatusCode.Conflict));
         var restored = await Json(await admin.PostAsync($"/api/admin/perimeters/{Id(siege)}/restore", null));
         Assert.Equal(JsonValueKind.Null, restored.GetProperty("deletedAt").ValueKind);
 
@@ -83,7 +83,7 @@ public class PerimetersTests(ApiFixture api)
         await Json(await admin.PostAsJsonAsync(url, new { principalType = "User", principalId = "lova", principalDisplayName = "Lova", role = "Manager" }));
         await Json(await admin.PostAsJsonAsync(url, new { principalType = "User", principalId = "lova", principalDisplayName = "Lova", role = "User" }));
         await Refused(await admin.PostAsJsonAsync(url, new { principalType = "User", principalId = "LOVA", role = "Manager" }), HttpStatusCode.Conflict);
-        Assert.Contains("portée globale", await Refused(await admin.PostAsJsonAsync(url,
+        Assert.Contains("global scope", await Refused(await admin.PostAsJsonAsync(url,
             new { principalType = "User", principalId = "admin.x", role = "Admin" }), HttpStatusCode.BadRequest));
         await Refused(await admin.PostAsJsonAsync(url, new { principalType = "Machine", principalId = "x", role = "User" }), HttpStatusCode.BadRequest);
 
@@ -107,7 +107,7 @@ public class PerimetersTests(ApiFixture api)
             .Select(e => (Action: e.GetProperty("action").GetString(), Field: e.TryGetProperty("field", out var f) ? f.GetString() : null)).ToList();
         Assert.Contains(journal, e => e.Action == "Creation" && e.Field == null);
         Assert.Contains(journal, e => e.Action == "Modification" && e.Field == "name");
-        Assert.Contains(journal, e => e.Action == "Creation" && e.Field!.StartsWith("affectation User de Équipe site"));
-        Assert.Contains(journal, e => e.Action == "Deletion" && e.Field == "douce");
+        Assert.Contains(journal, e => e.Action == "Creation" && e.Field!.StartsWith("assignment User of Équipe site"));
+        Assert.Contains(journal, e => e.Action == "Deletion" && e.Field == "soft");
     }
 }

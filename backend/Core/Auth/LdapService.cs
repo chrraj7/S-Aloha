@@ -36,7 +36,7 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
         catch (Exception ex)
         {
             conn.Dispose();
-            throw new DirectoryUnavailableException($"Annuaire injoignable ({Host}:{Port}).", ex);
+            throw new DirectoryUnavailableException($"Directory unreachable ({Host}:{Port}).", ex);
         }
         try
         {
@@ -46,7 +46,7 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
         catch (LdapException ex) when (service || Unavailable(ex))
         {
             conn.Dispose();
-            throw new DirectoryUnavailableException(service ? "Compte de service de l'annuaire refusé." : "Annuaire injoignable.", ex);
+            throw new DirectoryUnavailableException(service ? "Directory service account refused." : "Directory unreachable.", ex);
         }
         catch
         {
@@ -114,13 +114,13 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
     public async Task<(string Username, string DisplayName, string Role, IReadOnlyCollection<string> Groups)?> AuthenticateAsync(string username, string password)
     {
         // O2 : durée et résultat de la connexion (sans identifiant ni mot de passe dans la trace).
-        using var activity = Core.Observability.Telemetry.Source.StartActivity("Annuaire : connexion");
+        using var activity = Core.Observability.Telemetry.Source.StartActivity("Directory: sign-in");
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
-        var outcome = "injoignable";
+        var outcome = "unreachable";
         try
         {
             var result = await AuthenticateCoreAsync(username, password);
-            outcome = result is null ? "refus" : "ok";
+            outcome = result is null ? "refusal" : "ok";
             return result;
         }
         finally
@@ -156,14 +156,14 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
         }
         catch (LdapException ex) when (Unavailable(ex))
         {
-            throw new DirectoryUnavailableException("Annuaire injoignable.", ex);
+            throw new DirectoryUnavailableException("Directory unreachable.", ex);
         }
         catch (LdapException ex)
         {
             // Saisie non authentifiée : sans retrait des sauts de ligne, un
             // identifiant forgé injecterait de fausses lignes dans le journal.
             var logged = username.Replace("\r", "").Replace("\n", "");
-            logger.LogWarning(ex, "Échec d'authentification LDAP pour {User}", logged);
+            logger.LogWarning(ex, "LDAP authentication failed for {User}", logged);
             return null;
         }
     }
@@ -204,7 +204,7 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
         }
         catch (LdapException ex) when (Unavailable(ex))
         {
-            throw new DirectoryUnavailableException("Annuaire injoignable.", ex);
+            throw new DirectoryUnavailableException("Directory unreachable.", ex);
         }
     }
 
@@ -254,7 +254,7 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
         }
         catch (LdapException ex) when (Unavailable(ex))
         {
-            throw new DirectoryUnavailableException("Annuaire injoignable.", ex);
+            throw new DirectoryUnavailableException("Directory unreachable.", ex);
         }
     }
 

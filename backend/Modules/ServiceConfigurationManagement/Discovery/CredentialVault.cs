@@ -28,7 +28,7 @@ public class CredentialVault(IConfiguration config)
     public bool Configured => Key is not null;
 
     public const string NotConfigured =
-        "Coffre d'identifiants non configuré : définir Discovery:VaultKey (32 caractères au moins) dans la configuration de l'API.";
+        "Credential vault not configured: set Discovery:VaultKey (32 characters at least) in the API configuration.";
 
     public string Protect(string secret)
     {
@@ -44,7 +44,7 @@ public class CredentialVault(IConfiguration config)
     public string Unprotect(string stored)
     {
         var key = Key ?? throw new InvalidOperationException(NotConfigured);
-        if (!stored.StartsWith(Prefix)) throw new CryptographicException("Secret du coffre dans un format inconnu.");
+        if (!stored.StartsWith(Prefix)) throw new CryptographicException("Vault secret in an unknown format.");
         var data = Convert.FromBase64String(stored[Prefix.Length..]);
         var plain = new byte[data.Length - NonceSize - TagSize];
         using var aes = new AesGcm(key, TagSize);

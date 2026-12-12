@@ -27,13 +27,13 @@ public class RequestCatalogController(AppDbContext db) : ControllerBase
 
     private async Task<string?> CheckAsync(RequestCatalogItemDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.Name)) return "Nommer le modèle (objet demandé).";
-        if (dto.TargetHours is <= 0) return "Le délai cible est un nombre d'heures positif.";
+        if (string.IsNullOrWhiteSpace(dto.Name)) return "Name the template (requested item).";
+        if (dto.TargetHours is <= 0) return "The target time is a positive number of hours.";
         if (dto.ServiceId is int s && !await db.Services.AnyAsync(x => x.Id == s && x.Status != "Retired"))
-            return "Choisir un service du catalogue qui n'est pas retiré.";
+            return "Choose a service from the catalogue that is not retired.";
         // REQ-24 : tâches prédéfinies nommées, 30 au plus.
         if (dto.Tasks is { } tasks && (tasks.Count > 30 || tasks.Any(t => string.IsNullOrWhiteSpace(t.Title))))
-            return "Les tâches prédéfinies ont un titre (30 au plus).";
+            return "Predefined tasks have a title (30 at most).";
         return null;
     }
 
@@ -91,7 +91,7 @@ public class RequestCatalogController(AppDbContext db) : ControllerBase
         var item = await db.RequestCatalogItems.FirstOrDefaultAsync(x => x.Id == id);
         if (item is null) return NotFound();
         if (await db.ServiceRequests.AnyAsync(r => r.CatalogItemId == id))
-            return BadRequest(new { message = "Des demandes viennent de ce modèle : le désactiver plutôt que le supprimer." });
+            return BadRequest(new { message = "Requests come from this template: switch it off rather than delete it." });
         db.RequestCatalogItems.Remove(item);
         await db.SaveChangesAsync();
         return NoContent();

@@ -62,12 +62,12 @@ public static class ProblemRules
     {
         foreach (var r in raci)
         {
-            var error = Allowed.Check("Rôle RACI", r.Role, RaciRoles)
-                        ?? Allowed.Check("Type d'affectation", r.AssigneeType, AssigneeTypes);
+            var error = Allowed.Check("RACI role", r.Role, RaciRoles)
+                        ?? Allowed.Check("Assignment type", r.AssigneeType, AssigneeTypes);
             if (error is not null) return error;
         }
-        if (!raci.Any(r => r.Role == "R")) return "Chaque action doit avoir au moins un Responsable (R).";
-        if (raci.Count(r => r.Role == "A") != 1) return "Chaque action doit avoir exactement un Approbateur (A).";
+        if (!raci.Any(r => r.Role == "R")) return "Each action must have at least one Responsible (R).";
+        if (raci.Count(r => r.Role == "A") != 1) return "Each action must have exactly one Approver (A).";
         return null;
     }
 }

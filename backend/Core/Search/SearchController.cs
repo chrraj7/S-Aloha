@@ -85,6 +85,6 @@ public class SearchController(AppDbContext db, HybridSearch search, IEmbeddingCl
     public IActionResult Reindex()
     {
         queue.EnqueueAll();
-        return Accepted(new { message = "Reconstruction de l'index lancée en tâche de fond." });
+        return Accepted(new { message = "Index rebuild started in the background." });
     }
 }

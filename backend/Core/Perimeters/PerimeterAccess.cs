@@ -82,10 +82,10 @@ public class PerimeterAccess(AppDbContext db, IHttpContextAccessor http)
         var scope = await GetAsync();
         var id = requested ?? (scope.Global ? Perimeter.DefaultId : scope.Ids.Count == 1 ? scope.Ids.First() : null);
         if (id is null)
-            return scope.Ids.Count == 0 ? (null, null, true) : (null, "Choisir le périmètre de l'enregistrement.", false);
+            return scope.Ids.Count == 0 ? (null, null, true) : (null, "Choose the record's perimeter.", false);
         if (!scope.Sees(id.Value)) return (null, null, true);
         if (!await db.Perimeters.AnyAsync(p => p.Id == id && p.DeletedAt == null))
-            return (null, "Ce périmètre n'existe pas ou a été supprimé.", false);
+            return (null, "This perimeter does not exist or has been deleted.", false);
         return (id, null, false);
     }
 
@@ -95,6 +95,6 @@ public class PerimeterAccess(AppDbContext db, IHttpContextAccessor http)
         var scope = await GetAsync();
         if (!scope.ManagerOn(from) || !scope.ManagerOn(to)) return (null, true);
         return await db.Perimeters.AnyAsync(p => p.Id == to && p.DeletedAt == null)
-            ? (null, false) : ("Ce périmètre n'existe pas ou a été supprimé.", false);
+            ? (null, false) : ("This perimeter does not exist or has been deleted.", false);
     }
 }

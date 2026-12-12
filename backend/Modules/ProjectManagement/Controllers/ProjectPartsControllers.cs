@@ -16,7 +16,7 @@ public class PhasesController(AppDbContext db) : ProjectPartController<ProjectPh
 
     protected override string? Apply(ProjectPhase e, PhaseDto dto, Project project, bool creating)
     {
-        var error = Required(dto.Name, "Nom") ?? Allowed.Check("Statut", dto.Status, ProjectPhase.Statuses, optional: true);
+        var error = Required(dto.Name, "Name") ?? Allowed.Check("Status", dto.Status, ProjectPhase.Statuses, optional: true);
         if (error is not null) return error;
         e.Kind = project.Has(Methods.Stages) && !project.Has(Methods.Phases) ? "Step"
             : Allowed.Check("Type", dto.Kind, ProjectPhase.Kinds, optional: true) is null && dto.Kind is { Length: > 0 } k ? k : "Phase";
@@ -24,10 +24,10 @@ public class PhasesController(AppDbContext db) : ProjectPartController<ProjectPh
         e.Order = dto.Order ?? e.Order;
         e.PlannedStart = Dates.Utc(dto.PlannedStart); e.PlannedEnd = Dates.Utc(dto.PlannedEnd);
         if (e.PlannedStart is not null && e.PlannedEnd is not null && e.PlannedEnd < e.PlannedStart)
-            return "La fin prévue précède le début prévu.";
+            return "The planned end comes before the planned start.";
         // PRJ-21 : une étape PRINCE2 ne se termine que par la validation de fin d'étape.
         if (dto.Status == "Done" && e.Kind == "Step" && e.ApprovedAt is null)
-            return "Une étape se termine par sa validation de fin d'étape.";
+            return "A step ends with its end-of-step approval.";
         e.Status = dto.Status ?? e.Status;
         return null;
     }
@@ -48,11 +48,11 @@ public class PhasesController(AppDbContext db) : ProjectPartController<ProjectPh
         if (error is not null) return error;
         var e = await Db.ProjectPhases.FirstOrDefaultAsync(x => x.Id == id && x.ProjectId == projectId);
         if (e is null) return NotFound();
-        if (e.Status == "Done") return BadRequest(new { message = "Cette étape est déjà terminée." });
+        if (e.Status == "Done") return BadRequest(new { message = "This step is already done." });
         // On n'engage qu'une étape à la fois : les précédentes doivent être terminées.
         var pending = await Db.ProjectPhases.Where(x => x.ProjectId == projectId && x.Order < e.Order && x.Status != "Done")
             .OrderBy(x => x.Order).Select(x => x.Name).FirstOrDefaultAsync();
-        if (pending is not null) return BadRequest(new { message = $"Valider d'abord l'étape « {pending} »." });
+        if (pending is not null) return BadRequest(new { message = $"First approve the step “{pending}”." });
         e.Status = "Done"; e.ApprovedAt = DateTime.UtcNow; e.ApprovedBy = MyDisplay;
         // L'étape suivante démarre (PRINCE2 : on n'engage qu'une étape à la fois).
         var next = await Db.ProjectPhases.Where(x => x.ProjectId == projectId && x.Order > e.Order && x.Status == "Upcoming")
@@ -73,7 +73,7 @@ public class MilestonesController(AppDbContext db) : ProjectPartController<Miles
 
     protected override string? Apply(Milestone e, MilestoneDto dto, Project project, bool creating)
     {
-        var error = Required(dto.Name, "Nom");
+        var error = Required(dto.Name, "Name");
         if (error is not null) return error;
         e.Name = dto.Name.Trim(); e.PhaseId = dto.PhaseId; e.DueDate = Dates.Utc(dto.DueDate);
         e.AchievedAt = dto.Achieved ? e.AchievedAt ?? DateTime.UtcNow : null;
@@ -91,11 +91,11 @@ public class DeliverablesController(AppDbContext db) : ProjectPartController<Del
 
     protected override string? Apply(Deliverable e, DeliverableDto dto, Project project, bool creating)
     {
-        var error = Required(dto.Name, "Nom") ?? Allowed.Check("Statut", dto.Status, Deliverable.Statuses, optional: true);
+        var error = Required(dto.Name, "Name") ?? Allowed.Check("Status", dto.Status, Deliverable.Statuses, optional: true);
         if (error is not null) return error;
         var status = dto.Status ?? e.Status;
         if (status == "Validated" && e.Status != "Validated" && !IsLead(project))
-            return "Seul le chef de projet ou un gestionnaire valide un livrable.";
+            return "Only the project manager or a manager approves a deliverable.";
         e.Name = dto.Name.Trim(); e.Description = dto.Description ?? ""; e.PhaseId = dto.PhaseId;
         e.DueDate = Dates.Utc(dto.DueDate);
         if (status == "Validated" && e.Status != "Validated") { e.ValidatedAt = DateTime.UtcNow; e.ValidatedBy = MyDisplay; }
@@ -116,23 +116,23 @@ public class SprintsController(AppDbContext db) : ProjectPartController<Sprint, 
 
     protected override string? Apply(Sprint e, SprintDto dto, Project project, bool creating)
     {
-        var error = Required(dto.Name, "Nom") ?? Allowed.Check("Statut", dto.Status, Sprint.Statuses, optional: true);
+        var error = Required(dto.Name, "Name") ?? Allowed.Check("Status", dto.Status, Sprint.Statuses, optional: true);
         if (error is not null) return error;
         var status = dto.Status ?? e.Status;
-        if (e.Status == "Closed" && status != "Closed") return "Un sprint clos ne se rouvre pas.";
+        if (e.Status == "Closed" && status != "Closed") return "A closed sprint is not reopened.";
         e.Name = dto.Name.Trim(); e.Goal = dto.Goal ?? "";
         e.StartDate = Dates.Utc(dto.StartDate); e.EndDate = Dates.Utc(dto.EndDate);
         if (status == "Active" && (e.StartDate is null || e.EndDate is null))
-            return "Un sprint actif a une date de début et une date de fin.";
+            return "An active sprint has a start date and an end date.";
         if (e.StartDate is not null && e.EndDate is not null && e.EndDate < e.StartDate)
-            return "La fin du sprint précède son début.";
+            return "The end of the sprint comes before its start.";
         e.Status = status;
         return null;
     }
 
     protected override async Task<string?> ValidateAsync(Sprint e, Sprint? before) =>
         e.Status == "Active" && await Db.Sprints.AnyAsync(x => x.ProjectId == e.ProjectId && x.Id != e.Id && x.Status == "Active")
-            ? "Un autre sprint est déjà actif : le clore d'abord." : null;
+            ? "Another sprint is already active: close it first." : null;
 
     protected override async Task OnSavingAsync(Sprint e, Sprint? before)
     {
@@ -152,7 +152,7 @@ public class SprintsController(AppDbContext db) : ProjectPartController<Sprint, 
         if (await ProjectAsync(projectId) is null) return NotFound();
         var s = await Db.Sprints.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && x.ProjectId == projectId);
         if (s is null) return NotFound();
-        if (s.StartDate is null || s.EndDate is null) return BadRequest(new { message = "Le sprint n'a pas de dates." });
+        if (s.StartDate is null || s.EndDate is null) return BadRequest(new { message = "The sprint has no dates." });
         var items = await Db.WorkItems.AsNoTracking().Where(w => w.SprintId == id || (s.Status == "Closed" && w.ProjectId == projectId
             && w.CompletedAt != null && w.CompletedAt >= s.StartDate && w.CompletedAt < s.EndDate.Value.AddDays(1))).ToListAsync();
         var total = items.Sum(w => w.Points ?? 0);
@@ -188,11 +188,11 @@ public class WorkItemsController(AppDbContext db) : ProjectPartController<WorkIt
 
     protected override string? Apply(WorkItem e, WorkItemDto dto, Project project, bool creating)
     {
-        var error = Required(dto.Title, "Titre") ?? Allowed.Check("Type", dto.Type, WorkItem.Types, optional: true)
-            ?? Allowed.Check("Statut", dto.Status, WorkItem.Statuses, optional: true);
+        var error = Required(dto.Title, "Title") ?? Allowed.Check("Type", dto.Type, WorkItem.Types, optional: true)
+            ?? Allowed.Check("Status", dto.Status, WorkItem.Statuses, optional: true);
         if (error is not null) return error;
-        if (dto.Points is < 0 or > 100) return "Les points vont de 0 à 100.";
-        if (dto.SprintId is not null && !project.Has(Methods.Sprints)) return "Les sprints ne sont pas activés pour ce projet.";
+        if (dto.Points is < 0 or > 100) return "Points go from 0 to 100.";
+        if (dto.SprintId is not null && !project.Has(Methods.Sprints)) return "Sprints are not switched on for this project.";
         e.Type = dto.Type ?? e.Type; e.Title = dto.Title.Trim(); e.Description = dto.Description ?? "";
         e.AcceptanceCriteria = dto.AcceptanceCriteria ?? ""; e.Points = dto.Points; e.SprintId = dto.SprintId;
         if (dto.Rank is not null) e.Rank = dto.Rank.Value;
@@ -212,8 +212,8 @@ public class WorkItemsController(AppDbContext db) : ProjectPartController<WorkIt
     {
         if (e.SprintId is null || e.SprintId == before?.SprintId) return null;
         var sprint = await Db.Sprints.AsNoTracking().FirstOrDefaultAsync(s => s.Id == e.SprintId && s.ProjectId == e.ProjectId);
-        if (sprint is null) return "Sprint inconnu pour ce projet.";
-        return sprint.Status == "Closed" ? "On n'ajoute rien à un sprint clos." : null;
+        if (sprint is null) return "Unknown sprint for this project.";
+        return sprint.Status == "Closed" ? "Nothing is added to a closed sprint." : null;
     }
 
     protected override async Task OnSavingAsync(WorkItem e, WorkItem? before)
@@ -235,10 +235,10 @@ public class ProjectRisksController(AppDbContext db) : ProjectPartController<Pro
 
     protected override string? Apply(ProjectRisk e, RiskDto dto, Project project, bool creating)
     {
-        var error = Required(dto.Title, "Titre") ?? Allowed.Check("Réponse", dto.Response, ProjectRisk.Responses, optional: true)
-            ?? Allowed.Check("Statut", dto.Status, ProjectRisk.Statuses, optional: true);
+        var error = Required(dto.Title, "Title") ?? Allowed.Check("Response", dto.Response, ProjectRisk.Responses, optional: true)
+            ?? Allowed.Check("Status", dto.Status, ProjectRisk.Statuses, optional: true);
         if (error is not null) return error;
-        if (dto.Probability is < 1 or > 5 || dto.Impact is < 1 or > 5) return "Probabilité et impact vont de 1 à 5.";
+        if (dto.Probability is < 1 or > 5 || dto.Impact is < 1 or > 5) return "Probability and impact go from 1 to 5.";
         e.Title = dto.Title.Trim(); e.Description = dto.Description ?? "";
         e.Probability = dto.Probability; e.Impact = dto.Impact;
         e.Response = dto.Response ?? e.Response; e.OwnerDisplayName = dto.OwnerDisplayName; e.Status = dto.Status ?? e.Status;
@@ -256,12 +256,12 @@ public class ProjectIssuesController(AppDbContext db) : ProjectPartController<Pr
 
     protected override string? Apply(ProjectIssue e, IssueDto dto, Project project, bool creating)
     {
-        var error = Required(dto.Title, "Titre") ?? Allowed.Check("Type", dto.Type, ProjectIssue.Types, optional: true)
-            ?? Allowed.Check("Gravité", dto.Severity, ProjectIssue.Severities, optional: true)
-            ?? Allowed.Check("Statut", dto.Status, ProjectIssue.Statuses, optional: true);
+        var error = Required(dto.Title, "Title") ?? Allowed.Check("Type", dto.Type, ProjectIssue.Types, optional: true)
+            ?? Allowed.Check("Severity", dto.Severity, ProjectIssue.Severities, optional: true)
+            ?? Allowed.Check("Status", dto.Status, ProjectIssue.Statuses, optional: true);
         if (error is not null) return error;
         var status = dto.Status ?? e.Status;
-        if (status == "Closed" && string.IsNullOrWhiteSpace(dto.Resolution)) return "Décrire la résolution avant de clore.";
+        if (status == "Closed" && string.IsNullOrWhiteSpace(dto.Resolution)) return "Describe the resolution before closing.";
         e.Type = dto.Type ?? e.Type; e.Title = dto.Title.Trim(); e.Description = dto.Description ?? "";
         e.Severity = dto.Severity ?? e.Severity; e.Resolution = dto.Resolution;
         e.ClosedAt = status == "Closed" ? e.ClosedAt ?? DateTime.UtcNow : null;

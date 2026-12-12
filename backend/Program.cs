@@ -169,7 +169,7 @@ using (var scope = app.Services.CreateScope())
     DatabaseSchema.Prepare(scope.ServiceProvider.GetRequiredService<AppDbContext>(), app.Configuration, app.Logger, migrateOnly);
 if (migrateOnly)
 {
-    app.Logger.LogInformation("Base préparée (--migrate) : arrêt sans servir l'API.");
+    app.Logger.LogInformation("Database prepared (--migrate): stopping without serving the API.");
     return;
 }
 
