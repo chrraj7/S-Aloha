@@ -1,6 +1,6 @@
 // Pratiques › Configuration › Cartographie (F19) : la CMDB dessinée en trois tiers (CAR-07), ou
 // la carte d'un CI (`?ci=`, CAR-06), en carte ou en tableau.
-import React from 'react'
+import React, { useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../../api'
 import usePerimeters from '../../../core/usePerimeters'
@@ -35,6 +35,11 @@ export default function Cartography() {
     </FilterField>
   )
   const reloadKey = ci ? `ci:${ci}:${depth}` : FILTERS.map(k => filters[k]).join('|')
+  // Audit de design, lot 10 : sur téléphone, les filtres se replient sous un bouton qui dit combien sont réglés ;
+  // sur grand écran, le bouton n'apparaît pas et la barre reste ouverte.
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const filtersId = useId()
+  const active = FILTERS.filter(k => filters[k]).length
   return (
     <>
       <h1 className="page-title">Cartographie</h1>
@@ -51,13 +56,17 @@ export default function Cartography() {
             </label>
             <Link to="/configuration/map">Toute la CMDB</Link>
           </div>
-          : <div className="registry-toolbar" role="search" aria-label="Filtrer la cartographie">
-            {perimeters.length > 1 && select('perimeter', 'Périmètre', 'Tous mes périmètres', perimeters.map(p => ({ value: p.id, label: p.name })))}
-            {select('environment', 'Environnement', 'Tous les environnements', ['Production', 'Recette', 'Développement', 'Autre'].map(v => ({ value: v, label: v })))}
-            {select('tier', 'Tier', 'Tous les tiers', TIERS.map(t => ({ value: t.tier, label: t.label })))}
-            {select('type', 'Type', 'Tous les types', CI_TYPES.map(v => ({ value: v, label: v })))}
-            {select('criticality', 'Criticité', 'Toutes les criticités', CRITICALITIES.map(v => ({ value: v, label: v })))}
-            {select('service', 'Service', 'Tous les services', services.map(s => ({ value: s.id, label: serviceLabel(s) })))}
+          : <div className={'map-filters' + (filtersOpen ? ' is-open' : '')}>
+            <button type="button" className="btn ghost small map-filters-toggle" aria-expanded={filtersOpen} aria-controls={filtersId}
+              onClick={() => setFiltersOpen(o => !o)}>{filtersOpen ? 'Masquer les filtres' : 'Filtres'}{active > 0 && ` (${active})`}</button>
+            <div id={filtersId} className="registry-toolbar" role="search" aria-label="Filtrer la cartographie">
+              {perimeters.length > 1 && select('perimeter', 'Périmètre', 'Tous mes périmètres', perimeters.map(p => ({ value: p.id, label: p.name })))}
+              {select('environment', 'Environnement', 'Tous les environnements', ['Production', 'Recette', 'Développement', 'Autre'].map(v => ({ value: v, label: v })))}
+              {select('tier', 'Tier', 'Tous les tiers', TIERS.map(t => ({ value: t.tier, label: t.label })))}
+              {select('type', 'Type', 'Tous les types', CI_TYPES.map(v => ({ value: v, label: v })))}
+              {select('criticality', 'Criticité', 'Toutes les criticités', CRITICALITIES.map(v => ({ value: v, label: v })))}
+              {select('service', 'Service', 'Tous les services', services.map(s => ({ value: s.id, label: serviceLabel(s) })))}
+            </div>
           </div>}
       </CmdbMapPanel>
     </>
