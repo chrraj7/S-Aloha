@@ -130,7 +130,8 @@ satisfaction) ; un gestionnaire y fait avancer un problème, et un changement s'
 met en œuvre et se clôt ; elle lit les articles de connaissance, les éléments de configuration et les services, cherche
 par référence ou par mots, montre les notifications que S-Aloha garde pour l'utilisateur et les indicateurs des
 30 derniers jours, et se connecte au serveur choisi. Les heures s'y lisent et s'y saisissent au fuseau de
-l'organisation. Le mobile s'en tient à l'API existante (décision du 2026-12-12) : les notifications push, qui
+l'organisation ; ses filtres se retrouvent d'une session à l'autre ; elle s'adapte aux tablettes et suit l'apparence
+claire ou sombre du système, ou celle choisie sur son écran du compte. Le mobile s'en tient à l'API existante (décision du 2026-12-12) : les notifications push, qui
 supposeraient d'enregistrer l'appareil auprès du serveur, ne sont pas prévues ; le mode hors ligne et les essais sur
 appareil sont à [sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md).
 Son README nomme les versions de S-Aloha éprouvées avec elle : la v1.1.1 depuis le 2026-12-11. Elle reprend

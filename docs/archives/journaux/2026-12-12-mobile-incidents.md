@@ -65,10 +65,15 @@
 - **Vérifié** (#34 à #47) : contrôles du dépôt mobile verts à chaque PR (136 tests unitaires en fin de nuit) ; chaque
   écran déroulé dans un navigateur sans écran, depuis l'export web, contre des API simulées tirées du code de S-Aloha,
   refus compris. Ni laboratoire, ni appareil.
+- **Puis** (S-Aloha Mobile#48 à #50) : filtres et ordre de chaque registre gardés d'une session à l'autre, rattachés
+  au serveur ; tablettes et paysage (largeur de lecture centrée, jusqu'à cinq compteurs par ligne, orientation de
+  l'appareil suivie) ; thèmes clair et sombre, selon l'apparence du système au lancement ou le choix de l'écran du
+  compte, le thème clair, nouveau, gardant un contraste d'au moins 4,5:1 (WCAG AA) vérifié par les tests. Contrôles
+  verts (144 tests unitaires), écrans déroulés dans un navigateur sans écran ; ni laboratoire, ni appareil.
 - **Reste** : essais sur iOS et Android ; ce qui demande un module natif (pièces jointes, mode hors ligne, alertes
-  locales, biométrie, blocage des captures, certificats auto-signés) ; thèmes clair et système, accessibilité
-  éprouvée au lecteur d'écran, tablettes ; publication dans les magasins.
+  locales, biométrie, blocage des captures, certificats auto-signés) ; accessibilité éprouvée au lecteur d'écran ;
+  changement de thème sans redémarrage ; publication dans les magasins.
 - **Documentation** : `docs/plan-action.md` (état, actions en attente, feuille de route), `docs/reference/produit.md`,
   `README.md` ; la suite du soir dans une seule PR de documentation, à la demande du mainteneur, puis celle de la nuit
-  (#34 à #47) dans une seconde
+  (#34 à #47) dans une seconde, et #48 à #50 dans une troisième
 - **Commit** : L'application mobile traite les incidents
