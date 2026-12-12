@@ -47,6 +47,8 @@ it('A27 : dans les feuilles de style, une taille de texte passe par un jeton de 
     const path = join(dir, name)
     return statSync(path).isDirectory() ? sheets(path) : name.endsWith('.css') ? [path] : []
   })
+  // Le parcours trouve bien les feuilles : vide, le contrôle passerait sans rien lire.
+  expect(sheets(ROOT).map(path => relative(ROOT, path))).toEqual(expect.arrayContaining(['styles.css', 'modules/service-configuration-management/map/map.css']))
   const css = sheets(ROOT).flatMap(path => readFileSync(path, 'utf8').split('\n')
     .filter(l => !l.trim().startsWith('--fs-')).map(l => ({ path: relative(ROOT, path), l })))
   expect(css.filter(({ l }) => /font-size:\s*[\d.]+px/.test(l)).map(({ path, l }) => `${path} : ${l.trim()}`)).toEqual([])
