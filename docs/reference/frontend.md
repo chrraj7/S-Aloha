@@ -644,8 +644,10 @@ le nombre de styles en ligne est plafonné, au total et par fichier (`INLINE_TOT
 par une classe. Les utilitaires qui remplacent les styles en ligne les plus courants sont en fin de
 `styles.css`, là où ils l'emportent comme le faisaient ces styles : `.secondary` (texte secondaire, distinct de
 `.muted`, tertiaire), `.push-right`, `.gap-above`, `.gap-below` (16 px), `.card-hint` (aide sous un intertitre de carte),
-`.tab-intro` (introduction d'un onglet de réglages), `.field-date`, `.text-danger` ; une valeur propre à un écran passe
-par une classe de composant (fiche d'un problème, découverte du réseau), jamais par un style en ligne. Chaque passe se
+`.tab-intro` (introduction d'un onglet de réglages), `.para-gap` (paragraphe suivi d'un autre), `.field-date`,
+`.text-danger` ; une valeur propre à un écran passe
+par une classe de composant (fiche d'un problème, découverte du réseau, fiche d'un CI, référentiel NIS 2), jamais par un
+style en ligne ; seule une valeur calculée y reste (retrait d'un CI selon sa distance dans la vue d'impact). Chaque passe se
 vérifie par des captures avant et après sur une pile d'essai, identiques au pixel près. `--navy` est retiré le
 2026-12-05 : les intertitres des cartes passent par `.card-title` (`.tight` sous un
 intertitre suivi d'une explication) et `.subsection-title` (constat 91).

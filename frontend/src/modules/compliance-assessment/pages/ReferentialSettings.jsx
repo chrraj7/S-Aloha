@@ -51,9 +51,9 @@ function StructureImport({ onSaved }) {
   const reset = () => { setReport(null); setFailure(null) }
 
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
-      <h3 style={{ marginBottom: 6 }}>Importer une structure</h3>
-      <p className="muted small card-help" style={{ marginBottom: 10 }}>
+    <div className="card gap-below">
+      <h3 className="setting-title">Importer une structure</h3>
+      <p className="muted small card-help para-gap">
         Pour suivre une nouvelle version du ReCyF ou l'adapter à l'organisation : un fichier CSV (UTF-8, séparateur « ; » ou
         « , ») ou un classeur XLSX (première feuille), une ligne par exigence, avec les colonnes <b>Code</b>, <b>Objectif</b> (numéro),
         <b> Titre de l'objectif</b>, <b>Pilier</b> (Gouvernance, Protection, Défense ou Résilience), <b>Thématique</b>,
@@ -61,7 +61,7 @@ function StructureImport({ onSaved }) {
         L'export ci-dessus donne ce format. Une seule ligne fautive refuse le fichier entier. La structure importée devient la
         version en vigueur ; les évaluations validées gardent les exigences qu'elles ont évaluées.
       </p>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+      <div className="import-row">
         <label className="small">Libellé de la version
           <input value={version} maxLength={100} placeholder="Ex. : ReCyF 2.6" onChange={e => { setVersion(e.target.value); reset() }} />
         </label>
@@ -78,7 +78,7 @@ function StructureImport({ onSaved }) {
         )}
       </div>
       {failure && (
-        <div style={{ marginTop: 12 }}>
+        <div className="import-failure">
           <Notice tone="error">{failure.message}</Notice>
           {failure.errors.length > 0 && (
             <ul className="small" aria-label="Lignes refusées">
@@ -88,13 +88,13 @@ function StructureImport({ onSaved }) {
         </div>
       )}
       {report && (
-        <div className={`banner ${report.preview ? '' : 'ok '}card`} style={{ marginTop: 12, marginBottom: 0, display: 'block' }}>
+        <div className={`banner ${report.preview ? '' : 'ok '}card report-banner`}>
           <b>{report.preview ? 'Fichier vérifié, rien n\'est encore enregistré' : `Version « ${report.version} » en vigueur`}</b> :
           {' '}{report.objectives} objectif(s), {report.requirements} exigence(s) — {report.added} nouvelle(s),
           {' '}{report.updated} déjà connue(s), {report.retired} retirée(s) de la structure en vigueur ; {report.withText} avec
           texte, {report.withLevel} avec niveau{!report.hasLevel && ' (colonne Niveau absente : niveaux actuels gardés)'}.
           {report.preview && report.sample?.length > 0 && (
-            <DataTable wrap={false} style={{ marginTop: 8 }} rows={report.sample} rowKey={r => r.code} columns={[
+            <DataTable wrap={false} className="report-sample" rows={report.sample} rowKey={r => r.code} columns={[
               { h: 'Exigence', v: r => <b>{r.code}</b> },
               { h: 'Objectif', v: r => r.objective },
               { h: 'Pilier', v: r => r.pillar },
@@ -159,9 +159,9 @@ export default function ReferentialSettings() {
       <p className="page-sub">{ref.version} — {ref.objectives.length} objectifs de sécurité, {ref.requirements} exigences.</p>
       {error && <Notice tone="error">{error}</Notice>}
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h3 style={{ marginBottom: 6 }}>Version en vigueur</h3>
-        <p style={{ marginBottom: 10 }}>
+      <div className="card gap-below">
+        <h3 className="setting-title">Version en vigueur</h3>
+        <p className="para-gap">
           {imported
             ? <>Structure <b>importée</b> : « {ref.version} »{ref.importedAt && <>, le {dateTimeFr(ref.importedAt)}</>}{ref.importedBy && <> par {ref.importedBy}</>}.</>
             : <>Structure <b>embarquée</b>, fournie avec S-Aloha : {ref.version}.</>}
@@ -175,7 +175,7 @@ export default function ReferentialSettings() {
           </Notice>
         )}
         {isAdmin && (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div className="version-actions">
             <button className="btn ghost" onClick={exportStructure}>Exporter la structure (CSV)</button>
             {imported && <button className="btn ghost" onClick={restore}>Revenir à la structure embarquée</button>}
           </div>
@@ -184,13 +184,13 @@ export default function ReferentialSettings() {
 
       {isAdmin && <StructureImport onSaved={() => load()} />}
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h3 style={{ marginBottom: 6 }}>Texte des exigences</h3>
-        <p style={{ marginBottom: 10 }}>
+      <div className="card gap-below">
+        <h3 className="setting-title">Texte des exigences</h3>
+        <p className="para-gap">
           <b>{ref.withText}</b> exigence(s) sur {ref.requirements} ont leur texte
           {ref.lastImport && <> · dernier import le {dateTimeFr(ref.lastImport)}</>}.
         </p>
-        <p className="muted small card-help" style={{ marginBottom: 12 }}>
+        <p className="muted small card-help tab-intro">
           S-Aloha fournit la structure du référentiel (objectifs, identifiants, cibles, et n° des mesures ISO 27002
           correspondantes selon la table de correspondance de l'ANSSI, sans leurs intitulés). Le texte des exigences est publié par l'<a href={ANSSI_URL} target="_blank" rel="noreferrer">ANSSI</a>,
           dont la réutilisation commerciale est soumise à autorisation : importez-le depuis un fichier CSV (séparateur « ; »
@@ -198,17 +198,17 @@ export default function ReferentialSettings() {
           Un import ultérieur met à jour les textes modifiés sans toucher aux réponses des évaluations.
         </p>
         {isAdmin
-          ? <label className="btn ghost" style={{ display: 'inline-flex', cursor: busy ? 'wait' : 'pointer' }}>
+          ? <label className={'btn ghost file-pick' + (busy ? ' is-busy' : '')}>
               {busy ? 'Import en cours…' : 'Importer un fichier CSV'}
               <input type="file" accept=".csv,text/csv" hidden disabled={busy}
                 onChange={e => { importFile(e.target.files[0]); e.target.value = '' }} />
             </label>
           : <p className="muted small">L'import est réservé aux administrateurs.</p>}
         {report && (
-          <div className="banner ok card" style={{ marginTop: 12, marginBottom: 0, display: 'block' }}>
+          <div className="banner ok card report-banner">
             <b>Import terminé</b> : {report.updated} texte(s) mis à jour, {report.unchanged} inchangé(s),
             {' '}{report.withoutText} exigence(s) encore sans texte.
-            {report.unknown.length > 0 && <div className="small" style={{ marginTop: 4 }}>
+            {report.unknown.length > 0 && <div className="small report-unknown">
               Identifiants inconnus ignorés ({report.unknown.length}) : {report.unknown.join(', ')}</div>}
           </div>
         )}
@@ -218,8 +218,8 @@ export default function ReferentialSettings() {
       {ref.objectives.map(o => {
         const isOpen = open === o.id
         return (
-          <div key={o.id} className="card" style={{ marginBottom: 8, padding: 0 }}>
-            <button className="obj-toggle" style={{ padding: '12px 16px' }} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : o.id)}>
+          <div key={o.id} className="card obj-card">
+            <button className="obj-toggle" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : o.id)}>
               <span><b>{o.id}. {o.title}</b> <span className="muted small">· {o.pillar}</span></span>
               <span className="muted small">{o.requirements.filter(r => r.text).length}/{o.requirements.length} avec texte
                 {' · '}{o.requirements.filter(r => r.level).length}/{o.requirements.length} avec niveau</span>
