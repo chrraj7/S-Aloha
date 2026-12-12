@@ -6,7 +6,8 @@ import DataTable from './DataTable'
 
 const SAISIE = 'Saisie'
 const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)
-const show = v => (v == null || v === '' ? '—' : isDate(v) ? dateTimeFr(v) : v)
+/** Valeur d'une trace : « — » si vide, une date technique à l'heure de l'organisation. */
+export const show = v => (v == null || v === '' ? '—' : isDate(v) ? dateTimeFr(v) : v)
 
 /** Valeur abrégée dans le tableau, entière au survol. */
 function Value({ v }) {
