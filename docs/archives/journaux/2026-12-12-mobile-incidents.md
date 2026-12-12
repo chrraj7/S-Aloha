@@ -26,8 +26,31 @@
   motif (INC-17) ; modification des champs d'un incident ouvert, où seuls les champs changés sont écrits sur
   la fiche relue juste avant. Éprouvé sur le laboratoire (`main` du 2026-12-09) par le client et par les
   écrans, avec des incidents d'essai supprimés ensuite.
-- **Reste** : essais sur iOS et Android ; demandes, problèmes et changements ; notifications push, mode hors
-  ligne, publication dans les magasins.
+- **Suite, l'après-midi et le soir** (S-Aloha Mobile#20 à #33) : demandes de service, problèmes et changements
+  (registre avec recherche, « les miens », statut et tri ; fiche et commentaires) ; traitement d'une demande
+  (approuver, rejeter avec son motif, prendre, satisfaire, contester, confirmer, annuler), ses tâches et son
+  enquête de satisfaction, sa soumission depuis le catalogue, pour soi ou pour une personne de l'annuaire ;
+  utilisateur affecté d'un incident ; compteurs en tête de l'accueil, chacun ouvrant sa liste filtrée ;
+  historique d'un enregistrement (journal d'audit) ; écran du compte, avec le rôle sur chaque périmètre ;
+  liens d'un enregistrement (incident parent et enfants, enregistrements reliés dans les deux sens), lier et
+  délier par référence, rattacher un incident ouvert à un parent ou l'en détacher (INC-16) ; incident majeur
+  déclaré ou retiré par un gestionnaire, dès la déclaration ou ensuite, avec ce qu'il implique (INC-13,
+  INC-15) ; modification d'un incident résolu, ou clos par un gestionnaire (SOC-15) ; retrait de son propre
+  commentaire ; vues cumulables du registre des incidents, filtre par personne ou par équipe, tri par
+  priorité, statut ou échéance selon le registre. Le tri (`sort`) n'existe pas dans la v1.1.1 : l'application
+  contrôle l'ordre de la page reçue et dit que le registre reste du plus récent au plus ancien plutôt que
+  d'afficher un ordre qu'il n'a pas.
+- **Décision** (mainteneur, le soir) : **pas d'évolution de l'API pour le mobile**. Le client s'en tient aux
+  routes existantes ; ce qui demanderait une évolution (notifications push, qui supposent d'enregistrer
+  l'appareil auprès du serveur ; filtres par priorité, catégorie ou période ; tri des incidents par échéance ;
+  renouvellement du jeton) n'est pas prévu.
+- **Vérifié** (#20 à #33) : contrôles du dépôt mobile verts à chaque PR (types, 102 tests unitaires en fin de
+  journée, dépendances, export) ; #20 à #25 éprouvées sur le laboratoire (`main` du 2026-12-09) par le client et
+  par les écrans, données d'essai supprimées ensuite ; #26 à #33 déroulées dans un navigateur sans écran,
+  depuis l'export web, contre une API simulée reprenant les formes, les règles et les messages lus dans le code
+  de S-Aloha, et pour le tri contre une API qui l'ignore comme la v1.1.1. Aucun écran lancé sur un appareil.
+- **Reste** : essais sur iOS et Android ; agir sur les problèmes et les changements ; pièces jointes ; mode hors
+  ligne ; accessibilité ; publication dans les magasins.
 - **Documentation** : `docs/plan-action.md` (état, actions en attente, feuille de route), `docs/reference/produit.md`,
-  `README.md`
+  `README.md` ; la suite du soir dans une seule PR de documentation, à la demande du mainteneur
 - **Commit** : L'application mobile traite les incidents

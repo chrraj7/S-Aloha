@@ -54,9 +54,11 @@ les nouveautés de `main` ; taguée et publiée par le mainteneur le 2026-12-10 
 **Application mobile** : [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), client iOS et Android (Expo, React Native,
 TypeScript), vit dans son propre dépôt, en anglais, avec sa feuille de route ; première
 fondation fusionnée le 2026-11-23 (connexion AD, session dans SecureStore, incidents récents
-en lecture seule) ; depuis le 2026-12-12, elle traite les incidents : registre avec recherche et
-filtres, fiche et commentaires, déclaration, modification, affectation, prise en charge et
-changements de statut. Elle est référencée dans le README et la référence depuis le 2026-11-27
+en lecture seule) ; depuis le 2026-12-12, elle traite les incidents (registre avec recherche, vues
+cumulables, filtres et tri, fiche, commentaires, déclaration, modification, affectation, changements
+de statut, incident majeur, liens et historique) et les demandes de service (soumission depuis le
+catalogue, pour soi ou pour autrui, approbation, traitement, tâches, satisfaction), et elle lit et relie
+les problèmes et les changements. Elle s'en tient à l'API existante (décision du 2026-12-12). Elle est référencée dans le README et la référence depuis le 2026-11-27
 ([produit](reference/produit.md#accès--navigateur-et-mobile)).
 
 **Interface** (décision du 2026-11-30) : la navigation est passée en espaces le 2026-11-30 ([#446](https://github.com/chrraj7/S-Aloha/pull/446), [ADR-0027](decisions/adr-0027-navigation-en-espaces.md)) ; le chantier **F15** a revu ensuite le contenu des pages, dans l'ordre de ses étapes ([§ F15](#contenu-des-pages-f15)), captures comprises (livré le 2026-12-01). Ses constats restants, ouverts en onze issues ([#472](https://github.com/chrraj7/S-Aloha/issues/472) à [#482](https://github.com/chrraj7/S-Aloha/issues/482)), sont traités le 2026-12-05 ([#487](https://github.com/chrraj7/S-Aloha/pull/487) à [#496](https://github.com/chrraj7/S-Aloha/pull/496)), sauf [#478](https://github.com/chrraj7/S-Aloha/issues/478) (libellés NIS 2), qui ne dépend plus de F12, abandonné le 2026-12-05.
@@ -170,6 +172,14 @@ le 2026-12-10 (README, produit, Soutenir).
   sur appareil iOS et Android, qui restent à faire. Le même jour, elle déclare un incident, l'affecte à une personne ou à un groupe
   de l'annuaire (motif exigé vers un autre groupe, INC-17) et modifie les champs d'un incident ouvert ([S-Aloha Mobile#18](https://github.com/chrraj7/S-Aloha-mobile/pull/18),
   [#19](https://github.com/chrraj7/S-Aloha-mobile/pull/19)) ; déclaration, affectation et modification éprouvées sur le laboratoire.
+  La suite du même jour ([S-Aloha Mobile#20](https://github.com/chrraj7/S-Aloha-mobile/pull/20) à [#33](https://github.com/chrraj7/S-Aloha-mobile/pull/33)) ajoute les demandes de service (registre, traitement,
+  tâches, satisfaction, soumission depuis le catalogue, pour soi ou pour autrui), les problèmes et les changements en lecture,
+  les compteurs de l'accueil, l'historique, l'écran du compte et le rôle par périmètre, les liens (parent et enfants, lier,
+  délier, rattacher), l'incident majeur (INC-13, INC-15), la modification d'un incident résolu ou clos (SOC-15), le retrait
+  de son commentaire, les vues cumulables, le filtre par personne ou par équipe et le tri des registres ; le tri absent de la
+  v1.1.1 y est signalé plutôt que simulé. #20 à #25 éprouvées sur le laboratoire, #26 à #33 contre une API simulée tirée du
+  code ; aucune sur appareil. **Décision du mainteneur (2026-12-12) : pas d'évolution de l'API pour le mobile** ; les
+  notifications push, qui supposent d'enregistrer l'appareil auprès du serveur, ne sont donc pas prévues.
 
 ## 1. Bloquants fonctionnels — le processus est inutilisable
 
@@ -245,7 +255,7 @@ restantes sont spécifiées règle par règle dans [`reference/processus/`](refe
 | F16 | Socle, toutes les pratiques | ✅ **Organisation** : nom, nom court, logo, message de connexion et contact du support réglés par l'Admin, en co-marquage avec S-Aloha ; un fuseau de l'organisation pour « aujourd'hui », les retards, le reporting, l'affichage et la saisie des heures, les services sans fuseau, la découverte et le résumé quotidien. Décidé, spécifié et fait le 2026-12-07 (heure, puis identité) ; l'identité réglementaire viendra avec un besoin réel | [Chantier F16](#organisation-f16) |
 | F17 | Connaissances, Incidents, Problèmes | 🔜 **Rédaction assistée** : fonctionnalité optionnelle du conteneur `features` ; à la demande, le brouillon d'un article de connaissance tiré d'un incident résolu, ou de la revue d'un incident majeur dans la description du problème relié ; rendu en proposition, visible du seul demandeur, jamais recalculé ; références, dates, heures et nombres vérifiés dans les sources ; mesurée et calibrée comme la CMDB assistée. Décidée et spécifiée le 2026-12-07 ; code commencé le 2026-12-08 (étapes 1 à 3 : l'API, le conteneur, l'interface) | [Chantier F17](#rédaction-assistée-f17) |
 | F19 | Configuration, Niveaux de service, Conformité NIS 2 | ✅ **Cartographie de la CMDB et résilience** : carte en trois tiers (Tier 2 Métier, Tier 1 Applications et données, Tier 0 Infrastructure et composants techniques) d'un service, d'un CI ou de la CMDB filtrée, dessinée par React Flow ; type de CI « Données » et relations *Possède*, *Lit*, *Écrit* ; RTO et RPO cibles des services ; dégradation de proche en proche, composants critiques, simulation d'une panne ; fiche de reconstruction par CI, ordre en vagues, durée estimée par le chemin critique, tests de restauration ; preuve NIS 2 calculée. Proposé, spécifié et fait le 2026-12-09 (21 règles) ; mise en avant le 2026-12-10, pilier NIS 2 (README, produit, Soutenir) | [Chantier F19](#cartographie-de-la-cmdb-et-résilience-f19) |
-| Mobile | Incidents, puis demandes, problèmes et changements | 🔜 **Application mobile** [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), dépôt à part : registre, recherche et filtres, prise en charge, commentaires et clôture des incidents déclaration, modification et affectation faits le 2026-12-12 ; restent les essais sur appareil, les demandes, problèmes et changements, les notifications push, le mode hors ligne, la publication dans les magasins. Client de l'API : une règle de gestion reste dans l'API, jamais dans le mobile | [Feuille de route du mobile](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md) (en anglais) |
+| Mobile | Incidents, puis demandes, problèmes et changements | 🔜 **Application mobile** [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), dépôt à part : incidents (registre, vues, filtres et tri, fiche, déclaration, modification, affectation, statuts, majeur, liens, historique) et demandes de service (soumission, traitement, tâches, satisfaction) faits le 2026-12-12, problèmes et changements en lecture et reliés ; restent les essais sur appareil, agir sur les problèmes et les changements, les pièces jointes, le mode hors ligne, la publication dans les magasins. Client de l'API : une règle de gestion reste dans l'API, jamais dans le mobile, et l'API n'évolue pas pour lui (décision du 2026-12-12 : pas de notifications push) | [Feuille de route du mobile](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md) (en anglais) |
 
 Ces chantiers sont décidés : leurs règles sont écrites et classées en lots (sauf l'application
 mobile, dont la feuille de route vit dans son dépôt)
