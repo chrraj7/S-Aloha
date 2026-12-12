@@ -38,7 +38,7 @@ public static class SessionCookie
         if (!safe && ctx.Items.ContainsKey(FromCookie) && ctx.Request.Headers[CsrfHeader] != "1")
         {
             ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
-            await ctx.Response.WriteAsJsonAsync(new { message = "Requête refusée : en-tête de protection CSRF absent." });
+            await ctx.Response.WriteAsJsonAsync(new { message = "Request refused: CSRF protection header missing." });
             return;
         }
         await next();

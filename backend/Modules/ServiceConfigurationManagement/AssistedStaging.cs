@@ -22,9 +22,9 @@ public static class AssistedStaging
     {
         var asset = (DiscoveredAsset)target;
         var ci = int.TryParse(value, out var id) ? await db.ConfigurationItems.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id) : null;
-        if (ci is null || ci.PerimeterId != asset.PerimeterId) return $"CI candidat inconnu ou hors du périmètre de l'actif : « {value} ».";
-        if (ci.Status == "Retired") return $"{ci.Reference} est retiré : il ne peut plus être rapproché (CFG-14).";
-        if (!ConfigurationItem.HardwareTypes.Contains(ci.CiType)) return $"{ci.Reference} est de type {ci.CiType} : un actif se rapproche d'un serveur ou d'un équipement.";
+        if (ci is null || ci.PerimeterId != asset.PerimeterId) return $"Candidate CI unknown or outside the asset's perimeter: “{value}”.";
+        if (ci.Status == "Retired") return $"{ci.Reference} is retired: it can no longer be reconciled (CFG-14).";
+        if (!ConfigurationItem.HardwareTypes.Contains(ci.CiType)) return $"{ci.Reference} is of type {ci.CiType}: an asset is reconciled with a server or a device.";
         return null;
     }
 
@@ -85,7 +85,7 @@ public class AssistedStagingController(AppDbContext db, PerimeterAccess access) 
         if (await ManagedAsync(id) is null) return NotFound();
         var p = await db.Proposals.FirstOrDefaultAsync(x => x.Id == proposalId && x.Feature == FeatureCatalog.AssistedCmdb && x.TargetType == "asset"
             && x.TargetId == id && x.Status == Proposal.Open);
-        if (p is null) return NotFound(new { message = "Proposition introuvable ou déjà décidée." });
+        if (p is null) return NotFound(new { message = "Proposal not found or already decided." });
         await ProposalDecisions.DecideAsync(db, p, Proposal.Rejected, null, User.FindFirst("displayName")?.Value ?? User.Identity?.Name ?? "");
         return NoContent();
     }

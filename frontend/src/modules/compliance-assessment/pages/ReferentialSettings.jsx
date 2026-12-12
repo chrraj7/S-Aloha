@@ -152,7 +152,7 @@ export default function ReferentialSettings() {
   }
 
   if (!ref) return error ? <Notice tone="error">{error}</Notice> : <Loading />
-  const imported = ref.source === 'Importée'
+  const imported = ref.source === 'Imported'
   return (
     <>
       <h1 className="page-title">Référentiel NIS 2</h1>

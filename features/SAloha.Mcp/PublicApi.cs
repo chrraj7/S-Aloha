@@ -64,7 +64,7 @@ public class PublicApi
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException || ex is TaskCanceledException && !ct.IsCancellationRequested)
         {
-            logger.LogWarning("API injoignable pour reconnaître un jeton : {Error}", ex.Message.Split('\n')[0]);
+            logger.LogWarning("API unreachable to recognise a token: {Error}", ex.Message.Split('\n')[0]);
             return (StatusCodes.Status503ServiceUnavailable, null);
         }
     }
@@ -73,7 +73,7 @@ public class PublicApi
     public async Task<ApiAnswer> GetAsync(string path, CancellationToken ct)
     {
         var authorization = context.HttpContext?.Request.Headers.Authorization.ToString();
-        if (string.IsNullOrEmpty(authorization)) throw new InvalidOperationException("Aucun jeton d'utilisateur à relayer.");
+        if (string.IsNullOrEmpty(authorization)) throw new InvalidOperationException("No user token to relay.");
         using var req = new HttpRequestMessage(HttpMethod.Get, path);
         req.Headers.TryAddWithoutValidation("Authorization", authorization);
         using var res = await http.SendAsync(req, ct);

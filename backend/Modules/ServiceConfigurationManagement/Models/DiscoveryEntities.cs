@@ -191,9 +191,9 @@ public static class HostKeyChange
     public const string Type = "host-key";
     public const string Page = "settings/discovery?tab=ssh";
     public static string Reference(SshHostKey k) => $"{k.Host}:{k.Port}";
-    public static string Title(SshHostKey k) => k.Protocol == SshHostKey.Tls ? "Certificat d'hyperviseur changé" : "Clé d'hôte SSH changée";
+    public static string Title(SshHostKey k) => k.Protocol == SshHostKey.Tls ? "Hypervisor certificate changed" : "SSH host key changed";
     /// <summary>Porte l'empreinte nouvelle : une autre empreinte plus tard est un autre événement.</summary>
-    public static string Event(SshHostKey k) => $"Connexion refusée, nouvelle empreinte {k.PendingFingerprint} à vérifier";
+    public static string Event(SshHostKey k) => $"Connection refused, new fingerprint {k.PendingFingerprint} to check";
 }
 
 /// <summary>

@@ -24,11 +24,11 @@ public static class CiMerge
     /// <summary>Pourquoi deux CI ne se fusionnent pas : message (400), ou null.</summary>
     public static string? Refusal(ConfigurationItem a, ConfigurationItem? b) => b switch
     {
-        null => "Fusion : l'autre CI est introuvable.",
-        _ when b.Id == a.Id => "Un CI ne se fusionne pas avec lui-même.",
-        _ when a.PerimeterId != b.PerimeterId => "Fusion refusée : les deux CI sont dans deux périmètres différents.",
-        _ when a.Environment != b.Environment => $"Fusion refusée : les deux CI sont dans deux environnements différents ({a.Environment}, {b.Environment}).",
-        _ when a.Status == Retired || b.Status == Retired => "Fusion refusée : un CI retiré ne se fusionne plus.",
+        null => "Merge: the other CI cannot be found.",
+        _ when b.Id == a.Id => "A CI is not merged with itself.",
+        _ when a.PerimeterId != b.PerimeterId => "Merge refused: the two CIs are in two different perimeters.",
+        _ when a.Environment != b.Environment => $"Merge refused: the two CIs are in two different environments ({a.Environment}, {b.Environment}).",
+        _ when a.Status == Retired || b.Status == Retired => "Merge refused: a retired CI is no longer merged.",
         _ => null,
     };
 
@@ -36,7 +36,7 @@ public static class CiMerge
     public static async Task<string?> ValidateAsync(AppDbContext db, object target, string value) =>
         int.TryParse(value, out var id)
             ? Refusal((ConfigurationItem)target, await db.ConfigurationItems.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id))
-            : $"Fusion : identifiant de CI invalide « {value} ».";
+            : $"Merge: invalid CI identifier “{value}”.";
 
     public record Outcome(int Links, int Relations, int Assets, int Expired);
 
@@ -101,7 +101,7 @@ public static class CiMerge
             && (p.TargetId == duplicate.Id || (p.Field == ProposalFields.Merge && p.After == key))).ToListAsync();
         foreach (var p in open)
         {
-            (p.Status, p.DecidedAt, p.DecidedBy) = (Proposal.Expired, now, "Système");
+            (p.Status, p.DecidedAt, p.DecidedBy) = (Proposal.Expired, now, "Operating system");
             await ProposalDecisions.CountAsync(db, p, Proposal.Expired);
         }
         // Comme la fusion des doublons de l'Administration (ADM-41) : une ligne « Fusion » sur chacun des deux.
@@ -110,9 +110,9 @@ public static class CiMerge
             EntityType = "ci", EntityId = ci.Id, Reference = ci.Reference, Action = Fusion, NewValue = text, Author = by,
             AuthorDisplayName = byDisplay, At = now, Origin = AuditEntry.AssistedCmdb,
         };
-        db.AuditEntries.Add(Trace(keep, $"{duplicate.Reference} « {duplicate.Title} » fusionné ici : {movedLinks} lien(s), {movedRelations} relation(s), "
-                                         + $"{assets.Count} actif(s) du sas reportés."));
-        db.AuditEntries.Add(Trace(duplicate, $"Fusionné dans {keep.Reference} « {keep.Title} »."));
+        db.AuditEntries.Add(Trace(keep, $"{duplicate.Reference} “{duplicate.Title}” merged here: {movedLinks} link(s), {movedRelations} relationship(s), "
+                                         + $"{assets.Count} staging area asset(s) carried over."));
+        db.AuditEntries.Add(Trace(duplicate, $"Merged into {keep.Reference} “{keep.Title}”."));
         await db.SaveChangesAsync();
         return new Outcome(movedLinks, movedRelations, assets.Count, open.Count);
     }
@@ -143,20 +143,20 @@ public class AssistedCmdbMergeController(AppDbContext db, PerimeterAccess access
         var pair = p is null ? [] : await db.ConfigurationItems.Where(c => c.Id == p.TargetId || c.Id == otherId).ToListAsync();
         var target = pair.FirstOrDefault(c => c.Id == p?.TargetId);
         var scope = await access.GetAsync();
-        if (p is null || target is null || !scope.Sees(target.PerimeterId)) return NotFound(new { message = "Proposition introuvable ou déjà décidée." });
+        if (p is null || target is null || !scope.Sees(target.PerimeterId)) return NotFound(new { message = "Proposal not found or already decided." });
         if (!scope.ManagerOn(target.PerimeterId)) return Forbid();
         if (input.KeepId != target.Id && input.KeepId != otherId)
-            return BadRequest(new { message = "Choisir le CI conservé parmi les deux de la proposition." });
+            return BadRequest(new { message = "Choose the CI to keep among the two of the proposal." });
         var other = pair.FirstOrDefault(c => c.Id == otherId);
         if (CiMerge.Refusal(target, other) is { } refusal) return BadRequest(new { message = refusal });
         if (target.UpdatedAt > p.CreatedAt || other!.UpdatedAt > p.CreatedAt)
-            return Conflict(new { message = $"Proposition périmée : {target.Reference} ou {other!.Reference} a été modifié depuis ; elle sera recalculée." });
+            return Conflict(new { message = $"Outdated proposal: {target.Reference} or {other!.Reference} has been changed since; it will be recomputed." });
 
         var (keep, duplicate) = input.KeepId == target.Id ? (target, other) : (other, target);
         var me = User.Identity?.Name ?? "";
         var display = User.FindFirst("displayName")?.Value ?? me;
         // Le motif accompagne la transition du doublon au journal (CMA-05) ; l'origine, toutes ses lignes (OPT-08).
-        HttpContext.Items[AuditInterceptor.ReasonKey] = $"Fusionné dans {keep.Reference}";
+        HttpContext.Items[AuditInterceptor.ReasonKey] = $"Merged into {keep.Reference}";
         await using var tx = await db.Database.BeginTransactionAsync();
         CiMerge.Outcome outcome;
         using (AuditOrigin.Use(AuditEntry.AssistedCmdb))

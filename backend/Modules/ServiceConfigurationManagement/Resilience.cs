@@ -220,16 +220,16 @@ public static class Resilience
             if (serviceRto is { } rto)
             {
                 if (c.RtoHours is null)
-                    issues.Add(new("rto-manquant", keyOf[c.Id], $"{name} : sans RTO, alors que le service vise {rto} h."));
+                    issues.Add(new("rto-missing", keyOf[c.Id], $"{name}: no RTO, while the service targets {rto} h."));
                 else if (c.RtoHours > rto)
-                    issues.Add(new("rto", keyOf[c.Id], $"{name} : RTO de {c.RtoHours} h, au-delà du RTO cible du service ({rto} h)."));
+                    issues.Add(new("rto", keyOf[c.Id], $"{name}: RTO of {c.RtoHours} h, beyond the service's target RTO ({rto} h)."));
             }
             if (c.CiType == "Data" && serviceRpo is { } rpo && c.RpoHours > rpo)
-                issues.Add(new("rpo", keyOf[c.Id], $"{name} : RPO de {c.RpoHours} h, au-delà du RPO cible du service ({rpo} h)."));
+                issues.Add(new("rpo", keyOf[c.Id], $"{name}: RPO of {c.RpoHours} h, beyond the service's target RPO ({rpo} h)."));
         }
         if (plan.ExceedsRto)
             issues.Add(new("reconstruction", null,
-                $"Durée estimée de reconstruction de {plan.EstimatedHours:0.#} h, au-delà du RTO cible du service ({plan.RtoHours} h)."));
+                $"Estimated rebuild duration of {plan.EstimatedHours:0.#} h, beyond the service's target RTO ({plan.RtoHours} h)."));
         return issues;
     }
 
@@ -279,10 +279,10 @@ public static class Resilience
             if (!touched.Any(s => s.Criticality == "High") && apps.Count == 0) continue;
             var highest = apps.Count > 0 ? "Vital" : touched.Select(s => s.Criticality).MaxBy(x => Array.IndexOf(Ranks, x))!;
             var missing = new List<string>();
-            if (c.RebuildHours is null) missing.Add("durée de reconstruction");
-            if (c.ProcedureArticleId is null) missing.Add("procédure");
+            if (c.RebuildHours is null) missing.Add("rebuild duration");
+            if (c.ProcedureArticleId is null) missing.Add("procedure");
             var last = lastSuccess.TryGetValue(c.Id, out var d) ? d : (DateTime?)null;
-            if (!(last is { } s2 && s2 > today.AddMonths(-12))) missing.Add("test de restauration réussi depuis moins de 12 mois");
+            if (!(last is { } s2 && s2 > today.AddMonths(-12))) missing.Add("restoration test successful within the last 12 months");
             result.Add(new CriticalComponent(c.Id, c.Reference, c.Title, c.CiType, touched.Count, highest,
                 touched.Where(s => s.RtoHours is not null).Select(s => s.RtoHours).Min(),
                 touched.Select(s => $"{s.Reference} {s.Title}").Distinct().Concat(apps).ToList(), missing.Count == 0, missing));

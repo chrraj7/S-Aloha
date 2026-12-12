@@ -133,8 +133,8 @@ public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
             var lines = await db.AuditEntries.AsNoTracking().Where(a => a.Id > last).OrderBy(a => a.Id).ToListAsync();
             Assert.Equal(
             [
-                ("Assisted CMDB — Tâches proposées", "Renommer, Reclasser, Criticité", "Renommer, Reclasser"),
-                ("Assisted CMDB — CI au plus par analyse", "500", "20"), ("Assisted CMDB — Paires au plus par requête", "50", "10"),
+                ("Assisted CMDB — Proposed tasks", "Rename, Reclassify, Criticality", "Rename, Reclassify"),
+                ("Assisted CMDB — CIs at most per analysis", "500", "20"), ("Assisted CMDB — Pairs at most per request", "50", "10"),
             ], lines.Select(a => (a.Field, a.OldValue, a.NewValue)));
             Assert.All(lines, a => Assert.Equal(("setting", "Features"), (a.EntityType, a.Reference)));
             last = lines[^1].Id;
@@ -153,9 +153,9 @@ public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
         var shown = await Json(await gest.GetAsync("/api/assisted-cmdb/settings"));
         Assert.Equal(["rename", "reclassify"], shown.GetProperty("tasks").EnumerateArray().Select(t => t.GetString()));
         Assert.Equal((20, true), (shown.GetProperty("maxItems").GetInt32(), shown.GetProperty("stagingHelp").GetBoolean()));
-        Assert.Contains("non proposée par l'administrateur : « Fusionner »", await Message(await gest.PostAsJsonAsync("/api/assisted-cmdb/analyses",
+        Assert.Contains("not proposed by the administrator: “Merge”", await Message(await gest.PostAsJsonAsync("/api/assisted-cmdb/analyses",
             new { perimeterId = perimeter, tasks = new[] { "rename", "merge" } }), HttpStatusCode.BadRequest));
-        Assert.Contains("20 CI au plus", await Message(await gest.PostAsJsonAsync("/api/assisted-cmdb/analyses",
+        Assert.Contains("20 CIs at most", await Message(await gest.PostAsJsonAsync("/api/assisted-cmdb/analyses",
             new { perimeterId = perimeter, tasks = new[] { "rename" }, configurationItemIds = Enumerable.Range(ci, 21).ToArray() }), HttpStatusCode.BadRequest));
         Assert.Equal(HttpStatusCode.Accepted, (await gest.PostAsJsonAsync("/api/assisted-cmdb/analyses",
             new { perimeterId = perimeter, tasks = new[] { "reclassify" } })).StatusCode);
@@ -167,11 +167,11 @@ public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("supprimer", 500, 50, "Tâche inconnue")]
-    [InlineData("rename", 19, 50, "CI au plus par analyse")]
-    [InlineData("rename", 501, 50, "CI au plus par analyse")]
-    [InlineData("rename", 500, 9, "Paires au plus par requête")]
-    [InlineData("rename", 500, 51, "Paires au plus par requête")]
+    [InlineData("supprimer", 500, 50, "Unknown task")]
+    [InlineData("rename", 19, 50, "CIs at most per analysis")]
+    [InlineData("rename", 501, 50, "CIs at most per analysis")]
+    [InlineData("rename", 500, 9, "Pairs at most per request")]
+    [InlineData("rename", 500, 51, "Pairs at most per request")]
     public async Task CMA_12_un_reglage_hors_de_ses_bornes_est_refuse(string task, int maxItems, int pairs, string expected)
     {
         var res = await api.Client().PutAsJsonAsync(Path, Settings([task], maxItems, pairs));

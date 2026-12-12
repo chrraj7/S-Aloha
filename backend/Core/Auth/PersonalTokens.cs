@@ -88,14 +88,14 @@ public class PersonalTokenHandler(IOptionsMonitor<AuthenticationSchemeOptions> o
     {
         if (!PersonalTokens.Presented(Request)) return AuthenticateResult.NoResult();
         if (!await features.IsEnabledAsync(FeatureCatalog.McpServer, Context.RequestAborted))
-            return AuthenticateResult.Fail("Serveur MCP coupé : jetons personnels refusés.");
+            return AuthenticateResult.Fail("MCP server switched off: personal tokens refused.");
         if (!HttpMethods.IsGet(Request.Method) && !HttpMethods.IsHead(Request.Method))
-            return AuthenticateResult.Fail("Un jeton personnel n'ouvre que la lecture.");
+            return AuthenticateResult.Fail("A personal token opens read access only.");
 
         var hash = PersonalTokens.HashOf(Request.Headers.Authorization.ToString()["Bearer ".Length..]);
         var now = DateTime.UtcNow;
         var token = await db.PersonalTokens.FirstOrDefaultAsync(t => t.Hash == hash, Context.RequestAborted);
-        if (token is null || !token.Active(now)) return AuthenticateResult.Fail("Jeton personnel inconnu, expiré ou révoqué.");
+        if (token is null || !token.Active(now)) return AuthenticateResult.Fail("Unknown, expired or revoked personal token.");
 
         if (token.CheckedAt is null || now - token.CheckedAt > PersonalTokens.Recheck)
         {
@@ -103,11 +103,11 @@ public class PersonalTokenHandler(IOptionsMonitor<AuthenticationSchemeOptions> o
             try { account = await directory.FindAsync(token.Username); }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                Logger.LogWarning("Annuaire injoignable pour le jeton personnel {TokenId} : {Error}", token.Id, ex.Message.Split('\n')[0]);
+                Logger.LogWarning("Directory unreachable for personal token {TokenId}: {Error}", token.Id, ex.Message.Split('\n')[0]);
                 Context.Items[DirectoryDown] = true;
-                return AuthenticateResult.Fail("Annuaire injoignable.");
+                return AuthenticateResult.Fail("Directory unreachable.");
             }
-            if (account is null) return AuthenticateResult.Fail("Compte absent des groupes de rôle ou désactivé.");
+            if (account is null) return AuthenticateResult.Fail("Account outside the role groups, or disabled.");
             (token.Role, token.GroupsJson, token.CheckedAt) = (account.Role, JsonSerializer.Serialize(account.Groups), now);
         }
         if (token.LastUsedAt is null || now - token.LastUsedAt > PersonalTokens.UseResolution) token.LastUsedAt = now;
@@ -125,7 +125,7 @@ public class PersonalTokenHandler(IOptionsMonitor<AuthenticationSchemeOptions> o
         // Méthode et chemin viennent de la requête : sans saut de ligne, ils ne fabriquent pas de fausse ligne de journal.
         var method = Request.Method.Replace("\r", "").Replace("\n", "");
         var path = (Request.Path.Value ?? "").Replace("\r", "").Replace("\n", "");
-        Logger.LogInformation("Jeton personnel {TokenId} de {Username} : {Method} {Path}", token.Id, token.Username, method, path);
+        Logger.LogInformation("Personal token {TokenId} of {Username}: {Method} {Path}", token.Id, token.Username, method, path);
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
     }
 

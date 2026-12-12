@@ -132,7 +132,7 @@ it('RED-01, RED-09 : la revue remplit la description, ajoutée sous son intertit
   await waitFor(() => expect(config.api.applyProposal).toHaveBeenCalled())
   const [id, proposal, dto] = config.api.applyProposal.mock.calls[0]
   expect([id, proposal]).toEqual([3, 91])
-  expect(dto).toMatchObject({ title: 'Coupures de messagerie', status: 'To do', description: `Constat initial.\n\n## Revue de l'incident majeur\n\n${review}` })
+  expect(dto).toMatchObject({ title: 'Coupures de messagerie', status: 'To do', description: `Constat initial.\n\n## Major incident review\n\n${review}` })
   await waitFor(() => expect(reload).toHaveBeenCalled())
   expect(combine('', review)).toBe(review)
 })

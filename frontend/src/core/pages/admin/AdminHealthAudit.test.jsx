@@ -15,7 +15,7 @@ vi.mock('../../../api', () => ({
       startedAt: '2026-10-19T08:00:00Z', checkedAt: '2026-10-19T10:00:00Z', components: [
         { name: 'Database', state: 'OK', message: 'Connectée, schéma à jour.', durationMs: 12 },
         { name: 'Annuaire', state: 'Degraded', message: 'Lent', durationMs: 900 },
-        { name: 'Conteneur « features »', state: 'OK', message: 'Joignable.', durationMs: 0 }] }),
+        { name: 'Container “features”', state: 'OK', message: 'Joignable.', durationMs: 0 }] }),
     audit: (...a) => audit(...a), auditExport: (...a) => auditExport(...a) } }
 }))
 afterEach(() => { cleanup(); audit.mockClear() })
@@ -39,7 +39,7 @@ it('Journal d\'audit : lignes liées à la fiche, filtres envoyés à l\'API, ex
 
 it('constat 82 : un conteneur renvoie à Fonctionnalités optionnelles, les autres composants non', async () => {
   render(<MemoryRouter><Health /></MemoryRouter>)
-  const row = (await screen.findByText('Conteneur « features »')).closest('tr')
+  const row = (await screen.findByText('Container “features”')).closest('tr')
   expect(row.querySelector('a').getAttribute('href')).toBe('/admin/features')
   expect(screen.getByText('Database').closest('tr').querySelector('a')).toBeNull()
 })

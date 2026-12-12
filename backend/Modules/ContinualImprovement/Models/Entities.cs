@@ -31,9 +31,9 @@ public class Improvement : Record
     /// <summary>Modèle d'amélioration continue ITIL, étapes 1 à 7.</summary>
     public static readonly string[] Steps =
     [
-        "Quelle est la vision ?", "Où en sommes-nous ?", "Où voulons-nous être ?",
-        "Comment y parvenir ?", "Passer à l'action", "Y sommes-nous parvenus ?",
-        "Comment maintenir la dynamique ?"
+        "What is the vision?", "Where are we now?", "Where do we want to be?",
+        "How do we get there?", "Take action", "Did we get there?",
+        "How do we keep the momentum going?"
     ];
 
     public int Step { get; set; } = 1;

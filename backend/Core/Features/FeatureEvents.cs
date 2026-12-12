@@ -146,7 +146,7 @@ public class FeatureEventsInterceptor(IFeatureGate gate, ILogger<FeatureEventsIn
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(ex, "Fil des fonctionnalités : événements non inscrits.");
+            logger.LogError(ex, "Feature feed: events not recorded.");
         }
     }
 }
@@ -189,15 +189,15 @@ public class FeatureEventsRetention(IServiceScopeFactory scopes, IConfiguration 
                 await using var scope = scopes.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 var purged = await PurgeAsync(db, days, ct);
-                if (purged > 0) logger.LogInformation("Fil des fonctionnalités : {Count} événements de plus de {Days} jours purgés.", purged, days);
+                if (purged > 0) logger.LogInformation("Feature feed: {Count} events older than {Days} days purged.", purged, days);
                 var calls = await PurgeCallsAsync(db, callDays, ct);
-                if (calls > 0) logger.LogInformation("Language model : {Count} traces d'appel de plus de {Days} jours purgées.", calls, callDays);
+                if (calls > 0) logger.LogInformation("Language model: {Count} call traces older than {Days} days purged.", calls, callDays);
                 var requests = await PurgeDraftingRequestsAsync(db, DateTime.UtcNow, ct);
-                if (requests > 0) logger.LogInformation("Assisted drafting : {Count} demandes de plus de {Days} jours purgées.", requests, DraftingRequestDays);
+                if (requests > 0) logger.LogInformation("Assisted drafting: {Count} requests older than {Days} days purged.", requests, DraftingRequestDays);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError(ex, "Fil des fonctionnalités : purge en échec.");
+                logger.LogError(ex, "Feature feed: purge failed.");
             }
             await Task.Delay(TimeSpan.FromDays(1), ct);
         }

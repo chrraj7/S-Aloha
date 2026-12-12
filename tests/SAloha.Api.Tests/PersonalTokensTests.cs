@@ -80,8 +80,8 @@ public class PersonalTokensTests(ApiFixture api)
         await using var f = Factory();
         var user = As(f, ApiFixture.Token("tech.mcp03", "User"));
         Assert.Equal(HttpStatusCode.BadRequest, (await user.PostAsJsonAsync("/api/me/tokens", new { name = " " })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await user.PostAsJsonAsync("/api/me/tokens", new { name = "Éditeur", days = 91 })).StatusCode);
-        var created = await Json(await user.PostAsJsonAsync("/api/me/tokens", new { name = "Éditeur" }));
+        Assert.Equal(HttpStatusCode.BadRequest, (await user.PostAsJsonAsync("/api/me/tokens", new { name = "Publisher", days = 91 })).StatusCode);
+        var created = await Json(await user.PostAsJsonAsync("/api/me/tokens", new { name = "Publisher" }));
         var secret = created.GetProperty("secret").GetString()!;
         var id = created.GetProperty("token").GetProperty("id").GetInt32();
         Assert.StartsWith(PersonalTokens.Prefix, secret);

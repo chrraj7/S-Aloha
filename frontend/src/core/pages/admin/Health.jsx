@@ -29,7 +29,7 @@ export default function Health() {
         { h: 'État', cell: 'status', v: c => <span className={'badge ' + TONE[c.state]}>{c.state}</span> },
         // Constat 82 : un conteneur ou une fonctionnalité se règle dans Fonctionnalités optionnelles.
         { h: 'Détail', className: 'small', cell: 'wide', v: c => <>{c.message}
-          {/^(Conteneur « |Fonctionnalité : )/.test(c.name) && <> <Link to="/admin/features">Fonctionnalités optionnelles</Link></>}</> },
+          {/^(Container “|Feature: )/.test(c.name) && <> <Link to="/admin/features">Fonctionnalités optionnelles</Link></>}</> },
         { h: 'Durée', className: 'small mono', v: c => c.durationMs ? `${Math.round(c.durationMs)} ms` : null },
       ]} />
       <p className="muted small gap-above-md">Vérifié le {dateTimeFr(h.checkedAt)}. Les sondes publiques des orchestrateurs (Docker, Kubernetes) sont distinctes de cette page.</p>

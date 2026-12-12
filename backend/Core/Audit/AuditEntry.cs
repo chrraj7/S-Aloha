@@ -51,7 +51,7 @@ public static class AuditOrigin
 
     public static IDisposable Use(string origin)
     {
-        if (!AuditEntry.Origins.Contains(origin)) throw new ArgumentException($"Origine inconnue : {origin}", nameof(origin));
+        if (!AuditEntry.Origins.Contains(origin)) throw new ArgumentException($"Unknown origin: {origin}", nameof(origin));
         var previous = current.Value;
         current.Value = origin;
         return new Restore(() => current.Value = previous);

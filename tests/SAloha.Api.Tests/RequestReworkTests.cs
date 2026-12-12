@@ -67,7 +67,7 @@ public class RequestReworkTests(ApiFixture api)
         var tiers = api.Client("User", "tiers.req10r");
         var refused = await tiers.PutAsJsonAsync(url, Request("Souris", requestedFor: "tiers.req10r"));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Contains("bénéficiaire", await refused.Content.ReadAsStringAsync());
+        Assert.Contains("beneficiary", await refused.Content.ReadAsStringAsync());
         // Le demandeur le change : la demande repart à l'approbation.
         var moved = await Json(await requester.PutAsJsonAsync(url, Request("Souris", requestedFor: "collegue.req10r")));
         Assert.Equal(("collegue.req10r", "Submitted"), (Str(moved, "requestedFor"), Str(moved, "status")));

@@ -111,12 +111,12 @@ public class CiRelationship
     {
         if (!DataTypes.Contains(type)) return null;
         if (source.CiType != "Application" || target.CiType != "Data")
-            return (400, $"« {type} » relie une application à des données : la source est de type Application, la cible de type Données.");
+            return (400, $"“{type}” links an application to data: the source is of type Application, the target of type Data.");
         if (type == "Owns")
         {
             var owner = await db.CiRelationships.Where(r => r.TargetId == target.Id && r.Type == "Owns" && r.SourceId != source.Id)
                 .Select(r => r.Source!.Reference).FirstOrDefaultAsync();
-            if (owner is not null) return (409, $"Ces données ont déjà une application propriétaire ({owner}).");
+            if (owner is not null) return (409, $"This data already has an owning application ({owner}).");
         }
         return null;
     }

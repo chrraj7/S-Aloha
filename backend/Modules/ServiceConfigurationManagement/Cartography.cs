@@ -62,9 +62,9 @@ public static class Tiers
     public static int Of(string ciType) => Tier1Types.Contains(ciType) ? ApplicationsAndData : Infrastructure;
     public static string Label(int tier) => tier switch
     {
-        Business => "Tier 2 — Métier",
-        ApplicationsAndData => "Tier 1 — Applications et données",
-        _ => "Tier 0 — Infrastructure et composants techniques",
+        Business => "Tier 2 — Business",
+        ApplicationsAndData => "Tier 1 — Applications and data",
+        _ => "Tier 0 — Infrastructure and technical components",
     };
 }
 
@@ -127,7 +127,7 @@ public static class CmdbMap
     {
         var direct = supporting.Where(id => !retired.Contains(id)).Distinct().OrderBy(id => id).ToList();
         var further = ImpactGraph.Traverse(direct, graph.Up, include: id => !retired.Contains(id));
-        return direct.Select(id => new ImpactGraph.Node(id, 1, 0, "Supporte"))
+        return direct.Select(id => new ImpactGraph.Node(id, 1, 0, "Supports"))
             .Concat(further.Select(n => n with { Depth = n.Depth + 1 })).ToList();
     }
 
@@ -256,7 +256,7 @@ public static class CmdbMap
         edges.AddRange(supports.Where(s => shown.Contains(s.ServiceId) && keys.ContainsKey(s.CiId)
                                            && (serviceEdgesFrom is null || serviceEdgesFrom.Contains(s.CiId)))
             .OrderBy(s => s.CiId).ThenBy(s => s.ServiceId)
-            .Select(s => new MapEdge(keys[s.CiId], $"service:{s.ServiceId}", "Supporte")));
+            .Select(s => new MapEdge(keys[s.CiId], $"service:{s.ServiceId}", "Supports")));
         return new CmdbMapView(nodes, edges, omitted > 0, omitted, false, nodes.Count);
     }
 }

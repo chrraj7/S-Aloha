@@ -30,21 +30,21 @@ public static class CiRules
     /// </summary>
     public static string? Apply(ConfigurationItem e, ConfigurationItemDto dto, string status)
     {
-        var error = Allowed.Check("Type de CI", dto.CiType, ConfigurationItem.Types)
-                    ?? Allowed.Check("Environnement", dto.Environment, ConfigurationItem.Environments)
-                    ?? Allowed.Check("Criticité", Blank(dto.Criticality), ConfigurationItem.Criticalities, optional: true)
-                    ?? Allowed.Check("Cycle applicatif", Blank(dto.AppLifecycle), ConfigurationItem.AppLifecycles, optional: true)
-                    ?? Allowed.Check("Type de propriétaire métier", Blank(dto.BusinessOwnerType), ["User", "Group"], optional: true)
-                    ?? Allowed.Check("Type de responsable DSI", Blank(dto.TechnicalOwnerType), ["User", "Group"], optional: true);
+        var error = Allowed.Check("CI type", dto.CiType, ConfigurationItem.Types)
+                    ?? Allowed.Check("Environment", dto.Environment, ConfigurationItem.Environments)
+                    ?? Allowed.Check("Criticality", Blank(dto.Criticality), ConfigurationItem.Criticalities, optional: true)
+                    ?? Allowed.Check("Application lifecycle", Blank(dto.AppLifecycle), ConfigurationItem.AppLifecycles, optional: true)
+                    ?? Allowed.Check("Business owner type", Blank(dto.BusinessOwnerType), ["User", "Group"], optional: true)
+                    ?? Allowed.Check("IT owner type", Blank(dto.TechnicalOwnerType), ["User", "Group"], optional: true);
         if (error is not null) return error;
-        if (dto.RtoHours < 0 || dto.RpoHours < 0) return "Le RTO et le RPO sont des durées positives, en heures.";
+        if (dto.RtoHours < 0 || dto.RpoHours < 0) return "RTO and RPO are positive durations, in hours.";
 
         var ip = Blank(dto.IpAddress);
-        if (ip is not null && !IPAddress.TryParse(ip, out _)) return $"Adresse IP invalide : « {ip} ».";
+        if (ip is not null && !IPAddress.TryParse(ip, out _)) return $"Invalid IP address: “{ip}”.";
         var mac = Blank(dto.MacAddress);
         string? normalizedMac = null;
         if (mac is not null && (normalizedMac = NormalizeMac(mac)) is null)
-            return $"Adresse MAC invalide : « {mac} » (attendu : six octets hexadécimaux, ex. 00:1A:2B:3C:4D:5E).";
+            return $"Invalid MAC address: “{mac}” (expected: six hexadecimal bytes, e.g. 00:1A:2B:3C:4D:5E).";
 
         var previousStatus = e.Status;
         var previousLifecycle = e.AppLifecycle;
@@ -102,34 +102,34 @@ public static class CiRules
     public static string? CheckStatus(ConfigurationItem e, string status)
     {
         if (status == "In service" && string.IsNullOrWhiteSpace(e.OwnerId))
-            return "Désigner un propriétaire : il est obligatoire pour un CI en service.";
+            return "Appoint an owner: it is required for a CI in service.";
 
         var operating = ConfigurationItem.InOperation.Contains(status);
         if (e.CiType == "Application")
         {
             if (e.AppLifecycle is { } lc && !Compatible(lc, status))
-                return $"Cycle applicatif « {lc} » incompatible avec le statut « {status} » : "
-                       + string.Join(", ", LifecycleByStatus[status].Select(s => $"« {s} »")) + ".";
+                return $"Application lifecycle “{lc}” incompatible with the status “{status}”: "
+                       + string.Join(", ", LifecycleByStatus[status].Select(s => $"“{s}”")) + ".";
             if (operating)
             {
                 var missing = new List<string>();
-                if (e.AppCode is null) missing.Add("code applicatif");
-                if (e.BusinessUnit is null) missing.Add("direction utilisatrice");
-                if (e.BusinessOwnerId is null) missing.Add("propriétaire métier");
-                if (e.TechnicalOwnerId is null) missing.Add("responsable DSI");
-                if (e.Criticality is null) missing.Add("criticité");
+                if (e.AppCode is null) missing.Add("application code");
+                if (e.BusinessUnit is null) missing.Add("user department");
+                if (e.BusinessOwnerId is null) missing.Add("business owner");
+                if (e.TechnicalOwnerId is null) missing.Add("IT owner");
+                if (e.Criticality is null) missing.Add("criticality");
                 if (missing.Count > 0)
-                    return $"Une application {status.ToLowerInvariant()} porte son {string.Join(", ", missing)} (CFG-43).";
+                    return $"An application that is {status.ToLowerInvariant()} carries its {string.Join(", ", missing)} (CFG-43).";
             }
         }
         if (operating && ConfigurationItem.PhysicalTypes.Contains(e.CiType))
         {
             var missing = new List<string>();
-            if (e.Vendor is null) missing.Add("constructeur");
-            if (e.SerialNumber is null) missing.Add("numéro de série");
+            if (e.Vendor is null) missing.Add("vendor");
+            if (e.SerialNumber is null) missing.Add("serial number");
             if (string.IsNullOrWhiteSpace(e.Location)) missing.Add("emplacement");
             if (missing.Count > 0)
-                return $"Un équipement {e.CiType.ToLowerInvariant()} {status.ToLowerInvariant()} porte son {string.Join(", ", missing)} (CFG-44).";
+                return $"A {e.CiType.ToLowerInvariant()} device that is {status.ToLowerInvariant()} carries its {string.Join(", ", missing)} (CFG-44).";
         }
         return null;
     }
@@ -145,18 +145,18 @@ public static class CiRules
         var name = e.Title.ToLower();
         var twin = await others.Where(c => c.Environment == e.Environment && c.Title.ToLower() == name)
             .Select(c => c.Reference).FirstOrDefaultAsync();
-        if (twin is not null) return $"Un CI « {e.Title} » existe déjà en {e.Environment} ({twin}).";
+        if (twin is not null) return $"A CI “{e.Title}” already exists in {e.Environment} ({twin}).";
         if (e.AppCode is { } code)
         {
             var same = await others.Where(c => c.AppCode == code).Select(c => c.Reference).FirstOrDefaultAsync();
-            if (same is not null) return $"Le code applicatif « {code} » est déjà porté par {same}.";
+            if (same is not null) return $"The application code “{code}” is already carried by {same}.";
         }
         if (e.SerialNumber is { } serial)
         {
             var key = serial.ToLower();
             var same = await others.Where(c => c.SerialNumber != null && c.SerialNumber.ToLower() == key)
                 .Select(c => c.Reference).FirstOrDefaultAsync();
-            if (same is not null) return $"Le numéro de série « {serial} » est déjà porté par {same}.";
+            if (same is not null) return $"The serial number “{serial}” is already carried by {same}.";
         }
         return null;
     }

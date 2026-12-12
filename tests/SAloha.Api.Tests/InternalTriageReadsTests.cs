@@ -104,7 +104,7 @@ public class InternalTriageReadsTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task OPT_13_les_lectures_du_tri_exigent_le_jeton_et_une_fonctionnalite_qui_s_en_sert()
     {
-        var similar = new { title = "Messagerie", perimeters = new[] { 1 } };
+        var similar = new { title = "Mail", perimeters = new[] { 1 } };
         (string Method, string Path, object? Body, bool Cmdb)[] routes =
         [
             ("GET", "/internal/incidents/1", null, false),

@@ -90,7 +90,7 @@ public class IncidentLot3Tests(ApiFixture api)
         Assert.Equal("Resolved", Str(resolved, "status"));
         var left = resolved.GetProperty("unresolvedChildren").EnumerateArray().ToList();
         Assert.Equal(Str(alone, "reference"), Str(Assert.Single(left), "reference"));
-        Assert.Contains("problème", Str(left[0], "reason"));
+        Assert.Contains("problem", Str(left[0], "reason"));
         Assert.Equal("New", Str(await Json(await m.GetAsync($"/api/incidents/{Id(alone)}")), "status"));
         foreach (var c in new[] { linked, plain })
             Assert.Equal("Resolved", Str(await Json(await m.GetAsync($"/api/incidents/{Id(c)}")), "status"));
@@ -115,7 +115,7 @@ public class IncidentLot3Tests(ApiFixture api)
         Assert.Equal("Resolved", Str(resolved, "status"));
         var left = Assert.Single(resolved.GetProperty("unresolvedChildren").EnumerateArray());
         Assert.Equal(Str(child, "reference"), Str(left, "reference"));
-        Assert.Contains("doublon", Str(left, "reason"));
+        Assert.Contains("duplicate", Str(left, "reason"));
         var c = await Json(await agent.GetAsync($"/api/incidents/{Id(child)}"));
         Assert.Equal("New", Str(c, "status"));
         Assert.Equal(JsonValueKind.Null, c.GetProperty("resolutionCode").ValueKind);
@@ -145,9 +145,9 @@ public class IncidentLot3Tests(ApiFixture api)
         await Json(await api.Client("Admin", "admin.inc26").PostAsync("/api/notifications/run", null));
         await using var check = api.Database();
         var sent = await check.Notifications.Where(n => n.TargetType == "incident" && n.TargetId == Id(i) && n.RecipientId == "tech.inc26"
-                                                        && n.Event.StartsWith("En attente depuis")).CountAsync();
+                                                        && n.Event.StartsWith("On hold since")).CountAsync();
         Assert.Equal(1, sent);
         await Json(await api.Client("Admin", "admin.inc26").PostAsync("/api/notifications/run", null));
-        Assert.Equal(1, await check.Notifications.CountAsync(n => n.TargetType == "incident" && n.TargetId == Id(i) && n.Event.StartsWith("En attente depuis")));
+        Assert.Equal(1, await check.Notifications.CountAsync(n => n.TargetType == "incident" && n.TargetId == Id(i) && n.Event.StartsWith("On hold since")));
     }
 }

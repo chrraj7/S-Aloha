@@ -93,18 +93,18 @@ public static class SlaCompliance
             if (sla.ValidFrom is { } vf && vf >= previous.AddMonths(1)) continue;   // accord pas encore en vigueur ce mois-là
             var m = await MonthAsync(db, sla, previous, now);
             if (m.Met is false)
-                count += await RaiseAsync(db, notify, fresh, sla, $"SLA sous la cible ({m.Period} : {m.Percent:0.#} % pour {sla.ComplianceTarget:0.#} %)",
-                    $"{sla.Reference} sous la cible en {m.Period} : {sla.Title}",
-                    $"Le SLA {sla.Reference} a tenu {m.OnTime} incident(s) sur {m.Total} dans le délai en {m.Period} "
-                    + $"({m.Percent:0.#} %), sous sa cible de {sla.ComplianceTarget:0.#} %. Proposée automatiquement (SLM-23, CSI-20).",
-                    $"{m.Percent:0.#} % dans le délai ({m.Period})", $"{sla.ComplianceTarget:0.#} % dans le délai");
+                count += await RaiseAsync(db, notify, fresh, sla, $"SLA below target ({m.Period}: {m.Percent:0.#}% for {sla.ComplianceTarget:0.#}%)",
+                    $"{sla.Reference} below target in {m.Period}: {sla.Title}",
+                    $"SLA {sla.Reference} met {m.OnTime} incident(s) out of {m.Total} on time in {m.Period} "
+                    + $"({m.Percent:0.#}%), below its target of {sla.ComplianceTarget:0.#}%. Proposed automatically (SLM-23, CSI-20).",
+                    $"{m.Percent:0.#}% on time ({m.Period})", $"{sla.ComplianceTarget:0.#}% on time");
             // SLM-21, SLM-23 : disponibilité mesurée sous sa cible.
             if (m.Availability is { Met: false } a)
-                count += await RaiseAsync(db, notify, fresh, sla, $"Disponibilité sous la cible ({m.Period} : {a.Percent:0.##} % pour {a.Target:0.##} %)",
-                    $"{sla.Reference} : disponibilité sous la cible en {m.Period} : {sla.Title}",
-                    $"Le service du SLA {sla.Reference} a été indisponible {a.DowntimeHours:0.##} h de service sur {a.ServiceHours:0.#} en {m.Period} "
-                    + $"({a.MajorIncidents} incident(s) majeur(s)) : {a.Percent:0.##} % de disponibilité, sous la cible de {a.Target:0.##} %. Proposée automatiquement (SLM-21, SLM-23, CSI-20).",
-                    $"{a.Percent:0.##} % de disponibilité ({m.Period})", $"{a.Target:0.##} % de disponibilité");
+                count += await RaiseAsync(db, notify, fresh, sla, $"Availability below target ({m.Period}: {a.Percent:0.##}% for {a.Target:0.##}%)",
+                    $"{sla.Reference}: availability below target in {m.Period}: {sla.Title}",
+                    $"The service of SLA {sla.Reference} was unavailable {a.DowntimeHours:0.##} service hours out of {a.ServiceHours:0.#} in {m.Period} "
+                    + $"({a.MajorIncidents} major incident(s)): {a.Percent:0.##}% availability, below the target of {a.Target:0.##}%. Proposed automatically (SLM-21, SLM-23, CSI-20).",
+                    $"{a.Percent:0.##}% availability ({m.Period})", $"{a.Target:0.##}% availability");
         }
         return count;
     }
@@ -119,11 +119,11 @@ public static class SlaCompliance
         {
             Title = title.Length > 200 ? title[..200] : title, Description = description,
             Status = "Proposed", Step = 2, Priority = "Medium", Source = "SLA", PerimeterId = sla.PerimeterId,
-            Baseline = baseline, Target = target, CreatedBy = "system", CreatedByDisplayName = "Système"
+            Baseline = baseline, Target = target, CreatedBy = "system", CreatedByDisplayName = "Operating system"
         });
         db.ItemLinks.Add(new ItemLink { FromType = "improvement", FromId = improvement.Id, ToType = "agreement", ToId = sla.Id, CreatedBy = "system" });
         await db.SaveChangesAsync();
-        notify.ToManagers(improvement, "improvement", "Amélioration proposée");
+        notify.ToManagers(improvement, "improvement", "Improvement proposed");
         return 1;
     }
 }

@@ -46,15 +46,15 @@ public static class LdapTls
     public static X509Certificate2Collection Load(string path)
     {
         if (!File.Exists(path))
-            throw new InvalidOperationException($"Ldap:CaCertificatePath : fichier introuvable ({path}).");
+            throw new InvalidOperationException($"Ldap:CaCertificatePath: file not found ({path}).");
         var authorities = new X509Certificate2Collection();
         try { authorities.ImportFromPemFile(path); }
         catch (Exception ex)
         {
-            throw new InvalidOperationException($"Ldap:CaCertificatePath : {path} n'est pas un fichier PEM de certificats.", ex);
+            throw new InvalidOperationException($"Ldap:CaCertificatePath: {path} is not a PEM certificate file.", ex);
         }
         if (authorities.Count == 0)
-            throw new InvalidOperationException($"Ldap:CaCertificatePath : {path} ne contient aucun certificat.");
+            throw new InvalidOperationException($"Ldap:CaCertificatePath: {path} contains no certificate.");
         return authorities;
     }
 

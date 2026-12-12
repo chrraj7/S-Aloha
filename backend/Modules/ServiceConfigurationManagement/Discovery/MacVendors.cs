@@ -72,12 +72,12 @@ public static partial class MacVendors
     public static async Task<MacVendorImportReport> ImportAsync(AppDbContext db, string csv)
     {
         var rows = Csv.Parse(csv);
-        if (rows.Count < 2) throw new FormatException("Le fichier est vide ou ne contient que l'en-tête.");
+        if (rows.Count < 2) throw new FormatException("The file is empty or contains only the header.");
         var header = rows[0].Select(h => h.Trim()).ToList();
         int Col(string name) => header.FindIndex(h => string.Equals(h, name, StringComparison.OrdinalIgnoreCase));
         int registry = Col("Registry"), assignment = Col("Assignment"), organization = Col("Organization Name");
         if (assignment < 0 || organization < 0)
-            throw new FormatException("En-tête attendu : celui du fichier oui.csv de l'IEEE (colonnes « Assignment » et « Organization Name »).");
+            throw new FormatException("Expected header: that of the IEEE oui.csv file (columns “Assignment” and “Organization Name”).");
 
         var now = DateTime.UtcNow;
         var vendors = new Dictionary<string, MacVendor>();
@@ -91,7 +91,7 @@ public static partial class MacVendors
                 || vendors.ContainsKey(prefix)) { skipped++; continue; }
             vendors[prefix] = new MacVendor { Prefix = prefix, Organization = ShortName(org), ImportedAt = now };
         }
-        if (vendors.Count == 0) throw new FormatException("Aucun préfixe MA-L valide dans le fichier.");
+        if (vendors.Count == 0) throw new FormatException("No valid MA-L prefix in the file.");
 
         await using var tx = await db.Database.BeginTransactionAsync();
         await db.Set<MacVendor>().ExecuteDeleteAsync();

@@ -15,18 +15,18 @@ public class AuthController(IAuthenticator directory, TokenService tokens, Data.
     public async Task<ActionResult<LoginResponse>> Login(LoginRequest req)
     {
         if (string.IsNullOrWhiteSpace(req.Username) || string.IsNullOrWhiteSpace(req.Password))
-            return BadRequest(new { message = "Identifiant et mot de passe requis." });
+            return BadRequest(new { message = "Username and password required." });
 
         (string Username, string DisplayName, string Role, IReadOnlyCollection<string> Groups)? result;
         try { result = await directory.AuthenticateAsync(req.Username.Trim(), req.Password); }
         catch (DirectoryUnavailableException ex)
         {
             // R6 : un annuaire injoignable n'est pas une erreur d'identifiants.
-            logger.LogError(ex, "Connexion impossible : annuaire injoignable");
-            return StatusCode(503, new { message = "Annuaire injoignable : la connexion est impossible pour le moment. Réessayer dans quelques minutes." });
+            logger.LogError(ex, "Sign-in impossible: directory unreachable");
+            return StatusCode(503, new { message = "Directory unreachable: signing in is impossible for now. Try again in a few minutes." });
         }
         if (result is null)
-            return Unauthorized(new { message = "Identifiants invalides ou compte hors des groupes autorisés." });
+            return Unauthorized(new { message = "Invalid credentials, or account outside the authorised groups." });
 
         var (account, display, role, groups) = result.Value;
         // ADM-12 : seule la date de connexion est retenue.

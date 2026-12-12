@@ -13,13 +13,13 @@ public static class Deletion
     /// <summary>Libellé d'un type de dépendant, au pluriel.</summary>
     private static readonly Dictionary<string, string> Labels = new()
     {
-        ["RcaAnalysis"] = "analyses de cause racine", ["CorrectiveAction"] = "actions correctives",
-        ["CiRelationship"] = "relations entre CI", ["ServiceLevelAgreement"] = "accords (SLA)",
-        ["AgreementReview"] = "revues de SLA", ["AssessmentResponse"] = "réponses au questionnaire",
-        ["AssessmentEvidence"] = "preuves", ["ChangeApproval"] = "décisions du CAB",
-        ["ProjectPhase"] = "phases et étapes", ["Milestone"] = "jalons", ["Deliverable"] = "livrables",
-        ["Sprint"] = "sprints", ["WorkItem"] = "éléments du backlog", ["ProjectRisk"] = "risques",
-        ["ProjectIssue"] = "incidents projet",
+        ["RcaAnalysis"] = "root-cause analyses", ["CorrectiveAction"] = "corrective actions",
+        ["CiRelationship"] = "relationships between CIs", ["ServiceLevelAgreement"] = "agreements (SLA)",
+        ["AgreementReview"] = "SLA reviews", ["AssessmentResponse"] = "questionnaire answers",
+        ["AssessmentEvidence"] = "evidence", ["ChangeApproval"] = "CAB decisions",
+        ["ProjectPhase"] = "phases and steps", ["Milestone"] = "milestones", ["Deliverable"] = "deliverables",
+        ["Sprint"] = "sprints", ["WorkItem"] = "backlog items", ["ProjectRisk"] = "risks",
+        ["ProjectIssue"] = "project issues",
     };
 
     public record Impact(string Label, int Count);

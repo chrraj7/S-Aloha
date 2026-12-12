@@ -23,7 +23,7 @@ public class AssistedCmdbMetricsController(AppDbContext db) : ControllerBase
 
     /// <summary>Tâches mesurées, dans l'ordre de la page, et leur libellé.</summary>
     private static readonly (string Task, string Label)[] Measured =
-        [.. AssistedCmdbTasks.Labels.Select(t => (t.Key, t.Value)), (Staging, "Aide au sas")];
+        [.. AssistedCmdbTasks.Labels.Select(t => (t.Key, t.Value)), (Staging, "Staging area help")];
 
     /// <summary>Tâche d'une proposition : d'après son champ sur un CI (CMA-02), l'aide au sas sur un actif.</summary>
     public static string? TaskOf(string targetType, string field) => targetType switch

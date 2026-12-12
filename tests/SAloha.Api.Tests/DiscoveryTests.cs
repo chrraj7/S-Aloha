@@ -257,7 +257,7 @@ public class DiscoveryTests(ApiFixture api)
         async Task Refused(HttpResponseMessage res)
         {
             Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
-            Assert.Contains("Admin seulement", await res.Content.ReadAsStringAsync());
+            Assert.Contains("Admin only", await res.Content.ReadAsStringAsync());
         }
 
         // Création : avec un identifiant, Admin seul ; sans identifiant, le gestionnaire garde la main.

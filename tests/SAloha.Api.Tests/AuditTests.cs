@@ -100,7 +100,7 @@ public class AuditTests(ApiFixture api)
             }
         }));
         var h = await History(m, "problem", Id(p));
-        Assert.Contains(h, e => S(e, "action") == "Creation" && S(e, "field") == "action « Corriger la configuration »"
+        Assert.Contains(h, e => S(e, "action") == "Creation" && S(e, "field") == "action “Corriger la configuration”"
                                 && S(e, "reference") == S(p, "reference"));
     }
 
@@ -126,7 +126,7 @@ public class AuditTests(ApiFixture api)
 
         // R5 : la réaffectation garde qui, quand et l'ancienne valeur.
         await Json(await m.PutAsJsonAsync($"/api/actions/{Id(a)}", Action("hery.rakoto", "Hery Rakoto")));
-        var raci = (await History(m, "problem", Id(p))).Where(e => S(e, "field") == "action « Purger les journaux » · RACI").ToArray();
+        var raci = (await History(m, "problem", Id(p))).Where(e => S(e, "field") == "action “Purger les journaux” · RACI").ToArray();
         var entry = Assert.Single(raci);
         Assert.Equal("Modification", S(entry, "action"));
         Assert.Equal("R Fara Rasoa, A Lova Rabe", S(entry, "oldValue"));
@@ -135,7 +135,7 @@ public class AuditTests(ApiFixture api)
 
         // Le formulaire renvoie la RACI entière à chaque enregistrement : inchangée, elle n'est pas tracée.
         await Json(await m.PutAsJsonAsync($"/api/actions/{Id(a)}", Action("hery.rakoto", "Hery Rakoto")));
-        Assert.Single(await History(m, "problem", Id(p)), e => S(e, "field") == "action « Purger les journaux » · RACI");
+        Assert.Single(await History(m, "problem", Id(p)), e => S(e, "field") == "action “Purger les journaux” · RACI");
     }
 
     [Fact]

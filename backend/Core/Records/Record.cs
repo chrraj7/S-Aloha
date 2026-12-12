@@ -48,7 +48,7 @@ public static class Allowed
     public static string? Check(string label, string? value, IReadOnlyCollection<string> allowed, bool optional = false) =>
         (optional && string.IsNullOrEmpty(value)) || (value is not null && allowed.Contains(value))
             ? null
-            : $"{label} invalide : « {value} ». Valeurs admises : {string.Join(", ", allowed)}.";
+            : $"Invalid value for {label}: “{value}”. Allowed values: {string.Join(", ", allowed)}.";
 }
 
 /// <summary>
@@ -92,7 +92,7 @@ public static class Lengths
             var max = prop.GetCustomAttribute<MaxLengthAttribute>()?.Length;
             if (max is null || prop.PropertyType != typeof(string)) continue;
             if (prop.GetValue(entity) is string v && v.Length > max)
-                return $"Le champ « {char.ToLowerInvariant(prop.Name[0])}{prop.Name[1..]} » dépasse {max} caractères ({v.Length}).";
+                return $"The field “{char.ToLowerInvariant(prop.Name[0])}{prop.Name[1..]}” exceeds {max} characters ({v.Length}).";
         }
         return null;
     }
@@ -108,9 +108,9 @@ public static class StatusGraph
     {
         if (from == to || (graph.TryGetValue(from, out var next) && next.Contains(to))) return null;
         var allowed = graph.GetValueOrDefault(from, []);
-        return $"Transition de « {from} » vers « {to} » non permise. " + (allowed.Length == 0
-            ? $"« {from} » est un statut final."
-            : $"Depuis « {from} » : {string.Join(", ", allowed.Select(s => $"« {s} »"))}.");
+        return $"Transition from “{from}” to “{to}” not allowed. " + (allowed.Length == 0
+            ? $"“{from}” is a final status."
+            : $"From “{from}”: {string.Join(", ", allowed.Select(s => $"“{s}”"))}.");
     }
 
     /// <summary>Graphe sans contrainte : chaque statut mène à tous les autres (SOC-04).</summary>

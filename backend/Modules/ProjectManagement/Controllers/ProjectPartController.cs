@@ -59,9 +59,9 @@ public abstract class ProjectPartController<T, TDto, TView>(AppDbContext db) : C
         var p = await ProjectAsync(projectId);
         if (p is null) return (null, NotFound());
         if (!Components.Any(p.Has))
-            return (null, BadRequest(new { message = $"Composant non activé pour ce projet ({p.Method})." }));
+            return (null, BadRequest(new { message = $"Component not switched on for this project ({p.Method})." }));
         if (writing && Project.Done.Contains(p.Status))
-            return (null, BadRequest(new { message = $"Projet {p.Status.ToLower()} : il ne se modifie plus." }));
+            return (null, BadRequest(new { message = $"Project {p.Status.ToLower()}: it can no longer be changed." }));
         if (writing && LeadOnly && !IsLead(p)) return (null, Forbid());
         return (p, null);
     }
@@ -118,5 +118,5 @@ public abstract class ProjectPartController<T, TDto, TView>(AppDbContext db) : C
     }
 
     protected static string? Required(string? value, string label) =>
-        string.IsNullOrWhiteSpace(value) ? $"{label} : champ obligatoire." : null;
+        string.IsNullOrWhiteSpace(value) ? $"{label}: required field." : null;
 }

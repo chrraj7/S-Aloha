@@ -106,14 +106,14 @@ public class Duplicates(AppDbContext db)
     public async Task<MergeResult> MergeAsync(string type, int keepId, int removeId, string author, string authorDisplay)
     {
         var practice = Practices[type];
-        if (keepId == removeId) return new("Choisir deux enregistrements différents.", 0, 0);
+        if (keepId == removeId) return new("Choose two different records.", 0, 0);
         var keep = await practice.Set(db).FirstOrDefaultAsync(r => r.Id == keepId);
         var remove = await practice.Set(db).FirstOrDefaultAsync(r => r.Id == removeId);
-        if (keep is null || remove is null) return new("Enregistrement introuvable.", 0, 0);
-        if (keep.PerimeterId != remove.PerimeterId) return new("Les deux enregistrements ne sont pas dans le même périmètre.", 0, 0);
+        if (keep is null || remove is null) return new("Record not found.", 0, 0);
+        if (keep.PerimeterId != remove.PerimeterId) return new("The two records are not in the same perimeter.", 0, 0);
         var own = await practice.Cascade(db, removeId);
         if (own.Count > 0)
-            return new($"{remove.Reference} porte {string.Join(", ", own.Select(i => $"{i.Count} {i.Label}"))} : à traiter à la main avant la fusion.", 0, 0);
+            return new($"{remove.Reference} carries {string.Join(", ", own.Select(i => $"{i.Count} {i.Label}"))}: to handle by hand before the merge.", 0, 0);
 
         await using var tx = await db.Database.BeginTransactionAsync();
         var keepLinks = await db.ItemLinks.Where(l => (l.FromType == type && l.FromId == keepId) || (l.ToType == type && l.ToId == keepId))
@@ -143,8 +143,8 @@ public class Duplicates(AppDbContext db)
             EntityType = type, EntityId = r.Id, Reference = r.Reference, Action = "Merge", NewValue = text,
             Author = author, AuthorDisplayName = authorDisplay, At = now
         };
-        db.AuditEntries.Add(Trace(keep, $"{remove.Reference} « {remove.Title} » fusionné ici : {moved} lien(s), {comments.Count} commentaire(s) reportés."));
-        db.AuditEntries.Add(Trace(remove, $"Fusionné dans {keep.Reference} puis supprimé."));
+        db.AuditEntries.Add(Trace(keep, $"{remove.Reference} “{remove.Title}” merged here: {moved} link(s), {comments.Count} comment(s) carried over."));
+        db.AuditEntries.Add(Trace(remove, $"Merged into {keep.Reference}, then deleted."));
         db.Remove(remove);
         await db.SaveChangesAsync();
         await tx.CommitAsync();

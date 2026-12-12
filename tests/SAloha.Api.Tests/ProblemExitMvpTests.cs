@@ -49,7 +49,7 @@ public class ProblemExitMvpTests(ApiFixture api)
 
         var refused = await m.PutAsJsonAsync(url, Problem("PRB-10", "Under analysis"));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Contains("Motiver", await refused.Content.ReadAsStringAsync());
+        Assert.Contains("Give a reason", await refused.Content.ReadAsStringAsync());
 
         var reopened = await Json(await m.PutAsJsonAsync(url, Problem("PRB-10", "Under analysis", reopenReason: "Récidive constatée")));
         Assert.Equal("Récidive constatée", reopened.GetProperty("reopenReason").GetString());
@@ -81,7 +81,7 @@ public class ProblemExitMvpTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Forbidden, (await a.PostAsync(url + "/request-approval", null)).StatusCode);
         var asked = await Json(await r.PostAsync(url + "/request-approval", null));
         Assert.NotEqual(JsonValueKind.Null, asked.GetProperty("approvalRequestedAt").ValueKind);
-        Assert.Contains("Approbation demandée : PRB-25 corriger", await Events(a, p.GetProperty("reference").GetString()!));
+        Assert.Contains("Approval requested: PRB-25 corriger", await Events(a, p.GetProperty("reference").GetString()!));
 
         var done = await Json(await a.PutAsJsonAsync(url, Action("PRB-25 corriger", "Done", "prb25.r", "prb25.a")));
         Assert.Equal("Done", done.GetProperty("status").GetString());

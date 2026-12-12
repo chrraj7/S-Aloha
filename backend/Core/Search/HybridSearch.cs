@@ -167,7 +167,7 @@ public partial class HybridSearch(AppDbContext db, IEmbeddingClient embeddings, 
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            log.LogWarning(e, "Requête vectorielle impossible (pgvector 0.8.0 ou plus requis) : recherche lexicale seule.");
+            log.LogWarning(e, "Vector query impossible (pgvector 0.8.0 or later required): lexical search only.");
             SemanticAvailable = false;
             return [];
         }

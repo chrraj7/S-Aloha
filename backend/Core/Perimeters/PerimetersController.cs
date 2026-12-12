@@ -95,7 +95,7 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
         var p = await db.Perimeters.FindAsync(id);
         if (p is null) return NotFound();
         if (p.Id == Perimeter.DefaultId)
-            return BadRequest(new { message = $"Le périmètre « {Perimeter.DefaultName} » ne se supprime pas : il reçoit les enregistrements sans autre périmètre." });
+            return BadRequest(new { message = $"The “{Perimeter.DefaultName}” perimeter cannot be deleted: it receives the records with no other perimeter." });
         if (p.DeletedAt is null) { p.DeletedAt = DateTime.UtcNow; p.DeletedBy = Me; await db.SaveChangesAsync(); }
         return NoContent();
     }
@@ -118,15 +118,15 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
         var p = await db.Perimeters.FindAsync(id);
         if (p is null) return NotFound();
         if (p.Id == Perimeter.DefaultId)
-            return BadRequest(new { message = $"Le périmètre « {Perimeter.DefaultName} » ne se supprime pas." });
+            return BadRequest(new { message = $"The “{Perimeter.DefaultName}” perimeter cannot be deleted." });
         var counts = await CountsAsync(id);
         var assignments = await db.PerimeterAssignments.CountAsync(a => a.PerimeterId == id);
         var records = counts.Sum(c => c.Count);
         if (records > 0 || assignments > 0)
             return Conflict(new
             {
-                message = $"Le périmètre « {p.Name} » porte encore {records} enregistrement(s) et {assignments} affectation(s) : "
-                          + "rattachez-les ailleurs ou supprimez-le en douceur.",
+                message = $"The “{p.Name}” perimeter still holds {records} record(s) and {assignments} assignment(s): "
+                          + "move them elsewhere or soft-delete it.",
                 Counts = counts, Assignments = assignments
             });
         db.Perimeters.Remove(p);
@@ -149,17 +149,17 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
     {
         var p = await db.Perimeters.FindAsync(id);
         if (p is null) return NotFound();
-        if (p.DeletedAt is not null) return BadRequest(new { message = "Ce périmètre est supprimé : restaurez-le avant d'y affecter quelqu'un." });
+        if (p.DeletedAt is not null) return BadRequest(new { message = "This perimeter is deleted: restore it before assigning anyone to it." });
         var error = Allowed.Check("Type", dto.PrincipalType, PerimeterAssignment.PrincipalTypes)
                     ?? (dto.Role == "Admin"
-                        ? "Un administrateur a une portée globale : il ne s'affecte pas à un périmètre."
-                        : Allowed.Check("Rôle", dto.Role, PerimeterAssignment.Roles));
+                        ? "An administrator has a global scope: they are not assigned to a perimeter."
+                        : Allowed.Check("Role", dto.Role, PerimeterAssignment.Roles));
         if (error is not null) return BadRequest(new { message = error });
-        if (string.IsNullOrWhiteSpace(dto.PrincipalId)) return BadRequest(new { message = "Choisir un utilisateur ou un groupe de l'annuaire." });
+        if (string.IsNullOrWhiteSpace(dto.PrincipalId)) return BadRequest(new { message = "Choose a user or a group from the directory." });
         var key = dto.PrincipalId.Trim().ToLower();
         if (await db.PerimeterAssignments.AnyAsync(a => a.PerimeterId == id && a.PrincipalType == dto.PrincipalType
                                                         && a.PrincipalId.ToLower() == key && a.Role == dto.Role))
-            return Conflict(new { message = "Cette affectation existe déjà." });
+            return Conflict(new { message = "This assignment already exists." });
         var a = new PerimeterAssignment
         {
             PerimeterId = id, PrincipalType = dto.PrincipalType, PrincipalId = dto.PrincipalId.Trim(),
@@ -188,7 +188,7 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
     private async Task<IActionResult?> FillAsync(Perimeter p, PerimeterDto dto)
     {
         var name = dto.Name?.Trim() ?? "";
-        if (name == "") return BadRequest(new { message = "Le nom du périmètre est obligatoire." });
+        if (name == "") return BadRequest(new { message = "The perimeter's name is required." });
         var key = name.ToLower();
         var twin = await db.Perimeters.AsNoTracking().Where(x => x.Id != p.Id && x.Name.ToLower() == key)
             .Select(x => new { x.Name, x.DeletedAt }).FirstOrDefaultAsync();
@@ -196,8 +196,8 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
             return Conflict(new
             {
                 message = twin.DeletedAt is null
-                ? $"Un périmètre « {twin.Name} » existe déjà."
-                : $"Un périmètre supprimé porte déjà ce nom (« {twin.Name} ») : restaurez-le plutôt."
+                ? $"A perimeter “{twin.Name}” already exists."
+                : $"A deleted perimeter already has this name (“{twin.Name}”): restore it instead."
             });
         p.Name = name;
         p.Description = dto.Description?.Trim() ?? "";
@@ -209,17 +209,17 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
     private async Task<List<PracticeCount>> CountsAsync(int id) =>
     [
         new("Incidents", await db.Incidents.CountAsync(x => x.PerimeterId == id)),
-        new("Demandes", await db.ServiceRequests.CountAsync(x => x.PerimeterId == id)),
-        new("Problèmes", await db.Problems.CountAsync(x => x.PerimeterId == id)),
-        new("Changements", await db.Changes.CountAsync(x => x.PerimeterId == id)),
+        new("Requests", await db.ServiceRequests.CountAsync(x => x.PerimeterId == id)),
+        new("Problems", await db.Problems.CountAsync(x => x.PerimeterId == id)),
+        new("Changes", await db.Changes.CountAsync(x => x.PerimeterId == id)),
         new("Configuration", await db.ConfigurationItems.CountAsync(x => x.PerimeterId == id)),
         new("Services", await db.Services.CountAsync(x => x.PerimeterId == id)),
         new("Accords (SLA)", await db.Agreements.CountAsync(x => x.PerimeterId == id)),
-        new("Connaissances", await db.KnowledgeArticles.CountAsync(x => x.PerimeterId == id)),
-        new("Améliorations", await db.Improvements.CountAsync(x => x.PerimeterId == id)),
-        new("Évaluations NIS 2", await db.Assessments.CountAsync(x => x.PerimeterId == id)),
-        new("Projets", await db.Projects.CountAsync(x => x.PerimeterId == id)),
-        new("Déclarations réglementaires", await db.RegulatoryNotifications.CountAsync(x => x.PerimeterId == id)),
+        new("Knowledge", await db.KnowledgeArticles.CountAsync(x => x.PerimeterId == id)),
+        new("Improvements", await db.Improvements.CountAsync(x => x.PerimeterId == id)),
+        new("NIS 2 assessments", await db.Assessments.CountAsync(x => x.PerimeterId == id)),
+        new("Projects", await db.Projects.CountAsync(x => x.PerimeterId == id)),
+        new("Regulatory notifications", await db.RegulatoryNotifications.CountAsync(x => x.PerimeterId == id)),
     ];
 
     public record PracticeCount(string Practice, int Count);

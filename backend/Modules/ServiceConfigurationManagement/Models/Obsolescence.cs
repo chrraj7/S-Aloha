@@ -21,7 +21,7 @@ public static class Obsolescence
     public static Support Of(ConfigurationItem ci, IReadOnlyCollection<EndOfLifeRule> rules, DateTime today)
     {
         DateTime? date = ci.EndOfSupport?.Date;
-        string? source = date is null ? null : "Fiche du CI";
+        string? source = date is null ? null : "CI record";
         var text = $"{ci.OperatingSystem} {ci.Vendor} {ci.Model}";
         var rule = rules.Where(r => text.Contains(r.Product, StringComparison.OrdinalIgnoreCase))
             .OrderBy(r => r.EndOfSupport).FirstOrDefault();

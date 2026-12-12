@@ -27,7 +27,7 @@ public class ContainerProbe(HttpClient http, IConfiguration config)
     {
         var url = UrlOf(container);
         var state = string.IsNullOrEmpty(url)
-            ? new ContainerState(container, false, false, false, null, [], "Adresse non configurée.", DateTime.UtcNow)
+            ? new ContainerState(container, false, false, false, null, [], "Address not configured.", DateTime.UtcNow)
             : await CallAsync(container, url, ct);
         last[container] = state;
         return state;
@@ -37,7 +37,7 @@ public class ContainerProbe(HttpClient http, IConfiguration config)
     {
         ContainerState Fail(bool reachable, string message) => new(container, true, reachable, false, null, [], message, DateTime.UtcNow);
         if (!Uri.TryCreate(url + "/health", UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
-            return Fail(false, "Adresse invalide : une URL http(s).");
+            return Fail(false, "Invalid address: an http(s) URL.");
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
         var token = config["Features:Token"];
         if (container == FeatureCatalog.FeaturesContainer && !string.IsNullOrEmpty(token))
@@ -48,8 +48,8 @@ public class ContainerProbe(HttpClient http, IConfiguration config)
         {
             using var response = await http.SendAsync(request, timeout.Token);
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-                return Fail(true, "Jeton refusé par le conteneur.");
-            if (!response.IsSuccessStatusCode) return Fail(true, $"Réponse {(int)response.StatusCode} au contrôle de santé.");
+                return Fail(true, "Token refused by the container.");
+            if (!response.IsSuccessStatusCode) return Fail(true, $"Response {(int)response.StatusCode} to the health check.");
             using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(timeout.Token), cancellationToken: timeout.Token);
             var root = json.RootElement;
             var version = root.TryGetProperty("version", out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
@@ -63,15 +63,15 @@ public class ContainerProbe(HttpClient http, IConfiguration config)
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            return Fail(false, $"Injoignable : pas de réponse en {Timeout.TotalSeconds:0} s.");
+            return Fail(false, $"Unreachable: no response within {Timeout.TotalSeconds:0} s.");
         }
         catch (HttpRequestException ex)
         {
-            return Fail(false, $"Injoignable : {ex.Message.Split('\n')[0]}");
+            return Fail(false, $"Unreachable: {ex.Message.Split('\n')[0]}");
         }
         catch (JsonException)
         {
-            return Fail(true, "Réponse illisible au contrôle de santé.");
+            return Fail(true, "Unreadable response to the health check.");
         }
     }
 }

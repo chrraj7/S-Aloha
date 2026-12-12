@@ -5,7 +5,7 @@ import ReferentialSettings from './ReferentialSettings'
 import Synthesis from '../components/Synthesis'
 
 const referential = (over = {}) => ({
-  version: 'ReCyF 2.6', source: 'Importée', importedBy: 'Hery', importedAt: '2026-12-05T10:00:00Z',
+  version: 'ReCyF 2.6', source: 'Imported', importedBy: 'Hery', importedAt: '2026-12-05T10:00:00Z',
   embeddedVersion: 'ReCyF v2.5 du 17/03/2026 (version de travail)', newerEmbedded: false,
   requirements: 2, withText: 1, withLevel: 1, lastImport: null,
   objectives: [{ id: 1, title: 'Recensement', pillar: 'Governance', requirements: [

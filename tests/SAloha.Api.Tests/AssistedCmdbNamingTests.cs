@@ -89,9 +89,9 @@ public class AssistedCmdbNamingTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, (await agent.PutAsJsonAsync($"{Path}/Server", new { description = "x" })).StatusCode);
 
         // Bornes : type inconnu, description trop longue, trop d'exemples.
-        Assert.Contains("Type de CI inconnu", await Refused(await manager.PutAsJsonAsync($"{Path}/Imprimante", new { description = "IMP-<NN>" })));
-        Assert.Contains("500 caractères", await Refused(await manager.PutAsJsonAsync($"{Path}/Server", new { description = new string('x', 501) })));
-        Assert.Contains("5 exemples", await Refused(await manager.PutAsJsonAsync($"{Path}/Server",
+        Assert.Contains("Unknown CI type", await Refused(await manager.PutAsJsonAsync($"{Path}/Imprimante", new { description = "IMP-<NN>" })));
+        Assert.Contains("500 characters", await Refused(await manager.PutAsJsonAsync($"{Path}/Server", new { description = new string('x', 501) })));
+        Assert.Contains("5 examples", await Refused(await manager.PutAsJsonAsync($"{Path}/Server",
             new { description = "SRV", examples = Enumerable.Range(1, 6).Select(i => $"SRV-{i}").ToArray() })));
 
         // Le conteneur lit les conventions sur le port interne (format attendu par la tâche Renommer).

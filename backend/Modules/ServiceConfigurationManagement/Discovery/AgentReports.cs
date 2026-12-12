@@ -51,9 +51,9 @@ public static class AgentReports
         if (a.RevokedAt is not null) return null;
         var silent = now - (a.LastReportAt ?? a.EnrolledAt);
         if (silent > SilentAfter)
-            return a.LastReportAt is null ? $"Aucun rapport depuis l'enrôlement, il y a {(int)silent.TotalDays} jours"
-                : $"Silencieux depuis {(int)silent.TotalDays} jours";
-        return Outdated(a.AgentVersion, ApiVersion) ? $"Version {a.AgentVersion}, antérieure à celle de l'API ({ApiVersion})" : null;
+            return a.LastReportAt is null ? $"No report since enrolment, {(int)silent.TotalDays} days ago"
+                : $"Silent for {(int)silent.TotalDays} days";
+        return Outdated(a.AgentVersion, ApiVersion) ? $"Version {a.AgentVersion}, older than the API's ({ApiVersion})" : null;
     }
 
     /// <summary>

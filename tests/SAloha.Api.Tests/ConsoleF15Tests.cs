@@ -87,7 +87,7 @@ public class ConsoleF15Tests(ApiFixture api) : IAsyncLifetime
         for (var i = 1; i <= 7; i++)
             await Json(await api.Client().PostAsJsonAsync("/api/problems", new
             {
-                title = $"Problème {i} {tag}", description = "d", impact = "Medium", urgency = "Medium", category = "Network", affectedService = "Messagerie",
+                title = $"Problème {i} {tag}", description = "d", impact = "Medium", urgency = "Medium", category = "Network", affectedService = "Mail",
                 perimeterId = perimeter,
             }));
 
@@ -178,7 +178,7 @@ public class ConsoleF15Tests(ApiFixture api) : IAsyncLifetime
         // Une ligne par panne : elle mène au parent proposé, le plus ancien incident du groupe.
         var outage = Assert.Single(management.GetProperty("probableOutages").EnumerateArray());
         Assert.Equal(first, outage.GetProperty("id").GetInt32());
-        Assert.Equal("3 incidents ouverts sur un même service", outage.GetProperty("title").GetString());
+        Assert.Equal("3 open incidents on the same service", outage.GetProperty("title").GetString());
 
         var assisted = management.GetProperty("assistedCmdb");
         Assert.Equal(3, assisted.GetProperty("total").GetInt32());

@@ -42,12 +42,12 @@ public class ReportsController(AppDbContext db, PerimeterAccess access, SAloha.A
         var processes = new[]
         {
             await Breakdown(scope.In(db.Incidents.AsNoTracking()), "Incidents"),
-            await Breakdown(scope.In(db.ServiceRequests.AsNoTracking()), "Demandes"),
-            await Breakdown(scope.In(db.Changes.AsNoTracking()), "Changements"),
+            await Breakdown(scope.In(db.ServiceRequests.AsNoTracking()), "Requests"),
+            await Breakdown(scope.In(db.Changes.AsNoTracking()), "Changes"),
             await Breakdown(scope.In(db.ConfigurationItems.AsNoTracking()), "Configuration"),
-            await Breakdown(scope.In(db.Agreements.AsNoTracking()), "Niveaux de service (SLA)"),
-            await Breakdown(scope.In(db.KnowledgeArticles.AsNoTracking()), "Connaissances"),
-            await Breakdown(scope.In(db.Improvements.AsNoTracking()), "Amélioration continue"),
+            await Breakdown(scope.In(db.Agreements.AsNoTracking()), "Service levels (SLA)"),
+            await Breakdown(scope.In(db.KnowledgeArticles.AsNoTracking()), "Knowledge"),
+            await Breakdown(scope.In(db.Improvements.AsNoTracking()), "Continual improvement"),
         };
 
         return Ok(new

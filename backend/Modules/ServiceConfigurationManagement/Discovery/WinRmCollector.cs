@@ -78,9 +78,9 @@ public class WsManClient(HypervisorApi http)
         var text = await http.PostRawAsync("wsman", envelope, "application/soap+xml;charset=UTF-8", ct);
         XDocument reply;
         try { reply = XDocument.Parse(text); }
-        catch (System.Xml.XmlException ex) { throw new InvalidOperationException($"{http.BaseUri.Host} : réponse WS-Management illisible.", ex); }
+        catch (System.Xml.XmlException ex) { throw new InvalidOperationException($"{http.BaseUri.Host}: unreadable WS-Management response.", ex); }
         if (reply.Descendants().FirstOrDefault(e => e.Name.LocalName == "Fault") is not { } fault) return reply;
-        var reason = fault.Descendants().FirstOrDefault(e => e.Name.LocalName == "Text")?.Value ?? "faute SOAP";
+        var reason = fault.Descendants().FirstOrDefault(e => e.Name.LocalName == "Text")?.Value ?? "SOAP fault";
         var detail = string.Join(" ", fault.Descendants().Where(e => e.Name.LocalName is "Value" or "Message").Select(e => e.Value));
         // Classe ou espace de noms WMI absents : pas une erreur de l'inventaire.
         if (detail.Contains("InvalidSelectors") || detail.Contains("DestinationUnreachable") || reason.Contains("not found", StringComparison.OrdinalIgnoreCase)
@@ -113,7 +113,7 @@ public class WinRmCollector(AppDbContext db, ILogger<WinRmCollector> logger) : I
     public async Task<List<Observation>> CollectAsync(CollectContext context, CancellationToken ct)
     {
         var hosts = IpRange.Parse(context.Job.TargetRange, out var error) ?? throw new InvalidOperationException(error);
-        var credential = context.Credential ?? throw new InvalidOperationException("Compte Windows absent : choisir un compte de domaine du coffre.");
+        var credential = context.Credential ?? throw new InvalidOperationException("Windows account missing: choose a domain account from the vault.");
         var port = IpRange.Ports(context.Job.PortList, out _) is [var single] ? single : DefaultPort;
         var perimeter = context.Job.PerimeterId;
         var known = new ConcurrentDictionary<string, SshHostKey>((await db.SshHostKeys
@@ -141,7 +141,7 @@ public class WinRmCollector(AppDbContext db, ILogger<WinRmCollector> logger) : I
                                                or TaskCanceledException && !ct.IsCancellationRequested)
                 {
                     if (ex is UnauthorizedAccessException) Interlocked.Increment(ref refused);
-                    logger.LogDebug("WinRM sans inventaire pour {Host} : {Error}", ip, ex.Message);
+                    logger.LogDebug("WinRM without inventory for {Host}: {Error}", ip, ex.Message);
                 }
             }
             finally { throttle.Release(); }
@@ -149,7 +149,7 @@ public class WinRmCollector(AppDbContext db, ILogger<WinRmCollector> logger) : I
         foreach (var key in known.Values.Where(k => k.Id == 0)) db.SshHostKeys.Add(key);
         await db.SaveChangesAsync(ct);
         if (results.Count == 0 && refused > 0)
-            throw new InvalidOperationException($"Accès refusé par {refused} hôte(s) WinRM : vérifier le compte du coffre et son appartenance au groupe « Remote Management Users ».");
+            throw new InvalidOperationException($"Access refused by {refused} WinRM host(s): check the account in the vault and its membership of the “Remote Management Users” group.");
         return results;
     }
 

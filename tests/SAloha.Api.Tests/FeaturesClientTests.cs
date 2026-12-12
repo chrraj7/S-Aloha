@@ -44,7 +44,7 @@ public sealed class FakeSuggestContainer : IAsyncLifetime
                 case Mode.Garbage:
                     return Results.Text("<html>pas du JSON</html>", "application/json");
                 default:
-                    return Results.Json(new { category = "Messagerie", votes = 7 });
+                    return Results.Json(new { category = "Mail", votes = 7 });
             }
         });
         await _app.StartAsync();
@@ -133,7 +133,7 @@ public class FeaturesClientTests(ApiFixture api, FakeSuggestContainer container)
         await EnableTriageAsync();
         using var factory = Factory(container.Url);
         var suggestion = await Suggest(factory);
-        Assert.Equal(new Suggestion("Messagerie", 7), suggestion);
+        Assert.Equal(new Suggestion("Mail", 7), suggestion);
         Assert.Equal($"Bearer {FakeFeaturesContainer.Token}", container.LastAuthorization);
         Assert.Contains("\"title\":\"Outlook muet depuis ce matin\"", container.LastBody);
         Assert.Empty(Warnings());
@@ -150,7 +150,7 @@ public class FeaturesClientTests(ApiFixture api, FakeSuggestContainer container)
         Assert.Null(await Suggest(factory));
         watch.Stop();
         Assert.InRange(watch.Elapsed, TimeSpan.FromSeconds(1.9), TimeSpan.FromSeconds(3.5));
-        Assert.Contains("délai de 2 s dépassé", Assert.Single(Warnings()));
+        Assert.Contains("time limit of 2 s exceeded", Assert.Single(Warnings()));
     }
 
     [Fact]
@@ -177,9 +177,9 @@ public class FeaturesClientTests(ApiFixture api, FakeSuggestContainer container)
 
         var warnings = Warnings();
         Assert.Equal(4, warnings.Count);
-        Assert.Contains(warnings, w => w.Contains("réponse 500"));
-        Assert.Contains(warnings, w => w.Contains("réponse illisible"));
-        Assert.Contains(warnings, w => w.Contains("injoignable"));
+        Assert.Contains(warnings, w => w.Contains("response 500"));
+        Assert.Contains(warnings, w => w.Contains("unreadable response"));
+        Assert.Contains(warnings, w => w.Contains("unreachable"));
         Assert.Contains(warnings, w => w.Contains("Features:Url"));
     }
 

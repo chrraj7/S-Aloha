@@ -43,11 +43,11 @@ public class SecurityStartupTests(ApiFixture api)
     {
         var sample = Config(SampleSecrets.SampleJwtKey, "MotDePasseServiceAccount", "Host=db;Password=ChangeMe_Str0ng!");
         Assert.Equal(3, SampleSecrets.Problems(sample).Count);
-        Assert.Contains("moins de 64", Assert.Single(SampleSecrets.Problems(Config("courte", "vrai-secret", "Host=db;Password=autre"))));
+        Assert.Contains("shorter than 64", Assert.Single(SampleSecrets.Problems(Config("courte", "vrai-secret", "Host=db;Password=autre"))));
         Assert.Empty(SampleSecrets.Problems(Config(new string('x', 64), "vrai-secret", "Host=db;Password=autre")));
 
         var refused = Assert.Throws<InvalidOperationException>(() => SampleSecrets.Check(sample, Env("Production"), NullLogger.Instance));
-        Assert.Contains("Démarrage refusé", refused.Message);
+        Assert.Contains("Startup refused", refused.Message);
         Assert.DoesNotContain("ChangeMe_Str0ng!", refused.Message);   // le message nomme le réglage, pas sa valeur
         SampleSecrets.Check(sample, Env("Development"), NullLogger.Instance);   // poste de développement : accepté
         SampleSecrets.Check(Config(SampleSecrets.SampleJwtKey, "MotDePasseServiceAccount", "x", allow: true), Env("Production"), NullLogger.Instance);   // démonstration

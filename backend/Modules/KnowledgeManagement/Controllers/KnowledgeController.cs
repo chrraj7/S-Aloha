@@ -23,7 +23,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
 
     protected override string? Apply(KnowledgeArticle e, KnowledgeArticleDto dto, bool creating)
     {
-        var error = Allowed.Check("Type d'article", dto.ArticleType, KnowledgeArticle.Types);
+        var error = Allowed.Check("Article type", dto.ArticleType, KnowledgeArticle.Types);
         if (error is not null) return error;
         e.ArticleType = dto.ArticleType!;
         e.Content = dto.Content ?? "";
@@ -37,7 +37,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         to is "Published" or "Archived" || from == "Archived";
 
     protected override string? CheckStatus(KnowledgeArticle e, string status) =>
-        status == "Published" && string.IsNullOrWhiteSpace(e.Content) ? "Un article publié doit avoir un contenu." : null;
+        status == "Published" && string.IsNullOrWhiteSpace(e.Content) ? "A published article must have content." : null;
 
     private static readonly string[] ContentFields = ["title", "description", "content", "articleType"];
 
@@ -61,7 +61,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         if (error is not null || status != "Published" || e.Status == "Published") return error;
         _authors = await WritersAsync(e);
         if (!User.IsInRole("Admin") && _authors.All(w => w == Me.ToLowerInvariant()))
-            return "Quatre yeux : vous êtes le seul rédacteur de cet article ; un autre gestionnaire le publie (ou un Admin).";
+            return "Four eyes: you are the only author of this article; another manager publishes it (or an Admin).";
         return null;
     }
 
@@ -114,7 +114,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
     // KB-20 : publication → rédacteur (la soumission est notifiée par Submit).
     protected override void OnNotify(KnowledgeArticle e, string? from, Notifier n)
     {
-        if (from is not null && e.Status == "Published") n.ToCreator(e, LinkType, "Article publié");
+        if (from is not null && e.Status == "Published") n.ToCreator(e, LinkType, "Article published");
     }
 
     protected override void OnStatusChanged(KnowledgeArticle e, string from)
@@ -147,7 +147,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
             && x.TargetType == "incident" && x.Field == "article" && x.Status == Proposal.Open);
         var incident = p is null ? null : await Db.Incidents.AsNoTracking().FirstOrDefaultAsync(i => i.Id == p.TargetId);
         if (p is null || incident is null || !ProposalDecisions.SeenBy(p, Me) || !(await ScopeAsync()).Sees(incident.PerimeterId))
-            return NotFound(new { message = "Proposition introuvable ou déjà décidée." });
+            return NotFound(new { message = "Proposal not found or already decided." });
         var accepted = input.Normalized();
         if (accepted.Error() is { } error) return BadRequest(new { message = error });
 
@@ -184,12 +184,12 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         // Agir sur l'article suppose d'être dans son périmètre (PER-05, PER-06).
         if (!(await ScopeAsync()).Sees(e.PerimeterId)) return Forbid();
         ActOn(e.PerimeterId);
-        if (e.Status != "Draft") return BadRequest(new { message = "Seul un brouillon se soumet à publication." });
-        if (string.IsNullOrWhiteSpace(e.Content)) return BadRequest(new { message = "Rédiger le contenu avant de soumettre l'article." });
+        if (e.Status != "Draft") return BadRequest(new { message = "Only a draft is submitted for publication." });
+        if (string.IsNullOrWhiteSpace(e.Content)) return BadRequest(new { message = "Write the content before submitting the article." });
         e.SubmittedAt = DateTime.UtcNow; e.SubmittedBy = MyDisplay;
         await Db.SaveChangesAsync();
         // KB-20 : brouillon soumis → gestionnaires.
-        Notify.ToManagers(e, LinkType, "Article soumis à publication");
+        Notify.ToManagers(e, LinkType, "Article submitted for publication");
         await Notify.SaveAsync();
         return Ok(View(e));
     }
@@ -203,10 +203,10 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         // Agir sur l'article suppose d'être dans son périmètre (PER-05, PER-06).
         if (!(await ScopeAsync()).Sees(e.PerimeterId)) return Forbid();
         ActOn(e.PerimeterId);
-        if (e.Status != "Published") return BadRequest(new { message = "Seul un article publié se revoit." });
+        if (e.Status != "Published") return BadRequest(new { message = "Only a published article is reviewed." });
         if (!OwnsOrManages(e)) return Forbid();
         var next = Dates.Utc(dto.NextReviewDate) ?? Clock.Today.AddMonths(12);
-        if (next <= Clock.Today) return BadRequest(new { message = "La prochaine revue doit être dans le futur." });
+        if (next <= Clock.Today) return BadRequest(new { message = "The next review must be in the future." });
         e.ReviewDate = next;
         e.LastReviewedAt = DateTime.UtcNow; e.LastReviewedBy = MyDisplay;
         e.ArchiveRequestedAt = null; e.ArchiveRequestedBy = null; e.ArchiveRequestReason = null;
@@ -223,9 +223,9 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         // Agir sur l'article suppose d'être dans son périmètre (PER-05, PER-06).
         if (!(await ScopeAsync()).Sees(e.PerimeterId)) return Forbid();
         ActOn(e.PerimeterId);
-        if (e.Status != "Published") return BadRequest(new { message = "Seul un article publié se propose à l'archivage." });
+        if (e.Status != "Published") return BadRequest(new { message = "Only a published article is proposed for archiving." });
         if (!OwnsOrManages(e)) return Forbid();
-        if (string.IsNullOrWhiteSpace(dto.Reason)) return BadRequest(new { message = "Motiver la demande d'archivage." });
+        if (string.IsNullOrWhiteSpace(dto.Reason)) return BadRequest(new { message = "Give a reason for the archiving request." });
         e.ArchiveRequestedAt = DateTime.UtcNow; e.ArchiveRequestedBy = MyDisplay;
         e.ArchiveRequestReason = dto.Reason.Trim();
         var error = Lengths.Check(e);
@@ -252,7 +252,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
     {
         var e = await Db.KnowledgeArticles.FindAsync(id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
-        if (e.Status != "Published") return BadRequest(new { message = "Seul un article publié reçoit des retours." });
+        if (e.Status != "Published") return BadRequest(new { message = "Only a published article receives feedback." });
         var me = Me.ToLowerInvariant();
         var wasFlagged = e.FlaggedUnhelpful;
         var vote = await Db.KnowledgeFeedbacks.FirstOrDefaultAsync(f => f.ArticleId == id && f.Username == me);
@@ -263,7 +263,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         await Db.SaveChangesAsync();
         if (e.FlaggedUnhelpful && !wasFlagged)
         {
-            Notify.ToOwner(e, LinkType, "Article jugé peu utile par ses lecteurs");
+            Notify.ToOwner(e, LinkType, "Article rated not very useful by its readers");
             await Notify.SaveAsync();
         }
         return Ok(new { View = View(e), MyVote = dto.Helpful });

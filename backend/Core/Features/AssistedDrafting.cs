@@ -23,7 +23,7 @@ public static class AssistedDraftingTasks
 {
     public const string Article = "article", Review = "review";
 
-    public static readonly Dictionary<string, string> Labels = new() { [Article] = "Article", [Review] = "Revue d'incident majeur" };
+    public static readonly Dictionary<string, string> Labels = new() { [Article] = "Article", [Review] = "Major incident review" };
 
     /// <summary>Article : un incident, champ <c>article</c> ; revue : un problème, sa description.</summary>
     public static readonly Dictionary<string, (string TargetType, string Field)> Targets = new()
@@ -104,16 +104,16 @@ public record AssistedDraftingSettings : IFeatureSettings
 
     public string? Error()
     {
-        static string? Range(string label, int v, int min, int max) => v < min || v > max ? $"{label} : de {min} à {max}." : null;
-        if (Tasks is null) return "Tâches proposées : une liste est attendue.";
+        static string? Range(string label, int v, int min, int max) => v < min || v > max ? $"{label}: from {min} to {max}." : null;
+        if (Tasks is null) return "Proposed tasks: a list is expected.";
         if (Tasks.FirstOrDefault(t => !AssistedDraftingTasks.Labels.ContainsKey(t ?? "")) is { } unknown)
-            return $"Tâche inconnue : « {unknown} ». Valeurs : {string.Join(", ", AssistedDraftingTasks.Labels.Keys)}.";
-        return Range("Commentaires au plus", Comments, MinComments, MaxComments)
-            ?? Range("Caractères par commentaire", CommentChars, MinCommentChars, Comment.MaxBody)
-            ?? Range("Caractères des commentaires en tout", CommentsChars, MinCommentsChars, MaxCommentsChars)
-            ?? (CommentsChars < CommentChars ? "Caractères des commentaires en tout : pas moins que par commentaire." : null)
-            ?? Range("Demandes par utilisateur et par heure", RequestsPerHour, MinPerHour, MaxPerHour)
-            ?? Range("Délai d'une demande (min)", TimeoutMinutes, MinTimeout, MaxTimeout);
+            return $"Unknown task: “{unknown}”. Values: {string.Join(", ", AssistedDraftingTasks.Labels.Keys)}.";
+        return Range("Comments at most", Comments, MinComments, MaxComments)
+            ?? Range("Characters per comment", CommentChars, MinCommentChars, Comment.MaxBody)
+            ?? Range("Characters of comments in all", CommentsChars, MinCommentsChars, MaxCommentsChars)
+            ?? (CommentsChars < CommentChars ? "Characters of comments in all: no fewer than per comment." : null)
+            ?? Range("Requests per user per hour", RequestsPerHour, MinPerHour, MaxPerHour)
+            ?? Range("Request time limit (min)", TimeoutMinutes, MinTimeout, MaxTimeout);
     }
 
     /// <summary>Les tâches sans doublon, dans l'ordre de RED-01.</summary>
@@ -123,12 +123,12 @@ public record AssistedDraftingSettings : IFeatureSettings
     {
         static string N(int v) => v.ToString(CultureInfo.InvariantCulture);
         var tasks = Normalized().Tasks;
-        yield return ("Tâches proposées", tasks.Length == 0 ? "aucune" : string.Join(", ", tasks.Select(t => AssistedDraftingTasks.Labels[t])));
-        yield return ("Commentaires au plus", N(Comments));
-        yield return ("Caractères par commentaire", N(CommentChars));
-        yield return ("Caractères des commentaires en tout", N(CommentsChars));
-        yield return ("Demandes par utilisateur et par heure", N(RequestsPerHour));
-        yield return ("Délai d'une demande (min)", N(TimeoutMinutes));
+        yield return ("Proposed tasks", tasks.Length == 0 ? "none" : string.Join(", ", tasks.Select(t => AssistedDraftingTasks.Labels[t])));
+        yield return ("Comments at most", N(Comments));
+        yield return ("Characters per comment", N(CommentChars));
+        yield return ("Characters of comments in all", N(CommentsChars));
+        yield return ("Requests per user per hour", N(RequestsPerHour));
+        yield return ("Request time limit (min)", N(TimeoutMinutes));
     }
 
     public static AssistedDraftingSettings Of(OptionalFeature? row) => FeatureSettings.Read(row, () => new AssistedDraftingSettings());
@@ -162,14 +162,14 @@ public record ArticleDraft(string? Type, string? Title, string? Summary, string?
     public string? Error()
     {
         if (!KnowledgeArticle.Types.Contains(Type))
-            return $"Type d'article inconnu : « {Type} ». Valeurs : {string.Join(", ", KnowledgeArticle.Types)}.";
-        if (string.IsNullOrWhiteSpace(Title)) return "Titre de l'article vide.";
-        if (Title.Length > MaxTitle) return $"Titre de l'article : {MaxTitle} caractères au plus.";
-        if ((Summary?.Length ?? 0) > MaxSummary) return $"Résumé de l'article : {MaxSummary} caractères au plus.";
-        if (string.IsNullOrWhiteSpace(Content)) return "Contenu de l'article vide.";
-        if (Content.Length > MaxContent) return $"Contenu de l'article : {MaxContent} caractères au plus.";
-        if ((Keywords?.Length ?? 0) > MaxKeywords) return $"Mots-clés : {MaxKeywords} au plus.";
-        if (KeywordsText.Length > MaxKeywordsText) return $"Mots-clés : {MaxKeywordsText} caractères au plus en tout.";
+            return $"Unknown article type: “{Type}”. Values: {string.Join(", ", KnowledgeArticle.Types)}.";
+        if (string.IsNullOrWhiteSpace(Title)) return "Empty article title.";
+        if (Title.Length > MaxTitle) return $"Article title: {MaxTitle} characters at most.";
+        if ((Summary?.Length ?? 0) > MaxSummary) return $"Article summary: {MaxSummary} characters at most.";
+        if (string.IsNullOrWhiteSpace(Content)) return "Empty article content.";
+        if (Content.Length > MaxContent) return $"Article content: {MaxContent} characters at most.";
+        if ((Keywords?.Length ?? 0) > MaxKeywords) return $"Keywords: {MaxKeywords} at most.";
+        if (KeywordsText.Length > MaxKeywordsText) return $"Keywords: {MaxKeywordsText} characters at most in all.";
         return null;
     }
 
@@ -177,14 +177,14 @@ public record ArticleDraft(string? Type, string? Title, string? Summary, string?
 
     /// <summary>OPT-14 : contrôle de la valeur déposée par le conteneur.</summary>
     public static Task<string?> ValidateAsync(AppDbContext _, object __, string value) =>
-        Task.FromResult(Parse(value)?.Normalized().Error() ?? (Parse(value) is null ? "Brouillon d'article illisible : JSON attendu." : null));
+        Task.FromResult(Parse(value)?.Normalized().Error() ?? (Parse(value) is null ? "Unreadable article draft: JSON expected." : null));
 }
 
 /// <summary>RED-01, RED-09 : la revue d'un incident majeur remplit la description du problème, ou s'y ajoute.</summary>
 public static class ReviewDraft
 {
     public const int MaxLength = 8000;
-    public const string Heading = "## Revue de l'incident majeur";
+    public const string Heading = "## Major incident review";
 
     /// <summary>La description qu'« Remplir la description » propose : la revue seule, ou la description puis la revue sous son intertitre.</summary>
     public static string Combine(string? current, string review) =>
@@ -200,7 +200,7 @@ public static class AssistedDrafting
         var limit = now.AddMinutes(-settings.TimeoutMinutes);
         await db.AssistedDraftingRequests.Where(r => AssistedDraftingRequest.ActiveStatuses.Contains(r.Status) && r.UpdatedAt < limit)
             .ExecuteUpdateAsync(u => u.SetProperty(r => r.Status, AssistedDraftingRequest.Failed)
-                .SetProperty(r => r.Reason, $"Aucun compte rendu du conteneur depuis {settings.TimeoutMinutes} minutes.")
+                .SetProperty(r => r.Reason, $"No report from the container for {settings.TimeoutMinutes} minutes.")
                 .SetProperty(r => r.FinishedAt, now).SetProperty(r => r.UpdatedAt, now), ct);
     }
 
@@ -262,12 +262,12 @@ public class AssistedDraftingController(AppDbContext db, PerimeterAccess access)
     {
         var task = input.Task?.Trim() ?? "";
         if (!AssistedDraftingTasks.Targets.TryGetValue(task, out var target))
-            return BadRequest(new { message = $"Tâche inconnue : « {task} ». Valeurs : {string.Join(", ", AssistedDraftingTasks.Labels.Keys)}." });
+            return BadRequest(new { message = $"Unknown task: “{task}”. Values: {string.Join(", ", AssistedDraftingTasks.Labels.Keys)}." });
         var settings = await AssistedDraftingSettings.ReadAsync(db);
         if (!settings.Tasks.Contains(task))
-            return BadRequest(new { message = $"Tâche non proposée par l'administrateur : « {AssistedDraftingTasks.Labels[task]} »." });
+            return BadRequest(new { message = $"Task not proposed by the administrator: “{AssistedDraftingTasks.Labels[task]}”." });
         if ((input.TargetType ?? target.TargetType) != target.TargetType)
-            return BadRequest(new { message = $"La tâche « {AssistedDraftingTasks.Labels[task]} » vise un enregistrement de type « {target.TargetType} »." });
+            return BadRequest(new { message = $"The task “{AssistedDraftingTasks.Labels[task]}” targets a record of type “{target.TargetType}”." });
 
         // RED-03 : article, quiconque voit l'incident ; revue, qui peut modifier le problème (gestionnaire, PER-06).
         var scope = await access.GetAsync();
@@ -278,9 +278,9 @@ public class AssistedDraftingController(AppDbContext db, PerimeterAccess access)
             if (incident is null || !scope.Sees(incident.PerimeterId)) return NotFound();
             // RED-01 : un incident Résolu ou Clos dont la résolution est renseignée.
             if (!Incident.Done.Contains(incident.Status))
-                return BadRequest(new { message = "Un brouillon d'article se prépare depuis un incident résolu ou clos." });
+                return BadRequest(new { message = "An article draft is prepared from a resolved or closed incident." });
             if (string.IsNullOrWhiteSpace(incident.Resolution))
-                return BadRequest(new { message = "La résolution de l'incident n'est pas renseignée." });
+                return BadRequest(new { message = "The incident's resolution is not filled in." });
             perimeter = incident.PerimeterId;
         }
         else
@@ -292,18 +292,18 @@ public class AssistedDraftingController(AppDbContext db, PerimeterAccess access)
             var linked = await AssistedDrafting.IncidentsOfProblemAsync(db, problem.Id);
             var majors = await db.Incidents.AsNoTracking().Where(i => linked.Contains(i.Id) && i.IsMajor).Select(i => i.PerimeterId).ToListAsync();
             if (!majors.Any(scope.Sees))
-                return BadRequest(new { message = "Ce problème n'est relié à aucun incident majeur." });
+                return BadRequest(new { message = "This problem is linked to no major incident." });
             perimeter = problem.PerimeterId;
         }
 
         await AssistedDrafting.ExpireStaleAsync(db, settings);
         if (await db.AssistedDraftingRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Task == task && r.TargetType == target.TargetType
                 && r.TargetId == input.TargetId && AssistedDraftingRequest.ActiveStatuses.Contains(r.Status)) is { } open)
-            return Conflict(new { message = $"Un brouillon est déjà en préparation pour cette fiche (demande n° {open.Id})." });
+            return Conflict(new { message = $"A draft is already being prepared for this record (request no. {open.Id})." });
         var hourAgo = DateTime.UtcNow.AddHours(-1);
         if (await db.AssistedDraftingRequests.CountAsync(r => r.RequestedBy == MeKey && r.RequestedAt > hourAgo) >= settings.RequestsPerHour)
             return StatusCode(StatusCodes.Status429TooManyRequests,
-                new { message = $"{settings.RequestsPerHour} demandes de brouillon par heure au plus : réessayer plus tard." });
+                new { message = $"{settings.RequestsPerHour} draft requests per hour at most: try again later." });
 
         var request = new AssistedDraftingRequest { Task = task, TargetType = target.TargetType, TargetId = input.TargetId, PerimeterId = perimeter };
         AssistedDrafting.Stamp(request, User, scope);
@@ -315,7 +315,7 @@ public class AssistedDraftingController(AppDbContext db, PerimeterAccess access)
         catch (DbUpdateException)
         {
             // Deux demandes simultanées : l'index unique des demandes ouvertes n'en garde qu'une.
-            return Conflict(new { message = "Un brouillon vient d'être demandé pour cette fiche." });
+            return Conflict(new { message = "A draft has just been requested for this record." });
         }
         return Accepted(AssistedDraftingRequestView.From(request));
     }
@@ -378,7 +378,7 @@ public partial class InternalAssistedDraftingController(AppDbContext db, Organis
         var r = await query.FirstOrDefaultAsync(x => x.Id == id);
         if (r is null) return (null, NotFound());
         return AssistedDraftingRequest.ActiveStatuses.Contains(r.Status)
-            ? (r, null) : (r, Conflict(new { message = $"Demande {r.Status.ToLowerInvariant()} : plus rien à y faire." }));
+            ? (r, null) : (r, Conflict(new { message = $"Request {r.Status.ToLowerInvariant()}: nothing more to do." }));
     }
 
     [HttpGet("{id:int}")]
@@ -409,9 +409,9 @@ public partial class InternalAssistedDraftingController(AppDbContext db, Organis
         if (r is null) return refusal!;
         var next = report.Status ?? r.Status;
         if (!AssistedDraftingRequest.Statuses.Contains(next))
-            return BadRequest(new { message = $"Statut inconnu : « {next} ». Valeurs : {string.Join(", ", AssistedDraftingRequest.Statuses)}." });
+            return BadRequest(new { message = $"Unknown status: “{next}”. Values: {string.Join(", ", AssistedDraftingRequest.Statuses)}." });
         if ((report.Reason?.Length ?? 0) > 500 || report.DiscardedSchema < 0 || report.DiscardedFacts < 0)
-            return BadRequest(new { message = "Motif de 500 caractères au plus ; comptes positifs." });
+            return BadRequest(new { message = "Reason of 500 characters at most; positive counts." });
         // Le brouillon déposé a terminé la demande : le compte rendu qui suit n'apporte plus que ses comptes.
         var finishedByDraft = r.Status == AssistedDraftingRequest.Done && next == AssistedDraftingRequest.Done;
         if (refusal is not null && !finishedByDraft) return refusal;
@@ -422,9 +422,9 @@ public partial class InternalAssistedDraftingController(AppDbContext db, Organis
                 || (next == AssistedDraftingRequest.Done && r.ProposalId is not null),
             _ => finishedByDraft,
         };
-        if (!allowed) return Conflict(new { message = $"Demande {r.Status.ToLowerInvariant()} : passage à « {next} » refusé." });
+        if (!allowed) return Conflict(new { message = $"Request {r.Status.ToLowerInvariant()}: move to “{next}” refused." });
         if (next == AssistedDraftingRequest.Failed && string.IsNullOrWhiteSpace(report.Reason))
-            return BadRequest(new { message = "Une demande en échec porte son motif (RED-04)." });
+            return BadRequest(new { message = "A failed request carries its reason (RED-04)." });
 
         var now = DateTime.UtcNow;
         if (r.Status == AssistedDraftingRequest.Requested) r.StartedAt ??= now;
@@ -518,7 +518,7 @@ public partial class InternalAssistedDraftingController(AppDbContext db, Organis
         if (refusal is not null) return refusal;
         var names = (input.Names ?? []).Select(n => n?.Trim() ?? "").Where(n => AccountName().IsMatch(n))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (names.Count > MaxAccountNames) return BadRequest(new { message = $"{MaxAccountNames} noms au plus par demande." });
+        if (names.Count > MaxAccountNames) return BadRequest(new { message = $"{MaxAccountNames} names at most per request." });
         if (names.Count == 0) return Ok(new { Accounts = Array.Empty<string>() });
         try
         {
@@ -526,8 +526,8 @@ public partial class InternalAssistedDraftingController(AppDbContext db, Organis
         }
         catch (DirectoryUnavailableException ex)
         {
-            logger.LogWarning("Demande de brouillon {Id} : comptes non vérifiés, {Error}", id, ex.Message);
-            return StatusCode(503, new { message = "Annuaire injoignable : les comptes des sources ne peuvent pas être vérifiés." });
+            logger.LogWarning("Draft request {Id}: accounts not checked, {Error}", id, ex.Message);
+            return StatusCode(503, new { message = "Directory unreachable: the accounts in the sources cannot be checked." });
         }
     }
 }

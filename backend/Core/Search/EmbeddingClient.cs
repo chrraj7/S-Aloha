@@ -42,7 +42,7 @@ public class OllamaEmbeddingClient(HttpClient http, IConfiguration config, ILogg
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
             // Échec silencieux (RAG-02) : la recherche lexicale suffit à répondre.
-            logger.LogWarning("Service d'embeddings indisponible ({Url}) : {Message}", Url, ex.Message);
+            logger.LogWarning("Embeddings service unavailable ({Url}): {Message}", Url, ex.Message);
             return null;
         }
     }

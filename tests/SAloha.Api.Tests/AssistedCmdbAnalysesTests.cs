@@ -117,7 +117,7 @@ public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(["rename", "normalize"], a.GetProperty("tasks").EnumerateArray().Select(t => t.GetString()));
 
         // Une seule à la fois par périmètre.
-        Assert.Contains("déjà queued", await Message(await gest.PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = new[] { "reclassify" } }),
+        Assert.Contains("already queued", await Message(await gest.PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = new[] { "reclassify" } }),
             HttpStatusCode.Conflict));
 
         // Suivi : la liste du périmètre et la fiche ; un autre gestionnaire ne la voit pas.
@@ -135,7 +135,7 @@ public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Accepted, next.StatusCode);
         var stale = await Json(await gest.GetAsync($"{Path}/{id}"));
         Assert.Equal("Failed", stale.GetProperty("status").GetString());
-        Assert.Contains("aucun compte rendu du conteneur", stale.GetProperty("reason").GetString());
+        Assert.Contains("no report from the container", stale.GetProperty("reason").GetString());
         Assert.False((await Json(next)).GetProperty("wholePerimeter").GetBoolean());
     }
 
@@ -161,14 +161,14 @@ public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
             (await As(factory, "agent.simple", "User").PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = new[] { "rename" } })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await gest.PostAsJsonAsync(Path, new { perimeterId = otherPerimeter, tasks = new[] { "rename" } })).StatusCode);
 
-        Assert.Contains("au moins une tâche", await Message(await gest.PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = Array.Empty<string>() }),
+        Assert.Contains("at least one task", await Message(await gest.PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = Array.Empty<string>() }),
             HttpStatusCode.BadRequest));
-        Assert.Contains("Tâche inconnue", await Message(await gest.PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = new[] { "supprimer" } }),
+        Assert.Contains("Unknown task", await Message(await gest.PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = new[] { "supprimer" } }),
             HttpStatusCode.BadRequest));
         // Un CI d'un autre périmètre : refusé ; plus de CI que la limite (1 ici) : refusé.
-        Assert.Contains("hors du périmètre", await Message(await gest.PostAsJsonAsync(Path,
+        Assert.Contains("outside the analysis perimeter", await Message(await gest.PostAsJsonAsync(Path,
             new { perimeterId = perimeter, tasks = new[] { "rename" }, configurationItemIds = new[] { otherCis[0] } }), HttpStatusCode.BadRequest));
-        Assert.Contains("1 CI au plus", await Message(await gest.PostAsJsonAsync(Path,
+        Assert.Contains("1 CIs at most", await Message(await gest.PostAsJsonAsync(Path,
             new { perimeterId = perimeter, tasks = new[] { "rename" }, configurationItemIds = cis }), HttpStatusCode.BadRequest));
         await using (var db = api.Database()) Assert.False(await db.AssistedCmdbAnalyses.AnyAsync(a => a.PerimeterId == perimeter));
     }

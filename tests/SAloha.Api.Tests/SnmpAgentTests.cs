@@ -77,7 +77,7 @@ public class SnmpAgentTests(SnmpAgentFixture agent) : IClassFixture<SnmpAgentFix
     [Fact]
     public async Task SNMP_mauvaise_communaute_ou_agent_muet_sans_observation()
     {
-        Assert.Null(await _collector.ReadAsync(agent.Endpoint, SnmpAccess.V2c("autre"), CancellationToken.None));
+        Assert.Null(await _collector.ReadAsync(agent.Endpoint, SnmpAccess.V2c("other"), CancellationToken.None));
         Assert.Null(await _collector.ReadAsync(new IPEndPoint(IPAddress.Loopback, 9), SnmpAccess.V2c("x"), CancellationToken.None));
     }
 

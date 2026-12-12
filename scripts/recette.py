@@ -33,9 +33,9 @@ ATTENDU = {
 }
 # Composants qui doivent être « OK » sur une pile neuve ; les autres peuvent être dégradés
 # (pas de service d'embeddings dans la recette, tâches de fond pas encore passées).
-ESSENTIELS = ('Base de données', 'Annuaire')
-CONTENEUR = 'Conteneur « features »'
-CONTENEUR_MCP = 'Conteneur « mcp »'
+ESSENTIELS = ('Database', 'Directory')
+CONTENEUR = 'Container “features”'
+CONTENEUR_MCP = 'Container “mcp”'
 # MCP-05 ; CAR-21 : la carte d'un service ou d'un CI (cartographie, F19).
 OUTILS_MCP = {'search', 'get_record', 'similar_cases', 'my_work', 'ci_impact', 'triage_suggestions', 'service_map'}
 ecarts = []
@@ -139,7 +139,7 @@ def main():
         controle(f'Santé : {CONTENEUR} contrôlé par l\'API', present, '' if present else 'FEATURES_URL fourni à l\'API ?')
     for c in sante['components']:
         essentiel = c['name'] in ESSENTIELS or (FONCTIONNALITES and c['name'] == CONTENEUR)
-        controle(f"Santé : {c['name']} {c['state']}", c['state'] == 'OK' or (not essentiel and c['state'] != 'Hors service'),
+        controle(f"Santé : {c['name']} {c['state']}", c['state'] == 'OK' or (not essentiel and c['state'] != 'Out of service'),
                  c['message'])
 
     if MCP:

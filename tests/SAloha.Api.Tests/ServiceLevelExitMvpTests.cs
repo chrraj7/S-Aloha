@@ -71,7 +71,7 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         var events = (await Json(await api.Client("Manager", "slm04.autre").GetAsync("/api/notifications"))).GetProperty("items").EnumerateArray()
             .Where(n => n.GetProperty("reference").GetString() == sla.GetProperty("reference").GetString())
             .Select(n => n.GetProperty("event").GetString()).ToList();
-        Assert.Contains(events, e => e!.StartsWith("SLA expiré"));
+        Assert.Contains(events, e => e!.StartsWith("SLA expired"));
         // Le journal d'audit garde le passage à Expiré.
         var history = await Json(await m.GetAsync($"/api/audit?type=agreement&id={Id(sla)}"));
         Assert.Contains(history.EnumerateArray(), h => h.GetProperty("field").GetString() == "status" && h.GetProperty("newValue").GetString() == "Expired");
@@ -331,7 +331,7 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         var events = (await Json(await api.Client("Manager", "slm20.autre").GetAsync("/api/notifications"))).GetProperty("items").EnumerateArray()
             .Where(n => n.GetProperty("reference").GetString() == sla.GetProperty("reference").GetString())
             .Select(n => n.GetProperty("event").GetString()!).ToList();
-        Assert.Single(events, e => e.StartsWith($"SLA sous la cible ({month:yyyy-MM}"));
+        Assert.Single(events, e => e.StartsWith($"SLA below target ({month:yyyy-MM}"));
         var links = (await Json(await m.GetAsync($"/api/links?type=agreement&id={Id(sla)}"))).EnumerateArray()
             .Where(l => l.GetProperty("type").GetString() == "improvement").ToList();
         var improvement = await Json(await m.GetAsync($"/api/improvements/{Assert.Single(links).GetProperty("id").GetInt32()}"));
@@ -357,7 +357,7 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
             .EnumerateArray().ToList();
         var line = Assert.Single(lines, l => Id(l) == Id(soon));
         Assert.Equal("agreement", line.GetProperty("type").GetString());
-        Assert.Equal($"Expire le {DateTime.UtcNow.Date.AddDays(20):dd/MM/yyyy}", line.GetProperty("status").GetString());
+        Assert.Equal($"Expires on {DateTime.UtcNow.Date.AddDays(20):dd/MM/yyyy}", line.GetProperty("status").GetString());
         Assert.DoesNotContain(lines, l => Id(l) == Id(later) || Id(l) == Id(open));
 
         // Un User n'a pas de bloc de pilotage (PER-09).

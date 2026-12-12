@@ -24,10 +24,10 @@ public class DirectoryUnavailableTests(ApiFixture api)
     public async Task R6_connexion_et_recherche_repondent_503_quand_l_annuaire_est_injoignable()
     {
         var login = await api.Client().PostAsJsonAsync("/api/auth/login", new { username = "demo.user", password = "secret" });
-        Assert.StartsWith("Annuaire injoignable", await Message(login, HttpStatusCode.ServiceUnavailable));
+        Assert.StartsWith("Directory unreachable", await Message(login, HttpStatusCode.ServiceUnavailable));
 
         var search = await api.Client("User", "r6.user").GetAsync("/api/directory/search?q=demo");
-        Assert.StartsWith("Annuaire injoignable", await Message(search, HttpStatusCode.ServiceUnavailable));
+        Assert.StartsWith("Directory unreachable", await Message(search, HttpStatusCode.ServiceUnavailable));
 
         // Saisie incomplète : refusée avant tout appel à l'annuaire.
         Assert.Equal(HttpStatusCode.BadRequest, (await api.Client().PostAsJsonAsync("/api/auth/login", new { username = "", password = "" })).StatusCode);

@@ -82,7 +82,7 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
         var zoneId = dto.TimeZone is null ? s.TimeZone : dto.TimeZone.Trim();
         // ORG-10 : un nom IANA connu du système.
         if (dto.TimeZone is not null && (OrganisationClock.Find(zoneId) is null || !(zoneId.Contains('/') || zoneId == "UTC")))
-            return BadRequest(new { message = $"Fuseau horaire inconnu : « {zoneId} » (un nom IANA, par exemple Europe/Paris, Indian/Antananarivo, Pacific/Tahiti)." });
+            return BadRequest(new { message = $"Unknown time zone: “{zoneId}” (an IANA name, for example Europe/Paris, Indian/Antananarivo, Pacific/Tahiti)." });
         static string? Optional(string? v, string? current) => v is null ? current : string.IsNullOrWhiteSpace(v) ? null : v.Trim();
         var days = dto.DefaultWorkingDays?.Trim() ?? s.DefaultWorkingDays;
         var open = Optional(dto.DefaultOpeningTime, s.DefaultOpeningTime);
@@ -92,7 +92,7 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
         var (_, invalid) = ServiceCalendar.Parse(days, open, close, holidays, zoneId);
         if (invalid is not null) return BadRequest(new { message = invalid });
         var digest = dto.DigestTime?.Trim() ?? s.DigestTime;
-        if (!Time().IsMatch(digest)) return BadRequest(new { message = "Heure du résumé quotidien au format HH:mm (ex. 07:30)." });
+        if (!Time().IsMatch(digest)) return BadRequest(new { message = "Daily digest time in HH:mm format (e.g. 07:30)." });
 
         // ORG-03, ORG-06 : identité, texte brut, longueurs bornées.
         var name = dto.Name?.Trim() ?? s.Name;
@@ -101,17 +101,17 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
         var email = dto.SupportEmail?.Trim() ?? s.SupportEmail;
         var phone = dto.SupportPhone?.Trim() ?? s.SupportPhone;
         var url = dto.SupportUrl?.Trim() ?? s.SupportUrl;
-        if (name.Length > 100) return BadRequest(new { message = "Nom de l'organisation : 100 caractères au plus." });
-        if (shortName.Length > 20) return BadRequest(new { message = "Nom court : 20 caractères au plus." });
-        if (message.Length > 300) return BadRequest(new { message = "Message de la page de connexion : 300 caractères au plus." });
+        if (name.Length > 100) return BadRequest(new { message = "Organisation name: 100 characters at most." });
+        if (shortName.Length > 20) return BadRequest(new { message = "Short name: 20 characters at most." });
+        if (message.Length > 300) return BadRequest(new { message = "Sign-in page message: 300 characters at most." });
         if (Control().IsMatch(name) || Control().IsMatch(shortName))
-            return BadRequest(new { message = "Le nom et le nom court tiennent sur une ligne, sans caractère de contrôle." });
+            return BadRequest(new { message = "The name and the short name fit on one line, without control characters." });
         if (email != "" && (email.Length > 200 || !Email().IsMatch(email)))
-            return BadRequest(new { message = $"Courriel du support invalide : « {email} »." });
+            return BadRequest(new { message = $"Invalid support email: “{email}”." });
         if (phone != "" && !Phone().IsMatch(phone))
-            return BadRequest(new { message = $"Téléphone du support invalide : « {phone} » (chiffres, espaces, +, points, tirets, parenthèses)." });
+            return BadRequest(new { message = $"Invalid support phone: “{phone}” (digits, spaces, +, dots, hyphens, brackets)." });
         if (url != "" && (url.Length > 300 || !Uri.TryCreate(url, UriKind.Absolute, out var link) || link.Scheme is not ("https" or "http")))
-            return BadRequest(new { message = $"Lien du support invalide : « {url} » (une adresse http ou https)." });
+            return BadRequest(new { message = $"Invalid support link: “{url}” (an http or https address)." });
 
         var now = DateTime.UtcNow;
         foreach (var (field, old, @new) in new (string, string?, string?)[]
@@ -139,8 +139,8 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
     public async Task<IActionResult> PutLogo([FromQuery] string? theme, IFormFile? file)
     {
         if (!OrganisationLogo.Themes.Contains(theme)) return BadRequest(new { message = "Unknown theme: light or dark." });
-        if (file is null) return BadRequest(new { message = "Aucun fichier reçu." });
-        if (file.Length > LogoImage.MaxBytes) return BadRequest(new { message = "Logo trop lourd : 512 Ko au plus." });
+        if (file is null) return BadRequest(new { message = "No file received." });
+        if (file.Length > LogoImage.MaxBytes) return BadRequest(new { message = "Logo too heavy: 512 KB at most." });
         using var buffer = new MemoryStream();
         await file.CopyToAsync(buffer);
         var bytes = buffer.ToArray();
@@ -154,7 +154,7 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
         (logo.Content, logo.ContentType, logo.Width, logo.Height) = (bytes, info.ContentType, info.Width, info.Height);
         logo.Hash = Convert.ToHexStringLower(SHA256.HashData(bytes))[..16];
         (logo.UpdatedAt, logo.UpdatedBy) = (now, MyDisplay);
-        Audit(LogoField(theme!), had ? "présent" : null, "remplacé", now);
+        Audit(LogoField(theme!), had ? "present" : null, "replaced", now);
         await db.SaveChangesAsync();
         return Ok(await LogosAsync());
     }
@@ -169,7 +169,7 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
         if (logo is not null)
         {
             db.OrganisationLogos.Remove(logo);
-            Audit(LogoField(theme!), "présent", "retiré", DateTime.UtcNow);
+            Audit(LogoField(theme!), "present", "removed", DateTime.UtcNow);
             await db.SaveChangesAsync();
         }
         return Ok(await LogosAsync());

@@ -21,12 +21,12 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
 
     protected override string? Apply(Change e, ChangeDto dto, bool creating)
     {
-        var error = Allowed.Check("Type de changement", dto.ChangeType, Change.Types)
-                    ?? Allowed.Check("Risque", dto.Risk, Change.Risks)
-                    ?? Allowed.Check("Résultat", dto.Outcome, Change.Outcomes, optional: true);
+        var error = Allowed.Check("Change type", dto.ChangeType, Change.Types)
+                    ?? Allowed.Check("Risk", dto.Risk, Change.Risks)
+                    ?? Allowed.Check("Outcome", dto.Outcome, Change.Outcomes, optional: true);
         if (error is not null) return error;
         if (dto.PlannedStart is not null && dto.PlannedEnd is not null && dto.PlannedEnd < dto.PlannedStart)
-            return "La fin planifiée précède le début planifié.";
+            return "The planned end comes before the planned start.";
         e.ChangeType = dto.ChangeType!; e.Risk = dto.Risk!;
         e.PlannedStart = Dates.Utc(dto.PlannedStart); e.PlannedEnd = Dates.Utc(dto.PlannedEnd);
         e.ImplementationPlan = dto.ImplementationPlan ?? ""; e.BackoutPlan = dto.BackoutPlan ?? "";
@@ -34,7 +34,7 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         e.RejectionReason = string.IsNullOrWhiteSpace(dto.RejectionReason) ? null : dto.RejectionReason.Trim();
         // CHG-14, CHG-15 : dates réelles et revue post-implémentation.
         if (dto.ActualStart is not null && dto.ActualEnd is not null && dto.ActualEnd < dto.ActualStart)
-            return "La fin réelle précède le début réel.";
+            return "The actual end comes before the actual start.";
         e.ActualStart = Dates.Utc(dto.ActualStart); e.ActualEnd = Dates.Utc(dto.ActualEnd);
         e.PirNotes = string.IsNullOrWhiteSpace(dto.PirNotes) ? null : dto.PirNotes.Trim();
         e.ConflictComment = string.IsNullOrWhiteSpace(dto.ConflictComment) ? null : dto.ConflictComment.Trim();
@@ -52,10 +52,10 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
             && (e.Id == 0 || Db.Entry(e).Property(x => x.ChangeType).OriginalValue != "Standard");
         if (!becameStandard) return null;
         var model = e.StandardModelId is int id ? await Db.StandardChangeModels.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id) : null;
-        if (model is null) return "Un changement Standard se crée depuis un modèle standard du catalogue ; sinon, créer un changement Normal.";
-        if (!model.Active) return $"Le modèle standard « {model.Name} » n'est plus proposé.";
+        if (model is null) return "A Standard change is created from a standard model of the catalogue; otherwise, create a Normal change.";
+        if (!model.Active) return $"The standard model “{model.Name}” is no longer offered.";
         if (model.SuspendedAt is not null)
-            return $"Le modèle standard « {model.Name} » est suspendu depuis l'échec de {model.SuspendedByChange} : créer un changement Normal en attendant la revue d'un gestionnaire.";
+            return $"The standard model “{model.Name}” is suspended since the failure of {model.SuspendedByChange}: create a Normal change until a manager reviews it.";
         FromModel(e, model);
         return null;
     }
@@ -77,7 +77,7 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
             && await Db.StandardChangeModels.FirstOrDefaultAsync(m => m.Id == modelId) is { SuspendedAt: null } failed)
         {
             (failed.SuspendedAt, failed.SuspendedByChangeId, failed.SuspendedByChange) = (DateTime.UtcNow, e.Id, e.Reference);
-            Notify.ToManagers(e, LinkType, $"Modèle standard suspendu : {failed.Name}");
+            Notify.ToManagers(e, LinkType, $"Standard model suspended: {failed.Name}");
         }
         // CHG-20 : une nouvelle évaluation repart sans décision du CAB ; réécrire un changement
         // Évalué aussi, car une approbation porte sur le contenu que l'approbateur a vu (#324).
@@ -156,7 +156,7 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         // en deux, le clôt sans revue post-implémentation. De même dans l'envoi qui le met en œuvre :
         // parti de Planifié, il échapperait aussi au gel (CHG-25), contrôlé sur Planifié seulement.
         if (leavesUrgent && (e.Status is "Implemented" or "Closed" || status is "Implemented" or "Closed"))
-            return "Un changement Urgent reste Urgent pour sa mise en œuvre et sa clôture : sa revue post-implémentation est exigée à la clôture.";
+            return "An Emergency change stays Emergency for its implementation and closure: its post-implementation review is required at closure.";
         // § 4 : Planifié → Mis en œuvre et Mis en œuvre → Clos, par le responsable (membre du groupe
         // responsable) ou un gestionnaire. Responsable d'avant la modification : se désigner et
         // transiter d'un même envoi ne suffit pas (comme REQ-25, #249).
@@ -164,30 +164,30 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         {
             var owner = Db.Entry(e);
             if (!User.Designates(owner.Property(x => x.OwnerType).OriginalValue, owner.Property(x => x.OwnerId).OriginalValue))
-                return "Seul le responsable du changement ou un gestionnaire le met en œuvre et le clôt.";
+                return "Only the change owner or a manager implements and closes it.";
         }
         // CHG-07 : un changement autorisé, planifié ou mis en œuvre n'est réaffecté que par son
         // responsable ou un gestionnaire (sans responsable, par un gestionnaire) ; sinon la règle
         // ci-dessus se contournait en deux envois.
         if (e.Status is "Authorised" or "Scheduled" or "Implemented" && ReassignedByThirdParty(e))
-            return "Seul le responsable du changement ou un gestionnaire le réaffecte une fois le changement autorisé ; sans responsable, un gestionnaire le désigne.";
+            return "Only the change owner or a manager reassigns it once the change is authorised; without an owner, a manager appoints one.";
         // CHG-14 : dates réelles.
         if (entering && status == "Implemented" && e.ActualStart is null)
-            return "Renseigner le début réel de la mise en œuvre.";
+            return "Fill in the actual start of the implementation.";
         if (entering && status == "Closed" && e.ActualEnd is null)
-            return "Renseigner la fin réelle de la mise en œuvre avant de clore le changement.";
+            return "Fill in the actual end of the implementation before closing the change.";
         // CHG-15 : revue post-implémentation d'un changement urgent ou échoué.
         if (entering && status == "Closed" && (e.ChangeType == "Emergency" || e.Outcome == "Failed") && e.PirNotes is null)
-            return "Rédiger la revue post-implémentation (ce qui s'est passé, causes, enseignements) : elle est exigée pour un changement urgent ou échoué.";
+            return "Write the post-implementation review (what happened, causes, lessons): it is required for an emergency or failed change.";
         // CHG-16 : un changement normal ou urgent s'évalue sur les CI qu'il touche (analyse d'impact, CFG-20).
         // À l'évaluation seulement (Demandé → Évalué) : le retour automatique à Évalué d'un
         // changement autorisé puis modifié (StatusAfterEdit) n'est pas bloqué.
         if (entering && status == "Assessed" && e.Status == "Requested" && e.ChangeType != "Standard"
             && (e.Id == 0 || !await ItemLinks.IsLinkedToAsync(Db, LinkType, e.Id, "ci")))
-            return "Relier au moins un CI au changement (onglet Liens) pour l'évaluer : l'analyse d'impact en part.";
+            return "Link at least one CI to the change (Links tab) to assess it: the impact analysis starts from it.";
         // CHG-20 : Normal à risque Élevé → le CAB autorise (deux gestionnaires, POST /approvals).
         if (entering && status == "Authorised" && e.Id != 0 && e.RequiresCab)
-            return "Changement normal à risque élevé : il est autorisé par le CAB, deux gestionnaires distincts approuvent (Approbations du CAB).";
+            return "Normal change with high risk: it is authorised by the CAB, two different managers approve (CAB approvals).";
         // CHG-25 : pas de créneau dans une période de gel, sauf changement Urgent.
         if (status == "Scheduled" && e.ChangeType != "Emergency" && e.PlannedStart is { } start && e.PlannedEnd is { } end)
         {
@@ -196,36 +196,36 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
                 || Db.Entry(e).Property(x => x.PlannedStart).OriginalValue != start || Db.Entry(e).Property(x => x.PlannedEnd).OriginalValue != end;
             var freeze = moved ? await Db.ChangeFreezes.AsNoTracking().Where(f => f.Start < end && f.End > start).OrderBy(f => f.Start).FirstOrDefaultAsync() : null;
             if (freeze is not null)
-                return $"Créneau dans une période de gel ({freeze.Reason}, du {freeze.Start:dd/MM/yyyy HH:mm} au {freeze.End:dd/MM/yyyy HH:mm} UTC) : seul un changement urgent s'y planifie.";
+                return $"Slot within a freeze period ({freeze.Reason}, from {freeze.Start:dd/MM/yyyy HH:mm} to {freeze.End:dd/MM/yyyy HH:mm} UTC): only an emergency change is scheduled there.";
         }
         // CHG-22 : autoriser un changement en conflit de calendrier exige un commentaire de l'autorité.
         if (entering && status == "Authorised" && e.Id != 0 && e.ConflictComment is null
             && (await ConflictsAsync()).GetValueOrDefault(e.Id) is { Count: > 0 } conflicts)
-            return $"Conflit de calendrier avec {string.Join(", ", conflicts.Select(c => $"{c.ChangeReference} (CI {c.CiReference})").Distinct())} : "
-                   + "commenter l'autorisation (pourquoi le conflit est acceptable ou comment il sera géré).";
+            return $"Schedule conflict with {string.Join(", ", conflicts.Select(c => $"{c.ChangeReference} (CI {c.CiReference})").Distinct())} : "
+                   + "comment on the authorisation (why the conflict is acceptable or how it will be handled).";
         // CHG-21 : séparation des tâches — le demandeur n'autorise pas son propre changement (sauf Admin).
         if (entering && status == "Authorised" && e.Id != 0 && !User.IsInRole("Admin")
             && string.Equals(e.CreatedBy, Me, StringComparison.OrdinalIgnoreCase))
-            return "Le demandeur d'un changement ne peut pas l'autoriser lui-même : un autre gestionnaire décide.";
+            return "The requester of a change cannot authorise it themselves: another manager decides.";
         return CheckBase(e, status);
     }
 
     private static string? CheckBase(Change e, string status)
     {
         if (status is "Scheduled" or "Implemented" or "Closed" && e.AuthorizedAt is null)
-            return "Le changement doit d'abord être autorisé par un gestionnaire.";
+            return "The change must first be authorised by a manager.";
         // CHG-12 : un changement normal ou urgent s'évalue sur ses plans.
         if (status == "Assessed" && e.ChangeType != "Standard"
             && (string.IsNullOrWhiteSpace(e.ImplementationPlan) || string.IsNullOrWhiteSpace(e.BackoutPlan)))
-            return "Renseigner le plan de mise en œuvre et le plan de retour arrière pour évaluer le changement.";
+            return "Fill in the implementation plan and the backout plan to assess the change.";
         // CHG-13 : un créneau complet pour le calendrier.
         if (status == "Scheduled" && (e.PlannedStart is null || e.PlannedEnd is null))
-            return "Renseigner le début et la fin planifiés pour inscrire le changement au calendrier.";
+            return "Fill in the planned start and end to put the change on the schedule.";
         // CHG-17 : un rejet se motive, le motif est communiqué au demandeur.
         if (status == "Rejected" && e.RejectionReason is null)
-            return "Motiver le rejet : le motif est communiqué au demandeur.";
+            return "Give a reason for the rejection: the reason is passed on to the requester.";
         if (status == "Closed" && e.Outcome is null)
-            return "Renseigner le résultat (Réussi ou Échoué) avant de clore le changement.";
+            return "Fill in the outcome (Successful or Failed) before closing the change.";
         return null;
     }
 
@@ -233,8 +233,8 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
     protected override void OnNotify(Change e, string? from, Notifier n)
     {
         if (from is null) return;
-        if (e.Status == "Assessed") n.ToManagers(e, LinkType, "Changement à autoriser");
-        var ev = e.Status switch { "Authorised" => "Changement autorisé", "Rejected" => "Changement rejeté", _ => null };
+        if (e.Status == "Assessed") n.ToManagers(e, LinkType, "Change to authorise");
+        var ev = e.Status switch { "Authorised" => "Change authorised", "Rejected" => "Change rejected", _ => null };
         if (ev is null) return;
         n.ToCreator(e, LinkType, ev);
         n.ToOwner(e, LinkType, ev);
@@ -287,17 +287,17 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         if (e is null || !await VisibleAsync(e)) return NotFound();
         ActOn(e.PerimeterId);
         if (!IsManager) return Forbid();
-        if (!e.RequiresCab) return BadRequest(new { message = "Seul un changement normal à risque élevé passe par le CAB." });
-        if (e.Status != "Assessed") return BadRequest(new { message = "Le CAB décide sur un changement Évalué." });
+        if (!e.RequiresCab) return BadRequest(new { message = "Only a normal change with high risk goes through the CAB." });
+        if (e.Status != "Assessed") return BadRequest(new { message = "The CAB decides on an Assessed change." });
         if (string.Equals(e.CreatedBy, Me, StringComparison.OrdinalIgnoreCase))
-            return BadRequest(new { message = "Le demandeur ne siège pas au CAB pour son propre changement." });
+            return BadRequest(new { message = "The requester does not sit on the CAB for their own change." });
         var comment = dto.Comment?.Trim() ?? "";
-        if (!dto.Approve && comment == "") return BadRequest(new { message = "Motiver le rejet : le motif est communiqué au demandeur." });
+        if (!dto.Approve && comment == "") return BadRequest(new { message = "Give a reason for the rejection: the reason is passed on to the requester." });
         // CHG-22 : approuver un changement en conflit de calendrier se commente.
         if (dto.Approve && comment == "" && (await ConflictsAsync()).GetValueOrDefault(id) is { Count: > 0 })
-            return BadRequest(new { message = "Changement en conflit de calendrier : commenter l'approbation (pourquoi le conflit est acceptable)." });
+            return BadRequest(new { message = "Change in schedule conflict: comment on the approval (why the conflict is acceptable)." });
         if (await Db.ChangeApprovals.AnyAsync(a => a.ChangeId == id && a.Approver == Me))
-            return Conflict(new { message = "Vous avez déjà donné votre décision sur ce changement." });
+            return Conflict(new { message = "You have already given your decision on this change." });
         var decision = new ChangeApproval { ChangeId = id, Approver = Me, ApproverDisplayName = MyDisplay, Approved = dto.Approve, Comment = comment };
         var error = Lengths.Check(decision);
         if (error is not null) return BadRequest(new { message = error });
@@ -306,8 +306,8 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         string? ev = null;
         if (!dto.Approve)
         {
-            e.Status = "Rejected"; e.RejectionReason = $"Rejeté par le CAB ({MyDisplay}) : {comment}";
-            ev = "Changement rejeté";
+            e.Status = "Rejected"; e.RejectionReason = $"Rejected by the CAB ({MyDisplay}): {comment}";
+            ev = "Change rejected";
         }
         else
         {
@@ -319,7 +319,7 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
                 e.Status = "Authorised"; e.AuthorizedAt = DateTime.UtcNow;
                 var by = $"CAB : {string.Join(", ", approvers.Distinct())}";
                 e.AuthorizedBy = by.Length > 200 ? by[..200] : by;
-                ev = "Changement autorisé";
+                ev = "Change authorised";
             }
         }
         e.UpdatedAt = DateTime.UtcNow;
@@ -373,7 +373,7 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
 
     private static List<Conflict> Visible(List<Conflict> list, HashSet<int>? visible) =>
         visible is null ? list : list.Select(c => visible.Contains(c.ChangeId) ? c
-            : c with { ChangeId = 0, ChangeReference = "Autre périmètre", ChangeTitle = "Changement d'un autre périmètre" }).ToList();
+            : c with { ChangeId = 0, ChangeReference = "Other perimeter", ChangeTitle = "Change in another perimeter" }).ToList();
 
     /// <summary>Conflit : un autre changement planifié sur le même CI, sur un créneau qui chevauche.</summary>
     public record Conflict(int CiId, string CiReference, string CiTitle, int ChangeId, string ChangeReference, string ChangeTitle);

@@ -33,7 +33,7 @@ public class NotificationsTests(ApiFixture api)
         {
             title = "Imprimante", impact = "Low", urgency = "Low", ownerType = "User", ownerId = "Tech.N21", ownerDisplayName = "Tech"
         }));
-        Assert.Equal(["Confié à vous"], await Events(tech, Ref(inc)));
+        Assert.Equal(["Assigned to you"], await Events(tech, Ref(inc)));
         Assert.Empty(await Events(m, Ref(inc)));
 
         // Lu : le compteur baisse ; un autre compte ne peut pas lire cette notification.
@@ -60,7 +60,7 @@ public class NotificationsTests(ApiFixture api)
         {
             title = "Switch", impact = "Low", urgency = "Low", ownerType = "Group", ownerId = "GRP-RESEAU-N21", ownerDisplayName = "Network"
         }));
-        Assert.Equal(["Confié à votre groupe"], await Events(membre, Ref(inc)));
+        Assert.Equal(["Assigned to your group"], await Events(membre, Ref(inc)));
         Assert.Equal(HttpStatusCode.NoContent, (await membre.PostAsync("/api/notifications/read-all", null)).StatusCode);
         Assert.Equal(0, (await Json(await membre.GetAsync("/api/notifications"))).GetProperty("unread").GetInt32());
     }
@@ -72,12 +72,12 @@ public class NotificationsTests(ApiFixture api)
         var m = api.Client("Manager", "approbateur.n21");
         object Req(string? status) => new { title = "Accès ERP", requestedItem = "ERP", status, requestedFor = "beneficiaire.n21" };
         var r = await Json(await demandeur.PostAsJsonAsync("/api/requests", Req(null)));
-        Assert.Contains("Demande à approuver", await Events(m, Ref(r)));
+        Assert.Contains("Request to approve", await Events(m, Ref(r)));
         Assert.Empty(await Events(demandeur, Ref(r)));
 
         await Json(await m.PutAsJsonAsync($"/api/requests/{Id(r)}", Req("Approved")));
-        Assert.Contains("Demande approuvée", await Events(demandeur, Ref(r)));
-        Assert.Contains("Demande approuvée", await Events(api.Client("User", "beneficiaire.n21"), Ref(r)));
+        Assert.Contains("Request approved", await Events(demandeur, Ref(r)));
+        Assert.Contains("Request approved", await Events(api.Client("User", "beneficiaire.n21"), Ref(r)));
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public class NotificationsTests(ApiFixture api)
         await Json(await admin.PostAsJsonAsync($"/api/admin/perimeters/{usine}/assignments",
             new { principalType = "User", principalId = "chef.usine.n21", principalDisplayName = "Chef usine", role = "Manager" }));
         var r = await Json(await admin.PostAsJsonAsync("/api/requests", new { title = "Badge usine", requestedItem = "Badge", perimeterId = usine }));
-        Assert.Contains("Demande à approuver", await Events(api.Client("User", "chef.usine.n21"), Ref(r)));
+        Assert.Contains("Request to approve", await Events(api.Client("User", "chef.usine.n21"), Ref(r)));
         // Gestionnaire AD sans affectation : « Organisation » seulement.
         Assert.Empty(await Events(api.Client("Manager", "chef.siege.n21"), Ref(r)));
     }
@@ -112,8 +112,8 @@ public class NotificationsTests(ApiFixture api)
         object Request(int p) => new { title = "Badge N23", requestedItem = "Badge", perimeterId = p };
         var inc = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident(siege)));
         var req = await Json(await admin.PostAsJsonAsync("/api/requests", Request(siege)));
-        Assert.Equal(["Confié à vous"], await Events(api.Client("User", "tiana.n23"), Ref(inc)));
-        Assert.Contains("Demande à approuver", await Events(api.Client("User", "chef.siege.n23"), Ref(req)));
+        Assert.Equal(["Assigned to you"], await Events(api.Client("User", "tiana.n23"), Ref(inc)));
+        Assert.Contains("Request to approve", await Events(api.Client("User", "chef.siege.n23"), Ref(req)));
 
         // PER-07 : l'Admin les déplace à l'Usine ; leurs notifications passent avec eux.
         await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(inc)}", Incident(usine)));
@@ -121,7 +121,7 @@ public class NotificationsTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NotFound, (await api.Client("User", "tiana.n23").GetAsync($"/api/incidents/{Id(inc)}")).StatusCode);
         Assert.Empty(await Events(api.Client("User", "tiana.n23"), Ref(inc)));
         Assert.Empty(await Events(api.Client("User", "chef.siege.n23"), Ref(req)));
-        Assert.Contains("Demande à approuver", await Events(api.Client("User", "chef.usine.n23"), Ref(req)));
+        Assert.Contains("Request to approve", await Events(api.Client("User", "chef.usine.n23"), Ref(req)));
     }
 
     [Fact]
@@ -145,13 +145,13 @@ public class NotificationsTests(ApiFixture api)
         await Json(await admin.PostAsJsonAsync($"/api/incidents/{inc}/qualification",
             new { nis2Important = true, personalDataBreach = false, personalDataBreachReason = "Aucune donnée" }));
         var declaration = Ref((await Json(await admin.GetAsync($"/api/regulatory-notifications?incident={inc}"))).EnumerateArray().Single());
-        Assert.Contains("Déclaration réglementaire créée", await Events(chefSiege, declaration));   // témoin
+        Assert.Contains("Regulatory notification created", await Events(chefSiege, declaration));   // témoin
         Assert.Empty(await Events(chefUsine, declaration));
 
         // PER-07 : l'incident déplacé emmène sa déclaration (DRG-01), et les notifications de celle-ci.
         await Json(await admin.PutAsJsonAsync($"/api/incidents/{inc}", Incident(usine)));
         Assert.Empty(await Events(chefSiege, declaration));
-        Assert.Contains("Déclaration réglementaire créée", await Events(chefUsine, declaration));
+        Assert.Contains("Regulatory notification created", await Events(chefUsine, declaration));
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public class NotificationsTests(ApiFixture api)
                 new { role = "I", assigneeType = "User", assigneeId = "info.prb31", assigneeDisplayName = "Info" }
             }
         }));
-        Assert.Equal(["Action corrective affectée : Indexer la base"], await Events(api.Client("User", "dba.prb31"), Ref(p)));
+        Assert.Equal(["Corrective action assigned: Indexer la base"], await Events(api.Client("User", "dba.prb31"), Ref(p)));
         Assert.Single(await Events(api.Client("User", "membre.prb31", "GRP-DBA-PRB31"), Ref(p)));
         Assert.Empty(await Events(api.Client("User", "info.prb31"), Ref(p)));
     }

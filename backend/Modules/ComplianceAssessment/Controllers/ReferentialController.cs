@@ -29,7 +29,7 @@ public class ReferentialController(AppDbContext db) : ControllerBase
         return Ok(new
         {
             Version = imported ? state!.Version : ReferentialStore.Version,
-            Source = imported ? "Importée" : "Embarquée",
+            Source = imported ? "Imported" : "Built in",
             ImportedBy = imported ? state!.ImportedBy : null,
             ImportedAt = imported ? state!.ImportedAt : null,
             EmbeddedVersion = ReferentialStore.Version,
@@ -69,13 +69,13 @@ public class ReferentialController(AppDbContext db) : ControllerBase
     public async Task<IActionResult> ImportStructure(StructureImportDto dto)
     {
         var version = (dto.Version ?? "").Trim();
-        if (version.Length == 0) return BadRequest(new { message = "Nommer la version importée (ex. « ReCyF 2.6 »)." });
-        if (version.Length > 100) return BadRequest(new { message = "Libellé de version de plus de 100 caractères." });
+        if (version.Length == 0) return BadRequest(new { message = "Name the imported version (e.g. “ReCyF 2.6”)." });
+        if (version.Length > 100) return BadRequest(new { message = "Version label longer than 100 characters." });
         if (await ReferentialStore.VersionUsedAsync(db, version))
-            return Conflict(new { message = $"Le libellé « {version} » est déjà employé (version en vigueur, embarquée ou évaluée) : en choisir un nouveau." });
+            return Conflict(new { message = $"The label “{version}” is already used (version in force, built in or assessed): choose a new one." });
         byte[] content;
         try { content = Convert.FromBase64String(dto.Content ?? ""); }
-        catch (FormatException) { return BadRequest(new { message = "Contenu du fichier illisible." }); }
+        catch (FormatException) { return BadRequest(new { message = "Unreadable file content." }); }
         try
         {
             var parsed = StructureFile.Parse(StructureFile.Read(dto.FileName, content));
@@ -109,7 +109,7 @@ public class ReferentialController(AppDbContext db) : ControllerBase
     public async Task<IActionResult> SetLevel(int id, LevelDto dto)
     {
         if (dto.Level is { } l && (l < StructureFile.MinLevel || l > StructureFile.MaxLevel))
-            return BadRequest(new { message = $"Le niveau va de {StructureFile.MinLevel} à {StructureFile.MaxLevel}, ou reste vide." });
+            return BadRequest(new { message = $"The level goes from {StructureFile.MinLevel} to {StructureFile.MaxLevel}, or stays empty." });
         var r = await db.SecurityRequirements.FirstOrDefaultAsync(x => x.Id == id && !x.Retired);
         if (r is null) return NotFound();
         r.Level = dto.Level;

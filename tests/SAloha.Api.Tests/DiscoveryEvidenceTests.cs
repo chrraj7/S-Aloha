@@ -92,17 +92,17 @@ public class DiscoveryEvidenceTests(ApiFixture api)
         var date = today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         var evidence = await Json(await user.PostAsync(url, null));
         Assert.Equal("discovery", evidence.GetProperty("targetType").GetString());
-        Assert.Equal($"Découverte du {date}", evidence.GetProperty("reference").GetString());
-        Assert.Equal($"État de la découverte du {date} : 2 actif(s) inconnu(s), 2 en fin de support dépassée ou proche",
+        Assert.Equal($"Discovery of {date}", evidence.GetProperty("reference").GetString());
+        Assert.Equal($"State of discovery of {date}: 2 unknown asset(s), 2 with end of support passed or near",
             evidence.GetProperty("title").GetString());
         var content = evidence.GetProperty("content").GetString()!;
-        Assert.Contains($"périmètre « Siège {tag} »", content);
-        Assert.Contains("CI (hors retirés) : 2 — Server 2", content);
-        Assert.Contains("Sas de staging : 0 rapproché(s), 3 à rapprocher, 0 en conflit, 0 ignoré(s)", content);
-        Assert.Contains("Actifs inconnus (ni compte dans l'annuaire, ni CI rapproché) : 2", content);
-        Assert.Contains("Fins de support des actifs matériels : 1 dépassée(s), 1 proche(s) (moins de 6 mois), 0 non renseignée(s), sur 2", content);
-        Assert.Contains("Dernier scan réussi : aucun", content);
-        Assert.Contains("Agents d'inventaire : 0 actif(s), 0 silencieux depuis plus de 30 jours", content);
+        Assert.Contains($"perimeter “Siège {tag}”", content);
+        Assert.Contains("CIs (not retired): 2 — Server 2", content);
+        Assert.Contains("Staging area: 0 reconciled, 3 to reconcile, 0 in conflict, 0 ignored", content);
+        Assert.Contains("Unknown assets (no account in the directory, no reconciled CI): 2", content);
+        Assert.Contains("Ends of support of hardware assets: 1 passed, 1 near (less than 6 months), 0 not specified, out of 2", content);
+        Assert.Contains("Last successful scan: none", content);
+        Assert.Contains("Inventory agents: 0 active, 0 silent for more than 30 days", content);
 
         // Figée : un nouvel actif inconnu ne la change pas.
         await Unknown(siege, $"pc3-{tag}");
@@ -113,7 +113,7 @@ public class DiscoveryEvidenceTests(ApiFixture api)
         // Jointe de nouveau, elle remplace la première (une seule par réponse).
         var again = await Json(await user.PostAsync(url, null));
         Assert.Equal(Id(evidence), Id(again));
-        Assert.Contains("Actifs inconnus (ni compte dans l'annuaire, ni CI rapproché) : 3", again.GetProperty("content").GetString());
+        Assert.Contains("Unknown assets (no account in the directory, no reconciled CI): 3", again.GetProperty("content").GetString());
         var list = Requirement(await Json(await user.GetAsync($"/api/assessments/{id}/questionnaire")), "5.B.2-EI/EE").GetProperty("evidence");
         Assert.Equal(1, list.GetArrayLength());
 

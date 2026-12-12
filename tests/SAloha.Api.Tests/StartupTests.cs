@@ -78,12 +78,12 @@ public class StartupTests : IAsyncLifetime
         for (var i = 0; i < 50; i++)
         {
             var health = JsonDocument.Parse(await (await client.GetAsync("/api/admin/health")).Content.ReadAsStringAsync()).RootElement;
-            component = health.GetProperty("components").EnumerateArray().Single(c => c.GetProperty("name").GetString() == "Rattrapage des échéances SLA");
-            if (component.GetProperty("message").GetString()!.StartsWith("Fait le")) break;
+            component = health.GetProperty("components").EnumerateArray().Single(c => c.GetProperty("name").GetString() == "SLA due date backfill");
+            if (component.GetProperty("message").GetString()!.StartsWith("Done on")) break;
             await Task.Delay(100);
         }
         Assert.Equal("OK", component.GetProperty("state").GetString());
-        Assert.StartsWith("Fait le", component.GetProperty("message").GetString());
+        Assert.StartsWith("Done on", component.GetProperty("message").GetString());
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/incidents")).StatusCode);
     }
 }

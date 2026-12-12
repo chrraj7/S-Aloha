@@ -48,7 +48,7 @@ public class DiscoveryUnitTests
     [Fact]
     public void CFG_51_interfaces_ifTable_nature_et_adresse()
     {
-        Assert.Equal(("ethernet", "boucle locale", "agrégat", "autre"),
+        Assert.Equal(("ethernet", "loopback", "aggregate", "other"),
             (SnmpCollector.Kind("6"), SnmpCollector.Kind("24"), SnmpCollector.Kind("161"), SnmpCollector.Kind(null)));
         Assert.Equal("00:1A:2B:3C:4D:5E", SnmpCollector.Mac(new Lextm.SharpSnmpLib.OctetString([0x00, 0x1A, 0x2B, 0x3C, 0x4D, 0x5E])));
         Assert.Null(SnmpCollector.Mac(new Lextm.SharpSnmpLib.OctetString(new byte[6])));
@@ -102,7 +102,7 @@ public class DiscoveryUnitTests
     [Fact]
     public void Empreinte_le_type_deduit_reste_un_type_de_CI()
     {
-        Assert.Equal(("Other", "Imprimante (micrologiciel)"), Fingerprint.FromPorts([9100, 80], 64));
+        Assert.Equal(("Other", "Printer (firmware)"), Fingerprint.FromPorts([9100, 80], 64));
         Assert.Equal("Server", Fingerprint.FromPorts([22], 64).Type);
         Assert.Equal("Storage", Fingerprint.FromSysDescr("Linux DiskStation 4.4 Synology").Type);
         Assert.All(new[] { Fingerprint.FromPorts([135, 445], 128).Type, Fingerprint.FromSysDescr("Cisco IOS").Type },
@@ -126,7 +126,7 @@ public class DiscoveryUnitTests
         Assert.Equal((null, "Linux Ubuntu", null), Fingerprint.FromBanners([(22, "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5")]));
         Assert.Equal((null, "Microsoft Windows", "Server"), Fingerprint.FromBanners([(80, "Microsoft-IIS/10.0")]));
         Assert.Equal(("MikroTik", "RouterOS", "Network"), Fingerprint.FromBanners([(22, "SSH-2.0-ROSSSH")]));
-        Assert.Equal(("HP", "Imprimante (micrologiciel)", "Other"), Fingerprint.FromBanners([(8080, "HP HTTP Server; HP LaserJet")]));
+        Assert.Equal(("HP", "Printer (firmware)", "Other"), Fingerprint.FromBanners([(8080, "HP HTTP Server; HP LaserJet")]));
         Assert.Equal((null, null, null), Fingerprint.FromBanners([(80, "Apache")]));
         Assert.All(new[] { "Network", "Server", "Storage", "Other" }, t => Assert.Contains(t, ConfigurationItem.Types));
     }

@@ -16,16 +16,16 @@ public static class CiAttributes
 
     public static readonly Dictionary<string, CiAttribute[]> ByType = new()
     {
-        ["Server"] = [new("cpu", "Processeurs (cœurs)", Number), new("memoryGb", "Mémoire (Go)", Number), new("diskGb", "Disque (Go)", Number),
-                       new("hypervisor", "Hyperviseur"), new("role", "Rôle")],
-        ["Application"] = [new("version", "Version"), new("publisher", "Éditeur"), new("url", "Adresse", Url), new("license", "Licence")],
-        ["Database"] = [new("engine", "Moteur"), new("version", "Version"), new("sizeGb", "Taille (Go)", Number), new("instance", "Instance")],
-        ["Network"] = [new("firmware", "Micrologiciel"), new("ports", "Ports", Number), new("role", "Rôle")],
-        ["Storage"] = [new("capacityTb", "Capacité (To)", Number), new("protocol", "Protocole"), new("raid", "RAID")],
-        ["Workstation"] = [new("user", "Utilisateur"), new("cpu", "Processeurs (cœurs)", Number), new("memoryGb", "Mémoire (Go)", Number)],
-        ["Software"] = [new("version", "Version"), new("publisher", "Éditeur"), new("license", "Licence"), new("installs", "Installations", Number)],
+        ["Server"] = [new("cpu", "Processors (cores)", Number), new("memoryGb", "Memory (GB)", Number), new("diskGb", "Disk (GB)", Number),
+                       new("hypervisor", "Hyperviseur"), new("role", "Role")],
+        ["Application"] = [new("version", "Version"), new("publisher", "Publisher"), new("url", "Address", Url), new("license", "Licence")],
+        ["Database"] = [new("engine", "Engine"), new("version", "Version"), new("sizeGb", "Size (GB)", Number), new("instance", "Instance")],
+        ["Network"] = [new("firmware", "Micrologiciel"), new("ports", "Ports", Number), new("role", "Role")],
+        ["Storage"] = [new("capacityTb", "Capacity (TB)", Number), new("protocol", "Protocol"), new("raid", "RAID")],
+        ["Workstation"] = [new("user", "User"), new("cpu", "Processors (cores)", Number), new("memoryGb", "Memory (GB)", Number)],
+        ["Software"] = [new("version", "Version"), new("publisher", "Publisher"), new("license", "Licence"), new("installs", "Installations", Number)],
         ["Other"] = [],
-        ["Data"] = [new("format", "Format"), new("volumeGb", "Volume (Go)", Number), new("retention", "Durée de conservation")],
+        ["Data"] = [new("format", "Format"), new("volumeGb", "Volume (Go)", Number), new("retention", "Retention period")],
     };
 
     /// <summary>
@@ -41,12 +41,12 @@ public static class CiAttributes
             var value = raw?.Trim() ?? "";
             if (value == "") continue;
             if (!defined.TryGetValue(key, out var a))
-                return ($"Attribut « {key} » inconnu pour le type {type}" + (defined.Count == 0 ? " (aucun attribut défini)." : $" (attendus : {string.Join(", ", defined.Keys)})."), values);
-            if (value.Length > MaxLength) return ($"{a.Label} : {MaxLength} caractères au plus.", values);
+                return ($"Attribute “{key}” unknown for type {type}" + (defined.Count == 0 ? " (no attribute defined)." : $" (expected: {string.Join(", ", defined.Keys)})."), values);
+            if (value.Length > MaxLength) return ($"{a.Label}: {MaxLength} characters at most.", values);
             if (a.Kind == Number && !decimal.TryParse(value.Replace(',', '.'), NumberStyles.Number, CultureInfo.InvariantCulture, out _))
-                return ($"{a.Label} : un nombre est attendu (« {value} »).", values);
+                return ($"{a.Label}: a number is expected (“{value}”).", values);
             if (a.Kind == Url && (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")))
-                return ($"{a.Label} : une adresse http(s) est attendue (« {value} »).", values);
+                return ($"{a.Label}: an http(s) address is expected (“{value}”).", values);
             values[key] = a.Kind == Number ? value.Replace(',', '.') : value;
         }
         return (null, values);

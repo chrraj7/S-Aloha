@@ -21,19 +21,19 @@ public static class SampleSecrets
     {
         var problems = new List<string>();
         var key = config["Jwt:Key"] ?? "";
-        if (key == SampleJwtKey) problems.Add("Jwt:Key vaut la clé d'exemple");
-        else if (key.Length < 64) problems.Add("Jwt:Key fait moins de 64 caractères");
+        if (key == SampleJwtKey) problems.Add("Jwt:Key is the sample key");
+        else if (key.Length < 64) problems.Add("Jwt:Key is shorter than 64 characters");
         // CFG-45 : la clé d'exemple du coffre rendrait les secrets de scan déchiffrables par tous.
-        if (config["Discovery:VaultKey"] == SampleVaultKey) problems.Add("Discovery:VaultKey vaut la clé d'exemple");
+        if (config["Discovery:VaultKey"] == SampleVaultKey) problems.Add("Discovery:VaultKey is the sample key");
         // OPT-10 : le jeton d'exemple ouvrirait le port interne à quiconque lit docker-compose.demo.yml.
-        if (config["Features:Token"] == SampleFeaturesToken) problems.Add("Features:Token vaut le jeton d'exemple");
+        if (config["Features:Token"] == SampleFeaturesToken) problems.Add("Features:Token is the sample token");
         // S1 : vide dans le compose à défaut de LDAP_BIND_PASSWORD. Un bind simple sans mot de passe est un bind
         // anonyme (RFC 4513 § 5.1.2), que certains annuaires acceptent : il ne vaut jamais le compte de service.
         var bindPassword = config["Ldap:BindPassword"];
-        if (bindPassword == SampleBindPassword) problems.Add("Ldap:BindPassword vaut le mot de passe d'exemple");
-        else if (string.IsNullOrEmpty(bindPassword)) problems.Add("Ldap:BindPassword est vide");
+        if (bindPassword == SampleBindPassword) problems.Add("Ldap:BindPassword is the sample password");
+        else if (string.IsNullOrEmpty(bindPassword)) problems.Add("Ldap:BindPassword is empty");
         if ((config.GetConnectionString("Default") ?? "").Contains(SampleDbPassword, StringComparison.Ordinal))
-            problems.Add("ConnectionStrings:Default contient le mot de passe d'exemple");
+            problems.Add("ConnectionStrings:Default contains the sample password");
         return problems;
     }
 
@@ -46,10 +46,10 @@ public static class SampleSecrets
         var list = string.Join(" ; ", problems);
         if (config.GetValue<bool>("Security:AllowSampleSecrets"))
         {
-            logger.LogWarning("Valeurs d'exemple acceptées (Security:AllowSampleSecrets, mode démonstration) : {Problems}. Jamais en production.", list);
+            logger.LogWarning("Sample values accepted (Security:AllowSampleSecrets, demo mode): {Problems}. Never in production.", list);
             return;
         }
         throw new InvalidOperationException(
-            $"Démarrage refusé : {list}. Fournir de vrais secrets (variables d'environnement ou secrets de l'orchestrateur) — docs/reference/securite.md.");
+            $"Startup refused: {list}. Provide real secrets (environment variables or orchestrator secrets) — docs/reference/securite.md.");
     }
 }

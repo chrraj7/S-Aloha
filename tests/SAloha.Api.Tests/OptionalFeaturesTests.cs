@@ -38,7 +38,7 @@ public sealed class FakeFeaturesContainer : IAsyncLifetime
             : Results.Json(new
             {
                 version = "essai", features = Features,
-                status = new Dictionary<string, object> { ["assisted-ticket-triage"] = new { indexBuilt = true, openIncidents = 42 }, ["inconnue"] = new { x = 1 } }
+                status = new Dictionary<string, object> { ["assisted-ticket-triage"] = new { indexBuilt = true, openIncidents = 42 }, ["unknown"] = new { x = 1 } }
             }));
         await _app.StartAsync();
         Url = _app.Urls.Single();
@@ -121,7 +121,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
         var list = await Json(await Client(factory).GetAsync("/api/admin/features"));
         var status = Feature(list, FeatureCatalog.AssistedTriage).GetProperty("containerState").GetProperty("status");
         Assert.Equal(42, status.GetProperty("assisted-ticket-triage").GetProperty("openIncidents").GetInt32());
-        Assert.False(status.TryGetProperty("inconnue", out _));   // seulement les fonctionnalités qu'il déclare
+        Assert.False(status.TryGetProperty("unknown", out _));   // seulement les fonctionnalités qu'il déclare
     }
 
     [Fact]
@@ -145,16 +145,16 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
         var user = api.Client("User", "fara.rasoa");
         Assert.Equal(HttpStatusCode.Forbidden, (await user.GetAsync("/api/admin/features")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await Switch(user, FeatureCatalog.AssistedTriage, true)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await Switch(api.Client(), "inconnue", true)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Switch(api.Client(), "unknown", true)).StatusCode);
     }
 
     [Fact]
     public async Task OPT_03_activation_refusee_sans_conteneur_ou_avec_un_jeton_refuse()
     {
-        Assert.Contains("non configuré", await Message(await Switch(api.Client(), FeatureCatalog.AssistedTriage, true)));
+        Assert.Contains("not configured", await Message(await Switch(api.Client(), FeatureCatalog.AssistedTriage, true)));
 
         using (var wrongToken = Factory(container.Url, "mauvais-jeton"))
-            Assert.Contains("Jeton refusé", await Message(await Switch(Client(wrongToken), FeatureCatalog.AssistedTriage, true)));
+            Assert.Contains("Token refused", await Message(await Switch(Client(wrongToken), FeatureCatalog.AssistedTriage, true)));
 
         container.Up = false;
         using (var down = Factory(container.Url))
@@ -162,7 +162,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
 
         // Port fermé : injoignable.
         using (var closed = Factory("http://127.0.0.1:9"))
-            Assert.Contains("injoignable", await Message(await Switch(Client(closed), FeatureCatalog.AssistedTriage, true)));
+            Assert.Contains("unreachable", await Message(await Switch(Client(closed), FeatureCatalog.AssistedTriage, true)));
 
         await using var db = api.Database();
         Assert.False(await db.OptionalFeatures.AnyAsync(f => f.Enabled));
@@ -181,7 +181,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
         // Tri assisté : sans service d'embeddings (non configuré ici), activé avec un avertissement.
         var result = await Json(await Switch(admin, FeatureCatalog.AssistedTriage, true));
         Assert.Equal("On", result.GetProperty("feature").GetProperty("state").GetString());
-        Assert.Contains(result.GetProperty("warnings").EnumerateArray(), w => w.GetString()!.Contains("Service d'embeddings"));
+        Assert.Contains(result.GetProperty("warnings").EnumerateArray(), w => w.GetString()!.Contains("Embeddings service"));
     }
 
     [Fact]
@@ -231,7 +231,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
         var (on, ranOn) = await Filter(new StubGate(FeatureCatalog.AssistedTriage));
         Assert.Null(on);
         Assert.True(ranOn);
-        Assert.Throws<ArgumentException>(() => new RequiresFeatureAttribute("inconnue"));
+        Assert.Throws<ArgumentException>(() => new RequiresFeatureAttribute("unknown"));
     }
 
     [Fact]
@@ -247,16 +247,16 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
         Assert.False(triage.GetProperty("available").GetBoolean());
 
         var components = (await Json(await admin.GetAsync("/api/admin/health"))).GetProperty("components").EnumerateArray().ToList();
-        var line = components.Single(c => c.GetProperty("name").GetString() == "Fonctionnalité : Assisted ticket triage");
+        var line = components.Single(c => c.GetProperty("name").GetString() == "Feature: Assisted ticket triage");
         Assert.Equal("Degraded", line.GetProperty("state").GetString());
-        var host = components.Single(c => c.GetProperty("name").GetString() == "Conteneur « features »");
+        var host = components.Single(c => c.GetProperty("name").GetString() == "Container “features”");
         Assert.Equal("Degraded", host.GetProperty("state").GetString());
         Assert.Contains("Assisted ticket triage", host.GetProperty("message").GetString());
 
         // Le conteneur revient : la fonctionnalité est de nouveau saine, sans réactivation.
         container.Up = true;
         components = (await Json(await admin.GetAsync("/api/admin/health"))).GetProperty("components").EnumerateArray().ToList();
-        Assert.Equal("OK", components.Single(c => c.GetProperty("name").GetString() == "Fonctionnalité : Assisted ticket triage")
+        Assert.Equal("OK", components.Single(c => c.GetProperty("name").GetString() == "Feature: Assisted ticket triage")
             .GetProperty("state").GetString());
     }
 
@@ -279,8 +279,8 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
             .OrderBy(a => a.Id).ToListAsync();
         Assert.Equal(2, lines.Count);
         Assert.All(lines, l => Assert.Equal("Assisted ticket triage", l.Field));
-        Assert.Equal(("coupée", "activée"), (lines[0].OldValue, lines[0].NewValue));
-        Assert.Equal(("activée", "coupée"), (lines[1].OldValue, lines[1].NewValue));
+        Assert.Equal(("switched off", "switched on"), (lines[0].OldValue, lines[0].NewValue));
+        Assert.Equal(("switched on", "switched off"), (lines[1].OldValue, lines[1].NewValue));
         Assert.All(lines, l => Assert.Equal(AuditEntry.Saisie, l.Origin));
         var row = await db.OptionalFeatures.AsNoTracking().SingleAsync(f => f.Key == FeatureCatalog.AssistedTriage);
         Assert.Equal("hery.rakoto", row.UpdatedBy);
@@ -305,7 +305,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
             var incident = await db.Incidents.SingleAsync(i => i.Id == id);
             using (AuditOrigin.Use(AuditEntry.AssistedTriage))
             {
-                incident.Category = "Messagerie";
+                incident.Category = "Mail";
                 await db.SaveChangesAsync();
             }
             incident.Urgency = "Medium";
@@ -319,7 +319,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
             $"/api/admin/audit?reference={reference}&origin={Uri.EscapeDataString(AuditEntry.AssistedTriage)}"));
         Assert.Equal(1, filtered.GetProperty("total").GetInt32());
         var csv = await (await admin.GetAsync($"/api/admin/audit/export?reference={reference}")).Content.ReadAsStringAsync();
-        Assert.Contains(";Motif;Origine", csv);
+        Assert.Contains(";Reason;Origin", csv);
         Assert.Contains(";Assisted ticket triage", csv);
         Assert.Throws<ArgumentException>(() => AuditOrigin.Use("Inventée"));
     }

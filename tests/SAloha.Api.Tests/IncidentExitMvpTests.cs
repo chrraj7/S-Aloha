@@ -31,7 +31,7 @@ public class IncidentExitMvpTests(ApiFixture api)
         // Un User de l'annuaire, un compte inconnu : refusés.
         var refused = await m.PostAsJsonAsync("/api/incidents", Major("simple.user"));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Contains("gestionnaire du périmètre", await refused.Content.ReadAsStringAsync());
+        Assert.Contains("manager of the incident's perimeter", await refused.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/incidents", Major("inconnu.x"))).StatusCode);
         // Un Manager AD (sans affectation : rôle AD sur « Organisation »), un Admin : acceptés.
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", Major("chef.inc13")));
@@ -77,7 +77,7 @@ public class IncidentExitMvpTests(ApiFixture api)
         var url = $"/api/incidents/{Id(inc)}";
         string? Status(JsonElement console) => console.GetProperty("management").GetProperty("majorIncidents").EnumerateArray()
             .Single(i => Id(i) == Id(inc)).GetProperty("status").GetString();
-        Assert.Equal("Responsable à désigner", Status(await Json(await m.GetAsync("/api/console"))));
+        Assert.Equal("Owner to appoint", Status(await Json(await m.GetAsync("/api/console"))));
 
         // Relié à un problème (INC-15), il ne se résout pas pour autant sans responsable.
         var p = await Json(await m.PostAsJsonAsync("/api/problems", new
@@ -89,7 +89,7 @@ public class IncidentExitMvpTests(ApiFixture api)
         {
             var refused = await m.PutAsJsonAsync(url, Inc(target, null));
             Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-            Assert.Contains("Incident majeur : désigner un gestionnaire", await refused.Content.ReadAsStringAsync());
+            Assert.Contains("Major incident: appoint a manager", await refused.Content.ReadAsStringAsync());
         }
 
         // La résolution d'un parent ne l'en sort pas non plus : il reste Nouveau, listé avec sa raison (INC-16).
@@ -105,7 +105,7 @@ public class IncidentExitMvpTests(ApiFixture api)
         }));
         var left = Assert.Single(resolved.GetProperty("unresolvedChildren").EnumerateArray());
         Assert.Equal(inc.GetProperty("reference").GetString(), left.GetProperty("reference").GetString());
-        Assert.Contains("responsable", left.GetProperty("reason").GetString());
+        Assert.Contains("owner", left.GetProperty("reason").GetString());
         Assert.Equal("New", (await Json(await m.GetAsync(url))).GetProperty("status").GetString());
 
         // Un gestionnaire désigné : la prise en charge passe, la console n'alerte plus.

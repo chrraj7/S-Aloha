@@ -55,23 +55,23 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
             ci = await candidates.FirstOrDefaultAsync(c => c.IpAddress == ip);
             if (ci is not null)
                 return new Match(ci, 50, "IpAddress", "Conflict",
-                    $"Rapproché de {ci.Reference} par la seule adresse IP : vérifier qu'il s'agit du même équipement (l'adresse a pu être réattribuée).");
+                    $"Reconciled with {ci.Reference} by IP address alone: check that it is the same device (the address may have been reassigned).");
         }
         if (ci is null) return new Match(null, 0, "None", "CreateNew", null);
         // Critères contradictoires : même nom ou même MAC, mais un autre numéro de série.
         if (rule != "SerialNumber" && a.SerialNumber is { } s && ci.SerialNumber is { } other
             && !string.Equals(s, other, StringComparison.OrdinalIgnoreCase))
             return new Match(ci, score, rule, "Conflict",
-                $"Rapproché de {ci.Reference} ({Label(rule)}), mais numéro de série différent : {s} découvert, {other} en CMDB.");
+                $"Reconciled with {ci.Reference} ({Label(rule)}), but different serial number: {s} discovered, {other} in the CMDB.");
         return new Match(ci, score, rule, "UpdateExisting", null);
     }
 
     private static string Label(string rule) => rule switch
     {
-        "SerialNumber" => "numéro de série",
-        "MacAddress" => "adresse MAC",
-        "Hostname" => "nom d'hôte",
-        _ => "adresse IP"
+        "SerialNumber" => "serial number",
+        "MacAddress" => "MAC address",
+        "Hostname" => "host name",
+        _ => "IP address"
     };
 
     /// <summary>
@@ -173,7 +173,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
             var proposal = new RelationProposal
             {
                 PerimeterId = perimeterId, SourceAssetId = server.Id, TargetAssetId = machine.Id, Type = "Hosts",
-                Reason = Truncated(reason ?? $"{host} héberge {machine.Hostname ?? machine.IpAddress}", 300)
+                Reason = Truncated(reason ?? $"{host} hosts {machine.Hostname ?? machine.IpAddress}", 300)
             };
             db.RelationProposals.Add(proposal);
             existing.Add(proposal);
@@ -210,7 +210,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
                 var proposal = new RelationProposal
                 {
                     PerimeterId = perimeterId, SourceAssetId = from.Id, TargetAssetId = to.Id, Type = "Connects to",
-                    Reason = Truncated($"{(source == "Ssh" ? "SSH" : source)} : connexion établie de {from.Hostname ?? from.IpAddress} vers {to.Hostname ?? to.IpAddress}, {port}", 300)
+                    Reason = Truncated($"{(source == "Ssh" ? "SSH" : source)}: connection established from {from.Hostname ?? from.IpAddress} to {to.Hostname ?? to.IpAddress}, {port}", 300)
                 };
                 db.RelationProposals.Add(proposal);
                 existing.Add(proposal);
@@ -309,7 +309,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
             var holder = await db.ConfigurationItems.AsNoTracking()
                 .Where(c => c.Id != ci.Id && c.Status != "Retired" && c.SerialNumber != null && c.SerialNumber.ToLower() == key)
                 .Select(c => c.Reference).FirstOrDefaultAsync();
-            if (holder is not null) return $"Le numéro de série {serial} est déjà porté par {holder}.";
+            if (holder is not null) return $"Serial number {serial} is already carried by {holder}.";
             ci.SerialNumber = serial;
         }
         if (ConfigurationItem.HardwareTypes.Contains(ci.CiType))

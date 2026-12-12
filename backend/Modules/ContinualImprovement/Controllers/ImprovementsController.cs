@@ -26,11 +26,11 @@ public class ImprovementsController(AppDbContext db) : RecordController<Improvem
 
     protected override string? Apply(Improvement e, ImprovementDto dto, bool creating)
     {
-        var error = Allowed.Check("Priorité", dto.Priority, Improvement.Priorities)
+        var error = Allowed.Check("Priority", dto.Priority, Improvement.Priorities)
                     ?? Allowed.Check("Source", dto.Source, Improvement.Sources, optional: true);
         if (error is not null) return error;
-        if (dto.Step is < 1 or > 7) return "L'étape du modèle d'amélioration va de 1 à 7.";
-        if (dto.Value is < 1 or > 3 || dto.Effort is < 1 or > 3) return "La valeur et l'effort se notent de 1 à 3.";
+        if (dto.Step is < 1 or > 7) return "The step of the improvement model goes from 1 to 7.";
+        if (dto.Value is < 1 or > 3 || dto.Effort is < 1 or > 3) return "Value and effort are scored from 1 to 3.";
         e.Step = dto.Step; e.Priority = dto.Priority!;
         // CSI-10 : la source se choisit à la proposition (« Suggestion » par défaut).
         if (creating || dto.Source is not null) e.Source = dto.Source ?? "Suggestion";
@@ -57,7 +57,7 @@ public class ImprovementsController(AppDbContext db) : RecordController<Improvem
         var kind = ItemLinks.ByReference(_origin);
         var t = kind is null ? null : await kind.Query(Db).FirstOrDefaultAsync(x => x.Reference == _origin);
         if (kind is null || t is null || !(await ScopeAsync()).Sees(t))
-            return $"Aucun enregistrement de référence « {_origin} ».";
+            return $"No record with reference “{_origin}”.";
         _originTarget = (kind.Type, t.Id);
         return null;
     }
@@ -76,7 +76,7 @@ public class ImprovementsController(AppDbContext db) : RecordController<Improvem
     protected override string? CheckStatus(Improvement e, string status)
     {
         if (status is "In progress" or "Completed" && e.ValidatedAt is null)
-            return "L'amélioration doit d'abord être validée par un gestionnaire.";
+            return "The improvement must first be validated by a manager.";
         // CSI-11, § 4 : engager l'amélioration et la déclarer réalisée reviennent à son porteur
         // (membre du groupe porteur) ou à un gestionnaire. Porteur d'avant la modification : se
         // désigner et transiter d'un même envoi ne suffit pas (comme REQ-25, #249).
@@ -85,36 +85,36 @@ public class ImprovementsController(AppDbContext db) : RecordController<Improvem
         {
             var owner = Db.Entry(e);
             if (!User.Designates(owner.Property(x => x.OwnerType).OriginalValue, owner.Property(x => x.OwnerId).OriginalValue))
-                return "Seul le porteur de l'amélioration ou un gestionnaire l'engage et la déclare réalisée.";
+                return "Only the improvement owner or a manager starts it and declares it completed.";
         }
         // CSI-11 : une amélioration validée ou en cours ne change de porteur que par son porteur ou
         // un gestionnaire (sans porteur, par un gestionnaire) ; sinon la règle ci-dessus se
         // contournait en deux envois.
         if (e.Status is "Validated" or "In progress" && ReassignedByThirdParty(e))
-            return "Seul le porteur de l'amélioration ou un gestionnaire en change le porteur une fois l'amélioration validée ; sans porteur, un gestionnaire le désigne.";
+            return "Only the improvement owner or a manager changes its owner once the improvement is validated; without an owner, a manager appoints one.";
         // CSI-11, § 4 : une amélioration s'engage avec un porteur.
         if (entering && status == "In progress" && string.IsNullOrWhiteSpace(e.OwnerId))
-            return "Désigner le porteur de l'amélioration avant de l'engager.";
+            return "Appoint the improvement owner before starting it.";
         // CSI-12 (#336) : la note du gestionnaire tient — sur une amélioration validée ou en cours,
         // valeur, effort et priorité ne changent que par un gestionnaire.
         if (e.Status is "Validated" or "In progress" && !IsManager && Reprioritized(e))
-            return "La priorisation est une décision de gestionnaire : seul un gestionnaire change la valeur, l'effort et la priorité d'une amélioration validée.";
+            return "Prioritisation is a manager's decision: only a manager changes the value, effort and priority of a validated improvement.";
         // CSI-12 : valider, c'est arbitrer — valeur et effort notés. Contrôlé à l'entrée dans
         // Validée seulement : une amélioration validée avant la règle reste modifiable.
         if (status == "Validated" && e.Status != "Validated" && (e.Value is null || e.Effort is null))
-            return "Noter la valeur et l'effort (1 à 3) pour valider : la priorité en découle.";
+            return "Score the value and the effort (1 to 3) to validate: the priority follows from them.";
         // CSI-14 : une amélioration se mesure — valeur, point de départ et cible avant de l'engager.
         if (status is "Validated" or "In progress" or "Completed"
             && (string.IsNullOrWhiteSpace(e.Benefit) || string.IsNullOrWhiteSpace(e.Baseline) || string.IsNullOrWhiteSpace(e.Target)))
-            return "Renseigner la valeur attendue, la mesure de départ et la mesure cible : une amélioration se mesure.";
+            return "Fill in the expected value, the baseline measure and the target measure: an improvement is measured.";
         // CSI-16 : réalisée à l'étape 6 au moins, quand le résultat a été comparé à la cible.
         if (status == "Completed" && e.Step < 6)
-            return "Une amélioration se déclare réalisée à l'étape 6 (« Y sommes-nous parvenus ? ») au moins.";
+            return "An improvement is declared completed at step 6 (“Did we get there?”) at the earliest.";
         // CSI-13 : un abandon se motive.
         if (status == "Abandoned" && e.AbandonReason is null)
-            return "Motiver l'abandon : le motif reste visible sur la fiche.";
+            return "Give a reason for abandoning it: the reason stays visible on the record.";
         if (status == "Completed" && string.IsNullOrWhiteSpace(e.Outcome))
-            return "Décrire le résultat constaté avant de déclarer l'amélioration réalisée.";
+            return "Describe the observed outcome before declaring the improvement completed.";
         return null;
     }
 
@@ -131,8 +131,8 @@ public class ImprovementsController(AppDbContext db) : RecordController<Improvem
     protected override void OnNotify(Improvement e, string? from, Notifier n)
     {
         if (from is null) return;
-        if (e.Status == "Proposed") n.ToManagers(e, LinkType, "Amélioration proposée");
-        var ev = e.Status switch { "Validated" => "Amélioration validée", "Abandoned" => "Amélioration abandonnée", _ => null };
+        if (e.Status == "Proposed") n.ToManagers(e, LinkType, "Improvement proposed");
+        var ev = e.Status switch { "Validated" => "Improvement validated", "Abandoned" => "Improvement abandoned", _ => null };
         if (ev is null) return;
         n.ToCreator(e, LinkType, ev);
         n.ToOwner(e, LinkType, ev);
@@ -160,11 +160,11 @@ public class ImprovementsController(AppDbContext db) : RecordController<Improvem
         await ScopeAsync();
         ActOn(e.PerimeterId);
         if (!IsManager && !User.Designates(e.OwnerType, e.OwnerId)) return Forbid();
-        if (e.Status != "Completed" || e.FollowUpDate is null) return BadRequest(new { message = "Seule une amélioration Réalisée avec une date de contrôle se contrôle." });
-        if (e.FollowUpDoneAt is not null) return BadRequest(new { message = "Le contrôle de durabilité est déjà conclu." });
-        if (e.FollowUpDate.Value.Date > Clock.Today) return BadRequest(new { message = $"Contrôle prévu le {e.FollowUpDate:dd/MM/yyyy}." });
+        if (e.Status != "Completed" || e.FollowUpDate is null) return BadRequest(new { message = "Only a Completed improvement with a check date can be checked." });
+        if (e.FollowUpDoneAt is not null) return BadRequest(new { message = "The sustainability check is already concluded." });
+        if (e.FollowUpDate.Value.Date > Clock.Today) return BadRequest(new { message = $"Check planned on {e.FollowUpDate:dd/MM/yyyy}." });
         var note = string.IsNullOrWhiteSpace(dto.Note) ? null : dto.Note.Trim();
-        if (!dto.Holds && note is null) return BadRequest(new { message = "Décrire ce qui ne tient pas : le constat ouvre la nouvelle amélioration." });
+        if (!dto.Holds && note is null) return BadRequest(new { message = "Describe what does not hold: the finding opens the new improvement." });
         (e.FollowUpDoneAt, e.FollowUpDoneBy, e.FollowUpHolds, e.FollowUpNote) = (DateTime.UtcNow, MyDisplay, dto.Holds, note);
         e.UpdatedAt = DateTime.UtcNow;
         await Db.SaveChangesAsync();
@@ -175,7 +175,7 @@ public class ImprovementsController(AppDbContext db) : RecordController<Improvem
             next = await References.CreateAsync(Db, Code, () => new Improvement
             {
                 Title = title.Length > 200 ? title[..200] : title,
-                Description = $"Le résultat de {e.Reference} ne tient pas au contrôle du {DateTime.UtcNow:dd/MM/yyyy} : {note}",
+                Description = $"The outcome of {e.Reference} does not hold at the check of {DateTime.UtcNow:dd/MM/yyyy}: {note}",
                 Status = "Proposed", Step = 2, Priority = e.Priority, Source = e.Source, PerimeterId = e.PerimeterId,
                 Baseline = e.Outcome ?? "", Target = e.Target,
                 OwnerType = e.OwnerType, OwnerId = e.OwnerId, OwnerDisplayName = e.OwnerDisplayName,
@@ -183,7 +183,7 @@ public class ImprovementsController(AppDbContext db) : RecordController<Improvem
             });
             Db.ItemLinks.Add(new ItemLink { FromType = LinkType, FromId = next.Id, ToType = LinkType, ToId = e.Id, CreatedBy = Me });
             await Db.SaveChangesAsync();
-            Notify.ToManagers(next, LinkType, "Amélioration proposée");
+            Notify.ToManagers(next, LinkType, "Improvement proposed");
             await Notify.SaveAsync();
         }
         return Ok(new { Improvement = View(e), Created = next?.Reference });

@@ -13,7 +13,7 @@ public static class Scoring
 
     private static readonly Maturity[] Levels =
     [
-        new(1, "Initial"), new(2, "Géré"), new(3, "Défini"), new(4, "Maîtrisé et mesuré"), new(5, "Optimisé")
+        new(1, "Initial"), new(2, "Managed"), new(3, "Defined"), new(4, "Controlled and measured"), new(5, "Optimised")
     ];
 
     /// <summary>NIS-12 : niveau de maturité selon le pourcentage.</summary>

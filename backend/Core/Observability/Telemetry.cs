@@ -21,14 +21,14 @@ public static class Telemetry
 
     /// <summary>Connexions à l'annuaire, par résultat (ok, refus, injoignable).</summary>
     public static readonly Histogram<double> DirectoryLogin =
-        Meter.CreateHistogram<double>("saloha.directory.login.duration", "s", "Durée d'une connexion par l'annuaire");
+        Meter.CreateHistogram<double>("saloha.directory.login.duration", "s", "Duration of a sign-in through the directory");
     /// <summary>Exécutions des tâches de découverte, par type de scan et résultat.</summary>
     public static readonly Counter<long> DiscoveryRuns =
-        Meter.CreateCounter<long>("saloha.discovery.runs", description: "Tâches de découverte exécutées");
+        Meter.CreateCounter<long>("saloha.discovery.runs", description: "Discovery jobs run");
     public static readonly Counter<long> DiscoveredAssets =
-        Meter.CreateCounter<long>("saloha.discovery.assets", description: "Équipements vus par la découverte");
+        Meter.CreateCounter<long>("saloha.discovery.assets", description: "Devices seen by discovery");
     public static readonly Counter<long> Notifications =
-        Meter.CreateCounter<long>("saloha.notifications", description: "Notifications enregistrées");
+        Meter.CreateCounter<long>("saloha.notifications", description: "Notifications recorded");
 
     /// <summary><c>Logging:Format</c> : <c>json</c> ou <c>text</c> ; sans réglage, JSON hors développement.</summary>
     public static bool JsonLogs(IConfiguration config, IHostEnvironment env) => config["Logging:Format"]?.ToLowerInvariant() switch

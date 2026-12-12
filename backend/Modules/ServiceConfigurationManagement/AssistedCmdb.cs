@@ -54,8 +54,8 @@ public static class AssistedCmdbTasks
 
     public static readonly Dictionary<string, string> Labels = new()
     {
-        [Rename] = "Renommer", [Normalize] = "Normaliser", [Reclassify] = "Reclasser", [Merge] = "Fusionner", [Relate] = "Relier",
-        [Criticality] = "Criticité",
+        [Rename] = "Rename", [Normalize] = "Normalise", [Reclassify] = "Reclassify", [Merge] = "Merge", [Relate] = "Link",
+        [Criticality] = "Criticality",
     };
 }
 
@@ -78,11 +78,11 @@ public record AssistedCmdbSettings : IFeatureSettings
 
     public string? Error()
     {
-        if (Tasks is null) return "Tâches proposées : une liste est attendue.";
+        if (Tasks is null) return "Proposed tasks: a list is expected.";
         if (Tasks.FirstOrDefault(t => !AssistedCmdbTasks.Labels.ContainsKey(t ?? "")) is { } unknown)
-            return $"Tâche inconnue : « {unknown} ». Valeurs : {string.Join(", ", AssistedCmdbTasks.Labels.Keys)}.";
-        if (MaxItems is < MinItems or > MaxItemsCeiling) return $"CI au plus par analyse : de {MinItems} à {MaxItemsCeiling}.";
-        if (PairsPerRequest is < MinPairs or > MaxPairs) return $"Paires au plus par requête : de {MinPairs} à {MaxPairs}.";
+            return $"Unknown task: “{unknown}”. Values: {string.Join(", ", AssistedCmdbTasks.Labels.Keys)}.";
+        if (MaxItems is < MinItems or > MaxItemsCeiling) return $"CIs at most per analysis: from {MinItems} to {MaxItemsCeiling}.";
+        if (PairsPerRequest is < MinPairs or > MaxPairs) return $"Pairs at most per request: from {MinPairs} to {MaxPairs}.";
         return null;
     }
 
@@ -92,10 +92,10 @@ public record AssistedCmdbSettings : IFeatureSettings
     public IEnumerable<(string Label, string Value)> Traced()
     {
         var tasks = Normalized().Tasks;
-        yield return ("Tâches proposées", tasks.Length == 0 ? "aucune" : string.Join(", ", tasks.Select(t => AssistedCmdbTasks.Labels[t])));
-        yield return ("CI au plus par analyse", MaxItems.ToString(CultureInfo.InvariantCulture));
-        yield return ("Paires au plus par requête", PairsPerRequest.ToString(CultureInfo.InvariantCulture));
-        yield return ("Aide au sas", StagingHelp ? "oui" : "non");
+        yield return ("Proposed tasks", tasks.Length == 0 ? "none" : string.Join(", ", tasks.Select(t => AssistedCmdbTasks.Labels[t])));
+        yield return ("CIs at most per analysis", MaxItems.ToString(CultureInfo.InvariantCulture));
+        yield return ("Pairs at most per request", PairsPerRequest.ToString(CultureInfo.InvariantCulture));
+        yield return ("Staging area help", StagingHelp ? "yes" : "no");
     }
 
     public static AssistedCmdbSettings Of(OptionalFeature? row) => FeatureSettings.Read(row, () => new AssistedCmdbSettings());
@@ -151,13 +151,13 @@ public class AssistedCmdbAnalysesController(AppDbContext db, PerimeterAccess acc
         if (!scope.ManagerOn(perimeter!.Value)) return Forbid();
 
         var tasks = (input.Tasks ?? []).Select(t => t?.Trim() ?? "").Distinct().ToList();
-        if (tasks.Count == 0) return BadRequest(new { message = "Choisir au moins une tâche." });
+        if (tasks.Count == 0) return BadRequest(new { message = "Choose at least one task." });
         if (tasks.FirstOrDefault(t => !AssistedCmdbTasks.Labels.ContainsKey(t)) is { } unknown)
-            return BadRequest(new { message = $"Tâche inconnue : « {unknown} ». Valeurs : {string.Join(", ", AssistedCmdbTasks.Labels.Keys)}." });
+            return BadRequest(new { message = $"Unknown task: “{unknown}”. Values: {string.Join(", ", AssistedCmdbTasks.Labels.Keys)}." });
         // CMA-12 : une tâche que l'Admin ne propose pas ne se lance pas.
         var settings = await AssistedCmdbSettings.ReadAsync(db);
         if (tasks.FirstOrDefault(t => !settings.Tasks.Contains(t)) is { } cut)
-            return BadRequest(new { message = $"Tâche non proposée par l'administrateur : « {AssistedCmdbTasks.Labels[cut]} »." });
+            return BadRequest(new { message = $"Task not proposed by the administrator: “{AssistedCmdbTasks.Labels[cut]}”." });
         var maxItems = MaxItems(settings);
 
         int count;
@@ -165,19 +165,19 @@ public class AssistedCmdbAnalysesController(AppDbContext db, PerimeterAccess acc
         if (input.ConfigurationItemIds is { } chosen)
         {
             var ids = chosen.Distinct().ToList();
-            if (ids.Count == 0) return BadRequest(new { message = "Choisir au moins un CI, ou tout le périmètre." });
-            if (ids.Count > maxItems) return BadRequest(new { message = $"{maxItems} CI au plus par analyse." });
+            if (ids.Count == 0) return BadRequest(new { message = "Choose at least one CI, or the whole perimeter." });
+            if (ids.Count > maxItems) return BadRequest(new { message = $"{maxItems} CIs at most per analysis." });
             var found = await db.ConfigurationItems.AsNoTracking().Where(c => ids.Contains(c.Id) && c.PerimeterId == perimeter)
                 .Select(c => c.Id).ToListAsync();
-            if (found.Count != ids.Count) return BadRequest(new { message = "CI introuvables ou hors du périmètre de l'analyse." });
+            if (found.Count != ids.Count) return BadRequest(new { message = "CIs not found or outside the analysis perimeter." });
             (count, itemIds) = (ids.Count, string.Join(',', ids.Order()));
         }
         else
         {
             count = await db.ConfigurationItems.CountAsync(c => c.PerimeterId == perimeter && c.Status != "Retired");
-            if (count == 0) return BadRequest(new { message = "Aucun CI à analyser dans ce périmètre." });
+            if (count == 0) return BadRequest(new { message = "No CI to analyse in this perimeter." });
             if (count > maxItems)
-                return BadRequest(new { message = $"Le périmètre compte {count} CI : en choisir {maxItems} au plus." });
+                return BadRequest(new { message = $"The perimeter has {count} CIs: choose {maxItems} at most." });
         }
 
         // Sans compte rendu du conteneur depuis trop longtemps, une analyse active est interrompue et ne bloque plus.
@@ -185,11 +185,11 @@ public class AssistedCmdbAnalysesController(AppDbContext db, PerimeterAccess acc
         foreach (var old in await db.AssistedCmdbAnalyses.Where(a => a.PerimeterId == perimeter
                      && AssistedCmdbAnalysis.ActiveStatuses.Contains(a.Status) && a.UpdatedAt < stale).ToListAsync())
             (old.Status, old.Reason, old.FinishedAt, old.UpdatedAt) =
-                (AssistedCmdbAnalysis.Failed, $"Interrompue : aucun compte rendu du conteneur depuis {StaleMinutes} minutes.", DateTime.UtcNow, DateTime.UtcNow);
+                (AssistedCmdbAnalysis.Failed, $"Interrupted: no report from the container for {StaleMinutes} minutes.", DateTime.UtcNow, DateTime.UtcNow);
         await db.SaveChangesAsync();
         if (await db.AssistedCmdbAnalyses.AsNoTracking().FirstOrDefaultAsync(a => a.PerimeterId == perimeter
                 && AssistedCmdbAnalysis.ActiveStatuses.Contains(a.Status)) is { } running)
-            return Conflict(new { message = $"Une analyse est déjà {running.Status.ToLowerInvariant()} sur ce périmètre (n° {running.Id})." });
+            return Conflict(new { message = $"An analysis is already {running.Status.ToLowerInvariant()} on this perimeter (no. {running.Id})." });
 
         var analysis = new AssistedCmdbAnalysis
         {
@@ -204,7 +204,7 @@ public class AssistedCmdbAnalysesController(AppDbContext db, PerimeterAccess acc
         catch (DbUpdateException)
         {
             // Deux lancements simultanés : l'index unique des analyses actives n'en garde qu'un.
-            return Conflict(new { message = "Une analyse vient d'être lancée sur ce périmètre." });
+            return Conflict(new { message = "An analysis has just been started on this perimeter." });
         }
         var names = await PerimeterNamesAsync();
         return Accepted(AssistedCmdbAnalysisView.From(analysis, names.GetValueOrDefault(analysis.PerimeterId, "")));
@@ -267,18 +267,18 @@ public class InternalAssistedCmdbAnalysesController(AppDbContext db) : Controlle
         if (a is null) return NotFound();
         var next = report.Status ?? a.Status;
         if (!AssistedCmdbAnalysis.Statuses.Contains(next))
-            return BadRequest(new { message = $"Statut inconnu : « {next} ». Valeurs : {string.Join(", ", AssistedCmdbAnalysis.Statuses)}." });
+            return BadRequest(new { message = $"Unknown status: “{next}”. Values: {string.Join(", ", AssistedCmdbAnalysis.Statuses)}." });
         var allowed = a.Status switch
         {
             AssistedCmdbAnalysis.Queued => next is AssistedCmdbAnalysis.Running or AssistedCmdbAnalysis.Failed,
             AssistedCmdbAnalysis.Running => next is AssistedCmdbAnalysis.Running or AssistedCmdbAnalysis.Done or AssistedCmdbAnalysis.Failed,
             _ => false,
         };
-        if (!allowed) return Conflict(new { message = $"Analyse {a.Status.ToLowerInvariant()} : passage à « {next} » refusé." });
+        if (!allowed) return Conflict(new { message = $"Analysis {a.Status.ToLowerInvariant()}: move to “{next}” refused." });
         if (next == AssistedCmdbAnalysis.Failed && string.IsNullOrWhiteSpace(report.Reason))
-            return BadRequest(new { message = "Une analyse en échec porte son motif (OPT-28)." });
+            return BadRequest(new { message = "A failed analysis carries its reason (OPT-28)." });
         if ((report.Reason?.Length ?? 0) > 500 || report.ProposalCount < 0 || report.RejectedCount < 0)
-            return BadRequest(new { message = "Motif de 500 caractères au plus ; comptes positifs." });
+            return BadRequest(new { message = "Reason of 500 characters at most; positive counts." });
 
         var now = DateTime.UtcNow;
         if (a.Status == AssistedCmdbAnalysis.Queued && next != AssistedCmdbAnalysis.Queued) a.StartedAt ??= now;
@@ -340,13 +340,13 @@ public class AssistedCmdbNamingController(AppDbContext db) : ControllerBase
     public async Task<IActionResult> Put(string ciType, NamingInput input)
     {
         if (!ConfigurationItem.Types.Contains(ciType))
-            return BadRequest(new { message = $"Type de CI inconnu : « {ciType} ». Valeurs : {string.Join(", ", ConfigurationItem.Types)}." });
+            return BadRequest(new { message = $"Unknown CI type: “{ciType}”. Values: {string.Join(", ", ConfigurationItem.Types)}." });
         var description = input.Description?.Trim() ?? "";
         var examples = (input.Examples ?? []).Select(e => e?.Trim() ?? "").Where(e => e != "").Distinct().ToList();
         if (description.Length > NamingConvention.MaxDescriptionLength)
-            return BadRequest(new { message = $"Description : {NamingConvention.MaxDescriptionLength} caractères au plus." });
+            return BadRequest(new { message = $"Description: {NamingConvention.MaxDescriptionLength} characters at most." });
         if (examples.Count > NamingConvention.MaxExamples || examples.Any(e => e.Length > NamingConvention.MaxExampleLength || e.Contains('\n')))
-            return BadRequest(new { message = $"{NamingConvention.MaxExamples} exemples au plus, d'une ligne de {NamingConvention.MaxExampleLength} caractères au plus." });
+            return BadRequest(new { message = $"{NamingConvention.MaxExamples} examples at most, each one line of {NamingConvention.MaxExampleLength} characters at most." });
 
         var n = await db.NamingConventions.FirstOrDefaultAsync(x => x.CiType == ciType);
         if (description == "")
@@ -412,7 +412,7 @@ public class AssistedCmdbProposalsController(AppDbContext db, PerimeterAccess ac
         var scope = await access.GetAsync();
         if (perimeter is { } p && !scope.ManagerOn(p)) return Forbid();
         if (task is not null && !AssistedCmdbTasks.Labels.ContainsKey(task))
-            return BadRequest(new { message = $"Tâche inconnue : « {task} ». Valeurs : {string.Join(", ", AssistedCmdbTasks.Labels.Keys)}." });
+            return BadRequest(new { message = $"Unknown task: “{task}”. Values: {string.Join(", ", AssistedCmdbTasks.Labels.Keys)}." });
         var query = db.Proposals.AsNoTracking().Where(x => x.Feature == FeatureCatalog.AssistedCmdb && x.TargetType == "ci" && x.Status == Proposal.Open);
         if (perimeter is not null) query = query.Where(x => x.PerimeterId == perimeter);
         else if (!scope.Global)

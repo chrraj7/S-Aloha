@@ -42,7 +42,7 @@ public static class ProjectHealth
         today = today.Date;
         Forecast Done(DateTime? date, string method, string basis) =>
             new(date?.Date, method, basis, date is null || p.TargetEndDate is null || Project.Done.Contains(p.Status) ? NotApplicable : Against(p, date.Value));
-        if (Project.Done.Contains(p.Status)) return new(null, "None", "Projet terminé.", NotApplicable);
+        if (Project.Done.Contains(p.Status)) return new(null, "None", "Project finished.", NotApplicable);
 
         int total = items.Sum(w => w.Points ?? 0), done = items.Where(w => w.Status == "Done").Sum(w => w.Points ?? 0);
         var closed = sprints.Where(s => s.Status == "Closed" && s.StartDate is not null && s.EndDate is not null).ToList();
@@ -51,25 +51,25 @@ public static class ProjectHealth
             var velocity = closed.Average(s => items.Where(w => w.SprintId == s.Id && w.Status == "Done").Sum(w => w.Points ?? 0));
             var length = Math.Max(1, closed.Average(s => (s.EndDate!.Value.Date - s.StartDate!.Value.Date).TotalDays));
             var remaining = total - done;
-            if (remaining <= 0) return Done(today, "Vélocité", "Tous les points sont terminés.");
+            if (remaining <= 0) return Done(today, "Velocity", "All points are done.");
             if (velocity > 0)
             {
                 var sprintsLeft = Math.Ceiling(remaining / velocity);
-                return Done(today.AddDays(sprintsLeft * length), "Vélocité",
-                    $"{remaining} point(s) restant(s), {velocity:0.#} point(s) par sprint de {length:0} jour(s) : {sprintsLeft} sprint(s).");
+                return Done(today.AddDays(sprintsLeft * length), "Velocity",
+                    $"{remaining} point(s) remaining, {velocity:0.#} point(s) per sprint of {length:0} day(s): {sprintsLeft} sprint(s).");
             }
         }
 
         var open = phases.Where(x => x.Status != "Done").ToList();
-        if (phases.Count > 0 && open.Count == 0) return Done(today, "Phases", "Toutes les phases sont terminées.");
+        if (phases.Count > 0 && open.Count == 0) return Done(today, "Phases", "All phases are done.");
         if (open.Count > 0 && open.All(x => x.PlannedEnd is not null))
         {
             var current = open.Where(x => x.Status == "In progress").OrderBy(x => x.Order).FirstOrDefault();
             var slip = current?.PlannedEnd is { } end && end.Date < today ? today - end.Date : TimeSpan.Zero;
             var last = open.Max(x => x.PlannedEnd!.Value.Date) + slip;
             return Done(last, "Phases", slip > TimeSpan.Zero
-                ? $"Fin planifiée de la dernière phase, décalée de {slip.TotalDays:0} jour(s) de retard de « {current!.Name} »."
-                : "Fin planifiée de la dernière phase non terminée.");
+                ? $"Planned end of the last phase, shifted by {slip.TotalDays:0} day(s) of delay of “{current!.Name}”."
+                : "Planned end of the last unfinished phase.");
         }
 
         var (part, whole) = total > 0 ? (done, total) : (items.Count(w => w.Status == "Done"), items.Count);
@@ -77,8 +77,8 @@ public static class ProjectHealth
         {
             var elapsed = (today - start.Date).TotalDays;
             var forecast = start.Date.AddDays(Math.Ceiling(elapsed * whole / part));
-            return Done(forecast, "Avancement", $"{part} sur {whole} terminé(s) en {elapsed:0} jour(s), au même rythme.");
+            return Done(forecast, "Progress", $"{part} out of {whole} done in {elapsed:0} day(s), at the same pace.");
         }
-        return new(null, "None", "Données insuffisantes : ni sprint clos, ni phases planifiées, ni avancement.", NotApplicable);
+        return new(null, "None", "Not enough data: no closed sprint, no planned phases, no progress.", NotApplicable);
     }
 }

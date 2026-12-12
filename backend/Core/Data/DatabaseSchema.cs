@@ -29,7 +29,7 @@ public static class DatabaseSchema
             var baseline = db.Database.GetMigrations()
                 .Where(m => m.EndsWith("_Initial") || (m.EndsWith("_ItilModules") && TableExists(db, "Incidents")))
                 .ToList();
-            logger.LogWarning("Base créée sans migrations : inscription de {Migrations} comme déjà appliquées.",
+            logger.LogWarning("Database created without migrations: recording {Migrations} as already applied.",
                 string.Join(", ", baseline));
             if (!exists) db.Database.ExecuteSqlRaw(history.GetCreateScript());
             foreach (var id in baseline)
@@ -49,8 +49,8 @@ public static class DatabaseSchema
         if (migrateOnly || config.GetValue("Database:MigrateOnStartup", true)) Migrate(db, logger);
         else if (db.Database.GetPendingMigrations().ToList() is { Count: > 0 } pending)
             throw new InvalidOperationException(
-                $"{pending.Count} migration(s) en attente (dernière : {pending[^1]}) et Database:MigrateOnStartup désactivé : " +
-                "appliquer d'abord les migrations (dotnet SAloha.Api.dll --migrate).");
+                $"{pending.Count} pending migration(s) (latest: {pending[^1]}) and Database:MigrateOnStartup switched off: " +
+                "apply the migrations first (dotnet SAloha.Api.dll --migrate).");
         // NIS-18 : figer les évaluations validées avant d'aligner la structure embarquée (ADR-0012).
         Modules.ComplianceAssessment.AssessmentReferential.FreezeValidated(db);
         Modules.ComplianceAssessment.ReferentialStore.EnsureStructure(db);

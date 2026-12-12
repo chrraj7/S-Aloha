@@ -68,15 +68,15 @@ public class LanguageModelSettingsTests(ApiFixture api) : IAsyncLifetime
             var row = await db.LanguageModelSettings.AsNoTracking().SingleAsync();
             Assert.NotEqual("cle-secrete-du-modele", row.EncryptedKey);   // chiffrée par le coffre
             var lines = await db.AuditEntries.AsNoTracking().Where(a => a.Id > last).ToListAsync();
-            Assert.Contains(lines, a => a.Field == "key" && a.NewValue == "modifiée" && a.OldValue == null);
+            Assert.Contains(lines, a => a.Field == "key" && a.NewValue == "changed" && a.OldValue == null);
             Assert.Contains(lines, a => a.Field == "url" && a.NewValue == "http://10.0.0.5:11434/v1");
             Assert.DoesNotContain(lines, a => (a.NewValue ?? "").Contains("cle-secrete"));
         }
 
         // Bornes et champs requis.
-        Assert.Contains("10 à 300", await Refused(await admin.PutAsJsonAsync(Path, Dto("http://10.0.0.5:11434/v1", timeout: 5))));
-        Assert.Contains("terminée par /v1", await Refused(await admin.PutAsJsonAsync(Path, Dto("http://10.0.0.5:11434/api"))));
-        Assert.Contains("requis", await Refused(await admin.PutAsJsonAsync(Path, Dto(""))));
+        Assert.Contains("10 to 300", await Refused(await admin.PutAsJsonAsync(Path, Dto("http://10.0.0.5:11434/v1", timeout: 5))));
+        Assert.Contains("ending with /v1", await Refused(await admin.PutAsJsonAsync(Path, Dto("http://10.0.0.5:11434/api"))));
+        Assert.Contains("required", await Refused(await admin.PutAsJsonAsync(Path, Dto(""))));
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("Manager", "lova.rabe").GetAsync(Path)).StatusCode);
     }
 
@@ -85,9 +85,9 @@ public class LanguageModelSettingsTests(ApiFixture api) : IAsyncLifetime
     {
         var admin = api.Client();
         // Adresse publique déclarée « dans le SI » : refusée.
-        Assert.Contains("se résout hors du SI", await Refused(await admin.PutAsJsonAsync(Path, Dto("https://8.8.8.8/v1"))));
+        Assert.Contains("resolves outside the IT estate", await Refused(await admin.PutAsJsonAsync(Path, Dto("https://8.8.8.8/v1"))));
         // Hébergé sans confirmation : refusé ; confirmé : accepté, et la page le dit en permanence.
-        Assert.Contains("quittent le SI", await Refused(await admin.PutAsJsonAsync(Path, Dto("https://8.8.8.8/v1", "Hosted outside"))));
+        Assert.Contains("leaves the IT estate", await Refused(await admin.PutAsJsonAsync(Path, Dto("https://8.8.8.8/v1", "Hosted outside"))));
         var hosted = await Json(await admin.PutAsJsonAsync(Path, Dto("https://8.8.8.8/v1", "Hosted outside", confirm: true)));
         Assert.True(hosted.GetProperty("dataLeavesSi").GetBoolean());
         Assert.NotEqual(JsonValueKind.Null, hosted.GetProperty("hostedConfirmedAt").ValueKind);

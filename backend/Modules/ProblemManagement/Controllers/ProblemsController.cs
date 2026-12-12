@@ -34,8 +34,8 @@ public class ProblemsController(AppDbContext db) : RecordController<Problem, Pro
     {
         // Impact et urgence : valeurs fermées (PRB-02, #28) ; code de clôture fermé (PRB-13).
         var error = Allowed.Check("Impact", dto.Impact, Priority.Impacts)
-                    ?? Allowed.Check("Urgence", dto.Urgency, Priority.Urgencies)
-                    ?? Allowed.Check("Code de clôture", dto.ClosureCode, ProblemRules.ClosureCodes, optional: true)
+                    ?? Allowed.Check("Urgency", dto.Urgency, Priority.Urgencies)
+                    ?? Allowed.Check("Closure code", dto.ClosureCode, ProblemRules.ClosureCodes, optional: true)
                     ?? Allowed.Check("Source", dto.Source, ProblemManagement.Problem.Sources, optional: true);
         if (error is not null) return error;
         e.Impact = dto.Impact; e.Urgency = dto.Urgency;
@@ -67,30 +67,30 @@ public class ProblemsController(AppDbContext db) : RecordController<Problem, Pro
         var changing = target != p.Status;
         // PRB-10 : rouvrir un problème résolu ou clos exige un motif.
         if (changing && target == "Under analysis" && p.Status is "Resolved" or "Closed" && string.IsNullOrWhiteSpace(p.ReopenReason))
-            return "Motiver la réouverture du problème.";
+            return "Give a reason for reopening the problem.";
         // PRB-20 : un problème réactif quitte Nouveau relié à au moins un incident (sauf clôture).
         if (changing && p.Status == "New" && target != "Closed" && p.Source == "Reactive"
             && (p.Id == 0 || !await ItemLinks.IsLinkedToAsync(Db, "problem", p.Id, "incident")))
-            return "Problème réactif : le relier à au moins un incident (onglet Liens) avant de l'analyser, ou le déclarer proactif.";
+            return "Reactive problem: link it to at least one incident (Links tab) before analysing it, or declare it proactive.";
         switch (target)
         {
             case "Known error" when string.IsNullOrWhiteSpace(p.KnownErrorWorkaround):
-                return "Documenter le contournement : une erreur connue en a toujours un.";
+                return "Document the workaround: a known error always has one.";
             case "Resolved":
-                if (string.IsNullOrWhiteSpace(p.RootCause)) return "Renseigner la cause racine validée pour résoudre le problème.";
+                if (string.IsNullOrWhiteSpace(p.RootCause)) return "Fill in the validated root cause to resolve the problem.";
                 if (!changing) return null;
                 var actions = await Db.Actions.Where(a => a.ProblemId == p.Id).Select(a => a.Status).ToListAsync();
                 if (actions.Any(s => ProblemRules.OpenActionStatuses.Contains(s)))
-                    return "Des actions correctives sont encore ouvertes : les terminer ou les annuler avant de résoudre.";
+                    return "Corrective actions are still open: complete or cancel them before resolving.";
                 if (p.Status == "Known error" && !actions.Contains("Done"))
-                    return "Une erreur connue se résout par au moins une action corrective terminée.";
+                    return "A known error is resolved by at least one completed corrective action.";
                 return null;
             case "Closed":
                 var allowed = changing ? ProblemRules.ClosureCodesFrom(p.Status) : ProblemRules.ClosureCodes;
                 if (p.ClosureCode is null || !allowed.Contains(p.ClosureCode))
-                    return $"Choisir un code de clôture : {string.Join(", ", allowed)}.";
+                    return $"Choose a closure code: {string.Join(", ", allowed)}.";
                 if (p.ClosureCode == "Duplicate" && !await ItemLinks.IsLinkedToAsync(Db, "problem", p.Id, "problem"))
-                    return "Un doublon doit être relié au problème conservé (onglet Liens).";
+                    return "A duplicate must be linked to the problem kept (Links tab).";
                 return null;
             default:
                 return null;
@@ -116,8 +116,8 @@ public class ProblemsController(AppDbContext db) : RecordController<Problem, Pro
     // PRB-31 : problème qualifié ou clos → déclarant.
     protected override void OnNotify(Problem p, string? from, Notifier n)
     {
-        if (from == "New" && p.Status != "Closed") n.ToCreator(p, LinkType, "Problème qualifié");
-        if (from is not null && from != "" && p.Status == "Closed") n.ToCreator(p, LinkType, "Problème clos");
+        if (from == "New" && p.Status != "Closed") n.ToCreator(p, LinkType, "Problem qualified");
+        if (from is not null && from != "" && p.Status == "Closed") n.ToCreator(p, LinkType, "Problem closed");
     }
 
     protected override void OnStatusChanged(Problem p, string from)

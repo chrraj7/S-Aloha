@@ -45,7 +45,7 @@ describe('cartographie — sens de la propagation (CFG-05, CAR-03, CAR-10)', () 
     expect(propagation({ source: 'app', target: 'db', relation: 'Depends on' })).toEqual({ from: 'db', to: 'app' })
     expect(propagation({ source: 'app', target: 'data', relation: 'Reads' })).toEqual({ from: 'data', to: 'app' })
     expect(propagation({ source: 'vm', target: 'app', relation: 'Hosts' })).toEqual({ from: 'vm', to: 'app' })
-    expect(propagation({ source: 'app', target: 'service:1', relation: 'Supporte' })).toEqual({ from: 'app', to: 'service:1' })
+    expect(propagation({ source: 'app', target: 'service:1', relation: 'Supports' })).toEqual({ from: 'app', to: 'service:1' })
   })
 })
 
@@ -53,10 +53,10 @@ describe('cartographie — vue en tableau (CAR-11)', () => {
   it('donne une ligne par relation, puis les nœuds sans relation, du Tier 2 au Tier 0', () => {
     const map = {
       nodes: [node('service:1', 2), node('app', 1, { distance: 1 }), node('seul', 0, { distance: 2 })],
-      edges: [{ source: 'app', target: 'service:1', relation: 'Supporte' }],
+      edges: [{ source: 'app', target: 'service:1', relation: 'Supports' }],
     }
     const rows = tableRows(map)
-    expect(rows.map(r => [r.node.key, r.relation, r.other?.key ?? null])).toEqual([['app', 'Supporte', 'service:1'], ['seul', '', null]])
+    expect(rows.map(r => [r.node.key, r.relation, r.other?.key ?? null])).toEqual([['app', 'Supports', 'service:1'], ['seul', '', null]])
   })
 })
 
@@ -65,7 +65,7 @@ describe('cartographie — simulation d’une panne (CAR-12)', () => {
     const map = {
       nodes: [node('service:1', 2), node('app', 1), node('data', 1), node('vm', 0), node('autre', 0)],
       edges: [
-        { source: 'app', target: 'service:1', relation: 'Supporte' }, { source: 'app', target: 'data', relation: 'Reads' },
+        { source: 'app', target: 'service:1', relation: 'Supports' }, { source: 'app', target: 'data', relation: 'Reads' },
         { source: 'vm', target: 'app', relation: 'Hosts' }, { source: 'autre', target: 'vm', relation: 'Depends on' },
       ],
     }
@@ -79,8 +79,8 @@ describe('cartographie — simulation d’une panne (CAR-12)', () => {
 describe('cartographie — points d’attache des arêtes (CAR-10)', () => {
   it('relie deux lignes voisines par le haut et le bas, et fait passer par le côté une arête qui saute une ligne', () => {
     const nodes = [node('service:1', 2), node('app', 1), node('vm', 0), node('host', 0)]
-    const edges = [{ source: 'app', target: 'service:1', relation: 'Supporte' }, { source: 'vm', target: 'app', relation: 'Hosts' },
-      { source: 'host', target: 'vm', relation: 'Hosts' }, { source: 'host', target: 'service:1', relation: 'Supporte' }]
+    const edges = [{ source: 'app', target: 'service:1', relation: 'Supports' }, { source: 'vm', target: 'app', relation: 'Hosts' },
+      { source: 'host', target: 'vm', relation: 'Hosts' }, { source: 'host', target: 'service:1', relation: 'Supports' }]
     const { positions } = layout(nodes, edges)
     expect(handlesFor(positions.app, positions['service:1'])).toEqual({ source: 's-top', target: 't-bottom' })
     expect(handlesFor(positions['service:1'], positions.app)).toEqual({ source: 's-bottom', target: 't-top' })

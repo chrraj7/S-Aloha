@@ -108,7 +108,7 @@ public class LanguageModelEssayTests(ApiFixture api, FakeEssayContainer containe
         await Json(await admin.PutAsJsonAsync(Path, Settings(enabled: false)));
         var ok = await Json(await admin.PostAsync($"{Path}/test", null));
         Assert.True(ok.GetProperty("ok").GetBoolean());
-        Assert.Contains("joignable", ok.GetProperty("message").GetString());
+        Assert.Contains("reachable", ok.GetProperty("message").GetString());
         Assert.Equal(840, ok.GetProperty("durationMs").GetInt32());
         var (authorization, body) = Assert.Single(container.Received);
         Assert.Equal($"Bearer {FakeFeaturesContainer.Token}", authorization);
@@ -120,7 +120,7 @@ public class LanguageModelEssayTests(ApiFixture api, FakeEssayContainer containe
         (container.Outcome, container.Error) = (LanguageModelCall.Failed, "Le modèle répond HTTP 500.");
         var failed = await Json(await admin.PostAsync($"{Path}/test", null));
         Assert.False(failed.GetProperty("ok").GetBoolean());
-        Assert.Equal("Échec : Le modèle répond HTTP 500.", failed.GetProperty("message").GetString());
+        Assert.Equal("Failure: Le modèle répond HTTP 500.", failed.GetProperty("message").GetString());
         await using (var db = api.Database())
             Assert.Equal([LanguageModelCall.Valid, LanguageModelCall.Failed], await db.LanguageModelCalls.AsNoTracking()
                 .Where(c => c.Feature == LanguageModelCall.EssayFeature && c.Task == LanguageModelCall.EssayTask).OrderBy(c => c.Id).Select(c => c.Outcome).ToListAsync());
@@ -129,7 +129,7 @@ public class LanguageModelEssayTests(ApiFixture api, FakeEssayContainer containe
         using var without = Factory(null);
         var down = await Json(await Admin(without).PostAsync($"{Path}/test", null));
         Assert.False(down.GetProperty("ok").GetBoolean());
-        Assert.Contains("Conteneur features injoignable", down.GetProperty("message").GetString());
+        Assert.Contains("Features container unreachable", down.GetProperty("message").GetString());
         Assert.Equal(HttpStatusCode.Forbidden, (await Admin(factory, "Manager").PostAsync($"{Path}/test", null)).StatusCode);
     }
 

@@ -24,7 +24,7 @@ public class AnalysesController(AppDbContext db, PerimeterAccess access) : Contr
     public async Task<IActionResult> Create(int problemId, AnalysisDto dto)
     {
         if (await VisiblePerimeterAsync(problemId) is null) return NotFound();
-        var invalid = Allowed.Check("Méthode d'analyse", dto.Method, ProblemRules.Methods);
+        var invalid = Allowed.Check("Analysis method", dto.Method, ProblemRules.Methods);
         if (invalid is not null) return BadRequest(new { message = invalid });
         var a = new RcaAnalysis
         {
@@ -64,9 +64,9 @@ public class AnalysesController(AppDbContext db, PerimeterAccess access) : Contr
         if (!(await access.GetAsync()).ManagerOn(perimeter.Value)) return Forbid();
         var a = await db.Analyses.FirstOrDefaultAsync(x => x.Id == id && x.ProblemId == problemId);
         if (a is null) return NotFound();
-        if (string.IsNullOrWhiteSpace(a.Conclusion)) return BadRequest(new { message = "Cette analyse n'a pas encore de conclusion à valider." });
+        if (string.IsNullOrWhiteSpace(a.Conclusion)) return BadRequest(new { message = "This analysis has no conclusion to validate yet." });
         var p = await db.Problems.FirstAsync(x => x.Id == problemId);
-        if (p.Status is "Resolved" or "Closed") return BadRequest(new { message = $"Problème {p.Status.ToLowerInvariant()} : sa cause racine ne change plus." });
+        if (p.Status is "Resolved" or "Closed") return BadRequest(new { message = $"Problem {p.Status.ToLowerInvariant()}: its root cause no longer changes." });
         p.RootCause = a.Conclusion.Trim();
         p.UpdatedAt = DateTime.UtcNow;
         foreach (var other in await db.Analyses.Where(x => x.ProblemId == problemId && x.ValidatedAt != null).ToListAsync())

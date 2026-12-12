@@ -190,8 +190,8 @@ public class WinRmTests(ApiFixture api, FakeWinRmFixture winrm) : IClassFixture<
     [Fact]
     public async Task CFG_57_compte_refuse_la_tache_echoue_avec_son_motif()
     {
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(async () => await Collect(await NewPerimeter("cfg57b"), "autre"));
-        Assert.Contains("Accès refusé", error.Message);
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(async () => await Collect(await NewPerimeter("cfg57b"), "other"));
+        Assert.Contains("Access refused", error.Message);
         Assert.DoesNotContain("mot-de-passe-57", error.Message);
     }
 

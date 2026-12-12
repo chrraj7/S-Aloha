@@ -72,12 +72,12 @@ public class MailPreferencesController(AppDbContext db) : ControllerBase
     public async Task<IActionResult> Put(MailPreferenceDto dto)
     {
         var mode = dto.Mode ?? MailPreference.None;
-        if (!MailPreference.Modes.Contains(mode)) return BadRequest(new { message = $"Choix inconnu : {mode} ({string.Join(", ", MailPreference.Modes)})." });
+        if (!MailPreference.Modes.Contains(mode)) return BadRequest(new { message = $"Unknown choice: {mode} ({string.Join(", ", MailPreference.Modes)})." });
         var address = dto.Address?.Trim();
         if (string.IsNullOrEmpty(address)) address = null;
         if (address is not null && (!MailboxAddress.TryParse(address, out var parsed) || !parsed.Address.Contains('@') || address.Length > 255))
-            return BadRequest(new { message = "Adresse de courriel invalide." });
-        if (mode != MailPreference.None && address is null) return BadRequest(new { message = "Indiquer l'adresse où recevoir les courriels." });
+            return BadRequest(new { message = "Invalid email address." });
+        if (mode != MailPreference.None && address is null) return BadRequest(new { message = "Give the address where emails are received." });
 
         var me = User.MeKey();
         var p = await db.MailPreferences.FindAsync(me);

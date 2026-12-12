@@ -89,7 +89,7 @@ public class Incident : Record, IServiceBound
     /// <summary>INC-26 : motif de relance d'un incident En attente depuis plus de 5 jours ouvrés, sinon null.</summary>
     public string? HoldFollowUp(DateTime now) =>
         Status == "On hold" && OnHoldSince is { } since && now > Dates.AddBusinessDays(since, HoldFollowUpBusinessDays)
-            ? $"En attente depuis le {since:dd/MM/yyyy} ({OnHoldReason ?? "sans motif"})" : null;
+            ? $"On hold since {since:dd/MM/yyyy} ({OnHoldReason ?? "sans motif"})" : null;
 
     /// <summary>INC-24 : état SLA calculé à la lecture (fiche, registre, console, reporting).</summary>
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]

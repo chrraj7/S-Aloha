@@ -21,7 +21,7 @@ public static class ResilienceEvidence
     private static readonly string[] Themes =
         ["Cartographie des systèmes d'information", "Continuité et reprise d'activité", "Exercices, tests et entraînements"];
 
-    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+    private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
 
     /// <summary>Exigence d'une des thématiques visées (accents, casse et apostrophes ignorés).</summary>
     public static bool Eligible(string theme) => Themes.Any(t => StructureFile.Norm(t) == StructureFile.Norm(theme));
@@ -72,19 +72,19 @@ public static class ResilienceEvidence
         var upToDate = onMaps.Count(id => tests.Any(t => t.ConfigurationItemId == id && t.Result == "Successful" && t.TestedOn > limit));
         var failed = latest.Values.Count(t => t.Result == "Failed");
         var never = onMaps.Count(id => !latest.ContainsKey(id));
-        string Date(DateTime d) => d.ToString("dd/MM/yyyy", Fr);
+        string Date(DateTime d) => d.ToString("dd/MM/yyyy", En);
 
         var sb = new StringBuilder();
-        sb.AppendLine($"État de la résilience, périmètre « {perimeter} », le {Date(now)}");
-        sb.AppendLine($"Services en service : {considered.Count}, dont {mapped} cartographié(s) (au moins un CI), "
-            + $"{targets} avec RTO et RPO cibles, {withinRto} dont la durée estimée de reconstruction tient le RTO cible");
-        sb.AppendLine($"Composants critiques : {critical.Count}, dont {critical.Count(c => c.Complete)} à fiche de reconstruction complète");
-        sb.AppendLine($"Tests de restauration des CI cartographiés ({onMaps.Count}) : {upToDate} réussi(s) depuis moins de 12 mois, "
-            + $"{failed} dont le dernier a échoué, {never} jamais testé(s)");
-        sb.Append($"Services aux écarts de continuité : {incoherent}");
+        sb.AppendLine($"State of resilience, perimeter “{perimeter}”, on {Date(now)}");
+        sb.AppendLine($"Services in service: {considered.Count}, of which {mapped} mapped (at least one CI), "
+            + $"{targets} with target RTO and RPO, {withinRto} whose estimated rebuild duration meets the target RTO");
+        sb.AppendLine($"Critical components: {critical.Count}, of which {critical.Count(c => c.Complete)} with a complete rebuild sheet");
+        sb.AppendLine($"Restoration tests of mapped CIs ({onMaps.Count}): {upToDate} successful within the last 12 months, "
+            + $"{failed} whose last one failed, {never} never tested");
+        sb.Append($"Services with continuity gaps: {incoherent}");
 
-        var title = $"État de la résilience du {Date(now)} : {mapped}/{considered.Count} service(s) cartographié(s), "
-            + $"{critical.Count(c => !c.Complete)} composant(s) critique(s) à fiche incomplète";
-        return new DiscoveryEvidence.Snapshot($"Résilience du {Date(now)}", title.Length <= 200 ? title : title[..200], sb.ToString());
+        var title = $"State of resilience of {Date(now)}: {mapped}/{considered.Count} service(s) mapped, "
+            + $"{critical.Count(c => !c.Complete)} critical component(s) with an incomplete sheet";
+        return new DiscoveryEvidence.Snapshot($"Resilience of {Date(now)}", title.Length <= 200 ? title : title[..200], sb.ToString());
     }
 }

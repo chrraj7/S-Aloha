@@ -74,9 +74,9 @@ public class InternalIncidentsController(AppDbContext db, HybridSearch search) :
     [HttpPost("search/similar")]
     public async Task<IActionResult> Similar(InternalSimilarInput input)
     {
-        if (input.Perimeters is null) return BadRequest(new { message = "Périmètres requis : ceux de l'agent, ou celui de l'incident traité." });
+        if (input.Perimeters is null) return BadRequest(new { message = "Perimeters required: those of the agent, or that of the incident handled." });
         var title = input.Title?.Trim() ?? "";
-        if (title.Length == 0) return BadRequest(new { message = "Titre requis." });
+        if (title.Length == 0) return BadRequest(new { message = "Title required." });
         var description = input.Description?.Trim() ?? "";
         var query = title + "\n" + (description.Length > MaxText ? description[..MaxText] : description);
         var perimeters = input.Perimeters.Distinct().ToArray();

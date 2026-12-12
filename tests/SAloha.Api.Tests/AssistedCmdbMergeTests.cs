@@ -180,7 +180,7 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
         // Le journal des deux CI trace la fusion ; la transition du doublon porte son motif ; l'origine est la CMDB assistée.
         var dupAudit = (await Json(await admin.GetAsync($"/api/audit?type=ci&id={Id(dup)}"))).EnumerateArray().ToList();
         var transition = Assert.Single(dupAudit, a => a.GetProperty("field").GetString() == "status");
-        Assert.Equal(("Retired", $"Fusionné dans {Ref(keep)}", "Assisted CMDB"), (transition.GetProperty("newValue").GetString(),
+        Assert.Equal(("Retired", $"Merged into {Ref(keep)}", "Assisted CMDB"), (transition.GetProperty("newValue").GetString(),
             transition.GetProperty("reason").GetString(), transition.GetProperty("origin").GetString()));
         Assert.Contains(dupAudit, a => a.GetProperty("action").GetString() == "Merge" && a.GetProperty("newValue").GetString()!.Contains(Ref(keep)));
         var keepAudit = (await Json(await admin.GetAsync($"/api/audit?type=ci&id={Id(keep)}"))).EnumerateArray().ToList();
@@ -228,7 +228,7 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
         await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(b)}", Ci($"SRV-PAIE-01-{tag}", perimeter, "Development")));
         var refused = await gest.PostAsJsonAsync($"{Queue}/{merge}/merge", new { keepId = Id(b) });
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Contains("environnements différents", await refused.Content.ReadAsStringAsync());
+        Assert.Contains("different environments", await refused.Content.ReadAsStringAsync());
         await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(b)}", Ci($"SRV-PAIE-01-{tag}", perimeter)));
         Assert.Equal(HttpStatusCode.Conflict, (await gest.PostAsJsonAsync($"{Queue}/{merge}/merge", new { keepId = Id(b) })).StatusCode);
         Assert.True((await Json(await gest.GetAsync($"{Queue}?perimeter={perimeter}&task=merge")))[0].GetProperty("stale").GetBoolean());

@@ -26,7 +26,7 @@ public static class FeatureCatalog
     [
         new(AssistedTriage, "Assisted ticket triage", FeaturesContainer, [], [Embeddings]),
         new(AssistedCmdb, "Assisted CMDB", FeaturesContainer, [LanguageModel], []),
-        new(McpServer, "Serveur MCP", McpContainer, [], []),
+        new(McpServer, "MCP server", McpContainer, [], []),
         // RED-01 (ADR-0030) : brouillons d'article et de revue d'incident majeur, rendus en propositions.
         new(AssistedDrafting, "Assisted drafting", FeaturesContainer, [LanguageModel], []),
     ];

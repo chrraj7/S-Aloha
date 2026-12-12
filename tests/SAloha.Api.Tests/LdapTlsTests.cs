@@ -113,10 +113,10 @@ public class LdapTlsTests : IDisposable
     public void Un_fichier_introuvable_ou_invalide_donne_une_erreur_claire()
     {
         var absent = Assert.Throws<InvalidOperationException>(() => LdapTls.Validator(Path.Combine(_dir, "absent.pem")));
-        Assert.Contains("introuvable", absent.Message);
+        Assert.Contains("not found", absent.Message);
         var vide = Path.Combine(_dir, "vide.pem");
         File.WriteAllText(vide, "pas un certificat");
         var invalide = Assert.Throws<InvalidOperationException>(() => LdapTls.Validator(vide));
-        Assert.Contains("aucun certificat", invalide.Message);
+        Assert.Contains("contains no certificate", invalide.Message);
     }
 }

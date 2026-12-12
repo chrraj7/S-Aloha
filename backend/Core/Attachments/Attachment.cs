@@ -69,7 +69,7 @@ public static class AttachmentTypes
     {
         var ext = Path.GetExtension(fileName);
         if (!ByExtension.TryGetValue(ext, out var t))
-            return (null, $"Type de fichier non admis ({(ext == "" ? "sans extension" : ext)}). Admis : {string.Join(", ", Extensions)}.");
+            return (null, $"File type not allowed ({(ext == "" ? "sans extension" : ext)}). Allowed: {string.Join(", ", Extensions)}.");
         bool Starts(params byte[] magic) => head.Length >= magic.Length && head.AsSpan(0, magic.Length).SequenceEqual(magic);
         var ok = t.Sig switch
         {
@@ -82,7 +82,7 @@ public static class AttachmentTypes
             Sig.Webp => head.Length >= 12 && Starts("RIFF"u8.ToArray()) && head.AsSpan(8, 4).SequenceEqual("WEBP"u8),
             _ => !head.Contains((byte)0),   // texte : pas d'octet nul
         };
-        return ok ? (t.Type, null) : (null, $"Le contenu ne correspond pas à un fichier {ext} : refusé.");
+        return ok ? (t.Type, null) : (null, $"The content does not match a {ext} file: refused.");
     }
 
     /// <summary>Nom de fichier assaini : sans chemin ni caractère de contrôle, 255 caractères au plus.</summary>
@@ -91,6 +91,6 @@ public static class AttachmentTypes
         var file = Path.GetFileName(name.Replace('\\', '/'));
         var clean = new string(file.Where(c => !char.IsControl(c) && c is not ('"' or '/' or ':' or '*' or '?' or '<' or '>' or '|')).ToArray()).Trim();
         if (clean.Length > 255) clean = clean[..(255 - Path.GetExtension(clean).Length)] + Path.GetExtension(clean);
-        return clean == "" ? "fichier" : clean;
+        return clean == "" ? "file" : clean;
     }
 }

@@ -44,7 +44,7 @@ public record SnmpAccess(VersionCode Version, OctetString Community, OctetString
             "SHA256" => new SHA256AuthenticationProvider(phrase),
             "SHA384" => new SHA384AuthenticationProvider(phrase),
             "SHA512" => new SHA512AuthenticationProvider(phrase),
-            _ => throw new InvalidOperationException($"Protocole d'authentification SNMP v3 inconnu : {authProtocol}.")
+            _ => throw new InvalidOperationException($"Unknown SNMP v3 authentication protocol: {authProtocol}.")
         };
         var secret = new OctetString(privPassphrase ?? "");
         IPrivacyProvider privacy = privProtocol switch
@@ -53,7 +53,7 @@ public record SnmpAccess(VersionCode Version, OctetString Community, OctetString
             "AES192" => new AES192PrivacyProvider(secret, auth),
             "AES256" => new AES256PrivacyProvider(secret, auth),
             "None" => new DefaultPrivacyProvider(auth),
-            _ => throw new InvalidOperationException($"Protocole de chiffrement SNMP v3 inconnu : {privProtocol}.")
+            _ => throw new InvalidOperationException($"Unknown SNMP v3 privacy protocol: {privProtocol}.")
         };
         return new(VersionCode.V3, OctetString.Empty, new OctetString(user), privacy);
     }
@@ -62,7 +62,7 @@ public record SnmpAccess(VersionCode Version, OctetString Community, OctetString
     public static SnmpAccess From(DiscoveryCredential? credential, string? secret)
     {
         if (credential is null || string.IsNullOrEmpty(secret))
-            throw new InvalidOperationException("Identifiant SNMP absent : choisir une communauté v2c ou un utilisateur v3 du coffre.");
+            throw new InvalidOperationException("SNMP credential missing: choose a v2c community or a v3 user from the vault.");
         if (credential.CredentialType == "SnmpV2c") return V2c(secret);
         var s = SnmpV3Secret.Parse(secret);
         return V3(credential.Username ?? "", credential.AuthProtocol ?? "SHA256", s.Auth, credential.PrivProtocol ?? "AES", s.Priv);
@@ -74,7 +74,7 @@ public record SnmpV3Secret(string Auth, string? Priv)
 {
     public string Serialize() => JsonSerializer.Serialize(this);
     public static SnmpV3Secret Parse(string stored) =>
-        JsonSerializer.Deserialize<SnmpV3Secret>(stored) ?? throw new InvalidOperationException("Secret SNMP v3 illisible.");
+        JsonSerializer.Deserialize<SnmpV3Secret>(stored) ?? throw new InvalidOperationException("Unreadable SNMP v3 secret.");
 }
 
 /// <summary>
@@ -143,7 +143,7 @@ public class SnmpCollector(ILogger<SnmpCollector> logger) : IDiscoveryCollector
         }
         catch (Exception ex) when (ex is SocketException or SnmpException or DecryptionException or OperationCanceledException && !ct.IsCancellationRequested)
         {
-            logger.LogDebug("SNMP sans réponse de {Agent} : {Error}", agent, ex.Message);
+            logger.LogDebug("SNMP without response from {Agent}: {Error}", agent, ex.Message);
             return null;
         }
     }
@@ -164,20 +164,20 @@ public class SnmpCollector(ILogger<SnmpCollector> logger) : IDiscoveryCollector
                 return new SnmpInterface(n.Key, Banner.Clean(n.Value.ToString()) ?? $"if{n.Key}", kind,
                     status.GetValueOrDefault(n.Key)?.ToString() == "1", speed, Mac(macs.GetValueOrDefault(n.Key)));
             })
-            .Where(i => i.Kind != "boucle locale").ToList();
+            .Where(i => i.Kind != "loopback").ToList();
     }
 
     /// <summary>Nature d'une interface d'après son <c>ifType</c> (IANAifType-MIB).</summary>
     public static string Kind(string? ifType) => ifType switch
     {
         "6" or "62" or "117" => "ethernet",
-        "24" => "boucle locale",
+        "24" => "loopback",
         "71" => "wifi",
         "135" => "vlan",
-        "161" => "agrégat",
+        "161" => "aggregate",
         "131" => "tunnel",
-        "53" => "virtuelle",
-        _ => "autre"
+        "53" => "virtual",
+        _ => "other"
     };
 
     /// <summary><c>ifPhysAddress</c> (6 octets) en adresse MAC normalisée, ou null.</summary>
@@ -267,9 +267,9 @@ public class SnmpSession
     private static IEnumerable<Variable> Values(ISnmpMessage response)
     {
         if (response.TypeCode() == SnmpType.ReportPdu)
-            throw new SnmpException("Accès SNMP v3 refusé par l'agent (utilisateur, phrase secrète ou protocole).");
+            throw new SnmpException("SNMP v3 access refused by the agent (user, passphrase or protocol).");
         var pdu = response.Pdu();
-        if (pdu.ErrorStatus.ToInt32() != 0) throw new SnmpException($"Erreur SNMP signalée par l'agent ({(ErrorCode)pdu.ErrorStatus.ToInt32()}).");
+        if (pdu.ErrorStatus.ToInt32() != 0) throw new SnmpException($"SNMP error reported by the agent ({(ErrorCode)pdu.ErrorStatus.ToInt32()}).");
         return pdu.Variables.Where(v => v.Data.TypeCode is not (SnmpType.NoSuchObject or SnmpType.NoSuchInstance or SnmpType.EndOfMibView));
     }
 

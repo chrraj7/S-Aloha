@@ -50,12 +50,12 @@ public class PersonalTokensController(AppDbContext db, ILogger<PersonalTokensCon
     public async Task<IActionResult> Create(PersonalTokenDto dto)
     {
         var name = dto.Name?.Trim() ?? "";
-        if (name.Length is 0 or > 100) return BadRequest(new { message = "Nommer le jeton (100 caractères au plus) : le client qui s'en servira." });
+        if (name.Length is 0 or > 100) return BadRequest(new { message = "Name the token (100 characters at most): the client that will use it." });
         var days = dto.Days ?? PersonalTokens.DefaultDays;
         if (days is < PersonalTokens.MinDays or > PersonalTokens.MaxDays)
-            return BadRequest(new { message = $"Durée de {PersonalTokens.MinDays} à {PersonalTokens.MaxDays} jours." });
+            return BadRequest(new { message = $"Duration from {PersonalTokens.MinDays} to {PersonalTokens.MaxDays} days." });
         if (await Active().CountAsync(t => t.Username == Me) >= PersonalTokens.MaxActive)
-            return BadRequest(new { message = $"{PersonalTokens.MaxActive} jetons actifs au plus : en révoquer un d'abord." });
+            return BadRequest(new { message = $"{PersonalTokens.MaxActive} active tokens at most: revoke one first." });
         var secret = PersonalTokens.NewSecret();
         var token = new PersonalToken
         {
@@ -64,7 +64,7 @@ public class PersonalTokensController(AppDbContext db, ILogger<PersonalTokensCon
         };
         db.PersonalTokens.Add(token);
         await db.SaveChangesAsync();
-        logger.LogInformation("Jeton personnel {TokenId} créé par {Username}, {Days} jours", token.Id, Me, days);
+        logger.LogInformation("Personal token {TokenId} created by {Username}, {Days} days", token.Id, Me, days);
         return Ok(new CreatedPersonalToken(PersonalTokenView.From(token), secret));
     }
 
@@ -88,7 +88,7 @@ public class PersonalTokensController(AppDbContext db, ILogger<PersonalTokensCon
         if (token is null || (mine && !string.Equals(token.Username, Me, StringComparison.OrdinalIgnoreCase))) return NotFound();
         (token.RevokedAt, token.RevokedBy) = (DateTime.UtcNow, Me);
         await db.SaveChangesAsync();
-        logger.LogInformation("Jeton personnel {TokenId} de {Owner} révoqué par {Username}", token.Id, token.Username, Me);
+        logger.LogInformation("Personal token {TokenId} of {Owner} revoked by {Username}", token.Id, token.Username, Me);
         return NoContent();
     }
 }

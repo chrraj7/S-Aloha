@@ -25,7 +25,7 @@ const map = {
     { key: 'service:3', kind: 'service', id: 3, tier: 2, reference: 'SVC-2026-0003', title: 'Paie', status: 'In service', hidden: false },
     { key: 'ci:7', kind: 'ci', id: 7, tier: 1, reference: 'CI-2026-0007', title: 'Portal', ciType: 'Application', status: 'In service', hidden: false },
   ],
-  edges: [{ source: 'ci:7', target: 'service:3', relation: 'Supporte' }],
+  edges: [{ source: 'ci:7', target: 'service:3', relation: 'Supports' }],
 }
 
 // Audit de design, A41 : la carte s'ouvre lisible, pas ajustée à la fenêtre quoi qu'il en coûte.

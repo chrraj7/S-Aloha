@@ -98,12 +98,12 @@ public class SlaBackfill(IServiceScopeFactory scopes, Core.Administration.Heartb
         {
             await using var scope = scopes.CreateAsyncScope();
             var updated = await IncidentSla.BackfillAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
-            heartbeats.Record(Task, true, $"{updated} incident(s) mis à jour.");
-            if (updated > 0) logger.LogInformation("Échéances SLA rattrapées : {Count} incident(s).", updated);
+            heartbeats.Record(Task, true, $"{updated} incident(s) updated.");
+            if (updated > 0) logger.LogInformation("SLA due dates backfilled: {Count} incident(s).", updated);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(ex, "Rattrapage des échéances SLA en échec.");
+            logger.LogError(ex, "SLA due date backfill failed.");
             heartbeats.Record(Task, false, ex.Message.Split('\n')[0]);
         }
     }

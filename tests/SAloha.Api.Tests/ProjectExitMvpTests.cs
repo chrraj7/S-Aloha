@@ -28,7 +28,7 @@ public class ProjectExitMvpTests(ApiFixture api)
             new() { Points = 20, Status = "To do" },
         };
         var f = ProjectHealth.ForecastEnd(P(target: Today.AddDays(30), tolDays: 20), items, sprints, [], Today);
-        Assert.Equal("Vélocité", f.Method);
+        Assert.Equal("Velocity", f.Method);
         Assert.Equal(Today.AddDays(42), f.Date);
         Assert.Equal(ProjectHealth.Watch, f.Tolerance);   // 42 jours : au-delà de la cible (30), dans la tolérance (50)
     }
@@ -54,7 +54,7 @@ public class ProjectExitMvpTests(ApiFixture api)
         var items = new List<WorkItem> { new() { Status = "Done" }, new() { Status = "To do" }, new() { Status = "In progress" }, new() { Status = "To do" } };
         // Un élément sur quatre en 10 jours : 40 jours au même rythme.
         var f = ProjectHealth.ForecastEnd(P("Kanban", start: Today.AddDays(-10), target: Today.AddDays(60)), items, [], [], Today);
-        Assert.Equal("Avancement", f.Method);
+        Assert.Equal("Progress", f.Method);
         Assert.Equal(Today.AddDays(30), f.Date);
         Assert.Equal(ProjectHealth.Within, f.Tolerance);
         Assert.Null(ProjectHealth.ForecastEnd(P(), [], [], [], Today).Date);
@@ -90,9 +90,9 @@ public class ProjectExitMvpTests(ApiFixture api)
 
         var console = await Json(await m.GetAsync("/api/console"));
         var management = console.GetProperty("management");
-        Assert.Contains(management.GetProperty("decisions").EnumerateArray(), d => Id(d) == Id(draft) && d.GetProperty("status").GetString() == "À valider");
+        Assert.Contains(management.GetProperty("decisions").EnumerateArray(), d => Id(d) == Id(draft) && d.GetProperty("status").GetString() == "To validate");
         var alert = Assert.Single(management.GetProperty("projectAlerts").EnumerateArray(), a => Id(a) == Id(running));
-        Assert.Contains("1 jalon(s) en retard", alert.GetProperty("status").GetString());
+        Assert.Contains("1 overdue milestone(s)", alert.GetProperty("status").GetString());
 
         var mine = await Json(await lead.GetAsync("/api/console"));
         Assert.Contains(mine.GetProperty("myAssignments").EnumerateArray(), a => Id(a) == Id(running) && a.GetProperty("type").GetString() == "project");

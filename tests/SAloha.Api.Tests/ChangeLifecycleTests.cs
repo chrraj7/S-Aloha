@@ -65,7 +65,7 @@ public class ChangeLifecycleTests(ApiFixture api)
         var url = $"/api/changes/{Id(c)}";
         await ChangeTestData.LinkCiAsync(m, Id(c));
         await Json(await m.PutAsJsonAsync(url, Change("Normal", "Assessed")));
-        Assert.Contains("ne peut pas l'autoriser lui-même", await Refused(await m.PutAsJsonAsync(url, Change("Normal", "Authorised"))));
+        Assert.Contains("cannot authorise it themselves", await Refused(await m.PutAsJsonAsync(url, Change("Normal", "Authorised"))));
         // L'Admin, lui, le peut (sa demande et son autorisation restent tracées).
         var admin = api.Client("Admin", "chg21.admin");
         var own = await Json(await admin.PostAsJsonAsync("/api/changes", Change("Normal", null)));
@@ -78,10 +78,10 @@ public class ChangeLifecycleTests(ApiFixture api)
     public async Task CHG_14_dates_reelles_et_depassement()
     {
         var (r, url) = await Planned("Normal", "chg14");
-        Assert.Contains("début réel", await Refused(await r.PutAsJsonAsync(url, Change("Normal", "Implemented"))));
-        Assert.Contains("fin réelle précède", await Refused(await r.PutAsJsonAsync(url, Change("Normal", "Implemented", Slot, Slot.AddHours(-1)))));
+        Assert.Contains("actual start", await Refused(await r.PutAsJsonAsync(url, Change("Normal", "Implemented"))));
+        Assert.Contains("actual end comes before", await Refused(await r.PutAsJsonAsync(url, Change("Normal", "Implemented", Slot, Slot.AddHours(-1)))));
         await Json(await r.PutAsJsonAsync(url, Change("Normal", "Implemented", Slot)));
-        Assert.Contains("fin réelle", await Refused(await r.PutAsJsonAsync(url, Change("Normal", "Closed", Slot, outcome: "Successful"))));
+        Assert.Contains("actual end", await Refused(await r.PutAsJsonAsync(url, Change("Normal", "Closed", Slot, outcome: "Successful"))));
         // Fini une heure après la fin planifiée : dépassement signalé.
         var closed = await Json(await r.PutAsJsonAsync(url, Change("Normal", "Closed", Slot, Slot.AddHours(3), "Successful")));
         Assert.True(closed.GetProperty("overrun").GetBoolean());
@@ -95,13 +95,13 @@ public class ChangeLifecycleTests(ApiFixture api)
     {
         var (r, url) = await Planned("Normal", "chg15");
         await Json(await r.PutAsJsonAsync(url, Change("Normal", "Implemented", Slot)));
-        Assert.Contains("revue post-implémentation", await Refused(await r.PutAsJsonAsync(url, Change("Normal", "Closed", Slot, Slot.AddHours(1), "Failed"))));
+        Assert.Contains("post-implementation review", await Refused(await r.PutAsJsonAsync(url, Change("Normal", "Closed", Slot, Slot.AddHours(1), "Failed"))));
         var closed = await Json(await r.PutAsJsonAsync(url, Change("Normal", "Closed", Slot, Slot.AddHours(1), "Failed", "Retour arrière appliqué ; test de charge manquant.")));
         Assert.False(closed.GetProperty("overrun").GetBoolean());
 
         var (u, urgent) = await Planned("Emergency", "chg15u");
         await Json(await u.PutAsJsonAsync(urgent, Change("Emergency", "Implemented", Slot)));
-        Assert.Contains("revue post-implémentation", await Refused(await u.PutAsJsonAsync(urgent, Change("Emergency", "Closed", Slot, Slot.AddHours(1), "Successful"))));
+        Assert.Contains("post-implementation review", await Refused(await u.PutAsJsonAsync(urgent, Change("Emergency", "Closed", Slot, Slot.AddHours(1), "Successful"))));
     }
 
     [Fact]
@@ -114,15 +114,15 @@ public class ChangeLifecycleTests(ApiFixture api)
         await Json(await owner.PutAsJsonAsync(url, Body("Emergency", "Implemented")));
 
         // En un envoi : clore en le disant Normal, sans revue, est refusé.
-        Assert.Contains("reste Urgent", await Refused(await owner.PutAsJsonAsync(url, Body("Normal", "Closed", Slot.AddHours(1)))));
+        Assert.Contains("stays Emergency", await Refused(await owner.PutAsJsonAsync(url, Body("Normal", "Closed", Slot.AddHours(1)))));
         // En deux envois : le type seul ne change pas non plus.
-        Assert.Contains("reste Urgent", await Refused(await owner.PutAsJsonAsync(url, Body("Normal", "Implemented"))));
+        Assert.Contains("stays Emergency", await Refused(await owner.PutAsJsonAsync(url, Body("Normal", "Implemented"))));
         // Un gestionnaire non plus.
-        Assert.Contains("reste Urgent", await Refused(await api.Client("Manager", "gest.chg15t").PutAsJsonAsync(url, Body("Normal", "Implemented"))));
+        Assert.Contains("stays Emergency", await Refused(await api.Client("Manager", "gest.chg15t").PutAsJsonAsync(url, Body("Normal", "Implemented"))));
         var kept = await Json(await owner.GetAsync(url));
         Assert.Equal(("Emergency", "Implemented"), (kept.GetProperty("changeType").GetString(), kept.GetProperty("status").GetString()));
         // Témoin : toujours Urgent, la revue est exigée, puis la clôture passe avec elle.
-        Assert.Contains("revue post-implémentation", await Refused(await owner.PutAsJsonAsync(url, Body("Emergency", "Closed", Slot.AddHours(1)))));
+        Assert.Contains("post-implementation review", await Refused(await owner.PutAsJsonAsync(url, Body("Emergency", "Closed", Slot.AddHours(1)))));
         await Json(await owner.PutAsJsonAsync(url, Body("Emergency", "Closed", Slot.AddHours(1), "Correctif d'urgence appliqué ; supervision à renforcer.")));
     }
 
@@ -136,13 +136,13 @@ public class ChangeLifecycleTests(ApiFixture api)
         var owner = api.Client("User", "resp.chg259");
 
         // Un User tiers ne met pas en œuvre (§ 4 : Responsable, Manager), même en se désignant dans le même envoi.
-        Assert.Contains("responsable du changement", await Refused(await tiers.PutAsJsonAsync(url, Body("Implemented"))));
-        Assert.Contains("responsable du changement", await Refused(await tiers.PutAsJsonAsync(url, Body("Implemented", "tiers.chg259"))));
+        Assert.Contains("change owner", await Refused(await tiers.PutAsJsonAsync(url, Body("Implemented"))));
+        Assert.Contains("change owner", await Refused(await tiers.PutAsJsonAsync(url, Body("Implemented", "tiers.chg259"))));
         Assert.Equal("Scheduled", (await Json(await owner.GetAsync(url))).GetProperty("status").GetString());
         // Le responsable, oui.
         await Json(await owner.PutAsJsonAsync(url, Body("Implemented")));
         // Ni la clôture par un tiers.
-        Assert.Contains("responsable du changement", await Refused(await tiers.PutAsJsonAsync(url, Body("Closed", end: Slot.AddHours(1)))));
+        Assert.Contains("change owner", await Refused(await tiers.PutAsJsonAsync(url, Body("Closed", end: Slot.AddHours(1)))));
         Assert.Equal("Closed", (await Json(await owner.PutAsJsonAsync(url, Body("Closed", end: Slot.AddHours(1))))).GetProperty("status").GetString());
 
         // Responsable de type groupe : un membre du groupe met en œuvre.

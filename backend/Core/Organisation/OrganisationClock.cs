@@ -110,16 +110,16 @@ public sealed class OrganisationClock(UtcClock clock, IServiceScopeFactory scope
             catch (Exception ex)
             {
                 // Base pas encore prête (démarrage) : la valeur initiale, relue bientôt.
-                log.LogDebug(ex, "Fuseau de l'organisation non lu en base");
+                log.LogDebug(ex, "Organisation's time zone not read from the database");
                 id = InitialZone(config);
             }
             var zone = Find(id);
             string? problem = null;
             if (zone is null)
             {
-                problem = $"Fuseau de l'organisation introuvable sur ce système : « {id} ». Les dates sont calculées en UTC " +
-                          "jusqu'à ce qu'il soit corrigé (Administration › Organisation) ou que l'image porte la base des fuseaux (tzdata).";
-                log.LogWarning("Fuseau de l'organisation introuvable : {Zone}", id);
+                problem = $"Organisation's time zone not found on this system: “{id}”. Dates are computed in UTC " +
+                          "until it is corrected (Administration › Organisation) or the image carries the time zone database (tzdata).";
+                log.LogWarning("Organisation's time zone not found: {Zone}", id);
                 zone = TimeZoneInfo.Utc;
             }
             return cache = new Snapshot(zone, id, problem, UtcNow);

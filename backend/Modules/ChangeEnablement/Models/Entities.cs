@@ -63,9 +63,9 @@ public class Change : Record
     /// Mis en œuvre depuis plus de 2 jours ouvrés sans être Clos. Null sinon.
     /// </summary>
     public string? FollowUp(DateTime now) =>
-        Status == "Scheduled" && PlannedEnd is { } end && end < now ? "Fin planifiée passée sans mise en œuvre"
+        Status == "Scheduled" && PlannedEnd is { } end && end < now ? "Planned end passed without implementation"
         : Status == "Implemented" && (ImplementedAt ?? ActualStart ?? UpdatedAt) is var since
-          && now > Core.Records.Dates.AddBusinessDays(since, 2) ? "Implemented depuis plus de 2 jours ouvrés, sans clôture"
+          && now > Core.Records.Dates.AddBusinessDays(since, 2) ? "Implemented for more than 2 working days, not closed"
         : null;
 }
 

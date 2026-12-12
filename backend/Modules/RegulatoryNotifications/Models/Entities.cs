@@ -74,12 +74,12 @@ public class RegulatoryNotification : Record
     /// conséquences probables, mesures.
     /// </summary>
     public List<(string Key, string Label, bool Filled)> Rubrics() => Regime == Nis2
-        ? [("suspectedMalicious", "Malveillance supposée", SuspectedMalicious is not null), ("crossBorderImpact", "Effets transfrontières", CrossBorderImpact is not null),
-           ("severity", "Gravité", Severity is not null), ("impact", "Impact", Impact is not null),
-           ("compromiseIndicators", "Indicateurs de compromission", CompromiseIndicators is not null)]
-        : [("breachNature", "Nature de la violation", BreachNature is not null), ("personalDataCategories", "Catégories de données", PersonalDataCategories is not null),
-           ("dataSubjectsCount", "Nombre de personnes", DataSubjectsCount is not null), ("likelyConsequences", "Conséquences probables", LikelyConsequences is not null),
-           ("measuresTaken", "Mesures prises", MeasuresTaken is not null)];
+        ? [("suspectedMalicious", "Suspected malicious act", SuspectedMalicious is not null), ("crossBorderImpact", "Cross-border effects", CrossBorderImpact is not null),
+           ("severity", "Severity", Severity is not null), ("impact", "Impact", Impact is not null),
+           ("compromiseIndicators", "Indicators of compromise", CompromiseIndicators is not null)]
+        : [("breachNature", "Nature of the breach", BreachNature is not null), ("personalDataCategories", "Categories of data", PersonalDataCategories is not null),
+           ("dataSubjectsCount", "Number of people", DataSubjectsCount is not null), ("likelyConsequences", "Likely consequences", LikelyConsequences is not null),
+           ("measuresTaken", "Measures taken", MeasuresTaken is not null)];
     public string? NotRequiredReason { get; set; }
     /// <summary>DRG-12 : motifs du retard d'une notification RGPD envoyée après 72 h.</summary>
     public string? LateReason { get; set; }
@@ -106,7 +106,7 @@ public class RegulatoryNotification : Record
     public (string Step, DateTime Due)? NextDue()
     {
         if (Done.Contains(Status)) return null;
-        if (Regime == Nis2 && EarlyWarningSentAt is null && EarlyWarningDueAt is { } e) return ("Alerte précoce", e);
+        if (Regime == Nis2 && EarlyWarningSentAt is null && EarlyWarningDueAt is { } e) return ("Early warning", e);
         if (NotificationSentAt is null && NotificationDueAt is { } n) return ("Notification", n);
         if (Regime == Nis2 && FinalReportSentAt is null && FinalReportDueAt is { } f) return ("Rapport final", f);
         return null;

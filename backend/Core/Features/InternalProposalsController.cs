@@ -27,20 +27,20 @@ public class InternalProposalsController(AppDbContext db, IFeatureGate gate) : C
         if (feature is null || !await gate.IsEnabledAsync(feature.Key, HttpContext.RequestAborted)) return Forbid();
         var field = ProposalFields.Of(input.TargetType ?? "", input.Field ?? "");
         if (field is null || field.Feature != feature.Key)
-            return BadRequest(new { message = $"Champ non proposable par « {feature.Name} » : {input.TargetType}.{input.Field}." });
+            return BadRequest(new { message = $"Field not proposable by “{feature.Name}”: {input.TargetType}.{input.Field}." });
         var target = await ProposalFields.LoadAsync(db, field.TargetType, input.TargetId);
-        if (ProposalFields.Stamp(target) is not { } record) return NotFound(new { message = "Enregistrement introuvable." });
+        if (ProposalFields.Stamp(target) is not { } record) return NotFound(new { message = "Record not found." });
         var after = input.After?.Trim() ?? "";
         if (after.Length > field.MaxLength)
-            return BadRequest(new { message = $"Valeur proposée : {field.MaxLength / 1000} {field.MaxLength % 1000:000} caractères au plus." });
+            return BadRequest(new { message = $"Proposed value: {field.MaxLength / 1000},{field.MaxLength % 1000:000} characters at most." });
         if (await field.Validate(db, target!, after) is { } error) return BadRequest(new { message = error });
         if (field.Draft) return await DraftAsync(field, target!, record, after, input);
         if (field.Pair) return await PairAsync(feature.Key, field, record, after, input);
         var before = field.Read(target);
         if (string.Equals(before, after, StringComparison.Ordinal))
-            return BadRequest(new { message = "La valeur proposée est déjà celle de l'enregistrement." });
+            return BadRequest(new { message = "The proposed value is already the record's." });
         var reasons = input.Reasons?.Trim() ?? "";
-        if (reasons.Length > 1000) return BadRequest(new { message = "Motifs : 1 000 caractères au plus." });
+        if (reasons.Length > 1000) return BadRequest(new { message = "Reasons: 1,000 characters at most." });
 
         var same = db.Proposals.Where(p => p.Feature == feature.Key && p.TargetType == field.TargetType && p.TargetId == record.Id
             && p.Field == field.Name && p.After == after);
@@ -89,17 +89,17 @@ public class InternalProposalsController(AppDbContext db, IFeatureGate gate) : C
     /// </summary>
     private async Task<IActionResult> DraftAsync(ProposalFields.Field field, object target, ProposalFields.Stamped record, string after, ProposalInput input)
     {
-        if (input.RequestId is not { } requestId) return BadRequest(new { message = "Un brouillon porte l'identifiant de sa demande (requestId)." });
+        if (input.RequestId is not { } requestId) return BadRequest(new { message = "A draft carries the identifier of its request (requestId)." });
         await AssistedDrafting.ExpireStaleAsync(db, await AssistedDraftingSettings.ReadAsync(db));
         var request = await db.AssistedDraftingRequests.FirstOrDefaultAsync(r => r.Id == requestId);
-        if (request is null) return NotFound(new { message = "Demande introuvable." });
+        if (request is null) return NotFound(new { message = "Request not found." });
         if (request.TargetType != field.TargetType || request.TargetId != record.Id
             || AssistedDraftingTasks.Targets.GetValueOrDefault(request.Task) != (field.TargetType, field.Name))
-            return BadRequest(new { message = "Ce brouillon ne répond pas à cette demande (tâche ou fiche)." });
+            return BadRequest(new { message = "This draft does not answer this request (task or record)." });
         if (!AssistedDraftingRequest.ActiveStatuses.Contains(request.Status))
-            return Conflict(new { message = $"Demande {request.Status.ToLowerInvariant()} : brouillon refusé." });
+            return Conflict(new { message = $"Request {request.Status.ToLowerInvariant()}: draft refused." });
         var reasons = input.Reasons?.Trim() ?? "";
-        if (reasons.Length > 1000) return BadRequest(new { message = "Motifs : 1 000 caractères au plus." });
+        if (reasons.Length > 1000) return BadRequest(new { message = "Reasons: 1,000 characters at most." });
 
         var now = DateTime.UtcNow;
         var proposal = new Proposal
@@ -127,7 +127,7 @@ public class InternalProposalsController(AppDbContext db, IFeatureGate gate) : C
     {
         var other = field.Other!(after)!.Value;
         var reasons = input.Reasons?.Trim() ?? "";
-        if (reasons.Length > 1000) return BadRequest(new { message = "Motifs : 1 000 caractères au plus." });
+        if (reasons.Length > 1000) return BadRequest(new { message = "Reasons: 1,000 characters at most." });
         var mirror = field.Mirror?.Invoke(record.Id);
         var pair = await db.Proposals.Where(p => p.Feature == feature && p.TargetType == field.TargetType && p.Field == field.Name
             && ((p.TargetId == record.Id && p.After == after) || (mirror != null && p.TargetId == other && p.After == mirror))).OrderBy(p => p.Id).ToListAsync();

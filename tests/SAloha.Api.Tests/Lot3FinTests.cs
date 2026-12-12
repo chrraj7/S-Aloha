@@ -60,9 +60,9 @@ public class Lot3FinTests(ApiFixture api)
         await Json(await api.Client().PostAsync("/api/notifications/run", null));
         await Json(await api.Client().PostAsync("/api/notifications/run", null));
         await using var check = api.Database();
-        Assert.Equal(1, await check.Notifications.CountAsync(n => n.TargetType == "agreement" && n.TargetId == Id(sla) && n.Event.StartsWith($"Disponibilité sous la cible ({month:yyyy-MM}")));
+        Assert.Equal(1, await check.Notifications.CountAsync(n => n.TargetType == "agreement" && n.TargetId == Id(sla) && n.Event.StartsWith($"Availability below target ({month:yyyy-MM}")));
         var linked = await check.ItemLinks.Where(l => l.FromType == "improvement" && l.ToType == "agreement" && l.ToId == Id(sla)).Select(l => l.FromId).ToListAsync();
-        Assert.Contains(await check.Improvements.Where(i => linked.Contains(i.Id)).Select(i => i.Title).ToListAsync(), t => t.Contains("disponibilité sous la cible"));
+        Assert.Contains(await check.Improvements.Where(i => linked.Contains(i.Id)).Select(i => i.Title).ToListAsync(), t => t.Contains("availability below target"));
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class Lot3FinTests(ApiFixture api)
         Assert.True(await db.ItemLinks.AnyAsync(l => l.FromType == "improvement" && l.FromId == next.Id && l.ToType == "improvement" && l.ToId == Id(due)));
 
         await Json(await api.Client().PostAsync("/api/notifications/run", null));
-        Assert.False(await db.Notifications.AnyAsync(n => n.TargetType == "improvement" && n.TargetId == Id(due) && n.Event.StartsWith("Contrôle de durabilité")));   // conclu
+        Assert.False(await db.Notifications.AnyAsync(n => n.TargetType == "improvement" && n.TargetId == Id(due) && n.Event.StartsWith("Sustainability check")));   // conclu
     }
 
     [Fact]
@@ -115,9 +115,9 @@ public class Lot3FinTests(ApiFixture api)
         var list = (await Json(await m.GetAsync($"/api/regulatory-notifications?incident={Id(inc)}"))).EnumerateArray().ToList();
         var nis2 = list.Single(d => Str(d, "regime") == "NIS 2");
         var gdpr = list.Single(d => Str(d, "regime") == "GDPR");
-        Assert.Equal(new[] { "Malveillance supposée", "Effets transfrontières", "Gravité", "Impact", "Indicateurs de compromission" },
+        Assert.Equal(new[] { "Suspected malicious act", "Cross-border effects", "Severity", "Impact", "Indicators of compromise" },
             nis2.GetProperty("missingRubrics").EnumerateArray().Select(x => x.GetString()));
-        Assert.Contains("Conséquences probables", gdpr.GetProperty("missingRubrics").EnumerateArray().Select(x => x.GetString()));
+        Assert.Contains("Likely consequences", gdpr.GetProperty("missingRubrics").EnumerateArray().Select(x => x.GetString()));
 
         Dictionary<string, object?> Update(JsonElement d, Dictionary<string, object?> changes)
         {

@@ -87,7 +87,7 @@ public class ProjectManagementTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Forbidden, (await dev.PostAsJsonAsync($"/api/projects/{id}/sprints", Sprint("S0", "Scheduled"))).StatusCode);
         var s1 = (await Json(await lead.PostAsJsonAsync($"/api/projects/{id}/sprints", Sprint("S1", "Active")))).GetProperty("id").GetInt32();
         var twoActive = await lead.PostAsJsonAsync($"/api/projects/{id}/sprints", Sprint("S2", "Active"));
-        Assert.Contains("déjà actif", await twoActive.Content.ReadAsStringAsync());
+        Assert.Contains("already active", await twoActive.Content.ReadAsStringAsync());
 
         // PRJ-14 : tout rôle crée et déplace les éléments de travail.
         object Item(string title, int points, string status) => new
@@ -117,7 +117,7 @@ public class ProjectManagementTests(ApiFixture api)
         var itemB = items.EnumerateArray().Single(x => x.GetProperty("title").GetString() == "B");
         Assert.Equal(JsonValueKind.Null, itemB.GetProperty("sprintId").ValueKind);
         var reopen = await lead.PutAsJsonAsync($"/api/projects/{id}/sprints/{s1}", Sprint("S1", "Active"));
-        Assert.Contains("ne se rouvre pas", await reopen.Content.ReadAsStringAsync());
+        Assert.Contains("is not reopened", await reopen.Content.ReadAsStringAsync());
 
         // Supprimer reste réservé au chef de projet.
         Assert.Equal(HttpStatusCode.Forbidden, (await dev.DeleteAsync($"/api/projects/{id}/workitems/{b.GetProperty("id").GetInt32()}")).StatusCode);
@@ -173,7 +173,7 @@ public class ProjectManagementTests(ApiFixture api)
             new { type = "Request for change", title = "Ajouter le module paie", description = "", severity = "High", status = "Open", resolution = (string?)null }));
         var close = await team.PutAsJsonAsync($"/api/projects/{id}/issues/{issue.GetProperty("id").GetInt32()}",
             new { type = "Request for change", title = "Ajouter le module paie", description = "", severity = "High", status = "Closed", resolution = (string?)null });
-        Assert.Contains("résolution", await close.Content.ReadAsStringAsync());
+        Assert.Contains("resolution", await close.Content.ReadAsStringAsync());
 
         var summary = await Json(await team.GetAsync($"/api/projects/{id}/summary"));
         Assert.Equal(1, summary.GetProperty("risks").GetProperty("critical").GetInt32());
@@ -208,7 +208,7 @@ public class ProjectManagementTests(ApiFixture api)
         await Json(await m.PutAsJsonAsync($"/api/projects/{id}", Status("Closed")));
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync($"/api/projects/{id}", Status("In progress"))).StatusCode);
         var frozen = await m.PostAsJsonAsync($"/api/projects/{id}/deliverables", new { name = "Tardif", description = "", phaseId = (int?)null, dueDate = (DateTime?)null, status = "To produce" });
-        Assert.Contains("ne se modifie plus", await frozen.Content.ReadAsStringAsync());
+        Assert.Contains("can no longer be changed", await frozen.Content.ReadAsStringAsync());
     }
 
     [Theory]
@@ -235,7 +235,7 @@ public class ProjectManagementTests(ApiFixture api)
         {
             var refused = await client.PostAsync($"/api/projects/{id}/phases/{before[0].Id}/approve", null);
             Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-            Assert.Contains("ne se modifie plus", await refused.Content.ReadAsStringAsync());
+            Assert.Contains("can no longer be changed", await refused.Content.ReadAsStringAsync());
         }
         Assert.Equal(before, await Stages());
     }
@@ -248,7 +248,7 @@ public class ProjectManagementTests(ApiFixture api)
         var kanban = (await Json(await m.PostAsJsonAsync("/api/projects", Project("Sans étapes", "Kanban")))).GetProperty("id").GetInt32();
         var refused = await m.PostAsync($"/api/projects/{kanban}/phases/1/approve", null);
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Contains("Composant non activé", await refused.Content.ReadAsStringAsync());
+        Assert.Contains("Component not switched on", await refused.Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -257,7 +257,7 @@ public class ProjectManagementTests(ApiFixture api)
         var m = api.Client("Manager", "lova.rabe");
         var id = (await Json(await m.PostAsJsonAsync("/api/projects", Project("Projet abandonné", "Kanban")))).GetProperty("id").GetInt32();
         var noReason = await m.PutAsJsonAsync($"/api/projects/{id}", Project("Projet abandonné", "Kanban", status: "Abandoned", ownerId: "lova.rabe"));
-        Assert.Contains("motif", await noReason.Content.ReadAsStringAsync());
+        Assert.Contains("reason", await noReason.Content.ReadAsStringAsync());
         var abandoned = await Json(await m.PutAsJsonAsync($"/api/projects/{id}",
             Project("Projet abandonné", "Kanban", status: "Abandoned", ownerId: "lova.rabe", abandonReason: "Besoin couvert par l'éditeur")));
         Assert.Equal("Abandoned", abandoned.GetProperty("status").GetString());
