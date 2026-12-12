@@ -4,10 +4,10 @@
 
 # S-Aloha
 
-La plateforme ITIL libre qui **aide à trier les tickets**, **à tenir la CMDB à jour**<br/>
-et **s'ouvre à vos assistants**, et montre à chacun **ce qui requiert son intervention, maintenant**.
+The free ITIL platform that **helps triage tickets**, **keeps the CMDB up to date**<br/>
+and **opens up to your assistants**, and shows everyone **what needs their attention, now**.
 
-**Tri assisté des tickets** · **CMDB assistée** · **Serveur MCP** · **Cartographie et résilience** · **10 pratiques ITIL** reliées entre elles · **NIS 2** intégré · **on-prem** et libre
+**Assisted ticket triage** · **Assisted CMDB** · **MCP server** · **Service mapping and resilience** · **10 linked ITIL practices** · **NIS 2** built in · **on-premises** and free
 
 [![CI](https://github.com/chrraj7/S-Aloha/actions/workflows/ci.yml/badge.svg)](https://github.com/chrraj7/S-Aloha/actions/workflows/ci.yml)
 ![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)
@@ -15,509 +15,439 @@ et **s'ouvre à vos assistants**, et montre à chacun **ce qui requiert son inte
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 [![Licence AGPLv3](https://img.shields.io/badge/Licence-AGPLv3-A42E2B)](LICENSE)
-[![Étoiles](https://img.shields.io/github/stars/chrraj7/S-Aloha?style=flat&logo=github&label=%C3%A9toiles)](https://github.com/chrraj7/S-Aloha/stargazers)
+[![Stars](https://img.shields.io/github/stars/chrraj7/S-Aloha?style=flat&logo=github&label=stars)](https://github.com/chrraj7/S-Aloha/stargazers)
 
-[Fonctionnalités assistées](#-fonctionnalités-assistées) · [Cartographie et résilience](#-cartographie-et-résilience-pilier-nis-2) · [Fonctionnalités](#fonctionnalités) · [Mobile](#-application-mobile) · [Aperçu](#aperçu) · [Essayer](#essayer-en-5-minutes) · [Feuille de route](#feuille-de-route) · [Contribuer](#contribuer-et-soutenir) · [English](#english)
+[Assisted features](#-assisted-features) · [Service mapping and resilience](#-service-mapping-and-resilience-the-nis-2-pillar) · [Features](#features) · [Mobile](#-mobile-app) · [Preview](#preview) · [Try it](#try-it-in-5-minutes) · [Roadmap](#roadmap) · [Contribute](#contribute-and-support)
 
 <br/>
 
-<img src="docs/screenshots/02-console-admin.png" alt="Console S-Aloha" width="900" />
+<img src="docs/screenshots/02-console-admin.png" alt="S-Aloha console" width="900" />
 
 </div>
 
+> [!NOTE]
+> This is the **English edition** of S-Aloha, on the `pub/en` branch. The reference edition, in French, lives on
+> [`main`](https://github.com/chrraj7/S-Aloha/tree/main). The English edition is being translated step by step:
+> some screens, messages and pages are still in French.
+
 ---
 
-## Pourquoi S-Aloha
+## Why S-Aloha
 
-**🔀 Des tickets triés dès la saisie**
-Pendant qu'un agent saisit un incident, S-Aloha suggère sa catégorie, son service, son
-groupe et son impact, d'après les incidents déjà résolus qui lui ressemblent, et dit
-pourquoi. Plusieurs incidents ouverts sur le même service, ou qui décrivent la même panne :
-la **panne probable** est signalée, et le rattachement à un incident parent proposé.
-L'agent décide ; rien n'est appliqué seul.
+**🔀 Tickets triaged as they are entered**
+While an agent types an incident, S-Aloha suggests its category, service, group and
+impact, based on the resolved incidents that look like it, and says why. Several open
+incidents on the same service, or describing the same failure: the **probable outage** is
+flagged, and linking to a parent incident is proposed. The agent decides; nothing is
+applied on its own.
 
-**🧹 Une CMDB qui se tient à jour avec vous**
-Un modèle de langage, dans votre SI ou hébergé selon le choix de votre organisation,
-propose de renommer, normaliser, reclasser, fusionner les doublons et relier les CI, et
-aide au rapprochement de ce que la découverte trouve. Chaque proposition s'affiche avant et
-après ; un gestionnaire la décide. Les données envoyées sont pseudonymisées.
+**🧹 A CMDB that keeps itself up to date with you**
+A language model, on-premises or hosted as your organisation chooses, proposes renaming,
+normalising, reclassifying, merging duplicates and linking CIs, and helps reconcile what
+discovery finds. Each proposal is shown before and after; a manager decides. The data sent
+is pseudonymised.
 
-**🔌 S-Aloha dans vos assistants**
-Par le serveur MCP, l'assistant que chacun emploie déjà interroge ses tickets, la
-connaissance et l'impact d'un CI, sans copier-coller : en **lecture seule**, avec les
-droits de l'utilisateur, par des jetons personnels révocables.
+**🔌 S-Aloha in your assistants**
+Through the MCP server, the assistant everyone already uses queries their tickets, the
+knowledge base and the impact of a CI, without copy and paste: **read-only**, with the
+user's own permissions, through revocable personal tokens.
 
-**🎯 Une console qui dit quoi faire**
-Chacun arrive sur ce qui l'attend, classé par criticité : incidents majeurs, SLA en risque,
-changements à autoriser, demandes à approuver, actions en retard, revues échues. Une
-**cloche** prévient des affectations, des décisions et des échéances. La navigation tient en
-cinq **espaces** (pilotage, pratiques, projets, conformité, assistance) ; la palette
-**« Aller à »** (Ctrl K) ouvre une page, ou une fiche par sa référence, et « + Nouveau »
-lance les créations courantes.
+**🎯 A console that says what to do**
+Everyone lands on what is waiting for them, ranked by severity: major incidents, SLAs at
+risk, changes to authorise, requests to approve, overdue actions, reviews due. A **bell**
+announces assignments, decisions and deadlines. Navigation fits in five **workspaces**
+(steering, practices, projects, compliance, assistance); the **"Go to"** palette (Ctrl K)
+opens a page, or a record by its reference, and "+ New" starts the everyday creations.
 
-**🔗 Des pratiques qui se parlent**
-Un incident ouvre un problème, un problème appelle un changement, un changement touche des
-CI et des services, une erreur connue devient un article, un SLA sous la cible propose une
-amélioration. Tout se relie par référence, sur un socle commun.
+**🔗 Practices that talk to each other**
+An incident opens a problem, a problem calls for a change, a change touches CIs and
+services, a known error becomes an article, an SLA below target proposes an improvement.
+Everything links by reference, on a common core.
 
-**🧾 Un cycle de vie tenu, une trace de tout**
-Chaque pratique suit son cycle de vie ITIL, avec ses garde-fous : un changement s'évalue
-avant d'être autorisé, une demande s'approuve avant d'être traitée, un incident se résout
-avec un code. Chaque fiche garde ses **commentaires** et son **historique** complet.
+**🧾 A lifecycle that holds, a trace of everything**
+Each practice follows its ITIL lifecycle, with its safeguards: a change is assessed before
+it is authorised, a request is approved before it is fulfilled, an incident is resolved
+with a code. Every record keeps its **comments** and its full **history**.
 
-**🔎 La bonne solution avant le ticket**
-Recherche **hybride** (mots et sens) dans la connaissance, les problèmes et les incidents
-résolus : « Chercher d'abord » avant d'ouvrir un ticket, « Cas similaires » sur chaque
-fiche. Le modèle tourne chez vous ; sans lui, la recherche reste plein texte.
+**🔎 The right solution before the ticket**
+**Hybrid** search (keywords and meaning) across knowledge, problems and resolved
+incidents: "Search first" before opening a ticket, "Similar cases" on every record. The
+model runs on your premises; without it, search stays full-text.
 
-**🏠 Chez vous, en une commande, et libre**
-On-prem, quatre containers (dont la recherche sémantique, facultative) : vos données restent
-dans votre SI. Les fonctionnalités assistées tournent dans un conteneur à part, que l'Admin
-active ou coupe. Logiciel libre sous AGPLv3 : pas de licence par utilisateur, pas de
-dépendance à un éditeur.
+**🏠 On your premises, in one command, and free**
+On-premises, four containers (including semantic search, optional): your data stays in
+your IT estate. The assisted features run in a separate container that the Admin switches
+on or off. Free software under AGPLv3: no per-user licence, no vendor lock-in.
 
-**🏢 Intégré à l'entreprise**
-Connexion par l'Active Directory de l'organisation, rôles tirés de ses groupes, aucun
-compte à créer ; décisions et visibilité limitées au **périmètre** de chacun : direction,
-site ou entité.
+**🏢 Integrated with the enterprise**
+Sign-in with the organisation's Active Directory, roles taken from its groups, no account
+to create; decisions and visibility limited to each person's **perimeter**: department,
+site or entity.
 
-## Pour qui
+## Who it is for
 
-- Les **DSI** — PME, ETI, collectivités, établissements publics — qui veulent des
-  pratiques ITIL sans outil propriétaire, et une aide concrète pour trier les tickets
-  et tenir la CMDB.
-- Les **entités soumises à NIS 2**, qui évaluent leur conformité, cartographient leur SI et
-  préparent la reconstruction de leurs services au même endroit que leurs incidents et leurs
-  changements.
-- Les **équipes support et exploitation**, les **gestionnaires de processus** et les
-  **chefs de projet** de la DSI : un rôle applicatif chacun, tiré des groupes AD.
+- **IT departments** (small and mid-sized companies, local authorities, public bodies)
+  that want ITIL practices without a proprietary tool, and concrete help to triage
+  tickets and keep the CMDB up to date.
+- **Entities subject to NIS 2**, which assess their compliance, map their IT estate and
+  prepare the rebuild of their services in the same place as their incidents and changes.
+- **Support and operations teams**, **process managers** and **project managers** of the
+  IT department: one application role each, taken from AD groups.
 
-## ✨ Fonctionnalités assistées
+## ✨ Assisted features
 
-Activées ou coupées par l'Admin, elles tournent hors de l'API, dans un conteneur à part :
-une panne de l'une d'elles n'atteint jamais le reste. Elles **proposent** ; une personne
-décide, et le journal d'audit garde l'origine de chaque modification. Chacune est décrite
-règle par règle, avec ce qu'elle demande pour tourner
-([fonctionnalités optionnelles](docs/reference/fonctionnalites-optionnelles.md)) ; le
-**mode démonstration** active d'office le tri assisté.
+Switched on or off by the Admin, they run outside the API, in a separate container: a
+failure of one of them never reaches the rest. They **propose**; a person decides, and the
+audit log keeps the origin of every change. Each one is described rule by rule, with what
+it needs to run ([optional features](docs/reference/fonctionnalites-optionnelles.md)); the
+**demo mode** switches on assisted triage by default.
 
-- **[Tri assisté des tickets](docs/reference/tri-assiste-des-tickets.md)** — catégorie,
-  service, groupe et impact suggérés à la saisie par vote des incidents résolus les plus
-  proches, avec leurs motifs ; incidents ouverts rapprochés par leur service, leur CI ou
-  leur sens ; **panne probable** signalée aux gestionnaires, rattachement à un parent et
-  incident majeur proposés. Sans modèle de langage : il s'appuie sur la recherche hybride.
-- **[CMDB assistée](docs/reference/cmdb-assistee.md)** — un modèle de langage, dans le SI
-  ou hébergé au choix de l'organisation, propose de renommer selon votre convention,
-  normaliser systèmes et constructeurs, reclasser, fusionner les doublons, relier les CI et
-  aider au rapprochement du sas de découverte ; chaque proposition est décidée par un
-  gestionnaire, avant et après côte à côte ; données pseudonymisées.
-- **[Serveur MCP](docs/reference/serveur-mcp.md)** — les assistants de vos utilisateurs
-  interrogent S-Aloha en **lecture seule** (recherche, fiches, cas similaires, « Mon
-  travail », impact d'un CI, suggestions du tri), avec les droits de chacun, par des jetons
-  personnels révocables ; rien ne s'y écrit.
+- **[Assisted ticket triage](docs/reference/tri-assiste-des-tickets.md)**: category,
+  service, group and impact suggested while typing, by a vote of the closest resolved
+  incidents, with their reasons; open incidents grouped by service, CI or meaning;
+  **probable outage** flagged to managers, linking to a parent and major incident
+  proposed. No language model needed: it relies on hybrid search.
+- **[Assisted CMDB](docs/reference/cmdb-assistee.md)**: a language model, on-premises or
+  hosted as the organisation chooses, proposes renaming to your convention, normalising
+  operating systems and vendors, reclassifying, merging duplicates, linking CIs and helping
+  reconcile the discovery staging area; each proposal is decided by a manager, before and
+  after side by side; pseudonymised data.
+- **[MCP server](docs/reference/serveur-mcp.md)**: your users' assistants query S-Aloha
+  **read-only** (search, records, similar cases, "My work", impact of a CI, triage
+  suggestions), with each person's permissions, through revocable personal tokens; nothing
+  is written through it.
 
-## 🧭 Cartographie et résilience, pilier NIS 2
+## 🧭 Service mapping and resilience, the NIS 2 pillar
 
-La CMDB ne se lit plus seulement comme un inventaire : elle se **dessine**, du métier à
-l'infrastructure, et prépare la **reconstruction** des services après un incident majeur ou
-une cyberattaque. Tout se calcule à partir de la CMDB, sans modèle de langage
-([cartographie et résilience](docs/reference/cartographie-et-resilience.md)).
+The CMDB is no longer read as an inventory only: it is **drawn**, from the business down to
+the infrastructure, and prepares the **rebuild** of services after a major incident or a
+cyberattack. Everything is computed from the CMDB, with no language model
+([service mapping and resilience](docs/reference/cartographie-et-resilience.md)).
 
-- **Carte en trois tiers** — Tier 2 Métier (les services), Tier 1 Applications et données,
-  Tier 0 Infrastructure et composants techniques : la carte d'un service, d'un CI ou de toute
-  la CMDB, dans les périmètres de chacun ; une panne simulée montre ce qu'elle touche, jusqu'aux
+- **Three-tier map**: Tier 2 Business (the services), Tier 1 Applications and data, Tier 0
+  Infrastructure and technical components; the map of a service, a CI or the whole CMDB,
+  within each person's perimeters; a simulated failure shows what it reaches, up to the
   services.
-- **Continuité** — RTO et RPO cibles des services, écarts signalés (une application plus lente
-  à rétablir que son service, des données au RPO trop long), composants critiques classés.
-- **Reconstruction** — une fiche par composant (durée, site de secours, procédure,
-  automatisation), l'ordre de reconstruction d'un service en vagues et sa durée estimée par le
-  chemin critique, comparée à son RTO ; tests de restauration suivis et relancés au bout de
-  12 mois.
-- **Preuve NIS 2** — l'état de la résilience, calculé et figé à sa date, se joint aux
-  exigences de cartographie, de continuité et reprise d'activité, d'exercices et de tests ;
-  indicateurs au reporting, carte lisible depuis le serveur MCP.
+- **Continuity**: target RTO and RPO of services, gaps flagged (an application slower to
+  restore than its service, data with too long an RPO), critical components ranked.
+- **Rebuild**: one sheet per component (duration, recovery site, procedure, automation), a
+  service's rebuild order in waves and its estimated duration along the critical path,
+  compared with its RTO; restoration tests tracked and due again after 12 months.
+- **NIS 2 evidence**: the state of resilience, computed and frozen at its date, is attached
+  to the requirements on mapping, business continuity and recovery, exercises and tests;
+  indicators in reporting, map readable from the MCP server.
 
-## Fonctionnalités
+## Features
 
-### 🛟 Support aux utilisateurs
+### 🛟 User support
 
-- **[Incidents](docs/reference/processus/gestion-des-incidents.md)** — priorité P1–P4 par
-  impact × urgence, incident majeur piloté par un gestionnaire, échéances de prise en charge
-  et de résolution en heures de service, SLA en risque signalé, mise en attente motivée,
-  réouverture encadrée, problème lié en un clic.
-- **[Demandes](docs/reference/processus/gestion-des-demandes.md)** — catalogue de demandes
-  et modèles pré-approuvés, bénéficiaire, approbation, échéance et groupe d'exécution,
-  demandes en retard en relance, annulation par le demandeur.
-- **[Connaissances](docs/reference/processus/gestion-des-connaissances.md)** — articles en
-  Markdown, soumission puis publication validée, revue périodique, articles d'erreur connue
-  créés depuis les problèmes, compteur d'utilisation.
+- **[Incidents](docs/reference/processus/gestion-des-incidents.md)**: P1–P4 priority from
+  impact × urgency, major incident led by a manager, response and resolution targets in
+  service hours, SLA at risk flagged, on hold with a reason, controlled reopening, linked
+  problem in one click.
+- **[Requests](docs/reference/processus/gestion-des-demandes.md)**: request catalogue and
+  pre-approved templates, beneficiary, approval, due date and fulfilment group, overdue
+  requests followed up, cancellation by the requester.
+- **[Knowledge](docs/reference/processus/gestion-des-connaissances.md)**: articles in
+  Markdown, submission then approved publication, periodic review, known-error articles
+  created from problems, usage counter.
 
-### 🔧 Maîtrise du SI
+### 🔧 Control of the IT estate
 
-- **[Problèmes](docs/reference/processus/gestion-des-problemes.md)** — trois analyses de
-  cause racine intégrées (**5 Pourquoi**, **Ishikawa 6M**, **arbre des défaillances**),
-  erreurs connues et contournements, actions correctives avec échéance et matrice **RACI**
-  sur des personnes ou des groupes AD, gestionnaire du problème, problèmes récurrents détectés, changement du correctif créé en un clic.
-- **[Changements](docs/reference/processus/habilitation-des-changements.md)** — Standard,
-  Normal, Urgent ; modèles standard pré-autorisés, autorité selon le risque et **CAB**,
-  séparation des tâches, périodes de **gel**, plans de mise en œuvre et de retour arrière,
-  calendrier et conflits, revue post-implémentation.
-- **[Configuration (CMDB)](docs/reference/processus/gestion-de-la-configuration.md)** —
-  éléments de configuration par type et environnement, relations et **impact** en amont et
-  en aval, rattachement aux services, vérification périodique, retrait encadré ;
-  **portefeuille applicatif** et **actifs matériels** avec inventaire et fins de support ;
-  **découverte automatique** (balayage IP et bannières, SNMP v2c et v3, Active Directory,
-  inventaire SSH des serveurs Linux et WinRM des serveurs Windows, hyperviseurs Proxmox VE et
-  vCenter) avec sas de staging, rapprochement des CI, détection du Shadow IT, coffre
-  d'identifiants chiffré, et relations « Héberge » et « Se connecte à » proposées au
-  gestionnaire ; **[agent d'inventaire](docs/reference/agent-d-inventaire.md)** pour les
-  postes Windows et Linux que la découverte sans agent n'interroge pas (service léger, HTTPS
-  sortant, aucune donnée d'utilisateur), publié avec chaque version avec ses sommes SHA-256
-  et une attestation de provenance.
+- **[Problems](docs/reference/processus/gestion-des-problemes.md)**: three built-in
+  root-cause analyses (**5 Whys**, **Ishikawa 6M**, **fault tree**), known errors and
+  workarounds, corrective actions with due dates and a **RACI** matrix on people or AD
+  groups, problem manager, recurring problems detected, fix change created in one click.
+- **[Changes](docs/reference/processus/habilitation-des-changements.md)**: Standard,
+  Normal, Emergency; pre-authorised standard models, risk-based authority and **CAB**,
+  segregation of duties, **freeze** periods, implementation and backout plans, schedule
+  and conflicts, post-implementation review.
+- **[Configuration (CMDB)](docs/reference/processus/gestion-de-la-configuration.md)**:
+  configuration items by type and environment, relationships and upstream and downstream
+  **impact**, links to services, periodic verification, controlled retirement;
+  **application portfolio** and **hardware assets** with inventory and end-of-support
+  dates; **automatic discovery** (IP sweep and banners, SNMP v2c and v3, Active Directory,
+  SSH inventory of Linux servers and WinRM inventory of Windows servers, Proxmox VE and
+  vCenter hypervisors) through a staging area, CI reconciliation, Shadow IT detection, an
+  encrypted credential vault, and "Hosts" and "Connects to" relationships proposed to the
+  manager; an **[inventory agent](docs/reference/agent-d-inventaire.md)** for Windows and
+  Linux devices that agentless discovery cannot query (lightweight service, outbound
+  HTTPS, no user data), published with each release with its SHA-256 checksums and a
+  provenance attestation.
 
-### 📈 Qualité de service et pilotage
+### 📈 Service quality and steering
 
-- **[Niveaux de service](docs/reference/processus/gestion-des-niveaux-de-service.md)** —
-  catalogue des services, SLA en heures de service (délais de prise en charge et de
-  résolution P1–P4), **respect mesuré** et alerte sous la cible, expiration et revues.
-- **[Amélioration continue](docs/reference/processus/amelioration-continue.md)** — registre
-  priorisé, modèle ITIL en 7 étapes, mesures de départ et cible, propositions automatiques
-  sur problèmes récurrents et SLA sous la cible.
-- **[Reporting](docs/reference/reporting.md)** — **score de santé** des services, MTTR, MTTD,
-  résolution au premier contact, respect des SLA, problèmes, changements, projets,
-  conformité ; filtres par période, service et périmètre, exports CSV et PDF.
-- **[Projets](docs/reference/processus/gestion-de-projet.md)** — Scrum, Kanban, Cycle en V,
-  PRINCE2 ou hybride : la méthode active backlog, sprints et burndown, tableau, phases,
-  jalons, livrables, risques, tolérances, prévision de la date de fin.
+- **[Service levels](docs/reference/processus/gestion-des-niveaux-de-service.md)**:
+  service catalogue, SLAs in service hours (P1–P4 response and resolution times),
+  **measured compliance** and alert below target, expiry and reviews.
+- **[Continual improvement](docs/reference/processus/amelioration-continue.md)**:
+  prioritised register, ITIL 7-step model, baseline and target measures, automatic
+  proposals from recurring problems and SLAs below target.
+- **[Reporting](docs/reference/reporting.md)**: service **health score**, MTTR, MTTD,
+  first contact resolution, SLA compliance, problems, changes, projects, compliance;
+  filters by period, service and perimeter, CSV and PDF exports.
+- **[Projects](docs/reference/processus/gestion-de-projet.md)**: Scrum, Kanban, V-model,
+  PRINCE2 or hybrid: the method switches on backlog, sprints and burndown, board, phases,
+  milestones, deliverables, risks, tolerances, forecast end date.
 
-### 🛡️ Sécurité et conformité
+### 🛡️ Security and compliance
 
-- **[Conformité NIS 2](docs/reference/processus/conformite-nis2.md)** — évaluation au
-  Référentiel Cyber France de l'ANSSI : questionnaire noté, scores et maturité, écarts reliés
-  à des actions d'amélioration, preuves liées aux enregistrements, états de la découverte et
-  de la résilience joints en preuve, comparaison entre deux évaluations, export CSV pour l'auditeur, revue
-  annuelle ; référentiel configurable (structure importée en CSV ou XLSX, niveaux par
-  exigence, maturité par niveaux).
-- **[Déclarations réglementaires](docs/reference/processus/declarations-reglementaires.md)** —
-  un incident de sécurité qualifié par un gestionnaire ouvre ses déclarations NIS 2 (ANSSI :
-  alerte précoce 24 h, notification 72 h, rapport final) et RGPD (CNIL : 72 h) ; échéances
-  légales calculées et rappelées, contenu figé à chaque envoi, respect des délais au reporting.
-- **[Périmètres](docs/reference/perimetres.md)** — droits et visibilité par direction, site
-  ou entité ; utilisateurs et groupes AD affectés depuis l'écran d'administration.
-- **Traçabilité** — journal d'audit sur chaque fiche : qui a changé quoi, quand, avec
-  l'ancienne et la nouvelle valeur ; transitions forcées motivées.
-- **[Administration](docs/reference/administration.md)** — utilisateurs et rôles lus dans
-  l'annuaire avec leur dernière connexion, santé de la plateforme, journal d'audit global
-  et export, nettoyage des doublons ; catégories d'incident et de problème tenues par les
-  gestionnaires.
-- **[Organisation](docs/reference/organisation.md)** — nom, logo, message de connexion et
-  contact du support réglés par l'Admin, en co-marquage avec S-Aloha ; un **fuseau de
-  référence** pour toutes les heures affichées et saisies, « aujourd'hui », les retards, le
-  reporting, les SLA et le résumé quotidien, pour une équipe répartie sur plusieurs fuseaux.
+- **[NIS 2 compliance](docs/reference/processus/conformite-nis2.md)**: assessment against
+  ANSSI's French Cyber Framework (ReCyF): scored questionnaire, scores and maturity, gaps
+  linked to improvement actions, evidence linked to records, discovery and resilience
+  snapshots attached as evidence, comparison between two assessments, CSV export for the
+  auditor, annual review; configurable framework (structure imported from CSV or XLSX,
+  levels per requirement, maturity by levels).
+- **[Regulatory notifications](docs/reference/processus/declarations-reglementaires.md)**:
+  a security incident qualified by a manager opens its NIS 2 notifications (ANSSI: early
+  warning within 24 h, notification within 72 h, final report) and GDPR notification
+  (CNIL: 72 h); legal deadlines computed and reminded, content frozen at each submission,
+  deadline compliance in reporting.
+- **[Perimeters](docs/reference/perimetres.md)**: permissions and visibility by
+  department, site or entity; AD users and groups assigned from the administration screen.
+- **Traceability**: audit log on every record: who changed what, when, with the old and
+  the new value; forced transitions with a reason.
+- **[Administration](docs/reference/administration.md)**: users and roles read from the
+  directory with their last sign-in, platform health, global audit log and export,
+  duplicate clean-up; incident and problem categories maintained by managers.
+- **[Organisation](docs/reference/organisation.md)**: name, logo, sign-in message and
+  support contact set by the Admin, co-branded with S-Aloha; one **reference time zone**
+  for every time displayed and entered, "today", overdue items, reporting, SLAs and the
+  daily digest, for a team spread across several time zones.
 
-## 📱 Application mobile
+## 📱 Mobile app
 
-**[S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile)** emporte S-Aloha sur iOS et Android : une application
-Expo (React Native, TypeScript), libre sous AGPLv3, dans son propre dépôt, documentée en
-anglais. Elle se connecte à votre instance avec le compte Active Directory, garde la session
-dans le stockage sécurisé du téléphone et traite les incidents (registre avec recherche, vues,
-filtres et tri, fiche, commentaires, déclaration, modification, affectation, changements de statut,
-incident majeur, liens, historique) et les demandes de service (soumission depuis le catalogue, pour soi
-ou pour autrui, approbation, traitement, tâches, satisfaction) ; elle lit et relie les problèmes et les
-changements. L'API de S-Aloha reste seule juge des sessions, des droits et des règles, et le mobile s'en
-tient à l'API existante. Mode hors ligne et essais sur appareil sont à [sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md).
+**[S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile)** takes S-Aloha to iOS and
+Android: an Expo app (React Native, TypeScript), free under AGPLv3, in its own repository,
+documented in English. It connects to your instance with the Active Directory account,
+keeps the session in the phone's secure storage and handles incidents (register with
+search, views, filters and order, details, comments, reporting, editing, assignment,
+status changes, major incidents, links, history) and service requests (submitting from the
+catalogue, for oneself or someone else, approval, fulfilment, tasks, satisfaction); it
+reads and links problems and changes. The S-Aloha API stays the sole judge of sessions,
+permissions and rules, and the mobile app keeps to the existing API. It targets the French
+edition's API today. Offline mode and device tests are on
+[its roadmap](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md).
 
-## Aperçu
+## Preview
+
+The screenshots below still show the French edition.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/26-tri-assiste-saisie.png" alt="Suggestions du tri assisté à la saisie" /><br/><b>Tri assisté à la saisie</b> — catégorie, service et impact suggérés avec leurs motifs, en face des champs ; les cas déjà résolus à côté</td>
-    <td width="50%"><img src="docs/screenshots/27-tri-assiste-panne-probable.png" alt="Panne probable" /><br/><b>Panne probable</b> — incidents ouverts rapprochés par leur sens ; rattachement et incident majeur proposés</td>
+    <td width="50%"><img src="docs/screenshots/26-tri-assiste-saisie.png" alt="Assisted triage suggestions while typing" /><br/><b>Assisted triage while typing</b>: category, service and impact suggested with their reasons, next to the fields; the cases already resolved alongside</td>
+    <td width="50%"><img src="docs/screenshots/27-tri-assiste-panne-probable.png" alt="Probable outage" /><br/><b>Probable outage</b>: open incidents grouped by meaning; linking and major incident proposed</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/28-cmdb-assistee.png" alt="CMDB assistée" /><br/><b>CMDB assistée</b> — noms remis à la convention, types corrigés : un gestionnaire décide chaque proposition</td>
-    <td><img src="docs/screenshots/29-serveur-mcp-jetons.png" alt="Jetons d'accès du serveur MCP" /><br/><b>Serveur MCP</b> — un jeton personnel et l'adresse à donner à son assistant, en lecture seule</td>
+    <td><img src="docs/screenshots/28-cmdb-assistee.png" alt="Assisted CMDB" /><br/><b>Assisted CMDB</b>: names brought back to the convention, types corrected: a manager decides each proposal</td>
+    <td><img src="docs/screenshots/29-serveur-mcp-jetons.png" alt="MCP server access tokens" /><br/><b>MCP server</b>: a personal token and the address to give to one's assistant, read-only</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/31-cartographie-service.png" alt="Carte d'un service en trois tiers" /><br/><b>Cartographie</b> — un service en trois tiers, la panne de sa baie de stockage simulée, les écarts de continuité au-dessus</td>
-    <td><img src="docs/screenshots/32-plan-de-reconstruction.png" alt="Plan de reconstruction d'un service" /><br/><b>Plan de reconstruction</b> — les vagues, la durée estimée par le chemin critique, comparée au RTO cible</td>
+    <td><img src="docs/screenshots/31-cartographie-service.png" alt="Three-tier map of a service" /><br/><b>Service mapping</b>: a service in three tiers, the failure of its storage array simulated, the continuity gaps above</td>
+    <td><img src="docs/screenshots/32-plan-de-reconstruction.png" alt="Rebuild plan of a service" /><br/><b>Rebuild plan</b>: the waves, the duration estimated along the critical path, compared with the target RTO</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/09-incidents.png" alt="Registre des incidents" /><br/><b>Registre des incidents</b> — priorité, service, état du SLA</td>
-    <td><img src="docs/screenshots/12-configuration-relations.png" alt="CI et relations" /><br/><b>Configuration</b> — éléments de configuration et leurs dépendances</td>
+    <td><img src="docs/screenshots/09-incidents.png" alt="Incident register" /><br/><b>Incident register</b>: priority, service, SLA status</td>
+    <td><img src="docs/screenshots/12-configuration-relations.png" alt="CIs and relationships" /><br/><b>Configuration</b>: configuration items and their dependencies</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/20-configuration-application.png" alt="Fiche d'une application" /><br/><b>Portefeuille applicatif</b> — code, direction, propriétaires, criticité, RTO / RPO, RGPD et NIS 2</td>
-    <td><img src="docs/screenshots/21-configuration-equipement.png" alt="Fiche d'un équipement" /><br/><b>Actif matériel</b> — identification technique, constructeur, série, garantie et fin de support</td>
+    <td><img src="docs/screenshots/20-configuration-application.png" alt="Application record" /><br/><b>Application portfolio</b>: code, department, owners, criticality, RTO / RPO, GDPR and NIS 2</td>
+    <td><img src="docs/screenshots/21-configuration-equipement.png" alt="Device record" /><br/><b>Hardware asset</b>: technical identification, vendor, serial number, warranty and end of support</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/22-configuration-inventaire.png" alt="Inventaire" /><br/><b>Inventaire</b> — applications et actifs matériels, fins de support, export</td>
-    <td><img src="docs/screenshots/23-sas-de-staging.png" alt="Sas de staging" /><br/><b>Sas de staging</b> — les équipements découverts attendent une décision avant la CMDB</td>
+    <td><img src="docs/screenshots/22-configuration-inventaire.png" alt="Inventory" /><br/><b>Inventory</b>: applications and hardware assets, ends of support, export</td>
+    <td><img src="docs/screenshots/23-sas-de-staging.png" alt="Staging area" /><br/><b>Staging area</b>: discovered devices wait for a decision before entering the CMDB</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/24-sas-actif.png" alt="Actif découvert" /><br/><b>Rapprochement</b> — ce que la découverte a vu, comparé au CI proposé</td>
-    <td><img src="docs/screenshots/25-decouverte-reseau.png" alt="Découverte du réseau" /><br/><b>Découverte du réseau</b> — tâches de scan, identifiants, fins de support</td>
+    <td><img src="docs/screenshots/24-sas-actif.png" alt="Discovered asset" /><br/><b>Reconciliation</b>: what discovery saw, compared with the proposed CI</td>
+    <td><img src="docs/screenshots/25-decouverte-reseau.png" alt="Network discovery" /><br/><b>Network discovery</b>: scan jobs, credentials, ends of support</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/03-problemes.png" alt="Registre des problèmes" /><br/><b>Registre des problèmes</b> — statut, priorité P1–P4 calculée</td>
-    <td><img src="docs/screenshots/04-probleme-informations.png" alt="Fiche problème" /><br/><b>Fiche problème</b> — impact × urgence, contournement, cause racine</td>
+    <td><img src="docs/screenshots/03-problemes.png" alt="Problem register" /><br/><b>Problem register</b>: status, computed P1–P4 priority</td>
+    <td><img src="docs/screenshots/04-probleme-informations.png" alt="Problem record" /><br/><b>Problem record</b>: impact × urgency, workaround, root cause</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/05-analyse-5-pourquoi.png" alt="Analyse 5 Pourquoi" /><br/><b>Analyse de cause racine</b> — 5 Pourquoi, Ishikawa, FTA</td>
-    <td><img src="docs/screenshots/06-actions-raci.png" alt="Actions RACI" /><br/><b>Actions correctives</b> — échéance et matrice RACI</td>
+    <td><img src="docs/screenshots/05-analyse-5-pourquoi.png" alt="5 Whys analysis" /><br/><b>Root-cause analysis</b>: 5 Whys, Ishikawa, FTA</td>
+    <td><img src="docs/screenshots/06-actions-raci.png" alt="RACI actions" /><br/><b>Corrective actions</b>: due date and RACI matrix</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/08-reporting.png" alt="Reporting" /><br/><b>Reporting</b> — tableau de bord à onglets : santé, incidents, problèmes, changements et projets, conformité</td>
-    <td><img src="docs/screenshots/10-incident-majeur.png" alt="Incident majeur" /><br/><b>Incident majeur</b> — priorité P1–P4, état du SLA, échéance de résolution</td>
+    <td><img src="docs/screenshots/08-reporting.png" alt="Reporting" /><br/><b>Reporting</b>: tabbed dashboard: health, incidents, problems, changes and projects, compliance</td>
+    <td><img src="docs/screenshots/10-incident-majeur.png" alt="Major incident" /><br/><b>Major incident</b>: P1–P4 priority, SLA status, resolution due date</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/11-calendrier-changements.png" alt="Calendrier des changements" /><br/><b>Changements</b> — autorisation et calendrier des mises en production</td>
-    <td><img src="docs/screenshots/13-niveaux-de-service.png" alt="Accords de niveau de service" /><br/><b>Niveaux de service</b> — SLA par service, disponibilité, revues</td>
+    <td><img src="docs/screenshots/11-calendrier-changements.png" alt="Change schedule" /><br/><b>Changes</b>: authorisation and schedule of releases</td>
+    <td><img src="docs/screenshots/13-niveaux-de-service.png" alt="Service level agreements" /><br/><b>Service levels</b>: SLA per service, availability, reviews</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/14-connaissances.png" alt="Base de connaissances" /><br/><b>Connaissances</b> — solutions, procédures, erreurs connues</td>
-    <td><img src="docs/screenshots/15-amelioration-continue.png" alt="Amélioration continue" /><br/><b>Amélioration continue</b> — registre et modèle ITIL en 7 étapes</td>
+    <td><img src="docs/screenshots/14-connaissances.png" alt="Knowledge base" /><br/><b>Knowledge</b>: solutions, procedures, known errors</td>
+    <td><img src="docs/screenshots/15-amelioration-continue.png" alt="Continual improvement" /><br/><b>Continual improvement</b>: register and ITIL 7-step model</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/17-projet-scrum.png" alt="Projet Scrum" /><br/><b>Projets</b> — Scrum, cycle en V, PRINCE2 : backlog, sprints, tableau</td>
-    <td><img src="docs/screenshots/18-conformite-nis2.png" alt="Conformité NIS 2" /><br/><b>Conformité NIS 2</b> — évaluation, score, maturité et écarts par objectif</td>
+    <td><img src="docs/screenshots/17-projet-scrum.png" alt="Scrum project" /><br/><b>Projects</b>: Scrum, V-model, PRINCE2: backlog, sprints, board</td>
+    <td><img src="docs/screenshots/18-conformite-nis2.png" alt="NIS 2 compliance" /><br/><b>NIS 2 compliance</b>: assessment, score, maturity and gaps by objective</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/19-notifications.png" alt="Notifications" /><br/><b>Notifications</b> — demandes en retard, actions en retard, SLA dépassés, incidents P1</td>
-    <td><img src="docs/screenshots/01-connexion.png" alt="Connexion" /><br/><b>Connexion</b> — les fonctionnalités assistées en tête, le compte de l'entreprise (Active Directory)</td>
+    <td><img src="docs/screenshots/19-notifications.png" alt="Notifications" /><br/><b>Notifications</b>: overdue requests, overdue actions, breached SLAs, P1 incidents</td>
+    <td><img src="docs/screenshots/01-connexion.png" alt="Sign-in" /><br/><b>Sign-in</b>: the assisted features first, the company account (Active Directory)</td>
   </tr>
 </table>
 
-## Essayer en 5 minutes
+## Try it in 5 minutes
 
-Pas besoin d'Active Directory : le **mode démonstration** démarre son propre annuaire et
-charge des données d'exemple fictives, cartographie et résilience, auto-évaluation NIS 2 et
-déclaration réglementaire comprises. Seul Docker est requis. Le **tri assisté des
-tickets** y est activé, avec des incidents qui forment une panne probable ; la CMDB assistée,
-qui demande un modèle de langage, et le serveur MCP y restent coupés, prêts à être activés
-par l'Admin.
+No Active Directory needed: the **demo mode** starts its own directory and loads fictitious
+sample data, service mapping and resilience, NIS 2 self-assessment and regulatory
+notification included. Only Docker is required. **Assisted ticket triage** is switched on,
+with incidents that form a probable outage; the assisted CMDB, which needs a language
+model, and the MCP server stay off, ready to be switched on by the Admin.
 
 ```bash
-git clone https://github.com/chrraj7/S-Aloha.git && cd S-Aloha
-docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
+git clone -b pub/en https://github.com/chrraj7/S-Aloha.git && cd S-Aloha
+S_ALOHA_VERSION=en docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
 ```
 
-Les images de la dernière version (`latest`) sont téléchargées ; `S_ALOHA_VERSION=edge`
-suit `main`, `--build` construit depuis les sources ([images publiées](docs/reference/exploitation.md)).
+The English edition is built from the sources of this branch (`--build`): the published
+images (`latest`, `edge`) are those of the French edition
+([published images](docs/reference/exploitation.md)).
 
-Ouvrez **http://localhost** et connectez-vous avec l'un des comptes de démonstration :
+Open **http://localhost** and sign in with one of the demo accounts:
 
-| Compte | Mot de passe | Rôle |
+| Account | Password | Role |
 |---|---|---|
-| `demo.admin` | `Demo-Admin-2026` | Administrateur |
-| `demo.manager` | `Demo-Manager-2026` | Gestionnaire |
-| `demo.user` | `Demo-User-2026` | Utilisateur |
+| `demo.admin` | `Demo-Admin-2026` | Administrator |
+| `demo.manager` | `Demo-Manager-2026` | Manager |
+| `demo.user` | `Demo-User-2026` | User |
 
-**Intégration à l'entreprise (Active Directory)** : renseignez l'annuaire dans `docker-compose.yml` (variables
-`Ldap__*` du service `api`), fournissez les secrets hors du dépôt (`POSTGRES_PASSWORD`, `JWT_KEY`,
-`DISCOVERY_VAULT_KEY`, `LDAP_BIND_PASSWORD` : [exploitation § Secrets](docs/reference/exploitation.md#secrets)), puis
-`docker compose --env-file <fichier> up -d --build`. Les utilisateurs doivent
-appartenir à l'un des groupes `GRP-SALOHA-ADMINS`, `GRP-SALOHA-MANAGERS` ou
-`GRP-SALOHA-USERS` (noms configurables). Détails : [guide d'exploitation](docs/reference/exploitation.md).
+**Enterprise integration (Active Directory)**: set the directory in `docker-compose.yml`
+(`Ldap__*` variables of the `api` service), provide the secrets outside the repository
+(`POSTGRES_PASSWORD`, `JWT_KEY`, `DISCOVERY_VAULT_KEY`, `LDAP_BIND_PASSWORD`:
+[operations § Secrets](docs/reference/exploitation.md#secrets)), then
+`docker compose --env-file <file> up -d --build`. Users must belong to one of the groups
+`GRP-SALOHA-ADMINS`, `GRP-SALOHA-MANAGERS` or `GRP-SALOHA-USERS` (configurable names).
+Details: [operations guide](docs/reference/exploitation.md).
 
 > [!IMPORTANT]
-> Mode démonstration et configuration fournie servent à l'évaluation : mots de passe
-> publics, ni LDAPS ni HTTPS. Avant une mise en production, suivez
-> [la liste de durcissement](docs/reference/securite.md#points-de-durcissement-avant-production).
+> The demo mode and the supplied configuration are meant for evaluation: public
+> passwords, neither LDAPS nor HTTPS. Before going to production, follow
+> [the hardening checklist](docs/reference/securite.md#points-de-durcissement-avant-production).
 
-## Feuille de route
+## Roadmap
 
-Toutes les règles spécifiées sont faites, chacune avec ses scénarios d'acceptation
-([pratiques ITIL](docs/reference/processus/readme.md)), sauf le calibrage de la rédaction
-assistée, en cours. Les prochains chantiers :
+Every specified rule is implemented, each with its acceptance scenarios
+([ITIL practices](docs/reference/processus/readme.md)), except the calibration of assisted
+drafting, under way. The next projects:
 
-- ✍️ **[Rédaction assistée](docs/reference/redaction-assistee.md)** : à la demande, le brouillon
-  d'un article de connaissance tiré d'un incident résolu ou de la revue d'un incident majeur ;
-  ses faits sont vérifiés par calcul, et une personne le relit, le décide et en reste l'auteur.
-  L'API, le conteneur, l'interface et la mesure sont faits ; reste le calibrage sur un modèle du
-  SI, avant de l'activer.
-- 🧭 **Suite de la cartographie et résilience** : le suivi des exercices de reprise et de crise,
-  puis le pilotage de la capacité de reconstruction de l'organisation.
-- 📱 **[Application mobile](https://github.com/chrraj7/S-Aloha-mobile)** : incidents et demandes déjà traités en mobilité ; à venir,
-  agir sur les problèmes et les changements, pièces jointes, mode hors ligne, essais sur iOS et Android.
+- ✍️ **[Assisted drafting](docs/reference/redaction-assistee.md)**: on demand, the draft of
+  a knowledge article taken from a resolved incident, or of the review of a major incident;
+  its facts are checked by computation, and a person reviews it, decides and remains its
+  author. The API, the container, the interface and the measurement are done; calibration
+  on an on-premises model remains before switching it on.
+- 🧭 **More service mapping and resilience**: tracking of recovery and crisis exercises,
+  then steering of the organisation's rebuild capability.
+- 📱 **[Mobile app](https://github.com/chrraj7/S-Aloha-mobile)**: incidents and requests
+  already handled on the move; next, acting on problems and changes, attachments, offline
+  mode, tests on iOS and Android.
+- 🌐 **English edition**: the translation of this branch, screen by screen.
 
-Le détail et l'ordre : [plan d'action](docs/plan-action.md#7-feuille-de-route-fonctionnelle).
-Une organisation peut **sponsoriser** un chantier pour l'accélérer : le résultat est publié
-pour tous ([Soutenir S-Aloha](docs/soutenir.md)).
+Details and order: [action plan](docs/plan-action.md#7-feuille-de-route-fonctionnelle).
+An organisation can **sponsor** a project to speed it up: the result is published for
+everyone ([Support S-Aloha](docs/soutenir.md)).
 
-## Sous le capot
+## Under the hood
 
 | | |
 |---|---|
-| **Frontend** | React 19 + Vite, CSS natif à jetons, servi par nginx |
-| **API** | ASP.NET Core 11 + Entity Framework Core, Swagger sur `/swagger` |
-| **Données** | PostgreSQL 16 ; migrations EF appliquées au démarrage |
-| **Recherche** | Plein texte PostgreSQL + embeddings `bge-m3` dans un service séparé, facultatif |
-| **Fonctionnalités assistées** | Conteneur `features` hors de l'API (tri assisté, CMDB assistée), conteneur `mcp` ; modèle de langage au format `/v1/chat/completions`, dans le SI ou hébergé |
-| **Identité** | Active Directory (LDAP) → JWT, rôles Admin / Manager / User |
+| **Frontend** | React 19 + Vite, native CSS with tokens, served by nginx |
+| **API** | ASP.NET Core 11 + Entity Framework Core, Swagger at `/swagger` |
+| **Data** | PostgreSQL 16; EF migrations applied at startup |
+| **Search** | PostgreSQL full-text + `bge-m3` embeddings in a separate, optional service |
+| **Assisted features** | `features` container outside the API (assisted triage, assisted CMDB), `mcp` container; language model in the `/v1/chat/completions` format, on-premises or hosted |
+| **Identity** | Active Directory (LDAP) → JWT, Admin / Manager / User roles |
 | **Tests** | xUnit + Testcontainers (API), Vitest + Testing Library (frontend) |
-| **Mobile** | [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) : Expo SDK 58, React Native, TypeScript ; jeton de session dans SecureStore |
+| **Mobile** | [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile): Expo SDK 58, React Native, TypeScript; session token in SecureStore |
 
-Socle commun dans `backend/Core` et `frontend/src/core`, un module par processus dans
-`Modules/` et `modules/`. Détail : [architecture](docs/reference/architecture.md).
+Common core in `backend/Core` and `frontend/src/core`, one module per process in
+`Modules/` and `modules/`. Details: [architecture](docs/reference/architecture.md).
 
 ```bash
-TESTCONTAINERS_RYUK_DISABLED=true dotnet test tests/SAloha.Api.Tests   # API, Docker requis
+TESTCONTAINERS_RYUK_DISABLED=true dotnet test tests/SAloha.Api.Tests   # API, Docker required
 cd frontend && npm test                                                # interface
 ```
 
-## Contribuer et soutenir
+## Contribute and support
 
-S-Aloha est un projet ouvert : code, documentation, retours d'usage, tout compte.
+S-Aloha is an open project: code, documentation, feedback from real use, everything counts.
 
-- 📐 **Une spécification prête à coder.** Chaque pratique a son document : rôles, données,
-  cycle de vie, règles numérotées, scénarios d'acceptation. Les règles 🔜 restantes (le
-  [tableau de synthèse](docs/reference/processus/readme.md#les-pratiques) les compte) attendent leur
-  implémentation ; chacune est une pull request bien délimitée, citée par son
-  identifiant (`INC-15`, `REQ-24`…). Commencer par le
-  [mode d'emploi](docs/reference/processus/readme.md#mode-demploi-pour-implémenter-une-règle).
-- 🧩 **Première contribution ?** Les issues
+- 📐 **A specification ready to code.** Each practice has its document: roles, data,
+  lifecycle, numbered rules, acceptance scenarios. The remaining 🔜 rules (counted in the
+  [summary table](docs/reference/processus/readme.md#les-pratiques)) are waiting for their
+  implementation; each is a well-scoped pull request, cited by its identifier (`INC-15`,
+  `REQ-24`…). Start with the
+  [how-to](docs/reference/processus/readme.md#mode-demploi-pour-implémenter-une-règle).
+- 🧩 **First contribution?** The
   [`good first issue`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
-  sont prêtes à prendre : contexte, fichiers concernés, critère de fin. Plus large :
+  issues are ready to take: context, files involved, definition of done. Broader:
   [`help wanted`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22).
-- 🧪 **Un terrain sûr.** Le mode démonstration démarre sans Active Directory ; tests d'API
-  sur une vraie base PostgreSQL (Testcontainers), tests d'interface, CI à chaque pull request.
-- 📱 **Plutôt mobile ?** Le client iOS et Android a son dépôt, [S-Aloha-mobile](https://github.com/chrraj7/S-Aloha-mobile), en
-  anglais, avec sa feuille de route et les mêmes règles de contribution.
-- 📝 Le [guide de contribution](CONTRIBUTING.md) explique comment proposer une
-  modification. Chaque commit est signé (`git commit -s`, *Developer Certificate of Origin*).
-- ⭐ **Le projet vous parle ?** Une [étoile sur GitHub](https://github.com/chrraj7/S-Aloha/stargazers)
-  aide d'autres équipes à le découvrir : c'est le soutien le plus simple, et il compte.
-- 💛 **Votre organisation utilise S-Aloha ?** Le soutien financier fait avancer la feuille
-  de route plus vite : voir [Soutenir S-Aloha](docs/soutenir.md).
+- 🌐 **Translation.** The English edition is translated on the `pub/en` branch: pull
+  requests to this branch are welcome, in English.
+- 🧪 **Safe ground.** The demo mode starts without Active Directory; API tests on a real
+  PostgreSQL database (Testcontainers), interface tests, CI on every pull request.
+- 📱 **More into mobile?** The iOS and Android client has its own repository,
+  [S-Aloha-mobile](https://github.com/chrraj7/S-Aloha-mobile), in English, with its roadmap
+  and the same contribution rules.
+- 📝 The [contribution guide](CONTRIBUTING.md) explains how to propose a change. Every
+  commit is signed off (`git commit -s`, *Developer Certificate of Origin*).
+- ⭐ **Does the project speak to you?** A [star on GitHub](https://github.com/chrraj7/S-Aloha/stargazers)
+  helps other teams discover it: it is the simplest support, and it counts.
+- 💛 **Does your organisation use S-Aloha?** Financial support moves the roadmap forward
+  faster: see [Support S-Aloha](docs/soutenir.md).
 
 ## 💛 Sponsors
 
-S-Aloha est un logiciel libre sous **AGPLv3**, sans version propriétaire ni fonctionnalité réservée. Les organisations et développeurs qui soutiennent le projet sur [GitHub Sponsors](https://github.com) accélèrent la feuille de route au bénéfice de tous (voir [Soutenir S-Aloha](docs/soutenir.md)).
+S-Aloha is free software under **AGPLv3**, with no proprietary edition and no reserved feature. The organisations and developers who support the project on [GitHub Sponsors](https://github.com) speed up the roadmap for the benefit of all (see [Support S-Aloha](docs/soutenir.md)).
 
-### Sponsors Or
-<!-- Emplacement réservé aux sponsors du palier Or (500 $/mois) : logo en tête -->
-*Votre logo ici — [Devenir sponsor Or](https://github.com)*
+### Gold sponsors
+<!-- Reserved for Gold tier sponsors ($500/month): logo at the top -->
+*Your logo here — [Become a Gold sponsor](https://github.com)*
 
-### Sponsors Argent & Bronze
-<!-- Emplacement réservé aux sponsors des paliers Argent (100 $/mois) et Bronze (25 $/mois) -->
-*Votre organisation ici — [Soutenir S-Aloha sur GitHub Sponsors](https://github.com)*
+### Silver & Bronze sponsors
+<!-- Reserved for Silver ($100/month) and Bronze ($25/month) tier sponsors -->
+*Your organisation here — [Support S-Aloha on GitHub Sponsors](https://github.com)*
 
 ## Documentation
 
+The documentation is being translated: the pages below are still in French.
+
 | | |
 |---|---|
-| 🧭 [Produit](docs/reference/produit.md) | Vision, publics, pratiques couvertes |
-| 📐 [Règles métier](docs/reference/regles-metier.md) | Rôles, console, cycle de vie et transitions, priorité, historique |
-| 🗂️ [Pratiques ITIL](docs/reference/processus/readme.md) | Une spécification par pratique : règles numérotées ✅ / 🔜, scénarios d'acceptation |
-| 🏗️ [Architecture](docs/reference/architecture.md) | Containers, socle et modules, API, tests |
-| ⚙️ [Exploitation](docs/reference/exploitation.md) | Installation, Active Directory, mise à jour |
-| 🛡️ [Sécurité](docs/reference/securite.md) | Modèle d'autorisation, durcissement |
-| 🔎 [Recherche](docs/reference/recherche.md) | Recherche hybride, cas similaires, service d'embeddings |
-| 📊 [Reporting](docs/reference/reporting.md) | Tableau de bord : score de santé, indicateurs par onglet, filtres, exports |
-| 🧭 [Périmètres](docs/reference/perimetres.md) | Droits scopés par direction, site ou entité (droits, visibilité, écran d'administration) |
-| 📱 [Application mobile](https://github.com/chrraj7/S-Aloha-mobile) | Client iOS et Android : installation, architecture, feuille de route (en anglais) |
-| 📦 [Journal des versions](CHANGELOG.md) | Nouveautés et consignes de mise à jour de chaque version |
-| 🤝 [Contribuer](CONTRIBUTING.md) | Issues, pull requests, contrôles avant envoi |
-| 🚨 [Signaler une faille](SECURITY.md) | En privé, jamais dans une issue publique |
-| 📚 [Tout le reste](docs/readme.md) | Base de données, frontend, décisions, plan d'action |
-| 🌐 [Site de S-Aloha](https://chrraj7.github.io/S-Aloha/) | Le produit en images et sa documentation d'usage, à parcourir et à chercher en ligne |
-
-## English
-
-**S-Aloha** is a free (AGPLv3), self-hosted **ITIL service-management platform** that
-helps IT teams **triage tickets**, **keep their CMDB accurate** and **query it from their
-own assistants**, and lands each user on an action-oriented console showing what needs
-their attention, ranked by severity. **Assisted ticket triage, assisted CMDB, MCP server,
-service mapping and resilience, 10 linked ITIL practices, NIS 2 built in.**
-
-- **Assisted features** (switched on or off by the administrator, run outside the API in
-  a separate container; they only propose, a person decides; assisted triage is on in the
-  demo mode): **assisted ticket triage** (category, service,
-  group and impact suggested while typing, from the closest resolved incidents, with the
-  reasons; open incidents grouped by service, CI or meaning into a **probable outage**);
-  **assisted CMDB** (a language model, on-premises or hosted as the organisation chooses,
-  proposes renaming, normalising, reclassifying, merging duplicates and linking CIs, each
-  decided by a manager, with pseudonymised data); a read-only **MCP server** so that
-  users' assistants can search tickets, knowledge and CI impact with each user's own
-  permissions, through revocable personal tokens.
-- **Service mapping and resilience**, the NIS 2 pillar: the CMDB drawn in three tiers
-  (business services, applications and data, infrastructure and technical components) for a
-  service, a CI or the whole CMDB; a simulated failure shows what it reaches; RTO and RPO
-  targets per service with gaps flagged, critical components ranked; a rebuild sheet per
-  component, a service's rebuild order in waves and its estimated duration along the critical
-  path, compared with its RTO; restoration tests tracked; a frozen resilience snapshot joined as
-  NIS 2 evidence. All computed from the CMDB, with no language model.
-
-- **User support**: incidents (P1–P4, major incidents, response and resolution targets in
-  service hours, SLA-at-risk warnings), service requests (catalogue, pre-approved
-  templates, approval, fulfilment group), knowledge base (Markdown, review cycle,
-  known-error articles).
-- **Control of the IT estate**: problem management with root-cause analysis (5 Whys,
-  Ishikawa, fault tree) and RACI corrective actions; change enablement (standard models,
-  risk-based authority and CAB, freeze periods, schedule, post-implementation review);
-  CMDB with relationships, impact analysis and service mapping, application portfolio and
-  hardware assets, network discovery (IP sweep and banners, SNMP v2c/v3, Active Directory,
-  SSH and WinRM inventory, Proxmox VE and vCenter hypervisors) through a staging area with
-  CI reconciliation, shadow-IT detection, and hosting and network-flow relationships
-  proposed for approval; a lightweight inventory agent (Windows and Linux service, outbound
-  HTTPS, no user data) for devices that agentless discovery cannot reach.
-- **Service quality and steering**: service catalogue and SLAs with measured compliance,
-  continual improvement (ITIL 7-step model, automatic proposals), a reporting dashboard
-  (health score, MTTR/MTTD, FCR, SLA, CSV/PDF exports) and project management (Scrum,
-  Kanban, V-model, PRINCE2 or hybrid).
-- **Security and compliance**: **NIS 2** self-assessment against the French ANSSI
-  framework (scores, gaps, evidence including frozen discovery and resilience snapshots, comparison, auditor
-  export, configurable framework imported from CSV or XLSX), regulatory notifications of
-  security incidents (NIS 2 early warning, notification and final report; GDPR 72 h) with legal
-  deadlines and reminders, perimeter-scoped
-  permissions (department, site, entity), full audit trail; an administration console
-  (users and roles from the directory, platform health, global audit log, duplicate
-  clean-up) and manager-maintained incident and problem categories; the organisation's name,
-  logo, sign-in message and support contact shown alongside S-Aloha, and one reference time
-  zone for every time displayed or entered and every day computed.
-- **On every record**: comments (public or work notes), history, in-app notifications,
-  links between records, hybrid search (keywords + semantic, local `bge-m3` model).
-- **Navigation**: five workspaces instead of one long menu, a "Go to" palette (Ctrl K) that
-  opens a page or a record by its reference, and a "+ New" button for everyday creations.
-- **Enterprise integration**: sign-in with the organisation's Active Directory, roles from
-  its groups, no accounts to create; perimeter-scoped permissions.
-- **Mobile app**: [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), an iOS and Android client (Expo, React Native,
-  TypeScript, AGPLv3) in its own repository: Active Directory sign-in, session kept in the
-  device's secure storage; incidents (register with views, filters and order, details, comments, reporting, editing, assignment,
-  status changes, major incidents, links, history) and service requests (submitting from the catalogue, for oneself or someone else,
-  approval, fulfilment, tasks, satisfaction); problems and changes read and linked. It keeps to the existing API; offline mode and
-  device tests are on its roadmap.
-- **Roadmap**: assisted drafting (on-demand drafts of a knowledge article or a major-incident
-  review, facts checked against the sources, a person reviews and decides), recovery exercise
-  tracking and the organisation's rebuild-capability steering, then the mobile app; every specified rule is implemented except those of assisted drafting.
-- **Stack**: ASP.NET Core 11, EF Core, PostgreSQL 16, React 19 + Vite, Docker Compose.
-- **Try it**: `docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d`,
-  then sign in at http://localhost as `demo.admin` / `Demo-Admin-2026` (a demo directory
-  is started for you).
-- **Contribute**: every practice is specified rule by rule, with acceptance scenarios;
-  the rules still waiting for an implementation (counted in the
-  [summary table](docs/reference/processus/readme.md#les-pratiques)) are each a well-scoped
-  pull request. Documentation is in French, code in English; issues and pull requests are
-  welcome in **English or French**. Start with a
-  [`good first issue`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
-  and read [CONTRIBUTING.md](CONTRIBUTING.md). Commits are signed off (DCO); pull requests
-  from forks are merged by rebase, commits as they are.
-- **Support**: a ⭐ on the repository helps other teams find S-Aloha.
+| 🧭 [Product](docs/reference/produit.md) | Vision, audiences, practices covered |
+| 📐 [Business rules](docs/reference/regles-metier.md) | Roles, console, lifecycle and transitions, priority, history |
+| 🗂️ [ITIL practices](docs/reference/processus/readme.md) | One specification per practice: numbered rules ✅ / 🔜, acceptance scenarios |
+| 🏗️ [Architecture](docs/reference/architecture.md) | Containers, core and modules, API, tests |
+| ⚙️ [Operations](docs/reference/exploitation.md) | Installation, Active Directory, upgrades |
+| 🛡️ [Security](docs/reference/securite.md) | Authorisation model, hardening |
+| 🔎 [Search](docs/reference/recherche.md) | Hybrid search, similar cases, embeddings service |
+| 📊 [Reporting](docs/reference/reporting.md) | Dashboard: health score, indicators by tab, filters, exports |
+| 🧭 [Perimeters](docs/reference/perimetres.md) | Permissions scoped by department, site or entity (permissions, visibility, administration screen) |
+| 📱 [Mobile app](https://github.com/chrraj7/S-Aloha-mobile) | iOS and Android client: installation, architecture, roadmap |
+| 📦 [Changelog](CHANGELOG.md) | What is new in each release, and upgrade instructions |
+| 🤝 [Contribute](CONTRIBUTING.md) | Issues, pull requests, checks before sending |
+| 🚨 [Report a vulnerability](SECURITY.md) | Privately, never in a public issue |
+| 📚 [Everything else](docs/readme.md) | Database, frontend, decisions, action plan |
+| 🌐 [S-Aloha website](https://chrraj7.github.io/S-Aloha/) | The product in pictures and its user documentation, to browse and search online (French edition) |
 
 ## Licence
 
-S-Aloha est un logiciel libre, distribué sous
-[GNU Affero General Public License v3](LICENSE) ou toute version ultérieure.
+S-Aloha is free software, distributed under the
+[GNU Affero General Public License v3](LICENSE) or any later version.
 
-Vous pouvez l'utiliser, le modifier et le redistribuer librement. Si vous mettez une
-**version modifiée** à disposition d'utilisateurs à travers le réseau, vous devez leur
-donner accès à son code source : l'interface affiche pour cela un lien « Code source »,
-configurable ([détails](docs/reference/exploitation.md#licence-et-code-source)).
+You may use, modify and redistribute it freely. If you make a **modified version**
+available to users over a network, you must give them access to its source code: the
+interface shows a "Source code" link for that purpose, which is configurable
+([details](docs/reference/exploitation.md#licence-et-code-source)).
 
 Copyright © 2026 Leipa.
 
 <div align="center">
 <br/>
-<sub><i>Service alohan'ny zavatra rehetra</i> — le service avant toute chose.</sub>
+<sub><i>Service alohan'ny zavatra rehetra</i>: service before all else.</sub>
 </div>

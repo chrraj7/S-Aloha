@@ -1,130 +1,135 @@
-# Contribuer à S-Aloha
+# Contributing to S-Aloha
 
-Merci de votre intérêt. S-Aloha est distribué sous [AGPLv3](LICENSE) : toute
-contribution est publiée sous la même licence. Chacun s'engage à respecter le
-[code de conduite](CODE_OF_CONDUCT.md).
+Thank you for your interest. S-Aloha is distributed under [AGPLv3](LICENSE): every
+contribution is published under the same licence. Everyone agrees to follow the
+[code of conduct](CODE_OF_CONDUCT.md).
 
-> **EN:** Contributions are welcome in English or French. Every commit must be signed
-> off (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org/).
-> Pull requests from forks follow the same checks and are merged by rebase, so your signed
-> commits land in `main` as they are, with their own trailers (co-authors included). A ⭐ on the repository helps other teams find S-Aloha.
+## Two editions, one flow
 
-## Par où commencer
+S-Aloha has two editions in this repository:
 
-- Le tableau [S-Aloha — feuille de route](https://github.com/users/chrraj7/projects/3) montre ce
-  qu'il reste à faire, tiré du [plan d'action](docs/plan-action.md).
-- Les issues [`good first issue`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
-  sont rédigées pour un premier passage : contexte, fichiers concernés, critère de fin.
-  Les [`help wanted`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22)
-  demandent un peu plus de contexte.
-- Indiquez dans l'issue que vous la prenez, pour éviter un travail en double.
-- Lancez l'application **sans Active Directory** avec le mode démonstration :
+- **`main`**, the reference edition, in French;
+- **`pub/en`**, the English edition, translated from `main` and kept in step with it.
+
+Changes flow one way, from `main` to `pub/en`:
+
+- a **feature or a fix** goes to `main` (issues and pull requests are welcome there in
+  English); it is then carried over to the English edition;
+- a **translation fix** or an improvement to the English wording goes to `pub/en`, in a
+  pull request based on that branch (`--base pub/en`).
+
+## Where to start
+
+- The [S-Aloha roadmap](https://github.com/users/chrraj7/projects/3) board shows what is left
+  to do, taken from the [action plan](docs/plan-action.md).
+- The [`good first issue`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+  issues are written for a first pass: context, files involved, definition of done.
+  The [`help wanted`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22)
+  ones need a little more context.
+- Say in the issue that you are taking it, to avoid duplicate work.
+- Run the application **without Active Directory** in demo mode:
 
   ```bash
-  docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
+  S_ALOHA_VERSION=en docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
   ```
 
-  puis connectez-vous sur http://localhost avec `demo.admin` / `Demo-Admin-2026`
-  (autres comptes : [README](README.md#essayer-en-5-minutes)).
-- Pour savoir **quoi** implémenter : chaque pratique ITIL a sa spécification dans
-  [`docs/reference/processus/`](docs/reference/processus/readme.md), dont le tableau
-  d'accueil compte les règles 🔜 « à implémenter » par pratique et par lot.
-  Chaque règle porte un identifiant (`INC-15`) à citer dans votre pull request et des
-  scénarios d'acceptation qui servent de tests ; le
-  [mode d'emploi](docs/reference/processus/readme.md#mode-demploi-pour-implémenter-une-règle)
-  dit quoi mettre à jour dans la même pull request.
-- Pour comprendre le code : [architecture](docs/reference/architecture.md), et pour
-  ajouter un écran ou un module : [frontend](docs/reference/frontend.md).
-- Issues, pull requests et commits sont acceptés **en français ou en anglais**.
-- L'application mobile (iOS, Android, Expo) a son dépôt, [S-Aloha-mobile](https://github.com/chrraj7/S-Aloha-mobile),
-  tenu en anglais, avec les mêmes règles : commits signés (DCO), pull request aux contrôles
-  verts. Une évolution de l'API dont le mobile a besoin se propose ici.
+  then sign in at http://localhost with `demo.admin` / `Demo-Admin-2026`
+  (other accounts: [README](README.md#try-it-in-5-minutes)).
+- To know **what** to implement: each ITIL practice has its specification in
+  [`docs/reference/processus/`](docs/reference/processus/readme.md), whose summary table
+  counts the 🔜 "to implement" rules by practice and by batch. Each rule has an identifier
+  (`INC-15`) to cite in your pull request and acceptance scenarios that serve as tests; the
+  [how-to](docs/reference/processus/readme.md#mode-demploi-pour-implémenter-une-règle)
+  says what to update in the same pull request.
+- To understand the code: [architecture](docs/reference/architecture.md), and to add a
+  screen or a module: [frontend](docs/reference/frontend.md).
+- The mobile app (iOS, Android, Expo) has its own repository,
+  [S-Aloha-mobile](https://github.com/chrraj7/S-Aloha-mobile), kept in English, with the
+  same rules: signed-off commits (DCO), pull request with green checks. A change to the API
+  that the mobile app needs is proposed here.
 
-## Signaler un bug ou proposer une évolution
+## Reporting a bug or proposing an improvement
 
-Les [issues](https://github.com/chrraj7/S-Aloha/issues) sont la source de vérité
-du projet ([ADR-0001](docs/decisions/adr-0001-github-issues-source-de-verite.md)).
-Utilisez les modèles proposés. Une faille de sécurité ne passe **jamais** par une
-issue publique : voir [SECURITY.md](SECURITY.md).
+[Issues](https://github.com/chrraj7/S-Aloha/issues) are the project's source of truth
+([ADR-0001](docs/decisions/adr-0001-github-issues-source-de-verite.md)). Use the templates
+provided, and say whether you are using the English edition. A security vulnerability
+**never** goes through a public issue: see [SECURITY.md](SECURITY.md).
 
-## Proposer une modification
+## Proposing a change
 
-1. Une pull request par sujet, à partir de `main`.
-2. Lancez les contrôles avant de pousser :
+1. One pull request per topic, from `main` (or from `pub/en` for a translation fix).
+2. Run the checks before pushing:
 
    ```bash
-   TESTCONTAINERS_RYUK_DISABLED=true dotnet test tests/SAloha.Api.Tests   # API, Docker requis
-   dotnet test tests/SAloha.Features.Tests                                # conteneur des fonctionnalités optionnelles
-   dotnet test tests/SAloha.Agent.Tests                                   # agent d'inventaire, sans réseau ni base
-   dotnet format whitespace --folder                                      # blancs du code C# (.editorconfig, contrôlés par la CI)
+   TESTCONTAINERS_RYUK_DISABLED=true dotnet test tests/SAloha.Api.Tests   # API, Docker required
+   dotnet test tests/SAloha.Features.Tests                                # optional features container
+   dotnet test tests/SAloha.Agent.Tests                                   # inventory agent, no network or database
+   dotnet format whitespace --folder                                      # whitespace of the C# code (.editorconfig, checked by CI)
    cd frontend && npm test && npm run build                               # interface
    python3 scripts/check-docs.py                                          # documentation
    ```
 
-3. La documentation est mise à jour dans la même pull request que le code
-   ([ADR-0002](docs/decisions/adr-0002-documentation-dans-le-depot.md)), en suivant le
-   [protocole documentaire](docs/protocole-documentation.md).
-4. La CI doit être au vert pour que la pull request soit fusionnée.
+3. The documentation is updated in the same pull request as the code
+   ([ADR-0002](docs/decisions/adr-0002-documentation-dans-le-depot.md)), following the
+   [documentation protocol](docs/protocole-documentation.md).
+4. CI must be green for the pull request to be merged.
 
-Messages de commit à l'indicatif, décrivant le changement (français de préférence,
-anglais accepté).
+Commit messages in the indicative mood, describing the change; in English on `pub/en`.
 
-## Après l'ouverture de la pull request
+## After the pull request is opened
 
-Une pull request ouverte depuis votre fork suit le même circuit que celles du projet :
+A pull request opened from your fork follows the same path as the project's own:
 
-1. **Première contribution** : GitHub attend que le mainteneur approuve le lancement de
-   la CI. Vos pull requests suivantes la lancent sans attendre.
-2. Les contrôles tournent à chaque poussée : CI, DCO, Hygiène, Garde-fous, CodeQL. La
-   classe de risque est posée d'après les fichiers touchés (`risque-doc`, `risque-code`,
-   `risque-sensible`).
-3. La pull request est ensuite relue au regard de son issue et de la spécification. Si
-   des changements sont demandés, ils arrivent dans une revue ; poussez les corrections
-   sur la même branche, et chaque poussée relance la vérification.
-4. **Fusion par rebase** : vos commits arrivent dans `main` tels quels, avec votre nom et
-   votre signature. Gardez-en peu : un par sujet, idéalement un seul, chacun signé à
-   l'adresse de son auteur (voir ci-dessous).
+1. **First contribution**: GitHub waits for the maintainer to approve running CI. Your
+   following pull requests start it without waiting.
+2. The checks run on every push: CI, DCO, Hygiène (hygiene), Garde-fous (safeguards), CodeQL. The risk class is
+   set from the files touched (`risque-doc`, `risque-code`, `risque-sensible`).
+3. The pull request is then reviewed against its issue and the specification. If changes
+   are requested, they come in a review; push the fixes to the same branch, and every push
+   runs the checks again.
+4. **Merge by rebase**: your commits land as they are, with your name and your sign-off.
+   Keep few of them: one per topic, ideally a single one, each signed off with its author's
+   address (see below).
 
-## Certificat d'origine (DCO)
+## Developer Certificate of Origin (DCO)
 
-Chaque commit porte la ligne `Signed-off-by: Prénom Nom <adresse>`, ajoutée par
-`git commit -s`. Par cette signature, vous certifiez avoir le droit de soumettre votre
-contribution sous la licence du projet, selon le
-[Developer Certificate of Origin 1.1](https://developercertificate.org/). Vous restez
-titulaire de vos droits ; aucune cession n'est demandée
+Every commit carries the line `Signed-off-by: First Last <address>`, added by
+`git commit -s`. With this sign-off, you certify that you have the right to submit your
+contribution under the project's licence, according to the
+[Developer Certificate of Origin 1.1](https://developercertificate.org/). You keep your
+rights; no assignment is asked
 ([ADR-0010](docs/decisions/adr-0010-certificat-d-origine-dco.md)).
 
-Oubli sur le dernier commit : `git commit --amend -s --no-edit`, puis
-`git push --force-with-lease` sur votre branche.
+Forgot it on the last commit: `git commit --amend -s --no-edit`, then
+`git push --force-with-lease` to your branch.
 
-Le job **DCO** de la CI le vérifie sur chaque pull request : un commit sans
-`Signed-off-by` à l'adresse de son auteur bloque la fusion. Pour signer après coup
-tous les commits de la branche : `git rebase --signoff main`.
+The **DCO** job of the CI checks it on every pull request: a commit without a
+`Signed-off-by` at its author's address blocks the merge. To sign off every commit of the
+branch afterwards: `git rebase --signoff main` (or `pub/en`).
 
-## Preuve et garde-fous
+## Proof and safeguards
 
-Une pull request qui modifie le code de l'API, du conteneur des fonctionnalités optionnelles
-(`features/`) ou de l'interface ajoute ou modifie un test
-qui **échoue sans son changement** : le job **Preuve** rejoue ses tests sur le code de
-`main` et le vérifie ([`scripts/preuve.py`](scripts/preuve.py)). Le job **Garde-fous**
-refuse qu'une PR supprime, réduise ou désactive des tests, ou modifie l'outillage de
-vérification (workflows, scripts de contrôle, configuration des tests) sans l'accord du
-mainteneur ([`scripts/garde-fous.py`](scripts/garde-fous.py)). Une refactorisation sans
-effet observable le dit dans sa description : le mainteneur pose alors
-`preuve-non-requise`, puis relance le job **Preuve**, qui lit les étiquettes de la PR au
-moment où il tourne.
+A pull request that changes the code of the API, of the optional features container
+(`features/`) or of the interface adds or changes a test that **fails without its change**:
+the **Preuve** (proof) job replays its tests on the code of the base branch and checks it
+([`scripts/preuve.py`](scripts/preuve.py)). The **Garde-fous** (safeguards) job refuses a pull request
+that deletes, reduces or disables tests, or changes the verification tooling (workflows,
+check scripts, test configuration) without the maintainer's approval
+([`scripts/garde-fous.py`](scripts/garde-fous.py)). A refactoring with no observable effect
+says so in its description: the maintainer then sets `preuve-non-requise` and runs the
+**Preuve** job again, which reads the pull request's labels when it runs.
 
-Le job **Hygiène** (contrôle exigé pour fusionner) refuse les termes réservés du projet
-(noms et adresses internes que le dépôt public ne doit pas contenir) et, dans les commits
-du projet lui-même, tout trailer autre que `Signed-off-by` — ligne de co-auteur, lien de
-session d'un outil : [`scripts/check-hygiene.py`](scripts/check-hygiene.py). Une pull
-request venue d'un fork garde ses propres trailers, ligne de co-auteur comprise : seul le
-`Signed-off-by` de chaque commit y est exigé, par le job **DCO**.
+The **Hygiène** (hygiene) job, a required check, refuses the project's reserved terms (internal
+names and addresses that the public repository must not contain) and, in the project's own
+commits, any trailer other than `Signed-off-by` (co-author line, a tool's session link):
+[`scripts/check-hygiene.py`](scripts/check-hygiene.py). A pull request from a fork keeps
+its own trailers, co-author line included: only the `Signed-off-by` of each commit is
+required there, by the **DCO** job.
 
-## Soutenir sans coder
+## Supporting without coding
 
-Une ⭐ sur le [dépôt](https://github.com/chrraj7/S-Aloha) aide d'autres équipes à
-découvrir S-Aloha : c'est le soutien le plus simple. Décrire votre usage dans une
-[discussion](https://github.com/chrraj7/S-Aloha/discussions), signaler un bug ou parler du
-projet autour de vous compte aussi. Pour un soutien financier, voir
-[Soutenir S-Aloha](docs/soutenir.md).
+A ⭐ on the [repository](https://github.com/chrraj7/S-Aloha) helps other teams discover
+S-Aloha: it is the simplest support. Describing your use in a
+[discussion](https://github.com/chrraj7/S-Aloha/discussions), reporting a bug or talking
+about the project around you counts too. For financial support, see
+[Support S-Aloha](docs/soutenir.md).
