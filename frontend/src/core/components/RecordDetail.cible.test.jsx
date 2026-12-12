@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { setOrganisationTimeZone } from '../fields'
 
 // Chantier F15, étape 6 (audit du contenu des pages, constats 38, 41, 47, 48, 50, 58, 60, 70) : fiche
 // cible — étapes en boutons nommés dont la boîte ne demande que leurs champs, « ⋯ Plus », informations
@@ -209,10 +210,16 @@ it('constats 58, 60, 70 : la fiche s’ouvre sur l’onglet utile, le premier pr
 })
 
 it('constat 59 : chaque élément de l’en-tête reste d’un seul tenant', async () => {
-  renderAt({ ...incidentConfig, meta: () => ['Validé par Chef le 01/12/2026 10:00', 'Budget 60 000 €'] })
-  await screen.findByRole('heading', { name: 'INC-2026-0009 — VPN injoignable' })
-  const items = [...document.querySelectorAll('.page-sub .meta-item')].map(e => e.textContent)
-  expect(items).toEqual(['Créé par U le 30/11/2026', 'Validé par Chef le 01/12/2026 10:00', 'Budget 60 000 €'])
+  // Fuseau de l'organisation réglé : sans lui, le jour de création suivrait celui de la machine (#530).
+  setOrganisationTimeZone('Europe/Paris')
+  try {
+    renderAt({ ...incidentConfig, meta: () => ['Validé par Chef le 01/12/2026 10:00', 'Budget 60 000 €'] })
+    await screen.findByRole('heading', { name: 'INC-2026-0009 — VPN injoignable' })
+    const items = [...document.querySelectorAll('.page-sub .meta-item')].map(e => e.textContent)
+    expect(items).toEqual(['Créé par U le 30/11/2026', 'Validé par Chef le 01/12/2026 10:00', 'Budget 60 000 €'])
+  } finally {
+    setOrganisationTimeZone(null)
+  }
 })
 
 it('constat 90 : les onglets de la fiche suivent le motif ARIA, panneau relié, flèches du clavier', async () => {
