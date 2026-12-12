@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useId } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api'
 import { useFeatures } from '../features'
@@ -17,6 +17,7 @@ const MODES = [
  * l'accès de l'assistant (MCP-03), la fonctionnalité activée (constat 74 de l'audit du 2026-11-30).
  */
 export default function Preferences() {
+  const uid = useId() // identifiants uniques : le composant peut être rendu deux fois
   const [p, setP] = useState(null)
   const [msg, setMsg] = useState(null)
   const mcp = useFeatures().has('mcp-server')
@@ -37,11 +38,11 @@ export default function Preferences() {
           {MODES.map(m => (
             <label key={m.value} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: 8 }}>
               <input type="radio" name="mail-mode" style={{ width: 'auto', marginTop: 3 }} checked={p.mode === m.value} onChange={() => setP({ ...p, mode: m.value })} />
-              <span><b>{m.label}</b><br /><small className="muted">{m.hint}</small></span>
+              <span><b>{m.label}</b><br /><span className="muted small">{m.hint}</span></span>
             </label>))}
         </fieldset>
-        {p.mode !== 'Aucun' && <div className="field"><label htmlFor="mail-address">Adresse de réception</label>
-          <input id="mail-address" type="email" autoComplete="email" value={p.address ?? ''} onChange={e => setP({ ...p, address: e.target.value })} placeholder="prenom.nom@example.org" /></div>}
+        {p.mode !== 'Aucun' && <div className="field"><label htmlFor={uid + '-address'}>Adresse de réception</label>
+          <input id={uid + '-address'} type="email" autoComplete="email" value={p.address ?? ''} onChange={e => setP({ ...p, address: e.target.value })} placeholder="prenom.nom@example.org" /></div>}
         <button className="btn" onClick={save} disabled={p.mode !== 'Aucun' && !p.address?.trim()}>Enregistrer</button>
       </div>
       {/* MCP-03 : les jetons ont leur page (Réglages › Mon compte), la fonctionnalité activée seulement (OPT-04). */}

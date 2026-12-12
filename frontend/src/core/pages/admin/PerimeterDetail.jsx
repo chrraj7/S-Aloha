@@ -80,7 +80,7 @@ export default function PerimeterDetail() {
 
       <div className="card">
         <h3 className="card-title tight">Affectations ({p.assignments.length})</h3>
-        <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 10 }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 10 }}>
           Un utilisateur ou un groupe AD, Manager (décisions de gestionnaire) ou User. Le rôle par périmètre prime sur le
           rôle AD ; l'administrateur a une portée globale et ne s'affecte pas.</p>
         {p.assignments.length > 0 && (

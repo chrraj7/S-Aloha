@@ -58,12 +58,12 @@ function ImpactList({ title, hint, nodes }) {
   return (
     <div>
       <h4 className="subsection-title">{title} ({nodes.length})</h4>
-      <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)', marginBottom: 8 }}>{hint}</p>
-      {nodes.length === 0 && <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>Aucun.</p>}
+      <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 8 }}>{hint}</p>
+      {nodes.length === 0 && <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)' }}>Aucun.</p>}
       {nodes.map(n => (
         <div key={n.id} style={{ paddingLeft: (n.depth - 1) * 18, marginBottom: 6 }}>
           <Link to={'/configuration/' + n.id}><b>{n.reference}</b> {n.title}</Link>
-          <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}> — {n.ciType}, {n.status} · {n.relation.toLowerCase()} {n.via.reference}</span>
+          <span style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-xs)' }}> — {n.ciType}, {n.status} · {n.relation.toLowerCase()} {n.via.reference}</span>
         </div>
       ))}
     </div>
@@ -99,13 +99,13 @@ export function ServicesTouched({ services }) {
   return (
     <div style={{ marginTop: 12 }}>
       <h4 className="subsection-title">Services touchés ({services.length})</h4>
-      <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)', marginBottom: 8 }}>
+      <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 8 }}>
         Services supportés par ce CI ou par un CI en aval (liens CI ↔ service, onglet Liens).</p>
-      {services.length === 0 && <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>Aucun.</p>}
+      {services.length === 0 && <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)' }}>Aucun.</p>}
       {services.map(s => (
         <div key={s.id} style={{ marginBottom: 6 }}>
           <Link to={'/services/' + s.id}><b>{s.reference}</b> {s.title}</Link>
-          <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}> — {s.status}{s.ownerDisplayName && ` · ${s.ownerDisplayName}`}</span>
+          <span style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-xs)' }}> — {s.status}{s.ownerDisplayName && ` · ${s.ownerDisplayName}`}</span>
         </div>
       ))}
     </div>
@@ -162,7 +162,7 @@ export function Verification({ ci, onSaved }) {
     <div className="card" style={{ marginTop: 16 }}>
       <h3 className="card-title tight">Vérification</h3>
       <Notice msg={msg} />
-      <p style={{ fontSize: 13, marginBottom: 10 }}>
+      <p style={{ fontSize: 'var(--fs-sm)', marginBottom: 10 }}>
         {ci.lastVerifiedAt ? `Vérifiée le ${dateFr(ci.lastVerifiedAt)} par ${ci.lastVerifiedBy}.` : 'Jamais vérifiée.'}
         {' '}Un CI en service non vérifié depuis 12 mois est signalé à son propriétaire.</p>
       {can && <button className="btn ghost" onClick={verify}>Attester que la fiche est exacte</button>}

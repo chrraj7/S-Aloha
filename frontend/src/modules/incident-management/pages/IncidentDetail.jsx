@@ -81,7 +81,7 @@ export function OpenProblem({ incident }) {
   return (
     <div className="card" style={{ marginTop: 16 }}>
       <h3 className="card-title tight">Cause sous-jacente</h3>
-      <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 10 }}>
+      <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 10 }}>
         Incident récurrent ou cause inconnue : ouvrir un problème pour en rechercher la cause racine.</p>
       {error && <Notice tone="error">{error}</Notice>}
       <button className="btn ghost" onClick={open}>Ouvrir un problème lié</button>

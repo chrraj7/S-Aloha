@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useId } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import useManagesPerimeter from '../../../core/useManagesPerimeter'
@@ -9,6 +9,7 @@ import StatusBadge from '../../../core/components/StatusBadge'
 
 /** CHG-27 : revue d'un modèle suspendu — conclusion, puis remise en service ou désactivation. */
 export function Review({ model, onDone }) {
+  const uid = useId() // identifiants uniques : le composant peut être rendu deux fois
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const send = keep => api.standardChanges.review(model.id, { note, keep }).then(onDone).catch(e => setError(e.message))
@@ -17,8 +18,8 @@ export function Review({ model, onDone }) {
       <h3 className="card-title">Revue du modèle « {model.name} »</h3>
       <p className="small">Suspendu depuis l’échec de <Link to={`/changes/${model.suspendedByChangeId}`}>{model.suspendedByChange}</Link>.</p>
       {error && <Notice tone="error">{error}</Notice>}
-      <div className="field"><label htmlFor="std-review">Conclusion de la revue *</label>
-        <textarea id="std-review" rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder="Cause de l’échec, plans revus ou non…" /></div>
+      <div className="field"><label htmlFor={uid + '-review'}>Conclusion de la revue *</label>
+        <textarea id={uid + '-review'} rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder="Cause de l’échec, plans revus ou non…" /></div>
       <button className="btn" onClick={() => send(true)} disabled={!note.trim()}>Remettre en service</button>{' '}
       <button className="btn ghost" onClick={() => send(false)} disabled={!note.trim()}>Désactiver le modèle</button>
     </div>
@@ -37,6 +38,7 @@ export const createFrom = m => '/changes?' + new URLSearchParams({ nouveau: '1',
  * modèle proposé crée son changement ; un modèle suspendu est signalé en tête de page.
  */
 export default function StandardChanges() {
+  const uid = useId() // identifiants uniques : le composant peut être rendu deux fois
   const [items, setItems] = useState(null)
   const [f, setF] = useState(null)
   const [review, setReview] = useState(null)
@@ -66,18 +68,18 @@ export default function StandardChanges() {
       {f && (
         <div className="card" style={{ marginBottom: 16 }}>
           <div className="row2">
-            <div className="field"><label htmlFor="std-name">Nom *</label>
-              <input id="std-name" value={f.name} onChange={set('name')} placeholder="Redémarrage planifié d'un serveur…" /></div>
-            <div className="field"><label htmlFor="std-risk">Risque</label>
-              <select id="std-risk" value={f.risk} onChange={set('risk')}><option>Faible</option><option>Moyen</option><option>Élevé</option></select></div>
+            <div className="field"><label htmlFor={uid + '-name'}>Nom *</label>
+              <input id={uid + '-name'} value={f.name} onChange={set('name')} placeholder="Redémarrage planifié d'un serveur…" /></div>
+            <div className="field"><label htmlFor={uid + '-risk'}>Risque</label>
+              <select id={uid + '-risk'} value={f.risk} onChange={set('risk')}><option>Faible</option><option>Moyen</option><option>Élevé</option></select></div>
           </div>
-          <div className="field"><label htmlFor="std-desc">Description</label>
-            <textarea id="std-desc" rows={2} value={f.description} onChange={set('description')} /></div>
+          <div className="field"><label htmlFor={uid + '-desc'}>Description</label>
+            <textarea id={uid + '-desc'} rows={2} value={f.description} onChange={set('description')} /></div>
           <div className="row2">
-            <div className="field"><label htmlFor="std-impl">Plan de mise en œuvre *</label>
-              <textarea id="std-impl" rows={3} value={f.implementationPlan} onChange={set('implementationPlan')} /></div>
-            <div className="field"><label htmlFor="std-back">Plan de retour arrière *</label>
-              <textarea id="std-back" rows={3} value={f.backoutPlan} onChange={set('backoutPlan')} /></div>
+            <div className="field"><label htmlFor={uid + '-impl'}>Plan de mise en œuvre *</label>
+              <textarea id={uid + '-impl'} rows={3} value={f.implementationPlan} onChange={set('implementationPlan')} /></div>
+            <div className="field"><label htmlFor={uid + '-back'}>Plan de retour arrière *</label>
+              <textarea id={uid + '-back'} rows={3} value={f.backoutPlan} onChange={set('backoutPlan')} /></div>
           </div>
           <label style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 10 }}>
             <input type="checkbox" style={{ width: 'auto' }} checked={f.active} onChange={set('active')} /> Proposé (actif)</label>
@@ -86,7 +88,7 @@ export default function StandardChanges() {
         </div>)}
       {review && <Review model={review} onDone={() => { setReview(null); load() }} />}
       {!items ? <Loading /> : (
-        <DataTable wrap={false} rows={items} rowStyle={m => (m.active ? {} : { color: 'var(--muted)' })}
+        <DataTable wrap={false} rows={items} rowStyle={m => (m.active ? {} : { color: 'var(--text-secondary)' })}
           empty="Aucun modèle : sans modèle, pas de changement Standard." columns={[
             { h: 'Modèle', v: m => <><b>{m.name}</b>{m.description && <div className="muted small">{m.description}</div>}</> },
             { h: 'Risque', v: m => m.risk },

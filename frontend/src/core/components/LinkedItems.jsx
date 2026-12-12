@@ -27,15 +27,15 @@ export default function LinkedItems({ type, id, hint, refreshKey }) {
   return (
     <div className="card">
       <h3 className="card-title tight">Éléments liés ({items.length})</h3>
-      {hint && <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 10 }}>{hint}</p>}
+      {hint && <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 10 }}>{hint}</p>}
       {error && <Notice tone="error">{error}</Notice>}
-      {items.length === 0 && <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 12 }}>Aucun élément lié pour l'instant.</p>}
+      {items.length === 0 && <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 12 }}>Aucun élément lié pour l'instant.</p>}
       {items.length > 0 && (
         <DataTable wrap={false} style={{ marginBottom: 12 }} rows={items} rowKey={l => l.linkId} columns={[
           { h: 'Type', v: l => ITEM_TYPES[l.type]?.label ?? l.type },
           // PER-08 : un enregistrement d'un autre périmètre est signalé, ni ouvert ni délié.
           { h: 'Référence', cell: 'ref', v: l => l.hidden ? null : <Link to={hrefOf(l.type, l.id)}><b>{l.reference}</b></Link> },
-          { h: 'Titre', cell: 'title', v: l => <span style={l.hidden ? { color: 'var(--muted)', fontStyle: 'italic' } : undefined}>{l.title}</span> },
+          { h: 'Titre', cell: 'title', v: l => <span style={l.hidden ? { color: 'var(--text-secondary)', fontStyle: 'italic' } : undefined}>{l.title}</span> },
           { h: 'Statut', cell: 'status', v: l => l.status && <StatusBadge status={l.status} /> },
           { h: 'Retirer', hidden: true, cell: 'actions', style: { textAlign: 'right' },
             v: l => !l.hidden && <button className="btn ghost small danger" onClick={() => remove(l.linkId)} title="Retirer le lien" aria-label={`Retirer le lien vers ${l.reference}`}>×</button> },

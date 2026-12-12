@@ -45,7 +45,7 @@ export default function RaciEditor({ value, onChange }) {
             <button onClick={() => remove(i)} title="Retirer">×</button>
           </span>
         ))}
-        {value.length === 0 && <p style={{ color: 'var(--muted)', fontSize: 13 }}>
+        {value.length === 0 && <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)' }}>
           Ajoutez au moins un Responsable (R) et exactement un Approbateur (A).</p>}
       </div>
     </div>

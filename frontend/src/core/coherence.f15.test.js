@@ -30,3 +30,26 @@ it('ORG-12, ORG-14 : ni jour en UTC ni heure du poste hors de core/fields (le fu
 it('constat 87 : aucun badge de statut tiré de son libellé', () => {
   expect(offending(/className=\{'badge ' \+ badge\(/)).toEqual([])
 })
+
+// Audit de design du 2026-12-11, A27 (dette de style) : les alias historiques sont retirés de `:root` ; une taille
+// en ligne passe par un jeton ; le nombre de styles en ligne ne remonte plus. Les deux plafonds s'abaissent à
+// chaque passe de nettoyage, jamais l'inverse : un style nouveau passe par une classe et les jetons.
+it('A27 : aucun alias historique de couleur (--muted, --danger, --line…), ni dans les composants ni dans la feuille de style', () => {
+  const alias = /var\(--(ink|muted|line|blue|blue-soft|ok|warn|danger)\)/
+  expect(offending(alias)).toEqual([])
+  const css = readFileSync(join(ROOT, 'styles.css'), 'utf8')
+  expect(alias.test(css)).toBe(false)
+  expect(/^\s*--(ink|muted|line|blue|blue-soft|ok|warn|danger):/m.test(css)).toBe(false)
+})
+
+it('A27 : une taille de texte en ligne passe par un jeton, jamais par un nombre de pixels', () => {
+  expect(offending(/fontSize: (\d|'\d+(\.\d+)?px')/)).toEqual([])
+})
+
+const INLINE_TOTAL = 400 // plafond du 2026-12-12 (389 mesurés) ; à abaisser à chaque passe
+const INLINE_PER_FILE = 25 // le fichier le plus chargé à cette date (fiche d'un problème)
+it('A27 : le nombre de styles en ligne ne remonte pas (plafond global et par fichier)', () => {
+  const counts = sources.map(s => ({ path: s.path, n: (s.text.match(/style=\{\{/g) ?? []).length }))
+  expect(counts.reduce((sum, c) => sum + c.n, 0)).toBeLessThanOrEqual(INLINE_TOTAL)
+  expect(counts.filter(c => c.n > INLINE_PER_FILE).map(c => `${c.path} : ${c.n}`)).toEqual([])
+})

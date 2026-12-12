@@ -89,17 +89,6 @@
   --radius-md: 10px;  /* cartes, tableaux, tuiles */
   --radius-lg: 14px;  /* fenêtres modales, panneaux flottants */
 
-  /* Alias historiques — les pages les utilisent en style en ligne. Résolus
-     sur les jetons, ils suivent le thème sans toucher aux pages. */
-  --ink: var(--text-primary);
-  --muted: var(--text-secondary);
-  --line: var(--border-default);
-  --blue: var(--accent-blue);
-  --blue-soft: var(--accent-blue-soft);
-  --ok: var(--accent-emerald);
-  --warn: var(--accent-amber);
-  --danger: var(--accent-red);
-
   color-scheme: light;
 }
 

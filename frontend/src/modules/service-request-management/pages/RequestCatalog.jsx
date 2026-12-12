@@ -89,8 +89,8 @@ export default function RequestCatalog() {
       </div>
       <Notice tone="error">{error}</Notice>
       <div className="registry-toolbar" role="search">
-        <div className="field"><label htmlFor="cat-search">Rechercher dans le catalogue</label>
-          <input id="cat-search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Accès, poste, logiciel…" /></div>
+        <div className="field"><label htmlFor={fid + '-search'}>Rechercher dans le catalogue</label>
+          <input id={fid + '-search'} type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Accès, poste, logiciel…" /></div>
       </div>
       {!items ? <Loading /> : offered.length > 0 ? (
         <ul className="catalog-grid">{offered.map(i => <CatalogCard key={i.id} item={i} service={i.serviceId ? serviceName(i.serviceId) : null} />)}</ul>
@@ -115,18 +115,18 @@ export default function RequestCatalog() {
       {f && (
         <div className="card" style={{ marginBottom: 16 }}>
           <div className="row2">
-            <div className="field"><label htmlFor="cat-name">Objet demandé *</label>
-              <input id="cat-name" value={f.name} onChange={set('name')} placeholder="Accès VPN, poste portable…" /></div>
+            <div className="field"><label htmlFor={fid + '-name'}>Objet demandé *</label>
+              <input id={fid + '-name'} value={f.name} onChange={set('name')} placeholder="Accès VPN, poste portable…" /></div>
             <div className="field"><label htmlFor={fid + '-1'}>Service</label>
               <ServiceSelect id={fid + '-1'} services={services.filter(s => s.status !== 'Retiré')} value={f.serviceId ?? ''} onChange={set('serviceId')} /></div>
           </div>
-          <div className="field"><label htmlFor="cat-desc">Description</label>
-            <textarea id="cat-desc" rows={2} value={f.description} onChange={set('description')} /></div>
+          <div className="field"><label htmlFor={fid + '-desc'}>Description</label>
+            <textarea id={fid + '-desc'} rows={2} value={f.description} onChange={set('description')} /></div>
           <div className="row3">
-            <div className="field"><label htmlFor="cat-hours">Délai cible (heures de service)</label>
-              <input id="cat-hours" type="number" min="1" value={f.targetHours ?? ''} onChange={set('targetHours')} /></div>
-            <div className="field"><label htmlFor="cat-group">Groupe d'exécution (AD)</label>
-              <input id="cat-group" value={f.fulfillmentGroup ?? ''} onChange={set('fulfillmentGroup')} placeholder="GRP-SUPPORT…" /></div>
+            <div className="field"><label htmlFor={fid + '-hours'}>Délai cible (heures de service)</label>
+              <input id={fid + '-hours'} type="number" min="1" value={f.targetHours ?? ''} onChange={set('targetHours')} /></div>
+            <div className="field"><label htmlFor={fid + '-group'}>Groupe d'exécution (AD)</label>
+              <input id={fid + '-group'} value={f.fulfillmentGroup ?? ''} onChange={set('fulfillmentGroup')} placeholder="GRP-SUPPORT…" /></div>
             <div className="field">
               <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                 <input type="checkbox" style={{ width: 'auto' }} checked={f.requiresApproval} onChange={set('requiresApproval')} /> Approbation requise</label>
@@ -140,7 +140,7 @@ export default function RequestCatalog() {
         </div>
       )}
       {!items ? <Loading /> : (
-        <DataTable wrap={false} rows={items} rowStyle={i => (i.active ? {} : { color: 'var(--muted)' })}
+        <DataTable wrap={false} rows={items} rowStyle={i => (i.active ? {} : { color: 'var(--text-secondary)' })}
           empty="Aucun modèle : les demandes restent libres." columns={[
             { h: 'Objet demandé', v: i => <><b>{i.name}</b>{i.description && <div className="muted small">{i.description}</div>}</> },
             { h: 'Service', v: i => serviceName(i.serviceId) },

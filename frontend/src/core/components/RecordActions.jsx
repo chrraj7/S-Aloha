@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState, useId } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getUser } from '../../api'
 import { reachable } from '../useTransitions'
@@ -57,6 +57,7 @@ export const saveFields = (config, record, edited, status, opts, perimeterId = n
 
 /** Boîte commune des étapes, actions et transitions forcées. */
 function StepDialog({ title, intro, confirmLabel, config, record, initialStatus, fieldsFor, statusChoices, forced, isManager, onDone, onClose, step }) {
+  const uid = useId() // identifiants uniques : le composant peut être rendu deux fois
   // `config.stepDefaults(statut, record)` : valeurs proposées par l'étape (date d'envoi : maintenant).
   const defaults = (step && config.stepDefaults?.(initialStatus, record)) ?? {}
   const [f, setF] = useState(() => ({ ...formAt(config, record, initialStatus), ...defaults }))
@@ -89,12 +90,12 @@ function StepDialog({ title, intro, confirmLabel, config, record, initialStatus,
   }
   return (
     <div className="modal-backdrop" onClick={e => e.target === e.currentTarget && !busy && onClose()}>
-      <div className="modal neutral" role="dialog" aria-modal="true" aria-labelledby="step-title" ref={box}>
-        <h2 id="step-title">{title}</h2>
+      <div className="modal neutral" role="dialog" aria-modal="true" aria-labelledby={uid + '-title'} ref={box}>
+        <h2 id={uid + '-title'}>{title}</h2>
         {intro && <p className="muted small">{intro}</p>}
         {statusChoices && (
-          <div className="field"><label htmlFor="step-status">Statut d’arrivée</label>
-            <select id="step-status" value={f.status} onChange={e => change({ status: e.target.value })}>
+          <div className="field"><label htmlFor={uid + '-status'}>Statut d’arrivée</label>
+            <select id={uid + '-status'} value={f.status} onChange={e => change({ status: e.target.value })}>
               <option value={record.status} disabled>—</option>
               {statusChoices.map(s => <option key={s}>{s}</option>)}
             </select></div>)}
@@ -102,8 +103,8 @@ function StepDialog({ title, intro, confirmLabel, config, record, initialStatus,
         {/* `config.stepPreview(statut, valeurs, record)` : ce que l'étape fige (contenu d'une déclaration, DRG-07). */}
         {step && config.stepPreview?.(f.status, f, record)}
         {forced && (
-          <div className="field"><label htmlFor="step-reason">Motif de la transition forcée *</label>
-            <input id="step-reason" value={reason} onChange={e => setReason(e.target.value)} aria-required="true"
+          <div className="field"><label htmlFor={uid + '-reason'}>Motif de la transition forcée *</label>
+            <input id={uid + '-reason'} value={reason} onChange={e => setReason(e.target.value)} aria-required="true"
               placeholder="Tracé au journal d’audit" /></div>)}
         {missing.length > 0 && <p className="muted small" role="status">À renseigner : {missing.join(', ')}.</p>}
         {elsewhere.length > 0 && <p className="notice warn small" role="status">À compléter d’abord dans la fiche : {elsewhere.join(', ')}.</p>}
@@ -120,6 +121,7 @@ function StepDialog({ title, intro, confirmLabel, config, record, initialStatus,
 
 /** Changer de périmètre (PER-07) : vers un périmètre dont on est aussi gestionnaire. */
 function MoveDialog({ config, record, targets, onDone, onClose }) {
+  const uid = useId() // identifiants uniques : le composant peut être rendu deux fois
   const [perimeterId, setPerimeterId] = useState(record.perimeterId)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -131,8 +133,8 @@ function MoveDialog({ config, record, targets, onDone, onClose }) {
   }
   return (
     <div className="modal-backdrop" onClick={e => e.target === e.currentTarget && !busy && onClose()}>
-      <div ref={box} className="modal neutral" role="dialog" aria-modal="true" aria-labelledby="move-title">
-        <h2 id="move-title">Changer {record.reference} de périmètre</h2>
+      <div ref={box} className="modal neutral" role="dialog" aria-modal="true" aria-labelledby={uid + '-title'}>
+        <h2 id={uid + '-title'}>Changer {record.reference} de périmètre</h2>
         <PerimeterSelect perimeters={targets} value={perimeterId} onChange={setPerimeterId} />
         {error && <div className="error" role="alert">{error}</div>}
         <div className="actions modal-actions">

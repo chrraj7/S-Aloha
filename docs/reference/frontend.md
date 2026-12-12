@@ -617,8 +617,12 @@ Contrastes vérifiés : tous les textes à **4,5:1** au moins sur toutes les sur
 deux thèmes ; chaque accent à 4,5:1 sur sa variante `-soft`.
 
 **Alias historiques** — `--ink`, `--muted`, `--line`, `--blue`, `--blue-soft`, `--ok`,
-`--warn`, `--danger` pointent vers les jetons. Ils existent pour les styles en ligne des
-pages antérieures ; ne pas les utiliser dans du code nouveau. `--navy` est retiré le
+`--warn`, `--danger` sont retirés le 2026-12-12 : leurs usages portent le jeton lui-même
+(`--text-secondary`, `--border-default`, `--accent-red`…), et le test de cohérence refuse leur retour.
+Une taille de texte en ligne passe par un jeton (`fontSize: 'var(--fs-sm)'`), jamais par un nombre de pixels ;
+le nombre de styles en ligne est plafonné, au total et par fichier (`INLINE_TOTAL`, `INLINE_PER_FILE` de
+`core/coherence.f15.test.js`), et ce plafond s'abaisse à chaque passe de nettoyage : un style nouveau passe
+par une classe. `--navy` est retiré le
 2026-12-05 : les intertitres des cartes passent par `.card-title` (`.tight` sous un
 intertitre suivi d'une explication) et `.subsection-title` (constat 91).
 

@@ -19,7 +19,7 @@ export default function Ishikawa({ data, onChange }) {
 
   return (
     <div>
-      <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 14 }}>
+      <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 14 }}>
         Diagramme d'Ishikawa (6M) : répartissez les causes possibles par famille, puis dégagez la cause racine.
       </p>
       <div className="fishbone">

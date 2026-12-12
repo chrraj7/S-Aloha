@@ -34,7 +34,7 @@ function Detail({ e, labels }) {
       return (
         <>
           {e.field === 'status' ? 'Statut' : label(e.field)} : <Value v={e.oldValue} /> → <b><Value v={e.newValue} /></b>
-          {e.reason && <div style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>Motif : {e.reason}</div>}
+          {e.reason && <div style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)' }}>Motif : {e.reason}</div>}
         </>
       )
   }
@@ -57,7 +57,7 @@ export default function History({ type, id, labels = {}, refreshKey }) {
     <div className="card">
       <h3 className="card-title">Historique</h3>
       {error && <Notice tone="error">{error}</Notice>}
-      {entries?.length === 0 && <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>Aucune entrée au journal.</p>}
+      {entries?.length === 0 && <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)' }}>Aucune entrée au journal.</p>}
       {origins.length > 1 && (
         <div className="registry-toolbar">
           <FilterField label="Origine" width={240}>

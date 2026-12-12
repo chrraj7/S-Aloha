@@ -44,7 +44,7 @@ export default function FtaTree({ data, onChange }) {
 
   return (
     <div>
-      <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 14 }}>
+      <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 14 }}>
         Arbre des défaillances (FTA) : partez de l'événement redouté et décomposez les causes.
         Les portes <b>OU/ET</b> indiquent si une seule cause suffit ou si elles doivent être combinées.
         Les feuilles (bord orange) sont les événements de base.

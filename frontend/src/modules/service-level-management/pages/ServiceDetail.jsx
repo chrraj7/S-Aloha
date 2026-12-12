@@ -14,7 +14,7 @@ function Agreements({ service }) {
     <div className="card">
       <h3 className="card-title">Accords de niveau de service ({service.agreements.length})</h3>
       {service.agreements.length === 0
-        ? <p style={{ color: 'var(--muted)', fontSize: 13 }}>Aucun SLA pour ce service. <Link to="/agreements">Créer un SLA →</Link></p>
+        ? <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)' }}>Aucun SLA pour ce service. <Link to="/agreements">Créer un SLA →</Link></p>
         : <DataTable wrap={false} rows={service.agreements} columns={[
           { h: 'Référence', cell: 'ref', v: a => <Link to={'/agreements/' + a.id}><b>{a.reference}</b></Link> },
           { h: 'Intitulé', cell: 'title', v: a => a.title },
@@ -38,7 +38,7 @@ export function Degradation({ service }) {
     <div className="notice warn" role="alert" style={{ marginTop: 16 }}>
       <b>Service dégradé</b> : {d.cis.length === 1 ? 'un CI dont il dépend est' : `${d.cis.length} CI dont il dépend sont`} hors service —{' '}
       {d.cis.map((c, i) => <React.Fragment key={i}>{i > 0 && ', '}{name(c)}
-        {c.path?.length > 1 && <span style={{ color: 'var(--muted)' }}>
+        {c.path?.length > 1 && <span style={{ color: 'var(--text-secondary)' }}>
           {' '}(par {c.path.slice(0, -1).map((s, j) => <React.Fragment key={j}>{j > 0 && ' → '}{s.hidden ? <i>{s.title}</i> : s.reference}</React.Fragment>)})
         </span>}</React.Fragment>)}.
     </div>
