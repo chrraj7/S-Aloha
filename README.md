@@ -328,7 +328,7 @@ Details: [operations guide](docs/reference/operations.md).
 > [!IMPORTANT]
 > The demo mode and the supplied configuration are meant for evaluation: public
 > passwords, neither LDAPS nor HTTPS. Before going to production, follow
-> [the hardening checklist](docs/reference/security.md#points-de-durcissement-avant-production).
+> [the hardening checklist](docs/reference/security.md#hardening-points-before-production).
 
 ## Roadmap
 
@@ -443,7 +443,7 @@ S-Aloha is free software, distributed under the
 You may use, modify and redistribute it freely. If you make a **modified version**
 available to users over a network, you must give them access to its source code: the
 interface shows a "Source code" link for that purpose, which is configurable
-([details](docs/reference/operations.md#licence-et-code-source)).
+([details](docs/reference/operations.md#licence-and-source-code)).
 
 Copyright © 2026 Leipa.
 
