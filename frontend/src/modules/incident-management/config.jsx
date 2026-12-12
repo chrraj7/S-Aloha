@@ -67,6 +67,8 @@ export const incidentConfig = {
     { title: 'Résolution', fields: ['resolution', 'resolutionCode', 'onHoldReason', 'reopenReason'] },
   ],
   // Constat 38 : une étape porte le nom de ce qu'elle fait, selon d'où l'on part.
+  // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
+  stepIntent: (from, to) => (to === 'En attente' ? 'arrête' : to === 'Nouveau' || (to === 'En cours' && RESOLVED.includes(from)) ? 'recule' : undefined),
   stepLabel: (from, to) => (to === 'En cours' ? (from === 'En attente' ? 'Reprendre' : RESOLVED.includes(from) ? 'Rouvrir' : 'Prendre en charge')
     : { 'En attente': 'Mettre en attente', Résolu: 'Résoudre', Clos: 'Clore', Nouveau: 'Remettre à Nouveau' }[to]),
   // INC-17 : confier l'incident à un autre groupe, motif compris, sans changer de statut.

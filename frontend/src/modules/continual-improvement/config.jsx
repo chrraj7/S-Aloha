@@ -14,6 +14,8 @@ const arbitrated = form => ['Validée', 'En cours'].includes(form.status)
 // besoins par l'amélioration continue des produits, services et pratiques.
 export const improvementConfig = {
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
+  // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
+  stepIntent: (from, to) => ({ Abandonnée: 'arrête', Proposée: 'recule' }[to]),
   stepLabel: (from, to) => ({ Validée: 'Valider', 'En cours': 'Démarrer', Réalisée: 'Marquer réalisée', Abandonnée: 'Abandonner', Proposée: 'Repasser en proposition' }[to]),
   title: 'Amélioration continue',
   sub: 'Registre d\'amélioration continue : opportunités, valeur attendue, mesures et avancement selon le modèle ITIL en 7 étapes.',

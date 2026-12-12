@@ -22,6 +22,8 @@ const IN_SERVICE = 'Requis pour un CI en service ou hors service.'
 // et fiable sur les services et les CI, quand et où elle est nécessaire.
 export const ciConfig = {
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
+  // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
+  stepIntent: (from, to) => ({ 'Hors service': 'arrête', Retiré: 'arrête', Planifié: 'recule' }[to]),
   stepLabel: (from, to) => ({ 'En service': 'Mettre en service', 'Hors service': 'Mettre hors service', Retiré: 'Retirer', Planifié: 'Repasser en planifié' }[to]),
   title: 'Configuration',
   sub: 'Éléments de configuration (CI) et leurs dépendances : une information fiable, disponible quand il le faut (ITIL).',

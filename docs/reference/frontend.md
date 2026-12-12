@@ -121,6 +121,10 @@ de l'ancien formulaire d'édition :
   exigés restés vides ailleurs bloquent l'étape (« À compléter d'abord dans la fiche ») ;
   `actions` : actions sans changement de statut (« Escalader… ») ; « ⋯ Plus » : transition
   forcée de l'Admin (motif obligatoire), changement de périmètre, suppression ;
+  Le **bouton principal** (plein, en tête) est le premier pas qui avance : une étape que la pratique déclare
+  `arrête` ou `recule` (`stepIntent(de, vers)` de sa configuration) reste en contour, et sans pas qui avance aucun
+  bouton n'est plein — « Retirer », « Suspendre », « Archiver » ou « Rouvrir » ne sont jamais le bouton le plus
+  visible (décision du mainteneur du 2026-12-12, issue 591 ; un projet en cours n'a pas de bouton plein)
 - informations **en lecture par blocs** (`blocks : [{ title, fields }]`, sinon les intertitres,
   sinon un bloc), seuls les champs qui s'appliquent ; « Modifier » ouvre un bloc à la fois et
   n'envoie que ses champs, sur l'enregistrement le plus récent ; quitter un bloc modifié se

@@ -52,6 +52,8 @@ export const requestConfig = {
     { title: 'Traitement', fields: ['ownerId', 'dueDate'] },
     { title: 'Décisions', fields: ['rejectionReason', 'contestReason'] },
   ],
+  // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
+  stepIntent: (from, to) => (['Rejetée', 'Annulée'].includes(to) ? 'arrête' : to === 'En cours' && from === 'Satisfaite' ? 'recule' : undefined),
   stepLabel: (from, to) => (to === 'En cours' ? (from === 'Satisfaite' ? 'Contester' : 'Prendre en charge') : {
     Approuvée: 'Approuver', Rejetée: 'Rejeter', Annulée: 'Annuler la demande', Satisfaite: 'Marquer satisfaite', Close: 'Confirmer la clôture',
   }[to]),
