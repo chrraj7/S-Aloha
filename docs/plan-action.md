@@ -54,7 +54,8 @@ les nouveautés de `main` ; taguée et publiée par le mainteneur le 2026-12-10 
 **Application mobile** : [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), client iOS et Android (Expo, React Native,
 TypeScript), vit dans son propre dépôt, en anglais, avec sa feuille de route ; première
 fondation fusionnée le 2026-11-23 (connexion AD, session dans SecureStore, incidents récents
-en lecture seule). Elle est référencée dans le README et la référence depuis le 2026-11-27
+en lecture seule) ; depuis le 2026-12-12, elle traite les incidents : registre avec recherche et
+filtres, fiche et commentaires, prise en charge et changements de statut. Elle est référencée dans le README et la référence depuis le 2026-11-27
 ([produit](reference/produit.md#accès--navigateur-et-mobile)).
 
 **Interface** (décision du 2026-11-30) : la navigation est passée en espaces le 2026-11-30 ([#446](https://github.com/chrraj7/S-Aloha/pull/446), [ADR-0027](decisions/adr-0027-navigation-en-espaces.md)) ; le chantier **F15** a revu ensuite le contenu des pages, dans l'ordre de ses étapes ([§ F15](#contenu-des-pages-f15)), captures comprises (livré le 2026-12-01). Ses constats restants, ouverts en onze issues ([#472](https://github.com/chrraj7/S-Aloha/issues/472) à [#482](https://github.com/chrraj7/S-Aloha/issues/482)), sont traités le 2026-12-05 ([#487](https://github.com/chrraj7/S-Aloha/pull/487) à [#496](https://github.com/chrraj7/S-Aloha/pull/496)), sauf [#478](https://github.com/chrraj7/S-Aloha/issues/478) (libellés NIS 2), qui ne dépend plus de F12, abandonné le 2026-12-05.
@@ -160,8 +161,12 @@ le 2026-12-10 (README, produit, Soutenir).
   ses deux alertes `minimatch` sont corrigées le même jour ([S-Aloha Mobile#12](https://github.com/chrraj7/S-Aloha-mobile/pull/12)).
   Elle lit l'organisation depuis le même jour ([S-Aloha Mobile#13](https://github.com/chrraj7/S-Aloha-mobile/pull/13), issue
   [#8](https://github.com/chrraj7/S-Aloha-mobile/issues/8) close) : connexion co-marquée (logo, nom, « with S-Aloha », message,
-  contact du support), nom court en en-tête, écrans inchangés sans réglage et face à la v1.1.1 ; l'application n'affiche encore
-  aucune heure, la règle du fuseau attend son premier écran.
+  contact du support), nom court en en-tête, écrans inchangés sans réglage et face à la v1.1.1.
+  Elle traite les incidents depuis le 2026-12-12 ([S-Aloha Mobile#16](https://github.com/chrraj7/S-Aloha-mobile/pull/16), [#17](https://github.com/chrraj7/S-Aloha-mobile/pull/17)) : registre paginé avec
+  recherche, vues (tous, les miens, majeurs, SLA en risque) et filtre de statut ; fiche et commentaires ; prise en charge, mise en
+  attente, reprise, résolution, réouverture, clôture et ajout de commentaire, l'API restant seule juge ; heures au fuseau de
+  l'organisation (ORG-11, ORG-13) ; premiers tests unitaires. Jalon « Mobile MVP » de sa feuille de route atteint, hors essais
+  sur appareil iOS et Android, qui restent à faire.
 
 ## 1. Bloquants fonctionnels — le processus est inutilisable
 
@@ -237,7 +242,7 @@ restantes sont spécifiées règle par règle dans [`reference/processus/`](refe
 | F16 | Socle, toutes les pratiques | ✅ **Organisation** : nom, nom court, logo, message de connexion et contact du support réglés par l'Admin, en co-marquage avec S-Aloha ; un fuseau de l'organisation pour « aujourd'hui », les retards, le reporting, l'affichage et la saisie des heures, les services sans fuseau, la découverte et le résumé quotidien. Décidé, spécifié et fait le 2026-12-07 (heure, puis identité) ; l'identité réglementaire viendra avec un besoin réel | [Chantier F16](#organisation-f16) |
 | F17 | Connaissances, Incidents, Problèmes | 🔜 **Rédaction assistée** : fonctionnalité optionnelle du conteneur `features` ; à la demande, le brouillon d'un article de connaissance tiré d'un incident résolu, ou de la revue d'un incident majeur dans la description du problème relié ; rendu en proposition, visible du seul demandeur, jamais recalculé ; références, dates, heures et nombres vérifiés dans les sources ; mesurée et calibrée comme la CMDB assistée. Décidée et spécifiée le 2026-12-07 ; code commencé le 2026-12-08 (étapes 1 à 3 : l'API, le conteneur, l'interface) | [Chantier F17](#rédaction-assistée-f17) |
 | F19 | Configuration, Niveaux de service, Conformité NIS 2 | ✅ **Cartographie de la CMDB et résilience** : carte en trois tiers (Tier 2 Métier, Tier 1 Applications et données, Tier 0 Infrastructure et composants techniques) d'un service, d'un CI ou de la CMDB filtrée, dessinée par React Flow ; type de CI « Données » et relations *Possède*, *Lit*, *Écrit* ; RTO et RPO cibles des services ; dégradation de proche en proche, composants critiques, simulation d'une panne ; fiche de reconstruction par CI, ordre en vagues, durée estimée par le chemin critique, tests de restauration ; preuve NIS 2 calculée. Proposé, spécifié et fait le 2026-12-09 (21 règles) ; mise en avant le 2026-12-10, pilier NIS 2 (README, produit, Soutenir) | [Chantier F19](#cartographie-de-la-cmdb-et-résilience-f19) |
-| Mobile | Incidents, puis demandes, problèmes et changements | 🔜 **Application mobile** [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), dépôt à part : prise en charge, affectation, commentaires et clôture des incidents, recherche et filtres, notifications push, mode hors ligne, publication dans les magasins. Client de l'API : une règle de gestion reste dans l'API, jamais dans le mobile | [Feuille de route du mobile](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md) (en anglais) |
+| Mobile | Incidents, puis demandes, problèmes et changements | 🔜 **Application mobile** [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), dépôt à part : registre, recherche et filtres, prise en charge, commentaires et clôture des incidents faits le 2026-12-12 ; restent la déclaration et l'affectation à un tiers, les essais sur appareil, les notifications push, le mode hors ligne, la publication dans les magasins. Client de l'API : une règle de gestion reste dans l'API, jamais dans le mobile | [Feuille de route du mobile](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md) (en anglais) |
 
 Ces chantiers sont décidés : leurs règles sont écrites et classées en lots (sauf l'application
 mobile, dont la feuille de route vit dans son dépôt)
