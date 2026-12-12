@@ -12,16 +12,16 @@ public static class SchemaCheck
     public static string? Error(JsonElement value, JsonElement schema, string path = "$")
     {
         if (schema.TryGetProperty("type", out var type) && !Is(value, type.GetString()))
-            return $"{path} : {type.GetString()} attendu, {value.ValueKind} reçu.";
+            return $"{path}: {type.GetString()} expected, {value.ValueKind} received.";
         if (schema.TryGetProperty("enum", out var allowed) && !allowed.EnumerateArray().Any(a => a.ToString() == value.ToString()))
-            return $"{path} : valeur hors de la liste.";
+            return $"{path}: value not in the list.";
         if (value.ValueKind == JsonValueKind.String && schema.TryGetProperty("maxLength", out var maxLength) && value.GetString()!.Length > maxLength.GetInt32())
-            return $"{path} : plus de {maxLength.GetInt32()} caractères.";
+            return $"{path}: more than {maxLength.GetInt32()} characters.";
         if (value.ValueKind == JsonValueKind.Object)
         {
             if (schema.TryGetProperty("required", out var required))
                 foreach (var name in required.EnumerateArray().Select(r => r.GetString()!))
-                    if (!value.TryGetProperty(name, out _)) return $"{path}.{name} : manquant.";
+                    if (!value.TryGetProperty(name, out _)) return $"{path}.{name}: missing.";
             var props = schema.TryGetProperty("properties", out var p) ? p : default;
             foreach (var prop in value.EnumerateObject())
             {
@@ -30,13 +30,13 @@ public static class SchemaCheck
                     if (Error(prop.Value, sub, $"{path}.{prop.Name}") is { } e) return e;
                 }
                 else if (schema.TryGetProperty("additionalProperties", out var extra) && extra.ValueKind == JsonValueKind.False)
-                    return $"{path}.{prop.Name} : propriété inattendue.";
+                    return $"{path}.{prop.Name}: unexpected property.";
             }
         }
         if (value.ValueKind == JsonValueKind.Array)
         {
             if (schema.TryGetProperty("maxItems", out var maxItems) && value.GetArrayLength() > maxItems.GetInt32())
-                return $"{path} : plus de {maxItems.GetInt32()} éléments.";
+                return $"{path}: more than {maxItems.GetInt32()} items.";
             if (schema.TryGetProperty("items", out var items))
             {
                 var i = 0;

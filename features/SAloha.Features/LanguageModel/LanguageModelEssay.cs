@@ -9,15 +9,15 @@ namespace SAloha.Features.LanguageModel;
 /// </summary>
 public static class LanguageModelEssay
 {
-    public const string Feature = "language-model", Task = "essai", PromptVersion = "1", Host = "srv-essai.exemple.local";
+    public const string Feature = "language-model", Task = "test", PromptVersion = "2", Host = "srv-test.example.local";
 
     public static readonly JsonElement Schema = JsonDocument.Parse("""
-        { "type": "object", "required": ["etat", "hote"], "additionalProperties": false,
-          "properties": { "etat": { "type": "string", "enum": ["pret"] }, "hote": { "type": "string", "maxLength": 100 } } }
+        { "type": "object", "required": ["status", "host"], "additionalProperties": false,
+          "properties": { "status": { "type": "string", "enum": ["ready"] }, "host": { "type": "string", "maxLength": 100 } } }
         """).RootElement;
 
     public static LanguageModelTask Build() => new(Feature, Task, PromptVersion,
-        "Essai de connexion de S-Aloha. Réponds « pret » dans « etat », et recopie dans « hote » le nom d'hôte du message, tel quel.",
-        $"Essai de connexion depuis {Host}.", Schema,
-        output => output.GetProperty("hote").GetString() == Host ? null : "Le modèle n'a pas recopié le jeton du nom d'hôte (OPT-24).");
+        "S-Aloha connection test. Answer “ready” in “status”, and copy into “host” the host name from the message, unchanged.",
+        $"Connection test from {Host}.", Schema,
+        output => output.GetProperty("host").GetString() == Host ? null : "The model did not copy the host name token (OPT-24).");
 }

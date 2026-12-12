@@ -48,19 +48,19 @@ public class CorrelationTests
         var siege = new[] { Entry(10, 0, service: 1), Entry(11, 10, service: 1), Entry(12, 20, service: 1), Entry(13, 300, service: 1) };
         var outage = Assert.Single(OpenIncidents.Outages(siege, Defaults, Titles));
         Assert.Equal([10, 11, 12], outage.Members);                     // du plus ancien au plus récent ; le quatrième, hors fenêtre
-        Assert.Equal(("service", (int?)1, "3 incidents ouverts sur le service Messagerie"), (outage.Basis, outage.ServiceId, outage.Reasons));
+        Assert.Equal(("service", (int?)1, "3 open incidents on the service Messagerie"), (outage.Basis, outage.ServiceId, outage.Reasons));
         Assert.Empty(OpenIncidents.Outages(siege.Take(2).ToList(), Defaults, Titles));   // deux ne suffisent pas
         Assert.Single(OpenIncidents.Outages(siege.Take(2).ToList(), Defaults with { OutageThreshold = 2 }, Titles));
 
         // Liés de proche en proche par un CI commun.
         var byCi = new[] { Entry(20, 0, cis: [5]), Entry(21, 30, cis: [5, 6]), Entry(22, 50, cis: [5]) };
-        Assert.Equal(("ci", "3 incidents ouverts reliés à un même CI"), (OpenIncidents.Outages(byCi, Defaults, Titles).Single().Basis,
+        Assert.Equal(("ci", "3 open incidents linked to the same CI"), (OpenIncidents.Outages(byCi, Defaults, Titles).Single().Basis,
             OpenIncidents.Outages(byCi, Defaults, Titles).Single().Reasons));
 
         // Par le sens seul ; un lien mêlé (service, puis sens) le dit autrement.
         var bySens = new[] { Entry(30, 0, vector: V(1, 0)), Entry(31, 5, vector: V(1, 0.1f)), Entry(32, 9, vector: V(1, 0.05f)) };
-        Assert.Equal("3 incidents ouverts aux descriptions proches", OpenIncidents.Outages(bySens, Defaults, Titles).Single().Reasons);
+        Assert.Equal("3 open incidents with similar descriptions", OpenIncidents.Outages(bySens, Defaults, Titles).Single().Reasons);
         var mixed = new[] { Entry(40, 0, service: 1, vector: V(0, 1)), Entry(41, 5, service: 1, vector: V(1, 0)), Entry(42, 9, vector: V(1, 0.01f)) };
-        Assert.Equal("3 incidents ouverts liés par leur service, un CI ou leur description", OpenIncidents.Outages(mixed, Defaults, Titles).Single().Reasons);
+        Assert.Equal("3 open incidents related by their service, a CI or their description", OpenIncidents.Outages(mixed, Defaults, Titles).Single().Reasons);
     }
 }

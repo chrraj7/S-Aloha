@@ -12,7 +12,7 @@ namespace SAloha.Features.LanguageModel;
 /// </summary>
 public sealed partial class Pseudonymizer
 {
-    public const string Ip = "IP", Mac = "MAC", Host = "HOTE", Serial = "SERIE", Account = "COMPTE", Mail = "COURRIEL";
+    public const string Ip = "IP", Mac = "MAC", Host = "HOST", Serial = "SERIAL", Account = "ACCOUNT", Mail = "EMAIL";
 
     private readonly Dictionary<string, string> tokenOf = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> valueOf = [];
@@ -54,7 +54,7 @@ public sealed partial class Pseudonymizer
     [GeneratedRegex(@"(?<![\w:])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?![\w:])")] private static partial Regex Ipv6();
     [GeneratedRegex(@"\b(?=[A-Za-z0-9-]*[A-Za-z])(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+(?:local|lan|intra|corp|internal|[A-Za-z]{2,6})\b")]
     private static partial Regex Fqdns();
-    [GeneratedRegex(@"\b(?:IP|MAC|HOTE|SERIE|COMPTE|COURRIEL)_\d+\b")] private static partial Regex TokenPattern();
+    [GeneratedRegex(@"\b(?:IP|MAC|HOST|SERIAL|ACCOUNT|EMAIL)_\d+\b")] private static partial Regex TokenPattern();
     // Un nom en deux parties, « prenom.nom » : ni partie d'un courriel, ni d'un nom à trois parties ou plus.
     [GeneratedRegex(@"(?<![\w.@\\-])[A-Za-z][A-Za-z0-9-]{0,40}\.[A-Za-z][A-Za-z0-9-]{0,40}(?![\w@\\-]|\.[A-Za-z0-9])")]
     private static partial Regex TwoPartNames();

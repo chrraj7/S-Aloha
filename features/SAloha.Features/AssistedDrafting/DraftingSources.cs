@@ -70,10 +70,10 @@ public static class DraftingSources
             pseudo.Declare(Pseudonymizer.Account, c.Author).Declare(Pseudonymizer.Account, c.AuthorDisplayName);
             var note = c.Visibility == "Note";
             notes |= note;
-            kept.Add($"- {(note ? "[note de travail] " : "")}{body.Replace("\n", "\n  ")}");
+            kept.Add($"- {(note ? "[work note] " : "")}{body.Replace("\n", "\n  ")}");
         }
         kept.Reverse();
-        return (kept.Count == 0 ? "(aucun)" : string.Join("\n", kept), notes);
+        return (kept.Count == 0 ? "(none)" : string.Join("\n", kept), notes);
     }
 
     /// <summary>RED-05, tâche Article : l'incident résolu et ses derniers commentaires.</summary>
@@ -83,12 +83,12 @@ public static class DraftingSources
         var (text, notes) = Comments(comments, limits, pseudo);
         var b = new StringBuilder();
         b.AppendLine($"Incident {i.Reference} ({i.Status})");
-        b.AppendLine($"Titre : {i.Title}");
-        b.AppendLine($"Service : {Or(i.AffectedService)}");
-        b.AppendLine($"Catégorie : {Or(i.Category)}");
-        b.AppendLine("Description :").AppendLine(Or(Cut(i.Description, FieldMax)));
-        b.AppendLine($"Résolution ({Or(i.ResolutionCode)}) :").AppendLine(Or(Cut(i.Resolution, FieldMax)));
-        b.AppendLine("Commentaires, du plus ancien au plus récent :").Append(text);
+        b.AppendLine($"Title: {i.Title}");
+        b.AppendLine($"Service: {Or(i.AffectedService)}");
+        b.AppendLine($"Category: {Or(i.Category)}");
+        b.AppendLine("Description:").AppendLine(Or(Cut(i.Description, FieldMax)));
+        b.AppendLine($"Resolution ({Or(i.ResolutionCode)}):").AppendLine(Or(Cut(i.Resolution, FieldMax)));
+        b.AppendLine("Comments, from oldest to most recent:").Append(text);
         return new DraftSources(b.ToString(), new Dictionary<string, CitedRef> { [i.Reference ?? ""] = new("incident", i.Id) }, notes);
     }
 
@@ -107,19 +107,19 @@ public static class DraftingSources
         {
             var line = (h.Action, h.Field) switch
             {
-                ("Creation", _) => $"création de {m.Incident.Reference}" + (h.NewValue is { Length: > 0 } s ? $" (statut {s})" : ""),
-                ("Transition" or "Forced transition", "status") => $"statut {h.OldValue} → {h.NewValue}",
-                ("Modification", "isMajor") when h.NewValue is "True" or "true" => "déclaré incident majeur",
-                ("Modification", "isMajor") => "n'est plus un incident majeur",
-                ("Modification", "ownerDisplayName") => $"responsable : {Or(h.NewValue)}",
-                ("Modification", "resolution") when !string.IsNullOrWhiteSpace(h.NewValue) => "résolution renseignée",
+                ("Creation", _) => $"creation of {m.Incident.Reference}" + (h.NewValue is { Length: > 0 } s ? $" (status {s})" : ""),
+                ("Transition" or "Forced transition", "status") => $"status {h.OldValue} → {h.NewValue}",
+                ("Modification", "isMajor") when h.NewValue is "True" or "true" => "declared a major incident",
+                ("Modification", "isMajor") => "no longer a major incident",
+                ("Modification", "ownerDisplayName") => $"owner: {Or(h.NewValue)}",
+                ("Modification", "resolution") when !string.IsNullOrWhiteSpace(h.NewValue) => "resolution filled in",
                 _ => null,
             };
             if (line is not null) lines.Add((h.At, line));
         }
         foreach (var c in m.Children)
             if (m.AttachedAt.TryGetValue(c.Id, out var at))
-                lines.Add((at, $"rattachement de {c.Reference} ({Or(c.AffectedService)})"));
+                lines.Add((at, $"attachment of {c.Reference} ({Or(c.AffectedService)})"));
         return lines.OrderBy(l => l.Item1).ToList();
     }
 
@@ -129,25 +129,25 @@ public static class DraftingSources
         var records = new Dictionary<string, CitedRef> { [problem.Reference ?? ""] = new("problem", problem.Id) };
         var notes = false;
         var b = new StringBuilder();
-        b.AppendLine($"Problème {problem.Reference} : {problem.Title}");
-        b.AppendLine($"Dates et heures dans le fuseau {ZoneName(zone)}, au format JJ/MM/AAAA HH:mm.");
+        b.AppendLine($"Problem {problem.Reference}: {problem.Title}");
+        b.AppendLine($"Dates and times in the {ZoneName(zone)} time zone, in the DD/MM/YYYY HH:mm format.");
         foreach (var m in majors)
         {
             var i = m.Incident;
             DeclarePeople(pseudo, i);
             records[i.Reference ?? ""] = new("incident", i.Id);
-            b.AppendLine().AppendLine($"Incident majeur {i.Reference} : {i.Title}");
-            b.AppendLine($"Impact : {Or(i.Impact)} · Service : {Or(i.AffectedService)} · Statut : {i.Status}");
-            b.AppendLine("Description :").AppendLine(Or(Cut(i.Description, FieldMax)));
-            b.AppendLine($"Résolution ({Or(i.ResolutionCode)}) :").AppendLine(Or(Cut(i.Resolution, FieldMax)));
-            b.AppendLine("Chronologie :");
+            b.AppendLine().AppendLine($"Major incident {i.Reference}: {i.Title}");
+            b.AppendLine($"Impact: {Or(i.Impact)} · Service: {Or(i.AffectedService)} · Status: {i.Status}");
+            b.AppendLine("Description:").AppendLine(Or(Cut(i.Description, FieldMax)));
+            b.AppendLine($"Resolution ({Or(i.ResolutionCode)}):").AppendLine(Or(Cut(i.Resolution, FieldMax)));
+            b.AppendLine("Timeline:");
             foreach (var (at, line) in Chronology(m)) b.AppendLine($"- {Stamp(at, zone)} — {line}");
             var services = m.Children.Select(c => Or(c.AffectedService)).Distinct().Order().ToList();
-            b.AppendLine($"Incidents enfants : {m.Children.Count}" + (services.Count > 0 ? $" ({string.Join(", ", services)})" : ""));
+            b.AppendLine($"Child incidents: {m.Children.Count}" + (services.Count > 0 ? $" ({string.Join(", ", services)})" : ""));
             foreach (var c in m.Children) records[c.Reference ?? ""] = new("incident", c.Id);
             var (text, workNotes) = Comments(m.Comments, limits, pseudo);
             notes |= workNotes;
-            b.AppendLine("Commentaires, du plus ancien au plus récent :").AppendLine(text);
+            b.AppendLine("Comments, from oldest to most recent:").AppendLine(text);
         }
         return new DraftSources(b.ToString().TrimEnd(), records, notes, majors.Count);
     }

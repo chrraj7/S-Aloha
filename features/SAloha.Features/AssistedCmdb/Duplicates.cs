@@ -29,10 +29,10 @@ public static partial class Duplicates
     /// <summary>Mots trop communs pour rapprocher deux noms à eux seuls.</summary>
     private static readonly HashSet<string> Generic =
     [
-        "serveur", "server", "prod", "production", "preprod", "recette", "test", "tests", "developpement", "virtuel", "virtual", "machine",
-        "base", "donnees", "data", "database", "appli", "application", "poste", "laptop", "portable", "switch", "routeur", "router", "stockage",
-        "storage", "logiciel", "site", "siege", "linux", "windows", "ubuntu", "debian", "host", "hote", "node", "noeud", "cluster", "principal",
-        "primaire", "secondaire", "backup", "sauvegarde", "interne", "externe",
+        "server", "prod", "production", "preprod", "staging", "test", "tests", "development", "virtual", "machine",
+        "base", "data", "database", "app", "application", "workstation", "laptop", "desktop", "switch", "router", "storage",
+        "software", "site", "headquarters", "linux", "windows", "ubuntu", "debian", "host", "node", "cluster", "main",
+        "primary", "secondary", "backup", "internal", "external",
     ];
 
     /// <summary>Types qui désignent souvent la même chose, saisie par deux sources ; « Autre » se rapproche de tout type.</summary>
@@ -115,15 +115,15 @@ public static partial class Duplicates
 
     public static readonly JsonElement Schema = CmdbTasks.Schema(CmdbTasks.Item(new()
     {
-        ["conserver"] = CmdbTasks.CiId, ["doublon"] = CmdbTasks.CiId, ["motif"] = CmdbTasks.Motif,
+        ["keep"] = CmdbTasks.CiId, ["duplicate"] = CmdbTasks.CiId, ["reason"] = CmdbTasks.Motif,
     }));
 
     public const string Instructions =
-        "Tu repères les doublons d'une CMDB : deux fiches qui décrivent le même élément (le même serveur, la même application, saisis "
-        + "deux fois, par exemple par l'import et par la découverte). Tu reçois des paires de CI. Pour chaque paire qui est un doublon, "
-        + "indique le CI à conserver (« conserver » : le plus complet, ou celui dont le nom suit la convention) et celui à retirer "
-        + "(« doublon »). Ne réponds rien pour une paire de CI distincts, même aux noms proches (deux nœuds d'une grappe, une base et "
-        + "l'application qui l'utilise)." + CmdbTasks.Common;
+        "You find the duplicates in a CMDB: two records that describe the same item (the same server, the same application, entered "
+        + "twice, for example by the import and by discovery). You receive pairs of CIs. For each pair that is a duplicate, give the CI "
+        + "to keep (“keep”: the most complete one, or the one whose name follows the convention) and the one to remove (“duplicate”). "
+        + "Answer nothing for a pair of distinct CIs, even with close names (two nodes of a cluster, a database and the application "
+        + "that uses it)." + CmdbTasks.Common;
 
     /// <summary>CMA-07 : les paires d'une requête, chaque CI décrit par ses seuls champs utiles, pseudonymisés.</summary>
     public static string Input(IReadOnlyList<CandidatePair> pairs, IReadOnlyDictionary<int, CiRecord> items, IReadOnlyDictionary<int, string> titles,
@@ -143,9 +143,9 @@ public static partial class Duplicates
         var kept = new List<MergeProposal>();
         var seen = new HashSet<(int, int)>();
         var rejected = 0;
-        foreach (var p in output.GetProperty("propositions").EnumerateArray())
+        foreach (var p in output.GetProperty("proposals").EnumerateArray())
         {
-            var (keep, duplicate) = (p.GetProperty("conserver").GetInt32(), p.GetProperty("doublon").GetInt32());
+            var (keep, duplicate) = (p.GetProperty("keep").GetInt32(), p.GetProperty("duplicate").GetInt32());
             var pair = (Math.Min(keep, duplicate), Math.Max(keep, duplicate));
             if (keep == duplicate || !submitted.Contains(pair))
             {
@@ -153,7 +153,7 @@ public static partial class Duplicates
                 continue;
             }
             if (!seen.Add(pair)) continue;
-            kept.Add(new MergeProposal(duplicate, keep, p.GetProperty("motif").GetString()?.Trim() ?? ""));
+            kept.Add(new MergeProposal(duplicate, keep, p.GetProperty("reason").GetString()?.Trim() ?? ""));
         }
         return (kept, rejected);
     }

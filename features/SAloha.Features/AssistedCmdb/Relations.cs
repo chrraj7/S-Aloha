@@ -41,23 +41,23 @@ public static class Relations
 
     public static readonly JsonElement Schema = CmdbTasks.Schema(CmdbTasks.Item(new()
     {
-        ["source"] = CmdbTasks.CiId, ["cible"] = CmdbTasks.CiId,
-        ["relation"] = new Dictionary<string, object> { ["type"] = "string", ["enum"] = Types }, ["motif"] = CmdbTasks.Motif,
+        ["source"] = CmdbTasks.CiId, ["target"] = CmdbTasks.CiId,
+        ["relation"] = new Dictionary<string, object> { ["type"] = "string", ["enum"] = Types }, ["reason"] = CmdbTasks.Motif,
     }));
 
     public const string Instructions =
-        "Tu repères les relations qui manquent entre des CI d'une CMDB. Chaque CI source est donné avec les CI que sa description "
-        + "cite (« cibles »). Propose une relation seulement si la description l'établit, avec son sens : « Depends on » (la source a "
-        + "besoin de la cible pour fonctionner), « Hosts » (la source fait tourner la cible), « Part of » (la source est un "
-        + "élément de la cible), « Connects to » (la source échange avec la cible). Ne propose ni une relation déjà listée dans "
-        + "« relations », ni une relation simplement possible." + CmdbTasks.Common;
+        "You find the relations missing between the CIs of a CMDB. Each source CI is given with the CIs that its description "
+        + "mentions (“targets”). Propose a relation only if the description establishes it, with its direction: “Depends on” (the "
+        + "source needs the target to work), “Hosts” (the source runs the target), “Part of” (the source is a component of the "
+        + "target), “Connects to” (the source exchanges with the target). Propose neither a relation already listed in “relations” "
+        + "nor a relation that is merely possible." + CmdbTasks.Common;
 
     /// <summary>CMA-07 : chaque source décrite par ses champs utiles, pseudonymisés ; ses cibles par leur nom et leur type.</summary>
     public static string Input(IReadOnlyList<RelationSubject> subjects, IReadOnlyDictionary<int, string> titles, Pseudonymizer pseudo) =>
         CmdbTasks.Serialize(subjects.Select(s => new
         {
             ci = CmdbTasks.Describe(s.Source, titles, pseudo),
-            cibles = s.Targets.Select(t => new { id = t.Id, nom = t.Title, type = t.CiType }).ToList(),
+            targets = s.Targets.Select(t => new { id = t.Id, name = t.Title, type = t.CiType }).ToList(),
         }));
 
     /// <summary>
@@ -71,9 +71,9 @@ public static class Relations
         var kept = new List<RelationProposal>();
         var seen = new HashSet<(int, int, string)>();
         var rejected = 0;
-        foreach (var p in output.GetProperty("propositions").EnumerateArray())
+        foreach (var p in output.GetProperty("proposals").EnumerateArray())
         {
-            var (source, target, type) = (p.GetProperty("source").GetInt32(), p.GetProperty("cible").GetInt32(), p.GetProperty("relation").GetString() ?? "");
+            var (source, target, type) = (p.GetProperty("source").GetInt32(), p.GetProperty("target").GetInt32(), p.GetProperty("relation").GetString() ?? "");
             if (!sources.TryGetValue(source, out var ci) || !analysis.Contains(target) || target == source || !Types.Contains(type)
                 || (ci.Outgoing ?? []).Any(r => r.TargetId == target && r.Type == type))
             {
@@ -81,7 +81,7 @@ public static class Relations
                 continue;
             }
             if (!seen.Add((source, target, type))) continue;
-            kept.Add(new RelationProposal(source, target, type, p.GetProperty("motif").GetString()?.Trim() ?? ""));
+            kept.Add(new RelationProposal(source, target, type, p.GetProperty("reason").GetString()?.Trim() ?? ""));
         }
         return (kept, rejected);
     }

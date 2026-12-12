@@ -122,16 +122,16 @@ public static class ContainerHost
         var token = config["Features:Token"] ?? "";
         if (token.Length < MinTokenLength)
         {
-            logger.LogError("Features:Token absent ou de moins de {Min} caractères : le conteneur refuse tout appel (401).", MinTokenLength);
+            logger.LogError("Features:Token missing or shorter than {Min} characters: the container refuses every call (401).", MinTokenLength);
             return;
         }
         if (token != SampleToken || env.IsDevelopment()) return;
         if (config.GetValue<bool>("Security:AllowSampleSecrets"))
         {
-            logger.LogWarning("Features:Token vaut le jeton d'exemple, accepté (Security:AllowSampleSecrets, mode démonstration). Jamais en production.");
+            logger.LogWarning("Features:Token is the sample token, accepted (Security:AllowSampleSecrets, demo mode). Never in production.");
             return;
         }
         throw new InvalidOperationException(
-            "Démarrage refusé : Features:Token vaut le jeton d'exemple. Fournir un vrai secret, le même qu'à l'API — docs/reference/securite.md.");
+            "Startup refused: Features:Token is the sample token. Provide a real secret, the same as the API's — docs/reference/securite.md.");
     }
 }

@@ -16,10 +16,10 @@ public sealed record Draft(string Value, string Reasons, IReadOnlyList<CitedRef>
 public static partial class DraftingTasks
 {
     public const string Article = "article", Review = "review";
-    public const string PromptVersion = "1";
+    public const string PromptVersion = "2";   // 2 : consignes et schéma en anglais (édition anglaise)
     public static readonly string[] ArticleTypes = ["Solution", "Procedure", "Known error", "FAQ"];
     /// <summary>RED-01 : les quatre parties de la revue, intertitres imposés.</summary>
-    public static readonly string[] ReviewParts = ["### Symptômes et impact", "### Chronologie", "### Rétablissement", "### Pistes pour l'analyse"];
+    public static readonly string[] ReviewParts = ["### Symptoms and impact", "### Timeline", "### Recovery", "### Leads for the analysis"];
 
     private static Dictionary<string, object> Text(int max) => new() { ["type"] = "string", ["maxLength"] = max };
     private static Dictionary<string, object> List(int items, int max) => new() { ["type"] = "array", ["maxItems"] = items, ["items"] = Text(max) };
@@ -31,76 +31,76 @@ public static partial class DraftingTasks
     /// <summary>RED-06 : type (KB-01), titre (200), résumé (500), contenu (8 000), mots-clés (10), références citées.</summary>
     public static readonly JsonElement ArticleSchema = Schema(new()
     {
-        ["type"] = new Dictionary<string, object> { ["type"] = "string", ["enum"] = ArticleTypes }, ["titre"] = Text(200), ["resume"] = Text(500),
-        ["contenu"] = Text(8000), ["mots_cles"] = List(10, 40), ["references"] = List(20, 30),
+        ["type"] = new Dictionary<string, object> { ["type"] = "string", ["enum"] = ArticleTypes }, ["title"] = Text(200), ["summary"] = Text(500),
+        ["content"] = Text(8000), ["keywords"] = List(10, 40), ["references"] = List(20, 30),
     });
 
     /// <summary>RED-06 : le texte de la revue (8 000) et les références citées.</summary>
-    public static readonly JsonElement ReviewSchema = Schema(new() { ["revue"] = Text(8000), ["references"] = List(20, 30) });
+    public static readonly JsonElement ReviewSchema = Schema(new() { ["review"] = Text(8000), ["references"] = List(20, 30) });
 
     private const string Common =
-        "Tu rédiges en français, pour un centre de services informatiques. N'écris que ce que les données disent : aucune cause, aucun "
-        + "chiffre, aucune date ni référence qui n'y figure pas. Écris toute date et toute heure exactement au format JJ/MM/AAAA HH:mm, "
-        + "telles qu'elles figurent dans les données ; n'écris jamais « vers 9 h » ni « le 7 décembre ». Ne recopie aucune référence "
-        + "(INC-…, PRB-…, CHG-…) qui n'est pas dans les données, et liste dans « references » celles que tu cites.";
+        "You write in English, with British spelling, for an IT service desk. Write only what the data says: no cause, no figure, "
+        + "no date and no reference that is not in it. Write every date and every time exactly in the DD/MM/YYYY HH:mm format, as they "
+        + "appear in the data; never write \"around 9 am\" or \"on 7 December\". Do not copy any reference (INC-…, PRB-…, CHG-…) that "
+        + "is not in the data, and list in \"references\" the ones you cite.";
 
     public const string ArticleInstructions =
-        "Tâche : à partir d'un incident résolu, prépare le brouillon d'un article de connaissance réutilisable par d'autres techniciens. "
-        + "Choisis le type (Solution, Procedure, Known error, FAQ). Titre court qui décrit le symptôme ; résumé d'une ou deux phrases ; "
-        + "contenu en Markdown : symptômes, cause si les données la donnent, résolution en étapes numérotées. Ne nomme personne et ne cite "
-        + "aucun compte ni courriel : écris « l'utilisateur » ou « le technicien ». Mots-clés : 10 au plus. " + Common;
+        "Task: from a resolved incident, prepare the draft of a knowledge article that other technicians can reuse. "
+        + "Choose the type (Solution, Procedure, Known error, FAQ). A short title that describes the symptom; a summary of one or two "
+        + "sentences; content in Markdown: symptoms, cause if the data gives it, resolution in numbered steps. Name nobody and quote "
+        + "no account or email: write \"the user\" or \"the technician\". Keywords: 10 at most. " + Common;
 
     public static readonly string ReviewInstructions =
-        "Tâche : à partir des incidents majeurs reliés à un problème, prépare la revue de l'incident majeur qui servira de description du "
-        + "problème. Texte en Markdown, en quatre parties, avec exactement ces intertitres : " + string.Join(", ", ReviewParts)
-        + ". La chronologie reprend les dates et heures des données, dans l'ordre ; les pistes pour l'analyse sont des questions à "
-        + "instruire, pas des conclusions. " + Common;
+        "Task: from the major incidents linked to a problem, prepare the major incident review that will serve as the problem's "
+        + "description. Text in Markdown, in four parts, with exactly these headings: " + string.Join(", ", ReviewParts)
+        + ". The timeline takes the dates and times of the data, in order; the leads for the analysis are questions to investigate, "
+        + "not conclusions. " + Common;
 
     /// <summary>La tâche à envoyer : priorité sur les analyses de fond (RED-04), forme et faits contrôlés (RED-06, RED-07).</summary>
     public static LanguageModelTask Task(string task, DraftSources sources) => task == Article
         ? new(AssistedDrafting.FeatureKey, Article, PromptVersion, ArticleInstructions, sources.Text, ArticleSchema, ArticleForm, Priority: true,
             Facts: o => Facts.Missing(ArticleText(o), sources.Text) ?? References(o, sources))
         : new(AssistedDrafting.FeatureKey, Review, PromptVersion, ReviewInstructions, sources.Text, ReviewSchema, ReviewForm, Priority: true,
-            Facts: o => Facts.Missing(o.GetProperty("revue").GetString()!, sources.Text) ?? References(o, sources));
+            Facts: o => Facts.Missing(o.GetProperty("review").GetString()!, sources.Text) ?? References(o, sources));
 
     private static IEnumerable<string> Strings(JsonElement o, string name) => o.GetProperty(name).EnumerateArray().Select(x => x.GetString() ?? "");
 
     /// <summary>Le texte d'un article dont les faits se contrôlent : titre, résumé, contenu, mots-clés.</summary>
     public static string ArticleText(JsonElement o) => string.Join("\n",
-        new[] { o.GetProperty("titre").GetString(), o.GetProperty("resume").GetString(), o.GetProperty("contenu").GetString() }.Concat(Strings(o, "mots_cles")));
+        new[] { o.GetProperty("title").GetString(), o.GetProperty("summary").GetString(), o.GetProperty("content").GetString() }.Concat(Strings(o, "keywords")));
 
     /// <summary>RED-07 : les références listées doivent aussi être des fiches des sources.</summary>
     private static string? References(JsonElement o, DraftSources sources) =>
         Strings(o, "references").Select(r => r.Trim()).FirstOrDefault(r => r.Length > 0 && !sources.Records.ContainsKey(r)) is { } unknown
-            ? $"Fait absent des sources (référence) : « {unknown} »." : null;
+            ? $"Fact missing from the sources (reference): “{unknown}”." : null;
 
     /// <summary>RED-06 : titre et contenu non vides, mots-clés de 300 caractères au plus en tout (colonne de l'article).</summary>
     private static string? ArticleForm(JsonElement o)
     {
-        if (string.IsNullOrWhiteSpace(o.GetProperty("titre").GetString())) return "Titre vide.";
-        if (string.IsNullOrWhiteSpace(o.GetProperty("contenu").GetString())) return "Contenu vide.";
-        return string.Join(", ", Strings(o, "mots_cles")).Length > 300 ? "Mots-clés : 300 caractères au plus en tout." : null;
+        if (string.IsNullOrWhiteSpace(o.GetProperty("title").GetString())) return "Empty title.";
+        if (string.IsNullOrWhiteSpace(o.GetProperty("content").GetString())) return "Empty content.";
+        return string.Join(", ", Strings(o, "keywords")).Length > 300 ? "Keywords: 300 characters at most in all." : null;
     }
 
     /// <summary>RED-01 : les quatre parties, dans l'ordre.</summary>
     private static string? ReviewForm(JsonElement o)
     {
-        var text = o.GetProperty("revue").GetString() ?? "";
+        var text = o.GetProperty("review").GetString() ?? "";
         var at = ReviewParts.Select(p => text.IndexOf(p, StringComparison.Ordinal)).ToList();
-        if (at.Any(i => i < 0)) return $"Partie manquante : {ReviewParts[at.FindIndex(i => i < 0)]}.";
-        return at.Zip(at.Skip(1)).Any(p => p.First > p.Second) ? "Parties dans le désordre." : null;
+        if (at.Any(i => i < 0)) return $"Missing part: {ReviewParts[at.FindIndex(i => i < 0)]}.";
+        return at.Zip(at.Skip(1)).Any(p => p.First > p.Second) ? "Parts out of order." : null;
     }
 
     /// <summary>RED-08 : mots neutres à la place des comptes et des courriels d'un brouillon d'article.</summary>
     public static string Neutral(string text) =>
-        HeldTokens().Replace(text, m => m.Groups["kind"].Value == Pseudonymizer.Account ? "l'utilisateur" : "son adresse de courriel");
+        HeldTokens().Replace(text, m => m.Groups["kind"].Value == Pseudonymizer.Account ? "the user" : "their email address");
 
-    [GeneratedRegex(@"\b(?<kind>COMPTE|COURRIEL)_\d+\b")] private static partial Regex HeldTokens();
+    [GeneratedRegex(@"\b(?<kind>ACCOUNT|EMAIL)_\d+\b")] private static partial Regex HeldTokens();
 
     private static readonly (string Kind, string One, string Many)[] Visible =
     [
-        (Pseudonymizer.Host, "nom d'hôte", "noms d'hôte"), (Pseudonymizer.Ip, "adresse IP", "adresses IP"),
-        (Pseudonymizer.Mac, "adresse MAC", "adresses MAC"), (Pseudonymizer.Serial, "numéro de série", "numéros de série"),
+        (Pseudonymizer.Host, "host name", "host names"), (Pseudonymizer.Ip, "IP address", "IP addresses"),
+        (Pseudonymizer.Mac, "MAC address", "MAC addresses"), (Pseudonymizer.Serial, "serial number", "serial numbers"),
     ];
 
     /// <summary>
@@ -114,9 +114,9 @@ public static partial class DraftingTasks
             .Where(c => c.Count > 0).Select(c => $"{c.Count} {(c.Count == 1 ? c.v.One : c.v.Many)}").ToList();
         var warnings = new List<string>();
         if (cited.Count > 0)
-            warnings.Add($"Ce brouillon cite {string.Join(" et ", cited)}{(string.IsNullOrWhiteSpace(perimeter) ? "" : $" du périmètre {perimeter}")} ; "
-                + "publié, l'article sera lu par toute l'organisation.");
-        if (sources.WorkNotes) warnings.Add("Ce brouillon s'appuie sur des notes de travail ; publié, l'article sera lu par toute l'organisation.");
+            warnings.Add($"This draft quotes {string.Join(" and ", cited)}{(string.IsNullOrWhiteSpace(perimeter) ? "" : $" of the {perimeter} perimeter")}; "
+                + "once published, the article will be read by the whole organisation.");
+        if (sources.WorkNotes) warnings.Add("This draft relies on work notes; once published, the article will be read by the whole organisation.");
         return string.Join("\n", warnings);
     }
 
@@ -136,14 +136,14 @@ public static partial class DraftingTasks
     {
         if (task == Review)
         {
-            var review = o.GetProperty("revue").GetString()!.Trim();
+            var review = o.GetProperty("review").GetString()!.Trim();
             return new Draft(review, "", Cited(o, review, sources));
         }
         var article = new
         {
-            type = o.GetProperty("type").GetString(), title = Neutral(o.GetProperty("titre").GetString()!.Trim()),
-            summary = Neutral(o.GetProperty("resume").GetString()!.Trim()), content = Neutral(o.GetProperty("contenu").GetString()!.Trim()),
-            keywords = Strings(o, "mots_cles").Select(k => Neutral(k.Trim())).Where(k => k.Length > 0).Distinct().ToArray(),
+            type = o.GetProperty("type").GetString(), title = Neutral(o.GetProperty("title").GetString()!.Trim()),
+            summary = Neutral(o.GetProperty("summary").GetString()!.Trim()), content = Neutral(o.GetProperty("content").GetString()!.Trim()),
+            keywords = Strings(o, "keywords").Select(k => Neutral(k.Trim())).Where(k => k.Length > 0).Distinct().ToArray(),
         };
         var text = string.Join("\n", article.title, article.summary, article.content, string.Join(", ", article.keywords));
         return new Draft(JsonSerializer.Serialize(article, JsonSerializerOptions.Web), Warnings(text, pseudo, sources, perimeter), Cited(o, text, sources));

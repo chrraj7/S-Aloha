@@ -42,16 +42,16 @@ public static class Staging
 
     public static readonly JsonElement Schema = CmdbTasks.Schema(CmdbTasks.Item(new()
     {
-        ["actif"] = CmdbTasks.CiId, ["ci"] = CmdbTasks.CiId,
-        ["type"] = new Dictionary<string, object> { ["type"] = "string", ["enum"] = CmdbTasks.CiTypes }, ["motif"] = CmdbTasks.Motif,
+        ["asset"] = CmdbTasks.CiId, ["ci"] = CmdbTasks.CiId,
+        ["type"] = new Dictionary<string, object> { ["type"] = "string", ["enum"] = CmdbTasks.CiTypes }, ["reason"] = CmdbTasks.Motif,
     }));
 
     public const string Instructions =
-        "Tu aides à rapprocher des équipements découverts sur le réseau des CI d'une CMDB. Chaque actif est donné avec ses CI candidats. "
-        + "Si l'un d'eux décrit le même équipement (même nom, même système, même constructeur et modèle), réponds avec son identifiant dans "
-        + "« ci » ; sinon, réponds 0 dans « ci » et le type de CI à créer dans « type ». Dans les deux cas, « type » est le type de "
-        + "l'équipement. Les noms d'hôte, adresses et numéros de série sont remplacés par des jetons : deux jetons identiques désignent la "
-        + "même valeur. Réponds pour chaque actif, par son identifiant « id »." + CmdbTasks.Common;
+        "You help match equipment discovered on the network with the CIs of a CMDB. Each asset is given with its candidate CIs. "
+        + "If one of them describes the same equipment (same name, same system, same vendor and model), answer with its identifier in "
+        + "“ci”; otherwise, answer 0 in “ci” and the type of CI to create in “type”. In both cases, “type” is the type of the "
+        + "equipment. Host names, addresses and serial numbers are replaced by tokens: two identical tokens stand for the same "
+        + "value. Answer for each asset, by its identifier “id”." + CmdbTasks.Common;
 
     /// <summary>CMA-07 : chaque actif et ses candidats, valeurs sensibles déclarées au pseudonymiseur.</summary>
     public static string Input(IReadOnlyList<StagingSubject> subjects, Pseudonymizer pseudo)
@@ -67,11 +67,11 @@ public static class Staging
         return CmdbTasks.Serialize(subjects.Select(s => new
         {
             // Le nom court : un CI qui le porte reçoit le même jeton (le domaine n'aide pas à rapprocher).
-            id = s.Asset.Id, nom = Short(s.Asset.Hostname), systeme = s.Asset.DetectedOs, constructeur = s.Asset.Vendor, modele = s.Asset.Model,
-            typeDetecte = s.Asset.DetectedType, ports = s.Asset.OpenPorts, sources = s.Asset.Sources, annuaire = s.Asset.InDirectory,
-            candidats = s.Candidates.Select(c => new
+            id = s.Asset.Id, name = Short(s.Asset.Hostname), operatingSystem = s.Asset.DetectedOs, vendor = s.Asset.Vendor, model = s.Asset.Model,
+            detectedType = s.Asset.DetectedType, ports = s.Asset.OpenPorts, sources = s.Asset.Sources, inDirectory = s.Asset.InDirectory,
+            candidates = s.Candidates.Select(c => new
             {
-                id = c.Id, nom = c.Title, type = c.CiType, systeme = c.OperatingSystem, constructeur = c.Vendor, modele = c.Model,
+                id = c.Id, name = c.Title, type = c.CiType, operatingSystem = c.OperatingSystem, vendor = c.Vendor, model = c.Model,
             }).ToList(),
         }));
     }
@@ -87,16 +87,16 @@ public static class Staging
         var kept = new List<StagingProposal>();
         var seen = new HashSet<int>();
         var rejected = 0;
-        foreach (var p in output.GetProperty("propositions").EnumerateArray())
+        foreach (var p in output.GetProperty("proposals").EnumerateArray())
         {
-            var (asset, ci, type) = (p.GetProperty("actif").GetInt32(), p.GetProperty("ci").GetInt32(), p.GetProperty("type").GetString() ?? "");
+            var (asset, ci, type) = (p.GetProperty("asset").GetInt32(), p.GetProperty("ci").GetInt32(), p.GetProperty("type").GetString() ?? "");
             if (!byId.TryGetValue(asset, out var subject) || (ci != 0 && subject.Candidates.All(c => c.Id != ci)))
             {
                 rejected++;
                 continue;
             }
             if (!seen.Add(asset)) continue;
-            var reasons = p.GetProperty("motif").GetString()?.Trim() ?? "";
+            var reasons = p.GetProperty("reason").GetString()?.Trim() ?? "";
             if (ci != 0 && ci != subject.Asset.MatchedCiId) kept.Add(new StagingProposal(asset, "matchedCiId", ci.ToString(), reasons));
             else if (ci == 0 && type != subject.Asset.DetectedType) kept.Add(new StagingProposal(asset, "ciType", type, reasons));
         }

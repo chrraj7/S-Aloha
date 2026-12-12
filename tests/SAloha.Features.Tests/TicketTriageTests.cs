@@ -170,7 +170,7 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
         var category = proposals.Single(p => p.GetProperty("field").GetString() == "category");
         Assert.Equal(("assisted-ticket-triage", "incident", "Messagerie"),
             (category.GetProperty("feature").GetString(), category.GetProperty("targetType").GetString(), category.GetProperty("after").GetString()));
-        Assert.Equal("3 des 3 incidents résolus les plus proches portent la catégorie Messagerie", category.GetProperty("reasons").GetString());
+        Assert.Equal("3 of the 3 closest resolved incidents have the category Messagerie", category.GetProperty("reasons").GetString());
         // TRI-04 : le CI relié Vital l'emporte sur le service de criticité Moyenne.
         var impact = proposals.Single(p => p.GetProperty("field").GetString() == "impact");
         Assert.Equal("High", impact.GetProperty("after").GetString());
@@ -220,7 +220,7 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
         _ = container.Services;
         var signal = Assert.Single(await OutagesWith(api, 31, o => !Closed(o)));
         Assert.Equal([31, 32, 33], signal.GetProperty("members").EnumerateArray().Select(m => m.GetInt32()));
-        Assert.Equal(("service", 1, "3 incidents ouverts sur le service Messagerie"),
+        Assert.Equal(("service", 1, "3 open incidents on the service Messagerie"),
             (signal.GetProperty("basis").GetString(), signal.GetProperty("serviceId").GetInt32(), signal.GetProperty("reasons").GetString()));
         Assert.DoesNotContain(api.Outages, o => o.GetProperty("members").EnumerateArray().Any(m => m.GetInt32() == 34));   // TRI-11
 
@@ -228,7 +228,7 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
         foreach (var id in new[] { 31, 32, 33 })
         {
             var impact = (await WaitFor(api, id, 1)).First(p => p.GetProperty("field").GetString() == "impact");
-            Assert.Equal(("High", "Panne probable : 3 incidents ouverts sur le service Messagerie"),
+            Assert.Equal(("High", "Probable outage: 3 open incidents on the service Messagerie"),
                 (impact.GetProperty("after").GetString(), impact.GetProperty("reasons").GetString()));
         }
         await Task.Delay(300);
@@ -249,7 +249,7 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
         _ = container.Services;
         var formed = Assert.Single(await OutagesWith(api, 41, o => !Closed(o)));
         Assert.Equal([41, 42, 43], formed.GetProperty("members").EnumerateArray().Select(m => m.GetInt32()));
-        Assert.Equal(("meaning", "3 incidents ouverts aux descriptions proches"), (formed.GetProperty("basis").GetString(), formed.GetProperty("reasons").GetString()));
+        Assert.Equal(("meaning", "3 open incidents with similar descriptions"), (formed.GetProperty("basis").GetString(), formed.GetProperty("reasons").GetString()));
 
         // L'un est résolu : il sort de l'index, il n'en reste que deux, la panne est signalée fermée.
         api.Incidents[42] = Incident(42, "Resolved", perimeter: 11, service: null, minutesAgo: 20, title: "Impossible de me connecter au VPN", cis: []);
@@ -296,7 +296,7 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
         // Les deux incidents ouverts du service sont proches ; avec le brouillon, ils font une panne probable (TRI-04).
         Assert.Equal([52, 51], body.GetProperty("related").EnumerateArray().Select(e => e.GetInt32()));
         var impact = suggestions.Single(x => x.GetProperty("field").GetString() == "impact");
-        Assert.Equal(("High", "Panne probable : 3 incidents ouverts liés, celui-ci compris"),
+        Assert.Equal(("High", "Probable outage: 3 related open incidents, this one included"),
             (impact.GetProperty("value").GetString(), impact.GetProperty("reasons").GetString()));
 
         // Un titre trop court ne cherche rien ; sans le jeton, rien ne répond (OPT-10).
@@ -333,7 +333,7 @@ public class TicketTriageTests(FakeInternalApi api) : IClassFixture<FakeInternal
             Assert.DoesNotContain(ProposalsFor(api, 73), p => p.GetProperty("field").GetString() == "category");
             // Panne probable coupée : trois incidents d'un service, aucun signalement ; l'impact vient du CI (Vital).
             Assert.DoesNotContain(api.Outages, o => o.GetProperty("members").EnumerateArray().Any(m => m.GetInt32() == 71));
-            Assert.Equal("CI relié de criticité Vital", proposals.Single(p => p.GetProperty("field").GetString() == "impact").GetProperty("reasons").GetString());
+            Assert.Equal("linked CI with criticality Vital", proposals.Single(p => p.GetProperty("field").GetString() == "impact").GetProperty("reasons").GetString());
         }
         finally { api.Settings = null; }
     }

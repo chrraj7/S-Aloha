@@ -38,7 +38,7 @@ public class TriageRulesTests
         var category = Suggest(Draft(), Similar(true, neighbours)).Single(s => s.Field == "category");
         Assert.Equal("Messagerie", category.Value);
         // TRI-08 : le motif dit pourquoi et cite les voisins qui ont voté.
-        Assert.Equal("7 des 10 incidents résolus les plus proches portent la catégorie Messagerie", category.Reasons);
+        Assert.Equal("7 of the 10 closest resolved incidents have the category Messagerie", category.Reasons);
         Assert.Equal(neighbours.Take(7).Select(n => new CitedRef("incident", n.Id)), category.Cited);
         Assert.Equal(0.7, category.Confidence);
 
@@ -78,11 +78,11 @@ public class TriageRulesTests
         var service = suggestions.Single(s => s.Field == "serviceId");
         Assert.Equal("1", service.Value);
         // Sans service d'embeddings, le motif le dit (TRI-03, TRI-08).
-        Assert.Equal("3 des 6 incidents résolus les plus proches portent le service Messagerie (par les mots seuls)", service.Reasons);
+        Assert.Equal("3 of the 6 closest resolved incidents have the service Messagerie (by words only)", service.Reasons);
         // Un voisin confié à une personne ne vote pas pour le groupe.
         var group = suggestions.Single(s => s.Field == "owner");
         Assert.Equal("GRP-MESSAGERIE", group.Value);
-        Assert.Equal("3 des 6 incidents résolus les plus proches ont été traités par Groupe GRP-MESSAGERIE (par les mots seuls)", group.Reasons);
+        Assert.Equal("3 of the 6 closest resolved incidents were handled by Groupe GRP-MESSAGERIE (by words only)", group.Reasons);
         // Déjà confié à ce groupe, ou déjà sur ce service : rien.
         var already = Suggest(Draft(service: 1, ownerType: "Group", owner: "grp-messagerie"), Similar(false, neighbours));
         Assert.DoesNotContain(already, s => s.Field is "serviceId" or "owner");
@@ -95,7 +95,7 @@ public class TriageRulesTests
         var near = Enumerable.Range(0, 4).Select(_ => Incident("Messagerie")).ToList();
         var only = Suggest(Draft(), Similar(true, [.. near, .. far])).Single(s => s.Field == "category");
         Assert.Equal("Network", only.Value);
-        Assert.StartsWith("6 des 10 ", only.Reasons);
+        Assert.StartsWith("6 of the 10 ", only.Reasons);
     }
 
     [Fact]
@@ -103,12 +103,12 @@ public class TriageRulesTests
     {
         // Service Messagerie, criticité Élevée → Élevé.
         var byService = Assert.Single(Suggest(Draft(service: 1), Similar(true)));
-        Assert.Equal(("impact", "High", "service Messagerie, criticité High"), (byService.Field, byService.Value, byService.Reasons));
+        Assert.Equal(("impact", "High", "service Messagerie, criticality High"), (byService.Field, byService.Value, byService.Reasons));
         Assert.Equal([new CitedRef("service", 1)], byService.Cited);
 
         // Service Réseau (Moyenne) mais un CI relié Vital : le plus haut l'emporte ; le CI est cité, pas nommé (TRI-11).
         var byCi = Assert.Single(Suggest(Draft(service: 2, impact: "Low"), Similar(true), [new(7, "CI-7", "Exchange", "Vital"), new(8, "CI-8", "Poste", "Minor")]));
-        Assert.Equal(("High", "CI relié de criticité Vital"), (byCi.Value, byCi.Reasons));
+        Assert.Equal(("High", "linked CI with criticality Vital"), (byCi.Value, byCi.Reasons));
         Assert.Equal([new CitedRef("ci", 7)], byCi.Cited);
         Assert.DoesNotContain("Exchange", byCi.Reasons);
 
@@ -131,12 +131,12 @@ public class TriageRulesTests
         // Part minimale de 80 % : 7 voix sur 10 ne suffisent plus.
         Assert.DoesNotContain(With(Defaults with { MinShare = 0.8 }), s => s.Field == "category");
         // Cinq voisins : les cinq plus proches seuls votent (5 sur 5).
-        Assert.StartsWith("5 des 5 ", With(Defaults with { Neighbours = 5 }).Single(s => s.Field == "category").Reasons);
+        Assert.StartsWith("5 of the 5 ", With(Defaults with { Neighbours = 5 }).Single(s => s.Field == "category").Reasons);
         // Panne probable coupée : l'impact ne vient plus que de la criticité.
-        var outage = new OutageGroup(1, [2, 3], "service", 1, "3 incidents ouverts sur le service Messagerie");
-        Assert.Equal("Panne probable : 3 incidents ouverts sur le service Messagerie",
+        var outage = new OutageGroup(1, [2, 3], "service", 1, "3 open incidents on the service Messagerie");
+        Assert.Equal("Probable outage: 3 open incidents on the service Messagerie",
             With(Defaults, Draft(service: 2), outage).Single(s => s.Field == "impact").Reasons);
-        Assert.Equal("service Network, criticité Medium", With(Defaults with { Outage = false }, Draft(service: 2, impact: "Low"), outage)
+        Assert.Equal("service Network, criticality Medium", With(Defaults with { Outage = false }, Draft(service: 2, impact: "Low"), outage)
             .Single(s => s.Field == "impact").Reasons);
     }
 }
