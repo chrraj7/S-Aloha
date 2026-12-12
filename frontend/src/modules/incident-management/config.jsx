@@ -81,7 +81,7 @@ export const incidentConfig = {
   // tel quel, sans quoi l'enregistrement de la fiche l'efface et l'incident sort du MTTD.
   keep: r => ({ occurredAt: r.occurredAt }),
   columns: [
-    { h: 'Priorité', v: r => <span className={'badge ' + r.priority}>{r.priority}</span> },
+    { h: 'Priorité', sort: 'priority', v: r => <span className={'badge ' + r.priority}>{r.priority}</span> },
     { h: 'Service', fold: true, v: r => r.affectedService || '—' },
     { h: 'SLA', v: r => <SlaBadge state={r.slaState} /> },
     { h: 'Assigné à', fold: true, v: r => r.ownerDisplayName || '—' },

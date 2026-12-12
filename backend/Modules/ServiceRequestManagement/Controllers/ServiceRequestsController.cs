@@ -16,6 +16,13 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
     protected override string Code => "REQ";
     protected override string LinkType => "request";
     protected override string[] Statuses => ServiceRequest.Statuses;
+    /// <summary>Tri du registre par échéance (<c>sort=dueDate</c>) ; une demande sans échéance vient après les autres.</summary>
+    protected override IOrderedQueryable<ServiceRequest>? SortBy(IQueryable<ServiceRequest> q, string key, bool descending)
+    {
+        if (key != "dueDate") return null;
+        var dated = q.OrderBy(r => r.DueDate == null);
+        return descending ? dated.ThenByDescending(r => r.DueDate) : dated.ThenBy(r => r.DueDate);
+    }
     protected override IReadOnlyDictionary<string, string[]> Transitions => ServiceRequest.Transitions;
 
     protected override string? Apply(ServiceRequest e, ServiceRequestDto dto, bool creating)

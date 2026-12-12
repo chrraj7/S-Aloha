@@ -10,7 +10,7 @@ const PLACED = ['ref', 'title', 'status', 'actions']
  *
  * - `columns` : `[{ h, v, cell?, label?, hidden?, rowHeader?, className?, style? }]` — `h` l'en-tête,
  *   `v(row, index)` la valeur (une valeur vide s'écrit « — »), `hidden` un en-tête réservé aux lecteurs d'écran
- *   (colonne d'actions), `head` un contenu d'en-tête autre que du texte (case « tout sélectionner » ; `h` reste le
+ *   (colonne d'actions), `ariaSort` l'état de tri annoncé (`ascending`, `descending`, `none`), `head` un contenu d'en-tête autre que du texte (case « tout sélectionner » ; `h` reste le
  *   nom de la colonne), `rowHeader` la cellule qui nomme la ligne (`<th scope="row">`), `cell` la place de la cellule dans la carte d'un téléphone (`ref`, `title`, `status`,
  *   `wide`, `actions` ; la première colonne est le titre si aucune ne l'est), `label` le nom écrit dans la
  *   carte quand il diffère de l'en-tête ;
@@ -36,7 +36,7 @@ export default function DataTable({ columns, rows, rowKey = r => r.id, rowClass,
       aria-label={label} aria-busy={busy || undefined}>
       {caption && <caption className="sr-only">{caption}</caption>}
       <thead className={headless ? 'sr-only' : undefined}><tr>{cols.map((c, i) => (
-        <th key={c.key ?? c.h ?? i} scope="col" className={cls(c)} style={c.style}>{c.head ?? (c.hidden ? <span className="sr-only">{c.h}</span> : c.h)}</th>))}</tr></thead>
+        <th key={c.key ?? c.h ?? i} scope="col" className={cls(c)} style={c.style} aria-sort={c.ariaSort}>{c.head ?? (c.hidden ? <span className="sr-only">{c.h}</span> : c.h)}</th>))}</tr></thead>
       <tbody>
         {busy && Array.from({ length: skeleton }, (_, n) => (
           <tr key={'attente-' + n} aria-hidden="true" className="skeleton-row">

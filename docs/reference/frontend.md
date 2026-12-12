@@ -210,6 +210,10 @@ l'adresse, si bien qu'il ne revient ni au rechargement ni au retour d'une fiche.
 - Hors des registres, une barre de filtres emploie la même classe (`.registry-toolbar`) et le composant
   `core/components/FilterField.jsx` : chaque champ sous un libellé visible, jamais un texte d'invite seul
   (utilisateurs, journal d'audit, inventaire, cartographie, historique d'une fiche).
+- le registre dit son ordre sous la barre de filtres (« Les plus récents d'abord. », ou « Trié par priorité, ordre
+  croissant. » avec « Revenir aux plus récents ») ; les en-têtes Référence et Statut, et la colonne d'une pratique qui
+  porte `sort` (Priorité, Échéance), sont des boutons : croissant, décroissant, puis retour à l'ordre par défaut ;
+  le tri vit dans l'adresse (`sort=priority`, `sort=-priority`), part à l'API et s'annonce par `aria-sort` ;
 - la référence et le titre de chaque ligne sont des liens ; trois lignes de squelette et
   `aria-busy` pendant le chargement ; champs de la barre libellés, barre en `role="search"` ;
 - le formulaire de création se met en deux colonnes quand la pratique aide à la saisie : en

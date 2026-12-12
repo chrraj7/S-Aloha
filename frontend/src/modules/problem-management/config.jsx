@@ -58,7 +58,7 @@ export const problemConfig = {
   // Sans lui, l'API efface l'ancien service saisi en texte (avant le catalogue).
   keep: r => ({ affectedService: r.affectedService }),
   columns: [
-    { h: 'Priorité', v: r => <span className={'badge ' + r.priority}>{r.priority}</span> },
+    { h: 'Priorité', sort: 'priority', v: r => <span className={'badge ' + r.priority}>{r.priority}</span> },
     { h: 'Catégorie', fold: true, v: r => r.category || '—' },
     { h: 'Gestionnaire', fold: true, v: r => r.ownerDisplayName || '—' },
     // Constat 19 : le nombre d'actions dit combien sont en retard.

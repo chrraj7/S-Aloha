@@ -25,6 +25,10 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
     protected override IQueryable<Incident> Filter(IQueryable<Incident> q) =>
         Request.Query["major"] == "1" ? q.Where(i => i.IsMajor) : q;
 
+    /// <summary>Tri du registre par priorité (<c>sort=priority</c> : P1 d'abord).</summary>
+    protected override IOrderedQueryable<Incident>? SortBy(IQueryable<Incident> q, string key, bool descending) =>
+        key != "priority" ? null : descending ? q.OrderByDescending(i => i.Priority) : q.OrderBy(i => i.Priority);
+
     /// <summary>F15, étape 3 : vue « SLA en risque » (<c>sla=risque</c>) : en risque ou dépassé (INC-24).</summary>
     protected override Func<Incident, bool>? MemoryFilter()
     {

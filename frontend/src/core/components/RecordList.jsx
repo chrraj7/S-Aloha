@@ -144,9 +144,30 @@ export default function RecordList({ config, intro }) {
 
   const total = data?.total ?? 0
   const href = r => `${config.basePath}/${r.id}`
+  // Tri (audit de design, A25) : `sort=clé` croissant, `sort=-clé` décroissant, dans l'adresse comme les filtres.
+  // Un en-tête triable fait le tour : croissant, décroissant, puis retour à l'ordre par défaut.
+  const sort = params.get('sort') ?? ''
+  const sortKey = sort.replace(/^-/, '')
+  const sortable = c => {
+    if (!c.sort) return c
+    const state = sortKey !== c.sort ? 'none' : sort.startsWith('-') ? 'descending' : 'ascending'
+    const next = state === 'none' ? c.sort : state === 'ascending' ? '-' + c.sort : ''
+    return { ...c, ariaSort: state, head: (
+      <button type="button" className="th-sort" onClick={() => set({ sort: next })}
+        title={state === 'none' ? `Trier par ${c.h.toLowerCase()}` : state === 'ascending' ? 'Inverser le tri' : 'Revenir aux plus récents'}>
+        {c.h}<span className="th-sort-mark" aria-hidden="true">{state === 'ascending' ? '▲' : state === 'descending' ? '▼' : '↕'}</span>
+      </button>) }
+  }
+  const columns = [
+    { h: 'Référence', sort: 'reference', cell: 'ref', className: 'row-ref', v: r => <Link to={href(r)}><b>{r.reference}</b></Link> },
+    { h: config.titleLabel ?? 'Titre', cell: 'title', v: r => <Link to={href(r)} className="row-link">{r.title}</Link> },
+    ...config.columns,
+    { h: 'Statut', sort: 'status', cell: 'status', v: r => <StatusBadge statuses={config.statuses} status={r.status} /> },
+  ].map(sortable)
+  const sorted = columns.find(c => c.sort === sortKey)
   // Un registre vide et un filtre sans résultat ne disent pas la même chose : « Aucun incident enregistré » serait
   // faux quand la recherche, un filtre ou une vue prédéfinie écarte tout ; on propose alors de les effacer.
-  const filtered = mine || page > 1 || Object.keys(query).length > 0
+  const filtered = mine || page > 1 || Object.keys(query).some(k => k !== 'sort')
   const emptyText = filtered
     ? <>Rien ne correspond à ces filtres. <button type="button" className="btn ghost small" onClick={() => setParams({}, { replace: true })}>Effacer les filtres</button></>
     : config.empty
@@ -193,14 +214,16 @@ export default function RecordList({ config, intro }) {
           {canCreate && <button type="button" className="btn registry-create" onClick={toggleForm}>{config.createLabel}</button>}
         </form>
 
+        {/* Le registre dit son ordre : la première page n'est pas un échantillon au hasard. */}
+        <p className="registry-order muted small" role="status">
+          {sorted ? <>Trié par {sorted.h.toLowerCase()}, ordre {sort.startsWith('-') ? 'décroissant' : 'croissant'}.{' '}
+            <button type="button" className="link-button" onClick={() => set({ sort: '' })}>Revenir aux plus récents</button></>
+            : 'Les plus récents d’abord.'}
+        </p>
+
         {/* Tableau commun : une carte par ligne sur téléphone, trois lignes d'attente pendant le chargement. */}
         <DataTable busy={data === null} rows={data?.items ?? []} empty={emptyText}
-          caption={`${config.title}${data ? ` : ${total} enregistrement(s)` : ''}`} columns={[
-            { h: 'Référence', cell: 'ref', className: 'row-ref', v: r => <Link to={href(r)}><b>{r.reference}</b></Link> },
-            { h: config.titleLabel ?? 'Titre', cell: 'title', v: r => <Link to={href(r)} className="row-link">{r.title}</Link> },
-            ...config.columns,
-            { h: 'Statut', cell: 'status', v: r => <StatusBadge statuses={config.statuses} status={r.status} /> },
-          ]} />
+          caption={`${config.title}${data ? ` : ${total} enregistrement(s)` : ''}`} columns={columns} />
         {data && !data.whole && <Pager page={page} size={SIZE} total={total} label="Pages du registre" onPage={n => set({ page: String(n) })} />}
         </>
       )}
