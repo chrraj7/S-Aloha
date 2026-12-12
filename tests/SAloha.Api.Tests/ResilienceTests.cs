@@ -121,6 +121,44 @@ public class ResilienceTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task CAR_16_l_export_met_chaque_valeur_de_l_en_tete_dans_sa_cellule()
+    {
+        // Un CI dont le titre porte des points-virgules, pris dans un cycle : son nom reste une seule cellule de texte.
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (m, svc, app, data, vm, host) = await Setup(tag);
+        var engine = await Create(m, "moteur;=1+41;x", "Serveur", tag);
+        await Relate(m, data, "Dépend de", engine);
+        await Relate(m, engine, "Dépend de", data);
+        var res = await m.GetAsync($"/api/services/{Id(svc)}/reconstruction?format=csv");
+        var text = Encoding.UTF8.GetString(await res.Content.ReadAsByteArrayAsync()).TrimStart('\uFEFF');
+        var rows = text.Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Select(Cells).ToList();
+
+        Assert.Equal(["Plan de reconstruction", Ref(svc), $"Sinistres {tag}"], rows[0]);
+        var cycle = rows.Single(r => r[0] == "Cycle de dépendances, aucun ordre");
+        Assert.Equal(2, cycle.Count);
+        Assert.Contains($"{Ref(engine)} moteur;=1+41;x-{tag}", cycle[1]);
+        Assert.DoesNotContain(rows.SelectMany(r => r), c => c.Length > 0 && "=+@".Contains(c[0]));
+
+        // Cellules d'une ligne comme un tableur les lit : « ; » sépare, sauf dans un champ ouvert par un guillemet.
+        static List<string> Cells(string line)
+        {
+            var cells = new List<string>();
+            var cell = new StringBuilder();
+            var quoted = false;
+            for (var i = 0; i < line.Length; i++)
+            {
+                var ch = line[i];
+                if (quoted && ch == '"' && i + 1 < line.Length && line[i + 1] == '"') { cell.Append('"'); i++; }
+                else if (ch == '"' && (quoted || cell.Length == 0)) quoted = !quoted;
+                else if (ch == ';' && !quoted) { cells.Add(cell.ToString()); cell.Clear(); }
+                else cell.Append(ch);
+            }
+            cells.Add(cell.ToString());
+            return cells;
+        }
+    }
+
+    [Fact]
     public async Task CAR_13_coherence_de_la_continuite_sur_la_carte_du_service()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];

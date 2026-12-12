@@ -141,8 +141,9 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
             if (v.Length > 0 && "=+-@\t\r".Contains(v[0]) && !Regex.IsMatch(v, @"^[+-]?\d+([.,]\d+)?$")) v = "'" + v;
             return v.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? $"\"{v.Replace("\"", "\"\"")}\"" : v;
         }
-        var csv = new StringBuilder($"Plan de reconstruction : {Cell(service.Reference)} {Cell(service.Title)}\r\n");
-        if (plan.Cycle.Count > 0) csv.Append($"Cycle de dépendances, aucun ordre : {Cell(string.Join(", ", plan.Cycle))}\r\n");
+        // Chaque valeur dans son propre champ : entourée de guillemets au milieu d'un texte, elle ne serait plus une cellule.
+        var csv = new StringBuilder("Plan de reconstruction;").Append(Cell(service.Reference)).Append(';').Append(Cell(service.Title)).Append("\r\n");
+        if (plan.Cycle.Count > 0) csv.Append("Cycle de dépendances, aucun ordre;").Append(Cell(string.Join(", ", plan.Cycle))).Append("\r\n");
         csv.Append("Durée estimée (heures);").Append(plan.EstimatedHours?.ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) ?? "incomplète")
             .Append(";RTO cible (heures);").Append(plan.RtoHours?.ToString(CultureInfo.InvariantCulture) ?? "").Append("\r\n\r\n");
         csv.Append("Vague;Référence;CI;Type;Durée (heures);Fin au plus tôt (heures);Chemin critique;Procédure;Site de secours\r\n");
