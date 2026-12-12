@@ -10,10 +10,17 @@ const pct = p => (p === null || p === undefined ? '—' : `${p.toLocaleString('f
 const delta = d => (d === null || d === undefined ? '—' : `${d > 0 ? '+' : ''}${d.toLocaleString('fr-FR')}`)
 const tone = d => (d > 0 ? { color: 'var(--accent-emerald)' } : d < 0 ? { color: 'var(--danger)' } : {})
 
-function ScoreRow({ label, score, sub }) {
+/** Un score a bougé entre les deux évaluations (un score absent d'un côté ou identique ne compte pas). */
+const moved = score => score.delta !== null && score.delta !== undefined && score.delta !== 0
+
+function ScoreRow({ label, score, sub, toggle }) {
   return (
     <tr>
-      <td style={sub ? { paddingLeft: 24 } : {}}>{sub ? label : <b>{label}</b>}</td>
+      <td className={sub ? 'compare-sub' : undefined}>
+        {toggle ? <button type="button" className="compare-toggle" aria-expanded={toggle.open} onClick={toggle.flip}>
+          <span aria-hidden="true">{toggle.open ? '▾' : '▸'}</span> <b>{label}</b></button>
+          : sub ? label : <b>{label}</b>}
+      </td>
       <td>{pct(score.other)}</td><td>{pct(score.current)}</td>
       <td style={{ fontWeight: 600, ...tone(score.delta) }}>{delta(score.delta)}{score.delta != null && ' pt'}</td>
     </tr>
@@ -29,6 +36,11 @@ export default function Comparison({ assessment }) {
   const [otherId, setOtherId] = useState('')
   const [c, setC] = useState(null)
   const [error, setError] = useState('')
+  // Audit de design, A45 : la plupart des lignes n'ont pas bougé ; on ne montre d'abord que les écarts, et les
+  // thématiques d'un objectif se déplient à la demande, comme au questionnaire.
+  const [onlyMoved, setOnlyMoved] = useState(true)
+  const [open, setOpen] = useState(() => new Set())
+  const flip = id => setOpen(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
 
   useEffect(() => {
     api.assessments.list().then(list => {
@@ -49,6 +61,10 @@ export default function Comparison({ assessment }) {
   if (!others) return <Loading />
   if (others.length === 0) return <div className="card"><p className="muted">Aucune autre évaluation de ce périmètre à comparer.</p></div>
 
+  const pillars = c ? c.pillars.filter(p => !onlyMoved || moved(p.score)) : []
+  const objectives = c ? c.objectives.filter(o => !onlyMoved || moved(o.score) || o.themes.some(t => moved(t.score))) : []
+  const hidden = c ? (c.pillars.length - pillars.length) + (c.objectives.length - objectives.length) : 0
+
   return (
     <div className="card">
       <div className="field" style={{ maxWidth: 480 }}>
@@ -61,18 +77,28 @@ export default function Comparison({ assessment }) {
       {c && <>
         {c.current.referentialVersion !== c.other.referentialVersion &&
           <p className="muted small">Versions du référentiel différentes : {c.other.referentialVersion} → {c.current.referentialVersion}.</p>}
-        <table>
-          <thead><tr><th /><th>{c.other.reference}</th><th>{c.current.reference}</th><th>Évolution</th></tr></thead>
+        <label className="questionnaire-only compare-only">
+          <input type="checkbox" checked={onlyMoved} onChange={e => setOnlyMoved(e.target.checked)} /> Écarts seulement</label>
+        <table className="compare-scores">
+          <caption className="sr-only">Scores des deux évaluations et leur évolution</caption>
+          <thead><tr><th scope="col">Score</th><th scope="col">{c.other.reference}</th><th scope="col">{c.current.reference}</th><th scope="col">Évolution</th></tr></thead>
           <tbody>
             <ScoreRow label="Score global" score={c.global} />
-            {c.pillars.map(p => <ScoreRow key={p.pillar} label={`Pilier ${p.pillar}`} score={p.score} />)}
-            {c.objectives.map(o => (
-              <React.Fragment key={o.id}>
-                <ScoreRow label={`${o.id}. ${o.title}`} score={o.score} />
-                {o.themes.length > 1 && o.themes.map(t => <ScoreRow key={t.theme} sub label={t.theme} score={t.score} />)}
-              </React.Fragment>))}
+            {pillars.map(p => <ScoreRow key={p.pillar} label={`Pilier ${p.pillar}`} score={p.score} />)}
+            {objectives.map(o => {
+              const themes = o.themes.length > 1 ? o.themes.filter(t => !onlyMoved || moved(t.score)) : []
+              return (
+                <React.Fragment key={o.id}>
+                  <ScoreRow label={`${o.id}. ${o.title}`} score={o.score}
+                    toggle={themes.length > 0 ? { open: open.has(o.id), flip: () => flip(o.id) } : undefined} />
+                  {open.has(o.id) && themes.map(t => <ScoreRow key={t.theme} sub label={t.theme} score={t.score} />)}
+                </React.Fragment>)
+            })}
           </tbody>
         </table>
+        {onlyMoved && hidden > 0 && (
+          <p className="muted small compare-hidden">{hidden} score{hidden > 1 ? 's' : ''} sans évolution masqué{hidden > 1 ? 's' : ''}.{' '}
+            <button type="button" className="link-button" onClick={() => setOnlyMoved(false)}>Tout afficher</button></p>)}
         <h3 style={{ margin: '16px 0 6px' }}>Exigences dont la réponse a changé ({c.requirements.length})</h3>
         {c.requirements.length === 0
           ? <p className="muted small">Aucune.</p>

@@ -78,13 +78,17 @@ export default function Synthesis({ assessment, onChanged }) {
         </Notice>
       )}
 
-      <div className="row2" style={{ alignItems: 'start' }}>
-        <div className="card">
-          <h3 style={{ marginBottom: 12 }}>Par pilier</h3>
+      {/* Audit de design, A46 : les piliers (quatre lignes) au-dessus, sur toute la largeur, puis les objectifs
+          sur deux colonnes — plus de demi-écran vide à côté d'une longue liste. */}
+      <div className="card">
+        <h3 className="card-title">Par pilier</h3>
+        <div className="bars-2">
           {s.pillars.map(p => <Bar key={p.pillar} label={p.pillar} percent={p.percent} />)}
         </div>
-        <div className="card">
-          <h3 style={{ marginBottom: 12 }}>Par objectif de sécurité</h3>
+      </div>
+      <div className="card synthesis-objectives">
+        <h3 className="card-title">Par objectif de sécurité</h3>
+        <div className="bars-2">
           {s.objectives.map(o => <Bar key={o.id} stacked label={`${o.id}. ${o.title}`} percent={o.percent} sub={`${o.answered}/${o.applicable}`} />)}
         </div>
       </div>
