@@ -1,37 +1,138 @@
-site_name: S-Aloha — Plateforme ITIL & NIS 2 libre (AGPLv3)
+site_name: S-Aloha
 site_url: https://chrraj7.github.io/S-Aloha/
 site_description: >-
   Plateforme ITSM et ITIL libre, souveraine et on-premise : tri assisté des tickets,
   CMDB avec découverte réseau, cartographie 3 tiers, plan de reconstruction et
   conformité NIS 2 (référentiel ReCyF ANSSI).
+site_author: Leipa
+copyright: Code et documentation sous licence AGPLv3
 repo_url: https://github.com/chrraj7/S-Aloha
 repo_name: chrraj7/S-Aloha
+edit_uri: edit/main/docs/
 
 docs_dir: docs
-# Un readme.md est la page d'accueil de son dossier (MkDocs n'attend que index.md).
+# Liens sortants réécrits, pages d'accueil, navigation dépliée, balises de partage.
 hooks:
   - scripts/mkdocs-accueil.py
+# Dans docs/ sans être publié : les liens vers ces pages mènent au dépôt (crochet).
 exclude_docs: |
   archives/
-  screenshots/
   protocole-documentation.md
+  assets/site/accueil.html
+
+# Une entrée « dossier/* » se déplie en toutes les pages du dossier (crochet).
+nav:
+  - Accueil: readme.md
+  - Découvrir:
+      - Produit: reference/produit.md
+      - Tri assisté des tickets: reference/tri-assiste-des-tickets.md
+      - CMDB assistée: reference/cmdb-assistee.md
+      - Serveur MCP: reference/serveur-mcp.md
+      - Cartographie et résilience: reference/cartographie-et-resilience.md
+      - Rédaction assistée: reference/redaction-assistee.md
+      - Recherche: reference/recherche.md
+      - Reporting: reference/reporting.md
+      - Glossaire: reference/glossaire.md
+  - Pratiques ITIL:
+      - reference/processus/*
+  - Installer et administrer:
+      - Exploitation: reference/exploitation.md
+      - Sécurité: reference/securite.md
+      - Fonctionnalités optionnelles: reference/fonctionnalites-optionnelles.md
+      - Agent d'inventaire: reference/agent-d-inventaire.md
+      - Administration et référentiels: reference/administration.md
+      - Organisation: reference/organisation.md
+      - Périmètres: reference/perimetres.md
+  - Technique:
+      - Architecture: reference/architecture.md
+      - Base de données: reference/base-de-donnees.md
+      - Frontend: reference/frontend.md
+      - Règles métier: reference/regles-metier.md
+  - Décisions:
+      - decisions/*
+  - Projet:
+      - Plan d'action: plan-action.md
+      - Soutenir S-Aloha: soutenir.md
 
 theme:
   name: material
   language: fr
+  logo: assets/site/logo.svg
+  favicon: assets/site/logo.svg
+  font: false
+  icon:
+    repo: fontawesome/brands/github
   palette:
-    - scheme: default
-      primary: indigo
-      accent: amber
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Passer au thème sombre
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Passer au thème clair
   features:
     - navigation.tabs
+    - navigation.tabs.sticky
     - navigation.sections
     - navigation.indexes
     - navigation.top
+    - navigation.footer
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.tracking
+    - toc.follow
     - search.suggest
     - search.highlight
+    - search.share
+    - content.code.copy
+    - content.action.edit
+
+extra_css:
+  - assets/site/site.css
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/chrraj7/S-Aloha
+      name: S-Aloha sur GitHub
+    - icon: material/cellphone
+      link: https://github.com/chrraj7/S-Aloha-mobile
+      name: S-Aloha Mobile
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      # Les ancres de GitHub (accents gardés), pour que les liens de docs/ valent ici aussi.
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
 
 plugins:
   - meta
   - search:
       lang: fr
+
+validation:
+  links:
+    anchors: warn
