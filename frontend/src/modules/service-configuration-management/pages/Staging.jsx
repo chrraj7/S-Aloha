@@ -8,6 +8,7 @@ import { confirmAction } from '../../../core/components/ConfirmDialog'
 import Tabs, { useTabs } from '../../../core/components/Tabs'
 import Loading from '../../../core/components/Loading'
 import DataTable from '../../../core/components/DataTable'
+import Pager from '../../../core/components/Pager'
 
 /** Vues du sas : chaque tuile filtre la liste ; « À traiter » réunit ce qui attend une décision. */
 const VIEWS = [
@@ -181,14 +182,7 @@ export default function Staging() {
                 {a.assisted.ci ? <>rapprocher de <b>{a.assisted.ci.reference}</b> {a.assisted.ci.title}</> : <>créer en <b>{a.assisted.ciType}</b></>}</div>}</> },
             { h: 'Vu le', className: 'small', v: a => dateTimeFr(a.lastSeenAt) },
           ]} />
-        {data && total > SIZE && (
-          <nav className="pager" aria-label="Pages du sas">
-            <span>{(page - 1) * SIZE + 1}–{Math.min(page * SIZE, total)} sur {total}</span>
-            <span className="pager-buttons">
-              <button type="button" className="btn ghost small" disabled={page <= 1} onClick={() => goto({ page: String(page - 1) })}>‹ Précédent</button>
-              <button type="button" className="btn ghost small" disabled={page * SIZE >= total} onClick={() => goto({ page: String(page + 1) })}>Suivant ›</button>
-            </span>
-          </nav>)}
+        {data && <Pager page={page} size={SIZE} total={total} label="Pages du sas" onPage={n => goto({ page: String(n) })} />}
         {/* F15, constat 22 : décider par lot, avec les mêmes règles qu'une à une. */}
         {open.length > 0 && (
           <div className="bulk-bar" role="region" aria-label="Décision par lot">

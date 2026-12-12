@@ -25,8 +25,10 @@ afterEach(cleanup)
 
 it('« Chercher d\'abord » affiche les résultats et comment ils ont été trouvés', async () => {
   render(<MemoryRouter><KnowledgeSearch /></MemoryRouter>)
-  fireEvent.change(screen.getByLabelText('Rechercher dans les connaissances'), { target: { value: 'courriel lent' } })
-  fireEvent.click(screen.getByText('Rechercher'))
+  fireEvent.change(screen.getByLabelText('Décrivez le symptôme'), { target: { value: 'courriel lent' } })
+  // Audit de design, A33 : cette recherche ne s'appelle plus comme le filtre du registre, placé dessous.
+  expect(screen.queryByRole('button', { name: 'Rechercher' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Chercher' }))
   expect(query).toHaveBeenCalledWith('courriel lent')
   expect((await screen.findByText('KB-2026-0003')).closest('a').getAttribute('href')).toBe('/knowledge/3')
   expect(screen.getByText('même sujet')).toBeTruthy()          // trouvé par le vecteur seul

@@ -664,6 +664,17 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .registry-toolbar select { max-width: 220px; }
 .registry-mine { margin: 0 0 8px; }
 .registry-create { margin-left: auto; }
+/* Sur téléphone, la barre est une grille : la recherche et son bouton sur une ligne, chaque filtre sur la sienne,
+   libellé collé à sa liste (audit de design, A32). */
+@media (max-width: 640px) {
+  .registry-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .registry-toolbar > * { grid-column: 1 / -1; }
+  .registry-toolbar > .field:first-child:has(+ button[type="submit"]) { grid-column: 1; }
+  .registry-toolbar > .field:first-child + button[type="submit"] { grid-column: 2; }
+  .registry-toolbar input[type="search"], .registry-toolbar select { width: 100%; max-width: none; }
+  .registry-mine { margin: 0; }
+  .registry-create { margin-left: 0; justify-self: start; }
+}
 td.row-ref, .row-ref { white-space: nowrap; }
 .row-link { color: inherit; text-decoration: none; }
 .row-link:hover, .row-link:focus-visible { text-decoration: underline; color: var(--accent-blue); }

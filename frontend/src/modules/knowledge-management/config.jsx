@@ -17,7 +17,8 @@ export const knowledgeConfig = {
   api: api.knowledge, basePath: '/knowledge', linkType: 'article',
   createLabel: '+ Rédiger un article', createTitle: 'Nouvel article',
   empty: 'Aucun article dans la base de connaissances.', ownerLabel: 'Dont je suis responsable',
-  searchPlaceholder: 'Rechercher (titre, mots-clés, contenu)…',
+  // La page porte déjà « Chercher d'abord » (par le sens) : le champ du registre filtre la liste, et le dit.
+  searchLabel: 'Filtrer les articles', searchSubmit: 'Filtrer', searchPlaceholder: 'Titre, mots-clés, contenu',
   filter: { key: 'type', label: 'Tous les types', options: ARTICLE_TYPES },
   statuses: [
     { value: 'Brouillon', tone: 'new' }, { value: 'Publié', tone: 'done', manager: true }, { value: 'Archivé', tone: 'closed' },

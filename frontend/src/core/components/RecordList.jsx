@@ -7,6 +7,7 @@ import usePerimeters from '../usePerimeters'
 import useManagesPerimeter from '../useManagesPerimeter'
 import TypingSuggestions from './TypingSuggestions'
 import DataTable from './DataTable'
+import Pager from './Pager'
 
 /** Formulaire de création : champs de la configuration, statut initial si le module le permet. */
 function NewRecord({ config, onCreated, initial }) {
@@ -142,8 +143,6 @@ export default function RecordList({ config, intro }) {
   }, [key])
 
   const total = data?.total ?? 0
-  const first = total === 0 ? 0 : (page - 1) * SIZE + 1
-  const last = data?.whole ? total : Math.min(page * SIZE, total)
   const href = r => `${config.basePath}/${r.id}`
   // Un registre vide et un filtre sans résultat ne disent pas la même chose : « Aucun incident enregistré » serait
   // faux quand la recherche, un filtre ou une vue prédéfinie écarte tout ; on propose alors de les effacer.
@@ -169,10 +168,10 @@ export default function RecordList({ config, intro }) {
         <>
         <form className="registry-toolbar" role="search" aria-label={'Filtrer : ' + config.title}
           onSubmit={e => { e.preventDefault(); set({ q: typed.trim() }) }}>
-          <div className="field"><label htmlFor={fid + '-q'}>Rechercher</label>
+          <div className="field"><label htmlFor={fid + '-q'}>{config.searchLabel ?? 'Rechercher'}</label>
             <input id={fid + '-q'} type="search" value={typed} onChange={e => setTyped(e.target.value)}
               placeholder={config.searchPlaceholder ?? 'Titre ou référence'} /></div>
-          <button type="submit" className="btn ghost">Rechercher</button>
+          <button type="submit" className="btn ghost">{config.searchSubmit ?? 'Rechercher'}</button>
           <div className="field"><label htmlFor={fid + '-s'}>Statut</label>
             <select id={fid + '-s'} value={status} onChange={e => set({ status: e.target.value })}>
               <option value="">Tous les statuts</option>
@@ -202,15 +201,7 @@ export default function RecordList({ config, intro }) {
             ...config.columns,
             { h: 'Statut', cell: 'status', v: r => <StatusBadge statuses={config.statuses} status={r.status} /> },
           ]} />
-        {data && !data.whole && total > SIZE && (
-          <nav className="pager" aria-label="Pages du registre">
-            <span>{first}–{last} sur {total}</span>
-            <span className="pager-buttons">
-              <button type="button" className="btn ghost small" disabled={page <= 1} onClick={() => set({ page: String(page - 1) })}>‹ Précédent</button>
-              <button type="button" className="btn ghost small" disabled={last >= total} onClick={() => set({ page: String(page + 1) })}>Suivant ›</button>
-            </span>
-          </nav>
-        )}
+        {data && !data.whole && <Pager page={page} size={SIZE} total={total} label="Pages du registre" onPage={n => set({ page: String(n) })} />}
         </>
       )}
     </>
