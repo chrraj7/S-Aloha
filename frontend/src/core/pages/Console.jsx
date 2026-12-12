@@ -7,6 +7,7 @@ import { ITEM_TYPES, hrefOf } from '../itemTypes'
 import Loading from '../components/Loading'
 import { shortDateFr, weekdayFr, calendarShortFr } from '../fields'
 import StatusBadge from '../components/StatusBadge'
+import DataTable from '../components/DataTable'
 
 // F15, constat 2 : lignes demandées par liste ; le total vient à part (`totals`).
 const LIMIT = 5
@@ -300,23 +301,16 @@ export default function Console() {
       </Group>}
 
       {m && <Group id="relances" title="Relances" total={chase}>
-        <div className="c-table">
-          <table>
-            <caption className="sr-only">Relances, une ligne par motif</caption>
-            <thead><tr><th scope="col">Motif</th><th scope="col">Nombre</th><th scope="col">Les plus anciens</th><th scope="col"><span className="sr-only">Détail</span></th></tr></thead>
-            <tbody>
-              {motifs.map(x => (
-                <tr key={x.k} className={motif === x.k ? 'is-open' : undefined}>
-                  <th scope="row">{x.title}</th>
-                  <td className="c-num">{x.n}</td>
-                  <td className="row-ref">{x.rows.slice(0, 3).map(x.ref).join(' · ')}</td>
-                  <td><button type="button" className="btn ghost small" aria-expanded={motif === x.k}
-                    onClick={() => { if (x.n > x.rows.length) more(); setMotif(motif === x.k ? null : x.k) }}>
-                    {motif === x.k ? 'Replier' : `Voir les ${x.n}`}</button></td>
-                </tr>))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable wrap="c-table" caption="Relances, une ligne par motif" rows={motifs} rowKey={x => x.k}
+          rowClass={x => (motif === x.k ? 'is-open' : undefined)} columns={[
+            { h: 'Motif', rowHeader: true, cell: 'title', v: x => x.title },
+            { h: 'Nombre', className: 'c-num', v: x => x.n },
+            { h: 'Les plus anciens', className: 'row-ref', cell: 'wide', v: x => x.rows.slice(0, 3).map(x.ref).join(' · ') },
+            { h: 'Détail', hidden: true, cell: 'actions', v: x => (
+              <button type="button" className="btn ghost small" aria-expanded={motif === x.k}
+                onClick={() => { if (x.n > x.rows.length) more(); setMotif(motif === x.k ? null : x.k) }}>
+                {motif === x.k ? 'Replier' : `Voir les ${x.n}`}</button>) },
+          ]} />
         {open && <List title={open.title} tone="amber" rows={open.rows} total={open.n} onMore={more} onRow={open.onRow}
           hint={open.hint} render={open.render} />}
       </Group>}

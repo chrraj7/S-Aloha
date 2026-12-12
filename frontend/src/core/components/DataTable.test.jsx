@@ -39,3 +39,24 @@ it('dit la liste vide quand on lui donne la phrase, ignore une colonne absente, 
   expect(container.firstChild.className).toBe('')
   expect(screen.queryByText('Secret')).toBeNull()
 })
+
+it('pendant le chargement : `aria-busy`, des lignes d’attente, ni ligne ni phrase de liste vide', () => {
+  const { container, rerender } = render(<DataTable busy columns={columns} rows={[]} empty="Aucun élément." />)
+  expect(container.querySelector('table').getAttribute('aria-busy')).toBe('true')
+  expect(container.querySelectorAll('tr.skeleton-row')).toHaveLength(3)
+  expect(container.querySelector('tr.skeleton-row').getAttribute('aria-hidden')).toBe('true')
+  expect(screen.queryByText('Aucun élément.')).toBeNull()
+  rerender(<DataTable columns={columns} rows={rows} empty="Aucun élément." />)
+  expect(container.querySelector('table').getAttribute('aria-busy')).toBeNull()
+  expect(container.querySelectorAll('tr.skeleton-row')).toHaveLength(0)
+})
+
+it('nomme la ligne par un en-tête de ligne et prend la classe de cadre qu’on lui donne', () => {
+  const { container } = render(<DataTable wrap="c-table" rows={rows}
+    columns={[{ h: 'Nom', rowHeader: true, v: r => r.name }, { h: 'État', v: r => r.state }]} />)
+  expect(container.firstChild.className).toBe('c-table')
+  const header = screen.getByRole('rowheader', { name: 'Alpha' })
+  expect(header.tagName).toBe('TH')
+  expect(header.getAttribute('scope')).toBe('row')
+  expect(header.dataset.cell).toBe('title')
+})
