@@ -32,7 +32,7 @@ export default function Health() {
           {/^(Conteneur « |Fonctionnalité : )/.test(c.name) && <> <Link to="/admin/features">Fonctionnalités optionnelles</Link></>}</> },
         { h: 'Durée', className: 'small mono', v: c => c.durationMs ? `${Math.round(c.durationMs)} ms` : null },
       ]} />
-      <p className="muted small" style={{ marginTop: 12 }}>Vérifié le {dateTimeFr(h.checkedAt)}. Les sondes publiques des orchestrateurs (Docker, Kubernetes) sont distinctes de cette page.</p>
+      <p className="muted small gap-above-md">Vérifié le {dateTimeFr(h.checkedAt)}. Les sondes publiques des orchestrateurs (Docker, Kubernetes) sont distinctes de cette page.</p>
       <button className="btn ghost" onClick={load} disabled={busy}>{busy ? 'Vérification…' : 'Vérifier à nouveau'}</button>
     </>
   )

@@ -31,7 +31,7 @@ export default function Perimeters() {
       </p>
       {error && <Notice tone="error">{error}</Notice>}
 
-      <div className="card" style={{ marginBottom: 20 }}>
+      <div className="card gap-below-lg">
         <h3 className="card-title">Nouveau périmètre</h3>
         <div className="row2">
           <div className="field"><label htmlFor={fid + '-1'}>Nom *</label>

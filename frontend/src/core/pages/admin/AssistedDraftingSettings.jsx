@@ -39,7 +39,7 @@ export default function AssistedDraftingSettings() {
     .then(saved => { setSettings(saved); setMsg({ ok: true, text: 'Réglages enregistrés.' }) })
     .catch(e => setMsg({ ok: false, text: e.message }))
   return (
-    <section style={{ marginTop: 14 }} aria-label="Rédaction assistée : réglages et mesure">
+    <section className="feature-tuning" aria-label="Rédaction assistée : réglages et mesure">
       <h3 className="card-title">Réglages</h3>
       <Notice msg={msg} />
       <fieldset className="field"><legend>Tâches proposées</legend>
@@ -59,7 +59,7 @@ export default function AssistedDraftingSettings() {
       <p className="muted small">Un brouillon n’est préparé qu’à la demande d’un utilisateur, et n’est visible que de lui jusqu’à sa décision.
         Les commentaires envoyés sont les plus récents, publics et notes de travail.</p>
 
-      <h3 className="card-title" style={{ marginTop: 18 }}>Mesure</h3>
+      <h3 className="card-title measure-title">Mesure</h3>
       <Measure metrics={metrics} days={days} setDays={setDays} tasks={settings.tasks} />
     </section>
   )

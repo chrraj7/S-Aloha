@@ -1558,6 +1558,10 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 .gap-above { margin-top: 16px; }
 .gap-below { margin-bottom: 16px; }
 .gap-below-sm { margin-bottom: 8px; }
+.gap-above-sm { margin-top: 8px; }
+.gap-above-md { margin-top: 12px; }
+.gap-below-md { margin-bottom: 12px; }
+.gap-below-lg { margin-bottom: 20px; }
 /* Lien de retour au-dessus du titre d'une page. */
 .page-back { margin-bottom: 8px; }
 /* Paragraphe d'aide sous un intertitre de carte, avant son action. */
@@ -1748,3 +1752,19 @@ label.inline-check.regular { font-weight: 400; }
 .links-add { display: flex; gap: 10px; }
 .links-ref { max-width: 260px; }
 .comment-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+/* ---- Administration et préférences (lot 8, dixième passe) ---- */
+/* Comptes affectés à un périmètre sans groupe de rôle, sous l'avertissement. */
+.access-missing { margin-top: 6px; }
+/* Aperçu d'un logo déposé : la case garde sa hauteur, logo ou non. */
+.org-preview.logo-preview { min-height: 72px; }
+.dup-title { margin: 4px 0; }
+/* Carte d'une fonctionnalité optionnelle, cible d'une ancre (#assisted-cmdb) : ne pas la coller au bord. */
+.feature-card { scroll-margin-top: 16px; }
+/* Réglages et mesure d'une fonctionnalité assistée, dans son bloc repliable. */
+.feature-tuning { margin-top: 14px; }
+.measure-title { margin-top: 18px; }
+.bare-fieldset { border: 0; padding: 0; margin: 0; }
+/* Choix exclusif à texte long (mode des courriels) : le bouton radio en haut de son libellé. */
+label.choice-option { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+label.choice-option > input { width: auto; margin-top: 3px; }

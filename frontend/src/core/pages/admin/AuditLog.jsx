@@ -85,7 +85,7 @@ export default function AuditLog() {
         <button className="btn ghost registry-create" onClick={() => api.admin.auditExport(params).catch(e => setError(e.message))}
           disabled={!data?.total}>Exporter (CSV / Excel)</button>
       </div>
-      {data && <p className="muted small" style={{ marginBottom: 8 }}>{data.total} ligne(s){data.total > 10000 && ' — l\'export en garde les 10 000 plus récentes'}.</p>}
+      {data && <p className="muted small gap-below-sm">{data.total} ligne(s){data.total > 10000 && ' — l\'export en garde les 10 000 plus récentes'}.</p>}
       <DataTable compact rows={data?.items ?? []} empty={data ? 'Aucune ligne pour ces filtres.' : undefined} columns={[
         { h: 'Date', className: 'small mono', cell: 'ref', v: a => dateTimeFr(a.at) },
         { h: 'Auteur', cell: 'status', v: a => a.authorDisplayName },

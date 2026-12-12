@@ -34,16 +34,16 @@ export default function SearchIndexAdmin() {
             : 'La recherche fonctionne par les mots seulement ; les vecteurs manquants seront calculés au retour du service.'}</div>
         </div>
       </div>
-      <DataTable wrap={false} style={{ marginBottom: 16 }} rows={s.sources} rowKey={x => x.type} empty="Index vide." columns={[
+      <DataTable wrap={false} className="gap-below" rows={s.sources} rowKey={x => x.type} empty="Index vide." columns={[
         { h: 'Source', v: x => ITEM_TYPES[x.type]?.label ?? x.type },
         { h: 'Enregistrements', v: x => x.records },
         { h: 'Passages', v: x => x.passages },
         { h: 'Avec vecteur', v: x => x.withVector },
       ]} />
-      <p className="muted small" style={{ marginBottom: 12 }}>Dernière indexation : {dateTimeFr(s.lastIndexedAt)}. L'index se met à jour seul à chaque enregistrement ;
+      <p className="muted small gap-below-md">Dernière indexation : {dateTimeFr(s.lastIndexedAt)}. L'index se met à jour seul à chaque enregistrement ;
         la reconstruction complète sert après une restauration de base ou un changement de modèle.</p>
       <button className="btn ghost" onClick={reindex}>Reconstruire l'index</button>
-      {msg && <p className="small" style={{ marginTop: 8 }}>{msg}</p>}
+      {msg && <p className="small gap-above-sm">{msg}</p>}
     </>
   )
 }

@@ -12,7 +12,7 @@ function SideCard({ type, side }) {
   return (
     <div className="dup-side">
       <Link to={hrefOf(type, side.id)}><b>{side.reference}</b></Link> <span className="muted small">{side.status}</span>
-      <p style={{ margin: '4px 0' }}>{side.title}</p>
+      <p className="dup-title">{side.title}</p>
       <p className="muted small">Créé le {dateFr(side.createdAt)} · {side.links} lien(s) · {side.comments} commentaire(s)</p>
     </div>
   )
@@ -51,10 +51,10 @@ export default function Duplicates() {
             <SideCard type={p.type} side={p.first} />
             <SideCard type={p.type} side={p.second} />
           </div>
-          <div className="actions" style={{ marginTop: 12 }}>
+          <div className="actions gap-above-md">
             <button className="btn" onClick={() => setMerging({ pair: p, keep: p.first, remove: p.second })}>Conserver {p.first.reference}</button>
             <button className="btn" onClick={() => setMerging({ pair: p, keep: p.second, remove: p.first })}>Conserver {p.second.reference}</button>
-            <button className="btn ghost" style={{ marginLeft: 'auto' }} onClick={() => dismiss(p)}>Pas un doublon</button>
+            <button className="btn ghost push-right" onClick={() => dismiss(p)}>Pas un doublon</button>
           </div>
         </section>
       ))}
