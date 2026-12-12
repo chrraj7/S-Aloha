@@ -46,10 +46,10 @@ function Software({ items }) {
   if (!items?.length) return null
   const shown = items.filter(s => s.name.toLowerCase().includes(q.trim().toLowerCase()))
   return (
-    <section className="card" style={{ marginTop: 16 }}>
+    <section className="card gap-above">
       <h3 className="card-title">Logiciels installés ({items.length})</h3>
-      <input value={q} onChange={e => setQ(e.target.value)} placeholder="Filtrer, ex. openssl" aria-label="Filtrer les logiciels" style={{ maxWidth: 280, marginBottom: 8 }} />
-      <DataTable compact cards={false} style={{ maxHeight: 360 }} rows={shown.slice(0, 500)} rowKey={s => s.name} columns={[
+      <input value={q} onChange={e => setQ(e.target.value)} placeholder="Filtrer, ex. openssl" aria-label="Filtrer les logiciels" className="software-filter" />
+      <DataTable compact cards={false} wrap="table-wrap software-list" rows={shown.slice(0, 500)} rowKey={s => s.name} columns={[
         { h: 'Logiciel', v: s => s.name },
         { h: 'Version', className: 'small', v: s => s.version },
       ]} />
@@ -67,13 +67,13 @@ function Match({ data }) {
   return (
     <section className="card">
       <h3 className="card-title">Rapprochement</h3>
-      <p style={{ marginBottom: 10 }}><ScoreMeter score={score} rule={rule} /></p>
+      <p className="para-gap"><ScoreMeter score={score} rule={rule} /></p>
       {conflict && <div className="notice warn small" role="alert">{conflict}</div>}
       {!targetCi ? (
         <p className="muted small">Aucun CI ne correspond (numéro de série, adresse MAC, nom d’hôte ou adresse IP) : créer le CI, ou le rapprocher d’un CI existant.</p>
       ) : (
         <>
-          <p className="small" style={{ marginBottom: 8 }}>
+          <p className="small gap-below-sm">
             {asset.status === 'Rapproché' ? 'CI rapproché' : `CI proposé (${RULE_LABELS[rule] ?? rule})`} :{' '}
             <Link to={'/configuration/' + targetCi.id}><b>{targetCi.reference}</b> {targetCi.title}</Link>
             <span className="muted"> — {targetCi.ciType}, {targetCi.status}</span>
@@ -86,7 +86,7 @@ function Match({ data }) {
             { h: 'Découvert', v: r => r.seen },
             { h: 'En CMDB', v: r => r.known == null ? null : <>{r.known}{r.differs && <span className="sr-only"> (différent)</span>}</> },
           ]} />
-          <p className="muted small" style={{ marginTop: 8 }}>
+          <p className="muted small match-note">
             Rapprocher met à jour l’IP, la MAC et le système du CI ; constructeur, modèle et numéro de série ne sont remplis que s’ils manquent.
           </p>
         </>
@@ -109,9 +109,9 @@ function CreateCi({ data, onDone, onCancel }) {
   }
   return (
     <div className="part-form">
-      <h4 className="form-heading" style={{ marginTop: 0 }}>Nouveau CI</h4>
+      <h4 className="form-heading flush-top">Nouveau CI</h4>
       {error && <div className="error" role="alert">{error}</div>}
-      <div className="field" style={{ maxWidth: 240 }}>
+      <div className="field field-status">
         <label htmlFor={fid + '-1'}>Statut</label>
         <select id={fid + '-1'} value={f.status} onChange={e => merge({ status: e.target.value })}>
           {['Planifié', 'En service', 'Hors service'].map(s => <option key={s}>{s}</option>)}
@@ -136,10 +136,10 @@ function PickCi({ asset, onPick, onCancel }) {
   useEffect(() => { if (q) search() }, [])
   return (
     <div className="part-form">
-      <h4 className="form-heading" style={{ marginTop: 0 }}>Rapprocher d’un autre CI</h4>
+      <h4 className="form-heading flush-top">Rapprocher d’un autre CI</h4>
       <div className="toolbar">
         <input value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && search()}
-          placeholder="Nom, référence, n° de série, IP…" aria-label="Rechercher un CI" style={{ maxWidth: 320 }} />
+          placeholder="Nom, référence, n° de série, IP…" aria-label="Rechercher un CI" className="ci-search-input" />
         <button className="btn ghost" onClick={search}>Rechercher</button>
         <button className="btn ghost" onClick={onCancel}>Annuler</button>
       </div>
@@ -167,10 +167,10 @@ function AssistedHelp({ asset, onUpdate, onCreate, onError }) {
   if (!enabled || list.length === 0) return null
   const reject = p => api.discovery.staging.rejectProposal(asset.id, p.id).then(load).catch(e => onError(e.message))
   return (
-    <div className="suggestions" aria-label="CMDB assistée" style={{ marginBottom: 12 }}>
-      <h4 className="form-heading" style={{ marginTop: 0 }}>Proposé par la CMDB assistée</h4>
+    <div className="suggestions assisted-help" aria-label="CMDB assistée">
+      <h4 className="form-heading flush-top">Proposé par la CMDB assistée</h4>
       {list.map(p => (
-        <div key={p.id} style={{ marginBottom: 8 }}>
+        <div key={p.id} className="suggestion">
           {p.field === 'matchedCiId'
             ? <b>Rapprocher de {p.candidate ? <Link to={'/configuration/' + p.candidate.id}>{p.candidate.reference} {p.candidate.title}</Link> : 'un CI'}</b>
             : <b>Créer un CI de type {p.after}</b>}
@@ -215,7 +215,7 @@ function Decision({ data, onChanged, onError }) {
           {proposeUpdate && <button className="btn" onClick={() => update(targetCi)}>Rapprocher de {targetCi.reference}</button>}
           <button className={proposeUpdate ? 'btn ghost' : 'btn'} onClick={() => setMode('create')}>Créer le CI</button>
           <button className="btn ghost" onClick={() => setMode('pick')}>Rapprocher d’un autre CI</button>
-          <button className="btn ghost" style={{ marginLeft: 'auto' }}
+          <button className="btn ghost push-right"
             onClick={() => confirmAction({ title: 'Ignorer cet actif ?', body: 'Il ne sera plus proposé à la réconciliation ; il se rétablit depuis la vue Ignorés.', confirmLabel: 'Ignorer' })
               .then(ok => ok && act(api.discovery.staging.ignore(asset.id)))}>Ignorer</button>
         </div>
@@ -275,7 +275,7 @@ export default function StagingAsset() {
         </div>
       </div>
       <Software items={data.software} />
-      <p style={{ marginTop: 16 }}><button className="btn danger small" onClick={remove}>Supprimer du sas</button></p>
+      <p className="gap-above"><button className="btn danger small" onClick={remove}>Supprimer du sas</button></p>
     </>
   )
 }
