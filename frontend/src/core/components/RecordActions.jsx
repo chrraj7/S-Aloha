@@ -11,11 +11,11 @@ import useFocusTrap, { closesBox } from '../useFocusTrap'
 
 /** Verbe d'une étape, quand la pratique n'en donne pas (`config.stepLabel(de, vers)`). */
 const VERBS = {
-  'In progress': 'Prendre en charge', 'On hold': 'Mettre en attente', Resolved: 'Résoudre', Résolue: 'Résoudre',
-  Closed: 'Clore', Closed: 'Clore', Rejected: 'Rejeter', Rejected: 'Rejeter', Cancelled: 'Annuler', Approved: 'Approuver',
-  Assessed: 'Évaluer', Authorised: 'Autoriser', Scheduled: 'Planifier', 'Implemented': 'Mettre en œuvre', Fulfilled: 'Marquer satisfaite',
+  'In progress': 'Take on', 'On hold': 'Put on hold', Resolved: 'Resolve', Résolue: 'Resolve',
+  Closed: 'Close', Closed: 'Close', Rejected: 'Reject', Rejected: 'Reject', Cancelled: 'Cancel', Approved: 'Approve',
+  Assessed: 'Assess', Authorised: 'Authorise', Scheduled: 'Schedule', 'Implemented': 'Implement', Fulfilled: 'Mark fulfilled',
 }
-export const stepLabel = (config, from, to) => config.stepLabel?.(from, to) ?? VERBS[to] ?? `Passer à « ${to} »`
+export const stepLabel = (config, from, to) => config.stepLabel?.(from, to) ?? VERBS[to] ?? `Move to “${to}”`
 
 /**
  * Bouton principal d'une fiche (décision du mainteneur du 2026-12-12) : le premier pas qui avance. Une étape que la
@@ -94,7 +94,7 @@ function StepDialog({ title, intro, confirmLabel, config, record, initialStatus,
         <h2 id={uid + '-title'}>{title}</h2>
         {intro && <p className="muted small">{intro}</p>}
         {statusChoices && (
-          <div className="field"><label htmlFor={uid + '-status'}>Statut d’arrivée</label>
+          <div className="field"><label htmlFor={uid + '-status'}>Target status</label>
             <select id={uid + '-status'} value={f.status} onChange={e => change({ status: e.target.value })}>
               <option value={record.status} disabled>—</option>
               {statusChoices.map(s => <option key={s}>{s}</option>)}
@@ -103,16 +103,16 @@ function StepDialog({ title, intro, confirmLabel, config, record, initialStatus,
         {/* `config.stepPreview(statut, valeurs, record)` : ce que l'étape fige (contenu d'une déclaration, DRG-07). */}
         {step && config.stepPreview?.(f.status, f, record)}
         {forced && (
-          <div className="field"><label htmlFor={uid + '-reason'}>Motif de la transition forcée *</label>
+          <div className="field"><label htmlFor={uid + '-reason'}>Reason for the forced transition *</label>
             <input id={uid + '-reason'} value={reason} onChange={e => setReason(e.target.value)} aria-required="true"
-              placeholder="Tracé au journal d’audit" /></div>)}
-        {missing.length > 0 && <p className="muted small" role="status">À renseigner : {missing.join(', ')}.</p>}
-        {elsewhere.length > 0 && <p className="notice warn small" role="status">À compléter d’abord dans la fiche : {elsewhere.join(', ')}.</p>}
+              placeholder="Traced in the audit log" /></div>)}
+        {missing.length > 0 && <p className="muted small" role="status">To fill in: {missing.join(', ')}.</p>}
+        {elsewhere.length > 0 && <p className="notice warn small" role="status">To complete first in the record: {elsewhere.join(', ')}.</p>}
         {error && <div className="error" role="alert">{error}</div>}
         <div className="actions modal-actions">
-          <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>Annuler</button>
+          <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>Cancel</button>
           <button type="button" className={forced ? 'btn danger' : 'btn'} onClick={submit} disabled={busy || blocked}>
-            {busy ? 'En cours…' : confirmLabel}</button>
+            {busy ? 'In progress…' : confirmLabel}</button>
         </div>
       </div>
     </div>
@@ -134,12 +134,12 @@ function MoveDialog({ config, record, targets, onDone, onClose }) {
   return (
     <div className="modal-backdrop" onClick={e => e.target === e.currentTarget && !busy && onClose()}>
       <div ref={box} className="modal neutral" role="dialog" aria-modal="true" aria-labelledby={uid + '-title'}>
-        <h2 id={uid + '-title'}>Changer {record.reference} de périmètre</h2>
+        <h2 id={uid + '-title'}>Change {record.reference} to another perimeter</h2>
         <PerimeterSelect perimeters={targets} value={perimeterId} onChange={setPerimeterId} />
         {error && <div className="error" role="alert">{error}</div>}
         <div className="actions modal-actions">
-          <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>Annuler</button>
-          <button type="button" className="btn" onClick={submit} disabled={busy || perimeterId === record.perimeterId}>Déplacer</button>
+          <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="button" className="btn" onClick={submit} disabled={busy || perimeterId === record.perimeterId}>Move</button>
         </div>
       </div>
     </div>
@@ -190,8 +190,8 @@ export default function RecordActions({ config, record, graph, onChanged, dialog
   const done = (saved, target) => {
     close()
     onChanged(saved, target && saved.status !== target
-      ? `Enregistré. Statut repassé à « ${saved.status} » : une nouvelle validation d’un gestionnaire est requise.`
-      : target && target !== record.status ? `Statut : ${saved.status}.` : 'Modifications enregistrées.')
+      ? `Saved. Status moved back to “${saved.status}”: a manager must validate it again.`
+      : target && target !== record.status ? `Status: ${saved.status}.` : 'Changes saved.')
   }
   const askRemove = () => config.api.deletion(record.id).then(p => open({ kind: 'delete', preview: p }))
     .catch(e => onChanged(null, e.message, true))
@@ -199,7 +199,7 @@ export default function RecordActions({ config, record, graph, onChanged, dialog
   return (
     <>
       {(next.length > 0 || actions.length > 0 || forceable.length > 0 || canMove || isAdmin) && (
-        <div className="record-actions" role="group" aria-label="Actions de la fiche">
+        <div className="record-actions" role="group" aria-label="Record actions">
           {!readOnly && ordered.map(s => (
             <button key={s} type="button" className={'btn small' + (s === main ? '' : ' ghost')}
               onClick={() => open({ kind: 'step', target: s })}>{stepLabel(config, record.status, s)}…</button>))}
@@ -208,28 +208,28 @@ export default function RecordActions({ config, record, graph, onChanged, dialog
           {(forceable.length > 0 || canMove || isAdmin) && (
             <details className="more-menu" ref={more}>
               <summary className="btn ghost small">⋯ Plus</summary>
-              <div className="more-menu-list" role="group" aria-label="Autres actions">
-                {forceable.length > 0 && <button type="button" className="more-menu-item" onClick={() => open({ kind: 'force' })}>Forcer une transition…</button>}
-                {canMove && <button type="button" className="more-menu-item" onClick={() => open({ kind: 'move' })}>Changer de périmètre…</button>}
-                {isAdmin && <button type="button" className="more-menu-item danger" onClick={askRemove}>Supprimer…</button>}
+              <div className="more-menu-list" role="group" aria-label="Other actions">
+                {forceable.length > 0 && <button type="button" className="more-menu-item" onClick={() => open({ kind: 'force' })}>Force a transition…</button>}
+                {canMove && <button type="button" className="more-menu-item" onClick={() => open({ kind: 'move' })}>Change perimeter…</button>}
+                {isAdmin && <button type="button" className="more-menu-item danger" onClick={askRemove}>Delete…</button>}
               </div>
             </details>)}
         </div>)}
       {dialog?.kind === 'step' && (
         <StepDialog config={config} record={record} isManager={isManager} initialStatus={dialog.target} step
-          title={`${stepLabel(config, record.status, dialog.target)} : ${record.reference}`}
+          title={`${stepLabel(config, record.status, dialog.target)}: ${record.reference}`}
           intro={`${record.status} → ${dialog.target}`} confirmLabel={stepLabel(config, record.status, dialog.target)}
           fieldsFor={s => stepFields(config, record, s)} onDone={done} onClose={close} />)}
       {dialog?.kind === 'action' && (
         <StepDialog config={config} record={record} isManager={isManager} initialStatus={record.status}
-          title={`${dialog.action.label.replace(/…$/, '')} : ${record.reference}`} intro={dialog.action.intro}
+          title={`${dialog.action.label.replace(/…$/, '')}: ${record.reference}`} intro={dialog.action.intro}
           confirmLabel={dialog.action.label.replace(/…$/, '')}
           fieldsFor={() => config.fields.filter(fd => dialog.action.fields.includes(fd.key))} onDone={done} onClose={close} />)}
       {dialog?.kind === 'force' && (
         <StepDialog config={config} record={record} isManager={isManager} initialStatus={record.status} forced
-          title={`Forcer une transition : ${record.reference}`} statusChoices={forceable}
-          intro="Hors du cycle de la pratique : réservé à l’Admin, avec un motif tracé au journal d’audit."
-          confirmLabel="Forcer la transition" fieldsFor={s => (s === record.status ? [] : stepFields(config, record, s))}
+          title={`Force a transition: ${record.reference}`} statusChoices={forceable}
+          intro="Outside the practice's lifecycle: reserved for the Admin, with a reason traced in the audit log."
+          confirmLabel="Force the transition" fieldsFor={s => (s === record.status ? [] : stepFields(config, record, s))}
           onDone={done} onClose={close} />)}
       {dialog?.kind === 'move' && <MoveDialog config={config} record={record} targets={targets} onDone={saved => done(saved)} onClose={close} />}
       {dialog?.kind === 'delete' && (

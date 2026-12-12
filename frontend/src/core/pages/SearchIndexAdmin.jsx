@@ -22,27 +22,26 @@ export default function SearchIndexAdmin() {
   const e = s.embeddings
   return (
     <>
-      <h1 className="page-title">Index de recherche</h1>
+      <h1 className="page-title">Search index</h1>
       {/* Constat 81 : l'introduction en langage d'utilisateur ; le détail technique est dans l'exploitation. */}
-      <p className="page-sub">La recherche trouve à la fois les mots saisis et les textes de même sens (modèle {e.model}) ; les deux listes de résultats sont réunies en une seule.</p>
+      <p className="page-sub">Search finds both the words typed and the texts with the same meaning (model {e.model}); both result lists are merged into one.</p>
       {error && <Notice tone="error">{error}</Notice>}
       <div className={'notice ' + (e.reachable ? 'ok' : 'warn')}>
         <div>
-          <b>{!e.enabled ? 'Service d\'embeddings non configuré' : e.reachable ? 'Service d\'embeddings joignable' : 'Service d\'embeddings injoignable'}</b>
+          <b>{!e.enabled ? 'Embeddings service not configured' : e.reachable ? 'Service d\'embeddings joignable' : 'Embeddings service unreachable'}</b>
           <div className="small">{e.reachable
-            ? `${s.vectors} passage(s) vectorisé(s), comparés dans PostgreSQL (pgvector).`
-            : 'La recherche fonctionne par les mots seulement ; les vecteurs manquants seront calculés au retour du service.'}</div>
+            ? `${s.vectors} vectorised passage(s), compared in PostgreSQL (pgvector).`
+            : 'Search works by keywords only; missing vectors will be computed when the service is back.'}</div>
         </div>
       </div>
-      <DataTable wrap={false} className="gap-below" rows={s.sources} rowKey={x => x.type} empty="Index vide." columns={[
+      <DataTable wrap={false} className="gap-below" rows={s.sources} rowKey={x => x.type} empty="Empty index." columns={[
         { h: 'Source', v: x => ITEM_TYPES[x.type]?.label ?? x.type },
-        { h: 'Enregistrements', v: x => x.records },
+        { h: 'Records', v: x => x.records },
         { h: 'Passages', v: x => x.passages },
-        { h: 'Avec vecteur', v: x => x.withVector },
+        { h: 'With vector', v: x => x.withVector },
       ]} />
-      <p className="muted small gap-below-md">Dernière indexation : {dateTimeFr(s.lastIndexedAt)}. L'index se met à jour seul à chaque enregistrement ;
-        la reconstruction complète sert après une restauration de base ou un changement de modèle.</p>
-      <button className="btn ghost" onClick={reindex}>Reconstruire l'index</button>
+      <p className="muted small gap-below-md">Last indexing: {dateTimeFr(s.lastIndexedAt)}. The index updates itself at every save; the full rebuild is for after a database restore or a model change.</p>
+      <button className="btn ghost" onClick={reindex}>Rebuild the index</button>
       {msg && <p className="small gap-above-sm">{msg}</p>}
     </>
   )

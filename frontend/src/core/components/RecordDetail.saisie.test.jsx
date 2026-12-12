@@ -17,7 +17,7 @@ const config = {
   title: 'Incidents', basePath: '/incidents', linkType: 'incident',
   statuses: [{ value: 'New' }, { value: 'In progress' }],
   fields: [
-    { key: 'title', label: 'Titre', required: true },
+    { key: 'title', label: 'Title', required: true },
     { key: 'impact', label: 'Impact', type: 'select', options: ['Low', 'High'], required: true },
   ],
   api: {
@@ -37,15 +37,15 @@ const renderDetail = () => render(
     <Routes>
       <Route path="/incidents/:id" element={
         <RecordDetail config={config} urgent={(r, reload) => (
-          <div className="card"><p>Panne probable</p><button type="button" onClick={reload}>Rattacher</button></div>)} />} />
-      <Route path="/incidents" element={<p>Registre des incidents</p>} />
+          <div className="card"><p>Probable outage</p><button type="button" onClick={reload}>Rattacher</button></div>)} />} />
+      <Route path="/incidents" element={<p>Incident register</p>} />
     </Routes>
   </MemoryRouter>
 )
-const titre = () => screen.getByLabelText('Titre *')
+const titre = () => screen.getByLabelText('Title *')
 /** Ouvre le bloc des informations et y change le titre. */
 const saisir = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: 'Modifier : Informations' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit: Information' }))
   fireEvent.change(titre(), { target: { value: 'Messagerie indisponible' } })
 }
 
@@ -56,10 +56,10 @@ it('constat 39 : la saisie d’un bloc survit au rechargement de la fiche par un
   fireEvent.click(screen.getByRole('button', { name: 'Rattacher' }))
   await waitFor(() => expect(screen.getByLabelText('Impact *').value).toBe('High'))
   expect(titre().value).toBe('Messagerie indisponible')
-  expect(screen.getByText('Modifications non enregistrées.')).toBeTruthy()
+  expect(screen.getByText('Unsaved changes.')).toBeTruthy()
   // Enregistrer part de l'enregistrement rechargé : l'impact de l'encadré n'est pas écrasé.
   update.mockImplementation((id, dto) => Promise.resolve({ ...record, ...dto }))
-  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(update).toHaveBeenCalled())
   expect(update.mock.calls[0][1]).toMatchObject({ title: 'Messagerie indisponible', impact: 'High', status: 'New' })
 })
@@ -68,15 +68,15 @@ it('constat 39 : changer d’onglet ne perd pas la saisie du bloc', async () => 
   renderDetail()
   await saisir()
   fireEvent.click(screen.getByRole('tab', { name: 'Liens' }))
-  fireEvent.click(screen.getByRole('tab', { name: 'Informations' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'Information' }))
   expect(titre().value).toBe('Messagerie indisponible')
-  expect(screen.getByText('Modifications non enregistrées.')).toBeTruthy()
+  expect(screen.getByText('Unsaved changes.')).toBeTruthy()
 })
 
 it('constats 40, 49 : l’encadré urgent vient sous l’en-tête, avant les onglets et les informations', async () => {
   renderDetail()
-  const encadre = await screen.findByText('Panne probable')
-  const modifier = await screen.findByRole('button', { name: 'Modifier : Informations' })
+  const encadre = await screen.findByText('Probable outage')
+  const modifier = await screen.findByRole('button', { name: 'Edit: Information' })
   const onglets = screen.getByRole('tablist')
   expect(encadre.compareDocumentPosition(modifier) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(encadre.compareDocumentPosition(onglets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -91,10 +91,10 @@ it('constat 39 : quitter une fiche dont un bloc est modifié demande confirmatio
   expect(titre().value).toBe('Messagerie indisponible')   // on reste sur la fiche
 
   update.mockImplementation((id, dto) => { record = { ...record, ...dto }; return Promise.resolve({ ...record }) })
-  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
-  await waitFor(() => expect(screen.queryByText('Modifications non enregistrées.')).toBeNull())
-  expect(await screen.findByText('Modifications enregistrées.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(screen.queryByText('Unsaved changes.')).toBeNull())
+  expect(await screen.findByText('Changes saved.')).toBeTruthy()
   fireEvent.click(screen.getByRole('link', { name: '← Incidents' }))
   expect(confirm).toHaveBeenCalledTimes(1)
-  expect(await screen.findByText('Registre des incidents')).toBeTruthy()
+  expect(await screen.findByText('Incident register')).toBeTruthy()
 })

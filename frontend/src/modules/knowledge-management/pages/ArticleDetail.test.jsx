@@ -28,25 +28,25 @@ const draft = { id: 5, status: 'Draft', ownerId: null, ownerType: null }
 describe("Cycle de l'article", () => {
   it('KB-21 : un rédacteur soumet son brouillon ; KB-14 : utilisation affichée', async () => {
     render(<Lifecycle article={draft} onSaved={() => {}} />)
-    expect(await screen.findByText(/3 incident\(s\) et 1 demande\(s\)/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Soumettre à publication' }))
+    expect(await screen.findByText(/3 incident\(s\) and 1 request\(s\)/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Submit for publication' }))
     await waitFor(() => expect(submit).toHaveBeenCalledWith(5))
   })
 
   it("KB-21 : un gestionnaire publie directement, sans bouton de soumission", () => {
     role = 'Manager'
     render(<Lifecycle article={draft} onSaved={() => {}} />)
-    expect(screen.queryByRole('button', { name: 'Soumettre à publication' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Submit for publication' })).toBeNull()
   })
 
   it('KB-17 : seul le responsable (ou un gestionnaire) voit la revue', () => {
     const published = { id: 6, status: 'Published', reviewDate: '2020-01-01T00:00:00Z' }
     render(<Lifecycle article={{ ...published, ownerType: 'User', ownerId: 'autre.personne' }} onSaved={() => {}} />)
-    expect(screen.queryByRole('button', { name: "Confirmer l'article" })).toBeNull()
+    expect(screen.queryByRole('button', { name: "Confirm the article" })).toBeNull()
     cleanup()
     render(<Lifecycle article={{ ...published, ownerType: 'User', ownerId: 'Fara.Rasoa' }} onSaved={() => {}} />)
-    expect(screen.getByRole('button', { name: "Confirmer l'article" })).toBeTruthy()
-    expect(screen.getByText(/échue/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: "Confirm the article" })).toBeTruthy()
+    expect(screen.getByText(/overdue/)).toBeTruthy()
   })
 })
 
@@ -56,7 +56,7 @@ describe("Article d'erreur connue (PRB-30, KB-12)", () => {
 
   it("crée l'article depuis le problème et le relie", async () => {
     render(<MemoryRouter><KnownErrorArticle p={problem} /></MemoryRouter>)
-    fireEvent.click(await screen.findByRole('button', { name: "Créer l'article d'erreur connue" }))
+    fireEvent.click(await screen.findByRole('button', { name: "Create the known error article" }))
     await waitFor(() => expect(link).toHaveBeenCalledWith({ fromType: 'problem', fromId: 9, toReference: 'KB-2026-0042' }))
     const dto = create.mock.calls[0][0]
     expect(dto.articleType).toBe('Known error')

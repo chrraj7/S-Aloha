@@ -17,8 +17,8 @@ it('F15, constats 20 et 21 : chaque action mène à sa fiche, le retard est écr
   render(<MemoryRouter><Actions /></MemoryRouter>)
   const link = await screen.findByRole('link', { name: 'Remplacer le disque' })
   expect(link.getAttribute('href')).toBe('/problems/4#action-12')
-  expect(within(link.closest('tr')).getByText('en retard')).toBeTruthy()
+  expect(within(link.closest('tr')).getByText('late')).toBeTruthy()
   // Une action terminée n'est pas en retard, même échue.
-  expect(within(screen.getByRole('link', { name: 'Documenter' }).closest('tr')).queryByText('en retard')).toBeNull()
-  expect(screen.getByLabelText('Statut')).toBeTruthy()
+  expect(within(screen.getByRole('link', { name: 'Documenter' }).closest('tr')).queryByText('late')).toBeNull()
+  expect(screen.getByLabelText('Status')).toBeTruthy()
 })

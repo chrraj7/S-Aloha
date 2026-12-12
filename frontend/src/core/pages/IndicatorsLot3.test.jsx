@@ -15,8 +15,8 @@ const data = {
 
 it('PRB-33 à PRB-35 : cause racine, récurrences en alerte, problèmes aux incidents les plus nombreux', () => {
   render(<MemoryRouter><ProblemsTab data={data} /></MemoryRouter>)
-  expect(screen.getByText('Problèmes clos avec cause racine')).toBeTruthy()
-  expect(screen.getByText('À revoir : le correctif ne tient pas')).toBeTruthy()
+  expect(screen.getByText('Problems closed with a root cause')).toBeTruthy()
+  expect(screen.getByText('To review: the fix does not hold')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'PRB-2026-0004' }).getAttribute('href')).toBe('/problems/4')
-  expect(problemsCsv(data).map(s => s.title)).toContain('Problèmes aux incidents les plus nombreux')
+  expect(problemsCsv(data).map(s => s.title)).toContain('Problems with the most incidents')
 })

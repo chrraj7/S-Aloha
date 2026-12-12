@@ -42,7 +42,7 @@ vi.mock('../../../core/usePerimeters', () => ({ default: () => [] }))
 const agreement = {
   id: 4, perimeterId: 1, status: 'Active', reviewDate: '2027-10-14T00:00:00Z',
   reviews: [{ id: 1, reviewedAt: '2026-10-14T09:00:00Z', reviewedBy: 'Lova Rabe', nextReviewDate: '2027-10-14T00:00:00Z',
-    findings: 'Délais P3 tenus à 92 %', decisions: '' }]
+    findings: 'Schedules P3 tenus à 92 %', decisions: '' }]
 }
 
 afterEach(() => { cleanup(); review.mockClear(); state.role = 'Manager' })
@@ -51,9 +51,9 @@ describe('Revues du SLA (SLM-22)', () => {
   it('affiche l\'historique et enregistre une revue', async () => {
     const onSaved = vi.fn()
     render(<AgreementReviews agreement={agreement} onSaved={onSaved} />)
-    expect(screen.getByText(/Délais P3 tenus à 92 %/)).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Décisions'), { target: { value: 'Renforcer l\'astreinte' } })
-    fireEvent.click(screen.getByText('Enregistrer la revue'))
+    expect(screen.getByText(/Schedules P3 tenus à 92 %/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Decisions'), { target: { value: 'Renforcer l\'astreinte' } })
+    fireEvent.click(screen.getByText('Save the review'))
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
     expect(review).toHaveBeenCalledWith(4, { findings: '', decisions: 'Renforcer l\'astreinte', nextReviewDate: null })
   })
@@ -61,37 +61,37 @@ describe('Revues du SLA (SLM-22)', () => {
   it('un utilisateur voit les revues sans pouvoir en enregistrer', () => {
     state.role = 'User'
     render(<AgreementReviews agreement={agreement} onSaved={() => {}} />)
-    expect(screen.getByText(/Délais P3 tenus à 92 %/)).toBeTruthy()
-    expect(screen.queryByText('Enregistrer la revue')).toBeNull()
+    expect(screen.getByText(/Schedules P3 tenus à 92 %/)).toBeTruthy()
+    expect(screen.queryByText('Save the review')).toBeNull()
   })
 })
 
 describe('Respect du SLA (SLM-20, #501)', () => {
   it('écrit « sous la cible » pour le respect et la disponibilité manqués, sans ⚠', async () => {
     render(<AgreementCompliance agreement={agreement} />)
-    expect(await screen.findByText(/cible : 90 %/)).toBeTruthy()
+    expect(await screen.findByText(/target: 90 %/)).toBeTruthy()
 
-    const below = screen.getByText(/33,3 %/).closest('tr')
-    expect(within(below).getAllByText('sous la cible')).toHaveLength(2)
-    expect(within(below).getByText(/97,2 %/)).toBeTruthy()
+    const below = screen.getByText(/33.3 %/).closest('tr')
+    expect(within(below).getAllByText('below target')).toHaveLength(2)
+    expect(within(below).getByText(/97.2 %/)).toBeTruthy()
     expect(below.textContent).not.toContain('⚠')
-    expect(screen.getByText('P4 : 1/3')).toBeTruthy()
+    expect(screen.getByText('P4: 1/3')).toBeTruthy()
   })
 
   it('un mois tenu n\'affiche pas le badge d\'échec', async () => {
     render(<AgreementCompliance agreement={agreement} />)
     const ok = (await screen.findByText(/100 %/)).closest('tr')
-    expect(within(ok).queryByText('sous la cible')).toBeNull()
+    expect(within(ok).queryByText('below target')).toBeNull()
     expect(ok.textContent).not.toContain('⚠')
   })
 
   it('une valeur manquante reste un tiret, sans badge', async () => {
     render(<AgreementCompliance agreement={agreement} />)
-    await screen.findByText(/cible : 90 %/)
-    const unknown = screen.getByText('P4 : 1/3').closest('tbody')
+    await screen.findByText(/target: 90 %/)
+    const unknown = screen.getByText('P4: 1/3').closest('tbody')
       .querySelectorAll('tr')[0]
     // Le tableau est inversé : octobre (valeurs nulles) est en tête.
     expect(within(unknown).getAllByText('—').length).toBeGreaterThanOrEqual(2)
-    expect(within(unknown).queryByText('sous la cible')).toBeNull()
+    expect(within(unknown).queryByText('below target')).toBeNull()
   })
 })

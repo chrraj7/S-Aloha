@@ -15,38 +15,38 @@ import CopyButton from '../../../core/components/CopyButton'
 import DataTable from '../../../core/components/DataTable'
 import EmptyState from '../../../core/components/EmptyState'
 
-const SSH_HELP = 'Inventaire en lecture seule, sans sudo : système, constructeur, logiciels installés, services actifs, ports en écoute, connexions établies (flux proposés). '
-  + 'La clé d’hôte est retenue au premier contact ; si elle change, l’hôte est refusé jusqu’à acceptation par l’Admin.'
+const SSH_HELP = 'Read-only inventory, without sudo: operating system, vendor, installed software, active services, listening ports, established connections (proposed flows). '
+  + 'The host key is kept at the first contact; if it changes, the host is refused until the Admin accepts it.'
 /** Types de scan : cible attendue et types d'identifiant du coffre utilisables. */
 const SCAN_TYPES = {
-  IpSweep: { label: 'Balayage IP', target: 'Réseau CIDR (/24 au plus) ou adresse, ex. 192.168.1.0/24', credentials: [],
-    help: 'Ping et sondage TCP des ports témoins, nom par DNS inverse, bannières SSH et HTTP des ports ouverts. Sans identifiant.' },
-  Snmp: { label: 'SNMP v2c ou v3', target: 'Réseau CIDR (/24 au plus) ou adresse', credentials: ['SnmpV3', 'SnmpV2c'],
-    help: 'Lecture seule (sysDescr, sysName, sysLocation, n° de série, interfaces) avec une communauté v2c ou un utilisateur v3 du coffre.' },
-  ActiveDirectory: { label: 'Active Directory', target: 'BaseDN facultatif (sinon celle de l’annuaire configuré)', credentials: ['WindowsDomain'],
-    help: 'Comptes d’ordinateur actifs. Compte de domaine du coffre facultatif (sinon le compte de service de l’API).' },
-  Ssh: { label: 'Inventaire SSH (Linux, Unix)', target: 'Réseau CIDR (/24 au plus) ou adresse', credentials: ['Ssh'], help: SSH_HELP },
-  Proxmox: { label: 'Proxmox VE', target: 'Adresse de l’API, ex. https://pve.corp.local:8006', credentials: ['ProxmoxToken'],
-    help: 'Nœuds, machines virtuelles et conteneurs, avec un jeton d’API en lecture seule (rôle PVEAuditor). Relation « Héberge » proposée.' },
-  WinRm: { label: 'Inventaire WinRM (Windows)', target: 'Réseau CIDR (/24 au plus) ou adresse', credentials: ['WindowsDomain'],
-    help: 'WS-Management sur HTTPS (5986), compte de domaine ou local membre de « Remote Management Users » (NTLM) : système, '
-      + 'constructeur, logiciels, services actifs, ports en écoute, connexions (flux proposés). À valider sur un Windows réel.' },
-  VCenter: { label: 'VMware vCenter', target: 'Adresse de vCenter, ex. https://vcenter.corp.local', credentials: ['VCenter'],
-    help: 'Hôtes ESXi et machines virtuelles (vCenter 7 et suivants), avec un compte en lecture seule. Relation « Héberge » proposée.' },
+  IpSweep: { label: 'IP sweep', target: 'CIDR network (/24 at most) or address, e.g. 10.0.1.0/24', credentials: [],
+    help: 'Ping and TCP probe of witness ports, name by reverse DNS, SSH and HTTP banners of open ports. No credential.' },
+  Snmp: { label: 'SNMP v2c or v3', target: 'CIDR network (/24 at most) or address', credentials: ['SnmpV3', 'SnmpV2c'],
+    help: 'Read-only (sysDescr, sysName, sysLocation, serial no., interfaces) with a v2c community or a v3 user from the vault.' },
+  ActiveDirectory: { label: 'Active Directory', target: 'Optional BaseDN (otherwise that of the configured directory)', credentials: ['WindowsDomain'],
+    help: 'Active computer accounts. Domain account from the vault optional (otherwise the API service account).' },
+  Ssh: { label: 'SSH inventory (Linux, Unix)', target: 'CIDR network (/24 at most) or address', credentials: ['Ssh'], help: SSH_HELP },
+  Proxmox: { label: 'Proxmox VE', target: 'API address, e.g. https://pve.corp.local:8006', credentials: ['ProxmoxToken'],
+    help: 'Nodes, virtual machines and containers, with a read-only API token (PVEAuditor role). “Hosts” relationship proposed.' },
+  WinRm: { label: 'WinRM inventory (Windows)', target: 'CIDR network (/24 at most) or address', credentials: ['WindowsDomain'],
+    help: 'WS-Management over HTTPS (5986), domain or local account member of “Remote Management Users” (NTLM): operating system, '
+      + 'vendor, software, active services, listening ports, connections (proposed flows). To be validated on a real Windows.' },
+  VCenter: { label: 'VMware vCenter', target: 'vCenter address, e.g. https://vcenter.corp.local', credentials: ['VCenter'],
+    help: 'ESXi hosts and virtual machines (vCenter 7 and later), with a read-only account. “Hosts” relationship proposed.' },
 }
 const CREDENTIAL_TYPES = {
-  SnmpV3: { label: 'Utilisateur SNMP v3', secret: 'Phrase d’authentification' },
-  SnmpV2c: { label: 'Communauté SNMP v2c', secret: 'Communauté' },
-  WindowsDomain: { label: 'Compte de domaine Windows', secret: 'Mot de passe' },
-  Ssh: { label: 'Compte SSH', secret: 'Mot de passe' },
-  ProxmoxToken: { label: 'Jeton d’API Proxmox VE', secret: 'Secret du jeton' },
-  VCenter: { label: 'Compte vCenter', secret: 'Mot de passe' },
+  SnmpV3: { label: 'SNMP v3 user', secret: 'Authentication passphrase' },
+  SnmpV2c: { label: 'SNMP v2c community', secret: 'Community' },
+  WindowsDomain: { label: 'Windows domain account', secret: 'Password' },
+  Ssh: { label: 'SSH account', secret: 'Password' },
+  ProxmoxToken: { label: 'Proxmox VE API token', secret: 'Token secret' },
+  VCenter: { label: 'vCenter account', secret: 'Password' },
 }
 // SNMP v3 (CFG-51) : MD5 et DES, cassés, ne sont pas proposés.
-const V3_AUTH = [{ value: 'SHA256', label: 'SHA-256 (recommandé)' }, { value: 'SHA384', label: 'SHA-384' },
-  { value: 'SHA512', label: 'SHA-512' }, { value: 'SHA1', label: 'SHA-1 (équipements anciens)' }]
-const V3_PRIV = [{ value: 'AES', label: 'AES-128 (recommandé)' }, { value: 'AES192', label: 'AES-192' },
-  { value: 'AES256', label: 'AES-256' }, { value: 'None', label: 'Aucun (authentification seule)' }]
+const V3_AUTH = [{ value: 'SHA256', label: 'SHA-256 (recommended)' }, { value: 'SHA384', label: 'SHA-384' },
+  { value: 'SHA512', label: 'SHA-512' }, { value: 'SHA1', label: 'SHA-1 (older devices)' }]
+const V3_PRIV = [{ value: 'AES', label: 'AES-128 (recommended)' }, { value: 'AES192', label: 'AES-192' },
+  { value: 'AES256', label: 'AES-256' }, { value: 'None', label: 'None (authentication only)' }]
 const BUSY = ['Queued', 'In progress']
 const blankJob = { name: '', scanType: 'IpSweep', targetRange: '', portList: '', credentialId: '', frequencyHours: 24,
   windowStart: '20:00', windowEnd: '06:00', isActive: true, assistedCmdb: false }
@@ -85,57 +85,55 @@ function JobForm({ job, credentials, isAdmin, onSaved, onCancel }) {
   }
   return (
     <div className="card gap-below">
-      <h3 className="card-title">{job ? `Modifier « ${job.name} »` : 'Nouvelle tâche de scan'}</h3>
+      <h3 className="card-title">{job ? `Edit “${job.name}”` : 'New scan job'}</h3>
       {error && <div className="error" role="alert">{error}</div>}
       {!job && <PerimeterSelect perimeters={perimeters} value={perimeterId} onChange={setPerimeterId} required />}
       <div className="form-grid">
-        <div className="field"><label htmlFor={fid + '-1'}>Nom *</label>
-          <input id={fid + '-1'} value={f.name} onChange={e => set({ name: e.target.value })} placeholder="Ex. : Réseau du siège" /></div>
-        <div className="field"><label htmlFor={fid + '-2'}>Type de scan *</label>
+        <div className="field"><label htmlFor={fid + '-1'}>Name *</label>
+          <input id={fid + '-1'} value={f.name} onChange={e => set({ name: e.target.value })} placeholder="E.g.: Head office network" /></div>
+        <div className="field"><label htmlFor={fid + '-2'}>Scan type *</label>
           <select id={fid + '-2'} value={f.scanType} onChange={e => set({ scanType: e.target.value, credentialId: '' })} disabled={locked}>
             {scanTypes.map(([k, t]) => <option key={k} value={k}>{t.label}</option>)}
           </select>
           <small className="field-hint">{type.help}</small></div>
-        {locked && <p className="field full field-hint" id={fid + '-fixe'}>Ce scan utilise un identifiant du coffre : son type, sa cible, son port
-          et son identifiant sont fixés par l’Admin. Vous le renommez, le planifiez, l’activez ou le lancez.</p>}
-        {!isAdmin && !locked && <p className="field full field-hint">Les scans qui utilisent un identifiant du coffre (SNMP, SSH, WinRM,
-          Proxmox VE, vCenter) sont créés par l’Admin ; vous les lancez et les planifiez ensuite.</p>}
-        <div className="field full"><label htmlFor={fid + '-3'}>Cible{f.scanType !== 'ActiveDirectory' && ' *'}</label>
+        {locked && <p className="field full field-hint" id={fid + '-fixe'}>This scan uses a credential from the vault: its type, target, port and credential are set by the Admin. You rename it, schedule it, switch it on or start it.</p>}
+        {!isAdmin && !locked && <p className="field full field-hint">Scans that use a credential from the vault (SNMP, SSH, WinRM, Proxmox VE, vCenter) are created by the Admin; you then start and schedule them.</p>}
+        <div className="field full"><label htmlFor={fid + '-3'}>Target{f.scanType !== 'ActiveDirectory' && ' *'}</label>
           <input id={fid + '-3'} value={f.targetRange} onChange={e => set({ targetRange: e.target.value })} placeholder={type.target}
             disabled={locked} aria-describedby={locked ? fid + '-fixe' : undefined} /></div>
-        {f.scanType === 'IpSweep' && <div className="field full"><label htmlFor={fid + '-4'}>Ports TCP sondés</label>
-          <input id={fid + '-4'} value={f.portList} onChange={e => set({ portList: e.target.value })} placeholder="Par défaut : 22,80,443,135,445,3389,5985,9100" />
-          <small className="field-hint">Séparés par des virgules, 50 au plus.</small></div>}
+        {f.scanType === 'IpSweep' && <div className="field full"><label htmlFor={fid + '-4'}>TCP ports probed</label>
+          <input id={fid + '-4'} value={f.portList} onChange={e => set({ portList: e.target.value })} placeholder="Default: 22,80,443,135,445,3389,5985,9100" />
+          <small className="field-hint">Separated by commas, 50 at most.</small></div>}
         {['Ssh', 'WinRm'].includes(f.scanType) && <div className="field"><label htmlFor={fid + '-5'}>{f.scanType === 'Ssh' ? 'Port SSH' : 'Port WinRM (HTTPS)'}</label>
           <input id={fid + '-5'} value={f.portList} onChange={e => set({ portList: e.target.value })} placeholder={f.scanType === 'Ssh' ? '22' : '5986'} inputMode="numeric"
             disabled={locked} aria-describedby={locked ? fid + '-fixe' : undefined} /></div>}
-        {type.credentials.length > 0 && (isAdmin || locked) && <div className="field"><label htmlFor={fid + '-6'}>Identifiant du coffre{f.scanType !== 'ActiveDirectory' && ' *'}</label>
+        {type.credentials.length > 0 && (isAdmin || locked) && <div className="field"><label htmlFor={fid + '-6'}>Vault credential{f.scanType !== 'ActiveDirectory' && ' *'}</label>
           <select id={fid + '-6'} value={f.credentialId} onChange={e => set({ credentialId: e.target.value })} disabled={locked}
             aria-describedby={locked ? fid + '-fixe' : undefined}>
-            <option value="">{f.scanType === 'ActiveDirectory' ? 'Compte de service de l’API' : '— Choisir —'}</option>
+            <option value="">{f.scanType === 'ActiveDirectory' ? 'API service account' : '— Choose —'}</option>
             {usable.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          {usable.length === 0 && <small className="field-hint">Aucun identifiant « {type.credentials.map(t => CREDENTIAL_TYPES[t].label).join(' » ou « ')} » : l’Admin l’ajoute dans l’onglet Identifiants.</small>}
+          {usable.length === 0 && <small className="field-hint">No credential “{type.credentials.map(t => CREDENTIAL_TYPES[t].label).join('” or “')}”: the Admin adds it in the Credentials tab.</small>}
         </div>}
-        <div className="field"><label htmlFor={fid + '-7'}>Fréquence (heures)</label>
+        <div className="field"><label htmlFor={fid + '-7'}>Frequency (hours)</label>
           <input id={fid + '-7'} type="number" min="0" value={f.frequencyHours} onChange={e => set({ frequencyHours: e.target.value })} />
-          <small className="field-hint">0 : lancement manuel seulement.</small></div>
-        <div className="field"><span className="field-label">Fenêtre de scan</span>
+          <small className="field-hint">0: manual start only.</small></div>
+        <div className="field"><span className="field-label">Scan window</span>
           <span className="time-range">
-            <input type="time" value={f.windowStart} onChange={e => set({ windowStart: e.target.value })} aria-label="Début de la fenêtre" />
-            à <input type="time" value={f.windowEnd} onChange={e => set({ windowEnd: e.target.value })} aria-label="Fin de la fenêtre" />
+            <input type="time" value={f.windowStart} onChange={e => set({ windowStart: e.target.value })} aria-label="Start of the window" />
+            to <input type="time" value={f.windowEnd} onChange={e => set({ windowEnd: e.target.value })} aria-label="End of the window" />
           </span>
-          <small className="field-hint">Heure locale ; hors heures ouvrées de préférence. Vide : à toute heure.</small></div>
-        <div className="field"><span className="field-label">État</span>
-          <label className="check"><input type="checkbox" checked={f.isActive} onChange={e => set({ isActive: e.target.checked })} /> Active (lancements planifiés)</label></div>
+          <small className="field-hint">Local time; preferably outside working hours. Empty: at any time.</small></div>
+        <div className="field"><span className="field-label">State</span>
+          <label className="check"><input type="checkbox" checked={f.isActive} onChange={e => set({ isActive: e.target.checked })} /> Active (scheduled runs)</label></div>
         {/* CMA-08 : à la fin de la tâche, la Assisted CMDB propose un CI candidat ou un type pour les actifs laissés au sas. */}
         {assisted && <div className="field"><span className="field-label">Assisted CMDB</span>
-          <label className="check"><input type="checkbox" checked={!!f.assistedCmdb} onChange={e => set({ assistedCmdb: e.target.checked })} /> Analyser avec la Assisted CMDB</label>
-          <small className="field-hint">Pour les actifs laissés au sas : un CI candidat ou un type, à décider sur la fiche de l’actif.</small></div>}
+          <label className="check"><input type="checkbox" checked={!!f.assistedCmdb} onChange={e => set({ assistedCmdb: e.target.checked })} /> Analyse with the Assisted CMDB</label>
+          <small className="field-hint">For assets left in the staging area: a candidate CI or a type, to decide on the asset's record.</small></div>}
       </div>
       <div className="actions">
-        <button className="btn" onClick={save} disabled={!f.name.trim()}>Enregistrer</button>
-        <button className="btn ghost" onClick={onCancel}>Annuler</button>
+        <button className="btn" onClick={save} disabled={!f.name.trim()}>Save</button>
+        <button className="btn ghost" onClick={onCancel}>Cancel</button>
       </div>
     </div>
   )
@@ -162,7 +160,7 @@ function Jobs({ isAdmin }) {
   }, [jobs])
 
   const run = j => api.discovery.jobs.run(j.id).then(load).catch(e => setError(e.message))
-  const remove = j => confirmAction({ title: `Supprimer la tâche « ${j.name} » ?`, body: 'Les actifs déjà découverts restent dans le sas.', confirmLabel: 'Supprimer', danger: true })
+  const remove = j => confirmAction({ title: `Delete the job “${j.name}”?`, body: 'Assets already discovered stay in the staging area.', confirmLabel: 'Delete', danger: true })
     .then(ok => ok && api.discovery.jobs.remove(j.id).then(load).catch(e => setError(e.message)))
   const saved = () => { setEditing(null); load() }
 
@@ -172,27 +170,27 @@ function Jobs({ isAdmin }) {
       {editing ? <JobForm job={editing === 'new' ? null : editing} credentials={credentials} isAdmin={isAdmin} onSaved={saved} onCancel={() => setEditing(null)} />
         : <div className="toolbar">
             {/* Liste vide : l'état vide, dessous, porte déjà le bouton de création — un seul bouton plein pour une action. */}
-            {jobs?.length !== 0 && <button className="btn" onClick={() => setEditing('new')}>+ Nouvelle tâche de scan</button>}
-            <Link className="btn ghost push-right" to="/configuration/staging">Ouvrir le sas de staging</Link></div>}
+            {jobs?.length !== 0 && <button className="btn" onClick={() => setEditing('new')}>+ New scan job</button>}
+            <Link className="btn ghost push-right" to="/configuration/staging">Open the staging area</Link></div>}
       {jobs?.length === 0 && !editing && (
-        <EmptyState title="Aucune tâche de scan" action={<button className="btn" onClick={() => setEditing('new')}>Créer une première tâche</button>}>
-          Commencez par un balayage IP d’un réseau de /24 : les équipements trouvés arrivent dans le sas de staging, sans rien modifier dans la CMDB.</EmptyState>
+        <EmptyState title="No scan job" action={<button className="btn" onClick={() => setEditing('new')}>Create a first job</button>}>
+          Start with an IP sweep of a /24 network: the devices found arrive in the staging area, without changing anything in the CMDB.</EmptyState>
       )}
       {jobs?.length > 0 && (
         <DataTable rows={jobs} columns={[
           { h: 'Task', v: j => <><b>{j.name}</b><div className="muted small">{SCAN_TYPES[j.scanType]?.label ?? j.scanType}
             {j.credential && ` · ${j.credential.name}`}{perimeters.length > 1 && ` · ${perimeterName(perimeters, j.perimeterId)}`}</div></> },
-          { h: 'Cible', className: 'mono small', v: j => j.targetRange || 'Annuaire configuré' },
-          { h: 'Planification', className: 'small', v: j => <>{!j.isActive ? 'Désactivée' : j.frequencyHours === 0 ? 'Manuelle' : `Toutes les ${j.frequencyHours} h`}
-            {j.isActive && j.frequencyHours > 0 && j.windowStart && <div className="muted">entre {j.windowStart} et {j.windowEnd}</div>}</> },
-          { h: 'Dernier passage', cell: 'wide', v: j => <><span className={'badge ' + (JOB_TONES[j.lastStatus] ?? 't-closed')}>{j.lastStatus}</span>
-            {j.lastRunAt && <div className="muted small">{dateTimeFr(j.lastRunAt)}{j.lastFoundCount != null && ` · ${j.lastFoundCount} équipement(s)`}</div>}
+          { h: 'Target', className: 'mono small', v: j => j.targetRange || 'Configured directory' },
+          { h: 'Scheduling', className: 'small', v: j => <>{!j.isActive ? 'Switched off' : j.frequencyHours === 0 ? 'Manual' : `Every ${j.frequencyHours} h`}
+            {j.isActive && j.frequencyHours > 0 && j.windowStart && <div className="muted">between {j.windowStart} and {j.windowEnd}</div>}</> },
+          { h: 'Last run', cell: 'wide', v: j => <><span className={'badge ' + (JOB_TONES[j.lastStatus] ?? 't-closed')}>{j.lastStatus}</span>
+            {j.lastRunAt && <div className="muted small">{dateTimeFr(j.lastRunAt)}{j.lastFoundCount != null && ` · ${j.lastFoundCount} device(s)`}</div>}
             {j.lastError && <div className="small text-danger">{j.lastError}</div>}</> },
           { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: j => <>
             <button className="btn small" onClick={() => run(j)} disabled={BUSY.includes(j.lastStatus)}>
               {BUSY.includes(j.lastStatus) ? j.lastStatus + '…' : 'Lancer'}</button>
-            <button className="btn ghost small" onClick={() => setEditing(j)}>Modifier</button>
-            {isAdmin && <button className="btn ghost small" onClick={() => remove(j)} aria-label={`Supprimer ${j.name}`}>Supprimer</button>}</> },
+            <button className="btn ghost small" onClick={() => setEditing(j)}>Edit</button>
+            {isAdmin && <button className="btn ghost small" onClick={() => remove(j)} aria-label={`Delete ${j.name}`}>Delete</button>}</> },
         ]} />
       )}
     </>
@@ -221,73 +219,73 @@ function CredentialForm({ credential, onSaved, onCancel }) {
   const sshKey = f.credentialType === 'Ssh' && f.sshMethod === 'key'
   return (
     <div className="card gap-below">
-      <h3 className="card-title">{credential ? `Modifier « ${credential.name} »` : 'Nouvel identifiant'}</h3>
+      <h3 className="card-title">{credential ? `Edit “${credential.name}”` : 'New credential'}</h3>
       {error && <div className="error" role="alert">{error}</div>}
       {!credential && <PerimeterSelect perimeters={perimeters} value={perimeterId} onChange={setPerimeterId} required />}
       <div className="form-grid">
-        <div className="field"><label htmlFor={fid + '-8'}>Nom *</label>
-          <input id={fid + '-8'} value={f.name} onChange={e => set({ name: e.target.value })} placeholder="Ex. : Communauté SNMP du siège" /></div>
+        <div className="field"><label htmlFor={fid + '-8'}>Name *</label>
+          <input id={fid + '-8'} value={f.name} onChange={e => set({ name: e.target.value })} placeholder="E.g.: Head office SNMP community" /></div>
         <div className="field"><label htmlFor={fid + '-9'}>Type *</label>
           <select id={fid + '-9'} value={f.credentialType} onChange={e => set({ credentialType: e.target.value })} disabled={credential?.usedBy > 0}>
             {Object.entries(CREDENTIAL_TYPES).map(([k, t]) => <option key={k} value={k}>{t.label}</option>)}
           </select></div>
         {f.credentialType === 'WindowsDomain' && <>
-          <div className="field"><label htmlFor={fid + '-10'}>Compte *</label>
+          <div className="field"><label htmlFor={fid + '-10'}>Account *</label>
             <input id={fid + '-10'} value={f.username} onChange={e => set({ username: e.target.value })} placeholder="svc-decouverte" autoComplete="off" /></div>
-          <div className="field"><label htmlFor={fid + '-11'}>Domaine</label>
+          <div className="field"><label htmlFor={fid + '-11'}>Domain</label>
             <input id={fid + '-11'} value={f.domain} onChange={e => set({ domain: e.target.value })} placeholder="MONDOMAINE" autoComplete="off" /></div>
         </>}
-        {f.credentialType === 'ProxmoxToken' && <div className="field"><label htmlFor={fid + '-12'}>Identifiant du jeton *</label>
-          <input id={fid + '-12'} value={f.username} onChange={e => set({ username: e.target.value })} placeholder="inventaire@pve!saloha" autoComplete="off" />
-          <small className="field-hint">utilisateur@royaume!nom du jeton ; rôle PVEAuditor suffisant.</small></div>}
-        {f.credentialType === 'VCenter' && <div className="field"><label htmlFor={fid + '-13'}>Compte *</label>
-          <input id={fid + '-13'} value={f.username} onChange={e => set({ username: e.target.value })} placeholder="inventaire@vsphere.local" autoComplete="off" />
-          <small className="field-hint">Rôle Lecture seule suffisant.</small></div>}
+        {f.credentialType === 'ProxmoxToken' && <div className="field"><label htmlFor={fid + '-12'}>Token identifier *</label>
+          <input id={fid + '-12'} value={f.username} onChange={e => set({ username: e.target.value })} placeholder="inventory@pve!saloha" autoComplete="off" />
+          <small className="field-hint">user@realm!token name; PVEAuditor role is enough.</small></div>}
+        {f.credentialType === 'VCenter' && <div className="field"><label htmlFor={fid + '-13'}>Account *</label>
+          <input id={fid + '-13'} value={f.username} onChange={e => set({ username: e.target.value })} placeholder="inventory@vsphere.local" autoComplete="off" />
+          <small className="field-hint">Read-only role is enough.</small></div>}
         {f.credentialType === 'Ssh' && <>
-          <div className="field"><label htmlFor={fid + '-14'}>Compte *</label>
-            <input id={fid + '-14'} value={f.username} onChange={e => set({ username: e.target.value })} placeholder="svc-inventaire" autoComplete="off" />
-            <small className="field-hint">Compte sans droits d’administration : l’inventaire n’utilise pas sudo.</small></div>
-          <div className="field"><label htmlFor={fid + '-15'}>Authentification</label>
-            <select id={fid + '-15'} value={f.sshMethod} onChange={e => set({ sshMethod: e.target.value })} aria-label="Authentification SSH">
-              <option value="password">Mot de passe</option>
-              <option value="key">Clé privée</option>
+          <div className="field"><label htmlFor={fid + '-14'}>Account *</label>
+            <input id={fid + '-14'} value={f.username} onChange={e => set({ username: e.target.value })} placeholder="svc-inventory" autoComplete="off" />
+            <small className="field-hint">Account without administration rights: the inventory does not use sudo.</small></div>
+          <div className="field"><label htmlFor={fid + '-15'}>Authentication</label>
+            <select id={fid + '-15'} value={f.sshMethod} onChange={e => set({ sshMethod: e.target.value })} aria-label="SSH authentication">
+              <option value="password">Password</option>
+              <option value="key">Private key</option>
             </select></div>
         </>}
         {sshKey && <>
-          <div className="field full"><label htmlFor={fid + '-16'}>Clé privée{!credential && ' *'}</label>
+          <div className="field full"><label htmlFor={fid + '-16'}>Private key{!credential && ' *'}</label>
             <textarea id={fid + '-16'} rows={5} value={f.privateKey} onChange={e => set({ privateKey: e.target.value })} spellCheck={false}
-              placeholder={credential ? 'Laisser vide pour conserver la clé actuelle' : '-----BEGIN OPENSSH PRIVATE KEY-----'} aria-label="Clé privée" />
-            <small className="field-hint">OpenSSH ou PEM ; chiffrée dès l’enregistrement, jamais réaffichée.</small></div>
-          <div className="field"><label htmlFor={fid + '-17'}>Phrase de la clé</label>
+              placeholder={credential ? 'Leave empty to keep the current key' : '-----BEGIN OPENSSH PRIVATE KEY-----'} aria-label="Private key" />
+            <small className="field-hint">OpenSSH or PEM; encrypted as soon as it is saved, never shown again.</small></div>
+          <div className="field"><label htmlFor={fid + '-17'}>Key passphrase</label>
             <input id={fid + '-17'} type="password" value={f.keyPassphrase} onChange={e => set({ keyPassphrase: e.target.value })} autoComplete="new-password"
-              placeholder="Si la clé est protégée" aria-label="Phrase de la clé" /></div>
+              placeholder="If the key is protected" aria-label="Key passphrase" /></div>
         </>}
         {f.credentialType === 'SnmpV3' && <>
-          <div className="field"><label htmlFor={fid + '-18'}>Utilisateur (securityName) *</label>
+          <div className="field"><label htmlFor={fid + '-18'}>User (securityName) *</label>
             <input id={fid + '-18'} value={f.username} onChange={e => set({ username: e.target.value })} placeholder="svc-snmp" autoComplete="off" /></div>
-          <div className="field"><label htmlFor={fid + '-19'}>Authentification</label>
+          <div className="field"><label htmlFor={fid + '-19'}>Authentication</label>
             <select id={fid + '-19'} value={f.authProtocol} onChange={e => set({ authProtocol: e.target.value })}>
               {V3_AUTH.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
             </select></div>
-          <div className="field"><label htmlFor={fid + '-20'}>Chiffrement</label>
+          <div className="field"><label htmlFor={fid + '-20'}>Privacy</label>
             <select id={fid + '-20'} value={f.privProtocol} onChange={e => set({ privProtocol: e.target.value })}>
               {V3_PRIV.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
             </select></div>
         </>}
         {!sshKey && <div className="field"><label htmlFor={fid + '-21'}>{kind.secret}{!credential && ' *'}</label>
           <input id={fid + '-21'} type="password" value={f.secret} onChange={e => set({ secret: e.target.value })} autoComplete="new-password"
-            placeholder={credential ? 'Laisser vide pour conserver l’actuel' : ''} />
-          <small className="field-hint">Chiffré dès l’enregistrement ; jamais réaffiché.{f.credentialType === 'SnmpV3' && ' 8 caractères au moins.'}</small></div>}
+            placeholder={credential ? 'Leave empty to keep the current one' : ''} />
+          <small className="field-hint">Encrypted as soon as it is saved; never shown again.{f.credentialType === 'SnmpV3' && ' 8 characters at least.'}</small></div>}
         {f.credentialType === 'SnmpV3' && f.privProtocol !== 'None' && (
-          <div className="field"><label htmlFor={fid + '-22'}>Phrase de chiffrement{!credential && ' *'}</label>
+          <div className="field"><label htmlFor={fid + '-22'}>Privacy passphrase{!credential && ' *'}</label>
             <input id={fid + '-22'} type="password" value={f.privacySecret} onChange={e => set({ privacySecret: e.target.value })} autoComplete="new-password"
-              placeholder={credential ? 'Laisser vide pour conserver l’actuelle' : ''} />
-            <small className="field-hint">8 caractères au moins.</small></div>
+              placeholder={credential ? 'Leave empty to keep the current one' : ''} />
+            <small className="field-hint">8 characters at least.</small></div>
         )}
       </div>
       <div className="actions">
-        <button className="btn" onClick={save} disabled={!f.name.trim() || (!credential && !(sshKey ? f.privateKey.trim() : f.secret))}>Enregistrer</button>
-        <button className="btn ghost" onClick={onCancel}>Annuler</button>
+        <button className="btn" onClick={save} disabled={!f.name.trim() || (!credential && !(sshKey ? f.privateKey.trim() : f.secret))}>Save</button>
+        <button className="btn ghost" onClick={onCancel}>Cancel</button>
       </div>
     </div>
   )
@@ -300,29 +298,28 @@ function Credentials() {
   const [error, setError] = useState('')
   const load = () => api.discovery.credentials.list().then(setData).catch(e => setError(e.message))
   useEffect(() => { load() }, [])
-  const remove = c => confirmAction({ title: `Supprimer « ${c.name} » du coffre ?`, confirmLabel: 'Supprimer', danger: true })
+  const remove = c => confirmAction({ title: `Delete “${c.name}” from the vault?`, confirmLabel: 'Delete', danger: true })
     .then(ok => ok && api.discovery.credentials.remove(c.id).then(load).catch(e => setError(e.message)))
   if (!data) return error ? <Notice tone="error">{error}</Notice> : <Loading />
   return (
     <>
       {error && <div className="error" role="alert">{error}</div>}
       {!data.vaultConfigured && <div className="notice warn">
-        Le coffre n’est pas configuré : définir <code>Discovery:VaultKey</code> (32 caractères au moins) dans la configuration de l’API
-        avant d’enregistrer un identifiant. Ne plus la changer ensuite : les secrets déjà chiffrés deviendraient illisibles.
+        The vault is not configured: set <code>Discovery:VaultKey</code> (32 characters at least) in the API configuration before saving a credential. Do not change it afterwards: secrets already encrypted would become unreadable.
       </div>}
       {editing ? <CredentialForm credential={editing === 'new' ? null : editing} onSaved={() => { setEditing(null); load() }} onCancel={() => setEditing(null)} />
-        : <div className="toolbar"><button className="btn" onClick={() => setEditing('new')} disabled={!data.vaultConfigured}>+ Nouvel identifiant</button></div>}
+        : <div className="toolbar"><button className="btn" onClick={() => setEditing('new')} disabled={!data.vaultConfigured}>+ New credential</button></div>}
       <DataTable rows={data.items} columns={[
-        { h: 'Identifiant', v: c => <b>{c.name}</b> },
-        { h: 'Type', v: c => <>{CREDENTIAL_TYPES[c.credentialType]?.label ?? c.credentialType}{c.credentialType === 'SnmpV3' && <div className="muted small">{c.authProtocol} · {c.privProtocol === 'None' ? 'sans chiffrement' : c.privProtocol}</div>}</> },
-        { h: 'Compte', v: c => c.username ? `${c.domain ? c.domain + '\\' : ''}${c.username}` : null },
-        { h: 'Secret', className: 'small', v: c => c.hasSecret ? <>Enregistré, chiffré{c.secretChangedAt && <div className="muted">changé le {dateFr(c.secretChangedAt)}</div>}</> : 'Absent' },
-        { h: 'Utilisé par', v: c => c.usedBy ? `${c.usedBy} tâche(s)` : null },
+        { h: 'Credential', v: c => <b>{c.name}</b> },
+        { h: 'Type', v: c => <>{CREDENTIAL_TYPES[c.credentialType]?.label ?? c.credentialType}{c.credentialType === 'SnmpV3' && <div className="muted small">{c.authProtocol} · {c.privProtocol === 'None' ? 'without encryption' : c.privProtocol}</div>}</> },
+        { h: 'Account', v: c => c.username ? `${c.domain ? c.domain + '\\' : ''}${c.username}` : null },
+        { h: 'Secret', className: 'small', v: c => c.hasSecret ? <>Saved, encrypted{c.secretChangedAt && <div className="muted">changed on {dateFr(c.secretChangedAt)}</div>}</> : 'Absent' },
+        { h: 'Used by', v: c => c.usedBy ? `${c.usedBy} job(s)` : null },
         { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: c => <>
-          <button className="btn ghost small" onClick={() => setEditing(c)}>Modifier ou remplacer le secret</button>
+          <button className="btn ghost small" onClick={() => setEditing(c)}>Change or replace the secret</button>
           <button className="btn ghost small" onClick={() => remove(c)} disabled={c.usedBy > 0}
-            title={c.usedBy > 0 ? 'Utilisé par des tâches de scan' : undefined}>Supprimer</button></> },
-      ]} empty="Aucun identifiant. Un scan SNMP exige une communauté v2c ou un utilisateur v3 ; un scan de l’annuaire peut utiliser un compte de domaine dédié." />
+            title={c.usedBy > 0 ? 'Used by scan jobs' : undefined}>Delete</button></> },
+      ]} empty="No credential. An SNMP scan requires a v2c community or a v3 user; a directory scan can use a dedicated domain account." />
     </>
   )
 }
@@ -336,30 +333,29 @@ function EndOfLife({ canEdit }) {
   useEffect(() => { load() }, [])
   const add = () => api.discovery.endOfLife.create({ ...f, endOfSupport: f.endOfSupport || null })
     .then(() => { setF({ product: '', endOfSupport: '', notes: '' }); setError(''); load() }).catch(e => setError(e.message))
-  const remove = r => confirmAction({ title: `Retirer la fin de support de « ${r.product} » ?`, confirmLabel: 'Retirer' })
+  const remove = r => confirmAction({ title: `Remove the end of support of “${r.product}”?`, confirmLabel: 'Remove' })
     .then(ok => ok && api.discovery.endOfLife.remove(r.id).then(load).catch(e => setError(e.message)))
   const today = todayIso()   // ORG-12 : le jour de l'organisation
   return (
     <>
       <p className="muted small tab-intro">
-        Un CI dont le système, le constructeur ou le modèle contient le produit est en fin de support à cette date ; il apparaît
-        dans l’inventaire et le tableau de bord (obsolescence, NIS 2). Nommer le produit comme il figure dans le système des CI.
+        A CI whose operating system, vendor or model contains the product is at end of support on this date; it appears in the inventory and the dashboard (obsolescence, NIS 2). Name the product as it appears in the CIs' operating system.
       </p>
       {error && <div className="error" role="alert">{error}</div>}
       {canEdit && (
         <div className="toolbar">
-          <input className="eol-product" placeholder="Produit, ex. Windows Server 2012" value={f.product}
-            onChange={e => setF({ ...f, product: e.target.value })} aria-label="Produit" />
-          <input type="date" className="eol-date" value={f.endOfSupport} onChange={e => setF({ ...f, endOfSupport: e.target.value })} aria-label="Fin de support" />
-          <input className="eol-note" placeholder="Note (facultatif)" value={f.notes} onChange={e => setF({ ...f, notes: e.target.value })} aria-label="Note" />
-          <button className="btn" onClick={add} disabled={!f.product.trim() || !f.endOfSupport}>Ajouter</button>
+          <input className="eol-product" placeholder="Product, e.g. Windows Server 2012" value={f.product}
+            onChange={e => setF({ ...f, product: e.target.value })} aria-label="Product" />
+          <input type="date" className="eol-date" value={f.endOfSupport} onChange={e => setF({ ...f, endOfSupport: e.target.value })} aria-label="End of support" />
+          <input className="eol-note" placeholder="Note (optional)" value={f.notes} onChange={e => setF({ ...f, notes: e.target.value })} aria-label="Note" />
+          <button className="btn" onClick={add} disabled={!f.product.trim() || !f.endOfSupport}>Add</button>
         </div>
       )}
-      <DataTable compact rows={rules ?? []} empty={rules ? 'Aucune fin de support enregistrée.' : undefined} columns={[
-        { h: 'Produit', v: r => <b>{r.product}</b> },
-        { h: 'Fin de support', v: r => <>{calendarFr(r.endOfSupport)} {r.endOfSupport.slice(0, 10) < today && <span className="badge t-bad">Dépassée</span>}</> },
+      <DataTable compact rows={rules ?? []} empty={rules ? 'No end of support recorded.' : undefined} columns={[
+        { h: 'Product', v: r => <b>{r.product}</b> },
+        { h: 'End of support', v: r => <>{calendarFr(r.endOfSupport)} {r.endOfSupport.slice(0, 10) < today && <span className="badge t-bad">Passed</span>}</> },
         { h: 'Note', className: 'small', cell: 'wide', v: r => r.notes },
-        canEdit && { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: r => <button className="btn ghost small" onClick={() => remove(r)}>Retirer</button> },
+        canEdit && { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: r => <button className="btn ghost small" onClick={() => remove(r)}>Remove</button> },
       ]} />
     </>
   )
@@ -375,30 +371,28 @@ function SshHostKeys({ isAdmin }) {
   const load = () => api.discovery.sshHostKeys.list().then(setKeys).catch(e => setError(e.message))
   useEffect(() => { load() }, [])
   const accept = k => confirmAction(k.protocol === 'tls'
-    ? { title: `Accepter le nouveau certificat de ${k.host} ?`, body: 'Vérifiez d’abord son empreinte SHA-256 sur l’hyperviseur.', confirmLabel: 'Accept' }
-    : { title: `Accepter la nouvelle clé de ${k.host} ?`, body: 'Vérifiez d’abord son empreinte sur le serveur (ssh-keygen -lf).', confirmLabel: 'Accept' })
+    ? { title: `Accept the new certificate of ${k.host} ?`, body: 'First check its SHA-256 fingerprint on the hypervisor.', confirmLabel: 'Accept' }
+    : { title: `Accept the new key of ${k.host} ?`, body: 'First check its fingerprint on the server (ssh-keygen -lf).', confirmLabel: 'Accept' })
     .then(ok => ok && api.discovery.sshHostKeys.accept(k.id).then(load).catch(e => setError(e.message)))
-  const forget = k => confirmAction({ title: `Oublier ${k.host} ?`, body: 'Sa prochaine clé sera retenue sans contrôle.', confirmLabel: 'Oublier', danger: true })
+  const forget = k => confirmAction({ title: `Forget ${k.host} ?`, body: 'Its next key will be kept without checking.', confirmLabel: 'Forget', danger: true })
     .then(ok => ok && api.discovery.sshHostKeys.forget(k.id).then(load).catch(e => setError(e.message)))
   return (
     <>
       <p className="muted small tab-intro">
-        La clé de chaque serveur SSH, et le certificat d’un hyperviseur que l’autorité de certification ne garantit pas (autosigné), sont
-        retenus au premier contact. S’ils changent (réinstallation, ou serveur usurpé), l’identifiant n’est pas envoyé et l’hôte n’est
-        plus inventorié tant que l’Admin n’a pas accepté la nouvelle clé.
+        The key of each SSH server, and the certificate of a hypervisor that the certification authority does not vouch for (self-signed), are kept at the first contact. If they change (reinstallation, or spoofed server), the credential is not sent and the host is no longer inventoried until the Admin has accepted the new key.
       </p>
       {error && <div className="error" role="alert">{error}</div>}
-      <DataTable compact rows={keys ?? []} empty={keys ? 'Aucune clé ni aucun certificat retenu.' : undefined} columns={[
-        { h: 'Hôte', v: k => <><b>{k.host}</b>{k.port !== 22 && <span className="muted">:{k.port}</span>}</> },
-        { h: 'Type', className: 'small', v: k => k.protocol === 'tls' ? 'Certificat TLS' : 'Clé SSH' },
-        { h: 'Clé retenue', className: 'small', cell: 'wide', v: k => <code>{k.algorithm} SHA256:{k.fingerprint}</code> },
-        { h: 'État', cell: 'status', v: k => k.changed
-          ? <><span className="badge t-bad">{k.protocol === 'tls' ? 'Certificat changé' : 'Clé changée'}</span><div className="small"><code>{k.pendingAlgorithm} SHA256:{k.pendingFingerprint}</code></div></>
-          : <span className="badge t-done">De confiance</span> },
-        { h: 'Vue le', className: 'small', v: k => dateTimeFr(k.changed ? k.pendingSeenAt : k.lastSeenAt) },
+      <DataTable compact rows={keys ?? []} empty={keys ? 'No key or certificate kept.' : undefined} columns={[
+        { h: 'Host', v: k => <><b>{k.host}</b>{k.port !== 22 && <span className="muted">:{k.port}</span>}</> },
+        { h: 'Type', className: 'small', v: k => k.protocol === 'tls' ? 'TLS certificate' : 'SSH key' },
+        { h: 'Key kept', className: 'small', cell: 'wide', v: k => <code>{k.algorithm} SHA256:{k.fingerprint}</code> },
+        { h: 'State', cell: 'status', v: k => k.changed
+          ? <><span className="badge t-bad">{k.protocol === 'tls' ? 'Certificate changed' : 'Key changed'}</span><div className="small"><code>{k.pendingAlgorithm} SHA256:{k.pendingFingerprint}</code></div></>
+          : <span className="badge t-done">Trusted</span> },
+        { h: 'Seen on', className: 'small', v: k => dateTimeFr(k.changed ? k.pendingSeenAt : k.lastSeenAt) },
         isAdmin && { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: k => <>
-          {k.changed && <button className="btn small" onClick={() => accept(k)}>{k.protocol === 'tls' ? 'Accepter le nouveau certificat' : 'Accepter la nouvelle clé'}</button>}
-          <button className="btn ghost small" onClick={() => forget(k)}>Oublier</button></> },
+          {k.changed && <button className="btn small" onClick={() => accept(k)}>{k.protocol === 'tls' ? 'Accept the new certificate' : 'Accept the new key'}</button>}
+          <button className="btn ghost small" onClick={() => forget(k)}>Forget</button></> },
       ]} />
     </>
   )
@@ -426,9 +420,9 @@ function Agents() {
   const run = p => { setError(''); return p.then(load).catch(e => setError(e.message)) }
   const create = () => run(api.discovery.agents.createToken({ ...form, perimeterId: perimeterId ?? perimeters[0]?.id })
     .then(r => { setSecret(r.token); setForm(f => ({ ...f, name: '' })) }))
-  const revokeToken = t => confirmAction({ title: `Révoquer le jeton « ${t.name} » ?`, body: 'Plus aucun poste ne pourra s’enrôler avec ; les agents déjà enrôlés continuent.', confirmLabel: 'Révoquer', danger: true })
+  const revokeToken = t => confirmAction({ title: `Revoke the token “${t.name}”?`, body: 'No workstation will be able to enrol with it any more; agents already enrolled carry on.', confirmLabel: 'Revoke', danger: true })
     .then(ok => ok && run(api.discovery.agents.revokeToken(t.id)))
-  const revoke = a => confirmAction({ title: `Révoquer l’agent de ${a.hostname} ?`, body: 'Son prochain rapport sera refusé ; son actif reste au sas. Le poste devra être réenrôlé.', confirmLabel: 'Révoquer', danger: true })
+  const revoke = a => confirmAction({ title: `Revoke the agent of ${a.hostname} ?`, body: 'Its next report will be refused; its asset stays in the staging area. The workstation will have to be re-enrolled.', confirmLabel: 'Revoke', danger: true })
     .then(ok => ok && run(api.discovery.agents.revoke(a.id)))
   const saveInterval = (p, hours) => run(api.discovery.agents.setInterval(p.id, Number(hours)))
   if (!data || !tokens) return error ? <Notice tone="error">{error}</Notice> : <Loading />
@@ -436,58 +430,55 @@ function Agents() {
   return (
     <>
       <p className="muted small tab-intro">
-        Pour les postes que la découverte n’interroge pas (pare-feu entrant, ni compte WinRM ni compte SSH) : l’agent, installé en service sur le
-        poste, envoie son inventaire au sas de staging. Il joint S-Aloha depuis le réseau de l’organisation, sur site ou par son VPN ; rien
-        n’est exposé sur Internet. Il s’enrôle une fois avec un jeton du périmètre, puis rapporte avec sa propre identité.
+        For workstations that discovery does not query (inbound firewall, no WinRM or SSH account): the agent, installed as a service on the workstation, sends its inventory to the staging area. It reaches S-Aloha from the organisation's network, on site or through its VPN; nothing is exposed on the Internet. It enrols once with a perimeter token, then reports with its own identity.
       </p>
       {error && <Notice tone="error">{error}</Notice>}
 
-      <h3 className="agents-heading first">Jetons d’enrôlement</h3>
+      <h3 className="agents-heading first">Enrolment tokens</h3>
       <div className="setup-form">
-        <div className="field"><label htmlFor={fid + '-n'}>Nom du jeton</label>
-          <input id={fid + '-n'} value={form.name} maxLength={100} placeholder="Ex. : postes du siège" onChange={e => setForm({ ...form, name: e.target.value })} /></div>
-        <div className="field"><label htmlFor={fid + '-v'}>Validité</label>
+        <div className="field"><label htmlFor={fid + '-n'}>Token name</label>
+          <input id={fid + '-n'} value={form.name} maxLength={100} placeholder="E.g.: head office workstations" onChange={e => setForm({ ...form, name: e.target.value })} /></div>
+        <div className="field"><label htmlFor={fid + '-v'}>Validity</label>
           <select id={fid + '-v'} value={form.validityDays} onChange={e => setForm({ ...form, validityDays: Number(e.target.value) })}>
-            {VALIDITY.map(d => <option key={d} value={d}>{d} jour{d > 1 ? 's' : ''}</option>)}</select></div>
-        <div className="field"><label htmlFor={fid + '-u'}>Enrôlements permis</label>
+            {VALIDITY.map(d => <option key={d} value={d}>{d} day{d > 1 ? 's' : ''}</option>)}</select></div>
+        <div className="field"><label htmlFor={fid + '-u'}>Enrolments allowed</label>
           <input id={fid + '-u'} type="number" min={1} max={10000} value={form.maxUses} onChange={e => setForm({ ...form, maxUses: Number(e.target.value) })} /></div>
         <PerimeterSelect perimeters={perimeters} value={perimeterId} onChange={setPerimeterId} required />
-        <button className="btn" onClick={create} disabled={!form.name.trim() || (perimeters.length > 1 && !perimeterId)}>Créer un jeton</button>
+        <button className="btn" onClick={create} disabled={!form.name.trim() || (perimeters.length > 1 && !perimeterId)}>Create a token</button>
       </div>
       {secret && <div className="notice warn agent-secret" role="alert">
-        <b>Copiez ce jeton maintenant : il ne sera plus affiché.</b> Il sert à l’installation de l’agent, puis s’efface du poste.<br />
-        <code data-testid="agent-token">{secret}</code> <CopyButton text={secret} label="Copier le jeton" />{' '}
-        <button className="btn ghost small" onClick={() => setSecret(null)}>J’ai copié le jeton</button>
+        <b>Copy this token now: it will not be shown again.</b> It is used to install the agent, then erased from the workstation.<br />
+        <code data-testid="agent-token">{secret}</code> <CopyButton text={secret} label="Copy the token" />{' '}
+        <button className="btn ghost small" onClick={() => setSecret(null)}>I have copied the token</button>
       </div>}
-      <DataTable compact wrap="table-wrap agent-tokens" rows={tokens} empty="Aucun jeton." columns={[
-        { h: 'Jeton', v: t => <><b>{t.name}</b><div className="small muted">{t.createdBy}</div></> },
-        many && { h: 'Périmètre', className: 'small', v: t => perimeterName(perimeters, t.perimeterId) },
-        { h: 'Expire le', className: 'small', v: t => dateTimeFr(t.expiresAt) },
-        { h: 'Enrôlements', className: 'small', v: t => `${t.uses} / ${t.maxUses}` },
-        { h: 'État', cell: 'status', v: t => <span className={'badge ' + (t.state === 'Active' ? 't-done' : 't-closed')}>{t.state}</span> },
-        { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: t => t.state !== 'Revoked' && <button className="btn ghost small" onClick={() => revokeToken(t)}>Révoquer</button> },
+      <DataTable compact wrap="table-wrap agent-tokens" rows={tokens} empty="No token." columns={[
+        { h: 'Token', v: t => <><b>{t.name}</b><div className="small muted">{t.createdBy}</div></> },
+        many && { h: 'Perimeter', className: 'small', v: t => perimeterName(perimeters, t.perimeterId) },
+        { h: 'Expires on', className: 'small', v: t => dateTimeFr(t.expiresAt) },
+        { h: 'Enrolments', className: 'small', v: t => `${t.uses} / ${t.maxUses}` },
+        { h: 'State', cell: 'status', v: t => <span className={'badge ' + (t.state === 'Active' ? 't-done' : 't-closed')}>{t.state}</span> },
+        { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: t => t.state !== 'Revoked' && <button className="btn ghost small" onClick={() => revokeToken(t)}>Revoke</button> },
       ]} />
 
       <h3 className="agents-heading">Agents</h3>
-      <DataTable compact rows={data.agents} empty="Aucun agent enrôlé." columns={[
-        { h: 'Poste', v: a => <><b>{a.hostname}</b><div className="small muted">{a.operatingSystem}</div></> },
-        many && { h: 'Périmètre', className: 'small', v: a => perimeterName(perimeters, a.perimeterId) },
+      <DataTable compact rows={data.agents} empty="No enrolled agent." columns={[
+        { h: 'Workstation', v: a => <><b>{a.hostname}</b><div className="small muted">{a.operatingSystem}</div></> },
+        many && { h: 'Perimeter', className: 'small', v: a => perimeterName(perimeters, a.perimeterId) },
         { h: 'Version', className: 'small', v: a => a.agentVersion },
-        { h: 'Dernier rapport', className: 'small', v: a => a.lastReportAt ? dateTimeFr(a.lastReportAt) : <span className="muted">aucun</span> },
-        { h: 'Actif du sas', className: 'small', v: a => a.asset && <><Link to={`/configuration/staging/${a.asset.id}`}>{a.asset.hostname ?? a.asset.ipAddress}</Link>
+        { h: 'Last report', className: 'small', v: a => a.lastReportAt ? dateTimeFr(a.lastReportAt) : <span className="muted">none</span> },
+        { h: 'Staging area asset', className: 'small', v: a => a.asset && <><Link to={`/configuration/staging/${a.asset.id}`}>{a.asset.hostname ?? a.asset.ipAddress}</Link>
           <div className="muted">{a.asset.status}</div></> },
-        { h: 'Suivi', cell: 'status', v: a => <>{a.revokedAt ? <span className="badge t-closed">Révoqué</span>
-          : a.followUp ? <span className="badge t-wait" title={a.followUp}>À suivre</span> : <span className="badge t-done">Actif</span>}
+        { h: 'Follow-up', cell: 'status', v: a => <>{a.revokedAt ? <span className="badge t-closed">Revoked</span>
+          : a.followUp ? <span className="badge t-wait" title={a.followUp}>To follow up</span> : <span className="badge t-done">Active</span>}
           {!a.revokedAt && a.followUp && <div className="small">{a.followUp}</div>}</> },
-        { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: a => !a.revokedAt && <button className="btn ghost small" onClick={() => revoke(a)}>Révoquer</button> },
+        { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: a => !a.revokedAt && <button className="btn ghost small" onClick={() => revoke(a)}>Revoke</button> },
       ]} />
 
-      <h3 className="agents-heading">Fréquence d’envoi</h3>
-      <p className="muted small">L’agent envoie au démarrage du poste, puis à cet intervalle (1 à 168 heures) ; S-Aloha {data.apiVersion && `${data.apiVersion} `}signale
-        les agents d’une version antérieure.</p>
+      <h3 className="agents-heading">Reporting frequency</h3>
+      <p className="muted small">The agent reports when the workstation starts, then at this interval (1 to 168 hours); S-Aloha {data.apiVersion && `${data.apiVersion} `}flags agents of an older version.</p>
       {data.perimeters.map(p => (
         <div key={p.id} className="field agent-interval">
-          <label htmlFor={`${fid}-i${p.id}`}>{many ? p.name : 'Intervalle'} (heures)</label>
+          <label htmlFor={`${fid}-i${p.id}`}>{many ? p.name : 'Interval'} (hours)</label>
           <input id={`${fid}-i${p.id}`} type="number" min={1} max={168} defaultValue={p.intervalHours}
             onBlur={e => Number(e.target.value) !== p.intervalHours && saveInterval(p, e.target.value)} />
         </div>))}
@@ -520,31 +511,29 @@ function MacVendors({ isAdmin }) {
   return (
     <>
       <p className="muted small tab-intro">
-        Le constructeur d’un équipement découvert sans SNMP se déduit du préfixe de son adresse MAC (OUI). Les adresses
-        aléatoires (téléphones, machines virtuelles) n’en ont pas. La base vient du registre public de
-        l’<a href={IEEE_OUI_URL} target="_blank" rel="noreferrer">IEEE</a> (fichier <code>oui.csv</code>) ; un nouvel import la remplace.
+        The vendor of a device discovered without SNMP is derived from the prefix of its MAC address (OUI). Random addresses (phones, virtual machines) have none. The database comes from the public registry of the<a href={IEEE_OUI_URL} target="_blank" rel="noreferrer">IEEE</a> (file <code>oui.csv</code>); a new import replaces it.
       </p>
       {error && <div className="error" role="alert">{error}</div>}
       {status && (
         <p className="oui-status">
           {status.count === 0
-            ? 'Aucun préfixe importé : le constructeur ne vient que de SNMP et des bannières.'
-            : <><b>{status.count.toLocaleString('fr-FR')}</b> préfixe(s) · dernier import le {dateTimeFr(status.lastImport)}</>}
+            ? 'No prefix imported: the vendor only comes from SNMP and banners.'
+            : <><b>{status.count.toLocaleString('en-GB')}</b> prefix(es) · last import on {dateTimeFr(status.lastImport)}</>}
         </p>
       )}
       {isAdmin
         // Constat 44 : un bouton, atteignable au clavier, ouvre le sélecteur ; le champ fichier reste caché.
         ? <>
             <button type="button" className="btn ghost" onClick={() => file.current?.click()} disabled={busy} aria-busy={busy || undefined}>
-              {busy ? 'Import en cours…' : 'Importer oui.csv'}
+              {busy ? 'Import in progress…' : 'Importer oui.csv'}
             </button>
-            <input ref={file} type="file" accept=".csv,text/csv" hidden tabIndex={-1} disabled={busy} aria-label="Fichier oui.csv"
+            <input ref={file} type="file" accept=".csv,text/csv" hidden tabIndex={-1} disabled={busy} aria-label="oui.csv file"
               onChange={e => { importFile(e.target.files[0]); e.target.value = '' }} />
           </>
-        : <p className="muted small">L’import est réservé aux administrateurs.</p>}
+        : <p className="muted small">Import is reserved for administrators.</p>}
       {report && (
         <div className="notice ok oui-report" role="status">
-          Import terminé : {report.imported.toLocaleString('fr-FR')} préfixe(s), {report.skipped} ligne(s) écartée(s) (autre registre ou mal formée).
+          Import completed: {report.imported.toLocaleString('en-GB')} prefix(es), {report.skipped} line(s) discarded (another registry or malformed).
         </div>
       )}
     </>
@@ -562,22 +551,21 @@ export default function DiscoverySettings() {
   const isAdmin = role === 'Admin'
   const canEditEol = useManagesPerimeter()
   const tabs = [
-    { id: 'jobs', label: 'Tâches de scan' },
-    isAdmin && { id: 'credentials', label: 'Identifiants (coffre)' },
-    { id: 'eol', label: 'Fins de support' },
-    { id: 'ssh', label: 'Clés et certificats' },
-    (isAdmin || canEditEol) && { id: 'agents', label: 'Agents d’inventaire' },
-    { id: 'oui', label: 'Constructeurs (OUI)' },
+    { id: 'jobs', label: 'Scan jobs' },
+    isAdmin && { id: 'credentials', label: 'Credentials (vault)' },
+    { id: 'eol', label: 'Ends of support' },
+    { id: 'ssh', label: 'Keys and certificates' },
+    (isAdmin || canEditEol) && { id: 'agents', label: 'Inventory agents' },
+    { id: 'oui', label: 'Vendors (OUI)' },
   ].filter(Boolean)
   const tab = tabs.find(t => t.id === params.get('tab')) ?? tabs[0]
   return (
     <>
-      <h1 className="page-title">Découverte du réseau</h1>
+      <h1 className="page-title">Network discovery</h1>
       <p className="page-sub">
-        Ce que la découverte parcourt ({Object.values(SOURCE_LABELS).join(', ')}), avec quels identifiants et à quelle heure ;
-        les équipements trouvés attendent dans le sas de staging.
+        What discovery scans ({Object.values(SOURCE_LABELS).join(', ')}), with which credentials and at what time; the devices found wait in the staging area.
       </p>
-      <Tabs ids={tabIds} tabs={tabs} current={tab.id} label="Découverte du réseau"
+      <Tabs ids={tabIds} tabs={tabs} current={tab.id} label="Network discovery"
         onSelect={id => setParams(id === 'jobs' ? {} : { tab: id }, { replace: true })} />
       <div {...tabIds.panel(tab.id)}>
         {tab.id === 'jobs' && <Jobs isAdmin={isAdmin} />}

@@ -84,13 +84,13 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
   if (!r) return <Loading page />
 
   // Une mention de l'en-tête est un texte, ou `{ text, tone }` quand elle presse (échéance dépassée : `bad`).
-  const meta = [perimeters.length > 1 && `Périmètre : ${perimeterName(perimeters, r.perimeterId)}`,
+  const meta = [perimeters.length > 1 && `Perimeter: ${perimeterName(perimeters, r.perimeterId)}`,
     ...(config.meta?.(r) ?? [])].filter(Boolean).map(m => (typeof m === 'string' ? { text: m } : m))
   // `tab` : objet, liste, ou fonction de l'enregistrement (onglets d'un projet selon ses composants).
   const practice = tab ? [].concat(typeof tab === 'function' ? tab(r) : tab) : []
-  const tabs = [['infos', 'Informations'], ...practice.map((t, i) => ['practice-' + i, t.label]),
-    config.linkType && ['links', 'Liens'], config.linkType && ['comments', 'Commentaires'], config.linkType && ['attachments', 'Pièces jointes'],
-    config.linkType && ['history', 'Historique']].filter(Boolean)
+  const tabs = [['infos', 'Information'], ...practice.map((t, i) => ['practice-' + i, t.label]),
+    config.linkType && ['links', 'Liens'], config.linkType && ['comments', 'Comments'], config.linkType && ['attachments', 'Attachments'],
+    config.linkType && ['history', 'History']].filter(Boolean)
   // Un onglet de la pratique dit son compte par la même pastille que les onglets communs (`count`).
   const tabCounts = { ...counts, ...Object.fromEntries(practice.map((t, i) => ['practice-' + i, t.count])) }
   // Le premier des onglets préférés que la fiche a (un projet sans tableau s'ouvre sur son backlog).
@@ -126,7 +126,7 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
         <StatusBadge statuses={config.statuses} status={r.status} />
         {config.badges?.(r)}
         {/* F15, constat 59 : chaque élément de l'en-tête reste d'un seul tenant (jamais coupé dans une date). */}
-        <span className="meta-item">Créé par {r.createdByDisplayName} le {dateFr(r.createdAt)}</span>
+        <span className="meta-item">Created by {r.createdByDisplayName} on {dateFr(r.createdAt)}</span>
         {meta.map(m => (m.tone
           ? <span key={m.text} className={'badge t-' + m.tone}>{m.text}</span>
           : <span key={m.text} className="meta-item">{m.text}</span>))}
@@ -135,13 +135,13 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
       <RecordActions config={config} record={r} graph={graph} onChanged={changed} dialog={dialog} setDialog={setDialog} />
       <Notice msg={notice} />
       {/* F15, constat 42 : les règles de la pratique, repliées ; on les ouvre au besoin. */}
-      {config.help && <details className="record-help"><summary>Règles de la pratique</summary><p>{config.help}</p></details>}
+      {config.help && <details className="record-help"><summary>Practice rules</summary><p>{config.help}</p></details>}
       {/* Fiche cible : ce qui presse sous l'en-tête, avant les onglets (constats 40, 49, 64). */}
       {urgent?.(r, load, ui)}
-      {!editable && finished && <p className="muted small record-note">Enregistrement {r.status.toLowerCase()} : seul un gestionnaire le modifie.</p>}
+      {!editable && finished && <p className="muted small record-note">Record {r.status.toLowerCase()}: only a manager changes it.</p>}
 
       {/* Constat 90 : motif ARIA « Tabs » (panneaux reliés, flèches du clavier). */}
-      <Tabs ids={tabIds} label="Onglets de la fiche" current={current} onSelect={setCurrent}
+      <Tabs ids={tabIds} label="Record tabs" current={current} onSelect={setCurrent}
         tabs={tabs.map(([k, l]) => ({ id: k, label: l,
           // L'espace sépare le libellé du compte dans le nom lu : « Liens 6 », pas « Liens6 ».
           content: <>{l}{tabCounts[k] > 0 && <>{' '}<span className="tab-badge">{tabCounts[k]}</span></>}</> }))} />
@@ -152,7 +152,7 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
           <RecordBlocks key={r.id} config={config} record={r} editable={editable} isManager={isManager} onSaved={load} focus={focus} />
           {children?.(r, load, ui)}
         </div>
-        {context && <aside className="record-aside" aria-label="Contexte">{context}</aside>}
+        {context && <aside className="record-aside" aria-label="Context">{context}</aside>}
       </div>
       {practice.map((t, i) => current === 'practice-' + i && <div key={i} {...tabIds.panel(current)}>{t.render(r, load)}</div>)}
       {current === 'links' && <div {...tabIds.panel(current)}><LinkedItems type={config.linkType} id={r.id} hint={config.linkHint} refreshKey={version} /></div>}

@@ -24,33 +24,32 @@ export default function Perimeters() {
 
   return (
     <>
-      <h1 className="page-title">Périmètres</h1>
+      <h1 className="page-title">Perimeters</h1>
       <p className="page-sub">
-        Directions, sites ou entités : chacun voit et décide dans ses périmètres. Un compte sans affectation garde son
-        rôle AD sur « Organisation ».
+        Departments, sites or entities: everyone sees and decides within their perimeters. An account without an assignment keeps its AD role on “Organisation”.
       </p>
       {error && <Notice tone="error">{error}</Notice>}
 
       <div className="card gap-below-lg">
-        <h3 className="card-title">Nouveau périmètre</h3>
+        <h3 className="card-title">New perimeter</h3>
         <div className="row2">
-          <div className="field"><label htmlFor={fid + '-1'}>Nom *</label>
-            <input id={fid + '-1'} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} placeholder="Ex. : Usine de Toamasina" /></div>
+          <div className="field"><label htmlFor={fid + '-1'}>Name *</label>
+            <input id={fid + '-1'} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} placeholder="E.g.: Toamasina plant" /></div>
           <div className="field"><label htmlFor={fid + '-2'}>Description</label>
-            <input id={fid + '-2'} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} placeholder="Ex. : site de production" /></div>
+            <input id={fid + '-2'} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} placeholder="E.g.: production site" /></div>
         </div>
-        <button className="btn" onClick={create} disabled={!f.name.trim()}>Créer</button>
+        <button className="btn" onClick={create} disabled={!f.name.trim()}>Create</button>
       </div>
 
       {!list ? <Loading /> : (
         <DataTable wrap={false} rows={list} rowClass={p => (p.deletedAt ? 'is-removed' : undefined)} columns={[
-          { h: 'Périmètre', v: p => <Link to={'/admin/perimeters/' + p.id}><b>{p.name}</b></Link> },
+          { h: 'Perimeter', v: p => <Link to={'/admin/perimeters/' + p.id}><b>{p.name}</b></Link> },
           { h: 'Description', v: p => p.description },
           { h: 'Affectations', v: p => p.assignments },
-          { h: 'État', cell: 'status', v: p => p.deletedAt
-            ? <span className="badge t-closed">Supprimé le {dateFr(p.deletedAt)}</span> : <span className="badge t-done">En service</span> },
+          { h: 'State', cell: 'status', v: p => p.deletedAt
+            ? <span className="badge t-closed">Deleted on {dateFr(p.deletedAt)}</span> : <span className="badge t-done">In service</span> },
           { h: 'Actions', hidden: true, cell: 'actions', style: { textAlign: 'right' },
-            v: p => p.deletedAt && <button className="btn ghost small" onClick={() => restore(p.id)}>Restaurer</button> },
+            v: p => p.deletedAt && <button className="btn ghost small" onClick={() => restore(p.id)}>Restore</button> },
         ]} />
       )}
     </>

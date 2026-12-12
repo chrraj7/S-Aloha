@@ -3,7 +3,7 @@ import { AssigneeIcon } from './icons'
 import { api } from '../../api'
 
 /** Recherche en direct dans l'annuaire AD ; `onPick` reçoit { type, id, displayName }. */
-export default function DirectoryPicker({ onPick, placeholder = 'Tapez au moins 2 caractères…', disabled, id, label = 'Rechercher dans l’annuaire' }) {
+export default function DirectoryPicker({ onPick, placeholder = 'Type at least 2 characters…', disabled, id, label = 'Search the directory' }) {
   const [q, setQ] = useState('')
   const [results, setResults] = useState([])
 

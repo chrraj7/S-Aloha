@@ -18,12 +18,12 @@ const page = (i = { id: 5, status: 'New' }, reload = () => {}) =>
 it('INC-16 : rattache un incident à son parent par la référence', async () => {
   const reload = vi.fn()
   page(undefined, reload)
-  const field = await screen.findByLabelText('Référence de l’incident parent')
+  const field = await screen.findByLabelText('Reference of the parent incident')
   // Le libellé est écrit à l'écran (plus seulement lu), et l'exemple ne ressemble pas à une valeur saisie.
-  expect(field.closest('label').textContent).toBe('Référence de l’incident parent')
-  expect(field.getAttribute('placeholder')).toBe('Ex. : INC-2026-0042')
+  expect(field.closest('label').textContent).toBe('Reference of the parent incident')
+  expect(field.getAttribute('placeholder')).toBe('Ex.: INC-2026-0042')
   fireEvent.change(field, { target: { value: ' INC-2026-0042 ' } })
-  fireEvent.click(screen.getByText('Rattacher à cet incident parent'))
+  fireEvent.click(screen.getByText('Attach to this parent incident'))
   await waitFor(() => expect(reload).toHaveBeenCalled())
   expect(setParent).toHaveBeenCalledWith(5, 'INC-2026-0042')
 })
@@ -32,10 +32,10 @@ it('INC-16 : un parent liste ses enfants ; un enfant se détache', async () => {
   family = { parent: null, children: [{ id: 6, reference: 'INC-2026-0006', title: 'Messagerie', status: 'In progress', priority: 'P3' }] }
   page()
   expect(await screen.findByText('INC-2026-0006')).toBeTruthy()
-  expect(screen.queryByLabelText('Référence de l’incident parent')).toBeNull()
+  expect(screen.queryByLabelText('Reference of the parent incident')).toBeNull()
   cleanup()
   family = { parent: { id: 4, reference: 'INC-2026-0004', title: 'Coupure réseau', status: 'In progress', priority: 'P2' }, children: [] }
   page()
-  fireEvent.click(await screen.findByText('Détacher'))
+  fireEvent.click(await screen.findByText('Detach'))
   await waitFor(() => expect(setParent).toHaveBeenCalledWith(5, ''))
 })

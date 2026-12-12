@@ -15,7 +15,7 @@ const show = (props) => render(<MemoryRouter><ProjectsProgress projects={project
 
 it('reporting : méthode, avancement, puis les deux tolérances ; un projet sans mesure s’écrit « — »', () => {
   show()
-  expect(heads()).toEqual(['Projet', 'Méthode', 'Avancement', 'Délai', 'Coût'])
+  expect(heads()).toEqual(['Project', 'Method', 'Progress', 'Schedule', 'Cost'])
   expect(screen.getAllByRole('columnheader').every(h => h.getAttribute('scope') === 'col')).toBe(true)
   const line = screen.getByText('PRJ-2026-0002').closest('tr')
   expect([...line.children].map(c => c.textContent)).toEqual(['PRJ-2026-0002 Workstation', 'Kanban', '—', 'On target', 'Not applicable'])
@@ -24,15 +24,15 @@ it('reporting : méthode, avancement, puis les deux tolérances ; un projet sans
 
 it('portefeuille : les tolérances suivent le projet, le statut ferme la ligne ; la carte d’un téléphone nomme chaque valeur', () => {
   show({ portfolio: true })
-  expect(heads()).toEqual(['Projet', 'Délai', 'Coût', 'Avancement', 'Méthode', 'Statut'])
+  expect(heads()).toEqual(['Project', 'Schedule', 'Cost', 'Progress', 'Method', 'Status'])
   const line = screen.getByText('PRJ-2026-0001').closest('tr')
   expect(line.closest('table').className).toBe('compact cards')
-  expect([...line.children].map(c => c.dataset.cell ?? c.dataset.label)).toEqual(['title', 'Délai', 'Coût', 'Avancement', 'Méthode', 'Statut'])
+  expect([...line.children].map(c => c.dataset.cell ?? c.dataset.label)).toEqual(['title', 'Schedule', 'Cost', 'Progress', 'Method', 'Status'])
   expect(line.lastChild.textContent).toBe('In progress')
 })
 
 it('sans projet, la phrase remplace le tableau', () => {
   render(<MemoryRouter><ProjectsProgress projects={[]} /></MemoryRouter>)
-  expect(screen.getByText('Aucun projet en cours.')).toBeTruthy()
+  expect(screen.getByText('No project in progress.')).toBeTruthy()
   expect(screen.queryByRole('table')).toBeNull()
 })

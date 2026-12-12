@@ -8,11 +8,11 @@ import { activeNames } from '../useCategories'
 export default function CategoryInput({ categories, value, onChange, disabled, placeholder, id }) {
   const names = activeNames(categories)
   if (names.length === 0)
-    return <input id={id} value={value ?? ''} onChange={onChange} disabled={disabled} placeholder={placeholder} aria-label={id ? undefined : 'Catégorie'} />
+    return <input id={id} value={value ?? ''} onChange={onChange} disabled={disabled} placeholder={placeholder} aria-label={id ? undefined : 'Category'} />
   return (
-    <select id={id} value={value ?? ''} onChange={onChange} disabled={disabled} aria-label={id ? undefined : 'Catégorie'}>
+    <select id={id} value={value ?? ''} onChange={onChange} disabled={disabled} aria-label={id ? undefined : 'Category'}>
       <option value="">—</option>
-      {value && !names.includes(value) && <option value={value}>{value} (hors liste)</option>}
+      {value && !names.includes(value) && <option value={value}>{value} (not in the list)</option>}
       {names.map(n => <option key={n}>{n}</option>)}
     </select>
   )

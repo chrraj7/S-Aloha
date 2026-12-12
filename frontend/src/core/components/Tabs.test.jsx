@@ -10,15 +10,15 @@ function Demo() {
   const [current, setCurrent] = useState('a')
   const tabs = [{ id: 'a', label: 'Applications' }, { id: 'b', label: 'Matériels' }, { id: 'c', label: 'Logiciels' }]
   return <>
-    <Tabs ids={ids} tabs={tabs} current={current} onSelect={setCurrent} label="Inventaire" />
-    <div {...ids.panel(current)}>Contenu {current}</div>
+    <Tabs ids={ids} tabs={tabs} current={current} onSelect={setCurrent} label="Inventory" />
+    <div {...ids.panel(current)}>Content {current}</div>
   </>
 }
 afterEach(cleanup)
 
 it('relie l’onglet choisi à son panneau et ne laisse qu’un onglet dans l’ordre de tabulation', () => {
   render(<Demo />)
-  expect(screen.getByRole('tablist', { name: 'Inventaire' })).toBeTruthy()
+  expect(screen.getByRole('tablist', { name: 'Inventory' })).toBeTruthy()
   const tab = screen.getByRole('tab', { name: 'Applications' })
   const panel = screen.getByRole('tabpanel', { name: 'Applications' })
   expect(tab.getAttribute('aria-controls')).toBe(panel.id)
@@ -31,7 +31,7 @@ it('se parcourt aux flèches, en boucle, et par Début et Fin', () => {
   fireEvent.keyDown(tab('Applications'), { key: 'ArrowRight' })
   expect(tab('Matériels').getAttribute('aria-selected')).toBe('true')
   expect(document.activeElement).toBe(tab('Matériels'))
-  expect(screen.getByRole('tabpanel', { name: 'Matériels' }).textContent).toBe('Contenu b')
+  expect(screen.getByRole('tabpanel', { name: 'Matériels' }).textContent).toBe('Content b')
   fireEvent.keyDown(tab('Matériels'), { key: 'End' })
   expect(document.activeElement).toBe(tab('Logiciels'))
   fireEvent.keyDown(tab('Logiciels'), { key: 'ArrowRight' })

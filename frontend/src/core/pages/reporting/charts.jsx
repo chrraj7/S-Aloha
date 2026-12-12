@@ -37,14 +37,14 @@ function useWidth(fallback = 640) {
  * premier jour.
  */
 export function bucketDays(days, keys) {
-  if (days.length <= 45) return { rows: days, unit: 'jour' }
+  if (days.length <= 45) return { rows: days, unit: 'day' }
   const rows = []
   days.forEach((d, i) => {
     if (i % 7 === 0) rows.push({ date: d.date, ...Object.fromEntries(keys.map(k => [k, 0])) })
     const w = rows[rows.length - 1]
     keys.forEach(k => { w[k] += d[k] ?? 0 })
   })
-  return { rows, unit: 'semaine' }
+  return { rows, unit: 'week' }
 }
 
 /** Graduations rondes (0, 2, 5, 10…), prolongées jusqu'à la graduation qui couvre le maximum. */
@@ -64,7 +64,7 @@ export function LineChart({ title, days, series, unit = '' }) {
   const [table, setTable] = useState(false)
   const [ref, W] = useWidth()
   const H = CHART_H, M = { top: 12, right: 72, bottom: 26, left: 32 }
-  if (!days?.length) return <ChartCard title={title}><p className="muted small">Aucune donnée sur la période.</p></ChartCard>
+  if (!days?.length) return <ChartCard title={title}><p className="muted small">No data over the period.</p></ChartCard>
 
   const yTicks = ticks(Math.max(...days.flatMap(d => series.map(s => d[s.key]))))
   const top = yTicks[yTicks.length - 1]
@@ -91,10 +91,10 @@ export function LineChart({ title, days, series, unit = '' }) {
   return (
     <ChartCard title={title} onToggle={() => setTable(v => !v)} table={table}
       legend={series.map(s => <span key={s.key}><i className={`key c${s.slot}`} />{s.label}</span>)}>
-      {table ? <DataTable first="Jour" rows={days} series={series} /> : (
+      {table ? <DataTable first="Day" rows={days} series={series} /> : (
         <div className="chart-wrap" ref={ref}>
           <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" onMouseMove={onMove} onMouseLeave={() => setHover(null)}
-            aria-label={`${title} : ${series.map(s => `${s.label} ${days[last][s.key]}${unit}`).join(', ')}`}>
+            aria-label={`${title}: ${series.map(s => `${s.label} ${days[last][s.key]}${unit}`).join(', ')}`}>
             {yTicks.map(t => (
               <g key={t}>
                 <line className="gridline" x1={M.left} x2={W - M.right} y1={y(t)} y2={y(t)} />
@@ -114,7 +114,7 @@ export function LineChart({ title, days, series, unit = '' }) {
           {h && (
             <div className="chart-tip" style={{ left: `${(x(hover) / W) * 100}%` }} role="status">
               <b>{day(h.date)}</b>
-              {series.map(s => <div key={s.key}><i className={`key c${s.slot}`} />{s.label} : {h[s.key]}{unit}</div>)}
+              {series.map(s => <div key={s.key}><i className={`key c${s.slot}`} />{s.label}: {h[s.key]}{unit}</div>)}
             </div>
           )}
         </div>
@@ -142,12 +142,12 @@ export function ColumnChart({ title, days, series }) {
   const [table, setTable] = useState(false)
   const [ref, W] = useWidth()
   const H = CHART_H, M = { top: 12, right: 8, bottom: 26, left: 32 }
-  if (!days?.length) return <ChartCard title={title}><p className="muted small">Aucune donnée sur la période.</p></ChartCard>
+  if (!days?.length) return <ChartCard title={title}><p className="muted small">No data over the period.</p></ChartCard>
 
   const { rows, unit } = bucketDays(days, series.map(s => s.key))
   const totals = Object.fromEntries(series.map(s => [s.key, rows.reduce((n, d) => n + (d[s.key] ?? 0), 0)]))
   // Tout à zéro : un axe vide n'apprend rien, on le dit.
-  if (Object.values(totals).every(t => t === 0)) return <ChartCard title={title}><p className="muted small">Aucune donnée sur la période.</p></ChartCard>
+  if (Object.values(totals).every(t => t === 0)) return <ChartCard title={title}><p className="muted small">No data over the period.</p></ChartCard>
   const sum = (d) => series.reduce((n, s) => n + (d[s.key] ?? 0), 0)
   const yTicks = ticks(Math.max(...rows.map(sum)))
   const top = yTicks[yTicks.length - 1]
@@ -170,10 +170,10 @@ export function ColumnChart({ title, days, series }) {
   return (
     <ChartCard title={title} onToggle={() => setTable(v => !v)} table={table}
       legend={series.map(s => <span key={s.key}><i className={`swatch c${s.slot}`} />{s.label} <b>{totals[s.key]}</b></span>)}>
-      {table ? <DataTable first={unit === 'jour' ? 'Jour' : 'Semaine du'} rows={rows} series={series} /> : (
+      {table ? <DataTable first={unit === 'day' ? 'Day' : 'Week of'} rows={rows} series={series} /> : (
         <div className="chart-wrap" ref={ref}>
           <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" onMouseMove={onMove} onMouseLeave={() => setHover(null)}
-            aria-label={`${title}, par ${unit} : ${series.map(s => `${s.label} ${totals[s.key]} au total`).join(', ')}`}>
+            aria-label={`${title}, by ${unit}: ${series.map(s => `${s.label} ${totals[s.key]} in total`).join(', ')}`}>
             {yTicks.map(t => (
               <g key={t}>
                 <line className="gridline" x1={M.left} x2={W - M.right} y1={y(t)} y2={y(t)} />
@@ -192,8 +192,8 @@ export function ColumnChart({ title, days, series }) {
           </svg>
           {h && (
             <div className="chart-tip" style={{ left: `${((M.left + (hover + 0.5) * band) / W) * 100}%` }} role="status">
-              <b>{unit === 'jour' ? day(h.date) : `Semaine du ${day(h.date)}`}</b>
-              {series.map(s => <div key={s.key}><i className={`swatch c${s.slot}`} />{s.label} : {h[s.key]}</div>)}
+              <b>{unit === 'day' ? day(h.date) : `Week of ${day(h.date)}`}</b>
+              {series.map(s => <div key={s.key}><i className={`swatch c${s.slot}`} />{s.label}: {h[s.key]}</div>)}
             </div>
           )}
         </div>
@@ -208,7 +208,7 @@ export function ChartCard({ title, legend, onToggle, table, children, note }) {
     <figure className="card chart-card">
       <figcaption>
         <h3>{title}</h3>
-        {onToggle && <button className="btn ghost small no-print" onClick={onToggle}>{table ? 'Voir le graphique' : 'Voir les données'}</button>}
+        {onToggle && <button className="btn ghost small no-print" onClick={onToggle}>{table ? 'See the chart' : 'See the data'}</button>}
       </figcaption>
       {legend && <div className="chart-legend">{legend}</div>}
       {children}
@@ -221,7 +221,7 @@ export function ChartCard({ title, legend, onToggle, table, children, note }) {
  * Barres horizontales étiquetées (valeur écrite au bout de chaque barre) :
  * répartitions, entonnoir. `data` : [{ label, count, hint? }].
  */
-export function HBars({ title, data, empty = 'Aucune donnée sur la période.', unit = '', max, note, tone }) {
+export function HBars({ title, data, empty = 'No data over the period.', unit = '', max, note, tone }) {
   const top = max ?? Math.max(1, ...data.map(d => d.count))
   return (
     <ChartCard title={title} note={note}>

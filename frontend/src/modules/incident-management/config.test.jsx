@@ -9,7 +9,7 @@ const saved = (record) => ({ ...(incidentConfig.keep?.(record) ?? {}), ...toPayl
 
 describe('Fiche incident enregistrée (INC-27)', () => {
   it('renvoie le début constaté, absent du formulaire, sans l’effacer', () => {
-    const record = { id: 3, title: 'Supervision : lien WAN coupé', impact: 'Medium', urgency: 'Medium', channel: 'Monitoring',
+    const record = { id: 3, title: 'Supervision: lien WAN coupé', impact: 'Medium', urgency: 'Medium', channel: 'Monitoring',
       occurredAt: '2026-11-03T06:12:00Z', status: 'New' }
     expect(saved(record).occurredAt).toBe('2026-11-03T06:12:00Z')
   })

@@ -17,16 +17,16 @@ afterEach(() => { cleanup(); merge.mockClear() })
 
 it('ADM-41, ADM-43 : la fusion se confirme et annonce ce qui est reporté', async () => {
   render(<MemoryRouter><Duplicates /></MemoryRouter>)
-  fireEvent.click(await screen.findByRole('button', { name: 'Conserver INC-2026-0001' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Keep INC-2026-0001' }))
   const dialog = await screen.findByRole('alertdialog')
-  expect(dialog.textContent).toContain('Fusionner INC-2026-0002 dans INC-2026-0001')
-  expect(dialog.textContent).toContain('2 commentaire(s)')
-  fireEvent.click(screen.getByRole('button', { name: 'Fusionner' }))
+  expect(dialog.textContent).toContain('Merge INC-2026-0002 in INC-2026-0001')
+  expect(dialog.textContent).toContain('2 comment(s)')
+  fireEvent.click(screen.getByRole('button', { name: 'Merge' }))
   await waitFor(() => expect(merge).toHaveBeenCalledWith({ type: 'incident', keepId: 1, removeId: 2 }))
 })
 
 it('ADM-42 : « Pas un doublon » écarte la paire', async () => {
   render(<MemoryRouter><Duplicates /></MemoryRouter>)
-  fireEvent.click(await screen.findByRole('button', { name: 'Pas un doublon' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Not a duplicate' }))
   await waitFor(() => expect(dismiss).toHaveBeenCalledWith({ type: 'incident', firstId: 1, secondId: 2 }))
 })

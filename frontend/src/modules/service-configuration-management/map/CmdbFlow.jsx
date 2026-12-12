@@ -9,17 +9,17 @@ import { ciIconFor } from '../../../core/components/icons'
 
 // Libellés d'accessibilité de React Flow, en français.
 const ARIA = {
-  'node.a11yDescription.default': 'Entrée ou espace pour sélectionner ; un double clic ouvre la fiche.',
-  'node.a11yDescription.keyboardDisabled': 'Entrée ou espace pour sélectionner ; un double clic ouvre la fiche.',
-  'node.a11yDescription.ariaLiveMessage': ({ direction }) => `Élément déplacé vers ${direction}.`,
-  'edge.a11yDescription.default': 'Entrée ou espace pour sélectionner la relation.',
-  'controls.ariaLabel': 'Commandes de la carte',
-  'controls.zoomIn.ariaLabel': 'Zoomer',
-  'controls.zoomOut.ariaLabel': 'Dézoomer',
-  'controls.fitView.ariaLabel': 'Ajuster à la fenêtre',
-  'controls.interactive.ariaLabel': 'Verrouiller ou déverrouiller la carte',
-  'minimap.ariaLabel': 'Vue d’ensemble',
-  'handle.ariaLabel': 'Point d’attache',
+  'node.a11yDescription.default': 'Enter or space to select; a double click opens the record.',
+  'node.a11yDescription.keyboardDisabled': 'Enter or space to select; a double click opens the record.',
+  'node.a11yDescription.ariaLiveMessage': ({ direction }) => `Item moved to ${direction}.`,
+  'edge.a11yDescription.default': 'Enter or space to select the relationship.',
+  'controls.ariaLabel': 'Map controls',
+  'controls.zoomIn.ariaLabel': 'Zoom in',
+  'controls.zoomOut.ariaLabel': 'Zoom out',
+  'controls.fitView.ariaLabel': 'Fit to the window',
+  'controls.interactive.ariaLabel': 'Lock or unlock the map',
+  'minimap.ariaLabel': 'Overview',
+  'handle.ariaLabel': 'Attachment point',
 }
 
 const SIDES = { top: Position.Top, bottom: Position.Bottom, right: Position.Right }
@@ -86,7 +86,7 @@ function Flow({ map, found, onOpen, failing, touched, incoherent, onSelect }) {
         // Une arête qui saute une ligne passe en équerre à droite de la colonne, même quand ses deux nœuds sont alignés.
         ...(attach.source === 's-right' ? { type: 'smoothstep', pathOptions: { offset: 28, borderRadius: 10 } } : {}),
         markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
-        ariaLabel: `${e.relation} ; une panne de ${name(from)} touche ${name(to)}`,
+        ariaLabel: `${e.relation}; a failure of ${name(from)} affects ${name(to)}`,
       }
     })
     return { nodes: [...bandNodes, ...nodes], edges, positions }
@@ -106,8 +106,8 @@ function Flow({ map, found, onOpen, failing, touched, incoherent, onSelect }) {
       <Background gap={24} />
       <Controls showInteractive={false} />
       <Panel position="top-right" className="cmdb-panel">
-        <button type="button" className="btn ghost small" onClick={() => fitView({ duration: 300 })}>Tout voir</button>
-        <button type="button" className="btn ghost small" onClick={() => fitView({ ...OPENING, duration: 300 })}>Vue lisible</button>
+        <button type="button" className="btn ghost small" onClick={() => fitView({ duration: 300 })}>Show all</button>
+        <button type="button" className="btn ghost small" onClick={() => fitView({ ...OPENING, duration: 300 })}>Readable view</button>
       </Panel>
       <MiniMap pannable zoomable nodeClassName={n => n.type === 'band' ? 'mini-band'
         : n.data.failing ? 'mini-down' : n.data.touched ? 'mini-touched'
@@ -120,7 +120,7 @@ function Flow({ map, found, onOpen, failing, touched, incoherent, onSelect }) {
 /** La carte : `map` est la réponse de l'API (nœuds, arêtes) ; `found`, la clé du nœud recherché ; `onOpen`, l'ouverture d'une fiche. */
 export default function CmdbFlow(props) {
   return (
-    <div className="cmdb-flow" role="region" aria-label="Carte de la CMDB">
+    <div className="cmdb-flow" role="region" aria-label="CMDB map">
       <ReactFlowProvider><Flow {...props} /></ReactFlowProvider>
     </div>
   )

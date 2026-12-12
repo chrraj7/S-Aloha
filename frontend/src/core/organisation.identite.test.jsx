@@ -11,7 +11,7 @@ import Organisation from './pages/admin/Organisation'
 // F16, étape 1b (ADR-0029) : l'identité de l'organisation, en co-marquage avec S-Aloha (ORG-02 à ORG-07).
 
 const PAPEETE = {
-  timeZone: 'Pacific/Tahiti', name: 'Mairie de Papeete', shortName: 'Papeete', loginMessage: 'Comptes de la mairie seulement.',
+  timeZone: 'Pacific/Tahiti', name: 'Mairie de Papeete', shortName: 'Papeete', loginMessage: 'Accounts de la mairie seulement.',
   support: { email: 'support@papeete.example', phone: '+689 40 00 00 00', url: 'https://support.papeete.example' },
   logos: { light: 'a1b2c3d4e5f60718', dark: null },
 }
@@ -42,9 +42,9 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); setOrganisation({}) })
 const Boom = () => { throw new Error('panne') }
 
 it('ORG-02 : sans réglage, rien ne change — « S-Aloha », « Gestion des services IT », l’emblème, l’onglet', () => {
-  const { container } = render(<PanelBrand org={getOrganisation()} subtitle="Gestion des services IT" />)
+  const { container } = render(<PanelBrand org={getOrganisation()} subtitle="IT service management" />)
   expect(screen.getByText('S-Aloha')).toBeTruthy()
-  expect(screen.getByText('Gestion des services IT')).toBeTruthy()
+  expect(screen.getByText('IT service management')).toBeTruthy()
   expect(container.querySelector('img')).toBeNull()
   render(<OrganisationLogo org={getOrganisation()} />)
   expect(document.title).toBe('S-Aloha')
@@ -59,10 +59,10 @@ it('ORG-03 : le nom court (à défaut, le nom) dans l’onglet ; le nom de l’o
   setOrganisation({ ...PAPEETE, shortName: '' })
   expect(document.title).toBe('Mairie de Papeete · S-Aloha')
   expect(documentTitle({ shortName: '' })).toBe('S-Aloha')
-  render(<PanelBrand org={getOrganisation()} subtitle="Gestion des services IT" />)
+  render(<PanelBrand org={getOrganisation()} subtitle="IT service management" />)
   expect(screen.getByText('Mairie de Papeete')).toBeTruthy()
   expect(screen.getByText('S-Aloha')).toBeTruthy()
-  expect(screen.queryByText('Gestion des services IT')).toBeNull()
+  expect(screen.queryByText('IT service management')).toBeNull()
 })
 
 it('ORG-04, ORG-06 : la page de connexion porte l’organisation, « avec S-Aloha », le message et le support, et garde le lien du code source', () => {
@@ -70,11 +70,11 @@ it('ORG-04, ORG-06 : la page de connexion porte l’organisation, « avec S-Aloh
   render(<MemoryRouter><Login /></MemoryRouter>)
   const card = document.querySelector('.login-card')
   expect(within(card).getByText('Mairie de Papeete')).toBeTruthy()
-  expect(within(card).getByText('avec S-Aloha')).toBeTruthy()
-  expect(within(card).getByText('Comptes de la mairie seulement.')).toBeTruthy()
+  expect(within(card).getByText('with S-Aloha')).toBeTruthy()
+  expect(within(card).getByText('Accounts de la mairie seulement.')).toBeTruthy()
   expect(within(card).getByRole('link', { name: 'support@papeete.example' }).getAttribute('href')).toBe('mailto:support@papeete.example')
   expect(within(card).getByRole('link', { name: '+689 40 00 00 00' }).getAttribute('href')).toBe('tel:+68940000000')
-  expect(within(card).getByRole('link', { name: /Code source · AGPLv3/ })).toBeTruthy()
+  expect(within(card).getByRole('link', { name: /Source code · AGPLv3/ })).toBeTruthy()
   // Le panneau de marque et ses quatre blocs restent.
   expect(screen.getAllByRole('listitem')).toHaveLength(4)
 })
@@ -112,24 +112,24 @@ it('Administration › Organisation : l’identité s’enregistre seule, les lo
   saveLogo.mockResolvedValue({ light: 'cafe0123cafe0123', dark: null })
   removeLogo.mockResolvedValue({ light: null, dark: null })
   render(<Organisation />)
-  const name = await screen.findByLabelText('Nom de l’organisation')
+  const name = await screen.findByLabelText('Organisation name')
   fireEvent.change(name, { target: { value: 'Mairie de Papeete' } })
   // L'aperçu suit la saisie : panneau, connexion claire et sombre.
   expect(screen.getAllByText('Mairie de Papeete')).toHaveLength(3)
-  fireEvent.change(screen.getByLabelText('Courriel'), { target: { value: 'support@papeete.example' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'support@papeete.example' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(save).toHaveBeenCalled())
   const dto = save.mock.calls[0][0]
   expect(dto).toMatchObject({ name: 'Mairie de Papeete', supportEmail: 'support@papeete.example', shortName: '' })
   expect(dto).not.toHaveProperty('timeZone')
-  expect(await screen.findByText('Réglages enregistrés : identité.')).toBeTruthy()
+  expect(await screen.findByText('Settings saved: identity.')).toBeTruthy()
 
   const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'logo.png', { type: 'image/png' })
-  fireEvent.change(screen.getByLabelText('Logo pour fond clair'), { target: { files: [file] } })
+  fireEvent.change(screen.getByLabelText('Logo for a light background'), { target: { files: [file] } })
   await waitFor(() => expect(saveLogo).toHaveBeenCalledWith('light', file))
-  const retirer = await screen.findByRole('button', { name: 'Retirer le logo light' })
+  const retirer = await screen.findByRole('button', { name: 'Remove the logo light' })
   expect(document.querySelector('img[src="/api/organisation/logo?theme=light&v=cafe0123cafe0123"]')).toBeTruthy()
   fireEvent.click(retirer)
   await waitFor(() => expect(removeLogo).toHaveBeenCalledWith('light'))
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Retirer le logo light' })).toBeNull())
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Remove the logo light' })).toBeNull())
 })

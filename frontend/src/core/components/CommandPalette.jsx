@@ -12,13 +12,13 @@ import { IconClock, IconConsole, IconPlus, IconSearch, NAV_ICONS } from './icons
 function optionsFor(query, all, recent, creations, features) {
   const key = fold(query)
   const out = []
-  if (REFERENCE.test(query)) out.push({ group: 'Fiche', kind: 'reference', label: 'Ouvrir ' + query.toUpperCase(), hint: 'par sa référence', icon: IconSearch })
-  if (!key) recent.forEach((r) => out.push({ group: 'Récents', href: r.href, label: r.label, hint: r.reference, icon: IconClock }))
+  if (REFERENCE.test(query)) out.push({ group: 'Fiche', kind: 'reference', label: 'Open ' + query.toUpperCase(), hint: 'by its reference', icon: IconSearch })
+  if (!key) recent.forEach((r) => out.push({ group: 'Recent', href: r.href, label: r.label, hint: r.reference, icon: IconClock }))
   all.filter((d) => !key || fold(d.label + ' ' + d.path).includes(key)).slice(0, key ? 8 : 6)
-    .forEach((d) => out.push({ group: 'Aller à', href: d.href, label: d.label, hint: d.path, icon: NAV_ICONS[d.icon] ?? IconConsole,
+    .forEach((d) => out.push({ group: 'Go to', href: d.href, label: d.label, hint: d.path, icon: NAV_ICONS[d.icon] ?? IconConsole,
       assisted: d.assisted && features.has(d.assisted) }))
-  creations.filter((c) => !key || fold('nouveau creer ' + c.label).includes(key)).slice(0, key ? 5 : 3)
-    .forEach((c) => out.push({ group: 'Créer', href: c.href, label: c.label, icon: IconPlus,
+  creations.filter((c) => !key || fold('new create ' + c.label).includes(key)).slice(0, key ? 5 : 3)
+    .forEach((c) => out.push({ group: 'Create', href: c.href, label: c.label, icon: IconPlus,
       assisted: c.assisted && features.has(c.assisted) }))
   return out
 }
@@ -53,7 +53,7 @@ export default function CommandPalette({ tree, creations, features, onClose }) {
       setError('')
       api.links.resolve(query)
         .then((r) => { onClose(); nav(hrefOf(r.type, r.id)) })
-        .catch(() => setError(`Aucune fiche « ${query.toUpperCase()} » dans vos périmètres.`))
+        .catch(() => setError(`No record “${query.toUpperCase()}” in your perimeters.`))
         .finally(() => setBusy(false))
       return
     }
@@ -74,18 +74,18 @@ export default function CommandPalette({ tree, creations, features, onClose }) {
   let group = null
   return (
     <div className="palette-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div ref={box} className="palette" role="dialog" aria-modal="true" aria-label="Aller à">
+      <div ref={box} className="palette" role="dialog" aria-modal="true" aria-label="Go to">
         <div className="palette-input">
           <IconSearch />
           <input ref={input} type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list"
             aria-activedescendant={options.length ? 'palette-option-' + current : undefined}
-            aria-label="Aller à une page, une fiche ou une création" placeholder="Aller à une page, une fiche (INC-2026-0007)…"
+            aria-label="Go to a page, a record or a creation" placeholder="Go to a page, a record (INC-2026-0007)…"
             autoComplete="off" spellCheck="false" value={q}
             onChange={(e) => { setQ(e.target.value); setActive(0); setError('') }} onKeyDown={onKey} />
-          <kbd>Échap</kbd>
+          <kbd>Esc</kbd>
         </div>
         {error && <p className="palette-error" role="alert">{error}</p>}
-        <ul id="palette-list" className="palette-list" role="listbox" aria-label="Résultats">
+        <ul id="palette-list" className="palette-list" role="listbox" aria-label="Results">
           {options.map((o, i) => {
             const head = o.group !== group ? <li key={'g-' + o.group} role="presentation" className="palette-group"><span className="dot" />{o.group}</li> : null
             group = o.group
@@ -96,12 +96,12 @@ export default function CommandPalette({ tree, creations, features, onClose }) {
                 <Icon size={16} />
                 <span className="palette-label">{o.label}</span>
                 {o.hint && <span className="palette-hint">{o.hint}</span>}
-                {o.assisted && <span className="nav-pill">Assisté</span>}
+                {o.assisted && <span className="nav-pill">Assisted</span>}
               </li>]
           })}
-          {options.length === 0 && <li role="presentation" className="palette-empty">Aucun résultat. Une référence (INC-2026-0007) ouvre directement sa fiche.</li>}
+          {options.length === 0 && <li role="presentation" className="palette-empty">No result. A reference (INC-2026-0007) opens its record directly.</li>}
         </ul>
-        <div className="palette-foot" aria-hidden="true"><span>↑ ↓ choisir</span><span>Entrée ouvrir</span><span>Ctrl K depuis n’importe quelle page</span></div>
+        <div className="palette-foot" aria-hidden="true"><span>↑ ↓ to choose</span><span>Enter to open</span><span>Ctrl K from any page</span></div>
       </div>
     </div>
   )

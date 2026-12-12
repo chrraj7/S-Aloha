@@ -15,14 +15,14 @@ import Loading from '../../components/Loading'
 
 const TONE = { On: 't-done', Off: 't-wait', Unavailable: 't-bad' }
 // L'API dit « Coupée » ; l'écran dit « Désactivée », le mot des autres réglages (modèle, catégorie).
-const STATE_LABEL = { Off: 'Désactivée' }
+const STATE_LABEL = { Off: 'Switched off' }
 const stateLabel = state => STATE_LABEL[state] ?? state
 const StateBadge = ({ state }) => <span className={'badge ' + TONE[state]}>{stateLabel(state)}</span>
 
 const WHAT = {
-  'assisted-ticket-triage': 'Suggère la catégorie, le service, le groupe et l’impact d’un incident à la saisie, et signale les incidents ouverts qui semblent liés.',
-  'assisted-cmdb': 'Propose de renommer, normaliser, reclasser, fusionner et relier des CI ; chaque proposition est décidée par un gestionnaire.',
-  'mcp-server': 'Ouvre S-Aloha en lecture aux assistants des utilisateurs, avec les droits de chacun.',
+  'assisted-ticket-triage': 'Suggests the category, the service, the group and the impact of an incident while typing, and flags open incidents that seem related.',
+  'assisted-cmdb': 'Proposes renaming, normalising, reclassifying, merging and linking CIs; each proposal is decided by a manager.',
+  'mcp-server': 'Opens S-Aloha read-only to users\' assistants, with each person\'s permissions.',
 }
 
 /** Prérequis réglé sur cette page : le modèle de langage (OPT-03, OPT-20). */
@@ -36,9 +36,9 @@ function FeatureCard({ f, onSwitched, open }) {
   const c = f.containerState
   // Constat 80 : la boîte commune, plus la confirmation du navigateur.
   const toggle = () => confirmAction({
-    title: `${on ? 'Désactiver' : 'Activer'} « ${f.name} » ?`,
-    body: on ? 'Ses écrans et ses routes disparaissent ; ce qu’elle a produit est gardé.' : undefined,
-    confirmLabel: on ? 'Désactiver' : 'Activer',
+    title: `${on ? 'Switch off' : 'Switch on'} “${f.name}”?`,
+    body: on ? 'Its screens and routes disappear; what it produced is kept.' : undefined,
+    confirmLabel: on ? 'Switch off' : 'Switch on',
   }).then(ok => {
     if (!ok) return
     setBusy(true); setError(''); setWarnings([])
@@ -56,33 +56,33 @@ function FeatureCard({ f, onSwitched, open }) {
       {/* Audit de design, A54 : le détail d'exploitation (conteneur, version, index) replié ; ouvert quand le conteneur
           ne propose pas la fonctionnalité, puisque c'est alors lui qu'il faut regarder. */}
       <details className="feature-technical" open={!f.available}>
-        <summary>Détail technique</summary>
-        <p className="small"><b>Conteneur « {f.container} »</b> : {c.message}
-          {c.reachable && c.tokenAccepted && <> Propose : {c.features.length ? c.features.join(', ') : 'aucune fonctionnalité'}.</>}
-          <span className="muted"> Contrôlé le {dateTimeFr(c.checkedAt)}.</span>
+        <summary>Technical details</summary>
+        <p className="small"><b>Container “{f.container}”</b>: {c.message}
+          {c.reachable && c.tokenAccepted && <> Propose: {c.features.length ? c.features.join(', ') : 'no feature'}.</>}
+          <span className="muted"> Checked on {dateTimeFr(c.checkedAt)}.</span>
           {/* Constat 82 : l'état des conteneurs se lit aussi dans Santé. */}
-          {' '}<Link to="/admin/health">Voir la santé</Link></p>
+          {' '}<Link to="/admin/health">See the health</Link></p>
         {/* TRI-06 : index des incidents ouverts du tri, tenu dans la mémoire du conteneur. */}
-        {f.key === 'assisted-ticket-triage' && c.status?.[f.key] && <p className="small"><b>Index des incidents ouverts</b> : {c.status[f.key].indexBuilt
-          ? `${c.status[f.key].openIncidents} incident(s), reconstruit le ${dateTimeFr(c.status[f.key].rebuiltAt)}`
-          : 'pas encore construit (au premier enregistrement d’un incident)'}.</p>}
+        {f.key === 'assisted-ticket-triage' && c.status?.[f.key] && <p className="small"><b>Index of open incidents</b>: {c.status[f.key].indexBuilt
+          ? `${c.status[f.key].openIncidents} incident(s), rebuilt on ${dateTimeFr(c.status[f.key].rebuiltAt)}`
+          : 'not built yet (at the first save of an incident)'}.</p>}
       </details>
       {f.dependencies.length > 0 && (
         <ul className="small">
           {f.dependencies.map(d => (
-            <li key={d.key}><b>{d.name}</b> ({d.required ? 'obligatoire' : 'facultatif'}) : {d.ok ? 'prêt. ' : ''}{d.message}
-              {!d.ok && d.key === LANGUAGE_MODEL && <> <a href={'#' + LANGUAGE_MODEL}>Régler le modèle de langage</a></>}</li>
+            <li key={d.key}><b>{d.name}</b> ({d.required ? 'required' : 'optional'}): {d.ok ? 'ready. ' : ''}{d.message}
+              {!d.ok && d.key === LANGUAGE_MODEL && <> <a href={'#' + LANGUAGE_MODEL}>Set up the language model</a></>}</li>
           ))}
         </ul>
       )}
-      {f.updatedAt && <p className="muted small">{on ? 'On' : 'Désactivée'} le {dateTimeFr(f.updatedAt)} par {f.updatedBy}.</p>}
+      {f.updatedAt && <p className="muted small">{on ? 'On' : 'Switched off'} on {dateTimeFr(f.updatedAt)} by {f.updatedBy}.</p>}
       <button className={on ? 'btn ghost' : 'btn'} onClick={toggle} disabled={busy || (!on && !f.available)}>
-        {busy ? 'Vérification…' : on ? 'Désactiver' : 'Activer'}
+        {busy ? 'Checking…' : on ? 'Switch off' : 'Switch on'}
       </button>
-      {!on && !f.available && <p className="muted small">Indisponible tant que son conteneur ne la propose pas (exploitation).</p>}
+      {!on && !f.available && <p className="muted small">Unavailable as long as its container does not offer it (operations).</p>}
       {/* Constat 79 : réglages et mesure repliés ; ouverts quand l'adresse vise la carte (NAV-07). La fonctionnalité activée seulement (OPT-04). */}
       {on && <details className="feature-settings" open={open}>
-        <summary>{f.key === 'mcp-server' ? 'Jetons de tous les comptes' : 'Réglages et mesure'}</summary>
+        <summary>{f.key === 'mcp-server' ? 'Tokens of all accounts' : 'Settings and measurement'}</summary>
         {/* TRI-10, TRI-13 : réglages et mesure du tri. */}
         {f.key === 'assisted-ticket-triage' && <TriageSettings />}
         {/* CMA-10, CMA-12 : réglages et mesure de la Assisted CMDB. */}
@@ -103,27 +103,26 @@ export default function OptionalFeatures() {
   // NAV-07 : « Réglages et mesure » de l'Assistance mène à la carte de la fonctionnalité (`#clé`).
   const { hash } = useLocation()
   useEffect(() => { if (list && hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView?.({ block: 'start' }) }, [list, hash])
-  if (!list) return error ? <Notice tone="error">{error}</Notice> : <Loading label="Vérification des conteneurs…" lines={5} />
+  if (!list) return error ? <Notice tone="error">{error}</Notice> : <Loading label="Checking the containers…" lines={5} />
   const replace = v => setList(l => l.map(x => (x.key === v.key ? v : x)))
   const target = decodeURIComponent(hash.slice(1))
   const missing = f => f.dependencies.filter(d => d.required && !d.ok)
   return (
     <>
-      <h1 className="page-title">Fonctionnalités optionnelles</h1>
-      <p className="page-sub">Elles tournent hors de l’API, dans un conteneur à part : une panne de l’une d’elles n’atteint jamais le reste.
-        Elles proposent ; une personne décide, et le journal d’audit garde l’origine de chaque modification.</p>
+      <h1 className="page-title">Optional features</h1>
+      <p className="page-sub">They run outside the API, in a separate container: a failure of one of them never reaches the rest. They propose; a person decides, and the audit log keeps the origin of every change.</p>
       {/* Constat 79 : les trois états en tête, chacun menant à sa carte. Le tableau porte son cadre : pas de carte autour. */}
-      <div className="feature-summary"><DataTable caption="État des fonctionnalités optionnelles" rows={list} rowKey={f => f.key} columns={[
-        { h: 'Fonctionnalité', v: f => <a href={'#' + f.key}>{f.name}</a> },
-        { h: 'État', cell: 'status', v: f => <StateBadge state={f.state} /> },
-        { h: 'To do', className: 'small', cell: 'wide', v: f => f.state === 'On' ? 'Rien'
-          : !f.available ? `Conteneur « ${f.container} » : ${f.containerState.message}`
-            : missing(f).length ? <>Prérequis : {missing(f).map(d => d.key === LANGUAGE_MODEL
-              ? <a key={d.key} href={'#' + LANGUAGE_MODEL}>{d.name.toLowerCase()} à régler</a> : <span key={d.key}>{d.name}</span>)}</>
-              : 'Prête à activer' },
+      <div className="feature-summary"><DataTable caption="State of the optional features" rows={list} rowKey={f => f.key} columns={[
+        { h: 'Feature', v: f => <a href={'#' + f.key}>{f.name}</a> },
+        { h: 'State', cell: 'status', v: f => <StateBadge state={f.state} /> },
+        { h: 'To do', className: 'small', cell: 'wide', v: f => f.state === 'On' ? 'Nothing'
+          : !f.available ? `Container “${f.container}”: ${f.containerState.message}`
+            : missing(f).length ? <>Prerequisites: {missing(f).map(d => d.key === LANGUAGE_MODEL
+              ? <a key={d.key} href={'#' + LANGUAGE_MODEL}>{d.name.toLowerCase()} to set</a> : <span key={d.key}>{d.name}</span>)}</>
+              : 'Ready to switch on' },
       ]} /></div>
       {/* Constat 78 : le prérequis avant les cartes. OPT-20 à OPT-27 : réglé et essayé avant d’activer la Assisted CMDB, qui en dépend (OPT-03). */}
-      <section id={LANGUAGE_MODEL} className="feature-prerequisite" aria-label="Prérequis">
+      <section id={LANGUAGE_MODEL} className="feature-prerequisite" aria-label="Prerequisites">
         <LanguageModelSettings />
       </section>
       {list.map(f => <FeatureCard key={f.key} f={f} onSwitched={replace} open={target === f.key} />)}

@@ -7,18 +7,18 @@ import { confirmAction } from '../components/ConfirmDialog'
 import DataTable from '../components/DataTable'
 
 const DURATIONS = [7, 30, 90]
-const PLACEHOLDER = '<votre jeton>'
+const PLACEHOLDER = '<your token>'
 
 /** Ce que l'assistant peut lire (MCP-05), en mots de l'utilisateur. */
 const TOOLS = [
-  ['Chercher', 'dans les enregistrements et la connaissance, comme la recherche de S-Aloha.'],
-  ['Ouvrir une fiche', 'par sa référence (INC-2026-0042…), avec ses liens et ses commentaires.'],
-  ['Trouver des cas similaires', 'à un incident, un problème ou un article.'],
-  ['Lister mon travail', 'comme la partie « Mon travail » de la console.'],
-  ['Mesurer l’impact d’un CI', 'services, dépendances, incidents et changements ouverts.'],
-  ['Lire le tri assisté', 'd’un incident, quand le tri est activé.'],
+  ['Search', 'in records and knowledge, like the S-Aloha search.'],
+  ['Open a record', 'by its reference (INC-2026-0042…), with its links and its comments.'],
+  ['Find similar cases', 'to an incident, a problem or an article.'],
+  ['Lister mon travail', 'like the “My work” part of the console.'],
+  ['Measure the impact of a CI', 'services, dependencies, open incidents and changes.'],
+  ['Read assisted triage', 'of an incident, when triage is switched on.'],
   // CAR-21
-  ['Lire la carte', 'd’un service ou d’un CI, en trois tiers ; pour un service, ses écarts de continuité et son ordre de reconstruction.'],
+  ['Read the map', 'of a service or a CI, in three tiers; for a service, its continuity gaps and its rebuild order.'],
 ]
 
 /** Exemple de configuration d'un client MCP qui lit une liste `mcpServers` en JSON. */
@@ -48,34 +48,34 @@ export default function AccessTokens({ admin = false }) {
   const create = () => api.tokens.create({ name: name.trim(), days })
     .then(r => { setSecret(r.secret); setName(''); setMsg(null); setCheck(null); load() })
     .catch(e => setMsg({ ok: false, text: e.message }))
-  const revoke = t => confirmAction({ title: `Révoquer le jeton « ${t.name} » ?`, body: 'Le client qui s’en sert perd l’accès à l’appel suivant.', confirmLabel: 'Révoquer', danger: true })
+  const revoke = t => confirmAction({ title: `Revoke the token “${t.name}”?`, body: 'The client that uses it loses access at the next call.', confirmLabel: 'Revoke', danger: true })
     .then(ok => ok && (admin ? api.tokens.revokeAny(t.id) : api.tokens.revoke(t.id))
-      .then(() => { setMsg({ ok: true, text: `Jeton « ${t.name} » révoqué.` }); load() })
+      .then(() => { setMsg({ ok: true, text: `Token “${t.name}” revoked.` }); load() })
       .catch(e => setMsg({ ok: false, text: e.message })))
   // Étape 3 : relit la liste ; un jeton dont la dernière utilisation est renseignée a servi.
   const verify = () => load().then(r => {
     if (!r) return
     const used = r.filter(t => t.lastUsedAt).sort((a, b) => b.lastUsedAt.localeCompare(a.lastUsedAt))[0]
-    setCheck(!r.length ? { ok: false, text: 'Aucun jeton actif : créez-en un à l’étape 1.' }
-      : used ? { ok: true, text: `Ça marche : le serveur a reçu un appel avec le jeton « ${used.name} », le ${dateTimeFr(used.lastUsedAt)}.` }
-        : { ok: false, text: 'Aucun appel reçu pour l’instant. Vérifiez l’adresse du serveur et l’en-tête Authorization, posez une question à l’assistant, puis vérifiez de nouveau.' })
+    setCheck(!r.length ? { ok: false, text: 'No active token: create one in step 1.' }
+      : used ? { ok: true, text: `It works: the server received a call with the token “${used.name}”, on ${dateTimeFr(used.lastUsedAt)}.` }
+        : { ok: false, text: 'No call received yet. Check the server address and the Authorization header, ask the assistant a question, then check again.' })
   })
 
   const message = <Notice msg={msg} />
-  const table = list && (list.length === 0 ? <p className="muted small">Aucun jeton actif.</p> : (
+  const table = list && (list.length === 0 ? <p className="muted small">No active token.</p> : (
     <DataTable rows={list} columns={[
-      admin && { h: 'Compte', v: t => t.displayName || t.username },
-      { h: 'Nom', cell: 'title', v: t => t.name },
-      { h: 'Créé le', v: t => dateTimeFr(t.createdAt) },
-      { h: 'Expire le', v: t => dateTimeFr(t.expiresAt) },
-      { h: 'Dernière utilisation', v: t => t.lastUsedAt ? dateTimeFr(t.lastUsedAt) : 'jamais' },
+      admin && { h: 'Account', v: t => t.displayName || t.username },
+      { h: 'Name', cell: 'title', v: t => t.name },
+      { h: 'Created on', v: t => dateTimeFr(t.createdAt) },
+      { h: 'Expires on', v: t => dateTimeFr(t.expiresAt) },
+      { h: 'Last used', v: t => t.lastUsedAt ? dateTimeFr(t.lastUsedAt) : 'never' },
       { h: 'Actions', hidden: true, cell: 'actions',
-        v: t => <button className="btn ghost small" onClick={() => revoke(t)} aria-label={`Révoquer le jeton « ${t.name} »`}>Révoquer</button> },
+        v: t => <button className="btn ghost small" onClick={() => revoke(t)} aria-label={`Revoke the token “${t.name}”`}>Revoke</button> },
     ]} />))
 
   if (admin) return (
     <div className="card gap-above">
-      <h2 className="card-title">Jetons d’accès actifs</h2>
+      <h2 className="card-title">Active access tokens</h2>
       {message}
       {table}
     </div>
@@ -87,42 +87,40 @@ export default function AccessTokens({ admin = false }) {
       {message}
       <ol className="setup-steps">
         <li className="card">
-          <h2 className="card-title"><span className="setup-step-n" aria-hidden="true">1</span> Créez un jeton</h2>
-          <p className="muted small">Un jeton par assistant ou par poste : il se révoque seul, sans toucher aux autres.</p>
+          <h2 className="card-title"><span className="setup-step-n" aria-hidden="true">1</span> Create your token</h2>
+          <p className="muted small">One token per assistant or per workstation: it is revoked on its own, without affecting the others.</p>
           <div className="setup-form">
-            <div className="field"><label htmlFor="token-name">Nom du jeton</label>
-              <input id="token-name" value={name} maxLength={100} onChange={e => setName(e.target.value)} placeholder="Ex. : assistant de mon éditeur" /></div>
-            <div className="field"><label htmlFor="token-days">Durée</label>
+            <div className="field"><label htmlFor="token-name">Token name</label>
+              <input id="token-name" value={name} maxLength={100} onChange={e => setName(e.target.value)} placeholder="E.g.: my editor's assistant" /></div>
+            <div className="field"><label htmlFor="token-days">Duration</label>
               <select id="token-days" value={days} onChange={e => setDays(Number(e.target.value))}>
-                {DURATIONS.map(d => <option key={d} value={d}>{d} jours</option>)}
+                {DURATIONS.map(d => <option key={d} value={d}>{d} days</option>)}
               </select></div>
-            <button className="btn" onClick={create} disabled={!name.trim()}>Créer un jeton</button>
+            <button className="btn" onClick={create} disabled={!name.trim()}>Create a token</button>
           </div>
           {secret && <div className="notice warn" role="alert">
-            <b>Copiez ce jeton maintenant : il ne sera plus affiché.</b><br />
-            <code data-testid="token-secret">{secret}</code> <CopyButton text={secret} label="Copier le jeton" />{' '}
-            <button className="btn ghost small" onClick={() => setSecret(null)}>J’ai copié le jeton</button>
+            <b>Copy this token now: it will not be shown again.</b><br />
+            <code data-testid="token-secret">{secret}</code> <CopyButton text={secret} label="Copy the token" />{' '}
+            <button className="btn ghost small" onClick={() => setSecret(null)}>I have copied the token</button>
           </div>}
         </li>
         <li className="card">
-          <h2 className="card-title"><span className="setup-step-n" aria-hidden="true">2</span> Configurez votre assistant</h2>
-          <p className="small">Adresse du serveur : <code>{server}</code> <CopyButton text={server} label="Copier l’adresse" /></p>
-          <p className="small">Dans les réglages des serveurs MCP de votre assistant (souvent un fichier JSON, rubrique <code>mcpServers</code>), ajoutez :</p>
+          <h2 className="card-title"><span className="setup-step-n" aria-hidden="true">2</span> Configure your assistant</h2>
+          <p className="small">Server address: <code>{server}</code> <CopyButton text={server} label="Copy the address" /></p>
+          <p className="small">In the MCP server settings of your assistant (often a JSON file, section <code>mcpServers</code>), add:</p>
           <pre className="code-block" data-testid="mcp-config">{config}</pre>
-          <p className="small"><CopyButton text={config} label="Copier la configuration" />{' '}
-            <span className="muted">{secret ? 'Le jeton créé y figure déjà.' : `Remplacez ${PLACEHOLDER} par le jeton créé à l’étape 1.`}</span></p>
+          <p className="small"><CopyButton text={config} label="Copy the configuration" />{' '}
+            <span className="muted">{secret ? 'The token created is already in it.' : `Replace ${PLACEHOLDER} with the token created in step 1.`}</span></p>
           <details className="setup-details">
-            <summary>Ce que l’assistant pourra lire</summary>
-            <ul>{TOOLS.map(([what, hint]) => <li key={what}><b>{what}</b> : {hint}</li>)}</ul>
-            <p className="muted small">Rien ne s’écrit dans S-Aloha. L’assistant voit ce que vous voyez, avec vos droits et vos
-              périmètres ; 60 appels par minute au plus, 20 résultats par appel.</p>
+            <summary>What the assistant will be able to read</summary>
+            <ul>{TOOLS.map(([what, hint]) => <li key={what}><b>{what}</b>: {hint}</li>)}</ul>
+            <p className="muted small">Nothing is written into S-Aloha. The assistant sees what you see, with your permissions and your perimeters; 60 calls per minute at most, 20 results per call.</p>
           </details>
         </li>
         <li className="card">
-          <h2 className="card-title"><span className="setup-step-n" aria-hidden="true">3</span> Vérifiez</h2>
-          <p className="small">Posez une question à votre assistant, par exemple « Quels sont mes dossiers en cours dans S-Aloha ? ».
-            Son premier appel s’inscrit dans « Dernière utilisation ».</p>
-          <p><button className="btn subtle" onClick={verify}>Vérifier</button></p>
+          <h2 className="card-title"><span className="setup-step-n" aria-hidden="true">3</span> Check</h2>
+          <p className="small">Ask your assistant a question, for example “What are my open cases in S-Aloha?”. Its first call shows in “Last used”.</p>
+          <p><button className="btn subtle" onClick={verify}>Check</button></p>
           {check && <div className={check.ok ? 'notice ok' : 'notice warn'} role="status">{check.text}</div>}
           {table}
         </li>

@@ -16,7 +16,7 @@ function Harness() {
 it('la saisie dans une cause ne démonte pas le champ', () => {
   render(<Harness />)
   fireEvent.click(screen.getByText('+ cause'))
-  const field = screen.getByPlaceholderText('Cause ou événement intermédiaire')
+  const field = screen.getByPlaceholderText('Cause or intermediate event')
   field.focus()
 
   fireEvent.change(field, { target: { value: 'D' } })

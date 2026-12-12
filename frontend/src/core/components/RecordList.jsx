@@ -33,7 +33,7 @@ function NewRecord({ config, onCreated, initial }) {
     .then(async r => { await config.afterCreate?.(r, f); onCreated(r) }).catch(e => setError(e.message))
   // F15, constat 16 : le bouton dit ce qui manque au lieu de rester grisé sans explication.
   const missing = [
-    ...(perimeters.length > 1 && !perimeterId ? ['Périmètre'] : []),
+    ...(perimeters.length > 1 && !perimeterId ? ['Perimeter'] : []),
     ...config.fields.filter(fd => fd.required && fd.create !== false && fd.type !== 'checkbox' && applies(fd, f) && !f[fd.key]).map(fd => fd.label),
   ]
   // PER-04 : avec plusieurs périmètres, le choix est obligatoire.
@@ -42,7 +42,7 @@ function NewRecord({ config, onCreated, initial }) {
     <>
       <PerimeterSelect perimeters={perimeters} value={perimeterId} onChange={setPerimeterId} required />
       {config.statusAtCreation && (
-        <div className="field" style={{ maxWidth: 240 }}><label htmlFor={fid + '-1'}>Statut</label>
+        <div className="field" style={{ maxWidth: 240 }}><label htmlFor={fid + '-1'}>Status</label>
           <select id={fid + '-1'} value={f.status} onChange={e => merge({ status: e.target.value })}>
             <option value="">{config.statusAtCreation}</option>
             {config.statuses.map(s => <option key={s.value}>{s.value}</option>)}
@@ -50,9 +50,9 @@ function NewRecord({ config, onCreated, initial }) {
       )}
       <RecordForm fields={config.fields} form={f} onChange={merge} creating />
       <div className="new-record-actions">
-        <button className="btn" onClick={submit} disabled={missing.length > 0}>Enregistrer</button>
-        {missing.length > 0 && <span className="muted small" role="status">À renseigner : {missing.join(', ')}.</span>}
-        {f._parent && <span className="small" role="status">Sera rattaché à {f._parent}.</span>}
+        <button className="btn" onClick={submit} disabled={missing.length > 0}>Save</button>
+        {missing.length > 0 && <span className="muted small" role="status">To fill in: {missing.join(', ')}.</span>}
+        {f._parent && <span className="small" role="status">Will be attached to {f._parent}.</span>}
       </div>
     </>
   )
@@ -65,7 +65,7 @@ function NewRecord({ config, onCreated, initial }) {
         // similaires, parfois longs (ils repoussaient les suggestions sous les champs).
         <div className="new-record-grid">
           <div>{form}</div>
-          <aside aria-label="Aide à la saisie">
+          <aside aria-label="Typing help">
             {config.createExtras?.({ form: f, merge })}
             {config.suggestOnTyping && <TypingSuggestions text={f.title} />}
           </aside>
@@ -103,13 +103,13 @@ export default function RecordList({ config, intro }) {
   // gère au moins un périmètre, pas selon le rôle AD.
   const manages = useManagesPerimeter()
   const canCreate = !config.noCreate && (!config.managerOnly || manages)
-  // NAV-05 : « + Nouveau » et l'Assistance ouvrent le formulaire par l'adresse (`?nouveau=1`).
-  const asked = params.get('nouveau') === '1'
+  // NAV-05 : « + Nouveau » et l'Assistance ouvrent le formulaire par l'adresse (`?new=1`).
+  const asked = params.get('new') === '1'
   // Le formulaire suit l'adresse : il s'ouvre quand elle le demande et se referme quand elle ne le demande plus
   // (retour au registre par le menu). Pendant la saisie, il prend la place de la liste et de ses filtres.
   useEffect(() => { setShowForm(asked && canCreate) }, [asked, canCreate])
   // F15, constat 34 : un champ de la fiche dans l'adresse préremplit le formulaire (« Demander » du
-  // catalogue : `?nouveau=1&catalogItemId=3`) ; il ne filtre pas le registre.
+  // catalogue : `?new=1&catalogItemId=3`) ; il ne filtre pas le registre.
   const prefilled = config.fields.filter(fd => params.has(fd.key)).map(fd => fd.key)
   const initial = asked ? Object.fromEntries(prefilled.map(k => [k, params.get(k)])) : {}
 
@@ -118,7 +118,7 @@ export default function RecordList({ config, intro }) {
     const next = new URLSearchParams(prev)
     for (const [k, v] of Object.entries(patch)) { if (v) next.set(k, v); else next.delete(k) }
     if (!('page' in patch)) next.delete('page')
-    next.delete('nouveau')
+    next.delete('new')
     prefilled.forEach(k => next.delete(k))
     return next
   }, { replace: true })
@@ -130,7 +130,7 @@ export default function RecordList({ config, intro }) {
   }
 
   // Les paramètres d'une vue prédéfinie (`major`, `sla`…) passent tels quels à l'API.
-  const query = Object.fromEntries([...params].filter(([k]) => !['nouveau', 'mine', 'page', ...prefilled].includes(k)))
+  const query = Object.fromEntries([...params].filter(([k]) => !['new', 'mine', 'page', ...prefilled].includes(k)))
   const key = JSON.stringify([query, mine, page])
   useEffect(() => {
     let live = true
@@ -155,15 +155,15 @@ export default function RecordList({ config, intro }) {
     const next = state === 'none' ? c.sort : state === 'ascending' ? '-' + c.sort : ''
     return { ...c, ariaSort: state, head: (
       <button type="button" className="th-sort" onClick={() => set({ sort: next })}
-        title={state === 'none' ? `Trier par ${c.h.toLowerCase()}` : state === 'ascending' ? 'Inverser le tri' : 'Revenir aux plus récents'}>
+        title={state === 'none' ? `Sort by ${c.h.toLowerCase()}` : state === 'ascending' ? 'Reverse the order' : 'Back to most recent'}>
         {c.h}<span className="th-sort-mark" aria-hidden="true">{state === 'ascending' ? '▲' : state === 'descending' ? '▼' : '↕'}</span>
       </button>) }
   }
   const columns = [
-    { h: 'Référence', sort: 'reference', cell: 'ref', className: 'row-ref', v: r => <Link to={href(r)}><b>{r.reference}</b></Link> },
-    { h: config.titleLabel ?? 'Titre', cell: 'title', v: r => <Link to={href(r)} className="row-link">{r.title}</Link> },
+    { h: 'Reference', sort: 'reference', cell: 'ref', className: 'row-ref', v: r => <Link to={href(r)}><b>{r.reference}</b></Link> },
+    { h: config.titleLabel ?? 'Title', cell: 'title', v: r => <Link to={href(r)} className="row-link">{r.title}</Link> },
     ...config.columns,
-    { h: 'Statut', sort: 'status', cell: 'status', v: r => <StatusBadge statuses={config.statuses} status={r.status} /> },
+    { h: 'Status', sort: 'status', cell: 'status', v: r => <StatusBadge statuses={config.statuses} status={r.status} /> },
   ].map(sortable)
   const sorted = columns.find(c => c.sort === sortKey)
   // Un registre vide et un filtre sans résultat ne disent pas la même chose : « Aucun incident enregistré » serait
@@ -174,7 +174,7 @@ export default function RecordList({ config, intro }) {
   const loadedEmpty = data !== null && (data.items ?? []).length === 0
   const blank = loadedEmpty && !filtered
   // Une configuration sans `empty` (ou sans titre) garde un état vide lisible plutôt que de faire échouer le rendu.
-  const EMPTY_TITLE = 'Aucun enregistrement'
+  const EMPTY_TITLE = 'No record'
   const emptyOf = typeof config.empty === 'string' ? { title: config.empty.replace(/\.$/, '') || EMPTY_TITLE }
     : { ...config.empty, title: config.empty?.title || EMPTY_TITLE }
 
@@ -188,20 +188,20 @@ export default function RecordList({ config, intro }) {
       {showForm ? (
         // Pendant la saisie, le formulaire prend la place de la liste : une seule chose à l'écran, la liste revient au retour.
         <>
-          <p className="registry-back"><button type="button" className="btn ghost small" onClick={toggleForm}>← Retour au registre</button></p>
+          <p className="registry-back"><button type="button" className="btn ghost small" onClick={toggleForm}>← Back to the register</button></p>
           <NewRecord config={config} initial={initial} onCreated={r => nav(href(r))} />
         </>
       ) : (
         <>
-        <form className="registry-toolbar" role="search" aria-label={'Filtrer : ' + config.title}
+        <form className="registry-toolbar" role="search" aria-label={'Filter: ' + config.title}
           onSubmit={e => { e.preventDefault(); set({ q: typed.trim() }) }}>
-          <div className="field"><label htmlFor={fid + '-q'}>{config.searchLabel ?? 'Rechercher'}</label>
+          <div className="field"><label htmlFor={fid + '-q'}>{config.searchLabel ?? 'Search'}</label>
             <input id={fid + '-q'} type="search" value={typed} onChange={e => setTyped(e.target.value)}
-              placeholder={config.searchPlaceholder ?? 'Titre ou référence'} /></div>
-          <button type="submit" className="btn ghost">{config.searchSubmit ?? 'Rechercher'}</button>
-          <div className="field"><label htmlFor={fid + '-s'}>Statut</label>
+              placeholder={config.searchPlaceholder ?? 'Title or reference'} /></div>
+          <button type="submit" className="btn ghost">{config.searchSubmit ?? 'Search'}</button>
+          <div className="field"><label htmlFor={fid + '-s'}>Status</label>
             <select id={fid + '-s'} value={status} onChange={e => set({ status: e.target.value })}>
-              <option value="">Tous les statuts</option>
+              <option value="">All statuses</option>
               {config.statuses.map(s => <option key={s.value}>{s.value}</option>)}
             </select></div>
           {config.filter && (
@@ -222,9 +222,9 @@ export default function RecordList({ config, intro }) {
 
         {/* Le registre dit son ordre : la première page n'est pas un échantillon au hasard. */}
         {!blank && <p className="registry-order muted small" role="status">
-          {sorted ? <>Trié par {sorted.h.toLowerCase()}, ordre {sort.startsWith('-') ? 'décroissant' : 'croissant'}.{' '}
-            <button type="button" className="link-button" onClick={() => set({ sort: '' })}>Revenir aux plus récents</button></>
-            : 'Les plus récents d’abord.'}
+          {sorted ? <>Sorted by {sorted.h.toLowerCase()}, order {sort.startsWith('-') ? 'descending' : 'ascending'}.{' '}
+            <button type="button" className="link-button" onClick={() => set({ sort: '' })}>Back to most recent</button></>
+            : 'Most recent first.'}
         </p>}
 
         {/* Tableau commun : une carte par ligne sur téléphone, trois lignes d'attente pendant le chargement. */}
@@ -233,14 +233,14 @@ export default function RecordList({ config, intro }) {
             action={canCreate && <button type="button" className="btn" onClick={toggleForm}>{config.createLabel}</button>}>
             {emptyOf.text}</EmptyState>
         ) : loadedEmpty ? (
-          <EmptyState title="Rien ne correspond à ces filtres"
-            action={<button type="button" className="btn ghost" onClick={() => setParams({}, { replace: true })}>Effacer les filtres</button>}>
-            La recherche, un filtre ou la vue choisie écarte tous les enregistrements.</EmptyState>
+          <EmptyState title="Nothing matches these filters"
+            action={<button type="button" className="btn ghost" onClick={() => setParams({}, { replace: true })}>Clear the filters</button>}>
+            The search, a filter or the chosen view excludes every record.</EmptyState>
         ) : (
           <DataTable busy={data === null} rows={data?.items ?? []}
-            caption={`${config.title}${data ? ` : ${total} enregistrement(s)` : ''}`} columns={columns} />
+            caption={`${config.title}${data ? `: ${total} record(s)` : ''}`} columns={columns} />
         )}
-        {data && !data.whole && <Pager page={page} size={SIZE} total={total} label="Pages du registre" onPage={n => set({ page: String(n) })} />}
+        {data && !data.whole && <Pager page={page} size={SIZE} total={total} label="Register pages" onPage={n => set({ page: String(n) })} />}
         </>
       )}
     </>

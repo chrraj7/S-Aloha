@@ -26,26 +26,26 @@ export default function LinkedItems({ type, id, hint, refreshKey }) {
 
   return (
     <div className="card">
-      <h3 className="card-title tight">Éléments liés ({items.length})</h3>
+      <h3 className="card-title tight">Linked items ({items.length})</h3>
       {hint && <p className="card-hint">{hint}</p>}
       {error && <Notice tone="error">{error}</Notice>}
-      {items.length === 0 && <p className="secondary small tab-intro">Aucun élément lié pour l'instant.</p>}
+      {items.length === 0 && <p className="secondary small tab-intro">No linked item yet.</p>}
       {items.length > 0 && (
         <DataTable wrap={false} className="links-table" rows={items} rowKey={l => l.linkId} columns={[
           { h: 'Type', v: l => ITEM_TYPES[l.type]?.label ?? l.type },
           // PER-08 : un enregistrement d'un autre périmètre est signalé, ni ouvert ni délié.
-          { h: 'Référence', cell: 'ref', v: l => l.hidden ? null : <Link to={hrefOf(l.type, l.id)}><b>{l.reference}</b></Link> },
-          { h: 'Titre', cell: 'title', v: l => <span className={l.hidden ? 'secondary other-perimeter' : undefined}>{l.title}</span> },
-          { h: 'Statut', cell: 'status', v: l => l.status && <StatusBadge status={l.status} /> },
-          { h: 'Retirer', hidden: true, cell: 'actions', style: { textAlign: 'right' },
-            v: l => !l.hidden && <button className="btn ghost small danger" onClick={() => remove(l.linkId)} title="Retirer le lien" aria-label={`Retirer le lien vers ${l.reference}`}>×</button> },
+          { h: 'Reference', cell: 'ref', v: l => l.hidden ? null : <Link to={hrefOf(l.type, l.id)}><b>{l.reference}</b></Link> },
+          { h: 'Title', cell: 'title', v: l => <span className={l.hidden ? 'secondary other-perimeter' : undefined}>{l.title}</span> },
+          { h: 'Status', cell: 'status', v: l => l.status && <StatusBadge status={l.status} /> },
+          { h: 'Remove', hidden: true, cell: 'actions', style: { textAlign: 'right' },
+            v: l => !l.hidden && <button className="btn ghost small danger" onClick={() => remove(l.linkId)} title="Remove the link" aria-label={`Remove the link to ${l.reference}`}>×</button> },
         ]} />
       )}
       <div className="links-add">
-        <label htmlFor={`lier-${type}-${id}`} className="sr-only">Référence de l'enregistrement à lier</label>
+        <label htmlFor={`lier-${type}-${id}`} className="sr-only">Reference of the record to link</label>
         <input id={`lier-${type}-${id}`} className="links-ref" value={reference} onChange={e => setReference(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && reference && add()} placeholder="Référence, ex. PRB-2026-0001" />
-        <button className="btn ghost" onClick={add} disabled={!reference}>Lier</button>
+          onKeyDown={e => e.key === 'Enter' && reference && add()} placeholder="Reference, e.g. PRB-2026-0001" />
+        <button className="btn ghost" onClick={add} disabled={!reference}>Link</button>
       </div>
     </div>
   )

@@ -24,7 +24,7 @@ import {
 // Navigation en espaces (ADR-0027, règles NAV-01 à NAV-09 de docs/reference/frontend.md) :
 // un rail d'espaces toujours visible et un panneau qui montre l'arbre de l'espace choisi.
 
-const SUBTITLE = 'Gestion des services IT'
+const SUBTITLE = 'IT service management'
 const RAIL_KEY = 's-aloha-nav-rail'
 
 /** Panneau replié (rail seul), mémorisé dans ce navigateur (confort, pas une donnée). */
@@ -72,13 +72,13 @@ function SectionLabel({ children, tone }) {
 /** NAV-04 : compteur d'une file de travail ; rien à zéro. */
 function Count({ n }) {
   if (!(n > 0)) return null
-  return <span className="nav-count">{n > 99 ? '99+' : n}<span className="sr-only"> à traiter</span></span>
+  return <span className="nav-count">{n > 99 ? '99+' : n}<span className="sr-only"> to handle</span></span>
 }
 
 /** Pastille d'une entrée qu'une fonctionnalité assistée activée alimente. */
 function Assisted({ feature, features }) {
   if (!feature || !features.has(feature)) return null
-  return <span className="nav-pill" title="Fonctionnalité assistée activée">Assisté</span>
+  return <span className="nav-pill" title="Assisted feature switched on">Assisted</span>
 }
 
 /**
@@ -89,9 +89,9 @@ function Entry({ entry, active, counters, features, onNavigate }) {
   const Icon = iconOf(entry.icon)
   if (entry.soon) {
     return (
-      <div className="nav-link soon" aria-disabled="true" title={entry.label + ' — processus en préparation'}>
+      <div className="nav-link soon" aria-disabled="true" title={entry.label + ' — process in preparation'}>
         <span className="nav-icon"><Icon size={18} /></span><span className="nav-label">{entry.label}</span>
-        <span className="soon-badge">Bientôt</span>
+        <span className="soon-badge">Soon</span>
       </div>
     )
   }
@@ -137,22 +137,22 @@ function Memory({ location, currentLabel, onNavigate }) {
         className={'nav-memo' + (e.href === location.pathname + location.search ? ' active' : '')}>
         <Icon size={14} />{e.reference && <span className="ref">{e.reference}</span>}<span className="nav-memo-label">{e.label}</span>
       </Link>
-      {unpin && <button type="button" className="nav-unpin" onClick={() => togglePin(e)} aria-label={'Retirer « ' + e.label + ' » des épinglés'}
-        title="Retirer des épinglés"><IconClose size={12} /></button>}
+      {unpin && <button type="button" className="nav-unpin" onClick={() => togglePin(e)} aria-label={'Unpin “' + e.label + '” from pinned items'}
+        title="Unpin"><IconClose size={12} /></button>}
     </div>
   )
   return (
     <>
-      <SectionLabel>Épinglés</SectionLabel>
-      {pinned.length === 0 && <p className="nav-empty">Épinglez une page ou une fiche pour la retrouver ici.</p>}
+      <SectionLabel>Pinned</SectionLabel>
+      {pinned.length === 0 && <p className="nav-empty">Pin a page or a record to find it here.</p>}
       {pinned.map((e) => row(e, IconPin, true))}
       {target && (
         <button type="button" className="nav-pin" aria-pressed={here} onClick={() => togglePin(target)}>
-          <IconPin size={14} />{here ? 'Retirer la page ouverte des épinglés' : 'Épingler la page ouverte'}
+          <IconPin size={14} />{here ? 'Unpin the open page' : 'Pin the open page'}
         </button>
       )}
-      <SectionLabel>Récents</SectionLabel>
-      {recent.length === 0 && <p className="nav-empty">Les dernières fiches ouvertes s’afficheront ici.</p>}
+      <SectionLabel>Recent</SectionLabel>
+      {recent.length === 0 && <p className="nav-empty">The last records opened will appear here.</p>}
       {recent.map((e) => row(e, IconClock, false))}
     </>
   )
@@ -215,11 +215,11 @@ function NewMenu({ creations, features }) {
   if (creations.length === 0) return null
   return (
     <div className="rail-pop" ref={ref}>
-      <button type="button" className="rail-btn" aria-expanded={!!place} aria-controls="new-menu" aria-label="New" title="Nouveau…"
+      <button type="button" className="rail-btn" aria-expanded={!!place} aria-controls="new-menu" aria-label="New" title="New…"
         onClick={(e) => setPlace(place ? null : beside(e.currentTarget))}><IconPlus size={20} /></button>
       {place && (
         <div id="new-menu" className="popover" style={place}>
-          <p className="popover-title">Nouveau</p>
+          <p className="popover-title">New</p>
           {creations.map((c) => {
             const Icon = iconOf(c.icon)
             return (
@@ -244,16 +244,16 @@ function AccountMenu({ user, role, onLogout }) {
   return (
     <div className="rail-pop" ref={ref}>
       <button type="button" className="rail-avatar" aria-expanded={!!place} aria-controls="account-menu"
-        aria-label={`Votre compte : ${name}, ${roleLabel}`} title={`${name} · ${roleLabel}`}
+        aria-label={`Your account: ${name}, ${roleLabel}`} title={`${name} · ${roleLabel}`}
         onClick={(e) => setPlace(place ? null : beside(e.currentTarget))}>{(name || '?').charAt(0).toUpperCase()}</button>
       {place && (
         <div id="account-menu" className="popover" style={place}>
           <p className="popover-title">{name}</p>
           <p className="popover-sub">{roleLabel}</p>
-          <Link to="/preferences" className="menu-item" onClick={() => setPlace(null)}><IconPreferences size={16} /><span>Mes préférences</span></Link>
+          <Link to="/preferences" className="menu-item" onClick={() => setPlace(null)}><IconPreferences size={16} /><span>My preferences</span></Link>
           <ThemeToggle labelled />
-          <button type="button" className="menu-item" onClick={onLogout}><IconLogout size={16} /><span>Se déconnecter</span></button>
-          <a className="menu-item" href={SOURCE_URL} target="_blank" rel="noreferrer"><IconCode size={16} /><span>Code source · {LICENSE_LABEL}</span></a>
+          <button type="button" className="menu-item" onClick={onLogout}><IconLogout size={16} /><span>Sign out</span></button>
+          <a className="menu-item" href={SOURCE_URL} target="_blank" rel="noreferrer"><IconCode size={16} /><span>Source code · {LICENSE_LABEL}</span></a>
         </div>
       )}
     </div>
@@ -263,7 +263,7 @@ function AccountMenu({ user, role, onLogout }) {
 function SourceLink() {
   return (
     <a className="source-link" href={SOURCE_URL} target="_blank" rel="noreferrer" title={'Code source · ' + LICENSE_LABEL}>
-      <IconCode /><span>Code source · {LICENSE_LABEL}</span>
+      <IconCode /><span>Source code · {LICENSE_LABEL}</span>
     </a>
   )
 }
@@ -349,14 +349,14 @@ export default function Layout() {
 
   return (
     <div className={'shell' + (railOnly ? ' rail' : '')}>
-      <aside className="sidebar" aria-label="Navigation principale">
+      <aside className="sidebar" aria-label="Main navigation">
         <div className="sidebar-inner">
           <div className="sidebar-glow" aria-hidden />
           <div className="space-rail">
             {/* ORG-05 : le logo de l'organisation à la place de l'emblème, s'il est réglé. */}
             <Link to="/" className="rail-brand" aria-label={(org.name || 'S-Aloha') + ', ma console'}
               title={org.name ? org.name + ' · S-Aloha' : 'S-Aloha · ' + SUBTITLE}><OrganisationLogo org={org} background="dark" size={30} /></Link>
-            <button type="button" className="rail-btn" onClick={openPalette} aria-label="Aller à (Ctrl K)" title="Aller à… (Ctrl K)">
+            <button type="button" className="rail-btn" onClick={openPalette} aria-label="Go to (Ctrl K)" title="Go to… (Ctrl K)">
               <IconSearch size={20} />
             </button>
             <NewMenu creations={creations} features={features} />
@@ -372,7 +372,7 @@ export default function Layout() {
               <PanelBrand org={org} subtitle={SUBTITLE} />
               <div className="panel-head">
                 <p className={'panel-title' + (shown.tone ? ' ' + shown.tone : '')}>{shown.label}</p>
-                <button type="button" className="panel-fold" onClick={() => setRailOnly(true)} aria-label="Replier le panneau" title="Replier le panneau">
+                <button type="button" className="panel-fold" onClick={() => setRailOnly(true)} aria-label="Collapse the panel" title="Collapse the panel">
                   <IconCollapse />
                 </button>
               </div>
@@ -390,13 +390,13 @@ export default function Layout() {
           <div className="drawer-backdrop" onClick={() => setDrawer(false)} />
           <div className="drawer-panel">
             <div className="drawer-inner">
-              <button className="drawer-close" onClick={() => setDrawer(false)} aria-label="Fermer la navigation"><IconClose /></button>
+              <button className="drawer-close" onClick={() => setDrawer(false)} aria-label="Close the navigation"><IconClose /></button>
               <div className="brand drawer-brand">
                 <div className="brand-mark"><OrganisationLogo org={org} background="dark" /></div>
                 <div className="brand-text"><p className="brand-name">{org.name || 'S-Aloha'}</p><p className="brand-sub">{org.name ? 'S-Aloha' : SUBTITLE}</p></div>
               </div>
               {/* NAV-09 : les espaces en rangée de boutons, le panneau dessous. */}
-              <div className="drawer-spaces" role="group" aria-label="Espaces">
+              <div className="drawer-spaces" role="group" aria-label="Workspaces">
                 {tree.map((s) => {
                   const Icon = SPACE_ICONS[s.id] ?? IconConsole
                   return (
@@ -414,7 +414,7 @@ export default function Layout() {
               <div className="drawer-foot">
                 <p className="drawer-me"><b>{user?.displayName}</b> · {ROLE_LABEL[role] ?? role}</p>
                 <ThemeToggle labelled />
-                <button type="button" className="menu-item" onClick={logout}><IconLogout size={16} /><span>Se déconnecter</span></button>
+                <button type="button" className="menu-item" onClick={logout}><IconLogout size={16} /><span>Sign out</span></button>
                 <SourceLink />
               </div>
             </div>
@@ -426,12 +426,12 @@ export default function Layout() {
 
       <div className="content">
         <header className="topbar">
-          <button className="topbar-btn" onClick={() => setDrawer(true)} aria-label="Ouvrir la navigation"><IconMenu /></button>
+          <button className="topbar-btn" onClick={() => setDrawer(true)} aria-label="Open the navigation"><IconMenu /></button>
           <div className="brand-mark small"><OrganisationLogo org={org} background="dark" size={24} /></div>
           <span className="brand-name">{org.shortName || 'S-Aloha'}</span>
-          <button className="topbar-btn push" onClick={openPalette} aria-label="Aller à" title="Aller à…"><IconSearch /></button>
+          <button className="topbar-btn push" onClick={openPalette} aria-label="Go to" title="Go to…"><IconSearch /></button>
           <NotificationBell placement="top" />
-          <button className="topbar-btn" onClick={logout} aria-label="Se déconnecter" title="Se déconnecter"><IconLogout /></button>
+          <button className="topbar-btn" onClick={logout} aria-label="Sign out" title="Sign out"><IconLogout /></button>
         </header>
         <main className="main bg-canvas">
           {/* Une page qui échoue n'emporte pas la navigation ; changer de page réarme la garde. */}

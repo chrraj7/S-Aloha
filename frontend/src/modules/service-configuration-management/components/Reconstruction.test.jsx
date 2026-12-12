@@ -7,12 +7,12 @@ import Reconstruction from './Reconstruction'
 const sheet = {
   id: 9, reference: 'CI-2026-0009', rebuildHours: null, recoverySite: null, procedureArticleId: null, procedure: null,
   automation: null, automationTool: null, confidence: null, lastSuccessfulTest: null, complete: false,
-  missing: ['durée de reconstruction', 'procédure', 'test de restauration réussi depuis moins de 12 mois'], tests: [],
+  missing: ['durée de reconstruction', 'procédure', 'test de restauration réussi since moins de 12 mois'], tests: [],
   canEdit: true, canRecordTest: true,
 }
 const save = vi.fn(() => Promise.resolve({ ...sheet, rebuildHours: 2.5, procedureArticleId: 12,
   procedure: { id: 12, reference: 'KB-2026-0012', title: 'Reconstruire la VM', status: 'Published', hidden: false },
-  missing: ['test de restauration réussi depuis moins de 12 mois'] }))
+  missing: ['test de restauration réussi since moins de 12 mois'] }))
 const addTest = vi.fn(() => Promise.resolve({ ...sheet, tests: [{ id: 1, testedOn: '2026-12-02T00:00:00Z', result: 'Successful', comment: '', recordedByDisplayName: 'Chef', recordedAt: '2026-12-09T10:00:00Z' }] }))
 vi.mock('../../../api', () => ({
   api: {
@@ -29,32 +29,32 @@ const show = () => render(<MemoryRouter><Reconstruction ci={{ id: 9 }} /></Memor
 
 it('CAR-15 : dit ce qui manque, puis enregistre la fiche avec la procédure désignée par sa référence', async () => {
   show()
-  expect(await screen.findByText(/Fiche incomplète : il manque durée de reconstruction, procédure/)).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Modifier la fiche' }))
-  fireEvent.change(screen.getByLabelText('Durée de reconstruction (heures)'), { target: { value: '2,5' } })
-  fireEvent.change(screen.getByLabelText('Procédure (référence de l’article)'), { target: { value: 'kb-2026-0012' } })
-  fireEvent.change(screen.getByLabelText('Automatisation'), { target: { value: 'Partial' } })
-  fireEvent.change(screen.getByLabelText('Outil d’automatisation'), { target: { value: 'Terraform' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+  expect(await screen.findByText(/Incomplete sheet: missing durée de reconstruction, procédure/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Edit the sheet' }))
+  fireEvent.change(screen.getByLabelText('Rebuild duration (hours)'), { target: { value: '2,5' } })
+  fireEvent.change(screen.getByLabelText('Procedure (article reference)'), { target: { value: 'kb-2026-0012' } })
+  fireEvent.change(screen.getByLabelText('Automation'), { target: { value: 'Partial' } })
+  fireEvent.change(screen.getByLabelText('Automation tool'), { target: { value: 'Terraform' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(save).toHaveBeenCalledWith(9, expect.objectContaining({ rebuildHours: 2.5, procedureArticleId: 12, automation: 'Partial', automationTool: 'Terraform' })))
   expect(await screen.findByRole('link', { name: 'KB-2026-0012 Reconstruire la VM' })).toBeTruthy()
 })
 
 it('CAR-17 : enregistre un test de restauration', async () => {
   show()
-  fireEvent.change(await screen.findByLabelText('Date du test'), { target: { value: '2026-12-02' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le test' }))
+  fireEvent.change(await screen.findByLabelText('Test date'), { target: { value: '2026-12-02' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Record the test' }))
   await waitFor(() => expect(addTest).toHaveBeenCalledWith(9, { testedOn: '2026-12-02', result: 'Successful', comment: '' }))
-  expect(await screen.findByText('Tests de restauration (1)')).toBeTruthy()
+  expect(await screen.findByText('Restoration tests (1)')).toBeTruthy()
 })
 
 // Audit de design, A43 : la fiche se lit dans le gabarit des fiches, le test se saisit sous des libellés visibles.
 it('A43 : lecture en liste de champs, saisie d’un test sous des libellés visibles', async () => {
   show()
-  const term = await screen.findByText('Durée de reconstruction')
+  const term = await screen.findByText('Rebuild duration')
   expect(term.tagName).toBe('DT')
   expect(term.closest('dl').className).toBe('record-fields')
-  for (const name of ['Date du test', 'Résultat', 'Commentaire (facultatif)']) {
+  for (const name of ['Test date', 'Outcome', 'Comment (optional)']) {
     const input = screen.getByLabelText(name)
     expect(input.hasAttribute('aria-label')).toBe(false)
     expect(screen.getByText(name).tagName).toBe('LABEL')

@@ -25,12 +25,12 @@ it('une page qui plante affiche un message, la navigation reste là, et changer 
     </MemoryRouter>
   )
   const alert = screen.getByRole('alert')
-  expect(within(alert).getByText('Cette page n’a pas pu s’afficher')).toBeTruthy()
+  expect(within(alert).getByText('This page could not be displayed')).toBeTruthy()
   expect(within(alert).getByText('api.me.mailPreferences is not a function')).toBeTruthy()
 
   // La page ouverte est dans l'espace Réglages : on passe à Pilotage pour atteindre Reporting (ADR-0027).
   const sidebar = document.querySelector('.sidebar')
-  fireEvent.click(within(sidebar).getByRole('button', { name: 'Pilotage' }))
+  fireEvent.click(within(sidebar).getByRole('button', { name: 'Steering' }))
   fireEvent.click(within(sidebar).getByRole('link', { name: 'Reporting' }))
   expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByText('Tableau de bord')).toBeTruthy()
@@ -38,6 +38,6 @@ it('une page qui plante affiche un message, la navigation reste là, et changer 
 
 it('la garde racine remplace la page blanche', () => {
   render(<ErrorBoundary level="app"><Boom /></ErrorBoundary>)
-  expect(screen.getByText('S-Aloha n’a pas pu s’afficher')).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Recharger la page' })).toBeTruthy()
+  expect(screen.getByText('S-Aloha could not be displayed')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Reload the page' })).toBeTruthy()
 })

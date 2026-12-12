@@ -29,12 +29,12 @@ it('INC-41, INC-44 : un gestionnaire qualifie l’incident de sécurité, majeur
   expect(button.disabled).toBe(true)
   fireEvent.change(screen.getByLabelText('NIS 2'), { target: { value: 'true' } })
   fireEvent.change(screen.getByLabelText('GDPR'), { target: { value: 'false' } })
-  fireEvent.change(screen.getByPlaceholderText('Ex. : aucune donnée personnelle concernée'), { target: { value: 'Aucune donnée' } })
+  fireEvent.change(screen.getByPlaceholderText('E.g.: no personal data concerned'), { target: { value: 'Aucune donnée' } })
   fireEvent.click(button)
   await waitFor(() => expect(qualify).toHaveBeenCalledWith(7, expect.objectContaining({
     nis2Important: true, personalDataBreach: false, personalDataBreachReason: 'Aucune donnée', awareAt: null })))
   expect((await screen.findByRole('status')).textContent).toContain('DRG-2026-0001')
-  expect(screen.getByRole('status').textContent).toContain('incident majeur')
+  expect(screen.getByRole('status').textContent).toContain('major incident')
 })
 
 it('INC-40 : rien pour un incident ordinaire ; un User ne qualifie pas', async () => {
@@ -43,7 +43,7 @@ it('INC-40 : rien pour un incident ordinaire ; un User ne qualifie pas', async (
   cleanup()
   role = 'User'
   page()
-  expect(await screen.findByText(/À qualifier par un gestionnaire/)).toBeTruthy()
+  expect(await screen.findByText(/To be qualified by a manager/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Qualifier' })).toBeNull()
 })
 
@@ -58,7 +58,7 @@ it('PER-06 : le rôle sur le périmètre de l’incident prime sur le rôle AD',
   cleanup()
   role = 'Manager'
   render(<MemoryRouter><Fresh incident={{ ...incident, perimeterId: 3 }} reload={() => {}} /></MemoryRouter>)
-  expect(await screen.findByText(/À qualifier par un gestionnaire/)).toBeTruthy()
+  expect(await screen.findByText(/To be qualified by a manager/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Qualifier' })).toBeNull()
 })
 
@@ -68,14 +68,14 @@ it('F15, constat 52 : un incident important au sens de NIS 2 se déclare majeur 
   const qualified = { id: 7, isSecurity: true, isMajor: false, qualifiedAt: '2026-12-01T08:00:00Z', qualifiedBy: 'Chef', nis2Important: true,
     personalDataBreach: false, personalDataBreachReason: 'Aucune donnée' }
   render(<MemoryRouter><Regulatory incident={qualified} config={incidentConfig} reload={reload} /></MemoryRouter>)
-  fireEvent.click(await screen.findByRole('button', { name: 'Déclarer incident majeur' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Declare a major incident' }))
   await waitFor(() => expect(updateIncident).toHaveBeenCalled())
   expect(updateIncident.mock.calls[0][1]).toMatchObject({ isMajor: true, status: 'In progress', title: 'Rançongiciel', occurredAt: '2026-12-01T06:00:00Z' })
-  expect(await screen.findByText('Incident déclaré majeur.')).toBeTruthy()
+  expect(await screen.findByText('Incident declared major.')).toBeTruthy()
   expect(reload).toHaveBeenCalled()
   cleanup()
   // Déjà majeur, ou pour un utilisateur : pas de bouton.
   render(<MemoryRouter><Regulatory incident={{ ...qualified, isMajor: true }} config={incidentConfig} reload={reload} /></MemoryRouter>)
-  await screen.findByText(/Qualifié par Chef/)
-  expect(screen.queryByRole('button', { name: 'Déclarer incident majeur' })).toBeNull()
+  await screen.findByText(/Qualified by Chef/)
+  expect(screen.queryByRole('button', { name: 'Declare a major incident' })).toBeNull()
 })

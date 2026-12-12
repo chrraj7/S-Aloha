@@ -4,7 +4,7 @@ import { api } from '../../../api'
 import Tabs, { useTabs } from '../../components/Tabs'
 import Loading from '../../components/Loading'
 
-const TABS = [{ id: 'incident', label: 'Incidents' }, { id: 'problem', label: 'Problèmes' }]
+const TABS = [{ id: 'incident', label: 'Incidents' }, { id: 'problem', label: 'Problems' }]
 
 /** Une ligne : renommer, (dés)activer, supprimer tant qu'elle n'est pas utilisée (ADM-50, ADM-53). */
 function Row({ c, onSaved, onError }) {
@@ -15,15 +15,15 @@ function Row({ c, onSaved, onError }) {
     <tr className={c.active ? '' : 'muted'}>
       <td>
         <form className="inline-form" onSubmit={e => { e.preventDefault(); if (name.trim() && name !== c.name) save({ name }) }}>
-          <input value={name} onChange={e => setName(e.target.value)} aria-label={`Nom de la catégorie ${c.name}`} maxLength={100} />
-          {name !== c.name && <button className="btn ghost small">Renommer</button>}
+          <input value={name} onChange={e => setName(e.target.value)} aria-label={`Category name ${c.name}`} maxLength={100} />
+          {name !== c.name && <button className="btn ghost small">Rename</button>}
         </form>
       </td>
       <td>{c.usage}</td>
-      <td>{c.active ? 'Active' : 'Désactivée'}</td>
+      <td>{c.active ? 'Active' : 'Switched off'}</td>
       <td className="actions">
-        <button className="btn ghost small" onClick={() => save({ active: !c.active })}>{c.active ? 'Désactiver' : 'Réactiver'}</button>
-        {c.usage === 0 && <button className="btn small danger" onClick={remove}>Supprimer</button>}
+        <button className="btn ghost small" onClick={() => save({ active: !c.active })}>{c.active ? 'Switch off' : 'Reactivate'}</button>
+        {c.usage === 0 && <button className="btn small danger" onClick={remove}>Delete</button>}
       </td>
     </tr>
   )
@@ -50,29 +50,28 @@ export default function Categories() {
 
   return (
     <>
-      <h1 className="page-title">Catégories</h1>
+      <h1 className="page-title">Categories</h1>
       <p className="page-sub">
-        Les catégories proposées à la saisie des incidents et des problèmes. Une catégorie utilisée ne se supprime pas :
-        désactivée, elle reste sur les enregistrements qui la portent mais ne se choisit plus.
+        The categories proposed when entering incidents and problems. A category in use is not deleted: switched off, it stays on the records that carry it but can no longer be chosen.
       </p>
-      <Tabs ids={tabIds} tabs={TABS} current={tab.id} label="Pratique"
+      <Tabs ids={tabIds} tabs={TABS} current={tab.id} label="Practice"
         onSelect={id => setParams(id === 'incident' ? {} : { practice: id }, { replace: true })} />
       {error && <div className="error" role="alert">{error}</div>}
       <section className="card" {...tabIds.panel(tab.id)}>
         <p className="muted small">
           {active === 0
-            ? 'Aucune catégorie active : la catégorie se saisit librement.'
-            : `${active} catégorie(s) active(s) : la catégorie se choisit dans la liste.`}
+            ? 'No active category: the category is entered freely.'
+            : `${active} active category(ies): the category is chosen from the list.`}
         </p>
         <form className="inline-form" onSubmit={add}>
-          <input value={name} onChange={e => setName(e.target.value)} placeholder="Ex. : Réseau" aria-label="Nouvelle catégorie" maxLength={100} />
-          <button className="btn" disabled={!name.trim()}>Ajouter</button>
+          <input value={name} onChange={e => setName(e.target.value)} placeholder="E.g.: Network" aria-label="New category" maxLength={100} />
+          <button className="btn" disabled={!name.trim()}>Add</button>
         </form>
         {!list && !error && <Loading />}
         {list?.length > 0 && (
           <div className="table-scroll">
             <table>
-              <thead><tr><th>Catégorie</th><th>Utilisations</th><th>État</th><th></th></tr></thead>
+              <thead><tr><th>Category</th><th>Uses</th><th>State</th><th></th></tr></thead>
               <tbody>{list.map(c => <Row key={`${c.id}-${c.name}-${c.active}`} c={c} onSaved={load} onError={setError} />)}</tbody>
             </table>
           </div>

@@ -16,4 +16,4 @@ export default function usePerimeters() {
 }
 
 /** Nom d'un périmètre, ou à défaut son numéro. */
-export const perimeterName = (list, id) => list.find(p => p.id === id)?.name ?? (id ? `Périmètre n° ${id}` : '')
+export const perimeterName = (list, id) => list.find(p => p.id === id)?.name ?? (id ? `Perimeter no. ${id}` : '')

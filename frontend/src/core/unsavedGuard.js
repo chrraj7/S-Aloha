@@ -4,7 +4,7 @@ import { useLayoutEffect } from 'react'
 // modifiée — lien de l'application, palette « Aller à », déconnexion, fermeture ou
 // rechargement de l'onglet —, l'utilisateur confirme. Une seule fiche est modifiée à la fois.
 let dirty = false
-const QUESTION = 'Des modifications ne sont pas enregistrées. Quitter la fiche sans les enregistrer ?'
+const QUESTION = 'Some changes are not saved. Leave the record without saving them?'
 
 /** Peut-on quitter la page ? Demande confirmation si une saisie n'est pas enregistrée. */
 export const confirmLeave = () => !dirty || window.confirm(QUESTION)

@@ -15,25 +15,25 @@ export default function Health() {
   const [busy, setBusy] = useState(false)
   const load = () => { setBusy(true); api.admin.health().then(setH).catch(e => setError(e.message)).finally(() => setBusy(false)) }
   useEffect(() => { load() }, [])
-  if (!h) return error ? <Notice tone="error">{error}</Notice> : <Loading label="Vérification en cours…" lines={5} />
+  if (!h) return error ? <Notice tone="error">{error}</Notice> : <Loading label="Check in progress…" lines={5} />
   return (
     <>
-      <h1 className="page-title">Santé</h1>
+      <h1 className="page-title">Health</h1>
       <p className="page-sub">
         <span className={'badge ' + TONE[h.state]}>{h.state}</span>{' '}
-        Version {h.version || 'inconnue'}{h.commit && <> ({h.commit})</>} · {h.environment} · démarrée le {dateTimeFr(h.startedAt)}
+        Version {h.version || 'unknown'}{h.commit && <> ({h.commit})</>} · {h.environment} · started on {dateTimeFr(h.startedAt)}
       </p>
       {error && <Notice tone="error">{error}</Notice>}
       <DataTable rows={h.components} rowKey={c => c.name} columns={[
-        { h: 'Composant', v: c => <b>{c.name}</b> },
-        { h: 'État', cell: 'status', v: c => <span className={'badge ' + TONE[c.state]}>{c.state}</span> },
+        { h: 'Component', v: c => <b>{c.name}</b> },
+        { h: 'State', cell: 'status', v: c => <span className={'badge ' + TONE[c.state]}>{c.state}</span> },
         // Constat 82 : un conteneur ou une fonctionnalité se règle dans Fonctionnalités optionnelles.
-        { h: 'Détail', className: 'small', cell: 'wide', v: c => <>{c.message}
-          {/^(Container “|Feature: )/.test(c.name) && <> <Link to="/admin/features">Fonctionnalités optionnelles</Link></>}</> },
-        { h: 'Durée', className: 'small mono', v: c => c.durationMs ? `${Math.round(c.durationMs)} ms` : null },
+        { h: 'Details', className: 'small', cell: 'wide', v: c => <>{c.message}
+          {/^(Container “|Feature: )/.test(c.name) && <> <Link to="/admin/features">Optional features</Link></>}</> },
+        { h: 'Duration', className: 'small mono', v: c => c.durationMs ? `${Math.round(c.durationMs)} ms` : null },
       ]} />
-      <p className="muted small gap-above-md">Vérifié le {dateTimeFr(h.checkedAt)}. Les sondes publiques des orchestrateurs (Docker, Kubernetes) sont distinctes de cette page.</p>
-      <button className="btn ghost" onClick={load} disabled={busy}>{busy ? 'Vérification…' : 'Vérifier à nouveau'}</button>
+      <p className="muted small gap-above-md">Checked on {dateTimeFr(h.checkedAt)}. The public probes of orchestrators (Docker, Kubernetes) are separate from this page.</p>
+      <button className="btn ghost" onClick={load} disabled={busy}>{busy ? 'Checking…' : 'Check again'}</button>
     </>
   )
 }

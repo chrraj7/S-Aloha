@@ -8,42 +8,42 @@ export const ARTICLE_TYPES = ['Solution', 'Procedure', 'Known error', 'FAQ']
 export const knowledgeConfig = {
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
   // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
-  stepIntent: (from, to) => ({ Archived: 'arrête', Draft: 'recule' }[to]),
-  stepLabel: (from, to) => ({ Published: 'Publier', Archived: 'Archiver', Draft: 'Repasser en brouillon' }[to]),
+  stepIntent: (from, to) => ({ Archived: 'stop', Draft: 'back' }[to]),
+  stepLabel: (from, to) => ({ Published: 'Publish', Archived: 'Archive', Draft: 'Back to draft' }[to]),
   // F15, constat 70 : on vient lire un article : la fiche s'ouvre sur cet onglet.
   defaultTab: 'Lecture',
-  title: 'Connaissances',
-  sub: 'Solutions, procédures, erreurs connues et FAQ : trouvez une réponse, ou rédigez celle qui manque.',
+  title: 'Knowledge',
+  sub: 'Solutions, procedures, known errors and FAQ: find an answer, or write the missing one.',
   api: api.knowledge, basePath: '/knowledge', linkType: 'article',
-  createLabel: '+ Rédiger un article', createTitle: 'Nouvel article',
-  empty: 'Aucun article dans la base de connaissances.', ownerLabel: 'Dont je suis responsable',
+  createLabel: '+ Write an article', createTitle: 'New article',
+  empty: 'No article in the knowledge base.', ownerLabel: 'That I own',
   // La page porte déjà « Chercher d'abord » (par le sens) : le champ du registre filtre la liste, et le dit.
-  searchLabel: 'Filtrer les articles', searchSubmit: 'Filtrer', searchPlaceholder: 'Titre, mots-clés, contenu',
-  filter: { key: 'type', label: 'Tous les types', options: ARTICLE_TYPES },
+  searchLabel: 'Filter the articles', searchSubmit: 'Filter', searchPlaceholder: 'Title, keywords, content',
+  filter: { key: 'type', label: 'All types', options: ARTICLE_TYPES },
   statuses: [
     { value: 'Draft', tone: 'new' }, { value: 'Published', tone: 'done', manager: true }, { value: 'Archived', tone: 'closed' },
   ],
   fields: [
-    titleField('Titre', 'Ex. : Réinitialiser l\'accès VPN d\'un utilisateur'),
+    titleField('Title', 'E.g.: Reset a user\'s VPN access'),
     { key: 'articleType', label: 'Type', type: 'select', options: ARTICLE_TYPES, required: true, default: 'Solution' },
-    { key: 'keywords', label: 'Mots-clés', placeholder: 'vpn, accès, nomade' },
-    { key: 'reviewDate', label: 'Prochaine revue', type: 'date' },
-    ownerField('Responsable de l\'article'),
-    descriptionField('Résumé', 'En une ou deux phrases : à quoi sert cet article', 2),
-    { key: 'content', label: 'Contenu (Markdown)', type: 'textarea', rows: 12,
-      placeholder: '## Contexte\n…\n\n## Étapes\n1. …\n2. …\n\nCode : `commande` ou bloc entre ```' },
+    { key: 'keywords', label: 'Keywords', placeholder: 'vpn, access, remote' },
+    { key: 'reviewDate', label: 'Next review', type: 'date' },
+    ownerField('Article owner'),
+    descriptionField('Summary', 'In one or two sentences: what this article is for', 2),
+    { key: 'content', label: 'Content (Markdown)', type: 'textarea', rows: 12,
+      placeholder: '## Context\n…\n\n## Steps\n1. …\n2. …\n\nCode: `command` or a block between ```' },
   ],
   columns: [
     { h: 'Type', v: r => r.articleType },
-    { h: 'Mots-clés', fold: true, v: r => r.keywords || '—' },
+    { h: 'Keywords', fold: true, v: r => r.keywords || '—' },
     { h: 'Revue', v: r => calendarFr(r.reviewDate) },
   ],
-  meta: r => [r.publishedAt && `Publié par ${r.publishedBy} le ${dateTimeFr(r.publishedAt)}`,
-    r.lastReviewedAt && `Revu par ${r.lastReviewedBy} le ${dateFr(r.lastReviewedAt)}`],
+  meta: r => [r.publishedAt && `Published by ${r.publishedBy} on ${dateTimeFr(r.publishedAt)}`,
+    r.lastReviewedAt && `Reviewed by ${r.lastReviewedBy} on ${dateFr(r.lastReviewedAt)}`],
   badges: r => <>
-    {r.submittedAt && <span className="badge t-progress">Soumis à publication</span>}
-    {r.archiveRequestedAt && <span className="badge t-wait">Archivage demandé</span>}
+    {r.submittedAt && <span className="badge t-progress">Submitted for publication</span>}
+    {r.archiveRequestedAt && <span className="badge t-wait">Archiving requested</span>}
   </>,
-  help: 'Le rédacteur soumet son brouillon, un gestionnaire le publie, s\'il n\'en est pas le seul rédacteur (quatre yeux, sauf Admin) ; contenu obligatoire ; revue fixée à un an par défaut ; chaque publication garde sa version ; retouché par un autre utilisateur, il repasse en brouillon. À la revue, le responsable confirme l\'article ou demande son archivage ; trois « pas utile » de plus que d\'« utile » le signalent. Archiver et réactiver sont des décisions de gestionnaire.',
-  linkHint: 'Problème (erreur connue), incidents résolus grâce à l\'article…',
+  help: 'The author submits their draft, a manager publishes it, unless they are its only author (four eyes, except Admin); content required; review set to one year by default; each publication keeps its version; edited by another user, it goes back to draft. At the review, the owner confirms the article or asks for its archiving; three “not useful” more than “useful” flag it. Archiving and reactivating are manager decisions.',
+  linkHint: 'Problem (known error), incidents resolved thanks to the article…',
 }

@@ -9,7 +9,7 @@ const WIDTHS = [92, 76, 84, 60, 70]
  * (`role="status"`, `aria-busy`). `page` : titre et lignes, pour une page ou une fiche entière ;
  * `lines` : nombre de lignes.
  */
-export default function Loading({ lines = 3, page = false, label = 'Chargement…' }) {
+export default function Loading({ lines = 3, page = false, label = 'Loading…' }) {
   return (
     <div className={page ? 'loading loading-page' : 'loading'} role="status" aria-busy="true">
       <span className="sr-only">{label}</span>

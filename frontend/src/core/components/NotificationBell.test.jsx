@@ -22,7 +22,7 @@ describe('Cloche des notifications (SOC-21)', () => {
       <Route path="/" element={<NotificationBell />} />
       <Route path="/incidents/12" element={<p>Fiche INC</p>} />
     </Routes></MemoryRouter>)
-    const bell = await screen.findByRole('button', { name: 'Notifications : 1 non lue(s)' })
+    const bell = await screen.findByRole('button', { name: 'Notifications: 1 unread' })
     fireEvent.click(bell)
     fireEvent.click(screen.getByText('Confié à vous'))
     await waitFor(() => expect(read).toHaveBeenCalledWith(5))

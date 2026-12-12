@@ -10,17 +10,17 @@ afterEach(() => { cleanup(); setPageTitle(''); setOrganisation(null) })
 function Box() {
   const ref = useRef(null)
   useFocusTrap(ref)
-  return <><button>Dehors</button><div ref={ref}><button>Premier</button><input aria-label="Milieu" /><button>Dernier</button></div></>
+  return <><button>Dehors</button><div ref={ref}><button>Premier</button><input aria-label="Milieu" /><button>Last</button></div></>
 }
 const tab = (shiftKey = false) => fireEvent.keyDown(document.activeElement, { key: 'Tab', shiftKey })
 
 it('fait tourner Tab et Maj+Tab dans la boîte, et y ramène une tabulation partie d\'ailleurs', () => {
   render(<Box />)
-  screen.getByText('Dernier').focus()
+  screen.getByText('Last').focus()
   expect(tab()).toBe(false)                       // touche retenue : le focus est replacé par le piège
   expect(document.activeElement.textContent).toBe('Premier')
   expect(tab(true)).toBe(false)
-  expect(document.activeElement.textContent).toBe('Dernier')
+  expect(document.activeElement.textContent).toBe('Last')
   screen.getByLabelText('Milieu').focus()
   expect(tab()).toBe(true)                        // au milieu, le navigateur fait son travail
   screen.getByText('Dehors').focus()
@@ -29,11 +29,11 @@ it('fait tourner Tab et Maj+Tab dans la boîte, et y ramène une tabulation part
 })
 
 it('garde le focus dans la boîte de confirmation', () => {
-  render(<><button>Derrière</button><ConfirmDialog title="Révoquer ?" confirmLabel="Révoquer" onConfirm={() => {}} onCancel={() => {}} /></>)
-  expect(document.activeElement.textContent).toBe('Annuler')
-  screen.getByText('Révoquer').focus()
+  render(<><button>Derrière</button><ConfirmDialog title="Revoke ?" confirmLabel="Revoke" onConfirm={() => {}} onCancel={() => {}} /></>)
+  expect(document.activeElement.textContent).toBe('Cancel')
+  screen.getByText('Revoke').focus()
   tab()
-  expect(document.activeElement.textContent).toBe('Annuler')
+  expect(document.activeElement.textContent).toBe('Cancel')
 })
 
 it('nomme la page dans l\'onglet du navigateur, devant l\'organisation', () => {

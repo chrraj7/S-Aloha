@@ -12,14 +12,14 @@ import { LoginIdentity, SupportContact } from '../components/OrganisationBrand'
 // renvoie à une fonctionnalité existante (docs/reference/regles-metier.md) ;
 // les fonctionnalités assistées, que l'Admin active, viennent en tête (F14).
 const FEATURES = [
-  { Icon: IconIncident, title: 'Des tickets triés dès la saisie',
-    text: 'Catégorie, service, groupe et impact suggérés d\'après les incidents résolus ; pannes probables signalées.' },
-  { Icon: IconConfig, title: 'Une CMDB tenue à jour',
-    text: 'Renommer, normaliser, fusionner, relier : un modèle de langage propose, un gestionnaire décide.' },
-  { Icon: IconCode, title: 'S-Aloha dans votre assistant',
-    text: 'Par le serveur MCP, en lecture seule, avec vos droits et un jeton personnel révocable.' },
-  { Icon: IconConsole, title: 'Savoir quoi traiter d\'abord',
-    text: 'Une console par rôle, classée par criticité : retards, incidents majeurs, décisions en attente.' },
+  { Icon: IconIncident, title: 'Tickets triaged as they are entered',
+    text: 'Category, service, group and impact suggested from resolved incidents; probable outages flagged.' },
+  { Icon: IconConfig, title: 'A CMDB kept up to date',
+    text: 'Rename, normalise, merge, link: a language model proposes, a manager decides.' },
+  { Icon: IconCode, title: 'S-Aloha in your assistant',
+    text: 'Through the MCP server, read-only, with your permissions and a revocable personal token.' },
+  { Icon: IconConsole, title: 'Know what to handle first',
+    text: 'One console per role, ranked by severity: delays, major incidents, pending decisions.' },
 ]
 
 export default function Login() {
@@ -56,20 +56,20 @@ export default function Login() {
 
         <div className="login-hero-body">
           <div className="login-message">
-            <p className="login-kicker">Gestion des services IT de la DSI</p>
-            <h1>Piloter le service IT, de l'incident à l'amélioration.</h1>
+            <p className="login-kicker">IT service management for the IT department</p>
+            <h1>Steer the IT service, from incident to improvement.</h1>
             <p className="login-motto">
-              <span lang="mg">« Ny fahaiza-manao ho amin'ny tolotra tsara kokoa. »</span>
-              <span className="login-motto-fr">Le savoir-faire au service d'une meilleure offre.</span>
+              <span lang="mg">“Ny fahaiza-manao ho amin'ny tolotra tsara kokoa.”</span>
+              <span className="login-motto-fr">Know-how serving a better offer.</span>
             </p>
             <p className="login-pun">
-              <i lang="mg">Aloha</i> signifie « d'abord » en malgache :
-              {' '}<i lang="mg">Service alohan'ny zavatra rehetra</i>, le service avant toute chose.
+              <i lang="mg">Aloha</i> means “first” in Malagasy:
+              {' '}<i lang="mg">Service alohan'ny zavatra rehetra</i>, service before all else.
             </p>
           </div>
 
           <div>
-            <p className="login-kicker">Ce que vous y faites</p>
+            <p className="login-kicker">What you do there</p>
             <ul className="login-features">
               {FEATURES.map(({ Icon, title, text }) => (
                 <li key={title}>
@@ -88,22 +88,22 @@ export default function Login() {
             <div className="brand-mark large"><BrandMark size={40} /></div>
             <div>
               <p className="brand-name large">S-Aloha</p>
-              <p className="muted small">Gestion des services IT</p>
+              <p className="muted small">IT service management</p>
             </div>
           </div>
           <LoginIdentity org={org} />
           <div>
             <h2>Connexion</h2>
-            <p className="muted small">Avec votre compte Active Directory.</p>
+            <p className="muted small">With your Active Directory account.</p>
           </div>
           {error && <Notice tone="error">{error}</Notice>}
           <div className="field">
-            <label htmlFor="username">Identifiant</label>
+            <label htmlFor="username">Username</label>
             <input id="username" value={username} onChange={e => setUsername(e.target.value)}
-              placeholder="prenom.nom" autoFocus autoComplete="username" required />
+              placeholder="first.last" autoFocus autoComplete="username" required />
           </div>
           <div className="field">
-            <label htmlFor="password">Mot de passe</label>
+            <label htmlFor="password">Password</label>
             <input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)}
               autoComplete="current-password" required />
           </div>
@@ -112,7 +112,7 @@ export default function Login() {
           </button>
           <SupportContact org={org} />
           {/* ORG-04 : ce lien reste, aucun réglage ne l'ôte (ADR-0006). */}
-          <a className="source-link muted" href={SOURCE_URL} target="_blank" rel="noreferrer">Code source · {LICENSE_LABEL}</a>
+          <a className="source-link muted" href={SOURCE_URL} target="_blank" rel="noreferrer">Source code · {LICENSE_LABEL}</a>
         </form>
       </div>
     </div>

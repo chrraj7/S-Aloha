@@ -16,9 +16,9 @@ afterEach(() => { cleanup(); feedback.mockClear() })
 
 it('KB-13 : le lecteur vote sur un article publié ; rien sur un brouillon', async () => {
   render(<Feedback article={{ id: 4, status: 'Published', version: 1, helpfulCount: 2, notHelpfulCount: 1 }} />)
-  fireEvent.click(screen.getByText('Utile (2)'))
+  fireEvent.click(screen.getByText('Useful (2)'))
   await waitFor(() => expect(feedback).toHaveBeenCalledWith(4, true))
-  expect((await screen.findByText('Utile (3)')).getAttribute('aria-pressed')).toBe('true')
+  expect((await screen.findByText('Useful (3)')).getAttribute('aria-pressed')).toBe('true')
   cleanup()
   const { container } = render(<Feedback article={{ id: 5, status: 'Draft', version: 0, helpfulCount: 0, notHelpfulCount: 0 }} />)
   expect(container.textContent).toBe('')

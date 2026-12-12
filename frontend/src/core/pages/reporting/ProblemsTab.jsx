@@ -12,20 +12,20 @@ export default function ProblemsTab({ data }) {
   return (
     <div className="report-body">
       <div className="kpi-row">
-        <Kpi value={kpis.open} label="Problèmes ouverts" />
-        <Kpi value={kpis.knownErrors} label="Erreurs connues" />
-        <Kpi value={fmt(kpis.incidentsPerProblem)} label="Incidents liés par problème (moyenne)" />
-        <Kpi value={kpis.rcaPending} label="Causes racines en attente de validation"
-          sub="Analyse conclue, cause racine non encore validée" />
+        <Kpi value={kpis.open} label="Open problems" />
+        <Kpi value={kpis.knownErrors} label="Known errors" />
+        <Kpi value={fmt(kpis.incidentsPerProblem)} label="Linked incidents per problem (average)" />
+        <Kpi value={kpis.rcaPending} label="Root causes awaiting validation"
+          sub="Analysis concluded, root cause not yet validated" />
         {/* PRB-33, PRB-35 */}
-        <Kpi value={fmt(kpis.rootCauseRate)} suffix=" %" label="Problèmes clos avec cause racine" />
-        <Kpi value={kpis.recurrences} label="Récurrences après correctif" sub="Nouvel incident sur un problème résolu, sur la période"
-          alert={kpis.recurrences > 0 ? 'À revoir : le correctif ne tient pas' : null} />
+        <Kpi value={fmt(kpis.rootCauseRate)} suffix=" %" label="Problems closed with a root cause" />
+        <Kpi value={kpis.recurrences} label="Recurrences after fix" sub="New incident on a resolved problem, over the period"
+          alert={kpis.recurrences > 0 ? 'To review: the fix does not hold' : null} />
       </div>
 
       <div className="report-grid">
         <figure className="card chart-card">
-          <figcaption><h3>Entonnoir de résolution</h3></figcaption>
+          <figcaption><h3>Resolution funnel</h3></figcaption>
           <ol className="funnel">
             {data.funnel.map(f => (
               <li key={f.stage} className={f.count > 0 ? undefined : 'is-zero'}>
@@ -34,38 +34,38 @@ export default function ProblemsTab({ data }) {
                 <span className="val">{f.count}</span>
               </li>))}
           </ol>
-          <p className="muted small chart-note">Où en est chaque problème aujourd'hui. Correctif planifié : une action corrective ouverte ou un changement relié.</p>
+          <p className="muted small chart-note">Where each problem stands today. Fix scheduled: an open corrective action or a linked change.</p>
         </figure>
-        <HBars title="Top 5 des services générant des problèmes"
-          data={data.topServices.map(s => ({ label: s.label, count: s.count, hint: `· ${s.incidents} incident(s) lié(s)` }))}
-          empty="Aucun problème rattaché à un service." />
+        <HBars title="Top 5 services generating problems"
+          data={data.topServices.map(s => ({ label: s.label, count: s.count, hint: `· ${s.incidents} linked incident(s)` }))}
+          empty="No problem attached to a service." />
       </div>
 
       <div className="card">
-        <h3 className="card-title">Actions correctives</h3>
+        <h3 className="card-title">Corrective actions</h3>
         <div className="mini-kpis">
-          <span><b>{actions.open}</b> ouverte(s)</span>
-          <span className={actions.overdue ? 'is-bad' : ''}><b>{actions.overdue}</b> en retard</span>
-          <span><b>{actions.done}</b> terminée(s) sur la période</span>
+          <span><b>{actions.open}</b> open</span>
+          <span className={actions.overdue ? 'is-bad' : ''}><b>{actions.overdue}</b> late</span>
+          <span><b>{actions.done}</b> completed over the period</span>
         </div>
-        {actions.overdueList.length === 0 ? <p className="muted small">Aucune action en retard.</p> : (
+        {actions.overdueList.length === 0 ? <p className="muted small">No overdue action.</p> : (
           <DataTable compact rows={actions.overdueList} columns={[
             { h: 'Action', v: a => a.title },
             { h: 'Problem', v: a => <Link to={`/problems/${a.problem.id}`}>{a.problem.reference}</Link> },
-            { h: 'Échéance', v: a => calendarFr(a.dueDate) },
-            { h: 'Responsable (R)', v: a => a.responsibles.join(', ') },
+            { h: 'Due date', v: a => calendarFr(a.dueDate) },
+            { h: 'Responsible (R)', v: a => a.responsibles.join(', ') },
           ]} />
         )}
       </div>
 
       {/* PRB-34 : problèmes qui regroupent le plus d'incidents. */}
       <div className="card">
-        <h3 className="card-title">Problèmes aux incidents les plus nombreux</h3>
-        {(data.topProblems ?? []).length === 0 ? <p className="muted small">Aucun incident relié à un problème.</p> : (
+        <h3 className="card-title">Problems with the most incidents</h3>
+        {(data.topProblems ?? []).length === 0 ? <p className="muted small">No incident linked to a problem.</p> : (
           <DataTable compact rows={data.topProblems} columns={[
             { h: 'Problem', v: p => <><Link to={`/problems/${p.id}`}>{p.reference}</Link> {p.title}</> },
-            { h: 'Statut', v: p => p.status },
-            { h: 'Incidents reliés', v: p => p.incidents },
+            { h: 'Status', v: p => p.status },
+            { h: 'Linked incidents', v: p => p.incidents },
           ]} />)}
       </div>
     </div>
@@ -73,14 +73,14 @@ export default function ProblemsTab({ data }) {
 }
 
 export const problemsCsv = (d) => [
-  { title: 'Indicateurs', header: ['Indicateur', 'Valeur'], rows: [
-    ['Problèmes ouverts', d.kpis.open], ['Erreurs connues', d.kpis.knownErrors],
-    ['Incidents liés par problème', d.kpis.incidentsPerProblem], ['Causes racines en attente de validation', d.kpis.rcaPending],
-    ['Problèmes clos avec cause racine (%)', d.kpis.rootCauseRate], ['Récurrences après correctif', d.kpis.recurrences]] },
-  { title: 'Problèmes aux incidents les plus nombreux', header: ['Référence', 'Titre', 'Statut', 'Incidents reliés'], rows: (d.topProblems ?? []).map(p => [p.reference, p.title, p.status, p.incidents]) },
-  { title: 'Entonnoir de résolution', header: ['Step', 'Problèmes'], rows: d.funnel.map(f => [f.stage, f.count]) },
-  { title: 'Top 5 des services', header: ['Service', 'Problèmes', 'Incidents liés'], rows: d.topServices.map(s => [s.label, s.count, s.incidents]) },
-  { title: 'Actions correctives', header: ['Ouvertes', 'En retard', 'Terminées sur la période'], rows: [[d.actions.open, d.actions.overdue, d.actions.done]] },
-  { title: 'Actions en retard', header: ['Action', 'Problem', 'Échéance', 'Responsable'],
+  { title: 'Indicators', header: ['Indicator', 'Value'], rows: [
+    ['Open problems', d.kpis.open], ['Known errors', d.kpis.knownErrors],
+    ['Linked incidents per problem', d.kpis.incidentsPerProblem], ['Root causes awaiting validation', d.kpis.rcaPending],
+    ['Problems closed with a root cause (%)', d.kpis.rootCauseRate], ['Recurrences after fix', d.kpis.recurrences]] },
+  { title: 'Problems with the most incidents', header: ['Reference', 'Title', 'Status', 'Linked incidents'], rows: (d.topProblems ?? []).map(p => [p.reference, p.title, p.status, p.incidents]) },
+  { title: 'Resolution funnel', header: ['Step', 'Problems'], rows: d.funnel.map(f => [f.stage, f.count]) },
+  { title: 'Top 5 services', header: ['Service', 'Problems', 'Linked incidents'], rows: d.topServices.map(s => [s.label, s.count, s.incidents]) },
+  { title: 'Corrective actions', header: ['Open', 'Late', 'Completed over the period'], rows: [[d.actions.open, d.actions.overdue, d.actions.done]] },
+  { title: 'Overdue actions', header: ['Action', 'Problem', 'Due date', 'Owner'],
     rows: d.actions.overdueList.map(a => [a.title, a.problem.reference, day(a.dueDate), a.responsibles.join(', ')]) },
 ]

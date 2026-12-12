@@ -9,7 +9,7 @@ import FileButton from '../../components/FileButton'
 
 /** Noms IANA que connaît le navigateur, pour chercher le fuseau ; le serveur fait foi (ORG-10 : un nom qu'il ne connaît pas est refusé). */
 const ZONES = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
-const DAYS = [[1, 'Lundi'], [2, 'Mardi'], [3, 'Mercredi'], [4, 'Jeudi'], [5, 'Vendredi'], [6, 'Samedi'], [7, 'Dimanche']]
+const DAYS = [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], [5, 'Friday'], [6, 'Saturday'], [7, 'Sunday']]
 
 /** « 2026-12-07T15:04:12 », heure de l'organisation rendue par l'API sans fuseau → « 07/12/2026 15:04 ». */
 export const wallClock = s => (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s ?? '') ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)} ${s.slice(11, 16)}` : '—')
@@ -43,47 +43,44 @@ function TimeCard({ ref, onDirty }) {
     .catch(e => { setError(e.message); throw e })
   return (
     <div className="card gap-below">
-      <h2 className="card-title">Heure</h2>
-      <p className="muted small">Le fuseau de l’organisation fait l’heure de tous les utilisateurs, où que soit leur poste : « aujourd’hui »,
-        les retards, le reporting, l’affichage et la saisie des heures, les SLA des services sans fuseau, la découverte et le résumé quotidien.</p>
+      <h2 className="card-title">Time</h2>
+      <p className="muted small">The organisation's time zone sets the time for all users, wherever their workstation is: “today”, delays, reporting, the display and entry of times, the SLAs of services without a time zone, discovery and the daily digest.</p>
       {f.problem && <Notice tone="warn">{f.problem}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
       <div className="row2">
-        <div className="field"><label htmlFor="org-zone">Fuseau horaire</label>
+        <div className="field"><label htmlFor="org-zone">Time zone</label>
           <input id="org-zone" list="org-zones" value={f.timeZone} onChange={set('timeZone')} placeholder="Europe/Paris" autoComplete="off"
             aria-describedby="org-zone-aide" />
           <datalist id="org-zones">{ZONES.map(z => <option key={z} value={z} />)}</datalist>
-          <small className="field-hint" id="org-zone-aide">Un nom IANA : Europe/Paris, Indian/Antananarivo, Pacific/Tahiti…
-            Heure de l’organisation à l’ouverture de la page : <b>{wallClock(f.localNow)}</b>.</small></div>
-        <div className="field"><label htmlFor="org-digest">Daily digest des courriels</label>
+          <small className="field-hint" id="org-zone-aide">An IANA name: Europe/Paris, Indian/Antananarivo, Pacific/Tahiti… Organisation time when the page was opened: <b>{wallClock(f.localNow)}</b>.</small></div>
+        <div className="field"><label htmlFor="org-digest">Email daily digest</label>
           <input id="org-digest" type="time" value={f.digestTime} onChange={set('digestTime')} aria-describedby="org-digest-aide" />
-          <small className="field-hint" id="org-digest-aide">Envoyé chaque jour à cette heure, heure de l’organisation, à qui l’a choisi.</small></div>
+          <small className="field-hint" id="org-digest-aide">Sent every day at this time, organisation time, to those who chose it.</small></div>
       </div>
       <fieldset className="field">
-        <legend>Calendrier ouvré proposé aux nouveaux services</legend>
-        <p className="muted small">Il préremplit le formulaire d’un nouveau service, sans effet sur les services existants.
-          Sans jour coché ni horaire : 24 h/24, 7 j/7.</p>
-        <div role="group" aria-label="Jours ouvrés">
+        <legend>Working calendar proposed to new services</legend>
+        <p className="muted small">It prefills the form of a new service, with no effect on existing services. With no day ticked and no hours: 24 h/24, 7 d/7.</p>
+        <div role="group" aria-label="Working days">
           {DAYS.map(([n, label]) => (
             <label key={n} className="check">
               <input type="checkbox" checked={days.has(n)} onChange={toggle(n)} /> {label}</label>))}
         </div>
         <div className="row3">
-          <div className="field"><label htmlFor="org-open">Ouverture</label>
+          <div className="field"><label htmlFor="org-open">Opening</label>
             <input id="org-open" type="time" value={f.defaultOpeningTime ?? ''} onChange={set('defaultOpeningTime')} /></div>
-          <div className="field"><label htmlFor="org-close">Fermeture</label>
+          <div className="field"><label htmlFor="org-close">Closing</label>
             <input id="org-close" type="time" value={f.defaultClosingTime ?? ''} onChange={set('defaultClosingTime')} /></div>
         </div>
-        <div className="field"><label htmlFor="org-holidays">Jours fériés</label>
+        <div className="field"><label htmlFor="org-holidays">Public holidays</label>
           <textarea id="org-holidays" rows={2} value={f.defaultHolidays} onChange={set('defaultHolidays')}
-            placeholder="AAAA-MM-JJ, un par ligne ou séparés par des espaces" /></div>
+            placeholder="YYYY-MM-DD, one per line or separated by spaces" /></div>
       </fieldset>
-      {f.updatedAt && <p className="muted small">Modifié le {dateTimeFr(f.updatedAt)} par {f.updatedBy}.</p>}
+      {f.updatedAt && <p className="muted small">Changed on {dateTimeFr(f.updatedAt)} by {f.updatedBy}.</p>}
     </div>
   )
 }
 
-const LOGOS = [['light', 'Logo pour fond clair'], ['dark', 'Logo pour fond sombre (facultatif : à défaut, le clair)']]
+const LOGOS = [['light', 'Logo for a light background'], ['dark', 'Logo for a dark background (optional: otherwise, the light one)']]
 
 /** L'organisation telle que l'interface la lit (ORG-07), d'après les réglages saisis : pour l'aperçu. */
 const previewOf = f => ({
@@ -118,28 +115,27 @@ function IdentityCard({ ref, onDirty }) {
   const org = previewOf(f)
   return (
     <div className="card gap-below">
-      <h2 className="card-title">Identité</h2>
-      <p className="muted small">Le nom et le logo de l’organisation passent en premier, S-Aloha reste nommé : panneau de navigation, page de
-        connexion, titre de l’onglet, objet et pied des courriels, pages d’erreur. Sans nom ni logo, l’interface reste celle de S-Aloha.</p>
+      <h2 className="card-title">Identity</h2>
+      <p className="muted small">The organisation's name and logo come first, S-Aloha stays named: navigation panel, sign-in page, tab title, email subject and footer, error pages. With no name or logo, the interface stays that of S-Aloha.</p>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="row2">
-        <div className="field"><label htmlFor="org-name">Nom de l’organisation</label>
-          <input id="org-name" value={f.name} onChange={set('name')} maxLength={100} placeholder="Ex. : Mairie de Papeete" /></div>
-        <div className="field"><label htmlFor="org-short">Nom court</label>
-          <input id="org-short" value={f.shortName} onChange={set('shortName')} maxLength={20} placeholder="Le nom, à défaut" aria-describedby="org-short-aide" />
-          <small className="field-hint" id="org-short-aide">Titre de l’onglet (« Papeete · S-Aloha ») et objet des courriels ; 20 caractères au plus.</small></div>
+        <div className="field"><label htmlFor="org-name">Organisation name</label>
+          <input id="org-name" value={f.name} onChange={set('name')} maxLength={100} placeholder="E.g.: Town hall of Papeete" /></div>
+        <div className="field"><label htmlFor="org-short">Short name</label>
+          <input id="org-short" value={f.shortName} onChange={set('shortName')} maxLength={20} placeholder="The name, otherwise" aria-describedby="org-short-aide" />
+          <small className="field-hint" id="org-short-aide">Tab title (“Papeete · S-Aloha”) and email subject; 20 characters at most.</small></div>
       </div>
-      <div className="field"><label htmlFor="org-message">Message de la page de connexion</label>
+      <div className="field"><label htmlFor="org-message">Sign-in page message</label>
         <textarea id="org-message" rows={2} value={f.loginMessage} onChange={set('loginMessage')} maxLength={300}
-          placeholder="Ex. : Connectez-vous avec votre compte de la mairie." aria-describedby="org-message-aide" />
-        <small className="field-hint" id="org-message-aide">Texte brut, 300 caractères au plus ({300 - f.loginMessage.length} restants).</small></div>
+          placeholder="E.g.: Sign in with your town hall account." aria-describedby="org-message-aide" />
+        <small className="field-hint" id="org-message-aide">Plain text, 300 characters at most ({300 - f.loginMessage.length} remaining).</small></div>
       <fieldset className="field">
-        <legend>Contact du support</legend>
-        <p className="muted small">Sur la page de connexion, les pages d’erreur et au pied des courriels ; chacun facultatif.</p>
+        <legend>Support contact</legend>
+        <p className="muted small">On the sign-in page, the error pages and at the foot of emails; each optional.</p>
         <div className="row3">
-          <div className="field"><label htmlFor="org-mail">Courriel</label>
+          <div className="field"><label htmlFor="org-mail">Email</label>
             <input id="org-mail" type="email" value={f.supportEmail} onChange={set('supportEmail')} placeholder="support@example.org" /></div>
-          <div className="field"><label htmlFor="org-phone">Téléphone</label>
+          <div className="field"><label htmlFor="org-phone">Phone</label>
             <input id="org-phone" type="tel" value={f.supportPhone} onChange={set('supportPhone')} placeholder="+33 1 23 45 67 89" /></div>
           <div className="field"><label htmlFor="org-url">Lien</label>
             <input id="org-url" type="url" value={f.supportUrl} onChange={set('supportUrl')} placeholder="https://support.example.org" /></div>
@@ -147,34 +143,33 @@ function IdentityCard({ ref, onDirty }) {
       </fieldset>
 
       <h3 className="subsection-title spaced">Logos</h3>
-      <p className="muted small">PNG ou WebP, 512 Ko au plus, de 32 à 2 048 pixels de côté ; le SVG est refusé. Chaque dépôt ou retrait
-        s’applique aussitôt, sans passer par « Enregistrer », et se trace au journal d’audit.</p>
+      <p className="muted small">PNG or WebP, 512 KB at most, from 32 to 2,048 pixels per side; SVG is refused. Each upload or removal applies at once, without “Save”, and is traced in the audit log.</p>
       <div className="row2">
         {LOGOS.map(([theme, label]) => (
           <div className="field" key={theme}>
             <label htmlFor={'org-logo-' + theme}>{label}</label>
             <div className={'org-preview logo-preview ' + (theme === 'dark' ? 'nav' : 'light')}>
               {f.logos[theme] ? <OrganisationLogo org={{ logos: { [theme]: f.logos[theme] } }} background={theme} size={40} />
-                : <span className="small">Aucun logo.</span>}
+                : <span className="small">No logo.</span>}
             </div>
             <div className="file-choice">
-              <FileButton id={'org-logo-' + theme} className="btn ghost small" label={f.logos[theme] ? 'Remplacer le logo' : 'Déposer un logo'}
+              <FileButton id={'org-logo-' + theme} className="btn ghost small" label={f.logos[theme] ? 'Replace the logo' : 'Upload a logo'}
                 inputLabel={label} accept="image/png,image/webp" onFile={file => logo(theme, file)} />
-              {f.logos[theme] && <button type="button" className="btn ghost small" onClick={() => logo(theme, null)}>Retirer le logo {theme}</button>}
+              {f.logos[theme] && <button type="button" className="btn ghost small" onClick={() => logo(theme, null)}>Remove the logo {theme}</button>}
             </div>
           </div>))}
       </div>
 
-      <h3 className="subsection-title spaced">Aperçu</h3>
+      <h3 className="subsection-title spaced">Preview</h3>
       <div className="org-previews">
-        <figure><div className="org-preview nav"><PanelBrand org={org} subtitle="Gestion des services IT" /></div>
-          <figcaption>En-tête du panneau de navigation</figcaption></figure>
+        <figure><div className="org-preview nav"><PanelBrand org={org} subtitle="IT service management" /></div>
+          <figcaption>Navigation panel header</figcaption></figure>
         <figure><div className="org-preview light"><LoginIdentity org={org} background="light" /><SupportContact org={org} />
-          {!org.name && !org.logos.light && !org.loginMessage && <span className="small">Carte de connexion inchangée.</span>}</div>
-          <figcaption>Page de connexion, thème clair</figcaption></figure>
+          {!org.name && !org.logos.light && !org.loginMessage && <span className="small">Sign-in card unchanged.</span>}</div>
+          <figcaption>Sign-in page, light theme</figcaption></figure>
         <figure><div className="org-preview dark-bg"><LoginIdentity org={org} background="dark" /><SupportContact org={org} />
-          {!org.name && !org.logos.light && !org.loginMessage && <span className="small">Carte de connexion inchangée.</span>}</div>
-          <figcaption>Page de connexion, thème sombre</figcaption></figure>
+          {!org.name && !org.logos.light && !org.loginMessage && <span className="small">Sign-in card unchanged.</span>}</div>
+          <figcaption>Sign-in page, dark theme</figcaption></figure>
       </div>
     </div>
   )
@@ -188,27 +183,27 @@ export default function Organisation() {
   const [dirty, setDirty] = useState({ identity: false, time: false })
   const [message, setMessage] = useState(null)
   const mark = k => v => { if (v) setMessage(null); setDirty(d => (d[k] === v ? d : { ...d, [k]: v })) }
-  const changed = [dirty.identity && 'identité', dirty.time && 'heure'].filter(Boolean)
+  const changed = [dirty.identity && 'identity', dirty.time && 'time'].filter(Boolean)
   const save = async () => {
     const done = []
     try {
-      if (dirty.identity) { await identity.current.save(); done.push('identité') }
-      if (dirty.time) { await time.current.save(); done.push('heure') }
-      setMessage({ ok: true, text: `Réglages enregistrés : ${done.join(', ')}.` })
+      if (dirty.identity) { await identity.current.save(); done.push('identity') }
+      if (dirty.time) { await time.current.save(); done.push('time') }
+      setMessage({ ok: true, text: `Settings saved: ${done.join(', ')}.` })
     } catch {
       // La carte en cause affiche l'erreur de l'API ; ce qui a pu être enregistré avant elle est dit.
-      setMessage({ ok: false, text: done.length ? `Enregistré : ${done.join(', ')}. Le reste a été refusé : voir le message de la carte.` : 'Enregistrement refusé : voir le message de la carte.' })
+      setMessage({ ok: false, text: done.length ? `Saved: ${done.join(', ')}. The rest was refused: see the card's message.` : 'Save refused: see the card\'s message.' })
     }
   }
   return (
     <>
       <h1 className="page-title">Organisation</h1>
-      <p className="page-sub">L’identité et l’heure de l’organisation qui emploie S-Aloha ; chaque modification est tracée au journal d’audit.</p>
+      <p className="page-sub">The identity and the time of the organisation that uses S-Aloha; every change is traced in the audit log.</p>
       <IdentityCard ref={identity} onDirty={mark('identity')} />
       <TimeCard ref={time} onDirty={mark('time')} />
       <div className="toolbar sticky-save">
-        <button className="btn" onClick={save} disabled={changed.length === 0}>Enregistrer</button>
-        <span className="muted small" role="status">{changed.length ? `Modifié : ${changed.join(', ')}.` : 'Aucune modification.'}</span>
+        <button className="btn" onClick={save} disabled={changed.length === 0}>Save</button>
+        <span className="muted small" role="status">{changed.length ? `Changed: ${changed.join(', ')}.` : 'No change.'}</span>
       </div>
       <Notice msg={message} />
     </>

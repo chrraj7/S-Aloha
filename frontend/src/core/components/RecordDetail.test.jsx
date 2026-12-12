@@ -11,7 +11,7 @@ vi.mock('../../api', () => ({
 }))
 
 const config = {
-  title: 'Changements', basePath: '/changes', linkType: 'change', fields: [],
+  title: 'Changes', basePath: '/changes', linkType: 'change', fields: [],
   statuses: [{ value: 'New' }],
   api: { get: () => Promise.resolve({ id: 7, reference: 'CHG-2026-0007', title: 'Test', status: 'New',
     createdByDisplayName: 'U', createdAt: '2026-10-07T08:00:00Z' }) }
@@ -24,11 +24,11 @@ it('ordonne les onglets : Informations, propre à la pratique, Liens, Commentair
   render(
     <MemoryRouter initialEntries={['/changes/7']}>
       <Routes><Route path="/changes/:id" element={
-        <RecordDetail config={config} tab={{ label: 'Conflits', render: () => <p>conflits</p> }} />} /></Routes>
+        <RecordDetail config={config} tab={{ label: 'Conflicts', render: () => <p>conflits</p> }} />} /></Routes>
     </MemoryRouter>
   )
   const tabs = (await screen.findAllByRole('tab')).map((t) => t.textContent)
-  expect(tabs).toEqual(['Informations', 'Conflits', 'Liens', 'Commentaires', 'Pièces jointes', 'Historique'])
+  expect(tabs).toEqual(['Information', 'Conflicts', 'Liens', 'Comments', 'Attachments', 'History'])
 })
 
 
@@ -57,7 +57,7 @@ it('affiche « Évaluations » dans le lien de retour des évaluations', async (
     </MemoryRouter>
   )
 
-  expect(await screen.findByRole('link', { name: '← Évaluations' })).toBeTruthy()
+  expect(await screen.findByRole('link', { name: '← Assessments' })).toBeTruthy()
 })
 
 // Audit de design du 2026-12-11, A24 : l'onglet ouvert d'une fiche vit dans l'adresse.
@@ -75,19 +75,19 @@ it('ouvre l’onglet nommé dans l’adresse, et écrit dans l’adresse l’ong
   fireEvent.click(screen.getByRole('tab', { name: 'Liens' }))
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/changes/7?tab=liens'))
   // L'onglet par défaut ne s'écrit pas ; un nom inconnu ramène à lui.
-  fireEvent.click(screen.getByRole('tab', { name: 'Informations' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'Information' }))
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/changes/7'))
   cleanup()
   open('/changes/7?tab=inconnu')
-  expect((await screen.findByRole('tab', { name: 'Informations' })).getAttribute('aria-selected')).toBe('true')
-  expect(tabSlug('Pièces jointes')).toBe('pieces-jointes')
+  expect((await screen.findByRole('tab', { name: 'Information' })).getAttribute('aria-selected')).toBe('true')
+  expect(tabSlug('Attachments')).toBe('attachments')
 })
 
 // A14 : une mention qui presse sort du gris de l'en-tête ; les autres restent des mentions simples.
 it('met en badge une mention d’en-tête qui porte un ton', async () => {
-  open('/changes/7', { meta: () => ['Autorisé par U', { text: 'En retard : échéance dépassée', tone: 'bad' }] })
-  const late = await screen.findByText('En retard : échéance dépassée')
+  open('/changes/7', { meta: () => ['Authorised by U', { text: 'Late: échéance passed', tone: 'bad' }] })
+  const late = await screen.findByText('Late: échéance passed')
   expect(late.className).toBe('badge t-bad')
-  expect(screen.getByText('Autorisé par U').className).toBe('meta-item')
+  expect(screen.getByText('Authorised by U').className).toBe('meta-item')
   expect(late.closest('p').className).toBe('page-sub record-sub')
 })

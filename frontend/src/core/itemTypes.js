@@ -2,17 +2,17 @@
 // détail. Miroir de ItemLinks.Kinds côté API (backend/Core/Links/ItemLink.cs).
 export const ITEM_TYPES = {
   incident: { label: 'Incident', path: '/incidents' },
-  request: { label: 'Demande', path: '/requests' },
+  request: { label: 'Request', path: '/requests' },
   problem: { label: 'Problem', path: '/problems' },
-  change: { label: 'Changement', path: '/changes' },
+  change: { label: 'Change', path: '/changes' },
   ci: { label: 'CI', path: '/configuration' },
   service: { label: 'Service', path: '/services' },
   agreement: { label: 'SLA', path: '/agreements' },
   article: { label: 'Article', path: '/knowledge' },
-  improvement: { label: 'Amélioration', path: '/improvements' },
-  assessment: { label: 'Évaluation NIS 2', path: '/assessments' },
-  notification: { label: 'Déclaration réglementaire', path: '/regulatory-notifications' },
-  project: { label: 'Projet', path: '/projects' },
+  improvement: { label: 'Improvement', path: '/improvements' },
+  assessment: { label: 'NIS 2 assessment', path: '/assessments' },
+  notification: { label: 'Regulatory notification', path: '/regulatory-notifications' },
+  project: { label: 'Project', path: '/projects' },
 }
 
 // Objets sans fiche propre : une notification ou une ligne de la console mène à leur page.

@@ -22,14 +22,14 @@ export function CiImport({ onDone }) {
   const file = f => f.text().then(t => { setCsv(t); setResult(null) })
   return (
     <details className="card gap-below">
-      <summary><b>Importer des CI (CSV)</b></summary>
+      <summary><b>Import CIs (CSV)</b></summary>
       <p className="muted small">Header: <code>name;type;environment;location;owner;status</code> (name and type required; status Scheduled and environment Production by default). Separator ";" or ",".</p>
-      <FileButton label="Choisir un fichier CSV" inputLabel="Fichier CSV" accept=".csv,text/csv" onFile={file} />
-      <textarea rows={6} aria-label="Contenu CSV" value={csv} onChange={e => { setCsv(e.target.value); setResult(null) }} className="gap-above-sm" />
-      <button className="btn ghost" onClick={() => run(true)} disabled={busy || !csv.trim()}>Contrôler</button>{' '}
+      <FileButton label="Choose a CSV file" inputLabel="CSV file" accept=".csv,text/csv" onFile={file} />
+      <textarea rows={6} aria-label="CSV content" value={csv} onChange={e => { setCsv(e.target.value); setResult(null) }} className="gap-above-sm" />
+      <button className="btn ghost" onClick={() => run(true)} disabled={busy || !csv.trim()}>Check</button>{' '}
       <button className="btn" onClick={() => run(false)} disabled={busy || !csv.trim()}>Importer</button>
       {result && <div className={(result.ok ? 'notice ok' : 'error') + ' gap-above-md'} role={result.ok ? 'status' : 'alert'}>{result.message}
-        {result.errors?.length > 0 && <ul className="small">{result.errors.map(e => <li key={e.line}>Ligne {e.line}{e.name && ` (${e.name})`} : {e.message}</li>)}</ul>}
+        {result.errors?.length > 0 && <ul className="small">{result.errors.map(e => <li key={e.line}>Line {e.line}{e.name && ` (${e.name})`}: {e.message}</li>)}</ul>}
       </div>}
     </details>
   )

@@ -15,26 +15,26 @@ export function Phases({ project, stages, onChanged }) {
   const frozen = ['Closed', 'Abandoned'].includes(project.status)
   const approve = (row, reload, rows) => stages && lead && !frozen && row.id === rows.find(x => x.status !== 'Done')?.id && (
     <button className="btn small" onClick={() => api.projects.approveStage(project.id, row.id).then(() => { reload(); onChanged?.() })}
-      title="Validation de fin d'étape : l'étape se termine et la suivante démarre">Valider la fin d'étape</button>)
+      title="End-of-stage approval: the stage ends and the next one starts">Approve the end of stage</button>)
   return (
     <PartTable project={project} segment="phases" onChanged={onChanged}
-      title={stages ? 'Étapes de gestion' : 'Phases'}
+      title={stages ? 'Management stages' : 'Phases'}
       hint={stages
-        ? 'PRINCE2 : on n\'engage qu\'une étape à la fois ; elle se termine par la validation de fin d\'étape du chef de projet ou d\'un gestionnaire.'
-        : 'V-model : phases séquentielles, de la spécification à la mise en production.'}
-      canWrite={lead} canDelete={lead} actions={approve} empty="Aucune phase."
+        ? 'PRINCE2: only one stage is committed at a time; it ends with the end-of-stage approval of the project manager or a manager.'
+        : 'V-model: sequential phases, from specification to go-live.'}
+      canWrite={lead} canDelete={lead} actions={approve} empty="No phase."
       fields={[
-        { key: 'name', label: 'Nom', required: true },
-        { key: 'order', label: 'Ordre', type: 'number' },
-        { key: 'plannedStart', label: 'Début prévu', type: 'date' },
-        { key: 'plannedEnd', label: 'Fin prévue', type: 'date' },
-        { key: 'status', label: 'Statut', type: 'select', options: ['Upcoming', 'In progress', ...(stages ? [] : ['Done'])], default: 'Upcoming' },
+        { key: 'name', label: 'Name', required: true },
+        { key: 'order', label: 'Order', type: 'number' },
+        { key: 'plannedStart', label: 'Planned start', type: 'date' },
+        { key: 'plannedEnd', label: 'Planned end', type: 'date' },
+        { key: 'status', label: 'Status', type: 'select', options: ['Upcoming', 'In progress', ...(stages ? [] : ['Done'])], default: 'Upcoming' },
       ]}
       columns={[
         { h: '#', v: r => r.order },
         { h: stages ? 'Step' : 'Phase', v: r => <b>{r.name}</b> },
-        { h: 'Prévu', v: r => `${calendarFr(r.plannedStart)} → ${calendarFr(r.plannedEnd)}` },
-        { h: 'Statut', v: r => <>{badge(r.status, PHASE_TONE[r.status])}{r.approvedAt && <div className="muted small">Validée par {r.approvedBy}, {dateTimeFr(r.approvedAt)}</div>}</> },
+        { h: 'Planned', v: r => `${calendarFr(r.plannedStart)} → ${calendarFr(r.plannedEnd)}` },
+        { h: 'Status', v: r => <>{badge(r.status, PHASE_TONE[r.status])}{r.approvedAt && <div className="muted small">Validated by {r.approvedBy}, {dateTimeFr(r.approvedAt)}</div>}</> },
       ]} />
   )
 }
@@ -43,20 +43,20 @@ export function Milestones({ project, onChanged }) {
   const lead = useIsLead(project)
   const today = todayIso()   // ORG-12 : le jour de l'organisation
   return (
-    <PartTable project={project} segment="milestones" title="Jalons" onChanged={onChanged}
-      hint="Échéances clés du projet ; un jalon dépassé sans être atteint est signalé en retard."
-      canWrite={lead} canDelete={lead} empty="Aucun jalon."
+    <PartTable project={project} segment="milestones" title="Milestones" onChanged={onChanged}
+      hint="Key dates of the project; a milestone passed without being reached is flagged as late."
+      canWrite={lead} canDelete={lead} empty="No milestone."
       toForm={r => ({ ...r, achieved: !!r.achievedAt })}
       fields={[
-        { key: 'name', label: 'Jalon', required: true },
-        { key: 'dueDate', label: 'Échéance', type: 'date' },
-        { key: 'achieved', label: 'Atteint', type: 'checkbox' },
+        { key: 'name', label: 'Milestone', required: true },
+        { key: 'dueDate', label: 'Due date', type: 'date' },
+        { key: 'achieved', label: 'Reached', type: 'checkbox' },
       ]}
       columns={[
-        { h: 'Jalon', v: r => <b>{r.name}</b> },
-        { h: 'Échéance', v: r => calendarFr(r.dueDate) },
-        { h: 'État', v: r => r.achievedAt ? badge('Atteint', 'done')
-          : r.dueDate && r.dueDate.slice(0, 10) < today ? badge('En retard', 'bad') : badge('Upcoming', 'new') },
+        { h: 'Milestone', v: r => <b>{r.name}</b> },
+        { h: 'Due date', v: r => calendarFr(r.dueDate) },
+        { h: 'State', v: r => r.achievedAt ? badge('Reached', 'done')
+          : r.dueDate && r.dueDate.slice(0, 10) < today ? badge('Late', 'bad') : badge('Upcoming', 'new') },
       ]} />
   )
 }
@@ -67,20 +67,20 @@ const DELIVERABLE_TONE = { 'To produce': 'new', 'In progress': 'progress', 'Deli
 export function Deliverables({ project, onChanged }) {
   const lead = useIsLead(project)
   return (
-    <PartTable project={project} segment="deliverables" title="Livrables" onChanged={onChanged}
-      hint="À produire → En cours → Livré → Validé. La validation revient au chef de projet ou à un gestionnaire."
-      canWrite canDelete={lead} empty="Aucun livrable."
+    <PartTable project={project} segment="deliverables" title="Deliverables" onChanged={onChanged}
+      hint="To produce → In progress → Delivered → Validated. Validation falls to the project manager or a manager."
+      canWrite canDelete={lead} empty="No deliverable."
       fields={[
-        { key: 'name', label: 'Livrable', required: true },
-        { key: 'dueDate', label: 'Échéance', type: 'date' },
-        { key: 'status', label: 'Statut', type: 'select', default: 'To produce',
+        { key: 'name', label: 'Deliverable', required: true },
+        { key: 'dueDate', label: 'Due date', type: 'date' },
+        { key: 'status', label: 'Status', type: 'select', default: 'To produce',
           options: lead ? ['To produce', 'In progress', 'Delivered', 'Validated'] : ['To produce', 'In progress', 'Delivered'] },
         { key: 'description', label: 'Description', type: 'textarea', rows: 2, full: true },
       ]}
       columns={[
-        { h: 'Livrable', v: r => <b>{r.name}</b> },
-        { h: 'Échéance', v: r => calendarFr(r.dueDate) },
-        { h: 'Statut', v: r => <>{badge(r.status, DELIVERABLE_TONE[r.status])}{r.validatedBy && <div className="muted small">par {r.validatedBy}</div>}</> },
+        { h: 'Deliverable', v: r => <b>{r.name}</b> },
+        { h: 'Due date', v: r => calendarFr(r.dueDate) },
+        { h: 'Status', v: r => <>{badge(r.status, DELIVERABLE_TONE[r.status])}{r.validatedBy && <div className="muted small">by {r.validatedBy}</div>}</> },
       ]} />
   )
 }
@@ -90,25 +90,25 @@ export function Risks({ project, onChanged }) {
   const lead = useIsLead(project)
   const scale = [1, 2, 3, 4, 5].map(n => ({ value: n, label: String(n) }))
   return (
-    <PartTable project={project} segment="risks" title="Registre des risques" onChanged={onChanged}
-      hint="Score = probabilité × impact (1 à 5 chacun) ; critique à partir de 15." canWrite canDelete={lead}
-      empty="Aucun risque enregistré."
+    <PartTable project={project} segment="risks" title="Risk register" onChanged={onChanged}
+      hint="Score = probability × impact (1 to 5 each); critical from 15." canWrite canDelete={lead}
+      empty="No risk recorded."
       fields={[
-        { key: 'title', label: 'Risque', required: true },
-        { key: 'probability', label: 'Probabilité', type: 'select', options: scale, numeric: true, default: 3 },
+        { key: 'title', label: 'Risk', required: true },
+        { key: 'probability', label: 'Probability', type: 'select', options: scale, numeric: true, default: 3 },
         { key: 'impact', label: 'Impact', type: 'select', options: scale, numeric: true, default: 3 },
-        { key: 'response', label: 'Réponse', type: 'select', options: ['Avoid', 'Reduce', 'Transfer', 'Share', 'Accept'], default: 'Reduce' },
-        { key: 'ownerDisplayName', label: 'Propriétaire' },
-        { key: 'status', label: 'Statut', type: 'select', options: ['Open', 'Closed'], default: 'Open' },
-        { key: 'description', label: 'Description et plan de réponse', type: 'textarea', rows: 2, full: true },
+        { key: 'response', label: 'Response', type: 'select', options: ['Avoid', 'Reduce', 'Transfer', 'Share', 'Accept'], default: 'Reduce' },
+        { key: 'ownerDisplayName', label: 'Owner' },
+        { key: 'status', label: 'Status', type: 'select', options: ['Open', 'Closed'], default: 'Open' },
+        { key: 'description', label: 'Description and response plan', type: 'textarea', rows: 2, full: true },
       ]}
       columns={[
-        { h: 'Risque', v: r => <b>{r.title}</b> },
-        { h: 'Score', v: r => <span title={`Probabilité ${r.probability} × impact ${r.impact}`}>
+        { h: 'Risk', v: r => <b>{r.title}</b> },
+        { h: 'Score', v: r => <span title={`Probability ${r.probability} × impact ${r.impact}`}>
           {r.score >= 15 && r.status === 'Open' ? badge(`${r.score} critique`, 'bad') : r.score}</span> },
-        { h: 'Réponse', v: r => r.response },
-        { h: 'Propriétaire', v: r => r.ownerDisplayName || '—' },
-        { h: 'Statut', v: r => badge(r.status, r.status === 'Open' ? 'progress' : 'closed') },
+        { h: 'Response', v: r => r.response },
+        { h: 'Owner', v: r => r.ownerDisplayName || '—' },
+        { h: 'Status', v: r => badge(r.status, r.status === 'Open' ? 'progress' : 'closed') },
       ]} />
   )
 }
@@ -117,22 +117,22 @@ export function Risks({ project, onChanged }) {
 export function Issues({ project, onChanged }) {
   const lead = useIsLead(project)
   return (
-    <PartTable project={project} segment="issues" title="Registre des incidents projet" onChanged={onChanged}
-      hint="Demandes de changement, hors-spécification, problèmes ou préoccupations du projet — à ne pas confondre avec les incidents de service. Clore exige une résolution."
-      canWrite canDelete={lead} empty="Aucun incident projet."
+    <PartTable project={project} segment="issues" title="Project issue register" onChanged={onChanged}
+      hint="Requests for change, off-specifications, problems or concerns of the project — not to be confused with service incidents. Closing requires a resolution."
+      canWrite canDelete={lead} empty="No project issue."
       fields={[
-        { key: 'title', label: 'Intitulé', required: true },
+        { key: 'title', label: 'Title', required: true },
         { key: 'type', label: 'Type', type: 'select', options: ['Request for change', 'Off-specification', 'Problem or concern'], default: 'Problem or concern' },
-        { key: 'severity', label: 'Gravité', type: 'select', options: ['Low', 'Medium', 'High'], default: 'Medium' },
-        { key: 'status', label: 'Statut', type: 'select', options: ['Open', 'In progress', 'Closed'], default: 'Open' },
+        { key: 'severity', label: 'Severity', type: 'select', options: ['Low', 'Medium', 'High'], default: 'Medium' },
+        { key: 'status', label: 'Status', type: 'select', options: ['Open', 'In progress', 'Closed'], default: 'Open' },
         { key: 'description', label: 'Description', type: 'textarea', rows: 2, full: true },
-        { key: 'resolution', label: 'Résolution', type: 'textarea', rows: 2, full: true, create: false },
+        { key: 'resolution', label: 'Resolution', type: 'textarea', rows: 2, full: true, create: false },
       ]}
       columns={[
-        { h: 'Intitulé', v: r => <b>{r.title}</b> },
+        { h: 'Title', v: r => <b>{r.title}</b> },
         { h: 'Type', v: r => r.type },
-        { h: 'Gravité', v: r => r.severity },
-        { h: 'Statut', v: r => badge(r.status, r.status === 'Closed' ? 'closed' : 'progress') },
+        { h: 'Severity', v: r => r.severity },
+        { h: 'Status', v: r => badge(r.status, r.status === 'Closed' ? 'closed' : 'progress') },
       ]} />
   )
 }

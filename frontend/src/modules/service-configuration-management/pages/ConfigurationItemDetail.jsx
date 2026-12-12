@@ -36,9 +36,9 @@ function Relations({ ci, onChanged }) {
             const other = <Link to={'/configuration/' + r.other.id}><b>{r.other.reference}</b> {r.other.title}</Link>
             return r.before ? <>{other} {r.text}</> : <>{r.text} {other}</>
           } },
-          { h: 'Retirer', style: { textAlign: 'right' }, v: r => (
-            <button className="btn ghost small danger" onClick={() => remove(r.id)} title="Retirer la relation"
-              aria-label={`Retirer la relation avec ${r.other.reference}`}>×</button>) },
+          { h: 'Remove', style: { textAlign: 'right' }, v: r => (
+            <button className="btn ghost small danger" onClick={() => remove(r.id)} title="Remove the relationship"
+              aria-label={`Remove the relationship with ${r.other.reference}`}>×</button>) },
         ]} />
       )}
       <div className="ci-relation-add">
@@ -46,8 +46,8 @@ function Relations({ ci, onChanged }) {
           {RELATION_TYPES.map(t => <option key={t}>{t}</option>)}
         </select>
         <input className="ci-relation-target" value={reference} onChange={e => setReference(e.target.value)}
-          placeholder="CI cible, ex. CI-2026-0002" />
-        <button className="btn ghost" onClick={add} disabled={!reference}>Ajouter</button>
+          placeholder="Target CI, e.g. CI-2026-0002" />
+        <button className="btn ghost" onClick={add} disabled={!reference}>Add</button>
       </div>
     </div>
   )
@@ -59,7 +59,7 @@ function ImpactList({ title, hint, nodes }) {
     <div>
       <h4 className="subsection-title">{title} ({nodes.length})</h4>
       <p className="impact-hint">{hint}</p>
-      {nodes.length === 0 && <p className="secondary small">Aucun.</p>}
+      {nodes.length === 0 && <p className="secondary small">None.</p>}
       {nodes.map(n => (
         <div key={n.id} className="impact-node" style={{ paddingLeft: (n.depth - 1) * 18 }}>
           <Link to={'/configuration/' + n.id}><b>{n.reference}</b> {n.title}</Link>
@@ -79,13 +79,13 @@ function Impact({ ci }) {
     <div className="card gap-above">
       <h3 className="card-title">Impact</h3>
       {/* CAR-06 : la même vue, dessinée en trois tiers. */}
-      <p className="impact-map-link"><Link to={`/configuration/map?ci=${ci.id}`}>Voir sur la carte</Link></p>
+      <p className="impact-map-link"><Link to={`/configuration/map?ci=${ci.id}`}>See on the map</Link></p>
       {error && <Notice tone="error">{error}</Notice>}
       {impact && (
         <>
           <div className="row2">
-            <ImpactList title="En aval" hint="Touchés si ce CI tombe." nodes={impact.downstream} />
-            <ImpactList title="En amont" hint="Ce dont ce CI dépend." nodes={impact.upstream} />
+            <ImpactList title="Downstream" hint="Affected if this CI fails." nodes={impact.downstream} />
+            <ImpactList title="Upstream" hint="What this CI depends on." nodes={impact.upstream} />
           </div>
           <ServicesTouched services={impact.services} />
         </>
@@ -98,10 +98,10 @@ function Impact({ ci }) {
 export function ServicesTouched({ services }) {
   return (
     <div className="services-touched">
-      <h4 className="subsection-title">Services touchés ({services.length})</h4>
+      <h4 className="subsection-title">Affected services ({services.length})</h4>
       <p className="impact-hint">
-        Services supportés par ce CI ou par un CI en aval (liens CI ↔ service, onglet Liens).</p>
-      {services.length === 0 && <p className="secondary small">Aucun.</p>}
+        Services supported by this CI or by a downstream CI (CI ↔ service links, Links tab).</p>
+      {services.length === 0 && <p className="secondary small">None.</p>}
       {services.map(s => (
         <div key={s.id} className="impact-node">
           <Link to={'/services/' + s.id}><b>{s.reference}</b> {s.title}</Link>
@@ -126,8 +126,8 @@ export function Attributes({ ci, onSaved }) {
   const save = () => api.configurationItems.update(ci.id, { ...ci, attributes: f })
     .then(() => { setF(null); setError(''); onSaved() }).catch(e => setError(e.message))
   return (
-    <div className="card gap-above" aria-label="Attributs">
-      <h3 className="card-title">Attributs ({ci.ciType})</h3>
+    <div className="card gap-above" aria-label="Attributes">
+      <h3 className="card-title">Attributes ({ci.ciType})</h3>
       {error && <Notice tone="error">{error}</Notice>}
       {f ? <>
         <div className="row3">{defined.map(a => (
@@ -135,14 +135,14 @@ export function Attributes({ ci, onSaved }) {
             <input id={'attr-' + a.key} value={f[a.key] ?? ''} inputMode={a.kind === 'number' ? 'decimal' : undefined}
               type={a.kind === 'url' ? 'url' : 'text'} onChange={e => setF({ ...f, [a.key]: e.target.value })} /></div>))}
         </div>
-        <button className="btn" onClick={save}>Enregistrer</button>{' '}
-        <button className="btn ghost" onClick={() => setF(null)}>Annuler</button>
+        <button className="btn" onClick={save}>Save</button>{' '}
+        <button className="btn ghost" onClick={() => setF(null)}>Cancel</button>
       </> : <>
         <dl className="small inline-pairs">{defined.filter(a => ci.attributes?.[a.key]).map(a => (
-          <div key={a.key}><dt className="muted">{a.label} : </dt><dd>{ci.attributes[a.key]}</dd></div>))}
+          <div key={a.key}><dt className="muted">{a.label}: </dt><dd>{ci.attributes[a.key]}</dd></div>))}
         </dl>
-        {!defined.some(a => ci.attributes?.[a.key]) && <p className="muted small">Aucun attribut renseigné.</p>}
-        <button className="btn ghost small" onClick={() => setF({ ...(ci.attributes ?? {}) })}>Modifier les attributs</button>
+        {!defined.some(a => ci.attributes?.[a.key]) && <p className="muted small">No attribute filled in.</p>}
+        <button className="btn ghost small" onClick={() => setF({ ...(ci.attributes ?? {}) })}>Edit the attributes</button>
       </>}
     </div>
   )
@@ -157,15 +157,15 @@ export function Verification({ ci, onSaved }) {
   const can = isManager || ci.ownerType === 'Group'
     || (ci.ownerId ?? '').toLowerCase() === (user?.username ?? '').toLowerCase()
   const verify = () => api.configurationItems.verify(ci.id)
-    .then(() => { setMsg({ ok: true, text: 'Fiche attestée exacte.' }); onSaved() }).catch(e => setMsg({ ok: false, text: e.message }))
+    .then(() => { setMsg({ ok: true, text: 'Record attested accurate.' }); onSaved() }).catch(e => setMsg({ ok: false, text: e.message }))
   return (
     <div className="card gap-above">
-      <h3 className="card-title tight">Vérification</h3>
+      <h3 className="card-title tight">Verification</h3>
       <Notice msg={msg} />
       <p className="small para-gap">
-        {ci.lastVerifiedAt ? `Vérifiée le ${dateFr(ci.lastVerifiedAt)} par ${ci.lastVerifiedBy}.` : 'Jamais vérifiée.'}
-        {' '}Un CI en service non vérifié depuis 12 mois est signalé à son propriétaire.</p>
-      {can && <button className="btn ghost" onClick={verify}>Attester que la fiche est exacte</button>}
+        {ci.lastVerifiedAt ? `Verified on ${dateFr(ci.lastVerifiedAt)} by ${ci.lastVerifiedBy}.` : 'Never verified.'}
+        {' '}A CI in service not verified for 12 months is flagged to its owner.</p>
+      {can && <button className="btn ghost" onClick={verify}>Attest that the record is accurate</button>}
     </div>
   )
 }
@@ -184,13 +184,13 @@ export function DiscoveryTrace({ ci }) {
   if (assets.length === 0) return null
   return (
     <div className="card gap-above">
-      <h3 className="card-title">Découverte</h3>
+      <h3 className="card-title">Discovery</h3>
       <ul className="plain-list">
         {assets.map(a => (
           <li key={a.id}>
             <Link to={'/configuration/staging/' + a.id}><b>{a.hostname ?? a.ipAddress}</b></Link>{' '}
             <StagingBadge status={a.status} />
-            <span className="muted"> — <Sources value={a.sources} />, vu le {dateTimeFr(a.lastSeenAt)}</span>
+            <span className="muted"> — <Sources value={a.sources} />, seen on {dateTimeFr(a.lastSeenAt)}</span>
           </li>))}
       </ul>
     </div>
@@ -202,8 +202,8 @@ export default function ConfigurationItemDetail() {
   const assisted = useFeatures().has('assisted-cmdb')
   return (
     // F15, constat 57 : les propositions de la CMDB assistée au-dessus du formulaire.
-    <RecordDetail config={ciConfig} urgent={(r, reload) => assisted && <Proposals config={ciConfig} record={r} reload={reload} title="Propositions de la Assisted CMDB" />} tab={[{
-      label: 'Relations et impact',
+    <RecordDetail config={ciConfig} urgent={(r, reload) => assisted && <Proposals config={ciConfig} record={r} reload={reload} title="Assisted CMDB proposals" />} tab={[{
+      label: 'Relationships and impact',
       render: (r, reload) => <><Relations ci={r} onChanged={reload} /><Impact ci={r} /></>
     }, {
       // CAR-15, CAR-17 : fiche de reconstruction et tests de restauration.

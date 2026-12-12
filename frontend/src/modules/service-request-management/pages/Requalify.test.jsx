@@ -18,7 +18,7 @@ it('REQ-12 : le demandeur requalifie sa demande en changement, motif exigé', as
   page()
   const button = screen.getByRole('button', { name: 'Requalifier' })
   expect(button.disabled).toBe(true)
-  fireEvent.change(screen.getByLabelText('Motif de la requalification'), { target: { value: 'Hors catalogue' } })
+  fireEvent.change(screen.getByLabelText('Requalification reason'), { target: { value: 'Hors catalogue' } })
   fireEvent.click(button)
   await waitFor(() => expect(requalify).toHaveBeenCalledWith(4, { target: 'change', reason: 'Hors catalogue' }))
 })

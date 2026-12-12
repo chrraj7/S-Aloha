@@ -42,26 +42,26 @@ it('constat 46 : aucun libellé orphelin dans le code (<label>Texte</label> sans
 
 it('constat 46 : chaque champ du formulaire commun porte son libellé, son obligation et son aide', () => {
   const fields = [
-    { key: 'title', label: 'Titre', required: true, hint: 'Une phrase courte' },
+    { key: 'title', label: 'Title', required: true, hint: 'Une phrase courte' },
     { key: 'impact', label: 'Impact', type: 'select', options: ['Low', 'High'] },
-    { key: 'isMajor', label: 'Gravité', type: 'checkbox', checkboxLabel: 'Incident majeur' },
-    { key: 'ownerId', label: 'Responsable', type: 'person', nameKey: 'ownerDisplayName' },
+    { key: 'isMajor', label: 'Severity', type: 'checkbox', checkboxLabel: 'Major incident' },
+    { key: 'ownerId', label: 'Owner', type: 'person', nameKey: 'ownerDisplayName' },
   ]
   const form = { title: '', impact: '', isMajor: false, ownerId: '', ownerDisplayName: '' }
   render(<RecordForm fields={fields} form={form} onChange={() => {}} creating />)
-  const titre = screen.getByLabelText('Titre *')
+  const titre = screen.getByLabelText('Title *')
   expect(titre.getAttribute('aria-required')).toBe('true')
   expect(document.getElementById(titre.getAttribute('aria-describedby')).textContent).toBe('Une phrase courte')
   expect(screen.getByLabelText('Impact').tagName).toBe('SELECT')
-  expect(screen.getByLabelText(/Incident majeur/).type).toBe('checkbox')
+  expect(screen.getByLabelText(/Major incident/).type).toBe('checkbox')
   // Le champ de l'annuaire (DirectoryPicker) reçoit l'identifiant du libellé.
-  expect(screen.getByLabelText('Responsable').tagName).toBe('INPUT')
+  expect(screen.getByLabelText('Owner').tagName).toBe('INPUT')
 })
 
 it('constat 44 : « Joindre un fichier » est un bouton, au clavier, qui ouvre le sélecteur', async () => {
   const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
   render(<Attachments type="incident" id={7} />)
-  const bouton = await screen.findByRole('button', { name: '+ Joindre un fichier' })
+  const bouton = await screen.findByRole('button', { name: '+ Attach a file' })
   bouton.focus()
   expect(document.activeElement).toBe(bouton)
   fireEvent.click(bouton)
@@ -70,6 +70,6 @@ it('constat 44 : « Joindre un fichier » est un bouton, au clavier, qui ouvre l
 
 it('constat 45 : le champ de liaison a un libellé ; « × » dit ce qu’il retire', async () => {
   render(<MemoryRouter><LinkedItems type="incident" id={7} /></MemoryRouter>)
-  expect(await screen.findByRole('button', { name: 'Retirer le lien vers PRB-2026-0012' })).toBeTruthy()
-  expect(screen.getByLabelText("Référence de l'enregistrement à lier").tagName).toBe('INPUT')
+  expect(await screen.findByRole('button', { name: 'Remove the link to PRB-2026-0012' })).toBeTruthy()
+  expect(screen.getByLabelText("Reference of the record to link").tagName).toBe('INPUT')
 })

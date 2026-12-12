@@ -40,29 +40,29 @@ export function Backlog({ project, onChanged }) {
   }
   return (
     <PartTable project={project} segment="workitems" title="Backlog" onChanged={onChanged}
-      hint="User stories, tâches et bogues, du plus prioritaire au moins prioritaire. Tout membre de l'équipe peut en ajouter."
-      canWrite canDelete={lead} empty="Backlog vide : ajoutez une première user story."
+      hint="User stories, tasks and bugs, from highest to lowest priority. Any team member can add some."
+      canWrite canDelete={lead} empty="Empty backlog: add a first user story."
       actions={(row, reload, rows) => <>
-        <button className="btn ghost small" onClick={() => move(row, rows, -1, reload)} aria-label={`Monter ${row.title}`}>↑</button>{' '}
-        <button className="btn ghost small" onClick={() => move(row, rows, 1, reload)} aria-label={`Descendre ${row.title}`}>↓</button>{' '}
+        <button className="btn ghost small" onClick={() => move(row, rows, -1, reload)} aria-label={`Move up ${row.title}`}>↑</button>{' '}
+        <button className="btn ghost small" onClick={() => move(row, rows, 1, reload)} aria-label={`Move down ${row.title}`}>↓</button>{' '}
       </>}
       fields={[
-        { key: 'title', label: 'Titre', required: true, full: true, placeholder: 'En tant que…, je veux…, afin de…' },
+        { key: 'title', label: 'Title', required: true, full: true, placeholder: 'As a…, I want…, so that…' },
         { key: 'type', label: 'Type', type: 'select', options: TYPES, default: 'User story' },
         { key: 'points', label: 'Points', type: 'number' },
-        { key: 'status', label: 'Statut', type: 'select', options: STATUSES, default: 'To do' },
+        { key: 'status', label: 'Status', type: 'select', options: STATUSES, default: 'To do' },
         ...(sprints ? [{ key: 'sprintId', label: 'Sprint', type: 'select', numeric: true,
           options: [{ value: '', label: '— Backlog —' }, ...sprints.filter(s => s.status !== 'Closed').map(s => ({ value: s.id, label: s.name }))] }] : []),
-        { key: 'assigneeId', nameKey: 'assigneeDisplayName', label: 'Assigné à', type: 'person' },
-        { key: 'acceptanceCriteria', label: 'Critères d\'acceptation', type: 'textarea', rows: 2, full: true },
+        { key: 'assigneeId', nameKey: 'assigneeDisplayName', label: 'Assigned to', type: 'person' },
+        { key: 'acceptanceCriteria', label: 'Acceptance criteria', type: 'textarea', rows: 2, full: true },
         { key: 'description', label: 'Description', type: 'textarea', rows: 2, full: true },
       ]}
       columns={[
-        { h: 'Élément', v: r => <><b>{r.title}</b><div className="muted small">{r.type}</div></> },
+        { h: 'Item', v: r => <><b>{r.title}</b><div className="muted small">{r.type}</div></> },
         { h: 'Points', v: r => r.points ?? '—' },
         ...(sprints ? [{ h: 'Sprint', v: r => sprintName(r.sprintId) ?? '—' }] : []),
-        { h: 'Statut', v: r => r.status },
-        { h: 'Assigné', v: r => r.assigneeDisplayName || '—' },
+        { h: 'Status', v: r => r.status },
+        { h: 'Assigned', v: r => r.assigneeDisplayName || '—' },
       ]} />
   )
 }
@@ -91,8 +91,8 @@ export function Board({ project, onChanged }) {
     <div className="card">
       <h3 style={{ marginBottom: 4 }}>{sprints ? (active ? `Tableau — ${active.name}` : 'Tableau') : 'Tableau Kanban'}</h3>
       <p className="muted small" style={{ marginBottom: 12 }}>
-        {sprints && !active ? 'Aucun sprint actif : activez un sprint pour alimenter le tableau.'
-          : 'Faites glisser une carte, ou changez son statut dans sa liste.'}</p>
+        {sprints && !active ? 'No active sprint: activate a sprint to feed the board.'
+          : 'Drag a card, or change its status in its list.'}</p>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="board">
         {STATUSES.map(col => (
@@ -105,7 +105,7 @@ export function Board({ project, onChanged }) {
                 onDragStart={e => e.dataTransfer.setData('text/plain', String(w.id))}>
                 <b>{w.title}</b>
                 <div className="muted small">{w.type}{w.points !== null && ` · ${w.points} pts`}{w.assigneeDisplayName && ` · ${w.assigneeDisplayName}`}</div>
-                <select value={w.status} disabled={frozen} aria-label={`Statut de ${w.title}`} onChange={e => setStatus(w, e.target.value)}>
+                <select value={w.status} disabled={frozen} aria-label={`Status of ${w.title}`} onChange={e => setStatus(w, e.target.value)}>
                   {STATUSES.map(s => <option key={s}>{s}</option>)}
                 </select>
               </div>))}
@@ -129,21 +129,21 @@ export function Sprints({ project, onChanged }) {
   return (
     <>
       <PartTable project={project} segment="sprints" title="Sprints" onChanged={() => { setVersion(v => v + 1); onChanged?.() }}
-        hint="Un seul sprint actif à la fois. À la clôture, ce qui n'est pas terminé retourne au backlog ; un sprint clos ne se rouvre pas."
-        canWrite={lead} canDelete={lead} empty="Aucun sprint."
+        hint="Only one active sprint at a time. At closure, what is not done goes back to the backlog; a closed sprint is not reopened."
+        canWrite={lead} canDelete={lead} empty="No sprint."
         actions={(row) => hasBurndown && row.startDate && row.endDate &&
           <button className="btn ghost small" onClick={() => setSelected(row)}>Burndown</button>}
         fields={[
-          { key: 'name', label: 'Nom', required: true },
-          { key: 'status', label: 'Statut', type: 'select', options: ['Scheduled', 'Active', 'Closed'], default: 'Scheduled' },
-          { key: 'startDate', label: 'Début', type: 'date' },
+          { key: 'name', label: 'Name', required: true },
+          { key: 'status', label: 'Status', type: 'select', options: ['Scheduled', 'Active', 'Closed'], default: 'Scheduled' },
+          { key: 'startDate', label: 'Start', type: 'date' },
           { key: 'endDate', label: 'Fin', type: 'date' },
-          { key: 'goal', label: 'Objectif du sprint', full: true },
+          { key: 'goal', label: 'Sprint goal', full: true },
         ]}
         columns={[
           { h: 'Sprint', v: r => <><b>{r.name}</b>{r.goal && <div className="muted small">{r.goal}</div>}</> },
           { h: 'Dates', v: r => `${calendarFr(r.startDate)} → ${calendarFr(r.endDate)}` },
-          { h: 'Statut', v: r => <span className={'badge t-' + ({ Scheduled: 'new', Active: 'progress', Closed: 'closed' })[r.status]}>{r.status}</span> },
+          { h: 'Status', v: r => <span className={'badge t-' + ({ Scheduled: 'new', Active: 'progress', Closed: 'closed' })[r.status]}>{r.status}</span> },
         ]} />
       {selected && burn && (
         <div className="card">

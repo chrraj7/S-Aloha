@@ -88,10 +88,10 @@ function PersonInput({ fd, form, onChange, disabled, id: inputId }) {
       {id && (
         <span className="chip">
           <AssigneeIcon type={form[fd.typeKey]} /> {form[fd.nameKey] || id}
-          {!disabled && <button type="button" onClick={() => set(null)} title="Retirer" aria-label={`Retirer ${form[fd.nameKey] || id}`}>×</button>}
+          {!disabled && <button type="button" onClick={() => set(null)} title="Remove" aria-label={`Remove ${form[fd.nameKey] || id}`}>×</button>}
         </span>
       )}
-      {!disabled && <DirectoryPicker id={inputId} onPick={set} placeholder={id ? 'Remplacer…' : 'Rechercher dans l\'annuaire…'} />}
+      {!disabled && <DirectoryPicker id={inputId} onPick={set} placeholder={id ? 'Replace…' : 'Search the directory…'} />}
     </>
   )
 }

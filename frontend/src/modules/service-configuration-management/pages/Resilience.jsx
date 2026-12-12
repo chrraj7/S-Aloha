@@ -11,9 +11,9 @@ import DataTable from '../../../core/components/DataTable'
 import { CRITICALITIES } from '../config'
 
 /** Ce qui manque à une fiche de reconstruction, en mots courts ; le détail au survol et pour les lecteurs d'écran. */
-const SHORT = [[/^durée/, 'Durée'], [/^procédure/, 'Procedure'], [/^test/, 'Test']]
+const SHORT = [[/^durée/, 'Duration'], [/^procédure/, 'Procedure'], [/^test/, 'Test']]
 function Missing({ items }) {
-  return <span>Il manque : {items.map(m => (
+  return <span>Missing: {items.map(m => (
     <span key={m} className="badge t-wait missing-item" title={m}>{SHORT.find(([re]) => re.test(m))?.[1] ?? m}<span className="sr-only"> ({m})</span></span>))}</span>
 }
 
@@ -21,46 +21,46 @@ function Missing({ items }) {
 const criticality = c => c && <span className={'badge crit-' + CRITICALITIES.indexOf(c)}>{c}</span>
 
 const TABS = [
-  { id: 'critical', label: 'Composants critiques' },
-  { id: 'tests', label: 'Tests de restauration à refaire' },
-  { id: 'services', label: 'Continuité des services' },
+  { id: 'critical', label: 'Critical components' },
+  { id: 'tests', label: 'Restoration tests to redo' },
+  { id: 'services', label: 'Service continuity' },
 ]
 const hours = h => h == null ? '—' : `${String(h).replace('.', ',')} h`
 
 function Critical({ rows }) {
-  if (rows.length === 0) return <p className="muted">Aucun composant critique : aucun CI de vos périmètres ne touche un service de criticité Élevée ni une application Vitale.</p>
+  if (rows.length === 0) return <p className="muted">No critical component: no CI of your perimeters affects a service of High criticality or a Vital application.</p>
   return (
-    <DataTable wrap={false} label="Composants critiques" rows={rows} columns={[
+    <DataTable wrap={false} label="Critical components" rows={rows} columns={[
       { h: 'CI', v: c => <Link to={'/configuration/' + c.id}><b>{c.reference}</b> {c.title}</Link> },
       { h: 'Type', v: c => c.ciType },
-      { h: 'Services touchés', v: c => <span title={c.touches.join('\n')}>{c.services}</span> },
-      { h: 'Criticité la plus haute', v: c => criticality(c.highestCriticality) },
-      { h: 'RTO cible le plus court', v: c => hours(c.shortestRtoHours) },
-      { h: 'Fiche de reconstruction', cell: 'wide', v: c => c.complete ? <span className="badge t-done">Complète</span> : <Missing items={c.missing} /> },
+      { h: 'Affected services', v: c => <span title={c.touches.join('\n')}>{c.services}</span> },
+      { h: 'Highest criticality', v: c => criticality(c.highestCriticality) },
+      { h: 'Shortest target RTO', v: c => hours(c.shortestRtoHours) },
+      { h: 'Rebuild sheet', cell: 'wide', v: c => c.complete ? <span className="badge t-done">Complete</span> : <Missing items={c.missing} /> },
     ]} />
   )
 }
 
 function Due({ rows }) {
-  if (rows.length === 0) return <p className="muted">Aucun test de restauration à refaire.</p>
+  if (rows.length === 0) return <p className="muted">No restoration test to redo.</p>
   return (
-    <DataTable wrap={false} label="Tests de restauration à refaire" rows={rows} columns={[
+    <DataTable wrap={false} label="Restoration tests to redo" rows={rows} columns={[
       { h: 'CI', v: c => <Link to={'/configuration/' + c.id}><b>{c.reference}</b> {c.title}</Link> },
-      { h: 'Dernier test réussi', cell: 'wide', v: c => c.lastSuccess ? calendarFr(c.lastSuccess) : 'Jamais testé' },
+      { h: 'Last successful test', cell: 'wide', v: c => c.lastSuccess ? calendarFr(c.lastSuccess) : 'Never tested' },
     ]} />
   )
 }
 
 function Services({ rows }) {
-  if (rows.length === 0) return <p className="muted">Aucun service en service.</p>
+  if (rows.length === 0) return <p className="muted">No service in service.</p>
   return (
-    <DataTable wrap={false} label="Continuité des services" rows={rows} columns={[
+    <DataTable wrap={false} label="Service continuity" rows={rows} columns={[
       { h: 'Service', v: s => <Link to={'/services/' + s.id}><b>{s.reference}</b> {s.title}</Link> },
-      { h: 'Criticité', v: s => criticality(s.criticality) },
-      { h: 'RTO / RPO cibles', v: s => <>{hours(s.rtoHours)} / {hours(s.rpoHours)}</> },
-      { h: 'Durée estimée', cell: 'wide',
-        v: s => s.cycle ? 'Cycle : aucun ordre' : s.estimatedHours == null ? `Incomplète (${s.missingDurations} CI sans durée)` : hours(s.estimatedHours) },
-      { h: 'Écarts', cell: 'wide', v: s => s.issues.length > 0 && <ul className="issue-list">{s.issues.map((i, k) => <li key={k}>{i.message}</li>)}</ul> },
+      { h: 'Criticality', v: s => criticality(s.criticality) },
+      { h: 'Target RTO / RPO', v: s => <>{hours(s.rtoHours)} / {hours(s.rpoHours)}</> },
+      { h: 'Estimated duration', cell: 'wide',
+        v: s => s.cycle ? 'Cycle: no order' : s.estimatedHours == null ? `Incomplete (${s.missingDurations} CIs without a duration)` : hours(s.estimatedHours) },
+      { h: 'Gaps', cell: 'wide', v: s => s.issues.length > 0 && <ul className="issue-list">{s.issues.map((i, k) => <li key={k}>{i.message}</li>)}</ul> },
     ]} />
   )
 }
@@ -79,8 +79,8 @@ export default function Resilience() {
   const rows = data[tab.id]
   return (
     <>
-      <h1 className="page-title">Résilience</h1>
-      <p className="page-sub">Ce qui est critique, ce qui reste à tester, et le temps qu’il faudrait pour reconstruire chaque service.</p>
+      <h1 className="page-title">Resilience</h1>
+      <p className="page-sub">What is critical, what remains to be tested, and the time it would take to rebuild each service.</p>
       <Tabs ids={tabIds} className="tabs" tabs={TABS} current={tab.id} label="Resilience"
         onSelect={id => setParams(id === 'critical' ? {} : { tab: id }, { replace: true })} />
       <div {...tabIds.panel(tab.id)}>

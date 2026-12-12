@@ -18,10 +18,10 @@ export default function FeatureGate({ feature, title, name, children }) {
     <>
       <h1 className="page-title">{title}</h1>
       <p className="page-sub" role="status">
-        {name} n’est pas activée.{' '}
+        {name} is not switched on.{' '}
         {admin
-          ? <>Vous pouvez l’activer dans <Link to={'/admin/features#' + feature}>Administration › Fonctionnalités optionnelles</Link>.</>
-          : <>L’Admin l’active dans Administration › Fonctionnalités optionnelles.</>}
+          ? <>You can switch it on in <Link to={'/admin/features#' + feature}>Administration › Optional features</Link>.</>
+          : <>The Admin switches it on in Administration › Optional features.</>}
       </p>
     </>
   )

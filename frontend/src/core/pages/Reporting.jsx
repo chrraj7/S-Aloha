@@ -24,24 +24,24 @@ import { dateTimeFr, dayOf, shiftDay, calendarFr } from '../fields'
  * `service` — le filtre de service s'applique-t-il à l'onglet.
  */
 export const TABS = [
-  { id: 'overview', label: 'Synthèse globale', short: 'Synthèse', load: 'overview', View: Overview, csv: overviewCsv, service: true },
+  { id: 'overview', label: 'Overall summary', short: 'Summary', load: 'overview', View: Overview, csv: overviewCsv, service: true },
   { id: 'incidents', label: 'Incidents', load: 'incidents', View: IncidentsTab, csv: incidentsCsv, badge: 'incidents', service: true },
-  { id: 'requests', label: 'Demandes', load: 'requests', View: RequestsTab, csv: requestsCsv, badge: 'requests', service: true },
-  { id: 'problems', label: 'Problèmes', load: 'problems', View: ProblemsTab, csv: problemsCsv, badge: 'problems', service: true },
-  { id: 'changes', label: 'Changements & projets', load: 'changes-projects', View: ChangesProjectsTab, csv: changesProjectsCsv, badge: 'changesProjects', service: false },
-  { id: 'compliance', label: 'Conformité & métriques', short: 'Conformité', load: 'compliance', View: ComplianceTab, csv: complianceCsv, badge: 'compliance', service: true },
-  { id: 'configuration', label: 'Configuration & inventaire', short: 'Configuration', load: 'configuration', View: ConfigurationTab, csv: configurationCsv, badge: 'configuration', service: false },
+  { id: 'requests', label: 'Requests', load: 'requests', View: RequestsTab, csv: requestsCsv, badge: 'requests', service: true },
+  { id: 'problems', label: 'Problems', load: 'problems', View: ProblemsTab, csv: problemsCsv, badge: 'problems', service: true },
+  { id: 'changes', label: 'Changes & projects', load: 'changes-projects', View: ChangesProjectsTab, csv: changesProjectsCsv, badge: 'changesProjects', service: false },
+  { id: 'compliance', label: 'Compliance & metrics', short: 'Compliance', load: 'compliance', View: ComplianceTab, csv: complianceCsv, badge: 'compliance', service: true },
+  { id: 'configuration', label: 'Configuration & inventory', short: 'Configuration', load: 'configuration', View: ConfigurationTab, csv: configurationCsv, badge: 'configuration', service: false },
   // REP-70 : gestionnaires, une fonctionnalité assistée activée.
-  { id: 'assisted', label: 'Fonctionnalités assistées', short: 'Assisté', load: 'assisted', View: AssistedTab, csv: assistedCsv, service: false,
+  { id: 'assisted', label: 'Assisted features', short: 'Assisted', load: 'assisted', View: AssistedTab, csv: assistedCsv, service: false,
     when: ({ features, manages }) => manages && ['assisted-ticket-triage', 'assisted-cmdb', 'assisted-drafting'].some(k => features.has(k)) },
 ]
 
 export const PERIODS = [
-  { id: '7', label: '7 derniers jours' },
-  { id: '30', label: '30 derniers jours' },
-  { id: '90', label: '90 derniers jours' },
-  { id: '365', label: '12 derniers mois' },
-  { id: 'custom', label: 'Personnalisée' },
+  { id: '7', label: 'Last 7 days' },
+  { id: '30', label: 'Last 30 days' },
+  { id: '90', label: 'Last 90 days' },
+  { id: '365', label: 'Last 12 months' },
+  { id: 'custom', label: 'Custom' },
 ]
 
 /**
@@ -110,8 +110,8 @@ export default function Reporting() {
   // la vue ne reçoit jamais celles de l'onglet précédent.
   const current = tab.id === 'overview' ? overview : data?.tab === tab.id ? data.value : null
   const exportCsv = () => downloadCsv(`s-aloha-${tab.id}-${bounds.from}-${bounds.to}.csv`, [
-    { title: `S-Aloha — ${tab.label}`, header: ['Période', 'Service', 'Périmètre'], rows: [[`${day(bounds.from)} – ${day(bounds.to)}`, tab.service ? service || 'Tous' : 'Not applicable',
-      perimeter ? perimeterName(perimeters, Number(perimeter)) : 'Tous mes périmètres']] },
+    { title: `S-Aloha — ${tab.label}`, header: ['Period', 'Service', 'Perimeter'], rows: [[`${day(bounds.from)} – ${day(bounds.to)}`, tab.service ? service || 'All' : 'Not applicable',
+      perimeter ? perimeterName(perimeters, Number(perimeter)) : 'All my perimeters']] },
     ...tab.csv(current)])
   const badges = overview?.badges ?? {}
 
@@ -120,57 +120,57 @@ export default function Reporting() {
       <div className="report-head">
         <div>
           <h1 className="page-title">Reporting</h1>
-          <p className="page-sub">Indicateurs des pratiques, sur la période et le service choisis.</p>
+          <p className="page-sub">Practice indicators, over the chosen period and service.</p>
         </div>
         <div className="report-controls no-print">
-          <div className="report-toolbar" role="search" aria-label="Filtres du tableau de bord">
-            <label>Période
+          <div className="report-toolbar" role="search" aria-label="Dashboard filters">
+            <label>Period
               <select value={period} onChange={e => set(e.target.value === 'custom'
                 ? { period: 'custom', from: bounds.from, to: bounds.to } : { period: e.target.value, from: null, to: null })}>
                 {PERIODS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
               </select>
             </label>
             {period === 'custom' && <>
-              <label>Du <input type="date" value={bounds.from} max={bounds.to} onChange={e => e.target.value && set({ from: e.target.value })} /></label>
-              <label>Au <input type="date" value={bounds.to} min={bounds.from} onChange={e => e.target.value && set({ to: e.target.value })} /></label>
+              <label>From <input type="date" value={bounds.from} max={bounds.to} onChange={e => e.target.value && set({ from: e.target.value })} /></label>
+              <label>To <input type="date" value={bounds.to} min={bounds.from} onChange={e => e.target.value && set({ to: e.target.value })} /></label>
             </>}
             <label>Service
               <select value={service} onChange={e => set({ service: e.target.value })}>
-                <option value="">Tous les services</option>
+                <option value="">All services</option>
                 {services.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
             </label>
-            {perimeters.length > 1 && <label>Périmètre
+            {perimeters.length > 1 && <label>Perimeter
               <select value={perimeter} onChange={e => set({ perimeter: e.target.value })}>
-                <option value="">Tous mes périmètres</option>
+                <option value="">All my perimeters</option>
                 {perimeters.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </label>}
           </div>
           <div className="report-export">
-            <button className="btn ghost small" onClick={exportCsv} disabled={!current}>Exporter l'onglet (CSV / Excel)</button>
-            <button className="btn small" onClick={exportPdf} disabled={!overview}>Rapport complet (PDF)</button>
+            <button className="btn ghost small" onClick={exportCsv} disabled={!current}>Export the tab (CSV / Excel)</button>
+            <button className="btn small" onClick={exportPdf} disabled={!overview}>Full report (PDF)</button>
           </div>
         </div>
       </div>
 
-      <Tabs ids={tabIds} className="tabs report-tabs no-print" label="Onglets du tableau de bord" current={tab.id}
+      <Tabs ids={tabIds} className="tabs report-tabs no-print" label="Dashboard tabs" current={tab.id}
         onSelect={id => set({ tab: id === 'overview' ? null : id })}
         tabs={tabs.map(t => {
           const b = t.badge && badges[t.badge]
           return { id: t.id, label: t.label, content: <>{t.short ? <><span aria-hidden="true" title={t.label}>{t.short}</span><span className="sr-only">{t.label}</span></> : t.label}
-            {b?.count > 0 && <span className={`tab-badge ${b.tone}`} aria-label={`${b.count} alerte(s)`}>{b.count}</span>}</> }
+            {b?.count > 0 && <span className={`tab-badge ${b.tone}`} aria-label={`${b.count} alert(s)`}>{b.count}</span>}</> }
         })} />
 
       <p className="print-only report-print-head">
         {/* Constat 9 : le périmètre, comme dans l'export CSV. */}
-        Période du {calendarFr(bounds.from)} au {calendarFr(bounds.to)} — service : {service || 'tous'} — périmètre : {perimeter
-          ? perimeterName(perimeters, Number(perimeter)) : 'tous mes périmètres'} — édité le {dateTimeFr(new Date())}
+        Period from {calendarFr(bounds.from)} to {calendarFr(bounds.to)} — service: {service || 'all'} — perimeter: {perimeter
+          ? perimeterName(perimeters, Number(perimeter)) : 'all my perimeters'} — generated on {dateTimeFr(new Date())}
       </p>
       {service && !tab.service && !printing &&
         <p className="notice info small no-print">{tab.id === 'configuration'
-          ? 'Le filtre de service ne s\'applique pas à la configuration : la CMDB est montrée en entier.'
-          : 'Le filtre de service ne s\'applique pas aux changements ni aux projets, qui ne portent pas de service.'}</p>}
+          ? 'The service filter does not apply to configuration: the CMDB is shown in full.'
+          : 'The service filter does not apply to changes or projects, which carry no service.'}</p>}
       {error && <Notice tone="error">{error}</Notice>}
 
       {printing ? tabs.map((t, i) => (

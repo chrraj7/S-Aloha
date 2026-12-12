@@ -13,12 +13,12 @@ import EmptyState from '../../../core/components/EmptyState'
 
 /** Vues du sas : chaque tuile filtre la liste ; « À traiter » réunit ce qui attend une décision. */
 const VIEWS = [
-  { id: 'open', label: 'À traiter', count: s => s.toReconcile + s.conflicts, tone: 'blue', hint: 'À rapprocher ou en conflit' },
-  { id: 'conflict', label: 'In conflict', count: s => s.conflicts, tone: 'red', hint: 'Critères contradictoires', status: 'In conflict' },
-  { id: 'unknown', label: 'Actifs inconnus', count: s => s.unknown, tone: 'amber', hint: 'Ni dans l’annuaire ni en CMDB (Shadow IT)' },
-  { id: 'reconciled', label: 'Rapprochés', count: s => s.reconciled, tone: 'emerald', hint: 'Reliés à un CI', status: 'Reconciled' },
-  { id: 'ignored', label: 'Ignorés', count: s => s.ignored, tone: 'neutral', hint: 'Exclus de la CMDB', status: 'Ignored' },
-  { id: 'relations', label: 'Relations proposées', count: s => s.relations ?? 0, tone: 'violet', hint: 'Héberge, Connects to : à valider' },
+  { id: 'open', label: 'To handle', count: s => s.toReconcile + s.conflicts, tone: 'blue', hint: 'To reconcile or in conflict' },
+  { id: 'conflict', label: 'In conflict', count: s => s.conflicts, tone: 'red', hint: 'Contradictory criteria', status: 'In conflict' },
+  { id: 'unknown', label: 'Unknown assets', count: s => s.unknown, tone: 'amber', hint: 'Neither in the directory nor in the CMDB (Shadow IT)' },
+  { id: 'reconciled', label: 'Reconciled', count: s => s.reconciled, tone: 'emerald', hint: 'Linked to a CI', status: 'Reconciled' },
+  { id: 'ignored', label: 'Ignored', count: s => s.ignored, tone: 'neutral', hint: 'Excluded from the CMDB', status: 'Ignored' },
+  { id: 'relations', label: 'Proposed relationships', count: s => s.relations ?? 0, tone: 'violet', hint: 'Hosts, Connects to: to validate' },
 ]
 
 /** Un côté d'une relation proposée : l'actif du sas et le CI dont il est rapproché. */
@@ -28,7 +28,7 @@ function Side({ asset }) {
       <Link to={'/configuration/staging/' + asset.id}><b>{asset.hostname ?? asset.ipAddress}</b></Link>
       <div className="small">{asset.ci
         ? <Link to={'/configuration/' + asset.ci.id}>{asset.ci.reference} {asset.ci.title}</Link>
-        : <span className="muted">non rapproché ({asset.status})</span>}</div>
+        : <span className="muted">not reconciled ({asset.status})</span>}</div>
     </>
   )
 }
@@ -46,15 +46,15 @@ function Relations({ onChanged }) {
   return (
     <>
       {error && <div className="error" role="alert">{error}</div>}
-      <DataTable rows={rows ?? []} empty={rows ? 'Aucune relation à valider.' : undefined} columns={[
+      <DataTable rows={rows ?? []} empty={rows ? 'No relationship to validate.' : undefined} columns={[
         { h: 'Source', cell: 'title', v: r => <Side asset={r.source} /> },
         { h: 'Relation', cell: 'status', v: r => <span className="badge t-progress">{r.type}</span> },
-        { h: 'Cible', cell: 'wide', v: r => <Side asset={r.target} /> },
-        { h: 'Motif', className: 'small', cell: 'wide', v: r => <>{r.reason}<div className="muted">vue le {dateTimeFr(r.lastSeenAt)}</div></> },
-        { h: 'Décision', hidden: true, cell: 'actions', className: 'row-actions', v: r => <>
+        { h: 'Target', cell: 'wide', v: r => <Side asset={r.target} /> },
+        { h: 'Reason', className: 'small', cell: 'wide', v: r => <>{r.reason}<div className="muted">seen on {dateTimeFr(r.lastSeenAt)}</div></> },
+        { h: 'Decision', hidden: true, cell: 'actions', className: 'row-actions', v: r => <>
           <button className="btn small" onClick={() => act(api.discovery.relations.accept, r)} disabled={!r.ready}
-            title={r.ready ? undefined : 'Rapprocher d’abord les deux actifs de leurs CI'}>Accepter</button>
-          <button className="btn ghost small" onClick={() => act(api.discovery.relations.dismiss, r)}>Écarter</button></> },
+            title={r.ready ? undefined : 'First reconcile both assets with their CIs'}>Accept</button>
+          <button className="btn ghost small" onClick={() => act(api.discovery.relations.dismiss, r)}>Discard</button></> },
       ]} />
       {!rows && !error && <Loading />}
     </>
@@ -114,7 +114,7 @@ export default function Staging() {
     const failed = []
     setProgress({ label, done: 0, total: items.length })
     for (const [i, a] of items.entries()) {
-      try { await act(a) } catch (e) { failed.push(`${a.hostname ?? a.ipAddress} : ${e.message}`) }
+      try { await act(a) } catch (e) { failed.push(`${a.hostname ?? a.ipAddress}: ${e.message}`) }
       setProgress(pr => pr && { ...pr, done: i + 1 })
     }
     setFailures(failed); setProgress(null); load()
@@ -124,18 +124,17 @@ export default function Staging() {
   const total = data?.total ?? 0
   return (
     <>
-      <h1 className="page-title">Sas de staging</h1>
+      <h1 className="page-title">Staging area</h1>
       <p className="page-sub">
-        Les équipements découverts sur le réseau et dans l’annuaire attendent ici votre décision :
-        aucun n’entre dans la CMDB sans être rapproché d’un CI ou créé.
+        The devices discovered on the network and in the directory wait here for your decision: none enters the CMDB without being reconciled with a CI or created.
       </p>
       {error && <div className="error" role="alert">{error}</div>}
 
       {empty ? (
-        <EmptyState title="Aucun actif découvert pour l’instant" action={<Link className="btn" to="/settings/discovery">Paramétrer la découverte</Link>}>
-          Créez une tâche de scan (balayage IP, SNMP ou annuaire) et lancez-la : les équipements trouvés arriveront ici.</EmptyState>
+        <EmptyState title="No asset discovered yet" action={<Link className="btn" to="/settings/discovery">Set up discovery</Link>}>
+          Create a scan job (IP sweep, SNMP or directory) and start it: the devices found will arrive here.</EmptyState>
       ) : <>
-        <Tabs ids={tabIds} className="filter-tiles" label="Vues du sas" current={view.id}
+        <Tabs ids={tabIds} className="filter-tiles" label="Staging area views" current={view.id}
           onSelect={id => setParams(id === 'open' ? {} : { view: id }, { replace: true })}
           tabClass={(v, on) => `filter-tile tone-${v.tone}${on ? ' on' : ''}`}
           tabs={VIEWS.map(v => ({ ...v, content: <>
@@ -145,53 +144,53 @@ export default function Staging() {
 
         <div {...tabIds.panel(view.id)}>
         {view.id === 'relations' ? <Relations onChanged={load} /> : <>
-        <form className="registry-toolbar" role="search" aria-label="Filtrer le sas" onSubmit={e => { e.preventDefault(); goto({ page: '' }); load() }}>
-          <div className="field"><label htmlFor={uid + '-q'}>Rechercher</label>
-            <input id={uid + '-q'} type="search" placeholder="IP, nom d’hôte, MAC, n° de série" value={q} onChange={e => setQ(e.target.value)} /></div>
-          <button type="submit" className="btn ghost">Rechercher</button>
+        <form className="registry-toolbar" role="search" aria-label="Filter the staging area" onSubmit={e => { e.preventDefault(); goto({ page: '' }); load() }}>
+          <div className="field"><label htmlFor={uid + '-q'}>Search</label>
+            <input id={uid + '-q'} type="search" placeholder="IP, host name, MAC, serial no." value={q} onChange={e => setQ(e.target.value)} /></div>
+          <button type="submit" className="btn ghost">Search</button>
           <div className="field"><label htmlFor={uid + '-source'}>Source</label>
             <select id={uid + '-source'} value={source} onChange={e => { setSource(e.target.value); goto({ page: '' }) }}>
-              <option value="">Toutes les sources</option>
+              <option value="">All sources</option>
               {Object.entries(SOURCE_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select></div>
-          <Link className="btn ghost registry-create" to="/settings/discovery">Tâches de scan</Link>
+          <Link className="btn ghost registry-create" to="/settings/discovery">Scan jobs</Link>
         </form>
         {failures.map(f => <div key={f} className="error" role="alert">{f}</div>)}
 
-        <DataTable busy={!rows} rows={rows ?? []} empty="Rien dans cette vue : tout est à jour."
-          caption={`Actifs du sas${rows ? ` : ${total}` : ''}`} rowClass={a => (selected.includes(a.id) ? 'is-selected' : undefined)} columns={[
-            { h: 'Choisir', cell: 'ref', head: (
-              <input type="checkbox" className="auto-width" aria-label="Tout sélectionner (page)" disabled={busy || open.length === 0}
+        <DataTable busy={!rows} rows={rows ?? []} empty="Nothing in this view: everything is up to date."
+          caption={`Staging area assets${rows ? `: ${total}` : ''}`} rowClass={a => (selected.includes(a.id) ? 'is-selected' : undefined)} columns={[
+            { h: 'Choose', cell: 'ref', head: (
+              <input type="checkbox" className="auto-width" aria-label="Select all (page)" disabled={busy || open.length === 0}
                 checked={all} ref={el => { if (el) el.indeterminate = chosen.length > 0 && !all }}
                 onChange={() => setSelected(all ? [] : open.map(a => a.id))} />),
               v: a => OPEN.includes(a.status) ? (
                 <input type="checkbox" className="auto-width" disabled={busy}
-                  aria-label={`Choisir ${a.hostname ?? a.ipAddress}`} checked={selected.includes(a.id)}
+                  aria-label={`Choose ${a.hostname ?? a.ipAddress}`} checked={selected.includes(a.id)}
                   onChange={() => setSelected(s => (s.includes(a.id) ? s.filter(x => x !== a.id) : [...s, a.id]))} />) : <span aria-hidden="true" /> },
-            { h: 'Statut', cell: 'status', v: a => <><StagingBadge status={a.status} />{a.unknown && <span className="badge t-wait trailing">Inconnu</span>}</> },
-            { h: 'Équipement', cell: 'title', v: a => <><Link to={'/configuration/staging/' + a.id}><b>{a.hostname ?? a.ipAddress}</b></Link>
+            { h: 'Status', cell: 'status', v: a => <><StagingBadge status={a.status} />{a.unknown && <span className="badge t-wait trailing">Unknown</span>}</> },
+            { h: 'Device', cell: 'title', v: a => <><Link to={'/configuration/staging/' + a.id}><b>{a.hostname ?? a.ipAddress}</b></Link>
               <div className="muted small">{a.detectedType}{a.detectedOs && ` · ${a.detectedOs}`}</div></> },
-            { h: 'Adresse', className: 'mono small', v: a => <>{a.ipAddress ?? '—'}{a.macAddress && <div className="muted">{a.macAddress}</div>}</> },
+            { h: 'Address', className: 'mono small', v: a => <>{a.ipAddress ?? '—'}{a.macAddress && <div className="muted">{a.macAddress}</div>}</> },
             { h: 'Sources', className: 'small', v: a => <Sources value={a.sources} /> },
             // CMA-08, F15 constat 23 : la proposition de la CMDB assistée, dans la liste.
             { h: 'Rapprochement', cell: 'wide', v: a => <>
               <ScoreMeter score={a.confidenceScore} rule={a.matchRule} />
-              {a.matchedCi && <div className="small">{a.status === 'Reconciled' ? '→ ' : 'proposé : '}<b>{a.matchedCi.reference}</b> {a.matchedCi.title}</div>}
-              {a.assisted && <div className="small"><span className="c-pill">Assisté</span>{' '}
-                {a.assisted.ci ? <>rapprocher de <b>{a.assisted.ci.reference}</b> {a.assisted.ci.title}</> : <>créer en <b>{a.assisted.ciType}</b></>}</div>}</> },
-            { h: 'Vu le', className: 'small', v: a => dateTimeFr(a.lastSeenAt) },
+              {a.matchedCi && <div className="small">{a.status === 'Reconciled' ? '→ ' : 'proposed: '}<b>{a.matchedCi.reference}</b> {a.matchedCi.title}</div>}
+              {a.assisted && <div className="small"><span className="c-pill">Assisted</span>{' '}
+                {a.assisted.ci ? <>reconcile with <b>{a.assisted.ci.reference}</b> {a.assisted.ci.title}</> : <>create as <b>{a.assisted.ciType}</b></>}</div>}</> },
+            { h: 'Seen on', className: 'small', v: a => dateTimeFr(a.lastSeenAt) },
           ]} />
-        {data && <Pager page={page} size={SIZE} total={total} label="Pages du sas" onPage={n => goto({ page: String(n) })} />}
+        {data && <Pager page={page} size={SIZE} total={total} label="Staging area pages" onPage={n => goto({ page: String(n) })} />}
         {/* F15, constat 22 : décider par lot, avec les mêmes règles qu'une à une. */}
         {open.length > 0 && (
-          <div className="bulk-bar" role="region" aria-label="Décision par lot">
-            <span>{chosen.length ? `${chosen.length} sélectionné(s)` : 'Aucune sélection : les correspondances sûres de la page'}</span>
+          <div className="bulk-bar" role="region" aria-label="Batch decision">
+            <span>{chosen.length ? `${chosen.length} selected` : 'No selection: the sure matches of the page'}</span>
             <button className="btn small" disabled={busy || sure.length === 0}
               onClick={() => decide(sure, 'Rapprochement', a => api.discovery.staging.reconcile(a.id, { action: 'update', targetCiId: a.matchedCi.id }))}>
-              Rapprocher les correspondances sûres ({sure.length})</button>
+              Reconcile the sure matches ({sure.length})</button>
             <button className="btn ghost small" disabled={busy || chosen.length === 0}
-              onClick={() => confirmAction({ title: `Ignorer ${chosen.length} actif(s) ?`, body: 'Ils sortent de la file, et se rétablissent depuis la vue Ignorés.', confirmLabel: 'Ignorer' })
-                .then(ok => ok && decide(chosen, 'Exclusion', a => api.discovery.staging.ignore(a.id)))}>Ignorer la sélection</button>
+              onClick={() => confirmAction({ title: `Ignore ${chosen.length} asset(s)?`, body: 'They leave the queue, and are restored from the Ignored view.', confirmLabel: 'Ignore' })
+                .then(ok => ok && decide(chosen, 'Exclusion', a => api.discovery.staging.ignore(a.id)))}>Ignore the selection</button>
             <span className="bulk-progress" role="status" aria-live="polite">{busy ? `${progress.label}… ${progress.done} / ${progress.total}` : ''}</span>
           </div>)}
         </>}

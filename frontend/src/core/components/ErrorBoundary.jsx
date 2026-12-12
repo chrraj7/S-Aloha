@@ -16,7 +16,7 @@ export default class ErrorBoundary extends React.Component {
 
   static getDerivedStateFromError(error) { return { error } }
 
-  componentDidCatch(error, info) { console.error('Erreur d’affichage', error, info?.componentStack) }
+  componentDidCatch(error, info) { console.error('Display error', error, info?.componentStack) }
 
   render() {
     const { error } = this.state
@@ -24,20 +24,20 @@ export default class ErrorBoundary extends React.Component {
     const app = this.props.level === 'app'
     return (
       <div className={'crash' + (app ? ' app' : '')} role="alert">
-        <h1 className="crash-title">{app ? 'S-Aloha n’a pas pu s’afficher' : 'Cette page n’a pas pu s’afficher'}</h1>
+        <h1 className="crash-title">{app ? 'S-Aloha could not be displayed' : 'This page could not be displayed'}</h1>
         <p className="crash-text">
-          Une erreur inattendue l&rsquo;a interrompue. Aucune donnée n&rsquo;est perdue :
-          {app ? ' rechargez la page.' : ' rechargez la page, ou continuez ailleurs avec le menu.'}
+          An unexpected error interrupted it. No data is lost:
+          {app ? ' reload the page.' : ' reload the page, or carry on elsewhere with the menu.'}
         </p>
         <div className="crash-actions">
-          <button type="button" className="btn" onClick={() => window.location.reload()}>Recharger la page</button>
+          <button type="button" className="btn" onClick={() => window.location.reload()}>Reload the page</button>
           {/* Lien simple, pas <Link> : la garde racine est hors du routeur. */}
-          <a className="btn ghost" href="/">Retour à la console</a>
+          <a className="btn ghost" href="/">Back to the console</a>
         </div>
         {/* ORG-06 : le contact du support de l'organisation, s'il est réglé. */}
         <SupportContact org={getOrganisation()} className="crash-text" />
         <details className="crash-details">
-          <summary>Détail technique</summary>
+          <summary>Technical details</summary>
           <pre>{String(error?.message ?? error)}</pre>
         </details>
       </div>

@@ -19,8 +19,8 @@ export function FollowUp({ improvement, onDone }) {
   if (i.status !== 'Completed' || !i.followUpDate) return null
   if (i.followUpDoneAt) return (
     <div className="card gap-above">
-      <h3 className="card-title">Durabilité</h3>
-      <p className="small">Contrôlée le {dateFr(i.followUpDoneAt)} par {i.followUpDoneBy} : {i.followUpHolds ? 'le résultat tient.' : `le résultat ne tient pas — ${i.followUpNote}`}</p>
+      <h3 className="card-title">Sustainability</h3>
+      <p className="small">Checked on {dateFr(i.followUpDoneAt)} by {i.followUpDoneBy}: {i.followUpHolds ? 'the outcome holds.' : `the outcome does not hold — ${i.followUpNote}`}</p>
     </div>)
   const user = getUser()
   const can = isManager || i.ownerType === 'Group' || (i.ownerId ?? '').toLowerCase() === (user?.username ?? '').toLowerCase()
@@ -28,16 +28,16 @@ export function FollowUp({ improvement, onDone }) {
   const send = holds => api.improvements.followUp(i.id, { holds, note: note || null })
     .then(r => { setMsg({ ok: true, created: r.created }); onDone() }).catch(e => setMsg({ ok: false, text: e.message }))
   return (
-    <div className="card gap-above" aria-label="Durabilité">
-      <h3 className="card-title">Durabilité</h3>
-      <p className="small">Contrôle prévu le {calendarFr(i.followUpDate)} : le résultat constaté tient-il dans la durée ?</p>
+    <div className="card gap-above" aria-label="Sustainability">
+      <h3 className="card-title">Sustainability</h3>
+      <p className="small">Check planned on {calendarFr(i.followUpDate)} : does the observed outcome hold over time?</p>
       {msg && <div className={msg.ok ? 'notice ok' : 'error'} role={msg.ok ? 'status' : 'alert'}>{msg.ok
-        ? (msg.created ? <>Nouvelle amélioration ouverte : <Link to="/improvements">{msg.created}</Link>.</> : 'Contrôle enregistré.') : msg.text}</div>}
+        ? (msg.created ? <>New improvement opened: <Link to="/improvements">{msg.created}</Link>.</> : 'Check saved.') : msg.text}</div>}
       {can && due && <>
-        <div className="field"><label htmlFor="csi-note">Constat</label>
-          <textarea id="csi-note" rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder="Obligatoire si le résultat ne tient pas." /></div>
-        <button className="btn" onClick={() => send(true)}>Le résultat tient</button>{' '}
-        <button className="btn ghost" onClick={() => send(false)} disabled={!note.trim()}>Ne tient pas : ouvrir une amélioration</button>
+        <div className="field"><label htmlFor="csi-note">Finding</label>
+          <textarea id="csi-note" rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder="Required if the outcome does not hold." /></div>
+        <button className="btn" onClick={() => send(true)}>The outcome holds</button>{' '}
+        <button className="btn ghost" onClick={() => send(false)} disabled={!note.trim()}>Does not hold: open an improvement</button>
       </>}
     </div>
   )

@@ -42,30 +42,30 @@ export default function Cartography() {
   const active = FILTERS.filter(k => filters[k]).length
   return (
     <>
-      <h1 className="page-title">Cartographie</h1>
-      <p className="page-sub">La CMDB en trois tiers : le métier, les applications et leurs données, l’infrastructure et les composants techniques.</p>
-      <CmdbMapPanel reloadKey={reloadKey} csvName={`s-aloha-cartographie-${todayIso()}.csv`}
+      <h1 className="page-title">Service mapping</h1>
+      <p className="page-sub">The CMDB in three tiers: the business, the applications and their data, the infrastructure and technical components.</p>
+      <CmdbMapPanel reloadKey={reloadKey} csvName={`s-aloha-map-${todayIso()}.csv`}
         load={() => ci ? api.configurationItems.map(ci, depth) : api.configurationItems.cmdbMap(filters)}>
         {ci
           ? <div className="toolbar">
-            <span>Carte d’un CI, autour de lui.</span>
-            <label>Profondeur{' '}
-              <select aria-label="Profondeur" value={depth} onChange={e => set('depth', e.target.value)}>
+            <span>Map of a CI, around it.</span>
+            <label>Depth{' '}
+              <select aria-label="Depth" value={depth} onChange={e => set('depth', e.target.value)}>
                 {[1, 2, 3, 4, 5].map(d => <option key={d} value={d}>{d}</option>)}
               </select>
             </label>
-            <Link to="/configuration/map">Toute la CMDB</Link>
+            <Link to="/configuration/map">The whole CMDB</Link>
           </div>
           : <div className={'map-filters' + (filtersOpen ? ' is-open' : '')}>
             <button type="button" className="btn ghost small map-filters-toggle" aria-expanded={filtersOpen} aria-controls={filtersId}
-              onClick={() => setFiltersOpen(o => !o)}>{filtersOpen ? 'Masquer les filtres' : 'Filtres'}{active > 0 && ` (${active})`}</button>
-            <div id={filtersId} className="registry-toolbar" role="search" aria-label="Filtrer la cartographie">
-              {perimeters.length > 1 && select('perimeter', 'Périmètre', 'Tous mes périmètres', perimeters.map(p => ({ value: p.id, label: p.name })))}
-              {select('environment', 'Environnement', 'Tous les environnements', ['Production', 'Acceptance', 'Development', 'Other'].map(v => ({ value: v, label: v })))}
-              {select('tier', 'Tier', 'Tous les tiers', TIERS.map(t => ({ value: t.tier, label: t.label })))}
-              {select('type', 'Type', 'Tous les types', CI_TYPES.map(v => ({ value: v, label: v })))}
-              {select('criticality', 'Criticité', 'Toutes les criticités', CRITICALITIES.map(v => ({ value: v, label: v })))}
-              {select('service', 'Service', 'Tous les services', services.map(s => ({ value: s.id, label: serviceLabel(s) })))}
+              onClick={() => setFiltersOpen(o => !o)}>{filtersOpen ? 'Hide the filters' : 'Filters'}{active > 0 && ` (${active})`}</button>
+            <div id={filtersId} className="registry-toolbar" role="search" aria-label="Filter the service map">
+              {perimeters.length > 1 && select('perimeter', 'Perimeter', 'All my perimeters', perimeters.map(p => ({ value: p.id, label: p.name })))}
+              {select('environment', 'Environment', 'All environments', ['Production', 'Acceptance', 'Development', 'Other'].map(v => ({ value: v, label: v })))}
+              {select('tier', 'Tier', 'All tiers', TIERS.map(t => ({ value: t.tier, label: t.label })))}
+              {select('type', 'Type', 'All types', CI_TYPES.map(v => ({ value: v, label: v })))}
+              {select('criticality', 'Criticality', 'All criticalities', CRITICALITIES.map(v => ({ value: v, label: v })))}
+              {select('service', 'Service', 'All services', services.map(s => ({ value: s.id, label: serviceLabel(s) })))}
             </div>
           </div>}
       </CmdbMapPanel>

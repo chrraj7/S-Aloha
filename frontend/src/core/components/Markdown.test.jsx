@@ -5,8 +5,8 @@ import Markdown, { blocks } from './Markdown'
 
 describe('Markdown (KB-10)', () => {
   it('rend titres, listes, code et mise en forme', () => {
-    const { container } = render(<Markdown source={'# Contexte\nUn **VPN** et `ping`.\n\n- un\n- deux\n\n1. premier\n2. second\n\n```\nipconfig /all\n```\n> Attention'} />)
-    expect(container.querySelector('h2').textContent).toBe('Contexte')
+    const { container } = render(<Markdown source={'# Context\nUn **VPN** et `ping`.\n\n- un\n- deux\n\n1. premier\n2. second\n\n```\nipconfig /all\n```\n> Attention'} />)
+    expect(container.querySelector('h2').textContent).toBe('Context')
     expect(container.querySelector('strong').textContent).toBe('VPN')
     expect(container.querySelector('p code').textContent).toBe('ping')
     expect(container.querySelectorAll('ul li')).toHaveLength(2)

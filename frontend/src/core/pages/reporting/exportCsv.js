@@ -5,13 +5,13 @@ import { calendarCsv, dateFr, dateTimeCsv, dueDateFr, organisationTimeZone } fro
 
 // Un texte qui commence par = + - @, tabulation ou retour chariot serait évalué
 // comme une formule par le tableur (OWASP « CSV Injection ») : l'apostrophe le
-// garde en texte. Un nombre, même formaté (« -3,5 »), reste un nombre.
+// garde en texte. Un nombre, même formaté (« -3.5 », « -1,234.5 »), reste un nombre.
 const formula = /^[=+\-@\t\r]/
-const number = /^[+-]?\d[\d\s]*([.,]\d+)?%?$/
+const number = /^[+-]?\d{1,3}(,?\d{3})*(\.\d+)?\s?%?$/
 
 const cell = (v) => {
   if (v == null) return ''
-  let s = typeof v === 'number' ? v.toLocaleString('fr-FR', { useGrouping: false }) : String(v)
+  let s = typeof v === 'number' ? v.toLocaleString('en-GB', { useGrouping: false }) : String(v)
   if (formula.test(s) && !number.test(s)) s = `'${s}`
   // Retour chariot seul compris : le tableur y voit une fin de ligne (comme l'export d'audit).
   return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
@@ -32,7 +32,7 @@ export function downloadCsv(name, sections) {
   URL.revokeObjectURL(a.href)
 }
 
-export const fmt = (v, digits = 1) => v == null ? null : v.toLocaleString('fr-FR', { maximumFractionDigits: digits })
+export const fmt = (v, digits = 1) => v == null ? null : v.toLocaleString('en-GB', { maximumFractionDigits: digits })
 /** Date d'un instant (création, validation, jour d'une série), jour de l'organisation (ORG-13). */
 export const date = (iso) => iso ? dateFr(iso) : ''
 /** Date et heure d'un instant, heure de l'organisation ; l'en-tête de la colonne nomme le fuseau (`zoned`, ORG-13). */

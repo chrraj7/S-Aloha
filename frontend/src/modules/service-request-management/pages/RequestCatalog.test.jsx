@@ -9,7 +9,7 @@ let role = 'Manager'
 vi.mock('../../../api', () => ({
   getUser: () => ({ role }),
   api: {
-    services: { list: () => Promise.resolve([{ id: 1, title: 'Postes de travail', status: 'In service' }]) },
+    services: { list: () => Promise.resolve([{ id: 1, title: 'Workstations de travail', status: 'In service' }]) },
     requestCatalog: {
       list: () => Promise.resolve([
         { id: 3, name: 'Clavier', description: '', serviceId: 1, requiresApproval: false, targetHours: 24, fulfillmentGroup: 'GRP-SUPPORT', active: true },
@@ -26,24 +26,24 @@ const renderCatalog = () => render(<MemoryRouter><RequestCatalog /></MemoryRoute
 describe('Catalogue de demandes (REQ-20)', () => {
   it('liste les modèles et en crée un', async () => {
     renderCatalog()
-    fireEvent.click(await screen.findByRole('button', { name: 'Gérer le catalogue' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage the catalogue' }))
     const table = screen.getByRole('table')
     expect(within(table).getByText('Clavier')).toBeTruthy()
-    expect(within(table).getByText('Pré-approuvé')).toBeTruthy()
-    expect(within(table).getByText('Désactivé')).toBeTruthy()
-    fireEvent.click(screen.getByText('+ Nouveau modèle'))
-    fireEvent.change(screen.getByLabelText('Objet demandé *'), { target: { value: 'Accès VPN' } })
-    fireEvent.change(screen.getByLabelText('Délai cible (heures de service)'), { target: { value: '8' } })
-    fireEvent.click(screen.getByText('Enregistrer'))
+    expect(within(table).getByText('Pre-approved')).toBeTruthy()
+    expect(within(table).getByText('Switched off')).toBeTruthy()
+    fireEvent.click(screen.getByText('+ New model'))
+    fireEvent.change(screen.getByLabelText('Requested item *'), { target: { value: 'Access VPN' } })
+    fireEvent.change(screen.getByLabelText('Target time (service hours)'), { target: { value: '8' } })
+    fireEvent.click(screen.getByText('Save'))
     await waitFor(() => expect(create).toHaveBeenCalled())
-    expect(create.mock.calls[0][0]).toMatchObject({ name: 'Accès VPN', targetHours: 8, serviceId: null, requiresApproval: true })
+    expect(create.mock.calls[0][0]).toMatchObject({ name: 'Access VPN', targetHours: 8, serviceId: null, requiresApproval: true })
   })
 
   it('un utilisateur consulte sans modifier', async () => {
     role = 'User'
     renderCatalog()
     expect(await screen.findByText('Clavier')).toBeTruthy()
-    expect(screen.queryByText('+ Nouveau modèle')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Gérer le catalogue' })).toBeNull()
+    expect(screen.queryByText('+ New model')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Manage the catalogue' })).toBeNull()
   })
 })

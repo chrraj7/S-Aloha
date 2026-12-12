@@ -36,9 +36,9 @@ it('A41 : l’ouverture a une échelle plancher ; « Tout voir » ajuste à la f
   expect(flowProps.fitViewOptions).toEqual(OPENING)
   // L'utilisateur peut toujours dézoomer plus bas que l'échelle d'ouverture.
   expect(flowProps.minZoom).toBeLessThan(OPENING.minZoom)
-  fireEvent.click(screen.getByRole('button', { name: 'Tout voir' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Show all' }))
   expect(fitView).toHaveBeenLastCalledWith({ duration: 300 })
-  fireEvent.click(screen.getByRole('button', { name: 'Vue lisible' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Readable view' }))
   expect(fitView).toHaveBeenLastCalledWith({ ...OPENING, duration: 300 })
 })
 

@@ -9,38 +9,38 @@ export const CATEGORIES = ['Important entity', 'Essential entity']
 export const assessmentConfig = {
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
   // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
-  stepIntent: (from, to) => (to === 'Draft' || (to === 'In progress' && from === 'Validated') ? 'recule' : undefined),
-  stepLabel: (from, to) => ({ 'In progress': 'Commencer', Validated: 'Valider', Draft: 'Repasser en brouillon' }[to]),
+  stepIntent: (from, to) => (to === 'Draft' || (to === 'In progress' && from === 'Validated') ? 'back' : undefined),
+  stepLabel: (from, to) => ({ 'In progress': 'Start', Validated: 'Validate', Draft: 'Back to draft' }[to]),
   // F15, constat 60 : on vient répondre au questionnaire : la fiche s'ouvre sur cet onglet.
   defaultTab: 'Questionnaire',
-  title: 'Évaluations',
-  sub: 'Évaluations de conformité au Référentiel Cyber France (ReCyF) de l\'ANSSI : une réponse notée de 0 à 3 par exigence applicable, score et niveau de maturité.',
+  title: 'Assessments',
+  sub: 'Compliance assessments against ANSSI\'s French Cyber Framework (ReCyF): an answer scored from 0 to 3 for each applicable requirement, score and maturity level.',
   api: api.assessments, basePath: '/assessments', linkType: 'assessment',
-  createLabel: '+ Nouvelle évaluation', createTitle: 'Nouvelle évaluation NIS 2',
-  empty: 'Aucune évaluation.', ownerLabel: 'Que je pilote',
+  createLabel: '+ New assessment', createTitle: 'New NIS 2 assessment',
+  empty: 'No assessment.', ownerLabel: 'That I lead',
   managerOnly: true,
   statuses: [
     { value: 'Draft', tone: 'new' }, { value: 'In progress', tone: 'progress' },
     { value: 'Validated', tone: 'done', manager: true },
   ],
   fields: [
-    titleField('Intitulé', 'Ex. : Évaluation NIS 2 — SI de production, 2026'),
-    { key: 'entityCategory', label: 'Catégorie d\'entité', type: 'select', options: CATEGORIES, required: true,
+    titleField('Title', 'E.g.: NIS 2 assessment — production IT, 2026'),
+    { key: 'entityCategory', label: 'Entity category', type: 'select', options: CATEGORIES, required: true,
       default: CATEGORIES[0] },
-    ownerField('Pilote'),
+    ownerField('Lead'),
     // NIS-16 : 12 mois après la validation si vide ; reste modifiable une fois l'évaluation validée.
-    { key: 'nextAssessmentDate', label: 'Prochaine évaluation', type: 'date', create: false },
-    descriptionField('Périmètre', 'Systèmes d\'information, sites et activités couverts…', 3),
+    { key: 'nextAssessmentDate', label: 'Next assessment', type: 'date', create: false },
+    descriptionField('Perimeter', 'Information systems, sites and activities covered…', 3),
   ],
   columns: [
-    { h: 'Catégorie', fold: true, v: r => r.entityCategory },
-    { h: 'Pilote', fold: true, v: r => r.ownerDisplayName || '—' },
-    { h: 'Prochaine évaluation', v: r => calendarFr(r.nextAssessmentDate) },
+    { h: 'Category', fold: true, v: r => r.entityCategory },
+    { h: 'Lead', fold: true, v: r => r.ownerDisplayName || '—' },
+    { h: 'Next assessment', v: r => calendarFr(r.nextAssessmentDate) },
   ],
-  meta: r => [r.validatedAt && `Validée par ${r.validatedBy} le ${dateTimeFr(r.validatedAt)}`,
-    r.nextAssessmentDate && `Prochaine évaluation le ${calendarFr(r.nextAssessmentDate)}`],
-  help: 'Une entité importante est évaluée sur les exigences « EI/EE », une entité essentielle sur toutes. Créée et validée par un gestionnaire ; tout le monde peut répondre au questionnaire. Une évaluation validée est figée : la rouvrir (statut « En cours ») pour la modifier ; seule la date de la prochaine évaluation (12 mois après la validation par défaut) reste modifiable, le pilote est relancé à l\'échéance.',
-  linkHint: 'Actions d\'amélioration issues des écarts, CI et services du périmètre…',
+  meta: r => [r.validatedAt && `Validated by ${r.validatedBy} on ${dateTimeFr(r.validatedAt)}`,
+    r.nextAssessmentDate && `Next assessment on ${calendarFr(r.nextAssessmentDate)}`],
+  help: 'An important entity is assessed on the “EI/EE” requirements, an essential entity on all of them. Created and validated by a manager; everyone can answer the questionnaire. A validated assessment is frozen: reopen it (status “In progress”) to change it; only the date of the next assessment (12 months after validation by default) stays editable, and the lead is reminded when it is due.',
+  linkHint: 'Improvement actions from the gaps, CIs and services of the perimeter…',
 }
 
-export const SCORE_LABELS = ['0 — Absent', '1 — Partiel', '2 — Largement en place', '3 — Maîtrisé']
+export const SCORE_LABELS = ['0 — Absent', '1 — Partial', '2 — Largely in place', '3 — Controlled']

@@ -17,13 +17,13 @@ describe('Choix du périmètre (PER-04, PER-07)', () => {
   it('obligatoire avec plusieurs périmètres, et renvoie un identifiant numérique', () => {
     const onChange = vi.fn()
     render(<PerimeterSelect perimeters={two} value={null} onChange={onChange} required />)
-    expect(screen.getByText('— Choisir —')).toBeTruthy()
+    expect(screen.getByText('— Choose —')).toBeTruthy()
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '3' } })
     expect(onChange).toHaveBeenCalledWith(3)
   })
 
   it('nomme un périmètre, ou à défaut son numéro', () => {
     expect(perimeterName(two, 3)).toBe('Usine')
-    expect(perimeterName(two, 9)).toBe('Périmètre n° 9')
+    expect(perimeterName(two, 9)).toBe('Perimeter no. 9')
   })
 })

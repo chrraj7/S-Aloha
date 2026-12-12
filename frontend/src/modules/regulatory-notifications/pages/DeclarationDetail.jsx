@@ -6,13 +6,13 @@ import { IconBox } from '../../../core/components/icons'
 import { declarationConfig, remaining } from '../config'
 
 /** Statut atteint par l'envoi de chaque étape légale (DRG-05). */
-const STEP_STATUS = { 'Alerte précoce': 'Early warning sent', Notification: 'Notification sent', 'Rapport final': 'Final report sent' }
+const STEP_STATUS = { 'Early warning': 'Early warning sent', Notification: 'Notification sent', 'Rapport final': 'Final report sent' }
 const SIX_HOURS = 6 * 3600 * 1000
 /** Rubriques de l'API (RegulatoryNotification.Rubrics) et leur champ. */
 const RUBRIC_KEYS = {
-  'Malveillance supposée': 'suspectedMalicious', 'Effets transfrontières': 'crossBorderImpact', Gravité: 'severity', Impact: 'impact',
-  'Indicateurs de compromission': 'compromiseIndicators', 'Nature de la violation': 'breachNature', 'Catégories de données': 'personalDataCategories',
-  'Nombre de personnes': 'dataSubjectsCount', 'Conséquences probables': 'likelyConsequences', 'Mesures prises': 'measuresTaken',
+  'Suspected malicious act': 'suspectedMalicious', 'Cross-border effects': 'crossBorderImpact', Gravité: 'severity', Impact: 'impact',
+  'Indicators of compromise': 'compromiseIndicators', 'Nature of the breach': 'breachNature', 'Categories of data': 'personalDataCategories',
+  'Number of people': 'dataSubjectsCount', 'Likely consequences': 'likelyConsequences', 'Measures taken': 'measuresTaken',
 }
 
 /** L'heure qui avance : le temps restant se recalcule chaque minute. */
@@ -36,8 +36,8 @@ export function Countdown({ r }) {
   const tone = left < 0 ? 'is-late' : left < SIX_HOURS ? 'is-soon' : ''
   return (
     <p className={'countdown ' + tone} role="status">
-      <b>{r.nextStep} à {r.authority}</b> : {left < 0 ? `échéance dépassée de ${remaining(left)}` : `reste ${remaining(left)}`}
-      <span className="muted small"> · avant le {dateTimeFr(r.nextDueAt)}</span>
+      <b>{r.nextStep} to {r.authority}</b>: {left < 0 ? `deadline passed by ${remaining(left)}` : `remaining ${remaining(left)}`}
+      <span className="muted small"> · before {dateTimeFr(r.nextDueAt)}</span>
     </p>
   )
 }
@@ -51,7 +51,7 @@ function Timeline({ r, ui }) {
   const now = useNow()
   return (
     <section className="card declaration-steps" aria-labelledby="etapes-legales">
-      <h2 className="card-title" id="etapes-legales">Étapes légales</h2>
+      <h2 className="card-title" id="etapes-legales">Legal steps</h2>
       <p className="muted small">
         Incident <Link to={'/incidents/' + r.incidentId}><b>{r.incidentReference}</b> {r.incidentTitle}</Link>
       </p>
@@ -59,31 +59,31 @@ function Timeline({ r, ui }) {
         {r.steps.map(s => {
           const target = STEP_STATUS[s.step]
           const late = !s.sentAt && new Date(s.dueAt).getTime() < now
-          const state = s.sentAt ? (s.late ? 'Envoyée en retard' : 'Envoyée') : late ? 'Échéance dépassée' : 'À envoyer'
+          const state = s.sentAt ? (s.late ? 'Sent late' : 'Sent') : late ? 'Deadline passed' : 'To send'
           return (
             <li key={s.step} className={'timeline-step' + (s.sentAt ? ' is-done' : late ? ' is-late' : '')}>
               <span className="timeline-dot" aria-hidden="true" />
               <div>
                 <b>{s.step}</b> <span className={'badge ' + (s.sentAt ? (s.late ? 't-wait' : 't-done') : late ? 't-bad' : 't-new')}>{state}</span>
                 <div className="small muted">
-                  Échéance : {dateTimeFr(s.dueAt)}{s.sentAt && <> · envoyée le {dateTimeFr(s.sentAt)}</>}
-                  {!s.sentAt && !late && <> · reste {remaining(new Date(s.dueAt).getTime() - now)}</>}
+                  Due: {dateTimeFr(s.dueAt)}{s.sentAt && <> · sent on {dateTimeFr(s.sentAt)}</>}
+                  {!s.sentAt && !late && <> · remaining {remaining(new Date(s.dueAt).getTime() - now)}</>}
                 </div>
                 {!s.sentAt && target && ui?.can(target) && (
-                  <button type="button" className="btn small" onClick={() => ui.step(target)}>Marquer comme envoyée…</button>)}
+                  <button type="button" className="btn small" onClick={() => ui.step(target)}>Mark as sent…</button>)}
               </div>
             </li>)
         })}
       </ol>
       {r.sentVersions.length > 0 && <>
-        <h3 className="form-heading">Contenu envoyé</h3>
+        <h3 className="form-heading">Content sent</h3>
         {r.sentVersions.map(v => (
           <details key={v.step + v.sentAt}>
             <summary>{v.step} — {dateTimeFr(v.sentAt)}</summary>
             <dl className="small sent-version">
-              <dt>Résumé</dt><dd>{v.summary ?? '—'}</dd>
+              <dt>Summary</dt><dd>{v.summary ?? '—'}</dd>
               <dt>Impact</dt><dd>{v.impact ?? '—'}</dd>
-              <dt>Mesures prises</dt><dd>{v.measuresTaken ?? '—'}</dd>
+              <dt>Measures taken</dt><dd>{v.measuresTaken ?? '—'}</dd>
             </dl>
           </details>))}
       </>}
@@ -99,8 +99,8 @@ export function Rubrics({ r, ui }) {
   if (!r.missingRubrics?.length) return null
   const keyOf = label => RUBRIC_KEYS[label] ?? declarationConfig.fields.find(fd => fd.label === label)?.key
   return (
-    <section className="notice warn rubrics" aria-labelledby="rubriques">
-      <b id="rubriques">Contenu attendu ({r.regime}) avant l’envoi à {r.authority}</b>
+    <section className="notice warn rubrics" aria-labelledby="sections">
+      <b id="sections">Expected content ({r.regime}) before sending to {r.authority}</b>
       <ul className="rubrics-list">
         {r.missingRubrics.map(label => {
           const key = keyOf(label)

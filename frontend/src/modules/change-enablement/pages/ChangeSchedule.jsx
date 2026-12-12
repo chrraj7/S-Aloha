@@ -31,23 +31,23 @@ export function Freezes({ onChanged }) {
   if (!manager && items.length === 0) return null
   return (
     <div className="card freeze-card">
-      <h3 className="card-title tight">Périodes de gel</h3>
-      <p className="muted small gap-below-sm">Aucun changement ne s'y planifie, sauf urgent.</p>
-      {items.length === 0 && <p className="muted small">Aucune période de gel à venir.</p>}
+      <h3 className="card-title tight">Freeze periods</h3>
+      <p className="muted small gap-below-sm">No change is scheduled there, except emergency.</p>
+      {items.length === 0 && <p className="muted small">No upcoming freeze period.</p>}
       {items.map(x => (
         <p key={x.id} className="freeze-item">
-          <IconFreeze size={14} className="inline-icon" /> <b>{x.reason}</b> : du {dateTimeFr(x.start)} au {dateTimeFr(x.end)}
-          {manager && <> <button className="btn ghost small" onClick={() => remove(x.id)}>Retirer</button></>}</p>))}
+          <IconFreeze size={14} className="inline-icon" /> <b>{x.reason}</b>: from {dateTimeFr(x.start)} to {dateTimeFr(x.end)}
+          {manager && <> <button className="btn ghost small" onClick={() => remove(x.id)}>Remove</button></>}</p>))}
       {manager && (
         <div className="row3 freeze-form">
-          <div className="field"><label htmlFor="freeze-start">Début</label>
+          <div className="field"><label htmlFor="freeze-start">Start</label>
             <input id="freeze-start" type="datetime-local" value={f.start} onChange={e => setF({ ...f, start: e.target.value })} aria-describedby="freeze-zone" /></div>
           <div className="field"><label htmlFor="freeze-end">Fin</label>
             <input id="freeze-end" type="datetime-local" value={f.end} onChange={e => setF({ ...f, end: e.target.value })} aria-describedby="freeze-zone" />
-            <small className="field-hint" id="freeze-zone">Début et fin à l’{zoneLabel()}.</small></div>
-          <div className="field"><label htmlFor="freeze-reason">Motif</label>
-            <input id="freeze-reason" value={f.reason} onChange={e => setF({ ...f, reason: e.target.value })} placeholder="Clôture comptable, fêtes…" /></div>
-          <button className="btn" onClick={add} disabled={!f.start || !f.end || !f.reason.trim()}>Ajouter la période de gel</button>
+            <small className="field-hint" id="freeze-zone">Start and end in the{zoneLabel()}.</small></div>
+          <div className="field"><label htmlFor="freeze-reason">Reason</label>
+            <input id="freeze-reason" value={f.reason} onChange={e => setF({ ...f, reason: e.target.value })} placeholder="Financial closing, holidays…" /></div>
+          <button className="btn" onClick={add} disabled={!f.start || !f.end || !f.reason.trim()}>Add the freeze period</button>
         </div>)}
       <Notice tone="error">{error}</Notice>
     </div>
@@ -106,43 +106,42 @@ export default function ChangeSchedule() {
 
   return (
     <>
-      <h1 className="page-title">Calendrier des changements</h1>
-      <p className="page-sub">Changements planifiés (hors rejetés) et périodes de gel, semaine par semaine.</p>
-      <nav className="schedule-nav" aria-label="Semaines affichées">
-        <button type="button" className="btn ghost small" onClick={() => go(shiftDay(start, -7 * WEEKS))}>← {WEEKS} semaines plus tôt</button>
-        <button type="button" className="btn ghost small" onClick={() => go(null)}>Semaine en cours</button>
-        <button type="button" className="btn ghost small" onClick={() => go(shiftDay(start, 7 * WEEKS))}>{WEEKS} semaines plus tard →</button>
-        <span className="muted small" aria-live="polite">Du {longDay(start)} au {longDay(shiftDay(end, -1))}</span>
+      <h1 className="page-title">Change schedule</h1>
+      <p className="page-sub">Scheduled changes (not rejected) and freeze periods, week by week.</p>
+      <nav className="schedule-nav" aria-label="Weeks displayed">
+        <button type="button" className="btn ghost small" onClick={() => go(shiftDay(start, -7 * WEEKS))}>← {WEEKS} weeks earlier</button>
+        <button type="button" className="btn ghost small" onClick={() => go(null)}>Current week</button>
+        <button type="button" className="btn ghost small" onClick={() => go(shiftDay(start, 7 * WEEKS))}>{WEEKS} weeks later →</button>
+        <span className="muted small" aria-live="polite">From {longDay(start)} to {longDay(shiftDay(end, -1))}</span>
       </nav>
       <Notice tone="error">{error}</Notice>
       {/* CHG-25 : les gestionnaires posent et retirent les gels ; tout le monde les voit sur les semaines. */}
-      {manager && <details className="schedule-freezes"><summary>Gérer les périodes de gel</summary>
+      {manager && <details className="schedule-freezes"><summary>Manage freeze periods</summary>
         <Freezes onChanged={() => setVersion(v => v + 1)} /></details>}
       {!data && !error && <Loading />}
       {data && weeks.map(w => (
         <section className={'card schedule-week' + (w.from === thisWeek ? ' is-current' : '')} key={w.from}
           aria-labelledby={'week-' + w.from}>
           <h2 className="schedule-week-title" id={'week-' + w.from}>
-            Semaine du {longDay(w.from)}{w.from === thisWeek && <span className="badge t-progress">En cours</span>}
+            Week of {longDay(w.from)}{w.from === thisWeek && <span className="badge t-progress">In progress</span>}
           </h2>
           {w.freezes.map(f => (
-            <p className="schedule-freeze" key={f.id}><IconFreeze size={14} className="inline-icon" /> <b>Gel : {f.reason}</b>, du {dateTimeFr(f.start)} au {dateTimeFr(f.end)}.
-              Aucun changement ne s’y planifie, sauf urgent.</p>))}
-          {w.items.length === 0 ? <p className="muted small">Aucun changement planifié.</p> : (
+            <p className="schedule-freeze" key={f.id}><IconFreeze size={14} className="inline-icon" /> <b>Gel: {f.reason}</b>, from {dateTimeFr(f.start)} to {dateTimeFr(f.end)}. No change is scheduled there, except emergency.</p>))}
+          {w.items.length === 0 ? <p className="muted small">No change scheduled.</p> : (
             <DataTable rows={w.items} rowClass={c => (c.conflicts.length > 0 || frozen(c).length > 0 ? 'is-flagged' : undefined)} columns={[
-              { h: 'Début', v: c => dateTimeFr(c.plannedStart) },
+              { h: 'Start', v: c => dateTimeFr(c.plannedStart) },
               { h: 'Fin', v: c => dateTimeFr(c.plannedEnd) },
-              { h: 'Référence', cell: 'ref', className: 'row-ref', v: c => <Link to={'/changes/' + c.id}>{c.reference}</Link> },
-              { h: 'Titre', cell: 'title', v: c => <>{c.title}
-                {frozen(c).map(f => <div key={'gel-' + f.id} className="schedule-warning">Dans le gel « {f.reason} »</div>)}
+              { h: 'Reference', cell: 'ref', className: 'row-ref', v: c => <Link to={'/changes/' + c.id}>{c.reference}</Link> },
+              { h: 'Title', cell: 'title', v: c => <>{c.title}
+                {frozen(c).map(f => <div key={'gel-' + f.id} className="schedule-warning">In the freeze “{f.reason}”</div>)}
                 {c.conflicts.map(x => (
                   <div key={x.changeId + '-' + x.ciId} className="schedule-warning">
-                    Conflit avec {x.changeReference} sur {x.ciReference} {x.ciTitle}
+                    Conflict with {x.changeReference} of {x.ciReference} {x.ciTitle}
                   </div>))}</> },
               { h: 'Type', v: c => c.changeType },
-              { h: 'Risque', v: c => c.risk },
-              { h: 'Responsable', v: c => c.ownerDisplayName },
-              { h: 'Statut', cell: 'status', v: c => <StatusBadge statuses={changeStatuses} status={c.status} /> },
+              { h: 'Risk', v: c => c.risk },
+              { h: 'Owner', v: c => c.ownerDisplayName },
+              { h: 'Status', cell: 'status', v: c => <StatusBadge statuses={changeStatuses} status={c.status} /> },
             ]} />)}
         </section>
       ))}

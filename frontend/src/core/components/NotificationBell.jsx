@@ -30,7 +30,7 @@ export default function NotificationBell({ placement = 'side', onNavigate }) {
     n.read ? done() : api.notifications.read(n.id).then(done).catch(done)
   }
   const readAll = () => api.notifications.readAll().then(load).catch(() => {})
-  const label = data.unread ? `Notifications : ${data.unread} non lue(s)` : 'Notifications'
+  const label = data.unread ? `Notifications: ${data.unread} unread` : 'Notifications'
 
   return (
     <div className={'notif ' + placement}>
@@ -41,9 +41,9 @@ export default function NotificationBell({ placement = 'side', onNavigate }) {
         <div className="notif-panel" role="dialog" aria-label="Notifications">
           <div className="notif-head">
             <b>Notifications</b>
-            {data.unread > 0 && <button className="btn ghost small" onClick={readAll}>Tout marquer lu</button>}
+            {data.unread > 0 && <button className="btn ghost small" onClick={readAll}>Mark all as read</button>}
           </div>
-          {data.items.length === 0 && <p className="muted notif-empty">Rien de nouveau.</p>}
+          {data.items.length === 0 && <p className="muted notif-empty">Nothing new.</p>}
           <ul>
             {data.items.map(n => (
               <li key={n.id} className={n.read ? '' : 'unread'}>

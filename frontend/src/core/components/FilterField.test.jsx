@@ -7,10 +7,10 @@ afterEach(cleanup)
 
 // Audit de design, A21 : un filtre garde son libellé à l'écran, même réglé.
 it('pose un libellé visible, lié au champ, et borne sa largeur', () => {
-  render(<FilterField label="Pratique" width={180}><select defaultValue="incident"><option value="incident">Incidents</option></select></FilterField>)
-  const field = screen.getByLabelText('Pratique')
+  render(<FilterField label="Practice" width={180}><select defaultValue="incident"><option value="incident">Incidents</option></select></FilterField>)
+  const field = screen.getByLabelText('Practice')
   expect(field.tagName).toBe('SELECT')
-  expect(screen.getByText('Pratique').tagName).toBe('LABEL')
+  expect(screen.getByText('Practice').tagName).toBe('LABEL')
   expect(field.hasAttribute('aria-label')).toBe(false)
   expect(field.closest('.field').classList.contains('sized')).toBe(true)
   expect(field.closest('.field').style.getPropertyValue('--w')).toBe('180px')

@@ -18,11 +18,11 @@ export function blocksOf(config) {
     const rest = valued.filter(fd => !used.has(fd.key))
     return [
       ...config.blocks.map(b => ({ title: b.title, fields: b.fields.map(k => valued.find(fd => fd.key === k)).filter(Boolean) })),
-      ...(rest.length ? [{ title: 'Autres informations', fields: rest }] : []),
+      ...(rest.length ? [{ title: 'Other information', fields: rest }] : []),
     ]
   }
   const blocks = []
-  let current = { title: 'Informations', fields: [] }
+  let current = { title: 'Information', fields: [] }
   for (const fd of config.fields) {
     if (fd.type === 'heading') {
       if (current.fields.length) blocks.push(current)
@@ -38,9 +38,9 @@ export function display(fd, record) {
   const v = record[fd.key]
   if (fd.type === 'person') return record[fd.nameKey] || v || null
   // Une case décochée répète sa question : « Incident majeur : non », pas un « Non » sous « Gravité ».
-  if (fd.type === 'checkbox') return v ? (fd.checkboxLabel ?? 'Oui') : fd.checkboxLabel ? `${fd.checkboxLabel} : non` : 'Non'
+  if (fd.type === 'checkbox') return v ? (fd.checkboxLabel ?? 'Yes') : fd.checkboxLabel ? `${fd.checkboxLabel}: non` : 'No'
   if (v === null || v === undefined || v === '') return null
-  if (fd.boolean) return v === true || v === 'true' ? 'Oui' : 'Non'
+  if (fd.boolean) return v === true || v === 'true' ? 'Yes' : 'No'
   if (fd.format) return fd.format(v)
   // ORG-11 : une date du calendrier n'est jamais convertie.
   if (fd.type === 'date') return calendarFr(v)
@@ -72,7 +72,7 @@ export default function RecordBlocks({ config, record, editable, isManager, onSa
   const start = i => { setEditing(i); setF(base); setEdited({}); setMsg(null) }
   const leave = () => { setEditing(null); setF(null); setEdited({}) }
   const ask = then => (dirty
-    ? confirmAction({ title: 'Abandonner les modifications du bloc ?', body: 'Elles ne sont pas enregistrées.', confirmLabel: 'Abandonner', danger: true })
+    ? confirmAction({ title: 'Discard the changes of this block?', body: 'They are not saved.', confirmLabel: 'Discard', danger: true })
       .then(ok => ok && then())
     : then())
   const change = patch => { setEdited(prev => ({ ...prev, ...patch })); setF(prev => ({ ...prev, ...patch })) }
@@ -102,8 +102,8 @@ export default function RecordBlocks({ config, record, editable, isManager, onSa
     saveFields(config, record, edited, record.status)
       .then(saved => {
         leave()
-        setMsg({ ok: true, text: saved.status === record.status ? 'Modifications enregistrées.'
-          : `Modifications enregistrées. Statut repassé à « ${saved.status} » : une nouvelle validation d’un gestionnaire est requise.` })
+        setMsg({ ok: true, text: saved.status === record.status ? 'Changes saved.'
+          : `Changes saved. Status moved back to “${saved.status}”: a manager must validate it again.` })
         onSaved()
       })
       .catch(e => setMsg({ ok: false, text: e.message }))
@@ -124,16 +124,16 @@ export default function RecordBlocks({ config, record, editable, isManager, onSa
             <div className="record-block-head">
               <h2 id={id}>{b.title}</h2>
               {editable && editing !== i && (
-                <button type="button" className="btn ghost small" aria-label={`Modifier : ${b.title}`} onClick={() => ask(() => start(i))}>Modifier</button>)}
+                <button type="button" className="btn ghost small" aria-label={`Edit: ${b.title}`} onClick={() => ask(() => start(i))}>Edit</button>)}
             </div>
             {b.heading?.hint && <p className="muted small">{typeof b.heading.hint === 'function' ? b.heading.hint(base) : b.heading.hint}</p>}
             {editing === i ? (
               <>
                 <RecordForm fields={fields} form={f} onChange={change} isManager={isManager} record={record} />
                 <div className="actions">
-                  <button type="button" className="btn" onClick={save} disabled={busy || !f.title}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button>
-                  <button type="button" className="btn ghost" onClick={() => ask(leave)} disabled={busy}>Annuler</button>
-                  {dirty && <span className="muted small" role="status">Modifications non enregistrées.</span>}
+                  <button type="button" className="btn" onClick={save} disabled={busy || !f.title}>{busy ? 'Saving…' : 'Save'}</button>
+                  <button type="button" className="btn ghost" onClick={() => ask(leave)} disabled={busy}>Cancel</button>
+                  {dirty && <span className="muted small" role="status">Unsaved changes.</span>}
                 </div>
               </>
             ) : (

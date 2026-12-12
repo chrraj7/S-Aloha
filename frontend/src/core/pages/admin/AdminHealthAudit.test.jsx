@@ -13,8 +13,8 @@ vi.mock('../../../api', () => ({
   api: { admin: {
     health: () => Promise.resolve({ state: 'Degraded', version: '0.3.0', commit: 'abc123', environment: 'Production',
       startedAt: '2026-10-19T08:00:00Z', checkedAt: '2026-10-19T10:00:00Z', components: [
-        { name: 'Database', state: 'OK', message: 'Connectée, schéma à jour.', durationMs: 12 },
-        { name: 'Annuaire', state: 'Degraded', message: 'Lent', durationMs: 900 },
+        { name: 'Database', state: 'OK', message: 'Connectée, schéma à day.', durationMs: 12 },
+        { name: 'Directory', state: 'Degraded', message: 'Lent', durationMs: 900 },
         { name: 'Container “features”', state: 'OK', message: 'Joignable.', durationMs: 0 }] }),
     audit: (...a) => audit(...a), auditExport: (...a) => auditExport(...a) } }
 }))
@@ -30,10 +30,10 @@ it('Santé : état global, version et chaque composant', async () => {
 it('Journal d\'audit : lignes liées à la fiche, filtres envoyés à l\'API, export', async () => {
   render(<MemoryRouter><AuditLog /></MemoryRouter>)
   expect((await screen.findByText('INC-2026-0004')).closest('a').getAttribute('href')).toBe('/incidents/4')
-  fireEvent.change(screen.getByLabelText('Auteur'), { target: { value: 'hery' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Filtrer' }))
+  fireEvent.change(screen.getByLabelText('Author'), { target: { value: 'hery' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
   await waitFor(() => expect(audit).toHaveBeenLastCalledWith(expect.objectContaining({ author: 'hery', page: 1 })))
-  fireEvent.click(screen.getByRole('button', { name: 'Exporter (CSV / Excel)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Export (CSV / Excel)' }))
   expect(auditExport).toHaveBeenCalledWith(expect.objectContaining({ author: 'hery' }))
 })
 

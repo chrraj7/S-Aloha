@@ -7,7 +7,7 @@ import DataTable from '../../components/DataTable'
 
 const IN_SI = 'On-premises'
 const HOSTED = 'Hosted outside'
-const FEATURE = { 'language-model': 'Essai', 'assisted-cmdb': 'Assisted CMDB' }
+const FEATURE = { 'language-model': 'Trial', 'assisted-cmdb': 'Assisted CMDB' }
 
 /** OPT-27 : compteurs des appels des 30 derniers jours, tirés des traces. */
 function Usage({ version }) {
@@ -16,17 +16,17 @@ function Usage({ version }) {
     Promise.resolve().then(() => api.admin.languageModelUsage(30)).then(setUsage).catch(() => setUsage({ days: 30, rows: [] }))
   }, [version])
   if (!usage) return null
-  if (usage.rows.length === 0) return <p className="muted small">Aucun appel au modèle ces {usage.days} derniers jours.</p>
+  if (usage.rows.length === 0) return <p className="muted small">No call to the model in the last {usage.days} days.</p>
   return (
     <>
-      <p className="muted small usage-caption">Appels des {usage.days} derniers jours (traces gardées 90 jours)</p>
-      <DataTable compact wrap={false} caption={`Appels des ${usage.days} derniers jours`} rows={usage.rows} rowKey={r => r.feature + r.outcome} columns={[
-        { h: 'Origine', v: r => FEATURE[r.feature] ?? r.feature },
+      <p className="muted small usage-caption">Calls of the last {usage.days} days (traces kept 90 days)</p>
+      <DataTable compact wrap={false} caption={`Calls of the last ${usage.days} days`} rows={usage.rows} rowKey={r => r.feature + r.outcome} columns={[
+        { h: 'Origin', v: r => FEATURE[r.feature] ?? r.feature },
         { h: 'Issue', cell: 'status', v: r => r.outcome },
-        { h: 'Appels', v: r => r.count },
-        { h: 'Durée moyenne', v: r => `${numberFr(r.averageMs / 1000, 1)} s` },
-        { h: 'Réponses écartées', v: r => r.rejected },
-        { h: 'Dernier', v: r => dateTimeFr(r.last) },
+        { h: 'Calls', v: r => r.count },
+        { h: 'Average duration', v: r => `${numberFr(r.averageMs / 1000, 1)} s` },
+        { h: 'Discarded responses', v: r => r.rejected },
+        { h: 'Last', v: r => dateTimeFr(r.last) },
       ]} />
     </>
   )
@@ -59,7 +59,7 @@ export default function LanguageModelSettings() {
       enabled: f.enabled, location: f.location, url: f.url, model: f.model, key: key === null ? undefined : key,
       timeoutSeconds: Number(f.timeoutSeconds), maxResponseKb: Number(f.maxResponseKb), confirmHosted: needsConfirm && confirm,
     })
-      .then(s => { setF(s); setSaved(s); setKey(null); setConfirm(false); setError(''); setResult({ ok: true, message: 'Réglages enregistrés.' }) })
+      .then(s => { setF(s); setSaved(s); setKey(null); setConfirm(false); setError(''); setResult({ ok: true, message: 'Settings saved.' }) })
       .catch(e => setError(e.message))
   }
   const test = () => {
@@ -70,42 +70,39 @@ export default function LanguageModelSettings() {
   return (
     <div className="card gap-below">
       <h2 className="card-title">Language model</h2>
-      <p className="muted small">Le modèle dont se sert la Assisted CMDB, au format de complétion de conversation (Ollama, vLLM, LocalAI,
-        llama.cpp ou une offre hébergée). Avant chaque envoi, les adresses, noms d’hôte, numéros de série, comptes et courriels sont
-        remplacés par des jetons ; aucun secret du coffre n’est envoyé.</p>
+      <p className="muted small">The model the Assisted CMDB uses, in the chat completion format (Ollama, vLLM, LocalAI, llama.cpp or a hosted offer). Before each request, addresses, host names, serial numbers, accounts and emails are replaced by tokens</p>
       {saved.dataLeavesSi && (
-        <div className="notice warn" role="status"><b>Les données envoyées au modèle quittent le SI.</b> Inscrire ce traitement au registre des
-          traitements.{saved.hostedConfirmedAt && <> Confirmé le {dateTimeFr(saved.hostedConfirmedAt)} par {saved.hostedConfirmedBy}.</>}</div>
+        <div className="notice warn" role="status"><b>The data sent to the model leaves the IT estate.</b> Record this processing in the register of processing activities.{saved.hostedConfirmedAt && <> Confirmed on {dateTimeFr(saved.hostedConfirmedAt)} by {saved.hostedConfirmedBy}.</>}</div>
       )}
       {error && <div className="error" role="alert">{error}</div>}
       <label className="inline-check">
-        <input type="checkbox" checked={f.enabled} onChange={set('enabled')} /> Modèle activé</label>
+        <input type="checkbox" checked={f.enabled} onChange={set('enabled')} /> Model switched on</label>
       <div className="row3">
         <div className="field"><label htmlFor="lm-location">Emplacement</label>
           <select id="lm-location" value={f.location} onChange={set('location')}>
             <option value={IN_SI}>{IN_SI}</option><option value={HOSTED}>{HOSTED}</option>
           </select></div>
-        <div className="field"><label htmlFor="lm-url">Adresse de l’API du modèle</label>
+        <div className="field"><label htmlFor="lm-url">Address of the model's API</label>
           <input id="lm-url" value={f.url} onChange={set('url')} placeholder="http://modele.interne:11434/v1" /></div>
-        <div className="field"><label htmlFor="lm-model">Modèle</label>
+        <div className="field"><label htmlFor="lm-model">Model</label>
           <input id="lm-model" value={f.model} onChange={set('model')} placeholder="qwen2.5:7b" /></div>
       </div>
       {needsConfirm && (
         <label className="inline-check small">
           <input type="checkbox" checked={confirm} onChange={e => setConfirm(e.target.checked)} />
-          Je confirme que les données envoyées au modèle quittent le SI, et que ce traitement sera inscrit au registre des traitements.</label>
+          I confirm that the data sent to the model leaves the IT estate, and that this processing will be recorded in the register of processing activities.</label>
       )}
       <div className="row3">
-        <SecretField id="lm-key" label="Clé (facultative)" stored={f.hasKey} value={key} onChange={setKey} />
-        <div className="field"><label htmlFor="lm-timeout">Délai d’une requête (s)</label>
+        <SecretField id="lm-key" label="Key (optional)" stored={f.hasKey} value={key} onChange={setKey} />
+        <div className="field"><label htmlFor="lm-timeout">Request time limit (s)</label>
           <input id="lm-timeout" type="number" min="10" max="300" value={f.timeoutSeconds} onChange={set('timeoutSeconds')} /></div>
-        <div className="field"><label htmlFor="lm-max">Taille maximale d’une réponse (Ko)</label>
+        <div className="field"><label htmlFor="lm-max">Maximum size of a response (KB)</label>
           <input id="lm-max" type="number" min="1" max="1024" value={f.maxResponseKb} onChange={set('maxResponseKb')} /></div>
       </div>
-      <button className="btn" onClick={save} disabled={needsConfirm && !confirm}>Enregistrer</button>{' '}
+      <button className="btn" onClick={save} disabled={needsConfirm && !confirm}>Save</button>{' '}
       <button className="btn ghost" onClick={test} disabled={testing || !saved.url || !saved.model}>
-        {testing ? 'Essai en cours…' : 'Essayer le modèle'}</button>
-      {saved.updatedAt && <p className="muted small">Modifié le {dateTimeFr(saved.updatedAt)} par {saved.updatedBy}. L’essai utilise les réglages enregistrés, même désactivés.</p>}
+        {testing ? 'Trial in progress…' : 'Try the model'}</button>
+      {saved.updatedAt && <p className="muted small">Changed on {dateTimeFr(saved.updatedAt)} by {saved.updatedBy}. The trial uses the saved settings, even when switched off.</p>}
       <Result r={result} />
       <Usage version={version} />
     </div>

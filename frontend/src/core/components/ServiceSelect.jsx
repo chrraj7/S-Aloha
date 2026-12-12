@@ -7,8 +7,8 @@ import { serviceLabel } from '../useServices'
  */
 export default function ServiceSelect({ services, value, onChange, disabled, legacy, id }) {
   return (
-    <select id={id} value={value ?? ''} onChange={onChange} disabled={disabled} aria-label={id ? undefined : 'Service affecté'}>
-      <option value="">{legacy ? `${legacy} (hors catalogue)` : '—'}</option>
+    <select id={id} value={value ?? ''} onChange={onChange} disabled={disabled} aria-label={id ? undefined : 'Affected service'}>
+      <option value="">{legacy ? `${legacy} (off catalogue)` : '—'}</option>
       {services.map(s => <option key={s.id} value={s.id}>{serviceLabel(s)}</option>)}
     </select>
   )

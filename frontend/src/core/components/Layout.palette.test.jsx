@@ -14,7 +14,7 @@ vi.mock('../../api', () => ({
     features: () => Promise.resolve(features),
     links: { resolve: (r) => resolve(r) },
   },
-  getUser: () => ({ username: 'u', displayName: 'Utilisateur', role }),
+  getUser: () => ({ username: 'u', displayName: 'User', role }),
 }))
 
 const { default: Layout } = await import('./Layout')
@@ -29,7 +29,7 @@ const renderAt = (url) => render(
   </MemoryRouter>
 )
 const where = () => screen.getByTestId('where').textContent
-const palette = () => screen.getByRole('dialog', { name: 'Aller à' })
+const palette = () => screen.getByRole('dialog', { name: 'Go to' })
 const input = () => within(palette()).getByRole('combobox')
 const options = () => within(palette()).queryAllByRole('option').map((o) => o.querySelector('.palette-label').textContent)
 const sidebar = () => document.querySelector('.sidebar')
@@ -41,36 +41,36 @@ it('Ctrl K ouvre la palette ; elle trouve une page sans accents et l’ouvre ave
   renderAt('/')
   fireEvent.keyDown(document, { key: 'k', ctrlKey: true })
   expect(document.activeElement).toBe(input())
-  fireEvent.change(input(), { target: { value: 'calendrier' } })
-  expect(options()[0]).toBe('Calendrier des changements')
+  fireEvent.change(input(), { target: { value: 'schedule' } })
+  expect(options()[0]).toBe('Change schedule')
   fireEvent.keyDown(input(), { key: 'Enter' })
-  expect(screen.queryByRole('dialog', { name: 'Aller à' })).toBeNull()
+  expect(screen.queryByRole('dialog', { name: 'Go to' })).toBeNull()
   expect(where()).toBe('/changes/schedule')
 })
 
 it('les flèches choisissent ; Échap ferme sans naviguer', () => {
   renderAt('/')
-  fireEvent.click(within(sidebar()).getByRole('button', { name: 'Aller à (Ctrl K)' }))
-  fireEvent.change(input(), { target: { value: 'registre' } })
+  fireEvent.click(within(sidebar()).getByRole('button', { name: 'Go to (Ctrl K)' }))
+  fireEvent.change(input(), { target: { value: 'register' } })
   const first = input().getAttribute('aria-activedescendant')
   fireEvent.keyDown(input(), { key: 'ArrowDown' })
   expect(input().getAttribute('aria-activedescendant')).not.toBe(first)
   fireEvent.keyDown(input(), { key: 'Escape' })
-  expect(screen.queryByRole('dialog', { name: 'Aller à' })).toBeNull()
+  expect(screen.queryByRole('dialog', { name: 'Go to' })).toBeNull()
   expect(where()).toBe('/')
 })
 
 it('une page réservée n’est pas proposée à qui ne la voit pas', () => {
   renderAt('/')
   fireEvent.keyDown(document, { key: 'K', metaKey: true })
-  fireEvent.change(input(), { target: { value: 'sante' } })
-  expect(options()).not.toContain('Santé')
+  fireEvent.change(input(), { target: { value: 'health' } })
+  expect(options()).not.toContain('Health')
   cleanup()
   role = 'Admin'
   renderAt('/')
   fireEvent.keyDown(document, { key: 'k', ctrlKey: true })
-  fireEvent.change(input(), { target: { value: 'sante' } })
-  expect(options()).toContain('Santé')
+  fireEvent.change(input(), { target: { value: 'health' } })
+  expect(options()).toContain('Health')
 })
 
 it('une référence ouvre sa fiche ; hors de ses périmètres, la palette le dit', async () => {
@@ -78,7 +78,7 @@ it('une référence ouvre sa fiche ; hors de ses périmètres, la palette le dit
   renderAt('/')
   fireEvent.keyDown(document, { key: 'k', ctrlKey: true })
   fireEvent.change(input(), { target: { value: 'ci-2026-0011' } })
-  expect(options()[0]).toBe('Ouvrir CI-2026-0011')
+  expect(options()[0]).toBe('Open CI-2026-0011')
   fireEvent.keyDown(input(), { key: 'Enter' })
   await waitFor(() => expect(where()).toBe('/configuration/11'))
   expect(resolve).toHaveBeenCalledWith('ci-2026-0011')
@@ -87,7 +87,7 @@ it('une référence ouvre sa fiche ; hors de ses périmètres, la palette le dit
   fireEvent.keyDown(document, { key: 'k', ctrlKey: true })
   fireEvent.change(input(), { target: { value: 'INC-2026-9999' } })
   fireEvent.keyDown(input(), { key: 'Enter' })
-  expect(await within(palette()).findByRole('alert')).toHaveProperty('textContent', 'Aucune fiche « INC-2026-9999 » dans vos périmètres.')
+  expect(await within(palette()).findByRole('alert')).toHaveProperty('textContent', 'No record “INC-2026-9999” in your perimeters.')
   expect(where()).toBe('/configuration/11')
 })
 
@@ -103,23 +103,23 @@ it('« + Nouveau » liste les créations permises et ouvre le formulaire du regi
   renderAt('/')
   fireEvent.click(within(sidebar()).getByRole('button', { name: 'New' }))
   const menu = document.getElementById('new-menu')
-  expect(within(menu).queryByRole('link', { name: /Évaluation NIS 2/ })).toBeNull()
+  expect(within(menu).queryByRole('link', { name: /NIS 2 assessment/ })).toBeNull()
   // Le tri assisté activé : la création d'un incident porte la pastille.
-  await waitFor(() => expect(within(menu).getByRole('link', { name: /^Incident/ }).textContent).toBe('IncidentAssisté'))
+  await waitFor(() => expect(within(menu).getByRole('link', { name: /^Incident/ }).textContent).toBe('IncidentAssisted'))
   fireEvent.click(within(menu).getByRole('link', { name: /^Incident/ }))
-  expect(where()).toBe('/incidents?nouveau=1')
+  expect(where()).toBe('/incidents?new=1')
   expect(document.getElementById('new-menu')).toBeNull()
 })
 
 it('épingler la page ouverte, la retrouver dans Pilotage, la retirer', () => {
   noteVisit({ href: '/problems/12', reference: 'PRB-2026-0012', title: 'Coupures VPN' })
   renderAt('/problems/12')
-  fireEvent.click(within(sidebar()).getByRole('button', { name: 'Pilotage' }))
+  fireEvent.click(within(sidebar()).getByRole('button', { name: 'Steering' }))
   const panel = document.getElementById('nav-panel')
-  expect(within(panel).getByText('Épinglez une page ou une fiche pour la retrouver ici.')).toBeTruthy()
-  fireEvent.click(within(panel).getByRole('button', { name: 'Épingler la page ouverte' }))
+  expect(within(panel).getByText('Pin a page or a record to find it here.')).toBeTruthy()
+  fireEvent.click(within(panel).getByRole('button', { name: 'Pin the open page' }))
   expect(within(panel).getAllByRole('link', { name: /Coupures VPN/ })).toHaveLength(2)
   expect(JSON.parse(localStorage.getItem('s-aloha-nav-pinned'))).toEqual([{ href: '/problems/12', label: 'Coupures VPN', reference: 'PRB-2026-0012' }])
-  fireEvent.click(within(panel).getByRole('button', { name: 'Retirer « Coupures VPN » des épinglés' }))
+  fireEvent.click(within(panel).getByRole('button', { name: 'Unpin “Coupures VPN” from pinned items' }))
   expect(within(panel).getAllByRole('link', { name: /Coupures VPN/ })).toHaveLength(1)
 })

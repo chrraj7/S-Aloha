@@ -5,54 +5,54 @@ export const METHODS = ['Scrum', 'Kanban', 'V-model', 'PRINCE2', 'Hybrid']
 
 /** Composants (PRJ-03) : libellé et rôle, pour le choix d'un projet hybride. */
 export const COMPONENTS = [
-  { id: 'backlog', label: 'Backlog', hint: 'User stories, tâches et bogues priorisés' },
-  { id: 'sprints', label: 'Sprints', hint: 'Itérations à objectif, une active à la fois' },
-  { id: 'board', label: 'Tableau', hint: 'Colonnes À faire → Terminé' },
-  { id: 'burndown', label: 'Burndown', hint: 'Points restants du sprint, jour par jour' },
-  { id: 'phases', label: 'Phases', hint: 'Phases séquentielles (cycle en V)' },
-  { id: 'milestones', label: 'Jalons', hint: 'Échéances clés' },
-  { id: 'deliverables', label: 'Livrables', hint: 'Produits attendus, validés par le chef de projet' },
-  { id: 'stages', label: 'Étapes', hint: 'Étapes de gestion PRINCE2, validation de fin d\'étape' },
-  { id: 'business-case', label: 'Business case', hint: 'Justification de l\'affaire' },
-  { id: 'risks', label: 'Risques', hint: 'Registre des risques' },
-  { id: 'issues', label: 'Incidents projet', hint: 'Demandes de changement, hors spécification, préoccupations' },
-  { id: 'tolerances', label: 'Tolérances', hint: 'Délai et coût au-delà desquels on remonte une exception' },
+  { id: 'backlog', label: 'Backlog', hint: 'Prioritised user stories, tasks and bugs' },
+  { id: 'sprints', label: 'Sprints', hint: 'Goal-driven iterations, one active at a time' },
+  { id: 'board', label: 'Tableau', hint: 'Columns To do → Done' },
+  { id: 'burndown', label: 'Burndown', hint: 'Remaining sprint points, day by day' },
+  { id: 'phases', label: 'Phases', hint: 'Sequential phases (V-model)' },
+  { id: 'milestones', label: 'Milestones', hint: 'Key dates' },
+  { id: 'deliverables', label: 'Deliverables', hint: 'Expected products, validated by the project manager' },
+  { id: 'stages', label: 'Steps', hint: 'PRINCE2 management stages, end-of-stage approval' },
+  { id: 'business-case', label: 'Business case', hint: 'Business justification' },
+  { id: 'risks', label: 'Risks', hint: 'Risk register' },
+  { id: 'issues', label: 'Project issues', hint: 'Requests for change, off-specifications, concerns' },
+  { id: 'tolerances', label: 'Tolerances', hint: 'Schedule and cost beyond which an exception is raised' },
 ]
 
 export const componentsOf = (project) => (project.components || '').split(',').filter(Boolean)
 
-const money = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString('fr-FR', { maximumFractionDigits: 2 }))
+const money = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString('en-GB', { maximumFractionDigits: 2 }))
 
 // Gestion de projet : la méthode active des composants, et les composants
 // décident des onglets de la fiche (docs/reference/processus/gestion-de-projet.md).
 export const projectConfig = {
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
   // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
-  stepIntent: (from, to) => (['Suspended', 'Abandoned'].includes(to) || (to === 'Closed' && from === 'In progress') ? 'arrête' : to === 'Scoping' ? 'recule' : undefined),
-  stepLabel: (from, to) => (to === 'In progress' ? (from === 'Suspended' ? 'Reprendre' : 'Lancer') : { Suspended: 'Suspendre', Closed: 'Clôturer', Abandoned: 'Abandonner', Scoping: 'Revenir au cadrage' }[to]),
+  stepIntent: (from, to) => (['Suspended', 'Abandoned'].includes(to) || (to === 'Closed' && from === 'In progress') ? 'stop' : to === 'Scoping' ? 'back' : undefined),
+  stepLabel: (from, to) => (to === 'In progress' ? (from === 'Suspended' ? 'Take back' : 'Lancer') : { Suspended: 'Suspend', Closed: 'Close', Abandoned: 'Abandon', Scoping: 'Back to scoping' }[to]),
   // F15, constat 58 : l’équipe vient pour le tableau ou le backlog : la fiche s'ouvre sur cet onglet.
   defaultTab: ['Tableau', 'Backlog'],
-  title: 'Projets',
-  sub: 'Suivi des projets selon leur méthode : Scrum, Kanban, cycle en V, PRINCE2 ou hybride.',
+  title: 'Projects',
+  sub: 'Project tracking according to their method: Scrum, Kanban, V-model, PRINCE2 or hybrid.',
   api: api.projects, basePath: '/projects', linkType: 'project',
-  createLabel: '+ Nouveau projet', createTitle: 'Proposer un projet',
-  empty: 'Aucun projet.', ownerLabel: 'Que je pilote',
+  createLabel: '+ New project', createTitle: 'Propose a project',
+  empty: 'No project.', ownerLabel: 'That I lead',
   statuses: [
     { value: 'Scoping', tone: 'new' }, { value: 'In progress', tone: 'progress' },
     { value: 'Suspended', tone: 'wait' }, { value: 'Closed', tone: 'done' }, { value: 'Abandoned', tone: 'closed' },
   ],
   fields: [
-    titleField('Intitulé', 'Ex. : Refonte du portail RH'),
-    { key: 'method', label: 'Méthode', type: 'select', options: METHODS, required: true, default: 'Scrum' },
-    ownerField('Chef de projet'),
-    { key: 'startDate', label: 'Début', type: 'date' },
-    { key: 'targetEndDate', label: 'Fin cible', type: 'date' },
+    titleField('Title', 'E.g.: Redesign of the HR portal'),
+    { key: 'method', label: 'Method', type: 'select', options: METHODS, required: true, default: 'Scrum' },
+    ownerField('Project manager'),
+    { key: 'startDate', label: 'Start', type: 'date' },
+    { key: 'targetEndDate', label: 'Target end', type: 'date' },
     { key: 'budget', label: 'Budget', type: 'number' },
-    { key: 'actualCost', label: 'Coût réel', type: 'number', create: false },
-    descriptionField('Objectif et périmètre', 'Ce que le projet doit produire, pour qui…', 3),
+    { key: 'actualCost', label: 'Actual cost', type: 'number', create: false },
+    descriptionField('Goal and scope', 'What the project must produce, for whom…', 3),
     // Le motif n'a de sens que pour un projet abandonné (ou qui l'a été) : ailleurs, le champ ne s'affiche pas.
-    { key: 'abandonReason', label: 'Motif d\'abandon', type: 'textarea', rows: 2, create: false,
-      placeholder: 'Obligatoire pour abandonner le projet.', when: f => f.status === 'Abandoned' || !!f.abandonReason },
+    { key: 'abandonReason', label: 'Abandonment reason', type: 'textarea', rows: 2, create: false,
+      placeholder: 'Required to abandon the project.', when: f => f.status === 'Abandoned' || !!f.abandonReason },
   ],
   // Champs édités hors du formulaire Informations, renvoyés tels quels.
   keep: (r) => ({
@@ -61,12 +61,12 @@ export const projectConfig = {
     toleranceCostPercent: r.toleranceCostPercent, toleranceScope: r.toleranceScope, toleranceQuality: r.toleranceQuality,
   }),
   columns: [
-    { h: 'Méthode', fold: true, v: r => r.method },
-    { h: 'Chef de projet', fold: true, v: r => r.ownerDisplayName || '—' },
-    { h: 'Fin cible', v: r => calendarFr(r.targetEndDate) },
+    { h: 'Method', fold: true, v: r => r.method },
+    { h: 'Project manager', fold: true, v: r => r.ownerDisplayName || '—' },
+    { h: 'Target end', v: r => calendarFr(r.targetEndDate) },
   ],
-  meta: r => [r.method, r.validatedAt && `Validé par ${r.validatedBy} le ${dateTimeFr(r.validatedAt)}`,
+  meta: r => [r.method, r.validatedAt && `Validated by ${r.validatedBy} on ${dateTimeFr(r.validatedAt)}`,
     r.budget !== null && r.budget !== undefined && `Budget ${money(r.budget)}`],
-  help: 'Le chef de projet propose le projet (Cadrage) ; un gestionnaire le valide en le passant « En cours ». Clôturé et Abandonné sont définitifs.',
-  linkHint: 'Changements livrés par le projet, problèmes qu\'il corrige, améliorations qu\'il porte, CI et services concernés…',
+  help: 'The project manager proposes the project (Scoping); a manager validates it by moving it to “In progress”. Closed and Abandoned are final.',
+  linkHint: 'Changes delivered by the project, problems it fixes, improvements it carries, CIs and services concerned…',
 }

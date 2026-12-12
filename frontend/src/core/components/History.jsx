@@ -20,9 +20,9 @@ function Detail({ e, labels }) {
   const label = f => labels[f] ?? f
   switch (e.action) {
     case 'Creation':
-      return <>{e.field ? <b>{e.field}</b> : <>Statut initial : <b>{show(e.newValue)}</b></>}</>
+      return <>{e.field ? <b>{e.field}</b> : <>Initial status: <b>{show(e.newValue)}</b></>}</>
     case 'Deletion':
-      return <>{e.field ? <b>{e.field}</b> : <>Statut : {show(e.oldValue)}</>}</>
+      return <>{e.field ? <b>{e.field}</b> : <>Status: {show(e.oldValue)}</>}</>
     case 'Link added':
       return <>{e.field && <>{e.field} </>}<b>{show(e.newValue)}</b></>
     case 'Link removed':
@@ -33,8 +33,8 @@ function Detail({ e, labels }) {
     default:
       return (
         <>
-          {e.field === 'status' ? 'Statut' : label(e.field)} : <Value v={e.oldValue} /> → <b><Value v={e.newValue} /></b>
-          {e.reason && <div style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)' }}>Motif : {e.reason}</div>}
+          {e.field === 'status' ? 'Status' : label(e.field)}: <Value v={e.oldValue} /> → <b><Value v={e.newValue} /></b>
+          {e.reason && <div style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)' }}>Reason: {e.reason}</div>}
         </>
       )
   }
@@ -55,14 +55,14 @@ export default function History({ type, id, labels = {}, refreshKey }) {
   const shown = (entries ?? []).filter(e => !origin || (e.origin ?? SAISIE) === origin)
   return (
     <div className="card">
-      <h3 className="card-title">Historique</h3>
+      <h3 className="card-title">History</h3>
       {error && <Notice tone="error">{error}</Notice>}
-      {entries?.length === 0 && <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)' }}>Aucune entrée au journal.</p>}
+      {entries?.length === 0 && <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)' }}>No entry in the log.</p>}
       {origins.length > 1 && (
         <div className="registry-toolbar">
-          <FilterField label="Origine" width={240}>
+          <FilterField label="Origin" width={240}>
             <select value={origin} onChange={e => setOrigin(e.target.value)}>
-              <option value="">Toutes les origines</option>
+              <option value="">All origins</option>
               {origins.map(o => <option key={o}>{o}</option>)}
             </select>
           </FilterField>
@@ -71,10 +71,10 @@ export default function History({ type, id, labels = {}, refreshKey }) {
       {entries?.length > 0 && (
         <DataTable wrap={false} rows={shown} columns={[
           { h: 'Date', cell: 'ref', style: { whiteSpace: 'nowrap' }, v: e => dateTimeFr(e.at) },
-          { h: 'Auteur', cell: 'status', v: e => e.authorDisplayName },
+          { h: 'Author', cell: 'status', v: e => e.authorDisplayName },
           { h: 'Action', cell: 'title', v: e => <>{e.action === 'Forced transition' ? <span className="badge t-bad">{e.action}</span> : e.action}
             {e.origin && e.origin !== SAISIE && <div><span className="badge t-progress">{e.origin}</span></div>}</> },
-          { h: 'Détail', cell: 'wide', v: e => <Detail e={e} labels={labels} /> },
+          { h: 'Details', cell: 'wide', v: e => <Detail e={e} labels={labels} /> },
         ]} />
       )}
     </div>

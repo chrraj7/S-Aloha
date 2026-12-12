@@ -8,7 +8,7 @@ import useFocusTrap, { closesBox } from '../useFocusTrap'
  * Le focus va d'abord sur « Annuler » et ne sort pas de la boîte, Échap ferme ; `danger` colore l'action en rouge.
  * Pour une suppression qui emporte d'autres éléments : `DeleteDialog`.
  */
-export function ConfirmDialog({ title, body, confirmLabel = 'Confirmer', cancelLabel = 'Annuler', danger = false, onConfirm, onCancel }) {
+export function ConfirmDialog({ title, body, confirmLabel = 'Confirm', cancelLabel = 'Cancel', danger = false, onConfirm, onCancel }) {
   const uid = useId() // identifiants uniques : le composant peut être rendu deux fois
   const cancel = useRef(null)
   const box = useRef(null)

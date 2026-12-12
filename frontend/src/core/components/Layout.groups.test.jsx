@@ -20,29 +20,29 @@ const show = (space) => fireEvent.click(within(sidebar()).getByRole('button', { 
 
 it('Évaluations est rangé dans l’espace Conformité, pas dans les pratiques ITIL', () => {
   renderAt('/')
-  show('Conformité')
-  expect(panel().querySelector('.panel-title').textContent).toBe('Conformité')
-  expect(within(panel()).getByRole('link', { name: 'Évaluations' })).toBeTruthy()
-  expect(within(panel()).getByRole('link', { name: 'Déclarations' })).toBeTruthy()
-  show('Pratiques')
-  expect(within(panel()).queryByRole('link', { name: 'Évaluations' })).toBeNull()
+  show('Compliance')
+  expect(panel().querySelector('.panel-title').textContent).toBe('Compliance')
+  expect(within(panel()).getByRole('link', { name: 'Assessments' })).toBeTruthy()
+  expect(within(panel()).getByRole('link', { name: 'Notifications' })).toBeTruthy()
+  show('Practices')
+  expect(within(panel()).queryByRole('link', { name: 'Assessments' })).toBeNull()
   expect(within(panel()).getByRole('link', { name: 'Incidents' })).toBeTruthy()
 })
 
 it('Projets a son propre espace, hors des pratiques', () => {
   renderAt('/')
-  show('Projets')
-  expect(within(panel()).getByRole('link', { name: 'Projets' })).toBeTruthy()
-  show('Pratiques')
-  expect(within(panel()).queryByRole('link', { name: 'Projets' })).toBeNull()
+  show('Projects')
+  expect(within(panel()).getByRole('link', { name: 'Projects' })).toBeTruthy()
+  show('Practices')
+  expect(within(panel()).queryByRole('link', { name: 'Projects' })).toBeNull()
 })
 
 it('la page ouverte affiche son espace et y reste marquée, même après un autre choix', () => {
   renderAt('/assessments/3')
-  expect(panel().querySelector('.panel-title').textContent).toBe('Conformité')
-  expect(within(panel()).getByRole('link', { name: 'Évaluations' }).getAttribute('aria-current')).toBe('page')
-  show('Pratiques')
-  expect(within(sidebar()).getByRole('button', { name: 'Conformité' }).getAttribute('aria-current')).toBe('true')
+  expect(panel().querySelector('.panel-title').textContent).toBe('Compliance')
+  expect(within(panel()).getByRole('link', { name: 'Assessments' }).getAttribute('aria-current')).toBe('page')
+  show('Practices')
+  expect(within(sidebar()).getByRole('button', { name: 'Compliance' }).getAttribute('aria-current')).toBe('true')
 })
 
 it('reste utilisable sans stockage local (navigation privée)', () => {
@@ -51,9 +51,9 @@ it('reste utilisable sans stockage local (navigation privée)', () => {
   try {
     renderAt('/')
     expect(panel()).toBeTruthy()
-    fireEvent.click(within(sidebar()).getByRole('button', { name: 'Replier le panneau' }))
+    fireEvent.click(within(sidebar()).getByRole('button', { name: 'Collapse the panel' }))
     expect(panel()).toBeNull()
-    show('Pratiques')
-    expect(panel().querySelector('.panel-title').textContent).toBe('Pratiques')
+    show('Practices')
+    expect(panel().querySelector('.panel-title').textContent).toBe('Practices')
   } finally { get.mockRestore(); set.mockRestore() }
 })
