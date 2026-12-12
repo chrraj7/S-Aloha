@@ -22,10 +22,10 @@
 - **Preuve** : codes d'exigences et thématiques des scénarios lus dans `exigences.csv` ;
   `scripts/check-docs.py` sans problème.
 - **Fichiers** : —
-- **Documentation** : `docs/reference/processus/gestion-de-la-configuration.md`,
-  `docs/reference/processus/conformite-nis2.md`, `docs/reference/processus/readme.md`
-  (23 🔜 en lot 3), `docs/decisions/adr-0026-agent-d-inventaire-nomade.md` (nouveau),
-  `docs/decisions/readme.md`, `docs/plan-action.md`
+- **Documentation** : `docs/reference/practices/service-configuration-management.md`,
+  `docs/reference/practices/nis2-compliance.md`, `docs/reference/practices/readme.md`
+  (23 🔜 en lot 3), `docs/decisions/adr-0026-nomadic-inventory-agent.md` (nouveau),
+  `docs/decisions/readme.md`, `docs/action-plan.md`
 - **Soldé du plan d'action** : la spécification de F13 phase 4 ; restent la confirmation des
   points de l'ADR-0026, puis l'implémentation.
 - **Commit** : F13 phase 4

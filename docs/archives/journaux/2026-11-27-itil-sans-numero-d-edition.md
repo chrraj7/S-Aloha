@@ -23,7 +23,7 @@
   `frontend/src/modules/*/config.jsx`, `tests/SAloha.Api.Tests/ItilModulesTests.cs`,
   `MigrationTests.cs`, `scripts/sync-wiki.py`, `docs/screenshots/partage-1280x640.png`
 - **Documentation** : `README.md`, `CHANGELOG.md`, `docs/reference/` (produit, architecture,
-  glossaire, règles métier, base de données, tri assisté, `processus/`), `docs/decisions/`
+  glossaire, règles métier, base de données, tri assisté, `practices/`), `docs/decisions/`
   (ADR-0003, ADR-0007, ADR-0008, ADR-0015, index), `docs/archives/` (constat initial, journaux
   des 2026-10-06, 07, 13, 19 et 24)
 - **Reste au mainteneur** : téléverser l'image de partage comme aperçu social ; retoucher les

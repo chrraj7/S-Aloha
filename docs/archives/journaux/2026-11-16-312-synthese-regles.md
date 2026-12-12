@@ -13,7 +13,7 @@
 - **Vérifié** : chaque ligne du tableau recomptée sur les tableaux de règles (lignes
   `| XXX-nn |`, marque ✅ ou 🔜) : seules RAG et REP différaient. L'historique montre que 34
   était le nombre de lignes REP au 2026-10-21, toutes comptées.
-- **Fichiers** : `docs/reference/processus/readme.md`, `README.md`, `docs/plan-action.md`,
+- **Fichiers** : `docs/reference/practices/readme.md`, `README.md`, `docs/action-plan.md`,
   `CONTRIBUTING.md`
 - **Documentation** : aucune règle ne change
 - **Commit** : correction de #312

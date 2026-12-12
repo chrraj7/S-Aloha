@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Gestion de projet — règles PRJ-xx de docs/reference/processus/gestion-de-projet.md.</summary>
+/// <summary>Gestion de projet — règles PRJ-xx de docs/reference/practices/project-management.md.</summary>
 [Collection("api-pratiques")]
 public class ProjectManagementTests(ApiFixture api)
 {

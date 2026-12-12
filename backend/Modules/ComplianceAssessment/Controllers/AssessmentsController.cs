@@ -10,7 +10,7 @@ using SAloha.Api.Modules.ContinualImprovement;
 namespace SAloha.Api.Modules.ComplianceAssessment;
 
 /// <summary>
-/// Évaluations de conformité NIS 2 (docs/reference/processus/conformite-nis2.md).
+/// Évaluations de conformité NIS 2 (docs/reference/practices/nis2-compliance.md).
 /// Créer, valider, rouvrir : gestionnaires (NIS-02, NIS-07). Répondre : tout
 /// rôle, tant que l'évaluation n'est pas validée (NIS-04, NIS-06).
 /// </summary>

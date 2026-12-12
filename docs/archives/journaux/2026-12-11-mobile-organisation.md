@@ -14,5 +14,5 @@
   été lancés sur un appareil.
 - **Reste** : l'application n'affiche encore aucune heure ; la règle du fuseau (ORG-11, ORG-13) est
   écrite dans son architecture et attend le premier écran qui en montre une.
-- **Documentation** : `docs/plan-action.md` (actions en attente, § F16), `docs/reference/produit.md`
+- **Documentation** : `docs/action-plan.md` (actions en attente, § F16), `docs/reference/product.md`
 - **Commit** : L'application mobile lit l'organisation

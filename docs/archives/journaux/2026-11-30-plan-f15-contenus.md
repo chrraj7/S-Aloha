@@ -14,6 +14,6 @@
 - **Preuve** : chaque constat cité par le plan existe dans l'audit ; les quinze constats graves
   sont tous rattachés à une étape (1, 2, 11, 12, 22, 26, 38 à 40, 44, 46, 49, 64, 72, 78) ;
   `scripts/check-docs.py` sans erreur.
-- **Fichiers** : `docs/plan-action.md`, `docs/archives/audit-contenus-2026-11-30.md`,
+- **Fichiers** : `docs/action-plan.md`, `docs/archives/audit-contenus-2026-11-30.md`,
   `docs/archives/readme.md`
 - **Commit** : plan du chantier F15

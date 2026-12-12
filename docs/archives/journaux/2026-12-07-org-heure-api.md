@@ -2,8 +2,8 @@
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : première étape de code du chantier [F16](../../plan-action.md#organisation-f16)
-  ([ADR-0029](../../decisions/adr-0029-identite-et-heure-de-l-organisation.md)) ; cinq règles faites,
+- **Quoi** : première étape de code du chantier [F16](../../action-plan.md#organisation-f16)
+  ([ADR-0029](../../decisions/adr-0029-organisation-identity-and-time.md)) ; cinq règles faites,
   ORG-10, ORG-12, ORG-15, ORG-17 et ORG-18.
   - **Réglage** : table `OrganisationSettings` (une ligne, migration `OrganisationSettings`), créée au
     démarrage avec `Discovery:TimeZone`, sinon `Europe/Paris` ; `GET/PUT /api/admin/settings/organisation`
@@ -28,7 +28,7 @@
   ajoutées, aucun contrat changé.
 - **Suite** : étape 1a-2, l'interface (affichage et saisie au fuseau de l'organisation, page
   Administration › Organisation, calendrier par défaut d'un service, exports).
-- **Documentation** : `docs/reference/organisation.md`, `processus/readme.md` (synthèse : 461 ✅, 11 🔜),
-  `administration.md`, `exploitation.md` (`Discovery:TimeZone`), `base-de-donnees.md`,
-  `docs/plan-action.md`, note `changelog.d/org-10-18.md`
+- **Documentation** : `docs/reference/organisation.md`, `practices/readme.md` (synthèse : 461 ✅, 11 🔜),
+  `administration.md`, `operations.md` (`Discovery:TimeZone`), `database.md`,
+  `docs/action-plan.md`, note `changelog.d/org-10-18.md`
 - **Commit** : heure de l'organisation côté API (ORG-10, ORG-12, ORG-15, ORG-17, ORG-18)

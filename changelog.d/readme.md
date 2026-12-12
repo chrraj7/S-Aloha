@@ -29,4 +29,4 @@ par le contrôle « Documentation » de la CI.
 
 `python3 scripts/changelog.py` vérifie les notes ; `--assembler` les verse dans
 [`CHANGELOG.md`](../CHANGELOG.md) et supprime leurs fichiers, à la passe de publication du
-lundi ([protocole](../docs/protocole-documentation.md#3-journaliser-les-sujets-traités)).
+lundi ([protocole](../docs/documentation-protocol.md#3-journaliser-les-sujets-traités)).

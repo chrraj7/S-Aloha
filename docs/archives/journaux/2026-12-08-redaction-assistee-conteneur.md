@@ -22,7 +22,7 @@
   remplace le sémaphore ; une requête à la fois, celles qu'un utilisateur attend avant les lots
   suivants d'une analyse de fond. Écart aux faits compté à part (`RejectedFacts`). L'API rend en
   plus le nom du périmètre de la demande (avertissements de RED-08).
-- **Pourquoi** : deuxième étape du chantier F17 ([ADR-0030](../../decisions/adr-0030-redaction-assistee.md)).
+- **Pourquoi** : deuxième étape du chantier F17 ([ADR-0030](../../decisions/adr-0030-assisted-drafting.md)).
 - **Incident** : la fusion de la première étape (#534, a2db01b) est arrivée sur `main` sans
   corps ni `Signed-off-by`. Le message de la fusion squash venait d'un fichier qu'une commande
   refusée n'avait pas créé. Le contenu est celui de la PR (26 fichiers, comparés) ; `main` ne se
@@ -42,8 +42,8 @@
   `DraftingSources.cs`, `DraftingTasks.cs`, `Facts.cs`), `LanguageModel/ModelGate.cs`,
   `LanguageModel/LanguageModelClient.cs`, `LanguageModel/Pseudonymizer.cs`, `Host/ApiClient.cs`,
   `Host/ContainerHost.cs`, `backend/Core/Features/AssistedDrafting.cs`, leurs tests
-- **Documentation** : `docs/reference/redaction-assistee.md` (RED-01, RED-03 à RED-07, RED-14 ✅ ;
-  RED-08 côté conteneur), `docs/reference/fonctionnalites-optionnelles.md` (OPT-28, connecteur),
-  `docs/reference/architecture.md`, `docs/reference/processus/readme.md` (480 ✅, 6 🔜),
-  `docs/plan-action.md`, note du journal des versions
+- **Documentation** : `docs/reference/assisted-drafting.md` (RED-01, RED-03 à RED-07, RED-14 ✅ ;
+  RED-08 côté conteneur), `docs/reference/optional-features.md` (OPT-28, connecteur),
+  `docs/reference/architecture.md`, `docs/reference/practices/readme.md` (480 ✅, 6 🔜),
+  `docs/action-plan.md`, note du journal des versions
 - **Commit** : F17 étape 2 (#535)

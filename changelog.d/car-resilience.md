@@ -1,6 +1,6 @@
 ### Ajouté
 
-- **Résilience** (F19, étape 3 ; [ADR-0031](docs/decisions/adr-0031-cartographie-et-resilience.md)) :
+- **Résilience** (F19, étape 3 ; [ADR-0031](docs/decisions/adr-0031-mapping-and-resilience.md)) :
   - **Simulation d'une panne** sur la carte : un élément choisi, ce qu'il touche de proche en proche jusqu'aux services, sans rien modifier ni notifier (CAR-12).
   - **Écarts de continuité** d'un service, signalés sur sa carte et dans Configuration › Résilience, sans blocage (CAR-13) :
     - une application ou des données plus lentes à rétablir que son RTO cible, ou sans RTO ;

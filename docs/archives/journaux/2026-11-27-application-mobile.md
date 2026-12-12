@@ -23,6 +23,6 @@
   l'API est publié par le compose ; compatibilité du mobile avec la v1.0.0 non éprouvée (action
   au plan). Wiki généré à blanc ; `scripts/check-docs.py` sans problème.
 - **Fichiers** : `scripts/sync-wiki.py`
-- **Documentation** : `README.md`, `CONTRIBUTING.md`, `docs/readme.md`, `docs/soutenir.md`,
-  `docs/plan-action.md`, `docs/reference/` (produit, architecture, sécurité, exploitation)
+- **Documentation** : `README.md`, `CONTRIBUTING.md`, `docs/readme.md`, `docs/sponsoring.md`,
+  `docs/action-plan.md`, `docs/reference/` (produit, architecture, sécurité, exploitation)
 - **Commit** : application mobile référencée

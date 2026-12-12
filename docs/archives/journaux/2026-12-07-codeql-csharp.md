@@ -13,5 +13,5 @@
 - **Vérifié** : les trois constructions passent en local (.NET 10.0.115, aucune erreur) ; la
   mesure de qualité se lit dans le journal de l'analyse de la pull request.
 - **Documentation** : `docs/reference/architecture.md` (§ Intégration continue),
-  `docs/reference/securite.md` (CodeQL)
+  `docs/reference/security.md` (CodeQL)
 - **Commit** : CodeQL, C# compilé pour l'analyse

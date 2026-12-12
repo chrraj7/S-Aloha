@@ -2,7 +2,7 @@
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : étape 3 du chantier [F19](../../plan-action.md#cartographie-de-la-cmdb-et-résilience-f19) ([référence](../../reference/cartographie-et-resilience.md)).
+- **Quoi** : étape 3 du chantier [F19](../../action-plan.md#cartographie-de-la-cmdb-et-résilience-f19) ([référence](../../reference/mapping-and-resilience.md)).
   - **Simulation d'une panne** sur la carte (CAR-12). Le calcul se fait dans l'interface, sur les
     arêtes de la carte (`touchedBy`). La panne se choisit aussi au clavier, par une liste.
   - **Écarts de continuité** d'un service (CAR-13) : dans la carte du service (`coherence`), avec
@@ -36,13 +36,13 @@
   - simulation et marquage des écarts vus sur le banc d'essai hors du dépôt ;
   - `scripts/check-docs.py` sans erreur.
 - **Documentation** :
-  - `cartographie-et-resilience.md` : CAR-12 à CAR-14 et CAR-16 à CAR-18 ✅ ; routes
+  - `mapping-and-resilience.md` : CAR-12 à CAR-14 et CAR-16 à CAR-18 ✅ ; routes
     `restoration-due` et `continuity` ;
-  - `processus/gestion-de-la-configuration.md` : console ;
-  - `processus/gestion-des-niveaux-de-service.md` ;
-  - `processus/readme.md` : 503 ✅, 4 🔜 ;
+  - `practices/service-configuration-management.md` : console ;
+  - `practices/service-level-management.md` ;
+  - `practices/readme.md` : 503 ✅, 4 🔜 ;
   - `frontend.md`, `architecture.md` ;
-  - `docs/plan-action.md` : étape 3, étape 5 décidée, suite décidée ;
+  - `docs/action-plan.md` : étape 3, étape 5 décidée, suite décidée ;
   - note `changelog.d/car-resilience.md`.
 - **Suite** : étape 4, la preuve NIS 2 calculée, les indicateurs et l'outil MCP `service_map`.
 - **Commit** : cartographie et résilience, étape 3 (CAR-12 à CAR-14, CAR-16 à CAR-18)

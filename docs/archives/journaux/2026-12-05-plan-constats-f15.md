@@ -10,5 +10,5 @@
 - **Pourquoi** : le plan ne garde que ce qui reste à faire (protocole, § 4).
 - **Soldé du plan d'action** : constats 7 à 10, 18 à 21, 30, 31, 36, 37, 56, 59, 62, 71, 76, 81,
   82, 87, 89 à 91, 93.
-- **Documentation** : `docs/plan-action.md` (Prochaine séance, § 7, § F15)
+- **Documentation** : `docs/action-plan.md` (Prochaine séance, § 7, § F15)
 - **Commit** : plan d'action, constats de F15

@@ -50,6 +50,6 @@ public static class SampleSecrets
             return;
         }
         throw new InvalidOperationException(
-            $"Startup refused: {list}. Provide real secrets (environment variables or orchestrator secrets) — docs/reference/securite.md.");
+            $"Startup refused: {list}. Provide real secrets (environment variables or orchestrator secrets) — docs/reference/security.md.");
     }
 }

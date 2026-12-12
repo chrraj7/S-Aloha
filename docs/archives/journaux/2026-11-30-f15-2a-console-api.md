@@ -19,6 +19,6 @@
   présentes selon les fonctionnalités) ; suite des tests d'API.
 - **Fichiers** : `backend/Core/Pilotage/ConsoleController.cs`,
   `tests/SAloha.Api.Tests/ConsoleF15Tests.cs`
-- **Documentation** : `docs/reference/regles-metier.md` (§ 2), `docs/reference/architecture.md`
+- **Documentation** : `docs/reference/business-rules.md` (§ 2), `docs/reference/architecture.md`
   (route), plan d'action (étape 1 faite, 2a)
 - **Commit** : F15 étape 2a

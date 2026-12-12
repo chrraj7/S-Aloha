@@ -8,7 +8,7 @@ services:
       POSTGRES_DB: saloha
       POSTGRES_USER: saloha
       # S1 : aucun secret dans ce fichier ; à fournir par l'environnement ou un fichier .env
-      # (docs/reference/exploitation.md § Secrets). Vide : PostgreSQL refuse de démarrer.
+      # (docs/reference/operations.md § Secrets). Vide : PostgreSQL refuse de démarrer.
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -83,7 +83,7 @@ services:
   garage:
     # Pièces jointes (SOC-25, ADR-0020) : stockage compatible S3, démarré seulement avec le
     # profil « pieces-jointes ». Réglage dans Administration › Messagerie et stockage :
-    # adresse http://garage:3900, région garage (docs/reference/exploitation.md).
+    # adresse http://garage:3900, région garage (docs/reference/operations.md).
     image: dxflrs/garage:v2.6.0
     profiles: ["pieces-jointes"]
     environment:

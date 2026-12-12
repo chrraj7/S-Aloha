@@ -17,10 +17,10 @@
 - **Preuve** : exemples chiffrés des scénarios recalculés (REF-09 : 50,0 % ; REF-10 :
   niveau 1, progression 50 %, score 87,5 %) ; `scripts/check-docs.py` sans problème.
 - **Fichiers** : —
-- **Documentation** : `docs/reference/processus/evaluations-referentiels-importes.md` (nouveau),
-  `docs/decisions/adr-0025-referentiels-de-conformite-importes.md` (nouveau),
-  `docs/decisions/readme.md`, `docs/reference/regles-metier.md` (préfixe REF),
-  `docs/reference/processus/readme.md` (synthèse : 15 🔜 en lot 3), `docs/plan-action.md`
+- **Documentation** : `docs/reference/practices/imported-framework-assessments.md` (nouveau),
+  `docs/decisions/adr-0025-imported-compliance-frameworks.md` (nouveau),
+  `docs/decisions/readme.md`, `docs/reference/business-rules.md` (préfixe REF),
+  `docs/reference/practices/readme.md` (synthèse : 15 🔜 en lot 3), `docs/action-plan.md`
   (F12 spécifié, prochaine séance)
 - **Soldé du plan d'action** : la spécification de F12 ; restent la confirmation des points de
   l'ADR-0025 par le mainteneur, puis l'implémentation.

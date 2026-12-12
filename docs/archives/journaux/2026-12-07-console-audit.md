@@ -25,6 +25,6 @@
   ([ORG-12](../../reference/organisation.md), étape 1a de F16).
 - **Tests** : `frontend/src/core/pages/Console.constats.test.jsx` (quatre tests, en échec sur le
   code d'avant) ; suite de l'interface au vert (412 tests).
-- **Documentation** : `docs/reference/frontend.md` (§ Console), `docs/reference/regles-metier.md`
+- **Documentation** : `docs/reference/frontend.md` (§ Console), `docs/reference/business-rules.md`
   (§ 2), note `changelog.d/console-audit.md`
 - **Commit** : correctifs de la console (ancre, compteur du sas, cadre de `.main`, contraste)

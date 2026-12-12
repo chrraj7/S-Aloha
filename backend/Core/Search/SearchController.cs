@@ -9,7 +9,7 @@ namespace SAloha.Api.Core.Search;
 
 /// <summary>
 /// Recherche hybride dans les contenus validés (RAG-xx,
-/// docs/reference/processus/recherche.md ; ADR-0013).
+/// docs/reference/practices/search.md ; ADR-0013).
 /// </summary>
 [ApiController]
 [Route("api/search")]

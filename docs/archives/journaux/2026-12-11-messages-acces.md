@@ -14,5 +14,5 @@
     Tant que la liste des fonctionnalités n'est pas revenue, rien n'est affiché à tort.
 - **Vérifié** : quatre tests ajoutés (`api.test.js`, `FeatureGate.test.jsx`), qui échouent sur le
   code d'avant ; suite de l'interface au vert (471 tests).
-- **Documentation** : `docs/reference/frontend.md`, `docs/reference/fonctionnalites-optionnelles.md`
+- **Documentation** : `docs/reference/frontend.md`, `docs/reference/optional-features.md`
 - **Commit** : Interface, refus d'accès et fonctionnalité coupée dits en clair

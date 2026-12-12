@@ -9,5 +9,5 @@
   fermées depuis, et #124 dès le 2026-10-23.
 - **Soldé du plan d'action** : F5 (import en masse, attributs par type, exactitude de la
   CMDB CFG-32 par #124, CI à vérifier par #125).
-- **Fichiers** : `docs/plan-action.md`
+- **Fichiers** : `docs/action-plan.md`
 - **Commit** : plan d'action remis à l'état des issues

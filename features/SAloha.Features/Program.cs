@@ -1,6 +1,6 @@
 using SAloha.Features.Host;
 
-// Conteneur « features » des fonctionnalités optionnelles (docs/reference/fonctionnalites-optionnelles.md).
+// Conteneur « features » des fonctionnalités optionnelles (docs/reference/optional-features.md).
 var builder = WebApplication.CreateBuilder(args);
 ContainerHost.Configure(builder);
 var app = builder.Build();

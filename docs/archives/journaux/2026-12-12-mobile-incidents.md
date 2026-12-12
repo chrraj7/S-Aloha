@@ -51,6 +51,6 @@
   de S-Aloha, et pour le tri contre une API qui l'ignore comme la v1.1.1. Aucun écran lancé sur un appareil.
 - **Reste** : essais sur iOS et Android ; agir sur les problèmes et les changements ; pièces jointes ; mode hors
   ligne ; accessibilité ; publication dans les magasins.
-- **Documentation** : `docs/plan-action.md` (état, actions en attente, feuille de route), `docs/reference/produit.md`,
+- **Documentation** : `docs/action-plan.md` (état, actions en attente, feuille de route), `docs/reference/product.md`,
   `README.md` ; la suite du soir dans une seule PR de documentation, à la demande du mainteneur
 - **Commit** : L'application mobile traite les incidents

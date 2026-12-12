@@ -99,20 +99,20 @@ site or entity.
 Switched on or off by the Admin, they run outside the API, in a separate container: a
 failure of one of them never reaches the rest. They **propose**; a person decides, and the
 audit log keeps the origin of every change. Each one is described rule by rule, with what
-it needs to run ([optional features](docs/reference/fonctionnalites-optionnelles.md)); the
+it needs to run ([optional features](docs/reference/optional-features.md)); the
 **demo mode** switches on assisted triage by default.
 
-- **[Assisted ticket triage](docs/reference/tri-assiste-des-tickets.md)**: category,
+- **[Assisted ticket triage](docs/reference/assisted-ticket-triage.md)**: category,
   service, group and impact suggested while typing, by a vote of the closest resolved
   incidents, with their reasons; open incidents grouped by service, CI or meaning;
   **probable outage** flagged to managers, linking to a parent and major incident
   proposed. No language model needed: it relies on hybrid search.
-- **[Assisted CMDB](docs/reference/cmdb-assistee.md)**: a language model, on-premises or
+- **[Assisted CMDB](docs/reference/assisted-cmdb.md)**: a language model, on-premises or
   hosted as the organisation chooses, proposes renaming to your convention, normalising
   operating systems and vendors, reclassifying, merging duplicates, linking CIs and helping
   reconcile the discovery staging area; each proposal is decided by a manager, before and
   after side by side; pseudonymised data.
-- **[MCP server](docs/reference/serveur-mcp.md)**: your users' assistants query S-Aloha
+- **[MCP server](docs/reference/mcp-server.md)**: your users' assistants query S-Aloha
   **read-only** (search, records, similar cases, "My work", impact of a CI, triage
   suggestions), with each person's permissions, through revocable personal tokens; nothing
   is written through it.
@@ -122,7 +122,7 @@ it needs to run ([optional features](docs/reference/fonctionnalites-optionnelles
 The CMDB is no longer read as an inventory only: it is **drawn**, from the business down to
 the infrastructure, and prepares the **rebuild** of services after a major incident or a
 cyberattack. Everything is computed from the CMDB, with no language model
-([service mapping and resilience](docs/reference/cartographie-et-resilience.md)).
+([service mapping and resilience](docs/reference/mapping-and-resilience.md)).
 
 - **Three-tier map**: Tier 2 Business (the services), Tier 1 Applications and data, Tier 0
   Infrastructure and technical components; the map of a service, a CI or the whole CMDB,
@@ -141,28 +141,28 @@ cyberattack. Everything is computed from the CMDB, with no language model
 
 ### 🛟 User support
 
-- **[Incidents](docs/reference/processus/gestion-des-incidents.md)**: P1–P4 priority from
+- **[Incidents](docs/reference/practices/incident-management.md)**: P1–P4 priority from
   impact × urgency, major incident led by a manager, response and resolution targets in
   service hours, SLA at risk flagged, on hold with a reason, controlled reopening, linked
   problem in one click.
-- **[Requests](docs/reference/processus/gestion-des-demandes.md)**: request catalogue and
+- **[Requests](docs/reference/practices/service-request-management.md)**: request catalogue and
   pre-approved templates, beneficiary, approval, due date and fulfilment group, overdue
   requests followed up, cancellation by the requester.
-- **[Knowledge](docs/reference/processus/gestion-des-connaissances.md)**: articles in
+- **[Knowledge](docs/reference/practices/knowledge-management.md)**: articles in
   Markdown, submission then approved publication, periodic review, known-error articles
   created from problems, usage counter.
 
 ### 🔧 Control of the IT estate
 
-- **[Problems](docs/reference/processus/gestion-des-problemes.md)**: three built-in
+- **[Problems](docs/reference/practices/problem-management.md)**: three built-in
   root-cause analyses (**5 Whys**, **Ishikawa 6M**, **fault tree**), known errors and
   workarounds, corrective actions with due dates and a **RACI** matrix on people or AD
   groups, problem manager, recurring problems detected, fix change created in one click.
-- **[Changes](docs/reference/processus/habilitation-des-changements.md)**: Standard,
+- **[Changes](docs/reference/practices/change-enablement.md)**: Standard,
   Normal, Emergency; pre-authorised standard models, risk-based authority and **CAB**,
   segregation of duties, **freeze** periods, implementation and backout plans, schedule
   and conflicts, post-implementation review.
-- **[Configuration (CMDB)](docs/reference/processus/gestion-de-la-configuration.md)**:
+- **[Configuration (CMDB)](docs/reference/practices/service-configuration-management.md)**:
   configuration items by type and environment, relationships and upstream and downstream
   **impact**, links to services, periodic verification, controlled retirement;
   **application portfolio** and **hardware assets** with inventory and end-of-support
@@ -170,40 +170,40 @@ cyberattack. Everything is computed from the CMDB, with no language model
   SSH inventory of Linux servers and WinRM inventory of Windows servers, Proxmox VE and
   vCenter hypervisors) through a staging area, CI reconciliation, Shadow IT detection, an
   encrypted credential vault, and "Hosts" and "Connects to" relationships proposed to the
-  manager; an **[inventory agent](docs/reference/agent-d-inventaire.md)** for Windows and
+  manager; an **[inventory agent](docs/reference/inventory-agent.md)** for Windows and
   Linux devices that agentless discovery cannot query (lightweight service, outbound
   HTTPS, no user data), published with each release with its SHA-256 checksums and a
   provenance attestation.
 
 ### 📈 Service quality and steering
 
-- **[Service levels](docs/reference/processus/gestion-des-niveaux-de-service.md)**:
+- **[Service levels](docs/reference/practices/service-level-management.md)**:
   service catalogue, SLAs in service hours (P1–P4 response and resolution times),
   **measured compliance** and alert below target, expiry and reviews.
-- **[Continual improvement](docs/reference/processus/amelioration-continue.md)**:
+- **[Continual improvement](docs/reference/practices/continual-improvement.md)**:
   prioritised register, ITIL 7-step model, baseline and target measures, automatic
   proposals from recurring problems and SLAs below target.
 - **[Reporting](docs/reference/reporting.md)**: service **health score**, MTTR, MTTD,
   first contact resolution, SLA compliance, problems, changes, projects, compliance;
   filters by period, service and perimeter, CSV and PDF exports.
-- **[Projects](docs/reference/processus/gestion-de-projet.md)**: Scrum, Kanban, V-model,
+- **[Projects](docs/reference/practices/project-management.md)**: Scrum, Kanban, V-model,
   PRINCE2 or hybrid: the method switches on backlog, sprints and burndown, board, phases,
   milestones, deliverables, risks, tolerances, forecast end date.
 
 ### 🛡️ Security and compliance
 
-- **[NIS 2 compliance](docs/reference/processus/conformite-nis2.md)**: assessment against
+- **[NIS 2 compliance](docs/reference/practices/nis2-compliance.md)**: assessment against
   ANSSI's French Cyber Framework (ReCyF): scored questionnaire, scores and maturity, gaps
   linked to improvement actions, evidence linked to records, discovery and resilience
   snapshots attached as evidence, comparison between two assessments, CSV export for the
   auditor, annual review; configurable framework (structure imported from CSV or XLSX,
   levels per requirement, maturity by levels).
-- **[Regulatory notifications](docs/reference/processus/declarations-reglementaires.md)**:
+- **[Regulatory notifications](docs/reference/practices/regulatory-notifications.md)**:
   a security incident qualified by a manager opens its NIS 2 notifications (ANSSI: early
   warning within 24 h, notification within 72 h, final report) and GDPR notification
   (CNIL: 72 h); legal deadlines computed and reminded, content frozen at each submission,
   deadline compliance in reporting.
-- **[Perimeters](docs/reference/perimetres.md)**: permissions and visibility by
+- **[Perimeters](docs/reference/perimeters.md)**: permissions and visibility by
   department, site or entity; AD users and groups assigned from the administration screen.
 - **Traceability**: audit log on every record: who changed what, when, with the old and
   the new value; forced transitions with a reason.
@@ -307,7 +307,7 @@ S_ALOHA_VERSION=en docker compose -f docker-compose.yml -f docker-compose.demo.y
 
 The English edition is built from the sources of this branch (`--build`): the published
 images (`latest`, `edge`) are those of the French edition
-([published images](docs/reference/exploitation.md)).
+([published images](docs/reference/operations.md)).
 
 Open **http://localhost** and sign in with one of the demo accounts:
 
@@ -320,23 +320,23 @@ Open **http://localhost** and sign in with one of the demo accounts:
 **Enterprise integration (Active Directory)**: set the directory in `docker-compose.yml`
 (`Ldap__*` variables of the `api` service), provide the secrets outside the repository
 (`POSTGRES_PASSWORD`, `JWT_KEY`, `DISCOVERY_VAULT_KEY`, `LDAP_BIND_PASSWORD`:
-[operations § Secrets](docs/reference/exploitation.md#secrets)), then
+[operations § Secrets](docs/reference/operations.md#secrets)), then
 `docker compose --env-file <file> up -d --build`. Users must belong to one of the groups
 `GRP-SALOHA-ADMINS`, `GRP-SALOHA-MANAGERS` or `GRP-SALOHA-USERS` (configurable names).
-Details: [operations guide](docs/reference/exploitation.md).
+Details: [operations guide](docs/reference/operations.md).
 
 > [!IMPORTANT]
 > The demo mode and the supplied configuration are meant for evaluation: public
 > passwords, neither LDAPS nor HTTPS. Before going to production, follow
-> [the hardening checklist](docs/reference/securite.md#points-de-durcissement-avant-production).
+> [the hardening checklist](docs/reference/security.md#points-de-durcissement-avant-production).
 
 ## Roadmap
 
 Every specified rule is implemented, each with its acceptance scenarios
-([ITIL practices](docs/reference/processus/readme.md)), except the calibration of assisted
+([ITIL practices](docs/reference/practices/readme.md)), except the calibration of assisted
 drafting, under way. The next projects:
 
-- ✍️ **[Assisted drafting](docs/reference/redaction-assistee.md)**: on demand, the draft of
+- ✍️ **[Assisted drafting](docs/reference/assisted-drafting.md)**: on demand, the draft of
   a knowledge article taken from a resolved incident, or of the review of a major incident;
   its facts are checked by computation, and a person reviews it, decides and remains its
   author. The API, the container, the interface and the measurement are done; calibration
@@ -348,9 +348,9 @@ drafting, under way. The next projects:
   mode, tests on iOS and Android.
 - 🌐 **English edition**: the translation of this branch, screen by screen.
 
-Details and order: [action plan](docs/plan-action.md#7-feuille-de-route-fonctionnelle).
+Details and order: [action plan](docs/action-plan.md#7-feuille-de-route-fonctionnelle).
 An organisation can **sponsor** a project to speed it up: the result is published for
-everyone ([Support S-Aloha](docs/soutenir.md)).
+everyone ([Support S-Aloha](docs/sponsoring.md)).
 
 ## Under the hood
 
@@ -379,10 +379,10 @@ S-Aloha is an open project: code, documentation, feedback from real use, everyth
 
 - 📐 **A specification ready to code.** Each practice has its document: roles, data,
   lifecycle, numbered rules, acceptance scenarios. The remaining 🔜 rules (counted in the
-  [summary table](docs/reference/processus/readme.md#les-pratiques)) are waiting for their
+  [summary table](docs/reference/practices/readme.md#les-pratiques)) are waiting for their
   implementation; each is a well-scoped pull request, cited by its identifier (`INC-15`,
   `REQ-24`…). Start with the
-  [how-to](docs/reference/processus/readme.md#mode-demploi-pour-implémenter-une-règle).
+  [how-to](docs/reference/practices/readme.md#mode-demploi-pour-implémenter-une-règle).
 - 🧩 **First contribution?** The
   [`good first issue`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
   issues are ready to take: context, files involved, definition of done. Broader:
@@ -399,11 +399,11 @@ S-Aloha is an open project: code, documentation, feedback from real use, everyth
 - ⭐ **Does the project speak to you?** A [star on GitHub](https://github.com/chrraj7/S-Aloha/stargazers)
   helps other teams discover it: it is the simplest support, and it counts.
 - 💛 **Does your organisation use S-Aloha?** Financial support moves the roadmap forward
-  faster: see [Support S-Aloha](docs/soutenir.md).
+  faster: see [Support S-Aloha](docs/sponsoring.md).
 
 ## 💛 Sponsors
 
-S-Aloha is free software under **AGPLv3**, with no proprietary edition and no reserved feature. The organisations and developers who support the project on [GitHub Sponsors](https://github.com) speed up the roadmap for the benefit of all (see [Support S-Aloha](docs/soutenir.md)).
+S-Aloha is free software under **AGPLv3**, with no proprietary edition and no reserved feature. The organisations and developers who support the project on [GitHub Sponsors](https://github.com) speed up the roadmap for the benefit of all (see [Support S-Aloha](docs/sponsoring.md)).
 
 ### Gold sponsors
 <!-- Reserved for Gold tier sponsors ($500/month): logo at the top -->
@@ -419,15 +419,15 @@ The documentation is being translated: the pages below are still in French.
 
 | | |
 |---|---|
-| 🧭 [Product](docs/reference/produit.md) | Vision, audiences, practices covered |
-| 📐 [Business rules](docs/reference/regles-metier.md) | Roles, console, lifecycle and transitions, priority, history |
-| 🗂️ [ITIL practices](docs/reference/processus/readme.md) | One specification per practice: numbered rules ✅ / 🔜, acceptance scenarios |
+| 🧭 [Product](docs/reference/product.md) | Vision, audiences, practices covered |
+| 📐 [Business rules](docs/reference/business-rules.md) | Roles, console, lifecycle and transitions, priority, history |
+| 🗂️ [ITIL practices](docs/reference/practices/readme.md) | One specification per practice: numbered rules ✅ / 🔜, acceptance scenarios |
 | 🏗️ [Architecture](docs/reference/architecture.md) | Containers, core and modules, API, tests |
-| ⚙️ [Operations](docs/reference/exploitation.md) | Installation, Active Directory, upgrades |
-| 🛡️ [Security](docs/reference/securite.md) | Authorisation model, hardening |
-| 🔎 [Search](docs/reference/recherche.md) | Hybrid search, similar cases, embeddings service |
+| ⚙️ [Operations](docs/reference/operations.md) | Installation, Active Directory, upgrades |
+| 🛡️ [Security](docs/reference/security.md) | Authorisation model, hardening |
+| 🔎 [Search](docs/reference/search.md) | Hybrid search, similar cases, embeddings service |
 | 📊 [Reporting](docs/reference/reporting.md) | Dashboard: health score, indicators by tab, filters, exports |
-| 🧭 [Perimeters](docs/reference/perimetres.md) | Permissions scoped by department, site or entity (permissions, visibility, administration screen) |
+| 🧭 [Perimeters](docs/reference/perimeters.md) | Permissions scoped by department, site or entity (permissions, visibility, administration screen) |
 | 📱 [Mobile app](https://github.com/chrraj7/S-Aloha-mobile) | iOS and Android client: installation, architecture, roadmap |
 | 📦 [Changelog](CHANGELOG.md) | What is new in each release, and upgrade instructions |
 | 🤝 [Contribute](CONTRIBUTING.md) | Issues, pull requests, checks before sending |
@@ -443,7 +443,7 @@ S-Aloha is free software, distributed under the
 You may use, modify and redistribute it freely. If you make a **modified version**
 available to users over a network, you must give them access to its source code: the
 interface shows a "Source code" link for that purpose, which is configurable
-([details](docs/reference/exploitation.md#licence-et-code-source)).
+([details](docs/reference/operations.md#licence-et-code-source)).
 
 Copyright © 2026 Leipa.
 

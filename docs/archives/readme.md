@@ -1,10 +1,10 @@
 # 🗃️ Archives
 
-<sub>[← Documentation](../readme.md) · [Protocole](../protocole-documentation.md)</sub>
+<sub>[← Documentation](../readme.md) · [Protocole](../documentation-protocol.md)</sub>
 
 > Constats datés et journaux. **Figés** : on n'y corrige jamais rien. Ce qu'ils révèlent
 > de durable est replié dans [`reference/`](../reference/), ce qu'il reste à faire dans le
-> [plan d'action](../plan-action.md).
+> [plan d'action](../action-plan.md).
 
 ## Constats
 
@@ -19,7 +19,7 @@
 
 Depuis le 2026-11-03, **un fichier par sujet** dans [`journaux/`](journaux/), nommé
 `AAAA-MM-JJ-identifiant.md` : le dossier, trié par nom, se lit dans l'ordre chronologique
-([format](../protocole-documentation.md#3-journaliser-les-sujets-traités)). Cet index n'est
+([format](../documentation-protocol.md#3-journaliser-les-sujets-traités)). Cet index n'est
 plus complété.
 
 Jusqu'au 2026-11-02, un fichier par jour :

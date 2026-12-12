@@ -2,8 +2,8 @@
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : dernière étape de code du chantier [F16](../../plan-action.md#organisation-f16)
-  ([ADR-0029](../../decisions/adr-0029-identite-et-heure-de-l-organisation.md)), après l'heure côté API
+- **Quoi** : dernière étape de code du chantier [F16](../../action-plan.md#organisation-f16)
+  ([ADR-0029](../../decisions/adr-0029-organisation-identity-and-time.md)), après l'heure côté API
   ([journal](2026-12-07-org-heure-api.md)) et côté interface ([journal](2026-12-07-org-heure-interface.md)) ;
   les sept règles de l'identité faites, ORG-01 à ORG-07 : toutes les règles spécifiées sont faites
   (472 ✅).
@@ -35,9 +35,9 @@
   `core/organisation.identite.test.jsx` (sans réglage rien ne change, onglet, panneau, connexion et lien
   du code source, logo par thème, lien du support http(s) seulement, page d'erreur, page
   d'administration).
-- **Documentation** : `docs/reference/organisation.md`, `processus/readme.md` (synthèse : 472 ✅, aucune
-  🔜), `frontend.md`, `administration.md`, `base-de-donnees.md`, `securite.md`, `regles-metier.md`
-  (SOC-22), `docs/plan-action.md`, note `changelog.d/org-01-07.md`
+- **Documentation** : `docs/reference/organisation.md`, `practices/readme.md` (synthèse : 472 ✅, aucune
+  🔜), `frontend.md`, `administration.md`, `database.md`, `security.md`, `business-rules.md`
+  (SOC-22), `docs/action-plan.md`, note `changelog.d/org-01-07.md`
 - **Suite** : une capture d'Administration › Organisation (à la demande du mainteneur), une issue dans
   S-Aloha Mobile pour lire le nom et le logo ; l'identité réglementaire (étape 2) avec un besoin réel.
 - **Commit** : identité de l'organisation (ORG-01 à ORG-07), PR #525

@@ -1,8 +1,8 @@
 # 🖥️ Frontend
 
-> React 19 + Vite 8 + react-router 7, servi par nginx. Aucune bibliothèque de composants : CSS natif à jetons ([ADR-0004](../decisions/adr-0004-conserver-le-stack-dotnet-react.md), [ADR-0005](../decisions/adr-0005-langage-visuel-a-jetons-en-css-natif.md)).
+> React 19 + Vite 8 + react-router 7, servi par nginx. Aucune bibliothèque de composants : CSS natif à jetons ([ADR-0004](../decisions/adr-0004-keep-the-dotnet-react-stack.md), [ADR-0005](../decisions/adr-0005-token-based-visual-language-in-native-css.md)).
 
-<sub>[← Documentation](../readme.md) · [Produit](produit.md) · [Règles métier](regles-metier.md) · [Architecture](architecture.md) · [Base de données](base-de-donnees.md) · [Frontend](frontend.md) · [Exploitation](exploitation.md) · [Sécurité](securite.md) · [Glossaire](glossaire.md)</sub>
+<sub>[← Documentation](../readme.md) · [Produit](product.md) · [Règles métier](business-rules.md) · [Architecture](architecture.md) · [Base de données](database.md) · [Frontend](frontend.md) · [Exploitation](operations.md) · [Sécurité](security.md) · [Glossaire](glossary.md)</sub>
 
 ## Structure
 
@@ -225,7 +225,7 @@ l'adresse, si bien qu'il ne revient ni au rechargement ni au retour d'une fiche.
 ## Registre des modules
 
 `frontend/src/modules/registry.js` est la **source unique de la navigation**
-([ADR-0027](../decisions/adr-0027-navigation-en-espaces.md)). Il exporte :
+([ADR-0027](../decisions/adr-0027-navigation-in-workspaces.md)). Il exporte :
 
 - `SPACES` — les espaces du rail, dans l'ordre : **Pilotage**, **Pratiques**, **Projets**
   (`tone: 'projects'`), **Conformité** (`tone: 'compliance'`), **Assistance**
@@ -296,16 +296,16 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 3. Dans `registry.js`, passer le module à `status: 'active'` et renseigner `href`, `routes`,
    `pages`. Rien d'autre à toucher dans la navigation.
 4. Côté backend : [`architecture.md`](architecture.md#3-organisation-du-code--socle-et-modules).
-5. Mettre à jour [`produit.md`](produit.md#cartographie-des-processus-itil-et-état).
+5. Mettre à jour [`product.md`](product.md#cartographie-des-processus-itil-et-état).
 
 ## Navigation cible
 
 > Consigne pour la conception de l'interface (agent Design compris) : la navigation
-> **dérive du [référentiel fonctionnel](processus/readme.md)**. Chaque entrée ci-dessous
+> **dérive du [référentiel fonctionnel](practices/readme.md)**. Chaque entrée ci-dessous
 > renvoie à la règle qui la justifie ; une entrée 🔜 apparaît dans le menu **quand sa
 > règle est implémentée**, jamais avant (pas de page vide). Le registre
 > `frontend/src/modules/registry.js` reste la source unique du menu
-> ([ADR-0027](../decisions/adr-0027-navigation-en-espaces.md)).
+> ([ADR-0027](../decisions/adr-0027-navigation-in-workspaces.md)).
 
 ### Principes
 
@@ -319,7 +319,7 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 - Chaque pratique ouvre sur son **registre** ; les sous-entrées sont les autres **objets**
   de la pratique (§ 3 de son document) et ses **vues** (calendrier, impact). Dans le panneau,
   elles sont **toujours visibles**, en pastilles sous leur module.
-- **Projets** = la conduite des projets de la DSI ([gestion de projet](processus/gestion-de-projet.md)) :
+- **Projets** = la conduite des projets de la DSI ([gestion de projet](practices/project-management.md)) :
   une démarche bornée dans le temps, pas une pratique de service.
 - **Conformité** = les **obligations réglementaires** qui ne relèvent pas d'une pratique ITIL
   (évaluations NIS 2, déclarations réglementaires, demain les référentiels importés). Un
@@ -330,10 +330,10 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
   Admin seul). « Faire » et « régler » ne se côtoient plus.
 - **Assistance** réunit les raccourcis des trois fonctionnalités assistées (tri assisté,
   CMDB assistée, serveur MCP) vers des pages qui existent ailleurs : c'est leur vitrine dans
-  la navigation, jamais une page vide. La [rédaction assistée](redaction-assistee.md) (🔜, F17)
+  la navigation, jamais une page vide. La [rédaction assistée](assisted-drafting.md) (🔜, F17)
   y aura sa section ; ses gestes vivent sur les fiches : encadré « Connaissance » d'un incident
   résolu, « Préparer la revue de l'incident majeur » sur le problème, relecture côte à côte
-  pour le seul demandeur ([§ 4](redaction-assistee.md#4-interface)).
+  pour le seul demandeur ([§ 4](assisted-drafting.md#4-interface)).
 - Une **file de travail** (brouillons à publier, CI à vérifier, sas de staging) n'est pas du
   paramétrage : elle reste une sous-entrée de sa pratique, éventuellement réservée par `roles`,
   et porte un **compteur**.
@@ -360,40 +360,40 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 
 | Entrée | Visible par | Règle | Statut |
 |---|---|---|---|
-| Ma console (filtre « Périmètre » dès que l'on en a plusieurs, PER-09) | Tous | [socle § 2](regles-metier.md#2-consoles-par-rôle) | ✅ |
-| Reporting : tableau de bord à onglets (synthèse, incidents, demandes, problèmes, changements et projets, conformité, configuration et inventaire ; fonctionnalités assistées pour les gestionnaires, une fonctionnalité activée), période, service, export CSV et PDF | Tous | [REP-01 à REP-70](reporting.md), [SOC-18, SOC-19](regles-metier.md#7-reporting) | ✅ |
+| Ma console (filtre « Périmètre » dès que l'on en a plusieurs, PER-09) | Tous | [socle § 2](business-rules.md#2-consoles-par-rôle) | ✅ |
+| Reporting : tableau de bord à onglets (synthèse, incidents, demandes, problèmes, changements et projets, conformité, configuration et inventaire ; fonctionnalités assistées pour les gestionnaires, une fonctionnalité activée), période, service, export CSV et PDF | Tous | [REP-01 à REP-70](reporting.md), [SOC-18, SOC-19](business-rules.md#7-reporting) | ✅ |
 | Épinglés et récents | Tous | NAV-06 | ✅ |
-| Notifications : **cloche** au pied du rail (barre supérieure en mobile) avec compteur, pas une entrée de menu ; `core/components/NotificationBell.jsx` | Tous | [SOC-21](regles-metier.md#8-notifications) | ✅ |
+| Notifications : **cloche** au pied du rail (barre supérieure en mobile) avec compteur, pas une entrée de menu ; `core/components/NotificationBell.jsx` | Tous | [SOC-21](business-rules.md#8-notifications) | ✅ |
 
 ### Pratiques
 
 | Pratique | Sous-entrée | Visible par | Règle | Statut |
 |---|---|---|---|---|
-| [Incidents](processus/gestion-des-incidents.md) | Registre des incidents | Tous | INC-01 | ✅ |
+| [Incidents](practices/incident-management.md) | Registre des incidents | Tous | INC-01 | ✅ |
 | | Vues prédéfinies du registre, dans le panneau : mes incidents, non pris en charge, SLA en risque, majeurs | Tous | INC-06, INC-24, INC-12 | ✅ |
-| [Demandes](processus/gestion-des-demandes.md) | Registre des demandes | Tous | REQ-01 | ✅ |
+| [Demandes](practices/service-request-management.md) | Registre des demandes | Tous | REQ-01 | ✅ |
 | | Nouvelle demande **depuis le catalogue** (choix d'un modèle) | Tous | REQ-20 | ✅ |
 | | Catalogue de demandes : cartes des modèles proposés avec leurs conditions et « Demander » (la demande s'ouvre, le modèle choisi : un champ de la fiche dans l'adresse préremplit le formulaire), recherche ; « Gérer le catalogue » (gestionnaires) : tableau et formulaire des modèles | Tous ; écriture Manager | REQ-20 | ✅ |
-| [Problèmes](processus/gestion-des-problemes.md) | Registre des problèmes : le registre commun (filtres et page dans l'adresse, lignes en liens, « Dont je suis gestionnaire ») ; colonnes priorité, catégorie, gestionnaire, actions avec « dont N en retard » | Tous | PRB-01 | ✅ |
+| [Problèmes](practices/problem-management.md) | Registre des problèmes : le registre commun (filtres et page dans l'adresse, lignes en liens, « Dont je suis gestionnaire ») ; colonnes priorité, catégorie, gestionnaire, actions avec « dont N en retard » | Tous | PRB-01 | ✅ |
 | | Actions correctives (suivi transverse) : chaque action mène à la fiche du problème, onglet des actions, ancrée sur elle (`#action-12`) ; retard écrit « en retard » ; filtre de statut libellé | Tous | PRB-15 | ✅ |
 | | Erreurs connues : sous-entrée `/problems?status=Erreur+connue` | Tous | PRB-11 | ✅ |
-| [Changements](processus/habilitation-des-changements.md) | Registre des changements | Tous | CHG-01 | ✅ |
+| [Changements](practices/change-enablement.md) | Registre des changements | Tous | CHG-01 | ✅ |
 | | Calendrier des changements : cinq semaines navigables (`?du=`), conflits et **périodes de gel** posées sur les semaines qu'elles couvrent, changement non urgent dans un gel signalé ; gestion des gels repliée (gestionnaires) | Tous | CHG-08, CHG-09, CHG-25 | ✅ |
 | | Modèles de changement standard : « Créer un changement » par modèle proposé (déclaration ouverte en Standard, le modèle choisi : `/changes?nouveau=1&changeType=Standard&standardModelId=…`) ; un modèle suspendu signalé en tête de page, avec « Revoir » pour les gestionnaires | Tous ; écriture Manager | CHG-26, CHG-27 | ✅ |
-| [Configuration](processus/gestion-de-la-configuration.md) | Registre des CI (filtre par type) | Tous | CFG-01, CFG-07 | ✅ |
+| [Configuration](practices/service-configuration-management.md) | Registre des CI (filtre par type) | Tous | CFG-01, CFG-07 | ✅ |
 | | Inventaire : portefeuille applicatif et actifs matériels, export CSV, impression ; tuiles de synthèse en boutons à bascule qui ouvrent la liste filtrée (applications à compléter, actifs, fin de support dépassée, garantie expirée) ; « Gouvernance incomplète » écrit dans la ligne, pas seulement sa couleur | Tous | CFG-39 | ✅ |
 | | Sas de staging : tuiles-filtres (à traiter, en conflit, inconnus, rapprochés, ignorés, relations proposées), vue filtrée et paginée par l'API (25 lignes, adresse `?view=&page=`), lignes en liens, proposition de la CMDB assistée dans la ligne, décisions par lot (« Rapprocher les correspondances sûres » : rapprochements à 100 % ; « Ignorer la sélection », confirmé) avec progression ; fiche d'un actif avec « Actif suivant → » et la décision à côté de ses preuves (rapprocher du CI proposé, créer le CI pré-rempli, rapprocher d'un autre CI, ignorer, rétablir), la comparaison découvert / CMDB, et ce que la découverte a vu (bannières, interfaces, services, ports en écoute, logiciels filtrables) ; vue Relations proposées (« Héberge », « Se connecte à » : accepter une fois les deux actifs rapprochés, ou écarter) | Manager, Admin | CFG-40 à CFG-42, CFG-49 à CFG-56 | ✅ |
 | | CI à vérifier : listes de la console (Mon travail pour le propriétaire, Relances pour le gestionnaire) | Tous (propriétaires), Manager | CFG-15 | ✅ |
 | | Agents d'inventaire à suivre : liste de la console (Relances : silencieux depuis plus de 30 jours, ou d'une version antérieure à l'API), vers l'onglet « Agents d'inventaire » | Manager | CFG-62 | ✅ |
-| | Cartographie (`/configuration/map`) : carte de la CMDB en trois tiers, filtres, recherche d'un élément, vue en tableau et export CSV ; la carte s'ouvre à une échelle lisible (plancher 0,6 : `OPENING` de `map/CmdbFlow.jsx`), quitte à être partielle, avec « Tout voir » et « Vue lisible » dans son coin ; sur téléphone (640 px et moins), les filtres se replient sous un bouton « Filtres (n) », n le nombre de filtres réglés (`.map-filters`, `.map-filters-toggle`) ; chaque brique porte l'icône de son type (`ciIconFor` de `core/components/icons.jsx` : service, application, serveur, base de données, données, réseau, stockage, poste de travail, logiciel, « Autre » à défaut), le type restant écrit ; à 640 px et moins, la vue en tableau s'ouvre d'abord ; carte d'un CI (« Voir sur la carte », onglet « Relations et impact ») ; onglet « Cartographie » de la fiche d'un service ; onglet « Reconstruction » de la fiche d'un CI (fiche, tests de restauration). React Flow, dans un morceau chargé au premier affichage d'une carte ([ADR-0031](../decisions/adr-0031-cartographie-et-resilience.md)) | Tous | [CAR-05 à CAR-11, CAR-15, CAR-17](cartographie-et-resilience.md) | ✅ (2026-12-09 ; simulation d'une panne, CAR-12, écarts de continuité sur la carte d'un service, CAR-13, et onglet « Reconstruction » d'un service, CAR-16 et CAR-18, le même jour) |
-| | Résilience (`/configuration/resilience`, onglets `?tab=` : composants critiques, `tests`, `services`) : composants critiques, tests de restauration à refaire, continuité des services ; tests à refaire aussi dans la console (Mon travail pour le propriétaire, Relances pour le gestionnaire) | Tous | [CAR-13, CAR-14, CAR-17, CAR-18](cartographie-et-resilience.md) | ✅ (2026-12-09) |
-| [Niveaux de service](processus/gestion-des-niveaux-de-service.md) | Catalogue des services | Tous | SLM-01 | ✅ |
+| | Cartographie (`/configuration/map`) : carte de la CMDB en trois tiers, filtres, recherche d'un élément, vue en tableau et export CSV ; la carte s'ouvre à une échelle lisible (plancher 0,6 : `OPENING` de `map/CmdbFlow.jsx`), quitte à être partielle, avec « Tout voir » et « Vue lisible » dans son coin ; sur téléphone (640 px et moins), les filtres se replient sous un bouton « Filtres (n) », n le nombre de filtres réglés (`.map-filters`, `.map-filters-toggle`) ; chaque brique porte l'icône de son type (`ciIconFor` de `core/components/icons.jsx` : service, application, serveur, base de données, données, réseau, stockage, poste de travail, logiciel, « Autre » à défaut), le type restant écrit ; à 640 px et moins, la vue en tableau s'ouvre d'abord ; carte d'un CI (« Voir sur la carte », onglet « Relations et impact ») ; onglet « Cartographie » de la fiche d'un service ; onglet « Reconstruction » de la fiche d'un CI (fiche, tests de restauration). React Flow, dans un morceau chargé au premier affichage d'une carte ([ADR-0031](../decisions/adr-0031-mapping-and-resilience.md)) | Tous | [CAR-05 à CAR-11, CAR-15, CAR-17](mapping-and-resilience.md) | ✅ (2026-12-09 ; simulation d'une panne, CAR-12, écarts de continuité sur la carte d'un service, CAR-13, et onglet « Reconstruction » d'un service, CAR-16 et CAR-18, le même jour) |
+| | Résilience (`/configuration/resilience`, onglets `?tab=` : composants critiques, `tests`, `services`) : composants critiques, tests de restauration à refaire, continuité des services ; tests à refaire aussi dans la console (Mon travail pour le propriétaire, Relances pour le gestionnaire) | Tous | [CAR-13, CAR-14, CAR-17, CAR-18](mapping-and-resilience.md) | ✅ (2026-12-09) |
+| [Niveaux de service](practices/service-level-management.md) | Catalogue des services | Tous | SLM-01 | ✅ |
 | | Accords (SLA) | Tous | SLM-02 | ✅ |
 | | Respect des SLA (tableau mensuel) : tableau de bord, onglet Conformité, « Respect des SLA, par service » ; disponibilité sur la fiche du SLA | Tous | SLM-20, SLM-21 | ✅ |
 | | SLA expirant : liste de la console (Relances, SLA en vigueur dont la fin de validité tombe dans les 30 jours) | Manager | SLM-24 | ✅ |
-| [Connaissances](processus/gestion-des-connaissances.md) | Base de connaissances, avec le bloc « Chercher d'abord » (recherche hybride) en tête du registre | Tous | KB-04, RAG-05 | ✅ |
+| [Connaissances](practices/knowledge-management.md) | Base de connaissances, avec le bloc « Chercher d'abord » (recherche hybride) en tête du registre | Tous | KB-04, RAG-05 | ✅ |
 | | Brouillons à publier : bloc « Décisions » de la console (KB-21) ; fiche : onglet **Lecture** (Markdown, KB-10) ; « Cycle de l'article » (soumission, revue, archivage demandé, utilisation) et versions publiées dans la colonne de contexte | Manager, Admin (soumission : tous) | KB-21, KB-10, KB-17 | ✅ (console, fiche) / 🔜 (sous-entrée de menu) |
-| [Amélioration continue](processus/amelioration-continue.md) | Registre d'amélioration | Tous | CSI-01 | ✅ |
+| [Amélioration continue](practices/continual-improvement.md) | Registre d'amélioration | Tous | CSI-01 | ✅ |
 
 ### Projets
 
@@ -401,7 +401,7 @@ Espace ouvert à **tous les rôles**, repère **turquoise** ; modules déclarés
 
 | Module | Sous-entrée | Visible par | Règle | Statut |
 |---|---|---|---|---|
-| [Projets](processus/gestion-de-projet.md) (« Agile, cycle en V, PRINCE2 ») | Registre des projets | Tous | PRJ-01 | ✅ |
+| [Projets](practices/project-management.md) (« Agile, cycle en V, PRINCE2 ») | Registre des projets | Tous | PRJ-01 | ✅ |
 | | Vues prédéfinies du registre, dans le panneau : mes projets (`?mine=1`, ceux que je pilote), en cadrage, en cours (`?status=`) | Tous | PRJ-01 | ✅ (2026-12-12) |
 | | Portefeuille (`/projects/portfolio`) : projets en cours ou suspendus, avancement moyen, hors tolérance, risques ouverts et critiques ; tableau d'avancement (hors tolérance d'abord), projets par méthode, matrice des risques ; les composants sont ceux de l'onglet « Changements & projets » du reporting | Tous | PRJ-35 | ✅ (2026-12-11) |
 
@@ -419,8 +419,8 @@ déclarés `group: 'compliance'` dans le registre.
 
 | Module | Sous-entrée | Visible par | Règle | Statut |
 |---|---|---|---|---|
-| [Évaluations](processus/conformite-nis2.md) (registre commun des évaluations) | Registre des évaluations (« Évaluations ReCyF (ANSSI) ») ; fiche : Informations · Questionnaire · Synthèse · Liens | Tous | NIS-02, NIS-04, NIS-10 | ✅ |
-| [Déclarations réglementaires](processus/declarations-reglementaires.md) (page « Déclarations réglementaires », `/regulatory-notifications`) | Registre (régime, incident, autorité, prochaine échéance en rouge si dépassée) ; fiche : contenu, envois, échéances et contenu envoyé · Liens · Commentaires · Historique | Tous (décisions : Manager) | DRG-01 à DRG-13 | ✅ |
+| [Évaluations](practices/nis2-compliance.md) (registre commun des évaluations) | Registre des évaluations (« Évaluations ReCyF (ANSSI) ») ; fiche : Informations · Questionnaire · Synthèse · Liens | Tous | NIS-02, NIS-04, NIS-10 | ✅ |
+| [Déclarations réglementaires](practices/regulatory-notifications.md) (page « Déclarations réglementaires », `/regulatory-notifications`) | Registre (régime, incident, autorité, prochaine échéance en rouge si dépassée) ; fiche : contenu, envois, échéances et contenu envoyé · Liens · Commentaires · Historique | Tous (décisions : Manager) | DRG-01 à DRG-13 | ✅ |
 
 L'encadré « Déclarations réglementaires » et la qualification restent sur la **fiche d'un
 incident cyber** (INC-41) : ce sont des éléments de l'incident, pas des entrées de menu. ✅
@@ -434,10 +434,10 @@ Espace visible dès qu'une fonctionnalité assistée est activée (OPT-04), rep�
 
 | Section | Entrées | Visible par | Règle | Statut |
 |---|---|---|---|---|
-| Tri assisté des tickets | Déclarer un incident (`/incidents?nouveau=1`, suggestions à la saisie) ; Réglages et mesure (`/admin/features#assisted-ticket-triage`, Admin) | Tous ; Admin | [TRI-01 à TRI-14](tri-assiste-des-tickets.md) | ✅ |
-| CMDB assistée | Propositions à décider (`/configuration/assisted`, avec compteur) ; Convention de nommage ; Réglages et mesure (Admin) | Gestionnaires ; Admin | [CMA-01 à CMA-12](cmdb-assistee.md#3-règles) | ✅ |
-| Rédaction assistée | Réglages (`/admin/features#assisted-drafting`, Admin) ; les brouillons se demandent depuis les fiches (incident résolu : encadré « Connaissance » ; problème relié à un incident majeur : revue), `core/components/AssistedDraft.jsx` | Admin ; demandeur | [RED-02, RED-09, RED-13](redaction-assistee.md#3-règles) | ✅ |
-| Serveur MCP | Mes jetons d'accès (`/preferences/tokens`) ; Jetons de tous les comptes (`/admin/features#mcp-server`, Admin) | Tous ; Admin | [MCP-03, MCP-09](serveur-mcp.md) | ✅ |
+| Tri assisté des tickets | Déclarer un incident (`/incidents?nouveau=1`, suggestions à la saisie) ; Réglages et mesure (`/admin/features#assisted-ticket-triage`, Admin) | Tous ; Admin | [TRI-01 à TRI-14](assisted-ticket-triage.md) | ✅ |
+| CMDB assistée | Propositions à décider (`/configuration/assisted`, avec compteur) ; Convention de nommage ; Réglages et mesure (Admin) | Gestionnaires ; Admin | [CMA-01 à CMA-12](assisted-cmdb.md#3-règles) | ✅ |
+| Rédaction assistée | Réglages (`/admin/features#assisted-drafting`, Admin) ; les brouillons se demandent depuis les fiches (incident résolu : encadré « Connaissance » ; problème relié à un incident majeur : revue), `core/components/AssistedDraft.jsx` | Admin ; demandeur | [RED-02, RED-09, RED-13](assisted-drafting.md#3-règles) | ✅ |
+| Serveur MCP | Mes jetons d'accès (`/preferences/tokens`) ; Jetons de tous les comptes (`/admin/features#mcp-server`, Admin) | Tous ; Admin | [MCP-03, MCP-09](mcp-server.md) | ✅ |
 
 ### Mon compte
 
@@ -445,8 +445,8 @@ Section de l'espace Réglages, ouverte à **tous**.
 
 | Entrée | Contenu | Règle | Statut |
 |---|---|---|---|
-| Préférences (`/preferences`) | Notifications par courriel : aucun, immédiat, résumé quotidien | [SOC-22](regles-metier.md#8-notifications) | ✅ |
-| Jetons d'accès (`/preferences/tokens`), le serveur MCP activé ; pastille « Assisté » | Mise en route en trois étapes (créer, configurer avec un exemple prérempli, vérifier par la dernière utilisation), lister, révoquer ; « Copier » qui confirme. « Mes préférences » présente l'accès de l'assistant dans une carte | [MCP-03](serveur-mcp.md) | ✅ |
+| Préférences (`/preferences`) | Notifications par courriel : aucun, immédiat, résumé quotidien | [SOC-22](business-rules.md#8-notifications) | ✅ |
+| Jetons d'accès (`/preferences/tokens`), le serveur MCP activé ; pastille « Assisté » | Mise en route en trois étapes (créer, configurer avec un exemple prérempli, vérifier par la dernière utilisation), lister, révoquer ; « Copier » qui confirme. « Mes préférences » présente l'accès de l'assistant dans une carte | [MCP-03](mcp-server.md) | ✅ |
 
 ### Paramétrage
 
@@ -458,20 +458,20 @@ tableau).
 | Entrée | Visible par | Règle | Statut |
 |---|---|---|---|
 | Catégories (incidents, problèmes) | Manager, Admin | [ADM-50 à ADM-53](administration.md) | ✅ |
-| Catalogue de demandes (modèles) : menu Demandes, `/requests/catalog` | Manager, Admin | [REQ-20](processus/gestion-des-demandes.md) | ✅ |
-| Modèles de changement standard : menu Changements, `/changes/models` | Manager, Admin | [CHG-26](processus/habilitation-des-changements.md) | ✅ |
-| Périodes de gel : bloc du calendrier des changements, `/changes/schedule` | Manager, Admin | [CHG-25](processus/habilitation-des-changements.md) | ✅ |
-| Import des CI (CSV) : carte « Importer des CI (CSV) » du registre des CI | Admin | [CFG-30](processus/gestion-de-la-configuration.md) | ✅ |
-| Découverte du réseau (`/settings/discovery`) : tâches de scan (balayage IP, SNMP, Active Directory, SSH, Proxmox VE, vCenter, WinRM ; cible, port, identifiant, fréquence, fenêtre, lancement, dernier passage ; le gestionnaire ne crée que le balayage IP et l'annuaire sans identifiant, et voit grisés le type, la cible, le port et l'identifiant d'une tâche qui en utilise un, CFG-46), identifiants du coffre (Admin : communautés SNMP v2c, utilisateurs SNMP v3, comptes SSH par mot de passe ou clé, jetons Proxmox, comptes vCenter et Windows ; secret jamais réaffiché), fins de support, clés d'hôte et certificats retenus (acceptation : Admin), constructeurs par préfixe MAC (import OUI : Admin) | Manager, Admin | [CFG-45 à CFG-57](processus/gestion-de-la-configuration.md) | ✅ |
-| Heures de service (calendriers) : champs d'ouverture et de fermeture de la fiche du service | Manager, Admin | [SLM-14](processus/gestion-des-niveaux-de-service.md) | ✅ |
-| Convention de nommage (`/settings/naming`), la CMDB assistée activée ; pastille « Assisté » | Manager, Admin | [CMA-04](cmdb-assistee.md#3-règles) | ✅ |
-| Référentiel NIS 2 (`/settings/nis2`) : version en vigueur (embarquée ou importée), import du texte des exigences, import de la structure en CSV ou XLSX (vérifier, puis enregistrer ; lignes refusées listées), export, retour à la structure embarquée, niveau de chaque exigence | Admin | [NIS-20, NIS-21, NIS-26, NIS-27](processus/conformite-nis2.md#5-règles-de-gestion) | ✅ |
+| Catalogue de demandes (modèles) : menu Demandes, `/requests/catalog` | Manager, Admin | [REQ-20](practices/service-request-management.md) | ✅ |
+| Modèles de changement standard : menu Changements, `/changes/models` | Manager, Admin | [CHG-26](practices/change-enablement.md) | ✅ |
+| Périodes de gel : bloc du calendrier des changements, `/changes/schedule` | Manager, Admin | [CHG-25](practices/change-enablement.md) | ✅ |
+| Import des CI (CSV) : carte « Importer des CI (CSV) » du registre des CI | Admin | [CFG-30](practices/service-configuration-management.md) | ✅ |
+| Découverte du réseau (`/settings/discovery`) : tâches de scan (balayage IP, SNMP, Active Directory, SSH, Proxmox VE, vCenter, WinRM ; cible, port, identifiant, fréquence, fenêtre, lancement, dernier passage ; le gestionnaire ne crée que le balayage IP et l'annuaire sans identifiant, et voit grisés le type, la cible, le port et l'identifiant d'une tâche qui en utilise un, CFG-46), identifiants du coffre (Admin : communautés SNMP v2c, utilisateurs SNMP v3, comptes SSH par mot de passe ou clé, jetons Proxmox, comptes vCenter et Windows ; secret jamais réaffiché), fins de support, clés d'hôte et certificats retenus (acceptation : Admin), constructeurs par préfixe MAC (import OUI : Admin) | Manager, Admin | [CFG-45 à CFG-57](practices/service-configuration-management.md) | ✅ |
+| Heures de service (calendriers) : champs d'ouverture et de fermeture de la fiche du service | Manager, Admin | [SLM-14](practices/service-level-management.md) | ✅ |
+| Convention de nommage (`/settings/naming`), la CMDB assistée activée ; pastille « Assisté » | Manager, Admin | [CMA-04](assisted-cmdb.md#3-règles) | ✅ |
+| Référentiel NIS 2 (`/settings/nis2`) : version en vigueur (embarquée ou importée), import du texte des exigences, import de la structure en CSV ou XLSX (vérifier, puis enregistrer ; lignes refusées listées), export, retour à la structure embarquée, niveau de chaque exigence | Admin | [NIS-20, NIS-21, NIS-26, NIS-27](practices/nis2-compliance.md#5-règles-de-gestion) | ✅ |
 
 Le **catalogue des services** reste dans la pratique Niveaux de service : c'est un objet de
 la pratique, consulté par tous, pas un réglage.
 
 L'onglet du coffre de « Découverte du réseau » reste réservé à l'Admin, comme « Référentiel
-NIS 2 ». L'onglet « Agents d'inventaire » (gestionnaires et Admin, CFG-58 à CFG-62 ; l'agent lui-même : [agent d'inventaire](agent-d-inventaire.md)) y crée les jetons
+NIS 2 ». L'onglet « Agents d'inventaire » (gestionnaires et Admin, CFG-58 à CFG-62 ; l'agent lui-même : [agent d'inventaire](inventory-agent.md)) y crée les jetons
 d'enrôlement (affichés une seule fois), suit et révoque les agents, règle la fréquence d'envoi
 de chaque périmètre, sans entrée nouvelle.
 ### Administration
@@ -485,13 +485,13 @@ Santé), **Traçabilité et données** (Journal d'audit, Nettoyage des doublons)
 |---|---|---|---|
 | Utilisateurs et rôles (`/admin/users`) | Membres des groupes AD de rôle (annuaire), rôle effectif par périmètre et sa source, dernière connexion ; mapping groupes AD → rôles (lecture) ; affectations « sans accès » | [ADM-10 à ADM-13](administration.md) | ✅ |
 | Organisation (`/admin/organisation`) | Carte Identité : nom, nom court, message de la page de connexion, contact du support (courriel, téléphone, lien), logos pour fond clair et pour fond sombre déposés et retirés aussitôt, aperçu de l'en-tête du panneau et de la carte de connexion en clair et en sombre (fonds fixes, quel que soit le thème de la page) ; chaque carte n'envoie que ses champs. Carte Heure : fuseau de l'organisation (nom IANA, liste avec recherche ; motif affiché s'il est introuvable), heure de l'organisation à l'ouverture, calendrier ouvré proposé aux nouveaux services (jours, plage, jours fériés), heure du résumé quotidien ; le fuseau enregistré s'applique aussitôt à l'affichage. appliqués aussitôt à l'affichage (fuseau, en-tête, onglet) | [ORG-01 à ORG-18](organisation.md) | ✅ |
-| Fonctionnalités optionnelles (`/admin/features`) | Tri assisté des tickets, CMDB assistée, rédaction assistée, serveur MCP : état (indisponible, désactivée, activée — l'API dit « Coupée », l'écran « Désactivée », le mot des autres réglages), dépendances, activer ou désactiver avec confirmation ; le conteneur contrôlé (message, version, index du tri) replié sous « Détail technique », ouvert quand la fonctionnalité est indisponible ; en tête, le tableau des états, qui porte son cadre (pas de carte autour) ; une carte par fonctionnalité, d'ancre `#<clé>` (cible des « Réglages et mesure » de l'Assistance), ses cases de réglage sur une ligne (`fieldset.field` sans cadre, libellés `.check`) ; une entrée de navigation qui porte `feature` n'apparaît qu'activée (`core/features.js`, lu à la connexion et à l'ouverture de la console) | [OPT-01 à OPT-04](fonctionnalites-optionnelles.md) | ✅ |
+| Fonctionnalités optionnelles (`/admin/features`) | Tri assisté des tickets, CMDB assistée, rédaction assistée, serveur MCP : état (indisponible, désactivée, activée — l'API dit « Coupée », l'écran « Désactivée », le mot des autres réglages), dépendances, activer ou désactiver avec confirmation ; le conteneur contrôlé (message, version, index du tri) replié sous « Détail technique », ouvert quand la fonctionnalité est indisponible ; en tête, le tableau des états, qui porte son cadre (pas de carte autour) ; une carte par fonctionnalité, d'ancre `#<clé>` (cible des « Réglages et mesure » de l'Assistance), ses cases de réglage sur une ligne (`fieldset.field` sans cadre, libellés `.check`) ; une entrée de navigation qui porte `feature` n'apparaît qu'activée (`core/features.js`, lu à la connexion et à l'ouverture de la console) | [OPT-01 à OPT-04](optional-features.md) | ✅ |
 | Messagerie et stockage (`/admin/platform`) | SMTP (serveur, chiffrement, compte, expéditeur, adresse de l'interface, courriel d'essai) ; stockage S3 (adresse, bucket, clés, taille maximale, essai de dépôt) ; secrets jamais réaffichés | [ADM-60 à ADM-63](administration.md) | ✅ |
 | Santé (`/admin/health`) | Base, annuaire, embeddings, coffre, messagerie, stockage, tâches de fond, version déployée ; un conteneur ou une fonctionnalité optionnelle renvoie à Fonctionnalités optionnelles, dont chaque carte renvoie à la Santé | [ADM-20, ADM-21](administration.md) | ✅ |
 | Journal d'audit (`/admin/audit`) | Journal global, filtrable par auteur, pratique, action, référence, période ; pages de 100 ; export CSV | [ADM-30, ADM-31](administration.md) | ✅ |
 | Nettoyage des doublons (`/admin/duplicates`) | Paires probables côte à côte ; « Conserver … » (fusion confirmée, `DeleteDialog`), « Pas un doublon » | [ADM-40 à ADM-43](administration.md) | ✅ |
-| Périmètres | Périmètres (création, renommage, suppression douce, restauration, suppression définitive si rien n'y est rattaché), fiche avec compteurs par pratique et affectations d'utilisateurs ou de groupes AD (Manager, User) | [PER-01 à PER-12](perimetres.md) | ✅ |
-| Index de recherche | État du service d'embeddings et de l'index par source, reconstruction ; avis ambre si le service est injoignable | [RAG-08](recherche.md) | ✅ |
+| Périmètres | Périmètres (création, renommage, suppression douce, restauration, suppression définitive si rien n'y est rattaché), fiche avec compteurs par pratique et affectations d'utilisateurs ou de groupes AD (Manager, User) | [PER-01 à PER-12](perimeters.md) | ✅ |
+| Index de recherche | État du service d'embeddings et de l'index par source, reconstruction ; avis ambre si le service est injoignable | [RAG-08](search.md) | ✅ |
 
 Dans l'espace Réglages, un Admin voit Mon compte, Paramétrage et Administration ; un
 gestionnaire, Mon compte et Paramétrage ; un User, Mon compte.
@@ -562,15 +562,15 @@ obligatoire) s'affichent dans une boîte de dialogue avant l'envoi.
 
 Les blocs à venir de chaque pratique sont listés au § 8 de son document, avec leur groupe
 (Urgent, Décisions, Relances, Mon travail). La console garde ses groupes et son ordre
-([socle § 2](regles-metier.md#2-consoles-par-rôle)) ; un nouveau bloc rejoint son groupe
+([socle § 2](business-rules.md#2-consoles-par-rôle)) ; un nouveau bloc rejoint son groupe
 sans en créer de nouveau.
 
 ## Design
 
 Langage visuel à jetons, en CSS natif sans Tailwind
-([ADR-0005](../decisions/adr-0005-langage-visuel-a-jetons-en-css-natif.md)), dans sa
+([ADR-0005](../decisions/adr-0005-token-based-visual-language-in-native-css.md)), dans sa
 **version 2** : sombre par défaut, surfaces en couches, nouvel emblème
-([ADR-0021](../decisions/adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md)). Tout est
+([ADR-0021](../decisions/adr-0021-visual-language-v2-dark-and-new-emblem.md)). Tout est
 dans `frontend/src/styles.css`.
 
 **Accessibilité de la coque** (audit de design du 2026-12-11) : toute boîte modale — confirmation,
@@ -720,7 +720,7 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
   `aria-busy` et « Chargement… » pour les seuls lecteurs d'écran ; jamais « Chargement… » en
   texte brut. Le registre commun et le sas de staging gardent leurs lignes de tableau en
   squelette.
-- **Barre latérale** ([ADR-0027](../decisions/adr-0027-navigation-en-espaces.md)) sur
+- **Barre latérale** ([ADR-0027](../decisions/adr-0027-navigation-in-workspaces.md)) sur
   `--bg-nav`, toujours sombre : un **rail** de 64 px et un **panneau** de 216 px (280 px en
   tout). Le rail porte la marque, la loupe de la palette, « + », les espaces (icônes de
   20 px dans des boutons de 44 × 40 px), puis au pied Réglages, la cloche et l'avatar du
@@ -781,7 +781,7 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
 ### Console
 
 `core/pages/Console.jsx`, alimentée par `GET /api/console` (contenu par rôle :
-[règles métier § 2](regles-metier.md#2-consoles-par-rôle)).
+[règles métier § 2](business-rules.md#2-consoles-par-rôle)).
 
 - En-tête : date du jour (calculée à l'affichage) et rôle, « Bonjour, <prénom> », phrase
   propre au rôle.
@@ -818,7 +818,7 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
   traduction, explication du nom, puis « Ce que vous y faites » : quatre blocs de
   fonctionnalités (constante `FEATURES` de `Login.jsx`) : en tête les trois fonctionnalités
   assistées, que l'Admin active (tri assisté des tickets, CMDB assistée, serveur MCP ;
-  [fonctionnalités optionnelles](fonctionnalites-optionnelles.md)), puis la console par rôle.
+  [fonctionnalités optionnelles](optional-features.md)), puis la console par rôle.
   Pas plus de quatre : au-delà, la page défile à 1024×768.
 - Message et blocs forment un seul ensemble centré verticalement : aucun défilement de
   1024×768 à 1920×1080 ; contraste ≥ 8:1 pour tous les textes du panneau.
@@ -835,7 +835,7 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
 - Le thème est une classe `dark` sur `<html>`.
 - Il est posé **avant le premier rendu** par un script en tête d'`index.html` : **sombre par
   défaut**, sauf si l'utilisateur a choisi le mode clair (`localStorage`, clé
-  `s-aloha-theme`) — [ADR-0021](../decisions/adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md).
+  `s-aloha-theme`) — [ADR-0021](../decisions/adr-0021-visual-language-v2-dark-and-new-emblem.md).
   Décidé dans React, il ferait flasher l'écran au chargement.
 - `ThemeToggle` ne fait que basculer la classe et enregistrer le choix ; si le stockage est
   indisponible (navigation privée), le thème reste en mémoire pour la session.
@@ -898,7 +898,7 @@ lignes modifiables sur place) restent écrits à la main tant qu'ils ne sont pas
 ## Session côté navigateur
 
 - Le **jeton** n'est jamais accessible au frontend : l'API le pose dans un cookie `HttpOnly`
-  (S5, [ADR-0018](../decisions/adr-0018-jeton-en-cookie-httponly-et-csp.md)). Le navigateur ne
+  (S5, [ADR-0018](../decisions/adr-0018-token-in-httponly-cookie-and-csp.md)). Le navigateur ne
   garde que le **profil affiché** (`user`, non secret) en `sessionStorage` ; un nouvel onglet
   ou un rechargement retrouve la session par `GET /api/auth/me` (`Private` dans `App.jsx`).
 - Chaque requête (`api.js`) porte l'en-tête `X-S-Aloha: 1`, exigé par l'API sur toute
@@ -917,4 +917,4 @@ lignes modifiables sur place) restent écrits à la main tant qu'ils ne sont pas
 - La CSP de `nginx.conf` autorise le script de thème en ligne d'`index.html` par son empreinte
   SHA-256 : modifier ce script impose de mettre l'empreinte à jour (`src/security/csp.test.js`
   le vérifie).
-- Implications de sécurité : [`securite.md`](securite.md).
+- Implications de sécurité : [`security.md`](security.md).

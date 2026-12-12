@@ -3,7 +3,7 @@
 <sub>[← Archives](../readme.md)</sub>
 
 - **Quoi** : nouveau chantier **F16**, décidé et spécifié le même jour.
-  [ADR-0029](../../decisions/adr-0029-identite-et-heure-de-l-organisation.md) (proposé) et
+  [ADR-0029](../../decisions/adr-0029-organisation-identity-and-time.md) (proposé) et
   [organisation](../../reference/organisation.md) : 16 règles en lot 3, ORG-01 à ORG-07
   (identité : nom, nom court, logo clair et sombre, message de connexion, contact du support,
   lecture publique) et ORG-10 à ORG-18 (heure : fuseau de l'organisation, dates du calendrier
@@ -27,7 +27,7 @@
 - **Suite** : étape 1a « Heure » (ORG-10 à ORG-18), puis 1b « Identité » (ORG-01 à ORG-07) ;
   à vérifier en 1a : tzdata dans l'image de l'API, échéances SLA stockées ou recalculées.
 - **Documentation** : `docs/decisions/` (ADR-0029, index), `docs/reference/organisation.md`,
-  `docs/reference/processus/readme.md` (synthèse : 456 ✅, 16 🔜),
-  `docs/reference/administration.md`, `docs/reference/exploitation.md`, `docs/readme.md`,
-  `docs/plan-action.md`
+  `docs/reference/practices/readme.md` (synthèse : 456 ✅, 16 🔜),
+  `docs/reference/administration.md`, `docs/reference/operations.md`, `docs/readme.md`,
+  `docs/action-plan.md`
 - **Commit** : spécification de l'organisation (F16)

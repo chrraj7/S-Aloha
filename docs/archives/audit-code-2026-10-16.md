@@ -6,7 +6,7 @@ Rapport d'audit reçu le 2026-10-16, analysé point par point contre le code de 
 (cbdde89, après le passage à .NET 10). Pour chaque thème : ce que dit l'audit, ce que montre
 le code, le verdict et la suite donnée. Verdicts : **confirmé** (le constat tient),
 **partiel** (le constat tient en partie ou est déjà en partie traité), **déjà traité**,
-**inexact**. Les suites ouvertes sont reportées au [plan d'action](../plan-action.md).
+**inexact**. Les suites ouvertes sont reportées au [plan d'action](../action-plan.md).
 
 ## Synthèse
 
@@ -29,7 +29,7 @@ le code, le verdict et la suite donnée. Verdicts : **confirmé** (le constat ti
   `appsettings.json`, `docker-compose.yml`, `docker-compose.demo.yml` ; scan de secrets en CI.
 - **Code** : les valeurs de `appsettings.json` et `docker-compose.yml` sont des **exemples à
   remplacer** (`ChangeMe_Str0ng!`, `MotDePasseServiceAccount`, `CHANGEZ-CETTE-CLE…`), pas des
-  secrets réels ; le point est déjà au plan (S1) et dans [sécurité](../reference/securite.md#points-de-durcissement-avant-production).
+  secrets réels ; le point est déjà au plan (S1) et dans [sécurité](../reference/security.md#points-de-durcissement-avant-production).
   Les mots de passe de `docker-compose.demo.yml` sont **publics par conception** (annuaire
   Samba de démonstration), et le fichier l'annonce en tête. GitHub analyse déjà les secrets du
   dépôt, avec **blocage à la poussée** (*secret scanning* et *push protection* actifs) : un
@@ -51,7 +51,7 @@ le code, le verdict et la suite donnée. Verdicts : **confirmé** (le constat ti
   signature asymétrique ou JWKS n'a d'intérêt qu'avec un fournisseur d'identité externe : hors
   périmètre actuel (authentification par l'AD).
 - **Suite** : S8 au plan — `Jwt:Audience`, émise et vérifiée. Durée courte et révocation
-  restent au tableau de durcissement de [sécurité](../reference/securite.md).
+  restent au tableau de durcissement de [sécurité](../reference/security.md).
 
 ## 3. Annuaire LDAP — partiel
 
@@ -71,7 +71,7 @@ le code, le verdict et la suite donnée. Verdicts : **confirmé** (le constat ti
 - **Code** : `Program.cs` applique les migrations, fige les évaluations validées, aligne le
   référentiel NIS 2 et rattrape les échéances SLA **avant** d'écouter, de façon synchrone
   (`BackfillAsync(...).GetAwaiter().GetResult()`). Aucun point de santé HTTP.
-- **Analyse** : choix délibéré pour une installation simple ([ADR-0008](../decisions/adr-0008-migrations-ef.md)) ;
+- **Analyse** : choix délibéré pour une installation simple ([ADR-0008](../decisions/adr-0008-ef-migrations.md)) ;
   sur une grosse base, le démarrage s'allonge sans que l'orchestrateur sache pourquoi, et un
   rattrapage qui échoue empêche l'API de démarrer.
 - **Suite** : O1 au plan — points `/health/live` et `/health/ready` (base joignable,
@@ -96,7 +96,7 @@ le code, le verdict et la suite donnée. Verdicts : **confirmé** (le constat ti
 
 - **Code** : appel au service d'embeddings borné par un délai (`CancelAfter`), repli sur la
   recherche plein texte si le service est absent, lent ou en erreur
-  ([ADR-0013](../decisions/adr-0013-recherche-hybride-service-embeddings-separe.md)) ; textes
+  ([ADR-0013](../decisions/adr-0013-hybrid-search-separate-embeddings-service.md)) ; textes
   découpés en passages de taille bornée (`Chunker`) ; état du service visible en
   Administration (RAG-08). Le service Ollama n'est publié que sur le réseau interne du compose.
 - **Suite** : métriques (latence, erreurs) avec O2 ; rien d'autre.

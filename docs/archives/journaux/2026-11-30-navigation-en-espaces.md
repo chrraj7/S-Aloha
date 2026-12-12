@@ -14,7 +14,7 @@
   (`/preferences/tokens`) ; ancre `#<clé>` sur chaque carte des fonctionnalités optionnelles.
   Deux routes : `GET /api/console/counters`, `GET /api/links/resolve`.
 - **Pourquoi** : décision du mainteneur, en séance, après un audit de la barre et trois
-  options maquettées ([ADR-0027](../../decisions/adr-0027-navigation-en-espaces.md)) : la
+  options maquettées ([ADR-0027](../../decisions/adr-0027-navigation-in-workspaces.md)) : la
   barre d'un Admin faisait environ 1 180 px pour 690 px visibles en 1440 × 900, et les trois
   fonctionnalités mises en avant étaient les moins visibles du menu.
 - **Preuve** : `NavigationTests` (API : compteurs bornés aux périmètres gérés et à la CMDB
@@ -30,6 +30,6 @@
   `frontend/src/core/components/CommandPalette.jsx`, `frontend/src/styles.css`
 - **Documentation** : `docs/reference/frontend.md` (Structure, Routes, Registre, Navigation
   cible avec les règles NAV-01 à NAV-09, Design), ADR-0027, `docs/reference/architecture.md`
-  (routes), chemins de menu dans `serveur-mcp.md`, `exploitation.md`, `conformite-nis2.md`,
-  `evaluations-referentiels-importes.md`, `produit.md`, `plan-action.md`
+  (routes), chemins de menu dans `mcp-server.md`, `operations.md`, `nis2-compliance.md`,
+  `imported-framework-assessments.md`, `product.md`, `action-plan.md`
 - **Commit** : PR #446

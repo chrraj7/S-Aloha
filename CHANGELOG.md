@@ -391,11 +391,11 @@ format` absent de la CI ; gouvernance formelle à venir avec le deuxième contri
 - **HTTPS** (S2) : `docker-compose.https.yml` place un reverse proxy TLS (Caddy) devant
   S-Aloha : autorité interne, Let's Encrypt ou certificat fourni ; seuls les ports 80
   (redirection) et 443 sont publiés ; le cookie de session devient `Secure`
-  ([exploitation § HTTPS](docs/reference/exploitation.md#https)).
+  ([exploitation § HTTPS](docs/reference/operations.md#https)).
 - **LDAPS avec l'autorité de l'annuaire** (S2) : `Ldap:CaCertificatePath` désigne le fichier PEM
   de l'autorité qui a émis le certificat du contrôleur de domaine, pour la connexion et la
   découverte Active Directory. La validation du certificat et du nom n'est jamais désactivée
-  ([exploitation § LDAPS](docs/reference/exploitation.md#ldaps)).
+  ([exploitation § LDAPS](docs/reference/operations.md#ldaps)).
 
 - **Indicateurs de conformité et de configuration** : écarts NIS 2 traités et évolution du score
   (NIS-30, NIS-31), disponibilité des services sous SLA (SLM-31), délais et abandons des
@@ -445,7 +445,7 @@ format` absent de la CI ; gouvernance formelle à venir avec le deuxième contri
 - **Attente prolongée** (INC-26) : un incident En attente depuis plus de 5 jours ouvrés
   remonte au responsable (console, notification) et aux gestionnaires (Relances).
 
-- **Messagerie et stockage** (ADM-60 à ADM-63, [ADR-0020](docs/decisions/adr-0020-pieces-jointes-s3-et-smtp-configurables.md)) :
+- **Messagerie et stockage** (ADM-60 à ADM-63, [ADR-0020](docs/decisions/adr-0020-configurable-s3-attachments-and-smtp.md)) :
   nouvelle page Administration › Messagerie et stockage pour régler le serveur SMTP des
   courriels et le stockage objet compatible S3 (Garage) des pièces jointes, chacun avec un
   essai ; secrets chiffrés par le coffre, jamais réaffichés, modifications tracées ; état
@@ -611,7 +611,7 @@ format` absent de la CI ; gouvernance formelle à venir avec le deuxième contri
   fusion (CI verte), et c'est désormais l'image par défaut des fichiers compose — `latest`
   datait du 2026-10-19. Les images des préversions 0.1.0 et 0.2.0, retirées, ne sont plus
   proposées. Mise à jour : `docker compose pull && docker compose up -d`.
-- **Langage visuel v2** ([ADR-0021](docs/decisions/adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md)) :
+- **Langage visuel v2** ([ADR-0021](docs/decisions/adr-0021-visual-language-v2-dark-and-new-emblem.md)) :
   **thème sombre par défaut** (le mode clair reste à un clic, et mémorisé), surfaces bleu nuit
   en couches, accent turquoise, angles adoucis, titres en Geologica et texte en IBM Plex Sans,
   contrastes des textes portés à 4,5:1 dans les deux thèmes. **Nouvel emblème** — un « S »
@@ -849,7 +849,7 @@ format` absent de la CI ; gouvernance formelle à venir avec le deuxième contri
 
 - **LDAPS avec l'autorité de l'annuaire** (S2) : le certificat du contrôleur de domaine doit
   porter l'usage « authentification serveur », comme avec la validation du système
-  ([exploitation § LDAPS](docs/reference/exploitation.md#ldaps)).
+  ([exploitation § LDAPS](docs/reference/operations.md#ldaps)).
 
 - **Contrôles des pull requests** : une PR prouve son changement par un test qui échoue sans
   lui (job Preuve), ne peut ni retirer ni désactiver de test (Garde-fous), et ses dépendances
@@ -895,7 +895,7 @@ format` absent de la CI ; gouvernance formelle à venir avec le deuxième contri
 - **Image PostgreSQL** : `pgvector/pgvector:0.8.7-pg16` remplace `postgres:16-alpine`. Une
   base créée par l'ancienne image se sauvegarde puis se restaure (ou ses index se
   reconstruisent par `REINDEX DATABASE`) : le tri du texte diffère entre Alpine et Debian
-  ([exploitation § Recherche](docs/reference/exploitation.md#recherche)). Un PostgreSQL
+  ([exploitation § Recherche](docs/reference/operations.md#recherche)). Un PostgreSQL
   géré doit proposer l'extension `vector`.
 
 - **Dernière connexion (ADM-12)** : la migration `LastLogins` crée une table (compte, date) ;
@@ -1271,7 +1271,7 @@ section Mise à jour avant d'installer** : migrations de base, nouveaux secrets 
 - `docker compose up` démarre désormais le service `embeddings` et télécharge le modèle
   `bge-m3` (environ 1,2 Go) au premier démarrage ; pour s'en passer :
   `docker compose up -d db api web` et `Embeddings__Url` vide
-  ([exploitation § Recherche](docs/reference/exploitation.md#recherche)).
+  ([exploitation § Recherche](docs/reference/operations.md#recherche)).
 - **Découverte (CFG-45)** : définir `Discovery__VaultKey` (32 caractères au moins, hors du
   dépôt) **avant** d'enregistrer un premier identifiant, puis ne plus la changer : les
   secrets déjà chiffrés deviendraient illisibles. La migration `CmdbDiscovery` s'applique au
@@ -1310,7 +1310,7 @@ Première ouverture publique du dépôt.
 
 - Première version : pas de mise à jour depuis une version publiée. Une base créée avant
   les migrations EF est reprise automatiquement
-  ([ADR-0008](docs/decisions/adr-0008-migrations-ef.md)).
+  ([ADR-0008](docs/decisions/adr-0008-ef-migrations.md)).
 - Configuration par défaut destinée à l'évaluation : suivre la
-  [liste de durcissement](docs/reference/securite.md#points-de-durcissement-avant-production)
+  [liste de durcissement](docs/reference/security.md#points-de-durcissement-avant-production)
   avant toute mise en production.

@@ -56,6 +56,22 @@ public class ComposeSecretsTests
     }
 
     [Fact]
+    public void S7_le_refus_de_demarrer_renvoie_a_la_page_de_securite_qui_existe()
+    {
+        // Édition anglaise : la page se nomme security.md ; le message ne doit pas renvoyer à un fichier disparu.
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Jwt:Key"] = SampleSecrets.SampleJwtKey, ["Ldap:BindPassword"] = "x", ["ConnectionStrings:Default"] = "Host=db;Password=autre"
+        }).Build();
+        var env = new Microsoft.Extensions.Hosting.Internal.HostingEnvironment { EnvironmentName = "Production" };
+        var refused = Assert.Throws<InvalidOperationException>(() =>
+            SampleSecrets.Check(config, env, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance));
+        var page = Regex.Match(refused.Message, @"docs/reference/[\w-]+\.md").Value;
+        Assert.Equal("docs/reference/security.md", page);
+        Assert.NotEmpty(Read(page));
+    }
+
+    [Fact]
     public void S1_la_demonstration_garde_les_valeurs_d_exemple_reconnues_par_S7()
     {
         var demo = Read("docker-compose.demo.yml");

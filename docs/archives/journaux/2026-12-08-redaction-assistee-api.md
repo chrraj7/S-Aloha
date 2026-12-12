@@ -25,7 +25,7 @@
   fiche (RED-14). Interface : l'encadré « Suggestions du tri assisté » de la fiche incident ignore
   les brouillons, qui auront leur relecture propre (étape 3) : sans cela, un brouillon déposé y
   paraîtrait avec un « Appliquer » refusé.
-- **Pourquoi** : première étape du chantier F17 ([ADR-0030](../../decisions/adr-0030-redaction-assistee.md)),
+- **Pourquoi** : première étape du chantier F17 ([ADR-0030](../../decisions/adr-0030-assisted-drafting.md)),
   commencée sans attendre le lancement sur décision du mainteneur du 2026-12-07 au soir.
 - **Choix** : les sources se lisent avec les droits gardés à la demande, et non par des
   périmètres passés en paramètre, pour que les notes de travail suivent la même règle que
@@ -49,9 +49,9 @@
   `backend/Core/Audit/AuditEntry.cs`, `backend/Core/Data/AppDbContext.cs`, migration
   `AssistedDraftingRequests`, `backend/Modules/KnowledgeManagement/Controllers/KnowledgeController.cs`,
   `frontend/src/core/components/Proposals.jsx`, leurs tests
-- **Documentation** : `docs/reference/redaction-assistee.md` (RED-10 ✅, part d'API de RED-03,
-  RED-04, RED-09, RED-13, RED-14, § 5), `docs/reference/fonctionnalites-optionnelles.md` (OPT-03,
-  OPT-08, OPT-12 à OPT-15), `docs/reference/base-de-donnees.md`,
-  `docs/reference/processus/readme.md` (473 ✅, 13 🔜), `docs/plan-action.md` (§ F17 : le code
+- **Documentation** : `docs/reference/assisted-drafting.md` (RED-10 ✅, part d'API de RED-03,
+  RED-04, RED-09, RED-13, RED-14, § 5), `docs/reference/optional-features.md` (OPT-03,
+  OPT-08, OPT-12 à OPT-15), `docs/reference/database.md`,
+  `docs/reference/practices/readme.md` (473 ✅, 13 🔜), `docs/action-plan.md` (§ F17 : le code
   commence avant le lancement), note du journal des versions
 - **Commit** : F17 étape 1 (#534)

@@ -14,7 +14,7 @@
   - **Interface** : la mesure dans `AssistedDraftingSettings`, une tâche surtout rejetée signalée.
   - **Jeu d'essai** (RED-12) : `demo/donnees/redaction-assistee.json`, 30 incidents résolus (dont des noms d'hôte, adresses, numéros de série et courriels, pour la pseudonymisation et RED-08) et 6 incidents majeurs avec leur problème, leur chronologie en UTC, leurs enfants et leurs commentaires. Chaque fiche porte ses faits attendus.
   - **Calibrage** : `DraftingCalibrationTests` vérifie toujours le jeu ; sur demande (`RED_CALIBRATION_URL`), il lance la mesure sur un vrai modèle et écrit un compte rendu avec 10 brouillons à noter.
-- **Pourquoi** : quatrième étape du chantier F17 ([ADR-0030](../../decisions/adr-0030-redaction-assistee.md)).
+- **Pourquoi** : quatrième étape du chantier F17 ([ADR-0030](../../decisions/adr-0030-assisted-drafting.md)).
 - **Reste** : la mesure sur un modèle du SI (l'AMD, à la demande du mainteneur), puis les valeurs par défaut (une tâche sous 70 % coupée) ; RED-12 reste 🔜 jusque-là.
 - **Essais** :
   - `AssistedDraftingTests` (API) : mesure (corrigé avec part modifiée, publié sous 30 jours, fait écarté, demande terminée, revue rejetée, publication nulle pour une revue), refusée au gestionnaire, reporting du gestionnaire, durée habituelle ;
@@ -27,5 +27,5 @@
   - interface : `frontend/src/core/pages/admin/AssistedDraftingSettings.jsx`, `frontend/src/core/pages/reporting/AssistedTab.jsx`, `frontend/src/core/pages/Reporting.jsx`, `frontend/src/core/components/AssistedDraft.jsx`, `frontend/src/api.js` ;
   - jeu d'essai : `demo/donnees/redaction-assistee.json` ;
   - leurs tests.
-- **Documentation** : `docs/reference/redaction-assistee.md` (RED-11 ✅, RED-12 préparée), `docs/reference/reporting.md` (REP-70), `docs/reference/processus/readme.md` (485 ✅, 1 🔜), `docs/plan-action.md`, `README.md`, `docs/readme.md`, note du journal des versions
+- **Documentation** : `docs/reference/assisted-drafting.md` (RED-11 ✅, RED-12 préparée), `docs/reference/reporting.md` (REP-70), `docs/reference/practices/readme.md` (485 ✅, 1 🔜), `docs/action-plan.md`, `README.md`, `docs/readme.md`, note du journal des versions
 - **Commit** : F17 étape 4

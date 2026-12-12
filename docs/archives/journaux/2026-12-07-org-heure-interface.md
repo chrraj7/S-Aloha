@@ -2,8 +2,8 @@
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : seconde étape de code du chantier [F16](../../plan-action.md#organisation-f16)
-  ([ADR-0029](../../decisions/adr-0029-identite-et-heure-de-l-organisation.md)), après l'API
+- **Quoi** : seconde étape de code du chantier [F16](../../action-plan.md#organisation-f16)
+  ([ADR-0029](../../decisions/adr-0029-organisation-identity-and-time.md)), après l'API
   ([journal](2026-12-07-org-heure-api.md)) ; quatre règles faites, ORG-11, ORG-13, ORG-14 et ORG-16 :
   l'heure de l'organisation est faite, restent les sept règles de l'identité (étape 1b).
   - **Fuseau de l'organisation dans l'interface** : lu sans connexion (`GET /api/organisation`) avant le
@@ -38,8 +38,8 @@
   d'organisation et attend donc la date du poste. API, `OrganisationTests` (demande échue un jour
   saisi à Papeete, export du journal à Nouméa) et `OrganisationClockTests` (échéance saisie ou
   calculée, à l'ouest et à l'est).
-- **Documentation** : `docs/reference/organisation.md`, `processus/readme.md` (synthèse : 465 ✅,
+- **Documentation** : `docs/reference/organisation.md`, `practices/readme.md` (synthèse : 465 ✅,
   7 🔜), `frontend.md`, `administration.md` (ADM-31), `reporting.md` (REP-08),
-  `processus/gestion-des-demandes.md` (REQ-30), `processus/gestion-des-niveaux-de-service.md`
-  (fuseau par défaut d'un service), `docs/plan-action.md`, note `changelog.d/org-11-16.md`
+  `practices/service-request-management.md` (REQ-30), `practices/service-level-management.md`
+  (fuseau par défaut d'un service), `docs/action-plan.md`, note `changelog.d/org-11-16.md`
 - **Commit** : heure de l'organisation côté interface (ORG-11, ORG-13, ORG-14, ORG-16), PR #524

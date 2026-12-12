@@ -13,8 +13,8 @@
   désormais celles que le projet met en avant dans toutes ses présentations et pages,
   l'Active Directory étant devenu un simple prérequis d'intégration ; la démonstration
   montre le tri assisté, qui ne demande pas de modèle de langage.
-- **Fichiers** : `README.md`, `docs/reference/produit.md`, `docs/soutenir.md`,
-  `docs/plan-action.md`, `docs/reference/fonctionnalites-optionnelles.md`
+- **Fichiers** : `README.md`, `docs/reference/product.md`, `docs/sponsoring.md`,
+  `docs/action-plan.md`, `docs/reference/optional-features.md`
 - **Documentation** : plan d'action (§ F14 : mode démonstration décidé, mise en avant et
   ce qui reste à faire à chaque livraison, étapes 3, 5 et 6 : page de connexion, captures,
   image de partage)

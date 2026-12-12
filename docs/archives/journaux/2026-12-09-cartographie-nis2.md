@@ -2,7 +2,7 @@
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : étape 4 du chantier [F19](../../plan-action.md#cartographie-de-la-cmdb-et-résilience-f19) ([référence](../../reference/cartographie-et-resilience.md)) ; avec elle, **les 21 règles CAR sont faites**.
+- **Quoi** : étape 4 du chantier [F19](../../action-plan.md#cartographie-de-la-cmdb-et-résilience-f19) ([référence](../../reference/mapping-and-resilience.md)) ; avec elle, **les 21 règles CAR sont faites**.
   - **Preuve calculée de la résilience** (CAR-19, `ResilienceEvidence.cs`), sur le modèle de NIS-25 :
     - thématiques « Cartographie des systèmes d'information », « Continuité et reprise d'activité » et « Exercices, tests et entraînements » ;
     - calcul dans le seul périmètre de l'évaluation ;
@@ -21,12 +21,12 @@
   - tests de l'interface : 464 au vert ;
   - `scripts/check-docs.py` sans erreur.
 - **Documentation** :
-  - `cartographie-et-resilience.md` (CAR-19 à CAR-21 ✅) ;
-  - `processus/conformite-nis2.md` (preuves, route, lien) ;
+  - `mapping-and-resilience.md` (CAR-19 à CAR-21 ✅) ;
+  - `practices/nis2-compliance.md` (preuves, route, lien) ;
   - `reporting.md` (§ 8) ;
-  - `serveur-mcp.md` (MCP-05, outils) ;
-  - `processus/readme.md` (506 ✅, 1 🔜) ;
-  - `docs/plan-action.md` (F19 fait ; restent les captures et la mise en avant) ;
+  - `mcp-server.md` (MCP-05, outils) ;
+  - `practices/readme.md` (506 ✅, 1 🔜) ;
+  - `docs/action-plan.md` (F19 fait ; restent les captures et la mise en avant) ;
   - note `changelog.d/car-nis2.md`.
 - **Suite** : étape 5, les captures, à la demande du mainteneur, et la mise en avant, décidée ; plus tard, le suivi des exercices et le pilotage de la capacité de reconstruction.
 - **Commit** : cartographie et résilience, étape 4 (CAR-19 à CAR-21)

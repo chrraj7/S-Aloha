@@ -2,7 +2,7 @@ namespace SAloha.Api.Modules.ComplianceAssessment;
 
 /// <summary>
 /// Calcul du score de conformité (règles NIS-10 à NIS-14,
-/// docs/reference/processus/conformite-nis2.md). Fonctions pures : testées
+/// docs/reference/practices/nis2-compliance.md). Fonctions pures : testées
 /// sans base.
 /// </summary>
 public static class Scoring

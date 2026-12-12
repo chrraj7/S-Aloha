@@ -8,5 +8,5 @@
   composant `Reconstruction.jsx`, CAR-15 et CAR-17 ✅ depuis le 2026-12-09).
 - **Pourquoi** : une marque 🔜 fausse fait croire qu'une fonction manque.
 - **Test** : aucun, la documentation seule change ; preuves citées ci-dessus.
-- **Documentation** : `docs/reference/processus/gestion-de-la-configuration.md`.
+- **Documentation** : `docs/reference/practices/service-configuration-management.md`.
 - **Commit** : F19, marques de la configuration

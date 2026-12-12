@@ -1,6 +1,6 @@
 # Stockage des pièces jointes (SOC-25, ADR-0020) : un nœud Garage pour docker-compose.yml.
 # Le secret RPC vient de l'environnement (GARAGE_RPC_SECRET), jamais de ce fichier.
-# Mise en service : docs/reference/exploitation.md, § Pièces jointes.
+# Mise en service : docs/reference/operations.md, § Pièces jointes.
 metadata_dir = "/var/lib/garage/meta"
 data_dir = "/var/lib/garage/data"
 db_engine = "sqlite"

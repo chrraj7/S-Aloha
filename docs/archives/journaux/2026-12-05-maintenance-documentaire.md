@@ -30,7 +30,7 @@
   ([#470](https://github.com/chrraj7/S-Aloha/pull/470)) reste à téléverser par le mainteneur.
 - **Soldé du plan d'action** : Q2 (CI), fait le 2026-10-06 et étendu depuis ; la mention des
   issues #120 à #126, toutes faites.
-- **Documentation** : `README.md`, `CHANGELOG.md`, `docs/plan-action.md`,
-  `docs/reference/architecture.md`, `docs/reference/exploitation.md`,
-  `docs/reference/processus/readme.md`, `docs/reference/processus/gestion-de-la-configuration.md`
+- **Documentation** : `README.md`, `CHANGELOG.md`, `docs/action-plan.md`,
+  `docs/reference/architecture.md`, `docs/reference/operations.md`,
+  `docs/reference/practices/readme.md`, `docs/reference/practices/service-configuration-management.md`
 - **Commit** : maintenance documentaire du 2026-12-05

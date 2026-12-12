@@ -1,5 +1,5 @@
 # HTTPS devant S-Aloha (S2). Utilisé par docker-compose.https.yml ; mode d'emploi :
-# docs/reference/exploitation.md § HTTPS.
+# docs/reference/operations.md § HTTPS.
 #
 # S_ALOHA_HOST : nom sous lequel les utilisateurs ouvrent S-Aloha (défaut : localhost).
 # S_ALOHA_TLS  : d'où vient le certificat, selon la valeur :
@@ -10,6 +10,6 @@
 	tls {$S_ALOHA_TLS:internal}
 	encode zstd gzip
 	# Caddy transmet X-Forwarded-Proto: https ; nginx (service web) le relaie à l'API, qui pose
-	# alors le cookie de session « Secure » (exploitation.md § Session et HTTPS).
+	# alors le cookie de session « Secure » (operations.md § Session et HTTPS).
 	reverse_proxy web:80
 }

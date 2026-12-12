@@ -6,7 +6,7 @@ namespace SAloha.Api.Core.Perimeters;
 /// <summary>
 /// Périmètre : une partie de l'organisation (direction, site, entité) à laquelle
 /// se rattachent les enregistrements et les droits des gestionnaires et des
-/// intervenants (docs/reference/perimetres.md, ADR-0014). Suppression douce (PER-01).
+/// intervenants (docs/reference/perimeters.md, ADR-0014). Suppression douce (PER-01).
 /// </summary>
 public class Perimeter
 {
