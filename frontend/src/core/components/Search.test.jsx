@@ -29,8 +29,8 @@ it('« Chercher d\'abord » affiche les résultats et comment ils ont été trou
   fireEvent.click(screen.getByText('Rechercher'))
   expect(query).toHaveBeenCalledWith('courriel lent')
   expect((await screen.findByText('KB-2026-0003')).closest('a').getAttribute('href')).toBe('/knowledge/3')
-  expect(screen.getByText('sens')).toBeTruthy()          // trouvé par le vecteur seul
-  expect(screen.getByText('mots et sens')).toBeTruthy()
+  expect(screen.getByText('même sujet')).toBeTruthy()          // trouvé par le vecteur seul
+  expect(screen.getByText('mêmes mots, même sujet')).toBeTruthy()
 })
 
 it('« Cas similaires » le dit quand il n\'y en a pas', async () => {

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../../../api'
-import { dateTimeFr } from '../../fields'
+import { dateTimeFr, numberFr } from '../../fields'
 import { Result, SecretField } from './PlatformSettings'
 import Loading from '../../components/Loading'
 import DataTable from '../../components/DataTable'
@@ -24,7 +24,7 @@ function Usage({ version }) {
         { h: 'Origine', v: r => FEATURE[r.feature] ?? r.feature },
         { h: 'Issue', cell: 'status', v: r => r.outcome },
         { h: 'Appels', v: r => r.count },
-        { h: 'Durée moyenne', v: r => `${(r.averageMs / 1000).toFixed(1)} s` },
+        { h: 'Durée moyenne', v: r => `${numberFr(r.averageMs / 1000, 1)} s` },
         { h: 'Réponses écartées', v: r => r.rejected },
         { h: 'Dernier', v: r => dateTimeFr(r.last) },
       ]} />

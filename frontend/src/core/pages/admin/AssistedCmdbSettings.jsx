@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { api } from '../../../api'
 import Notice from '../../components/Notice'
 import DataTable from '../../components/DataTable'
+import { numberFr } from '../../fields'
 
 const KEY = 'assisted-cmdb'
 
@@ -82,7 +83,7 @@ export default function AssistedCmdbSettings() {
           { h: 'En attente', v: t => t.pending },
           { h: 'Réponses non conformes', v: t => <>{t.responses === 0 ? '—' : `${t.nonConformingShare} % (${t.nonConforming}/${t.responses})`}
             {t.failedCalls > 0 && <div className="small muted">{t.failedCalls} appel(s) en échec</div>}</> },
-          { h: 'Appel moyen', v: t => t.calls === 0 ? null : `${(t.averageCallMs / 1000).toFixed(1).replace('.', ',')} s` },
+          { h: 'Appel moyen', v: t => t.calls === 0 ? null : `${numberFr(t.averageCallMs / 1000, 1)} s` },
         ]} />
         <p className="small">Analyses terminées : <b>{shown.analyses.done}</b>
           {shown.analyses.done > 0 && <> — durée moyenne {seconds(shown.analyses.averageSeconds)}, la plus longue {seconds(shown.analyses.longestSeconds)}</>}

@@ -4,6 +4,7 @@ import { api } from '../../../api'
 import { dateFr } from '../../fields'
 import DataTable from '../../components/DataTable'
 import { roleLabel } from '../../roles'
+import Loading from '../../components/Loading'
 
 const ROLE_TONE = { Admin: 't-bad', Manager: 't-progress', User: 't-closed' }
 
@@ -45,7 +46,7 @@ export default function Users() {
         </select>
         {data && <span className="muted small">{data.users.length} utilisateur(s)</span>}
       </div>
-      {!data && !error && <p>Lecture de l'annuaire…</p>}
+      {!data && !error && <Loading label="Lecture de l'annuaire…" lines={5} />}
       {data && (
         <DataTable rows={data.users} rowKey={u => u.username} empty="Aucun utilisateur ne correspond." columns={[
           { h: 'Utilisateur', v: u => <><b>{u.displayName}</b><div className="muted small mono">{u.username}</div></> },

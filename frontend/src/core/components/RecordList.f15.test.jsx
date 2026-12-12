@@ -129,3 +129,18 @@ it('carte par ligne sur téléphone : chaque valeur porte le nom de sa colonne, 
   expect(line.closest('table').className).toContain('cards')
   expect([...line.children].map(c => c.dataset.cell ?? c.dataset.label)).toEqual(['ref', 'title', 'Priorité', 'Service', 'status'])
 })
+
+// Audit de design du 2026-12-11, A16 : un filtre sans résultat ne dit pas que le registre est vide.
+it('distingue un registre vide d’un filtre sans résultat, et propose d’effacer les filtres', async () => {
+  page = vi.fn(() => Promise.resolve({ items: [], total: 0 }))
+  renderAt('/incidents')
+  expect(await screen.findByText('Aucun incident.')).toBeTruthy()
+  expect(screen.queryByText(/Rien ne correspond/)).toBeNull()
+  cleanup()
+  renderAt('/incidents?q=vpn&status=En+cours')
+  expect(await screen.findByText(/Rien ne correspond à ces filtres/)).toBeTruthy()
+  expect(screen.queryByText('Aucun incident.')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Effacer les filtres' }))
+  await waitFor(() => expect(where()).toBe('/incidents'))
+  expect(await screen.findByText('Aucun incident.')).toBeTruthy()
+})

@@ -26,7 +26,7 @@ const show = perimeterId => render(
 afterEach(() => { cleanup(); adRole = 'User' })
 // Fiche cible (F15, étape 6) : le champ se lit dans son bloc ; « Modifier » ouvre le formulaire du bloc.
 const ouvrir = async () => {
-  expect(await screen.findByText('Non')).toBeTruthy()
+  expect(await screen.findByText('Incident majeur : non')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Modifier : Informations' }))
 }
 

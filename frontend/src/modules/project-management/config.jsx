@@ -50,8 +50,9 @@ export const projectConfig = {
     { key: 'budget', label: 'Budget', type: 'number' },
     { key: 'actualCost', label: 'Coût réel', type: 'number', create: false },
     descriptionField('Objectif et périmètre', 'Ce que le projet doit produire, pour qui…', 3),
+    // Le motif n'a de sens que pour un projet abandonné (ou qui l'a été) : ailleurs, le champ ne s'affiche pas.
     { key: 'abandonReason', label: 'Motif d\'abandon', type: 'textarea', rows: 2, create: false,
-      placeholder: 'Obligatoire pour abandonner le projet.' },
+      placeholder: 'Obligatoire pour abandonner le projet.', when: f => f.status === 'Abandonné' || !!f.abandonReason },
   ],
   // Champs édités hors du formulaire Informations, renvoyés tels quels.
   keep: (r) => ({

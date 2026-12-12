@@ -145,6 +145,12 @@ export default function RecordList({ config, intro }) {
   const first = total === 0 ? 0 : (page - 1) * SIZE + 1
   const last = data?.whole ? total : Math.min(page * SIZE, total)
   const href = r => `${config.basePath}/${r.id}`
+  // Un registre vide et un filtre sans résultat ne disent pas la même chose : « Aucun incident enregistré » serait
+  // faux quand la recherche, un filtre ou une vue prédéfinie écarte tout ; on propose alors de les effacer.
+  const filtered = mine || page > 1 || Object.keys(query).length > 0
+  const emptyText = filtered
+    ? <>Rien ne correspond à ces filtres. <button type="button" className="btn ghost small" onClick={() => setParams({}, { replace: true })}>Effacer les filtres</button></>
+    : config.empty
 
   return (
     <>
@@ -189,7 +195,7 @@ export default function RecordList({ config, intro }) {
         </form>
 
         {/* Tableau commun : une carte par ligne sur téléphone, trois lignes d'attente pendant le chargement. */}
-        <DataTable busy={data === null} rows={data?.items ?? []} empty={config.empty}
+        <DataTable busy={data === null} rows={data?.items ?? []} empty={emptyText}
           caption={`${config.title}${data ? ` : ${total} enregistrement(s)` : ''}`} columns={[
             { h: 'Référence', cell: 'ref', className: 'row-ref', v: r => <Link to={href(r)}><b>{r.reference}</b></Link> },
             { h: config.titleLabel ?? 'Titre', cell: 'title', v: r => <Link to={href(r)} className="row-link">{r.title}</Link> },
