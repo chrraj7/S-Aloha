@@ -43,7 +43,7 @@ export default function Perimeters() {
       </div>
 
       {!list ? <Loading /> : (
-        <DataTable wrap={false} rows={list} rowStyle={p => (p.deletedAt ? { opacity: 0.55 } : undefined)} columns={[
+        <DataTable wrap={false} rows={list} rowClass={p => (p.deletedAt ? 'is-removed' : undefined)} columns={[
           { h: 'Périmètre', v: p => <Link to={'/admin/perimeters/' + p.id}><b>{p.name}</b></Link> },
           { h: 'Description', v: p => p.description },
           { h: 'Affectations', v: p => p.assignments },

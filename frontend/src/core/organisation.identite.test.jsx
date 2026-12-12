@@ -117,12 +117,12 @@ it('Administration › Organisation : l’identité s’enregistre seule, les lo
   // L'aperçu suit la saisie : panneau, connexion claire et sombre.
   expect(screen.getAllByText('Mairie de Papeete')).toHaveLength(3)
   fireEvent.change(screen.getByLabelText('Courriel'), { target: { value: 'support@papeete.example' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer l’identité' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
   await waitFor(() => expect(save).toHaveBeenCalled())
   const dto = save.mock.calls[0][0]
   expect(dto).toMatchObject({ name: 'Mairie de Papeete', supportEmail: 'support@papeete.example', shortName: '' })
   expect(dto).not.toHaveProperty('timeZone')
-  expect(await screen.findByText('Identité enregistrée.')).toBeTruthy()
+  expect(await screen.findByText('Réglages enregistrés : identité.')).toBeTruthy()
 
   const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'logo.png', { type: 'image/png' })
   fireEvent.change(screen.getByLabelText('Logo pour fond clair'), { target: { files: [file] } })

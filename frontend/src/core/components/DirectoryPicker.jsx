@@ -3,7 +3,7 @@ import { AssigneeIcon } from './icons'
 import { api } from '../../api'
 
 /** Recherche en direct dans l'annuaire AD ; `onPick` reçoit { type, id, displayName }. */
-export default function DirectoryPicker({ onPick, placeholder = 'Tapez au moins 2 caractères…', disabled, id }) {
+export default function DirectoryPicker({ onPick, placeholder = 'Tapez au moins 2 caractères…', disabled, id, label = 'Rechercher dans l’annuaire' }) {
   const [q, setQ] = useState('')
   const [results, setResults] = useState([])
 
@@ -17,7 +17,8 @@ export default function DirectoryPicker({ onPick, placeholder = 'Tapez au moins 
 
   return (
     <div className="raci-pick">
-      <input id={id} value={q} onChange={e => search(e.target.value)} placeholder={placeholder} disabled={disabled} />
+      {/* Sans `id`, aucun `<label>` ne nomme le champ : `label` le fait. */}
+      <input id={id} aria-label={id ? undefined : label} value={q} onChange={e => search(e.target.value)} placeholder={placeholder} disabled={disabled} />
       {results.length > 0 && (
         <div className="raci-results">
           {results.map(r => (

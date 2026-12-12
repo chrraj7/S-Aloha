@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { api } from '../../../api'
 import { dateTimeFr, setOrganisationTimeZone } from '../../fields'
 import Notice from '../../components/Notice'
 import Loading from '../../components/Loading'
 import { loadOrganisation } from '../../organisation'
 import { LoginIdentity, OrganisationLogo, PanelBrand, SupportContact } from '../../components/OrganisationBrand'
+import FileButton from '../../components/FileButton'
 
 /** Noms IANA que connaît le navigateur, pour chercher le fuseau ; le serveur fait foi (ORG-10 : un nom qu'il ne connaît pas est refusé). */
 const ZONES = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
@@ -19,26 +20,27 @@ const daysOf = s => new Set((s ?? '').split(',').map(x => Number(x.trim())).filt
  * Administration › Organisation (ADR-0029), carte « Heure » : fuseau de l'organisation (ORG-10),
  * calendrier ouvré proposé aux nouveaux services (ORG-16), heure du résumé quotidien (ORG-18).
  */
-function TimeCard() {
+function TimeCard({ ref, onDirty }) {
   const [f, setF] = useState(null)
   const [error, setError] = useState('')
-  const [saved, setSaved] = useState(false)
   useEffect(() => { api.admin.organisation().then(setF).catch(e => setError(e.message)) }, [])
+  // L'enregistrement est celui de la page (un seul bouton) : la carte l'expose et dit quand elle a changé.
+  useImperativeHandle(ref, () => ({ save: () => save() }))
   if (!f) return error ? <Notice tone="error">{error}</Notice> : <Loading />
-  const set = k => e => { setSaved(false); setF({ ...f, [k]: e.target.value }) }
+  const set = k => e => { onDirty(true); setF({ ...f, [k]: e.target.value }) }
   const days = daysOf(f.defaultWorkingDays)
   const toggle = n => () => {
     const next = new Set(days)
     if (next.has(n)) next.delete(n); else next.add(n)
-    setSaved(false)
+    onDirty(true)
     setF({ ...f, defaultWorkingDays: [...next].sort().join(',') })
   }
   // La carte n'envoie que l'heure : l'identité reste inchangée ; une valeur vide efface une plage horaire.
   const save = () => api.admin.saveOrganisation({
     timeZone: f.timeZone, defaultWorkingDays: f.defaultWorkingDays, defaultOpeningTime: f.defaultOpeningTime ?? '',
     defaultClosingTime: f.defaultClosingTime ?? '', defaultHolidays: f.defaultHolidays, digestTime: f.digestTime,
-  }).then(s => { setF(s); setError(''); setSaved(true); setOrganisationTimeZone(s.timeZone); loadOrganisation() })
-    .catch(e => { setSaved(false); setError(e.message) })
+  }).then(s => { setF(s); setError(''); onDirty(false); setOrganisationTimeZone(s.timeZone); loadOrganisation() })
+    .catch(e => { setError(e.message); throw e })
   return (
     <div className="card" style={{ marginBottom: 16 }}>
       <h2 className="card-title">Heure</h2>
@@ -76,8 +78,6 @@ function TimeCard() {
           <textarea id="org-holidays" rows={2} value={f.defaultHolidays} onChange={set('defaultHolidays')}
             placeholder="AAAA-MM-JJ, un par ligne ou séparés par des espaces" /></div>
       </fieldset>
-      <button className="btn" onClick={save}>Enregistrer</button>
-      {saved && <Notice msg={{ ok: true, text: 'Réglages enregistrés.' }} />}
       {f.updatedAt && <p className="muted small">Modifié le {dateTimeFr(f.updatedAt)} par {f.updatedBy}.</p>}
     </div>
   )
@@ -97,10 +97,10 @@ const previewOf = f => ({
  * et de la page de connexion dans les deux thèmes. Sans réglage, rien ne change (ORG-02) ; le lien « Code source »
  * reste, sans réglage pour l'ôter (ORG-04).
  */
-function IdentityCard() {
+function IdentityCard({ ref, onDirty }) {
   const [f, setF] = useState(null)
   const [error, setError] = useState('')
-  const [saved, setSaved] = useState(false)
+  useImperativeHandle(ref, () => ({ save: () => save() }))
   useEffect(() => {
     api.admin.organisation().then(s => setF({
       name: s.name ?? '', shortName: s.shortName ?? '', loginMessage: s.loginMessage ?? '', supportEmail: s.support?.email ?? '',
@@ -108,11 +108,11 @@ function IdentityCard() {
     })).catch(e => setError(e.message))
   }, [])
   if (!f) return error ? <Notice tone="error">{error}</Notice> : <Loading />
-  const set = k => e => { setSaved(false); setF({ ...f, [k]: e.target.value }) }
+  const set = k => e => { onDirty(true); setF({ ...f, [k]: e.target.value }) }
   // La carte n'envoie que l'identité : l'heure reste inchangée.
   const save = () => api.admin.saveOrganisation({
     name: f.name, shortName: f.shortName, loginMessage: f.loginMessage, supportEmail: f.supportEmail, supportPhone: f.supportPhone, supportUrl: f.supportUrl,
-  }).then(() => { setError(''); setSaved(true); loadOrganisation() }).catch(e => { setSaved(false); setError(e.message) })
+  }).then(() => { setError(''); onDirty(false); loadOrganisation() }).catch(e => { setError(e.message); throw e })
   const logo = (theme, file) => (file ? api.admin.saveOrganisationLogo(theme, file) : api.admin.removeOrganisationLogo(theme))
     .then(logos => { setF(prev => ({ ...prev, logos })); setError(''); loadOrganisation() }).catch(e => setError(e.message))
   const org = previewOf(f)
@@ -145,12 +145,10 @@ function IdentityCard() {
             <input id="org-url" type="url" value={f.supportUrl} onChange={set('supportUrl')} placeholder="https://support.example.org" /></div>
         </div>
       </fieldset>
-      <button className="btn" onClick={save}>Enregistrer l’identité</button>
-      {saved && <Notice msg={{ ok: true, text: 'Identité enregistrée.' }} />}
 
       <h3 className="subsection-title spaced">Logos</h3>
       <p className="muted small">PNG ou WebP, 512 Ko au plus, de 32 à 2 048 pixels de côté ; le SVG est refusé. Chaque dépôt ou retrait
-        s’applique aussitôt et se trace au journal d’audit.</p>
+        s’applique aussitôt, sans passer par « Enregistrer », et se trace au journal d’audit.</p>
       <div className="row2">
         {LOGOS.map(([theme, label]) => (
           <div className="field" key={theme}>
@@ -159,9 +157,11 @@ function IdentityCard() {
               {f.logos[theme] ? <OrganisationLogo org={{ logos: { [theme]: f.logos[theme] } }} background={theme} size={40} />
                 : <span className="small">Aucun logo.</span>}
             </div>
-            <input id={'org-logo-' + theme} type="file" accept="image/png,image/webp"
-              onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) logo(theme, file) }} />
-            {f.logos[theme] && <button type="button" className="btn ghost small" onClick={() => logo(theme, null)}>Retirer le logo {theme}</button>}
+            <div className="file-choice">
+              <FileButton id={'org-logo-' + theme} className="btn ghost small" label={f.logos[theme] ? 'Remplacer le logo' : 'Déposer un logo'}
+                inputLabel={label} accept="image/png,image/webp" onFile={file => logo(theme, file)} />
+              {f.logos[theme] && <button type="button" className="btn ghost small" onClick={() => logo(theme, null)}>Retirer le logo {theme}</button>}
+            </div>
           </div>))}
       </div>
 
@@ -182,12 +182,35 @@ function IdentityCard() {
 
 /** Administration › Organisation (ORG-01 à ORG-18, ADR-0029). */
 export default function Organisation() {
+  // Audit de design, A53 : un seul « Enregistrer » pour l'identité et l'heure ; il n'envoie que la carte modifiée.
+  const identity = useRef(null)
+  const time = useRef(null)
+  const [dirty, setDirty] = useState({ identity: false, time: false })
+  const [message, setMessage] = useState(null)
+  const mark = k => v => { if (v) setMessage(null); setDirty(d => (d[k] === v ? d : { ...d, [k]: v })) }
+  const changed = [dirty.identity && 'identité', dirty.time && 'heure'].filter(Boolean)
+  const save = async () => {
+    const done = []
+    try {
+      if (dirty.identity) { await identity.current.save(); done.push('identité') }
+      if (dirty.time) { await time.current.save(); done.push('heure') }
+      setMessage({ ok: true, text: `Réglages enregistrés : ${done.join(', ')}.` })
+    } catch {
+      // La carte en cause affiche l'erreur de l'API ; ce qui a pu être enregistré avant elle est dit.
+      setMessage({ ok: false, text: done.length ? `Enregistré : ${done.join(', ')}. Le reste a été refusé : voir le message de la carte.` : 'Enregistrement refusé : voir le message de la carte.' })
+    }
+  }
   return (
     <>
       <h1 className="page-title">Organisation</h1>
       <p className="page-sub">L’identité et l’heure de l’organisation qui emploie S-Aloha ; chaque modification est tracée au journal d’audit.</p>
-      <IdentityCard />
-      <TimeCard />
+      <IdentityCard ref={identity} onDirty={mark('identity')} />
+      <TimeCard ref={time} onDirty={mark('time')} />
+      <div className="toolbar sticky-save">
+        <button className="btn" onClick={save} disabled={changed.length === 0}>Enregistrer</button>
+        <span className="muted small" role="status">{changed.length ? `Modifié : ${changed.join(', ')}.` : 'Aucune modification.'}</span>
+      </div>
+      <Notice msg={message} />
     </>
   )
 }
