@@ -7,13 +7,16 @@ GitHub reste le premier lecteur de ces pages. Ce que le site demande en plus se 
    `index.md` et `README.md` (en majuscules) : sans ce crochet, `docs/readme.md` est publié
    sous `/readme/` et la racine du site répond 404.
 2. Une entrée de navigation `dossier/*` se déplie en toutes les pages du dossier, son
-   `readme.md` en tête : un nouvel ADR entre au menu sans toucher `mkdocs.yml`.
+   `readme.md` en tête : une nouvelle page entre au menu sans toucher `mkdocs.yml`.
 3. Un lien qui sort du site (fichier du dépôt hors de `docs/`, page non publiée) pointe
    vers le dépôt sur GitHub au lieu de répondre 404.
 4. La page d'accueil reçoit sa vitrine (`docs/assets/site/accueil.html`).
 5. Chaque page a sa propre description (son premier paragraphe, si l'en-tête n'en donne
    pas), ses balises de partage (Open Graph) et, pour l'accueil, ses données structurées.
+6. La feuille de style du site est appelée avec l'empreinte de son contenu, pour qu'un
+   navigateur ne garde pas l'ancienne en cache.
 """
+import hashlib
 import html
 import json
 import pathlib
@@ -22,6 +25,7 @@ import re
 
 VITRINE = 'assets/site/accueil.html'
 IMAGE_PARTAGE = 'screenshots/partage-1280x640.png'
+STYLE = 'assets/site/site.css'
 BRANCHE = 'main'
 
 LIEN = re.compile(r'(?<!!)\[((?:[^\]\[]|\[[^\]]*\])*)\]\(([^)\s]+)((?:\s+"[^"]*")?)\)')
@@ -183,4 +187,10 @@ def on_post_page(output, page, config):
         tete += ('<script type="application/ld+json">'
                  + json.dumps(donnees, ensure_ascii=False).replace('</', '<\\/')
                  + '</script>\n')
+    # La feuille de style porte l'empreinte de son contenu : un navigateur qui a gardé
+    # l'ancienne en cache charge la nouvelle dès qu'elle change.
+    style = pathlib.Path(config['docs_dir'], STYLE)
+    if style.is_file():
+        empreinte = hashlib.sha256(style.read_bytes()).hexdigest()[:10]
+        output = output.replace(f'{STYLE}"', f'{STYLE}?v={empreinte}"', 1)
     return output.replace('</head>', tete + '</head>', 1)

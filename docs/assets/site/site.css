@@ -59,8 +59,14 @@
   color: var(--md-default-fg-color);
 }
 .sa-vitrine__accroche { font-size: .9rem; line-height: 1.6; margin: 0 0 1.2rem; }
-.sa-vitrine__actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; }
-.md-typeset .sa-vitrine__actions .md-button { margin: 0; }
+/* Les trois boutons tiennent sur une ligne ; ils ne se replient que sur un écran étroit. */
+.sa-vitrine__actions { display: flex; flex-wrap: nowrap; gap: .5rem; margin: 0; }
+.md-typeset .sa-vitrine__actions .md-button {
+  margin: 0;
+  padding: .55em 1.15em;
+  font-size: .74rem;
+  white-space: nowrap;
+}
 .md-typeset .sa-vitrine__actions .md-button--primary {
   background: linear-gradient(135deg, #1463d6, #00745c);
   border-color: transparent;
@@ -126,7 +132,14 @@
 .md-typeset .sa-essai h2 { margin: 0 0 .4rem; font-size: 1.1rem; font-weight: 700; color: #fff; }
 .md-typeset .sa-essai p { margin: .3rem 0; font-size: .78rem; }
 
+/* Écran moyen (1024 px) : colonnes égales et boutons resserrés, pour qu'ils tiennent en ligne. */
+@media screen and (max-width: 76.25em) {
+  .sa-vitrine { grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .md-typeset .sa-vitrine__actions .md-button { padding: .5em .85em; font-size: .7rem; }
+  .sa-vitrine__actions { gap: .4rem; }
+}
 @media screen and (max-width: 60em) {
+  .sa-vitrine__actions { flex-wrap: wrap; }
   .sa-vitrine { grid-template-columns: 1fr; gap: 1.2rem; }
   .md-typeset .sa-vitrine h1 { font-size: 1.7rem; }
 }
