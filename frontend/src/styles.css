@@ -1543,3 +1543,45 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ---- Utilitaires (audit de design, lot 8 : à la place des styles en ligne) ----
+   En fin de feuille, comme l'étaient les styles en ligne qu'ils remplacent : ils l'emportent sur les règles d'une seule
+   classe. Une valeur hors de cette courte liste passe par une classe de composant, plus bas, jamais par un style en ligne. */
+.secondary { color: var(--text-secondary); }
+.push-right { margin-left: auto; }
+.gap-above { margin-top: 16px; }
+.gap-below { margin-bottom: 16px; }
+/* Paragraphe d'aide sous un intertitre de carte, avant son action. */
+.card-hint { color: var(--text-secondary); font-size: var(--fs-sm); margin-bottom: 10px; }
+.field-date { max-width: 220px; }
+.text-danger { color: var(--accent-red); }
+/* Paragraphe d'introduction d'un onglet de réglages, avant ses champs. */
+.tab-intro { margin-bottom: 12px; }
+
+/* ---- Fiche d'un problème : analyses de cause racine, actions correctives ---- */
+.rca-methods { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.rca-starts { margin-left: auto; display: flex; gap: 8px; }
+.action-form { margin-bottom: 20px; }
+.action-form-submit { margin-top: 14px; }
+.action-card { margin-bottom: 12px; }
+.action-head { display: flex; align-items: center; gap: 10px; }
+.action-title { flex: 1; }
+.action-status { max-width: 150px; }
+.action-desc { font-size: var(--fs-sm); color: var(--text-secondary); margin: 6px 0; }
+.action-due.is-late { color: var(--accent-red); font-weight: 700; }
+.action-due + .badge { margin-left: 6px; }
+.action-approval { font-size: var(--fs-sm); margin: 0 0 6px; }
+.action-foot { display: flex; gap: 8px; margin-top: 8px; align-items: center; flex-wrap: wrap; }
+
+/* ---- Découverte du réseau : tâches, fins de support, agents d'inventaire, constructeurs ---- */
+.time-range { display: flex; gap: 8px; align-items: center; }
+.eol-product { max-width: 280px; }
+.eol-date { max-width: 170px; }
+.eol-note { max-width: 260px; }
+.agents-heading { margin: 16px 0 8px; }
+.agents-heading.first { margin: 8px 0; }
+.agent-secret { margin-top: 8px; }
+.agent-tokens { margin-top: 8px; }
+.agent-interval { max-width: 320px; }
+.oui-status { margin-bottom: 12px; }
+.oui-report { margin-top: 12px; }

@@ -84,7 +84,7 @@ function JobForm({ job, credentials, isAdmin, onSaved, onCancel }) {
     ;(job ? api.discovery.jobs.update(job.id, dto) : api.discovery.jobs.create(dto)).then(onSaved).catch(e => setError(e.message))
   }
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
+    <div className="card gap-below">
       <h3 className="card-title">{job ? `Modifier « ${job.name} »` : 'Nouvelle tâche de scan'}</h3>
       {error && <div className="error" role="alert">{error}</div>}
       {!job && <PerimeterSelect perimeters={perimeters} value={perimeterId} onChange={setPerimeterId} required />}
@@ -121,7 +121,7 @@ function JobForm({ job, credentials, isAdmin, onSaved, onCancel }) {
           <input id={fid + '-7'} type="number" min="0" value={f.frequencyHours} onChange={e => set({ frequencyHours: e.target.value })} />
           <small className="field-hint">0 : lancement manuel seulement.</small></div>
         <div className="field"><span className="field-label">Fenêtre de scan</span>
-          <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <span className="time-range">
             <input type="time" value={f.windowStart} onChange={e => set({ windowStart: e.target.value })} aria-label="Début de la fenêtre" />
             à <input type="time" value={f.windowEnd} onChange={e => set({ windowEnd: e.target.value })} aria-label="Fin de la fenêtre" />
           </span>
@@ -173,7 +173,7 @@ function Jobs({ isAdmin }) {
         : <div className="toolbar">
             {/* Liste vide : l'état vide, dessous, porte déjà le bouton de création — un seul bouton plein pour une action. */}
             {jobs?.length !== 0 && <button className="btn" onClick={() => setEditing('new')}>+ Nouvelle tâche de scan</button>}
-            <Link className="btn ghost" style={{ marginLeft: 'auto' }} to="/configuration/staging">Ouvrir le sas de staging</Link></div>}
+            <Link className="btn ghost push-right" to="/configuration/staging">Ouvrir le sas de staging</Link></div>}
       {jobs?.length === 0 && !editing && (
         <EmptyState title="Aucune tâche de scan" action={<button className="btn" onClick={() => setEditing('new')}>Créer une première tâche</button>}>
           Commencez par un balayage IP d’un réseau de /24 : les équipements trouvés arrivent dans le sas de staging, sans rien modifier dans la CMDB.</EmptyState>
@@ -187,7 +187,7 @@ function Jobs({ isAdmin }) {
             {j.isActive && j.frequencyHours > 0 && j.windowStart && <div className="muted">entre {j.windowStart} et {j.windowEnd}</div>}</> },
           { h: 'Dernier passage', cell: 'wide', v: j => <><span className={'badge ' + (JOB_TONES[j.lastStatus] ?? 't-closed')}>{j.lastStatus}</span>
             {j.lastRunAt && <div className="muted small">{dateTimeFr(j.lastRunAt)}{j.lastFoundCount != null && ` · ${j.lastFoundCount} équipement(s)`}</div>}
-            {j.lastError && <div className="small" style={{ color: 'var(--accent-red)' }}>{j.lastError}</div>}</> },
+            {j.lastError && <div className="small text-danger">{j.lastError}</div>}</> },
           { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: j => <>
             <button className="btn small" onClick={() => run(j)} disabled={BUSY.includes(j.lastStatus)}>
               {BUSY.includes(j.lastStatus) ? j.lastStatus + '…' : 'Lancer'}</button>
@@ -220,7 +220,7 @@ function CredentialForm({ credential, onSaved, onCancel }) {
     : api.discovery.credentials.create({ ...payload(), perimeterId })).then(onSaved).catch(e => setError(e.message))
   const sshKey = f.credentialType === 'Ssh' && f.sshMethod === 'key'
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
+    <div className="card gap-below">
       <h3 className="card-title">{credential ? `Modifier « ${credential.name} »` : 'Nouvel identifiant'}</h3>
       {error && <div className="error" role="alert">{error}</div>}
       {!credential && <PerimeterSelect perimeters={perimeters} value={perimeterId} onChange={setPerimeterId} required />}
@@ -341,17 +341,17 @@ function EndOfLife({ canEdit }) {
   const today = todayIso()   // ORG-12 : le jour de l'organisation
   return (
     <>
-      <p className="muted small" style={{ marginBottom: 12 }}>
+      <p className="muted small tab-intro">
         Un CI dont le système, le constructeur ou le modèle contient le produit est en fin de support à cette date ; il apparaît
         dans l’inventaire et le tableau de bord (obsolescence, NIS 2). Nommer le produit comme il figure dans le système des CI.
       </p>
       {error && <div className="error" role="alert">{error}</div>}
       {canEdit && (
         <div className="toolbar">
-          <input style={{ maxWidth: 280 }} placeholder="Produit, ex. Windows Server 2012" value={f.product}
+          <input className="eol-product" placeholder="Produit, ex. Windows Server 2012" value={f.product}
             onChange={e => setF({ ...f, product: e.target.value })} aria-label="Produit" />
-          <input type="date" style={{ maxWidth: 170 }} value={f.endOfSupport} onChange={e => setF({ ...f, endOfSupport: e.target.value })} aria-label="Fin de support" />
-          <input style={{ maxWidth: 260 }} placeholder="Note (facultatif)" value={f.notes} onChange={e => setF({ ...f, notes: e.target.value })} aria-label="Note" />
+          <input type="date" className="eol-date" value={f.endOfSupport} onChange={e => setF({ ...f, endOfSupport: e.target.value })} aria-label="Fin de support" />
+          <input className="eol-note" placeholder="Note (facultatif)" value={f.notes} onChange={e => setF({ ...f, notes: e.target.value })} aria-label="Note" />
           <button className="btn" onClick={add} disabled={!f.product.trim() || !f.endOfSupport}>Ajouter</button>
         </div>
       )}
@@ -382,7 +382,7 @@ function SshHostKeys({ isAdmin }) {
     .then(ok => ok && api.discovery.sshHostKeys.forget(k.id).then(load).catch(e => setError(e.message)))
   return (
     <>
-      <p className="muted small" style={{ marginBottom: 12 }}>
+      <p className="muted small tab-intro">
         La clé de chaque serveur SSH, et le certificat d’un hyperviseur que l’autorité de certification ne garantit pas (autosigné), sont
         retenus au premier contact. S’ils changent (réinstallation, ou serveur usurpé), l’identifiant n’est pas envoyé et l’hôte n’est
         plus inventorié tant que l’Admin n’a pas accepté la nouvelle clé.
@@ -435,15 +435,15 @@ function Agents() {
   const many = data.perimeters.length > 1
   return (
     <>
-      <p className="muted small" style={{ marginBottom: 12 }}>
+      <p className="muted small tab-intro">
         Pour les postes que la découverte n’interroge pas (pare-feu entrant, ni compte WinRM ni compte SSH) : l’agent, installé en service sur le
         poste, envoie son inventaire au sas de staging. Il joint S-Aloha depuis le réseau de l’organisation, sur site ou par son VPN ; rien
         n’est exposé sur Internet. Il s’enrôle une fois avec un jeton du périmètre, puis rapporte avec sa propre identité.
       </p>
       {error && <Notice tone="error">{error}</Notice>}
 
-      <h3 style={{ margin: '8px 0' }}>Jetons d’enrôlement</h3>
-      <div className="setup-form" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+      <h3 className="agents-heading first">Jetons d’enrôlement</h3>
+      <div className="setup-form">
         <div className="field"><label htmlFor={fid + '-n'}>Nom du jeton</label>
           <input id={fid + '-n'} value={form.name} maxLength={100} placeholder="Ex. : postes du siège" onChange={e => setForm({ ...form, name: e.target.value })} /></div>
         <div className="field"><label htmlFor={fid + '-v'}>Validité</label>
@@ -454,12 +454,12 @@ function Agents() {
         <PerimeterSelect perimeters={perimeters} value={perimeterId} onChange={setPerimeterId} required />
         <button className="btn" onClick={create} disabled={!form.name.trim() || (perimeters.length > 1 && !perimeterId)}>Créer un jeton</button>
       </div>
-      {secret && <div className="notice warn" role="alert" style={{ marginTop: 8 }}>
+      {secret && <div className="notice warn agent-secret" role="alert">
         <b>Copiez ce jeton maintenant : il ne sera plus affiché.</b> Il sert à l’installation de l’agent, puis s’efface du poste.<br />
         <code data-testid="agent-token">{secret}</code> <CopyButton text={secret} label="Copier le jeton" />{' '}
         <button className="btn ghost small" onClick={() => setSecret(null)}>J’ai copié le jeton</button>
       </div>}
-      <DataTable compact style={{ marginTop: 8 }} rows={tokens} empty="Aucun jeton." columns={[
+      <DataTable compact wrap="table-wrap agent-tokens" rows={tokens} empty="Aucun jeton." columns={[
         { h: 'Jeton', v: t => <><b>{t.name}</b><div className="small muted">{t.createdBy}</div></> },
         many && { h: 'Périmètre', className: 'small', v: t => perimeterName(perimeters, t.perimeterId) },
         { h: 'Expire le', className: 'small', v: t => dateTimeFr(t.expiresAt) },
@@ -468,7 +468,7 @@ function Agents() {
         { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: t => t.state !== 'Révoqué' && <button className="btn ghost small" onClick={() => revokeToken(t)}>Révoquer</button> },
       ]} />
 
-      <h3 style={{ margin: '16px 0 8px' }}>Agents</h3>
+      <h3 className="agents-heading">Agents</h3>
       <DataTable compact rows={data.agents} empty="Aucun agent enrôlé." columns={[
         { h: 'Poste', v: a => <><b>{a.hostname}</b><div className="small muted">{a.operatingSystem}</div></> },
         many && { h: 'Périmètre', className: 'small', v: a => perimeterName(perimeters, a.perimeterId) },
@@ -482,11 +482,11 @@ function Agents() {
         { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: a => !a.revokedAt && <button className="btn ghost small" onClick={() => revoke(a)}>Révoquer</button> },
       ]} />
 
-      <h3 style={{ margin: '16px 0 8px' }}>Fréquence d’envoi</h3>
+      <h3 className="agents-heading">Fréquence d’envoi</h3>
       <p className="muted small">L’agent envoie au démarrage du poste, puis à cet intervalle (1 à 168 heures) ; S-Aloha {data.apiVersion && `${data.apiVersion} `}signale
         les agents d’une version antérieure.</p>
       {data.perimeters.map(p => (
-        <div key={p.id} className="field" style={{ maxWidth: 320 }}>
+        <div key={p.id} className="field agent-interval">
           <label htmlFor={`${fid}-i${p.id}`}>{many ? p.name : 'Intervalle'} (heures)</label>
           <input id={`${fid}-i${p.id}`} type="number" min={1} max={168} defaultValue={p.intervalHours}
             onBlur={e => Number(e.target.value) !== p.intervalHours && saveInterval(p, e.target.value)} />
@@ -519,14 +519,14 @@ function MacVendors({ isAdmin }) {
   }
   return (
     <>
-      <p className="muted small" style={{ marginBottom: 12 }}>
+      <p className="muted small tab-intro">
         Le constructeur d’un équipement découvert sans SNMP se déduit du préfixe de son adresse MAC (OUI). Les adresses
         aléatoires (téléphones, machines virtuelles) n’en ont pas. La base vient du registre public de
         l’<a href={IEEE_OUI_URL} target="_blank" rel="noreferrer">IEEE</a> (fichier <code>oui.csv</code>) ; un nouvel import la remplace.
       </p>
       {error && <div className="error" role="alert">{error}</div>}
       {status && (
-        <p style={{ marginBottom: 12 }}>
+        <p className="oui-status">
           {status.count === 0
             ? 'Aucun préfixe importé : le constructeur ne vient que de SNMP et des bannières.'
             : <><b>{status.count.toLocaleString('fr-FR')}</b> préfixe(s) · dernier import le {dateTimeFr(status.lastImport)}</>}
@@ -543,7 +543,7 @@ function MacVendors({ isAdmin }) {
           </>
         : <p className="muted small">L’import est réservé aux administrateurs.</p>}
       {report && (
-        <div className="notice ok" role="status" style={{ marginTop: 12 }}>
+        <div className="notice ok oui-report" role="status">
           Import terminé : {report.imported.toLocaleString('fr-FR')} préfixe(s), {report.skipped} ligne(s) écartée(s) (autre registre ou mal formée).
         </div>
       )}

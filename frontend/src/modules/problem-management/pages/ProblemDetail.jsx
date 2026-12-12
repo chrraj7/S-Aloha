@@ -52,13 +52,13 @@ export function KnownErrorArticle({ p }) {
     } catch (e) { setError(e.message) }
   }
   return (
-    <div className="card" style={{ marginTop: 16 }}>
+    <div className="card gap-above">
       <h3 className="card-title tight">Article d'erreur connue</h3>
       {error && <Notice tone="error">{error}</Notice>}
       {article
-        ? <p style={{ fontSize: 'var(--fs-sm)' }}>Documentée dans <Link to={'/knowledge/' + article.id}><b>{article.reference}</b></Link> — {article.title} ({article.status}).</p>
+        ? <p className="small">Documentée dans <Link to={'/knowledge/' + article.id}><b>{article.reference}</b></Link> — {article.title} ({article.status}).</p>
         : <>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 10 }}>
+          <p className="card-hint">
             Publier l'erreur connue dans la base de connaissances : le support applique le contournement sans attendre le correctif.</p>
           <button className="btn ghost" onClick={create}>Créer l'article d'erreur connue</button>
         </>}
@@ -85,9 +85,9 @@ export function ProblemChange({ p }) {
     } catch (e) { setError(e.message) }
   }
   return (
-    <div className="card" style={{ marginTop: 16 }}>
+    <div className="card gap-above">
       <h3 className="card-title tight">Correctif</h3>
-      <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 10 }}>
+      <p className="card-hint">
         Mettre en œuvre le correctif par un changement, relié à ce problème.</p>
       {error && <Notice tone="error">{error}</Notice>}
       <button className="btn ghost" onClick={create}>Créer un changement</button>
@@ -151,19 +151,19 @@ function Rca({ p, onSaved }) {
 
   return (
     <div className="card">
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+      <div className="rca-methods">
         {p.analyses.map(a => (
           <button key={a.id} className={'btn small ' + (current?.id === a.id ? '' : 'ghost')} onClick={() => open(a)}>
             {METHODS[a.method]} — {dateFr(a.createdAt)}
           </button>
         ))}
-        <span style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
+        <span className="rca-starts">
           {Object.entries(METHODS).map(([k, l]) =>
             <button key={k} className="btn ghost small" onClick={() => start(k)}>+ {l}</button>)}
         </span>
       </div>
 
-      {!current && <p style={{ color: 'var(--text-secondary)' }}>
+      {!current && <p className="secondary">
         Choisissez une méthodologie de recherche de cause racine pour démarrer une analyse.</p>}
 
       {current && (
@@ -173,13 +173,13 @@ function Rca({ p, onSaved }) {
           {current.method === 'FIVE_WHYS' && <FiveWhys data={data} onChange={setData} />}
           {current.method === 'ISHIKAWA' && <Ishikawa data={data} onChange={setData} />}
           {current.method === 'FTA' && <FtaTree data={data} onChange={setData} />}
-          <div className="actions" style={{ marginTop: 16 }}>
+          <div className="actions gap-above">
             <button className="btn" onClick={save}>Enregistrer l'analyse</button>
             {isManager && current.id && current.conclusion && !['Résolu', 'Clos'].includes(p.status) && (
               current.validatedAt
                 ? <span className="badge t-done" title={`Validée par ${current.validatedBy}`}>Cause racine retenue</span>
                 : <button className="btn ghost" onClick={validate}>Valider comme cause racine</button>)}
-            {isManager && current.id && <button className="btn ghost danger" style={{ marginLeft: 'auto' }} onClick={() => setDeleting(true)}>Supprimer l'analyse</button>}
+            {isManager && current.id && <button className="btn ghost danger push-right" onClick={() => setDeleting(true)}>Supprimer l'analyse</button>}
           </div>
           {deleting && <DeleteDialog reference={`${METHODS[current.method]} du ${dateFr(current.createdAt)}`}
             note="La cause racine validée du problème n'est pas modifiée." onConfirm={remove} onClose={() => setDeleting(false)} />}
@@ -230,38 +230,38 @@ function ActionsTab({ p, onSaved }) {
   return (
     <>
       {msg && <Notice tone="error">{msg}</Notice>}
-      {(showForm || p.actions.length > 0) && <button className="btn" style={{ marginBottom: 16 }} onClick={() => setShowForm(v => !v)}>
+      {(showForm || p.actions.length > 0) && <button className="btn gap-below" onClick={() => setShowForm(v => !v)}>
         {showForm ? 'Fermer' : '+ Nouvelle action corrective'}
       </button>}
 
       {showForm && (
-        <div className="card" style={{ marginBottom: 20 }}>
+        <div className="card action-form">
           <div className="field"><label htmlFor={fid + '-12'}>Titre</label>
             <input id={fid + '-12'} value={f.title} onChange={e => setF({ ...f, title: e.target.value })} /></div>
           <div className="field"><label htmlFor={fid + '-13'}>Description</label>
             <textarea id={fid + '-13'} rows={3} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} /></div>
-          <div className="field" style={{ maxWidth: 220 }}><label htmlFor={fid + '-14'}>Échéance</label>
+          <div className="field field-date"><label htmlFor={fid + '-14'}>Échéance</label>
             <input id={fid + '-14'} type="date" value={f.dueDate} onChange={e => setF({ ...f, dueDate: e.target.value })} /></div>
           <span className="field-label">Matrice RACI</span>
           <RaciEditor value={f.raci} onChange={raci => setF({ ...f, raci })} />
-          <button className="btn" style={{ marginTop: 14 }} onClick={submit} disabled={!f.title}>Créer l'action</button>
+          <button className="btn action-form-submit" onClick={submit} disabled={!f.title}>Créer l'action</button>
         </div>
       )}
 
       {p.actions.map(a => (
-        <div className="card" key={a.id} id={'action-' + a.id} tabIndex={-1} style={{ marginBottom: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <b style={{ flex: 1 }}>{a.title}</b>
-            <select style={{ maxWidth: 150 }} value={a.status} onChange={e => setStatus(a, e.target.value)} aria-label={`Statut de l'action ${a.title}`}>
+        <div className="card action-card" key={a.id} id={'action-' + a.id} tabIndex={-1}>
+          <div className="action-head">
+            <b className="action-title">{a.title}</b>
+            <select className="action-status" value={a.status} onChange={e => setStatus(a, e.target.value)} aria-label={`Statut de l'action ${a.title}`}>
               <option>À faire</option><option>En cours</option><option>Terminée</option><option>Annulée</option>
             </select>
           </div>
-          <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', margin: '6px 0' }}>
-            {a.description} {a.dueDate && <> — <span style={overdue(a) ? { color: 'var(--accent-red)', fontWeight: 700 } : undefined}>Échéance : {calendarFr(a.dueDate)}</span>
-              {overdue(a) && <span className="badge t-bad" style={{ marginLeft: 6 }}>en retard</span>}</>}
+          <p className="action-desc">
+            {a.description} {a.dueDate && <> — <span className={overdue(a) ? 'action-due is-late' : 'action-due'}>Échéance : {calendarFr(a.dueDate)}</span>
+              {overdue(a) && <span className="badge t-bad">en retard</span>}</>}
           </p>
           {a.approvalRequestedAt && a.status === 'En cours' &&
-            <p style={{ fontSize: 'var(--fs-sm)', margin: '0 0 6px' }}><IconClock size={14} className="inline-icon" /> Approbation demandée le {dateFr(a.approvalRequestedAt)} : l'approbateur (A) la déclare terminée.</p>}
+            <p className="action-approval"><IconClock size={14} className="inline-icon" /> Approbation demandée le {dateFr(a.approvalRequestedAt)} : l'approbateur (A) la déclare terminée.</p>}
           <div>
             {a.raci.map(r => (
               <span className="chip" key={r.id}>
@@ -270,14 +270,14 @@ function ActionsTab({ p, onSaved }) {
               </span>
             ))}
           </div>
-          <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="action-foot">
             {a.status === 'En cours' && !a.approvalRequestedAt &&
               <button className="btn ghost small" onClick={() => askApproval(a)}>Demander l'approbation</button>}
             {a.changeReference
-              ? <span style={{ fontSize: 'var(--fs-sm)' }}>Correctif : <Link to={'/changes/' + a.changeId}><b>{a.changeReference}</b></Link></span>
+              ? <span className="small">Correctif : <Link to={'/changes/' + a.changeId}><b>{a.changeReference}</b></Link></span>
               : !['Terminée', 'Annulée'].includes(a.status) &&
                 <button className="btn ghost small" onClick={() => createChange(a)}>Créer un changement</button>}
-            {isManager && <button className="btn ghost small danger" style={{ marginLeft: 'auto' }} onClick={() => setDeleting(a)}
+            {isManager && <button className="btn ghost small danger push-right" onClick={() => setDeleting(a)}
               aria-label={`Supprimer l'action ${a.title}`}>Supprimer</button>}
           </div>
         </div>

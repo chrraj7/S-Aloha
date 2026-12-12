@@ -46,8 +46,8 @@ it('A27 : une taille de texte en ligne passe par un jeton, jamais par un nombre 
   expect(offending(/fontSize: (\d|'\d+(\.\d+)?px')/)).toEqual([])
 })
 
-const INLINE_TOTAL = 400 // plafond du 2026-12-12 (389 mesurés) ; à abaisser à chaque passe
-const INLINE_PER_FILE = 25 // le fichier le plus chargé à cette date (fiche d'un problème)
+const INLINE_TOTAL = 335 // 2e passe du 2026-12-12 : 333 mesurés (389 à la 1re) ; à abaisser à chaque passe
+const INLINE_PER_FILE = 21 // le fichier le plus chargé après la 2e passe (fiche d’un CI)
 it('A27 : le nombre de styles en ligne ne remonte pas (plafond global et par fichier)', () => {
   const counts = sources.map(s => ({ path: s.path, n: (s.text.match(/style=\{\{/g) ?? []).length }))
   expect(counts.reduce((sum, c) => sum + c.n, 0)).toBeLessThanOrEqual(INLINE_TOTAL)
