@@ -327,23 +327,23 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
     [Core.Features.RequiresFeature(Core.Features.FeatureCatalog.AssistedTriage)]
     public async Task<IActionResult> Triage(int id)
     {
-        var e = await db.Incidents.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        var e = await Db.Incidents.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
         ActOn(e.PerimeterId);
-        var outage = await db.ProbableOutages.AsNoTracking().Include(o => o.Members)
+        var outage = await Db.ProbableOutages.AsNoTracking().Include(o => o.Members)
             .Where(o => o.ClosedAt == null && o.Members.Any(m => m.IncidentId == id)).OrderBy(o => o.Id).FirstOrDefaultAsync();
         var ids = outage?.Members.Select(m => m.IncidentId).ToList() ?? [];
-        var members = await db.Incidents.AsNoTracking().Where(i => ids.Contains(i.Id) && InternalOutagesController.Open.Contains(i.Status))
+        var members = await Db.Incidents.AsNoTracking().Where(i => ids.Contains(i.Id) && InternalOutagesController.Open.Contains(i.Status))
             .OrderBy(i => i.CreatedAt).ThenBy(i => i.Id)
             .Select(i => new { i.Id, i.Reference, i.Title, i.Status, i.CreatedAt, i.ParentId, i.PerimeterId }).ToListAsync();
         if (outage is null || members.Count < ProbableOutage.MinMembers) return Ok(new { Outage = (object?)null });
 
         var scope = await ScopeAsync();
         var parentId = members[0].ParentId ?? members[0].Id;
-        var parent = await db.Incidents.AsNoTracking().Where(i => i.Id == parentId)
+        var parent = await Db.Incidents.AsNoTracking().Where(i => i.Id == parentId)
             .Select(i => new { i.Id, i.Reference, i.Title, i.IsMajor, i.PerimeterId }).FirstOrDefaultAsync();
         var service = outage.ServiceId is { } serviceId
-            ? await db.Services.AsNoTracking().Where(s => s.Id == serviceId).Select(s => new { s.Id, s.Reference, s.Title }).FirstOrDefaultAsync()
+            ? await Db.Services.AsNoTracking().Where(s => s.Id == serviceId).Select(s => new { s.Id, s.Reference, s.Title }).FirstOrDefaultAsync()
             : null;
         return Ok(new
         {
