@@ -133,7 +133,7 @@ ci-dessous sont permises (SOC-05).
 | Service → SLA | Engagements | SLM-02 | ✅ |
 | Incident → Service | Mesure du respect | SLM-10, SLM-20 | ✅ |
 | CI → Service | Services supportés | CFG-21 | ✅ |
-| Service → [Cartographie](../cartographie-et-resilience.md) | Carte du service, cohérence de ses RTO et RPO, ordre et durée de reconstruction | CAR-04, CAR-05, CAR-13, CAR-16, CAR-18 | 🔜 |
+| Service → [Cartographie](../cartographie-et-resilience.md) | Carte du service, cohérence de ses RTO et RPO, ordre et durée de reconstruction | CAR-04, CAR-05, CAR-13, CAR-16, CAR-18 | ✅ |
 | Demande → Service | Modèles de demande par service | REQ-20 | ✅ |
 | SLA → Amélioration | Écart à la cible | SLM-23, CSI-20 | ✅ |
 

@@ -437,7 +437,7 @@ d'action](../../plan-action.md#découverte-automatique-et-cmdb-augmentée-f13)) 
 |---|---|---|---|
 | CI → CI | Dépendances entre applications, infrastructure et matériel (un serveur physique *héberge* une VM, qui *héberge* une application) | CFG-02 à CFG-06 | ✅ |
 | CI → Service | Services supportés (lien CI ↔ service) | CFG-21 | ✅ |
-| CI → [Cartographie](../cartographie-et-resilience.md) | Carte d'un service, d'un CI ou de la CMDB ; composants critiques ; fiche, ordre et durée de reconstruction | CAR-01 à CAR-21 | 🔜 |
+| CI → [Cartographie](../cartographie-et-resilience.md) | Carte d'un service, d'un CI ou de la CMDB ; composants critiques ; fiche, ordre et durée de reconstruction | CAR-01 à CAR-21 | ✅ |
 | Incident → CI | CI affecté (application ou serveur) | CFG-14 | ✅ |
 | Changement → CI | CI modifié ; conflits au calendrier ; analyse d'impact amont et aval | CHG-09, CFG-20 | ✅ |
 | Problème → CI | CI en cause | Lien manuel | ✅ |
