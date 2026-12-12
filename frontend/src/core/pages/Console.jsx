@@ -199,7 +199,7 @@ export default function Console() {
     { id: 'urgent', label: 'Urgent', caption: m ? 'Delays, outages and major incidents' : 'My delays and SLA at risk', n: urgent, tone: 'red' },
     m && { id: 'decisions', label: 'Decisions', caption: 'To authorise, approve, qualify, reconcile, decide', n: decide, tone: 'blue' },
     m && { id: 'follow-ups', label: 'Follow-ups', caption: motifs.length > 1 ? `${motifs.length} motifs` : 'Team delays, overdue reviews', n: chase, tone: 'amber' },
-    { id: 'travail', label: 'Mon travail', caption: 'Actions and cases in progress', n: work, tone: 'emerald' },
+    { id: 'travail', label: 'My work', caption: 'Actions and cases in progress', n: work, tone: 'emerald' },
   ].filter(Boolean)
 
   const triage = features.has('assisted-ticket-triage')
@@ -209,7 +209,7 @@ export default function Console() {
     <>
       <header className="c-head">
         <p className="c-eyebrow">{today} · Console {role.label.toLowerCase()}</p>
-        <h1 className="page-title" data-title="Ma console">{firstName ? `Hello, ${firstName}` : 'Ma console'}</h1>
+        <h1 className="page-title" data-title="My console">{firstName ? `Hello, ${firstName}` : 'My console'}</h1>
         <p className="page-sub">{role.intro}</p>
         {perimeters.length > 1 && (
           <label className="c-perimeter">Perimeter{' '}
@@ -324,7 +324,7 @@ export default function Console() {
           hint={open.hint} render={open.render} />}
       </Group>}
 
-      <Group id="travail" title="Mon travail" total={work}>
+      <Group id="travail" title="My work" total={work}>
         <List title="My actions in progress" tone="emerald" rows={myTodo} total={todoN} onMore={more} onRow={goP}
           render={r => <Row reference={r.problem.reference} title={r.title}
             meta={<><Roles roles={r.myRoles} /><span className="row-status">{r.status}</span>{r.dueDate && <span className="row-date">{calendarShortFr(r.dueDate)}</span>}</>} />} />
