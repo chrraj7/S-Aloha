@@ -667,6 +667,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .registry-toolbar select { max-width: 220px; }
 .registry-mine { margin: 0 0 8px; }
 .registry-create { margin-left: auto; }
+/* Filtre libellé (`FilterField`) : largeur bornée sur grand écran, compteur calé sur la ligne des champs. */
+.registry-toolbar .field.sized { width: var(--w); max-width: 100%; }
+.registry-toolbar .field.sized > input, .registry-toolbar .field.sized > select { width: 100%; max-width: none; }
+.registry-count { margin-bottom: 9px; }
 /* Sur téléphone, la barre est une grille : la recherche et son bouton sur une ligne, chaque filtre sur la sienne,
    libellé collé à sa liste (audit de design, A32). */
 @media (max-width: 640px) {
@@ -675,6 +679,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
   .registry-toolbar > .field:first-child:has(+ button[type="submit"]) { grid-column: 1; }
   .registry-toolbar > .field:first-child + button[type="submit"] { grid-column: 2; }
   .registry-toolbar input[type="search"], .registry-toolbar select { width: 100%; max-width: none; }
+  .registry-toolbar .field.sized { width: auto; }
   .registry-mine { margin: 0; }
   .registry-create { margin-left: 0; justify-self: start; }
 }

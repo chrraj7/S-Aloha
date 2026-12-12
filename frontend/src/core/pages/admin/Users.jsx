@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import { dateFr } from '../../fields'
 import DataTable from '../../components/DataTable'
+import FilterField from '../../components/FilterField'
 import { roleLabel } from '../../roles'
 import Loading from '../../components/Loading'
 
@@ -38,13 +39,16 @@ export default function Users() {
             <li key={o.id}>{o.principalDisplayName} <span className="muted mono">{o.principalId}</span> — {roleLabel(o.role)} sur {o.perimeter}</li>))}</ul>
         </div>
       )}
-      <div className="toolbar">
-        <input style={{ maxWidth: 260 }} placeholder="Nom ou compte…" value={q} onChange={e => setQ(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && load()} aria-label="Rechercher un utilisateur" />
-        <select style={{ maxWidth: 160 }} value={role} onChange={e => setRole(e.target.value)} aria-label="Rôle">
-          <option value="">Tous les rôles</option>{['Admin', 'Manager', 'User'].map(r => <option key={r} value={r}>{roleLabel(r)}</option>)}
-        </select>
-        {data && <span className="muted small">{data.users.length} utilisateur(s)</span>}
+      <div className="registry-toolbar" role="search" aria-label="Filtrer les utilisateurs">
+        <FilterField label="Rechercher un utilisateur" width={260}>
+          <input type="search" placeholder="Nom ou compte" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && load()} />
+        </FilterField>
+        <FilterField label="Rôle" width={180}>
+          <select value={role} onChange={e => setRole(e.target.value)}>
+            <option value="">Tous les rôles</option>{['Admin', 'Manager', 'User'].map(r => <option key={r} value={r}>{roleLabel(r)}</option>)}
+          </select>
+        </FilterField>
+        {data && <span className="muted small registry-count">{data.users.length} utilisateur(s)</span>}
       </div>
       {!data && !error && <Loading label="Lecture de l'annuaire…" lines={5} />}
       {data && (

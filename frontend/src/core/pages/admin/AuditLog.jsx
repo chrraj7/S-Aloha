@@ -5,6 +5,7 @@ import { dateTimeFr, todayIso, shiftDay } from '../../fields'
 import { ITEM_TYPES, hrefOf } from '../../itemTypes'
 import Notice from '../../components/Notice'
 import DataTable from '../../components/DataTable'
+import FilterField from '../../components/FilterField'
 import Pager from '../../components/Pager'
 import { labelsOf, show } from '../../components/History'
 import { incidentConfig } from '../../../modules/incident-management/config'
@@ -53,25 +54,35 @@ export default function AuditLog() {
       <h1 className="page-title">Journal d'audit</h1>
       <p className="page-sub">Toutes les créations, modifications, transitions, suppressions et liens, toutes pratiques confondues.</p>
       {error && <Notice tone="error">{error}</Notice>}
-      <div className="toolbar" role="search" aria-label="Filtres du journal">
-        <input style={{ maxWidth: 200 }} placeholder="Auteur" value={f.author} onChange={set('author')} onKeyDown={e => e.key === 'Enter' && search()} aria-label="Auteur" />
-        <input style={{ maxWidth: 170 }} placeholder="Référence" value={f.reference} onChange={set('reference')} onKeyDown={e => e.key === 'Enter' && search()} aria-label="Référence" />
-        <select style={{ maxWidth: 180 }} value={f.type} onChange={set('type')} aria-label="Type">
-          <option value="">Toutes les pratiques</option>
-          {Object.entries(ITEM_TYPES).map(([k, t]) => <option key={k} value={k}>{t.label}</option>)}
-        </select>
-        <select style={{ maxWidth: 180 }} value={f.action} onChange={set('action')} aria-label="Action">
-          <option value="">Toutes les actions</option>
-          {ACTIONS.map(a => <option key={a}>{a}</option>)}
-        </select>
-        <select style={{ maxWidth: 200 }} value={f.origin} onChange={set('origin')} aria-label="Origine">
-          <option value="">Toutes les origines</option>
-          {ORIGINS.map(o => <option key={o}>{o}</option>)}
-        </select>
-        <label className="check">Du <input type="date" value={f.from} max={f.to} onChange={set('from')} /></label>
-        <label className="check">au <input type="date" value={f.to} min={f.from} onChange={set('to')} /></label>
+      <div className="registry-toolbar" role="search" aria-label="Filtres du journal">
+        <FilterField label="Auteur" width={180}>
+          <input value={f.author} onChange={set('author')} onKeyDown={e => e.key === 'Enter' && search()} />
+        </FilterField>
+        <FilterField label="Référence" width={160}>
+          <input value={f.reference} onChange={set('reference')} onKeyDown={e => e.key === 'Enter' && search()} />
+        </FilterField>
+        <FilterField label="Pratique" width={180}>
+          <select value={f.type} onChange={set('type')}>
+            <option value="">Toutes les pratiques</option>
+            {Object.entries(ITEM_TYPES).map(([k, t]) => <option key={k} value={k}>{t.label}</option>)}
+          </select>
+        </FilterField>
+        <FilterField label="Action" width={180}>
+          <select value={f.action} onChange={set('action')}>
+            <option value="">Toutes les actions</option>
+            {ACTIONS.map(a => <option key={a}>{a}</option>)}
+          </select>
+        </FilterField>
+        <FilterField label="Origine" width={190}>
+          <select value={f.origin} onChange={set('origin')}>
+            <option value="">Toutes les origines</option>
+            {ORIGINS.map(o => <option key={o}>{o}</option>)}
+          </select>
+        </FilterField>
+        <FilterField label="Du"><input type="date" value={f.from} max={f.to} onChange={set('from')} /></FilterField>
+        <FilterField label="au"><input type="date" value={f.to} min={f.from} onChange={set('to')} /></FilterField>
         <button className="btn" onClick={search}>Filtrer</button>
-        <button className="btn ghost" style={{ marginLeft: 'auto' }} onClick={() => api.admin.auditExport(params).catch(e => setError(e.message))}
+        <button className="btn ghost registry-create" onClick={() => api.admin.auditExport(params).catch(e => setError(e.message))}
           disabled={!data?.total}>Exporter (CSV / Excel)</button>
       </div>
       {data && <p className="muted small" style={{ marginBottom: 8 }}>{data.total} ligne(s){data.total > 10000 && ' — l\'export en garde les 10 000 plus récentes'}.</p>}

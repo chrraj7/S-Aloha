@@ -207,6 +207,9 @@ l'adresse, si bien qu'il ne revient ni au rechargement ni au retour d'une fiche.
   Connaissances, « Chercher d'abord » cherche par le sens (champ « Décrivez le symptôme », bouton « Chercher »)
   et le champ du registre s'appelle « Filtrer les articles ». Sur téléphone, la barre de filtres est une grille :
   la recherche et son bouton sur une ligne, chaque filtre sur la sienne, sous son libellé.
+- Hors des registres, une barre de filtres emploie la même classe (`.registry-toolbar`) et le composant
+  `core/components/FilterField.jsx` : chaque champ sous un libellé visible, jamais un texte d'invite seul
+  (utilisateurs, journal d'audit, inventaire, cartographie, historique d'une fiche).
 - la référence et le titre de chaque ligne sont des liens ; trois lignes de squelette et
   `aria-busy` pendant le chargement ; champs de la barre libellés, barre en `role="search"` ;
 - le formulaire de création se met en deux colonnes quand la pratique aide à la saisie : en
