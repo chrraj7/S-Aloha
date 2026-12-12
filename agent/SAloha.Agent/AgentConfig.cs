@@ -18,20 +18,20 @@ public sealed record AgentConfig(Uri Server, string? EnrollmentToken, string? Ca
     /// <summary>Lit et valide le fichier ; une adresse <c>http://</c> est refusée.</summary>
     public static AgentConfig Load(string path)
     {
-        if (!File.Exists(path)) throw new AgentConfigException($"Configuration absente : {path}.");
+        if (!File.Exists(path)) throw new AgentConfigException($"Configuration missing: {path}.");
         JsonObject json;
         try { json = JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? throw new JsonException(); }
-        catch (JsonException) { throw new AgentConfigException($"Configuration illisible (JSON attendu) : {path}."); }
+        catch (JsonException) { throw new AgentConfigException($"Configuration unreadable (JSON expected): {path}."); }
         return Parse((string?)json["server"], (string?)json["enrollmentToken"], (string?)json["caFile"]);
     }
 
     public static AgentConfig Parse(string? server, string? token, string? caFile)
     {
         server = server?.Trim();
-        if (string.IsNullOrEmpty(server)) throw new AgentConfigException("Adresse de S-Aloha absente (« server »).");
-        if (!Uri.TryCreate(server, UriKind.Absolute, out var uri)) throw new AgentConfigException($"Adresse de S-Aloha invalide : {server}.");
+        if (string.IsNullOrEmpty(server)) throw new AgentConfigException("S-Aloha address missing (“server”).");
+        if (!Uri.TryCreate(server, UriKind.Absolute, out var uri)) throw new AgentConfigException($"Invalid S-Aloha address: {server}.");
         if (uri.Scheme != Uri.UriSchemeHttps)
-            throw new AgentConfigException("L'agent ne parle qu'en HTTPS : une adresse http:// est refusée.");
+            throw new AgentConfigException("The agent only talks HTTPS: an http:// address is refused.");
         token = string.IsNullOrWhiteSpace(token) ? null : token.Trim();
         caFile = string.IsNullOrWhiteSpace(caFile) ? null : caFile.Trim();
         return new AgentConfig(new Uri(uri.GetLeftPart(UriPartial.Path).TrimEnd('/') + "/"), token, caFile);

@@ -15,7 +15,7 @@ public static class PostInventory
     public static Report Collect() =>
         OperatingSystem.IsWindows() ? WindowsInventory.Collect()
         : OperatingSystem.IsLinux() ? LinuxInventory.Collect()
-        : throw new PlatformNotSupportedException("Agent prévu pour Windows x64 et Linux x64.");
+        : throw new PlatformNotSupportedException("Agent built for Windows x64 and Linux x64.");
 
     /// <summary>Nom court, nom complet et domaine du poste ; un nom DNS introuvable n'empêche rien.</summary>
     public static (string Hostname, string? Fqdn, string? Domain) Names(string? domainHint = null)

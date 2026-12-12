@@ -28,7 +28,7 @@ public sealed class AgentRunner(string configPath, IdentityStore identities, Fun
         }
         catch (Exception ex) when (ex is AgentConfigException or IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
         {
-            logger.LogError("Configuration : {Motif}", ex.Message);
+            logger.LogError("Configuration: {Reason}", ex.Message);
             return new Cycle(false, Schedule.MaxRetry);
         }
 
@@ -36,7 +36,7 @@ public sealed class AgentRunner(string configPath, IdentityStore identities, Fun
         try { report = collect(); }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError("Relevé de l'inventaire impossible : {Motif}", ex.Message);
+            logger.LogError("Cannot read the inventory: {Reason}", ex.Message);
             return new Cycle(false, schedule.AfterFailure());
         }
 
@@ -45,7 +45,7 @@ public sealed class AgentRunner(string configPath, IdentityStore identities, Fun
         {
             if (config.EnrollmentToken is not { } token)
             {
-                logger.LogError("Ni identité d'agent ni jeton d'enrôlement : ajouter « enrollmentToken » à {Fichier}.", configPath);
+                logger.LogError("No agent identity and no enrolment token: add “enrollmentToken” to {File}.", configPath);
                 return new Cycle(false, Schedule.MaxRetry);
             }
             var enrolled = await api.EnrollAsync(new EnrollRequest(token, report.Hostname, report.OperatingSystem, AgentInfo.Version), ct);
@@ -54,14 +54,14 @@ public sealed class AgentRunner(string configPath, IdentityStore identities, Fun
                 case ApiResult.Accepted { Identity: { } id }:
                     identities.Save(id);
                     AgentConfig.EraseToken(configPath);
-                    logger.LogInformation("Enrôlé auprès de {Serveur} : {Agent}. Jeton d'enrôlement effacé de la configuration.", config.Server, id);
+                    logger.LogInformation("Enrolled with {Server}: {Agent}. Enrolment token erased from the configuration.", config.Server, id);
                     identity = id;
                     break;
                 case ApiResult.Refused:
-                    logger.LogError("Jeton d'enrôlement refusé (expiré, révoqué ou épuisé) : en fournir un nouveau.");
+                    logger.LogError("Enrolment token refused (expired, revoked or used up): provide a new one.");
                     return new Cycle(false, Schedule.MaxRetry);
                 default:
-                    return Failed(enrolled, "Enrôlement");
+                    return Failed(enrolled, "Enrolment");
             }
         }
 
@@ -70,16 +70,16 @@ public sealed class AgentRunner(string configPath, IdentityStore identities, Fun
         {
             case ApiResult.Accepted accepted:
                 var next = schedule.AfterSuccess(accepted.IntervalHours);
-                logger.LogInformation("Rapport déposé ({Logiciels} logiciels, {Services} services) ; prochain dans {Heures:0.0} h.",
+                logger.LogInformation("Report submitted ({Software} software, {Services} services); next in {Hours:0.0} h.",
                     report.Software.Count, report.Services.Count, next.TotalHours);
                 return new Cycle(true, next);
             case ApiResult.Refused:
                 identities.Delete();
-                logger.LogError("Identité d'agent refusée (révoquée, ou réenrôlée ailleurs) : effacée.{Suite}",
-                    config.EnrollmentToken is null ? " Fournir un nouveau jeton d'enrôlement." : " Nouvel enrôlement avec le jeton de la configuration.");
+                logger.LogError("Agent identity refused (revoked, or enrolled again elsewhere): erased.{Next}",
+                    config.EnrollmentToken is null ? " Provide a new enrolment token." : " Enrolling again with the token from the configuration.");
                 return new Cycle(false, config.EnrollmentToken is null ? Schedule.MaxRetry : TimeSpan.Zero);
             default:
-                return Failed(result, "Rapport");
+                return Failed(result, "Report");
         }
     }
 
@@ -89,14 +89,14 @@ public sealed class AgentRunner(string configPath, IdentityStore identities, Fun
         {
             case ApiResult.TooMany many:
                 var wait = schedule.AfterTooMany(many.RetryAfter);
-                logger.LogWarning("{Etape} : trop tôt selon S-Aloha ; nouvel essai dans {Minutes:0} min.", step, wait.TotalMinutes);
+                logger.LogWarning("{Step}: too early according to S-Aloha; retrying in {Minutes:0} min.", step, wait.TotalMinutes);
                 return new Cycle(false, wait);
             case ApiResult.Rejected rejected:
-                logger.LogError("{Etape} refusé (HTTP {Statut}) : {Motif}", step, rejected.Status, rejected.Message ?? "sans motif");
+                logger.LogError("{Step} refused (HTTP {Status}): {Reason}", step, rejected.Status, rejected.Message ?? "no reason given");
                 return new Cycle(false, TimeSpan.FromHours(schedule.IntervalHours));
             case ApiResult.Failed failed:
                 var retry = schedule.AfterFailure();
-                logger.LogWarning("{Etape} impossible ({Motif}) ; nouvel essai dans {Minutes:0} min.", step, failed.Reason, retry.TotalMinutes);
+                logger.LogWarning("{Step} failed ({Reason}); retrying in {Minutes:0} min.", step, failed.Reason, retry.TotalMinutes);
                 return new Cycle(false, retry);
             default:
                 return new Cycle(false, schedule.AfterFailure());

@@ -1,36 +1,36 @@
-# Agent d'inventaire S-Aloha
+# S-Aloha inventory agent
 
-Service léger qui envoie l'inventaire d'un poste Windows x64 ou Linux x64 à S-Aloha (sas de
-staging), en HTTPS sortant, sur le réseau de l'organisation. Aucune donnée d'utilisateur.
-Documentation complète (architecture, flux, données collectées, sécurité, dépannage) :
-https://github.com/chrraj7/S-Aloha/blob/main/docs/reference/agent-d-inventaire.md
+A lightweight service that sends the inventory of a Windows x64 or Linux x64 workstation to S-Aloha (staging
+area), over outbound HTTPS, on the organisation's network. No user data.
+Full documentation (architecture, flows, data collected, security, troubleshooting):
+https://github.com/chrraj7/S-Aloha/blob/pub/en/docs/reference/inventory-agent.md
 
-## Vérifier l'archive
+## Verify the archive
 
 ```bash
 sha256sum -c SHA256SUMS --ignore-missing
 gh attestation verify saloha-agent-<version>-linux-x64.tar.gz --repo chrraj7/S-Aloha
 ```
 
-## Installer
+## Install
 
-Il faut l'adresse HTTPS de S-Aloha et un jeton d'enrôlement (Configuration › Découverte ›
-Agents d'inventaire, gestionnaire du périmètre).
+You need S-Aloha's HTTPS address and an enrolment token (Configuration › Discovery ›
+Inventory agents, manager of the perimeter).
 
-Linux, en root, dans le dossier de l'archive :
+Linux, as root, in the archive's folder:
 
 ```bash
-sudo ./install.sh --server https://saloha.exemple.org --token sae_... [--ca /chemin/autorite.pem]
+sudo ./install.sh --server https://saloha.example.org --token sae_... [--ca /path/authority.pem]
 journalctl -u saloha-agent -f
 ```
 
-Windows, dans PowerShell en administrateur, dans le dossier de l'archive :
+Windows, in PowerShell as administrator, in the archive's folder:
 
 ```powershell
-.\install.ps1 -Server https://saloha.exemple.org -Token sae_... [-CaFile C:\chemin\autorite.pem]
+.\install.ps1 -Server https://saloha.example.org -Token sae_... [-CaFile C:\path\authority.pem]
 ```
 
-`saloha-agent inventory` affiche le rapport qui serait envoyé, sans rien envoyer ;
-`saloha-agent once` fait un cycle et rend 0 si le rapport est déposé.
+`saloha-agent inventory` shows the report that would be sent, without sending anything;
+`saloha-agent once` runs one cycle and returns 0 if the report is submitted.
 
-Licence : AGPL-3.0 (fichier LICENSE).
+Licence: AGPL-3.0 (LICENSE file).
