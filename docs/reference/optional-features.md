@@ -1,179 +1,179 @@
-# 🎛️ Fonctionnalités optionnelles
+# 🎛️ Optional features
 
-> Ce que l'Admin active ou coupe dans la console : le [tri assisté des tickets](assisted-ticket-triage.md),
-> la [CMDB assistée](assisted-cmdb.md) et le [serveur MCP](mcp-server.md) ; la
-> [rédaction assistée](assisted-drafting.md) est spécifiée (chantier F17, à venir). Elles tournent
-> **hors de l'API** : le tri assisté, la CMDB assistée et toute fonctionnalité future dans
-> un conteneur commun, `features` ; le serveur MCP dans le sien, `mcp`. L'API garde le
-> socle : activation, propositions, journal d'audit. Ce document décrit ce socle, le
-> contrat entre l'API et le conteneur `features`, et le connecteur de modèle de langage. Préfixe des règles : **OPT**.
-> Conventions (✅ / 🔜, lots) : [règles métier](business-rules.md#3-conventions-de-ce-référentiel).
-> Décisions : [ADR-0023](../decisions/adr-0023-optional-features-and-language-model.md),
+> What the Admin turns on or off in the console: [assisted ticket triage](assisted-ticket-triage.md),
+> the [assisted CMDB](assisted-cmdb.md) and the [MCP server](mcp-server.md);
+> [assisted drafting](assisted-drafting.md) is specified (work stream F17). They run
+> **outside the API**: assisted triage, the assisted CMDB and any future feature in
+> a shared container, `features`; the MCP server in its own, `mcp`. The API keeps the
+> core: activation, proposals, audit log. This document describes this core, the
+> contract between the API and the `features` container, and the language model connector. Rule prefix: **OPT**.
+> Conventions (✅ / 🔜, batches): [business rules](business-rules.md#3-conventions-de-ce-référentiel).
+> Decisions: [ADR-0023](../decisions/adr-0023-optional-features-and-language-model.md),
 > [ADR-0024](../decisions/adr-0024-mcp-server-separate-read-only-container.md),
-> [ADR-0030](../decisions/adr-0030-assisted-drafting.md) (proposé).
-> <!-- site:hors -->Chantier [F14](../action-plan.md#fonctionnalités-optionnelles-f14), livré le 2026-11-24,
-> avant la version stable.<!-- /site:hors -->
+> [ADR-0030](../decisions/adr-0030-assisted-drafting.md) (proposed).
+> <!-- site:hors -->Work stream [F14](../action-plan.md#fonctionnalités-optionnelles-f14), delivered on 2026-11-24,
+> before the stable version.<!-- /site:hors -->
 
-<sub>[← Documentation](../readme.md) · [Produit](product.md) · [Règles métier](business-rules.md) · [Architecture](architecture.md) · [Administration](administration.md) · [Sécurité](security.md) · [Exploitation](operations.md) · [Glossaire](glossary.md)</sub>
+<sub>[← Documentation](../readme.md) · [Product](product.md) · [Business rules](business-rules.md) · [Architecture](architecture.md) · [Administration](administration.md) · [Security](security.md) · [Operations](operations.md) · [Glossary](glossary.md)</sub>
 
-## 1. Les fonctionnalités
+## 1. The features
 
-| Fonctionnalité | Clé | Conteneur | Ce qu'elle fait | Dépend de | Règles | Statut |
+| Feature | Key | Container | What it does | Depends on | Rules | Status |
 |---|---|---|---|---|---|---|
-| [Tri assisté des tickets](assisted-ticket-triage.md) | `assisted-ticket-triage` | `features` | Suggère la catégorie, le service, le groupe et l'impact d'un incident ; signale les incidents ouverts qui semblent liés | Service d'embeddings (facultatif : sans lui, règles et mots seuls) | TRI | ✅ |
-| [CMDB assistée](assisted-cmdb.md) | `assisted-cmdb` | `features` | Propose de renommer, reclasser, fusionner et relier des CI, et d'aider au rapprochement du sas | Modèle de langage (§ 4) | CMA | ✅ |
-| [Serveur MCP](mcp-server.md) | `mcp-server` | `mcp` | Ouvre S-Aloha en lecture aux assistants des utilisateurs, avec les droits de chacun | — | MCP | ✅ |
-| [Rédaction assistée](assisted-drafting.md) | `assisted-drafting` | `features` | Prépare, à la demande, le brouillon d'un article de connaissance ou d'une revue d'incident majeur, aux faits vérifiés | Modèle de langage (§ 4) | RED | 🔜 |
+| [Assisted ticket triage](assisted-ticket-triage.md) | `assisted-ticket-triage` | `features` | Suggests an incident's category, service, group and impact; reports the open incidents that seem linked | Embeddings service (optional: without it, rules and words only) | TRI | ✅ |
+| [Assisted CMDB](assisted-cmdb.md) | `assisted-cmdb` | `features` | Proposes to rename, reclassify, merge and relate CIs, and helps match the staging area | Language model (§ 4) | CMA | ✅ |
+| [MCP server](mcp-server.md) | `mcp-server` | `mcp` | Opens S-Aloha read-only to the users' assistants, with each user's rights | — | MCP | ✅ |
+| [Assisted drafting](assisted-drafting.md) | `assisted-drafting` | `features` | Prepares, on request, the draft of a knowledge article or of a major incident review, with checked facts | Language model (§ 4) | RED | 🔜 |
 
 ```mermaid
 flowchart LR
-    U(["Navigateur"]) --> W["web<br/>nginx"]
-    C(["Assistant<br/>client MCP"]) -- "/mcp" --> W
-    W -- "/api/" --> A["api<br/>socle"]
+    U(["Browser"]) --> W["web<br/>nginx"]
+    C(["Assistant<br/>MCP client"]) -- "/mcp" --> W
+    W -- "/api/" --> A["api<br/>core"]
     W -- "/mcp" --> M["mcp"]
-    M -- "routes publiques,<br/>jeton personnel" --> A
-    F["features<br/>tri assisté, CMDB assistée,<br/>fonctionnalités à venir"] -- "port interne :<br/>événements, lectures,<br/>propositions" --> A
-    A -- "suggestions à la saisie<br/>(délai court)" --> F
+    M -- "public routes,<br/>personal token" --> A
+    F["features<br/>assisted triage, assisted CMDB,<br/>features to come"] -- "internal port:<br/>events, reads,<br/>proposals" --> A
+    A -- "suggestions while typing<br/>(short timeout)" --> F
     F -.-> E["embeddings"]
     A -.-> E
-    F -.-> L["modèle de langage<br/>dans le SI ou hébergé"]
+    F -.-> L["language model<br/>on-premises or hosted"]
     A --> D[("db")]
 ```
 
-Aucun conteneur optionnel n'accède à la base. Chacun est rangé dans un profil du compose
-(`fonctionnalites`, `mcp`) : un conteneur arrêté laisse ses fonctionnalités
-indisponibles, rien d'autre. Le service d'embeddings reste à part : la recherche, fonction
-de base, en dépend ([ADR-0023](../decisions/adr-0023-optional-features-and-language-model.md)).
-Une fonctionnalité future rejoint le conteneur `features`, sans image ni profil de plus.
+No optional container accesses the database. Each one sits in a compose profile
+(`fonctionnalites`, `mcp`): a stopped container leaves its features
+unavailable, nothing else. The embeddings service stays apart: search, a core
+function, depends on it ([ADR-0023](../decisions/adr-0023-optional-features-and-language-model.md)).
+A future feature joins the `features` container, without another image or profile.
 
 ## 2. Activation
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| OPT-01 | **Disponible, activée, coupée** : une fonctionnalité est **disponible** quand l'adresse de son conteneur est configurée (`Features:Url` pour le conteneur `features`, `Mcp:Url` pour `mcp`) et que le conteneur répond à son contrôle de santé, reconnaît son jeton (OPT-10) et déclare la fonctionnalité parmi les siennes ; elle est **activée** par l'Admin. À l'installation, toutes sont coupées | ✅ | |
-| OPT-02 | **Administration › Fonctionnalités optionnelles** (Admin) : pour chacune, état (indisponible, coupée, activée), état du conteneur (joignable, version, dernier contrôle), dépendances et leur état, réglages propres, date et auteur du dernier changement ; boutons « Activer » et « Couper », avec confirmation | ✅ | |
-| OPT-03 | **Activation refusée** (400, motif affiché) si le conteneur est injoignable, si son jeton est refusé, ou si une dépendance obligatoire manque (CMDB assistée sans modèle de langage réglé). Une dépendance facultative absente (service d'embeddings du tri) n'empêche pas l'activation : la page dit ce qui manque et ce que la fonctionnalité fait sans | ✅ (rédaction assistée sans modèle de langage réglé : de même, F17 étape 1) | |
-| OPT-04 | **Coupée = absente** : l'API répond 404 sur les routes de la fonctionnalité, refuse au conteneur ses routes internes (403) et ne lui sert plus ses événements ; le conteneur n'exécute pas une fonctionnalité coupée ; l'interface ne montre ni entrée de menu, ni encadré, ni réglage ; sa page, ouverte par une adresse gardée, dit qu'elle n'est pas activée et, à l'Admin, où l'activer. `GET /api/features` (tout utilisateur connecté) renvoie la seule liste des clés activées, que le registre de l'interface lit à la connexion et à l'ouverture de la console. Une coupure prend effet en moins de 30 secondes | ✅ | |
-| OPT-05 | **Conteneur perdu** : une fonctionnalité activée dont le conteneur ne répond plus reste activée (toutes celles du conteneur `features` à la fois) ; la page Santé la signale « Dégradé », ses suggestions et propositions déjà produites restent visibles, et rien n'est bloqué dans les pratiques | ✅ | |
-| OPT-06 | **Données conservées** : couper une fonctionnalité ne supprime rien ; ses propositions restent en base et reparaissent à la réactivation. Ce qu'un conteneur tient en mémoire (index des incidents ouverts du tri) se reconstruit à son démarrage | ✅ (activation et coupure ne suppriment rien ; propositions : OPT-14, index du tri : TRI-06) | |
-| OPT-07 | **Traçabilité** : chaque activation, coupure ou réglage modifié est tracé au journal d'audit (type `parametre`, référence « Fonctionnalités », champ : le nom de la fonctionnalité, valeurs « coupée » et « activée ») ; une demande qui ne change rien n'écrit rien ; la page **Santé** ([ADM-20](administration.md#3-santé)) liste chaque fonctionnalité activée, son conteneur et ses dépendances | ✅ | |
-| OPT-08 | **Origine des modifications** : chaque ligne du journal d'audit porte une origine (`Origin`) : « Saisie » par défaut, « Tri assisté des tickets » ou « CMDB assistée » quand la modification applique une proposition (OPT-14). Le journal global l'affiche, la filtre et l'exporte (colonne « Origine ») ; l'onglet Historique des fiches la marque sur les lignes qui ne viennent pas d'une saisie, et se filtre par origine quand il en compte plusieurs. Les lignes antérieures valent « Saisie » | ✅ (origine « Rédaction assistée » comprise, [RED-10](assisted-drafting.md)) | |
+| OPT-01 | **Available, turned on, turned off**: a feature is **available** when the address of its container is configured (`Features:Url` for the `features` container, `Mcp:Url` for `mcp`) and the container answers its health check, recognises its token (OPT-10) and declares the feature among its own; it is **turned on** by the Admin. At installation, all are turned off | ✅ | |
+| OPT-02 | **Administration › Optional features** (Admin): for each one, state (unavailable, off, on), state of the container (reachable, version, last check), dependencies and their state, its own settings, date and author of the last change; “Turn on” and “Turn off” buttons, with a confirmation | ✅ | |
+| OPT-03 | **Activation refused** (400, reason shown) if the container is unreachable, if its token is refused, or if a mandatory dependency is missing (assisted CMDB without a language model set). A missing optional dependency (triage's embeddings service) does not prevent activation: the page says what is missing and what the feature does without it | ✅ (assisted drafting without a language model set: likewise, F17 step 1) | |
+| OPT-04 | **Turned off = absent**: the API answers 404 on the feature's routes, refuses its internal routes to the container (403) and no longer serves it its events; the container does not run a turned-off feature; the interface shows no menu entry, box or setting; its page, opened from a kept address, says that it is not turned on and, to the Admin, where to turn it on. `GET /api/features` (any signed-in user) returns only the list of the keys turned on, which the interface's registry reads at sign-in and when the console opens. Turning off takes effect in less than 30 seconds | ✅ | |
+| OPT-05 | **Container lost**: a turned-on feature whose container no longer answers stays turned on (all those of the `features` container at once); the Health page flags it “Degraded”, its suggestions and proposals already produced stay visible, and nothing is blocked in the practices | ✅ | |
+| OPT-06 | **Data kept**: turning a feature off deletes nothing; its proposals stay in the database and reappear when it is turned on again. What a container holds in memory (triage's index of open incidents) is rebuilt at its startup | ✅ (activation and turning off delete nothing; proposals: OPT-14, triage index: TRI-06) | |
+| OPT-07 | **Traceability**: each activation, turning off or modified setting is traced in the audit log (type `setting`, reference “Features”, field: the feature's name, values “Off” and “On”); a request that changes nothing writes nothing; the **Health** page ([ADM-20](administration.md#3-health)) lists each turned-on feature, its container and its dependencies | ✅ | |
+| OPT-08 | **Origin of the changes**: each audit log line carries an origin (`Origin`): “Manual” by default, “Assisted ticket triage” or “Assisted CMDB” when the change applies a proposal (OPT-14). The global log shows it, filters it and exports it (“Origin” column); the History tab of the records marks it on the lines that do not come from manual entry, and can be filtered by origin when it counts several. Earlier lines count as “Manual” | ✅ (origin “Assisted drafting” included, [RED-10](assisted-drafting.md)) | |
 
-## 3. Contrat entre l'API et le conteneur des fonctionnalités
+## 3. Contract between the API and the features container
 
-Vaut pour le conteneur `features` : le tri assisté des tickets, la CMDB assistée et les fonctionnalités à venir. Le serveur MCP n'agit que pour un
-utilisateur, avec son jeton personnel, sur les routes publiques : il n'utilise ni le port
-interne, ni le fil d'événements ([MCP-02](mcp-server.md)).
+Applies to the `features` container: assisted ticket triage, the assisted CMDB and the features to come. The MCP server only acts for a
+user, with their personal token, on the public routes: it uses neither the internal
+port nor the event feed ([MCP-02](mcp-server.md)).
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| OPT-10 | **Jeton de conteneur** : un secret pour le conteneur `features`, fourni par l'environnement à l'API (`Features:Token`) et au conteneur ; chaque appel, dans un sens comme dans l'autre, le porte en `Authorization: Bearer`. Un jeton absent ou de moins de 32 caractères n'ouvre rien (401) ; le jeton est comparé en temps constant ; une valeur d'exemple du compose est refusée hors du mode démonstration ([S7](../action-plan.md#5-avant-une-mise-en-production)). Le jeton n'ouvre que les routes internes des fonctionnalités activées (section API de leur document) ; il n'est jamais journalisé | ✅ | |
-| OPT-11 | **Port interne** : les routes internes (`/internal/…`) écoutent sur un second port de l'API (`Features:InternalPort`, `8081`, ouvert par l'image avec `ASPNETCORE_HTTP_PORTS=8080;8081`), publié nulle part et que nginx ne relaie pas (il y répond 404, `frontend/nginx.conf`) ; sur le port public, elles n'existent pas (404), et sur le port interne rien d'autre ne répond que ces routes et les sondes `/health`. Le port est celui de la connexion, jamais l'en-tête `Host` | ✅ | |
-| OPT-12 | **Fil d'événements** : l'API inscrit dans un fil (`FeatureEvents` : numéro croissant, type, type et identifiant de l'enregistrement, périmètre, date) les événements utiles aux fonctionnalités activées : incident créé, modifié, résolu, supprimé ; CI créé, modifié, retiré ; actif du sas créé ; tâche de découverte terminée ; analyse demandée. Le conteneur lit `GET /internal/events?after=<numéro>` les seuls types des fonctionnalités activées, à son rythme : arrêté, il rattrape son retard à la reprise. L'enregistrement d'une fiche n'attend jamais le conteneur. Le fil garde 7 jours (`Features:EventRetentionDays`) ; un conteneur dont le curseur précède les événements purgés reçoit `gap: true` et repart d'un état complet (OPT-06). Sans fonctionnalité activée qui le lit, un événement n'est pas inscrit ; un échec d'inscription ne fait jamais échouer l'enregistrement | ✅ (rédaction assistée : brouillon demandé, `drafting.requested`, [RED-02](assisted-drafting.md), F17 étape 1) | |
-| OPT-13 | **Lectures** : les routes internes de lecture rendent les **mêmes vues** que l'API publique ([ADR-0016](../decisions/adr-0016-api-responses-as-dtos.md)). Un appel fait pour un utilisateur (OPT-15) porte les périmètres visibles de cet utilisateur, que l'API applique ([RAG-13](search.md)) ; un traitement de fond lit dans le périmètre de l'enregistrement qu'il traite, et jamais au-delà | ✅ (lectures du tri, [§ 5](assisted-ticket-triage.md#5-api) : un incident et ses CI reliés, voisins, CI, services, catégories ; incidents ouverts avec la corrélation, TRI-06 ; celles de la CMDB assistée, [§ 5](assisted-cmdb.md#5-api) : analyses, CI d'un périmètre, conventions, paires rejetées, sas, réglages ; celles de la rédaction assistée, [§ 5](assisted-drafting.md#5-api) : la demande, puis la fiche, ses liens, ses commentaires et sa chronologie avec les droits du demandeur, gardés à la demande, RED-03) | |
-| OPT-14 | **Propositions** : les seules écritures permises au conteneur sont `POST /internal/proposals` et le signalement des pannes probables du tri (`POST /internal/outages`, [TRI-07](assisted-ticket-triage.md#5-api), décision du 2026-11-23) ; une proposition porte : fonctionnalité, enregistrement visé (type et identifiant), champ, valeur proposée, motifs (1 000 caractères au plus) et enregistrements cités (20 au plus), confiance éventuelle (entre 0 et 1, indicative, jamais utilisée pour appliquer). L'API refuse une fonctionnalité coupée (403), une cible inconnue (404), un champ que cette fonctionnalité ne propose pas, une valeur hors de la liste fermée du champ ou égale à la valeur actuelle (400) ; elle lit elle-même la **valeur avant** sur l'enregistrement. Une seule proposition ouverte par fonctionnalité, enregistrement et champ, comme une ligne par champ dans l'encadré : une proposition identique n'est pas recréée (son motif mis à jour s'il a changé), et une valeur nouvelle remplace sur place la proposition ouverte du champ (200, même identifiant ; 201 sinon). Une valeur que l'agent a écartée, rejetée ou corrigée par une autre valeur, n'est pas reproposée sur la même cible (200, identifiant de la proposition écartée, rien de créé). Le périmètre de la proposition est celui de sa cible. Champs proposables : incident `impact`, `category`, `serviceId`, `owner` (groupe AD) pour le tri assisté ; CI `title`, `ciType`, `criticality`, `operatingSystem`, `vendor`, `model` pour la CMDB assistée ; actif du sas `matchedCiId` (CI candidat : du périmètre de l'actif, serveur ou équipement, non retiré) et `ciType` (type pour la création), décidés au rapprochement ([CMA-08](assisted-cmdb.md#3-rules)). **Fusion** (CI `merge`, [CMA-05](assisted-cmdb.md#3-rules)) : la valeur est l'identifiant de l'autre CI, que la proposition suggère de conserver, fusionnable avec la cible (même périmètre, même environnement, aucun des deux retiré, 400 sinon) et cité ; la proposition porte sur la **paire**, dans un sens ou dans l'autre : plusieurs restent ouvertes sur un même CI, une paire ouverte redéposée est rafraîchie sur place, une paire rejetée ou corrigée n'est plus reproposée. **Relation** (CI `relation`, [CMA-02](assisted-cmdb.md#3-rules)) : la valeur est « <identifiant de la cible>|<type> », relation créable (type de la liste, ni vers soi, ni avec un CI retiré, ni entre périmètres, ni déjà existante ; 400 sinon) ; paire orientée, cible citée, mêmes règles qu'une fusion | ✅ (rédaction assistée, F17 étape 1 : champs en texte `article` (incident) et `description` (problème), valeur jusqu'à 8 000 caractères — le brouillon d'un article, JSON de son type, titre, résumé, contenu et mots-clés, jusqu'à 12 000 —, colonne `Proposals.After` élargie, proposition qui porte son **demandeur** et sa **demande** (`requestId`), seul à la voir et à la décider, [RED-09](assisted-drafting.md)) | |
-| OPT-15 | **Décision** : une proposition se décide par un utilisateur qui a le droit de modifier sa cible ([PER-06](perimeters.md)). **Accepter** passe par la route de modification de la pratique (`PUT /api/<pratique>/{id}`) avec l'en-tête `X-S-Aloha-Proposal: <identifiant>` : toutes les règles de la pratique s'appliquent (400, 409, transitions), le journal d'audit porte l'origine de la fonctionnalité (OPT-08), et la proposition est **acceptée** si la valeur retenue est la valeur proposée, **corrigée** sinon. Une suggestion appliquée à la **saisie** se déclare à la création par l'en-tête `X-S-Aloha-Suggestions` ([TRI-09](assisted-ticket-triage.md#5-api)) : elle devient une proposition acceptée, et sa ligne du journal porte l'origine de la fonctionnalité. Une **fusion** ou une **relation** ne s'accepte pas par la modification (400) : par sa route, `POST /api/assisted-cmdb/proposals/{id}/merge` ou `…/relate` ([CMA-05, CMA-02](assisted-cmdb.md#5-api)). **Rejeter** : `POST /api/<pratique>/{id}/proposals/{proposition}/reject`. Une proposition dont la cible a été modifiée depuis sa création est **périmée** : la liste la signale, elle ne s'accepte plus (409) et le conteneur la recalcule ; recalculée, elle est rafraîchie (valeur avant, motifs, sources, date) et redevient acceptable. Une proposition déjà décidée, ou d'une fonctionnalité coupée, est introuvable (404). Un motif qui cite un enregistrement invisible pour l'utilisateur, ou disparu, ne l'affiche pas | ✅ (rédaction assistée, F17 étape 1 : un brouillon d'article s'accepte par sa création, `POST /api/assisted-drafting/proposals/{id}/article` ; un brouillon n'est **jamais périmé ni recalculé** : la liste dit que la fiche a changé, `changed`, [RED-09](assisted-drafting.md) ; « Refaire » à l'étape 3) | |
-| OPT-16 | **Appels de l'API vers le conteneur** : réservés aux réponses attendues par un écran (suggestions à la saisie, [TRI-02](assisted-ticket-triage.md)) ; délai de 2 secondes au plus ; un échec, un délai dépassé ou un conteneur absent rendent une réponse vide, journalisée, jamais une erreur à l'écran. L'API n'appelle pas le conteneur pour une fonctionnalité coupée ; le journal nomme le chemin et la cause, jamais le jeton ni le texte envoyé ; une réponse fait 1 Mio au plus | ✅ (premier appel : `POST /api/triage/suggest`, suggestions à la saisie, TRI-02) | |
-| OPT-17 | **Conservation** : une proposition ouverte expire 30 jours après sa création ; une proposition décidée est gardée 13 mois, puis purgée par une tâche quotidienne ; les compteurs mensuels (acceptées, corrigées, rejetées, expirées, par fonctionnalité et par champ : table `ProposalCounts`) sont gardés. Une proposition est supprimée avec sa cible | ✅ | |
+| OPT-10 | **Container token**: a secret for the `features` container, provided by the environment to the API (`Features:Token`) and to the container; each call, in either direction, carries it as `Authorization: Bearer`. A token that is missing or shorter than 32 characters opens nothing (401); the token is compared in constant time; a sample value from the compose file is refused outside demo mode ([S7](../action-plan.md#5-avant-une-mise-en-production)). The token only opens the internal routes of the turned-on features (API section of their document); it is never logged | ✅ | |
+| OPT-11 | **Internal port**: the internal routes (`/internal/…`) listen on a second port of the API (`Features:InternalPort`, `8081`, opened by the image with `ASPNETCORE_HTTP_PORTS=8080;8081`), published nowhere and not forwarded by nginx (which answers 404 there, `frontend/nginx.conf`); on the public port, they do not exist (404), and on the internal port nothing else answers but these routes and the `/health` probes. The port is that of the connection, never the `Host` header | ✅ | |
+| OPT-12 | **Event feed**: the API writes into a feed (`FeatureEvents`: increasing number, type, record type and identifier, perimeter, date) the events useful to the turned-on features: incident created, modified, resolved, deleted; CI created, modified, retired; staging asset created; discovery job finished; analysis requested. The container reads `GET /internal/events?after=<number>` only the types of the turned-on features, at its own pace: stopped, it catches up when it starts again. Saving a record never waits for the container. The feed is kept 7 days (`Features:EventRetentionDays`); a container whose cursor precedes the purged events receives `gap: true` and starts again from a full state (OPT-06). Without a turned-on feature that reads it, an event is not written; a writing failure never makes the save fail | ✅ (assisted drafting: draft requested, `drafting.requested`, [RED-02](assisted-drafting.md), F17 step 1) | |
+| OPT-13 | **Reads**: the internal read routes return the **same views** as the public API ([ADR-0016](../decisions/adr-0016-api-responses-as-dtos.md)). A call made for a user (OPT-15) carries that user's visible perimeters, which the API applies ([RAG-13](search.md)); a background job reads within the perimeter of the record it handles, and never beyond | ✅ (triage reads, [§ 5](assisted-ticket-triage.md#5-api): an incident and its linked CIs, neighbours, CIs, services, categories; open incidents with the correlation, TRI-06; those of the assisted CMDB, [§ 5](assisted-cmdb.md#5-api): analyses, CIs of a perimeter, conventions, rejected pairs, staging area, settings; those of assisted drafting, [§ 5](assisted-drafting.md#5-api): the request, then the record, its links, its comments and its timeline with the requester's rights, kept with the request, RED-03) | |
+| OPT-14 | **Proposals**: the only writes allowed to the container are `POST /internal/proposals` and triage's report of probable outages (`POST /internal/outages`, [TRI-07](assisted-ticket-triage.md#5-api), decision of 2026-11-23); a proposal carries: feature, targeted record (type and identifier), field, proposed value, reasons (1,000 characters at most) and cited records (20 at most), possible confidence (between 0 and 1, indicative, never used to apply). The API refuses a turned-off feature (403), an unknown target (404), a field that this feature does not propose, a value outside the field's closed list or equal to the current value (400); it reads the **value before** on the record itself. Only one open proposal per feature, record and field, like one line per field in the box: an identical proposal is not created again (its reason updated if it has changed), and a new value replaces the field's open proposal in place (200, same identifier; 201 otherwise). A value that the agent discarded, rejected or corrected with another value is not proposed again on the same target (200, identifier of the discarded proposal, nothing created). The proposal's perimeter is that of its target. Fields that can be proposed: incident `impact`, `category`, `serviceId`, `owner` (AD group) for assisted triage; CI `title`, `ciType`, `criticality`, `operatingSystem`, `vendor`, `model` for the assisted CMDB; staging asset `matchedCiId` (candidate CI: from the asset's perimeter, server or device, not retired) and `ciType` (type for the creation), decided at reconciliation ([CMA-08](assisted-cmdb.md#3-rules)). **Merge** (CI `merge`, [CMA-05](assisted-cmdb.md#3-rules)): the value is the identifier of the other CI, which the proposal suggests keeping, mergeable with the target (same perimeter, same environment, neither retired, 400 otherwise) and cited; the proposal covers the **pair**, in either direction: several stay open on one CI, an open pair submitted again is refreshed in place, a rejected or corrected pair is no longer proposed. **Relation** (CI `relation`, [CMA-02](assisted-cmdb.md#3-rules)): the value is “<target identifier>|<type>”, a relation that can be created (type of the list, neither to itself, nor with a retired CI, nor between perimeters, nor already existing; 400 otherwise); oriented pair, target cited, same rules as a merge | ✅ (assisted drafting, F17 step 1: text fields `article` (incident) and `description` (problem), value up to 8,000 characters — an article's draft, JSON of its type, title, summary, content and keywords, up to 12,000 —, `Proposals.After` column widened, a proposal that carries its **requester** and its **request** (`requestId`), the only one who sees and decides it, [RED-09](assisted-drafting.md)) | |
+| OPT-15 | **Decision**: a proposal is decided by a user who has the right to modify its target ([PER-06](perimeters.md)). **Accepting** goes through the practice's modification route (`PUT /api/<practice>/{id}`) with the `X-S-Aloha-Proposal: <identifier>` header: all the practice's rules apply (400, 409, transitions), the audit log carries the feature's origin (OPT-08), and the proposal is **accepted** if the value kept is the proposed value, **corrected** otherwise. A suggestion applied **while typing** is declared at creation through the `X-S-Aloha-Suggestions` header ([TRI-09](assisted-ticket-triage.md#5-api)): it becomes an accepted proposal, and its log line carries the feature's origin. A **merge** or a **relation** is not accepted through the modification (400): through its route, `POST /api/assisted-cmdb/proposals/{id}/merge` or `…/relate` ([CMA-05, CMA-02](assisted-cmdb.md#5-api)). **Rejecting**: `POST /api/<practice>/{id}/proposals/{proposal}/reject`. A proposal whose target has been modified since its creation is **outdated**: the list flags it, it can no longer be accepted (409) and the container recomputes it; recomputed, it is refreshed (value before, reasons, sources, date) and becomes acceptable again. A proposal already decided, or from a turned-off feature, is not found (404). A reason that cites a record invisible to the user, or gone, does not show it | ✅ (assisted drafting, F17 step 1: an article draft is accepted by its creation, `POST /api/assisted-drafting/proposals/{id}/article`; a draft is **never outdated or recomputed**: the list says that the record has changed, `changed`, [RED-09](assisted-drafting.md); “Redo” at step 3) | |
+| OPT-16 | **Calls from the API to the container**: reserved for the responses a screen waits for (suggestions while typing, [TRI-02](assisted-ticket-triage.md)); 2-second timeout at most; a failure, a timeout or an absent container return an empty response, logged, never an error on screen. The API does not call the container for a turned-off feature; the log names the path and the cause, never the token or the text sent; a response is 1 MiB at most | ✅ (first call: `POST /api/triage/suggest`, suggestions while typing, TRI-02) | |
+| OPT-17 | **Retention**: an open proposal expires 30 days after its creation; a decided proposal is kept 13 months, then purged by a daily job; the monthly counters (accepted, corrected, rejected, expired, per feature and per field: `ProposalCounts` table) are kept. A proposal is deleted with its target | ✅ | |
 
-## 4. Connecteur de modèle de langage
+## 4. Language model connector
 
-Dans le conteneur `features`, partagé par les fonctionnalités qui en ont besoin :
-aujourd'hui, la [CMDB assistée](assisted-cmdb.md) et la [rédaction assistée](assisted-drafting.md). Le tri assisté des tickets s'en passe.
+In the `features` container, shared by the features that need it:
+today, the [assisted CMDB](assisted-cmdb.md) and [assisted drafting](assisted-drafting.md). Assisted ticket triage does without it.
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| OPT-20 | **Réglages** (Admin, Administration › Fonctionnalités optionnelles › Modèle de langage), une seule ligne en base comme le SMTP ([ADM-60](administration.md#7-messagerie-et-stockage)) : activé ou non, emplacement (**dans le SI** ou **hébergé hors du SI**), adresse http(s) de l'API du modèle (`…/v1`), nom du modèle, clé facultative, délai d'une requête (10 à 300 s, 120 par défaut), taille maximale d'une réponse | ✅ | 3 |
-| OPT-21 | **Format unique** : `POST {adresse}/chat/completions`, format de complétion de conversation que parlent les serveurs d'inférence courants (Ollama, vLLM, LocalAI, llama.cpp) et la plupart des offres hébergées ; sortie JSON demandée selon le schéma de la tâche quand le serveur le permet (`response_format`) ; un serveur qui la refuse reçoit le schéma par les seules consignes. Aucun autre client de modèle | ✅ | 3 |
-| OPT-22 | **Emplacement** : l'adresse est résolue à l'enregistrement et à chaque appel. Un hôte qui se résout hors des plages privées, de bouclage et locales au lien (RFC 1918, RFC 4193, `127.0.0.0/8`, `::1`, `169.254.0.0/16`) n'est accepté que si l'emplacement déclaré est « hébergé hors du SI » ; sinon 400 à l'enregistrement, et aucun appel ensuite. Déclarer un modèle hébergé demande une confirmation explicite ; la page l'affiche alors en permanence (« les données envoyées au modèle quittent le SI ») et rappelle de l'inscrire au registre des traitements. Chaque changement d'emplacement est tracé (OPT-07) | ✅ | 3 |
-| OPT-23 | **Clé** chiffrée par le coffre (`Discovery:VaultKey`, comme [ADM-62](administration.md#7-messagerie-et-stockage)), jamais renvoyée à l'interface. Le conteneur `features` reçoit les réglages, clé comprise, par une route interne (`GET /internal/language-model`), relue à chaque appel du modèle : un changement vaut dès l'appel suivant ; il ne l'écrit nulle part | ✅ | 3 |
-| OPT-24 | **Données minimales, pseudonymisées** : seuls les champs utiles à la tâche sont envoyés. Les adresses IP et MAC, les noms d'hôte et FQDN, les numéros de série, les comptes et les adresses de courriel sont remplacés par des jetons stables pour la durée d'une requête (`IP_1`, `HOST_3`, `ACCOUNT_2`), et rétablis dans la réponse. Aucun secret du coffre n'est envoyé. La règle vaut dans le SI comme hors du SI | ✅ (une valeur déclarée par l'appelant n'est remplacée qu'entière, jamais à l'intérieur d'un mot ni d'une adresse plus longue ; un courriel est remplacé en entier, avant les valeurs déclarées ; rédaction assistée : les noms `prenom.nom` que l'annuaire connaît sont déclarés comme comptes, [RED-08](assisted-drafting.md), #541) | 3 |
-| OPT-25 | **Sortie validée** : la réponse est lue comme du JSON et validée contre le schéma de la tâche ; une réponse non conforme, ou qui cite un jeton ou une référence inconnus, est écartée et comptée, et réessayée une fois au plus. Une sortie du modèle n'est jamais exécutée ni lue comme une consigne : elle ne produit que des propositions (OPT-14) | ✅ | 3 |
-| OPT-26 | **Essai** avec les réglages enregistrés, même désactivés : une requête courte passe par le conteneur `features`, par le même chemin qu'une tâche (pseudonymisation, schéma, jetons : le modèle doit recopier le jeton d'un nom d'hôte) ; la page affiche le résultat (modèle joignable, durée, sortie JSON valide ou non) ou le message de l'erreur, sans secret, comme [ADM-63](administration.md#7-messagerie-et-stockage) | ✅ | 3 |
-| OPT-27 | **Trace** de chaque appel, remise à l'API : fonctionnalité, tâche, modèle, emplacement, version du gabarit d'invite, empreinte SHA-256 de l'entrée pseudonymisée, durée, issue (valide, non conforme, délai, erreur). Ni l'invite ni la réponse en clair. Gardée 90 jours (`Features:LanguageModelCallRetentionDays`) ; l'essai est tracé par l'API sous `language-model` / `essai` ; la page de la fonctionnalité en tire ses compteurs | ✅ | 3 |
-| OPT-28 | **Charge** : chaque fonctionnalité a sa file de travail dans le conteneur, pour qu'une analyse longue n'en retarde pas une autre ; une requête au modèle à la fois, délai borné (OPT-20) ; un modèle en panne met l'analyse en cours en échec, motif affiché, sans rien bloquer d'autre | ✅ (rédaction assistée comprise, F17 étape 2 : une demande, qu'un utilisateur attend, passe avant le lot suivant d'une analyse de fond, `LanguageModel/ModelGate.cs`, [RED-04](assisted-drafting.md)) | 3 |
+| OPT-20 | **Settings** (Admin, Administration › Optional features › Language model), a single row in the database like SMTP ([ADM-60](administration.md#7-mail-and-storage)): turned on or not, location (**on-premises** or **hosted outside the IT estate**), http(s) address of the model's API (`…/v1`), model name, optional key, request timeout (10 to 300 s, 120 by default), maximum size of a response | ✅ | 3 |
+| OPT-21 | **Single format**: `POST {address}/chat/completions`, the chat completion format spoken by the common inference servers (Ollama, vLLM, LocalAI, llama.cpp) and most hosted offers; JSON output requested according to the task's schema when the server allows it (`response_format`); a server that refuses it receives the schema through the instructions only. No other model client | ✅ | 3 |
+| OPT-22 | **Location**: the address is resolved when saved and at each call. A host that resolves outside the private, loopback and link-local ranges (RFC 1918, RFC 4193, `127.0.0.0/8`, `::1`, `169.254.0.0/16`) is only accepted if the declared location is “hosted outside the IT estate”; otherwise 400 when saved, and no call afterwards. Declaring a hosted model requires an explicit confirmation; the page then shows it permanently (“the data sent to the model leaves the IT estate”) and reminds you to record it in the record of processing activities. Each change of location is traced (OPT-07) | ✅ | 3 |
+| OPT-23 | **Key** encrypted by the vault (`Discovery:VaultKey`, like [ADM-62](administration.md#7-mail-and-storage)), never returned to the interface. The `features` container receives the settings, key included, through an internal route (`GET /internal/language-model`), reread at each call to the model: a change applies from the next call; it writes it nowhere | ✅ | 3 |
+| OPT-24 | **Minimal, pseudonymised data**: only the fields useful to the task are sent. IP and MAC addresses, host names and FQDNs, serial numbers, accounts and email addresses are replaced by stable tokens for the duration of a request (`IP_1`, `HOST_3`, `ACCOUNT_2`), and restored in the response. No vault secret is sent. The rule applies on-premises as well as outside the IT estate | ✅ (a value declared by the caller is only replaced whole, never inside a word or a longer address; an email is replaced whole, before the declared values; assisted drafting: the `firstname.lastname` names that the directory knows are declared as accounts, [RED-08](assisted-drafting.md), #541) | 3 |
+| OPT-25 | **Validated output**: the response is read as JSON and validated against the task's schema; a non-conforming response, or one that cites an unknown token or reference, is discarded and counted, and tried again once at most. A model output is never run or read as an instruction: it only produces proposals (OPT-14) | ✅ | 3 |
+| OPT-26 | **Test** with the saved settings, even turned off: a short request goes through the `features` container, along the same path as a task (pseudonymisation, schema, tokens: the model must copy a host name's token); the page shows the result (model reachable, duration, valid JSON output or not) or the error message, without a secret, like [ADM-63](administration.md#7-mail-and-storage) | ✅ | 3 |
+| OPT-27 | **Trace** of each call, returned to the API: feature, task, model, location, prompt template version, SHA-256 hash of the pseudonymised input, duration, outcome (valid, non-conforming, timeout, error). Neither the prompt nor the response in clear text. Kept 90 days (`Features:LanguageModelCallRetentionDays`); the test is traced by the API under `language-model` / `test`; the feature's page draws its counters from it | ✅ | 3 |
+| OPT-28 | **Load**: each feature has its work queue in the container, so that a long analysis does not delay another; one request to the model at a time, bounded timeout (OPT-20); a model that is down puts the current analysis in failure, reason shown, without blocking anything else | ✅ (assisted drafting included, F17 step 2: a request that a user waits for goes before the next batch of a background analysis, `LanguageModel/ModelGate.cs`, [RED-04](assisted-drafting.md)) | 3 |
 
 ## 5. Interface
 
-| Endroit | Contenu | Statut |
+| Place | Content | Status |
 |---|---|---|
-| Administration › Fonctionnalités optionnelles | Tableau d'état en tête (chaque fonctionnalité menant à sa carte : rien à faire, prête à activer, prérequis à régler, conteneur injoignable) ; le modèle de langage, prérequis de la CMDB assistée, avant les cartes ; état des trois fonctionnalités, conteneurs, dépendances, activation et coupure confirmées dans la boîte commune (OPT-01 à OPT-03) ; réglages et mesure repliés, ouverts quand l'adresse vise la carte | ✅ |
-| Administration › Fonctionnalités optionnelles | Réglages propres de chaque fonctionnalité ; carte **Modèle de langage**, réglable et essayée avant d'activer la CMDB assistée : réglages, avertissement permanent d'un modèle hébergé, essai, compteurs des appels des 30 derniers jours (OPT-20 à OPT-27) | ✅ (réglages et mesure du tri assisté, [TRI-10, TRI-13](assisted-ticket-triage.md) ; de la CMDB assistée, [CMA-10, CMA-12](assisted-cmdb.md#3-rules) ; réglages de la rédaction assistée, [RED-13](assisted-drafting.md)) |
-| Administration › Santé | Une ligne par conteneur (`features`, `mcp`) configuré ou porteur d'une fonctionnalité activée, et par fonctionnalité activée (OPT-05, OPT-07) | ✅ |
-| Onglet Historique, journal global | Origine marquée et filtrée ; colonne « Origine » de l'export (OPT-08) | ✅ |
-| Pratiques concernées | Encadré commun des propositions (`core/components/Proposals.jsx`) : une ligne par champ, motif et sources visibles, accepter, corriger, rejeter ; propre à chaque fonctionnalité par ses champs ([tri](assisted-ticket-triage.md#4-interface), [CMDB](assisted-cmdb.md#4-interface)) | ✅ (tri assisté, fiche incident ; CMDB assistée à l'étape 5 ; les brouillons de la rédaction assistée n'y paraissent pas : ils ont leur relecture propre, [§ 4](assisted-drafting.md#4-interface)) |
+| Administration › Optional features | State table at the top (each feature leading to its card: nothing to do, ready to turn on, prerequisite to set, container unreachable); the language model, prerequisite of the assisted CMDB, before the cards; state of the three features, containers, dependencies, activation and turning off confirmed in the shared dialog (OPT-01 to OPT-03); settings and measure collapsed, opened when the address targets the card | ✅ |
+| Administration › Optional features | Each feature's own settings; **Language model** card, set and tested before turning on the assisted CMDB: settings, permanent warning for a hosted model, test, counters of the calls of the last 30 days (OPT-20 to OPT-27) | ✅ (settings and measure of assisted triage, [TRI-10, TRI-13](assisted-ticket-triage.md); of the assisted CMDB, [CMA-10, CMA-12](assisted-cmdb.md#3-rules); assisted drafting settings, [RED-13](assisted-drafting.md)) |
+| Administration › Health | One line per container (`features`, `mcp`) configured or carrying a turned-on feature, and per turned-on feature (OPT-05, OPT-07) | ✅ |
+| History tab, global log | Origin marked and filtered; “Origin” column of the export (OPT-08) | ✅ |
+| Practices concerned | Shared proposals box (`core/components/Proposals.jsx`): one line per field, visible reason and sources, accept, correct, reject; specific to each feature through its fields ([triage](assisted-ticket-triage.md#4-interface), [CMDB](assisted-cmdb.md#4-interface)) | ✅ (assisted triage, incident record; assisted CMDB at step 5; assisted drafting's drafts do not appear there: they have their own review, [§ 4](assisted-drafting.md#4-interface)) |
 
 ## 6. API
 
-| Route | Policy | Rôle |
+| Route | Policy | Role |
 |---|---|---|
-| `GET /api/features` | User | Clés des fonctionnalités activées (OPT-04) |
-| `GET /api/admin/features`, `PUT /api/admin/features/{key}` | Admin | État, activation, coupure, réglages propres (OPT-01 à OPT-03) |
-| `GET`, `PUT /api/admin/features/{key}/settings` ; `GET /internal/features/{key}/settings` | Admin ; jeton du conteneur `features`, port interne, fonctionnalité activée (403 sinon) | Réglages propres d'une fonctionnalité (OPT-02, OPT-07), en JSON sur sa ligne : ceux du tri assisté ([TRI-13](assisted-ticket-triage.md#5-api)) et de la CMDB assistée ([CMA-12](assisted-cmdb.md#5-api)) ; une autre clé : 404 ; chaque réglage changé tracé |
-| `GET/PUT /api/admin/settings/language-model`, `POST …/language-model/test`, `GET …/language-model/usage?days=` | Admin | Modèle de langage (OPT-20 à OPT-27) : `{ enabled, location, url, model, key, timeoutSeconds, maxResponseKb, confirmHosted }` ; `key` absente : inchangée, vide : effacée, jamais renvoyée (`hasKey`) ; adresse http(s) terminée par `/v1`, résolue : hors du SI, 400 sauf « Hébergé hors du SI » confirmé (`confirmHosted`, une fois à chaque passage vers hébergé) ; `dataLeavesSi` pour l'avertissement permanent. Essai (OPT-26) : réglages enregistrés, même désactivés, la CMDB assistée coupée comprise ; `{ ok, message, outcome, durationMs }`, sans secret ; 400 sans adresse ni modèle ; délai : deux fois celui du modèle, plus 10 s. Compteurs (OPT-27) : `{ days, rows: [{ feature, outcome, count, averageMs, rejected, last }] }`, 1 à 90 jours |
-| `GET /api/<pratique>/{id}/proposals` ; `PUT /api/<pratique>/{id}` avec `X-S-Aloha-Proposal` ; `POST /api/<pratique>/{id}/proposals/{proposition}/reject` | User, droit de modifier la cible | Propositions ouvertes d'un enregistrement visible, acceptation (ou correction) par la route de la pratique, rejet (OPT-15) |
-| `POST /internal/proposals` | Jeton du conteneur `features`, port interne | Dépôt d'une proposition (OPT-14) : `201` ou `200` (doublon), `{ "id", "created" }` |
-| `POST /internal/outages` | Jeton du conteneur `features`, port interne, tri activé | Signalement d'une panne probable (TRI-07) : `201` (groupe formé, gestionnaires notifiés) ou `200` (groupe mis à jour, ou fermé : `{ "id", "closed": true }`) |
-| `GET {Features:Url}/health`, `GET {Mcp:Url}/health` (conteneurs) | Jeton du conteneur `features` ; aucun pour `mcp` | Contrôle de santé (OPT-01) : `200` et `{ "version": "…", "features": ["<clé>", …] }` ; `401` ou `403` : jeton refusé ; 3 s au plus |
-| `GET /internal/events?after=<numéro>&limit=<500 au plus>` | Jeton du conteneur `features`, port interne | Fil d'événements (OPT-12) : `{ "events": [{ "id", "type", "entityType", "entityId", "perimeterId", "at" }], "next", "gap" }` ; types : `incident.created`, `incident.updated`, `incident.resolved`, `incident.deleted` (tri assisté) ; `ci.created`, `ci.updated`, `ci.retired`, `ci.deleted`, `staging.created`, `discovery.finished`, `analysis.requested` (CMDB assistée : analyse lancée, entité `cmdb-analysis`, CMA-01) ; 403 sans fonctionnalité activée |
-| `GET /internal/language-model` ; `POST /internal/language-model/calls` | Jeton du conteneur `features`, port interne, CMDB assistée activée (403 sinon) | Réglages du modèle, clé comprise, déchiffrée pour le seul conteneur (OPT-23) ; trace d'un appel (OPT-27) : `{ feature, task, model, location, promptVersion, inputHash, durationMs, outcome, attempts, rejected, error }`, `201` ; issue, fonctionnalité ou empreinte inconnues : 400 |
-| `POST {Features:Url}/language-model/test` (conteneur) | Jeton du conteneur `features` | Essai (OPT-26) : reçoit les réglages enregistrés, clé comprise, même désactivés, et rend `{ "call": <trace> }` (fonctionnalité `language-model`, tâche `test`) |
-| Lectures propres à chaque fonctionnalité | Jeton du conteneur `features`, port interne | Contrat (OPT-13) |
+| `GET /api/features` | User | Keys of the turned-on features (OPT-04) |
+| `GET /api/admin/features`, `PUT /api/admin/features/{key}` | Admin | State, activation, turning off, own settings (OPT-01 to OPT-03) |
+| `GET`, `PUT /api/admin/features/{key}/settings`; `GET /internal/features/{key}/settings` | Admin; `features` container token, internal port, feature turned on (403 otherwise) | A feature's own settings (OPT-02, OPT-07), as JSON on its row: those of assisted triage ([TRI-13](assisted-ticket-triage.md#5-api)) and of the assisted CMDB ([CMA-12](assisted-cmdb.md#5-api)); another key: 404; each changed setting traced |
+| `GET/PUT /api/admin/settings/language-model`, `POST …/language-model/test`, `GET …/language-model/usage?days=` | Admin | Language model (OPT-20 to OPT-27): `{ enabled, location, url, model, key, timeoutSeconds, maxResponseKb, confirmHosted }`; `key` absent: unchanged, empty: cleared, never returned (`hasKey`); http(s) address ending with `/v1`, resolved: outside the IT estate, 400 except “Hosted outside” confirmed (`confirmHosted`, once at each move to hosted); `dataLeavesSi` for the permanent warning. Test (OPT-26): saved settings, even turned off, the assisted CMDB turned off included; `{ ok, message, outcome, durationMs }`, without a secret; 400 without an address or a model; timeout: twice that of the model, plus 10 s. Counters (OPT-27): `{ days, rows: [{ feature, outcome, count, averageMs, rejected, last }] }`, 1 to 90 days |
+| `GET /api/<practice>/{id}/proposals`; `PUT /api/<practice>/{id}` with `X-S-Aloha-Proposal`; `POST /api/<practice>/{id}/proposals/{proposal}/reject` | User, right to modify the target | Open proposals of a visible record, acceptance (or correction) through the practice's route, rejection (OPT-15) |
+| `POST /internal/proposals` | `features` container token, internal port | Submission of a proposal (OPT-14): `201` or `200` (duplicate), `{ "id", "created" }` |
+| `POST /internal/outages` | `features` container token, internal port, triage turned on | Report of a probable outage (TRI-07): `201` (group formed, managers notified) or `200` (group updated, or closed: `{ "id", "closed": true }`) |
+| `GET {Features:Url}/health`, `GET {Mcp:Url}/health` (containers) | `features` container token; none for `mcp` | Health check (OPT-01): `200` and `{ "version": "…", "features": ["<key>", …] }`; `401` or `403`: token refused; 3 s at most |
+| `GET /internal/events?after=<number>&limit=<500 at most>` | `features` container token, internal port | Event feed (OPT-12): `{ "events": [{ "id", "type", "entityType", "entityId", "perimeterId", "at" }], "next", "gap" }`; types: `incident.created`, `incident.updated`, `incident.resolved`, `incident.deleted` (assisted triage); `ci.created`, `ci.updated`, `ci.retired`, `ci.deleted`, `staging.created`, `discovery.finished`, `analysis.requested` (assisted CMDB: analysis started, entity `cmdb-analysis`, CMA-01); 403 without a turned-on feature |
+| `GET /internal/language-model`; `POST /internal/language-model/calls` | `features` container token, internal port, assisted CMDB turned on (403 otherwise) | The model's settings, key included, decrypted for the container only (OPT-23); trace of a call (OPT-27): `{ feature, task, model, location, promptVersion, inputHash, durationMs, outcome, attempts, rejected, error }`, `201`; unknown outcome, feature or hash: 400 |
+| `POST {Features:Url}/language-model/test` (container) | `features` container token | Test (OPT-26): receives the saved settings, key included, even turned off, and returns `{ "call": <trace> }` (feature `language-model`, task `test`) |
+| Reads specific to each feature | `features` container token, internal port | Contract (OPT-13) |
 
-## 7. Exploitation
+## 7. Operations
 
-- **Port interne** : l'image de l'API écoute sur `8080` (public) et `8081` (interne, OPT-11) ;
-  `8081` ne se publie jamais (aucune ligne `ports:`), le conteneur `features` l'atteint sur le
-  réseau du compose (`http://api:8081`).
-- **Profils du compose** : `fonctionnalites` (conteneur `features`, image
-  `s-aloha-features`) et `mcp` (conteneur `mcp`, avec le serveur MCP). Le conteneur
-  `features` reçoit l'adresse du port interne de l'API (`Api__Url`), son jeton
-  (`FEATURES_TOKEN`), l'adresse du service d'embeddings ; l'API reçoit son adresse
-  (`FEATURES_URL`, `http://features:8080`) et le même jeton
-  ([exploitation](operations.md#fonctionnalités-optionnelles)). Hors développement, le
-  jeton d'exemple de `docker-compose.demo.yml` fait refuser le démarrage de l'API comme du
-  conteneur, sauf en démonstration (S7). Le conteneur `mcp` ne reçoit que l'adresse du port
-  public de l'API (`Api__Url`, `http://api:8080`) ; l'API reçoit la sienne (`MCP_URL`,
-  `http://mcp:8080`) ; nginx lui relaie `/mcp` (404 sans le conteneur).
-- **Modèle de langage dans le SI** : un serveur d'inférence au format OPT-21, sur le
-  réseau de l'organisation. La mémoire et le temps de réponse nécessaires dépendent du
-  modèle ; le jeu d'essai de la CMDB assistée ([CMA-11](assisted-cmdb.md)) les mesure et les
-  consigne.
-- **Connecteur, côté conteneur** : un seul client (`LanguageModel/LanguageModelClient.cs`),
-  une requête au modèle à la fois (celles qu'un utilisateur attend d'abord, `ModelGate`),
-  température 0. Il relit les réglages à chaque appel ;
-  chaque connexion résout l'hôte et refuse une adresse hors du SI si le modèle est déclaré
-  « dans le SI » (OPT-22), sans suivre de redirection ni passer par un mandataire HTTP. Les
-  consignes communes rappellent que le message ne contient que des données et que les jetons
-  se recopient ; la réponse est lue (balises `json` et bloc de réflexion `<think>` tolérés),
-  validée contre le schéma de la tâche (sous-ensemble de JSON Schema : type, champs requis,
-  propriétés, `additionalProperties: false`, éléments, valeurs permises, longueurs), puis
-  rétablie dans ses seules chaînes. Une réponse écartée (non JSON, hors schéma, jeton ou
-  référence inconnus, plus grande que la taille maximale) est réessayée une fois ; un délai
-  dépassé ou une erreur ne l'est pas. Chaque appel d'une fonctionnalité remet sa trace à l'API
-  (`POST /internal/language-model/calls`, OPT-27 : issue, essais, réponses écartées, durée,
-  empreinte de l'entrée pseudonymisée) ; une trace non remise est journalisée, la tâche
-  continue. L'essai (OPT-26) rend la sienne à l'API, qui la garde.
-- **Fil d'événements, côté conteneur** : le conteneur lit le fil toutes les 5 secondes
-  (`Events:PollMilliseconds`), page après page quand il a du retard ; sans fonctionnalité
-  activée (403) ou API injoignable, il réessaie toutes les 30 secondes
-  (`Events:IdleMilliseconds`). Son curseur vit en mémoire : à chaque démarrage, il relit le fil
-  gardé par l'API (7 jours), et une proposition redéposée à l'identique n'est pas recréée
-  (OPT-14). Chaque fonctionnalité a sa file et son exécutant (OPT-28). Au premier événement après son démarrage, le tri reconstruit son index des incidents ouverts (`GET /internal/incidents/open`, vecteurs du service d'embeddings par lots de 32) et resignale les pannes probables du moment ; l'API ne renotifie pas un groupe qu'elle connaît. Les réglages du tri (TRI-13) se relisent avec les référentiels, une fois par minute au plus ; une suggestion coupée n'est plus proposée, et la panne probable coupée, les groupes signalés se ferment.
-- **Mode démonstration** : le conteneur `features` démarre d'office, sans le profil
-  (`profiles: !reset []` dans `docker-compose.demo.yml`, Docker Compose 2.24 ou plus), avec
-  le seul tri assisté des tickets activé par les données d'exemple ; la CMDB assistée et le
-  serveur MCP restent coupés (aucun modèle de langage dans la démonstration). Voir
-  [exploitation § Mode démonstration](operations.md#mode-démonstration).
-- **Sauvegarde** : rien à sauvegarder dans les conteneurs ; propositions, réglages et
-  traces sont dans la base.
+- **Internal port**: the API image listens on `8080` (public) and `8081` (internal, OPT-11);
+  `8081` is never published (no `ports:` line), the `features` container reaches it on the
+  compose network (`http://api:8081`).
+- **Compose profiles**: `fonctionnalites` (`features` container, image
+  `s-aloha-features`) and `mcp` (`mcp` container, with the MCP server). The `features`
+  container receives the address of the API's internal port (`Api__Url`), its token
+  (`FEATURES_TOKEN`), the address of the embeddings service; the API receives its address
+  (`FEATURES_URL`, `http://features:8080`) and the same token
+  ([operations](operations.md#optional-features)). Outside development, the
+  sample token of `docker-compose.demo.yml` makes the API refuse to start, as well as the
+  container, except in demo mode (S7). The `mcp` container only receives the address of the API's
+  public port (`Api__Url`, `http://api:8080`); the API receives its own (`MCP_URL`,
+  `http://mcp:8080`); nginx forwards `/mcp` to it (404 without the container).
+- **On-premises language model**: an inference server in the OPT-21 format, on the
+  organisation's network. The memory and response time needed depend on the
+  model; the assisted CMDB's test set ([CMA-11](assisted-cmdb.md)) measures and
+  records them.
+- **Connector, container side**: a single client (`LanguageModel/LanguageModelClient.cs`),
+  one request to the model at a time (those a user waits for first, `ModelGate`),
+  temperature 0. It rereads the settings at each call;
+  each connection resolves the host and refuses an address outside the IT estate if the model is declared
+  “on-premises” (OPT-22), without following a redirect or going through an HTTP proxy. The
+  common instructions recall that the message only contains data and that the tokens
+  are copied; the response is read (`json` fences and `<think>` reasoning block tolerated),
+  validated against the task's schema (a subset of JSON Schema: type, required fields,
+  properties, `additionalProperties: false`, items, allowed values, lengths), then
+  restored in its strings only. A discarded response (not JSON, outside the schema, unknown token or
+  reference, larger than the maximum size) is tried again once; a timeout
+  or an error is not. Each call of a feature returns its trace to the API
+  (`POST /internal/language-model/calls`, OPT-27: outcome, attempts, discarded responses, duration,
+  hash of the pseudonymised input); a trace not returned is logged, the task
+  continues. The test (OPT-26) returns its own to the API, which keeps it.
+- **Event feed, container side**: the container reads the feed every 5 seconds
+  (`Events:PollMilliseconds`), page after page when it is behind; without a turned-on
+  feature (403) or with the API unreachable, it tries again every 30 seconds
+  (`Events:IdleMilliseconds`). Its cursor lives in memory: at each startup, it rereads the feed
+  kept by the API (7 days), and a proposal submitted again identically is not created again
+  (OPT-14). Each feature has its queue and its runner (OPT-28). At the first event after its startup, triage rebuilds its index of open incidents (`GET /internal/incidents/open`, vectors from the embeddings service in batches of 32) and reports the probable outages of the moment again; the API does not notify again about a group it knows. Triage settings (TRI-13) are reread with the catalogues, once a minute at most; a turned-off suggestion is no longer proposed, and with the probable outage turned off, the reported groups close.
+- **Demo mode**: the `features` container starts automatically, without the profile
+  (`profiles: !reset []` in `docker-compose.demo.yml`, Docker Compose 2.24 or later), with
+  only assisted ticket triage turned on by the sample data; the assisted CMDB and the
+  MCP server stay turned off (no language model in the demo). See
+  [operations § Demo mode](operations.md#demo-mode).
+- **Backup**: nothing to back up in the containers; proposals, settings and
+  traces are in the database.
 
-## 8. Scénarios d'acceptation
+## 8. Acceptance scenarios
 
-- **OPT-03** — *Étant donné* le conteneur `features` arrêté, *quand* l'Admin active le tri assisté des tickets, *alors* l'API refuse (400 « Conteneur injoignable ») et rien n'est tracé comme activé.
-- **OPT-04** — *Étant donné* le tri assisté activé puis coupé, *quand* un utilisateur ouvre un incident, *alors* aucun encadré de suggestions n'apparaît, `GET /api/features` ne contient plus sa clé, et `GET /api/incidents/{id}/triage` répond 404.
-- **OPT-11** — *Étant donné* une requête `GET /internal/events` adressée à nginx, *alors* elle répond 404 ; adressée au port interne sans jeton, 401.
-- **OPT-12** — *Étant donné* le conteneur du tri arrêté pendant la création de trois incidents, *quand* il redémarre, *alors* il lit les trois événements et produit leurs suggestions, et aucune création n'a attendu.
-- **OPT-15** — *Étant donné* une proposition « Catégorie : Messagerie » sur un incident, *quand* un agent l'accepte, *alors* l'incident porte la catégorie, et le journal d'audit trace la modification avec l'origine « Tri assisté des tickets » ; *quand* l'incident a été modifié entre-temps, *alors* la proposition est périmée et ne s'accepte pas.
-- **OPT-22** — *Étant donné* l'emplacement « dans le SI », *quand* l'Admin enregistre une adresse qui se résout en adresse publique, *alors* l'API refuse (400) ; avec l'emplacement « hébergé hors du SI » confirmé, elle accepte, et la page affiche l'avertissement permanent.
-- **OPT-24** — *Étant donné* un CI dont la description contient « srv-paie-01.exemple.local, 10.1.2.3 », *quand* la CMDB assistée l'envoie au modèle, *alors* la requête ne contient ni le nom d'hôte ni l'adresse, mais leurs jetons, rétablis dans la proposition.
+- **OPT-03** — *Given* the `features` container stopped, *when* the Admin turns on assisted ticket triage, *then* the API refuses (400 “Container unreachable”) and nothing is traced as turned on.
+- **OPT-04** — *Given* assisted triage turned on then off, *when* a user opens an incident, *then* no suggestions box appears, `GET /api/features` no longer contains its key, and `GET /api/incidents/{id}/triage` answers 404.
+- **OPT-11** — *Given* a `GET /internal/events` request addressed to nginx, *then* it answers 404; addressed to the internal port without a token, 401.
+- **OPT-12** — *Given* the triage container stopped while three incidents are created, *when* it restarts, *then* it reads the three events and produces their suggestions, and no creation waited.
+- **OPT-15** — *Given* a proposal “Category: Email” on an incident, *when* an agent accepts it, *then* the incident carries the category, and the audit log traces the modification with the origin “Assisted ticket triage”; *when* the incident has been modified in the meantime, *then* the proposal is outdated and cannot be accepted.
+- **OPT-22** — *Given* the “on-premises” location, *when* the Admin saves an address that resolves to a public address, *then* the API refuses (400); with the “hosted outside the IT estate” location confirmed, it accepts, and the page shows the permanent warning.
+- **OPT-24** — *Given* a CI whose description contains “srv-pay-01.example.local, 10.1.2.3”, *when* the assisted CMDB sends it to the model, *then* the request contains neither the host name nor the address, but their tokens, restored in the proposal.

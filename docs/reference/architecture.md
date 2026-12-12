@@ -134,7 +134,7 @@ Les processus autres que les problèmes héritent d'un même socle :
   Les longueurs `[MaxLength]` sont contrôlées avant l'enregistrement (`Lengths`).
 - **`References.CreateAsync`** — référence annuelle `XXX-AAAA-NNNN` (plus grand numéro + 1,
   nouvelle tentative sur collision de l'index unique) ; utilisée aussi par les problèmes.
-- **Propositions des fonctionnalités optionnelles** ([OPT-15](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)) — chaque
+- **Propositions des fonctionnalités optionnelles** ([OPT-15](optional-features.md#3-contract-between-the-api-and-the-features-container)) — chaque
   registre sert `GET …/{id}/proposals` et `POST …/{id}/proposals/{proposition}/reject` ; un `PUT`
   qui porte `X-S-Aloha-Proposal` applique la proposition par le chemin normal (droits, `Fill`,
   transitions, conflits), sous l'origine de la fonctionnalité au journal d'audit
@@ -290,7 +290,7 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
   Les images de base sont désignées par leur nom qualifié (`docker.io/library/…`), accepté par Docker et exigé par buildah.
 - Frontend exposé sur **:80**, API sur **:8080** (Swagger : `/swagger`).
 - Configuration, Active Directory, mise à jour d'une installation existante : [`operations.md`](operations.md).
-- Points de durcissement avant production : [`security.md`](security.md#points-de-durcissement-avant-production).
+- Points de durcissement avant production : [`security.md`](security.md#hardening-points-before-production).
 
 ## 9. Tests
 
@@ -298,7 +298,7 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
 |---|---|---|
 | API (intégration) | `TESTCONTAINERS_RYUK_DISABLED=true dotnet test tests/SAloha.Api.Tests` | xUnit + `WebApplicationFactory` sur un PostgreSQL jetable (Testcontainers 4.17, image `pgvector/pgvector:0.8.7-pg18`) ; **Docker requis** |
 | Conteneur `features` | `dotnet test tests/SAloha.Features.Tests` | xUnit + `WebApplicationFactory` sur l'hôte (jeton du conteneur, contrôle de santé), règles du tri assisté en fonctions pures, et tri de bout en bout contre un port interne factice de l'API (fil d'événements, lectures, propositions) ; connecteur du modèle de langage contre un serveur d'inférence factice (pseudonymisation, schéma, essais, délai, une requête à la fois) ; analyse de la CMDB assistée de bout en bout contre une API et un modèle factices, sans base ; serveur MCP (dossier `Mcp/`) par le client du SDK contre une API publique factice (transport, origine, jeton, outils, marquage, limites, journal) |
-| Agent d'inventaire | `dotnet test tests/SAloha.Agent.Tests` | xUnit, sans réseau ni base : calendrier, configuration, identité, cycle contre une API simulée, certificat, lecture de l'inventaire ; son cycle contre la vraie API est dans les tests de l'API (`AgentEndToEndTests`) — [détail](inventory-agent.md#8-construction-et-tests) |
+| Agent d'inventaire | `dotnet test tests/SAloha.Agent.Tests` | xUnit, sans réseau ni base : calendrier, configuration, identité, cycle contre une API simulée, certificat, lecture de l'inventaire ; son cycle contre la vraie API est dans les tests de l'API (`AgentEndToEndTests`) — [détail](inventory-agent.md#8-build-and-tests) |
 | Frontend | `cd frontend && npm test` | Vitest + Testing Library (jsdom) |
 
 - L'API, le conteneur `features`, l'agent d'inventaire et leurs projets de tests ciblent **net11.0** ; un seul SDK suffit, en local comme
@@ -376,7 +376,7 @@ avec l'AGPLv3) ; **Workflows** : actionlint et zizmor (injection par expression,
 dangereux, permissions) sur `.github/workflows/`, outils épinglés par version et empreinte ;
 sur un push sur `main` seulement, une fois les quatre premiers et la Recette verts,
 **Images edge** publie l'état de `main` sur ghcr.io sous le tag `edge`
-([exploitation § Versions et images](operations.md#versions-et-images)), une publication à
+([exploitation § Versions et images](operations.md#versions-and-images)), une publication à
 la fois et seulement si le commit est encore la tête de `main`. Sur une pull request, une
 nouvelle poussée annule l'exécution en cours ; sur `main`, chaque commit garde la sienne
 jusqu'au bout, si bien que des fusions rapprochées sont toutes contrôlées. Actions épinglées
@@ -422,6 +422,6 @@ dépôt (Settings › Actions › Policies) l'autorise pour ce seul workflow ; s
 exécution échoue au démarrage (constaté du 2026-12-05 au 2026-12-07). Une telle PR se
 fusionne par rebase : ses commits arrivent tels quels, avec leur auteur et leur
 `Signed-off-by`, que le job DCO de `main` contrôle. Voir
-[sécurité § Contrôles du dépôt](security.md#contrôles-du-dépôt).
+[sécurité § Contrôles du dépôt](security.md#repository-controls).
 
 <!-- /site:hors -->

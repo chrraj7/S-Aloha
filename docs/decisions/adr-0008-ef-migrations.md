@@ -31,7 +31,7 @@ d'historique de migrations.
 - Mettre à jour une installation se réduit à redéployer (après sauvegarde) ; les données
   sont conservées.
 - Toute évolution du modèle s'accompagne d'une migration générée, relue et commitée avec
-  le code (procédure dans [`operations.md`](../reference/operations.md#évolutions-de-schéma)).
+  le code (procédure dans [`operations.md`](../reference/operations.md#schema-changes)).
 - Les migrations et la détection des tables (`to_regclass`) sont propres à PostgreSQL :
   changer de SGBD impose de les régénérer.
 - Le paquet `Microsoft.EntityFrameworkCore.Design` est ajouté (outillage seulement, non

@@ -11,7 +11,7 @@
 Le tri assisté des tickets et la CMDB assistée
 ([ADR-0023](adr-0023-optional-features-and-language-model.md)) demandent au
 modèle de langage des **valeurs** : une catégorie, un type, une relation, prises dans une
-liste fermée et validées par un schéma ([OPT-25](../reference/optional-features.md#4-connecteur-de-modèle-de-langage)).
+liste fermée et validées par un schéma ([OPT-25](../reference/optional-features.md#4-language-model-connector)).
 Une part du travail d'un centre de services est pourtant du **texte** : l'article de
 connaissance qu'on n'écrit pas après avoir résolu un incident, la revue d'un incident majeur
 qu'on reconstitue à la main depuis l'historique. Ce texte manque ensuite à la recherche
@@ -30,7 +30,7 @@ reste la voie de la discussion libre, avec l'assistant que chacun emploie.
    modèle de langage (OPT-21). Coupée par défaut ; dépendance obligatoire : le modèle de
    langage réglé (OPT-03).
 2. **Des brouillons, jamais un envoi.** Le texte produit est une **proposition**
-   ([OPT-14](../reference/optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)) :
+   ([OPT-14](../reference/optional-features.md#3-contract-between-the-api-and-the-features-container)) :
    l'utilisateur qui l'a demandée la relit, la modifie au besoin, puis l'accepte ou l'écarte
    (OPT-15). Rien n'est publié, envoyé ni enregistré sans ce geste. Le brouillon n'est visible
    que de son demandeur, dont les périmètres ont borné les sources ; il n'est jamais recalculé

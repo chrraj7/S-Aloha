@@ -27,7 +27,7 @@ ultérieure** (SPDX `AGPL-3.0-or-later`), selon la formule recommandée par la F
   la barre latérale), pour satisfaire la section 13 : toute version modifiée mise à
   disposition par le réseau doit offrir son code source à ses utilisateurs. L'URL est
   configurable au build (`VITE_SOURCE_URL`), voir
-  [`operations.md`](../reference/operations.md#licence-et-code-source).
+  [`operations.md`](../reference/operations.md#licence-and-source-code).
 
 ## Conséquences
 

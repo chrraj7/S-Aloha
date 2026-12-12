@@ -1,82 +1,82 @@
 # 🏢 Organisation
 
-> Identité et heure de l'organisation qui emploie S-Aloha, réglées par l'Admin
-> (Administration › Organisation). Le nom et le logo de l'organisation passent en premier,
-> S-Aloha reste nommé ; toutes les heures se lisent et se calculent dans le fuseau de
-> l'organisation. Préfixe des règles : **ORG**. Décision :
+> Identity and time of the organisation that uses S-Aloha, set by the Admin
+> (Administration › Organisation). The organisation's name and logo come first,
+> S-Aloha stays named; every time is read and computed in the organisation's
+> time zone. Rule prefix: **ORG**. Decision:
 > [ADR-0029](../decisions/adr-0029-organisation-identity-and-time.md).
 
-<sub>[← Documentation](../readme.md) · [Administration](administration.md) · [Règles métier](business-rules.md) · [Frontend](frontend.md) · [Exploitation](operations.md)</sub>
+<sub>[← Documentation](../readme.md) · [Administration](administration.md) · [Business rules](business-rules.md) · [Frontend](frontend.md) · [Operations](operations.md)</sub>
 
-## 1. Objectif
+## 1. Purpose
 
-Que chacun reconnaisse l'outil de son organisation, et que « aujourd'hui », « en retard » ou
-« 09:12 » veuillent dire la même chose pour tous, à Paris comme à Mahajanga ou à Papeete.
+That everyone recognises their organisation's tool, and that “today”, “overdue” or
+“09:12” mean the same thing for everyone, in Paris as in Mahajanga or Papeete.
 
-## 2. Règles
+## 2. Rules
 
-### Identité
+### Identity
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| ORG-01 | **Réglage unique** (Admin) : Administration › Organisation, une seule ligne en base ; chaque modification est tracée au journal d'audit (type `parametre`, référence « Organisation », champ, avant et après ; pour un logo : « remplacé » ou « retiré », jamais son contenu) | ✅ (table `OrganisationSettings` et logos à part, `OrganisationLogos` ; journal : un champ par modification, « remplacé » ou « retiré » pour un logo ; filtre « Organisation » du journal d'audit) | 3 |
-| ORG-02 | **Sans réglage, rien ne change** : sans nom, l'interface affiche « S-Aloha » et « Gestion des services IT » ; sans logo, l'emblème de S-Aloha | ✅ (sans réglage : en-tête, connexion, onglet, courriels et pages d'erreur comme avant) | 3 |
-| ORG-03 | **Nom** (100 caractères) et **nom court** (20, le nom par défaut). Ils paraissent dans l'en-tête du panneau de navigation (nom et logo), le titre de l'onglet (« <nom court> · S-Aloha », précédé du titre de la page ouverte : « Incidents · <nom court> · S-Aloha »), la page de connexion, l'objet des courriels (« <nom court> : 3 nouvelles notifications ») et les pages d'erreur | ✅ (panneau, tiroir et barre mobile ; onglet ; carte de connexion ; objet des courriels, essai compris ; le nom court se rabat sur le nom) | 3 |
-| ORG-04 | **Co-marquage** : S-Aloha reste nommé (sous le nom de l'organisation dans le panneau, « avec S-Aloha » sur la page de connexion) ; le lien « Code source · AGPLv3 » reste sur la page de connexion et au pied de la navigation, sans réglage pour l'ôter ([ADR-0006](../decisions/adr-0006-agplv3-licence.md)) | ✅ (« S-Aloha » sous le nom dans le panneau, « avec S-Aloha » sur la carte de connexion ; le lien « Code source · AGPLv3 » reste, aucun champ ne l'ôte) | 3 |
-| ORG-05 | **Logo** : une version pour le thème clair, une pour le thème sombre (facultative : à défaut, la claire) ; PNG ou WebP, 512 Ko au plus, de 32 à 2 048 pixels de côté ; type reconnu sur la signature du fichier, pas sur son nom ; SVG et tout autre format refusés (400). Gardé en base, servi par l'API avec un type fixe et `X-Content-Type-Options: nosniff` | ✅ (`LogoImage` : signature PNG ou WebP — VP8, VP8L, VP8X —, dimensions lues dans l'en-tête, sans bibliothèque ; type fixe, `nosniff`, cache long avec l'empreinte ; panneau sur fond sombre : version sombre, à défaut la claire ; carte de connexion : celle du thème) | 3 |
-| ORG-06 | **Page de connexion** : un message (300 caractères, texte brut) et le **contact du support** (courriel, téléphone, lien http(s)), repris sur les pages d'erreur et au pied des courriels | ✅ (message en texte brut ; courriel, téléphone et lien http(s) vérifiés ; repris sur la carte de connexion, les pages d'erreur et au pied des courriels) | 3 |
-| ORG-07 | **Lecture publique** : `GET /api/organisation`, sans connexion, ne rend que le nom, le nom court, la présence et la version des logos, le message, le contact et le fuseau | ✅ (`timeZone`, `name`, `shortName`, `loginMessage`, `support`, `logos` ; rien d'autre, vérifié par les tests) | 3 |
+| ORG-01 | **Single setting** (Admin): Administration › Organisation, a single row in the database; each modification is traced in the audit log (type `setting`, reference “Organisation”, field, before and after; for a logo: “replaced” or “removed”, never its content) | ✅ (`OrganisationSettings` table and logos apart, `OrganisationLogos`; log: one field per modification, “replaced” or “removed” for a logo; “Organisation” filter of the audit log) | 3 |
+| ORG-02 | **Without settings, nothing changes**: without a name, the interface shows “S-Aloha” and “IT service management”; without a logo, the S-Aloha emblem | ✅ (without settings: header, sign-in, tab, emails and error pages as before) | 3 |
+| ORG-03 | **Name** (100 characters) and **short name** (20, the name by default). They appear in the header of the navigation panel (name and logo), the tab title (“<short name> · S-Aloha”, preceded by the title of the open page: “Incidents · <short name> · S-Aloha”), the sign-in page, the subject of the emails (“<short name>: 3 new notifications”) and the error pages | ✅ (panel, drawer and mobile bar; tab; sign-in card; subject of the emails, test included; the short name falls back on the name) | 3 |
+| ORG-04 | **Co-branding**: S-Aloha stays named (under the organisation's name in the panel, “with S-Aloha” on the sign-in page); the “Source code · AGPLv3” link stays on the sign-in page and at the foot of the navigation, without a setting to remove it ([ADR-0006](../decisions/adr-0006-agplv3-licence.md)) | ✅ (“S-Aloha” under the name in the panel, “with S-Aloha” on the sign-in card; the “Source code · AGPLv3” link stays, no field removes it) | 3 |
+| ORG-05 | **Logo**: one version for the light theme, one for the dark theme (optional: otherwise, the light one); PNG or WebP, 512 KB at most, 32 to 2,048 pixels per side; type recognised from the file's signature, not from its name; SVG and any other format refused (400). Kept in the database, served by the API with a fixed type and `X-Content-Type-Options: nosniff` | ✅ (`LogoImage`: PNG or WebP signature — VP8, VP8L, VP8X —, dimensions read from the header, without a library; fixed type, `nosniff`, long cache with the hash; panel on a dark background: dark version, otherwise the light one; sign-in card: that of the theme) | 3 |
+| ORG-06 | **Sign-in page**: a message (300 characters, plain text) and the **support contact** (email, phone, http(s) link), repeated on the error pages and at the foot of the emails | ✅ (message in plain text; email, phone and http(s) link checked; repeated on the sign-in card, the error pages and at the foot of the emails) | 3 |
+| ORG-07 | **Public read**: `GET /api/organisation`, without signing in, only returns the name, the short name, the presence and version of the logos, the message, the contact and the time zone | ✅ (`timeZone`, `name`, `shortName`, `loginMessage`, `support`, `logos`; nothing else, checked by the tests) | 3 |
 
-### Heure
+### Time
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| ORG-10 | **Fuseau de l'organisation** : un nom IANA connu du système (400 sinon). À la mise à niveau : `Discovery:TimeZone` s'il est réglé, sinon `Europe/Paris`. Un fuseau devenu introuvable met la page Santé en « Dégradé » avec le motif ; jamais de repli silencieux sur UTC | ✅ (réglage, valeur initiale au démarrage si la ligne manque, nom IANA exigé : un nom Windows est refusé ; Santé : « Heure de l'organisation » ; l'image de l'API porte tzdata, vérifié le 2026-12-07) | 3 |
-| ORG-11 | **Instants et dates du calendrier** : un instant (création, résolution, journal d'audit) est stocké en UTC ; une **date du calendrier** (échéance, date de revue, jour férié, dates de validité) n'a pas de fuseau : elle s'affiche telle que saisie, jamais convertie | ✅ (API : comparées à la date du jour de l'organisation, sans conversion ; interface : affichées et saisies telles quelles, `calendarFr` de `core/fields.js` ; l'échéance d'une demande saisie au jour court jusqu'à minuit, heure de l'organisation, une échéance calculée par le délai du modèle reste un instant) | 3 |
-| ORG-12 | **Aujourd'hui** : côté serveur, la date du jour, le lendemain d'une échéance (retard, [PRB-19](practices/problem-management.md)), les bornes de jour, de semaine et de mois de la console et du reporting, l'année des références ([SOC-01](business-rules.md)) et la date de revue par défaut ([KB-11](practices/knowledge-management.md)) se calculent dans le fuseau de l'organisation | ✅ (`OrganisationClock` : console, reporting, retards, échéances des demandes comparées à minuit de l'organisation, bornes du journal d'audit, regroupement par mois, année des références, revue par défaut) | 3 |
-| ORG-13 | **Affichage** : toute heure s'affiche dans le fuseau de l'organisation, pour tous les utilisateurs ; quand le fuseau du poste diffère, le décalage suit l'heure (« 09:12 UTC+1 »). Les exports CSV ([SOC-19](business-rules.md)) donnent les heures dans ce fuseau et le nomment dans l'en-tête de la colonne | ✅ (`core/fields.js`, fuseau lu sans connexion au chargement de l'application ; décalage affiché quand celui du poste diffère à cet instant ; exports CSV du reporting et du journal d'audit, en-tête « Début (Europe/Paris) ») | 3 |
-| ORG-14 | **Saisie** : un champ « date et heure » (formulaires, périodes de gel, prise de connaissance d'un incident) se lit dans le fuseau de l'organisation, quel que soit le poste, et le dit à côté du champ | ✅ (formulaires, périodes de gel, prise de connaissance d'un incident, envoi d'une déclaration : « Heure de Paris » sous le champ ; une heure sautée au passage à l'heure d'été passe une heure plus tard) | 3 |
-| ORG-15 | **Services** : un service sans fuseau ([SLM-14](practices/service-level-management.md)) compte ses SLA dans le fuseau de l'organisation, et non plus en UTC | ✅ (les échéances SLA se calculent à la création : un incident antérieur garde les siennes) | 3 |
-| ORG-16 | **Calendrier ouvré par défaut** (jours, plage horaire, jours fériés) : il préremplit un nouveau service, sans effet sur les services existants | ✅ (`GET /api/organisation/calendar` ; préremplit le formulaire d'un nouveau service sans remplacer une saisie ; réglé dans Administration › Organisation, carte Heure) | 3 |
-| ORG-17 | **Découverte** : les fenêtres de scan ([CFG-46](practices/service-configuration-management.md)) suivent le fuseau de l'organisation ; `Discovery:TimeZone` ne sert plus qu'à la valeur initiale (ORG-10) | ✅ (fuseau relu à chaque passage du planificateur) | 3 |
-| ORG-18 | **Résumé quotidien** ([SOC-22](business-rules.md#8-notifications)) : envoyé une fois par jour à l'heure réglée (07:30 par défaut), dans le fuseau de l'organisation, avec les notifications reçues depuis le précédent | ✅ (au premier relevé après l'heure réglée, 07:30 par défaut) | 3 |
+| ORG-10 | **Organisation's time zone**: an IANA name known to the system (400 otherwise). At upgrade: `Discovery:TimeZone` if it is set, otherwise `Europe/Paris`. A time zone that can no longer be found puts the Health page in “Degraded” with the reason; never a silent fallback to UTC | ✅ (setting, initial value at startup if the row is missing, IANA name required: a Windows name is refused; Health: “Organisation time”; the API image carries tzdata, checked on 2026-12-07) | 3 |
+| ORG-11 | **Instants and calendar dates**: an instant (creation, resolution, audit log) is stored in UTC; a **calendar date** (deadline, review date, public holiday, validity dates) has no time zone: it is shown as entered, never converted | ✅ (API: compared with the organisation's current date, without conversion; interface: shown and entered as they are, `calendarFr` of `core/fields.js`; the deadline of a request entered as a day runs until midnight, organisation time, a deadline computed from the template's time remains an instant) | 3 |
+| ORG-12 | **Today**: on the server side, the current date, the day after a deadline (overdue, [PRB-19](practices/problem-management.md)), the day, week and month bounds of the console and reporting, the year of the references ([SOC-01](business-rules.md)) and the default review date ([KB-11](practices/knowledge-management.md)) are computed in the organisation's time zone | ✅ (`OrganisationClock`: console, reporting, overdue items, request deadlines compared with the organisation's midnight, audit log bounds, grouping by month, year of the references, default review) | 3 |
+| ORG-13 | **Display**: every time is shown in the organisation's time zone, for every user; when the workstation's time zone differs, the offset follows the time (“09:12 UTC+1”). CSV exports ([SOC-19](business-rules.md)) give the times in this time zone and name it in the column header | ✅ (`core/fields.js`, time zone read without signing in when the application loads; offset shown when the workstation's differs at that instant; CSV exports of reporting and of the audit log, header “Start (Europe/Paris)”) | 3 |
+| ORG-14 | **Entry**: a “date and time” field (forms, freeze periods, awareness of an incident) is read in the organisation's time zone, whatever the workstation, and says so next to the field | ✅ (forms, freeze periods, awareness of an incident, submission of a notification: “time in Paris” under the field; an hour skipped at the change to summer time moves one hour later) | 3 |
+| ORG-15 | **Services**: a service without a time zone ([SLM-14](practices/service-level-management.md)) counts its SLAs in the organisation's time zone, and no longer in UTC | ✅ (SLA deadlines are computed at creation: an earlier incident keeps its own) | 3 |
+| ORG-16 | **Default working calendar** (days, time slot, public holidays): it prefills a new service, without effect on the existing services | ✅ (`GET /api/organisation/calendar`; prefills the form of a new service without replacing an entry; set in Administration › Organisation, Time card) | 3 |
+| ORG-17 | **Discovery**: the scan windows ([CFG-46](practices/service-configuration-management.md)) follow the organisation's time zone; `Discovery:TimeZone` only serves for the initial value (ORG-10) | ✅ (time zone reread at each run of the scheduler) | 3 |
+| ORG-18 | **Daily digest** ([SOC-22](business-rules.md#8-notifications)): sent once a day at the set time (07:30 by default), in the organisation's time zone, with the notifications received since the previous one | ✅ (at the first check after the set time, 07:30 by default) | 3 |
 
 ## 3. Interface
 
-| Endroit | Contenu | Statut |
+| Place | Content | Status |
 |---|---|---|
-| Administration › Organisation (Admin) | Deux cartes, Identité et Heure ; à côté de l'identité, un **aperçu** de l'en-tête du panneau et de la page de connexion, dans les deux thèmes ; dépôt et retrait des logos ; fuseau choisi dans une liste avec recherche, l'heure actuelle de l'organisation affichée | ✅ (carte Identité : nom, nom court, message, contact, logos clair et sombre, aperçu du panneau et de la carte de connexion en clair et en sombre ; carte Heure) |
-| Panneau de navigation | En tête : logo et nom de l'organisation, « S-Aloha » dessous ; sans réglage, l'en-tête actuel | ✅ |
-| Page de connexion | Logo et nom de l'organisation, « avec S-Aloha », message, contact du support ; le panneau de marque et les quatre blocs restent | ✅ |
-| Champs « date et heure » | Le fuseau à côté du champ (« heure de Paris ») | ✅ |
+| Administration › Organisation (Admin) | Two cards, Identity and Time; next to the identity, a **preview** of the panel's header and of the sign-in page, in both themes; upload and removal of the logos; time zone chosen from a list with search, the organisation's current time shown | ✅ (Identity card: name, short name, message, contact, light and dark logos, preview of the panel and the sign-in card in light and dark; Time card) |
+| Navigation panel | At the top: the organisation's logo and name, “S-Aloha” below; without settings, the current header | ✅ |
+| Sign-in page | The organisation's logo and name, “with S-Aloha”, message, support contact; the brand panel and the four blocks stay | ✅ |
+| “Date and time” fields | The time zone next to the field (“time in Paris”) | ✅ |
 
-![Administration › Organisation, sans réglage, comme la pile de démonstration](../screenshots/30-administration-organisation.png)
+![Administration › Organisation, without settings, like the demo stack](../screenshots/30-administration-organisation.png)
 
 ## 4. API
 
-| Route | Policy | Rôle |
+| Route | Policy | Role |
 |---|---|---|
-| `GET /api/organisation` | Aucune | Lecture publique (ORG-07) : `timeZone`, `name`, `shortName` (à défaut, le nom), `loginMessage`, `support` (`email`, `phone`, `url`), `logos` (`clair`, `sombre` : empreinte ou null) |
-| `GET /api/organisation/calendar` | User | Calendrier ouvré par défaut et fuseau, pour le formulaire d'un nouveau service (ORG-16) |
-| `GET /api/organisation/logo?theme=clair\|sombre` | Aucune | Le logo (ORG-05), en cache avec son empreinte ; 404 sans logo |
-| `GET/PUT /api/admin/settings/organisation` | Admin | Identité et heure (ORG-01 à ORG-18) : `name`, `shortName`, `loginMessage`, `supportEmail`, `supportPhone`, `supportUrl`, `timeZone`, `defaultWorkingDays`, `defaultOpeningTime`, `defaultClosingTime`, `defaultHolidays`, `digestTime` ; **un champ absent reste inchangé** (chaque carte s'enregistre à part), une valeur vide efface un champ facultatif ; la lecture rend aussi `support`, `logos`, `localNow` (l'heure de l'organisation) et `problem` (fuseau introuvable) ; 400 : nom, nom court ou message trop longs, caractère de contrôle dans un nom, courriel, téléphone ou lien du support invalides, fuseau inconnu ou non IANA, calendrier invalide (règles de SLM-14), heure du résumé hors `HH:mm` |
-| `PUT/DELETE /api/admin/settings/organisation/logo?theme=clair\|sombre` | Admin | Dépôt (fichier `file` d'un formulaire) et retrait d'un logo (ORG-05) ; rendent `{ clair, sombre }` ; 400 : thème inconnu, fichier absent, trop lourd, format non reconnu ou dimensions hors bornes |
+| `GET /api/organisation` | None | Public read (ORG-07): `timeZone`, `name`, `shortName` (otherwise, the name), `loginMessage`, `support` (`email`, `phone`, `url`), `logos` (`light`, `dark`: hash or null) |
+| `GET /api/organisation/calendar` | User | Default working calendar and time zone, for the form of a new service (ORG-16) |
+| `GET /api/organisation/logo?theme=light\|dark` | None | The logo (ORG-05), cached with its hash; 404 without a logo |
+| `GET/PUT /api/admin/settings/organisation` | Admin | Identity and time (ORG-01 to ORG-18): `name`, `shortName`, `loginMessage`, `supportEmail`, `supportPhone`, `supportUrl`, `timeZone`, `defaultWorkingDays`, `defaultOpeningTime`, `defaultClosingTime`, `defaultHolidays`, `digestTime`; **an absent field stays unchanged** (each card is saved on its own), an empty value clears an optional field; the read also returns `support`, `logos`, `localNow` (the organisation's time) and `problem` (time zone not found); 400: name, short name or message too long, control character in a name, invalid support email, phone or link, unknown or non-IANA time zone, invalid calendar (SLM-14 rules), digest time outside `HH:mm` |
+| `PUT/DELETE /api/admin/settings/organisation/logo?theme=light\|dark` | Admin | Upload (`file` field of a form) and removal of a logo (ORG-05); return `{ light, dark }`; 400: unknown theme, missing file, too heavy, unrecognised format or dimensions out of bounds |
 
-## 5. Hors de cette version
+## 5. Outside this version
 
-- **Identité réglementaire** : raison sociale, identifiant légal, catégorie NIS 2 par défaut
-  ([NIS-01](practices/nis2-compliance.md)), contacts RSSI et DPO pour les
-  [déclarations](practices/regulatory-notifications.md).
-- Préférence de fuseau par utilisateur ; fuseau par périmètre.
-- Couleurs de l'organisation : le langage visuel reste celui de S-Aloha
+- **Regulatory identity**: company name, legal identifier, default NIS 2 category
+  ([NIS-01](practices/nis2-compliance.md)), CISO and DPO contacts for the
+  [notifications](practices/regulatory-notifications.md).
+- Time zone preference per user; time zone per perimeter.
+- Organisation colours: the visual language stays S-Aloha's
   ([ADR-0021](../decisions/adr-0021-visual-language-v2-dark-and-new-emblem.md)).
 
-## 6. Scénarios d'acceptation
+## 6. Acceptance scenarios
 
-- **ORG-02** — *Étant donné* une installation mise à niveau sans réglage, *quand* on ouvre la page de connexion, *alors* elle est identique à celle de la version précédente.
-- **ORG-04** — *Étant donné* un nom et un logo réglés, *quand* on ouvre la page de connexion, *alors* le lien « Code source · AGPLv3 » y figure, et aucun réglage ne permet de le retirer.
-- **ORG-05** — *Étant donné* un fichier SVG renommé en `.png`, *quand* l'Admin le dépose, *alors* 400 (signature non reconnue).
-- **ORG-11** — *Étant donné* une action d'échéance le 7 décembre et un poste réglé sur Pacific/Tahiti, *quand* on l'affiche, *alors* « 07/12/2026 ».
-- **ORG-12** — *Étant donné* l'organisation sur Pacific/Tahiti (UTC−10) et une action d'échéance le 7 décembre, *quand* il est 14 h le 7 décembre à Papeete, *alors* l'action n'est pas en retard ; elle l'est le 8 décembre à 00 h 00, heure de Papeete.
-- **ORG-13** — *Étant donné* l'organisation sur Europe/Paris et un poste sur Indian/Antananarivo, *quand* on affiche un incident créé à 08:12 UTC en hiver, *alors* « 09:12 UTC+1 ».
-- **ORG-15** — *Étant donné* un service ouvert de 08:00 à 18:00, sans fuseau, et l'organisation sur Europe/Paris, *quand* un incident est créé à 17:30 heure de Paris, *alors* son SLA ne compte que 30 minutes avant la fermeture.
+- **ORG-02** — *Given* an installation upgraded without settings, *when* the sign-in page is opened, *then* it is identical to that of the previous version.
+- **ORG-04** — *Given* a name and a logo set, *when* the sign-in page is opened, *then* the “Source code · AGPLv3” link is on it, and no setting allows removing it.
+- **ORG-05** — *Given* an SVG file renamed `.png`, *when* the Admin uploads it, *then* 400 (signature not recognised).
+- **ORG-11** — *Given* an action due on 7 December and a workstation set to Pacific/Tahiti, *when* it is shown, *then* “07/12/2026”.
+- **ORG-12** — *Given* the organisation on Pacific/Tahiti (UTC−10) and an action due on 7 December, *when* it is 2 pm on 7 December in Papeete, *then* the action is not overdue; it is on 8 December at 00:00, Papeete time.
+- **ORG-13** — *Given* the organisation on Europe/Paris and a workstation on Indian/Antananarivo, *when* an incident created at 08:12 UTC in winter is shown, *then* “09:12 UTC+1”.
+- **ORG-15** — *Given* a service open from 08:00 to 18:00, without a time zone, and the organisation on Europe/Paris, *when* an incident is created at 17:30 Paris time, *then* its SLA only counts 30 minutes before closing.

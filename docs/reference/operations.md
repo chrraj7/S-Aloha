@@ -1,35 +1,35 @@
-# ⚙️ Exploitation
+# ⚙️ Operations
 
-> Installer, configurer, mettre à jour.
+> Install, configure, upgrade.
 
-<sub>[← Documentation](../readme.md) · [Produit](product.md) · [Règles métier](business-rules.md) · [Architecture](architecture.md) · [Base de données](database.md) · [Frontend](frontend.md) · [Exploitation](operations.md) · [Sécurité](security.md) · [Glossaire](glossary.md)</sub>
+<sub>[← Documentation](../readme.md) · [Product](product.md) · [Business rules](business-rules.md) · [Architecture](architecture.md) · [Database](database.md) · [Frontend](frontend.md) · [Operations](operations.md) · [Security](security.md) · [Glossary](glossary.md)</sub>
 
-## Démarrage rapide
+## Quick start
 
 ```bash
-# 1. Adapter la configuration AD dans docker-compose.yml (service api, section environment)
-# 2. Fournir les secrets, hors du dépôt (§ Secrets ci-dessous)
-# 3. Lancer
+# 1. Adapt the AD configuration in docker-compose.yml (api service, environment section)
+# 2. Provide the secrets, outside the repository (§ Secrets below)
+# 3. Start
 docker compose --env-file /etc/s-aloha/secrets.env up -d --build
-# 4. Ouvrir http://localhost  (API + Swagger : http://localhost:8080/swagger)
+# 4. Open http://localhost  (API + Swagger: http://localhost:8080/swagger)
 ```
 
 ### Secrets
 
-`docker-compose.yml` ne contient **aucun secret** (S1) : le mot de passe PostgreSQL, la clé
-JWT, la clé du coffre et le mot de passe du compte de service de l'annuaire y sont lus dans
-l'environnement, et valent une chaîne vide à défaut.
+`docker-compose.yml` contains **no secret** (S1): the PostgreSQL password, the JWT
+key, the vault key and the password of the directory's service account are read from the
+environment there, and are an empty string otherwise.
 
-| Variable | Sert à | Sans elle |
+| Variable | Used for | Without it |
 |---|---|---|
-| `POSTGRES_PASSWORD` | mot de passe de la base (service `db`) et de la chaîne de connexion de l'API | PostgreSQL refuse de démarrer |
-| `JWT_KEY` | `Jwt__Key`, 64 caractères au moins | l'API refuse de démarrer (S7) |
-| `LDAP_BIND_PASSWORD` | `Ldap__BindPassword`, mot de passe du compte de service de l'annuaire (`Ldap__BindUser`) | l'API refuse de démarrer (S7) : un bind sans mot de passe serait anonyme |
-| `DISCOVERY_VAULT_KEY` | `Discovery__VaultKey`, 32 caractères au moins, à fixer avant le premier identifiant puis à ne plus changer | l'API démarre, mais le coffre refuse d'enregistrer un identifiant, un mot de passe SMTP ou une clé S3 (« Coffre d'identifiants non configuré ») |
-| `FEATURES_TOKEN` | `Features__Token` de l'API et du conteneur `features`, le même des deux côtés, 32 caractères au moins ; seulement avec le profil `fonctionnalites` ([§ Fonctionnalités optionnelles](#fonctionnalités-optionnelles)) | le conteneur refuse tout appel : tri assisté et CMDB assistée indisponibles |
+| `POSTGRES_PASSWORD` | password of the database (`db` service) and of the API's connection string | PostgreSQL refuses to start |
+| `JWT_KEY` | `Jwt__Key`, 64 characters at least | the API refuses to start (S7) |
+| `LDAP_BIND_PASSWORD` | `Ldap__BindPassword`, password of the directory's service account (`Ldap__BindUser`) | the API refuses to start (S7): a bind without a password would be anonymous |
+| `DISCOVERY_VAULT_KEY` | `Discovery__VaultKey`, 32 characters at least, to set before the first credential and then never change | the API starts, but the vault refuses to save a credential, an SMTP password or an S3 key (“Credentials vault not configured”) |
+| `FEATURES_TOKEN` | `Features__Token` of the API and of the `features` container, the same on both sides, 32 characters at least; only with the `fonctionnalites` profile ([§ Optional features](#optional-features)) | the container refuses every call: assisted triage and assisted CMDB unavailable |
 
-Les fournir par un fichier d'environnement **hors du dépôt**, lisible du seul exploitant
-(`--env-file`), ou par les variables du shell qui lance `docker compose` :
+Provide them through an environment file **outside the repository**, readable by the operator only
+(`--env-file`), or through the variables of the shell that runs `docker compose`:
 
 ```bash
 install -d -m 700 /etc/s-aloha
@@ -41,174 +41,177 @@ install -m 600 /dev/null /etc/s-aloha/secrets.env
 } >> /etc/s-aloha/secrets.env
 ```
 
-Y ajouter `LDAP_BIND_PASSWORD=…`, le mot de passe du compte de service créé dans l'annuaire :
-celui-là ne se génère pas ici.
+Add `LDAP_BIND_PASSWORD=…` to it, the password of the service account created in the directory:
+that one is not generated here.
 
-Le mot de passe entre dans une chaîne de connexion : ni `;` ni guillemet (la sortie
-hexadécimale d'`openssl rand -hex` convient). Une installation existante garde son mot de
-passe de base : PostgreSQL ne le lit qu'à la création du volume `pgdata`.
+The password goes into a connection string: no `;` and no quotation mark (the hexadecimal output
+of `openssl rand -hex` is fine). An existing installation keeps its database
+password: PostgreSQL only reads it when the `pgdata` volume is created.
 
-Projet compose `s-aloha`, quatre services, plus trois facultatifs (`garage`, `features`, `mcp`) :
+Compose project `s-aloha`, four services, plus three optional ones (`garage`, `features`, `mcp`):
 
-| Service | Image / build | Port exposé | Rôle |
+| Service | Image / build | Exposed port | Role |
 |---|---|---|---|
-| `db` | `pgvector/pgvector:0.8.7-pg16` | — | Base `saloha` (PostgreSQL 16 et extension `vector`, [ADR-0022](../decisions/adr-0022-pgvector-similarity-in-postgresql.md)), volume persistant `pgdata`, healthcheck `pg_isready` |
-| `api` | `backend/Dockerfile` (SDK .NET 11 → runtime ASP.NET 11, `SAloha.Api.dll`) | 8080 | API REST + Swagger ; démarre quand `db` est sain ; healthcheck sur `/health/ready` ([§ Santé](#santé-et-version)) |
-| `web` | `frontend/Dockerfile` (node → nginx) | 80 | Build React ; proxifie `/api/` vers `api:8080` (`frontend/nginx.conf`) ; répond 404 sur `/internal/…` (OPT-11) |
-| `embeddings` | `ollama/ollama:0.40.20` | — (réseau interne) | Modèle `bge-m3` pour la recherche hybride ; volume `ollama` ; plafond mémoire 3 Go ; facultatif ([§ Recherche](#recherche)) |
-| `garage` | `dxflrs/garage:v2.6.0` | — (réseau interne) | Stockage objet S3 des pièces jointes ; démarré seulement avec le profil `pieces-jointes` ; configuration `garage/garage.toml`, volumes `garage-meta` et `garage-data` ([§ Pièces jointes et courriels](#pièces-jointes-et-courriels)) |
-| `mcp` | `features/SAloha.Mcp/Dockerfile` (SDK .NET 11 → runtime ASP.NET 11, `SAloha.Mcp.dll`) | — (réseau interne) | Serveur MCP en lecture seule ; démarré seulement avec le profil `mcp` ; nginx y relaie `/mcp`, il appelle le port public de l'API `api:8080` ; ni base, ni secret ; healthcheck sur `/health`, sans jeton ([§ Fonctionnalités optionnelles](#fonctionnalités-optionnelles)) |
-| `features` | `features/SAloha.Features/Dockerfile` (SDK .NET 11 → runtime ASP.NET 11, `SAloha.Features.dll`) | — (réseau interne) | Fonctionnalités optionnelles hors de l'API (tri assisté des tickets, CMDB assistée) ; démarré seulement avec le profil `fonctionnalites` ; atteint l'API sur son port interne `api:8081`, jamais publié ; healthcheck sur `/health`, avec le jeton ([§ Fonctionnalités optionnelles](#fonctionnalités-optionnelles)) |
+| `db` | `pgvector/pgvector:0.8.7-pg16` | — | `saloha` database (PostgreSQL 16 and the `vector` extension, [ADR-0022](../decisions/adr-0022-pgvector-similarity-in-postgresql.md)), persistent `pgdata` volume, `pg_isready` healthcheck |
+| `api` | `backend/Dockerfile` (.NET 11 SDK → ASP.NET 11 runtime, `SAloha.Api.dll`) | 8080 | REST API + Swagger; starts when `db` is healthy; healthcheck on `/health/ready` ([§ Health](#health-and-version)) |
+| `web` | `frontend/Dockerfile` (node → nginx) | 80 | React build; proxies `/api/` to `api:8080` (`frontend/nginx.conf`); answers 404 on `/internal/…` (OPT-11) |
+| `embeddings` | `ollama/ollama:0.40.20` | — (internal network) | `bge-m3` model for hybrid search; `ollama` volume; 3 GB memory cap; optional ([§ Search](#search)) |
+| `garage` | `dxflrs/garage:v2.6.0` | — (internal network) | S3 object storage for the attachments; started only with the `pieces-jointes` profile; configuration `garage/garage.toml`, `garage-meta` and `garage-data` volumes ([§ Attachments and emails](#attachments-and-emails)) |
+| `mcp` | `features/SAloha.Mcp/Dockerfile` (.NET 11 SDK → ASP.NET 11 runtime, `SAloha.Mcp.dll`) | — (internal network) | Read-only MCP server; started only with the `mcp` profile; nginx forwards `/mcp` to it, it calls the API's public port `api:8080`; no database, no secret; healthcheck on `/health`, without a token ([§ Optional features](#optional-features)) |
+| `features` | `features/SAloha.Features/Dockerfile` (.NET 11 SDK → ASP.NET 11 runtime, `SAloha.Features.dll`) | — (internal network) | Optional features outside the API (assisted ticket triage, assisted CMDB); started only with the `fonctionnalites` profile; reaches the API on its internal port `api:8081`, never published; healthcheck on `/health`, with the token ([§ Optional features](#optional-features)) |
 
-Les `.dockerignore` de `backend/`, `frontend/` et `features/SAloha.Features/` limitent le contexte de construction aux
-sources : ni `bin/`, `obj/` ni `node_modules/`, `dist/` du poste n'entrent dans les images,
-qui restaurent et construisent tout elles-mêmes.
+The `.dockerignore` files of `backend/`, `frontend/` and `features/SAloha.Features/` limit the build context to the
+sources: neither the workstation's `bin/`, `obj/` nor `node_modules/`, `dist/` enter the images,
+which restore and build everything themselves.
 
-## Mode démonstration
+## Demo mode
 
-Pour essayer S-Aloha **sans Active Directory** ([ADR-0009](../decisions/adr-0009-public-demo-mode.md)) :
+To try S-Aloha **without Active Directory** ([ADR-0009](../decisions/adr-0009-public-demo-mode.md)):
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d           # images publiées
-docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build   # depuis les sources
+docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d           # published images
+docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build   # from the sources
 ```
 
-Le mode démonstration est public : `docker-compose.demo.yml` porte la clé JWT, la clé du
-coffre et le mot de passe de base d'exemple (absents de `docker-compose.yml`, S1), et le déclare (`Security__AllowSampleSecrets: "true"`, avertissement au journal de l'API). Hors
-démonstration, l'API refuse de démarrer avec ces valeurs (S7).
+Demo mode is public: `docker-compose.demo.yml` carries the sample JWT key, vault
+key and database password (absent from `docker-compose.yml`, S1), and declares it (`Security__AllowSampleSecrets: "true"`, warning in the API's log). Outside
+demo mode, the API refuses to start with these values (S7).
 
-`docker-compose.demo.yml` ajoute le service `annuaire`, un contrôleur de domaine Samba AD
-construit depuis `demo/annuaire/` (domaine `SALOHA.LAN`, base `DC=saloha,DC=lan`), et y
-branche l'API. Au premier démarrage, l'annuaire crée les trois groupes S-Aloha, le compte
-de service `svc-saloha` et un compte par rôle :
+`docker-compose.demo.yml` adds the `annuaire` service, a Samba AD domain controller
+built from `demo/annuaire/` (domain `SALOHA.LAN`, base `DC=saloha,DC=lan`), and connects the API
+to it. At first start, the directory creates the three S-Aloha groups, the service account
+`svc-saloha` and one account per role:
 
-| Compte | Mot de passe | Groupe | Rôle |
+| Account | Password | Group | Role |
 |---|---|---|---|
 | `demo.admin` | `Demo-Admin-2026` | `GRP-SALOHA-ADMINS` | Admin |
 | `demo.manager` | `Demo-Manager-2026` | `GRP-SALOHA-MANAGERS` | Manager |
 | `demo.user` | `Demo-User-2026` | `GRP-SALOHA-USERS` | User |
 
-- Premier démarrage : environ une minute, le temps de provisionner le domaine ; l'API
-  attend que l'annuaire soit prêt.
-- **Données d'exemple** : le service ponctuel `donnees` charge, par l'API, un jeu fictif
-  et relié (`demo/donnees/charger.py`) : cinq services et quatre SLA (dont un en
-  brouillon), neuf CI et leurs relations, sept incidents dans tous les statuts dont un
-  majeur, quatre problèmes (erreur connue avec analyse 5 Pourquoi et actions RACI dont une
-  en retard, analyse Ishikawa en cours, problème clos), quatre changements (réussi,
-  planifié, évalué, standard tiré d'un modèle du catalogue), trois demandes, quatre articles publiés, trois
-  améliorations. Depuis le 2026-12-11, il charge aussi ce que la présentation met en avant :
-  la **résilience** (cibles RTO et RPO de trois services, deux CI de type Données et leurs
-  relations, neuf fiches de reconstruction, quatre tests de restauration dont un échoué et un
-  de plus de 12 mois), une **auto-évaluation NIS 2** renseignée aux trois cinquièmes, un
-  **incident de sécurité** et sa **déclaration réglementaire** à l'ANSSI, à déclarer, et deux
-  **projets** (Scrum avec un sprint, Kanban). Il ne fait rien si des problèmes existent déjà. Toutes les dates de
-  création sont celles du chargement : les MTTR du reporting valent donc 0 sur une pile
-  neuve.
-- **Tri assisté des tickets** : en démonstration, le conteneur `features` démarre d'office
-  (Docker Compose 2.24 ou plus, pour lever son profil) et le chargeur active le tri dès que le
-  conteneur répond. Il charge aussi le jeu d'essai du tri (`demo/donnees/tri-assiste.json`) :
-  32 incidents résolus, avec catégorie, service et groupe, qui servent de voisins, puis une
-  panne probable de quatre incidents ouverts sur l'accès distant. Le bandeau « Panne
-  probable » et la notification des gestionnaires se voient donc dès le premier démarrage, et
-  l'encadré « Suggestions » à la saisie d'un incident. Sans le conteneur, le tri reste coupé.
-  La CMDB assistée et le serveur MCP restent coupés.
-- L'annuaire est conservé dans le volume `annuaire` ; `docker compose … down -v` repart
-  d'un domaine neuf.
-- Le conteneur de l'annuaire est **privilégié**, les mots de passe sont **publics** et le
-  LDAP n'est pas chiffré : **jamais en production**.
+- First start: about one minute, the time to provision the domain; the API
+  waits until the directory is ready.
+- **Sample data**: the one-off `donnees` service loads, through the API, a fictitious and
+  linked data set (`demo/donnees/charger.py`): five services and four SLAs (one of them in
+  draft), nine CIs and their relations, seven incidents in every status including a
+  major one, four problems (known error with a 5 Whys analysis and RACI actions, one of them
+  overdue, Ishikawa analysis in progress, closed problem), four changes (successful,
+  scheduled, assessed, standard taken from a catalogue template), three requests, four published articles, three
+  improvements. Since 2026-12-11, it also loads what the presentation highlights:
+  **resilience** (target RTO and RPO of three services, two CIs of type Data and their
+  relations, nine rebuild sheets, four restore tests, one failed and one
+  more than 12 months old), a **NIS 2 self-assessment** three-fifths filled in, a
+  **security incident** and its **regulatory notification** to ANSSI, to be submitted, and two
+  **projects** (Scrum with a sprint, Kanban). It does nothing if problems already exist. All the creation
+  dates are those of the load: reporting's MTTRs are therefore 0 on a new
+  stack. The data is in English (English edition).
+- **Assisted ticket triage**: in demo mode, the `features` container starts automatically
+  (Docker Compose 2.24 or later, to lift its profile) and the loader turns triage on as soon as the
+  container answers. It also loads the triage test set (`demo/donnees/tri-assiste.json`):
+  32 resolved incidents, with category, service and group, which serve as neighbours, then a
+  probable outage of four open incidents on remote access. The “Probable outage”
+  banner and the managers' notification can therefore be seen from the first start, as can
+  the “Suggestions” box when an incident is entered. Without the container, triage stays turned off.
+  The assisted CMDB and the MCP server stay turned off.
+- The directory is kept in the `annuaire` volume; `docker compose … down -v` starts again
+  from a new domain.
+- The directory container is **privileged**, the passwords are **public** and the
+  LDAP is not encrypted: **never in production**.
 
-## Versions et images
+## Versions and images
 
-Les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/) (`vMAJEUR.MINEUR.CORRECTIF`).
-La première version publiée est la **v1.0.0**, stable (2026-11-24), la suivante la **v1.1.0**
-(correctif de sécurité CFG-46, contenu des pages revu), puis la **v1.1.1**, corrective (2026-12-10,
-CVE-2026-128145 : une dépendance de l'API et le runtime .NET), tirée de la v1.1.0 sur la branche `pub/1.1` ; les préversions 0.1.0 et
-0.2.0 ont été retirées le 2026-10-23, leurs images le 2026-10-24. Les images sont publiées sur
-le registre GitHub par `scripts/publier-images.sh` :
+Versions follow [semantic versioning](https://semver.org/) (`vMAJOR.MINOR.PATCH`).
+The first published version is **v1.0.0**, stable (2026-11-24), the next one **v1.1.0**
+(CFG-46 security fix, page contents reviewed), then **v1.1.1**, a patch release (2026-12-10,
+CVE-2026-128145: an API dependency and the .NET runtime), taken from v1.1.0 on the `pub/1.1` branch; the pre-releases 0.1.0 and
+0.2.0 were withdrawn on 2026-10-23, their images on 2026-10-24. The images are published on
+the GitHub registry by `scripts/publier-images.sh`:
 
-- **`edge`** — l'état de `main`, à chaque fusion, une fois la CI verte (job *Images edge*
-  de `.github/workflows/ci.yml`) : version affichée `0.0.0-edge`, commit dans Administration ›
-  Santé et dans l'étiquette `org.opencontainers.image.revision` ; pour essayer ce qui
-  arrive (`S_ALOHA_VERSION=edge`) ;
-- **`vX.Y.Z` et `latest`** — à chaque tag `vX.Y.Z` poussé par le mainteneur
-  (`.github/workflows/publication.yml` ; trois nombres, sans suffixe ; la création des tags
-  `v*` est réservée aux administrateurs du dépôt) ; `latest`, la plus haute version publiée,
-  est le **défaut des fichiers compose** depuis la v1.0.0 : une corrective d'une série plus
-  ancienne publie son tag sans faire reculer `latest`.
+- **`edge`** — the state of `main`, at each merge, once the CI is green (*Images edge* job
+  of `.github/workflows/ci.yml`): version shown `0.0.0-edge`, commit in Administration ›
+  Health and in the `org.opencontainers.image.revision` label; to try what is
+  coming (`S_ALOHA_VERSION=edge`);
+- **`vX.Y.Z` and `latest`** — at each `vX.Y.Z` tag pushed by the maintainer
+  (`.github/workflows/publication.yml`; three numbers, without a suffix; creating `v*`
+  tags is reserved for the repository's administrators); `latest`, the highest published version,
+  is the **default of the compose files** since v1.0.0: a patch release of an older series
+  publishes its tag without moving `latest` back.
 
-L'**agent d'inventaire**, installé sur les postes et non dans le compose, est publié autrement :
-à la publication de chaque release, `.github/workflows/agent.yml` y joint ses archives
-Windows x64 et Linux x64, `SHA256SUMS` et une attestation de provenance (CFG-64 ;
-téléchargement, vérification et installation : [agent d'inventaire](inventory-agent.md#6-installation-et-commandes)).
+The English edition is built from the `pub/en` branch: it has no published images yet;
+build it from the sources (`--build`).
 
-| Image | Contenu |
+The **inventory agent**, installed on the workstations and not in the compose file, is published differently:
+when each release is published, `.github/workflows/agent.yml` attaches its
+Windows x64 and Linux x64 archives, `SHA256SUMS` and a provenance attestation (CFG-64;
+download, verification and installation: [inventory agent](inventory-agent.md#6-installation-and-commands)).
+
+| Image | Content |
 |---|---|
-| `ghcr.io/chrraj7/s-aloha-api` | API ASP.NET Core |
-| `ghcr.io/chrraj7/s-aloha-web` | Interface servie par nginx |
-| `ghcr.io/chrraj7/s-aloha-annuaire-demo` | Annuaire Samba AD du mode démonstration |
-| `ghcr.io/chrraj7/s-aloha-mcp` | Serveur MCP en lecture seule, hors de l'API ; port 8080 sur le réseau du compose seulement, relayé par nginx sur `/mcp`, utilisateur sans privilège ([serveur MCP](mcp-server.md)) |
-| `ghcr.io/chrraj7/s-aloha-features` | Conteneur des fonctionnalités optionnelles (tri assisté des tickets, CMDB assistée), hors de l'API ; port 8080 sur le réseau du compose seulement, utilisateur sans privilège ([fonctionnalités optionnelles](optional-features.md#7-exploitation)) |
+| `ghcr.io/chrraj7/s-aloha-api` | ASP.NET Core API |
+| `ghcr.io/chrraj7/s-aloha-web` | Interface served by nginx |
+| `ghcr.io/chrraj7/s-aloha-annuaire-demo` | Samba AD directory of the demo mode |
+| `ghcr.io/chrraj7/s-aloha-mcp` | Read-only MCP server, outside the API; port 8080 on the compose network only, forwarded by nginx on `/mcp`, unprivileged user ([MCP server](mcp-server.md)) |
+| `ghcr.io/chrraj7/s-aloha-features` | Container of the optional features (assisted ticket triage, assisted CMDB), outside the API; port 8080 on the compose network only, unprivileged user ([optional features](optional-features.md#7-operations)) |
 
-Les fichiers compose référencent ces images : `docker compose up -d` les télécharge (`latest`),
-`docker compose pull` les met à jour, `--build` les construit depuis les sources. Pour figer
-une version : `S_ALOHA_VERSION=v1.1.1 docker compose up -d`. Notes de version :
+The compose files reference these images: `docker compose up -d` downloads them (`latest`),
+`docker compose pull` updates them, `--build` builds them from the sources. To pin
+a version: `S_ALOHA_VERSION=v1.1.1 docker compose up -d`. Release notes:
 [releases](https://github.com/chrraj7/S-Aloha/releases).
 
 ## Configuration
 
-La configuration par défaut est dans `backend/appsettings.json`. Les **variables
-d'environnement** du compose ont priorité (séparateur `__`) : `Ldap__Host`, `Jwt__Key`,
+The default configuration is in `backend/appsettings.json`. The compose file's **environment
+variables** take precedence (separator `__`): `Ldap__Host`, `Jwt__Key`,
 `ConnectionStrings__Default`…
 
-| Clé | Défaut | Rôle |
+| Key | Default | Role |
 |---|---|---|
-| `ConnectionStrings:Default` | `Host=db;Database=saloha;Username=saloha;…` | Connexion PostgreSQL ; le compose y place `POSTGRES_PASSWORD` ([§ Secrets](#secrets)) |
-| `Database:MigrateOnStartup` | `true` | Migrations appliquées au démarrage de l'API ; `false` : confiées à une étape de déploiement (`--migrate`), et l'API refuse de démarrer s'il en reste ([§ Évolutions de schéma](#évolutions-de-schéma)) |
-| `Ldap:Host`, `Ldap:Port`, `Ldap:UseSsl` | `dc01.mondomaine.local`, `389`, `false` | Contrôleur de domaine |
-| `Ldap:BaseDn` | `DC=mondomaine,DC=local` | Racine de recherche |
-| `Ldap:BindUser`, `Ldap:BindPassword` | `CN=svc-saloha,OU=Services,…` (mot de passe vide dans le compose : `LDAP_BIND_PASSWORD`, [§ Secrets](#secrets)) | Compte de service (lecture seule suffit) ; hors développement, un mot de passe vide ou d'exemple empêche le démarrage (S7) |
-| `Ldap:UserFilter` | `(&(objectClass=user)(sAMAccountName={0}))` | Recherche de l'utilisateur à la connexion |
-| `Ldap:TimeoutSeconds` | `5` | Délai maximal de connexion à l'annuaire et de chaque opération ; au-delà, « Annuaire injoignable » (503) |
-| `Ldap:CaCertificatePath` | vide | Fichier PEM de l'autorité qui a émis le certificat du contrôleur de domaine (LDAPS) ; vide : magasin de certificats du système. Voir [LDAPS](#ldaps) |
-| `Ldap:Groups:Admin` / `Manager` / `User` | `GRP-SALOHA-ADMINS` / `-MANAGERS` / `-USERS` | Mapping groupe AD → rôle |
-| `Jwt:Key` | valeur d'exemple (vide dans le compose : `JWT_KEY`, [§ Secrets](#secrets)) | Clé de signature HS256 — **à changer** : hors développement, la valeur d'exemple ou une clé de moins de 64 caractères empêche le démarrage (S7) |
-| `Jwt:Issuer` | `S-Aloha` | Émetteur du jeton |
-| `Jwt:Audience` | `S-Aloha` (l'émetteur si vide) | Audience du jeton, émise et vérifiée (S8) |
-| `Cors:AllowedOrigins` | vide | Origines externes admises par le CORS de l'API, sans cookie (S3), ex. `Cors__AllowedOrigins__0=https://portail.mondomaine.local` (une barre oblique finale est retirée, #239) ; vide : aucune requête d'une autre origine — le frontend fourni passe par nginx, même origine |
-| `Security:AllowSampleSecrets` | `false` | Hors développement, l'API refuse de démarrer avec les valeurs d'exemple (`Jwt:Key`, `Discovery:VaultKey`, `BindPassword`, mot de passe de base), une clé JWT de moins de 64 caractères ou un `BindPassword` vide (S7) ; `true` seulement en démonstration |
-| `Jwt:ExpiryHours` | `8` | Durée de validité du jeton |
-| `Embeddings:Url` | vide (`http://embeddings:11434` dans le compose) | Service d'embeddings ; vide : recherche lexicale seule |
-| `Embeddings:Model` | `bge-m3` | Modèle d'embeddings |
-| `Features:Url` | vide | Adresse du conteneur `features` des fonctionnalités optionnelles (vide dans le compose : `FEATURES_URL`, `http://features:8080` avec le profil `fonctionnalites`) ; vide : tri assisté et CMDB assistée indisponibles, et la page Santé ne cherche pas le conteneur ([fonctionnalités optionnelles](optional-features.md), OPT-01) |
-| `Features:Token` | vide | Jeton du conteneur `features`, le même des deux côtés, 32 caractères au moins (OPT-10) ; fourni hors du dépôt, comme les autres secrets (`FEATURES_TOKEN`, [§ Secrets](#secrets)) ; hors développement, le jeton d'exemple de la démonstration empêche le démarrage de l'API et du conteneur (S7) |
-| `Features:InternalPort` | `8081` | Port interne des routes `/internal/…` (OPT-11) ; l'image l'ouvre par `ASPNETCORE_HTTP_PORTS=8080;8081` ; à ne jamais publier ; `0` : routes internes désactivées |
-| `Features:EventRetentionDays` | `7` | Conservation du fil d'événements des fonctionnalités optionnelles ; purge quotidienne (OPT-12) |
-| `Features:LanguageModelCallRetentionDays` | `90` | Conservation des traces des appels au modèle de langage ; purge quotidienne (OPT-27) |
-| `AssistedCmdb:MaxItems` | `500` | CMDB assistée : plafond de l'exploitation, CI au plus par analyse, sélection ou périmètre entier (CMA-01) ; l'Admin règle la limite en dessous (CMA-12) |
-| `AssistedCmdb:StaleMinutes` | `30` | CMDB assistée : sans compte rendu du conteneur depuis ce délai, une analyse active est interrompue (CMA-01) |
-| `Mcp:Url` | vide | Adresse du conteneur `mcp` (serveur MCP) ; vide : serveur MCP indisponible (étape 6 du chantier F14) |
-| `Audit:RetentionYears` | `3` | Durée de conservation du journal d'audit ; purge quotidienne des lignes plus anciennes (SOC-20) |
-| `Notifications:IntervalMinutes` | `15` | Intervalle du relevé des notifications datées ([SOC-21](business-rules.md#8-notifications)) ; `0` : jamais. Un Admin peut le déclencher : `POST /api/notifications/run` |
-| `Search:MinSimilarity` | `0.47` | Plancher de similarité cosinus, calibré ([RAG-07](search.md), RAG-10) |
-| `Logging:Format` | vide | Format du journal : `json` (une ligne JSON par événement) ou `text` ; vide : JSON hors développement ([ADR-0017](../decisions/adr-0017-observability-json-log-and-opentelemetry.md)) |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | vide | Collecteur OpenTelemetry (OTLP) ; vide : aucune trace ni métrique exportée |
-| `Admin:LastLoginRetentionMonths` | `13` | Conservation de la date de dernière connexion d'un compte inactif (ADM-12) ; purge quotidienne |
-| `Discovery:VaultKey` | valeur d'exemple (vide dans le compose : `DISCOVERY_VAULT_KEY`, [§ Secrets](#secrets)) | Clé du coffre d'identifiants de la découverte (32 caractères au moins) — **à changer avant le premier identifiant, puis à ne plus changer** ([CFG-45](practices/service-configuration-management.md)) ; hors développement, la valeur d'exemple empêche le démarrage (S7) |
-| `Discovery:IntervalMinutes` | `5` | Relevé des tâches de scan échues ; `0` : lancements manuels seulement |
-| `Discovery:MaxConcurrency` | `10` | Hôtes sondés à la fois par une tâche ([CFG-46](practices/service-configuration-management.md)) |
-| `Discovery:JobTimeoutMinutes` | `30` | Durée maximale d'un scan |
-| `Discovery:TimeZone` | `Europe/Paris` | Valeur initiale du fuseau de l'organisation, reprise une fois, au premier démarrage qui crée ses réglages ([ORG-10](organisation.md)). Ensuite, les fenêtres de scan suivent le fuseau réglé dans Administration › Organisation ([ORG-17](organisation.md)) ; changer la variable ne change plus rien |
-| `Discovery:AutoReconcile` | `true` | Rapprochement automatique des actifs sûrs (score ≥ 80, [CFG-41](practices/service-configuration-management.md)) |
+| `ConnectionStrings:Default` | `Host=db;Database=saloha;Username=saloha;…` | PostgreSQL connection; the compose file puts `POSTGRES_PASSWORD` in it ([§ Secrets](#secrets)) |
+| `Database:MigrateOnStartup` | `true` | Migrations applied when the API starts; `false`: left to a deployment step (`--migrate`), and the API refuses to start if any remain ([§ Schema changes](#schema-changes)) |
+| `Ldap:Host`, `Ldap:Port`, `Ldap:UseSsl` | `dc01.mydomain.local`, `389`, `false` | Domain controller |
+| `Ldap:BaseDn` | `DC=mydomain,DC=local` | Search root |
+| `Ldap:BindUser`, `Ldap:BindPassword` | `CN=svc-saloha,OU=Services,…` (empty password in the compose file: `LDAP_BIND_PASSWORD`, [§ Secrets](#secrets)) | Service account (read-only is enough); outside development, an empty or sample password prevents startup (S7) |
+| `Ldap:UserFilter` | `(&(objectClass=user)(sAMAccountName={0}))` | Looking up the user at sign-in |
+| `Ldap:TimeoutSeconds` | `5` | Maximum time to connect to the directory and for each operation; beyond, “Directory unreachable” (503) |
+| `Ldap:CaCertificatePath` | empty | PEM file of the authority that issued the domain controller's certificate (LDAPS); empty: the system's certificate store. See [LDAPS](#ldaps) |
+| `Ldap:Groups:Admin` / `Manager` / `User` | `GRP-SALOHA-ADMINS` / `-MANAGERS` / `-USERS` | Mapping AD group → role |
+| `Jwt:Key` | sample value (empty in the compose file: `JWT_KEY`, [§ Secrets](#secrets)) | HS256 signing key — **to change**: outside development, the sample value or a key of fewer than 64 characters prevents startup (S7) |
+| `Jwt:Issuer` | `S-Aloha` | Token issuer |
+| `Jwt:Audience` | `S-Aloha` (the issuer if empty) | Token audience, issued and checked (S8) |
+| `Cors:AllowedOrigins` | empty | External origins admitted by the API's CORS, without a cookie (S3), e.g. `Cors__AllowedOrigins__0=https://portal.mydomain.local` (a trailing slash is removed, #239); empty: no request from another origin — the provided frontend goes through nginx, same origin |
+| `Security:AllowSampleSecrets` | `false` | Outside development, the API refuses to start with the sample values (`Jwt:Key`, `Discovery:VaultKey`, `BindPassword`, database password), a JWT key of fewer than 64 characters or an empty `BindPassword` (S7); `true` only in demo mode |
+| `Jwt:ExpiryHours` | `8` | Token validity |
+| `Embeddings:Url` | empty (`http://embeddings:11434` in the compose file) | Embeddings service; empty: lexical search only |
+| `Embeddings:Model` | `bge-m3` | Embeddings model |
+| `Features:Url` | empty | Address of the `features` container of the optional features (empty in the compose file: `FEATURES_URL`, `http://features:8080` with the `fonctionnalites` profile); empty: assisted triage and assisted CMDB unavailable, and the Health page does not look for the container ([optional features](optional-features.md), OPT-01) |
+| `Features:Token` | empty | Token of the `features` container, the same on both sides, 32 characters at least (OPT-10); provided outside the repository, like the other secrets (`FEATURES_TOKEN`, [§ Secrets](#secrets)); outside development, the demo's sample token prevents the API and the container from starting (S7) |
+| `Features:InternalPort` | `8081` | Internal port of the `/internal/…` routes (OPT-11); the image opens it through `ASPNETCORE_HTTP_PORTS=8080;8081`; never to be published; `0`: internal routes turned off |
+| `Features:EventRetentionDays` | `7` | Retention of the optional features' event feed; daily purge (OPT-12) |
+| `Features:LanguageModelCallRetentionDays` | `90` | Retention of the traces of the calls to the language model; daily purge (OPT-27) |
+| `AssistedCmdb:MaxItems` | `500` | Assisted CMDB: operations cap, CIs at most per analysis, selection or whole perimeter (CMA-01); the Admin sets the limit below it (CMA-12) |
+| `AssistedCmdb:StaleMinutes` | `30` | Assisted CMDB: without a report from the container for this delay, an active analysis is interrupted (CMA-01) |
+| `Mcp:Url` | empty | Address of the `mcp` container (MCP server); empty: MCP server unavailable (step 6 of work stream F14) |
+| `Audit:RetentionYears` | `3` | Retention of the audit log; daily purge of the older lines (SOC-20) |
+| `Notifications:IntervalMinutes` | `15` | Interval of the dated notifications run ([SOC-21](business-rules.md#8-notifications)); `0`: never. An Admin can trigger it: `POST /api/notifications/run` |
+| `Search:MinSimilarity` | `0.47` | Cosine similarity floor, calibrated ([RAG-07](search.md), RAG-10) |
+| `Logging:Format` | empty | Log format: `json` (one JSON line per event) or `text`; empty: JSON outside development ([ADR-0017](../decisions/adr-0017-observability-json-log-and-opentelemetry.md)) |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | empty | OpenTelemetry collector (OTLP); empty: no trace or metric exported |
+| `Admin:LastLoginRetentionMonths` | `13` | Retention of an inactive account's last sign-in date (ADM-12); daily purge |
+| `Discovery:VaultKey` | sample value (empty in the compose file: `DISCOVERY_VAULT_KEY`, [§ Secrets](#secrets)) | Key of the discovery credentials vault (32 characters at least) — **to change before the first credential, then never again** ([CFG-45](practices/service-configuration-management.md)); outside development, the sample value prevents startup (S7) |
+| `Discovery:IntervalMinutes` | `5` | Run of the due scan jobs; `0`: manual starts only |
+| `Discovery:MaxConcurrency` | `10` | Hosts probed at once by a job ([CFG-46](practices/service-configuration-management.md)) |
+| `Discovery:JobTimeoutMinutes` | `30` | Maximum duration of a scan |
+| `Discovery:TimeZone` | `Europe/Paris` | Initial value of the organisation's time zone, taken once, at the first start that creates its settings ([ORG-10](organisation.md)). Afterwards, the scan windows follow the time zone set in Administration › Organisation ([ORG-17](organisation.md)); changing the variable no longer changes anything |
+| `Discovery:AutoReconcile` | `true` | Automatic matching of the safe assets (score ≥ 80, [CFG-41](practices/service-configuration-management.md)) |
 
 ## Active Directory
 
 ```json
 "Ldap": {
-  "Host": "dc01.mondomaine.local",
+  "Host": "dc01.mydomain.local",
   "Port": 389,
   "UseSsl": false,
-  "BaseDn": "DC=mondomaine,DC=local",
-  "BindUser": "CN=svc-saloha,OU=Services,DC=mondomaine,DC=local",
+  "BaseDn": "DC=mydomain,DC=local",
+  "BindUser": "CN=svc-saloha,OU=Services,DC=mydomain,DC=local",
   "BindPassword": "***",
   "Groups": {
     "Admin":   "GRP-SALOHA-ADMINS",
@@ -218,277 +221,277 @@ d'environnement** du compose ont priorité (séparateur `__`) : `Ldap__Host`, `J
 }
 ```
 
-- Créer les trois groupes dans l'AD (ou mapper des groupes existants) et y placer les
-  utilisateurs. **Un utilisateur hors de ces groupes ne peut pas se connecter.**
-- Rôles et droits : [`business-rules.md`](business-rules.md#1-rôles-et-droits).
-- En production : `UseSsl: true` et port **636** (LDAPS), voir ci-dessous. En LDAP simple (389),
-  le mot de passe de chaque utilisateur circule **en clair** entre l'API et l'annuaire.
+- Create the three groups in AD (or map existing groups) and put the
+  users in them. **A user outside these groups cannot sign in.**
+- Roles and rights: [`business-rules.md`](business-rules.md#1-rôles-et-droits).
+- In production: `UseSsl: true` and port **636** (LDAPS), see below. With plain LDAP (389),
+  each user's password travels **in clear text** between the API and the directory.
 
 ### LDAPS
 
-Un contrôleur de domaine répond en LDAPS dès qu'il porte un certificat de serveur valide, par
-exemple émis par les services de certificats Active Directory (inscription automatique).
-S-Aloha vérifie ce certificat : chaîne, validité et **nom du serveur**. La validation n'est
-jamais désactivée.
+A domain controller answers in LDAPS as soon as it carries a valid server certificate, for
+example issued by Active Directory Certificate Services (auto-enrolment).
+S-Aloha checks this certificate: chain, validity and **server name**. Validation is
+never turned off.
 
-1. **Le nom** : `Ldap:Host` doit être un nom présent dans le certificat (en général le nom
-   complet du contrôleur, `dc01.mondomaine.local`), pas son adresse IP.
-2. **L'autorité** : celle d'une AD d'entreprise est inconnue du conteneur. Exportez son
-   certificat racine (sur un poste du domaine : `certutil -ca.cert autorite.cer`, ou la console
-   des services de certificats), convertissez-le en PEM, et fournissez-le à l'API :
+1. **The name**: `Ldap:Host` must be a name present in the certificate (usually the
+   controller's full name, `dc01.mydomain.local`), not its IP address.
+2. **The authority**: that of an enterprise AD is unknown to the container. Export its
+   root certificate (on a domain workstation: `certutil -ca.cert authority.cer`, or the
+   certificate services console), convert it to PEM, and give it to the API:
 
    ```bash
-   openssl x509 -inform der -in autorite.cer -out autorite-annuaire.pem   # .cer binaire (DER)
-   # Un fichier PEM peut réunir plusieurs autorités (racine et intermédiaire).
-   chmod 644 autorite-annuaire.pem
+   openssl x509 -inform der -in authority.cer -out directory-authority.pem   # binary .cer (DER)
+   # A PEM file can gather several authorities (root and intermediate).
+   chmod 644 directory-authority.pem
    ```
 
    ```yaml
-   # docker-compose.ldaps.yml, à ajouter aux autres : docker compose -f docker-compose.yml -f docker-compose.ldaps.yml up -d
+   # docker-compose.ldaps.yml, to add to the others: docker compose -f docker-compose.yml -f docker-compose.ldaps.yml up -d
    services:
      api:
        environment:
          Ldap__Port: "636"
          Ldap__UseSsl: "true"
-         Ldap__CaCertificatePath: "/etc/saloha/autorite-annuaire.pem"
+         Ldap__CaCertificatePath: "/etc/saloha/directory-authority.pem"
        volumes:
-         - ./autorite-annuaire.pem:/etc/saloha/autorite-annuaire.pem:ro
+         - ./directory-authority.pem:/etc/saloha/directory-authority.pem:ro
    ```
 
-   La chaîne du serveur doit aboutir à une autorité de ce fichier, et son certificat porter
-   l'usage « authentification serveur » (modèle « Contrôleur de domaine » ou « Kerberos
-   Authentication » des services de certificats), comme l'exige la validation du système. Sa
-   révocation n'est pas interrogée (un annuaire interne n'a souvent ni liste de révocation ni
-   OCSP joignable).
-   Le même réglage sert à la connexion et à la découverte Active Directory.
-3. **Vérifier** depuis la machine de S-Aloha, avant de relancer :
+   The server's chain must lead to an authority of this file, and its certificate carry
+   the “server authentication” usage (“Domain Controller” or “Kerberos
+   Authentication” template of the certificate services), as the system's validation requires. Its
+   revocation is not checked (an internal directory often has neither a revocation list nor a
+   reachable OCSP).
+   The same setting serves for sign-in and for Active Directory discovery.
+3. **Check** from the S-Aloha machine, before restarting:
 
    ```bash
-   openssl s_client -connect dc01.mondomaine.local:636 -CAfile autorite-annuaire.pem </dev/null | grep "Verify return code"
-   # attendu : Verify return code: 0 (ok)
+   openssl s_client -connect dc01.mydomain.local:636 -CAfile directory-authority.pem </dev/null | grep "Verify return code"
+   # expected: Verify return code: 0 (ok)
    ```
 
-Fichier introuvable ou sans certificat : l'erreur le dit au journal de l'API (« Ldap:CaCertificatePath … ») et
-la connexion répond « Annuaire injoignable ». Certificat refusé : même réponse, avec la cause
-TLS dans le journal ; vérifiez le nom, l'autorité et les dates.
+File not found or without a certificate: the error says so in the API's log (“Ldap:CaCertificatePath …”) and
+sign-in answers “Directory unreachable”. Certificate refused: same answer, with the TLS
+cause in the log; check the name, the authority and the dates.
 
 
-## Mise à jour d'une installation antérieure à S-Aloha
+## Upgrading an installation older than S-Aloha
 
-Le renommage du 2026-10-06 ([ADR-0003](../decisions/adr-0003-modular-platform-by-itil-practice.md))
-change les valeurs **par défaut**. Une installation existante qui reprend la nouvelle
-configuration telle quelle **ne retrouvera ni sa base ni ses utilisateurs** :
+The renaming of 2026-10-06 ([ADR-0003](../decisions/adr-0003-modular-platform-by-itil-practice.md))
+changes the **default** values. An existing installation that takes the new
+configuration as it is **will find neither its database nor its users**:
 
-| Élément | Avant | Après | Que faire |
+| Item | Before | After | What to do |
 |---|---|---|---|
-| Base / utilisateur PostgreSQL | `problemdb` / `problem` | `saloha` / `saloha` | Garder l'ancienne chaîne via `ConnectionStrings__Default` et `POSTGRES_*`, **ou** exporter puis réimporter (`pg_dump` / `psql`) |
-| Projet compose | nom du dossier | `s-aloha` | Le volume `pgdata` prend le préfixe du projet : l'ancien volume n'est pas monté. Le copier ou le déclarer `external` |
-| Groupes AD | `GRP-PROBLEM-*` | `GRP-SALOHA-*` | Renommer les groupes ou surcharger `Ldap__Groups__*` |
-| Compte de service | `svc-problemapp` | `svc-saloha` | Surcharger `Ldap__BindUser` ou créer le compte |
-| Issuer JWT | `ProblemMgmt` | `S-Aloha` | Aucun : les sessions en cours expirent, reconnexion |
+| PostgreSQL database / user | `problemdb` / `problem` | `saloha` / `saloha` | Keep the old string through `ConnectionStrings__Default` and `POSTGRES_*`, **or** export then reimport (`pg_dump` / `psql`) |
+| Compose project | folder name | `s-aloha` | The `pgdata` volume takes the project's prefix: the old volume is not mounted. Copy it or declare it `external` |
+| AD groups | `GRP-PROBLEM-*` | `GRP-SALOHA-*` | Rename the groups or override `Ldap__Groups__*` |
+| Service account | `svc-problemapp` | `svc-saloha` | Override `Ldap__BindUser` or create the account |
+| JWT issuer | `ProblemMgmt` | `S-Aloha` | Nothing: the current sessions expire, sign in again |
 
-Avant toute mise à jour : sauvegarde de la base (`docker compose exec db pg_dump -U <user> <base>`).
+Before any upgrade: back up the database (`docker compose exec db pg_dump -U <user> <database>`).
 
-## Référentiel NIS 2
+## NIS 2 framework
 
-La pratique [Conformité NIS 2](practices/nis2-compliance.md) embarque la **structure** du
-Référentiel Cyber France (objectifs, codes d'exigences, thématiques, cibles), alignée en
-base à chaque démarrage. Le **texte** des exigences n'est pas fourni
-([ADR-0012](../decisions/adr-0012-nis2-framework-versioned-structure-imported-text.md)) :
-l'administrateur l'importe, une fois, depuis le document publié par l'ANSSI, sous sa
-responsabilité au regard des conditions d'usage de l'ANSSI.
+The [NIS 2 compliance](practices/nis2-compliance.md) practice ships the **structure** of the
+French Cyber Framework (objectives, requirement codes, themes, targets), aligned in the
+database at each start. The **text** of the requirements is not provided
+([ADR-0012](../decisions/adr-0012-nis2-framework-versioned-structure-imported-text.md)):
+the administrator imports it, once, from the document published by ANSSI, under their
+responsibility with regard to ANSSI's terms of use.
 
-1. Extraire du document un tableau à deux colonnes : identifiant de l'exigence (en-tête
-   « Référence » ou « Code », ex. `5.B.4-EI/EE`) et texte (« Contenu » ou « Texte ») ; les
-   autres colonnes sont ignorées.
-2. Enregistrer en CSV, séparateur `;` ou `,`, UTF-8 (BOM accepté) ; un texte sur plusieurs
-   lignes doit être entre guillemets.
-3. **Paramétrage › Référentiel NIS 2** (Admin) : importer le fichier, puis lire le compte
-   rendu (exigences mises à jour, inchangées, codes inconnus, exigences encore sans texte).
+1. Extract from the document a two-column table: requirement identifier (header
+   “Référence” or “Code”, e.g. `5.B.4-EI/EE`) and text (“Contenu” or “Texte”); the
+   other columns are ignored.
+2. Save as CSV, `;` or `,` separator, UTF-8 (BOM accepted); a text over several
+   lines must be between quotation marks.
+3. **Settings › NIS 2 framework** (Admin): import the file, then read the
+   report (requirements updated, unchanged, unknown codes, requirements still without text).
 
-**À l'installation, la base ne contient pas le texte** : tant qu'il n'est pas importé, le
-questionnaire affiche l'identifiant et les mesures ISO de chaque exigence, avec un message
-qui renvoie vers cette page d'import.
+**At installation, the database does not contain the text**: as long as it is not imported, the
+questionnaire shows the identifier and the ISO measures of each requirement, with a message
+that points to this import page.
 
-Un nouvel import met à jour les textes présents dans le fichier et laisse les autres
-intacts ; une mise à jour de S-Aloha ne touche jamais au texte importé.
+A new import updates the texts present in the file and leaves the others
+untouched; an S-Aloha upgrade never touches the imported text.
 
-## Recherche
+## Search
 
-La recherche hybride ([recherche](search.md), [ADR-0013](../decisions/adr-0013-hybrid-search-separate-embeddings-service.md))
-s'appuie sur le service **`embeddings`** du compose : Ollama et le modèle `bge-m3`,
-joignable par l'API sur le réseau interne (`http://embeddings:11434`), **aucun port
-publié**.
+Hybrid search ([search](search.md), [ADR-0013](../decisions/adr-0013-hybrid-search-separate-embeddings-service.md))
+relies on the compose file's **`embeddings`** service: Ollama and the `bge-m3` model,
+reachable by the API on the internal network (`http://embeddings:11434`), **no port
+published**.
 
-- **Premier démarrage** : `docker compose up` télécharge l'image `ollama/ollama:0.40.20` puis
-  le modèle `bge-m3` (**environ 1,2 Go**) dans le volume `ollama` ; les démarrages suivants
-  le réutilisent. Prévoir l'espace disque et 3 Go de mémoire (`mem_limit`).
-- **L'API n'attend pas le service** : tant que le modèle n'est pas prêt, la recherche est
-  lexicale ; les vecteurs manquants sont calculés dès que le service répond.
-- **Sans recherche sémantique** : vider `Embeddings__Url` dans l'environnement du service
-  `api` et ne pas démarrer le service : `docker compose up -d db api web`. La recherche
-  reste lexicale (plein texte PostgreSQL), sans erreur.
-- **pgvector** ([ADR-0022](../decisions/adr-0022-pgvector-similarity-in-postgresql.md)) : la
-  similarité des vecteurs est calculée par PostgreSQL (extension `vector`, index HNSW),
-  plus dans la mémoire de l'API. Un PostgreSQL externe ou géré doit proposer l'extension
-  `vector` en version **0.8.0 ou plus** : sans elle, la migration `Pgvector` échoue au
-  démarrage ; avec une version plus ancienne, la recherche reste lexicale (la requête
-  vectorielle est journalisée en avertissement).
-- **Passer d'une base créée avec `postgres:16-alpine`** à l'image pgvector (Debian) : le tri
-  du texte diffère entre les deux bibliothèques C, les index de texte ne sont plus fiables.
-  Le plus sûr : `docker compose exec db pg_dump -U saloha -Fc saloha > saloha.dump`, arrêter,
-  supprimer le volume `pgdata`, démarrer `db` avec la nouvelle image, puis
+- **First start**: `docker compose up` downloads the `ollama/ollama:0.40.20` image then
+  the `bge-m3` model (**about 1.2 GB**) into the `ollama` volume; the next starts
+  reuse it. Plan for the disk space and 3 GB of memory (`mem_limit`).
+- **The API does not wait for the service**: as long as the model is not ready, search is
+  lexical; the missing vectors are computed as soon as the service answers.
+- **Without semantic search**: empty `Embeddings__Url` in the `api` service's environment
+  and do not start the service: `docker compose up -d db api web`. Search
+  stays lexical (PostgreSQL full text), without an error.
+- **pgvector** ([ADR-0022](../decisions/adr-0022-pgvector-similarity-in-postgresql.md)): the
+  vectors' similarity is computed by PostgreSQL (`vector` extension, HNSW index),
+  no longer in the API's memory. An external or managed PostgreSQL must offer the `vector`
+  extension in version **0.8.0 or later**: without it, the `Pgvector` migration fails at
+  startup; with an older version, search stays lexical (the vector query
+  is logged as a warning).
+- **Moving from a database created with `postgres:16-alpine`** to the pgvector image (Debian): text
+  sorting differs between the two C libraries, the text indexes are no longer reliable.
+  The safest: `docker compose exec db pg_dump -U saloha -Fc saloha > saloha.dump`, stop,
+  delete the `pgdata` volume, start `db` with the new image, then
   `docker compose exec -T db pg_restore -U saloha -d saloha --clean --if-exists < saloha.dump`.
-  Sinon, sur place : changer l'image, démarrer `db` seul, puis
-  `docker compose exec db psql -U saloha -d saloha -c 'REINDEX DATABASE saloha'` avant l'API.
-- **Reconstruire l'index** (Administration › Index de recherche, ou
-  `POST /api/search/reindex`) après une **restauration de base** ou un **changement de
-  modèle** : l'index est dérivé, il se reconstruit entièrement depuis les enregistrements.
+  Otherwise, in place: change the image, start `db` alone, then
+  `docker compose exec db psql -U saloha -d saloha -c 'REINDEX DATABASE saloha'` before the API.
+- **Rebuild the index** (Administration › Search index, or
+  `POST /api/search/reindex`) after a **database restore** or a **change of
+  model**: the index is derived, it is rebuilt entirely from the records.
 
-## Santé et version
+## Health and version
 
-**Sondes** (O1), sans jeton, pour Docker et Kubernetes :
+**Probes** (O1), without a token, for Docker and Kubernetes:
 
-| Route | Répond 200 quand | Sinon |
+| Route | Answers 200 when | Otherwise |
 |---|---|---|
-| `GET /health/live` | le processus sert des requêtes (vie : `livenessProbe`) | pas de réponse |
-| `GET /health/ready` | la base répond aussi (disponibilité : `readinessProbe`) | 503 |
+| `GET /health/live` | the process serves requests (liveness: `livenessProbe`) | no answer |
+| `GET /health/ready` | the database answers too (readiness: `readinessProbe`) | 503 |
 
-Le corps se réduit à l'état (`Healthy`, `Unhealthy`) : ni hôte, ni version, ni message
-d'erreur. L'annuaire et le service d'embeddings n'entrent pas dans la disponibilité : l'API
-sert sans eux (connexion refusée en 503, recherche par les mots). Dans `docker-compose.yml`, le
-healthcheck du service `api` appelle `/health/ready` par `bash` (l'image ASP.NET n'a ni `curl`
-ni `wget`).
+The body is limited to the state (`Healthy`, `Unhealthy`): no host, no version, no error
+message. The directory and the embeddings service do not count for readiness: the API
+serves without them (sign-in refused with 503, search by words). In `docker-compose.yml`, the
+`api` service's healthcheck calls `/health/ready` through `bash` (the ASP.NET image has neither `curl`
+nor `wget`).
 
-**Administration › Santé** (Admin) vérifie à la demande la base (et les migrations en
-attente), l'annuaire (liaison du compte de service), le service d'embeddings, le coffre de la
-découverte, le passage des tâches de fond et le rattrapage des échéances SLA du démarrage,
-et affiche la version déployée. La version et le
-commit sont donnés au build de l'image API par le workflow de publication (`--build-arg
-VERSION`, `COMMIT`) ; une image construite à la main affiche `0.0.0-dev`.
+**Administration › Health** (Admin) checks on request the database (and the pending
+migrations), the directory (service account bind), the embeddings service, the discovery
+vault, the background jobs' runs and the SLA deadline catch-up at startup,
+and shows the deployed version. The version and the
+commit are given when the API image is built by the publication workflow (`--build-arg
+VERSION`, `COMMIT`); an image built by hand shows `0.0.0-dev`.
 
-## Journal et traces
+## Log and traces
 
-- **Journal** sur la sortie standard, en **JSON** hors développement (`Logging:Format`) :
-  horodatage UTC, niveau, catégorie, message, exception, et les portées `TraceId` et `SpanId`
-  de la requête. Il se lit tel quel par `docker compose logs api`, `kubectl logs` ou un
-  collecteur (Loki, ELK). Aucun mot de passe, jeton ni secret du coffre n'y figure.
-- **Corrélation** : chaque réponse de l'API porte l'en-tête `traceparent` (W3C) ; son
-  deuxième segment est le `TraceId` des lignes du journal de la même requête. Un incident
-  signalé par un utilisateur (outils de développement du navigateur, onglet Réseau) se
-  retrouve ainsi dans le journal.
-- **OpenTelemetry** (facultatif) : définir `OTEL_EXPORTER_OTLP_ENDPOINT` (ex.
-  `http://otel-collector:4317`) et, au besoin, `OTEL_SERVICE_NAME` (défaut `s-aloha-api`) et
-  les autres variables standard `OTEL_*`. L'API exporte alors ses **traces** (requêtes HTTP,
-  appels HTTP sortants dont les embeddings, PostgreSQL, connexions à l'annuaire, tâches de
-  découverte) et ses **métriques** (HTTP, `saloha.directory.login.duration`,
-  `saloha.discovery.runs`, `saloha.discovery.assets`, `saloha.notifications`). Les valeurs
-  de la chaîne de requête sont masquées dans les traces HTTP.
+- **Log** on standard output, as **JSON** outside development (`Logging:Format`):
+  UTC timestamp, level, category, message, exception, and the request's `TraceId` and `SpanId`
+  scopes. It can be read as it is with `docker compose logs api`, `kubectl logs` or a
+  collector (Loki, ELK). No password, token or vault secret appears in it.
+- **Correlation**: each API response carries the `traceparent` header (W3C); its
+  second segment is the `TraceId` of the log lines of the same request. An incident
+  reported by a user (browser developer tools, Network tab) can thus be found
+  in the log.
+- **OpenTelemetry** (optional): set `OTEL_EXPORTER_OTLP_ENDPOINT` (e.g.
+  `http://otel-collector:4317`) and, if needed, `OTEL_SERVICE_NAME` (default `s-aloha-api`) and
+  the other standard `OTEL_*` variables. The API then exports its **traces** (HTTP requests,
+  outbound HTTP calls including embeddings, PostgreSQL, directory connections, discovery
+  jobs) and its **metrics** (HTTP, `saloha.directory.login.duration`,
+  `saloha.discovery.runs`, `saloha.discovery.assets`, `saloha.notifications`). The values
+  of the query string are masked in the HTTP traces.
 
 ## HTTPS
 
-Sans HTTPS, le mot de passe AD et le cookie de session circulent en clair : à mettre en place
-avant toute utilisation réelle. `docker-compose.https.yml` place un reverse proxy
-[Caddy](https://caddyserver.com/) devant S-Aloha ; il publie seulement les ports 80
-(redirection vers HTTPS) et 443, et retire la publication des ports 80 du service `web` et 8080
-de l'API :
+Without HTTPS, the AD password and the session cookie travel in clear text: to set up
+before any real use. `docker-compose.https.yml` puts a
+[Caddy](https://caddyserver.com/) reverse proxy in front of S-Aloha; it only publishes ports 80
+(redirection to HTTPS) and 443, and removes the publication of ports 80 of the `web` service and 8080
+of the API:
 
 ```bash
-S_ALOHA_HOST=saloha.mondomaine.local \
+S_ALOHA_HOST=saloha.mydomain.local \
   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
 ```
 
-`S_ALOHA_HOST` est le nom sous lequel on ouvre S-Aloha (défaut : `localhost`) ; il doit
-résoudre vers ce serveur. `S_ALOHA_TLS` choisit l'origine du certificat (variable
-d'environnement ou fichier `.env`) :
+`S_ALOHA_HOST` is the name under which S-Aloha is opened (default: `localhost`); it must
+resolve to this server. `S_ALOHA_TLS` chooses where the certificate comes from (environment
+variable or `.env` file):
 
-| `S_ALOHA_TLS` | Certificat | À faire |
+| `S_ALOHA_TLS` | Certificate | To do |
 |---|---|---|
-| `internal` (défaut) | Autorité interne de Caddy | Faire approuver son certificat racine par les postes : `docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt` |
-| `adresse@exemple.org` | Let's Encrypt, automatique | Nom public, ports 80 et 443 joignables depuis Internet |
-| `/certs/serveur.pem /certs/cle.pem` | Le vôtre (autorité de l'entreprise) | Déposer les deux fichiers dans `https/certs/` (jamais versionnés) |
+| `internal` (default) | Caddy's internal authority | Have its root certificate trusted by the workstations: `docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt` |
+| `address@example.org` | Let's Encrypt, automatic | Public name, ports 80 and 443 reachable from the Internet |
+| `/certs/server.pem /certs/key.pem` | Your own (company authority) | Put both files in `https/certs/` (never committed) |
 
-Le cookie de session devient `Secure` (voir ci-dessous). Un autre reverse proxy (Traefik,
-nginx, ingress Kubernetes) convient aussi, s'il transmet `X-Forwarded-Proto: https`. Après un
-changement de certificat, `docker compose restart caddy`. Le jeu de fichiers de Caddy
-(certificats émis, autorité interne) vit dans le volume `caddy-data` : le sauvegarder avec les
-autres volumes.
+The session cookie becomes `Secure` (see below). Another reverse proxy (Traefik,
+nginx, Kubernetes ingress) also works, if it passes on `X-Forwarded-Proto: https`. After a
+change of certificate, `docker compose restart caddy`. Caddy's files
+(issued certificates, internal authority) live in the `caddy-data` volume: back it up with the
+other volumes.
 
-**Agents d'inventaire** : les routes `/api/agent/…` (enrôlement et rapports, sans session) ne
-servent qu'au réseau de l'organisation, sur site ou par son VPN
-([ADR-0026](../decisions/adr-0026-nomadic-inventory-agent.md)). Une installation dont le
-reverse proxy est joignable depuis Internet (Let's Encrypt ci-dessus) les en écarte, par
-exemple en refusant `/api/agent/` aux adresses extérieures. L'agent n'accepte que HTTPS : un
-certificat d'une autorité interne se fournit à son installation (`--ca`, `-CaFile`).
-Installation sur les postes, configuration, journal et dépannage :
-[Agent d'inventaire](inventory-agent.md).
+**Inventory agents**: the `/api/agent/…` routes (enrolment and reports, without a session) only
+serve the organisation's network, on site or through its VPN
+([ADR-0026](../decisions/adr-0026-nomadic-inventory-agent.md)). An installation whose
+reverse proxy is reachable from the Internet (Let's Encrypt above) keeps them away from it, for
+example by refusing `/api/agent/` to outside addresses. The agent only accepts HTTPS: a
+certificate from an internal authority is provided at its installation (`--ca`, `-CaFile`).
+Installation on the workstations, configuration, log and troubleshooting:
+[Inventory agent](inventory-agent.md).
 
-## Session et HTTPS
+## Session and HTTPS
 
-Le jeton de session vit dans un cookie `HttpOnly` posé par l'API ([ADR-0018](../decisions/adr-0018-token-in-httponly-cookie-and-csp.md)).
-Il n'est `Secure` que si la requête arrive en HTTPS : derrière un reverse proxy TLS, celui-ci
-transmet `X-Forwarded-Proto: https` ; nginx du service `web` relaie l'en-tête reçu du proxy
-amont (Traefik, ingress), ou son propre schéma à défaut. En HTTP seul
-(évaluation), la session fonctionne, mais le cookie circule en clair : HTTPS reste exigé en
-production ([HTTPS](#https)). Un script qui appelle l'API se connecte avec `"returnToken": true` et envoie
-le jeton reçu en `Authorization: Bearer` (exemple : `demo/donnees/charger.py`).
+The session token lives in an `HttpOnly` cookie set by the API ([ADR-0018](../decisions/adr-0018-token-in-httponly-cookie-and-csp.md)).
+It is only `Secure` if the request arrives over HTTPS: behind a TLS reverse proxy, the proxy
+passes on `X-Forwarded-Proto: https`; the `web` service's nginx forwards the header received from the upstream
+proxy (Traefik, ingress), or its own scheme otherwise. Over plain HTTP
+(evaluation), the session works, but the cookie travels in clear text: HTTPS remains required in
+production ([HTTPS](#https)). A script that calls the API signs in with `"returnToken": true` and sends
+the token received as `Authorization: Bearer` (example: `demo/donnees/charger.py`).
 
-L'application mobile [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) fait de même. Elle vise l'adresse donnée par
-`EXPO_PUBLIC_API_URL`, à laquelle elle ajoute `/api` : en production, l'adresse HTTPS de
-l'interface (nginx relaie `/api/`), par exemple `https://saloha.example.org` ; la valeur
-par défaut, `http://localhost:8080`, ne sert qu'au développement, contre le port de l'API du
-compose. Un téléphone doit joindre cette adresse depuis son réseau (VPN ou exposition
-maîtrisée) ; l'installation est décrite dans le dépôt du mobile.
+The mobile app [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) does the same. It targets the address given by
+`EXPO_PUBLIC_API_URL`, to which it adds `/api`: in production, the interface's HTTPS
+address (nginx forwards `/api/`), for example `https://saloha.example.org`; the default
+value, `http://localhost:8080`, only serves development, against the compose file's API
+port. A phone must reach this address from its network (VPN or controlled
+exposure); the installation is described in the mobile repository.
 
-## Découverte du réseau
+## Network discovery
 
-La découverte automatique ([gestion de la configuration § 4.2](practices/service-configuration-management.md#42-découverte-et-sas-de-staging))
-s'exécute **dans l'API**, en tâche de fond : rien d'autre à déployer.
+Automatic discovery ([service configuration management § 4.2](practices/service-configuration-management.md#42-découverte-et-sas-de-staging))
+runs **in the API**, in the background: nothing else to deploy.
 
-- **Accès réseau** : l'API doit joindre les réseaux balayés (ICMP, ports TCP témoins, UDP 161
-  pour SNMP v2c et v3, TCP 22 pour SSH, TCP 5986 pour WinRM en HTTPS), les API d'hyperviseurs
-  (Proxmox VE 8006, vCenter 443, en HTTPS) et l'annuaire (LDAP 389 ou LDAPS 636). Un conteneur sans droit ICMP ne voit que
-  les hôtes qui ouvrent un port ; l'adresse MAC n'est connue que des hôtes du même segment
-  que l'API (table ARP).
-- **Sobriété** : une tâche à la fois, `Discovery:MaxConcurrency` hôtes en parallèle, réseaux
-  de /24 au plus ; planifier les tâches dans une fenêtre hors heures ouvrées.
-- **Coffre** : la clé `Discovery__VaultKey` se fournit comme `Jwt__Key`, par l'environnement
-  ou un secret de l'orchestrateur, jamais dans le dépôt. La perdre ou la changer rend les
-  secrets illisibles : il faut alors les ressaisir (Paramétrage › Découverte du réseau ›
-  Identifiants ; Administration › Messagerie et stockage pour le mot de passe SMTP et la clé
-  secrète S3).
-- **Démarrage** : un scan interrompu par un arrêt de l'API est noté en échec ; un scan en file
-  repart.
-- **Comptes de découverte** : en lecture seule et sans élévation — compte SSH sans sudo,
-  jeton Proxmox au rôle PVEAuditor, rôle Lecture seule de vCenter, compte Windows membre de
-  « Remote Management Users » (WinRM en HTTPS, port 5986, à activer sur les hôtes).
-  L'authentification WinRM est NTLM, assurée par .NET lui-même
-  (`System.Net.Security.UseManagedNtlm`, réglé dans le `runtimeconfig.json` de l'API) : aucune
-  bibliothèque GSSAPI n'est requise dans l'image. WinRM reste **à valider sur un Windows réel**
+- **Network access**: the API must reach the swept networks (ICMP, probe TCP ports, UDP 161
+  for SNMP v2c and v3, TCP 22 for SSH, TCP 5986 for WinRM over HTTPS), the hypervisor APIs
+  (Proxmox VE 8006, vCenter 443, over HTTPS) and the directory (LDAP 389 or LDAPS 636). A container without ICMP rights only sees
+  the hosts that open a port; the MAC address is only known for the hosts on the same segment
+  as the API (ARP table).
+- **Restraint**: one job at a time, `Discovery:MaxConcurrency` hosts in parallel, networks
+  of /24 at most; schedule the jobs in a window outside working hours.
+- **Vault**: the `Discovery__VaultKey` key is provided like `Jwt__Key`, through the environment
+  or an orchestrator secret, never in the repository. Losing or changing it makes the
+  secrets unreadable: they must then be entered again (Settings › Network discovery ›
+  Credentials; Administration › Mail and storage for the SMTP password and the S3 secret
+  key).
+- **Startup**: a scan interrupted by an API stop is marked as failed; a queued scan
+  starts again.
+- **Discovery accounts**: read-only and without elevation — SSH account without sudo,
+  Proxmox token with the PVEAuditor role, vCenter Read-only role, Windows account member of
+  “Remote Management Users” (WinRM over HTTPS, port 5986, to turn on on the hosts).
+  WinRM authentication is NTLM, provided by .NET itself
+  (`System.Net.Security.UseManagedNtlm`, set in the API's `runtimeconfig.json`): no
+  GSSAPI library is required in the image. WinRM remains **to be validated on a real Windows**
   ([CFG-57](practices/service-configuration-management.md)).
-- **Clés et certificats** : la clé d'hôte SSH et le certificat autosigné d'un hyperviseur ou
-  d'un hôte WinRM sont retenus au premier contact ; après une réinstallation, l'Admin accepte
-  la nouvelle clé (Paramétrage › Découverte du réseau › Clés et certificats).
-- **Constructeurs (OUI)** : la base est vide à l'installation ; l'Admin importe `oui.csv`
-  depuis le site de l'IEEE (onglet Constructeurs) et l'importe de nouveau pour la tenir à jour.
+- **Keys and certificates**: the SSH host key and the self-signed certificate of a hypervisor or
+  of a WinRM host are kept at first contact; after a reinstallation, the Admin accepts
+  the new key (Settings › Network discovery › Keys and certificates).
+- **Vendors (OUI)**: the database is empty at installation; the Admin imports `oui.csv`
+  from the IEEE website (Vendors tab) and imports it again to keep it up to date.
 
-## Taille des imports
+## Size of imports
 
-nginx du service `web` admet des corps de requête de **16 Mo** sur `/api/`, et de **101 Mo**
-sur `/api/attachments` (pièces jointes, taille maximale réglable jusqu'à 100 Mo)
-(`client_max_body_size`), pour les imports de fichiers : registre OUI (≈ 4 Mo une fois
-envoyé, 12 Mo admis par l'API) et texte du référentiel NIS 2 (5 Mo). Un proxy placé devant
-garde sa propre limite : ingress-nginx refuse au-delà de 1 Mo par défaut
-(`nginx.ingress.kubernetes.io/proxy-body-size: 16m`, à porter à la taille des pièces jointes) ;
-Traefik n'en impose pas. Un refus
-de taille s'affiche « Fichier trop volumineux pour le serveur (413) ».
+The `web` service's nginx admits request bodies of **16 MB** on `/api/`, and of **101 MB**
+on `/api/attachments` (attachments, maximum size settable up to 100 MB)
+(`client_max_body_size`), for file imports: OUI registry (≈ 4 MB once
+sent, 12 MB admitted by the API) and text of the NIS 2 framework (5 MB). A proxy placed in front
+keeps its own limit: ingress-nginx refuses beyond 1 MB by default
+(`nginx.ingress.kubernetes.io/proxy-body-size: 16m`, to raise to the size of the attachments);
+Traefik imposes none. A size refusal
+is shown as “File too large for the server (413)”.
 
-## Fonctionnalités optionnelles
+## Optional features
 
-Le tri assisté des tickets et la CMDB assistée tournent dans le conteneur `features`, hors
-de l'API ([fonctionnalités optionnelles](optional-features.md), ADR-0023). Le
-conteneur se démarre avec le profil `fonctionnalites` ; l'API le cherche à `FEATURES_URL`, et
-les deux partagent `FEATURES_TOKEN` :
+Assisted ticket triage and the assisted CMDB run in the `features` container, outside
+the API ([optional features](optional-features.md), ADR-0023). The
+container is started with the `fonctionnalites` profile; the API looks for it at `FEATURES_URL`, and
+both share `FEATURES_TOKEN`:
 
 ```sh
 {
@@ -498,134 +501,134 @@ les deux partagent `FEATURES_TOKEN` :
 docker compose --env-file /etc/s-aloha/secrets.env --profile fonctionnalites up -d
 ```
 
-Puis, dans **Administration › Fonctionnalités optionnelles** : le conteneur apparaît
-joignable, avec la liste de ce qu'il propose, et l'Admin active chaque fonctionnalité. Un
-conteneur arrêté laisse ses fonctionnalités indisponibles (page Santé : « Dégradé »), rien
-d'autre. Sans `FEATURES_URL`, l'API ne le cherche pas. Le conteneur ne garde rien : il n'y a
-rien à sauvegarder.
+Then, in **Administration › Optional features**: the container appears
+reachable, with the list of what it offers, and the Admin turns on each feature. A
+stopped container leaves its features unavailable (Health page: “Degraded”), nothing
+else. Without `FEATURES_URL`, the API does not look for it. The container keeps nothing: there is
+nothing to back up.
 
-Le **serveur MCP** a son conteneur, `mcp` ([serveur MCP](mcp-server.md), ADR-0024), démarré
-avec le profil `mcp` ; l'API le cherche à `MCP_URL`. Il n'a ni jeton ni secret : chaque
-requête porte le jeton personnel d'un utilisateur, qu'il relaie au port public de l'API.
+The **MCP server** has its own container, `mcp` ([MCP server](mcp-server.md), ADR-0024), started
+with the `mcp` profile; the API looks for it at `MCP_URL`. It has neither a token nor a secret: each
+request carries a user's personal token, which it forwards to the API's public port.
 
 ```sh
 echo "MCP_URL=http://mcp:8080" >> /etc/s-aloha/secrets.env
 docker compose --env-file /etc/s-aloha/secrets.env --profile mcp up -d
 ```
 
-L'Admin active ensuite le serveur MCP dans **Réglages › Administration › Fonctionnalités optionnelles** ;
-chaque utilisateur crée son jeton dans **Réglages › Mon compte › Jetons d'accès**, où figure
-l'adresse à donner à son assistant (`https://<adresse de S-Aloha>/mcp`). nginx relaie `/mcp`
-au conteneur en résolvant son nom à chaque requête par le DNS de Docker (`127.0.0.11`) : sans
-le conteneur, `/mcp` répond 404. Hors de Docker Compose (Kubernetes…), adapter le `resolver`
-de `frontend/nginx.conf` au DNS du cluster. Une page web d'une autre origine que
-`Cors__AllowedOrigins` (aucune par défaut) est refusée, les clients hors navigateur
-n'envoyant pas d'origine. Limites : `Mcp__CallsPerMinute`, `Mcp__MaxResults`,
-`Mcp__MaxTextLength` (60, 20, 2 000).
+The Admin then turns on the MCP server in **Settings › Administration › Optional features**;
+each user creates their token in **Settings › My account › Access tokens**, which shows
+the address to give their assistant (`https://<S-Aloha address>/mcp`). nginx forwards `/mcp`
+to the container, resolving its name at each request through Docker's DNS (`127.0.0.11`): without
+the container, `/mcp` answers 404. Outside Docker Compose (Kubernetes…), adapt the `resolver`
+of `frontend/nginx.conf` to the cluster's DNS. A web page from an origin other than
+`Cors__AllowedOrigins` (none by default) is refused, clients outside a browser
+sending no origin. Limits: `Mcp__CallsPerMinute`, `Mcp__MaxResults`,
+`Mcp__MaxTextLength` (60, 20, 2,000).
 
-**Modèle de langage de la CMDB assistée** : mesuré sur `qwen2.5:7b` par Ollama, sur 16 cœurs
-sans carte graphique ([CMA-11](assisted-cmdb.md#3-rules)) : 5,1 Go de mémoire, 6 à 9 minutes
-pour analyser 55 CI. Une requête atteint 3 400 jetons : régler le serveur sur un contexte de
-8 192 jetons au moins (Ollama : `OLLAMA_CONTEXT_LENGTH=8192`). Le modèle prend tout le
-processeur pendant une analyse : ne pas le loger dans l'Ollama des embeddings, dont la recherche
-attend une réponse en quelques secondes.
+**Language model of the assisted CMDB**: measured on `qwen2.5:7b` through Ollama, on 16 cores
+without a graphics card ([CMA-11](assisted-cmdb.md#3-rules)): 5.1 GB of memory, 6 to 9 minutes
+to analyse 55 CIs. A request reaches 3,400 tokens: set the server to a context of
+8,192 tokens at least (Ollama: `OLLAMA_CONTEXT_LENGTH=8192`). The model takes the whole
+processor during an analysis: do not host it in the embeddings' Ollama, whose search
+expects an answer within a few seconds.
 
-## Pièces jointes et courriels
+## Attachments and emails
 
-Les deux se règlent dans **Administration › Messagerie et stockage**
-([ADR-0020](../decisions/adr-0020-configurable-s3-attachments-and-smtp.md), ADM-60 à
-ADM-63), et s'essaient depuis la même page. Les secrets y sont chiffrés par la clé du coffre
-(`Discovery:VaultKey`), qui doit donc être fixée.
+Both are set in **Administration › Mail and storage**
+([ADR-0020](../decisions/adr-0020-configurable-s3-attachments-and-smtp.md), ADM-60 to
+ADM-63), and are tested from the same page. The secrets are encrypted there by the vault key
+(`Discovery:VaultKey`), which must therefore be set.
 
-**Stockage des pièces jointes** — tout service compatible S3 convient ; `docker-compose.yml`
-fournit un nœud **Garage** (profil `pieces-jointes`, configuration `garage/garage.toml`) :
+**Attachment storage** — any S3-compatible service works; `docker-compose.yml`
+provides a **Garage** node (`pieces-jointes` profile, configuration `garage/garage.toml`):
 
 ```sh
-export GARAGE_RPC_SECRET=$(openssl rand -hex 32)      # à garder : le même à chaque démarrage
+export GARAGE_RPC_SECRET=$(openssl rand -hex 32)      # to keep: the same at each start
 docker compose --profile pieces-jointes up -d garage
 G="docker compose exec garage /garage"
 $G layout assign -z dc1 -c 10G $($G status | awk '/HEALTHY NODES/{getline;getline;print $1}')
 $G layout apply --version 1
 $G bucket create s-aloha
-$G key create s-aloha-app                              # affiche Key ID et Secret key
+$G key create s-aloha-app                              # shows Key ID and Secret key
 $G bucket allow --read --write --owner s-aloha --key s-aloha-app
 ```
 
-Puis, dans la console : adresse `http://garage:3900`, région `garage`, bucket `s-aloha`, clé
-d'accès et clé secrète affichées, adressage par chemin, « Tester le dépôt ». Le bucket fait
-partie de la **sauvegarde**, avec la base : une pièce jointe dont l'objet manque ne se
-télécharge plus.
+Then, in the console: address `http://garage:3900`, region `garage`, bucket `s-aloha`, the access key
+and secret key shown, path-style addressing, “Test the upload”. The bucket is part
+of the **backup**, with the database: an attachment whose object is missing can no longer be
+downloaded.
 
-**Courriels** — le SMTP de l'organisation (ou un relais), son compte si besoin, l'adresse
-d'expéditeur et l'**adresse de l'interface**, qui donne les liens vers les fiches. Chacun
-choisit ensuite, dans « Mes préférences », de recevoir ses notifications au fil de l'eau ou
-en résumé quotidien (SOC-22) ; l'envoi suit le relevé périodique (`Notifications:IntervalMinutes`).
+**Emails** — the organisation's SMTP (or a relay), its account if needed, the sender
+address and the **interface address**, which gives the links to the records. Each user
+then chooses, in “My preferences”, to receive their notifications as they come or
+as a daily digest (SOC-22); sending follows the periodic run (`Notifications:IntervalMinutes`).
 
-## Journal de démarrage
+## Startup log
 
-Npgsql 10 tente par défaut le chiffrement GSS, et donc la bibliothèque `libgssapi_krb5`,
-absente de l'image : l'API le désactive (`GSS Encryption Mode=Disable`) sauf si la chaîne de
-connexion le fixe, pour que le journal reste entièrement en JSON.
+Npgsql 10 tries GSS encryption by default, and therefore the `libgssapi_krb5` library,
+absent from the image: the API turns it off (`GSS Encryption Mode=Disable`) unless the connection
+string sets it, so that the log stays entirely JSON.
 
-## Licence et code source
+## Licence and source code
 
-S-Aloha est sous **AGPLv3** ([ADR-0006](../decisions/adr-0006-agplv3-licence.md)).
-L'interface affiche un lien « Code source · AGPLv3 » (page de connexion, pied de la barre
-latérale) vers le dépôt d'origine.
+S-Aloha is under the **AGPLv3** ([ADR-0006](../decisions/adr-0006-agplv3-licence.md)).
+The interface shows a “Source code · AGPLv3” link (sign-in page, foot of the side
+bar) to the original repository.
 
-**Si vous modifiez S-Aloha** et le mettez à disposition de vos utilisateurs, la section 13
-de la licence vous oblige à leur offrir le code source de *votre* version. Publiez-le
-(dépôt public ou interne accessible aux utilisateurs) et pointez le lien dessus au build :
+**If you modify S-Aloha** and make it available to your users, section 13
+of the licence requires you to offer them the source code of *your* version. Publish it
+(public repository or internal one accessible to the users) and point the link to it at build time:
 
 ```yaml
-# docker-compose.yml, service web
+# docker-compose.yml, web service
 web:
   build:
     context: ./frontend
     args:
-      VITE_SOURCE_URL: "https://git.mon-organisation.fr/dsi/s-aloha"
+      VITE_SOURCE_URL: "https://git.my-organisation.org/it/s-aloha"
 ```
 
-Sans modification du code, aucune action n'est nécessaire.
+Without modifying the code, no action is needed.
 
-## Changer de SGBD (SQL Server)
+## Changing the DBMS (SQL Server)
 
-Remplacer le package `Npgsql.EntityFrameworkCore.PostgreSQL` par
-`Microsoft.EntityFrameworkCore.SqlServer`, `UseNpgsql` par `UseSqlServer` dans
-`backend/Program.cs`, et le service `db` du compose par une image
-`mcr.microsoft.com/mssql/server`. Les migrations sont propres à PostgreSQL : les régénérer
-pour SQL Server, et adapter la détection des tables de `DatabaseSchema` (`to_regclass`).
+Replace the `Npgsql.EntityFrameworkCore.PostgreSQL` package with
+`Microsoft.EntityFrameworkCore.SqlServer`, `UseNpgsql` with `UseSqlServer` in
+`backend/Program.cs`, and the compose file's `db` service with an
+`mcr.microsoft.com/mssql/server` image. The migrations are specific to PostgreSQL: regenerate them
+for SQL Server, and adapt the table detection of `DatabaseSchema` (`to_regclass`).
 
-## Évolutions de schéma
+## Schema changes
 
-Le schéma suit les migrations EF, appliquées **automatiquement au démarrage** de l'API
-([base de données § Gestion du schéma](database.md#gestion-du-schéma)).
+The schema follows the EF migrations, applied **automatically when the API starts**
+([database § Schema management](database.md#gestion-du-schéma)).
 
-**Migrations en étape de déploiement** (O1) — sur une grosse base, ou pour qu'un
-orchestrateur ne lance l'API que sur un schéma à jour : `Database__MigrateOnStartup=false`
-pour l'API, et une étape qui exécute la même image avec l'option `--migrate` (Job ou
-conteneur d'initialisation Kubernetes, `docker compose run --rm api --migrate`) : elle
-applique les migrations, aligne le référentiel NIS 2 embarqué, puis s'arrête (code 0). L'API
-démarrée sans migrer refuse une base en retard, avec un message qui indique l'étape à lancer.
+**Migrations as a deployment step** (O1) — on a large database, or so that an
+orchestrator only starts the API on an up-to-date schema: `Database__MigrateOnStartup=false`
+for the API, and a step that runs the same image with the `--migrate` option (Kubernetes Job or
+init container, `docker compose run --rm api --migrate`): it
+applies the migrations, aligns the shipped NIS 2 framework, then stops (code 0). The API
+started without migrating refuses a database that is behind, with a message that says which step to run.
 
-**Mettre à jour une installation** : sauvegarder la base (`pg_dump`), puis redéployer
-(`docker compose up -d --build`). Une base créée par une version antérieure aux migrations
-(`EnsureCreated`) est reprise telle quelle : seules les tables manquantes sont créées, les
-données sont conservées. Le journal de l'API le signale (« Base créée sans migrations »).
+**Upgrading an installation**: back up the database (`pg_dump`), then redeploy
+(`docker compose up -d --build`). A database created by a version older than the migrations
+(`EnsureCreated`) is taken up as it is: only the missing tables are created, the
+data is kept. The API's log says so (“Database created without migrations”).
 
-Après le démarrage, en tâche de fond, l'API calcule aussi l'**échéance SLA** des incidents
-qui n'en ont pas encore et dont le service a un SLA En vigueur
-([INC-21](practices/incident-management.md)) : incidents antérieurs au calcul, ou dont le
-SLA est apparu depuis. Ce rattrapage ne retarde plus l'écoute de l'API, et un échec ne
-l'empêche plus de démarrer : il est signalé dans Administration › Santé.
+After startup, in the background, the API also computes the **SLA deadline** of the incidents
+that do not have one yet and whose service has an In effect SLA
+([INC-21](practices/incident-management.md)): incidents older than the computation, or whose
+SLA has appeared since. This catch-up no longer delays the API's listening, and a failure no longer
+prevents it from starting: it is reported in Administration › Health.
 
-**Ajouter une migration** (développement) — après modification du modèle :
+**Adding a migration** (development) — after modifying the model:
 
 ```bash
 cd backend
-dotnet ef migrations add <NomDeLaMigration> -o Core/Data/Migrations
+dotnet ef migrations add <MigrationName> -o Core/Data/Migrations
 ```
 
-L'outil `dotnet-ef` (version 11 : `dotnet tool update -g dotnet-ef --version 11.*`) exécute
-l'API, qui cible .NET 11. Relire la migration générée (pas de suppression de
-colonne ou de table non voulue) et la commiter avec le code du modèle.
+The `dotnet-ef` tool (version 11: `dotnet tool update -g dotnet-ef --version 11.*`) runs
+the API, which targets .NET 11. Review the generated migration (no unwanted column or table
+deletion) and commit it with the model's code.

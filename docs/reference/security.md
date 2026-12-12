@@ -1,232 +1,232 @@
-# 🛡️ Sécurité
+# 🛡️ Security
 
-> Le modèle de sécurité tel qu'il est, et ce qui reste à durcir avant une mise en production. Correctifs suivis dans [GitHub Issues](https://github.com/chrraj7/S-Aloha/issues) (label `security`).
+> The security model as it stands, and what remains to harden before a production deployment. Fixes tracked in [GitHub Issues](https://github.com/chrraj7/S-Aloha/issues) (label `security`).
 
-<sub>[← Documentation](../readme.md) · [Produit](product.md) · [Règles métier](business-rules.md) · [Architecture](architecture.md) · [Base de données](database.md) · [Frontend](frontend.md) · [Exploitation](operations.md) · [Sécurité](security.md) · [Glossaire](glossary.md)</sub>
+<sub>[← Documentation](../readme.md) · [Product](product.md) · [Business rules](business-rules.md) · [Architecture](architecture.md) · [Database](database.md) · [Frontend](frontend.md) · [Operations](operations.md) · [Security](security.md) · [Glossary](glossary.md)</sub>
 
-## Identité et authentification
+## Identity and authentication
 
-- Aucune identité locale : **aucun mot de passe ni compte n'est stocké** par S-Aloha. Seule la
-  **date de dernière connexion** de chaque compte est retenue (ADM-12), effacée après 13 mois
-  sans connexion : donnée personnelle minimale, à mentionner au registre des traitements.
-  Un utilisateur qui choisit de recevoir ses notifications par courriel (SOC-22) fait retenir
-  son adresse, son nom affiché, son rôle et ses groupes AD (relevés à chaque connexion) ;
-  revenir à « Aucun » efface ces données.
-- Connexion (`POST /api/auth/login`) : recherche de l'utilisateur dans l'AD par le compte
-  de service, puis **bind LDAP avec le DN et le mot de passe de l'utilisateur** — c'est
-  l'AD qui valide le mot de passe.
-- Rôle déterminé par l'appartenance (`memberOf`) aux groupes configurés ; aucun groupe ⇒
-  connexion refusée.
-- Annuaire injoignable (serveur absent, compte de service refusé) : 503 « Annuaire
-  injoignable », distinct d'un refus d'identifiants (401) ; l'erreur est journalisée (R6).
-- Jeton **JWT HS256** signé avec `Jwt:Key`, vérifié sur l'émetteur, l'**audience**
-  (`Jwt:Audience`, S8) et la signature, durée `Jwt:ExpiryHours` (8 h par défaut). Pas de révocation : un jeton
-  reste valide jusqu'à expiration, même si l'utilisateur est retiré du groupe AD.
-- **Côté navigateur** (S5, [ADR-0018](../decisions/adr-0018-token-in-httponly-cookie-and-csp.md)) : le
-  jeton vit dans le cookie `saloha_session`, `HttpOnly` (illisible par un script de la
-  page), `SameSite=Strict`, limité à `/api`, `Secure` dès que la requête arrive en HTTPS ;
-  déconnexion par `POST /api/auth/logout`. **CSRF** : une modification authentifiée par le
-  cookie sans l'en-tête `X-S-Aloha: 1` reçoit 403. Les clients d'API (scripts, application mobile) obtiennent le
-  jeton sur demande (`returnToken`) et l'envoient en `Authorization: Bearer`.
-- **Application mobile** ([S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile)) : le jeton est gardé dans le stockage
-  sécurisé du système (Expo SecureStore : trousseau iOS, Keystore Android), jamais en clair ;
-  un 401 efface la session locale et ramène à la connexion. Sans révocation côté serveur, un
-  téléphone perdu garde une session valide jusqu'à `Jwt:ExpiryHours`. Hors d'un réseau de
-  développement, le mobile vise l'adresse HTTPS de l'interface, jamais le port 8080 de l'API.
-- **CSP** servie par nginx : scripts de la seule origine (le script de thème en ligne autorisé
-  par son empreinte), styles et polices de la seule origine (ADR-0021), `frame-ancestors 'none'`, `object-src 'none'` ;
-  avec `X-Content-Type-Options: nosniff` et `Referrer-Policy: same-origin`.
-- Le jeton porte les **groupes AD directs** de l'utilisateur (SOC-10), lus à la connexion :
-  un changement d'appartenance prend effet à la connexion suivante. Les noms de groupes
-  sont visibles de qui détient le jeton (son titulaire).
-- **Jetons d'accès personnels** du [serveur MCP](mcp-server.md) (MCP-03, MCP-04) : préfixe
-  `sat_`, empreinte SHA-256 seule gardée, routes `GET` seulement, refusés (401) quand le
-  serveur MCP est coupé ; contrairement au JWT de session, l'identité est **relue dans
-  l'annuaire** au moins toutes les 5 minutes (compte retiré : 401). `GET /api/me/tokens/current`
-  est ouverte sans authentification pour que le conteneur `mcp`, sans secret, distingue la
-  fonctionnalité coupée (404) d'un jeton refusé (401) ; elle ne rend que le jeton présenté.
+- No local identity: **no password or account is stored** by S-Aloha. Only the
+  **date of last sign-in** of each account is kept (ADM-12), erased after 13 months
+  without a sign-in: minimal personal data, to be mentioned in the record of processing activities.
+  A user who chooses to receive their notifications by email (SOC-22) has their
+  address, display name, role and AD groups kept (read at each sign-in);
+  going back to “None” erases this data.
+- Sign-in (`POST /api/auth/login`): the user is looked up in AD by the service
+  account, then an **LDAP bind with the user's DN and password** — it is
+  AD that validates the password.
+- Role determined by membership (`memberOf`) of the configured groups; no group ⇒
+  sign-in refused.
+- Directory unreachable (server absent, service account refused): 503 “Directory
+  unreachable”, distinct from a credentials refusal (401); the error is logged (R6).
+- **JWT HS256** token signed with `Jwt:Key`, checked on the issuer, the **audience**
+  (`Jwt:Audience`, S8) and the signature, lifetime `Jwt:ExpiryHours` (8 h by default). No revocation: a token
+  stays valid until it expires, even if the user is removed from the AD group.
+- **In the browser** (S5, [ADR-0018](../decisions/adr-0018-token-in-httponly-cookie-and-csp.md)): the
+  token lives in the `saloha_session` cookie, `HttpOnly` (unreadable by a script of the
+  page), `SameSite=Strict`, limited to `/api`, `Secure` as soon as the request arrives over HTTPS;
+  sign-out through `POST /api/auth/logout`. **CSRF**: a modification authenticated by the
+  cookie without the `X-S-Aloha: 1` header gets 403. API clients (scripts, mobile app) get the
+  token on request (`returnToken`) and send it as `Authorization: Bearer`.
+- **Mobile app** ([S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile)): the token is kept in the system's secure
+  storage (Expo SecureStore: iOS keychain, Android Keystore), never in clear text;
+  a 401 erases the local session and goes back to sign-in. Without revocation on the server side, a
+  lost phone keeps a valid session until `Jwt:ExpiryHours`. Outside a development
+  network, the mobile app targets the interface's HTTPS address, never the API's port 8080.
+- **CSP** served by nginx: scripts from the origin only (the inline theme script allowed
+  by its hash), styles and fonts from the origin only (ADR-0021), `frame-ancestors 'none'`, `object-src 'none'`;
+  with `X-Content-Type-Options: nosniff` and `Referrer-Policy: same-origin`.
+- The token carries the user's **direct AD groups** (SOC-10), read at sign-in:
+  a change of membership takes effect at the next sign-in. The group names
+  are visible to whoever holds the token (its holder).
+- **Personal access tokens** of the [MCP server](mcp-server.md) (MCP-03, MCP-04): prefix
+  `sat_`, only the SHA-256 hash kept, `GET` routes only, refused (401) when the
+  MCP server is turned off; unlike the session JWT, the identity is **reread from the
+  directory** at least every 5 minutes (account removed: 401). `GET /api/me/tokens/current`
+  is open without authentication so that the `mcp` container, which holds no secret, tells
+  the feature turned off (404) apart from a refused token (401); it only returns the token presented.
 
-## Autorisation
+## Authorisation
 
-Trois policies imbriquées dans `backend/Program.cs` :
+Three nested policies in `backend/Program.cs`:
 
-| Policy | Rôles admis |
+| Policy | Roles admitted |
 |---|---|
 | `User` | User, Manager, Admin |
 | `Manager` | Manager, Admin |
 | `Admin` | Admin |
 
-Toute route sauf `/api/auth/login` et les sondes `/health/live` et `/health/ready` (état seul,
-sans détail, O1) exige au minimum `User`. Les routes internes des fonctionnalités optionnelles
-(`/internal/…`) n'existent que sur le port interne 8081, et exigent le jeton du conteneur
-`features` (`Features:Token`, 32 caractères au moins, comparé en temps constant ; policy
-`FeatureContainer`) : un jeton d'utilisateur n'y ouvre rien ([OPT-10, OPT-11](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)). Dans l'autre sens, le conteneur `features` exige le même jeton à chaque appel de l'API, contrôle de santé compris (401 sans lui) ; il tourne sans privilège, n'est publié sur aucun port, et refuse de démarrer avec le jeton d'exemple hors démonstration (S7). Au-delà des policies, le
-**rôle effectif par périmètre** (`Core/Perimeters/PerimeterAccess`, [périmètres](perimeters.md))
-décide de la visibilité (404 hors de ses périmètres) et des décisions de gestionnaire (403),
-dans le socle des pratiques et le module Problèmes. Le frontend masque des
-actions selon le rôle, mais **le contrôle fait foi côté API**. La console est composée
-côté serveur : un client ne reçoit jamais un bloc non autorisé pour son rôle. Matrice
-complète : [`business-rules.md`](business-rules.md#1-rôles-et-droits).
+Every route except `/api/auth/login` and the `/health/live` and `/health/ready` probes (state only,
+without detail, O1) requires at least `User`. The internal routes of the optional features
+(`/internal/…`) only exist on the internal port 8081, and require the `features`
+container token (`Features:Token`, 32 characters at least, compared in constant time; policy
+`FeatureContainer`): a user token opens nothing there ([OPT-10, OPT-11](optional-features.md#3-contract-between-the-api-and-the-features-container)). The other way round, the `features` container requires the same token at each call from the API, health check included (401 without it); it runs without privileges, is published on no port, and refuses to start with the sample token outside demo mode (S7). Beyond the policies, the
+**effective role per perimeter** (`Core/Perimeters/PerimeterAccess`, [perimeters](perimeters.md))
+decides visibility (404 outside one's perimeters) and manager decisions (403),
+in the practices' core and the Problems module. The frontend hides
+actions according to the role, but **the check on the API side is what counts**. The console is built
+on the server side: a client never receives a block not authorised for its role. Full
+matrix: [`business-rules.md`](business-rules.md#1-rôles-et-droits).
 
-**Coffre d'identifiants de la découverte** ([CFG-45](practices/service-configuration-management.md)) :
-communautés SNMP v2c, phrases des utilisateurs SNMP v3 (MD5 et DES refusés, CFG-51), comptes SSH (mot de passe ou clé privée, CFG-52), jetons Proxmox VE et comptes vCenter (CFG-54) et comptes de domaine chiffrés en AES-256-GCM (chiffrement authentifié : une
-valeur altérée en base est refusée), clé dérivée de `Discovery:VaultKey`, tenue hors de la
-base ; l'API n'en renvoie jamais la valeur, et un échec de scan n'en cite pas. Écriture
-réservée à l'Admin, comme le choix de l'hôte qui reçoit un identifiant : une tâche de scan qui
-en utilise un est créée par l'Admin, seul à en changer le type, la cible, le port ou
-l'identifiant ; le gestionnaire du périmètre la lance et la planifie (CFG-46, depuis le
-2026-12-05 ; avant, il pouvait viser un hôte à lui et y recevoir le secret). L'inventaire SSH vérifie la clé de l'hôte avant d'envoyer l'identifiant
-(confiance au premier contact ; clé changée refusée jusqu'à acceptation par l'Admin, CFG-53) et
-n'exécute que des lectures, sans sudo : un compte sans droits d'administration suffit. Les API
-d'hyperviseurs ne sont appelées qu'en HTTPS ; un certificat autosigné est retenu au premier
-contact de la même façon (CFG-54) ; des comptes en lecture seule suffisent (PVEAuditor,
-Lecture seule de vCenter). L'inventaire WinRM n'emploie que HTTPS et NTLM (implémentation
-gérée de .NET, `System.Net.Security.UseManagedNtlm`) : un serveur qui réclamerait Basic
-n'obtient pas le mot de passe (CFG-57).
+**Discovery credentials vault** ([CFG-45](practices/service-configuration-management.md)):
+SNMP v2c communities, SNMP v3 user passphrases (MD5 and DES refused, CFG-51), SSH accounts (password or private key, CFG-52), Proxmox VE tokens and vCenter accounts (CFG-54) and domain accounts encrypted with AES-256-GCM (authenticated encryption: a
+value altered in the database is refused), key derived from `Discovery:VaultKey`, kept outside the
+database; the API never returns the value, and a scan failure does not quote any. Writing
+reserved for the Admin, as is the choice of the host that receives a credential: a scan job that
+uses one is created by the Admin, the only one able to change its type, target, port or
+credential; the perimeter's manager starts and schedules it (CFG-46, since
+2026-12-05; before, they could target a host of their own and receive the secret there). The SSH inventory checks the host's key before sending the credential
+(trust on first use; changed key refused until accepted by the Admin, CFG-53) and
+only runs reads, without sudo: an account without administration rights is enough. The
+hypervisor APIs are only called over HTTPS; a self-signed certificate is kept at first
+contact in the same way (CFG-54); read-only accounts are enough (PVEAuditor,
+vCenter Read-only). The WinRM inventory only uses HTTPS and NTLM (.NET's managed
+implementation, `System.Net.Security.UseManagedNtlm`): a server that would ask for Basic
+does not get the password (CFG-57).
 
-**Pièces jointes** ([SOC-25](business-rules.md#8-notifications)) : liste fermée de types
-(bureautique, texte, images matricielles) ; le type servi vient de l'extension, jamais du
-navigateur, et la signature du contenu doit lui correspondre ; HTML, SVG, scripts et
-exécutables sont refusés. Le nom de fichier est assaini (ni chemin ni caractère de contrôle),
-l'objet rangé sous une clé aléatoire. Le téléchargement est toujours une pièce jointe
-(`Content-Disposition: attachment`), avec `X-Content-Type-Options: nosniff` et une CSP
-`sandbox` : le navigateur n'interprète pas le fichier. Pas d'antivirus intégré : brancher, au
-besoin, l'analyse du stockage de l'organisation.
+**Attachments** ([SOC-25](business-rules.md#8-notifications)): a closed list of types
+(office documents, text, raster images); the type served comes from the extension, never from the
+browser, and the content's signature must match it; HTML, SVG, scripts and
+executables are refused. The file name is sanitised (no path or control character),
+the object stored under a random key. The download is always an attachment
+(`Content-Disposition: attachment`), with `X-Content-Type-Options: nosniff` and a `sandbox`
+CSP: the browser does not interpret the file. No built-in antivirus: plug in, if
+needed, the organisation's storage scanning.
 
-**Messagerie et stockage** ([ADM-60 à ADM-63](administration.md#7-messagerie-et-stockage)) : le mot
-de passe SMTP et la clé secrète S3 sont chiffrés par le même coffre, jamais renvoyés par
-l'API ni écrits au journal d'audit ; réglage réservé à l'Admin. Le certificat du serveur SMTP
-est toujours vérifié ; « Aucun » chiffrement ne convient qu'à un relais du réseau interne.
+**Mail and storage** ([ADM-60 to ADM-63](administration.md#7-mail-and-storage)): the SMTP
+password and the S3 secret key are encrypted by the same vault, never returned by
+the API or written to the audit log; settings reserved for the Admin. The SMTP server's certificate
+is always checked; “None” encryption only suits a relay on the internal network.
 
-## Surface exposée
+## Exposed surface
 
-| Port | Service | Contenu |
+| Port | Service | Content |
 |---|---|---|
-| 80 | `web` (nginx) | Frontend + proxy `/api/` |
-| 8080 | `api` | API **et Swagger** (`/swagger`), exposés directement |
-| 8081 | `api` (port interne) | Routes `/internal/…` du conteneur des fonctionnalités optionnelles et sondes, rien d'autre ; **jamais publié** hors du réseau compose ([OPT-11](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)) |
-| — | `db` | Non publié hors du réseau compose |
-| sortant | `api` (découverte) | Ping, ports TCP témoins, SNMP (UDP 161) vers les réseaux des tâches de scan, LDAP vers l'annuaire : à ouvrir par le pare-feu vers les seuls réseaux à inventorier ([CFG-46](practices/service-configuration-management.md)) |
-| — | `garage` | Stockage S3 des pièces jointes (profil `pieces-jointes`) : non publié hors du réseau compose ; l'API l'atteint sur `garage:3900` ([SOC-25](business-rules.md#8-notifications)) |
-| 80 | `web` → `api`, `/api/agent/…` | Routes de l'agent d'inventaire, **sans session** : enrôlement par jeton (`sae_…`, haché, 401 sans détail, 429 au-delà de 10 refus par minute et par adresse) puis rapports par l'identité de l'agent (`Authorization: Agent …`, secret haché, 1 Mio au plus) ; elles n'ouvrent que le dépôt d'un inventaire au sas d'un périmètre, jamais la CMDB. **Réseau de l'organisation seulement** : ne pas les publier sur Internet ([ADR-0026](../decisions/adr-0026-nomadic-inventory-agent.md), [CFG-58 à CFG-62](practices/service-configuration-management.md#5-règles-de-gestion)) |
-| — | `mcp` | Serveur MCP (profil `mcp`) : non publié ; nginx relaie `/mcp` seul. Ni base, ni secret, ni port interne : il appelle le port public de l'API avec le jeton de l'utilisateur ; origine hors `Cors:AllowedOrigins` : 403, 60 requêtes par minute et par jeton ([MCP-01, MCP-02, MCP-08](mcp-server.md#2-rules)) |
-| — | `embeddings` | Non publié hors du réseau compose ; reçoit le texte des contenus indexés, qui **ne quitte pas le SI** (modèle exécuté localement, [ADR-0013](../decisions/adr-0013-hybrid-search-separate-embeddings-service.md)) |
+| 80 | `web` (nginx) | Frontend + `/api/` proxy |
+| 8080 | `api` | API **and Swagger** (`/swagger`), exposed directly |
+| 8081 | `api` (internal port) | `/internal/…` routes of the optional features container and probes, nothing else; **never published** outside the compose network ([OPT-11](optional-features.md#3-contract-between-the-api-and-the-features-container)) |
+| — | `db` | Not published outside the compose network |
+| outbound | `api` (discovery) | Ping, probe TCP ports, SNMP (UDP 161) towards the networks of the scan jobs, LDAP towards the directory: to be opened by the firewall towards the networks to inventory only ([CFG-46](practices/service-configuration-management.md)) |
+| — | `garage` | S3 storage of the attachments (`pieces-jointes` profile): not published outside the compose network; the API reaches it on `garage:3900` ([SOC-25](business-rules.md#8-notifications)) |
+| 80 | `web` → `api`, `/api/agent/…` | Inventory agent routes, **without a session**: enrolment by token (`sae_…`, hashed, 401 without detail, 429 beyond 10 refusals per minute and per address) then reports through the agent's identity (`Authorization: Agent …`, hashed secret, 1 MiB at most); they only open the submission of an inventory to a perimeter's staging area, never the CMDB. **Organisation's network only**: do not publish them on the Internet ([ADR-0026](../decisions/adr-0026-nomadic-inventory-agent.md), [CFG-58 to CFG-62](practices/service-configuration-management.md#5-règles-de-gestion)) |
+| — | `mcp` | MCP server (`mcp` profile): not published; nginx forwards `/mcp` only. No database, no secret, no internal port: it calls the API's public port with the user's token; origin outside `Cors:AllowedOrigins`: 403, 60 requests per minute and per token ([MCP-01, MCP-02, MCP-08](mcp-server.md#2-rules)) |
+| — | `embeddings` | Not published outside the compose network; receives the text of the indexed content, which **does not leave the IT estate** (model run locally, [ADR-0013](../decisions/adr-0013-hybrid-search-separate-embeddings-service.md)) |
 
-**Logos de l'organisation** ([ORG-05](organisation.md)) : `GET /api/organisation` et
-`GET /api/organisation/logo` sont lisibles sans session (page de connexion, application mobile) et
-ne rendent que l'identité publique. Un logo n'est accepté que PNG ou WebP, reconnu sur la
-signature du fichier (jamais sur son nom ni sur le type annoncé), de 512 Ko et de 32 à 2 048
-pixels de côté au plus ; le SVG, qui peut porter du script, est refusé. Il est servi avec son
-type fixe et `X-Content-Type-Options: nosniff`, depuis la même origine : la CSP
-(`img-src 'self'`) ne change pas.
+**Organisation logos** ([ORG-05](organisation.md)): `GET /api/organisation` and
+`GET /api/organisation/logo` can be read without a session (sign-in page, mobile app) and
+only return the public identity. A logo is only accepted as PNG or WebP, recognised from the
+file's signature (never from its name or the announced type), of 512 KB and 32 to 2,048
+pixels per side at most; SVG, which can carry script, is refused. It is served with its
+fixed type and `X-Content-Type-Options: nosniff`, from the same origin: the CSP
+(`img-src 'self'`) does not change.
 
-**Rédaction assistée** (à venir, [F17](assisted-drafting.md)) : elle envoie au modèle de
-langage plus de texte que les autres fonctionnalités (descriptions, commentaires publics et
-notes de travail, chronologie), toujours pseudonymisé ([OPT-24](optional-features.md#4-connecteur-de-modèle-de-langage)) ; les sources sont lues
-dans les périmètres du demandeur, et son brouillon n'est visible que de lui (RED-03, RED-09) ;
-un brouillon d'article, qui sera lu par toute l'organisation, ne rétablit ni comptes ni
-courriels et signale les noms d'hôte et les notes de travail qu'il reprend (RED-08). Une
-organisation qui emploie un modèle hébergé hors du SI l'inscrit à son registre des traitements.
+**Assisted drafting** ([F17](assisted-drafting.md)): it sends the language
+model more text than the other features (descriptions, public comments and
+work notes, timeline), always pseudonymised ([OPT-24](optional-features.md#4-language-model-connector)); the sources are read
+in the requester's perimeters, and their draft is only visible to them (RED-03, RED-09);
+an article draft, which will be read by the whole organisation, restores neither accounts nor
+emails and flags the host names and work notes it takes up (RED-08). An
+organisation that uses a model hosted outside the IT estate records it in its record of processing activities.
 
-**Agent d'inventaire, côté poste** ([agent d'inventaire § 5](inventory-agent.md#5-sécurité),
-CFG-63) : il n'ouvre aucun port et n'appelle que les deux routes `/api/agent/…`, en **HTTPS
-seulement** (adresse `http://` refusée ; certificat validé par le système ou par l'autorité
-fournie, jamais pour un autre nom). Le jeton d'enrôlement est effacé de sa configuration dès
-l'enrôlement ; l'identité d'agent est chiffrée par DPAPI de la machine (Windows) ou gardée dans
-un fichier 0600 de son compte (Linux). Il tourne sous `LocalService` ou un compte système
-dédié, en lecture seule hors de sa configuration (unité systemd durcie, `ProtectHome=true`) ;
-il ne collecte aucune donnée d'utilisateur et son journal ne contient aucun secret. Ses
-archives sont jointes à chaque release avec leurs sommes SHA-256 et une **attestation de
-provenance** de la CI (`gh attestation verify`), sans signature de code : l'organisation
-vérifie, signe si elle le souhaite, et déploie par ses outils (CFG-64).
+**Inventory agent, workstation side** ([inventory agent § 5](inventory-agent.md#5-security),
+CFG-63): it opens no port and only calls the two `/api/agent/…` routes, over **HTTPS
+only** (`http://` address refused; certificate validated by the system or by the authority
+provided, never for another name). The enrolment token is erased from its configuration as soon as
+it enrols; the agent identity is encrypted by the machine's DPAPI (Windows) or kept in
+a 0600 file of its account (Linux). It runs under `LocalService` or a dedicated system
+account, read-only outside its configuration (hardened systemd unit, `ProtectHome=true`);
+it collects no user data and its log contains no secret. Its
+archives are attached to each release with their SHA-256 sums and a CI **provenance
+attestation** (`gh attestation verify`), without code signing: the organisation
+checks, signs if it wishes, and deploys with its own tools (CFG-64).
 
-## Points de durcissement avant production
+## Hardening points before production
 
-État au 2026-10-06 — constat détaillé :
+State on 2026-10-06 — detailed finding:
 [`archives/etat-initial-2026-10-06.md`](../archives/etat-initial-2026-10-06.md).
 
-| Point | État actuel | Cible |
+| Point | Current state | Target |
 |---|---|---|
-| Secrets | ✅ `docker-compose.yml` lit le mot de passe PostgreSQL, `Jwt:Key`, `Discovery:VaultKey` et `Ldap:BindPassword` dans l'environnement, vides à défaut (S1, [exploitation § Secrets](operations.md#secrets)) ; valeurs **d'exemple** de ces réglages dans `appsettings.json` et `docker-compose.demo.yml` seulement (celle de `BindPassword` dans `appsettings.json`, la démonstration ayant le compte de service de son propre annuaire), du jeton du conteneur `features` (`Features:Token`, `FEATURES_TOKEN`) dans `docker-compose.demo.yml` seulement ; hors développement, l'API **refuse de démarrer** avec elles (le conteneur `features` aussi, avec son jeton d'exemple), avec une clé JWT de moins de 64 caractères ou avec un `BindPassword` vide, qui ferait un bind anonyme (S7), sauf en démonstration (`Security:AllowSampleSecrets`, avertissement au journal) | Secrets Docker ou variables d'environnement injectées, clé JWT aléatoire ≥ 64 caractères, clé du coffre aléatoire ≥ 32 caractères fixée avant le premier identifiant |
-| LDAP | ✅ LDAPS (636) pris en charge, avec l'autorité de l'annuaire (`Ldap:CaCertificatePath`) ; validation du certificat et du nom jamais désactivée ([exploitation § LDAPS](operations.md#ldaps)). Par défaut `UseSsl: false`, port 389 : mots de passe utilisateurs en clair sur le réseau | `UseSsl: true`, port 636 |
-| Transport | ✅ `docker-compose.https.yml` : reverse proxy TLS (Caddy), seuls 80 (redirection) et 443 publiés ([exploitation § HTTPS](operations.md#https)). Par défaut, HTTP sur le port 80 | Lancer avec ce fichier |
-| CORS | ✅ Aucune origine externe par défaut ; `Cors:AllowedOrigins` les liste, sans cookie (S3) | Laisser vide si le frontend passe par nginx (même origine) |
-| Exposition | API et Swagger publiés sur 8080 | API joignable seulement via nginx ; Swagger désactivé en production |
-| Jeton côté navigateur | ✅ Cookie `HttpOnly`, `SameSite=Strict`, en-tête anti-CSRF, CSP servie par nginx ([ADR-0018](../decisions/adr-0018-token-in-httponly-cookie-and-csp.md)) ; non `Secure` en HTTP seul | HTTPS ([S2](operations.md#https)) pour un cookie `Secure` |
-| Révocation | Aucune avant expiration | Durée courte et/ou contrôle de l'appartenance AD |
-| Tentatives de connexion | Aucune limitation de débit | Limitation par IP et par compte |
+| Secrets | ✅ `docker-compose.yml` reads the PostgreSQL password, `Jwt:Key`, `Discovery:VaultKey` and `Ldap:BindPassword` from the environment, empty otherwise (S1, [operations § Secrets](operations.md#secrets)); **sample** values of these settings in `appsettings.json` and `docker-compose.demo.yml` only (that of `BindPassword` in `appsettings.json`, the demo having the service account of its own directory), of the `features` container token (`Features:Token`, `FEATURES_TOKEN`) in `docker-compose.demo.yml` only; outside development, the API **refuses to start** with them (the `features` container too, with its sample token), with a JWT key of fewer than 64 characters or with an empty `BindPassword`, which would make an anonymous bind (S7), except in demo mode (`Security:AllowSampleSecrets`, warning in the log) | Docker secrets or injected environment variables, random JWT key ≥ 64 characters, random vault key ≥ 32 characters set before the first credential |
+| LDAP | ✅ LDAPS (636) supported, with the directory's authority (`Ldap:CaCertificatePath`); certificate and name validation never turned off ([operations § LDAPS](operations.md#ldaps)). By default `UseSsl: false`, port 389: users' passwords in clear text on the network | `UseSsl: true`, port 636 |
+| Transport | ✅ `docker-compose.https.yml`: TLS reverse proxy (Caddy), only 80 (redirection) and 443 published ([operations § HTTPS](operations.md#https)). By default, HTTP on port 80 | Start with this file |
+| CORS | ✅ No external origin by default; `Cors:AllowedOrigins` lists them, without a cookie (S3) | Leave empty if the frontend goes through nginx (same origin) |
+| Exposure | API and Swagger published on 8080 | API reachable only through nginx; Swagger turned off in production |
+| Token in the browser | ✅ `HttpOnly` cookie, `SameSite=Strict`, anti-CSRF header, CSP served by nginx ([ADR-0018](../decisions/adr-0018-token-in-httponly-cookie-and-csp.md)); not `Secure` over HTTP only | HTTPS ([S2](operations.md#https)) for a `Secure` cookie |
+| Revocation | None before expiry | Short lifetime and/or check of AD membership |
+| Sign-in attempts | No rate limiting | Limiting per IP and per account |
 
-**Dépendances** — contrôle : `dotnet list package --vulnerable --include-transitive`
-(backend) et `npm audit` (frontend). Corrigé le 2026-10-06 (`8f918a1`) :
-`Microsoft.Extensions.Caching.Memory` 8.0.0, tirée par EF Core 8.0.8
-([GHSA-qj66-m88j-hmgj](https://github.com/advisories/GHSA-qj66-m88j-hmgj), gravité haute) ;
-passage à EF Core et JwtBearer 8.0.31, Npgsql EF 8.0.11. Plus aucune vulnérabilité
-relevée sur l'API.
+**Dependencies** — check: `dotnet list package --vulnerable --include-transitive`
+(backend) and `npm audit` (frontend). Fixed on 2026-10-06 (`8f918a1`):
+`Microsoft.Extensions.Caching.Memory` 8.0.0, pulled in by EF Core 8.0.8
+([GHSA-qj66-m88j-hmgj](https://github.com/advisories/GHSA-qj66-m88j-hmgj), high severity);
+move to EF Core and JwtBearer 8.0.31, Npgsql EF 8.0.11. No vulnerability
+left on the API.
 
-Frontend, corrigé le 2026-10-06 : 16 alertes, dont 2 critiques (tinypool, exécution de code
-par pollution de prototype). Passage à Vite 6.4, Vitest 4.1 et react-router 7.18 ; les
-dépendances transitives (postcss, esbuild, browserslist, source-map-js) suivent.
-`npm audit` : 0 vulnérabilité.
+Frontend, fixed on 2026-10-06: 16 alerts, 2 of them critical (tinypool, code execution
+through prototype pollution). Move to Vite 6.4, Vitest 4.1 and react-router 7.18; the
+transitive dependencies (postcss, esbuild, browserslist, source-map-js) follow.
+`npm audit`: 0 vulnerabilities.
 
-Corrigé le 2026-12-10 : `Microsoft.Bcl.Cryptography` 10.0.2, tirée par `Microsoft.IdentityModel.Tokens`
-(JwtBearer), touchée par un déni de service de .NET jusqu'à la 10.0.15
-([CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg), gravité haute) ; épinglée en 10.0.16 dans
-le projet de l'API ([#552](https://github.com/chrraj7/S-Aloha/pull/552)). Le même avis vise le runtime .NET jusqu'à
-la 10.0.15 : les images suivent la balise `10.0` de `mcr.microsoft.com/dotnet/aspnet`, passée en 10.0.16 le même jour.
-Versions touchées et conduite à tenir : [failles corrigées](#failles-corrigées).
+Fixed on 2026-12-10: `Microsoft.Bcl.Cryptography` 10.0.2, pulled in by `Microsoft.IdentityModel.Tokens`
+(JwtBearer), affected by a .NET denial of service up to 10.0.15
+([CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg), high severity); pinned to 10.0.16 in
+the API project ([#552](https://github.com/chrraj7/S-Aloha/pull/552)). The same advisory targets the .NET runtime up to
+10.0.15: the images follow the `10.0` tag of `mcr.microsoft.com/dotnet/aspnet`, moved to 10.0.16 the same day.
+Affected versions and what to do: [fixed vulnerabilities](#fixed-vulnerabilities).
 
-Mise à niveau du 2026-12-11 : .NET 11 (11.0.1, maintenu jusqu'en novembre 2028, comme .NET 10) — EF Core, JwtBearer et
-`Microsoft.Bcl.Cryptography` 11.0.1, Npgsql EF 11.0.0, Swashbuckle 11.0, MailKit 5.1 — et Node.js 26 (LTS) pour
-la construction du frontend, jsdom 31. L'épinglage de `System.Security.Cryptography.Pkcs` est retiré : en
-.NET 11 la bibliothèque vient du runtime, donc de l'image `aspnet:11.0`, corrigée avec elle. `dotnet list package
---vulnerable --include-transitive` et `npm audit` : 0 vulnérabilité.
+Upgrade of 2026-12-11: .NET 11 (11.0.1, supported until November 2028, like .NET 10) — EF Core, JwtBearer and
+`Microsoft.Bcl.Cryptography` 11.0.1, Npgsql EF 11.0.0, Swashbuckle 11.0, MailKit 5.1 — and Node.js 26 (LTS) for
+building the frontend, jsdom 31. The pinning of `System.Security.Cryptography.Pkcs` is removed: in
+.NET 11 the library comes from the runtime, so from the `aspnet:11.0` image, fixed with it. `dotnet list package
+--vulnerable --include-transitive` and `npm audit`: 0 vulnerabilities.
 
-Mise à niveau du 2026-10-16 : .NET 10 (LTS) — EF Core et JwtBearer 10.0.13, Npgsql EF 10.0.3,
-Swashbuckle 10.3, Novell LDAP 4.0 — et React 19, Vite 8, Vitest 5. `dotnet list package
---vulnerable --include-transitive` et `npm audit` : 0 vulnérabilité.
+Upgrade of 2026-10-16: .NET 10 (LTS) — EF Core and JwtBearer 10.0.13, Npgsql EF 10.0.3,
+Swashbuckle 10.3, Novell LDAP 4.0 — and React 19, Vite 8, Vitest 5. `dotnet list package
+--vulnerable --include-transitive` and `npm audit`: 0 vulnerabilities.
 
-Depuis le 2026-11-18, l'audit du frontend passe par
-[`scripts/check-audit-npm.py`](../../scripts/check-audit-npm.py) : deux `npm audit`, toutes
-dépendances et paquet livré seul (`--omit=dev`). Un avis haut ou critique sur le paquet livré
-bloque toujours ; sur l'outillage de build et de test, il bloque sauf **exception datée**,
-un avis (GHSA) par exception, inscrite dans le script et donc soumise à l'étiquette
-`outillage`. Une exception attend une version corrigée ; échue, elle bloque de nouveau.
+Since 2026-11-18, the frontend audit goes through
+[`scripts/check-audit-npm.py`](../../scripts/check-audit-npm.py): two `npm audit` runs, all
+dependencies and the shipped package alone (`--omit=dev`). A high or critical advisory on the shipped package
+always blocks; on the build and test tooling, it blocks except for a **dated exception**,
+one advisory (GHSA) per exception, written in the script and therefore subject to the
+`outillage` label. An exception waits for a fixed version; once expired, it blocks again.
 
-Aucune exception en cours. La dernière, GHSA-fc5q-39xc-vjpf (picomatch ≤ 4.0.7, tiré par vite
-et vitest), est retirée le 2026-11-24 : l'avis a été retiré par GitHub le 2026-11-18, et le
-script la signalait sans objet.
+No exception in progress. The last one, GHSA-fc5q-39xc-vjpf (picomatch ≤ 4.0.7, pulled in by vite
+and vitest), was removed on 2026-11-24: GitHub withdrew the advisory on 2026-11-18, and the
+script flagged it as no longer relevant.
 
-## Failles corrigées
+## Fixed vulnerabilities
 
-Les failles de S-Aloha et celles de ses dépendances qui touchent une version publiée. Seule la branche `main`
-reçoit les correctifs ([SECURITY.md](../../SECURITY.md)) ; une version publiée les porte à sa sortie.
+The vulnerabilities of S-Aloha and those of its dependencies that affect a published version. Only the `main` branch
+receives the fixes ([SECURITY.md](../../SECURITY.md)); a published version carries them at its release.
 
-| Date | Avis | Composant | Gravité | Versions touchées | Corrigé dans | Pour l'exploitant |
+| Date | Advisory | Component | Severity | Affected versions | Fixed in | For the operator |
 |---|---|---|---|---|---|---|
-| 2026-12-10 | [CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg) (déni de service de .NET) | Dépendance de l'API `Microsoft.Bcl.Cryptography` 10.0.2 (validation des jetons) et runtime .NET 10.0.15 des images | Haute | v1.0.0, v1.1.0 (images publiées) | **v1.1.1** (2026-12-10, corrective tirée de la v1.1.0) ; `main` du même jour ([#552](https://github.com/chrraj7/S-Aloha/pull/552)) et images `edge` construites depuis | Passer à la v1.1.1 : `docker compose pull` puis `up -d` ; une installation construite depuis les sources reconstruit ses images |
-| 2026-12-05 | [GHSA-56wm-r36c-2wc6](https://github.com/chrraj7/S-Aloha/security/advisories/GHSA-56wm-r36c-2wc6) (avis publié le 2026-12-07) | Coffre de la découverte : un gestionnaire de périmètre pouvait faire envoyer un identifiant du coffre vers un hôte qu'il contrôle ([CFG-46](practices/service-configuration-management.md#5-règles-de-gestion)) | Moyenne | v1.0.0 | v1.1.0 | Passer à la v1.1.0, puis relire la cible des tâches de scan qui utilisent un identifiant du coffre et remplacer le secret de tout identifiant employé par une tâche douteuse |
+| 2026-12-10 | [CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg) (.NET denial of service) | API dependency `Microsoft.Bcl.Cryptography` 10.0.2 (token validation) and .NET runtime 10.0.15 of the images | High | v1.0.0, v1.1.0 (published images) | **v1.1.1** (2026-12-10, patch release taken from v1.1.0); `main` of the same day ([#552](https://github.com/chrraj7/S-Aloha/pull/552)) and `edge` images built since | Move to v1.1.1: `docker compose pull` then `up -d`; an installation built from the sources rebuilds its images |
+| 2026-12-05 | [GHSA-56wm-r36c-2wc6](https://github.com/chrraj7/S-Aloha/security/advisories/GHSA-56wm-r36c-2wc6) (advisory published on 2026-12-07) | Discovery vault: a perimeter manager could have a vault credential sent to a host they control ([CFG-46](practices/service-configuration-management.md#5-règles-de-gestion)) | Medium | v1.0.0 | v1.1.0 | Move to v1.1.0, then review the target of the scan jobs that use a vault credential and replace the secret of any credential used by a doubtful job |
 
-## Contrôles du dépôt
+## Repository controls
 
-Réglages du dépôt GitHub public, en place depuis le 2026-10-06 :
+Settings of the public GitHub repository, in place since 2026-10-06:
 
-| Contrôle | Effet |
+| Control | Effect |
 |---|---|
-| Signalement privé de vulnérabilités | Les failles arrivent hors des issues publiques ([SECURITY.md](../../SECURITY.md)) |
-| Secret scanning + push protection | Un push contenant un secret reconnu est refusé |
-| Dependabot (alertes, correctifs, versions) | Alerte et PR de correctif dès qu'un avis touche une dépendance ; mises à jour hebdomadaires groupées (npm, NuGet, Docker, Docker Compose, Actions) ; une mise à jour mineure ou corrective se fusionne d'elle-même, CI au vert, une majeure reste à la main : le type est celui que Dependabot écrit pour chaque dépendance dans ses commits, et une PR retouchée par quelqu'un d'autre, un type absent ou inconnu restent aussi à la main ([`dependabot.yml`](../../.github/workflows/dependabot.yml), décision détaillée dans le résumé de l'exécution) ; « Suivi Dependabot » ([`dependabot-suivi.yml`](../../.github/workflows/dependabot-suivi.yml), toutes les 6 h) supprime ensuite sa branche et lance la CI de `main`, que la fusion par le jeton du workflow ne déclenche pas |
-| CodeQL ([`codeql.yml`](../../.github/workflows/codeql.yml)) | Analyse statique des workflows, du C# (compilé pour l'analyse : sans construction, moins de 85 % des types et des appels étaient résolus) et du JavaScript sur chaque pull request (fork compris), chaque poussée de `main` et chaque semaine ; une PR sans résultat CodeQL ne peut pas être fusionnée |
-| CI ([architecture § Intégration continue](architecture.md#intégration-continue)) | Tests, build, audit des dépendances, santé de la doc |
-| Preuve et garde-fous | Une PR prouve son changement par un test qui échoue sans lui ; elle ne peut ni retirer ni désactiver de test, ni modifier l'outillage de vérification sans l'accord du mainteneur ; sa classe de risque est calculée d'après ses chemins |
-| Revue des dépendances et des workflows | Dépendance ajoutée vulnérable (haute, critique) ou sous licence incompatible refusée ; workflows analysés par actionlint et zizmor |
-| Filet après fusion | CI de `main` rouge → issue `main-rouge` avec la commande d'annulation |
-| Règles de `main` | Ni suppression ni push forcé ; toute modification passe par une pull request, CI au vert (DCO et Recette compris) et historique linéaire. Aucune dérogation, administrateur compris |
-| Actions | Seules les actions publiées par GitHub ; jeton en lecture seule ; workflows de la première contribution d'un contributeur externe soumis à approbation |
+| Private vulnerability reporting | Vulnerabilities arrive outside the public issues ([SECURITY.md](../../SECURITY.md)) |
+| Secret scanning + push protection | A push containing a recognised secret is refused |
+| Dependabot (alerts, fixes, versions) | Alert and fix PR as soon as an advisory affects a dependency; grouped weekly updates (npm, NuGet, Docker, Docker Compose, Actions); a minor or patch update merges by itself, CI green, a major one stays manual: the type is the one Dependabot writes for each dependency in its commits, and a PR touched up by someone else, or a missing or unknown type, also stays manual ([`dependabot.yml`](../../.github/workflows/dependabot.yml), detailed decision in the run summary); “Suivi Dependabot” ([`dependabot-suivi.yml`](../../.github/workflows/dependabot-suivi.yml), every 6 h) then deletes its branch and starts the CI of `main`, which the merge by the workflow's token does not trigger |
+| CodeQL ([`codeql.yml`](../../.github/workflows/codeql.yml)) | Static analysis of the workflows, of C# (compiled for the analysis: without a build, fewer than 85% of the types and calls were resolved) and of JavaScript on each pull request (forks included), each push to `main` and each week; a PR without a CodeQL result cannot be merged |
+| CI ([architecture § Continuous integration](architecture.md#intégration-continue)) | Tests, build, dependency audit, documentation health |
+| Proof and guards | A PR proves its change by a test that fails without it; it can neither remove nor disable a test, nor modify the verification tooling without the maintainer's agreement; its risk class is computed from its paths |
+| Review of dependencies and workflows | An added dependency that is vulnerable (high, critical) or under an incompatible licence is refused; workflows analysed by actionlint and zizmor |
+| Safety net after merge | Red CI on `main` → a `main-rouge` issue with the revert command |
+| Rules of `main` | No deletion or force push; every modification goes through a pull request, green CI (DCO and acceptance included) and linear history. No exemption, administrators included |
+| Actions | Only the actions published by GitHub; read-only token; workflows of an external contributor's first contribution subject to approval |
 
-Première analyse CodeQL : une alerte, `cs/log-forging` (gravité moyenne). L'identifiant
-saisi à la connexion était journalisé tel quel en cas d'échec LDAP : des sauts de ligne
-permettaient d'insérer de fausses lignes dans le journal. Ils sont retirés avant
-journalisation (`backend/Core/Auth/LdapService.cs`).
+First CodeQL analysis: one alert, `cs/log-forging` (medium severity). The identifier
+entered at sign-in was logged as it was when LDAP failed: line feeds
+allowed inserting fake lines into the log. They are removed before
+logging (`backend/Core/Auth/LdapService.cs`).
 
-Non disponibles sans GitHub Advanced Security : détection des secrets hors fournisseurs
-connus et vérification de validité des secrets détectés.
+Not available without GitHub Advanced Security: detection of secrets beyond known
+providers and validity checking of detected secrets.

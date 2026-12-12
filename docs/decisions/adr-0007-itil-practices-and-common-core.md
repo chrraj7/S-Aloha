@@ -65,7 +65,7 @@ migré sur `Record`.
 - Les liens n'ont pas de clé étrangère : leur intégrité est tenue par l'API (suppression
   avec l'enregistrement, lien orphelin ignoré à la lecture).
 - Onze tables nouvelles : `EnsureCreated` ne les crée pas sur une base existante. La
-  procédure est dans [`operations.md`](../reference/operations.md#évolutions-de-schéma) ;
+  procédure est dans [`operations.md`](../reference/operations.md#schema-changes) ;
   les migrations EF (S4) deviennent prioritaires.
 - Le comportement propre à un processus qui ne rentre pas dans les points d'extension du
   contrôleur générique devra être ajouté au module (comme le calendrier des changements
