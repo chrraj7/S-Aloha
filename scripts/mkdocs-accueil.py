@@ -54,7 +54,7 @@ NOTE = re.compile(
     r'|\b(?:(?:du|au|le)\s+)?chantiers?\s+[A-Z]\d{1,2}\b'
     r'|\bF\d{1,2}\b'
     r'|\blots?\s+\d\b'
-    r'|\bconstats?\s+\d+(?:\s+et\s+\d+)?\b'
+    r'|\bconstats?\s+C?\d+(?:\s+et\s+C?\d+)?\b'
     r'|\bdécisions?\s+du\s+mainteneur(?:\s+du\s+' + DATE + r')?'
     r'|\bdécisions?\s+du\s+' + DATE + r'(?:\s+et\s+du\s+' + DATE + r')?'
     r'|\bdécidée?s?\s+le\s+' + DATE,
