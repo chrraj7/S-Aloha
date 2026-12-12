@@ -85,21 +85,21 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
         {map.coherence?.length > 0 && (
           <div className="notice warn" role="status">
             <b>Continuité du service : {map.coherence.length} écart{map.coherence.length > 1 ? 's' : ''}</b>
-            <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{map.coherence.map((i, k) => <li key={k}>{i.message}</li>)}</ul>
+            <ul className="coherence-list">{map.coherence.map((i, k) => <li key={k}>{i.message}</li>)}</ul>
           </div>)}
         {map.truncated && <Notice tone="warn">Carte tronquée aux 500 éléments les plus proches : {map.omitted} ne sont pas dessinés.</Notice>}
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0 12px' }}>
+        <div className="map-toolbar">
           <div role="group" aria-label="Affichage" className="segmented">
             <button className={'btn small' + (mode === 'carte' ? '' : ' ghost')} aria-pressed={mode === 'carte'} onClick={() => setMode('carte')}>Carte</button>
             <button className={'btn small' + (mode === 'tableau' ? '' : ' ghost')} aria-pressed={mode === 'tableau'} onClick={() => setMode('tableau')}>Tableau</button>
           </div>
-          <form onSubmit={search} style={{ display: 'flex', gap: 6 }} role="search">
+          <form onSubmit={search} className="map-search" role="search">
             <input aria-label="Chercher un élément de la carte" placeholder="Référence ou nom" value={query}
-              onChange={e => setQuery(e.target.value)} style={{ maxWidth: 220 }} />
+              onChange={e => setQuery(e.target.value)} className="map-search-input" />
             <button className="btn ghost small" type="submit">Chercher</button>
           </form>
           <button className="btn ghost small" onClick={exportCsv} disabled={map.nodes.length === 0}>Exporter (CSV / Excel)</button>
-          <select aria-label="Simuler la panne d’un élément" value={failing} onChange={e => setFailing(e.target.value)} style={{ maxWidth: 260 }}>
+          <select aria-label="Simuler la panne d’un élément" value={failing} onChange={e => setFailing(e.target.value)} className="map-simulate">
             <option value="">Simuler une panne…</option>
             {map.nodes.filter(n => !n.hidden).map(n => <option key={n.key} value={n.key}>{n.reference} {n.title}</option>)}
           </select>
@@ -118,7 +118,7 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
             : <Suspense fallback={<Loading />}>
               <CmdbFlow map={map} found={found} onOpen={n => nodeHref(n) && navigate(nodeHref(n))}
                 failing={failing} touched={touched} incoherent={incoherent} onSelect={n => !n.hidden && failing && setFailing(n.key)} />
-              <p className="muted small" style={{ marginTop: 6 }}>Les flèches suivent la propagation d’une panne : de ce qui tombe vers ce qui est touché. La carte s’ouvre à une échelle lisible : la faire glisser pour la parcourir, « Tout voir » pour l’ensemble. Double-cliquer un élément ouvre sa fiche ; pendant une simulation, un clic simule sa panne.</p>
+              <p className="muted small map-legend">Les flèches suivent la propagation d’une panne : de ce qui tombe vers ce qui est touché. La carte s’ouvre à une échelle lisible : la faire glisser pour la parcourir, « Tout voir » pour l’ensemble. Double-cliquer un élément ouvre sa fiche ; pendant une simulation, un clic simule sa panne.</p>
             </Suspense>}
       </>}
     </div>

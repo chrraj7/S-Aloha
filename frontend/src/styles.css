@@ -1570,6 +1570,8 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 /* Case à cocher et son libellé sur une ligne (le libellé reste un <label>, la case ne prend pas toute la largeur). */
 label.inline-check { display: flex; gap: 6px; align-items: center; }
 label.inline-check > input { width: auto; }
+/* Case à cocher hors libellé (colonne « Choisir » d'un tableau) : elle ne prend pas toute la largeur. */
+.auto-width { width: auto; }
 
 /* ---- Fiche d'un problème : analyses de cause racine, actions correctives ---- */
 .rca-methods { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -1682,3 +1684,23 @@ label.inline-check > input { width: auto; }
 .satisfaction-comment { flex: 1; min-width: 180px; }
 .task-template { margin-bottom: 6px; }
 .task-template-title { flex: 2; }
+
+/* ---- CMDB assistée et convention de nommage ---- */
+.naming-card { margin-bottom: 12px; }
+
+/* ---- Panneau de la carte : écarts de continuité, outils, légende ---- */
+.coherence-list { margin: 4px 0 0; padding-left: 18px; }
+.map-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 8px 0 12px; }
+.map-search { display: flex; gap: 6px; }
+.map-search-input { max-width: 220px; }
+.map-simulate { max-width: 260px; }
+.map-legend { margin-top: 6px; }
+
+/* ---- Modèle de langage : usage ---- */
+.usage-caption { margin: 8px 0 4px; }
+
+/* ---- « Chercher d'abord » (connaissances) ---- */
+.knowledge-search { margin-bottom: 20px; }
+.knowledge-search-row { display: flex; gap: 10px; }
+.knowledge-search-error { margin-top: 10px; margin-bottom: 0; }
+.knowledge-search-hits { margin-top: 14px; }

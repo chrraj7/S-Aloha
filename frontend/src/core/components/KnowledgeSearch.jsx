@@ -20,17 +20,17 @@ export default function KnowledgeSearch() {
     api.search.query(q.trim()).then(setHits).catch(err => setError(err.message))
   }
   return (
-    <form className="card" style={{ marginBottom: 20 }} onSubmit={run} role="search" aria-label="Chercher dans les connaissances">
-      <h3 style={{ marginBottom: 4 }}>Chercher d'abord</h3>
-      <p className="muted small" style={{ marginBottom: 10 }}>
+    <form className="card knowledge-search" onSubmit={run} role="search" aria-label="Chercher dans les connaissances">
+      <h3 className="heading-tight">Chercher d'abord</h3>
+      <p className="muted small para-gap">
         Décrivez le symptôme avec vos mots : la recherche couvre les articles publiés, les erreurs connues et les incidents résolus.</p>
       <label htmlFor={id}>Décrivez le symptôme</label>
-      <div style={{ display: 'flex', gap: 10 }}>
+      <div className="knowledge-search-row">
         <input id={id} value={q} onChange={e => setQ(e.target.value)} placeholder="Ex. : les courriels mettent du temps à arriver le lundi" />
         <button className="btn" type="submit" disabled={!q.trim()}>Chercher</button>
       </div>
-      {error && <Notice tone="error" style={{ marginTop: 10, marginBottom: 0 }}>{error}</Notice>}
-      {hits && <div style={{ marginTop: 14 }}><SearchHits hits={hits} empty="Aucun résultat : essayez d'autres mots, ou créez l'article qui manque." /></div>}
+      {error && <Notice tone="error" className="knowledge-search-error">{error}</Notice>}
+      {hits && <div className="knowledge-search-hits"><SearchHits hits={hits} empty="Aucun résultat : essayez d'autres mots, ou créez l'article qui manque." /></div>}
     </form>
   )
 }

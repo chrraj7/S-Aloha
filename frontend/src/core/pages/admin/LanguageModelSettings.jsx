@@ -19,7 +19,7 @@ function Usage({ version }) {
   if (usage.rows.length === 0) return <p className="muted small">Aucun appel au modèle ces {usage.days} derniers jours.</p>
   return (
     <>
-      <p className="muted small" style={{ margin: '8px 0 4px' }}>Appels des {usage.days} derniers jours (traces gardées 90 jours)</p>
+      <p className="muted small usage-caption">Appels des {usage.days} derniers jours (traces gardées 90 jours)</p>
       <DataTable compact wrap={false} caption={`Appels des ${usage.days} derniers jours`} rows={usage.rows} rowKey={r => r.feature + r.outcome} columns={[
         { h: 'Origine', v: r => FEATURE[r.feature] ?? r.feature },
         { h: 'Issue', cell: 'status', v: r => r.outcome },
@@ -68,7 +68,7 @@ export default function LanguageModelSettings() {
       .finally(() => { setTesting(false); setVersion(v => v + 1) })
   }
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
+    <div className="card gap-below">
       <h2 className="card-title">Modèle de langage</h2>
       <p className="muted small">Le modèle dont se sert la CMDB assistée, au format de complétion de conversation (Ollama, vLLM, LocalAI,
         llama.cpp ou une offre hébergée). Avant chaque envoi, les adresses, noms d’hôte, numéros de série, comptes et courriels sont
@@ -78,8 +78,8 @@ export default function LanguageModelSettings() {
           traitements.{saved.hostedConfirmedAt && <> Confirmé le {dateTimeFr(saved.hostedConfirmedAt)} par {saved.hostedConfirmedBy}.</>}</div>
       )}
       {error && <div className="error" role="alert">{error}</div>}
-      <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-        <input type="checkbox" style={{ width: 'auto' }} checked={f.enabled} onChange={set('enabled')} /> Modèle activé</label>
+      <label className="inline-check">
+        <input type="checkbox" checked={f.enabled} onChange={set('enabled')} /> Modèle activé</label>
       <div className="row3">
         <div className="field"><label htmlFor="lm-location">Emplacement</label>
           <select id="lm-location" value={f.location} onChange={set('location')}>
@@ -91,8 +91,8 @@ export default function LanguageModelSettings() {
           <input id="lm-model" value={f.model} onChange={set('model')} placeholder="qwen2.5:7b" /></div>
       </div>
       {needsConfirm && (
-        <label style={{ display: 'flex', gap: 6, alignItems: 'center' }} className="small">
-          <input type="checkbox" style={{ width: 'auto' }} checked={confirm} onChange={e => setConfirm(e.target.checked)} />
+        <label className="inline-check small">
+          <input type="checkbox" checked={confirm} onChange={e => setConfirm(e.target.checked)} />
           Je confirme que les données envoyées au modèle quittent le SI, et que ce traitement sera inscrit au registre des traitements.</label>
       )}
       <div className="row3">

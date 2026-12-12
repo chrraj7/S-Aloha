@@ -647,10 +647,11 @@ par une classe. Les utilitaires qui remplacent les styles en ligne les plus cour
 `.gap-below-sm` (8 px), `.page-back` (lien de retour au-dessus d'un titre), `.tab-intro` (introduction d'un onglet
 de réglages), `.para-gap` (paragraphe suivi d'un autre), `.flush` (sans marge), `.field-date`, `.field-grow`,
 `.text-danger`, `.heading-tight` et `.heading-spaced` (intertitre h3 nu), `label.inline-check` (case à cocher et son
-libellé sur une ligne) ; `Notice` accepte `className` pour ses marges ; une valeur propre à un écran passe
+libellé sur une ligne), `.auto-width` (case à cocher d'une colonne « Choisir ») ; `Notice` accepte `className` pour ses marges ; une valeur propre à un écran passe
 par une classe de composant (fiche d'un problème, découverte du réseau, fiche d'un CI, référentiel NIS 2, questionnaire
 et synthèse d'une évaluation, fiches d'un article, d'un accord, d'un périmètre, d'un incident et d'une demande,
-catalogue de demandes, vue d'ensemble d'un projet, réglages de la plateforme), jamais par un
+catalogue de demandes, vue d'ensemble d'un projet, réglages de la plateforme, CMDB assistée, panneau de la carte, modèle
+de langage, « Chercher d'abord »), jamais par un
 style en ligne ; seule une valeur calculée y reste (retrait d'un CI selon sa distance dans la vue d'impact, longueur d'une barre de
 synthèse). Retirer un style ne retire jamais un autre attribut : rôles, libellés et identifiants se comparent avant et
 après. Chaque passe se
