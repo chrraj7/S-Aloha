@@ -44,3 +44,54 @@ it('nomme la page dans l\'onglet du navigateur, devant l\'organisation', () => {
   setPageTitle('')
   expect(document.title).toBe('Papeete · S-Aloha')
 })
+
+function Stack({ top }) {
+  const below = useRef(null)
+  useFocusTrap(below)
+  return <><div ref={below}><button>Dessous 1</button><button>Dessous 2</button></div>{top && <Top />}</>
+}
+function Top() {
+  const ref = useRef(null)
+  useFocusTrap(ref)
+  return <div ref={ref}><button>Dessus 1</button><button>Dessus 2</button></div>
+}
+
+it('deux boîtes empilées : seule celle du dessus tient le focus, celle du dessous reprend à sa fermeture', () => {
+  // La boîte du dessus s'ouvre après celle du dessous, comme à l'écran : la dernière ouverte est au-dessus.
+  const { rerender } = render(<Stack top={false} />)
+  rerender(<Stack top />)
+  // Depuis la boîte du dessus, la tabulation tourne dans celle-ci : le piège du dessous ne la ramène pas chez lui.
+  screen.getByText('Dessus 2').focus()
+  tab()
+  expect(document.activeElement.textContent).toBe('Dessus 1')
+  screen.getByText('Dessus 1').focus()
+  expect(tab()).toBe(true)
+  expect(document.activeElement.textContent).toBe('Dessus 1')
+  // Une tabulation partie de la boîte du dessous revient à celle du dessus.
+  screen.getByText('Dessous 1').focus()
+  tab()
+  expect(document.activeElement.textContent).toBe('Dessus 1')
+  // La boîte du dessus fermée, celle du dessous reprend la main.
+  rerender(<Stack top={false} />)
+  screen.getByText('Dessous 2').focus()
+  tab()
+  expect(document.activeElement.textContent).toBe('Dessous 1')
+})
+
+it('Échap ne ferme que la boîte du dessus', () => {
+  const closed = []
+  const { rerender } = render(<ConfirmDialog title="Dessous ?" onConfirm={() => {}} onCancel={() => closed.push('dessous')} />)
+  rerender(<><ConfirmDialog title="Dessous ?" onConfirm={() => {}} onCancel={() => closed.push('dessous')} />
+    <ConfirmDialog title="Dessus ?" onConfirm={() => {}} onCancel={() => closed.push('dessus')} /></>)
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(closed).toEqual(['dessus'])
+  // La boîte du dessus fermée, Échap ferme celle du dessous.
+  rerender(<ConfirmDialog title="Dessous ?" onConfirm={() => {}} onCancel={() => closed.push('dessous')} />)
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(closed).toEqual(['dessus', 'dessous'])
+  // Un Échap déjà traité ailleurs (la palette dans son champ) ne ferme pas la boîte.
+  const handled = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true })
+  handled.preventDefault()
+  window.dispatchEvent(handled)
+  expect(closed).toEqual(['dessus', 'dessous'])
+})

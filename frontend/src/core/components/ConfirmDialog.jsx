@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
-import useFocusTrap from '../useFocusTrap'
+import useFocusTrap, { closesBox } from '../useFocusTrap'
 
 /**
  * Boîte de confirmation commune (constat 92 de l'audit du 2026-11-30), à la place de
@@ -14,7 +14,7 @@ export function ConfirmDialog({ title, body, confirmLabel = 'Confirmer', cancelL
   useFocusTrap(box)
   useEffect(() => {
     cancel.current?.focus()
-    const onKey = e => { if (e.key === 'Escape') onCancel() }
+    const onKey = e => { if (closesBox(e, box)) onCancel() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])   // eslint-disable-line react-hooks/exhaustive-deps

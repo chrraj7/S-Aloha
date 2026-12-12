@@ -556,7 +556,9 @@ dans `frontend/src/styles.css`.
 
 **Accessibilité de la coque** (audit de design du 2026-12-11) : toute boîte modale — confirmation,
 suppression, boîte d'étape, changement de périmètre, palette « Aller à », tiroir de navigation — garde le
-focus du clavier (`core/useFocusTrap.js` : Tab et Maj+Tab y tournent en boucle). L'onglet du navigateur
+focus du clavier (`core/useFocusTrap.js` : Tab et Maj+Tab y tournent en boucle). Deux boîtes l'une sur l'autre (la
+palette ouverte pendant une boîte d'étape, une confirmation par-dessus une boîte) : seule celle du dessus tient le
+focus, et Échap ne ferme qu'elle (`closesBox`) ; à sa fermeture, celle du dessous reprend. L'onglet du navigateur
 porte le titre de la page ouverte, lu dans son `h1` (ou son `data-title` : « Ma console »), devant le nom
 de l'organisation (`setPageTitle`, `core/organisation.js`). Le menu « ⋯ Plus » d'une fiche se ferme par
 Échap ou par un clic ailleurs. Les boutons de la barre mobile font 44 × 44 px. Quand le système demande
