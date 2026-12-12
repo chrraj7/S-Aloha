@@ -44,7 +44,7 @@ export function OutageBanner({ incident, config, reload }) {
     .then(p => api.incidents.update(p.id, { ...(config.keep?.(p) ?? {}), ...toPayload(config.fields, { ...toForm(config.fields, p), isMajor: true }), status: p.status }))
     .then(() => { setError(''); reload(); load() }).catch(e => setError(e.message))
   return (
-    <section className={'card notice ' + (parent?.isMajor ? 'warn' : 'bad')} style={{ marginTop: 16 }} role="status" aria-label="Panne probable">
+    <section className={'card notice gap-above ' + (parent?.isMajor ? 'warn' : 'bad')} role="status" aria-label="Panne probable">
       <h3 className="card-title">Panne probable</h3>
       <p><b>{outage.count} incidents ouverts {outage.service ? `sur ${outage.service.title}` : BASIS[outage.basis] ?? 'liés'} depuis {since(outage.since)}</b></p>
       {error && <div className="error" role="alert">{error}</div>}
@@ -79,9 +79,9 @@ export function OpenProblem({ incident }) {
     } catch (e) { setError(e.message) }
   }
   return (
-    <div className="card" style={{ marginTop: 16 }}>
+    <div className="card gap-above">
       <h3 className="card-title tight">Cause sous-jacente</h3>
-      <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 10 }}>
+      <p className="card-hint">
         Incident récurrent ou cause inconnue : ouvrir un problème pour en rechercher la cause racine.</p>
       {error && <Notice tone="error">{error}</Notice>}
       <button className="btn ghost" onClick={open}>Ouvrir un problème lié</button>
@@ -104,7 +104,7 @@ export function Family({ incident, reload }) {
   const row = i => <li key={i.id}><Link to={`/incidents/${i.id}`}><b>{i.reference}</b></Link> {i.title} <span className="badge">{i.status}</span></li>
   if (!family.parent && family.children.length === 0 && done) return null
   return (
-    <section className="card" style={{ marginTop: 16 }} aria-label="Même panne">
+    <section className="card gap-above" aria-label="Même panne">
       <h3 className="card-title">Même panne</h3>
       {error && <Notice tone="error">{error}</Notice>}
       {family.parent && <p className="small">Rattaché à l’incident parent : <Link to={`/incidents/${family.parent.id}`}><b>{family.parent.reference}</b></Link> {family.parent.title}
@@ -156,15 +156,15 @@ export function Regulatory({ incident, config, reload }) {
   if (!incident.isSecurity) return null
   const ready = f.nis2Important !== '' && f.personalDataBreach !== ''
   return (
-    <section className="card" style={{ marginTop: 16 }} aria-label="Déclarations réglementaires">
+    <section className="card gap-above" aria-label="Déclarations réglementaires">
       <h3 className="card-title">Incident de sécurité : déclarations réglementaires</h3>
       <Notice msg={msg} />
       {incident.qualifiedAt
-        ? <p className="small" style={{ marginBottom: 8 }}>
+        ? <p className="small gap-below-sm">
             Qualifié par {incident.qualifiedBy} le {dateTimeFr(incident.qualifiedAt)} — NIS 2 : {incident.nis2Important ? 'incident important' : `non important (${incident.nis2Reason})`} ;
             RGPD : {incident.personalDataBreach ? 'violation de données personnelles' : `pas de violation (${incident.personalDataBreachReason})`}.
           </p>
-        : <p className="small" style={{ marginBottom: 8 }}>
+        : <p className="small gap-below-sm">
             À qualifier par un gestionnaire, dans les 24 h suivant la prise de connaissance : chaque régime retenu crée sa déclaration, avec ses échéances légales.
           </p>}
       {isManager && !incident.qualifiedAt && (
@@ -190,7 +190,7 @@ export function Regulatory({ incident, config, reload }) {
         <p className="small"><button className="btn small" onClick={declareMajor}>Déclarer incident majeur</button>{' '}
           <span className="muted">Important au sens de NIS 2.</span></p>)}
       {declarations?.length > 0 && (
-        <DataTable compact style={{ marginTop: 12 }} rows={declarations} columns={[
+        <DataTable compact wrap="table-wrap declarations-table" rows={declarations} columns={[
           { h: 'Déclaration', v: d => <Link to={'/regulatory-notifications/' + d.id}><b>{d.reference}</b></Link> },
           { h: 'Régime', v: d => <>{d.regime} · {d.authority}</> },
           { h: 'Statut', v: d => <StatusBadge statuses={declarationConfig.statuses} status={d.status} /> },

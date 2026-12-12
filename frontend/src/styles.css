@@ -1551,6 +1551,9 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 .push-right { margin-left: auto; }
 .gap-above { margin-top: 16px; }
 .gap-below { margin-bottom: 16px; }
+.gap-below-sm { margin-bottom: 8px; }
+/* Lien de retour au-dessus du titre d'une page. */
+.page-back { margin-bottom: 8px; }
 /* Paragraphe d'aide sous un intertitre de carte, avant son action. */
 .card-hint { color: var(--text-secondary); font-size: var(--fs-sm); margin-bottom: 10px; }
 .field-date { max-width: 220px; }
@@ -1641,3 +1644,27 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 .article-review { margin-bottom: 8px; }
 .article-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
 .article-actions.spaced { margin-top: 10px; }
+
+/* ---- Fiche d'un accord (SLA) : revues, respect mesuré ---- */
+.sla-review { border-top: 1px solid var(--border-default); padding: 8px 0; font-size: var(--fs-sm); }
+.sla-review-text { margin: 4px 0; white-space: pre-line; }
+.sla-review-form { border-top: 1px solid var(--border-default); padding-top: 10px; }
+.sla-measure.is-below { color: var(--accent-red); font-weight: 700; }
+.sla-measure > .badge { margin-left: 6px; }
+
+/* ---- Fiche d'un périmètre : actions, affectations ---- */
+.perimeter-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.perimeter-assignments { margin-bottom: 12px; }
+.perimeter-assign { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.perimeter-role { width: auto; }
+.perimeter-picker { flex: 1; min-width: 240px; }
+
+/* ---- Synthèse d'une évaluation : barres, écarts ---- */
+.bar-sub { min-width: 60px; }
+.gaps-head { display: flex; align-items: center; gap: 8px; }
+.gaps-title { margin-bottom: 4px; flex: 1; }
+.other-perimeter { font-style: italic; }
+.gap-error { margin: 6px 0 0; }
+
+/* ---- Fiche d'un incident : déclarations réglementaires ---- */
+.declarations-table { margin-top: 12px; }

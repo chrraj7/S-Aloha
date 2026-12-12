@@ -70,11 +70,12 @@ it('le bandeau porte un ton d’alerte : rouge tant que le parent n’est pas ma
   outage = group()
   page()
   const banner = await screen.findByLabelText('Panne probable')
-  expect(banner.className).toBe('card notice bad')
+  // Le ton se lit dans la classe (la marge au-dessus passe par `gap-above`).
+  expect([...banner.classList].sort()).toEqual(['bad', 'card', 'gap-above', 'notice'])
   // Un statut inconnu de la configuration garde un ton (StatusBadge), plus un badge nu.
   expect(within(banner).getByText('En cours').className).toMatch(/^badge t-/)
   cleanup()
   outage = group({ parent: { id: 4, reference: 'INC-2026-0004', title: 'Messagerie coupée', isMajor: true } })
   page()
-  expect((await screen.findByLabelText('Panne probable')).className).toBe('card notice warn')
+  expect([...(await screen.findByLabelText('Panne probable')).classList].sort()).toEqual(['card', 'gap-above', 'notice', 'warn'])
 })

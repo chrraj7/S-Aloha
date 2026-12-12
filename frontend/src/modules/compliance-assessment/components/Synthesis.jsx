@@ -35,7 +35,7 @@ function Bar({ label, percent, sub, stacked }) {
         ? <span className="bar-track muted small">Pas encore évalué</span>
         : <><div className="bar-track"><div className="bar" style={{ width: percent + '%' }} /></div>
           <span className="val">{pct(percent)}</span></>}
-      {sub && <span className="muted small" style={{ minWidth: 60 }}>{sub}</span>}
+      {sub && <span className="muted small bar-sub">{sub}</span>}
     </div>
   )
 }
@@ -93,13 +93,13 @@ export default function Synthesis({ assessment, onChanged }) {
         </div>
       </div>
 
-      <div className="card" style={{ marginTop: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <h3 style={{ marginBottom: 4, flex: 1 }}>Écarts ({s.gaps.length})</h3>
+      <div className="card gap-above">
+        <div className="gaps-head">
+          <h3 className="gaps-title">Écarts ({s.gaps.length})</h3>
           <button className="btn ghost small" onClick={() => exportAssessment(assessment.id).catch(e => setExportError(e.message))}>Exporter la synthèse (CSV)</button>
         </div>
         {exportError && <div className="error small" role="alert">{exportError}</div>}
-        <p className="muted small" style={{ marginBottom: 10 }}>
+        <p className="muted small para-gap">
           Exigences notées sous 3, de l'écart le plus fort au plus faible. Chacune peut ouvrir une action au registre d'amélioration continue ; la colonne Action suit le plan de traitement.</p>
         {s.gaps.length === 0
           ? <p className="muted small">Aucun écart sur les exigences notées.</p>
@@ -113,11 +113,11 @@ export default function Synthesis({ assessment, onChanged }) {
               const c = g.action ?? created[g.code]
               // PER-08 : l'écart est traité par une action d'un autre périmètre, signalée sans lien.
               return <>{c?.hidden
-                ? <span className="muted small" style={{ fontStyle: 'italic' }}>Action d'un autre périmètre</span>
+                ? <span className="muted small other-perimeter">Action d'un autre périmètre</span>
                 : c?.reference
                   ? <Link to={'/improvements/' + c.id}>{c.reference}{c.status ? ` — ${c.status}` : ''} →</Link>
                   : <button className="btn ghost small" onClick={() => act(g.code)}>Créer une action d'amélioration</button>}
-              {c?.error && <div className="error small" role="alert" style={{ margin: '6px 0 0' }}>{c.error}</div>}</>
+              {c?.error && <div className="error small gap-error" role="alert">{c.error}</div>}</>
             } },
           ]} />}
       </div>

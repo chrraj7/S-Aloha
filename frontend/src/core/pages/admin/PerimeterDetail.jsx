@@ -39,7 +39,7 @@ export default function PerimeterDetail() {
 
   return (
     <>
-      <p style={{ marginBottom: 8 }}><Link to="/admin/perimeters">← Périmètres</Link></p>
+      <p className="page-back"><Link to="/admin/perimeters">← Périmètres</Link></p>
       <h1 className="page-title">{p.name}</h1>
       <p className="page-sub">
         {p.deletedAt ? `Supprimé le ${dateFr(p.deletedAt)} par ${p.deletedBy}` : 'En service'}
@@ -47,30 +47,30 @@ export default function PerimeterDetail() {
       </p>
       <Notice msg={msg} />
 
-      <div className="card" style={{ marginBottom: 16 }}>
+      <div className="card gap-below">
         <div className="row2">
           <div className="field"><label htmlFor={fid + '-1'}>Nom</label>
             <input id={fid + '-1'} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></div>
           <div className="field"><label htmlFor={fid + '-2'}>Description</label>
             <input id={fid + '-2'} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} /></div>
         </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <div className="perimeter-actions">
           <button className="btn" onClick={() => act(api.perimeters.update(p.id, f), 'Périmètre enregistré.')} disabled={!f.name.trim()}>Enregistrer</button>
           {!p.isDefault && (p.deletedAt
             ? <>
               <button className="btn ghost" onClick={() => act(api.perimeters.restore(p.id), 'Périmètre restauré.')}>Restaurer</button>
-              <button className="btn danger" style={{ marginLeft: 'auto' }} onClick={purge}
+              <button className="btn danger push-right" onClick={purge}
                 disabled={total > 0 || p.assignments.length > 0}
                 title={total > 0 || p.assignments.length > 0 ? 'Des enregistrements ou des affectations y sont encore rattachés' : undefined}>
                 Supprimer définitivement</button>
             </>
-            : <button className="btn ghost" style={{ marginLeft: 'auto' }}
+            : <button className="btn ghost push-right"
                 onClick={() => act(api.perimeters.remove(p.id), 'Périmètre supprimé : il quitte les sélecteurs, ses enregistrements restent.')}>
                 Supprimer</button>)}
         </div>
       </div>
 
-      <div className="card" style={{ marginBottom: 16 }}>
+      <div className="card gap-below">
         <h3 className="card-title">Enregistrements rattachés ({total})</h3>
         <DataTable wrap={false} cards={false} headless rows={p.counts} rowKey={c => c.practice} columns={[
           { h: 'Pratique', v: c => c.practice },
@@ -80,11 +80,11 @@ export default function PerimeterDetail() {
 
       <div className="card">
         <h3 className="card-title tight">Affectations ({p.assignments.length})</h3>
-        <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 10 }}>
+        <p className="card-hint">
           Un utilisateur ou un groupe AD, Manager (décisions de gestionnaire) ou User. Le rôle par périmètre prime sur le
           rôle AD ; l'administrateur a une portée globale et ne s'affecte pas.</p>
         {p.assignments.length > 0 && (
-          <DataTable wrap={false} style={{ marginBottom: 12 }} rows={p.assignments} columns={[
+          <DataTable wrap={false} className="perimeter-assignments" rows={p.assignments} columns={[
             { h: 'Utilisateur ou groupe', v: a => <><AssigneeIcon type={a.principalType} /> {a.principalDisplayName} <span className="muted">({a.principalId})</span></> },
             { h: 'Rôle', cell: 'status', v: a => <span className={'badge ' + (a.role === 'Manager' ? 't-progress' : 't-new')}>{roleLabel(a.role)}</span> },
             { h: 'Retirer', hidden: true, cell: 'actions', style: { textAlign: 'right' }, v: a => (
@@ -93,11 +93,11 @@ export default function PerimeterDetail() {
           ]} />
         )}
         {!p.deletedAt && (
-          <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-            <select value={role} onChange={e => setRole(e.target.value)} style={{ width: 'auto' }} aria-label="Rôle de l'affectation">
+          <div className="perimeter-assign">
+            <select className="perimeter-role" value={role} onChange={e => setRole(e.target.value)} aria-label="Rôle de l'affectation">
               <option value="User">{roleLabel('User')}</option><option value="Manager">{roleLabel('Manager')}</option>
             </select>
-            <div style={{ flex: 1, minWidth: 240 }}>
+            <div className="perimeter-picker">
               <DirectoryPicker onPick={assign} label="Affecter un utilisateur ou un groupe de l’annuaire" placeholder="Nom ou compte, au moins 2 caractères" />
             </div>
           </div>
