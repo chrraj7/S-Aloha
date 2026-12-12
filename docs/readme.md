@@ -1,3 +1,11 @@
+---
+title: S-Aloha — Plateforme ITSM, ITIL et conformité NIS 2 libre (AGPLv3)
+description: >-
+  Logiciel ITSM et ITIL open source, souverain et hébergeable chez vous :
+  gestion des tickets, CMDB avec découverte réseau, cartographie 3 tiers,
+  plan de reconstruction et conformité NIS 2 (référentiel ReCyF ANSSI).
+---
+
 # 📚 Documentation S-Aloha
 
 > Tout ce qu'il faut pour comprendre, installer et faire évoluer S-Aloha.
