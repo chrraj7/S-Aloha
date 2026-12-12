@@ -1,6 +1,7 @@
 import React, { useId } from 'react'
 import DirectoryPicker from './DirectoryPicker'
 import { getUser } from '../../api'
+import { AssigneeIcon } from './icons'
 import { fromZonedInput, toZonedInput, zoneLabel } from '../fields'
 
 /*
@@ -86,7 +87,7 @@ function PersonInput({ fd, form, onChange, disabled, id: inputId }) {
     <>
       {id && (
         <span className="chip">
-          {form[fd.typeKey] === 'Group' ? '👥' : '👤'} {form[fd.nameKey] || id}
+          <AssigneeIcon type={form[fd.typeKey]} /> {form[fd.nameKey] || id}
           {!disabled && <button type="button" onClick={() => set(null)} title="Retirer" aria-label={`Retirer ${form[fd.nameKey] || id}`}>×</button>}
         </span>
       )}

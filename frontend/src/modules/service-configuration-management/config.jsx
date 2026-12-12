@@ -25,8 +25,8 @@ export const ciConfig = {
   // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
   stepIntent: (from, to) => ({ 'Hors service': 'arrête', Retiré: 'arrête', Planifié: 'recule' }[to]),
   stepLabel: (from, to) => ({ 'En service': 'Mettre en service', 'Hors service': 'Mettre hors service', Retiré: 'Retirer', Planifié: 'Repasser en planifié' }[to]),
-  title: 'Configuration',
-  sub: 'Éléments de configuration (CI) et leurs dépendances : une information fiable, disponible quand il le faut (ITIL).',
+  title: 'Registre des CI',
+  sub: 'Éléments de configuration (CI) et leurs dépendances : retrouvez un équipement, un logiciel ou un service, et ce qui en dépend.',
   api: api.configurationItems, basePath: '/configuration', linkType: 'ci',
   createLabel: '+ Nouveau CI', createTitle: 'Nouvel élément de configuration',
   empty: 'Aucun élément de configuration enregistré.', ownerLabel: 'Dont je suis propriétaire',

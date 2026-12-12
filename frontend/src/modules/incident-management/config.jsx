@@ -18,7 +18,7 @@ const late = (due, text) => (new Date(due) < new Date() ? { text, tone: 'bad' } 
 
 export const incidentConfig = {
   title: 'Incidents',
-  sub: 'Rétablir le service normal au plus vite et limiter l\'impact des interruptions (ITIL).',
+  sub: 'Déclarez une panne, suivez sa résolution et son SLA.',
   api: api.incidents, basePath: '/incidents', linkType: 'incident',
   createLabel: '+ Déclarer un incident', createTitle: 'Déclarer un incident',
   empty: 'Aucun incident enregistré.', ownerLabel: 'Assignés à moi',

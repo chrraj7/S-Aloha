@@ -21,7 +21,7 @@ export function ActionsCount({ total, overdue }) {
  * jointes comprises) et sa forme cible : en-tête d'action, blocs en lecture.
  */
 export const problemConfig = {
-  title: 'Problèmes', sub: 'Enregistrement et suivi des problèmes (ITIL).',
+  title: 'Problèmes', sub: 'Cherchez la cause des incidents qui se répètent ; suivez les erreurs connues et leurs actions correctives.',
   api: api.problems, basePath: '/problems', linkType: 'problem',
   // F15, constat 18 : le registre commun (filtres et page dans l'adresse, lignes en liens).
   createLabel: '+ Déclarer un problème', createTitle: 'Déclarer un problème',

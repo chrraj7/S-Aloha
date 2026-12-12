@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react'
+import { AssigneeIcon } from './icons'
 import DirectoryPicker from './DirectoryPicker'
 
 const ROLES = [
@@ -40,7 +41,7 @@ export default function RaciEditor({ value, onChange }) {
         {value.map((r, i) => (
           <span className="chip" key={i}>
             <span className={'badge ' + r.role}>{r.role}</span>
-            {r.assigneeType === 'Group' ? '👥' : '👤'} {r.assigneeDisplayName}
+            <AssigneeIcon type={r.assigneeType} /> {r.assigneeDisplayName}
             <button onClick={() => remove(i)} title="Retirer">×</button>
           </span>
         ))}

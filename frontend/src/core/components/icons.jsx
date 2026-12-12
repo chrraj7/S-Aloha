@@ -133,3 +133,13 @@ export const SPACE_ICONS = {
 
 /** Toutes les icônes d'entrée, par clé : modules, sections, Pilotage. */
 export const NAV_ICONS = { console: IconConsole, report: IconReport, ...SECTION_ICONS, ...MODULE_ICONS }
+
+// Icônes en ligne dans un texte (audit de design, A19) : à la place d'émojis dont le dessin dépend du système.
+// `.inline-icon` les cale sur la ligne de base.
+export const IconFreeze = (p) => <Svg {...p}><path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8M9.5 4l2.5 2.5L14.5 4M9.5 20l2.5-2.5 2.5 2.5" /></Svg>
+export const IconBox = (p) => <Svg {...p}><rect x="4.5" y="4.5" width="15" height="15" /></Svg>
+
+/** Personne ou groupe d'annuaire devant un nom ; le groupe est aussi dit en toutes lettres aux lecteurs d'écran. */
+export const AssigneeIcon = ({ type }) => (type === 'Group'
+  ? <><IconUsers size={14} className="inline-icon" /><span className="sr-only">Groupe : </span></>
+  : <IconPreferences size={14} className="inline-icon" />)

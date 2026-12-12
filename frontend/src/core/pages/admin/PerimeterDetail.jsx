@@ -7,6 +7,7 @@ import Notice from '../../components/Notice'
 import { confirmAction } from '../../components/ConfirmDialog'
 import Loading from '../../components/Loading'
 import DataTable from '../../components/DataTable'
+import { AssigneeIcon } from '../../components/icons'
 import { roleLabel } from '../../roles'
 
 /**
@@ -84,7 +85,7 @@ export default function PerimeterDetail() {
           rôle AD ; l'administrateur a une portée globale et ne s'affecte pas.</p>
         {p.assignments.length > 0 && (
           <DataTable wrap={false} style={{ marginBottom: 12 }} rows={p.assignments} columns={[
-            { h: 'Utilisateur ou groupe', v: a => <>{a.principalType === 'Group' ? '👥' : '👤'} {a.principalDisplayName} <span className="muted">({a.principalId})</span></> },
+            { h: 'Utilisateur ou groupe', v: a => <><AssigneeIcon type={a.principalType} /> {a.principalDisplayName} <span className="muted">({a.principalId})</span></> },
             { h: 'Rôle', cell: 'status', v: a => <span className={'badge ' + (a.role === 'Manager' ? 't-progress' : 't-new')}>{roleLabel(a.role)}</span> },
             { h: 'Retirer', hidden: true, cell: 'actions', style: { textAlign: 'right' }, v: a => (
               <button className="btn ghost small danger" title="Retirer l'affectation" aria-label={`Retirer l'affectation de ${a.principalDisplayName}`}

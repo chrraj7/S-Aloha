@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import RecordDetail from '../../../core/components/RecordDetail'
 import { dateTimeFr } from '../../../core/fields'
+import { IconBox } from '../../../core/components/icons'
 import { declarationConfig, remaining } from '../config'
 
 /** Statut atteint par l'envoi de chaque étape légale (DRG-05). */
@@ -105,7 +106,7 @@ export function Rubrics({ r, ui }) {
           const key = keyOf(label)
           return (
             <li key={label}>
-              <span aria-hidden="true">☐ </span>
+              <IconBox size={13} className="inline-icon" />{' '}
               {key && ui ? <button type="button" className="link-button" onClick={() => ui.edit(key)}>{label}</button> : label}
             </li>)
         })}
