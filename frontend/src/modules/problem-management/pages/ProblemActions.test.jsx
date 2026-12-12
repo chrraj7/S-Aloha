@@ -96,3 +96,28 @@ it('F15, constat 20 : une action désignée par l’adresse ouvre l’onglet des
   await waitFor(() => expect(document.activeElement.id).toBe('action-7'))
 })
 
+
+// Audit de design du 2026-12-11, A36 : le retard d'une action se dit dans la fiche comme dans la liste des actions.
+it('signale une action en retard dans la fiche du problème, et nomme sa liste de statut', async () => {
+  action.dueDate = '2026-01-10'
+  try {
+    render(
+      <MemoryRouter initialEntries={['/problems/1#action-7']}>
+        <Routes><Route path="/problems/:id" element={<ProblemDetail />} /></Routes>
+      </MemoryRouter>
+    )
+    const card = (await screen.findByText('Corriger la fuite')).closest('.card')
+    expect(within(card).getByText('en retard').className).toBe('badge t-bad')
+    expect(within(card).getByLabelText('Statut de l\'action Corriger la fuite').value).toBe('En cours')
+    // Terminée, elle n'est plus en retard, même échéance passée.
+    cleanup()
+    action.status = 'Terminée'
+    render(
+      <MemoryRouter initialEntries={['/problems/1#action-7']}>
+        <Routes><Route path="/problems/:id" element={<ProblemDetail />} /></Routes>
+      </MemoryRouter>
+    )
+    const done = (await screen.findByText('Corriger la fuite')).closest('.card')
+    expect(within(done).queryByText('en retard')).toBeNull()
+  } finally { action.dueDate = null; action.status = 'En cours' }
+})

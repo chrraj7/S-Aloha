@@ -12,6 +12,7 @@ import { useServiceConfig } from '../../../core/useServices'
 import { useCategoryConfig } from '../../../core/useCategories'
 import useManagerOn from '../../../core/useManagerOn'
 import Notice from '../../../core/components/Notice'
+import { overdue } from './Actions'
 import { problemConfig } from '../config'
 import Loading from '../../../core/components/Loading'
 import { DRAFTING, ProblemReview } from '../../../core/components/AssistedDraft'
@@ -249,12 +250,13 @@ function ActionsTab({ p, onSaved }) {
         <div className="card" key={a.id} id={'action-' + a.id} tabIndex={-1} style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <b style={{ flex: 1 }}>{a.title}</b>
-            <select style={{ maxWidth: 150 }} value={a.status} onChange={e => setStatus(a, e.target.value)}>
+            <select style={{ maxWidth: 150 }} value={a.status} onChange={e => setStatus(a, e.target.value)} aria-label={`Statut de l'action ${a.title}`}>
               <option>À faire</option><option>En cours</option><option>Terminée</option><option>Annulée</option>
             </select>
           </div>
           <p style={{ fontSize: 13, color: 'var(--muted)', margin: '6px 0' }}>
-            {a.description} {a.dueDate && <> — Échéance : {calendarFr(a.dueDate)}</>}
+            {a.description} {a.dueDate && <> — <span style={overdue(a) ? { color: 'var(--danger)', fontWeight: 700 } : undefined}>Échéance : {calendarFr(a.dueDate)}</span>
+              {overdue(a) && <span className="badge t-bad" style={{ marginLeft: 6 }}>en retard</span>}</>}
           </p>
           {a.approvalRequestedAt && a.status === 'En cours' &&
             <p style={{ fontSize: 13, margin: '0 0 6px' }}>⏳ Approbation demandée le {dateFr(a.approvalRequestedAt)} : l'approbateur (A) la déclare terminée.</p>}
