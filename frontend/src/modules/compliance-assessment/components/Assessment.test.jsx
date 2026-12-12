@@ -1,6 +1,6 @@
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import Questionnaire from './Questionnaire'
 import Synthesis from './Synthesis'
@@ -146,3 +146,50 @@ it('F15, constat 62 : un pilier sans réponse dit « Pas encore évalué », san
   expect(screen.getByTitle('Gouvernance').closest('.bar-row').querySelector('.bar')).toBeTruthy()
 })
 
+
+// Audit de design, A45 : la comparaison ne montre d'abord que ce qui a bougé ; un objectif déplie ses thématiques.
+it('A45 : « Écarts seulement » par défaut masque les scores sans évolution, un objectif se déplie', async () => {
+  const same = { current: 50, other: 50, delta: 0 }
+  const up = { current: 66.7, other: 33.3, delta: 33.4 }
+  compare.mockImplementationOnce(() => Promise.resolve({
+    current: { id: 5, reference: 'EVA-2026-0005', referentialVersion: 'ReCyF v2.5' },
+    other: { id: 3, reference: 'EVA-2025-0003', referentialVersion: 'ReCyF v2.5' },
+    global: up,
+    pillars: [{ pillar: 'Gouvernance', score: up }, { pillar: 'Défense', score: { current: null, other: null, delta: null } }],
+    objectives: [
+      { id: 1, title: 'Recensement', score: up, themes: [{ theme: 'Inventaire', score: up }, { theme: 'Cartographie', score: same }] },
+      { id: 2, title: 'Protection', score: same, themes: [] },
+    ],
+    requirements: [] }))
+  render(<MemoryRouter><Comparison assessment={{ id: 5, perimeterId: 1 }} /></MemoryRouter>)
+  const table = await screen.findByRole('table', { name: 'Scores des deux évaluations et leur évolution' })
+  // La première colonne a un nom.
+  expect(within(table).getByRole('columnheader', { name: 'Score' })).toBeTruthy()
+  expect(screen.getByLabelText('Écarts seulement').checked).toBe(true)
+  expect(within(table).getByText('Pilier Gouvernance')).toBeTruthy()
+  expect(within(table).queryByText('Pilier Défense')).toBeNull()
+  expect(within(table).queryByText('2. Protection')).toBeNull()
+  expect(screen.getByText(/2 scores sans évolution masqués\./)).toBeTruthy()
+  // Les thématiques sont repliées ; dépliées, seules celles qui ont bougé paraissent.
+  expect(within(table).queryByText('Inventaire')).toBeNull()
+  const toggle = within(table).getByRole('button', { name: /1\. Recensement/ })
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  fireEvent.click(toggle)
+  expect(toggle.getAttribute('aria-expanded')).toBe('true')
+  expect(within(table).getByText('Inventaire')).toBeTruthy()
+  expect(within(table).queryByText('Cartographie')).toBeNull()
+  // « Tout afficher » rend les lignes sans évolution.
+  fireEvent.click(screen.getByRole('button', { name: 'Tout afficher' }))
+  expect(within(table).getByText('Pilier Défense')).toBeTruthy()
+  expect(within(table).getByText('2. Protection')).toBeTruthy()
+  expect(within(table).getByText('Cartographie')).toBeTruthy()
+})
+
+it('A46 : la synthèse range les piliers au-dessus des objectifs, chacun dans sa carte', async () => {
+  render(<MemoryRouter><Synthesis assessment={assessment()} onChanged={() => {}} /></MemoryRouter>)
+  const pillars = (await screen.findByRole('heading', { name: 'Par pilier' })).closest('.card')
+  const objectives = screen.getByRole('heading', { name: 'Par objectif de sécurité' }).closest('.card')
+  expect(pillars.parentElement.classList.contains('row2')).toBe(false)
+  expect(pillars.compareDocumentPosition(objectives) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(objectives.querySelector('.bars-2')).toBeTruthy()
+})

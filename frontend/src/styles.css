@@ -500,6 +500,15 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .toolbar:has(.inline-field) { align-items: flex-end; }
 .field { margin-bottom: 14px; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+/* Barres d'une synthèse sur deux colonnes quand la largeur le permet (évaluation : piliers, objectifs). */
+.bars-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 32px; }
+.synthesis-objectives { margin-top: 16px; }
+/* Comparaison de deux évaluations : filtre « Écarts seulement », objectif qui déplie ses thématiques. */
+.compare-only { margin: 4px 0 10px; }
+.compare-sub { padding-left: 40px; }
+.compare-toggle { all: unset; cursor: pointer; display: inline-flex; gap: 6px; align-items: baseline; }
+.compare-toggle:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 3px; border-radius: var(--radius-xs); }
+.compare-hidden { margin-top: 8px; }
 .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
 /* Formulaires des modules (RecordForm) : grille fluide, champs longs pleine largeur. */
 .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 14px; }

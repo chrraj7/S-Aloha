@@ -845,7 +845,10 @@ découverte du réseau (tâches, identifiants, fins de support, clés et certifi
 NIS 2, les appels du modèle de langage, la comparaison des exigences, la fiche d'un actif du sas, les données d'un
 graphique et deux listes sans en-tête visible (`headless`) ; une case « tout sélectionner » passe par `head`. Restent
 écrits à la main, parce que chaque ligne y est un composant qui se modifie sur place : le questionnaire d'une
-évaluation, les scores d'une comparaison, les catégories. Un tableau
+évaluation, les scores d'une comparaison, les catégories. La comparaison de deux évaluations
+n'affiche d'abord que les scores qui ont bougé (« Écarts seulement », coché par défaut ; le nombre de lignes masquées
+est dit, avec « Tout afficher ») et un objectif déplie ses thématiques ; la synthèse range « Par pilier » au-dessus
+de « Par objectif de sécurité », chacun sur deux colonnes de barres (`.bars-2`). Un tableau
 nouveau passe par lui ; les tableaux à structure propre (questionnaire, comparaison d'évaluations, calendrier,
 lignes modifiables sur place) restent écrits à la main tant qu'ils ne sont pas repris.
 
