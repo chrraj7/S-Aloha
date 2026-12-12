@@ -115,7 +115,7 @@ flowchart TD
 Les flèches suivent le sens des relations (source → cible) ; la propagation d'une panne
 suit CFG-05.
 
-La [cartographie](../cartographie-et-resilience.md) (🔜, F19) dessine la CMDB en trois tiers, sans
+La [cartographie](../cartographie-et-resilience.md) (✅, F19) dessine la CMDB en trois tiers, sans
 changer ce modèle : Tier 2 Métier (les services du catalogue), Tier 1 Applications et données,
 Tier 0 Infrastructure et composants techniques, qui réunit les couches 2 et 3 (CAR-01).
 
@@ -133,7 +133,7 @@ Tier 0 Infrastructure et composants techniques, qui réunit les couches 2 et 3 (
 | `Attributes` | clé/valeur (jsonb) | | Autres attributs propres au type (version, éditeur, CPU, mémoire…) ; clés définies par type, nombres et adresses vérifiés | ✅ CFG-16 |
 | `LastVerifiedAt`, `LastVerifiedBy` | date, AD | auto | Dernière vérification | ✅ CFG-15 |
 | Services supportés | liens CI ↔ service | | Les services du catalogue reliés au CI (onglet Liens) | ✅ CFG-21 |
-| `RebuildHours`, `RecoverySite`, `ProcedureArticleId`, `RebuildAutomation`, `AutomationTool`, `RebuildConfidence` | décimal, textes, lien | | Fiche de reconstruction : durée (heures, une décimale), site de secours, procédure (un article de connaissance), automatisation et son outil, niveau de confiance ; tests de restauration à part (`RestorationTests`) | ✅ API ([CAR-15, CAR-17](../cartographie-et-resilience.md#33-reconstruction)) ; onglet : 🔜 |
+| `RebuildHours`, `RecoverySite`, `ProcedureArticleId`, `RebuildAutomation`, `AutomationTool`, `RebuildConfidence` | décimal, textes, lien | | Fiche de reconstruction : durée (heures, une décimale), site de secours, procédure (un article de connaissance), automatisation et son outil, niveau de confiance ; tests de restauration à part (`RestorationTests`) | ✅ API et onglet « Reconstruction » de la fiche du CI ([CAR-15, CAR-17](../cartographie-et-resilience.md#33-reconstruction)) |
 
 **Relation** (`CiRelationships`) : source, cible, type orienté — *Dépend de*, *Héberge*,
 *Fait partie de*, *Se connecte à*. ✅ *Possède*, *Lit*, *Écrit*, d'une application vers des données
