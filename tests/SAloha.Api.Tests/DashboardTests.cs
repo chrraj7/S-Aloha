@@ -154,6 +154,51 @@ public class DashboardTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task REQ_41_une_echeance_saisie_est_tenue_jusqu_a_la_fin_de_son_jour()
+    {
+        // #528 : satisfaite le jour de son échéance saisie, une demande est dans les délais ; le lendemain, en retard.
+        var m = api.Client("Manager", "chef.req41");
+        var name = $"Prêt {Guid.NewGuid():N}"[..14];
+        var svc = await Json(await m.PostAsJsonAsync("/api/services", new
+        {
+            title = name, criticality = "Moyenne", status = "En service", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto"
+        }));
+        var item = await Json(await m.PostAsJsonAsync("/api/request-catalog", new
+        {
+            name = $"Prêt {name}", description = "d", serviceId = Id(svc), requiresApproval = false, fulfillmentGroup = "GRP-ACCUEIL"
+        }));
+        object R(string? status) => new
+        {
+            title = "Prêt", requestedItem = "", catalogItemId = Id(item), status,
+            ownerType = "Group", ownerId = "GRP-ACCUEIL", ownerDisplayName = "GRP-ACCUEIL"
+        };
+        var ids = new List<int>();
+        for (var i = 0; i < 2; i++)
+        {
+            var id = Id(await Json(await m.PostAsJsonAsync("/api/requests", R(null))));
+            foreach (var st in new[] { "En cours", "Satisfaite" })
+            {
+                var cur = (await Json(await m.GetAsync($"/api/requests/{id}"))).GetProperty("status").GetString();
+                if (cur != st && !(st == "En cours" && cur == "Satisfaite")) await Json(await m.PutAsJsonAsync($"/api/requests/{id}", R(st)));
+            }
+            ids.Add(id);
+        }
+        var zone = TimeZoneInfo.FindSystemTimeZoneById((await Json(await m.GetAsync("/api/organisation"))).GetProperty("timeZone").GetString()!);
+        await using (var db = api.Database())
+        {
+            var same = await db.ServiceRequests.SingleAsync(x => x.Id == ids[0]);
+            var next = await db.ServiceRequests.SingleAsync(x => x.Id == ids[1]);
+            var day = DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(same.FulfilledAt!.Value, zone).Date, DateTimeKind.Utc);
+            same.DueDate = day;                 // due le jour de la satisfaction
+            next.DueDate = day.AddDays(-1);     // due la veille
+            await db.SaveChangesAsync();
+        }
+        var k = (await Json(await m.GetAsync($"/api/reports/dashboard/requests?service={Uri.EscapeDataString(name)}"))).GetProperty("kpis");
+        Assert.Equal(2, k.GetProperty("dated").GetInt32());
+        Assert.Equal(50, k.GetProperty("onTime").GetDouble());
+    }
+
+    [Fact]
     public async Task REP_60_a_63_onglet_demandes_delai_respect_approbation_satisfaction()
     {
         var m = api.Client("Manager", "chef.rep60");

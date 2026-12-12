@@ -18,6 +18,8 @@ namespace SAloha.Api.Core.Notifications;
 public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, OrganisationClock clock)
 {
     private static string Day(DateTime d) => d.ToString("dd/MM/yyyy");
+    /// <summary>ORG-13 : la date d'un instant est celle de l'organisation ; une date du calendrier s'écrit par <see cref="Day"/> (#529).</summary>
+    private string DayOf(DateTime instant) => Day(clock.Local(instant));
 
     public async Task<int> RunAsync(DateTime now)
     {
@@ -85,7 +87,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
                      .Where(c => (c.Status == "Autorisé" || c.Status == "Planifié") && c.PlannedStart > now && c.PlannedStart <= now.AddDays(1))
                      .ToListAsync())
         {
-            var ev = $"Mise en œuvre le {Day(c.PlannedStart!.Value)}";
+            var ev = $"Mise en œuvre le {DayOf(c.PlannedStart!.Value)}";
             if (Fresh("change", c.Id, ev)) notify.ToOwner(c, "change", ev);
         }
 
@@ -100,7 +102,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
         // PRB-32 : problème ouvert sans activité depuis 30 jours → gestionnaires, une fois par période d'inactivité.
         foreach (var (p, last) in await ProblemRules.IdleAsync(db, now, _ => true))
         {
-            var ev = $"Sans activité depuis le {Day(last)}";
+            var ev = $"Sans activité depuis le {DayOf(last)}";
             if (Fresh("problem", p.Id, ev)) notify.ToManagers(p, "problem", ev);
         }
 
@@ -142,7 +144,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
         foreach (var c in await db.ConfigurationItems.AsNoTracking()
                      .Where(c => c.Status == "En service" && (c.LastVerifiedAt ?? c.CreatedAt) < limit).ToListAsync())
         {
-            var ev = $"Fiche à vérifier (dernière vérification : {Day(c.LastVerifiedAt ?? c.CreatedAt)})";
+            var ev = $"Fiche à vérifier (dernière vérification : {DayOf(c.LastVerifiedAt ?? c.CreatedAt)})";
             if (Fresh("ci", c.Id, ev)) notify.ToOwner(c, "ci", ev);
         }
 
@@ -170,7 +172,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
                      .Where(r => r.DueDate != null && r.DueDate < latest && !ServiceRequest.Done.Contains(r.Status)).ToListAsync())
                  .Where(r => r.IsOverdue(today, startOfToday)))
         {
-            var ev = $"Demande en retard (échéance : {Day(r.DueDate!.Value)})";
+            var ev = $"Demande en retard (échéance : {(ServiceRequest.IsDay(r.DueDate!.Value) ? Day(r.DueDate.Value) : DayOf(r.DueDate.Value))})";
             if (!Fresh("request", r.Id, ev)) continue;
             notify.ToOwner(r, "request", ev);
             notify.ToManagers(r, "request", ev);

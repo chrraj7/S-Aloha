@@ -150,7 +150,7 @@ sans modèle ([gestion des demandes](processus/gestion-des-demandes.md), § 8).
 
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
-| REP-60 | **Indicateurs** : délai moyen de traitement en heures (`FulfilledAt − CreatedAt`, demandes satisfaites sur la période, REQ-40) ; **respect des délais** (satisfaites au plus tard à l'échéance / satisfaites ayant une échéance, REQ-41) ; **taux d'approbation** (approuvées / approuvées + rejetées, décisions de la période ; un modèle pré-approuvé ne compte pas ; une demande rejetée l'est à sa dernière modification, REQ-42) ; **satisfaction moyenne** sur 5 (avis de la période, REQ-43) ; demandes ouvertes et en retard | ✅ | 2 |
+| REP-60 | **Indicateurs** : délai moyen de traitement en heures (`FulfilledAt − CreatedAt`, demandes satisfaites sur la période, REQ-40) ; **respect des délais** (satisfaites au plus tard à l'échéance, ou dans la journée d'une échéance saisie / satisfaites ayant une échéance, REQ-41) ; **taux d'approbation** (approuvées / approuvées + rejetées, décisions de la période ; un modèle pré-approuvé ne compte pas ; une demande rejetée l'est à sa dernière modification, REQ-42) ; **satisfaction moyenne** sur 5 (avis de la période, REQ-43) ; demandes ouvertes et en retard | ✅ | 2 |
 | REP-61 | **Par modèle du catalogue** : demandes créées, délai moyen, respect des délais, approbation, satisfaction | ✅ | 2 |
 | REP-62 | **Avis de satisfaction** par note (1 à 5) | ✅ | 3 |
 | REP-63 | **Demandes en retard** ([REQ-30](processus/gestion-des-demandes.md)) : 25 au plus, de l'échéance la plus ancienne à la plus récente, avec le lien vers la fiche ; export CSV de l'onglet | ✅ | 2 |

@@ -108,4 +108,32 @@ public class DatedEventsTests(ApiFixture api)
     {
         Assert.Equal(System.Net.HttpStatusCode.Forbidden, (await api.Client("Manager").PostAsync("/api/notifications/run", null)).StatusCode);
     }
+
+    [Fact]
+    public async Task ORG_13_la_date_d_un_instant_est_celle_de_l_organisation()
+    {
+        // #529 : un changement prévu à 20:00 UTC est mis en œuvre le lendemain à Nouméa (UTC+11).
+        var admin = api.Client();
+        var before = (await Json(await admin.GetAsync("/api/admin/settings/organisation"))).GetProperty("timeZone").GetString();
+        var start = DateTime.UtcNow.Date.AddHours(20);
+        if (start <= DateTime.UtcNow.AddMinutes(5)) start = start.AddDays(1);
+        try
+        {
+            await Json(await admin.PutAsJsonAsync("/api/admin/settings/organisation", new { timeZone = "Pacific/Noumea" }));
+            var m = api.Client("Manager", "chef.dated529");
+            var change = await Json(await m.PostAsJsonAsync("/api/changes", new
+            {
+                title = "Bascule de nuit", changeType = "Normal", risk = "Faible", ownerType = "User", ownerId = "owner.dated529", ownerDisplayName = "Owner",
+                plannedStart = start, plannedEnd = start.AddHours(1), implementationPlan = "Plan", backoutPlan = "Retour"
+            }));
+            await using (var db = api.Database())
+            {
+                (await db.Changes.FirstAsync(x => x.Id == Id(change))).Status = "Planifié";
+                await db.SaveChangesAsync();
+            }
+            await Run();
+            Assert.Contains($"Mise en œuvre le {start.AddHours(11):dd/MM/yyyy}", await Events(api.Client("User", "owner.dated529"), Ref(change)));
+        }
+        finally { await Json(await admin.PutAsJsonAsync("/api/admin/settings/organisation", new { timeZone = before })); }
+    }
 }

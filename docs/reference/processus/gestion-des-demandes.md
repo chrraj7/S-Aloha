@@ -171,7 +171,7 @@ prises en charge depuis plus d'un jour ouvré (Relances, lot 2).
 |---|---|---|
 | Volumétrie par statut | | ✅ |
 | Délai moyen de traitement | `FulfilledAt − CreatedAt`, par modèle | ✅ REQ-40 ([REP-60](../reporting.md#9-demandes)) |
-| Respect des délais | Part des demandes satisfaites au plus tard à l'échéance | ✅ REQ-41 |
+| Respect des délais | Part des demandes satisfaites au plus tard à l'échéance ; une échéance saisie est un jour, tenu jusqu'à sa fin pour l'organisation (ORG-11), une échéance calculée un instant | ✅ REQ-41 |
 | Taux d'approbation | Approuvées / (approuvées + rejetées), par modèle | ✅ REQ-42 |
 | Satisfaction moyenne | REQ-32, avec la répartition des notes | ✅ REQ-43 |
 
