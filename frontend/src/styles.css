@@ -694,6 +694,12 @@ tr.is-removed td a { color: inherit; }
   .registry-mine { margin: 0; }
   .registry-create { margin-left: 0; justify-self: start; }
 }
+/* Cartographie (lot 10) : le bouton des filtres n'existe que sur téléphone ; il replie la barre, fermée par défaut. */
+.map-filters-toggle { display: none; }
+@media (max-width: 640px) {
+  .map-filters-toggle { display: inline-flex; margin-bottom: 8px; }
+  .map-filters:not(.is-open) > .registry-toolbar { display: none; }
+}
 /* Ordre du registre, écrit sous la barre ; en-tête triable : un bouton qui garde l'allure de l'en-tête. */
 .registry-order { margin: -6px 0 10px; }
 .th-sort { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
