@@ -75,10 +75,14 @@
   au retour au premier plan après 30 secondes d'absence (appel, autre application, écran verrouillé), et heure de la
   dernière mise à jour sur les registres. Contrôles verts (149 tests unitaires), écrans déroulés dans un navigateur
   sans écran ; ni laboratoire, ni appareil.
+- **Et encore** (S-Aloha Mobile#53 et #54) : « My work », les listes de la console web (ce qui est confié à
+  l'utilisateur ou attendu de lui ; le pilotage pour un gestionnaire), cinq lignes et le total de chacune ; recherche des
+  personnes et des équipes dans l'annuaire, et passage d'un nom (ou du responsable d'un incident) à ses incidents.
+  Contrôles verts (152 tests unitaires), écrans déroulés dans un navigateur sans écran ; ni laboratoire, ni appareil.
 - **Reste** : essais sur iOS et Android ; ce qui demande un module natif (pièces jointes, mode hors ligne, alertes
   locales, biométrie, blocage des captures, certificats auto-signés) ; accessibilité éprouvée au lecteur d'écran ;
   changement de thème sans redémarrage ; publication dans les magasins.
 - **Documentation** : `docs/plan-action.md` (état, actions en attente, feuille de route), `docs/reference/produit.md`,
   `README.md` ; la suite du soir dans une seule PR de documentation, à la demande du mainteneur, puis celle de la nuit
-  (#34 à #47) dans une seconde, #48 à #50 dans une troisième et #51 et #52 dans une quatrième
+  (#34 à #47) dans une seconde, #48 à #50 dans une troisième, #51 et #52 dans une quatrième, #53 et #54 dans une cinquième
 - **Commit** : L'application mobile traite les incidents
