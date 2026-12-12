@@ -10,6 +10,12 @@ import DataTable from '../../../core/components/DataTable'
  * Suivi transverse des actions correctives. F15, constats 20 et 21 : chaque action mène à sa fiche
  * (le problème, onglet des actions, ancré sur elle) ; le retard s'écrit en toutes lettres.
  */
+/**
+ * Une action corrective est en retard à partir du LENDEMAIN de son échéance, comme côté API (M6) : on compare des
+ * dates AAAA-MM-JJ, pas un instant à minuit UTC. Partagé avec la fiche du problème, qui le dit de la même façon.
+ */
+export const overdue = a => !!a.dueDate && !['Terminée', 'Annulée'].includes(a.status) && a.dueDate.slice(0, 10) < todayIso()
+
 export default function Actions() {
   const fid = useId()
   const [items, setItems] = useState([])
@@ -22,10 +28,6 @@ export default function Actions() {
     .then(setItems).catch(e => setError(e.message))
   useEffect(() => { load() }, [status, mine])
 
-  // En retard à partir du LENDEMAIN de l'échéance, comme côté API (M6) :
-  // comparer des dates AAAA-MM-JJ, pas un instant à minuit UTC.
-  const overdue = a => a.dueDate && !['Terminée', 'Annulée'].includes(a.status)
-    && a.dueDate.slice(0, 10) < todayIso()
 
   return (
     <>

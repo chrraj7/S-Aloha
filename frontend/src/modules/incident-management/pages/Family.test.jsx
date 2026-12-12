@@ -18,7 +18,11 @@ const page = (i = { id: 5, status: 'Nouveau' }, reload = () => {}) =>
 it('INC-16 : rattache un incident à son parent par la référence', async () => {
   const reload = vi.fn()
   page(undefined, reload)
-  fireEvent.change(await screen.findByLabelText('Référence de l’incident parent'), { target: { value: ' INC-2026-0042 ' } })
+  const field = await screen.findByLabelText('Référence de l’incident parent')
+  // Le libellé est écrit à l'écran (plus seulement lu), et l'exemple ne ressemble pas à une valeur saisie.
+  expect(field.closest('label').textContent).toBe('Référence de l’incident parent')
+  expect(field.getAttribute('placeholder')).toBe('Ex. : INC-2026-0042')
+  fireEvent.change(field, { target: { value: ' INC-2026-0042 ' } })
   fireEvent.click(screen.getByText('Rattacher à cet incident parent'))
   await waitFor(() => expect(reload).toHaveBeenCalled())
   expect(setParent).toHaveBeenCalledWith(5, 'INC-2026-0042')

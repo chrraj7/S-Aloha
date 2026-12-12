@@ -33,12 +33,13 @@ export function Requalify({ request }) {
       </p>
       {error && <div className="error" role="alert">{error}</div>}
       <div className="toolbar">
-        <select value={target} onChange={e => setTarget(e.target.value)} aria-label="Requalifier en" style={{ maxWidth: 200 }}>
-          <option value="change">En changement</option>
-          <option value="incident">En incident</option>
-        </select>
-        <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Motif, ex. : travaux d’infrastructure hors catalogue"
-          aria-label="Motif de la requalification" style={{ flex: 1, minWidth: 200 }} />
+        <label className="inline-field" style={{ maxWidth: 200 }}>Requalifier en
+          <select value={target} onChange={e => setTarget(e.target.value)}>
+            <option value="change">En changement</option>
+            <option value="incident">En incident</option>
+          </select></label>
+        <label className="inline-field" style={{ flex: 1, minWidth: 200 }}>Motif de la requalification
+          <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Ex. : travaux d’infrastructure hors catalogue" /></label>
         <button className="btn ghost" onClick={go} disabled={!reason.trim()}>Requalifier</button>
       </div>
     </section>

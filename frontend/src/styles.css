@@ -495,6 +495,9 @@ input:hover, select:hover, textarea:hover { border-color: var(--text-tertiary); 
 .dark input, .dark select, .dark textarea { background: var(--bg-app); }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent-blue); box-shadow: var(--glow-focus); }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* Champ d'une rangée d'outils : son libellé au-dessus, aligné par le bas avec le bouton voisin. */
+.inline-field { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.toolbar:has(.inline-field) { align-items: flex-end; }
 .field { margin-bottom: 14px; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }

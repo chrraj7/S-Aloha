@@ -114,7 +114,9 @@ export function Family({ incident, reload }) {
       </>}
       {!family.parent && family.children.length === 0 && !done && (
         <div className="toolbar">
-          <input aria-label="Référence de l’incident parent" value={reference} onChange={e => setReference(e.target.value)} placeholder="INC-2026-0042" />
+          {/* Libellé visible, et un exemple qui ne ressemble pas à une valeur déjà saisie. */}
+          <label className="inline-field">Référence de l’incident parent
+            <input value={reference} onChange={e => setReference(e.target.value)} placeholder="Ex. : INC-2026-0042" /></label>
           <button className="btn ghost" onClick={() => attach(reference.trim())} disabled={!reference.trim()}>Rattacher à cet incident parent</button>
         </div>)}
     </section>
