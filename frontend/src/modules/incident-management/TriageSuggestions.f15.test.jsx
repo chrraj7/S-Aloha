@@ -32,12 +32,12 @@ function Form() {
 it('constat 51 : « C’est la même panne » retient le parent, et se défait ; l’encadré est annoncé', async () => {
   answer = { suggestions: [], related: [{ id: 21, reference: 'INC-2026-0021', title: 'Le VPN ne répond plus', status: 'In progress' }] }
   render(<Form />)
-  const attach = await screen.findByRole('button', { name: 'C\'est la même panne : rattacher à INC-2026-0021' })
-  expect(screen.getByLabelText('Suggestions du tri assisté').getAttribute('aria-live')).toBe('polite')
+  const attach = await screen.findByRole('button', { name: 'It is the same outage: attach to INC-2026-0021' })
+  expect(screen.getByLabelText('Assisted triage suggestions').getAttribute('aria-live')).toBe('polite')
   expect(attach.getAttribute('aria-pressed')).toBe('false')
   fireEvent.click(attach)
   expect(screen.getByLabelText('Parent').textContent).toBe('INC-2026-0021')
-  const undo = screen.getByRole('button', { name: 'Ne plus rattacher' })
+  const undo = screen.getByRole('button', { name: 'Stop attaching' })
   expect(undo.getAttribute('aria-pressed')).toBe('true')
   fireEvent.click(undo)
   expect(screen.getByLabelText('Parent').textContent).toBe('')

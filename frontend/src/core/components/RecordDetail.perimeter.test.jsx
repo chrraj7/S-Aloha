@@ -13,7 +13,7 @@ vi.mock('../../api', () => ({
 
 const config = perimeterId => ({
   title: 'Incidents', basePath: '/incidents', statuses: [{ value: 'New' }],
-  fields: [{ key: 'isMajor', label: 'Gravité', type: 'checkbox', checkboxLabel: 'Incident majeur', managerOnly: true }],
+  fields: [{ key: 'isMajor', label: 'Severity', type: 'checkbox', checkboxLabel: 'Major incident', managerOnly: true }],
   api: { get: () => Promise.resolve({ id: 7, reference: 'INC-2026-0007', title: 'Test', status: 'New', perimeterId,
     isMajor: false, createdByDisplayName: 'Lova', createdAt: '2026-10-07T08:00:00Z' }) }
 })
@@ -26,8 +26,8 @@ const show = perimeterId => render(
 afterEach(() => { cleanup(); adRole = 'User' })
 // Fiche cible (F15, étape 6) : le champ se lit dans son bloc ; « Modifier » ouvre le formulaire du bloc.
 const ouvrir = async () => {
-  expect(await screen.findByText('Incident majeur : non')).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Modifier : Informations' }))
+  expect(await screen.findByText('Major incident: non')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Edit: Information' }))
 }
 
 // INC-13, PER-06 : un champ réservé aux gestionnaires suit le rôle sur le périmètre de
@@ -35,14 +35,14 @@ const ouvrir = async () => {
 it('active « Incident majeur » pour le Manager du périmètre de l\'incident, User dans l\'AD', async () => {
   show(1)
   await ouvrir()
-  const box = await screen.findByRole('checkbox', { name: /Incident majeur/ })
+  const box = await screen.findByRole('checkbox', { name: /Major incident/ })
   await waitFor(() => expect(box.disabled).toBe(false))
 })
 
 it('grise « Incident majeur » sur un périmètre où l\'on est User', async () => {
   show(2)
   await ouvrir()
-  const box = await screen.findByRole('checkbox', { name: /Incident majeur/ })
+  const box = await screen.findByRole('checkbox', { name: /Major incident/ })
   await new Promise(r => setTimeout(r, 50))
   expect(box.disabled).toBe(true)
 })
@@ -51,6 +51,6 @@ it('grise « Incident majeur » pour un Manager AD qui n\'est que User du périm
   adRole = 'Manager'
   show(2)
   await ouvrir()
-  const box = await screen.findByRole('checkbox', { name: /Incident majeur/ })
+  const box = await screen.findByRole('checkbox', { name: /Major incident/ })
   await waitFor(() => expect(box.disabled).toBe(true))
 })

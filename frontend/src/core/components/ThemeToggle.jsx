@@ -23,12 +23,12 @@ export default function ThemeToggle({ labelled = false }) {
 
   if (labelled) return (
     <button type="button" className="menu-item" onClick={toggle}>
-      {dark ? <IconSun /> : <IconMoon />}<span>{dark ? 'Passer en mode clair' : 'Passer en mode sombre'}</span>
+      {dark ? <IconSun /> : <IconMoon />}<span>{dark ? 'Switch to light mode' : 'Switch to dark mode'}</span>
     </button>
   )
   return (
     <button type="button" className="icon-btn" onClick={toggle}
-      aria-label={dark ? 'Passer en mode clair' : 'Passer en mode sombre'}
+      aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
       title={dark ? 'Mode clair' : 'Mode sombre'}>
       {dark ? <IconSun /> : <IconMoon />}
     </button>

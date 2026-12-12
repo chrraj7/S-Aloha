@@ -18,11 +18,11 @@ function Gantt({ items }) {
   const weeks = [0, 7, 14, 21, 28]
   return (
     <figure className="card chart-card">
-      <figcaption><h3>Changements des 30 prochains jours</h3></figcaption>
+      <figcaption><h3>Changes in the next 30 days</h3></figcaption>
       <div className="chart-legend">
         <span><i className="swatch c3" />Standard</span><span><i className="swatch c1" />Normal</span><span><i className="swatch c2" />Urgent</span>
       </div>
-      {items.length === 0 ? <p className="muted small">Aucun changement planifié.</p> : (
+      {items.length === 0 ? <p className="muted small">No change scheduled.</p> : (
         <div className="gantt" role="list">
           <div className="gantt-scale" aria-hidden>
             {weeks.map(w => <span key={w} style={{ left: `${(w / 30) * 100}%` }}>{calendarDayMonthFr(shiftDay(today, w))}</span>)}
@@ -52,8 +52,8 @@ export function RiskMatrix({ cells }) {
   const at = (p, i) => cells.find(c => c.probability === p && c.impact === i)
   return (
     <figure className="card chart-card">
-      <figcaption><h3>Matrice des risques projets (impact × probabilité)</h3></figcaption>
-      <div className="risk-matrix" role="table" aria-label="Risques ouverts par probabilité et impact">
+      <figcaption><h3>Project risk matrix (impact × probability)</h3></figcaption>
+      <div className="risk-matrix" role="table" aria-label="Open risks by probability and impact">
         {[5, 4, 3, 2, 1].map(p => (
           <div className="rm-row" role="row" key={p}>
             <span className="rm-axis" role="rowheader">P{p}</span>
@@ -71,7 +71,7 @@ export function RiskMatrix({ cells }) {
           {[1, 2, 3, 4, 5].map(i => <span key={i} className="rm-axis" role="columnheader">I{i}</span>)}
         </div>
       </div>
-      <p className="muted small chart-note">Nombre de risques ouverts par case. Teinte : score probabilité × impact (critique à partir de 15).</p>
+      <p className="muted small chart-note">Number of open risks per cell. Shade: probability × impact score (critical from 15).</p>
     </figure>
   )
 }
@@ -82,18 +82,18 @@ export function RiskMatrix({ cells }) {
  * un écran étroit) et colonne du statut.
  */
 export function ProjectsProgress({ projects, portfolio = false }) {
-  const tolerances = [{ h: 'Délai', v: p => <Tolerance value={p.tolerance.time} /> }, { h: 'Coût', v: p => <Tolerance value={p.tolerance.cost} /> }]
-  const method = { h: 'Méthode', v: p => p.method }
+  const tolerances = [{ h: 'Schedule', v: p => <Tolerance value={p.tolerance.time} /> }, { h: 'Cost', v: p => <Tolerance value={p.tolerance.cost} /> }]
+  const method = { h: 'Method', v: p => p.method }
   return (
     <div className="card">
-      <h3 className="card-title">Avancement des projets</h3>
-      {projects.length === 0 ? <p className="muted small">Aucun projet en cours.</p> : (
+      <h3 className="card-title">Project progress</h3>
+      {projects.length === 0 ? <p className="muted small">No project in progress.</p> : (
         <DataTable compact rows={projects} columns={[
-          { h: 'Projet', v: p => <><Link to={`/projects/${p.id}`}>{p.reference}</Link> {p.title}</> },
+          { h: 'Project', v: p => <><Link to={`/projects/${p.id}`}>{p.reference}</Link> {p.title}</> },
           ...(portfolio ? tolerances : [method]),
-          { h: 'Avancement', v: p => p.progress != null && (
+          { h: 'Progress', v: p => p.progress != null && (
             <span className="progress"><span className="bar-track"><span className="bar" style={{ width: `${p.progress}%` }} /></span>{p.progress} %</span>) },
-          ...(portfolio ? [method, { h: 'Statut', v: p => p.status }] : tolerances),
+          ...(portfolio ? [method, { h: 'Status', v: p => p.status }] : tolerances),
         ]} />
       )}
     </div>
@@ -107,21 +107,21 @@ export default function ChangesProjectsTab({ data }) {
   return (
     <div className="report-body">
       <div className="kpi-row">
-        <Kpi value={fmt(kpis.successRate)} suffix=" %" label="Taux de succès des changements"
-          sub={kpis.implemented ? `sur ${kpis.implemented} changement(s) mis en œuvre` : 'Aucun changement mis en œuvre'} />
-        <Kpi value={type('Emergency')} label="Changements urgents"
-          sub={`${kpis.urgentShare == null ? '—' : fmt(kpis.urgentShare) + ' %'} des changements créés · ${type('Standard')} standard(s), ${type('Normal')} normal(aux)`} />
-        <Kpi value={fmt(kpis.projectsProgress, 0)} suffix=" %" label="Avancement moyen des projets"
-          sub={`${kpis.activeProjects} projet(s) en cours ou suspendu(s)`} />
+        <Kpi value={fmt(kpis.successRate)} suffix=" %" label="Change success rate"
+          sub={kpis.implemented ? `out of ${kpis.implemented} change(s) implemented` : 'No change implemented'} />
+        <Kpi value={type('Emergency')} label="Emergency changes"
+          sub={`${kpis.urgentShare == null ? '—' : fmt(kpis.urgentShare) + ' %'} of changes created · ${type('Standard')} standard(s), ${type('Normal')} normal`} />
+        <Kpi value={fmt(kpis.projectsProgress, 0)} suffix=" %" label="Average project progress"
+          sub={`${kpis.activeProjects} project(s) in progress or suspended`} />
         <Kpi value={data.projects.filter(p => p.tolerance.time === 'Out of tolerance' || p.tolerance.cost === 'Out of tolerance').length}
-          label="Projets hors tolérance" />
+          label="Projects out of tolerance" />
       </div>
       {/* CHG-33 à CHG-35 */}
       <div className="kpi-row">
-        <Kpi value={fmt(kpis.incidentAfterChange)} suffix=" %" label="Changements suivis d’un incident"
-          sub={`${kpis.incidentAfterChangeCount ?? 0} relié(s) à un incident dans les 7 jours de leur mise en œuvre`} />
-        <Kpi value={fmt(kpis.authorizationHours)} suffix=" h" label="Délai moyen d’autorisation" sub="Changements normaux et urgents" />
-        <Kpi value={fmt(kpis.slotRespect)} suffix=" %" label="Respect des créneaux" sub={`sur ${kpis.slotMeasured ?? 0} changement(s) aux dates réelles saisies`} />
+        <Kpi value={fmt(kpis.incidentAfterChange)} suffix=" %" label="Changes followed by an incident"
+          sub={`${kpis.incidentAfterChangeCount ?? 0} linked to an incident within 7 days of their implementation`} />
+        <Kpi value={fmt(kpis.authorizationHours)} suffix=" h" label="Average authorisation time" sub="Normal and emergency changes" />
+        <Kpi value={fmt(kpis.slotRespect)} suffix=" %" label="Slot compliance" sub={`out of ${kpis.slotMeasured ?? 0} change(s) with actual dates filled in`} />
       </div>
 
       <div className="report-grid">
@@ -131,9 +131,9 @@ export default function ChangesProjectsTab({ data }) {
 
       {/* CHG-32 : part des changements urgents, mois par mois. */}
       <div className="report-grid">
-        <HBars title="Part des changements urgents, par mois" unit=" %" max={100}
+        <HBars title="Share of emergency changes, by month" unit=" %" max={100}
           data={(kpis.urgentByMonth ?? []).map(m => ({ label: m.month, count: m.percent ?? 0 }))}
-          note="Changements urgents / changements créés dans le mois." />
+          note="Emergency changes / changes created in the month." />
       </div>
 
       <ProjectsProgress projects={data.projects} />
@@ -142,18 +142,18 @@ export default function ChangesProjectsTab({ data }) {
 }
 
 export const changesProjectsCsv = (d) => [
-  { title: 'Indicateurs', header: ['Indicateur', 'Valeur'], rows: [
-    ['Taux de succès des changements (%)', d.kpis.successRate], ['Changements mis en œuvre', d.kpis.implemented],
-    ...d.kpis.byType.map(t => [`Changements ${t.type.toLowerCase()}s créés`, t.count]),
-    ['Part des changements urgents (%)', d.kpis.urgentShare ?? ''],
-    ...(d.kpis.urgentByMonth ?? []).map(m => [`Changements urgents, ${m.month} (%)`, m.percent ?? '']),
-    ['Changements suivis d’un incident (%)', d.kpis.incidentAfterChange ?? ''], ['Délai moyen d’autorisation (heures)', d.kpis.authorizationHours ?? ''],
-    ['Respect des créneaux (%)', d.kpis.slotRespect ?? ''],
-    ['Avancement moyen des projets (%)', d.kpis.projectsProgress], ['Projets en cours', d.kpis.activeProjects]] },
-  { title: 'Changements des 30 prochains jours', header: ['Référence', 'Titre', 'Type', 'Risque', 'Statut', zoned('Début'), zoned('Fin')],
+  { title: 'Indicators', header: ['Indicator', 'Value'], rows: [
+    ['Change success rate (%)', d.kpis.successRate], ['Changes implemented', d.kpis.implemented],
+    ...d.kpis.byType.map(t => [`${t.type} changes created`, t.count]),
+    ['Share of emergency changes (%)', d.kpis.urgentShare ?? ''],
+    ...(d.kpis.urgentByMonth ?? []).map(m => [`Emergency changes, ${m.month} (%)`, m.percent ?? '']),
+    ['Changes followed by an incident (%)', d.kpis.incidentAfterChange ?? ''], ['Average authorisation time (hours)', d.kpis.authorizationHours ?? ''],
+    ['Slot compliance (%)', d.kpis.slotRespect ?? ''],
+    ['Average project progress (%)', d.kpis.projectsProgress], ['Projects in progress', d.kpis.activeProjects]] },
+  { title: 'Changes in the next 30 days', header: ['Reference', 'Title', 'Type', 'Risk', 'Status', zoned('Start'), zoned('Fin')],
     rows: d.upcoming.map(c => [c.reference, c.title, c.changeType, c.risk, c.status, dateTime(c.plannedStart), dateTime(c.plannedEnd)]) },
-  { title: 'Projets', header: ['Référence', 'Titre', 'Méthode', 'Avancement (%)', 'Délai', 'Coût'],
+  { title: 'Projects', header: ['Reference', 'Title', 'Method', 'Progress (%)', 'Schedule', 'Cost'],
     rows: d.projects.map(p => [p.reference, p.title, p.method, p.progress, p.tolerance.time, p.tolerance.cost]) },
-  { title: 'Risques projets ouverts', header: ['Projet', 'Risque', 'Probabilité', 'Impact', 'Score'],
+  { title: 'Open project risks', header: ['Project', 'Risk', 'Probability', 'Impact', 'Score'],
     rows: d.riskMatrix.flatMap(c => c.risks.map(r => [r.project, r.title, c.probability, c.impact, c.probability * c.impact])) },
 ]

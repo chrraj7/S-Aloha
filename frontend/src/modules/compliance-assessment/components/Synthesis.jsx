@@ -13,18 +13,18 @@ import DataTable from '../../../core/components/DataTable'
 export async function exportAssessment(id) {
   const x = await api.assessments.export(id)
   downloadCsv(`${x.reference}-synthese.csv`, [{
-    title: `${x.reference} — ${x.title} (${x.entityCategory}, ${x.referentialVersion}, ${x.status}${x.validatedAt ? ' le ' + date(x.validatedAt) : ''})`
-      + (x.maturity ? ` — maturité ${x.maturity.level} ${x.maturity.name}, ${maturityRule(x.maturityRule)}` : ''),
-    header: ['Exigence', 'Objectif', 'Pilier', 'Thématique', 'Score', 'Non applicable', 'Justification', 'Écart', 'Action liée', 'Statut de l\'action', 'Preuves', 'Niveau'],
+    title: `${x.reference} — ${x.title} (${x.entityCategory}, ${x.referentialVersion}, ${x.status}${x.validatedAt ? ' on ' + date(x.validatedAt) : ''})`
+      + (x.maturity ? ` — maturity ${x.maturity.level} ${x.maturity.name}, ${maturityRule(x.maturityRule)}` : ''),
+    header: ['Requirement', 'Objective', 'Pillar', 'Theme', 'Score', 'Non applicable', 'Justification', 'Gap', 'Linked action', 'Action status', 'Evidence', 'Level'],
     rows: x.rows.map(r => [r.code, `${r.objectiveId}. ${r.objectiveTitle}`, r.pillar, r.theme, r.score,
-      r.notApplicable ? 'Oui' : '', r.justification, r.gap, r.action, r.actionStatus, r.evidence, r.level])
+      r.notApplicable ? 'Yes' : '', r.justification, r.gap, r.action, r.actionStatus, r.evidence, r.level])
   }])
 }
 
-const pct = (p) => (p === null || p === undefined ? '—' : `${p.toLocaleString('fr-FR')} %`)
+const pct = (p) => (p === null || p === undefined ? '—' : `${p.toLocaleString('en-GB')} %`)
 
 /** NIS-28 : règle appliquée à la maturité. */
-export const maturityRule = (rule) => rule === 'Levels' ? 'par niveaux' : 'par seuils de score'
+export const maturityRule = (rule) => rule === 'Levels' ? 'by levels' : 'by score thresholds'
 
 function Bar({ label, percent, sub, stacked }) {
   return (
@@ -32,7 +32,7 @@ function Bar({ label, percent, sub, stacked }) {
       <span className="lbl" title={label}>{label}</span>
       {/* F15, constat 62 : sans réponse, ni amorce de barre ni « — » qui ressemble à une valeur. */}
       {percent === null || percent === undefined
-        ? <span className="bar-track muted small">Pas encore évalué</span>
+        ? <span className="bar-track muted small">Not assessed yet</span>
         : <><div className="bar-track"><div className="bar" style={{ width: percent + '%' }} /></div>
           <span className="val">{pct(percent)}</span></>}
       {sub && <span className="muted small bar-sub">{sub}</span>}
@@ -62,32 +62,31 @@ export default function Synthesis({ assessment, onChanged }) {
   return (
     <>
       <div className="kpi-row">
-        <div className="kpi"><div className="n">{pct(s.percent)}</div><div className="l">Score de conformité</div></div>
+        <div className="kpi"><div className="n">{pct(s.percent)}</div><div className="l">Compliance score</div></div>
         <div className="kpi"><div className="n">{s.maturity ? `${s.maturity.level}/5` : '—'}</div>
-          <div className="l">Maturité{s.maturity && ` : ${s.maturity.name}`}
+          <div className="l">Maturity{s.maturity && `: ${s.maturity.name}`}
             {s.maturityRule && <div className="small muted">{maturityRule(s.maturityRule)}</div>}</div></div>
-        <div className="kpi"><div className="n">{s.answered}/{s.applicable}</div><div className="l">Exigences répondues</div></div>
-        <div className="kpi"><div className="n">{s.gaps.length}</div><div className="l">Écarts</div></div>
+        <div className="kpi"><div className="n">{s.answered}/{s.applicable}</div><div className="l">Requirements answered</div></div>
+        <div className="kpi"><div className="n">{s.gaps.length}</div><div className="l">Gaps</div></div>
       </div>
 
       {/* NIS-28 : une partie seulement des exigences a un niveau ; la maturité reste par seuils. */}
       {s.withoutLevel > 0 && (
         <Notice tone="info">
-          Maturité calculée par seuils de score : {s.withoutLevel} exigence(s) évaluée(s) sans niveau. Quand toutes
-          en ont un (Paramétrage › Référentiel NIS 2), la maturité se calcule par niveaux.
+          Maturity computed by score thresholds: {s.withoutLevel} requirement(s) assessed without a level. When all have one (Settings › NIS 2 framework), maturity is computed by levels.
         </Notice>
       )}
 
       {/* Audit de design, A46 : les piliers (quatre lignes) au-dessus, sur toute la largeur, puis les objectifs
           sur deux colonnes — plus de demi-écran vide à côté d'une longue liste. */}
       <div className="card">
-        <h3 className="card-title">Par pilier</h3>
+        <h3 className="card-title">By pillar</h3>
         <div className="bars-2">
           {s.pillars.map(p => <Bar key={p.pillar} label={p.pillar} percent={p.percent} />)}
         </div>
       </div>
       <div className="card synthesis-objectives">
-        <h3 className="card-title">Par objectif de sécurité</h3>
+        <h3 className="card-title">By security objective</h3>
         <div className="bars-2">
           {s.objectives.map(o => <Bar key={o.id} stacked label={`${o.id}. ${o.title}`} percent={o.percent} sub={`${o.answered}/${o.applicable}`} />)}
         </div>
@@ -95,19 +94,19 @@ export default function Synthesis({ assessment, onChanged }) {
 
       <div className="card gap-above">
         <div className="gaps-head">
-          <h3 className="gaps-title">Écarts ({s.gaps.length})</h3>
-          <button className="btn ghost small" onClick={() => exportAssessment(assessment.id).catch(e => setExportError(e.message))}>Exporter la synthèse (CSV)</button>
+          <h3 className="gaps-title">Gaps ({s.gaps.length})</h3>
+          <button className="btn ghost small" onClick={() => exportAssessment(assessment.id).catch(e => setExportError(e.message))}>Export the summary (CSV)</button>
         </div>
         {exportError && <div className="error small" role="alert">{exportError}</div>}
         <p className="muted small para-gap">
-          Exigences notées sous 3, de l'écart le plus fort au plus faible. Chacune peut ouvrir une action au registre d'amélioration continue ; la colonne Action suit le plan de traitement.</p>
+          Requirements scored below 3, from the largest gap to the smallest. Each one can open an action in the continual improvement register; the Action column follows the treatment plan.</p>
         {s.gaps.length === 0
-          ? <p className="muted small">Aucun écart sur les exigences notées.</p>
+          ? <p className="muted small">No gap on the scored requirements.</p>
           : <DataTable wrap={false} rows={s.gaps} rowKey={g => g.code} columns={[
-            { h: 'Exigence', v: g => <b>{g.code}</b> },
-            { h: 'Thématique', v: g => g.theme },
+            { h: 'Requirement', v: g => <b>{g.code}</b> },
+            { h: 'Theme', v: g => g.theme },
             { h: 'Score', v: g => `${g.score}/3` },
-            { h: 'Écart', v: g => g.gap },
+            { h: 'Gap', v: g => g.gap },
             { h: 'Action', cell: 'actions', style: { textAlign: 'right' }, v: g => {
               // NIS-14 : l'action liée et son statut ; celle qu'on vient de créer en attendant le rechargement.
               const c = g.action ?? created[g.code]
@@ -116,7 +115,7 @@ export default function Synthesis({ assessment, onChanged }) {
                 ? <span className="muted small other-perimeter">Action in another perimeter</span>
                 : c?.reference
                   ? <Link to={'/improvements/' + c.id}>{c.reference}{c.status ? ` — ${c.status}` : ''} →</Link>
-                  : <button className="btn ghost small" onClick={() => act(g.code)}>Créer une action d'amélioration</button>}
+                  : <button className="btn ghost small" onClick={() => act(g.code)}>Create an improvement action</button>}
               {c?.error && <div className="error small gap-error" role="alert">{c.error}</div>}</>
             } },
           ]} />}

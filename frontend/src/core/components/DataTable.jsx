@@ -54,7 +54,7 @@ export default function DataTable({ columns, rows, rowKey = r => r.id, rowClass,
                   {cell === 'title' && folded.length > 0 && (
                     <span className="row-folded">{folded.map((f, k) => {
                       const v = f.v(r, n)
-                      return <span key={f.key ?? f.h ?? k}>{k > 0 && ' · '}{f.h} : {EMPTY(v) ? '—' : v}</span>
+                      return <span key={f.key ?? f.h ?? k}>{k > 0 && ' · '}{f.h}: {EMPTY(v) ? '—' : v}</span>
                     })}</span>)}
                 </Cell>)
             })}

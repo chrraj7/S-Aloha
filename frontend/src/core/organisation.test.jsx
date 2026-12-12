@@ -73,7 +73,7 @@ it('ORG-11 : une date du calendrier n’est jamais convertie, un instant donne l
 
 it('ORG-11 : une fiche affiche une date du calendrier telle que saisie, et la renvoie à minuit UTC', () => {
   setOrganisationTimeZone('Pacific/Tahiti')
-  const fd = { key: 'dueDate', label: 'Échéance', type: 'date' }
+  const fd = { key: 'dueDate', label: 'Due date', type: 'date' }
   expect(display(fd, { dueDate: '2026-12-07T00:00:00Z' })).toBe('07/12/2026')
   expect(toForm([fd], { dueDate: '2026-12-07T00:00:00Z' }).dueDate).toBe('2026-12-07')
   expect(toPayload([fd], { dueDate: '2026-12-07' }).dueDate).toBe('2026-12-07T00:00:00.000Z')
@@ -108,22 +108,22 @@ it('ORG-14 : un champ « date et heure » se lit à l’heure de l’organisatio
 
 it('ORG-14 : le formulaire dit le fuseau à côté du champ et envoie l’instant en UTC', () => {
   setOrganisationTimeZone('Pacific/Tahiti')
-  const fields = [{ key: 'plannedStart', label: 'Début planifié', type: 'datetime' }]
+  const fields = [{ key: 'plannedStart', label: 'Planned start', type: 'datetime' }]
   const form = toForm(fields, { plannedStart: '2026-12-07T19:12:00Z' })
   expect(form.plannedStart).toBe('2026-12-07T09:12')
   render(<RecordForm fields={fields} form={form} onChange={() => {}} />)
-  const input = screen.getByLabelText('Début planifié')
-  expect(screen.getByText('Heure de Tahiti').id).toBe(input.getAttribute('aria-describedby'))
+  const input = screen.getByLabelText('Planned start')
+  expect(screen.getByText('Time in Tahiti').id).toBe(input.getAttribute('aria-describedby'))
   expect(toPayload(fields, { plannedStart: '2026-12-07T09:12' }).plannedStart).toBe('2026-12-07T19:12:00.000Z')
-  expect(zoneLabel()).toBe('heure de Tahiti')
+  expect(zoneLabel()).toBe('time in Tahiti')
   setOrganisationTimeZone('Indian/Antananarivo')
-  expect(zoneLabel()).toBe('heure d’Antananarivo')
+  expect(zoneLabel()).toBe('time in Antananarivo')
 })
 
 it('ORG-13 : un export CSV donne les heures dans le fuseau de l’organisation et le nomme dans l’en-tête', () => {
   setOrganisationTimeZone('Europe/Paris')
   posteAt(180)
-  expect(zoned('Début')).toBe('Début (Europe/Paris)')
+  expect(zoned('Start')).toBe('Start (Europe/Paris)')
   expect(dateTime('2026-01-15T08:12:00Z')).toBe('15/01/2026 09:12')
   expect(dateTime(null)).toBe('')
 })
@@ -146,29 +146,29 @@ it('Administration › Organisation : le fuseau, le calendrier par défaut et l�
   read.mockResolvedValue({ timeZone: 'Pacific/Tahiti' })
   render(<Organisation />)
   expect(await screen.findByText('07/12/2026 15:04')).toBeTruthy()
-  fireEvent.change(screen.getByLabelText('Fuseau horaire'), { target: { value: 'Pacific/Tahiti' } })
-  fireEvent.click(screen.getByLabelText('Samedi'))
-  fireEvent.change(screen.getByLabelText('Daily digest des courriels'), { target: { value: '06:45' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+  fireEvent.change(screen.getByLabelText('Time zone'), { target: { value: 'Pacific/Tahiti' } })
+  fireEvent.click(screen.getByLabelText('Saturday'))
+  fireEvent.change(screen.getByLabelText('Email daily digest'), { target: { value: '06:45' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(save).toHaveBeenCalled())
   expect(save.mock.calls[0][0]).toMatchObject({ timeZone: 'Pacific/Tahiti', defaultWorkingDays: '1,2,3,4,5,6', digestTime: '06:45',
     defaultOpeningTime: '08:00', defaultHolidays: '2026-12-25' })
-  expect(await screen.findByText('Réglages enregistrés : heure.')).toBeTruthy()
+  expect(await screen.findByText('Settings saved: time.')).toBeTruthy()
   expect(organisationTimeZone()).toBe('Pacific/Tahiti')
 })
 
 it('ORG-16 : le calendrier de l’organisation préremplit un nouveau service, sans écraser une valeur reçue', async () => {
   calendar.mockResolvedValueOnce({ timeZone: 'Europe/Paris', workingDays: '1,2,3,4,5', openingTime: '08:00', closingTime: '18:00', holidays: '' })
   const config = {
-    title: 'Catalogue des services', sub: '', statuses: [], columns: [], basePath: '/services', empty: 'Aucun service.',
-    createLabel: '+ Nouveau service', createTitle: 'Nouveau service',
-    fields: [{ key: 'title', label: 'Service', required: true }, { key: 'workingDays', label: 'Jours ouvrés' },
-      { key: 'openingTime', label: 'Ouverture', type: 'time' }, { key: 'closingTime', label: 'Fermeture', type: 'time' }],
+    title: 'Service catalogue', sub: '', statuses: [], columns: [], basePath: '/services', empty: 'Aucun service.',
+    createLabel: '+ New service', createTitle: 'New service',
+    fields: [{ key: 'title', label: 'Service', required: true }, { key: 'workingDays', label: 'Working days' },
+      { key: 'openingTime', label: 'Opening', type: 'time' }, { key: 'closingTime', label: 'Closing', type: 'time' }],
     api: { list: () => Promise.resolve([]), create: vi.fn() },
     createDefaults: () => calendar().then(c => ({ workingDays: c.workingDays, openingTime: c.openingTime, closingTime: c.closingTime })),
   }
-  render(<MemoryRouter initialEntries={['/services?nouveau=1&closingTime=17:00']}><RecordList config={config} /></MemoryRouter>)
-  await waitFor(() => expect(screen.getByLabelText('Jours ouvrés').value).toBe('1,2,3,4,5'))
-  expect(screen.getByLabelText('Ouverture').value).toBe('08:00')
-  expect(screen.getByLabelText('Fermeture').value).toBe('17:00')
+  render(<MemoryRouter initialEntries={['/services?new=1&closingTime=17:00']}><RecordList config={config} /></MemoryRouter>)
+  await waitFor(() => expect(screen.getByLabelText('Working days').value).toBe('1,2,3,4,5'))
+  expect(screen.getByLabelText('Opening').value).toBe('08:00')
+  expect(screen.getByLabelText('Closing').value).toBe('17:00')
 })

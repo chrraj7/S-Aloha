@@ -22,7 +22,7 @@ describe('Registres : titres et sous-titres', () => {
     for (const c of configs) expect(c.sub, c.title).not.toMatch(/\(ITIL\)/)
   })
   it('le registre des CI et les accords portent le titre de leur entrée de menu', () => {
-    expect(ciConfig.title).toBe('Registre des CI')
+    expect(ciConfig.title).toBe('CI register')
     expect(labelOf(ciConfig.basePath)).toBe(ciConfig.title)
     const agreements = agreementConfig([])
     expect(agreements.title).toBe('Accords (SLA)')

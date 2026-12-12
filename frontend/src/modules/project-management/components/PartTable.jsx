@@ -30,14 +30,14 @@ export default function PartTable({ project, segment, title, hint, fields, colum
   const save = () => (editing === 'new' ? client.create(toPayload(fields, form)) : client.update(editing.id, toPayload(fields, form)))
     .then(() => { setEditing(null); load(); onChanged?.() })
     .catch(e => setError(e.message))
-  const remove = (row) => confirmAction({ title: 'Supprimer cet élément ?', confirmLabel: 'Supprimer', danger: true })
+  const remove = (row) => confirmAction({ title: 'Delete this item?', confirmLabel: 'Delete', danger: true })
     .then(ok => ok && client.remove(row.id).then(() => { load(); onChanged?.() }).catch(e => setError(e.message)))
 
   return (
     <div className="card gap-below">
       <div className="part-head">
         <h3 className="part-title">{title}{rows && ` (${rows.length})`}</h3>
-        {canWrite && !frozen && editing === null && <button className="btn small" onClick={() => open(null)}>+ Ajouter</button>}
+        {canWrite && !frozen && editing === null && <button className="btn small" onClick={() => open(null)}>+ Add</button>}
       </div>
       {hint && <p className="muted small para-gap">{hint}</p>}
       {error && <Notice tone="error">{error}</Notice>}
@@ -45,8 +45,8 @@ export default function PartTable({ project, segment, title, hint, fields, colum
         <div className="part-form">
           <RecordForm fields={fields} form={form} onChange={patch => setForm(f => ({ ...f, ...patch }))} creating={editing === 'new'} />
           <div className="part-actions">
-            <button className="btn small" onClick={save}>Enregistrer</button>
-            <button className="btn ghost small" onClick={() => setEditing(null)}>Annuler</button>
+            <button className="btn small" onClick={save}>Save</button>
+            <button className="btn ghost small" onClick={() => setEditing(null)}>Cancel</button>
           </div>
         </div>
       )}
@@ -56,8 +56,8 @@ export default function PartTable({ project, segment, title, hint, fields, colum
           ...columns,
           { h: 'Actions', hidden: true, cell: 'actions', style: { textAlign: 'right', whiteSpace: 'nowrap' }, v: r => (actions || (canWrite || canDelete) && !frozen) && <>
             {actions?.(r, load, rows)}
-            {canWrite && !frozen && <button className="btn ghost small" onClick={() => open(r)}>Modifier</button>}{' '}
-            {canDelete && !frozen && <button className="btn ghost small danger" onClick={() => remove(r)} aria-label="Supprimer">×</button>}</> },
+            {canWrite && !frozen && <button className="btn ghost small" onClick={() => open(r)}>Edit</button>}{' '}
+            {canDelete && !frozen && <button className="btn ghost small danger" onClick={() => remove(r)} aria-label="Delete">×</button>}</> },
         ]} />}
     </div>
   )

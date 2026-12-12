@@ -29,6 +29,6 @@ const shown = c => [c.title, c.sub, c.createLabel, c.createTitle, c.empty, c.own
 
 it('constats 25, 94 : aucun identifiant de règle dans les textes que les pratiques affichent', () => {
   expect(configs).toHaveLength(12)
-  const found = configs.flatMap(c => shown(c).filter(t => RULE.test(t)).map(t => `${c.title} : ${t}`))
+  const found = configs.flatMap(c => shown(c).filter(t => RULE.test(t)).map(t => `${c.title}: ${t}`))
   expect(found).toEqual([])
 })

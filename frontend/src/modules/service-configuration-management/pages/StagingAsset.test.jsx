@@ -37,10 +37,10 @@ it('CMA-08 : la fiche de l’actif montre le CI candidat de la Assisted CMDB ; l
   page()
   const help = await screen.findByLabelText('Assisted CMDB')
   expect(help.textContent).toContain('Même nom d’hôte et même système.')
-  fireEvent.click(within(help).getByText('Rapprocher de CI-2026-0041'))
+  fireEvent.click(within(help).getByText('Reconcile with CI-2026-0041'))
   // F15, constat 92 : la boîte commune confirme le rapprochement.
-  const dialog = await screen.findByRole('alertdialog', { name: 'Rapprocher cet actif de CI-2026-0041 ?' })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Rapprocher' }))
+  const dialog = await screen.findByRole('alertdialog', { name: 'Reconcile this asset with CI-2026-0041 ?' })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Reconcile' }))
   await waitFor(() => expect(reconcile).toHaveBeenCalledWith(71, { action: 'update', targetCiId: 41 }))
 })
 
@@ -48,10 +48,10 @@ it('CMA-08 : un type proposé préremplit la création ; une proposition se reje
   proposals = [{ id: 6, field: 'ciType', after: 'Workstation', reasons: 'Ports d’impression ouverts.', stale: false, candidate: null }]
   page()
   const help = await screen.findByLabelText('Assisted CMDB')
-  fireEvent.click(within(help).getByText('Rejeter'))
+  fireEvent.click(within(help).getByText('Reject'))
   await waitFor(() => expect(reject).toHaveBeenCalledWith(71, 6))
-  fireEvent.click(within(await screen.findByLabelText('Assisted CMDB')).getByText('Créer en Workstation'))
-  expect(await screen.findByText('Nouveau CI')).toBeTruthy()
+  fireEvent.click(within(await screen.findByLabelText('Assisted CMDB')).getByText('Create as Workstation'))
+  expect(await screen.findByText('New CI')).toBeTruthy()
   expect(screen.getByDisplayValue('Workstation')).toBeTruthy()
   expect(reconcile).not.toHaveBeenCalled()
 })

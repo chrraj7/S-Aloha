@@ -8,8 +8,8 @@ const FORM_KEY = { owner: 'ownerId' }
 
 /** Propositions sur deux enregistrements (CMDB assistée) : leur intitulé, suivi de l'autre CI. */
 const PAIRS = {
-  merge: () => 'Fusion avec',
-  relation: p => `Relation : ${p.after.split('|').slice(1).join('|')}`,
+  merge: () => 'Merge with',
+  relation: p => `Relationship: ${p.after.split('|').slice(1).join('|')}`,
 }
 
 /** Valeur lisible : libellé d'une option (service du catalogue) plutôt que son identifiant. */
@@ -62,20 +62,20 @@ export default function Proposals({ config, record, reload, title = 'Suggestions
           return (
             <li key={p.id} style={{ marginBottom: 10 }}>
               {PAIRS[p.field]
-                ? <b>{PAIRS[p.field](p)} {p.cited?.[0] ? <Link to={hrefOf(p.cited[0].type, p.cited[0].id)}>{p.cited[0].reference}</Link> : 'un autre CI'}</b>
-                : <><b>{label} : {display(field, p.after)}</b>{p.before ? <span className="small"> (actuellement {display(field, p.before)})</span> : null}</>}
+                ? <b>{PAIRS[p.field](p)} {p.cited?.[0] ? <Link to={hrefOf(p.cited[0].type, p.cited[0].id)}>{p.cited[0].reference}</Link> : 'another CI'}</b>
+                : <><b>{label}: {display(field, p.after)}</b>{p.before ? <span className="small"> (currently {display(field, p.before)})</span> : null}</>}
               <div className="small">{p.reasons}{p.cited?.length > 0 && <> — {p.cited.map((c, i) => <React.Fragment key={c.type + c.id}>
                 {i > 0 && ', '}<Link to={hrefOf(c.type, c.id)}>{c.reference}</Link></React.Fragment>)}</>}</div>
               {p.stale
-                ? <div className="small" role="note">Périmée : la fiche a changé depuis ; elle se recalcule.</div>
+                ? <div className="small" role="note">Outdated: the record has changed since; it is being recomputed.</div>
                 : PAIRS[p.field]
                   // CMA-02, CMA-05 : une fusion ou une relation se décide dans la file de la CMDB assistée (CI conservé, type).
-                  ? <div className="toolbar"><Link className="btn small" to="/configuration/assisted">Décider dans la file</Link>
-                      <button className="btn ghost small" onClick={() => reject(p)}>Rejeter</button></div>
+                  ? <div className="toolbar"><Link className="btn small" to="/configuration/assisted">Decide in the queue</Link>
+                      <button className="btn ghost small" onClick={() => reject(p)}>Reject</button></div>
                   : !open && <div className="toolbar">
-                    <button className="btn small" onClick={() => (p.field === 'owner' ? start(p) : apply(p, p.after))}>Appliquer</button>
-                    <button className="btn ghost small" onClick={() => start(p, '')}>Corriger</button>
-                    <button className="btn ghost small" onClick={() => reject(p)}>Rejeter</button>
+                    <button className="btn small" onClick={() => (p.field === 'owner' ? start(p) : apply(p, p.after))}>Apply</button>
+                    <button className="btn ghost small" onClick={() => start(p, '')}>Correct</button>
+                    <button className="btn ghost small" onClick={() => reject(p)}>Reject</button>
                   </div>}
               {open && (
                 <div className="form-grid" style={{ marginTop: 6 }}>
@@ -88,11 +88,11 @@ export default function Proposals({ config, record, reload, title = 'Suggestions
                       : <input id={`proposal-${p.id}`} value={editing.value} onChange={e => setEditing({ ...editing, value: e.target.value })} />}
                   </div>
                   {editing.reason !== undefined && (
-                    <div className="field"><label htmlFor={`proposal-reason-${p.id}`}>Motif d’escalade</label>
+                    <div className="field"><label htmlFor={`proposal-reason-${p.id}`}>Escalation reason</label>
                       <textarea id={`proposal-reason-${p.id}`} rows={2} value={editing.reason} onChange={e => setEditing({ ...editing, reason: e.target.value })} /></div>)}
                   <div className="toolbar">
-                    <button className="btn small" onClick={() => apply(p, editing.value, editing.reason)} disabled={!String(editing.value).trim()}>Enregistrer</button>
-                    <button className="btn ghost small" onClick={() => setEditing(null)}>Annuler</button>
+                    <button className="btn small" onClick={() => apply(p, editing.value, editing.reason)} disabled={!String(editing.value).trim()}>Save</button>
+                    <button className="btn ghost small" onClick={() => setEditing(null)}>Cancel</button>
                   </div>
                 </div>)}
             </li>)

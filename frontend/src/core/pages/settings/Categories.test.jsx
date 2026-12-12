@@ -16,22 +16,22 @@ afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 it('ADM-50 : ajouter une catégorie à la pratique affichée', async () => {
   render(<MemoryRouter><Categories /></MemoryRouter>)
-  expect(await screen.findByText('1 catégorie(s) active(s) : la catégorie se choisit dans la liste.')).toBeTruthy()
-  fireEvent.change(screen.getByLabelText('Nouvelle catégorie'), { target: { value: 'Server' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Ajouter' }))
+  expect(await screen.findByText('1 active category(ies): the category is chosen from the list.')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('New category'), { target: { value: 'Server' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Add' }))
   await waitFor(() => expect(create).toHaveBeenCalledWith({ practice: 'incident', name: 'Server' }))
 })
 
 it('ADM-53 : une catégorie utilisée se désactive mais ne se supprime pas', async () => {
   render(<MemoryRouter><Categories /></MemoryRouter>)
-  await screen.findByLabelText('Nom de la catégorie Network')
-  expect(screen.getAllByRole('button', { name: 'Supprimer' })).toHaveLength(1)   // seule « Imprimantes », inutilisée
-  fireEvent.click(screen.getByRole('button', { name: 'Désactiver' }))
+  await screen.findByLabelText('Category name Network')
+  expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(1)   // seule « Imprimantes », inutilisée
+  fireEvent.click(screen.getByRole('button', { name: 'Switch off' }))
   await waitFor(() => expect(update).toHaveBeenCalledWith(1, { practice: 'incident', name: 'Network', active: false }))
 })
 
 it('ADM-51 : sans catégorie active, la saisie est libre', async () => {
   render(<MemoryRouter initialEntries={['/settings/categories?practice=problem']}><Categories /></MemoryRouter>)
-  expect(await screen.findByText('Aucune catégorie active : la catégorie se saisit librement.')).toBeTruthy()
+  expect(await screen.findByText('No active category: the category is entered freely.')).toBeTruthy()
   expect(list).toHaveBeenCalledWith('problem')
 })

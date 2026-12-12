@@ -8,7 +8,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 // Configuration réelle des incidents.
 let record
 vi.mock('../../api', () => ({
-  getUser: () => ({ username: 'gest', displayName: 'Gestionnaire', role: 'Manager' }),
+  getUser: () => ({ username: 'gest', displayName: 'Manager', role: 'Manager' }),
   api: {
     incidents: {
       get: () => Promise.resolve({ ...record }),
@@ -25,7 +25,7 @@ const { default: RecordDetail } = await import('./RecordDetail')
 const { incidentConfig } = await import('../../modules/incident-management/config')
 
 const base = { id: 9, reference: 'INC-2026-0009', title: 'VPN injoignable', description: '', impact: 'Medium', urgency: 'Medium',
-  ownerType: 'User', ownerId: 'gest', ownerDisplayName: 'Gestionnaire', perimeterId: 1, createdByDisplayName: 'U',
+  ownerType: 'User', ownerId: 'gest', ownerDisplayName: 'Manager', perimeterId: 1, createdByDisplayName: 'U',
   createdAt: '2026-11-30T08:00:00Z', priority: 'P3' }
 beforeEach(() => { record = { ...base, status: 'In progress' } })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
@@ -43,26 +43,26 @@ const boite = (nom) => screen.findByRole('dialog', { name: nom })
 it('constat 47 : un incident en cours ne montre pas les champs des autres étapes', async () => {
   renderDetail()
   await screen.findByRole('heading', { name: 'Classification' })
-  for (const nom of ['Résolution', 'Code de résolution', 'Motif d\'attente', 'Motif de réouverture', 'Motif d’escalade']) {
+  for (const nom of ['Resolution', 'Resolution code', 'Hold reason', 'Reopening reason', 'Escalation reason']) {
     expect(lu(nom) ?? champ(nom), nom).toBeNull()
   }
   // Le bloc de la résolution, vide à ce stade, ne paraît pas.
-  expect(screen.queryByRole('heading', { name: 'Résolution' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Resolution' })).toBeNull()
 })
 
 it('constat 38 : « Résoudre… » fait paraître les champs de l’étape, obligatoires, et dit ce qu’il faut renseigner', async () => {
   renderDetail()
-  const etapes = await screen.findByRole('group', { name: 'Actions de la fiche' })
-  await waitFor(() => expect(within(etapes).getByRole('button', { name: 'Résoudre…' })).toBeTruthy())
-  fireEvent.click(within(etapes).getByRole('button', { name: 'Résoudre…' }))
-  const box = await boite('Résoudre : INC-2026-0009')
-  expect(within(box).getByLabelText(/^Résolution/).getAttribute('aria-required')).toBe('true')
-  expect(within(box).getByText('À renseigner : Résolution, Code de résolution.')).toBeTruthy()
-  fireEvent.change(within(box).getByLabelText(/^Résolution/), { target: { value: 'Concentrateur VPN redémarré.' } })
-  fireEvent.change(within(box).getByLabelText(/^Code de résolution/), { target: { value: 'Fix applied' } })
+  const etapes = await screen.findByRole('group', { name: 'Record actions' })
+  await waitFor(() => expect(within(etapes).getByRole('button', { name: 'Resolve…' })).toBeTruthy())
+  fireEvent.click(within(etapes).getByRole('button', { name: 'Resolve…' }))
+  const box = await boite('Resolve: INC-2026-0009')
+  expect(within(box).getByLabelText(/^Resolution(?! code)/).getAttribute('aria-required')).toBe('true')
+  expect(within(box).getByText('To fill in: Resolution, Resolution code.')).toBeTruthy()
+  fireEvent.change(within(box).getByLabelText(/^Resolution(?! code)/), { target: { value: 'Concentrateur VPN redémarré.' } })
+  fireEvent.change(within(box).getByLabelText(/^Resolution code/), { target: { value: 'Fix applied' } })
   expect(within(box).queryByText(/À renseigner/)).toBeNull()
   // Annuler : le statut ne change pas.
-  fireEvent.click(within(box).getByRole('button', { name: 'Annuler' }))
+  fireEvent.click(within(box).getByRole('button', { name: 'Cancel' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(screen.getByText('In progress', { selector: '.badge' })).toBeTruthy()
 })
@@ -70,21 +70,21 @@ it('constat 38 : « Résoudre… » fait paraître les champs de l’étape, obl
 it('constat 47 : rouvrir un incident résolu fait paraître le motif de réouverture', async () => {
   record = { ...base, status: 'Resolved', resolution: 'Redémarré', resolutionCode: 'Fix applied' }
   renderDetail()
-  await screen.findByRole('heading', { name: 'Résolution' })
-  expect(lu('Motif de réouverture')).toBeNull()
-  fireEvent.click(await screen.findByRole('button', { name: 'Rouvrir…' }))
-  const box = await boite('Rouvrir : INC-2026-0009')
-  expect(within(box).getByLabelText(/^Motif de réouverture/)).toBeTruthy()
+  await screen.findByRole('heading', { name: 'Resolution' })
+  expect(lu('Reopening reason')).toBeNull()
+  fireEvent.click(await screen.findByRole('button', { name: 'Reopen…' }))
+  const box = await boite('Reopen: INC-2026-0009')
+  expect(within(box).getByLabelText(/^Reopening reason/)).toBeTruthy()
   // La résolution saisie reste lisible.
   expect(screen.getByText('Redémarré')).toBeTruthy()
 })
 
 it('constats 42 et 43 : règles repliées, onglets comptés', async () => {
   renderDetail()
-  const regles = (await screen.findByText('Règles de la pratique')).closest('details')
+  const regles = (await screen.findByText('Practice rules')).closest('details')
   expect(regles.open).toBe(false)
   await waitFor(() => expect(screen.getByRole('tab', { name: 'Liens 2' })).toBeTruthy())
-  expect(screen.getByRole('tab', { name: 'Commentaires 1' })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Comments 1' })).toBeTruthy()
   // Rien à compter : pas de pastille.
-  expect(screen.getByRole('tab', { name: 'Pièces jointes' })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Attachments' })).toBeTruthy()
 })

@@ -37,10 +37,10 @@ export default function CopyButton({ text, label = 'Copier', className = 'btn gh
   return (
     <>
       <button type="button" className={className} onClick={() => copyText(text).then(ok => setState(ok ? 'ok' : 'ko'))}>
-        {state === 'ok' ? 'Copié ✓' : label}
+        {state === 'ok' ? 'Copied ✓' : label}
       </button>
-      <span className="sr-only" role="status">{state === 'ok' ? 'Copié dans le presse-papiers.' : ''}</span>
-      {state === 'ko' && <span className="copy-failed small" role="alert">Copie impossible ici : sélectionnez le texte et copiez-le (Ctrl C).</span>}
+      <span className="sr-only" role="status">{state === 'ok' ? 'Copied to the clipboard.' : ''}</span>
+      {state === 'ko' && <span className="copy-failed small" role="alert">Copy impossible here: select the text and copy it (Ctrl C).</span>}
     </>
   )
 }

@@ -44,7 +44,7 @@ export function SupportContact({ org, className = 'muted small' }) {
   ].filter(Boolean)
   return (
     <p className={'support-contact ' + className}>
-      Support : {items.flatMap((x, i) => (i ? [' · ', x] : [x]))}
+      Support: {items.flatMap((x, i) => (i ? [' · ', x] : [x]))}
     </p>
   )
 }
@@ -62,7 +62,7 @@ export function LoginIdentity({ org, background = 'theme' }) {
           {logoUrl(org) && <OrganisationLogo org={org} background={background} size={40} />}
           <div>
             <p className="login-org-name">{org.name || 'S-Aloha'}</p>
-            {org.name && <p className="muted small">avec S-Aloha</p>}
+            {org.name && <p className="muted small">with S-Aloha</p>}
           </div>
         </div>)}
       {org.loginMessage && <p className="login-org-message">{org.loginMessage}</p>}

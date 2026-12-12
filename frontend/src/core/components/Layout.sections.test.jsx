@@ -15,13 +15,13 @@ const spaces = () => [...document.querySelectorAll('.space-rail .rail-btn[aria-p
 // avec « Découverte du réseau », CFG-46) et Administration (Admin). Une section sans entrée visible
 // pour le rôle ne s'affiche pas (ni titre ni filet).
 it.each([
-  ['Admin', ['Mon compte', 'Paramétrage', 'Administration']],
-  ['Manager', ['Mon compte', 'Paramétrage']],
-  ['User', ['Mon compte']],
-])('registre réel : dans Réglages, un %s voit les sections %j, jamais une section vide', (r, expected) => {
+  ['Admin', ['My account', 'Settings', 'Administration']],
+  ['Manager', ['My account', 'Settings']],
+  ['User', ['My account']],
+])('registre réel: in Settings, un %s voit les sections %j, never une section vide', (r, expected) => {
   role = r
   render(<MemoryRouter initialEntries={['/preferences']}><Routes><Route path="*" element={<Layout />} /></Routes></MemoryRouter>)
   expect(titles()).toEqual(expected)
   // Le rail garde les mêmes espaces pour tous ; l'Assistance attend une fonctionnalité activée.
-  expect(spaces()).toEqual(['Pilotage', 'Pratiques', 'Projets', 'Conformité', 'Réglages'])
+  expect(spaces()).toEqual(['Steering', 'Practices', 'Projects', 'Compliance', 'Settings'])
 })

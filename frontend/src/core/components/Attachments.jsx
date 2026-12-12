@@ -26,7 +26,7 @@ export default function Attachments({ type, id, perimeterId }) {
   const upload = e => {
     const file = e.target.files?.[0]
     if (!file) return
-    if (file.size > data.maxFileMb * 1024 * 1024) { setError(`Fichier trop volumineux : ${data.maxFileMb} Mo au plus.`); e.target.value = ''; return }
+    if (file.size > data.maxFileMb * 1024 * 1024) { setError(`File too large: ${data.maxFileMb} MB at most.`); e.target.value = ''; return }
     setBusy(true); setError('')
     api.attachments.upload(type, id, file).then(load).catch(err => setError(err.message))
       .finally(() => { setBusy(false); if (input.current) input.current.value = '' })
@@ -36,23 +36,23 @@ export default function Attachments({ type, id, perimeterId }) {
   return (
     <div className="card">
       {error && <div className="error" role="alert">{error}</div>}
-      {!data.enabled && <div className="notice warn" role="status">Pièces jointes non activées : l’administrateur règle le stockage (Administration › Messagerie et stockage).</div>}
-      {data.items.length === 0 ? <p className="muted small">Aucune pièce jointe.</p> : (
+      {!data.enabled && <div className="notice warn" role="status">Attachments are not switched on: the administrator sets up storage (Administration › Mail and storage).</div>}
+      {data.items.length === 0 ? <p className="muted small">No attachment.</p> : (
         <ul className="plain-list">
           {data.items.map(a => (
             <li key={a.id} style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
               <a href={api.attachments.contentUrl(a.id)} download={a.fileName}><b>{a.fileName}</b></a>
               <span className="muted small">{size(a.size)} · {a.createdByDisplayName}, {dateTimeFr(a.createdAt)}</span>
-              {canRemove(a) && <button className="btn ghost small" onClick={() => remove(a)} aria-label={`Retirer ${a.fileName}`}>Retirer</button>}
+              {canRemove(a) && <button className="btn ghost small" onClick={() => remove(a)} aria-label={`Remove ${a.fileName}`}>Remove</button>}
             </li>))}
         </ul>)}
       {data.enabled && <div style={{ marginTop: 12 }}>
         {/* Constat 44 : un bouton, atteignable au clavier, ouvre le sélecteur ; le champ fichier reste caché. */}
         <button type="button" className="btn ghost" onClick={() => input.current?.click()} disabled={busy} aria-busy={busy || undefined}>
-          {busy ? 'Envoi…' : '+ Joindre un fichier'}
+          {busy ? 'Sending…' : '+ Attach a file'}
         </button>
-        <input ref={input} type="file" hidden tabIndex={-1} onChange={upload} disabled={busy} accept={data.extensions.join(',')} aria-label="Fichier à joindre" />
-        <small className="field-hint">{data.maxFileMb} Mo au plus · {data.extensions.join(', ')}</small>
+        <input ref={input} type="file" hidden tabIndex={-1} onChange={upload} disabled={busy} accept={data.extensions.join(',')} aria-label="File to attach" />
+        <small className="field-hint">{data.maxFileMb} MB at most · {data.extensions.join(', ')}</small>
       </div>}
     </div>
   )

@@ -25,30 +25,30 @@ export function AgreementReviews({ agreement, onSaved }) {
 
   return (
     <div className="card gap-above">
-      <h3 className="card-title tight">Revues du SLA</h3>
+      <h3 className="card-title tight">SLA reviews</h3>
       <p className="card-hint">
-        Prochaine revue : {calendarFr(agreement.reviewDate)}. Une revue enregistrée la reporte de 12 mois, sauf date choisie.</p>
-      {reviews.length === 0 && <p className="muted small">Aucune revue enregistrée.</p>}
+        Next review: {calendarFr(agreement.reviewDate)}. A recorded review postpones it by 12 months, unless a date is chosen.</p>
+      {reviews.length === 0 && <p className="muted small">No review recorded.</p>}
       {reviews.map(r => (
         <div key={r.id} className="sla-review">
-          <b>{dateTimeFr(r.reviewedAt)}</b> — {r.reviewedBy} · prochaine le {calendarFr(r.nextReviewDate)}
-          {r.findings && <p className="sla-review-text"><b>Constats :</b> {r.findings}</p>}
-          {r.decisions && <p className="sla-review-text"><b>Décisions :</b> {r.decisions}</p>}
+          <b>{dateTimeFr(r.reviewedAt)}</b> — {r.reviewedBy} · next on {calendarFr(r.nextReviewDate)}
+          {r.findings && <p className="sla-review-text"><b>Findings:</b> {r.findings}</p>}
+          {r.decisions && <p className="sla-review-text"><b>Decisions:</b> {r.decisions}</p>}
         </div>))}
       {isManager && agreement.status !== 'Expired' && (
         <div className="sla-review-form">
           {error && <Notice tone="error">{error}</Notice>}
           <div className="row2">
-            <div className="field"><label htmlFor="review-findings">Constats</label>
+            <div className="field"><label htmlFor="review-findings">Findings</label>
               <textarea id="review-findings" rows={2} value={f.findings} onChange={e => setF({ ...f, findings: e.target.value })}
-                placeholder="Respect des délais, incidents marquants, retours du client…" /></div>
-            <div className="field"><label htmlFor="review-decisions">Décisions</label>
+                placeholder="Deadline compliance, notable incidents, customer feedback…" /></div>
+            <div className="field"><label htmlFor="review-decisions">Decisions</label>
               <textarea id="review-decisions" rows={2} value={f.decisions} onChange={e => setF({ ...f, decisions: e.target.value })}
-                placeholder="Cibles revues, actions, amélioration…" /></div>
+                placeholder="Targets reviewed, actions, improvement…" /></div>
           </div>
-          <div className="field field-date"><label htmlFor="review-next">Prochaine revue (facultatif)</label>
+          <div className="field field-date"><label htmlFor="review-next">Next review (optional)</label>
             <input id="review-next" type="date" value={f.nextReviewDate} onChange={e => setF({ ...f, nextReviewDate: e.target.value })} /></div>
-          <button className="btn" onClick={save} disabled={!f.findings.trim() && !f.decisions.trim()}>Enregistrer la revue</button>
+          <button className="btn" onClick={save} disabled={!f.findings.trim() && !f.decisions.trim()}>Save the review</button>
         </div>)}
     </div>
   )
@@ -68,24 +68,24 @@ export function AgreementCompliance({ agreement }) {
   if (!data) return null
   return (
     <div className="card gap-above">
-      <h3 className="card-title tight">Respect du SLA</h3>
+      <h3 className="card-title tight">SLA compliance</h3>
       <p className="card-hint">
-        Part des incidents du service résolus dans le délai, par mois
-        {data.complianceTarget != null ? ` ; cible : ${data.complianceTarget} %. Un mois achevé sous la cible alerte les gestionnaires et propose une amélioration.` : ' ; aucune cible fixée : pas d\'alerte.'}
-        {' '}Disponibilité : heures de service sans incident majeur{data.availabilityTarget != null ? ` (cible : ${data.availabilityTarget} %)` : ''}.</p>
+        Share of the service's incidents resolved on time, by month
+        {data.complianceTarget != null ? `; target: ${data.complianceTarget} %. A month completed below target alerts managers and proposes an improvement.` : '; no target set: no alert.'}
+        {' '}Availability: service hours without a major incident{data.availabilityTarget != null ? ` (target: ${data.availabilityTarget} %)` : ''}.</p>
       <DataTable wrap={false} rows={data.months.slice().reverse()} rowKey={m => m.period} columns={[
-        { h: 'Mois', v: m => monthFr(m.period) },
+        { h: 'Month', v: m => monthFr(m.period) },
         { h: 'Incidents', v: m => m.total },
-        { h: 'Dans le délai', v: m => m.onTime },
+        { h: 'On time', v: m => m.onTime },
         { h: 'Respect', v: m => <span className={m.met === false ? 'sla-measure is-below' : 'sla-measure'}>
-          {m.percent == null ? '—' : `${m.percent.toLocaleString('fr-FR')} %`}
-          {m.met === false && <span className="badge t-bad">sous la cible</span>}</span> },
-        { h: 'Par priorité', className: 'small', cell: 'wide', v: m => m.byPriority.map(p => `${p.priority} : ${p.onTime}/${p.total}`).join(' · ') },
+          {m.percent == null ? '—' : `${m.percent.toLocaleString('en-GB')} %`}
+          {m.met === false && <span className="badge t-bad">below target</span>}</span> },
+        { h: 'By priority', className: 'small', cell: 'wide', v: m => m.byPriority.map(p => `${p.priority}: ${p.onTime}/${p.total}`).join(' · ') },
         // SLM-21 : disponibilité mesurée sur les incidents majeurs du service.
         { h: 'Availability', v: m => <span className={m.availability?.met === false ? 'sla-measure is-below' : 'sla-measure'}
-          title={m.availability ? `${m.availability.downtimeHours.toLocaleString('fr-FR')} h d'indisponibilité, ${m.availability.majorIncidents} incident(s) majeur(s)` : undefined}>
-          {m.availability?.percent == null ? '—' : `${m.availability.percent.toLocaleString('fr-FR')} %`}
-          {m.availability?.met === false && <span className="badge t-bad">sous la cible</span>}</span> },
+          title={m.availability ? `${m.availability.downtimeHours.toLocaleString('en-GB')} h of downtime, ${m.availability.majorIncidents} major incident(s)` : undefined}>
+          {m.availability?.percent == null ? '—' : `${m.availability.percent.toLocaleString('en-GB')} %`}
+          {m.availability?.met === false && <span className="badge t-bad">below target</span>}</span> },
       ]} />
     </div>
   )

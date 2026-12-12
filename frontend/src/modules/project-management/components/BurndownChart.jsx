@@ -20,7 +20,7 @@ export default function BurndownChart({ data, sprintName }) {
   const [hover, setHover] = useState(null)
   const [table, setTable] = useState(false)
   const days = data.days
-  if (days.length < 2) return <p className="muted small">Sprint d'un seul jour : pas de courbe à tracer.</p>
+  if (days.length < 2) return <p className="muted small">One-day sprint: no curve to draw.</p>
 
   const maxY = Math.max(data.total, 1)
   let yTicks = ticks(maxY)
@@ -43,23 +43,23 @@ export default function BurndownChart({ data, sprintName }) {
   const h = hover === null ? null : days[hover]
 
   return (
-    <figure className="burndown" aria-label={`Burndown du sprint ${sprintName}`}>
+    <figure className="burndown" aria-label={`Burndown of sprint ${sprintName}`}>
       <div className="chart-legend" aria-hidden>
-        <span><i className="key series" />Points restants</span>
-        <span><i className="key reference" />Idéal</span>
+        <span><i className="key series" />Remaining points</span>
+        <span><i className="key reference" />Ideal</span>
         <button className="btn ghost small" style={{ marginLeft: 'auto' }} onClick={() => setTable(v => !v)}>
-          {table ? 'Voir le graphique' : 'Voir les données'}</button>
+          {table ? 'See the chart' : 'See the data'}</button>
       </div>
       {table ? (
         <DataTable wrap={false} cards={false} rows={days} rowKey={d => d.date} columns={[
-          { h: 'Jour', v: d => day(d.date) },
-          { h: 'Idéal', v: d => d.ideal },
-          { h: 'Points restants', v: d => d.remaining },
+          { h: 'Day', v: d => day(d.date) },
+          { h: 'Ideal', v: d => d.ideal },
+          { h: 'Remaining points', v: d => d.remaining },
         ]} />
       ) : (
         <div className="chart-wrap">
           <svg viewBox={`0 0 ${W} ${H}`} role="img" onMouseMove={onMove} onMouseLeave={() => setHover(null)}
-            aria-label={`Points restants : ${days[lastReal]?.remaining ?? data.total} sur ${data.total}`}>
+            aria-label={`Remaining points: ${days[lastReal]?.remaining ?? data.total} of ${data.total}`}>
             {yTicks.map(t => (
               <g key={t}>
                 <line className="grid" x1={M.left} x2={W - M.right} y1={y(t)} y2={y(t)} />
@@ -79,8 +79,8 @@ export default function BurndownChart({ data, sprintName }) {
           {h && (
             <div className="chart-tip" style={{ left: `${(x(hover) / W) * 100}%` }} role="status">
               <b>{day(h.date)}</b>
-              <div><i className="key series" />Restant : {h.remaining ?? '—'}</div>
-              <div><i className="key reference" />Idéal : {h.ideal}</div>
+              <div><i className="key series" />Remaining: {h.remaining ?? '—'}</div>
+              <div><i className="key reference" />Ideal: {h.ideal}</div>
             </div>
           )}
         </div>

@@ -32,7 +32,7 @@ vi.mock('../../api', () => ({
       jobs: { list: () => Promise.resolve([]), run: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() },
       credentials: {
         list: () => Promise.resolve({ vaultConfigured: true, items: [
-          { id: 1, name: 'Communauté du siège', credentialType: 'SnmpV2c', hasSecret: true, secretChangedAt: '2026-10-19T00:00:00Z', usedBy: 2 }] }),
+          { id: 1, name: 'Community du siège', credentialType: 'SnmpV2c', hasSecret: true, secretChangedAt: '2026-10-19T00:00:00Z', usedBy: 2 }] }),
         create: (...a) => createCredential(...a), update: vi.fn(), remove: vi.fn(),
       },
       endOfLife: { list: () => Promise.resolve([]) },
@@ -48,13 +48,13 @@ describe('Fiche CI : champs selon le type (CFG-43, CFG-44)', () => {
   const labels = () => [...document.querySelectorAll('.field > label, .form-heading')].map(l => l.firstChild.textContent)
   it('une application montre son portefeuille, un équipement son identification matérielle', () => {
     const { rerender } = render(<RecordForm fields={ciConfig.fields} form={{ ...toForm(ciConfig.fields), ciType: 'Application' }} onChange={() => {}} />)
-    expect(labels()).toContain('Code applicatif')
-    expect(labels()).toContain('Portefeuille applicatif')
-    expect(labels()).not.toContain('Numéro de série')
+    expect(labels()).toContain('Application code')
+    expect(labels()).toContain('Application portfolio')
+    expect(labels()).not.toContain('Serial number')
     rerender(<RecordForm fields={ciConfig.fields} form={{ ...toForm(ciConfig.fields), ciType: 'Network' }} onChange={() => {}} />)
-    expect(labels()).toContain('Numéro de série')
-    expect(labels()).not.toContain('Code applicatif')
-    expect(screen.getAllByText('Requis pour un CI en service ou hors service.').length).toBeGreaterThan(0)
+    expect(labels()).toContain('Serial number')
+    expect(labels()).not.toContain('Application code')
+    expect(screen.getAllByText('Required for a CI in service or out of service.').length).toBeGreaterThan(0)
   })
   it('les intertitres ne partent pas dans la requête', () => {
     const payload = toPayload(ciConfig.fields, toForm(ciConfig.fields, { ciType: 'Server', serialNumber: 'SN-1' }))
@@ -67,7 +67,7 @@ describe('Sas de staging (CFG-40)', () => {
   it('les tuiles comptent et filtrent ; la ligne montre score et CI proposé', async () => {
     at('/configuration/staging', '/configuration/staging', <Staging />)
     expect(await screen.findByText('srv-a')).toBeTruthy()
-    expect(screen.getByRole('tab', { name: /À traiter/ }).textContent).toContain('3')
+    expect(screen.getByRole('tab', { name: /To handle/ }).textContent).toContain('3')
     expect(screen.getByText('CI-2026-0003')).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: /In conflict/ }))
     await waitFor(() => expect(list).toHaveBeenLastCalledWith({ status: 'In conflict', page: 1, size: 25 }))
@@ -82,23 +82,23 @@ describe('Sas de staging (CFG-40)', () => {
       proposal: { title: 'srv-a', ciType: 'Server' },
     }
     at('/configuration/staging/7', '/configuration/staging/:id', <StagingAsset />)
-    const primary = await screen.findByRole('button', { name: 'Rapprocher de CI-2026-0003' })
+    const primary = await screen.findByRole('button', { name: 'Reconcile with CI-2026-0003' })
     expect(primary.className).toBe('btn')
-    expect(screen.getByRole('button', { name: 'Créer le CI' }).className).toBe('btn ghost')
+    expect(screen.getByRole('button', { name: 'Create the CI' }).className).toBe('btn ghost')
     // L'écart d'adresse IP est signalé dans la comparaison.
     expect(document.querySelector('tr.diff')).toBeTruthy()
     fireEvent.click(primary)
     // F15, constat 92 : la boîte de confirmation commune nomme l'action.
-    const dialog = await screen.findByRole('alertdialog', { name: 'Rapprocher cet actif de CI-2026-0003 ?' })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Rapprocher' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Reconcile this asset with CI-2026-0003 ?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reconcile' }))
     await waitFor(() => expect(reconcile).toHaveBeenCalledWith(7, { action: 'update', targetCiId: 3 }))
   })
 
   it('fiche : sans rapprochement, « Créer le CI » devient l’action principale', async () => {
     asset = { ...asset, suggestion: { score: 0, rule: 'None', action: 'CreateNew', conflict: null }, targetCi: null }
     at('/configuration/staging/7', '/configuration/staging/:id', <StagingAsset />)
-    expect((await screen.findByRole('button', { name: 'Créer le CI' })).className).toBe('btn')
-    expect(screen.queryByRole('button', { name: /Rapprocher de / })).toBeNull()
+    expect((await screen.findByRole('button', { name: 'Create the CI' })).className).toBe('btn')
+    expect(screen.queryByRole('button', { name: /^Reconcile with (?!another CI)/ })).toBeNull()
   })
 })
 
@@ -106,23 +106,23 @@ describe('Paramétrage › Découverte du réseau (CFG-45, CFG-46)', () => {
   it('un gestionnaire n’a pas l’onglet du coffre', async () => {
     role = 'Manager'
     at('/settings/discovery', '/settings/discovery', <DiscoverySettings />)
-    expect(await screen.findByText('Aucune tâche de scan')).toBeTruthy()
-    expect(screen.queryByRole('tab', { name: 'Identifiants (coffre)' })).toBeNull()
+    expect(await screen.findByText('No scan job')).toBeTruthy()
+    expect(screen.queryByRole('tab', { name: 'Credentials (vault)' })).toBeNull()
   })
 
   it('l’Admin enregistre une communauté SNMP ; le secret n’est jamais réaffiché', async () => {
     role = 'Admin'
     at('/settings/discovery?tab=credentials', '/settings/discovery', <DiscoverySettings />)
-    expect(await screen.findByText('Communauté du siège')).toBeTruthy()
-    expect(screen.getByText(/Enregistré, chiffré/)).toBeTruthy()
+    expect(await screen.findByText('Community du siège')).toBeTruthy()
+    expect(screen.getByText(/Saved, encrypted/)).toBeTruthy()
     // Utilisé par des tâches : la suppression est bloquée.
-    expect(screen.getByRole('button', { name: 'Supprimer' }).disabled).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: '+ Nouvel identifiant' }))
-    fireEvent.change(screen.getByPlaceholderText('Ex. : Communauté SNMP du siège'), { target: { value: 'Agences' } })
+    expect(screen.getByRole('button', { name: 'Delete' }).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: '+ New credential' }))
+    fireEvent.change(screen.getByPlaceholderText('E.g.: Head office SNMP community'), { target: { value: 'Agences' } })
     const secret = document.querySelector('input[type=password]')
     expect(secret).toBeTruthy()
     fireEvent.change(secret, { target: { value: 'c0mmun4ute' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(createCredential).toHaveBeenCalledWith(expect.objectContaining({
       name: 'Agences', credentialType: 'SnmpV2c', secret: 'c0mmun4ute' })))
   })

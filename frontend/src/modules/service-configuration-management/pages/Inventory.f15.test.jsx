@@ -15,9 +15,9 @@ const data = {
   ],
   hardware: [
     { id: 3, reference: 'CI-2026-0003', title: 'srv-ancien', ciType: 'Server', status: 'In service', supportState: 'End of support passed',
-      warranty: 'Expired', supportSource: 'Fiche du CI' },
+      warranty: 'Expired', supportSource: 'CI record' },
     { id: 4, reference: 'CI-2026-0004', title: 'srv-neuf', ciType: 'Server', status: 'In service', supportState: 'Supported',
-      warranty: 'Under warranty', supportSource: 'Fiche du CI' },
+      warranty: 'Under warranty', supportSource: 'CI record' },
   ],
 }
 vi.mock('../../../api', () => ({ api: { configurationItems: { inventory: () => Promise.resolve(data) } } }))
@@ -29,9 +29,9 @@ const page = () => render(<MemoryRouter initialEntries={['/configuration/invento
 it('constat 30 : la gouvernance incomplète est écrite dans la ligne ; RTO / RPO ne se coupe pas', async () => {
   page()
   const row = (await screen.findByText('Intranet')).closest('tr')
-  expect(within(row).getByText('Gouvernance incomplète')).toBeTruthy()
+  expect(within(row).getByText('Incomplete governance')).toBeTruthy()
   const paie = screen.getByText('Paie').closest('tr')
-  expect(within(paie).queryByText('Gouvernance incomplète')).toBeNull()
+  expect(within(paie).queryByText('Incomplete governance')).toBeNull()
   expect(within(paie).getByText('4 h / 1 h').className).toContain('nowrap')
 })
 
@@ -40,7 +40,7 @@ it('constat 31 : une tuile filtre la liste qu’elle compte, et se défait au se
   const tile = await screen.findByRole('button', { name: /End of support passed/ })
   expect(tile.getAttribute('aria-pressed')).toBe('false')
   fireEvent.click(tile)
-  expect(screen.getByRole('tab', { name: 'Actifs matériels' }).getAttribute('aria-selected')).toBe('true')
+  expect(screen.getByRole('tab', { name: 'Hardware assets' }).getAttribute('aria-selected')).toBe('true')
   expect(screen.getByText('srv-ancien')).toBeTruthy()
   expect(screen.queryByText('srv-neuf')).toBeNull()
   expect(screen.getByRole('button', { name: /End of support passed/ }).getAttribute('aria-pressed')).toBe('true')
@@ -58,17 +58,17 @@ it('A40 : à l’ouverture aucune tuile n’est enfoncée, et une tuile sans fil
   await screen.findByText('Intranet')
   for (const tile of screen.getAllByRole('button', { pressed: false })) expect(tile.getAttribute('aria-pressed')).toBe('false')
   expect(screen.queryByRole('button', { pressed: true })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: /^Actifs matériels/ }))
-  expect(screen.getByRole('tab', { name: 'Actifs matériels' }).getAttribute('aria-selected')).toBe('true')
-  expect(screen.getByRole('button', { name: /^Actifs matériels/ }).getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(screen.getByRole('button', { name: /^Hardware assets/ }))
+  expect(screen.getByRole('tab', { name: 'Hardware assets' }).getAttribute('aria-selected')).toBe('true')
+  expect(screen.getByRole('button', { name: /^Hardware assets/ }).getAttribute('aria-pressed')).toBe('false')
 })
 
 it('A40 : une garantie ou un support non renseigné s’écrit en gris, sans badge', async () => {
   data.hardware.push({ id: 5, reference: 'CI-2026-0005', title: 'sw-etage', ciType: 'Network', status: 'In service',
-    supportState: 'Not specified', warranty: 'Not specified', supportSource: 'Fiche du CI' })
+    supportState: 'Not specified', warranty: 'Not specified', supportSource: 'CI record' })
   try {
     page()
-    fireEvent.click(await screen.findByRole('tab', { name: 'Actifs matériels' }))
+    fireEvent.click(await screen.findByRole('tab', { name: 'Hardware assets' }))
     const row = (await screen.findByText('sw-etage')).closest('tr')
     const marks = within(row).getAllByText('Not specified')
     expect(marks).toHaveLength(2)

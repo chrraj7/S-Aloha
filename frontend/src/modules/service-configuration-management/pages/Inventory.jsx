@@ -12,7 +12,7 @@ import DataTable from '../../../core/components/DataTable'
 import FilterField from '../../../core/components/FilterField'
 
 const pct = (part, total) => (total ? Math.round((100 * part) / total) : null)
-const yes = v => (v ? 'Oui' : 'Non')
+const yes = v => (v ? 'Yes' : 'No')
 // Le badge est réservé à ce qui demande une action ou atteste un état ; une date non renseignée s'écrit en gris.
 const Tone = ({ map, value }) => (value === 'Not specified' || !value
   ? <span className="muted small">Not specified</span>
@@ -22,15 +22,15 @@ const match = (text, q) => !q || text.some(t => (t ?? '').toLowerCase().includes
 /** Portefeuille applicatif : gouvernance, criticité, cycle de vie, exigences RGPD et NIS 2 (CFG-43). */
 function Applications({ rows }) {
   return (
-    <DataTable compact rows={rows} rowClass={a => (a.governed ? undefined : 'warn-row')} empty="Aucune application." columns={[
+    <DataTable compact rows={rows} rowClass={a => (a.governed ? undefined : 'warn-row')} empty="No application." columns={[
       { h: 'Code', className: 'mono', cell: 'ref', v: a => a.appCode },
       // Constat 30 : écrit, pas seulement la couleur de la ligne (WCAG 1.4.1).
       { h: 'Application', cell: 'title', v: a => <><Link to={'/configuration/' + a.id}><b>{a.reference}</b> {a.title}</Link><div className="muted small">{a.status} · {a.environment}</div>
-        {!a.governed && <span className="badge t-wait">Gouvernance incomplète</span>}</> },
+        {!a.governed && <span className="badge t-wait">Incomplete governance</span>}</> },
       { h: 'Direction', v: a => a.businessUnit },
-      { h: 'Propriétaire métier', v: a => a.businessOwnerDisplayName },
-      { h: 'Responsable DSI', v: a => a.technicalOwnerDisplayName },
-      { h: 'Criticité', cell: 'status', v: a => a.criticality && <span className={'badge crit-' + CRITICALITIES.indexOf(a.criticality)}>{a.criticality}</span> },
+      { h: 'Business owner', v: a => a.businessOwnerDisplayName },
+      { h: 'IT owner', v: a => a.technicalOwnerDisplayName },
+      { h: 'Criticality', cell: 'status', v: a => a.criticality && <span className={'badge crit-' + CRITICALITIES.indexOf(a.criticality)}>{a.criticality}</span> },
       { h: 'Cycle', v: a => a.appLifecycle },
       { h: 'RTO / RPO', className: 'mono nowrap', v: a => <>{a.rtoHours ?? '—'} h / {a.rpoHours ?? '—'} h</> },
       { h: 'GDPR', v: a => yes(a.gdprSensitive) },
@@ -42,23 +42,23 @@ function Applications({ rows }) {
 /** Actifs matériels : identification, garantie et fin de support (CFG-44, CFG-47). */
 function Hardware({ rows }) {
   return (
-    <DataTable compact rows={rows} empty="Aucun actif matériel." columns={[
-      { h: 'Équipement', v: h => <><Link to={'/configuration/' + h.id}><b>{h.reference}</b> {h.title}</Link><div className="muted small">{h.status}{h.ipAddress && ` · ${h.ipAddress}`}</div></> },
+    <DataTable compact rows={rows} empty="No hardware asset." columns={[
+      { h: 'Device', v: h => <><Link to={'/configuration/' + h.id}><b>{h.reference}</b> {h.title}</Link><div className="muted small">{h.status}{h.ipAddress && ` · ${h.ipAddress}`}</div></> },
       { h: 'Type', v: h => h.ciType },
-      { h: 'Constructeur / modèle', v: h => [h.vendor, h.model].filter(Boolean).join(' ') },
-      { h: 'N° de série', className: 'mono', v: h => h.serialNumber },
+      { h: 'Vendor / model', v: h => [h.vendor, h.model].filter(Boolean).join(' ') },
+      { h: 'Serial no.', className: 'mono', v: h => h.serialNumber },
       { h: 'Emplacement', v: h => h.location },
-      { h: 'Système', className: 'small', v: h => h.operatingSystem },
-      { h: 'Garantie', v: h => <><Tone map={WARRANTY_TONES} value={h.warranty} />{h.warrantyExpiry && <div className="muted small">{calendarFr(h.warrantyExpiry)}</div>}</> },
-      { h: 'Fin de support', v: h => <><Tone map={SUPPORT_TONES} value={h.supportState} />
-        {h.supportDate && <div className="muted small">{calendarFr(h.supportDate)}{h.supportSource !== 'Fiche du CI' && ` · ${h.supportSource}`}</div>}</> },
+      { h: 'Operating system', className: 'small', v: h => h.operatingSystem },
+      { h: 'Warranty', v: h => <><Tone map={WARRANTY_TONES} value={h.warranty} />{h.warrantyExpiry && <div className="muted small">{calendarFr(h.warrantyExpiry)}</div>}</> },
+      { h: 'End of support', v: h => <><Tone map={SUPPORT_TONES} value={h.supportState} />
+        {h.supportDate && <div className="muted small">{calendarFr(h.supportDate)}{h.supportSource !== 'CI record' && ` · ${h.supportSource}`}</div>}</> },
     ]} />
   )
 }
 
 const TABS = [
-  { id: 'applications', label: 'Portefeuille applicatif' },
-  { id: 'hardware', label: 'Actifs matériels' },
+  { id: 'applications', label: 'Application portfolio' },
+  { id: 'hardware', label: 'Hardware assets' },
 ]
 
 /** Rapport d'inventaire (CFG-39) : portefeuille applicatif et actifs matériels, export CSV et impression. */
@@ -80,13 +80,13 @@ export default function Inventory() {
     match([h.title, h.reference, h.vendor, h.model, h.serialNumber, h.location, h.ipAddress, h.operatingSystem], q)
     && (!only || h.supportState === only || h.warranty === only)), [data, q, only])
 
-  const exportCsv = () => downloadCsv(`s-aloha-inventaire-${tab.id}-${todayIso()}.csv`, tab.id === 'applications'
-    ? [{ title: 'Portefeuille applicatif', header: ['Code', 'Référence', 'Application', 'Statut', 'Environnement', 'Direction', 'Propriétaire métier',
-        'Responsable DSI', 'Criticité', 'Cycle', 'RTO (h)', 'RPO (h)', 'GDPR', 'NIS 2', 'Gouvernance complète'],
+  const exportCsv = () => downloadCsv(`s-aloha-inventory-${tab.id}-${todayIso()}.csv`, tab.id === 'applications'
+    ? [{ title: 'Application portfolio', header: ['Code', 'Reference', 'Application', 'Status', 'Environment', 'Direction', 'Business owner',
+        'IT owner', 'Criticality', 'Cycle', 'RTO (h)', 'RPO (h)', 'GDPR', 'NIS 2', 'Complete governance'],
         rows: apps.map(a => [a.appCode, a.reference, a.title, a.status, a.environment, a.businessUnit, a.businessOwnerDisplayName,
           a.technicalOwnerDisplayName, a.criticality, a.appLifecycle, a.rtoHours, a.rpoHours, yes(a.gdprSensitive), yes(a.nis2Scope), yes(a.governed)]) }]
-    : [{ title: 'Actifs matériels', header: ['Référence', 'Équipement', 'Type', 'Statut', 'Constructeur', 'Modèle', 'N° de série', 'Emplacement',
-        'Adresse IP', 'Système', 'Acquisition', 'Fin de garantie', 'Garantie', 'Fin de support', 'État du support', 'Source de la date'],
+    : [{ title: 'Hardware assets', header: ['Reference', 'Device', 'Type', 'Status', 'Vendor', 'Model', 'Serial no.', 'Emplacement',
+        'IP address', 'Operating system', 'Acquisition', 'End of warranty', 'Warranty', 'End of support', 'Support state', 'Date source'],
         rows: hardware.map(h => [h.reference, h.title, h.ciType, h.status, h.vendor, h.model, h.serialNumber, h.location, h.ipAddress,
           h.operatingSystem, day(h.purchaseDate), day(h.warrantyExpiry), h.warranty, day(h.supportDate), h.supportState, h.supportSource]) }])
 
@@ -103,50 +103,49 @@ export default function Inventory() {
   })
   return (
     <>
-      <h1 className="page-title">Inventaire</h1>
-      <p className="page-sub">Portefeuille applicatif et actifs matériels de vos périmètres, tenus dans la CMDB.</p>
+      <h1 className="page-title">Inventory</h1>
+      <p className="page-sub">Application portfolio and hardware assets of your perimeters, kept in the CMDB.</p>
       {error && <Notice tone="error">{error}</Notice>}
       {s && (
         <div className="kpi-row">
           <Kpi value={s.applications} label="Applications" {...pick('applications', s.applications - s.governed > 0 ? 'ungoverned' : '')}
-            sub={s.applications ? `${pct(s.governed, s.applications)} % avec leur gouvernance complète` : null}
-            alert={s.applications - s.governed > 0 ? `${s.applications - s.governed} à compléter` : null} />
-          <Kpi value={s.hardware} label="Actifs matériels" {...pick('hardware', '')}
-            sub={s.missingSerial ? `${s.missingSerial} équipement(s) sans numéro de série` : null} />
-          <Kpi value={s.supportPassed} label="End of support passed" alert={s.supportPassed > 0 ? 'À remplacer ou isoler' : null}
+            sub={s.applications ? `${pct(s.governed, s.applications)} % with complete governance` : null}
+            alert={s.applications - s.governed > 0 ? `${s.applications - s.governed} to complete` : null} />
+          <Kpi value={s.hardware} label="Hardware assets" {...pick('hardware', '')}
+            sub={s.missingSerial ? `${s.missingSerial} device(s) without a serial number` : null} />
+          <Kpi value={s.supportPassed} label="End of support passed" alert={s.supportPassed > 0 ? 'To replace or isolate' : null}
             {...pick('hardware', 'End of support passed')}
-            sub={s.supportNear ? `${s.supportNear} dans les 6 mois` : null} />
-          <Kpi value={s.warrantyExpired} label="Garantie expirée" {...pick('hardware', 'Expired')} />
+            sub={s.supportNear ? `${s.supportNear} within 6 months` : null} />
+          <Kpi value={s.warrantyExpired} label="Warranty expired" {...pick('hardware', 'Expired')} />
         </div>
       )}
 
-      <Tabs ids={tabIds} className="tabs no-print" tabs={TABS} current={tab.id} label="Inventaire"
+      <Tabs ids={tabIds} className="tabs no-print" tabs={TABS} current={tab.id} label="Inventory"
         onSelect={id => { setOnly(''); setParams(id === 'applications' ? {} : { tab: id }, { replace: true }) }} />
       <div {...tabIds.panel(tab.id)}>
-      <div className="registry-toolbar no-print" role="search" aria-label="Filtrer l’inventaire">
-        <FilterField label="Rechercher dans l’inventaire" width={280}>
+      <div className="registry-toolbar no-print" role="search" aria-label="Filter the inventory">
+        <FilterField label="Search the inventory" width={280}>
           <input type="search" value={q} onChange={e => setQ(e.target.value)} />
         </FilterField>
-        <FilterField label={tab.id === 'applications' ? 'Gouvernance et criticité' : 'Support et garantie'} width={240}>
+        <FilterField label={tab.id === 'applications' ? 'Governance and criticality' : 'Support and warranty'} width={240}>
           <select value={only} onChange={e => setOnly(e.target.value)}>
             <option value="">Tout</option>
             {tab.id === 'applications'
-              ? <><option value="ungoverned">Gouvernance incomplète</option>{CRITICALITIES.map(c => <option key={c} value={c}>Criticité {c.toLowerCase()}</option>)}</>
+              ? <><option value="ungoverned">Incomplete governance</option>{CRITICALITIES.map(c => <option key={c} value={c}>Criticality {c.toLowerCase()}</option>)}</>
               : Object.keys(SUPPORT_TONES).concat('Expired', 'Expiring soon').map(v => <option key={v} value={v}>{v}</option>)}
           </select>
         </FilterField>
-        <label className="check registry-mine"><input type="checkbox" checked={retired} onChange={e => setRetired(e.target.checked)} /> Inclure les retirés</label>
+        <label className="check registry-mine"><input type="checkbox" checked={retired} onChange={e => setRetired(e.target.checked)} /> Include retired ones</label>
         <span className="registry-create with-actions">
-          <button className="btn ghost small" onClick={exportCsv} disabled={!data}>Exporter (CSV / Excel)</button>
-          <button className="btn small" onClick={() => window.print()} disabled={!data}>Imprimer</button>
+          <button className="btn ghost small" onClick={exportCsv} disabled={!data}>Export (CSV / Excel)</button>
+          <button className="btn small" onClick={() => window.print()} disabled={!data}>Print</button>
         </span>
       </div>
       {!data && !error && <Loading />}
       {data && (tab.id === 'applications' ? <Applications rows={apps} /> : <Hardware rows={hardware} />)}
       </div>
       <p className="muted small gap-above-md">
-        Fins de support : date de la fiche du CI, ou celle du référentiel <Link to="/settings/discovery?tab=eol">Fins de support</Link> dont
-        le produit figure dans le système, le constructeur ou le modèle ; la plus proche l’emporte.
+        Ends of support: date from the CI record, or that of the reference <Link to="/settings/discovery?tab=eol">Ends of support</Link> whose product appears in the operating system, vendor or model; the closest one wins.
       </p>
     </>
   )

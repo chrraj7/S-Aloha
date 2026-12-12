@@ -7,16 +7,16 @@ const KEY = 'assisted-ticket-triage'
 
 /** TRI-13 : réglages numériques, leurs bornes et leur pas. */
 const NUMBERS = [
-  { key: 'neighbours', label: 'Voisins qui votent', min: 5, max: 20 },
-  { key: 'minVoters', label: 'Votants minimaux', min: 2, max: 10 },
-  { key: 'minSharePercent', label: 'Part minimale (%)', min: 50, max: 100 },
-  { key: 'correlationWindowMinutes', label: 'Fenêtre de corrélation (minutes)', min: 15, max: 240 },
-  { key: 'outageThreshold', label: 'Seuil de panne probable (incidents)', min: 2, max: 20 },
-  { key: 'correlationMinSimilarity', label: 'Seuil de similarité', min: 0.4, max: 0.95, step: 0.01 },
+  { key: 'neighbours', label: 'Voting neighbours', min: 5, max: 20 },
+  { key: 'minVoters', label: 'Minimum voters', min: 2, max: 10 },
+  { key: 'minSharePercent', label: 'Minimum share (%)', min: 50, max: 100 },
+  { key: 'correlationWindowMinutes', label: 'Correlation window (minutes)', min: 15, max: 240 },
+  { key: 'outageThreshold', label: 'Probable outage threshold (incidents)', min: 2, max: 20 },
+  { key: 'correlationMinSimilarity', label: 'Similarity threshold', min: 0.4, max: 0.95, step: 0.01 },
 ]
 const SWITCHES = [
-  { key: 'suggestCategory', label: 'Catégorie' }, { key: 'suggestService', label: 'Service' }, { key: 'suggestGroup', label: 'Groupe responsable' },
-  { key: 'suggestImpact', label: 'Impact' }, { key: 'suggestOutage', label: 'Panne probable' },
+  { key: 'suggestCategory', label: 'Category' }, { key: 'suggestService', label: 'Service' }, { key: 'suggestGroup', label: 'Assignment group' },
+  { key: 'suggestImpact', label: 'Impact' }, { key: 'suggestOutage', label: 'Probable outage' },
 ]
 /** Champ mesuré → réglage qui le coupe (TRI-10 : un champ surtout corrigé se coupe, TRI-13). */
 const SWITCH_OF = { category: 'suggestCategory', serviceId: 'suggestService', owner: 'suggestGroup', impact: 'suggestImpact' }
@@ -38,46 +38,46 @@ export default function TriageSettings() {
   if (!settings) return msg ? <div className="error" role="alert">{msg.text}</div> : null
   const set = patch => setSettings(s => ({ ...s, ...patch }))
   const save = () => api.admin.saveFeatureSettings(KEY, settings)
-    .then(saved => { setSettings(saved); setMsg({ ok: true, text: 'Réglages enregistrés.' }) })
+    .then(saved => { setSettings(saved); setMsg({ ok: true, text: 'Settings saved.' }) })
     .catch(e => setMsg({ ok: false, text: e.message }))
   const shown = metrics?.windows?.find(w => w.days === days)
   return (
-    <section className="feature-tuning" aria-label="Tri assisté : réglages et mesure">
-      <h3 className="card-title">Réglages</h3>
+    <section className="feature-tuning" aria-label="Assisted triage: settings and measurement">
+      <h3 className="card-title">Settings</h3>
       <Notice msg={msg} />
       <div className="form-grid">
         {NUMBERS.map(n => (
           <div className="field" key={n.key}><label htmlFor={`triage-${n.key}`}>{n.label}</label>
             <input id={`triage-${n.key}`} type="number" min={n.min} max={n.max} step={n.step ?? 1} value={settings[n.key]}
               onChange={e => set({ [n.key]: e.target.value === '' ? '' : Number(e.target.value) })} />
-            <small className="field-hint">De {String(n.min).replace('.', ',')} à {String(n.max).replace('.', ',')}.</small></div>))}
+            <small className="field-hint">From {String(n.min).replace('.', ',')} to {String(n.max).replace('.', ',')}.</small></div>))}
       </div>
-      <fieldset className="field"><legend>Suggestions proposées</legend>
+      <fieldset className="field"><legend>Suggestions proposed</legend>
         {SWITCHES.map(s => (
           <label key={s.key} className="check">
             <input type="checkbox" checked={!!settings[s.key]} onChange={e => set({ [s.key]: e.target.checked })} /> {s.label}
           </label>))}
       </fieldset>
-      <button className="btn" onClick={save}>Enregistrer les réglages</button>
+      <button className="btn" onClick={save}>Save the settings</button>
 
-      <h3 className="card-title measure-title">Mesure</h3>
-      {!metrics ? <p className="muted small">Mesure indisponible.</p> : <>
+      <h3 className="card-title measure-title">Measurement</h3>
+      {!metrics ? <p className="muted small">Measurement unavailable.</p> : <>
         {/* Constat 90 : un choix de période, pas des onglets. */}
-        <div className="toolbar" role="group" aria-label="Période de la mesure">
+        <div className="toolbar" role="group" aria-label="Measurement period">
           {[30, 90].map(d => <button key={d} type="button" aria-pressed={days === d} className={days === d ? 'btn small' : 'btn ghost small'}
-            onClick={() => setDays(d)}>{d} jours</button>)}
+            onClick={() => setDays(d)}>{d} days</button>)}
         </div>
         <DataTable compact rows={shown.fields} rowKey={f => f.field} columns={[
           { h: 'Champ', v: f => <>{f.label}{f.decided > 0 && f.correctedShare >= 50 && settings[SWITCH_OF[f.field]] &&
-            <div className="small" role="note">Surtout corrigée : envisager de couper cette suggestion.</div>}</> },
-          { h: 'Décidées', v: f => f.decided },
-          { h: 'Acceptées', v: f => `${f.acceptedShare} %` },
-          { h: 'Corrigées', v: f => `${f.correctedShare} %` },
-          { h: 'Rejetées', v: f => `${f.rejectedShare} %` },
-          { h: 'Laissées', v: f => `${f.leftShare} %` },
+            <div className="small" role="note">Mostly corrected: consider switching this suggestion off.</div>}</> },
+          { h: 'Decided', v: f => f.decided },
+          { h: 'Accepted', v: f => `${f.acceptedShare} %` },
+          { h: 'Corrected', v: f => `${f.correctedShare} %` },
+          { h: 'Rejected', v: f => `${f.rejectedShare} %` },
+          { h: 'Left', v: f => `${f.leftShare} %` },
           { h: 'On hold', v: f => f.pending },
         ]} />
-        <p className="muted small">Laissée : sans décision quand l’incident a quitté « Nouveau », ou expirée. En attente : incident encore Nouveau.</p>
+        <p className="muted small">Left: without a decision when the incident left “New”, or expired. Pending: incident still New.</p>
       </>}
     </section>
   )

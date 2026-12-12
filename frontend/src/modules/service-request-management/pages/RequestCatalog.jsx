@@ -16,17 +16,17 @@ const EMPTY = { name: '', description: '', serviceId: '', requiresApproval: true
 export function TaskTemplates({ tasks, onChange }) {
   const set = (i, patch) => onChange(tasks.map((t, j) => (j === i ? { ...t, ...patch } : t)))
   return (
-    <div className="field full"><span className="field-label">Tâches d’exécution prédéfinies</span>
+    <div className="field full"><span className="field-label">Predefined fulfilment tasks</span>
       {tasks.map((t, i) => (
         <div className="toolbar task-template" key={i}>
-          <input value={t.title} onChange={e => set(i, { title: e.target.value })} placeholder={`Tâche ${i + 1}, ex. : préparer le poste`}
-            aria-label={`Titre de la tâche ${i + 1}`} className="task-template-title" />
+          <input value={t.title} onChange={e => set(i, { title: e.target.value })} placeholder={`Task ${i + 1}, e.g.: prepare the workstation`}
+            aria-label={`Title of task ${i + 1}`} className="task-template-title" />
           <input value={t.ownerId ?? ''} onChange={e => set(i, { ownerId: e.target.value, ownerType: 'User', ownerDisplayName: e.target.value })}
-            placeholder="Responsable (compte AD), sinon celui de la demande" aria-label={`Responsable de la tâche ${i + 1}`} className="field-grow" />
-          <button type="button" className="btn ghost small" onClick={() => onChange(tasks.filter((_, j) => j !== i))}>Retirer</button>
+            placeholder="Owner (AD account), otherwise the request's" aria-label={`Owner of task ${i + 1}`} className="field-grow" />
+          <button type="button" className="btn ghost small" onClick={() => onChange(tasks.filter((_, j) => j !== i))}>Remove</button>
         </div>))}
-      <button type="button" className="btn ghost small" onClick={() => onChange([...tasks, { title: '', ownerId: '' }])}>+ Ajouter une tâche</button>
-      <small className="field-hint">Créées sur la demande à son approbation ; la demande n’est satisfaite que ses tâches terminées ou annulées.</small>
+      <button type="button" className="btn ghost small" onClick={() => onChange([...tasks, { title: '', ownerId: '' }])}>+ Add a task</button>
+      <small className="field-hint">Created on the request at its approval; the request is only fulfilled once its tasks are completed or cancelled.</small>
     </div>
   )
 }
@@ -39,11 +39,11 @@ function CatalogCard({ item, service }) {
       {item.description && <p className="muted small">{item.description}</p>}
       <ul className="chips catalog-card-facts" aria-label="Conditions">
         {service && <li className="chip">{service}</li>}
-        <li className="chip">{item.requiresApproval ? 'Approbation requise' : 'Pré-approuvé'}</li>
-        {item.targetHours && <li className="chip">Délai cible : {item.targetHours} h</li>}
+        <li className="chip">{item.requiresApproval ? 'Approval required' : 'Pre-approved'}</li>
+        {item.targetHours && <li className="chip">Target time: {item.targetHours} h</li>}
       </ul>
-      <Link className="btn small catalog-card-action" to={`/requests?nouveau=1&catalogItemId=${item.id}`}
-        aria-label={`Demander : ${item.name}`}>Demander</Link>
+      <Link className="btn small catalog-card-action" to={`/requests?new=1&catalogItemId=${item.id}`}
+        aria-label={`Request: ${item.name}`}>Request</Link>
     </li>
   )
 }
@@ -83,28 +83,28 @@ export default function RequestCatalog() {
     <>
       <div className="page-head">
         <div>
-          <h1 className="page-title">Catalogue de demandes</h1>
-          <p className="page-sub">Choisissez ce dont vous avez besoin : la demande part avec son service, son délai et, s’il le faut, son approbation.</p>
+          <h1 className="page-title">Request catalogue</h1>
+          <p className="page-sub">Choose what you need: the request goes with its service, its target time and, if needed, its approval.</p>
         </div>
-        {manager && !(items && !items.some(i => i.active)) && <button className="btn ghost small" onClick={() => setManage(true)}>Gérer le catalogue</button>}
+        {manager && !(items && !items.some(i => i.active)) && <button className="btn ghost small" onClick={() => setManage(true)}>Manage the catalogue</button>}
       </div>
       <Notice tone="error">{error}</Notice>
       <div className="registry-toolbar" role="search">
-        <div className="field"><label htmlFor={fid + '-search'}>Rechercher dans le catalogue</label>
-          <input id={fid + '-search'} type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Accès, poste, logiciel…" /></div>
+        <div className="field"><label htmlFor={fid + '-search'}>Search the catalogue</label>
+          <input id={fid + '-search'} type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Access, workstation, software…" /></div>
       </div>
       {!items ? <Loading /> : offered.length > 0 ? (
         <ul className="catalog-grid">{offered.map(i => <CatalogCard key={i.id} item={i} service={i.serviceId ? serviceName(i.serviceId) : null} />)}</ul>
       ) : (
         words ? (
-          <EmptyState title="Aucun modèle ne correspond" action={<Link className="btn ghost" to="/requests?nouveau=1">Faire une demande libre</Link>}>
-            Essayez d’autres mots, ou décrivez votre besoin dans une demande libre.</EmptyState>
+          <EmptyState title="No template matches" action={<Link className="btn ghost" to="/requests?new=1">Make a free request</Link>}>
+            Try other words, or describe your need in a free request.</EmptyState>
         ) : (
           // Catalogue vide : le gestionnaire qui peut le remplir y est mené ; les autres font une demande libre.
-          <EmptyState title="Aucun modèle proposé pour l’instant" action={<>
-            {manager && <button className="btn" onClick={() => setManage(true)}>Gérer le catalogue</button>}
-            <Link className={manager ? 'btn ghost' : 'btn'} to="/requests?nouveau=1">Faire une demande libre</Link></>}>
-            Une demande libre part sans modèle : décrivez ce dont vous avez besoin.</EmptyState>
+          <EmptyState title="No template offered yet" action={<>
+            {manager && <button className="btn" onClick={() => setManage(true)}>Manage the catalogue</button>}
+            <Link className={manager ? 'btn ghost' : 'btn'} to="/requests?new=1">Make a free request</Link></>}>
+            A free request goes without a template: describe what you need.</EmptyState>
         )
       )}
     </>
@@ -114,50 +114,50 @@ export default function RequestCatalog() {
     <>
       <div className="page-head">
         <div>
-          <h1 className="page-title">Gérer le catalogue de demandes</h1>
-          <p className="page-sub">Modèles de demande proposés aux utilisateurs : objet, service, approbation, délai cible et groupe qui les traite.</p>
+          <h1 className="page-title">Manage the request catalogue</h1>
+          <p className="page-sub">Request templates offered to users: item, service, approval, target time and the group that handles them.</p>
         </div>
-        <button className="btn ghost small" onClick={() => { setManage(false); setF(null) }}>Voir le catalogue</button>
+        <button className="btn ghost small" onClick={() => { setManage(false); setF(null) }}>See the catalogue</button>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
-      {manager && !f && <button className="btn gap-below" onClick={() => setF(EMPTY)}>+ Nouveau modèle</button>}
+      {manager && !f && <button className="btn gap-below" onClick={() => setF(EMPTY)}>+ New model</button>}
       {f && (
         <div className="card gap-below">
           <div className="row2">
-            <div className="field"><label htmlFor={fid + '-name'}>Objet demandé *</label>
-              <input id={fid + '-name'} value={f.name} onChange={set('name')} placeholder="Accès VPN, poste portable…" /></div>
+            <div className="field"><label htmlFor={fid + '-name'}>Requested item *</label>
+              <input id={fid + '-name'} value={f.name} onChange={set('name')} placeholder="VPN access, laptop…" /></div>
             <div className="field"><label htmlFor={fid + '-1'}>Service</label>
               <ServiceSelect id={fid + '-1'} services={services.filter(s => s.status !== 'Retired')} value={f.serviceId ?? ''} onChange={set('serviceId')} /></div>
           </div>
           <div className="field"><label htmlFor={fid + '-desc'}>Description</label>
             <textarea id={fid + '-desc'} rows={2} value={f.description} onChange={set('description')} /></div>
           <div className="row3">
-            <div className="field"><label htmlFor={fid + '-hours'}>Délai cible (heures de service)</label>
+            <div className="field"><label htmlFor={fid + '-hours'}>Target time (service hours)</label>
               <input id={fid + '-hours'} type="number" min="1" value={f.targetHours ?? ''} onChange={set('targetHours')} /></div>
-            <div className="field"><label htmlFor={fid + '-group'}>Groupe d'exécution (AD)</label>
+            <div className="field"><label htmlFor={fid + '-group'}>Fulfilment group (AD)</label>
               <input id={fid + '-group'} value={f.fulfillmentGroup ?? ''} onChange={set('fulfillmentGroup')} placeholder="GRP-SUPPORT…" /></div>
             <div className="field">
               <label className="inline-check">
-                <input type="checkbox" checked={f.requiresApproval} onChange={set('requiresApproval')} /> Approbation requise</label>
+                <input type="checkbox" checked={f.requiresApproval} onChange={set('requiresApproval')} /> Approval required</label>
               <label className="inline-check">
-                <input type="checkbox" checked={f.active} onChange={set('active')} /> Proposé (actif)</label>
+                <input type="checkbox" checked={f.active} onChange={set('active')} /> Proposed (active)</label>
             </div>
           </div>
           <TaskTemplates tasks={f.tasks ?? []} onChange={tasks => setF({ ...f, tasks })} />
-          <button className="btn" onClick={save} disabled={!f.name.trim() || (f.tasks ?? []).some(t => !t.title.trim())}>Enregistrer</button>{' '}
-          <button className="btn ghost" onClick={() => setF(null)}>Annuler</button>
+          <button className="btn" onClick={save} disabled={!f.name.trim() || (f.tasks ?? []).some(t => !t.title.trim())}>Save</button>{' '}
+          <button className="btn ghost" onClick={() => setF(null)}>Cancel</button>
         </div>
       )}
       {!items ? <Loading /> : (
         <DataTable wrap={false} rows={items} rowStyle={i => (i.active ? {} : { color: 'var(--text-secondary)' })}
-          empty="Aucun modèle : les demandes restent libres." columns={[
-            { h: 'Objet demandé', v: i => <><b>{i.name}</b>{i.description && <div className="muted small">{i.description}</div>}</> },
+          empty="No template: requests stay free." columns={[
+            { h: 'Requested item', v: i => <><b>{i.name}</b>{i.description && <div className="muted small">{i.description}</div>}</> },
             { h: 'Service', v: i => serviceName(i.serviceId) },
-            { h: 'Approbation', v: i => i.requiresApproval ? 'Requise' : 'Pré-approuvé' },
-            { h: 'Délai cible', v: i => i.targetHours ? `${i.targetHours} h` : null },
-            { h: 'Groupe d\'exécution', v: i => i.fulfillmentGroup },
-            { h: 'Statut', cell: 'status', v: i => <StatusBadge status={i.active ? 'Proposé' : 'Désactivé'} /> },
-            manager && { h: 'Actions', hidden: true, cell: 'actions', v: i => <button className="btn ghost small" onClick={() => setF({ ...EMPTY, ...i, serviceId: i.serviceId ?? '', targetHours: i.targetHours ?? '', fulfillmentGroup: i.fulfillmentGroup ?? '', tasks: i.tasks ?? [] })}>Modifier</button> },
+            { h: 'Approbation', v: i => i.requiresApproval ? 'Required' : 'Pre-approved' },
+            { h: 'Target time', v: i => i.targetHours ? `${i.targetHours} h` : null },
+            { h: 'Fulfilment group', v: i => i.fulfillmentGroup },
+            { h: 'Status', cell: 'status', v: i => <StatusBadge status={i.active ? 'Proposed' : 'Switched off'} /> },
+            manager && { h: 'Actions', hidden: true, cell: 'actions', v: i => <button className="btn ghost small" onClick={() => setF({ ...EMPTY, ...i, serviceId: i.serviceId ?? '', targetHours: i.targetHours ?? '', fulfillmentGroup: i.fulfillmentGroup ?? '', tasks: i.tasks ?? [] })}>Edit</button> },
           ]} />)}
     </>
   )

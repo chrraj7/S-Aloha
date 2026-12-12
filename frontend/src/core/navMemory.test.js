@@ -12,11 +12,11 @@ it('les récents : la dernière fiche en tête, sans doublon, cinq au plus', () 
 })
 
 it('épingler puis retirer ; huit épinglés au plus', () => {
-  togglePin({ href: '/changes/schedule', label: 'Calendrier des changements' })
+  togglePin({ href: '/changes/schedule', label: 'Change schedule' })
   expect(isPinned('/changes/schedule')).toBe(true)
-  togglePin({ href: '/changes/schedule', label: 'Calendrier des changements' })
+  togglePin({ href: '/changes/schedule', label: 'Change schedule' })
   expect(isPinned('/changes/schedule')).toBe(false)
-  for (let i = 1; i <= 9; i++) togglePin({ href: `/projects/${i}`, label: `Projet ${i}` })
+  for (let i = 1; i <= 9; i++) togglePin({ href: `/projects/${i}`, label: `Project ${i}` })
   expect(stored('s-aloha-nav-pinned')).toHaveLength(8)
 })
 

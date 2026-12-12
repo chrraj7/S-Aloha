@@ -21,7 +21,7 @@ afterEach(cleanup)
 
 // Sous-entrées du panneau (ADR-0027) : un libellé court garde son libellé complet comme nom accessible.
 const sublinks = () => [...document.querySelectorAll('#nav-panel .nav-chip')].map((a) => a.getAttribute('aria-label') ?? a.textContent)
-const MANAGERS = ['Sas de staging', 'Assisted CMDB']
+const MANAGERS = ['Staging area', 'Assisted CMDB']
 
 const renderAs = async (adRole, perimeterRole) => {
   role = adRole
@@ -32,7 +32,7 @@ const renderAs = async (adRole, perimeterRole) => {
     <Routes><Route path="*" element={<Layout />} /></Routes>
   </MemoryRouter>)
   // Témoin : la liste des fonctionnalités est revenue (« CMDB assistée » en dépend).
-  await waitFor(() => expect(sublinks()).toContain('Inventaire'))
+  await waitFor(() => expect(sublinks()).toContain('Inventory'))
 }
 
 it('un User AD gestionnaire d\'un périmètre voit le sas et la Assisted CMDB', async () => {
@@ -42,9 +42,9 @@ it('un User AD gestionnaire d\'un périmètre voit le sas et la Assisted CMDB', 
 
 it('un Manager AD simple utilisateur de ses périmètres ne les voit pas', async () => {
   await renderAs('Manager', 'User')
-  await waitFor(() => expect(sublinks()).not.toContain('Sas de staging'))
+  await waitFor(() => expect(sublinks()).not.toContain('Staging area'))
   expect(sublinks()).not.toContain('Assisted CMDB')
-  expect(sublinks()).toEqual(expect.arrayContaining(['Registre des CI', 'Inventaire']))
+  expect(sublinks()).toEqual(expect.arrayContaining(['CI register', 'Inventory']))
 })
 
 it('témoins : Manager partout et Admin AD les voient, User partout non', async () => {
@@ -55,6 +55,6 @@ it('témoins : Manager partout et Admin AD les voient, User partout non', async 
   await waitFor(() => expect(sublinks()).toEqual(expect.arrayContaining(MANAGERS)))
   cleanup()
   await renderAs('User', 'User')
-  await waitFor(() => expect(sublinks()).toContain('Inventaire'))
-  expect(sublinks()).not.toContain('Sas de staging')
+  await waitFor(() => expect(sublinks()).toContain('Inventory'))
+  expect(sublinks()).not.toContain('Staging area')
 })

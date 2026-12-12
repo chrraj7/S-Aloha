@@ -43,39 +43,39 @@ describe('Référentiels sans périmètre (PER-13)', () => {
   it.each([
     ['User AD, Manager du Siège', MANAGER_SIEGE, true],
     ['Manager AD, User partout', USER_PARTOUT, false],
-  ])('%s : boutons des modèles, des gels et des fins de support', async (_, who, shown) => {
+  ])('%s: boutons des modèles, des gels et des fins de support', async (_, who, shown) => {
     as(who)
     render(<StandardChanges />)
-    await screen.findByText('Modèles de changement standard')
-    expect(!!screen.queryByText('+ Nouveau modèle')).toBe(shown)
+    await screen.findByText('Standard change models')
+    expect(!!screen.queryByText('+ New model')).toBe(shown)
     cleanup()
 
     render(<MemoryRouter><RequestCatalog /></MemoryRouter>)
     await screen.findByRole('heading', { level: 1 })
     // F15, constat 35 : la gestion du catalogue s'ouvre par « Gérer le catalogue », réservé aux gestionnaires.
-    const manage = screen.queryByRole('button', { name: 'Gérer le catalogue' })
+    const manage = screen.queryByRole('button', { name: 'Manage the catalogue' })
     expect(!!manage).toBe(shown)
     if (manage) fireEvent.click(manage)
-    expect(!!screen.queryByText('+ Nouveau modèle')).toBe(shown)
+    expect(!!screen.queryByText('+ New model')).toBe(shown)
     cleanup()
 
     render(<Freezes />)
-    expect(!!screen.queryByLabelText('Début')).toBe(shown)
+    expect(!!screen.queryByLabelText('Start')).toBe(shown)
     cleanup()
 
     render(<MemoryRouter initialEntries={['/settings/discovery?tab=eol']}><DiscoverySettings /></MemoryRouter>)
-    expect(!!screen.queryByLabelText('Produit')).toBe(shown)
+    expect(!!screen.queryByLabelText('Product')).toBe(shown)
   })
 
   it.each([
     ['User AD, Manager du Siège', MANAGER_SIEGE, true],
     ['Manager AD, User partout', USER_PARTOUT, false],
-  ])('%s : section Paramétrage du menu', (_, who, shown) => {
+  ])('%s: section Settings du menu', (_, who, shown) => {
     as(who)
     // Espace Réglages (ADR-0027) : Mon compte pour tous, Paramétrage pour qui gère un périmètre.
     render(<MemoryRouter initialEntries={['/preferences']}><Routes><Route path="*" element={<Layout />} /></Routes></MemoryRouter>)
-    expect(sections().includes('Mon compte')).toBe(true)
-    expect(sections().includes('Paramétrage')).toBe(shown)
+    expect(sections().includes('My account')).toBe(true)
+    expect(sections().includes('Settings')).toBe(shown)
     expect(!!document.querySelector('.sidebar a[href="/settings/categories"]')).toBe(shown)
     // Le référentiel NIS 2 reste à l'Admin.
     expect(document.querySelector('.sidebar a[href="/settings/nis2"]')).toBeNull()
@@ -86,11 +86,11 @@ describe('Référentiels sans périmètre (PER-13)', () => {
   it.each([
     ['User AD, Manager du Siège', MANAGER_SIEGE, true],
     ['Manager AD, User partout', USER_PARTOUT, false],
-  ])('%s : création dans un registre réservé et encadré « Découverte » d\'un CI', async (_, who, shown) => {
+  ])('%s: création in un registre réservé et encadré “Discovery” d\'a CI', async (_, who, shown) => {
     as(who)
     render(<MemoryRouter><RecordList config={serviceConfig} /></MemoryRouter>)
-    await screen.findByText('Catalogue des services')
-    expect(!!screen.queryByText('+ Nouveau service')).toBe(shown)
+    await screen.findByText('Service catalogue')
+    expect(!!screen.queryByText('+ New service')).toBe(shown)
     cleanup()
 
     render(<MemoryRouter><DiscoveryTrace ci={{ id: 6, perimeterId: 1 }} /></MemoryRouter>)
@@ -104,6 +104,6 @@ describe('Référentiels sans périmètre (PER-13)', () => {
   it('liste non chargée : le rôle AD en repli', () => {
     as({ role: 'Manager', perimeters: [] })
     render(<Freezes />)
-    expect(screen.getByLabelText('Début')).toBeTruthy()
+    expect(screen.getByLabelText('Start')).toBeTruthy()
   })
 })

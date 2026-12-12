@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import ProblemDetail from './ProblemDetail'
 
 const action = {
-  id: 7, title: 'Corriger la fuite', description: 'Patch mémoire', status: 'In progress', dueDate: null,
+  id: 7, title: 'Correct la fuite', description: 'Patch mémoire', status: 'In progress', dueDate: null,
   approvalRequestedAt: null, changeId: null, changeReference: null,
   raci: [{ id: 1, role: 'R', assigneeType: 'User', assigneeId: 'hery.rakoto', assigneeDisplayName: 'Hery Rakoto' }]
 }
@@ -43,7 +43,7 @@ const renderActions = async () => {
       </Routes>
     </MemoryRouter>
   )
-  fireEvent.click(await screen.findByRole('tab', { name: /^Actions correctives/ }))
+  fireEvent.click(await screen.findByRole('tab', { name: /^Corrective actions/ }))
 }
 
 afterEach(() => { cleanup(); role = 'User'; removeAction.mockClear() })
@@ -51,17 +51,17 @@ afterEach(() => { cleanup(); role = 'User'; removeAction.mockClear() })
 describe('Actions correctives', () => {
   it('PRB-25 : le R demande l\'approbation de l\'action en cours', async () => {
     await renderActions()
-    fireEvent.click(screen.getByText("Demander l'approbation"))
+    fireEvent.click(screen.getByText("Ask for approval"))
     await waitFor(() => expect(requestApproval).toHaveBeenCalledWith(7))
   })
 
   it('PRB-27, PER-04 : créer un changement depuis l\'action, dans le périmètre du problème, rattaché puis ouvert', async () => {
     await renderActions()
     // L'onglet Informations reste monté (saisie protégée) : le bouton de l'action se cherche dans sa carte.
-    const action = screen.getByText('Corriger la fuite').closest('.card')
-    fireEvent.click(within(action).getByText('Créer un changement'))
+    const action = screen.getByText('Correct la fuite').closest('.card')
+    fireEvent.click(within(action).getByText('Create a change'))
     expect(await screen.findByText('Fiche du changement')).toBeTruthy()
-    expect(changesCreate.mock.calls[0][0]).toMatchObject({ title: 'Corriger la fuite', changeType: 'Normal', perimeterId: 3 })
+    expect(changesCreate.mock.calls[0][0]).toMatchObject({ title: 'Correct la fuite', changeType: 'Normal', perimeterId: 3 })
     expect(changesCreate.mock.calls[0][0].description).toContain('PRB-2026-0001')
     expect(setChange).toHaveBeenCalledWith(7, 'CHG-2026-0042')
   })
@@ -71,14 +71,14 @@ describe('Actions correctives', () => {
 describe('Suppression d\'une action (SOC-14)', () => {
   it('un utilisateur ne voit pas le bouton', async () => {
     await renderActions()
-    expect(screen.queryByRole('button', { name: 'Supprimer l\'action Corriger la fuite' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Delete l\'action Correct la fuite' })).toBeNull()
   })
   it('un gestionnaire supprime après confirmation, RACI annoncé', async () => {
     role = 'Manager'
     await renderActions()
-    fireEvent.click(await screen.findByRole('button', { name: 'Supprimer l\'action Corriger la fuite' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete the action Correct la fuite' }))
     expect((await screen.findByRole('alertdialog')).textContent).toContain('1 affectations RACI')
-    fireEvent.click(screen.getByRole('button', { name: 'Supprimer définitivement' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete permanently' }))
     await waitFor(() => expect(removeAction).toHaveBeenCalledWith(7))
   })
 })
@@ -89,7 +89,7 @@ it('F15, constat 20 : une action désignée par l’adresse ouvre l’onglet des
       <Routes><Route path="/problems/:id" element={<ProblemDetail />} /></Routes>
     </MemoryRouter>
   )
-  const tab = await screen.findByRole('tab', { name: /^Actions correctives/ })
+  const tab = await screen.findByRole('tab', { name: /^Corrective actions/ })
   expect(tab.getAttribute('aria-selected')).toBe('true')
   // Le compte vient de la pastille commune des onglets, plus du libellé.
   expect(tab.querySelector('.tab-badge').textContent).toBe('1')
@@ -106,9 +106,9 @@ it('signale une action en retard dans la fiche du problème, et nomme sa liste d
         <Routes><Route path="/problems/:id" element={<ProblemDetail />} /></Routes>
       </MemoryRouter>
     )
-    const card = (await screen.findByText('Corriger la fuite')).closest('.card')
-    expect(within(card).getByText('en retard').className).toBe('badge t-bad')
-    expect(within(card).getByLabelText('Statut de l\'action Corriger la fuite').value).toBe('In progress')
+    const card = (await screen.findByText('Correct la fuite')).closest('.card')
+    expect(within(card).getByText('late').className).toBe('badge t-bad')
+    expect(within(card).getByLabelText('Status of the action Correct la fuite').value).toBe('In progress')
     // Terminée, elle n'est plus en retard, même échéance passée.
     cleanup()
     action.status = 'Done'
@@ -117,7 +117,7 @@ it('signale une action en retard dans la fiche du problème, et nomme sa liste d
         <Routes><Route path="/problems/:id" element={<ProblemDetail />} /></Routes>
       </MemoryRouter>
     )
-    const done = (await screen.findByText('Corriger la fuite')).closest('.card')
-    expect(within(done).queryByText('en retard')).toBeNull()
+    const done = (await screen.findByText('Correct la fuite')).closest('.card')
+    expect(within(done).queryByText('late')).toBeNull()
   } finally { action.dueDate = null; action.status = 'In progress' }
 })

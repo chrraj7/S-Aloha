@@ -24,20 +24,20 @@ it('CAR-16, CAR-18 : vagues, chemin critique et durée estimée au-delà du RTO 
     ],
   }
   show()
-  const summary = (await screen.findByText(/Durée estimée/)).textContent
-  expect(summary).toBe('Durée estimée : 6 h · RTO cible du service : 4 h')
-  expect(screen.getByText('La durée estimée dépasse le RTO cible du service.')).toBeTruthy()
-  const rows = within(screen.getByRole('table', { name: 'Vagues de reconstruction' })).getAllByRole('row').slice(1)
+  const summary = (await screen.findByText(/Estimated duration/)).textContent
+  expect(summary).toBe('Estimated duration: 6 h · service\'s target RTO: 4 h')
+  expect(screen.getByText('The estimated duration exceeds the service\'s target RTO.')).toBeTruthy()
+  const rows = within(screen.getByRole('table', { name: 'Rebuild waves' })).getAllByRole('row').slice(1)
   expect(rows[0].textContent).toContain('★ CI-2026-0001 hote')
   expect(rows[0].textContent).toContain('Site B')
   expect(within(rows[1]).getByRole('link', { name: 'KB-2026-0012' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Exporter (CSV / Excel)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Export (CSV / Excel)' }))
   expect(csv).toHaveBeenCalledWith(3)
 })
 
 it('CAR-16 : un cycle empêche tout ordre', async () => {
   plan = { count: 2, cycle: ['CI-2026-0001 a', 'CI-2026-0002 b'], missingDurations: [], estimatedHours: null, rtoHours: null, exceedsRto: false, criticalPath: [], waves: [] }
   show()
-  expect(await screen.findByText(/Cycle de dépendances : aucun ordre de reconstruction n’est possible/)).toBeTruthy()
+  expect(await screen.findByText(/Dependency cycle: no rebuild order is possible/)).toBeTruthy()
   expect(screen.queryByRole('table')).toBeNull()
 })

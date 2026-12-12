@@ -13,8 +13,8 @@ afterEach(() => { cleanup(); audit.mockClear() })
 it('Journal d’audit : origine affichée et filtre envoyé à l’API (OPT-08)', async () => {
   render(<MemoryRouter><AuditLog /></MemoryRouter>)
   expect(await screen.findByText('Assisted ticket triage', { selector: '.badge' })).toBeTruthy()
-  fireEvent.change(screen.getByLabelText('Origine'), { target: { value: 'Assisted CMDB' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Filtrer' }))
+  fireEvent.change(screen.getByLabelText('Origin'), { target: { value: 'Assisted CMDB' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Filter' }))
   await waitFor(() => expect(audit).toHaveBeenLastCalledWith(expect.objectContaining({ origin: 'Assisted CMDB', page: 1 })))
 })
 
@@ -24,13 +24,13 @@ it('Journal d’audit : libellé du champ et dates lisibles, nom technique gard�
     { id: 1, at: '2026-12-01T08:00:00Z', authorDisplayName: 'Hery', entityType: 'incident', entityId: 4, reference: 'INC-2026-0004',
       action: 'Modification', field: 'category', oldValue: '', newValue: 'Messagerie', reason: null, origin: 'Manual' },
     { id: 2, at: '2026-12-01T09:00:00Z', authorDisplayName: 'Hery', entityType: 'incident', entityId: 4, reference: 'INC-2026-0004',
-      action: 'Modification', field: 'champInconnu', oldValue: '2026-11-30T10:00:00Z', newValue: '2026-12-02T10:00:00Z', reason: null, origin: 'Manual' }] }))
+      action: 'Modification', field: 'champUnknown', oldValue: '2026-11-30T10:00:00Z', newValue: '2026-12-02T10:00:00Z', reason: null, origin: 'Manual' }] }))
   render(<MemoryRouter><AuditLog /></MemoryRouter>)
-  await screen.findByText('Catégorie')
+  await screen.findByText('Category')
   const details = screen.getAllByRole('row').slice(1).map(r => r.lastChild)
-  expect(details[0].textContent).toBe('Catégorie : — → Messagerie')
+  expect(details[0].textContent).toBe('Category: — → Messagerie')
   const second = details[1]
-  expect(second.querySelector('b').textContent).toBe('champInconnu')
+  expect(second.querySelector('b').textContent).toBe('champUnknown')
   expect(second.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}T/)
   expect(second.textContent).toMatch(/30\/11\/2026/)
 })

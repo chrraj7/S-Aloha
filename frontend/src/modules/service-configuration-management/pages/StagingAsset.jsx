@@ -13,28 +13,28 @@ import DataTable from '../../../core/components/DataTable'
 
 const OPEN = ['To reconcile', 'In conflict']
 const COMPARED = [
-  ['Adresse IP', 'ipAddress', 'ipAddress'], ['Adresse MAC', 'macAddress', 'macAddress'],
-  ['Système', 'detectedOs', 'operatingSystem'], ['Constructeur', 'vendor', 'vendor'], ['Modèle', 'model', 'model'],
-  ['Numéro de série', 'serialNumber', 'serialNumber'], ['Emplacement', 'location', 'location'],
+  ['IP address', 'ipAddress', 'ipAddress'], ['MAC address', 'macAddress', 'macAddress'],
+  ['Operating system', 'detectedOs', 'operatingSystem'], ['Vendor', 'vendor', 'vendor'], ['Model', 'model', 'model'],
+  ['Serial number', 'serialNumber', 'serialNumber'], ['Emplacement', 'location', 'location'],
 ]
 
 /** Ce que la découverte a vu de l'équipement. */
 function Seen({ asset }) {
   return (
     <section className="card">
-      <h3 className="card-title">Ce que la découverte a vu</h3>
+      <h3 className="card-title">What discovery saw</h3>
       <KeyValues rows={[
-        ['Nom d’hôte', asset.hostname], ['Adresse IP', asset.ipAddress], ['Adresse MAC', asset.macAddress],
-        ['Type déduit', asset.detectedType], ['Système', asset.detectedOs], ['Constructeur', asset.vendor],
-        ['Modèle', asset.model], ['Numéro de série', asset.serialNumber], ['Emplacement', asset.location],
-        ['Ports ouverts', asset.openPorts],
-        ['Bannières', asset.banners && <pre className="banners">{asset.banners}</pre>],
+        ['Host name', asset.hostname], ['IP address', asset.ipAddress], ['MAC address', asset.macAddress],
+        ['Inferred type', asset.detectedType], ['Operating system', asset.detectedOs], ['Vendor', asset.vendor],
+        ['Model', asset.model], ['Serial number', asset.serialNumber], ['Emplacement', asset.location],
+        ['Open ports', asset.openPorts],
+        ['Banners', asset.banners && <pre className="banners">{asset.banners}</pre>],
         ['Interfaces', asset.interfaces && <pre className="banners">{asset.interfaces}</pre>],
-        ['Ports en écoute', asset.listeningPorts],
-        ['Services actifs', asset.services && <pre className="banners">{asset.services}</pre>],
+        ['Listening ports', asset.listeningPorts],
+        ['Active services', asset.services && <pre className="banners">{asset.services}</pre>],
         ['Sources', <Sources value={asset.sources} />],
-        ['Annuaire', asset.inDirectory ? 'Compte d’ordinateur présent' : 'Absent de l’annuaire'],
-        ['Première détection', dateTimeFr(asset.firstSeenAt)], ['Dernière détection', dateTimeFr(asset.lastSeenAt)],
+        ['Directory', asset.inDirectory ? 'Computer account present' : 'Absent from the directory'],
+        ['First detection', dateTimeFr(asset.firstSeenAt)], ['Last detection', dateTimeFr(asset.lastSeenAt)],
       ]} />
     </section>
   )
@@ -47,13 +47,13 @@ function Software({ items }) {
   const shown = items.filter(s => s.name.toLowerCase().includes(q.trim().toLowerCase()))
   return (
     <section className="card gap-above">
-      <h3 className="card-title">Logiciels installés ({items.length})</h3>
-      <input value={q} onChange={e => setQ(e.target.value)} placeholder="Filtrer, ex. openssl" aria-label="Filtrer les logiciels" className="software-filter" />
+      <h3 className="card-title">Installed software ({items.length})</h3>
+      <input value={q} onChange={e => setQ(e.target.value)} placeholder="Filter, e.g. openssl" aria-label="Filter the software" className="software-filter" />
       <DataTable compact cards={false} wrap="table-wrap software-list" rows={shown.slice(0, 500)} rowKey={s => s.name} columns={[
         { h: 'Software', v: s => s.name },
         { h: 'Version', className: 'small', v: s => s.version },
       ]} />
-      {shown.length > 500 && <p className="muted small">500 premiers affichés : affiner le filtre.</p>}
+      {shown.length > 500 && <p className="muted small">First 500 shown: refine the filter.</p>}
     </section>
   )
 }
@@ -70,11 +70,11 @@ function Match({ data }) {
       <p className="para-gap"><ScoreMeter score={score} rule={rule} /></p>
       {conflict && <div className="notice warn small" role="alert">{conflict}</div>}
       {!targetCi ? (
-        <p className="muted small">Aucun CI ne correspond (numéro de série, adresse MAC, nom d’hôte ou adresse IP) : créer le CI, ou le rapprocher d’un CI existant.</p>
+        <p className="muted small">No CI matches (serial number, MAC address, host name or IP address): create the CI, or reconcile it with an existing CI.</p>
       ) : (
         <>
           <p className="small gap-below-sm">
-            {asset.status === 'Reconciled' ? 'CI rapproché' : `CI proposé (${RULE_LABELS[rule] ?? rule})`} :{' '}
+            {asset.status === 'Reconciled' ? 'Reconciled CI' : `Proposed CI (${RULE_LABELS[rule] ?? rule})`}:{' '}
             <Link to={'/configuration/' + targetCi.id}><b>{targetCi.reference}</b> {targetCi.title}</Link>
             <span className="muted"> — {targetCi.ciType}, {targetCi.status}</span>
           </p>
@@ -83,11 +83,11 @@ function Match({ data }) {
             return { label, seen, known, differs: seen && known && String(seen).toLowerCase() !== String(known).toLowerCase() }
           })} rowKey={r => r.label} rowClass={r => (r.differs ? 'diff' : undefined)} columns={[
             { h: 'Champ', hidden: true, rowHeader: true, v: r => r.label },
-            { h: 'Découvert', v: r => r.seen },
-            { h: 'En CMDB', v: r => r.known == null ? null : <>{r.known}{r.differs && <span className="sr-only"> (différent)</span>}</> },
+            { h: 'Discovered', v: r => r.seen },
+            { h: 'In the CMDB', v: r => r.known == null ? null : <>{r.known}{r.differs && <span className="sr-only"> (different)</span>}</> },
           ]} />
           <p className="muted small match-note">
-            Rapprocher met à jour l’IP, la MAC et le système du CI ; constructeur, modèle et numéro de série ne sont remplis que s’ils manquent.
+            Reconciling updates the CI's IP, MAC and operating system; vendor, model and serial number are only filled in if missing.
           </p>
         </>
       )}
@@ -109,19 +109,19 @@ function CreateCi({ data, onDone, onCancel }) {
   }
   return (
     <div className="part-form">
-      <h4 className="form-heading flush-top">Nouveau CI</h4>
+      <h4 className="form-heading flush-top">New CI</h4>
       {error && <div className="error" role="alert">{error}</div>}
       <div className="field field-status">
-        <label htmlFor={fid + '-1'}>Statut</label>
+        <label htmlFor={fid + '-1'}>Status</label>
         <select id={fid + '-1'} value={f.status} onChange={e => merge({ status: e.target.value })}>
           {['Scheduled', 'In service', 'Out of service'].map(s => <option key={s}>{s}</option>)}
         </select>
-        <small className="field-hint">En service : propriétaire exigé, et pour un équipement, constructeur, n° de série et emplacement.</small>
+        <small className="field-hint">In service: owner required, and for a device, vendor, serial no. and location.</small>
       </div>
       <RecordForm fields={ciConfig.fields} form={f} onChange={merge} creating />
       <div className="actions">
-        <button className="btn" onClick={submit} disabled={busy || !f.title}>Créer le CI et rapprocher</button>
-        <button className="btn ghost" onClick={onCancel}>Annuler</button>
+        <button className="btn" onClick={submit} disabled={busy || !f.title}>Create the CI and reconcile</button>
+        <button className="btn ghost" onClick={onCancel}>Cancel</button>
       </div>
     </div>
   )
@@ -136,19 +136,19 @@ function PickCi({ asset, onPick, onCancel }) {
   useEffect(() => { if (q) search() }, [])
   return (
     <div className="part-form">
-      <h4 className="form-heading flush-top">Rapprocher d’un autre CI</h4>
+      <h4 className="form-heading flush-top">Reconcile with another CI</h4>
       <div className="toolbar">
         <input value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && search()}
-          placeholder="Nom, référence, n° de série, IP…" aria-label="Rechercher un CI" className="ci-search-input" />
-        <button className="btn ghost" onClick={search}>Rechercher</button>
-        <button className="btn ghost" onClick={onCancel}>Annuler</button>
+          placeholder="Name, reference, serial no., IP…" aria-label="Search for a CI" className="ci-search-input" />
+        <button className="btn ghost" onClick={search}>Search</button>
+        <button className="btn ghost" onClick={onCancel}>Cancel</button>
       </div>
-      {found?.length === 0 && <p className="muted small">Aucun serveur ni équipement ne correspond dans ce périmètre.</p>}
+      {found?.length === 0 && <p className="muted small">No server or device matches in this perimeter.</p>}
       <ul className="pick-list">
         {found?.map(c => (
           <li key={c.id}>
             <span><b>{c.reference}</b> {c.title} <span className="muted small">— {c.ciType}, {c.status}{c.ipAddress && `, ${c.ipAddress}`}</span></span>
-            <button className="btn small" onClick={() => onPick(c)}>Rapprocher</button>
+            <button className="btn small" onClick={() => onPick(c)}>Reconcile</button>
           </li>))}
       </ul>
     </div>
@@ -168,17 +168,17 @@ function AssistedHelp({ asset, onUpdate, onCreate, onError }) {
   const reject = p => api.discovery.staging.rejectProposal(asset.id, p.id).then(load).catch(e => onError(e.message))
   return (
     <div className="suggestions assisted-help" aria-label="Assisted CMDB">
-      <h4 className="form-heading flush-top">Proposé par la Assisted CMDB</h4>
+      <h4 className="form-heading flush-top">Proposed by the Assisted CMDB</h4>
       {list.map(p => (
         <div key={p.id} className="suggestion">
           {p.field === 'matchedCiId'
-            ? <b>Rapprocher de {p.candidate ? <Link to={'/configuration/' + p.candidate.id}>{p.candidate.reference} {p.candidate.title}</Link> : 'un CI'}</b>
-            : <b>Créer un CI de type {p.after}</b>}
+            ? <b>Reconcile with {p.candidate ? <Link to={'/configuration/' + p.candidate.id}>{p.candidate.reference} {p.candidate.title}</Link> : 'a CI'}</b>
+            : <b>Create a CI of type {p.after}</b>}
           <div className="small">{p.reasons}</div>
           <div className="toolbar">
-            {p.field === 'matchedCiId' && p.candidate && <button className="btn small" onClick={() => onUpdate(p.candidate)}>Rapprocher de {p.candidate.reference}</button>}
-            {p.field === 'ciType' && <button className="btn small" onClick={() => onCreate(p.after)}>Créer en {p.after}</button>}
-            <button className="btn ghost small" onClick={() => reject(p)}>Rejeter</button>
+            {p.field === 'matchedCiId' && p.candidate && <button className="btn small" onClick={() => onUpdate(p.candidate)}>Reconcile with {p.candidate.reference}</button>}
+            {p.field === 'ciType' && <button className="btn small" onClick={() => onCreate(p.after)}>Create as {p.after}</button>}
+            <button className="btn ghost small" onClick={() => reject(p)}>Reject</button>
           </div>
         </div>))}
     </div>
@@ -192,32 +192,32 @@ function Decision({ data, onChanged, onError }) {
   const { asset, suggestion, targetCi } = data
   const nav = useNavigate()
   const act = (p, then) => p.then(then ?? onChanged).catch(e => onError(e.message))
-  const update = ci => confirmAction({ title: `Rapprocher cet actif de ${ci.reference} ?`, body: ci.title, confirmLabel: 'Rapprocher' })
+  const update = ci => confirmAction({ title: `Reconcile this asset with ${ci.reference} ?`, body: ci.title, confirmLabel: 'Reconcile' })
     .then(ok => ok && act(api.discovery.staging.reconcile(asset.id, { action: 'update', targetCiId: ci.id })))
   const proposeUpdate = targetCi && suggestion?.action !== 'CreateNew'
 
   if (asset.status === 'Ignored') return (
     <section className="card decision">
-      <h3 className="card-title">Actif ignoré</h3>
-      <p className="muted small">Il reste en mémoire pour ne pas revenir à chaque scan. Le rétablir le remet à rapprocher.</p>
+      <h3 className="card-title">Asset ignored</h3>
+      <p className="muted small">It stays in memory so as not to come back at every scan. Restoring it puts it back to reconcile.</p>
       <div className="actions">
-        <button className="btn" onClick={() => act(api.discovery.staging.restore(asset.id))}>Rétablir</button>
+        <button className="btn" onClick={() => act(api.discovery.staging.restore(asset.id))}>Restore</button>
       </div>
     </section>
   )
   if (!OPEN.includes(asset.status)) return null
   return (
-    <section className="card decision" aria-label="Décision">
-      <h3 className="card-title">Votre décision</h3>
+    <section className="card decision" aria-label="Decision">
+      <h3 className="card-title">Your decision</h3>
       {!mode && <AssistedHelp asset={asset} onUpdate={update} onError={onError} onCreate={t => { setType(t); setMode('create') }} />}
       {!mode && (
         <div className="actions">
-          {proposeUpdate && <button className="btn" onClick={() => update(targetCi)}>Rapprocher de {targetCi.reference}</button>}
-          <button className={proposeUpdate ? 'btn ghost' : 'btn'} onClick={() => setMode('create')}>Créer le CI</button>
-          <button className="btn ghost" onClick={() => setMode('pick')}>Rapprocher d’un autre CI</button>
+          {proposeUpdate && <button className="btn" onClick={() => update(targetCi)}>Reconcile with {targetCi.reference}</button>}
+          <button className={proposeUpdate ? 'btn ghost' : 'btn'} onClick={() => setMode('create')}>Create the CI</button>
+          <button className="btn ghost" onClick={() => setMode('pick')}>Reconcile with another CI</button>
           <button className="btn ghost push-right"
-            onClick={() => confirmAction({ title: 'Ignorer cet actif ?', body: 'Il ne sera plus proposé à la réconciliation ; il se rétablit depuis la vue Ignorés.', confirmLabel: 'Ignorer' })
-              .then(ok => ok && act(api.discovery.staging.ignore(asset.id)))}>Ignorer</button>
+            onClick={() => confirmAction({ title: 'Ignore this asset?', body: 'It will no longer be proposed for reconciliation; it is restored from the Ignored view.', confirmLabel: 'Ignore' })
+              .then(ok => ok && act(api.discovery.staging.ignore(asset.id)))}>Ignore</button>
         </div>
       )}
       {mode === 'create' && <CreateCi data={type ? { ...data, proposal: { ...data.proposal, ciType: type } } : data}
@@ -237,7 +237,7 @@ export default function StagingAsset() {
   useEffect(() => { load() }, [id])
   if (!data) return error ? <Notice tone="error">{error}</Notice> : <Loading />
   const { asset, targetCi } = data
-  const remove = () => confirmAction({ title: 'Supprimer cet actif du sas ?', body: 'Il reviendra au prochain scan s’il est toujours présent.', confirmLabel: 'Supprimer', danger: true })
+  const remove = () => confirmAction({ title: 'Delete this asset from the staging area?', body: 'It will come back at the next scan if it is still present.', confirmLabel: 'Delete', danger: true })
     .then(ok => ok && api.discovery.staging.remove(asset.id).then(() => nav('/configuration/staging')).catch(e => setError(e.message)))
   // F15, constat 67 : enchaîner les décisions sans revenir à la liste — l'actif suivant de la file « À traiter ».
   const next = () => api.discovery.staging.page({ open: true, page: 1, size: 2 })
@@ -247,22 +247,21 @@ export default function StagingAsset() {
   return (
     <>
       <p className="page-nav">
-        <Link to="/configuration/staging">← Sas de staging</Link>
-        <button type="button" className="btn ghost small" onClick={next}>Actif suivant →</button>
+        <Link to="/configuration/staging">← Staging area</Link>
+        <button type="button" className="btn ghost small" onClick={next}>Next asset →</button>
       </p>
       <h1 className="page-title">{asset.hostname ?? asset.ipAddress}</h1>
       <p className="page-sub">
         <StagingBadge status={asset.status} />{' '}
-        {asset.unknown && <span className="badge t-wait">Actif inconnu (Shadow IT)</span>}{' '}
+        {asset.unknown && <span className="badge t-wait">Unknown asset (Shadow IT)</span>}{' '}
         {asset.detectedType}{asset.ipAddress && asset.hostname && ` · ${asset.ipAddress}`}
       </p>
       {error && <div className="error" role="alert">{error}</div>}
       {asset.status === 'Reconciled' && targetCi && (
         <div className="notice ok" role="status">
-          Rapproché de <Link to={'/configuration/' + targetCi.id}><b>{targetCi.reference}</b> {targetCi.title}</Link>
-          {asset.reconciledBy && <> par {asset.reconciledBy}</>} le {dateTimeFr(asset.reconciledAt)}.
-          Les prochains scans tiendront son identification technique à jour.{' '}
-          <button type="button" className="btn small" onClick={next}>Actif suivant →</button>
+          Reconciled with <Link to={'/configuration/' + targetCi.id}><b>{targetCi.reference}</b> {targetCi.title}</Link>
+          {asset.reconciledBy && <> by {asset.reconciledBy}</>} on {dateTimeFr(asset.reconciledAt)}. The next scans will keep its technical identification up to date.{' '}
+          <button type="button" className="btn small" onClick={next}>Next asset →</button>
         </div>
       )}
 
@@ -275,7 +274,7 @@ export default function StagingAsset() {
         </div>
       </div>
       <Software items={data.software} />
-      <p className="gap-above"><button className="btn danger small" onClick={remove}>Supprimer du sas</button></p>
+      <p className="gap-above"><button className="btn danger small" onClick={remove}>Delete from the staging area</button></p>
     </>
   )
 }

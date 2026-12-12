@@ -16,7 +16,7 @@ export default function Problems() {
   if (!config) return <Loading page />
   const known = params.get('status') === 'Known error'
   return <RecordList config={known ? {
-    ...config, title: 'Erreurs connues',
-    sub: 'Problèmes dont la cause est identifiée et le contournement documenté, en attente de correction définitive.',
+    ...config, title: 'Known errors',
+    sub: 'Problems whose cause is identified and workaround documented, awaiting a permanent fix.',
   } : config} />
 }

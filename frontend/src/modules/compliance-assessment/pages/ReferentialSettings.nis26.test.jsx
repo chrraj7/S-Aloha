@@ -9,7 +9,7 @@ const referential = (over = {}) => ({
   embeddedVersion: 'ReCyF v2.5 du 17/03/2026 (version de travail)', newerEmbedded: false,
   requirements: 2, withText: 1, withLevel: 1, lastImport: null,
   objectives: [{ id: 1, title: 'Recensement', pillar: 'Governance', requirements: [
-    { id: 11, code: '1.1-EI/EE', theme: 'Recensement des SI', forImportant: true, forEssential: true, isoControls: '', text: 'Texte', level: 2 },
+    { id: 11, code: '1.1-EI/EE', theme: 'Recensement des SI', forImportant: true, forEssential: true, isoControls: '', text: 'Text', level: 2 },
     { id: 12, code: '1.2-EI/EE', theme: 'Recensement des SI', forImportant: true, forEssential: true, isoControls: '', text: null, level: null },
   ] }],
   ...over,
@@ -32,7 +32,7 @@ vi.mock('../../../api', () => ({
     },
     assessments: {
       score: () => Promise.resolve({
-        percent: 83.3, maturity: { level: 4, name: 'Maîtrisé et mesuré' }, maturityRule: 'Thresholds', withoutLevel: 3,
+        percent: 83.3, maturity: { level: 4, name: 'Controlled and measured' }, maturityRule: 'Thresholds', withoutLevel: 3,
         applicable: 4, answered: 4, notApplicable: 0, pillars: [], objectives: [], gaps: [] }),
     },
   },
@@ -40,7 +40,7 @@ vi.mock('../../../api', () => ({
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); current = referential() })
 
-const pick = (file) => fireEvent.change(screen.getByLabelText('Fichier'), { target: { files: [file] } })
+const pick = (file) => fireEvent.change(screen.getByLabelText('File'), { target: { files: [file] } })
 
 describe('Référentiel NIS 2 configurable (NIS-26 à NIS-28)', () => {
   it('NIS-26 : vérifie un classeur (aperçu), puis enregistre la version', async () => {
@@ -51,47 +51,47 @@ describe('Référentiel NIS 2 configurable (NIS-26 à NIS-28)', () => {
       .mockResolvedValueOnce({ preview: false, version: 'ReCyF 2.7', objectives: 1, requirements: 2, added: 1, updated: 1,
         retired: 0, withText: 1, withLevel: 1, hasText: true, hasLevel: true, sample: [] })
     render(<ReferentialSettings />)
-    expect(await screen.findByText('importée')).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Libellé de la version'), { target: { value: 'ReCyF 2.7' } })
+    expect(await screen.findByText('imported')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Version label'), { target: { value: 'ReCyF 2.7' } })
     pick(new File(['PK'], 'structure.xlsx'))
-    fireEvent.click(screen.getByRole('button', { name: 'Vérifier' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
     await waitFor(() => expect(importStructure).toHaveBeenCalledWith(
       expect.objectContaining({ fileName: 'structure.xlsx', version: 'ReCyF 2.7', preview: true, content: expect.any(String) })))
-    expect(await screen.findByText(/rien n'est encore enregistré/)).toBeTruthy()
+    expect(await screen.findByText(/nothing is saved yet/)).toBeTruthy()
     expect(screen.getByText('N.1-EE')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la version « ReCyF 2.7 »' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save the version “ReCyF 2.7”' }))
     await waitFor(() => expect(importStructure).toHaveBeenLastCalledWith(expect.objectContaining({ preview: false })))
   })
 
   it('NIS-26 : un fichier refusé liste chaque ligne fautive', async () => {
-    importStructure.mockRejectedValueOnce(Object.assign(new Error('1 ligne(s) refusée(s) : rien n\'est enregistré.'),
-      { body: { errors: [{ line: 3, message: 'pilier « Détection » inconnu' }] } }))
+    importStructure.mockRejectedValueOnce(Object.assign(new Error('1 line(s) refusée(s): rien n\'est enregistré.'),
+      { body: { errors: [{ line: 3, message: 'pilier “Détection” inconnu' }] } }))
     render(<ReferentialSettings />)
-    await screen.findByText('importée')
-    fireEvent.change(screen.getByLabelText('Libellé de la version'), { target: { value: 'ReCyF 2.7' } })
+    await screen.findByText('imported')
+    fireEvent.change(screen.getByLabelText('Version label'), { target: { value: 'ReCyF 2.7' } })
     pick(new File(['Code'], 'structure.csv'))
-    fireEvent.click(screen.getByRole('button', { name: 'Vérifier' }))
-    expect(await screen.findByText('Ligne 3 : pilier « Détection » inconnu')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /Enregistrer la version/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    expect(await screen.findByText('Line 3: pilier “Détection” inconnu')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Save la version/ })).toBeNull()
   })
 
   it('NIS-22 : une structure embarquée plus récente est signalée', async () => {
     current = referential({ newerEmbedded: true })
     render(<ReferentialSettings />)
-    expect(await screen.findByText(/structure embarquée plus récente/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Revenir à la structure embarquée' })).toBeTruthy()
+    expect(await screen.findByText(/more recent built-in structure/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Back to the built-in structure' })).toBeTruthy()
   })
 
   it('NIS-27 : l\'Admin règle le niveau d\'une exigence', async () => {
     render(<ReferentialSettings />)
     fireEvent.click(await screen.findByRole('button', { name: /Recensement/ }))
-    fireEvent.change(screen.getByLabelText('Niveau de 1.2-EI/EE'), { target: { value: '3' } })
+    fireEvent.change(screen.getByLabelText('Level of 1.2-EI/EE'), { target: { value: '3' } })
     await waitFor(() => expect(setLevel).toHaveBeenCalledWith(12, 3))
   })
 
   it('NIS-28 : la synthèse dit la règle de la maturité et les exigences sans niveau', async () => {
     render(<Synthesis assessment={{ id: 5 }} onChanged={() => {}} />)
-    expect(await screen.findByText('par seuils de score')).toBeTruthy()
-    expect(screen.getByText(/3 exigence\(s\) évaluée\(s\) sans niveau/)).toBeTruthy()
+    expect(await screen.findByText('by score thresholds')).toBeTruthy()
+    expect(screen.getByText(/3 requirement\(s\) assessed without a level/)).toBeTruthy()
   })
 })

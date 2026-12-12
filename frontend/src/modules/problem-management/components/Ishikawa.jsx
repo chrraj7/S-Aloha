@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 
-const DEFAULT_CATS = ['Main-d\u0027œuvre', 'Méthode', 'Machine', 'Matière', 'Milieu', 'Mesure']
+const DEFAULT_CATS = ['Manpower', 'Method', 'Machine', 'Material', 'Milieu', 'Measurement']
 
 /** data = { categories: { [nom]: string[] }, rootCause: string } */
 export default function Ishikawa({ data, onChange }) {
@@ -20,7 +20,7 @@ export default function Ishikawa({ data, onChange }) {
   return (
     <div>
       <p className="analysis-intro">
-        Diagramme d'Ishikawa (6M) : répartissez les causes possibles par famille, puis dégagez la cause racine.
+        Ishikawa diagram (6M): sort the possible causes by family, then bring out the root cause.
       </p>
       <div className="fishbone">
         {Object.keys(cats).map(cat => (
@@ -28,11 +28,11 @@ export default function Ishikawa({ data, onChange }) {
             <h4>{cat}</h4>
             <ul>
               {cats[cat].map((c, i) => (
-                <li key={i}>{c}<button onClick={() => removeCause(cat, i)} title="Retirer">×</button></li>
+                <li key={i}>{c}<button onClick={() => removeCause(cat, i)} title="Remove">×</button></li>
               ))}
             </ul>
             <div className="fish-add">
-              <input value={drafts[cat] || ''} placeholder="Ajouter une cause…"
+              <input value={drafts[cat] || ''} placeholder="Add a cause…"
                 onChange={e => setDrafts({ ...drafts, [cat]: e.target.value })}
                 onKeyDown={e => e.key === 'Enter' && addCause(cat)} />
               <button className="btn small" onClick={() => addCause(cat)}>+</button>
@@ -41,10 +41,10 @@ export default function Ishikawa({ data, onChange }) {
         ))}
       </div>
       <div className="why-root">
-        <b>Cause racine identifiée</b>
+        <b>Root cause identified</b>
         <textarea rows={2} className="gap-above-sm" value={data.rootCause || ''}
           onChange={e => set({ rootCause: e.target.value })}
-          placeholder="Synthèse : la ou les causes fondamentales retenues." />
+          placeholder="Summary: the fundamental cause(s) kept." />
       </div>
     </div>
   )

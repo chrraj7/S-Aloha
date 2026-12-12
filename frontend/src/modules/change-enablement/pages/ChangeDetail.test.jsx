@@ -18,14 +18,14 @@ describe("Impact d'un changement (CFG-20)", () => {
       services: [{ id: 5, reference: 'SVC-2026-0005', title: 'Paie', status: 'In service', ownerDisplayName: 'RH' }],
     }
     render(<MemoryRouter><ChangeImpact change={{ id: 9 }} /></MemoryRouter>)
-    expect(await screen.findByText('Touchés en aval (2)')).toBeTruthy()
-    expect(screen.getByText('Services touchés (1)')).toBeTruthy()
+    expect(await screen.findByText('Affected downstream (2)')).toBeTruthy()
+    expect(screen.getByText('Affected services (1)')).toBeTruthy()
     expect(screen.getByText('SVC-2026-0005')).toBeTruthy()
   })
 
   it('sans CI relié, invite à relier les CI', async () => {
     impact = { cis: [], downstream: [], services: [] }
     render(<MemoryRouter><ChangeImpact change={{ id: 9 }} /></MemoryRouter>)
-    expect(await screen.findByText(/Aucun CI relié/)).toBeTruthy()
+    expect(await screen.findByText(/No linked CI/)).toBeTruthy()
   })
 })

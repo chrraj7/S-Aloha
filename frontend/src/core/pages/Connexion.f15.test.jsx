@@ -22,8 +22,8 @@ const at = url => render(<MemoryRouter initialEntries={[url]}><Routes>
   <Route path="*" element={<Where />} />
 </Routes></MemoryRouter>)
 const signIn = () => {
-  fireEvent.change(screen.getByLabelText('Identifiant'), { target: { value: 'hery.rakoto' } })
-  fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'secret' } })
+  fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'hery.rakoto' } })
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } })
   fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }))
 }
 
@@ -52,9 +52,9 @@ it('constat 83 : une adresse de retour d’une autre origine mène à la console
 })
 
 it('constat 84 : l’échec de connexion est annoncé', async () => {
-  login.mockRejectedValue(new Error('Identifiant ou mot de passe incorrect.'))
+  login.mockRejectedValue(new Error('Username ou mot de passe incorrect.'))
   at('/login')
   signIn()
-  expect((await screen.findByRole('alert')).textContent).toBe('Identifiant ou mot de passe incorrect.')
+  expect((await screen.findByRole('alert')).textContent).toBe('Username ou mot de passe incorrect.')
   expect(screen.queryByTestId('where')).toBeNull()
 })

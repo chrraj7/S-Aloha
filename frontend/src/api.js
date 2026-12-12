@@ -36,16 +36,16 @@ async function request(path, options = {}) {
   if (res.status === 401 && !options.quiet) {
     clearSession()
     window.location.href = loginUrl(window.location.pathname + window.location.search + window.location.hash)
-    throw new Error('Session expirée')
+    throw new Error('Session expired')
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
-    if (res.status === 413 && !body.message) throw new Error('Fichier trop volumineux pour le serveur (413) : vérifier la taille admise par le proxy.')
+    if (res.status === 413 && !body.message) throw new Error('File too large for the server (413): check the size allowed by the proxy.')
     // Un refus d'accès ou une adresse inconnue sans message de l'API : le dire, pas « une erreur ».
-    if (res.status === 403 && !body.message) throw Object.assign(new Error('Accès réservé : votre rôle ne permet pas d’ouvrir cette page ou de faire cette action.'), { body })
-    if (res.status === 404 && !body.message) throw Object.assign(new Error('Introuvable : cette fiche ou cette page n’existe pas, ou plus.'), { body })
+    if (res.status === 403 && !body.message) throw Object.assign(new Error('Restricted access: your role does not allow you to open this page or take this action.'), { body })
+    if (res.status === 404 && !body.message) throw Object.assign(new Error('Not found: this record or page does not exist, or no longer exists.'), { body })
     // Le corps reste joint à l'erreur : un rapport détaillé (import CSV, CFG-30) s'y lit.
-    throw Object.assign(new Error(body.message || 'Une erreur est survenue (' + res.status + ')'), { body })
+    throw Object.assign(new Error(body.message || 'An error occurred (' + res.status + ')'), { body })
   }
   if (options.raw) return res
   return res.status === 204 ? null : res.json()

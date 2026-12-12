@@ -9,7 +9,7 @@ import Comparison from './Comparison'
 const answer = vi.fn((id, rid, dto) => Promise.resolve({
   requirementId: rid, ...dto, updatedBy: 'Tiana', updatedAt: '2026-10-08T10:00:00Z', assessmentStatus: 'In progress'
 }))
-const addEvidence = vi.fn(() => Promise.resolve({ id: 1, targetType: 'change', targetId: 7, reference: 'CHG-2026-0007', title: 'Inventaire' }))
+const addEvidence = vi.fn(() => Promise.resolve({ id: 1, targetType: 'change', targetId: 7, reference: 'CHG-2026-0007', title: 'Inventory' }))
 const compare = vi.fn(() => Promise.resolve({
   current: { id: 5, reference: 'EVA-2026-0005', referentialVersion: 'ReCyF v2.5' },
   other: { id: 3, reference: 'EVA-2025-0003', referentialVersion: 'ReCyF v2.5' },
@@ -29,11 +29,11 @@ vi.mock('../../../api', () => ({
       ] }] }] }),
     answer: (...a) => answer(...a),
     score: () => Promise.resolve({
-      percent: 33.3, maturity: { level: 2, name: 'Géré' }, applicable: 76, answered: 1, notApplicable: 0,
+      percent: 33.3, maturity: { level: 2, name: 'Managed' }, applicable: 76, answered: 1, notApplicable: 0,
       pillars: [{ pillar: 'Governance', percent: 33.3 }, { pillar: 'Defence', percent: null }],
       objectives: [{ id: 1, title: 'Recensement', pillar: 'Governance', percent: 33.3, applicable: 3, answered: 1 }],
       gaps: [{ requirementId: 11, code: '1.1-EI/EE', theme: 'Recensement des SI', objectiveId: 1, score: 1, gap: 2 },
-        { requirementId: 12, code: '1.2-EI/EE', theme: 'Cartographie', objectiveId: 1, score: 2, gap: 1,
+        { requirementId: 12, code: '1.2-EI/EE', theme: 'Service mapping', objectiveId: 1, score: 2, gap: 1,
           action: { id: 0, reference: '', status: '', hidden: true } }] }),
     createImprovement: (...a) => createImprovement(...a),
     addEvidence: (...a) => addEvidence(...a),
@@ -46,7 +46,7 @@ vi.mock('../../../api', () => ({
     export: () => Promise.resolve({ reference: 'EVA-2026-0005', title: 'SI', entityCategory: 'Important entity',
       referentialVersion: 'ReCyF v2.5', status: 'In progress', rows: [
         { code: '1.1-EI/EE', objectiveId: 1, objectiveTitle: 'Recensement', pillar: 'Governance', theme: 'Recensement des SI',
-          score: 1, notApplicable: false, justification: 'Partiel; à compléter', gap: 2, action: 'AMI-2026-0009', actionStatus: 'Proposed' }] }),
+          score: 1, notApplicable: false, justification: 'Partiel; to complete', gap: 2, action: 'AMI-2026-0009', actionStatus: 'Proposed' }] }),
   } }
 }))
 
@@ -58,9 +58,9 @@ describe('Questionnaire NIS 2', () => {
   it('enregistre un score, puis « non applicable »', async () => {
     render(<Questionnaire assessment={assessment()} onChanged={() => {}} />)
     fireEvent.click(await screen.findByText(/Recensement des systèmes/))
-    const select = screen.getByLabelText('Réponse 1.1-EI/EE')
+    const select = screen.getByLabelText('Answer 1.1-EI/EE')
     // Sans texte importé, l'utilisateur sait où l'obtenir.
-    expect(screen.getByText(/Texte de l'exigence non importé/)).toBeTruthy()
+    expect(screen.getByText(/Requirement text not imported/)).toBeTruthy()
 
     fireEvent.change(select, { target: { value: '2' } })
     await waitFor(() => expect(answer).toHaveBeenLastCalledWith(5, 11, { score: 2, notApplicable: false, justification: '' }))
@@ -71,8 +71,8 @@ describe('Questionnaire NIS 2', () => {
   it('est en lecture seule une fois l\'évaluation validée', async () => {
     render(<Questionnaire assessment={assessment('Validated')} onChanged={() => {}} />)
     fireEvent.click(await screen.findByText(/Recensement des systèmes/))
-    expect(screen.getByLabelText('Réponse 1.1-EI/EE').disabled).toBe(true)
-    expect(screen.getByText(/lecture seule/)).toBeTruthy()
+    expect(screen.getByLabelText('Answer 1.1-EI/EE').disabled).toBe(true)
+    expect(screen.getByText(/read-only/)).toBeTruthy()
   })
 })
 
@@ -80,7 +80,7 @@ describe('Synthèse NIS 2', () => {
   it('affiche score et maturité, et transforme un écart en action d\'amélioration', async () => {
     render(<MemoryRouter><Synthesis assessment={assessment()} onChanged={() => {}} /></MemoryRouter>)
     expect(await screen.findByText('2/5')).toBeTruthy()
-    fireEvent.click(screen.getByText('Créer une action d\'amélioration'))
+    fireEvent.click(screen.getByText('Create an improvement action'))
     await waitFor(() => expect(createImprovement).toHaveBeenCalledWith(5, '1.1-EI/EE'))
     expect((await screen.findByText('AMI-2026-0009 →')).getAttribute('href')).toBe('/improvements/9')
   })
@@ -93,7 +93,7 @@ describe('Synthèse NIS 2 — action d\'un autre périmètre', () => {
     expect(row.textContent).toContain('Action in another perimeter')
     expect(row.querySelector('a')).toBeNull()
     expect(row.querySelector('button')).toBeNull()
-    expect(screen.getAllByText('Créer une action d\'amélioration')).toHaveLength(1)
+    expect(screen.getAllByText('Create an improvement action')).toHaveLength(1)
   })
 })
 
@@ -105,8 +105,8 @@ describe('Synthèse NIS 2 — plan de traitement et export', () => {
     global.Blob = class { constructor(parts) { csv = parts.join('') } }
     URL.createObjectURL = () => 'blob:x'; URL.revokeObjectURL = () => {}
     try { await exportAssessment(5) } finally { global.Blob = OriginalBlob }
-    expect(csv).toContain('Exigence;Objectif;Pilier')
-    expect(csv).toContain('1.1-EI/EE;1. Recensement;Governance;Recensement des SI;1;;"Partiel; à compléter";2;AMI-2026-0009;Proposed')
+    expect(csv).toContain('Requirement;Objective;Pillar')
+    expect(csv).toContain('1.1-EI/EE;1. Recensement;Governance;Recensement des SI;1;;"Partiel; to complete";2;AMI-2026-0009;Proposed')
   })
 })
 
@@ -114,8 +114,8 @@ describe('NIS-08 et NIS-09', () => {
   it('NIS-08 : ajoute une preuve par sa référence', async () => {
     render(<MemoryRouter><Questionnaire assessment={assessment()} onChanged={() => {}} /></MemoryRouter>)
     fireEvent.click(await screen.findByText(/Recensement des systèmes/))
-    fireEvent.change(screen.getByLabelText('Preuve 1.1-EI/EE'), { target: { value: 'chg-2026-0007' } })
-    fireEvent.click(screen.getByText('Ajouter'))
+    fireEvent.change(screen.getByLabelText('Evidence 1.1-EI/EE'), { target: { value: 'chg-2026-0007' } })
+    fireEvent.click(screen.getByText('Add'))
     expect(await screen.findByText('CHG-2026-0007')).toBeTruthy()
     expect(addEvidence).toHaveBeenCalledWith(5, 11, 'chg-2026-0007')
   })
@@ -126,12 +126,12 @@ describe('NIS-08 et NIS-09', () => {
     const chip = screen.getByText('Record in another perimeter')
     expect(chip.querySelector('a')).toBeNull()
     expect(chip.querySelector('button')).toBeNull()
-    expect(screen.queryByLabelText(/Retirer la preuve/)).toBeNull()
+    expect(screen.queryByLabelText(/Remove the evidence/)).toBeNull()
   })
 
   it('NIS-09 : compare par défaut avec la dernière validée du même périmètre', async () => {
     render(<MemoryRouter><Comparison assessment={{ id: 5, perimeterId: 1 }} /></MemoryRouter>)
-    expect(await screen.findByText('Exigences dont la réponse a changé (1)')).toBeTruthy()
+    expect(await screen.findByText('Requirements whose answer has changed (1)')).toBeTruthy()
     expect(compare).toHaveBeenCalledWith(5, '3')
     expect(screen.queryByText(/EVA-2026-0004/)).toBeNull()
     expect(screen.getAllByText('+2').length).toBe(1)
@@ -141,7 +141,7 @@ describe('NIS-08 et NIS-09', () => {
 it('F15, constat 62 : un pilier sans réponse dit « Pas encore évalué », sans amorce de barre ni valeur', async () => {
   render(<MemoryRouter><Synthesis assessment={assessment()} onChanged={() => {}} /></MemoryRouter>)
   const row = (await screen.findByTitle('Defence')).closest('.bar-row')
-  expect(row.textContent).toContain('Pas encore évalué')
+  expect(row.textContent).toContain('Not assessed yet')
   expect(row.querySelector('.bar')).toBeNull()
   expect(screen.getByTitle('Governance').closest('.bar-row').querySelector('.bar')).toBeTruthy()
 })
@@ -157,38 +157,38 @@ it('A45 : « Écarts seulement » par défaut masque les scores sans évolution,
     global: up,
     pillars: [{ pillar: 'Governance', score: up }, { pillar: 'Defence', score: { current: null, other: null, delta: null } }],
     objectives: [
-      { id: 1, title: 'Recensement', score: up, themes: [{ theme: 'Inventaire', score: up }, { theme: 'Cartographie', score: same }] },
+      { id: 1, title: 'Recensement', score: up, themes: [{ theme: 'Inventory', score: up }, { theme: 'Service mapping', score: same }] },
       { id: 2, title: 'Protection', score: same, themes: [] },
     ],
     requirements: [] }))
   render(<MemoryRouter><Comparison assessment={{ id: 5, perimeterId: 1 }} /></MemoryRouter>)
-  const table = await screen.findByRole('table', { name: 'Scores des deux évaluations et leur évolution' })
+  const table = await screen.findByRole('table', { name: 'Scores of both assessments and their trend' })
   // La première colonne a un nom.
   expect(within(table).getByRole('columnheader', { name: 'Score' })).toBeTruthy()
-  expect(screen.getByLabelText('Écarts seulement').checked).toBe(true)
-  expect(within(table).getByText('Pilier Governance')).toBeTruthy()
-  expect(within(table).queryByText('Pilier Defence')).toBeNull()
+  expect(screen.getByLabelText('Gaps only').checked).toBe(true)
+  expect(within(table).getByText('Pillar Governance')).toBeTruthy()
+  expect(within(table).queryByText('Pillar Defence')).toBeNull()
   expect(within(table).queryByText('2. Protection')).toBeNull()
-  expect(screen.getByText(/2 scores sans évolution masqués\./)).toBeTruthy()
+  expect(screen.getByText(/2 scores without change hiddens\./)).toBeTruthy()
   // Les thématiques sont repliées ; dépliées, seules celles qui ont bougé paraissent.
-  expect(within(table).queryByText('Inventaire')).toBeNull()
+  expect(within(table).queryByText('Inventory')).toBeNull()
   const toggle = within(table).getByRole('button', { name: /1\. Recensement/ })
   expect(toggle.getAttribute('aria-expanded')).toBe('false')
   fireEvent.click(toggle)
   expect(toggle.getAttribute('aria-expanded')).toBe('true')
-  expect(within(table).getByText('Inventaire')).toBeTruthy()
-  expect(within(table).queryByText('Cartographie')).toBeNull()
+  expect(within(table).getByText('Inventory')).toBeTruthy()
+  expect(within(table).queryByText('Service mapping')).toBeNull()
   // « Tout afficher » rend les lignes sans évolution.
-  fireEvent.click(screen.getByRole('button', { name: 'Tout afficher' }))
-  expect(within(table).getByText('Pilier Defence')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Show all' }))
+  expect(within(table).getByText('Pillar Defence')).toBeTruthy()
   expect(within(table).getByText('2. Protection')).toBeTruthy()
-  expect(within(table).getByText('Cartographie')).toBeTruthy()
+  expect(within(table).getByText('Service mapping')).toBeTruthy()
 })
 
 it('A46 : la synthèse range les piliers au-dessus des objectifs, chacun dans sa carte', async () => {
   render(<MemoryRouter><Synthesis assessment={assessment()} onChanged={() => {}} /></MemoryRouter>)
-  const pillars = (await screen.findByRole('heading', { name: 'Par pilier' })).closest('.card')
-  const objectives = screen.getByRole('heading', { name: 'Par objectif de sécurité' }).closest('.card')
+  const pillars = (await screen.findByRole('heading', { name: 'By pillar' })).closest('.card')
+  const objectives = screen.getByRole('heading', { name: 'By security objective' }).closest('.card')
   expect(pillars.parentElement.classList.contains('row2')).toBe(false)
   expect(pillars.compareDocumentPosition(objectives) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(objectives.querySelector('.bars-2')).toBeTruthy()

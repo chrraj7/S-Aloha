@@ -10,8 +10,8 @@ import useFocusTrap, { closesBox } from '../useFocusTrap'
  * de la suppression.
  */
 export default function DeleteDialog({ title, reference, impacts = [], note, onConfirm, onClose,
-  heading, impactsLabel = 'Partent aussi avec la suppression :', confirmLabel = 'Supprimer définitivement',
-  footnote = 'La suppression est définitive ; elle reste tracée au journal d\'audit.' }) {
+  heading, impactsLabel = 'Also deleted with it:', confirmLabel = 'Delete permanently',
+  footnote = 'The deletion is permanent; it remains traced in the audit log.' }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const cancel = useRef(null)
@@ -30,7 +30,7 @@ export default function DeleteDialog({ title, reference, impacts = [], note, onC
   return (
     <div className="modal-backdrop" onClick={e => e.target === e.currentTarget && !busy && onClose()}>
       <div ref={box} className="modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-body">
-        <h2 id="delete-title">{heading ?? <>Supprimer {reference ? <b>{reference}</b> : 'cet élément'} ?</>}</h2>
+        <h2 id="delete-title">{heading ?? <>Delete {reference ? <b>{reference}</b> : 'this item'} ?</>}</h2>
         <div id="delete-body">
           {title && <p className="modal-subject">{title}</p>}
           {impacts.length > 0 ? (
@@ -40,14 +40,14 @@ export default function DeleteDialog({ title, reference, impacts = [], note, onC
                 {impacts.map(i => <li key={i.label}><b>{i.count}</b> {i.label}</li>)}
               </ul>
             </>
-          ) : <p>Rien d'autre n'est rattaché à cet élément.</p>}
+          ) : <p>Nothing else is attached to this item.</p>}
           {note && <p className="muted small">{note}</p>}
           <p className="muted small">{footnote}</p>
         </div>
         {error && <div className="error" role="alert">{error}</div>}
         <div className="actions modal-actions">
-          <button ref={cancel} className="btn ghost" onClick={onClose} disabled={busy}>Annuler</button>
-          <button className="btn danger" onClick={confirm} disabled={busy}>{busy ? 'En cours…' : confirmLabel}</button>
+          <button ref={cancel} className="btn ghost" onClick={onClose} disabled={busy}>Cancel</button>
+          <button className="btn danger" onClick={confirm} disabled={busy}>{busy ? 'In progress…' : confirmLabel}</button>
         </div>
       </div>
     </div>

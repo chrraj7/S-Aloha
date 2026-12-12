@@ -11,7 +11,7 @@ vi.mock('../../api', () => ({
 
 const remove = vi.fn(() => Promise.resolve(null))
 const config = {
-  title: 'Changements', basePath: '/changes', linkType: 'change', fields: [],
+  title: 'Changes', basePath: '/changes', linkType: 'change', fields: [],
   statuses: [{ value: 'New' }],
   api: {
     get: () => Promise.resolve({ id: 7, reference: 'CHG-2026-0007', title: 'Test', status: 'New',
@@ -27,7 +27,7 @@ afterEach(() => { cleanup(); remove.mockClear() })
 // Fiche cible (F15, étape 6) : la suppression de l'Admin est dans « ⋯ Plus ».
 const supprimer = async () => {
   fireEvent.click(await screen.findByText('⋯ Plus'))
-  const item = screen.getByRole('button', { name: 'Supprimer…' })
+  const item = screen.getByRole('button', { name: 'Delete…' })
   expect(item.className).toBe('more-menu-item danger')
   fireEvent.click(item)
 }
@@ -36,7 +36,7 @@ const open = () => render(
   <MemoryRouter initialEntries={['/changes/7']}>
     <Routes>
       <Route path="/changes/:id" element={<RecordDetail config={config} />} />
-      <Route path="/changes" element={<p>Registre</p>} />
+      <Route path="/changes" element={<p>Register</p>} />
     </Routes>
   </MemoryRouter>)
 
@@ -49,10 +49,10 @@ it('la suppression demande confirmation, liste ce qui part avec et revient au re
   expect(dialog.textContent).toContain('2 liens vers d\'autres enregistrements')
   expect(dialog.textContent).toContain('1 décisions du CAB')
   // Le focus est posé par un effet, après le rendu : on l'attend.
-  await waitFor(() => expect(document.activeElement.textContent).toBe('Annuler'))
-  fireEvent.click(screen.getByRole('button', { name: 'Supprimer définitivement' }))
+  await waitFor(() => expect(document.activeElement.textContent).toBe('Cancel'))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete permanently' }))
   await waitFor(() => expect(remove).toHaveBeenCalledWith(7))
-  expect(await screen.findByText('Registre')).toBeTruthy()
+  expect(await screen.findByText('Register')).toBeTruthy()
 })
 
 it('Annuler ou Échap ferme sans rien supprimer', async () => {
@@ -60,7 +60,7 @@ it('Annuler ou Échap ferme sans rien supprimer', async () => {
   await supprimer()
   await screen.findByRole('alertdialog')
   // L'écoute d'Échap est posée par le même effet que le focus : l'attendre avant d'appuyer.
-  await waitFor(() => expect(document.activeElement.textContent).toBe('Annuler'))
+  await waitFor(() => expect(document.activeElement.textContent).toBe('Cancel'))
   fireEvent.keyDown(window, { key: 'Escape' })
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   expect(remove).not.toHaveBeenCalled()

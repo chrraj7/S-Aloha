@@ -3,9 +3,9 @@
 
 /** CAR-01 : les trois tiers, du haut vers le bas. */
 export const TIERS = [
-  { tier: 2, label: 'Tier 2 — Métier' },
-  { tier: 1, label: 'Tier 1 — Applications et données' },
-  { tier: 0, label: 'Tier 0 — Infrastructure et composants techniques' },
+  { tier: 2, label: 'Tier 2 — Business' },
+  { tier: 1, label: 'Tier 1 — Applications and data' },
+  { tier: 0, label: 'Tier 0 — Infrastructure and technical components' },
 ]
 export const tierLabel = t => TIERS.find(x => x.tier === t)?.label ?? ''
 

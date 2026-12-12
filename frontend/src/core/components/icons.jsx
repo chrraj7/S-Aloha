@@ -160,5 +160,5 @@ export const IconBox = (p) => <Svg {...p}><rect x="4.5" y="4.5" width="15" heigh
 
 /** Personne ou groupe d'annuaire devant un nom ; le groupe est aussi dit en toutes lettres aux lecteurs d'écran. */
 export const AssigneeIcon = ({ type }) => (type === 'Group'
-  ? <><IconUsers size={14} className="inline-icon" /><span className="sr-only">Groupe : </span></>
+  ? <><IconUsers size={14} className="inline-icon" /><span className="sr-only">Group: </span></>
   : <IconPreferences size={14} className="inline-icon" />)

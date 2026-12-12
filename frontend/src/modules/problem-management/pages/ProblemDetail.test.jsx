@@ -33,15 +33,15 @@ afterEach(cleanup)
 
 describe('Analyse de cause racine — démarrer une analyse (B1)', () => {
   it.each([
-    ['+ 5 Pourquoi', 'Énoncé du problème'],
-    ['+ Ishikawa (6M)', 'Méthode'],
-    ['+ Arbre des défaillances (FTA)', 'Cause racine identifiée'],
-  ])('« %s » ouvre l\'éditeur sans planter', async (button, expected) => {
+    ['+ 5 Whys', 'Problem statement'],
+    ['+ Ishikawa (6M)', 'Method'],
+    ['+ Fault tree analysis (FTA)', 'Root cause identified'],
+  ])('“%s” ouvre l\'éditeur sans planter', async (button, expected) => {
     renderDetail()
-    fireEvent.click(await screen.findByText('Analyse de cause racine'))
+    fireEvent.click(await screen.findByText('Root-cause analysis'))
     fireEvent.click(screen.getByText(button))
     expect(await screen.findByText(expected)).toBeTruthy()
-    expect(screen.getByText("Enregistrer l'analyse")).toBeTruthy()
+    expect(screen.getByText("Save the analysis")).toBeTruthy()
   })
 })
 
@@ -49,13 +49,13 @@ describe('Analyse de cause racine — démarrer une analyse (B1)', () => {
 describe('Actions correctives — état vide (A16)', () => {
   it('dit ce qui manque et propose de créer la première action, sans second bouton au-dessus', async () => {
     renderDetail()
-    fireEvent.click(await screen.findByRole('tab', { name: /^Actions correctives/ }))
-    const empty = (await screen.findByRole('heading', { name: 'Aucune action corrective pour l’instant' })).closest('.empty-state')
+    fireEvent.click(await screen.findByRole('tab', { name: /^Corrective actions/ }))
+    const empty = (await screen.findByRole('heading', { name: 'No corrective action yet' })).closest('.empty-state')
     expect(empty.className).toBe('empty-state plain')
-    expect(screen.getAllByRole('button', { name: '+ Nouvelle action corrective' })).toHaveLength(1)
-    fireEvent.click(screen.getByRole('button', { name: '+ Nouvelle action corrective' }))
+    expect(screen.getAllByRole('button', { name: '+ New corrective action' })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: '+ New corrective action' }))
     // Le formulaire ouvert, l'état vide s'efface et le bouton du haut sert à refermer.
-    expect(screen.queryByRole('heading', { name: 'Aucune action corrective pour l’instant' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Fermer' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'No corrective action yet' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
   })
 })

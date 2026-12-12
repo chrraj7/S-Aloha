@@ -8,13 +8,13 @@ const KEY = 'assisted-cmdb'
 
 /** CMA-02 : les tâches, dans l'ordre de la liste. */
 const TASKS = [
-  { key: 'rename', label: 'Renommer' }, { key: 'normalize', label: 'Normaliser' }, { key: 'reclassify', label: 'Reclasser' },
-  { key: 'merge', label: 'Fusionner' }, { key: 'relate', label: 'Relier' }, { key: 'criticality', label: 'Criticité' },
+  { key: 'rename', label: 'Rename' }, { key: 'normalize', label: 'Normalise' }, { key: 'reclassify', label: 'Reclassify' },
+  { key: 'merge', label: 'Merge' }, { key: 'relate', label: 'Link' }, { key: 'criticality', label: 'Criticality' },
 ]
 /** CMA-12 : réglages numériques et leurs bornes. */
 const NUMBERS = [
-  { key: 'maxItems', label: 'CI au plus par analyse', min: 20, max: 500 },
-  { key: 'pairsPerRequest', label: 'Paires au plus par requête (Fusionner)', min: 10, max: 50 },
+  { key: 'maxItems', label: 'CIs at most per analysis', min: 20, max: 500 },
+  { key: 'pairsPerRequest', label: 'Pairs at most per request (Merge)', min: 10, max: 50 },
 ]
 const seconds = s => (s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s` : `${s} s`)
 
@@ -37,14 +37,14 @@ export default function AssistedCmdbSettings() {
   const set = patch => setSettings(s => ({ ...s, ...patch }))
   const toggle = t => set({ tasks: settings.tasks.includes(t) ? settings.tasks.filter(x => x !== t) : [...settings.tasks, t] })
   const save = () => api.admin.saveFeatureSettings(KEY, settings)
-    .then(saved => { setSettings(saved); setMsg({ ok: true, text: 'Réglages enregistrés.' }) })
+    .then(saved => { setSettings(saved); setMsg({ ok: true, text: 'Settings saved.' }) })
     .catch(e => setMsg({ ok: false, text: e.message }))
   const shown = metrics?.windows?.find(w => w.days === days)
   return (
-    <section className="feature-tuning" aria-label="Assisted CMDB : réglages et mesure">
-      <h3 className="card-title">Réglages</h3>
+    <section className="feature-tuning" aria-label="Assisted CMDB: settings and measurement">
+      <h3 className="card-title">Settings</h3>
       <Notice msg={msg} />
-      <fieldset className="field"><legend>Tâches proposées aux gestionnaires</legend>
+      <fieldset className="field"><legend>Tasks proposed to managers</legend>
         {TASKS.map(t => (
           <label key={t.key} className="check">
             <input type="checkbox" checked={settings.tasks.includes(t.key)} onChange={() => toggle(t.key)} /> {t.label}
@@ -55,41 +55,39 @@ export default function AssistedCmdbSettings() {
           <div className="field" key={n.key}><label htmlFor={`cmdb-${n.key}`}>{n.label}</label>
             <input id={`cmdb-${n.key}`} type="number" min={n.min} max={n.max} value={settings[n.key]}
               onChange={e => set({ [n.key]: e.target.value === '' ? '' : Number(e.target.value) })} />
-            <small className="field-hint">De {n.min} à {n.max}.</small></div>))}
+            <small className="field-hint">From {n.min} to {n.max}.</small></div>))}
       </div>
       <div className="field">
-        <label className="check"><input type="checkbox" checked={!!settings.stagingHelp} onChange={e => set({ stagingHelp: e.target.checked })} /> Aide
-          au sas : proposer un CI candidat ou un type pour les actifs laissés au sas par une découverte</label>
+        <label className="check"><input type="checkbox" checked={!!settings.stagingHelp} onChange={e => set({ stagingHelp: e.target.checked })} /> Staging area help: propose a candidate CI or a type for assets left in the staging area by a discovery</label>
       </div>
-      <button className="btn" onClick={save}>Enregistrer les réglages</button>
+      <button className="btn" onClick={save}>Save the settings</button>
 
-      <h3 className="card-title measure-title">Mesure</h3>
-      {!shown ? <p className="muted small">Mesure indisponible.</p> : <>
+      <h3 className="card-title measure-title">Measurement</h3>
+      {!shown ? <p className="muted small">Measurement unavailable.</p> : <>
         {/* Constat 90 : un choix de période, pas des onglets. */}
-        <div className="toolbar" role="group" aria-label="Période de la mesure">
+        <div className="toolbar" role="group" aria-label="Measurement period">
           {[30, 90].map(d => <button key={d} type="button" aria-pressed={days === d} className={days === d ? 'btn small' : 'btn ghost small'}
-            onClick={() => setDays(d)}>{d} jours</button>)}
+            onClick={() => setDays(d)}>{d} days</button>)}
         </div>
         <DataTable compact rows={shown.tasks} rowKey={t => t.task} columns={[
           { h: 'Task', v: t => {
             const offered = t.task === 'staging' ? settings.stagingHelp : settings.tasks.includes(t.task)
-            return <>{t.label}{t.decided > 0 && t.rejectedShare >= 50 && offered && <div className="small" role="note">Surtout rejetée : envisager de retirer cette tâche.</div>}</>
+            return <>{t.label}{t.decided > 0 && t.rejectedShare >= 50 && offered && <div className="small" role="note">Mostly rejected: consider removing this task.</div>}</>
           } },
-          { h: 'Décidées', v: t => t.decided },
-          { h: 'Acceptées', v: t => `${t.acceptedShare} %` },
-          { h: 'Corrigées', v: t => `${t.correctedShare} %` },
-          { h: 'Rejetées', v: t => `${t.rejectedShare} %` },
-          { h: 'Expirées', v: t => `${t.expiredShare} %` },
+          { h: 'Decided', v: t => t.decided },
+          { h: 'Accepted', v: t => `${t.acceptedShare} %` },
+          { h: 'Corrected', v: t => `${t.correctedShare} %` },
+          { h: 'Rejected', v: t => `${t.rejectedShare} %` },
+          { h: 'Expired', v: t => `${t.expiredShare} %` },
           { h: 'On hold', v: t => t.pending },
-          { h: 'Réponses non conformes', v: t => <>{t.responses === 0 ? '—' : `${t.nonConformingShare} % (${t.nonConforming}/${t.responses})`}
-            {t.failedCalls > 0 && <div className="small muted">{t.failedCalls} appel(s) en échec</div>}</> },
-          { h: 'Appel moyen', v: t => t.calls === 0 ? null : `${numberFr(t.averageCallMs / 1000, 1)} s` },
+          { h: 'Non-conforming responses', v: t => <>{t.responses === 0 ? '—' : `${t.nonConformingShare} % (${t.nonConforming}/${t.responses})`}
+            {t.failedCalls > 0 && <div className="small muted">{t.failedCalls} failed call(s)</div>}</> },
+          { h: 'Average call', v: t => t.calls === 0 ? null : `${numberFr(t.averageCallMs / 1000, 1)} s` },
         ]} />
-        <p className="small">Analyses terminées : <b>{shown.analyses.done}</b>
-          {shown.analyses.done > 0 && <> — durée moyenne {seconds(shown.analyses.averageSeconds)}, la plus longue {seconds(shown.analyses.longestSeconds)}</>}
-          {shown.analyses.failed > 0 && <> ; en échec : {shown.analyses.failed}</>}.</p>
-        <p className="muted small">Expirée : laissée sans décision 30 jours. En attente : encore ouverte. Réponses non conformes : écartées par la
-          validation du schéma, réessayées une fois.</p>
+        <p className="small">Analyses completed: <b>{shown.analyses.done}</b>
+          {shown.analyses.done > 0 && <> — average duration {seconds(shown.analyses.averageSeconds)}, longest {seconds(shown.analyses.longestSeconds)}</>}
+          {shown.analyses.failed > 0 && <>; failed: {shown.analyses.failed}</>}.</p>
+        <p className="muted small">Expired: left without a decision for 30 days. Pending: still open. Non-conforming responses: rejected by schema validation, retried once.</p>
       </>}
     </section>
   )

@@ -58,5 +58,5 @@ const INLINE_PER_FILE = 4 // le fichier le plus chargé après la 11e passe
 it('A27 : le nombre de styles en ligne ne remonte pas (plafond global et par fichier)', () => {
   const counts = sources.map(s => ({ path: s.path, n: (s.text.match(/style=\{\{/g) ?? []).length }))
   expect(counts.reduce((sum, c) => sum + c.n, 0)).toBeLessThanOrEqual(INLINE_TOTAL)
-  expect(counts.filter(c => c.n > INLINE_PER_FILE).map(c => `${c.path} : ${c.n}`)).toEqual([])
+  expect(counts.filter(c => c.n > INLINE_PER_FILE).map(c => `${c.path}: ${c.n}`)).toEqual([])
 })

@@ -11,12 +11,12 @@ function FtaNode({ node, isRoot, onUpdate, onAdd, onRemove }) {
     <div className={'fta-node' + (node.children.length === 0 && !isRoot ? ' fta-base' : '')}>
       <div className="fta-label">
         {node.children.length > 0 &&
-          <button className={'fta-gate ' + node.gate} title="Porte logique : cliquer pour basculer ET/OU"
+          <button className={'fta-gate ' + node.gate} title="Logic gate: click to toggle AND/OR"
             onClick={() => onUpdate(node, { gate: node.gate === 'OR' ? 'AND' : 'OR' })}>
-            {node.gate === 'OR' ? 'OU' : 'ET'}
+            {node.gate === 'OR' ? 'OR' : 'AND'}
           </button>}
         <input className="fta-text" value={node.label}
-          placeholder={isRoot ? 'Événement redouté (sommet de l\u0027arbre)' : 'Cause ou événement intermédiaire'}
+          placeholder={isRoot ? 'Undesired event (top of the tree)' : 'Cause or intermediate event'}
           onChange={e => onUpdate(node, { label: e.target.value })} />
         <button className="btn ghost small" onClick={() => onAdd(node)}>+ cause</button>
         {!isRoot && <button className="btn ghost small" onClick={() => onRemove(node)}>×</button>}
@@ -29,7 +29,7 @@ function FtaNode({ node, isRoot, onUpdate, onAdd, onRemove }) {
 
 /** data = { root: { label, gate, children[] }, rootCause } — arbre de défaillances (FTA). */
 export default function FtaTree({ data, onChange }) {
-  const root = data.root || newNode('Événement redouté')
+  const root = data.root || newNode('Undesired event')
   const set = (patch) => onChange({ ...data, root, ...patch })
 
   const update = (node, patch) => {
@@ -45,16 +45,14 @@ export default function FtaTree({ data, onChange }) {
   return (
     <div>
       <p className="analysis-intro">
-        Arbre des défaillances (FTA) : partez de l'événement redouté et décomposez les causes.
-        Les portes <b>OU/ET</b> indiquent si une seule cause suffit ou si elles doivent être combinées.
-        Les feuilles (bord orange) sont les événements de base.
+        Fault tree analysis (FTA): start from the undesired event and break down the causes. The gates <b>OU/ET</b> show whether a single cause is enough or whether they must be combined. The leaves (orange edge) are the basic events.
       </p>
       <FtaNode node={root} isRoot onUpdate={update} onAdd={addChild} onRemove={removeNode} />
       <div className="why-root">
-        <b>Cause racine identifiée</b>
+        <b>Root cause identified</b>
         <textarea rows={2} className="gap-above-sm" value={data.rootCause || ''}
           onChange={e => set({ rootCause: e.target.value })}
-          placeholder="Le ou les événements de base retenus comme cause racine." />
+          placeholder="The basic event(s) kept as the root cause." />
       </div>
     </div>
   )

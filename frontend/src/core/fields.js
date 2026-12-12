@@ -1,5 +1,5 @@
 // Champs communs à tous les processus (socle Record de l'API).
-export const titleField = (label = 'Titre', placeholder) =>
+export const titleField = (label = 'Title', placeholder) =>
   ({ key: 'title', label, required: true, full: true, placeholder })
 
 export const descriptionField = (label = 'Description', placeholder, rows = 4) =>
@@ -18,7 +18,7 @@ export const ownerField = (label) =>
 let zone = null
 
 const knownZone = z => {
-  try { new Intl.DateTimeFormat('fr-FR', { timeZone: z }); return true } catch { return false }
+  try { new Intl.DateTimeFormat('en-GB', { timeZone: z }); return true } catch { return false }
 }
 
 /** Retient le fuseau de l'organisation (nom IANA) ; un nom inconnu du navigateur laisse celui du poste. */
@@ -31,7 +31,7 @@ const formats = new Map()
 const formatter = (options, timeZone = zone) => {
   const key = (timeZone ?? '') + JSON.stringify(options)
   let f = formats.get(key)
-  if (!f) formats.set(key, f = new Intl.DateTimeFormat('fr-FR', timeZone ? { ...options, timeZone } : options))
+  if (!f) formats.set(key, f = new Intl.DateTimeFormat('en-GB', timeZone ? { ...options, timeZone } : options))
   return f
 }
 
@@ -66,11 +66,13 @@ const at = options => d => (d ? formatter(options).format(instant(d)) : '—')
 /** « 07/12/2026 » : la date d'un instant (création, résolution…), jour de l'organisation. */
 export const dateFr = at({})
 /** « 07/12/2026 09:12 », suivi du décalage quand le poste est ailleurs (ORG-13). */
-export const dateTimeFr = d => (d ? formatter({ dateStyle: 'short', timeStyle: 'short' }).format(instant(d)) + suffix(instant(d)) : '—')
+// en-GB sépare la date et l'heure par une virgule ; l'interface garde « jj/mm/aaaa hh:mm », comme l'API.
+const dateTime = d => formatter({ dateStyle: 'short', timeStyle: 'short' }).format(instant(d)).replace(', ', ' ')
+export const dateTimeFr = d => (d ? dateTime(d) + suffix(instant(d)) : '—')
 /** « 09:12 », suivi du décalage quand le poste est ailleurs (ORG-13). */
 export const timeFr = d => (d ? formatter({ hour: '2-digit', minute: '2-digit' }).format(instant(d)) + suffix(instant(d)) : '—')
 /** « 07/12/2026 09:12 », sans décalage : cellule d'un export CSV, dont l'en-tête nomme le fuseau (ORG-13). */
-export const dateTimeCsv = d => (d ? formatter({ dateStyle: 'short', timeStyle: 'short' }).format(instant(d)) : '')
+export const dateTimeCsv = d => (d ? dateTime(d) : '')
 /** « 05/12 », pour les axes des graphiques. */
 export const dayMonthFr = at({ day: '2-digit', month: '2-digit' })
 /** « 5 déc. », pour les listes courtes de la console. */
@@ -80,7 +82,7 @@ export const longDateFr = at({ day: 'numeric', month: 'long', year: 'numeric' })
 /** « vendredi 5 décembre ». */
 export const weekdayFr = at({ weekday: 'long', day: 'numeric', month: 'long' })
 /** « décembre 2026 » d'un mois `AAAA-MM`, en UTC. */
-export const monthYearFr = p => (p ? new Date(p + '-01T00:00:00Z').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : '—')
+export const monthYearFr = p => (p ? new Date(p + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : '—')
 
 /** La date du calendrier `AAAA-MM-JJ` d'une valeur de l'API (« 2026-12-07T00:00:00Z ») ou d'un champ, sinon null. */
 const dayPart = s => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null)
@@ -141,12 +143,12 @@ export const fromZonedInput = v => {
 /** Instant où commence un jour du calendrier de l'organisation. */
 export const startOfDay = day => new Date(fromZonedInput(day.slice(0, 10) + 'T00:00'))
 
-/** ORG-14 : « heure de Paris », « heure d’Antananarivo », dit à côté d'un champ « date et heure ». */
+/** ORG-14 : « time in Paris », « time in Antananarivo », dit à côté d'un champ « date et heure ». */
 export const zoneLabel = () => {
   const z = organisationTimeZone()
-  if (!z || z === 'UTC' || z.startsWith('Etc/')) return 'heure UTC'
+  if (!z || z === 'UTC' || z.startsWith('Etc/')) return 'UTC time'
   const city = z.split('/').pop().replace(/_/g, ' ')
-  return (/^[AEIOUÉ]/i.test(city) ? 'heure d’' : 'heure de ') + city
+  return 'time in ' + city
 }
 
 /**
@@ -156,5 +158,5 @@ export const zoneLabel = () => {
 export const numberFr = (v, digits) => {
   const n = typeof v === 'number' ? v : Number(String(v).replace(',', '.'))
   if (v === null || v === undefined || v === '' || Number.isNaN(n)) return v ?? ''
-  return n.toLocaleString('fr-FR', digits === undefined ? { maximumFractionDigits: 3 } : { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  return n.toLocaleString('en-GB', digits === undefined ? { maximumFractionDigits: 3 } : { minimumFractionDigits: digits, maximumFractionDigits: digits })
 }

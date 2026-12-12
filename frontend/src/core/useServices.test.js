@@ -7,7 +7,7 @@ describe('Service du catalogue (SLM-10)', () => {
   it('remplace le texte libre par le choix du service', () => {
     const c = withServices({ fields: [{ key: 'title' }, { key: 'affectedService' }] }, services)
     expect(c.fields.map(f => f.key)).toEqual(['title', 'serviceId'])
-    expect(c.fields[1].options).toEqual([{ value: 1, label: 'Messagerie' }, { value: 2, label: 'Fax (retiré)' }])
+    expect(c.fields[1].options).toEqual([{ value: 1, label: 'Messagerie' }, { value: 2, label: 'Fax (retired)' }])
     expect(c.fields[1].numeric).toBe(true)
   })
 

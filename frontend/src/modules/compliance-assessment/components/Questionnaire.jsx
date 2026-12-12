@@ -52,8 +52,8 @@ function Evidence({ assessmentId, req, readOnly }) {
         <details key={x.id} className="evidence-computed">
           <summary>
             <span className="chip">{x.title}
-              {!readOnly && <button onClick={e => { e.preventDefault(); remove(x) }} title="Retirer"
-                aria-label={`Retirer la preuve ${x.reference}`}>×</button>}
+              {!readOnly && <button onClick={e => { e.preventDefault(); remove(x) }} title="Remove"
+                aria-label={`Remove the evidence ${x.reference}`}>×</button>}
             </span>
           </summary>
           <p className="small evidence-content">{x.content}</p>
@@ -61,22 +61,22 @@ function Evidence({ assessmentId, req, readOnly }) {
         : (
         <span className="chip" key={x.id} title={x.title}>
           <Link to={hrefOf(x.targetType, x.targetId)}>{x.reference}</Link>
-          {!readOnly && <button onClick={() => remove(x)} title="Retirer" aria-label={`Retirer la preuve ${x.reference}`}>×</button>}
+          {!readOnly && <button onClick={() => remove(x)} title="Remove" aria-label={`Remove the evidence ${x.reference}`}>×</button>}
         </span>))}
       {!readOnly && (
         <div className="evidence-add">
-          <input value={reference} onChange={e => setReference(e.target.value)} placeholder="Preuve : CHG-…, KB-…, CI-…"
-            aria-label={`Preuve ${req.code}`} onKeyDown={e => e.key === 'Enter' && reference.trim() && add()} />
-          <button className="btn ghost small" onClick={add} disabled={!reference.trim()}>Ajouter</button>
+          <input value={reference} onChange={e => setReference(e.target.value)} placeholder="Evidence: CHG-…, KB-…, CI-…"
+            aria-label={`Evidence ${req.code}`} onKeyDown={e => e.key === 'Enter' && reference.trim() && add()} />
+          <button className="btn ghost small" onClick={add} disabled={!reference.trim()}>Add</button>
           {req.discoveryEvidence && (
             <button className="btn ghost small" onClick={discovery} disabled={busy}
-              title={joined ? "Remplace l'état joint par celui du jour" : "Ajoute l'état de la découverte du périmètre, figé à la date du jour"}>
-              Joindre l'état de la découverte
+              title={joined ? "Replaces the attached state with today's" : "Adds the perimeter's state of discovery, frozen at today's date"}>
+              Attach the state of discovery
             </button>)}
           {req.resilienceEvidence && (
             <button className="btn ghost small" onClick={resilience} disabled={busy}
-              title={joinedResilience ? "Remplace l'état joint par celui du jour" : "Ajoute l'état de la résilience du périmètre (cartographie, reconstruction, tests de restauration), figé à la date du jour"}>
-              Joindre l'état de la résilience
+              title={joinedResilience ? "Replaces the attached state with today's" : "Adds the perimeter's state of resilience (mapping, rebuild, restoration tests), frozen at today's date"}>
+              Attach the state of resilience
             </button>)}
         </div>)}
       {error && <div className="error small evidence-error" role="alert">{error}</div>}
@@ -102,24 +102,24 @@ function RequirementRow({ assessmentId, req, readOnly, onSaved }) {
     <tr id={'req-' + req.id}>
       <td className="req-code">
         <b>{req.code}</b>
-        {req.isoControls && <div className="muted small" title="Mesures ISO 27002:2022 correspondantes, selon la table de correspondance de l'ANSSI">
+        {req.isoControls && <div className="muted small" title="Corresponding ISO 27002:2022 controls, according to the ANSSI mapping table">
           ISO {req.isoControls.split(' ').map(c => c.replace('27002:2022-', '')).join(', ')}</div>}
       </td>
       <td className="req-statement">
         {req.text
           ? <p className="req-text">{req.text}</p>
-          : <p className="muted small flush">Texte de l'exigence non importé : un administrateur l'importe depuis Paramétrage → Référentiel NIS 2.</p>}
+          : <p className="muted small flush">Requirement text not imported: an administrator imports it from Settings → NIS 2 framework.</p>}
         {state.error && <Notice tone="error" className="req-error">{state.error}</Notice>}
       </td>
       <td className="req-answer">
-        <select id={'answer-' + req.id} value={value} disabled={readOnly} aria-label={`Réponse ${req.code}`}
+        <select id={'answer-' + req.id} value={value} disabled={readOnly} aria-label={`Answer ${req.code}`}
           onChange={e => { setValue(e.target.value); save(e.target.value) }}>
-          <option value="">— Sans réponse —</option>
+          <option value="">— No answer —</option>
           {SCORE_LABELS.map((l, i) => <option key={i} value={i}>{l}</option>)}
           <option value={NA}>Non applicable</option>
         </select>
         <textarea rows={2} className="req-justification" value={justification} disabled={readOnly}
-          placeholder={value === NA ? 'Justification obligatoire' : 'Constat, preuve…'}
+          placeholder={value === NA ? 'Justification required' : 'Finding, evidence…'}
           aria-label={`Justification ${req.code}`}
           onChange={e => setJustification(e.target.value)} onBlur={() => justification !== req.justification && save()} />
         {state.saved && <div className="muted small">{state.saved}</div>}
@@ -184,18 +184,18 @@ export default function Questionnaire({ assessment, onChanged }) {
   return (
     <div className="card">
       <p className="muted small questionnaire-summary">
-        {answered(all)} réponse(s) sur {all.length} exigences applicables à une {assessment.entityCategory.toLowerCase()} · {q.referentialVersion}
-        {readOnly && ' · Évaluation validée : lecture seule.'}
+        {answered(all)} answer(s) out of {all.length} requirements applicable to an {assessment.entityCategory.toLowerCase()} · {q.referentialVersion}
+        {readOnly && ' · Validated assessment: read-only.'}
       </p>
       <progress className="questionnaire-progress" max={all.length || 1} value={answered(all)}
-        aria-label={`${answered(all)} réponses sur ${all.length}`} />
+        aria-label={`${answered(all)} answers out of ${all.length}`} />
       <div className="questionnaire-tools">
         {!readOnly && <button type="button" className="btn small" onClick={next} disabled={left === 0}>
-          {left === 0 ? 'Toutes les exigences ont une réponse' : `Exigence suivante sans réponse (${left})`}</button>}
+          {left === 0 ? 'Every requirement has an answer' : `Next unanswered requirement (${left})`}</button>}
         <label className="questionnaire-only">
-          <input type="checkbox" checked={!!only} onChange={e => filter(e.target.checked)} /> Sans réponse seulement</label>
-        <button type="button" className="btn ghost small" onClick={() => setOpen(new Set(q.objectives.map(o => o.id)))}>Tout déplier</button>
-        <button type="button" className="btn ghost small" onClick={() => setOpen(new Set())}>Tout replier</button>
+          <input type="checkbox" checked={!!only} onChange={e => filter(e.target.checked)} /> Unanswered only</label>
+        <button type="button" className="btn ghost small" onClick={() => setOpen(new Set(q.objectives.map(o => o.id)))}>Expand all</button>
+        <button type="button" className="btn ghost small" onClick={() => setOpen(new Set())}>Collapse all</button>
       </div>
       {q.objectives.map(o => {
         const rs = o.themes.flatMap(t => t.requirements)
@@ -212,7 +212,7 @@ export default function Questionnaire({ assessment, onChanged }) {
               <div key={t.theme} className="questionnaire-theme">
                 <h4>{t.theme}</h4>
                 <table>
-                  <thead><tr><th>Exigence</th><th>Énoncé</th><th>Réponse</th></tr></thead>
+                  <thead><tr><th>Requirement</th><th>Statement</th><th>Answer</th></tr></thead>
                   <tbody>{t.requirements.map(r =>
                     <RequirementRow key={r.id} assessmentId={assessment.id} req={r} readOnly={readOnly} onSaved={onSaved} />)}</tbody>
                 </table>
@@ -221,7 +221,7 @@ export default function Questionnaire({ assessment, onChanged }) {
           </div>
         )
       })}
-      {only && only.size === 0 && <p className="muted">Toutes les exigences ont une réponse.</p>}
+      {only && only.size === 0 && <p className="muted">Every requirement has an answer.</p>}
     </div>
   )
 }

@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 // F15, constat 56 (audit du 2026-11-30) : la vérification et la découverte d'un CI sont dans la
 // colonne de contexte de sa fiche, comme les cas similaires des autres fiches.
 const ci = { id: 3, reference: 'CI-2026-0003', title: 'srv-web-01', status: 'In service', ciType: 'Server', environment: 'Production',
-  ownerType: 'User', ownerId: 'gest', ownerDisplayName: 'Gestionnaire', perimeterId: 1, createdByDisplayName: 'U',
+  ownerType: 'User', ownerId: 'gest', ownerDisplayName: 'Manager', perimeterId: 1, createdByDisplayName: 'U',
   createdAt: '2026-11-30T08:00:00Z', lastVerifiedAt: null, attributes: {} }
 vi.mock('../../../api', () => ({
   getUser: () => ({ username: 'gest', role: 'Manager' }),
@@ -32,8 +32,8 @@ afterEach(cleanup)
 it('constat 56 : Vérification et Découverte dans la colonne de contexte de la fiche', async () => {
   render(<MemoryRouter initialEntries={['/configuration/3']}>
     <Routes><Route path="/configuration/:id" element={<ConfigurationItemDetail />} /></Routes></MemoryRouter>)
-  const aside = await screen.findByRole('complementary', { name: 'Contexte' })
-  expect(within(aside).getByRole('heading', { name: 'Vérification' })).toBeTruthy()
-  expect(within(aside).getByRole('button', { name: 'Attester que la fiche est exacte' })).toBeTruthy()
-  expect(await within(aside).findByRole('heading', { name: 'Découverte' })).toBeTruthy()
+  const aside = await screen.findByRole('complementary', { name: 'Context' })
+  expect(within(aside).getByRole('heading', { name: 'Verification' })).toBeTruthy()
+  expect(within(aside).getByRole('button', { name: 'Attest that the record is accurate' })).toBeTruthy()
+  expect(await within(aside).findByRole('heading', { name: 'Discovery' })).toBeTruthy()
 })

@@ -22,7 +22,7 @@ import { declarationConfig } from '../../regulatory-notifications/config'
 const TRIAGE = 'assisted-ticket-triage'
 /** TRI-01 : le tri suggère tant que l'incident est Nouveau ou En cours. */
 const TRIAGED = ['New', 'In progress']
-const BASIS = { ci: 'reliés à un même CI', meaning: 'aux descriptions proches' }
+const BASIS = { ci: 'linked to the same CI', meaning: 'with close descriptions' }
 
 /** « depuis 09:12 » le jour même (jour de l'organisation, ORG-12), la date et l'heure sinon. */
 const since = d => (dayOf(d) === todayIso() ? timeFr(d) : dateTimeFr(d))
@@ -44,16 +44,16 @@ export function OutageBanner({ incident, config, reload }) {
     .then(p => api.incidents.update(p.id, { ...(config.keep?.(p) ?? {}), ...toPayload(config.fields, { ...toForm(config.fields, p), isMajor: true }), status: p.status }))
     .then(() => { setError(''); reload(); load() }).catch(e => setError(e.message))
   return (
-    <section className={'card notice gap-above ' + (parent?.isMajor ? 'warn' : 'bad')} role="status" aria-label="Panne probable">
-      <h3 className="card-title">Panne probable</h3>
-      <p><b>{outage.count} incidents ouverts {outage.service ? `sur ${outage.service.title}` : BASIS[outage.basis] ?? 'liés'} depuis {since(outage.since)}</b></p>
+    <section className={'card notice gap-above ' + (parent?.isMajor ? 'warn' : 'bad')} role="status" aria-label="Probable outage">
+      <h3 className="card-title">Probable outage</h3>
+      <p><b>{outage.count} open incidents {outage.service ? `on ${outage.service.title}` : BASIS[outage.basis] ?? 'related'} since {since(outage.since)}</b></p>
       {error && <div className="error" role="alert">{error}</div>}
       <ul className="small">{outage.members.map(m => (
         <li key={m.id}>{m.id === incident.id ? <b>{m.reference}</b> : <Link to={`/incidents/${m.id}`}><b>{m.reference}</b></Link>} {m.title} <StatusBadge statuses={config.statuses} status={m.status} /></li>))}
       </ul>
       <div className="toolbar">
-        {parent && parent.id !== incident.id && !incident.parentId && <button className="btn small" onClick={attach}>Rattacher à {parent.reference}</button>}
-        {parent && outage.canDeclareMajor && <button className="btn ghost small" onClick={declare}>Déclarer {parent.reference} incident majeur</button>}
+        {parent && parent.id !== incident.id && !incident.parentId && <button className="btn small" onClick={attach}>Attach to {parent.reference}</button>}
+        {parent && outage.canDeclareMajor && <button className="btn ghost small" onClick={declare}>Declare {parent.reference} major incident</button>}
       </div>
     </section>
   )
@@ -80,11 +80,11 @@ export function OpenProblem({ incident }) {
   }
   return (
     <div className="card gap-above">
-      <h3 className="card-title tight">Cause sous-jacente</h3>
+      <h3 className="card-title tight">Underlying cause</h3>
       <p className="card-hint">
-        Incident récurrent ou cause inconnue : ouvrir un problème pour en rechercher la cause racine.</p>
+        Recurring incident or unknown cause: open a problem to look for the root cause.</p>
       {error && <Notice tone="error">{error}</Notice>}
-      <button className="btn ghost" onClick={open}>Ouvrir un problème lié</button>
+      <button className="btn ghost" onClick={open}>Open a linked problem</button>
     </div>
   )
 }
@@ -104,21 +104,21 @@ export function Family({ incident, reload }) {
   const row = i => <li key={i.id}><Link to={`/incidents/${i.id}`}><b>{i.reference}</b></Link> {i.title} <span className="badge">{i.status}</span></li>
   if (!family.parent && family.children.length === 0 && done) return null
   return (
-    <section className="card gap-above" aria-label="Même panne">
-      <h3 className="card-title">Même panne</h3>
+    <section className="card gap-above" aria-label="Same outage">
+      <h3 className="card-title">Same outage</h3>
       {error && <Notice tone="error">{error}</Notice>}
-      {family.parent && <p className="small">Rattaché à l’incident parent : <Link to={`/incidents/${family.parent.id}`}><b>{family.parent.reference}</b></Link> {family.parent.title}
-        {!done && <> <button className="btn ghost small" onClick={() => attach('')}>Détacher</button></>}</p>}
+      {family.parent && <p className="small">Attached to the parent incident: <Link to={`/incidents/${family.parent.id}`}><b>{family.parent.reference}</b></Link> {family.parent.title}
+        {!done && <> <button className="btn ghost small" onClick={() => attach('')}>Detach</button></>}</p>}
       {family.children.length > 0 && <>
-        <p className="small">Incidents enfants, résolus avec celui-ci :</p>
+        <p className="small">Child incidents, resolved with this one:</p>
         <ul className="small">{family.children.map(row)}</ul>
       </>}
       {!family.parent && family.children.length === 0 && !done && (
         <div className="toolbar">
           {/* Libellé visible, et un exemple qui ne ressemble pas à une valeur déjà saisie. */}
-          <label className="inline-field">Référence de l’incident parent
-            <input value={reference} onChange={e => setReference(e.target.value)} placeholder="Ex. : INC-2026-0042" /></label>
-          <button className="btn ghost" onClick={() => attach(reference.trim())} disabled={!reference.trim()}>Rattacher à cet incident parent</button>
+          <label className="inline-field">Reference of the parent incident
+            <input value={reference} onChange={e => setReference(e.target.value)} placeholder="Ex.: INC-2026-0042" /></label>
+          <button className="btn ghost" onClick={() => attach(reference.trim())} disabled={!reference.trim()}>Attach to this parent incident</button>
         </div>)}
     </section>
   )
@@ -145,56 +145,56 @@ export function Regulatory({ incident, config, reload }) {
     personalDataBreach: f.personalDataBreach === 'true', personalDataBreachReason: f.personalDataBreachReason || null,
     awareAt: f.awareAt ? fromZonedInput(f.awareAt) : null,   // ORG-14
   }).then(res => {
-    setMsg({ ok: true, text: (res.created.length ? `Déclaration(s) créée(s) : ${res.created.join(', ')}.` : 'Qualification enregistrée, aucune déclaration requise.')
-      + (res.proposeMajor ? ' Incident important au sens de NIS 2 : à déclarer incident majeur.' : '') })
+    setMsg({ ok: true, text: (res.created.length ? `Notification(s) created: ${res.created.join(', ')}.` : 'Qualification saved, no notification required.')
+      + (res.proposeMajor ? ' Significant incident within the meaning of NIS 2: to declare as a major incident.' : '') })
     reload()
   }).catch(e => setMsg({ ok: false, text: e.message }))
   // F15, constat 52 : l'action, plutôt qu'un renvoi à la case du formulaire (INC-13, INC-44).
   const declareMajor = () => api.incidents.get(incident.id)
     .then(p => api.incidents.update(p.id, { ...(config.keep?.(p) ?? {}), ...toPayload(config.fields, { ...toForm(config.fields, p), isMajor: true }), status: p.status }))
-    .then(() => { setMsg({ ok: true, text: 'Incident déclaré majeur.' }); reload() }).catch(e => setMsg({ ok: false, text: e.message }))
+    .then(() => { setMsg({ ok: true, text: 'Incident declared major.' }); reload() }).catch(e => setMsg({ ok: false, text: e.message }))
   if (!incident.isSecurity) return null
   const ready = f.nis2Important !== '' && f.personalDataBreach !== ''
   return (
-    <section className="card gap-above" aria-label="Déclarations réglementaires">
-      <h3 className="card-title">Incident de sécurité : déclarations réglementaires</h3>
+    <section className="card gap-above" aria-label="Regulatory notifications">
+      <h3 className="card-title">Security incident: regulatory notifications</h3>
       <Notice msg={msg} />
       {incident.qualifiedAt
         ? <p className="small gap-below-sm">
-            Qualifié par {incident.qualifiedBy} le {dateTimeFr(incident.qualifiedAt)} — NIS 2 : {incident.nis2Important ? 'incident important' : `non important (${incident.nis2Reason})`} ;
-            RGPD : {incident.personalDataBreach ? 'violation de données personnelles' : `pas de violation (${incident.personalDataBreachReason})`}.
+            Qualified by {incident.qualifiedBy} on {dateTimeFr(incident.qualifiedAt)} — NIS 2: {incident.nis2Important ? 'incident important' : `non important (${incident.nis2Reason})`};
+            RGPD: {incident.personalDataBreach ? 'personal data breach' : `no breach (${incident.personalDataBreachReason})`}.
           </p>
         : <p className="small gap-below-sm">
-            À qualifier par un gestionnaire, dans les 24 h suivant la prise de connaissance : chaque régime retenu crée sa déclaration, avec ses échéances légales.
+            To be qualified by a manager within 24 h of awareness: each regime kept creates its notification, with its legal deadlines.
           </p>}
       {isManager && !incident.qualifiedAt && (
         <div className="form-grid">
-          <div className="field"><label htmlFor={fid + '-1'}>Incident important au sens de NIS 2 ?</label>
+          <div className="field"><label htmlFor={fid + '-1'}>Significant incident within the meaning of NIS 2?</label>
             <select id={fid + '-1'} value={f.nis2Important} onChange={e => set({ nis2Important: e.target.value })} aria-label="NIS 2">
-              <option value="">—</option><option value="true">Oui : déclarer à l’ANSSI</option><option value="false">Non</option>
+              <option value="">—</option><option value="true">Yes: notify the ANSSI</option><option value="false">No</option>
             </select></div>
-          <div className="field"><label htmlFor={fid + '-2'}>Motif (NIS 2){f.nis2Important === 'false' && ' *'}</label>
-            <input id={fid + '-2'} value={f.nis2Reason} onChange={e => set({ nis2Reason: e.target.value })} placeholder="Ex. : pas d’impact significatif sur le service" /></div>
-          <div className="field"><label htmlFor={fid + '-3'}>Violation de données à caractère personnel ?</label>
+          <div className="field"><label htmlFor={fid + '-2'}>Reason (NIS 2){f.nis2Important === 'false' && ' *'}</label>
+            <input id={fid + '-2'} value={f.nis2Reason} onChange={e => set({ nis2Reason: e.target.value })} placeholder="E.g.: no significant impact on the service" /></div>
+          <div className="field"><label htmlFor={fid + '-3'}>Personal data breach?</label>
             <select id={fid + '-3'} value={f.personalDataBreach} onChange={e => set({ personalDataBreach: e.target.value })} aria-label="GDPR">
-              <option value="">—</option><option value="true">Oui : notifier la CNIL</option><option value="false">Non</option>
+              <option value="">—</option><option value="true">Yes: notify the CNIL</option><option value="false">No</option>
             </select></div>
-          <div className="field"><label htmlFor={fid + '-4'}>Motif (RGPD){f.personalDataBreach === 'false' && ' *'}</label>
-            <input id={fid + '-4'} value={f.personalDataBreachReason} onChange={e => set({ personalDataBreachReason: e.target.value })} placeholder="Ex. : aucune donnée personnelle concernée" /></div>
-          <div className="field"><label htmlFor={fid + '-5'}>Prise de connaissance</label>
-            <input id={fid + '-5'} type="datetime-local" value={f.awareAt} onChange={e => set({ awareAt: e.target.value })} aria-label="Prise de connaissance" />
-            <small className="field-hint">{zoneLabel().replace(/^h/, 'H')}. Point de départ des délais ; par défaut, la déclaration de l’incident.</small></div>
+          <div className="field"><label htmlFor={fid + '-4'}>Reason (GDPR){f.personalDataBreach === 'false' && ' *'}</label>
+            <input id={fid + '-4'} value={f.personalDataBreachReason} onChange={e => set({ personalDataBreachReason: e.target.value })} placeholder="E.g.: no personal data concerned" /></div>
+          <div className="field"><label htmlFor={fid + '-5'}>Awareness</label>
+            <input id={fid + '-5'} type="datetime-local" value={f.awareAt} onChange={e => set({ awareAt: e.target.value })} aria-label="Awareness" />
+            <small className="field-hint">{zoneLabel().replace(/^h/, 'H')}. Starting point of the deadlines; by default, the incident's report.</small></div>
         </div>)}
       {isManager && !incident.qualifiedAt && <button className="btn" onClick={qualify} disabled={!ready}>Qualifier</button>}
       {isManager && config && incident.nis2Important && !incident.isMajor && (
-        <p className="small"><button className="btn small" onClick={declareMajor}>Déclarer incident majeur</button>{' '}
-          <span className="muted">Important au sens de NIS 2.</span></p>)}
+        <p className="small"><button className="btn small" onClick={declareMajor}>Declare a major incident</button>{' '}
+          <span className="muted">Significant within the meaning of NIS 2.</span></p>)}
       {declarations?.length > 0 && (
         <DataTable compact wrap="table-wrap declarations-table" rows={declarations} columns={[
-          { h: 'Déclaration', v: d => <Link to={'/regulatory-notifications/' + d.id}><b>{d.reference}</b></Link> },
-          { h: 'Régime', v: d => <>{d.regime} · {d.authority}</> },
-          { h: 'Statut', v: d => <StatusBadge statuses={declarationConfig.statuses} status={d.status} /> },
-          { h: 'Prochaine échéance', v: d => nextDue(d) },
+          { h: 'Notification', v: d => <Link to={'/regulatory-notifications/' + d.id}><b>{d.reference}</b></Link> },
+          { h: 'Regime', v: d => <>{d.regime} · {d.authority}</> },
+          { h: 'Status', v: d => <StatusBadge statuses={declarationConfig.statuses} status={d.status} /> },
+          { h: 'Next deadline', v: d => nextDue(d) },
         ]} />)}
     </section>
   )
@@ -215,7 +215,7 @@ export default function IncidentDetail() {
     urgent={(r, reload) => triage && <OutageBanner incident={r} config={config} reload={reload} />}
     aside={(r, reload) => <>
       {triage && TRIAGED.includes(r.status) &&
-        <Proposals config={config} record={r} reload={reload} title="Suggestions du tri assisté" reasonPrefix="Tri assisté : " />}
+        <Proposals config={config} record={r} reload={reload} title="Assisted triage suggestions" reasonPrefix="Assisted triage: " />}
       <Family incident={r} reload={reload} /><OpenProblem incident={r} /><SimilarCases type="incident" id={r.id} />
     </>}>
     {(r, reload) => <>

@@ -15,22 +15,22 @@ const at = path => render(<MemoryRouter initialEntries={[path]}><Cartography /><
 
 it('lot 10 : un bouton replie les filtres et dit combien sont réglés', () => {
   at('/configuration/map?tier=2&criticality=%C3%89lev%C3%A9e')
-  const toggle = screen.getByRole('button', { name: 'Filtres (2)' })
-  const bar = screen.getByRole('search', { name: 'Filtrer la cartographie' })
+  const toggle = screen.getByRole('button', { name: 'Filters (2)' })
+  const bar = screen.getByRole('search', { name: 'Filter the service map' })
   expect(toggle.getAttribute('aria-expanded')).toBe('false')
   expect(toggle.getAttribute('aria-controls')).toBe(bar.id)
   expect(bar.parentElement.classList.contains('is-open')).toBe(false)
   fireEvent.click(toggle)
   expect(toggle.getAttribute('aria-expanded')).toBe('true')
-  expect(toggle.textContent).toBe('Masquer les filtres (2)')
+  expect(toggle.textContent).toBe('Hide the filters (2)')
   expect(bar.parentElement.classList.contains('is-open')).toBe(true)
 })
 
 it('lot 10 : sans filtre réglé, le bouton dit seulement « Filtres » ; la carte d’un CI n’en a pas', () => {
   at('/configuration/map')
-  expect(screen.getByRole('button', { name: 'Filtres' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Filters' })).toBeTruthy()
   cleanup()
   at('/configuration/map?ci=4')
-  expect(screen.queryByRole('button', { name: /Filtres/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Filters/ })).toBeNull()
   expect(screen.queryByRole('search')).toBeNull()
 })

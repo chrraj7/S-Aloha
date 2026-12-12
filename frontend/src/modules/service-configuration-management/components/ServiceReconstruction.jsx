@@ -18,32 +18,32 @@ export default function ServiceReconstruction({ service }) {
   const exportCsv = () => api.services.reconstructionCsv(service.id).catch(e => setError(e.message))
   return (
     <div className="card">
-      <h3 className="card-title">Plan de reconstruction</h3>
-      {plan.count === 0 && <p className="muted">Aucun CI ne supporte ce service : relier ses CI (onglet Liens) pour en tirer un plan.</p>}
-      {plan.cycle.length > 0 && <Notice tone="error">Cycle de dépendances : aucun ordre de reconstruction n’est possible. CI en cause : {plan.cycle.join(', ')}.</Notice>}
+      <h3 className="card-title">Rebuild plan</h3>
+      {plan.count === 0 && <p className="muted">No CI supports this service: link its CIs (Links tab) to derive a plan.</p>}
+      {plan.cycle.length > 0 && <Notice tone="error">Dependency cycle: no rebuild order is possible. CIs involved: {plan.cycle.join(', ')}.</Notice>}
       {plan.count > 0 && plan.cycle.length === 0 && <>
         <p className="gap-below-sm">
-          Durée estimée : <b>{plan.estimatedHours == null ? 'incomplète' : hours(plan.estimatedHours)}</b>
-          {plan.rtoHours != null && <> · RTO cible du service : <b>{hours(plan.rtoHours)}</b></>}
+          Estimated duration: <b>{plan.estimatedHours == null ? 'incomplete' : hours(plan.estimatedHours)}</b>
+          {plan.rtoHours != null && <> · service's target RTO: <b>{hours(plan.rtoHours)}</b></>}
         </p>
-        {plan.exceedsRto && <Notice tone="warn">La durée estimée dépasse le RTO cible du service.</Notice>}
-        {plan.missingDurations.length > 0 && <Notice tone="warn">Estimation incomplète : sans durée de reconstruction — {plan.missingDurations.join(', ')}.</Notice>}
-        <p className="muted small">Une vague se reconstruit en parallèle, après la précédente ; ★ marque le chemin critique, qui donne la durée estimée.</p>
-        <DataTable wrap={false} label="Vagues de reconstruction" rowKey={c => c.key}
+        {plan.exceedsRto && <Notice tone="warn">The estimated duration exceeds the service's target RTO.</Notice>}
+        {plan.missingDurations.length > 0 && <Notice tone="warn">Incomplete estimate: without a rebuild duration — {plan.missingDurations.join(', ')}.</Notice>}
+        <p className="muted small">A wave is rebuilt in parallel, after the previous one; ★ marks the critical path, which gives the estimated duration.</p>
+        <DataTable wrap={false} label="Rebuild waves" rowKey={c => c.key}
           rows={plan.waves.flatMap(w => w.items.map((c, i) => ({ ...c, wave: i === 0 ? w.number : '' })))} columns={[
             { h: 'Vague', cell: 'ref', v: c => c.wave === '' ? <span aria-hidden="true" /> : c.wave },
-            { h: 'CI', cell: 'title', v: c => <>{c.critical && <span title="Chemin critique" aria-label="Chemin critique">★ </span>}
+            { h: 'CI', cell: 'title', v: c => <>{c.critical && <span title="Critical path" aria-label="Critical path">★ </span>}
               {c.hidden ? <i>{c.title}</i> : <Link to={'/configuration/' + c.id}><b>{c.reference}</b> {c.title}</Link>}</> },
             { h: 'Type', v: c => c.ciType },
-            { h: 'Durée', v: c => hours(c.rebuildHours) },
-            { h: 'Fin au plus tôt', v: c => hours(c.earliestFinish) },
+            { h: 'Duration', v: c => hours(c.rebuildHours) },
+            { h: 'Earliest end', v: c => hours(c.earliestFinish) },
             { h: 'Procedure', v: c => c.procedure && (c.procedure.hidden ? <i>{c.procedure.title}</i>
               : <Link to={'/knowledge/' + c.procedure.id}>{c.procedure.reference}</Link>) },
-            { h: 'Site de secours', v: c => c.recoverySite },
+            { h: 'Recovery site', v: c => c.recoverySite },
           ]} />
         <div className="reconstruction-actions">
-          <button className="btn ghost small" onClick={exportCsv}>Exporter (CSV / Excel)</button>
-          <button className="btn ghost small" onClick={() => window.print()}>Imprimer</button>
+          <button className="btn ghost small" onClick={exportCsv}>Export (CSV / Excel)</button>
+          <button className="btn ghost small" onClick={() => window.print()}>Print</button>
         </div>
       </>}
     </div>

@@ -30,19 +30,19 @@ export default function Reconstruction({ ci }) {
     const ref = f.procedure.trim().toUpperCase()
     if (!ref) return sheet.procedure?.hidden ? sheet.procedureArticleId : null
     const hit = (await api.knowledge.list({ q: ref })).find(a => a.reference.toUpperCase() === ref)
-    if (!hit) throw new Error(`Aucun article de connaissance visible ne porte la référence « ${f.procedure.trim()} ».`)
+    if (!hit) throw new Error(`No visible knowledge article has the reference “${f.procedure.trim()}”.`)
     return hit.id
   }
   const save = () => procedureId().then(procedureArticleId => api.configurationItems.saveReconstruction(ci.id, {
     rebuildHours: f.rebuildHours === '' ? null : Number(String(f.rebuildHours).replace(',', '.')),
     recoverySite: f.recoverySite, procedureArticleId,
     automation: f.automation, automationTool: f.automationTool, confidence: f.confidence,
-  })).then(s => { setSheet(s); setF(null); setMsg({ ok: true, text: 'Fiche de reconstruction enregistrée.' }) })
+  })).then(s => { setSheet(s); setF(null); setMsg({ ok: true, text: 'Rebuild sheet saved.' }) })
     .catch(e => setMsg({ ok: false, text: e.message }))
   const record = e => {
     e.preventDefault()
     api.configurationItems.addRestorationTest(ci.id, test)
-      .then(s => { setSheet(s); setTest({ testedOn: todayIso(), result: 'Successful', comment: '' }); setMsg({ ok: true, text: 'Test de restauration enregistré.' }) })
+      .then(s => { setSheet(s); setTest({ testedOn: todayIso(), result: 'Successful', comment: '' }); setMsg({ ok: true, text: 'Restoration test recorded.' }) })
       .catch(err => setMsg({ ok: false, text: err.message }))
   }
   const field = (key, label, input) => <div className="field"><label htmlFor={'rec-' + key}>{label}</label>{input}</div>
@@ -54,57 +54,57 @@ export default function Reconstruction({ ci }) {
   return (
     <>
       <div className="card">
-        <h3 className="card-title">Fiche de reconstruction</h3>
+        <h3 className="card-title">Rebuild sheet</h3>
         <Notice msg={msg} />
         {sheet.complete
-          ? <Notice tone="ok">Fiche complète : durée, procédure et test de restauration réussi depuis moins de 12 mois.</Notice>
-          : <Notice tone="warn">Fiche incomplète : il manque {sheet.missing.join(', ')}.</Notice>}
+          ? <Notice tone="ok">Complete sheet: duration, procedure and restoration test successful within the last 12 months.</Notice>
+          : <Notice tone="warn">Incomplete sheet: missing {sheet.missing.join(', ')}.</Notice>}
         {f ? <>
           <div className="row3">
-            {field('rebuildHours', 'Durée de reconstruction (heures)', <input id="rec-rebuildHours" inputMode="decimal" value={f.rebuildHours} onChange={e => setF({ ...f, rebuildHours: e.target.value })} />)}
-            {field('recoverySite', 'Site de secours', <input id="rec-recoverySite" maxLength={150} value={f.recoverySite} onChange={e => setF({ ...f, recoverySite: e.target.value })} />)}
-            {field('procedure', 'Procédure (référence de l’article)', <input id="rec-procedure" placeholder="KB-2026-0012" value={f.procedure} onChange={e => setF({ ...f, procedure: e.target.value })} />)}
-            {field('automation', 'Automatisation', choice('automation', AUTOMATIONS))}
-            {f.automation && f.automation !== 'None' && field('automationTool', 'Outil d’automatisation', <input id="rec-automationTool" maxLength={100} value={f.automationTool} onChange={e => setF({ ...f, automationTool: e.target.value })} />)}
-            {field('confidence', 'Niveau de confiance', choice('confidence', CONFIDENCES))}
+            {field('rebuildHours', 'Rebuild duration (hours)', <input id="rec-rebuildHours" inputMode="decimal" value={f.rebuildHours} onChange={e => setF({ ...f, rebuildHours: e.target.value })} />)}
+            {field('recoverySite', 'Recovery site', <input id="rec-recoverySite" maxLength={150} value={f.recoverySite} onChange={e => setF({ ...f, recoverySite: e.target.value })} />)}
+            {field('procedure', 'Procedure (article reference)', <input id="rec-procedure" placeholder="KB-2026-0012" value={f.procedure} onChange={e => setF({ ...f, procedure: e.target.value })} />)}
+            {field('automation', 'Automation', choice('automation', AUTOMATIONS))}
+            {f.automation && f.automation !== 'None' && field('automationTool', 'Automation tool', <input id="rec-automationTool" maxLength={100} value={f.automationTool} onChange={e => setF({ ...f, automationTool: e.target.value })} />)}
+            {field('confidence', 'Confidence level', choice('confidence', CONFIDENCES))}
           </div>
-          <button className="btn" onClick={save}>Enregistrer</button>{' '}
-          <button className="btn ghost" onClick={() => setF(null)}>Annuler</button>
+          <button className="btn" onClick={save}>Save</button>{' '}
+          <button className="btn ghost" onClick={() => setF(null)}>Cancel</button>
         </> : <>
           <dl className="record-fields">
-            <div><dt>Durée de reconstruction</dt><dd>{sheet.rebuildHours != null ? `${String(sheet.rebuildHours).replace('.', ',')} h` : '—'}</dd></div>
-            <div><dt>Site de secours</dt><dd>{sheet.recoverySite || '—'}</dd></div>
-            <div><dt>Procédure</dt><dd>{!sheet.procedure ? '—'
+            <div><dt>Rebuild duration</dt><dd>{sheet.rebuildHours != null ? `${String(sheet.rebuildHours).replace('.', ',')} h` : '—'}</dd></div>
+            <div><dt>Recovery site</dt><dd>{sheet.recoverySite || '—'}</dd></div>
+            <div><dt>Procedure</dt><dd>{!sheet.procedure ? '—'
               : sheet.procedure.hidden ? <i>{sheet.procedure.title}</i>
                 : <Link to={'/knowledge/' + sheet.procedure.id}>{sheet.procedure.reference} {sheet.procedure.title}</Link>}</dd></div>
-            <div><dt>Automatisation</dt><dd>{sheet.automation ? `${sheet.automation}${sheet.automationTool ? ` (${sheet.automationTool})` : ''}` : '—'}</dd></div>
-            <div><dt>Niveau de confiance</dt><dd>{sheet.confidence || '—'}</dd></div>
+            <div><dt>Automation</dt><dd>{sheet.automation ? `${sheet.automation}${sheet.automationTool ? ` (${sheet.automationTool})` : ''}` : '—'}</dd></div>
+            <div><dt>Confidence level</dt><dd>{sheet.confidence || '—'}</dd></div>
           </dl>
-          {sheet.canEdit && <button className="btn ghost small" onClick={() => setF(form(sheet))}>Modifier la fiche</button>}
+          {sheet.canEdit && <button className="btn ghost small" onClick={() => setF(form(sheet))}>Edit the sheet</button>}
         </>}
       </div>
 
       <div className="card gap-above">
-        <h3 className="card-title">Tests de restauration ({sheet.tests.length})</h3>
-        <p className="muted small">Dernier test réussi : {sheet.lastSuccessfulTest ? calendarFr(sheet.lastSuccessfulTest) : 'aucun'}.</p>
+        <h3 className="card-title">Restoration tests ({sheet.tests.length})</h3>
+        <p className="muted small">Last successful test: {sheet.lastSuccessfulTest ? calendarFr(sheet.lastSuccessfulTest) : 'none'}.</p>
         {sheet.tests.length > 0 && (
           <DataTable wrap={false} className="gap-below-md" rows={sheet.tests} columns={[
-            { h: 'Date du test', v: t => calendarFr(t.testedOn) },
-            { h: 'Résultat', cell: 'status', v: t => t.result },
-            { h: 'Commentaire', cell: 'wide', v: t => t.comment },
-            { h: 'Enregistré par', cell: 'wide', v: t => <>{t.recordedByDisplayName}, {dateTimeFr(t.recordedAt)}</> },
+            { h: 'Test date', v: t => calendarFr(t.testedOn) },
+            { h: 'Outcome', cell: 'status', v: t => t.result },
+            { h: 'Comment', cell: 'wide', v: t => t.comment },
+            { h: 'Recorded by', cell: 'wide', v: t => <>{t.recordedByDisplayName}, {dateTimeFr(t.recordedAt)}</> },
           ]} />)}
         {sheet.canRecordTest && (
-          <form onSubmit={record} className="form-grid record-test" aria-label="Enregistrer un test de restauration">
-            <div className="field"><label htmlFor="rec-test-date">Date du test</label>
+          <form onSubmit={record} className="form-grid record-test" aria-label="Record a restoration test">
+            <div className="field"><label htmlFor="rec-test-date">Test date</label>
               <input id="rec-test-date" type="date" value={test.testedOn} max={todayIso()} onChange={e => setTest({ ...test, testedOn: e.target.value })} /></div>
-            <div className="field"><label htmlFor="rec-test-result">Résultat</label>
+            <div className="field"><label htmlFor="rec-test-result">Outcome</label>
               <select id="rec-test-result" value={test.result} onChange={e => setTest({ ...test, result: e.target.value })}>
                 <option>Successful</option><option>Failed</option>
               </select></div>
-            <div className="field full"><label htmlFor="rec-test-comment">Commentaire (facultatif)</label>
+            <div className="field full"><label htmlFor="rec-test-comment">Comment (optional)</label>
               <input id="rec-test-comment" maxLength={1000} value={test.comment} onChange={e => setTest({ ...test, comment: e.target.value })} /></div>
-            <div className="full"><button className="btn ghost small" type="submit">Enregistrer le test</button></div>
+            <div className="full"><button className="btn ghost small" type="submit">Record the test</button></div>
           </form>)}
       </div>
     </>

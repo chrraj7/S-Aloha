@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 
 // NIS-25 : sur une exigence de recensement, de cartographie ou de maintien en condition,
 // « Joindre l'état de la découverte » ajoute une preuve figée à sa date ; la joindre de nouveau la remplace.
-const req = (id, code, extra = {}) => ({ id, code, isoControls: null, text: `Énoncé ${code}`, score: null, notApplicable: false,
+const req = (id, code, extra = {}) => ({ id, code, isoControls: null, text: `Statement ${code}`, score: null, notApplicable: false,
   justification: '', evidence: [], discoveryEvidence: false, ...extra })
 const questionnaire = () => ({
   referentialVersion: 'ReCyF v2.5',
@@ -16,9 +16,9 @@ const questionnaire = () => ({
   ],
 })
 const snapshot = (id, unknown) => ({
-  id, targetType: 'discovery', targetId: 0, reference: 'Découverte du 07/12/2026', hidden: false,
-  title: `État de la découverte du 07/12/2026 : ${unknown} actif(s) inconnu(s), 1 en fin de support dépassée ou proche`,
-  content: `État de la découverte, périmètre « Siège », le 07/12/2026\nActifs inconnus (ni compte dans l'annuaire, ni CI rapproché) : ${unknown}`,
+  id, targetType: 'discovery', targetId: 0, reference: 'Discovery du 07/12/2026', hidden: false,
+  title: `State de la découverte du 07/12/2026: ${unknown} unknown asset(s), 1 en fin de support passed ou proche`,
+  content: `State de la découverte, périmètre “Siège”, on 07/12/2026\nUnknown assets (ni compte in l'annuaire, ni Reconciled CI): ${unknown}`,
 })
 let unknown = 2
 let current = questionnaire
@@ -36,18 +36,18 @@ const open = async name => fireEvent.click(await screen.findByRole('button', { n
 it('NIS-25 : l’état de la découverte se joint aux seules exigences visées, et le joindre de nouveau le remplace', async () => {
   page()
   await open('Identification')
-  expect(screen.queryByRole('button', { name: "Joindre l'état de la découverte" })).toBeNull()
+  expect(screen.queryByRole('button', { name: "Attach the state of discovery" })).toBeNull()
 
   await open('Maintien en condition')
-  fireEvent.click(screen.getByRole('button', { name: "Joindre l'état de la découverte" }))
-  await screen.findByText(/2 actif\(s\) inconnu\(s\)/)
+  fireEvent.click(screen.getByRole('button', { name: "Attach the state of discovery" }))
+  await screen.findByText(/2 unknown asset\(s\)/)
   expect(addDiscoveryEvidence).toHaveBeenCalledWith(9, 52)
   // Le détail figé se lit sous la preuve.
-  expect(screen.getByText(/périmètre « Siège »/).textContent).toContain('Actifs inconnus (ni compte dans l\'annuaire, ni CI rapproché) : 2')
+  expect(screen.getByText(/périmètre “Siège”/).textContent).toContain('Unknown assets (ni compte in l\'annuaire, ni Reconciled CI): 2')
 
-  fireEvent.click(screen.getByRole('button', { name: "Joindre l'état de la découverte" }))
-  await screen.findByText(/3 actif\(s\) inconnu\(s\)/)
-  await waitFor(() => expect(screen.queryByText(/2 actif\(s\) inconnu\(s\)/)).toBeNull())
+  fireEvent.click(screen.getByRole('button', { name: "Attach the state of discovery" }))
+  await screen.findByText(/3 unknown asset\(s\)/)
+  await waitFor(() => expect(screen.queryByText(/2 unknown asset\(s\)/)).toBeNull())
 })
 
 it('NIS-25 : une évaluation validée montre la preuve jointe, sans bouton pour la joindre ni la retirer', async () => {
@@ -56,7 +56,7 @@ it('NIS-25 : une évaluation validée montre la preuve jointe, sans bouton pour 
   current = () => frozen
   page('Validated')
   await open('Maintien en condition')
-  expect(screen.getByText(/4 actif\(s\) inconnu\(s\)/)).toBeTruthy()
-  expect(screen.queryByRole('button', { name: "Joindre l'état de la découverte" })).toBeNull()
-  expect(screen.queryByRole('button', { name: /Retirer la preuve/ })).toBeNull()
+  expect(screen.getByText(/4 unknown asset\(s\)/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: "Attach the state of discovery" })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Remove the evidence/ })).toBeNull()
 })

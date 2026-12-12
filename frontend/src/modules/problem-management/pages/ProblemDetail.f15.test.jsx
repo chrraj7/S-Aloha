@@ -9,12 +9,12 @@ let role = 'Manager'
 const problem = {
   id: 1, reference: 'PRB-2026-0001', title: 'Fuite mémoire', description: 'Le service redémarre chaque nuit', status: 'Under analysis',
   impact: 'Medium', urgency: 'Medium', priority: 'P3', category: 'Network', source: 'Reactive', affectedService: 'Messagerie', serviceId: null,
-  rootCause: null, knownErrorWorkaround: null, ownerType: 'User', ownerId: 'gest', ownerDisplayName: 'Gestionnaire',
+  rootCause: null, knownErrorWorkaround: null, ownerType: 'User', ownerId: 'gest', ownerDisplayName: 'Manager',
   createdByDisplayName: 'Hery Rakoto', createdAt: '2026-10-06T08:00:00Z', analyses: [], actions: [], perimeterId: 3,
 }
 const update = vi.fn((id, dto) => Promise.resolve({ ...problem, ...dto }))
 vi.mock('../../../api', () => ({
-  getUser: () => ({ username: 'gest', displayName: 'Gestionnaire', role }),
+  getUser: () => ({ username: 'gest', displayName: 'Manager', role }),
   api: {
     problems: {
       get: () => Promise.resolve({ ...problem }), update: (...a) => update(...a),
@@ -38,20 +38,20 @@ const page = () => render(<MemoryRouter initialEntries={['/problems/1']}>
 it('constat 53 : les onglets communs, pièces jointes comprises, et les onglets propres au problème', async () => {
   page()
   await screen.findByRole('heading', { name: 'PRB-2026-0001 — Fuite mémoire' })
-  expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Informations', 'Analyse de cause racine', 'Actions correctives',
-    'Liens', 'Commentaires', 'Pièces jointes', 'Historique'])
+  expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Information', 'Root-cause analysis', 'Corrective actions',
+    'Liens', 'Comments', 'Attachments', 'History'])
   const classification = screen.getByRole('heading', { name: 'Classification' }).closest('section')
-  expect(within(classification).getByText('Réactif — issu d’incidents')).toBeTruthy()
-  expect(screen.getByRole('complementary', { name: 'Contexte' })).toBeTruthy()
+  expect(within(classification).getByText('Reactive — from incidents')).toBeTruthy()
+  expect(screen.getByRole('complementary', { name: 'Context' })).toBeTruthy()
 })
 
 it('constat 53 : « Résoudre… » demande la cause racine ; l’ancien service saisi en texte repart tel quel', async () => {
   page()
-  fireEvent.click(await screen.findByRole('button', { name: 'Résoudre…' }))
-  const box = await screen.findByRole('dialog', { name: 'Résoudre : PRB-2026-0001' })
-  expect(within(box).getByText('À renseigner : Cause racine validée.')).toBeTruthy()
-  fireEvent.change(within(box).getByLabelText(/^Cause racine validée/), { target: { value: 'Fuite du pilote réseau' } })
-  fireEvent.click(within(box).getByRole('button', { name: 'Résoudre' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Resolve…' }))
+  const box = await screen.findByRole('dialog', { name: 'Resolve: PRB-2026-0001' })
+  expect(within(box).getByText('To fill in: Validated root cause.')).toBeTruthy()
+  fireEvent.change(within(box).getByLabelText(/^Validated root cause/), { target: { value: 'Fuite du pilote réseau' } })
+  fireEvent.click(within(box).getByRole('button', { name: 'Resolve' }))
   await waitFor(() => expect(update).toHaveBeenCalled())
   expect(update.mock.calls[0][1]).toMatchObject({ status: 'Resolved', rootCause: 'Fuite du pilote réseau', affectedService: 'Messagerie', source: 'Reactive' })
 })
@@ -61,6 +61,6 @@ it('PER-06 : un utilisateur lit le problème sans le modifier ni le faire avance
   page()
   await screen.findByRole('heading', { name: 'Description' })
   expect(screen.queryByRole('button', { name: /^Modifier/ })).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Résoudre…' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Resolve…' })).toBeNull()
   expect(screen.getByText('Le service redémarre chaque nuit')).toBeTruthy()
 })

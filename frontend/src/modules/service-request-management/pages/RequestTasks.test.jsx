@@ -19,8 +19,8 @@ afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 it('REQ-24, REQ-25 : tâches ouvertes signalées, statut modifiable', async () => {
   render(<MemoryRouter><RequestTasks request={{ id: 5, status: 'In progress' }} /></MemoryRouter>)
-  expect(await screen.findByText(/1 tâche\(s\) encore ouverte\(s\)/)).toBeTruthy()
-  fireEvent.change(screen.getByLabelText('Statut de « Livrer et former »'), { target: { value: 'Done' } })
+  expect(await screen.findByText(/1 task\(s\) still open/)).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Status of “Livrer et former”'), { target: { value: 'Done' } })
   await waitFor(() => expect(update).toHaveBeenCalledWith(5, 2, expect.objectContaining({ status: 'Done' })))
 })
 
@@ -29,7 +29,7 @@ it('REQ-32 : le demandeur note la demande close ; rien pour une demande ouverte'
   expect(container.textContent).toBe('')
   cleanup()
   render(<MemoryRouter><Satisfaction request={{ id: 5, status: 'Closed', createdBy: 'demandeur' }} /></MemoryRouter>)
-  fireEvent.click(screen.getByLabelText('Note 4 sur 5'))
-  fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }))
+  fireEvent.click(screen.getByLabelText('Rating 4 out of 5'))
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
   await waitFor(() => expect(rate).toHaveBeenCalledWith(5, { score: 4, comment: '' }))
 })

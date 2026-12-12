@@ -24,10 +24,10 @@ const missing = (config, record, to) => stepFields(config, record, to)
 
 it('6d, demande : prendre en charge exige le responsable ; rejeter et contester, leur motif', () => {
   const r = { status: 'Approved', ownerId: null }
-  expect(stepLabel(requestConfig, 'Approved', 'In progress')).toBe('Prendre en charge')
+  expect(stepLabel(requestConfig, 'Approved', 'In progress')).toBe('Take on')
   expect(missing(requestConfig, r, 'In progress')).toEqual(['ownerId'])
   expect(keys(requestConfig, { status: 'Submitted' }, 'Rejected')).toEqual(['rejectionReason'])
-  expect(stepLabel(requestConfig, 'Fulfilled', 'In progress')).toBe('Contester')
+  expect(stepLabel(requestConfig, 'Fulfilled', 'In progress')).toBe('Dispute')
   expect(keys(requestConfig, { status: 'Fulfilled', ownerId: 'tech' }, 'In progress')).toEqual(['ownerId', 'contestReason'])
   expect(missing(requestConfig, { status: 'Fulfilled', ownerId: 'tech' }, 'In progress')).toEqual(['contestReason'])
 })
@@ -40,7 +40,7 @@ it('6d, changement : planifier exige les dates ; mettre en œuvre, le début ré
   expect(keys(changeConfig, { status: 'Implemented', changeType: 'Emergency' }, 'Closed')).toEqual(['actualEnd', 'pirNotes'])
   expect(keys(changeConfig, { status: 'Implemented', changeType: 'Normal', outcome: 'Failed' }, 'Closed')).toEqual(['actualEnd', 'pirNotes'])
   expect(keys(changeConfig, { status: 'Assessed' }, 'Rejected')).toEqual(['rejectionReason'])
-  expect(stepLabel(changeConfig, 'Scheduled', 'Implemented')).toBe('Marquer mis en œuvre')
+  expect(stepLabel(changeConfig, 'Scheduled', 'Implemented')).toBe('Mark implemented')
 })
 
 it('6e, problème : erreur connue, résolution, clôture et réouverture demandent chacune ce que l’API exige', () => {
@@ -48,7 +48,7 @@ it('6e, problème : erreur connue, résolution, clôture et réouverture demande
   expect(keys(problemConfig, { status: 'Under analysis' }, 'Resolved')).toEqual(['rootCause'])
   expect(keys(problemConfig, { status: 'Resolved' }, 'Closed')).toEqual(['closureCode'])
   expect(keys(problemConfig, { status: 'Closed' }, 'Under analysis')).toEqual(['reopenReason'])
-  expect(stepLabel(problemConfig, 'Closed', 'Under analysis')).toBe('Rouvrir')
+  expect(stepLabel(problemConfig, 'Closed', 'Under analysis')).toBe('Reopen')
   expect(stepLabel(problemConfig, 'New', 'Under analysis')).toBe('Analyser')
   // Codes de clôture selon l'origine (PRB-13).
   const code = problemConfig.fields.find(fd => fd.key === 'closureCode')
@@ -61,7 +61,7 @@ it('6e, problème : erreur connue, résolution, clôture et réouverture demande
 
 it('6a, incident et 6c, déclaration : mise en attente, réouverture, envoi', () => {
   expect(keys(incidentConfig, { status: 'In progress', ownerId: 'g' }, 'On hold')).toEqual(['onHoldReason'])
-  expect(stepLabel(incidentConfig, 'On hold', 'In progress')).toBe('Reprendre')
+  expect(stepLabel(incidentConfig, 'On hold', 'In progress')).toBe('Take back')
   // Un envoi ne demande que sa date (proposée à maintenant) ; « Non requise », son motif.
   expect(keys(declarationConfig, { status: 'Early warning sent', regime: 'NIS 2' }, 'Notification sent')).toEqual(['notificationSentAt'])
   expect(Object.keys(declarationConfig.stepDefaults('Notification sent'))).toEqual(['notificationSentAt'])
@@ -78,10 +78,10 @@ it('6f : toutes les pratiques nomment leurs étapes (la fiche cible est la seule
     stepLabel(projectConfig, 'In progress', 'Suspended'), stepLabel(projectConfig, 'Suspended', 'In progress'),
     stepLabel(assessmentConfig, 'In progress', 'Validated'), stepLabel(improvementConfig, 'In progress', 'Completed'),
     stepLabel(serviceConfig, 'In service', 'Retired'), stepLabel(agreementConfig([]), 'Draft', 'Active'),
-  ]).toEqual(['Mettre en service', 'Publier', 'Suspendre', 'Reprendre', 'Valider', 'Marquer réalisée', 'Retirer', 'Mettre en vigueur'])
+  ]).toEqual(['Put in service', 'Publish', 'Suspend', 'Take back', 'Validate', 'Mark completed', 'Remove', 'Put in force'])
   // Une pratique sans libellé propre : le verbe du statut, sinon « Passer à ».
-  expect(stepLabel({}, 'A', 'Resolved')).toBe('Résoudre')
-  expect(stepLabel({}, 'A', 'Inventé')).toBe('Passer à « Inventé »')
+  expect(stepLabel({}, 'A', 'Resolved')).toBe('Resolve')
+  expect(stepLabel({}, 'A', 'Inventé')).toBe('Move to “Inventé”')
 })
 
 // Audit de design du 2026-12-11, A47 : « Motif d'abandon » ne s'affiche que pour un projet abandonné.
@@ -92,6 +92,6 @@ it('projet : le motif d’abandon paraît à l’étape « Abandonner », pas su
   const running = { status: 'In progress', title: 'Portal', abandonReason: '' }
   expect(applies(reason, running, running)).toBe(false)
   expect(stepFields(projectConfig, running, 'Abandoned').map(f => f.key)).toContain('abandonReason')
-  const abandoned = { status: 'Abandoned', title: 'Portal', abandonReason: 'Budget retiré' }
+  const abandoned = { status: 'Abandoned', title: 'Portal', abandonReason: 'Budget retired' }
   expect(applies(reason, abandoned, abandoned)).toBe(true)
 })

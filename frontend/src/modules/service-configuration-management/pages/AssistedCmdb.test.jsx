@@ -13,7 +13,7 @@ const queue = [
     after: 'Windows Server 2019 Standard', reasons: 'Écriture normalisée.', createdAt: '2026-11-24T09:00:00Z', stale: false },
   { id: 3, ciId: 14, ciReference: 'CI-2026-0014', ciTitle: 'appli', perimeterId: 7, task: 'reclassify', field: 'ciType', before: 'Other',
     after: 'Application', reasons: 'Une application.', createdAt: '2026-11-24T09:00:00Z', stale: true },
-  { id: 4, ciId: 15, ciReference: 'CI-2026-0015', ciTitle: 'Serveur paie prod', perimeterId: 7, task: 'merge', field: 'merge', before: null,
+  { id: 4, ciId: 15, ciReference: 'CI-2026-0015', ciTitle: 'Server paie prod', perimeterId: 7, task: 'merge', field: 'merge', before: null,
     after: '16', reasons: 'Même serveur de paie.', createdAt: '2026-11-24T09:00:00Z', stale: false,
     other: { id: 16, reference: 'CI-2026-0016', title: 'SRV-PAIE-01' } },
   { id: 5, ciId: 17, ciReference: 'CI-2026-0017', ciTitle: 'APP-PAIE', perimeterId: 7, task: 'relate', field: 'relation', before: null,
@@ -57,16 +57,16 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); settings = { tasks: ALL, maxIte
 
 const page = () => render(<MemoryRouter><AssistedCmdb /></MemoryRouter>)
 // F15, étape 4a : la file d'abord ; le lancement s'ouvre à la demande.
-const openLaunch = async () => fireEvent.click(await screen.findByRole('button', { name: 'Lancer une analyse…' }))
+const openLaunch = async () => fireEvent.click(await screen.findByRole('button', { name: 'Start an analysis…' }))
 
 it('CMA-12 : seules les tâches que l’Admin propose se lancent, dans la limite qu’il a réglée', async () => {
   settings = { tasks: ['rename', 'reclassify'], maxItems: 120, stagingHelp: true }
   page()
   await openLaunch()
-  expect(await screen.findByText(/120 CI au plus/)).toBeTruthy()
-  expect(screen.queryByLabelText('Fusionner')).toBeNull()
-  expect(screen.queryByLabelText('Normaliser')).toBeNull()
-  fireEvent.click(screen.getByText('Lancer l’analyse'))
+  expect(await screen.findByText(/120 CIs at most/)).toBeTruthy()
+  expect(screen.queryByLabelText('Merge')).toBeNull()
+  expect(screen.queryByLabelText('Normalise')).toBeNull()
+  fireEvent.click(screen.getByText('Start the analysis'))
   await waitFor(() => expect(launch).toHaveBeenCalled())
   expect(launch.mock.calls[0][0]).toEqual({ perimeterId: undefined, tasks: ['rename', 'reclassify'] })
 })
@@ -75,8 +75,8 @@ it('CMA-01 : un gestionnaire lance une analyse avec ses tâches et suit les anal
   page()
   expect((await screen.findByText('Failed')).closest('tr').textContent).toContain('Pas de réponse du modèle en 120 s.')
   await openLaunch()
-  fireEvent.click(screen.getByLabelText('Reclasser'))
-  fireEvent.click(screen.getByText('Lancer l’analyse'))
+  fireEvent.click(screen.getByLabelText('Reclassify'))
+  fireEvent.click(screen.getByText('Start the analysis'))
   await waitFor(() => expect(launch).toHaveBeenCalled())
   expect(launch.mock.calls[0][0]).toEqual({ perimeterId: undefined, tasks: ['rename', 'normalize', 'criticality', 'relate', 'merge'] })
 })
@@ -85,10 +85,10 @@ it('CMA-03 : la file se décide par sélection ; un refus des règles du CI rest
   page()
   expect(await screen.findByText('SRV-PAIE-01')).toBeTruthy()
   // Une proposition périmée ne se choisit pas.
-  expect(screen.getByLabelText('Choisir CI-2026-0014 Type').disabled).toBe(true)
-  fireEvent.click(screen.getByLabelText('Choisir CI-2026-0012 Nom'))
-  fireEvent.click(screen.getByLabelText('Choisir CI-2026-0012 Système'))
-  fireEvent.click(screen.getByText('Appliquer la sélection'))
+  expect(screen.getByLabelText('Choose CI-2026-0014 Type').disabled).toBe(true)
+  fireEvent.click(screen.getByLabelText('Choose CI-2026-0012 Name'))
+  fireEvent.click(screen.getByLabelText('Choose CI-2026-0012 Operating system'))
+  fireEvent.click(screen.getByText('Apply the selection'))
   await waitFor(() => expect(apply).toHaveBeenCalledTimes(2))
   // Accepter passe par la modification du CI : la valeur proposée, l'en-tête de la proposition (OPT-15).
   expect(apply.mock.calls[1][0]).toBe(12)
@@ -96,24 +96,24 @@ it('CMA-03 : la file se décide par sélection ; un refus des règles du CI rest
   expect(apply.mock.calls[1][2]).toMatchObject({ operatingSystem: 'Windows Server 2019 Standard', title: 'srvpaie1', status: 'In service' })
   expect((await screen.findByRole('alert')).textContent).toContain('Ce nom existe déjà en Production (CFG-17).')
   // Filtre de tâche en pastilles comptées, sur la file déjà chargée.
-  fireEvent.click(screen.getByRole('button', { name: 'Renommer 1' }))
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Renommer 1' }).getAttribute('aria-pressed')).toBe('true'))
-  fireEvent.click((await screen.findAllByText('Rejeter'))[0])
+  fireEvent.click(screen.getByRole('button', { name: 'Rename 1' }))
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Rename 1' }).getAttribute('aria-pressed')).toBe('true'))
+  fireEvent.click((await screen.findAllByText('Reject'))[0])
   await waitFor(() => expect(reject).toHaveBeenCalledWith(12, 1))
 })
 
 it('CMA-05 : une fusion garde le CI suggéré ou l’autre, au choix du gestionnaire, et ne passe pas par la modification du CI', async () => {
   page()
   const row = (await screen.findByText('Même serveur de paie.')).closest('tr')
-  expect(row.textContent).toContain('CI-2026-0015 retiré')
-  expect(row.textContent).toContain('fusionné dans CI-2026-0016 SRV-PAIE-01')
-  fireEvent.click(screen.getByText('Garder CI-2026-0016'))
+  expect(row.textContent).toContain('CI-2026-0015 retired')
+  expect(row.textContent).toContain('merged into CI-2026-0016 SRV-PAIE-01')
+  fireEvent.click(screen.getByText('Keep CI-2026-0016'))
   await waitFor(() => expect(merge).toHaveBeenCalledWith(4, 16))
-  fireEvent.click(await screen.findByText('Garder CI-2026-0015'))
+  fireEvent.click(await screen.findByText('Keep CI-2026-0015'))
   await waitFor(() => expect(merge).toHaveBeenLastCalledWith(4, 15))
   // Par sélection, la fusion garde le CI suggéré.
-  fireEvent.click(screen.getByLabelText('Choisir CI-2026-0015 Merge'))
-  fireEvent.click(screen.getByText('Appliquer la sélection'))
+  fireEvent.click(screen.getByLabelText('Choose CI-2026-0015 Merge'))
+  fireEvent.click(screen.getByText('Apply the selection'))
   await waitFor(() => expect(merge).toHaveBeenCalledTimes(3))
   expect(merge.mock.calls[2]).toEqual([4, 16])
   expect(apply).not.toHaveBeenCalled()
@@ -123,7 +123,7 @@ it('CMA-02 : une relation proposée montre son type et sa cible, et s’accepte 
   page()
   const row = (await screen.findByText('La description cite la base.')).closest('tr')
   expect(row.textContent).toContain('Depends on CI-2026-0018 BDD-PAIE')
-  fireEvent.click(within(row).getByText('Appliquer'))
+  fireEvent.click(within(row).getByText('Apply'))
   await waitFor(() => expect(relate).toHaveBeenCalledWith(5))
   expect(apply).not.toHaveBeenCalled()
 })
@@ -133,21 +133,21 @@ it('CMA-04 : la convention de nommage se tient par type ; une description vide l
   const server = await screen.findByLabelText('Description (Server)')
   expect(server.value).toBe('SRV-<RÔLE>-<NN>')
   // Constat 76 : un seul « Enregistrer », qui dit ce qui reste à enregistrer.
-  expect(screen.getAllByRole('button', { name: /^Enregistrer/ })).toHaveLength(1)
-  expect(screen.getByRole('button', { name: 'Enregistrer' }).disabled).toBe(true)
-  fireEvent.change(screen.getByLabelText('Exemples (Server), un par ligne'), { target: { value: 'SRV-PAIE-01\nSRV-MAIL-02' } })
-  expect(screen.getByText('Modifiée, non enregistrée').closest('.card').textContent).toContain('Server')
-  expect(screen.getByText('Modifié : Server.')).toBeTruthy()
+  expect(screen.getAllByRole('button', { name: /^Save/ })).toHaveLength(1)
+  expect(screen.getByRole('button', { name: 'Save' }).disabled).toBe(true)
+  fireEvent.change(screen.getByLabelText('Examples (Server), one per line'), { target: { value: 'SRV-PAIE-01\nSRV-MAIL-02' } })
+  expect(screen.getByText('Changed, not saved').closest('.card').textContent).toContain('Server')
+  expect(screen.getByText('Changed: Server.')).toBeTruthy()
   // Audit de design, A48 : la zone grandit avec ses lignes ; l'enregistrement est en bas, collé à l'écran, après les types.
-  expect(screen.getByLabelText('Exemples (Server), un par ligne').rows).toBe(2)
-  fireEvent.change(screen.getByLabelText('Exemples (Server), un par ligne'), { target: { value: 'SRV-PAIE-01\nSRV-MAIL-02\nSRV-WEB-03\nSRV-BDD-04' } })
-  expect(screen.getByLabelText('Exemples (Server), un par ligne').rows).toBe(4)
-  fireEvent.change(screen.getByLabelText('Exemples (Server), un par ligne'), { target: { value: 'SRV-PAIE-01\nSRV-MAIL-02' } })
-  const bar = screen.getByRole('button', { name: 'Enregistrer les modifications (1)' }).closest('.sticky-save')
+  expect(screen.getByLabelText('Examples (Server), one per line').rows).toBe(2)
+  fireEvent.change(screen.getByLabelText('Examples (Server), one per line'), { target: { value: 'SRV-PAIE-01\nSRV-MAIL-02\nSRV-WEB-03\nSRV-BDD-04' } })
+  expect(screen.getByLabelText('Examples (Server), one per line').rows).toBe(4)
+  fireEvent.change(screen.getByLabelText('Examples (Server), one per line'), { target: { value: 'SRV-PAIE-01\nSRV-MAIL-02' } })
+  const bar = screen.getByRole('button', { name: 'Save the changes (1)' }).closest('.sticky-save')
   expect(bar).toBeTruthy()
   expect(screen.getByLabelText('Description (Server)').compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications (1)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save the changes (1)' }))
   await waitFor(() => expect(saveNaming).toHaveBeenCalledWith('Server', { description: 'SRV-<RÔLE>-<NN>', examples: ['SRV-PAIE-01', 'SRV-MAIL-02'] }))
   expect(saveNaming).toHaveBeenCalledTimes(1)
-  expect(await screen.findByText('Convention enregistrée : Server.')).toBeTruthy()
+  expect(await screen.findByText('Convention saved: Server.')).toBeTruthy()
 })

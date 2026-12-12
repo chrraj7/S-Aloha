@@ -18,25 +18,25 @@ const MANAGERS = ['Manager', 'Admin']
  * - Réglages : Mon compte, Paramétrage, Administration, au pied du rail.
  */
 export const SPACES = [
-  { id: 'pilotage', label: 'Pilotage', description: 'Console, reporting, épinglés et récents' },
-  { id: 'practices', label: 'Pratiques', description: 'Les pratiques de gestion des services' },
-  { id: 'projects', label: 'Projets', description: 'Projets de la DSI', tone: 'projects' },
-  { id: 'compliance', label: 'Conformité', description: 'Évaluations et déclarations réglementaires', tone: 'compliance' },
-  { id: 'assistance', label: 'Assistance', description: 'Tri assisté, Assisted CMDB, rédaction assistée, serveur MCP', tone: 'assist' },
-  { id: 'settings', label: 'Réglages', description: 'Mon compte, paramétrage, administration', bottom: true },
+  { id: 'pilotage', label: 'Steering', description: 'Console, reporting, pinned and recent' },
+  { id: 'practices', label: 'Practices', description: 'The service management practices' },
+  { id: 'projects', label: 'Projects', description: 'IT department projects', tone: 'projects' },
+  { id: 'compliance', label: 'Compliance', description: 'Assessments and regulatory notifications', tone: 'compliance' },
+  { id: 'assistance', label: 'Assistance', description: 'Assisted triage, Assisted CMDB, assisted drafting, MCP server', tone: 'assist' },
+  { id: 'settings', label: 'Settings', description: 'My account, settings, administration', bottom: true },
 ]
 
 /** Pilotage : transverse à toutes les pratiques. */
 export const PILOTAGE = [
-  { href: '/', label: 'Ma console', description: 'Ce qui requiert votre intervention', icon: 'console', end: true },
-  { href: '/reports', label: 'Reporting', description: 'Indicateurs des processus', icon: 'report' },
+  { href: '/', label: 'Ma console', description: 'What needs your attention', icon: 'console', end: true },
+  { href: '/reports', label: 'Reporting', description: 'Process indicators', icon: 'report' },
 ]
 
 /** Groupes de modules (espaces Pratiques, Projets, Conformité). */
 export const GROUPS = [
-  { id: 'practices', label: 'Pratiques' },
-  { id: 'projects', label: 'Projets', tone: 'projects' },
-  { id: 'compliance', label: 'Conformité', tone: 'compliance' },
+  { id: 'practices', label: 'Practices' },
+  { id: 'projects', label: 'Projects', tone: 'projects' },
+  { id: 'compliance', label: 'Compliance', tone: 'compliance' },
 ]
 
 /**
@@ -57,102 +57,102 @@ export const GROUPS = [
  */
 export const MODULES = [
   {
-    id: 'incident', label: 'Incidents', description: 'Rétablir le service au plus vite', status: 'active',
+    id: 'incident', label: 'Incidents', description: 'Restore the service as fast as possible', status: 'active',
     href: '/incidents', routes: ['/incidents'], assisted: 'assisted-ticket-triage',
     // F15, étape 3 : vues prédéfinies du registre (INC-06, INC-24, INC-12), lues dans l'adresse.
     pages: [
-      { href: '/incidents', label: 'Registre des incidents', short: 'Registre' },
+      { href: '/incidents', label: 'Incident register', short: 'Register' },
       { href: '/incidents?mine=1', label: 'Mes incidents' },
-      { href: '/incidents?' + new URLSearchParams({ status: 'New' }), label: 'Non pris en charge' },
+      { href: '/incidents?' + new URLSearchParams({ status: 'New' }), label: 'Not taken on' },
       { href: '/incidents?sla=at-risk', label: 'SLA at risk' },
-      { href: '/incidents?major=1', label: 'Majeurs' },
+      { href: '/incidents?major=1', label: 'Major' },
     ],
   },
   {
-    id: 'request', label: 'Demandes', description: 'Demandes de service utilisateurs', status: 'active',
+    id: 'request', label: 'Requests', description: 'User service requests', status: 'active',
     href: '/requests', routes: ['/requests'],
     pages: [
-      { href: '/requests', label: 'Registre des demandes', short: 'Registre' },
-      { href: '/requests/catalog', label: 'Catalogue de demandes', short: 'Catalogue' },
+      { href: '/requests', label: 'Request register', short: 'Register' },
+      { href: '/requests/catalog', label: 'Request catalogue', short: 'Catalogue' },
     ],
   },
   {
-    id: 'problem', label: 'Problèmes', description: 'Causes racines et erreurs connues', status: 'active',
+    id: 'problem', label: 'Problems', description: 'Root causes and known errors', status: 'active',
     href: '/problems', routes: ['/problems', '/actions'],
     pages: [
-      { href: '/problems', label: 'Registre des problèmes', short: 'Registre' },
-      { href: '/problems?' + new URLSearchParams({ status: 'Known error' }), label: 'Erreurs connues' },
-      { href: '/actions', label: 'Actions correctives' },
+      { href: '/problems', label: 'Problem register', short: 'Register' },
+      { href: '/problems?' + new URLSearchParams({ status: 'Known error' }), label: 'Known errors' },
+      { href: '/actions', label: 'Corrective actions' },
     ],
   },
   {
-    id: 'change', label: 'Changements', description: 'Changements et mises en production', status: 'active',
+    id: 'change', label: 'Changes', description: 'Changes and releases', status: 'active',
     href: '/changes', routes: ['/changes'],
     pages: [
-      { href: '/changes', label: 'Registre des changements', short: 'Registre' },
-      { href: '/changes/schedule', label: 'Calendrier des changements', short: 'Calendrier' },
-      { href: '/changes/models', label: 'Modèles standard' },
+      { href: '/changes', label: 'Change register', short: 'Register' },
+      { href: '/changes/schedule', label: 'Change schedule', short: 'Schedule' },
+      { href: '/changes/models', label: 'Standard models' },
     ],
   },
   {
-    id: 'configuration', label: 'Configuration', description: 'Actifs et dépendances (CMDB)', status: 'active',
+    id: 'configuration', label: 'Configuration', description: 'Assets and dependencies (CMDB)', status: 'active',
     href: '/configuration', routes: ['/configuration'],
     pages: [
-      { href: '/configuration', label: 'Registre des CI', short: 'Registre' },
-      { href: '/configuration/inventory', label: 'Inventaire' },
+      { href: '/configuration', label: 'CI register', short: 'Register' },
+      { href: '/configuration/inventory', label: 'Inventory' },
       // F19, CAR-07 : la CMDB dessinée en trois tiers.
-      { href: '/configuration/map', label: 'Cartographie' },
+      { href: '/configuration/map', label: 'Service mapping' },
       // CAR-13, CAR-14, CAR-17 : composants critiques, tests à refaire, continuité des services.
       { href: '/configuration/resilience', label: 'Resilience' },
       // CFG-40 : file de travail des gestionnaires, pas un réglage (docs/reference/frontend.md).
-      { href: '/configuration/staging', label: 'Sas de staging', roles: MANAGERS, counter: 'staging' },
+      { href: '/configuration/staging', label: 'Staging area', roles: MANAGERS, counter: 'staging' },
       // CMA-01, CMA-03 : analyses et file des propositions, la CMDB assistée activée (OPT-04).
       { href: '/configuration/assisted', label: 'Assisted CMDB', roles: MANAGERS, feature: 'assisted-cmdb', counter: 'assistedCmdb',
         assisted: 'assisted-cmdb' },
     ],
   },
   {
-    id: 'service-level', label: 'Niveaux de service', description: 'Catalogue, SLA et engagements', status: 'active',
+    id: 'service-level', label: 'Service levels', description: 'Catalogue, SLAs and commitments', status: 'active',
     href: '/services', routes: ['/services', '/agreements'],
     pages: [
-      { href: '/services', label: 'Catalogue des services', short: 'Catalogue' },
+      { href: '/services', label: 'Service catalogue', short: 'Catalogue' },
       { href: '/agreements', label: 'Accords (SLA)' },
     ],
   },
   {
-    id: 'knowledge', label: 'Connaissances', description: 'Capitalisation et formation', status: 'active',
+    id: 'knowledge', label: 'Knowledge', description: 'Knowledge capture and training', status: 'active',
     href: '/knowledge', routes: ['/knowledge'],
   },
   {
-    id: 'csi', label: 'Amélioration continue', description: 'Amélioration continue des services', status: 'active',
+    id: 'csi', label: 'Continual improvement', description: 'Continual service improvement', status: 'active',
     href: '/improvements', routes: ['/improvements'],
   },
   // --- Projets ---
   {
     // Gestion de projet : la méthode choisie (Scrum, Kanban, cycle en V,
     // PRINCE2, hybride) active les composants et les onglets du projet.
-    id: 'project', group: 'projects', label: 'Projets', description: 'Agile, cycle en V, PRINCE2', status: 'active',
+    id: 'project', group: 'projects', label: 'Projects', description: 'Agile, V-model, PRINCE2', status: 'active',
     href: '/projects', routes: ['/projects'],
     pages: [
-      { href: '/projects', label: 'Registre des projets', short: 'Registre' },
+      { href: '/projects', label: 'Project register', short: 'Register' },
       // Audit de design du 2026-12-11, lot 9 (A57, option A) : vues prédéfinies du registre, lues dans l'adresse.
-      { href: '/projects?mine=1', label: 'Mes projets' },
-      { href: '/projects?' + new URLSearchParams({ status: 'Scoping' }), label: 'En cadrage' },
+      { href: '/projects?mine=1', label: 'My projects' },
+      { href: '/projects?' + new URLSearchParams({ status: 'Scoping' }), label: 'Scoping' },
       { href: '/projects?' + new URLSearchParams({ status: 'In progress' }), label: 'In progress' },
       // PRJ-35 : avancement, tolérances et risques des projets en cours.
-      { href: '/projects/portfolio', label: 'Portefeuille' },
+      { href: '/projects/portfolio', label: 'Portfolio' },
     ],
   },
   // --- Conformité ---
   {
     // Évaluations de conformité : NIS 2 au Référentiel Cyber France de l'ANSSI ;
     // les référentiels importés rejoindront ce registre (F12, ADR-0025).
-    id: 'compliance', group: 'compliance', label: 'Évaluations', description: 'NIS 2 : Référentiel Cyber France (ANSSI)', status: 'active',
+    id: 'compliance', group: 'compliance', label: 'Assessments', description: 'NIS 2: French Cyber Framework (ANSSI)', status: 'active',
     href: '/assessments', routes: ['/assessments'],
   },
   {
     // Déclarations réglementaires des incidents de sécurité (DRG) : NIS 2, RGPD.
-    id: 'regulatory-notifications', group: 'compliance', label: 'Déclarations', description: 'Incidents de sécurité : ANSSI, CNIL',
+    id: 'regulatory-notifications', group: 'compliance', label: 'Notifications', description: 'Security incidents: ANSSI, CNIL',
     status: 'active', href: '/regulatory-notifications', routes: ['/regulatory-notifications'],
   },
 ]
@@ -172,37 +172,37 @@ export const groupOf = (module) => module.group ?? 'practices'
  */
 export const SECTIONS = [
   {
-    id: 'account', label: 'Mon compte', entries: [
-      { href: '/preferences', label: 'Préférences', description: 'Notifications par courriel', icon: 'preferences', end: true },
-      { href: '/preferences/tokens', label: 'Jetons d’accès', description: 'Serveur MCP : un assistant lit S-Aloha avec vos droits',
+    id: 'account', label: 'My account', entries: [
+      { href: '/preferences', label: 'Preferences', description: 'Email notifications', icon: 'preferences', end: true },
+      { href: '/preferences/tokens', label: 'Access tokens', description: 'MCP server: an assistant reads S-Aloha with your permissions',
         icon: 'tokens', feature: 'mcp-server', assisted: 'mcp-server' },
     ]
   },
   {
-    id: 'settings', label: 'Paramétrage', roles: MANAGERS, entries: [
-      { href: '/settings/categories', label: 'Catégories', description: 'Incidents et problèmes', icon: 'categories' },
-      { href: '/settings/naming', label: 'Convention de nommage', description: 'Noms des CI, pour la Assisted CMDB', icon: 'naming',
+    id: 'settings', label: 'Settings', roles: MANAGERS, entries: [
+      { href: '/settings/categories', label: 'Categories', description: 'Incidents and problems', icon: 'categories' },
+      { href: '/settings/naming', label: 'Naming convention', description: 'CI names, for the Assisted CMDB', icon: 'naming',
         feature: 'assisted-cmdb', assisted: 'assisted-cmdb' },
-      { href: '/settings/discovery', label: 'Découverte du réseau', description: 'Tâches de scan, coffre, fins de support',
+      { href: '/settings/discovery', label: 'Network discovery', description: 'Scan jobs, vault, ends of support',
         icon: 'discovery' },
-      { href: '/settings/nis2', label: 'Référentiel NIS 2', description: 'Structure et texte des exigences',
+      { href: '/settings/nis2', label: 'NIS 2 framework', description: 'Structure and text of the requirements',
         icon: 'nis2-framework', roles: ['Admin'] },
     ]
   },
   {
     id: 'administration', label: 'Administration', roles: ['Admin'], tone: 'admin', entries: [
-      { href: '/admin/users', label: 'Utilisateurs et rôles', description: 'Annuaire, rôles, connexions', icon: 'users', group: 'Accès' },
-      { href: '/admin/perimeters', label: 'Périmètres', description: 'Directions, sites, affectations', icon: 'perimeters', group: 'Accès' },
-      { href: '/admin/organisation', label: 'Organisation', description: 'Nom, logo, contact du support, fuseau horaire', icon: 'organisation',
-        group: 'Plateforme' },
-      { href: '/admin/features', label: 'Fonctionnalités optionnelles', description: 'Tri assisté, Assisted CMDB, rédaction assistée, serveur MCP', icon: 'features',
-        group: 'Plateforme' },
-      { href: '/admin/platform', label: 'Messagerie et stockage', description: 'SMTP des courriels, stockage S3 des pièces jointes', icon: 'platform',
-        group: 'Plateforme' },
-      { href: '/admin/search', label: 'Index de recherche', description: 'État et reconstruction', icon: 'search-index', group: 'Plateforme' },
-      { href: '/admin/health', label: 'Santé', description: 'Base, annuaire, services, version', icon: 'health', group: 'Plateforme' },
-      { href: '/admin/audit', label: "Journal d'audit", description: 'Toutes pratiques, export', icon: 'audit', group: 'Traçabilité et données' },
-      { href: '/admin/duplicates', label: 'Nettoyage des doublons', description: 'Détection et fusion', icon: 'duplicates', group: 'Traçabilité et données' },
+      { href: '/admin/users', label: 'Users and roles', description: 'Directory, roles, sign-ins', icon: 'users', group: 'Access' },
+      { href: '/admin/perimeters', label: 'Perimeters', description: 'Directions, sites, affectations', icon: 'perimeters', group: 'Access' },
+      { href: '/admin/organisation', label: 'Organisation', description: 'Name, logo, support contact, time zone', icon: 'organisation',
+        group: 'Platform' },
+      { href: '/admin/features', label: 'Optional features', description: 'Assisted triage, Assisted CMDB, assisted drafting, MCP server', icon: 'features',
+        group: 'Platform' },
+      { href: '/admin/platform', label: 'Mail and storage', description: 'Email SMTP, S3 storage of attachments', icon: 'platform',
+        group: 'Platform' },
+      { href: '/admin/search', label: 'Search index', description: 'State and rebuild', icon: 'search-index', group: 'Platform' },
+      { href: '/admin/health', label: 'Health', description: 'Database, directory, services, version', icon: 'health', group: 'Platform' },
+      { href: '/admin/audit', label: "Journal d'audit", description: 'All practices, export', icon: 'audit', group: 'Traceability and data' },
+      { href: '/admin/duplicates', label: 'Duplicate clean-up', description: 'Detection and merge', icon: 'duplicates', group: 'Traceability and data' },
     ]
   },
 ]
@@ -215,51 +215,51 @@ export const SECTIONS = [
 export const ASSISTANCE = [
   {
     id: 'triage', label: 'Assisted ticket triage', feature: 'assisted-ticket-triage', entries: [
-      { href: '/incidents?nouveau=1', label: 'Déclarer un incident', description: 'Catégorie, service, groupe et impact suggérés à la saisie',
+      { href: '/incidents?new=1', label: 'Report an incident', description: 'Category, service, group and impact suggested while typing',
         icon: 'incident' },
-      { href: '/admin/features#assisted-ticket-triage', label: 'Réglages et mesure', description: 'Seuils, index des incidents ouverts, compteurs',
+      { href: '/admin/features#assisted-ticket-triage', label: 'Settings and measurement', description: 'Thresholds, index of open incidents, counters',
         icon: 'features', roles: ['Admin'] },
     ]
   },
   {
     id: 'cmdb', label: 'Assisted CMDB', feature: 'assisted-cmdb', entries: [
-      { href: '/configuration/assisted', label: 'Propositions à décider', description: 'Renommer, normaliser, reclasser, fusionner, relier',
+      { href: '/configuration/assisted', label: 'Proposals to decide', description: 'Rename, normalise, reclassify, merge, link',
         icon: 'configuration', roles: MANAGERS, counter: 'assistedCmdb' },
-      { href: '/settings/naming', label: 'Convention de nommage', description: 'Noms des CI attendus', icon: 'naming', roles: MANAGERS },
-      { href: '/admin/features#assisted-cmdb', label: 'Réglages et mesure', description: 'Tâches, seuils, compteurs', icon: 'features',
+      { href: '/settings/naming', label: 'Naming convention', description: 'Expected CI names', icon: 'naming', roles: MANAGERS },
+      { href: '/admin/features#assisted-cmdb', label: 'Settings and measurement', description: 'Tasks, thresholds, counters', icon: 'features',
         roles: ['Admin'] },
     ]
   },
   {
     // RED-02, RED-13 : les brouillons se demandent depuis les fiches (incident résolu, problème relié à un incident majeur).
     id: 'drafting', label: 'Assisted drafting', feature: 'assisted-drafting', entries: [
-      { href: '/admin/features#assisted-drafting', label: 'Réglages', description: 'Tâches, sources envoyées, demandes par heure', icon: 'features',
+      { href: '/admin/features#assisted-drafting', label: 'Settings', description: 'Tasks, sources sent, requests per hour', icon: 'features',
         roles: ['Admin'] },
     ]
   },
   {
-    id: 'mcp', label: 'Serveur MCP', feature: 'mcp-server', entries: [
-      { href: '/preferences/tokens', label: 'Mes jetons d’accès', description: 'Un assistant lit S-Aloha avec vos droits', icon: 'tokens' },
-      { href: '/admin/features#mcp-server', label: 'Jetons de tous les comptes', description: 'Révocation', icon: 'features', roles: ['Admin'] },
+    id: 'mcp', label: 'MCP server', feature: 'mcp-server', entries: [
+      { href: '/preferences/tokens', label: 'My access tokens', description: 'An assistant reads S-Aloha with your permissions', icon: 'tokens' },
+      { href: '/admin/features#mcp-server', label: 'Tokens of all accounts', description: 'Revocation', icon: 'features', roles: ['Admin'] },
     ]
   },
 ]
 
 /**
  * « + Nouveau » (NAV-05) : les créations courantes, vers le formulaire du
- * registre (`?nouveau=1`). Mêmes conditions que le bouton du registre :
+ * registre (`?new=1`). Mêmes conditions que le bouton du registre :
  * `roles` pour les registres réservés aux gestionnaires d'un périmètre.
  */
 export const CREATIONS = [
-  { href: '/incidents?nouveau=1', label: 'Incident', icon: 'incident', assisted: 'assisted-ticket-triage' },
-  { href: '/requests?nouveau=1', label: 'Demande de service', icon: 'request' },
-  { href: '/problems?nouveau=1', label: 'Problem', icon: 'problem' },
-  { href: '/changes?nouveau=1', label: 'Changement', icon: 'change' },
-  { href: '/configuration?nouveau=1', label: 'Élément de configuration', icon: 'configuration' },
-  { href: '/knowledge?nouveau=1', label: 'Article de connaissance', icon: 'knowledge' },
-  { href: '/improvements?nouveau=1', label: 'Amélioration', icon: 'csi' },
-  { href: '/projects?nouveau=1', label: 'Projet', icon: 'project' },
-  { href: '/assessments?nouveau=1', label: 'Évaluation NIS 2', icon: 'compliance', roles: MANAGERS },
+  { href: '/incidents?new=1', label: 'Incident', icon: 'incident', assisted: 'assisted-ticket-triage' },
+  { href: '/requests?new=1', label: 'Service request', icon: 'request' },
+  { href: '/problems?new=1', label: 'Problem', icon: 'problem' },
+  { href: '/changes?new=1', label: 'Change', icon: 'change' },
+  { href: '/configuration?new=1', label: 'Configuration item', icon: 'configuration' },
+  { href: '/knowledge?new=1', label: 'Knowledge article', icon: 'knowledge' },
+  { href: '/improvements?new=1', label: 'Improvement', icon: 'csi' },
+  { href: '/projects?new=1', label: 'Project', icon: 'project' },
+  { href: '/assessments?new=1', label: 'NIS 2 assessment', icon: 'compliance', roles: MANAGERS },
 ]
 
 /**

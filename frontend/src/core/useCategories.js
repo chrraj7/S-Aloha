@@ -23,7 +23,7 @@ export function withCategories(config, categories) {
   return {
     ...config,
     fields: config.fields.map(f => (f.key === 'category'
-      ? { key: f.key, label: f.label, type: 'select', options: names, keepUnknown: v => `${v} (hors liste)` }
+      ? { key: f.key, label: f.label, type: 'select', options: names, keepUnknown: v => `${v} (not in the list)` }
       : f))
   }
 }

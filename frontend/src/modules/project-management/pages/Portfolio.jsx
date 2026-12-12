@@ -48,36 +48,36 @@ export default function Portfolio() {
     <>
       <div className="report-head">
         <div>
-          <h1 className="page-title">Portefeuille</h1>
-          <p className="page-sub">Les projets en cours ou suspendus, à l’instant : avancement, tolérances et risques.</p>
+          <h1 className="page-title">Portfolio</h1>
+          <p className="page-sub">Projects in progress or suspended, right now: progress, tolerances and risks.</p>
         </div>
         <div className="report-export">
           {perimeters.length > 1 && (
-            <select aria-label="Périmètre" value={perimeter}
+            <select aria-label="Perimeter" value={perimeter}
               onChange={e => setParams(e.target.value ? { perimeter: e.target.value } : {}, { replace: true })}>
-              <option value="">Tous mes périmètres</option>
+              <option value="">All my perimeters</option>
               {perimeters.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>)}
-          <Link className="btn ghost small" to="/projects">Registre des projets</Link>
-          <Link className="btn ghost small" to="/reports?tab=changes">Changements &amp; projets (reporting)</Link>
+          <Link className="btn ghost small" to="/projects">Project register</Link>
+          <Link className="btn ghost small" to="/reports?tab=changes">Changes &amp; projects (reporting)</Link>
         </div>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       {!data ? !error && <Loading /> : (
         <div className="report-body">
           <div className="kpi-row">
-            <Kpi value={projects.length} label="Projets en cours ou suspendus"
-              sub={projects.length ? `${count(p => p.status === 'Suspended')} suspendu(s)` : 'Aucun projet en cours'} />
-            <Kpi value={fmt(data.kpis.projectsProgress, 0)} suffix=" %" label="Avancement moyen"
-              sub="Points, sinon phases, sinon livrables" />
-            <Kpi value={out} label="Projets hors tolérance" alert={out > 0 ? 'À arbitrer' : null}
-              sub={`Délai : ${late} · coût : ${costly}`} />
-            <Kpi value={risks} label="Risques ouverts" alert={critical > 0 ? `${plural(critical, 'critique', 'critiques')}` : null}
-              sub="Critique à partir d’un score de 15" />
+            <Kpi value={projects.length} label="Projects in progress or suspended"
+              sub={projects.length ? `${count(p => p.status === 'Suspended')} suspended` : 'No project in progress'} />
+            <Kpi value={fmt(data.kpis.projectsProgress, 0)} suffix=" %" label="Average progress"
+              sub="Points, otherwise phases, otherwise deliverables" />
+            <Kpi value={out} label="Projects out of tolerance" alert={out > 0 ? 'To settle' : null}
+              sub={`Schedule: ${late} · cost: ${costly}`} />
+            <Kpi value={risks} label="Open risks" alert={critical > 0 ? `${plural(critical, 'critique', 'critiques')}` : null}
+              sub="Critical from a score of 15" />
           </div>
           <ProjectsProgress projects={ordered} portfolio />
           <div className="report-grid">
-            <HBars title="Projets par méthode" data={methods} empty="Aucun projet en cours." />
+            <HBars title="Projects by method" data={methods} empty="No project in progress." />
             <RiskMatrix cells={cells} />
           </div>
         </div>)}

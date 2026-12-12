@@ -17,11 +17,11 @@ export const combine = (current, review) =>
   (current ?? '').trim() === '' ? review : `${current.trimEnd()}\n\n${REVIEW_HEADING}\n\n${review}`
 
 const TASKS = {
-  article: { type: 'incident', field: 'article', ask: 'Préparer un brouillon', title: 'Brouillon d’article' },
-  review: { type: 'problem', field: 'description', ask: 'Préparer la revue de l’incident majeur', title: 'Revue de l’incident majeur' },
+  article: { type: 'incident', field: 'article', ask: 'Prepare a draft', title: 'Article draft' },
+  review: { type: 'problem', field: 'description', ask: 'Prepare the major incident review', title: 'Major incident review' },
 }
 
-const Assisted = () => <span className="c-pill" title="Fonctionnalité assistée">Assisté</span>
+const Assisted = () => <span className="c-pill" title="Assisted feature">Assisted</span>
 
 /** Un brouillon d'article (valeur de la proposition, JSON) sous la forme du formulaire de relecture. */
 const articleForm = after => {
@@ -65,7 +65,7 @@ function Review({ task, draft, record, config, onDone, onRedo }) {
   const text = task === 'article' ? form.content : form.text
   return (
     <div className="draft-review">
-      {draft.changed && <Notice tone="warn">La fiche a changé depuis ce brouillon : il n’a pas été recalculé. Le refaire, ou l’accepter tel quel.</Notice>}
+      {draft.changed && <Notice tone="warn">The record has changed since this draft: it has not been recomputed. Redo it, or accept it as it is.</Notice>}
       {warnings.map(w => <Notice key={w} tone="warn">{w}</Notice>)}
       {error && <Notice tone="error">{error}</Notice>}
       <div className="draft-panes">
@@ -74,47 +74,47 @@ function Review({ task, draft, record, config, onDone, onRedo }) {
           {task === 'article' ? <>
             <p className="small muted">{record.reference} — {record.title}</p>
             <h5>Description</h5><Markdown source={record.description} empty={<p className="muted">—</p>} />
-            <h5>Résolution{record.resolutionCode ? ` (${record.resolutionCode})` : ''}</h5>
+            <h5>Resolution{record.resolutionCode ? ` (${record.resolutionCode})` : ''}</h5>
             <Markdown source={record.resolution} empty={<p className="muted">—</p>} />
-            <p className="small muted">Et les derniers commentaires de l’incident.</p>
+            <p className="small muted">And the latest comments of the incident.</p>
           </> : <>
-            <h5>Description actuelle du problème</h5>
-            <Markdown source={record.description} empty={<p className="muted">Vide : la revue la remplira.</p>} />
-            {(record.description ?? '').trim() !== '' && <p className="small muted">La revue s’ajoutera dessous, sous l’intertitre « Revue de l’incident majeur ».</p>}
-            <p className="small muted">Préparée depuis les incidents majeurs reliés que vous voyez, leur chronologie et leurs commentaires.</p>
+            <h5>Current description of the problem</h5>
+            <Markdown source={record.description} empty={<p className="muted">Empty: the review will fill it.</p>} />
+            {(record.description ?? '').trim() !== '' && <p className="small muted">The review will be added below, under the heading “Major incident review”.</p>}
+            <p className="small muted">Prepared from the linked major incidents you can see, their timeline and their comments.</p>
           </>}
         </section>
         <section className="draft-pane" aria-label="Draft">
-          <div className="toolbar" role="group" aria-label="Affichage du brouillon">
-            <button type="button" className={preview ? 'btn ghost small' : 'btn small'} aria-pressed={!preview} onClick={() => setPreview(false)}>Modifier</button>
-            <button type="button" className={preview ? 'btn small' : 'btn ghost small'} aria-pressed={preview} onClick={() => setPreview(true)}>Aperçu</button>
+          <div className="toolbar" role="group" aria-label="Draft display">
+            <button type="button" className={preview ? 'btn ghost small' : 'btn small'} aria-pressed={!preview} onClick={() => setPreview(false)}>Edit</button>
+            <button type="button" className={preview ? 'btn small' : 'btn ghost small'} aria-pressed={preview} onClick={() => setPreview(true)}>Preview</button>
           </div>
           {task === 'article' && !preview && <>
             <div className="field"><label htmlFor={`draft-type-${draft.id}`}>Type</label>
               <select id={`draft-type-${draft.id}`} value={form.type} onChange={e => set({ type: e.target.value })}>
                 {ARTICLE_TYPES.map(t => <option key={t}>{t}</option>)}</select></div>
-            <div className="field"><label htmlFor={`draft-title-${draft.id}`}>Titre</label>
+            <div className="field"><label htmlFor={`draft-title-${draft.id}`}>Title</label>
               <input id={`draft-title-${draft.id}`} maxLength={200} value={form.title} onChange={e => set({ title: e.target.value })} /></div>
-            <div className="field"><label htmlFor={`draft-summary-${draft.id}`}>Résumé</label>
+            <div className="field"><label htmlFor={`draft-summary-${draft.id}`}>Summary</label>
               <textarea id={`draft-summary-${draft.id}`} rows={2} maxLength={500} value={form.summary} onChange={e => set({ summary: e.target.value })} /></div>
           </>}
           {preview
             ? <Markdown source={text} empty={<p className="muted">—</p>} />
-            : <div className="field"><label htmlFor={`draft-text-${draft.id}`}>{task === 'article' ? 'Contenu' : 'Revue'}</label>
+            : <div className="field"><label htmlFor={`draft-text-${draft.id}`}>{task === 'article' ? 'Content' : 'Revue'}</label>
               <textarea id={`draft-text-${draft.id}`} rows={14} maxLength={8000} value={text}
                 onChange={e => set(task === 'article' ? { content: e.target.value } : { text: e.target.value })} /></div>}
           {task === 'article' && !preview && (
-            <div className="field"><label htmlFor={`draft-keywords-${draft.id}`}>Mots-clés</label>
+            <div className="field"><label htmlFor={`draft-keywords-${draft.id}`}>Keywords</label>
               <input id={`draft-keywords-${draft.id}`} value={form.keywords} onChange={e => set({ keywords: e.target.value })} />
-              <small className="field-hint">Séparés par des virgules, 10 au plus.</small></div>)}
+              <small className="field-hint">Separated by commas, 10 at most.</small></div>)}
         </section>
       </div>
       <div className="toolbar">
-        <button className="btn" disabled={busy} onClick={accept}>{task === 'article' ? 'Créer le brouillon d’article' : 'Remplir la description'}</button>
-        <button className="btn ghost" disabled={busy} onClick={redo}>Refaire</button>
-        <button className="btn ghost" disabled={busy} onClick={reject}>Écarter</button>
+        <button className="btn" disabled={busy} onClick={accept}>{task === 'article' ? 'Create the article draft' : 'Fill in the description'}</button>
+        <button className="btn ghost" disabled={busy} onClick={redo}>Redo</button>
+        <button className="btn ghost" disabled={busy} onClick={reject}>Discard</button>
       </div>
-      {task === 'article' && <p className="small muted">L’article naît au statut Brouillon, relié à l’incident ; vous en êtes l’auteur, et un autre gestionnaire le publie.</p>}
+      {task === 'article' && <p className="small muted">The article starts in Draft status, linked to the incident; you are its author, and another manager publishes it.</p>}
     </div>
   )
 }
@@ -165,20 +165,20 @@ export default function AssistedDraft({ task, record, config, reload, invite }) 
   if (!draft && !offered && !ACTIVE.includes(last?.status)) return null
   return (
     <section className="card" style={{ marginTop: 16 }} aria-label={TASKS[task].title}>
-      <h3 className="card-title tight">{task === 'article' ? 'Connaissance' : TASKS[task].title} <Assisted /></h3>
+      <h3 className="card-title tight">{task === 'article' ? 'Knowledge' : TASKS[task].title} <Assisted /></h3>
       {error && <Notice tone="error">{error}</Notice>}
       {draft
         ? (open
           ? <Review task={task} draft={draft} record={record} config={config} onDone={done} onRedo={() => { done(); request() }} />
-          : <p className="small">Un brouillon vous attend{draft.changed ? ' (la fiche a changé depuis)' : ''}.{' '}
-            <button className="btn small" onClick={() => setOpen(true)}>Relire le brouillon</button></p>)
+          : <p className="small">A draft is waiting for you{draft.changed ? ' (the record has changed since)' : ''}.{' '}
+            <button className="btn small" onClick={() => setOpen(true)}>Review the draft</button></p>)
         : waiting
-          ? <p className="small" role="status">En préparation…{usual ? ` D’habitude, environ ${usual < 60 ? `${usual} s` : `${Math.round(usual / 60)} min`}.` : ''}
-            {' '}Vous pouvez quitter la page : le brouillon vous attendra ici.</p>
+          ? <p className="small" role="status">Being prepared…{usual ? ` Usually about ${usual < 60 ? `${usual} s` : `${Math.round(usual / 60)} min`}.` : ''}
+            {' '}You can leave the page: the draft will wait for you here.</p>
           : <>
-            {last?.status === 'Failed' && <Notice tone="error">La préparation a échoué : {last.reason}</Notice>}
+            {last?.status === 'Failed' && <Notice tone="error">The preparation failed: {last.reason}</Notice>}
             {invite && last?.status !== 'Failed' && <p className="small">{invite}</p>}
-            <button className="btn ghost" onClick={request}>{last?.status === 'Failed' ? 'Réessayer' : ask}</button>
+            <button className="btn ghost" onClick={request}>{last?.status === 'Failed' ? 'Try again' : ask}</button>
           </>}
     </section>
   )
@@ -197,11 +197,11 @@ export function IncidentKnowledge({ incident, config, reload }) {
   if (!['Resolved', 'Closed'].includes(incident.status) || !(incident.resolution ?? '').trim() || articles === null) return null
   return <>
     {articles.length > 0 && (
-      <ul className="small" aria-label="Articles reliés" style={{ marginTop: 16 }}>
+      <ul className="small" aria-label="Linked articles" style={{ marginTop: 16 }}>
         {articles.map(a => <li key={a.id}><Link to={'/knowledge/' + a.id}><b>{a.reference}</b></Link> — {a.title} ({a.status})</li>)}
       </ul>)}
     <AssistedDraft task="article" record={incident} config={config} reload={reload}
-      invite={articles.length === 0 ? 'Cet incident résolu n’a pas d’article : préparer un brouillon ?' : null} />
+      invite={articles.length === 0 ? 'This resolved incident has no article: prepare a draft?' : null} />
   </>
 }
 

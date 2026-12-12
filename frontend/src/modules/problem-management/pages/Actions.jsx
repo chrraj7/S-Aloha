@@ -31,14 +31,14 @@ export default function Actions() {
 
   return (
     <>
-      <h1 className="page-title">Actions correctives</h1>
-      <p className="page-sub">Suivi transverse des actions et de leurs affectations RACI.</p>
+      <h1 className="page-title">Corrective actions</h1>
+      <p className="page-sub">Cross-cutting follow-up of actions and their RACI assignments.</p>
       {error && <Notice tone="error">{error}</Notice>}
 
       <div className="registry-toolbar">
-        <div className="field"><label htmlFor={fid + '-s'}>Statut</label>
+        <div className="field"><label htmlFor={fid + '-s'}>Status</label>
           <select id={fid + '-s'} value={status} onChange={e => setStatus(e.target.value)}>
-            <option value="">Tous les statuts</option>
+            <option value="">All statuses</option>
             <option>To do</option><option>In progress</option><option>Done</option><option>Cancelled</option>
           </select></div>
         <label className="check registry-mine">
@@ -47,13 +47,13 @@ export default function Actions() {
         </label>
       </div>
 
-      <DataTable wrap={false} rows={items} empty="Aucune action à afficher." columns={[
+      <DataTable wrap={false} rows={items} empty="No action to display." columns={[
         { h: 'Action', cell: 'title', v: a => <Link to={`/problems/${a.problem.id}#action-${a.id}`}><b>{a.title}</b></Link> },
         { h: 'Problem', cell: 'wide', v: a => <><Link to={'/problems/' + a.problem.id}>{a.problem.reference}</Link> — {a.problem.title}</> },
-        { h: 'Statut', v: a => <StatusBadge status={a.status} /> },
-        { h: 'Échéance', v: a => <span style={overdue(a) ? { color: 'var(--accent-red)', fontWeight: 700 } : undefined}>
+        { h: 'Status', v: a => <StatusBadge status={a.status} /> },
+        { h: 'Due date', v: a => <span style={overdue(a) ? { color: 'var(--accent-red)', fontWeight: 700 } : undefined}>
           {calendarFr(a.dueDate)}
-          {overdue(a) && <span className="badge t-bad trailing">en retard</span>}</span> },
+          {overdue(a) && <span className="badge t-bad trailing">late</span>}</span> },
         { h: 'RACI', cell: 'wide', v: a => a.raci.length > 0 && a.raci.map(r => (
           <span className="chip" key={r.id}>
             <span className={'badge ' + r.role}>{r.role}</span>{r.assigneeDisplayName}

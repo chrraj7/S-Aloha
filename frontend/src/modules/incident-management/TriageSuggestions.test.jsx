@@ -20,7 +20,7 @@ function Form({ initial = {} }) {
   const [form, setForm] = useState({ title: '', description: '', impact: 'Medium', category: '', serviceId: '', ownerId: '', ownerType: '', ...initial })
   const merge = patch => setForm(f => ({ ...f, ...patch }))
   return <MemoryRouter>
-    <input aria-label="Titre" value={form.title} onChange={e => merge({ title: e.target.value })} />
+    <input aria-label="Title" value={form.title} onChange={e => merge({ title: e.target.value })} />
     <output aria-label="Formulaire">{JSON.stringify(form)}</output>
     <TriageSuggestions form={form} merge={merge} delay={0} />
   </MemoryRouter>
@@ -30,31 +30,31 @@ const form = () => JSON.parse(screen.getByLabelText('Formulaire').textContent)
 it('TRI-02 : dès 4 caractères, une ligne par champ avec son motif ; appliquer remplit le champ (TRI-09)', async () => {
   answer = {
     suggestions: [
-      { field: 'category', value: 'Messagerie', label: 'Messagerie', reasons: '7 des 10 incidents résolus les plus proches portent la catégorie Messagerie', cited: [] },
-      { field: 'serviceId', value: '4', label: 'Messagerie Exchange', reasons: '6 des 10 incidents résolus les plus proches portent le service Messagerie Exchange', cited: [] },
-      { field: 'owner', value: 'GRP-MESSAGERIE', label: 'GRP-MESSAGERIE', reasons: '5 des 10 incidents résolus les plus proches ont été traités par GRP-MESSAGERIE', cited: [] },
+      { field: 'category', value: 'Messagerie', label: 'Messagerie', reasons: '7 des 10 incidents resolved les plus proches portent la catégorie Messagerie', cited: [] },
+      { field: 'serviceId', value: '4', label: 'Messagerie Exchange', reasons: '6 des 10 incidents resolved les plus proches portent the service Messagerie Exchange', cited: [] },
+      { field: 'owner', value: 'GRP-MESSAGERIE', label: 'GRP-MESSAGERIE', reasons: '5 des 10 incidents resolved les plus proches ont été traités par GRP-MESSAGERIE', cited: [] },
     ],
     related: [{ id: 21, reference: 'INC-2026-0021', title: 'Outlook muet au siège', status: 'New' }],
   }
   render(<Form />)
-  fireEvent.change(screen.getByLabelText('Titre'), { target: { value: 'Out' } })
+  fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Out' } })
   await act(() => new Promise(r => setTimeout(r, 10)))
   expect(suggest).not.toHaveBeenCalled()   // moins de 4 caractères
-  fireEvent.change(screen.getByLabelText('Titre'), { target: { value: 'Outlook ne reçoit plus' } })
-  expect(await screen.findByText('Catégorie : Messagerie')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Outlook ne reçoit plus' } })
+  expect(await screen.findByText('Category: Messagerie')).toBeTruthy()
   expect(suggest).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Outlook ne reçoit plus', impact: 'Medium' }))
-  expect(screen.getByText(/7 des 10 incidents résolus/)).toBeTruthy()
-  expect(screen.getByText('Service : Messagerie Exchange')).toBeTruthy()
+  expect(screen.getByText(/7 des 10 incidents resolved/)).toBeTruthy()
+  expect(screen.getByText('Service: Messagerie Exchange')).toBeTruthy()
   // Incidents ouverts proches, en liens.
   expect(screen.getByText('INC-2026-0021').closest('a').getAttribute('href')).toBe('/incidents/21')
 
   // Rien ne s'applique seul ; « Appliquer » remplit le champ, et la ligne disparaît.
   expect(form().category).toBe('')
-  fireEvent.click(screen.getAllByText('Appliquer')[0])
+  fireEvent.click(screen.getAllByText('Apply')[0])
   await waitFor(() => expect(form().category).toBe('Messagerie'))
-  await waitFor(() => expect(screen.queryByText('Catégorie : Messagerie')).toBeNull())
+  await waitFor(() => expect(screen.queryByText('Category: Messagerie')).toBeNull())
   // Un groupe s'applique en responsable de type groupe.
-  fireEvent.click(screen.getAllByText('Appliquer').at(-1))
+  fireEvent.click(screen.getAllByText('Apply').at(-1))
   await waitFor(() => expect(form()).toMatchObject({ ownerId: 'GRP-MESSAGERIE', ownerType: 'Group', ownerDisplayName: 'GRP-MESSAGERIE' }))
   // TRI-09 : les suggestions appliquées sont retenues, et partent avec la création dans l'en-tête X-S-Aloha-Suggestions.
   expect(form()._triage).toEqual([
@@ -71,12 +71,12 @@ it('OPT-04, OPT-16 : tri coupé, ou réponse vide ou en échec, l’encadré ne 
   render(<Form initial={{ title: 'Outlook ne reçoit plus' }} />)
   await act(() => new Promise(r => setTimeout(r, 10)))
   expect(suggest).not.toHaveBeenCalled()
-  expect(screen.queryByLabelText('Suggestions du tri assisté')).toBeNull()
+  expect(screen.queryByLabelText('Assisted triage suggestions')).toBeNull()
   cleanup()
   resetFeatures()
   enabled = ['assisted-ticket-triage']
   suggest.mockImplementationOnce(() => Promise.reject(new Error('Conteneur injoignable')))
   render(<Form initial={{ title: 'Outlook ne reçoit plus' }} />)
   await waitFor(() => expect(suggest).toHaveBeenCalled())
-  expect(screen.queryByLabelText('Suggestions du tri assisté')).toBeNull()
+  expect(screen.queryByLabelText('Assisted triage suggestions')).toBeNull()
 })

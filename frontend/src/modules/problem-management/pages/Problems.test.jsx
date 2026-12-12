@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 const page = vi.fn(() => Promise.resolve({
   items: [
     { id: 4, reference: 'PRB-2026-0004', title: 'Latence de l’ERP', status: 'Under analysis', priority: 'P2', category: 'Application',
-      ownerDisplayName: 'Gestionnaire', actionsCount: 3, overdueActionsCount: 2 },
+      ownerDisplayName: 'Manager', actionsCount: 3, overdueActionsCount: 2 },
     { id: 5, reference: 'PRB-2026-0005', title: 'Sans action', status: 'New', priority: 'P4', category: '',
       ownerDisplayName: null, actionsCount: 0, overdueActionsCount: 0 },
   ], total: 2,
@@ -30,19 +30,19 @@ const at = url => render(<MemoryRouter initialEntries={[url]}><Routes><Route pat
 it('lit le filtre de statut dans l’adresse', async () => {
   at('/problems?' + new URLSearchParams({ status: 'Known error' }))
   await waitFor(() => expect(page).toHaveBeenCalledWith(expect.objectContaining({ status: 'Known error', page: 1, size: 25 })))
-  expect(screen.getByRole('heading', { name: 'Erreurs connues' })).toBeTruthy()
-  expect(screen.getByLabelText('Statut').value).toBe('Known error')
+  expect(screen.getByRole('heading', { name: 'Known errors' })).toBeTruthy()
+  expect(screen.getByLabelText('Status').value).toBe('Known error')
 })
 
 it('F15, constats 18 et 19 : le registre commun, lignes en liens, gestionnaire et actions en retard', async () => {
   at('/problems')
   const row = (await screen.findByRole('link', { name: 'Latence de l’ERP' })).closest('tr')
   expect(screen.getByRole('link', { name: 'PRB-2026-0004' }).getAttribute('href')).toBe('/problems/4')
-  expect(within(row).getByText('Gestionnaire')).toBeTruthy()
-  expect(within(row).getByText('dont 2 en retard')).toBeTruthy()
+  expect(within(row).getByText('Manager')).toBeTruthy()
+  expect(within(row).getByText('of which 2 late')).toBeTruthy()
   // Recherche et statut libellés, « Dont je suis gestionnaire » comme les autres registres.
-  expect(screen.getByLabelText('Rechercher')).toBeTruthy()
-  expect(screen.getByLabelText('Dont je suis gestionnaire')).toBeTruthy()
+  expect(screen.getByLabelText('Search')).toBeTruthy()
+  expect(screen.getByLabelText('That I manage')).toBeTruthy()
   const empty = screen.getByRole('link', { name: 'Sans action' }).closest('tr')
-  expect(within(empty).queryByText(/en retard/)).toBeNull()
+  expect(within(empty).queryByText(/late/)).toBeNull()
 })

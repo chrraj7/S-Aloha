@@ -16,9 +16,9 @@ it('un refus d’accès ou une adresse inconnue sans message de l’API se disen
   const avant = globalThis.fetch
   try {
     globalThis.fetch = reponse(403)
-    await expect(api.admin.health()).rejects.toThrow('Accès réservé : votre rôle ne permet pas d’ouvrir cette page ou de faire cette action.')
+    await expect(api.admin.health()).rejects.toThrow('Restricted access: your role does not allow you to open this page or take this action.')
     globalThis.fetch = reponse(404)
-    await expect(api.admin.health()).rejects.toThrow('Introuvable : cette fiche ou cette page n’existe pas, ou plus.')
+    await expect(api.admin.health()).rejects.toThrow('Not found: this record or page does not exist, or no longer exists.')
     globalThis.fetch = reponse(403, { message: 'Réservé aux gestionnaires du périmètre.' })
     await expect(api.admin.health()).rejects.toThrow('Réservé aux gestionnaires du périmètre.')
   } finally { globalThis.fetch = avant }

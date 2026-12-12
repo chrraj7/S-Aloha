@@ -41,43 +41,43 @@ describe('Décisions de gestionnaire d\'une fiche (PER-06)', () => {
   ])('%s', async (_, who, manager) => {
     as(who)
     render(<Lifecycle article={{ id: 3, status: 'Published', reviewDate: '2027-01-01', ...owner }} onSaved={() => {}} />)
-    expect(!!screen.queryByText("Confirmer l'article")).toBe(manager)
+    expect(!!screen.queryByText("Confirm the article")).toBe(manager)
     cleanup()
     // KB-21 : la soumission est montrée à qui n'est pas gestionnaire du périmètre.
     render(<Lifecycle article={{ id: 4, status: 'Draft', ...owner }} onSaved={() => {}} />)
-    expect(!!screen.queryByText('Soumettre à publication')).toBe(!manager)
+    expect(!!screen.queryByText('Submit for publication')).toBe(!manager)
     cleanup()
 
     render(<MemoryRouter><FollowUp improvement={{ id: 5, status: 'Completed', followUpDate: '2026-01-01', ...owner }}
       onDone={() => {}} /></MemoryRouter>)
-    expect(!!screen.queryByText('Le résultat tient')).toBe(manager)
+    expect(!!screen.queryByText('The outcome holds')).toBe(manager)
     cleanup()
 
     render(<Verification ci={{ id: 6, ...owner }} onSaved={() => {}} />)
-    expect(!!screen.queryByText('Attester que la fiche est exacte')).toBe(manager)
+    expect(!!screen.queryByText('Attest that the record is accurate')).toBe(manager)
     cleanup()
 
     render(<Attachments type="incident" id={7} perimeterId={SIEGE} />)
     await screen.findByText('capture.pdf')
-    expect(!!screen.queryByText('Retirer')).toBe(manager)
+    expect(!!screen.queryByText('Remove')).toBe(manager)
     cleanup()
 
     // PRJ-04 : chef de projet ou gestionnaire du périmètre du projet (#268).
     render(<BusinessCase project={{ id: 8, status: 'In progress', components: 'business-case', ...owner }} onChanged={() => {}} />)
-    expect(!!screen.queryByText('Enregistrer')).toBe(manager)
-    expect(!!screen.queryByText(/Lecture seule/)).toBe(!manager)
+    expect(!!screen.queryByText('Save')).toBe(manager)
+    expect(!!screen.queryByText(/Read-only/)).toBe(!manager)
   })
 
   it('PRJ-04 : le chef de projet garde la main sans être gestionnaire', () => {
     as({ role: 'User', perimeters: [{ id: SIEGE, name: 'Siège', role: 'User' }] })
     render(<BusinessCase project={{ id: 8, status: 'In progress', components: 'business-case', perimeterId: SIEGE,
       ownerType: 'User', ownerId: 'Lova' }} onChanged={() => {}} />)
-    expect(screen.getByText('Enregistrer')).toBeTruthy()
+    expect(screen.getByText('Save')).toBeTruthy()
   })
 
   it('liste non chargée : le rôle AD en repli', () => {
     as({ role: 'Manager', perimeters: [] })
     render(<Verification ci={{ id: 6, ...owner }} onSaved={() => {}} />)
-    expect(screen.getByText('Attester que la fiche est exacte')).toBeTruthy()
+    expect(screen.getByText('Attest that the record is accurate')).toBeTruthy()
   })
 })

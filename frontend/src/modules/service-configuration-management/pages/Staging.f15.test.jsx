@@ -69,9 +69,9 @@ it('constats 27, 25 : la vue « À traiter » est filtrée et paginée par l’A
 it('constat 27 : plus d’une page, la navigation par pages paraît et suit l’adresse', async () => {
   total = 60
   render_('/configuration/staging')
-  const pager = await screen.findByRole('navigation', { name: 'Pages du sas' })
-  expect(within(pager).getByText('1–25 sur 60')).toBeTruthy()
-  fireEvent.click(within(pager).getByRole('button', { name: 'Suivant ›' }))
+  const pager = await screen.findByRole('navigation', { name: 'Staging area pages' })
+  expect(within(pager).getByText('1–25 of 60')).toBeTruthy()
+  fireEvent.click(within(pager).getByRole('button', { name: 'Next ›' }))
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/configuration/staging?page=2'))
   await waitFor(() => expect(page).toHaveBeenLastCalledWith({ open: true, page: 2, size: 25 }))
 })
@@ -79,20 +79,20 @@ it('constat 27 : plus d’une page, la navigation par pages paraît et suit l’
 it('constat 23 : la proposition de la Assisted CMDB se lit dans la liste', async () => {
   render_('/configuration/staging')
   const row4 = (await screen.findByRole('link', { name: 'srv-4' })).closest('tr')
-  expect(within(row4).getByText('Assisté')).toBeTruthy()
-  expect(row4.textContent).toContain('rapprocher de CI-2026-0034 SRV-PAIE')
-  expect(screen.getByRole('link', { name: 'srv-5' }).closest('tr').textContent).toContain('créer en Workstation')
+  expect(within(row4).getByText('Assisted')).toBeTruthy()
+  expect(row4.textContent).toContain('reconcile with CI-2026-0034 SRV-PAIE')
+  expect(screen.getByRole('link', { name: 'srv-5' }).closest('tr').textContent).toContain('create as Workstation')
 })
 
 it('constat 22 : « Rapprocher les correspondances sûres » ne prend que les rapprochements à 100 %, verrouille et montre sa progression', async () => {
   render_('/configuration/staging')
-  const bar = await screen.findByRole('region', { name: 'Décision par lot' })
+  const bar = await screen.findByRole('region', { name: 'Batch decision' })
   // Sûres : à rapprocher, 100 %, CI proposé ; le conflit n'en est pas.
-  const sure = within(bar).getByRole('button', { name: 'Rapprocher les correspondances sûres (2)' })
+  const sure = within(bar).getByRole('button', { name: 'Reconcile the sure matches (2)' })
   fireEvent.click(sure)
   await waitFor(() => expect(within(bar).getByRole('status').textContent).toBe('Rapprochement… 0 / 2'))
   expect(sure.disabled).toBe(true)
-  expect(screen.getByLabelText('Choisir srv-4').disabled).toBe(true)
+  expect(screen.getByLabelText('Choose srv-4').disabled).toBe(true)
   pending[0]({})
   await waitFor(() => expect(pending).toHaveLength(2))
   pending[1]({})
@@ -102,37 +102,37 @@ it('constat 22 : « Rapprocher les correspondances sûres » ne prend que les ra
 
 it('constats 22, 92 : « Ignorer la sélection » passe par la boîte commune ; annuler n’ignore rien', async () => {
   render_('/configuration/staging')
-  fireEvent.click(await screen.findByLabelText('Choisir srv-4'))
-  fireEvent.click(screen.getByLabelText('Choisir srv-5'))
-  const bar = screen.getByRole('region', { name: 'Décision par lot' })
-  expect(within(bar).getByText('2 sélectionné(s)')).toBeTruthy()
+  fireEvent.click(await screen.findByLabelText('Choose srv-4'))
+  fireEvent.click(screen.getByLabelText('Choose srv-5'))
+  const bar = screen.getByRole('region', { name: 'Batch decision' })
+  expect(within(bar).getByText('2 selected')).toBeTruthy()
   // Une sélection sans correspondance sûre : rien à rapprocher par lot.
-  expect(within(bar).getByRole('button', { name: 'Rapprocher les correspondances sûres (0)' }).disabled).toBe(true)
-  fireEvent.click(within(bar).getByRole('button', { name: 'Ignorer la sélection' }))
-  let dialog = await screen.findByRole('alertdialog', { name: 'Ignorer 2 actif(s) ?' })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }))
+  expect(within(bar).getByRole('button', { name: 'Reconcile the sure matches (0)' }).disabled).toBe(true)
+  fireEvent.click(within(bar).getByRole('button', { name: 'Ignore the selection' }))
+  let dialog = await screen.findByRole('alertdialog', { name: 'Ignore 2 asset(s)?' })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   expect(ignore).not.toHaveBeenCalled()
-  fireEvent.click(within(bar).getByRole('button', { name: 'Ignorer la sélection' }))
-  dialog = await screen.findByRole('alertdialog', { name: 'Ignorer 2 actif(s) ?' })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Ignorer' }))
+  fireEvent.click(within(bar).getByRole('button', { name: 'Ignore the selection' }))
+  dialog = await screen.findByRole('alertdialog', { name: 'Ignore 2 asset(s)?' })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Ignore' }))
   await waitFor(() => expect(ignore.mock.calls).toEqual([[4], [5]]))
 })
 
 it('constat 67 : « Actif suivant → » ouvre le premier autre actif de la file à traiter', async () => {
   render_('/configuration/staging/1')
-  fireEvent.click(await screen.findByRole('button', { name: 'Actif suivant →' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Next asset →' }))
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/configuration/staging/2'))
   expect(page).toHaveBeenCalledWith({ open: true, page: 1, size: 2 })
   // La file vide : retour au sas.
   items = [asset(2)]
-  fireEvent.click(await screen.findByRole('button', { name: 'Actif suivant →' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Next asset →' }))
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/configuration/staging'))
 })
 
 it('constat 68 : la décision et ses preuves côte à côte', async () => {
   const { container } = render_('/configuration/staging/1')
-  await screen.findByRole('button', { name: 'Actif suivant →' })
+  await screen.findByRole('button', { name: 'Next asset →' })
   const layout = container.querySelector('.decision-layout')
   expect(layout).toBeTruthy()
   expect(layout.children).toHaveLength(2)

@@ -31,7 +31,7 @@ const incidents = {
 }
 
 const assisted = {
-  triage: { fields: [{ field: 'category', label: 'Catégorie', decided: 4, acceptedShare: 50, correctedShare: 25, rejectedShare: 25, leftShare: 0, pending: 1 },
+  triage: { fields: [{ field: 'category', label: 'Category', decided: 4, acceptedShare: 50, correctedShare: 25, rejectedShare: 25, leftShare: 0, pending: 1 },
     { field: 'impact', label: 'Impact', decided: 0, acceptedShare: 0, correctedShare: 0, rejectedShare: 0, leftShare: 0, pending: 0 }] },
   cmdb: null,
 }
@@ -56,14 +56,14 @@ const renderAt = (url) => render(<MemoryRouter initialEntries={[url]}><Reporting
 it('ouvre sur la synthèse : score de santé, alerte des incidents majeurs, badges des onglets', async () => {
   renderAt('/reports')
   expect(await screen.findByText('75')).toBeTruthy()
-  expect(screen.getByText('Alerte : à traiter en priorité')).toBeTruthy()
+  expect(screen.getByText('Alert: to handle first')).toBeTruthy()
   // Libellé court à l'écran, nom complet pour les lecteurs d'écran (les deux dans le texte).
   const tabs = screen.getAllByRole('tab').map(t => t.textContent)
-  expect(tabs).toEqual(['SynthèseSynthèse globale', 'Incidents3', 'Demandes', 'Problèmes', 'Changements & projets',
-    'ConformitéConformité & métriques1', 'ConfigurationConfiguration & inventaire'])
-  expect(screen.getByRole('tab', { name: /^Conformité & métriques/ })).toBeTruthy()
-  expect(screen.getByRole('tab', { name: 'Synthèse globale' }).querySelector('[aria-hidden]').textContent).toBe('Synthèse')
-  expect(screen.getByLabelText('3 alerte(s)').className).toContain('bad')
+  expect(tabs).toEqual(['SummaryOverall summary', 'Incidents3', 'Requests', 'Problems', 'Changes & projects',
+    'ComplianceCompliance & metrics1', 'ConfigurationConfiguration & inventory'])
+  expect(screen.getByRole('tab', { name: /^Compliance & metrics/ })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Overall summary' }).querySelector('[aria-hidden]').textContent).toBe('Summary')
+  expect(screen.getByLabelText('3 alert(s)').className).toContain('bad')
 })
 
 it('passe la période et le service à l\'API, et filtre les incidents à suivre', async () => {
@@ -74,7 +74,7 @@ it('passe la période et le service à l\'API, et filtre les incidents à suivre
   expect(params.service).toBe('Paie')
   expect((new Date(params.to) - new Date(params.from)) / 86400000).toBe(6)
 
-  fireEvent.change(screen.getByLabelText('Filtrer les incidents à suivre'), { target: { value: 'SLA breached' } })
+  fireEvent.change(screen.getByLabelText('Filter the incidents to follow up'), { target: { value: 'SLA breached' } })
   const table = screen.getByRole('table')
   expect(within(table).queryByText('Paie arrêtée')).toBeNull()
   expect(within(table).getByText('Messagerie lente')).toBeTruthy()
@@ -86,8 +86,8 @@ it('change d\'onglet sans passer à la vue les données de l\'onglet précédent
         funnel: [{ stage: 'Identifié', count: 4 }], actions: { open: 0, overdue: 0, done: 0, overdueList: [] } }))
   renderAt('/reports?tab=incidents')
   expect(await screen.findByText('Paie arrêtée')).toBeTruthy()
-  fireEvent.click(screen.getByRole('tab', { name: 'Problèmes' }))
-  expect(await screen.findByText('Entonnoir de résolution')).toBeTruthy()
+  fireEvent.click(screen.getByRole('tab', { name: 'Problems' }))
+  expect(await screen.findByText('Resolution funnel')).toBeTruthy()
 })
 
 it('période personnalisée : bornes conservées ; sinon, N jours jusqu\'à aujourd\'hui inclus', () => {
@@ -96,18 +96,18 @@ it('période personnalisée : bornes conservées ; sinon, N jours jusqu\'à aujo
 })
 
 it('CSV pour Excel : séparateur « ; », décimales à la française, champs protégés', () => {
-  const csv = toCsv([{ title: 'Indicateurs', header: ['Indicateur', 'Valeur'], rows: [['MTTR; heures', 5.5], ['Vide', null]] }])
-  expect(csv).toBe('Indicateurs\r\nIndicateur;Valeur\r\n"MTTR; heures";5,5\r\nVide;')
+  const csv = toCsv([{ title: 'Indicators', header: ['Indicator', 'Value'], rows: [['MTTR; times', 5.5], ['Vide', null]] }])
+  expect(csv).toBe('Indicators\r\nIndicator;Value\r\n"MTTR; times";5.5\r\nVide;')
 })
 
 it('REP-70, constat 10 : les gestionnaires lisent la qualité des fonctionnalités assistées activées', async () => {
   role = 'Manager'
   enabled = ['assisted-ticket-triage']
   renderAt('/reports?tab=assisted')
-  const row = (await screen.findByText('Catégorie')).closest('tr')
-  const panel = screen.getByRole('tabpanel', { name: 'Fonctionnalités assistées' })
+  const row = (await screen.findByText('Category')).closest('tr')
+  const panel = screen.getByRole('tabpanel', { name: 'Assisted features' })
   expect(dashboard).toHaveBeenCalledWith('assisted', expect.objectContaining({ from: expect.any(String) }))
-  expect([...row.querySelectorAll('td')].map(c => c.textContent)).toEqual(['Catégorie', '4', '50 %', '25 %', '25 %', '0 %', '1'])
+  expect([...row.querySelectorAll('td')].map(c => c.textContent)).toEqual(['Category', '4', '50 %', '25 %', '25 %', '0 %', '1'])
   // Rien de décidé : pas de part qui ressemble à une valeur.
   expect([...within(panel).getByText('Impact').closest('tr').querySelectorAll('td')].map(c => c.textContent).slice(2, 6)).toEqual(['—', '—', '—', '—'])
   // La CMDB assistée coupée n'a pas sa partie.
@@ -120,7 +120,7 @@ it('REP-70, RED-11 : la rédaction assistée seule ouvre l’onglet, avec les d�
   dashboard.mockImplementation(tab => (tab === 'assisted'
     ? Promise.resolve({ triage: null, cmdb: null, drafting: { tasks: [
       { task: 'article', label: 'Article', decided: 4, acceptedShare: 25, correctedShare: 50, rejectedShare: 25, expiredShare: 0, pending: 1 },
-      { task: 'review', label: 'Revue d’incident majeur', decided: 0, acceptedShare: 0, correctedShare: 0, rejectedShare: 0, expiredShare: 0, pending: 0 },
+      { task: 'review', label: 'Revue d’major incident', decided: 0, acceptedShare: 0, correctedShare: 0, rejectedShare: 0, expiredShare: 0, pending: 0 },
     ] } })
     : answer(tab)))
   renderAt('/reports?tab=assisted')
@@ -134,24 +134,24 @@ it('REP-70 : ni l’agent, ni une installation sans fonctionnalité assistée ne
   enabled = ['assisted-ticket-triage']
   renderAt('/reports')
   await screen.findByText('75')
-  expect(screen.queryByRole('tab', { name: 'Fonctionnalités assistées' })).toBeNull()
+  expect(screen.queryByRole('tab', { name: 'Assisted features' })).toBeNull()
   cleanup(); resetFeatures()
   role = 'Manager'; enabled = []
   renderAt('/reports')
   await screen.findByText('75')
-  expect(screen.queryByRole('tab', { name: 'Fonctionnalités assistées' })).toBeNull()
+  expect(screen.queryByRole('tab', { name: 'Assisted features' })).toBeNull()
 })
 
 it('constats 7 à 9 : indicateurs de l’instant signalés, carte des priorités nommée, périmètre à l’impression', async () => {
   renderAt('/reports')
   expect(await screen.findByText('75')).toBeTruthy()
   const kpi = label => screen.getByText(label).closest('.kpi')
-  expect(kpi('Incidents majeurs en cours').textContent).toContain('À l’instant, hors période')
-  expect(kpi('Changements planifiés cette semaine').textContent).toContain('Semaine en cours, hors période')
+  expect(kpi('Major incidents in progress').textContent).toContain('Right now, outside the period')
+  expect(kpi('Changes scheduled this week').textContent).toContain('Current week, outside the period')
   // La période règle la résolution dans le SLA : pas de mention.
-  expect(kpi('Résolution dans le SLA').textContent).not.toContain('hors période')
-  expect(screen.getByRole('heading', { name: 'Incidents et problèmes ouverts par priorité' })).toBeTruthy()
+  expect(kpi('Resolution within SLA').textContent).not.toContain('hors période')
+  expect(screen.getByRole('heading', { name: 'Open incidents and problems by priority' })).toBeTruthy()
   expect(screen.queryByText(/Matrice d'impact/)).toBeNull()
-  expect(document.querySelector('.report-print-head').textContent).toContain('périmètre : tous mes périmètres')
+  expect(document.querySelector('.report-print-head').textContent).toContain('perimeter: all my perimeters')
 })
 

@@ -14,7 +14,7 @@ vi.mock('../../../api', () => ({
     services: {
       continuity: () => Promise.resolve([{ id: 1, reference: 'SVC-2026-0001', title: 'Sinistres', criticality: 'High', rtoHours: 4, rpoHours: 1,
         estimatedHours: 6, components: 3, missingDurations: 0, cycle: false, exceedsRto: true,
-        issues: [{ kind: 'reconstruction', key: null, message: 'Durée estimée de reconstruction de 6 h, au-delà du RTO cible du service (4 h).' }] }]),
+        issues: [{ kind: 'reconstruction', key: null, message: 'Estimated duration de reconstruction de 6 h, au-delà du RTO cible du service (4 h).' }] }]),
     },
   },
 }))
@@ -22,11 +22,11 @@ afterEach(cleanup)
 
 it('CAR-13, CAR-14, CAR-17 : composants critiques, tests à refaire, continuité des services', async () => {
   render(<MemoryRouter initialEntries={['/configuration/resilience']}><Resilience /></MemoryRouter>)
-  const critical = await screen.findByRole('table', { name: 'Composants critiques' })
-  expect(within(critical).getAllByRole('row')[1].textContent).toContain('Il manque : Procedure')
-  fireEvent.click(screen.getByRole('tab', { name: 'Tests de restauration à refaire' }))
-  expect(within(await screen.findByRole('table', { name: 'Tests de restauration à refaire' })).getByText('Jamais testé')).toBeTruthy()
-  fireEvent.click(screen.getByRole('tab', { name: 'Continuité des services' }))
-  const services = await screen.findByRole('table', { name: 'Continuité des services' })
+  const critical = await screen.findByRole('table', { name: 'Critical components' })
+  expect(within(critical).getAllByRole('row')[1].textContent).toContain('Missing: Procedure')
+  fireEvent.click(screen.getByRole('tab', { name: 'Restoration tests to redo' }))
+  expect(within(await screen.findByRole('table', { name: 'Restoration tests to redo' })).getByText('Never tested')).toBeTruthy()
+  fireEvent.click(screen.getByRole('tab', { name: 'Service continuity' }))
+  const services = await screen.findByRole('table', { name: 'Service continuity' })
   expect(within(services).getByText(/au-delà du RTO cible du service \(4 h\)/)).toBeTruthy()
 })

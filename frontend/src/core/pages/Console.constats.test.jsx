@@ -13,15 +13,15 @@ const manager = {
   management: {
     toQualify: [], inAnalysisNoRootCause: [], knownErrorsNoAction: [], overdueActions: [], majorIncidents: [], slaIncidents: [],
     reviewsDue: [], regulatory: [], probableOutages: [],
-    decisions: [item('change', 112, 'CHG-2026-0112', 'Mise à jour du noyau du cluster', 'Requested')],
+    decisions: [item('change', 112, 'CHG-2026-0112', 'Mise à day du noyau du cluster', 'Requested')],
     staging: { toReconcile: 12, conflicts: 2, unknown: 3 },
-    assistedCmdb: { total: 10, tasks: [{ task: 'rename', label: 'Renommer', count: 10 }] },
+    assistedCmdb: { total: 10, tasks: [{ task: 'rename', label: 'Rename', count: 10 }] },
   },
 }
 
 const get = vi.fn()
 vi.mock('../../api', () => ({
-  getUser: () => ({ username: 'chef', displayName: 'Chef Projet', role: 'Manager' }),
+  getUser: () => ({ username: 'chef', displayName: 'Chef Project', role: 'Manager' }),
   api: { console: { get: (...a) => get(...a) }, features: () => Promise.resolve([]) },
 }))
 vi.mock('../usePerimeters', () => ({ default: () => [] }))
@@ -42,18 +42,18 @@ const tile = label => screen.getByText(label, { selector: '.c-tile-l' }).parentE
 it('C12 : Décisions compte les actifs du sas, pas ses vues, comme le compteur du menu', async () => {
   get.mockResolvedValue(manager)
   renderAt()
-  await screen.findByText('Décisions', { selector: 'h2' })
+  await screen.findByText('Decisions', { selector: 'h2' })
   // 1 décision + 10 propositions + 14 actifs (12 à rapprocher, 2 en conflit) ; avant : 2 vues.
-  expect(tile('Décisions').querySelector('.c-tile-n').textContent).toBe('25')
-  const sas = screen.getByText('Découverte : actifs à traiter').closest('h3')
+  expect(tile('Decisions').querySelector('.c-tile-n').textContent).toBe('25')
+  const sas = screen.getByText('Discovery: assets to handle').closest('h3')
   expect(sas.querySelector('.c-count').textContent).toBe('14')
 })
 
 it('C3 : choisir une tuile inscrit son groupe dans l’adresse', async () => {
   get.mockResolvedValue(manager)
   renderAt()
-  await screen.findByText('Décisions', { selector: 'h2' })
-  fireEvent.click(tile('Décisions'))
+  await screen.findByText('Decisions', { selector: 'h2' })
+  fireEvent.click(tile('Decisions'))
   expect(screen.getByTestId('where').textContent).toBe('#decisions')
   expect(scrolled).toContain('decisions')
 })
@@ -61,7 +61,7 @@ it('C3 : choisir une tuile inscrit son groupe dans l’adresse', async () => {
 it('C3 : au retour d’une fiche, la console rouvre sur le groupe de l’adresse', async () => {
   get.mockResolvedValue(manager)
   renderAt('/#decisions')
-  await screen.findByText('Décisions', { selector: 'h2' })
+  await screen.findByText('Decisions', { selector: 'h2' })
   // Le défilement part d'un effet, après l'affichage du titre : on l'attend au lieu de le lire aussitôt (le test
   // échouait par intermittence, sur un poste chargé comme en CI).
   await waitFor(() => expect(scrolled).toEqual(['decisions']))
@@ -77,14 +77,14 @@ it('C9 et C10 : `.main` encadre les éléments positionnés ; compteur des liste
 it('C4 : une tuile à zéro est un résumé lisible, pas un lien inerte dans l’ordre de tabulation', async () => {
   get.mockResolvedValue(manager)
   renderAt()
-  await screen.findByText('Décisions', { selector: 'h2' })
-  const relances = tile('Relances')   // aucun motif de relance : 0
+  await screen.findByText('Decisions', { selector: 'h2' })
+  const relances = tile('Follow-ups')   // aucun motif de relance : 0
   expect(relances.querySelector('.c-tile-n').textContent).toBe('0')
   expect(relances.tagName).toBe('DIV')
   expect(relances.hasAttribute('href')).toBe(false)
   expect(relances.hasAttribute('aria-disabled')).toBe(false)
-  expect(screen.queryByRole('link', { name: /Relances/ })).toBeNull()
-  expect(screen.getByRole('link', { name: /Décisions/ }).getAttribute('href')).toBe('#decisions')
+  expect(screen.queryByRole('link', { name: /Follow-ups/ })).toBeNull()
+  expect(screen.getByRole('link', { name: /Decisions/ }).getAttribute('href')).toBe('#decisions')
   const css = readFileSync(resolve(process.cwd(), 'src/styles.css'), 'utf8')
   expect(css).toMatch(/^\.c-tile\.is-zero \.c-tile-n \{ color: var\(--text-tertiary\); \}$/m)
   expect(css).not.toMatch(/\.c-tile\.is-zero \{ pointer-events: none; \}/)
@@ -94,10 +94,10 @@ it('C13 : la légende d’Urgent dit ce que l’Utilisateur y trouve, sans panne
   get.mockResolvedValue({ role: 'User', username: 'chef', myProblems: [], myActions: [], mySlaIncidents: [], myAssignments: [], management: null })
   renderAt()
   await screen.findByText('Urgent', { selector: '.c-tile-l' })
-  expect(tile('Urgent').querySelector('.c-tile-c').textContent).toBe('Mes retards et SLA at risk')
+  expect(tile('Urgent').querySelector('.c-tile-c').textContent).toBe('My delays and SLA at risk')
   cleanup()
   get.mockResolvedValue(manager)
   renderAt()
-  await screen.findByText('Décisions', { selector: 'h2' })
-  expect(tile('Urgent').querySelector('.c-tile-c').textContent).toBe('Retards, pannes et incidents majeurs')
+  await screen.findByText('Decisions', { selector: 'h2' })
+  expect(tile('Urgent').querySelector('.c-tile-c').textContent).toBe('Delays, outages and major incidents')
 })

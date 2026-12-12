@@ -27,7 +27,7 @@ const LABELS = Object.fromEntries(Object.entries({
   service: serviceConfig, agreement: agreementConfig([]), article: knowledgeConfig, improvement: improvementConfig,
   assessment: assessmentConfig, notification: declarationConfig, project: projectConfig,
 }).map(([type, config]) => [type, labelsOf(config.fields)]))
-const fieldLabel = a => (a.field === 'status' ? 'Statut' : LABELS[a.entityType]?.[a.field] ?? a.field)
+const fieldLabel = a => (a.field === 'status' ? 'Status' : LABELS[a.entityType]?.[a.field] ?? a.field)
 
 
 const ACTIONS = ['Creation', 'Modification', 'Transition', 'Forced transition', 'Deletion', 'Link added', 'Link removed']
@@ -52,52 +52,52 @@ export default function AuditLog() {
   return (
     <>
       <h1 className="page-title">Journal d'audit</h1>
-      <p className="page-sub">Toutes les créations, modifications, transitions, suppressions et liens, toutes pratiques confondues.</p>
+      <p className="page-sub">All creations, changes, transitions, deletions and links, across all practices.</p>
       {error && <Notice tone="error">{error}</Notice>}
-      <div className="registry-toolbar" role="search" aria-label="Filtres du journal">
-        <FilterField label="Auteur" width={180}>
+      <div className="registry-toolbar" role="search" aria-label="Log filters">
+        <FilterField label="Author" width={180}>
           <input value={f.author} onChange={set('author')} onKeyDown={e => e.key === 'Enter' && search()} />
         </FilterField>
-        <FilterField label="Référence" width={160}>
+        <FilterField label="Reference" width={160}>
           <input value={f.reference} onChange={set('reference')} onKeyDown={e => e.key === 'Enter' && search()} />
         </FilterField>
-        <FilterField label="Pratique" width={180}>
+        <FilterField label="Practice" width={180}>
           <select value={f.type} onChange={set('type')}>
-            <option value="">Toutes les pratiques</option>
+            <option value="">All practices</option>
             {Object.entries(ITEM_TYPES).map(([k, t]) => <option key={k} value={k}>{t.label}</option>)}
           </select>
         </FilterField>
         <FilterField label="Action" width={180}>
           <select value={f.action} onChange={set('action')}>
-            <option value="">Toutes les actions</option>
+            <option value="">All actions</option>
             {ACTIONS.map(a => <option key={a}>{a}</option>)}
           </select>
         </FilterField>
-        <FilterField label="Origine" width={190}>
+        <FilterField label="Origin" width={190}>
           <select value={f.origin} onChange={set('origin')}>
-            <option value="">Toutes les origines</option>
+            <option value="">All origins</option>
             {ORIGINS.map(o => <option key={o}>{o}</option>)}
           </select>
         </FilterField>
-        <FilterField label="Du"><input type="date" value={f.from} max={f.to} onChange={set('from')} /></FilterField>
-        <FilterField label="au"><input type="date" value={f.to} min={f.from} onChange={set('to')} /></FilterField>
-        <button className="btn" onClick={search}>Filtrer</button>
+        <FilterField label="From"><input type="date" value={f.from} max={f.to} onChange={set('from')} /></FilterField>
+        <FilterField label="to"><input type="date" value={f.to} min={f.from} onChange={set('to')} /></FilterField>
+        <button className="btn" onClick={search}>Filter</button>
         <button className="btn ghost registry-create" onClick={() => api.admin.auditExport(params).catch(e => setError(e.message))}
-          disabled={!data?.total}>Exporter (CSV / Excel)</button>
+          disabled={!data?.total}>Export (CSV / Excel)</button>
       </div>
-      {data && <p className="muted small gap-below-sm">{data.total} ligne(s){data.total > 10000 && ' — l\'export en garde les 10 000 plus récentes'}.</p>}
-      <DataTable compact rows={data?.items ?? []} empty={data ? 'Aucune ligne pour ces filtres.' : undefined} columns={[
+      {data && <p className="muted small gap-below-sm">{data.total} line(s){data.total > 10000 && ' — the export keeps the 10,000 most recent'}.</p>}
+      <DataTable compact rows={data?.items ?? []} empty={data ? 'No line for these filters.' : undefined} columns={[
         { h: 'Date', className: 'small mono', cell: 'ref', v: a => dateTimeFr(a.at) },
-        { h: 'Auteur', cell: 'status', v: a => a.authorDisplayName },
-        { h: 'Enregistrement', cell: 'title', v: a => <>{a.action === 'Deletion' || !ITEM_TYPES[a.entityType] ? <b>{a.reference}</b>
+        { h: 'Author', cell: 'status', v: a => a.authorDisplayName },
+        { h: 'Record', cell: 'title', v: a => <>{a.action === 'Deletion' || !ITEM_TYPES[a.entityType] ? <b>{a.reference}</b>
           : <Link to={hrefOf(a.entityType, a.entityId)}><b>{a.reference}</b></Link>}
           <div className="muted small">{ITEM_TYPES[a.entityType]?.label ?? a.entityType}</div></> },
         { h: 'Action', v: a => <>{a.action}{a.origin && a.origin !== 'Manual' && <div><span className="badge t-progress">{a.origin}</span></div>}</> },
-        { h: 'Détail', className: 'small', cell: 'wide', v: a => (a.field || a.oldValue != null || a.newValue || a.reason) && <>
-          {a.field && <><b>{fieldLabel(a)}</b> : </>}{a.oldValue != null && <span className="muted">{show(a.oldValue)} → </span>}{a.newValue != null && a.newValue !== '' && show(a.newValue)}
-          {a.reason && <div className="muted">Motif : {a.reason}</div>}</> },
+        { h: 'Details', className: 'small', cell: 'wide', v: a => (a.field || a.oldValue != null || a.newValue || a.reason) && <>
+          {a.field && <><b>{fieldLabel(a)}</b>: </>}{a.oldValue != null && <span className="muted">{show(a.oldValue)} → </span>}{a.newValue != null && a.newValue !== '' && show(a.newValue)}
+          {a.reason && <div className="muted">Reason: {a.reason}</div>}</> },
       ]} />
-      {data && <Pager page={page} size={data.pageSize} total={data.total} label="Pages du journal" onPage={setPage} />}
+      {data && <Pager page={page} size={data.pageSize} total={data.total} label="Log pages" onPage={setPage} />}
     </>
   )
 }

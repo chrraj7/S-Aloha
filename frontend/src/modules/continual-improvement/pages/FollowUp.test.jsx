@@ -17,16 +17,16 @@ const improvement = { id: 3, status: 'Completed', followUpDate: '2026-01-01T00:0
 it('CSI-15 : le porteur conclut le contrôle ; « ne tient pas » exige un constat et ouvre une amélioration', async () => {
   const onDone = vi.fn()
   render(<MemoryRouter><FollowUp improvement={improvement} onDone={onDone} /></MemoryRouter>)
-  const fails = screen.getByText('Ne tient pas : ouvrir une amélioration')
+  const fails = screen.getByText('Does not hold: open an improvement')
   expect(fails.disabled).toBe(true)
-  fireEvent.change(screen.getByLabelText('Constat'), { target: { value: 'Les doublons reviennent' } })
+  fireEvent.change(screen.getByLabelText('Finding'), { target: { value: 'Les doublons reviennent' } })
   fireEvent.click(fails)
   await waitFor(() => expect(followUp).toHaveBeenCalledWith(3, { holds: false, note: 'Les doublons reviennent' }))
   expect(await screen.findByText('AMI-2026-0042')).toBeTruthy()
 })
 
 it('DRG-08 : les rubriques attendues encore vides sont signalées', () => {
-  render(<Rubrics r={{ regime: 'NIS 2', authority: 'ANSSI', missingRubrics: ['Gravité', 'Indicateurs de compromission'] }} />)
+  render(<Rubrics r={{ regime: 'NIS 2', authority: 'ANSSI', missingRubrics: ['Severity', 'Indicators of compromise'] }} />)
   // F15, constat 63 : une liste à cocher, une rubrique par ligne.
-  expect(screen.getAllByRole('listitem').map(li => li.textContent.trim())).toEqual(['Gravité', 'Indicateurs de compromission'])
+  expect(screen.getAllByRole('listitem').map(li => li.textContent.trim())).toEqual(['Severity', 'Indicators of compromise'])
 })

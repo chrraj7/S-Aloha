@@ -21,7 +21,7 @@ import { AssigneeIcon, IconClock } from '../../../core/components/icons'
 import { dateFr, calendarFr } from '../../../core/fields'
 import EmptyState from '../../../core/components/EmptyState'
 
-const METHODS = { FIVE_WHYS: '5 Pourquoi', ISHIKAWA: 'Ishikawa (6M)', FTA: 'Arbre des défaillances (FTA)' }
+const METHODS = { FIVE_WHYS: '5 Whys', ISHIKAWA: 'Ishikawa (6M)', FTA: 'Fault tree analysis (FTA)' }
 
 /**
  * PRB-30, KB-12 : une erreur connue se documente dans la base de connaissances.
@@ -43,8 +43,8 @@ export function KnownErrorArticle({ p }) {
     try {
       const a = await api.knowledge.create({
         title: p.title, articleType: 'Known error', perimeterId: p.perimeterId,
-        description: `Known error documentée depuis le problème ${p.reference}.`,
-        content: `## Symptômes\n\n${p.description || '—'}\n\n## Contournement\n\n${p.knownErrorWorkaround || '—'}\n\n## Problème\n\n${p.reference}`,
+        description: `Known error documented from problem ${p.reference}.`,
+        content: `## Symptoms\n\n${p.description || '—'}\n\n## Workaround\n\n${p.knownErrorWorkaround || '—'}\n\n## Problem\n\n${p.reference}`,
         keywords: [p.category, p.affectedService].filter(Boolean).join(', ')
       })
       await api.links.create({ fromType: 'problem', fromId: p.id, toReference: a.reference })
@@ -53,14 +53,14 @@ export function KnownErrorArticle({ p }) {
   }
   return (
     <div className="card gap-above">
-      <h3 className="card-title tight">Article d'erreur connue</h3>
+      <h3 className="card-title tight">Known error article</h3>
       {error && <Notice tone="error">{error}</Notice>}
       {article
-        ? <p className="small">Documentée dans <Link to={'/knowledge/' + article.id}><b>{article.reference}</b></Link> — {article.title} ({article.status}).</p>
+        ? <p className="small">Documented in <Link to={'/knowledge/' + article.id}><b>{article.reference}</b></Link> — {article.title} ({article.status}).</p>
         : <>
           <p className="card-hint">
-            Publier l'erreur connue dans la base de connaissances : le support applique le contournement sans attendre le correctif.</p>
-          <button className="btn ghost" onClick={create}>Créer l'article d'erreur connue</button>
+            Publish the known error in the knowledge base: support applies the workaround without waiting for the fix.</p>
+          <button className="btn ghost" onClick={create}>Create the known error article</button>
         </>}
     </div>
   )
@@ -78,7 +78,7 @@ export function ProblemChange({ p }) {
     try {
       const c = await api.changes.create({
         title: p.title, changeType: 'Normal', risk: 'Medium', perimeterId: p.perimeterId,
-        description: `${p.description ? p.description + '\n\n' : ''}Correctif du problème ${p.reference}.`
+        description: `${p.description ? p.description + '\n\n' : ''}Fix for problem ${p.reference}.`
       })
       await api.links.create({ fromType: 'problem', fromId: p.id, toReference: c.reference })
       nav('/changes/' + c.id)
@@ -86,11 +86,11 @@ export function ProblemChange({ p }) {
   }
   return (
     <div className="card gap-above">
-      <h3 className="card-title tight">Correctif</h3>
+      <h3 className="card-title tight">Fix</h3>
       <p className="card-hint">
-        Mettre en œuvre le correctif par un changement, relié à ce problème.</p>
+        Implement the fix through a change, linked to this problem.</p>
       {error && <Notice tone="error">{error}</Notice>}
-      <button className="btn ghost" onClick={create}>Créer un changement</button>
+      <button className="btn ghost" onClick={create}>Create a change</button>
     </div>
   )
 }
@@ -108,11 +108,11 @@ export default function ProblemDetail() {
   const drafting = useFeatures().has(DRAFTING)
   if (!config) return <Loading page />
   return (
-    <RecordDetail config={toAction ? { ...config, defaultTab: 'Actions correctives' } : config}
+    <RecordDetail config={toAction ? { ...config, defaultTab: 'Corrective actions' } : config}
       tab={r => [
-        { label: 'Analyse de cause racine', render: (p, reload) => <Rca p={p} onSaved={reload} /> },
+        { label: 'Root-cause analysis', render: (p, reload) => <Rca p={p} onSaved={reload} /> },
         // Le compte par la pastille commune des onglets, plus dans le libellé.
-        { label: 'Actions correctives', count: r.actions.length, render: (p, reload) => <ActionsTab p={p} onSaved={reload} /> },
+        { label: 'Corrective actions', count: r.actions.length, render: (p, reload) => <ActionsTab p={p} onSaved={reload} /> },
       ]}
       aside={r => <SimilarCases type="problem" id={r.id} />}>
       {(r, reload) => <><KnownErrorArticle p={r} /><ProblemChange p={r} />
@@ -137,7 +137,7 @@ function Rca({ p, onSaved }) {
   const open = (a) => { setCurrent(a); setData(JSON.parse(a.dataJson)) }
   // PRB-07 : un gestionnaire retient la conclusion de l'analyse comme cause racine du problème.
   const validate = () => api.analyses.validate(p.id, current.id)
-    .then(a => { setCurrent(a); setMsg('Conclusion retenue comme cause racine du problème.'); onSaved() }).catch(e => setMsg(e.message))
+    .then(a => { setCurrent(a); setMsg('Conclusion kept as the problem\'s root cause.'); onSaved() }).catch(e => setMsg(e.message))
 
   const save = async () => {
     const dto = { method: current.method, dataJson: JSON.stringify(data), conclusion: data.rootCause || null }
@@ -145,7 +145,7 @@ function Rca({ p, onSaved }) {
       const saved = current.id
         ? await api.analyses.update(p.id, current.id, dto)
         : await api.analyses.create(p.id, dto)
-      setCurrent(saved); setMsg('Analyse enregistrée.'); onSaved()
+      setCurrent(saved); setMsg('Analysis saved.'); onSaved()
     } catch (e) { setMsg(e.message) }
   }
 
@@ -164,7 +164,7 @@ function Rca({ p, onSaved }) {
       </div>
 
       {!current && <p className="secondary">
-        Choisissez une méthodologie de recherche de cause racine pour démarrer une analyse.</p>}
+        Choose a root-cause analysis method to start an analysis.</p>}
 
       {current && (
         <>
@@ -174,15 +174,15 @@ function Rca({ p, onSaved }) {
           {current.method === 'ISHIKAWA' && <Ishikawa data={data} onChange={setData} />}
           {current.method === 'FTA' && <FtaTree data={data} onChange={setData} />}
           <div className="actions gap-above">
-            <button className="btn" onClick={save}>Enregistrer l'analyse</button>
+            <button className="btn" onClick={save}>Save the analysis</button>
             {isManager && current.id && current.conclusion && !['Resolved', 'Closed'].includes(p.status) && (
               current.validatedAt
-                ? <span className="badge t-done" title={`Validée par ${current.validatedBy}`}>Cause racine retenue</span>
-                : <button className="btn ghost" onClick={validate}>Valider comme cause racine</button>)}
-            {isManager && current.id && <button className="btn ghost danger push-right" onClick={() => setDeleting(true)}>Supprimer l'analyse</button>}
+                ? <span className="badge t-done" title={`Validated by ${current.validatedBy}`}>Root cause kept</span>
+                : <button className="btn ghost" onClick={validate}>Validate as root cause</button>)}
+            {isManager && current.id && <button className="btn ghost danger push-right" onClick={() => setDeleting(true)}>Delete the analysis</button>}
           </div>
-          {deleting && <DeleteDialog reference={`${METHODS[current.method]} du ${dateFr(current.createdAt)}`}
-            note="La cause racine validée du problème n'est pas modifiée." onConfirm={remove} onClose={() => setDeleting(false)} />}
+          {deleting && <DeleteDialog reference={`${METHODS[current.method]} of ${dateFr(current.createdAt)}`}
+            note="The problem's validated root cause is not changed." onConfirm={remove} onClose={() => setDeleting(false)} />}
         </>
       )}
     </div>
@@ -220,7 +220,7 @@ function ActionsTab({ p, onSaved }) {
     try {
       const c = await api.changes.create({
         title: a.title, changeType: 'Normal', risk: 'Medium', perimeterId: p.perimeterId,
-        description: `${a.description ? a.description + '\n\n' : ''}Correctif de l'action « ${a.title} » du problème ${p.reference}.`
+        description: `${a.description ? a.description + '\n\n' : ''}Fix for the action “${a.title}” of problem ${p.reference}.`
       })
       await api.actions.setChange(a.id, c.reference)
       nav('/changes/' + c.id)
@@ -231,20 +231,20 @@ function ActionsTab({ p, onSaved }) {
     <>
       {msg && <Notice tone="error">{msg}</Notice>}
       {(showForm || p.actions.length > 0) && <button className="btn gap-below" onClick={() => setShowForm(v => !v)}>
-        {showForm ? 'Fermer' : '+ Nouvelle action corrective'}
+        {showForm ? 'Close' : '+ New corrective action'}
       </button>}
 
       {showForm && (
         <div className="card action-form">
-          <div className="field"><label htmlFor={fid + '-12'}>Titre</label>
+          <div className="field"><label htmlFor={fid + '-12'}>Title</label>
             <input id={fid + '-12'} value={f.title} onChange={e => setF({ ...f, title: e.target.value })} /></div>
           <div className="field"><label htmlFor={fid + '-13'}>Description</label>
             <textarea id={fid + '-13'} rows={3} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} /></div>
-          <div className="field field-date"><label htmlFor={fid + '-14'}>Échéance</label>
+          <div className="field field-date"><label htmlFor={fid + '-14'}>Due date</label>
             <input id={fid + '-14'} type="date" value={f.dueDate} onChange={e => setF({ ...f, dueDate: e.target.value })} /></div>
-          <span className="field-label">Matrice RACI</span>
+          <span className="field-label">RACI matrix</span>
           <RaciEditor value={f.raci} onChange={raci => setF({ ...f, raci })} />
-          <button className="btn action-form-submit" onClick={submit} disabled={!f.title}>Créer l'action</button>
+          <button className="btn action-form-submit" onClick={submit} disabled={!f.title}>Create the action</button>
         </div>
       )}
 
@@ -252,16 +252,16 @@ function ActionsTab({ p, onSaved }) {
         <div className="card action-card" key={a.id} id={'action-' + a.id} tabIndex={-1}>
           <div className="action-head">
             <b className="action-title">{a.title}</b>
-            <select className="action-status" value={a.status} onChange={e => setStatus(a, e.target.value)} aria-label={`Statut de l'action ${a.title}`}>
+            <select className="action-status" value={a.status} onChange={e => setStatus(a, e.target.value)} aria-label={`Status of the action ${a.title}`}>
               <option>To do</option><option>In progress</option><option>Done</option><option>Cancelled</option>
             </select>
           </div>
           <p className="action-desc">
-            {a.description} {a.dueDate && <> — <span className={overdue(a) ? 'action-due is-late' : 'action-due'}>Échéance : {calendarFr(a.dueDate)}</span>
-              {overdue(a) && <span className="badge t-bad">en retard</span>}</>}
+            {a.description} {a.dueDate && <> — <span className={overdue(a) ? 'action-due is-late' : 'action-due'}>Due: {calendarFr(a.dueDate)}</span>
+              {overdue(a) && <span className="badge t-bad">late</span>}</>}
           </p>
           {a.approvalRequestedAt && a.status === 'In progress' &&
-            <p className="action-approval"><IconClock size={14} className="inline-icon" /> Approbation demandée le {dateFr(a.approvalRequestedAt)} : l'approbateur (A) la déclare terminée.</p>}
+            <p className="action-approval"><IconClock size={14} className="inline-icon" /> Approval requested on {dateFr(a.approvalRequestedAt)}: the approver (A) declares it done.</p>}
           <div>
             {a.raci.map(r => (
               <span className="chip" key={r.id}>
@@ -272,23 +272,23 @@ function ActionsTab({ p, onSaved }) {
           </div>
           <div className="action-foot">
             {a.status === 'In progress' && !a.approvalRequestedAt &&
-              <button className="btn ghost small" onClick={() => askApproval(a)}>Demander l'approbation</button>}
+              <button className="btn ghost small" onClick={() => askApproval(a)}>Ask for approval</button>}
             {a.changeReference
-              ? <span className="small">Correctif : <Link to={'/changes/' + a.changeId}><b>{a.changeReference}</b></Link></span>
+              ? <span className="small">Fix: <Link to={'/changes/' + a.changeId}><b>{a.changeReference}</b></Link></span>
               : !['Done', 'Cancelled'].includes(a.status) &&
-                <button className="btn ghost small" onClick={() => createChange(a)}>Créer un changement</button>}
+                <button className="btn ghost small" onClick={() => createChange(a)}>Create a change</button>}
             {isManager && <button className="btn ghost small danger push-right" onClick={() => setDeleting(a)}
-              aria-label={`Supprimer l'action ${a.title}`}>Supprimer</button>}
+              aria-label={`Delete the action ${a.title}`}>Delete</button>}
           </div>
         </div>
       ))}
       {p.actions.length === 0 && !showForm &&
-        <EmptyState plain title="Aucune action corrective pour l’instant"
-          action={<button className="btn" onClick={() => setShowForm(true)}>+ Nouvelle action corrective</button>}>
-          Une action corrective supprime la cause du problème ; une erreur connue doit en porter au moins une.</EmptyState>}
-      {deleting && <DeleteDialog reference={`Action « ${deleting.title} »`}
+        <EmptyState plain title="No corrective action yet"
+          action={<button className="btn" onClick={() => setShowForm(true)}>+ New corrective action</button>}>
+          A corrective action removes the cause of the problem; a known error must carry at least one.</EmptyState>}
+      {deleting && <DeleteDialog reference={`Action “${deleting.title}”`}
         impacts={deleting.raci.length ? [{ label: 'affectations RACI', count: deleting.raci.length }] : []}
-        note={deleting.changeReference ? `Le changement ${deleting.changeReference} n'est pas supprimé.` : undefined}
+        note={deleting.changeReference ? `The change ${deleting.changeReference} is not deleted.` : undefined}
         onConfirm={() => api.actions.remove(deleting.id).then(() => { setDeleting(null); onSaved() })} onClose={() => setDeleting(null)} />}
     </>
   )
