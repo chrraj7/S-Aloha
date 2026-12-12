@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react'
+import React, { useEffect, useId, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import RecordForm, { toForm, toPayload, applies } from './RecordForm'
 import StatusBadge from './StatusBadge'
@@ -104,31 +104,26 @@ export default function RecordList({ config, intro }) {
   // NAV-05 : « + Nouveau » et l'Assistance ouvrent le formulaire par l'adresse (`?nouveau=1`).
   const asked = params.get('nouveau') === '1'
   // Le formulaire suit l'adresse : il s'ouvre quand elle le demande et se referme quand elle ne le demande plus
-  // (retour au registre par le menu), au lieu de rester ouvert au-dessus de la liste. Un filtre posé pendant la
-  // saisie retire la demande de l'adresse sans fermer le formulaire : la saisie n'est pas perdue.
-  const filtering = useRef(false)
-  useEffect(() => {
-    if (!asked && filtering.current) { filtering.current = false; return }
-    setShowForm(asked && canCreate)
-  }, [asked, canCreate])
+  // (retour au registre par le menu). Pendant la saisie, il prend la place de la liste et de ses filtres.
+  useEffect(() => { setShowForm(asked && canCreate) }, [asked, canCreate])
   // F15, constat 34 : un champ de la fiche dans l'adresse préremplit le formulaire (« Demander » du
   // catalogue : `?nouveau=1&catalogItemId=3`) ; il ne filtre pas le registre.
   const prefilled = config.fields.filter(fd => params.has(fd.key)).map(fd => fd.key)
   const initial = asked ? Object.fromEntries(prefilled.map(k => [k, params.get(k)])) : {}
 
   /** Change un filtre dans l'adresse ; tout filtre ramène à la première page. */
-  const set = (patch) => { filtering.current = asked; return setParams(prev => {
+  const set = (patch) => setParams(prev => {
     const next = new URLSearchParams(prev)
     for (const [k, v] of Object.entries(patch)) { if (v) next.set(k, v); else next.delete(k) }
     if (!('page' in patch)) next.delete('page')
     next.delete('nouveau')
     prefilled.forEach(k => next.delete(k))
     return next
-  }, { replace: true }) }
+  }, { replace: true })
 
-  /** « Fermer » retire aussi la demande de l'adresse : le formulaire ne revient ni au rechargement ni au retour. */
+  /** Le retour au registre retire aussi la demande de l'adresse : le formulaire ne revient ni au rechargement ni au retour. */
   const toggleForm = () => {
-    if (showForm && asked) { set({}); filtering.current = false }
+    if (showForm && asked) set({})
     setShowForm(v => !v)
   }
 
@@ -158,55 +153,59 @@ export default function RecordList({ config, intro }) {
       {intro}
       {error && <div className="error" role="alert">{error}</div>}
 
-      <form className="registry-toolbar" role="search" aria-label={'Filtrer : ' + config.title}
-        onSubmit={e => { e.preventDefault(); set({ q: typed.trim() }) }}>
-        <div className="field"><label htmlFor={fid + '-q'}>Rechercher</label>
-          <input id={fid + '-q'} type="search" value={typed} onChange={e => setTyped(e.target.value)}
-            placeholder={config.searchPlaceholder ?? 'Titre ou référence'} /></div>
-        <button type="submit" className="btn ghost">Rechercher</button>
-        <div className="field"><label htmlFor={fid + '-s'}>Statut</label>
-          <select id={fid + '-s'} value={status} onChange={e => set({ status: e.target.value })}>
-            <option value="">Tous les statuts</option>
-            {config.statuses.map(s => <option key={s.value}>{s.value}</option>)}
-          </select></div>
-        {config.filter && (
-          <div className="field"><label htmlFor={fid + '-f'}>{config.filter.title ?? 'Type'}</label>
-            <select id={fid + '-f'} value={extra} onChange={e => set({ [config.filter.key]: e.target.value })}>
-              <option value="">{config.filter.label}</option>
-              {config.filter.options.map(o => <option key={o}>{o}</option>)}
+      {showForm ? (
+        // Pendant la saisie, le formulaire prend la place de la liste : une seule chose à l'écran, la liste revient au retour.
+        <>
+          <p className="registry-back"><button type="button" className="btn ghost small" onClick={toggleForm}>← Retour au registre</button></p>
+          <NewRecord config={config} initial={initial} onCreated={r => nav(href(r))} />
+        </>
+      ) : (
+        <>
+        <form className="registry-toolbar" role="search" aria-label={'Filtrer : ' + config.title}
+          onSubmit={e => { e.preventDefault(); set({ q: typed.trim() }) }}>
+          <div className="field"><label htmlFor={fid + '-q'}>Rechercher</label>
+            <input id={fid + '-q'} type="search" value={typed} onChange={e => setTyped(e.target.value)}
+              placeholder={config.searchPlaceholder ?? 'Titre ou référence'} /></div>
+          <button type="submit" className="btn ghost">Rechercher</button>
+          <div className="field"><label htmlFor={fid + '-s'}>Statut</label>
+            <select id={fid + '-s'} value={status} onChange={e => set({ status: e.target.value })}>
+              <option value="">Tous les statuts</option>
+              {config.statuses.map(s => <option key={s.value}>{s.value}</option>)}
             </select></div>
-        )}
-        {config.ownerLabel && (
-          <label className="check registry-mine">
-            <input type="checkbox" checked={mine} onChange={e => set({ mine: e.target.checked ? '1' : '' })} />
-            {config.ownerLabel}
-          </label>
-        )}
-        {canCreate && (
-          <button type="button" className="btn registry-create" onClick={toggleForm}>
-            {showForm ? 'Fermer' : config.createLabel}
-          </button>
-        )}
-      </form>
+          {config.filter && (
+            <div className="field"><label htmlFor={fid + '-f'}>{config.filter.title ?? 'Type'}</label>
+              <select id={fid + '-f'} value={extra} onChange={e => set({ [config.filter.key]: e.target.value })}>
+                <option value="">{config.filter.label}</option>
+                {config.filter.options.map(o => <option key={o}>{o}</option>)}
+              </select></div>
+          )}
+          {config.ownerLabel && (
+            <label className="check registry-mine">
+              <input type="checkbox" checked={mine} onChange={e => set({ mine: e.target.checked ? '1' : '' })} />
+              {config.ownerLabel}
+            </label>
+          )}
+          {canCreate && <button type="button" className="btn registry-create" onClick={toggleForm}>{config.createLabel}</button>}
+        </form>
 
-      {showForm && <NewRecord config={config} initial={initial} onCreated={r => nav(href(r))} />}
-
-      {/* Tableau commun : une carte par ligne sur téléphone, trois lignes d'attente pendant le chargement. */}
-      <DataTable busy={data === null} rows={data?.items ?? []} empty={config.empty}
-        caption={`${config.title}${data ? ` : ${total} enregistrement(s)` : ''}`} columns={[
-          { h: 'Référence', cell: 'ref', className: 'row-ref', v: r => <Link to={href(r)}><b>{r.reference}</b></Link> },
-          { h: config.titleLabel ?? 'Titre', cell: 'title', v: r => <Link to={href(r)} className="row-link">{r.title}</Link> },
-          ...config.columns,
-          { h: 'Statut', cell: 'status', v: r => <StatusBadge statuses={config.statuses} status={r.status} /> },
-        ]} />
-      {data && !data.whole && total > SIZE && (
-        <nav className="pager" aria-label="Pages du registre">
-          <span>{first}–{last} sur {total}</span>
-          <span className="pager-buttons">
-            <button type="button" className="btn ghost small" disabled={page <= 1} onClick={() => set({ page: String(page - 1) })}>‹ Précédent</button>
-            <button type="button" className="btn ghost small" disabled={last >= total} onClick={() => set({ page: String(page + 1) })}>Suivant ›</button>
-          </span>
-        </nav>
+        {/* Tableau commun : une carte par ligne sur téléphone, trois lignes d'attente pendant le chargement. */}
+        <DataTable busy={data === null} rows={data?.items ?? []} empty={config.empty}
+          caption={`${config.title}${data ? ` : ${total} enregistrement(s)` : ''}`} columns={[
+            { h: 'Référence', cell: 'ref', className: 'row-ref', v: r => <Link to={href(r)}><b>{r.reference}</b></Link> },
+            { h: config.titleLabel ?? 'Titre', cell: 'title', v: r => <Link to={href(r)} className="row-link">{r.title}</Link> },
+            ...config.columns,
+            { h: 'Statut', cell: 'status', v: r => <StatusBadge statuses={config.statuses} status={r.status} /> },
+          ]} />
+        {data && !data.whole && total > SIZE && (
+          <nav className="pager" aria-label="Pages du registre">
+            <span>{first}–{last} sur {total}</span>
+            <span className="pager-buttons">
+              <button type="button" className="btn ghost small" disabled={page <= 1} onClick={() => set({ page: String(page - 1) })}>‹ Précédent</button>
+              <button type="button" className="btn ghost small" disabled={last >= total} onClick={() => set({ page: String(page + 1) })}>Suivant ›</button>
+            </span>
+          </nav>
+        )}
+        </>
       )}
     </>
   )

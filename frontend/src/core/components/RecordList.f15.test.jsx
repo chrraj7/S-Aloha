@@ -117,9 +117,10 @@ it('constat 34 : un champ de la fiche dans l’adresse préremplit le formulaire
   expect(await screen.findByRole('heading', { name: 'Déclarer un incident' })).toBeTruthy()
   expect(screen.getByLabelText(/^Impact/).value).toBe('Faible')
   await waitFor(() => expect(page).toHaveBeenCalledWith({ page: 1, size: 25 }))
-  // Un filtre ensuite : le préremplissage et `nouveau` quittent l'adresse.
-  fireEvent.change(screen.getByLabelText('Statut'), { target: { value: 'Nouveau' } })
-  await waitFor(() => expect(where()).toBe('/incidents?status=Nouveau'))
+  // Le retour au registre : le préremplissage et `nouveau` quittent l'adresse, la liste revient.
+  fireEvent.click(screen.getByRole('button', { name: '← Retour au registre' }))
+  await waitFor(() => expect(where()).toBe('/incidents'))
+  expect(await screen.findByText('Incident 5')).toBeTruthy()
 })
 
 it('carte par ligne sur téléphone : chaque valeur porte le nom de sa colonne, référence, titre et statut ont leur place', async () => {

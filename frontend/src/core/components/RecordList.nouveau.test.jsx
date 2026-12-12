@@ -19,7 +19,15 @@ const renderAt = (url, c) => render(<MemoryRouter initialEntries={[url]}><Record
 it('`?nouveau=1` ouvre le formulaire de création', async () => {
   renderAt('/incidents?nouveau=1', config())
   expect(await screen.findByRole('heading', { name: 'Déclarer un incident' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Fermer' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '← Retour au registre' })).toBeTruthy()
+})
+
+it('pendant la saisie, le formulaire prend la place de la liste et de ses filtres', async () => {
+  renderAt('/incidents?nouveau=1', config())
+  await screen.findByRole('heading', { name: 'Déclarer un incident' })
+  expect(screen.queryByRole('table')).toBeNull()
+  expect(screen.queryByRole('search')).toBeNull()
+  expect(screen.getByRole('heading', { level: 1, name: 'Incidents' })).toBeTruthy()
 })
 
 it('sans le paramètre, le formulaire reste fermé', () => {
@@ -44,21 +52,17 @@ it('revenir au registre par le menu referme le formulaire', async () => {
   await waitFor(() => expect(screen.queryByRole('heading', { name: 'Déclarer un incident' })).toBeNull())
 })
 
-it('« Fermer » retire la demande de l’adresse : le formulaire ne revient pas au rechargement', async () => {
+it('« Retour au registre » retire la demande de l’adresse : la liste revient, le formulaire ne revient pas au rechargement', async () => {
   renderWithNav('/incidents?nouveau=1')
-  fireEvent.click(await screen.findByRole('button', { name: 'Fermer' }))
+  fireEvent.click(await screen.findByRole('button', { name: '← Retour au registre' }))
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/incidents'))
   expect(screen.queryByRole('heading', { name: 'Déclarer un incident' })).toBeNull()
-  // Le bouton du registre l'ouvre et le referme toujours, sans toucher à l'adresse.
+  expect(screen.getByRole('table')).toBeTruthy()
+  // Le bouton du registre ouvre le formulaire sans toucher à l'adresse ; le retour le referme.
   fireEvent.click(screen.getByRole('button', { name: '+ Déclarer un incident' }))
   expect(screen.getByRole('heading', { name: 'Déclarer un incident' })).toBeTruthy()
+  expect(screen.queryByRole('table')).toBeNull()
   expect(screen.getByTestId('where').textContent).toBe('/incidents')
-})
-
-it('un filtre posé pendant la saisie garde le formulaire ouvert', async () => {
-  render(<MemoryRouter initialEntries={['/incidents?nouveau=1']}><Nav /><RecordList config={config({ ownerLabel: 'Assignés à moi' })} /></MemoryRouter>)
-  await screen.findByRole('heading', { name: 'Déclarer un incident' })
-  fireEvent.click(screen.getByLabelText('Assignés à moi'))
-  await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/incidents?mine=1'))
-  expect(screen.getByRole('heading', { name: 'Déclarer un incident' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '← Retour au registre' }))
+  expect(screen.getByRole('table')).toBeTruthy()
 })
