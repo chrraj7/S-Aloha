@@ -22,6 +22,7 @@ exclude_docs: |
   decisions/
   plan-action.md
   protocole-documentation.md
+  reference/processus/evaluations-referentiels-importes.md
   assets/site/accueil.html
 
 # Une entrée « dossier/* » se déplie en toutes les pages du dossier (crochet).

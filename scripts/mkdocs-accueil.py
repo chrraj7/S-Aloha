@@ -12,6 +12,8 @@ GitHub reste le premier lecteur de ces pages. Ce que le site demande en plus se 
    le dépôt sur GitHub au lieu de répondre 404. Un lien vers une page de `docs/` qui n'est
    pas publiée (décisions, plan d'action, archives : `exclude_docs`) devient du texte : le
    site présente le produit, ces pages restent dans le dépôt pour qui contribue.
+   Les notes de suivi des contributeurs (codes de chantier, étapes, dates de décision,
+   numéros de PR, colonne « Lot ») ne paraissent pas non plus sur le site.
 4. La page d'accueil du site est la vitrine (`docs/assets/site/accueil.html`) ; l'index
    de `docs/readme.md` reste celui du dépôt.
 5. Chaque page a sa propre description (son premier paragraphe, si l'en-tête n'en donne
@@ -32,6 +34,125 @@ STYLE = 'assets/site/site.css'
 BRANCHE = 'main'
 SANS_LIEN = object()  # cible non publiée : le lien devient du texte
 
+# --- Notes internes -------------------------------------------------------------------
+# La référence sert aussi de suivi aux contributeurs : codes de chantier, étapes, dates de
+# décision, numéros de PR, renvois aux décisions. Le site ne les montre pas ; les fichiers
+# du dépôt les gardent. Le nettoyage ne retire que des formes sûres : une parenthèse faite
+# de ces seules notes, une note dans une parenthèse, une phrase « Décision : … », la colonne
+# « Lot » d'un tableau, et ce qu'un auteur encadre de `<!-- site:hors -->` … `<!-- /site:hors -->`.
+MARQUE_O, MARQUE_F = '\x02', '\x03'   # texte d'un lien vers une page non publiée
+HORS = re.compile(r'<!--\s*site:hors\s*-->.*?<!--\s*/site:hors\s*-->[ \t]*', re.S)
+CODE_EN_LIGNE = re.compile(r'`[^`\n]+`')
+LIEN_OU_IMAGE = re.compile(r'!?\[(?:[^\]\[]|\[[^\]]*\])*\]\([^)\s]+(?:\s+"[^"]*")?\)')
+TICKET_LIE = re.compile(r'\[(#\d+)\]\(https://github\.com/[^)\s]+\)')
+DATE = r'\d{4}-\d\d-\d\d'
+NOTE = re.compile(
+    r'\x02[^\x03]*\x03'
+    r'|\bADR-\d{4}\b'
+    r'|(?<![\w&/])#\d{2,4}\b'
+    r'|\b(?:PR|issues?)\s+\d{2,4}\b'
+    r'|\b(?:(?:du|au|le)\s+)?chantiers?\s+[A-Z]\d{1,2}\b'
+    r'|\bF\d{1,2}\b'
+    r'|\blots?\s+\d\b'
+    r'|\bconstats?\s+\d+(?:\s+et\s+\d+)?\b'
+    r'|\bdécisions?\s+du\s+mainteneur(?:\s+du\s+' + DATE + r')?'
+    r'|\bdécisions?\s+du\s+' + DATE + r'(?:\s+et\s+du\s+' + DATE + r')?'
+    r'|\bdécidée?s?\s+le\s+' + DATE,
+    re.I)
+SUITE_DE_NOTE = re.compile(
+    r'\b(?:étapes?|phases?|parties?)\s+\d+[a-z]?(?:-\d)?(?:\s+à\s+\d+[a-z]?)?|' + DATE, re.I)
+PARENTHESE = re.compile(r'(✅|🔜)?([ \t]*)\(([^()]{0,900})\)')
+LIEN_DE_CHANTIER = re.compile(r'\[F\d{1,2}\](?=\()')
+# Hors parenthèse, les seules notes qui se retirent sans casser la phrase.
+NOTE_NUE = re.compile(
+    r'\s*[,;—–]?\s*(?<![\w&/])#\d{2,4}\b'
+    r'|\s*[,;·—–]?\s*\bADR-\d{4}\b(?:\s+D\d+\b)?'
+    r'|\s*,?\s*\bchantier\s+[A-Z]\d{1,2}\b'
+    r'|\s*,?\s*\bF\d{1,2}\s+étape\s+\d+[a-z]?'
+    r'|\s*,?\s*\bF\d{1,2},\s+constats?\s+\d+(?:\s+et\s+\d+)?'
+    r'|\b[Dd]écisions?\s+du\s+mainteneur(?:\s+du\s+' + DATE + r')?\s*:?'
+    r'|\b[Dd]écisions?\s+du\s+' + DATE + r'\s*:?', re.I)
+RENVOI_SEUL = re.compile(r'(?<=[.!?])[\s>]+[^.!?:()\n]{0,80}:[\s>]*'
+                         r'(?:\x02[^\x03]*\x03(?:[\s>]|,|\bet\b)*)+\.')
+MOT_VIDE = {'de', 'du', 'des', 'la', 'le', 'les', 'et', 'au', 'aux', 'en', 'voir', 'puis', 'avec',
+            'sur', 'par', 'un', 'une', 'ce', 'cf', 'même', 'jour', 'depuis', 'venir'}
+DECISION = re.compile(r'[ \t]*;?[ \t]*\b[Dd]écisions?\s*:(?:[\s>]|,|\bet\b)*'
+                      r'(?:\x02[^\x03]*\x03(?:[\s>]|,|\bet\b)*)+\.?')
+AVIS_D_ADR = re.compile(r'\x03\s*\((?:proposée?|acceptée?|rejetée?)\)')
+DU_CHANTIER = re.compile(r'\s+(?:du|au)\s+chantier\s+\x02?[A-Z]\d{1,2}\x03?')
+
+
+def _parenthese(m, gardes):
+    statut, espace, corps = m.group(1) or '', m.group(2), m.group(3)
+    if '\n\n' in corps:
+        return m.group(0)
+    if NOTE.search(corps) or (statut and re.search(DATE, corps)):   # une date seule ne gêne que dans un statut
+        reste = SUITE_DE_NOTE.sub('', NOTE.sub('', corps))
+        reste = re.sub(r'[ \t]+', ' ', reste)
+        reste = re.sub(r'\s*([,;:])(?:\s*[,;:])+', r'\1', reste)    # « a, , b » → « a, b »
+        reste = re.sub(r"\s+(?:de l'|du|de|au|le|la|et|:)\s*(?=[,;]|$)", '', reste)
+        reste = reste.strip(' ,;:·/—-\n>')
+        mots = [x for x in re.findall(r'[^\W\d_]{2,}|[\x04\x06\x08]', reste)
+                if x.lower() not in MOT_VIDE]
+        if not mots:
+            return statut                                            # rien d'autre que des notes
+        corps = reste
+    # Mise de côté : la parenthèse qui l'entoure devient la plus intérieure au tour suivant.
+    gardes.append(f'({corps})')
+    return f'{statut}{espace}\x08{len(gardes) - 1}\x09'
+
+
+def _colonne_lot(texte):
+    """Retire la colonne « Lot » (la dernière) des tableaux de règles."""
+    def cellules(ligne):
+        return re.split(r'(?<!\\)\|', ligne.strip().strip('|'))
+
+    lignes, sortie, i = texte.split('\n'), [], 0
+    while i < len(lignes):
+        j = i
+        while j < len(lignes) and lignes[j].lstrip().startswith('|'):
+            j += 1
+        if j == i:
+            sortie.append(lignes[i])
+            i += 1
+            continue
+        bloc = lignes[i:j]
+        if len(bloc) >= 2 and cellules(bloc[0])[-1].strip() == 'Lot':
+            n = len(cellules(bloc[0]))
+            if all(len(cellules(ligne)) == n for ligne in bloc):
+                bloc = ['| ' + ' | '.join(c.strip() for c in cellules(ligne)[:-1]) + ' |'
+                        for ligne in bloc]
+        sortie += bloc
+        i = j
+    return '\n'.join(sortie)
+
+
+def _sans_notes_internes(texte):
+    texte = TICKET_LIE.sub(r'\1', texte)
+    texte = LIEN_DE_CHANTIER.sub('[détail]', texte)
+    gardes = []
+
+    def garder(m, marque):
+        gardes.append(m.group(0))
+        return f'{marque}{len(gardes) - 1}{chr(ord(marque) + 1)}'
+
+    texte = CODE_EN_LIGNE.sub(lambda m: garder(m, '\x06'), texte)     # le code n'est pas relu
+    texte = LIEN_OU_IMAGE.sub(lambda m: garder(m, '\x04'), texte)     # ni la cible d'un lien
+    texte = AVIS_D_ADR.sub('\x03', texte)
+    texte = DECISION.sub('', texte)
+    texte = RENVOI_SEUL.sub('', texte)
+    for _ in range(4):                                                # de l'intérieur vers l'extérieur
+        texte = PARENTHESE.sub(lambda m: _parenthese(m, gardes), texte)
+    texte = DU_CHANTIER.sub('', texte)
+    texte = texte.replace(MARQUE_O, '').replace(MARQUE_F, '')
+    texte = NOTE_NUE.sub('', texte)
+    texte = _colonne_lot(texte)
+    for _ in range(6):                                                # mises de côté imbriquées
+        texte = re.sub(r'[\x04\x06\x08](\d+)[\x05\x07\x09]', lambda m: gardes[int(m.group(1))], texte)
+    texte = re.sub(r'[ \t]*\(\s*[,;:·]?\s*\)', '', texte)             # parenthèse vidée
+    return re.sub(r'\(\s*[,;:]\s*', '(', texte)
+
+
 LIEN = re.compile(r'(?<!!)\[((?:[^\]\[]|\[[^\]]*\])*)\]\(([^)\s]+)((?:\s+"[^"]*")?)\)')
 BLOC_CODE = re.compile(r'(^```.*?^```[^\n]*$|^~~~.*?^~~~[^\n]*$)', re.M | re.S)
 
@@ -44,7 +165,9 @@ def on_config(config):
         for entree in entrees:
             if isinstance(entree, str) and entree.endswith('/*'):
                 dossier = entree[:-2]
-                pages = sorted(p.name for p in (docs / dossier).glob('*.md'))
+                exclus = config.get('exclude_docs')
+                pages = sorted(p.name for p in (docs / dossier).glob('*.md')
+                               if not (exclus and exclus.match_file(f'{dossier}/{p.name}')))
                 pages.sort(key=lambda nom: nom != 'readme.md')  # l'accueil du dossier en tête
                 resultat += [f'{dossier}/{nom}' for nom in pages]
             elif isinstance(entree, dict):
@@ -122,11 +245,13 @@ def on_page_markdown(markdown, page, config, files):
     def reecrire(m):
         adresse = _vers_depot(m.group(2), page, config)
         if adresse is SANS_LIEN:
-            return m.group(1)
+            return f'{MARQUE_O}{m.group(1)}{MARQUE_F}'
         return f'[{m.group(1)}]({adresse}{m.group(3)})' if adresse else m.group(0)
 
+    markdown = HORS.sub('', markdown)        # ce qu'un auteur réserve au dépôt
     morceaux = BLOC_CODE.split(markdown)
-    markdown = ''.join(m if i % 2 else LIEN.sub(reecrire, m) for i, m in enumerate(morceaux))
+    markdown = ''.join(m if i % 2 else _sans_notes_internes(LIEN.sub(reecrire, m))
+                       for i, m in enumerate(morceaux))
 
     if not page.meta.get('description'):
         description = _description(markdown)

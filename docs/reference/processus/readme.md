@@ -39,6 +39,7 @@
 | [Cartographie et résilience](../cartographie-et-resilience.md) | CAR | 21 | 0 | 0 | 0 |
 | **Total** | | **506** | **0** | **0** | **1** |
 
+<!-- site:hors -->
 *Comptes au 2026-12-09 (main `eec57c0`), sur les tableaux de règles (hors indicateurs du § 8
 des pratiques ; les règles REP du [reporting](../reporting.md) qui les affichent sont comptées).
 Les règles de la console d'administration (ADM, 20) et de la navigation en espaces (NAV, 9,
@@ -75,6 +76,7 @@ jour, la carte garde les trois tiers de la proposition, et l'étape 1 (modèle e
 tableau, l'onglet « Reconstruction ») CAR-10, CAR-11 et CAR-15, et l'étape 3 (la résilience) CAR-12 à CAR-14
 et CAR-16 à CAR-18, puis l'étape 4 (la preuve NIS 2, les indicateurs, l'outil MCP) CAR-19 à CAR-21 : les 21 règles
 sont faites.*
+<!-- /site:hors -->
 
 ## Interface et navigation
 
@@ -83,6 +85,8 @@ onglets des fiches, boutons de transition) dérive de ce référentiel :
 [frontend § Navigation cible](../frontend.md#navigation-cible), dont les règles NAV
 ([§ Règles de la navigation](../frontend.md#règles-de-la-navigation)). Une règle implémentée qui
 ajoute une page ou un onglet met cette section à jour dans la même PR.
+
+<!-- site:hors -->
 
 ## Mode d'emploi pour implémenter une règle
 
@@ -217,3 +221,5 @@ Un nouveau document (nouvelle pratique) reprend ce plan, dans cet ordre :
 ## 9. API                        route | policy | rôle
 ## 10. Scénarios d'acceptation   Étant donné / quand / alors, un par règle clé, cite l'ID
 ```
+
+<!-- /site:hors -->

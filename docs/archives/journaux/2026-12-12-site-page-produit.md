@@ -17,10 +17,23 @@ le reste du fonctionnement interne n'ont pas à y figurer.
   trois aides (tri assisté, CMDB assistée, serveur MCP) chacune avec sa capture, la
   cartographie et la résilience, les pratiques, « chez vous et libre », l'essai en deux
   commandes, les suites (installer, sécurité, contribuer, soutenir).
+- **Notes internes** (demande du mainteneur après relecture de l'aperçu) : la référence
+  sert aussi de suivi à qui contribue (codes de chantier, étapes, dates de décision,
+  numéros de PR, renvois aux décisions, colonne « Lot »). Le site ne les montre plus ; les
+  fichiers du dépôt les gardent, et aucun énoncé de règle n'est modifié. Le crochet les
+  retire à la construction, par formes sûres (une parenthèse faite de ces seules notes,
+  une note dans une parenthèse, une phrase « Décision : … ») ; les passages de prose
+  réservés au dépôt (avancement, mode d'emploi pour implémenter, détail de l'intégration
+  continue) sont encadrés de `<!-- site:hors -->` dans les sources. La pratique abandonnée
+  (évaluations sur référentiels importés) n'est plus publiée. Trois mentions périmées
+  (« à venir » pour la cartographie) sont corrigées dans les sources. Mesure sur les pages
+  construites : plus aucun code de chantier, numéro de PR, renvoi à une décision ni
+  décision datée ; restent le mot « mainteneur » dans six phrases publiques et l'en-tête
+  « lot » du tableau des pratiques.
 - **Documentation** : `docs/readme.md` et le README renvoient au site comme point d'entrée
   pour découvrir le produit ; la mention « à venir » de la cartographie (faite) est retirée
   de l'index.
-- **Vérifié sur le nœud d'essai** : construction sans erreur, 36 pages, liens internes et
+- **Vérifié sur le nœud d'essai** : construction sans erreur, 35 pages, liens internes et
   ancres contrôlés, aucun mort ; aucune adresse de décision, de plan ou d'archive dans les
   pages ni dans le plan du site ; accueil relu en clair, en sombre et en largeur de téléphone.
 - **Limite dite au mainteneur** : ces pages restent lisibles dans le dépôt public ; les en

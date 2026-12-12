@@ -80,8 +80,8 @@ Référentiel : les **pratiques ITIL** publiées par PeopleCert/Axelos
 ([ADR-0007](../decisions/adr-0007-pratiques-itil4-et-socle-commun-des-processus.md)). Chaque
 pratique tient son cycle de vie complet ; toutes ont quitté le stade MVP le 2026-10-16,
 selon des critères vérifiables, règle par règle ([plan d'action § Sortie du MVP](../plan-action.md#sortie-du-mvp)).
-Les évolutions restantes sont spécifiées dans [`processus/`](processus/readme.md) et
-ordonnées dans le [plan d'action](../plan-action.md#7-feuille-de-route-fonctionnelle).
+<!-- site:hors -->Les évolutions restantes sont spécifiées dans [`processus/`](processus/readme.md) et
+ordonnées dans le [plan d'action](../plan-action.md#7-feuille-de-route-fonctionnelle).<!-- /site:hors -->
 
 ## Socle transverse (Pilotage)
 

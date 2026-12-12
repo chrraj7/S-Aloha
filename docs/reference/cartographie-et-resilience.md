@@ -1,6 +1,6 @@
 # 🕸️ Cartographie de la CMDB et résilience
 
-> Chantier F19, fait : les 21 règles le 2026-12-09, les captures le même jour, la mise en avant le 2026-12-10. La CMDB se lit aujourd'hui comme un inventaire : des registres et des
+> <!-- site:hors -->Chantier F19, fait : les 21 règles le 2026-12-09, les captures le même jour, la mise en avant le 2026-12-10. <!-- /site:hors -->La CMDB se lit aujourd'hui comme un inventaire : des registres et des
 > fiches. La cartographie la **dessine** en trois tiers : le métier (les services) en haut, puis
 > les applications et leurs données, puis l'infrastructure et les composants techniques. Elle sert la **résilience** de
 > l'organisation : savoir ce qu'une panne touche, ce qui est critique et dans quel ordre

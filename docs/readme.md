@@ -84,7 +84,10 @@ Code et documentation sont sous [AGPLv3](../LICENSE)
   pas : ils restent ici, dans le dépôt, pour qui contribue. Rien ne se renomme ni ne se
   réécrit pour le site : `scripts/mkdocs-accueil.py` fait des `readme.md` les pages
   d'accueil, envoie vers le dépôt les liens vers un fichier hors de `docs/`, rend en texte
-  les liens vers une page non publiée et donne à chaque page sa description. Le menu se
+  les liens vers une page non publiée, retire les notes de suivi (codes de chantier,
+  étapes, dates de décision, numéros de PR, colonne « Lot ») et donne à chaque page sa
+  description. Un passage réservé au dépôt s'encadre de `<!-- site:hors -->` et
+  `<!-- /site:hors -->` : GitHub l'affiche, le site ne le publie pas. Le menu se
   règle dans `mkdocs.yml` (`nav`), l'accueil du site dans `assets/site/accueil.html`.
 - Le code cite parfois la doc (`docs/reference/frontend.md § Design`, `ADR-0005`) : un
   renommage impose de mettre à jour ces renvois (`grep -rn "docs/\|ADR-" backend frontend/src`).

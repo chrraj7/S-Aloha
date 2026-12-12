@@ -3,8 +3,8 @@
 > Obligations de déclaration des **incidents de sécurité (cyber)** aux autorités. Relève de
 > la pratique ITIL *Information security management*, aux côtés de la
 > [conformité NIS 2](conformite-nis2.md). Préfixe des règles : **DRG**. Socle commun et
-> conventions (✅ / 🔜, lots) : [règles métier](../regles-metier.md). Lot 2 implémenté le
-> 2026-10-21, modèle de contenu par régime (DRG-08) le 2026-10-23 ; restent deux indicateurs (lot 3).
+> conventions (✅ / 🔜, lots) : [règles métier](../regles-metier.md). <!-- site:hors -->Lot 2 implémenté le
+> 2026-10-21, modèle de contenu par régime (DRG-08) le 2026-10-23 ; restent deux indicateurs (lot 3).<!-- /site:hors -->
 
 <sub>[← Règles métier](../regles-metier.md) · [Toutes les pratiques](readme.md)</sub>
 

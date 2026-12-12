@@ -6,8 +6,8 @@
 > rôles, santé, journal d'audit global, nettoyage des doublons ([SOC-26](regles-metier.md#9-traçabilité-commentaires-administration)).
 > La section **Paramétrage** (Manager, Admin) porte le fonctionnement des pratiques, dont les
 > **catégories** d'incident et de problème ([SOC-27](regles-metier.md#9-traçabilité-commentaires-administration)).
-> Règles préfixées **ADM**. Résout le chantier A1 du [plan d'action](../plan-action.md) ; choix
-> tranchés dans l'[ADR-0019](../decisions/adr-0019-console-d-administration.md).
+> Règles préfixées **ADM**. <!-- site:hors -->Résout le chantier A1 du [plan d'action](../plan-action.md) ; choix
+> tranchés dans l'[ADR-0019](../decisions/adr-0019-console-d-administration.md).<!-- /site:hors -->
 
 ## 1. Entrées
 

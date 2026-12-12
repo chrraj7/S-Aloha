@@ -11,8 +11,8 @@
 > Décisions : [ADR-0023](../decisions/adr-0023-fonctionnalites-optionnelles-et-modele-de-langage.md),
 > [ADR-0024](../decisions/adr-0024-serveur-mcp-conteneur-separe-lecture-seule.md),
 > [ADR-0030](../decisions/adr-0030-redaction-assistee.md) (proposé).
-> Chantier [F14](../plan-action.md#fonctionnalités-optionnelles-f14), livré le 2026-11-24,
-> avant la version stable.
+> <!-- site:hors -->Chantier [F14](../plan-action.md#fonctionnalités-optionnelles-f14), livré le 2026-11-24,
+> avant la version stable.<!-- /site:hors -->
 
 <sub>[← Documentation](../readme.md) · [Produit](produit.md) · [Règles métier](regles-metier.md) · [Architecture](architecture.md) · [Administration](administration.md) · [Sécurité](securite.md) · [Exploitation](exploitation.md) · [Glossaire](glossaire.md)</sub>
 
