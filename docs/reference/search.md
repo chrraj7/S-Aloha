@@ -3,7 +3,7 @@
 > Hybrid search (words and meaning) over S-Aloha's validated content: searching the
 > knowledge, finding similar cases. A cross-cutting capability of the core, not an
 > ITIL practice. Rule prefix: **RAG**. Conventions (✅ / 🔜, batches):
-> [business rules](business-rules.md#3-conventions-de-ce-référentiel). Decisions:
+> [business rules](business-rules.md#3-conventions-of-this-reference). Decisions:
 > [ADR-0013](../decisions/adr-0013-hybrid-search-separate-embeddings-service.md),
 > [ADR-0022](../decisions/adr-0022-pgvector-similarity-in-postgresql.md) (pgvector).
 
@@ -29,7 +29,7 @@ Without the embeddings service, it stays lexical.
 | Knowledge article | Status **Published** | Title, summary, content | ✅ |
 | Problem | Status **Known error**, **Resolved** or **Closed** | Title, description, “Root cause: …”, “Workaround: …” | ✅ |
 | Incident | Status **Resolved** or **Closed**, with a resolution | Title, description, “Resolution: …” | ✅ |
-| Attachment ([SOC-25](business-rules.md#9-traçabilité-commentaires-administration)) of one of the sources above | When its record is | “Attachment: <name>”, then the extracted text (RAG-12) | ✅ |
+| Attachment ([SOC-25](business-rules.md#9-traceability-comments-administration)) of one of the sources above | When its record is | “Attachment: <name>”, then the extracted text (RAG-12) | ✅ |
 
 No draft, no incident in progress, nor their attachments: only **validated** content is
 offered as an answer. A result is visible only to those who see the record (RAG-13); an

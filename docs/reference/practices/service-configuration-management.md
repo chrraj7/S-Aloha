@@ -76,7 +76,7 @@ un gestionnaire ne voit et ne traite que ceux des périmètres qu'il gère
 ## 3. Données
 
 Champs communs (référence `CI-AAAA-NNNN`, nom = titre, description, statut, propriétaire
-AD, créateur, dates) : [socle](../business-rules.md#5-règles-communes-aux-processus).
+AD, créateur, dates) : [socle](../business-rules.md#5-rules-shared-by-the-practices).
 
 ### 3.1. Modèle à trois couches
 

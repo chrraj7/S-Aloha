@@ -1,100 +1,100 @@
-# 🗄️ Base de données
+# 🗄️ Database
 
-> PostgreSQL 16 via Entity Framework Core 10 (Npgsql). Base et utilisateur `saloha` par défaut, contexte unique `backend/Core/Data/AppDbContext.cs`.
+> PostgreSQL 16 through Entity Framework Core (Npgsql). Database and user `saloha` by default, single context `backend/Core/Data/AppDbContext.cs`.
 
-<sub>[← Documentation](../readme.md) · [Produit](product.md) · [Règles métier](business-rules.md) · [Architecture](architecture.md) · [Base de données](database.md) · [Frontend](frontend.md) · [Exploitation](operations.md) · [Sécurité](security.md) · [Glossaire](glossary.md)</sub>
+<sub>[← Documentation](../readme.md) · [Product](product.md) · [Business rules](business-rules.md) · [Architecture](architecture.md) · [Database](database.md) · [Frontend](frontend.md) · [Operations](operations.md) · [Security](security.md) · [Glossary](glossary.md)</sub>
 
-## Gestion du schéma
+## Schema management
 
-Le schéma est tenu par les **migrations EF** (`backend/Core/Data/Migrations`), appliquées
-au démarrage de l'API par `DatabaseSchema.Migrate` (`backend/Core/Data/DatabaseSchema.cs`) ;
-l'historique est dans la table `__EFMigrationsHistory`
+The schema is kept by the **EF migrations** (`backend/Core/Data/Migrations`), applied
+when the API starts by `DatabaseSchema.Migrate` (`backend/Core/Data/DatabaseSchema.cs`);
+the history is in the `__EFMigrationsHistory` table
 ([ADR-0008](../decisions/adr-0008-ef-migrations.md)).
 
-| Migration | Contenu |
+| Migration | Content |
 |---|---|
-| `Initial` | Schéma du module Problèmes : `Problems`, `Analyses`, `Actions`, `RaciAssignments` — identique à ce que créait `EnsureCreated` avant les modules ITIL |
-| `Lot1Validations` | Colonnes des validations du lot 1 : `Incidents.ResolutionCode`, `Incidents.FirstResponseAt`, `ServiceRequests.RejectionReason`, `Changes.RejectionReason`, `Improvements.AbandonReason`, `Problems.ClosureCode`, `Problems.ResolvedAt` |
-| `IncidentSlaMetrics` | Colonnes des indicateurs d'incident : `Incidents.ResolutionDueAt` (INC-21), `Incidents.OccurredAt` (INC-27), `Incidents.FirstContactResolution`, `Incidents.OwnerChanged` (INC-23) |
-| `KnowledgeLifecycle` | Colonnes du cycle des articles : `KnowledgeArticles.SubmittedAt`, `SubmittedBy` (KB-21), `LastReviewedAt`, `LastReviewedBy`, `ArchiveRequestedAt`, `ArchiveRequestedBy`, `ArchiveRequestReason` (KB-17) |
-| `ProjectManagement` | Le projet et ses composants : `Projects`, `ProjectPhases`, `Milestones`, `Deliverables`, `Sprints`, `WorkItems`, `ProjectRisks`, `ProjectIssues` ([gestion de projet](practices/project-management.md)) |
-| `Lot1RightsAndStatuses` | Colonnes de l'étape 4 du lot 1 (droits et statuts) : `Incidents.ReopenCount`, `Incidents.ReopenReason` (INC-11), `ServiceRequests.CancelledAt` (REQ-09) |
-| `DuplicateDismissals` | Table `DuplicateDismissals` : paires écartées (« pas un doublon », ADM-42) — type, identifiants dans l'ordre croissant (unique), auteur, date |
-| `Attachments` | Table `Attachments` (enregistrement visé, nom, type, taille, empreinte SHA-256, clé dans le stockage, auteur, date), index (type, id) (SOC-25) |
-| `MailNotifications` | Table `MailPreferences` (choix de courriel d'un compte, adresse, rôle et groupes relevés, envoyé jusqu'à) ; colonne `MailSettings.PublicUrl` (SOC-22) |
-| `Lot3Fin` | Colonnes `Improvements.FollowUpDate`, `FollowUpDoneAt`, `FollowUpDoneBy`, `FollowUpHolds`, `FollowUpNote` (CSI-15) ; `RegulatoryNotifications.Severity`, `CompromiseIndicators`, `BreachNature`, `LikelyConsequences` (DRG-08) |
-| `ConfigurationLot3` | Colonne `ConfigurationItems.Attributes` (jsonb, `{}` pour les CI existants, CFG-16) |
-| `KnowledgeLot3` | Tables `KnowledgeArticleVersions` (versions publiées, KB-15) et `KnowledgeFeedbacks` (un vote par lecteur, KB-13), en cascade ; colonnes `KnowledgeArticles.Version`, `HelpfulCount`, `NotHelpfulCount` |
-| `ProblemChangeLot3` | Colonnes `StandardChangeModels.SuspendedAt`, `SuspendedByChangeId`, `SuspendedByChange`, `ReviewedAt`, `ReviewedBy`, `ReviewNote` (CHG-27) |
-| `IncidentParent` | Colonne `Incidents.ParentId` (INC-16), clé étrangère vers l'incident parent, mise à null à sa suppression |
-| `PlatformSettings` | Tables `MailSettings` (SMTP) et `StorageSettings` (stockage S3 des pièces jointes), une ligne chacune, secrets chiffrés par le coffre (ADM-60, ADM-61) |
-| `RequestTasksSatisfaction` | Tables `RequestCatalogTasks` (tâches prédéfinies d'un modèle) et `RequestTasks` (tâches d'une demande), en cascade (REQ-24) ; colonnes `ServiceRequests.SatisfactionScore`, `SatisfactionComment`, `SatisfactionAt` (REQ-32), `AutoClosed` (REQ-11) |
-| `IncidentProblemLot2` | Colonnes `Incidents.Channel`, `CallerId`, `CallerDisplayName` (INC-04, INC-05), `EscalationReason` (INC-17) ; `Problems.Source` (PRB-20, « Proactif » pour les problèmes existants) ; `Analyses.ValidatedAt`, `ValidatedBy` (PRB-07) |
-| `RequestContestRequalify` | Colonnes `ServiceRequests.ContestReason` (REQ-10) et `ServiceRequests.CancelReason` (REQ-12) |
-| `ChangeFollowUps` | Colonnes `Changes.ConflictComment` (CHG-22) et `Changes.ImplementedAt` (CHG-31) |
-| `RegulatoryNotifications` | Colonnes de l'incident de sécurité : `Incidents.IsSecurity`, `QualifiedAt`, `QualifiedBy`, `Nis2Important`, `Nis2Reason`, `PersonalDataBreach`, `PersonalDataBreachReason` (INC-40, INC-41) ; table `RegulatoryNotifications` (`DRG-AAAA-NNNN`) : incident (clé étrangère, suppression en cascade), régime, autorité, prise de connaissance, échéances et envois, contenu, versions envoyées ; unique par incident et régime (DRG-03) |
-| `Hypervisors` | Colonne `SshHostKeys.Protocol` (ssh pour les clés existantes, tls pour les certificats d'hyperviseurs) ; table `RelationProposals` (relation proposée entre deux actifs du sas, unique par source, cible et type, suppression en cascade) (CFG-54, CFG-55) |
-| `SshInventory` | Colonnes `DiscoveredAssets.Services`, `ListeningPorts` ; tables `DiscoveredSoftware` (logiciels d'un actif du sas, suppression en cascade) et `SshHostKeys` (clé d'hôte par périmètre, adresse et port, unique ; empreinte en attente) (CFG-52, CFG-53) |
-| `SnmpV3Interfaces` | Colonnes `DiscoveryCredentials.AuthProtocol`, `PrivProtocol` (SNMP v3) et `DiscoveredAssets.Interfaces` (table des interfaces lue par SNMP) (CFG-51) |
-| `PassiveFingerprint` | Colonne `DiscoveredAssets.Banners` (bannières SSH et HTTP, CFG-49) ; table `MacVendors` : préfixe OUI (clé), constructeur, date d'import — vide tant que l'Admin n'a pas importé le registre de l'IEEE (CFG-50) |
-| `Categories` | Table `Categories` : catégories d'incident et de problème (ADM-50) — pratique, nom (unique par pratique), active, auteur, date ; reprise des catégories déjà saisies (ADM-52) |
-| `LastLogins` | Table `LastLogins` : compte (clé, minuscules) et date de dernière connexion, rien d'autre ; purge quotidienne après 13 mois sans connexion (ADM-12) |
-| `CmdbDiscovery` | `ConfigurationItems` : identification technique (`IpAddress`, `MacAddress`, `OperatingSystem`), portefeuille applicatif (`AppCode`, `BusinessUnit`, `BusinessOwner…`, `TechnicalOwner…`, `Criticality`, `RtoHours`, `RpoHours`, `GdprSensitive`, `Nis2Scope`, `AppLifecycle`), actifs matériels (`Vendor`, `Model`, `SerialNumber`, `PurchaseDate`, `WarrantyExpiry`, `EndOfSupport`), nulles (booléens faux) pour l'existant ; index sur `SerialNumber`, `MacAddress`, `AppCode`. Tables `DiscoveredAssets`, `DiscoveryJobs`, `DiscoveryCredentials` (avec `PerimeterId`) et `EndOfLifeRules` (CFG-39 à CFG-48) |
-| `Notifications` | Tables `Notifications` (destinataire : `RecipientType` User, Group ou Managers et `RecipientId` ; `PerimeterId`, cible, référence, titre, événement, auteur, date ; index sur destinataire et date) et `NotificationReads` (clé : notification et compte) — SOC-21 |
-| `ChangeCabFreezeModels` | Tables `ChangeApprovals` (CHG-20 : changement — FK cascade —, approbateur, décision, commentaire, date ; unique par changement et approbateur), `ChangeFreezes` (CHG-25 : début, fin, motif, auteur), `StandardChangeModels` (CHG-26 : nom, description, plans, risque, actif, auteur, dates) ; `Changes.StandardModelId` (FK, suppression du modèle refusée tant qu'un changement en vient) |
-| `ChangeActualDatesReview` | `Changes.ActualStart`, `ActualEnd` (CHG-14), `PirNotes` (CHG-15), nulles pour l'existant |
-| `RequestCatalog` | Table `RequestCatalogItems` (nom, description, service — mise à null à sa suppression —, approbation requise, délai cible, groupe d'exécution, actif, auteur, dates) ; `ServiceRequests.CatalogItemId` (FK, suppression du modèle refusée tant qu'une demande en vient) — REQ-20 à REQ-23 |
-| `AgreementComplianceTarget` | `Agreements.ComplianceTarget` (numeric(5,2), nul pour l'existant : pas d'alerte) — SLM-20, SLM-23 |
-| `ServiceHoursOnHold` | `Services.WorkingDays`, `OpeningTime`, `ClosingTime`, `Holidays`, `TimeZone` (SLM-14) ; `Incidents.OnHoldReason` (INC-07), `OnHoldSince`, `HeldMinutes` (INC-22, 0 pour l'existant) |
-| `ServiceCatalogLinks` | `ServiceId` (FK → `Services`, mise à null à la suppression du service, index) sur `Incidents`, `Problems`, `ServiceRequests` ; `ServiceRequests.AffectedService` ; reprise : un `AffectedService` égal (casse ignorée) au nom d'un service rattache l'incident ou le problème à ce service (SLM-10, INC-20) |
-| `AgreementReviewResponse` | `Agreements.ResponseHoursP1` à `P4` (SLM-13), `Incidents.ResponseDueAt` ; table `AgreementReviews` (SLM-22 : SLA, date, auteur, constats, décisions, prochaine revue ; FK cascade) |
-| `AssessmentEvidence` | Table `AssessmentEvidences` (NIS-08) : évaluation (FK, cascade), exigence, `TargetType`, `TargetId`, `Reference`, `Title` recopiés, `Content` (NIS-25 : état de la découverte figé, type `discovery`, sans cible ; vide pour un lien), `CreatedBy`, `CreatedAt` ; unique par (évaluation, exigence, type, cible) |
-| `AssessmentNextDate` | `Assessments.NextAssessmentDate` (NIS-16), nulle pour l'existant : fixée à la prochaine validation |
-| `ProblemReopenActionApproval` | `Problems.ReopenReason` (PRB-10) ; `Actions.ApprovalRequestedAt`, `ApprovalRequestedBy` (PRB-25), `ChangeId`, `ChangeReference` (PRB-27) ; colonnes nulles |
-| `CiVerification` | `ConfigurationItems.LastVerifiedAt`, `ConfigurationItems.LastVerifiedBy` (CFG-15), nulles pour l'existant |
-| `ImprovementSourcePriority` | `Improvements.Source` (« Suggestion » pour l'existant, CSI-10), `Improvements.Value`, `Improvements.Effort` (CSI-12) |
-| `Comments` | Table `Comments` (SOC-24) : `TargetType`, `TargetId` (comme un lien), `Visibility` (`Public` ou `Note`), `Body` (4 000), `Author`, `AuthorDisplayName`, `CreatedAt` ; index sur (`TargetType`, `TargetId`) |
-| `AssessmentReferentialVersion` | `Assessments.ReferentialVersion` (les évaluations existantes reçoivent la version embarquée, ReCyF v2.5) et `Assessments.FrozenRequirementsJson` (NIS-18) |
-| `ProblemOwner` | `Problems` passe sur le socle `Record` : colonnes `OwnerType`, `OwnerId`, `OwnerDisplayName` (gestionnaire du problème, PRB-21) |
-| `Perimeters` | Tables `Perimeters` (nom unique, description, suppression douce) et `PerimeterAssignments` (principal AD utilisateur ou groupe, rôle Manager ou User ; unique par périmètre, principal et rôle) ; périmètre « Organisation » (Id 1) créé ; colonne `PerimeterId` (FK, index, défaut 1) sur `Problems` et chaque table de pratique : l'existant est rattaché à « Organisation » ([périmètres](perimeters.md), PER-10) |
-| `AuditJournal` | Table `AuditEntries` du journal d'audit (SOC-20) : type et identifiant de l'enregistrement, référence recopiée, action, champ, ancienne et nouvelle valeur, motif, auteur, date ; index sur (type, identifiant) et sur la date |
-| `OptionalFeatures` | Table `OptionalFeatures` (clé de la fonctionnalité, activée ou non, date et auteur du dernier changement, OPT-01) ; colonne `AuditEntries.Origin` (30 caractères, « Saisie » pour les lignes existantes, OPT-08) |
-| `FeatureEvents` | Table `FeatureEvents` du fil des fonctionnalités optionnelles (numéro croissant, type, type et identifiant de l'enregistrement, périmètre, date), index sur la date pour la purge (OPT-12) |
-| `FeatureSettings` | Colonne `OptionalFeatures.SettingsJson` : réglages propres d'une fonctionnalité en JSON, nulle tant que l'Admin n'a rien réglé (OPT-02, TRI-13) |
-| `LanguageModelSettings` | Table `LanguageModelSettings` : réglages du modèle de langage, une seule ligne (activé, emplacement, adresse, modèle, clé chiffrée par le coffre, délai, taille maximale d'une réponse, confirmation d'un modèle hébergé) (OPT-20, OPT-22, OPT-23) |
-| `LanguageModelCall` | Table `LanguageModelCalls` : trace de chaque appel au modèle de langage (fonctionnalité, tâche, modèle, emplacement, version des consignes, empreinte SHA-256 de l'entrée pseudonymisée, durée, issue, essais, réponses écartées, motif), sans l'invite ni la réponse ; index sur la date et sur (fonctionnalité, date) ; purgée après 90 jours (OPT-27) |
-| `AssistedCmdbAnalysis` | Table `AssistedCmdbAnalyses` : analyse de la CMDB assistée (périmètre, tâches, CI choisis ou tout le périmètre, statut En file, En cours, Terminée ou En échec, motif, CI analysés, propositions faites et écartées, auteur, dates, dernier compte rendu) ; index unique filtré : une seule analyse active par périmètre (CMA-01) |
-| `NamingConvention` | Table `NamingConventions` : convention de nommage d'un type de CI (type unique, description, exemples un par ligne, auteur et date du dernier changement), transmise au modèle par la tâche Renommer (CMA-04) |
-| `DiscoveryJobAssistedCmdb` | Colonne `DiscoveryJobs.AssistedCmdb` (booléen, faux par défaut) : option « Analyser avec la CMDB assistée » d'une tâche de découverte, qui déclenche l'aide au sas à sa fin (CMA-08) |
-| `Proposals` | Tables `Proposals` (fonctionnalité, cible, périmètre, champ, valeurs avant et proposée, motifs, enregistrements cités en JSON, confiance, statut, valeur retenue, décision ; index sur la cible et le statut) et `ProposalCounts` (comptes mensuels par fonctionnalité et par champ, clé composée) (OPT-14, OPT-15, OPT-17) |
-| `ProbableOutages` | Tables `ProbableOutages` (panne probable signalée par le tri assisté : fonctionnalité, périmètre, lien, service, motif, dates de formation, de mise à jour et de fermeture ; index sur la fermeture) et `ProbableOutageMembers` (incidents du groupe, clé composée, supprimés avec leur incident ou leur groupe) (TRI-07) |
-| `OrganisationSettings` | Table `OrganisationSettings`, une ligne (ORG-01) : identité (`Name`, `ShortName`, `LoginMessage`, `SupportEmail`, `SupportPhone`, `SupportUrl`, ORG-03, ORG-06) ; fuseau de l'organisation (`TimeZone`, nom IANA), calendrier ouvré par défaut (`DefaultWorkingDays`, `DefaultOpeningTime`, `DefaultClosingTime`, `DefaultHolidays`), heure du résumé quotidien (`DigestTime`) ; la ligne est créée au démarrage avec `Discovery:TimeZone`, sinon `Europe/Paris` ([ORG-10](organisation.md)) |
-| `OrganisationLogo` | Table `OrganisationLogos`, une ligne par thème (`Theme` : `light` ou `dark`, clé) : contenu (`Content`, bytea, 512 Ko au plus), type lu sur la signature (`ContentType` : `image/png` ou `image/webp`), dimensions, empreinte (`Hash`, la version servie au navigateur), auteur et date ; gardés en base, le stockage S3 étant facultatif ([ORG-05](organisation.md)) |
-| `AssistedDraftingRequests` | Table `AssistedDraftingRequests` (RED-04) : demande de brouillon de la rédaction assistée (tâche, type et identifiant de la fiche, périmètre, statut Demandée, En cours, Terminée ou En échec, motif, brouillon déposé, brouillons écartés par schéma et par fait absent, demandeur et ses droits à la demande — portée globale, rôles par périmètre et groupes en JSON, RED-03 —, dates, dernier compte rendu) ; index unique filtré : une seule demande ouverte par tâche et par fiche ; index sur le demandeur et la date (limite par heure). `Proposals.After` passe en `text` (brouillon d'article ou de revue, OPT-14) ; colonnes `Proposals.RequestedBy` et `Proposals.RequestId` (brouillon vu et décidé par son seul demandeur, RED-09) |
-| `CartographyResilience` | Cartographie et résilience (F19, étape 1) : `Services.RtoHours` et `RpoHours` (RTO et RPO cibles, CAR-04) ; fiche de reconstruction d'un CI (`ConfigurationItems.RebuildHours` en `numeric(7,1)`, `RecoverySite`, `ProcedureArticleId`, `RebuildAutomation`, `AutomationTool`, `RebuildConfidence`, CAR-15) ; table `RestorationTests` (CAR-17 : CI, jour du test, résultat Réussi ou Échoué, commentaire, auteur et date ; suppression en cascade avec le CI, index CI et jour). Le type de CI « Données » et les relations *Possède*, *Lit*, *Écrit* sont des valeurs, sans colonne (CAR-02, CAR-03) |
+| `Initial` | Schema of the Problems module: `Problems`, `Analyses`, `Actions`, `RaciAssignments` — identical to what `EnsureCreated` created before the ITIL modules |
+| `Lot1Validations` | Columns of the batch 1 validations: `Incidents.ResolutionCode`, `Incidents.FirstResponseAt`, `ServiceRequests.RejectionReason`, `Changes.RejectionReason`, `Improvements.AbandonReason`, `Problems.ClosureCode`, `Problems.ResolvedAt` |
+| `IncidentSlaMetrics` | Columns of the incident indicators: `Incidents.ResolutionDueAt` (INC-21), `Incidents.OccurredAt` (INC-27), `Incidents.FirstContactResolution`, `Incidents.OwnerChanged` (INC-23) |
+| `KnowledgeLifecycle` | Columns of the article lifecycle: `KnowledgeArticles.SubmittedAt`, `SubmittedBy` (KB-21), `LastReviewedAt`, `LastReviewedBy`, `ArchiveRequestedAt`, `ArchiveRequestedBy`, `ArchiveRequestReason` (KB-17) |
+| `ProjectManagement` | The project and its components: `Projects`, `ProjectPhases`, `Milestones`, `Deliverables`, `Sprints`, `WorkItems`, `ProjectRisks`, `ProjectIssues` ([project management](practices/project-management.md)) |
+| `Lot1RightsAndStatuses` | Columns of batch 1's step 4 (rights and statuses): `Incidents.ReopenCount`, `Incidents.ReopenReason` (INC-11), `ServiceRequests.CancelledAt` (REQ-09) |
+| `DuplicateDismissals` | `DuplicateDismissals` table: dismissed pairs (“not a duplicate”, ADM-42) — type, identifiers in increasing order (unique), author, date |
+| `Attachments` | `Attachments` table (targeted record, name, type, size, SHA-256 hash, key in the storage, author, date), index (type, id) (SOC-25) |
+| `MailNotifications` | `MailPreferences` table (an account's email choice, address, role and groups read, sent until); `MailSettings.PublicUrl` column (SOC-22) |
+| `Lot3Fin` | Columns `Improvements.FollowUpDate`, `FollowUpDoneAt`, `FollowUpDoneBy`, `FollowUpHolds`, `FollowUpNote` (CSI-15); `RegulatoryNotifications.Severity`, `CompromiseIndicators`, `BreachNature`, `LikelyConsequences` (DRG-08) |
+| `ConfigurationLot3` | `ConfigurationItems.Attributes` column (jsonb, `{}` for the existing CIs, CFG-16) |
+| `KnowledgeLot3` | `KnowledgeArticleVersions` (published versions, KB-15) and `KnowledgeFeedbacks` (one vote per reader, KB-13) tables, in cascade; columns `KnowledgeArticles.Version`, `HelpfulCount`, `NotHelpfulCount` |
+| `ProblemChangeLot3` | Columns `StandardChangeModels.SuspendedAt`, `SuspendedByChangeId`, `SuspendedByChange`, `ReviewedAt`, `ReviewedBy`, `ReviewNote` (CHG-27) |
+| `IncidentParent` | `Incidents.ParentId` column (INC-16), foreign key to the parent incident, set to null when it is deleted |
+| `PlatformSettings` | `MailSettings` (SMTP) and `StorageSettings` (S3 storage of the attachments) tables, one row each, secrets encrypted by the vault (ADM-60, ADM-61) |
+| `RequestTasksSatisfaction` | `RequestCatalogTasks` (a template's predefined tasks) and `RequestTasks` (a request's tasks) tables, in cascade (REQ-24); columns `ServiceRequests.SatisfactionScore`, `SatisfactionComment`, `SatisfactionAt` (REQ-32), `AutoClosed` (REQ-11) |
+| `IncidentProblemLot2` | Columns `Incidents.Channel`, `CallerId`, `CallerDisplayName` (INC-04, INC-05), `EscalationReason` (INC-17); `Problems.Source` (PRB-20, “Proactive” for the existing problems); `Analyses.ValidatedAt`, `ValidatedBy` (PRB-07) |
+| `RequestContestRequalify` | Columns `ServiceRequests.ContestReason` (REQ-10) and `ServiceRequests.CancelReason` (REQ-12) |
+| `ChangeFollowUps` | Columns `Changes.ConflictComment` (CHG-22) and `Changes.ImplementedAt` (CHG-31) |
+| `RegulatoryNotifications` | Columns of the security incident: `Incidents.IsSecurity`, `QualifiedAt`, `QualifiedBy`, `Nis2Important`, `Nis2Reason`, `PersonalDataBreach`, `PersonalDataBreachReason` (INC-40, INC-41); `RegulatoryNotifications` table (`DRG-YYYY-NNNN`): incident (foreign key, cascade deletion), regime, authority, awareness, deadlines and submissions, content, submitted versions; unique per incident and regime (DRG-03) |
+| `Hypervisors` | `SshHostKeys.Protocol` column (ssh for the existing keys, tls for the hypervisors' certificates); `RelationProposals` table (relation proposed between two staging assets, unique per source, target and type, cascade deletion) (CFG-54, CFG-55) |
+| `SshInventory` | Columns `DiscoveredAssets.Services`, `ListeningPorts`; tables `DiscoveredSoftware` (software of a staging asset, cascade deletion) and `SshHostKeys` (host key per perimeter, address and port, unique; pending fingerprint) (CFG-52, CFG-53) |
+| `SnmpV3Interfaces` | Columns `DiscoveryCredentials.AuthProtocol`, `PrivProtocol` (SNMP v3) and `DiscoveredAssets.Interfaces` (interface table read through SNMP) (CFG-51) |
+| `PassiveFingerprint` | `DiscoveredAssets.Banners` column (SSH and HTTP banners, CFG-49); `MacVendors` table: OUI prefix (key), vendor, import date — empty until the Admin has imported the IEEE registry (CFG-50) |
+| `Categories` | `Categories` table: incident and problem categories (ADM-50) — practice, name (unique per practice), active, author, date; the categories already entered are taken up (ADM-52) |
+| `LastLogins` | `LastLogins` table: account (key, lower case) and date of last sign-in, nothing else; daily purge after 13 months without a sign-in (ADM-12) |
+| `CmdbDiscovery` | `ConfigurationItems`: technical identification (`IpAddress`, `MacAddress`, `OperatingSystem`), application portfolio (`AppCode`, `BusinessUnit`, `BusinessOwner…`, `TechnicalOwner…`, `Criticality`, `RtoHours`, `RpoHours`, `GdprSensitive`, `Nis2Scope`, `AppLifecycle`), hardware assets (`Vendor`, `Model`, `SerialNumber`, `PurchaseDate`, `WarrantyExpiry`, `EndOfSupport`), null (booleans false) for the existing rows; indexes on `SerialNumber`, `MacAddress`, `AppCode`. Tables `DiscoveredAssets`, `DiscoveryJobs`, `DiscoveryCredentials` (with `PerimeterId`) and `EndOfLifeRules` (CFG-39 to CFG-48) |
+| `Notifications` | `Notifications` (recipient: `RecipientType` User, Group or Managers and `RecipientId`; `PerimeterId`, target, reference, title, event, author, date; index on recipient and date) and `NotificationReads` (key: notification and account) tables — SOC-21 |
+| `ChangeCabFreezeModels` | Tables `ChangeApprovals` (CHG-20: change — cascade FK —, approver, decision, comment, date; unique per change and approver), `ChangeFreezes` (CHG-25: start, end, reason, author), `StandardChangeModels` (CHG-26: name, description, plans, risk, active, author, dates); `Changes.StandardModelId` (FK, deleting the template refused as long as a change comes from it) |
+| `ChangeActualDatesReview` | `Changes.ActualStart`, `ActualEnd` (CHG-14), `PirNotes` (CHG-15), null for the existing rows |
+| `RequestCatalog` | `RequestCatalogItems` table (name, description, service — set to null when it is deleted —, approval required, target time, fulfilment group, active, author, dates); `ServiceRequests.CatalogItemId` (FK, deleting the template refused as long as a request comes from it) — REQ-20 to REQ-23 |
+| `AgreementComplianceTarget` | `Agreements.ComplianceTarget` (numeric(5,2), null for the existing rows: no alert) — SLM-20, SLM-23 |
+| `ServiceHoursOnHold` | `Services.WorkingDays`, `OpeningTime`, `ClosingTime`, `Holidays`, `TimeZone` (SLM-14); `Incidents.OnHoldReason` (INC-07), `OnHoldSince`, `HeldMinutes` (INC-22, 0 for the existing rows) |
+| `ServiceCatalogLinks` | `ServiceId` (FK → `Services`, set to null when the service is deleted, index) on `Incidents`, `Problems`, `ServiceRequests`; `ServiceRequests.AffectedService`; migration: an `AffectedService` equal (case ignored) to a service's name attaches the incident or the problem to that service (SLM-10, INC-20) |
+| `AgreementReviewResponse` | `Agreements.ResponseHoursP1` to `P4` (SLM-13), `Incidents.ResponseDueAt`; `AgreementReviews` table (SLM-22: SLA, date, author, findings, decisions, next review; cascade FK) |
+| `AssessmentEvidence` | `AssessmentEvidences` table (NIS-08): assessment (FK, cascade), requirement, `TargetType`, `TargetId`, `Reference`, `Title` copied, `Content` (NIS-25: frozen discovery state, type `discovery`, without a target; empty for a link), `CreatedBy`, `CreatedAt`; unique per (assessment, requirement, type, target) |
+| `AssessmentNextDate` | `Assessments.NextAssessmentDate` (NIS-16), null for the existing rows: set at the next validation |
+| `ProblemReopenActionApproval` | `Problems.ReopenReason` (PRB-10); `Actions.ApprovalRequestedAt`, `ApprovalRequestedBy` (PRB-25), `ChangeId`, `ChangeReference` (PRB-27); null columns |
+| `CiVerification` | `ConfigurationItems.LastVerifiedAt`, `ConfigurationItems.LastVerifiedBy` (CFG-15), null for the existing rows |
+| `ImprovementSourcePriority` | `Improvements.Source` (“Suggestion” for the existing rows, CSI-10), `Improvements.Value`, `Improvements.Effort` (CSI-12) |
+| `Comments` | `Comments` table (SOC-24): `TargetType`, `TargetId` (like a link), `Visibility` (`Public` or `Note`), `Body` (4,000), `Author`, `AuthorDisplayName`, `CreatedAt`; index on (`TargetType`, `TargetId`) |
+| `AssessmentReferentialVersion` | `Assessments.ReferentialVersion` (the existing assessments receive the shipped version, ReCyF v2.5) and `Assessments.FrozenRequirementsJson` (NIS-18) |
+| `ProblemOwner` | `Problems` moves onto the `Record` core: columns `OwnerType`, `OwnerId`, `OwnerDisplayName` (problem manager, PRB-21) |
+| `Perimeters` | `Perimeters` (unique name, description, soft deletion) and `PerimeterAssignments` (AD principal, user or group, Manager or User role; unique per perimeter, principal and role) tables; “Organisation” perimeter (Id 1) created; `PerimeterId` column (FK, index, default 1) on `Problems` and each practice table: the existing rows are attached to “Organisation” ([perimeters](perimeters.md), PER-10) |
+| `AuditJournal` | `AuditEntries` table of the audit log (SOC-20): type and identifier of the record, copied reference, action, field, old and new value, reason, author, date; indexes on (type, identifier) and on the date |
+| `OptionalFeatures` | `OptionalFeatures` table (feature key, turned on or not, date and author of the last change, OPT-01); `AuditEntries.Origin` column (30 characters, “Manual” for the existing lines, OPT-08) |
+| `FeatureEvents` | `FeatureEvents` table of the optional features' feed (increasing number, type, type and identifier of the record, perimeter, date), index on the date for the purge (OPT-12) |
+| `FeatureSettings` | `OptionalFeatures.SettingsJson` column: a feature's own settings as JSON, null as long as the Admin has set nothing (OPT-02, TRI-13) |
+| `LanguageModelSettings` | `LanguageModelSettings` table: settings of the language model, a single row (turned on, location, address, model, key encrypted by the vault, timeout, maximum size of a response, confirmation of a hosted model) (OPT-20, OPT-22, OPT-23) |
+| `LanguageModelCall` | `LanguageModelCalls` table: trace of each call to the language model (feature, task, model, location, prompt version, SHA-256 hash of the pseudonymised input, duration, outcome, attempts, discarded responses, reason), without the prompt or the response; indexes on the date and on (feature, date); purged after 90 days (OPT-27) |
+| `AssistedCmdbAnalysis` | `AssistedCmdbAnalyses` table: assisted CMDB analysis (perimeter, tasks, chosen CIs or the whole perimeter, status Queued, In progress, Done or Failed, reason, CIs analysed, proposals made and discarded, author, dates, last report); filtered unique index: only one active analysis per perimeter (CMA-01) |
+| `NamingConvention` | `NamingConventions` table: naming convention of a CI type (unique type, description, examples one per line, author and date of the last change), sent to the model by the Rename task (CMA-04) |
+| `DiscoveryJobAssistedCmdb` | `DiscoveryJobs.AssistedCmdb` column (boolean, false by default): “Analyse with the assisted CMDB” option of a discovery job, which triggers the staging area help at its end (CMA-08) |
+| `Proposals` | `Proposals` (feature, target, perimeter, field, before and proposed values, reasons, cited records as JSON, confidence, status, value kept, decision; index on the target and the status) and `ProposalCounts` (monthly counts per feature and per field, composite key) tables (OPT-14, OPT-15, OPT-17) |
+| `ProbableOutages` | `ProbableOutages` (probable outage reported by assisted triage: feature, perimeter, link, service, reason, dates of formation, update and closure; index on the closure) and `ProbableOutageMembers` (incidents of the group, composite key, deleted with their incident or their group) tables (TRI-07) |
+| `OrganisationSettings` | `OrganisationSettings` table, one row (ORG-01): identity (`Name`, `ShortName`, `LoginMessage`, `SupportEmail`, `SupportPhone`, `SupportUrl`, ORG-03, ORG-06); organisation's time zone (`TimeZone`, IANA name), default working calendar (`DefaultWorkingDays`, `DefaultOpeningTime`, `DefaultClosingTime`, `DefaultHolidays`), daily digest time (`DigestTime`); the row is created at startup with `Discovery:TimeZone`, otherwise `Europe/Paris` ([ORG-10](organisation.md)) |
+| `OrganisationLogo` | `OrganisationLogos` table, one row per theme (`Theme`: `light` or `dark`, key): content (`Content`, bytea, 512 KB at most), type read from the signature (`ContentType`: `image/png` or `image/webp`), dimensions, hash (`Hash`, the version served to the browser), author and date; kept in the database, S3 storage being optional ([ORG-05](organisation.md)) |
+| `AssistedDraftingRequests` | `AssistedDraftingRequests` table (RED-04): assisted drafting request (task, type and identifier of the record, perimeter, status Requested, In progress, Done or Failed, reason, draft submitted, drafts discarded by schema and by missing fact, requester and their rights at the request — global scope, roles per perimeter and groups as JSON, RED-03 —, dates, last report); filtered unique index: only one open request per task and per record; index on the requester and the date (limit per hour). `Proposals.After` becomes `text` (article or review draft, OPT-14); columns `Proposals.RequestedBy` and `Proposals.RequestId` (draft seen and decided by its requester only, RED-09) |
+| `CartographyResilience` | Mapping and resilience (F19, step 1): `Services.RtoHours` and `RpoHours` (target RTO and RPO, CAR-04); rebuild sheet of a CI (`ConfigurationItems.RebuildHours` as `numeric(7,1)`, `RecoverySite`, `ProcedureArticleId`, `RebuildAutomation`, `AutomationTool`, `RebuildConfidence`, CAR-15); `RestorationTests` table (CAR-17: CI, test day, Successful or Failed result, comment, author and date; cascade deletion with the CI, index CI and day). The “Data” CI type and the *Owns*, *Reads*, *Writes* relations are values, without a column (CAR-02, CAR-03) |
 | `EnglishValues` | English edition: the stored values (statuses, types, codes, levels, audit actions and origins, logo themes, outage basis…) move from French to English, by exact match over the listed columns; free text (titles, categories, locations) is untouched, and the audit log is translated only for these fields. The two filtered unique indexes of `AssistedCmdbAnalyses` and `AssistedDraftingRequests` are rebuilt on the English statuses; the default perimeter's seed is translated. One way only: `Down()` restores the schema, not the French values. |
 | `EnglishEssayTask` | English edition, assisted features: the language model test (OPT-26) is traced under the task name `test` instead of `essai`; the existing traces are renamed. No schema change; `Down()` restores `essai`. |
-| `ItilModules` | Les dix tables des autres processus et des liens (`ItemLinks`, `Incidents`, `ServiceRequests`, `Changes`, `ConfigurationItems`, `CiRelationships`, `Services`, `Agreements`, `KnowledgeArticles`, `Improvements`) ; aucune modification des tables existantes |
+| `ItilModules` | The ten tables of the other practices and of the links (`ItemLinks`, `Incidents`, `ServiceRequests`, `Changes`, `ConfigurationItems`, `CiRelationships`, `Services`, `Agreements`, `KnowledgeArticles`, `Improvements`); no change to the existing tables |
 
-**Reprise d'une base créée par `EnsureCreated`** (installations antérieures, sans
-historique) : au démarrage, si `__EFMigrationsHistory` n'existe pas mais que `Problems`
-existe, l'API inscrit `Initial` comme appliquée — et `ItilModules` si `Incidents` existe
-aussi —, puis applique les migrations restantes. Les données sont conservées.
+**Taking up a database created by `EnsureCreated`** (older installations, without
+history): at startup, if `__EFMigrationsHistory` does not exist but `Problems`
+does, the API records `Initial` as applied — and `ItilModules` if `Incidents` exists
+too —, then applies the remaining migrations. The data is kept.
 
-Faire évoluer le modèle : [exploitation § Évolutions de schéma](operations.md#schema-changes).
+Changing the model: [operations § Schema changes](operations.md#schema-changes).
 
-## Entités — module Gestion des problèmes
+## Entities — Problem management module
 
-Source : `backend/Modules/ProblemManagement/Models/Entities.cs`.
+Source: `backend/Modules/ProblemManagement/Models/Entities.cs`.
 
 ```mermaid
 erDiagram
-    Problem ||--o{ RcaAnalysis : "est analysé par"
-    Problem ||--o{ CorrectiveAction : "est traité par"
-    CorrectiveAction ||--|{ RaciAssignment : "est affectée via"
+    Problem ||--o{ RcaAnalysis : "is analysed by"
+    Problem ||--o{ CorrectiveAction : "is handled by"
+    CorrectiveAction ||--|{ RaciAssignment : "is assigned through"
 ```
 
-| `DbSet` | Entité | Table |
+| `DbSet` | Entity | Table |
 |---|---|---|
 | `Problems` | `Problem` | `Problems` |
 | `Analyses` | `RcaAnalysis` | `Analyses` |
@@ -103,165 +103,165 @@ erDiagram
 
 ### Problem
 
-| Champ | Type | Règle |
+| Field | Type | Rule |
 |---|---|---|
-| `Reference` | texte (20) | **unique** (index) — `PRB-AAAA-NNNN` |
-| *Colonnes du socle* | | `Problem` dérive de `Record` depuis la migration `ProblemOwner` : périmètre, responsable AD (`OwnerType`, `OwnerId`, `OwnerDisplayName` = gestionnaire du problème, PRB-21), traçabilité ([socle](#entités--socle-commun-des-processus)) |
-| `Title` | texte (200) | |
-| `Description` | texte | |
-| `Status` | texte (30) | `Nouveau`, `En analyse`, `Erreur connue`, `Résolu`, `Clos` |
-| `Impact` | texte (10) | `Faible`, `Moyen`, `Élevé` |
-| `Urgency` | texte (10) | `Faible`, `Moyenne`, `Élevée` |
-| `Priority` | texte (10) | `P1`…`P4`, **dérivée** impact × urgence |
-| `Category`, `AffectedService` | texte (100 / 150) | |
-| `CreatedBy`, `CreatedByDisplayName` | texte (100 / 200) | `sAMAccountName` et nom AD du déclarant |
-| `KnownErrorWorkaround` | texte, nullable | contournement (erreur connue) |
-| `RootCause` | texte, nullable | cause racine **validée** |
-| `CreatedAt`, `UpdatedAt` | horodatage UTC | |
-| `ClosedAt` | horodatage UTC, nullable | posé au passage à `Clos` — base du MTTR |
-| `ClosureCode` | texte (30), nullable | `Corrigé`, `Erreur connue acceptée`, `Doublon`, `Non retenu` — exigé à la clôture, effacé à la réouverture (PRB-13) |
-| `ResolvedAt` | horodatage UTC, nullable | posé à l'entrée en `Résolu`, effacé au retour en analyse (PRB-14) |
+| `Reference` | text (20) | **unique** (index) — `PRB-YYYY-NNNN` |
+| *Core columns* | | `Problem` derives from `Record` since the `ProblemOwner` migration: perimeter, AD owner (`OwnerType`, `OwnerId`, `OwnerDisplayName` = problem manager, PRB-21), traceability ([core](#entities--shared-core-of-the-practices)) |
+| `Title` | text (200) | |
+| `Description` | text | |
+| `Status` | text (30) | `New`, `Under analysis`, `Known error`, `Resolved`, `Closed` |
+| `Impact` | text (10) | `Low`, `Medium`, `High` |
+| `Urgency` | text (10) | `Low`, `Medium`, `High` |
+| `Priority` | text (10) | `P1`…`P4`, **derived** impact × urgency |
+| `Category`, `AffectedService` | text (100 / 150) | |
+| `CreatedBy`, `CreatedByDisplayName` | text (100 / 200) | `sAMAccountName` and AD name of the reporter |
+| `KnownErrorWorkaround` | text, nullable | workaround (known error) |
+| `RootCause` | text, nullable | **validated** root cause |
+| `CreatedAt`, `UpdatedAt` | UTC timestamp | |
+| `ClosedAt` | UTC timestamp, nullable | set on moving to `Closed` — basis of the MTTR |
+| `ClosureCode` | text (30), nullable | `Fixed`, `Known error accepted`, `Duplicate`, `Not pursued` — required at closure, cleared on reopening (PRB-13) |
+| `ResolvedAt` | UTC timestamp, nullable | set on entering `Resolved`, cleared on going back to analysis (PRB-14) |
 
 ### RcaAnalysis
 
-| Champ | Type | Règle |
+| Field | Type | Rule |
 |---|---|---|
 | `ProblemId` | FK → `Problem` | cascade |
-| `Method` | texte (20) | `FIVE_WHYS`, `ISHIKAWA`, `FTA` |
-| `DataJson` | texte (JSON) | structure propre à la méthode, voir ci-dessous |
-| `Conclusion` | texte, nullable | cause racine identifiée par l'analyse |
+| `Method` | text (20) | `FIVE_WHYS`, `ISHIKAWA`, `FTA` |
+| `DataJson` | text (JSON) | structure specific to the method, see below |
+| `Conclusion` | text, nullable | root cause identified by the analysis |
 | `CreatedBy`, `CreatedAt`, `UpdatedAt` | | |
 
 ### CorrectiveAction
 
-| Champ | Type | Règle |
+| Field | Type | Rule |
 |---|---|---|
 | `ProblemId` | FK → `Problem` | cascade |
-| `Title` (200), `Description` | texte | |
-| `Status` | texte (20) | `À faire`, `En cours`, `Terminée`, `Annulée` |
-| `DueDate` | horodatage, nullable | échéance — base du calcul de retard |
-| `CompletedAt` | horodatage, nullable | posé au passage à `Terminée` |
+| `Title` (200), `Description` | text | |
+| `Status` | text (20) | `To do`, `In progress`, `Done`, `Cancelled` |
+| `DueDate` | timestamp, nullable | deadline — basis of the overdue computation |
+| `CompletedAt` | timestamp, nullable | set on moving to `Done` |
 | `CreatedBy`, `CreatedAt` | | |
 
 ### RaciAssignment
 
-| Champ | Type | Règle |
+| Field | Type | Rule |
 |---|---|---|
 | `CorrectiveActionId` | FK → `CorrectiveAction` | cascade |
-| `Role` | texte (1) | `R`, `A`, `C`, `I` |
-| `AssigneeType` | texte (10) | `User` ou `Group` |
-| `AssigneeId` | texte (200) | `sAMAccountName` (utilisateur) ou `cn` (groupe AD) |
-| `AssigneeDisplayName` | texte (250) | nom d'affichage au moment de l'affectation |
+| `Role` | text (1) | `R`, `A`, `C`, `I` |
+| `AssigneeType` | text (10) | `User` or `Group` |
+| `AssigneeId` | text (200) | `sAMAccountName` (user) or `cn` (AD group) |
+| `AssigneeDisplayName` | text (250) | display name at the time of the assignment |
 
-Les identités sont des **chaînes AD**, sans table d'utilisateurs : un renommage dans l'AD
-n'est pas répercuté sur les enregistrements existants.
+Identities are **AD strings**, without a users table: a rename in AD
+is not carried over to the existing records.
 
-### Suppressions
+### Deletions
 
-En cascade : `Problem` → `RcaAnalysis` et `CorrectiveAction` → `RaciAssignment`.
+In cascade: `Problem` → `RcaAnalysis` and `CorrectiveAction` → `RaciAssignment`.
 
-## Formats JSON des analyses (`DataJson`)
+## JSON formats of the analyses (`DataJson`)
 
-Le JSON permet d'ajouter une méthodologie sans évolution de schéma.
+JSON makes it possible to add a methodology without a schema change.
 
-- **5 Pourquoi** : `{ "problem": "...", "whys": ["...", ...], "rootCause": "..." }`
-- **Ishikawa (6M)** : `{ "categories": { "Méthode": ["..."], ... }, "rootCause": "..." }`
-- **FTA** : arbre récursif `{ "root": { "label": "...", "gate": "OR|AND", "children": [...] }, "rootCause": "..." }`
+- **5 Whys**: `{ "problem": "...", "whys": ["...", ...], "rootCause": "..." }`
+- **Ishikawa (6M)**: `{ "categories": { "Method": ["..."], ... }, "rootCause": "..." }`
+- **FTA**: recursive tree `{ "root": { "label": "...", "gate": "OR|AND", "children": [...] }, "rootCause": "..." }`
 
-## Entités — socle commun des processus
+## Entities — shared core of the practices
 
-Les entités des autres processus dérivent de `Record` (`backend/Core/Records/Record.cs`,
-classe non mappée) : chaque processus a sa table, avec ces colonnes communes.
+The entities of the other practices derive from `Record` (`backend/Core/Records/Record.cs`,
+an unmapped class): each practice has its table, with these shared columns.
 
-| Champ | Type | Règle |
+| Field | Type | Rule |
 |---|---|---|
-| `Reference` | texte (20) | **unique** (index par table) — `XXX-AAAA-NNNN` |
-| `Title` | texte (200) | obligatoire ; porte le *nom* pour un CI ou un service |
-| `Description` | texte | |
-| `Status` | texte (30) | liste fermée propre au processus ([règles métier](business-rules.md#5-règles-communes-aux-processus)) |
-| `OwnerType`, `OwnerId`, `OwnerDisplayName` | texte (10 / 200 / 250), nullable | responsable AD : `User` ou `Group` |
-| `CreatedBy`, `CreatedByDisplayName` | texte (100 / 200) | |
-| `CreatedAt`, `UpdatedAt` | horodatage UTC | |
-| `PerimeterId` | entier, FK → `Perimeters` (suppression refusée), index | périmètre de l'enregistrement, « Organisation » (1) par défaut ([PER-04, PER-10](perimeters.md)) ; aussi sur `Problems` |
+| `Reference` | text (20) | **unique** (index per table) — `XXX-YYYY-NNNN` |
+| `Title` | text (200) | mandatory; carries the *name* for a CI or a service |
+| `Description` | text | |
+| `Status` | text (30) | closed list specific to the practice ([business rules](business-rules.md#5-rules-shared-by-the-practices)) |
+| `OwnerType`, `OwnerId`, `OwnerDisplayName` | text (10 / 200 / 250), nullable | AD owner: `User` or `Group` |
+| `CreatedBy`, `CreatedByDisplayName` | text (100 / 200) | |
+| `CreatedAt`, `UpdatedAt` | UTC timestamp | |
+| `PerimeterId` | integer, FK → `Perimeters` (deletion refused), index | the record's perimeter, “Organisation” (1) by default ([PER-04, PER-10](perimeters.md)); also on `Problems` |
 
-### Tables des processus
+### Practice tables
 
-| Table (entité) | Préfixe | Colonnes propres |
+| Table (entity) | Prefix | Own columns |
 |---|---|---|
-| `Incidents` (`Incident`) | INC | `ResolutionCode`, `FirstResponseAt`, `ReopenCount`, `ReopenReason`, `ResolutionDueAt`, `OccurredAt`, `FirstContactResolution`, `OwnerChanged`, `Impact`, `Urgency`, `Priority` (dérivée), `Category`, `AffectedService`, `IsMajor`, `Resolution`, `ResolvedAt`, `ClosedAt` |
+| `Incidents` (`Incident`) | INC | `ResolutionCode`, `FirstResponseAt`, `ReopenCount`, `ReopenReason`, `ResolutionDueAt`, `OccurredAt`, `FirstContactResolution`, `OwnerChanged`, `Impact`, `Urgency`, `Priority` (derived), `Category`, `AffectedService`, `IsMajor`, `Resolution`, `ResolvedAt`, `ClosedAt` |
 | `ServiceRequests` (`ServiceRequest`) | REQ | `RejectionReason`, `RequestedItem`, `RequestedFor`, `RequestedForDisplayName`, `DueDate`, `ApprovedBy`, `ApprovedAt`, `FulfilledAt`, `ClosedAt`, `CancelledAt` |
 | `Changes` (`Change`) | CHG | `RejectionReason`, `ChangeType`, `Risk`, `PlannedStart`, `PlannedEnd`, `ImplementationPlan`, `BackoutPlan`, `Outcome`, `AuthorizedBy`, `AuthorizedAt`, `ClosedAt` |
-| `ConfigurationItems` (`ConfigurationItem`) | CI | `CiType`, `Environment`, `Location`, `LastVerifiedAt`, `LastVerifiedBy`, `IpAddress`, `MacAddress`, `OperatingSystem` ; portefeuille applicatif (`AppCode`…`AppLifecycle`) et actifs matériels (`Vendor`…`EndOfSupport`) : [§ 3 de la pratique](practices/service-configuration-management.md#3-données) ; fiche de reconstruction (`RebuildHours`…`RebuildConfidence`, [CAR-15](mapping-and-resilience.md#33-rebuild)) ; tests de restauration dans `RestorationTests` (CAR-17) |
-| `Services` (`ItService`) | SVC | `Criticality`, `ServiceHours` ; `RtoHours`, `RpoHours` (cibles de continuité, [CAR-04](mapping-and-resilience.md#31-model-and-map)) |
-| `Agreements` (`ServiceLevelAgreement`) | SLA | `ServiceId` (FK → `Services`, cascade), `Customer`, `AvailabilityTarget` (décimal 5,2), `ResolutionHoursP1`…`P4`, `ValidFrom`, `ValidTo`, `ReviewDate` |
+| `ConfigurationItems` (`ConfigurationItem`) | CI | `CiType`, `Environment`, `Location`, `LastVerifiedAt`, `LastVerifiedBy`, `IpAddress`, `MacAddress`, `OperatingSystem`; application portfolio (`AppCode`…`AppLifecycle`) and hardware assets (`Vendor`…`EndOfSupport`): [§ 3 of the practice](practices/service-configuration-management.md#3-données); rebuild sheet (`RebuildHours`…`RebuildConfidence`, [CAR-15](mapping-and-resilience.md#33-rebuild)); restore tests in `RestorationTests` (CAR-17) |
+| `Services` (`ItService`) | SVC | `Criticality`, `ServiceHours`; `RtoHours`, `RpoHours` (continuity targets, [CAR-04](mapping-and-resilience.md#31-model-and-map)) |
+| `Agreements` (`ServiceLevelAgreement`) | SLA | `ServiceId` (FK → `Services`, cascade), `Customer`, `AvailabilityTarget` (decimal 5,2), `ResolutionHoursP1`…`P4`, `ValidFrom`, `ValidTo`, `ReviewDate` |
 | `KnowledgeArticles` (`KnowledgeArticle`) | KB | `ArticleType`, `Content` (Markdown), `Keywords`, `ReviewDate`, `PublishedBy`, `PublishedAt`, `SubmittedAt`, `SubmittedBy`, `LastReviewedAt`, `LastReviewedBy`, `ArchiveRequestedAt`, `ArchiveRequestedBy`, `ArchiveRequestReason` |
 | `Improvements` (`Improvement`) | AMI | `Source`, `Value`, `Effort`, `AbandonReason`, `Step` (1–7), `Priority`, `Benefit`, `Baseline`, `Target`, `Outcome`, `DueDate`, `ValidatedBy`, `ValidatedAt`, `CompletedAt` |
-| `Assessments` (`Assessment`) | EVA | `EntityCategory` (Entité importante, Entité essentielle), `ValidatedBy`, `ValidatedAt`, `ReferentialVersion` (texte 100), `FrozenRequirementsJson` (exigences figées à la validation, NIS-18) |
-| `Projects` (`Project`) | PRJ | `Method`, `Components` (liste séparée par des virgules), `StartDate`, `TargetEndDate`, `Budget`, `ActualCost` (décimal 14,2), business case (`Justification`, `ExpectedBenefits`, `ExpectedCosts`, `MajorRisks`), tolérances (`ToleranceDays`, `ToleranceCostPercent` décimal 6,2, `ToleranceScope`, `ToleranceQuality`), `ValidatedBy`, `ValidatedAt`, `AbandonReason`, `ClosedAt` |
+| `Assessments` (`Assessment`) | EVA | `EntityCategory` (Important entity, Essential entity), `ValidatedBy`, `ValidatedAt`, `ReferentialVersion` (text 100), `FrozenRequirementsJson` (requirements frozen at validation, NIS-18) |
+| `Projects` (`Project`) | PRJ | `Method`, `Components` (comma-separated list), `StartDate`, `TargetEndDate`, `Budget`, `ActualCost` (decimal 14,2), business case (`Justification`, `ExpectedBenefits`, `ExpectedCosts`, `MajorRisks`), tolerances (`ToleranceDays`, `ToleranceCostPercent` decimal 6,2, `ToleranceScope`, `ToleranceQuality`), `ValidatedBy`, `ValidatedAt`, `AbandonReason`, `ClosedAt` |
 
 ```mermaid
 erDiagram
     ConfigurationItem ||--o{ CiRelationship : "source"
-    ConfigurationItem ||--o{ CiRelationship : "cible"
-    ItService ||--o{ ServiceLevelAgreement : "est couvert par"
-    SecurityObjective ||--o{ SecurityRequirement : "décline"
-    Assessment ||--o{ AssessmentResponse : "contient"
-    SecurityRequirement ||--o{ AssessmentResponse : "est évaluée par"
+    ConfigurationItem ||--o{ CiRelationship : "target"
+    ItService ||--o{ ServiceLevelAgreement : "is covered by"
+    SecurityObjective ||--o{ SecurityRequirement : "breaks down into"
+    Assessment ||--o{ AssessmentResponse : "contains"
+    SecurityRequirement ||--o{ AssessmentResponse : "is assessed by"
 ```
 
-- **Référentiel NIS 2** (migration `ComplianceAssessment`) : `SecurityObjectives` (`Id` =
-  numéro 1 à 20, `Title`, `Pillar`) et `SecurityRequirements` (`Code` unique, `ObjectiveId`,
+- **NIS 2 framework** (`ComplianceAssessment` migration): `SecurityObjectives` (`Id` =
+  number 1 to 20, `Title`, `Pillar`) and `SecurityRequirements` (unique `Code`, `ObjectiveId`,
   `Theme`, `ForImportant`, `ForEssential`, `IsoControls`, `Order`, `Text`, `TextImportedAt`),
-  alignées au démarrage sur les CSV embarqués sans écraser `Text`
+  aligned at startup on the shipped CSVs without overwriting `Text`
   ([ADR-0012](../decisions/adr-0012-nis2-framework-versioned-structure-imported-text.md)).
-  `AssessmentResponses` : `AssessmentId` (cascade), `RequirementId`, `Score` (0–3, null si
-  non applicable), `NotApplicable`, `Justification`, `UpdatedBy`, `UpdatedAt` ; une réponse
-  par exigence et par évaluation.
+  `AssessmentResponses`: `AssessmentId` (cascade), `RequirementId`, `Score` (0–3, null if
+  not applicable), `NotApplicable`, `Justification`, `UpdatedBy`, `UpdatedAt`; one answer
+  per requirement and per assessment.
 
-- **Composants d'un projet** (migration `ProjectManagement`) : chaque table porte `ProjectId`
-  (FK → `Projects`, cascade), `CreatedAt`, `CreatedBy`. `ProjectPhases` (`Kind` Phase ou
-  Étape, `Name`, `Order`, `PlannedStart`, `PlannedEnd`, `Status`, `ApprovedBy`, `ApprovedAt`),
+- **Components of a project** (`ProjectManagement` migration): each table carries `ProjectId`
+  (FK → `Projects`, cascade), `CreatedAt`, `CreatedBy`. `ProjectPhases` (`Kind` Phase or
+  Step, `Name`, `Order`, `PlannedStart`, `PlannedEnd`, `Status`, `ApprovedBy`, `ApprovedAt`),
   `Milestones` (`Name`, `PhaseId`, `DueDate`, `AchievedAt`), `Deliverables` (`Name`,
   `Description`, `PhaseId`, `DueDate`, `Status`, `ValidatedBy`, `ValidatedAt`), `Sprints`
   (`Name`, `Goal`, `StartDate`, `EndDate`, `Status`), `WorkItems` (`Type`, `Title`,
-  `Description`, `AcceptanceCriteria`, `Points`, `Rank`, `SprintId` indexé, `Status`,
+  `Description`, `AcceptanceCriteria`, `Points`, `Rank`, indexed `SprintId`, `Status`,
   `AssigneeId`, `AssigneeDisplayName`, `CompletedAt`), `ProjectRisks` (`Title`,
-  `Description`, `Probability`, `Impact`, `Response`, `OwnerDisplayName`, `Status` ; la
-  criticité est calculée, pas stockée), `ProjectIssues` (`Type`, `Title`, `Description`,
+  `Description`, `Probability`, `Impact`, `Response`, `OwnerDisplayName`, `Status`; the
+  criticality is computed, not stored), `ProjectIssues` (`Type`, `Title`, `Description`,
   `Severity`, `Status`, `Resolution`, `ClosedAt`).
-- **`CiRelationships`** : `SourceId`, `TargetId` (FK → `ConfigurationItems`, cascade des deux
-  côtés), `Type` (`Dépend de`, `Héberge`, `Fait partie de`, `Se connecte à`).
-- **Découverte** (migration `CmdbDiscovery`, [§ 3.5 de la pratique](practices/service-configuration-management.md#35-découverte-et-sas-de-staging)) :
-  `DiscoveredAssets` (`MatchedCiId` FK → `ConfigurationItems` mise à null à sa suppression,
-  `JobId` FK → `DiscoveryJobs` mise à null ; index sur périmètre et statut),
-  `DiscoveryJobs` (`CredentialId` FK → `DiscoveryCredentials`, suppression refusée tant
-  qu'une tâche l'utilise), `DiscoveryCredentials` (`EncryptedSecret` : `v1:` puis nonce,
-  étiquette et chiffré AES-256-GCM en base64, jamais exposé), `EndOfLifeRules` (`Product`
-  unique, `EndOfSupport`, `Notes`).
-- **`SearchPassages`** (socle, `backend/Core/Search/SearchPassage.cs`, migration `SearchIndex`) :
-  index **dérivé** de la recherche hybride, reconstructible, jamais saisi. `SourceType`,
-  `SourceId`, `Reference`, `Title`, `Status`, `Ordinal`, `Text` (passage de 800 caractères
-  au plus), `Embedding` (`real[]`, vecteur normalisé de 1024 dimensions, null sans service
-  d'embeddings), `EmbeddingModel`, `SearchVector` (colonne **générée** par PostgreSQL :
-  `to_tsvector('french', …)` sur titre et texte, index GIN), `IndexedAt` ; hors du modèle EF,
-  `EmbeddingVector` (`vector(1024)`, colonne **générée** depuis `Embedding`, `NULL` pour une
-  autre dimension, index HNSW `vector_cosine_ops` ; extension `vector`, migration `Pgvector`)
-  ([recherche](search.md), [ADR-0013](../decisions/adr-0013-hybrid-search-separate-embeddings-service.md),
+- **`CiRelationships`**: `SourceId`, `TargetId` (FK → `ConfigurationItems`, cascade on both
+  sides), `Type` (`Depends on`, `Hosts`, `Part of`, `Connects to`; `Owns`, `Reads`, `Writes` towards a Data CI).
+- **Discovery** (`CmdbDiscovery` migration, [§ 3.5 of the practice](practices/service-configuration-management.md#35-découverte-et-sas-de-staging)):
+  `DiscoveredAssets` (`MatchedCiId` FK → `ConfigurationItems` set to null when it is deleted,
+  `JobId` FK → `DiscoveryJobs` set to null; index on perimeter and status),
+  `DiscoveryJobs` (`CredentialId` FK → `DiscoveryCredentials`, deletion refused as long
+  as a job uses it), `DiscoveryCredentials` (`EncryptedSecret`: `v1:` then nonce,
+  tag and AES-256-GCM ciphertext in base64, never exposed), `EndOfLifeRules` (unique `Product`,
+  `EndOfSupport`, `Notes`).
+- **`SearchPassages`** (core, `backend/Core/Search/SearchPassage.cs`, `SearchIndex` migration):
+  **derived** index of hybrid search, rebuildable, never entered. `SourceType`,
+  `SourceId`, `Reference`, `Title`, `Status`, `Ordinal`, `Text` (passage of 800 characters
+  at most), `Embedding` (`real[]`, normalised vector of 1024 dimensions, null without the embeddings
+  service), `EmbeddingModel`, `SearchVector` (column **generated** by PostgreSQL:
+  `to_tsvector('french', …)` on title and text, GIN index), `IndexedAt`; outside the EF model,
+  `EmbeddingVector` (`vector(1024)`, column **generated** from `Embedding`, `NULL` for another
+  dimension, HNSW index `vector_cosine_ops`; `vector` extension, `Pgvector` migration)
+  ([search](search.md), [ADR-0013](../decisions/adr-0013-hybrid-search-separate-embeddings-service.md),
   [ADR-0022](../decisions/adr-0022-pgvector-similarity-in-postgresql.md)).
-- **`ItemLinks`** (socle, `backend/Core/Links/ItemLink.cs`) : `FromType`, `FromId`, `ToType`,
-  `ToId`, `CreatedBy`, `CreatedAt`. Types : `problem`, `incident`, `request`, `change`, `ci`,
-  `service`, `agreement`, `article`, `improvement`, `assessment`, `project`. Pas de clé étrangère (une extrémité
-  peut appartenir à n'importe quelle table) : les liens d'un enregistrement sont supprimés
-  avec lui par l'API, et un lien orphelin est ignoré à la lecture. Index sur
-  (`FromType`, `FromId`) et (`ToType`, `ToId`).
-- Les dates saisies sans fuseau sont lues en UTC (`Dates.Utc`) : les colonnes sont en `timestamptz`.
+- **`ItemLinks`** (core, `backend/Core/Links/ItemLink.cs`): `FromType`, `FromId`, `ToType`,
+  `ToId`, `CreatedBy`, `CreatedAt`. Types: `problem`, `incident`, `request`, `change`, `ci`,
+  `service`, `agreement`, `article`, `improvement`, `assessment`, `project`. No foreign key (an end
+  can belong to any table): a record's links are deleted
+  with it by the API, and an orphan link is ignored at reading. Indexes on
+  (`FromType`, `FromId`) and (`ToType`, `ToId`).
+- Dates entered without a time zone are read as UTC (`Dates.Utc`): the columns are `timestamptz`.
 
-## Ajouter les entités d'un module
+## Adding the entities of a module
 
-1. Déclarer les entités dans `backend/Modules/<Processus>/Models/` (dérivées de `Record` pour un processus).
-2. Ajouter les `DbSet`, l'index unique de la référence et la configuration (`OnModelCreating`) dans `AppDbContext`.
-3. Déclarer les **DTO de réponse** dans `Models/Views.cs` (`XxxView.From(entité)`) : l'API ne renvoie jamais une entité
-   ([ADR-0016](../decisions/adr-0016-api-responses-as-dtos.md) ; `EntityGuard` le refuse à l'exécution). Un nouveau
-   champ n'est exposé qu'en l'ajoutant à la vue ; l'instantané `openapi-reponses.json` se met à jour avec
+1. Declare the entities in `backend/Modules/<Practice>/Models/` (derived from `Record` for a practice).
+2. Add the `DbSet`, the unique index of the reference and the configuration (`OnModelCreating`) in `AppDbContext`.
+3. Declare the **response DTOs** in `Models/Views.cs` (`XxxView.From(entity)`): the API never returns an entity
+   ([ADR-0016](../decisions/adr-0016-api-responses-as-dtos.md); `EntityGuard` refuses it at run time). A new
+   field is only exposed by adding it to the view; the `openapi-reponses.json` snapshot is updated with
    `UPDATE_OPENAPI_SNAPSHOT=1 dotnet test`.
-4. Documenter les tables ici.
+4. Document the tables here.

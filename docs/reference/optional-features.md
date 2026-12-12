@@ -7,7 +7,7 @@
 > a shared container, `features`; the MCP server in its own, `mcp`. The API keeps the
 > core: activation, proposals, audit log. This document describes this core, the
 > contract between the API and the `features` container, and the language model connector. Rule prefix: **OPT**.
-> Conventions (✅ / 🔜, batches): [business rules](business-rules.md#3-conventions-de-ce-référentiel).
+> Conventions (✅ / 🔜, batches): [business rules](business-rules.md#3-conventions-of-this-reference).
 > Decisions: [ADR-0023](../decisions/adr-0023-optional-features-and-language-model.md),
 > [ADR-0024](../decisions/adr-0024-mcp-server-separate-read-only-container.md),
 > [ADR-0030](../decisions/adr-0030-assisted-drafting.md) (proposed).

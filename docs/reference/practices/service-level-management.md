@@ -37,7 +37,7 @@ la facturation des services.
 ## 3. Données
 
 Champs communs (référence, titre, description, statut, responsable AD, créateur, dates) :
-[socle](../business-rules.md#5-règles-communes-aux-processus).
+[socle](../business-rules.md#5-rules-shared-by-the-practices).
 
 ### Service (`Services`, `SVC-AAAA-NNNN`)
 

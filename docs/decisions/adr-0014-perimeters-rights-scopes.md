@@ -9,7 +9,7 @@
 ## Contexte
 
 Le rôle d'un utilisateur (Admin, Manager, User) vient de ses groupes Active Directory et vaut
-pour toute la plateforme ([règles métier § 1](../reference/business-rules.md#1-rôles-et-droits)).
+pour toute la plateforme ([règles métier § 1](../reference/business-rules.md#1-roles-and-rights)).
 Une DSI qui sert plusieurs directions, sites ou entités a besoin de limiter les décisions de
 gestionnaire — et souvent la visibilité — au périmètre de chacun. La spécification est dans
 [périmètres](../reference/perimeters.md) (règles PER-01 à PER-12).

@@ -38,7 +38,7 @@ lui-même.
 ## 3. Données
 
 Champs communs (référence `KB-AAAA-NNNN`, titre, résumé = description, statut,
-responsable AD, créateur, dates) : [socle](../business-rules.md#5-règles-communes-aux-processus).
+responsable AD, créateur, dates) : [socle](../business-rules.md#5-rules-shared-by-the-practices).
 
 | Champ | Type | Oblig. | Valeurs / règle | Statut |
 |---|---|---|---|---|

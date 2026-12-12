@@ -66,7 +66,7 @@ decides visibility (404 outside one's perimeters) and manager decisions (403),
 in the practices' core and the Problems module. The frontend hides
 actions according to the role, but **the check on the API side is what counts**. The console is built
 on the server side: a client never receives a block not authorised for its role. Full
-matrix: [`business-rules.md`](business-rules.md#1-rôles-et-droits).
+matrix: [`business-rules.md`](business-rules.md#1-roles-and-rights).
 
 **Discovery credentials vault** ([CFG-45](practices/service-configuration-management.md)):
 SNMP v2c communities, SNMP v3 user passphrases (MD5 and DES refused, CFG-51), SSH accounts (password or private key, CFG-52), Proxmox VE tokens and vCenter accounts (CFG-54) and domain accounts encrypted with AES-256-GCM (authenticated encryption: a
@@ -216,7 +216,7 @@ Settings of the public GitHub repository, in place since 2026-10-06:
 | Secret scanning + push protection | A push containing a recognised secret is refused |
 | Dependabot (alerts, fixes, versions) | Alert and fix PR as soon as an advisory affects a dependency; grouped weekly updates (npm, NuGet, Docker, Docker Compose, Actions); a minor or patch update merges by itself, CI green, a major one stays manual: the type is the one Dependabot writes for each dependency in its commits, and a PR touched up by someone else, or a missing or unknown type, also stays manual ([`dependabot.yml`](../../.github/workflows/dependabot.yml), detailed decision in the run summary); “Suivi Dependabot” ([`dependabot-suivi.yml`](../../.github/workflows/dependabot-suivi.yml), every 6 h) then deletes its branch and starts the CI of `main`, which the merge by the workflow's token does not trigger |
 | CodeQL ([`codeql.yml`](../../.github/workflows/codeql.yml)) | Static analysis of the workflows, of C# (compiled for the analysis: without a build, fewer than 85% of the types and calls were resolved) and of JavaScript on each pull request (forks included), each push to `main` and each week; a PR without a CodeQL result cannot be merged |
-| CI ([architecture § Continuous integration](architecture.md#intégration-continue)) | Tests, build, dependency audit, documentation health |
+| CI ([architecture § Continuous integration](architecture.md#continuous-integration)) | Tests, build, dependency audit, documentation health |
 | Proof and guards | A PR proves its change by a test that fails without it; it can neither remove nor disable a test, nor modify the verification tooling without the maintainer's agreement; its risk class is computed from its paths |
 | Review of dependencies and workflows | An added dependency that is vulnerable (high, critical) or under an incompatible licence is refused; workflows analysed by actionlint and zizmor |
 | Safety net after merge | Red CI on `main` → a `main-rouge` issue with the revert command |

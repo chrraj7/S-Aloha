@@ -39,12 +39,12 @@ traiter une demande prédéfinie (→ [demandes](service-request-management.md))
 ## 3. Données
 
 Champs communs (référence `INC-AAAA-NNNN`, titre, description, statut, responsable AD,
-créateur, dates) : [socle](../business-rules.md#5-règles-communes-aux-processus).
+créateur, dates) : [socle](../business-rules.md#5-rules-shared-by-the-practices).
 
 | Champ | Type | Oblig. | Valeurs / règle | Statut |
 |---|---|---|---|---|
 | `Impact` / `Urgency` | texte 10 | ✔ | Faible, Moyen, Élevé / Faible, Moyenne, Élevée | ✅ |
-| `Priority` | texte 10 | calculé | P1–P4 ([matrice](../business-rules.md#6-priorité)) | ✅ |
+| `Priority` | texte 10 | calculé | P1–P4 ([matrice](../business-rules.md#6-priority)) | ✅ |
 | `Category` | texte 100 | | Catégorie active de la pratique, tirée du référentiel ([SOC-27](../business-rules.md), [ADM-50 à ADM-52](../administration.md)) ; saisie libre tant que la pratique n'a aucune catégorie active | ✅ |
 | `AffectedService` | texte 150 | | Nom du service, recopié du catalogue ; un libellé inconnu du catalogue reste un simple texte, sans SLA | ✅ |
 | `IsMajor` | booléen | | Incident majeur | ✅ |
@@ -107,7 +107,7 @@ une résolution.
 | ID | Règle | Statut | Lot |
 |---|---|---|---|
 | INC-01 | Incident créé au statut **Nouveau**, référence `INC-AAAA-NNNN` | ✅ | |
-| INC-02 | Priorité **P1–P4** calculée par la matrice impact × urgence ([socle § 6](../business-rules.md#6-priorité)) | ✅ | |
+| INC-02 | Priorité **P1–P4** calculée par la matrice impact × urgence ([socle § 6](../business-rules.md#6-priority)) | ✅ | |
 | INC-03 | **Résolu** ou **Clos** exige une résolution décrite, y compris aux modifications ultérieures (SOC-06) | ✅ | |
 | INC-04 | **Canal** de signalement enregistré (Portail, Téléphone, Courriel, Supervision, Sur place) | ✅ | 2 |
 | INC-05 | **Utilisateur affecté** (AD) distinct du créateur : un agent enregistre pour un utilisateur ; l'utilisateur affecté reçoit les notifications publiques (résolution) | ✅ | 2 |

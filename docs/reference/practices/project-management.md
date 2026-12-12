@@ -53,7 +53,7 @@ projet** : le passage en exécution est une décision de gestionnaire (PRJ-08).
 ## 3. Données
 
 Champs communs (référence `PRJ-AAAA-NNNN`, titre, description, statut, responsable AD =
-chef de projet, créateur, dates) : [socle](../business-rules.md#5-règles-communes-aux-processus).
+chef de projet, créateur, dates) : [socle](../business-rules.md#5-rules-shared-by-the-practices).
 Type de lien : `project`.
 
 ### Projet

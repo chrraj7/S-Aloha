@@ -223,7 +223,7 @@ variables** take precedence (separator `__`): `Ldap__Host`, `Jwt__Key`,
 
 - Create the three groups in AD (or map existing groups) and put the
   users in them. **A user outside these groups cannot sign in.**
-- Roles and rights: [`business-rules.md`](business-rules.md#1-rôles-et-droits).
+- Roles and rights: [`business-rules.md`](business-rules.md#1-roles-and-rights).
 - In production: `UseSsl: true` and port **636** (LDAPS), see below. With plain LDAP (389),
   each user's password travels **in clear text** between the API and the directory.
 
@@ -602,7 +602,7 @@ for SQL Server, and adapt the table detection of `DatabaseSchema` (`to_regclass`
 ## Schema changes
 
 The schema follows the EF migrations, applied **automatically when the API starts**
-([database § Schema management](database.md#gestion-du-schéma)).
+([database § Schema management](database.md#schema-management)).
 
 **Migrations as a deployment step** (O1) — on a large database, or so that an
 orchestrator only starts the API on an up-to-date schema: `Database__MigrateOnStartup=false`
