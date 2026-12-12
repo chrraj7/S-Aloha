@@ -1,5 +1,5 @@
 site_name: S-Aloha — Plateforme ITIL & NIS 2 libre (AGPLv3)
-site_url: https://github.io
+site_url: https://chrraj7.github.io/S-Aloha/
 site_description: >-
   Plateforme ITSM et ITIL libre, souveraine et on-premise : tri assisté des tickets,
   CMDB avec découverte réseau, cartographie 3 tiers, plan de reconstruction et
@@ -8,6 +8,9 @@ repo_url: https://github.com/chrraj7/S-Aloha
 repo_name: chrraj7/S-Aloha
 
 docs_dir: docs
+# Un readme.md est la page d'accueil de son dossier (MkDocs n'attend que index.md).
+hooks:
+  - scripts/mkdocs-accueil.py
 exclude_docs: |
   archives/
   screenshots/
