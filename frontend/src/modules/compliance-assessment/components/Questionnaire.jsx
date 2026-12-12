@@ -44,19 +44,19 @@ function Evidence({ assessmentId, req, readOnly }) {
   const joined = items.some(x => x.targetType === DISCOVERY)
   const joinedResilience = items.some(x => x.targetType === RESILIENCE)
   return (
-    <div style={{ marginTop: 6 }}>
+    <div className="evidence">
       {items.map(x => x.hidden
         // PER-08 : preuve d'un autre périmètre, comptée mais ni décrite, ni liée, ni retirable.
-        ? <span className="chip muted" key={x.id} style={{ fontStyle: 'italic' }}>{x.title}</span>
+        ? <span className="chip muted evidence-hidden" key={x.id}>{x.title}</span>
         : COMPUTED.includes(x.targetType) ? (
-        <details key={x.id} style={{ marginTop: 4 }}>
+        <details key={x.id} className="evidence-computed">
           <summary>
             <span className="chip">{x.title}
               {!readOnly && <button onClick={e => { e.preventDefault(); remove(x) }} title="Retirer"
                 aria-label={`Retirer la preuve ${x.reference}`}>×</button>}
             </span>
           </summary>
-          <p className="small" style={{ whiteSpace: 'pre-line', margin: '4px 0 0' }}>{x.content}</p>
+          <p className="small evidence-content">{x.content}</p>
         </details>)
         : (
         <span className="chip" key={x.id} title={x.title}>
@@ -64,7 +64,7 @@ function Evidence({ assessmentId, req, readOnly }) {
           {!readOnly && <button onClick={() => remove(x)} title="Retirer" aria-label={`Retirer la preuve ${x.reference}`}>×</button>}
         </span>))}
       {!readOnly && (
-        <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+        <div className="evidence-add">
           <input value={reference} onChange={e => setReference(e.target.value)} placeholder="Preuve : CHG-…, KB-…, CI-…"
             aria-label={`Preuve ${req.code}`} onKeyDown={e => e.key === 'Enter' && reference.trim() && add()} />
           <button className="btn ghost small" onClick={add} disabled={!reference.trim()}>Ajouter</button>
@@ -79,7 +79,7 @@ function Evidence({ assessmentId, req, readOnly }) {
               Joindre l'état de la résilience
             </button>)}
         </div>)}
-      {error && <div className="error small" role="alert" style={{ margin: '4px 0 0' }}>{error}</div>}
+      {error && <div className="error small evidence-error" role="alert">{error}</div>}
     </div>
   )
 }
@@ -100,25 +100,25 @@ function RequirementRow({ assessmentId, req, readOnly, onSaved }) {
 
   return (
     <tr id={'req-' + req.id}>
-      <td style={{ whiteSpace: 'nowrap', verticalAlign: 'top' }}>
+      <td className="req-code">
         <b>{req.code}</b>
         {req.isoControls && <div className="muted small" title="Mesures ISO 27002:2022 correspondantes, selon la table de correspondance de l'ANSSI">
           ISO {req.isoControls.split(' ').map(c => c.replace('27002:2022-', '')).join(', ')}</div>}
       </td>
-      <td style={{ verticalAlign: 'top' }}>
+      <td className="req-statement">
         {req.text
-          ? <p style={{ whiteSpace: 'pre-line', margin: 0 }}>{req.text}</p>
-          : <p className="muted small" style={{ margin: 0 }}>Texte de l'exigence non importé : un administrateur l'importe depuis Paramétrage → Référentiel NIS 2.</p>}
-        {state.error && <Notice tone="error" style={{ marginTop: 6, marginBottom: 0 }}>{state.error}</Notice>}
+          ? <p className="req-text">{req.text}</p>
+          : <p className="muted small flush">Texte de l'exigence non importé : un administrateur l'importe depuis Paramétrage → Référentiel NIS 2.</p>}
+        {state.error && <Notice tone="error" className="req-error">{state.error}</Notice>}
       </td>
-      <td style={{ verticalAlign: 'top', width: 250 }}>
+      <td className="req-answer">
         <select id={'answer-' + req.id} value={value} disabled={readOnly} aria-label={`Réponse ${req.code}`}
           onChange={e => { setValue(e.target.value); save(e.target.value) }}>
           <option value="">— Sans réponse —</option>
           {SCORE_LABELS.map((l, i) => <option key={i} value={i}>{l}</option>)}
           <option value={NA}>Non applicable</option>
         </select>
-        <textarea rows={2} style={{ marginTop: 6 }} value={justification} disabled={readOnly}
+        <textarea rows={2} className="req-justification" value={justification} disabled={readOnly}
           placeholder={value === NA ? 'Justification obligatoire' : 'Constat, preuve…'}
           aria-label={`Justification ${req.code}`}
           onChange={e => setJustification(e.target.value)} onBlur={() => justification !== req.justification && save()} />
@@ -183,7 +183,7 @@ export default function Questionnaire({ assessment, onChanged }) {
 
   return (
     <div className="card">
-      <p className="muted small" style={{ marginBottom: 8 }}>
+      <p className="muted small questionnaire-summary">
         {answered(all)} réponse(s) sur {all.length} exigences applicables à une {assessment.entityCategory.toLowerCase()} · {q.referentialVersion}
         {readOnly && ' · Évaluation validée : lecture seule.'}
       </p>
@@ -203,14 +203,14 @@ export default function Questionnaire({ assessment, onChanged }) {
         const themes = o.themes.map(t => ({ ...t, requirements: t.requirements.filter(shown) })).filter(t => t.requirements.length > 0)
         if (only && themes.length === 0) return null
         return (
-          <div key={o.id} style={{ borderTop: '1px solid var(--border-default)' }}>
+          <div key={o.id} className="questionnaire-objective">
             <button className="obj-toggle" aria-expanded={isOpen} onClick={() => toggle(o.id)}>
               <span><b>{o.id}. {o.title}</b> <span className="muted small">· {o.pillar}</span></span>
               <span className="muted small">{answered(rs)}/{rs.length}</span>
             </button>
             {isOpen && themes.map(t => (
-              <div key={t.theme} style={{ marginBottom: 14 }}>
-                <h4 style={{ margin: '6px 0' }}>{t.theme}</h4>
+              <div key={t.theme} className="questionnaire-theme">
+                <h4>{t.theme}</h4>
                 <table>
                   <thead><tr><th>Exigence</th><th>Énoncé</th><th>Réponse</th></tr></thead>
                   <tbody>{t.requirements.map(r =>
