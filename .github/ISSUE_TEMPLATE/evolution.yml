@@ -1,19 +1,19 @@
-name: Évolution
-description: Une amélioration ou une nouvelle fonctionnalité
+name: Improvement
+description: An improvement or a new feature
 labels: [enhancement]
 body:
   - type: textarea
     id: besoin
     attributes:
-      label: Besoin
-      description: Le problème à résoudre, du point de vue de l'utilisateur.
+      label: Need
+      description: The problem to solve, from the user's point of view.
     validations:
       required: true
   - type: textarea
     id: proposition
     attributes:
-      label: Proposition
+      label: Proposal
   - type: input
     id: itil
     attributes:
-      label: Pratique ITIL concernée
+      label: ITIL practice concerned
