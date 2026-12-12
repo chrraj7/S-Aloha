@@ -607,7 +607,7 @@ action ordinaire. Une liste de contenu (sans classe, ou `.small`) garde un retra
 décochée répète sa question (« Incident majeur : non »). Une liste vide laisse place à l'état vide commun,
 `core/components/EmptyState.jsx` : un titre qui dit ce qui manque, une explication, l'action qui en fait sortir (`plain`
 dans une carte ou un onglet déjà encadré). Un registre vide montre son titre (`empty` de la configuration, ou
-`{ title, text }`) et le bouton de création si le rôle le permet — la barre n'en montre alors pas un second, ni
+`{ title, text }` ; à défaut, « Aucun enregistrement ») et le bouton de création si le rôle le permet — la barre n'en montre alors pas un second, ni
 l'ordre ; un filtre sans résultat dit « Rien ne correspond à ces filtres », avec « Effacer les filtres ». Le catalogue
 de demandes vide mène le gestionnaire à « Gérer le catalogue » et chacun à une demande libre. Un champ d'une rangée d'outils porte son
 libellé au-dessus de lui (`inline-field`), jamais un simple exemple ; un exemple commence par « Ex. : ». Une action à confirmer passe par

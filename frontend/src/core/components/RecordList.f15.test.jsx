@@ -220,3 +220,15 @@ it('A25 : un tri seul n’est pas un filtre — le registre vide garde son messa
   expect(await screen.findByRole('heading', { name: 'Aucun incident' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Effacer les filtres' })).toBeNull()
 })
+
+// Revue de #633 (ANDRANA) : une configuration sans `empty`, ou sans titre, ne fait pas échouer l'état vide.
+it('A16 : sans texte d’état vide, le registre vide dit « Aucun enregistrement »', async () => {
+  page = vi.fn(() => Promise.resolve({ items: [], total: 0 }))
+  renderAt('/incidents', config({ empty: undefined }))
+  expect(await screen.findByRole('heading', { name: 'Aucun enregistrement' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '+ Déclarer un incident' }).closest('.empty-state')).toBeTruthy()
+  cleanup()
+  renderAt('/incidents', config({ empty: { text: 'Explication seule.' } }))
+  expect(await screen.findByRole('heading', { name: 'Aucun enregistrement' })).toBeTruthy()
+  expect(screen.getByText('Explication seule.')).toBeTruthy()
+})

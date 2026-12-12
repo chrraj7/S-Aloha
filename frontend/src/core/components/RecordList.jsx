@@ -173,7 +173,10 @@ export default function RecordList({ config, intro }) {
   // les filtres, ou créer le premier enregistrement (bouton porté par l'état vide seul : la barre n'en montre pas un second).
   const loadedEmpty = data !== null && (data.items ?? []).length === 0
   const blank = loadedEmpty && !filtered
-  const emptyOf = typeof config.empty === 'string' ? { title: config.empty.replace(/\.$/, '') } : config.empty
+  // Une configuration sans `empty` (ou sans titre) garde un état vide lisible plutôt que de faire échouer le rendu.
+  const EMPTY_TITLE = 'Aucun enregistrement'
+  const emptyOf = typeof config.empty === 'string' ? { title: config.empty.replace(/\.$/, '') || EMPTY_TITLE }
+    : { ...config.empty, title: config.empty?.title || EMPTY_TITLE }
 
   return (
     <>
