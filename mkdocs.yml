@@ -21,6 +21,7 @@ exclude_docs: |
   assets/site/accueil.html
 
 # Une entrée « dossier/* » se déplie en toutes les pages du dossier (crochet).
+# Décisions, plan d'action et soutien sont publiés sans être au menu : l'accueil y mène.
 nav:
   - Accueil: readme.md
   - Découvrir:
@@ -48,11 +49,6 @@ nav:
       - Base de données: reference/base-de-donnees.md
       - Frontend: reference/frontend.md
       - Règles métier: reference/regles-metier.md
-  - Décisions:
-      - decisions/*
-  - Projet:
-      - Plan d'action: plan-action.md
-      - Soutenir S-Aloha: soutenir.md
 
 theme:
   name: material
