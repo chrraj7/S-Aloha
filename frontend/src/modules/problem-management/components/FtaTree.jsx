@@ -15,7 +15,7 @@ function FtaNode({ node, isRoot, onUpdate, onAdd, onRemove }) {
             onClick={() => onUpdate(node, { gate: node.gate === 'OR' ? 'AND' : 'OR' })}>
             {node.gate === 'OR' ? 'OU' : 'ET'}
           </button>}
-        <input style={{ maxWidth: 420 }} value={node.label}
+        <input className="fta-text" value={node.label}
           placeholder={isRoot ? 'Événement redouté (sommet de l\u0027arbre)' : 'Cause ou événement intermédiaire'}
           onChange={e => onUpdate(node, { label: e.target.value })} />
         <button className="btn ghost small" onClick={() => onAdd(node)}>+ cause</button>
@@ -44,7 +44,7 @@ export default function FtaTree({ data, onChange }) {
 
   return (
     <div>
-      <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 14 }}>
+      <p className="analysis-intro">
         Arbre des défaillances (FTA) : partez de l'événement redouté et décomposez les causes.
         Les portes <b>OU/ET</b> indiquent si une seule cause suffit ou si elles doivent être combinées.
         Les feuilles (bord orange) sont les événements de base.
@@ -52,7 +52,7 @@ export default function FtaTree({ data, onChange }) {
       <FtaNode node={root} isRoot onUpdate={update} onAdd={addChild} onRemove={removeNode} />
       <div className="why-root">
         <b>Cause racine identifiée</b>
-        <textarea rows={2} style={{ marginTop: 8 }} value={data.rootCause || ''}
+        <textarea rows={2} className="gap-above-sm" value={data.rootCause || ''}
           onChange={e => set({ rootCause: e.target.value })}
           placeholder="Le ou les événements de base retenus comme cause racine." />
       </div>

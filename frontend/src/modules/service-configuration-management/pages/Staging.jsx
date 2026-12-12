@@ -161,14 +161,14 @@ export default function Staging() {
         <DataTable busy={!rows} rows={rows ?? []} empty="Rien dans cette vue : tout est à jour."
           caption={`Actifs du sas${rows ? ` : ${total}` : ''}`} rowClass={a => (selected.includes(a.id) ? 'is-selected' : undefined)} columns={[
             { h: 'Choisir', cell: 'ref', head: (
-              <input type="checkbox" style={{ width: 'auto' }} aria-label="Tout sélectionner (page)" disabled={busy || open.length === 0}
+              <input type="checkbox" className="auto-width" aria-label="Tout sélectionner (page)" disabled={busy || open.length === 0}
                 checked={all} ref={el => { if (el) el.indeterminate = chosen.length > 0 && !all }}
                 onChange={() => setSelected(all ? [] : open.map(a => a.id))} />),
               v: a => OPEN.includes(a.status) ? (
-                <input type="checkbox" style={{ width: 'auto' }} disabled={busy}
+                <input type="checkbox" className="auto-width" disabled={busy}
                   aria-label={`Choisir ${a.hostname ?? a.ipAddress}`} checked={selected.includes(a.id)}
                   onChange={() => setSelected(s => (s.includes(a.id) ? s.filter(x => x !== a.id) : [...s, a.id]))} />) : <span aria-hidden="true" /> },
-            { h: 'Statut', cell: 'status', v: a => <><StagingBadge status={a.status} />{a.unknown && <span className="badge t-wait" style={{ marginLeft: 6 }}>Inconnu</span>}</> },
+            { h: 'Statut', cell: 'status', v: a => <><StagingBadge status={a.status} />{a.unknown && <span className="badge t-wait trailing">Inconnu</span>}</> },
             { h: 'Équipement', cell: 'title', v: a => <><Link to={'/configuration/staging/' + a.id}><b>{a.hostname ?? a.ipAddress}</b></Link>
               <div className="muted small">{a.detectedType}{a.detectedOs && ` · ${a.detectedOs}`}</div></> },
             { h: 'Adresse', className: 'mono small', v: a => <>{a.ipAddress ?? '—'}{a.macAddress && <div className="muted">{a.macAddress}</div>}</> },

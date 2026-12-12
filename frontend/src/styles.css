@@ -1768,3 +1768,24 @@ label.inline-check.regular { font-weight: 400; }
 /* Choix exclusif à texte long (mode des courriels) : le bouton radio en haut de son libellé. */
 label.choice-option { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
 label.choice-option > input { width: auto; margin-top: 3px; }
+
+/* ---- Pratiques : services, configuration, problèmes, changements, déclarations (lot 8, onzième passe) ---- */
+/* Badge qui suit un texte ou un autre badge dans une cellule (« en retard », « Dépassement », « Inconnu »). */
+.badge.trailing { margin-left: 6px; }
+/* Ce qui manque à un composant critique, en badges serrés. */
+.badge.missing-item { margin-right: 4px; }
+/* Écarts de continuité d'un service, dans sa cellule. */
+.issue-list { margin: 0; padding-left: 16px; }
+.registry-create.with-actions { display: flex; gap: 8px; }
+.reconstruction-actions { margin-top: 12px; display: flex; gap: 8px; }
+/* Analyses de cause racine : consigne de la méthode, ajout d'une cause, saisie d'un nœud de l'arbre. */
+.analysis-intro { color: var(--text-secondary); font-size: var(--fs-sm); margin-bottom: 14px; }
+.fish-add { display: flex; gap: 6px; }
+.fta-text { max-width: 420px; }
+.whys-actions { display: flex; gap: 8px; margin-top: 10px; }
+/* Périodes de gel du calendrier des changements : filet rouge à gauche. */
+.card.freeze-card { margin-bottom: 14px; border-left: 4px solid var(--accent-red); }
+.freeze-item { font-size: var(--fs-sm); margin: 4px 0; }
+.row3.freeze-form { margin-top: 8px; align-items: end; }
+/* Version envoyée d'une déclaration réglementaire, sous son résumé. */
+.sent-version { margin: 6px 0 10px; }

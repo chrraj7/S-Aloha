@@ -30,16 +30,16 @@ export function Freezes({ onChanged }) {
   const remove = id => api.changeFreezes.remove(id).then(() => { load(); onChanged?.() }).catch(e => setError(e.message))
   if (!manager && items.length === 0) return null
   return (
-    <div className="card" style={{ marginBottom: 14, borderLeft: '4px solid var(--accent-red)' }}>
+    <div className="card freeze-card">
       <h3 className="card-title tight">Périodes de gel</h3>
-      <p className="muted small" style={{ marginBottom: 8 }}>Aucun changement ne s'y planifie, sauf urgent.</p>
+      <p className="muted small gap-below-sm">Aucun changement ne s'y planifie, sauf urgent.</p>
       {items.length === 0 && <p className="muted small">Aucune période de gel à venir.</p>}
       {items.map(x => (
-        <p key={x.id} style={{ fontSize: 'var(--fs-sm)', margin: '4px 0' }}>
+        <p key={x.id} className="freeze-item">
           <IconFreeze size={14} className="inline-icon" /> <b>{x.reason}</b> : du {dateTimeFr(x.start)} au {dateTimeFr(x.end)}
           {manager && <> <button className="btn ghost small" onClick={() => remove(x.id)}>Retirer</button></>}</p>))}
       {manager && (
-        <div className="row3" style={{ marginTop: 8, alignItems: 'end' }}>
+        <div className="row3 freeze-form">
           <div className="field"><label htmlFor="freeze-start">Début</label>
             <input id="freeze-start" type="datetime-local" value={f.start} onChange={e => setF({ ...f, start: e.target.value })} aria-describedby="freeze-zone" /></div>
           <div className="field"><label htmlFor="freeze-end">Fin</label>
