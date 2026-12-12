@@ -7,6 +7,7 @@ import Notice from '../../components/Notice'
 import { confirmAction } from '../../components/ConfirmDialog'
 import Loading from '../../components/Loading'
 import DataTable from '../../components/DataTable'
+import { roleLabel } from '../../roles'
 
 /**
  * Fiche d'un périmètre (PER-01, PER-02, PER-12) : nom et description, enregistrements
@@ -84,7 +85,7 @@ export default function PerimeterDetail() {
         {p.assignments.length > 0 && (
           <DataTable wrap={false} style={{ marginBottom: 12 }} rows={p.assignments} columns={[
             { h: 'Utilisateur ou groupe', v: a => <>{a.principalType === 'Group' ? '👥' : '👤'} {a.principalDisplayName} <span className="muted">({a.principalId})</span></> },
-            { h: 'Rôle', cell: 'status', v: a => <span className={'badge ' + (a.role === 'Manager' ? 't-progress' : 't-new')}>{a.role}</span> },
+            { h: 'Rôle', cell: 'status', v: a => <span className={'badge ' + (a.role === 'Manager' ? 't-progress' : 't-new')}>{roleLabel(a.role)}</span> },
             { h: 'Retirer', hidden: true, cell: 'actions', style: { textAlign: 'right' }, v: a => (
               <button className="btn ghost small danger" title="Retirer l'affectation" aria-label={`Retirer l'affectation de ${a.principalDisplayName}`}
                 onClick={() => act(api.perimeters.unassign(a.id), null)}>×</button>) },
@@ -93,7 +94,7 @@ export default function PerimeterDetail() {
         {!p.deletedAt && (
           <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flexWrap: 'wrap' }}>
             <select value={role} onChange={e => setRole(e.target.value)} style={{ width: 'auto' }} aria-label="Rôle de l'affectation">
-              <option value="User">User</option><option value="Manager">Manager</option>
+              <option value="User">{roleLabel('User')}</option><option value="Manager">{roleLabel('Manager')}</option>
             </select>
             <div style={{ flex: 1, minWidth: 240 }}>
               <DirectoryPicker onPick={assign} placeholder="Affecter un utilisateur ou un groupe de l'annuaire…" />

@@ -5,6 +5,28 @@ import { dateTimeFr, todayIso, shiftDay } from '../../fields'
 import { ITEM_TYPES, hrefOf } from '../../itemTypes'
 import Notice from '../../components/Notice'
 import DataTable from '../../components/DataTable'
+import { labelsOf, show } from '../../components/History'
+import { incidentConfig } from '../../../modules/incident-management/config'
+import { requestConfig } from '../../../modules/service-request-management/config'
+import { problemConfig } from '../../../modules/problem-management/config'
+import { changeConfig } from '../../../modules/change-enablement/config'
+import { ciConfig } from '../../../modules/service-configuration-management/config'
+import { serviceConfig, agreementConfig } from '../../../modules/service-level-management/config'
+import { knowledgeConfig } from '../../../modules/knowledge-management/config'
+import { improvementConfig } from '../../../modules/continual-improvement/config'
+import { assessmentConfig } from '../../../modules/compliance-assessment/config'
+import { declarationConfig } from '../../../modules/regulatory-notifications/config'
+import { projectConfig } from '../../../modules/project-management/config'
+
+// Le journal nomme un champ comme la fiche le nomme (« Assigné à », pas `ownerId`) : mêmes libellés que l'historique
+// d'une fiche, pris dans la configuration de la pratique ; un champ inconnu garde son nom technique.
+const LABELS = Object.fromEntries(Object.entries({
+  incident: incidentConfig, request: requestConfig, problem: problemConfig, change: changeConfig, ci: ciConfig,
+  service: serviceConfig, agreement: agreementConfig([]), article: knowledgeConfig, improvement: improvementConfig,
+  assessment: assessmentConfig, notification: declarationConfig, project: projectConfig,
+}).map(([type, config]) => [type, labelsOf(config.fields)]))
+const fieldLabel = a => (a.field === 'status' ? 'Statut' : LABELS[a.entityType]?.[a.field] ?? a.field)
+
 
 const ACTIONS = ['Création', 'Modification', 'Transition', 'Transition forcée', 'Suppression', 'Lien ajouté', 'Lien retiré']
 // OPT-08 : origine d'une modification (saisie, ou proposition appliquée d'une fonctionnalité optionnelle).
@@ -61,7 +83,7 @@ export default function AuditLog() {
           <div className="muted small">{ITEM_TYPES[a.entityType]?.label ?? a.entityType}</div></> },
         { h: 'Action', v: a => <>{a.action}{a.origin && a.origin !== 'Saisie' && <div><span className="badge t-progress">{a.origin}</span></div>}</> },
         { h: 'Détail', className: 'small', cell: 'wide', v: a => (a.field || a.oldValue != null || a.newValue || a.reason) && <>
-          {a.field && <><b>{a.field}</b> : </>}{a.oldValue != null && <span className="muted">{a.oldValue} → </span>}{a.newValue}
+          {a.field && <><b>{fieldLabel(a)}</b> : </>}{a.oldValue != null && <span className="muted">{show(a.oldValue)} → </span>}{a.newValue != null && a.newValue !== '' && show(a.newValue)}
           {a.reason && <div className="muted">Motif : {a.reason}</div>}</> },
       ]} />
       {pages > 1 && (

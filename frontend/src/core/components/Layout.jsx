@@ -15,6 +15,7 @@ import { SOURCE_URL, LICENSE_LABEL } from '../about'
 import { setPageTitle, useOrganisation } from '../organisation'
 import useFocusTrap from '../useFocusTrap'
 import { OrganisationLogo, PanelBrand } from './OrganisationBrand'
+import { ROLE_LABEL } from '../roles'
 import {
   IconClock, IconClose, IconCode, IconCollapse, IconConsole, IconLogout, IconMenu, IconPin, IconPlus,
   IconPreferences, IconSearch, NAV_ICONS, SPACE_ICONS,
@@ -23,7 +24,6 @@ import {
 // Navigation en espaces (ADR-0027, règles NAV-01 à NAV-09 de docs/reference/frontend.md) :
 // un rail d'espaces toujours visible et un panneau qui montre l'arbre de l'espace choisi.
 
-const ROLE_LABEL = { Admin: 'Administrateur', Manager: 'Gestionnaire', User: 'Utilisateur' }
 const SUBTITLE = 'Gestion des services IT'
 const RAIL_KEY = 's-aloha-nav-rail'
 

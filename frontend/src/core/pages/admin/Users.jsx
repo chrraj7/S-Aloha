@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import { dateFr } from '../../fields'
 import DataTable from '../../components/DataTable'
+import { roleLabel } from '../../roles'
 
 const ROLE_TONE = { Admin: 't-bad', Manager: 't-progress', User: 't-closed' }
 
@@ -24,7 +25,7 @@ export default function Users() {
         <div className="card" style={{ marginBottom: 16 }}>
           <h3 className="card-title">Groupes AD → rôles</h3>
           <ul className="plain-list">{data.mapping.map(m => (
-            <li key={m.role}><span className={'badge ' + ROLE_TONE[m.role]}>{m.role}</span> <span className="mono">{m.group ?? '—'}</span></li>))}
+            <li key={m.role}><span className={'badge ' + ROLE_TONE[m.role]}>{roleLabel(m.role)}</span> <span className="mono">{m.group ?? '—'}</span></li>))}
           </ul>
           <p className="muted small" style={{ marginTop: 8 }}>Réglé dans la configuration de l'API (<code>Ldap:Groups</code>) ; les affectations aux périmètres se font dans <Link to="/admin/perimeters">Périmètres</Link>.</p>
         </div>
@@ -33,14 +34,14 @@ export default function Users() {
         <div className="notice warn" role="status">
           <b>{data.withoutAccess.length} affectation(s) « sans accès »</b> : ces comptes ne sont dans aucun groupe de rôle et ne peuvent pas se connecter.
           <ul className="plain-list" style={{ marginTop: 6 }}>{data.withoutAccess.map(o => (
-            <li key={o.id}>{o.principalDisplayName} <span className="muted mono">{o.principalId}</span> — {o.role} sur {o.perimeter}</li>))}</ul>
+            <li key={o.id}>{o.principalDisplayName} <span className="muted mono">{o.principalId}</span> — {roleLabel(o.role)} sur {o.perimeter}</li>))}</ul>
         </div>
       )}
       <div className="toolbar">
         <input style={{ maxWidth: 260 }} placeholder="Nom ou compte…" value={q} onChange={e => setQ(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && load()} aria-label="Rechercher un utilisateur" />
         <select style={{ maxWidth: 160 }} value={role} onChange={e => setRole(e.target.value)} aria-label="Rôle">
-          <option value="">Tous les rôles</option>{['Admin', 'Manager', 'User'].map(r => <option key={r}>{r}</option>)}
+          <option value="">Tous les rôles</option>{['Admin', 'Manager', 'User'].map(r => <option key={r} value={r}>{roleLabel(r)}</option>)}
         </select>
         {data && <span className="muted small">{data.users.length} utilisateur(s)</span>}
       </div>
@@ -48,9 +49,9 @@ export default function Users() {
       {data && (
         <DataTable rows={data.users} rowKey={u => u.username} empty="Aucun utilisateur ne correspond." columns={[
           { h: 'Utilisateur', v: u => <><b>{u.displayName}</b><div className="muted small mono">{u.username}</div></> },
-          { h: 'Rôle AD', cell: 'status', v: u => <span className={'badge ' + ROLE_TONE[u.role]}>{u.role}</span> },
+          { h: 'Rôle AD', cell: 'status', v: u => <span className={'badge ' + ROLE_TONE[u.role]}>{roleLabel(u.role)}</span> },
           { h: 'Rôle par périmètre', className: 'small', cell: 'wide', v: u => u.perimeters === null ? 'Tous (portée globale)'
-            : u.perimeters.map(p => <div key={p.id}><b>{p.name}</b> : {p.role}{p.via.length > 0 && <span className="muted"> ({p.via.join(', ')})</span>}</div>) },
+            : u.perimeters.map(p => <div key={p.id}><b>{p.name}</b> : {roleLabel(p.role)}{p.via.length > 0 && <span className="muted"> ({p.via.join(', ')})</span>}</div>) },
           { h: 'Dernière connexion', className: 'small', cell: 'wide',
             v: u => u.lastLoginAt ? dateFr(u.lastLoginAt) : <span className="muted">Jamais connecté (ou plus de 13 mois)</span> },
         ]} />
