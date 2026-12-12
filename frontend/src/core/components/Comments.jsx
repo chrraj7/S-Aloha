@@ -30,7 +30,7 @@ export default function Comments({ type, id }) {
     <div className="card">
       <h3 className="card-title">Commentaires ({data.comments.length})</h3>
       {error && <Notice tone="error">{error}</Notice>}
-      {data.comments.length === 0 && <p className="muted" style={{ marginBottom: 12 }}>Aucun commentaire pour l'instant.</p>}
+      {data.comments.length === 0 && <p className="muted tab-intro">Aucun commentaire pour l'instant.</p>}
       <ul className="comments">
         {data.comments.map(c => (
           <li key={c.id} className={c.visibility === 'Note' ? 'is-note' : undefined}>
@@ -38,7 +38,7 @@ export default function Comments({ type, id }) {
               <b>{c.authorDisplayName}</b> · {dateTimeFr(c.createdAt)}
               {c.visibility === 'Note' && <span className="badge t-wait">Note de travail</span>}
               {(isAdmin || c.author.toLowerCase() === me) &&
-                <button className="btn ghost small danger" style={{ marginLeft: 'auto' }} onClick={() => remove(c)} title="Retirer le commentaire" aria-label={`Retirer le commentaire de ${c.authorDisplayName}`}>×</button>}
+                <button className="btn ghost small danger push-right" onClick={() => remove(c)} title="Retirer le commentaire" aria-label={`Retirer le commentaire de ${c.authorDisplayName}`}>×</button>}
             </div>
             <p className="comment-body">{c.body}</p>
           </li>))}
@@ -48,10 +48,10 @@ export default function Comments({ type, id }) {
         <textarea id={`comment-${type}-${id}`} rows={3} value={body} maxLength={4000} onChange={e => setBody(e.target.value)}
           placeholder={note ? 'Note pour l\'équipe : invisible du demandeur.' : 'Visible de quiconque voit cet enregistrement, demandeur compris.'} />
       </div>
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+      <div className="comment-actions">
         {data.canWriteNotes && (
-          <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontWeight: 400 }}>
-            <input type="checkbox" checked={note} onChange={e => setNote(e.target.checked)} style={{ width: 'auto' }} />
+          <label className="inline-check regular">
+            <input type="checkbox" checked={note} onChange={e => setNote(e.target.checked)} />
             Note de travail (équipe)
           </label>)}
         <button className="btn" onClick={send} disabled={!body.trim()}>Publier</button>

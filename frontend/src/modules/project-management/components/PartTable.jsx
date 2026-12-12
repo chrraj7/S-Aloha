@@ -34,17 +34,17 @@ export default function PartTable({ project, segment, title, hint, fields, colum
     .then(ok => ok && client.remove(row.id).then(() => { load(); onChanged?.() }).catch(e => setError(e.message)))
 
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 6 }}>
-        <h3 style={{ flex: 1 }}>{title}{rows && ` (${rows.length})`}</h3>
+    <div className="card gap-below">
+      <div className="part-head">
+        <h3 className="part-title">{title}{rows && ` (${rows.length})`}</h3>
         {canWrite && !frozen && editing === null && <button className="btn small" onClick={() => open(null)}>+ Ajouter</button>}
       </div>
-      {hint && <p className="muted small" style={{ marginBottom: 10 }}>{hint}</p>}
+      {hint && <p className="muted small para-gap">{hint}</p>}
       {error && <Notice tone="error">{error}</Notice>}
       {editing !== null && (
         <div className="part-form">
           <RecordForm fields={fields} form={form} onChange={patch => setForm(f => ({ ...f, ...patch }))} creating={editing === 'new'} />
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="part-actions">
             <button className="btn small" onClick={save}>Enregistrer</button>
             <button className="btn ghost small" onClick={() => setEditing(null)}>Annuler</button>
           </div>

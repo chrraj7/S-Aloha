@@ -15,7 +15,7 @@ export function Review({ model, onDone }) {
   const [error, setError] = useState('')
   const send = keep => api.standardChanges.review(model.id, { note, keep }).then(onDone).catch(e => setError(e.message))
   return (
-    <div className="card" style={{ marginBottom: 16 }} aria-label={`Revue du modèle ${model.name}`}>
+    <div className="card gap-below" aria-label={`Revue du modèle ${model.name}`}>
       <h3 className="card-title">Revue du modèle « {model.name} »</h3>
       <p className="small">Suspendu depuis l’échec de <Link to={`/changes/${model.suspendedByChangeId}`}>{model.suspendedByChange}</Link>.</p>
       {error && <Notice tone="error">{error}</Notice>}
@@ -65,9 +65,9 @@ export default function StandardChanges() {
           {manager && suspended.map(m => <React.Fragment key={m.id}>{' '}
             <button className="btn small" onClick={() => setReview(m)}>Revoir « {m.name} »</button></React.Fragment>)}
         </Notice>)}
-      {manager && !f && items?.length !== 0 && <button className="btn" style={{ marginBottom: 16 }} onClick={() => setF(EMPTY)}>+ Nouveau modèle</button>}
+      {manager && !f && items?.length !== 0 && <button className="btn gap-below" onClick={() => setF(EMPTY)}>+ Nouveau modèle</button>}
       {f && (
-        <div className="card" style={{ marginBottom: 16 }}>
+        <div className="card gap-below">
           <div className="row2">
             <div className="field"><label htmlFor={uid + '-name'}>Nom *</label>
               <input id={uid + '-name'} value={f.name} onChange={set('name')} placeholder="Redémarrage planifié d'un serveur…" /></div>
@@ -82,8 +82,8 @@ export default function StandardChanges() {
             <div className="field"><label htmlFor={uid + '-back'}>Plan de retour arrière *</label>
               <textarea id={uid + '-back'} rows={3} value={f.backoutPlan} onChange={set('backoutPlan')} /></div>
           </div>
-          <label style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 10 }}>
-            <input type="checkbox" style={{ width: 'auto' }} checked={f.active} onChange={set('active')} /> Proposé (actif)</label>
+          <label className="inline-check para-gap">
+            <input type="checkbox" checked={f.active} onChange={set('active')} /> Proposé (actif)</label>
           <button className="btn" onClick={save} disabled={!f.name.trim() || !f.implementationPlan.trim() || !f.backoutPlan.trim()}>Enregistrer</button>{' '}
           <button className="btn ghost" onClick={() => setF(null)}>Annuler</button>
         </div>)}
