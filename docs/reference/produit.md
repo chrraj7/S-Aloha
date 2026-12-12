@@ -120,8 +120,10 @@ S-Aloha se consulte dans le **navigateur** (interface React servie par nginx) et
 TypeScript) publiée sous AGPLv3 dans son propre dépôt, documenté en anglais. Le mobile est
 un client de l'API comme un autre : connexion par le compte Active Directory, jeton de
 session gardé dans le stockage sécurisé du téléphone, mêmes rôles, mêmes périmètres et mêmes
-règles, tenus par le serveur. Sa première fondation affiche les incidents récents en lecture
-seule ; la prise en charge et les commentaires des incidents, les notifications push et le
+règles, tenus par le serveur. Elle donne le registre des incidents (recherche, vues, filtre de
+statut), leur fiche et leurs commentaires, et permet de les prendre en charge, de les mettre en
+attente, de les résoudre, de les rouvrir, de les clore et de les commenter, depuis le 2026-12-12 ;
+les heures s'y lisent au fuseau de l'organisation. Les notifications push et le
 mode hors ligne sont à [sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md).
 Son README nomme les versions de S-Aloha éprouvées avec elle : la v1.1.1 depuis le 2026-12-11. Elle reprend
 l'identité de l'organisation ([organisation](organisation.md)) sur son écran de connexion et dans son en-tête, depuis
