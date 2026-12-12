@@ -108,7 +108,8 @@ markdown_extensions:
   - md_in_html
   - tables
   - toc:
-      permalink: true
+      # Pas de signe « ¶ » à côté des titres : le sommaire donne déjà le lien de chaque section.
+      permalink: false
       # Les ancres de GitHub (accents gardés), pour que les liens de docs/ valent ici aussi.
       slugify: !!python/object/apply:pymdownx.slugs.slugify
         kwds:
