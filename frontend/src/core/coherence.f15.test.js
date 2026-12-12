@@ -56,9 +56,11 @@ it('A27 : une taille de texte en ligne passe par un jeton, jamais par un nombre 
 const INLINE_TOTAL = 15 // 12e passe du 2026-12-12 : 15 mesurés (389 à la 1re), tous calculés
 const INLINE_PER_FILE = 3 // le fichier le plus chargé après la 12e passe
 it('A27 : un style en ligne ne porte qu’une valeur calculée (largeur d’une barre, retrait selon la profondeur…)', () => {
-  // Que des littéraux (`style={{ marginTop: 16 }}`, `style={{ color: 'var(--x)' }}`) : c'est une classe.
-  const literal = /style=\{\{\s*(?:[a-zA-Z]+:\s*(?:'[^'`$]*'|-?\d+(?:\.\d+)?)\s*,?\s*)+\}\}/
-  expect(offending(literal)).toEqual([])
+  // Que des littéraux (`style={{ marginTop: 16 }}`, `style={{ color: 'var(--x)' }}`) : c'est une classe. Lu paire par
+  // paire, sans quantificateurs imbriqués (une seule expression retournait sur elle-même, alerte CodeQL).
+  const pair = /^\s*[a-zA-Z]+:\s*(?:'[^'`$]*'|-?\d+(?:\.\d+)?)\s*$/
+  const literal = text => [...text.matchAll(/style=\{\{([^}]*)\}\}/g)].some(m => m[1].split(',').every(p => pair.test(p)))
+  expect(sources.filter(s => literal(s.text)).map(s => s.path)).toEqual([])
 })
 it('A27 : le nombre de styles en ligne ne remonte pas (plafond global et par fichier)', () => {
   const counts = sources.map(s => ({ path: s.path, n: (s.text.match(/style=\{\{/g) ?? []).length }))
