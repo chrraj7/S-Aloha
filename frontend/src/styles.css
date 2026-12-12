@@ -1559,6 +1559,8 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 .tab-intro { margin-bottom: 12px; }
 /* Paragraphe suivi d'un autre paragraphe ou d'une action. */
 .para-gap { margin-bottom: 10px; }
+.flush { margin: 0; }
+.field-grow { flex: 1; }
 
 /* ---- Fiche d'un problème : analyses de cause racine, actions correctives ---- */
 .rca-methods { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -1614,3 +1616,28 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 .file-pick.is-busy { cursor: wait; }
 .obj-card { margin-bottom: 8px; padding: 0; }
 .obj-card > .obj-toggle { padding: 12px 16px; }
+
+/* ---- Questionnaire d'une évaluation : exigences, réponses, preuves ---- */
+.questionnaire-summary { margin-bottom: 8px; }
+.questionnaire-objective { border-top: 1px solid var(--border-default); }
+.questionnaire-theme { margin-bottom: 14px; }
+.questionnaire-theme > h4 { margin: 6px 0; }
+.req-code { white-space: nowrap; vertical-align: top; }
+.req-statement { vertical-align: top; }
+.req-answer { vertical-align: top; width: 250px; }
+.req-text { white-space: pre-line; margin: 0; }
+.req-error { margin-top: 6px; margin-bottom: 0; }
+.req-justification { margin-top: 6px; }
+.evidence { margin-top: 6px; }
+.evidence-hidden { font-style: italic; }
+.evidence-computed { margin-top: 4px; }
+.evidence-content { white-space: pre-line; margin: 4px 0 0; }
+.evidence-add { display: flex; gap: 6px; margin-top: 4px; }
+.evidence-error { margin: 4px 0 0; }
+
+/* ---- Fiche d'un article : lecture, versions, cycle ---- */
+.article-version { margin-top: 12px; }
+.version-preview { margin-top: 8px; }
+.article-review { margin-bottom: 8px; }
+.article-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.article-actions.spaced { margin-top: 10px; }

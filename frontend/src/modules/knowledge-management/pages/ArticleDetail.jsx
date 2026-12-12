@@ -18,7 +18,7 @@ export function Feedback({ article }) {
     .then(r => { setVote(r.myVote); setCounts({ helpful: r.view.helpfulCount, notHelpful: r.view.notHelpfulCount }); setError('') })
     .catch(e => setError(e.message))
   return (
-    <div className="toolbar" style={{ marginTop: 16 }} aria-label="Retour des lecteurs">
+    <div className="toolbar gap-above" aria-label="Retour des lecteurs">
       <span className="small">Cet article vous a-t-il aidé ?</span>
       <button className={'btn small' + (vote === true ? '' : ' ghost')} aria-pressed={vote === true} onClick={() => send(true)}>Utile ({counts.helpful})</button>
       <button className={'btn small' + (vote === false ? '' : ' ghost')} aria-pressed={vote === false} onClick={() => send(false)}>Pas utile ({counts.notHelpful})</button>
@@ -31,10 +31,10 @@ export function Feedback({ article }) {
 function Reading({ article }) {
   return (
     <article className="card">
-      {article.description && <p style={{ color: 'var(--text-secondary)', marginBottom: 16 }}>{article.description}</p>}
+      {article.description && <p className="secondary gap-below">{article.description}</p>}
       <Markdown source={article.content}
-        empty={<p style={{ color: 'var(--text-secondary)' }}>Aucun contenu rédigé pour l'instant.</p>} />
-      {article.version > 0 && <p className="muted small" style={{ marginTop: 12 }}>Version {article.version}{article.publishedAt && ` publiée le ${dateFr(article.publishedAt)} par ${article.publishedBy}`}.</p>}
+        empty={<p className="secondary">Aucun contenu rédigé pour l'instant.</p>} />
+      {article.version > 0 && <p className="muted small article-version">Version {article.version}{article.publishedAt && ` publiée le ${dateFr(article.publishedAt)} par ${article.publishedBy}`}.</p>}
       <Feedback article={article} />
     </article>
   )
@@ -47,13 +47,13 @@ export function Versions({ article }) {
   useEffect(() => { api.knowledge.versions(article.id).then(setVersions).catch(() => setVersions([])) }, [article.id, article.version])
   if (!versions?.length) return null
   return (
-    <section className="card" style={{ marginTop: 16 }} aria-label="Versions publiées">
+    <section className="card gap-above" aria-label="Versions publiées">
       <h3 className="card-title">Versions publiées</h3>
       <ul className="small">{versions.map(v => (
         <li key={v.version}>
           <button className="btn ghost small" onClick={() => setOpen(open === v.version ? null : v.version)} aria-expanded={open === v.version}>
             Version {v.version}</button> publiée le {dateFr(v.publishedAt)} par {v.publishedBy} · rédaction : {v.authors || '—'}
-          {open === v.version && <div className="card" style={{ marginTop: 8 }}><b>{v.title}</b><Markdown source={v.content} /></div>}
+          {open === v.version && <div className="card version-preview"><b>{v.title}</b><Markdown source={v.content} /></div>}
         </li>))}</ul>
     </section>
   )
@@ -83,30 +83,30 @@ export function Lifecycle({ article, onSaved }) {
   const reviewDue = article.reviewDate && article.reviewDate.slice(0, 10) <= todayIso()
 
   return (
-    <div className="card" style={{ marginTop: 16 }}>
+    <div className="card gap-above">
       <h3 className="card-title">Cycle de l'article</h3>
       <Notice msg={msg} />
-      {usage && <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', marginBottom: 10 }}>
+      {usage && <p className="card-hint">
         Utilisation : {usage.incidents} incident(s) et {usage.requests} demande(s) reliés à cet article.</p>}
 
       {article.status === 'Brouillon' && (article.submittedAt
-        ? <p style={{ fontSize: 'var(--fs-sm)' }}>Soumis à publication par {article.submittedBy} le {dateFr(article.submittedAt)} : en attente d'un gestionnaire.</p>
+        ? <p className="small">Soumis à publication par {article.submittedBy} le {dateFr(article.submittedAt)} : en attente d'un gestionnaire.</p>
         : !isManager && <button className="btn ghost" onClick={() => act(api.knowledge.submit(article.id),
             'Article soumis : il apparaît dans les décisions des gestionnaires.')}>Soumettre à publication</button>)}
 
       {article.status === 'Publié' && owns && <>
-        <p style={{ fontSize: 'var(--fs-sm)', marginBottom: 8 }}>
+        <p className="small article-review">
           Prochaine revue : {calendarFr(article.reviewDate)}{reviewDue && <b> — échue</b>}.
           {article.archiveRequestedAt && <> Archivage demandé par {article.archiveRequestedBy} : « {article.archiveRequestReason} ».</>}
         </p>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <div className="article-actions">
           <div className="field"><label htmlFor={fid + '-1'}>Prochaine revue (défaut : dans un an)</label>
             <input id={fid + '-1'} type="date" value={next} onChange={e => setNext(e.target.value)} /></div>
           <button className="btn ghost" onClick={() => act(api.knowledge.review(article.id, next ? new Date(next).toISOString() : null),
             'Revue enregistrée : l\'article reste publié.')}>Confirmer l'article</button>
         </div>
-        {!article.archiveRequestedAt && <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end', marginTop: 10 }}>
-          <div className="field" style={{ flex: 1 }}><label htmlFor={fid + '-2'}>Motif d'archivage</label>
+        {!article.archiveRequestedAt && <div className="article-actions spaced">
+          <div className="field field-grow"><label htmlFor={fid + '-2'}>Motif d'archivage</label>
             <input id={fid + '-2'} value={reason} onChange={e => setReason(e.target.value)} placeholder="Ex. : procédure remplacée, outil retiré" /></div>
           <button className="btn ghost" disabled={!reason.trim()} onClick={() => act(api.knowledge.requestArchive(article.id, reason),
             'Archivage demandé : un gestionnaire décidera.')}>Demander l'archivage</button>
