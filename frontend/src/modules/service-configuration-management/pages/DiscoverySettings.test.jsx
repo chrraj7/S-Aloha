@@ -94,7 +94,7 @@ it('CFG-53 : l’Admin accepte une clé d’hôte changée', async () => {
 it('CMA-08 : une tâche de scan porte l’option « Analyser avec la CMDB assistée » quand elle est activée', async () => {
   resetFeatures()
   render(<MemoryRouter initialEntries={['/settings/discovery']}><DiscoverySettings /></MemoryRouter>)
-  fireEvent.click(await screen.findByText('+ Nouvelle tâche de scan'))
+  fireEvent.click(await screen.findByText('Créer une première tâche'))
   fireEvent.change(screen.getByPlaceholderText('Ex. : Réseau du siège'), { target: { value: 'Réseau du siège' } })
   fireEvent.click(await screen.findByLabelText('Analyser avec la CMDB assistée'))
   fireEvent.click(screen.getByText('Enregistrer'))
@@ -117,7 +117,7 @@ it('CFG-46 : le gestionnaire ne crée que des scans sans identifiant du coffre',
   role = 'Manager'
   credentialItems = [{ id: 3, name: 'SSH du siège', credentialType: 'Ssh', perimeterId: 1 }]
   render(<MemoryRouter initialEntries={['/settings/discovery']}><DiscoverySettings /></MemoryRouter>)
-  fireEvent.click(await screen.findByText('+ Nouvelle tâche de scan'))
+  fireEvent.click(await screen.findByText('Créer une première tâche'))
   const types = within(screen.getByLabelText('Type de scan *')).getAllByRole('option').map(o => o.value)
   expect(types).toEqual(['IpSweep', 'ActiveDirectory'])
   expect(screen.getByText(/sont créés par l’Admin/)).toBeTruthy()
@@ -142,4 +142,19 @@ it('CFG-46 : une tâche avec identifiant du coffre garde sa cible, son port et s
   fireEvent.click(screen.getByText('Enregistrer'))
   await waitFor(() => expect(updateJob).toHaveBeenCalled())
   expect(updateJob.mock.calls[0]).toEqual([9, expect.objectContaining({ targetRange: '10.0.0.0/24', credentialId: 3, frequencyHours: 0 })])
+})
+
+// Audit de design, A49 : liste vide, un seul bouton plein pour créer — celui de l'état vide.
+it('A49 : sans tâche, seul l’état vide propose de créer ; avec des tâches, le bouton de la barre revient', async () => {
+  jobs = []
+  const { unmount } = render(<MemoryRouter initialEntries={['/settings/discovery']}><DiscoverySettings /></MemoryRouter>)
+  expect(await screen.findByRole('button', { name: 'Créer une première tâche' })).toBeTruthy()
+  expect(screen.queryByText('+ Nouvelle tâche de scan')).toBeNull()
+  unmount()
+  jobs = [{ id: 1, name: 'Siège', type: 'IpSweep', target: '10.0.0.0/24', enabled: true, lastStatus: 'Jamais lancée', perimeterId: 1 }]
+  try {
+    render(<MemoryRouter initialEntries={['/settings/discovery']}><DiscoverySettings /></MemoryRouter>)
+    expect(await screen.findByText('+ Nouvelle tâche de scan')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Créer une première tâche' })).toBeNull()
+  } finally { jobs = [] }
 })

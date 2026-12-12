@@ -169,7 +169,9 @@ function Jobs({ isAdmin }) {
     <>
       {error && <div className="error" role="alert">{error}</div>}
       {editing ? <JobForm job={editing === 'new' ? null : editing} credentials={credentials} isAdmin={isAdmin} onSaved={saved} onCancel={() => setEditing(null)} />
-        : <div className="toolbar"><button className="btn" onClick={() => setEditing('new')}>+ Nouvelle tâche de scan</button>
+        : <div className="toolbar">
+            {/* Liste vide : l'état vide, dessous, porte déjà le bouton de création — un seul bouton plein pour une action. */}
+            {jobs?.length !== 0 && <button className="btn" onClick={() => setEditing('new')}>+ Nouvelle tâche de scan</button>}
             <Link className="btn ghost" style={{ marginLeft: 'auto' }} to="/configuration/staging">Ouvrir le sas de staging</Link></div>}
       {jobs?.length === 0 && !editing && (
         <div className="card empty-state">

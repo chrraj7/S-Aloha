@@ -71,14 +71,14 @@ export default function Reconstruction({ ci }) {
           <button className="btn" onClick={save}>Enregistrer</button>{' '}
           <button className="btn ghost" onClick={() => setF(null)}>Annuler</button>
         </> : <>
-          <dl className="small">
-            <div><dt className="muted" style={{ display: 'inline' }}>Durée de reconstruction : </dt><dd style={{ display: 'inline', margin: 0 }}>{sheet.rebuildHours != null ? `${String(sheet.rebuildHours).replace('.', ',')} h` : '—'}</dd></div>
-            <div><dt className="muted" style={{ display: 'inline' }}>Site de secours : </dt><dd style={{ display: 'inline', margin: 0 }}>{sheet.recoverySite || '—'}</dd></div>
-            <div><dt className="muted" style={{ display: 'inline' }}>Procédure : </dt><dd style={{ display: 'inline', margin: 0 }}>{!sheet.procedure ? '—'
+          <dl className="record-fields">
+            <div><dt>Durée de reconstruction</dt><dd>{sheet.rebuildHours != null ? `${String(sheet.rebuildHours).replace('.', ',')} h` : '—'}</dd></div>
+            <div><dt>Site de secours</dt><dd>{sheet.recoverySite || '—'}</dd></div>
+            <div><dt>Procédure</dt><dd>{!sheet.procedure ? '—'
               : sheet.procedure.hidden ? <i>{sheet.procedure.title}</i>
                 : <Link to={'/knowledge/' + sheet.procedure.id}>{sheet.procedure.reference} {sheet.procedure.title}</Link>}</dd></div>
-            <div><dt className="muted" style={{ display: 'inline' }}>Automatisation : </dt><dd style={{ display: 'inline', margin: 0 }}>{sheet.automation ? `${sheet.automation}${sheet.automationTool ? ` (${sheet.automationTool})` : ''}` : '—'}</dd></div>
-            <div><dt className="muted" style={{ display: 'inline' }}>Niveau de confiance : </dt><dd style={{ display: 'inline', margin: 0 }}>{sheet.confidence || '—'}</dd></div>
+            <div><dt>Automatisation</dt><dd>{sheet.automation ? `${sheet.automation}${sheet.automationTool ? ` (${sheet.automationTool})` : ''}` : '—'}</dd></div>
+            <div><dt>Niveau de confiance</dt><dd>{sheet.confidence || '—'}</dd></div>
           </dl>
           {sheet.canEdit && <button className="btn ghost small" onClick={() => setF(form(sheet))}>Modifier la fiche</button>}
         </>}
@@ -95,13 +95,16 @@ export default function Reconstruction({ ci }) {
             { h: 'Enregistré par', cell: 'wide', v: t => <>{t.recordedByDisplayName}, {dateTimeFr(t.recordedAt)}</> },
           ]} />)}
         {sheet.canRecordTest && (
-          <form onSubmit={record} className="toolbar" aria-label="Enregistrer un test de restauration">
-            <input type="date" aria-label="Date du test" value={test.testedOn} max={todayIso()} onChange={e => setTest({ ...test, testedOn: e.target.value })} />
-            <select aria-label="Résultat" value={test.result} onChange={e => setTest({ ...test, result: e.target.value })}>
-              <option>Réussi</option><option>Échoué</option>
-            </select>
-            <input aria-label="Commentaire" placeholder="Commentaire (facultatif)" maxLength={1000} value={test.comment} onChange={e => setTest({ ...test, comment: e.target.value })} />
-            <button className="btn ghost small" type="submit">Enregistrer le test</button>
+          <form onSubmit={record} className="form-grid record-test" aria-label="Enregistrer un test de restauration">
+            <div className="field"><label htmlFor="rec-test-date">Date du test</label>
+              <input id="rec-test-date" type="date" value={test.testedOn} max={todayIso()} onChange={e => setTest({ ...test, testedOn: e.target.value })} /></div>
+            <div className="field"><label htmlFor="rec-test-result">Résultat</label>
+              <select id="rec-test-result" value={test.result} onChange={e => setTest({ ...test, result: e.target.value })}>
+                <option>Réussi</option><option>Échoué</option>
+              </select></div>
+            <div className="field full"><label htmlFor="rec-test-comment">Commentaire (facultatif)</label>
+              <input id="rec-test-comment" maxLength={1000} value={test.comment} onChange={e => setTest({ ...test, comment: e.target.value })} /></div>
+            <div className="full"><button className="btn ghost small" type="submit">Enregistrer le test</button></div>
           </form>)}
       </div>
     </>

@@ -502,6 +502,12 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 /* Formulaires des modules (RecordForm) : grille fluide, champs longs pleine largeur. */
 .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 14px; }
 .form-grid .full { grid-column: 1 / -1; }
+/* Barre d'enregistrement d'une longue page de réglages : collée en bas de l'écran tant que la page défile. */
+.sticky-save {
+  position: sticky; bottom: 0; z-index: 2; margin: 16px 0 0; padding: 12px 0;
+  background: var(--bg-app); border-top: 1px solid var(--border-default);
+}
+.record-test { margin-top: 12px; max-width: 720px; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
