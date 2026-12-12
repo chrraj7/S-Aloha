@@ -5,6 +5,7 @@ import { dateTimeFr, todayIso, shiftDay } from '../../fields'
 import { ITEM_TYPES, hrefOf } from '../../itemTypes'
 import Notice from '../../components/Notice'
 import DataTable from '../../components/DataTable'
+import Pager from '../../components/Pager'
 import { labelsOf, show } from '../../components/History'
 import { incidentConfig } from '../../../modules/incident-management/config'
 import { requestConfig } from '../../../modules/service-request-management/config'
@@ -46,7 +47,6 @@ export default function AuditLog() {
   useEffect(() => { load(page) }, [page])
   const search = () => { setPage(1); load(1) }
   const set = k => e => setF({ ...f, [k]: e.target.value })
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
 
   return (
     <>
@@ -86,13 +86,7 @@ export default function AuditLog() {
           {a.field && <><b>{fieldLabel(a)}</b> : </>}{a.oldValue != null && <span className="muted">{show(a.oldValue)} → </span>}{a.newValue != null && a.newValue !== '' && show(a.newValue)}
           {a.reason && <div className="muted">Motif : {a.reason}</div>}</> },
       ]} />
-      {pages > 1 && (
-        <div className="actions" style={{ marginTop: 12 }}>
-          <button className="btn ghost small" onClick={() => setPage(p => p - 1)} disabled={page <= 1}>Précédente</button>
-          <span className="small">Page {page} sur {pages}</span>
-          <button className="btn ghost small" onClick={() => setPage(p => p + 1)} disabled={page >= pages}>Suivante</button>
-        </div>
-      )}
+      {data && <Pager page={page} size={data.pageSize} total={data.total} label="Pages du journal" onPage={setPage} />}
     </>
   )
 }

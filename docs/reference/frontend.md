@@ -201,6 +201,12 @@ l'adresse, si bien qu'il ne revient ni au rechargement ni au retour d'une fiche.
   fiche la retrouve ; changer un filtre ramène à la première page ;
 - 25 lignes par page avec « 1–25 sur 214 » et « ‹ Précédent », « Suivant › », quand l'API
   pagine (`records(path).page`, total lu dans `X-Total-Count`) ; sinon la liste entière ;
+  La pagination est un composant commun, `core/components/Pager.jsx` (étendue, « ‹ Précédent », « Suivant › »,
+  rien quand tout tient sur une page) : registres, sas de staging et journal d'audit s'en servent.
+- Un registre peut nommer son champ de recherche et son bouton (`searchLabel`, `searchSubmit`) : aux
+  Connaissances, « Chercher d'abord » cherche par le sens (champ « Décrivez le symptôme », bouton « Chercher »)
+  et le champ du registre s'appelle « Filtrer les articles ». Sur téléphone, la barre de filtres est une grille :
+  la recherche et son bouton sur une ligne, chaque filtre sur la sienne, sous son libellé.
 - la référence et le titre de chaque ligne sont des liens ; trois lignes de squelette et
   `aria-busy` pendant le chargement ; champs de la barre libellés, barre en `role="search"` ;
 - le formulaire de création se met en deux colonnes quand la pratique aide à la saisie : en

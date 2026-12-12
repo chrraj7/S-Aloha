@@ -144,3 +144,18 @@ it('distingue un registre vide d’un filtre sans résultat, et propose d’effa
   await waitFor(() => expect(where()).toBe('/incidents'))
   expect(await screen.findByText('Aucun incident.')).toBeTruthy()
 })
+
+it('audit de design, A33 : un registre peut nommer son champ et son bouton (« Filtrer les articles »)', async () => {
+  renderAt('/incidents', config({ searchLabel: 'Filtrer les articles', searchSubmit: 'Filtrer' }))
+  await screen.findByText('Incident 5')
+  expect(screen.getByLabelText('Filtrer les articles')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Filtrer' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Rechercher' })).toBeNull()
+})
+
+it('audit de design, A21 : la pagination commune disparaît quand tout tient sur une page', async () => {
+  page = vi.fn(() => Promise.resolve({ items: [row(5)], total: 1 }))
+  renderAt('/incidents')
+  await screen.findByText('Incident 5')
+  expect(screen.queryByRole('navigation', { name: 'Pages du registre' })).toBeNull()
+})
