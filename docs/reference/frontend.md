@@ -181,9 +181,10 @@ Toutes les routes sauf `/login` passent par `Private` (jeton présent) et sont r
 Le registre commun (`RecordList`), celui des problèmes compris depuis le 2026-12-05 (F15,
 constat 18), ouvre son formulaire de création quand l'adresse porte `?nouveau=1` et que
 l'utilisateur peut créer (NAV-05). Le formulaire suit l'adresse : il se referme quand elle ne le
-demande plus (retour au registre par le menu), et « Fermer » retire la demande de l'adresse, si
-bien qu'il ne revient ni au rechargement ni au retour d'une fiche. Un filtre posé pendant la
-saisie la retire aussi, sans fermer le formulaire.
+demande plus (retour au registre par le menu). Pendant la saisie, il prend la place de la liste et
+de ses filtres (décision du mainteneur du 2026-12-12 : haut de 750 px, il repoussait toute la liste
+hors de l'écran) ; « ← Retour au registre » le referme, rend la liste et retire la demande de
+l'adresse, si bien qu'il ne revient ni au rechargement ni au retour d'une fiche.
 
 **Registre commun** (chantier F15, étape 3) :
 - filtres, recherche et page vivent dans l'adresse (`status`, `q`, `mine=1`, `page`, filtre

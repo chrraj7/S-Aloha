@@ -633,6 +633,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 /* Un cadre qui défile en largeur est aussi le cadre des éléments positionnés qu'il contient (le `.sr-only` d'un
    en-tête de colonne) : sinon ils s'accrochent à `.main` et font défiler toute la page de côté sur un écran étroit. */
 .table-wrap { position: relative; overflow-x: auto; }
+.registry-back { margin: 0 0 12px; }
 .registry-toolbar { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; margin-bottom: 16px; }
 .registry-toolbar .field { margin: 0; min-width: 0; }
 .registry-toolbar input[type="search"] { width: 260px; max-width: 100%; }
