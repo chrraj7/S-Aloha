@@ -98,7 +98,7 @@ export default function PerimeterDetail() {
               <option value="User">{roleLabel('User')}</option><option value="Manager">{roleLabel('Manager')}</option>
             </select>
             <div style={{ flex: 1, minWidth: 240 }}>
-              <DirectoryPicker onPick={assign} placeholder="Affecter un utilisateur ou un groupe de l'annuaire…" />
+              <DirectoryPicker onPick={assign} label="Affecter un utilisateur ou un groupe de l’annuaire" placeholder="Nom ou compte, au moins 2 caractères" />
             </div>
           </div>
         )}

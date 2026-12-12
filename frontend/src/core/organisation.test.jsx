@@ -153,7 +153,7 @@ it('Administration › Organisation : le fuseau, le calendrier par défaut et l�
   await waitFor(() => expect(save).toHaveBeenCalled())
   expect(save.mock.calls[0][0]).toMatchObject({ timeZone: 'Pacific/Tahiti', defaultWorkingDays: '1,2,3,4,5,6', digestTime: '06:45',
     defaultOpeningTime: '08:00', defaultHolidays: '2026-12-25' })
-  expect(await screen.findByText('Réglages enregistrés.')).toBeTruthy()
+  expect(await screen.findByText('Réglages enregistrés : heure.')).toBeTruthy()
   expect(organisationTimeZone()).toBe('Pacific/Tahiti')
 })
 

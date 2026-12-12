@@ -587,7 +587,12 @@ ou atteste un état — une valeur non renseignée s'écrit en gris ; une tuile 
 onglet sans paraître enfoncée ; une liste vide ne montre qu'un bouton de création, celui de son état vide ; une
 longue page à un seul « Enregistrer » le garde collé en bas de l'écran (`.sticky-save`) et ses zones de texte
 grandissent avec leur contenu ; une fiche secondaire se lit en `.record-fields` et se saisit sous des libellés
-visibles (`form-grid`), comme les fiches des pratiques.
+visibles (`form-grid`), comme les fiches des pratiques. Un fichier se choisit par `core/components/FileButton.jsx` (bouton qui
+ouvre le champ caché : import du référentiel, import de CI, logos) ; une page à deux cartes de réglages n'a qu'un
+« Enregistrer », qui n'envoie que la carte modifiée et le dit (Organisation ; les logos, appliqués au dépôt, le
+disent aussi) ; une ligne supprimée se grise par la classe `is-removed`, sans opacité ; le champ de recherche dans
+l'annuaire (`DirectoryPicker`) porte toujours un nom (`label`, quand aucun `<label>` ne le désigne) ; le texte
+d'aide d'une carte tient en 70 caractères par ligne (`.card-help`).
 
 **Messages et confirmations** (chantier F15, étape 5b) : un message de retour passe par `Notice`
 — une erreur en rouge, annoncée tout de suite (`role="alert"`) ; une réussite, un avertissement

@@ -508,6 +508,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
   background: var(--bg-app); border-top: 1px solid var(--border-default);
 }
 .record-test { margin-top: 12px; max-width: 720px; }
+/* Ligne d'un élément supprimé : texte gris, sans opacité — le bouton « Restaurer » reste net et contrasté. */
+tr.is-removed td { color: var(--text-tertiary); }
+tr.is-removed td a { color: inherit; }
+/* Bouton de choix d'un fichier et ce qui le suit (nom du fichier, retrait). */
+.file-choice { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Texte d'aide d'une carte de réglages : une ligne de lecture, pas toute la largeur de la carte. */
+.card-help { max-width: 70ch; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;

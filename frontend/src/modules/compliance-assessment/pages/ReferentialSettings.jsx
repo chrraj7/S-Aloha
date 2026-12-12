@@ -5,6 +5,7 @@ import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 import { confirmAction } from '../../../core/components/ConfirmDialog'
 import DataTable from '../../../core/components/DataTable'
+import FileButton from '../../../core/components/FileButton'
 
 const ANSSI_URL = 'https://cyber.gouv.fr/'
 
@@ -52,7 +53,7 @@ function StructureImport({ onSaved }) {
   return (
     <div className="card" style={{ marginBottom: 16 }}>
       <h3 style={{ marginBottom: 6 }}>Importer une structure</h3>
-      <p className="muted small" style={{ marginBottom: 10 }}>
+      <p className="muted small card-help" style={{ marginBottom: 10 }}>
         Pour suivre une nouvelle version du ReCyF ou l'adapter à l'organisation : un fichier CSV (UTF-8, séparateur « ; » ou
         « , ») ou un classeur XLSX (première feuille), une ligne par exigence, avec les colonnes <b>Code</b>, <b>Objectif</b> (numéro),
         <b> Titre de l'objectif</b>, <b>Pilier</b> (Gouvernance, Protection, Défense ou Résilience), <b>Thématique</b>,
@@ -64,10 +65,12 @@ function StructureImport({ onSaved }) {
         <label className="small">Libellé de la version
           <input value={version} maxLength={100} placeholder="Ex. : ReCyF 2.6" onChange={e => { setVersion(e.target.value); reset() }} />
         </label>
-        <label className="small">Fichier
-          <input key={picker} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            onChange={e => { setFile(e.target.files[0] ?? null); reset() }} />
-        </label>
+        <span className="file-choice" key={picker}>
+          <FileButton label={file ? 'Changer de fichier' : 'Choisir un fichier'} inputLabel="Fichier"
+            accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            onFile={f => { setFile(f); reset() }} />
+          <span className="muted small">{file ? file.name : 'Aucun fichier choisi.'}</span>
+        </span>
         <button className="btn ghost" disabled={busy || !file || !version.trim()} onClick={() => send(true)}>
           {busy && !report ? 'Vérification…' : 'Vérifier'}</button>
         {report?.preview && (
@@ -187,7 +190,7 @@ export default function ReferentialSettings() {
           <b>{ref.withText}</b> exigence(s) sur {ref.requirements} ont leur texte
           {ref.lastImport && <> · dernier import le {dateTimeFr(ref.lastImport)}</>}.
         </p>
-        <p className="muted small" style={{ marginBottom: 12 }}>
+        <p className="muted small card-help" style={{ marginBottom: 12 }}>
           S-Aloha fournit la structure du référentiel (objectifs, identifiants, cibles, et n° des mesures ISO 27002
           correspondantes selon la table de correspondance de l'ANSSI, sans leurs intitulés). Le texte des exigences est publié par l'<a href={ANSSI_URL} target="_blank" rel="noreferrer">ANSSI</a>,
           dont la réutilisation commerciale est soumise à autorisation : importez-le depuis un fichier CSV (séparateur « ; »

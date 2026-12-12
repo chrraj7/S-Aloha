@@ -32,6 +32,11 @@ describe('Administration › Périmètres', () => {
     at('/admin/perimeters', <Perimeters />)
     expect(await screen.findByText('Ancien site')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Restaurer' }))
+    // Audit de design, A52 : la ligne supprimée se grise par une classe, sans opacité qui éteindrait aussi « Restaurer ».
+    const removed = screen.getByText('Ancien site').closest('tr')
+    expect(removed.className).toBe('is-removed')
+    expect(removed.style.opacity).toBe('')
+    expect(screen.getByText('Organisation').closest('tr').className).toBe('')
     await waitFor(() => expect(restore).toHaveBeenCalledWith(4))
     expect(screen.getByRole('button', { name: 'Créer' }).disabled).toBe(true)
   })
@@ -49,9 +54,15 @@ describe('Administration › Périmètres', () => {
       isDefault: false, counts: [], assignments: [] }
     at('/admin/perimeters/6', <PerimeterDetail />)
     fireEvent.change(await screen.findByLabelText("Rôle de l'affectation"), { target: { value: 'Manager' } })
-    fireEvent.change(screen.getByPlaceholderText(/Affecter un utilisateur/), { target: { value: 'usine' } })
+    fireEvent.change(screen.getByLabelText('Affecter un utilisateur ou un groupe de l’annuaire'), { target: { value: 'usine' } })
     fireEvent.click(await screen.findByText(/Équipe usine/))
     await waitFor(() => expect(assign).toHaveBeenCalledWith(6,
       { principalType: 'Group', principalId: 'GRP-USINE', principalDisplayName: 'Équipe usine', role: 'Manager' }))
+  })
+
+  it('A52 : le champ d’affectation de la fiche a un nom', async () => {
+    detail = { id: 5, name: 'Usine', description: '', createdAt: '2026-10-12T00:00:00Z', deletedAt: null, isDefault: false, counts: [], assignments: [] }
+    at('/admin/perimeters/5', <PerimeterDetail />)
+    expect(await screen.findByLabelText('Affecter un utilisateur ou un groupe de l’annuaire')).toBeTruthy()
   })
 })

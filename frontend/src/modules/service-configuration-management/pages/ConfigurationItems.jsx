@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { api, getUser } from '../../../api'
 import RecordList from '../../../core/components/RecordList'
 import { ciConfig } from '../config'
+import FileButton from '../../../core/components/FileButton'
 
 /**
  * CFG-30 : import en masse (Admin). Contrôle d'abord, puis import : une seule ligne refusée et
@@ -18,12 +19,12 @@ export function CiImport({ onDone }) {
       .catch(e => setResult({ ok: false, message: e.message, errors: e.body?.errors ?? [] }))
       .finally(() => setBusy(false))
   }
-  const file = e => e.target.files?.[0]?.text().then(t => { setCsv(t); setResult(null) })
+  const file = f => f.text().then(t => { setCsv(t); setResult(null) })
   return (
     <details className="card" style={{ marginBottom: 16 }}>
       <summary><b>Importer des CI (CSV)</b></summary>
       <p className="muted small">En-tête : <code>nom;type;environnement;emplacement;propriétaire;statut</code> (nom et type obligatoires ; statut Planifié, environnement Production par défaut). Séparateur « ; » ou « , ».</p>
-      <input type="file" accept=".csv,text/csv" aria-label="Fichier CSV" onChange={file} />
+      <FileButton label="Choisir un fichier CSV" inputLabel="Fichier CSV" accept=".csv,text/csv" onFile={file} />
       <textarea rows={6} aria-label="Contenu CSV" value={csv} onChange={e => { setCsv(e.target.value); setResult(null) }} style={{ marginTop: 8 }} />
       <button className="btn ghost" onClick={() => run(true)} disabled={busy || !csv.trim()}>Contrôler</button>{' '}
       <button className="btn" onClick={() => run(false)} disabled={busy || !csv.trim()}>Importer</button>
