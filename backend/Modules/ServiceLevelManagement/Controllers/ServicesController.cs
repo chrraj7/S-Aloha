@@ -169,18 +169,13 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
     {
         var scope = await ScopeAsync();
         var services = await Db.Services.AsNoTracking().Where(s => s.Status == "En service").OrderBy(s => s.Title).ToListAsync();
-        var rows = new List<object>();
-        var withIssues = new List<(int Issues, string Title, object Row)>();
-        foreach (var s in services)
+        // Une seule lecture de la CMDB pour tous les services (#565), plan et écarts calculés ensuite en mémoire.
+        var continuity = await ServiceConfigurationManagement.Resilience.ContinuityAsync(Db, scope, services);
+        var withIssues = services.Zip(continuity, (s, c) => (Issues: c.Issues.Count, s.Title, Row: (object)new
         {
-            var plan = await ServiceConfigurationManagement.Resilience.PlanAsync(Db, scope, s.Id, Clock.Today);
-            var issues = await ServiceConfigurationManagement.Resilience.CoherenceAsync(Db, scope, s.Id, Clock.Today, plan);
-            withIssues.Add((issues.Count, s.Title, new
-            {
-                s.Id, s.Reference, s.Title, s.Criticality, s.RtoHours, s.RpoHours, plan.EstimatedHours, Components = plan.Count,
-                MissingDurations = plan.MissingDurations.Count, Cycle = plan.Cycle.Count > 0, plan.ExceedsRto, Issues = issues,
-            }));
-        }
+            s.Id, s.Reference, s.Title, s.Criticality, s.RtoHours, s.RpoHours, c.Plan.EstimatedHours, Components = c.Plan.Count,
+            MissingDurations = c.Plan.MissingDurations.Count, Cycle = c.Plan.Cycle.Count > 0, c.Plan.ExceedsRto, c.Issues,
+        })).ToList();
         return Ok(withIssues.OrderByDescending(x => x.Issues > 0).ThenBy(x => x.Title).Select(x => x.Row));
     }
 }

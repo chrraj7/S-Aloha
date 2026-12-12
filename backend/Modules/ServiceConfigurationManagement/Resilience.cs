@@ -66,6 +66,42 @@ public static class Resilience
     public static bool Complete(decimal? rebuildHours, int? procedure, DateTime? lastSuccess, DateTime today) =>
         rebuildHours is not null && procedure is not null && lastSuccess is { } s && s > today.AddMonths(-12);
 
+    private record Article(int Id, string Reference, string Title, string Status, int PerimeterId);
+
+    /// <summary>
+    /// La CMDB lue une fois pour un ou plusieurs services : graphe, carte de chaque service, fiches des CI de ces cartes et
+    /// procédures qu'elles citent. Plan et cohérence se calculent ensuite en mémoire : un nombre de requêtes fixe, quel que
+    /// soit le nombre de services (#565 : la liste de continuité relisait la carte par service, ≈ 23 ms chacun).
+    /// </summary>
+    private sealed record Snapshot(ImpactGraph Graph, Dictionary<int, List<ImpactGraph.Node>> Maps, Dictionary<int, Ci> Cis,
+        Dictionary<int, Article> Articles);
+
+    private static async Task<Snapshot> LoadAsync(AppDbContext db, IReadOnlyCollection<int> serviceIds)
+    {
+        var graph = await ImpactGraph.LoadAsync(db);
+        var retired = await CmdbMap.RetiredAsync(db);
+        var supporting = (await CmdbMap.SupportsAsync(db, serviceIds)).ToLookup(s => s.ServiceId, s => s.CiId);
+        var maps = serviceIds.Distinct().ToDictionary(id => id, id => CmdbMap.UpstreamOfService(supporting[id], retired, graph));
+        var idList = maps.Values.SelectMany(m => m).Select(n => n.Id).Distinct().ToList();
+        var cis = (await Cis(db, c => idList.Contains(c.Id)).ToListAsync()).ToDictionary(c => c.Id);
+        var articleIds = cis.Values.Where(c => c.ProcedureArticleId is not null).Select(c => c.ProcedureArticleId!.Value).Distinct().ToList();
+        var articles = await db.KnowledgeArticles.AsNoTracking().Where(a => articleIds.Contains(a.Id))
+            .Select(a => new Article(a.Id, a.Reference, a.Title, a.Status, a.PerimeterId)).ToDictionaryAsync(a => a.Id);
+        return new Snapshot(graph, maps, cis, articles);
+    }
+
+    /// <summary>CAR-13, CAR-16, CAR-18 pour plusieurs services sur une seule lecture de la CMDB : plan et écarts de chacun.</summary>
+    public static async Task<List<(ReconstructionPlan Plan, List<ContinuityIssue> Issues)>> ContinuityAsync(AppDbContext db,
+        PerimeterScope scope, IReadOnlyList<ServiceLevelManagement.ItService> services)
+    {
+        var cmdb = await LoadAsync(db, services.Select(s => s.Id).ToList());
+        return services.Select(s =>
+        {
+            var plan = Plan(cmdb, scope, s.Id, s.RtoHours);
+            return (plan, Coherence(cmdb, scope, s.Id, s.RtoHours, s.RpoHours, plan));
+        }).ToList();
+    }
+
     /// <summary>
     /// CAR-16, CAR-18 : les CI de la carte du service, en vagues (un CI après tout ce dont il dépend, CFG-05) ; la durée
     /// estimée est la plus longue chaîne de durées, une vague se reconstruisant en parallèle. Un cycle : aucun ordre.
@@ -73,11 +109,15 @@ public static class Resilience
     public static async Task<ReconstructionPlan> PlanAsync(AppDbContext db, PerimeterScope scope, int serviceId, DateTime today)
     {
         var service = await db.Services.AsNoTracking().FirstAsync(s => s.Id == serviceId);
-        var graph = await ImpactGraph.LoadAsync(db);
-        var nodes = await CmdbMap.UpstreamOfServiceAsync(db, serviceId, graph);
+        return Plan(await LoadAsync(db, [serviceId]), scope, serviceId, service.RtoHours);
+    }
+
+    private static ReconstructionPlan Plan(Snapshot cmdb, PerimeterScope scope, int serviceId, int? rto)
+    {
+        var graph = cmdb.Graph;
+        var nodes = cmdb.Maps[serviceId];
         var ids = nodes.Select(n => n.Id).ToHashSet();
-        var idList = ids.ToList();
-        var cis = (await Cis(db, c => idList.Contains(c.Id)).ToListAsync()).ToDictionary(c => c.Id);
+        var cis = ids.Where(cmdb.Cis.ContainsKey).ToDictionary(id => id, id => cmdb.Cis[id]);
         // Prérequis : la panne de « from » touche « to », donc « from » se reconstruit avant « to ».
         var prereqs = ids.ToDictionary(id => id, _ => new HashSet<int>());
         foreach (var id in ids)
@@ -96,7 +136,6 @@ public static class Resilience
             foreach (var pending in remaining.Values) pending.ExceptWith(ready);
         }
         var keys = Keys(nodes, cis.ToDictionary(c => c.Key, c => c.Value.PerimeterId), scope);
-        var rto = service.RtoHours;
         if (remaining.Count > 0)
         {
             // Kahn laisse aussi l'aval du cycle (ce qui en dépend) : CAR-16 ne nomme que les CI qui reviennent sur eux-mêmes.
@@ -137,9 +176,7 @@ public static class Resilience
             }
             critical.Reverse();
         }
-        var articleIds = cis.Values.Where(c => c.ProcedureArticleId is not null).Select(c => c.ProcedureArticleId!.Value).Distinct().ToList();
-        var articles = await db.KnowledgeArticles.AsNoTracking().Where(a => articleIds.Contains(a.Id))
-            .Select(a => new { a.Id, a.Reference, a.Title, a.Status, a.PerimeterId }).ToDictionaryAsync(a => a.Id);
+        var articles = cmdb.Articles;
         ProcedureRef? Procedure(Ci c)
         {
             if (!scope.Sees(c.PerimeterId) || c.ProcedureArticleId is not { } id || !articles.TryGetValue(id, out var a)) return null;
@@ -164,27 +201,32 @@ public static class Resilience
         ReconstructionPlan? plan = null)
     {
         var service = await db.Services.AsNoTracking().FirstAsync(s => s.Id == serviceId);
-        var nodes = await CmdbMap.UpstreamOfServiceAsync(db, serviceId);
-        var ids = nodes.Select(n => n.Id).ToList();
+        var cmdb = await LoadAsync(db, [serviceId]);
+        return Coherence(cmdb, scope, serviceId, service.RtoHours, service.RpoHours, plan ?? Plan(cmdb, scope, serviceId, service.RtoHours));
+    }
+
+    private static List<ContinuityIssue> Coherence(Snapshot cmdb, PerimeterScope scope, int serviceId, int? serviceRto, int? serviceRpo,
+        ReconstructionPlan plan)
+    {
+        var nodes = cmdb.Maps[serviceId];
+        var onMap = nodes.Where(n => cmdb.Cis.ContainsKey(n.Id)).Select(n => cmdb.Cis[n.Id]).ToList();
         var types = ConfigurationItem.ContinuityTypes;
-        var cis = (await Cis(db, c => ids.Contains(c.Id) && types.Contains(c.CiType)).ToListAsync()).OrderBy(c => c.Reference).ToList();
-        var keyOf = Keys(nodes, await db.ConfigurationItems.AsNoTracking().Where(c => ids.Contains(c.Id))
-            .ToDictionaryAsync(c => c.Id, c => c.PerimeterId), scope);
+        var cis = onMap.Where(c => types.Contains(c.CiType)).OrderBy(c => c.Reference).ToList();
+        var keyOf = Keys(nodes, onMap.ToDictionary(c => c.Id, c => c.PerimeterId), scope);
         var issues = new List<ContinuityIssue>();
         foreach (var c in cis)
         {
             var name = Name(c, scope);
-            if (service.RtoHours is { } rto)
+            if (serviceRto is { } rto)
             {
                 if (c.RtoHours is null)
                     issues.Add(new("rto-manquant", keyOf[c.Id], $"{name} : sans RTO, alors que le service vise {rto} h."));
                 else if (c.RtoHours > rto)
                     issues.Add(new("rto", keyOf[c.Id], $"{name} : RTO de {c.RtoHours} h, au-delà du RTO cible du service ({rto} h)."));
             }
-            if (c.CiType == "Données" && service.RpoHours is { } rpo && c.RpoHours > rpo)
+            if (c.CiType == "Données" && serviceRpo is { } rpo && c.RpoHours > rpo)
                 issues.Add(new("rpo", keyOf[c.Id], $"{name} : RPO de {c.RpoHours} h, au-delà du RPO cible du service ({rpo} h)."));
         }
-        plan ??= await PlanAsync(db, scope, serviceId, today);
         if (plan.ExceedsRto)
             issues.Add(new("reconstruction", null,
                 $"Durée estimée de reconstruction de {plan.EstimatedHours:0.#} h, au-delà du RTO cible du service ({plan.RtoHours} h)."));
