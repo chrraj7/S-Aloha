@@ -57,7 +57,7 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
         var byId = items.ToDictionary(c => c.Id);
         Assert.True(items.Count >= 50, $"{items.Count} CI : 50 au moins (CMA-11).");
         Assert.Equal(items.Count, byId.Count);
-        var expected = data.GetProperty("attendu");
+        var expected = data.GetProperty("expected");
         var named = data.GetProperty("conventions").EnumerateArray().Select(n => n.GetProperty("ciType").GetString()).ToHashSet();
 
         // Renommer ne vise que les types qui ont une convention ; Normaliser, ses trois champs ; Reclasser, un type de la liste.
@@ -74,7 +74,7 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
         // Fusionner : chaque doublon attendu, et chaque piège, est une paire que le conteneur soumet (CMA-06).
         var candidates = Duplicates.Candidates(items, new HashSet<(int, int)>()).Select(p => Pair(p.A, p.B)).ToHashSet();
         var merges = Pairs(expected.GetProperty("merge"));
-        var traps = Pairs(expected.GetProperty("pieges"));
+        var traps = Pairs(expected.GetProperty("traps"));
         Assert.Empty(merges.Where(p => !candidates.Contains(p)));
         Assert.Empty(traps.Where(p => !candidates.Contains(p)));
         Assert.Empty(merges.Intersect(traps));
@@ -83,7 +83,7 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
         var subjects = Relations.Subjects(items).ToDictionary(s => s.Source.Id, s => s.Targets.Select(t => t.Id).ToHashSet());
         foreach (var r in expected.GetProperty("relate").EnumerateArray())
         {
-            var (source, target) = (r.GetProperty("source").GetInt32(), r.GetProperty("cible").GetInt32());
+            var (source, target) = (r.GetProperty("source").GetInt32(), r.GetProperty("target").GetInt32());
             Assert.True(subjects.TryGetValue(source, out var cited) && cited.Contains(target), $"{source} ne cite pas {target}.");
             Assert.All(r.GetProperty("types").EnumerateArray(), t => Assert.Contains(t.GetString(), Relations.Types));
             if (r.TryGetProperty("inverse", out var inverse)) Assert.All(inverse.EnumerateArray(), t => Assert.Contains(t.GetString(), Relations.Types));
@@ -139,9 +139,9 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
                         static bool Has(JsonElement r, string name, string type) =>
                             r.TryGetProperty(name, out var list) && list.EnumerateArray().Any(t => t.GetString() == type);
                         var match = expected.GetProperty("relate").EnumerateArray().FirstOrDefault(r =>
-                            (r.GetProperty("source").GetInt32() == ci && r.GetProperty("cible").GetInt32() == target && Has(r, "types", type))
-                            || (r.GetProperty("source").GetInt32() == target && r.GetProperty("cible").GetInt32() == ci && Has(r, "inverse", type)));
-                        if (match.ValueKind == JsonValueKind.Object) key = $"{match.GetProperty("source").GetInt32()}>{match.GetProperty("cible").GetInt32()}";
+                            (r.GetProperty("source").GetInt32() == ci && r.GetProperty("target").GetInt32() == target && Has(r, "types", type))
+                            || (r.GetProperty("source").GetInt32() == target && r.GetProperty("target").GetInt32() == ci && Has(r, "inverse", type)));
+                        if (match.ValueKind == JsonValueKind.Object) key = $"{match.GetProperty("source").GetInt32()}>{match.GetProperty("target").GetInt32()}";
                         break;
                     case CmdbTasks.Normalize:
                         if (expected.GetProperty("normalize").TryGetProperty($"{ci}", out var byField) && byField.TryGetProperty(field, out var admitted)
@@ -180,9 +180,9 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
         JsonElement P(int ci, string field, string after) =>
             JsonSerializer.SerializeToElement(new { targetType = "ci", targetId = ci, field, after }, JsonSerializerOptions.Web);
         JsonElement C(string task, int rejected, int ms) => JsonSerializer.SerializeToElement(new { task, rejected, durationMs = ms }, JsonSerializerOptions.Web);
-        var scores = Score(Data().GetProperty("attendu"),
+        var scores = Score(Data().GetProperty("expected"),
         [
-            P(2, "title", "srv-paie-01"), P(1, "title", "SRV-PAIE-001"),                       // admise (casse ignorée) ; CI déjà conforme
+            P(2, "title", "srv-pay-01"), P(1, "title", "SRV-PAY-001"),                       // admise (casse ignorée) ; CI déjà conforme
             P(2, "operatingSystem", "Windows Server 2019 Standard"), P(6, "vendor", "Dell Technologies"),
             P(2, "merge", "1"), P(25, "merge", "19"),                                          // doublon ; piège
             P(19, "relation", "15|Depends on"), P(12, "relation", "1|Depends on"),               // type admis ; type non admis
@@ -249,7 +249,7 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
         Assert.True(report.ValueKind == JsonValueKind.Object, "Aucun compte rendu de l'analyse.");
         Assert.Equal("Done", report.GetProperty("status").GetString());
 
-        var scores = Score(data.GetProperty("attendu"), [.. api.Proposals], [.. api.Calls]);
+        var scores = Score(data.GetProperty("expected"), [.. api.Proposals], [.. api.Calls]);
         // Mémoire du modèle chargé, quand le serveur est Ollama (GET /api/ps).
         string memory = "non mesurée";
         try

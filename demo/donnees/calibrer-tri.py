@@ -58,16 +58,16 @@ def mesure_vote(base, admin, agent, jeu, voisins):
     reglages = appel(base, 'GET', '/api/admin/features/assisted-ticket-triage/settings', admin)
     appel(base, 'PUT', '/api/admin/features/assisted-ticket-triage/settings', admin, {**reglages, 'neighbours': voisins})
     time.sleep(65)   # le conteneur relit ses réglages une fois par minute au plus
-    champs = {'category': 'categorie', 'serviceId': 'service', 'owner': 'groupe'}
-    compte = {c: {'suggérées': 0, 'justes': 0} for c in champs}
-    for essai in jeu['essais']:
+    champs = {'category': 'category', 'serviceId': 'service', 'owner': 'group'}
+    compte = {c: {'suggested': 0, 'right': 0} for c in champs}
+    for essai in jeu['trials']:
         attendu = jeu['themes'][essai['theme']]
-        reponse = appel(base, 'POST', '/api/triage/suggest', agent, {'title': essai['titre'], 'description': essai['description']})
+        reponse = appel(base, 'POST', '/api/triage/suggest', agent, {'title': essai['title'], 'description': essai['description']})
         for s in reponse['suggestions']:
             if s['field'] in champs:
-                compte[s['field']]['suggérées'] += 1
+                compte[s['field']]['suggested'] += 1
                 valeur = s['label'] if s['field'] == 'serviceId' else s['value']
-                compte[s['field']]['justes'] += valeur == attendu[champs[s['field']]]
+                compte[s['field']]['right'] += valeur == attendu[champs[s['field']]]
     return reglages, compte
 
 
@@ -82,9 +82,9 @@ def main():
     admin = connexion(base, 'demo.admin', 'Demo-Admin-2026')
     agent = connexion(base, 'demo.manager', 'Demo-Manager-2026')
 
-    print('## Vote des voisins (TRI-03)\n')
-    print(f'{len(jeu["essais"])} essais, {len(jeu["resolus"])} incidents résolus chargés.\n')
-    print('| Voisins | Champ | Suggérées | Justes | Précision | Couverture |')
+    print('## Neighbours vote (TRI-03)\n')
+    print(f'{len(jeu["trials"])} trials, {len(jeu["resolved"])} resolved incidents loaded.\n')
+    print('| Neighbours | Field | Suggested | Right | Precision | Coverage |')
     print('|---|---|---|---|---|---|')
     initiaux = None
     try:
@@ -92,27 +92,27 @@ def main():
             reglages, compte = mesure_vote(base, admin, agent, jeu, n)
             initiaux = initiaux or reglages
             for champ, c in compte.items():
-                precision = f'{100 * c["justes"] / c["suggérées"]:.0f} %' if c['suggérées'] else '—'
-                print(f'| {n} | {champ} | {c["suggérées"]} | {c["justes"]} | {precision} | {100 * c["suggérées"] / len(jeu["essais"]):.0f} % |')
+                precision = f'{100 * c["right"] / c["suggested"]:.0f}%' if c['suggested'] else '—'
+                print(f'| {n} | {champ} | {c["suggested"]} | {c["right"]} | {precision} | {100 * c["suggested"] / len(jeu["trials"]):.0f}% |')
     finally:
         if initiaux:
             appel(base, 'PUT', '/api/admin/features/assisted-ticket-triage/settings', admin, initiaux)
 
-    print('\n## Corrélation par le sens (TRI-06)\n')
-    ouverts = jeu['ouverts']
-    textes = [f'{o["titre"]}\n{o["description"]}' for o in ouverts]
+    print('\n## Correlation by meaning (TRI-06)\n')
+    ouverts = jeu['open']
+    textes = [f'{o["title"]}\n{o["description"]}' for o in ouverts]
     vs = vecteurs(a.embeddings, textes)
     memes, autres = [], []
     for (i, x), (j, y) in itertools.combinations(enumerate(ouverts), 2):
-        (memes if x['panne'] and x['panne'] == y['panne'] else autres).append(cosinus(vs[i], vs[j]))
-    resolus = jeu['resolus']
-    vr = vecteurs(a.embeddings, [f'{r["titre"]}\n{r["description"]}' for r in resolus])
+        (memes if x['outage'] and x['outage'] == y['outage'] else autres).append(cosinus(vs[i], vs[j]))
+    resolus = jeu['resolved']
+    vr = vecteurs(a.embeddings, [f'{r["title"]}\n{r["description"]}' for r in resolus])
     sans_rapport = [cosinus(vr[i], vr[j]) for i, j in itertools.combinations(range(len(resolus)), 2)
                     if resolus[i]['theme'] != resolus[j]['theme']]
-    print(f'- Même panne : {len(memes)} paires, de {min(memes):.2f} à {max(memes):.2f} (médiane {sorted(memes)[len(memes) // 2]:.2f}).')
-    print(f'- Ouverts sans rapport : {len(autres)} paires, de {min(autres):.2f} à {max(autres):.2f}.')
-    print(f'- Résolus de thèmes différents : {len(sans_rapport)} paires, de {min(sans_rapport):.2f} à {max(sans_rapport):.2f}.\n')
-    print('| Seuil | Paires de la panne retrouvées | Paires sans rapport liées à tort (ouverts, résolus) |')
+    print(f'- Same outage: {len(memes)} pairs, from {min(memes):.2f} to {max(memes):.2f} (median {sorted(memes)[len(memes) // 2]:.2f}).')
+    print(f'- Unrelated open incidents: {len(autres)} pairs, from {min(autres):.2f} to {max(autres):.2f}.')
+    print(f'- Resolved incidents of different themes: {len(sans_rapport)} pairs, from {min(sans_rapport):.2f} to {max(sans_rapport):.2f}.\n')
+    print('| Threshold | Outage pairs found | Unrelated pairs wrongly linked (open, resolved) |')
     print('|---|---|---|')
     for k in range(40, 96, 5):
         seuil = k / 100

@@ -10,7 +10,7 @@ set -euo pipefail
 CONF=/data/etc/smb.conf
 
 if [ ! -f /data/private/sam.ldb ]; then
-  echo ">> Provisionnement du domaine $AD_REALM"
+  echo ">> Provisioning the domain $AD_REALM"
   samba-tool domain provision \
     --targetdir=/data \
     --realm="$AD_REALM" --domain="$AD_DOMAIN" \
@@ -52,7 +52,7 @@ ensure_group GRP-SALOHA-USERS
 ensure_user svc-saloha  Service S-Aloha "$SVC_PASSWORD"
 ensure_user demo.admin   Alice  Admin    "$DEMO_ADMIN_PASSWORD"   GRP-SALOHA-ADMINS
 ensure_user demo.manager Marc   Manager  "$DEMO_MANAGER_PASSWORD" GRP-SALOHA-MANAGERS
-ensure_user demo.user    Ursula Utilisatrice "$DEMO_USER_PASSWORD" GRP-SALOHA-USERS
+ensure_user demo.user    Ursula User        "$DEMO_USER_PASSWORD" GRP-SALOHA-USERS
 
-echo ">> Annuaire prêt"
+echo ">> Directory ready"
 exec samba -i -s "$CONF" --debug-stdout

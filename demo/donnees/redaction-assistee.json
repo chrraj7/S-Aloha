@@ -1,767 +1,767 @@
 {
- "_lisez-moi": "Jeu d'essai fictif de la rédaction assistée (RED-12) : 30 incidents résolus, avec leur résolution et leurs commentaires, et 6 incidents majeurs, chacun relié à son problème, avec leur chronologie (journal d'audit, UTC), leurs enfants et leurs commentaires. « faits » : ce que le brouillon doit reprendre — pour un article, des mots de la résolution (en minuscules, cherchés sans casse) ; pour une revue, la référence de l'incident majeur et les dates et heures de sa création et de sa résolution, dans le fuseau du jeu. Lu par le calibrage (tests/SAloha.Features.Tests/DraftingCalibrationTests.cs).",
- "fuseau": "Europe/Paris",
+ "_readme": "Fictitious test set for assisted drafting (RED-12): 30 resolved incidents, with their resolution and their comments, and 6 major incidents, each linked to its problem, with their timeline (audit log, UTC), their children and their comments. “facts”: what the draft must take up — for an article, words of the resolution (in lower case, searched without case); for a review, the major incident's reference and the dates and times of its creation and of its resolution, in the set's time zone. Read by the calibration (tests/SAloha.Features.Tests/DraftingCalibrationTests.cs).",
+ "timeZone": "Europe/Paris",
  "incidents": [
   {
    "id": 501,
    "reference": "INC-2026-0501",
-   "titre": "Plus aucune impression depuis le 2e étage",
-   "service": "Impression",
-   "categorie": "Matériel",
-   "description": "Les travaux partent dans la file et n'en sortent pas ; l'imprimante affiche Prête.",
-   "resolution": "Spouleur bloqué sur srv-print-02.corp.local : arrêt du service Spouleur d'impression, purge de la file, redémarrage du service.",
+   "title": "No printing at all from the 2nd floor",
+   "service": "Printing",
+   "category": "Hardware",
+   "description": "Jobs go into the queue and never come out; the printer shows Ready.",
+   "resolution": "Spooler stuck on srv-print-02.corp.local: Print Spooler service stopped, queue purged, service restarted.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Même chose au 3e étage."
+     "visibility": "Public",
+     "text": "Same thing on the 3rd floor."
     },
     {
-     "visibilite": "Note",
-     "texte": "File bloquée par un travail de 412 pages corrompu."
+     "visibility": "Note",
+     "text": "Queue blocked by a corrupted 412-page job."
     }
    ],
-   "faits": [
-    "spouleur",
-    "file",
-    "redémarr"
+   "facts": [
+    "spooler",
+    "queue",
+    "restart"
    ]
   },
   {
    "id": 502,
    "reference": "INC-2026-0502",
-   "titre": "Outlook ne se connecte plus après la mise à jour",
-   "service": "Messagerie",
-   "categorie": "Software",
-   "description": "Outlook reste sur « Tentative de connexion » ; le webmail fonctionne.",
-   "resolution": "Profil Outlook corrompu après la mise à jour : création d'un nouveau profil, boîte rechargée depuis le serveur.",
+   "title": "Outlook no longer connects after the update",
+   "service": "Email",
+   "category": "Software",
+   "description": "Outlook stays on “Trying to connect”; webmail works.",
+   "resolution": "Outlook profile corrupted after the update: new profile created, mailbox reloaded from the server.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Le webmail marche, merci."
+     "visibility": "Public",
+     "text": "Webmail works, thanks."
     },
     {
-     "visibilite": "Note",
-     "texte": "Écrire à l.rabe@exemple.fr quand c'est réglé."
+     "visibility": "Note",
+     "text": "Write to l.rabe@example.com when it is fixed."
     }
    ],
-   "faits": [
-    "profil",
-    "nouveau profil",
-    "recharg"
+   "facts": [
+    "profile",
+    "new profile",
+    "reload"
    ]
   },
   {
    "id": 503,
    "reference": "INC-2026-0503",
-   "titre": "VPN refusé hors des locaux",
+   "title": "VPN refused outside the premises",
    "service": "VPN",
-   "categorie": "Network",
-   "description": "Le client VPN répond « certificat expiré » à la connexion.",
-   "resolution": "Certificat machine expiré : renouvellement du certificat depuis la console d'inscription, puis reconnexion du client VPN.",
+   "category": "Network",
+   "description": "The VPN client answers “certificate expired” when connecting.",
+   "resolution": "Machine certificate expired: certificate renewed from the enrolment console, then VPN client reconnected.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Je travaille de chez moi demain."
+     "visibility": "Public",
+     "text": "I am working from home tomorrow."
     },
     {
-     "visibilite": "Note",
-     "texte": "Certificat expiré le 30/11/2026, renouvelé pour 12 mois."
+     "visibility": "Note",
+     "text": "Certificate expired on 30/11/2026, renewed for 12 months."
     }
    ],
-   "faits": [
-    "certificat",
-    "renouvel",
-    "reconnexion"
+   "facts": [
+    "certificate",
+    "renew",
+    "reconnect"
    ]
   },
   {
    "id": 504,
    "reference": "INC-2026-0504",
-   "titre": "Export de la paie en erreur",
-   "service": "Paie",
-   "categorie": "Software",
-   "description": "L'export mensuel s'arrête à 37 % avec une erreur d'écriture.",
-   "resolution": "Partage de destination plein : purge des exports de plus de 13 mois, export relancé et terminé.",
+   "title": "Payroll export failing",
+   "service": "Payroll",
+   "category": "Software",
+   "description": "The monthly export stops at 37% with a write error.",
+   "resolution": "Destination share full: exports older than 13 months purged, export run again and completed.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Note",
-     "texte": "Partage \\\\srv-fic-01\\paie plein à 100 %."
+     "visibility": "Note",
+     "text": "Share \\\\srv-fs-01\\payroll full at 100%."
     },
     {
-     "visibilite": "Public",
-     "texte": "Export disponible, merci."
+     "visibility": "Public",
+     "text": "Export available, thanks."
     }
    ],
-   "faits": [
-    "partage",
+   "facts": [
+    "share",
     "purge",
-    "relanc"
+    "run again"
    ]
   },
   {
    "id": 505,
    "reference": "INC-2026-0505",
-   "titre": "Téléphones du standard muets",
-   "service": "Téléphonie",
-   "categorie": "Network",
-   "description": "Les postes du standard n'ont plus de tonalité.",
-   "resolution": "Commutateur PoE de l'accueil en défaut d'alimentation : port réinitialisé, téléphones réenregistrés sur le serveur d'appels.",
+   "title": "Switchboard phones silent",
+   "service": "Telephony",
+   "category": "Network",
+   "description": "The switchboard phones have no dial tone any more.",
+   "resolution": "PoE switch at reception with a power fault: port reset, phones registered again on the call server.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Le standard reçoit à nouveau les appels."
+     "visibility": "Public",
+     "text": "The switchboard receives calls again."
     }
    ],
-   "faits": [
+   "facts": [
     "poe",
-    "réinitialis",
-    "réenregistr"
+    "reset",
+    "registered again"
    ]
   },
   {
    "id": 506,
    "reference": "INC-2026-0506",
-   "titre": "Wi-Fi invité inaccessible en salle de réunion",
+   "title": "Guest Wi-Fi unreachable in the meeting room",
    "service": "Wi-Fi",
-   "categorie": "Network",
-   "description": "Le portail captif ne s'affiche pas sur les ordinateurs des visiteurs.",
-   "resolution": "Bail DHCP du réseau invité épuisé : durée des baux ramenée à 4 heures, plage étendue.",
+   "category": "Network",
+   "description": "The captive portal does not appear on the visitors' computers.",
+   "resolution": "DHCP lease pool of the guest network exhausted: lease time brought down to 4 hours, range extended.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Note",
-     "texte": "Plage 10.40.0.0/24 pleine : 254 baux sur 254."
+     "visibility": "Note",
+     "text": "Range 10.40.0.0/24 full: 254 leases out of 254."
     },
     {
-     "visibilite": "Public",
-     "texte": "Fonctionne pour la réunion de 14 h."
+     "visibility": "Public",
+     "text": "Works for the 2 pm meeting."
     }
    ],
-   "faits": [
+   "facts": [
     "dhcp",
-    "bail",
-    "plage"
+    "lease",
+    "range"
    ]
   },
   {
    "id": 507,
    "reference": "INC-2026-0507",
-   "titre": "Accès refusé au dossier Achats",
-   "service": "Partages",
-   "categorie": "Accès",
-   "description": "Le dossier partagé Achats répond « accès refusé » depuis ce matin.",
-   "resolution": "Groupe d'accès retiré par erreur à la revue des droits : utilisateur réintégré dans le groupe Achats-Lecture, droits vérifiés.",
+   "title": "Access denied to the Purchasing folder",
+   "service": "Shares",
+   "category": "Access",
+   "description": "The shared Purchasing folder answers “access denied” since this morning.",
+   "resolution": "Access group removed by mistake during the rights review: user added back to the Purchasing-Read group, rights checked.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "J'y ai à nouveau accès."
+     "visibility": "Public",
+     "text": "I have access again."
     }
    ],
-   "faits": [
-    "groupe",
-    "réintégr",
-    "droits"
+   "facts": [
+    "group",
+    "added back",
+    "rights"
    ]
   },
   {
    "id": 508,
    "reference": "INC-2026-0508",
-   "titre": "Compte verrouillé à chaque ouverture de session",
-   "service": "Comptes",
-   "categorie": "Accès",
-   "description": "Le compte se verrouille dès la saisie du mot de passe.",
-   "resolution": "Ancien mot de passe enregistré sur le téléphone : identifiants supprimés du téléphone, compte déverrouillé.",
+   "title": "Account locked at every logon",
+   "service": "Accounts",
+   "category": "Access",
+   "description": "The account locks as soon as the password is typed.",
+   "resolution": "Old password saved on the phone: credentials removed from the phone, account unlocked.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Note",
-     "texte": "Verrouillages venant de l'adresse 10.20.8.44 (téléphone)."
+     "visibility": "Note",
+     "text": "Lockouts coming from the address 10.20.8.44 (phone)."
     },
     {
-     "visibilite": "Public",
-     "texte": "Merci, plus de blocage."
+     "visibility": "Public",
+     "text": "Thanks, no more lockout."
     }
    ],
-   "faits": [
-    "téléphone",
-    "identifiants",
-    "déverrouill"
+   "facts": [
+    "phone",
+    "credentials",
+    "unlock"
    ]
   },
   {
    "id": 509,
    "reference": "INC-2026-0509",
-   "titre": "Écran noir au démarrage",
+   "title": "Black screen at start-up",
    "service": "Workstation",
-   "categorie": "Matériel",
-   "description": "Le poste démarre mais l'écran reste noir.",
-   "resolution": "Câble DisplayPort défectueux : câble remplacé, écran testé sur deux sources.",
+   "category": "Hardware",
+   "description": "The workstation starts but the screen stays black.",
+   "resolution": "Faulty DisplayPort cable: cable replaced, screen tested on two sources.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "L'écran fonctionne."
+     "visibility": "Public",
+     "text": "The screen works."
     }
    ],
-   "faits": [
-    "câble",
-    "remplac",
+   "facts": [
+    "cable",
+    "replac",
     "displayport"
    ]
   },
   {
    "id": 510,
    "reference": "INC-2026-0510",
-   "titre": "Intranet très lent",
+   "title": "Intranet very slow",
    "service": "Intranet",
-   "categorie": "Software",
-   "description": "Les pages de l'intranet mettent plus de 30 secondes à s'afficher.",
-   "resolution": "Cache du serveur web saturé : cache vidé, taille maximale du cache portée à 4 Go.",
+   "category": "Software",
+   "description": "Intranet pages take more than 30 seconds to display.",
+   "resolution": "Web server cache full: cache cleared, maximum cache size raised to 4 GB.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Note",
-     "texte": "Serveur intranet-01.corp.local, cache à 100 %."
+     "visibility": "Note",
+     "text": "Server intranet-01.corp.local, cache at 100%."
     },
     {
-     "visibilite": "Public",
-     "texte": "C'est rapide maintenant."
+     "visibility": "Public",
+     "text": "It is fast now."
     }
    ],
-   "faits": [
+   "facts": [
     "cache",
-    "vidé",
-    "taille"
+    "cleared",
+    "size"
    ]
   },
   {
    "id": 511,
    "reference": "INC-2026-0511",
-   "titre": "Commandes clients bloquées à la validation",
+   "title": "Customer orders blocked at approval",
    "service": "ERP",
-   "categorie": "Software",
-   "description": "Les commandes restent en statut Brouillon après validation.",
-   "resolution": "Tâche planifiée de validation arrêtée après la sauvegarde : tâche redémarrée, commandes en attente retraitées.",
+   "category": "Software",
+   "description": "Orders stay in Draft status after approval.",
+   "resolution": "Scheduled approval task stopped after the backup: task restarted, pending orders reprocessed.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Les commandes passent."
+     "visibility": "Public",
+     "text": "Orders go through."
     },
     {
-     "visibilite": "Note",
-     "texte": "146 commandes retraitées."
+     "visibility": "Note",
+     "text": "146 orders reprocessed."
     }
    ],
-   "faits": [
-    "tâche planifiée",
-    "redémarr",
-    "retrait"
+   "facts": [
+    "approval task",
+    "restart",
+    "reprocess"
    ]
   },
   {
    "id": 512,
    "reference": "INC-2026-0512",
-   "titre": "Courriels externes rejetés",
-   "service": "Messagerie",
-   "categorie": "Software",
-   "description": "Les clients reçoivent un message de rejet en écrivant au service commercial.",
-   "resolution": "Enregistrement SPF incomplet après le changement de prestataire : enregistrement corrigé, propagation vérifiée.",
+   "title": "External emails rejected",
+   "service": "Email",
+   "category": "Software",
+   "description": "Customers receive a rejection message when writing to the sales department.",
+   "resolution": "SPF record incomplete after the change of provider: record corrected, propagation checked.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Note",
-     "texte": "Le nouveau relais n'était pas dans le SPF."
+     "visibility": "Note",
+     "text": "The new relay was not in the SPF."
     }
    ],
-   "faits": [
+   "facts": [
     "spf",
-    "enregistrement",
+    "record",
     "propagation"
    ]
   },
   {
    "id": 513,
    "reference": "INC-2026-0513",
-   "titre": "Badge refusé sur les copieurs",
-   "service": "Impression",
-   "categorie": "Matériel",
-   "description": "Le badge n'est plus reconnu par les copieurs pour libérer les impressions.",
-   "resolution": "Badge réédité sans mise à jour de l'annuaire d'impression : numéro de badge mis à jour dans l'annuaire.",
+   "title": "Badge refused on the copiers",
+   "service": "Printing",
+   "category": "Hardware",
+   "description": "The copiers no longer recognise the badge to release print jobs.",
+   "resolution": "Badge reissued without updating the print directory: badge number updated in the directory.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Ça marche, merci."
+     "visibility": "Public",
+     "text": "It works, thanks."
     }
    ],
-   "faits": [
+   "facts": [
     "badge",
-    "annuaire",
-    "mis à jour"
+    "directory",
+    "updated"
    ]
   },
   {
    "id": 514,
    "reference": "INC-2026-0514",
-   "titre": "Alerte disque sur le serveur de fichiers",
+   "title": "Disk alert on the file server",
    "service": "Storage",
-   "categorie": "Matériel",
-   "description": "Le serveur de fichiers signale un disque en défaut dans la grappe.",
-   "resolution": "Disque 3 de la grappe en défaut : disque remplacé à chaud, reconstruction terminée en 6 heures.",
+   "category": "Hardware",
+   "description": "The file server reports a failed disk in the array.",
+   "resolution": "Disk 3 of the array failed: disk hot-swapped, rebuild completed in 6 hours.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Note",
-     "texte": "Grappe RAID 6 de srv-fic-01, numéro de série du disque SN-AX7781."
+     "visibility": "Note",
+     "text": "RAID 6 array of srv-fs-01, serial number of the disk SN-AX7781."
     },
     {
-     "visibilite": "Public",
-     "texte": "Aucune donnée perdue."
+     "visibility": "Public",
+     "text": "No data lost."
     }
    ],
-   "faits": [
-    "disque",
-    "remplac",
-    "reconstruction"
+   "facts": [
+    "disk",
+    "hot-swap",
+    "rebuild"
    ]
   },
   {
    "id": 515,
    "reference": "INC-2026-0515",
-   "titre": "Coupures réseau répétées au bâtiment B",
+   "title": "Repeated network outages in building B",
    "service": "Network",
-   "categorie": "Network",
-   "description": "Le réseau coupe quelques secondes plusieurs fois par heure.",
-   "resolution": "Boucle réseau créée par un commutateur de bureau : commutateur retiré, protection contre les boucles activée sur le port.",
+   "category": "Network",
+   "description": "The network drops for a few seconds several times an hour.",
+   "resolution": "Network loop created by a desk switch: switch removed, loop protection enabled on the port.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Plus de coupure depuis hier."
+     "visibility": "Public",
+     "text": "No outage since yesterday."
     },
     {
-     "visibilite": "Note",
-     "texte": "Port 24 du commutateur d'étage."
+     "visibility": "Note",
+     "text": "Port 24 of the floor switch."
     }
    ],
-   "faits": [
-    "boucle",
-    "commutateur",
+   "facts": [
+    "loop",
+    "switch",
     "protection"
    ]
   },
   {
    "id": 516,
    "reference": "INC-2026-0516",
-   "titre": "Nouvel arrivant sans accès",
-   "service": "Comptes",
-   "categorie": "Accès",
-   "description": "Le compte du nouvel arrivant n'existe pas le jour de son arrivée.",
-   "resolution": "Fiche RH créée sans date d'arrivée : date saisie, compte créé au passage suivant de l'import RH.",
+   "title": "New starter without access",
+   "service": "Accounts",
+   "category": "Access",
+   "description": "The new starter's account does not exist on their first day.",
+   "resolution": "HR record created without a start date: date entered, account created at the next run of the HR import.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Compte reçu, merci."
+     "visibility": "Public",
+     "text": "Account received, thanks."
     }
    ],
-   "faits": [
-    "date d'arrivée",
-    "compte",
-    "créé"
+   "facts": [
+    "start date",
+    "account",
+    "created"
    ]
   },
   {
    "id": 517,
    "reference": "INC-2026-0517",
-   "titre": "Pas de son en visioconférence",
-   "service": "Visio",
-   "categorie": "Software",
-   "description": "Les participants n'entendent pas l'utilisateur.",
-   "resolution": "Micro du casque désactivé par le pilote audio : pilote réinstallé, périphérique par défaut corrigé.",
+   "title": "No sound in video conference",
+   "service": "Video conferencing",
+   "category": "Software",
+   "description": "The participants cannot hear the user.",
+   "resolution": "Headset microphone disabled by the audio driver: driver reinstalled, default device corrected.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "On m'entend."
+     "visibility": "Public",
+     "text": "They can hear me."
     }
    ],
-   "faits": [
-    "pilote",
-    "réinstall",
-    "périphérique"
+   "facts": [
+    "driver",
+    "reinstall",
+    "device"
    ]
   },
   {
    "id": 518,
    "reference": "INC-2026-0518",
-   "titre": "Factures en double",
+   "title": "Duplicate invoices",
    "service": "ERP",
-   "categorie": "Software",
-   "description": "Certaines factures fournisseurs apparaissent deux fois.",
-   "resolution": "Import relancé deux fois après une coupure : doublons supprimés, contrôle d'unicité activé sur l'import.",
+   "category": "Software",
+   "description": "Some supplier invoices appear twice.",
+   "resolution": "Import run twice after an outage: duplicates removed, uniqueness check enabled on the import.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Note",
-     "texte": "38 factures en double supprimées."
+     "visibility": "Note",
+     "text": "38 duplicate invoices removed."
     }
    ],
-   "faits": [
-    "doublon",
-    "unicité",
+   "facts": [
+    "duplicate",
+    "uniqueness",
     "import"
    ]
   },
   {
    "id": 519,
    "reference": "INC-2026-0519",
-   "titre": "Disque du poste plein",
+   "title": "Workstation disk full",
    "service": "Workstation",
-   "categorie": "Software",
-   "description": "Le poste signale moins de 1 Go d'espace libre.",
-   "resolution": "Dossier de cache du navigateur de 40 Go : cache vidé, limite configurée par stratégie.",
+   "category": "Software",
+   "description": "The workstation reports less than 1 GB of free space.",
+   "resolution": "Browser cache folder of 40 GB: cache cleared, limit set by policy.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "J'ai de nouveau de la place."
+     "visibility": "Public",
+     "text": "I have space again."
     }
    ],
-   "faits": [
+   "facts": [
     "cache",
-    "navigateur",
-    "stratégie"
+    "browser",
+    "policy"
    ]
   },
   {
    "id": 520,
    "reference": "INC-2026-0520",
-   "titre": "Sauvegarde de nuit en échec",
-   "service": "Sauvegarde",
-   "categorie": "Software",
-   "description": "Le rapport de sauvegarde signale un échec sur le serveur de bases de données.",
-   "resolution": "Agent de sauvegarde arrêté après la mise à jour du serveur : agent redémarré, sauvegarde relancée et réussie.",
+   "title": "Nightly backup failed",
+   "service": "Backup",
+   "category": "Software",
+   "description": "The backup report shows a failure on the database server.",
+   "resolution": "Backup agent stopped after the server update: agent restarted, backup run again and successful.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Note",
-     "texte": "Serveur bdd-02.corp.local, agent version 12."
+     "visibility": "Note",
+     "text": "Server bdd-02.corp.local, agent version 12."
     }
    ],
-   "faits": [
+   "facts": [
     "agent",
-    "redémarr",
-    "relanc"
+    "restart",
+    "run again"
    ]
   },
   {
    "id": 521,
    "reference": "INC-2026-0521",
-   "titre": "Wi-Fi interne instable à l'atelier",
+   "title": "Unstable internal Wi-Fi in the workshop",
    "service": "Wi-Fi",
-   "categorie": "Network",
-   "description": "Les terminaux de l'atelier perdent le Wi-Fi plusieurs fois par jour.",
-   "resolution": "Interférences avec la borne voisine sur le même canal : canal changé, puissance ajustée.",
+   "category": "Network",
+   "description": "The workshop terminals lose the Wi-Fi several times a day.",
+   "resolution": "Interference with the neighbouring access point on the same channel: channel changed, power adjusted.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Plus de perte depuis ce matin."
+     "visibility": "Public",
+     "text": "No loss since this morning."
     }
    ],
-   "faits": [
-    "canal",
-    "interférence",
-    "puissance"
+   "facts": [
+    "channel",
+    "interference",
+    "power"
    ]
   },
   {
    "id": 522,
    "reference": "INC-2026-0522",
-   "titre": "Messagerie vocale inaccessible",
-   "service": "Téléphonie",
-   "categorie": "Software",
-   "description": "Le code de la messagerie vocale est refusé.",
-   "resolution": "Code réinitialisé après trois essais erronés : nouveau code temporaire transmis, changement demandé à la première connexion.",
+   "title": "Voicemail unreachable",
+   "service": "Telephony",
+   "category": "Software",
+   "description": "The voicemail code is refused.",
+   "resolution": "Code reset after three wrong attempts: new temporary code sent, change required at the first login.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Note",
-     "texte": "Transmis à m.andry@exemple.fr."
+     "visibility": "Note",
+     "text": "Sent to m.andry@example.com."
     }
    ],
-   "faits": [
+   "facts": [
     "code",
-    "réinitialis",
-    "temporaire"
+    "reset",
+    "temporary"
    ]
   },
   {
    "id": 523,
    "reference": "INC-2026-0523",
-   "titre": "Fichiers Excel en lecture seule",
-   "service": "Partages",
-   "categorie": "Software",
-   "description": "Les classeurs partagés s'ouvrent en lecture seule pour tous.",
-   "resolution": "Verrou laissé par une session fermée brutalement : session fermée sur le serveur de fichiers, verrou libéré.",
+   "title": "Excel files read-only",
+   "service": "Shares",
+   "category": "Software",
+   "description": "Shared workbooks open read-only for everyone.",
+   "resolution": "Lock left by a session closed abruptly: session closed on the file server, lock released.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Je peux modifier à nouveau."
+     "visibility": "Public",
+     "text": "I can edit again."
     }
    ],
-   "faits": [
-    "verrou",
+   "facts": [
+    "lock",
     "session",
-    "libér"
+    "released"
    ]
   },
   {
    "id": 524,
    "reference": "INC-2026-0524",
-   "titre": "Authentification unique refusée",
+   "title": "Single sign-on refused",
    "service": "Intranet",
-   "categorie": "Accès",
-   "description": "L'intranet redemande les identifiants à chaque page.",
-   "resolution": "Horloge du poste décalée de 9 minutes : heure du poste alignée sur le domaine, authentification unique de retour.",
+   "category": "Access",
+   "description": "The intranet asks for the credentials again on every page.",
+   "resolution": "Workstation clock 9 minutes off: workstation time aligned with the domain, single sign-on back.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Note",
-     "texte": "Écart de 9 minutes avec le contrôleur de domaine."
+     "visibility": "Note",
+     "text": "9-minute gap with the domain controller."
     }
    ],
-   "faits": [
-    "horloge",
-    "heure",
-    "authentification"
+   "facts": [
+    "clock",
+    "time",
+    "single sign-on"
    ]
   },
   {
    "id": 525,
    "reference": "INC-2026-0525",
-   "titre": "Boîte partagée invisible",
-   "service": "Messagerie",
-   "categorie": "Accès",
-   "description": "La boîte partagée du service n'apparaît plus dans Outlook.",
-   "resolution": "Droit d'accès complet retiré à la migration : droit réattribué, mappage automatique réactivé.",
+   "title": "Shared mailbox not visible",
+   "service": "Email",
+   "category": "Access",
+   "description": "The department's shared mailbox no longer appears in Outlook.",
+   "resolution": "Full access right removed during the migration: right reassigned, automapping enabled again.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "La boîte est revenue."
+     "visibility": "Public",
+     "text": "The mailbox is back."
     }
    ],
-   "faits": [
-    "droit",
-    "réattribu",
-    "mappage"
+   "facts": [
+    "right",
+    "reassign",
+    "automapping"
    ]
   },
   {
    "id": 526,
    "reference": "INC-2026-0526",
-   "titre": "Impressions en noir et blanc seulement",
-   "service": "Impression",
-   "categorie": "Software",
-   "description": "Les documents couleur sortent en noir et blanc.",
-   "resolution": "Stratégie d'impression appliquée par erreur au service : stratégie retirée, pilote couleur réappliqué.",
+   "title": "Black and white prints only",
+   "service": "Printing",
+   "category": "Software",
+   "description": "Colour documents come out in black and white.",
+   "resolution": "Print policy applied to the department by mistake: policy removed, colour driver applied again.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Couleur rétablie."
+     "visibility": "Public",
+     "text": "Colour restored."
     }
    ],
-   "faits": [
-    "stratégie",
-    "pilote",
-    "couleur"
+   "facts": [
+    "policy",
+    "driver",
+    "colour"
    ]
   },
   {
    "id": 527,
    "reference": "INC-2026-0527",
-   "titre": "Site distant injoignable",
+   "title": "Remote site unreachable",
    "service": "Network",
-   "categorie": "Network",
-   "description": "Le site de l'entrepôt ne joint plus le siège.",
-   "resolution": "Lien opérateur coupé : bascule sur le lien de secours, ticket opérateur ouvert et lien rétabli après 3 heures.",
+   "category": "Network",
+   "description": "The warehouse site can no longer reach headquarters.",
+   "resolution": "Carrier link cut: switched over to the backup link, carrier ticket opened and link restored after 3 hours.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Note",
-     "texte": "Routeur de l'entrepôt 10.60.0.1, lien principal rétabli."
+     "visibility": "Note",
+     "text": "Warehouse router 10.60.0.1, main link restored."
     },
     {
-     "visibilite": "Public",
-     "texte": "L'entrepôt est de nouveau joignable."
+     "visibility": "Public",
+     "text": "The warehouse is reachable again."
     }
    ],
-   "faits": [
-    "lien",
-    "secours",
-    "opérateur"
+   "facts": [
+    "link",
+    "backup",
+    "carrier"
    ]
   },
   {
    "id": 528,
    "reference": "INC-2026-0528",
-   "titre": "Mot de passe expiré en télétravail",
-   "service": "Comptes",
-   "categorie": "Accès",
-   "description": "Impossible de changer le mot de passe hors des locaux.",
-   "resolution": "Changement de mot de passe impossible sans VPN : connexion VPN établie, mot de passe changé, cache des identifiants mis à jour.",
+   "title": "Password expired when working from home",
+   "service": "Accounts",
+   "category": "Access",
+   "description": "Cannot change the password outside the premises.",
+   "resolution": "Password change impossible without the VPN: VPN connection established, password changed, credentials cache updated.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "C'est bon."
+     "visibility": "Public",
+     "text": "All good."
     }
    ],
-   "faits": [
+   "facts": [
     "vpn",
-    "mot de passe",
+    "password",
     "cache"
    ]
   },
   {
    "id": 529,
    "reference": "INC-2026-0529",
-   "titre": "Clavier sans fil qui saisit en double",
+   "title": "Wireless keyboard typing twice",
    "service": "Workstation",
-   "categorie": "Matériel",
-   "description": "Certaines touches s'affichent deux fois.",
-   "resolution": "Récepteur du clavier trop éloigné : récepteur placé sur la rallonge USB avant, piles changées.",
+   "category": "Hardware",
+   "description": "Some keys appear twice.",
+   "resolution": "Keyboard receiver too far away: receiver placed on the front USB extension cable, batteries changed.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Plus de doublons."
+     "visibility": "Public",
+     "text": "No more duplicates."
     }
    ],
-   "faits": [
-    "récepteur",
-    "rallonge",
-    "piles"
+   "facts": [
+    "receiver",
+    "extension",
+    "batteries"
    ]
   },
   {
    "id": 530,
    "reference": "INC-2026-0530",
-   "titre": "Bulletins inaccessibles dans le portail",
-   "service": "Paie",
-   "categorie": "Accès",
-   "description": "Le portail des bulletins affiche une page blanche.",
-   "resolution": "Certificat du portail expiré : certificat renouvelé, service web redémarré.",
+   "title": "Payslips unreachable in the portal",
+   "service": "Payroll",
+   "category": "Access",
+   "description": "The payslip portal shows a blank page.",
+   "resolution": "Portal certificate expired: certificate renewed, web service restarted.",
    "code": "Fix applied",
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Note",
-     "texte": "Portail paie.corp.local, certificat expiré le 01/12/2026."
+     "visibility": "Note",
+     "text": "Portal payroll.corp.local, certificate expired on 01/12/2026."
     }
    ],
-   "faits": [
-    "certificat",
-    "renouvel",
-    "redémarr"
+   "facts": [
+    "certificate",
+    "renew",
+    "restart"
    ]
   }
  ],
- "majeurs": [
+ "majors": [
   {
    "id": 601,
    "reference": "INC-2026-0601",
-   "titre": "Messagerie coupée pour tout le siège",
-   "service": "Messagerie",
+   "title": "Email down for the whole headquarters",
+   "service": "Email",
    "impact": "High",
-   "description": "Plus aucun courriel envoyé ni reçu depuis 8 h.",
-   "resolution": "Relais SMTP redémarré après la saturation de sa file.",
-   "probleme": {
+   "description": "No email sent or received since 8 am.",
+   "resolution": "SMTP relay restarted after its queue filled up.",
+   "problem": {
     "id": 701,
     "reference": "PRB-2026-0701",
-    "titre": "Coupures de messagerie"
+    "title": "Email outages"
    },
-   "chronologie": [
+   "timeline": [
     {
-     "le": "2026-11-03T07:12:00Z",
+     "at": "2026-11-03T07:12:00Z",
      "action": "Creation",
-     "champ": null,
-     "avant": null,
-     "apres": "New"
+     "field": null,
+     "before": null,
+     "after": "New"
     },
     {
-     "le": "2026-11-03T07:20:00Z",
+     "at": "2026-11-03T07:20:00Z",
      "action": "Modification",
-     "champ": "isMajor",
-     "avant": "False",
-     "apres": "True"
+     "field": "isMajor",
+     "before": "False",
+     "after": "True"
     },
     {
-     "le": "2026-11-03T07:31:00Z",
+     "at": "2026-11-03T07:31:00Z",
      "action": "Modification",
-     "champ": "ownerDisplayName",
-     "avant": null,
-     "apres": "Support N2"
+     "field": "ownerDisplayName",
+     "before": null,
+     "after": "Support L2"
     },
     {
-     "le": "2026-11-03T07:45:00Z",
+     "at": "2026-11-03T07:45:00Z",
      "action": "Transition",
-     "champ": "status",
-     "avant": "New",
-     "apres": "In progress"
+     "field": "status",
+     "before": "New",
+     "after": "In progress"
     },
     {
-     "le": "2026-11-03T09:47:00Z",
+     "at": "2026-11-03T09:47:00Z",
      "action": "Modification",
-     "champ": "resolution",
-     "avant": null,
-     "apres": "Relais SMTP redémarré"
+     "field": "resolution",
+     "before": null,
+     "after": "SMTP relay restarted"
     },
     {
-     "le": "2026-11-03T09:47:00Z",
+     "at": "2026-11-03T09:47:00Z",
      "action": "Transition",
-     "champ": "status",
-     "avant": "In progress",
-     "apres": "Resolved"
+     "field": "status",
+     "before": "In progress",
+     "after": "Resolved"
     }
    ],
-   "enfants": [
+   "children": [
     {
      "id": 651,
      "reference": "INC-2026-0651",
-     "titre": "Messagerie coupée pour tout le siège (Messagerie)",
-     "service": "Messagerie",
-     "rattache": "2026-11-03T07:35:00Z"
+     "title": "Email down for the whole headquarters (Email)",
+     "service": "Email",
+     "attached": "2026-11-03T07:35:00Z"
     },
     {
      "id": 652,
      "reference": "INC-2026-0652",
-     "titre": "Messagerie coupée pour tout le siège (Réseau)",
+     "title": "Email down for the whole headquarters (Network)",
      "service": "Network",
-     "rattache": "2026-11-03T07:52:00Z"
+     "attached": "2026-11-03T07:52:00Z"
     }
    ],
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Communication faite à l'ensemble des utilisateurs."
+     "visibility": "Public",
+     "text": "Message sent to all users."
     },
     {
-     "visibilite": "Note",
-     "texte": "Cause identifiée : relais smtp redémarré après la saturation de sa file."
+     "visibility": "Note",
+     "text": "Cause identified: smtp relay restarted after its queue filled up."
     }
    ],
-   "faits": [
+   "facts": [
     "INC-2026-0601",
     "03/11/2026 08:12",
     "03/11/2026 10:47"
@@ -770,80 +770,80 @@
   {
    "id": 602,
    "reference": "INC-2026-0602",
-   "titre": "ERP indisponible",
+   "title": "ERP unavailable",
    "service": "ERP",
    "impact": "High",
-   "description": "L'ERP ne répond plus pour aucun utilisateur.",
-   "resolution": "Base de données redémarrée après le blocage d'un verrou.",
-   "probleme": {
+   "description": "The ERP no longer responds for any user.",
+   "resolution": "Database restarted after a lock blocked it.",
+   "problem": {
     "id": 702,
     "reference": "PRB-2026-0702",
-    "titre": "Indisponibilités de l'ERP"
+    "title": "ERP outages"
    },
-   "chronologie": [
+   "timeline": [
     {
-     "le": "2026-11-12T13:05:00Z",
+     "at": "2026-11-12T13:05:00Z",
      "action": "Creation",
-     "champ": null,
-     "avant": null,
-     "apres": "New"
+     "field": null,
+     "before": null,
+     "after": "New"
     },
     {
-     "le": "2026-11-12T13:09:00Z",
+     "at": "2026-11-12T13:09:00Z",
      "action": "Modification",
-     "champ": "isMajor",
-     "avant": "False",
-     "apres": "True"
+     "field": "isMajor",
+     "before": "False",
+     "after": "True"
     },
     {
-     "le": "2026-11-12T13:15:00Z",
+     "at": "2026-11-12T13:15:00Z",
      "action": "Transition",
-     "champ": "status",
-     "avant": "New",
-     "apres": "In progress"
+     "field": "status",
+     "before": "New",
+     "after": "In progress"
     },
     {
-     "le": "2026-11-12T14:40:00Z",
+     "at": "2026-11-12T14:40:00Z",
      "action": "Transition",
-     "champ": "status",
-     "avant": "In progress",
-     "apres": "Resolved"
+     "field": "status",
+     "before": "In progress",
+     "after": "Resolved"
     }
    ],
-   "enfants": [
+   "children": [
     {
      "id": 653,
      "reference": "INC-2026-0653",
-     "titre": "ERP indisponible (ERP)",
+     "title": "ERP unavailable (ERP)",
      "service": "ERP",
-     "rattache": "2026-11-12T13:20:00Z"
+     "attached": "2026-11-12T13:20:00Z"
     },
     {
      "id": 654,
      "reference": "INC-2026-0654",
-     "titre": "ERP indisponible (ERP)",
+     "title": "ERP unavailable (ERP)",
      "service": "ERP",
-     "rattache": "2026-11-12T13:22:00Z"
+     "attached": "2026-11-12T13:22:00Z"
     },
     {
      "id": 655,
      "reference": "INC-2026-0655",
-     "titre": "ERP indisponible (Paie)",
-     "service": "Paie",
-     "rattache": "2026-11-12T13:30:00Z"
+     "title": "ERP unavailable (Payroll)",
+     "service": "Payroll",
+     "attached": "2026-11-12T13:30:00Z"
     }
    ],
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Communication faite à l'ensemble des utilisateurs."
+     "visibility": "Public",
+     "text": "Message sent to all users."
     },
     {
-     "visibilite": "Note",
-     "texte": "Cause identifiée : base de données redémarrée après le blocage d'un verrou."
+     "visibility": "Note",
+     "text": "Cause identified: database restarted after a lock blocked it."
     }
    ],
-   "faits": [
+   "facts": [
     "INC-2026-0602",
     "12/11/2026 14:05",
     "12/11/2026 15:40"
@@ -852,73 +852,73 @@
   {
    "id": 603,
    "reference": "INC-2026-0603",
-   "titre": "Réseau du site principal coupé",
+   "title": "Main site network down",
    "service": "Network",
    "impact": "High",
-   "description": "Aucun poste du site principal n'accède au réseau.",
-   "resolution": "Cœur de réseau redémarré après une mise à jour défaillante.",
-   "probleme": {
+   "description": "No workstation on the main site can reach the network.",
+   "resolution": "Core network restarted after a faulty update.",
+   "problem": {
     "id": 703,
     "reference": "PRB-2026-0703",
-    "titre": "Coupures du cœur de réseau"
+    "title": "Core network outages"
    },
-   "chronologie": [
+   "timeline": [
     {
-     "le": "2026-11-18T06:02:00Z",
+     "at": "2026-11-18T06:02:00Z",
      "action": "Creation",
-     "champ": null,
-     "avant": null,
-     "apres": "New"
+     "field": null,
+     "before": null,
+     "after": "New"
     },
     {
-     "le": "2026-11-18T06:05:00Z",
+     "at": "2026-11-18T06:05:00Z",
      "action": "Modification",
-     "champ": "isMajor",
-     "avant": "False",
-     "apres": "True"
+     "field": "isMajor",
+     "before": "False",
+     "after": "True"
     },
     {
-     "le": "2026-11-18T06:10:00Z",
+     "at": "2026-11-18T06:10:00Z",
      "action": "Modification",
-     "champ": "ownerDisplayName",
-     "avant": null,
-     "apres": "Réseau N3"
+     "field": "ownerDisplayName",
+     "before": null,
+     "after": "Network L3"
     },
     {
-     "le": "2026-11-18T06:12:00Z",
+     "at": "2026-11-18T06:12:00Z",
      "action": "Transition",
-     "champ": "status",
-     "avant": "New",
-     "apres": "In progress"
+     "field": "status",
+     "before": "New",
+     "after": "In progress"
     },
     {
-     "le": "2026-11-18T07:58:00Z",
+     "at": "2026-11-18T07:58:00Z",
      "action": "Transition",
-     "champ": "status",
-     "avant": "In progress",
-     "apres": "Resolved"
+     "field": "status",
+     "before": "In progress",
+     "after": "Resolved"
     }
    ],
-   "enfants": [
+   "children": [
     {
      "id": 656,
      "reference": "INC-2026-0656",
-     "titre": "Réseau du site principal coupé (Téléphonie)",
-     "service": "Téléphonie",
-     "rattache": "2026-11-18T06:20:00Z"
+     "title": "Main site network down (Telephony)",
+     "service": "Telephony",
+     "attached": "2026-11-18T06:20:00Z"
     }
    ],
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Communication faite à l'ensemble des utilisateurs."
+     "visibility": "Public",
+     "text": "Message sent to all users."
     },
     {
-     "visibilite": "Note",
-     "texte": "Cause identifiée : cœur de réseau redémarré après une mise à jour défaillante."
+     "visibility": "Note",
+     "text": "Cause identified: core network restarted after a faulty update."
     }
    ],
-   "faits": [
+   "facts": [
     "INC-2026-0603",
     "18/11/2026 07:02",
     "18/11/2026 08:58"
@@ -927,58 +927,58 @@
   {
    "id": 604,
    "reference": "INC-2026-0604",
-   "titre": "Paie inaccessible le jour de la clôture",
-   "service": "Paie",
+   "title": "Payroll unreachable on closing day",
+   "service": "Payroll",
    "impact": "High",
-   "description": "L'application de paie renvoie une erreur de connexion.",
-   "resolution": "Certificat du serveur d'application renouvelé.",
-   "probleme": {
+   "description": "The payroll application returns a connection error.",
+   "resolution": "Application server certificate renewed.",
+   "problem": {
     "id": 704,
     "reference": "PRB-2026-0704",
-    "titre": "Incidents de certificats"
+    "title": "Certificate incidents"
    },
-   "chronologie": [
+   "timeline": [
     {
-     "le": "2026-11-27T08:30:00Z",
+     "at": "2026-11-27T08:30:00Z",
      "action": "Creation",
-     "champ": null,
-     "avant": null,
-     "apres": "New"
+     "field": null,
+     "before": null,
+     "after": "New"
     },
     {
-     "le": "2026-11-27T08:41:00Z",
+     "at": "2026-11-27T08:41:00Z",
      "action": "Modification",
-     "champ": "isMajor",
-     "avant": "False",
-     "apres": "True"
+     "field": "isMajor",
+     "before": "False",
+     "after": "True"
     },
     {
-     "le": "2026-11-27T08:50:00Z",
+     "at": "2026-11-27T08:50:00Z",
      "action": "Transition",
-     "champ": "status",
-     "avant": "New",
-     "apres": "In progress"
+     "field": "status",
+     "before": "New",
+     "after": "In progress"
     },
     {
-     "le": "2026-11-27T10:12:00Z",
+     "at": "2026-11-27T10:12:00Z",
      "action": "Transition",
-     "champ": "status",
-     "avant": "In progress",
-     "apres": "Resolved"
+     "field": "status",
+     "before": "In progress",
+     "after": "Resolved"
     }
    ],
-   "enfants": [],
-   "commentaires": [
+   "children": [],
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Communication faite à l'ensemble des utilisateurs."
+     "visibility": "Public",
+     "text": "Message sent to all users."
     },
     {
-     "visibilite": "Note",
-     "texte": "Cause identifiée : certificat du serveur d'application renouvelé."
+     "visibility": "Note",
+     "text": "Cause identified: application server certificate renewed."
     }
    ],
-   "faits": [
+   "facts": [
     "INC-2026-0604",
     "27/11/2026 09:30",
     "27/11/2026 11:12"
@@ -987,73 +987,73 @@
   {
    "id": 605,
    "reference": "INC-2026-0605",
-   "titre": "Téléphonie de l'accueil hors service",
-   "service": "Téléphonie",
+   "title": "Reception telephony out of service",
+   "service": "Telephony",
    "impact": "High",
-   "description": "Aucun appel entrant n'aboutit au standard.",
-   "resolution": "Serveur d'appels basculé sur son secours.",
-   "probleme": {
+   "description": "No incoming call reaches the switchboard.",
+   "resolution": "Call server switched over to its standby.",
+   "problem": {
     "id": 705,
     "reference": "PRB-2026-0705",
-    "titre": "Pannes du serveur d'appels"
+    "title": "Call server failures"
    },
-   "chronologie": [
+   "timeline": [
     {
-     "le": "2026-12-02T08:01:00Z",
+     "at": "2026-12-02T08:01:00Z",
      "action": "Creation",
-     "champ": null,
-     "avant": null,
-     "apres": "New"
+     "field": null,
+     "before": null,
+     "after": "New"
     },
     {
-     "le": "2026-12-02T08:04:00Z",
+     "at": "2026-12-02T08:04:00Z",
      "action": "Modification",
-     "champ": "isMajor",
-     "avant": "False",
-     "apres": "True"
+     "field": "isMajor",
+     "before": "False",
+     "after": "True"
     },
     {
-     "le": "2026-12-02T08:06:00Z",
+     "at": "2026-12-02T08:06:00Z",
      "action": "Transition",
-     "champ": "status",
-     "avant": "New",
-     "apres": "In progress"
+     "field": "status",
+     "before": "New",
+     "after": "In progress"
     },
     {
-     "le": "2026-12-02T08:55:00Z",
+     "at": "2026-12-02T08:55:00Z",
      "action": "Transition",
-     "champ": "status",
-     "avant": "In progress",
-     "apres": "Resolved"
+     "field": "status",
+     "before": "In progress",
+     "after": "Resolved"
     }
    ],
-   "enfants": [
+   "children": [
     {
      "id": 657,
      "reference": "INC-2026-0657",
-     "titre": "Téléphonie de l'accueil hors service (Téléphonie)",
-     "service": "Téléphonie",
-     "rattache": "2026-12-02T08:15:00Z"
+     "title": "Reception telephony out of service (Telephony)",
+     "service": "Telephony",
+     "attached": "2026-12-02T08:15:00Z"
     },
     {
      "id": 658,
      "reference": "INC-2026-0658",
-     "titre": "Téléphonie de l'accueil hors service (Téléphonie)",
-     "service": "Téléphonie",
-     "rattache": "2026-12-02T08:17:00Z"
+     "title": "Reception telephony out of service (Telephony)",
+     "service": "Telephony",
+     "attached": "2026-12-02T08:17:00Z"
     }
    ],
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Communication faite à l'ensemble des utilisateurs."
+     "visibility": "Public",
+     "text": "Message sent to all users."
     },
     {
-     "visibilite": "Note",
-     "texte": "Cause identifiée : serveur d'appels basculé sur son secours."
+     "visibility": "Note",
+     "text": "Cause identified: call server switched over to its standby."
     }
    ],
-   "faits": [
+   "facts": [
     "INC-2026-0605",
     "02/12/2026 09:01",
     "02/12/2026 09:55"
@@ -1062,73 +1062,73 @@
   {
    "id": 606,
    "reference": "INC-2026-0606",
-   "titre": "Partages de fichiers inaccessibles",
-   "service": "Partages",
+   "title": "File shares unreachable",
+   "service": "Shares",
    "impact": "High",
-   "description": "Les lecteurs réseau sont déconnectés pour tous.",
-   "resolution": "Service de partage redémarré après la saturation du disque système.",
-   "probleme": {
+   "description": "Network drives are disconnected for everyone.",
+   "resolution": "Share service restarted after the system disk filled up.",
+   "problem": {
     "id": 706,
     "reference": "PRB-2026-0706",
-    "titre": "Saturations du serveur de fichiers"
+    "title": "File server saturations"
    },
-   "chronologie": [
+   "timeline": [
     {
-     "le": "2026-12-05T12:44:00Z",
+     "at": "2026-12-05T12:44:00Z",
      "action": "Creation",
-     "champ": null,
-     "avant": null,
-     "apres": "New"
+     "field": null,
+     "before": null,
+     "after": "New"
     },
     {
-     "le": "2026-12-05T12:50:00Z",
+     "at": "2026-12-05T12:50:00Z",
      "action": "Modification",
-     "champ": "isMajor",
-     "avant": "False",
-     "apres": "True"
+     "field": "isMajor",
+     "before": "False",
+     "after": "True"
     },
     {
-     "le": "2026-12-05T12:58:00Z",
+     "at": "2026-12-05T12:58:00Z",
      "action": "Modification",
-     "champ": "ownerDisplayName",
-     "avant": null,
-     "apres": "Systèmes N2"
+     "field": "ownerDisplayName",
+     "before": null,
+     "after": "Systems L2"
     },
     {
-     "le": "2026-12-05T13:02:00Z",
+     "at": "2026-12-05T13:02:00Z",
      "action": "Transition",
-     "champ": "status",
-     "avant": "New",
-     "apres": "In progress"
+     "field": "status",
+     "before": "New",
+     "after": "In progress"
     },
     {
-     "le": "2026-12-05T15:31:00Z",
+     "at": "2026-12-05T15:31:00Z",
      "action": "Transition",
-     "champ": "status",
-     "avant": "In progress",
-     "apres": "Resolved"
+     "field": "status",
+     "before": "In progress",
+     "after": "Resolved"
     }
    ],
-   "enfants": [
+   "children": [
     {
      "id": 659,
      "reference": "INC-2026-0659",
-     "titre": "Partages de fichiers inaccessibles (Partages)",
-     "service": "Partages",
-     "rattache": "2026-12-05T13:10:00Z"
+     "title": "File shares unreachable (Shares)",
+     "service": "Shares",
+     "attached": "2026-12-05T13:10:00Z"
     }
    ],
-   "commentaires": [
+   "comments": [
     {
-     "visibilite": "Public",
-     "texte": "Communication faite à l'ensemble des utilisateurs."
+     "visibility": "Public",
+     "text": "Message sent to all users."
     },
     {
-     "visibilite": "Note",
-     "texte": "Cause identifiée : service de partage redémarré après la saturation du disque système."
+     "visibility": "Note",
+     "text": "Cause identified: share service restarted after the system disk filled up."
     }
    ],
-   "faits": [
+   "facts": [
     "INC-2026-0606",
     "05/12/2026 13:44",
     "05/12/2026 16:31"
