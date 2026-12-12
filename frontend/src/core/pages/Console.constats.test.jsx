@@ -2,7 +2,7 @@ import React from 'react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { resetFeatures } from '../features'
 
@@ -62,7 +62,9 @@ it('C3 : au retour d’une fiche, la console rouvre sur le groupe de l’adresse
   get.mockResolvedValue(manager)
   renderAt('/#decisions')
   await screen.findByText('Décisions', { selector: 'h2' })
-  expect(scrolled).toEqual(['decisions'])
+  // Le défilement part d'un effet, après l'affichage du titre : on l'attend au lieu de le lire aussitôt (le test
+  // échouait par intermittence, sur un poste chargé comme en CI).
+  await waitFor(() => expect(scrolled).toEqual(['decisions']))
 })
 
 it('C9 et C10 : `.main` encadre les éléments positionnés ; compteur des listes lisible en clair', () => {
