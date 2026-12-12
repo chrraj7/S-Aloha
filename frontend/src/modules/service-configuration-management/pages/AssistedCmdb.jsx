@@ -29,7 +29,7 @@ function Launch({ onLaunched, settings }) {
       .then(onLaunched).catch(e => setError(e.message))
   }
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
+    <div className="card gap-below">
       <h2 className="card-title">Lancer une analyse</h2>
       <p className="muted small">Tout le périmètre, hors CI retirés ({settings.maxItems} CI au plus). Une analyse à la fois par périmètre ; chaque
         proposition se décide ensuite, ici ou sur la fiche du CI.</p>
@@ -44,8 +44,8 @@ function Launch({ onLaunched, settings }) {
       )}
       <div className="toolbar">
         {offered.map(t => (
-          <label key={t} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <input type="checkbox" style={{ width: 'auto' }} checked={tasks.includes(t)} onChange={() => toggle(t)} /> {TASKS[t]}</label>
+          <label key={t} className="inline-check">
+            <input type="checkbox" checked={tasks.includes(t)} onChange={() => toggle(t)} /> {TASKS[t]}</label>
         ))}
       </div>
       <button className="btn" onClick={launch} disabled={tasks.length === 0 || (managed.length > 1 && !perimeter)}>Lancer l’analyse</button>
@@ -162,11 +162,11 @@ function Queue({ version, onDecided }) {
       {shown.length === 0 ? <p className="muted small">Aucune proposition ouverte.</p> : (
         <DataTable compact rows={shown} rowClass={p => (selected.includes(p.id) ? 'is-selected' : undefined)} columns={[
           { h: 'Choisir', cell: 'ref', head: (
-            <input type="checkbox" style={{ width: 'auto' }} aria-label="Tout sélectionner (liste filtrée)" disabled={busy || open.length === 0}
+            <input type="checkbox" className="auto-width" aria-label="Tout sélectionner (liste filtrée)" disabled={busy || open.length === 0}
               checked={all} ref={el => { if (el) el.indeterminate = chosen.length > 0 && !all }}
               onChange={() => setSelected(all ? [] : open.map(p => p.id))} />),
             v: p => (
-              <input type="checkbox" style={{ width: 'auto' }} aria-label={`Choisir ${p.ciReference} ${FIELD[p.field] ?? p.field}`}
+              <input type="checkbox" className="auto-width" aria-label={`Choisir ${p.ciReference} ${FIELD[p.field] ?? p.field}`}
                 disabled={busy || p.stale || (PAIRS.includes(p.field) && !p.other)}
                 checked={selected.includes(p.id)} onChange={() => setSelected(s => (s.includes(p.id) ? s.filter(x => x !== p.id) : [...s, p.id]))} />) },
           { h: 'CI', cell: 'title', v: p => <><Link to={`/configuration/${p.ciId}`}>{p.ciReference}</Link> {p.ciTitle}</> },
@@ -249,7 +249,7 @@ export default function AssistedCmdb() {
       {error && <div className="error" role="alert">{error}</div>}
       {settings && launching && <Launch settings={settings} onLaunched={() => { setLaunching(false); setVersion(v => v + 1) }} />}
       <Queue version={version} onDecided={() => setVersion(v => v + 1)} />
-      <details className="card" style={{ marginTop: 16 }}>
+      <details className="card gap-above">
         <summary className="card-title">Analyses ({analyses.length}{running.length > 0 ? `, dont ${running.length} en cours` : ''})</summary>
         <Analyses list={analyses} />
       </details>
@@ -300,7 +300,7 @@ export function NamingConventions() {
       {types.map(t => {
         const n = list.find(x => x.ciType === t)
         return (
-          <div className="card" key={t} style={{ marginBottom: 12 }}>
+          <div className="card naming-card" key={t}>
             <h2 className="card-title">{t}{changed.includes(t) && <> <span className="badge t-wait">Modifiée, non enregistrée</span></>}</h2>
             <div className="row2">
               <div className="field"><label htmlFor={`naming-${t}`}>Description ({t})</label>
