@@ -9,6 +9,7 @@ import { todayIso } from '../../../core/fields'
 import CmdbMapPanel from '../map/CmdbMapPanel'
 import { TIERS } from '../map/layout'
 import { CI_TYPES, CRITICALITIES } from '../config'
+import FilterField from '../../../core/components/FilterField'
 
 const FILTERS = ['perimeter', 'environment', 'tier', 'type', 'criticality', 'service']
 
@@ -24,11 +25,14 @@ export default function Cartography() {
     if (value === '' || value == null) next.delete(key); else next.set(key, value)
     setParams(next, { replace: true })
   }
-  const select = (key, label, options) => (
-    <select aria-label={label} value={filters[key]} onChange={e => set(key, e.target.value)} style={{ maxWidth: 220 }}>
-      <option value="">{label}</option>
-      {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-    </select>
+  // Chaque filtre sous son libellé : cinq listes sans titre ne se distinguaient plus une fois réglées.
+  const select = (key, label, all, options) => (
+    <FilterField label={label} width={200}>
+      <select value={filters[key]} onChange={e => set(key, e.target.value)}>
+        <option value="">{all}</option>
+        {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </FilterField>
   )
   const reloadKey = ci ? `ci:${ci}:${depth}` : FILTERS.map(k => filters[k]).join('|')
   return (
@@ -47,13 +51,13 @@ export default function Cartography() {
             </label>
             <Link to="/configuration/map">Toute la CMDB</Link>
           </div>
-          : <div className="toolbar">
-            {perimeters.length > 1 && select('perimeter', 'Tous mes périmètres', perimeters.map(p => ({ value: p.id, label: p.name })))}
-            {select('environment', 'Tous les environnements', ['Production', 'Recette', 'Développement', 'Autre'].map(v => ({ value: v, label: v })))}
-            {select('tier', 'Tous les tiers', TIERS.map(t => ({ value: t.tier, label: t.label })))}
-            {select('type', 'Tous les types', CI_TYPES.map(v => ({ value: v, label: v })))}
-            {select('criticality', 'Toutes les criticités', CRITICALITIES.map(v => ({ value: v, label: v })))}
-            {select('service', 'Tous les services', services.map(s => ({ value: s.id, label: serviceLabel(s) })))}
+          : <div className="registry-toolbar" role="search" aria-label="Filtrer la cartographie">
+            {perimeters.length > 1 && select('perimeter', 'Périmètre', 'Tous mes périmètres', perimeters.map(p => ({ value: p.id, label: p.name })))}
+            {select('environment', 'Environnement', 'Tous les environnements', ['Production', 'Recette', 'Développement', 'Autre'].map(v => ({ value: v, label: v })))}
+            {select('tier', 'Tier', 'Tous les tiers', TIERS.map(t => ({ value: t.tier, label: t.label })))}
+            {select('type', 'Type', 'Tous les types', CI_TYPES.map(v => ({ value: v, label: v })))}
+            {select('criticality', 'Criticité', 'Toutes les criticités', CRITICALITIES.map(v => ({ value: v, label: v })))}
+            {select('service', 'Service', 'Tous les services', services.map(s => ({ value: s.id, label: serviceLabel(s) })))}
           </div>}
       </CmdbMapPanel>
     </>

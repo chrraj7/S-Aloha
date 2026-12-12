@@ -9,6 +9,7 @@ import Notice from '../../../core/components/Notice'
 import Tabs, { useTabs } from '../../../core/components/Tabs'
 import Loading from '../../../core/components/Loading'
 import DataTable from '../../../core/components/DataTable'
+import FilterField from '../../../core/components/FilterField'
 
 const pct = (part, total) => (total ? Math.round((100 * part) / total) : null)
 const yes = v => (v ? 'Oui' : 'Non')
@@ -118,16 +119,20 @@ export default function Inventory() {
       <Tabs ids={tabIds} className="tabs no-print" tabs={TABS} current={tab.id} label="Inventaire"
         onSelect={id => { setOnly(''); setParams(id === 'applications' ? {} : { tab: id }, { replace: true }) }} />
       <div {...tabIds.panel(tab.id)}>
-      <div className="toolbar no-print">
-        <input style={{ maxWidth: 280 }} placeholder="Rechercher…" value={q} onChange={e => setQ(e.target.value)} aria-label="Rechercher dans l’inventaire" />
-        <select style={{ maxWidth: 240 }} value={only} onChange={e => setOnly(e.target.value)} aria-label="Filtrer">
-          <option value="">Tout</option>
-          {tab.id === 'applications'
-            ? <><option value="ungoverned">Gouvernance incomplète</option>{CRITICALITIES.map(c => <option key={c} value={c}>Criticité {c.toLowerCase()}</option>)}</>
-            : Object.keys(SUPPORT_TONES).concat('Expirée', 'Expire bientôt').map(v => <option key={v} value={v}>{v}</option>)}
-        </select>
-        <label className="check"><input type="checkbox" checked={retired} onChange={e => setRetired(e.target.checked)} /> Inclure les retirés</label>
-        <span style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
+      <div className="registry-toolbar no-print" role="search" aria-label="Filtrer l’inventaire">
+        <FilterField label="Rechercher dans l’inventaire" width={280}>
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} />
+        </FilterField>
+        <FilterField label={tab.id === 'applications' ? 'Gouvernance et criticité' : 'Support et garantie'} width={240}>
+          <select value={only} onChange={e => setOnly(e.target.value)}>
+            <option value="">Tout</option>
+            {tab.id === 'applications'
+              ? <><option value="ungoverned">Gouvernance incomplète</option>{CRITICALITIES.map(c => <option key={c} value={c}>Criticité {c.toLowerCase()}</option>)}</>
+              : Object.keys(SUPPORT_TONES).concat('Expirée', 'Expire bientôt').map(v => <option key={v} value={v}>{v}</option>)}
+          </select>
+        </FilterField>
+        <label className="check registry-mine"><input type="checkbox" checked={retired} onChange={e => setRetired(e.target.checked)} /> Inclure les retirés</label>
+        <span className="registry-create" style={{ display: 'flex', gap: 8 }}>
           <button className="btn ghost small" onClick={exportCsv} disabled={!data}>Exporter (CSV / Excel)</button>
           <button className="btn small" onClick={() => window.print()} disabled={!data}>Imprimer</button>
         </span>
