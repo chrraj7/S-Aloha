@@ -423,10 +423,13 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 .palette-foot { display: flex; flex-wrap: wrap; gap: 14px; padding: 8px 14px; border-top: 1px solid rgb(255 255 255 / .08); font-size: 11.5px; color: rgb(255 255 255 / .6); }
 
 .topbar {
-  display: none; align-items: center; gap: 10px; padding: 12px 16px;
+  display: none; align-items: center; gap: 8px; padding: 4px 8px;
   background: var(--bg-nav); border-bottom: 1px solid rgb(74 168 255 / .14);
 }
-.topbar-btn { display: grid; place-items: center; background: none; border: none; color: rgb(255 255 255 / .6); }
+/* Cibles tactiles de 44 px (icône inchangée) : la déconnexion ne se déclenche plus en visant la cloche. */
+.topbar-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; background: none; border: none; color: rgb(255 255 255 / .6); }
+.topbar .notif-btn { flex: none; width: 44px; height: 44px; }
+.topbar-btn:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
 .topbar-btn:hover { color: rgb(255 255 255 / .85); }
 .topbar-btn.push { margin-left: auto; }
 
@@ -1455,4 +1458,9 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 @media (max-width: 1100px) {
   .draft-panes { grid-template-columns: 1fr; height: auto; }
   .draft-pane { max-height: 60vh; }
+}
+
+/* Mouvement réduit demandé par le système : ni animation ni transition. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }

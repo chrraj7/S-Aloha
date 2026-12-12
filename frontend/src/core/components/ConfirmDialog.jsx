@@ -1,14 +1,17 @@
 import React, { useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
+import useFocusTrap from '../useFocusTrap'
 
 /**
  * Boîte de confirmation commune (constat 92 de l'audit du 2026-11-30), à la place de
  * `window.confirm` : un titre qui nomme l'action, ce qu'elle entraîne, deux boutons nommés.
- * Le focus va d'abord sur « Annuler », Échap ferme ; `danger` colore l'action en rouge.
+ * Le focus va d'abord sur « Annuler » et ne sort pas de la boîte, Échap ferme ; `danger` colore l'action en rouge.
  * Pour une suppression qui emporte d'autres éléments : `DeleteDialog`.
  */
 export function ConfirmDialog({ title, body, confirmLabel = 'Confirmer', cancelLabel = 'Annuler', danger = false, onConfirm, onCancel }) {
   const cancel = useRef(null)
+  const box = useRef(null)
+  useFocusTrap(box)
   useEffect(() => {
     cancel.current?.focus()
     const onKey = e => { if (e.key === 'Escape') onCancel() }
@@ -17,7 +20,7 @@ export function ConfirmDialog({ title, body, confirmLabel = 'Confirmer', cancelL
   }, [])   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="modal-backdrop" onClick={e => e.target === e.currentTarget && onCancel()}>
-      <div className={danger ? 'modal' : 'modal neutral'} role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby={body ? 'confirm-body' : undefined}>
+      <div ref={box} className={danger ? 'modal' : 'modal neutral'} role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby={body ? 'confirm-body' : undefined}>
         <h2 id="confirm-title">{title}</h2>
         {body && <p id="confirm-body">{body}</p>}
         <div className="actions modal-actions">

@@ -4,6 +4,7 @@ import { api } from '../../api'
 import { hrefOf } from '../itemTypes'
 import { REFERENCE, destinations, fold } from '../navigation'
 import { useNavMemory } from '../navMemory'
+import useFocusTrap from '../useFocusTrap'
 import { confirmLeave } from '../unsavedGuard'
 import { IconClock, IconConsole, IconPlus, IconSearch, NAV_ICONS } from './icons'
 
@@ -60,6 +61,9 @@ export default function CommandPalette({ tree, creations, features, onClose }) {
     nav(o.href)
   }
 
+  const box = useRef(null)
+  useFocusTrap(box)
+
   const onKey = (e) => {
     if (e.key === 'Escape') { e.preventDefault(); onClose() }
     else if (e.key === 'ArrowDown' && options.length) { e.preventDefault(); setActive((current + 1) % options.length) }
@@ -70,7 +74,7 @@ export default function CommandPalette({ tree, creations, features, onClose }) {
   let group = null
   return (
     <div className="palette-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="palette" role="dialog" aria-modal="true" aria-label="Aller à">
+      <div ref={box} className="palette" role="dialog" aria-modal="true" aria-label="Aller à">
         <div className="palette-input">
           <IconSearch />
           <input ref={input} type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list"

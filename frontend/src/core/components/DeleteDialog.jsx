@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import useFocusTrap from '../useFocusTrap'
 
 /**
  * SOC-14 (M8) : confirmation d'une suppression définitive. Rappelle ce qui est supprimé
@@ -14,6 +15,8 @@ export default function DeleteDialog({ title, reference, impacts = [], note, onC
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const cancel = useRef(null)
+  const box = useRef(null)
+  useFocusTrap(box)
   useEffect(() => {
     cancel.current?.focus()
     const onKey = e => { if (e.key === 'Escape') onClose() }
@@ -26,7 +29,7 @@ export default function DeleteDialog({ title, reference, impacts = [], note, onC
   }
   return (
     <div className="modal-backdrop" onClick={e => e.target === e.currentTarget && !busy && onClose()}>
-      <div className="modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-body">
+      <div ref={box} className="modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-body">
         <h2 id="delete-title">{heading ?? <>Supprimer {reference ? <b>{reference}</b> : 'cet élément'} ?</>}</h2>
         <div id="delete-body">
           {title && <p className="modal-subject">{title}</p>}

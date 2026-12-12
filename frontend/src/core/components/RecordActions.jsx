@@ -7,6 +7,7 @@ import usePerimeters from '../usePerimeters'
 import RecordForm, { applies, isRequired, toForm, toPayload } from './RecordForm'
 import PerimeterSelect from './PerimeterSelect'
 import DeleteDialog from './DeleteDialog'
+import useFocusTrap from '../useFocusTrap'
 
 /** Verbe d'une étape, quand la pratique n'en donne pas (`config.stepLabel(de, vers)`). */
 const VERBS = {
@@ -57,6 +58,7 @@ function StepDialog({ title, intro, confirmLabel, config, record, initialStatus,
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const box = useRef(null)
+  useFocusTrap(box)
   useEffect(() => {
     box.current?.querySelector('input, select, textarea, button')?.focus()
     const onKey = e => { if (e.key === 'Escape' && !busy) onClose() }
@@ -114,13 +116,15 @@ function MoveDialog({ config, record, targets, onDone, onClose }) {
   const [perimeterId, setPerimeterId] = useState(record.perimeterId)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const box = useRef(null)
+  useFocusTrap(box)
   const submit = () => {
     setBusy(true)
     saveFields(config, record, {}, record.status, undefined, perimeterId).then(onDone).catch(e => { setError(e.message); setBusy(false) })
   }
   return (
     <div className="modal-backdrop" onClick={e => e.target === e.currentTarget && !busy && onClose()}>
-      <div className="modal neutral" role="dialog" aria-modal="true" aria-labelledby="move-title">
+      <div ref={box} className="modal neutral" role="dialog" aria-modal="true" aria-labelledby="move-title">
         <h2 id="move-title">Changer {record.reference} de périmètre</h2>
         <PerimeterSelect perimeters={targets} value={perimeterId} onChange={setPerimeterId} />
         {error && <div className="error" role="alert">{error}</div>}
@@ -158,6 +162,18 @@ export default function RecordActions({ config, record, graph, onChanged, dialog
   const canMove = isManager && targets.length > 1 && targets.some(p => p.id === record.perimeterId)
   const actions = readOnly ? [] : (config.actions ?? []).filter(a => !a.when || a.when(record, { isManager }))
   const open = d => { if (more.current) more.current.open = false; setDialog(d) }
+  // Le menu qui porte « Supprimer… » ne reste pas ouvert : Échap (le focus revient au bouton) ou un clic ailleurs le ferment.
+  useEffect(() => {
+    const shut = e => {
+      const menu = more.current
+      if (!menu?.open) return
+      if (e.type === 'keydown') { if (e.key === 'Escape') { menu.open = false; menu.querySelector('summary')?.focus() } }
+      else if (!menu.contains(e.target)) menu.open = false
+    }
+    document.addEventListener('keydown', shut)
+    document.addEventListener('mousedown', shut)
+    return () => { document.removeEventListener('keydown', shut); document.removeEventListener('mousedown', shut) }
+  }, [])
   const close = () => setDialog(null)
   const done = (saved, target) => {
     close()

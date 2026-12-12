@@ -209,7 +209,7 @@ export default function Console() {
     <>
       <header className="c-head">
         <p className="c-eyebrow">{today} · Console {role.label.toLowerCase()}</p>
-        <h1 className="page-title">{firstName ? `Bonjour, ${firstName}` : 'Ma console'}</h1>
+        <h1 className="page-title" data-title="Ma console">{firstName ? `Bonjour, ${firstName}` : 'Ma console'}</h1>
         <p className="page-sub">{role.intro}</p>
         {perimeters.length > 1 && (
           <label className="c-perimeter">Périmètre{' '}

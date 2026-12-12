@@ -550,11 +550,19 @@ Langage visuel à jetons, en CSS natif sans Tailwind
 ([ADR-0021](../decisions/adr-0021-langage-visuel-v2-sombre-et-nouvel-embleme.md)). Tout est
 dans `frontend/src/styles.css`.
 
+**Accessibilité de la coque** (audit de design du 2026-12-11) : toute boîte modale — confirmation,
+suppression, boîte d'étape, changement de périmètre, palette « Aller à », tiroir de navigation — garde le
+focus du clavier (`core/useFocusTrap.js` : Tab et Maj+Tab y tournent en boucle). L'onglet du navigateur
+porte le titre de la page ouverte, lu dans son `h1` (ou son `data-title` : « Ma console »), devant le nom
+de l'organisation (`setPageTitle`, `core/organisation.js`). Le menu « ⋯ Plus » d'une fiche se ferme par
+Échap ou par un clic ailleurs. Les boutons de la barre mobile font 44 × 44 px. Quand le système demande
+un mouvement réduit (`prefers-reduced-motion`), animations et transitions sont coupées.
+
 **Messages et confirmations** (chantier F15, étape 5b) : un message de retour passe par `Notice`
 — une erreur en rouge, annoncée tout de suite (`role="alert"`) ; une réussite, un avertissement
 ou une information sans couper la lecture (`role="status"`). Une action à confirmer passe par
 `confirmAction({ title, body, confirmLabel, danger })`, jamais par `window.confirm` : le titre
-nomme l'action, le focus va sur « Annuler », Échap ferme ; liseré rouge pour une action
+nomme l'action, le focus va sur « Annuler » et ne sort pas de la boîte, Échap ferme ; liseré rouge pour une action
 destructrice, bleu sinon. Une suppression qui emporte d'autres éléments garde `DeleteDialog`.
 
 ### Jetons
