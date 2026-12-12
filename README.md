@@ -223,8 +223,9 @@ anglais. Elle se connecte à votre instance avec le compte Active Directory, gar
 dans le stockage sécurisé du téléphone et traite les incidents (registre avec recherche, vues,
 filtres et tri, fiche, commentaires, déclaration, modification, affectation, changements de statut,
 incident majeur, liens, historique) et les demandes de service (soumission depuis le catalogue, pour soi
-ou pour autrui, approbation, traitement, tâches, satisfaction) ; elle lit et relie les problèmes et les
-changements. L'API de S-Aloha reste seule juge des sessions, des droits et des règles, et le mobile s'en
+ou pour autrui, approbation, traitement, tâches, requalification, satisfaction) ; elle fait avancer les
+problèmes et les changements, lit les articles, les éléments de configuration et les services, et donne les
+notifications, les indicateurs et la recherche. L'API de S-Aloha reste seule juge des sessions, des droits et des règles, et le mobile s'en
 tient à l'API existante. Mode hors ligne et essais sur appareil sont à [sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md).
 
 ## Aperçu
@@ -338,8 +339,8 @@ assistée, en cours. Les prochains chantiers :
   SI, avant de l'activer.
 - 🧭 **Suite de la cartographie et résilience** : le suivi des exercices de reprise et de crise,
   puis le pilotage de la capacité de reconstruction de l'organisation.
-- 📱 **[Application mobile](https://github.com/chrraj7/S-Aloha-mobile)** : incidents et demandes déjà traités en mobilité ; à venir,
-  agir sur les problèmes et les changements, pièces jointes, mode hors ligne, essais sur iOS et Android.
+- 📱 **[Application mobile](https://github.com/chrraj7/S-Aloha-mobile)** : incidents, demandes, problèmes et changements déjà
+  traités en mobilité ; à venir, pièces jointes, mode hors ligne, essais sur iOS et Android.
 
 Le détail et l'ordre : [plan d'action](docs/plan-action.md#7-feuille-de-route-fonctionnelle).
 Une organisation peut **sponsoriser** un chantier pour l'accélérer : le résultat est publié
@@ -486,7 +487,8 @@ service mapping and resilience, 10 linked ITIL practices, NIS 2 built in.**
   TypeScript, AGPLv3) in its own repository: Active Directory sign-in, session kept in the
   device's secure storage; incidents (register with views, filters and order, details, comments, reporting, editing, assignment,
   status changes, major incidents, links, history) and service requests (submitting from the catalogue, for oneself or someone else,
-  approval, fulfilment, tasks, satisfaction); problems and changes read and linked. It keeps to the existing API; offline mode and
+  approval, fulfilment, tasks, requalifying, satisfaction); problems and changes moved through their statuses; articles,
+  configuration items and services read; notifications, indicators, search, choice of server. It keeps to the existing API; offline mode and
   device tests are on its roadmap.
 - **Roadmap**: assisted drafting (on-demand drafts of a knowledge article or a major-incident
   review, facts checked against the sources, a person reviews and decides), recovery exercise

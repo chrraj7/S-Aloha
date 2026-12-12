@@ -125,11 +125,14 @@ vues cumulables, filtre de statut, par personne ou par équipe, tri), leur fiche
 leur historique, et permet de les déclarer, de les modifier, de les affecter, de les prendre en charge, de les
 mettre en attente, de les résoudre, de les rouvrir, de les clore, de les déclarer majeurs (gestionnaire), de les
 relier et de les rattacher à un incident parent ; elle soumet les demandes de service depuis le catalogue, pour
-soi ou pour autrui, et les traite (approbation, prise en charge, réalisation, tâches, contestation, satisfaction) ;
-elle lit et relie les problèmes et les changements. Les heures s'y lisent au fuseau de l'organisation. Le mobile
-s'en tient à l'API existante (décision du 2026-12-12) : les notifications push, qui supposeraient d'enregistrer
-l'appareil auprès du serveur, ne sont pas prévues ; le mode hors ligne et les essais sur appareil sont à
-[sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md).
+soi ou pour autrui, et les traite (approbation, prise en charge, réalisation, tâches, contestation, requalification,
+satisfaction) ; un gestionnaire y fait avancer un problème, et un changement s'y évalue, s'autorise, se planifie, se
+met en œuvre et se clôt ; elle lit les articles de connaissance, les éléments de configuration et les services, cherche
+par référence ou par mots, montre les notifications que S-Aloha garde pour l'utilisateur et les indicateurs des
+30 derniers jours, et se connecte au serveur choisi. Les heures s'y lisent et s'y saisissent au fuseau de
+l'organisation. Le mobile s'en tient à l'API existante (décision du 2026-12-12) : les notifications push, qui
+supposeraient d'enregistrer l'appareil auprès du serveur, ne sont pas prévues ; le mode hors ligne et les essais sur
+appareil sont à [sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md).
 Son README nomme les versions de S-Aloha éprouvées avec elle : la v1.1.1 depuis le 2026-12-11. Elle reprend
 l'identité de l'organisation ([organisation](organisation.md)) sur son écran de connexion et dans son en-tête, depuis
 le 2026-12-11, avec une version de S-Aloha qui l'expose (`main` et images `edge` en attendant la prochaine version).

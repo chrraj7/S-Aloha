@@ -49,8 +49,26 @@
   par les écrans, données d'essai supprimées ensuite ; #26 à #33 déroulées dans un navigateur sans écran,
   depuis l'export web, contre une API simulée reprenant les formes, les règles et les messages lus dans le code
   de S-Aloha, et pour le tri contre une API qui l'ignore comme la v1.1.1. Aucun écran lancé sur un appareil.
-- **Reste** : essais sur iOS et Android ; agir sur les problèmes et les changements ; pièces jointes ; mode hors
-  ligne ; accessibilité ; publication dans les magasins.
+- **Suite, la nuit** (S-Aloha Mobile#34 à #47) : la feuille de route du mobile s'aligne sur la décision (section
+  « Out of Scope » : ce qui demanderait une route nouvelle ou modifiée) ; notifications que S-Aloha garde pour
+  l'utilisateur, avec le compteur de non-lues sur l'accueil, à la place des notifications push ; avertissement dans
+  les 30 dernières minutes de la session, l'échéance lue dans le jeton lui-même ; articles de connaissance, éléments
+  de configuration et services en lecture, ouverts aussi depuis un lien ; recherche par référence ou par mots ;
+  requalification d'une demande en incident ou en changement (REQ-12) et tâche confiée à une personne ou à une équipe ;
+  un gestionnaire fait avancer un problème (analyse, erreur connue et contournement, résolution avec la cause racine,
+  clôture avec son code, réouverture) ; un changement s'évalue avec ses plans, s'autorise ou se rejette, se planifie
+  avec des heures saisies au fuseau de l'organisation (ORG-13), se met en œuvre et se clôt avec son résultat et, au
+  besoin, sa revue post-implémentation ; cas similaires à relier ; indicateurs des 30 derniers jours (santé, chiffres
+  clés, volume, travail ouvert par priorité) et compteurs des problèmes à qualifier et des changements à autoriser ;
+  prise en charge depuis le registre ; écran couvert dès que l'application quitte le premier plan ; test de
+  connexion ; choix du serveur S-Aloha, gardé dans le stockage sécurisé.
+- **Vérifié** (#34 à #47) : contrôles du dépôt mobile verts à chaque PR (136 tests unitaires en fin de nuit) ; chaque
+  écran déroulé dans un navigateur sans écran, depuis l'export web, contre des API simulées tirées du code de S-Aloha,
+  refus compris. Ni laboratoire, ni appareil.
+- **Reste** : essais sur iOS et Android ; ce qui demande un module natif (pièces jointes, mode hors ligne, alertes
+  locales, biométrie, blocage des captures, certificats auto-signés) ; thèmes clair et système, accessibilité
+  éprouvée au lecteur d'écran, tablettes ; publication dans les magasins.
 - **Documentation** : `docs/plan-action.md` (état, actions en attente, feuille de route), `docs/reference/produit.md`,
-  `README.md` ; la suite du soir dans une seule PR de documentation, à la demande du mainteneur
+  `README.md` ; la suite du soir dans une seule PR de documentation, à la demande du mainteneur, puis celle de la nuit
+  (#34 à #47) dans une seconde
 - **Commit** : L'application mobile traite les incidents
