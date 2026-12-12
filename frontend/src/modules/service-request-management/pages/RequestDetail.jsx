@@ -26,19 +26,19 @@ export function Requalify({ request }) {
   const go = () => api.requests.requalify(request.id, { target, reason })
     .then(r => nav(hrefOf(r.target.type, r.target.id))).catch(e => setError(e.message))
   return (
-    <section className="card" style={{ marginTop: 16 }} aria-label="Requalifier la demande">
+    <section className="card gap-above" aria-label="Requalifier la demande">
       <h3 className="card-title">Besoin non standard</h3>
-      <p className="muted small" style={{ marginBottom: 8 }}>
+      <p className="muted small gap-below-sm">
         La demande ne relève pas du catalogue : la requalifier crée un changement (ou un incident) relié, et annule la demande avec ce motif.
       </p>
       {error && <div className="error" role="alert">{error}</div>}
       <div className="toolbar">
-        <label className="inline-field" style={{ maxWidth: 200 }}>Requalifier en
+        <label className="inline-field requalify-target">Requalifier en
           <select value={target} onChange={e => setTarget(e.target.value)}>
             <option value="change">En changement</option>
             <option value="incident">En incident</option>
           </select></label>
-        <label className="inline-field" style={{ flex: 1, minWidth: 200 }}>Motif de la requalification
+        <label className="inline-field requalify-reason">Motif de la requalification
           <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Ex. : travaux d’infrastructure hors catalogue" /></label>
         <button className="btn ghost" onClick={go} disabled={!reason.trim()}>Requalifier</button>
       </div>
@@ -65,7 +65,7 @@ export function RequestTasks({ request, reload }) {
     <div className="card">
       <h3 className="card-title">Tâches d’exécution</h3>
       {error && <div className="error" role="alert">{error}</div>}
-      <p className="muted small" style={{ marginBottom: 8 }}>
+      <p className="muted small gap-below-sm">
         {tasks.length === 0 ? 'Aucune tâche : celles du modèle sont créées à l’approbation.'
           : open === 0 ? 'Toutes les tâches sont terminées ou annulées : la demande peut être satisfaite.'
           : `${open} tâche(s) encore ouverte(s) : la demande ne peut pas encore être satisfaite.`}
@@ -78,8 +78,8 @@ export function RequestTasks({ request, reload }) {
             <select value={t.status} onChange={e => change(t, e.target.value)} disabled={!editable} aria-label={`Statut de « ${t.title} »`}>
               {TASK_STATUSES.map(s => <option key={s}>{s}</option>)}</select>) },
         ]} />)}
-      {editable && <div className="toolbar" style={{ marginTop: 8 }}>
-        <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Nouvelle tâche" aria-label="Nouvelle tâche" style={{ flex: 1 }} />
+      {editable && <div className="toolbar tasks-add">
+        <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Nouvelle tâche" aria-label="Nouvelle tâche" className="field-grow" />
         <button className="btn ghost small" onClick={add} disabled={!title.trim()}>Ajouter</button>
       </div>}
     </div>
@@ -96,14 +96,14 @@ export function Satisfaction({ request, reload }) {
   if (request.status !== 'Close' || !mine) return null
   const send = () => api.requests.rate(request.id, { score, comment }).then(() => { setError(''); reload?.() }).catch(e => setError(e.message))
   return (
-    <section className="card" style={{ marginTop: 16 }} aria-label="Satisfaction">
+    <section className="card gap-above" aria-label="Satisfaction">
       <h3 className="card-title">Votre avis</h3>
       {error && <div className="error" role="alert">{error}</div>}
-      <p className="muted small" style={{ marginBottom: 8 }}>Facultatif : votre note aide l’équipe à améliorer le service.</p>
+      <p className="muted small gap-below-sm">Facultatif : votre note aide l’équipe à améliorer le service.</p>
       <div className="toolbar">
         {[1, 2, 3, 4, 5].map(n => (
           <button key={n} type="button" className={'btn small ' + (n <= score ? '' : 'ghost')} onClick={() => setScore(n)} aria-label={`Note ${n} sur 5`}>{n}</button>))}
-        <input value={comment} onChange={e => setComment(e.target.value)} placeholder="Commentaire (facultatif)" aria-label="Commentaire" style={{ flex: 1, minWidth: 180 }} />
+        <input value={comment} onChange={e => setComment(e.target.value)} placeholder="Commentaire (facultatif)" aria-label="Commentaire" className="satisfaction-comment" />
         <button className="btn" onClick={send} disabled={score === 0}>{request.satisfactionAt ? 'Mettre à jour' : 'Envoyer'}</button>
       </div>
     </section>

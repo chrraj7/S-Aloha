@@ -33,8 +33,8 @@ export default function Overview({ project, onChanged }) {
   return (
     <>
       {s && (
-        <div className="card" style={{ marginTop: 16 }}>
-          <h3 style={{ marginBottom: 12 }}>Synthèse</h3>
+        <div className="card gap-above">
+          <h3 className="heading-spaced">Synthèse</h3>
           <div className="kpi-row">
             <div className="kpi"><div className="l">Délai</div><span className={'badge t-' + TOLERANCE_TONE[s.tolerances.time]}>{s.tolerances.time}</span></div>
             <div className="kpi"><div className="l">Coût</div><span className={'badge t-' + TOLERANCE_TONE[s.tolerances.cost]}>{s.tolerances.cost}</span></div>
@@ -59,9 +59,9 @@ export default function Overview({ project, onChanged }) {
         </div>
       )}
       {project.method === 'Hybride' && (
-        <div className="card" style={{ marginTop: 16 }}>
-          <h3 style={{ marginBottom: 4 }}>Composants du projet hybride</h3>
-          <p className="muted small" style={{ marginBottom: 10 }}>Chaque composant ajoute son onglet. Désactiver un composant masque ses données sans les supprimer.</p>
+        <div className="card gap-above">
+          <h3 className="heading-tight">Composants du projet hybride</h3>
+          <p className="muted small para-gap">Chaque composant ajoute son onglet. Désactiver un composant masque ses données sans les supprimer.</p>
           {msg && <Notice tone="error">{msg}</Notice>}
           <div className="component-grid">
             {COMPONENTS.map(c => (
@@ -102,8 +102,8 @@ export function BusinessCase({ project, onChanged }) {
     .then(() => { setMsg({ ok: true, text: 'Enregistré.' }); onChanged() }).catch(e => setMsg({ ok: false, text: e.message }))
   return (
     <div className="card">
-      <h3 style={{ marginBottom: 4 }}>{comps.includes('business-case') ? 'Business case' : 'Tolérances'}</h3>
-      <p className="muted small" style={{ marginBottom: 12 }}>
+      <h3 className="heading-tight">{comps.includes('business-case') ? 'Business case' : 'Tolérances'}</h3>
+      <p className="muted small tab-intro">
         {comps.includes('tolerances') && 'Au-delà des tolérances de délai et de coût, la synthèse signale le projet « Hors tolérance » : le chef de projet remonte une exception. '}
         {readOnly && 'Lecture seule : réservé au chef de projet et aux gestionnaires.'}</p>
       <Notice msg={msg} />

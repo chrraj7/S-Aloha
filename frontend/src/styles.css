@@ -1564,6 +1564,12 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 .para-gap { margin-bottom: 10px; }
 .flush { margin: 0; }
 .field-grow { flex: 1; }
+/* Intertitre h3 nu (hors .card-title) : serré sur son texte, ou espacé de son contenu. */
+.heading-tight { margin-bottom: 4px; }
+.heading-spaced { margin-bottom: 12px; }
+/* Case à cocher et son libellé sur une ligne (le libellé reste un <label>, la case ne prend pas toute la largeur). */
+label.inline-check { display: flex; gap: 6px; align-items: center; }
+label.inline-check > input { width: auto; }
 
 /* ---- Fiche d'un problème : analyses de cause racine, actions correctives ---- */
 .rca-methods { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -1668,3 +1674,11 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 
 /* ---- Fiche d'un incident : déclarations réglementaires ---- */
 .declarations-table { margin-top: 12px; }
+
+/* ---- Demandes : requalification, tâches, satisfaction, modèles du catalogue ---- */
+.requalify-target { max-width: 200px; }
+.requalify-reason { flex: 1; min-width: 200px; }
+.tasks-add { margin-top: 8px; }
+.satisfaction-comment { flex: 1; min-width: 180px; }
+.task-template { margin-bottom: 6px; }
+.task-template-title { flex: 2; }

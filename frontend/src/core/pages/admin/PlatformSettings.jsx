@@ -35,12 +35,12 @@ function MailCard() {
     .catch(e => setError(e.message))
   const test = () => { setResult(null); api.admin.testMail(to).then(setResult).catch(e => setError(e.message)) }
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
+    <div className="card gap-below">
       <h2 className="card-title">Courriels (SMTP)</h2>
       <p className="muted small">Serveur d’envoi des courriels de la plateforme : notifications par courriel.</p>
       {error && <Notice tone="error">{error}</Notice>}
-      <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-        <input type="checkbox" style={{ width: 'auto' }} checked={f.enabled} onChange={set('enabled')} /> Envoi activé</label>
+      <label className="inline-check">
+        <input type="checkbox" checked={f.enabled} onChange={set('enabled')} /> Envoi activé</label>
       <div className="row3">
         <div className="field"><label htmlFor="smtp-host">Serveur</label><input id="smtp-host" value={f.host} onChange={set('host')} placeholder="smtp.example.org" /></div>
         <div className="field"><label htmlFor="smtp-port">Port</label><input id="smtp-port" type="number" min="1" max="65535" value={f.port} onChange={set('port')} /></div>
@@ -89,8 +89,8 @@ function StorageCard() {
       <h2 className="card-title">Pièces jointes (stockage S3)</h2>
       <p className="muted small">Stockage objet compatible S3, Garage par exemple : les fichiers joints aux enregistrements y sont déposés, hors de la base.</p>
       {error && <Notice tone="error">{error}</Notice>}
-      <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-        <input type="checkbox" style={{ width: 'auto' }} checked={f.enabled} onChange={set('enabled')} /> Pièces jointes activées</label>
+      <label className="inline-check">
+        <input type="checkbox" checked={f.enabled} onChange={set('enabled')} /> Pièces jointes activées</label>
       <div className="row3">
         <div className="field"><label htmlFor="s3-endpoint">Adresse</label><input id="s3-endpoint" value={f.endpoint} onChange={set('endpoint')} placeholder="http://garage:3900" /></div>
         <div className="field"><label htmlFor="s3-region">Région</label><input id="s3-region" value={f.region} onChange={set('region')} /></div>
@@ -103,8 +103,8 @@ function StorageCard() {
       <div className="row2">
         <div className="field"><label htmlFor="s3-max">Taille maximale d’un fichier (Mo)</label>
           <input id="s3-max" type="number" min="1" max="100" value={f.maxFileMb} onChange={set('maxFileMb')} /></div>
-        <div className="field"><label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <input type="checkbox" style={{ width: 'auto' }} checked={f.pathStyle} onChange={set('pathStyle')} /> Adressage par chemin (Garage, MinIO)</label></div>
+        <div className="field"><label className="inline-check">
+          <input type="checkbox" checked={f.pathStyle} onChange={set('pathStyle')} /> Adressage par chemin (Garage, MinIO)</label></div>
       </div>
       <button className="btn" onClick={save}>Enregistrer</button>{' '}
       <button className="btn ghost" onClick={test}>Tester le dépôt</button>
