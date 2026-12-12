@@ -18,11 +18,11 @@ export function TaskTemplates({ tasks, onChange }) {
   return (
     <div className="field full"><span className="field-label">Tâches d’exécution prédéfinies</span>
       {tasks.map((t, i) => (
-        <div className="toolbar" key={i} style={{ marginBottom: 6 }}>
+        <div className="toolbar task-template" key={i}>
           <input value={t.title} onChange={e => set(i, { title: e.target.value })} placeholder={`Tâche ${i + 1}, ex. : préparer le poste`}
-            aria-label={`Titre de la tâche ${i + 1}`} style={{ flex: 2 }} />
+            aria-label={`Titre de la tâche ${i + 1}`} className="task-template-title" />
           <input value={t.ownerId ?? ''} onChange={e => set(i, { ownerId: e.target.value, ownerType: 'User', ownerDisplayName: e.target.value })}
-            placeholder="Responsable (compte AD), sinon celui de la demande" aria-label={`Responsable de la tâche ${i + 1}`} style={{ flex: 1 }} />
+            placeholder="Responsable (compte AD), sinon celui de la demande" aria-label={`Responsable de la tâche ${i + 1}`} className="field-grow" />
           <button type="button" className="btn ghost small" onClick={() => onChange(tasks.filter((_, j) => j !== i))}>Retirer</button>
         </div>))}
       <button type="button" className="btn ghost small" onClick={() => onChange([...tasks, { title: '', ownerId: '' }])}>+ Ajouter une tâche</button>
@@ -120,9 +120,9 @@ export default function RequestCatalog() {
         <button className="btn ghost small" onClick={() => { setManage(false); setF(null) }}>Voir le catalogue</button>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
-      {manager && !f && <button className="btn" style={{ marginBottom: 16 }} onClick={() => setF(EMPTY)}>+ Nouveau modèle</button>}
+      {manager && !f && <button className="btn gap-below" onClick={() => setF(EMPTY)}>+ Nouveau modèle</button>}
       {f && (
-        <div className="card" style={{ marginBottom: 16 }}>
+        <div className="card gap-below">
           <div className="row2">
             <div className="field"><label htmlFor={fid + '-name'}>Objet demandé *</label>
               <input id={fid + '-name'} value={f.name} onChange={set('name')} placeholder="Accès VPN, poste portable…" /></div>
@@ -137,10 +137,10 @@ export default function RequestCatalog() {
             <div className="field"><label htmlFor={fid + '-group'}>Groupe d'exécution (AD)</label>
               <input id={fid + '-group'} value={f.fulfillmentGroup ?? ''} onChange={set('fulfillmentGroup')} placeholder="GRP-SUPPORT…" /></div>
             <div className="field">
-              <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input type="checkbox" style={{ width: 'auto' }} checked={f.requiresApproval} onChange={set('requiresApproval')} /> Approbation requise</label>
-              <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input type="checkbox" style={{ width: 'auto' }} checked={f.active} onChange={set('active')} /> Proposé (actif)</label>
+              <label className="inline-check">
+                <input type="checkbox" checked={f.requiresApproval} onChange={set('requiresApproval')} /> Approbation requise</label>
+              <label className="inline-check">
+                <input type="checkbox" checked={f.active} onChange={set('active')} /> Proposé (actif)</label>
             </div>
           </div>
           <TaskTemplates tasks={f.tasks ?? []} onChange={tasks => setF({ ...f, tasks })} />
