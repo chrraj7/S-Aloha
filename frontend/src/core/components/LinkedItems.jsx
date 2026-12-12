@@ -37,7 +37,7 @@ export default function LinkedItems({ type, id, hint, refreshKey }) {
           { h: 'Titre', cell: 'title', v: l => <span style={l.hidden ? { color: 'var(--muted)', fontStyle: 'italic' } : undefined}>{l.title}</span> },
           { h: 'Statut', cell: 'status', v: l => l.status },
           { h: 'Retirer', hidden: true, cell: 'actions', style: { textAlign: 'right' },
-            v: l => !l.hidden && <button className="btn ghost small" onClick={() => remove(l.linkId)} title="Retirer le lien" aria-label={`Retirer le lien vers ${l.reference}`}>×</button> },
+            v: l => !l.hidden && <button className="btn ghost small danger" onClick={() => remove(l.linkId)} title="Retirer le lien" aria-label={`Retirer le lien vers ${l.reference}`}>×</button> },
         ]} />
       )}
       <div style={{ display: 'flex', gap: 10 }}>

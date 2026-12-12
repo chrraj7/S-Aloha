@@ -86,7 +86,7 @@ export default function PerimeterDetail() {
             { h: 'Utilisateur ou groupe', v: a => <>{a.principalType === 'Group' ? '👥' : '👤'} {a.principalDisplayName} <span className="muted">({a.principalId})</span></> },
             { h: 'Rôle', cell: 'status', v: a => <span className={'badge ' + (a.role === 'Manager' ? 't-progress' : 't-new')}>{a.role}</span> },
             { h: 'Retirer', hidden: true, cell: 'actions', style: { textAlign: 'right' }, v: a => (
-              <button className="btn ghost small" title="Retirer l'affectation" aria-label={`Retirer l'affectation de ${a.principalDisplayName}`}
+              <button className="btn ghost small danger" title="Retirer l'affectation" aria-label={`Retirer l'affectation de ${a.principalDisplayName}`}
                 onClick={() => act(api.perimeters.unassign(a.id), null)}>×</button>) },
           ]} />
         )}

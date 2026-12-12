@@ -47,7 +47,7 @@ function FeatureCard({ f, onSwitched, open }) {
       <h2 className="card-title">{f.name} <span className={'badge ' + TONE[f.state]}>{f.state}</span></h2>
       <p className="muted small">{WHAT[f.key]}</p>
       {error && <div className="error" role="alert">{error}</div>}
-      {warnings.map(w => <div key={w} className="notice" role="status">{w}</div>)}
+      {warnings.map(w => <div key={w} className="notice warn" role="status">{w}</div>)}
       <p className="small"><b>Conteneur « {f.container} »</b> : {c.message}
         {c.reachable && c.tokenAccepted && <> Propose : {c.features.length ? c.features.join(', ') : 'aucune fonctionnalité'}.</>}
         <span className="muted"> Contrôlé le {dateTimeFr(c.checkedAt)}.</span>

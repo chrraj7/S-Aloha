@@ -62,7 +62,7 @@ export function AccessTokensPage() {
     <>
       <h1 className="page-title">Jetons d’accès</h1>
       <p className="page-sub">Un assistant compatible MCP lit S-Aloha avec vos droits, sans rien y écrire. Trois étapes pour le mettre en route ; chaque jeton se révoque ici.</p>
-      {mcp ? <AccessTokens /> : <div className="notice" role="status">Le serveur MCP n’est pas activé par l’administrateur.</div>}
+      {mcp ? <AccessTokens /> : <div className="notice info" role="status">Le serveur MCP n’est pas activé par l’administrateur.</div>}
     </>
   )
 }

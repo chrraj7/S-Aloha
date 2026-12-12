@@ -74,7 +74,7 @@ export default function LanguageModelSettings() {
         llama.cpp ou une offre hébergée). Avant chaque envoi, les adresses, noms d’hôte, numéros de série, comptes et courriels sont
         remplacés par des jetons ; aucun secret du coffre n’est envoyé.</p>
       {saved.dataLeavesSi && (
-        <div className="notice" role="status"><b>Les données envoyées au modèle quittent le SI.</b> Inscrire ce traitement au registre des
+        <div className="notice warn" role="status"><b>Les données envoyées au modèle quittent le SI.</b> Inscrire ce traitement au registre des
           traitements.{saved.hostedConfirmedAt && <> Confirmé le {dateTimeFr(saved.hostedConfirmedAt)} par {saved.hostedConfirmedBy}.</>}</div>
       )}
       {error && <div className="error" role="alert">{error}</div>}

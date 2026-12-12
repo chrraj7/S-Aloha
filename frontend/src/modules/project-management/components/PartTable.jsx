@@ -57,7 +57,7 @@ export default function PartTable({ project, segment, title, hint, fields, colum
           { h: 'Actions', hidden: true, cell: 'actions', style: { textAlign: 'right', whiteSpace: 'nowrap' }, v: r => (actions || (canWrite || canDelete) && !frozen) && <>
             {actions?.(r, load, rows)}
             {canWrite && !frozen && <button className="btn ghost small" onClick={() => open(r)}>Modifier</button>}{' '}
-            {canDelete && !frozen && <button className="btn ghost small" onClick={() => remove(r)} aria-label="Supprimer">×</button>}</> },
+            {canDelete && !frozen && <button className="btn ghost small danger" onClick={() => remove(r)} aria-label="Supprimer">×</button>}</> },
         ]} />}
     </div>
   )

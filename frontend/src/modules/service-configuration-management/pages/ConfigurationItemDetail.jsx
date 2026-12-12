@@ -37,7 +37,7 @@ function Relations({ ci, onChanged }) {
             return r.before ? <>{other} {r.text}</> : <>{r.text} {other}</>
           } },
           { h: 'Retirer', style: { textAlign: 'right' }, v: r => (
-            <button className="btn ghost small" onClick={() => remove(r.id)} title="Retirer la relation"
+            <button className="btn ghost small danger" onClick={() => remove(r.id)} title="Retirer la relation"
               aria-label={`Retirer la relation avec ${r.other.reference}`}>×</button>) },
         ]} />
       )}

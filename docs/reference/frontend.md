@@ -564,7 +564,11 @@ un mouvement réduit (`prefers-reduced-motion`), animations et transitions sont 
 
 **Messages et confirmations** (chantier F15, étape 5b) : un message de retour passe par `Notice`
 — une erreur en rouge, annoncée tout de suite (`role="alert"`) ; une réussite, un avertissement
-ou une information sans couper la lecture (`role="status"`). Une action à confirmer passe par
+ou une information sans couper la lecture (`role="status"`). Un avis écrit sans ton (`.notice` seule) prend celui d'une
+information : il n'y a plus de cadre nu ; le bandeau « Panne probable » d'un incident est au ton d'alerte (`bad`, rouge,
+tant que l'incident parent n'est pas majeur ; `warn` ensuite) et ses statuts passent par `StatusBadge`. Une
+suppression ou un retrait dans une rangée d'actions est en contour rouge (`btn ghost danger`), jamais au bleu d'une
+action ordinaire. Une liste de contenu (sans classe, ou `.small`) garde un retrait de 20 px. Une action à confirmer passe par
 `confirmAction({ title, body, confirmLabel, danger })`, jamais par `window.confirm` : le titre
 nomme l'action, le focus va sur « Annuler » et ne sort pas de la boîte, Échap ferme ; liseré rouge pour une action
 destructrice, bleu sinon. Une suppression qui emporte d'autres éléments garde `DeleteDialog`.
