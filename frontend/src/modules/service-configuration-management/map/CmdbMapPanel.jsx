@@ -41,7 +41,8 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
   const navigate = useNavigate()
   const [map, setMap] = useState(null)
   const [error, setError] = useState('')
-  const [mode, setMode] = useState('carte')
+  // Sur téléphone la carte est un trait : la vue en tableau s'ouvre d'abord, la carte reste à un clic.
+  const [mode, setMode] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches ? 'tableau' : 'carte'))
   const [query, setQuery] = useState('')
   const [found, setFound] = useState(null)
   const [failing, setFailing] = useState('')
@@ -117,7 +118,7 @@ export default function CmdbMapPanel({ load, reloadKey, csvName, children }) {
             : <Suspense fallback={<Loading />}>
               <CmdbFlow map={map} found={found} onOpen={n => nodeHref(n) && navigate(nodeHref(n))}
                 failing={failing} touched={touched} incoherent={incoherent} onSelect={n => !n.hidden && failing && setFailing(n.key)} />
-              <p className="muted small" style={{ marginTop: 6 }}>Les flèches suivent la propagation d’une panne : de ce qui tombe vers ce qui est touché. Double-cliquer un élément ouvre sa fiche ; pendant une simulation, un clic simule sa panne.</p>
+              <p className="muted small" style={{ marginTop: 6 }}>Les flèches suivent la propagation d’une panne : de ce qui tombe vers ce qui est touché. La carte s’ouvre à une échelle lisible : la faire glisser pour la parcourir, « Tout voir » pour l’ensemble. Double-cliquer un élément ouvre sa fiche ; pendant une simulation, un clic simule sa panne.</p>
             </Suspense>}
       </>}
     </div>
