@@ -1,55 +1,163 @@
-<section class="sa-vitrine">
-  <div class="sa-vitrine__texte">
-    <p class="sa-vitrine__surtitre">Libre (AGPLv3) · chez vous · en une commande</p>
-    <h1>S-Aloha, la plateforme ITIL et NIS 2 libre</h1>
-    <p class="sa-vitrine__accroche">
-      Elle aide à <strong>trier les tickets</strong>, à <strong>tenir la CMDB à jour</strong>,
-      s'ouvre à vos assistants par un <strong>serveur MCP</strong>, et montre à chacun ce qui
-      requiert son intervention, maintenant.
+<section class="sa-hero" data-md-color-scheme="slate">
+  <div class="sa-hero__texte">
+    <p class="sa-surtitre">Logiciel libre · chez vous · en une commande</p>
+    <h1>La plateforme ITIL et NIS 2 libre, qui dit à chacun quoi faire maintenant</h1>
+    <p class="sa-hero__accroche">
+      S-Aloha aide à <strong>trier les tickets</strong>, à <strong>tenir la CMDB à jour</strong>
+      et s'ouvre à vos assistants par un <strong>serveur MCP</strong>. Dix pratiques ITIL
+      reliées entre elles, la cartographie de vos services et la conformité NIS 2, dans
+      votre infrastructure.
     </p>
-    <p class="sa-vitrine__actions">
-      <a class="md-button md-button--primary" href="reference/exploitation/">Installer</a>
+    <p class="sa-actions">
+      <a class="md-button md-button--primary" href="#essayer-en-cinq-minutes">Essayer en 5 minutes</a>
       <a class="md-button" href="reference/produit/">Découvrir le produit</a>
       <a class="md-button" href="https://github.com/chrraj7/S-Aloha">Code source</a>
     </p>
+    <ul class="sa-gages">
+      <li>AGPLv3, sans édition payante</li>
+      <li>Vos données restent chez vous</li>
+      <li>Référentiel ReCyF de l'ANSSI</li>
+    </ul>
   </div>
-  <figure class="sa-vitrine__image">
+  <figure class="sa-ecran sa-hero__image">
     <img src="screenshots/02-console-admin.png" width="1440" height="900"
          alt="Console S-Aloha : ce qui attend chacun, classé par criticité" fetchpriority="high">
   </figure>
 </section>
 
-<section class="sa-cartes" aria-label="Ce que fait S-Aloha">
-  <a class="sa-carte" href="reference/tri-assiste-des-tickets/">
-    <h2>Tri assisté des tickets</h2>
-    <p>Catégorie, service, groupe et impact suggérés dès la saisie, d'après les incidents
-       déjà résolus ; la panne probable est signalée. L'agent décide.</p>
-  </a>
-  <a class="sa-carte" href="reference/cmdb-assistee/">
-    <h2>CMDB assistée</h2>
-    <p>Renommer, normaliser, reclasser, fusionner les doublons, relier les CI : chaque
-       proposition s'affiche avant et après, un gestionnaire la décide.</p>
-  </a>
-  <a class="sa-carte" href="reference/serveur-mcp/">
-    <h2>Serveur MCP</h2>
-    <p>Vos assistants interrogent tickets, connaissance et impact d'un CI en lecture seule,
-       avec les droits de l'utilisateur et des jetons révocables.</p>
-  </a>
-  <a class="sa-carte" href="reference/cartographie-et-resilience/">
-    <h2>Cartographie et résilience</h2>
-    <p>La CMDB dessinée en trois tiers, du métier à l'infrastructure ; composants
-       critiques, ordre et durée de reconstruction.</p>
-  </a>
-  <a class="sa-carte" href="reference/processus/">
-    <h2>Dix pratiques ITIL reliées</h2>
-    <p>Incidents, problèmes, changements, demandes, configuration, niveaux de service,
-       connaissances, amélioration continue : tout se relie par référence.</p>
-  </a>
-  <a class="sa-carte" href="reference/processus/conformite-nis2/">
-    <h2>Conformité NIS 2</h2>
-    <p>Auto-évaluation sur le référentiel ReCyF de l'ANSSI, plan d'action et déclarations
-       réglementaires, dans le même outil que l'exploitation.</p>
-  </a>
+<section class="sa-chiffres" aria-label="S-Aloha en bref">
+  <div><strong>10</strong><span>pratiques ITIL reliées</span></div>
+  <div><strong>3</strong><span>aides à la décision, activables au choix</span></div>
+  <div><strong>1</strong><span>commande pour démarrer</span></div>
+  <div><strong>100 %</strong><span>libre, sans fonctionnalité réservée</span></div>
+</section>
+
+<section class="sa-bloc">
+  <p class="sa-surtitre">Fonctionnalités assistées</p>
+  <h2>Trois aides, une décision qui reste humaine</h2>
+  <p class="sa-bloc__chapo">S-Aloha propose, explique pourquoi, et laisse la main : rien n'est appliqué seul.</p>
+
+  <div class="sa-rang">
+    <div class="sa-rang__texte">
+      <h3>Des tickets triés dès la saisie</h3>
+      <p>Pendant qu'un agent saisit un incident, S-Aloha suggère sa catégorie, son service,
+         son groupe et son impact, d'après les incidents déjà résolus qui lui ressemblent.
+         Plusieurs incidents décrivent la même panne : la <strong>panne probable</strong>
+         est signalée, et le rattachement à un incident parent proposé.</p>
+      <p><a href="reference/tri-assiste-des-tickets/">Le tri assisté des tickets →</a></p>
+    </div>
+    <figure class="sa-ecran">
+      <img src="screenshots/27-tri-assiste-panne-probable.png" width="1440" height="900" loading="lazy"
+           alt="Tri assisté : une panne probable signalée à la saisie d'un incident">
+    </figure>
+  </div>
+
+  <div class="sa-rang sa-rang--inverse">
+    <div class="sa-rang__texte">
+      <h3>Une CMDB qui se tient à jour avec vous</h3>
+      <p>Renommer, normaliser, reclasser, fusionner les doublons, relier les CI : chaque
+         proposition s'affiche avant et après, et un gestionnaire la décide. Le modèle de
+         langage tourne dans votre SI ou chez l'hébergeur que vous choisissez ; les données
+         envoyées sont pseudonymisées.</p>
+      <p><a href="reference/cmdb-assistee/">La CMDB assistée →</a></p>
+    </div>
+    <figure class="sa-ecran">
+      <img src="screenshots/28-cmdb-assistee.png" width="1440" height="900" loading="lazy"
+           alt="CMDB assistée : propositions de mise à jour affichées avant et après">
+    </figure>
+  </div>
+
+  <div class="sa-rang">
+    <div class="sa-rang__texte">
+      <h3>S-Aloha dans vos assistants</h3>
+      <p>Par le serveur MCP, l'assistant que chacun emploie déjà interroge ses tickets, la
+         connaissance et l'impact d'un CI, sans copier-coller : en <strong>lecture
+         seule</strong>, avec les droits de l'utilisateur, par des jetons personnels
+         révocables.</p>
+      <p><a href="reference/serveur-mcp/">Le serveur MCP →</a></p>
+    </div>
+    <figure class="sa-ecran">
+      <img src="screenshots/29-serveur-mcp-jetons.png" width="1440" height="900" loading="lazy"
+           alt="Serveur MCP : jetons personnels révocables">
+    </figure>
+  </div>
+</section>
+
+<section class="sa-bloc sa-bloc--teinte">
+  <p class="sa-surtitre">Cartographie et résilience</p>
+  <h2>Savoir ce qu'une panne touche, et dans quel ordre reconstruire</h2>
+  <p class="sa-bloc__chapo">La CMDB se dessine en trois tiers, du métier à l'infrastructure. Les
+     calculs sont déterministes : composants critiques, ordre et durée de reconstruction,
+     avec des preuves pour NIS 2.</p>
+  <div class="sa-duo">
+    <figure class="sa-ecran">
+      <img src="screenshots/31-cartographie-service.png" width="1440" height="900" loading="lazy"
+           alt="Cartographie d'un service en trois tiers">
+      <figcaption>La carte d'un service, du métier à l'infrastructure</figcaption>
+    </figure>
+    <figure class="sa-ecran">
+      <img src="screenshots/32-plan-de-reconstruction.png" width="1440" height="900" loading="lazy"
+           alt="Plan de reconstruction d'un service">
+      <figcaption>Le plan de reconstruction, étape par étape</figcaption>
+    </figure>
+  </div>
+  <p class="sa-centre"><a class="md-button" href="reference/cartographie-et-resilience/">Cartographie et résilience</a></p>
+</section>
+
+<section class="sa-bloc">
+  <p class="sa-surtitre">Tout le service desk</p>
+  <h2>Des pratiques qui se parlent</h2>
+  <p class="sa-bloc__chapo">Un incident ouvre un problème, un problème appelle un changement, un
+     changement touche des CI et des services. Tout se relie par référence, sur un socle commun.</p>
+  <div class="sa-cartes">
+    <a class="sa-carte" href="reference/processus/gestion-des-incidents/">
+      <h3>Support aux utilisateurs</h3>
+      <p>Incidents, incidents majeurs, demandes et leur approbation, base de connaissances.</p>
+    </a>
+    <a class="sa-carte" href="reference/processus/gestion-de-la-configuration/">
+      <h3>Maîtrise du SI</h3>
+      <p>CMDB, découverte du réseau, agent d'inventaire, problèmes et changements.</p>
+    </a>
+    <a class="sa-carte" href="reference/processus/gestion-des-niveaux-de-service/">
+      <h3>Qualité de service</h3>
+      <p>Niveaux de service, tableau de bord, amélioration continue, projets.</p>
+    </a>
+    <a class="sa-carte" href="reference/processus/conformite-nis2/">
+      <h3>Conformité NIS 2</h3>
+      <p>Auto-évaluation sur le référentiel ReCyF de l'ANSSI, déclarations réglementaires et leurs échéances.</p>
+    </a>
+    <a class="sa-carte" href="reference/recherche/">
+      <h3>La bonne solution avant le ticket</h3>
+      <p>Recherche hybride, par les mots et par le sens, et « cas similaires » sur chaque fiche.</p>
+    </a>
+    <a class="sa-carte" href="https://github.com/chrraj7/S-Aloha-mobile">
+      <h3>Dans la poche</h3>
+      <p>S-Aloha Mobile, pour iOS et Android, se connecte à votre instance.</p>
+    </a>
+  </div>
+  <p class="sa-centre"><a class="md-button" href="reference/processus/">Les pratiques ITIL</a></p>
+</section>
+
+<section class="sa-bloc sa-bloc--teinte">
+  <p class="sa-surtitre">Souverain</p>
+  <h2>Chez vous, et libre</h2>
+  <div class="sa-trio">
+    <div>
+      <h3>Vos données restent dans votre SI</h3>
+      <p>S-Aloha s'installe dans votre infrastructure ; votre annuaire gère les accès.
+         La recherche sémantique et les fonctionnalités assistées sont facultatives.</p>
+    </div>
+    <div>
+      <h3>Une commande pour démarrer</h3>
+      <p>Quatre conteneurs, Docker Compose. Le mode démonstration démarre son propre
+         annuaire et des données d'exemple fictives.</p>
+    </div>
+    <div>
+      <h3>Libre, et il le reste</h3>
+      <p>AGPLv3 : pas de version payante, pas de fonctionnalité réservée. Le code et la
+         documentation sont ouverts.</p>
+    </div>
+  </div>
 </section>
 
 <section class="sa-essai" data-md-color-scheme="slate" markdown="1">
@@ -67,4 +175,14 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
 Puis ouvrez `http://localhost` ; les comptes de démonstration sont dans le
 [README](https://github.com/chrraj7/S-Aloha#essayer-en-5-minutes).
 
+</section>
+
+<section class="sa-final">
+  <h2>Aller plus loin</h2>
+  <p class="sa-actions sa-actions--centre">
+    <a class="md-button md-button--primary" href="reference/exploitation/">Installer en production</a>
+    <a class="md-button" href="reference/securite/">Sécurité</a>
+    <a class="md-button" href="https://github.com/chrraj7/S-Aloha/blob/main/CONTRIBUTING.md">Contribuer</a>
+    <a class="md-button" href="soutenir/">Soutenir le projet</a>
+  </p>
 </section>

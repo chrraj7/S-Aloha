@@ -9,6 +9,8 @@ description: >-
 # 📚 Documentation S-Aloha
 
 > Tout ce qu'il faut pour comprendre, installer et faire évoluer S-Aloha.
+> Pour découvrir le produit et sa documentation d'usage, le [site de S-Aloha](https://chrraj7.github.io/S-Aloha/)
+> est le meilleur point d'entrée ; cette page est l'index complet, pour qui contribue.
 > Première visite ? Commencez par le [README](../README.md), puis le [Produit](reference/produit.md).
 > L'application mobile, [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) (iOS, Android), a son propre dépôt et sa
 > documentation, en anglais.
@@ -31,7 +33,7 @@ Ce qui est vrai en permanence, mis à jour avec le code.
 | 🎛️ | [Fonctionnalités optionnelles](reference/fonctionnalites-optionnelles.md) | Activer ou couper le [tri assisté des tickets](reference/tri-assiste-des-tickets.md), la [CMDB assistée](reference/cmdb-assistee.md) et le [serveur MCP](reference/serveur-mcp.md), exécutés hors de l'API ; régler le modèle de langage |
 | 🛰️ | [Agent d'inventaire](reference/agent-d-inventaire.md) | Installer l'agent sur les postes, comprendre son architecture, ses flux, ce qu'il collecte et sa sécurité |
 | 🏢 | [Organisation](reference/organisation.md) | Nom, logo, message, contact du support et fuseau de l'organisation, réglés par l'Admin, en co-marquage avec S-Aloha |
-| 🕸️ | [Cartographie et résilience](reference/cartographie-et-resilience.md) | Dessiner la CMDB en trois tiers, du métier à l'infrastructure ; composants critiques, ordre et durée de reconstruction, preuve NIS 2 (à venir, F19) |
+| 🕸️ | [Cartographie et résilience](reference/cartographie-et-resilience.md) | Dessiner la CMDB en trois tiers, du métier à l'infrastructure ; composants critiques, ordre et durée de reconstruction, preuve NIS 2 |
 | ✍️ | [Rédaction assistée](reference/redaction-assistee.md) | Brouillons d'article de connaissance et de revue d'incident majeur, préparés à la demande, aux faits vérifiés (en cours, F17 : reste le calibrage) |
 | 🧭 | [Périmètres](reference/perimetres.md) | Droits scopés par direction, site ou entité (droits, visibilité, écran d'administration) |
 | 🛠️ | [Administration et référentiels](reference/administration.md) | Utilisateurs et rôles, santé, journal d'audit global, doublons, catégories (ADM) |
@@ -76,12 +78,14 @@ Code et documentation sont sous [AGPLv3](../LICENSE)
 - **Un document, une nature** : constat, plan, décision ou référence, jamais un mélange.
 - Diagrammes en **Mermaid**, affichés directement par GitHub.
 - Captures d'écran dans [`screenshots/`](screenshots/), à régénérer quand l'interface change.
-- Cette documentation est aussi publiée en [site](https://chrraj7.github.io/S-Aloha/),
-  reconstruit à chaque fusion (`mkdocs.yml`). Rien ne se renomme ni ne se réécrit pour
-  lui : `scripts/mkdocs-accueil.py` fait des `readme.md` les pages d'accueil, envoie vers
-  le dépôt les liens qui sortent du site (fichiers hors de `docs/`, archives) et donne à
-  chaque page sa description. Le menu se règle dans `mkdocs.yml` (`nav`), la vitrine de
-  l'accueil dans `assets/site/accueil.html`.
+- Le [site de S-Aloha](https://chrraj7.github.io/S-Aloha/) présente le produit et publie la
+  documentation d'usage (référence, pratiques, installation), reconstruit à chaque fusion
+  (`mkdocs.yml`). Les décisions, le plan d'action, les archives et le protocole n'y sont
+  pas : ils restent ici, dans le dépôt, pour qui contribue. Rien ne se renomme ni ne se
+  réécrit pour le site : `scripts/mkdocs-accueil.py` fait des `readme.md` les pages
+  d'accueil, envoie vers le dépôt les liens vers un fichier hors de `docs/`, rend en texte
+  les liens vers une page non publiée et donne à chaque page sa description. Le menu se
+  règle dans `mkdocs.yml` (`nav`), l'accueil du site dans `assets/site/accueil.html`.
 - Le code cite parfois la doc (`docs/reference/frontend.md § Design`, `ADR-0005`) : un
   renommage impose de mettre à jour ces renvois (`grep -rn "docs/\|ADR-" backend frontend/src`).
 - Avant de committer :

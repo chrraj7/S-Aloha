@@ -8,20 +8,23 @@ site_author: Leipa
 copyright: Code et documentation sous licence AGPLv3
 repo_url: https://github.com/chrraj7/S-Aloha
 repo_name: chrraj7/S-Aloha
-edit_uri: edit/main/docs/
+edit_uri: ''
 
 docs_dir: docs
 # Liens sortants réécrits, pages d'accueil, navigation dépliée, balises de partage.
 hooks:
   - scripts/mkdocs-accueil.py
-# Dans docs/ sans être publié : les liens vers ces pages mènent au dépôt (crochet).
+# Dans docs/ sans être publié. Le site présente le produit et sa documentation d'usage ;
+# les décisions, le plan d'action, les archives et le protocole restent dans le dépôt, pour
+# qui contribue. Un lien vers ces pages devient du texte sur le site (crochet).
 exclude_docs: |
   archives/
+  decisions/
+  plan-action.md
   protocole-documentation.md
   assets/site/accueil.html
 
 # Une entrée « dossier/* » se déplie en toutes les pages du dossier (crochet).
-# Décisions, plan d'action et soutien sont publiés sans être au menu : l'accueil y mène.
 nav:
   - Accueil: readme.md
   - Découvrir:
@@ -88,12 +91,12 @@ theme:
     - search.highlight
     - search.share
     - content.code.copy
-    - content.action.edit
 
 extra_css:
   - assets/site/site.css
 
 extra:
+  generator: false
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/chrraj7/S-Aloha
@@ -101,6 +104,9 @@ extra:
     - icon: material/cellphone
       link: https://github.com/chrraj7/S-Aloha-mobile
       name: S-Aloha Mobile
+    - icon: material/heart
+      link: https://github.com/sponsors/chrraj7
+      name: Soutenir S-Aloha
 
 markdown_extensions:
   - admonition

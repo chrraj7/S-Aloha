@@ -8,9 +8,12 @@ GitHub reste le premier lecteur de ces pages. Ce que le site demande en plus se 
    sous `/readme/` et la racine du site répond 404.
 2. Une entrée de navigation `dossier/*` se déplie en toutes les pages du dossier, son
    `readme.md` en tête : une nouvelle page entre au menu sans toucher `mkdocs.yml`.
-3. Un lien qui sort du site (fichier du dépôt hors de `docs/`, page non publiée) pointe
-   vers le dépôt sur GitHub au lieu de répondre 404.
-4. La page d'accueil reçoit sa vitrine (`docs/assets/site/accueil.html`).
+3. Un lien vers un fichier du dépôt hors de `docs/` (README, licence, code) pointe vers
+   le dépôt sur GitHub au lieu de répondre 404. Un lien vers une page de `docs/` qui n'est
+   pas publiée (décisions, plan d'action, archives : `exclude_docs`) devient du texte : le
+   site présente le produit, ces pages restent dans le dépôt pour qui contribue.
+4. La page d'accueil du site est la vitrine (`docs/assets/site/accueil.html`) ; l'index
+   de `docs/readme.md` reste celui du dépôt.
 5. Chaque page a sa propre description (son premier paragraphe, si l'en-tête n'en donne
    pas), ses balises de partage (Open Graph) et, pour l'accueil, ses données structurées.
 6. La feuille de style du site est appelée avec l'empreinte de son contenu, pour qu'un
@@ -27,6 +30,7 @@ VITRINE = 'assets/site/accueil.html'
 IMAGE_PARTAGE = 'screenshots/partage-1280x640.png'
 STYLE = 'assets/site/site.css'
 BRANCHE = 'main'
+SANS_LIEN = object()  # cible non publiée : le lien devient du texte
 
 LIEN = re.compile(r'(?<!!)\[((?:[^\]\[]|\[[^\]]*\])*)\]\(([^)\s]+)((?:\s+"[^"]*")?)\)')
 BLOC_CODE = re.compile(r'(^```.*?^```[^\n]*$|^~~~.*?^~~~[^\n]*$)', re.M | re.S)
@@ -81,7 +85,7 @@ def _vers_depot(cible, page, config):
         if dans_depot.startswith('../'):
             return None
     elif exclus and (exclus.match_file(resolu) or exclus.match_file(resolu + '/')):
-        dans_depot = posixpath.join('docs', resolu)
+        return SANS_LIEN
     elif pathlib.Path(config['docs_dir'], resolu).is_dir():
         # Un dossier de docs/ : sa page d'accueil s'il en a une, sinon le dépôt.
         if pathlib.Path(config['docs_dir'], resolu, 'readme.md').is_file():
@@ -117,6 +121,8 @@ def _description(markdown):
 def on_page_markdown(markdown, page, config, files):
     def reecrire(m):
         adresse = _vers_depot(m.group(2), page, config)
+        if adresse is SANS_LIEN:
+            return m.group(1)
         return f'[{m.group(1)}]({adresse}{m.group(3)})' if adresse else m.group(0)
 
     morceaux = BLOC_CODE.split(markdown)
@@ -130,11 +136,9 @@ def on_page_markdown(markdown, page, config, files):
     if page.is_homepage:
         vitrine = pathlib.Path(config['docs_dir'], VITRINE)
         if vitrine.is_file():
-            # Pleine largeur : le menu est dans les onglets, le sommaire dans la page.
+            # Pleine largeur, sans menu latéral ni sommaire : la vitrine fait toute la page.
             page.meta.setdefault('hide', ['navigation', 'toc'])
-            # Le titre de la vitrine est le seul <h1> ; celui de la page descend d'un rang.
-            markdown = re.sub(r'^# ', '## ', markdown, count=1, flags=re.M)
-            markdown = vitrine.read_text(encoding='utf-8') + '\n\n' + markdown
+            markdown = vitrine.read_text(encoding='utf-8')
     return markdown
 
 
