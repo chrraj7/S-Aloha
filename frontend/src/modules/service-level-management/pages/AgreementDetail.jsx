@@ -24,19 +24,19 @@ export function AgreementReviews({ agreement, onSaved }) {
     .catch(e => setError(e.message))
 
   return (
-    <div className="card" style={{ marginTop: 16 }}>
+    <div className="card gap-above">
       <h3 className="card-title tight">Revues du SLA</h3>
-      <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 10 }}>
+      <p className="card-hint">
         Prochaine revue : {calendarFr(agreement.reviewDate)}. Une revue enregistrée la reporte de 12 mois, sauf date choisie.</p>
       {reviews.length === 0 && <p className="muted small">Aucune revue enregistrée.</p>}
       {reviews.map(r => (
-        <div key={r.id} style={{ borderTop: '1px solid var(--border-default)', padding: '8px 0', fontSize: 'var(--fs-sm)' }}>
+        <div key={r.id} className="sla-review">
           <b>{dateTimeFr(r.reviewedAt)}</b> — {r.reviewedBy} · prochaine le {calendarFr(r.nextReviewDate)}
-          {r.findings && <p style={{ margin: '4px 0', whiteSpace: 'pre-line' }}><b>Constats :</b> {r.findings}</p>}
-          {r.decisions && <p style={{ margin: '4px 0', whiteSpace: 'pre-line' }}><b>Décisions :</b> {r.decisions}</p>}
+          {r.findings && <p className="sla-review-text"><b>Constats :</b> {r.findings}</p>}
+          {r.decisions && <p className="sla-review-text"><b>Décisions :</b> {r.decisions}</p>}
         </div>))}
       {isManager && agreement.status !== 'Expiré' && (
-        <div style={{ borderTop: '1px solid var(--border-default)', paddingTop: 10 }}>
+        <div className="sla-review-form">
           {error && <Notice tone="error">{error}</Notice>}
           <div className="row2">
             <div className="field"><label htmlFor="review-findings">Constats</label>
@@ -46,7 +46,7 @@ export function AgreementReviews({ agreement, onSaved }) {
               <textarea id="review-decisions" rows={2} value={f.decisions} onChange={e => setF({ ...f, decisions: e.target.value })}
                 placeholder="Cibles revues, actions, amélioration…" /></div>
           </div>
-          <div className="field" style={{ maxWidth: 220 }}><label htmlFor="review-next">Prochaine revue (facultatif)</label>
+          <div className="field field-date"><label htmlFor="review-next">Prochaine revue (facultatif)</label>
             <input id="review-next" type="date" value={f.nextReviewDate} onChange={e => setF({ ...f, nextReviewDate: e.target.value })} /></div>
           <button className="btn" onClick={save} disabled={!f.findings.trim() && !f.decisions.trim()}>Enregistrer la revue</button>
         </div>)}
@@ -67,9 +67,9 @@ export function AgreementCompliance({ agreement }) {
   if (error) return <Notice tone="error">{error}</Notice>
   if (!data) return null
   return (
-    <div className="card" style={{ marginTop: 16 }}>
+    <div className="card gap-above">
       <h3 className="card-title tight">Respect du SLA</h3>
-      <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 10 }}>
+      <p className="card-hint">
         Part des incidents du service résolus dans le délai, par mois
         {data.complianceTarget != null ? ` ; cible : ${data.complianceTarget} %. Un mois achevé sous la cible alerte les gestionnaires et propose une amélioration.` : ' ; aucune cible fixée : pas d\'alerte.'}
         {' '}Disponibilité : heures de service sans incident majeur{data.availabilityTarget != null ? ` (cible : ${data.availabilityTarget} %)` : ''}.</p>
@@ -77,15 +77,15 @@ export function AgreementCompliance({ agreement }) {
         { h: 'Mois', v: m => monthFr(m.period) },
         { h: 'Incidents', v: m => m.total },
         { h: 'Dans le délai', v: m => m.onTime },
-        { h: 'Respect', v: m => <span style={m.met === false ? { color: 'var(--accent-red)', fontWeight: 700 } : undefined}>
+        { h: 'Respect', v: m => <span className={m.met === false ? 'sla-measure is-below' : 'sla-measure'}>
           {m.percent == null ? '—' : `${m.percent.toLocaleString('fr-FR')} %`}
-          {m.met === false && <span className="badge t-bad" style={{ marginLeft: 6 }}>sous la cible</span>}</span> },
+          {m.met === false && <span className="badge t-bad">sous la cible</span>}</span> },
         { h: 'Par priorité', className: 'small', cell: 'wide', v: m => m.byPriority.map(p => `${p.priority} : ${p.onTime}/${p.total}`).join(' · ') },
         // SLM-21 : disponibilité mesurée sur les incidents majeurs du service.
-        { h: 'Disponibilité', v: m => <span style={m.availability?.met === false ? { color: 'var(--accent-red)', fontWeight: 700 } : undefined}
+        { h: 'Disponibilité', v: m => <span className={m.availability?.met === false ? 'sla-measure is-below' : 'sla-measure'}
           title={m.availability ? `${m.availability.downtimeHours.toLocaleString('fr-FR')} h d'indisponibilité, ${m.availability.majorIncidents} incident(s) majeur(s)` : undefined}>
           {m.availability?.percent == null ? '—' : `${m.availability.percent.toLocaleString('fr-FR')} %`}
-          {m.availability?.met === false && <span className="badge t-bad" style={{ marginLeft: 6 }}>sous la cible</span>}</span> },
+          {m.availability?.met === false && <span className="badge t-bad">sous la cible</span>}</span> },
       ]} />
     </div>
   )
