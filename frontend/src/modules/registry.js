@@ -135,6 +135,10 @@ export const MODULES = [
     href: '/projects', routes: ['/projects'],
     pages: [
       { href: '/projects', label: 'Registre des projets', short: 'Registre' },
+      // Audit de design du 2026-12-11, lot 9 (A57, option A) : vues prédéfinies du registre, lues dans l'adresse.
+      { href: '/projects?mine=1', label: 'Mes projets' },
+      { href: '/projects?' + new URLSearchParams({ status: 'Cadrage' }), label: 'En cadrage' },
+      { href: '/projects?' + new URLSearchParams({ status: 'En cours' }), label: 'En cours' },
       // PRJ-35 : avancement, tolérances et risques des projets en cours.
       { href: '/projects/portfolio', label: 'Portefeuille' },
     ],

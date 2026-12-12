@@ -66,6 +66,15 @@ describe('NAV-02 : une seule entrée active, d’après l’adresse ouverte', ()
     expect(active(tree, 'projects', '/projects')).toEqual(['Projets', 'Registre des projets'])
   })
 
+  it('les vues prédéfinies des projets ont leur sous-entrée ; un autre statut reste au registre (lot 9)', () => {
+    const pages = space(tree, 'projects').blocks[0].entries[0].pages.map((p) => p.label)
+    expect(pages).toEqual(['Registre des projets', 'Mes projets', 'En cadrage', 'En cours', 'Portefeuille'])
+    expect(active(tree, 'projects', '/projects?mine=1')).toEqual(['Projets', 'Mes projets'])
+    expect(active(tree, 'projects', '/projects?status=Cadrage')).toEqual(['Projets', 'En cadrage'])
+    expect(active(tree, 'projects', '/projects?status=En+cours')).toEqual(['Projets', 'En cours'])
+    expect(active(tree, 'projects', '/projects?status=Suspendu')).toEqual(['Projets', 'Registre des projets'])
+  })
+
   it('le préfixe le plus long l’emporte : une fiche d’actif reste sous le sas', () => {
     expect(active(tree, 'practices', '/configuration/staging/3')).toEqual(['Configuration', 'Sas de staging'])
     expect(active(tree, 'practices', '/configuration/7')).toEqual(['Configuration', 'Registre des CI'])

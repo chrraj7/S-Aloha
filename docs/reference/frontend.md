@@ -172,7 +172,7 @@ sauf le registre `modules/registry.js` (lu par `Layout`).
 | `/improvements`, `/improvements/:id` | `modules/continual-improvement/pages/*` | Pratiques › Amélioration continue |
 | `/assessments`, `/assessments/:id` | `modules/compliance-assessment/pages/Assessments`, `AssessmentDetail` | Conformité › Évaluations |
 | `/regulatory-notifications`, `/regulatory-notifications/:id` | `modules/regulatory-notifications/pages/Declarations`, `DeclarationDetail` | Conformité › Déclarations |
-| `/projects`, `/projects/:id` | `modules/project-management/pages/Projects`, `ProjectDetail` | Projets › Projets › Registre |
+| `/projects`, `/projects/:id` | `modules/project-management/pages/Projects`, `ProjectDetail` | Projets › Projets › Registre ; `?mine=1`, `?status=Cadrage`, `?status=En cours` : Mes projets, En cadrage, En cours |
 | `/projects/portfolio` (`?perimeter=`) | `modules/project-management/pages/Portfolio` | Projets › Projets › Portefeuille |
 | `/preferences` | `core/pages/Preferences` | Réglages › Mon compte › Préférences : notifications par courriel (SOC-22) ; aussi le menu du compte du rail |
 | `/preferences/tokens` | `core/pages/Preferences` (`AccessTokensPage`, avec `AccessTokens`) | Réglages › Mon compte › Jetons d'accès (serveur MCP activé, MCP-03) ; aussi Assistance › Serveur MCP |
@@ -402,6 +402,7 @@ Espace ouvert à **tous les rôles**, repère **turquoise** ; modules déclarés
 | Module | Sous-entrée | Visible par | Règle | Statut |
 |---|---|---|---|---|
 | [Projets](processus/gestion-de-projet.md) (« Agile, cycle en V, PRINCE2 ») | Registre des projets | Tous | PRJ-01 | ✅ |
+| | Vues prédéfinies du registre, dans le panneau : mes projets (`?mine=1`, ceux que je pilote), en cadrage, en cours (`?status=`) | Tous | PRJ-01 | ✅ (2026-12-12) |
 | | Portefeuille (`/projects/portfolio`) : projets en cours ou suspendus, avancement moyen, hors tolérance, risques ouverts et critiques ; tableau d'avancement (hors tolérance d'abord), projets par méthode, matrice des risques ; les composants sont ceux de l'onglet « Changements & projets » du reporting | Tous | PRJ-35 | ✅ (2026-12-11) |
 
 Fiche d'un projet : **Informations** (avec la synthèse PRJ-30 à PRJ-33, et le choix des
