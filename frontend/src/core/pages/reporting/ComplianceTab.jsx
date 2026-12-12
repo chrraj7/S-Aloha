@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { HBars, Kpi, ReportHeading } from './charts'
 import { day, fmt } from './exportCsv'
 import { calendarFr, dateFr } from '../../fields'
+import DataTable from '../../components/DataTable'
 
 const rateTone = (r) => r == null ? 't-closed' : r >= 95 ? 't-done' : r >= 80 ? 't-wait' : 't-bad'
 
@@ -50,16 +51,15 @@ export default function ComplianceTab({ data }) {
         <div className="card">
           <h3 className="card-title">Déclarations réglementaires</h3>
           {regulatory.every(r => r.total === 0) ? <p className="muted small">Aucune déclaration sur la période.</p> : (
-            <div className="table-scroll">
-              <table className="compact">
-                <thead><tr><th>Régime</th><th>Déclarations</th><th>Déclarées</th><th>En cours</th><th>Non requises</th><th>Délais tenus</th></tr></thead>
-                <tbody>{regulatory.map(r => (
-                  <tr key={r.regime}>
-                    <td><b>{r.regime}</b></td><td>{r.total}</td><td>{r.declared ?? 0}</td><td>{r.inProgress}</td><td>{r.notRequired}</td>
-                    <td className="small">{r.steps.length === 0 ? '—' : r.steps.map(s => `${s.step} : ${s.onTime}/${s.sent} (${s.percent} %)`).join(' · ')}</td>
-                  </tr>))}</tbody>
-              </table>
-            </div>)}
+            <DataTable compact rows={regulatory} rowKey={r => r.regime} columns={[
+              { h: 'Régime', v: r => <b>{r.regime}</b> },
+              { h: 'Déclarations', v: r => r.total },
+              { h: 'Déclarées', v: r => r.declared ?? 0 },
+              { h: 'En cours', v: r => r.inProgress },
+              { h: 'Non requises', v: r => r.notRequired },
+              { h: 'Délais tenus', className: 'small', cell: 'wide',
+                v: r => r.steps.length === 0 ? null : r.steps.map(s => `${s.step} : ${s.onTime}/${s.sent} (${s.percent} %)`).join(' · ') },
+            ]} />)}
         </div>
         {/* DRG-21 */}
         <Kpi value={fmt(data.qualificationHours)} suffix=" h" label="Délai moyen de qualification" sub="incidents cyber, depuis la prise de connaissance" />
@@ -70,14 +70,12 @@ export default function ComplianceTab({ data }) {
         <div className="card">
           <h3 className="card-title">Respect des SLA, par service</h3>
           {sla.byService.length === 0 ? <p className="muted small">Aucun incident résolu avec SLA sur la période.</p> : (
-            <div className="table-scroll">
-              <table className="compact">
-                <thead><tr><th>Service</th><th>Résolus</th><th>Dans le SLA</th><th>Taux</th></tr></thead>
-                <tbody>{sla.byService.map(s => (
-                  <tr key={s.service}><td>{s.service}</td><td>{s.resolved}</td><td>{s.withinSla}</td>
-                    <td><span className={`badge ${rateTone(s.rate)}`}>{fmt(s.rate)} %</span></td></tr>))}</tbody>
-              </table>
-            </div>
+            <DataTable compact rows={sla.byService} rowKey={s => s.service} columns={[
+              { h: 'Service', v: s => s.service },
+              { h: 'Résolus', v: s => s.resolved },
+              { h: 'Dans le SLA', v: s => s.withinSla },
+              { h: 'Taux', v: s => <span className={`badge ${rateTone(s.rate)}`}>{fmt(s.rate)} %</span> },
+            ]} />
           )}
           <h4 className="sub-title">SLA à revoir</h4>
           {sla.toReview.length === 0 ? <p className="muted small">Aucun SLA en vigueur dont la revue est échue.</p> : (
@@ -88,17 +86,13 @@ export default function ComplianceTab({ data }) {
         {/* SLM-31 : disponibilité mesurée des SLA dotés d'une cible, sur la période. */}
         {availability.length > 0 && <div className="card">
           <h3 className="card-title">Disponibilité des services sous SLA</h3>
-          <div className="table-scroll">
-            <table className="compact">
-              <thead><tr><th>SLA</th><th>Service</th><th>Disponibilité</th><th>Cible</th><th>Indisponibilité</th></tr></thead>
-              <tbody>{availability.map(a => (
-                <tr key={a.id}>
-                  <td><Link to={`/agreements/${a.id}`}>{a.reference}</Link> {a.title}</td><td>{a.service}</td>
-                  <td><span className={`badge ${a.met === false ? 't-bad' : 't-done'}`}>{a.percent == null ? '—' : `${fmt(a.percent, 2)} %`}</span></td>
-                  <td>{a.target} %</td><td className="small">{fmt(a.downtimeHours)} h, {a.majorIncidents} incident(s) majeur(s)</td>
-                </tr>))}</tbody>
-            </table>
-          </div>
+          <DataTable compact rows={availability} columns={[
+            { h: 'SLA', v: a => <><Link to={`/agreements/${a.id}`}>{a.reference}</Link> {a.title}</> },
+            { h: 'Service', v: a => a.service },
+            { h: 'Disponibilité', v: a => <span className={`badge ${a.met === false ? 't-bad' : 't-done'}`}>{a.percent == null ? '—' : `${fmt(a.percent, 2)} %`}</span> },
+            { h: 'Cible', v: a => `${a.target} %` },
+            { h: 'Indisponibilité', className: 'small', v: a => `${fmt(a.downtimeHours)} h, ${a.majorIncidents} incident(s) majeur(s)` },
+          ]} />
         </div>}
       </div>
 

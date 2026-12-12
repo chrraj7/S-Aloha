@@ -1,5 +1,6 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
+import DataTable from '../../components/DataTable'
 
 /** Une part en pour cent, ou un tiret sans décision. */
 const share = (n, decided) => (decided ? `${n} %` : '—')
@@ -38,18 +39,15 @@ export default function AssistedTab({ data }) {
 
 function Table({ rows, first, label, last, lastShare }) {
   return (
-    <div className="table-scroll">
-      <table className="compact">
-        <thead><tr><th scope="col">{first}</th><th scope="col">Décidées</th><th scope="col">Acceptées</th><th scope="col">Corrigées</th>
-          <th scope="col">Rejetées</th><th scope="col">{last}</th><th scope="col">En attente</th></tr></thead>
-        <tbody>{rows.map(r => (
-          <tr key={label(r)}>
-            <td>{label(r)}</td><td>{r.decided}</td>
-            <td>{share(r.acceptedShare, r.decided)}</td><td>{share(r.correctedShare, r.decided)}</td>
-            <td>{share(r.rejectedShare, r.decided)}</td><td>{share(lastShare(r), r.decided)}</td><td>{r.pending}</td>
-          </tr>))}</tbody>
-      </table>
-    </div>
+    <DataTable compact rows={rows} rowKey={label} columns={[
+      { h: first, v: label },
+      { h: 'Décidées', v: r => r.decided },
+      { h: 'Acceptées', v: r => share(r.acceptedShare, r.decided) },
+      { h: 'Corrigées', v: r => share(r.correctedShare, r.decided) },
+      { h: 'Rejetées', v: r => share(r.rejectedShare, r.decided) },
+      { h: last, v: r => share(lastShare(r), r.decided) },
+      { h: 'En attente', v: r => r.pending },
+    ]} />
   )
 }
 

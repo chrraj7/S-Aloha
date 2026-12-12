@@ -44,6 +44,7 @@ frontend/
     │   │   ├── ConfirmDialog.jsx # boîte de confirmation commune ; confirmAction() rend une promesse
     │   │   ├── CopyButton.jsx    # « Copier » qui confirme, repli sans presse-papiers
     │   │   ├── StatusBadge.jsx   # badge de statut selon la tonalité déclarée
+    │   │   ├── DataTable.jsx     # tableau commun : en-têtes de colonne, valeur vide en « — », carte par ligne sur téléphone
     │   │   ├── Tabs.jsx          # onglets selon le motif ARIA « Tabs » : panneaux reliés, flèches, Début et Fin (useTabs)
     │   │   ├── Comments.jsx      # fil de commentaires d'une fiche, public ou note de travail (SOC-24)
     │   │   ├── PerimeterSelect.jsx # choix du périmètre (création, déplacement), masqué avec un seul périmètre ; core/usePerimeters.js
@@ -773,6 +774,16 @@ colonne au-dessus de sa valeur ; `data-cell` la place : `ref` et `status` sur la
 `wide` et `actions` sur toute la largeur, les autres cellules par deux. L'en-tête du tableau reste dans la page pour
 les lecteurs d'écran. Un nouveau tableau de registre ou de file de décision adopte ce motif ; les boutons d'une ligne
 vont dans la cellule `actions`.
+
+**Tableau commun** (`core/components/DataTable.jsx`, constat A22 du même audit) : une liste s'écrit par ses colonnes
+(`{ h, v, cell?, label?, hidden? }`) et ses lignes, plus par un `<table>` à la main. Le composant écrit les en-têtes
+de colonne (`scope="col"`), un en-tête d'actions réservé aux lecteurs d'écran (`hidden`), « — » pour une valeur vide,
+la phrase d'une liste vide (`empty`), le cadre qui défile en largeur et la carte par ligne sous 640 px (la première
+colonne est le titre de la carte si aucune ne l'est). Premier lot migré le 2026-12-11 : les tableaux du reporting,
+les onglets Liens et Historique des fiches, l'inventaire, la résilience, les modèles de changement standard, les
+périmètres, les utilisateurs, la santé, le journal d'audit, l'index de recherche, les jetons d'accès. Un tableau
+nouveau passe par lui ; les tableaux à structure propre (questionnaire, comparaison d'évaluations, calendrier,
+lignes modifiables sur place) restent écrits à la main tant qu'ils ne sont pas repris.
 
 ## Session côté navigateur
 

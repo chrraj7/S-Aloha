@@ -4,6 +4,7 @@ import { api } from '../../../api'
 import useManagesPerimeter from '../../../core/useManagesPerimeter'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
+import DataTable from '../../../core/components/DataTable'
 
 /** CHG-27 : revue d'un modèle suspendu — conclusion, puis remise en service ou désactivation. */
 export function Review({ model, onDone }) {
@@ -84,24 +85,18 @@ export default function StandardChanges() {
         </div>)}
       {review && <Review model={review} onDone={() => { setReview(null); load() }} />}
       {!items ? <Loading /> : (
-        <table>
-          <thead><tr><th>Modèle</th><th>Risque</th><th>Statut</th><th><span className="sr-only">Actions</span></th></tr></thead>
-          <tbody>
-            {items.map(m => (
-              <tr key={m.id} style={m.active ? {} : { color: 'var(--muted)' }}>
-                <td><b>{m.name}</b>{m.description && <div className="muted small">{m.description}</div>}</td>
-                <td>{m.risk}</td>
-                <td>{m.suspendedAt ? <span className="badge t-bad">Suspendu ({m.suspendedByChange})</span> : m.active ? 'Proposé' : 'Désactivé'}
-                  {m.reviewedAt && !m.suspendedAt && <div className="muted small">Revu par {m.reviewedBy} : {m.reviewNote}</div>}</td>
-                <td className="row-actions">
-                  {m.active && !m.suspendedAt && <Link className="btn small" to={createFrom(m)}
-                    aria-label={`Créer un changement depuis « ${m.name} »`}>Créer un changement</Link>}
-                  {manager && <> <button className="btn ghost small" onClick={() => setF({ ...EMPTY, ...m })}>Modifier</button></>}
-                  {manager && m.suspendedAt && <> <button className="btn small" onClick={() => setReview(m)}>Revoir</button></>}</td>
-              </tr>))}
-            {items.length === 0 && <tr><td colSpan={4} className="muted">Aucun modèle : sans modèle, pas de changement Standard.</td></tr>}
-          </tbody>
-        </table>)}
+        <DataTable wrap={false} rows={items} rowStyle={m => (m.active ? {} : { color: 'var(--muted)' })}
+          empty="Aucun modèle : sans modèle, pas de changement Standard." columns={[
+            { h: 'Modèle', v: m => <><b>{m.name}</b>{m.description && <div className="muted small">{m.description}</div>}</> },
+            { h: 'Risque', v: m => m.risk },
+            { h: 'Statut', v: m => <>{m.suspendedAt ? <span className="badge t-bad">Suspendu ({m.suspendedByChange})</span> : m.active ? 'Proposé' : 'Désactivé'}
+              {m.reviewedAt && !m.suspendedAt && <div className="muted small">Revu par {m.reviewedBy} : {m.reviewNote}</div>}</> },
+            { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: m => (m.active && !m.suspendedAt || manager) && <>
+              {m.active && !m.suspendedAt && <Link className="btn small" to={createFrom(m)}
+                aria-label={`Créer un changement depuis « ${m.name} »`}>Créer un changement</Link>}
+              {manager && <> <button className="btn ghost small" onClick={() => setF({ ...EMPTY, ...m })}>Modifier</button></>}
+              {manager && m.suspendedAt && <> <button className="btn small" onClick={() => setReview(m)}>Revoir</button></>}</> },
+          ]} />)}
     </>
   )
 }

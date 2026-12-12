@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ColumnChart, HBars, Kpi, ReportHeading } from './charts'
 import { date, dateTime, day, fmt, zoned } from './exportCsv'
 import { calendarFr, dateTimeFr } from '../../fields'
+import DataTable from '../../components/DataTable'
 
 const SOURCES = { IpSweep: 'Balayage IP', Snmp: 'SNMP', ActiveDirectory: 'Active Directory' }
 const SUPPORT_TONE = { 'Fin de support dépassée': 't-bad', 'Fin de support proche': 't-wait' }
@@ -76,17 +77,12 @@ export default function ConfigurationTab({ data }) {
         <div className="card">
           <h3 className="card-title">Actifs en fin de support</h3>
           {data.obsolete.length === 0 ? <p className="muted small">Aucun actif en fin de support, ni dans les 6 mois.</p> : (
-            <div className="table-scroll">
-              <table className="compact">
-                <thead><tr><th>CI</th><th>Type</th><th>Fin de support</th><th>Source</th></tr></thead>
-                <tbody>{data.obsolete.map(o => (
-                  <tr key={o.id}>
-                    <td><Link to={'/configuration/' + o.id}>{o.reference}</Link> {o.title}</td><td>{o.ciType}</td>
-                    <td><span className={'badge ' + (SUPPORT_TONE[o.state] ?? 't-closed')}>{calendarFr(o.date)}</span></td>
-                    <td className="small">{o.source}</td>
-                  </tr>))}</tbody>
-              </table>
-            </div>
+            <DataTable compact rows={data.obsolete} columns={[
+              { h: 'CI', v: o => <><Link to={'/configuration/' + o.id}>{o.reference}</Link> {o.title}</> },
+              { h: 'Type', v: o => o.ciType },
+              { h: 'Fin de support', v: o => <span className={'badge ' + (SUPPORT_TONE[o.state] ?? 't-closed')}>{calendarFr(o.date)}</span> },
+              { h: 'Source', className: 'small', v: o => o.source },
+            ]} />
           )}
         </div>
         {staging && (
@@ -94,16 +90,11 @@ export default function ConfigurationTab({ data }) {
             <h3 className="card-title">Actifs inconnus (Shadow IT)</h3>
             <p className="muted small" style={{ marginBottom: 8 }}>Vus sur le réseau, absents de l’annuaire et sans CI rapproché.</p>
             {staging.unknownAssets.length === 0 ? <p className="muted small">Aucun.</p> : (
-              <div className="table-scroll">
-                <table className="compact">
-                  <thead><tr><th>Équipement</th><th>Type</th><th>Détecté le</th></tr></thead>
-                  <tbody>{staging.unknownAssets.map(a => (
-                    <tr key={a.id}>
-                      <td><Link to={'/configuration/staging/' + a.id}>{a.hostname ?? a.ipAddress}</Link>{a.hostname && <span className="muted small"> {a.ipAddress}</span>}</td>
-                      <td>{a.detectedType}</td><td className="small">{dateTimeFr(a.firstSeenAt)}</td>
-                    </tr>))}</tbody>
-                </table>
-              </div>
+              <DataTable compact rows={staging.unknownAssets} columns={[
+                { h: 'Équipement', v: a => <><Link to={'/configuration/staging/' + a.id}>{a.hostname ?? a.ipAddress}</Link>{a.hostname && <span className="muted small"> {a.ipAddress}</span>}</> },
+                { h: 'Type', v: a => a.detectedType },
+                { h: 'Détecté le', className: 'small', v: a => dateTimeFr(a.firstSeenAt) },
+              ]} />
             )}
           </div>
         )}
