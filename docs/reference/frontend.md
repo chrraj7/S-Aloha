@@ -604,9 +604,12 @@ tant que l'incident parent n'est pas majeur ; `warn` ensuite) et ses statuts pas
 suppression ou un retrait dans une rangée d'actions est en contour rouge (`btn ghost danger`), jamais au bleu d'une
 action ordinaire. Une liste de contenu (sans classe, ou `.small`) garde un retrait de 20 px. Un nombre s'écrit à la française par
 `numberFr` (`core/fields.js` : espace des milliers, virgule), y compris les champs `number` d'une fiche ; une case
-décochée répète sa question (« Incident majeur : non »). Un registre dit « Rien ne correspond à ces filtres », avec
-« Effacer les filtres », quand une recherche, un filtre ou une vue écarte tout, et garde sa phrase propre quand il est
-vide. Un champ d'une rangée d'outils porte son
+décochée répète sa question (« Incident majeur : non »). Une liste vide laisse place à l'état vide commun,
+`core/components/EmptyState.jsx` : un titre qui dit ce qui manque, une explication, l'action qui en fait sortir (`plain`
+dans une carte ou un onglet déjà encadré). Un registre vide montre son titre (`empty` de la configuration, ou
+`{ title, text }`) et le bouton de création si le rôle le permet — la barre n'en montre alors pas un second, ni
+l'ordre ; un filtre sans résultat dit « Rien ne correspond à ces filtres », avec « Effacer les filtres ». Le catalogue
+de demandes vide mène le gestionnaire à « Gérer le catalogue » et chacun à une demande libre. Un champ d'une rangée d'outils porte son
 libellé au-dessus de lui (`inline-field`), jamais un simple exemple ; un exemple commence par « Ex. : ». Une action à confirmer passe par
 `confirmAction({ title, body, confirmLabel, danger })`, jamais par `window.confirm` : le titre
 nomme l'action, le focus va sur « Annuler » et ne sort pas de la boîte, Échap ferme ; liseré rouge pour une action

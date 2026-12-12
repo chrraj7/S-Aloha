@@ -9,6 +9,7 @@ import Tabs, { useTabs } from '../../../core/components/Tabs'
 import Loading from '../../../core/components/Loading'
 import DataTable from '../../../core/components/DataTable'
 import Pager from '../../../core/components/Pager'
+import EmptyState from '../../../core/components/EmptyState'
 
 /** Vues du sas : chaque tuile filtre la liste ; « À traiter » réunit ce qui attend une décision. */
 const VIEWS = [
@@ -131,11 +132,8 @@ export default function Staging() {
       {error && <div className="error" role="alert">{error}</div>}
 
       {empty ? (
-        <div className="card empty-state">
-          <h3>Aucun actif découvert pour l’instant</h3>
-          <p className="muted">Créez une tâche de scan (balayage IP, SNMP ou annuaire) et lancez-la : les équipements trouvés arriveront ici.</p>
-          <Link className="btn" to="/settings/discovery">Paramétrer la découverte</Link>
-        </div>
+        <EmptyState title="Aucun actif découvert pour l’instant" action={<Link className="btn" to="/settings/discovery">Paramétrer la découverte</Link>}>
+          Créez une tâche de scan (balayage IP, SNMP ou annuaire) et lancez-la : les équipements trouvés arriveront ici.</EmptyState>
       ) : <>
         <Tabs ids={tabIds} className="filter-tiles" label="Vues du sas" current={view.id}
           onSelect={id => setParams(id === 'open' ? {} : { view: id }, { replace: true })}

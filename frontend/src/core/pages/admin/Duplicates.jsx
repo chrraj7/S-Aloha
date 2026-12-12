@@ -5,6 +5,7 @@ import { dateFr } from '../../fields'
 import { ITEM_TYPES, hrefOf } from '../../itemTypes'
 import DeleteDialog from '../../components/DeleteDialog'
 import Loading from '../../components/Loading'
+import EmptyState from '../../components/EmptyState'
 
 /** Un enregistrement d'une paire : référence, titre, statut, ce qu'il porte. */
 function SideCard({ type, side }) {
@@ -41,8 +42,7 @@ export default function Duplicates() {
       {msg && <div className="notice ok" role="status">{msg}</div>}
       {!pairs && !error && <Loading label="Recherche des doublons…" lines={4} />}
       {pairs?.length === 0 && (
-        <div className="card empty-state"><h3>Aucun doublon probable</h3>
-          <p className="muted">Incidents, demandes, problèmes, changements, articles et améliorations sont examinés.</p></div>
+        <EmptyState title="Aucun doublon probable">Incidents, demandes, problèmes, changements, articles et améliorations sont examinés.</EmptyState>
       )}
       {pairs?.map(p => (
         <section className="card dup-pair" key={`${p.type}-${p.first.id}-${p.second.id}`} aria-label={`Doublon probable ${p.first.reference} et ${p.second.reference}`}>

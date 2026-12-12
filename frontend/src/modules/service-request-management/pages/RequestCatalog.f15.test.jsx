@@ -61,3 +61,22 @@ it('constat 35 : le gestionnaire passe au tableau de gestion et en revient', asy
   expect(screen.getByRole('heading', { name: 'Catalogue de demandes' })).toBeTruthy()
   expect(screen.queryByRole('table')).toBeNull()
 })
+
+// Audit de design, A16 : un catalogue vide mène le gestionnaire à sa gestion ; les autres, à une demande libre.
+it('A16 : catalogue vide — « Gérer le catalogue » pour le gestionnaire, une demande libre pour tous', async () => {
+  items = [model(4, 'Fax', { active: false })]
+  renderCatalog()
+  expect(await screen.findByRole('heading', { name: 'Aucun modèle proposé pour l’instant' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Gérer le catalogue' })).toBeNull()
+  expect(screen.getByRole('link', { name: 'Faire une demande libre' }).className).toBe('btn')
+  cleanup()
+  role = 'Manager'
+  renderCatalog()
+  await screen.findByRole('heading', { name: 'Aucun modèle proposé pour l’instant' })
+  // Un seul « Gérer le catalogue », celui de l'état vide, en bouton plein ; la demande libre en contour.
+  const manage = screen.getAllByRole('button', { name: 'Gérer le catalogue' })
+  expect(manage).toHaveLength(1)
+  expect(manage[0].className).toBe('btn')
+  expect(manage[0].closest('.empty-state')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Faire une demande libre' }).className).toBe('btn ghost')
+})

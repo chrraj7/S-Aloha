@@ -19,6 +19,7 @@ import { DRAFTING, ProblemReview } from '../../../core/components/AssistedDraft'
 import { useFeatures } from '../../../core/features'
 import { AssigneeIcon, IconClock } from '../../../core/components/icons'
 import { dateFr, calendarFr } from '../../../core/fields'
+import EmptyState from '../../../core/components/EmptyState'
 
 const METHODS = { FIVE_WHYS: '5 Pourquoi', ISHIKAWA: 'Ishikawa (6M)', FTA: 'Arbre des défaillances (FTA)' }
 
@@ -229,9 +230,9 @@ function ActionsTab({ p, onSaved }) {
   return (
     <>
       {msg && <Notice tone="error">{msg}</Notice>}
-      <button className="btn" style={{ marginBottom: 16 }} onClick={() => setShowForm(v => !v)}>
+      {(showForm || p.actions.length > 0) && <button className="btn" style={{ marginBottom: 16 }} onClick={() => setShowForm(v => !v)}>
         {showForm ? 'Fermer' : '+ Nouvelle action corrective'}
-      </button>
+      </button>}
 
       {showForm && (
         <div className="card" style={{ marginBottom: 20 }}>
@@ -282,7 +283,9 @@ function ActionsTab({ p, onSaved }) {
         </div>
       ))}
       {p.actions.length === 0 && !showForm &&
-        <p style={{ color: 'var(--text-secondary)' }}>Aucune action corrective pour l'instant.</p>}
+        <EmptyState plain title="Aucune action corrective pour l’instant"
+          action={<button className="btn" onClick={() => setShowForm(true)}>+ Nouvelle action corrective</button>}>
+          Une action corrective supprime la cause du problème ; une erreur connue doit en porter au moins une.</EmptyState>}
       {deleting && <DeleteDialog reference={`Action « ${deleting.title} »`}
         impacts={deleting.raci.length ? [{ label: 'affectations RACI', count: deleting.raci.length }] : []}
         note={deleting.changeReference ? `Le changement ${deleting.changeReference} n'est pas supprimé.` : undefined}

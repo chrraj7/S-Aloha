@@ -8,6 +8,7 @@ import useManagesPerimeter from '../useManagesPerimeter'
 import TypingSuggestions from './TypingSuggestions'
 import DataTable from './DataTable'
 import Pager from './Pager'
+import EmptyState from './EmptyState'
 
 /** Formulaire de création : champs de la configuration, statut initial si le module le permet. */
 function NewRecord({ config, onCreated, initial }) {
@@ -168,9 +169,11 @@ export default function RecordList({ config, intro }) {
   // Un registre vide et un filtre sans résultat ne disent pas la même chose : « Aucun incident enregistré » serait
   // faux quand la recherche, un filtre ou une vue prédéfinie écarte tout ; on propose alors de les effacer.
   const filtered = mine || page > 1 || Object.keys(query).some(k => k !== 'sort')
-  const emptyText = filtered
-    ? <>Rien ne correspond à ces filtres. <button type="button" className="btn ghost small" onClick={() => setParams({}, { replace: true })}>Effacer les filtres</button></>
-    : config.empty
+  // Audit de design, A16 : la liste vide laisse place à un état vide qui dit pourquoi et mène quelque part — effacer
+  // les filtres, ou créer le premier enregistrement (bouton porté par l'état vide seul : la barre n'en montre pas un second).
+  const loadedEmpty = data !== null && (data.items ?? []).length === 0
+  const blank = loadedEmpty && !filtered
+  const emptyOf = typeof config.empty === 'string' ? { title: config.empty.replace(/\.$/, '') } : config.empty
 
   return (
     <>
@@ -211,19 +214,29 @@ export default function RecordList({ config, intro }) {
               {config.ownerLabel}
             </label>
           )}
-          {canCreate && <button type="button" className="btn registry-create" onClick={toggleForm}>{config.createLabel}</button>}
+          {canCreate && !blank && <button type="button" className="btn registry-create" onClick={toggleForm}>{config.createLabel}</button>}
         </form>
 
         {/* Le registre dit son ordre : la première page n'est pas un échantillon au hasard. */}
-        <p className="registry-order muted small" role="status">
+        {!blank && <p className="registry-order muted small" role="status">
           {sorted ? <>Trié par {sorted.h.toLowerCase()}, ordre {sort.startsWith('-') ? 'décroissant' : 'croissant'}.{' '}
             <button type="button" className="link-button" onClick={() => set({ sort: '' })}>Revenir aux plus récents</button></>
             : 'Les plus récents d’abord.'}
-        </p>
+        </p>}
 
         {/* Tableau commun : une carte par ligne sur téléphone, trois lignes d'attente pendant le chargement. */}
-        <DataTable busy={data === null} rows={data?.items ?? []} empty={emptyText}
-          caption={`${config.title}${data ? ` : ${total} enregistrement(s)` : ''}`} columns={columns} />
+        {blank ? (
+          <EmptyState title={emptyOf.title}
+            action={canCreate && <button type="button" className="btn" onClick={toggleForm}>{config.createLabel}</button>}>
+            {emptyOf.text}</EmptyState>
+        ) : loadedEmpty ? (
+          <EmptyState title="Rien ne correspond à ces filtres"
+            action={<button type="button" className="btn ghost" onClick={() => setParams({}, { replace: true })}>Effacer les filtres</button>}>
+            La recherche, un filtre ou la vue choisie écarte tous les enregistrements.</EmptyState>
+        ) : (
+          <DataTable busy={data === null} rows={data?.items ?? []}
+            caption={`${config.title}${data ? ` : ${total} enregistrement(s)` : ''}`} columns={columns} />
+        )}
         {data && !data.whole && <Pager page={page} size={SIZE} total={total} label="Pages du registre" onPage={n => set({ page: String(n) })} />}
         </>
       )}

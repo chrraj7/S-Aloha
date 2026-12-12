@@ -44,3 +44,18 @@ describe('Analyse de cause racine — démarrer une analyse (B1)', () => {
     expect(screen.getByText("Enregistrer l'analyse")).toBeTruthy()
   })
 })
+
+// Audit de design, A16 : sans action corrective, l'onglet montre un état vide qui porte le seul bouton de création.
+describe('Actions correctives — état vide (A16)', () => {
+  it('dit ce qui manque et propose de créer la première action, sans second bouton au-dessus', async () => {
+    renderDetail()
+    fireEvent.click(await screen.findByRole('tab', { name: /^Actions correctives/ }))
+    const empty = (await screen.findByRole('heading', { name: 'Aucune action corrective pour l’instant' })).closest('.empty-state')
+    expect(empty.className).toBe('empty-state plain')
+    expect(screen.getAllByRole('button', { name: '+ Nouvelle action corrective' })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: '+ Nouvelle action corrective' }))
+    // Le formulaire ouvert, l'état vide s'efface et le bouton du haut sert à refermer.
+    expect(screen.queryByRole('heading', { name: 'Aucune action corrective pour l’instant' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Fermer' })).toBeTruthy()
+  })
+})

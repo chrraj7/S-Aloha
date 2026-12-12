@@ -46,7 +46,7 @@ export const declarationConfig = {
   api: api.regulatoryNotifications, basePath: '/regulatory-notifications', linkType: 'notification',
   // Créées par la qualification d'un incident de sécurité (INC-42), depuis sa fiche.
   noCreate: true,
-  empty: 'Aucune déclaration : elles naissent de la qualification d’un incident de sécurité.', ownerLabel: 'Dont je suis responsable',
+  empty: { title: 'Aucune déclaration', text: 'Une déclaration naît de la qualification d’un incident de sécurité : elle se crée depuis l’incident.' }, ownerLabel: 'Dont je suis responsable',
   statuses: [
     { value: 'À qualifier', tone: 'new' }, { value: 'À déclarer', tone: 'progress', manager: true },
     { value: 'Alerte précoce envoyée', tone: 'progress', manager: true },

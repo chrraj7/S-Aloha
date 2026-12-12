@@ -1420,6 +1420,10 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 .empty-state { text-align: center; padding: 40px 24px; }
 .empty-state h3 { font-size: var(--fs-md); margin-bottom: 6px; }
 .empty-state p { max-width: 560px; margin: 0 auto 16px; }
+.empty-state p:last-child { margin-bottom: 0; }
+.empty-state-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+/* Dans une carte ou un onglet déjà encadré : même composition, sans second cadre. */
+.empty-state.plain { padding: 24px 16px; }
 
 /* Tuiles-filtres du sas de staging : nombre, libellé, aide ; la tuile active est soulignée. */
 .filter-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }

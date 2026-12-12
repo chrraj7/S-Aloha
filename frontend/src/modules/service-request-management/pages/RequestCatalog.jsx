@@ -8,6 +8,7 @@ import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 import StatusBadge from '../../../core/components/StatusBadge'
 import DataTable from '../../../core/components/DataTable'
+import EmptyState from '../../../core/components/EmptyState'
 
 const EMPTY = { name: '', description: '', serviceId: '', requiresApproval: true, targetHours: '', fulfillmentGroup: '', active: true, tasks: [] }
 
@@ -85,7 +86,7 @@ export default function RequestCatalog() {
           <h1 className="page-title">Catalogue de demandes</h1>
           <p className="page-sub">Choisissez ce dont vous avez besoin : la demande part avec son service, son délai et, s’il le faut, son approbation.</p>
         </div>
-        {manager && <button className="btn ghost small" onClick={() => setManage(true)}>Gérer le catalogue</button>}
+        {manager && !(items && !items.some(i => i.active)) && <button className="btn ghost small" onClick={() => setManage(true)}>Gérer le catalogue</button>}
       </div>
       <Notice tone="error">{error}</Notice>
       <div className="registry-toolbar" role="search">
@@ -95,8 +96,16 @@ export default function RequestCatalog() {
       {!items ? <Loading /> : offered.length > 0 ? (
         <ul className="catalog-grid">{offered.map(i => <CatalogCard key={i.id} item={i} service={i.serviceId ? serviceName(i.serviceId) : null} />)}</ul>
       ) : (
-        <p className="muted">{words ? 'Aucun modèle ne correspond.' : 'Aucun modèle proposé pour l’instant.'}{' '}
-          <Link to="/requests?nouveau=1">Faire une demande libre</Link></p>
+        words ? (
+          <EmptyState title="Aucun modèle ne correspond" action={<Link className="btn ghost" to="/requests?nouveau=1">Faire une demande libre</Link>}>
+            Essayez d’autres mots, ou décrivez votre besoin dans une demande libre.</EmptyState>
+        ) : (
+          // Catalogue vide : le gestionnaire qui peut le remplir y est mené ; les autres font une demande libre.
+          <EmptyState title="Aucun modèle proposé pour l’instant" action={<>
+            {manager && <button className="btn" onClick={() => setManage(true)}>Gérer le catalogue</button>}
+            <Link className={manager ? 'btn ghost' : 'btn'} to="/requests?nouveau=1">Faire une demande libre</Link></>}>
+            Une demande libre part sans modèle : décrivez ce dont vous avez besoin.</EmptyState>
+        )
       )}
     </>
   )

@@ -134,15 +134,30 @@ it('carte par ligne sur téléphone : chaque valeur porte le nom de sa colonne, 
 it('distingue un registre vide d’un filtre sans résultat, et propose d’effacer les filtres', async () => {
   page = vi.fn(() => Promise.resolve({ items: [], total: 0 }))
   renderAt('/incidents')
-  expect(await screen.findByText('Aucun incident.')).toBeTruthy()
+  // Registre vide : l'état vide porte le seul bouton de création (la barre n'en montre pas un second), et pas d'ordre.
+  expect(await screen.findByRole('heading', { name: 'Aucun incident' })).toBeTruthy()
+  expect(screen.getAllByRole('button', { name: '+ Déclarer un incident' })).toHaveLength(1)
+  expect(screen.getByRole('button', { name: '+ Déclarer un incident' }).closest('.empty-state')).toBeTruthy()
+  expect(screen.queryByText('Les plus récents d’abord.')).toBeNull()
+  expect(screen.queryByRole('table')).toBeNull()
   expect(screen.queryByText(/Rien ne correspond/)).toBeNull()
   cleanup()
   renderAt('/incidents?q=vpn&status=En+cours')
-  expect(await screen.findByText(/Rien ne correspond à ces filtres/)).toBeTruthy()
-  expect(screen.queryByText('Aucun incident.')).toBeNull()
+  expect(await screen.findByRole('heading', { name: 'Rien ne correspond à ces filtres' })).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: 'Aucun incident' })).toBeNull()
+  // Filtré : le bouton de création reste dans la barre.
+  expect(screen.getByRole('button', { name: '+ Déclarer un incident' }).closest('.registry-toolbar')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Effacer les filtres' }))
   await waitFor(() => expect(where()).toBe('/incidents'))
-  expect(await screen.findByText('Aucun incident.')).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Aucun incident' })).toBeTruthy()
+})
+
+it('A16 : un registre vide sans droit de création ne montre aucun bouton ; un état vide décrit peut s’expliquer', async () => {
+  page = vi.fn(() => Promise.resolve({ items: [], total: 0 }))
+  renderAt('/incidents', config({ noCreate: true, empty: { title: 'Aucune déclaration', text: 'Elle naît de la qualification d’un incident.' } }))
+  expect(await screen.findByRole('heading', { name: 'Aucune déclaration' })).toBeTruthy()
+  expect(screen.getByText('Elle naît de la qualification d’un incident.')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: '+ Déclarer un incident' })).toBeNull()
 })
 
 it('audit de design, A33 : un registre peut nommer son champ et son bouton (« Filtrer les articles »)', async () => {
@@ -202,6 +217,6 @@ it('A25 : Référence et Statut se trient dans tout registre ; « Revenir aux pl
 it('A25 : un tri seul n’est pas un filtre — le registre vide garde son message', async () => {
   page = vi.fn(() => Promise.resolve({ items: [], total: 0 }))
   renderAt('/incidents?sort=reference')
-  expect(await screen.findByText('Aucun incident.')).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Aucun incident' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Effacer les filtres' })).toBeNull()
 })
