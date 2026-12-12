@@ -70,10 +70,15 @@
   l'appareil suivie) ; thèmes clair et sombre, selon l'apparence du système au lancement ou le choix de l'écran du
   compte, le thème clair, nouveau, gardant un contraste d'au moins 4,5:1 (WCAG AA) vérifié par les tests. Contrôles
   verts (144 tests unitaires), écrans déroulés dans un navigateur sans écran ; ni laboratoire, ni appareil.
+- **Enfin** (S-Aloha Mobile#51 et #52) : enregistrements épinglés et récemment consultés, sur un écran à eux, gardés
+  sur l'appareil par serveur et sous les 2 048 octets que certains Android acceptent par valeur ; relecture des données
+  au retour au premier plan après 30 secondes d'absence (appel, autre application, écran verrouillé), et heure de la
+  dernière mise à jour sur les registres. Contrôles verts (149 tests unitaires), écrans déroulés dans un navigateur
+  sans écran ; ni laboratoire, ni appareil.
 - **Reste** : essais sur iOS et Android ; ce qui demande un module natif (pièces jointes, mode hors ligne, alertes
   locales, biométrie, blocage des captures, certificats auto-signés) ; accessibilité éprouvée au lecteur d'écran ;
   changement de thème sans redémarrage ; publication dans les magasins.
 - **Documentation** : `docs/plan-action.md` (état, actions en attente, feuille de route), `docs/reference/produit.md`,
   `README.md` ; la suite du soir dans une seule PR de documentation, à la demande du mainteneur, puis celle de la nuit
-  (#34 à #47) dans une seconde, et #48 à #50 dans une troisième
+  (#34 à #47) dans une seconde, #48 à #50 dans une troisième et #51 et #52 dans une quatrième
 - **Commit** : L'application mobile traite les incidents
