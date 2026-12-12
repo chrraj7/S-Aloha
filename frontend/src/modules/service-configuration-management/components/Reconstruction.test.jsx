@@ -47,3 +47,16 @@ it('CAR-17 : enregistre un test de restauration', async () => {
   await waitFor(() => expect(addTest).toHaveBeenCalledWith(9, { testedOn: '2026-12-02', result: 'Réussi', comment: '' }))
   expect(await screen.findByText('Tests de restauration (1)')).toBeTruthy()
 })
+
+// Audit de design, A43 : la fiche se lit dans le gabarit des fiches, le test se saisit sous des libellés visibles.
+it('A43 : lecture en liste de champs, saisie d’un test sous des libellés visibles', async () => {
+  show()
+  const term = await screen.findByText('Durée de reconstruction')
+  expect(term.tagName).toBe('DT')
+  expect(term.closest('dl').className).toBe('record-fields')
+  for (const name of ['Date du test', 'Résultat', 'Commentaire (facultatif)']) {
+    const input = screen.getByLabelText(name)
+    expect(input.hasAttribute('aria-label')).toBe(false)
+    expect(screen.getByText(name).tagName).toBe('LABEL')
+  }
+})

@@ -289,17 +289,14 @@ export function NamingConventions() {
     } catch (e) { setMessage({ ok: false, text: e.message }); load() } finally { setBusy(false) }
   }
   const set = (t, k) => e => setEdits({ ...edits, [t]: { ...edits[t], [k]: e.target.value } })
+  // La zone grandit avec son texte : deux lignes au moins, toutes les lignes saisies au plus (un exemple n'est plus coupé).
+  const rowsFor = text => Math.min(12, Math.max(2, (text ?? '').split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 70)), 0)))
   return (
     <>
       <h1 className="page-title">Convention de nommage</h1>
       <p className="page-sub">La tâche Renommer de la CMDB assistée la transmet au modèle ; sans convention pour un type, elle ne s’y applique pas.
         Une description vide retire la convention.</p>
       <Notice msg={message} />
-      <div className="toolbar">
-        <button className="btn" onClick={save} disabled={busy || changed.length === 0}>
-          {changed.length ? `Enregistrer les modifications (${changed.length})` : 'Enregistrer'}</button>
-        <span className="muted small" role="status">{changed.length ? `Modifié : ${changed.join(', ')}.` : 'Aucune modification.'}</span>
-      </div>
       {types.map(t => {
         const n = list.find(x => x.ciType === t)
         return (
@@ -307,14 +304,20 @@ export function NamingConventions() {
             <h2 className="card-title">{t}{changed.includes(t) && <> <span className="badge t-wait">Modifiée, non enregistrée</span></>}</h2>
             <div className="row2">
               <div className="field"><label htmlFor={`naming-${t}`}>Description ({t})</label>
-                <textarea id={`naming-${t}`} rows={2} maxLength={500} value={edits[t]?.description ?? ''} onChange={set(t, 'description')} /></div>
+                <textarea id={`naming-${t}`} rows={rowsFor(edits[t]?.description)} maxLength={500} value={edits[t]?.description ?? ''} onChange={set(t, 'description')} /></div>
               <div className="field"><label htmlFor={`naming-ex-${t}`}>Exemples ({t}), un par ligne</label>
-                <textarea id={`naming-ex-${t}`} rows={2} value={edits[t]?.examples ?? ''} onChange={set(t, 'examples')} /></div>
+                <textarea id={`naming-ex-${t}`} rows={rowsFor(edits[t]?.examples)} value={edits[t]?.examples ?? ''} onChange={set(t, 'examples')} /></div>
             </div>
             {n && <span className="muted small">Enregistrée le {dateTimeFr(n.updatedAt)} par {n.updatedBy}.</span>}
           </div>
         )
       })}
+      {/* Audit de design, A48 : l'enregistrement reste sous la main, en bas de l'écran, pendant qu'on parcourt les types. */}
+      <div className="toolbar sticky-save">
+        <button className="btn" onClick={save} disabled={busy || changed.length === 0}>
+          {changed.length ? `Enregistrer les modifications (${changed.length})` : 'Enregistrer'}</button>
+        <span className="muted small" role="status">{changed.length ? `Modifié : ${changed.join(', ')}.` : 'Aucune modification.'}</span>
+      </div>
     </>
   )
 }

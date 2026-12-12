@@ -575,6 +575,13 @@ de l'organisation (`setPageTitle`, `core/organisation.js`). Le menu « ⋯ Plus 
 Échap ou par un clic ailleurs. Les boutons de la barre mobile font 44 × 44 px. Quand le système demande
 un mouvement réduit (`prefers-reduced-motion`), animations et transitions sont coupées.
 
+**Pages de réglages et de rapport** (audit de design du 2026-12-11) : un badge est réservé à ce qui demande une action
+ou atteste un état — une valeur non renseignée s'écrit en gris ; une tuile qui n'apporte pas de filtre ouvre son
+onglet sans paraître enfoncée ; une liste vide ne montre qu'un bouton de création, celui de son état vide ; une
+longue page à un seul « Enregistrer » le garde collé en bas de l'écran (`.sticky-save`) et ses zones de texte
+grandissent avec leur contenu ; une fiche secondaire se lit en `.record-fields` et se saisit sous des libellés
+visibles (`form-grid`), comme les fiches des pratiques.
+
 **Messages et confirmations** (chantier F15, étape 5b) : un message de retour passe par `Notice`
 — une erreur en rouge, annoncée tout de suite (`role="alert"`) ; une réussite, un avertissement
 ou une information sans couper la lecture (`role="status"`). Un rôle s'affiche par son nom d'écran (`core/roles.js` :

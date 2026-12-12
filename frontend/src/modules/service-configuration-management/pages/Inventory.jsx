@@ -12,7 +12,10 @@ import DataTable from '../../../core/components/DataTable'
 
 const pct = (part, total) => (total ? Math.round((100 * part) / total) : null)
 const yes = v => (v ? 'Oui' : 'Non')
-const Tone = ({ map, value }) => <span className={'badge ' + (map[value] ?? 't-closed')}>{value}</span>
+// Le badge est réservé à ce qui demande une action ou atteste un état ; une date non renseignée s'écrit en gris.
+const Tone = ({ map, value }) => (value === 'Non renseigné' || !value
+  ? <span className="muted small">Non renseigné</span>
+  : <span className={'badge ' + (map[value] ?? 't-closed')}>{value}</span>)
 const match = (text, q) => !q || text.some(t => (t ?? '').toLowerCase().includes(q.toLowerCase()))
 
 /** Portefeuille applicatif : gouvernance, criticité, cycle de vie, exigences RGPD et NIS 2 (CFG-43). */
@@ -89,7 +92,8 @@ export default function Inventory() {
   const s = data?.summary
   // Constat 31 : une tuile ouvre la liste qu'elle compte, filtre posé ; recliquée, elle l'ôte.
   const pick = (tabId, filter) => ({
-    pressed: tab.id === tabId && only === filter,
+    // Une tuile sans filtre ne fait qu'ouvrir son onglet : elle n'est jamais « enfoncée », l'onglet dit déjà où l'on est.
+    pressed: filter !== '' && tab.id === tabId && only === filter,
     onSelect: () => {
       const again = tab.id === tabId && only === filter
       setParams(tabId === 'applications' ? {} : { tab: tabId }, { replace: true })

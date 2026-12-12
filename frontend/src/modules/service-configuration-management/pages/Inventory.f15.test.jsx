@@ -51,3 +51,29 @@ it('constat 31 : une tuile filtre la liste qu’elle compte, et se défait au se
   expect(screen.getByText('Intranet')).toBeTruthy()
   expect(screen.queryByText('Paie')).toBeNull()
 })
+
+// Audit de design, A40 : aucune tuile enfoncée à l'ouverture ; « Non renseigné » n'est pas un badge.
+it('A40 : à l’ouverture aucune tuile n’est enfoncée, et une tuile sans filtre ne le devient jamais', async () => {
+  page()
+  await screen.findByText('Intranet')
+  for (const tile of screen.getAllByRole('button', { pressed: false })) expect(tile.getAttribute('aria-pressed')).toBe('false')
+  expect(screen.queryByRole('button', { pressed: true })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /^Actifs matériels/ }))
+  expect(screen.getByRole('tab', { name: 'Actifs matériels' }).getAttribute('aria-selected')).toBe('true')
+  expect(screen.getByRole('button', { name: /^Actifs matériels/ }).getAttribute('aria-pressed')).toBe('false')
+})
+
+it('A40 : une garantie ou un support non renseigné s’écrit en gris, sans badge', async () => {
+  data.hardware.push({ id: 5, reference: 'CI-2026-0005', title: 'sw-etage', ciType: 'Réseau', status: 'En service',
+    supportState: 'Non renseigné', warranty: 'Non renseigné', supportSource: 'Fiche du CI' })
+  try {
+    page()
+    fireEvent.click(await screen.findByRole('tab', { name: 'Actifs matériels' }))
+    const row = (await screen.findByText('sw-etage')).closest('tr')
+    const marks = within(row).getAllByText('Non renseigné')
+    expect(marks).toHaveLength(2)
+    for (const m of marks) expect(m.className).not.toContain('badge')
+    // Un état qui demande une action garde son badge.
+    expect(within(screen.getByText('srv-ancien').closest('tr')).getByText('Expirée').className).toContain('badge')
+  } finally { data.hardware.pop() }
+})
