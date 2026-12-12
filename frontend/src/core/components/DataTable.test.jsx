@@ -5,7 +5,7 @@ import DataTable from './DataTable'
 
 afterEach(cleanup)
 
-const rows = [{ id: 1, name: 'Alpha', owner: null, state: 'Actif' }, { id: 2, name: 'Bêta', owner: 'Hery', state: '' }]
+const rows = [{ id: 1, name: 'Alpha', owner: null, state: 'Active' }, { id: 2, name: 'Bêta', owner: 'Hery', state: '' }]
 const columns = [
   { h: 'Nom', v: r => r.name },
   { h: 'Responsable', v: r => r.owner },
@@ -22,7 +22,7 @@ it('écrit des en-têtes de colonne, une légende, et « — » pour une valeur 
   expect(heads.map(h => h.getAttribute('scope'))).toEqual(['col', 'col', 'col', 'col'])
   expect(heads[3].querySelector('.sr-only').textContent).toBe('Actions')
   const cells = [...table.querySelectorAll('tbody tr')].map(tr => [...tr.children].map(td => td.textContent))
-  expect(cells).toEqual([['Alpha', '—', 'Actif', 'Ouvrir Alpha'], ['Bêta', 'Hery', '—', 'Ouvrir Bêta']])
+  expect(cells).toEqual([['Alpha', '—', 'Active', 'Ouvrir Alpha'], ['Bêta', 'Hery', '—', 'Ouvrir Bêta']])
 })
 
 it('prépare la carte d’un téléphone : la première colonne est le titre, les autres portent leur nom', () => {

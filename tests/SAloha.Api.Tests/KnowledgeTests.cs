@@ -45,12 +45,12 @@ public class KnowledgeTests(ApiFixture api)
     {
         var m = api.Client("Manager");
         var a = await Json(await Writer.PostAsJsonAsync("/api/knowledge", Article("KB-11")));
-        var published = await Json(await m.PutAsJsonAsync($"/api/knowledge/{Id(a)}", Article("KB-11", "Publié")));
+        var published = await Json(await m.PutAsJsonAsync($"/api/knowledge/{Id(a)}", Article("KB-11", "Published")));
         Assert.Equal(DateTime.UtcNow.Date.AddMonths(12), published.GetProperty("reviewDate").GetDateTime().Date);
 
         var fixedDate = DateTime.UtcNow.Date.AddMonths(3);
         var b = await Json(await Writer.PostAsJsonAsync("/api/knowledge", Article("KB-11 bis", review: fixedDate)));
-        var kept = await Json(await m.PutAsJsonAsync($"/api/knowledge/{Id(b)}", Article("KB-11 bis", "Publié", review: fixedDate)));
+        var kept = await Json(await m.PutAsJsonAsync($"/api/knowledge/{Id(b)}", Article("KB-11 bis", "Published", review: fixedDate)));
         Assert.Equal(fixedDate, kept.GetProperty("reviewDate").GetDateTime().Date);
     }
 
@@ -62,15 +62,15 @@ public class KnowledgeTests(ApiFixture api)
         var a = await Json(await u.PostAsJsonAsync("/api/knowledge", Article("KB-18")));
         var url = $"/api/knowledge/{Id(a)}";
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await u.PutAsJsonAsync(url, Article("KB-18", "Archivé"))).StatusCode);
-        await Json(await m.PutAsJsonAsync(url, Article("KB-18", "Archivé")));
-        Assert.Equal(HttpStatusCode.Forbidden, (await u.PutAsJsonAsync(url, Article("KB-18", "Brouillon"))).StatusCode);
-        Assert.Equal("Brouillon", (await Json(await m.PutAsJsonAsync(url, Article("KB-18", "Brouillon")))).GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await u.PutAsJsonAsync(url, Article("KB-18", "Archived"))).StatusCode);
+        await Json(await m.PutAsJsonAsync(url, Article("KB-18", "Archived")));
+        Assert.Equal(HttpStatusCode.Forbidden, (await u.PutAsJsonAsync(url, Article("KB-18", "Draft"))).StatusCode);
+        Assert.Equal("Draft", (await Json(await m.PutAsJsonAsync(url, Article("KB-18", "Draft")))).GetProperty("status").GetString());
 
         // La retouche d'un article publié par un User le ramène toujours en brouillon (KB-03).
-        await Json(await m.PutAsJsonAsync(url, Article("KB-18", "Publié")));
-        var demoted = await Json(await u.PutAsJsonAsync(url, Article("KB-18 retouché", "Publié")));
-        Assert.Equal("Brouillon", demoted.GetProperty("status").GetString());
+        await Json(await m.PutAsJsonAsync(url, Article("KB-18", "Published")));
+        var demoted = await Json(await u.PutAsJsonAsync(url, Article("KB-18 retouché", "Published")));
+        Assert.Equal("Draft", demoted.GetProperty("status").GetString());
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public class KnowledgeTests(ApiFixture api)
         Assert.False(IsNull(submitted, "submittedAt"));
         Assert.Contains((Ref(a), "À publier"), Lines(await Json(await m.GetAsync("/api/console")), "decisions"));
 
-        var published = await Json(await m.PutAsJsonAsync($"/api/knowledge/{Id(a)}", Article("KB-21", "Publié")));
+        var published = await Json(await m.PutAsJsonAsync($"/api/knowledge/{Id(a)}", Article("KB-21", "Published")));
         Assert.True(IsNull(published, "submittedAt"));
         Assert.DoesNotContain(Ref(a), Lines(await Json(await m.GetAsync("/api/console")), "decisions").Select(l => l.Ref));
     }
@@ -100,20 +100,20 @@ public class KnowledgeTests(ApiFixture api)
         var a = await Json(await Writer.PostAsJsonAsync("/api/knowledge", Article("KB-17", owner: "responsable.kb17")));
         var url = $"/api/knowledge/{Id(a)}";
         Assert.Contains("publié", await Refused(await owner.PostAsJsonAsync($"{url}/review", new { nextReviewDate = (DateTime?)null })));
-        await Json(await m.PutAsJsonAsync(url, Article("KB-17", "Publié", owner: "responsable.kb17")));
+        await Json(await m.PutAsJsonAsync(url, Article("KB-17", "Published", owner: "responsable.kb17")));
 
         Assert.Equal(HttpStatusCode.Forbidden, (await other.PostAsJsonAsync($"{url}/review", new { nextReviewDate = (DateTime?)null })).StatusCode);
         await Refused(await owner.PostAsJsonAsync($"{url}/review", new { nextReviewDate = DateTime.UtcNow.AddDays(-1) }));
         var next = DateTime.UtcNow.Date.AddMonths(6);
         var reviewed = await Json(await owner.PostAsJsonAsync($"{url}/review", new { nextReviewDate = next }));
-        Assert.Equal("Publié", reviewed.GetProperty("status").GetString());
+        Assert.Equal("Published", reviewed.GetProperty("status").GetString());
         Assert.Equal(next, reviewed.GetProperty("reviewDate").GetDateTime().Date);
         Assert.Equal("responsable.kb17", reviewed.GetProperty("lastReviewedBy").GetString());
 
         Assert.Contains("Motiver", await Refused(await owner.PostAsJsonAsync($"{url}/archive-request", new { reason = " " })));
         await Json(await owner.PostAsJsonAsync($"{url}/archive-request", new { reason = "Procédure remplacée par KB-xxx" }));
         Assert.Contains((Ref(a), "Archivage demandé"), Lines(await Json(await m.GetAsync("/api/console")), "decisions"));
-        var archived = await Json(await m.PutAsJsonAsync(url, Article("KB-17", "Archivé", owner: "responsable.kb17")));
+        var archived = await Json(await m.PutAsJsonAsync(url, Article("KB-17", "Archived", owner: "responsable.kb17")));
         Assert.True(IsNull(archived, "archiveRequestedAt"));
     }
 
@@ -121,11 +121,11 @@ public class KnowledgeTests(ApiFixture api)
     public async Task KB_14_et_KB_12_utilisation_et_article_d_erreur_connue_a_archiver()
     {
         var m = api.Client("Manager");
-        var a = await Json(await Writer.PostAsJsonAsync("/api/knowledge", Article("KB-12 erreur connue", type: "Erreur connue")));
-        await Json(await m.PutAsJsonAsync($"/api/knowledge/{Id(a)}", Article("KB-12 erreur connue", "Publié", type: "Erreur connue")));
+        var a = await Json(await Writer.PostAsJsonAsync("/api/knowledge", Article("KB-12 erreur connue", type: "Known error")));
+        await Json(await m.PutAsJsonAsync($"/api/knowledge/{Id(a)}", Article("KB-12 erreur connue", "Published", type: "Known error")));
 
         // KB-14 : un incident résolu grâce à l'article.
-        var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "KB-14", impact = "Faible", urgency = "Faible" }));
+        var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "KB-14", impact = "Low", urgency = "Low" }));
         await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(inc), toReference = Ref(a) }));
         var usage = await Json(await m.GetAsync($"/api/knowledge/{Id(a)}/usage"));
         Assert.Equal(1, usage.GetProperty("incidents").GetInt32());
@@ -134,16 +134,16 @@ public class KnowledgeTests(ApiFixture api)
         // KB-12 : le problème relié est clos « Corrigé » → l'article est proposé à l'archivage.
         object P(string? status, string? closure = null) => new
         {
-            title = "KB-12", description = "d", status, impact = "Moyen", urgency = "Moyenne", category = "c", affectedService = "s",
-            knownErrorWorkaround = "Relancer", rootCause = status is "Résolu" or "Clos" ? "Fuite" : null, closureCode = closure,
-            source = "Proactif"
+            title = "KB-12", description = "d", status, impact = "Medium", urgency = "Medium", category = "c", affectedService = "s",
+            knownErrorWorkaround = "Relancer", rootCause = status is "Resolved" or "Closed" ? "Fuite" : null, closureCode = closure,
+            source = "Proactive"
         };
         var p = await Json(await m.PostAsJsonAsync("/api/problems", P(null)));
         var url = $"/api/problems/{Id(p)}";
         await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "problem", fromId = Id(p), toReference = Ref(a) }));
         Assert.DoesNotContain(Ref(a), Lines(await Json(await m.GetAsync("/api/console")), "reviewsDue").Select(l => l.Ref));
-        await Json(await m.PutAsJsonAsync(url, P("En analyse")));
-        await Json(await m.PutAsJsonAsync(url, P("Erreur connue")));
+        await Json(await m.PutAsJsonAsync(url, P("Under analysis")));
+        await Json(await m.PutAsJsonAsync(url, P("Known error")));
         var action = await Json(await m.PostAsJsonAsync($"{url}/actions", new
         {
             title = "Corriger", description = "", dueDate = (DateTime?)null,
@@ -155,15 +155,15 @@ public class KnowledgeTests(ApiFixture api)
         }));
         await Json(await m.PutAsJsonAsync($"/api/actions/{Id(action)}", new
         {
-            title = "Corriger", description = "", status = "Terminée", dueDate = (DateTime?)null,
+            title = "Corriger", description = "", status = "Done", dueDate = (DateTime?)null,
             raci = new[]
             {
                 new { role = "R", assigneeType = "User", assigneeId = "fara.rasoa", assigneeDisplayName = "Fara" },
                 new { role = "A", assigneeType = "User", assigneeId = "lova.rabe", assigneeDisplayName = "Lova" }
             }
         }));
-        await Json(await m.PutAsJsonAsync(url, P("Résolu")));
-        await Json(await m.PutAsJsonAsync(url, P("Clos", "Corrigé")));
+        await Json(await m.PutAsJsonAsync(url, P("Resolved")));
+        await Json(await m.PutAsJsonAsync(url, P("Closed", "Fixed")));
         Assert.Contains((Ref(a), "À archiver : problème corrigé"), Lines(await Json(await m.GetAsync("/api/console")), "reviewsDue"));
     }
 }

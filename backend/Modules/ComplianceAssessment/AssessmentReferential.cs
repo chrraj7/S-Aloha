@@ -33,7 +33,7 @@ public static class AssessmentReferential
     /// <summary>Fige les exigences et la version à la validation ; les libère à la réouverture.</summary>
     public static async Task AlignAsync(AppDbContext db, Assessment e)
     {
-        if (e.Status == "Validée")
+        if (e.Status == "Validated")
         {
             e.FrozenRequirementsJson ??= JsonSerializer.Serialize(await CurrentAsync(db, e));
             return;
@@ -50,7 +50,7 @@ public static class AssessmentReferential
     public static void FreezeValidated(AppDbContext db)
     {
         if (!db.SecurityRequirements.Any()) return;
-        var pending = db.Assessments.Where(a => a.Status == "Validée" && a.FrozenRequirementsJson == null).ToList();
+        var pending = db.Assessments.Where(a => a.Status == "Validated" && a.FrozenRequirementsJson == null).ToList();
         foreach (var a in pending) AlignAsync(db, a).GetAwaiter().GetResult();
         if (pending.Count > 0) db.SaveChanges();
     }

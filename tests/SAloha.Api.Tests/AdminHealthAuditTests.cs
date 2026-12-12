@@ -21,12 +21,12 @@ public class AdminHealthAuditTests(ApiFixture api)
         var health = await Json(await api.Client("Admin", "admin.adm20").GetAsync("/api/admin/health"));
         var components = health.GetProperty("components").EnumerateArray()
             .ToDictionary(c => c.GetProperty("name").GetString()!, c => c.GetProperty("state").GetString()!);
-        Assert.Equal("OK", components["Base de données"]);
+        Assert.Equal("OK", components["Database"]);
         // L'annuaire de la configuration de test n'existe pas : hors service, sans faire échouer la page.
-        Assert.Equal("Hors service", components["Annuaire"]);
+        Assert.Equal("Out of service", components["Annuaire"]);
         Assert.Equal("OK", components["Coffre de la découverte"]);
         Assert.Contains("Notifications datées", components.Keys);
-        Assert.Equal("Hors service", health.GetProperty("state").GetString());
+        Assert.Equal("Out of service", health.GetProperty("state").GetString());
         Assert.False(string.IsNullOrEmpty(health.GetProperty("version").GetString()));
         var raw = health.GetRawText();
         Assert.DoesNotContain("Password", raw, StringComparison.OrdinalIgnoreCase);
@@ -41,7 +41,7 @@ public class AdminHealthAuditTests(ApiFixture api)
         var author = api.Client("User", "auteur.adm30");
         var created = await Json(await author.PostAsJsonAsync("/api/incidents", new
         {
-            title = "Journal adm30", description = "d", impact = "Faible", urgency = "Faible", category = "Test", affectedService = "Test"
+            title = "Journal adm30", description = "d", impact = "Low", urgency = "Low", category = "Test", affectedService = "Test"
         }));
         var reference = created.GetProperty("reference").GetString()!;
         var admin = api.Client("Admin", "admin.adm30");
@@ -50,7 +50,7 @@ public class AdminHealthAuditTests(ApiFixture api)
         Assert.True(page.GetProperty("total").GetInt32() >= 1);
         Assert.All(page.GetProperty("items").EnumerateArray(), i => Assert.Equal("incident", i.GetProperty("entityType").GetString()));
         Assert.Contains(page.GetProperty("items").EnumerateArray(), i => i.GetProperty("reference").GetString() == reference
-            && i.GetProperty("action").GetString() == "Création");
+            && i.GetProperty("action").GetString() == "Creation");
         Assert.Equal(0, (await Json(await admin.GetAsync("/api/admin/audit?author=auteur.adm30&type=change"))).GetProperty("total").GetInt32());
         // Période passée : rien.
         Assert.Equal(0, (await Json(await admin.GetAsync("/api/admin/audit?author=auteur.adm30&from=2020-01-01&to=2020-01-31"))).GetProperty("total").GetInt32());
@@ -69,7 +69,7 @@ public class AdminHealthAuditTests(ApiFixture api)
     public async Task ADM_31_une_valeur_commencant_par_un_signe_de_formule_est_neutralisee()
     {
         var author = api.Client("User", "auteur.adm31");
-        var incident = new { description = "d", impact = "Faible", urgency = "Faible", category = "Test", affectedService = "Test" };
+        var incident = new { description = "d", impact = "Low", urgency = "Low", category = "Test", affectedService = "Test" };
         var created = await Json(await author.PostAsJsonAsync("/api/incidents", new
         {
             title = "Formule adm31", incident.description, incident.impact, incident.urgency, incident.category, incident.affectedService

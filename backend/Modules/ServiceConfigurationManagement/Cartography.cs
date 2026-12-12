@@ -58,7 +58,7 @@ public record ImpactGraph(ILookup<int, (int Next, string Type)> Down, ILookup<in
 public static class Tiers
 {
     public const int Business = 2, ApplicationsAndData = 1, Infrastructure = 0;
-    public static readonly string[] Tier1Types = ["Application", "Données"];
+    public static readonly string[] Tier1Types = ["Application", "Data"];
     public static int Of(string ciType) => Tier1Types.Contains(ciType) ? ApplicationsAndData : Infrastructure;
     public static string Label(int tier) => tier switch
     {
@@ -89,7 +89,7 @@ public record CmdbMapFilter(int? Perimeter, string? Environment, int? Tier, stri
 public static class CmdbMap
 {
     public const int MaxNodes = 500;
-    public const string Hidden = "CI d'un autre périmètre";
+    public const string Hidden = "CI in another perimeter";
 
     private record Ci(int Id, string Reference, string Title, string CiType, string Status, string? Criticality, int PerimeterId);
 
@@ -106,7 +106,7 @@ public static class CmdbMap
     }
 
     internal static async Task<HashSet<int>> RetiredAsync(AppDbContext db) =>
-        (await db.ConfigurationItems.AsNoTracking().Where(c => c.Status == "Retiré").Select(c => c.Id).ToListAsync()).ToHashSet();
+        (await db.ConfigurationItems.AsNoTracking().Where(c => c.Status == "Retired").Select(c => c.Id).ToListAsync()).ToHashSet();
 
     /// <summary>
     /// Ce dont un service dépend (CAR-05) : ses CI directs (distance 1, <c>Via</c> = 0), puis leur amont au sens de
@@ -157,7 +157,7 @@ public static class CmdbMap
     /// <summary>CAR-07 : la CMDB des périmètres de l'utilisateur, filtrée ; au-delà de la borne, le nombre seul.</summary>
     public static async Task<CmdbMapView> OfCmdbAsync(AppDbContext db, PerimeterScope scope, CmdbMapFilter f)
     {
-        var q = db.ConfigurationItems.AsNoTracking().Where(c => c.Status != "Retiré");
+        var q = db.ConfigurationItems.AsNoTracking().Where(c => c.Status != "Retired");
         if (!scope.Global) { var ids = scope.Ids.ToList(); q = q.Where(c => ids.Contains(c.PerimeterId)); }
         if (f.Perimeter is { } p) q = q.Where(c => c.PerimeterId == p);
         if (!string.IsNullOrWhiteSpace(f.Environment)) q = q.Where(c => c.Environment == f.Environment);
@@ -189,7 +189,7 @@ public static class CmdbMap
 
     private static async Task<List<int>> ScopedCiIdsAsync(AppDbContext db, PerimeterScope scope)
     {
-        var q = db.ConfigurationItems.AsNoTracking().Where(c => c.Status != "Retiré");
+        var q = db.ConfigurationItems.AsNoTracking().Where(c => c.Status != "Retired");
         if (!scope.Global) { var ids = scope.Ids.ToList(); q = q.Where(c => ids.Contains(c.PerimeterId)); }
         return await q.Select(c => c.Id).ToListAsync();
     }

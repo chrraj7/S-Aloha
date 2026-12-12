@@ -117,7 +117,7 @@ export default function App() {
         <Route path="configuration/resilience" element={<Resilience />} />
         <Route path="configuration/staging" element={<Staging />} />
         <Route path="configuration/staging/:id" element={<StagingAsset />} />
-        <Route path="configuration/assisted" element={<FeatureGate feature="assisted-cmdb" title="CMDB assistée" name="La CMDB assistée"><AssistedCmdb /></FeatureGate>} />
+        <Route path="configuration/assisted" element={<FeatureGate feature="assisted-cmdb" title="Assisted CMDB" name="La Assisted CMDB"><AssistedCmdb /></FeatureGate>} />
         <Route path="configuration/:id" element={<ConfigurationItemDetail />} />
         {/* Pratique — Gestion des niveaux de service */}
         <Route path="services" element={<Services />} />
@@ -141,7 +141,7 @@ export default function App() {
         <Route path="regulatory-notifications/:id" element={<DeclarationDetail />} />
         {/* Paramétrage */}
         <Route path="settings/categories" element={<Categories />} />
-        <Route path="settings/naming" element={<FeatureGate feature="assisted-cmdb" title="Convention de nommage" name="La CMDB assistée, qui l’utilise,"><NamingConventions /></FeatureGate>} />
+        <Route path="settings/naming" element={<FeatureGate feature="assisted-cmdb" title="Convention de nommage" name="La Assisted CMDB, qui l’utilise,"><NamingConventions /></FeatureGate>} />
         <Route path="settings/discovery" element={<DiscoverySettings />} />
         <Route path="settings/nis2" element={<ReferentialSettings />} />
       </Route>

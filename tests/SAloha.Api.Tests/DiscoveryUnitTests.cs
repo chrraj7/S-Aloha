@@ -102,9 +102,9 @@ public class DiscoveryUnitTests
     [Fact]
     public void Empreinte_le_type_deduit_reste_un_type_de_CI()
     {
-        Assert.Equal(("Autre", "Imprimante (micrologiciel)"), Fingerprint.FromPorts([9100, 80], 64));
-        Assert.Equal("Serveur", Fingerprint.FromPorts([22], 64).Type);
-        Assert.Equal("Stockage", Fingerprint.FromSysDescr("Linux DiskStation 4.4 Synology").Type);
+        Assert.Equal(("Other", "Imprimante (micrologiciel)"), Fingerprint.FromPorts([9100, 80], 64));
+        Assert.Equal("Server", Fingerprint.FromPorts([22], 64).Type);
+        Assert.Equal("Storage", Fingerprint.FromSysDescr("Linux DiskStation 4.4 Synology").Type);
         Assert.All(new[] { Fingerprint.FromPorts([135, 445], 128).Type, Fingerprint.FromSysDescr("Cisco IOS").Type },
             t => Assert.Contains(t, ConfigurationItem.Types));
     }
@@ -124,11 +124,11 @@ public class DiscoveryUnitTests
     public void CFG_49_les_bannieres_precisent_systeme_constructeur_et_type()
     {
         Assert.Equal((null, "Linux Ubuntu", null), Fingerprint.FromBanners([(22, "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5")]));
-        Assert.Equal((null, "Microsoft Windows", "Serveur"), Fingerprint.FromBanners([(80, "Microsoft-IIS/10.0")]));
-        Assert.Equal(("MikroTik", "RouterOS", "Réseau"), Fingerprint.FromBanners([(22, "SSH-2.0-ROSSSH")]));
-        Assert.Equal(("HP", "Imprimante (micrologiciel)", "Autre"), Fingerprint.FromBanners([(8080, "HP HTTP Server; HP LaserJet")]));
+        Assert.Equal((null, "Microsoft Windows", "Server"), Fingerprint.FromBanners([(80, "Microsoft-IIS/10.0")]));
+        Assert.Equal(("MikroTik", "RouterOS", "Network"), Fingerprint.FromBanners([(22, "SSH-2.0-ROSSSH")]));
+        Assert.Equal(("HP", "Imprimante (micrologiciel)", "Other"), Fingerprint.FromBanners([(8080, "HP HTTP Server; HP LaserJet")]));
         Assert.Equal((null, null, null), Fingerprint.FromBanners([(80, "Apache")]));
-        Assert.All(new[] { "Réseau", "Serveur", "Stockage", "Autre" }, t => Assert.Contains(t, ConfigurationItem.Types));
+        Assert.All(new[] { "Network", "Server", "Storage", "Other" }, t => Assert.Contains(t, ConfigurationItem.Types));
     }
 
     [Theory]

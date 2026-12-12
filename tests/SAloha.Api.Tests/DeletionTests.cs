@@ -26,7 +26,7 @@ public class DeletionTests(ApiFixture api)
         var admin = api.Client("Admin", "admin.soc14");
         var p = await Json(await admin.PostAsJsonAsync("/api/problems", new
         {
-            title = "Suppression soc14", description = "d", impact = "Moyen", urgency = "Moyenne", category = "Test", affectedService = "Test"
+            title = "Suppression soc14", description = "d", impact = "Medium", urgency = "Medium", category = "Test", affectedService = "Test"
         }));
         await Json(await admin.PostAsJsonAsync($"/api/problems/{Id(p)}/analyses", new { method = "FIVE_WHYS", dataJson = "{}", conclusion = (string?)null }));
         await Json(await admin.PostAsJsonAsync($"/api/problems/{Id(p)}/actions", new
@@ -37,7 +37,7 @@ public class DeletionTests(ApiFixture api)
         }));
         var inc = await Json(await admin.PostAsJsonAsync("/api/incidents", new
         {
-            title = "Incident soc14", description = "d", impact = "Moyen", urgency = "Moyenne", category = "Test", affectedService = "Test"
+            title = "Incident soc14", description = "d", impact = "Medium", urgency = "Medium", category = "Test", affectedService = "Test"
         }));
         await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(inc), toReference = p.GetProperty("reference").GetString() }));
         await Json(await admin.PostAsJsonAsync("/api/comments", new { type = "problem", id = Id(p), body = "À supprimer." }));
@@ -67,12 +67,12 @@ public class DeletionTests(ApiFixture api)
         var admin = api.Client("Admin", "admin.soc14b");
         object Ci(string title) => new
         {
-            title, ciType = "Serveur", environment = "Production", status = "Planifié"
+            title, ciType = "Server", environment = "Production", status = "Scheduled"
         };
         var a = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci("srv-soc14-a")));
         var b = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci("srv-soc14-b")));
         await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(a)}/relations",
-            new { targetReference = b.GetProperty("reference").GetString(), type = "Dépend de" }));
+            new { targetReference = b.GetProperty("reference").GetString(), type = "Depends on" }));
         Assert.Equal(1, Impacts(await Json(await admin.GetAsync($"/api/configuration-items/{Id(b)}/deletion")))["relations entre CI"]);
 
         var lone = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci("srv-soc14-seul")));

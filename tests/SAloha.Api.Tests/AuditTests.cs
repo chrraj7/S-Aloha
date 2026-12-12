@@ -22,9 +22,9 @@ public class AuditTests(ApiFixture api)
     private static async Task<JsonElement[]> History(HttpClient c, string type, int id) =>
         (await Json(await c.GetAsync($"/api/audit?type={type}&id={id}"))).EnumerateArray().ToArray();
 
-    private static object Incident(string title, string impact = "Moyen", string? status = null) => new
+    private static object Incident(string title, string impact = "Medium", string? status = null) => new
     {
-        title, impact, urgency = "Moyenne", status, resolution = "Redémarrage", resolutionCode = "Correctif appliqué",
+        title, impact, urgency = "Medium", status, resolution = "Redémarrage", resolutionCode = "Fix applied",
         ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto"
     };
 
@@ -33,21 +33,21 @@ public class AuditTests(ApiFixture api)
     {
         var c = api.Client("User", "fara.rasoa");
         var i = await Json(await c.PostAsJsonAsync("/api/incidents", Incident("Audit avant")));
-        await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("Audit après", "Élevé")));
-        await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("Audit après", "Élevé", "Résolu")));
+        await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("Audit après", "High")));
+        await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("Audit après", "High", "Resolved")));
 
         var h = await History(c, "incident", Id(i));
         Assert.All(h, e => Assert.Equal("fara.rasoa", S(e, "author")));
-        Assert.Equal("Création", S(h.Last(), "action"));
-        Assert.Equal("Nouveau", S(h.Last(), "newValue"));
+        Assert.Equal("Creation", S(h.Last(), "action"));
+        Assert.Equal("New", S(h.Last(), "newValue"));
 
         var title = h.Single(e => S(e, "field") == "title");
         Assert.Equal(("Modification", "Audit avant", "Audit après"), (S(title, "action"), S(title, "oldValue"), S(title, "newValue")));
-        Assert.Contains(h, e => S(e, "field") == "impact" && S(e, "oldValue") == "Moyen" && S(e, "newValue") == "Élevé");
+        Assert.Contains(h, e => S(e, "field") == "impact" && S(e, "oldValue") == "Medium" && S(e, "newValue") == "High");
         Assert.Contains(h, e => S(e, "field") == "priority");   // priorité recalculée : tracée (SOC-17)
 
         var transition = h.First();
-        Assert.Equal(("Transition", "status", "Nouveau", "Résolu"),
+        Assert.Equal(("Transition", "status", "New", "Resolved"),
             (S(transition, "action"), S(transition, "field"), S(transition, "oldValue"), S(transition, "newValue")));
         // Les effets automatiques (ResolvedAt, UpdatedAt) ne sont pas des modifications.
         Assert.DoesNotContain(h, e => S(e, "field") is "resolvedAt" or "updatedAt");
@@ -59,16 +59,16 @@ public class AuditTests(ApiFixture api)
         var c = api.Client();
         var i = await Json(await c.PostAsJsonAsync("/api/incidents", Incident("Audit lien")));
         var ci = await Json(await c.PostAsJsonAsync("/api/configuration-items",
-            new { title = "audit-srv", ciType = "Serveur", environment = "Production", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto" }));
+            new { title = "audit-srv", ciType = "Server", environment = "Production", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto" }));
         var link = await Json(await c.PostAsJsonAsync("/api/links",
             new { fromType = "incident", fromId = Id(i), toReference = S(ci, "reference") }));
         Assert.Equal(HttpStatusCode.NoContent, (await c.DeleteAsync($"/api/links/{link.GetProperty("linkId").GetInt32()}")).StatusCode);
 
         var onIncident = await History(c, "incident", Id(i));
-        Assert.Contains(onIncident, e => S(e, "action") == "Lien ajouté" && S(e, "newValue") == S(ci, "reference"));
-        Assert.Contains(onIncident, e => S(e, "action") == "Lien retiré" && S(e, "oldValue") == S(ci, "reference"));
+        Assert.Contains(onIncident, e => S(e, "action") == "Link added" && S(e, "newValue") == S(ci, "reference"));
+        Assert.Contains(onIncident, e => S(e, "action") == "Link removed" && S(e, "oldValue") == S(ci, "reference"));
         var onCi = await History(c, "ci", Id(ci));
-        Assert.Contains(onCi, e => S(e, "action") == "Lien ajouté" && S(e, "newValue") == S(i, "reference"));
+        Assert.Contains(onCi, e => S(e, "action") == "Link added" && S(e, "newValue") == S(i, "reference"));
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public class AuditTests(ApiFixture api)
         var i = await Json(await c.PostAsJsonAsync("/api/incidents", Incident("Audit suppression")));
         Assert.Equal(HttpStatusCode.NoContent, (await c.DeleteAsync($"/api/incidents/{Id(i)}")).StatusCode);
         var h = await History(c, "incident", Id(i));
-        Assert.Equal("Suppression", S(h.First(), "action"));
+        Assert.Equal("Deletion", S(h.First(), "action"));
         Assert.Equal(S(i, "reference"), S(h.First(), "reference"));
     }
 
@@ -88,7 +88,7 @@ public class AuditTests(ApiFixture api)
         var m = api.Client("Manager");
         var p = await Json(await m.PostAsJsonAsync("/api/problems", new
         {
-            title = "Audit PRB", description = "d", impact = "Moyen", urgency = "Moyenne", category = "c", affectedService = "s", source = "Proactif"
+            title = "Audit PRB", description = "d", impact = "Medium", urgency = "Medium", category = "c", affectedService = "s", source = "Proactive"
         }));
         await Json(await m.PostAsJsonAsync($"/api/problems/{Id(p)}/actions", new
         {
@@ -100,7 +100,7 @@ public class AuditTests(ApiFixture api)
             }
         }));
         var h = await History(m, "problem", Id(p));
-        Assert.Contains(h, e => S(e, "action") == "Création" && S(e, "field") == "action « Corriger la configuration »"
+        Assert.Contains(h, e => S(e, "action") == "Creation" && S(e, "field") == "action « Corriger la configuration »"
                                 && S(e, "reference") == S(p, "reference"));
     }
 
@@ -110,7 +110,7 @@ public class AuditTests(ApiFixture api)
         var m = api.Client("Manager");
         var p = await Json(await m.PostAsJsonAsync("/api/problems", new
         {
-            title = "Audit RACI", description = "d", impact = "Moyen", urgency = "Moyenne", category = "c", affectedService = "s", source = "Proactif"
+            title = "Audit RACI", description = "d", impact = "Medium", urgency = "Medium", category = "c", affectedService = "s", source = "Proactive"
         }));
         object Action(string approverId, string approverName) => new
         {
@@ -143,10 +143,10 @@ public class AuditTests(ApiFixture api)
     {
         var admin = api.Client("Admin");
         var i = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident("Audit forcé")));
-        foreach (var status in new[] { "Résolu", "Clos" })
+        foreach (var status in new[] { "Resolved", "Closed" })
             await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("Audit forcé", status: status)));
         var url = $"/api/incidents/{Id(i)}";
-        var reopen = Incident("Audit forcé", status: "En cours");
+        var reopen = Incident("Audit forcé", status: "In progress");
 
         // Clos est final : sans forçage, refus ; un Manager ne peut pas forcer ; un Admin doit motiver.
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, reopen)).StatusCode);
@@ -154,9 +154,9 @@ public class AuditTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url + "?force=true&reason=", reopen)).StatusCode);
 
         var forced = await Json(await admin.PutAsJsonAsync(url + "?force=true&reason=" + Uri.EscapeDataString("Clôture par erreur"), reopen));
-        Assert.Equal("En cours", S(forced, "status"));
+        Assert.Equal("In progress", S(forced, "status"));
         var entry = (await History(admin, "incident", Id(i))).First();
-        Assert.Equal(("Transition forcée", "Clos", "En cours", "Clôture par erreur"),
+        Assert.Equal(("Forced transition", "Closed", "In progress", "Clôture par erreur"),
             (S(entry, "action"), S(entry, "oldValue"), S(entry, "newValue"), S(entry, "reason")));
     }
 
@@ -166,14 +166,14 @@ public class AuditTests(ApiFixture api)
         var admin = api.Client("Admin");
         object Dto(string? status) => new
         {
-            title = "Audit PRB forcé", description = "d", status, impact = "Moyen", urgency = "Moyenne",
+            title = "Audit PRB forcé", description = "d", status, impact = "Medium", urgency = "Medium",
             category = "c", affectedService = "s", knownErrorWorkaround = (string?)null, rootCause = "Cause établie",
-            source = "Proactif"
+            source = "Proactive"
         };
         var p = await Json(await admin.PostAsJsonAsync("/api/problems", Dto(null)));
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/api/problems/{Id(p)}", Dto("Résolu"))).StatusCode);
-        await Json(await admin.PutAsJsonAsync($"/api/problems/{Id(p)}?force=true&reason=Reprise", Dto("Résolu")));
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"/api/problems/{Id(p)}", Dto("Resolved"))).StatusCode);
+        await Json(await admin.PutAsJsonAsync($"/api/problems/{Id(p)}?force=true&reason=Reprise", Dto("Resolved")));
         var entry = (await History(admin, "problem", Id(p))).First();
-        Assert.Equal(("Transition forcée", "Reprise"), (S(entry, "action"), S(entry, "reason")));
+        Assert.Equal(("Forced transition", "Reprise"), (S(entry, "action"), S(entry, "reason")));
     }
 }

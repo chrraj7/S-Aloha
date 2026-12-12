@@ -17,9 +17,9 @@ namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 /// </summary>
 public static class CiMerge
 {
-    private const string Retired = "Retiré";
+    private const string Retired = "Retired";
     /// <summary>Action du journal d'audit, celle de la fusion des doublons de l'Administration (ADM-41).</summary>
-    public const string Fusion = "Fusion";
+    public const string Fusion = "Merge";
 
     /// <summary>Pourquoi deux CI ne se fusionnent pas : message (400), ou null.</summary>
     public static string? Refusal(ConfigurationItem a, ConfigurationItem? b) => b switch

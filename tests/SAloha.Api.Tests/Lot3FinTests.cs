@@ -25,7 +25,7 @@ public class Lot3FinTests(ApiFixture api)
         var m = api.Client("Manager", "slm21.manager");
         var svc = Id(await Json(await m.PostAsJsonAsync("/api/services", new
         {
-            title = $"Service SLM-21 {Guid.NewGuid():N}"[..28], status = "En service", criticality = "Élevée", ownerType = "User", ownerId = "svc.owner", ownerDisplayName = "Owner"
+            title = $"Service SLM-21 {Guid.NewGuid():N}"[..28], status = "In service", criticality = "High", ownerType = "User", ownerId = "svc.owner", ownerDisplayName = "Owner"
         })));
         object Sla(string? status) => new
         {
@@ -33,20 +33,20 @@ public class Lot3FinTests(ApiFixture api)
             resolutionHoursP3 = 24, resolutionHoursP4 = 48, validFrom = DateTime.UtcNow.Date.AddMonths(-6), availabilityTarget = 99.5
         };
         var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(null)));
-        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla("En vigueur")));
+        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla("Active")));
 
         // Le mois dernier : deux incidents majeurs qui se chevauchent (10 h au total), un incident non majeur ignoré.
         var now = DateTime.UtcNow;
         var month = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-1);
         var ids = new List<int>();
         foreach (var t in new[] { "majeur A", "majeur B", "mineur" })
-            ids.Add(Id(await Json(await m.PostAsJsonAsync("/api/incidents", new { title = $"SLM-21 {t}", impact = "Faible", urgency = "Faible", serviceId = svc }))));
+            ids.Add(Id(await Json(await m.PostAsJsonAsync("/api/incidents", new { title = $"SLM-21 {t}", impact = "Low", urgency = "Low", serviceId = svc }))));
         await using (var db = api.Database())
         {
             var list = await db.Incidents.Where(i => ids.Contains(i.Id)).OrderBy(i => i.Id).ToListAsync();
-            (list[0].IsMajor, list[0].CreatedAt, list[0].ResolvedAt, list[0].Status) = (true, month.AddDays(3), month.AddDays(3).AddHours(8), "Résolu");
-            (list[1].IsMajor, list[1].CreatedAt, list[1].ResolvedAt, list[1].Status) = (true, month.AddDays(3).AddHours(6), month.AddDays(3).AddHours(10), "Résolu");
-            (list[2].CreatedAt, list[2].ResolvedAt, list[2].Status) = (month.AddDays(5), month.AddDays(6), "Résolu");
+            (list[0].IsMajor, list[0].CreatedAt, list[0].ResolvedAt, list[0].Status) = (true, month.AddDays(3), month.AddDays(3).AddHours(8), "Resolved");
+            (list[1].IsMajor, list[1].CreatedAt, list[1].ResolvedAt, list[1].Status) = (true, month.AddDays(3).AddHours(6), month.AddDays(3).AddHours(10), "Resolved");
+            (list[2].CreatedAt, list[2].ResolvedAt, list[2].Status) = (month.AddDays(5), month.AddDays(6), "Resolved");
             await db.SaveChangesAsync();
         }
         var c = await Json(await m.GetAsync($"/api/agreements/{Id(sla)}/compliance?from={month:yyyy-MM}&to={month:yyyy-MM}"));
@@ -72,13 +72,13 @@ public class Lot3FinTests(ApiFixture api)
         var owner = api.Client("User", "porteur.csi15");
         object Imp(string title, string? status, DateTime? followUp) => new
         {
-            title, status, step = 6, priority = "Moyenne", benefit = "b", baseline = "20 min", target = "5 min", outcome = status is "Réalisée" ? "6 min" : null,
+            title, status, step = 6, priority = "Medium", benefit = "b", baseline = "20 min", target = "5 min", outcome = status is "Completed" ? "6 min" : null,
             value = 2, effort = 2, followUpDate = followUp, ownerType = "User", ownerId = "porteur.csi15", ownerDisplayName = "Porteur"
         };
         async Task<JsonElement> Done(string title, DateTime followUp)
         {
             var x = await Json(await m.PostAsJsonAsync("/api/improvements", Imp(title, null, followUp)));
-            foreach (var st in new[] { "Validée", "En cours", "Réalisée" }) await Json(await m.PutAsJsonAsync($"/api/improvements/{Id(x)}", Imp(title, st, followUp)));
+            foreach (var st in new[] { "Validated", "In progress", "Completed" }) await Json(await m.PutAsJsonAsync($"/api/improvements/{Id(x)}", Imp(title, st, followUp)));
             return x;
         }
         var later = await Done("Accueil plus rapide", DateTime.UtcNow.Date.AddDays(10));
@@ -96,7 +96,7 @@ public class Lot3FinTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(url, new { holds = true })).StatusCode);   // déjà conclu
         await using var db = api.Database();
         var next = await db.Improvements.SingleAsync(i => i.Reference == created);
-        Assert.Equal(("Proposée", "porteur.csi15"), (next.Status, next.OwnerId));
+        Assert.Equal(("Proposed", "porteur.csi15"), (next.Status, next.OwnerId));
         Assert.True(await db.ItemLinks.AnyAsync(l => l.FromType == "improvement" && l.FromId == next.Id && l.ToType == "improvement" && l.ToId == Id(due)));
 
         await Json(await api.Client().PostAsync("/api/notifications/run", null));
@@ -109,12 +109,12 @@ public class Lot3FinTests(ApiFixture api)
         var m = api.Client("Manager", "rssi.drg08");
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new
         {
-            title = "Rançongiciel sur la messagerie", description = "d", impact = "Élevé", urgency = "Élevée", category = "", affectedService = "", isSecurity = true
+            title = "Rançongiciel sur la messagerie", description = "d", impact = "High", urgency = "High", category = "", affectedService = "", isSecurity = true
         }));
         await Json(await m.PostAsJsonAsync($"/api/incidents/{Id(inc)}/qualification", new { nis2Important = true, personalDataBreach = true }));
         var list = (await Json(await m.GetAsync($"/api/regulatory-notifications?incident={Id(inc)}"))).EnumerateArray().ToList();
         var nis2 = list.Single(d => Str(d, "regime") == "NIS 2");
-        var gdpr = list.Single(d => Str(d, "regime") == "RGPD");
+        var gdpr = list.Single(d => Str(d, "regime") == "GDPR");
         Assert.Equal(new[] { "Malveillance supposée", "Effets transfrontières", "Gravité", "Impact", "Indicateurs de compromission" },
             nis2.GetProperty("missingRubrics").EnumerateArray().Select(x => x.GetString()));
         Assert.Contains("Conséquences probables", gdpr.GetProperty("missingRubrics").EnumerateArray().Select(x => x.GetString()));
@@ -129,10 +129,10 @@ public class Lot3FinTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Update(nis2, new() { ["severity"] = "Énorme" }))).StatusCode);
         var filled = await Json(await m.PutAsJsonAsync(url, Update(nis2, new()
         {
-            ["suspectedMalicious"] = true, ["crossBorderImpact"] = false, ["severity"] = "Importante",
+            ["suspectedMalicious"] = true, ["crossBorderImpact"] = false, ["severity"] = "Significant",
             ["impact"] = "Messagerie arrêtée 6 h", ["compromiseIndicators"] = "IP 203.0.113.7, hachage du binaire"
         })));
         Assert.Empty(filled.GetProperty("missingRubrics").EnumerateArray());
-        Assert.Equal("Importante", Str(filled, "severity"));
+        Assert.Equal("Significant", Str(filled, "severity"));
     }
 }

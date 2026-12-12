@@ -11,13 +11,13 @@ const importCsv = vi.fn((csv, dryRun) => dryRun
 vi.mock('../../../api', () => ({
   getUser: () => ({ role: 'Admin' }),
   api: { configurationItems: {
-    attributeTypes: () => Promise.resolve({ Serveur: [{ key: 'cpu', label: 'Processeurs (cœurs)', kind: 'nombre' }, { key: 'memoryGb', label: 'Mémoire (Go)', kind: 'nombre' }], Autre: [] }),
+    attributeTypes: () => Promise.resolve({ Server: [{ key: 'cpu', label: 'Processeurs (cœurs)', kind: 'nombre' }, { key: 'memoryGb', label: 'Mémoire (Go)', kind: 'nombre' }], Other: [] }),
     update: (...a) => update(...a), importCsv: (...a) => importCsv(...a) } }
 }))
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 it('CFG-16 : les attributs du type s’affichent et s’enregistrent avec la fiche', async () => {
-  const ci = { id: 9, title: 'srv-1', ciType: 'Serveur', attributes: { cpu: '8' } }
+  const ci = { id: 9, title: 'srv-1', ciType: 'Server', attributes: { cpu: '8' } }
   render(<Attributes ci={ci} onSaved={() => {}} />)
   expect(await screen.findByText('8')).toBeTruthy()
   fireEvent.click(screen.getByText('Modifier les attributs'))
@@ -27,13 +27,13 @@ it('CFG-16 : les attributs du type s’affichent et s’enregistrent avec la fic
 })
 
 it('CFG-16 : rien pour un type sans attributs', async () => {
-  const { container } = render(<Attributes ci={{ id: 1, ciType: 'Autre', attributes: {} }} onSaved={() => {}} />)
+  const { container } = render(<Attributes ci={{ id: 1, ciType: 'Other', attributes: {} }} onSaved={() => {}} />)
   await waitFor(() => expect(container.textContent).toBe(''))
 })
 
 it('CFG-30 : le contrôle liste les lignes refusées, l’import confirme', async () => {
   render(<CiImport />)
-  fireEvent.change(screen.getByLabelText('Contenu CSV'), { target: { value: 'nom;type\nsrv-a;Serveur' } })
+  fireEvent.change(screen.getByLabelText('Contenu CSV'), { target: { value: 'name;type\nsrv-a;Server' } })
   fireEvent.click(screen.getByText('Contrôler'))
   expect(await screen.findByText(/Ligne 3 \(srv-b\) : Type de CI invalide/)).toBeTruthy()
   fireEvent.click(screen.getByText('Importer'))

@@ -12,7 +12,7 @@ export const projectDto = (r, patch = {}) => ({
   ...projectConfig.keep(r), ...toPayload(projectConfig.fields, toForm(projectConfig.fields, r)), status: r.status, ...patch,
 })
 
-const TOLERANCE_TONE = { 'Dans la cible': 'done', 'À surveiller': 'wait', 'Hors tolérance': 'bad', 'Sans objet': 'closed' }
+const TOLERANCE_TONE = { 'On target': 'done', 'To watch': 'wait', 'Out of tolerance': 'bad', 'Not applicable': 'closed' }
 
 /**
  * Synthèse du projet (PRJ-30 à PRJ-33), sous ses informations, et choix des
@@ -24,7 +24,7 @@ export default function Overview({ project, onChanged }) {
   const comps = componentsOf(project)
   useEffect(() => { api.projects.summary(project.id).then(setS).catch(() => setS(null)) }, [project])
   const lead = useIsLead(project)
-  const frozen = ['Clôturé', 'Abandonné'].includes(project.status)
+  const frozen = ['Closed', 'Abandoned'].includes(project.status)
   const toggle = (id) => {
     const next = comps.includes(id) ? comps.filter(c => c !== id) : [...comps, id]
     if (next.length === 0) { setMsg('Un projet hybride garde au moins un composant.'); return }
@@ -58,7 +58,7 @@ export default function Overview({ project, onChanged }) {
           </div>
         </div>
       )}
-      {project.method === 'Hybride' && (
+      {project.method === 'Hybrid' && (
         <div className="card gap-above">
           <h3 className="heading-tight">Composants du projet hybride</h3>
           <p className="muted small para-gap">Chaque composant ajoute son onglet. Désactiver un composant masque ses données sans les supprimer.</p>
@@ -97,14 +97,14 @@ export function BusinessCase({ project, onChanged }) {
   const [f, setF] = useState(() => toForm(fields, project))
   const [msg, setMsg] = useState(null)
   const lead = useIsLead(project)
-  const readOnly = !lead || ['Clôturé', 'Abandonné'].includes(project.status)
+  const readOnly = !lead || ['Closed', 'Abandoned'].includes(project.status)
   const save = () => api.projects.update(project.id, projectDto(project, toPayload(fields, f)))
     .then(() => { setMsg({ ok: true, text: 'Enregistré.' }); onChanged() }).catch(e => setMsg({ ok: false, text: e.message }))
   return (
     <div className="card">
       <h3 className="heading-tight">{comps.includes('business-case') ? 'Business case' : 'Tolérances'}</h3>
       <p className="muted small tab-intro">
-        {comps.includes('tolerances') && 'Au-delà des tolérances de délai et de coût, la synthèse signale le projet « Hors tolérance » : le chef de projet remonte une exception. '}
+        {comps.includes('tolerances') && 'Au-delà des tolérances de délai et de coût, la synthèse signale le projet « Out of tolerance » : le chef de projet remonte une exception. '}
         {readOnly && 'Lecture seule : réservé au chef de projet et aux gestionnaires.'}</p>
       <Notice msg={msg} />
       <RecordForm fields={fields} form={f} onChange={patch => setF(prev => ({ ...prev, ...patch }))} disabled={readOnly} />

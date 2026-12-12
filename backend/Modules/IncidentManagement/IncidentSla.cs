@@ -13,8 +13,8 @@ namespace SAloha.Api.Modules.IncidentManagement;
 /// </summary>
 public static class IncidentSla
 {
-    public const string None = "Sans SLA", Breached = "SLA dépassé", AtRisk = "SLA en risque", Within = "Dans le SLA",
-        Suspended = "SLA suspendu", Met = "SLA respecté", Missed = "SLA non respecté";
+    public const string None = "No SLA", Breached = "SLA breached", AtRisk = "SLA at risk", Within = "Within SLA",
+        Suspended = "SLA suspended", Met = "SLA met", Missed = "SLA missed";
 
     /// <summary>
     /// INC-24 : état SLA d'un incident. Ouvert : dépassé, en risque (moins de 25 % du délai
@@ -24,7 +24,7 @@ public static class IncidentSla
     {
         if (i.ResolutionDueAt is not { } due) return None;
         if (i.ResolvedAt is { } resolved) return resolved <= due ? Met : Missed;
-        if (i.Status == "En attente") return Suspended;
+        if (i.Status == "On hold") return Suspended;
         if (now > due) return Breached;
         var window = (due - i.CreatedAt).TotalMinutes;
         return window > 0 && (due - now).TotalMinutes < window * 0.25 ? AtRisk : Within;
@@ -40,7 +40,7 @@ public static class IncidentSla
         if (e.ServiceId is not int serviceId) return null;
         var at = e.CreatedAt;
         var agreements = db.Agreements.AsNoTracking()
-            .Where(a => a.Status == "En vigueur" && a.ServiceId == serviceId
+            .Where(a => a.Status == "Active" && a.ServiceId == serviceId
                         && (a.ValidFrom == null || a.ValidFrom <= at) && (a.ValidTo == null || a.ValidTo >= at));
         var hours = response
             ? await agreements.Select(a => e.Priority == "P1" ? a.ResponseHoursP1 : e.Priority == "P2" ? a.ResponseHoursP2

@@ -11,7 +11,7 @@ import DataTable from '../../../core/components/DataTable'
 import { CRITICALITIES } from '../config'
 
 /** Ce qui manque à une fiche de reconstruction, en mots courts ; le détail au survol et pour les lecteurs d'écran. */
-const SHORT = [[/^durée/, 'Durée'], [/^procédure/, 'Procédure'], [/^test/, 'Test']]
+const SHORT = [[/^durée/, 'Durée'], [/^procédure/, 'Procedure'], [/^test/, 'Test']]
 function Missing({ items }) {
   return <span>Il manque : {items.map(m => (
     <span key={m} className="badge t-wait missing-item" title={m}>{SHORT.find(([re]) => re.test(m))?.[1] ?? m}<span className="sr-only"> ({m})</span></span>))}</span>
@@ -81,7 +81,7 @@ export default function Resilience() {
     <>
       <h1 className="page-title">Résilience</h1>
       <p className="page-sub">Ce qui est critique, ce qui reste à tester, et le temps qu’il faudrait pour reconstruire chaque service.</p>
-      <Tabs ids={tabIds} className="tabs" tabs={TABS} current={tab.id} label="Résilience"
+      <Tabs ids={tabIds} className="tabs" tabs={TABS} current={tab.id} label="Resilience"
         onSelect={id => setParams(id === 'critical' ? {} : { tab: id }, { replace: true })} />
       <div {...tabIds.panel(tab.id)}>
         {error && <Notice tone="error">{error}</Notice>}

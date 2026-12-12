@@ -21,7 +21,7 @@ public static class TriageMeasure
     public static async Task<HashSet<int>> StillNewAsync(AppDbContext db, IEnumerable<Row> rows)
     {
         var open = rows.Where(r => r.Status == Proposal.Open).Select(r => r.TargetId).Distinct().ToList();
-        return (await db.Incidents.AsNoTracking().Where(i => open.Contains(i.Id) && i.Status == "Nouveau").Select(i => i.Id).ToListAsync()).ToHashSet();
+        return (await db.Incidents.AsNoTracking().Where(i => open.Contains(i.Id) && i.Status == "New").Select(i => i.Id).ToListAsync()).ToHashSet();
     }
 
     private static int Share(int n, int total) => total == 0 ? 0 : (int)Math.Round(n * 100.0 / total);

@@ -18,7 +18,7 @@ public class ProbableOutage : IHasPerimeter
 {
     public const int MinMembers = 2;
     /// <summary>Lien des incidents du groupe : même service, même CI relié, ou sens proche.</summary>
-    public static readonly string[] Bases = ["service", "ci", "sens"];
+    public static readonly string[] Bases = ["service", "ci", "meaning"];
 
     public int Id { get; set; }
     [MaxLength(40)] public string Feature { get; set; } = FeatureCatalog.AssistedTriage;
@@ -57,7 +57,7 @@ public class InternalOutagesController(AppDbContext db, Notifier notify) : Contr
 {
     public const int MaxMembers = 200;
     /// <summary>TRI-05 : ouverts au sens de la corrélation (Nouveau, En cours, En attente).</summary>
-    public static readonly string[] Open = ["Nouveau", "En cours", "En attente"];
+    public static readonly string[] Open = ["New", "In progress", "On hold"];
 
     [HttpPost]
     public async Task<IActionResult> Signal(OutageInput input)

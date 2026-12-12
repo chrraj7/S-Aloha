@@ -132,7 +132,7 @@ export function Attributes({ ci, onSaved }) {
       {f ? <>
         <div className="row3">{defined.map(a => (
           <div className="field" key={a.key}><label htmlFor={'attr-' + a.key}>{a.label}</label>
-            <input id={'attr-' + a.key} value={f[a.key] ?? ''} inputMode={a.kind === 'nombre' ? 'decimal' : undefined}
+            <input id={'attr-' + a.key} value={f[a.key] ?? ''} inputMode={a.kind === 'number' ? 'decimal' : undefined}
               type={a.kind === 'url' ? 'url' : 'text'} onChange={e => setF({ ...f, [a.key]: e.target.value })} /></div>))}
         </div>
         <button className="btn" onClick={save}>Enregistrer</button>{' '}
@@ -202,7 +202,7 @@ export default function ConfigurationItemDetail() {
   const assisted = useFeatures().has('assisted-cmdb')
   return (
     // F15, constat 57 : les propositions de la CMDB assistée au-dessus du formulaire.
-    <RecordDetail config={ciConfig} urgent={(r, reload) => assisted && <Proposals config={ciConfig} record={r} reload={reload} title="Propositions de la CMDB assistée" />} tab={[{
+    <RecordDetail config={ciConfig} urgent={(r, reload) => assisted && <Proposals config={ciConfig} record={r} reload={reload} title="Propositions de la Assisted CMDB" />} tab={[{
       label: 'Relations et impact',
       render: (r, reload) => <><Relations ci={r} onChanged={reload} /><Impact ci={r} /></>
     }, {

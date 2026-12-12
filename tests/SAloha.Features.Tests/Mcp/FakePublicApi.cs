@@ -35,7 +35,7 @@ public sealed class FakePublicApi : IAsyncDisposable
     }
 
     private static object Hit(string type, int id, string reference, string title) =>
-        new { type, id, reference, title, status = "Publié", snippet = "Redémarrer le service de transport", score = 0.82, lexical = true, semantic = true };
+        new { type, id, reference, title, status = "Published", snippet = "Redémarrer le service de transport", score = 0.82, lexical = true, semantic = true };
 
     private static object Item(string type, int id, string reference, string title, string status) => new { type, id, reference, title, status };
 
@@ -68,17 +68,17 @@ public sealed class FakePublicApi : IAsyncDisposable
             Results.Json(new[] { Hit("incident", 9, "INC-2026-0009", "Courriels bloqués en file d'attente") }.Take(limit)));
         // Liste filtrée (?q=) : seuls les incidents des périmètres de l'utilisateur ; INC-2026-0099 n'en est pas.
         app.MapGet("/api/incidents", (string? q) => Results.Json(q == "INC-2026-0012"
-            ? new object[] { new { id = 12, reference = "INC-2026-0012", title = "Outlook ne reçoit plus les courriels", status = "En cours" } }
+            ? new object[] { new { id = 12, reference = "INC-2026-0012", title = "Outlook ne reçoit plus les courriels", status = "In progress" } }
             : []));
         app.MapGet("/api/incidents/12", () => Results.Json(new
         {
             id = 12, reference = "INC-2026-0012", title = "Outlook ne reçoit plus les courriels", description = new string('d', 3000),
-            status = "En cours", priority = "P2", perimeterId = 1, ownerType = "User", ownerId = Username, ownerDisplayName = "Hery Rakoto",
+            status = "In progress", priority = "P2", perimeterId = 1, ownerType = "User", ownerId = Username, ownerDisplayName = "Hery Rakoto",
             createdAt = DateTime.UtcNow.AddHours(-2),
         }));
         app.MapGet("/api/links", (string type, int id) => Results.Json(new[]
         {
-            new { linkId = 1, type = "ci", id = 5, reference = "CI-2026-0005", title = "Serveur de messagerie", status = "En service", hidden = false },
+            new { linkId = 1, type = "ci", id = 5, reference = "CI-2026-0005", title = "Serveur de messagerie", status = "In service", hidden = false },
         }));
         app.MapGet("/api/comments", (string type, int id) => Results.Json(new
         {
@@ -94,7 +94,7 @@ public sealed class FakePublicApi : IAsyncDisposable
             outage = new
             {
                 id = 1, since = DateTime.UtcNow.AddMinutes(-20), count = 3, basis = "service", reasons = "3 incidents en 20 minutes sur la messagerie",
-                members = new[] { new { id = 12, reference = "INC-2026-0012", title = "Outlook ne reçoit plus les courriels", status = "En cours" } },
+                members = new[] { new { id = 12, reference = "INC-2026-0012", title = "Outlook ne reçoit plus les courriels", status = "In progress" } },
             },
         }));
         app.MapGet("/api/incidents/12/proposals", () => Results.Json(new object[]
@@ -105,34 +105,34 @@ public sealed class FakePublicApi : IAsyncDisposable
         }));
         // Une fiche trouvée dans la liste, sortie des périmètres avant sa lecture : la fiche répond 404.
         app.MapGet("/api/changes", (string? q) => Results.Json(q == "CHG-2026-0007"
-            ? new object[] { new { id = 7, reference = "CHG-2026-0007", title = "Migration", status = "Planifié" } } : []));
+            ? new object[] { new { id = 7, reference = "CHG-2026-0007", title = "Migration", status = "Scheduled" } } : []));
         app.MapGet("/api/configuration-items", (string? q) => Results.Json(q == "CI-2026-0005"
             ? new object[]
             {
-                new { id = 5, reference = "CI-2026-0005", title = "Serveur de messagerie", status = "En service", ciType = "Serveur",
-                    environment = "Production", criticality = "Élevée", description = "Exchange" },
+                new { id = 5, reference = "CI-2026-0005", title = "Serveur de messagerie", status = "In service", ciType = "Server",
+                    environment = "Production", criticality = "High", description = "Exchange" },
             }
             : []));
         app.MapGet("/api/configuration-items/5/impact", () => Results.Json(new
         {
-            downstream = new[] { new { id = 6, reference = "CI-2026-0006", title = "Webmail", ciType = "Application", status = "En service", depth = 1, relation = "Dépend de" } },
+            downstream = new[] { new { id = 6, reference = "CI-2026-0006", title = "Webmail", ciType = "Application", status = "In service", depth = 1, relation = "Depends on" } },
             upstream = Array.Empty<object>(),
-            services = new[] { new { id = 2, reference = "SVC-2026-0002", title = "Messagerie", status = "En service" } },
-            openIncidents = new[] { new { id = 12, reference = "INC-2026-0012", title = "Outlook ne reçoit plus les courriels", status = "En cours", priority = "P2" } },
-            openChanges = new[] { new { id = 4, reference = "CHG-2026-0004", title = "Mise à jour cumulative", status = "Planifié" } },
+            services = new[] { new { id = 2, reference = "SVC-2026-0002", title = "Messagerie", status = "In service" } },
+            openIncidents = new[] { new { id = 12, reference = "INC-2026-0012", title = "Outlook ne reçoit plus les courriels", status = "In progress", priority = "P2" } },
+            openChanges = new[] { new { id = 4, reference = "CHG-2026-0004", title = "Mise à jour cumulative", status = "Scheduled" } },
         }));
         // CAR-21 : la carte d'un service, son ordre de reconstruction, et la carte d'un CI.
         app.MapGet("/api/services", (string? q) => Results.Json(q == "SVC-2026-0002"
-            ? new object[] { new { id = 2, reference = "SVC-2026-0002", title = "Messagerie", status = "En service", criticality = "Élevée" } } : []));
+            ? new object[] { new { id = 2, reference = "SVC-2026-0002", title = "Messagerie", status = "In service", criticality = "High" } } : []));
         app.MapGet("/api/services/2/map", () => Results.Json(new
         {
             nodes = new object[]
             {
-                new { key = "service:2", kind = "service", id = 2, tier = 2, reference = "SVC-2026-0002", title = "Messagerie", status = "En service", hidden = false, distance = 0 },
-                new { key = "ci:6", kind = "ci", id = 6, tier = 1, reference = "CI-2026-0006", title = "Webmail", ciType = "Application", status = "En service", hidden = false, distance = 1 },
-                new { key = "ci:5", kind = "ci", id = 5, tier = 0, reference = "CI-2026-0005", title = "Serveur de messagerie", ciType = "Serveur", status = "En service", hidden = false, distance = 2 },
+                new { key = "service:2", kind = "service", id = 2, tier = 2, reference = "SVC-2026-0002", title = "Messagerie", status = "In service", hidden = false, distance = 0 },
+                new { key = "ci:6", kind = "ci", id = 6, tier = 1, reference = "CI-2026-0006", title = "Webmail", ciType = "Application", status = "In service", hidden = false, distance = 1 },
+                new { key = "ci:5", kind = "ci", id = 5, tier = 0, reference = "CI-2026-0005", title = "Serveur de messagerie", ciType = "Server", status = "In service", hidden = false, distance = 2 },
             },
-            edges = new object[] { new { source = "ci:6", target = "service:2", relation = "Supporte" }, new { source = "ci:6", target = "ci:5", relation = "Dépend de" } },
+            edges = new object[] { new { source = "ci:6", target = "service:2", relation = "Supporte" }, new { source = "ci:6", target = "ci:5", relation = "Depends on" } },
             truncated = false, omitted = 0, tooMany = false, count = 3,
             coherence = new[] { new { kind = "rto", key = "ci:6", message = "CI-2026-0006 Webmail : RTO de 8 h, au-delà du RTO cible du service (4 h)." } },
         }));
@@ -156,10 +156,10 @@ public sealed class FakePublicApi : IAsyncDisposable
         {
             role = "User", username = Username,
             myAssignments = Enumerable.Range(1, Assignments)
-                .Select(i => Item("incident", 100 + i, $"INC-2026-{100 + i:0000}", $"Incident {i}", "En cours")).ToArray(),
+                .Select(i => Item("incident", 100 + i, $"INC-2026-{100 + i:0000}", $"Incident {i}", "In progress")).ToArray(),
             mySlaIncidents = new[] { Item("incident", 12, "INC-2026-0012", "Outlook ne reçoit plus les courriels", "Menacé") },
             myProblems = Array.Empty<object>(),
-            management = new { pendingApprovals = new[] { Item("change", 4, "CHG-2026-0004", "Mise à jour cumulative", "Évalué") } },
+            management = new { pendingApprovals = new[] { Item("change", 4, "CHG-2026-0004", "Mise à jour cumulative", "Assessed") } },
         }));
         await app.StartAsync();
         Url = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();

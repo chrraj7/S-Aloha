@@ -28,9 +28,9 @@ public class ItilModulesTests(ApiFixture api)
     private static object Incident(string title, string? status = null, string? resolution = null,
         string? owner = null, bool major = false, string? reopenReason = null) => new
         {
-            title, description = "d", status, impact = "Élevé", urgency = "Moyenne", category = "Réseau",
+            title, description = "d", status, impact = "High", urgency = "Medium", category = "Network",
             affectedService = "Messagerie", isMajor = major, resolution, reopenReason,
-            resolutionCode = resolution is null ? null : "Correctif appliqué",
+            resolutionCode = resolution is null ? null : "Fix applied",
             // Un responsable : la prise en charge (En cours) l'exige (INC-06).
             ownerType = "User", ownerId = owner ?? "hery.rakoto", ownerDisplayName = owner ?? "Hery Rakoto"
         };
@@ -47,7 +47,7 @@ public class ItilModulesTests(ApiFixture api)
     private static readonly DateTime Slot = DateTime.UtcNow.Date.AddDays(2).AddHours(20);
 
     private static object Change(string title, string type, string? status = null, string? outcome = null,
-        string risk = "Moyen", string? owner = null) => new
+        string risk = "Medium", string? owner = null) => new
         {
             title, status, changeType = type, risk, outcome, plannedStart = Slot, plannedEnd = Slot.AddHours(2),
             ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner,
@@ -61,7 +61,7 @@ public class ItilModulesTests(ApiFixture api)
     /// <summary>CHG-26 : un changement Standard se crée depuis un modèle.</summary>
     private static object StandardChange(string title, int model, string? owner = null) => new
     {
-        title, changeType = "Standard", risk = "Faible", standardModelId = model, plannedStart = Slot, plannedEnd = Slot.AddHours(2),
+        title, changeType = "Standard", risk = "Low", standardModelId = model, plannedStart = Slot, plannedEnd = Slot.AddHours(2),
         ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner,
         implementationPlan = "Appliquer", backoutPlan = "Restaurer", actualStart = Slot, actualEnd = Slot.AddHours(1)
     };
@@ -71,10 +71,10 @@ public class ItilModulesTests(ApiFixture api)
         { "/api/incidents", "INC", Incident("Smoke incident") },
         { "/api/requests", "REQ", Request("Smoke demande") },
         { "/api/changes", "CHG", Change("Smoke changement", "Normal") },
-        { "/api/configuration-items", "CI", new { title = "srv-smoke", ciType = "Serveur", environment = "Production", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto" } },
-        { "/api/services", "SVC", new { title = "Messagerie smoke", criticality = "Élevée" } },
+        { "/api/configuration-items", "CI", new { title = "srv-smoke", ciType = "Server", environment = "Production", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto" } },
+        { "/api/services", "SVC", new { title = "Messagerie smoke", criticality = "High" } },
         { "/api/knowledge", "KB", new { title = "Smoke article", articleType = "Solution", content = "c" } },
-        { "/api/improvements", "AMI", new { title = "Smoke amélioration", step = 1, priority = "Moyenne" } },
+        { "/api/improvements", "AMI", new { title = "Smoke amélioration", step = 1, priority = "Medium" } },
     };
 
     [Theory]
@@ -98,7 +98,7 @@ public class ItilModulesTests(ApiFixture api)
     public async Task Valeur_fermee_invalide_refusee_a_la_creation()
     {
         var res = await api.Client().PostAsJsonAsync("/api/incidents",
-            new { title = "x", impact = "Énorme", urgency = "Moyenne" });
+            new { title = "x", impact = "Énorme", urgency = "Medium" });
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
     }
 
@@ -119,12 +119,12 @@ public class ItilModulesTests(ApiFixture api)
         var client = api.Client("User");
         var i = await Create(client, "/api/incidents", Incident("Résolution"));
         Assert.Equal(HttpStatusCode.BadRequest,
-            (await Put(client, "/api/incidents", Id(i), Incident("Résolution", "Résolu"))).StatusCode);
+            (await Put(client, "/api/incidents", Id(i), Incident("Résolution", "Resolved"))).StatusCode);
 
-        var resolved = await Json(await Put(client, "/api/incidents", Id(i), Incident("Résolution", "Résolu", "Redémarrage")));
+        var resolved = await Json(await Put(client, "/api/incidents", Id(i), Incident("Résolution", "Resolved", "Redémarrage")));
         Assert.NotEqual(JsonValueKind.Null, resolved.GetProperty("resolvedAt").ValueKind);
 
-        var reopened = await Json(await Put(client, "/api/incidents", Id(i), Incident("Résolution", "En cours", "Redémarrage", reopenReason: "Symptôme réapparu")));
+        var reopened = await Json(await Put(client, "/api/incidents", Id(i), Incident("Résolution", "In progress", "Redémarrage", reopenReason: "Symptôme réapparu")));
         Assert.Equal(JsonValueKind.Null, reopened.GetProperty("resolvedAt").ValueKind);
     }
 
@@ -133,21 +133,21 @@ public class ItilModulesTests(ApiFixture api)
     {
         var user = api.Client("User");
         var r = await Create(user, "/api/requests", Request("Approbation"));
-        Assert.Equal("Soumise", Str(r, "status"));
+        Assert.Equal("Submitted", Str(r, "status"));
 
-        Assert.Equal(HttpStatusCode.BadRequest, (await Put(user, "/api/requests", Id(r), Request("Approbation", "En cours"))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await Put(user, "/api/requests", Id(r), Request("Approbation", "Approuvée"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Put(user, "/api/requests", Id(r), Request("Approbation", "In progress"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Put(user, "/api/requests", Id(r), Request("Approbation", "Approved"))).StatusCode);
 
-        var approved = await Json(await Put(api.Client("Manager"), "/api/requests", Id(r), Request("Approbation", "Approuvée")));
+        var approved = await Json(await Put(api.Client("Manager"), "/api/requests", Id(r), Request("Approbation", "Approved")));
         Assert.NotEqual(JsonValueKind.Null, approved.GetProperty("approvedAt").ValueKind);
         // REQ-13 : une demande libre approuvée sans responsable ne passe pas En cours.
-        var refused = await Put(user, "/api/requests", Id(r), Request("Approbation", "En cours"));
+        var refused = await Put(user, "/api/requests", Id(r), Request("Approbation", "In progress"));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("responsable", (await refused.Content.ReadAsStringAsync()).ToLowerInvariant());
-        Assert.Equal("Approuvée", Str(await Json(await user.GetAsync($"/api/requests/{Id(r)}")), "status"));
+        Assert.Equal("Approved", Str(await Json(await user.GetAsync($"/api/requests/{Id(r)}")), "status"));
         // Responsable désigné : elle passe En cours (même envoi).
-        var started = await Json(await Put(user, "/api/requests", Id(r), Request("Approbation", "En cours", Me)));
-        Assert.Equal("En cours", Str(started, "status"));
+        var started = await Json(await Put(user, "/api/requests", Id(r), Request("Approbation", "In progress", Me)));
+        Assert.Equal("In progress", Str(started, "status"));
     }
 
     [Fact]
@@ -155,22 +155,22 @@ public class ItilModulesTests(ApiFixture api)
     {
         var user = api.Client("User");
         var standard = await Create(user, "/api/changes", StandardChange("Standard", await ChangeTestData.StandardModelIdAsync(api)));
-        Assert.Equal("Autorisé", Str(standard, "status"));
+        Assert.Equal("Authorised", Str(standard, "status"));
 
         var normal = await Create(user, "/api/changes", Change("Normal", "Normal"));
-        Assert.Equal("Demandé", Str(normal, "status"));
-        Assert.Equal(HttpStatusCode.BadRequest, (await Put(user, "/api/changes", Id(normal), Change("Normal", "Normal", "Planifié"))).StatusCode);
+        Assert.Equal("Requested", Str(normal, "status"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await Put(user, "/api/changes", Id(normal), Change("Normal", "Normal", "Scheduled"))).StatusCode);
         await ChangeTestData.LinkCiAsync(user, Id(normal));   // CHG-16
         // CHG-07 : le demandeur se désigne responsable avant l'autorisation ; après, un gestionnaire le ferait.
-        await Json(await Put(user, "/api/changes", Id(normal), Change("Normal", "Normal", "Évalué", owner: Me)));
-        Assert.Equal(HttpStatusCode.Forbidden, (await Put(user, "/api/changes", Id(normal), Change("Normal", "Normal", "Autorisé", owner: Me))).StatusCode);
+        await Json(await Put(user, "/api/changes", Id(normal), Change("Normal", "Normal", "Assessed", owner: Me)));
+        Assert.Equal(HttpStatusCode.Forbidden, (await Put(user, "/api/changes", Id(normal), Change("Normal", "Normal", "Authorised", owner: Me))).StatusCode);
 
-        await Json(await Put(api.Client("Manager", "chef.itil"), "/api/changes", Id(normal), Change("Normal", "Normal", "Autorisé", owner: Me)));   // CHG-21 : un autre que le demandeur
+        await Json(await Put(api.Client("Manager", "chef.itil"), "/api/changes", Id(normal), Change("Normal", "Normal", "Authorised", owner: Me)));   // CHG-21 : un autre que le demandeur
         // § 4 : la mise en œuvre et la clôture reviennent au responsable du changement, ici le demandeur.
-        await Json(await Put(user, "/api/changes", Id(normal), Change("Normal", "Normal", "Planifié", owner: Me)));
-        await Json(await Put(user, "/api/changes", Id(normal), Change("Normal", "Normal", "Mis en œuvre", owner: Me)));
-        Assert.Equal(HttpStatusCode.BadRequest, (await Put(user, "/api/changes", Id(normal), Change("Normal", "Normal", "Clos", owner: Me))).StatusCode);
-        await Json(await Put(user, "/api/changes", Id(normal), Change("Normal", "Normal", "Clos", "Réussi", owner: Me)));
+        await Json(await Put(user, "/api/changes", Id(normal), Change("Normal", "Normal", "Scheduled", owner: Me)));
+        await Json(await Put(user, "/api/changes", Id(normal), Change("Normal", "Normal", "Implemented", owner: Me)));
+        Assert.Equal(HttpStatusCode.BadRequest, (await Put(user, "/api/changes", Id(normal), Change("Normal", "Normal", "Closed", owner: Me))).StatusCode);
+        await Json(await Put(user, "/api/changes", Id(normal), Change("Normal", "Normal", "Closed", "Successful", owner: Me)));
 
         var schedule = await Json(await user.GetAsync("/api/changes/schedule"));
         Assert.Contains(schedule.EnumerateArray(), c => Id(c) == Id(standard));
@@ -180,16 +180,16 @@ public class ItilModulesTests(ApiFixture api)
     public async Task Catalogue_et_SLA_reserves_aux_gestionnaires()
     {
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User").PostAsJsonAsync("/api/services",
-            new { title = "Interdit", criticality = "Faible" })).StatusCode);
+            new { title = "Interdit", criticality = "Low" })).StatusCode);
 
         var manager = api.Client("Manager");
-        var svc = await Create(manager, "/api/services", new { title = "ERP", criticality = "Élevée" });
+        var svc = await Create(manager, "/api/services", new { title = "ERP", criticality = "High" });
         var sla = await Create(manager, "/api/agreements", new
         {
             title = "SLA ERP", serviceId = Id(svc), customer = "Finance",
             availabilityTarget = 99.5, resolutionHoursP1 = 4
         });
-        Assert.Equal("Brouillon", Str(sla, "status"));
+        Assert.Equal("Draft", Str(sla, "status"));
         Assert.Equal(HttpStatusCode.BadRequest, (await manager.PostAsJsonAsync("/api/agreements",
             new { title = "Orphelin", serviceId = 999999 })).StatusCode);
 
@@ -201,11 +201,11 @@ public class ItilModulesTests(ApiFixture api)
     public async Task Relations_entre_CI()
     {
         var client = api.Client();
-        var app = await Create(client, "/api/configuration-items", new { title = "app-paie", ciType = "Application", environment = "Production", status = "Planifié", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto" });
-        var srv = await Create(client, "/api/configuration-items", new { title = "srv-paie", ciType = "Serveur", environment = "Production", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto" });
+        var app = await Create(client, "/api/configuration-items", new { title = "app-paie", ciType = "Application", environment = "Production", status = "Scheduled", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto" });
+        var srv = await Create(client, "/api/configuration-items", new { title = "srv-paie", ciType = "Server", environment = "Production", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto" });
 
         await Json(await client.PostAsJsonAsync($"/api/configuration-items/{Id(app)}/relations",
-            new { targetReference = Str(srv, "reference"), type = "Dépend de" }));
+            new { targetReference = Str(srv, "reference"), type = "Depends on" }));
         var detail = await Json(await client.GetAsync($"/api/configuration-items/{Id(srv)}"));
         Assert.Single(detail.GetProperty("incoming").EnumerateArray());
     }
@@ -217,7 +217,7 @@ public class ItilModulesTests(ApiFixture api)
         var inc = await Create(admin, "/api/incidents", Incident("Lien"));
         var prb = await Create(admin, "/api/problems", new
         {
-            title = "Lien", description = "d", impact = "Moyen", urgency = "Moyenne", category = "c", affectedService = "s"
+            title = "Lien", description = "d", impact = "Medium", urgency = "Medium", category = "c", affectedService = "s"
         });
 
         await Json(await admin.PostAsJsonAsync("/api/links",
@@ -258,14 +258,14 @@ public class ItilModulesTests(ApiFixture api)
     public async Task Changement_rejete_ne_peut_etre_ni_planifie_ni_mis_en_oeuvre_ni_clos()
     {
         var user = api.Client("User");
-        var c = await Create(user, "/api/changes", Change("Rejeté", "Normal"));
+        var c = await Create(user, "/api/changes", Change("Rejected", "Normal"));
         await ChangeTestData.LinkCiAsync(user, Id(c));
-        await Json(await Put(user, "/api/changes", Id(c), Change("Rejeté", "Normal", "Évalué")));
-        await Json(await Put(api.Client("Manager"), "/api/changes", Id(c), Change("Rejeté", "Normal", "Rejeté")));
+        await Json(await Put(user, "/api/changes", Id(c), Change("Rejected", "Normal", "Assessed")));
+        await Json(await Put(api.Client("Manager"), "/api/changes", Id(c), Change("Rejected", "Normal", "Rejected")));
 
-        foreach (var to in new[] { "Planifié", "Mis en œuvre", "Clos" })
+        foreach (var to in new[] { "Scheduled", "Implemented", "Closed" })
             Assert.Equal(HttpStatusCode.BadRequest,
-                (await Put(user, "/api/changes", Id(c), Change("Rejeté", "Normal", to, "Réussi"))).StatusCode);
+                (await Put(user, "/api/changes", Id(c), Change("Rejected", "Normal", to, "Successful"))).StatusCode);
     }
 
     [Fact]
@@ -273,30 +273,30 @@ public class ItilModulesTests(ApiFixture api)
     {
         var user = api.Client("User");
         var standard = await Create(user, "/api/changes", StandardChange("Standard détourné", await ChangeTestData.StandardModelIdAsync(api)));
-        var edited = await Json(await Put(user, "/api/changes", Id(standard), Change("Standard détourné", "Urgent", "Autorisé")));
-        Assert.Equal("Évalué", Str(edited, "status"));
+        var edited = await Json(await Put(user, "/api/changes", Id(standard), Change("Standard détourné", "Emergency", "Authorised")));
+        Assert.Equal("Assessed", Str(edited, "status"));
         Assert.Equal(JsonValueKind.Null, edited.GetProperty("authorizedAt").ValueKind);
         Assert.Equal(HttpStatusCode.BadRequest,
-            (await Put(user, "/api/changes", Id(standard), Change("Standard détourné", "Urgent", "Planifié"))).StatusCode);
+            (await Put(user, "/api/changes", Id(standard), Change("Standard détourné", "Emergency", "Scheduled"))).StatusCode);
 
         var manager = api.Client("Manager", "chef.itil");   // CHG-21 : un autre que le demandeur
         var normal = await Create(user, "/api/changes", Change("Risque revu", "Normal"));
         await ChangeTestData.LinkCiAsync(user, Id(normal));
-        await Json(await Put(user, "/api/changes", Id(normal), Change("Risque revu", "Normal", "Évalué")));
-        await Json(await Put(manager, "/api/changes", Id(normal), Change("Risque revu", "Normal", "Autorisé")));
-        await Json(await Put(user, "/api/changes", Id(normal), Change("Risque revu", "Normal", "Planifié")));
-        var riskier = await Json(await Put(user, "/api/changes", Id(normal), Change("Risque revu", "Normal", "Planifié", risk: "Élevé")));
-        Assert.Equal("Évalué", Str(riskier, "status"));
+        await Json(await Put(user, "/api/changes", Id(normal), Change("Risque revu", "Normal", "Assessed")));
+        await Json(await Put(manager, "/api/changes", Id(normal), Change("Risque revu", "Normal", "Authorised")));
+        await Json(await Put(user, "/api/changes", Id(normal), Change("Risque revu", "Normal", "Scheduled")));
+        var riskier = await Json(await Put(user, "/api/changes", Id(normal), Change("Risque revu", "Normal", "Scheduled", risk: "High")));
+        Assert.Equal("Assessed", Str(riskier, "status"));
 
         // Le gestionnaire est l'autorité de changement : sa modification vaut autorisation…
         // … sauf à risque Élevé, que le CAB autorise (CHG-20).
-        Assert.Equal(HttpStatusCode.BadRequest, (await Put(manager, "/api/changes", Id(normal), Change("Risque revu", "Normal", "Autorisé", risk: "Élevé"))).StatusCode);
-        var byManager = await Json(await Put(manager, "/api/changes", Id(normal), Change("Risque revu", "Normal", "Autorisé", risk: "Faible")));
-        Assert.Equal("Autorisé", Str(byManager, "status"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await Put(manager, "/api/changes", Id(normal), Change("Risque revu", "Normal", "Authorised", risk: "High"))).StatusCode);
+        var byManager = await Json(await Put(manager, "/api/changes", Id(normal), Change("Risque revu", "Normal", "Authorised", risk: "Low")));
+        Assert.Equal("Authorised", Str(byManager, "status"));
 
         // Renommer ou décrire n'est pas une modification du changement lui-même.
-        var renamed = await Json(await Put(user, "/api/changes", Id(normal), Change("Risque revu (titre)", "Normal", "Autorisé", risk: "Faible")));
-        Assert.Equal("Autorisé", Str(renamed, "status"));
+        var renamed = await Json(await Put(user, "/api/changes", Id(normal), Change("Risque revu (titre)", "Normal", "Authorised", risk: "Low")));
+        Assert.Equal("Authorised", Str(renamed, "status"));
     }
 
     [Fact]
@@ -304,15 +304,15 @@ public class ItilModulesTests(ApiFixture api)
     {
         var user = api.Client("User", "redacteur.f9");   // KB-16 : rédacteur distinct du gestionnaire qui publie
         var manager = api.Client("Manager");
-        object Dto(string content, string? status) => new { title = "Procédure VPN", articleType = "Procédure", content, status };
+        object Dto(string content, string? status) => new { title = "Procédure VPN", articleType = "Procedure", content, status };
         var a = await Create(user, "/api/knowledge", Dto("v1", null));
-        await Json(await Put(manager, "/api/knowledge", Id(a), Dto("v1", "Publié")));
+        await Json(await Put(manager, "/api/knowledge", Id(a), Dto("v1", "Published")));
 
-        var byManager = await Json(await Put(manager, "/api/knowledge", Id(a), Dto("v2", "Publié")));
-        Assert.Equal("Publié", Str(byManager, "status"));
+        var byManager = await Json(await Put(manager, "/api/knowledge", Id(a), Dto("v2", "Published")));
+        Assert.Equal("Published", Str(byManager, "status"));
 
-        var byUser = await Json(await Put(user, "/api/knowledge", Id(a), Dto("v3", "Publié")));
-        Assert.Equal("Brouillon", Str(byUser, "status"));
+        var byUser = await Json(await Put(user, "/api/knowledge", Id(a), Dto("v3", "Published")));
+        Assert.Equal("Draft", Str(byUser, "status"));
         Assert.Equal(JsonValueKind.Null, byUser.GetProperty("publishedAt").ValueKind);
     }
 
@@ -323,14 +323,14 @@ public class ItilModulesTests(ApiFixture api)
         var manager = api.Client("Manager");
         object Dto(string? status) => new
         {
-            title = "Abandon", step = 1, priority = "Moyenne", status, benefit = "b", baseline = "5 j", target = "2 j", value = 2, effort = 2,
+            title = "Abandon", step = 1, priority = "Medium", status, benefit = "b", baseline = "5 j", target = "2 j", value = 2, effort = 2,
             abandonReason = "Priorité revue"
         };
         var a = await Create(user, "/api/improvements", Dto(null));
-        await Json(await Put(manager, "/api/improvements", Id(a), Dto("Validée")));
-        await Json(await Put(manager, "/api/improvements", Id(a), Dto("Abandonnée")));
+        await Json(await Put(manager, "/api/improvements", Id(a), Dto("Validated")));
+        await Json(await Put(manager, "/api/improvements", Id(a), Dto("Abandoned")));
 
-        Assert.Equal(HttpStatusCode.BadRequest, (await Put(user, "/api/improvements", Id(a), Dto("En cours"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Put(user, "/api/improvements", Id(a), Dto("In progress"))).StatusCode);
     }
 
     [Fact]
@@ -338,20 +338,20 @@ public class ItilModulesTests(ApiFixture api)
     {
         var user = api.Client("User");
         var i = await Create(user, "/api/incidents", Incident("Invariant"));
-        await Json(await Put(user, "/api/incidents", Id(i), Incident("Invariant", "Résolu", "Redémarrage")));
+        await Json(await Put(user, "/api/incidents", Id(i), Incident("Invariant", "Resolved", "Redémarrage")));
         Assert.Equal(HttpStatusCode.BadRequest,
-            (await Put(user, "/api/incidents", Id(i), Incident("Invariant", "Résolu", ""))).StatusCode);
+            (await Put(user, "/api/incidents", Id(i), Incident("Invariant", "Resolved", ""))).StatusCode);
 
         // CHG-07 : un changement standard naît autorisé ; son responsable se désigne à la création.
         var c = await Create(user, "/api/changes", StandardChange("Invariant", await ChangeTestData.StandardModelIdAsync(api), Me));
-        await Json(await Put(user, "/api/changes", Id(c), Change("Invariant", "Standard", "Planifié", null, risk: "Faible", owner: Me)));
-        await Json(await Put(user, "/api/changes", Id(c), Change("Invariant", "Standard", "Mis en œuvre", null, risk: "Faible", owner: Me)));
-        await Json(await Put(user, "/api/changes", Id(c), Change("Invariant", "Standard", "Clos", "Réussi", risk: "Faible", owner: Me)));
+        await Json(await Put(user, "/api/changes", Id(c), Change("Invariant", "Standard", "Scheduled", null, risk: "Low", owner: Me)));
+        await Json(await Put(user, "/api/changes", Id(c), Change("Invariant", "Standard", "Implemented", null, risk: "Low", owner: Me)));
+        await Json(await Put(user, "/api/changes", Id(c), Change("Invariant", "Standard", "Closed", "Successful", risk: "Low", owner: Me)));
         // SOC-15 : un changement clos ne se modifie que par un gestionnaire ; l'invariant tient aussi pour lui.
         Assert.Equal(HttpStatusCode.Forbidden,
-            (await Put(user, "/api/changes", Id(c), Change("Invariant", "Standard", "Clos", "Réussi", risk: "Faible"))).StatusCode);
+            (await Put(user, "/api/changes", Id(c), Change("Invariant", "Standard", "Closed", "Successful", risk: "Low"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest,
-            (await Put(api.Client("Manager", "chef.invariant"), "/api/changes", Id(c), Change("Invariant", "Standard", "Clos", null, risk: "Faible"))).StatusCode);
+            (await Put(api.Client("Manager", "chef.invariant"), "/api/changes", Id(c), Change("Invariant", "Standard", "Closed", null, risk: "Low"))).StatusCode);
     }
 
     [Theory]
@@ -361,7 +361,7 @@ public class ItilModulesTests(ApiFixture api)
     {
         var res = await api.Client().PostAsJsonAsync(path, new
         {
-            title = new string('x', 201), description = "d", impact = "Moyen", urgency = "Moyenne",
+            title = new string('x', 201), description = "d", impact = "Medium", urgency = "Medium",
             category = "c", affectedService = "s"
         });
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);

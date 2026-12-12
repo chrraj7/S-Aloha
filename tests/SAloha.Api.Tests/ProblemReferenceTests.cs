@@ -11,7 +11,7 @@ public class ProblemReferenceTests(ApiFixture api)
 
     private static object NewProblem(string title) => new
     {
-        title, description = "d", impact = "Moyen", urgency = "Moyenne",
+        title, description = "d", impact = "Medium", urgency = "Medium",
         category = "Test", affectedService = "Test"
     };
 

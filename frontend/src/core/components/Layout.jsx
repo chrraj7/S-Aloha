@@ -215,7 +215,7 @@ function NewMenu({ creations, features }) {
   if (creations.length === 0) return null
   return (
     <div className="rail-pop" ref={ref}>
-      <button type="button" className="rail-btn" aria-expanded={!!place} aria-controls="new-menu" aria-label="Nouveau" title="Nouveau…"
+      <button type="button" className="rail-btn" aria-expanded={!!place} aria-controls="new-menu" aria-label="New" title="Nouveau…"
         onClick={(e) => setPlace(place ? null : beside(e.currentTarget))}><IconPlus size={20} /></button>
       {place && (
         <div id="new-menu" className="popover" style={place}>
@@ -355,7 +355,7 @@ export default function Layout() {
           <div className="space-rail">
             {/* ORG-05 : le logo de l'organisation à la place de l'emblème, s'il est réglé. */}
             <Link to="/" className="rail-brand" aria-label={(org.name || 'S-Aloha') + ', ma console'}
-              title={org.name ? org.name + ' · S-Aloha' : 'S-Aloha · ' + SUBTITLE}><OrganisationLogo org={org} background="sombre" size={30} /></Link>
+              title={org.name ? org.name + ' · S-Aloha' : 'S-Aloha · ' + SUBTITLE}><OrganisationLogo org={org} background="dark" size={30} /></Link>
             <button type="button" className="rail-btn" onClick={openPalette} aria-label="Aller à (Ctrl K)" title="Aller à… (Ctrl K)">
               <IconSearch size={20} />
             </button>
@@ -392,7 +392,7 @@ export default function Layout() {
             <div className="drawer-inner">
               <button className="drawer-close" onClick={() => setDrawer(false)} aria-label="Fermer la navigation"><IconClose /></button>
               <div className="brand drawer-brand">
-                <div className="brand-mark"><OrganisationLogo org={org} background="sombre" /></div>
+                <div className="brand-mark"><OrganisationLogo org={org} background="dark" /></div>
                 <div className="brand-text"><p className="brand-name">{org.name || 'S-Aloha'}</p><p className="brand-sub">{org.name ? 'S-Aloha' : SUBTITLE}</p></div>
               </div>
               {/* NAV-09 : les espaces en rangée de boutons, le panneau dessous. */}
@@ -427,7 +427,7 @@ export default function Layout() {
       <div className="content">
         <header className="topbar">
           <button className="topbar-btn" onClick={() => setDrawer(true)} aria-label="Ouvrir la navigation"><IconMenu /></button>
-          <div className="brand-mark small"><OrganisationLogo org={org} background="sombre" size={24} /></div>
+          <div className="brand-mark small"><OrganisationLogo org={org} background="dark" size={24} /></div>
           <span className="brand-name">{org.shortName || 'S-Aloha'}</span>
           <button className="topbar-btn push" onClick={openPalette} aria-label="Aller à" title="Aller à…"><IconSearch /></button>
           <NotificationBell placement="top" />

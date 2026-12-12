@@ -9,15 +9,15 @@ namespace SAloha.Api.Modules.KnowledgeManagement;
 /// </summary>
 public class KnowledgeArticle : Record
 {
-    public static readonly string[] Statuses = ["Brouillon", "Publié", "Archivé"];
+    public static readonly string[] Statuses = ["Draft", "Published", "Archived"];
     /// <summary>Transitions permises (SOC-05, § 4 de la pratique) ; liste vide : statut final.</summary>
     public static readonly Dictionary<string, string[]> Transitions = new()
     {
-        ["Brouillon"] = ["Publié", "Archivé"],
-        ["Publié"] = ["Archivé"],   // retour en Brouillon : automatique, à la retouche (StatusAfterEdit)
-        ["Archivé"] = ["Brouillon"],
+        ["Draft"] = ["Published", "Archived"],
+        ["Published"] = ["Archived"],   // retour en Brouillon : automatique, à la retouche (StatusAfterEdit)
+        ["Archived"] = ["Draft"],
     };
-    public static readonly string[] Types = ["Solution", "Procédure", "Erreur connue", "FAQ"];
+    public static readonly string[] Types = ["Solution", "Procedure", "Known error", "FAQ"];
 
     [MaxLength(20)] public string ArticleType { get; set; } = "Solution";
     public string Content { get; set; } = "";
@@ -45,7 +45,7 @@ public class KnowledgeArticle : Record
     public const int UnhelpfulMargin = 3;
     /// <summary>KB-13 : article publié jugé peu utile, à revoir par son responsable.</summary>
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
-    public bool FlaggedUnhelpful => Status == "Publié" && NotHelpfulCount - HelpfulCount >= UnhelpfulMargin;
+    public bool FlaggedUnhelpful => Status == "Published" && NotHelpfulCount - HelpfulCount >= UnhelpfulMargin;
 }
 
 /// <summary>KB-15 : version publiée d'un article (contenu, rédacteurs, publication), conservée à chaque publication.</summary>

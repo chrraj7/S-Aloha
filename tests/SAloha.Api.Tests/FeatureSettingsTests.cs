@@ -63,9 +63,9 @@ public class FeatureSettingsTests(ApiFixture api) : IAsyncLifetime
         await using (var db = api.Database())
         {
             var lines = await db.AuditEntries.AsNoTracking().Where(a => a.Id > last).OrderBy(a => a.Id).ToListAsync();
-            Assert.Equal([("Tri assisté des tickets — Voisins", "10", "15"), ("Tri assisté des tickets — Suggérer le groupe", "oui", "non")],
+            Assert.Equal([("Assisted ticket triage — Voisins", "10", "15"), ("Assisted ticket triage — Suggérer le groupe", "oui", "non")],
                 lines.Select(a => (a.Field, a.OldValue, a.NewValue)));
-            Assert.All(lines, a => Assert.Equal(("parametre", "Fonctionnalités"), (a.EntityType, a.Reference)));
+            Assert.All(lines, a => Assert.Equal(("setting", "Features"), (a.EntityType, a.Reference)));
             last = lines[^1].Id;
         }
         var saved = await Json(await admin.GetAsync(Path));

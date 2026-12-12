@@ -21,7 +21,7 @@ public class AdminDuplicatesTests(ApiFixture api)
 
     private static object Incident(string title) => new
     {
-        title, description = "d", impact = "Faible", urgency = "Faible", category = "Test", affectedService = "Test"
+        title, description = "d", impact = "Low", urgency = "Low", category = "Test", affectedService = "Test"
     };
 
     private static async Task<List<JsonElement>> PairsWith(HttpClient admin, int id) =>
@@ -44,11 +44,11 @@ public class AdminDuplicatesTests(ApiFixture api)
         var other = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident("Imprimante adm41")));
         var change = await Json(await admin.PostAsJsonAsync("/api/changes", new
         {
-            title = "Changement adm41", changeType = "Normal", risk = "Faible", implementationPlan = "p", backoutPlan = "b"
+            title = "Changement adm41", changeType = "Normal", risk = "Low", implementationPlan = "p", backoutPlan = "b"
         }));
         var problem = await Json(await admin.PostAsJsonAsync("/api/problems", new
         {
-            title = "Problème adm41", description = "d", impact = "Moyen", urgency = "Moyenne", category = "Test", affectedService = "Test"
+            title = "Problème adm41", description = "d", impact = "Medium", urgency = "Medium", category = "Test", affectedService = "Test"
         }));
         // Le doublon est relié à un changement (reporté) et au même problème que l'incident conservé (pas de lien en double).
         await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(dup), toReference = Ref(change) }));
@@ -69,7 +69,7 @@ public class AdminDuplicatesTests(ApiFixture api)
         var comments = (await Json(await admin.GetAsync($"/api/comments?type=incident&id={Id(keep)}"))).GetProperty("comments").EnumerateArray();
         Assert.Contains(comments, c => c.GetProperty("body").GetString() == "Même panne au 3e.");
         var audit = (await Json(await admin.GetAsync($"/api/audit?type=incident&id={Id(keep)}"))).EnumerateArray();
-        Assert.Contains(audit, a => a.GetProperty("action").GetString() == "Fusion" && a.GetProperty("newValue").GetString()!.Contains(Ref(dup)));
+        Assert.Contains(audit, a => a.GetProperty("action").GetString() == "Merge" && a.GetProperty("newValue").GetString()!.Contains(Ref(dup)));
         Assert.Empty(await PairsWith(admin, Id(keep)));
     }
 
@@ -77,7 +77,7 @@ public class AdminDuplicatesTests(ApiFixture api)
     public async Task ADM_41_ADM_42_fusion_refusee_si_elements_propres_et_paire_ecartee()
     {
         var admin = api.Client("Admin", "admin.adm42");
-        object Problem() => new { title = "Fuite mémoire adm42", description = "d", impact = "Moyen", urgency = "Moyenne", category = "Test", affectedService = "Test" };
+        object Problem() => new { title = "Fuite mémoire adm42", description = "d", impact = "Medium", urgency = "Medium", category = "Test", affectedService = "Test" };
         var a = await Json(await admin.PostAsJsonAsync("/api/problems", Problem()));
         var b = await Json(await admin.PostAsJsonAsync("/api/problems", Problem()));
         await Json(await admin.PostAsJsonAsync($"/api/problems/{Id(b)}/analyses", new { method = "FIVE_WHYS", dataJson = "{}", conclusion = (string?)null }));

@@ -114,7 +114,7 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
     /// </summary>
     protected virtual IReadOnlyDictionary<string, string[]>? Transitions => null;
 
-    private static readonly string[] ClosedNames = ["Clos", "Close", "Rejeté", "Rejetée", "Annulée", "Réalisée", "Abandonnée", "Retiré"];
+    private static readonly string[] ClosedNames = ["Closed", "Closed", "Rejected", "Rejected", "Cancelled", "Completed", "Abandoned", "Retired"];
 
     /// <summary>
     /// SOC-15 : statuts finaux de la pratique — sans transition sortante, ou de clôture (Clos,

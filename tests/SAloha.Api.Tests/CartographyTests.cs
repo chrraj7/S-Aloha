@@ -23,7 +23,7 @@ public class CartographyTests(ApiFixture api)
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
     private static string Ref(JsonElement e) => e.GetProperty("reference").GetString()!;
 
-    private static object Ci(string title, string type, string tag, string status = "En service") => new
+    private static object Ci(string title, string type, string tag, string status = "In service") => new
     {
         title = $"{title}-{tag}", ciType = type, environment = "Production", status,
         ownerType = "User", ownerId = $"owner.{tag}", ownerDisplayName = "Propriétaire",
@@ -32,15 +32,15 @@ public class CartographyTests(ApiFixture api)
         businessUnit = type == "Application" ? "Sinistres" : null,
         businessOwnerType = type == "Application" ? "User" : null, businessOwnerId = type == "Application" ? $"metier.{tag}" : null,
         technicalOwnerType = type == "Application" ? "User" : null, technicalOwnerId = type == "Application" ? $"dsi.{tag}" : null,
-        criticality = type == "Application" ? "Vitale" : null,
-        vendor = type is "Réseau" or "Stockage" ? "Dell" : null,
-        serialNumber = type is "Réseau" or "Stockage" ? $"SN-{tag}-{title}" : null,
-        location = type is "Réseau" or "Stockage" ? "Salle 1" : null,
-        rtoHours = type is "Application" or "Données" ? 8 : (int?)null,
-        rpoHours = type is "Application" or "Données" ? 2 : (int?)null,
+        criticality = type == "Application" ? "Vital" : null,
+        vendor = type is "Network" or "Storage" ? "Dell" : null,
+        serialNumber = type is "Network" or "Storage" ? $"SN-{tag}-{title}" : null,
+        location = type is "Network" or "Storage" ? "Salle 1" : null,
+        rtoHours = type is "Application" or "Data" ? 8 : (int?)null,
+        rpoHours = type is "Application" or "Data" ? 2 : (int?)null,
     };
 
-    private async Task<JsonElement> Create(HttpClient c, string title, string type, string tag, string status = "En service") =>
+    private async Task<JsonElement> Create(HttpClient c, string title, string type, string tag, string status = "In service") =>
         await Json(await c.PostAsJsonAsync("/api/configuration-items", Ci(title, type, tag, status)));
 
     private static async Task Relate(HttpClient c, JsonElement source, string type, JsonElement target) =>
@@ -49,7 +49,7 @@ public class CartographyTests(ApiFixture api)
     private async Task<JsonElement> Service(HttpClient m, string tag, int? rto = null, int? rpo = null) =>
         await Json(await m.PostAsJsonAsync("/api/services", new
         {
-            title = $"Gestion des sinistres {tag}", status = "En service", criticality = "Élevée", serviceHours = "24/7",
+            title = $"Gestion des sinistres {tag}", status = "In service", criticality = "High", serviceHours = "24/7",
             ownerType = "User", ownerId = $"svc.{tag}", ownerDisplayName = "Responsable", rtoHours = rto, rpoHours = rpo,
         }));
 
@@ -58,14 +58,14 @@ public class CartographyTests(ApiFixture api)
     {
         var m = api.Client("Manager", $"chef.{tag}");
         var app = await Create(m, "portail", "Application", tag);
-        var data = await Create(m, "base-sinistre", "Données", tag);
-        var engine = await Create(m, "pg", "Base de données", tag);
-        var vm = await Create(m, "vm", "Serveur", tag);
-        var host = await Create(m, "hote", "Stockage", tag);
-        await Relate(m, app, "Lit", data);
-        await Relate(m, data, "Dépend de", engine);
-        await Relate(m, vm, "Héberge", app);
-        await Relate(m, host, "Héberge", vm);
+        var data = await Create(m, "base-sinistre", "Data", tag);
+        var engine = await Create(m, "pg", "Database", tag);
+        var vm = await Create(m, "vm", "Server", tag);
+        var host = await Create(m, "hote", "Storage", tag);
+        await Relate(m, app, "Reads", data);
+        await Relate(m, data, "Depends on", engine);
+        await Relate(m, vm, "Hosts", app);
+        await Relate(m, host, "Hosts", vm);
         var svc = await Service(m, tag, 4, 1);
         await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(app), toReference = Ref(svc) }));
         return (m, svc, app, data, engine, vm, host);
@@ -80,21 +80,21 @@ public class CartographyTests(ApiFixture api)
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
         var m = api.Client("Manager", $"chef.{tag}");
-        var data = await Create(m, "base-client", "Données", tag);
+        var data = await Create(m, "base-client", "Data", tag);
         Assert.Equal((8, 2), (data.GetProperty("rtoHours").GetInt32(), data.GetProperty("rpoHours").GetInt32()));   // RTO et RPO gardés
         var app = await Create(m, "crm", "Application", tag);
         var other = await Create(m, "erp", "Application", tag);
-        var srv = await Create(m, "srv", "Serveur", tag);
+        var srv = await Create(m, "srv", "Server", tag);
 
         // Une relation de données va d'une application vers des données.
-        var wrong = await m.PostAsJsonAsync($"/api/configuration-items/{Id(srv)}/relations", new { type = "Lit", targetReference = Ref(data) });
+        var wrong = await m.PostAsJsonAsync($"/api/configuration-items/{Id(srv)}/relations", new { type = "Reads", targetReference = Ref(data) });
         Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync($"/api/configuration-items/{Id(app)}/relations", new { type = "Écrit", targetReference = Ref(srv) })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync($"/api/configuration-items/{Id(app)}/relations", new { type = "Writes", targetReference = Ref(srv) })).StatusCode);
         // Une seule application propriétaire.
-        await Relate(m, app, "Possède", data);
-        var second = await m.PostAsJsonAsync($"/api/configuration-items/{Id(other)}/relations", new { type = "Possède", targetReference = Ref(data) });
+        await Relate(m, app, "Owns", data);
+        var second = await m.PostAsJsonAsync($"/api/configuration-items/{Id(other)}/relations", new { type = "Owns", targetReference = Ref(data) });
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
-        await Relate(m, other, "Lit", data);
+        await Relate(m, other, "Reads", data);
 
         // CAR-03 : la perte des données touche les applications qui les possèdent ou les lisent.
         var impact = await Json(await m.GetAsync($"/api/configuration-items/{Id(data)}/impact"));
@@ -111,7 +111,7 @@ public class CartographyTests(ApiFixture api)
         Assert.Equal((4, 1), (svc.GetProperty("rtoHours").GetInt32(), svc.GetProperty("rpoHours").GetInt32()));
         var bad = await m.PostAsJsonAsync("/api/services", new
         {
-            title = $"Négatif {tag}", status = "En conception", criticality = "Faible", rtoHours = -1,
+            title = $"Négatif {tag}", status = "In design", criticality = "Low", rtoHours = -1,
         });
         Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
     }
@@ -121,9 +121,9 @@ public class CartographyTests(ApiFixture api)
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
         var (m, svc, app, data, engine, vm, host) = await Setup(tag);
-        var retired = await Create(m, "ancien", "Serveur", tag);
-        await Relate(m, retired, "Héberge", app);
-        await Json(await m.PutAsJsonAsync($"/api/configuration-items/{Id(retired)}", Ci("ancien", "Serveur", tag, "Retiré")));
+        var retired = await Create(m, "ancien", "Server", tag);
+        await Relate(m, retired, "Hosts", app);
+        await Json(await m.PutAsJsonAsync($"/api/configuration-items/{Id(retired)}", Ci("ancien", "Server", tag, "Retired")));
 
         var map = await Json(await m.GetAsync($"/api/services/{Id(svc)}/map"));
         var nodes = Nodes(map);
@@ -136,8 +136,8 @@ public class CartographyTests(ApiFixture api)
         var edges = map.GetProperty("edges").EnumerateArray()
             .Select(e => (e.GetProperty("source").GetString(), e.GetProperty("relation").GetString(), e.GetProperty("target").GetString())).ToList();
         Assert.Contains(($"ci:{Id(app)}", "Supporte", $"service:{Id(svc)}"), edges);
-        Assert.Contains(($"ci:{Id(app)}", "Lit", $"ci:{Id(data)}"), edges);
-        Assert.Contains(($"ci:{Id(host)}", "Héberge", $"ci:{Id(vm)}"), edges);
+        Assert.Contains(($"ci:{Id(app)}", "Reads", $"ci:{Id(data)}"), edges);
+        Assert.Contains(($"ci:{Id(host)}", "Hosts", $"ci:{Id(vm)}"), edges);
         Assert.False(map.GetProperty("truncated").GetBoolean());
     }
 
@@ -168,7 +168,7 @@ public class CartographyTests(ApiFixture api)
         Assert.False((await Json(await m.GetAsync($"/api/services/{Id(svc)}/degradation"))).GetProperty("degraded").GetBoolean());
 
         // Le moteur, deux niveaux sous le service, passe hors service : le service est dégradé, avec le chemin.
-        await Json(await m.PutAsJsonAsync($"/api/configuration-items/{Id(engine)}", Ci("pg", "Base de données", tag, "Hors service")));
+        await Json(await m.PutAsJsonAsync($"/api/configuration-items/{Id(engine)}", Ci("pg", "Database", tag, "Out of service")));
         var degradation = await Json(await m.GetAsync($"/api/services/{Id(svc)}/degradation"));
         Assert.True(degradation.GetProperty("degraded").GetBoolean());
         var cause = degradation.GetProperty("cis").EnumerateArray().Single();
@@ -184,7 +184,7 @@ public class CartographyTests(ApiFixture api)
         }
         var map = await Json(await m.GetAsync($"/api/services/{Id(svc)}/map"));
         var hidden = map.GetProperty("nodes").EnumerateArray().Single(n => n.GetProperty("hidden").GetBoolean());
-        Assert.Equal((0, "CI d'un autre périmètre", 0), (hidden.GetProperty("id").GetInt32(), hidden.GetProperty("title").GetString(), hidden.GetProperty("tier").GetInt32()));
+        Assert.Equal((0, "CI in another perimeter", 0), (hidden.GetProperty("id").GetInt32(), hidden.GetProperty("title").GetString(), hidden.GetProperty("tier").GetInt32()));
         Assert.DoesNotContain(map.GetProperty("nodes").EnumerateArray(), n => n.GetProperty("reference").GetString() == Ref(vm));
         Assert.True(Nodes(map).ContainsKey(Ref(host)));
         var key = hidden.GetProperty("key").GetString();
@@ -198,7 +198,7 @@ public class CartographyTests(ApiFixture api)
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
         var m = api.Client("Manager", $"chef.{tag}");
-        var vm = await Create(m, "vm", "Serveur", tag);
+        var vm = await Create(m, "vm", "Server", tag);
         var url = $"/api/configuration-items/{Id(vm)}/reconstruction";
         var empty = await Json(await m.GetAsync(url));
         Assert.False(empty.GetProperty("complete").GetBoolean());
@@ -206,7 +206,7 @@ public class CartographyTests(ApiFixture api)
 
         var article = await Json(await m.PostAsJsonAsync("/api/knowledge", new
         {
-            title = $"Reconstruire la VM {tag}", description = "Procédure", articleType = "Solution", content = "1. Restaurer", keywords = "pra",
+            title = $"Reconstruire la VM {tag}", description = "Procedure", articleType = "Solution", content = "1. Restaurer", keywords = "pra",
         }));
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, new { rebuildHours = 2.5, automation = "Totale" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, new { rebuildHours = -1 })).StatusCode);
@@ -214,7 +214,7 @@ public class CartographyTests(ApiFixture api)
         var sheet = await Json(await m.PutAsJsonAsync(url, new
         {
             rebuildHours = 2.46, recoverySite = "Site de secours B", procedureArticleId = Id(article),
-            automation = "Partielle", automationTool = "Terraform", confidence = "Moyen",
+            automation = "Partial", automationTool = "Terraform", confidence = "Medium",
         }));
         Assert.Equal(2.5m, sheet.GetProperty("rebuildHours").GetDecimal());
         Assert.Equal(Ref(article), sheet.GetProperty("procedure").GetProperty("reference").GetString());
@@ -222,14 +222,14 @@ public class CartographyTests(ApiFixture api)
 
         // CAR-17 : le propriétaire ou un gestionnaire enregistre un test ; un autre utilisateur, non.
         var tests = $"/api/configuration-items/{Id(vm)}/restoration-tests";
-        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", $"autre.{tag}").PostAsJsonAsync(tests, new { testedOn = DateTime.UtcNow.Date, result = "Réussi" })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync(tests, new { testedOn = DateTime.UtcNow.Date.AddDays(3), result = "Réussi" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", $"autre.{tag}").PostAsJsonAsync(tests, new { testedOn = DateTime.UtcNow.Date, result = "Successful" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync(tests, new { testedOn = DateTime.UtcNow.Date.AddDays(3), result = "Successful" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync(tests, new { testedOn = DateTime.UtcNow.Date, result = "Bof" })).StatusCode);
         // Un test réussi d'il y a 13 mois ne suffit pas ; celui de la semaine dernière, si.
-        var old = await Json(await m.PostAsJsonAsync(tests, new { testedOn = DateTime.UtcNow.Date.AddMonths(-13), result = "Réussi" }));
+        var old = await Json(await m.PostAsJsonAsync(tests, new { testedOn = DateTime.UtcNow.Date.AddMonths(-13), result = "Successful" }));
         Assert.False(old.GetProperty("complete").GetBoolean());
         var owner = api.Client("User", $"owner.{tag}");
-        var done = await Json(await owner.PostAsJsonAsync(tests, new { testedOn = DateTime.UtcNow.Date.AddDays(-7), result = "Réussi", comment = "Restauration en 2 h" }));
+        var done = await Json(await owner.PostAsJsonAsync(tests, new { testedOn = DateTime.UtcNow.Date.AddDays(-7), result = "Successful", comment = "Restauration en 2 h" }));
         Assert.True(done.GetProperty("complete").GetBoolean());
         Assert.Equal(2, done.GetProperty("tests").GetArrayLength());
         await using (var db = api.Database())
@@ -240,7 +240,7 @@ public class CartographyTests(ApiFixture api)
         var elsewhere = Id(await Json(await api.Client().PostAsJsonAsync("/api/admin/perimeters", new { name = $"Siège {tag}" })));
         var hiddenArticle = Id(await Json(await api.Client().PostAsJsonAsync("/api/knowledge", new
         {
-            title = $"Autre procédure {tag}", description = "Procédure", articleType = "Solution", content = "1. Restaurer", keywords = "pra",
+            title = $"Autre procédure {tag}", description = "Procedure", articleType = "Solution", content = "1. Restaurer", keywords = "pra",
         })));
         await using (var db = api.Database())
         {

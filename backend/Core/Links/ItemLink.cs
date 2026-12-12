@@ -65,7 +65,7 @@ public static class ItemLinks
             { Id = x.Id, Reference = x.Reference, Title = x.Title, Status = x.Status, PerimeterId = x.PerimeterId, Shared = true })),
         new("agreement", "SLA", db => Of(db.Agreements)),
         new("article", "KB", db => db.KnowledgeArticles.Select(x => new LinkTarget
-            { Id = x.Id, Reference = x.Reference, Title = x.Title, Status = x.Status, PerimeterId = x.PerimeterId, Shared = x.Status == "Publié" })),
+            { Id = x.Id, Reference = x.Reference, Title = x.Title, Status = x.Status, PerimeterId = x.PerimeterId, Shared = x.Status == "Published" })),
         new("improvement", "AMI", db => Of(db.Improvements)),
         new("assessment", "EVA", db => Of(db.Assessments)),
         new("project", "PRJ", db => Of(db.Projects)),

@@ -18,7 +18,7 @@ namespace SAloha.Api.Core.Organisation;
 [ApiController]
 public partial class OrganisationController(AppDbContext db, OrganisationClock clock) : ControllerBase
 {
-    public const string AuditType = "parametre";
+    public const string AuditType = "setting";
 
     private string Me => User.Identity?.Name ?? "";
     private string MyDisplay => User.FindFirst("displayName")?.Value ?? Me;
@@ -49,7 +49,7 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
     [AllowAnonymous]
     public async Task<IActionResult> Logo([FromQuery] string? theme, [FromQuery] string? v)
     {
-        if (!OrganisationLogo.Themes.Contains(theme)) return BadRequest(new { message = "Thème inconnu : clair ou sombre." });
+        if (!OrganisationLogo.Themes.Contains(theme)) return BadRequest(new { message = "Unknown theme: light or dark." });
         var logo = await db.OrganisationLogos.AsNoTracking().FirstOrDefaultAsync(l => l.Theme == theme);
         if (logo is null) return NotFound();
         Response.Headers[HeaderNames.XContentTypeOptions] = "nosniff";
@@ -138,7 +138,7 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
     [RequestSizeLimit(LogoImage.MaxBytes + 64 * 1024)]
     public async Task<IActionResult> PutLogo([FromQuery] string? theme, IFormFile? file)
     {
-        if (!OrganisationLogo.Themes.Contains(theme)) return BadRequest(new { message = "Thème inconnu : clair ou sombre." });
+        if (!OrganisationLogo.Themes.Contains(theme)) return BadRequest(new { message = "Unknown theme: light or dark." });
         if (file is null) return BadRequest(new { message = "Aucun fichier reçu." });
         if (file.Length > LogoImage.MaxBytes) return BadRequest(new { message = "Logo trop lourd : 512 Ko au plus." });
         using var buffer = new MemoryStream();
@@ -164,7 +164,7 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> DeleteLogo([FromQuery] string? theme)
     {
-        if (!OrganisationLogo.Themes.Contains(theme)) return BadRequest(new { message = "Thème inconnu : clair ou sombre." });
+        if (!OrganisationLogo.Themes.Contains(theme)) return BadRequest(new { message = "Unknown theme: light or dark." });
         var logo = await db.OrganisationLogos.FirstOrDefaultAsync(l => l.Theme == theme);
         if (logo is not null)
         {
@@ -193,7 +193,7 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
         return parts.Count == 0 ? null : "Support : " + string.Join(" · ", parts);
     }
 
-    private static string LogoField(string theme) => theme == OrganisationLogo.Light ? "logoClair" : "logoSombre";
+    private static string LogoField(string theme) => theme == OrganisationLogo.Light ? "logoLight" : "logoDark";
 
     private static OrganisationSupportView Support(OrganisationSettings s) => new(s.SupportEmail, s.SupportPhone, s.SupportUrl);
 

@@ -14,10 +14,10 @@ namespace SAloha.Features.Tests;
 /// <summary>CMA-07, CMA-09 : l'entrée d'un lot et la lecture des propositions, en fonctions pures.</summary>
 public class CmdbTasksTests
 {
-    private static CiRecord Ci(int id, string title, string type = "Serveur", string? os = null, string? description = null, string? ip = null,
+    private static CiRecord Ci(int id, string title, string type = "Server", string? os = null, string? description = null, string? ip = null,
         string? serial = null, int perimeter = 7) =>
-        new(id, perimeter, $"CI-{id}", title, description, "En service", type, "Production", os, null, null, serial, ip, null, "hery.rakoto",
-            [new CiRelationRead(id, 3, "Héberge")], []);
+        new(id, perimeter, $"CI-{id}", title, description, "In service", type, "Production", os, null, null, serial, ip, null, "hery.rakoto",
+            [new CiRelationRead(id, 3, "Hosts")], []);
 
     [Fact]
     public void CMA_07_seuls_les_champs_utiles_partent_et_les_valeurs_sensibles_sont_masquees()
@@ -30,14 +30,14 @@ public class CmdbTasksTests
         var item = JsonDocument.Parse(input).RootElement[0];
         Assert.Equal(["id", "nom", "type", "environnement", "systeme", "constructeur", "modele", "description", "relations"],
             item.EnumerateObject().Select(p => p.Name));
-        Assert.Equal("Héberge base-paie", item.GetProperty("relations")[0].GetString());
+        Assert.Equal("Hosts base-paie", item.GetProperty("relations")[0].GetString());
         Assert.True(item.GetProperty("description").GetString()!.Length <= 1000);
     }
 
     [Fact]
     public void CMA_09_une_proposition_hors_du_lot_vide_ou_sans_convention_est_ecartee_et_comptee()
     {
-        var batch = new[] { Ci(1, "srvpaie1", os: "Win2019 std"), Ci(2, "base-paie", type: "Base de données") }.ToDictionary(c => c.Id);
+        var batch = new[] { Ci(1, "srvpaie1", os: "Win2019 std"), Ci(2, "base-paie", type: "Database") }.ToDictionary(c => c.Id);
         var normalize = JsonDocument.Parse("""
             { "propositions": [
               { "ci": 1, "champ": "operatingSystem", "valeur": "Windows Server 2019 Standard", "motif": "Écriture normalisée." },
@@ -55,7 +55,7 @@ public class CmdbTasksTests
             { "propositions": [ { "ci": 1, "nom": "SRV-PAIE-01", "motif": "Convention des serveurs." },
               { "ci": 2, "nom": "BDD-PAIE-01", "motif": "Pas de convention : écarté." }, { "ci": 1, "nom": "srvpaie1", "motif": "Inchangé." } ] }
             """).RootElement;
-        (kept, rejected) = CmdbTasks.Read(CmdbTasks.Rename, rename, batch, new HashSet<string> { "Serveur" });
+        (kept, rejected) = CmdbTasks.Read(CmdbTasks.Rename, rename, batch, new HashSet<string> { "Server" });
         Assert.Equal([("title", "SRV-PAIE-01")], kept.Select(k => (k.Field, k.Value)));
         Assert.Equal(1, rejected);
         // Le schéma borne les types et les champs (OPT-25) : un type hors liste n'atteint jamais la lecture.
@@ -67,8 +67,8 @@ public class CmdbTasksTests
 /// <summary>CMA-06, CMA-09 : présélection des doublons candidats et lecture des fusions, en fonctions pures.</summary>
 public class DuplicatesTests
 {
-    private static CiRecord Ci(int id, string title, string type = "Serveur", string environment = "Production") =>
-        new(id, 7, $"CI-{id}", title, null, "En service", type, environment, null, null, null, null, null, null, null, [], []);
+    private static CiRecord Ci(int id, string title, string type = "Server", string environment = "Production") =>
+        new(id, 7, $"CI-{id}", title, null, "In service", type, environment, null, null, null, null, null, null, null, [], []);
 
     [Fact]
     public void CMA_06_noms_proches_une_fois_normalises_mais_pas_deux_numeros_differents()
@@ -86,8 +86,8 @@ public class DuplicatesTests
     {
         var items = new[]
         {
-            Ci(1, "srvpaie1"), Ci(2, "SRV-PAIE-01"), Ci(3, "Serveur paie prod", "Autre"), Ci(4, "SRV-PAIE-01", environment: "Recette"),
-            Ci(5, "SRV-PAIE-01", "Base de données"), Ci(6, "Gestion RH", "Application"), Ci(7, "gestion-rh", "Logiciel"),
+            Ci(1, "srvpaie1"), Ci(2, "SRV-PAIE-01"), Ci(3, "Serveur paie prod", "Other"), Ci(4, "SRV-PAIE-01", environment: "Acceptance"),
+            Ci(5, "SRV-PAIE-01", "Database"), Ci(6, "Gestion RH", "Application"), Ci(7, "gestion-rh", "Software"),
         };
         var pairs = Duplicates.Candidates(items, new HashSet<(int, int)> { (2, 3) });
         // 6-7 (même nom, Application et Logiciel), 1-2 (proches), 1-3 et 3-5 (« paie », Autre compatible avec tout type) ; 2-3 rejetée ;
@@ -125,9 +125,9 @@ public class DuplicatesTests
 /// <summary>CMA-02, CMA-09 : Relier (CI cités par les descriptions) et Criticité (applications sans criticité), en fonctions pures.</summary>
 public class RelationsTests
 {
-    private static CiRecord Ci(int id, string title, string type = "Serveur", string? description = null, string? criticality = null,
+    private static CiRecord Ci(int id, string title, string type = "Server", string? description = null, string? criticality = null,
         List<CiRelationRead>? outgoing = null) =>
-        new(id, 7, $"CI-2026-00{id}", title, description, "En service", type, "Production", null, null, null, null, null, null, null, outgoing ?? [], [],
+        new(id, 7, $"CI-2026-00{id}", title, description, "In service", type, "Production", null, null, null, null, null, null, null, outgoing ?? [], [],
             criticality);
 
     [Fact]
@@ -136,7 +136,7 @@ public class RelationsTests
         var items = new[]
         {
             Ci(11, "APP-PAIE", "Application", "Lit ses données dans BDD-PAIE ; tourne sur la VM CI-2026-0013."),
-            Ci(12, "BDD-PAIE", "Base de données"),
+            Ci(12, "BDD-PAIE", "Database"),
             Ci(13, "VM-01"),
             Ci(14, "SRV-WEB", description: "Serveur web public, sans dépendance."),
             Ci(15, "RH", "Application", "Interface avec la paie RH."),   // « RH » : nom trop court pour être reconnu
@@ -150,31 +150,31 @@ public class RelationsTests
     [Fact]
     public void CMA_09_une_relation_hors_analyse_vers_soi_ou_existante_est_ecartee_et_une_criticite_ne_vise_qu_une_application_sans_criticite()
     {
-        var app = Ci(11, "APP-PAIE", "Application", "Lit BDD-PAIE.", outgoing: [new CiRelationRead(11, 13, "Dépend de")]);
-        var subjects = new[] { new RelationSubject(app, [Ci(12, "BDD-PAIE", "Base de données")]) };
+        var app = Ci(11, "APP-PAIE", "Application", "Lit BDD-PAIE.", outgoing: [new CiRelationRead(11, 13, "Depends on")]);
+        var subjects = new[] { new RelationSubject(app, [Ci(12, "BDD-PAIE", "Database")]) };
         var output = JsonDocument.Parse("""
             { "propositions": [
-              { "source": 11, "cible": 12, "relation": "Dépend de", "motif": "La description cite la base." },
-              { "source": 11, "cible": 12, "relation": "Dépend de", "motif": "Deux fois : ignorée." },
-              { "source": 11, "cible": 11, "relation": "Dépend de", "motif": "Vers soi : écartée." },
-              { "source": 11, "cible": 13, "relation": "Dépend de", "motif": "Existe déjà : écartée." },
-              { "source": 11, "cible": 99, "relation": "Héberge", "motif": "Hors de l'analyse : écartée." },
-              { "source": 12, "cible": 11, "relation": "Héberge", "motif": "Source non soumise : écartée." } ] }
+              { "source": 11, "cible": 12, "relation": "Depends on", "motif": "La description cite la base." },
+              { "source": 11, "cible": 12, "relation": "Depends on", "motif": "Deux fois : ignorée." },
+              { "source": 11, "cible": 11, "relation": "Depends on", "motif": "Vers soi : écartée." },
+              { "source": 11, "cible": 13, "relation": "Depends on", "motif": "Existe déjà : écartée." },
+              { "source": 11, "cible": 99, "relation": "Hosts", "motif": "Hors de l'analyse : écartée." },
+              { "source": 12, "cible": 11, "relation": "Hosts", "motif": "Source non soumise : écartée." } ] }
             """).RootElement;
         var (kept, rejected) = Relations.Read(output, subjects, new HashSet<int> { 11, 12, 13 });
-        Assert.Equal([new RelationProposal(11, 12, "Dépend de", "La description cite la base.")], kept);
+        Assert.Equal([new RelationProposal(11, 12, "Depends on", "La description cite la base.")], kept);
         Assert.Equal(4, rejected);
         Assert.NotNull(SchemaCheck.Error(JsonDocument.Parse("""{ "propositions": [ { "source": 11, "cible": 12, "relation": "Utilise", "motif": "-" } ] }""").RootElement,
             Relations.Schema));
 
-        var batch = new[] { Ci(21, "Paie", "Application"), Ci(22, "Messagerie", "Application", criticality: "Majeure"), Ci(23, "srv1") }.ToDictionary(c => c.Id);
+        var batch = new[] { Ci(21, "Paie", "Application"), Ci(22, "Messagerie", "Application", criticality: "Major"), Ci(23, "srv1") }.ToDictionary(c => c.Id);
         var criticality = JsonDocument.Parse("""
-            { "propositions": [ { "ci": 21, "criticite": "Vitale", "motif": "La paie arrête l'activité." },
-              { "ci": 22, "criticite": "Vitale", "motif": "A déjà sa criticité : écartée." },
-              { "ci": 23, "criticite": "Mineure", "motif": "Pas une application : écartée." } ] }
+            { "propositions": [ { "ci": 21, "criticite": "Vital", "motif": "La paie arrête l'activité." },
+              { "ci": 22, "criticite": "Vital", "motif": "A déjà sa criticité : écartée." },
+              { "ci": 23, "criticite": "Minor", "motif": "Pas une application : écartée." } ] }
             """).RootElement;
         var (critical, refused) = CmdbTasks.Read(CmdbTasks.Criticality, criticality, batch, new HashSet<string>());
-        Assert.Equal([new CmdbProposal(21, "criticality", "Vitale", "La paie arrête l'activité.")], critical);
+        Assert.Equal([new CmdbProposal(21, "criticality", "Vital", "La paie arrête l'activité.")], critical);
         Assert.Equal(2, refused);
     }
 }
@@ -182,19 +182,19 @@ public class RelationsTests
 /// <summary>CMA-08 : aide au sas, candidats présélectionnés et lecture des réponses, en fonctions pures.</summary>
 public class StagingTests
 {
-    private static CiRecord Ci(int id, string title, string type = "Serveur", string status = "En service", int perimeter = 7) =>
+    private static CiRecord Ci(int id, string title, string type = "Server", string status = "In service", int perimeter = 7) =>
         new(id, perimeter, $"CI-{id}", title, null, status, type, "Production", null, null, null, null, null, null, null, [], []);
 
-    private static StagingAsset Asset(int id, string host, int? matched = null, string type = "Serveur") =>
-        new(id, 7, "À rapprocher", host, "10.9.0.4", "00:11:22:33:44:55", "SN-77-AX", null, null, "Linux", type, "22,443", "IpSweep", false, matched);
+    private static StagingAsset Asset(int id, string host, int? matched = null, string type = "Server") =>
+        new(id, 7, "To reconcile", host, "10.9.0.4", "00:11:22:33:44:55", "SN-77-AX", null, null, "Linux", type, "22,443", "IpSweep", false, matched);
 
     [Fact]
     public void CMA_08_candidats_serveurs_ou_equipements_du_perimetre_aux_noms_proches_et_le_CI_en_conflit()
     {
         var items = new[]
         {
-            Ci(1, "SRV-PAIE-01"), Ci(2, "srvpaie1", "Application"), Ci(3, "SRV-PAIE-01-old", status: "Retiré"), Ci(4, "srvpaie1", perimeter: 8),
-            Ci(5, "SRV-MAIL-01"), Ci(6, "NAS-01", "Stockage"),
+            Ci(1, "SRV-PAIE-01"), Ci(2, "srvpaie1", "Application"), Ci(3, "SRV-PAIE-01-old", status: "Retired"), Ci(4, "srvpaie1", perimeter: 8),
+            Ci(5, "SRV-MAIL-01"), Ci(6, "NAS-01", "Storage"),
         };
         var subjects = Staging.Subjects([Asset(10, "srvpaie1.siege.local"), Asset(11, "inconnu-77", matched: 6)], items);
         Assert.Equal([1], subjects[0].Candidates.Select(c => c.Id));   // ni l'application, ni le retiré, ni l'autre périmètre
@@ -215,14 +215,14 @@ public class StagingTests
 
         var output = JsonDocument.Parse("""
             { "propositions": [
-              { "actif": 10, "ci": 1, "type": "Serveur", "motif": "Même nom d'hôte." },
-              { "actif": 10, "ci": 0, "type": "Réseau", "motif": "Second avis : ignoré." },
-              { "actif": 11, "ci": 0, "type": "Poste de travail", "motif": "Ports d'impression." },
-              { "actif": 11, "ci": 1, "type": "Serveur", "motif": "Pas son candidat : écarté." },
-              { "actif": 99, "ci": 0, "type": "Autre", "motif": "Hors de la requête : écarté." } ] }
+              { "actif": 10, "ci": 1, "type": "Server", "motif": "Même nom d'hôte." },
+              { "actif": 10, "ci": 0, "type": "Network", "motif": "Second avis : ignoré." },
+              { "actif": 11, "ci": 0, "type": "Workstation", "motif": "Ports d'impression." },
+              { "actif": 11, "ci": 1, "type": "Server", "motif": "Pas son candidat : écarté." },
+              { "actif": 99, "ci": 0, "type": "Other", "motif": "Hors de la requête : écarté." } ] }
             """).RootElement;
         var (kept, rejected) = Staging.Read(output, subjects);
-        Assert.Equal([new StagingProposal(10, "matchedCiId", "1", "Même nom d'hôte."), new StagingProposal(11, "ciType", "Poste de travail", "Ports d'impression.")], kept);
+        Assert.Equal([new StagingProposal(10, "matchedCiId", "1", "Même nom d'hôte."), new StagingProposal(11, "ciType", "Workstation", "Ports d'impression.")], kept);
         Assert.Equal(2, rejected);
         Assert.Null(SchemaCheck.Error(output, Staging.Schema));
     }
@@ -292,7 +292,7 @@ public sealed class FakeCmdbApi : IAsyncLifetime
         });
         app.MapGet("/internal/language-model", () => Results.Json(new
         {
-            enabled = true, location = "Dans le SI", url = ModelUrl ?? Url + "/v1", model = ModelName, key = (string?)null,
+            enabled = true, location = "On-premises", url = ModelUrl ?? Url + "/v1", model = ModelName, key = (string?)null,
             timeoutSeconds = ModelTimeoutSeconds, maxResponseKb = 64,
         }));
         app.MapPost("/internal/language-model/calls", async (HttpContext c) =>
@@ -332,12 +332,12 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
     private static object Item(int id, string title, string type, string? os = null, string? description = null, string? ip = null, string? serial = null,
         int perimeter = 7) => new
         {
-            id, perimeterId = perimeter, reference = $"CI-{id}", title, description, status = "En service", ciType = type, environment = "Production",
+            id, perimeterId = perimeter, reference = $"CI-{id}", title, description, status = "In service", ciType = type, environment = "Production",
             operatingSystem = os, vendor = (string?)null, model = (string?)null, serialNumber = serial, ipAddress = ip, macAddress = (string?)null,
             ownerId = "hery.rakoto", outgoing = Array.Empty<object>(), incoming = Array.Empty<object>(),
         };
 
-    private void Analysis(int id, string[] tasks, string status = "En file", int perimeter = 7)
+    private void Analysis(int id, string[] tasks, string status = "Queued", int perimeter = 7)
     {
         api.Analyses[id] = new { id, perimeterId = perimeter, tasks, configurationItemIds = (int[]?)null, status, itemCount = 3 };
         api.Events.Enqueue(new
@@ -352,7 +352,7 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
         for (var i = 0; i < 200; i++)
         {
             var last = api.Reports.Where(r => r.Id == id).Select(r => r.Report).LastOrDefault();
-            if (last.ValueKind == JsonValueKind.Object && last.GetProperty("status").GetString() is "Terminée" or "En échec") return last;
+            if (last.ValueKind == JsonValueKind.Object && last.GetProperty("status").GetString() is "Done" or "Failed") return last;
             await Task.Delay(50);
         }
         return null;
@@ -363,33 +363,33 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
     {
         api.Items =
         [
-            Item(1, "srvpaie1", "Serveur", os: "Win2019 std", description: "Paie, joignable en 10.1.2.3, série SN-7781-AX.", ip: "10.1.2.3", serial: "SN-7781-AX"),
-            Item(2, "Serveur paie prod", "Autre", os: "Windows Server 2019 Standard"),
-            Item(3, "base-paie", "Base de données"),
-            Item(4, "srv-usine-07", "Serveur", perimeter: 8),   // d'un autre périmètre : jamais envoyé (CMA-07)
+            Item(1, "srvpaie1", "Server", os: "Win2019 std", description: "Paie, joignable en 10.1.2.3, série SN-7781-AX.", ip: "10.1.2.3", serial: "SN-7781-AX"),
+            Item(2, "Serveur paie prod", "Other", os: "Windows Server 2019 Standard"),
+            Item(3, "base-paie", "Database"),
+            Item(4, "srv-usine-07", "Server", perimeter: 8),   // d'un autre périmètre : jamais envoyé (CMA-07)
         ];
-        api.Naming = [new { ciType = "Serveur", description = "SRV-<RÔLE>-<NN>, en majuscules", examples = new[] { "SRV-PAIE-01", "SRV-MAIL-02" } }];
+        api.Naming = [new { ciType = "Server", description = "SRV-<RÔLE>-<NN>, en majuscules", examples = new[] { "SRV-PAIE-01", "SRV-MAIL-02" } }];
         api.Replies["rename"] = """{ "propositions": [ { "ci": 1, "nom": "SRV-PAIE-01", "motif": "Convention des serveurs." }, { "ci": 3, "nom": "BDD-PAIE", "motif": "Hors du lot." } ] }""";
         api.Replies["normalize"] = """
             { "propositions": [ { "ci": 1, "champ": "operatingSystem", "valeur": "Windows Server 2019 Standard", "motif": "Écriture normalisée." },
               { "ci": 2, "champ": "operatingSystem", "valeur": "Windows Server 2019 Standard", "motif": "Déjà ainsi : ignoré." },
               { "ci": 99, "champ": "model", "valeur": "DL380", "motif": "Inconnu." } ] }
             """;
-        api.Replies["reclassify"] = """{ "propositions": [ { "ci": 2, "type": "Serveur", "motif": "Un serveur, d'après son nom et son système." } ] }""";
+        api.Replies["reclassify"] = """{ "propositions": [ { "ci": 2, "type": "Server", "motif": "Un serveur, d'après son nom et son système." } ] }""";
         Analysis(501, ["rename", "normalize", "reclassify"]);
 
         using var container = Container();
         container.CreateClient();
         var report = await FinalReport(501);
         Assert.NotNull(report);
-        Assert.Equal(("Terminée", 3, 2), (report!.Value.GetProperty("status").GetString(), report.Value.GetProperty("proposalCount").GetInt32(),
+        Assert.Equal(("Done", 3, 2), (report!.Value.GetProperty("status").GetString(), report.Value.GetProperty("proposalCount").GetInt32(),
             report.Value.GetProperty("rejectedCount").GetInt32()));
-        Assert.Equal("En cours", api.Reports.First(r => r.Id == 501).Report.GetProperty("status").GetString());
+        Assert.Equal("In progress", api.Reports.First(r => r.Id == 501).Report.GetProperty("status").GetString());
 
         var proposals = api.Proposals.Where(p => p.GetProperty("feature").GetString() == "assisted-cmdb")
             .Select(p => (p.GetProperty("targetType").GetString(), p.GetProperty("targetId").GetInt32(), p.GetProperty("field").GetString(), p.GetProperty("after").GetString()))
             .ToList();
-        Assert.Equal([("ci", 1, "title", "SRV-PAIE-01"), ("ci", 1, "operatingSystem", "Windows Server 2019 Standard"), ("ci", 2, "ciType", "Serveur")], proposals);
+        Assert.Equal([("ci", 1, "title", "SRV-PAIE-01"), ("ci", 1, "operatingSystem", "Windows Server 2019 Standard"), ("ci", 2, "ciType", "Server")], proposals);
 
         // CMA-07 : ni adresse ni numéro de série en clair, aucun CI d'un autre périmètre ; Renommer ne voit que les types qui ont une convention.
         var requests = api.ModelRequests.Select(r => (Task: r.GetProperty("response_format").GetProperty("json_schema").GetProperty("name").GetString(),
@@ -406,10 +406,10 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
     {
         api.Items =
         [
-            Item(21, "srvpaie1", "Serveur", ip: "10.1.2.3"),
-            Item(22, "SRV-PAIE-01", "Serveur"),
-            Item(23, "Serveur paie prod", "Serveur"),
-            Item(24, "SRV-MAIL-01", "Serveur"),   // sans paire candidate : jamais envoyé
+            Item(21, "srvpaie1", "Server", ip: "10.1.2.3"),
+            Item(22, "SRV-PAIE-01", "Server"),
+            Item(23, "Serveur paie prod", "Server"),
+            Item(24, "SRV-MAIL-01", "Server"),   // sans paire candidate : jamais envoyé
         ];
         api.Declined = [[22, 23]];
         api.Replies["merge"] = """
@@ -422,7 +422,7 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
         container.CreateClient();
         var report = await FinalReport(504);
         Assert.NotNull(report);
-        Assert.Equal(("Terminée", 1, 1), (report!.Value.GetProperty("status").GetString(), report.Value.GetProperty("proposalCount").GetInt32(),
+        Assert.Equal(("Done", 1, 1), (report!.Value.GetProperty("status").GetString(), report.Value.GetProperty("proposalCount").GetInt32(),
             report.Value.GetProperty("rejectedCount").GetInt32()));
         var merge = Assert.Single(api.Proposals, p => p.GetProperty("field").GetString() == "merge");
         Assert.Equal((21, "22"), (merge.GetProperty("targetId").GetInt32(), merge.GetProperty("after").GetString()));
@@ -439,20 +439,20 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
     public async Task CMA_02_Relier_et_Criticite_deposent_une_relation_orientee_et_la_criticite_d_une_application()
     {
         var app = Item(31, "APP-PAIE", "Application", description: "Lit ses données dans BDD-PAIE.");
-        api.Items = [app, Item(32, "BDD-PAIE", "Base de données"), Item(33, "SRV-WEB", "Serveur", description: "Serveur web, sans dépendance.")];
-        api.Replies["relate"] = """{ "propositions": [ { "source": 31, "cible": 32, "relation": "Dépend de", "motif": "La description cite la base." } ] }""";
-        api.Replies["criticality"] = """{ "propositions": [ { "ci": 31, "criticite": "Vitale", "motif": "La paie arrête l'activité." } ] }""";
+        api.Items = [app, Item(32, "BDD-PAIE", "Database"), Item(33, "SRV-WEB", "Server", description: "Serveur web, sans dépendance.")];
+        api.Replies["relate"] = """{ "propositions": [ { "source": 31, "cible": 32, "relation": "Depends on", "motif": "La description cite la base." } ] }""";
+        api.Replies["criticality"] = """{ "propositions": [ { "ci": 31, "criticite": "Vital", "motif": "La paie arrête l'activité." } ] }""";
         Analysis(505, ["relate", "criticality"]);
 
         using var container = Container();
         container.CreateClient();
         var report = await FinalReport(505);
         Assert.NotNull(report);
-        Assert.Equal(("Terminée", 2, 0), (report!.Value.GetProperty("status").GetString(), report.Value.GetProperty("proposalCount").GetInt32(),
+        Assert.Equal(("Done", 2, 0), (report!.Value.GetProperty("status").GetString(), report.Value.GetProperty("proposalCount").GetInt32(),
             report.Value.GetProperty("rejectedCount").GetInt32()));
         var mine = api.Proposals.Where(p => p.GetProperty("targetId").GetInt32() == 31)
             .Select(p => (p.GetProperty("field").GetString(), p.GetProperty("after").GetString())).ToList();
-        Assert.Equal([("criticality", "Vitale"), ("relation", "32|Dépend de")], mine);
+        Assert.Equal([("criticality", "Vital"), ("relation", "32|Depends on")], mine);
         // Relier ne soumet que la source qui cite un autre CI ; Criticité, que l'application sans criticité.
         var relate = Assert.Single(api.ModelRequests, r => r.GetProperty("response_format").GetProperty("json_schema").GetProperty("name").GetString() == "relate");
         Assert.DoesNotContain("SRV-WEB", relate.GetProperty("messages")[1].GetProperty("content").GetString());
@@ -464,19 +464,19 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
     [Fact]
     public async Task CMA_08_a_la_fin_d_une_decouverte_les_actifs_laisses_au_sas_recoivent_un_CI_candidat_ou_un_type()
     {
-        api.Items = [Item(41, "srvweb1", "Serveur"), Item(42, "Paie", "Application")];
+        api.Items = [Item(41, "srvweb1", "Server"), Item(42, "Paie", "Application")];
         api.StagingRead = new
         {
-            job = new { id = 61, perimeterId = 7, assistedCmdb = true, lastStatus = "Réussie" },
+            job = new { id = 61, perimeterId = 7, assistedCmdb = true, lastStatus = "Succeeded" },
             assets = new object[]
             {
-                new { id = 71, perimeterId = 7, status = "À rapprocher", hostname = "srvweb1.siege.local", ipAddress = "10.9.0.7", detectedType = "Serveur", inDirectory = true },
-                new { id = 72, perimeterId = 7, status = "À rapprocher", hostname = "imp-rdc", ipAddress = "10.9.0.8", detectedType = "Autre", inDirectory = false },
+                new { id = 71, perimeterId = 7, status = "To reconcile", hostname = "srvweb1.siege.local", ipAddress = "10.9.0.7", detectedType = "Server", inDirectory = true },
+                new { id = 72, perimeterId = 7, status = "To reconcile", hostname = "imp-rdc", ipAddress = "10.9.0.8", detectedType = "Other", inDirectory = false },
             },
         };
         api.Replies["staging"] = """
-            { "propositions": [ { "actif": 71, "ci": 41, "type": "Serveur", "motif": "Même nom d'hôte et même système." },
-              { "actif": 72, "ci": 0, "type": "Poste de travail", "motif": "Ports d'impression ouverts." } ] }
+            { "propositions": [ { "actif": 71, "ci": 41, "type": "Server", "motif": "Même nom d'hôte et même système." },
+              { "actif": 72, "ci": 0, "type": "Workstation", "motif": "Ports d'impression ouverts." } ] }
             """;
         api.Events.Enqueue(new
         {
@@ -493,7 +493,7 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
             assets = api.Proposals.Where(p => p.GetProperty("targetType").GetString() == "asset")
                 .Select(p => (p.GetProperty("targetId").GetInt32(), p.GetProperty("field").GetString(), p.GetProperty("after").GetString())).ToList();
         }
-        Assert.Equal([(71, "matchedCiId", "41"), (72, "ciType", "Poste de travail")], assets);
+        Assert.Equal([(71, "matchedCiId", "41"), (72, "ciType", "Workstation")], assets);
         var request = Assert.Single(api.ModelRequests, r => r.GetProperty("response_format").GetProperty("json_schema").GetProperty("name").GetString() == "staging");
         var user = request.GetProperty("messages")[1].GetProperty("content").GetString()!;
         foreach (var secret in new[] { "srvweb1", "10.9.0.7", "Paie" }) Assert.DoesNotContain(secret, user);   // ni l'application, jamais candidate
@@ -503,15 +503,15 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
     [Fact]
     public async Task OPT_28_un_modele_en_panne_met_l_analyse_en_echec_motif_donne_et_une_analyse_finie_ne_se_refait_pas()
     {
-        api.Items = [Item(11, "srvmail2", "Serveur", os: "W2k19")];
+        api.Items = [Item(11, "srvmail2", "Server", os: "W2k19")];
         api.Replies.Clear();   // le modèle répond 500
         Analysis(502, ["normalize"]);
-        Analysis(503, ["normalize"], status: "Terminée");
+        Analysis(503, ["normalize"], status: "Done");
         using var container = Container();
         container.CreateClient();
         var report = await FinalReport(502);
         Assert.NotNull(report);
-        Assert.Equal("En échec", report!.Value.GetProperty("status").GetString());
+        Assert.Equal("Failed", report!.Value.GetProperty("status").GetString());
         Assert.Contains("HTTP 500", report.Value.GetProperty("reason").GetString());
         await Task.Delay(300);
         Assert.DoesNotContain(api.Reports, r => r.Id == 503);
@@ -526,7 +526,7 @@ public class AssistedCmdbSettingsTests(FakeCmdbApi api) : IClassFixture<FakeCmdb
     {
         object Item(int id, string title) => new
         {
-            id, perimeterId = 7, reference = $"CI-{id}", title, description = (string?)null, status = "En service", ciType = "Serveur",
+            id, perimeterId = 7, reference = $"CI-{id}", title, description = (string?)null, status = "In service", ciType = "Server",
             environment = "Production", operatingSystem = "W2k19", vendor = (string?)null, model = (string?)null, serialNumber = (string?)null,
             ipAddress = (string?)null, macAddress = (string?)null, ownerId = "hery.rakoto", outgoing = Array.Empty<object>(), incoming = Array.Empty<object>(),
         };
@@ -536,7 +536,7 @@ public class AssistedCmdbSettingsTests(FakeCmdbApi api) : IClassFixture<FakeCmdb
         api.Replies["merge"] = """{ "propositions": [ { "conserver": 22, "doublon": 21, "motif": "Même serveur de paie." } ] }""";
         // Normaliser retiré depuis le lancement ; une paire par requête.
         api.CmdbSettings = new { tasks = new[] { "rename", "merge" }, maxItems = 500, pairsPerRequest = 1, stagingHelp = true };
-        api.Analyses[601] = new { id = 601, perimeterId = 7, tasks = new[] { "normalize", "merge" }, configurationItemIds = (int[]?)null, status = "En file", itemCount = 3 };
+        api.Analyses[601] = new { id = 601, perimeterId = 7, tasks = new[] { "normalize", "merge" }, configurationItemIds = (int[]?)null, status = "Queued", itemCount = 3 };
         api.Events.Enqueue(new { id = 1L, type = "analysis.requested", entityType = "cmdb-analysis", entityId = 601, perimeterId = 7, at = DateTime.UtcNow });
 
         using var container = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
@@ -551,10 +551,10 @@ public class AssistedCmdbSettingsTests(FakeCmdbApi api) : IClassFixture<FakeCmdb
         for (var i = 0; i < 200; i++)
         {
             report = api.Reports.Where(r => r.Id == 601).Select(r => r.Report).LastOrDefault();
-            if (report.ValueKind == JsonValueKind.Object && report.GetProperty("status").GetString() is "Terminée" or "En échec") break;
+            if (report.ValueKind == JsonValueKind.Object && report.GetProperty("status").GetString() is "Done" or "Failed") break;
             await Task.Delay(50);
         }
-        Assert.Equal("Terminée", report.GetProperty("status").GetString());
+        Assert.Equal("Done", report.GetProperty("status").GetString());
         // Deux requêtes de Fusionner, une paire chacune (21-22, 21-23) ; aucune de Normaliser.
         var requests = api.ModelRequests.Select(r => (Task: r.GetProperty("response_format").GetProperty("json_schema").GetProperty("name").GetString(),
             Pairs: JsonDocument.Parse(r.GetProperty("messages")[1].GetProperty("content").GetString()!).RootElement.GetArrayLength())).ToList();

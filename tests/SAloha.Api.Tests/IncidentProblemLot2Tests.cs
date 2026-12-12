@@ -22,14 +22,14 @@ public class IncidentProblemLot2Tests(ApiFixture api)
     private static object Incident(string title, string? status = null, bool major = false, string ownerType = "User", string owner = "tech.inc",
         string? channel = null, string? caller = null, string? escalation = null) => new
         {
-            title, description = "d", impact = "Moyen", urgency = "Moyenne", category = "", affectedService = "", status, isMajor = major,
+            title, description = "d", impact = "Medium", urgency = "Medium", category = "", affectedService = "", status, isMajor = major,
             ownerType, ownerId = owner, ownerDisplayName = owner, channel, callerId = caller, callerDisplayName = caller,
-            escalationReason = escalation, resolution = status is "Résolu" or "Clos" ? "Rétabli" : null, resolutionCode = status is "Résolu" or "Clos" ? "Correctif appliqué" : null
+            escalationReason = escalation, resolution = status is "Resolved" or "Closed" ? "Rétabli" : null, resolutionCode = status is "Resolved" or "Closed" ? "Fix applied" : null
         };
 
     private static object Problem(string title, string? status = null, string? source = null, string? rootCause = null) => new
     {
-        title, description = "d", status, impact = "Moyen", urgency = "Moyenne", category = "", affectedService = "", source, rootCause
+        title, description = "d", status, impact = "Medium", urgency = "Medium", category = "", affectedService = "", source, rootCause
     };
 
     [Fact]
@@ -37,9 +37,9 @@ public class IncidentProblemLot2Tests(ApiFixture api)
     {
         var agent = api.Client("User", "agent.inc05");
         Assert.Equal(HttpStatusCode.BadRequest, (await agent.PostAsJsonAsync("/api/incidents", Incident("Canal inconnu", channel: "Pigeon"))).StatusCode);
-        var i = await Json(await agent.PostAsJsonAsync("/api/incidents", Incident("Messagerie bloquée", channel: "Téléphone", caller: "utilisateur.inc05")));
-        Assert.Equal(("Téléphone", "utilisateur.inc05", "agent.inc05"), (Str(i, "channel"), Str(i, "callerId"), Str(i, "createdBy")));
-        await Json(await agent.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("Messagerie bloquée", "Résolu", channel: "Téléphone", caller: "utilisateur.inc05")));
+        var i = await Json(await agent.PostAsJsonAsync("/api/incidents", Incident("Messagerie bloquée", channel: "Phone", caller: "utilisateur.inc05")));
+        Assert.Equal(("Phone", "utilisateur.inc05", "agent.inc05"), (Str(i, "channel"), Str(i, "callerId"), Str(i, "createdBy")));
+        await Json(await agent.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("Messagerie bloquée", "Resolved", channel: "Phone", caller: "utilisateur.inc05")));
         await using var db = api.Database();
         Assert.True(await db.Notifications.AnyAsync(n => n.TargetType == "incident" && n.TargetId == Id(i)
                                                          && n.RecipientId == "utilisateur.inc05" && n.Event == "Incident résolu"));
@@ -51,12 +51,12 @@ public class IncidentProblemLot2Tests(ApiFixture api)
         var user = api.Client("User", "user.inc10");
         var i = await Json(await user.PostAsJsonAsync("/api/incidents", Incident("Boîte pleine INC-10", owner: "user.inc10")));
         var url = $"/api/incidents/{Id(i)}";
-        await Json(await user.PutAsJsonAsync(url, Incident("Boîte pleine INC-10", "Résolu", owner: "user.inc10")));
+        await Json(await user.PutAsJsonAsync(url, Incident("Boîte pleine INC-10", "Resolved", owner: "user.inc10")));
 
         // Le User résout, mais ne clôt pas : la clôture est une décision du gestionnaire.
-        Assert.Equal(HttpStatusCode.Forbidden, (await user.PutAsJsonAsync(url, Incident("Boîte pleine INC-10", "Clos", owner: "user.inc10"))).StatusCode);
-        var closed = await Json(await api.Client("Manager", "chef.inc10").PutAsJsonAsync(url, Incident("Boîte pleine INC-10", "Clos", owner: "user.inc10")));
-        Assert.Equal("Clos", Str(closed, "status"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await user.PutAsJsonAsync(url, Incident("Boîte pleine INC-10", "Closed", owner: "user.inc10"))).StatusCode);
+        var closed = await Json(await api.Client("Manager", "chef.inc10").PutAsJsonAsync(url, Incident("Boîte pleine INC-10", "Closed", owner: "user.inc10")));
+        Assert.Equal("Closed", Str(closed, "status"));
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public class IncidentProblemLot2Tests(ApiFixture api)
         {
             var i = await Json(await (security ? admin : user).PostAsJsonAsync("/api/incidents", new
             {
-                title, impact = "Élevé", urgency = "Élevée", isSecurity = security,
+                title, impact = "High", urgency = "High", isSecurity = security,
                 ownerType = "User", ownerId = "user.inc10a", ownerDisplayName = "user.inc10a", callerId = "appelant.inc10a", callerDisplayName = "appelant"
             }));
             if (security)
@@ -76,9 +76,9 @@ public class IncidentProblemLot2Tests(ApiFixture api)
                     new { nis2Important = true, personalDataBreach = false, personalDataBreachReason = "Aucune donnée" }));
             await Json(await (security ? admin : user).PutAsJsonAsync($"/api/incidents/{Id(i)}", new
             {
-                title, description = "d", impact = "Élevé", urgency = "Élevée", status = "Résolu", isSecurity = security,
+                title, description = "d", impact = "High", urgency = "High", status = "Resolved", isSecurity = security,
                 ownerType = "User", ownerId = "user.inc10a", ownerDisplayName = "user.inc10a", callerId = "appelant.inc10a", callerDisplayName = "appelant",
-                resolution = "Rétabli", resolutionCode = "Correctif appliqué"
+                resolution = "Rétabli", resolutionCode = "Fix applied"
             }));
             await using var db = api.Database();
             var e = await db.Incidents.SingleAsync(x => x.Id == Id(i));
@@ -95,17 +95,17 @@ public class IncidentProblemLot2Tests(ApiFixture api)
         await Json(await admin.PostAsync("/api/notifications/run", null));
         await using var check = api.Database();
         var states = await check.Incidents.Where(x => x.Id == old || x.Id == recent || x.Id == cyber).ToDictionaryAsync(x => x.Id);
-        Assert.Equal("Clos", states[old].Status);
+        Assert.Equal("Closed", states[old].Status);
         Assert.NotNull(states[old].ClosedAt);
-        Assert.Equal("Résolu", states[recent].Status);
-        Assert.Equal("Résolu", states[cyber].Status);
+        Assert.Equal("Resolved", states[recent].Status);
+        Assert.Equal("Resolved", states[cyber].Status);
         Assert.True(await check.Notifications.AnyAsync(n => n.TargetType == "incident" && n.TargetId == old
                                                             && n.RecipientId == "appelant.inc10a" && n.Event == "Incident clos automatiquement"));
         // Clos, il ne se rouvre plus (INC-11) : la clôture d'office n'a lieu qu'au-delà de la fenêtre.
         Assert.False((await user.PutAsJsonAsync($"/api/incidents/{old}", new
         {
-            title = "Imprimante INC-10 ancienne", description = "d", impact = "Élevé", urgency = "Élevée", status = "En cours", reopenReason = "Revenu",
-            ownerType = "User", ownerId = "user.inc10a", ownerDisplayName = "user.inc10a", resolution = "Rétabli", resolutionCode = "Correctif appliqué"
+            title = "Imprimante INC-10 ancienne", description = "d", impact = "High", urgency = "High", status = "In progress", reopenReason = "Revenu",
+            ownerType = "User", ownerId = "user.inc10a", ownerDisplayName = "user.inc10a", resolution = "Rétabli", resolutionCode = "Fix applied"
         })).IsSuccessStatusCode);
     }
 
@@ -115,19 +115,19 @@ public class IncidentProblemLot2Tests(ApiFixture api)
         var manager = api.Client("Manager", "chef.inc15");
         var i = await Json(await manager.PostAsJsonAsync("/api/incidents", Incident("Panne générale du SI", major: true, owner: "chef.inc15")));
         var url = $"/api/incidents/{Id(i)}";
-        var refused = await manager.PutAsJsonAsync(url, Incident("Panne générale du SI", "Résolu", major: true, owner: "chef.inc15"));
+        var refused = await manager.PutAsJsonAsync(url, Incident("Panne générale du SI", "Resolved", major: true, owner: "chef.inc15"));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("problème", await refused.Content.ReadAsStringAsync());
-        var p = await Json(await manager.PostAsJsonAsync("/api/problems", Problem("Cause de la panne générale", source: "Proactif")));
+        var p = await Json(await manager.PostAsJsonAsync("/api/problems", Problem("Cause de la panne générale", source: "Proactive")));
         await Json(await manager.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(i), toReference = Str(p, "reference") }));
-        await Json(await manager.PutAsJsonAsync(url, Incident("Panne générale du SI", "Résolu", major: true, owner: "chef.inc15")));
+        await Json(await manager.PutAsJsonAsync(url, Incident("Panne générale du SI", "Resolved", major: true, owner: "chef.inc15")));
 
         // PRB-22 : un incident majeur résolu sans problème (d'avant la règle) appelle un problème à ouvrir.
         var legacy = await Json(await manager.PostAsJsonAsync("/api/incidents", Incident("Ancien majeur", major: true, owner: "chef.inc15")));
         await using (var db = api.Database())
         {
             var e = await db.Incidents.SingleAsync(x => x.Id == Id(legacy));
-            (e.Status, e.ResolvedAt) = ("Résolu", DateTime.UtcNow);
+            (e.Status, e.ResolvedAt) = ("Resolved", DateTime.UtcNow);
             await db.SaveChangesAsync();
         }
         var decisions = (await Json(await manager.GetAsync("/api/console"))).GetProperty("management").GetProperty("decisions").EnumerateArray().ToList();
@@ -158,18 +158,18 @@ public class IncidentProblemLot2Tests(ApiFixture api)
     {
         var m = api.Client("Manager", "chef.prb20");
         var p = await Json(await m.PostAsJsonAsync("/api/problems", Problem("Lenteurs récurrentes")));
-        Assert.Equal("Réactif", Str(p, "source"));
+        Assert.Equal("Reactive", Str(p, "source"));
         var url = $"/api/problems/{Id(p)}";
-        Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Problem("Lenteurs récurrentes", "En analyse"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Problem("Lenteurs récurrentes", "Under analysis"))).StatusCode);
         // Une analyse ne le fait pas passer En analyse tant qu'aucun incident n'est relié.
         await Json(await m.PostAsJsonAsync($"/api/problems/{Id(p)}/analyses", new { method = "FIVE_WHYS", dataJson = "{}", conclusion = (string?)null }));
-        Assert.Equal("Nouveau", Str(await Json(await m.GetAsync(url)), "status"));
+        Assert.Equal("New", Str(await Json(await m.GetAsync(url)), "status"));
         var i = await Json(await m.PostAsJsonAsync("/api/incidents", Incident("Lenteur du portail")));
         await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "problem", fromId = Id(p), toReference = Str(i, "reference") }));
-        Assert.Equal("En analyse", Str(await Json(await m.PutAsJsonAsync(url, Problem("Lenteurs récurrentes", "En analyse"))), "status"));
+        Assert.Equal("Under analysis", Str(await Json(await m.PutAsJsonAsync(url, Problem("Lenteurs récurrentes", "Under analysis"))), "status"));
         // Proactif : pas d'incident exigé.
-        var proactive = await Json(await m.PostAsJsonAsync("/api/problems", Problem("Fin de support du SGBD", source: "Proactif")));
-        await Json(await m.PutAsJsonAsync($"/api/problems/{Id(proactive)}", Problem("Fin de support du SGBD", "En analyse", "Proactif")));
+        var proactive = await Json(await m.PostAsJsonAsync("/api/problems", Problem("Fin de support du SGBD", source: "Proactive")));
+        await Json(await m.PutAsJsonAsync($"/api/problems/{Id(proactive)}", Problem("Fin de support du SGBD", "Under analysis", "Proactive")));
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/problems", Problem("Source inconnue", source: "Curatif"))).StatusCode);
     }
 
@@ -177,7 +177,7 @@ public class IncidentProblemLot2Tests(ApiFixture api)
     public async Task PRB_07_valider_la_conclusion_d_une_analyse_comme_cause_racine()
     {
         var m = api.Client("Manager", "chef.prb07");
-        var p = await Json(await m.PostAsJsonAsync("/api/problems", Problem("Coupures Wi-Fi", source: "Proactif")));
+        var p = await Json(await m.PostAsJsonAsync("/api/problems", Problem("Coupures Wi-Fi", source: "Proactive")));
         var empty = await Json(await m.PostAsJsonAsync($"/api/problems/{Id(p)}/analyses", new { method = "FIVE_WHYS", dataJson = "{}", conclusion = (string?)null }));
         var a = await Json(await m.PostAsJsonAsync($"/api/problems/{Id(p)}/analyses",
             new { method = "ISHIKAWA", dataJson = "{}", conclusion = "Micrologiciel des bornes défaillant" }));

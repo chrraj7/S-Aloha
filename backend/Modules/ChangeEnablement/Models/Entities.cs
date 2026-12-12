@@ -9,25 +9,25 @@ namespace SAloha.Api.Modules.ChangeEnablement;
 /// </summary>
 public class Change : Record
 {
-    public static readonly string[] Statuses = ["Demandé", "Évalué", "Autorisé", "Rejeté", "Planifié", "Mis en œuvre", "Clos"];
+    public static readonly string[] Statuses = ["Requested", "Assessed", "Authorised", "Rejected", "Scheduled", "Implemented", "Closed"];
     /// <summary>Transitions permises (SOC-05, § 4 de la pratique) ; liste vide : statut final.</summary>
     public static readonly Dictionary<string, string[]> Transitions = new()
     {
-        ["Demandé"] = ["Évalué"],
-        ["Évalué"] = ["Autorisé", "Rejeté"],
-        ["Autorisé"] = ["Planifié"],
-        ["Planifié"] = ["Mis en œuvre"],
-        ["Mis en œuvre"] = ["Clos"],
-        ["Rejeté"] = [],
-        ["Clos"] = [],
+        ["Requested"] = ["Assessed"],
+        ["Assessed"] = ["Authorised", "Rejected"],
+        ["Authorised"] = ["Scheduled"],
+        ["Scheduled"] = ["Implemented"],
+        ["Implemented"] = ["Closed"],
+        ["Rejected"] = [],
+        ["Closed"] = [],
     };
-    public static readonly string[] Done = ["Rejeté", "Clos"];
-    public static readonly string[] Types = ["Standard", "Normal", "Urgent"];
-    public static readonly string[] Risks = ["Faible", "Moyen", "Élevé"];
-    public static readonly string[] Outcomes = ["Réussi", "Échoué"];
+    public static readonly string[] Done = ["Rejected", "Closed"];
+    public static readonly string[] Types = ["Standard", "Normal", "Emergency"];
+    public static readonly string[] Risks = ["Low", "Medium", "High"];
+    public static readonly string[] Outcomes = ["Successful", "Failed"];
 
     [MaxLength(10)] public string ChangeType { get; set; } = "Normal"; // Standard (pré-autorisé), Normal, Urgent
-    [MaxLength(10)] public string Risk { get; set; } = "Moyen";
+    [MaxLength(10)] public string Risk { get; set; } = "Medium";
     public DateTime? PlannedStart { get; set; }
     public DateTime? PlannedEnd { get; set; }
     public string ImplementationPlan { get; set; } = "";
@@ -51,21 +51,21 @@ public class Change : Record
 
     /// <summary>CHG-20 : un changement Normal à risque Élevé est autorisé par le CAB (deux gestionnaires).</summary>
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
-    public bool RequiresCab => ChangeType == "Normal" && Risk == "Élevé";
+    public bool RequiresCab => ChangeType == "Normal" && Risk == "High";
 
     /// <summary>CHG-14 : la mise en œuvre a dépassé la fin planifiée (terminée après, ou toujours en cours après).</summary>
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public bool Overrun => PlannedEnd is { } end
-        && (ActualEnd is { } actual ? actual > end : Status == "Mis en œuvre" && DateTime.UtcNow > end);
+        && (ActualEnd is { } actual ? actual > end : Status == "Implemented" && DateTime.UtcNow > end);
 
     /// <summary>
     /// CHG-30, CHG-31 : relance due — Planifié dont la fin planifiée est passée sans mise en œuvre ;
     /// Mis en œuvre depuis plus de 2 jours ouvrés sans être Clos. Null sinon.
     /// </summary>
     public string? FollowUp(DateTime now) =>
-        Status == "Planifié" && PlannedEnd is { } end && end < now ? "Fin planifiée passée sans mise en œuvre"
-        : Status == "Mis en œuvre" && (ImplementedAt ?? ActualStart ?? UpdatedAt) is var since
-          && now > Core.Records.Dates.AddBusinessDays(since, 2) ? "Mis en œuvre depuis plus de 2 jours ouvrés, sans clôture"
+        Status == "Scheduled" && PlannedEnd is { } end && end < now ? "Fin planifiée passée sans mise en œuvre"
+        : Status == "Implemented" && (ImplementedAt ?? ActualStart ?? UpdatedAt) is var since
+          && now > Core.Records.Dates.AddBusinessDays(since, 2) ? "Implemented depuis plus de 2 jours ouvrés, sans clôture"
         : null;
 }
 
@@ -107,7 +107,7 @@ public class StandardChangeModel
     [MaxLength(2000)] public string Description { get; set; } = "";
     public string ImplementationPlan { get; set; } = "";
     public string BackoutPlan { get; set; } = "";
-    [MaxLength(10)] public string Risk { get; set; } = "Faible";
+    [MaxLength(10)] public string Risk { get; set; } = "Low";
     public bool Active { get; set; } = true;
     [MaxLength(200)] public string CreatedBy { get; set; } = "";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

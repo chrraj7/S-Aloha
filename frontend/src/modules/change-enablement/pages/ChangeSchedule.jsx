@@ -101,7 +101,7 @@ export default function ChangeSchedule() {
     return { from, to, items, freezes }
   })
   // Les gels que traverse un changement ; aucun pour un urgent, qui peut s'y planifier (CHG-25).
-  const frozen = c => (c.changeType === 'Urgent' ? [] : (data?.freezes ?? [])
+  const frozen = c => (c.changeType === 'Emergency' ? [] : (data?.freezes ?? [])
     .filter(f => overlaps(new Date(c.plannedStart).getTime(), endOf(c), new Date(f.start).getTime(), new Date(f.end).getTime())))
 
   return (

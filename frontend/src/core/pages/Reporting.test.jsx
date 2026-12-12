@@ -8,14 +8,14 @@ import { resetFeatures } from '../features'
 
 const overview = {
   period: { from: '2026-09-13', to: '2026-10-12' },
-  health: { score: 75, level: 'Dégradé', factors: [
+  health: { score: 75, level: 'Degraded', factors: [
     { label: 'Incidents majeurs ouverts', count: 1, penalty: 25, rule: '−25 chacun, 50 au plus' }] },
   kpis: { majorIncidentsOpen: 1, slaRate: 92.5, slaMeasured: 40, changesThisWeek: 3, projectsAtRisk: 0 },
   projectsAtRisk: [],
   volume: [{ date: '2026-10-11T00:00:00Z', incidents: 2, requests: 1, changes: 0 },
            { date: '2026-10-12T00:00:00Z', incidents: 4, requests: 3, changes: 1 }],
-  priorityMatrix: [{ level: 'Critique', incidents: 1, problems: 0 }, { level: 'Élevée', incidents: 2, problems: 1 },
-                   { level: 'Moyenne', incidents: 0, problems: 0 }, { level: 'Basse', incidents: 0, problems: 0 }],
+  priorityMatrix: [{ level: 'Critical', incidents: 1, problems: 0 }, { level: 'High', incidents: 2, problems: 1 },
+                   { level: 'Medium', incidents: 0, problems: 0 }, { level: 'Low', incidents: 0, problems: 0 }],
   badges: { incidents: { count: 3, tone: 'bad' }, problems: { count: 0, tone: 'wait' },
             changesProjects: { count: 0, tone: 'wait' }, compliance: { count: 1, tone: 'wait' } }
 }
@@ -24,10 +24,10 @@ const incidents = {
   backlog: [{ bucket: '< 24 h', count: 1 }, { bucket: '1 à 7 j', count: 0 }, { bucket: '> 7 j', count: 0 }],
   burnUp: [{ date: '2026-10-12T00:00:00Z', created: 3, resolved: 2 }],
   byCategory: [], byService: [],
-  watch: [{ id: 9, reference: 'INC-2026-0009', title: 'Paie arrêtée', priority: 'P1', isMajor: true, status: 'Nouveau',
-            ownerDisplayName: 'Hery', resolutionDueAt: null, sla: 'Sans SLA', affectedService: 'Paie' },
-          { id: 10, reference: 'INC-2026-0010', title: 'Messagerie lente', priority: 'P3', isMajor: false, status: 'En cours',
-            ownerDisplayName: 'Hery', resolutionDueAt: '2026-10-12T10:00:00Z', sla: 'SLA dépassé', affectedService: 'Messagerie' }]
+  watch: [{ id: 9, reference: 'INC-2026-0009', title: 'Paie arrêtée', priority: 'P1', isMajor: true, status: 'New',
+            ownerDisplayName: 'Hery', resolutionDueAt: null, sla: 'No SLA', affectedService: 'Paie' },
+          { id: 10, reference: 'INC-2026-0010', title: 'Messagerie lente', priority: 'P3', isMajor: false, status: 'In progress',
+            ownerDisplayName: 'Hery', resolutionDueAt: '2026-10-12T10:00:00Z', sla: 'SLA breached', affectedService: 'Messagerie' }]
 }
 
 const assisted = {
@@ -74,7 +74,7 @@ it('passe la période et le service à l\'API, et filtre les incidents à suivre
   expect(params.service).toBe('Paie')
   expect((new Date(params.to) - new Date(params.from)) / 86400000).toBe(6)
 
-  fireEvent.change(screen.getByLabelText('Filtrer les incidents à suivre'), { target: { value: 'SLA dépassé' } })
+  fireEvent.change(screen.getByLabelText('Filtrer les incidents à suivre'), { target: { value: 'SLA breached' } })
   const table = screen.getByRole('table')
   expect(within(table).queryByText('Paie arrêtée')).toBeNull()
   expect(within(table).getByText('Messagerie lente')).toBeTruthy()
@@ -111,7 +111,7 @@ it('REP-70, constat 10 : les gestionnaires lisent la qualité des fonctionnalit�
   // Rien de décidé : pas de part qui ressemble à une valeur.
   expect([...within(panel).getByText('Impact').closest('tr').querySelectorAll('td')].map(c => c.textContent).slice(2, 6)).toEqual(['—', '—', '—', '—'])
   // La CMDB assistée coupée n'a pas sa partie.
-  expect(within(panel).queryByText('CMDB assistée')).toBeNull()
+  expect(within(panel).queryByText('Assisted CMDB')).toBeNull()
 })
 
 it('REP-70, RED-11 : la rédaction assistée seule ouvre l’onglet, avec les décisions de ses brouillons par tâche', async () => {
@@ -126,7 +126,7 @@ it('REP-70, RED-11 : la rédaction assistée seule ouvre l’onglet, avec les d�
   renderAt('/reports?tab=assisted')
   const row = (await screen.findByText('Article')).closest('tr')
   expect([...row.querySelectorAll('td')].map(c => c.textContent)).toEqual(['Article', '4', '25 %', '50 %', '25 %', '0 %', '1'])
-  expect(screen.getByRole('heading', { name: 'Rédaction assistée' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Assisted drafting' })).toBeTruthy()
   dashboard.mockImplementation(answer)
 })
 

@@ -26,15 +26,15 @@ public class ConfigurationImpactTests(ApiFixture api)
         var m = api.Client("Manager", $"chef.{tag}");
         object Ci(string title) => new
         {
-            title = $"{title}-{tag}", ciType = "Serveur", environment = "Production", status = "En service",
+            title = $"{title}-{tag}", ciType = "Server", environment = "Production", status = "In service",
             ownerType = "User", ownerId = $"owner.{tag}", ownerDisplayName = "Owner"
         };
         var srv = await Json(await m.PostAsJsonAsync("/api/configuration-items", Ci("srv")));
         var app = await Json(await m.PostAsJsonAsync("/api/configuration-items", Ci("app")));
-        await Json(await m.PostAsJsonAsync($"/api/configuration-items/{Id(app)}/relations", new { type = "Dépend de", targetReference = Ref(srv) }));
+        await Json(await m.PostAsJsonAsync($"/api/configuration-items/{Id(app)}/relations", new { type = "Depends on", targetReference = Ref(srv) }));
         var svc = await Json(await m.PostAsJsonAsync("/api/services", new
         {
-            title = $"Paie {tag}", status = "En service", criticality = "Élevée", serviceHours = "24/7",
+            title = $"Paie {tag}", status = "In service", criticality = "High", serviceHours = "24/7",
             ownerType = "User", ownerId = $"svcowner.{tag}", ownerDisplayName = "Responsable du service"
         }));
         await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(app), toReference = Ref(svc) }));
@@ -51,7 +51,7 @@ public class ConfigurationImpactTests(ApiFixture api)
 
         var change = await Json(await m.PostAsJsonAsync("/api/changes", new
         {
-            title = "Patch noyau", changeType = "Normal", risk = "Faible", implementationPlan = "Plan", backoutPlan = "Retour"
+            title = "Patch noyau", changeType = "Normal", risk = "Low", implementationPlan = "Plan", backoutPlan = "Retour"
         }));
         await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "change", fromId = Id(change), toReference = Ref(srv) }));
         var of = await Json(await m.GetAsync($"/api/configuration-items/impact-of?type=change&id={Id(change)}"));
@@ -67,7 +67,7 @@ public class ConfigurationImpactTests(ApiFixture api)
         var (srv, _, _, m) = await Setup("mcp05");
         async Task<JsonElement> Incident(string title)
         {
-            var e = await Json(await m.PostAsJsonAsync("/api/incidents", new { title, impact = "Faible", urgency = "Faible" }));
+            var e = await Json(await m.PostAsJsonAsync("/api/incidents", new { title, impact = "Low", urgency = "Low" }));
             await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(e), toReference = Ref(srv) }));
             return e;
         }
@@ -75,7 +75,7 @@ public class ConfigurationImpactTests(ApiFixture api)
         {
             var e = await Json(await m.PostAsJsonAsync("/api/changes", new
             {
-                title, changeType = "Normal", risk = "Faible", implementationPlan = "Plan", backoutPlan = "Retour"
+                title, changeType = "Normal", risk = "Low", implementationPlan = "Plan", backoutPlan = "Retour"
             }));
             // Lien dans l'autre sens : du CI vers le changement.
             await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(srv), toReference = Ref(e) }));
@@ -89,9 +89,9 @@ public class ConfigurationImpactTests(ApiFixture api)
         var hidden = Id(await Json(await api.Client().PostAsJsonAsync("/api/admin/perimeters", new { name = "Périmètre MCP-05" })));
         await using (var db = api.Database())
         {
-            (await db.Incidents.SingleAsync(i => i.Id == Id(resolved))).Status = "Résolu";
+            (await db.Incidents.SingleAsync(i => i.Id == Id(resolved))).Status = "Resolved";
             (await db.Incidents.SingleAsync(i => i.Id == Id(elsewhere))).PerimeterId = hidden;
-            (await db.Changes.SingleAsync(c => c.Id == Id(closed))).Status = "Clos";
+            (await db.Changes.SingleAsync(c => c.Id == Id(closed))).Status = "Closed";
             await db.SaveChangesAsync();
         }
 
@@ -109,7 +109,7 @@ public class ConfigurationImpactTests(ApiFixture api)
         var (srv, _, svc, m) = await Setup("cfg22");
         await Json(await m.PutAsJsonAsync($"/api/configuration-items/{Id(srv)}", new
         {
-            title = "srv-cfg22", ciType = "Serveur", environment = "Production", status = "Hors service",
+            title = "srv-cfg22", ciType = "Server", environment = "Production", status = "Out of service",
             ownerType = "User", ownerId = "owner.cfg22", ownerDisplayName = "Owner"
         }));
         var events = (await Json(await api.Client("User", "svcowner.cfg22").GetAsync("/api/notifications"))).GetProperty("items")

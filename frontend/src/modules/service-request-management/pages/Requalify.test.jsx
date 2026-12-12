@@ -12,7 +12,7 @@ let mine = []
 vi.mock('../../../core/usePerimeters', () => ({ default: () => mine }))
 afterEach(() => { cleanup(); vi.clearAllMocks(); user = { username: 'demandeur', role: 'User' }; mine = [] })
 
-const page = (r) => render(<MemoryRouter><Requalify request={{ id: 4, createdBy: 'demandeur', status: 'Soumise', perimeterId: 7, ...r }} /></MemoryRouter>)
+const page = (r) => render(<MemoryRouter><Requalify request={{ id: 4, createdBy: 'demandeur', status: 'Submitted', perimeterId: 7, ...r }} /></MemoryRouter>)
 
 it('REQ-12 : le demandeur requalifie sa demande en changement, motif exigé', async () => {
   page()
@@ -29,7 +29,7 @@ it('REQ-12 : ni un tiers, ni une demande en cours', () => {
   expect(container.textContent).toBe('')
   cleanup()
   user = { username: 'demandeur', role: 'User' }
-  expect(page({ status: 'En cours' }).container.textContent).toBe('')
+  expect(page({ status: 'In progress' }).container.textContent).toBe('')
 })
 
 it('REQ-12, PER-06 : le gestionnaire du périmètre requalifie, même User dans l’annuaire', () => {

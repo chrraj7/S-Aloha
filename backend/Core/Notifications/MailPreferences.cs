@@ -17,7 +17,7 @@ namespace SAloha.Api.Core.Notifications;
 /// </summary>
 public class MailPreference
 {
-    public const string None = "Aucun", Immediate = "Immédiat", Daily = "Résumé quotidien";
+    public const string None = "None", Immediate = "Immediate", Daily = "Daily digest";
     public static readonly string[] Modes = [None, Immediate, Daily];
 
     [Key, MaxLength(200)] public string Username { get; set; } = "";

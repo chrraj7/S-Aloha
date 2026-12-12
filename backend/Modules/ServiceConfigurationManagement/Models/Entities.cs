@@ -10,36 +10,36 @@ namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 /// </summary>
 public class ConfigurationItem : Record
 {
-    public static readonly string[] Statuses = ["Planifié", "En service", "Hors service", "Retiré"];
+    public static readonly string[] Statuses = ["Scheduled", "In service", "Out of service", "Retired"];
     /// <summary>Transitions permises (SOC-05, § 4 de la pratique) ; liste vide : statut final.</summary>
     public static readonly Dictionary<string, string[]> Transitions = new()
     {
-        ["Planifié"] = ["En service", "Retiré"],
-        ["En service"] = ["Hors service", "Retiré"],
-        ["Hors service"] = ["En service", "Retiré"],
-        ["Retiré"] = [],
+        ["Scheduled"] = ["In service", "Retired"],
+        ["In service"] = ["Out of service", "Retired"],
+        ["Out of service"] = ["In service", "Retired"],
+        ["Retired"] = [],
     };
     public static readonly string[] Types =
-        ["Application", "Serveur", "Base de données", "Réseau", "Stockage", "Poste de travail", "Logiciel", "Autre", "Données"];
+        ["Application", "Server", "Database", "Network", "Storage", "Workstation", "Software", "Other", "Data"];
     /// <summary>CAR-02 : types qui portent un RTO, un RPO et la sensibilité RGPD (une application, un jeu de données).</summary>
-    public static readonly string[] ContinuityTypes = ["Application", "Données"];
+    public static readonly string[] ContinuityTypes = ["Application", "Data"];
     /// <summary>CAR-15 : automatisation de la reconstruction, niveau de confiance de la fiche.</summary>
-    public static readonly string[] Automations = ["Aucune", "Partielle", "Complète"];
-    public static readonly string[] Confidences = ["Faible", "Moyen", "Élevé"];
-    public static readonly string[] Environments = ["Production", "Recette", "Développement", "Autre"];
+    public static readonly string[] Automations = ["None", "Partial", "Full"];
+    public static readonly string[] Confidences = ["Low", "Medium", "High"];
+    public static readonly string[] Environments = ["Production", "Acceptance", "Development", "Other"];
     /// <summary>Statuts où les champs « En service » du portefeuille et du matériel sont exigés (CFG-43, CFG-44).</summary>
-    public static readonly string[] InOperation = ["En service", "Hors service"];
+    public static readonly string[] InOperation = ["In service", "Out of service"];
     /// <summary>Types qui portent une identification réseau et matérielle (§ 3.2, § 3.4).</summary>
-    public static readonly string[] HardwareTypes = ["Serveur", "Réseau", "Stockage", "Poste de travail"];
+    public static readonly string[] HardwareTypes = ["Server", "Network", "Storage", "Workstation"];
     /// <summary>CFG-44 : types dont le constructeur, le numéro de série et l'emplacement sont exigés (un Serveur peut être une VM).</summary>
-    public static readonly string[] PhysicalTypes = ["Réseau", "Stockage", "Poste de travail"];
-    public static readonly string[] Criticalities = ["Vitale", "Majeure", "Standard", "Mineure"];
-    public static readonly string[] AppLifecycles = ["Étude", "Développement", "Homologation", "En production", "Dépréciée", "Retirée"];
+    public static readonly string[] PhysicalTypes = ["Network", "Storage", "Workstation"];
+    public static readonly string[] Criticalities = ["Vital", "Major", "Standard", "Minor"];
+    public static readonly string[] AppLifecycles = ["Study", "Development", "Accreditation", "In production", "Deprecated", "Retired"];
 
     /// <summary>CFG-15 : dernière attestation de la fiche par le propriétaire ou un gestionnaire.</summary>
     public DateTime? LastVerifiedAt { get; set; }
     [MaxLength(200)] public string? LastVerifiedBy { get; set; }
-    [MaxLength(30)] public string CiType { get; set; } = "Autre";
+    [MaxLength(30)] public string CiType { get; set; } = "Other";
     [MaxLength(20)] public string Environment { get; set; } = "Production";
     [MaxLength(150)] public string Location { get; set; } = "";
 
@@ -91,16 +91,16 @@ public class ConfigurationItem : Record
 /// <summary>Relation orientée entre deux CI : « source » dépend de / héberge… « cible ».</summary>
 public class CiRelationship
 {
-    public static readonly string[] Types = ["Dépend de", "Héberge", "Fait partie de", "Se connecte à", "Possède", "Lit", "Écrit"];
+    public static readonly string[] Types = ["Depends on", "Hosts", "Part of", "Connects to", "Owns", "Reads", "Writes"];
     /// <summary>CAR-03 : relations d'une application vers des données.</summary>
-    public static readonly string[] DataTypes = ["Possède", "Lit", "Écrit"];
+    public static readonly string[] DataTypes = ["Owns", "Reads", "Writes"];
 
     /// <summary>
     /// Sens de propagation d'une panne (CFG-05, CAR-03). « Source dépend de / se connecte à
     /// cible » et « application possède / lit / écrit données » : la panne de la cible touche la
     /// source. « Source héberge / fait partie de cible » : la panne de la source touche la cible.
     /// </summary>
-    public static bool FailureFlowsFromTarget(string type) => type is "Dépend de" or "Se connecte à" or "Possède" or "Lit" or "Écrit";
+    public static bool FailureFlowsFromTarget(string type) => type is "Depends on" or "Connects to" or "Owns" or "Reads" or "Writes";
 
     /// <summary>
     /// CAR-03 : une relation de données va d'une Application vers des Données (400) ; des données ont au plus une
@@ -110,11 +110,11 @@ public class CiRelationship
         ConfigurationItem source, ConfigurationItem target, string type)
     {
         if (!DataTypes.Contains(type)) return null;
-        if (source.CiType != "Application" || target.CiType != "Données")
+        if (source.CiType != "Application" || target.CiType != "Data")
             return (400, $"« {type} » relie une application à des données : la source est de type Application, la cible de type Données.");
-        if (type == "Possède")
+        if (type == "Owns")
         {
-            var owner = await db.CiRelationships.Where(r => r.TargetId == target.Id && r.Type == "Possède" && r.SourceId != source.Id)
+            var owner = await db.CiRelationships.Where(r => r.TargetId == target.Id && r.Type == "Owns" && r.SourceId != source.Id)
                 .Select(r => r.Source!.Reference).FirstOrDefaultAsync();
             if (owner is not null) return (409, $"Ces données ont déjà une application propriétaire ({owner}).");
         }
@@ -126,7 +126,7 @@ public class CiRelationship
     public ConfigurationItem? Source { get; set; }
     public int TargetId { get; set; }
     public ConfigurationItem? Target { get; set; }
-    [MaxLength(30)] public string Type { get; set; } = "Dépend de";
+    [MaxLength(30)] public string Type { get; set; } = "Depends on";
 }
 
 public record ConfigurationItemDto(string Title, string? Description, string? Status,
@@ -150,13 +150,13 @@ public record CiRelationshipDto(string TargetReference, string Type);
 /// <summary>CAR-17 : test de restauration d'un CI, enregistré par son propriétaire ou un gestionnaire.</summary>
 public class RestorationTest
 {
-    public static readonly string[] Results = ["Réussi", "Échoué"];
+    public static readonly string[] Results = ["Successful", "Failed"];
     public int Id { get; set; }
     public int ConfigurationItemId { get; set; }
     [System.Text.Json.Serialization.JsonIgnore] public ConfigurationItem? ConfigurationItem { get; set; }
     /// <summary>Jour du test (minuit UTC, comme les autres dates sans heure).</summary>
     public DateTime TestedOn { get; set; }
-    [MaxLength(10)] public string Result { get; set; } = "Réussi";
+    [MaxLength(10)] public string Result { get; set; } = "Successful";
     [MaxLength(1000)] public string Comment { get; set; } = "";
     [MaxLength(200)] public string RecordedBy { get; set; } = "";
     [MaxLength(250)] public string RecordedByDisplayName { get; set; } = "";

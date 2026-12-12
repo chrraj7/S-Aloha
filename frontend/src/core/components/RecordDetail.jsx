@@ -21,7 +21,7 @@ import Loading from './Loading'
 /** Nom d'un onglet dans l'adresse : « Pièces jointes » → `pieces-jointes`. */
 export const tabSlug = label => label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
-const CLOSED = ['Clos', 'Close', 'Rejeté', 'Rejetée', 'Annulée', 'Réalisée', 'Abandonnée', 'Retiré']
+const CLOSED = ['Closed', 'Closed', 'Rejected', 'Rejected', 'Cancelled', 'Completed', 'Abandoned', 'Retired']
 
 /**
  * Fiche d'un enregistrement : en-tête (référence, statut, badges du module),

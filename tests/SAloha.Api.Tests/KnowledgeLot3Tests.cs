@@ -19,7 +19,7 @@ public class KnowledgeLot3Tests(ApiFixture api)
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
     private static object Article(string content, string? status = null, string owner = "responsable.kb13") => new
     {
-        title = "Réinitialiser un mot de passe", description = "", articleType = "Procédure", content, keywords = "", status,
+        title = "Réinitialiser un mot de passe", description = "", articleType = "Procedure", content, keywords = "", status,
         ownerType = "User", ownerId = owner, ownerDisplayName = owner
     };
 
@@ -30,26 +30,26 @@ public class KnowledgeLot3Tests(ApiFixture api)
         var writer = api.Client("User", "redacteur.kb16");
         // Seul rédacteur : le gestionnaire ne publie pas son propre article ; l'Admin le peut.
         var own = await Json(await chef.PostAsJsonAsync("/api/knowledge", Article("Procédure écrite par le chef")));
-        var refused = await chef.PutAsJsonAsync($"/api/knowledge/{Id(own)}", Article("Procédure écrite par le chef", "Publié"));
+        var refused = await chef.PutAsJsonAsync($"/api/knowledge/{Id(own)}", Article("Procédure écrite par le chef", "Published"));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("Quatre yeux", await refused.Content.ReadAsStringAsync());
-        Assert.Equal("Brouillon", (await Json(await chef.PostAsJsonAsync("/api/knowledge", Article("Direct", "Publié")))).GetProperty("status").GetString());   // un article naît brouillon
-        Assert.Equal("Publié", (await Json(await api.Client("Admin", "admin.kb16").PutAsJsonAsync($"/api/knowledge/{Id(own)}",
-            Article("Procédure écrite par le chef", "Publié")))).GetProperty("status").GetString());
+        Assert.Equal("Draft", (await Json(await chef.PostAsJsonAsync("/api/knowledge", Article("Direct", "Published")))).GetProperty("status").GetString());   // un article naît brouillon
+        Assert.Equal("Published", (await Json(await api.Client("Admin", "admin.kb16").PutAsJsonAsync($"/api/knowledge/{Id(own)}",
+            Article("Procédure écrite par le chef", "Published")))).GetProperty("status").GetString());
 
         // Rédigé par un autre : publié (version 1) ; retouché puis republié (version 2) ; les deux versions restent.
         var a = await Json(await writer.PostAsJsonAsync("/api/knowledge", Article("Version initiale")));
         var url = $"/api/knowledge/{Id(a)}";
-        Assert.Equal(1, (await Json(await chef.PutAsJsonAsync(url, Article("Version initiale", "Publié")))).GetProperty("version").GetInt32());
-        Assert.Equal("Brouillon", (await Json(await writer.PutAsJsonAsync(url, Article("Version corrigée", "Publié")))).GetProperty("status").GetString());
-        Assert.Equal(2, (await Json(await chef.PutAsJsonAsync(url, Article("Version corrigée", "Publié")))).GetProperty("version").GetInt32());
+        Assert.Equal(1, (await Json(await chef.PutAsJsonAsync(url, Article("Version initiale", "Published")))).GetProperty("version").GetInt32());
+        Assert.Equal("Draft", (await Json(await writer.PutAsJsonAsync(url, Article("Version corrigée", "Published")))).GetProperty("status").GetString());
+        Assert.Equal(2, (await Json(await chef.PutAsJsonAsync(url, Article("Version corrigée", "Published")))).GetProperty("version").GetInt32());
         var versions = (await Json(await writer.GetAsync($"{url}/versions"))).EnumerateArray().ToList();
         Assert.Equal(new[] { 2, 1 }, versions.Select(v => v.GetProperty("version").GetInt32()));
         Assert.Equal(("Version corrigée", "Version initiale"), (versions[0].GetProperty("content").GetString(), versions[1].GetProperty("content").GetString()));
         Assert.Contains("redacteur.kb16", versions[0].GetProperty("authors").GetString());
         // Retouche d'un article publié par un gestionnaire : republication, version 3 ; sans changement de contenu, pas de version.
-        Assert.Equal(3, (await Json(await chef.PutAsJsonAsync(url, Article("Version complétée", "Publié")))).GetProperty("version").GetInt32());
-        Assert.Equal(3, (await Json(await chef.PutAsJsonAsync(url, Article("Version complétée", "Publié")))).GetProperty("version").GetInt32());
+        Assert.Equal(3, (await Json(await chef.PutAsJsonAsync(url, Article("Version complétée", "Published")))).GetProperty("version").GetInt32());
+        Assert.Equal(3, (await Json(await chef.PutAsJsonAsync(url, Article("Version complétée", "Published")))).GetProperty("version").GetInt32());
     }
 
     [Fact]
@@ -59,26 +59,26 @@ public class KnowledgeLot3Tests(ApiFixture api)
         var relecteur = api.Client("Manager", "relecteur.kb03");
         var a = await Json(await auteur.PostAsJsonAsync("/api/knowledge", Article("Brouillon court")));
         var url = $"/api/knowledge/{Id(a)}";
-        Assert.Equal(1, (await Json(await relecteur.PutAsJsonAsync(url, Article("Brouillon court", "Publié")))).GetProperty("version").GetInt32());
+        Assert.Equal(1, (await Json(await relecteur.PutAsJsonAsync(url, Article("Brouillon court", "Published")))).GetProperty("version").GetInt32());
 
         // Seul rédacteur : sa réécriture ne vaut pas publication, l'article repasse en brouillon.
-        var rewritten = await Json(await auteur.PutAsJsonAsync(url, Article("Contenu entièrement réécrit", "Publié")));
-        Assert.Equal(("Brouillon", 1), (rewritten.GetProperty("status").GetString(), rewritten.GetProperty("version").GetInt32()));
+        var rewritten = await Json(await auteur.PutAsJsonAsync(url, Article("Contenu entièrement réécrit", "Published")));
+        Assert.Equal(("Draft", 1), (rewritten.GetProperty("status").GetString(), rewritten.GetProperty("version").GetInt32()));
         Assert.Single((await Json(await auteur.GetAsync($"{url}/versions"))).EnumerateArray());
         // Mots-clés seuls : l'article publié le reste (KB-03), même pour le seul rédacteur.
         var other = await Json(await auteur.PostAsJsonAsync("/api/knowledge", Article("Autre procédure")));
-        await Json(await relecteur.PutAsJsonAsync($"/api/knowledge/{Id(other)}", Article("Autre procédure", "Publié")));
+        await Json(await relecteur.PutAsJsonAsync($"/api/knowledge/{Id(other)}", Article("Autre procédure", "Published")));
         var tagged = new
         {
-            title = "Réinitialiser un mot de passe", description = "", articleType = "Procédure", content = "Autre procédure",
-            keywords = "mot de passe", status = "Publié", ownerType = "User", ownerId = "responsable.kb13", ownerDisplayName = "responsable.kb13"
+            title = "Réinitialiser un mot de passe", description = "", articleType = "Procedure", content = "Autre procédure",
+            keywords = "mot de passe", status = "Published", ownerType = "User", ownerId = "responsable.kb13", ownerDisplayName = "responsable.kb13"
         };
-        Assert.Equal("Publié", (await Json(await auteur.PutAsJsonAsync($"/api/knowledge/{Id(other)}", tagged))).GetProperty("status").GetString());
+        Assert.Equal("Published", (await Json(await auteur.PutAsJsonAsync($"/api/knowledge/{Id(other)}", tagged))).GetProperty("status").GetString());
 
         // Témoin : un autre gestionnaire republie (version 2) ; sa propre retouche vaut publication (version 3).
-        Assert.Equal(2, (await Json(await relecteur.PutAsJsonAsync(url, Article("Contenu entièrement réécrit", "Publié")))).GetProperty("version").GetInt32());
-        var retouched = await Json(await relecteur.PutAsJsonAsync(url, Article("Contenu réécrit et relu", "Publié")));
-        Assert.Equal(("Publié", 3), (retouched.GetProperty("status").GetString(), retouched.GetProperty("version").GetInt32()));
+        Assert.Equal(2, (await Json(await relecteur.PutAsJsonAsync(url, Article("Contenu entièrement réécrit", "Published")))).GetProperty("version").GetInt32());
+        var retouched = await Json(await relecteur.PutAsJsonAsync(url, Article("Contenu réécrit et relu", "Published")));
+        Assert.Equal(("Published", 3), (retouched.GetProperty("status").GetString(), retouched.GetProperty("version").GetInt32()));
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public class KnowledgeLot3Tests(ApiFixture api)
         var a = await Json(await api.Client("User", "redacteur.kb13").PostAsJsonAsync("/api/knowledge", Article("Étapes à suivre")));
         var url = $"/api/knowledge/{Id(a)}";
         Assert.Equal(HttpStatusCode.BadRequest, (await chef.PostAsJsonAsync($"{url}/feedback", new { helpful = false })).StatusCode);   // brouillon
-        await Json(await chef.PutAsJsonAsync(url, Article("Étapes à suivre", "Publié")));
+        await Json(await chef.PutAsJsonAsync(url, Article("Étapes à suivre", "Published")));
 
         async Task<JsonElement> Vote(string who, bool helpful) =>
             (await Json(await api.Client("User", who).PostAsJsonAsync($"{url}/feedback", new { helpful }))).GetProperty("view");
@@ -111,8 +111,8 @@ public class KnowledgeLot3Tests(ApiFixture api)
         Assert.Contains(managers.GetProperty("management").GetProperty("unhelpfulArticles").EnumerateArray(), x => Id(x) == Id(a));
 
         // Une nouvelle version repart sans votes.
-        await Json(await api.Client("User", "redacteur.kb13").PutAsJsonAsync(url, Article("Étapes revues", "Publié")));
-        var republished = await Json(await chef.PutAsJsonAsync(url, Article("Étapes revues", "Publié")));
+        await Json(await api.Client("User", "redacteur.kb13").PutAsJsonAsync(url, Article("Étapes revues", "Published")));
+        var republished = await Json(await chef.PutAsJsonAsync(url, Article("Étapes revues", "Published")));
         Assert.Equal((0, false), (republished.GetProperty("notHelpfulCount").GetInt32(), republished.GetProperty("flaggedUnhelpful").GetBoolean()));
     }
 }

@@ -13,7 +13,7 @@ vi.mock('../../api', () => ({
     incidents: {
       get: () => Promise.resolve({ ...record }),
       update: () => Promise.resolve({ ...record }),
-      transitions: () => Promise.resolve({ Nouveau: ['En cours'], 'En cours': ['En attente', 'Résolu'], 'En attente': ['En cours'], Résolu: ['En cours', 'Clos'], Clos: [] }),
+      transitions: () => Promise.resolve({ New: ['In progress'], 'In progress': ['On hold', 'Resolved'], 'On hold': ['In progress'], Resolved: ['In progress', 'Closed'], Closed: [] }),
     },
     links: { list: () => Promise.resolve([{ linkId: 1 }, { linkId: 2 }]) },
     comments: { list: () => Promise.resolve({ comments: [{ id: 1 }], canWriteNotes: true }) },
@@ -24,10 +24,10 @@ vi.mock('../../api', () => ({
 const { default: RecordDetail } = await import('./RecordDetail')
 const { incidentConfig } = await import('../../modules/incident-management/config')
 
-const base = { id: 9, reference: 'INC-2026-0009', title: 'VPN injoignable', description: '', impact: 'Moyen', urgency: 'Moyenne',
+const base = { id: 9, reference: 'INC-2026-0009', title: 'VPN injoignable', description: '', impact: 'Medium', urgency: 'Medium',
   ownerType: 'User', ownerId: 'gest', ownerDisplayName: 'Gestionnaire', perimeterId: 1, createdByDisplayName: 'U',
   createdAt: '2026-11-30T08:00:00Z', priority: 'P3' }
-beforeEach(() => { record = { ...base, status: 'En cours' } })
+beforeEach(() => { record = { ...base, status: 'In progress' } })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 const renderDetail = () => render(
@@ -59,16 +59,16 @@ it('constat 38 : « Résoudre… » fait paraître les champs de l’étape, obl
   expect(within(box).getByLabelText(/^Résolution/).getAttribute('aria-required')).toBe('true')
   expect(within(box).getByText('À renseigner : Résolution, Code de résolution.')).toBeTruthy()
   fireEvent.change(within(box).getByLabelText(/^Résolution/), { target: { value: 'Concentrateur VPN redémarré.' } })
-  fireEvent.change(within(box).getByLabelText(/^Code de résolution/), { target: { value: 'Correctif appliqué' } })
+  fireEvent.change(within(box).getByLabelText(/^Code de résolution/), { target: { value: 'Fix applied' } })
   expect(within(box).queryByText(/À renseigner/)).toBeNull()
   // Annuler : le statut ne change pas.
   fireEvent.click(within(box).getByRole('button', { name: 'Annuler' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(screen.getByText('En cours', { selector: '.badge' })).toBeTruthy()
+  expect(screen.getByText('In progress', { selector: '.badge' })).toBeTruthy()
 })
 
 it('constat 47 : rouvrir un incident résolu fait paraître le motif de réouverture', async () => {
-  record = { ...base, status: 'Résolu', resolution: 'Redémarré', resolutionCode: 'Correctif appliqué' }
+  record = { ...base, status: 'Resolved', resolution: 'Redémarré', resolutionCode: 'Fix applied' }
   renderDetail()
   await screen.findByRole('heading', { name: 'Résolution' })
   expect(lu('Motif de réouverture')).toBeNull()

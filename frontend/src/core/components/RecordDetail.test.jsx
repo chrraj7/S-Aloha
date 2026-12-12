@@ -12,8 +12,8 @@ vi.mock('../../api', () => ({
 
 const config = {
   title: 'Changements', basePath: '/changes', linkType: 'change', fields: [],
-  statuses: [{ value: 'Nouveau' }],
-  api: { get: () => Promise.resolve({ id: 7, reference: 'CHG-2026-0007', title: 'Test', status: 'Nouveau',
+  statuses: [{ value: 'New' }],
+  api: { get: () => Promise.resolve({ id: 7, reference: 'CHG-2026-0007', title: 'Test', status: 'New',
     createdByDisplayName: 'U', createdAt: '2026-10-07T08:00:00Z' }) }
 }
 
@@ -42,7 +42,7 @@ it('affiche « Évaluations » dans le lien de retour des évaluations', async (
         id: 7,
         reference: 'EVAL-2026-0007',
         title: 'Test',
-        status: 'Brouillon',
+        status: 'Draft',
         createdByDisplayName: 'U',
         createdAt: '2026-10-07T08:00:00Z',
       }),

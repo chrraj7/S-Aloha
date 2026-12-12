@@ -36,7 +36,7 @@ public static partial class Duplicates
     ];
 
     /// <summary>Types qui désignent souvent la même chose, saisie par deux sources ; « Autre » se rapproche de tout type.</summary>
-    private static readonly HashSet<string> Software = ["Application", "Logiciel"];
+    private static readonly HashSet<string> Software = ["Application", "Software"];
 
     [GeneratedRegex(@"\d+")]
     private static partial Regex Digits();
@@ -54,7 +54,7 @@ public static partial class Duplicates
     }
 
     public static bool Compatible(string? a, string? b) =>
-        a == b || a == "Autre" || b == "Autre" || (Software.Contains(a ?? "") && Software.Contains(b ?? ""));
+        a == b || a == "Other" || b == "Other" || (Software.Contains(a ?? "") && Software.Contains(b ?? ""));
 
     /// <summary>Nombres d'un nom, sans zéros de tête : « 01 » et « 1 » se valent.</summary>
     private static string[] Numbers(string normalized) =>

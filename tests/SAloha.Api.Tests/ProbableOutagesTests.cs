@@ -93,7 +93,7 @@ public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
         await Assign(usine, $"usine.{tag}", "User");
         var service = Id(await Json(await admin.PostAsJsonAsync("/api/services", new
         {
-            title = $"Messagerie {tag}", status = "En service", criticality = "Élevée", serviceHours = "24/7", perimeterId = siege,
+            title = $"Messagerie {tag}", status = "In service", criticality = "High", serviceHours = "24/7", perimeterId = siege,
             ownerType = "User", ownerId = $"svc.{tag}", ownerDisplayName = "Responsable",
         })));
         return (siege, usine, service);
@@ -102,7 +102,7 @@ public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
     private static async Task<JsonElement> IncidentAsync(HttpClient admin, string title, int perimeter, int? service = null) =>
         await Json(await admin.PostAsJsonAsync("/api/incidents", new
         {
-            title, description = "Plus de courriels", impact = "Moyen", urgency = "Moyenne", perimeterId = perimeter, serviceId = service, isMajor = false,
+            title, description = "Plus de courriels", impact = "Medium", urgency = "Medium", perimeterId = perimeter, serviceId = service, isMajor = false,
         }));
 
     private static object Signal(int service, params int[] members) =>
@@ -187,8 +187,8 @@ public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
         foreach (var x in new[] { b, c })
             await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(x)}", new
             {
-                title = x.GetProperty("title").GetString(), description = "Plus de courriels", status = "Résolu", impact = "Moyen", urgency = "Moyenne",
-                perimeterId = siege, serviceId = service, isMajor = false, resolution = "Redémarrage", resolutionCode = "Correctif appliqué",
+                title = x.GetProperty("title").GetString(), description = "Plus de courriels", status = "Resolved", impact = "Medium", urgency = "Medium",
+                perimeterId = siege, serviceId = service, isMajor = false, resolution = "Redémarrage", resolutionCode = "Fix applied",
             }));
         var (_, closed) = await Internal(factory, "POST", "/internal/outages", Signal(service, Id(a), Id(b), Id(c)));
         Assert.True(closed!.Value.GetProperty("closed").GetBoolean());
@@ -215,12 +215,12 @@ public class ProbableOutagesTests(ApiFixture api) : IAsyncLifetime
         var resolved = await IncidentAsync(admin, "Résolu (OPT-13)", siege, service);
         await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(resolved)}", new
         {
-            title = "Résolu (OPT-13)", description = "Plus de courriels", status = "Résolu", impact = "Moyen", urgency = "Moyenne",
-            perimeterId = siege, serviceId = service, isMajor = false, resolution = "Redémarrage", resolutionCode = "Correctif appliqué",
+            title = "Résolu (OPT-13)", description = "Plus de courriels", status = "Resolved", impact = "Medium", urgency = "Medium",
+            perimeterId = siege, serviceId = service, isMajor = false, resolution = "Redémarrage", resolutionCode = "Fix applied",
         }));
         var ci = await Json(await admin.PostAsJsonAsync("/api/configuration-items", new
         {
-            title = "Exchange (OPT-13 ouverts)", ciType = "Application", environment = "Production", status = "Planifié", perimeterId = siege,
+            title = "Exchange (OPT-13 ouverts)", ciType = "Application", environment = "Production", status = "Scheduled", perimeterId = siege,
             ownerType = "User", ownerId = "ci.opt13o", ownerDisplayName = "Responsable",
         }));
         await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(ci), toReference = second.GetProperty("reference").GetString() }));

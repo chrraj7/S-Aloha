@@ -6,7 +6,7 @@ import { Regulatory } from './IncidentDetail'
 
 let role = 'Manager'
 let mine = []
-const major = { id: 7, title: 'Rançongiciel', description: '', impact: 'Élevé', urgency: 'Élevée', status: 'En cours', isSecurity: true, isMajor: false,
+const major = { id: 7, title: 'Rançongiciel', description: '', impact: 'High', urgency: 'High', status: 'In progress', isSecurity: true, isMajor: false,
   occurredAt: '2026-12-01T06:00:00Z', perimeterId: 1 }
 const updateIncident = vi.fn(() => Promise.resolve({}))
 const qualify = vi.fn(() => Promise.resolve({ created: ['DRG-2026-0001'], proposeMajor: true }))
@@ -28,7 +28,7 @@ it('INC-41, INC-44 : un gestionnaire qualifie l’incident de sécurité, majeur
   const button = await screen.findByRole('button', { name: 'Qualifier' })
   expect(button.disabled).toBe(true)
   fireEvent.change(screen.getByLabelText('NIS 2'), { target: { value: 'true' } })
-  fireEvent.change(screen.getByLabelText('RGPD'), { target: { value: 'false' } })
+  fireEvent.change(screen.getByLabelText('GDPR'), { target: { value: 'false' } })
   fireEvent.change(screen.getByPlaceholderText('Ex. : aucune donnée personnelle concernée'), { target: { value: 'Aucune donnée' } })
   fireEvent.click(button)
   await waitFor(() => expect(qualify).toHaveBeenCalledWith(7, expect.objectContaining({
@@ -70,7 +70,7 @@ it('F15, constat 52 : un incident important au sens de NIS 2 se déclare majeur 
   render(<MemoryRouter><Regulatory incident={qualified} config={incidentConfig} reload={reload} /></MemoryRouter>)
   fireEvent.click(await screen.findByRole('button', { name: 'Déclarer incident majeur' }))
   await waitFor(() => expect(updateIncident).toHaveBeenCalled())
-  expect(updateIncident.mock.calls[0][1]).toMatchObject({ isMajor: true, status: 'En cours', title: 'Rançongiciel', occurredAt: '2026-12-01T06:00:00Z' })
+  expect(updateIncident.mock.calls[0][1]).toMatchObject({ isMajor: true, status: 'In progress', title: 'Rançongiciel', occurredAt: '2026-12-01T06:00:00Z' })
   expect(await screen.findByText('Incident déclaré majeur.')).toBeTruthy()
   expect(reload).toHaveBeenCalled()
   cleanup()

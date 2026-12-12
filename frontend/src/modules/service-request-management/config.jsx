@@ -11,9 +11,9 @@ export const requestConfig = {
   createLabel: '+ Nouvelle demande', createTitle: 'Nouvelle demande de service',
   empty: 'Aucune demande enregistrée.', ownerLabel: 'Traitées par moi',
   statuses: [
-    { value: 'Soumise', tone: 'new' }, { value: 'Approuvée', tone: 'progress', manager: true },
-    { value: 'Rejetée', tone: 'bad', manager: true }, { value: 'Annulée', tone: 'closed' },
-    { value: 'En cours', tone: 'progress' }, { value: 'Satisfaite', tone: 'done' }, { value: 'Close', tone: 'closed' },
+    { value: 'Submitted', tone: 'new' }, { value: 'Approved', tone: 'progress', manager: true },
+    { value: 'Rejected', tone: 'bad', manager: true }, { value: 'Cancelled', tone: 'closed' },
+    { value: 'In progress', tone: 'progress' }, { value: 'Fulfilled', tone: 'done' }, { value: 'Closed', tone: 'closed' },
   ],
   fields: [
     titleField('Titre', 'Ex. : Accès VPN pour un nouvel arrivant'),
@@ -23,14 +23,14 @@ export const requestConfig = {
     // Un instant ou un jour saisi : lu par `dueDateFr` (ORG-11).
     { key: 'dueDate', label: 'Échéance', type: 'date', format: dueDateFr },
     // REQ-06 : la prise en charge exige un responsable.
-    { ...ownerField('Traitée par'), requiredIn: ['En cours'] },
+    { ...ownerField('Traitée par'), requiredIn: ['In progress'] },
     descriptionField('Précisions'),
-    { key: 'rejectionReason', label: 'Motif de rejet', type: 'textarea', rows: 2, create: false, requiredIn: ['Rejetée'],
-      when: f => f.status === 'Rejetée' || !!f.rejectionReason,
+    { key: 'rejectionReason', label: 'Motif de rejet', type: 'textarea', rows: 2, create: false, requiredIn: ['Rejected'],
+      when: f => f.status === 'Rejected' || !!f.rejectionReason,
       placeholder: 'Obligatoire pour rejeter : communiqué au demandeur.' },
     // REQ-10 : contestation d'une demande satisfaite (demandeur, bénéficiaire, gestionnaire).
-    { key: 'contestReason', label: 'Motif de contestation', type: 'textarea', rows: 2, create: false, requiredIn: ['En cours'],
-      when: (f, r) => !!f.contestReason || (r?.status === 'Satisfaite' && f.status === 'En cours'),
+    { key: 'contestReason', label: 'Motif de contestation', type: 'textarea', rows: 2, create: false, requiredIn: ['In progress'],
+      when: (f, r) => !!f.contestReason || (r?.status === 'Fulfilled' && f.status === 'In progress'),
       placeholder: 'Obligatoire pour renvoyer une demande satisfaite En cours : ce qui n’est pas conforme.' },
   ],
   columns: [
@@ -54,9 +54,9 @@ export const requestConfig = {
     { title: 'Décisions', fields: ['rejectionReason', 'contestReason'] },
   ],
   // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
-  stepIntent: (from, to) => (['Rejetée', 'Annulée'].includes(to) ? 'arrête' : to === 'En cours' && from === 'Satisfaite' ? 'recule' : undefined),
-  stepLabel: (from, to) => (to === 'En cours' ? (from === 'Satisfaite' ? 'Contester' : 'Prendre en charge') : {
-    Approuvée: 'Approuver', Rejetée: 'Rejeter', Annulée: 'Annuler la demande', Satisfaite: 'Marquer satisfaite', Close: 'Confirmer la clôture',
+  stepIntent: (from, to) => (['Rejected', 'Cancelled'].includes(to) ? 'arrête' : to === 'In progress' && from === 'Fulfilled' ? 'recule' : undefined),
+  stepLabel: (from, to) => (to === 'In progress' ? (from === 'Fulfilled' ? 'Contester' : 'Prendre en charge') : {
+    Approved: 'Approuver', Rejected: 'Rejeter', Cancelled: 'Annuler la demande', Fulfilled: 'Marquer satisfaite', Closed: 'Confirmer la clôture',
   }[to]),
 }
 

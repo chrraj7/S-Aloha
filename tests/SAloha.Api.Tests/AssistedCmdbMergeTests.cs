@@ -86,7 +86,7 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
 
     private static object Ci(string title, int perimeter, string environment = "Production") => new
     {
-        title, ciType = "Serveur", environment, location = "Siège", status = "En service", perimeterId = perimeter,
+        title, ciType = "Server", environment, location = "Siège", status = "In service", perimeterId = perimeter,
         ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
     };
 
@@ -122,12 +122,12 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
         var db1 = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci($"BDD-PAIE-{tag}", perimeter)));
         async Task Relate(JsonElement from, JsonElement to, string type) =>
             await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(from)}/relations", new { targetReference = Ref(to), type }));
-        await Relate(host, dup, "Héberge");          // reportée : VM-HOTE Héberge SRV-PAIE-01
-        await Relate(dup, db1, "Dépend de");         // déjà portée par le CI conservé : ne se double pas
-        await Relate(keep, db1, "Dépend de");
-        await Relate(dup, keep, "Se connecte à");    // deviendrait une relation du CI vers lui-même : disparaît
+        await Relate(host, dup, "Hosts");          // reportée : VM-HOTE Héberge SRV-PAIE-01
+        await Relate(dup, db1, "Depends on");         // déjà portée par le CI conservé : ne se double pas
+        await Relate(keep, db1, "Depends on");
+        await Relate(dup, keep, "Connects to");    // deviendrait une relation du CI vers lui-même : disparaît
 
-        object Incident(string title) => new { title, description = "d", impact = "Faible", urgency = "Faible", category = "Test", affectedService = "Test", perimeterId = perimeter };
+        object Incident(string title) => new { title, description = "d", impact = "Low", urgency = "Low", category = "Test", affectedService = "Test", perimeterId = perimeter };
         var open = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident($"Paie lente {tag}")));
         var shared = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident($"Paie en erreur {tag}")));
         async Task Link(JsonElement incident, JsonElement ci) =>
@@ -161,32 +161,32 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal((1, 1, 1), (done.GetProperty("links").GetInt32(), done.GetProperty("relations").GetInt32(), done.GetProperty("assets").GetInt32()));
 
         var retired = await Json(await admin.GetAsync($"/api/configuration-items/{Id(dup)}"));
-        Assert.Equal("Retiré", retired.GetProperty("status").GetString());
+        Assert.Equal("Retired", retired.GetProperty("status").GetString());
         var kept = await Json(await admin.GetAsync($"/api/configuration-items/{Id(keep)}"));
-        Assert.Equal("En service", kept.GetProperty("status").GetString());
+        Assert.Equal("In service", kept.GetProperty("status").GetString());
         await using (var db = api.Database())
         {
             var links = await db.ItemLinks.AsNoTracking().Where(l => l.FromType == "incident" && (l.FromId == Id(open) || l.FromId == Id(shared))).ToListAsync();
             Assert.Equal([(Id(open), Id(keep)), (Id(shared), Id(keep))], links.Select(l => (l.FromId, l.ToId)).Order());
             var relations = await db.CiRelationships.AsNoTracking().Where(r => new[] { Id(dup), Id(keep), Id(host), Id(db1) }.Contains(r.SourceId)).ToListAsync();
-            Assert.Equal([(Id(keep), Id(db1), "Dépend de"), (Id(host), Id(keep), "Héberge")],
+            Assert.Equal([(Id(keep), Id(db1), "Depends on"), (Id(host), Id(keep), "Hosts")],
                 relations.Select(r => (r.SourceId, r.TargetId, r.Type)).OrderBy(r => r.Item3));
             Assert.Equal(Id(keep), (await db.DiscoveredAssets.AsNoTracking().SingleAsync(a => a.Id == asset)).MatchedCiId);
             var proposals = await db.Proposals.AsNoTracking().Where(p => p.TargetId == Id(dup) && p.Feature == FeatureCatalog.AssistedCmdb)
                 .OrderBy(p => p.Id).Select(p => new { p.Status, p.FinalValue }).ToListAsync();
-            Assert.Equal([("Acceptée", Id(keep).ToString()), ("Expirée", null)], proposals.Select(p => (p.Status, p.FinalValue)));
+            Assert.Equal([("Accepted", Id(keep).ToString()), ("Expired", null)], proposals.Select(p => (p.Status, p.FinalValue)));
         }
 
         // Le journal des deux CI trace la fusion ; la transition du doublon porte son motif ; l'origine est la CMDB assistée.
         var dupAudit = (await Json(await admin.GetAsync($"/api/audit?type=ci&id={Id(dup)}"))).EnumerateArray().ToList();
         var transition = Assert.Single(dupAudit, a => a.GetProperty("field").GetString() == "status");
-        Assert.Equal(("Retiré", $"Fusionné dans {Ref(keep)}", "CMDB assistée"), (transition.GetProperty("newValue").GetString(),
+        Assert.Equal(("Retired", $"Fusionné dans {Ref(keep)}", "Assisted CMDB"), (transition.GetProperty("newValue").GetString(),
             transition.GetProperty("reason").GetString(), transition.GetProperty("origin").GetString()));
-        Assert.Contains(dupAudit, a => a.GetProperty("action").GetString() == "Fusion" && a.GetProperty("newValue").GetString()!.Contains(Ref(keep)));
+        Assert.Contains(dupAudit, a => a.GetProperty("action").GetString() == "Merge" && a.GetProperty("newValue").GetString()!.Contains(Ref(keep)));
         var keepAudit = (await Json(await admin.GetAsync($"/api/audit?type=ci&id={Id(keep)}"))).EnumerateArray().ToList();
-        Assert.Contains(keepAudit, a => a.GetProperty("action").GetString() == "Fusion" && a.GetProperty("newValue").GetString()!.Contains(Ref(dup))
-            && a.GetProperty("origin").GetString() == "CMDB assistée");
-        Assert.Contains(keepAudit, a => a.GetProperty("action").GetString() == "Lien ajouté" && a.GetProperty("newValue").GetString() == Ref(open));
+        Assert.Contains(keepAudit, a => a.GetProperty("action").GetString() == "Merge" && a.GetProperty("newValue").GetString()!.Contains(Ref(dup))
+            && a.GetProperty("origin").GetString() == "Assisted CMDB");
+        Assert.Contains(keepAudit, a => a.GetProperty("action").GetString() == "Link added" && a.GetProperty("newValue").GetString() == Ref(open));
         Assert.Equal(0, (await Json(await gest.GetAsync($"{Queue}?perimeter={perimeter}"))).GetArrayLength());
     }
 
@@ -199,7 +199,7 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
         var admin = api.Client();
         var a = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci($"srvpaie1-{tag}", perimeter)));
         var b = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci($"SRV-PAIE-01-{tag}", perimeter)));
-        var recette = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci($"SRV-PAIE-01-{tag}", perimeter, "Recette")));
+        var recette = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci($"SRV-PAIE-01-{tag}", perimeter, "Acceptance")));
         var usine = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci($"SRV-PAIE-USINE-{tag}", elsewhere)));
 
         using var factory = Factory();
@@ -225,7 +225,7 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, (await gest.SendAsync(put)).StatusCode);
 
         // Un CI passé dans un autre environnement depuis : refusée (400) ; revenu, la proposition est périmée (409).
-        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(b)}", Ci($"SRV-PAIE-01-{tag}", perimeter, "Développement")));
+        await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(b)}", Ci($"SRV-PAIE-01-{tag}", perimeter, "Development")));
         var refused = await gest.PostAsJsonAsync($"{Queue}/{merge}/merge", new { keepId = Id(b) });
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("environnements différents", await refused.Content.ReadAsStringAsync());

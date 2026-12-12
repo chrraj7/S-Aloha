@@ -27,8 +27,8 @@ public class AssistedDrafting(ApiClient api, LanguageModelClient model, ILogger<
         if (e.EntityType != "drafting-request") return;
         var request = await api.DraftingRequestAsync(e.EntityId, ct);
         // Rejouée après un redémarrage, ou déjà prise : une demande qui n'est plus Demandée ne se refait pas.
-        if (request is null || request.Status != "Demandée") return;
-        if (!await api.ReportDraftingAsync(request.Id, new DraftingReport("En cours"), ct)) return;
+        if (request is null || request.Status != "Requested") return;
+        if (!await api.ReportDraftingAsync(request.Id, new DraftingReport("In progress"), ct)) return;
         int schema = 0, facts = 0;
         try
         {
@@ -50,7 +50,7 @@ public class AssistedDrafting(ApiClient api, LanguageModelClient model, ILogger<
             var result = await model.RunAsync(DraftingTasks.Task(request.Task, sources), pseudo, ct);
             (schema, facts) = (result.Call.Rejected - result.RejectedFacts, result.RejectedFacts);
             if (result.Call.Outcome is LanguageModelClient.Error or LanguageModelClient.Timeout)
-                throw new Refused(result.Call.Error ?? "Modèle de langage en échec.");
+                throw new Refused(result.Call.Error ?? "Language model en échec.");
             if (result.Output is not { } output)
                 throw new Refused($"Brouillon écarté deux fois : {result.Call.Error}");
 
@@ -60,16 +60,16 @@ public class AssistedDrafting(ApiClient api, LanguageModelClient model, ILogger<
                     draft.Cited, null, request.Id), ct))
                 throw new Refused("Brouillon refusé par l'API (demande finie, fiche disparue ou valeur hors bornes).");
             // Le dépôt a terminé la demande ; ce compte rendu n'apporte plus que les brouillons écartés (RED-11).
-            await api.ReportDraftingAsync(request.Id, new DraftingReport("Terminée", null, schema, facts), ct);
+            await api.ReportDraftingAsync(request.Id, new DraftingReport("Done", null, schema, facts), ct);
         }
         catch (Refused refused)
         {
-            await api.ReportDraftingAsync(request.Id, new DraftingReport("En échec", Cut(refused.Message), schema, facts), ct);
+            await api.ReportDraftingAsync(request.Id, new DraftingReport("Failed", Cut(refused.Message), schema, facts), ct);
         }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException && !ct.IsCancellationRequested)
         {
             log.LogWarning("Demande de brouillon {Id} en échec : {Error}", request.Id, ex.Message.Split('\n')[0]);
-            await api.ReportDraftingAsync(request.Id, new DraftingReport("En échec", Cut($"Lecture ou dépôt impossible : {ex.Message.Split('\n')[0]}"),
+            await api.ReportDraftingAsync(request.Id, new DraftingReport("Failed", Cut($"Lecture ou dépôt impossible : {ex.Message.Split('\n')[0]}"),
                 schema, facts), ct);
         }
     }

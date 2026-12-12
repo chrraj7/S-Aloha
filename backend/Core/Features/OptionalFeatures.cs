@@ -24,11 +24,11 @@ public static class FeatureCatalog
 
     public static readonly FeatureDefinition[] All =
     [
-        new(AssistedTriage, "Tri assisté des tickets", FeaturesContainer, [], [Embeddings]),
-        new(AssistedCmdb, "CMDB assistée", FeaturesContainer, [LanguageModel], []),
+        new(AssistedTriage, "Assisted ticket triage", FeaturesContainer, [], [Embeddings]),
+        new(AssistedCmdb, "Assisted CMDB", FeaturesContainer, [LanguageModel], []),
         new(McpServer, "Serveur MCP", McpContainer, [], []),
         // RED-01 (ADR-0030) : brouillons d'article et de revue d'incident majeur, rendus en propositions.
-        new(AssistedDrafting, "Rédaction assistée", FeaturesContainer, [LanguageModel], []),
+        new(AssistedDrafting, "Assisted drafting", FeaturesContainer, [LanguageModel], []),
     ];
 
     public static FeatureDefinition? ByKey(string? key) => All.FirstOrDefault(f => f.Key == key);
@@ -63,5 +63,5 @@ public record DependencyState(string Key, string Name, bool Required, bool Ok, s
 public record FeatureView(string Key, string Name, string Container, string State, bool Available, ContainerState ContainerState,
     List<DependencyState> Dependencies, DateTime? UpdatedAt, string? UpdatedBy)
 {
-    public const string Unavailable = "Indisponible", Off = "Coupée", On = "Activée";
+    public const string Unavailable = "Unavailable", Off = "Off", On = "On";
 }

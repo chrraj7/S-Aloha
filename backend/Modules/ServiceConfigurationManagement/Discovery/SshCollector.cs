@@ -187,7 +187,7 @@ public static class SshInventory
             SerialNumber: Useful(dmi.GetValueOrDefault("product_serial")),
             Vendor: vendor is null ? null : MacVendors.ShortName(vendor),
             Model: Useful(dmi.GetValueOrDefault("product_name")),
-            Os: os, Type: "Serveur",
+            Os: os, Type: "Server",
             OpenPorts: listening.Count > 0 ? string.Join(",", listening) : null,
             Software: software, Services: services.Count > 0 ? string.Join("\n", services) : null,
             ListeningPorts: listening.Count > 0 ? string.Join(",", listening) : null,

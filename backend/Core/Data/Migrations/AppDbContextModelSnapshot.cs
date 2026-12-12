@@ -391,7 +391,7 @@ namespace SAloha.Api.Core.Data.Migrations
 
                     b.HasIndex("Task", "TargetType", "TargetId")
                         .IsUnique()
-                        .HasFilter("\"Status\" IN ('Demandée', 'En cours')");
+                        .HasFilter("\"Status\" IN ('Requested', 'In progress')");
 
                     b.ToTable("AssistedDraftingRequests");
                 });
@@ -1048,8 +1048,8 @@ namespace SAloha.Api.Core.Data.Migrations
                             Id = 1,
                             AgentIntervalHours = 24,
                             CreatedAt = new DateTime(2026, 10, 12, 0, 0, 0, 0, DateTimeKind.Utc),
-                            CreatedBy = "système",
-                            Description = "Périmètre par défaut : toute l'organisation.",
+                            CreatedBy = "system",
+                            Description = "Default perimeter: the whole organisation.",
                             Name = "Organisation"
                         });
                 });
@@ -3485,7 +3485,7 @@ namespace SAloha.Api.Core.Data.Migrations
 
                     b.HasIndex("PerimeterId")
                         .IsUnique()
-                        .HasFilter("\"Status\" IN ('En file', 'En cours')");
+                        .HasFilter("\"Status\" IN ('Queued', 'In progress')");
 
                     b.HasIndex("PerimeterId", "Id");
 

@@ -16,10 +16,10 @@ const container = (over = {}) => ({ container: 'features', configured: true, rea
 const feature = (key, name, state, extra = {}) => ({ key, name, container: 'features', state, available: true, containerState: container(),
   updatedAt: null, updatedBy: null, dependencies: [], ...extra })
 const list = [
-  feature('assisted-ticket-triage', 'Tri assisté des tickets', 'Activée'),
-  feature('assisted-cmdb', 'CMDB assistée', 'Coupée', {
-    dependencies: [{ key: 'language-model', name: 'Modèle de langage', required: true, ok: false, message: 'Non réglé.' }] }),
-  feature('mcp-server', 'Serveur MCP', 'Indisponible', { container: 'mcp', available: false,
+  feature('assisted-ticket-triage', 'Assisted ticket triage', 'On'),
+  feature('assisted-cmdb', 'Assisted CMDB', 'Off', {
+    dependencies: [{ key: 'language-model', name: 'Language model', required: true, ok: false, message: 'Non réglé.' }] }),
+  feature('mcp-server', 'Serveur MCP', 'Unavailable', { container: 'mcp', available: false,
     containerState: container({ container: 'mcp', reachable: false, message: 'injoignable (délai dépassé)' }) }),
 ]
 beforeEach(() => { api.admin.features.mockResolvedValue(list) })
@@ -33,22 +33,22 @@ it('constat 79 : un tableau d’état en tête, chaque ligne menant à sa carte,
   // Le tableau porte son cadre : pas de carte autour (cadre dans un cadre, collé à la carte suivante).
   expect(table.closest('.card')).toBeNull()
   expect(table.closest('.feature-summary')).toBeTruthy()
-  expect(within(table).getByRole('link', { name: 'Tri assisté des tickets' }).getAttribute('href')).toBe('#assisted-ticket-triage')
-  expect(row('Tri assisté des tickets').textContent).toContain('Rien')
+  expect(within(table).getByRole('link', { name: 'Assisted ticket triage' }).getAttribute('href')).toBe('#assisted-ticket-triage')
+  expect(row('Assisted ticket triage').textContent).toContain('Rien')
   // Coupée mais prérequis manquant : le lien mène au réglage du modèle de langage.
-  const prerequisite = within(row('CMDB assistée')).getByRole('link', { name: 'modèle de langage à régler' })
+  const prerequisite = within(row('Assisted CMDB')).getByRole('link', { name: 'language model à régler' })
   expect(prerequisite.getAttribute('href')).toBe('#language-model')
   expect(row('Serveur MCP').textContent).toContain('Conteneur « mcp » : injoignable (délai dépassé)')
 })
 
 it('constat 79 : une fonctionnalité coupée sans prérequis manquant est « Prête à activer »', async () => {
-  api.admin.features.mockResolvedValue([feature('assisted-cmdb', 'CMDB assistée', 'Coupée')])
+  api.admin.features.mockResolvedValue([feature('assisted-cmdb', 'Assisted CMDB', 'Off')])
   at('/admin/features')
   const table = await screen.findByRole('table', { name: 'État des fonctionnalités optionnelles' })
   expect(within(table).getByText('Prête à activer')).toBeTruthy()
 })
 
-it('constat 78 : le modèle de langage, prérequis de la CMDB assistée, vient avant les cartes ; la carte y renvoie', async () => {
+it('constat 78 : le modèle de langage, prérequis de la Assisted CMDB, vient avant les cartes ; la carte y renvoie', async () => {
   const { container: page } = at('/admin/features')
   await screen.findByRole('table', { name: 'État des fonctionnalités optionnelles' })
   const prerequisite = page.querySelector('#language-model')

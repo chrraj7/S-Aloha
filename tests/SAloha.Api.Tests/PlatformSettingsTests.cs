@@ -123,7 +123,7 @@ public class PlatformSettingsTests(ApiFixture api, FakeSmtpServer smtp, FakeS3Se
 
     private HttpClient Admin => api.Client("Admin", "admin.adm60");
 
-    private object Mail(string? password, bool enabled = true, string security = "Aucun", string host = "127.0.0.1") => new
+    private object Mail(string? password, bool enabled = true, string security = "None", string host = "127.0.0.1") => new
     {
         enabled, host, port = smtp.Port, security, username = "relais", password, fromAddress = "itsm@corp.local", fromName = "S-Aloha"
     };
@@ -156,7 +156,7 @@ public class PlatformSettingsTests(ApiFixture api, FakeSmtpServer smtp, FakeS3Se
         await using (var db = api.Database())
         {
             Assert.StartsWith("v1:", (await db.MailSettings.SingleAsync()).EncryptedPassword);
-            var audit = await db.AuditEntries.Where(a => a.EntityType == "parametre" && a.Reference == "Messagerie").ToListAsync();
+            var audit = await db.AuditEntries.Where(a => a.EntityType == "setting" && a.Reference == "Messagerie").ToListAsync();
             Assert.Contains(audit, a => a.Field == "password" && a.NewValue == "modifié");
             Assert.DoesNotContain(audit, a => (a.NewValue ?? "").Contains("mot-de-passe-smtp"));
         }

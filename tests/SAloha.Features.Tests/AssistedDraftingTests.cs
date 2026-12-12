@@ -17,8 +17,8 @@ public class FactsTests
     private const string Sources = """
         Incident majeur INC-2026-0041 : Messagerie coupée
         Chronologie :
-        - 07/12/2026 08:12 — création de INC-2026-0041 (statut Nouveau)
-        - 07/12/2026 09:47 — statut En cours → Résolu
+        - 07/12/2026 08:12 — création de INC-2026-0041 (statut New)
+        - 07/12/2026 09:47 — statut In progress → Resolved
         Incidents enfants : 14 (Messagerie)
         Description : messagerie coupée depuis 8 h.
         """;
@@ -57,8 +57,8 @@ public class FactsTests
 public class DraftingSourcesTests
 {
     private static DraftIncident Incident(int id = 42, string? description = "Plus aucune impression depuis 8 h.", bool major = false, string? service = "Impression") =>
-        new(id, 7, $"INC-2026-00{id}", "Impression bloquée", description, "Résolu", "Moyen", "Bureautique", service, major,
-            "Spouleur redémarré sur srv-print-01.corp.local (10.1.2.3).", "Correctif appliqué", null, "fara.rasoa", "Fara Rasoa", "lova.rabe", "Lova Rabe",
+        new(id, 7, $"INC-2026-00{id}", "Impression bloquée", description, "Resolved", "Medium", "Bureautique", service, major,
+            "Spouleur redémarré sur srv-print-01.corp.local (10.1.2.3).", "Fix applied", null, "fara.rasoa", "Fara Rasoa", "lova.rabe", "Lova Rabe",
             "lova.rabe", "Lova Rabe", new DateTime(2026, 12, 7, 7, 0, 0, DateTimeKind.Utc));
 
     private static DraftComment Comment(int id, string body, string visibility = "Public", int minutes = 0) =>
@@ -89,27 +89,27 @@ public class DraftingSourcesTests
     public void RED_05_revue_chronologie_datee_dans_le_fuseau_de_l_organisation_enfants_et_rattachements()
     {
         var major = Incident(41, major: true, service: "Messagerie");
-        var child = Incident(43, service: "Réseau") with { ParentId = 41 };
+        var child = Incident(43, service: "Network") with { ParentId = 41 };
         DateTime At(int h, int m) => new(2026, 12, 7, h, m, 0, DateTimeKind.Utc);
         var history = new List<DraftHistoryEntry>
         {
-            new(1, "Création", null, null, "Nouveau", "u", "U", At(7, 12)),
+            new(1, "Creation", null, null, "New", "u", "U", At(7, 12)),
             new(2, "Modification", "isMajor", "False", "True", "u", "U", At(7, 20)),
             new(3, "Modification", "category", "a", "b", "u", "U", At(7, 25)),   // hors de la chronologie
-            new(4, "Transition", "status", "Nouveau", "Résolu", "u", "U", At(8, 47)),
+            new(4, "Transition", "status", "New", "Resolved", "u", "U", At(8, 47)),
         };
         var zone = DraftingSources.Zone("Europe/Paris");
-        var sources = DraftingSources.Review(new DraftProblem(3, 7, "PRB-2026-0003", "Coupures de messagerie", "", "À faire"),
+        var sources = DraftingSources.Review(new DraftProblem(3, 7, "PRB-2026-0003", "Coupures de messagerie", "", "To do"),
             [new DraftingSources.Major(major, history, [child], new Dictionary<int, DateTime> { [43] = At(7, 31) }, [])],
             new DraftingLimits(), zone, new Pseudonymizer());
 
         Assert.Contains("fuseau Europe/Paris", sources.Text);
-        Assert.Contains("- 07/12/2026 08:12 — création de INC-2026-0041 (statut Nouveau)", sources.Text);
+        Assert.Contains("- 07/12/2026 08:12 — création de INC-2026-0041 (statut New)", sources.Text);
         Assert.Contains("- 07/12/2026 08:20 — déclaré incident majeur", sources.Text);
-        Assert.Contains("- 07/12/2026 08:31 — rattachement de INC-2026-0043 (Réseau)", sources.Text);
-        Assert.Contains("- 07/12/2026 09:47 — statut Nouveau → Résolu", sources.Text);
+        Assert.Contains("- 07/12/2026 08:31 — rattachement de INC-2026-0043 (Network)", sources.Text);
+        Assert.Contains("- 07/12/2026 09:47 — statut New → Resolved", sources.Text);
         Assert.DoesNotContain("category", sources.Text);
-        Assert.Contains("Incidents enfants : 1 (Réseau)", sources.Text);
+        Assert.Contains("Incidents enfants : 1 (Network)", sources.Text);
         Assert.Equal(["PRB-2026-0003", "INC-2026-0041", "INC-2026-0043"], sources.Records.Keys);
         Assert.Equal(1, sources.MajorIncidents);
     }
@@ -233,7 +233,7 @@ public sealed class FakeDraftingApi : IAsyncLifetime
         app.MapGet("/internal/assisted-drafting/requests/{id:int}", (int id) =>
         {
             if (!Requests.TryGetValue(id, out var r)) return Results.NotFound();
-            lock (r) return r["status"] is "Demandée" or "En cours" ? Results.Json(r) : Results.StatusCode(409);
+            lock (r) return r["status"] is "Requested" or "In progress" ? Results.Json(r) : Results.StatusCode(409);
         });
         app.MapPost("/internal/assisted-drafting/requests/{id:int}", async (int id, HttpContext c) =>
         {
@@ -263,7 +263,7 @@ public sealed class FakeDraftingApi : IAsyncLifetime
         });
         app.MapGet("/internal/language-model", () => Results.Json(new
         {
-            enabled = true, location = "Dans le SI", url = ModelUrl ?? Url + "/v1", model = ModelName, key = (string?)null,
+            enabled = true, location = "On-premises", url = ModelUrl ?? Url + "/v1", model = ModelName, key = (string?)null,
             timeoutSeconds = ModelTimeoutSeconds, maxResponseKb = 64,
         }));
         app.MapPost("/internal/language-model/calls", () => Results.Json(new { id = 1 }, statusCode: 201));
@@ -298,8 +298,8 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         string resolution = "Relais SMTP redémarré sur mail-01.corp.local.") => new
         {
             id, perimeterId = 7, reference = $"INC-2026-{id:0000}", title = $"Messagerie coupée {id}", description = "Plus aucun courriel envoyé.",
-            status = "Résolu", impact = "Élevé", category = "Messagerie", affectedService = service, isMajor = major,
-            resolution, resolutionCode = "Correctif appliqué", parentId = parent,
+            status = "Resolved", impact = "High", category = "Messagerie", affectedService = service, isMajor = major,
+            resolution, resolutionCode = "Fix applied", parentId = parent,
             ownerId = "fara.rasoa", ownerDisplayName = "Fara Rasoa", callerId = "lova.rabe", callerDisplayName = "Lova Rabe", createdBy = "lova.rabe",
             createdByDisplayName = "Lova Rabe", createdAt = DateTime.UtcNow,
         };
@@ -309,7 +309,7 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         api.Requests[id] = new()
         {
             ["id"] = id, ["task"] = task, ["targetType"] = type, ["targetId"] = target, ["perimeterId"] = 7, ["perimeterName"] = "Siège",
-            ["status"] = "Demandée", ["requestedAt"] = DateTime.UtcNow, ["timeZone"] = "Europe/Paris",
+            ["status"] = "Requested", ["requestedAt"] = DateTime.UtcNow, ["timeZone"] = "Europe/Paris",
             ["limits"] = new { comments = 20, commentChars = 1000, commentsChars = 8000 },
         };
         api.Events.Enqueue(new
@@ -324,7 +324,7 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         for (var i = 0; i < 200; i++)
         {
             var last = api.Reports.Where(r => r.Id == id).Select(r => r.Report).LastOrDefault();
-            if (last.ValueKind == JsonValueKind.Object && last.GetProperty("status").GetString() is "Terminée" or "En échec") return last;
+            if (last.ValueKind == JsonValueKind.Object && last.GetProperty("status").GetString() is "Done" or "Failed") return last;
             await Task.Delay(50);
         }
         return null;
@@ -347,9 +347,9 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         container.CreateClient();
         var report = await FinalReport(901);
         Assert.NotNull(report);
-        Assert.Equal(("Terminée", 0, 1), (report!.Value.GetProperty("status").GetString(), report.Value.GetProperty("discardedSchema").GetInt32(),
+        Assert.Equal(("Done", 0, 1), (report!.Value.GetProperty("status").GetString(), report.Value.GetProperty("discardedSchema").GetInt32(),
             report.Value.GetProperty("discardedFacts").GetInt32()));
-        Assert.Equal("En cours", api.Reports.First(r => r.Id == 901).Report.GetProperty("status").GetString());
+        Assert.Equal("In progress", api.Reports.First(r => r.Id == 901).Report.GetProperty("status").GetString());
 
         var proposal = Assert.Single(api.Proposals, p => p.GetProperty("requestId").GetInt32() == 901);
         Assert.Equal(("assisted-drafting", "incident", 401, "article"), (proposal.GetProperty("feature").GetString(), proposal.GetProperty("targetType").GetString(),
@@ -375,19 +375,19 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
     {
         api.Records["problem/402"] = new
         {
-            problem = new { id = 402, perimeterId = 7, reference = "PRB-2026-0402", title = "Coupures de messagerie", description = "", status = "À faire" },
+            problem = new { id = 402, perimeterId = 7, reference = "PRB-2026-0402", title = "Coupures de messagerie", description = "", status = "To do" },
             links = new object[]
             {
-                new { type = "incident", id = 403, reference = "INC-2026-0403", title = "Majeur", status = "Résolu" },
-                new { type = "incident", id = 404, reference = "INC-2026-0404", title = "Pas majeur", status = "Résolu" },
+                new { type = "incident", id = 403, reference = "INC-2026-0403", title = "Majeur", status = "Resolved" },
+                new { type = "incident", id = 404, reference = "INC-2026-0404", title = "Pas majeur", status = "Resolved" },
             },
         };
         api.Records["incident/403"] = new { incident = Incident(403, major: true), childIds = new[] { 405 }, links = Array.Empty<object>() };
         api.Records["incident/404"] = new { incident = Incident(404), childIds = Array.Empty<int>(), links = Array.Empty<object>() };
-        api.Records["incident/405"] = new { incident = Incident(405, parent: 403, service: "Réseau"), childIds = Array.Empty<int>(), links = Array.Empty<object>() };
+        api.Records["incident/405"] = new { incident = Incident(405, parent: 403, service: "Network"), childIds = Array.Empty<int>(), links = Array.Empty<object>() };
         api.Histories["incident/403"] = new object[]
         {
-            new { id = 1, action = "Création", field = (string?)null, oldValue = (string?)null, newValue = "Nouveau", author = "u", authorDisplayName = "U",
+            new { id = 1, action = "Creation", field = (string?)null, oldValue = (string?)null, newValue = "New", author = "u", authorDisplayName = "U",
                 at = new DateTime(2026, 12, 7, 7, 12, 0, DateTimeKind.Utc) },
         };
         // Le rattachement, comme l'API le trace (INC-16) : champ « incident parent », références de l'ancien et du nouveau parent.
@@ -405,7 +405,7 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         container.CreateClient();
         var report = await FinalReport(902);
         Assert.NotNull(report);
-        Assert.Equal(("En échec", 2), (report!.Value.GetProperty("status").GetString(), report.Value.GetProperty("discardedFacts").GetInt32()));
+        Assert.Equal(("Failed", 2), (report!.Value.GetProperty("status").GetString(), report.Value.GetProperty("discardedFacts").GetInt32()));
         Assert.Contains("11:30", report.Value.GetProperty("reason").GetString());
         Assert.DoesNotContain(api.Proposals, p => p.GetProperty("requestId").GetInt32() == 902);
 
@@ -413,8 +413,8 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         var user = api.ModelRequests.Last().GetProperty("messages")[1].GetProperty("content").GetString()!;
         Assert.Contains("INC-2026-0403", user);
         Assert.Contains("07/12/2026 08:12", user);
-        Assert.Contains("07/12/2026 08:31 — rattachement de INC-2026-0405 (Réseau)", user);
-        Assert.Contains("Incidents enfants : 1 (Réseau)", user);
+        Assert.Contains("07/12/2026 08:31 — rattachement de INC-2026-0405 (Network)", user);
+        Assert.Contains("Incidents enfants : 1 (Network)", user);
         Assert.DoesNotContain("INC-2026-0404", user);
     }
 
@@ -435,7 +435,7 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         container.CreateClient();
         var report = await FinalReport(904);
         Assert.NotNull(report);
-        Assert.Equal("Terminée", report!.Value.GetProperty("status").GetString());
+        Assert.Equal("Done", report!.Value.GetProperty("status").GetString());
         Assert.Contains(api.AccountQueries, q => q.SequenceEqual(["rivo.andria", "config.json"]));
         var user = api.ModelRequests.Last().GetProperty("messages")[1].GetProperty("content").GetString()!;
         Assert.DoesNotContain("rivo.andria", user);
@@ -460,7 +460,7 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         container.CreateClient();
         var report = await FinalReport(905);
         Assert.NotNull(report);
-        Assert.Equal("En échec", report!.Value.GetProperty("status").GetString());
+        Assert.Equal("Failed", report!.Value.GetProperty("status").GetString());
         Assert.Contains("Annuaire injoignable", report.Value.GetProperty("reason").GetString());
         Assert.Equal(calls, api.ModelRequests.Count);
     }
@@ -475,7 +475,7 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         container.CreateClient();
         var report = await FinalReport(903);
         Assert.NotNull(report);
-        Assert.Equal("En échec", report!.Value.GetProperty("status").GetString());
+        Assert.Equal("Failed", report!.Value.GetProperty("status").GetString());
         Assert.Contains("500", report.Value.GetProperty("reason").GetString());
     }
 }

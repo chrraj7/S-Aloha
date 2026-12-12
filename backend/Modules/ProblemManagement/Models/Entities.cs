@@ -11,22 +11,22 @@ namespace SAloha.Api.Modules.ProblemManagement;
 /// </summary>
 public class Problem : Record, IServiceBound
 {
-    public static readonly string[] Statuses = ["Nouveau", "En analyse", "Erreur connue", "Résolu", "Clos"];
+    public static readonly string[] Statuses = ["New", "Under analysis", "Known error", "Resolved", "Closed"];
     /// <summary>
     /// Transitions permises (SOC-05, PRB-10) ; liste vide : statut final. Le
     /// passage Nouveau → En analyse est aussi automatique à la première analyse.
     /// </summary>
     public static readonly Dictionary<string, string[]> Transitions = new()
     {
-        ["Nouveau"] = ["En analyse", "Clos"],
-        ["En analyse"] = ["Erreur connue", "Résolu"],
-        ["Erreur connue"] = ["Résolu", "Clos"],
-        ["Résolu"] = ["Clos", "En analyse"],
-        ["Clos"] = ["En analyse"],
+        ["New"] = ["Under analysis", "Closed"],
+        ["Under analysis"] = ["Known error", "Resolved"],
+        ["Known error"] = ["Resolved", "Closed"],
+        ["Resolved"] = ["Closed", "Under analysis"],
+        ["Closed"] = ["Under analysis"],
     };
 
-    [MaxLength(10)] public string Impact { get; set; } = "Moyen";   // Faible, Moyen, Élevé
-    [MaxLength(10)] public string Urgency { get; set; } = "Moyenne";// Faible, Moyenne, Élevée
+    [MaxLength(10)] public string Impact { get; set; } = "Medium";   // Faible, Moyen, Élevé
+    [MaxLength(10)] public string Urgency { get; set; } = "Medium";// Faible, Moyenne, Élevée
     [MaxLength(10)] public string Priority { get; set; } = "P3";    // P1..P4 (dérivée impact x urgence)
     [MaxLength(100)] public string Category { get; set; } = "";     // Réseau, Serveur, Application...
     [MaxLength(150)] public string AffectedService { get; set; } = "";
@@ -34,8 +34,8 @@ public class Problem : Record, IServiceBound
     public string? KnownErrorWorkaround { get; set; }               // contournement (Known Error)
     public string? RootCause { get; set; }                          // cause racine validée
     /// <summary>PRB-20 : Réactif (issu d'incidents, défaut) ou Proactif (tendance, analyse de risque).</summary>
-    [MaxLength(10)] public string Source { get; set; } = "Réactif";
-    public static readonly string[] Sources = ["Réactif", "Proactif"];
+    [MaxLength(10)] public string Source { get; set; } = "Reactive";
+    public static readonly string[] Sources = ["Reactive", "Proactive"];
     [MaxLength(30)] public string? ClosureCode { get; set; }        // code de clôture (PRB-13)
     public DateTime? ResolvedAt { get; set; }                       // entrée en Résolu (PRB-14)
     public string? ReopenReason { get; set; }                       // motif de la dernière réouverture (PRB-10)
@@ -67,7 +67,7 @@ public class CorrectiveAction
     public Problem? Problem { get; set; }
     [MaxLength(200)] public string Title { get; set; } = "";
     public string Description { get; set; } = "";
-    [MaxLength(20)] public string Status { get; set; } = "À faire";  // À faire, En cours, Terminée, Annulée
+    [MaxLength(20)] public string Status { get; set; } = "To do";  // À faire, En cours, Terminée, Annulée
     public DateTime? DueDate { get; set; }
     public DateTime? CompletedAt { get; set; }
     public DateTime? ApprovalRequestedAt { get; set; }              // approbation demandée à l'A (PRB-25)

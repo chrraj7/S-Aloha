@@ -10,7 +10,7 @@ const req = (id, code, extra = {}) => ({ id, code, isoControls: null, text: `Én
 const questionnaire = () => ({
   referentialVersion: 'ReCyF v2.5',
   objectives: [
-    { id: 5, title: 'Maintien en condition', pillar: 'Défense', themes: [{ theme: 'Maintien en condition opérationnelle et de sécurité',
+    { id: 5, title: 'Maintien en condition', pillar: 'Defence', themes: [{ theme: 'Maintien en condition opérationnelle et de sécurité',
       requirements: [req(52, '5.B.2-EI/EE', { discoveryEvidence: true })] }] },
     { id: 10, title: 'Identification', pillar: 'Protection', themes: [{ theme: 'Identification', requirements: [req(101, '10.A.1-EI/EE')] }] },
   ],
@@ -29,8 +29,8 @@ vi.mock('../../../api', () => ({
 const { default: Questionnaire } = await import('./Questionnaire')
 afterEach(() => { cleanup(); vi.clearAllMocks(); unknown = 2; current = questionnaire })
 
-const page = (status = 'En cours') => render(<MemoryRouter>
-  <Questionnaire assessment={{ id: 9, status, entityCategory: 'Entité importante' }} onChanged={() => {}} /></MemoryRouter>)
+const page = (status = 'In progress') => render(<MemoryRouter>
+  <Questionnaire assessment={{ id: 9, status, entityCategory: 'Important entity' }} onChanged={() => {}} /></MemoryRouter>)
 const open = async name => fireEvent.click(await screen.findByRole('button', { name: new RegExp(name) }))
 
 it('NIS-25 : l’état de la découverte se joint aux seules exigences visées, et le joindre de nouveau le remplace', async () => {
@@ -54,7 +54,7 @@ it('NIS-25 : une évaluation validée montre la preuve jointe, sans bouton pour 
   const frozen = questionnaire()
   frozen.objectives[0].themes[0].requirements[0].evidence = [snapshot(77, 4)]
   current = () => frozen
-  page('Validée')
+  page('Validated')
   await open('Maintien en condition')
   expect(screen.getByText(/4 actif\(s\) inconnu\(s\)/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: "Joindre l'état de la découverte" })).toBeNull()

@@ -11,7 +11,7 @@ public class CorrelationTests
     private static readonly Dictionary<int, string> Titles = new() { [1] = "Messagerie" };
 
     private static OpenEntry Entry(int id, int minutes, int perimeter = 1, int? service = null, int[]? cis = null, float[]? vector = null) =>
-        new(id, perimeter, service, cis ?? [], T0.AddMinutes(minutes), "Nouveau", "Moyen", $"Incident {id}", vector);
+        new(id, perimeter, service, cis ?? [], T0.AddMinutes(minutes), "New", "Medium", $"Incident {id}", vector);
 
     private static float[] V(params float[] v) => EmbeddingClient.Normalize(v);
 

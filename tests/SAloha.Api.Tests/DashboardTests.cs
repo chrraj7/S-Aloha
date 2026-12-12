@@ -22,9 +22,9 @@ public class DashboardTests(ApiFixture api)
 
     private object Incident(string title, string? status = null, bool major = false, DateTime? occurredAt = null) => new
     {
-        title, description = "d", status, impact = "Élevé", urgency = "Moyenne", category = "Réseau",
+        title, description = "d", status, impact = "High", urgency = "Medium", category = "Network",
         affectedService = _svc, isMajor = major, occurredAt,
-        resolution = status is "Résolu" ? "Redémarrage" : null, resolutionCode = status is "Résolu" ? "Correctif appliqué" : null,
+        resolution = status is "Resolved" ? "Redémarrage" : null, resolutionCode = status is "Resolved" ? "Fix applied" : null,
         ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto"
     };
 
@@ -32,7 +32,7 @@ public class DashboardTests(ApiFixture api)
     {
         var svc = await Json(await m.PostAsJsonAsync("/api/services", new
         {
-            title = _svc, criticality = "Élevée", status = "En service",
+            title = _svc, criticality = "High", status = "In service",
             ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto"
         }));
         object Sla(string? status) => new
@@ -41,7 +41,7 @@ public class DashboardTests(ApiFixture api)
             resolutionHoursP1 = 4, resolutionHoursP2 = 8, resolutionHoursP3 = 24, resolutionHoursP4 = 72
         };
         var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(null)));
-        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla("En vigueur")));
+        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla("Active")));
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public class DashboardTests(ApiFixture api)
         // Sans SLA pour le service : pas d'échéance.
         var other = await Json(await m.PostAsJsonAsync("/api/incidents", new
         {
-            title = "Hors SLA", impact = "Faible", urgency = "Faible", affectedService = "Service sans SLA", isMajor = false
+            title = "Hors SLA", impact = "Low", urgency = "Low", affectedService = "Service sans SLA", isMajor = false
         }));
         Assert.Equal(JsonValueKind.Null, other.GetProperty("resolutionDueAt").ValueKind);
     }
@@ -78,12 +78,12 @@ public class DashboardTests(ApiFixture api)
         // Résolu d'emblée : premier contact (INC-23), détecté 2 h après le début (INC-27).
         var occurred = DateTime.UtcNow.AddHours(-2);
         var first = await Json(await m.PostAsJsonAsync("/api/incidents", Incident("Premier contact", occurredAt: occurred)));
-        var fcr = await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(first)}", Incident("Premier contact", "Résolu", occurredAt: occurred)));
+        var fcr = await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(first)}", Incident("Premier contact", "Resolved", occurredAt: occurred)));
         Assert.True(fcr.GetProperty("firstContactResolution").GetBoolean());
         // Pris en charge puis résolu : pas au premier contact.
         var second = await Json(await m.PostAsJsonAsync("/api/incidents", Incident("Escaladé")));
-        await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(second)}", Incident("Escaladé", "En cours")));
-        var resolved = await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(second)}", Incident("Escaladé", "Résolu")));
+        await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(second)}", Incident("Escaladé", "In progress")));
+        var resolved = await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(second)}", Incident("Escaladé", "Resolved")));
         Assert.False(resolved.GetProperty("firstContactResolution").GetBoolean());
         // Majeur ouvert : à suivre.
         await Json(await m.PostAsJsonAsync("/api/incidents", Incident("Paie arrêtée", major: true)));
@@ -113,7 +113,7 @@ public class DashboardTests(ApiFixture api)
         Assert.Equal("bad", overview.GetProperty("badges").GetProperty("incidents").GetProperty("tone").GetString());
         Assert.Equal(30, overview.GetProperty("volume").GetArrayLength());
         var critical = overview.GetProperty("priorityMatrix")[0];
-        Assert.Equal("Critique", critical.GetProperty("level").GetString());
+        Assert.Equal("Critical", critical.GetProperty("level").GetString());
         Assert.Equal(1, critical.GetProperty("incidents").GetInt32());
     }
 
@@ -123,7 +123,7 @@ public class DashboardTests(ApiFixture api)
         var m = api.Client("Manager");
         await Json(await m.PostAsJsonAsync("/api/problems", new
         {
-            title = "Lenteurs récurrentes", description = "d", impact = "Moyen", urgency = "Moyenne", category = "Réseau", affectedService = _svc
+            title = "Lenteurs récurrentes", description = "d", impact = "Medium", urgency = "Medium", category = "Network", affectedService = _svc
         }));
         var tab = await Json(await m.GetAsync($"/api/reports/dashboard/problems?service={Uri.EscapeDataString(_svc)}"));
         Assert.Equal(1, tab.GetProperty("kpis").GetProperty("open").GetInt32());
@@ -145,12 +145,12 @@ public class DashboardTests(ApiFixture api)
             startDate = DateTime.UtcNow.Date.AddDays(-60), targetEndDate = DateTime.UtcNow.Date.AddDays(-10), toleranceDays = 2
         };
         var p = await Json(await m.PostAsJsonAsync("/api/projects", Dto(null)));
-        await Json(await m.PutAsJsonAsync($"/api/projects/{Id(p)}", Dto("En cours")));
+        await Json(await m.PutAsJsonAsync($"/api/projects/{Id(p)}", Dto("In progress")));
 
         var tab = await Json(await m.GetAsync("/api/reports/dashboard/changes-projects"));
         var row = tab.GetProperty("projects").EnumerateArray().Single(x => Id(x) == Id(p));
-        Assert.Equal("Hors tolérance", row.GetProperty("tolerance").GetProperty("time").GetString());
-        Assert.Equal("Sans objet", row.GetProperty("tolerance").GetProperty("cost").GetString());
+        Assert.Equal("Out of tolerance", row.GetProperty("tolerance").GetProperty("time").GetString());
+        Assert.Equal("Not applicable", row.GetProperty("tolerance").GetProperty("cost").GetString());
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class DashboardTests(ApiFixture api)
         var name = $"Prêt {Guid.NewGuid():N}"[..14];
         var svc = await Json(await m.PostAsJsonAsync("/api/services", new
         {
-            title = name, criticality = "Moyenne", status = "En service", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto"
+            title = name, criticality = "Medium", status = "In service", ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto"
         }));
         var item = await Json(await m.PostAsJsonAsync("/api/request-catalog", new
         {
@@ -176,10 +176,10 @@ public class DashboardTests(ApiFixture api)
         for (var i = 0; i < 2; i++)
         {
             var id = Id(await Json(await m.PostAsJsonAsync("/api/requests", R(null))));
-            foreach (var st in new[] { "En cours", "Satisfaite" })
+            foreach (var st in new[] { "In progress", "Fulfilled" })
             {
                 var cur = (await Json(await m.GetAsync($"/api/requests/{id}"))).GetProperty("status").GetString();
-                if (cur != st && !(st == "En cours" && cur == "Satisfaite")) await Json(await m.PutAsJsonAsync($"/api/requests/{id}", R(st)));
+                if (cur != st && !(st == "In progress" && cur == "Fulfilled")) await Json(await m.PutAsJsonAsync($"/api/requests/{id}", R(st)));
             }
             ids.Add(id);
         }
@@ -204,7 +204,7 @@ public class DashboardTests(ApiFixture api)
         var m = api.Client("Manager", "chef.rep60");
         var svc = await Json(await m.PostAsJsonAsync("/api/services", new
         {
-            title = _svc, criticality = "Moyenne", status = "En service",
+            title = _svc, criticality = "Medium", status = "In service",
             ownerType = "User", ownerId = "hery.rakoto", ownerDisplayName = "Hery Rakoto"
         }));
         var item = await Json(await m.PostAsJsonAsync("/api/request-catalog", new
@@ -226,13 +226,13 @@ public class DashboardTests(ApiFixture api)
         }
 
         var done = await Create();
-        foreach (var st in new[] { "Approuvée", "En cours", "Satisfaite" }) await Move(m, done, st);
-        await Move(requester, done, "Close");
+        foreach (var st in new[] { "Approved", "In progress", "Fulfilled" }) await Move(m, done, st);
+        await Move(requester, done, "Closed");
         await Json(await requester.PostAsJsonAsync($"/api/requests/{done}/satisfaction", new { score = 4 }));
         var rejected = await Create();
-        await Json(await m.PutAsJsonAsync($"/api/requests/{rejected}", R("Rejetée", "Hors politique")));
+        await Json(await m.PutAsJsonAsync($"/api/requests/{rejected}", R("Rejected", "Hors politique")));
         var late = await Create();
-        await Move(m, late, "Approuvée");
+        await Move(m, late, "Approved");
         await using (var db = api.Database())
         {
             var e = await db.ServiceRequests.SingleAsync(x => x.Id == late);

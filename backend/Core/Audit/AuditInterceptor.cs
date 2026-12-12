@@ -263,7 +263,7 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
         try
         {
             var user = http.HttpContext?.User;
-            var author = user?.Identity?.Name ?? "système";
+            var author = user?.Identity?.Name ?? "system";
             var authorDisplay = user?.FindFirst("displayName")?.Value ?? author;
 
             var resolved = drafts.Select(d => d with

@@ -20,9 +20,9 @@ public class RegulatoryNotificationsTests(ApiFixture api)
     private static string Str(JsonElement e, string p) => e.GetProperty(p).GetString()!;
     private static async Task<string> Message(HttpResponseMessage res) => (await res.Content.ReadAsStringAsync());
 
-    private static object Incident(string title, bool security = true, string status = "Nouveau") => new
+    private static object Incident(string title, bool security = true, string status = "New") => new
     {
-        title, description = "d", impact = "Élevé", urgency = "Élevée", category = "", affectedService = "", status, isSecurity = security
+        title, description = "d", impact = "High", urgency = "High", category = "", affectedService = "", status, isSecurity = security
     };
 
     private HttpClient Manager => api.Client("Manager", "rssi.drg");
@@ -54,7 +54,7 @@ public class RegulatoryNotificationsTests(ApiFixture api)
         var id = Id(incident);
         // INC-41 : en attente de qualification, l'incident est dans l'Urgent des gestionnaires.
         var console = await Json(await Manager.GetAsync("/api/console"));
-        Assert.Contains(console.GetProperty("management").GetProperty("regulatory").EnumerateArray(), r => Id(r) == id && Str(r, "status").StartsWith("À qualifier"));
+        Assert.Contains(console.GetProperty("management").GetProperty("regulatory").EnumerateArray(), r => Id(r) == id && Str(r, "status").StartsWith("To qualify"));
 
         Assert.Equal(HttpStatusCode.Forbidden, (await User.PostAsJsonAsync($"/api/incidents/{id}/qualification",
             new { nis2Important = true, personalDataBreach = true })).StatusCode);
@@ -68,10 +68,10 @@ public class RegulatoryNotificationsTests(ApiFixture api)
         Assert.Equal(2, result.GetProperty("created").GetArrayLength());
         Assert.True(result.GetProperty("proposeMajor").GetBoolean());   // INC-44
         var declarations = await DeclarationsOf(User, id);
-        Assert.Equal(new[] { "NIS 2", "RGPD" }, declarations.Select(d => Str(d, "regime")).Order());
-        Assert.All(declarations, d => Assert.Equal(("À déclarer", Str(incident, "reference")), (Str(d, "status"), Str(d, "incidentReference"))));
+        Assert.Equal(new[] { "NIS 2", "GDPR" }, declarations.Select(d => Str(d, "regime")).Order());
+        Assert.All(declarations, d => Assert.Equal(("To declare", Str(incident, "reference")), (Str(d, "status"), Str(d, "incidentReference"))));
         Assert.Equal(("ANSSI", "CNIL"), (Str(declarations.Single(d => Str(d, "regime") == "NIS 2"), "authority"),
-            Str(declarations.Single(d => Str(d, "regime") == "RGPD"), "authority")));
+            Str(declarations.Single(d => Str(d, "regime") == "GDPR"), "authority")));
         // DRG-01 : la déclaration est reliée à l'incident.
         var links = (await Json(await User.GetAsync($"/api/links?type=incident&id={id}"))).EnumerateArray().Select(l => Str(l, "reference"));
         Assert.Contains(Str(declarations[0], "reference"), links);
@@ -97,7 +97,7 @@ public class RegulatoryNotificationsTests(ApiFixture api)
         Assert.Equal(monday.AddDays(1), nis2.GetProperty("earlyWarningDueAt").GetDateTime());   // mardi, même heure
         Assert.Equal(monday.AddDays(3), nis2.GetProperty("notificationDueAt").GetDateTime());   // jeudi
         Assert.Equal(monday.AddDays(3).AddMonths(1), nis2.GetProperty("finalReportDueAt").GetDateTime());
-        var gdpr = all.Single(d => Str(d, "regime") == "RGPD");
+        var gdpr = all.Single(d => Str(d, "regime") == "GDPR");
         Assert.Equal((JsonValueKind.Null, monday.AddHours(72)), (gdpr.GetProperty("earlyWarningDueAt").ValueKind, gdpr.GetProperty("notificationDueAt").GetDateTime()));
         // Échéance dépassée : signalée sur la fiche (DRG-11).
         Assert.True(nis2.GetProperty("steps")[0].GetProperty("late").GetBoolean());
@@ -113,30 +113,30 @@ public class RegulatoryNotificationsTests(ApiFixture api)
         var did = Id(d);
         // DRG-06 : pas de notification sans alerte précoce.
         Assert.Equal(HttpStatusCode.BadRequest, (await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{did}",
-            Update(d, new { status = "Notification envoyée", notificationSentAt = DateTime.UtcNow, summary = "s", impact = "i", measuresTaken = "m" }))).StatusCode);
+            Update(d, new { status = "Notification sent", notificationSentAt = DateTime.UtcNow, summary = "s", impact = "i", measuresTaken = "m" }))).StatusCode);
         // DRG-07 : tout rôle complète le contenu ; seul un gestionnaire enregistre un envoi.
         d = await Json(await User.PutAsJsonAsync($"/api/regulatory-notifications/{did}",
             Update(d, new { summary = "Chiffrement des partages", suspectedMalicious = true, crossBorderImpact = false })));
         Assert.Equal(HttpStatusCode.BadRequest, (await User.PutAsJsonAsync($"/api/regulatory-notifications/{did}",
             Update(d, new { earlyWarningSentAt = DateTime.UtcNow }))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await User.PutAsJsonAsync($"/api/regulatory-notifications/{did}",
-            Update(d, new { status = "Alerte précoce envoyée" }))).StatusCode);
+            Update(d, new { status = "Early warning sent" }))).StatusCode);
         // DRG-05 : ni avant la prise de connaissance, ni dans le futur.
         Assert.Equal(HttpStatusCode.BadRequest, (await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{did}",
-            Update(d, new { status = "Alerte précoce envoyée", earlyWarningSentAt = aware.AddHours(-1) }))).StatusCode);
+            Update(d, new { status = "Early warning sent", earlyWarningSentAt = aware.AddHours(-1) }))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{did}",
-            Update(d, new { status = "Alerte précoce envoyée", earlyWarningSentAt = DateTime.UtcNow.AddHours(2) }))).StatusCode);
+            Update(d, new { status = "Early warning sent", earlyWarningSentAt = DateTime.UtcNow.AddHours(2) }))).StatusCode);
         var sent = DateTime.UtcNow.AddMinutes(-10);
         d = await Json(await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{did}",
-            Update(d, new { status = "Alerte précoce envoyée", earlyWarningSentAt = sent, authorityCaseRef = "ANSSI-2026-042" })));
+            Update(d, new { status = "Early warning sent", earlyWarningSentAt = sent, authorityCaseRef = "ANSSI-2026-042" })));
         var version = Assert.Single(d.GetProperty("sentVersions").EnumerateArray());
         Assert.Equal(("Alerte précoce", "Chiffrement des partages"), (Str(version, "step"), Str(version, "summary")));
         Assert.Equal("Notification", Str(d, "nextStep"));
         // INC-43 : l'incident ne se clôt pas tant que la déclaration est en cours.
         var incident = await Json(await Manager.GetAsync($"/api/incidents/{id}"));
         incident = await Json(await Manager.PutAsJsonAsync($"/api/incidents/{id}",
-            Update(incident, new { status = "Résolu", resolution = "Restauré", resolutionCode = "Correctif appliqué" })));
-        var close = await Manager.PutAsJsonAsync($"/api/incidents/{id}", Update(incident, new { status = "Clos" }));
+            Update(incident, new { status = "Resolved", resolution = "Restauré", resolutionCode = "Fix applied" })));
+        var close = await Manager.PutAsJsonAsync($"/api/incidents/{id}", Update(incident, new { status = "Closed" }));
         Assert.Equal(HttpStatusCode.BadRequest, close.StatusCode);
         Assert.Contains(Str(d, "reference"), await Message(close));
     }
@@ -155,31 +155,31 @@ public class RegulatoryNotificationsTests(ApiFixture api)
         d = await Json(await User.PutAsJsonAsync($"/api/regulatory-notifications/{Id(d)}", Update(d, content)));
         // DRG-12 : après 72 h, la notification RGPD exige les motifs du retard.
         var late = await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(d)}",
-            Update(d, new { status = "Notification envoyée", notificationSentAt = DateTime.UtcNow }));
+            Update(d, new { status = "Notification sent", notificationSentAt = DateTime.UtcNow }));
         Assert.Equal(HttpStatusCode.BadRequest, late.StatusCode);
         Assert.Contains("retard", await Message(late));
         d = await Json(await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(d)}",
-            Update(d, new { status = "Notification envoyée", notificationSentAt = DateTime.UtcNow, lateReason = "Périmètre établi au 3e jour" })));
+            Update(d, new { status = "Notification sent", notificationSentAt = DateTime.UtcNow, lateReason = "Périmètre établi au 3e jour" })));
         Assert.True(d.GetProperty("steps")[0].GetProperty("late").GetBoolean());
         // REP-44, DRG-20 : la notification hors délai compte dans le respect des délais.
         var report = await Json(await Manager.GetAsync("/api/reports/dashboard/compliance"));
-        var gdprStats = report.GetProperty("regulatory").EnumerateArray().Single(r => Str(r, "regime") == "RGPD");
+        var gdprStats = report.GetProperty("regulatory").EnumerateArray().Single(r => Str(r, "regime") == "GDPR");
         var notification = gdprStats.GetProperty("steps").EnumerateArray().Single(x => Str(x, "step") == "Notification");
         Assert.True(notification.GetProperty("sent").GetInt32() > notification.GetProperty("onTime").GetInt32());
-        d = await Json(await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(d)}", Update(d, new { status = "Close" })));
+        d = await Json(await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(d)}", Update(d, new { status = "Closed" })));
         // DRG-07 : close, la déclaration ne se modifie plus — SOC-15 l'interdit à un User (403),
         // DRG-07 à un gestionnaire (400).
         Assert.Equal(HttpStatusCode.Forbidden, (await User.PutAsJsonAsync($"/api/regulatory-notifications/{Id(d)}",
-            Update(d, new { summary = "Autre" }))).StatusCode);
+            Update(d, new { summary = "Other" }))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(d)}",
-            Update(d, new { summary = "Autre" }))).StatusCode);
+            Update(d, new { summary = "Other" }))).StatusCode);
 
         // DRG-04 : « non requise » se motive.
         var other = Id(await Json(await User.PostAsJsonAsync("/api/incidents", Incident("Hameçonnage signalé"))));
         await Qualify(Manager, other, nis2: true, gdpr: false);
         var n = (await DeclarationsOf(Manager, other)).Single();
         Assert.Equal(HttpStatusCode.BadRequest, (await Manager.PutAsJsonAsync($"/api/regulatory-notifications/{Id(n)}",
-            Update(n, new { status = "Non requise" }))).StatusCode);
+            Update(n, new { status = "Not required" }))).StatusCode);
     }
 
     [Fact]

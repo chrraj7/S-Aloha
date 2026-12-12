@@ -8,12 +8,12 @@ afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 const fields = [
   { key: 'title', label: 'Titre' },
-  { key: 'impact', label: 'Impact', type: 'select', options: ['Faible', 'Moyen', 'Élevé'] },
-  { key: 'serviceId', label: 'Service affecté', type: 'select', numeric: true, options: [{ value: 4, label: 'Messagerie' }, { value: 5, label: 'Réseau' }] },
+  { key: 'impact', label: 'Impact', type: 'select', options: ['Low', 'Medium', 'High'] },
+  { key: 'serviceId', label: 'Service affecté', type: 'select', numeric: true, options: [{ value: 4, label: 'Messagerie' }, { value: 5, label: 'Network' }] },
   { key: 'ownerId', nameKey: 'ownerDisplayName', typeKey: 'ownerType', label: 'Assigné à', type: 'person' },
   { key: 'escalationReason', label: 'Motif d’escalade', type: 'textarea' },
 ]
-const record = { id: 9, title: 'Outlook muet', status: 'Nouveau', impact: 'Moyen', serviceId: null, ownerType: 'Group', ownerId: 'GRP-SUPPORT',
+const record = { id: 9, title: 'Outlook muet', status: 'New', impact: 'Medium', serviceId: null, ownerType: 'Group', ownerId: 'GRP-SUPPORT',
   ownerDisplayName: 'GRP-SUPPORT', escalationReason: '', occurredAt: '2026-11-23T08:00:00Z', updatedAt: '2026-11-23T09:00:00Z' }
 
 const setup = proposals => {
@@ -43,7 +43,7 @@ it('OPT-15, TRI-08 : une ligne par champ, valeur lisible, motif et sources ; app
   const [id, proposal, dto] = config.api.applyProposal.mock.calls[0]
   expect([id, proposal]).toEqual([9, 31])
   // Toute la fiche repart, avec la valeur proposée et les champs gardés (INC-27).
-  expect(dto).toMatchObject({ serviceId: 4, impact: 'Moyen', title: 'Outlook muet', status: 'Nouveau', occurredAt: '2026-11-23T08:00:00Z' })
+  expect(dto).toMatchObject({ serviceId: 4, impact: 'Medium', title: 'Outlook muet', status: 'New', occurredAt: '2026-11-23T08:00:00Z' })
 })
 
 it('RED-09 : un brouillon de la rédaction assistée ne paraît pas parmi les suggestions', async () => {
@@ -55,12 +55,12 @@ it('RED-09 : un brouillon de la rédaction assistée ne paraît pas parmi les su
 })
 
 it('OPT-15 : corriger retient une autre valeur ; rejeter écarte la proposition', async () => {
-  const { config } = setup([{ ...service, id: 32, field: 'impact', before: 'Moyen', after: 'Élevé', reasons: 'service Messagerie, criticité Élevée', cited: [] }])
+  const { config } = setup([{ ...service, id: 32, field: 'impact', before: 'Medium', after: 'High', reasons: 'service Messagerie, criticité Élevée', cited: [] }])
   fireEvent.click(await screen.findByText('Corriger'))
-  fireEvent.change(screen.getByLabelText('Impact'), { target: { value: 'Faible' } })
+  fireEvent.change(screen.getByLabelText('Impact'), { target: { value: 'Low' } })
   fireEvent.click(screen.getByText('Enregistrer'))
   await waitFor(() => expect(config.api.applyProposal).toHaveBeenCalled())
-  expect(config.api.applyProposal.mock.calls[0][2]).toMatchObject({ impact: 'Faible' })
+  expect(config.api.applyProposal.mock.calls[0][2]).toMatchObject({ impact: 'Low' })
   fireEvent.click(await screen.findByText('Rejeter'))
   await waitFor(() => expect(config.api.rejectProposal).toHaveBeenCalledWith(9, 32))
 })
@@ -87,7 +87,7 @@ it('OPT-15 : une proposition périmée ne s’applique plus ; sans proposition, 
   await waitFor(() => expect(screen.queryByLabelText('Suggestions du tri assisté')).toBeNull())
 })
 
-it('CMA-05 : une fusion cite l’autre CI et se décide dans la file de la CMDB assistée, jamais par la modification', async () => {
+it('CMA-05 : une fusion cite l’autre CI et se décide dans la file de la Assisted CMDB, jamais par la modification', async () => {
   const merge = { id: 41, field: 'merge', before: null, after: '16', reasons: 'Même serveur de paie.',
     cited: [{ type: 'ci', id: 16, reference: 'CI-2026-0016', title: 'SRV-PAIE-01' }], stale: false }
   const { config } = setup([merge])
@@ -101,10 +101,10 @@ it('CMA-05 : une fusion cite l’autre CI et se décide dans la file de la CMDB 
 })
 
 it('CMA-02 : une relation proposée montre son type et l’autre CI, et se décide dans la file', async () => {
-  const relation = { id: 42, field: 'relation', before: null, after: '12|Dépend de', reasons: 'La description cite la base.',
+  const relation = { id: 42, field: 'relation', before: null, after: '12|Depends on', reasons: 'La description cite la base.',
     cited: [{ type: 'ci', id: 12, reference: 'CI-2026-0012', title: 'BDD-PAIE' }], stale: false }
   setup([relation])
-  expect((await screen.findByText(/Relation : Dépend de/)).textContent).toContain('CI-2026-0012')
+  expect((await screen.findByText(/Relation : Depends on/)).textContent).toContain('CI-2026-0012')
   expect(screen.getByText('Décider dans la file').getAttribute('href')).toBe('/configuration/assisted')
   expect(screen.queryByText('Appliquer')).toBeNull()
 })

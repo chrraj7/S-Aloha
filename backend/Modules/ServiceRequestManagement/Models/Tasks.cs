@@ -17,7 +17,7 @@ public class RequestCatalogTask
 /// <summary>REQ-24 : tâche d'exécution d'une demande, avec son responsable.</summary>
 public class RequestTask
 {
-    public const string ToDo = "À faire", InProgress = "En cours", Done = "Terminée", Cancelled = "Annulée";
+    public const string ToDo = "To do", InProgress = "In progress", Done = "Done", Cancelled = "Cancelled";
     public static readonly string[] Statuses = [ToDo, InProgress, Done, Cancelled];
     /// <summary>REQ-25 : statuts qui n'empêchent pas la demande d'être satisfaite.</summary>
     public static readonly string[] Finished = [Done, Cancelled];

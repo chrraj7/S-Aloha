@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import ProblemDetail from './ProblemDetail'
 
 const action = {
-  id: 7, title: 'Corriger la fuite', description: 'Patch mémoire', status: 'En cours', dueDate: null,
+  id: 7, title: 'Corriger la fuite', description: 'Patch mémoire', status: 'In progress', dueDate: null,
   approvalRequestedAt: null, changeId: null, changeReference: null,
   raci: [{ id: 1, role: 'R', assigneeType: 'User', assigneeId: 'hery.rakoto', assigneeDisplayName: 'Hery Rakoto' }]
 }
@@ -20,8 +20,8 @@ vi.mock('../../../api', () => ({
   api: {
     problems: {
       get: () => Promise.resolve({
-        id: 1, reference: 'PRB-2026-0001', title: 'Fuite mémoire', description: '', status: 'En analyse',
-        impact: 'Moyen', urgency: 'Moyenne', priority: 'P3', category: '', affectedService: '',
+        id: 1, reference: 'PRB-2026-0001', title: 'Fuite mémoire', description: '', status: 'Under analysis',
+        impact: 'Medium', urgency: 'Medium', priority: 'P3', category: '', affectedService: '',
         createdByDisplayName: 'Hery Rakoto', createdAt: '2026-10-06T08:00:00Z', analyses: [], actions: [action],
         perimeterId: 3
       })
@@ -108,10 +108,10 @@ it('signale une action en retard dans la fiche du problème, et nomme sa liste d
     )
     const card = (await screen.findByText('Corriger la fuite')).closest('.card')
     expect(within(card).getByText('en retard').className).toBe('badge t-bad')
-    expect(within(card).getByLabelText('Statut de l\'action Corriger la fuite').value).toBe('En cours')
+    expect(within(card).getByLabelText('Statut de l\'action Corriger la fuite').value).toBe('In progress')
     // Terminée, elle n'est plus en retard, même échéance passée.
     cleanup()
-    action.status = 'Terminée'
+    action.status = 'Done'
     render(
       <MemoryRouter initialEntries={['/problems/1#action-7']}>
         <Routes><Route path="/problems/:id" element={<ProblemDetail />} /></Routes>
@@ -119,5 +119,5 @@ it('signale une action en retard dans la fiche du problème, et nomme sa liste d
     )
     const done = (await screen.findByText('Corriger la fuite')).closest('.card')
     expect(within(done).queryByText('en retard')).toBeNull()
-  } finally { action.dueDate = null; action.status = 'En cours' }
+  } finally { action.dueDate = null; action.status = 'In progress' }
 })

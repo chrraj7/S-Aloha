@@ -87,10 +87,10 @@ public class AssistedCmdbContractTests(ApiFixture api) : IAsyncLifetime
         var admin = api.Client();
         var perimeter = (await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Site {tag}" }))).GetProperty("id").GetInt32();
         var cis = new List<int>();
-        foreach (var (title, status) in new[] { ($"srvpaie-{tag}", "En service"), ($"appli-paie-{tag}", "En service"), ($"ancien-{tag}", "Retiré") })
+        foreach (var (title, status) in new[] { ($"srvpaie-{tag}", "In service"), ($"appli-paie-{tag}", "In service"), ($"ancien-{tag}", "Retired") })
             cis.Add((await Json(await admin.PostAsJsonAsync("/api/configuration-items", new
             {
-                title, ciType = "Serveur", environment = "Production", location = "Siège", status, perimeterId = perimeter,
+                title, ciType = "Server", environment = "Production", location = "Siège", status, perimeterId = perimeter,
                 ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
             }))).GetProperty("id").GetInt32());
         return (perimeter, cis.ToArray());
@@ -118,7 +118,7 @@ public class AssistedCmdbContractTests(ApiFixture api) : IAsyncLifetime
 
         // Le conteneur lit l'analyse, puis les CI du périmètre (hors retirés), page après page.
         var (_, analysis) = await Internal(host, "GET", $"/internal/assisted-cmdb/analyses/{id}");
-        Assert.Equal((perimeter, "En file", JsonValueKind.Null), (analysis.GetProperty("perimeterId").GetInt32(), analysis.GetProperty("status").GetString(),
+        Assert.Equal((perimeter, "Queued", JsonValueKind.Null), (analysis.GetProperty("perimeterId").GetInt32(), analysis.GetProperty("status").GetString(),
             analysis.GetProperty("configurationItemIds").ValueKind));
         Assert.Equal(["rename", "reclassify"], analysis.GetProperty("tasks").EnumerateArray().Select(t => t.GetString()));
         var (_, items) = await Internal(host, "GET", $"/internal/configuration-items?perimeter={perimeter}");
@@ -128,21 +128,21 @@ public class AssistedCmdbContractTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal([cis[1]], rest.EnumerateArray().Select(i => i.GetProperty("id").GetInt32()));
 
         // Comptes rendus : En cours, puis un lot (propositions et écartées), puis Terminée ; ensuite, plus rien ne change.
-        Assert.Equal(200, (await Internal(host, "PUT", $"/internal/assisted-cmdb/analyses/{id}", new { status = "En cours" })).Status);
-        Assert.Equal(200, (await Internal(host, "PUT", $"/internal/assisted-cmdb/analyses/{id}", new { status = "En cours", proposalCount = 3, rejectedCount = 1 })).Status);
-        Assert.Equal(400, (await Internal(host, "PUT", $"/internal/assisted-cmdb/analyses/{id}", new { status = "Abandonnée" })).Status);
-        Assert.Equal(400, (await Internal(host, "PUT", $"/internal/assisted-cmdb/analyses/{id}", new { status = "En échec" })).Status);   // sans motif
-        Assert.Equal(200, (await Internal(host, "PUT", $"/internal/assisted-cmdb/analyses/{id}", new { status = "Terminée", proposalCount = 4 })).Status);
-        Assert.Equal(409, (await Internal(host, "PUT", $"/internal/assisted-cmdb/analyses/{id}", new { status = "En cours" })).Status);
+        Assert.Equal(200, (await Internal(host, "PUT", $"/internal/assisted-cmdb/analyses/{id}", new { status = "In progress" })).Status);
+        Assert.Equal(200, (await Internal(host, "PUT", $"/internal/assisted-cmdb/analyses/{id}", new { status = "In progress", proposalCount = 3, rejectedCount = 1 })).Status);
+        Assert.Equal(400, (await Internal(host, "PUT", $"/internal/assisted-cmdb/analyses/{id}", new { status = "Abandoned" })).Status);
+        Assert.Equal(400, (await Internal(host, "PUT", $"/internal/assisted-cmdb/analyses/{id}", new { status = "Failed" })).Status);   // sans motif
+        Assert.Equal(200, (await Internal(host, "PUT", $"/internal/assisted-cmdb/analyses/{id}", new { status = "Done", proposalCount = 4 })).Status);
+        Assert.Equal(409, (await Internal(host, "PUT", $"/internal/assisted-cmdb/analyses/{id}", new { status = "In progress" })).Status);
         var done = await Json(await admin.GetAsync($"/api/assisted-cmdb/analyses/{id}"));
-        Assert.Equal(("Terminée", 4, 1), (done.GetProperty("status").GetString(), done.GetProperty("proposalCount").GetInt32(), done.GetProperty("rejectedCount").GetInt32()));
+        Assert.Equal(("Done", 4, 1), (done.GetProperty("status").GetString(), done.GetProperty("proposalCount").GetInt32(), done.GetProperty("rejectedCount").GetInt32()));
         Assert.NotEqual(JsonValueKind.Null, done.GetProperty("startedAt").ValueKind);
         Assert.NotEqual(JsonValueKind.Null, done.GetProperty("finishedAt").ValueKind);
 
         // Une analyse qui échoue porte son motif (OPT-28), visible du gestionnaire.
         var failing = (await Json(await admin.PostAsJsonAsync("/api/assisted-cmdb/analyses", new { perimeterId = otherPerimeter, tasks = new[] { "normalize" } })))
             .GetProperty("id").GetInt32();
-        Assert.Equal(200, (await Internal(host, "PUT", $"/internal/assisted-cmdb/analyses/{failing}", new { status = "En échec", reason = "Pas de réponse du modèle en 120 s." })).Status);
+        Assert.Equal(200, (await Internal(host, "PUT", $"/internal/assisted-cmdb/analyses/{failing}", new { status = "Failed", reason = "Pas de réponse du modèle en 120 s." })).Status);
         Assert.Equal("Pas de réponse du modèle en 120 s.", (await Json(await admin.GetAsync($"/api/assisted-cmdb/analyses/{failing}"))).GetProperty("reason").GetString());
     }
 

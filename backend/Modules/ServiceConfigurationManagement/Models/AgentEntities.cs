@@ -10,7 +10,7 @@ namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 public class AgentEnrollmentToken : IHasPerimeter
 {
     public const string Prefix = "sae_";
-    public const string Active = "Actif", Expired = "Expiré", Exhausted = "Épuisé", Revoked = "Révoqué";
+    public const string Active = "Active", Expired = "Expired", Exhausted = "Exhausted", Revoked = "Revoked";
 
     public int Id { get; set; }
     public int PerimeterId { get; set; } = Perimeter.DefaultId;

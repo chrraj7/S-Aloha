@@ -37,13 +37,13 @@ export function KnownErrorArticle({ p }) {
     api.links.list('problem', p.id)
       .then(l => setArticle(l.find(x => x.type === 'article') ?? null)).catch(() => setArticle(null))
   }, [p.id])
-  if (article === undefined || !(p.status === 'Erreur connue' || article)) return null
+  if (article === undefined || !(p.status === 'Known error' || article)) return null
 
   const create = async () => {
     try {
       const a = await api.knowledge.create({
-        title: p.title, articleType: 'Erreur connue', perimeterId: p.perimeterId,
-        description: `Erreur connue documentée depuis le problème ${p.reference}.`,
+        title: p.title, articleType: 'Known error', perimeterId: p.perimeterId,
+        description: `Known error documentée depuis le problème ${p.reference}.`,
         content: `## Symptômes\n\n${p.description || '—'}\n\n## Contournement\n\n${p.knownErrorWorkaround || '—'}\n\n## Problème\n\n${p.reference}`,
         keywords: [p.category, p.affectedService].filter(Boolean).join(', ')
       })
@@ -77,7 +77,7 @@ export function ProblemChange({ p }) {
   const create = async () => {
     try {
       const c = await api.changes.create({
-        title: p.title, changeType: 'Normal', risk: 'Moyen', perimeterId: p.perimeterId,
+        title: p.title, changeType: 'Normal', risk: 'Medium', perimeterId: p.perimeterId,
         description: `${p.description ? p.description + '\n\n' : ''}Correctif du problème ${p.reference}.`
       })
       await api.links.create({ fromType: 'problem', fromId: p.id, toReference: c.reference })
@@ -175,7 +175,7 @@ function Rca({ p, onSaved }) {
           {current.method === 'FTA' && <FtaTree data={data} onChange={setData} />}
           <div className="actions gap-above">
             <button className="btn" onClick={save}>Enregistrer l'analyse</button>
-            {isManager && current.id && current.conclusion && !['Résolu', 'Clos'].includes(p.status) && (
+            {isManager && current.id && current.conclusion && !['Resolved', 'Closed'].includes(p.status) && (
               current.validatedAt
                 ? <span className="badge t-done" title={`Validée par ${current.validatedBy}`}>Cause racine retenue</span>
                 : <button className="btn ghost" onClick={validate}>Valider comme cause racine</button>)}
@@ -219,7 +219,7 @@ function ActionsTab({ p, onSaved }) {
   const createChange = async a => {
     try {
       const c = await api.changes.create({
-        title: a.title, changeType: 'Normal', risk: 'Moyen', perimeterId: p.perimeterId,
+        title: a.title, changeType: 'Normal', risk: 'Medium', perimeterId: p.perimeterId,
         description: `${a.description ? a.description + '\n\n' : ''}Correctif de l'action « ${a.title} » du problème ${p.reference}.`
       })
       await api.actions.setChange(a.id, c.reference)
@@ -253,14 +253,14 @@ function ActionsTab({ p, onSaved }) {
           <div className="action-head">
             <b className="action-title">{a.title}</b>
             <select className="action-status" value={a.status} onChange={e => setStatus(a, e.target.value)} aria-label={`Statut de l'action ${a.title}`}>
-              <option>À faire</option><option>En cours</option><option>Terminée</option><option>Annulée</option>
+              <option>To do</option><option>In progress</option><option>Done</option><option>Cancelled</option>
             </select>
           </div>
           <p className="action-desc">
             {a.description} {a.dueDate && <> — <span className={overdue(a) ? 'action-due is-late' : 'action-due'}>Échéance : {calendarFr(a.dueDate)}</span>
               {overdue(a) && <span className="badge t-bad">en retard</span>}</>}
           </p>
-          {a.approvalRequestedAt && a.status === 'En cours' &&
+          {a.approvalRequestedAt && a.status === 'In progress' &&
             <p className="action-approval"><IconClock size={14} className="inline-icon" /> Approbation demandée le {dateFr(a.approvalRequestedAt)} : l'approbateur (A) la déclare terminée.</p>}
           <div>
             {a.raci.map(r => (
@@ -271,11 +271,11 @@ function ActionsTab({ p, onSaved }) {
             ))}
           </div>
           <div className="action-foot">
-            {a.status === 'En cours' && !a.approvalRequestedAt &&
+            {a.status === 'In progress' && !a.approvalRequestedAt &&
               <button className="btn ghost small" onClick={() => askApproval(a)}>Demander l'approbation</button>}
             {a.changeReference
               ? <span className="small">Correctif : <Link to={'/changes/' + a.changeId}><b>{a.changeReference}</b></Link></span>
-              : !['Terminée', 'Annulée'].includes(a.status) &&
+              : !['Done', 'Cancelled'].includes(a.status) &&
                 <button className="btn ghost small" onClick={() => createChange(a)}>Créer un changement</button>}
             {isManager && <button className="btn ghost small danger push-right" onClick={() => setDeleting(a)}
               aria-label={`Supprimer l'action ${a.title}`}>Supprimer</button>}

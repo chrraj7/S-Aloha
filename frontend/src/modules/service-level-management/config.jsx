@@ -6,17 +6,17 @@ import { titleField, descriptionField, ownerField, calendarFr } from '../../core
 export const serviceConfig = {
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
   // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
-  stepIntent: (from, to) => ({ Retiré: 'arrête', 'En conception': 'recule' }[to]),
-  stepLabel: (from, to) => ({ 'En service': 'Mettre en service', Retiré: 'Retirer', 'En conception': 'Repasser en conception' }[to]),
+  stepIntent: (from, to) => ({ Retired: 'arrête', 'In design': 'recule' }[to]),
+  stepLabel: (from, to) => ({ 'In service': 'Mettre en service', Retired: 'Retirer', 'In design': 'Repasser en conception' }[to]),
   title: 'Catalogue des services',
   sub: 'Services délivrés aux métiers, avec leur criticité et leurs heures de service. Tenu par les gestionnaires.',
   api: api.services, basePath: '/services', linkType: 'service', managerOnly: true,
   createLabel: '+ Nouveau service', createTitle: 'Nouveau service', titleLabel: 'Service',
   empty: 'Aucun service au catalogue.', statusAtCreation: 'En conception (par défaut)',
-  statuses: [{ value: 'En conception', tone: 'new' }, { value: 'En service', tone: 'done' }, { value: 'Retiré', tone: 'closed' }],
+  statuses: [{ value: 'In design', tone: 'new' }, { value: 'In service', tone: 'done' }, { value: 'Retired', tone: 'closed' }],
   fields: [
     titleField('Nom du service', 'Ex. : Messagerie'),
-    { key: 'criticality', label: 'Criticité', type: 'select', options: ['Faible', 'Moyenne', 'Élevée'], required: true, default: 'Moyenne' },
+    { key: 'criticality', label: 'Criticité', type: 'select', options: ['Low', 'Medium', 'High'], required: true, default: 'Medium' },
     { key: 'serviceHours', label: 'Heures de service (libellé)', placeholder: 'Ex. : Lun–Ven 7h–19h' },
     // SLM-14 : heures de service structurées ; tout vide = 24 h/24, 7 j/7. Les délais SLA s'y comptent.
     { key: 'workingDays', label: 'Jours ouvrés', placeholder: '1,2,3,4,5 (1 = lundi … 7 = dimanche) ; vide : tous' },
@@ -50,14 +50,14 @@ const response = (p) => ({ key: 'responseHours' + p, label: `Prise en charge ${p
 export const agreementConfig = (services) => ({
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
   // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
-  stepIntent: (from, to) => ({ Expiré: 'arrête', Brouillon: 'recule' }[to]),
-  stepLabel: (from, to) => ({ 'En vigueur': 'Mettre en vigueur', Expiré: 'Marquer expiré', Brouillon: 'Repasser en brouillon' }[to]),
+  stepIntent: (from, to) => ({ Expired: 'arrête', Draft: 'recule' }[to]),
+  stepLabel: (from, to) => ({ 'Active': 'Mettre en vigueur', Expired: 'Marquer expiré', Draft: 'Repasser en brouillon' }[to]),
   title: 'Accords (SLA)',
   sub: 'Accords de niveau de service : cibles convenues avec les clients (disponibilité, délais de prise en charge et de résolution par priorité) et revues.',
   api: api.agreements, basePath: '/agreements', linkType: 'agreement', managerOnly: true,
   createLabel: '+ Nouveau SLA', createTitle: 'Nouvel accord de niveau de service',
   empty: 'Aucun SLA enregistré.',
-  statuses: [{ value: 'Brouillon', tone: 'new' }, { value: 'En vigueur', tone: 'done' }, { value: 'Expiré', tone: 'closed' }],
+  statuses: [{ value: 'Draft', tone: 'new' }, { value: 'Active', tone: 'done' }, { value: 'Expired', tone: 'closed' }],
   fields: [
     titleField('Intitulé', 'Ex. : SLA Messagerie — Direction financière'),
     { key: 'serviceId', label: 'Service', type: 'select', required: true, numeric: true, default: services[0]?.id,
@@ -77,7 +77,7 @@ export const agreementConfig = (services) => ({
   columns: [
     { h: 'Service', v: r => r.service?.title ?? '—' },
     { h: 'Client', fold: true, v: r => r.customer || '—' },
-    { h: 'Disponibilité', fold: true, v: r => (r.availabilityTarget != null ? r.availabilityTarget + ' %' : '—') },
+    { h: 'Availability', fold: true, v: r => (r.availabilityTarget != null ? r.availabilityTarget + ' %' : '—') },
     { h: 'Revue', v: r => calendarFr(r.reviewDate) },
   ],
   linkHint: 'Services et CI couverts par l\'accord…',

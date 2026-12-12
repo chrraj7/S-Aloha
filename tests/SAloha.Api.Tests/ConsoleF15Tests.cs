@@ -71,7 +71,7 @@ public class ConsoleF15Tests(ApiFixture api) : IAsyncLifetime
     {
         var e = await Json(await api.Client().PostAsJsonAsync("/api/incidents", new
         {
-            title, description = "Signalé par la supervision", impact = "Moyen", urgency = "Moyenne", perimeterId = perimeter,
+            title, description = "Signalé par la supervision", impact = "Medium", urgency = "Medium", perimeterId = perimeter,
         }));
         return e.GetProperty("id").GetInt32();
     }
@@ -87,7 +87,7 @@ public class ConsoleF15Tests(ApiFixture api) : IAsyncLifetime
         for (var i = 1; i <= 7; i++)
             await Json(await api.Client().PostAsJsonAsync("/api/problems", new
             {
-                title = $"Problème {i} {tag}", description = "d", impact = "Moyen", urgency = "Moyenne", category = "Réseau", affectedService = "Messagerie",
+                title = $"Problème {i} {tag}", description = "d", impact = "Medium", urgency = "Medium", category = "Network", affectedService = "Messagerie",
                 perimeterId = perimeter,
             }));
 
@@ -115,7 +115,7 @@ public class ConsoleF15Tests(ApiFixture api) : IAsyncLifetime
             // Hors délai tous les deux ; le premier est confié au gestionnaire.
             var due = DateTime.UtcNow.AddHours(-1);
             await db.Incidents.Where(i => i.Id == mine || i.Id == other)
-                .ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "En cours").SetProperty(i => i.ResolutionDueAt, due));
+                .ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "In progress").SetProperty(i => i.ResolutionDueAt, due));
             await db.Incidents.Where(i => i.Id == mine)
                 .ExecuteUpdateAsync(u => u.SetProperty(i => i.OwnerType, "User").SetProperty(i => i.OwnerId, manager));
         }
@@ -138,14 +138,14 @@ public class ConsoleF15Tests(ApiFixture api) : IAsyncLifetime
         var third = await Incident(perimeter, $"Connexion distante impossible {tag}");
         var ci = (await Json(await api.Client().PostAsJsonAsync("/api/configuration-items", new
         {
-            title = $"srv-{tag}", ciType = "Serveur", environment = "Production", location = "Siège", status = "En service", perimeterId = perimeter,
+            title = $"srv-{tag}", ciType = "Server", environment = "Production", location = "Siège", status = "In service", perimeterId = perimeter,
             ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
         }))).GetProperty("id").GetInt32();
         await using (var db = api.Database())
         {
             db.ProbableOutages.Add(new ProbableOutage
             {
-                PerimeterId = perimeter, Basis = "sens", Reasons = "Même symptôme",
+                PerimeterId = perimeter, Basis = "meaning", Reasons = "Même symptôme",
                 Members = [new() { IncidentId = first }, new() { IncidentId = second }, new() { IncidentId = third }],
             });
             Proposal Proposed(string field) => new()

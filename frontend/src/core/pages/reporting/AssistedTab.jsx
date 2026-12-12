@@ -18,19 +18,19 @@ export default function AssistedTab({ data }) {
         corrigée (une autre valeur retenue), rejetée, ou laissée sans décision ; celles qui attendent ne comptent pas encore.</p>
       {data.triage && (
         <div className="card">
-          <h3 className="card-title">Tri assisté des tickets</h3>
+          <h3 className="card-title">Assisted ticket triage</h3>
           <Table rows={data.triage.fields} first="Champ" label={r => r.label} last="Laissées" lastShare={r => r.leftShare} />
         </div>)}
       {data.cmdb && (
         <div className="card">
-          <h3 className="card-title">CMDB assistée</h3>
-          <Table rows={data.cmdb.tasks} first="Tâche" label={r => r.label} last="Expirées" lastShare={r => r.expiredShare} />
-          <p className="muted small">Décider les propositions : <Link to="/configuration/assisted">CMDB assistée</Link>.</p>
+          <h3 className="card-title">Assisted CMDB</h3>
+          <Table rows={data.cmdb.tasks} first="Task" label={r => r.label} last="Expirées" lastShare={r => r.expiredShare} />
+          <p className="muted small">Décider les propositions : <Link to="/configuration/assisted">Assisted CMDB</Link>.</p>
         </div>)}
       {data.drafting && (
         <div className="card">
-          <h3 className="card-title">Rédaction assistée</h3>
-          <Table rows={data.drafting.tasks} first="Tâche" label={r => r.label} last="Expirés" lastShare={r => r.expiredShare} />
+          <h3 className="card-title">Assisted drafting</h3>
+          <Table rows={data.drafting.tasks} first="Task" label={r => r.label} last="Expirés" lastShare={r => r.expiredShare} />
           <p className="muted small">Brouillons relus par leur seul demandeur : accepté tel quel, corrigé (le texte retouché), rejeté (écarté ou refait).</p>
         </div>)}
     </div>
@@ -46,16 +46,16 @@ function Table({ rows, first, label, last, lastShare }) {
       { h: 'Corrigées', v: r => share(r.correctedShare, r.decided) },
       { h: 'Rejetées', v: r => share(r.rejectedShare, r.decided) },
       { h: last, v: r => share(lastShare(r), r.decided) },
-      { h: 'En attente', v: r => r.pending },
+      { h: 'On hold', v: r => r.pending },
     ]} />
   )
 }
 
 export const assistedCsv = (d) => [
-  ...(d?.triage ? [{ title: 'Tri assisté des tickets', header: ['Champ', 'Décidées', 'Acceptées (%)', 'Corrigées (%)', 'Rejetées (%)', 'Laissées (%)', 'En attente'],
+  ...(d?.triage ? [{ title: 'Assisted ticket triage', header: ['Champ', 'Décidées', 'Acceptées (%)', 'Corrigées (%)', 'Rejetées (%)', 'Laissées (%)', 'On hold'],
     rows: d.triage.fields.map(f => [f.label, f.decided, f.acceptedShare, f.correctedShare, f.rejectedShare, f.leftShare, f.pending]) }] : []),
-  ...(d?.cmdb ? [{ title: 'CMDB assistée', header: ['Tâche', 'Décidées', 'Acceptées (%)', 'Corrigées (%)', 'Rejetées (%)', 'Expirées (%)', 'En attente'],
+  ...(d?.cmdb ? [{ title: 'Assisted CMDB', header: ['Task', 'Décidées', 'Acceptées (%)', 'Corrigées (%)', 'Rejetées (%)', 'Expirées (%)', 'On hold'],
     rows: d.cmdb.tasks.map(t => [t.label, t.decided, t.acceptedShare, t.correctedShare, t.rejectedShare, t.expiredShare, t.pending]) }] : []),
-  ...(d?.drafting ? [{ title: 'Rédaction assistée', header: ['Tâche', 'Décidés', 'Acceptés (%)', 'Corrigés (%)', 'Rejetés (%)', 'Expirés (%)', 'En attente'],
+  ...(d?.drafting ? [{ title: 'Assisted drafting', header: ['Task', 'Décidés', 'Acceptés (%)', 'Corrigés (%)', 'Rejetés (%)', 'Expirés (%)', 'On hold'],
     rows: d.drafting.tasks.map(t => [t.label, t.decided, t.acceptedShare, t.correctedShare, t.rejectedShare, t.expiredShare, t.pending]) }] : []),
 ]

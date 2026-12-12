@@ -10,14 +10,14 @@ const req = (id, code, extra = {}) => ({ id, code, isoControls: null, text: `Én
 const questionnaire = () => ({
   referentialVersion: 'ReCyF v2.5',
   objectives: [
-    { id: 1, title: 'Recensement', pillar: 'Gouvernance', themes: [{ theme: 'Recensement des SI', requirements: [
+    { id: 1, title: 'Recensement', pillar: 'Governance', themes: [{ theme: 'Recensement des SI', requirements: [
       req(11, '1.1', { score: 2 }), req(12, '1.2')] }] },
     { id: 2, title: 'Protection', pillar: 'Protection', themes: [{ theme: 'Comptes', requirements: [
-      req(21, '2.1', { notApplicable: true, justification: 'Sans objet' }), req(22, '2.2')] }] },
+      req(21, '2.1', { notApplicable: true, justification: 'Not applicable' }), req(22, '2.2')] }] },
   ],
 })
 const answer = vi.fn((a, r, dto) => Promise.resolve({ requirementId: r, score: dto.score, notApplicable: dto.notApplicable,
-  justification: dto.justification, updatedBy: 'Hery', updatedAt: '2026-12-01T10:00:00Z', assessmentStatus: 'En cours' }))
+  justification: dto.justification, updatedBy: 'Hery', updatedAt: '2026-12-01T10:00:00Z', assessmentStatus: 'In progress' }))
 vi.mock('../../../api', () => ({
   api: { assessments: { questionnaire: () => Promise.resolve(questionnaire()), answer: (...a) => answer(...a) } },
 }))
@@ -25,7 +25,7 @@ const { default: Questionnaire } = await import('./Questionnaire')
 beforeEach(() => { Element.prototype.scrollIntoView = vi.fn() })
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
-const assessment = { id: 5, status: 'En cours', entityCategory: 'Entité essentielle' }
+const assessment = { id: 5, status: 'In progress', entityCategory: 'Essential entity' }
 const page = () => render(<MemoryRouter><Questionnaire assessment={assessment} onChanged={() => {}} /></MemoryRouter>)
 const toggle = name => screen.getByRole('button', { name: new RegExp(name) })
 

@@ -42,7 +42,7 @@ public class OrganisationTests(ApiFixture api) : IAsyncLifetime
             supportEmail = support.GetProperty("email").GetString(), supportPhone = support.GetProperty("phone").GetString(),
             supportUrl = support.GetProperty("url").GetString(),
         }));
-        foreach (var theme in new[] { "clair", "sombre" }) await api.Client().DeleteAsync($"/api/admin/settings/organisation/logo?theme={theme}");
+        foreach (var theme in new[] { "light", "dark" }) await api.Client().DeleteAsync($"/api/admin/settings/organisation/logo?theme={theme}");
     }
 
     private static object Settings(string zone, string digest = "07:30") => new
@@ -86,7 +86,7 @@ public class OrganisationTests(ApiFixture api) : IAsyncLifetime
         // Rien d'autre que ce que la page de connexion et l'application mobile doivent lire.
         Assert.Equal(["loginMessage", "logos", "name", "shortName", "support", "timeZone"], org.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
         Assert.Equal(["email", "phone", "url"], org.GetProperty("support").EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
-        Assert.Equal(["clair", "sombre"], org.GetProperty("logos").EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["dark", "light"], org.GetProperty("logos").EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
     }
 
     private static object Identity(string name, string shortName = "", string message = "", string email = "", string phone = "", string url = "") =>
@@ -129,7 +129,7 @@ public class OrganisationTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal("", org.GetProperty("support").GetProperty("phone").GetString());
 
         // ORG-01 : chaque modification est au journal d'audit.
-        var audit = await Json(await admin.GetAsync("/api/admin/audit?type=parametre&reference=Organisation"));
+        var audit = await Json(await admin.GetAsync("/api/admin/audit?type=setting&reference=Organisation"));
         Assert.Contains(audit.GetProperty("items").EnumerateArray(), e => e.GetProperty("field").GetString() == "name"
             && e.GetProperty("newValue").GetString() == "Mairie de Papeete");
         Assert.Contains(audit.GetProperty("items").EnumerateArray(), e => e.GetProperty("field").GetString() == "shortName"
@@ -177,23 +177,23 @@ public class OrganisationTests(ApiFixture api) : IAsyncLifetime
 
         // Refusés : un SVG renommé en .png, une image trop petite ou trop grande, un fichier trop lourd, un thème inconnu.
         var svg = "<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>"u8.ToArray();
-        Assert.Equal(HttpStatusCode.BadRequest, (await Upload("clair", svg)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Upload("clair", Png(16, 16))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Upload("clair", Png(3000, 40))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Upload("clair", Png(64, 64, 513 * 1024))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Upload("light", svg)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Upload("light", Png(16, 16))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Upload("light", Png(3000, 40))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Upload("light", Png(64, 64, 513 * 1024))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Upload("bleu", Png(64, 64))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("Manager").PutAsync("/api/admin/settings/organisation/logo?theme=clair",
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("Manager").PutAsync("/api/admin/settings/organisation/logo?theme=light",
             Form(Png(64, 64), "logo.png", "image/png"))).StatusCode);
 
         // Accepté : le type vient de la signature, pas du nom ni du type annoncé.
         var png = Png(256, 64);
-        var logos = await Json(await Upload("clair", png, "logo.webp", "image/webp"));
-        var version = logos.GetProperty("clair").GetString();
+        var logos = await Json(await Upload("light", png, "logo.webp", "image/webp"));
+        var version = logos.GetProperty("light").GetString();
         Assert.False(string.IsNullOrEmpty(version));
-        Assert.Equal(JsonValueKind.Null, logos.GetProperty("sombre").ValueKind);
-        Assert.Equal(version, (await Json(await api.AnonymousClient().GetAsync("/api/organisation"))).GetProperty("logos").GetProperty("clair").GetString());
+        Assert.Equal(JsonValueKind.Null, logos.GetProperty("dark").ValueKind);
+        Assert.Equal(version, (await Json(await api.AnonymousClient().GetAsync("/api/organisation"))).GetProperty("logos").GetProperty("light").GetString());
 
-        var served = await api.AnonymousClient().GetAsync($"/api/organisation/logo?theme=clair&v={version}");
+        var served = await api.AnonymousClient().GetAsync($"/api/organisation/logo?theme=light&v={version}");
         Assert.Equal(HttpStatusCode.OK, served.StatusCode);
         Assert.Equal("image/png", served.Content.Headers.ContentType!.MediaType);
         Assert.Equal("nosniff", served.Headers.GetValues("X-Content-Type-Options").Single());
@@ -201,21 +201,21 @@ public class OrganisationTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(png, await served.Content.ReadAsByteArrayAsync());
 
         // Le thème sombre : un WebP sans perte.
-        await Json(await Upload("sombre", WebP(128, 128), "sombre.png", "image/png"));
-        var dark = await api.AnonymousClient().GetAsync("/api/organisation/logo?theme=sombre");
+        await Json(await Upload("dark", WebP(128, 128), "sombre.png", "image/png"));
+        var dark = await api.AnonymousClient().GetAsync("/api/organisation/logo?theme=dark");
         Assert.Equal("image/webp", dark.Content.Headers.ContentType!.MediaType);
         Assert.Contains("no-cache", dark.Headers.CacheControl!.ToString());
 
         // Retrait : plus de logo, 404.
-        logos = await Json(await admin.DeleteAsync("/api/admin/settings/organisation/logo?theme=sombre"));
-        Assert.Equal(JsonValueKind.Null, logos.GetProperty("sombre").ValueKind);
-        Assert.Equal(HttpStatusCode.NotFound, (await api.AnonymousClient().GetAsync("/api/organisation/logo?theme=sombre")).StatusCode);
+        logos = await Json(await admin.DeleteAsync("/api/admin/settings/organisation/logo?theme=dark"));
+        Assert.Equal(JsonValueKind.Null, logos.GetProperty("dark").ValueKind);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.AnonymousClient().GetAsync("/api/organisation/logo?theme=dark")).StatusCode);
 
         // ORG-01 : « remplacé », « retiré », jamais le contenu.
         await using var db = api.Database();
-        var audit = await db.AuditEntries.Where(a => a.Reference == "Organisation" && (a.Field == "logoClair" || a.Field == "logoSombre")).ToListAsync();
-        Assert.Contains(audit, a => a.Field == "logoClair" && a.NewValue == "remplacé");
-        Assert.Contains(audit, a => a.Field == "logoSombre" && a.NewValue == "retiré");
+        var audit = await db.AuditEntries.Where(a => a.Reference == "Organisation" && (a.Field == "logoLight" || a.Field == "logoDark")).ToListAsync();
+        Assert.Contains(audit, a => a.Field == "logoLight" && a.NewValue == "remplacé");
+        Assert.Contains(audit, a => a.Field == "logoDark" && a.NewValue == "retiré");
         Assert.All(audit, a => Assert.True((a.NewValue ?? "").Length < 20));
     }
 
@@ -238,7 +238,7 @@ public class OrganisationTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal("2026-12-25", calendar.GetProperty("holidays").GetString());
 
         // ORG-01 : la modification est au journal d'audit.
-        var audit = await Json(await admin.GetAsync("/api/admin/audit?type=parametre"));
+        var audit = await Json(await admin.GetAsync("/api/admin/audit?type=setting"));
         Assert.Contains(audit.GetProperty("items").EnumerateArray(), e => e.GetProperty("reference").GetString() == "Organisation"
             && e.GetProperty("field").GetString() == "timeZone" && e.GetProperty("newValue").GetString() == "Indian/Antananarivo");
 
@@ -260,7 +260,7 @@ public class OrganisationTests(ApiFixture api) : IAsyncLifetime
 
         var problem = await Json(await admin.PostAsJsonAsync("/api/problems", new
         {
-            title = "Coupures du lien de Papeete", description = "d", impact = "Moyen", urgency = "Moyenne", category = "c", affectedService = "s", source = "Proactif",
+            title = "Coupures du lien de Papeete", description = "d", impact = "Medium", urgency = "Medium", category = "c", affectedService = "s", source = "Proactive",
         }));
         var action = await Json(await admin.PostAsJsonAsync($"/api/problems/{problem.GetProperty("id").GetInt32()}/actions", new
         {
@@ -310,12 +310,12 @@ public class OrganisationTests(ApiFixture api) : IAsyncLifetime
     {
         var admin = api.Client();
         await Json(await admin.PutAsJsonAsync("/api/admin/settings/organisation", Settings("Pacific/Noumea")));
-        var entry = (await Json(await admin.GetAsync("/api/admin/audit?type=parametre"))).GetProperty("items").EnumerateArray()
+        var entry = (await Json(await admin.GetAsync("/api/admin/audit?type=setting"))).GetProperty("items").EnumerateArray()
             .First(e => e.GetProperty("field").GetString() == "timeZone" && e.GetProperty("newValue").GetString() == "Pacific/Noumea");
         var at = entry.GetProperty("at").GetDateTime().ToUniversalTime();
         var local = TimeZoneInfo.ConvertTimeFromUtc(at, TimeZoneInfo.FindSystemTimeZoneById("Pacific/Noumea"));
 
-        var res = await admin.GetAsync("/api/admin/audit/export?type=parametre");
+        var res = await admin.GetAsync("/api/admin/audit/export?type=setting");
         Assert.True(res.IsSuccessStatusCode);
         var lines = (await res.Content.ReadAsStringAsync()).TrimStart('\uFEFF').Split("\r\n");
         Assert.StartsWith("Date (Pacific/Noumea);Auteur;", lines[0]);

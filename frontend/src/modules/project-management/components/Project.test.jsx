@@ -11,10 +11,10 @@ vi.mock('../../../api', () => ({
   getUser: () => ({ username: 'tiana.ravelo', displayName: 'Tiana', role: 'User' }),
   api: { projects: { parts: (id, segment) => ({
     list: () => Promise.resolve(segment === 'sprints'
-      ? [{ id: 1, name: 'S1', status: 'Actif' }]
-      : [{ id: 7, title: 'Connexion SSO', type: 'User story', points: 5, rank: 1, sprintId: 1, status: 'À faire',
+      ? [{ id: 1, name: 'S1', status: 'Active' }]
+      : [{ id: 7, title: 'Connexion SSO', type: 'User story', points: 5, rank: 1, sprintId: 1, status: 'To do',
           description: '', acceptanceCriteria: '', assigneeId: null, assigneeDisplayName: null },
-         { id: 8, title: 'Hors sprint', type: 'Tâche', points: 2, rank: 2, sprintId: null, status: 'À faire',
+         { id: 8, title: 'Hors sprint', type: 'Task', points: 2, rank: 2, sprintId: null, status: 'To do',
           description: '', acceptanceCriteria: '', assigneeId: null, assigneeDisplayName: null }]),
     update: (...a) => update(...a),
   }) } },
@@ -38,17 +38,17 @@ describe('Onglets selon les composants (PRJ-03)', () => {
 
 describe('Tableau', () => {
   it('Scrum : montre le sprint actif, et déplacer une carte renvoie l\'élément complet', async () => {
-    render(<Board project={{ id: 3, status: 'En cours', components: 'backlog,sprints,board' }} />)
+    render(<Board project={{ id: 3, status: 'In progress', components: 'backlog,sprints,board' }} />)
     expect(await screen.findByText('Tableau — S1')).toBeTruthy()
     expect(screen.queryByText('Hors sprint')).toBeNull()
-    fireEvent.change(screen.getByLabelText('Statut de Connexion SSO'), { target: { value: 'En cours' } })
+    fireEvent.change(screen.getByLabelText('Statut de Connexion SSO'), { target: { value: 'In progress' } })
     await waitFor(() => expect(update).toHaveBeenCalled())
     const [id, dto] = update.mock.calls[0]
     expect(id).toBe(7)
-    expect(dto).toMatchObject({ title: 'Connexion SSO', points: 5, sprintId: 1, status: 'En cours' })
+    expect(dto).toMatchObject({ title: 'Connexion SSO', points: 5, sprintId: 1, status: 'In progress' })
   })
   it('projet clos : les cartes ne bougent plus', async () => {
-    render(<Board project={{ id: 3, status: 'Clôturé', components: 'backlog,board' }} />)
+    render(<Board project={{ id: 3, status: 'Closed', components: 'backlog,board' }} />)
     expect((await screen.findByLabelText('Statut de Connexion SSO')).disabled).toBe(true)
   })
 })
@@ -56,10 +56,10 @@ describe('Tableau', () => {
 describe('Étapes de gestion (PRJ-21)', () => {
   const project = (status) => ({ id: 3, status, components: 'stages', ownerType: 'User', ownerId: 'tiana.ravelo' })
   it('le chef de projet valide la fin de l\'étape courante', async () => {
-    render(<Phases project={project('En cours')} stages />)
+    render(<Phases project={project('In progress')} stages />)
     expect(await screen.findAllByText('Valider la fin d\'étape')).toHaveLength(1)
   })
-  it.each(['Clôturé', 'Abandonné'])('projet %s : la fin d\'étape ne se valide plus (PRJ-07)', async (status) => {
+  it.each(['Closed', 'Abandoned'])('projet %s : la fin d\'étape ne se valide plus (PRJ-07)', async (status) => {
     render(<Phases project={project(status)} stages />)
     await screen.findByText('Étapes de gestion (2)')
     expect(screen.queryByText('Valider la fin d\'étape')).toBeNull()

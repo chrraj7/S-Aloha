@@ -20,7 +20,7 @@ public class IncidentExitMvpTests(ApiFixture api)
 
     private static object Major(string owner, int? perimeterId = null) => new
     {
-        title = "INC-13", impact = "Élevé", urgency = "Élevée", isMajor = true, perimeterId,
+        title = "INC-13", impact = "High", urgency = "High", isMajor = true, perimeterId,
         ownerType = "User", ownerId = owner, ownerDisplayName = owner
     };
 
@@ -42,7 +42,7 @@ public class IncidentExitMvpTests(ApiFixture api)
         // Un incident qui devient majeur : son responsable est vérifié aussi.
         var normal = await Json(await m.PostAsJsonAsync("/api/incidents", new
         {
-            title = "INC-13 normal", impact = "Faible", urgency = "Faible", ownerType = "User", ownerId = "simple.user", ownerDisplayName = "Simple"
+            title = "INC-13 normal", impact = "Low", urgency = "Low", ownerType = "User", ownerId = "simple.user", ownerDisplayName = "Simple"
         }));
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync($"/api/incidents/{Id(normal)}", Major("simple.user"))).StatusCode);
 
@@ -57,7 +57,7 @@ public class IncidentExitMvpTests(ApiFixture api)
         // Une modification qui garde le même responsable ne revérifie pas.
         await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new
         {
-            title = "INC-13 renommé", impact = "Élevé", urgency = "Élevée", isMajor = true, ownerType = "User", ownerId = "chef.inc13", ownerDisplayName = "Chef"
+            title = "INC-13 renommé", impact = "High", urgency = "High", isMajor = true, ownerType = "User", ownerId = "chef.inc13", ownerDisplayName = "Chef"
         }));
     }
 
@@ -69,9 +69,9 @@ public class IncidentExitMvpTests(ApiFixture api)
         var m = api.Client("Manager", "inc13c.manager");
         object Inc(string? status, string? owner) => new
         {
-            title = "INC-13 sans responsable", impact = "Élevé", urgency = "Élevée", isMajor = true, status,
+            title = "INC-13 sans responsable", impact = "High", urgency = "High", isMajor = true, status,
             ownerType = "User", ownerId = owner, ownerDisplayName = owner,
-            resolution = status == "Résolu" ? "Rétabli" : null, resolutionCode = status == "Résolu" ? "Correctif appliqué" : null
+            resolution = status == "Resolved" ? "Rétabli" : null, resolutionCode = status == "Resolved" ? "Fix applied" : null
         };
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", Inc(null, null)));
         var url = $"/api/incidents/{Id(inc)}";
@@ -82,10 +82,10 @@ public class IncidentExitMvpTests(ApiFixture api)
         // Relié à un problème (INC-15), il ne se résout pas pour autant sans responsable.
         var p = await Json(await m.PostAsJsonAsync("/api/problems", new
         {
-            title = "Cause INC-13", description = "d", impact = "Moyen", urgency = "Moyenne", category = "", affectedService = "", source = "Proactif"
+            title = "Cause INC-13", description = "d", impact = "Medium", urgency = "Medium", category = "", affectedService = "", source = "Proactive"
         }));
         await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(inc), toReference = p.GetProperty("reference").GetString() }));
-        foreach (var target in new[] { "Résolu", "En cours" })
+        foreach (var target in new[] { "Resolved", "In progress" })
         {
             var refused = await m.PutAsJsonAsync(url, Inc(target, null));
             Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
@@ -95,22 +95,22 @@ public class IncidentExitMvpTests(ApiFixture api)
         // La résolution d'un parent ne l'en sort pas non plus : il reste Nouveau, listé avec sa raison (INC-16).
         var parent = await Json(await m.PostAsJsonAsync("/api/incidents", new
         {
-            title = "INC-13 parent", impact = "Faible", urgency = "Faible", ownerType = "User", ownerId = "inc13c.tech", ownerDisplayName = "Tech"
+            title = "INC-13 parent", impact = "Low", urgency = "Low", ownerType = "User", ownerId = "inc13c.tech", ownerDisplayName = "Tech"
         }));
         await Json(await m.PutAsJsonAsync($"{url}/parent", new { parentReference = parent.GetProperty("reference").GetString() }));
         var resolved = await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(parent)}", new
         {
-            title = "INC-13 parent", impact = "Faible", urgency = "Faible", status = "Résolu", ownerType = "User", ownerId = "inc13c.tech",
-            ownerDisplayName = "Tech", resolution = "Rétabli", resolutionCode = "Correctif appliqué"
+            title = "INC-13 parent", impact = "Low", urgency = "Low", status = "Resolved", ownerType = "User", ownerId = "inc13c.tech",
+            ownerDisplayName = "Tech", resolution = "Rétabli", resolutionCode = "Fix applied"
         }));
         var left = Assert.Single(resolved.GetProperty("unresolvedChildren").EnumerateArray());
         Assert.Equal(inc.GetProperty("reference").GetString(), left.GetProperty("reference").GetString());
         Assert.Contains("responsable", left.GetProperty("reason").GetString());
-        Assert.Equal("Nouveau", (await Json(await m.GetAsync(url))).GetProperty("status").GetString());
+        Assert.Equal("New", (await Json(await m.GetAsync(url))).GetProperty("status").GetString());
 
         // Un gestionnaire désigné : la prise en charge passe, la console n'alerte plus.
-        await Json(await m.PutAsJsonAsync(url, Inc("En cours", "chef.inc13c")));
-        Assert.Equal("En cours", Status(await Json(await m.GetAsync("/api/console"))));
+        await Json(await m.PutAsJsonAsync(url, Inc("In progress", "chef.inc13c")));
+        Assert.Equal("In progress", Status(await Json(await m.GetAsync("/api/console"))));
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public class IncidentExitMvpTests(ApiFixture api)
         var m = api.Client("Manager", "inc24.manager");
         object Inc(string title) => new
         {
-            title, impact = "Faible", urgency = "Faible", ownerType = "User", ownerId = "inc24.tech", ownerDisplayName = "Tech"
+            title, impact = "Low", urgency = "Low", ownerType = "User", ownerId = "inc24.tech", ownerDisplayName = "Tech"
         };
         var late = await Json(await m.PostAsJsonAsync("/api/incidents", Inc("INC-24 dépassé")));
         var risk = await Json(await m.PostAsJsonAsync("/api/incidents", Inc("INC-24 en risque")));
@@ -134,16 +134,16 @@ public class IncidentExitMvpTests(ApiFixture api)
             await db.SaveChangesAsync();
         }
 
-        Assert.Equal("SLA dépassé", (await Json(await m.GetAsync($"/api/incidents/{Id(late)}"))).GetProperty("slaState").GetString());
+        Assert.Equal("SLA breached", (await Json(await m.GetAsync($"/api/incidents/{Id(late)}"))).GetProperty("slaState").GetString());
         var list = (await Json(await m.GetAsync("/api/incidents?q=INC-24"))).EnumerateArray().ToList();
-        Assert.Equal("SLA en risque", list.Single(i => Id(i) == Id(risk)).GetProperty("slaState").GetString());
-        Assert.Equal("Sans SLA", list.Single(i => Id(i) == Id(none)).GetProperty("slaState").GetString());
+        Assert.Equal("SLA at risk", list.Single(i => Id(i) == Id(risk)).GetProperty("slaState").GetString());
+        Assert.Equal("No SLA", list.Single(i => Id(i) == Id(none)).GetProperty("slaState").GetString());
 
         // Console : Urgent du responsable, et des gestionnaires.
         var mine = (await Json(await api.Client("User", "inc24.tech").GetAsync("/api/console"))).GetProperty("mySlaIncidents").EnumerateArray().ToList();
         Assert.Equal([Id(late), Id(risk)], mine.Where(i => Id(i) == Id(late) || Id(i) == Id(risk)).Select(Id).ToList());   // échéance la plus proche d'abord
         var managed = (await Json(await m.GetAsync("/api/console"))).GetProperty("management").GetProperty("slaIncidents").EnumerateArray().ToList();
-        Assert.Contains(managed, i => Id(i) == Id(late) && i.GetProperty("status").GetString() == "SLA dépassé");
+        Assert.Contains(managed, i => Id(i) == Id(late) && i.GetProperty("status").GetString() == "SLA breached");
         Assert.DoesNotContain(managed, i => Id(i) == Id(none));
     }
 }

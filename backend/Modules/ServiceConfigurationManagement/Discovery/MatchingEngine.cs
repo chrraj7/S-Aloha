@@ -11,7 +11,7 @@ namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 /// </summary>
 public class MatchingEngine(AppDbContext db, IConfiguration config)
 {
-    public const string System = "système";
+    public const string System = "system";
     public const int AutoThreshold = 80;
 
     public record Match(ConfigurationItem? Ci, int Score, string Rule, string Action, string? Conflict);
@@ -29,7 +29,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
         // Seuls les CI d'équipement : un hôte « erp » ne se rapproche pas de l'application « ERP ».
         var types = ConfigurationItem.HardwareTypes;
         var candidates = db.ConfigurationItems.AsNoTracking()
-            .Where(c => c.Status != "Retiré" && c.PerimeterId == a.PerimeterId && types.Contains(c.CiType));
+            .Where(c => c.Status != "Retired" && c.PerimeterId == a.PerimeterId && types.Contains(c.CiType));
         ConfigurationItem? ci = null;
         var (score, rule) = (0, "None");
         if (a.SerialNumber is { } serial)
@@ -128,7 +128,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
             // repasse par FindAsync, limité à son périmètre.
             if (asset.Status == DiscoveredAsset.Reconciled && asset.MatchedCiId is { } ciId
                 && await db.ConfigurationItems.FirstOrDefaultAsync(
-                    c => c.Id == ciId && c.Status != "Retiré" && c.PerimeterId == asset.PerimeterId, ct) is { } current)
+                    c => c.Id == ciId && c.Status != "Retired" && c.PerimeterId == asset.PerimeterId, ct) is { } current)
             {
                 if (await ApplyAsync(current, asset) is { } reason) { MarkConflict(asset, reason); conflicts++; }
                 continue;
@@ -164,7 +164,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
         DiscoveredAsset? HostOf(string host) => touched.FirstOrDefault(a => a.Hostname == host || a.IpAddress == host
             || a.Hostname is not null && a.Hostname.Split('.')[0] == host.Split('.')[0] && !char.IsDigit(host[0]));
         var ids = hosted.Select(h => h.Asset.Id).ToList();
-        var existing = await db.RelationProposals.Where(r => r.Type == "Héberge" && ids.Contains(r.TargetAssetId)).ToListAsync(ct);
+        var existing = await db.RelationProposals.Where(r => r.Type == "Hosts" && ids.Contains(r.TargetAssetId)).ToListAsync(ct);
         foreach (var (machine, host, reason) in hosted)
         {
             if (HostOf(host) is not { } server || server == machine) continue;
@@ -172,7 +172,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
             if (current is not null) { current.LastSeenAt = DateTime.UtcNow; continue; }
             var proposal = new RelationProposal
             {
-                PerimeterId = perimeterId, SourceAssetId = server.Id, TargetAssetId = machine.Id, Type = "Héberge",
+                PerimeterId = perimeterId, SourceAssetId = server.Id, TargetAssetId = machine.Id, Type = "Hosts",
                 Reason = Truncated(reason ?? $"{host} héberge {machine.Hostname ?? machine.IpAddress}", 300)
             };
             db.RelationProposals.Add(proposal);
@@ -193,7 +193,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
             .ToListAsync(ct)).GroupBy(a => a.IpAddress!).ToDictionary(g => g.Key, g => g.First());
         var ids = seen.Select(s => s.Asset.Id).ToList();
         var existing = await db.RelationProposals
-            .Where(r => r.Type == "Se connecte à" && (ids.Contains(r.SourceAssetId) || ids.Contains(r.TargetAssetId))).ToListAsync(ct);
+            .Where(r => r.Type == "Connects to" && (ids.Contains(r.SourceAssetId) || ids.Contains(r.TargetAssetId))).ToListAsync(ct);
         foreach (var (asset, list, source) in seen)
             foreach (var flow in list)
             {
@@ -209,7 +209,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
                 }
                 var proposal = new RelationProposal
                 {
-                    PerimeterId = perimeterId, SourceAssetId = from.Id, TargetAssetId = to.Id, Type = "Se connecte à",
+                    PerimeterId = perimeterId, SourceAssetId = from.Id, TargetAssetId = to.Id, Type = "Connects to",
                     Reason = Truncated($"{(source == "Ssh" ? "SSH" : source)} : connexion établie de {from.Hostname ?? from.IpAddress} vers {to.Hostname ?? to.IpAddress}, {port}", 300)
                 };
                 db.RelationProposals.Add(proposal);
@@ -268,7 +268,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
         if (o.Vendor is not null && (a.Vendor is null || o.Source != "IpSweep")) a.Vendor = o.Vendor;
         a.Model = o.Model ?? a.Model;
         if (o.Os is not null && (a.DetectedOs is null || o.Source != "IpSweep")) a.DetectedOs = o.Os;
-        if (o.Type != "Autre" && (a.DetectedType == "Autre" || o.Source != "IpSweep")) a.DetectedType = o.Type;
+        if (o.Type != "Other" && (a.DetectedType == "Other" || o.Source != "IpSweep")) a.DetectedType = o.Type;
         a.Location = o.Location ?? a.Location;
         a.OpenPorts = o.OpenPorts ?? a.OpenPorts;
         a.Banners = o.Banners ?? a.Banners;
@@ -307,7 +307,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
         {
             var key = serial.ToLower();
             var holder = await db.ConfigurationItems.AsNoTracking()
-                .Where(c => c.Id != ci.Id && c.Status != "Retiré" && c.SerialNumber != null && c.SerialNumber.ToLower() == key)
+                .Where(c => c.Id != ci.Id && c.Status != "Retired" && c.SerialNumber != null && c.SerialNumber.ToLower() == key)
                 .Select(c => c.Reference).FirstOrDefaultAsync();
             if (holder is not null) return $"Le numéro de série {serial} est déjà porté par {holder}.";
             ci.SerialNumber = serial;

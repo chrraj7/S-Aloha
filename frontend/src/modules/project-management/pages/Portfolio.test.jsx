@@ -9,9 +9,9 @@ const project = (id, method, status, progress, time, cost) => ({
 const answer = {
   kpis: { projectsProgress: 45, activeProjects: 3 },
   projects: [
-    project(1, 'Scrum', 'En cours', 40, 'Dans la cible', 'Dans la cible'),
-    project(2, 'Kanban', 'Suspendu', null, 'À surveiller', 'Sans objet'),
-    project(3, 'Scrum', 'En cours', 50, 'Hors tolérance', 'Dans la cible'),
+    project(1, 'Scrum', 'In progress', 40, 'On target', 'On target'),
+    project(2, 'Kanban', 'Suspended', null, 'To watch', 'Not applicable'),
+    project(3, 'Scrum', 'In progress', 50, 'Out of tolerance', 'On target'),
   ],
   riskMatrix: [
     { probability: 4, impact: 4, count: 2, risks: [{ title: 'Retard du fournisseur', project: 'PRJ-2026-0003' }] },
@@ -45,7 +45,7 @@ it('classe les projets hors tolérance d\'abord, puis à surveiller, et compte p
   renderAt()
   const rows = (await screen.findAllByRole('row')).filter(r => r.querySelector('td a'))
   expect(rows.map(r => r.querySelector('a').textContent)).toEqual(['PRJ-2026-0003', 'PRJ-2026-0002', 'PRJ-2026-0001'])
-  expect(rows[1].textContent).toContain('Suspendu')
+  expect(rows[1].textContent).toContain('Suspended')
   expect(rows[0].querySelector('a').getAttribute('href')).toBe('/projects/3')
   const methods = screen.getByText('Projets par méthode').closest('figure')
   expect([...methods.querySelectorAll('.bar-row')].map(r => r.textContent)).toEqual(['Kanban1', 'Scrum2'])

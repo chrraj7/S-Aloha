@@ -87,16 +87,16 @@ it('CFG-53 : l’Admin accepte une clé d’hôte changée', async () => {
   // F15, constat 92 : la boîte commune rappelle de vérifier l'empreinte avant d'accepter.
   const dialog = await screen.findByRole('alertdialog', { name: /^Accepter la nouvelle clé de / })
   expect(dialog.textContent).toContain('Vérifiez d’abord son empreinte sur le serveur (ssh-keygen -lf).')
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Accepter' }))
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Accept' }))
   await waitFor(() => expect(acceptKey).toHaveBeenCalledWith(7))
 })
 
-it('CMA-08 : une tâche de scan porte l’option « Analyser avec la CMDB assistée » quand elle est activée', async () => {
+it('CMA-08 : une tâche de scan porte l’option « Analyser avec la Assisted CMDB » quand elle est activée', async () => {
   resetFeatures()
   render(<MemoryRouter initialEntries={['/settings/discovery']}><DiscoverySettings /></MemoryRouter>)
   fireEvent.click(await screen.findByText('Créer une première tâche'))
   fireEvent.change(screen.getByPlaceholderText('Ex. : Réseau du siège'), { target: { value: 'Réseau du siège' } })
-  fireEvent.click(await screen.findByLabelText('Analyser avec la CMDB assistée'))
+  fireEvent.click(await screen.findByLabelText('Analyser avec la Assisted CMDB'))
   fireEvent.click(screen.getByText('Enregistrer'))
   await waitFor(() => expect(createJob).toHaveBeenCalled())
   expect(createJob.mock.calls[0][0]).toMatchObject({ name: 'Réseau du siège', assistedCmdb: true })
@@ -107,10 +107,10 @@ it('CMA-12 : l’aide au sas coupée par l’Admin, l’option n’est plus offe
   stagingHelp = false
   render(<MemoryRouter initialEntries={['/settings/discovery']}><DiscoverySettings /></MemoryRouter>)
   fireEvent.click(await screen.findByText('+ Nouvelle tâche de scan'))
-  await waitFor(() => expect(screen.queryByLabelText('Analyser avec la CMDB assistée')).toBeNull())
+  await waitFor(() => expect(screen.queryByLabelText('Analyser avec la Assisted CMDB')).toBeNull())
   // Le temps que les réglages arrivent : l'option ne revient pas.
   await new Promise(r => setTimeout(r, 50))
-  expect(screen.queryByLabelText('Analyser avec la CMDB assistée')).toBeNull()
+  expect(screen.queryByLabelText('Analyser avec la Assisted CMDB')).toBeNull()
 })
 
 it('CFG-46 : le gestionnaire ne crée que des scans sans identifiant du coffre', async () => {
@@ -130,7 +130,7 @@ it('CFG-46 : une tâche avec identifiant du coffre garde sa cible, son port et s
   role = 'Manager'
   credentialItems = [{ id: 3, name: 'SSH du siège', credentialType: 'Ssh', perimeterId: 1 }]
   jobs = [{ id: 9, perimeterId: 1, name: 'Inventaire SSH', scanType: 'Ssh', targetRange: '10.0.0.0/24', portList: '', credentialId: 3,
-    credential: { id: 3, name: 'SSH du siège', credentialType: 'Ssh' }, frequencyHours: 24, isActive: true, lastStatus: 'Réussie' }]
+    credential: { id: 3, name: 'SSH du siège', credentialType: 'Ssh' }, frequencyHours: 24, isActive: true, lastStatus: 'Succeeded' }]
   render(<MemoryRouter initialEntries={['/settings/discovery']}><DiscoverySettings /></MemoryRouter>)
   fireEvent.click(await screen.findByRole('button', { name: /Modifier/ }))
   expect(screen.getByLabelText('Type de scan *').disabled).toBe(true)
@@ -151,7 +151,7 @@ it('A49 : sans tâche, seul l’état vide propose de créer ; avec des tâches,
   expect(await screen.findByRole('button', { name: 'Créer une première tâche' })).toBeTruthy()
   expect(screen.queryByText('+ Nouvelle tâche de scan')).toBeNull()
   unmount()
-  jobs = [{ id: 1, name: 'Siège', type: 'IpSweep', target: '10.0.0.0/24', enabled: true, lastStatus: 'Jamais lancée', perimeterId: 1 }]
+  jobs = [{ id: 1, name: 'Siège', type: 'IpSweep', target: '10.0.0.0/24', enabled: true, lastStatus: 'Never run', perimeterId: 1 }]
   try {
     render(<MemoryRouter initialEntries={['/settings/discovery']}><DiscoverySettings /></MemoryRouter>)
     expect(await screen.findByText('+ Nouvelle tâche de scan')).toBeTruthy()

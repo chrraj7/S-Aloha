@@ -16,7 +16,7 @@ export function FollowUp({ improvement, onDone }) {
   const i = improvement
   // PER-06 : gestionnaire du périmètre de l'amélioration ; avant tout retour (règle des hooks).
   const isManager = useManagerOn(i.perimeterId)
-  if (i.status !== 'Réalisée' || !i.followUpDate) return null
+  if (i.status !== 'Completed' || !i.followUpDate) return null
   if (i.followUpDoneAt) return (
     <div className="card gap-above">
       <h3 className="card-title">Durabilité</h3>

@@ -35,7 +35,7 @@ public class ReportsController(AppDbContext db, PerimeterAccess access, SAloha.A
         var outcomes = await scope.In(db.Changes.AsNoTracking()).Where(c => c.Outcome != null)
             .Select(c => c.Outcome).ToListAsync();
         double? changeSuccessRate = outcomes.Count > 0
-            ? Math.Round(100.0 * outcomes.Count(o => o == "Réussi") / outcomes.Count)
+            ? Math.Round(100.0 * outcomes.Count(o => o == "Successful") / outcomes.Count)
             : null;
 
         // Volumétrie par processus, dans l'ordre du cycle de vie du service.
@@ -65,7 +65,7 @@ public class ReportsController(AppDbContext db, PerimeterAccess access, SAloha.A
             ActionsByStatus = actions.GroupBy(a => a.Status)
                 .Select(g => new { Status = g.Key, Count = g.Count() }),
             OverdueActions = actions
-                .Where(a => a.Status != "Terminée" && a.Status != "Annulée"
+                .Where(a => a.Status != "Done" && a.Status != "Cancelled"
                             && a.DueDate != null && a.DueDate < today)
                 .Select(a => new
                 {
@@ -73,8 +73,8 @@ public class ReportsController(AppDbContext db, PerimeterAccess access, SAloha.A
                     Responsibles = a.Raci.Where(r => r.Role == "R").Select(r => r.AssigneeDisplayName)
                 }),
             MttrDays = mttrDays,
-            OpenProblems = problems.Count(p => p.Status != "Clos"),
-            KnownErrors = problems.Count(p => p.Status == "Erreur connue"),
+            OpenProblems = problems.Count(p => p.Status != "Closed"),
+            KnownErrors = problems.Count(p => p.Status == "Known error"),
             TotalProblems = problems.Count,
             TotalActions = actions.Count,
             TotalAnalyses = await db.Analyses.CountAsync(a => problemIds.Contains(a.ProblemId)),

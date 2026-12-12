@@ -98,7 +98,7 @@ describe('NAV-02 : le panneau suit la page ouverte', () => {
 
   it('les sous-entrées sont toujours visibles ; une seule est la page ouverte', () => {
     role = 'User'
-    renderAt('/problems?' + new URLSearchParams({ status: 'Erreur connue' }))
+    renderAt('/problems?' + new URLSearchParams({ status: 'Known error' }))
     expect(currentChips()).toEqual(['Erreurs connues'])
     // Sous-entrées d'un autre module, visibles sans l'ouvrir.
     expect(within(panel()).getByRole('link', { name: 'Calendrier des changements' })).toBeTruthy()
@@ -139,7 +139,7 @@ describe('NAV-04 : compteurs des files', () => {
     renderAt('/configuration')
     const staging = await within(panel()).findByRole('link', { name: /Sas de staging/ })
     await waitFor(() => expect(staging.textContent).toBe('Sas de staging12 à traiter'))
-    await waitFor(() => expect(within(panel()).getByRole('link', { name: /CMDB assistée/ }).textContent).toBe('CMDB assistée6 à traiter'))
+    await waitFor(() => expect(within(panel()).getByRole('link', { name: /Assisted CMDB/ }).textContent).toBe('Assisted CMDB6 à traiter'))
   })
 
   it('un compteur à zéro ne s’affiche pas', async () => {

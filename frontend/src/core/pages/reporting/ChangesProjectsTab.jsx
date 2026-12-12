@@ -109,11 +109,11 @@ export default function ChangesProjectsTab({ data }) {
       <div className="kpi-row">
         <Kpi value={fmt(kpis.successRate)} suffix=" %" label="Taux de succès des changements"
           sub={kpis.implemented ? `sur ${kpis.implemented} changement(s) mis en œuvre` : 'Aucun changement mis en œuvre'} />
-        <Kpi value={type('Urgent')} label="Changements urgents"
+        <Kpi value={type('Emergency')} label="Changements urgents"
           sub={`${kpis.urgentShare == null ? '—' : fmt(kpis.urgentShare) + ' %'} des changements créés · ${type('Standard')} standard(s), ${type('Normal')} normal(aux)`} />
         <Kpi value={fmt(kpis.projectsProgress, 0)} suffix=" %" label="Avancement moyen des projets"
           sub={`${kpis.activeProjects} projet(s) en cours ou suspendu(s)`} />
-        <Kpi value={data.projects.filter(p => p.tolerance.time === 'Hors tolérance' || p.tolerance.cost === 'Hors tolérance').length}
+        <Kpi value={data.projects.filter(p => p.tolerance.time === 'Out of tolerance' || p.tolerance.cost === 'Out of tolerance').length}
           label="Projets hors tolérance" />
       </div>
       {/* CHG-33 à CHG-35 */}

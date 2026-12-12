@@ -100,7 +100,7 @@ public partial class HybridSearch(AppDbContext db, IEmbeddingClient embeddings, 
         // Même règle que la requête vectorielle ; « Publié » : article partagé (ItemLinks, PER-09).
         if (perimeters is not null)
             passages = passages.Where(p =>
-                (p.SourceType == "article" && db.KnowledgeArticles.Any(a => a.Id == p.SourceId && (a.Status == "Publié" || perimeters.Contains(a.PerimeterId))))
+                (p.SourceType == "article" && db.KnowledgeArticles.Any(a => a.Id == p.SourceId && (a.Status == "Published" || perimeters.Contains(a.PerimeterId))))
                 || (p.SourceType == "problem" && db.Problems.Any(x => x.Id == p.SourceId && perimeters.Contains(x.PerimeterId)))
                 || (p.SourceType == "incident" && db.Incidents.Any(x => x.Id == p.SourceId && perimeters.Contains(x.PerimeterId))));
         return (await passages
@@ -149,7 +149,7 @@ public partial class HybridSearch(AppDbContext db, IEmbeddingClient embeddings, 
                     WHERE "SourceType" = ANY({kinds})
                       AND ({all}
                         OR ("SourceType" = 'article' AND EXISTS (SELECT 1 FROM "KnowledgeArticles" a
-                              WHERE a."Id" = "SearchPassages"."SourceId" AND (a."Status" = 'Publié' OR a."PerimeterId" = ANY({ids}))))
+                              WHERE a."Id" = "SearchPassages"."SourceId" AND (a."Status" = 'Published' OR a."PerimeterId" = ANY({ids}))))
                         OR ("SourceType" = 'problem' AND EXISTS (SELECT 1 FROM "Problems" x
                               WHERE x."Id" = "SearchPassages"."SourceId" AND x."PerimeterId" = ANY({ids})))
                         OR ("SourceType" = 'incident' AND EXISTS (SELECT 1 FROM "Incidents" x

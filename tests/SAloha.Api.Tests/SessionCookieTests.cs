@@ -10,7 +10,7 @@ public class SessionCookieTests(ApiFixture api)
 {
     private static object Incident(string title) => new
     {
-        title, description = "d", impact = "Faible", urgency = "Faible", category = "Test", affectedService = "Test"
+        title, description = "d", impact = "Low", urgency = "Low", category = "Test", affectedService = "Test"
     };
 
     private async Task<(HttpClient Client, HttpResponseMessage Login)> SignIn(string user, bool returnToken = false)

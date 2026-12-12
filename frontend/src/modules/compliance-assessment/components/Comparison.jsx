@@ -49,7 +49,7 @@ export default function Comparison({ assessment }) {
         .sort((a, b) => (b.validatedAt ?? b.createdAt).localeCompare(a.validatedAt ?? a.createdAt))
       setOthers(same)
       // Par défaut : la plus récente validée, sinon la plus récente.
-      const first = same.find(a => a.status === 'Validée') ?? same[0]
+      const first = same.find(a => a.status === 'Validated') ?? same[0]
       if (first) setOtherId(String(first.id))
     }).catch(e => setError(e.message))
   }, [assessment.id])

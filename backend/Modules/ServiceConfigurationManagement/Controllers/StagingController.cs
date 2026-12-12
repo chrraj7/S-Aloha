@@ -145,7 +145,7 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
             Proposal = new
             {
                 Title = asset.Hostname?.Split('.')[0] ?? asset.IpAddress ?? $"actif-{asset.Id}",
-                CiType = ConfigurationItem.Types.Contains(asset.DetectedType) ? asset.DetectedType : "Autre",
+                CiType = ConfigurationItem.Types.Contains(asset.DetectedType) ? asset.DetectedType : "Other",
                 asset.IpAddress, asset.MacAddress, OperatingSystem = asset.DetectedOs, asset.Vendor, asset.Model, asset.SerialNumber,
                 Location = asset.Location ?? ""
             }
@@ -171,7 +171,7 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
             if (found is null || found.PerimeterId != asset.PerimeterId)
                 return BadRequest(new { message = "Choisir un CI du même périmètre que l'actif." });
             ci = found;
-            if (ci.Status == "Retiré") return BadRequest(new { message = $"{ci.Reference} est retiré : il ne peut plus être rapproché (CFG-14)." });
+            if (ci.Status == "Retired") return BadRequest(new { message = $"{ci.Reference} est retiré : il ne peut plus être rapproché (CFG-14)." });
             if (!ConfigurationItem.HardwareTypes.Contains(ci.CiType))
                 return BadRequest(new { message = $"{ci.Reference} est de type {ci.CiType} : un actif découvert se rapproche d'un serveur ou d'un équipement." });
             if (await matching.ApplyAsync(ci, asset) is { } conflict) return Conflict(new { message = conflict });
@@ -180,8 +180,8 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
         {
             if (dto.Ci is not { } form) return BadRequest(new { message = "Décrire le CI à créer." });
             if (string.IsNullOrWhiteSpace(form.Title)) return BadRequest(new { message = "Le titre est obligatoire." });
-            var status = string.IsNullOrEmpty(form.Status) ? "Planifié" : form.Status;
-            var error = Core.Records.Allowed.Check("Statut", status, ["Planifié", "En service", "Hors service"]);
+            var status = string.IsNullOrEmpty(form.Status) ? "Scheduled" : form.Status;
+            var error = Core.Records.Allowed.Check("Statut", status, ["Scheduled", "In service", "Out of service"]);
             if (error is not null) return BadRequest(new { message = error });
             ConfigurationItem Build()
             {

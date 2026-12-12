@@ -7,9 +7,9 @@ import Notice from '../components/Notice'
 import Loading from '../components/Loading'
 
 const MODES = [
-  { value: 'Aucun', label: 'Aucun courriel', hint: 'Les notifications restent dans l’application (cloche).' },
-  { value: 'Immédiat', label: 'Immédiat', hint: 'Un courriel au relevé suivant (quelques minutes) dès qu’une notification vous concerne.' },
-  { value: 'Résumé quotidien', label: 'Résumé quotidien', hint: 'Un seul courriel par jour, avec les notifications des dernières 24 heures.' },
+  { value: 'None', label: 'Aucun courriel', hint: 'Les notifications restent dans l’application (cloche).' },
+  { value: 'Immediate', label: 'Immediate', hint: 'Un courriel au relevé suivant (quelques minutes) dès qu’une notification vous concerne.' },
+  { value: 'Daily digest', label: 'Daily digest', hint: 'Un seul courriel par jour, avec les notifications des dernières 24 heures.' },
 ]
 
 /**
@@ -41,9 +41,9 @@ export default function Preferences() {
               <span><b>{m.label}</b><br /><span className="muted small">{m.hint}</span></span>
             </label>))}
         </fieldset>
-        {p.mode !== 'Aucun' && <div className="field"><label htmlFor={uid + '-address'}>Adresse de réception</label>
+        {p.mode !== 'None' && <div className="field"><label htmlFor={uid + '-address'}>Adresse de réception</label>
           <input id={uid + '-address'} type="email" autoComplete="email" value={p.address ?? ''} onChange={e => setP({ ...p, address: e.target.value })} placeholder="prenom.nom@example.org" /></div>}
-        <button className="btn" onClick={save} disabled={p.mode !== 'Aucun' && !p.address?.trim()}>Enregistrer</button>
+        <button className="btn" onClick={save} disabled={p.mode !== 'None' && !p.address?.trim()}>Enregistrer</button>
       </div>
       {/* MCP-03 : les jetons ont leur page (Réglages › Mon compte), la fonctionnalité activée seulement (OPT-04). */}
       {mcp && <div className="card gap-above">

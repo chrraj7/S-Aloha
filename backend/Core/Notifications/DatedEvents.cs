@@ -29,7 +29,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
         var startOfToday = OrganisationClock.StartOfDayIn(clock.Zone, today);
         // Déjà notifiés (événements de la tâche, auteur « système ») : un même événement ne se répète pas.
         var since = now.AddDays(-400);
-        var done = (await db.Notifications.AsNoTracking().Where(n => n.Actor == "système" && n.CreatedAt >= since)
+        var done = (await db.Notifications.AsNoTracking().Where(n => n.Actor == "system" && n.CreatedAt >= since)
                 .Select(n => new { n.TargetType, n.TargetId, n.Event }).Distinct().ToListAsync())
             .Select(n => (n.TargetType, n.TargetId, n.Event)).ToHashSet();
         var count = 0;
@@ -45,16 +45,16 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
         foreach (var i in await db.Incidents.AsNoTracking().Where(i => !Incident.Done.Contains(i.Status)).ToListAsync())
         {
             // INC-22 : horloge arrêtée En attente : ni risque ni dépassement relevés pendant l'attente.
-            if (i.Status != "En attente" && i.ResolutionDueAt is { } due)
+            if (i.Status != "On hold" && i.ResolutionDueAt is { } due)
             {
-                if (now > due && Fresh("incident", i.Id, "SLA dépassé"))
+                if (now > due && Fresh("incident", i.Id, "SLA breached"))
                 {
-                    notify.ToOwner(i, "incident", "SLA dépassé");
-                    notify.ToManagers(i, "incident", "SLA dépassé");
+                    notify.ToOwner(i, "incident", "SLA breached");
+                    notify.ToManagers(i, "incident", "SLA breached");
                 }
                 else if (now <= due && (due - now).TotalMinutes < (due - i.CreatedAt).TotalMinutes * 0.25
-                         && Fresh("incident", i.Id, "SLA en risque"))
-                    notify.ToOwner(i, "incident", "SLA en risque");
+                         && Fresh("incident", i.Id, "SLA at risk"))
+                    notify.ToOwner(i, "incident", "SLA at risk");
             }
             if (i.Priority == "P1" && Fresh("incident", i.Id, "Incident P1 ouvert"))
                 notify.ToManagers(i, "incident", "Incident P1 ouvert");
@@ -78,13 +78,13 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
         }
 
         // CHG-30, CHG-31 : changement à relancer → responsable (une fois par motif).
-        foreach (var c in await db.Changes.AsNoTracking().Where(c => c.Status == "Planifié" || c.Status == "Mis en œuvre").ToListAsync())
+        foreach (var c in await db.Changes.AsNoTracking().Where(c => c.Status == "Scheduled" || c.Status == "Implemented").ToListAsync())
             if (c.FollowUp(now) is { } reason && Fresh("change", c.Id, reason))
                 notify.ToOwner(c, "change", reason);
 
         // CHG-24 : la veille de la mise en œuvre → responsable.
         foreach (var c in await db.Changes.AsNoTracking()
-                     .Where(c => (c.Status == "Autorisé" || c.Status == "Planifié") && c.PlannedStart > now && c.PlannedStart <= now.AddDays(1))
+                     .Where(c => (c.Status == "Authorised" || c.Status == "Scheduled") && c.PlannedStart > now && c.PlannedStart <= now.AddDays(1))
                      .ToListAsync())
         {
             var ev = $"Mise en œuvre le {DayOf(c.PlannedStart!.Value)}";
@@ -93,7 +93,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
 
         // CSI-15 : contrôle de durabilité arrivé à sa date → porteur, une fois.
         foreach (var x in await db.Improvements.AsNoTracking()
-                     .Where(x => x.Status == "Réalisée" && x.FollowUpDate != null && x.FollowUpDate <= today && x.FollowUpDoneAt == null).ToListAsync())
+                     .Where(x => x.Status == "Completed" && x.FollowUpDate != null && x.FollowUpDate <= today && x.FollowUpDoneAt == null).ToListAsync())
         {
             var ev = $"Contrôle de durabilité à faire (prévu le {Day(x.FollowUpDate!.Value)})";
             if (Fresh("improvement", x.Id, ev)) notify.ToOwner(x, "improvement", ev);
@@ -108,7 +108,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
 
         // PRB-31 : action en retard → R, A et gestionnaires du problème.
         foreach (var a in await db.Actions.AsNoTracking().Include(a => a.Raci).Include(a => a.Problem)
-                     .Where(a => a.Status != "Terminée" && a.Status != "Annulée" && a.DueDate != null && a.DueDate < today)
+                     .Where(a => a.Status != "Done" && a.Status != "Cancelled" && a.DueDate != null && a.DueDate < today)
                      .ToListAsync())
         {
             var ev = $"Action en retard : {a.Title} (échéance {Day(a.DueDate!.Value)})";
@@ -121,7 +121,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
 
         // KB-20 : revue échue → responsable de l'article (à défaut, son rédacteur).
         foreach (var k in await db.KnowledgeArticles.AsNoTracking()
-                     .Where(k => k.Status == "Publié" && k.ReviewDate != null && k.ReviewDate < today).ToListAsync())
+                     .Where(k => k.Status == "Published" && k.ReviewDate != null && k.ReviewDate < today).ToListAsync())
         {
             var ev = $"Revue de l'article échue ({Day(k.ReviewDate!.Value)})";
             if (!Fresh("article", k.Id, ev)) continue;
@@ -131,7 +131,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
 
         // CSI-21 : amélioration En cours dont l'échéance est passée → porteur (à défaut, proposant).
         foreach (var i in await db.Improvements.AsNoTracking()
-                     .Where(i => i.Status == "En cours" && i.DueDate != null && i.DueDate < today).ToListAsync())
+                     .Where(i => i.Status == "In progress" && i.DueDate != null && i.DueDate < today).ToListAsync())
         {
             var ev = $"Amélioration en retard (échéance {Day(i.DueDate!.Value)})";
             if (!Fresh("improvement", i.Id, ev)) continue;
@@ -142,7 +142,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
         // CFG-15 : CI En service non vérifié depuis 12 mois → propriétaire.
         var limit = today.AddMonths(-12);
         foreach (var c in await db.ConfigurationItems.AsNoTracking()
-                     .Where(c => c.Status == "En service" && (c.LastVerifiedAt ?? c.CreatedAt) < limit).ToListAsync())
+                     .Where(c => c.Status == "In service" && (c.LastVerifiedAt ?? c.CreatedAt) < limit).ToListAsync())
         {
             var ev = $"Fiche à vérifier (dernière vérification : {DayOf(c.LastVerifiedAt ?? c.CreatedAt)})";
             if (Fresh("ci", c.Id, ev)) notify.ToOwner(c, "ci", ev);
@@ -160,7 +160,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
 
         // NIS-16 : évaluation validée arrivée à la date de la prochaine évaluation → responsable.
         foreach (var a in await db.Assessments.AsNoTracking()
-                     .Where(a => a.Status == "Validée" && a.NextAssessmentDate != null && a.NextAssessmentDate <= today).ToListAsync())
+                     .Where(a => a.Status == "Validated" && a.NextAssessmentDate != null && a.NextAssessmentDate <= today).ToListAsync())
         {
             var ev = $"Évaluation à renouveler (échéance : {Day(a.NextAssessmentDate!.Value)})";
             if (Fresh("assessment", a.Id, ev)) notify.ToOwner(a, "assessment", ev);
@@ -180,17 +180,17 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
 
         // SLM-04 : un SLA En vigueur passe Expiré le lendemain de sa fin de validité → gestionnaires.
         // Le journal d'audit trace le changement de statut (auteur : système, ou l'Admin qui lance le relevé).
-        var expired = await db.Agreements.Where(s => s.Status == "En vigueur" && s.ValidTo != null && s.ValidTo < today).ToListAsync();
+        var expired = await db.Agreements.Where(s => s.Status == "Active" && s.ValidTo != null && s.ValidTo < today).ToListAsync();
         foreach (var s in expired)
         {
-            s.Status = "Expiré"; s.UpdatedAt = now;
+            s.Status = "Expired"; s.UpdatedAt = now;
             notify.ToManagers(s, "agreement", $"SLA expiré (fin de validité : {Day(s.ValidTo!.Value)})");
             count++;
         }
         if (expired.Count > 0) await db.SaveChangesAsync();
 
         // SLM-24 : SLA expirant dans 30 jours → gestionnaires ; revue échue → propriétaire du service.
-        foreach (var s in await db.Agreements.AsNoTracking().Include(s => s.Service).Where(s => s.Status == "En vigueur").ToListAsync())
+        foreach (var s in await db.Agreements.AsNoTracking().Include(s => s.Service).Where(s => s.Status == "Active").ToListAsync())
         {
             if (s.ValidTo is { } end && end >= today && end <= today.AddDays(30))
             {

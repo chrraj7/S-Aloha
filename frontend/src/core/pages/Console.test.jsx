@@ -7,18 +7,18 @@ import Console from './Console'
 const item = (type, id, reference, title, status) => ({ type, id, reference, title, status })
 const data = {
   role: 'Manager', username: 'chef', myProblems: [], myActions: [], mySlaIncidents: [],
-  myAssignments: [item('project', 4, 'PRJ-2026-0004', 'Portail RH', 'En cours')],
+  myAssignments: [item('project', 4, 'PRJ-2026-0004', 'Portail RH', 'In progress')],
   myProjectAlerts: [item('project', 4, 'PRJ-2026-0004', 'Portail RH', '1 jalon(s) en retard')],
   myChangeFollowUps: [item('change', 9, 'CHG-2026-0009', 'Mise à jour du pare-feu', 'Fin planifiée passée sans mise en œuvre')],
   myCisToVerify: [item('ci', 6, 'CI-2026-0006', 'srv-paie', 'Dernière vérification : 02/10/2025')],
   management: {
     toQualify: [], inAnalysisNoRootCause: [], knownErrorsNoAction: [], overdueActions: [], majorIncidents: [], slaIncidents: [],
     decisions: [item('project', 5, 'PRJ-2026-0005', 'Refonte intranet', 'À valider')], reviewsDue: [],
-    overdueRequests: [item('request', 2, 'REQ-2026-0002', 'Badge', 'Approuvée')],
+    overdueRequests: [item('request', 2, 'REQ-2026-0002', 'Badge', 'Approved')],
     projectAlerts: [item('project', 4, 'PRJ-2026-0004', 'Portail RH', 'délai hors tolérance')],
     cisToVerify: [item('ci', 7, 'CI-2026-0007', 'sw-coeur', 'Dernière vérification : 15/09/2025')],
     expiringAgreements: [item('agreement', 3, 'SLA-2026-0003', 'SLA Paie', 'Expire le 12/12/2026')],
-    changeFollowUps: [item('change', 8, 'CHG-2026-0008', 'Migration DNS', 'Mis en œuvre depuis plus de 2 jours ouvrés, sans clôture')],
+    changeFollowUps: [item('change', 8, 'CHG-2026-0008', 'Migration DNS', 'Implemented depuis plus de 2 jours ouvrés, sans clôture')],
     regulatory: [item('notification', 3, 'DRG-2026-0003', 'NIS 2 — INC-2026-0040', 'Alerte précoce : 4 h 10 restantes')]
   }
 }
@@ -53,7 +53,7 @@ describe('Console : changements à relancer (CHG-30, CHG-31), déclarations rég
     expect(screen.getByText('Fin planifiée passée sans mise en œuvre')).toBeTruthy()
     expect(screen.getByText('Changements à relancer')).toBeTruthy()
     deplier('Changements à relancer')
-    expect(screen.getByText('Mis en œuvre depuis plus de 2 jours ouvrés, sans clôture')).toBeTruthy()
+    expect(screen.getByText('Implemented depuis plus de 2 jours ouvrés, sans clôture')).toBeTruthy()
     expect(screen.getByText('Déclarations réglementaires')).toBeTruthy()
     expect(screen.getByText('Alerte précoce : 4 h 10 restantes')).toBeTruthy()
   })
@@ -92,7 +92,7 @@ describe('Console : lien « À suivre » sous les tuiles (audit de design, A31)'
   })
   it('mène au groupe « À suivre » avec son nombre, sans tuile de plus', async () => {
     const before = data.myProblems
-    data.myProblems = [{ id: 1, reference: 'PRB-2026-0001', title: 'Lenteurs du lundi', status: 'En analyse' }]
+    data.myProblems = [{ id: 1, reference: 'PRB-2026-0001', title: 'Lenteurs du lundi', status: 'Under analysis' }]
     try {
       render(<MemoryRouter><Console /></MemoryRouter>)
       const link = await screen.findByRole('link', { name: 'À suivre (1)' })

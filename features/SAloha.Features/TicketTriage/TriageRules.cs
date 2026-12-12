@@ -20,15 +20,15 @@ public record TriageSettings(int Neighbours = 10, int MinVoters = 3, double MinS
 public static class TriageRules
 {
     /// <summary>TRI-01 : un incident Nouveau ou En cours.</summary>
-    public static readonly string[] InScope = ["Nouveau", "En cours"];
+    public static readonly string[] InScope = ["New", "In progress"];
 
-    public const string InService = "En service";
-    private static readonly string[] Impacts = ["Faible", "Moyen", "Élevé"];
+    public const string InService = "In service";
+    private static readonly string[] Impacts = ["Low", "Medium", "High"];
 
     /// <summary>TRI-04 : criticité d'un service (Faible, Moyenne, Élevée) et d'un CI (CFG-43) en impact.</summary>
-    private static readonly Dictionary<string, string> ServiceImpact = new() { ["Élevée"] = "Élevé", ["Moyenne"] = "Moyen", ["Faible"] = "Faible" };
+    private static readonly Dictionary<string, string> ServiceImpact = new() { ["High"] = "High", ["Medium"] = "Medium", ["Low"] = "Low" };
     private static readonly Dictionary<string, string> CiImpact = new()
-    { ["Vitale"] = "Élevé", ["Majeure"] = "Élevé", ["Standard"] = "Moyen", ["Mineure"] = "Faible" };
+    { ["Vital"] = "High", ["Major"] = "High", ["Standard"] = "Medium", ["Minor"] = "Low" };
 
     public static IReadOnlyList<Suggestion> Suggest(IncidentData incident, SimilarResult similar, IReadOnlyList<ServiceData> services,
         IReadOnlyList<CategoryData> categories, IReadOnlyList<CiData> cis, TriageSettings settings, OutageGroup? outage = null)
@@ -99,7 +99,7 @@ public static class TriageRules
 
     /// <summary>TRI-04 : impact Élevé d'un incident d'une panne probable, motivé par elle ; null s'il l'est déjà.</summary>
     public static Suggestion? OutageImpact(int incidentId, string? current, OutageGroup outage) =>
-        current == "Élevé" ? null : new("impact", "Élevé", $"Panne probable : {outage.Reasons}",
+        current == "High" ? null : new("impact", "High", $"Panne probable : {outage.Reasons}",
             outage.Members.Where(m => m != incidentId).Take(20).Select(m => new CitedRef("incident", m)).ToList(), null);
 
     /// <summary>

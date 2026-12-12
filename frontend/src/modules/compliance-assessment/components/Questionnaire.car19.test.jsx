@@ -10,7 +10,7 @@ const req = (id, code, extra = {}) => ({ id, code, isoControls: null, text: `Én
 const questionnaire = () => ({
   referentialVersion: 'ReCyF v2.5',
   objectives: [
-    { id: 13, title: 'Continuité et reprise', pillar: 'Résilience', themes: [{ theme: "Continuité et reprise d'activité",
+    { id: 13, title: 'Continuité et reprise', pillar: 'Resilience', themes: [{ theme: "Continuité et reprise d'activité",
       requirements: [req(131, '13.1-EI/EE', { resilienceEvidence: true })] }] },
     { id: 10, title: 'Identification', pillar: 'Protection', themes: [{ theme: 'Identification', requirements: [req(101, '10.A.1-EI/EE')] }] },
   ],
@@ -27,7 +27,7 @@ const { default: Questionnaire } = await import('./Questionnaire')
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 it('CAR-19 : l’état de la résilience se joint aux seules exigences visées', async () => {
-  render(<MemoryRouter><Questionnaire assessment={{ id: 9, status: 'En cours', entityCategory: 'Entité importante' }} onChanged={() => {}} /></MemoryRouter>)
+  render(<MemoryRouter><Questionnaire assessment={{ id: 9, status: 'In progress', entityCategory: 'Important entity' }} onChanged={() => {}} /></MemoryRouter>)
   fireEvent.click(await screen.findByRole('button', { name: /Identification/ }))
   expect(screen.queryByRole('button', { name: "Joindre l'état de la résilience" })).toBeNull()
   fireEvent.click(await screen.findByRole('button', { name: /Continuité et reprise/ }))

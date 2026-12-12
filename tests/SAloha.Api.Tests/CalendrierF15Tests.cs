@@ -35,7 +35,7 @@ public class CalendrierF15Tests(ApiFixture api) : IAsyncLifetime
         var monday = new DateTime(2031, 1, 6, 0, 0, 0, DateTimeKind.Utc).AddDays(7 * Random.Shared.Next(0, 40));
         async Task<int> Change(DateTime start) => Id(await Json(await m.PostAsJsonAsync("/api/changes", new
         {
-            title = $"Bascule {tag} {start:dd/MM}", changeType = "Normal", risk = "Faible", plannedStart = start, plannedEnd = start.AddHours(2),
+            title = $"Bascule {tag} {start:dd/MM}", changeType = "Normal", risk = "Low", plannedStart = start, plannedEnd = start.AddHours(2),
         })));
         var before = await Change(monday.AddDays(-3).AddHours(9));
         var inside = await Change(monday.AddDays(2).AddHours(9));

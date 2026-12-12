@@ -6,7 +6,7 @@ import { calendarFr, dateTimeFr } from '../../fields'
 import DataTable from '../../components/DataTable'
 
 const SOURCES = { IpSweep: 'Balayage IP', Snmp: 'SNMP', ActiveDirectory: 'Active Directory' }
-const SUPPORT_TONE = { 'Fin de support dépassée': 't-bad', 'Fin de support proche': 't-wait' }
+const SUPPORT_TONE = { 'End of support passed': 't-bad', 'End of support near': 't-wait' }
 
 /** Onglet Configuration et inventaire (REP-50 à REP-53) : état de la CMDB à date, découverte de la période. */
 export default function ConfigurationTab({ data }) {
@@ -109,7 +109,7 @@ export const configurationCsv = (d) => [
   { title: 'Indicateurs clés', header: ['Indicateur', 'Valeur'], rows: [
     ['CI non retirés', d.kpis.cis], ['Applications', d.kpis.applications],
     ['Portefeuille applicatif gouverné (%)', d.kpis.portfolioCoverage], ['Actifs matériels', d.kpis.hardware],
-    ['Fin de support dépassée', d.kpis.supportPassed], ['Fin de support dans les 6 mois', d.kpis.supportNear],
+    ['End of support passed', d.kpis.supportPassed], ['Fin de support dans les 6 mois', d.kpis.supportNear],
     ['Exactitude de la CMDB (%)', d.kpis.accuracy ?? ''], ['CI en service mesurés', d.kpis.accuracyMeasured ?? ''], ['CI sans propriétaire ni relation', d.kpis.orphans ?? ''],
     ...(d.staging ? [['Actifs à rapprocher', d.staging.toReconcile], ['Actifs en conflit', d.staging.conflicts],
       ['Actifs inconnus', d.staging.unknown]] : []),

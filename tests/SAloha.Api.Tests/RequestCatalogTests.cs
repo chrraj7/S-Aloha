@@ -34,7 +34,7 @@ public class RequestCatalogTests(ApiFixture api)
         // Une demande depuis le modèle en reprend l'objet demandé.
         var req = await Json(await u.PostAsJsonAsync("/api/requests", new { title = "VPN pour le télétravail", catalogItemId = Id(item) }));
         Assert.Equal("REQ-20 Accès VPN", req.GetProperty("requestedItem").GetString());
-        Assert.Equal("Soumise", req.GetProperty("status").GetString());
+        Assert.Equal("Submitted", req.GetProperty("status").GetString());
 
         // Désactivé : plus proposé, plus choisi ; jamais supprimé tant qu'une demande en vient.
         await Json(await m.PutAsJsonAsync($"/api/request-catalog/{Id(item)}", Item("REQ-20 Accès VPN", true, active: false)));
@@ -56,7 +56,7 @@ public class RequestCatalogTests(ApiFixture api)
 
         var before = DateTime.UtcNow;
         var req = await Json(await u.PostAsJsonAsync("/api/requests", new { title = "Clavier cassé", catalogItemId = Id(item) }));
-        Assert.Equal("Approuvée", req.GetProperty("status").GetString());
+        Assert.Equal("Approved", req.GetProperty("status").GetString());
         Assert.Equal("Modèle pré-approuvé", req.GetProperty("approvedBy").GetString());
         Assert.Equal("GRP-SUPPORT-REQ21", req.GetProperty("ownerId").GetString());
         Assert.Equal("Group", req.GetProperty("ownerType").GetString());
@@ -65,7 +65,7 @@ public class RequestCatalogTests(ApiFixture api)
         // REQ-22 : seul un gestionnaire modifie l'échéance.
         object Dto(DateTime? due) => new
         {
-            title = "Clavier cassé", requestedItem = "REQ-21 Clavier", dueDate = due, status = "Approuvée",
+            title = "Clavier cassé", requestedItem = "REQ-21 Clavier", dueDate = due, status = "Approved",
             ownerType = "Group", ownerId = "GRP-SUPPORT-REQ21", ownerDisplayName = "GRP-SUPPORT-REQ21"
         };
         var later = DateTime.UtcNow.Date.AddDays(10);
@@ -76,7 +76,7 @@ public class RequestCatalogTests(ApiFixture api)
         var approval = await Json(await m.PostAsJsonAsync("/api/request-catalog", Item("REQ-22 Poste", true, hours: 48, group: "GRP-POSTES-REQ22")));
         var r2 = await Json(await u.PostAsJsonAsync("/api/requests", new { title = "Nouveau poste", catalogItemId = Id(approval) }));
         Assert.Equal(JsonValueKind.Null, r2.GetProperty("dueDate").ValueKind);
-        var approved = await Json(await m.PutAsJsonAsync($"/api/requests/{Id(r2)}", new { title = "Nouveau poste", requestedItem = "REQ-22 Poste", status = "Approuvée" }));
+        var approved = await Json(await m.PutAsJsonAsync($"/api/requests/{Id(r2)}", new { title = "Nouveau poste", requestedItem = "REQ-22 Poste", status = "Approved" }));
         Assert.InRange(approved.GetProperty("dueDate").GetDateTime().ToUniversalTime(), DateTime.UtcNow.AddHours(47.9), DateTime.UtcNow.AddHours(48.1));
         Assert.Equal("GRP-POSTES-REQ22", approved.GetProperty("ownerId").GetString());
     }
@@ -99,11 +99,11 @@ public class RequestCatalogTests(ApiFixture api)
         };
 
         // Le User d'exécution prend la demande en charge : même jour, échéance inchangée, heure comprise.
-        var taken = await Json(await u.PutAsJsonAsync($"/api/requests/{Id(req)}", Dto("En cours")));
-        Assert.Equal("En cours", taken.GetProperty("status").GetString());
+        var taken = await Json(await u.PutAsJsonAsync($"/api/requests/{Id(req)}", Dto("In progress")));
+        Assert.Equal("In progress", taken.GetProperty("status").GetString());
         Assert.Equal(due, taken.GetProperty("dueDate").GetDateTime().ToUniversalTime());
         // Le gestionnaire qui enregistre la fiche sans toucher l'échéance ne la ramène pas à minuit.
-        var saved = await Json(await m.PutAsJsonAsync($"/api/requests/{Id(req)}", Dto("En cours")));
+        var saved = await Json(await m.PutAsJsonAsync($"/api/requests/{Id(req)}", Dto("In progress")));
         Assert.Equal(due, saved.GetProperty("dueDate").GetDateTime().ToUniversalTime());
     }
 

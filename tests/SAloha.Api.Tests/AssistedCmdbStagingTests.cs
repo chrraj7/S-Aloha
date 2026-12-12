@@ -86,7 +86,7 @@ public class AssistedCmdbStagingTests(ApiFixture api) : IAsyncLifetime
 
     private static object Ci(string title, int perimeter, string environment = "Production") => new
     {
-        title, ciType = "Serveur", environment, location = "Siège", status = "En service", perimeterId = perimeter,
+        title, ciType = "Server", environment, location = "Siège", status = "In service", perimeterId = perimeter,
         ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
     };
 
@@ -120,7 +120,7 @@ public class AssistedCmdbStagingTests(ApiFixture api) : IAsyncLifetime
         var server = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci($"srvpaie-{tag}", perimeter)));
         var app = await Json(await admin.PostAsJsonAsync("/api/configuration-items", new
         {
-            title = $"Paie {tag}", ciType = "Application", environment = "Production", location = "Siège", status = "Planifié", perimeterId = perimeter,
+            title = $"Paie {tag}", ciType = "Application", environment = "Production", location = "Siège", status = "Scheduled", perimeterId = perimeter,
         }));
         var usine = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci($"srv-usine-{tag}", elsewhere)));
 
@@ -135,7 +135,7 @@ public class AssistedCmdbStagingTests(ApiFixture api) : IAsyncLifetime
         {
             DiscoveredAsset A(string host, string status = DiscoveredAsset.ToReconcile, int? matched = null) => new()
             {
-                PerimeterId = perimeter, Hostname = host, IpAddress = $"10.61.0.{Random.Shared.Next(2, 250)}", DetectedType = "Serveur", Status = status,
+                PerimeterId = perimeter, Hostname = host, IpAddress = $"10.61.0.{Random.Shared.Next(2, 250)}", DetectedType = "Server", Status = status,
                 MatchedCiId = matched, JobId = Id(job),
             };
             var list = new[] { A($"srvpaie-{tag}.siege.local"), A($"imprimante-{tag}"), A($"vu-{tag}", DiscoveredAsset.Reconciled, Id(server)),
@@ -155,8 +155,8 @@ public class AssistedCmdbStagingTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(400, (await PropositionActif(factory, a1, "matchedCiId", Id(usine).ToString())).Status);
         Assert.Equal(400, (await PropositionActif(factory, a2, "ciType", "Imprimante")).Status);
         Assert.Equal(201, (await PropositionActif(factory, a1, "matchedCiId", Id(server).ToString(), "Même nom d'hôte que le CI.")).Status);
-        Assert.Equal(201, (await PropositionActif(factory, a1, "ciType", "Réseau")).Status);
-        Assert.Equal(201, (await PropositionActif(factory, a2, "ciType", "Poste de travail", "Ports d'impression ouverts.")).Status);
+        Assert.Equal(201, (await PropositionActif(factory, a1, "ciType", "Network")).Status);
+        Assert.Equal(201, (await PropositionActif(factory, a2, "ciType", "Workstation", "Ports d'impression ouverts.")).Status);
 
         // La fiche de l'actif, pour le gestionnaire du périmètre seulement.
         var gest = As(factory, manager, "User");
@@ -173,7 +173,7 @@ public class AssistedCmdbStagingTests(ApiFixture api) : IAsyncLifetime
         {
             var decided = await db.Proposals.AsNoTracking().Where(p => p.TargetType == "asset" && (p.TargetId == a1 || p.TargetId == a2))
                 .OrderBy(p => p.Id).ToListAsync();
-            Assert.Equal([("matchedCiId", "Acceptée", Id(server).ToString()), ("ciType", "Corrigée", null), ("ciType", "Rejetée", null)],
+            Assert.Equal([("matchedCiId", "Accepted", Id(server).ToString()), ("ciType", "Corrected", null), ("ciType", "Rejected", null)],
                 decided.Select(p => (p.Field, p.Status, p.FinalValue)));
         }
 

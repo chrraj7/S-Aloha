@@ -29,7 +29,7 @@ public class RequestCatalogController(AppDbContext db) : ControllerBase
     {
         if (string.IsNullOrWhiteSpace(dto.Name)) return "Nommer le modèle (objet demandé).";
         if (dto.TargetHours is <= 0) return "Le délai cible est un nombre d'heures positif.";
-        if (dto.ServiceId is int s && !await db.Services.AnyAsync(x => x.Id == s && x.Status != "Retiré"))
+        if (dto.ServiceId is int s && !await db.Services.AnyAsync(x => x.Id == s && x.Status != "Retired"))
             return "Choisir un service du catalogue qui n'est pas retiré.";
         // REQ-24 : tâches prédéfinies nommées, 30 au plus.
         if (dto.Tasks is { } tasks && (tasks.Count > 30 || tasks.Any(t => string.IsNullOrWhiteSpace(t.Title))))

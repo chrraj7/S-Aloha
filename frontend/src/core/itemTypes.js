@@ -3,7 +3,7 @@
 export const ITEM_TYPES = {
   incident: { label: 'Incident', path: '/incidents' },
   request: { label: 'Demande', path: '/requests' },
-  problem: { label: 'Problème', path: '/problems' },
+  problem: { label: 'Problem', path: '/problems' },
   change: { label: 'Changement', path: '/changes' },
   ci: { label: 'CI', path: '/configuration' },
   service: { label: 'Service', path: '/services' },

@@ -1,18 +1,18 @@
 import { api } from '../../api'
 import { titleField, descriptionField, ownerField } from '../../core/fields'
 
-export const CI_TYPES = ['Application', 'Serveur', 'Base de données', 'Réseau', 'Stockage', 'Poste de travail', 'Logiciel', 'Autre', 'Données']
+export const CI_TYPES = ['Application', 'Server', 'Database', 'Network', 'Storage', 'Workstation', 'Software', 'Other', 'Data']
 /** CFG-02 ; CAR-03 : « Possède », « Lit », « Écrit » vont d'une application vers des données. */
-export const RELATION_TYPES = ['Dépend de', 'Héberge', 'Fait partie de', 'Se connecte à', 'Possède', 'Lit', 'Écrit']
+export const RELATION_TYPES = ['Depends on', 'Hosts', 'Part of', 'Connects to', 'Owns', 'Reads', 'Writes']
 /** Types qui portent une identification réseau et matérielle (§ 3.2, § 3.4 de la pratique). */
-export const HARDWARE_TYPES = ['Serveur', 'Réseau', 'Stockage', 'Poste de travail']
+export const HARDWARE_TYPES = ['Server', 'Network', 'Storage', 'Workstation']
 /** CFG-44 : constructeur, numéro de série et emplacement exigés en service (un serveur peut être une VM). */
-export const PHYSICAL_TYPES = ['Réseau', 'Stockage', 'Poste de travail']
-export const CRITICALITIES = ['Vitale', 'Majeure', 'Standard', 'Mineure']
-export const APP_LIFECYCLES = ['Étude', 'Développement', 'Homologation', 'En production', 'Dépréciée', 'Retirée']
+export const PHYSICAL_TYPES = ['Network', 'Storage', 'Workstation']
+export const CRITICALITIES = ['Vital', 'Major', 'Standard', 'Minor']
+export const APP_LIFECYCLES = ['Study', 'Development', 'Accreditation', 'In production', 'Deprecated', 'Retired']
 
 const isApp = f => f.ciType === 'Application'
-const isData = f => f.ciType === 'Données'
+const isData = f => f.ciType === 'Data'
 /** CAR-02 : une application et un jeu de données portent un RTO, un RPO et la sensibilité RGPD. */
 const hasContinuity = f => isApp(f) || isData(f)
 const isHardware = f => HARDWARE_TYPES.includes(f.ciType)
@@ -23,8 +23,8 @@ const IN_SERVICE = 'Requis pour un CI en service ou hors service.'
 export const ciConfig = {
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
   // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
-  stepIntent: (from, to) => ({ 'Hors service': 'arrête', Retiré: 'arrête', Planifié: 'recule' }[to]),
-  stepLabel: (from, to) => ({ 'En service': 'Mettre en service', 'Hors service': 'Mettre hors service', Retiré: 'Retirer', Planifié: 'Repasser en planifié' }[to]),
+  stepIntent: (from, to) => ({ 'Out of service': 'arrête', Retired: 'arrête', Scheduled: 'recule' }[to]),
+  stepLabel: (from, to) => ({ 'In service': 'Mettre en service', 'Out of service': 'Mettre hors service', Retired: 'Retirer', Scheduled: 'Repasser en planifié' }[to]),
   title: 'Registre des CI',
   sub: 'Éléments de configuration (CI) et leurs dépendances : retrouvez un équipement, un logiciel ou un service, et ce qui en dépend.',
   api: api.configurationItems, basePath: '/configuration', linkType: 'ci',
@@ -34,13 +34,13 @@ export const ciConfig = {
   searchPlaceholder: 'Nom, référence, code applicatif, n° de série, IP…',
   filter: { key: 'type', label: 'Tous les types', options: CI_TYPES },
   statuses: [
-    { value: 'Planifié', tone: 'new' }, { value: 'En service', tone: 'done' },
-    { value: 'Hors service', tone: 'wait' }, { value: 'Retiré', tone: 'closed', manager: true },
+    { value: 'Scheduled', tone: 'new' }, { value: 'In service', tone: 'done' },
+    { value: 'Out of service', tone: 'wait' }, { value: 'Retired', tone: 'closed', manager: true },
   ],
   fields: [
     titleField('Nom', 'Ex. : srv-erp-01'),
-    { key: 'ciType', label: 'Type', type: 'select', options: CI_TYPES, required: true, default: 'Serveur' },
-    { key: 'environment', label: 'Environnement', type: 'select', options: ['Production', 'Recette', 'Développement', 'Autre'], required: true, default: 'Production' },
+    { key: 'ciType', label: 'Type', type: 'select', options: CI_TYPES, required: true, default: 'Server' },
+    { key: 'environment', label: 'Environnement', type: 'select', options: ['Production', 'Acceptance', 'Development', 'Other'], required: true, default: 'Production' },
     { key: 'location', label: 'Emplacement', placeholder: 'Site > Bâtiment > Salle > Baie > U, ou cloud',
       hint: f => PHYSICAL_TYPES.includes(f.ciType) ? IN_SERVICE : null },
     ownerField('Propriétaire'),
@@ -64,10 +64,10 @@ export const ciConfig = {
     { key: 'appLifecycle', label: 'Cycle applicatif', type: 'select', options: APP_LIFECYCLES,
       hint: 'Planifié : étude à homologation ; en service : en production ou dépréciée. Vide : déduit du statut.', when: isApp },
     // Données (CAR-02) : un jeu de données, distinct du moteur « Base de données ».
-    { key: '_data', type: 'heading', label: 'Données', hint: 'Continuité et sensibilité du jeu de données.', when: isData },
+    { key: '_data', type: 'heading', label: 'Data', hint: 'Continuité et sensibilité du jeu de données.', when: isData },
     { key: 'rtoHours', label: 'RTO (heures)', type: 'number', when: hasContinuity },
     { key: 'rpoHours', label: 'RPO (heures)', type: 'number', when: hasContinuity },
-    { key: 'gdprSensitive', label: 'RGPD', type: 'checkbox', checkboxLabel: 'Données personnelles ou sensibles', when: hasContinuity },
+    { key: 'gdprSensitive', label: 'GDPR', type: 'checkbox', checkboxLabel: 'Données personnelles ou sensibles', when: hasContinuity },
     { key: 'nis2Scope', label: 'NIS 2', type: 'checkbox', checkboxLabel: 'Dans le périmètre NIS 2', when: isApp },
 
     // Actifs matériels (§ 3.4, CFG-44, CFG-47).
@@ -92,9 +92,9 @@ export const ciConfig = {
 
 /** Libellés des sources de découverte et des types de scan. */
 export const SOURCE_LABELS = { IpSweep: 'Balayage IP', Snmp: 'SNMP', ActiveDirectory: 'Active Directory', Ssh: 'SSH', Proxmox: 'Proxmox VE', VCenter: 'vCenter', WinRm: 'WinRM', Agent: 'Agent d’inventaire' }
-export const RULE_LABELS = { SerialNumber: 'Numéro de série', MacAddress: 'Adresse MAC', Hostname: 'Nom d’hôte', IpAddress: 'Adresse IP', None: 'Aucun' }
+export const RULE_LABELS = { SerialNumber: 'Numéro de série', MacAddress: 'Adresse MAC', Hostname: 'Nom d’hôte', IpAddress: 'Adresse IP', None: 'None' }
 /** Ton des statuts du sas de staging (badges). */
-export const STAGING_TONES = { 'À rapprocher': 't-progress', 'En conflit': 't-bad', 'Rapproché': 't-done', 'Ignoré': 't-closed' }
-export const JOB_TONES = { 'Jamais lancée': 't-closed', 'En file': 't-new', 'En cours': 't-progress', 'Réussie': 't-done', 'En échec': 't-bad' }
-export const SUPPORT_TONES = { 'Fin de support dépassée': 't-bad', 'Fin de support proche': 't-wait', 'Supporté': 't-done', 'Non renseigné': 't-closed' }
-export const WARRANTY_TONES = { 'Expirée': 't-bad', 'Expire bientôt': 't-wait', 'Sous garantie': 't-done', 'Non renseigné': 't-closed' }
+export const STAGING_TONES = { 'To reconcile': 't-progress', 'In conflict': 't-bad', 'Reconciled': 't-done', 'Ignored': 't-closed' }
+export const JOB_TONES = { 'Never run': 't-closed', 'Queued': 't-new', 'In progress': 't-progress', 'Succeeded': 't-done', 'Failed': 't-bad' }
+export const SUPPORT_TONES = { 'End of support passed': 't-bad', 'End of support near': 't-wait', 'Supported': 't-done', 'Not specified': 't-closed' }
+export const WARRANTY_TONES = { 'Expired': 't-bad', 'Expiring soon': 't-wait', 'Under warranty': 't-done', 'Not specified': 't-closed' }

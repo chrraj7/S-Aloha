@@ -40,7 +40,7 @@ public class ActiveDirectoryCollector(IConfiguration config) : IDiscoveryCollect
             return new Observation("ActiveDirectory",
                 Hostname: (Attr(e, "dNSHostName") ?? Attr(e, "name"))?.ToLowerInvariant(),
                 Os: os is null ? null : version is null ? os : $"{os} ({version})",
-                Type: server ? "Serveur" : "Poste de travail", InDirectory: true, Raw: e.Dn);
+                Type: server ? "Server" : "Workstation", InDirectory: true, Raw: e.Dn);
         }).Where(o => o.Hostname is not null).ToList();
     }
 

@@ -22,7 +22,7 @@ vi.mock('../api', () => ({
     services: { list: () => Promise.resolve([]) },
     discovery: {
       endOfLife: { list: () => Promise.resolve([]) },
-      staging: { list: () => Promise.resolve([{ id: 4, hostname: 'srv-fic-01', status: 'Rapproché', sources: 'nmap',
+      staging: { list: () => Promise.resolve([{ id: 4, hostname: 'srv-fic-01', status: 'Reconciled', sources: 'nmap',
         lastSeenAt: '2026-11-01T08:00:00Z' }]) },
     },
   }

@@ -11,7 +11,7 @@ vi.mock('../../api', () => ({
   api: { attachments: {
     list: () => Promise.resolve({ enabled, maxFileMb: 1, extensions: ['.pdf', '.png'], items: [
       { id: 1, fileName: 'rapport.pdf', contentType: 'application/pdf', size: 2048, createdBy: 'agent', createdByDisplayName: 'Agent', createdAt: '2026-10-23T08:00:00Z' },
-      { id: 2, fileName: 'capture.png', contentType: 'image/png', size: 10, createdBy: 'autre', createdByDisplayName: 'Autre', createdAt: '2026-10-23T09:00:00Z' }] }),
+      { id: 2, fileName: 'capture.png', contentType: 'image/png', size: 10, createdBy: 'autre', createdByDisplayName: 'Other', createdAt: '2026-10-23T09:00:00Z' }] }),
     upload: (...a) => upload(...a), remove: (...a) => remove(...a), contentUrl: id => `/api/attachments/${id}/content` } }
 }))
 afterEach(() => { cleanup(); vi.clearAllMocks(); enabled = true })

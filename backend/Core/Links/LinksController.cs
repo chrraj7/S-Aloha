@@ -42,7 +42,7 @@ public class LinksController(AppDbContext db, PerimeterAccess access, Notifier n
                 // PER-08 : le lien se voit, l'enregistrement d'un autre périmètre non.
                 return scope.Sees(t)
                     ? new { o.LinkId, o.Type, t.Id, t.Reference, t.Title, t.Status, Hidden = false }
-                    : new { o.LinkId, o.Type, Id = 0, Reference = "", Title = "Enregistrement d'un autre périmètre", Status = "", Hidden = true };
+                    : new { o.LinkId, o.Type, Id = 0, Reference = "", Title = "Record in another perimeter", Status = "", Hidden = true };
             }));
         }
         return Ok(result);
@@ -82,9 +82,9 @@ public class LinksController(AppDbContext db, PerimeterAccess access, Notifier n
         if (to.Type == from.Type && target.Id == dto.FromId)
             return BadRequest(new { message = "Un enregistrement ne peut pas être relié à lui-même." });
         // CFG-14 : un CI retiré ne peut plus être relié.
-        if (from.Type == "ci" && await db.ConfigurationItems.AnyAsync(c => c.Id == dto.FromId && c.Status == "Retiré"))
+        if (from.Type == "ci" && await db.ConfigurationItems.AnyAsync(c => c.Id == dto.FromId && c.Status == "Retired"))
             return BadRequest(new { message = "Un CI retiré ne peut plus être relié." });
-        if (to.Type == "ci" && target.Status == "Retiré")
+        if (to.Type == "ci" && target.Status == "Retired")
             return BadRequest(new { message = "Un CI retiré ne peut plus être relié." });
         if (await db.ItemLinks.AnyAsync(l =>
                 (l.FromType == from.Type && l.FromId == dto.FromId && l.ToType == to.Type && l.ToId == target.Id) ||

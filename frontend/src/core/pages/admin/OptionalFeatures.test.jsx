@@ -11,12 +11,12 @@ vi.mock('../../../api', () => ({
 
 const container = (over = {}) => ({ container: 'features', configured: true, reachable: true, tokenAccepted: true,
   version: '1.0', features: ['assisted-ticket-triage'], message: 'Joignable, version 1.0.', checkedAt: '2026-11-23T08:00:00Z', ...over })
-const triage = (state = 'Coupée') => ({ key: 'assisted-ticket-triage', name: 'Tri assisté des tickets', container: 'features', state,
+const triage = (state = 'Off') => ({ key: 'assisted-ticket-triage', name: 'Assisted ticket triage', container: 'features', state,
   available: true, containerState: container(), updatedAt: null, updatedBy: null,
   dependencies: [{ key: 'embeddings', name: "Service d'embeddings", required: false, ok: false, message: 'Non configuré.' }] })
-const cmdb = { key: 'assisted-cmdb', name: 'CMDB assistée', container: 'features', state: 'Indisponible', available: false,
+const cmdb = { key: 'assisted-cmdb', name: 'Assisted CMDB', container: 'features', state: 'Unavailable', available: false,
   containerState: container(), updatedAt: null, updatedBy: null,
-  dependencies: [{ key: 'language-model', name: 'Modèle de langage', required: true, ok: false, message: 'Non réglé.' }] }
+  dependencies: [{ key: 'language-model', name: 'Language model', required: true, ok: false, message: 'Non réglé.' }] }
 
 beforeEach(() => {
   api.admin.switchFeature.mockReset()
@@ -34,10 +34,10 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 it('montre l’état, le conteneur et les dépendances de chaque fonctionnalité (OPT-01, OPT-02)', async () => {
   render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
-  expect(await screen.findByRole('heading', { name: /Tri assisté des tickets/ })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: /Assisted ticket triage/ })).toBeTruthy()
   expect(screen.getAllByText('Désactivée')).toHaveLength(2)
-  expect(screen.getAllByText('Indisponible')).toHaveLength(2)
-  expect(within(card('CMDB assistée')).getByText(/Modèle de langage/)).toBeTruthy()
+  expect(screen.getAllByText('Unavailable')).toHaveLength(2)
+  expect(within(card('Assisted CMDB')).getByText(/Language model/)).toBeTruthy()
   expect(screen.getAllByText(/obligatoire|facultatif/)).toHaveLength(2)
   // Indisponible : pas d'activation possible depuis la page.
   const buttons = screen.getAllByRole('button', { name: 'Activer' })
@@ -45,14 +45,14 @@ it('montre l’état, le conteneur et les dépendances de chaque fonctionnalité
 })
 
 it('active après confirmation et affiche les avertissements (OPT-03)', async () => {
-  api.admin.switchFeature.mockResolvedValue({ feature: triage('Activée'), warnings: ["Service d'embeddings : Non configuré."] })
+  api.admin.switchFeature.mockResolvedValue({ feature: triage('On'), warnings: ["Service d'embeddings : Non configuré."] })
   render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
   fireEvent.click((await screen.findAllByRole('button', { name: 'Activer' }))[0])
-  expect(await screen.findByRole('alertdialog', { name: 'Activer « Tri assisté des tickets » ?' })).toBeTruthy()
+  expect(await screen.findByRole('alertdialog', { name: 'Activer « Assisted ticket triage » ?' })).toBeTruthy()
   await answer('Activer')
   expect(api.admin.switchFeature).toHaveBeenCalledWith('assisted-ticket-triage', true)
   expect(await screen.findByText("Service d'embeddings : Non configuré.")).toBeTruthy()
-  expect(within(card('Tri assisté des tickets')).getByText('Activée')).toBeTruthy()
+  expect(within(card('Assisted ticket triage')).getByText('On')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Désactiver' })).toBeTruthy()
 })
 
@@ -66,7 +66,7 @@ it('affiche le motif d’un refus et ne change rien sans confirmation (OPT-03)',
   await answer('Activer')
   // L'alerte de la carte du tri : la carte « Modèle de langage », en bas de page, peut afficher la sienne
   // (sa lecture des réglages échoue ici), dans un ordre qui varie d'une exécution à l'autre.
-  const triageCard = card('Tri assisté des tickets')
+  const triageCard = card('Assisted ticket triage')
   expect((await within(triageCard).findByRole('alert')).textContent).toBe('Conteneur « features » injoignable.')
   // Le refus ne change rien : la fonctionnalité reste coupée.
   expect(within(triageCard).getByText('Désactivée')).toBeTruthy()
@@ -85,20 +85,20 @@ it('TRI-06 : l’état de l’index des incidents ouverts du tri s’affiche, co
 
 it('constat 82 : chaque carte renvoie à la page Santé', async () => {
   render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
-  await screen.findByRole('heading', { name: /Tri assisté des tickets/ })
-  const link = within(card('Tri assisté des tickets')).getByRole('link', { name: 'Voir la santé' })
+  await screen.findByRole('heading', { name: /Assisted ticket triage/ })
+  const link = within(card('Assisted ticket triage')).getByRole('link', { name: 'Voir la santé' })
   expect(link.getAttribute('href')).toBe('/admin/health')
 })
 
 
 it('audit de design, A54 : le détail du conteneur est replié, ouvert seulement quand la fonctionnalité est indisponible', async () => {
   render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
-  await screen.findByRole('heading', { name: /Tri assisté des tickets/ })
+  await screen.findByRole('heading', { name: /Assisted ticket triage/ })
   const detail = name => card(name).querySelector('details.feature-technical')
-  expect(within(detail('Tri assisté des tickets')).getByText('Détail technique')).toBeTruthy()
-  expect(detail('Tri assisté des tickets').textContent).toContain('Conteneur « features »')
-  expect(detail('Tri assisté des tickets').open).toBe(false)
-  expect(detail('CMDB assistée').open).toBe(true)
+  expect(within(detail('Assisted ticket triage')).getByText('Détail technique')).toBeTruthy()
+  expect(detail('Assisted ticket triage').textContent).toContain('Conteneur « features »')
+  expect(detail('Assisted ticket triage').open).toBe(false)
+  expect(detail('Assisted CMDB').open).toBe(true)
   // L'API dit « Coupée » ; l'écran ne le dit plus.
-  expect(screen.queryByText('Coupée')).toBeNull()
+  expect(screen.queryByText('Off')).toBeNull()
 })

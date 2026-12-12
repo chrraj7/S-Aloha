@@ -18,10 +18,10 @@ public static class CmdbTasks
     public const string PromptVersion = "1";
     public const int DescriptionMax = 1000;
 
-    public static readonly string[] CiTypes = ["Application", "Serveur", "Base de données", "Réseau", "Stockage", "Poste de travail", "Logiciel", "Autre"];
+    public static readonly string[] CiTypes = ["Application", "Server", "Database", "Network", "Storage", "Workstation", "Software", "Other"];
     public static readonly string[] NormalizedFields = ["operatingSystem", "vendor", "model"];
     /// <summary>CFG-43 : criticités d'une application.</summary>
-    public static readonly string[] Criticalities = ["Vitale", "Majeure", "Standard", "Mineure"];
+    public static readonly string[] Criticalities = ["Vital", "Major", "Standard", "Minor"];
 
     /// <summary>CMA-02 : la tâche Criticité ne vise que les applications qui n'en ont pas.</summary>
     public static bool NeedsCriticality(CiRecord ci) => ci.CiType == "Application" && string.IsNullOrWhiteSpace(ci.Criticality);
@@ -74,11 +74,11 @@ public static class CmdbTasks
         Normalize => "Tu normalises l'écriture du système d'exploitation (operatingSystem), du constructeur (vendor) et du modèle (model) des CI "
             + "d'une CMDB. Pour chaque champ écrit de façon abrégée ou non standard (par exemple « Win2019 std » pour « Windows Server 2019 "
             + "Standard »), propose la forme normalisée. Ne propose rien pour un champ vide ou déjà bien écrit." + Common,
-        Reclassify => $"Tu vérifies le type des CI d'une CMDB. Types permis : {string.Join(", ", CiTypes)}. Pour chaque CI dont le type est « Autre » "
+        Reclassify => $"Tu vérifies le type des CI d'une CMDB. Types permis : {string.Join(", ", CiTypes)}. Pour chaque CI dont le type est « Other » "
             + "ou manifestement faux au vu de son nom, de son système et de sa description, propose le bon type. Ne propose rien quand le type "
             + "actuel convient." + Common,
-        Criticality => "Tu proposes la criticité d'applications d'une CMDB qui n'en ont pas, parmi : Vitale (arrêt de l'activité), Majeure "
-            + "(activité fortement dégradée), Standard (gêne contournable), Mineure (confort). Juge d'après le nom, la description et les "
+        Criticality => "Tu proposes la criticité d'applications d'une CMDB qui n'en ont pas, parmi : Vital (arrêt de l'activité), Major "
+            + "(activité fortement dégradée), Standard (gêne contournable), Minor (confort). Juge d'après le nom, la description et les "
             + "relations (une application dont dépendent beaucoup d'autres, ou qui sert la paie, la facturation, la production, est plus "
             + "critique). Ne propose rien si les données ne permettent pas d'en juger." + Common,
         _ => throw new ArgumentException($"Tâche inconnue : {task}", nameof(task)),

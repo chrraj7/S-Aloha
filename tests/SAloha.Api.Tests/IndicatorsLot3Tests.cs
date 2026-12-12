@@ -26,24 +26,24 @@ public class IndicatorsLot3Tests(ApiFixture api)
     {
         var ids = new List<int>();
         foreach (var t in new[] { "a", "b" })
-            ids.Add(Id(await Json(await Admin.PostAsJsonAsync("/api/incidents", new { title = $"Indic {t}", impact = "Faible", urgency = "Faible", affectedService = _svc }))));
+            ids.Add(Id(await Json(await Admin.PostAsJsonAsync("/api/incidents", new { title = $"Indic {t}", impact = "Low", urgency = "Low", affectedService = _svc }))));
         var problems = new List<int>();
         foreach (var t in new[] { "avec cause", "sans cause" })
-            problems.Add(Id(await Json(await Admin.PostAsJsonAsync("/api/problems", new { title = $"Problème {t}", description = "d", impact = "Moyen", urgency = "Moyenne", category = "", affectedService = _svc, source = "Proactif" }))));
+            problems.Add(Id(await Json(await Admin.PostAsJsonAsync("/api/problems", new { title = $"Problème {t}", description = "d", impact = "Medium", urgency = "Medium", category = "", affectedService = _svc, source = "Proactive" }))));
         var now = DateTime.UtcNow;
         await using (var db = api.Database())
         {
             var incidents = await db.Incidents.Where(i => ids.Contains(i.Id)).OrderBy(i => i.Id).ToListAsync();
-            foreach (var i in incidents) { i.CreatedAt = now.AddHours(-10); i.FirstResponseAt = now.AddHours(-8); i.Status = "Résolu"; i.ResolvedAt = now.AddHours(-1); }
+            foreach (var i in incidents) { i.CreatedAt = now.AddHours(-10); i.FirstResponseAt = now.AddHours(-8); i.Status = "Resolved"; i.ResolvedAt = now.AddHours(-1); }
             incidents[0].ReopenCount = 1;
             var ps = await db.Problems.Where(p => problems.Contains(p.Id)).OrderBy(p => p.Id).ToListAsync();
-            foreach (var p in ps) p.Status = "Résolu";
+            foreach (var p in ps) p.Status = "Resolved";
             ps[0].RootCause = "Certificat expiré";
             db.ItemLinks.AddRange(ids.Select(i => new ItemLink { FromType = "incident", FromId = i, ToType = "problem", ToId = problems[0], CreatedBy = "admin.indic" }));
             db.Notifications.Add(new Notification
             {
                 RecipientType = Notification.ToManagers, PerimeterId = ps[0].PerimeterId, TargetType = "problem", TargetId = problems[0],
-                Reference = ps[0].Reference, Title = ps[0].Title, Event = "Récurrence après correctif : INC-x", Actor = "système", ActorDisplayName = "S-Aloha"
+                Reference = ps[0].Reference, Title = ps[0].Title, Event = "Récurrence après correctif : INC-x", Actor = "system", ActorDisplayName = "S-Aloha"
             });
             await db.SaveChangesAsync();
         }
@@ -65,14 +65,14 @@ public class IndicatorsLot3Tests(ApiFixture api)
         foreach (var t in new[] { "dans le créneau", "hors créneau" })
             changes.Add(Id(await Json(await Admin.PostAsJsonAsync("/api/changes", new
             {
-                title = $"Changement {t}", changeType = "Normal", risk = "Faible", perimeterId = perimeter,
+                title = $"Changement {t}", changeType = "Normal", risk = "Low", perimeterId = perimeter,
                 plannedStart = slot, plannedEnd = slot.AddHours(2), implementationPlan = "Appliquer", backoutPlan = "Restaurer"
             }))));
-        var incident = Id(await Json(await Admin.PostAsJsonAsync("/api/incidents", new { title = "Panne après changement", impact = "Faible", urgency = "Faible", perimeterId = perimeter })));
+        var incident = Id(await Json(await Admin.PostAsJsonAsync("/api/incidents", new { title = "Panne après changement", impact = "Low", urgency = "Low", perimeterId = perimeter })));
         await using (var db = api.Database())
         {
             var list = await db.Changes.Where(c => changes.Contains(c.Id)).OrderBy(c => c.Id).ToListAsync();
-            foreach (var c in list) { c.Status = "Mis en œuvre"; c.CreatedAt = slot.AddDays(-2); c.AuthorizedAt = slot.AddDays(-2).AddHours(6); c.ImplementedAt = slot.AddHours(2); c.ActualStart = slot; }
+            foreach (var c in list) { c.Status = "Implemented"; c.CreatedAt = slot.AddDays(-2); c.AuthorizedAt = slot.AddDays(-2).AddHours(6); c.ImplementedAt = slot.AddHours(2); c.ActualStart = slot; }
             list[0].ActualEnd = slot.AddHours(1);
             list[1].ActualEnd = slot.AddHours(5);
             (await db.Incidents.SingleAsync(i => i.Id == incident)).CreatedAt = slot.AddDays(1);

@@ -7,9 +7,9 @@ import SimilarCases from './SimilarCases'
 import SearchIndexAdmin from '../pages/SearchIndexAdmin'
 
 const query = vi.fn(() => Promise.resolve([
-  { type: 'article', id: 3, reference: 'KB-2026-0003', title: 'Lenteurs de la messagerie', status: 'Publié',
+  { type: 'article', id: 3, reference: 'KB-2026-0003', title: 'Lenteurs de la messagerie', status: 'Published',
     snippet: 'La purge hebdomadaire fragmente l\'index.', score: 0.03, lexical: false, semantic: true },
-  { type: 'problem', id: 7, reference: 'PRB-2026-0007', title: 'Purge Exchange', status: 'Erreur connue',
+  { type: 'problem', id: 7, reference: 'PRB-2026-0007', title: 'Purge Exchange', status: 'Known error',
     snippet: 'Contournement : relancer la purge.', score: 0.02, lexical: true, semantic: true },
 ]))
 const status = vi.fn(() => Promise.resolve({ embeddings: { enabled: true, model: 'bge-m3', reachable: false }, vectors: 0,

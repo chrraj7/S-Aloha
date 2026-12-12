@@ -71,17 +71,17 @@ public class ImprovementsController(AppDbContext db) : RecordController<Improvem
     }
 
     // Engager des moyens ou y renoncer est une décision de gestionnaire.
-    protected override bool RequiresManager(string status) => status is "Validée" or "Abandonnée";
+    protected override bool RequiresManager(string status) => status is "Validated" or "Abandoned";
 
     protected override string? CheckStatus(Improvement e, string status)
     {
-        if (status is "En cours" or "Réalisée" && e.ValidatedAt is null)
+        if (status is "In progress" or "Completed" && e.ValidatedAt is null)
             return "L'amélioration doit d'abord être validée par un gestionnaire.";
         // CSI-11, § 4 : engager l'amélioration et la déclarer réalisée reviennent à son porteur
         // (membre du groupe porteur) ou à un gestionnaire. Porteur d'avant la modification : se
         // désigner et transiter d'un même envoi ne suffit pas (comme REQ-25, #249).
         var entering = e.Status != status;
-        if (entering && status is ("En cours" or "Réalisée") && e.Id != 0 && !IsManager)
+        if (entering && status is ("In progress" or "Completed") && e.Id != 0 && !IsManager)
         {
             var owner = Db.Entry(e);
             if (!User.Designates(owner.Property(x => x.OwnerType).OriginalValue, owner.Property(x => x.OwnerId).OriginalValue))
@@ -90,30 +90,30 @@ public class ImprovementsController(AppDbContext db) : RecordController<Improvem
         // CSI-11 : une amélioration validée ou en cours ne change de porteur que par son porteur ou
         // un gestionnaire (sans porteur, par un gestionnaire) ; sinon la règle ci-dessus se
         // contournait en deux envois.
-        if (e.Status is "Validée" or "En cours" && ReassignedByThirdParty(e))
+        if (e.Status is "Validated" or "In progress" && ReassignedByThirdParty(e))
             return "Seul le porteur de l'amélioration ou un gestionnaire en change le porteur une fois l'amélioration validée ; sans porteur, un gestionnaire le désigne.";
         // CSI-11, § 4 : une amélioration s'engage avec un porteur.
-        if (entering && status == "En cours" && string.IsNullOrWhiteSpace(e.OwnerId))
+        if (entering && status == "In progress" && string.IsNullOrWhiteSpace(e.OwnerId))
             return "Désigner le porteur de l'amélioration avant de l'engager.";
         // CSI-12 (#336) : la note du gestionnaire tient — sur une amélioration validée ou en cours,
         // valeur, effort et priorité ne changent que par un gestionnaire.
-        if (e.Status is "Validée" or "En cours" && !IsManager && Reprioritized(e))
+        if (e.Status is "Validated" or "In progress" && !IsManager && Reprioritized(e))
             return "La priorisation est une décision de gestionnaire : seul un gestionnaire change la valeur, l'effort et la priorité d'une amélioration validée.";
         // CSI-12 : valider, c'est arbitrer — valeur et effort notés. Contrôlé à l'entrée dans
         // Validée seulement : une amélioration validée avant la règle reste modifiable.
-        if (status == "Validée" && e.Status != "Validée" && (e.Value is null || e.Effort is null))
+        if (status == "Validated" && e.Status != "Validated" && (e.Value is null || e.Effort is null))
             return "Noter la valeur et l'effort (1 à 3) pour valider : la priorité en découle.";
         // CSI-14 : une amélioration se mesure — valeur, point de départ et cible avant de l'engager.
-        if (status is "Validée" or "En cours" or "Réalisée"
+        if (status is "Validated" or "In progress" or "Completed"
             && (string.IsNullOrWhiteSpace(e.Benefit) || string.IsNullOrWhiteSpace(e.Baseline) || string.IsNullOrWhiteSpace(e.Target)))
             return "Renseigner la valeur attendue, la mesure de départ et la mesure cible : une amélioration se mesure.";
         // CSI-16 : réalisée à l'étape 6 au moins, quand le résultat a été comparé à la cible.
-        if (status == "Réalisée" && e.Step < 6)
+        if (status == "Completed" && e.Step < 6)
             return "Une amélioration se déclare réalisée à l'étape 6 (« Y sommes-nous parvenus ? ») au moins.";
         // CSI-13 : un abandon se motive.
-        if (status == "Abandonnée" && e.AbandonReason is null)
+        if (status == "Abandoned" && e.AbandonReason is null)
             return "Motiver l'abandon : le motif reste visible sur la fiche.";
-        if (status == "Réalisée" && string.IsNullOrWhiteSpace(e.Outcome))
+        if (status == "Completed" && string.IsNullOrWhiteSpace(e.Outcome))
             return "Décrire le résultat constaté avant de déclarer l'amélioration réalisée.";
         return null;
     }
@@ -131,8 +131,8 @@ public class ImprovementsController(AppDbContext db) : RecordController<Improvem
     protected override void OnNotify(Improvement e, string? from, Notifier n)
     {
         if (from is null) return;
-        if (e.Status == "Proposée") n.ToManagers(e, LinkType, "Amélioration proposée");
-        var ev = e.Status switch { "Validée" => "Amélioration validée", "Abandonnée" => "Amélioration abandonnée", _ => null };
+        if (e.Status == "Proposed") n.ToManagers(e, LinkType, "Amélioration proposée");
+        var ev = e.Status switch { "Validated" => "Amélioration validée", "Abandoned" => "Amélioration abandonnée", _ => null };
         if (ev is null) return;
         n.ToCreator(e, LinkType, ev);
         n.ToOwner(e, LinkType, ev);
@@ -140,11 +140,11 @@ public class ImprovementsController(AppDbContext db) : RecordController<Improvem
 
     protected override void OnStatusChanged(Improvement e, string from)
     {
-        if (e.Status == "Validée") { e.ValidatedAt = DateTime.UtcNow; e.ValidatedBy = MyDisplay; }
+        if (e.Status == "Validated") { e.ValidatedAt = DateTime.UtcNow; e.ValidatedBy = MyDisplay; }
         // Abandonner retire la validation : relancer l'amélioration demande une
         // nouvelle décision de gestionnaire.
-        else if (e.Status is "Proposée" or "Abandonnée") { e.ValidatedAt = null; e.ValidatedBy = null; }
-        e.CompletedAt = e.Status == "Réalisée" ? DateTime.UtcNow : null;
+        else if (e.Status is "Proposed" or "Abandoned") { e.ValidatedAt = null; e.ValidatedBy = null; }
+        e.CompletedAt = e.Status == "Completed" ? DateTime.UtcNow : null;
     }
 
     /// <summary>
@@ -160,7 +160,7 @@ public class ImprovementsController(AppDbContext db) : RecordController<Improvem
         await ScopeAsync();
         ActOn(e.PerimeterId);
         if (!IsManager && !User.Designates(e.OwnerType, e.OwnerId)) return Forbid();
-        if (e.Status != "Réalisée" || e.FollowUpDate is null) return BadRequest(new { message = "Seule une amélioration Réalisée avec une date de contrôle se contrôle." });
+        if (e.Status != "Completed" || e.FollowUpDate is null) return BadRequest(new { message = "Seule une amélioration Réalisée avec une date de contrôle se contrôle." });
         if (e.FollowUpDoneAt is not null) return BadRequest(new { message = "Le contrôle de durabilité est déjà conclu." });
         if (e.FollowUpDate.Value.Date > Clock.Today) return BadRequest(new { message = $"Contrôle prévu le {e.FollowUpDate:dd/MM/yyyy}." });
         var note = string.IsNullOrWhiteSpace(dto.Note) ? null : dto.Note.Trim();
@@ -176,7 +176,7 @@ public class ImprovementsController(AppDbContext db) : RecordController<Improvem
             {
                 Title = title.Length > 200 ? title[..200] : title,
                 Description = $"Le résultat de {e.Reference} ne tient pas au contrôle du {DateTime.UtcNow:dd/MM/yyyy} : {note}",
-                Status = "Proposée", Step = 2, Priority = e.Priority, Source = e.Source, PerimeterId = e.PerimeterId,
+                Status = "Proposed", Step = 2, Priority = e.Priority, Source = e.Source, PerimeterId = e.PerimeterId,
                 Baseline = e.Outcome ?? "", Target = e.Target,
                 OwnerType = e.OwnerType, OwnerId = e.OwnerId, OwnerDisplayName = e.OwnerDisplayName,
                 CreatedBy = Me, CreatedByDisplayName = MyDisplay

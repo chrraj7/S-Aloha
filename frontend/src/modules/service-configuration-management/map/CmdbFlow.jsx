@@ -32,7 +32,7 @@ const handles = Object.entries(SIDES).flatMap(([side, position]) => [
 export function CmdbNode({ data }) {
   const n = data.node
   const Icon = ciIconFor(n.kind, n.ciType)
-  const cls = ['cmdb-node', n.kind === 'service' && 'is-service', n.status === 'Hors service' && 'is-down',
+  const cls = ['cmdb-node', n.kind === 'service' && 'is-service', n.status === 'Out of service' && 'is-down',
     n.hidden && 'is-hidden', data.found && 'is-found', data.failing && 'is-failing', data.touched && 'is-touched',
     data.incoherent && 'is-incoherent'].filter(Boolean).join(' ')
   return (
@@ -111,7 +111,7 @@ function Flow({ map, found, onOpen, failing, touched, incoherent, onSelect }) {
       </Panel>
       <MiniMap pannable zoomable nodeClassName={n => n.type === 'band' ? 'mini-band'
         : n.data.failing ? 'mini-down' : n.data.touched ? 'mini-touched'
-        : n.data.node.hidden ? 'mini-hidden' : n.data.node.status === 'Hors service' ? 'mini-down'
+        : n.data.node.hidden ? 'mini-hidden' : n.data.node.status === 'Out of service' ? 'mini-down'
           : n.data.node.kind === 'service' ? 'mini-service' : 'mini-ci'} />
     </ReactFlow>
   )

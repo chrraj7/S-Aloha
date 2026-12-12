@@ -61,7 +61,7 @@ export default function Cartography() {
               onClick={() => setFiltersOpen(o => !o)}>{filtersOpen ? 'Masquer les filtres' : 'Filtres'}{active > 0 && ` (${active})`}</button>
             <div id={filtersId} className="registry-toolbar" role="search" aria-label="Filtrer la cartographie">
               {perimeters.length > 1 && select('perimeter', 'Périmètre', 'Tous mes périmètres', perimeters.map(p => ({ value: p.id, label: p.name })))}
-              {select('environment', 'Environnement', 'Tous les environnements', ['Production', 'Recette', 'Développement', 'Autre'].map(v => ({ value: v, label: v })))}
+              {select('environment', 'Environnement', 'Tous les environnements', ['Production', 'Acceptance', 'Development', 'Other'].map(v => ({ value: v, label: v })))}
               {select('tier', 'Tier', 'Tous les tiers', TIERS.map(t => ({ value: t.tier, label: t.label })))}
               {select('type', 'Type', 'Tous les types', CI_TYPES.map(v => ({ value: v, label: v })))}
               {select('criticality', 'Criticité', 'Toutes les criticités', CRITICALITIES.map(v => ({ value: v, label: v })))}

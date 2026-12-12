@@ -11,7 +11,7 @@ import DiscoverySettings from './pages/DiscoverySettings'
 let role = 'Manager'
 let asset
 const list = vi.fn(() => Promise.resolve([
-  { id: 7, status: 'En conflit', hostname: 'srv-a', ipAddress: '10.0.0.7', detectedType: 'Serveur', sources: 'IpSweep',
+  { id: 7, status: 'In conflict', hostname: 'srv-a', ipAddress: '10.0.0.7', detectedType: 'Server', sources: 'IpSweep',
     confidenceScore: 50, matchRule: 'IpAddress', unknown: false, lastSeenAt: '2026-10-19T08:00:00Z', matchedCi: { id: 3, reference: 'CI-2026-0003', title: 'srv-a' } },
 ]))
 const reconcile = vi.fn(() => Promise.resolve({ configurationItem: { id: 3 } }))
@@ -51,13 +51,13 @@ describe('Fiche CI : champs selon le type (CFG-43, CFG-44)', () => {
     expect(labels()).toContain('Code applicatif')
     expect(labels()).toContain('Portefeuille applicatif')
     expect(labels()).not.toContain('Numéro de série')
-    rerender(<RecordForm fields={ciConfig.fields} form={{ ...toForm(ciConfig.fields), ciType: 'Réseau' }} onChange={() => {}} />)
+    rerender(<RecordForm fields={ciConfig.fields} form={{ ...toForm(ciConfig.fields), ciType: 'Network' }} onChange={() => {}} />)
     expect(labels()).toContain('Numéro de série')
     expect(labels()).not.toContain('Code applicatif')
     expect(screen.getAllByText('Requis pour un CI en service ou hors service.').length).toBeGreaterThan(0)
   })
   it('les intertitres ne partent pas dans la requête', () => {
-    const payload = toPayload(ciConfig.fields, toForm(ciConfig.fields, { ciType: 'Serveur', serialNumber: 'SN-1' }))
+    const payload = toPayload(ciConfig.fields, toForm(ciConfig.fields, { ciType: 'Server', serialNumber: 'SN-1' }))
     expect(payload.serialNumber).toBe('SN-1')
     expect(Object.keys(payload).some(k => k.startsWith('_'))).toBe(false)
   })
@@ -69,17 +69,17 @@ describe('Sas de staging (CFG-40)', () => {
     expect(await screen.findByText('srv-a')).toBeTruthy()
     expect(screen.getByRole('tab', { name: /À traiter/ }).textContent).toContain('3')
     expect(screen.getByText('CI-2026-0003')).toBeTruthy()
-    fireEvent.click(screen.getByRole('tab', { name: /En conflit/ }))
-    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ status: 'En conflit', page: 1, size: 25 }))
+    fireEvent.click(screen.getByRole('tab', { name: /In conflict/ }))
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith({ status: 'In conflict', page: 1, size: 25 }))
   })
 
   it('fiche : l’action principale suit la suggestion, et rapproche du CI proposé', async () => {
     asset = {
-      asset: { id: 7, status: 'À rapprocher', hostname: 'srv-a', ipAddress: '10.0.0.7', detectedType: 'Serveur', sources: 'IpSweep',
+      asset: { id: 7, status: 'To reconcile', hostname: 'srv-a', ipAddress: '10.0.0.7', detectedType: 'Server', sources: 'IpSweep',
         confidenceScore: 80, matchRule: 'Hostname', perimeterId: 1, inDirectory: true, unknown: false },
       suggestion: { score: 80, rule: 'Hostname', action: 'UpdateExisting', conflict: null },
-      targetCi: { id: 3, reference: 'CI-2026-0003', title: 'srv-a', ciType: 'Serveur', status: 'En service', ipAddress: '10.0.0.9' },
-      proposal: { title: 'srv-a', ciType: 'Serveur' },
+      targetCi: { id: 3, reference: 'CI-2026-0003', title: 'srv-a', ciType: 'Server', status: 'In service', ipAddress: '10.0.0.9' },
+      proposal: { title: 'srv-a', ciType: 'Server' },
     }
     at('/configuration/staging/7', '/configuration/staging/:id', <StagingAsset />)
     const primary = await screen.findByRole('button', { name: 'Rapprocher de CI-2026-0003' })

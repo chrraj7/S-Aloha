@@ -46,7 +46,7 @@ function MailCard() {
         <div className="field"><label htmlFor="smtp-port">Port</label><input id="smtp-port" type="number" min="1" max="65535" value={f.port} onChange={set('port')} /></div>
         <div className="field"><label htmlFor="smtp-security">Chiffrement</label>
           <select id="smtp-security" value={f.security} onChange={set('security')}>
-            <option value="STARTTLS">STARTTLS (port 587)</option><option value="TLS">TLS implicite (port 465)</option><option value="Aucun">Aucun (relais interne)</option>
+            <option value="STARTTLS">STARTTLS (port 587)</option><option value="TLS">TLS implicite (port 465)</option><option value="None">Aucun (relais interne)</option>
           </select></div>
       </div>
       <div className="row2">

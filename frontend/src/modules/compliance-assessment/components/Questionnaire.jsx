@@ -150,7 +150,7 @@ export default function Questionnaire({ assessment, onChanged }) {
     document.getElementById('answer-' + jump)?.focus()
     setJump(null)
   }, [jump])
-  const readOnly = assessment.status === 'Validée'
+  const readOnly = assessment.status === 'Validated'
   const load = () => api.assessments.questionnaire(assessment.id).then(setQ).catch(e => setError(e.message))
   useEffect(() => { load() }, [assessment.id])
   if (error) return <Notice tone="error">{error}</Notice>

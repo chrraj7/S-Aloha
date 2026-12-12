@@ -10,7 +10,7 @@ const data = {
   kpis: { fulfillmentHours: 12.5, fulfilled: 4, onTime: 75, dated: 4, approvalRate: 80, decisions: 5, satisfaction: 4.2, ratings: 3, open: 6, overdue: 1 },
   byItem: [{ item: 'Accès VPN', created: 5, fulfillmentHours: 12.5, onTime: 75, approvalRate: 80, satisfaction: null }],
   scores: [1, 2, 3, 4, 5].map(score => ({ score, count: score === 4 ? 2 : 0 })),
-  watch: [{ id: 7, reference: 'REQ-2026-0007', title: 'Poste portable', status: 'En cours', ownerDisplayName: 'Hery', dueDate: '2026-10-20T00:00:00Z', item: 'Poste' }],
+  watch: [{ id: 7, reference: 'REQ-2026-0007', title: 'Poste portable', status: 'In progress', ownerDisplayName: 'Hery', dueDate: '2026-10-20T00:00:00Z', item: 'Poste' }],
 }
 
 it('affiche les indicateurs REQ-40 à REQ-43, le détail par modèle et les demandes en retard', () => {

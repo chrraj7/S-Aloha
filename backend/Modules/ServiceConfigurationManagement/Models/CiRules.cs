@@ -15,14 +15,14 @@ public static class CiRules
     /// <summary>Correspondance du cycle applicatif et du statut du CI (CFG-48, § 4.3).</summary>
     public static readonly Dictionary<string, string[]> LifecycleByStatus = new()
     {
-        ["Planifié"] = ["Étude", "Développement", "Homologation"],
-        ["En service"] = ["En production", "Dépréciée"],
-        ["Hors service"] = ["En production", "Dépréciée"],
-        ["Retiré"] = ["Retirée"],
+        ["Scheduled"] = ["Study", "Development", "Accreditation"],
+        ["In service"] = ["In production", "Deprecated"],
+        ["Out of service"] = ["In production", "Deprecated"],
+        ["Retired"] = ["Retired"],
     };
 
     /// <summary>Cycle applicatif par défaut d'un statut (alignement quand seul le statut change).</summary>
-    private static string DefaultLifecycle(string status) => LifecycleByStatus.GetValueOrDefault(status, ["Étude"])[0];
+    private static string DefaultLifecycle(string status) => LifecycleByStatus.GetValueOrDefault(status, ["Study"])[0];
 
     /// <summary>
     /// Recopie les champs propres au CI : message d'erreur (400) ou null. <paramref name="status"/> est
@@ -101,7 +101,7 @@ public static class CiRules
     /// </summary>
     public static string? CheckStatus(ConfigurationItem e, string status)
     {
-        if (status == "En service" && string.IsNullOrWhiteSpace(e.OwnerId))
+        if (status == "In service" && string.IsNullOrWhiteSpace(e.OwnerId))
             return "Désigner un propriétaire : il est obligatoire pour un CI en service.";
 
         var operating = ConfigurationItem.InOperation.Contains(status);
@@ -140,8 +140,8 @@ public static class CiRules
     /// </summary>
     public static async Task<string?> ConflictAsync(AppDbContext db, ConfigurationItem e)
     {
-        if (e.Status == "Retiré") return null;
-        var others = db.ConfigurationItems.AsNoTracking().Where(c => c.Id != e.Id && c.Status != "Retiré");
+        if (e.Status == "Retired") return null;
+        var others = db.ConfigurationItems.AsNoTracking().Where(c => c.Id != e.Id && c.Status != "Retired");
         var name = e.Title.ToLower();
         var twin = await others.Where(c => c.Environment == e.Environment && c.Title.ToLower() == name)
             .Select(c => c.Reference).FirstOrDefaultAsync();

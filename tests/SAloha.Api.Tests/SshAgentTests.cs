@@ -72,7 +72,7 @@ public class SshAgentTests(ApiFixture api, SshServerFixture ssh) : IClassFixture
     public async Task CFG_52_inventaire_par_mot_de_passe_sans_droits_d_administration()
     {
         var seen = Assert.Single(await Collect(await NewPerimeter("cfg52a"), new SshSecret(SshServerFixture.Password, null, null)));
-        Assert.Equal(("Ssh", "Serveur"), (seen.Source, seen.Type));
+        Assert.Equal(("Ssh", "Server"), (seen.Source, seen.Type));
         Assert.StartsWith("Alpine Linux", seen.Os);
         Assert.Contains(seen.Software!, s => s.Name == "openssh-server" && s.Version is not null);
         Assert.Contains("2222", seen.ListeningPorts);

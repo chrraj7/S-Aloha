@@ -33,7 +33,7 @@ public static class ServiceCatalog
             var s = await db.Services.AsNoTracking().Where(x => x.Id == id)
                 .Select(x => new { x.Title, x.Status }).FirstOrDefaultAsync();
             if (s is null) return "Choisir un service du catalogue.";
-            if (choosing && s.Status == "Retiré") return $"Le service « {s.Title} » est retiré : en choisir un autre.";
+            if (choosing && s.Status == "Retired") return $"Le service « {s.Title} » est retiré : en choisir un autre.";
             e.AffectedService = s.Title;
             return null;
         }
@@ -42,13 +42,13 @@ public static class ServiceCatalog
         if (name == "") return null;
         var key = name.ToLower();
         var match = await db.Services.AsNoTracking().Where(x => x.Title.ToLower() == key)
-            .OrderBy(x => x.Status == "Retiré").ThenBy(x => x.Id)
+            .OrderBy(x => x.Status == "Retired").ThenBy(x => x.Id)
             .Select(x => new { x.Id, x.Title, x.Status }).FirstOrDefaultAsync();
         if (match is null) return null;
         // Par son nom : un nouveau choix si le nom change (casse ignorée).
         var renamed = !tracked || !string.Equals(entry.Property(nameof(IServiceBound.AffectedService)).OriginalValue as string,
                                                  name, StringComparison.OrdinalIgnoreCase);
-        if (renamed && match.Status == "Retiré") return $"Le service « {match.Title} » est retiré : en choisir un autre.";
+        if (renamed && match.Status == "Retired") return $"Le service « {match.Title} » est retiré : en choisir un autre.";
         e.ServiceId = match.Id; e.AffectedService = match.Title;
         return null;
     }

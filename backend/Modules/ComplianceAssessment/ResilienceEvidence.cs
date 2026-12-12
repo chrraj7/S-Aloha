@@ -41,10 +41,10 @@ public static class ResilienceEvidence
         // Le périmètre de l'évaluation seul, en lecture : rien d'un autre périmètre n'est compté comme sien.
         var scope = new PerimeterScope(false, new Dictionary<int, string> { [perimeterId] = "User" });
         var graph = await ImpactGraph.LoadAsync(db);
-        var perimeterCis = (await db.ConfigurationItems.AsNoTracking().Where(c => c.PerimeterId == perimeterId && c.Status != "Retiré")
+        var perimeterCis = (await db.ConfigurationItems.AsNoTracking().Where(c => c.PerimeterId == perimeterId && c.Status != "Retired")
             .Select(c => c.Id).ToListAsync()).ToHashSet();
 
-        var services = await db.Services.AsNoTracking().Where(s => s.Status == "En service").OrderBy(s => s.Title).ToListAsync();
+        var services = await db.Services.AsNoTracking().Where(s => s.Status == "In service").OrderBy(s => s.Title).ToListAsync();
         var considered = new List<(ServiceLevelManagement.ItService Service, List<ImpactGraph.Node> Map)>();
         foreach (var s in services)
         {
@@ -69,8 +69,8 @@ public static class ResilienceEvidence
         var latest = tests.GroupBy(t => t.ConfigurationItemId)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(t => t.TestedOn).ThenByDescending(t => t.Id).First());
         var limit = today.AddMonths(-12);
-        var upToDate = onMaps.Count(id => tests.Any(t => t.ConfigurationItemId == id && t.Result == "Réussi" && t.TestedOn > limit));
-        var failed = latest.Values.Count(t => t.Result == "Échoué");
+        var upToDate = onMaps.Count(id => tests.Any(t => t.ConfigurationItemId == id && t.Result == "Successful" && t.TestedOn > limit));
+        var failed = latest.Values.Count(t => t.Result == "Failed");
         var never = onMaps.Count(id => !latest.ContainsKey(id));
         string Date(DateTime d) => d.ToString("dd/MM/yyyy", Fr);
 

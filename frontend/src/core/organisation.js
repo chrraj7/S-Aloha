@@ -9,7 +9,7 @@ import { setOrganisationTimeZone } from './fields'
  */
 const EMPTY = {
   timeZone: null, name: '', shortName: '', loginMessage: '',
-  support: { email: '', phone: '', url: '' }, logos: { clair: null, sombre: null },
+  support: { email: '', phone: '', url: '' }, logos: { light: null, dark: null },
 }
 
 let current = EMPTY
@@ -20,7 +20,7 @@ const normalise = o => ({
   timeZone: text(o?.timeZone) || null,
   name: text(o?.name), shortName: text(o?.shortName) || text(o?.name), loginMessage: text(o?.loginMessage),
   support: { email: text(o?.support?.email), phone: text(o?.support?.phone), url: text(o?.support?.url) },
-  logos: { clair: text(o?.logos?.clair) || null, sombre: text(o?.logos?.sombre) || null },
+  logos: { light: text(o?.logos?.light) || null, dark: text(o?.logos?.dark) || null },
 })
 
 /** ORG-03 : « <nom court> · S-Aloha » dans l'onglet ; sans nom, « S-Aloha ». */
@@ -50,8 +50,8 @@ export const useOrganisation = () => useSyncExternalStore(subscribe, getOrganisa
  * ORG-05 : adresse du logo pour un fond clair ou sombre ; le sombre, facultatif, se replie sur le clair. La
  * version (empreinte) dans l'adresse laisse le navigateur le garder en cache tant qu'il ne change pas.
  */
-export function logoUrl(o, background = 'clair') {
-  const theme = background === 'sombre' && o.logos.sombre ? 'sombre' : o.logos.clair ? 'clair' : o.logos.sombre ? 'sombre' : null
+export function logoUrl(o, background = 'light') {
+  const theme = background === 'dark' && o.logos.dark ? 'dark' : o.logos.light ? 'light' : o.logos.dark ? 'dark' : null
   return theme ? `/api/organisation/logo?theme=${theme}&v=${o.logos[theme]}` : null
 }
 

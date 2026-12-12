@@ -116,12 +116,12 @@ public class AttachmentSearchTests(ApiFixture api, FakeS3Server s3) : IClassFixt
         var agent = api.Client("User", "agent.rag12");
         object Incident(string title, string? status) => new
         {
-            title, description = "Poste bloqué", impact = "Faible", urgency = "Faible", status,
+            title, description = "Poste bloqué", impact = "Low", urgency = "Low", status,
             ownerType = "User", ownerId = "agent.rag12", ownerDisplayName = "Agent",
-            resolution = status is null ? null : "Procédure jointe appliquée", resolutionCode = status is null ? null : "Correctif appliqué"
+            resolution = status is null ? null : "Procédure jointe appliquée", resolutionCode = status is null ? null : "Fix applied"
         };
         var solved = await Json(await agent.PostAsJsonAsync("/api/incidents", Incident("Proxy saturé RAG-12", null)));
-        await Json(await agent.PutAsJsonAsync($"/api/incidents/{Id(solved)}", Incident("Proxy saturé RAG-12", "Résolu")));
+        await Json(await agent.PutAsJsonAsync($"/api/incidents/{Id(solved)}", Incident("Proxy saturé RAG-12", "Resolved")));
         var open = await Json(await agent.PostAsJsonAsync("/api/incidents", Incident("Proxy lent RAG-12", null)));
         await Json(await Storage(true));
         try

@@ -68,7 +68,7 @@ public class NavigationTests(ApiFixture api) : IAsyncLifetime
 
     private static object Ci(string title, int perimeter) => new
     {
-        title, ciType = "Serveur", environment = "Production", location = "Siège", status = "En service", perimeterId = perimeter,
+        title, ciType = "Server", environment = "Production", location = "Siège", status = "In service", perimeterId = perimeter,
         ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
     };
 
@@ -141,7 +141,7 @@ public class NavigationTests(ApiFixture api) : IAsyncLifetime
         await Assign(site, reader, "User");
         var incident = await Json(await admin.PostAsJsonAsync("/api/incidents", new
         {
-            title = $"Messagerie lente {tag}", description = "Lenteurs", impact = "Moyen", urgency = "Moyenne", perimeterId = site,
+            title = $"Messagerie lente {tag}", description = "Lenteurs", impact = "Medium", urgency = "Medium", perimeterId = site,
         }));
         var reference = incident.GetProperty("reference").GetString()!;
 

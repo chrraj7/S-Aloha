@@ -9,8 +9,8 @@ const dismiss = vi.fn(() => Promise.resolve(null))
 vi.mock('../../../api', () => ({
   api: { admin: {
     duplicates: () => Promise.resolve([{ type: 'incident',
-      first: { id: 1, reference: 'INC-2026-0001', title: 'Messagerie lente', status: 'Nouveau', createdAt: '2026-10-18T08:00:00Z', links: 0, comments: 0 },
-      second: { id: 2, reference: 'INC-2026-0002', title: 'messagerie LENTE', status: 'Nouveau', createdAt: '2026-10-18T09:00:00Z', links: 1, comments: 2 } }]),
+      first: { id: 1, reference: 'INC-2026-0001', title: 'Messagerie lente', status: 'New', createdAt: '2026-10-18T08:00:00Z', links: 0, comments: 0 },
+      second: { id: 2, reference: 'INC-2026-0002', title: 'messagerie LENTE', status: 'New', createdAt: '2026-10-18T09:00:00Z', links: 1, comments: 2 } }]),
     mergeDuplicate: (...a) => merge(...a), dismissDuplicate: (...a) => dismiss(...a) } }
 }))
 afterEach(() => { cleanup(); merge.mockClear() })

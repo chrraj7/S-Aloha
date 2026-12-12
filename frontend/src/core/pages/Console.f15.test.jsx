@@ -53,13 +53,13 @@ it('constat 2 : la console demande cinq lignes par liste, compte les totaux, et 
   expect(await screen.findByText('srv-214')).toBeTruthy()
 })
 
-it('constat 1 : pannes probables dans Urgent, propositions de la CMDB assistée dans Décisions', async () => {
+it('constat 1 : pannes probables dans Urgent, propositions de la Assisted CMDB dans Décisions', async () => {
   get.mockResolvedValue(manager)
   renderConsole()
   const pannes = (await screen.findByText('Pannes probables')).closest('section')
   expect(within(pannes).getByText('Assisté')).toBeTruthy()
   expect(within(pannes).getByText('4 incidents ouverts sur Accès distant (VPN)')).toBeTruthy()
-  const cmdb = screen.getByText('CMDB assistée : propositions à décider').closest('section')
+  const cmdb = screen.getByText('Assisted CMDB : propositions à décider').closest('section')
   expect(within(cmdb).getByText('10')).toBeTruthy()
   expect(within(cmdb).getByText('Renommer 7 · Relier 3')).toBeTruthy()
   // Urgent : la panne ; Décisions : les dix propositions.

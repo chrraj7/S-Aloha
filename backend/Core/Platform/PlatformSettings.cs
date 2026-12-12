@@ -8,7 +8,7 @@ namespace SAloha.Api.Core.Platform;
 /// </summary>
 public class MailSettings
 {
-    public const string NoTls = "Aucun", StartTls = "STARTTLS", Tls = "TLS";
+    public const string NoTls = "None", StartTls = "STARTTLS", Tls = "TLS";
     public static readonly string[] SecurityModes = [NoTls, StartTls, Tls];
 
     public int Id { get; set; } = 1;

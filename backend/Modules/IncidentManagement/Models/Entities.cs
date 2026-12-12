@@ -13,30 +13,30 @@ public class Incident : Record, IServiceBound
     /// <summary>INC-11 : fenêtre de réouverture ; INC-10 : clôture automatique à son terme (#335).</summary>
     public const int ReopenBusinessDays = 10;
 
-    public static readonly string[] Statuses = ["Nouveau", "En cours", "En attente", "Résolu", "Clos"];
+    public static readonly string[] Statuses = ["New", "In progress", "On hold", "Resolved", "Closed"];
     /// <summary>Transitions permises (SOC-05, § 4 de la pratique) ; liste vide : statut final.</summary>
     public static readonly Dictionary<string, string[]> Transitions = new()
     {
-        ["Nouveau"] = ["En cours", "Résolu"],
-        ["En cours"] = ["En attente", "Résolu"],
-        ["En attente"] = ["En cours"],
-        ["Résolu"] = ["En cours", "Clos"],
-        ["Clos"] = [],   // un incident clos ne se rouvre pas : on en crée un nouveau, relié
+        ["New"] = ["In progress", "Resolved"],
+        ["In progress"] = ["On hold", "Resolved"],
+        ["On hold"] = ["In progress"],
+        ["Resolved"] = ["In progress", "Closed"],
+        ["Closed"] = [],   // un incident clos ne se rouvre pas : on en crée un nouveau, relié
     };
-    public static readonly string[] Done = ["Résolu", "Clos"];
+    public static readonly string[] Done = ["Resolved", "Closed"];
     /// <summary>Codes de résolution (INC-08).</summary>
     public static readonly string[] ResolutionCodes =
-        ["Correctif appliqué", "Contournement", "Résolu sans action", "Non reproductible", "Doublon"];
+        ["Fix applied", "Workaround", "Resolved without action", "Not reproducible", "Duplicate"];
 
-    [MaxLength(10)] public string Impact { get; set; } = "Moyen";    // Faible, Moyen, Élevé
-    [MaxLength(10)] public string Urgency { get; set; } = "Moyenne"; // Faible, Moyenne, Élevée
+    [MaxLength(10)] public string Impact { get; set; } = "Medium";    // Faible, Moyen, Élevé
+    [MaxLength(10)] public string Urgency { get; set; } = "Medium"; // Faible, Moyenne, Élevée
     [MaxLength(10)] public string Priority { get; set; } = "P3";     // P1..P4 (dérivée impact x urgence)
     [MaxLength(100)] public string Category { get; set; } = "";
     [MaxLength(150)] public string AffectedService { get; set; } = "";
     public int? ServiceId { get; set; }                                  // SLM-10, INC-20 : service du catalogue
     public bool IsMajor { get; set; }                                // incident majeur
     /// <summary>INC-04 : canal de signalement.</summary>
-    public static readonly string[] Channels = ["Portail", "Téléphone", "Courriel", "Supervision", "Sur place"];
+    public static readonly string[] Channels = ["Portal", "Phone", "Email", "Monitoring", "On site"];
     [MaxLength(20)] public string? Channel { get; set; }
     /// <summary>INC-05 : utilisateur affecté (déclarant métier), distinct de l'agent qui enregistre.</summary>
     [MaxLength(200)] public string? CallerId { get; set; }
@@ -71,7 +71,7 @@ public class Incident : Record, IServiceBound
     public bool? FirstContactResolution { get; set; }
     public string? ReopenReason { get; set; }                            // INC-11 : motif de réouverture
     /// <summary>INC-07 : motifs d'attente (valeurs fermées).</summary>
-    public static readonly string[] OnHoldReasons = ["Attente utilisateur", "Attente fournisseur", "Attente changement"];
+    public static readonly string[] OnHoldReasons = ["Awaiting user", "Awaiting supplier", "Awaiting change"];
     [MaxLength(30)] public string? OnHoldReason { get; set; }            // INC-07
     public DateTime? OnHoldSince { get; set; }                           // INC-22 : début de l'attente en cours
     public int HeldMinutes { get; set; }                                 // INC-22 : attente cumulée, en minutes de service
@@ -81,14 +81,14 @@ public class Incident : Record, IServiceBound
     /// INC-16, SOC-20 : champ du journal d'audit qui trace, sur l'enfant, son rattachement et son détachement (références de
     /// l'ancien et du nouveau parent) ; la rédaction assistée y lit la date du rattachement (RED-05).
     /// </summary>
-    public const string ParentField = "incident parent";
+    public const string ParentField = "parent incident";
 
     /// <summary>INC-26 : délai, en jours ouvrés, au-delà duquel un incident En attente remonte au responsable.</summary>
     public const int HoldFollowUpBusinessDays = 5;
 
     /// <summary>INC-26 : motif de relance d'un incident En attente depuis plus de 5 jours ouvrés, sinon null.</summary>
     public string? HoldFollowUp(DateTime now) =>
-        Status == "En attente" && OnHoldSince is { } since && now > Dates.AddBusinessDays(since, HoldFollowUpBusinessDays)
+        Status == "On hold" && OnHoldSince is { } since && now > Dates.AddBusinessDays(since, HoldFollowUpBusinessDays)
             ? $"En attente depuis le {since:dd/MM/yyyy} ({OnHoldReason ?? "sans motif"})" : null;
 
     /// <summary>INC-24 : état SLA calculé à la lecture (fiche, registre, console, reporting).</summary>

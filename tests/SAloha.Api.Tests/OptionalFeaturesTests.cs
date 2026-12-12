@@ -107,7 +107,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
         Assert.Equal(FeatureCatalog.All.Length, list.GetArrayLength());
         foreach (var f in list.EnumerateArray())
         {
-            Assert.Equal("Indisponible", f.GetProperty("state").GetString());
+            Assert.Equal("Unavailable", f.GetProperty("state").GetString());
             Assert.False(f.GetProperty("containerState").GetProperty("configured").GetBoolean());
         }
         Assert.Equal("mcp", Feature(list, FeatureCatalog.McpServer).GetProperty("container").GetString());
@@ -131,12 +131,12 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
         using var factory = Factory(container.Url);
         var list = await Json(await Client(factory).GetAsync("/api/admin/features"));
         var triage = Feature(list, FeatureCatalog.AssistedTriage);
-        Assert.Equal("Coupée", triage.GetProperty("state").GetString());
+        Assert.Equal("Off", triage.GetProperty("state").GetString());
         Assert.True(triage.GetProperty("available").GetBoolean());
         Assert.Equal("essai", triage.GetProperty("containerState").GetProperty("version").GetString());
         // Non déclarée par le conteneur, ou dans un autre conteneur (non configuré) : indisponible.
-        Assert.Equal("Indisponible", Feature(list, FeatureCatalog.AssistedCmdb).GetProperty("state").GetString());
-        Assert.Equal("Indisponible", Feature(list, FeatureCatalog.McpServer).GetProperty("state").GetString());
+        Assert.Equal("Unavailable", Feature(list, FeatureCatalog.AssistedCmdb).GetProperty("state").GetString());
+        Assert.Equal("Unavailable", Feature(list, FeatureCatalog.McpServer).GetProperty("state").GetString());
     }
 
     [Fact]
@@ -174,13 +174,13 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
         using var factory = Factory(container.Url);
         var admin = Client(factory);
         // CMDB assistée : modèle de langage non réglé.
-        Assert.Contains("Modèle de langage", await Message(await Switch(admin, FeatureCatalog.AssistedCmdb, true)));
+        Assert.Contains("Language model", await Message(await Switch(admin, FeatureCatalog.AssistedCmdb, true)));
         // Rédaction assistée (ADR-0030) : de même.
         container.Features = [.. container.Features, FeatureCatalog.AssistedDrafting];
-        Assert.Contains("Modèle de langage", await Message(await Switch(admin, FeatureCatalog.AssistedDrafting, true)));
+        Assert.Contains("Language model", await Message(await Switch(admin, FeatureCatalog.AssistedDrafting, true)));
         // Tri assisté : sans service d'embeddings (non configuré ici), activé avec un avertissement.
         var result = await Json(await Switch(admin, FeatureCatalog.AssistedTriage, true));
-        Assert.Equal("Activée", result.GetProperty("feature").GetProperty("state").GetString());
+        Assert.Equal("On", result.GetProperty("feature").GetProperty("state").GetString());
         Assert.Contains(result.GetProperty("warnings").EnumerateArray(), w => w.GetString()!.Contains("Service d'embeddings"));
     }
 
@@ -243,20 +243,20 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
 
         container.Up = false;
         var triage = Feature(await Json(await admin.GetAsync("/api/admin/features")), FeatureCatalog.AssistedTriage);
-        Assert.Equal("Activée", triage.GetProperty("state").GetString());
+        Assert.Equal("On", triage.GetProperty("state").GetString());
         Assert.False(triage.GetProperty("available").GetBoolean());
 
         var components = (await Json(await admin.GetAsync("/api/admin/health"))).GetProperty("components").EnumerateArray().ToList();
-        var line = components.Single(c => c.GetProperty("name").GetString() == "Fonctionnalité : Tri assisté des tickets");
-        Assert.Equal("Dégradé", line.GetProperty("state").GetString());
+        var line = components.Single(c => c.GetProperty("name").GetString() == "Fonctionnalité : Assisted ticket triage");
+        Assert.Equal("Degraded", line.GetProperty("state").GetString());
         var host = components.Single(c => c.GetProperty("name").GetString() == "Conteneur « features »");
-        Assert.Equal("Dégradé", host.GetProperty("state").GetString());
-        Assert.Contains("Tri assisté des tickets", host.GetProperty("message").GetString());
+        Assert.Equal("Degraded", host.GetProperty("state").GetString());
+        Assert.Contains("Assisted ticket triage", host.GetProperty("message").GetString());
 
         // Le conteneur revient : la fonctionnalité est de nouveau saine, sans réactivation.
         container.Up = true;
         components = (await Json(await admin.GetAsync("/api/admin/health"))).GetProperty("components").EnumerateArray().ToList();
-        Assert.Equal("OK", components.Single(c => c.GetProperty("name").GetString() == "Fonctionnalité : Tri assisté des tickets")
+        Assert.Equal("OK", components.Single(c => c.GetProperty("name").GetString() == "Fonctionnalité : Assisted ticket triage")
             .GetProperty("state").GetString());
     }
 
@@ -278,7 +278,7 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
             .Where(a => a.EntityType == FeaturesController.AuditType && a.Reference == FeaturesController.AuditReference && a.Id > last)
             .OrderBy(a => a.Id).ToListAsync();
         Assert.Equal(2, lines.Count);
-        Assert.All(lines, l => Assert.Equal("Tri assisté des tickets", l.Field));
+        Assert.All(lines, l => Assert.Equal("Assisted ticket triage", l.Field));
         Assert.Equal(("coupée", "activée"), (lines[0].OldValue, lines[0].NewValue));
         Assert.Equal(("activée", "coupée"), (lines[1].OldValue, lines[1].NewValue));
         Assert.All(lines, l => Assert.Equal(AuditEntry.Saisie, l.Origin));
@@ -291,11 +291,11 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
     {
         var admin = api.Client();
         var created = await Json(await admin.PostAsJsonAsync("/api/incidents",
-            new { title = "Origine du journal (OPT-08)", impact = "Faible", urgency = "Faible" }));
+            new { title = "Origine du journal (OPT-08)", impact = "Low", urgency = "Low" }));
         var id = created.GetProperty("id").GetInt32();
         var reference = created.GetProperty("reference").GetString()!;
         var history = await Json(await admin.GetAsync($"/api/audit?type=incident&id={id}"));
-        Assert.All(history.EnumerateArray(), e => Assert.Equal("Saisie", e.GetProperty("origin").GetString()));
+        Assert.All(history.EnumerateArray(), e => Assert.Equal("Manual", e.GetProperty("origin").GetString()));
 
         // Une modification faite dans un bloc AuditOrigin.Use porte l'origine du bloc, et elle seule.
         using var factory = Factory(null);
@@ -308,19 +308,19 @@ public class OptionalFeaturesTests(ApiFixture api, FakeFeaturesContainer contain
                 incident.Category = "Messagerie";
                 await db.SaveChangesAsync();
             }
-            incident.Urgency = "Moyenne";
+            incident.Urgency = "Medium";
             await db.SaveChangesAsync();
         }
         var lines = (await Json(await admin.GetAsync($"/api/audit?type=incident&id={id}"))).EnumerateArray().ToList();
-        Assert.Equal("Tri assisté des tickets", lines.Single(e => e.GetProperty("field").GetString() == "category").GetProperty("origin").GetString());
-        Assert.Equal("Saisie", lines.Single(e => e.GetProperty("field").GetString() == "urgency").GetProperty("origin").GetString());
+        Assert.Equal("Assisted ticket triage", lines.Single(e => e.GetProperty("field").GetString() == "category").GetProperty("origin").GetString());
+        Assert.Equal("Manual", lines.Single(e => e.GetProperty("field").GetString() == "urgency").GetProperty("origin").GetString());
 
         var filtered = await Json(await admin.GetAsync(
             $"/api/admin/audit?reference={reference}&origin={Uri.EscapeDataString(AuditEntry.AssistedTriage)}"));
         Assert.Equal(1, filtered.GetProperty("total").GetInt32());
         var csv = await (await admin.GetAsync($"/api/admin/audit/export?reference={reference}")).Content.ReadAsStringAsync();
         Assert.Contains(";Motif;Origine", csv);
-        Assert.Contains(";Tri assisté des tickets", csv);
+        Assert.Contains(";Assisted ticket triage", csv);
         Assert.Throws<ArgumentException>(() => AuditOrigin.Use("Inventée"));
     }
 }

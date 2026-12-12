@@ -58,7 +58,7 @@ public class MigrationTests
 
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/incidents")).StatusCode);
             Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/incidents",
-                new { title = "Après mise à niveau", impact = "Moyen", urgency = "Moyenne" })).StatusCode);
+                new { title = "Après mise à niveau", impact = "Medium", urgency = "Medium" })).StatusCode);
             var problems = await client.GetStringAsync("/api/problems?q=avant la mise");
             Assert.Contains("PRB-2025-0001", problems);
 

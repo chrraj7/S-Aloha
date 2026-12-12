@@ -7,8 +7,8 @@ import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 import DataTable from '../../../core/components/DataTable'
 
-const AUTOMATIONS = ['Aucune', 'Partielle', 'Complète']
-const CONFIDENCES = ['Faible', 'Moyen', 'Élevé']
+const AUTOMATIONS = ['None', 'Partial', 'Full']
+const CONFIDENCES = ['Low', 'Medium', 'High']
 
 const form = s => ({
   rebuildHours: s.rebuildHours != null ? String(s.rebuildHours).replace('.', ',') : '', recoverySite: s.recoverySite ?? '',
@@ -19,7 +19,7 @@ const form = s => ({
 export default function Reconstruction({ ci }) {
   const [sheet, setSheet] = useState(null)
   const [f, setF] = useState(null)
-  const [test, setTest] = useState({ testedOn: todayIso(), result: 'Réussi', comment: '' })
+  const [test, setTest] = useState({ testedOn: todayIso(), result: 'Successful', comment: '' })
   const [msg, setMsg] = useState(null)
   useEffect(() => { api.configurationItems.reconstruction(ci.id).then(setSheet).catch(e => setMsg({ ok: false, text: e.message })) }, [ci.id])
   if (!sheet) return msg ? <Notice msg={msg} /> : <Loading />
@@ -42,7 +42,7 @@ export default function Reconstruction({ ci }) {
   const record = e => {
     e.preventDefault()
     api.configurationItems.addRestorationTest(ci.id, test)
-      .then(s => { setSheet(s); setTest({ testedOn: todayIso(), result: 'Réussi', comment: '' }); setMsg({ ok: true, text: 'Test de restauration enregistré.' }) })
+      .then(s => { setSheet(s); setTest({ testedOn: todayIso(), result: 'Successful', comment: '' }); setMsg({ ok: true, text: 'Test de restauration enregistré.' }) })
       .catch(err => setMsg({ ok: false, text: err.message }))
   }
   const field = (key, label, input) => <div className="field"><label htmlFor={'rec-' + key}>{label}</label>{input}</div>
@@ -65,7 +65,7 @@ export default function Reconstruction({ ci }) {
             {field('recoverySite', 'Site de secours', <input id="rec-recoverySite" maxLength={150} value={f.recoverySite} onChange={e => setF({ ...f, recoverySite: e.target.value })} />)}
             {field('procedure', 'Procédure (référence de l’article)', <input id="rec-procedure" placeholder="KB-2026-0012" value={f.procedure} onChange={e => setF({ ...f, procedure: e.target.value })} />)}
             {field('automation', 'Automatisation', choice('automation', AUTOMATIONS))}
-            {f.automation && f.automation !== 'Aucune' && field('automationTool', 'Outil d’automatisation', <input id="rec-automationTool" maxLength={100} value={f.automationTool} onChange={e => setF({ ...f, automationTool: e.target.value })} />)}
+            {f.automation && f.automation !== 'None' && field('automationTool', 'Outil d’automatisation', <input id="rec-automationTool" maxLength={100} value={f.automationTool} onChange={e => setF({ ...f, automationTool: e.target.value })} />)}
             {field('confidence', 'Niveau de confiance', choice('confidence', CONFIDENCES))}
           </div>
           <button className="btn" onClick={save}>Enregistrer</button>{' '}
@@ -100,7 +100,7 @@ export default function Reconstruction({ ci }) {
               <input id="rec-test-date" type="date" value={test.testedOn} max={todayIso()} onChange={e => setTest({ ...test, testedOn: e.target.value })} /></div>
             <div className="field"><label htmlFor="rec-test-result">Résultat</label>
               <select id="rec-test-result" value={test.result} onChange={e => setTest({ ...test, result: e.target.value })}>
-                <option>Réussi</option><option>Échoué</option>
+                <option>Successful</option><option>Failed</option>
               </select></div>
             <div className="field full"><label htmlFor="rec-test-comment">Commentaire (facultatif)</label>
               <input id="rec-test-comment" maxLength={1000} value={test.comment} onChange={e => setTest({ ...test, comment: e.target.value })} /></div>

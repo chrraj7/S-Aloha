@@ -27,12 +27,12 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
     // demande ouverts ; contrôlé au retrait seulement, un service déjà retiré reste modifiable.
     protected override async Task<string?> CheckStatusAsync(ItService e, string status)
     {
-        if (status == "En service" && string.IsNullOrWhiteSpace(e.OwnerId))
+        if (status == "In service" && string.IsNullOrWhiteSpace(e.OwnerId))
             return "Désigner le responsable du service : il est obligatoire pour un service en service.";
-        if (status != "Retiré" || e.Status == "Retiré") return null;
+        if (status != "Retired" || e.Status == "Retired") return null;
 
         var agreements = await Db.Agreements.AsNoTracking()
-            .Where(a => a.ServiceId == e.Id && a.Status == "En vigueur").Select(a => a.Reference).ToListAsync();
+            .Where(a => a.ServiceId == e.Id && a.Status == "Active").Select(a => a.Reference).ToListAsync();
         if (agreements.Count > 0)
             return $"Ce service porte un SLA En vigueur ({string.Join(", ", agreements)}) : le faire expirer avant de retirer le service.";
         var incidents = await Db.Incidents.AsNoTracking()
@@ -75,7 +75,7 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
     {
         var service = await Db.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
         if (service is null || !await VisibleAsync(service)) return NotFound();
-        if (service.Status != "En service") return Ok(new { Degraded = false, Cis = new List<DegradedCi>() });
+        if (service.Status != "In service") return Ok(new { Degraded = false, Cis = new List<DegradedCi>() });
         var nodes = await ServiceConfigurationManagement.CmdbMap.UpstreamOfServiceAsync(Db, id);
         var byId = nodes.ToDictionary(n => n.Id);
         var cis = await Db.ConfigurationItems.AsNoTracking().Where(c => byId.Keys.Contains(c.Id))
@@ -92,7 +92,7 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
             chain.Reverse();
             return chain.Select(Describe).ToList();
         }
-        var outOfService = nodes.Where(n => cis.TryGetValue(n.Id, out var c) && c.Status == "Hors service")
+        var outOfService = nodes.Where(n => cis.TryGetValue(n.Id, out var c) && c.Status == "Out of service")
             .OrderBy(n => n.Depth).ThenBy(n => cis[n.Id].Reference).ToList();
         return Ok(new
         {
@@ -169,7 +169,7 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
     public async Task<IActionResult> Continuity()
     {
         var scope = await ScopeAsync();
-        var services = await Db.Services.AsNoTracking().Where(s => s.Status == "En service").OrderBy(s => s.Title).ToListAsync();
+        var services = await Db.Services.AsNoTracking().Where(s => s.Status == "In service").OrderBy(s => s.Title).ToListAsync();
         // Une seule lecture de la CMDB pour tous les services (#565), plan et écarts calculés ensuite en mémoire.
         var continuity = await ServiceConfigurationManagement.Resilience.ContinuityAsync(Db, scope, services);
         var withIssues = services.Zip(continuity, (s, c) => (Issues: c.Issues.Count, s.Title, Row: (object)new
@@ -221,7 +221,7 @@ public class AgreementsController(AppDbContext db) : RecordController<ServiceLev
         if (status is null) return "Choisir un service du catalogue.";
         // SLM-15 : un service retiré ne reçoit plus de nouvel accord.
         var changed = e.Id == 0 || !Equals(Db.Entry(e).Property(x => x.ServiceId).OriginalValue, e.ServiceId);
-        return changed && status == "Retiré" ? "Le service est retiré : il ne reçoit plus de nouvel accord." : null;
+        return changed && status == "Retired" ? "Le service est retiré : il ne reçoit plus de nouvel accord." : null;
     }
 
     /// <summary>
@@ -231,7 +231,7 @@ public class AgreementsController(AppDbContext db) : RecordController<ServiceLev
     /// </summary>
     protected override async Task<string?> CheckStatusAsync(ServiceLevelAgreement e, string status)
     {
-        if (status != "En vigueur") return null;
+        if (status != "Active") return null;
         int?[] hours = [e.ResolutionHoursP1, e.ResolutionHoursP2, e.ResolutionHoursP3, e.ResolutionHoursP4];
         if (hours.Any(h => h is null))
             return "Renseigner les délais de résolution P1 à P4 pour mettre l'accord en vigueur.";
@@ -254,11 +254,11 @@ public class AgreementsController(AppDbContext db) : RecordController<ServiceLev
             }
         }
         if (e.ValidFrom is null) return "Renseigner la date de début de validité.";
-        if (!await Db.Services.AnyAsync(s => s.Id == e.ServiceId && s.Status == "En service"))
+        if (!await Db.Services.AnyAsync(s => s.Id == e.ServiceId && s.Status == "In service"))
             return "Le service de l'accord doit être en service.";
         var customer = e.Customer.ToLower();
         var other = await Db.Agreements.AsNoTracking()
-            .Where(a => a.Id != e.Id && a.Status == "En vigueur" && a.ServiceId == e.ServiceId && a.Customer.ToLower() == customer)
+            .Where(a => a.Id != e.Id && a.Status == "Active" && a.ServiceId == e.ServiceId && a.Customer.ToLower() == customer)
             .Select(a => a.Reference).FirstOrDefaultAsync();
         return other is null ? null : $"Un accord est déjà en vigueur pour ce service et ce client ({other}).";
     }
@@ -303,7 +303,7 @@ public class AgreementsController(AppDbContext db) : RecordController<ServiceLev
         if (e is null || !await VisibleAsync(e)) return NotFound();
         ActOn(e.PerimeterId);
         if (!IsManager) return Forbid();
-        if (e.Status == "Expiré") return BadRequest(new { message = "Un SLA expiré ne se revoit plus : créer un nouvel accord." });
+        if (e.Status == "Expired") return BadRequest(new { message = "Un SLA expiré ne se revoit plus : créer un nouvel accord." });
         if (string.IsNullOrWhiteSpace(dto.Findings) && string.IsNullOrWhiteSpace(dto.Decisions))
             return BadRequest(new { message = "Renseigner les constats ou les décisions de la revue." });
         var next = Dates.Utc(dto.NextReviewDate) ?? Clock.Today.AddMonths(12);

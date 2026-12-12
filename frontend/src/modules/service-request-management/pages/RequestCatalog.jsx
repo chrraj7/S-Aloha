@@ -127,7 +127,7 @@ export default function RequestCatalog() {
             <div className="field"><label htmlFor={fid + '-name'}>Objet demandé *</label>
               <input id={fid + '-name'} value={f.name} onChange={set('name')} placeholder="Accès VPN, poste portable…" /></div>
             <div className="field"><label htmlFor={fid + '-1'}>Service</label>
-              <ServiceSelect id={fid + '-1'} services={services.filter(s => s.status !== 'Retiré')} value={f.serviceId ?? ''} onChange={set('serviceId')} /></div>
+              <ServiceSelect id={fid + '-1'} services={services.filter(s => s.status !== 'Retired')} value={f.serviceId ?? ''} onChange={set('serviceId')} /></div>
           </div>
           <div className="field"><label htmlFor={fid + '-desc'}>Description</label>
             <textarea id={fid + '-desc'} rows={2} value={f.description} onChange={set('description')} /></div>

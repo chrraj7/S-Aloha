@@ -34,7 +34,7 @@ public class ReferentialVersionTests(ApiFixture api)
         foreach (var r in q)
             await Json(await m.PutAsJsonAsync($"/api/assessments/{id}/responses/{r.GetProperty("id").GetInt32()}",
                 new { score = 3, notApplicable = false, justification = "" }));
-        await Json(await m.PutAsJsonAsync($"/api/assessments/{id}", Dto("Validée")));
+        await Json(await m.PutAsJsonAsync($"/api/assessments/{id}", Dto("Validated")));
         var before = await Json(await m.GetAsync($"/api/assessments/{id}/score"));
         Assert.Equal(100.0, before.GetProperty("percent").GetDouble());
 
@@ -65,7 +65,7 @@ public class ReferentialVersionTests(ApiFixture api)
             Assert.Equal(movedObjective, movedObj.GetProperty("id").GetInt32());
 
             // Rouverte, elle se réaligne : l'exigence ajoutée est à évaluer.
-            await Json(await m.PutAsJsonAsync($"/api/assessments/{id}", Dto("En cours")));
+            await Json(await m.PutAsJsonAsync($"/api/assessments/{id}", Dto("In progress")));
             var reopened = await Json(await m.GetAsync($"/api/assessments/{id}/score"));
             Assert.Equal(before.GetProperty("applicable").GetInt32() + 1, reopened.GetProperty("applicable").GetInt32());
             Assert.False((await Json(await m.GetAsync($"/api/assessments/{id}/questionnaire"))).GetProperty("frozen").GetBoolean());
@@ -90,7 +90,7 @@ public class ReferentialVersionTests(ApiFixture api)
         await using var db = api.Database();
         // Comme une évaluation validée avant NIS-18 : validée, rien de figé.
         var e = await db.Assessments.FirstAsync(x => x.Id == id);
-        e.Status = "Validée"; e.FrozenRequirementsJson = null;
+        e.Status = "Validated"; e.FrozenRequirementsJson = null;
         await db.SaveChangesAsync();
 
         AssessmentReferential.FreezeValidated(db);

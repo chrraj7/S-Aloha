@@ -7,8 +7,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 // fiche commune — onglets communs, pièces jointes comprises, étapes nommées, blocs en lecture.
 let role = 'Manager'
 const problem = {
-  id: 1, reference: 'PRB-2026-0001', title: 'Fuite mémoire', description: 'Le service redémarre chaque nuit', status: 'En analyse',
-  impact: 'Moyen', urgency: 'Moyenne', priority: 'P3', category: 'Réseau', source: 'Réactif', affectedService: 'Messagerie', serviceId: null,
+  id: 1, reference: 'PRB-2026-0001', title: 'Fuite mémoire', description: 'Le service redémarre chaque nuit', status: 'Under analysis',
+  impact: 'Medium', urgency: 'Medium', priority: 'P3', category: 'Network', source: 'Reactive', affectedService: 'Messagerie', serviceId: null,
   rootCause: null, knownErrorWorkaround: null, ownerType: 'User', ownerId: 'gest', ownerDisplayName: 'Gestionnaire',
   createdByDisplayName: 'Hery Rakoto', createdAt: '2026-10-06T08:00:00Z', analyses: [], actions: [], perimeterId: 3,
 }
@@ -18,7 +18,7 @@ vi.mock('../../../api', () => ({
   api: {
     problems: {
       get: () => Promise.resolve({ ...problem }), update: (...a) => update(...a),
-      transitions: () => Promise.resolve({ 'En analyse': ['Erreur connue', 'Résolu'] }),
+      transitions: () => Promise.resolve({ 'Under analysis': ['Known error', 'Resolved'] }),
     },
     services: { list: () => Promise.resolve([]) },
     categories: { list: () => Promise.resolve([]) },
@@ -53,7 +53,7 @@ it('constat 53 : « Résoudre… » demande la cause racine ; l’ancien service
   fireEvent.change(within(box).getByLabelText(/^Cause racine validée/), { target: { value: 'Fuite du pilote réseau' } })
   fireEvent.click(within(box).getByRole('button', { name: 'Résoudre' }))
   await waitFor(() => expect(update).toHaveBeenCalled())
-  expect(update.mock.calls[0][1]).toMatchObject({ status: 'Résolu', rootCause: 'Fuite du pilote réseau', affectedService: 'Messagerie', source: 'Réactif' })
+  expect(update.mock.calls[0][1]).toMatchObject({ status: 'Resolved', rootCause: 'Fuite du pilote réseau', affectedService: 'Messagerie', source: 'Reactive' })
 })
 
 it('PER-06 : un utilisateur lit le problème sans le modifier ni le faire avancer', async () => {

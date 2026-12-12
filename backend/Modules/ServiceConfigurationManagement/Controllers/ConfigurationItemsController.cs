@@ -20,16 +20,16 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     protected override string[] Statuses => ConfigurationItem.Statuses;
     protected override IReadOnlyDictionary<string, string[]> Transitions => ConfigurationItem.Transitions;
     protected override bool StatusChosenAtCreation => true;
-    protected override string InitialStatus(ConfigurationItem e) => "En service";
+    protected override string InitialStatus(ConfigurationItem e) => "In service";
 
     // Champs propres au CI, portefeuille applicatif et actifs matériels : règles communes (CiRules).
     protected override string? Apply(ConfigurationItem e, ConfigurationItemDto dto, bool creating) =>
-        CiRules.Apply(e, dto, string.IsNullOrEmpty(dto.Status) ? (creating ? "En service" : e.Status) : dto.Status);
+        CiRules.Apply(e, dto, string.IsNullOrEmpty(dto.Status) ? (creating ? "In service" : e.Status) : dto.Status);
 
     // CFG-22 : CI passé Hors service → propriétaire, et responsables des services touchés (CFG-21).
     protected override void OnNotify(ConfigurationItem e, string? from, Notifier n)
     {
-        if (from is null || from == "" || e.Status != "Hors service") return;
+        if (from is null || from == "" || e.Status != "Out of service") return;
         n.ToOwner(e, LinkType, "CI passé hors service");
         foreach (var s in _servicesTouched) n.ToPrincipal(e, LinkType, s.OwnerType, s.OwnerId, $"CI passé hors service : service {s.Reference} touché");
     }
@@ -39,7 +39,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     // Les services touchés se calculent avant l'envoi (OnNotify est synchrone).
     protected override async Task BeforeSaveAsync(ConfigurationItem e, bool creating)
     {
-        if (creating || e.Status != "Hors service" || Db.Entry(e).Property(x => x.Status).OriginalValue == "Hors service") return;
+        if (creating || e.Status != "Out of service" || Db.Entry(e).Property(x => x.Status).OriginalValue == "Out of service") return;
         var graph = await ImpactGraph.LoadAsync(Db);
         _servicesTouched = await ServicesOfAsync(ImpactGraph.Traverse(e.Id, graph.Down).Select(x => x.Id).Append(e.Id));
     }
@@ -49,7 +49,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     public IActionResult AttributeTypes() => Ok(CiAttributes.ByType);
 
     public const int MaxImportLines = 5000;
-    private static readonly string[] ImportColumns = ["nom", "type", "environnement", "emplacement", "propriétaire", "statut"];
+    private static readonly string[] ImportColumns = ["name", "type", "environment", "location", "owner", "status"];
 
     private static string Key(string header) =>
         new string(header.Trim().ToLowerInvariant().Normalize(NormalizationForm.FormD)
@@ -77,11 +77,11 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         if (rows.Count - 1 > MaxImportLines) return BadRequest(new { message = $"{MaxImportLines} lignes au plus par import." });
         var header = rows[0].Select(Key).ToList();
         var unknown = header.Where(h => h != "" && !ImportColumns.Select(Key).Contains(h)).ToList();
-        if (!header.Contains("nom") || !header.Contains("type") || unknown.Count > 0)
+        if (!header.Contains("name") || !header.Contains("type") || unknown.Count > 0)
             return BadRequest(new
             {
-                message = $"En-tête attendu : {string.Join(";", ImportColumns)} (nom et type obligatoires)"
-                + (unknown.Count > 0 ? $" ; colonnes inconnues : {string.Join(", ", unknown)}." : ".")
+                message = $"Expected header: {string.Join(";", ImportColumns)} (name and type required)"
+                + (unknown.Count > 0 ? $"; unknown columns: {string.Join(", ", unknown)}." : ".")
             });
         string Cell(List<string> row, string column) { var i = header.IndexOf(Key(column)); return i >= 0 && i < row.Count ? row[i].Trim() : ""; }
 
@@ -91,11 +91,11 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         for (var n = 1; n < rows.Count; n++)
         {
             var row = rows[n];
-            var owner = Cell(row, "propriétaire");
-            var status = Cell(row, "statut");
-            var line = new ConfigurationItemDto(Cell(row, "nom"), null, status == "" ? "Planifié" : status,
+            var owner = Cell(row, "owner");
+            var status = Cell(row, "status");
+            var line = new ConfigurationItemDto(Cell(row, "name"), null, status == "" ? "Scheduled" : status,
                 owner == "" ? null : "User", owner == "" ? null : owner, owner == "" ? null : owner,
-                Cell(row, "type"), Cell(row, "environnement") is var env && env != "" ? env : "Production", Cell(row, "emplacement"), perimeterId);
+                Cell(row, "type"), Cell(row, "environment") is var env && env != "" ? env : "Production", Cell(row, "location"), perimeterId);
             var probe = new ConfigurationItem { PerimeterId = perimeterId.Value };
             var error = Fill(probe, line, true) ?? await ValidateAsync(probe)
                 ?? Allowed.Check("Statut", line.Status, Statuses)
@@ -142,7 +142,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     }
 
     // CFG-12 : retirer un CI est réservé aux gestionnaires.
-    protected override bool RequiresManager(string status) => status == "Retiré";
+    protected override bool RequiresManager(string status) => status == "Retired";
 
     // CFG-11, CFG-43, CFG-44, CFG-48 : conditions communes (CiRules).
     // CFG-13 : un CI relié à un incident ou changement ouvert ne peut pas être retiré.
@@ -150,7 +150,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     {
         if (CiRules.CheckStatus(e, status) is { } error) return error;
 
-        if (status == "Retiré")
+        if (status == "Retired")
         {
             var openIncidents = await (
                 from link in Db.ItemLinks
@@ -204,7 +204,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     public async Task<IActionResult> Inventory([FromQuery] bool retired = false)
     {
         var q = await InScopeAsync(Db.ConfigurationItems.AsNoTracking());
-        if (!retired) q = q.Where(c => c.Status != "Retiré");
+        if (!retired) q = q.Where(c => c.Status != "Retired");
         var today = Clock.Today;
         var rules = await Db.Set<EndOfLifeRule>().AsNoTracking().ToListAsync();
         var apps = await q.Where(c => c.CiType == "Application").OrderBy(c => c.AppCode ?? c.Title).ToListAsync();
@@ -329,7 +329,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         var cis = await Db.ConfigurationItems.AsNoTracking().Where(c => ids.Contains(c.Id))
             .Select(c => new { c.Id, c.Reference, c.Title, c.CiType, c.Status, c.PerimeterId }).ToDictionaryAsync(c => c.Id);
         var scope = await ScopeAsync();
-        string Name(int ciId, string text) => scope.Sees(cis[ciId].PerimeterId) ? text : "CI d'un autre périmètre";
+        string Name(int ciId, string text) => scope.Sees(cis[ciId].PerimeterId) ? text : "CI in another perimeter";
         return n => new
         {
             Id = scope.Sees(cis[n.Id].PerimeterId) ? n.Id : 0,
@@ -422,7 +422,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         e.RecoverySite = Blank(dto.RecoverySite);
         e.ProcedureArticleId = dto.ProcedureArticleId;
         e.RebuildAutomation = Blank(dto.Automation);
-        e.AutomationTool = e.RebuildAutomation is null or "Aucune" ? null : Blank(dto.AutomationTool);
+        e.AutomationTool = e.RebuildAutomation is null or "None" ? null : Blank(dto.AutomationTool);
         e.RebuildConfidence = Blank(dto.Confidence);
         e.UpdatedAt = DateTime.UtcNow;
         await Db.SaveChangesAsync();
@@ -457,7 +457,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     private async Task<KnowledgeManagement.KnowledgeArticle?> VisibleArticleAsync(int articleId)
     {
         var a = await Db.KnowledgeArticles.AsNoTracking().FirstOrDefaultAsync(x => x.Id == articleId);
-        return a is not null && (a.Status == "Publié" || (await ScopeAsync()).Sees(a.PerimeterId)) ? a : null;
+        return a is not null && (a.Status == "Published" || (await ScopeAsync()).Sees(a.PerimeterId)) ? a : null;
     }
 
     private async Task<object> ReconstructionViewAsync(ConfigurationItem e)
@@ -465,11 +465,11 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         var tests = await Db.RestorationTests.AsNoTracking().Where(t => t.ConfigurationItemId == e.Id)
             .OrderByDescending(t => t.TestedOn).ThenByDescending(t => t.Id).Take(10)
             .Select(t => new { t.Id, t.TestedOn, t.Result, t.Comment, t.RecordedByDisplayName, t.RecordedAt }).ToListAsync();
-        var lastSuccess = await Db.RestorationTests.AsNoTracking().Where(t => t.ConfigurationItemId == e.Id && t.Result == "Réussi")
+        var lastSuccess = await Db.RestorationTests.AsNoTracking().Where(t => t.ConfigurationItemId == e.Id && t.Result == "Successful")
             .OrderByDescending(t => t.TestedOn).Select(t => (DateTime?)t.TestedOn).FirstOrDefaultAsync();
         var article = e.ProcedureArticleId is { } articleId ? await Db.KnowledgeArticles.AsNoTracking().FirstOrDefaultAsync(a => a.Id == articleId) : null;
         var scope = await ScopeAsync();
-        var articleVisible = article is not null && (article.Status == "Publié" || scope.Sees(article.PerimeterId));
+        var articleVisible = article is not null && (article.Status == "Published" || scope.Sees(article.PerimeterId));
         var recentSuccess = lastSuccess is { } s && s > Clock.Today.AddMonths(-12);
         var missing = new List<string>();
         if (e.RebuildHours is null) missing.Add("durée de reconstruction");
@@ -481,7 +481,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
             e.Id, e.Reference, Tier = Tiers.Of(e.CiType), e.RebuildHours, e.RecoverySite, e.ProcedureArticleId,
             Procedure = article is null ? null : articleVisible
                 ? new { article.Id, article.Reference, article.Title, article.Status, Hidden = false }
-                : new { Id = 0, Reference = "", Title = "Article d'un autre périmètre", article.Status, Hidden = true },
+                : new { Id = 0, Reference = "", Title = "Article in another perimeter", article.Status, Hidden = true },
             Automation = e.RebuildAutomation, e.AutomationTool, Confidence = e.RebuildConfidence,
             LastSuccessfulTest = lastSuccess, Complete = missing.Count == 0, Missing = missing, Tests = tests,
             CanEdit = scope.Sees(e.PerimeterId) && CanEdit(e),
@@ -503,7 +503,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         if (target is null || !await VisibleAsync(target)) return BadRequest(new { message = $"Aucun CI de référence « {dto.TargetReference} »." });
         if (target.Id == id) return BadRequest(new { message = "Un CI ne peut pas être relié à lui-même." });
         // CFG-14 : un CI retiré ne peut plus être relié.
-        if (source.Status == "Retiré" || target.Status == "Retiré")
+        if (source.Status == "Retired" || target.Status == "Retired")
             return BadRequest(new { message = "Un CI retiré ne peut plus être relié." });
         if (await Db.CiRelationships.AnyAsync(r => r.SourceId == id && r.TargetId == target.Id && r.Type == dto.Type))
             return Conflict(new { message = "Cette relation existe déjà." });

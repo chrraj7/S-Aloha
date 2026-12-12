@@ -30,7 +30,7 @@ vi.mock('../../../api', () => ({
       proposals: p => proposals(p),
     },
     configurationItems: {
-      get: id => Promise.resolve({ id, title: 'x', ciType: 'Serveur', status: 'En service', perimeterId: 7 }),
+      get: id => Promise.resolve({ id, title: 'x', ciType: 'Server', status: 'In service', perimeterId: 7 }),
       applyProposal: (...a) => apply(...a),
       rejectProposal: () => Promise.resolve(),
     },

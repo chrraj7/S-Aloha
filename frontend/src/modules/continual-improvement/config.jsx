@@ -8,31 +8,31 @@ export const STEPS = [
 ]
 
 // CSI-12 (#336) : une fois l'amélioration validée, sa note et sa priorité sont celles du gestionnaire.
-const arbitrated = form => ['Validée', 'En cours'].includes(form.status)
+const arbitrated = form => ['Validated', 'In progress'].includes(form.status)
 
 // Amélioration continue (ITIL) : aligner les services sur l'évolution des
 // besoins par l'amélioration continue des produits, services et pratiques.
 export const improvementConfig = {
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
   // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
-  stepIntent: (from, to) => ({ Abandonnée: 'arrête', Proposée: 'recule' }[to]),
-  stepLabel: (from, to) => ({ Validée: 'Valider', 'En cours': 'Démarrer', Réalisée: 'Marquer réalisée', Abandonnée: 'Abandonner', Proposée: 'Repasser en proposition' }[to]),
+  stepIntent: (from, to) => ({ Abandoned: 'arrête', Proposed: 'recule' }[to]),
+  stepLabel: (from, to) => ({ Validated: 'Valider', 'In progress': 'Démarrer', Completed: 'Marquer réalisée', Abandoned: 'Abandonner', Proposed: 'Repasser en proposition' }[to]),
   title: 'Amélioration continue',
   sub: 'Registre d\'amélioration continue : opportunités, valeur attendue, mesures et avancement selon le modèle ITIL en 7 étapes.',
   api: api.improvements, basePath: '/improvements', linkType: 'improvement',
   createLabel: '+ Proposer une amélioration', createTitle: 'Proposer une amélioration',
   empty: 'Aucune amélioration au registre.', ownerLabel: 'Que je porte',
   statuses: [
-    { value: 'Proposée', tone: 'new' }, { value: 'Validée', tone: 'progress', manager: true },
-    { value: 'En cours', tone: 'progress' }, { value: 'Réalisée', tone: 'done' },
-    { value: 'Abandonnée', tone: 'closed', manager: true },
+    { value: 'Proposed', tone: 'new' }, { value: 'Validated', tone: 'progress', manager: true },
+    { value: 'In progress', tone: 'progress' }, { value: 'Completed', tone: 'done' },
+    { value: 'Abandoned', tone: 'closed', manager: true },
   ],
   fields: [
     titleField('Titre', 'Ex. : Réduire le délai de traitement des demandes d\'accès'),
     { key: 'source', label: 'Source', type: 'select', required: true, default: 'Suggestion',
-      options: ['Suggestion', 'Incident', 'Problème', 'SLA', 'Audit', 'Retour client'] },
+      options: ['Suggestion', 'Incident', 'Problem', 'SLA', 'Audit', 'Customer feedback'] },
     { key: 'originReference', label: 'Enregistrement d\'origine', onlyCreate: true, placeholder: 'Ex. : INC-2026-0012 (facultatif)' },
-    { key: 'priority', label: 'Priorité', type: 'select', options: ['Faible', 'Moyenne', 'Élevée'], required: true, default: 'Moyenne',
+    { key: 'priority', label: 'Priorité', type: 'select', options: ['Low', 'Medium', 'High'], required: true, default: 'Medium',
       managerOnly: arbitrated },
     { key: 'value', label: 'Valeur métier (1 à 3)', type: 'select', numeric: true, create: false, managerOnly: arbitrated,
       options: [{ value: 1, label: '1 — faible' }, { value: 2, label: '2 — moyenne' }, { value: 3, label: '3 — forte' }] },
@@ -54,7 +54,7 @@ export const improvementConfig = {
       placeholder: 'Obligatoire pour abandonner.' },
   ],
   columns: [
-    { h: 'Étape', fold: true, v: r => `${r.step}. ${STEPS[r.step - 1]}` },
+    { h: 'Step', fold: true, v: r => `${r.step}. ${STEPS[r.step - 1]}` },
     { h: 'Source', fold: true, v: r => r.source },
     { h: 'Priorité', v: r => r.priority },
     { h: 'Porteur', fold: true, v: r => r.ownerDisplayName || '—' },

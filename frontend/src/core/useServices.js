@@ -9,7 +9,7 @@ export default function useServices() {
 }
 
 /** Libellé d'un service dans une liste : un service retiré ne se choisit plus (SLM-15) mais reste lisible. */
-export const serviceLabel = s => (s.status === 'Retiré' ? `${s.title} (retiré)` : s.title)
+export const serviceLabel = s => (s.status === 'Retired' ? `${s.title} (retiré)` : s.title)
 
 /** SLM-10, INC-20 : champ « service » choisi dans le catalogue, au lieu d'un texte libre. */
 export const serviceField = (services, label = 'Service affecté') => ({

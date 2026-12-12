@@ -9,16 +9,16 @@ public class TriageRulesTests
     private static readonly TriageSettings Defaults = new();
     private static readonly List<ServiceData> Services =
     [
-        new(1, "SVC-1", "Messagerie", "En service", "Élevée"),
-        new(2, "SVC-2", "Réseau", "En service", "Moyenne"),
-        new(3, "SVC-3", "Ancien intranet", "Retiré", "Faible"),
+        new(1, "SVC-1", "Messagerie", "In service", "High"),
+        new(2, "SVC-2", "Network", "In service", "Medium"),
+        new(3, "SVC-3", "Ancien intranet", "Retired", "Low"),
     ];
-    private static readonly List<CategoryData> Categories = [new("Messagerie", true), new("Réseau", true), new("Téléphonie", false)];
+    private static readonly List<CategoryData> Categories = [new("Messagerie", true), new("Network", true), new("Téléphonie", false)];
 
     private static int next = 100;
 
     private static IncidentData Incident(string? category = null, int? service = null, string? group = null, string? user = null,
-        string impact = "Moyen", string status = "Résolu") =>
+        string impact = "Medium", string status = "Resolved") =>
         new(next++, 1, $"INC-{next}", "Voisin", "", status, category, service, impact,
             group is not null ? "Group" : user is not null ? "User" : null, group ?? user, group is null ? user : $"Groupe {group}");
 
@@ -28,13 +28,13 @@ public class TriageRulesTests
     private static IReadOnlyList<Suggestion> Suggest(IncidentData draft, SimilarResult similar, List<CiData>? cis = null, List<CategoryData>? categories = null) =>
         TriageRules.Suggest(draft, similar, Services, categories ?? Categories, cis ?? [], Defaults);
 
-    private static IncidentData Draft(string? category = null, int? service = null, string impact = "Moyen", string? ownerType = null, string? owner = null) =>
-        new(1, 1, "INC-1", "Outlook ne reçoit plus les courriels", "", "Nouveau", category, service, impact, ownerType, owner, owner);
+    private static IncidentData Draft(string? category = null, int? service = null, string impact = "Medium", string? ownerType = null, string? owner = null) =>
+        new(1, 1, "INC-1", "Outlook ne reçoit plus les courriels", "", "New", category, service, impact, ownerType, owner, owner);
 
     [Fact]
     public void TRI_03_sept_voisins_sur_dix_suggerent_la_categorie_avec_son_motif()
     {
-        var neighbours = Enumerable.Range(0, 7).Select(_ => Incident("Messagerie")).Concat(Enumerable.Range(0, 3).Select(_ => Incident("Réseau"))).ToArray();
+        var neighbours = Enumerable.Range(0, 7).Select(_ => Incident("Messagerie")).Concat(Enumerable.Range(0, 3).Select(_ => Incident("Network"))).ToArray();
         var category = Suggest(Draft(), Similar(true, neighbours)).Single(s => s.Field == "category");
         Assert.Equal("Messagerie", category.Value);
         // TRI-08 : le motif dit pourquoi et cite les voisins qui ont voté.
@@ -45,11 +45,11 @@ public class TriageRulesTests
         // Deux votants seulement : rien. Égalité en tête : rien. Déjà la valeur saisie : rien.
         Assert.DoesNotContain(Suggest(Draft(), Similar(true, Incident("Messagerie"), Incident("Messagerie"), Incident())), s => s.Field == "category");
         Assert.DoesNotContain(Suggest(Draft(), Similar(true, [.. Enumerable.Range(0, 3).Select(_ => Incident("Messagerie")),
-            .. Enumerable.Range(0, 3).Select(_ => Incident("Réseau"))])), s => s.Field == "category");
+            .. Enumerable.Range(0, 3).Select(_ => Incident("Network"))])), s => s.Field == "category");
         Assert.DoesNotContain(Suggest(Draft("messagerie"), Similar(true, neighbours)), s => s.Field == "category");
         // Moins de la moitié des votants : rien (3 sur 7, saisie libre : toutes les catégories votent).
         Assert.DoesNotContain(Suggest(Draft(), Similar(true, [.. Enumerable.Range(0, 3).Select(_ => Incident("Messagerie")),
-            Incident("Réseau"), Incident("Réseau"), Incident("Téléphonie"), Incident("Autre")]), categories: []), s => s.Field == "category");
+            Incident("Network"), Incident("Network"), Incident("Téléphonie"), Incident("Other")]), categories: []), s => s.Field == "category");
     }
 
     [Fact]
@@ -91,10 +91,10 @@ public class TriageRulesTests
     [Fact]
     public void TRI_03_seuls_les_dix_plus_proches_votent()
     {
-        var far = Enumerable.Range(0, 10).Select(_ => Incident("Réseau")).ToList();
+        var far = Enumerable.Range(0, 10).Select(_ => Incident("Network")).ToList();
         var near = Enumerable.Range(0, 4).Select(_ => Incident("Messagerie")).ToList();
         var only = Suggest(Draft(), Similar(true, [.. near, .. far])).Single(s => s.Field == "category");
-        Assert.Equal("Réseau", only.Value);
+        Assert.Equal("Network", only.Value);
         Assert.StartsWith("6 des 10 ", only.Reasons);
     }
 
@@ -103,25 +103,25 @@ public class TriageRulesTests
     {
         // Service Messagerie, criticité Élevée → Élevé.
         var byService = Assert.Single(Suggest(Draft(service: 1), Similar(true)));
-        Assert.Equal(("impact", "Élevé", "service Messagerie, criticité Élevée"), (byService.Field, byService.Value, byService.Reasons));
+        Assert.Equal(("impact", "High", "service Messagerie, criticité High"), (byService.Field, byService.Value, byService.Reasons));
         Assert.Equal([new CitedRef("service", 1)], byService.Cited);
 
         // Service Réseau (Moyenne) mais un CI relié Vital : le plus haut l'emporte ; le CI est cité, pas nommé (TRI-11).
-        var byCi = Assert.Single(Suggest(Draft(service: 2, impact: "Faible"), Similar(true), [new(7, "CI-7", "Exchange", "Vitale"), new(8, "CI-8", "Poste", "Mineure")]));
-        Assert.Equal(("Élevé", "CI relié de criticité Vitale"), (byCi.Value, byCi.Reasons));
+        var byCi = Assert.Single(Suggest(Draft(service: 2, impact: "Low"), Similar(true), [new(7, "CI-7", "Exchange", "Vital"), new(8, "CI-8", "Poste", "Minor")]));
+        Assert.Equal(("High", "CI relié de criticité Vital"), (byCi.Value, byCi.Reasons));
         Assert.Equal([new CitedRef("ci", 7)], byCi.Cited);
         Assert.DoesNotContain("Exchange", byCi.Reasons);
 
         // La valeur suggérée peut être plus basse que la saisie ; égale, rien ; sans criticité connue, rien.
-        Assert.Equal("Moyen", Assert.Single(Suggest(Draft(service: 2, impact: "Élevé"), Similar(true))).Value);
-        Assert.Empty(Suggest(Draft(service: 1, impact: "Élevé"), Similar(true)));
-        Assert.Empty(Suggest(Draft(), Similar(true), [new(9, "CI-9", "Serveur", null)]));
+        Assert.Equal("Medium", Assert.Single(Suggest(Draft(service: 2, impact: "High"), Similar(true))).Value);
+        Assert.Empty(Suggest(Draft(service: 1, impact: "High"), Similar(true)));
+        Assert.Empty(Suggest(Draft(), Similar(true), [new(9, "CI-9", "Server", null)]));
     }
 
     [Fact]
     public void TRI_13_une_suggestion_coupee_n_est_plus_proposee_et_les_seuils_se_reglent()
     {
-        var neighbours = Enumerable.Range(0, 7).Select(_ => Incident("Messagerie", service: 1)).Concat(Enumerable.Range(0, 3).Select(_ => Incident("Réseau"))).ToArray();
+        var neighbours = Enumerable.Range(0, 7).Select(_ => Incident("Messagerie", service: 1)).Concat(Enumerable.Range(0, 3).Select(_ => Incident("Network"))).ToArray();
         IReadOnlyList<Suggestion> With(TriageSettings settings, IncidentData? draft = null, OutageGroup? outage = null) =>
             TriageRules.Suggest(draft ?? Draft(service: 1), Similar(true, neighbours), Services, Categories, [], settings, outage);
         Assert.Contains(With(Defaults), s => s.Field == "category");
@@ -136,7 +136,7 @@ public class TriageRulesTests
         var outage = new OutageGroup(1, [2, 3], "service", 1, "3 incidents ouverts sur le service Messagerie");
         Assert.Equal("Panne probable : 3 incidents ouverts sur le service Messagerie",
             With(Defaults, Draft(service: 2), outage).Single(s => s.Field == "impact").Reasons);
-        Assert.Equal("service Réseau, criticité Moyenne", With(Defaults with { Outage = false }, Draft(service: 2, impact: "Faible"), outage)
+        Assert.Equal("service Network, criticité Medium", With(Defaults with { Outage = false }, Draft(service: 2, impact: "Low"), outage)
             .Single(s => s.Field == "impact").Reasons);
     }
 }

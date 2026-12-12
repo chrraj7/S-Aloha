@@ -44,35 +44,35 @@ public class RequestTasksTests(ApiFixture api)
     [Fact]
     public async Task REQ_24_REQ_25_taches_du_modele_creees_a_l_approbation_et_exigees_pour_satisfaire()
     {
-        var item = await Item($"Poste de travail {Guid.NewGuid():N}"[..28]);
+        var item = await Item($"Workstation {Guid.NewGuid():N}"[..28]);
         Assert.Equal(2, item.GetProperty("tasks").GetArrayLength());
         var requester = api.Client("User", "demandeur.req24");
         var r = await Json(await requester.PostAsJsonAsync("/api/requests", Request("Poste pour un nouvel arrivant", Id(item))));
         Assert.Empty(await Tasks(requester, Id(r)));   // pas avant l'approbation
         var url = $"/api/requests/{Id(r)}";
-        await Json(await Manager.PutAsJsonAsync(url, Request("Poste pour un nouvel arrivant", Id(item), "Approuvée")));
+        await Json(await Manager.PutAsJsonAsync(url, Request("Poste pour un nouvel arrivant", Id(item), "Approved")));
         var tasks = await Tasks(requester, Id(r));
         Assert.Equal(new[] { "Préparer le poste", "Livrer et former" }, tasks.Select(t => Str(t, "title")));
         Assert.Equal(("tech.req24", "GRP-POSTES"), (Str(tasks[0], "ownerId"), Str(tasks[1], "ownerId")));   // sans responsable : celui de la demande
-        Assert.All(tasks, t => Assert.Equal("À faire", Str(t, "status")));
+        Assert.All(tasks, t => Assert.Equal("To do", Str(t, "status")));
         // Une tâche s'ajoute ; elle seule se supprime (gestionnaire).
         var extra = await Json(await api.Client("User", "tech.req24").PostAsJsonAsync($"{url}/tasks", new { title = "Commander un écran", ownerId = "tech.req24" }));
         Assert.Equal(HttpStatusCode.BadRequest, (await Manager.DeleteAsync($"{url}/tasks/{Id(tasks[0])}")).StatusCode);
 
-        await Json(await Manager.PutAsJsonAsync(url, Request("Poste pour un nouvel arrivant", Id(item), "En cours")));
-        var refused = await Manager.PutAsJsonAsync(url, Request("Poste pour un nouvel arrivant", Id(item), "Satisfaite"));
+        await Json(await Manager.PutAsJsonAsync(url, Request("Poste pour un nouvel arrivant", Id(item), "In progress")));
+        var refused = await Manager.PutAsJsonAsync(url, Request("Poste pour un nouvel arrivant", Id(item), "Fulfilled"));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("Préparer le poste", await refused.Content.ReadAsStringAsync());
-        foreach (var t in tasks) await Json(await Manager.PutAsJsonAsync($"{url}/tasks/{Id(t)}", new { title = Str(t, "title"), ownerId = Str(t, "ownerId"), status = "Terminée" }));
-        await Json(await Manager.PutAsJsonAsync($"{url}/tasks/{Id(extra)}", new { title = "Commander un écran", status = "Annulée" }));
-        Assert.Equal("Satisfaite", Str(await Json(await Manager.PutAsJsonAsync(url, Request("Poste pour un nouvel arrivant", Id(item), "Satisfaite"))), "status"));
+        foreach (var t in tasks) await Json(await Manager.PutAsJsonAsync($"{url}/tasks/{Id(t)}", new { title = Str(t, "title"), ownerId = Str(t, "ownerId"), status = "Done" }));
+        await Json(await Manager.PutAsJsonAsync($"{url}/tasks/{Id(extra)}", new { title = "Commander un écran", status = "Cancelled" }));
+        Assert.Equal("Fulfilled", Str(await Json(await Manager.PutAsJsonAsync(url, Request("Poste pour un nouvel arrivant", Id(item), "Fulfilled"))), "status"));
         // Satisfaite : les tâches ne changent plus.
-        Assert.Equal(HttpStatusCode.BadRequest, (await Manager.PutAsJsonAsync($"{url}/tasks/{Id(extra)}", new { title = "x", status = "À faire" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Manager.PutAsJsonAsync($"{url}/tasks/{Id(extra)}", new { title = "x", status = "To do" })).StatusCode);
 
         // Modèle pré-approuvé : tâches créées avec la demande.
         var auto = await Item($"Accès VPN {Guid.NewGuid():N}"[..22], approval: false);
         var pre = await Json(await requester.PostAsJsonAsync("/api/requests", Request("Accès VPN", Id(auto))));
-        Assert.Equal("Approuvée", Str(pre, "status"));
+        Assert.Equal("Approved", Str(pre, "status"));
         Assert.Equal(2, (await Tasks(requester, Id(pre))).Count);
     }
 
@@ -81,11 +81,11 @@ public class RequestTasksTests(ApiFixture api)
         var item = await Item($"{title} {Guid.NewGuid():N}"[..24]);
         var r = await Json(await requester.PostAsJsonAsync("/api/requests", Request(title, Id(item))));
         var url = $"/api/requests/{Id(r)}";
-        await Json(await Manager.PutAsJsonAsync(url, Request(title, Id(item), "Approuvée")));
+        await Json(await Manager.PutAsJsonAsync(url, Request(title, Id(item), "Approved")));
         foreach (var t in await Tasks(Manager, Id(r)))
-            await Json(await Manager.PutAsJsonAsync($"{url}/tasks/{Id(t)}", new { title = Str(t, "title"), status = "Terminée" }));
-        await Json(await Manager.PutAsJsonAsync(url, Request(title, Id(item), "En cours")));
-        return await Json(await Manager.PutAsJsonAsync(url, Request(title, Id(item), "Satisfaite")));
+            await Json(await Manager.PutAsJsonAsync($"{url}/tasks/{Id(t)}", new { title = Str(t, "title"), status = "Done" }));
+        await Json(await Manager.PutAsJsonAsync(url, Request(title, Id(item), "In progress")));
+        return await Json(await Manager.PutAsJsonAsync(url, Request(title, Id(item), "Fulfilled")));
     }
 
     [Fact]
@@ -95,9 +95,9 @@ public class RequestTasksTests(ApiFixture api)
         var r = await Satisfied(requester, "Badge");
         var url = $"/api/requests/{Id(r)}";
         var item = r.GetProperty("catalogItemId").GetInt32();
-        Assert.Equal(HttpStatusCode.BadRequest, (await api.Client("User", "tiers.req11").PutAsJsonAsync(url, Request("Badge", item, "Close"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.Client("User", "tiers.req11").PutAsJsonAsync(url, Request("Badge", item, "Closed"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await requester.PostAsJsonAsync($"{url}/satisfaction", new { score = 4 })).StatusCode);   // pas encore close
-        var closed = await Json(await requester.PutAsJsonAsync(url, Request("Badge", item, "Close")));
+        var closed = await Json(await requester.PutAsJsonAsync(url, Request("Badge", item, "Closed")));
         Assert.False(closed.GetProperty("autoClosed").GetBoolean());
 
         // REQ-32 : demandeur seul, note de 1 à 5.
@@ -117,8 +117,8 @@ public class RequestTasksTests(ApiFixture api)
         var recent = await Satisfied(requester, "Clavier");
         await Json(await api.Client("Admin", "admin.req11").PostAsync("/api/notifications/run", null));
         var auto = await Json(await requester.GetAsync($"/api/requests/{Id(later)}"));
-        Assert.Equal(("Close", true), (Str(auto, "status"), auto.GetProperty("autoClosed").GetBoolean()));
-        Assert.Equal("Satisfaite", Str(await Json(await requester.GetAsync($"/api/requests/{Id(recent)}")), "status"));
+        Assert.Equal(("Closed", true), (Str(auto, "status"), auto.GetProperty("autoClosed").GetBoolean()));
+        Assert.Equal("Fulfilled", Str(await Json(await requester.GetAsync($"/api/requests/{Id(recent)}")), "status"));
         await using var check = api.Database();
         Assert.True(await check.Notifications.AnyAsync(n => n.TargetType == "request" && n.TargetId == Id(later) && n.Event == "Demande close automatiquement"));
     }

@@ -1,7 +1,7 @@
 import { api } from '../../api'
 import { titleField, descriptionField, ownerField, dateTimeFr, calendarFr } from '../../core/fields'
 
-export const CATEGORIES = ['Entité importante', 'Entité essentielle']
+export const CATEGORIES = ['Important entity', 'Essential entity']
 
 // Conformité NIS 2 (ITIL : gestion de la sécurité de l'information) :
 // évaluation d'un périmètre au regard du Référentiel Cyber France (ReCyF) de
@@ -9,8 +9,8 @@ export const CATEGORIES = ['Entité importante', 'Entité essentielle']
 export const assessmentConfig = {
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
   // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
-  stepIntent: (from, to) => (to === 'Brouillon' || (to === 'En cours' && from === 'Validée') ? 'recule' : undefined),
-  stepLabel: (from, to) => ({ 'En cours': 'Commencer', Validée: 'Valider', Brouillon: 'Repasser en brouillon' }[to]),
+  stepIntent: (from, to) => (to === 'Draft' || (to === 'In progress' && from === 'Validated') ? 'recule' : undefined),
+  stepLabel: (from, to) => ({ 'In progress': 'Commencer', Validated: 'Valider', Draft: 'Repasser en brouillon' }[to]),
   // F15, constat 60 : on vient répondre au questionnaire : la fiche s'ouvre sur cet onglet.
   defaultTab: 'Questionnaire',
   title: 'Évaluations',
@@ -20,8 +20,8 @@ export const assessmentConfig = {
   empty: 'Aucune évaluation.', ownerLabel: 'Que je pilote',
   managerOnly: true,
   statuses: [
-    { value: 'Brouillon', tone: 'new' }, { value: 'En cours', tone: 'progress' },
-    { value: 'Validée', tone: 'done', manager: true },
+    { value: 'Draft', tone: 'new' }, { value: 'In progress', tone: 'progress' },
+    { value: 'Validated', tone: 'done', manager: true },
   ],
   fields: [
     titleField('Intitulé', 'Ex. : Évaluation NIS 2 — SI de production, 2026'),

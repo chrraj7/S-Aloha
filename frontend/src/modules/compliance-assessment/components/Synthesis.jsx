@@ -24,7 +24,7 @@ export async function exportAssessment(id) {
 const pct = (p) => (p === null || p === undefined ? '—' : `${p.toLocaleString('fr-FR')} %`)
 
 /** NIS-28 : règle appliquée à la maturité. */
-export const maturityRule = (rule) => rule === 'Niveaux' ? 'par niveaux' : 'par seuils de score'
+export const maturityRule = (rule) => rule === 'Levels' ? 'par niveaux' : 'par seuils de score'
 
 function Bar({ label, percent, sub, stacked }) {
   return (
@@ -113,7 +113,7 @@ export default function Synthesis({ assessment, onChanged }) {
               const c = g.action ?? created[g.code]
               // PER-08 : l'écart est traité par une action d'un autre périmètre, signalée sans lien.
               return <>{c?.hidden
-                ? <span className="muted small other-perimeter">Action d'un autre périmètre</span>
+                ? <span className="muted small other-perimeter">Action in another perimeter</span>
                 : c?.reference
                   ? <Link to={'/improvements/' + c.id}>{c.reference}{c.status ? ` — ${c.status}` : ''} →</Link>
                   : <button className="btn ghost small" onClick={() => act(g.code)}>Créer une action d'amélioration</button>}

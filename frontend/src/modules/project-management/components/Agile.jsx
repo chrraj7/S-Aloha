@@ -8,8 +8,8 @@ import useIsLead from '../rights'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 
-export const STATUSES = ['À faire', 'En cours', 'En revue', 'Terminé']
-const TYPES = ['User story', 'Tâche', 'Bogue']
+export const STATUSES = ['To do', 'In progress', 'In review', 'Done']
+const TYPES = ['User story', 'Task', 'Bug']
 
 /** Corps complet d'un élément de travail, avec des changements (l'API remplace tout). */
 const itemDto = (w, patch = {}) => ({
@@ -50,9 +50,9 @@ export function Backlog({ project, onChanged }) {
         { key: 'title', label: 'Titre', required: true, full: true, placeholder: 'En tant que…, je veux…, afin de…' },
         { key: 'type', label: 'Type', type: 'select', options: TYPES, default: 'User story' },
         { key: 'points', label: 'Points', type: 'number' },
-        { key: 'status', label: 'Statut', type: 'select', options: STATUSES, default: 'À faire' },
+        { key: 'status', label: 'Statut', type: 'select', options: STATUSES, default: 'To do' },
         ...(sprints ? [{ key: 'sprintId', label: 'Sprint', type: 'select', numeric: true,
-          options: [{ value: '', label: '— Backlog —' }, ...sprints.filter(s => s.status !== 'Clos').map(s => ({ value: s.id, label: s.name }))] }] : []),
+          options: [{ value: '', label: '— Backlog —' }, ...sprints.filter(s => s.status !== 'Closed').map(s => ({ value: s.id, label: s.name }))] }] : []),
         { key: 'assigneeId', nameKey: 'assigneeDisplayName', label: 'Assigné à', type: 'person' },
         { key: 'acceptanceCriteria', label: 'Critères d\'acceptation', type: 'textarea', rows: 2, full: true },
         { key: 'description', label: 'Description', type: 'textarea', rows: 2, full: true },
@@ -79,10 +79,10 @@ export function Board({ project, onChanged }) {
   const client = api.projects.parts(project.id, 'workitems')
   const load = () => client.list().then(setItems).catch(e => setError(e.message))
   useEffect(() => { load() }, [project.id])
-  const frozen = ['Clôturé', 'Abandonné'].includes(project.status)
+  const frozen = ['Closed', 'Abandoned'].includes(project.status)
   if (!items) return error ? <Notice tone="error">{error}</Notice> : <Loading />
 
-  const active = sprints?.find(s => s.status === 'Actif')
+  const active = sprints?.find(s => s.status === 'Active')
   const shown = sprints ? items.filter(w => active && w.sprintId === active.id) : items
   const setStatus = (w, status) => w.status !== status
     && client.update(w.id, itemDto(w, { status })).then(() => { load(); onChanged?.() }).catch(e => setError(e.message))
@@ -135,7 +135,7 @@ export function Sprints({ project, onChanged }) {
           <button className="btn ghost small" onClick={() => setSelected(row)}>Burndown</button>}
         fields={[
           { key: 'name', label: 'Nom', required: true },
-          { key: 'status', label: 'Statut', type: 'select', options: ['Planifié', 'Actif', 'Clos'], default: 'Planifié' },
+          { key: 'status', label: 'Statut', type: 'select', options: ['Scheduled', 'Active', 'Closed'], default: 'Scheduled' },
           { key: 'startDate', label: 'Début', type: 'date' },
           { key: 'endDate', label: 'Fin', type: 'date' },
           { key: 'goal', label: 'Objectif du sprint', full: true },
@@ -143,7 +143,7 @@ export function Sprints({ project, onChanged }) {
         columns={[
           { h: 'Sprint', v: r => <><b>{r.name}</b>{r.goal && <div className="muted small">{r.goal}</div>}</> },
           { h: 'Dates', v: r => `${calendarFr(r.startDate)} → ${calendarFr(r.endDate)}` },
-          { h: 'Statut', v: r => <span className={'badge t-' + ({ Planifié: 'new', Actif: 'progress', Clos: 'closed' })[r.status]}>{r.status}</span> },
+          { h: 'Statut', v: r => <span className={'badge t-' + ({ Scheduled: 'new', Active: 'progress', Closed: 'closed' })[r.status]}>{r.status}</span> },
         ]} />
       {selected && burn && (
         <div className="card">

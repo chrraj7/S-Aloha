@@ -21,7 +21,7 @@ public class Lot2LastRulesTests(ApiFixture api)
 
     private static object Improvement(string title, string? status = null, string? abandon = null) => new
     {
-        title, description = "d", status, step = 1, priority = "Moyenne", benefit = "b", baseline = "x", target = "y", abandonReason = abandon
+        title, description = "d", status, step = 1, priority = "Medium", benefit = "b", baseline = "x", target = "y", abandonReason = abandon
     };
 
     [Fact]
@@ -31,15 +31,15 @@ public class Lot2LastRulesTests(ApiFixture api)
         var manager = api.Client("Manager", "chef.soc15");
         var i = await Json(await user.PostAsJsonAsync("/api/improvements", Improvement("Réduire les ressaisies")));
         var url = $"/api/improvements/{Id(i)}";
-        await Json(await manager.PutAsJsonAsync(url, Improvement("Réduire les ressaisies", "Abandonnée", "Hors budget")));
+        await Json(await manager.PutAsJsonAsync(url, Improvement("Réduire les ressaisies", "Abandoned", "Hors budget")));
         // Terminée : un User ne la modifie pas…
-        var refused = await user.PutAsJsonAsync(url, Improvement("Réduire les ressaisies (précisé)", "Abandonnée", "Hors budget"));
+        var refused = await user.PutAsJsonAsync(url, Improvement("Réduire les ressaisies (précisé)", "Abandoned", "Hors budget"));
         Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
         Assert.Contains("seul un gestionnaire", await refused.Content.ReadAsStringAsync());
         // … un gestionnaire, si ;
-        await Json(await manager.PutAsJsonAsync(url, Improvement("Réduire les ressaisies (précisé)", "Abandonnée", "Hors budget")));
+        await Json(await manager.PutAsJsonAsync(url, Improvement("Réduire les ressaisies (précisé)", "Abandoned", "Hors budget")));
         // … et un User la reprend par la transition permise (Abandonnée → Proposée).
-        Assert.Equal("Proposée", Str(await Json(await user.PutAsJsonAsync(url, Improvement("Réduire les ressaisies", "Proposée"))), "status"));
+        Assert.Equal("Proposed", Str(await Json(await user.PutAsJsonAsync(url, Improvement("Réduire les ressaisies", "Proposed"))), "status"));
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public class Lot2LastRulesTests(ApiFixture api)
         }
         var decisions = (await Json(await m.GetAsync("/api/console"))).GetProperty("management").GetProperty("decisions").EnumerateArray().ToList();
         Assert.Equal("Proposée depuis 40 jours : revue du registre", Str(decisions.Single(d => Str(d, "type") == "improvement" && Id(d) == Id(old)), "status"));
-        Assert.Equal("Proposée", Str(decisions.Single(d => Str(d, "type") == "improvement" && Id(d) == Id(fresh)), "status"));
+        Assert.Equal("Proposed", Str(decisions.Single(d => Str(d, "type") == "improvement" && Id(d) == Id(fresh)), "status"));
     }
 
     [Fact]
@@ -76,18 +76,18 @@ public class Lot2LastRulesTests(ApiFixture api)
         var m = api.Client("Manager", "chef.cfg18");
         object Ci(string title, string status) => new
         {
-            title, ciType = "Serveur", environment = "Production", status, ownerType = "User", ownerId = "owner.cfg18", ownerDisplayName = "Owner"
+            title, ciType = "Server", environment = "Production", status, ownerType = "User", ownerId = "owner.cfg18", ownerDisplayName = "Owner"
         };
-        var ci = await Json(await m.PostAsJsonAsync("/api/configuration-items", Ci("srv-cfg18", "En service")));
+        var ci = await Json(await m.PostAsJsonAsync("/api/configuration-items", Ci("srv-cfg18", "In service")));
         var svc = await Json(await m.PostAsJsonAsync("/api/services", new
         {
-            title = "Paie CFG-18", status = "En service", criticality = "Élevée", serviceHours = "24/7",
+            title = "Paie CFG-18", status = "In service", criticality = "High", serviceHours = "24/7",
             ownerType = "User", ownerId = "svcowner.cfg18", ownerDisplayName = "Responsable"
         }));
         await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(ci), toReference = Str(svc, "reference") }));
         Assert.False((await Json(await m.GetAsync($"/api/services/{Id(svc)}/degradation"))).GetProperty("degraded").GetBoolean());
 
-        await Json(await m.PutAsJsonAsync($"/api/configuration-items/{Id(ci)}", Ci("srv-cfg18", "Hors service")));
+        await Json(await m.PutAsJsonAsync($"/api/configuration-items/{Id(ci)}", Ci("srv-cfg18", "Out of service")));
         var degradation = await Json(await api.Client("User", "agent.cfg18").GetAsync($"/api/services/{Id(svc)}/degradation"));
         Assert.True(degradation.GetProperty("degraded").GetBoolean());
         Assert.Equal(Str(ci, "reference"), Str(Assert.Single(degradation.GetProperty("cis").EnumerateArray()), "reference"));

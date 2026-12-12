@@ -82,7 +82,7 @@ export function CabCard({ change, onDecided }) {
   const here = perimeters.find(p => p.id === change.perimeterId)?.role
   const isManager = ['Admin', 'Manager'].includes(here ?? user?.role)
   const mine = approvals.some(a => a.approver?.toLowerCase() === user?.username?.toLowerCase())
-  const canDecide = change.requiresCab && change.status === 'Évalué' && isManager && !mine
+  const canDecide = change.requiresCab && change.status === 'Assessed' && isManager && !mine
     && change.createdBy?.toLowerCase() !== user?.username?.toLowerCase()
   const decide = approve => api.changes.decide(change.id, { approve, comment })
     .then(() => { setComment(''); setError(''); onDecided() }).catch(e => setError(e.message))
@@ -94,7 +94,7 @@ export function CabCard({ change, onDecided }) {
       {approvals.length === 0 && <p className="muted small">Aucune décision pour l'instant.</p>}
       {approvals.map(a => (
         <p key={a.id} className="small cab-decision">
-          <span className={'badge ' + (a.approved ? 't-done' : 't-bad')}>{a.approved ? 'Approuvé' : 'Rejeté'}</span>{' '}
+          <span className={'badge ' + (a.approved ? 't-done' : 't-bad')}>{a.approved ? 'Approuvé' : 'Rejected'}</span>{' '}
           <b>{a.approverDisplayName}</b> le {dateTimeFr(a.at)}{a.comment && <> — {a.comment}</>}</p>))}
       {canDecide && (
         <div className="cab-form">

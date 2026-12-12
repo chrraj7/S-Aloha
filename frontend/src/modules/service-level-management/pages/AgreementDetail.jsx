@@ -35,7 +35,7 @@ export function AgreementReviews({ agreement, onSaved }) {
           {r.findings && <p className="sla-review-text"><b>Constats :</b> {r.findings}</p>}
           {r.decisions && <p className="sla-review-text"><b>Décisions :</b> {r.decisions}</p>}
         </div>))}
-      {isManager && agreement.status !== 'Expiré' && (
+      {isManager && agreement.status !== 'Expired' && (
         <div className="sla-review-form">
           {error && <Notice tone="error">{error}</Notice>}
           <div className="row2">
@@ -82,7 +82,7 @@ export function AgreementCompliance({ agreement }) {
           {m.met === false && <span className="badge t-bad">sous la cible</span>}</span> },
         { h: 'Par priorité', className: 'small', cell: 'wide', v: m => m.byPriority.map(p => `${p.priority} : ${p.onTime}/${p.total}`).join(' · ') },
         // SLM-21 : disponibilité mesurée sur les incidents majeurs du service.
-        { h: 'Disponibilité', v: m => <span className={m.availability?.met === false ? 'sla-measure is-below' : 'sla-measure'}
+        { h: 'Availability', v: m => <span className={m.availability?.met === false ? 'sla-measure is-below' : 'sla-measure'}
           title={m.availability ? `${m.availability.downtimeHours.toLocaleString('fr-FR')} h d'indisponibilité, ${m.availability.majorIncidents} incident(s) majeur(s)` : undefined}>
           {m.availability?.percent == null ? '—' : `${m.availability.percent.toLocaleString('fr-FR')} %`}
           {m.availability?.met === false && <span className="badge t-bad">sous la cible</span>}</span> },

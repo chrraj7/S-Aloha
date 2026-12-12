@@ -26,7 +26,7 @@ public static class DraftingSources
     /// <summary>Incidents majeurs, et enfants par incident, au plus dans une revue.</summary>
     public const int MaxMajors = 10, MaxChildrenRead = 20;
     /// <summary>Champ du journal d'audit d'un enfant qui trace son rattachement (INC-16) : références de l'ancien et du nouveau parent.</summary>
-    public const string ParentField = "incident parent";
+    public const string ParentField = "parent incident";
 
     public static string Cut(string? text, int max)
     {
@@ -107,8 +107,8 @@ public static class DraftingSources
         {
             var line = (h.Action, h.Field) switch
             {
-                ("Création", _) => $"création de {m.Incident.Reference}" + (h.NewValue is { Length: > 0 } s ? $" (statut {s})" : ""),
-                ("Transition" or "Transition forcée", "status") => $"statut {h.OldValue} → {h.NewValue}",
+                ("Creation", _) => $"création de {m.Incident.Reference}" + (h.NewValue is { Length: > 0 } s ? $" (statut {s})" : ""),
+                ("Transition" or "Forced transition", "status") => $"statut {h.OldValue} → {h.NewValue}",
                 ("Modification", "isMajor") when h.NewValue is "True" or "true" => "déclaré incident majeur",
                 ("Modification", "isMajor") => "n'est plus un incident majeur",
                 ("Modification", "ownerDisplayName") => $"responsable : {Or(h.NewValue)}",

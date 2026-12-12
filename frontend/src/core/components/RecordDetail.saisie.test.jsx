@@ -15,18 +15,18 @@ let record
 const update = vi.fn()
 const config = {
   title: 'Incidents', basePath: '/incidents', linkType: 'incident',
-  statuses: [{ value: 'Nouveau' }, { value: 'En cours' }],
+  statuses: [{ value: 'New' }, { value: 'In progress' }],
   fields: [
     { key: 'title', label: 'Titre', required: true },
-    { key: 'impact', label: 'Impact', type: 'select', options: ['Faible', 'Élevé'], required: true },
+    { key: 'impact', label: 'Impact', type: 'select', options: ['Low', 'High'], required: true },
   ],
   api: {
     get: () => Promise.resolve({ ...record }),
     update: (...a) => update(...a),
-    transitions: () => Promise.resolve({ Nouveau: ['En cours'], 'En cours': [] }),
+    transitions: () => Promise.resolve({ New: ['In progress'], 'In progress': [] }),
   },
 }
-const base = { id: 7, reference: 'INC-2026-0007', title: 'Messagerie lente', impact: 'Faible', status: 'Nouveau',
+const base = { id: 7, reference: 'INC-2026-0007', title: 'Messagerie lente', impact: 'Low', status: 'New',
   perimeterId: 1, createdByDisplayName: 'U', createdAt: '2026-11-30T08:00:00Z' }
 
 beforeEach(() => { record = { ...base }; update.mockReset() })
@@ -52,16 +52,16 @@ const saisir = async () => {
 it('constat 39 : la saisie d’un bloc survit au rechargement de la fiche par un encadré ; les autres champs suivent', async () => {
   renderDetail()
   await saisir()
-  record = { ...base, impact: 'Élevé' }   // l'action de l'encadré a changé l'impact
+  record = { ...base, impact: 'High' }   // l'action de l'encadré a changé l'impact
   fireEvent.click(screen.getByRole('button', { name: 'Rattacher' }))
-  await waitFor(() => expect(screen.getByLabelText('Impact *').value).toBe('Élevé'))
+  await waitFor(() => expect(screen.getByLabelText('Impact *').value).toBe('High'))
   expect(titre().value).toBe('Messagerie indisponible')
   expect(screen.getByText('Modifications non enregistrées.')).toBeTruthy()
   // Enregistrer part de l'enregistrement rechargé : l'impact de l'encadré n'est pas écrasé.
   update.mockImplementation((id, dto) => Promise.resolve({ ...record, ...dto }))
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
   await waitFor(() => expect(update).toHaveBeenCalled())
-  expect(update.mock.calls[0][1]).toMatchObject({ title: 'Messagerie indisponible', impact: 'Élevé', status: 'Nouveau' })
+  expect(update.mock.calls[0][1]).toMatchObject({ title: 'Messagerie indisponible', impact: 'High', status: 'New' })
 })
 
 it('constat 39 : changer d’onglet ne perd pas la saisie du bloc', async () => {

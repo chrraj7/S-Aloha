@@ -1,15 +1,15 @@
 import { api } from '../../api'
 import { titleField, descriptionField, ownerField, dateFr, dateTimeFr, calendarFr } from '../../core/fields'
 
-export const ARTICLE_TYPES = ['Solution', 'Procédure', 'Erreur connue', 'FAQ']
+export const ARTICLE_TYPES = ['Solution', 'Procedure', 'Known error', 'FAQ']
 
 // Gestion des connaissances (ITIL) : maintenir et améliorer l'usage
 // efficace, efficient et pratique de l'information et des connaissances.
 export const knowledgeConfig = {
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
   // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
-  stepIntent: (from, to) => ({ Archivé: 'arrête', Brouillon: 'recule' }[to]),
-  stepLabel: (from, to) => ({ Publié: 'Publier', Archivé: 'Archiver', Brouillon: 'Repasser en brouillon' }[to]),
+  stepIntent: (from, to) => ({ Archived: 'arrête', Draft: 'recule' }[to]),
+  stepLabel: (from, to) => ({ Published: 'Publier', Archived: 'Archiver', Draft: 'Repasser en brouillon' }[to]),
   // F15, constat 70 : on vient lire un article : la fiche s'ouvre sur cet onglet.
   defaultTab: 'Lecture',
   title: 'Connaissances',
@@ -21,7 +21,7 @@ export const knowledgeConfig = {
   searchLabel: 'Filtrer les articles', searchSubmit: 'Filtrer', searchPlaceholder: 'Titre, mots-clés, contenu',
   filter: { key: 'type', label: 'Tous les types', options: ARTICLE_TYPES },
   statuses: [
-    { value: 'Brouillon', tone: 'new' }, { value: 'Publié', tone: 'done', manager: true }, { value: 'Archivé', tone: 'closed' },
+    { value: 'Draft', tone: 'new' }, { value: 'Published', tone: 'done', manager: true }, { value: 'Archived', tone: 'closed' },
   ],
   fields: [
     titleField('Titre', 'Ex. : Réinitialiser l\'accès VPN d\'un utilisateur'),

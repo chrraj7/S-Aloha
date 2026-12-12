@@ -7,7 +7,7 @@ import { OutageBanner } from './IncidentDetail'
 let outage = null
 const setParent = vi.fn(() => Promise.resolve({}))
 const update = vi.fn(() => Promise.resolve({}))
-const parentRecord = { id: 4, title: 'Messagerie coupée', status: 'En cours', impact: 'Élevé', isMajor: false, occurredAt: null }
+const parentRecord = { id: 4, title: 'Messagerie coupée', status: 'In progress', impact: 'High', isMajor: false, occurredAt: null }
 vi.mock('../../../api', () => ({
   getUser: () => ({ role: 'Manager' }),
   api: {
@@ -22,7 +22,7 @@ vi.mock('../../../api', () => ({
 afterEach(() => { cleanup(); vi.clearAllMocks(); outage = null })
 
 const config = {
-  fields: [{ key: 'title', label: 'Titre' }, { key: 'impact', label: 'Impact', type: 'select', options: ['Faible', 'Moyen', 'Élevé'] },
+  fields: [{ key: 'title', label: 'Titre' }, { key: 'impact', label: 'Impact', type: 'select', options: ['Low', 'Medium', 'High'] },
     { key: 'isMajor', label: 'Gravité', type: 'checkbox' }],
   keep: r => ({ occurredAt: r.occurredAt }),
 }
@@ -31,7 +31,7 @@ const page = (incident = { id: 7, parentId: null, updatedAt: 'x' }, reload = () 
 
 const group = (extra = {}) => ({
   id: 1, since: new Date().toISOString(), count: 4, basis: 'service', service: { id: 2, title: 'Messagerie' }, reasons: '4 incidents ouverts sur le service Messagerie',
-  members: [{ id: 4, reference: 'INC-2026-0004', title: 'Messagerie coupée', status: 'En cours' }, { id: 7, reference: 'INC-2026-0007', title: 'Outlook muet', status: 'Nouveau' }],
+  members: [{ id: 4, reference: 'INC-2026-0004', title: 'Messagerie coupée', status: 'In progress' }, { id: 7, reference: 'INC-2026-0007', title: 'Outlook muet', status: 'New' }],
   parent: { id: 4, reference: 'INC-2026-0004', title: 'Messagerie coupée', isMajor: false }, canDeclareMajor: false, ...extra,
 })
 
@@ -53,7 +53,7 @@ it('TRI-07 : un gestionnaire déclare le parent majeur (INC-13) ; le parent lui-
   fireEvent.click(await screen.findByText('Déclarer INC-2026-0004 incident majeur'))
   await waitFor(() => expect(update).toHaveBeenCalled())
   expect(update.mock.calls[0][0]).toBe(4)
-  expect(update.mock.calls[0][1]).toMatchObject({ isMajor: true, title: 'Messagerie coupée', status: 'En cours', impact: 'Élevé' })
+  expect(update.mock.calls[0][1]).toMatchObject({ isMajor: true, title: 'Messagerie coupée', status: 'In progress', impact: 'High' })
   expect(screen.queryByText(/Rattacher à/)).toBeNull()
 })
 
@@ -61,7 +61,7 @@ it('TRI-07 : sans panne probable, pas de bandeau ; lien par le sens dit autremen
   page()
   await waitFor(() => expect(screen.queryByLabelText('Panne probable')).toBeNull())
   cleanup()
-  outage = group({ basis: 'sens', service: null, count: 3 })
+  outage = group({ basis: 'meaning', service: null, count: 3 })
   page()
   expect(await screen.findByText(/3 incidents ouverts aux descriptions proches depuis/)).toBeTruthy()
 })
@@ -73,7 +73,7 @@ it('le bandeau porte un ton d’alerte : rouge tant que le parent n’est pas ma
   // Le ton se lit dans la classe (la marge au-dessus passe par `gap-above`).
   expect([...banner.classList].sort()).toEqual(['bad', 'card', 'gap-above', 'notice'])
   // Un statut inconnu de la configuration garde un ton (StatusBadge), plus un badge nu.
-  expect(within(banner).getByText('En cours').className).toMatch(/^badge t-/)
+  expect(within(banner).getByText('In progress').className).toMatch(/^badge t-/)
   cleanup()
   outage = group({ parent: { id: 4, reference: 'INC-2026-0004', title: 'Messagerie coupée', isMajor: true } })
   page()

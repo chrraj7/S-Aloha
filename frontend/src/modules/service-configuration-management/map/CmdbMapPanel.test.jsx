@@ -13,13 +13,13 @@ afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 const map = {
   nodes: [
-    { key: 'service:3', kind: 'service', id: 3, tier: 2, reference: 'SVC-2026-0003', title: 'Gestion des sinistres', status: 'En service', hidden: false, distance: 0 },
-    { key: 'ci:7', kind: 'ci', id: 7, tier: 1, reference: 'CI-2026-0007', title: 'Portail sinistre', ciType: 'Application', status: 'En service', hidden: false, distance: 1 },
-    { key: 'hidden:1', kind: 'ci', id: 0, tier: 0, reference: '', title: 'CI d\'un autre périmètre', ciType: 'Serveur', status: 'En service', hidden: true, distance: 2 },
+    { key: 'service:3', kind: 'service', id: 3, tier: 2, reference: 'SVC-2026-0003', title: 'Gestion des sinistres', status: 'In service', hidden: false, distance: 0 },
+    { key: 'ci:7', kind: 'ci', id: 7, tier: 1, reference: 'CI-2026-0007', title: 'Portail sinistre', ciType: 'Application', status: 'In service', hidden: false, distance: 1 },
+    { key: 'hidden:1', kind: 'ci', id: 0, tier: 0, reference: '', title: 'CI in another perimeter', ciType: 'Server', status: 'In service', hidden: true, distance: 2 },
   ],
   edges: [
     { source: 'ci:7', target: 'service:3', relation: 'Supporte' },
-    { source: 'hidden:1', target: 'ci:7', relation: 'Héberge' },
+    { source: 'hidden:1', target: 'ci:7', relation: 'Hosts' },
   ],
   truncated: true, omitted: 4, tooMany: false, count: 3,
 }
@@ -43,7 +43,7 @@ it('CAR-08, CAR-11 : la vue en tableau ne décrit pas un CI d’un autre périm�
   const rows = within(table).getAllByRole('row').slice(1).map(r => r.textContent)
   expect(rows[0]).toContain('Tier 1 — Applications et données')
   expect(rows[0]).toContain('Supporte')
-  expect(rows[1]).toContain('CI d\'un autre périmètre')
+  expect(rows[1]).toContain('CI in another perimeter')
   expect(within(table).queryByRole('link', { name: /autre périmètre/ })).toBeNull()
   // Tableau commun : en-têtes de colonne, et dans la carte d'un téléphone le tier en tête, l'élément en titre.
   expect(within(table).getAllByRole('columnheader').map(h => [h.textContent, h.getAttribute('scope')])).toEqual(

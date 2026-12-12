@@ -18,7 +18,7 @@ it('CAR-16, CAR-18 : vagues, chemin critique et durée estimée au-delà du RTO 
   plan = {
     count: 3, cycle: [], missingDurations: [], estimatedHours: 6, rtoHours: 4, exceedsRto: true, criticalPath: ['ci:1', 'ci:2'],
     waves: [
-      { number: 1, items: [item('ci:1', 1, 'CI-2026-0001', 'hote', 'Serveur', 2, 2, true, { recoverySite: 'Site B' })] },
+      { number: 1, items: [item('ci:1', 1, 'CI-2026-0001', 'hote', 'Server', 2, 2, true, { recoverySite: 'Site B' })] },
       { number: 2, items: [item('ci:2', 2, 'CI-2026-0002', 'portail', 'Application', 4, 6, true,
         { procedure: { id: 12, reference: 'KB-2026-0012', title: 'Reconstruire', hidden: false } })] },
     ],

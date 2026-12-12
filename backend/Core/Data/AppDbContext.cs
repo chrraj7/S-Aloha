@@ -239,8 +239,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Perimeter>().HasData(new Perimeter
         {
             Id = Perimeter.DefaultId, Name = Perimeter.DefaultName,
-            Description = "Périmètre par défaut : toute l'organisation.",
-            CreatedAt = new DateTime(2026, 10, 12, 0, 0, 0, DateTimeKind.Utc), CreatedBy = "système"
+            Description = "Default perimeter: the whole organisation.",
+            CreatedAt = new DateTime(2026, 10, 12, 0, 0, 0, DateTimeKind.Utc), CreatedBy = "system"
         });
         b.Entity<PerimeterAssignment>().HasOne(a => a.Perimeter).WithMany()
             .HasForeignKey(a => a.PerimeterId).OnDelete(DeleteBehavior.Cascade);
@@ -264,11 +264,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Features.LanguageModelCall>().HasIndex(c => c.At);
         b.Entity<Features.LanguageModelCall>().HasIndex(c => new { c.Feature, c.At });
         // CMA-01 : une seule analyse active (en file ou en cours) par périmètre, même sous deux lancements simultanés.
-        b.Entity<AssistedCmdbAnalysis>().HasIndex(a => a.PerimeterId).IsUnique().HasFilter("\"Status\" IN ('En file', 'En cours')");
+        b.Entity<AssistedCmdbAnalysis>().HasIndex(a => a.PerimeterId).IsUnique().HasFilter("\"Status\" IN ('Queued', 'In progress')");
         b.Entity<AssistedCmdbAnalysis>().HasIndex(a => new { a.PerimeterId, a.Id });
         // RED-04 : une seule demande de brouillon ouverte par tâche et par fiche ; les demandes d'un utilisateur (limite par heure).
         b.Entity<Features.AssistedDraftingRequest>().HasIndex(r => new { r.Task, r.TargetType, r.TargetId }).IsUnique()
-            .HasFilter("\"Status\" IN ('Demandée', 'En cours')");
+            .HasFilter("\"Status\" IN ('Requested', 'In progress')");
         b.Entity<Features.AssistedDraftingRequest>().HasIndex(r => new { r.RequestedBy, r.RequestedAt });
         // CMA-04 : une convention par type de CI.
         b.Entity<NamingConvention>().HasIndex(n => n.CiType).IsUnique();

@@ -176,7 +176,7 @@ public class WinRmTests(ApiFixture api, FakeWinRmFixture winrm) : IClassFixture<
     {
         var seen = Assert.Single(await Collect(await NewPerimeter("cfg57a")));
         Assert.Contains($"{FakeWinRmFixture.Domain}\\{FakeWinRmFixture.User}", winrm.Authenticated, StringComparer.OrdinalIgnoreCase);
-        Assert.Equal(("WinRm", "Serveur", "srv-win-57.corp.local"), (seen.Source, seen.Type, seen.Hostname));
+        Assert.Equal(("WinRm", "Server", "srv-win-57.corp.local"), (seen.Source, seen.Type, seen.Hostname));
         Assert.Equal("Microsoft Windows Server 2022 Standard (10.0.20348)", seen.Os);
         Assert.Equal(("Dell", "PowerEdge R650", "SN-WIN-57", "00:15:5D:57:00:01"), (seen.Vendor, seen.Model, seen.SerialNumber, seen.MacAddress));
         // Programmes sur deux pages (Enumerate puis Pull) ; services actifs seulement.
@@ -202,6 +202,6 @@ public class WinRmTests(ApiFixture api, FakeWinRmFixture winrm) : IClassFixture<
             new() { ["Caption"] = ["Microsoft Windows 11 Pro"], ["ProductType"] = ["1"], ["CSName"] = ["PC-07"] },
             new() { ["Model"] = ["System Product Name"], ["PartOfDomain"] = ["false"] },
             new() { ["SerialNumber"] = ["To be filled by O.E.M."] }, [], [], [], []);
-        Assert.Equal(("Poste de travail", "pc-07", null, null), (seen.Type, seen.Hostname, seen.SerialNumber, seen.Model));
+        Assert.Equal(("Workstation", "pc-07", null, null), (seen.Type, seen.Hostname, seen.SerialNumber, seen.Model));
     }
 }

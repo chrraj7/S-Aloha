@@ -4,9 +4,9 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 const all = vi.fn(() => Promise.resolve([
-  { id: 12, title: 'Remplacer le disque', status: 'En cours', dueDate: '2020-01-10T00:00:00Z', raci: [],
+  { id: 12, title: 'Remplacer le disque', status: 'In progress', dueDate: '2020-01-10T00:00:00Z', raci: [],
     problem: { id: 4, reference: 'PRB-2026-0004', title: 'Latence de l’ERP' } },
-  { id: 13, title: 'Documenter', status: 'Terminée', dueDate: '2020-01-10T00:00:00Z', raci: [],
+  { id: 13, title: 'Documenter', status: 'Done', dueDate: '2020-01-10T00:00:00Z', raci: [],
     problem: { id: 4, reference: 'PRB-2026-0004', title: 'Latence de l’ERP' } },
 ]))
 vi.mock('../../../api', () => ({ getUser: () => ({ username: 'gest' }), api: { actions: { all: (...a) => all(...a) } } }))

@@ -148,7 +148,7 @@ it('Administration › Organisation : le fuseau, le calendrier par défaut et l�
   expect(await screen.findByText('07/12/2026 15:04')).toBeTruthy()
   fireEvent.change(screen.getByLabelText('Fuseau horaire'), { target: { value: 'Pacific/Tahiti' } })
   fireEvent.click(screen.getByLabelText('Samedi'))
-  fireEvent.change(screen.getByLabelText('Résumé quotidien des courriels'), { target: { value: '06:45' } })
+  fireEvent.change(screen.getByLabelText('Daily digest des courriels'), { target: { value: '06:45' } })
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
   await waitFor(() => expect(save).toHaveBeenCalled())
   expect(save.mock.calls[0][0]).toMatchObject({ timeZone: 'Pacific/Tahiti', defaultWorkingDays: '1,2,3,4,5,6', digestTime: '06:45',

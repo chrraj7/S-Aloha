@@ -143,7 +143,7 @@ export default function RecordBlocks({ config, record, editable, isManager, onSa
                   return (
                     <div key={fd.key} className={fd.type === 'textarea' || fd.full ? 'full' : undefined}>
                       <dt>{fd.label}</dt>
-                      <dd className={fd.type === 'textarea' ? 'is-text' : undefined}>{v ?? <span className="muted">Non renseigné</span>}</dd>
+                      <dd className={fd.type === 'textarea' ? 'is-text' : undefined}>{v ?? <span className="muted">Not specified</span>}</dd>
                     </div>)
                 })}
               </dl>

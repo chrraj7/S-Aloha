@@ -10,7 +10,7 @@ const data = {
   kpis: { open: 3, knownErrors: 1, incidentsPerProblem: 2, rcaPending: 0, rootCauseRate: 75, recurrences: 1 },
   topServices: [], funnel: [{ stage: 'Identifié', count: 1 }],
   actions: { open: 0, overdue: 0, done: 0, overdueList: [] },
-  topProblems: [{ id: 4, reference: 'PRB-2026-0004', title: 'Certificat expiré', status: 'Résolu', incidents: 6 }],
+  topProblems: [{ id: 4, reference: 'PRB-2026-0004', title: 'Certificat expiré', status: 'Resolved', incidents: 6 }],
 }
 
 it('PRB-33 à PRB-35 : cause racine, récurrences en alerte, problèmes aux incidents les plus nombreux', () => {

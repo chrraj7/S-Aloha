@@ -13,15 +13,15 @@ vi.mock('./TypingSuggestions', () => ({ default: ({ text }) => <p>Cas similaires
 
 const { default: RecordList } = await import('./RecordList')
 
-const row = id => ({ id, reference: `INC-2026-${String(id).padStart(4, '0')}`, title: `Incident ${id}`, status: 'Nouveau' })
+const row = id => ({ id, reference: `INC-2026-${String(id).padStart(4, '0')}`, title: `Incident ${id}`, status: 'New' })
 let page
 beforeEach(() => { page = vi.fn(() => Promise.resolve({ items: [row(5), row(6)], total: 60 })) })
 afterEach(cleanup)
 
 const config = (extra = {}) => ({
   title: 'Incidents', sub: '', basePath: '/incidents', empty: 'Aucun incident.', ownerLabel: 'Assignés à moi',
-  statuses: [{ value: 'Nouveau' }, { value: 'En cours' }], columns: [],
-  fields: [{ key: 'title', label: 'Titre', required: true }, { key: 'impact', label: 'Impact', type: 'select', options: ['Faible', 'Élevé'], required: true }],
+  statuses: [{ value: 'New' }, { value: 'In progress' }], columns: [],
+  fields: [{ key: 'title', label: 'Titre', required: true }, { key: 'impact', label: 'Impact', type: 'select', options: ['Low', 'High'], required: true }],
   createLabel: '+ Déclarer un incident', createTitle: 'Déclarer un incident',
   api: { page: (...a) => page(...a), create: vi.fn() }, ...extra,
 })
@@ -36,27 +36,27 @@ const renderAt = (url, c = config()) => render(
 const where = () => screen.getByTestId('where').textContent
 
 it('constats 12, 15 : les filtres, la recherche, la page et une vue prédéfinie se lisent dans l’adresse et partent à l’API', async () => {
-  renderAt('/incidents?status=En+cours&q=vpn&mine=1&page=2&major=1')
+  renderAt('/incidents?status=In+progress&q=vpn&mine=1&page=2&major=1')
   await screen.findByText('Incident 5')
-  expect(page).toHaveBeenCalledWith({ status: 'En cours', q: 'vpn', major: '1', owner: 'me', page: 2, size: 25 })
-  expect(screen.getByLabelText('Statut').value).toBe('En cours')
+  expect(page).toHaveBeenCalledWith({ status: 'In progress', q: 'vpn', major: '1', owner: 'me', page: 2, size: 25 })
+  expect(screen.getByLabelText('Statut').value).toBe('In progress')
   expect(screen.getByLabelText('Rechercher').value).toBe('vpn')
   expect(screen.getByLabelText('Assignés à moi').checked).toBe(true)
   expect(screen.getByText('26–50 sur 60')).toBeTruthy()
 })
 
 it('constat 12 : changer de page garde les filtres ; changer de filtre ramène à la première page', async () => {
-  renderAt('/incidents?status=Nouveau&page=2')
+  renderAt('/incidents?status=New&page=2')
   await screen.findByText('Incident 5')
   fireEvent.click(screen.getByRole('button', { name: 'Suivant ›' }))
-  await waitFor(() => expect(where()).toBe('/incidents?status=Nouveau&page=3'))
-  await waitFor(() => expect(page).toHaveBeenLastCalledWith({ status: 'Nouveau', page: 3, size: 25 }))
-  fireEvent.change(screen.getByLabelText('Statut'), { target: { value: 'En cours' } })
-  await waitFor(() => expect(where()).toBe('/incidents?status=En+cours'))
-  await waitFor(() => expect(page).toHaveBeenLastCalledWith({ status: 'En cours', page: 1, size: 25 }))
+  await waitFor(() => expect(where()).toBe('/incidents?status=New&page=3'))
+  await waitFor(() => expect(page).toHaveBeenLastCalledWith({ status: 'New', page: 3, size: 25 }))
+  fireEvent.change(screen.getByLabelText('Statut'), { target: { value: 'In progress' } })
+  await waitFor(() => expect(where()).toBe('/incidents?status=In+progress'))
+  await waitFor(() => expect(page).toHaveBeenLastCalledWith({ status: 'In progress', page: 1, size: 25 }))
   fireEvent.change(screen.getByLabelText('Rechercher'), { target: { value: ' imprimante ' } })
   fireEvent.submit(screen.getByRole('search', { name: 'Filtrer : Incidents' }))
-  await waitFor(() => expect(where()).toBe('/incidents?status=En+cours&q=imprimante'))
+  await waitFor(() => expect(where()).toBe('/incidents?status=In+progress&q=imprimante'))
 })
 
 it('constats 11, 14 : un squelette pendant le chargement, puis des lignes qui sont de vrais liens', async () => {
@@ -79,9 +79,9 @@ it('constats 11, 14 : un squelette pendant le chargement, puis des lignes qui so
 
 it('un registre sans pagination côté API lit la liste entière, sans pages', async () => {
   const list = vi.fn(() => Promise.resolve(Array.from({ length: 30 }, (_, i) => row(i + 1))))
-  renderAt('/incidents?status=Nouveau', config({ api: { list, create: vi.fn() } }))
+  renderAt('/incidents?status=New', config({ api: { list, create: vi.fn() } }))
   await screen.findByText('Incident 30')
-  expect(list).toHaveBeenCalledWith({ status: 'Nouveau' })
+  expect(list).toHaveBeenCalledWith({ status: 'New' })
   expect(screen.queryByRole('navigation', { name: 'Pages du registre' })).toBeNull()
 })
 
@@ -98,7 +98,7 @@ it('constats 16, 51 : la création en deux colonnes dit ce qui manque, et la sui
   expect(save.disabled).toBe(true)
   expect(screen.getByText('À renseigner : Titre, Impact.')).toBeTruthy()
   fireEvent.change(screen.getByLabelText(/^Titre/), { target: { value: 'VPN injoignable' } })
-  fireEvent.change(screen.getByLabelText(/^Impact/), { target: { value: 'Élevé' } })
+  fireEvent.change(screen.getByLabelText(/^Impact/), { target: { value: 'High' } })
   expect(within(aside).getByText('Cas similaires à « VPN injoignable »')).toBeTruthy()
   // Ce qui remplit les champs (suggestions du tri, « même panne ») en tête : les cas similaires, parfois longs, suivent.
   expect([...aside.children].map(e => e.textContent)).toEqual(['Même panne', 'Cas similaires à « VPN injoignable »'])
@@ -107,7 +107,7 @@ it('constats 16, 51 : la création en deux colonnes dit ce qui manque, et la sui
   expect(screen.getByText('Sera rattaché à INC-2026-0001.')).toBeTruthy()
   fireEvent.click(save)
   expect(await screen.findByText('Fiche')).toBeTruthy()
-  expect(create.mock.calls[0][0]).toMatchObject({ title: 'VPN injoignable', impact: 'Élevé' })
+  expect(create.mock.calls[0][0]).toMatchObject({ title: 'VPN injoignable', impact: 'High' })
   expect(afterCreate).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }), expect.objectContaining({ _parent: 'INC-2026-0001' }))
   expect(where()).toBe('/incidents/42')
 })
@@ -115,7 +115,7 @@ it('constats 16, 51 : la création en deux colonnes dit ce qui manque, et la sui
 it('constat 34 : un champ de la fiche dans l’adresse préremplit le formulaire, sans filtrer le registre', async () => {
   renderAt('/incidents?nouveau=1&impact=Faible')
   expect(await screen.findByRole('heading', { name: 'Déclarer un incident' })).toBeTruthy()
-  expect(screen.getByLabelText(/^Impact/).value).toBe('Faible')
+  expect(screen.getByLabelText(/^Impact/).value).toBe('Low')
   await waitFor(() => expect(page).toHaveBeenCalledWith({ page: 1, size: 25 }))
   // Le retour au registre : le préremplissage et `nouveau` quittent l'adresse, la liste revient.
   fireEvent.click(screen.getByRole('button', { name: '← Retour au registre' }))
@@ -142,7 +142,7 @@ it('distingue un registre vide d’un filtre sans résultat, et propose d’effa
   expect(screen.queryByRole('table')).toBeNull()
   expect(screen.queryByText(/Rien ne correspond/)).toBeNull()
   cleanup()
-  renderAt('/incidents?q=vpn&status=En+cours')
+  renderAt('/incidents?q=vpn&status=In+progress')
   expect(await screen.findByRole('heading', { name: 'Rien ne correspond à ces filtres' })).toBeTruthy()
   expect(screen.queryByRole('heading', { name: 'Aucun incident' })).toBeNull()
   // Filtré : le bouton de création reste dans la barre.
@@ -178,7 +178,7 @@ it('audit de design, A21 : la pagination commune disparaît quand tout tient sur
 // Audit de design, A25 : le registre dit son ordre et se trie par ses en-têtes ; le tri vit dans l'adresse.
 it('A25 : l’ordre par défaut est écrit ; un en-tête triable fait le tour croissant, décroissant, par défaut', async () => {
   const c = config({ columns: [{ h: 'Priorité', sort: 'priority', v: () => 'P3' }, { h: 'Service', v: () => '—' }] })
-  renderAt('/incidents?status=Nouveau&page=2', c)
+  renderAt('/incidents?status=New&page=2', c)
   await screen.findByText('Incident 5')
   expect(screen.getByText('Les plus récents d’abord.')).toBeTruthy()
   const header = name => screen.getByRole('columnheader', { name: new RegExp('^' + name) })
@@ -189,18 +189,18 @@ it('A25 : l’ordre par défaut est écrit ; un en-tête triable fait le tour cr
 
   fireEvent.click(within(header('Priorité')).getByRole('button'))
   // Trier ramène à la première page et garde les filtres.
-  await waitFor(() => expect(where()).toBe('/incidents?status=Nouveau&sort=priority'))
-  await waitFor(() => expect(page).toHaveBeenLastCalledWith({ status: 'Nouveau', sort: 'priority', page: 1, size: 25 }))
+  await waitFor(() => expect(where()).toBe('/incidents?status=New&sort=priority'))
+  await waitFor(() => expect(page).toHaveBeenLastCalledWith({ status: 'New', sort: 'priority', page: 1, size: 25 }))
   expect(header('Priorité').getAttribute('aria-sort')).toBe('ascending')
   expect(screen.getByText(/Trié par priorité, ordre croissant\./)).toBeTruthy()
 
   fireEvent.click(within(header('Priorité')).getByRole('button'))
-  await waitFor(() => expect(where()).toBe('/incidents?status=Nouveau&sort=-priority'))
+  await waitFor(() => expect(where()).toBe('/incidents?status=New&sort=-priority'))
   expect(header('Priorité').getAttribute('aria-sort')).toBe('descending')
   expect(screen.getByText(/ordre décroissant\./)).toBeTruthy()
 
   fireEvent.click(within(header('Priorité')).getByRole('button'))
-  await waitFor(() => expect(where()).toBe('/incidents?status=Nouveau'))
+  await waitFor(() => expect(where()).toBe('/incidents?status=New'))
   expect(screen.getByText('Les plus récents d’abord.')).toBeTruthy()
 })
 

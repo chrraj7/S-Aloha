@@ -10,10 +10,10 @@ namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 /// </summary>
 public class DiscoveredAsset : IHasPerimeter
 {
-    public const string ToReconcile = "À rapprocher";
-    public const string Reconciled = "Rapproché";
-    public const string Ignored = "Ignoré";
-    public const string InConflict = "En conflit";
+    public const string ToReconcile = "To reconcile";
+    public const string Reconciled = "Reconciled";
+    public const string Ignored = "Ignored";
+    public const string InConflict = "In conflict";
     public static readonly string[] Statuses = [ToReconcile, InConflict, Reconciled, Ignored];
     /// <summary>Statuts qui attendent une décision du gestionnaire.</summary>
     public static readonly string[] Open = [ToReconcile, InConflict];
@@ -29,7 +29,7 @@ public class DiscoveredAsset : IHasPerimeter
     [MaxLength(100)] public string? Model { get; set; }
     [MaxLength(150)] public string? DetectedOs { get; set; }
     /// <summary>Type de CI déduit (valeurs de <see cref="ConfigurationItem.Types"/>).</summary>
-    [MaxLength(30)] public string DetectedType { get; set; } = "Autre";
+    [MaxLength(30)] public string DetectedType { get; set; } = "Other";
     [MaxLength(150)] public string? Location { get; set; }
     [MaxLength(250)] public string? OpenPorts { get; set; }
     /// <summary>CFG-49 : bannières lues sur les ports ouverts, une par ligne (« 22 SSH-2.0-OpenSSH_9.6 »).</summary>
@@ -81,11 +81,11 @@ public class DiscoveryJob : IHasPerimeter
     public static readonly string[] ScanTypes = ["IpSweep", "Snmp", "ActiveDirectory", "Ssh", "Proxmox", "VCenter", "WinRm"];
     /// <summary>Types dont la cible est l'URL d'une API (hyperviseurs, CFG-54), et non une plage IP.</summary>
     public static readonly string[] ApiScanTypes = ["Proxmox", "VCenter"];
-    public const string NeverRun = "Jamais lancée";
-    public const string Queued = "En file";
-    public const string Running = "En cours";
-    public const string Succeeded = "Réussie";
-    public const string Failed = "En échec";
+    public const string NeverRun = "Never run";
+    public const string Queued = "Queued";
+    public const string Running = "In progress";
+    public const string Succeeded = "Succeeded";
+    public const string Failed = "Failed";
     public const string DefaultPorts = "22,80,443,135,445,3389,5985,9100";
 
     public int Id { get; set; }
@@ -203,7 +203,7 @@ public static class HostKeyChange
 /// </summary>
 public class RelationProposal : IHasPerimeter
 {
-    public const string Proposed = "Proposée", Accepted = "Acceptée", Dismissed = "Écartée";
+    public const string Proposed = "Proposed", Accepted = "Accepted", Dismissed = "Dismissed";
     public static readonly string[] Statuses = [Proposed, Accepted, Dismissed];
 
     public int Id { get; set; }
@@ -213,7 +213,7 @@ public class RelationProposal : IHasPerimeter
     public int TargetAssetId { get; set; }
     public DiscoveredAsset? TargetAsset { get; set; }
     /// <summary>Type de relation de la CMDB (<see cref="CiRelationship.Types"/>).</summary>
-    [MaxLength(30)] public string Type { get; set; } = "Héberge";
+    [MaxLength(30)] public string Type { get; set; } = "Hosts";
     [MaxLength(300)] public string Reason { get; set; } = "";
     [MaxLength(20)] public string Status { get; set; } = Proposed;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

@@ -14,7 +14,7 @@ export default function Problems() {
   const config = useCategoryConfig(useServiceConfig(problemConfig), 'problem')
   const [params] = useSearchParams()
   if (!config) return <Loading page />
-  const known = params.get('status') === 'Erreur connue'
+  const known = params.get('status') === 'Known error'
   return <RecordList config={known ? {
     ...config, title: 'Erreurs connues',
     sub: 'Problèmes dont la cause est identifiée et le contournement documenté, en attente de correction définitive.',

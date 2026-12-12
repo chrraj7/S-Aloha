@@ -11,21 +11,21 @@ public record CiAttribute(string Key, string Label, string Kind = CiAttributes.T
 /// </summary>
 public static class CiAttributes
 {
-    public const string Text = "texte", Number = "nombre", Url = "url";
+    public const string Text = "text", Number = "number", Url = "url";
     public const int MaxLength = 200;
 
     public static readonly Dictionary<string, CiAttribute[]> ByType = new()
     {
-        ["Serveur"] = [new("cpu", "Processeurs (cœurs)", Number), new("memoryGb", "Mémoire (Go)", Number), new("diskGb", "Disque (Go)", Number),
+        ["Server"] = [new("cpu", "Processeurs (cœurs)", Number), new("memoryGb", "Mémoire (Go)", Number), new("diskGb", "Disque (Go)", Number),
                        new("hypervisor", "Hyperviseur"), new("role", "Rôle")],
         ["Application"] = [new("version", "Version"), new("publisher", "Éditeur"), new("url", "Adresse", Url), new("license", "Licence")],
-        ["Base de données"] = [new("engine", "Moteur"), new("version", "Version"), new("sizeGb", "Taille (Go)", Number), new("instance", "Instance")],
-        ["Réseau"] = [new("firmware", "Micrologiciel"), new("ports", "Ports", Number), new("role", "Rôle")],
-        ["Stockage"] = [new("capacityTb", "Capacité (To)", Number), new("protocol", "Protocole"), new("raid", "RAID")],
-        ["Poste de travail"] = [new("user", "Utilisateur"), new("cpu", "Processeurs (cœurs)", Number), new("memoryGb", "Mémoire (Go)", Number)],
-        ["Logiciel"] = [new("version", "Version"), new("publisher", "Éditeur"), new("license", "Licence"), new("installs", "Installations", Number)],
-        ["Autre"] = [],
-        ["Données"] = [new("format", "Format"), new("volumeGb", "Volume (Go)", Number), new("retention", "Durée de conservation")],
+        ["Database"] = [new("engine", "Moteur"), new("version", "Version"), new("sizeGb", "Taille (Go)", Number), new("instance", "Instance")],
+        ["Network"] = [new("firmware", "Micrologiciel"), new("ports", "Ports", Number), new("role", "Rôle")],
+        ["Storage"] = [new("capacityTb", "Capacité (To)", Number), new("protocol", "Protocole"), new("raid", "RAID")],
+        ["Workstation"] = [new("user", "Utilisateur"), new("cpu", "Processeurs (cœurs)", Number), new("memoryGb", "Mémoire (Go)", Number)],
+        ["Software"] = [new("version", "Version"), new("publisher", "Éditeur"), new("license", "Licence"), new("installs", "Installations", Number)],
+        ["Other"] = [],
+        ["Data"] = [new("format", "Format"), new("volumeGb", "Volume (Go)", Number), new("retention", "Durée de conservation")],
     };
 
     /// <summary>

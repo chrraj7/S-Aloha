@@ -26,7 +26,7 @@ public class DiscoveryEvidenceTests(ApiFixture api)
 
     private static object Server(string title, int perimeter, DateTime endOfSupport) => new
     {
-        title, ciType = "Serveur", environment = "Production", status = "En service", perimeterId = perimeter, endOfSupport,
+        title, ciType = "Server", environment = "Production", status = "In service", perimeterId = perimeter, endOfSupport,
         ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
     };
 
@@ -129,7 +129,7 @@ public class DiscoveryEvidenceTests(ApiFixture api)
         await using (var db = api.Database())
         {
             // Validée (NIS-05 exige toutes les réponses : le statut est posé directement).
-            (await db.Assessments.FindAsync(id))!.Status = "Validée";
+            (await db.Assessments.FindAsync(id))!.Status = "Validated";
             await db.SaveChangesAsync();
         }
         Assert.Equal(HttpStatusCode.BadRequest, (await user.PostAsync(url, null)).StatusCode);

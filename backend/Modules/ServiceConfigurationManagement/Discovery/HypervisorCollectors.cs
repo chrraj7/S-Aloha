@@ -170,7 +170,7 @@ public class ProxmoxCollector(AppDbContext db) : IDiscoveryCollector
             foreach (var node in HypervisorApi.Items(Data(await api.SendAsync(HttpMethod.Get, "api2/json/cluster/status", Auth, ct)))
                          .Where(n => HypervisorApi.Str(n, "type") == "node"))
                 results.Add(new Observation("Proxmox", IpAddress: HypervisorApi.Str(node, "ip"), Hostname: HypervisorApi.Str(node, "name")?.ToLowerInvariant(),
-                    Os: version is null ? "Proxmox VE" : $"Proxmox VE {version}", Type: "Serveur"));
+                    Os: version is null ? "Proxmox VE" : $"Proxmox VE {version}", Type: "Server"));
 
             foreach (var vm in HypervisorApi.Items(Data(await api.SendAsync(HttpMethod.Get, "api2/json/cluster/resources?type=vm", Auth, ct))).Take(MaxMachines))
             {
@@ -179,7 +179,7 @@ public class ProxmoxCollector(AppDbContext db) : IDiscoveryCollector
                 if (node is null || kind is not ("qemu" or "lxc") || id is null) continue;
                 var config = Data(await api.SendAsync(HttpMethod.Get, $"api2/json/nodes/{Uri.EscapeDataString(node)}/{kind}/{id}/config", Auth, ct, optional: true));
                 results.Add(new Observation("Proxmox", MacAddress: MacOf(config), Hostname: name?.ToLowerInvariant(),
-                    Os: OsType(HypervisorApi.Str(config, "ostype")), Type: "Serveur",
+                    Os: OsType(HypervisorApi.Str(config, "ostype")), Type: "Server",
                     Raw: $"Proxmox : {(kind == "qemu" ? "VM" : "conteneur")} {id} ({HypervisorApi.Str(vm, "status")}) sur le nœud {node}",
                     HostedBy: node.ToLowerInvariant(), HostedReason: $"Proxmox VE : {(kind == "qemu" ? "VM" : "conteneur")} {id} sur le nœud {node}"));
             }
@@ -248,7 +248,7 @@ public class VCenterCollector(AppDbContext db) : IDiscoveryCollector
                 if (hostId is null || hostName is null) continue;
                 var hostIp = IPAddress.TryParse(hostName, out _) ? hostName : null;
                 results.Add(new Observation("VCenter", IpAddress: hostIp, Hostname: hostIp is null ? hostName : null,
-                    Vendor: "VMware", Os: "VMware ESXi", Type: "Serveur"));
+                    Vendor: "VMware", Os: "VMware ESXi", Type: "Server"));
                 foreach (var vm in HypervisorApi.Items(await api.SendAsync(HttpMethod.Get, $"api/vcenter/vm?hosts={Uri.EscapeDataString(hostId)}", Auth, ct)))
                 {
                     if (++machines > ProxmoxCollector.MaxMachines || HypervisorApi.Str(vm, "vm") is not { } vmId) continue;
@@ -256,7 +256,7 @@ public class VCenterCollector(AppDbContext db) : IDiscoveryCollector
                     var identity = await api.SendAsync(HttpMethod.Get, $"api/vcenter/vm/{Uri.EscapeDataString(vmId)}/guest/identity", Auth, ct, optional: true);
                     var name = HypervisorApi.Str(identity, "host_name") ?? HypervisorApi.Str(vm, "name");
                     results.Add(new Observation("VCenter", IpAddress: HypervisorApi.Str(identity, "ip_address"), MacAddress: MacOf(detail),
-                        Hostname: name?.ToLowerInvariant(), Os: GuestOs(identity, HypervisorApi.Str(detail, "guest_OS")), Type: "Serveur",
+                        Hostname: name?.ToLowerInvariant(), Os: GuestOs(identity, HypervisorApi.Str(detail, "guest_OS")), Type: "Server",
                         Raw: $"vCenter : VM {vmId} ({HypervisorApi.Str(vm, "power_state")}) sur l'hôte {hostName}",
                         HostedBy: hostIp ?? hostName, HostedReason: $"vCenter : VM {vmId} sur l'hôte {hostName}"));
                 }

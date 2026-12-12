@@ -18,8 +18,8 @@ vi.mock('../../../core/useManagesPerimeter', () => ({ default: () => manager }))
 
 const { default: ChangeSchedule } = await import('./ChangeSchedule')
 const local = (y, m, d, h = 0) => new Date(y, m - 1, d, h)
-const change = (id, start, extra = {}) => ({ id, reference: `CHG-2026-${String(id).padStart(4, '0')}`, title: `Changement ${id}`, status: 'Planifié',
-  changeType: 'Normal', risk: 'Faible', plannedStart: start.toISOString(), plannedEnd: new Date(start.getTime() + 2 * 3600e3).toISOString(),
+const change = (id, start, extra = {}) => ({ id, reference: `CHG-2026-${String(id).padStart(4, '0')}`, title: `Changement ${id}`, status: 'Scheduled',
+  changeType: 'Normal', risk: 'Low', plannedStart: start.toISOString(), plannedEnd: new Date(start.getTime() + 2 * 3600e3).toISOString(),
   ownerDisplayName: 'Owner', conflicts: [], ...extra })
 
 beforeEach(() => {
@@ -65,7 +65,7 @@ it('constat 33 : un gel se pose sur les semaines qu’il couvre ; un changement 
   freezes = [{ id: 1, reason: 'Clôture comptable', start: local(2026, 12, 1).toISOString(), end: local(2026, 12, 3).toISOString() }]
   changes = [
     change(1, local(2026, 12, 2, 9)),
-    change(2, local(2026, 12, 2, 14), { changeType: 'Urgent' }),
+    change(2, local(2026, 12, 2, 14), { changeType: 'Emergency' }),
     change(3, local(2026, 12, 9, 9)),
     // Commencé avant la fenêtre, fini dedans : rangé dans la première semaine.
     change(4, local(2026, 11, 20, 9), { plannedEnd: local(2026, 11, 24, 9).toISOString() }),

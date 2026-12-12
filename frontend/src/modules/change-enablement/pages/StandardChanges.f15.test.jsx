@@ -7,10 +7,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 // un modèle suspendu est signalé en tête de page.
 let role = 'User'
 let models = [
-  { id: 2, name: 'Redémarrage serveur', description: '', risk: 'Faible', active: true },
-  { id: 3, name: 'Correctifs mensuels', description: '', risk: 'Faible', active: true,
+  { id: 2, name: 'Redémarrage serveur', description: '', risk: 'Low', active: true },
+  { id: 3, name: 'Correctifs mensuels', description: '', risk: 'Low', active: true,
     suspendedAt: '2026-10-23T08:00:00Z', suspendedByChangeId: 12, suspendedByChange: 'CHG-2026-0012' },
-  { id: 4, name: 'Ancien modèle', description: '', risk: 'Faible', active: false },
+  { id: 4, name: 'Ancien modèle', description: '', risk: 'Low', active: false },
 ]
 const page = vi.fn(() => Promise.resolve({ items: [], total: 0 }))
 vi.mock('../../../api', () => ({

@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 // F15, constat 56 (audit du 2026-11-30) : la vérification et la découverte d'un CI sont dans la
 // colonne de contexte de sa fiche, comme les cas similaires des autres fiches.
-const ci = { id: 3, reference: 'CI-2026-0003', title: 'srv-web-01', status: 'En service', ciType: 'Serveur', environment: 'Production',
+const ci = { id: 3, reference: 'CI-2026-0003', title: 'srv-web-01', status: 'In service', ciType: 'Server', environment: 'Production',
   ownerType: 'User', ownerId: 'gest', ownerDisplayName: 'Gestionnaire', perimeterId: 1, createdByDisplayName: 'U',
   createdAt: '2026-11-30T08:00:00Z', lastVerifiedAt: null, attributes: {} }
 vi.mock('../../../api', () => ({
@@ -14,7 +14,7 @@ vi.mock('../../../api', () => ({
     features: () => Promise.resolve([]),
     configurationItems: { get: () => Promise.resolve({ ...ci }), transitions: () => Promise.resolve({}),
       attributeTypes: () => Promise.resolve([]) },
-    discovery: { staging: { list: () => Promise.resolve([{ id: 8, hostname: 'srv-web-01', status: 'Rapproché', sources: 'IpSweep',
+    discovery: { staging: { list: () => Promise.resolve([{ id: 8, hostname: 'srv-web-01', status: 'Reconciled', sources: 'IpSweep',
       lastSeenAt: '2026-12-01T08:00:00Z' }]) } },
     perimeters: { mine: () => Promise.resolve([{ id: 1, name: 'Siège', role: 'Manager' }]) },
     services: { list: () => Promise.resolve([]) },

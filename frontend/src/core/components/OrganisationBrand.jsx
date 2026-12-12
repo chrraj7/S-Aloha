@@ -8,16 +8,16 @@ import { logoUrl, supportOf } from '../organisation'
  */
 
 /**
- * Logo de l'organisation sur un fond `clair`, `sombre`, ou celui du thème (`theme` : la version claire sous le
+ * Logo de l'organisation sur un fond `light`, `dark`, ou celui du thème (`theme` : la version claire sous le
  * thème clair, la sombre sous le thème sombre) ; à défaut de logo, l'emblème de S-Aloha (`fallback`).
  */
-export function OrganisationLogo({ org, background = 'clair', size = 32, fallback = true }) {
-  const light = logoUrl(org, 'clair')
-  const dark = logoUrl(org, 'sombre')
+export function OrganisationLogo({ org, background = 'light', size = 32, fallback = true }) {
+  const light = logoUrl(org, 'light')
+  const dark = logoUrl(org, 'dark')
   if (!light) return fallback ? <BrandMark size={size} /> : null
   const img = (src, className = '') => (
     <img className={'org-logo ' + className} src={src} alt="" style={{ height: size, maxWidth: size * 4 }} />)
-  if (background !== 'theme' || light === dark) return img(background === 'sombre' ? dark : light)
+  if (background !== 'theme' || light === dark) return img(background === 'dark' ? dark : light)
   return <>{img(light, 'for-light')}{img(dark, 'for-dark')}</>
 }
 
@@ -25,7 +25,7 @@ export function OrganisationLogo({ org, background = 'clair', size = 32, fallbac
 export function PanelBrand({ org, subtitle }) {
   return (
     <div className="panel-brand">
-      {logoUrl(org) && <div className="panel-brand-logo"><OrganisationLogo org={org} background="sombre" size={28} /></div>}
+      {logoUrl(org) && <div className="panel-brand-logo"><OrganisationLogo org={org} background="dark" size={28} /></div>}
       <p className="brand-name">{org.name || 'S-Aloha'}</p>
       <p className="brand-sub">{org.name ? 'S-Aloha' : subtitle}</p>
     </div>

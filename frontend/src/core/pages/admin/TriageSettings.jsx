@@ -75,7 +75,7 @@ export default function TriageSettings() {
           { h: 'Corrigées', v: f => `${f.correctedShare} %` },
           { h: 'Rejetées', v: f => `${f.rejectedShare} %` },
           { h: 'Laissées', v: f => `${f.leftShare} %` },
-          { h: 'En attente', v: f => f.pending },
+          { h: 'On hold', v: f => f.pending },
         ]} />
         <p className="muted small">Laissée : sans décision quand l’incident a quitté « Nouveau », ou expirée. En attente : incident encore Nouveau.</p>
       </>}

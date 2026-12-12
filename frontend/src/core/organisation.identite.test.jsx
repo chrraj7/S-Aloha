@@ -13,12 +13,12 @@ import Organisation from './pages/admin/Organisation'
 const PAPEETE = {
   timeZone: 'Pacific/Tahiti', name: 'Mairie de Papeete', shortName: 'Papeete', loginMessage: 'Comptes de la mairie seulement.',
   support: { email: 'support@papeete.example', phone: '+689 40 00 00 00', url: 'https://support.papeete.example' },
-  logos: { clair: 'a1b2c3d4e5f60718', sombre: null },
+  logos: { light: 'a1b2c3d4e5f60718', dark: null },
 }
 const settings = {
   timeZone: 'Europe/Paris', defaultWorkingDays: '', defaultOpeningTime: null, defaultClosingTime: null, defaultHolidays: '', digestTime: '07:30',
   localNow: '2026-12-07T15:04:00', problem: null, updatedAt: null, updatedBy: null,
-  name: '', shortName: '', loginMessage: '', support: { email: '', phone: '', url: '' }, logos: { clair: null, sombre: null },
+  name: '', shortName: '', loginMessage: '', support: { email: '', phone: '', url: '' }, logos: { light: null, dark: null },
 }
 const read = vi.fn()
 const save = vi.fn()
@@ -80,9 +80,9 @@ it('ORG-04, ORG-06 : la page de connexion porte l’organisation, « avec S-Aloh
 })
 
 it('ORG-05 : le logo par sa version ; le sombre se replie sur le clair ; sous le thème, la version de chacun', () => {
-  expect(logoUrl(PAPEETE, 'sombre')).toBe('/api/organisation/logo?theme=clair&v=a1b2c3d4e5f60718')
-  const both = { ...PAPEETE, logos: { clair: 'aaaa', sombre: 'bbbb' } }
-  expect(logoUrl(both, 'sombre')).toBe('/api/organisation/logo?theme=sombre&v=bbbb')
+  expect(logoUrl(PAPEETE, 'dark')).toBe('/api/organisation/logo?theme=light&v=a1b2c3d4e5f60718')
+  const both = { ...PAPEETE, logos: { light: 'aaaa', dark: 'bbbb' } }
+  expect(logoUrl(both, 'dark')).toBe('/api/organisation/logo?theme=dark&v=bbbb')
   const { container } = render(<OrganisationLogo org={both} background="theme" />)
   const imgs = [...container.querySelectorAll('img')]
   expect(imgs.map(i => i.className)).toEqual(['org-logo for-light', 'org-logo for-dark'])
@@ -102,15 +102,15 @@ it('ORG-06 : un lien du support autre que http(s) n’est pas rendu ; une page e
 it('ORG-07 : l’identité lue sans connexion avant le premier affichage', async () => {
   read.mockResolvedValueOnce(PAPEETE)
   await loadOrganisation()
-  expect(getOrganisation()).toMatchObject({ name: 'Mairie de Papeete', shortName: 'Papeete', logos: { clair: 'a1b2c3d4e5f60718', sombre: null } })
+  expect(getOrganisation()).toMatchObject({ name: 'Mairie de Papeete', shortName: 'Papeete', logos: { light: 'a1b2c3d4e5f60718', dark: null } })
   expect(document.title).toBe('Papeete · S-Aloha')
 })
 
 it('Administration › Organisation : l’identité s’enregistre seule, les logos se déposent et se retirent, l’aperçu suit la saisie', async () => {
   save.mockResolvedValue(settings)
   read.mockResolvedValue(PAPEETE)
-  saveLogo.mockResolvedValue({ clair: 'cafe0123cafe0123', sombre: null })
-  removeLogo.mockResolvedValue({ clair: null, sombre: null })
+  saveLogo.mockResolvedValue({ light: 'cafe0123cafe0123', dark: null })
+  removeLogo.mockResolvedValue({ light: null, dark: null })
   render(<Organisation />)
   const name = await screen.findByLabelText('Nom de l’organisation')
   fireEvent.change(name, { target: { value: 'Mairie de Papeete' } })
@@ -126,10 +126,10 @@ it('Administration › Organisation : l’identité s’enregistre seule, les lo
 
   const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'logo.png', { type: 'image/png' })
   fireEvent.change(screen.getByLabelText('Logo pour fond clair'), { target: { files: [file] } })
-  await waitFor(() => expect(saveLogo).toHaveBeenCalledWith('clair', file))
-  const retirer = await screen.findByRole('button', { name: 'Retirer le logo clair' })
-  expect(document.querySelector('img[src="/api/organisation/logo?theme=clair&v=cafe0123cafe0123"]')).toBeTruthy()
+  await waitFor(() => expect(saveLogo).toHaveBeenCalledWith('light', file))
+  const retirer = await screen.findByRole('button', { name: 'Retirer le logo light' })
+  expect(document.querySelector('img[src="/api/organisation/logo?theme=light&v=cafe0123cafe0123"]')).toBeTruthy()
   fireEvent.click(retirer)
-  await waitFor(() => expect(removeLogo).toHaveBeenCalledWith('clair'))
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Retirer le logo clair' })).toBeNull())
+  await waitFor(() => expect(removeLogo).toHaveBeenCalledWith('light'))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Retirer le logo light' })).toBeNull())
 })

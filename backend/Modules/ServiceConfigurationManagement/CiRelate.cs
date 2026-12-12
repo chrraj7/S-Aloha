@@ -29,7 +29,7 @@ public static class CiRelate
         if (target is null) return "Relation : le CI cible est introuvable.";
         if (target.Id == source.Id) return "Un CI ne peut pas être relié à lui-même.";
         if (target.PerimeterId != source.PerimeterId) return "Relation refusée : les deux CI sont dans deux périmètres différents.";
-        if (source.Status == "Retiré" || target.Status == "Retiré") return "Un CI retiré ne peut plus être relié.";
+        if (source.Status == "Retired" || target.Status == "Retired") return "Un CI retiré ne peut plus être relié.";
         if (await db.CiRelationships.AnyAsync(r => r.SourceId == source.Id && r.TargetId == target.Id && r.Type == type))
             return "Cette relation existe déjà.";
         // CAR-03 : une relation de données va d'une application vers des données, qui ont au plus un propriétaire.

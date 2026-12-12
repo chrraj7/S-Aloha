@@ -103,7 +103,7 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
         if (invalid is not null) return BadRequest(new { message = invalid });
         // PRB-25 : une action ne passe à Terminée qu'avec l'accord de son A (ou d'un gestionnaire) ;
         // son R la passe En cours puis demande l'approbation.
-        if (dto.Status == "Terminée" && a.Status != "Terminée" && !isManager && !IsAccountable(a))
+        if (dto.Status == "Done" && a.Status != "Done" && !isManager && !IsAccountable(a))
             return StatusCode(403, new { message = "Seul l'approbateur (A) de l'action ou un gestionnaire la déclare terminée : demander l'approbation." });
         a.Title = dto.Title; a.Description = dto.Description; a.DueDate = Dates.Utc(dto.DueDate);
         if (dto.Status != null && dto.Status != a.Status)
@@ -112,7 +112,7 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
             a.ApprovalRequestedAt = null; a.ApprovalRequestedBy = null;
             // PRB-18 : CompletedAt posé au seul passage à Terminée, effacé à la sortie (#24) ;
             // renommer une action terminée ne le change pas.
-            a.CompletedAt = dto.Status == "Terminée" ? DateTime.UtcNow : null;
+            a.CompletedAt = dto.Status == "Done" ? DateTime.UtcNow : null;
             a.Status = dto.Status;
         }
         var raciBefore = a.Raci.Select(r => new RaciAssignment { Role = r.Role, AssigneeType = r.AssigneeType, AssigneeId = r.AssigneeId }).ToList();
@@ -143,7 +143,7 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
         if (a is null || perimeter is null) return NotFound();
         var isR = a.Raci.Any(r => r.Role == "R" && User.Designates(r.AssigneeType, r.AssigneeId));
         if (!isR && !(await access.GetAsync()).ManagerOn(perimeter.Value)) return Forbid();
-        if (a.Status != "En cours")
+        if (a.Status != "In progress")
             return BadRequest(new { message = "Passer l'action En cours avant de demander son approbation." });
         if (!a.Raci.Any(r => r.Role == "A"))
             return BadRequest(new { message = "L'action n'a pas d'approbateur (A) : en désigner un dans la matrice RACI." });

@@ -4,8 +4,8 @@ import { ColumnChart, Kpi, ScoreRing, Tolerance } from './charts'
 import { date, fmt } from './exportCsv'
 import DataTable from '../../components/DataTable'
 
-const LEVEL_TONE = { Bon: 't-done', Dégradé: 't-wait', Critique: 't-bad' }
-const PRIORITY = { Critique: 'P1', Élevée: 'P2', Moyenne: 'P3', Basse: 'P4' }
+const LEVEL_TONE = { Good: 't-done', Degraded: 't-wait', Critical: 't-bad' }
+const PRIORITY = { Critical: 'P1', High: 'P2', Medium: 'P3', Low: 'P4' }
 
 /** Onglet Synthèse globale (REP-01 à REP-06). */
 export default function Overview({ data }) {

@@ -11,7 +11,7 @@ let items
 vi.mock('../../../api', () => ({
   getUser: () => ({ role }),
   api: {
-    services: { list: () => Promise.resolve([{ id: 1, title: 'Postes de travail', status: 'En service' }]) },
+    services: { list: () => Promise.resolve([{ id: 1, title: 'Postes de travail', status: 'In service' }]) },
     requestCatalog: { list: () => Promise.resolve(items), create: vi.fn(), update: vi.fn() },
   },
 }))

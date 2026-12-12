@@ -8,16 +8,16 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 const data = {
   summary: { applications: 2, governed: 1, hardware: 2, missingSerial: 0, supportPassed: 1, supportNear: 0, warrantyExpired: 1 },
   applications: [
-    { id: 1, reference: 'CI-2026-0001', title: 'Paie', appCode: 'PAIE', status: 'En service', environment: 'Production', governed: true,
-      criticality: 'Élevée', rtoHours: 4, rpoHours: 1 },
-    { id: 2, reference: 'CI-2026-0002', title: 'Intranet', appCode: null, status: 'En service', environment: 'Production', governed: false,
+    { id: 1, reference: 'CI-2026-0001', title: 'Paie', appCode: 'PAIE', status: 'In service', environment: 'Production', governed: true,
+      criticality: 'High', rtoHours: 4, rpoHours: 1 },
+    { id: 2, reference: 'CI-2026-0002', title: 'Intranet', appCode: null, status: 'In service', environment: 'Production', governed: false,
       criticality: null, rtoHours: null, rpoHours: null },
   ],
   hardware: [
-    { id: 3, reference: 'CI-2026-0003', title: 'srv-ancien', ciType: 'Serveur', status: 'En service', supportState: 'Fin de support dépassée',
-      warranty: 'Expirée', supportSource: 'Fiche du CI' },
-    { id: 4, reference: 'CI-2026-0004', title: 'srv-neuf', ciType: 'Serveur', status: 'En service', supportState: 'Supporté',
-      warranty: 'Sous garantie', supportSource: 'Fiche du CI' },
+    { id: 3, reference: 'CI-2026-0003', title: 'srv-ancien', ciType: 'Server', status: 'In service', supportState: 'End of support passed',
+      warranty: 'Expired', supportSource: 'Fiche du CI' },
+    { id: 4, reference: 'CI-2026-0004', title: 'srv-neuf', ciType: 'Server', status: 'In service', supportState: 'Supported',
+      warranty: 'Under warranty', supportSource: 'Fiche du CI' },
   ],
 }
 vi.mock('../../../api', () => ({ api: { configurationItems: { inventory: () => Promise.resolve(data) } } }))
@@ -37,14 +37,14 @@ it('constat 30 : la gouvernance incomplète est écrite dans la ligne ; RTO / RP
 
 it('constat 31 : une tuile filtre la liste qu’elle compte, et se défait au second clic', async () => {
   page()
-  const tile = await screen.findByRole('button', { name: /Fin de support dépassée/ })
+  const tile = await screen.findByRole('button', { name: /End of support passed/ })
   expect(tile.getAttribute('aria-pressed')).toBe('false')
   fireEvent.click(tile)
   expect(screen.getByRole('tab', { name: 'Actifs matériels' }).getAttribute('aria-selected')).toBe('true')
   expect(screen.getByText('srv-ancien')).toBeTruthy()
   expect(screen.queryByText('srv-neuf')).toBeNull()
-  expect(screen.getByRole('button', { name: /Fin de support dépassée/ }).getAttribute('aria-pressed')).toBe('true')
-  fireEvent.click(screen.getByRole('button', { name: /Fin de support dépassée/ }))
+  expect(screen.getByRole('button', { name: /End of support passed/ }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: /End of support passed/ }))
   expect(screen.getByText('srv-neuf')).toBeTruthy()
   // « Applications » ouvre celles à compléter.
   fireEvent.click(screen.getByRole('button', { name: /^Applications/ }))
@@ -64,16 +64,16 @@ it('A40 : à l’ouverture aucune tuile n’est enfoncée, et une tuile sans fil
 })
 
 it('A40 : une garantie ou un support non renseigné s’écrit en gris, sans badge', async () => {
-  data.hardware.push({ id: 5, reference: 'CI-2026-0005', title: 'sw-etage', ciType: 'Réseau', status: 'En service',
-    supportState: 'Non renseigné', warranty: 'Non renseigné', supportSource: 'Fiche du CI' })
+  data.hardware.push({ id: 5, reference: 'CI-2026-0005', title: 'sw-etage', ciType: 'Network', status: 'In service',
+    supportState: 'Not specified', warranty: 'Not specified', supportSource: 'Fiche du CI' })
   try {
     page()
     fireEvent.click(await screen.findByRole('tab', { name: 'Actifs matériels' }))
     const row = (await screen.findByText('sw-etage')).closest('tr')
-    const marks = within(row).getAllByText('Non renseigné')
+    const marks = within(row).getAllByText('Not specified')
     expect(marks).toHaveLength(2)
     for (const m of marks) expect(m.className).not.toContain('badge')
     // Un état qui demande une action garde son badge.
-    expect(within(screen.getByText('srv-ancien').closest('tr')).getByText('Expirée').className).toContain('badge')
+    expect(within(screen.getByText('srv-ancien').closest('tr')).getByText('Expired').className).toContain('badge')
   } finally { data.hardware.pop() }
 })

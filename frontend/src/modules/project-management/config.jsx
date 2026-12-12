@@ -1,7 +1,7 @@
 import { api } from '../../api'
 import { titleField, descriptionField, ownerField, dateTimeFr, calendarFr } from '../../core/fields'
 
-export const METHODS = ['Scrum', 'Kanban', 'Cycle en V', 'PRINCE2', 'Hybride']
+export const METHODS = ['Scrum', 'Kanban', 'V-model', 'PRINCE2', 'Hybrid']
 
 /** Composants (PRJ-03) : libellé et rôle, pour le choix d'un projet hybride. */
 export const COMPONENTS = [
@@ -28,8 +28,8 @@ const money = (v) => (v === null || v === undefined ? '—' : Number(v).toLocale
 export const projectConfig = {
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
   // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
-  stepIntent: (from, to) => (['Suspendu', 'Abandonné'].includes(to) || (to === 'Clôturé' && from === 'En cours') ? 'arrête' : to === 'Cadrage' ? 'recule' : undefined),
-  stepLabel: (from, to) => (to === 'En cours' ? (from === 'Suspendu' ? 'Reprendre' : 'Lancer') : { Suspendu: 'Suspendre', Clôturé: 'Clôturer', Abandonné: 'Abandonner', Cadrage: 'Revenir au cadrage' }[to]),
+  stepIntent: (from, to) => (['Suspended', 'Abandoned'].includes(to) || (to === 'Closed' && from === 'In progress') ? 'arrête' : to === 'Scoping' ? 'recule' : undefined),
+  stepLabel: (from, to) => (to === 'In progress' ? (from === 'Suspended' ? 'Reprendre' : 'Lancer') : { Suspended: 'Suspendre', Closed: 'Clôturer', Abandoned: 'Abandonner', Scoping: 'Revenir au cadrage' }[to]),
   // F15, constat 58 : l’équipe vient pour le tableau ou le backlog : la fiche s'ouvre sur cet onglet.
   defaultTab: ['Tableau', 'Backlog'],
   title: 'Projets',
@@ -38,8 +38,8 @@ export const projectConfig = {
   createLabel: '+ Nouveau projet', createTitle: 'Proposer un projet',
   empty: 'Aucun projet.', ownerLabel: 'Que je pilote',
   statuses: [
-    { value: 'Cadrage', tone: 'new' }, { value: 'En cours', tone: 'progress' },
-    { value: 'Suspendu', tone: 'wait' }, { value: 'Clôturé', tone: 'done' }, { value: 'Abandonné', tone: 'closed' },
+    { value: 'Scoping', tone: 'new' }, { value: 'In progress', tone: 'progress' },
+    { value: 'Suspended', tone: 'wait' }, { value: 'Closed', tone: 'done' }, { value: 'Abandoned', tone: 'closed' },
   ],
   fields: [
     titleField('Intitulé', 'Ex. : Refonte du portail RH'),
@@ -52,7 +52,7 @@ export const projectConfig = {
     descriptionField('Objectif et périmètre', 'Ce que le projet doit produire, pour qui…', 3),
     // Le motif n'a de sens que pour un projet abandonné (ou qui l'a été) : ailleurs, le champ ne s'affiche pas.
     { key: 'abandonReason', label: 'Motif d\'abandon', type: 'textarea', rows: 2, create: false,
-      placeholder: 'Obligatoire pour abandonner le projet.', when: f => f.status === 'Abandonné' || !!f.abandonReason },
+      placeholder: 'Obligatoire pour abandonner le projet.', when: f => f.status === 'Abandoned' || !!f.abandonReason },
   ],
   // Champs édités hors du formulaire Informations, renvoyés tels quels.
   keep: (r) => ({

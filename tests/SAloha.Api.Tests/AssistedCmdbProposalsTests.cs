@@ -60,7 +60,7 @@ public class AssistedCmdbProposalsTests(ApiFixture api) : IAsyncLifetime
             c.Request.ContentType = "application/json";
             c.Request.Body = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(new
             {
-                feature = FeatureCatalog.AssistedCmdb, targetType = "ci", targetId = ci, field, after, reasons = "Proposé par la CMDB assistée.",
+                feature = FeatureCatalog.AssistedCmdb, targetType = "ci", targetId = ci, field, after, reasons = "Proposé par la Assisted CMDB.",
                 cited = Array.Empty<object>(), confidence = (double?)null,
             }));
         });
@@ -69,7 +69,7 @@ public class AssistedCmdbProposalsTests(ApiFixture api) : IAsyncLifetime
 
     private static object Ci(string title, int perimeter, string os = "Win2019 std") => new
     {
-        title, ciType = "Serveur", environment = "Production", location = "Siège", status = "En service", perimeterId = perimeter, operatingSystem = os,
+        title, ciType = "Server", environment = "Production", location = "Siège", status = "In service", perimeterId = perimeter, operatingSystem = os,
         ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
     };
 
@@ -123,7 +123,7 @@ public class AssistedCmdbProposalsTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent, (await gest.PostAsync($"/api/configuration-items/{target}/proposals/{rename}/reject", null)).StatusCode);
         Assert.Equal(0, (await Json(await gest.GetAsync($"{Queue}?perimeter={perimeter}"))).GetArrayLength());
         await using (var db = api.Database())
-            Assert.Equal(("Acceptée", "Rejetée"), (await db.Proposals.Where(p => p.Id == normalize).Select(p => p.Status).SingleAsync(),
+            Assert.Equal(("Accepted", "Rejected"), (await db.Proposals.Where(p => p.Id == normalize).Select(p => p.Status).SingleAsync(),
                 await db.Proposals.Where(p => p.Id == rename).Select(p => p.Status).SingleAsync()));
 
         // La CMDB assistée coupée, la file n'existe pas (OPT-04).

@@ -3,12 +3,12 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const settings = {
-  name: 'Mairie', shortName: '', loginMessage: '', support: { email: '', phone: '', url: '' }, logos: { clair: null, sombre: null },
+  name: 'Mairie', shortName: '', loginMessage: '', support: { email: '', phone: '', url: '' }, logos: { light: null, dark: null },
   timeZone: 'Europe/Paris', defaultWorkingDays: '1,2,3,4,5', defaultOpeningTime: '08:00', defaultClosingTime: '18:00', defaultHolidays: '',
   digestTime: '07:00', localNow: '2026-12-12T15:04:12', updatedAt: null, updatedBy: null, problem: null,
 }
 const saveOrganisation = vi.fn(dto => Promise.resolve({ ...settings, ...dto }))
-const saveLogo = vi.fn(() => Promise.resolve({ clair: null, sombre: null }))
+const saveLogo = vi.fn(() => Promise.resolve({ light: null, dark: null }))
 vi.mock('../../../api', () => ({
   api: { admin: {
     organisation: () => Promise.resolve(settings),
@@ -44,7 +44,7 @@ it('A53 : un seul bouton, inactif sans modification, qui enregistre l’identit�
   expect(save.disabled).toBe(true)
 
   fireEvent.change(screen.getByLabelText('Nom court'), { target: { value: 'Papeete' } })
-  fireEvent.change(screen.getByLabelText('Résumé quotidien des courriels'), { target: { value: '06:30' } })
+  fireEvent.change(screen.getByLabelText('Daily digest des courriels'), { target: { value: '06:30' } })
   expect(screen.getByText('Modifié : identité, heure.')).toBeTruthy()
   fireEvent.click(save)
   await waitFor(() => expect(saveOrganisation).toHaveBeenCalledTimes(3))
@@ -71,6 +71,6 @@ it('A50 : le logo se choisit par un bouton ; le dépôt s’applique sans « Enr
   expect(screen.getByText(/s’applique aussitôt, sans passer par « Enregistrer »/)).toBeTruthy()
   const file = new File(['x'], 'logo.png', { type: 'image/png' })
   fireEvent.change(input, { target: { files: [file] } })
-  await waitFor(() => expect(saveLogo).toHaveBeenCalledWith('clair', file))
+  await waitFor(() => expect(saveLogo).toHaveBeenCalledWith('light', file))
   expect(saveOrganisation).not.toHaveBeenCalled()
 })

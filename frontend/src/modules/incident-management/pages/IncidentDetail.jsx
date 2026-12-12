@@ -21,8 +21,8 @@ import { declarationConfig } from '../../regulatory-notifications/config'
 
 const TRIAGE = 'assisted-ticket-triage'
 /** TRI-01 : le tri suggère tant que l'incident est Nouveau ou En cours. */
-const TRIAGED = ['Nouveau', 'En cours']
-const BASIS = { ci: 'reliés à un même CI', sens: 'aux descriptions proches' }
+const TRIAGED = ['New', 'In progress']
+const BASIS = { ci: 'reliés à un même CI', meaning: 'aux descriptions proches' }
 
 /** « depuis 09:12 » le jour même (jour de l'organisation, ORG-12), la date et l'heure sinon. */
 const since = d => (dayOf(d) === todayIso() ? timeFr(d) : dateTimeFr(d))
@@ -99,7 +99,7 @@ export function Family({ incident, reload }) {
   const [error, setError] = useState('')
   useEffect(() => { api.incidents.family(incident.id).then(setFamily).catch(e => setError(e.message)) }, [incident.id, incident.parentId, incident.status])
   if (!family) return null
-  const done = ['Résolu', 'Clos'].includes(incident.status)
+  const done = ['Resolved', 'Closed'].includes(incident.status)
   const attach = ref => api.incidents.setParent(incident.id, ref).then(() => { setReference(''); setError(''); reload() }).catch(e => setError(e.message))
   const row = i => <li key={i.id}><Link to={`/incidents/${i.id}`}><b>{i.reference}</b></Link> {i.title} <span className="badge">{i.status}</span></li>
   if (!family.parent && family.children.length === 0 && done) return null
@@ -176,7 +176,7 @@ export function Regulatory({ incident, config, reload }) {
           <div className="field"><label htmlFor={fid + '-2'}>Motif (NIS 2){f.nis2Important === 'false' && ' *'}</label>
             <input id={fid + '-2'} value={f.nis2Reason} onChange={e => set({ nis2Reason: e.target.value })} placeholder="Ex. : pas d’impact significatif sur le service" /></div>
           <div className="field"><label htmlFor={fid + '-3'}>Violation de données à caractère personnel ?</label>
-            <select id={fid + '-3'} value={f.personalDataBreach} onChange={e => set({ personalDataBreach: e.target.value })} aria-label="RGPD">
+            <select id={fid + '-3'} value={f.personalDataBreach} onChange={e => set({ personalDataBreach: e.target.value })} aria-label="GDPR">
               <option value="">—</option><option value="true">Oui : notifier la CNIL</option><option value="false">Non</option>
             </select></div>
           <div className="field"><label htmlFor={fid + '-4'}>Motif (RGPD){f.personalDataBreach === 'false' && ' *'}</label>

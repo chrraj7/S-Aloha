@@ -21,7 +21,7 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
     private async Task<int> Service(HttpClient m, string name) =>
         Id(await Json(await m.PostAsJsonAsync("/api/services", new
         {
-            title = name, status = "En service", criticality = "Moyenne", ownerType = "User", ownerId = "svc.owner", ownerDisplayName = "Owner"
+            title = name, status = "In service", criticality = "Medium", ownerType = "User", ownerId = "svc.owner", ownerDisplayName = "Owner"
         })));
 
     private static object Sla(int serviceId, string customer, string? status, int?[]? response = null, DateTime? validTo = null) => new
@@ -39,13 +39,13 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(svc, "SLM-13", null)));
         var url = $"/api/agreements/{Id(sla)}";
         // Incomplets, décroissants, ou au-delà du délai de résolution : refusés à la mise en vigueur.
-        Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Sla(svc, "SLM-13", "En vigueur", [1, null, null, null]))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Sla(svc, "SLM-13", "En vigueur", [2, 1, 4, 8]))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Sla(svc, "SLM-13", "En vigueur", [5, 6, 8, 8]))).StatusCode);
-        await Json(await m.PutAsJsonAsync(url, Sla(svc, "SLM-13", "En vigueur", [1, 2, 4, 8])));
+        Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Sla(svc, "SLM-13", "Active", [1, null, null, null]))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Sla(svc, "SLM-13", "Active", [2, 1, 4, 8]))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Sla(svc, "SLM-13", "Active", [5, 6, 8, 8]))).StatusCode);
+        await Json(await m.PutAsJsonAsync(url, Sla(svc, "SLM-13", "Active", [1, 2, 4, 8])));
 
         // Incident P4 sur ce service : prise en charge sous 8 h, résolution sous 48 h.
-        var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "SLM-13", impact = "Faible", urgency = "Faible", affectedService = "service slm-13" }));
+        var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "SLM-13", impact = "Low", urgency = "Low", affectedService = "service slm-13" }));
         var created = inc.GetProperty("createdAt").GetDateTime();
         Assert.Equal(created.AddHours(8), inc.GetProperty("responseDueAt").GetDateTime(), TimeSpan.FromSeconds(1));
         Assert.Equal(created.AddHours(48), inc.GetProperty("resolutionDueAt").GetDateTime(), TimeSpan.FromSeconds(1));
@@ -57,7 +57,7 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         var m = api.Client("Manager", "slm04.manager");
         var svc = await Service(m, "Service SLM-04");
         var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(svc, "SLM-04", null)));
-        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, "SLM-04", "En vigueur", validTo: DateTime.UtcNow.Date.AddDays(10))));
+        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, "SLM-04", "Active", validTo: DateTime.UtcNow.Date.AddDays(10))));
         // Fin de validité hier : la règle de cohérence de l'API refuserait une date passée à la mise en vigueur.
         await using (var db = api.Database())
         {
@@ -67,14 +67,14 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         }
         await Json(await api.Client().PostAsync("/api/notifications/run", null));
         var after = await Json(await m.GetAsync($"/api/agreements/{Id(sla)}"));
-        Assert.Equal("Expiré", after.GetProperty("status").GetString());
+        Assert.Equal("Expired", after.GetProperty("status").GetString());
         var events = (await Json(await api.Client("Manager", "slm04.autre").GetAsync("/api/notifications"))).GetProperty("items").EnumerateArray()
             .Where(n => n.GetProperty("reference").GetString() == sla.GetProperty("reference").GetString())
             .Select(n => n.GetProperty("event").GetString()).ToList();
         Assert.Contains(events, e => e!.StartsWith("SLA expiré"));
         // Le journal d'audit garde le passage à Expiré.
         var history = await Json(await m.GetAsync($"/api/audit?type=agreement&id={Id(sla)}"));
-        Assert.Contains(history.EnumerateArray(), h => h.GetProperty("field").GetString() == "status" && h.GetProperty("newValue").GetString() == "Expiré");
+        Assert.Contains(history.EnumerateArray(), h => h.GetProperty("field").GetString() == "status" && h.GetProperty("newValue").GetString() == "Expired");
     }
 
     [Fact]
@@ -107,9 +107,9 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         var u = api.Client("User", "slm10.user");
         var svc = await Service(m, "Service SLM-10");
         var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(svc, "SLM-10", null)));
-        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, "SLM-10", "En vigueur")));
+        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, "SLM-10", "Active")));
         object Inc(string title, int? serviceId = null, string? affectedService = null) =>
-            new { title, impact = "Faible", urgency = "Faible", serviceId, affectedService };
+            new { title, impact = "Low", urgency = "Low", serviceId, affectedService };
 
         // Choisi par son identifiant : le nom est recopié, l'échéance vient de son SLA.
         var byId = await Json(await u.PostAsJsonAsync("/api/incidents", Inc("Par identifiant", svc)));
@@ -128,7 +128,7 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         // Problème et demande portent aussi leur service.
         var problem = await Json(await u.PostAsJsonAsync("/api/problems", new
         {
-            title = "SLM-10", description = "d", impact = "Faible", urgency = "Faible", category = "c", affectedService = "", serviceId = svc
+            title = "SLM-10", description = "d", impact = "Low", urgency = "Low", category = "c", affectedService = "", serviceId = svc
         }));
         Assert.Equal("Service SLM-10", problem.GetProperty("affectedService").GetString());
         var request = await Json(await u.PostAsJsonAsync("/api/requests", new { title = "SLM-10", requestedItem = "Accès", serviceId = svc }));
@@ -143,9 +143,9 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         var m = api.Client("Manager", "slm10f.manager");
         var u = api.Client("User", "slm10f.user");
         // Corps de la fiche : les champs du formulaire et `serviceId`, jamais `affectedService`.
-        object Form(int? serviceId = null) => new { title = "Fiche", description = "d", impact = "Faible", urgency = "Faible", category = "", serviceId };
+        object Form(int? serviceId = null) => new { title = "Fiche", description = "d", impact = "Low", urgency = "Low", category = "", serviceId };
 
-        var inc = await Json(await u.PostAsJsonAsync("/api/incidents", new { title = "Fiche", impact = "Faible", urgency = "Faible", affectedService = label }));
+        var inc = await Json(await u.PostAsJsonAsync("/api/incidents", new { title = "Fiche", impact = "Low", urgency = "Low", affectedService = label }));
         var url = $"/api/incidents/{Id(inc)}";
         // La fiche ouverte puis enregistrée sans rien toucher : le libellé hors catalogue reste.
         var saved = await Json(await u.PutAsJsonAsync(url, Form()));
@@ -161,8 +161,8 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         Assert.Equal("", removed.GetProperty("affectedService").GetString());
 
         // Cas voisin : un libellé vide envoyé exprès (client de l'API) retire le libellé hors catalogue.
-        var other = await Json(await u.PostAsJsonAsync("/api/incidents", new { title = "Fiche", impact = "Faible", urgency = "Faible", affectedService = label }));
-        var cleared = await Json(await u.PutAsJsonAsync($"/api/incidents/{Id(other)}", new { title = "Fiche", impact = "Faible", urgency = "Faible", affectedService = "" }));
+        var other = await Json(await u.PostAsJsonAsync("/api/incidents", new { title = "Fiche", impact = "Low", urgency = "Low", affectedService = label }));
+        var cleared = await Json(await u.PutAsJsonAsync($"/api/incidents/{Id(other)}", new { title = "Fiche", impact = "Low", urgency = "Low", affectedService = "" }));
         Assert.Equal("", cleared.GetProperty("affectedService").GetString());
     }
 
@@ -171,25 +171,25 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
     {
         var m = api.Client("Manager", "slm15.manager");
         var svc = await Service(m, "Service SLM-15");
-        var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "Avant retrait", impact = "Faible", urgency = "Faible", serviceId = svc }));
+        var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "Avant retrait", impact = "Low", urgency = "Low", serviceId = svc }));
         // SLM-16 : l'incident est résolu avant le retrait du service.
         await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new
         {
-            title = "Avant retrait", impact = "Faible", urgency = "Faible", serviceId = svc,
-            status = "Résolu", resolution = "Rétabli", resolutionCode = "Correctif appliqué"
+            title = "Avant retrait", impact = "Low", urgency = "Low", serviceId = svc,
+            status = "Resolved", resolution = "Rétabli", resolutionCode = "Fix applied"
         }));
         await Json(await m.PutAsJsonAsync($"/api/services/{svc}", new
         {
-            title = "Service SLM-15", status = "Retiré", criticality = "Moyenne", ownerType = "User", ownerId = "svc.owner", ownerDisplayName = "Owner"
+            title = "Service SLM-15", status = "Retired", criticality = "Medium", ownerType = "User", ownerId = "svc.owner", ownerDisplayName = "Owner"
         }));
 
-        Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/incidents", new { title = "Après", impact = "Faible", urgency = "Faible", serviceId = svc })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/incidents", new { title = "Après", impact = "Low", urgency = "Low", serviceId = svc })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/agreements", Sla(svc, "SLM-15", null))).StatusCode);
         // L'incident qui le portait déjà se modifie toujours.
         await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new
         {
-            title = "Avant retrait (modifié)", impact = "Faible", urgency = "Faible", serviceId = svc,
-            resolution = "Rétabli", resolutionCode = "Correctif appliqué"
+            title = "Avant retrait (modifié)", impact = "Low", urgency = "Low", serviceId = svc,
+            resolution = "Rétabli", resolutionCode = "Fix applied"
         }));
     }
 
@@ -201,11 +201,11 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         var url = $"/api/services/{svc}";
         object Retire() => new
         {
-            title = "Service SLM-16", status = "Retiré", criticality = "Moyenne", ownerType = "User", ownerId = "svc.owner", ownerDisplayName = "Owner"
+            title = "Service SLM-16", status = "Retired", criticality = "Medium", ownerType = "User", ownerId = "svc.owner", ownerDisplayName = "Owner"
         };
         var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(svc, "SLM-16", null)));
-        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, "SLM-16", "En vigueur")));
-        var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "SLM-16", impact = "Faible", urgency = "Faible", serviceId = svc }));
+        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, "SLM-16", "Active")));
+        var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "SLM-16", impact = "Low", urgency = "Low", serviceId = svc }));
         var req = await Json(await m.PostAsJsonAsync("/api/requests", new { title = "SLM-16", requestedItem = "Accès", serviceId = svc }));
 
         async Task<string> Refused()
@@ -216,18 +216,18 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
             return body;
         }
         Assert.Contains("SLA", await Refused());
-        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, "SLM-16", "Expiré")));
+        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, "SLM-16", "Expired")));
         Assert.Contains(inc.GetProperty("reference").GetString()!, await Refused());
         await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new
         {
-            title = "SLM-16", impact = "Faible", urgency = "Faible", serviceId = svc,
-            status = "Résolu", resolution = "Rétabli", resolutionCode = "Correctif appliqué"
+            title = "SLM-16", impact = "Low", urgency = "Low", serviceId = svc,
+            status = "Resolved", resolution = "Rétabli", resolutionCode = "Fix applied"
         }));
         Assert.Contains(req.GetProperty("reference").GetString()!, await Refused());
-        await Json(await m.PutAsJsonAsync($"/api/requests/{Id(req)}", new { title = "SLM-16", requestedItem = "Accès", serviceId = svc, status = "Annulée" }));
+        await Json(await m.PutAsJsonAsync($"/api/requests/{Id(req)}", new { title = "SLM-16", requestedItem = "Accès", serviceId = svc, status = "Cancelled" }));
 
         var retired = await Json(await m.PutAsJsonAsync(url, Retire()));
-        Assert.Equal("Retiré", retired.GetProperty("status").GetString());
+        Assert.Equal("Retired", retired.GetProperty("status").GetString());
     }
 
     [Fact]
@@ -236,16 +236,16 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         var m = api.Client("Manager", "slm14.manager");
         object Svc(string days, string? open, string? close, string? zone = null) => new
         {
-            title = "Service SLM-14", status = "En service", criticality = "Moyenne", ownerType = "User", ownerId = "svc.owner",
+            title = "Service SLM-14", status = "In service", criticality = "Medium", ownerType = "User", ownerId = "svc.owner",
             ownerDisplayName = "Owner", workingDays = days, openingTime = open, closingTime = close, holidays = "2026-12-25", timeZone = zone
         };
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/services", Svc("1,2,3,4,5", "18:00", "08:00"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/services", Svc("1,2,3,4,5", "08:00", "18:00", "Nulle/Part"))).StatusCode);
         var svc = Id(await Json(await m.PostAsJsonAsync("/api/services", Svc("1,2,3,4,5", "08:00", "18:00", "Europe/Paris"))));
         var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(svc, "SLM-14", null)));
-        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, "SLM-14", "En vigueur")));
+        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, "SLM-14", "Active")));
 
-        var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "SLM-14", impact = "Faible", urgency = "Faible", serviceId = svc }));
+        var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "SLM-14", impact = "Low", urgency = "Low", serviceId = svc }));
         var created = inc.GetProperty("createdAt").GetDateTime().ToUniversalTime();
         var (calendar, _) = SAloha.Api.Core.Itil.ServiceCalendar.Parse("1,2,3,4,5", "08:00", "18:00", "2026-12-25", "Europe/Paris");
         Assert.Equal(calendar!.Add(created, TimeSpan.FromHours(48)), inc.GetProperty("resolutionDueAt").GetDateTime().ToUniversalTime(), TimeSpan.FromSeconds(1));
@@ -257,22 +257,22 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         var m = api.Client("Manager", "inc22.manager");
         var svc = await Service(m, "Service INC-22");   // sans calendrier : 24 h/24
         var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(svc, "INC-22", null)));
-        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, "INC-22", "En vigueur")));
+        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, "INC-22", "Active")));
         object Inc(string? status, string? onHoldReason = null) => new
         {
-            title = "INC-22", impact = "Faible", urgency = "Faible", serviceId = svc, status, onHoldReason,
+            title = "INC-22", impact = "Low", urgency = "Low", serviceId = svc, status, onHoldReason,
             ownerType = "User", ownerId = "inc22.tech", ownerDisplayName = "Tech"
         };
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", Inc(null)));
         var url = $"/api/incidents/{Id(inc)}";
         var due = inc.GetProperty("resolutionDueAt").GetDateTime();
-        await Json(await m.PutAsJsonAsync(url, Inc("En cours")));
+        await Json(await m.PutAsJsonAsync(url, Inc("In progress")));
 
         // INC-07 : sans motif, ou hors liste : 400.
-        Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Inc("En attente"))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Inc("En attente", "Pause café"))).StatusCode);
-        var held = await Json(await m.PutAsJsonAsync(url, Inc("En attente", "Attente fournisseur")));
-        Assert.Equal("Attente fournisseur", held.GetProperty("onHoldReason").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Inc("On hold"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Inc("On hold", "Pause café"))).StatusCode);
+        var held = await Json(await m.PutAsJsonAsync(url, Inc("On hold", "Awaiting supplier")));
+        Assert.Equal("Awaiting supplier", held.GetProperty("onHoldReason").GetString());
 
         // Deux heures d'attente (horloge reculée en base) : à la reprise, l'échéance recule d'autant.
         await using (var db = api.Database())
@@ -281,7 +281,7 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
             i.OnHoldSince = DateTime.UtcNow.AddHours(-2);
             await db.SaveChangesAsync();
         }
-        var resumed = await Json(await m.PutAsJsonAsync(url, Inc("En cours")));
+        var resumed = await Json(await m.PutAsJsonAsync(url, Inc("In progress")));
         Assert.Equal(JsonValueKind.Null, resumed.GetProperty("onHoldReason").ValueKind);
         Assert.InRange(resumed.GetProperty("heldMinutes").GetInt32(), 119, 121);
         Assert.Equal(due.AddMinutes(resumed.GetProperty("heldMinutes").GetInt32()), resumed.GetProperty("resolutionDueAt").GetDateTime(), TimeSpan.FromSeconds(1));
@@ -299,20 +299,20 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
             resolutionHoursP3 = 24, resolutionHoursP4 = 48, validFrom = DateTime.UtcNow.Date.AddMonths(-6), complianceTarget = target
         };
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Target(null, 120))).StatusCode);
-        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Target("En vigueur", 90)));
+        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Target("Active", 90)));
 
         // Le mois dernier : un incident résolu à temps, un résolu en retard, un encore ouvert dont l'échéance est passée.
         var now = DateTime.UtcNow;
         var month = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-1);
         var ids = new List<int>();
         foreach (var t in new[] { "à temps", "en retard", "ouvert" })
-            ids.Add(Id(await Json(await m.PostAsJsonAsync("/api/incidents", new { title = $"SLM-20 {t}", impact = "Faible", urgency = "Faible", serviceId = svc }))));
+            ids.Add(Id(await Json(await m.PostAsJsonAsync("/api/incidents", new { title = $"SLM-20 {t}", impact = "Low", urgency = "Low", serviceId = svc }))));
         await using (var db = api.Database())
         {
             var list = await db.Incidents.Where(i => ids.Contains(i.Id)).OrderBy(i => i.Id).ToListAsync();
             foreach (var i in list) { i.CreatedAt = month.AddDays(2); i.ResolutionDueAt = month.AddDays(4); }
-            list[0].Status = "Résolu"; list[0].ResolvedAt = month.AddDays(3);
-            list[1].Status = "Résolu"; list[1].ResolvedAt = month.AddDays(5);
+            list[0].Status = "Resolved"; list[0].ResolvedAt = month.AddDays(3);
+            list[1].Status = "Resolved"; list[1].ResolvedAt = month.AddDays(5);
             await db.SaveChangesAsync();
         }
 
@@ -335,7 +335,7 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         var links = (await Json(await m.GetAsync($"/api/links?type=agreement&id={Id(sla)}"))).EnumerateArray()
             .Where(l => l.GetProperty("type").GetString() == "improvement").ToList();
         var improvement = await Json(await m.GetAsync($"/api/improvements/{Assert.Single(links).GetProperty("id").GetInt32()}"));
-        Assert.Equal("Proposée", improvement.GetProperty("status").GetString());
+        Assert.Equal("Proposed", improvement.GetProperty("status").GetString());
         Assert.Equal("SLA", improvement.GetProperty("source").GetString());
     }
 
@@ -347,7 +347,7 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         async Task<JsonElement> Active(string customer, DateTime? validTo)
         {
             var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(svc, customer, null)));
-            return await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, customer, "En vigueur", validTo: validTo)));
+            return await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, customer, "Active", validTo: validTo)));
         }
         var soon = await Active("SLM-24 proche", DateTime.UtcNow.Date.AddDays(20));
         var later = await Active("SLM-24 lointain", DateTime.UtcNow.Date.AddDays(60));

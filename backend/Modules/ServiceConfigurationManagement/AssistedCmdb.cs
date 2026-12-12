@@ -17,7 +17,7 @@ namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 /// </summary>
 public class AssistedCmdbAnalysis : IHasPerimeter
 {
-    public const string Queued = "En file", Running = "En cours", Done = "Terminée", Failed = "En échec";
+    public const string Queued = "Queued", Running = "In progress", Done = "Done", Failed = "Failed";
     public static readonly string[] Statuses = [Queued, Running, Done, Failed];
     public static readonly string[] ActiveStatuses = [Queued, Running];
 
@@ -174,7 +174,7 @@ public class AssistedCmdbAnalysesController(AppDbContext db, PerimeterAccess acc
         }
         else
         {
-            count = await db.ConfigurationItems.CountAsync(c => c.PerimeterId == perimeter && c.Status != "Retiré");
+            count = await db.ConfigurationItems.CountAsync(c => c.PerimeterId == perimeter && c.Status != "Retired");
             if (count == 0) return BadRequest(new { message = "Aucun CI à analyser dans ce périmètre." });
             if (count > maxItems)
                 return BadRequest(new { message = $"Le périmètre compte {count} CI : en choisir {maxItems} au plus." });

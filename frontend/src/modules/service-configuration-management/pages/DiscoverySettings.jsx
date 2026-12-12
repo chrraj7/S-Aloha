@@ -47,7 +47,7 @@ const V3_AUTH = [{ value: 'SHA256', label: 'SHA-256 (recommandé)' }, { value: '
   { value: 'SHA512', label: 'SHA-512' }, { value: 'SHA1', label: 'SHA-1 (équipements anciens)' }]
 const V3_PRIV = [{ value: 'AES', label: 'AES-128 (recommandé)' }, { value: 'AES192', label: 'AES-192' },
   { value: 'AES256', label: 'AES-256' }, { value: 'None', label: 'Aucun (authentification seule)' }]
-const BUSY = ['En file', 'En cours']
+const BUSY = ['Queued', 'In progress']
 const blankJob = { name: '', scanType: 'IpSweep', targetRange: '', portList: '', credentialId: '', frequencyHours: 24,
   windowStart: '20:00', windowEnd: '06:00', isActive: true, assistedCmdb: false }
 
@@ -128,9 +128,9 @@ function JobForm({ job, credentials, isAdmin, onSaved, onCancel }) {
           <small className="field-hint">Heure locale ; hors heures ouvrées de préférence. Vide : à toute heure.</small></div>
         <div className="field"><span className="field-label">État</span>
           <label className="check"><input type="checkbox" checked={f.isActive} onChange={e => set({ isActive: e.target.checked })} /> Active (lancements planifiés)</label></div>
-        {/* CMA-08 : à la fin de la tâche, la CMDB assistée propose un CI candidat ou un type pour les actifs laissés au sas. */}
-        {assisted && <div className="field"><span className="field-label">CMDB assistée</span>
-          <label className="check"><input type="checkbox" checked={!!f.assistedCmdb} onChange={e => set({ assistedCmdb: e.target.checked })} /> Analyser avec la CMDB assistée</label>
+        {/* CMA-08 : à la fin de la tâche, la Assisted CMDB propose un CI candidat ou un type pour les actifs laissés au sas. */}
+        {assisted && <div className="field"><span className="field-label">Assisted CMDB</span>
+          <label className="check"><input type="checkbox" checked={!!f.assistedCmdb} onChange={e => set({ assistedCmdb: e.target.checked })} /> Analyser avec la Assisted CMDB</label>
           <small className="field-hint">Pour les actifs laissés au sas : un CI candidat ou un type, à décider sur la fiche de l’actif.</small></div>}
       </div>
       <div className="actions">
@@ -180,7 +180,7 @@ function Jobs({ isAdmin }) {
       )}
       {jobs?.length > 0 && (
         <DataTable rows={jobs} columns={[
-          { h: 'Tâche', v: j => <><b>{j.name}</b><div className="muted small">{SCAN_TYPES[j.scanType]?.label ?? j.scanType}
+          { h: 'Task', v: j => <><b>{j.name}</b><div className="muted small">{SCAN_TYPES[j.scanType]?.label ?? j.scanType}
             {j.credential && ` · ${j.credential.name}`}{perimeters.length > 1 && ` · ${perimeterName(perimeters, j.perimeterId)}`}</div></> },
           { h: 'Cible', className: 'mono small', v: j => j.targetRange || 'Annuaire configuré' },
           { h: 'Planification', className: 'small', v: j => <>{!j.isActive ? 'Désactivée' : j.frequencyHours === 0 ? 'Manuelle' : `Toutes les ${j.frequencyHours} h`}
@@ -375,8 +375,8 @@ function SshHostKeys({ isAdmin }) {
   const load = () => api.discovery.sshHostKeys.list().then(setKeys).catch(e => setError(e.message))
   useEffect(() => { load() }, [])
   const accept = k => confirmAction(k.protocol === 'tls'
-    ? { title: `Accepter le nouveau certificat de ${k.host} ?`, body: 'Vérifiez d’abord son empreinte SHA-256 sur l’hyperviseur.', confirmLabel: 'Accepter' }
-    : { title: `Accepter la nouvelle clé de ${k.host} ?`, body: 'Vérifiez d’abord son empreinte sur le serveur (ssh-keygen -lf).', confirmLabel: 'Accepter' })
+    ? { title: `Accepter le nouveau certificat de ${k.host} ?`, body: 'Vérifiez d’abord son empreinte SHA-256 sur l’hyperviseur.', confirmLabel: 'Accept' }
+    : { title: `Accepter la nouvelle clé de ${k.host} ?`, body: 'Vérifiez d’abord son empreinte sur le serveur (ssh-keygen -lf).', confirmLabel: 'Accept' })
     .then(ok => ok && api.discovery.sshHostKeys.accept(k.id).then(load).catch(e => setError(e.message)))
   const forget = k => confirmAction({ title: `Oublier ${k.host} ?`, body: 'Sa prochaine clé sera retenue sans contrôle.', confirmLabel: 'Oublier', danger: true })
     .then(ok => ok && api.discovery.sshHostKeys.forget(k.id).then(load).catch(e => setError(e.message)))
@@ -464,8 +464,8 @@ function Agents() {
         many && { h: 'Périmètre', className: 'small', v: t => perimeterName(perimeters, t.perimeterId) },
         { h: 'Expire le', className: 'small', v: t => dateTimeFr(t.expiresAt) },
         { h: 'Enrôlements', className: 'small', v: t => `${t.uses} / ${t.maxUses}` },
-        { h: 'État', cell: 'status', v: t => <span className={'badge ' + (t.state === 'Actif' ? 't-done' : 't-closed')}>{t.state}</span> },
-        { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: t => t.state !== 'Révoqué' && <button className="btn ghost small" onClick={() => revokeToken(t)}>Révoquer</button> },
+        { h: 'État', cell: 'status', v: t => <span className={'badge ' + (t.state === 'Active' ? 't-done' : 't-closed')}>{t.state}</span> },
+        { h: 'Actions', hidden: true, cell: 'actions', className: 'row-actions', v: t => t.state !== 'Revoked' && <button className="btn ghost small" onClick={() => revokeToken(t)}>Révoquer</button> },
       ]} />
 
       <h3 className="agents-heading">Agents</h3>

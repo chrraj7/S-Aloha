@@ -5,7 +5,7 @@ import { date, dateTime, fmt, zoned } from './exportCsv'
 import { dateTimeFr } from '../../fields'
 import DataTable from '../../components/DataTable'
 
-const SLA_TONE = { 'SLA dépassé': 't-bad', 'SLA en risque': 't-wait', 'Dans le SLA': 't-done', 'Sans SLA': 't-closed' }
+const SLA_TONE = { 'SLA breached': 't-bad', 'SLA at risk': 't-wait', 'Within SLA': 't-done', 'No SLA': 't-closed' }
 
 /** Onglet Incidents (REP-10 à REP-15). */
 export default function IncidentsTab({ data }) {
@@ -41,13 +41,13 @@ export default function IncidentsTab({ data }) {
 
       <div className="card">
         <div className="card-head">
-          <h3 className="card-title">Incidents à suivre : majeurs, SLA en risque ou dépassé</h3>
+          <h3 className="card-title">Incidents à suivre : majeurs, SLA at risk ou dépassé</h3>
           <div className="inline-filters no-print">
             <select aria-label="Filtrer les incidents à suivre" value={filter} onChange={e => setFilter(e.target.value)}>
               <option value="">Tous</option>
               <option value="major">Majeurs</option>
-              <option value="SLA dépassé">SLA dépassé</option>
-              <option value="SLA en risque">SLA en risque</option>
+              <option value="SLA breached">SLA breached</option>
+              <option value="SLA at risk">SLA at risk</option>
             </select>
             <input type="search" placeholder="Référence, titre, service…" aria-label="Rechercher" value={q} onChange={e => setQ(e.target.value)} />
           </div>

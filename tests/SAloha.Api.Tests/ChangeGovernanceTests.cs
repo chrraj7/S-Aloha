@@ -28,33 +28,33 @@ public class ChangeGovernanceTests(ApiFixture api)
     {
         var requester = api.Client("Manager", "chg20.demandeur");
         var slot = DateTime.UtcNow.Date.AddDays(70).AddHours(20);
-        var c = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Normal", "Élevé", null, slot)));
+        var c = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Normal", "High", null, slot)));
         var url = $"/api/changes/{Id(c)}";
         await ChangeTestData.LinkCiAsync(requester, Id(c));
-        await Json(await requester.PutAsJsonAsync(url, Change("Normal", "Élevé", "Évalué", slot)));
+        await Json(await requester.PutAsJsonAsync(url, Change("Normal", "High", "Assessed", slot)));
 
         var a = api.Client("Manager", "chg20.cab.a");
         var b = api.Client("Manager", "chg20.cab.b");
         // Un seul gestionnaire n'autorise pas directement ; le demandeur ne siège pas ; un User non plus.
-        Assert.Equal(HttpStatusCode.BadRequest, (await a.PutAsJsonAsync(url, Change("Normal", "Élevé", "Autorisé", slot))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await a.PutAsJsonAsync(url, Change("Normal", "High", "Authorised", slot))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await requester.PostAsJsonAsync($"{url}/approvals", new { approve = true })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", "chg20.user").PostAsJsonAsync($"{url}/approvals", new { approve = true })).StatusCode);
 
         var first = await Json(await a.PostAsJsonAsync($"{url}/approvals", new { approve = true, comment = "Plan solide" }));
-        Assert.Equal("Évalué", first.GetProperty("status").GetString());
+        Assert.Equal("Assessed", first.GetProperty("status").GetString());
         Assert.Equal(HttpStatusCode.Conflict, (await a.PostAsJsonAsync($"{url}/approvals", new { approve = true })).StatusCode);
         var second = await Json(await b.PostAsJsonAsync($"{url}/approvals", new { approve = true }));
-        Assert.Equal("Autorisé", second.GetProperty("status").GetString());
+        Assert.Equal("Authorised", second.GetProperty("status").GetString());
         Assert.StartsWith("CAB : ", second.GetProperty("authorizedBy").GetString());
         Assert.Equal(2, (await Json(await requester.GetAsync($"{url}/approvals"))).GetArrayLength());
 
         // Un seul rejet, motivé, suffit.
-        var other = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Normal", "Élevé", null, slot.AddDays(1))));
+        var other = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Normal", "High", null, slot.AddDays(1))));
         await ChangeTestData.LinkCiAsync(requester, Id(other));
-        await Json(await requester.PutAsJsonAsync($"/api/changes/{Id(other)}", Change("Normal", "Élevé", "Évalué", slot.AddDays(1))));
+        await Json(await requester.PutAsJsonAsync($"/api/changes/{Id(other)}", Change("Normal", "High", "Assessed", slot.AddDays(1))));
         Assert.Equal(HttpStatusCode.BadRequest, (await a.PostAsJsonAsync($"/api/changes/{Id(other)}/approvals", new { approve = false })).StatusCode);
         var rejected = await Json(await a.PostAsJsonAsync($"/api/changes/{Id(other)}/approvals", new { approve = false, comment = "Fenêtre trop courte" }));
-        Assert.Equal("Rejeté", rejected.GetProperty("status").GetString());
+        Assert.Equal("Rejected", rejected.GetProperty("status").GetString());
     }
 
     [Fact]
@@ -64,10 +64,10 @@ public class ChangeGovernanceTests(ApiFixture api)
         var slot = DateTime.UtcNow.Date.AddDays(71).AddHours(20);
         object Body(string plan, string title = "Gouvernance CHG-20 réécrit") => new
         {
-            title, changeType = "Normal", risk = "Élevé", status = "Évalué",
+            title, changeType = "Normal", risk = "High", status = "Assessed",
             plannedStart = slot, plannedEnd = slot.AddHours(2), implementationPlan = plan, backoutPlan = "Restaurer"
         };
-        var c = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Normal", "Élevé", null, slot)));
+        var c = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Normal", "High", null, slot)));
         var url = $"/api/changes/{Id(c)}";
         await ChangeTestData.LinkCiAsync(requester, Id(c));
         await Json(await requester.PutAsJsonAsync(url, Body("Plan v1")));
@@ -81,12 +81,12 @@ public class ChangeGovernanceTests(ApiFixture api)
 
         // #324 : A n'a pas vu le plan v2 ; sa décision est effacée et B seul n'autorise pas.
         var rewritten = await Json(await requester.PutAsJsonAsync(url, Body("Plan v2 tout autre")));
-        Assert.Equal("Évalué", rewritten.GetProperty("status").GetString());
+        Assert.Equal("Assessed", rewritten.GetProperty("status").GetString());
         Assert.Equal(0, (await Json(await requester.GetAsync($"{url}/approvals"))).GetArrayLength());
         var afterB = await Json(await b.PostAsJsonAsync($"{url}/approvals", new { approve = true }));
-        Assert.Equal("Évalué", afterB.GetProperty("status").GetString());
+        Assert.Equal("Assessed", afterB.GetProperty("status").GetString());
         var afterA = await Json(await a.PostAsJsonAsync($"{url}/approvals", new { approve = true, comment = "Plan v2 vu" }));
-        Assert.Equal("Autorisé", afterA.GetProperty("status").GetString());
+        Assert.Equal("Authorised", afterA.GetProperty("status").GetString());
     }
 
     [Fact]
@@ -103,11 +103,11 @@ public class ChangeGovernanceTests(ApiFixture api)
         };
         async Task<string> Authorized()
         {
-            var e = await Json(await requester.PostAsJsonAsync("/api/changes", Body("Moyen", null)));
+            var e = await Json(await requester.PostAsJsonAsync("/api/changes", Body("Medium", null)));
             await ChangeTestData.LinkCiAsync(requester, Id(e));
-            await Json(await requester.PutAsJsonAsync($"/api/changes/{Id(e)}", Body("Moyen", "Évalué")));
-            var ok = await Json(await a.PutAsJsonAsync($"/api/changes/{Id(e)}", Body("Moyen", "Autorisé")));
-            Assert.Equal(("Autorisé", "chg07.autorite"), (ok.GetProperty("status").GetString(), ok.GetProperty("authorizedBy").GetString()));
+            await Json(await requester.PutAsJsonAsync($"/api/changes/{Id(e)}", Body("Medium", "Assessed")));
+            var ok = await Json(await a.PutAsJsonAsync($"/api/changes/{Id(e)}", Body("Medium", "Authorised")));
+            Assert.Equal(("Authorised", "chg07.autorite"), (ok.GetProperty("status").GetString(), ok.GetProperty("authorizedBy").GetString()));
             return $"/api/changes/{Id(e)}";
         }
         static (string?, bool) State(JsonElement e) =>
@@ -115,17 +115,17 @@ public class ChangeGovernanceTests(ApiFixture api)
 
         // #209, CHG-20 l'emporte : un gestionnaire qui passe le risque à Élevé renvoie le changement au CAB.
         var url = await Authorized();
-        Assert.Equal(("Évalué", true), State(await Json(await a.PutAsJsonAsync(url, Body("Élevé", "Autorisé")))));
-        Assert.Equal(HttpStatusCode.BadRequest, (await a.PutAsJsonAsync(url, Body("Élevé", "Autorisé"))).StatusCode);
+        Assert.Equal(("Assessed", true), State(await Json(await a.PutAsJsonAsync(url, Body("High", "Authorised")))));
+        Assert.Equal(HttpStatusCode.BadRequest, (await a.PutAsJsonAsync(url, Body("High", "Authorised"))).StatusCode);
 
         // #210 : le demandeur gestionnaire qui réécrit son changement autorisé le renvoie à l'évaluation.
         url = await Authorized();
-        Assert.Equal(("Évalué", true), State(await Json(await requester.PutAsJsonAsync(url, Body("Moyen", "Autorisé", "Tout autre plan")))));
+        Assert.Equal(("Assessed", true), State(await Json(await requester.PutAsJsonAsync(url, Body("Medium", "Authorised", "Tout autre plan")))));
 
         // Un autre gestionnaire garde l'exception de CHG-07 : sa modification vaut autorisation, à son nom.
         url = await Authorized();
-        var kept = await Json(await c.PutAsJsonAsync(url, Body("Moyen", "Autorisé", "Plan revu")));
-        Assert.Equal(("Autorisé", false), State(kept));
+        var kept = await Json(await c.PutAsJsonAsync(url, Body("Medium", "Authorised", "Plan revu")));
+        Assert.Equal(("Authorised", false), State(kept));
         Assert.Equal("chg07.autre", kept.GetProperty("authorizedBy").GetString());
     }
 
@@ -143,17 +143,17 @@ public class ChangeGovernanceTests(ApiFixture api)
         async Task<string> Plan(string type, DateTime slot)
         {
             var requester = api.Client("Manager", $"chg25.{type.ToLower()}");
-            var c = await Json(await requester.PostAsJsonAsync("/api/changes", Change(type, "Moyen", null, slot)));
+            var c = await Json(await requester.PostAsJsonAsync("/api/changes", Change(type, "Medium", null, slot)));
             var url = $"/api/changes/{Id(c)}";
             await ChangeTestData.LinkCiAsync(requester, Id(c));
-            await Json(await requester.PutAsJsonAsync(url, Change(type, "Moyen", "Évalué", slot)));
-            await Json(await m.PutAsJsonAsync(url, Change(type, "Moyen", "Autorisé", slot)));
-            var res = await requester.PutAsJsonAsync(url, Change(type, "Moyen", "Planifié", slot));
-            return res.StatusCode == HttpStatusCode.OK ? "Planifié" : (await res.Content.ReadAsStringAsync());
+            await Json(await requester.PutAsJsonAsync(url, Change(type, "Medium", "Assessed", slot)));
+            await Json(await m.PutAsJsonAsync(url, Change(type, "Medium", "Authorised", slot)));
+            var res = await requester.PutAsJsonAsync(url, Change(type, "Medium", "Scheduled", slot));
+            return res.StatusCode == HttpStatusCode.OK ? "Scheduled" : (await res.Content.ReadAsStringAsync());
         }
         Assert.Contains("période de gel", await Plan("Normal", start.AddDays(1)));
-        Assert.Equal("Planifié", await Plan("Urgent", start.AddDays(1)));
-        Assert.Equal("Planifié", await Plan("Normal", start.AddDays(3)));
+        Assert.Equal("Scheduled", await Plan("Emergency", start.AddDays(1)));
+        Assert.Equal("Scheduled", await Plan("Normal", start.AddDays(3)));
         Assert.Equal(HttpStatusCode.NoContent, (await m.DeleteAsync($"/api/change-freezes/{Id(freeze)}")).StatusCode);
     }
 
@@ -167,30 +167,30 @@ public class ChangeGovernanceTests(ApiFixture api)
         {
             var slot = start.AddDays(1);
             var requester = api.Client("Manager", "chg25t.demandeur");
-            var c = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Urgent", "Moyen", null, slot)));
+            var c = await Json(await requester.PostAsJsonAsync("/api/changes", Change("Emergency", "Medium", null, slot)));
             var url = $"/api/changes/{Id(c)}";
             await ChangeTestData.LinkCiAsync(requester, Id(c));
-            await Json(await requester.PutAsJsonAsync(url, Change("Urgent", "Moyen", "Évalué", slot)));
-            await Json(await m.PutAsJsonAsync(url, Change("Urgent", "Moyen", "Autorisé", slot)));
-            await Json(await requester.PutAsJsonAsync(url, Change("Urgent", "Moyen", "Planifié", slot)));   // l'exception du gel
+            await Json(await requester.PutAsJsonAsync(url, Change("Emergency", "Medium", "Assessed", slot)));
+            await Json(await m.PutAsJsonAsync(url, Change("Emergency", "Medium", "Authorised", slot)));
+            await Json(await requester.PutAsJsonAsync(url, Change("Emergency", "Medium", "Scheduled", slot)));   // l'exception du gel
 
             // Un gestionnaire qui n'est pas le demandeur le renvoie Normal, sans toucher au créneau : le gel est revérifié.
             var other = api.Client("Manager", "chg25t.autre");
-            Assert.Equal(HttpStatusCode.BadRequest, (await other.PutAsJsonAsync(url, Change("Normal", "Moyen", "Planifié", slot))).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await other.PutAsJsonAsync(url, Change("Normal", "Medium", "Scheduled", slot))).StatusCode);
             var kept = await Json(await other.GetAsync(url));
-            Assert.Equal(("Urgent", "Planifié"), (kept.GetProperty("changeType").GetString(), kept.GetProperty("status").GetString()));
+            Assert.Equal(("Emergency", "Scheduled"), (kept.GetProperty("changeType").GetString(), kept.GetProperty("status").GetString()));
             // Renvoyé Normal dans l'envoi qui le met en œuvre : refusé aussi, il ne sort pas du gel par là (JERY, #332).
             object Implement(string type) => new
             {
-                title = "Gouvernance Urgent Moyen", changeType = type, risk = "Moyen", status = "Mis en œuvre",
+                title = "Gouvernance Urgent Moyen", changeType = type, risk = "Medium", status = "Implemented",
                 plannedStart = slot, plannedEnd = slot.AddHours(2), implementationPlan = "Appliquer", backoutPlan = "Restaurer", actualStart = slot
             };
             Assert.Equal(HttpStatusCode.BadRequest, (await other.PutAsJsonAsync(url, Implement("Normal"))).StatusCode);
             kept = await Json(await other.GetAsync(url));
-            Assert.Equal(("Urgent", "Planifié"), (kept.GetProperty("changeType").GetString(), kept.GetProperty("status").GetString()));
+            Assert.Equal(("Emergency", "Scheduled"), (kept.GetProperty("changeType").GetString(), kept.GetProperty("status").GetString()));
             // Témoins : resté Urgent, le même envoi passe, puis la mise en œuvre aussi.
-            await Json(await other.PutAsJsonAsync(url, Change("Urgent", "Moyen", "Planifié", slot)));
-            Assert.Equal("Mis en œuvre", (await Json(await other.PutAsJsonAsync(url, Implement("Urgent")))).GetProperty("status").GetString());
+            await Json(await other.PutAsJsonAsync(url, Change("Emergency", "Medium", "Scheduled", slot)));
+            Assert.Equal("Implemented", (await Json(await other.PutAsJsonAsync(url, Implement("Emergency")))).GetProperty("status").GetString());
         }
         finally { await m.DeleteAsync($"/api/change-freezes/{Id(freeze)}"); }
     }
@@ -202,27 +202,27 @@ public class ChangeGovernanceTests(ApiFixture api)
         var u = api.Client("User", "chg26.user");
         var slot = DateTime.UtcNow.Date.AddDays(100).AddHours(20);
         Assert.Equal(HttpStatusCode.Forbidden, (await u.PostAsJsonAsync("/api/standard-changes",
-            new { name = "x", implementationPlan = "p", backoutPlan = "b", risk = "Faible" })).StatusCode);
+            new { name = "x", implementationPlan = "p", backoutPlan = "b", risk = "Low" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/standard-changes",
-            new { name = "Sans plan", implementationPlan = "", backoutPlan = "", risk = "Faible" })).StatusCode);
+            new { name = "Sans plan", implementationPlan = "", backoutPlan = "", risk = "Low" })).StatusCode);
         var model = await Json(await m.PostAsJsonAsync("/api/standard-changes", new
         {
-            name = "Redémarrage planifié d'un serveur", implementationPlan = "Arrêt propre puis redémarrage", backoutPlan = "Rallumer l'ancien nœud", risk = "Faible"
+            name = "Redémarrage planifié d'un serveur", implementationPlan = "Arrêt propre puis redémarrage", backoutPlan = "Rallumer l'ancien nœud", risk = "Low"
         }));
 
         // Sans modèle : refusé ; avec : pré-autorisé, plans et risque repris du modèle.
-        Assert.Equal(HttpStatusCode.BadRequest, (await u.PostAsJsonAsync("/api/changes", Change("Standard", "Moyen", null, slot))).StatusCode);
-        var c = await Json(await u.PostAsJsonAsync("/api/changes", Change("Standard", "Élevé", null, slot, Id(model))));
-        Assert.Equal("Autorisé", c.GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await u.PostAsJsonAsync("/api/changes", Change("Standard", "Medium", null, slot))).StatusCode);
+        var c = await Json(await u.PostAsJsonAsync("/api/changes", Change("Standard", "High", null, slot, Id(model))));
+        Assert.Equal("Authorised", c.GetProperty("status").GetString());
         Assert.Equal("Arrêt propre puis redémarrage", c.GetProperty("implementationPlan").GetString());
-        Assert.Equal("Faible", c.GetProperty("risk").GetString());
+        Assert.Equal("Low", c.GetProperty("risk").GetString());
 
         // Désactivé : plus choisi ; jamais supprimé tant qu'un changement en vient.
         await Json(await m.PutAsJsonAsync($"/api/standard-changes/{Id(model)}", new
         {
-            name = "Redémarrage planifié d'un serveur", implementationPlan = "Arrêt propre puis redémarrage", backoutPlan = "Rallumer l'ancien nœud", risk = "Faible", active = false
+            name = "Redémarrage planifié d'un serveur", implementationPlan = "Arrêt propre puis redémarrage", backoutPlan = "Rallumer l'ancien nœud", risk = "Low", active = false
         }));
-        Assert.Equal(HttpStatusCode.BadRequest, (await u.PostAsJsonAsync("/api/changes", Change("Standard", "Faible", null, slot, Id(model)))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await u.PostAsJsonAsync("/api/changes", Change("Standard", "Low", null, slot, Id(model)))).StatusCode);
         Assert.DoesNotContain((await Json(await u.GetAsync("/api/standard-changes"))).EnumerateArray(), x => Id(x) == Id(model));
         Assert.Equal(HttpStatusCode.BadRequest, (await api.Client().DeleteAsync($"/api/standard-changes/{Id(model)}")).StatusCode);
     }

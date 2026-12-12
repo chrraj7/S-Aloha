@@ -6,13 +6,13 @@ import { withCategories } from '../useCategories'
 
 afterEach(cleanup)
 
-const categories = [{ name: 'Réseau', active: true }, { name: 'Ancienne', active: false }]
+const categories = [{ name: 'Network', active: true }, { name: 'Ancienne', active: false }]
 
 it('ADM-51 : liste des catégories actives, la valeur hors liste reste affichée', () => {
   render(<CategoryInput categories={categories} value="Ancienne" onChange={() => {}} />)
   const select = screen.getByLabelText('Catégorie')
   expect(select.tagName).toBe('SELECT')
-  expect([...select.options].map(o => o.textContent)).toEqual(['—', 'Ancienne (hors liste)', 'Réseau'])
+  expect([...select.options].map(o => o.textContent)).toEqual(['—', 'Ancienne (hors liste)', 'Network'])
   expect(select.value).toBe('Ancienne')
 })
 
@@ -26,5 +26,5 @@ it('ADM-51 : le champ de formulaire devient une liste dès qu’une catégorie e
   expect(withCategories(config, [])).toBe(config)
   const field = withCategories(config, categories).fields[1]
   expect(field.type).toBe('select')
-  expect(field.options).toEqual(['Réseau'])
+  expect(field.options).toEqual(['Network'])
 })

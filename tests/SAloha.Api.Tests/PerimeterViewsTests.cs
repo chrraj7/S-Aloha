@@ -35,8 +35,8 @@ public class PerimeterViewsTests(ApiFixture api)
 
     private static object Incident(string title, int perimeter, bool major = false, string? owner = null, string? status = null) => new
     {
-        title, description = "Panne", impact = "Moyen", urgency = "Moyenne", perimeterId = perimeter, isMajor = major, status,
-        resolution = status is null ? null : "Remplacement de la carte", resolutionCode = status is null ? null : "Correctif appliqué",
+        title, description = "Panne", impact = "Medium", urgency = "Medium", perimeterId = perimeter, isMajor = major, status,
+        resolution = status is null ? null : "Remplacement de la carte", resolutionCode = status is null ? null : "Fix applied",
         ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner
     };
 
@@ -73,7 +73,7 @@ public class PerimeterViewsTests(ApiFixture api)
         var atelier = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Atelier per08n" })));
         var id = Id(await Json(await admin.PostAsJsonAsync("/api/assessments", new
         {
-            title = "PER-08 synthèse", description = "Périmètre", entityCategory = "Entité importante", perimeterId = siege,
+            title = "PER-08 synthèse", description = "Périmètre", entityCategory = "Important entity", perimeterId = siege,
             ownerType = "User", ownerId = "lova.per08n", ownerDisplayName = "Lova"
         })));
         var requirements = (await Json(await admin.GetAsync($"/api/assessments/{id}/questionnaire"))).GetProperty("objectives").EnumerateArray()
@@ -115,7 +115,7 @@ public class PerimeterViewsTests(ApiFixture api)
         Assert.Equal(Ref(kept), Ref(await Action(codes[1])));
         Assert.False((await Action(codes[1])).GetProperty("hidden").GetBoolean());
         var row = await Row(codes[0]);
-        Assert.Equal("Action d'un autre périmètre", row.GetProperty("action").GetString());
+        Assert.Equal("Action in another perimeter", row.GetProperty("action").GetString());
         Assert.Equal("", row.GetProperty("actionStatus").GetString());
         Assert.DoesNotContain(Ref(moved), (await tiana.GetStringAsync($"/api/assessments/{id}/score")) + await tiana.GetStringAsync($"/api/assessments/{id}/export"));
 
@@ -138,12 +138,12 @@ public class PerimeterViewsTests(ApiFixture api)
         var admin = api.Client();
         object Ci(string title, int perimeter) => new
         {
-            title, ciType = "Serveur", environment = "Production", status = "En service", perimeterId = perimeter,
+            title, ciType = "Server", environment = "Production", status = "In service", perimeterId = perimeter,
             ownerType = "User", ownerId = "owner.per08p", ownerDisplayName = "Owner"
         };
         var id = Id(await Json(await admin.PostAsJsonAsync("/api/assessments", new
         {
-            title = "PER-08 preuves", description = "Périmètre", entityCategory = "Entité importante", perimeterId = siege,
+            title = "PER-08 preuves", description = "Périmètre", entityCategory = "Important entity", perimeterId = siege,
             ownerType = "User", ownerId = "lova.per08p", ownerDisplayName = "Lova"
         })));
         var requirement = (await Json(await admin.GetAsync($"/api/assessments/{id}/questionnaire"))).GetProperty("objectives").EnumerateArray()
@@ -178,7 +178,7 @@ public class PerimeterViewsTests(ApiFixture api)
         foreach (var x in seen.Where(x => x.GetProperty("hidden").GetBoolean()))
         {
             Assert.Equal((0, "", ""), (x.GetProperty("targetId").GetInt32(), Ref(x), x.GetProperty("targetType").GetString()));
-            Assert.Equal("Enregistrement d'un autre périmètre", x.GetProperty("title").GetString());
+            Assert.Equal("Record in another perimeter", x.GetProperty("title").GetString());
         }
         var row = (await Json(await tiana.GetAsync($"/api/assessments/{id}/export"))).GetProperty("rows").EnumerateArray()
             .Single(r => r.GetProperty("code").GetString() == code);
@@ -198,12 +198,12 @@ public class PerimeterViewsTests(ApiFixture api)
         var admin = api.Client();
         object Ci(string title, int perimeter) => new
         {
-            title, ciType = "Serveur", environment = "Production", status = "Hors service", perimeterId = perimeter,
+            title, ciType = "Server", environment = "Production", status = "Out of service", perimeterId = perimeter,
             ownerType = "User", ownerId = "owner.per08d", ownerDisplayName = "Owner"
         };
         var service = await Json(await admin.PostAsJsonAsync("/api/services", new
         {
-            title = "Paie PER-08", status = "En service", criticality = "Élevée", serviceHours = "24/7", perimeterId = siege,
+            title = "Paie PER-08", status = "In service", criticality = "High", serviceHours = "24/7", perimeterId = siege,
             ownerType = "User", ownerId = "svcowner.per08d", ownerDisplayName = "Responsable"
         }));
         var mine = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci("srv-siege-per08d", siege)));
@@ -228,7 +228,7 @@ public class PerimeterViewsTests(ApiFixture api)
         var hidden = cis.Single(c => c.GetProperty("hidden").GetBoolean());
         Assert.Equal(0, Id(hidden));
         Assert.Equal("", Ref(hidden));
-        Assert.Equal("CI d'un autre périmètre", hidden.GetProperty("title").GetString());
+        Assert.Equal("CI in another perimeter", hidden.GetProperty("title").GetString());
         Assert.DoesNotContain("srv-usine-per08d", await tiana.GetStringAsync($"/api/services/{Id(service)}/degradation"));
         // L'Admin, lui, lit les deux.
         Assert.Equal(2, (await Json(await admin.GetAsync($"/api/services/{Id(service)}/degradation"))).GetProperty("cis").EnumerateArray()
@@ -287,7 +287,7 @@ public class PerimeterViewsTests(ApiFixture api)
         var (_, usine, tiana, lova) = await Setup("per09s");
         var admin = api.Client();
         var inc = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident("Rotative zx81 bloquée", usine)));
-        await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(inc)}", Incident("Rotative zx81 bloquée", usine, status: "Résolu")));
+        await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(inc)}", Incident("Rotative zx81 bloquée", usine, status: "Resolved")));
 
         async Task<bool> Finds(HttpClient c) => (await Json(await c.GetAsync("/api/search?q=rotative%20zx81")))
             .EnumerateArray().Any(h => h.GetProperty("reference").GetString() == Ref(inc));
@@ -309,7 +309,7 @@ public class PerimeterViewsTests(ApiFixture api)
         async Task<JsonElement> Resolved(string title, int p)
         {
             var e = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident(title, p)));
-            return await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(e)}", Incident(title, p, status: "Résolu")));
+            return await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(e)}", Incident(title, p, status: "Resolved")));
         }
         // Le Siège occupe la tête du classement ; l'incident de l'Usine vient après.
         var siegeHits = new List<JsonElement>();
@@ -334,7 +334,7 @@ public class PerimeterViewsTests(ApiFixture api)
 
         // PER-07 : un enregistrement déplacé se trouve depuis le nouveau périmètre dès le déplacement.
         var moved = siegeHits[0];
-        await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(moved)}", Incident(moved.GetProperty("title").GetString()!, usine, status: "Résolu")));
+        await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(moved)}", Incident(moved.GetProperty("title").GetString()!, usine, status: "Resolved")));
         var after = await Until(fara, 10, r => r.Count == 2);
         Assert.Contains(Ref(moved), after);
         Assert.Equal(2, after.Count);

@@ -11,7 +11,7 @@ namespace SAloha.Api.Modules.ProjectManagement;
 /// </summary>
 public static class Methods
 {
-    public const string Scrum = "Scrum", Kanban = "Kanban", VModel = "Cycle en V", Prince2 = "PRINCE2", Hybrid = "Hybride";
+    public const string Scrum = "Scrum", Kanban = "Kanban", VModel = "V-model", Prince2 = "PRINCE2", Hybrid = "Hybrid";
     public static readonly string[] All = [Scrum, Kanban, VModel, Prince2, Hybrid];
 
     // Composants
@@ -34,12 +34,12 @@ public static class Methods
     /// <summary>Phases proposées à la création d'un projet en V (PRJ-10), modifiables ensuite.</summary>
     public static readonly string[] VPhases =
     [
-        "Spécifications", "Conception générale", "Conception détaillée", "Développement",
-        "Tests unitaires", "Tests d'intégration", "Recette", "Mise en production"
+        "Specifications", "High-level design", "Detailed design", "Development",
+        "Unit testing", "Integration testing", "Acceptance", "Go-live"
     ];
 
     /// <summary>Étapes de gestion PRINCE2 proposées (PRJ-20).</summary>
-    public static readonly string[] Prince2Stages = ["Démarrage", "Initialisation", "Livraison 1", "Clôture"];
+    public static readonly string[] Prince2Stages = ["Starting up", "Initiation", "Delivery 1", "Closing"];
 }
 
 /// <summary>
@@ -48,8 +48,8 @@ public static class Methods
 /// </summary>
 public class Project : Record
 {
-    public static readonly string[] Statuses = ["Cadrage", "En cours", "Suspendu", "Clôturé", "Abandonné"];
-    public static readonly string[] Done = ["Clôturé", "Abandonné"];
+    public static readonly string[] Statuses = ["Scoping", "In progress", "Suspended", "Closed", "Abandoned"];
+    public static readonly string[] Done = ["Closed", "Abandoned"];
 
     [MaxLength(20)] public string Method { get; set; } = Methods.Scrum;
     /// <summary>Composants activés, séparés par des virgules (voir <see cref="Methods.Components"/>).</summary>
@@ -99,14 +99,14 @@ public abstract class ProjectPart
 /// <summary>Phase (cycle en V) ou étape de gestion (PRINCE2), séquentielles.</summary>
 public class ProjectPhase : ProjectPart
 {
-    public static readonly string[] Kinds = ["Phase", "Étape"];
-    public static readonly string[] Statuses = ["À venir", "En cours", "Terminée"];
+    public static readonly string[] Kinds = ["Phase", "Step"];
+    public static readonly string[] Statuses = ["Upcoming", "In progress", "Done"];
     [MaxLength(10)] public string Kind { get; set; } = "Phase";
     [MaxLength(150)] public string Name { get; set; } = "";
     public int Order { get; set; }
     public DateTime? PlannedStart { get; set; }
     public DateTime? PlannedEnd { get; set; }
-    [MaxLength(20)] public string Status { get; set; } = "À venir";
+    [MaxLength(20)] public string Status { get; set; } = "Upcoming";
     /// <summary>Validation de fin d'étape (PRINCE2, PRJ-21).</summary>
     [MaxLength(200)] public string? ApprovedBy { get; set; }
     public DateTime? ApprovedAt { get; set; }
@@ -122,31 +122,31 @@ public class Milestone : ProjectPart
 
 public class Deliverable : ProjectPart
 {
-    public static readonly string[] Statuses = ["À produire", "En cours", "Livré", "Validé"];
+    public static readonly string[] Statuses = ["To produce", "In progress", "Delivered", "Validated"];
     [MaxLength(150)] public string Name { get; set; } = "";
     public string Description { get; set; } = "";
     public int? PhaseId { get; set; }
     public DateTime? DueDate { get; set; }
-    [MaxLength(20)] public string Status { get; set; } = "À produire";
+    [MaxLength(20)] public string Status { get; set; } = "To produce";
     [MaxLength(200)] public string? ValidatedBy { get; set; }
     public DateTime? ValidatedAt { get; set; }
 }
 
 public class Sprint : ProjectPart
 {
-    public static readonly string[] Statuses = ["Planifié", "Actif", "Clos"];
+    public static readonly string[] Statuses = ["Scheduled", "Active", "Closed"];
     [MaxLength(100)] public string Name { get; set; } = "";
     [MaxLength(500)] public string Goal { get; set; } = "";
     public DateTime? StartDate { get; set; }
     public DateTime? EndDate { get; set; }
-    [MaxLength(20)] public string Status { get; set; } = "Planifié";
+    [MaxLength(20)] public string Status { get; set; } = "Scheduled";
 }
 
 /// <summary>User story, tâche ou bogue : backlog, sprint, tableau.</summary>
 public class WorkItem : ProjectPart
 {
-    public static readonly string[] Types = ["User story", "Tâche", "Bogue"];
-    public static readonly string[] Statuses = ["À faire", "En cours", "En revue", "Terminé"];
+    public static readonly string[] Types = ["User story", "Task", "Bug"];
+    public static readonly string[] Statuses = ["To do", "In progress", "In review", "Done"];
     [MaxLength(20)] public string Type { get; set; } = "User story";
     [MaxLength(200)] public string Title { get; set; } = "";
     public string Description { get; set; } = "";
@@ -155,7 +155,7 @@ public class WorkItem : ProjectPart
     /// <summary>Ordre de priorité au backlog : le plus petit en tête.</summary>
     public int Rank { get; set; }
     public int? SprintId { get; set; }
-    [MaxLength(20)] public string Status { get; set; } = "À faire";
+    [MaxLength(20)] public string Status { get; set; } = "To do";
     [MaxLength(200)] public string? AssigneeId { get; set; }
     [MaxLength(250)] public string? AssigneeDisplayName { get; set; }
     public DateTime? CompletedAt { get; set; }
@@ -163,29 +163,29 @@ public class WorkItem : ProjectPart
 
 public class ProjectRisk : ProjectPart
 {
-    public static readonly string[] Responses = ["Éviter", "Réduire", "Transférer", "Partager", "Accepter"];
-    public static readonly string[] Statuses = ["Ouvert", "Clos"];
+    public static readonly string[] Responses = ["Avoid", "Reduce", "Transfer", "Share", "Accept"];
+    public static readonly string[] Statuses = ["Open", "Closed"];
     [MaxLength(200)] public string Title { get; set; } = "";
     public string Description { get; set; } = "";
     public int Probability { get; set; } = 3;   // 1 à 5
     public int Impact { get; set; } = 3;        // 1 à 5
     public int Score => Probability * Impact;
-    [MaxLength(20)] public string Response { get; set; } = "Réduire";
+    [MaxLength(20)] public string Response { get; set; } = "Reduce";
     [MaxLength(250)] public string? OwnerDisplayName { get; set; }
-    [MaxLength(20)] public string Status { get; set; } = "Ouvert";
+    [MaxLength(20)] public string Status { get; set; } = "Open";
 }
 
 /// <summary>Incident projet (PRINCE2 « issue ») : distinct d'un incident ITIL.</summary>
 public class ProjectIssue : ProjectPart
 {
-    public static readonly string[] Types = ["Demande de changement", "Hors spécification", "Problème ou préoccupation"];
-    public static readonly string[] Severities = ["Faible", "Moyenne", "Élevée"];
-    public static readonly string[] Statuses = ["Ouvert", "En traitement", "Clos"];
-    [MaxLength(30)] public string Type { get; set; } = "Problème ou préoccupation";
+    public static readonly string[] Types = ["Request for change", "Off-specification", "Problem or concern"];
+    public static readonly string[] Severities = ["Low", "Medium", "High"];
+    public static readonly string[] Statuses = ["Open", "In progress", "Closed"];
+    [MaxLength(30)] public string Type { get; set; } = "Problem or concern";
     [MaxLength(200)] public string Title { get; set; } = "";
     public string Description { get; set; } = "";
-    [MaxLength(10)] public string Severity { get; set; } = "Moyenne";
-    [MaxLength(20)] public string Status { get; set; } = "Ouvert";
+    [MaxLength(10)] public string Severity { get; set; } = "Medium";
+    [MaxLength(20)] public string Status { get; set; } = "Open";
     public string? Resolution { get; set; }
     public DateTime? ClosedAt { get; set; }
 }

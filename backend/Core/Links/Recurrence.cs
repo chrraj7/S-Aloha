@@ -25,7 +25,7 @@ public static class Recurrence
         };
         if (problemId == 0) return;
         var problem = await db.Problems.AsNoTracking().FirstOrDefaultAsync(p => p.Id == problemId);
-        if (problem is null || problem.Status is not ("Résolu" or "Clos")) return;
+        if (problem is null || problem.Status is not ("Resolved" or "Closed")) return;
         var incident = await db.Incidents.AsNoTracking().Where(i => i.Id == incidentId).Select(i => i.Reference).FirstAsync();
 
         notify.ToManagers(problem, "problem", $"Récurrence après correctif : {incident}");
@@ -46,7 +46,7 @@ public static class Recurrence
             Title = title.Length > 200 ? title[..200] : title,
             Description = $"Le problème {problem.Reference}, {problem.Status.ToLower()}, a reçu un nouvel incident relié ({incident}) : "
                           + "le correctif ne tient pas, ou la cause est plus large. Proposée automatiquement (CSI-20).",
-            Status = "Proposée", Step = 2, Priority = "Moyenne", Source = "Problème", PerimeterId = problem.PerimeterId,
+            Status = "Proposed", Step = 2, Priority = "Medium", Source = "Problem", PerimeterId = problem.PerimeterId,
             CreatedBy = actor, CreatedByDisplayName = actorDisplay
         });
         db.ItemLinks.Add(new ItemLink { FromType = "improvement", FromId = improvement.Id, ToType = "problem", ToId = problemId, CreatedBy = actor });

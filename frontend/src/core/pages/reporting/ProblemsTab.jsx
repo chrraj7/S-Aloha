@@ -51,7 +51,7 @@ export default function ProblemsTab({ data }) {
         {actions.overdueList.length === 0 ? <p className="muted small">Aucune action en retard.</p> : (
           <DataTable compact rows={actions.overdueList} columns={[
             { h: 'Action', v: a => a.title },
-            { h: 'Problème', v: a => <Link to={`/problems/${a.problem.id}`}>{a.problem.reference}</Link> },
+            { h: 'Problem', v: a => <Link to={`/problems/${a.problem.id}`}>{a.problem.reference}</Link> },
             { h: 'Échéance', v: a => calendarFr(a.dueDate) },
             { h: 'Responsable (R)', v: a => a.responsibles.join(', ') },
           ]} />
@@ -63,7 +63,7 @@ export default function ProblemsTab({ data }) {
         <h3 className="card-title">Problèmes aux incidents les plus nombreux</h3>
         {(data.topProblems ?? []).length === 0 ? <p className="muted small">Aucun incident relié à un problème.</p> : (
           <DataTable compact rows={data.topProblems} columns={[
-            { h: 'Problème', v: p => <><Link to={`/problems/${p.id}`}>{p.reference}</Link> {p.title}</> },
+            { h: 'Problem', v: p => <><Link to={`/problems/${p.id}`}>{p.reference}</Link> {p.title}</> },
             { h: 'Statut', v: p => p.status },
             { h: 'Incidents reliés', v: p => p.incidents },
           ]} />)}
@@ -78,9 +78,9 @@ export const problemsCsv = (d) => [
     ['Incidents liés par problème', d.kpis.incidentsPerProblem], ['Causes racines en attente de validation', d.kpis.rcaPending],
     ['Problèmes clos avec cause racine (%)', d.kpis.rootCauseRate], ['Récurrences après correctif', d.kpis.recurrences]] },
   { title: 'Problèmes aux incidents les plus nombreux', header: ['Référence', 'Titre', 'Statut', 'Incidents reliés'], rows: (d.topProblems ?? []).map(p => [p.reference, p.title, p.status, p.incidents]) },
-  { title: 'Entonnoir de résolution', header: ['Étape', 'Problèmes'], rows: d.funnel.map(f => [f.stage, f.count]) },
+  { title: 'Entonnoir de résolution', header: ['Step', 'Problèmes'], rows: d.funnel.map(f => [f.stage, f.count]) },
   { title: 'Top 5 des services', header: ['Service', 'Problèmes', 'Incidents liés'], rows: d.topServices.map(s => [s.label, s.count, s.incidents]) },
   { title: 'Actions correctives', header: ['Ouvertes', 'En retard', 'Terminées sur la période'], rows: [[d.actions.open, d.actions.overdue, d.actions.done]] },
-  { title: 'Actions en retard', header: ['Action', 'Problème', 'Échéance', 'Responsable'],
+  { title: 'Actions en retard', header: ['Action', 'Problem', 'Échéance', 'Responsable'],
     rows: d.actions.overdueList.map(a => [a.title, a.problem.reference, day(a.dueDate), a.responsibles.join(', ')]) },
 ]

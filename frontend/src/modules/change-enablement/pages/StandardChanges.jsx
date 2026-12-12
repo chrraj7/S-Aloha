@@ -27,7 +27,7 @@ export function Review({ model, onDone }) {
   )
 }
 
-const EMPTY = { name: '', description: '', implementationPlan: '', backoutPlan: '', risk: 'Faible', active: true }
+const EMPTY = { name: '', description: '', implementationPlan: '', backoutPlan: '', risk: 'Low', active: true }
 
 /** Adresse de la déclaration d'un changement Standard préremplie depuis un modèle (F15, constat 36). */
 export const createFrom = m => '/changes?' + new URLSearchParams({ nouveau: '1', changeType: 'Standard', standardModelId: String(m.id) })
@@ -72,7 +72,7 @@ export default function StandardChanges() {
             <div className="field"><label htmlFor={uid + '-name'}>Nom *</label>
               <input id={uid + '-name'} value={f.name} onChange={set('name')} placeholder="Redémarrage planifié d'un serveur…" /></div>
             <div className="field"><label htmlFor={uid + '-risk'}>Risque</label>
-              <select id={uid + '-risk'} value={f.risk} onChange={set('risk')}><option>Faible</option><option>Moyen</option><option>Élevé</option></select></div>
+              <select id={uid + '-risk'} value={f.risk} onChange={set('risk')}><option>Low</option><option>Medium</option><option>High</option></select></div>
           </div>
           <div className="field"><label htmlFor={uid + '-desc'}>Description</label>
             <textarea id={uid + '-desc'} rows={2} value={f.description} onChange={set('description')} /></div>

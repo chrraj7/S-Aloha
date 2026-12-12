@@ -11,7 +11,7 @@ vi.mock('../../api', () => ({ getUser: () => ({ role: etat.role }) }))
 const { default: FeatureGate } = await import('./FeatureGate')
 
 afterEach(cleanup)
-const page = () => render(<MemoryRouter><FeatureGate feature="assisted-cmdb" title="CMDB assistée" name="La CMDB assistée">
+const page = () => render(<MemoryRouter><FeatureGate feature="assisted-cmdb" title="Assisted CMDB" name="La Assisted CMDB">
   <p>Contenu de la page</p></FeatureGate></MemoryRouter>)
 
 it('activée, la page s’affiche', () => {
@@ -24,8 +24,8 @@ it('coupée, la page dit qu’elle n’est pas activée et, à l’Admin, où l�
   Object.assign(etat, { keys: new Set(), known: true, role: 'Admin' })
   page()
   expect(screen.queryByText('Contenu de la page')).toBeNull()
-  expect(screen.getByRole('heading', { name: 'CMDB assistée' })).toBeTruthy()
-  expect(screen.getByRole('status').textContent).toContain('La CMDB assistée n’est pas activée.')
+  expect(screen.getByRole('heading', { name: 'Assisted CMDB' })).toBeTruthy()
+  expect(screen.getByRole('status').textContent).toContain('La Assisted CMDB n’est pas activée.')
   expect(screen.getByRole('link', { name: 'Administration › Fonctionnalités optionnelles' }).getAttribute('href')).toBe('/admin/features#assisted-cmdb')
   cleanup()
   Object.assign(etat, { role: 'Manager' })

@@ -32,7 +32,7 @@ public class ResilienceEvidenceTests(ApiFixture api)
 
     private static object Server(string title, int perimeter) => new
     {
-        title, ciType = "Serveur", environment = "Production", status = "En service", perimeterId = perimeter,
+        title, ciType = "Server", environment = "Production", status = "In service", perimeterId = perimeter,
         ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
     };
 
@@ -50,10 +50,10 @@ public class ResilienceEvidenceTests(ApiFixture api)
         }
         var vm = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server($"vm-{tag}", siege)));
         var app = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server($"srv-app-{tag}", siege)));
-        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(vm)}/relations", new { type = "Héberge", targetReference = Ref(app) }));
+        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(vm)}/relations", new { type = "Hosts", targetReference = Ref(app) }));
         var svc = await Json(await admin.PostAsJsonAsync("/api/services", new
         {
-            title = $"Sinistres {tag}", status = "En service", criticality = "Élevée", serviceHours = "24/7", perimeterId = siege,
+            title = $"Sinistres {tag}", status = "In service", criticality = "High", serviceHours = "24/7", perimeterId = siege,
             ownerType = "User", ownerId = $"chef.{tag}", ownerDisplayName = "Chef", rtoHours = 4, rpoHours = 1,
         }));
         await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(app), toReference = Ref(svc) }));
@@ -68,8 +68,8 @@ public class ResilienceEvidenceTests(ApiFixture api)
         // La VM : durée 1 h et un test réussi la semaine dernière ; le serveur d'application : 2 h, dernier test échoué.
         await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(vm)}/reconstruction", new { rebuildHours = 1 }));
         await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(app)}/reconstruction", new { rebuildHours = 2 }));
-        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(vm)}/restoration-tests", new { testedOn = DateTime.UtcNow.Date.AddDays(-7), result = "Réussi" }));
-        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(app)}/restoration-tests", new { testedOn = DateTime.UtcNow.Date.AddDays(-2), result = "Échoué" }));
+        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(vm)}/restoration-tests", new { testedOn = DateTime.UtcNow.Date.AddDays(-7), result = "Successful" }));
+        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(app)}/restoration-tests", new { testedOn = DateTime.UtcNow.Date.AddDays(-2), result = "Failed" }));
 
         var manager = api.Client("Manager", $"chef.{tag}");
         var assessment = await Json(await manager.PostAsJsonAsync("/api/assessments", new
@@ -116,7 +116,7 @@ public class ResilienceEvidenceTests(ApiFixture api)
     {
         const string tag = "car20";
         var (admin, siege, vm, app, svc) = await Setup(tag);
-        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(vm)}/restoration-tests", new { testedOn = DateTime.UtcNow.Date.AddDays(-1), result = "Réussi" }));
+        await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(vm)}/restoration-tests", new { testedOn = DateTime.UtcNow.Date.AddDays(-1), result = "Successful" }));
         var tab = await Json(await api.Client("Manager", $"chef.{tag}").GetAsync($"/api/reports/dashboard/configuration?perimeter={siege}"));
         var r = tab.GetProperty("resilience");
         Assert.Equal(1, r.GetProperty("services").GetInt32());

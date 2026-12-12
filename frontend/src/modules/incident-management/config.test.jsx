@@ -9,12 +9,12 @@ const saved = (record) => ({ ...(incidentConfig.keep?.(record) ?? {}), ...toPayl
 
 describe('Fiche incident enregistrée (INC-27)', () => {
   it('renvoie le début constaté, absent du formulaire, sans l’effacer', () => {
-    const record = { id: 3, title: 'Supervision : lien WAN coupé', impact: 'Moyen', urgency: 'Moyenne', channel: 'Supervision',
-      occurredAt: '2026-11-03T06:12:00Z', status: 'Nouveau' }
+    const record = { id: 3, title: 'Supervision : lien WAN coupé', impact: 'Medium', urgency: 'Medium', channel: 'Monitoring',
+      occurredAt: '2026-11-03T06:12:00Z', status: 'New' }
     expect(saved(record).occurredAt).toBe('2026-11-03T06:12:00Z')
   })
 
   it('renvoie un début constaté absent tel quel (null)', () => {
-    expect(saved({ id: 4, title: 'Sans début', impact: 'Faible', urgency: 'Faible', occurredAt: null, status: 'Nouveau' }).occurredAt).toBeNull()
+    expect(saved({ id: 4, title: 'Sans début', impact: 'Low', urgency: 'Low', occurredAt: null, status: 'New' }).occurredAt).toBeNull()
   })
 })

@@ -89,7 +89,7 @@ public class ComplianceAssessmentTests(ApiFixture api)
         var created = await Json(await manager.PostAsJsonAsync("/api/assessments", NewAssessment("NIS2 EI", Assessment.Important)));
         var id = created.GetProperty("id").GetInt32();
         Assert.StartsWith("EVA-", created.GetProperty("reference").GetString());
-        Assert.Equal("Brouillon", created.GetProperty("status").GetString());
+        Assert.Equal("Draft", created.GetProperty("status").GetString());
 
         // NIS-01 : une entité importante ne voit pas les exigences réservées aux essentielles.
         var q = Requirements(await Json(await user.GetAsync($"/api/assessments/{id}/questionnaire"))).ToList();
@@ -104,13 +104,13 @@ public class ComplianceAssessmentTests(ApiFixture api)
         // NIS-03/04 : tout rôle répond ; la première réponse passe l'évaluation « En cours ».
         var first = q[0].GetProperty("id").GetInt32();
         var answered = await Json(await user.PutAsJsonAsync($"/api/assessments/{id}/responses/{first}", new { score = 1, notApplicable = false, justification = "Inventaire partiel" }));
-        Assert.Equal("En cours", answered.GetProperty("assessmentStatus").GetString());
+        Assert.Equal("In progress", answered.GetProperty("assessmentStatus").GetString());
         var outOfRange = await user.PutAsJsonAsync($"/api/assessments/{id}/responses/{first}", new { score = 4, notApplicable = false });
         Assert.Equal(HttpStatusCode.BadRequest, outOfRange.StatusCode);
 
         // NIS-05 : validation refusée tant qu'il manque des réponses.
         object Update(string status) => new { title = "NIS2 EI", description = "Périmètre : SI de production", status, entityCategory = Assessment.Important };
-        var early = await manager.PutAsJsonAsync($"/api/assessments/{id}", Update("Validée"));
+        var early = await manager.PutAsJsonAsync($"/api/assessments/{id}", Update("Validated"));
         Assert.Equal(HttpStatusCode.BadRequest, early.StatusCode);
 
         // Tout répondre : 3 partout sauf la première (1) et une non applicable sans justification.
@@ -121,7 +121,7 @@ public class ComplianceAssessmentTests(ApiFixture api)
             var body = rid == na ? (object)new { score = (int?)null, notApplicable = true, justification = "" } : new { score = 3, notApplicable = false, justification = "" };
             await Json(await user.PutAsJsonAsync($"/api/assessments/{id}/responses/{rid}", body));
         }
-        var unjustified = await manager.PutAsJsonAsync($"/api/assessments/{id}", Update("Validée"));
+        var unjustified = await manager.PutAsJsonAsync($"/api/assessments/{id}", Update("Validated"));
         Assert.Contains("non applicable", await unjustified.Content.ReadAsStringAsync());
         await Json(await user.PutAsJsonAsync($"/api/assessments/{id}/responses/{na}", new { score = (int?)null, notApplicable = true, justification = "Pas d'accès distant" }));
 
@@ -149,14 +149,14 @@ public class ComplianceAssessmentTests(ApiFixture api)
         Assert.Contains(links.EnumerateArray(), l => l.GetProperty("reference").GetString() == improvement.GetProperty("reference").GetString());
 
         // NIS-06/07 : validée, l'évaluation est figée ; un gestionnaire la rouvre.
-        var validated = await Json(await manager.PutAsJsonAsync($"/api/assessments/{id}", Update("Validée")));
-        Assert.Equal("Validée", validated.GetProperty("status").GetString());
+        var validated = await Json(await manager.PutAsJsonAsync($"/api/assessments/{id}", Update("Validated")));
+        Assert.Equal("Validated", validated.GetProperty("status").GetString());
         var frozen = await user.PutAsJsonAsync($"/api/assessments/{id}/responses/{first}", new { score = 2, notApplicable = false });
         Assert.Equal(HttpStatusCode.BadRequest, frozen.StatusCode);
         var renamed = await manager.PutAsJsonAsync($"/api/assessments/{id}",
-            new { title = "Renommée", description = "Périmètre : SI de production", status = "Validée", entityCategory = Assessment.Important });
+            new { title = "Renommée", description = "Périmètre : SI de production", status = "Validated", entityCategory = Assessment.Important });
         Assert.Equal(HttpStatusCode.BadRequest, renamed.StatusCode);
-        var reopened = await Json(await manager.PutAsJsonAsync($"/api/assessments/{id}", Update("En cours")));
+        var reopened = await Json(await manager.PutAsJsonAsync($"/api/assessments/{id}", Update("In progress")));
         Assert.Equal(JsonValueKind.Null, reopened.GetProperty("validatedAt").ValueKind);
     }
 }

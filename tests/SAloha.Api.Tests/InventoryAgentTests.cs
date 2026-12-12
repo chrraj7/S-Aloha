@@ -76,7 +76,7 @@ public class InventoryAgentTests(ApiFixture api)
         var (p, manager) = await Perimeter("cfg58");
         var created = await Json(await manager.PostAsJsonAsync("/api/discovery/agent-tokens", new { name = "Postes du siège", perimeterId = p }));
         Assert.StartsWith("sae_", created.GetProperty("token").GetString());
-        Assert.Equal("Actif", created.GetProperty("detail").GetProperty("state").GetString());
+        Assert.Equal("Active", created.GetProperty("detail").GetProperty("state").GetString());
         var id = Id(created.GetProperty("detail"));
 
         // La liste ne rend ni le jeton ni son empreinte.
@@ -98,7 +98,7 @@ public class InventoryAgentTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Forbidden, (await other.PostAsJsonAsync("/api/discovery/agent-tokens", new { name = "x", perimeterId = p })).StatusCode);
 
         var revoked = await Json(await manager.DeleteAsync($"/api/discovery/agent-tokens/{id}"));
-        Assert.Equal("Révoqué", revoked.GetProperty("state").GetString());
+        Assert.Equal("Revoked", revoked.GetProperty("state").GetString());
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public class InventoryAgentTests(ApiFixture api)
         Assert.Equal("pc-01.corp.local", staged.GetProperty("hostname").GetString());
         Assert.Contains("Agent", staged.GetProperty("sources").GetString());
         Assert.Equal("10.58.0.21", staged.GetProperty("ipAddress").GetString());
-        Assert.Equal("Poste de travail", staged.GetProperty("detectedType").GetString());
+        Assert.Equal("Workstation", staged.GetProperty("detectedType").GetString());
         var detail = await Json(await manager.GetAsync($"/api/discovery/staging/{Id(staged)}"));
         Assert.Equal(2, detail.GetProperty("software").GetArrayLength());
         Assert.Contains("Ethernet · 00:1A:2B:3C:4D:5E", detail.GetProperty("asset").GetProperty("interfaces").GetString());

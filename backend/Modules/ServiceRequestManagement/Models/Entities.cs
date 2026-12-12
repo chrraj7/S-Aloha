@@ -10,19 +10,19 @@ namespace SAloha.Api.Modules.ServiceRequestManagement;
 /// </summary>
 public class ServiceRequest : Record, IServiceBound
 {
-    public static readonly string[] Statuses = ["Soumise", "Approuvée", "Rejetée", "Annulée", "En cours", "Satisfaite", "Close"];
+    public static readonly string[] Statuses = ["Submitted", "Approved", "Rejected", "Cancelled", "In progress", "Fulfilled", "Closed"];
     /// <summary>Transitions permises (SOC-05, § 4 de la pratique) ; liste vide : statut final.</summary>
     public static readonly Dictionary<string, string[]> Transitions = new()
     {
-        ["Soumise"] = ["Approuvée", "Rejetée", "Annulée"],
-        ["Approuvée"] = ["En cours", "Annulée"],
-        ["En cours"] = ["Satisfaite"],
-        ["Satisfaite"] = ["En cours", "Close"],
-        ["Rejetée"] = [],
-        ["Annulée"] = [],
-        ["Close"] = [],
+        ["Submitted"] = ["Approved", "Rejected", "Cancelled"],
+        ["Approved"] = ["In progress", "Cancelled"],
+        ["In progress"] = ["Fulfilled"],
+        ["Fulfilled"] = ["In progress", "Closed"],
+        ["Rejected"] = [],
+        ["Cancelled"] = [],
+        ["Closed"] = [],
     };
-    public static readonly string[] Done = ["Rejetée", "Annulée", "Satisfaite", "Close"];
+    public static readonly string[] Done = ["Rejected", "Cancelled", "Fulfilled", "Closed"];
 
     [MaxLength(200)] public string RequestedItem { get; set; } = "";          // objet demandé
     [MaxLength(150)] public string AffectedService { get; set; } = "";        // SLM-10 : nom du service, recopié du catalogue

@@ -19,8 +19,8 @@ public class ProblemExitMvpTests(ApiFixture api)
 
     private static object Problem(string title, string status, string? closureCode = null, string? reopenReason = null) => new
     {
-        title, description = "d", status, impact = "Moyen", urgency = "Moyenne", category = "Test", affectedService = "Test",
-        knownErrorWorkaround = (string?)null, rootCause = "Cause", closureCode, reopenReason, source = "Proactif"
+        title, description = "d", status, impact = "Medium", urgency = "Medium", category = "Test", affectedService = "Test",
+        knownErrorWorkaround = (string?)null, rootCause = "Cause", closureCode, reopenReason, source = "Proactive"
     };
 
     private static object Action(string title, string? status, string r, string a) => new
@@ -42,24 +42,24 @@ public class ProblemExitMvpTests(ApiFixture api)
     public async Task PRB_10_rouvrir_exige_un_motif_efface_a_la_resolution_suivante()
     {
         var m = api.Client("Manager", "prb10.manager");
-        var p = await Json(await m.PostAsJsonAsync("/api/problems", Problem("PRB-10", "Nouveau")));
+        var p = await Json(await m.PostAsJsonAsync("/api/problems", Problem("PRB-10", "New")));
         var url = $"/api/problems/{Id(p)}";
-        await Json(await m.PutAsJsonAsync(url, Problem("PRB-10", "En analyse")));
-        await Json(await m.PutAsJsonAsync(url, Problem("PRB-10", "Résolu")));
+        await Json(await m.PutAsJsonAsync(url, Problem("PRB-10", "Under analysis")));
+        await Json(await m.PutAsJsonAsync(url, Problem("PRB-10", "Resolved")));
 
-        var refused = await m.PutAsJsonAsync(url, Problem("PRB-10", "En analyse"));
+        var refused = await m.PutAsJsonAsync(url, Problem("PRB-10", "Under analysis"));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("Motiver", await refused.Content.ReadAsStringAsync());
 
-        var reopened = await Json(await m.PutAsJsonAsync(url, Problem("PRB-10", "En analyse", reopenReason: "Récidive constatée")));
+        var reopened = await Json(await m.PutAsJsonAsync(url, Problem("PRB-10", "Under analysis", reopenReason: "Récidive constatée")));
         Assert.Equal("Récidive constatée", reopened.GetProperty("reopenReason").GetString());
 
         // Résolu à nouveau : le motif est effacé, une nouvelle réouverture en exige un.
-        var resolved = await Json(await m.PutAsJsonAsync(url, Problem("PRB-10", "Résolu", reopenReason: "Récidive constatée")));
+        var resolved = await Json(await m.PutAsJsonAsync(url, Problem("PRB-10", "Resolved", reopenReason: "Récidive constatée")));
         Assert.Equal(JsonValueKind.Null, resolved.GetProperty("reopenReason").ValueKind);
-        await Json(await m.PutAsJsonAsync(url, Problem("PRB-10", "Clos", "Corrigé")));
-        Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Problem("PRB-10", "En analyse", "Corrigé"))).StatusCode);
-        await Json(await m.PutAsJsonAsync(url, Problem("PRB-10", "En analyse", reopenReason: "Correctif inefficace")));
+        await Json(await m.PutAsJsonAsync(url, Problem("PRB-10", "Closed", "Fixed")));
+        Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Problem("PRB-10", "Under analysis", "Fixed"))).StatusCode);
+        await Json(await m.PutAsJsonAsync(url, Problem("PRB-10", "Under analysis", reopenReason: "Correctif inefficace")));
     }
 
     [Fact]
@@ -68,23 +68,23 @@ public class ProblemExitMvpTests(ApiFixture api)
         var m = api.Client("Manager", "prb25.manager");
         var r = api.Client("User", "prb25.r");
         var a = api.Client("User", "prb25.a");
-        var p = await Json(await m.PostAsJsonAsync("/api/problems", Problem("PRB-25", "Nouveau")));
+        var p = await Json(await m.PostAsJsonAsync("/api/problems", Problem("PRB-25", "New")));
         var action = await Json(await m.PostAsJsonAsync($"/api/problems/{Id(p)}/actions", Action("PRB-25 corriger", null, "prb25.r", "prb25.a")));
         var url = $"/api/actions/{Id(action)}";
 
         // Approbation demandée sur une action À faire : refusée.
         Assert.Equal(HttpStatusCode.BadRequest, (await r.PostAsync(url + "/request-approval", null)).StatusCode);
-        await Json(await r.PutAsJsonAsync(url, Action("PRB-25 corriger", "En cours", "prb25.r", "prb25.a")));
+        await Json(await r.PutAsJsonAsync(url, Action("PRB-25 corriger", "In progress", "prb25.r", "prb25.a")));
         // Le R ne termine pas lui-même.
-        Assert.Equal(HttpStatusCode.Forbidden, (await r.PutAsJsonAsync(url, Action("PRB-25 corriger", "Terminée", "prb25.r", "prb25.a"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await r.PutAsJsonAsync(url, Action("PRB-25 corriger", "Done", "prb25.r", "prb25.a"))).StatusCode);
         // Seul le R (ou un gestionnaire) demande l'approbation.
         Assert.Equal(HttpStatusCode.Forbidden, (await a.PostAsync(url + "/request-approval", null)).StatusCode);
         var asked = await Json(await r.PostAsync(url + "/request-approval", null));
         Assert.NotEqual(JsonValueKind.Null, asked.GetProperty("approvalRequestedAt").ValueKind);
         Assert.Contains("Approbation demandée : PRB-25 corriger", await Events(a, p.GetProperty("reference").GetString()!));
 
-        var done = await Json(await a.PutAsJsonAsync(url, Action("PRB-25 corriger", "Terminée", "prb25.r", "prb25.a")));
-        Assert.Equal("Terminée", done.GetProperty("status").GetString());
+        var done = await Json(await a.PutAsJsonAsync(url, Action("PRB-25 corriger", "Done", "prb25.r", "prb25.a")));
+        Assert.Equal("Done", done.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, done.GetProperty("approvalRequestedAt").ValueKind);
     }
 
@@ -94,9 +94,9 @@ public class ProblemExitMvpTests(ApiFixture api)
         var m = api.Client("Manager", "prb27.manager");
         var r = api.Client("User", "prb27.r");
         var other = api.Client("User", "prb27.autre");
-        var p = await Json(await m.PostAsJsonAsync("/api/problems", Problem("PRB-27", "Nouveau")));
+        var p = await Json(await m.PostAsJsonAsync("/api/problems", Problem("PRB-27", "New")));
         var action = await Json(await m.PostAsJsonAsync($"/api/problems/{Id(p)}/actions", Action("PRB-27 corriger", null, "prb27.r", "prb27.manager")));
-        var change = await Json(await r.PostAsJsonAsync("/api/changes", new { title = "PRB-27 corriger", description = "Corriger la configuration", changeType = "Normal", risk = "Moyen" }));
+        var change = await Json(await r.PostAsJsonAsync("/api/changes", new { title = "PRB-27 corriger", description = "Corriger la configuration", changeType = "Normal", risk = "Medium" }));
         var reference = change.GetProperty("reference").GetString();
         var url = $"/api/actions/{Id(action)}/change";
 

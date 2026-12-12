@@ -22,7 +22,7 @@ public class ProblemChangeLot3Tests(ApiFixture api)
     public async Task PRB_32_probleme_sans_activite_depuis_30_jours_remonte_aux_gestionnaires()
     {
         var m = api.Client("Manager", "chef.prb32");
-        object Problem(string title) => new { title, description = "d", impact = "Moyen", urgency = "Moyenne", category = "", affectedService = "", source = "Proactif" };
+        object Problem(string title) => new { title, description = "d", impact = "Medium", urgency = "Medium", category = "", affectedService = "", source = "Proactive" };
         var idle = await Json(await m.PostAsJsonAsync("/api/problems", Problem("Lenteurs récurrentes de l'ERP")));
         var active = await Json(await m.PostAsJsonAsync("/api/problems", Problem("Coupures Wi-Fi du 3e étage")));
         await using (var db = api.Database())
@@ -57,16 +57,16 @@ public class ProblemChangeLot3Tests(ApiFixture api)
         var u = api.Client("User", "agent.chg27");
         var model = await Json(await m.PostAsJsonAsync("/api/standard-changes", new
         {
-            name = $"Mise à jour mensuelle {Guid.NewGuid():N}"[..30], implementationPlan = "Appliquer les correctifs", backoutPlan = "Restaurer l'instantané", risk = "Faible"
+            name = $"Mise à jour mensuelle {Guid.NewGuid():N}"[..30], implementationPlan = "Appliquer les correctifs", backoutPlan = "Restaurer l'instantané", risk = "Low"
         }));
         var slot = DateTime.UtcNow.Date.AddDays(120).AddHours(21);
         object Change(string? outcome = null) => new
         {
-            title = "Correctifs du mois", changeType = "Standard", risk = "Faible", standardModelId = Id(model), outcome,
+            title = "Correctifs du mois", changeType = "Standard", risk = "Low", standardModelId = Id(model), outcome,
             plannedStart = slot, plannedEnd = slot.AddHours(2), implementationPlan = "Appliquer les correctifs", backoutPlan = "Restaurer l'instantané"
         };
         var c = await Json(await u.PostAsJsonAsync("/api/changes", Change()));
-        await Json(await u.PutAsJsonAsync($"/api/changes/{Id(c)}", Change("Échoué")));
+        await Json(await u.PutAsJsonAsync($"/api/changes/{Id(c)}", Change("Failed")));
 
         var suspended = (await Json(await u.GetAsync("/api/standard-changes?all=true"))).EnumerateArray().Single(x => Id(x) == Id(model));
         Assert.Equal(c.GetProperty("reference").GetString(), suspended.GetProperty("suspendedByChange").GetString());

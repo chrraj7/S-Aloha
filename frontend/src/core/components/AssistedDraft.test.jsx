@@ -19,9 +19,9 @@ const { default: AssistedDraftingSettings } = await import('../pages/admin/Assis
 
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
-const incident = { id: 7, reference: 'INC-2026-0007', title: 'Impression bloquée', status: 'Résolu', perimeterId: 1,
-  description: 'Plus aucune impression.', resolution: 'Spouleur redémarré.', resolutionCode: 'Correctif appliqué', updatedAt: '2026-12-08T08:00:00Z' }
-const problem = { id: 3, reference: 'PRB-2026-0003', title: 'Coupures de messagerie', status: 'À faire', perimeterId: 1,
+const incident = { id: 7, reference: 'INC-2026-0007', title: 'Impression bloquée', status: 'Resolved', perimeterId: 1,
+  description: 'Plus aucune impression.', resolution: 'Spouleur redémarré.', resolutionCode: 'Fix applied', updatedAt: '2026-12-08T08:00:00Z' }
+const problem = { id: 3, reference: 'PRB-2026-0003', title: 'Coupures de messagerie', status: 'To do', perimeterId: 1,
   description: 'Constat initial.', updatedAt: '2026-12-08T08:00:00Z' }
 
 const configOf = proposals => ({
@@ -36,7 +36,7 @@ const configOf = proposals => ({
 const setup = ({ tasks = ['article', 'review'], requests = [], articles = [] } = {}) => {
   drafting.settings.mockResolvedValue({ tasks })
   drafting.list.mockResolvedValue(requests)
-  drafting.request.mockResolvedValue({ id: 51, status: 'Demandée' })
+  drafting.request.mockResolvedValue({ id: 51, status: 'Requested' })
   links.list.mockResolvedValue(articles)
 }
 
@@ -62,20 +62,20 @@ it('RED-02 : un incident résolu sans article invite à préparer un brouillon, 
 })
 
 it('RED-02 : un incident ouvert, ou déjà relié à un article, ne montre pas l’invite', async () => {
-  setup({ articles: [{ type: 'article', id: 12, reference: 'KB-2026-0012', title: 'Spouleur', status: 'Publié' }] })
+  setup({ articles: [{ type: 'article', id: 12, reference: 'KB-2026-0012', title: 'Spouleur', status: 'Published' }] })
   const { unmount } = renderAt(<IncidentKnowledge incident={incident} config={configOf([])} />)
   expect(await screen.findByText('KB-2026-0012')).toBeTruthy()
   // L'encadré charge ses propositions, demandes et réglages après la liste des articles : attendre son bouton.
   expect(await screen.findByText('Préparer un brouillon')).toBeTruthy()
   expect(screen.queryByText(/n’a pas d’article/)).toBeNull()
   unmount()
-  renderAt(<IncidentKnowledge incident={{ ...incident, status: 'En cours' }} config={configOf([])} />)
+  renderAt(<IncidentKnowledge incident={{ ...incident, status: 'In progress' }} config={configOf([])} />)
   await new Promise(r => setTimeout(r, 0))
   expect(screen.queryByText('Préparer un brouillon')).toBeNull()
 })
 
 it('RED-04 : une demande en échec dit son motif et propose de réessayer ; une tâche retirée ne se propose plus', async () => {
-  setup({ requests: [{ id: 50, status: 'En échec', reason: 'Pas de réponse du modèle en 120 s.' }] })
+  setup({ requests: [{ id: 50, status: 'Failed', reason: 'Pas de réponse du modèle en 120 s.' }] })
   const { unmount } = renderAt(<IncidentKnowledge incident={incident} config={configOf([])} />)
   expect(await screen.findByText('La préparation a échoué : Pas de réponse du modèle en 120 s.')).toBeTruthy()
   fireEvent.click(screen.getByText('Réessayer'))
@@ -132,7 +132,7 @@ it('RED-01, RED-09 : la revue remplit la description, ajoutée sous son intertit
   await waitFor(() => expect(config.api.applyProposal).toHaveBeenCalled())
   const [id, proposal, dto] = config.api.applyProposal.mock.calls[0]
   expect([id, proposal]).toEqual([3, 91])
-  expect(dto).toMatchObject({ title: 'Coupures de messagerie', status: 'À faire', description: `Constat initial.\n\n## Revue de l'incident majeur\n\n${review}` })
+  expect(dto).toMatchObject({ title: 'Coupures de messagerie', status: 'To do', description: `Constat initial.\n\n## Revue de l'incident majeur\n\n${review}` })
   await waitFor(() => expect(reload).toHaveBeenCalled())
   expect(combine('', review)).toBe(review)
 })
@@ -162,7 +162,7 @@ it('RED-13 : les réglages de l’Admin se lisent, se modifient et s’enregistr
 })
 
 it('RED-11 : la durée habituelle s’affiche pendant la préparation ; la mesure se lit dans les réglages', async () => {
-  setup({ requests: [{ id: 52, status: 'En cours' }] })
+  setup({ requests: [{ id: 52, status: 'In progress' }] })
   drafting.settings.mockResolvedValue({ tasks: ['article'], usualSeconds: { article: 42, review: null } })
   const { unmount } = renderAt(<IncidentKnowledge incident={incident} config={configOf([])} />)
   expect(await screen.findByText(/D’habitude, environ 42 s/)).toBeTruthy()

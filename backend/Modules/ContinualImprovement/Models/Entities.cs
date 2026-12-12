@@ -10,24 +10,24 @@ namespace SAloha.Api.Modules.ContinualImprovement;
 /// </summary>
 public class Improvement : Record
 {
-    public static readonly string[] Statuses = ["Proposée", "Validée", "En cours", "Réalisée", "Abandonnée"];
+    public static readonly string[] Statuses = ["Proposed", "Validated", "In progress", "Completed", "Abandoned"];
     /// <summary>Transitions permises (SOC-05, § 4 de la pratique) ; liste vide : statut final.</summary>
     public static readonly Dictionary<string, string[]> Transitions = new()
     {
-        ["Proposée"] = ["Validée", "Abandonnée"],
-        ["Validée"] = ["En cours", "Abandonnée"],
-        ["En cours"] = ["Réalisée", "Abandonnée"],
-        ["Abandonnée"] = ["Proposée"],
-        ["Réalisée"] = [],
+        ["Proposed"] = ["Validated", "Abandoned"],
+        ["Validated"] = ["In progress", "Abandoned"],
+        ["In progress"] = ["Completed", "Abandoned"],
+        ["Abandoned"] = ["Proposed"],
+        ["Completed"] = [],
     };
-    public static readonly string[] Done = ["Réalisée", "Abandonnée"];
-    public static readonly string[] Priorities = ["Faible", "Moyenne", "Élevée"];
+    public static readonly string[] Done = ["Completed", "Abandoned"];
+    public static readonly string[] Priorities = ["Low", "Medium", "High"];
     /// <summary>CSI-10 : origine de l'amélioration.</summary>
-    public static readonly string[] Sources = ["Suggestion", "Incident", "Problème", "SLA", "Audit", "Retour client"];
+    public static readonly string[] Sources = ["Suggestion", "Incident", "Problem", "SLA", "Audit", "Customer feedback"];
 
     /// <summary>CSI-12 : priorité tirée de la valeur et de l'effort (1 à 3).</summary>
     public static string PriorityOf(int value, int effort) =>
-        value == 3 && effort <= 2 ? "Élevée" : value == 1 && effort >= 2 ? "Faible" : "Moyenne";
+        value == 3 && effort <= 2 ? "High" : value == 1 && effort >= 2 ? "Low" : "Medium";
     /// <summary>Modèle d'amélioration continue ITIL, étapes 1 à 7.</summary>
     public static readonly string[] Steps =
     [
@@ -37,7 +37,7 @@ public class Improvement : Record
     ];
 
     public int Step { get; set; } = 1;
-    [MaxLength(10)] public string Priority { get; set; } = "Moyenne";
+    [MaxLength(10)] public string Priority { get; set; } = "Medium";
     public string Benefit { get; set; } = "";              // valeur attendue
     [MaxLength(300)] public string Baseline { get; set; } = "";   // mesure de départ
     [MaxLength(300)] public string Target { get; set; } = "";     // mesure cible

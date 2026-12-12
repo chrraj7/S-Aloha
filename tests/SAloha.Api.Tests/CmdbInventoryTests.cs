@@ -21,14 +21,14 @@ public class CmdbInventoryTests(ApiFixture api)
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
     private static string Str(JsonElement e, string p) => e.GetProperty(p).GetString()!;
 
-    private static Dictionary<string, object?> App(string tag, string status = "En service") => new()
+    private static Dictionary<string, object?> App(string tag, string status = "In service") => new()
     {
         ["title"] = $"ERP {tag}", ["ciType"] = "Application", ["environment"] = "Production", ["status"] = status,
         ["ownerType"] = "User", ["ownerId"] = $"owner.{tag}", ["ownerDisplayName"] = "Owner",
         ["appCode"] = $"erp-{tag}", ["businessUnit"] = "Direction financière",
         ["businessOwnerType"] = "User", ["businessOwnerId"] = $"metier.{tag}", ["businessOwnerDisplayName"] = "Métier",
         ["technicalOwnerType"] = "Group", ["technicalOwnerId"] = $"GRP-TMA-{tag}", ["technicalOwnerDisplayName"] = "TMA",
-        ["criticality"] = "Vitale", ["rtoHours"] = 4, ["rpoHours"] = 1, ["gdprSensitive"] = true, ["nis2Scope"] = true,
+        ["criticality"] = "Vital", ["rtoHours"] = 4, ["rpoHours"] = 1, ["gdprSensitive"] = true, ["nis2Scope"] = true,
     };
 
     private static Dictionary<string, object?> Without(Dictionary<string, object?> d, params string[] keys)
@@ -44,8 +44,8 @@ public class CmdbInventoryTests(ApiFixture api)
         var m = api.Client("Manager", "chef.cfg43");
         // Planifiée : la gouvernance peut attendre (le scénario CFG-43).
         var planned = await Json(await m.PostAsJsonAsync("/api/configuration-items",
-            Without(App("cfg43p", "Planifié"), "appCode", "businessOwnerId")));
-        Assert.Equal("Étude", Str(planned, "appLifecycle"));
+            Without(App("cfg43p", "Scheduled"), "appCode", "businessOwnerId")));
+        Assert.Equal("Study", Str(planned, "appLifecycle"));
 
         var missing = await m.PostAsJsonAsync("/api/configuration-items", Without(App("cfg43"), "appCode", "businessOwnerId"));
         Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
@@ -54,7 +54,7 @@ public class CmdbInventoryTests(ApiFixture api)
         Assert.Contains("propriétaire métier", message);
 
         var app = await Json(await m.PostAsJsonAsync("/api/configuration-items", App("cfg43")));
-        Assert.Equal(("ERP-CFG43", "En production", "GRP-TMA-cfg43"), (Str(app, "appCode"), Str(app, "appLifecycle"), Str(app, "technicalOwnerId")));
+        Assert.Equal(("ERP-CFG43", "In production", "GRP-TMA-cfg43"), (Str(app, "appCode"), Str(app, "appLifecycle"), Str(app, "technicalOwnerId")));
         // Code applicatif unique parmi les CI non retirés (409).
         var twin = App("cfg43");
         twin["title"] = "ERP bis cfg43";
@@ -62,11 +62,11 @@ public class CmdbInventoryTests(ApiFixture api)
 
         // Cycle incompatible avec le statut : 400 ; quand seul le statut change, le cycle s'aligne.
         var wrong = App("cfg43");
-        wrong["appLifecycle"] = "Étude";
+        wrong["appLifecycle"] = "Study";
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync($"/api/configuration-items/{Id(app)}", wrong)).StatusCode);
-        var retire = App("cfg43", "Retiré");
-        retire["appLifecycle"] = "En production";
-        Assert.Equal("Retirée", Str(await Json(await m.PutAsJsonAsync($"/api/configuration-items/{Id(app)}", retire)), "appLifecycle"));
+        var retire = App("cfg43", "Retired");
+        retire["appLifecycle"] = "In production";
+        Assert.Equal("Retired", Str(await Json(await m.PutAsJsonAsync($"/api/configuration-items/{Id(app)}", retire)), "appLifecycle"));
         // Retirée, l'application libère son code.
         await Json(await m.PostAsJsonAsync("/api/configuration-items", twin));
     }
@@ -77,7 +77,7 @@ public class CmdbInventoryTests(ApiFixture api)
         var m = api.Client("Manager", "chef.cfg44");
         var dto = new Dictionary<string, object?>
         {
-            ["title"] = "sw-cfg44", ["ciType"] = "Réseau", ["environment"] = "Production", ["status"] = "En service",
+            ["title"] = "sw-cfg44", ["ciType"] = "Network", ["environment"] = "Production", ["status"] = "In service",
             ["ownerType"] = "User", ["ownerId"] = "owner.cfg44", ["ownerDisplayName"] = "Owner",
             ["vendor"] = "Cisco", ["model"] = "Catalyst 9200", ["location"] = "Siège > Salle 1 > Baie A > U12",
             ["macAddress"] = "001a.2b3c.4d44", ["ipAddress"] = "10.44.0.1",
@@ -98,7 +98,7 @@ public class CmdbInventoryTests(ApiFixture api)
         // Un serveur peut être une VM : pas de numéro de série exigé ; les champs matériels d'une application sont ignorés.
         var vm = await Json(await m.PostAsJsonAsync("/api/configuration-items", new
         {
-            title = "vm-cfg44", ciType = "Serveur", environment = "Production", status = "En service",
+            title = "vm-cfg44", ciType = "Server", environment = "Production", status = "In service",
             ownerType = "User", ownerId = "owner.cfg44", ownerDisplayName = "Owner"
         }));
         Assert.Equal(JsonValueKind.Null, vm.GetProperty("serialNumber").ValueKind);
@@ -121,7 +121,7 @@ public class CmdbInventoryTests(ApiFixture api)
 
         Dictionary<string, object?> Srv(string title) => new()
         {
-            ["title"] = title, ["ciType"] = "Serveur", ["environment"] = "Production", ["status"] = "En service",
+            ["title"] = title, ["ciType"] = "Server", ["environment"] = "Production", ["status"] = "In service",
             ["ownerType"] = "User", ["ownerId"] = "owner.cfg47", ["ownerDisplayName"] = "Owner",
         };
         var oldDto = Srv("srv-old-cfg47");
@@ -135,9 +135,9 @@ public class CmdbInventoryTests(ApiFixture api)
 
         var inventory = await Json(await m.GetAsync("/api/configuration-items/inventory"));
         JsonElement Hw(JsonElement ci) => inventory.GetProperty("hardware").EnumerateArray().Single(h => Id(h) == Id(ci));
-        Assert.Equal(("Fin de support dépassée", "Windows Server 2008 cfg47", "Expirée"),
+        Assert.Equal(("End of support passed", "Windows Server 2008 cfg47", "Expired"),
             (Str(Hw(old), "supportState"), Str(Hw(old), "supportSource"), Str(Hw(old), "warranty")));
-        Assert.Equal(("Fin de support proche", "Fiche du CI", "Sous garantie"),
+        Assert.Equal(("End of support near", "Fiche du CI", "Under warranty"),
             (Str(Hw(soon), "supportState"), Str(Hw(soon), "supportSource"), Str(Hw(soon), "warranty")));
         Assert.True(inventory.GetProperty("summary").GetProperty("supportPassed").GetInt32() >= 1);
 

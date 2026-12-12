@@ -12,7 +12,7 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(() => { cleanup(); vi.clearAllMocks(); family = { parent: null, children: [] } })
 
-const page = (i = { id: 5, status: 'Nouveau' }, reload = () => {}) =>
+const page = (i = { id: 5, status: 'New' }, reload = () => {}) =>
   render(<MemoryRouter><Family incident={i} reload={reload} /></MemoryRouter>)
 
 it('INC-16 : rattache un incident à son parent par la référence', async () => {
@@ -29,12 +29,12 @@ it('INC-16 : rattache un incident à son parent par la référence', async () =>
 })
 
 it('INC-16 : un parent liste ses enfants ; un enfant se détache', async () => {
-  family = { parent: null, children: [{ id: 6, reference: 'INC-2026-0006', title: 'Messagerie', status: 'En cours', priority: 'P3' }] }
+  family = { parent: null, children: [{ id: 6, reference: 'INC-2026-0006', title: 'Messagerie', status: 'In progress', priority: 'P3' }] }
   page()
   expect(await screen.findByText('INC-2026-0006')).toBeTruthy()
   expect(screen.queryByLabelText('Référence de l’incident parent')).toBeNull()
   cleanup()
-  family = { parent: { id: 4, reference: 'INC-2026-0004', title: 'Coupure réseau', status: 'En cours', priority: 'P2' }, children: [] }
+  family = { parent: { id: 4, reference: 'INC-2026-0004', title: 'Coupure réseau', status: 'In progress', priority: 'P2' }, children: [] }
   page()
   fireEvent.click(await screen.findByText('Détacher'))
   await waitFor(() => expect(setParent).toHaveBeenCalledWith(5, ''))

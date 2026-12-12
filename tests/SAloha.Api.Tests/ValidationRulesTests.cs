@@ -35,7 +35,7 @@ public class ValidationRulesTests(ApiFixture api)
     private static object Incident(string title, string? status = null, string? owner = null,
         string? code = null, string? resolution = "Redémarrage", string? reopenReason = null) => new
         {
-            title, impact = "Moyen", urgency = "Moyenne", status, resolution, resolutionCode = code,
+            title, impact = "Medium", urgency = "Medium", status, resolution, resolutionCode = code,
             reopenReason,
             ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner
         };
@@ -45,13 +45,13 @@ public class ValidationRulesTests(ApiFixture api)
     {
         var c = api.Client();
         var i = await Json(await c.PostAsJsonAsync("/api/incidents", Incident("INC-06")));
-        Assert.Contains("responsable", await Refused(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("INC-06", "En cours"))));
+        Assert.Contains("responsable", await Refused(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("INC-06", "In progress"))));
 
-        var taken = await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("INC-06", "En cours", Owner)));
+        var taken = await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("INC-06", "In progress", Owner)));
         var first = taken.GetProperty("firstResponseAt").GetString();
         Assert.NotNull(first);
-        await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("INC-06", "Résolu", Owner, "Correctif appliqué")));
-        var reopened = await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("INC-06", "En cours", Owner, "Correctif appliqué", reopenReason: "Symptôme réapparu")));
+        await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("INC-06", "Resolved", Owner, "Fix applied")));
+        var reopened = await Json(await c.PutAsJsonAsync($"/api/incidents/{Id(i)}", Incident("INC-06", "In progress", Owner, "Fix applied", reopenReason: "Symptôme réapparu")));
         Assert.Equal(Micro(first), Micro(reopened.GetProperty("firstResponseAt").GetString()));   // première prise en charge, jamais réécrite
     }
 
@@ -63,13 +63,13 @@ public class ValidationRulesTests(ApiFixture api)
         var dup = await Json(await c.PostAsJsonAsync("/api/incidents", Incident("INC-08 doublon")));
         var url = $"/api/incidents/{Id(dup)}";
 
-        Assert.Contains("code de résolution", await Refused(await c.PutAsJsonAsync(url, Incident("INC-08 doublon", "Résolu"))));
-        await Refused(await c.PutAsJsonAsync(url, Incident("INC-08 doublon", "Résolu", code: "Réparé")));
-        Assert.Contains("relié", await Refused(await c.PutAsJsonAsync(url, Incident("INC-08 doublon", "Résolu", code: "Doublon"))));
+        Assert.Contains("code de résolution", await Refused(await c.PutAsJsonAsync(url, Incident("INC-08 doublon", "Resolved"))));
+        await Refused(await c.PutAsJsonAsync(url, Incident("INC-08 doublon", "Resolved", code: "Réparé")));
+        Assert.Contains("relié", await Refused(await c.PutAsJsonAsync(url, Incident("INC-08 doublon", "Resolved", code: "Duplicate"))));
 
         await Json(await c.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(dup), toReference = Ref(kept) }));
-        var resolved = await Json(await c.PutAsJsonAsync(url, Incident("INC-08 doublon", "Résolu", code: "Doublon")));
-        Assert.Equal("Doublon", resolved.GetProperty("resolutionCode").GetString());
+        var resolved = await Json(await c.PutAsJsonAsync(url, Incident("INC-08 doublon", "Resolved", code: "Duplicate")));
+        Assert.Equal("Duplicate", resolved.GetProperty("resolutionCode").GetString());
     }
 
     // ---------- Demandes ----------
@@ -80,8 +80,8 @@ public class ValidationRulesTests(ApiFixture api)
         var m = api.Client("Manager");
         object Dto(string? status, string? reason = null) => new { title = "REQ-06", requestedItem = "Accès", status, rejectionReason = reason };
         var r = await Json(await m.PostAsJsonAsync("/api/requests", Dto(null)));
-        Assert.Contains("Motiver le rejet", await Refused(await m.PutAsJsonAsync($"/api/requests/{Id(r)}", Dto("Rejetée"))));
-        var rejected = await Json(await m.PutAsJsonAsync($"/api/requests/{Id(r)}", Dto("Rejetée", "Accès non justifié")));
+        Assert.Contains("Motiver le rejet", await Refused(await m.PutAsJsonAsync($"/api/requests/{Id(r)}", Dto("Rejected"))));
+        var rejected = await Json(await m.PutAsJsonAsync($"/api/requests/{Id(r)}", Dto("Rejected", "Accès non justifié")));
         Assert.Equal("Accès non justifié", rejected.GetProperty("rejectionReason").GetString());
     }
 
@@ -91,7 +91,7 @@ public class ValidationRulesTests(ApiFixture api)
 
     private static object Change(string? status, string plan = "", string? reason = null, bool end = true) => new
     {
-        title = "CHG-12", changeType = "Normal", risk = "Moyen", status,
+        title = "CHG-12", changeType = "Normal", risk = "Medium", status,
         implementationPlan = plan, backoutPlan = plan, rejectionReason = reason,
         plannedStart = Slot, plannedEnd = end ? Slot.AddHours(1) : (DateTime?)null
     };
@@ -103,27 +103,27 @@ public class ValidationRulesTests(ApiFixture api)
         var c = await Json(await m.PostAsJsonAsync("/api/changes", Change(null)));
         var url = $"/api/changes/{Id(c)}";
         await ChangeTestData.LinkCiAsync(m, Id(c));   // CHG-16
-        Assert.Contains("plan de mise en œuvre", await Refused(await m.PutAsJsonAsync(url, Change("Évalué"))));
-        await Json(await m.PutAsJsonAsync(url, Change("Évalué", "Procédure")));
-        Assert.Contains("Motiver le rejet", await Refused(await m.PutAsJsonAsync(url, Change("Rejeté", "Procédure"))));
+        Assert.Contains("plan de mise en œuvre", await Refused(await m.PutAsJsonAsync(url, Change("Assessed"))));
+        await Json(await m.PutAsJsonAsync(url, Change("Assessed", "Procedure")));
+        Assert.Contains("Motiver le rejet", await Refused(await m.PutAsJsonAsync(url, Change("Rejected", "Procedure"))));
 
         var authority = api.Client("Manager", "chef.chg12");
-        await Json(await authority.PutAsJsonAsync(url, Change("Autorisé", "Procédure")));   // CHG-21
+        await Json(await authority.PutAsJsonAsync(url, Change("Authorised", "Procedure")));   // CHG-21
         // L'autorité, pas le demandeur : le créneau modifié par le demandeur renverrait à Évalué (CHG-07).
-        Assert.Contains("fin planifiés", await Refused(await authority.PutAsJsonAsync(url, Change("Planifié", "Procédure", end: false))));
-        await Json(await m.PutAsJsonAsync(url, Change("Planifié", "Procédure")));
+        Assert.Contains("fin planifiés", await Refused(await authority.PutAsJsonAsync(url, Change("Scheduled", "Procedure", end: false))));
+        await Json(await m.PutAsJsonAsync(url, Change("Scheduled", "Procedure")));
 
-        var other = await Json(await m.PostAsJsonAsync("/api/changes", Change(null, "Procédure")));
+        var other = await Json(await m.PostAsJsonAsync("/api/changes", Change(null, "Procedure")));
         await ChangeTestData.LinkCiAsync(m, Id(other));
-        await Json(await m.PutAsJsonAsync($"/api/changes/{Id(other)}", Change("Évalué", "Procédure")));
-        await Json(await m.PutAsJsonAsync($"/api/changes/{Id(other)}", Change("Rejeté", "Procédure", "Créneau de gel")));
+        await Json(await m.PutAsJsonAsync($"/api/changes/{Id(other)}", Change("Assessed", "Procedure")));
+        await Json(await m.PutAsJsonAsync($"/api/changes/{Id(other)}", Change("Rejected", "Procedure", "Créneau de gel")));
     }
 
     // ---------- Configuration ----------
 
     private static object Ci(string title, string env = "Production", string? status = null, string? owner = Owner) => new
     {
-        title, ciType = "Serveur", environment = env, status,
+        title, ciType = "Server", environment = env, status,
         ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner
     };
 
@@ -132,9 +132,9 @@ public class ValidationRulesTests(ApiFixture api)
     {
         var c = api.Client();
         Assert.Contains("propriétaire", await Refused(await c.PostAsJsonAsync("/api/configuration-items", Ci("cfg11-a", owner: null))));
-        var planned = await Json(await c.PostAsJsonAsync("/api/configuration-items", Ci("cfg11-b", status: "Planifié", owner: null)));
-        await Refused(await c.PutAsJsonAsync($"/api/configuration-items/{Id(planned)}", Ci("cfg11-b", status: "En service", owner: null)));
-        await Json(await c.PutAsJsonAsync($"/api/configuration-items/{Id(planned)}", Ci("cfg11-b", status: "En service")));
+        var planned = await Json(await c.PostAsJsonAsync("/api/configuration-items", Ci("cfg11-b", status: "Scheduled", owner: null)));
+        await Refused(await c.PutAsJsonAsync($"/api/configuration-items/{Id(planned)}", Ci("cfg11-b", status: "In service", owner: null)));
+        await Json(await c.PutAsJsonAsync($"/api/configuration-items/{Id(planned)}", Ci("cfg11-b", status: "In service")));
     }
 
     [Fact]
@@ -143,9 +143,9 @@ public class ValidationRulesTests(ApiFixture api)
         var c = api.Client("Manager");
         var first = await Json(await c.PostAsJsonAsync("/api/configuration-items", Ci("SRV-UNIQUE-01")));
         Assert.Contains("existe déjà", await Refused(await c.PostAsJsonAsync("/api/configuration-items", Ci("srv-unique-01")), HttpStatusCode.Conflict));
-        await Json(await c.PostAsJsonAsync("/api/configuration-items", Ci("SRV-UNIQUE-01", "Recette")));
+        await Json(await c.PostAsJsonAsync("/api/configuration-items", Ci("SRV-UNIQUE-01", "Acceptance")));
 
-        await Json(await c.PutAsJsonAsync($"/api/configuration-items/{Id(first)}", Ci("SRV-UNIQUE-01", status: "Retiré")));
+        await Json(await c.PutAsJsonAsync($"/api/configuration-items/{Id(first)}", Ci("SRV-UNIQUE-01", status: "Retired")));
         await Json(await c.PostAsJsonAsync("/api/configuration-items", Ci("SRV-UNIQUE-01")));   // l'ancien est retiré
     }
 
@@ -157,12 +157,12 @@ public class ValidationRulesTests(ApiFixture api)
         var m = api.Client("Manager");
         object Svc(string? status, string? owner) => new
         {
-            title = "SLM ERP", criticality = "Élevée", status,
+            title = "SLM ERP", criticality = "High", status,
             ownerType = owner is null ? null : "User", ownerId = owner, ownerDisplayName = owner
         };
-        Assert.Contains("responsable du service", await Refused(await m.PostAsJsonAsync("/api/services", Svc("En service", null))));
+        Assert.Contains("responsable du service", await Refused(await m.PostAsJsonAsync("/api/services", Svc("In service", null))));
         var designing = await Json(await m.PostAsJsonAsync("/api/services", Svc(null, null)));
-        var running = await Json(await m.PostAsJsonAsync("/api/services", Svc("En service", Owner)));
+        var running = await Json(await m.PostAsJsonAsync("/api/services", Svc("In service", Owner)));
 
         object Sla(int serviceId, string? status, int? p4 = 48, int p3 = 16) => new
         {
@@ -174,13 +174,13 @@ public class ValidationRulesTests(ApiFixture api)
             var a = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(serviceId, null)));
             return await Refused(await m.PutAsJsonAsync($"/api/agreements/{Id(a)}", dto));
         }
-        Assert.Contains("P1 à P4", await Activate(Id(running), Sla(Id(running), "En vigueur", p4: null)));
-        Assert.Contains("croître", await Activate(Id(running), Sla(Id(running), "En vigueur", p3: 60)));
-        Assert.Contains("en service", await Activate(Id(designing), Sla(Id(designing), "En vigueur")));
+        Assert.Contains("P1 à P4", await Activate(Id(running), Sla(Id(running), "Active", p4: null)));
+        Assert.Contains("croître", await Activate(Id(running), Sla(Id(running), "Active", p3: 60)));
+        Assert.Contains("en service", await Activate(Id(designing), Sla(Id(designing), "Active")));
 
         var ok = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(Id(running), null)));
-        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(ok)}", Sla(Id(running), "En vigueur")));
-        Assert.Contains("déjà en vigueur", await Activate(Id(running), Sla(Id(running), "En vigueur")));
+        await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(ok)}", Sla(Id(running), "Active")));
+        Assert.Contains("déjà en vigueur", await Activate(Id(running), Sla(Id(running), "Active")));
     }
 
     // ---------- Amélioration continue ----------
@@ -191,27 +191,27 @@ public class ValidationRulesTests(ApiFixture api)
         var m = api.Client("Manager");
         object Dto(string? status, int step = 1, bool measured = true, string? abandon = null, string? outcome = null) => new
         {
-            title = "CSI", step, priority = "Moyenne", status, outcome, abandonReason = abandon,
+            title = "CSI", step, priority = "Medium", status, outcome, abandonReason = abandon,
             benefit = measured ? "Délai réduit" : "", baseline = measured ? "5 j" : "", target = measured ? "2 j" : "", value = 2, effort = 2,
             ownerType = "User", ownerId = "porteur.csi13", ownerDisplayName = "porteur.csi13"   // § 4 : porteur renseigné pour l'engager
         };
         var a = await Json(await m.PostAsJsonAsync("/api/improvements", Dto(null, measured: false)));
         var url = $"/api/improvements/{Id(a)}";
-        Assert.Contains("se mesure", await Refused(await m.PutAsJsonAsync(url, Dto("Validée", measured: false))));
-        await Json(await m.PutAsJsonAsync(url, Dto("Validée")));
-        await Json(await m.PutAsJsonAsync(url, Dto("En cours", 5)));
-        Assert.Contains("étape 6", await Refused(await m.PutAsJsonAsync(url, Dto("Réalisée", 5, outcome: "2,5 j"))));
-        Assert.Contains("Motiver l'abandon", await Refused(await m.PutAsJsonAsync(url, Dto("Abandonnée", 5))));
-        await Json(await m.PutAsJsonAsync(url, Dto("Réalisée", 6, outcome: "2,5 j")));
+        Assert.Contains("se mesure", await Refused(await m.PutAsJsonAsync(url, Dto("Validated", measured: false))));
+        await Json(await m.PutAsJsonAsync(url, Dto("Validated")));
+        await Json(await m.PutAsJsonAsync(url, Dto("In progress", 5)));
+        Assert.Contains("étape 6", await Refused(await m.PutAsJsonAsync(url, Dto("Completed", 5, outcome: "2,5 j"))));
+        Assert.Contains("Motiver l'abandon", await Refused(await m.PutAsJsonAsync(url, Dto("Abandoned", 5))));
+        await Json(await m.PutAsJsonAsync(url, Dto("Completed", 6, outcome: "2,5 j")));
     }
 
     // ---------- Problèmes ----------
 
-    private static object Problem(string? status = null, string impact = "Moyen", string? workaround = null,
+    private static object Problem(string? status = null, string impact = "Medium", string? workaround = null,
         string? rootCause = null, string? closure = null) => new
         {
-            title = "PRB", description = "d", status, impact, urgency = "Moyenne", category = "c", affectedService = "s",
-            knownErrorWorkaround = workaround, rootCause, closureCode = closure, reopenReason = "Réouverture motivée (PRB-10)", source = "Proactif"
+            title = "PRB", description = "d", status, impact, urgency = "Medium", category = "c", affectedService = "s",
+            knownErrorWorkaround = workaround, rootCause, closureCode = closure, reopenReason = "Réouverture motivée (PRB-10)", source = "Proactive"
         };
 
     private static object Action(string? status = null, string a = "lova.rabe", int approvers = 1) => new
@@ -246,24 +246,24 @@ public class ValidationRulesTests(ApiFixture api)
         var m = api.Client("Manager");
         var p = await Json(await m.PostAsJsonAsync("/api/problems", Problem()));
         var url = $"/api/problems/{Id(p)}";
-        await Json(await m.PutAsJsonAsync(url, Problem("En analyse")));
-        Assert.Contains("contournement", await Refused(await m.PutAsJsonAsync(url, Problem("Erreur connue"))));
-        await Json(await m.PutAsJsonAsync(url, Problem("Erreur connue", workaround: "Relancer")));
+        await Json(await m.PutAsJsonAsync(url, Problem("Under analysis")));
+        Assert.Contains("contournement", await Refused(await m.PutAsJsonAsync(url, Problem("Known error"))));
+        await Json(await m.PutAsJsonAsync(url, Problem("Known error", workaround: "Relancer")));
 
         var action = await Json(await m.PostAsJsonAsync($"{url}/actions", Action()));
-        Assert.Contains("cause racine", await Refused(await m.PutAsJsonAsync(url, Problem("Résolu", workaround: "Relancer"))));
-        Assert.Contains("encore ouvertes", await Refused(await m.PutAsJsonAsync(url, Problem("Résolu", workaround: "Relancer", rootCause: "Fuite"))));
-        await Json(await m.PutAsJsonAsync($"/api/actions/{Id(action)}", Action("Annulée")));
-        Assert.Contains("au moins une action", await Refused(await m.PutAsJsonAsync(url, Problem("Résolu", workaround: "Relancer", rootCause: "Fuite"))));
-        await Json(await m.PutAsJsonAsync($"/api/actions/{Id(action)}", Action("Terminée")));
-        var resolved = await Json(await m.PutAsJsonAsync(url, Problem("Résolu", workaround: "Relancer", rootCause: "Fuite")));
+        Assert.Contains("cause racine", await Refused(await m.PutAsJsonAsync(url, Problem("Resolved", workaround: "Relancer"))));
+        Assert.Contains("encore ouvertes", await Refused(await m.PutAsJsonAsync(url, Problem("Resolved", workaround: "Relancer", rootCause: "Fuite"))));
+        await Json(await m.PutAsJsonAsync($"/api/actions/{Id(action)}", Action("Cancelled")));
+        Assert.Contains("au moins une action", await Refused(await m.PutAsJsonAsync(url, Problem("Resolved", workaround: "Relancer", rootCause: "Fuite"))));
+        await Json(await m.PutAsJsonAsync($"/api/actions/{Id(action)}", Action("Done")));
+        var resolved = await Json(await m.PutAsJsonAsync(url, Problem("Resolved", workaround: "Relancer", rootCause: "Fuite")));
         Assert.False(IsNull(resolved, "resolvedAt"));   // PRB-14
 
-        Assert.Contains("Corrigé", await Refused(await m.PutAsJsonAsync(url, Problem("Clos", workaround: "Relancer", rootCause: "Fuite", closure: "Doublon"))));
-        var closed = await Json(await m.PutAsJsonAsync(url, Problem("Clos", workaround: "Relancer", rootCause: "Fuite", closure: "Corrigé")));
-        Assert.Equal("Corrigé", closed.GetProperty("closureCode").GetString());
+        Assert.Contains("Fixed", await Refused(await m.PutAsJsonAsync(url, Problem("Closed", workaround: "Relancer", rootCause: "Fuite", closure: "Duplicate"))));
+        var closed = await Json(await m.PutAsJsonAsync(url, Problem("Closed", workaround: "Relancer", rootCause: "Fuite", closure: "Fixed")));
+        Assert.Equal("Fixed", closed.GetProperty("closureCode").GetString());
 
-        var reopened = await Json(await m.PutAsJsonAsync(url, Problem("En analyse", workaround: "Relancer", rootCause: "Fuite", closure: "Corrigé")));
+        var reopened = await Json(await m.PutAsJsonAsync(url, Problem("Under analysis", workaround: "Relancer", rootCause: "Fuite", closure: "Fixed")));
         Assert.True(IsNull(reopened, "resolvedAt") && IsNull(reopened, "closureCode") && IsNull(reopened, "closedAt"));
     }
 
@@ -274,9 +274,9 @@ public class ValidationRulesTests(ApiFixture api)
         var kept = await Json(await m.PostAsJsonAsync("/api/problems", Problem()));
         var dup = await Json(await m.PostAsJsonAsync("/api/problems", Problem()));
         var url = $"/api/problems/{Id(dup)}";
-        Assert.Contains("relié", await Refused(await m.PutAsJsonAsync(url, Problem("Clos", closure: "Doublon"))));
+        Assert.Contains("relié", await Refused(await m.PutAsJsonAsync(url, Problem("Closed", closure: "Duplicate"))));
         await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "problem", fromId = Id(dup), toReference = Ref(kept) }));
-        await Json(await m.PutAsJsonAsync(url, Problem("Clos", closure: "Doublon")));
+        await Json(await m.PutAsJsonAsync(url, Problem("Closed", closure: "Duplicate")));
     }
 
     [Fact]
@@ -288,12 +288,12 @@ public class ValidationRulesTests(ApiFixture api)
         var url = $"/api/actions/{Id(a)}";
         Assert.Contains("exactement un Approbateur", await Refused(await m.PutAsJsonAsync(url, Action(approvers: 2))));
 
-        var done = await Json(await m.PutAsJsonAsync(url, Action("Terminée")));
+        var done = await Json(await m.PutAsJsonAsync(url, Action("Done")));
         var completedAt = done.GetProperty("completedAt").GetString();
         Assert.NotNull(completedAt);
-        var renamed = await Json(await m.PutAsJsonAsync(url, Action("Terminée")));
+        var renamed = await Json(await m.PutAsJsonAsync(url, Action("Done")));
         Assert.Equal(Micro(completedAt), Micro(renamed.GetProperty("completedAt").GetString()));   // pas réécrite (#24)
-        var reopened = await Json(await m.PutAsJsonAsync(url, Action("En cours")));
+        var reopened = await Json(await m.PutAsJsonAsync(url, Action("In progress")));
         Assert.True(IsNull(reopened, "completedAt"));
     }
 }
