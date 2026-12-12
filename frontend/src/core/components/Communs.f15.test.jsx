@@ -78,7 +78,8 @@ it('constat 92 : la boîte nomme l’action, met le focus sur « Annuler », se 
   act(() => { confirmAction({ title: 'Supprimer « Agences » du coffre ?', body: 'Les tâches perdent leur accès.', confirmLabel: 'Supprimer', danger: true }).then(a => { answer = a }) })
   const dialog = await screen.findByRole('alertdialog', { name: 'Supprimer « Agences » du coffre ?' })
   expect(dialog.getAttribute('aria-modal')).toBe('true')
-  expect(dialog.getAttribute('aria-describedby')).toBe('confirm-body')
+  // L'identifiant vient de useId (A27) : on vérifie ce qu'il désigne, pas sa valeur.
+  expect(document.getElementById(dialog.getAttribute('aria-describedby')).textContent).toBe('Les tâches perdent leur accès.')
   expect(dialog.className).toBe('modal')
   expect(within(dialog).getByRole('button', { name: 'Supprimer' }).className).toBe('btn danger')
   expect(document.activeElement.textContent).toBe('Annuler')

@@ -33,7 +33,7 @@ function Reading({ article }) {
     <article className="card">
       {article.description && <p style={{ color: 'var(--text-secondary)', marginBottom: 16 }}>{article.description}</p>}
       <Markdown source={article.content}
-        empty={<p style={{ color: 'var(--muted)' }}>Aucun contenu rédigé pour l'instant.</p>} />
+        empty={<p style={{ color: 'var(--text-secondary)' }}>Aucun contenu rédigé pour l'instant.</p>} />
       {article.version > 0 && <p className="muted small" style={{ marginTop: 12 }}>Version {article.version}{article.publishedAt && ` publiée le ${dateFr(article.publishedAt)} par ${article.publishedBy}`}.</p>}
       <Feedback article={article} />
     </article>
@@ -86,16 +86,16 @@ export function Lifecycle({ article, onSaved }) {
     <div className="card" style={{ marginTop: 16 }}>
       <h3 className="card-title">Cycle de l'article</h3>
       <Notice msg={msg} />
-      {usage && <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 10 }}>
+      {usage && <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', marginBottom: 10 }}>
         Utilisation : {usage.incidents} incident(s) et {usage.requests} demande(s) reliés à cet article.</p>}
 
       {article.status === 'Brouillon' && (article.submittedAt
-        ? <p style={{ fontSize: 13 }}>Soumis à publication par {article.submittedBy} le {dateFr(article.submittedAt)} : en attente d'un gestionnaire.</p>
+        ? <p style={{ fontSize: 'var(--fs-sm)' }}>Soumis à publication par {article.submittedBy} le {dateFr(article.submittedAt)} : en attente d'un gestionnaire.</p>
         : !isManager && <button className="btn ghost" onClick={() => act(api.knowledge.submit(article.id),
             'Article soumis : il apparaît dans les décisions des gestionnaires.')}>Soumettre à publication</button>)}
 
       {article.status === 'Publié' && owns && <>
-        <p style={{ fontSize: 13, marginBottom: 8 }}>
+        <p style={{ fontSize: 'var(--fs-sm)', marginBottom: 8 }}>
           Prochaine revue : {calendarFr(article.reviewDate)}{reviewDue && <b> — échue</b>}.
           {article.archiveRequestedAt && <> Archivage demandé par {article.archiveRequestedBy} : « {article.archiveRequestReason} ».</>}
         </p>

@@ -8,7 +8,7 @@ import DataTable from '../../../core/components/DataTable'
 
 const pct = p => (p === null || p === undefined ? '—' : `${p.toLocaleString('fr-FR')} %`)
 const delta = d => (d === null || d === undefined ? '—' : `${d > 0 ? '+' : ''}${d.toLocaleString('fr-FR')}`)
-const tone = d => (d > 0 ? { color: 'var(--accent-emerald)' } : d < 0 ? { color: 'var(--danger)' } : {})
+const tone = d => (d > 0 ? { color: 'var(--accent-emerald)' } : d < 0 ? { color: 'var(--accent-red)' } : {})
 
 /** Un score a bougé entre les deux évaluations (un score absent d'un côté ou identique ne compte pas). */
 const moved = score => score.delta !== null && score.delta !== undefined && score.delta !== 0

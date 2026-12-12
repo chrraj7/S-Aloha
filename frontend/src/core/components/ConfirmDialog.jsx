@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useId } from 'react'
 import { createRoot } from 'react-dom/client'
 import useFocusTrap, { closesBox } from '../useFocusTrap'
 
@@ -9,6 +9,7 @@ import useFocusTrap, { closesBox } from '../useFocusTrap'
  * Pour une suppression qui emporte d'autres éléments : `DeleteDialog`.
  */
 export function ConfirmDialog({ title, body, confirmLabel = 'Confirmer', cancelLabel = 'Annuler', danger = false, onConfirm, onCancel }) {
+  const uid = useId() // identifiants uniques : le composant peut être rendu deux fois
   const cancel = useRef(null)
   const box = useRef(null)
   useFocusTrap(box)
@@ -20,9 +21,9 @@ export function ConfirmDialog({ title, body, confirmLabel = 'Confirmer', cancelL
   }, [])   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="modal-backdrop" onClick={e => e.target === e.currentTarget && onCancel()}>
-      <div ref={box} className={danger ? 'modal' : 'modal neutral'} role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby={body ? 'confirm-body' : undefined}>
-        <h2 id="confirm-title">{title}</h2>
-        {body && <p id="confirm-body">{body}</p>}
+      <div ref={box} className={danger ? 'modal' : 'modal neutral'} role="alertdialog" aria-modal="true" aria-labelledby={uid + '-title'} aria-describedby={body ? uid + '-body' : undefined}>
+        <h2 id={uid + '-title'}>{title}</h2>
+        {body && <p id={uid + '-body'}>{body}</p>}
         <div className="actions modal-actions">
           <button ref={cancel} type="button" className="btn ghost" onClick={onCancel}>{cancelLabel}</button>
           <button type="button" className={danger ? 'btn danger' : 'btn'} onClick={onConfirm}>{confirmLabel}</button>

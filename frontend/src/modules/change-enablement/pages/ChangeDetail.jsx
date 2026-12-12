@@ -13,7 +13,7 @@ function Conflicts({ change }) {
   const [conflicts, setConflicts] = useState([])
   useEffect(() => { api.changes.conflicts(change.id).then(setConflicts).catch(() => setConflicts([])) }, [change])
   if (conflicts.length === 0)
-    return <div className="card"><p style={{ color: 'var(--muted)', fontSize: 13 }}>Aucun conflit de calendrier : aucun autre changement sur les mêmes CI pendant ce créneau.</p></div>
+    return <div className="card"><p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)' }}>Aucun conflit de calendrier : aucun autre changement sur les mêmes CI pendant ce créneau.</p></div>
   return (
     <div className="notice warn" role="status">
       <b>Conflit de calendrier</b> — ce changement chevauche :
@@ -37,7 +37,7 @@ export function ChangeImpact({ change }) {
   if (error) return <Notice tone="error">{error}</Notice>
   if (!impact) return <Loading />
   if (impact.cis.length === 0)
-    return <div className="card"><p style={{ color: 'var(--muted)', fontSize: 13 }}>Aucun CI relié : reliez les CI touchés (onglet Liens) pour voir l'impact du changement.</p></div>
+    return <div className="card"><p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)' }}>Aucun CI relié : reliez les CI touchés (onglet Liens) pour voir l'impact du changement.</p></div>
   const ci = n => n.id ? <Link to={'/configuration/' + n.id}><b>{n.reference}</b> {n.title}</Link> : <span className="muted">{n.title}</span>
   return (
     <div className="card">
@@ -89,11 +89,11 @@ export function CabCard({ change, onDecided }) {
   return (
     <div className="card" style={{ marginTop: 16 }}>
       <h3 className="card-title tight">Comité consultatif des changements (CAB)</h3>
-      <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 8 }}>
+      <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 8 }}>
         Risque élevé : deux gestionnaires distincts approuvent ; un seul rejet, motivé, suffit à rejeter. Le demandeur ne siège pas.</p>
       {approvals.length === 0 && <p className="muted small">Aucune décision pour l'instant.</p>}
       {approvals.map(a => (
-        <p key={a.id} style={{ fontSize: 13, margin: '4px 0' }}>
+        <p key={a.id} style={{ fontSize: 'var(--fs-sm)', margin: '4px 0' }}>
           <span className={'badge ' + (a.approved ? 't-done' : 't-bad')}>{a.approved ? 'Approuvé' : 'Rejeté'}</span>{' '}
           <b>{a.approverDisplayName}</b> le {dateTimeFr(a.at)}{a.comment && <> — {a.comment}</>}</p>))}
       {canDecide && (

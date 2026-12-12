@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useId } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../../api'
 import { dateTimeFr } from '../../../core/fields'
@@ -71,6 +71,7 @@ const safe = a => a.status === 'À rapprocher' && a.confidenceScore === 100 && a
  * CMDB assistée dans la liste.
  */
 export default function Staging() {
+  const uid = useId() // identifiants uniques : le composant peut être rendu deux fois
   const [params, setParams] = useSearchParams()
   const tabIds = useTabs()
   const view = VIEWS.find(v => v.id === params.get('view')) ?? VIEWS[0]
@@ -147,11 +148,11 @@ export default function Staging() {
         <div {...tabIds.panel(view.id)}>
         {view.id === 'relations' ? <Relations onChanged={load} /> : <>
         <form className="registry-toolbar" role="search" aria-label="Filtrer le sas" onSubmit={e => { e.preventDefault(); goto({ page: '' }); load() }}>
-          <div className="field"><label htmlFor="sas-q">Rechercher</label>
-            <input id="sas-q" type="search" placeholder="IP, nom d’hôte, MAC, n° de série" value={q} onChange={e => setQ(e.target.value)} /></div>
+          <div className="field"><label htmlFor={uid + '-q'}>Rechercher</label>
+            <input id={uid + '-q'} type="search" placeholder="IP, nom d’hôte, MAC, n° de série" value={q} onChange={e => setQ(e.target.value)} /></div>
           <button type="submit" className="btn ghost">Rechercher</button>
-          <div className="field"><label htmlFor="sas-source">Source</label>
-            <select id="sas-source" value={source} onChange={e => { setSource(e.target.value); goto({ page: '' }) }}>
+          <div className="field"><label htmlFor={uid + '-source'}>Source</label>
+            <select id={uid + '-source'} value={source} onChange={e => { setSource(e.target.value); goto({ page: '' }) }}>
               <option value="">Toutes les sources</option>
               {Object.entries(SOURCE_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select></div>

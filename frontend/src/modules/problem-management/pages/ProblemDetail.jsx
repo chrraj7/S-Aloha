@@ -55,9 +55,9 @@ export function KnownErrorArticle({ p }) {
       <h3 className="card-title tight">Article d'erreur connue</h3>
       {error && <Notice tone="error">{error}</Notice>}
       {article
-        ? <p style={{ fontSize: 13 }}>Documentée dans <Link to={'/knowledge/' + article.id}><b>{article.reference}</b></Link> — {article.title} ({article.status}).</p>
+        ? <p style={{ fontSize: 'var(--fs-sm)' }}>Documentée dans <Link to={'/knowledge/' + article.id}><b>{article.reference}</b></Link> — {article.title} ({article.status}).</p>
         : <>
-          <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 10 }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 10 }}>
             Publier l'erreur connue dans la base de connaissances : le support applique le contournement sans attendre le correctif.</p>
           <button className="btn ghost" onClick={create}>Créer l'article d'erreur connue</button>
         </>}
@@ -86,7 +86,7 @@ export function ProblemChange({ p }) {
   return (
     <div className="card" style={{ marginTop: 16 }}>
       <h3 className="card-title tight">Correctif</h3>
-      <p style={{ color: 'var(--muted)', fontSize: 13, marginBottom: 10 }}>
+      <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 10 }}>
         Mettre en œuvre le correctif par un changement, relié à ce problème.</p>
       {error && <Notice tone="error">{error}</Notice>}
       <button className="btn ghost" onClick={create}>Créer un changement</button>
@@ -162,7 +162,7 @@ function Rca({ p, onSaved }) {
         </span>
       </div>
 
-      {!current && <p style={{ color: 'var(--muted)' }}>
+      {!current && <p style={{ color: 'var(--text-secondary)' }}>
         Choisissez une méthodologie de recherche de cause racine pour démarrer une analyse.</p>}
 
       {current && (
@@ -255,12 +255,12 @@ function ActionsTab({ p, onSaved }) {
               <option>À faire</option><option>En cours</option><option>Terminée</option><option>Annulée</option>
             </select>
           </div>
-          <p style={{ fontSize: 13, color: 'var(--muted)', margin: '6px 0' }}>
-            {a.description} {a.dueDate && <> — <span style={overdue(a) ? { color: 'var(--danger)', fontWeight: 700 } : undefined}>Échéance : {calendarFr(a.dueDate)}</span>
+          <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-secondary)', margin: '6px 0' }}>
+            {a.description} {a.dueDate && <> — <span style={overdue(a) ? { color: 'var(--accent-red)', fontWeight: 700 } : undefined}>Échéance : {calendarFr(a.dueDate)}</span>
               {overdue(a) && <span className="badge t-bad" style={{ marginLeft: 6 }}>en retard</span>}</>}
           </p>
           {a.approvalRequestedAt && a.status === 'En cours' &&
-            <p style={{ fontSize: 13, margin: '0 0 6px' }}><IconClock size={14} className="inline-icon" /> Approbation demandée le {dateFr(a.approvalRequestedAt)} : l'approbateur (A) la déclare terminée.</p>}
+            <p style={{ fontSize: 'var(--fs-sm)', margin: '0 0 6px' }}><IconClock size={14} className="inline-icon" /> Approbation demandée le {dateFr(a.approvalRequestedAt)} : l'approbateur (A) la déclare terminée.</p>}
           <div>
             {a.raci.map(r => (
               <span className="chip" key={r.id}>
@@ -273,7 +273,7 @@ function ActionsTab({ p, onSaved }) {
             {a.status === 'En cours' && !a.approvalRequestedAt &&
               <button className="btn ghost small" onClick={() => askApproval(a)}>Demander l'approbation</button>}
             {a.changeReference
-              ? <span style={{ fontSize: 13 }}>Correctif : <Link to={'/changes/' + a.changeId}><b>{a.changeReference}</b></Link></span>
+              ? <span style={{ fontSize: 'var(--fs-sm)' }}>Correctif : <Link to={'/changes/' + a.changeId}><b>{a.changeReference}</b></Link></span>
               : !['Terminée', 'Annulée'].includes(a.status) &&
                 <button className="btn ghost small" onClick={() => createChange(a)}>Créer un changement</button>}
             {isManager && <button className="btn ghost small danger" style={{ marginLeft: 'auto' }} onClick={() => setDeleting(a)}
@@ -282,7 +282,7 @@ function ActionsTab({ p, onSaved }) {
         </div>
       ))}
       {p.actions.length === 0 && !showForm &&
-        <p style={{ color: 'var(--muted)' }}>Aucune action corrective pour l'instant.</p>}
+        <p style={{ color: 'var(--text-secondary)' }}>Aucune action corrective pour l'instant.</p>}
       {deleting && <DeleteDialog reference={`Action « ${deleting.title} »`}
         impacts={deleting.raci.length ? [{ label: 'affectations RACI', count: deleting.raci.length }] : []}
         note={deleting.changeReference ? `Le changement ${deleting.changeReference} n'est pas supprimé.` : undefined}

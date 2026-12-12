@@ -203,7 +203,7 @@ export default function Questionnaire({ assessment, onChanged }) {
         const themes = o.themes.map(t => ({ ...t, requirements: t.requirements.filter(shown) })).filter(t => t.requirements.length > 0)
         if (only && themes.length === 0) return null
         return (
-          <div key={o.id} style={{ borderTop: '1px solid var(--line)' }}>
+          <div key={o.id} style={{ borderTop: '1px solid var(--border-default)' }}>
             <button className="obj-toggle" aria-expanded={isOpen} onClick={() => toggle(o.id)}>
               <span><b>{o.id}. {o.title}</b> <span className="muted small">· {o.pillar}</span></span>
               <span className="muted small">{answered(rs)}/{rs.length}</span>

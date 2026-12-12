@@ -37,7 +37,7 @@ export const requestConfig = {
     { h: 'Objet demandé', fold: true, v: r => r.requestedItem },
     { h: 'Bénéficiaire', fold: true, v: r => r.requestedForDisplayName || '—' },
     // REQ-30 : en retard le lendemain de l'échéance.
-    { h: 'Échéance', v: r => <span style={r.overdue ? { color: 'var(--danger)', fontWeight: 700 } : {}}>{dueDateFr(r.dueDate)}{r.overdue && <> <IconIncident size={13} className="inline-icon" /><span className="sr-only"> (dépassée)</span></>}</span> },
+    { h: 'Échéance', v: r => <span style={r.overdue ? { color: 'var(--accent-red)', fontWeight: 700 } : {}}>{dueDateFr(r.dueDate)}{r.overdue && <> <IconIncident size={13} className="inline-icon" /><span className="sr-only"> (dépassée)</span></>}</span> },
   ],
   meta: r => [r.approvedAt && `Approuvée par ${r.approvedBy} le ${dateTimeFr(r.approvedAt)}`,
     r.overdue && { text: `En retard : échéance du ${dueDateFr(r.dueDate)} dépassée`, tone: 'bad' },

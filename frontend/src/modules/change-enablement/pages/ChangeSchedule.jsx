@@ -30,12 +30,12 @@ export function Freezes({ onChanged }) {
   const remove = id => api.changeFreezes.remove(id).then(() => { load(); onChanged?.() }).catch(e => setError(e.message))
   if (!manager && items.length === 0) return null
   return (
-    <div className="card" style={{ marginBottom: 14, borderLeft: '4px solid var(--danger)' }}>
+    <div className="card" style={{ marginBottom: 14, borderLeft: '4px solid var(--accent-red)' }}>
       <h3 className="card-title tight">Périodes de gel</h3>
       <p className="muted small" style={{ marginBottom: 8 }}>Aucun changement ne s'y planifie, sauf urgent.</p>
       {items.length === 0 && <p className="muted small">Aucune période de gel à venir.</p>}
       {items.map(x => (
-        <p key={x.id} style={{ fontSize: 13, margin: '4px 0' }}>
+        <p key={x.id} style={{ fontSize: 'var(--fs-sm)', margin: '4px 0' }}>
           <IconFreeze size={14} className="inline-icon" /> <b>{x.reason}</b> : du {dateTimeFr(x.start)} au {dateTimeFr(x.end)}
           {manager && <> <button className="btn ghost small" onClick={() => remove(x.id)}>Retirer</button></>}</p>))}
       {manager && (
