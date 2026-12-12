@@ -42,7 +42,7 @@ function NewRecord({ config, onCreated, initial }) {
     <>
       <PerimeterSelect perimeters={perimeters} value={perimeterId} onChange={setPerimeterId} required />
       {config.statusAtCreation && (
-        <div className="field" style={{ maxWidth: 240 }}><label htmlFor={fid + '-1'}>Statut</label>
+        <div className="field field-status"><label htmlFor={fid + '-1'}>Statut</label>
           <select id={fid + '-1'} value={f.status} onChange={e => merge({ status: e.target.value })}>
             <option value="">{config.statusAtCreation}</option>
             {config.statuses.map(s => <option key={s.value}>{s.value}</option>)}
@@ -57,7 +57,7 @@ function NewRecord({ config, onCreated, initial }) {
     </>
   )
   return (
-    <div className="card new-record" style={{ marginBottom: 20 }}>
+    <div className="card new-record gap-below-lg">
       <h2 className="card-title">{config.createTitle}</h2>
       {error && <div className="error" role="alert">{error}</div>}
       {side ? (

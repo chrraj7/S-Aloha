@@ -25,7 +25,7 @@ export default function RaciEditor({ value, onChange }) {
 
   return (
     <div>
-      <div className="row2" style={{ alignItems: 'end' }}>
+      <div className="row2 align-end">
         <div className="field">
           <label htmlFor={fid + '-1'}>Rôle RACI</label>
           <select id={fid + '-1'} value={role} onChange={e => setRole(e.target.value)}>
@@ -45,7 +45,7 @@ export default function RaciEditor({ value, onChange }) {
             <button onClick={() => remove(i)} title="Retirer">×</button>
           </span>
         ))}
-        {value.length === 0 && <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)' }}>
+        {value.length === 0 && <p className="secondary small">
           Ajoutez au moins un Responsable (R) et exactement un Approbateur (A).</p>}
       </div>
     </div>

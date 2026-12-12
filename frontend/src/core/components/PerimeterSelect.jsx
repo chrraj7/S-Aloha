@@ -8,7 +8,7 @@ export default function PerimeterSelect({ perimeters, value, onChange, disabled,
   const fid = useId() // libellés associés à leurs champs (accessibilité)
   if (perimeters.length < 2) return null
   return (
-    <div className="field" style={{ maxWidth: 320 }}>
+    <div className="field field-perimeter">
       <label htmlFor={fid + '-1'}>Périmètre{required && ' *'}</label>
       <select id={fid + '-1'} value={value ?? ''} onChange={e => onChange(e.target.value ? Number(e.target.value) : null)} disabled={disabled}>
         {required && <option value="">— Choisir —</option>}
