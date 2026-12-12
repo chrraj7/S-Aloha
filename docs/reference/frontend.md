@@ -641,7 +641,12 @@ deux thèmes ; chaque accent à 4,5:1 sur sa variante `-soft`.
 Une taille de texte en ligne passe par un jeton (`fontSize: 'var(--fs-sm)'`), jamais par un nombre de pixels ;
 le nombre de styles en ligne est plafonné, au total et par fichier (`INLINE_TOTAL`, `INLINE_PER_FILE` de
 `core/coherence.f15.test.js`), et ce plafond s'abaisse à chaque passe de nettoyage : un style nouveau passe
-par une classe. `--navy` est retiré le
+par une classe. Les utilitaires qui remplacent les styles en ligne les plus courants sont en fin de
+`styles.css`, là où ils l'emportent comme le faisaient ces styles : `.secondary` (texte secondaire, distinct de
+`.muted`, tertiaire), `.push-right`, `.gap-above`, `.gap-below` (16 px), `.card-hint` (aide sous un intertitre de carte),
+`.tab-intro` (introduction d'un onglet de réglages), `.field-date`, `.text-danger` ; une valeur propre à un écran passe
+par une classe de composant (fiche d'un problème, découverte du réseau), jamais par un style en ligne. Chaque passe se
+vérifie par des captures avant et après sur une pile d'essai, identiques au pixel près. `--navy` est retiré le
 2026-12-05 : les intertitres des cartes passent par `.card-title` (`.tight` sous un
 intertitre suivi d'une explication) et `.subsection-title` (constat 91).
 
