@@ -6,6 +6,7 @@ import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 import { downloadCsv } from '../../../core/pages/reporting/exportCsv'
 import { TIERS, tableRows, tierLabel, nodeName, nodeHref, touchedBy } from './layout'
+import DataTable from '../../../core/components/DataTable'
 
 const CmdbFlow = lazy(() => import('./CmdbFlow'))
 
@@ -22,16 +23,13 @@ export function MapTable({ map, query = '' }) {
   const q = query.trim().toLowerCase()
   const rows = tableRows(map).filter(r => !q || matches(r.node, q) || matches(r.other, q))
   return (
-    <table aria-label="Carte en tableau">
-      <thead><tr><th>Tier</th><th>Élément</th><th>Relation</th><th>Élément relié</th><th>Distance</th></tr></thead>
-      <tbody>{rows.map((r, i) => (
-        <tr key={i}>
-          <td>{tierLabel(r.tier)}</td><td><NodeName node={r.node} /></td><td>{r.relation || '—'}</td>
-          <td><NodeName node={r.other} /></td><td>{r.distance ?? '—'}</td>
-        </tr>))}
-        {rows.length === 0 && <tr><td colSpan={5} className="muted">Aucun élément.</td></tr>}
-      </tbody>
-    </table>
+    <DataTable wrap={false} label="Carte en tableau" rows={rows} rowKey={(r, i) => i} empty="Aucun élément." columns={[
+      { h: 'Tier', cell: 'status', v: r => tierLabel(r.tier) },
+      { h: 'Élément', cell: 'title', v: r => <NodeName node={r.node} /> },
+      { h: 'Relation', v: r => r.relation },
+      { h: 'Élément relié', v: r => <NodeName node={r.other} /> },
+      { h: 'Distance', v: r => r.distance },
+    ]} />
   )
 }
 

@@ -784,7 +784,9 @@ les onglets Liens et Historique des fiches, l'inventaire, la résilience, les mo
 périmètres, les utilisateurs, la santé, le journal d'audit, l'index de recherche, les jetons d'accès ; deuxième lot
 le même jour : les mesures des fonctionnalités assistées, l'état des fonctionnalités optionnelles, le calendrier des
 changements, les écarts d'une évaluation, les composants d'un projet, le plan de reconstruction d'un service, le
-respect mensuel d'un accord, les déclarations d'un incident. Un tableau
+respect mensuel d'un accord, les déclarations d'un incident ; troisième lot le 2026-12-12 : la carte de la CMDB en
+tableau, le catalogue de demandes, les tâches d'une demande, les accords d'un service, les tests de restauration d'un
+CI, les affectations d'un périmètre. Un tableau
 nouveau passe par lui ; les tableaux à structure propre (questionnaire, comparaison d'évaluations, calendrier,
 lignes modifiables sur place) restent écrits à la main tant qu'ils ne sont pas repris.
 

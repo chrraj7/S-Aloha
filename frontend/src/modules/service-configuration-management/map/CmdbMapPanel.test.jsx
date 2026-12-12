@@ -45,6 +45,11 @@ it('CAR-08, CAR-11 : la vue en tableau ne décrit pas un CI d’un autre périm�
   expect(rows[0]).toContain('Supporte')
   expect(rows[1]).toContain('CI d\'un autre périmètre')
   expect(within(table).queryByRole('link', { name: /autre périmètre/ })).toBeNull()
+  // Tableau commun : en-têtes de colonne, et dans la carte d'un téléphone le tier en tête, l'élément en titre.
+  expect(within(table).getAllByRole('columnheader').map(h => [h.textContent, h.getAttribute('scope')])).toEqual(
+    [['Tier', 'col'], ['Élément', 'col'], ['Relation', 'col'], ['Élément relié', 'col'], ['Distance', 'col']])
+  const first = within(table).getAllByRole('row')[1]
+  expect([...first.children].map(c => c.dataset.cell ?? c.dataset.label)).toEqual(['status', 'title', 'Relation', 'Élément relié', 'Distance'])
 })
 
 it('CAR-07 : au-delà de 500 éléments, demande un filtre au lieu de dessiner', async () => {

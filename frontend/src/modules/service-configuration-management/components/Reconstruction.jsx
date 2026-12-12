@@ -5,6 +5,7 @@ import { api } from '../../../api'
 import { calendarFr, dateTimeFr, todayIso } from '../../../core/fields'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
+import DataTable from '../../../core/components/DataTable'
 
 const AUTOMATIONS = ['Aucune', 'Partielle', 'Complète']
 const CONFIDENCES = ['Faible', 'Moyen', 'Élevé']
@@ -87,12 +88,12 @@ export default function Reconstruction({ ci }) {
         <h3 className="card-title">Tests de restauration ({sheet.tests.length})</h3>
         <p className="muted small">Dernier test réussi : {sheet.lastSuccessfulTest ? calendarFr(sheet.lastSuccessfulTest) : 'aucun'}.</p>
         {sheet.tests.length > 0 && (
-          <table style={{ marginBottom: 12 }}>
-            <thead><tr><th>Date du test</th><th>Résultat</th><th>Commentaire</th><th>Enregistré par</th></tr></thead>
-            <tbody>{sheet.tests.map(t => (
-              <tr key={t.id}><td>{calendarFr(t.testedOn)}</td><td>{t.result}</td><td>{t.comment || '—'}</td>
-                <td>{t.recordedByDisplayName}, {dateTimeFr(t.recordedAt)}</td></tr>))}</tbody>
-          </table>)}
+          <DataTable wrap={false} style={{ marginBottom: 12 }} rows={sheet.tests} columns={[
+            { h: 'Date du test', v: t => calendarFr(t.testedOn) },
+            { h: 'Résultat', cell: 'status', v: t => t.result },
+            { h: 'Commentaire', cell: 'wide', v: t => t.comment },
+            { h: 'Enregistré par', cell: 'wide', v: t => <>{t.recordedByDisplayName}, {dateTimeFr(t.recordedAt)}</> },
+          ]} />)}
         {sheet.canRecordTest && (
           <form onSubmit={record} className="toolbar" aria-label="Enregistrer un test de restauration">
             <input type="date" aria-label="Date du test" value={test.testedOn} max={todayIso()} onChange={e => setTest({ ...test, testedOn: e.target.value })} />
