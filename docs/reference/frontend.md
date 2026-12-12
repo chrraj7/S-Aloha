@@ -296,7 +296,7 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 3. Dans `registry.js`, passer le module à `status: 'active'` et renseigner `href`, `routes`,
    `pages`. Rien d'autre à toucher dans la navigation.
 4. Côté backend : [`architecture.md`](architecture.md#3-organisation-du-code--socle-et-modules).
-5. Mettre à jour [`product.md`](product.md#cartographie-des-processus-itil-et-état).
+5. Mettre à jour [`product.md`](product.md#map-of-the-itil-practices-and-status).
 
 ## Navigation cible
 

@@ -1,98 +1,98 @@
 ---
-title: S-Aloha — Plateforme ITSM, ITIL et conformité NIS 2 libre (AGPLv3)
+title: S-Aloha — Free ITSM, ITIL and NIS 2 compliance platform (AGPLv3)
 description: >-
-  Logiciel ITSM et ITIL open source, souverain et hébergeable chez vous :
-  gestion des tickets, CMDB avec découverte réseau, cartographie 3 tiers,
-  plan de reconstruction et conformité NIS 2 (référentiel ReCyF ANSSI).
+  Open source, sovereign ITSM and ITIL software that you host yourself:
+  ticket management, CMDB with network discovery, 3-tier mapping,
+  rebuild plan and NIS 2 compliance (ANSSI ReCyF framework).
 ---
 
-# 📚 Documentation S-Aloha
+# 📚 S-Aloha documentation
 
-> Tout ce qu'il faut pour comprendre, installer et faire évoluer S-Aloha.
-> Pour découvrir le produit et sa documentation d'usage, le [site de S-Aloha](https://chrraj7.github.io/S-Aloha/)
-> est le meilleur point d'entrée ; cette page est l'index complet, pour qui contribue.
-> Première visite ? Commencez par le [README](../README.md), puis le [Produit](reference/product.md).
-> L'application mobile, [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) (iOS, Android), a son propre dépôt et sa
-> documentation, en anglais.
+> Everything you need to understand, install and develop S-Aloha.
+> To discover the product and its user documentation, the [S-Aloha website](https://chrraj7.github.io/S-Aloha/)
+> is the best starting point; this page is the complete index, for contributors.
+> First visit? Start with the [README](../README.md), then the [Product](reference/product.md).
+> The mobile app, [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) (iOS, Android), has its own repository and
+> documentation.
 
-## Référence
+## Reference
 
-Ce qui est vrai en permanence, mis à jour avec le code.
+What is always true, updated with the code.
 
-| | Document | Pour |
+| | Document | For |
 |---|---|---|
-| 🧭 | [Produit](reference/product.md) | Comprendre la vision, les publics visés et les pratiques couvertes |
-| 📐 | [Règles métier](reference/business-rules.md) | Connaître les rôles, la console et les règles communes à toutes les pratiques |
-| 🗂️ | [Pratiques ITIL](reference/practices/readme.md) | **Spécifier ou implémenter** une pratique : une règle numérotée, un statut ✅ / 🔜, un lot ; choisir une règle à prendre |
-| 🏗️ | [Architecture](reference/architecture.md) | Voir comment tout s'assemble : containers, socle, modules, API |
-| 🗄️ | [Base de données](reference/database.md) | Lire le modèle de données et les formats d'analyse |
-| 🖥️ | [Frontend](reference/frontend.md) | Ajouter un écran ou un module, respecter le design |
-| ⚙️ | [Exploitation](reference/operations.md) | Installer, brancher l'Active Directory, mettre à jour |
-| 📊 | [Reporting](reference/reporting.md) | Lire le tableau de bord : score de santé, indicateurs par onglet, filtres, exports |
-| 🔎 | [Recherche](reference/search.md) | Comprendre la recherche hybride : contenu indexé, cas similaires, service d'embeddings |
-| 🎛️ | [Fonctionnalités optionnelles](reference/optional-features.md) | Activer ou couper le [tri assisté des tickets](reference/assisted-ticket-triage.md), la [CMDB assistée](reference/assisted-cmdb.md) et le [serveur MCP](reference/mcp-server.md), exécutés hors de l'API ; régler le modèle de langage |
-| 🛰️ | [Agent d'inventaire](reference/inventory-agent.md) | Installer l'agent sur les postes, comprendre son architecture, ses flux, ce qu'il collecte et sa sécurité |
-| 🏢 | [Organisation](reference/organisation.md) | Nom, logo, message, contact du support et fuseau de l'organisation, réglés par l'Admin, en co-marquage avec S-Aloha |
-| 🕸️ | [Cartographie et résilience](reference/mapping-and-resilience.md) | Dessiner la CMDB en trois tiers, du métier à l'infrastructure ; composants critiques, ordre et durée de reconstruction, preuve NIS 2 |
-| ✍️ | [Rédaction assistée](reference/assisted-drafting.md) | Brouillons d'article de connaissance et de revue d'incident majeur, préparés à la demande, aux faits vérifiés (en cours, F17 : reste le calibrage) |
-| 🧭 | [Périmètres](reference/perimeters.md) | Droits scopés par direction, site ou entité (droits, visibilité, écran d'administration) |
-| 🛠️ | [Administration et référentiels](reference/administration.md) | Utilisateurs et rôles, santé, journal d'audit global, doublons, catégories (ADM) |
-| 🛡️ | [Sécurité](reference/security.md) | Préparer une mise en production |
-| 📖 | [Glossaire](reference/glossary.md) | Retrouver un terme ITIL, technique ou malgache |
+| 🧭 | [Product](reference/product.md) | Understanding the vision, the intended audiences and the practices covered |
+| 📐 | [Business rules](reference/business-rules.md) | Knowing the roles, the console and the rules shared by every practice |
+| 🗂️ | [ITIL practices](reference/practices/readme.md) | **Specifying or implementing** a practice: a numbered rule, a ✅ / 🔜 status, a batch; choosing a rule to take on |
+| 🏗️ | [Architecture](reference/architecture.md) | Seeing how everything fits together: containers, core, modules, API |
+| 🗄️ | [Database](reference/database.md) | Reading the data model and the analysis formats |
+| 🖥️ | [Frontend](reference/frontend.md) | Adding a screen or a module, following the design |
+| ⚙️ | [Operations](reference/operations.md) | Installing, connecting Active Directory, upgrading |
+| 📊 | [Reporting](reference/reporting.md) | Reading the dashboard: health score, indicators per tab, filters, exports |
+| 🔎 | [Search](reference/search.md) | Understanding hybrid search: indexed content, similar cases, embeddings service |
+| 🎛️ | [Optional features](reference/optional-features.md) | Turning on or off [assisted ticket triage](reference/assisted-ticket-triage.md), the [assisted CMDB](reference/assisted-cmdb.md) and the [MCP server](reference/mcp-server.md), run outside the API; setting up the language model |
+| 🛰️ | [Inventory agent](reference/inventory-agent.md) | Installing the agent on workstations, understanding its architecture, its flows, what it collects and its security |
+| 🏢 | [Organisation](reference/organisation.md) | Name, logo, message, support contact and time zone of the organisation, set by the Admin, co-branded with S-Aloha |
+| 🕸️ | [Mapping and resilience](reference/mapping-and-resilience.md) | Drawing the CMDB in three tiers, from the business to the infrastructure; critical components, rebuild order and duration, NIS 2 evidence |
+| ✍️ | [Assisted drafting](reference/assisted-drafting.md) | Drafts of knowledge articles and major incident reviews, prepared on request, with checked facts (in progress, F17: calibration left) |
+| 🧭 | [Perimeters](reference/perimeters.md) | Rights scoped by department, site or entity (rights, visibility, administration screen) |
+| 🛠️ | [Administration and frameworks](reference/administration.md) | Users and roles, health, global audit log, duplicates, categories (ADM) |
+| 🛡️ | [Security](reference/security.md) | Preparing a production deployment |
+| 📖 | [Glossary](reference/glossary.md) | Finding an ITIL, technical or Malagasy term |
 
-## Décisions, plan et historique
+## Decisions, plan and history
 
-| | | Durée de vie |
+| | | Lifetime |
 |---|---|---|
-| ⚖️ [Décisions (ADR)](decisions/readme.md) | Les choix structurants et **pourquoi** | Définitif : remplacé, jamais réécrit |
-| 🗺️ [Plan d'action](action-plan.md) | Les chantiers ouverts et la feuille de route | Vivant : se vide en avançant |
-| 🗃️ [Archives](archives/readme.md) | Constats datés et journaux des sujets traités | Figé |
-| 🔄 [Protocole](documentation-protocol.md) | La routine qui tient tout cela à jour | Vivant |
-| 💛 [Soutenir S-Aloha](sponsoring.md) | Financer la feuille de route : sponsoring, services | Vivant |
+| ⚖️ [Decisions (ADR)](decisions/readme.md) | The structuring choices and **why** | Final: replaced, never rewritten |
+| 🗺️ [Action plan](action-plan.md) | The open work streams and the roadmap | Living: empties as work progresses |
+| 🗃️ [Archives](archives/readme.md) | Dated findings and journals of the topics handled | Frozen |
+| 🔄 [Protocol](documentation-protocol.md) | The routine that keeps all this up to date | Living |
+| 💛 [Sponsor S-Aloha](sponsoring.md) | Funding the roadmap: sponsoring, services | Living |
 
-Le cycle : un constat daté part en **archives** ; ce qu'il révèle de durable rejoint la
-**référence** ; ce qu'il reste à faire va au **plan** ; ce qui est tranché devient une
-**décision**.
+The cycle: a dated finding goes to the **archives**; what it reveals that lasts joins the
+**reference**; what is left to do goes to the **plan**; what is settled becomes a
+**decision**.
 
-## Où va quoi
+## What goes where
 
-| J'ai… | Je le mets dans… |
+| I have… | I put it in… |
 |---|---|
-| un bug, une faille | [GitHub Issues](https://github.com/chrraj7/S-Aloha/issues) ([ADR-0001](decisions/adr-0001-github-issues-source-of-truth.md)) |
-| un chantier qui demande une intention | [`action-plan.md`](action-plan.md) |
-| un audit, un état des lieux | `archives/`, daté dans le nom du fichier |
-| un sujet traité aujourd'hui | son entrée de journal, `archives/journaux/AAAA-MM-JJ-identifiant.md` ([protocole](documentation-protocol.md#3-journaliser-les-sujets-traités)) |
-| un changement notable pour qui installe | une note dans [`changelog.d/`](../changelog.d/readme.md) |
-| une décision actée et structurante | un ADR dans [`decisions/`](decisions/readme.md) |
-| un fait durable sur le fonctionnement | le document de référence concerné, **dans le même commit que le code** ([ADR-0002](decisions/adr-0002-documentation-in-the-repository.md)) |
+| a bug, a vulnerability | [GitHub Issues](https://github.com/chrraj7/S-Aloha/issues) ([ADR-0001](decisions/adr-0001-github-issues-source-of-truth.md)) |
+| a work stream that needs an intention | [`action-plan.md`](action-plan.md) |
+| an audit, a state of play | `archives/`, dated in the file name |
+| a topic handled today | its journal entry, `archives/journaux/YYYY-MM-DD-identifier.md` ([protocol](documentation-protocol.md#3-journaliser-les-sujets-traités)) |
+| a notable change for those who install | a note in [`changelog.d/`](../changelog.d/readme.md) |
+| a settled, structuring decision | an ADR in [`decisions/`](decisions/readme.md) |
+| a lasting fact about how things work | the relevant reference document, **in the same commit as the code** ([ADR-0002](decisions/adr-0002-documentation-in-the-repository.md)) |
 
 ## Licence
 
-Code et documentation sont sous [AGPLv3](../LICENSE)
+Code and documentation are under the [AGPLv3](../LICENSE)
 ([ADR-0006](decisions/adr-0006-agplv3-licence.md)).
 
 ## Conventions
 
-- Documentation en **français**, identifiants de code en **anglais**.
-- Fichiers en **minuscules-avec-tirets** ; liens **relatifs**.
-- **Un document, une nature** : constat, plan, décision ou référence, jamais un mélange.
-- Diagrammes en **Mermaid**, affichés directement par GitHub.
-- Captures d'écran dans [`screenshots/`](screenshots/), à régénérer quand l'interface change.
-- Le [site de S-Aloha](https://chrraj7.github.io/S-Aloha/) présente le produit et publie la
-  documentation d'usage (référence, pratiques, installation), reconstruit à chaque fusion
-  (`mkdocs.yml`). Les décisions, le plan d'action, les archives et le protocole n'y sont
-  pas : ils restent ici, dans le dépôt, pour qui contribue. Rien ne se renomme ni ne se
-  réécrit pour le site : `scripts/mkdocs-accueil.py` fait des `readme.md` les pages
-  d'accueil, envoie vers le dépôt les liens vers un fichier hors de `docs/`, rend en texte
-  les liens vers une page non publiée, retire les notes de suivi (codes de chantier,
-  étapes, dates de décision, numéros de PR, colonne « Lot ») et donne à chaque page sa
-  description. Un passage réservé au dépôt s'encadre de `<!-- site:hors -->` et
-  `<!-- /site:hors -->` : GitHub l'affiche, le site ne le publie pas. Le menu se
-  règle dans `mkdocs.yml` (`nav`), l'accueil du site dans `assets/site/accueil.html`.
-- Le code cite parfois la doc (`docs/reference/frontend.md § Design`, `ADR-0005`) : un
-  renommage impose de mettre à jour ces renvois (`grep -rn "docs/\|ADR-" backend frontend/src`).
-- Avant de committer :
+- Documentation and code identifiers in **English**, British spelling (English edition).
+- Files in **lower-case-with-hyphens**; **relative** links.
+- **One document, one nature**: finding, plan, decision or reference, never a mix.
+- Diagrams in **Mermaid**, displayed directly by GitHub.
+- Screenshots in [`screenshots/`](screenshots/), to be regenerated when the interface changes.
+- The [S-Aloha website](https://chrraj7.github.io/S-Aloha/) presents the product and publishes the
+  user documentation (reference, practices, installation), rebuilt at every merge
+  (`mkdocs.yml`). The decisions, the action plan, the archives and the protocol are not
+  there: they stay here, in the repository, for contributors. Nothing is renamed or
+  rewritten for the site: `scripts/mkdocs-accueil.py` turns the `readme.md` files into home
+  pages, sends links to a file outside `docs/` to the repository, turns links to an
+  unpublished page into text, removes the tracking notes (work stream codes, steps, decision
+  dates, PR numbers, “Batch” column) and gives each page its description. A passage
+  reserved for the repository is wrapped in `<!-- site:hors -->` and `<!-- /site:hors -->`:
+  GitHub shows it, the site does not publish it. The menu is set in `mkdocs.yml` (`nav`),
+  the site's home page in `assets/site/accueil.html`.
+- The code sometimes cites the documentation (`docs/reference/frontend.md § Design`, `ADR-0005`): a
+  rename requires updating these references (`grep -rn "docs/\|ADR-" backend frontend/src`).
+- Before committing:
 
   ```bash
-  python3 scripts/check-docs.py   # liens, ancres et chemins cités
+  python3 scripts/check-docs.py   # links, anchors and cited paths
   ```

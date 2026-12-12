@@ -59,7 +59,7 @@ cumulables, filtres et tri, fiche, commentaires, déclaration, modification, aff
 de statut, incident majeur, liens et historique) et les demandes de service (soumission depuis le
 catalogue, pour soi ou pour autrui, approbation, traitement, tâches, satisfaction), et elle lit et relie
 les problèmes et les changements. Elle s'en tient à l'API existante (décision du 2026-12-12). Elle est référencée dans le README et la référence depuis le 2026-11-27
-([produit](reference/product.md#accès--navigateur-et-mobile)).
+([produit](reference/product.md#access-browser-and-mobile)).
 
 **Interface** (décision du 2026-11-30) : la navigation est passée en espaces le 2026-11-30 ([#446](https://github.com/chrraj7/S-Aloha/pull/446), [ADR-0027](decisions/adr-0027-navigation-in-workspaces.md)) ; le chantier **F15** a revu ensuite le contenu des pages, dans l'ordre de ses étapes ([§ F15](#contenu-des-pages-f15)), captures comprises (livré le 2026-12-01). Ses constats restants, ouverts en onze issues ([#472](https://github.com/chrraj7/S-Aloha/issues/472) à [#482](https://github.com/chrraj7/S-Aloha/issues/482)), sont traités le 2026-12-05 ([#487](https://github.com/chrraj7/S-Aloha/pull/487) à [#496](https://github.com/chrraj7/S-Aloha/pull/496)), sauf [#478](https://github.com/chrraj7/S-Aloha/issues/478) (libellés NIS 2), qui ne dépend plus de F12, abandonné le 2026-12-05.
 
@@ -235,7 +235,7 @@ Détail : [sécurité § Points de durcissement](reference/security.md#points-de
 ## 7. Feuille de route fonctionnelle
 
 Les dix pratiques tiennent leur cycle de vie complet ; toutes ont quitté le stade MVP le
-2026-10-16 ([§ Sortie du MVP](#sortie-du-mvp), [cartographie](reference/product.md#cartographie-des-processus-itil-et-état),
+2026-10-16 ([§ Sortie du MVP](#sortie-du-mvp), [cartographie](reference/product.md#map-of-the-itil-practices-and-status),
 [ADR-0007](decisions/adr-0007-itil-practices-and-common-core.md)). Les évolutions
 restantes sont spécifiées règle par règle dans [`reference/practices/`](reference/practices/readme.md)
 (règles 🔜 du lot 3 ; le lot 2 est terminé depuis le 2026-10-21).
