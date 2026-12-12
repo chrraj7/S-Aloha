@@ -1,20 +1,21 @@
-# Politique de sécurité
+# Security policy
 
-## Signaler une vulnérabilité
+## Reporting a vulnerability
 
-**N'ouvrez pas d'issue publique.** Utilisez le signalement privé de GitHub :
-onglet **Security** → **Report a vulnerability**
-([lien direct](https://github.com/chrraj7/S-Aloha/security/advisories/new)).
+**Do not open a public issue.** Use GitHub's private reporting:
+**Security** tab → **Report a vulnerability**
+([direct link](https://github.com/chrraj7/S-Aloha/security/advisories/new)).
 
-Indiquez la version ou le commit concerné, les étapes pour reproduire et l'impact
-estimé. Vous recevrez un accusé de réception sous 7 jours ; le correctif et l'avis
-de sécurité sont publiés ensemble, avec votre accord pour la mention de votre nom.
+Give the affected version or commit, the steps to reproduce and the estimated impact.
+You will receive an acknowledgement within 7 days; the fix and the security advisory are
+published together, with your consent for mentioning your name.
 
-## Versions suivies
+## Supported versions
 
-Seule la branche `main` reçoit des correctifs de sécurité.
+Only the `main` branch receives security fixes. The English edition (`pub/en`) receives
+them when they are carried over from `main`.
 
-## Avant une mise en production
+## Before going to production
 
-La configuration fournie sert à l'évaluation (secrets d'exemple, ni LDAPS ni HTTPS).
-Suivez la [liste de durcissement](docs/reference/securite.md#points-de-durcissement-avant-production).
+The supplied configuration is meant for evaluation (sample secrets, neither LDAPS nor
+HTTPS). Follow the [hardening checklist](docs/reference/securite.md#points-de-durcissement-avant-production).

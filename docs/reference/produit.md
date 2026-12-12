@@ -32,7 +32,7 @@ reliées entre elles, un cycle de vie ITIL tenu avec une trace de tout, une rech
 trouve la solution avant le ticket, et un déploiement on-prem en logiciel libre. L'intégration
 en entreprise passe par l'**Active Directory** de l'organisation : connexion sans compte à
 créer, rôles tirés de ses groupes. La présentation publique est dans le
-[README](../../README.md#fonctionnalités).
+[README](../../README.md#features).
 
 Le nom vient du malgache *aloha*, « d'abord, avant tout » : le service passe avant tout
 (*Service alohan'ny zavatra rehetra*). Voir le [glossaire](glossaire.md#vocabulaire-malgache).
