@@ -134,6 +134,44 @@ public class LanguageModelEssayTests(ApiFixture api, FakeEssayContainer containe
     }
 
     [Fact]
+    public async Task OPT_27_edition_anglaise_les_traces_de_l_essai_passent_sous_le_nom_test()
+    {
+        // Migration EnglishEssayTask : une trace de l'essai rangée sous l'ancien nom « essai » prend le nom anglais ;
+        // une trace d'une fonctionnalité dont une tâche porterait ce nom ne bouge pas.
+        LanguageModelCall Trace(string feature) => new()
+        {
+            At = DateTime.UtcNow, Feature = feature, Task = "essai", Model = "qwen2.5:7b", Location = "On-premises", PromptVersion = "1",
+            InputHash = new string('0', 64), DurationMs = 10, Outcome = LanguageModelCall.Valid, Attempts = 1,
+        };
+        var (essay, other) = (Trace(LanguageModelCall.EssayFeature), Trace(FeatureCatalog.AssistedCmdb));
+        await using (var db = api.Database())
+        {
+            db.LanguageModelCalls.AddRange(essay, other);
+            await db.SaveChangesAsync();
+        }
+        try
+        {
+            await using (var db = api.Database())
+                foreach (var op in new SAloha.Api.Core.Data.Migrations.EnglishEssayTask().UpOperations
+                    .OfType<Microsoft.EntityFrameworkCore.Migrations.Operations.SqlOperation>())
+                    await db.Database.ExecuteSqlRawAsync(op.Sql);
+            await using (var db = api.Database())
+            {
+                var tasks = await db.LanguageModelCalls.AsNoTracking().Where(c => c.Id == essay.Id || c.Id == other.Id)
+                    .ToDictionaryAsync(c => c.Id, c => c.Task);
+                Assert.Equal(("test", "essai"), (tasks[essay.Id], tasks[other.Id]));
+                Assert.Equal("test", LanguageModelCall.EssayTask);
+            }
+        }
+        finally
+        {
+            // Les autres tests de la classe comptent les traces : celles-ci ne leur restent pas.
+            await using var db = api.Database();
+            await db.LanguageModelCalls.Where(c => c.Id == essay.Id || c.Id == other.Id).ExecuteDeleteAsync();
+        }
+    }
+
+    [Fact]
     public async Task OPT_27_la_page_tire_ses_compteurs_des_traces_gardees_90_jours()
     {
         await using (var db = api.Database())

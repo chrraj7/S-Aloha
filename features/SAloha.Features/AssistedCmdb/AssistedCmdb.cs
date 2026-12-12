@@ -47,7 +47,7 @@ public class AssistedCmdb(ApiClient api, LanguageModelClient model, ILogger<Assi
             var result = await model.RunAsync(new LanguageModelTask(FeatureKey, task, CmdbTasks.PromptVersion, instructions, input, schema), pseudo, ct);
             rejected += result.Call.Rejected;
             if (result.Call.Outcome is LanguageModelClient.Error or LanguageModelClient.Timeout)
-                throw new ModelFailed(result.Call.Error ?? "Language model en échec.");
+                throw new ModelFailed(result.Call.Error ?? "Language model failed.");
             return result.Output;
         }
         async Task ProposeAsync(int ci, string field, string value, string reasons)
@@ -133,8 +133,8 @@ public class AssistedCmdb(ApiClient api, LanguageModelClient model, ILogger<Assi
         }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException && !ct.IsCancellationRequested)
         {
-            log.LogWarning("Analyse {Id} en échec : {Error}", analysis.Id, ex.Message.Split('\n')[0]);
-            await api.ReportAnalysisAsync(analysis.Id, new AnalysisReport("Failed", $"Lecture ou dépôt impossible : {ex.Message.Split('\n')[0]}",
+            log.LogWarning("Analysis {Id} failed: {Error}", analysis.Id, ex.Message.Split('\n')[0]);
+            await api.ReportAnalysisAsync(analysis.Id, new AnalysisReport("Failed", $"Could not read or submit: {ex.Message.Split('\n')[0]}",
                 proposals, rejected), ct);
         }
     }
@@ -166,7 +166,7 @@ public class AssistedCmdb(ApiClient api, LanguageModelClient model, ILogger<Assi
                 Staging.Input(chunk, pseudo), Staging.Schema), pseudo, ct);
             if (result.Call.Outcome is LanguageModelClient.Error or LanguageModelClient.Timeout)
             {
-                log.LogWarning("Aide au sas de la tâche {Job} arrêtée : {Error}", jobId, result.Call.Error);
+                log.LogWarning("Staging area help for job {Job} stopped: {Error}", jobId, result.Call.Error);
                 return;
             }
             if (result.Output is not { } output) continue;

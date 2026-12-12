@@ -23,8 +23,8 @@ public class PseudonymizerTests
         var sent = pseudo.Apply("Serveur de paie : srv-paie-01.exemple.local, 10.1.2.3 ; joignable aussi par 10.1.2.3.");
         Assert.DoesNotContain("srv-paie-01", sent);
         Assert.DoesNotContain("10.1.2.3", sent);
-        Assert.Equal("Serveur de paie : HOTE_1, IP_1 ; joignable aussi par IP_1.", sent);
-        Assert.Equal("srv-paie-01.exemple.local est en 10.1.2.3", pseudo.Restore("HOTE_1 est en IP_1"));
+        Assert.Equal("Serveur de paie : HOST_1, IP_1 ; joignable aussi par IP_1.", sent);
+        Assert.Equal("srv-paie-01.exemple.local est en 10.1.2.3", pseudo.Restore("HOST_1 est en IP_1"));
     }
 
     [Fact]
@@ -34,23 +34,23 @@ public class PseudonymizerTests
         var sent = pseudo.Apply("PAIE01 (série SN-7781-AX), carte 00:1a:2b:3c:4d:5e, fe80::1:2, géré par EXEMPLE\\hery.rakoto, alerte à paie@exemple.mg");
         foreach (var secret in new[] { "PAIE01", "SN-7781-AX", "00:1a:2b:3c:4d:5e", "fe80::1:2", "hery.rakoto", "paie@exemple.mg" })
             Assert.DoesNotContain(secret, sent);
-        Assert.Contains("SERIE_1", sent);
+        Assert.Contains("SERIAL_1", sent);
         Assert.Contains("MAC_1", sent);
-        Assert.Contains("COMPTE_1", sent);
-        Assert.Contains("COURRIEL_1", sent);
+        Assert.Contains("ACCOUNT_1", sent);
+        Assert.Contains("EMAIL_1", sent);
         // Les mots ordinaires et les nombres ne bougent pas ; un jeton jamais émis est reconnu comme inventé (OPT-25).
         Assert.Equal("Version 2.4 du lot 12 à 10:30:00 : ok.", new Pseudonymizer().Apply("Version 2.4 du lot 12 à 10:30:00 : ok."));
-        Assert.Equal(["IP_7"], pseudo.UnknownTokens("HOTE_1 et IP_7"));
+        Assert.Equal(["IP_7"], pseudo.UnknownTokens("HOST_1 et IP_7"));
     }
 
     [Fact]
     public void OPT_24_une_valeur_declaree_n_est_remplacee_qu_entiere_et_un_courriel_l_est_en_entier()
     {
-        // #541 : ni « COMPTE_1istrateur », ni « IP_14 » ; le courriel d'un compte déclaré reste un seul jeton.
+        // #541 : ni « ACCOUNT_1istrateur », ni « IP_14 » ; le courriel d'un compte déclaré reste un seul jeton.
         var pseudo = new Pseudonymizer().Declare(Pseudonymizer.Account, "admin").Declare(Pseudonymizer.Account, "lova.rabe").Declare(Pseudonymizer.Ip, "10.1.2.3");
-        Assert.Equal("Droits administrateur rendus à COMPTE_1 ; écrire à COURRIEL_1 ; poste IP_2, passerelle IP_1.",
+        Assert.Equal("Droits administrateur rendus à ACCOUNT_1 ; écrire à EMAIL_1 ; poste IP_2, passerelle IP_1.",
             pseudo.Apply("Droits administrateur rendus à admin ; écrire à lova.rabe@exemple.fr ; poste 10.1.2.34, passerelle 10.1.2.3."));
-        Assert.Equal(("lova.rabe@exemple.fr", "10.1.2.34"), (pseudo.Tokens["COURRIEL_1"], pseudo.Tokens["IP_2"]));
+        Assert.Equal(("lova.rabe@exemple.fr", "10.1.2.34"), (pseudo.Tokens["EMAIL_1"], pseudo.Tokens["IP_2"]));
     }
 
     [Fact]
@@ -61,8 +61,8 @@ public class PseudonymizerTests
         Assert.Equal(["lova.rabe", "config.json"], Pseudonymizer.AccountCandidates(text, 50));
         Assert.Equal(["lova.rabe"], Pseudonymizer.AccountCandidates(text, 1));
         // Sans l'annuaire, « lova.rabe » serait un nom d'hôte, rétabli dans un article ; déclaré, c'est un compte.
-        Assert.Contains("HOTE_", new Pseudonymizer().Apply("Compte de lova.rabe déverrouillé."));
-        Assert.Equal("Compte de COMPTE_1 déverrouillé.", new Pseudonymizer().Declare(Pseudonymizer.Account, "lova.rabe").Apply("Compte de lova.rabe déverrouillé."));
+        Assert.Contains("HOST_", new Pseudonymizer().Apply("Compte de lova.rabe déverrouillé."));
+        Assert.Equal("Compte de ACCOUNT_1 déverrouillé.", new Pseudonymizer().Declare(Pseudonymizer.Account, "lova.rabe").Apply("Compte de lova.rabe déverrouillé."));
     }
 
     [Fact]
@@ -75,12 +75,12 @@ public class PseudonymizerTests
             """).RootElement;
         string? Check(string json) => SchemaCheck.Error(JsonDocument.Parse(json).RootElement, schema);
         Assert.Null(Check("""{ "champ": "criticite", "valeur": "Vital", "confiance": 0.8, "cites": [1, 2] }"""));
-        Assert.Contains("manquant", Check("""{ "champ": "criticite" }"""));
-        Assert.Contains("hors de la liste", Check("""{ "champ": "mot de passe", "valeur": "x" }"""));
-        Assert.Contains("inattendue", Check("""{ "champ": "criticite", "valeur": "x", "commande": "rm" }"""));
-        Assert.Contains("attendu", Check("""{ "champ": "criticite", "valeur": 3 }"""));
-        Assert.Contains("éléments", Check("""{ "champ": "criticite", "valeur": "x", "cites": [1, 2, 3] }"""));
-        Assert.Contains("attendu", Check("""{ "champ": "criticite", "valeur": "x", "cites": [1.5] }"""));
+        Assert.Contains("missing", Check("""{ "champ": "criticite" }"""));
+        Assert.Contains("not in the list", Check("""{ "champ": "mot de passe", "valeur": "x" }"""));
+        Assert.Contains("unexpected", Check("""{ "champ": "criticite", "valeur": "x", "commande": "rm" }"""));
+        Assert.Contains("expected", Check("""{ "champ": "criticite", "valeur": 3 }"""));
+        Assert.Contains("items", Check("""{ "champ": "criticite", "valeur": "x", "cites": [1, 2, 3] }"""));
+        Assert.Contains("expected", Check("""{ "champ": "criticite", "valeur": "x", "cites": [1.5] }"""));
     }
 
     [Fact]
@@ -182,7 +182,7 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
         Clear();
         model.Settings = Settings();
         model.Replies.Enqueue(_ => Task.FromResult(
-            FakeModelServer.Content("```json\n{ \"proprietaire\": \"Équipe paie\", \"motif\": \"HOTE_1 (IP_1) héberge la paie.\" }\n```")));
+            FakeModelServer.Content("```json\n{ \"proprietaire\": \"Équipe paie\", \"motif\": \"HOST_1 (IP_1) héberge la paie.\" }\n```")));
         var pseudo = new Pseudonymizer();
         var result = await Client().RunAsync(Job(), pseudo, CancellationToken.None);
 
@@ -196,7 +196,7 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
         Assert.DoesNotContain("srv-paie-01", raw);
         Assert.DoesNotContain("10.1.2.3", raw);
         var user = sent.GetProperty("messages")[1].GetProperty("content").GetString()!;
-        Assert.Equal("CI HOTE_1 (IP_1) : qui en est propriétaire ?", user);
+        Assert.Equal("CI HOST_1 (IP_1) : qui en est propriétaire ?", user);
         // OPT-27 : la trace porte l'empreinte de l'entrée pseudonymisée, jamais l'entrée.
         Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(user))), result.Call.InputHash);
         Assert.Equal(("assisted-cmdb", "proprietaire", "qwen2.5:7b", LanguageModelSettingsData.InSi, "v1", 1, 0),
@@ -224,17 +224,17 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
         model.Settings = Settings();
         // Non JSON, puis conforme : valide au second essai, une réponse écartée.
         model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("Le propriétaire est l'équipe paie.")));
-        model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "proprietaire": "Équipe paie", "motif": "HOTE_1" }""")));
+        model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "proprietaire": "Équipe paie", "motif": "HOST_1" }""")));
         var retried = await Client().RunAsync(Job(), new Pseudonymizer(), CancellationToken.None);
         Assert.Equal((LanguageModelClient.Valid, 2, 1), (retried.Call.Outcome, retried.Call.Attempts, retried.Call.Rejected));
 
         // Jeton inventé, puis champ inattendu : écartée deux fois, non conforme, aucune sortie.
-        model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "proprietaire": "COMPTE_4", "motif": "IP_9" }""")));
+        model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "proprietaire": "ACCOUNT_4", "motif": "IP_9" }""")));
         model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "proprietaire": "x", "motif": "y", "commande": "supprimer" }""")));
         var refused = await Client().RunAsync(Job(), new Pseudonymizer(), CancellationToken.None);
         Assert.Equal((LanguageModelClient.NonConforming, 2, 2), (refused.Call.Outcome, refused.Call.Attempts, refused.Call.Rejected));
         Assert.Null(refused.Output);
-        Assert.Contains("inattendue", refused.Call.Error);
+        Assert.Contains("unexpected", refused.Call.Error);
 
         // Une référence que la tâche ne connaît pas est écartée comme un jeton inconnu.
         model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "proprietaire": "Équipe inconnue", "motif": "-" }""")));
@@ -268,7 +268,7 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
         var large = await Client().RunAsync(Job(), new Pseudonymizer(), CancellationToken.None,
             JsonSerializer.Deserialize<LanguageModelSettingsData>(JsonSerializer.Serialize(Settings(maxKb: 1)), JsonSerializerOptions.Web));
         Assert.Equal((LanguageModelClient.NonConforming, 2), (large.Call.Outcome, large.Call.Rejected));
-        Assert.Contains("1 Ko", large.Call.Error);
+        Assert.Contains("1 KB", large.Call.Error);
     }
 
     [Fact]
@@ -301,14 +301,14 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
         model.Settings = Settings(url: "http://8.8.8.8:9/v1");
         var outside = await Client().RunAsync(Job(), new Pseudonymizer(), CancellationToken.None);
         Assert.Equal(LanguageModelClient.Error, outside.Call.Outcome);
-        Assert.Contains("hors du SI", outside.Call.Error);
+        Assert.Contains("outside the IT estate", outside.Call.Error);
         Assert.Empty(model.Requests);
 
         // Fonctionnalité coupée (403) ou modèle désactivé : rien n'est envoyé ; l'essai passe ses réglages, même désactivés.
         model.Settings = null;
-        Assert.Contains("illisibles", (await Client().RunAsync(Job(), new Pseudonymizer(), CancellationToken.None)).Call.Error);
+        Assert.Contains("unreadable", (await Client().RunAsync(Job(), new Pseudonymizer(), CancellationToken.None)).Call.Error);
         model.Settings = Settings(enabled: false);
-        Assert.Contains("désactivé", (await Client().RunAsync(Job(), new Pseudonymizer(), CancellationToken.None)).Call.Error);
+        Assert.Contains("disabled", (await Client().RunAsync(Job(), new Pseudonymizer(), CancellationToken.None)).Call.Error);
         Assert.Empty(model.Requests);
         model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "proprietaire": "a", "motif": "b" }""")));
         var essay = await Client().RunAsync(Job(), new Pseudonymizer(), CancellationToken.None,
@@ -321,7 +321,7 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
     {
         Clear();
         model.Settings = Settings();
-        model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "proprietaire": "Équipe paie", "motif": "HOTE_1 en IP_1" }""")));
+        model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "proprietaire": "Équipe paie", "motif": "HOST_1 en IP_1" }""")));
         var result = await Client().RunAsync(Job(), new Pseudonymizer(), CancellationToken.None);
         Assert.True(result.Valid, result.Call.Error);
         var trace = Assert.Single(model.Traces);
@@ -330,7 +330,7 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
              trace.GetProperty("location").GetString(), trace.GetProperty("promptVersion").GetString(), trace.GetProperty("outcome").GetString(),
              trace.GetProperty("inputHash").GetString()));
         var raw = trace.GetRawText();
-        foreach (var clear in new[] { "srv-paie-01", "10.1.2.3", "HOTE_1", "Équipe paie", "propriétaire ?" }) Assert.DoesNotContain(clear, raw);
+        foreach (var clear in new[] { "srv-paie-01", "10.1.2.3", "HOST_1", "Équipe paie", "propriétaire ?" }) Assert.DoesNotContain(clear, raw);
 
         // L'essai ne remet pas de trace : l'API la garde elle-même.
         model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "proprietaire": "a", "motif": "b" }""")));
@@ -349,19 +349,19 @@ public class LanguageModelClientTests(FakeModelServer model) : IClassFixture<Fak
         http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", FakeInternalApi.Token);
 
         // Le modèle recopie le jeton du nom d'hôte : valide ; le nom d'hôte n'est jamais parti.
-        model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "etat": "pret", "hote": "HOTE_1" }""")));
+        model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "status": "ready", "host": "HOST_1" }""")));
         var ok = JsonDocument.Parse(await (await http.PostAsJsonAsync("/language-model/test", Settings(enabled: false))).Content.ReadAsStringAsync())
             .RootElement.GetProperty("call");
-        Assert.Equal(("language-model", "essai", "valid"), (ok.GetProperty("feature").GetString(), ok.GetProperty("task").GetString(), ok.GetProperty("outcome").GetString()));
+        Assert.Equal(("language-model", "test", "valid"), (ok.GetProperty("feature").GetString(), ok.GetProperty("task").GetString(), ok.GetProperty("outcome").GetString()));
         Assert.DoesNotContain(LanguageModelEssay.Host, model.Requests.Last().GetRawText());
         Assert.Empty(model.Traces);
 
         // Un modèle qui ne recopie pas le jeton échoue à l'essai, motif donné.
-        model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "etat": "pret", "hote": "serveur" }""")));
-        model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "etat": "pret", "hote": "serveur" }""")));
+        model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "status": "ready", "host": "server" }""")));
+        model.Replies.Enqueue(_ => Task.FromResult(FakeModelServer.Content("""{ "status": "ready", "host": "server" }""")));
         var bad = JsonDocument.Parse(await (await http.PostAsJsonAsync("/language-model/test", Settings())).Content.ReadAsStringAsync())
             .RootElement.GetProperty("call");
         Assert.Equal("non-conforming", bad.GetProperty("outcome").GetString());
-        Assert.Contains("jeton du nom d'hôte", bad.GetProperty("error").GetString());
+        Assert.Contains("host name token", bad.GetProperty("error").GetString());
     }
 }

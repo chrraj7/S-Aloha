@@ -95,11 +95,11 @@ public class OpenIncidents
             var commonService = ordered.Select(m => m.ServiceId).Distinct().Count() == 1 ? ordered[0].ServiceId : null;
             var commonCi = ordered.Skip(1).Aggregate((IEnumerable<int>)ordered[0].CiIds, (acc, m) => acc.Intersect(m.CiIds)).Any();
             var (basis, service, reasons) =
-                commonService is { } sid ? ("service", (int?)sid, $"{n} incidents ouverts sur le service {serviceTitles.GetValueOrDefault(sid, $"n° {sid}")}")
-                : commonCi ? ("ci", null, $"{n} incidents ouverts reliés à un même CI")
-                : kinds.Sens > 0 && kinds.Service == 0 && kinds.Ci == 0 ? ("meaning", null, $"{n} incidents ouverts aux descriptions proches")
+                commonService is { } sid ? ("service", (int?)sid, $"{n} open incidents on the service {serviceTitles.GetValueOrDefault(sid, $"#{sid}")}")
+                : commonCi ? ("ci", null, $"{n} open incidents linked to the same CI")
+                : kinds.Sens > 0 && kinds.Service == 0 && kinds.Ci == 0 ? ("meaning", null, $"{n} open incidents with similar descriptions")
                 : (kinds.Sens >= Math.Max(kinds.Service, kinds.Ci) ? "meaning" : kinds.Ci > kinds.Service ? "ci" : "service", (int?)null,
-                   $"{n} incidents ouverts liés par leur service, un CI ou leur description");
+                   $"{n} open incidents related by their service, a CI or their description");
             groups.Add(new OutageGroup(start.PerimeterId, ordered.Select(m => m.Id).ToList(), basis, service, reasons));
         }
         return groups;

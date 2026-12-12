@@ -28,7 +28,7 @@ public class CmdbTasksTests
         var input = pseudo.Apply(CmdbTasks.Input([ci], new Dictionary<int, string> { [1] = "srvpaie1", [3] = "base-paie" }, pseudo));
         foreach (var secret in new[] { "10.1.2.3", "SN-7781-AX", "hery.rakoto" }) Assert.DoesNotContain(secret, input);
         var item = JsonDocument.Parse(input).RootElement[0];
-        Assert.Equal(["id", "nom", "type", "environnement", "systeme", "constructeur", "modele", "description", "relations"],
+        Assert.Equal(["id", "name", "type", "environment", "operatingSystem", "vendor", "model", "description", "relations"],
             item.EnumerateObject().Select(p => p.Name));
         Assert.Equal("Hosts base-paie", item.GetProperty("relations")[0].GetString());
         Assert.True(item.GetProperty("description").GetString()!.Length <= 1000);
@@ -39,12 +39,12 @@ public class CmdbTasksTests
     {
         var batch = new[] { Ci(1, "srvpaie1", os: "Win2019 std"), Ci(2, "base-paie", type: "Database") }.ToDictionary(c => c.Id);
         var normalize = JsonDocument.Parse("""
-            { "propositions": [
-              { "ci": 1, "champ": "operatingSystem", "valeur": "Windows Server 2019 Standard", "motif": "Écriture normalisée." },
-              { "ci": 1, "champ": "operatingSystem", "valeur": "Windows 2019", "motif": "Second avis : ignoré." },
-              { "ci": 2, "champ": "vendor", "valeur": "  ", "motif": "Vide : écarté." },
-              { "ci": 99, "champ": "model", "valeur": "DL380", "motif": "Hors du lot : écarté." },
-              { "ci": 2, "champ": "operatingSystem", "valeur": "SQL Server 2019", "motif": "Champ vide : rien à normaliser, écarté." } ] }
+            { "proposals": [
+              { "ci": 1, "field": "operatingSystem", "value": "Windows Server 2019 Standard", "reason": "Écriture normalisée." },
+              { "ci": 1, "field": "operatingSystem", "value": "Windows 2019", "reason": "Second avis : ignoré." },
+              { "ci": 2, "field": "vendor", "value": "  ", "reason": "Vide : écarté." },
+              { "ci": 99, "field": "model", "value": "DL380", "reason": "Hors du lot : écarté." },
+              { "ci": 2, "field": "operatingSystem", "value": "SQL Server 2019", "reason": "Champ vide : rien à normaliser, écarté." } ] }
             """).RootElement;
         var (kept, rejected) = CmdbTasks.Read(CmdbTasks.Normalize, normalize, batch, new HashSet<string>());
         Assert.Equal([new CmdbProposal(1, "operatingSystem", "Windows Server 2019 Standard", "Écriture normalisée.")], kept);
@@ -52,14 +52,14 @@ public class CmdbTasksTests
 
         // Renommer un type sans convention : écarté ; garder le même nom : ignoré.
         var rename = JsonDocument.Parse("""
-            { "propositions": [ { "ci": 1, "nom": "SRV-PAIE-01", "motif": "Convention des serveurs." },
-              { "ci": 2, "nom": "BDD-PAIE-01", "motif": "Pas de convention : écarté." }, { "ci": 1, "nom": "srvpaie1", "motif": "Inchangé." } ] }
+            { "proposals": [ { "ci": 1, "name": "SRV-PAIE-01", "reason": "Convention des serveurs." },
+              { "ci": 2, "name": "BDD-PAIE-01", "reason": "Pas de convention : écarté." }, { "ci": 1, "name": "srvpaie1", "reason": "Inchangé." } ] }
             """).RootElement;
         (kept, rejected) = CmdbTasks.Read(CmdbTasks.Rename, rename, batch, new HashSet<string> { "Server" });
         Assert.Equal([("title", "SRV-PAIE-01")], kept.Select(k => (k.Field, k.Value)));
         Assert.Equal(1, rejected);
         // Le schéma borne les types et les champs (OPT-25) : un type hors liste n'atteint jamais la lecture.
-        Assert.NotNull(SchemaCheck.Error(JsonDocument.Parse("""{ "propositions": [ { "ci": 1, "type": "Imprimante", "motif": "-" } ] }""").RootElement,
+        Assert.NotNull(SchemaCheck.Error(JsonDocument.Parse("""{ "proposals": [ { "ci": 1, "type": "Imprimante", "reason": "-" } ] }""").RootElement,
             CmdbTasks.ReclassifySchema));
     }
 }
@@ -77,7 +77,7 @@ public class DuplicatesTests
         Assert.Equal(0.6, Duplicates.Closeness("Serveur paie prod", "SRV-PAIE-01"));                // mot distinctif partagé
         Assert.Equal(0, Duplicates.Closeness("SRV-PAIE-01", "SRV-PAIE-02"));                        // deux serveurs numérotés
         Assert.Equal(0, Duplicates.Closeness("SRV-MAIL-01", "SRV-PAIE-01"));                        // seul le gabarit se ressemble
-        Assert.Equal(0, Duplicates.Closeness("Serveur prod", "Serveur recette"));                   // mots communs seulement
+        Assert.Equal(0, Duplicates.Closeness("Server prod", "Server staging"));                      // mots communs seulement
         Assert.Equal("serveur paie prod", Duplicates.Normalize("  Serveur PAIE — prod !"));
     }
 
@@ -109,11 +109,11 @@ public class DuplicatesTests
         Assert.Equal((1, 2), (pair.GetProperty("a").GetProperty("id").GetInt32(), pair.GetProperty("b").GetProperty("id").GetInt32()));
 
         var output = JsonDocument.Parse("""
-            { "propositions": [
-              { "conserver": 2, "doublon": 1, "motif": "Même serveur, nom selon la convention." },
-              { "conserver": 1, "doublon": 2, "motif": "Second avis sur la même paire : ignoré." },
-              { "conserver": 2, "doublon": 3, "motif": "Paire non soumise : écartée." },
-              { "conserver": 1, "doublon": 1, "motif": "Avec lui-même : écartée." } ] }
+            { "proposals": [
+              { "keep": 2, "duplicate": 1, "reason": "Même serveur, nom selon la convention." },
+              { "keep": 1, "duplicate": 2, "reason": "Second avis sur la même paire : ignoré." },
+              { "keep": 2, "duplicate": 3, "reason": "Paire non soumise : écartée." },
+              { "keep": 1, "duplicate": 1, "reason": "Avec lui-même : écartée." } ] }
             """).RootElement;
         var (kept, rejected) = Duplicates.Read(output, [new CandidatePair(1, 2, 0.9)]);
         Assert.Equal([new MergeProposal(1, 2, "Même serveur, nom selon la convention.")], kept);
@@ -153,25 +153,25 @@ public class RelationsTests
         var app = Ci(11, "APP-PAIE", "Application", "Lit BDD-PAIE.", outgoing: [new CiRelationRead(11, 13, "Depends on")]);
         var subjects = new[] { new RelationSubject(app, [Ci(12, "BDD-PAIE", "Database")]) };
         var output = JsonDocument.Parse("""
-            { "propositions": [
-              { "source": 11, "cible": 12, "relation": "Depends on", "motif": "La description cite la base." },
-              { "source": 11, "cible": 12, "relation": "Depends on", "motif": "Deux fois : ignorée." },
-              { "source": 11, "cible": 11, "relation": "Depends on", "motif": "Vers soi : écartée." },
-              { "source": 11, "cible": 13, "relation": "Depends on", "motif": "Existe déjà : écartée." },
-              { "source": 11, "cible": 99, "relation": "Hosts", "motif": "Hors de l'analyse : écartée." },
-              { "source": 12, "cible": 11, "relation": "Hosts", "motif": "Source non soumise : écartée." } ] }
+            { "proposals": [
+              { "source": 11, "target": 12, "relation": "Depends on", "reason": "La description cite la base." },
+              { "source": 11, "target": 12, "relation": "Depends on", "reason": "Deux fois : ignorée." },
+              { "source": 11, "target": 11, "relation": "Depends on", "reason": "Vers soi : écartée." },
+              { "source": 11, "target": 13, "relation": "Depends on", "reason": "Existe déjà : écartée." },
+              { "source": 11, "target": 99, "relation": "Hosts", "reason": "Hors de l'analyse : écartée." },
+              { "source": 12, "target": 11, "relation": "Hosts", "reason": "Source non soumise : écartée." } ] }
             """).RootElement;
         var (kept, rejected) = Relations.Read(output, subjects, new HashSet<int> { 11, 12, 13 });
         Assert.Equal([new RelationProposal(11, 12, "Depends on", "La description cite la base.")], kept);
         Assert.Equal(4, rejected);
-        Assert.NotNull(SchemaCheck.Error(JsonDocument.Parse("""{ "propositions": [ { "source": 11, "cible": 12, "relation": "Utilise", "motif": "-" } ] }""").RootElement,
+        Assert.NotNull(SchemaCheck.Error(JsonDocument.Parse("""{ "proposals": [ { "source": 11, "target": 12, "relation": "Utilise", "reason": "-" } ] }""").RootElement,
             Relations.Schema));
 
         var batch = new[] { Ci(21, "Paie", "Application"), Ci(22, "Messagerie", "Application", criticality: "Major"), Ci(23, "srv1") }.ToDictionary(c => c.Id);
         var criticality = JsonDocument.Parse("""
-            { "propositions": [ { "ci": 21, "criticite": "Vital", "motif": "La paie arrête l'activité." },
-              { "ci": 22, "criticite": "Vital", "motif": "A déjà sa criticité : écartée." },
-              { "ci": 23, "criticite": "Minor", "motif": "Pas une application : écartée." } ] }
+            { "proposals": [ { "ci": 21, "criticality": "Vital", "reason": "La paie arrête l'activité." },
+              { "ci": 22, "criticality": "Vital", "reason": "A déjà sa criticité : écartée." },
+              { "ci": 23, "criticality": "Minor", "reason": "Pas une application : écartée." } ] }
             """).RootElement;
         var (critical, refused) = CmdbTasks.Read(CmdbTasks.Criticality, criticality, batch, new HashSet<string>());
         Assert.Equal([new CmdbProposal(21, "criticality", "Vital", "La paie arrête l'activité.")], critical);
@@ -210,16 +210,16 @@ public class StagingTests
         foreach (var secret in new[] { "srvpaie1", "10.9.0.4", "00:11:22:33:44:55", "SN-77-AX" }) Assert.DoesNotContain(secret, input);
         // Le CI qui porte le nom d'hôte reçoit le même jeton que l'actif.
         var first = JsonDocument.Parse(input).RootElement[0];
-        Assert.Equal(first.GetProperty("candidats")[0].GetProperty("nom").GetString(), first.GetProperty("nom").GetString());
-        Assert.StartsWith("HOTE", first.GetProperty("nom").GetString());
+        Assert.Equal(first.GetProperty("candidates")[0].GetProperty("name").GetString(), first.GetProperty("name").GetString());
+        Assert.StartsWith("HOST", first.GetProperty("name").GetString());
 
         var output = JsonDocument.Parse("""
-            { "propositions": [
-              { "actif": 10, "ci": 1, "type": "Server", "motif": "Même nom d'hôte." },
-              { "actif": 10, "ci": 0, "type": "Network", "motif": "Second avis : ignoré." },
-              { "actif": 11, "ci": 0, "type": "Workstation", "motif": "Ports d'impression." },
-              { "actif": 11, "ci": 1, "type": "Server", "motif": "Pas son candidat : écarté." },
-              { "actif": 99, "ci": 0, "type": "Other", "motif": "Hors de la requête : écarté." } ] }
+            { "proposals": [
+              { "asset": 10, "ci": 1, "type": "Server", "reason": "Même nom d'hôte." },
+              { "asset": 10, "ci": 0, "type": "Network", "reason": "Second avis : ignoré." },
+              { "asset": 11, "ci": 0, "type": "Workstation", "reason": "Ports d'impression." },
+              { "asset": 11, "ci": 1, "type": "Server", "reason": "Pas son candidat : écarté." },
+              { "asset": 99, "ci": 0, "type": "Other", "reason": "Hors de la requête : écarté." } ] }
             """).RootElement;
         var (kept, rejected) = Staging.Read(output, subjects);
         Assert.Equal([new StagingProposal(10, "matchedCiId", "1", "Même nom d'hôte."), new StagingProposal(11, "ciType", "Workstation", "Ports d'impression.")], kept);
@@ -369,13 +369,13 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
             Item(4, "srv-usine-07", "Server", perimeter: 8),   // d'un autre périmètre : jamais envoyé (CMA-07)
         ];
         api.Naming = [new { ciType = "Server", description = "SRV-<RÔLE>-<NN>, en majuscules", examples = new[] { "SRV-PAIE-01", "SRV-MAIL-02" } }];
-        api.Replies["rename"] = """{ "propositions": [ { "ci": 1, "nom": "SRV-PAIE-01", "motif": "Convention des serveurs." }, { "ci": 3, "nom": "BDD-PAIE", "motif": "Hors du lot." } ] }""";
+        api.Replies["rename"] = """{ "proposals": [ { "ci": 1, "name": "SRV-PAIE-01", "reason": "Convention des serveurs." }, { "ci": 3, "name": "BDD-PAIE", "reason": "Hors du lot." } ] }""";
         api.Replies["normalize"] = """
-            { "propositions": [ { "ci": 1, "champ": "operatingSystem", "valeur": "Windows Server 2019 Standard", "motif": "Écriture normalisée." },
-              { "ci": 2, "champ": "operatingSystem", "valeur": "Windows Server 2019 Standard", "motif": "Déjà ainsi : ignoré." },
-              { "ci": 99, "champ": "model", "valeur": "DL380", "motif": "Inconnu." } ] }
+            { "proposals": [ { "ci": 1, "field": "operatingSystem", "value": "Windows Server 2019 Standard", "reason": "Écriture normalisée." },
+              { "ci": 2, "field": "operatingSystem", "value": "Windows Server 2019 Standard", "reason": "Déjà ainsi : ignoré." },
+              { "ci": 99, "field": "model", "value": "DL380", "reason": "Inconnu." } ] }
             """;
-        api.Replies["reclassify"] = """{ "propositions": [ { "ci": 2, "type": "Server", "motif": "Un serveur, d'après son nom et son système." } ] }""";
+        api.Replies["reclassify"] = """{ "proposals": [ { "ci": 2, "type": "Server", "reason": "Un serveur, d'après son nom et son système." } ] }""";
         Analysis(501, ["rename", "normalize", "reclassify"]);
 
         using var container = Container();
@@ -413,8 +413,8 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
         ];
         api.Declined = [[22, 23]];
         api.Replies["merge"] = """
-            { "propositions": [ { "conserver": 22, "doublon": 21, "motif": "Même serveur de paie." },
-              { "conserver": 22, "doublon": 24, "motif": "Paire non soumise." } ] }
+            { "proposals": [ { "keep": 22, "duplicate": 21, "reason": "Même serveur de paie." },
+              { "keep": 22, "duplicate": 24, "reason": "Paire non soumise." } ] }
             """;
         Analysis(504, ["merge"]);
 
@@ -440,8 +440,8 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
     {
         var app = Item(31, "APP-PAIE", "Application", description: "Lit ses données dans BDD-PAIE.");
         api.Items = [app, Item(32, "BDD-PAIE", "Database"), Item(33, "SRV-WEB", "Server", description: "Serveur web, sans dépendance.")];
-        api.Replies["relate"] = """{ "propositions": [ { "source": 31, "cible": 32, "relation": "Depends on", "motif": "La description cite la base." } ] }""";
-        api.Replies["criticality"] = """{ "propositions": [ { "ci": 31, "criticite": "Vital", "motif": "La paie arrête l'activité." } ] }""";
+        api.Replies["relate"] = """{ "proposals": [ { "source": 31, "target": 32, "relation": "Depends on", "reason": "La description cite la base." } ] }""";
+        api.Replies["criticality"] = """{ "proposals": [ { "ci": 31, "criticality": "Vital", "reason": "La paie arrête l'activité." } ] }""";
         Analysis(505, ["relate", "criticality"]);
 
         using var container = Container();
@@ -475,8 +475,8 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
             },
         };
         api.Replies["staging"] = """
-            { "propositions": [ { "actif": 71, "ci": 41, "type": "Server", "motif": "Même nom d'hôte et même système." },
-              { "actif": 72, "ci": 0, "type": "Workstation", "motif": "Ports d'impression ouverts." } ] }
+            { "proposals": [ { "asset": 71, "ci": 41, "type": "Server", "reason": "Même nom d'hôte et même système." },
+              { "asset": 72, "ci": 0, "type": "Workstation", "reason": "Ports d'impression ouverts." } ] }
             """;
         api.Events.Enqueue(new
         {
@@ -532,8 +532,8 @@ public class AssistedCmdbSettingsTests(FakeCmdbApi api) : IClassFixture<FakeCmdb
         };
         api.Items = [Item(21, "srvpaie1"), Item(22, "SRV-PAIE-01"), Item(23, "Serveur paie prod")];
         api.Declined = [[22, 23]];
-        api.Replies["normalize"] = """{ "propositions": [] }""";
-        api.Replies["merge"] = """{ "propositions": [ { "conserver": 22, "doublon": 21, "motif": "Même serveur de paie." } ] }""";
+        api.Replies["normalize"] = """{ "proposals": [] }""";
+        api.Replies["merge"] = """{ "proposals": [ { "keep": 22, "duplicate": 21, "reason": "Même serveur de paie." } ] }""";
         // Normaliser retiré depuis le lancement ; une paire par requête.
         api.CmdbSettings = new { tasks = new[] { "rename", "merge" }, maxItems = 500, pairsPerRequest = 1, stagingHelp = true };
         api.Analyses[601] = new { id = 601, perimeterId = 7, tasks = new[] { "normalize", "merge" }, configurationItemIds = (int[]?)null, status = "Queued", itemCount = 3 };

@@ -108,7 +108,7 @@ public class TicketTriage(ApiClient api, EmbeddingClient embeddings, ILogger<Tic
                 .OrderByDescending(e => e.CreatedAt).ToList();
         }
         var outage = related.Count + 1 >= Correlation.OutageThreshold
-            ? new OutageGroup(perimeters[0], [.. related.Select(r => r.Id)], "service", null, $"{related.Count + 1} incidents ouverts liés, celui-ci compris")
+            ? new OutageGroup(perimeters[0], [.. related.Select(r => r.Id)], "service", null, $"{related.Count + 1} related open incidents, this one included")
             : null;
         var suggestions = TriageRules.Suggest(incident, similar, services, categories, cis, Settings, outage);
         return new DraftSuggestions(suggestions, related.Take(MaxRelated).Select(r => r.Id).ToList());
@@ -117,7 +117,7 @@ public class TicketTriage(ApiClient api, EmbeddingClient embeddings, ILogger<Tic
     private async Task ProposeAsync(int incidentId, Suggestion s, CancellationToken ct)
     {
         var accepted = await api.ProposeAsync(new ProposalInput(FeatureKey, "incident", incidentId, s.Field, s.Value, s.Reasons, s.Cited, s.Confidence), ct);
-        if (!accepted) log.LogInformation("Tri assisté : proposition {Field} refusée par l'API pour l'incident {Id}.", s.Field, incidentId);
+        if (!accepted) log.LogInformation("Assisted triage: proposal {Field} refused by the API for incident {Id}.", s.Field, incidentId);
     }
 
     /// <summary>TRI-06 : un incident ouvert entre ou reste dans l'index (son vecteur recalculé si son texte change) ; sinon il en sort.</summary>
@@ -152,8 +152,8 @@ public class TicketTriage(ApiClient api, EmbeddingClient embeddings, ILogger<Tic
             entries.AddRange(batch.Select((r, i) => OpenEntry.From(r, vectors?[i])));
         }
         Index.Replace(entries);
-        log.LogInformation("Tri assisté : index des incidents ouverts reconstruit, {Count} incidents{Vectors}.", entries.Count,
-            entries.Any(e => e.Vector is null) && entries.Count > 0 ? " (sans le sens pour une partie : service d'embeddings indisponible)" : "");
+        log.LogInformation("Assisted triage: open incidents index rebuilt, {Count} incidents{Vectors}.", entries.Count,
+            entries.Any(e => e.Vector is null) && entries.Count > 0 ? " (without meaning for some of them: embeddings service unavailable)" : "");
     }
 
     /// <summary>

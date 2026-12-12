@@ -15,36 +15,42 @@ namespace SAloha.Features.Tests;
 public class FactsTests
 {
     private const string Sources = """
-        Incident majeur INC-2026-0041 : Messagerie coupée
-        Chronologie :
-        - 07/12/2026 08:12 — création de INC-2026-0041 (statut New)
-        - 07/12/2026 09:47 — statut In progress → Resolved
-        Incidents enfants : 14 (Messagerie)
-        Description : messagerie coupée depuis 8 h.
+        Major incident INC-2026-0041: Mail outage
+        Timeline:
+        - 07/12/2026 08:12 — creation of INC-2026-0041 (status New)
+        - 07/12/2026 09:47 — status In progress → Resolved
+        Child incidents: 14 (Mail)
+        Description: mail down since 8 am.
         """;
 
     [Theory]
-    [InlineData("Rétabli le 07/12/2026 09:47 ; 14 incidents enfants (INC-2026-0041).")]
-    [InlineData("Création à 08:12, le 07/12/2026.")]
-    [InlineData("L'utilisateur COMPTE_12 a relancé le service.")]   // un jeton n'est pas un nombre (contrôlé par le connecteur)
-    [InlineData("Coupure depuis 8 h, rétablie le 07/12/2026 09:47.")]   // autre forme écrite ainsi dans les sources
+    [InlineData("Restored on 07/12/2026 09:47; 14 child incidents (INC-2026-0041).")]
+    [InlineData("Created at 08:12, on 07/12/2026.")]
+    [InlineData("- 07/12/2026 08:12: creation.")]                          // un deux-points après l'heure n'est pas des secondes
+    [InlineData("Restored on 07/12/2026 at 09:47.")]                   // « at » entre la date et l'heure
+    [InlineData("The user ACCOUNT_12 restarted the service.")]   // un jeton n'est pas un nombre (contrôlé par le connecteur)
+    [InlineData("Down since 8 am, restored on 07/12/2026 09:47.")]   // autre forme écrite ainsi dans les sources
+    [InlineData("2 declared major incidents, 14 child incidents.")]   // « declared » n'est pas un mois
     public void RED_07_un_brouillon_dont_les_faits_figurent_dans_les_sources_passe(string draft) => Assert.Null(Facts.Missing(draft, Sources));
 
     [Theory]
-    [InlineData("Rétabli le 07/12/2026 10:05.", "date et heure")]               // heure de rétablissement absente de l'historique
-    [InlineData("Rétabli vers 9 h.", "hors du format")]                         // autre forme : absente
-    [InlineData("Incident du 7 décembre.", "hors du format")]
-    [InlineData("Voir INC-2026-0099.", "référence")]
-    [InlineData("Rétabli à 09:48.", "heure")]                                   // à la minute près
-    [InlineData("27 incidents enfants.", "nombre")]
-    [InlineData("Le 2026-12-07, coupure.", "hors du format")]
+    [InlineData("Restored on 07/12/2026 10:05.", "date and time")]              // heure de rétablissement absente de l'historique
+    [InlineData("Restored around 9 am.", "HH:mm format")]                       // autre forme : absente
+    [InlineData("Incident of 7 December.", "HH:mm format")]
+    [InlineData("Incident of December 7th.", "HH:mm format")]
+    [InlineData("See INC-2026-0099.", "reference")]
+    [InlineData("Restored at 09:48.", "(time)")]                                // à la minute près
+    [InlineData("- 07/12/2026 11:30: restored.", "date and time")]
+    [InlineData("27 child incidents.", "number")]
+    [InlineData("On 2026-12-07, outage.", "HH:mm format")]
     // #540 : jour, mois ou heure à un chiffre ; toute occurrence d'une autre forme ; « heures » ; fait pris dans un autre.
-    [InlineData("Rétabli le 8/12/2026 à 8:47.", "hors du format")]
-    [InlineData("Rétabli à 9:12.", "hors du format")]
-    [InlineData("Rétabli à 8:12.", "hors du format")]                          // « 8:12 » n'est pas « 08:12 »
-    [InlineData("Coupure depuis 8 h, rétablie vers 12 h.", "hors du format")]   // la première forme est dans les sources, pas la seconde
-    [InlineData("Rétabli vers 9 heures.", "hors du format")]
-    [InlineData("Voir INC-2026-004.", "référence")]                             // pas « INC-2026-0041 »
+    [InlineData("Restored on 8/12/2026 at 8:47.", "HH:mm format")]
+    [InlineData("Restored at 9:12.", "HH:mm format")]
+    [InlineData("Restored at 8:12.", "HH:mm format")]                          // « 8:12 » n'est pas « 08:12 »
+    [InlineData("Down since 8 am, restored around 12 pm.", "HH:mm format")]   // la première forme est dans les sources, pas la seconde
+    [InlineData("Restored around 9 o'clock.", "HH:mm format")]
+    [InlineData("Restored after 9 hours.", "HH:mm format")]
+    [InlineData("See INC-2026-004.", "reference")]                              // pas « INC-2026-0041 »
     public void RED_07_un_fait_absent_des_sources_ecarte_le_brouillon(string draft, string kind)
     {
         var missing = Facts.Missing(draft, Sources);
@@ -56,9 +62,9 @@ public class FactsTests
 /// <summary>RED-05, RED-08 : sources envoyées et lecture du brouillon, en fonctions pures.</summary>
 public class DraftingSourcesTests
 {
-    private static DraftIncident Incident(int id = 42, string? description = "Plus aucune impression depuis 8 h.", bool major = false, string? service = "Impression") =>
-        new(id, 7, $"INC-2026-00{id}", "Impression bloquée", description, "Resolved", "Medium", "Bureautique", service, major,
-            "Spouleur redémarré sur srv-print-01.corp.local (10.1.2.3).", "Fix applied", null, "fara.rasoa", "Fara Rasoa", "lova.rabe", "Lova Rabe",
+    private static DraftIncident Incident(int id = 42, string? description = "No printing at all since 8 am.", bool major = false, string? service = "Printing") =>
+        new(id, 7, $"INC-2026-00{id}", "Printing blocked", description, "Resolved", "Medium", "Office", service, major,
+            "Spooler restarted on srv-print-01.corp.local (10.1.2.3).", "Fix applied", null, "fara.rasoa", "Fara Rasoa", "lova.rabe", "Lova Rabe",
             "lova.rabe", "Lova Rabe", new DateTime(2026, 12, 7, 7, 0, 0, DateTimeKind.Utc));
 
     private static DraftComment Comment(int id, string body, string visibility = "Public", int minutes = 0) =>
@@ -67,17 +73,17 @@ public class DraftingSourcesTests
     [Fact]
     public void RED_05_article_les_derniers_commentaires_bornes_chacun_et_en_tout_notes_de_travail_marquees()
     {
-        var comments = Enumerable.Range(1, 25).Select(i => Comment(i, $"Commentaire {i} " + new string('x', 600), minutes: i)).ToList();
-        comments.Add(Comment(30, "Pilote réinstallé ; écrire à lova.rabe@exemple.fr.", "Note", 59));
+        var comments = Enumerable.Range(1, 25).Select(i => Comment(i, $"Comment {i} " + new string('x', 600), minutes: i)).ToList();
+        comments.Add(Comment(30, "Driver reinstalled; write to lova.rabe@example.com.", "Note", 59));
         var pseudo = new Pseudonymizer();
         var sources = DraftingSources.Article(Incident(), comments, new DraftingLimits(Comments: 20, CommentChars: 300, CommentsChars: 2000), pseudo);
 
         Assert.True(sources.WorkNotes);
-        Assert.Contains("[note de travail] Pilote réinstallé", sources.Text);
+        Assert.Contains("[work note] Driver reinstalled", sources.Text);
         // 2 000 caractères en tout, 300 chacun : la note et les six commentaires les plus récents, du plus ancien au plus récent.
-        Assert.DoesNotContain("Commentaire 19 ", sources.Text);
-        Assert.Contains("Commentaire 20 ", sources.Text);
-        Assert.True(sources.Text.IndexOf("Commentaire 20 ", StringComparison.Ordinal) < sources.Text.IndexOf("Commentaire 25 ", StringComparison.Ordinal));
+        Assert.DoesNotContain("Comment 19 ", sources.Text);
+        Assert.Contains("Comment 20 ", sources.Text);
+        Assert.True(sources.Text.IndexOf("Comment 20 ", StringComparison.Ordinal) < sources.Text.IndexOf("Comment 25 ", StringComparison.Ordinal));
         Assert.Contains("[…]", sources.Text);
         // OPT-24 : comptes, noms des personnes, courriels, hôtes et adresses ne partent pas en clair.
         var sent = pseudo.Apply(sources.Text);
@@ -88,7 +94,7 @@ public class DraftingSourcesTests
     [Fact]
     public void RED_05_revue_chronologie_datee_dans_le_fuseau_de_l_organisation_enfants_et_rattachements()
     {
-        var major = Incident(41, major: true, service: "Messagerie");
+        var major = Incident(41, major: true, service: "Mail");
         var child = Incident(43, service: "Network") with { ParentId = 41 };
         DateTime At(int h, int m) => new(2026, 12, 7, h, m, 0, DateTimeKind.Utc);
         var history = new List<DraftHistoryEntry>
@@ -99,17 +105,17 @@ public class DraftingSourcesTests
             new(4, "Transition", "status", "New", "Resolved", "u", "U", At(8, 47)),
         };
         var zone = DraftingSources.Zone("Europe/Paris");
-        var sources = DraftingSources.Review(new DraftProblem(3, 7, "PRB-2026-0003", "Coupures de messagerie", "", "To do"),
+        var sources = DraftingSources.Review(new DraftProblem(3, 7, "PRB-2026-0003", "Mail outages", "", "To do"),
             [new DraftingSources.Major(major, history, [child], new Dictionary<int, DateTime> { [43] = At(7, 31) }, [])],
             new DraftingLimits(), zone, new Pseudonymizer());
 
-        Assert.Contains("fuseau Europe/Paris", sources.Text);
-        Assert.Contains("- 07/12/2026 08:12 — création de INC-2026-0041 (statut New)", sources.Text);
-        Assert.Contains("- 07/12/2026 08:20 — déclaré incident majeur", sources.Text);
-        Assert.Contains("- 07/12/2026 08:31 — rattachement de INC-2026-0043 (Network)", sources.Text);
-        Assert.Contains("- 07/12/2026 09:47 — statut New → Resolved", sources.Text);
+        Assert.Contains("Europe/Paris time zone", sources.Text);
+        Assert.Contains("- 07/12/2026 08:12 — creation of INC-2026-0041 (status New)", sources.Text);
+        Assert.Contains("- 07/12/2026 08:20 — declared a major incident", sources.Text);
+        Assert.Contains("- 07/12/2026 08:31 — attachment of INC-2026-0043 (Network)", sources.Text);
+        Assert.Contains("- 07/12/2026 09:47 — status New → Resolved", sources.Text);
         Assert.DoesNotContain("category", sources.Text);
-        Assert.Contains("Incidents enfants : 1 (Network)", sources.Text);
+        Assert.Contains("Child incidents: 1 (Network)", sources.Text);
         Assert.Equal(["PRB-2026-0003", "INC-2026-0041", "INC-2026-0043"], sources.Records.Keys);
         Assert.Equal(1, sources.MajorIncidents);
     }
@@ -118,50 +124,50 @@ public class DraftingSourcesTests
     public void RED_08_article_sans_compte_ni_courriel_retablis_hotes_signales_avec_le_perimetre_et_notes_de_travail()
     {
         var pseudo = new Pseudonymizer();
-        var sources = DraftingSources.Article(Incident(), [Comment(1, "Vu avec fara.rasoa", "Note")], new DraftingLimits(), pseudo);
+        var sources = DraftingSources.Article(Incident(), [Comment(1, "Seen with fara.rasoa", "Note")], new DraftingLimits(), pseudo);
         pseudo.Apply(sources.Text);
         var host = pseudo.Tokens.Single(t => t.Value == "srv-print-01.corp.local").Key;
         var account = pseudo.Tokens.First(t => t.Value == "fara.rasoa").Key;
         pseudo.Hold(Pseudonymizer.Account, Pseudonymizer.Mail);
         var output = JsonSerializer.SerializeToElement(new
         {
-            type = "Solution", titre = "Impression bloquée", resume = $"{account} ne pouvait plus imprimer.",
-            contenu = pseudo.Restore($"1. Se connecter à {host}.\n2. Redémarrer le spouleur."), mots_cles = new[] { "impression" },
+            type = "Solution", title = "Printing blocked", summary = $"{account} could no longer print.",
+            content = pseudo.Restore($"1. Connect to {host}.\n2. Restart the spooler."), keywords = new[] { "printing" },
             references = new[] { "INC-2026-0042" },
         });
-        var draft = DraftingTasks.Read(DraftingTasks.Article, output, pseudo, sources, "Usine");
+        var draft = DraftingTasks.Read(DraftingTasks.Article, output, pseudo, sources, "Factory");
         var article = JsonDocument.Parse(draft.Value).RootElement;
-        Assert.Equal("l'utilisateur ne pouvait plus imprimer.", article.GetProperty("summary").GetString());
+        Assert.Equal("the user could no longer print.", article.GetProperty("summary").GetString());
         Assert.Contains("srv-print-01.corp.local", article.GetProperty("content").GetString());
         Assert.Equal(["type", "title", "summary", "content", "keywords"], article.EnumerateObject().Select(p => p.Name));
-        Assert.Equal("Ce brouillon cite 1 nom d'hôte du périmètre Usine ; publié, l'article sera lu par toute l'organisation.\n"
-            + "Ce brouillon s'appuie sur des notes de travail ; publié, l'article sera lu par toute l'organisation.", draft.Reasons);
+        Assert.Equal("This draft quotes 1 host name of the Factory perimeter; once published, the article will be read by the whole organisation.\n"
+            + "This draft relies on work notes; once published, the article will be read by the whole organisation.", draft.Reasons);
         Assert.Equal([new CitedRef("incident", 42)], draft.Cited);
     }
 
     [Fact]
     public void RED_08_un_compte_declare_ne_decoupe_pas_les_mots_de_l_article()
     {
-        // #541 : le compte « admin » de l'auteur ne devient pas « COMPTE_1istrateur » dans le titre.
+        // #541 : le compte « admin » de l'auteur ne devient pas « ACCOUNT_1istrateur » dans le titre.
         var pseudo = new Pseudonymizer();
-        var incident = Incident(description: "Droits administrateur perdus, signalé par admin.") with { Title = "Droits administrateur perdus", CreatedBy = "admin" };
+        var incident = Incident(description: "Administrator rights lost, reported by admin.") with { Title = "Administrator rights lost", CreatedBy = "admin" };
         var sources = DraftingSources.Article(incident, [], new DraftingLimits(), pseudo);
         var sent = pseudo.Apply(sources.Text);
-        Assert.Contains("Titre : Droits administrateur perdus", sent);
-        Assert.Contains("signalé par COMPTE_", sent);
-        Assert.DoesNotMatch(@"COMPTE_\d+\w|\wCOMPTE_", sent);
+        Assert.Contains("Title: Administrator rights lost", sent);
+        Assert.Contains("reported by ACCOUNT_", sent);
+        Assert.DoesNotMatch(@"ACCOUNT_\d+\w|\wACCOUNT_", sent);
     }
 
     [Fact]
     public void RED_01_RED_06_une_revue_sans_ses_quatre_parties_ou_dans_le_desordre_est_non_conforme()
     {
-        var sources = new DraftSources("Problème PRB-2026-0003", new Dictionary<string, CitedRef>(), false);
+        var sources = new DraftSources("Problem PRB-2026-0003", new Dictionary<string, CitedRef>(), false);
         var task = DraftingTasks.Task(DraftingTasks.Review, sources);
-        JsonElement Out(string text) => JsonSerializer.SerializeToElement(new { revue = text, references = Array.Empty<string>() });
-        var ordered = string.Join("\n\n", DraftingTasks.ReviewParts.Select(p => $"{p}\n\nTexte."));
+        JsonElement Out(string text) => JsonSerializer.SerializeToElement(new { review = text, references = Array.Empty<string>() });
+        var ordered = string.Join("\n\n", DraftingTasks.ReviewParts.Select(p => $"{p}\n\nText."));
         Assert.Null(task.Check!(Out(ordered)));
-        Assert.Contains("Pistes", task.Check!(Out(ordered.Replace("### Pistes pour l'analyse", "### Suite"))));
-        Assert.Contains("désordre", task.Check!(Out(string.Join("\n\n", DraftingTasks.ReviewParts.Reverse()))));
+        Assert.Contains("Leads", task.Check!(Out(ordered.Replace("### Leads for the analysis", "### Next"))));
+        Assert.Contains("out of order", task.Check!(Out(string.Join("\n\n", DraftingTasks.ReviewParts.Reverse()))));
         Assert.True(task.Priority);
         Assert.Null(SchemaCheck.Error(Out(ordered), DraftingTasks.ReviewSchema));
     }
@@ -252,7 +258,7 @@ public sealed class FakeDraftingApi : IAsyncLifetime
         {
             var names = (await JsonSerializer.DeserializeAsync<JsonElement>(c.Request.Body)).GetProperty("names").EnumerateArray().Select(n => n.GetString()!).ToArray();
             AccountQueries.Enqueue(names);
-            return names.Any(n => n.Contains("annuaire.hs")) ? Results.StatusCode(503)
+            return names.Any(n => n.Contains("directory.down")) ? Results.StatusCode(503)
                 : Results.Json(new { accounts = names.Where(DirectoryAccounts.ContainsKey).ToArray() });
         });
         app.MapGet("/internal/features/assisted-drafting/settings", () => Results.NotFound());
@@ -294,11 +300,11 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         b.UseSetting("Events:IdleMilliseconds", "100");
     });
 
-    private static object Incident(int id, bool major = false, int? parent = null, string service = "Messagerie",
-        string resolution = "Relais SMTP redémarré sur mail-01.corp.local.") => new
+    private static object Incident(int id, bool major = false, int? parent = null, string service = "Mail",
+        string resolution = "SMTP relay restarted on mail-01.corp.local.") => new
         {
-            id, perimeterId = 7, reference = $"INC-2026-{id:0000}", title = $"Messagerie coupée {id}", description = "Plus aucun courriel envoyé.",
-            status = "Resolved", impact = "High", category = "Messagerie", affectedService = service, isMajor = major,
+            id, perimeterId = 7, reference = $"INC-2026-{id:0000}", title = $"Mail outage {id}", description = "No email sent any more.",
+            status = "Resolved", impact = "High", category = "Mail", affectedService = service, isMajor = major,
             resolution, resolutionCode = "Fix applied", parentId = parent,
             ownerId = "fara.rasoa", ownerDisplayName = "Fara Rasoa", callerId = "lova.rabe", callerDisplayName = "Lova Rabe", createdBy = "lova.rabe",
             createdByDisplayName = "Lova Rabe", createdAt = DateTime.UtcNow,
@@ -308,7 +314,7 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
     {
         api.Requests[id] = new()
         {
-            ["id"] = id, ["task"] = task, ["targetType"] = type, ["targetId"] = target, ["perimeterId"] = 7, ["perimeterName"] = "Siège",
+            ["id"] = id, ["task"] = task, ["targetType"] = type, ["targetId"] = target, ["perimeterId"] = 7, ["perimeterName"] = "Headquarters",
             ["status"] = "Requested", ["requestedAt"] = DateTime.UtcNow, ["timeZone"] = "Europe/Paris",
             ["limits"] = new { comments = 20, commentChars = 1000, commentsChars = 8000 },
         };
@@ -336,11 +342,11 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         api.Records["incident/401"] = new { incident = Incident(401), childIds = Array.Empty<int>(), links = Array.Empty<object>() };
         api.Comments["incident/401"] = new object[]
         {
-            new { id = 1, visibility = "Note", body = "Lova Rabe ne reçoit plus rien ; lui écrire à lova.rabe@exemple.fr une fois rétabli.", author = "fara.rasoa", authorDisplayName = "Fara Rasoa", createdAt = DateTime.UtcNow },
+            new { id = 1, visibility = "Note", body = "Lova Rabe receives nothing any more; write to lova.rabe@example.com once restored.", author = "fara.rasoa", authorDisplayName = "Fara Rasoa", createdAt = DateTime.UtcNow },
         };
         // Premier essai : une heure absente des sources (écarté, compté « fait ») ; second : conforme, avec le jeton de l'utilisateur.
-        api.Replies.Enqueue("""{ "type": "Solution", "titre": "Messagerie coupée", "resume": "Rétablie à 10:05.", "contenu": "Redémarrer le relais.", "mots_cles": [], "references": [] }""");
-        api.Replies.Enqueue("""{ "type": "Solution", "titre": "Plus aucun courriel envoyé", "resume": "COMPTE_1 ne recevait plus rien.", "contenu": "1. Se connecter à HOTE_1.\n2. Redémarrer le relais SMTP.", "mots_cles": ["messagerie", "SMTP"], "references": ["INC-2026-0401"] }""");
+        api.Replies.Enqueue("""{ "type": "Solution", "title": "Mail outage", "summary": "Restored at 10:05.", "content": "Restart the relay.", "keywords": [], "references": [] }""");
+        api.Replies.Enqueue("""{ "type": "Solution", "title": "No email sent any more", "summary": "ACCOUNT_1 received nothing any more.", "content": "1. Connect to HOST_1.\n2. Restart the SMTP relay.", "keywords": ["mail", "SMTP"], "references": ["INC-2026-0401"] }""");
         Request(901, "article", "incident", 401);
 
         using var container = Container();
@@ -355,17 +361,17 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         Assert.Equal(("assisted-drafting", "incident", 401, "article"), (proposal.GetProperty("feature").GetString(), proposal.GetProperty("targetType").GetString(),
             proposal.GetProperty("targetId").GetInt32(), proposal.GetProperty("field").GetString()));
         var article = JsonDocument.Parse(proposal.GetProperty("after").GetString()!).RootElement;
-        Assert.Equal("l'utilisateur ne recevait plus rien.", article.GetProperty("summary").GetString());
+        Assert.Equal("the user received nothing any more.", article.GetProperty("summary").GetString());
         Assert.Contains("mail-01.corp.local", article.GetProperty("content").GetString());
-        Assert.Contains("1 nom d'hôte du périmètre Siège", proposal.GetProperty("reasons").GetString());
-        Assert.Contains("notes de travail", proposal.GetProperty("reasons").GetString());
+        Assert.Contains("1 host name of the Headquarters perimeter", proposal.GetProperty("reasons").GetString());
+        Assert.Contains("work notes", proposal.GetProperty("reasons").GetString());
         Assert.Equal(401, proposal.GetProperty("cited")[0].GetProperty("id").GetInt32());
 
         // OPT-24 : ni compte, ni nom, ni courriel, ni hôte en clair ; consignes de l'article.
         foreach (var r in api.ModelRequests)
         {
             var user = r.GetProperty("messages")[1].GetProperty("content").GetString()!;
-            foreach (var secret in new[] { "lova.rabe", "Lova Rabe", "fara.rasoa", "mail-01.corp.local", "exemple.fr" }) Assert.DoesNotContain(secret, user);
+            foreach (var secret in new[] { "lova.rabe", "Lova Rabe", "fara.rasoa", "mail-01.corp.local", "example.com" }) Assert.DoesNotContain(secret, user);
             Assert.Equal("article", r.GetProperty("response_format").GetProperty("json_schema").GetProperty("name").GetString());
         }
     }
@@ -375,7 +381,7 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
     {
         api.Records["problem/402"] = new
         {
-            problem = new { id = 402, perimeterId = 7, reference = "PRB-2026-0402", title = "Coupures de messagerie", description = "", status = "To do" },
+            problem = new { id = 402, perimeterId = 7, reference = "PRB-2026-0402", title = "Mail outages", description = "", status = "To do" },
             links = new object[]
             {
                 new { type = "incident", id = 403, reference = "INC-2026-0403", title = "Majeur", status = "Resolved" },
@@ -396,7 +402,7 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
             new { id = 2, action = "Modification", field = DraftingSources.ParentField, oldValue = (string?)null, newValue = "INC-2026-0403", author = "u",
                 authorDisplayName = "U", at = new DateTime(2026, 12, 7, 7, 31, 0, DateTimeKind.Utc) },
         };
-        var review = """{ "revue": "### Symptômes et impact\n\nMessagerie coupée.\n\n### Chronologie\n\n- 07/12/2026 08:12 : création.\n- 07/12/2026 11:30 : rétablie.\n\n### Rétablissement\n\nRelais redémarré.\n\n### Pistes pour l'analyse\n\nPourquoi le relais ?", "references": ["INC-2026-0403"] }""";
+        var review = """{ "review": "### Symptoms and impact\n\nMail down.\n\n### Timeline\n\n- 07/12/2026 08:12: creation.\n- 07/12/2026 11:30: restored.\n\n### Recovery\n\nRelay restarted.\n\n### Leads for the analysis\n\nWhy the relay?", "references": ["INC-2026-0403"] }""";
         api.Replies.Enqueue(review);
         api.Replies.Enqueue(review);
         Request(902, "review", "problem", 402);
@@ -413,8 +419,8 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         var user = api.ModelRequests.Last().GetProperty("messages")[1].GetProperty("content").GetString()!;
         Assert.Contains("INC-2026-0403", user);
         Assert.Contains("07/12/2026 08:12", user);
-        Assert.Contains("07/12/2026 08:31 — rattachement de INC-2026-0405 (Network)", user);
-        Assert.Contains("Incidents enfants : 1 (Network)", user);
+        Assert.Contains("07/12/2026 08:31 — attachment of INC-2026-0405 (Network)", user);
+        Assert.Contains("Child incidents: 1 (Network)", user);
         Assert.DoesNotContain("INC-2026-0404", user);
     }
 
@@ -425,10 +431,10 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         api.DirectoryAccounts["rivo.andria"] = true;
         api.Records["incident/407"] = new
         {
-            incident = Incident(407, resolution: "Compte de rivo.andria déverrouillé dans l'annuaire ; config.json relu."), childIds = Array.Empty<int>(),
+            incident = Incident(407, resolution: "Account of rivo.andria unlocked in the directory; config.json reread."), childIds = Array.Empty<int>(),
             links = Array.Empty<object>(),
         };
-        api.Replies.Enqueue("""{ "type": "Solution", "titre": "Compte verrouillé", "resume": "COMPTE_1 ne pouvait plus se connecter.", "contenu": "1. Déverrouiller le compte de COMPTE_1 dans l'annuaire.", "mots_cles": ["annuaire"], "references": ["INC-2026-0407"] }""");
+        api.Replies.Enqueue("""{ "type": "Solution", "title": "Account locked", "summary": "ACCOUNT_1 could no longer log in.", "content": "1. Unlock the account of ACCOUNT_1 in the directory.", "keywords": ["directory"], "references": ["INC-2026-0407"] }""");
         Request(904, "article", "incident", 407);
 
         using var container = Container();
@@ -439,11 +445,11 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         Assert.Contains(api.AccountQueries, q => q.SequenceEqual(["rivo.andria", "config.json"]));
         var user = api.ModelRequests.Last().GetProperty("messages")[1].GetProperty("content").GetString()!;
         Assert.DoesNotContain("rivo.andria", user);
-        Assert.Contains("Compte de COMPTE_1 déverrouillé", user);
+        Assert.Contains("Account of ACCOUNT_1 unlocked", user);
         var proposal = Assert.Single(api.Proposals, p => p.GetProperty("requestId").GetInt32() == 904);
         var article = JsonDocument.Parse(proposal.GetProperty("after").GetString()!).RootElement;
-        Assert.Equal("1. Déverrouiller le compte de l'utilisateur dans l'annuaire.", article.GetProperty("content").GetString());
-        Assert.DoesNotContain("nom d'hôte", proposal.GetProperty("reasons").GetString());
+        Assert.Equal("1. Unlock the account of the user in the directory.", article.GetProperty("content").GetString());
+        Assert.DoesNotContain("host name", proposal.GetProperty("reasons").GetString());
     }
 
     [Fact]
@@ -451,7 +457,7 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
     {
         api.Records["incident/408"] = new
         {
-            incident = Incident(408, resolution: "Compte de annuaire.hs déverrouillé."), childIds = Array.Empty<int>(), links = Array.Empty<object>(),
+            incident = Incident(408, resolution: "Account of directory.down unlocked."), childIds = Array.Empty<int>(), links = Array.Empty<object>(),
         };
         var calls = api.ModelRequests.Count;
         Request(905, "article", "incident", 408);
@@ -461,7 +467,7 @@ public class AssistedDraftingTests(FakeDraftingApi api) : IClassFixture<FakeDraf
         var report = await FinalReport(905);
         Assert.NotNull(report);
         Assert.Equal("Failed", report!.Value.GetProperty("status").GetString());
-        Assert.Contains("Annuaire injoignable", report.Value.GetProperty("reason").GetString());
+        Assert.Contains("Directory unreachable", report.Value.GetProperty("reason").GetString());
         Assert.Equal(calls, api.ModelRequests.Count);
     }
 

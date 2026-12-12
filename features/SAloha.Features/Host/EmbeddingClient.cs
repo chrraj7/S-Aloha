@@ -30,7 +30,7 @@ public class EmbeddingClient(HttpClient http, IConfiguration config, ILogger<Emb
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException && !ct.IsCancellationRequested)
         {
-            log.LogWarning("Service d'embeddings indisponible : {Error} ; corrélation par les règles seules.", ex.Message.Split('\n')[0]);
+            log.LogWarning("Embeddings service unavailable: {Error}; correlation by the rules only.", ex.Message.Split('\n')[0]);
             return null;
         }
     }

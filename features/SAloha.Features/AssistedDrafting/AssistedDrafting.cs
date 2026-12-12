@@ -34,14 +34,14 @@ public class AssistedDrafting(ApiClient api, LanguageModelClient model, ILogger<
         {
             // RED-13 : une tâche que l'Admin a retirée depuis la demande n'est pas traitée.
             if ((await api.DraftingSettingsAsync(ct))?.Tasks is { } offered && !offered.Contains(request.Task))
-                throw new Refused("Tâche retirée par l'administrateur depuis la demande.");
+                throw new Refused("Task removed by the administrator since the request.");
             var limits = request.Limits ?? new DraftingLimits();
             var pseudo = new Pseudonymizer();
             var sources = request.Task switch
             {
                 DraftingTasks.Article => await ArticleSourcesAsync(request, limits, pseudo, ct),
                 DraftingTasks.Review => await ReviewSourcesAsync(request, limits, pseudo, ct),
-                _ => throw new Refused($"Tâche inconnue : « {request.Task} »."),
+                _ => throw new Refused($"Unknown task: “{request.Task}”."),
             };
             await DeclareAccountsAsync(request, sources, pseudo, ct);
             // RED-08 : un article publié est lu de toute l'organisation ; ses comptes et courriels ne sont jamais rétablis.
@@ -50,15 +50,15 @@ public class AssistedDrafting(ApiClient api, LanguageModelClient model, ILogger<
             var result = await model.RunAsync(DraftingTasks.Task(request.Task, sources), pseudo, ct);
             (schema, facts) = (result.Call.Rejected - result.RejectedFacts, result.RejectedFacts);
             if (result.Call.Outcome is LanguageModelClient.Error or LanguageModelClient.Timeout)
-                throw new Refused(result.Call.Error ?? "Language model en échec.");
+                throw new Refused(result.Call.Error ?? "Language model failed.");
             if (result.Output is not { } output)
-                throw new Refused($"Brouillon écarté deux fois : {result.Call.Error}");
+                throw new Refused($"Draft discarded twice: {result.Call.Error}");
 
             var draft = DraftingTasks.Read(request.Task, output, pseudo, sources, request.PerimeterName);
             var field = request.Task == DraftingTasks.Article ? "article" : "description";
             if (!await api.ProposeAsync(new ProposalInput(FeatureKey, request.TargetType, request.TargetId, field, draft.Value, draft.Reasons,
                     draft.Cited, null, request.Id), ct))
-                throw new Refused("Brouillon refusé par l'API (demande finie, fiche disparue ou valeur hors bornes).");
+                throw new Refused("Draft refused by the API (request finished, record gone or value out of bounds).");
             // Le dépôt a terminé la demande ; ce compte rendu n'apporte plus que les brouillons écartés (RED-11).
             await api.ReportDraftingAsync(request.Id, new DraftingReport("Done", null, schema, facts), ct);
         }
@@ -68,8 +68,8 @@ public class AssistedDrafting(ApiClient api, LanguageModelClient model, ILogger<
         }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException && !ct.IsCancellationRequested)
         {
-            log.LogWarning("Demande de brouillon {Id} en échec : {Error}", request.Id, ex.Message.Split('\n')[0]);
-            await api.ReportDraftingAsync(request.Id, new DraftingReport("Failed", Cut($"Lecture ou dépôt impossible : {ex.Message.Split('\n')[0]}"),
+            log.LogWarning("Draft request {Id} failed: {Error}", request.Id, ex.Message.Split('\n')[0]);
+            await api.ReportDraftingAsync(request.Id, new DraftingReport("Failed", Cut($"Could not read or submit: {ex.Message.Split('\n')[0]}"),
                 schema, facts), ct);
         }
     }
@@ -90,7 +90,7 @@ public class AssistedDrafting(ApiClient api, LanguageModelClient model, ILogger<
         if (names.Count == 0) return;
         var accounts = await api.DraftAccountsAsync(request.Id, names, ct);
         if (accounts is null && request.Task == DraftingTasks.Article)
-            throw new Refused("Annuaire injoignable : les comptes cités par l'incident ne peuvent pas être vérifiés avant l'envoi au modèle (RED-08). Refaire la demande plus tard.");
+            throw new Refused("Directory unreachable: the accounts quoted by the incident cannot be checked before sending to the model (RED-08). Ask again later.");
         foreach (var account in accounts ?? []) pseudo.Declare(Pseudonymizer.Account, account);
     }
 
@@ -98,8 +98,8 @@ public class AssistedDrafting(ApiClient api, LanguageModelClient model, ILogger<
     private async Task<DraftSources> ArticleSourcesAsync(DraftingRequestData r, DraftingLimits limits, Pseudonymizer pseudo, CancellationToken ct)
     {
         var read = await api.DraftRecordAsync(r.Id, "incident", r.TargetId, ct);
-        if (read?.Incident is not { } incident) throw new Refused("Incident introuvable, ou hors des périmètres du demandeur.");
-        if (string.IsNullOrWhiteSpace(incident.Resolution)) throw new Refused("La résolution de l'incident n'est pas renseignée.");
+        if (read?.Incident is not { } incident) throw new Refused("Incident not found, or outside the requester's perimeters.");
+        if (string.IsNullOrWhiteSpace(incident.Resolution)) throw new Refused("The incident's resolution is not filled in.");
         var comments = await api.DraftCommentsAsync(r.Id, "incident", incident.Id, ct);
         return DraftingSources.Article(incident, comments, limits, pseudo);
     }
@@ -111,7 +111,7 @@ public class AssistedDrafting(ApiClient api, LanguageModelClient model, ILogger<
     private async Task<DraftSources> ReviewSourcesAsync(DraftingRequestData r, DraftingLimits limits, Pseudonymizer pseudo, CancellationToken ct)
     {
         var read = await api.DraftRecordAsync(r.Id, "problem", r.TargetId, ct);
-        if (read?.Problem is not { } problem) throw new Refused("Problème introuvable, ou hors des périmètres du demandeur.");
+        if (read?.Problem is not { } problem) throw new Refused("Problem not found, or outside the requester's perimeters.");
         var majors = new List<DraftingSources.Major>();
         foreach (var link in (read.Links ?? []).Where(l => l.Type == "incident").OrderBy(l => l.Id))
         {
@@ -133,7 +133,7 @@ public class AssistedDrafting(ApiClient api, LanguageModelClient model, ILogger<
             majors.Add(new DraftingSources.Major(incident, await api.DraftHistoryAsync(r.Id, "incident", incident.Id, ct), children, attached,
                 await api.DraftCommentsAsync(r.Id, "incident", incident.Id, ct)));
         }
-        if (majors.Count == 0) throw new Refused("Aucun incident majeur relié au problème n'est visible du demandeur.");
+        if (majors.Count == 0) throw new Refused("No major incident linked to the problem is visible to the requester.");
         return DraftingSources.Review(problem, majors, limits, DraftingSources.Zone(r.TimeZone), pseudo);
     }
 }

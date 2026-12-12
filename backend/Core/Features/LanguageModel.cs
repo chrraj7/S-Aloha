@@ -57,7 +57,7 @@ public class LanguageModelCall
     public const string Valid = "valid", NonConforming = "non-conforming", TimedOut = "timeout", Failed = "error";
     public static readonly string[] Outcomes = [Valid, NonConforming, TimedOut, Failed];
     /// <summary>L'essai de la page (OPT-26) se trace sous ce nom, hors de toute fonctionnalité.</summary>
-    public const string EssayFeature = "language-model", EssayTask = "essai";
+    public const string EssayFeature = "language-model", EssayTask = "test";
 
     public long Id { get; set; }
     public DateTime At { get; set; }

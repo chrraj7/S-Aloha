@@ -35,7 +35,7 @@ public class EventLoop(ApiClient api, IEnumerable<IEventHandler> handlers, IConf
         var all = handlers.ToList();
         if (!api.Configured || all.Count == 0)
         {
-            log.LogWarning("Api:Url absente ou aucune fonctionnalité inscrite : le fil d'événements n'est pas lu.");
+            log.LogWarning("Api:Url missing or no feature registered: the event feed is not read.");
             return;
         }
         var queues = all.ToDictionary(h => h, _ => Channel.CreateUnbounded<FeatureEvent>(new UnboundedChannelOptions { SingleReader = true }));
@@ -66,13 +66,13 @@ public class EventLoop(ApiClient api, IEnumerable<IEventHandler> handlers, IConf
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !stop.IsCancellationRequested)
         {
-            log.LogWarning("Fil d'événements illisible ({Error}) : nouvel essai dans {Seconds} s.", ex.Message.Split('\n')[0], Idle.TotalSeconds);
+            log.LogWarning("Event feed unreadable ({Error}): retrying in {Seconds} s.", ex.Message.Split('\n')[0], Idle.TotalSeconds);
             return Idle;
         }
         if (page is null) return Idle;   // 403 : aucune fonctionnalité activée ne lit le fil
         if (page.Gap)
         {
-            log.LogWarning("Fil d'événements : des événements ont été purgés depuis le curseur {Cursor} ; état complet.", Cursor);
+            log.LogWarning("Event feed: events were purged after cursor {Cursor}; reading the full state.", Cursor);
             foreach (var h in all) await h.ResetAsync(stop);
         }
         foreach (var e in page.Events)
@@ -92,7 +92,7 @@ public class EventLoop(ApiClient api, IEnumerable<IEventHandler> handlers, IConf
             }
             catch (Exception ex) when (!stop.IsCancellationRequested)
             {
-                log.LogWarning("{Feature} : événement {Id} ({Type} {EntityType} {EntityId}) non traité : {Error}",
+                log.LogWarning("{Feature}: event {Id} ({Type} {EntityType} {EntityId}) not handled: {Error}",
                     handler.Feature, e.Id, e.Type, e.EntityType, e.EntityId, ex.Message.Split('\n')[0]);
             }
         }

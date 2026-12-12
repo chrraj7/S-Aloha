@@ -35,7 +35,7 @@ public static class TriageRules
     {
         var list = new List<Suggestion>();
         var neighbours = similar.Neighbours.Take(settings.Neighbours).Select(n => n.Incident).ToList();
-        var words = similar.Semantic ? "" : " (par les mots seuls)";
+        var words = similar.Semantic ? "" : " (by words only)";
         var byId = services.ToDictionary(s => s.Id);
 
         // TRI-03 : catégorie active (ADM-51 : toute catégorie tant que la pratique n'en a aucune d'active).
@@ -48,7 +48,7 @@ public static class TriageRules
         }
         if (settings.Category && Vote(neighbours, CategoryOf, incident.Category, settings) is { } category)
             list.Add(new("category", category.Value,
-                $"{category.Count} des {neighbours.Count} incidents résolus les plus proches portent la catégorie {category.Value}{words}",
+                $"{category.Count} of the {neighbours.Count} closest resolved incidents have the category {category.Value}{words}",
                 category.Voters, category.Share));
 
         // TRI-03 : service en service au catalogue.
@@ -56,7 +56,7 @@ public static class TriageRules
             n.ServiceId is { } id && byId.TryGetValue(id, out var s) && s.Status == InService ? id.ToString() : null;
         if (settings.Service && Vote(neighbours, ServiceOf, incident.ServiceId?.ToString(), settings) is { } service)
             list.Add(new("serviceId", service.Value,
-                $"{service.Count} des {neighbours.Count} incidents résolus les plus proches portent le service {byId[int.Parse(service.Value)].Title}{words}",
+                $"{service.Count} of the {neighbours.Count} closest resolved incidents have the service {byId[int.Parse(service.Value)].Title}{words}",
                 service.Voters, service.Share));
 
         // TRI-03 : groupe responsable ; un voisin confié à une personne ne vote pas pour le groupe.
@@ -67,7 +67,7 @@ public static class TriageRules
             var name = neighbours.Where(n => string.Equals(GroupOf(n), group.Value, StringComparison.OrdinalIgnoreCase))
                 .Select(n => n.OwnerDisplayName).FirstOrDefault(d => !string.IsNullOrWhiteSpace(d)) ?? group.Value;
             list.Add(new("owner", group.Value,
-                $"{group.Count} des {neighbours.Count} incidents résolus les plus proches ont été traités par {name}{words}",
+                $"{group.Count} of the {neighbours.Count} closest resolved incidents were handled by {name}{words}",
                 group.Voters, group.Share));
         }
 
@@ -99,7 +99,7 @@ public static class TriageRules
 
     /// <summary>TRI-04 : impact Élevé d'un incident d'une panne probable, motivé par elle ; null s'il l'est déjà.</summary>
     public static Suggestion? OutageImpact(int incidentId, string? current, OutageGroup outage) =>
-        current == "High" ? null : new("impact", "High", $"Panne probable : {outage.Reasons}",
+        current == "High" ? null : new("impact", "High", $"Probable outage: {outage.Reasons}",
             outage.Members.Where(m => m != incidentId).Take(20).Select(m => new CitedRef("incident", m)).ToList(), null);
 
     /// <summary>
@@ -115,14 +115,14 @@ public static class TriageRules
         var sources = new List<(string Impact, string Reason, CitedRef Cited)>();
         if (incident.ServiceId is { } id && services.TryGetValue(id, out var service)
             && service.Criticality is { } sc && ServiceImpact.TryGetValue(sc, out var fromService))
-            sources.Add((fromService, $"service {service.Title}, criticité {sc}", new CitedRef("service", service.Id)));
+            sources.Add((fromService, $"service {service.Title}, criticality {sc}", new CitedRef("service", service.Id)));
         foreach (var ci in cis)
             if (ci.Criticality is { } cc && CiImpact.TryGetValue(cc, out var fromCi))
-                sources.Add((fromCi, $"CI relié de criticité {cc}", new CitedRef("ci", ci.Id)));
+                sources.Add((fromCi, $"linked CI with criticality {cc}", new CitedRef("ci", ci.Id)));
         if (sources.Count == 0) return null;
         var highest = sources.MaxBy(s => Array.IndexOf(Impacts, s.Impact)).Impact;
         if (highest == incident.Impact) return null;
         var top = sources.Where(s => s.Impact == highest).ToList();
-        return new("impact", highest, string.Join(" ; ", top.Select(s => s.Reason).Distinct()), top.Select(s => s.Cited).Distinct().ToList(), null);
+        return new("impact", highest, string.Join("; ", top.Select(s => s.Reason).Distinct()), top.Select(s => s.Cited).Distinct().ToList(), null);
     }
 }
