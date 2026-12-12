@@ -18,7 +18,9 @@ public static partial class AttachmentText
     public const int MaxChars = 100_000;
 
     // Une archive piégée (bombe de décompression, XML démesuré) ne coûte que ces plafonds :
-    // le XML se lit en flux, sans DTD ni résolution d'entité, et s'arrête à MaxXmlChars.
+    // le XML se lit en flux, sans DTD ni résolution d'entité, et s'arrête à MaxXmlChars pour le
+    // fichier entier — le budget se compte en octets décompressés, toutes parties confondues
+    // (un octet par caractère au moins : jamais plus de MaxXmlChars caractères lus).
     private const long MaxXmlChars = 20_000_000;
     private const int MaxParts = 500;
 
@@ -94,18 +96,26 @@ public static partial class AttachmentText
         var sb = new StringBuilder();
         using var zip = new ZipArchive(content, ZipArchiveMode.Read);
         var parts = zip.Entries.Where(e => spec.Part(e.FullName)).OrderBy(e => PartNumber(e.FullName)).ThenBy(e => e.FullName).Take(MaxParts);
-        foreach (var part in parts)
+        var budget = new Budget(MaxXmlChars);
+        try
         {
-            using var stream = part.Open();
-            using var xml = XmlReader.Create(stream, XmlSettings);
-            while (sb.Length < MaxChars && xml.Read())
+            foreach (var part in parts)
             {
-                if (xml.NodeType == XmlNodeType.Element && xml.LocalName == "t" && xml.NamespaceURI == spec.Ns && !xml.IsEmptyElement)
-                    sb.Append(xml.ReadElementContentAsString());
-                else if (xml.NodeType == XmlNodeType.EndElement && xml.LocalName == spec.Paragraph && xml.NamespaceURI == spec.Ns)
-                    sb.Append("\n\n");
+                using var stream = new BudgetedStream(part.Open(), budget);
+                using var xml = XmlReader.Create(stream, XmlSettings);
+                while (sb.Length < MaxChars && xml.Read())
+                {
+                    if (xml.NodeType == XmlNodeType.Element && xml.LocalName == "t" && xml.NamespaceURI == spec.Ns && !xml.IsEmptyElement)
+                        sb.Append(xml.ReadElementContentAsString());
+                    else if (xml.NodeType == XmlNodeType.EndElement && xml.LocalName == spec.Paragraph && xml.NamespaceURI == spec.Ns)
+                        sb.Append("\n\n");
+                }
+                if (sb.Length >= MaxChars) break;
             }
-            if (sb.Length >= MaxChars) break;
+        }
+        catch (BudgetExhaustedException)
+        {
+            // Budget de lecture du fichier épuisé : le texte déjà extrait est gardé, le reste n'est pas lu.
         }
         return sb.ToString();
     }
@@ -146,6 +156,43 @@ public static partial class AttachmentText
         DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = MaxXmlChars,
         IgnoreComments = true, IgnoreProcessingInstructions = true
     };
+
+    /// <summary>Octets de XML décompressé qu'il reste à lire pour un fichier, toutes parties confondues.</summary>
+    private sealed class Budget(long remaining)
+    {
+        public long Remaining { get; set; } = remaining;
+    }
+
+    private sealed class BudgetExhaustedException : Exception;
+
+    /// <summary>Lecture d'une partie de l'archive, décomptée du budget du fichier ; budget épuisé : la lecture s'arrête.</summary>
+    private sealed class BudgetedStream(Stream inner, Budget budget) : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            if (budget.Remaining <= 0) throw new BudgetExhaustedException();
+            var n = inner.Read(buffer, offset, (int)Math.Min(count, budget.Remaining));
+            budget.Remaining -= n;
+            return n;
+        }
+
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) inner.Dispose();
+            base.Dispose(disposing);
+        }
+    }
 
     /// <summary>Les diapositives et les feuilles dans leur ordre : slide2 avant slide10.</summary>
     private static int PartNumber(string name) => Digits().Match(Path.GetFileName(name)) is { Success: true } m ? int.Parse(m.Value) : 0;
