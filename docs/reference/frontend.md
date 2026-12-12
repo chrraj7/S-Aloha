@@ -689,8 +689,10 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
   Aucun appel à un service externe : une installation sans Internet garde sa typographie.
 - Échelle en jetons sur `:root` : `--fs-2xs` 11,5 · `--fs-xs` 12 · `--fs-sm` 13 ·
   `--fs-base` 15 · `--fs-md` 16 · `--fs-lg` 20 · `--fs-xl` 28 · `--fs-2xl` 32 px ;
-  `html` à 16 px. **Toute nouvelle taille de police passe par ces jetons**, sans valeur en
-  px en dur.
+  `html` à 16 px (`--fs-md`). **Toute nouvelle taille de police passe par ces jetons**, sans valeur en
+  px en dur. Dans `styles.css`, une taille qui vaut un jeton s'écrit par lui ; restent en px les tailles hors
+  de l'échelle (14 px des cellules, champs et boutons, 11 et 12,5 px, chiffres et graphiques), que le test
+  de cohérence empêche de se multiplier.
 - Tailles courantes : cellules, champs et boutons 14 px, libellés 13, badges et en-têtes de
   colonnes 11,5, titre de page 32 (26 en mobile), sous-titre 16 en `--text-secondary`.
 
