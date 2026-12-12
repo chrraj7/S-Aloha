@@ -39,7 +39,7 @@ export const requestConfig = {
     { h: 'Échéance', v: r => <span style={r.overdue ? { color: 'var(--danger)', fontWeight: 700 } : {}}>{dueDateFr(r.dueDate)}{r.overdue && ' ⚠'}</span> },
   ],
   meta: r => [r.approvedAt && `Approuvée par ${r.approvedBy} le ${dateTimeFr(r.approvedAt)}`,
-    r.overdue && `En retard : échéance du ${dueDateFr(r.dueDate)} dépassée`,
+    r.overdue && { text: `En retard : échéance du ${dueDateFr(r.dueDate)} dépassée`, tone: 'bad' },
     r.contestReason && `Contestée : ${r.contestReason}`, r.cancelReason && `Annulée — ${r.cancelReason}`,
     r.autoClosed && 'Close automatiquement, sans contestation dans les 5 jours ouvrés',
     r.satisfactionScore && `Satisfaction : ${r.satisfactionScore}/5${r.satisfactionComment ? ` — ${r.satisfactionComment}` : ''}`],

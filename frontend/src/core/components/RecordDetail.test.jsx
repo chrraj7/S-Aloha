@@ -1,8 +1,8 @@
 import React from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import RecordDetail from './RecordDetail'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import RecordDetail, { tabSlug } from './RecordDetail'
 import { assessmentConfig } from '../../modules/compliance-assessment/config'
 
 vi.mock('../../api', () => ({
@@ -58,4 +58,36 @@ it('affiche « Évaluations » dans le lien de retour des évaluations', async (
   )
 
   expect(await screen.findByRole('link', { name: '← Évaluations' })).toBeTruthy()
+})
+
+// Audit de design du 2026-12-11, A24 : l'onglet ouvert d'une fiche vit dans l'adresse.
+function Where() { const l = useLocation(); return <output data-testid="where">{l.pathname + l.search}</output> }
+const open = (url, extra = {}) => render(
+  <MemoryRouter initialEntries={[url]}>
+    <Routes><Route path="/changes/:id" element={<>
+      <RecordDetail config={{ ...config, ...extra }} tab={{ label: 'Pièces à part', render: () => <p>contenu propre</p> }} /><Where /></>} /></Routes>
+  </MemoryRouter>)
+
+it('ouvre l’onglet nommé dans l’adresse, et écrit dans l’adresse l’onglet qu’on choisit', async () => {
+  open('/changes/7?tab=pieces-a-part')
+  expect((await screen.findByRole('tab', { name: 'Pièces à part' })).getAttribute('aria-selected')).toBe('true')
+  expect(screen.getByText('contenu propre')).toBeTruthy()
+  fireEvent.click(screen.getByRole('tab', { name: 'Liens' }))
+  await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/changes/7?tab=liens'))
+  // L'onglet par défaut ne s'écrit pas ; un nom inconnu ramène à lui.
+  fireEvent.click(screen.getByRole('tab', { name: 'Informations' }))
+  await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/changes/7'))
+  cleanup()
+  open('/changes/7?tab=inconnu')
+  expect((await screen.findByRole('tab', { name: 'Informations' })).getAttribute('aria-selected')).toBe('true')
+  expect(tabSlug('Pièces jointes')).toBe('pieces-jointes')
+})
+
+// A14 : une mention qui presse sort du gris de l'en-tête ; les autres restent des mentions simples.
+it('met en badge une mention d’en-tête qui porte un ton', async () => {
+  open('/changes/7', { meta: () => ['Autorisé par U', { text: 'En retard : échéance dépassée', tone: 'bad' }] })
+  const late = await screen.findByText('En retard : échéance dépassée')
+  expect(late.className).toBe('badge t-bad')
+  expect(screen.getByText('Autorisé par U').className).toBe('meta-item')
+  expect(late.closest('p').className).toBe('page-sub record-sub')
 })

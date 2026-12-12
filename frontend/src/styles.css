@@ -462,6 +462,9 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
    ========================================================================== */
 .page-title { font-size: var(--fs-2xl); line-height: 1.2; font-weight: 500; letter-spacing: -0.02em; color: var(--text-primary); margin-bottom: 8px; }
 .page-sub { color: var(--text-secondary); margin-bottom: 32px; font-size: 16px; max-width: 70ch; }
+/* En-tête d'une fiche : toute la largeur, éléments séparés par un espace régulier. */
+.page-sub.record-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; max-width: none; margin-bottom: 20px; }
+.record-note { margin-bottom: 16px; }
 
 .card {
   background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 20px;
@@ -980,7 +983,8 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .report-export { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
 .report-tabs button { display: inline-flex; align-items: center; gap: 8px; }
 /* Fiche (F15, étape 1c) : règles de la pratique repliées. */
-.record-help { margin: -16px 0 20px; font-size: var(--fs-sm); color: var(--text-secondary); }
+/* Sous les boutons d'action, sans les toucher (la marge négative datait d'avant eux). */
+.record-help { margin: -4px 0 20px; font-size: var(--fs-sm); color: var(--text-secondary); }
 .record-help summary { cursor: pointer; color: var(--accent-blue); width: fit-content; }
 .record-help p { margin-top: 6px; max-width: 90ch; }
 .tab-badge {
