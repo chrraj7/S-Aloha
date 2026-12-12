@@ -105,7 +105,7 @@ public static class CmdbMap
         return links.Select(l => (l.Service, l.Ci)).Distinct().ToList();
     }
 
-    private static async Task<HashSet<int>> RetiredAsync(AppDbContext db) =>
+    internal static async Task<HashSet<int>> RetiredAsync(AppDbContext db) =>
         (await db.ConfigurationItems.AsNoTracking().Where(c => c.Status == "Retiré").Select(c => c.Id).ToListAsync()).ToHashSet();
 
     /// <summary>
@@ -115,8 +115,17 @@ public static class CmdbMap
     public static async Task<List<ImpactGraph.Node>> UpstreamOfServiceAsync(AppDbContext db, int serviceId, ImpactGraph? graph = null)
     {
         var retired = await RetiredAsync(db);
-        var direct = (await SupportsAsync(db, [serviceId])).Select(s => s.CiId).Where(id => !retired.Contains(id)).Distinct().OrderBy(id => id).ToList();
-        graph ??= await ImpactGraph.LoadAsync(db);
+        var supporting = (await SupportsAsync(db, [serviceId])).Select(s => s.CiId);
+        return UpstreamOfService(supporting, retired, graph ?? await ImpactGraph.LoadAsync(db));
+    }
+
+    /// <summary>
+    /// <see cref="UpstreamOfServiceAsync"/> sans lecture : à partir des CI reliés au service, des CI retirés et du graphe
+    /// déjà lus, pour calculer la carte de plusieurs services sur une seule lecture de la CMDB (#565).
+    /// </summary>
+    public static List<ImpactGraph.Node> UpstreamOfService(IEnumerable<int> supporting, IReadOnlySet<int> retired, ImpactGraph graph)
+    {
+        var direct = supporting.Where(id => !retired.Contains(id)).Distinct().OrderBy(id => id).ToList();
         var further = ImpactGraph.Traverse(direct, graph.Up, include: id => !retired.Contains(id));
         return direct.Select(id => new ImpactGraph.Node(id, 1, 0, "Supporte"))
             .Concat(further.Select(n => n with { Depth = n.Depth + 1 })).ToList();

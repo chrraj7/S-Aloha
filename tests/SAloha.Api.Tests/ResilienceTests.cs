@@ -1,8 +1,11 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Npgsql;
 
 namespace SAloha.Api.Tests;
 
@@ -135,6 +138,75 @@ public class ResilienceTests(ApiFixture api)
         var row = continuity.EnumerateArray().Single(r => Id(r) == Id(svc));
         Assert.Equal(2, row.GetProperty("issues").GetArrayLength());
         Assert.Equal(4, row.GetProperty("components").GetInt32());
+    }
+
+    /// <summary>
+    /// Commandes SQL envoyées à la base de cette collection, lues sur l'écouteur de diagnostic d'EF Core : les autres
+    /// collections ont chacune leur base, et les tests d'une collection passent l'un après l'autre.
+    /// </summary>
+    private sealed class SqlCounter : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>, IDisposable
+    {
+        private readonly NpgsqlConnectionStringBuilder _db;
+        private readonly List<IDisposable> _subscriptions = [];
+        private int _count;
+
+        public SqlCounter(ApiFixture api)
+        {
+            using var db = api.Database();
+            _db = new NpgsqlConnectionStringBuilder(db.Database.GetConnectionString());
+            _subscriptions.Add(DiagnosticListener.AllListeners.Subscribe(this));
+        }
+
+        /// <summary>Commandes comptées depuis le dernier appel.</summary>
+        public int Take() => Interlocked.Exchange(ref _count, 0);
+
+        public void OnNext(DiagnosticListener listener)
+        {
+            if (listener.Name == DbLoggerCategory.Name) lock (_subscriptions) _subscriptions.Add(listener.Subscribe(this));
+        }
+
+        public void OnNext(KeyValuePair<string, object?> e)
+        {
+            if (e.Key == RelationalEventId.CommandExecuting.Name && e.Value is CommandEventData { Command.Connection: NpgsqlConnection c }
+                && c.Host == _db.Host && c.Port == _db.Port && c.Database == _db.Database)
+                Interlocked.Increment(ref _count);
+        }
+
+        public void OnCompleted() { }
+        public void OnError(Exception error) { }
+        public void Dispose() { lock (_subscriptions) _subscriptions.ForEach(s => s.Dispose()); }
+    }
+
+    [Fact]
+    public async Task CAR_13_CAR_18_la_liste_de_continuite_lit_la_CMDB_une_fois_pour_tous_les_services()
+    {
+        // #565 : la liste recalculait la carte service par service (≈ 23 ms de plus par service).
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (m, svc, app, _, _, _) = await Setup(tag);
+        using var sql = new SqlCounter(api);
+        await Json(await m.GetAsync("/api/services/continuity"));
+        var before = sql.Take();
+
+        // Vingt services de plus, En service, chacun appuyé sur la même application : même carte, mêmes écarts.
+        var added = new List<int>();
+        for (var i = 0; i < 20; i++)
+        {
+            var other = await Json(await m.PostAsJsonAsync("/api/services", new
+            {
+                title = $"Sinistres {tag} {i:00}", status = "En service", criticality = "Élevée", serviceHours = "24/7",
+                ownerType = "User", ownerId = $"svc.{tag}", ownerDisplayName = "Responsable", rtoHours = 4, rpoHours = 1,
+            }));
+            await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(app), toReference = Ref(other) }));
+            added.Add(Id(other));
+        }
+        sql.Take();
+        var continuity = await Json(await m.GetAsync("/api/services/continuity"));
+        var after = sql.Take();
+
+        Assert.True(after - before < 20, $"{before} commandes SQL avant, {after} avec vingt services de plus : la carte est relue par service.");
+        var rows = continuity.EnumerateArray().Where(r => added.Contains(Id(r)) || Id(r) == Id(svc)).ToList();
+        Assert.Equal(21, rows.Count);
+        Assert.All(rows, r => Assert.Equal((2, 4), (r.GetProperty("issues").GetArrayLength(), r.GetProperty("components").GetInt32())));
     }
 
     [Fact]
