@@ -221,7 +221,7 @@ une cyberattaque. Tout se calcule à partir de la CMDB, sans modèle de langage
 Expo (React Native, TypeScript), libre sous AGPLv3, dans son propre dépôt, documentée en
 anglais. Elle se connecte à votre instance avec le compte Active Directory, garde la session
 dans le stockage sécurisé du téléphone et traite les incidents : registre avec recherche et
-filtres, fiche, commentaires, prise en charge et changements de statut ; l'API de S-Aloha reste
+filtres, fiche, commentaires, déclaration, modification, affectation, prise en charge et changements de statut ; l'API de S-Aloha reste
 seule juge des sessions, des droits et des règles. Notifications push et mode hors
 ligne sont à [sa feuille de route](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md).
 
@@ -469,7 +469,7 @@ service mapping and resilience, 10 linked ITIL practices, NIS 2 built in.**
   its groups, no accounts to create; perimeter-scoped permissions.
 - **Mobile app**: [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile), an iOS and Android client (Expo, React Native,
   TypeScript, AGPLv3) in its own repository: Active Directory sign-in, session kept in the
-  device's secure storage, incident register, details, comments and status changes; push notifications
+  device's secure storage, incident register, details, comments, reporting, editing, assignment and status changes; push notifications
   and offline mode are on its roadmap.
 - **Roadmap**: assisted drafting (on-demand drafts of a knowledge article or a major-incident
   review, facts checked against the sources, a person reviews and decides), recovery exercise
