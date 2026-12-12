@@ -1,0 +1,36 @@
+// Environnement de développement prêt à l'emploi (GitHub Codespaces, Dev Containers).
+// Mêmes versions que la CI : .NET 11, Node 26, Python 3 ; Docker pour le mode
+// démonstration et les tests d'API (PostgreSQL par Testcontainers).
+{
+  "name": "S-Aloha",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/dotnet:2": { "version": "11.0" },
+    "ghcr.io/devcontainers/features/node:1": { "version": "26" },
+    "ghcr.io/devcontainers/features/python:1": { "version": "os-provided", "installTools": false },
+    "ghcr.io/devcontainers/features/docker-in-docker:2": { "moby": false }
+  },
+  // Les tests d'API et le mode démonstration démarrent plusieurs conteneurs.
+  "hostRequirements": { "cpus": 4, "memory": "8gb" },
+  "containerEnv": {
+    "TESTCONTAINERS_RYUK_DISABLED": "true",
+    "DOTNET_CLI_TELEMETRY_OPTOUT": "1"
+  },
+  // Rejoué à chaque préconstruction : les dépendances sont déjà là à l'ouverture.
+  "updateContentCommand": "dotnet restore tests/SAloha.Api.Tests && dotnet restore tests/SAloha.Features.Tests && dotnet restore tests/SAloha.Agent.Tests && npm ci --prefix frontend",
+  // 80 : l'application en mode démonstration ; 5173 : l'interface en développement (vite).
+  "forwardPorts": [80, 5173],
+  "portsAttributes": {
+    "80": { "label": "S-Aloha (mode démonstration)" },
+    "5173": { "label": "Interface (vite)" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dotnettools.csharp",
+        "dbaeumer.vscode-eslint",
+        "editorconfig.editorconfig"
+      ]
+    }
+  }
+}
