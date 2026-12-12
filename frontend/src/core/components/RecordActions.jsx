@@ -7,7 +7,7 @@ import usePerimeters from '../usePerimeters'
 import RecordForm, { applies, isRequired, toForm, toPayload } from './RecordForm'
 import PerimeterSelect from './PerimeterSelect'
 import DeleteDialog from './DeleteDialog'
-import useFocusTrap from '../useFocusTrap'
+import useFocusTrap, { closesBox } from '../useFocusTrap'
 
 /** Verbe d'une étape, quand la pratique n'en donne pas (`config.stepLabel(de, vers)`). */
 const VERBS = {
@@ -68,7 +68,7 @@ function StepDialog({ title, intro, confirmLabel, config, record, initialStatus,
   useFocusTrap(box)
   useEffect(() => {
     box.current?.querySelector('input, select, textarea, button')?.focus()
-    const onKey = e => { if (e.key === 'Escape' && !busy) onClose() }
+    const onKey = e => { if (!busy && closesBox(e, box)) onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])   // eslint-disable-line react-hooks/exhaustive-deps

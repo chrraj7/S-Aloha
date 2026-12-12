@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import useFocusTrap from '../useFocusTrap'
+import useFocusTrap, { closesBox } from '../useFocusTrap'
 
 /**
  * SOC-14 (M8) : confirmation d'une suppression définitive. Rappelle ce qui est supprimé
@@ -19,7 +19,7 @@ export default function DeleteDialog({ title, reference, impacts = [], note, onC
   useFocusTrap(box)
   useEffect(() => {
     cancel.current?.focus()
-    const onKey = e => { if (e.key === 'Escape') onClose() }
+    const onKey = e => { if (closesBox(e, box)) onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
