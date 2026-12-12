@@ -68,7 +68,7 @@
 .cmdb-node.is-touched { background: var(--accent-amber-soft); border-color: var(--accent-amber); }
 .cmdb-node.is-incoherent::after {
   content: '!'; position: absolute; top: 5px; right: 7px; width: 16px; height: 16px; border-radius: 50%;
-  display: grid; place-items: center; background: var(--accent-amber); color: var(--bg-surface); font-size: 11px; font-weight: 700; line-height: 1;
+  display: grid; place-items: center; background: var(--accent-amber); color: var(--bg-surface); font-size: var(--fs-2xs); font-weight: 700; line-height: 1;
 }
 .cmdb-panel { display: flex; gap: 6px; }
 .cmdb-panel .btn { background: var(--bg-surface); }
