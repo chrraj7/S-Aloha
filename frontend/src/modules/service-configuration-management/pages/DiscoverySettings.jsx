@@ -13,6 +13,7 @@ import Tabs, { useTabs } from '../../../core/components/Tabs'
 import Loading from '../../../core/components/Loading'
 import CopyButton from '../../../core/components/CopyButton'
 import DataTable from '../../../core/components/DataTable'
+import EmptyState from '../../../core/components/EmptyState'
 
 const SSH_HELP = 'Inventaire en lecture seule, sans sudo : système, constructeur, logiciels installés, services actifs, ports en écoute, connexions établies (flux proposés). '
   + 'La clé d’hôte est retenue au premier contact ; si elle change, l’hôte est refusé jusqu’à acceptation par l’Admin.'
@@ -174,11 +175,8 @@ function Jobs({ isAdmin }) {
             {jobs?.length !== 0 && <button className="btn" onClick={() => setEditing('new')}>+ Nouvelle tâche de scan</button>}
             <Link className="btn ghost" style={{ marginLeft: 'auto' }} to="/configuration/staging">Ouvrir le sas de staging</Link></div>}
       {jobs?.length === 0 && !editing && (
-        <div className="card empty-state">
-          <h3>Aucune tâche de scan</h3>
-          <p className="muted">Commencez par un balayage IP d’un réseau de /24 : les équipements trouvés arrivent dans le sas de staging, sans rien modifier dans la CMDB.</p>
-          <button className="btn" onClick={() => setEditing('new')}>Créer une première tâche</button>
-        </div>
+        <EmptyState title="Aucune tâche de scan" action={<button className="btn" onClick={() => setEditing('new')}>Créer une première tâche</button>}>
+          Commencez par un balayage IP d’un réseau de /24 : les équipements trouvés arrivent dans le sas de staging, sans rien modifier dans la CMDB.</EmptyState>
       )}
       {jobs?.length > 0 && (
         <DataTable rows={jobs} columns={[

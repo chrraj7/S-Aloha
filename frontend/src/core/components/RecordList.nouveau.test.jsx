@@ -57,12 +57,13 @@ it('« Retour au registre » retire la demande de l’adresse : la liste revient
   fireEvent.click(await screen.findByRole('button', { name: '← Retour au registre' }))
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/incidents'))
   expect(screen.queryByRole('heading', { name: 'Déclarer un incident' })).toBeNull()
-  expect(screen.getByRole('table')).toBeTruthy()
+  // Le registre de ce test est vide : la liste revient sous la forme de son état vide.
+  expect(await screen.findByRole('heading', { name: 'Aucun incident' })).toBeTruthy()
   // Le bouton du registre ouvre le formulaire sans toucher à l'adresse ; le retour le referme.
   fireEvent.click(screen.getByRole('button', { name: '+ Déclarer un incident' }))
   expect(screen.getByRole('heading', { name: 'Déclarer un incident' })).toBeTruthy()
-  expect(screen.queryByRole('table')).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Aucun incident' })).toBeNull()
   expect(screen.getByTestId('where').textContent).toBe('/incidents')
   fireEvent.click(screen.getByRole('button', { name: '← Retour au registre' }))
-  expect(screen.getByRole('table')).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Aucun incident' })).toBeTruthy()
 })

@@ -6,6 +6,7 @@ import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
 import DataTable from '../../../core/components/DataTable'
 import StatusBadge from '../../../core/components/StatusBadge'
+import EmptyState from '../../../core/components/EmptyState'
 
 /** CHG-27 : revue d'un modèle suspendu — conclusion, puis remise en service ou désactivation. */
 export function Review({ model, onDone }) {
@@ -64,7 +65,7 @@ export default function StandardChanges() {
           {manager && suspended.map(m => <React.Fragment key={m.id}>{' '}
             <button className="btn small" onClick={() => setReview(m)}>Revoir « {m.name} »</button></React.Fragment>)}
         </Notice>)}
-      {manager && !f && <button className="btn" style={{ marginBottom: 16 }} onClick={() => setF(EMPTY)}>+ Nouveau modèle</button>}
+      {manager && !f && items?.length !== 0 && <button className="btn" style={{ marginBottom: 16 }} onClick={() => setF(EMPTY)}>+ Nouveau modèle</button>}
       {f && (
         <div className="card" style={{ marginBottom: 16 }}>
           <div className="row2">
@@ -87,9 +88,12 @@ export default function StandardChanges() {
           <button className="btn ghost" onClick={() => setF(null)}>Annuler</button>
         </div>)}
       {review && <Review model={review} onDone={() => { setReview(null); load() }} />}
-      {!items ? <Loading /> : (
-        <DataTable wrap={false} rows={items} rowStyle={m => (m.active ? {} : { color: 'var(--text-secondary)' })}
-          empty="Aucun modèle : sans modèle, pas de changement Standard." columns={[
+      {!items ? <Loading /> : items.length === 0 ? (!f && (
+        <EmptyState title="Aucun modèle de changement standard"
+          action={manager && <button className="btn" onClick={() => setF(EMPTY)}>+ Nouveau modèle</button>}>
+          Sans modèle, pas de changement Standard : un modèle décrit un changement courant, à faible risque, déjà évalué.</EmptyState>
+      )) : (
+        <DataTable wrap={false} rows={items} rowStyle={m => (m.active ? {} : { color: 'var(--text-secondary)' })} columns={[
             { h: 'Modèle', v: m => <><b>{m.name}</b>{m.description && <div className="muted small">{m.description}</div>}</> },
             { h: 'Risque', v: m => m.risk },
             { h: 'Statut', v: m => <>{m.suspendedAt ? <span className="badge t-bad">Suspendu ({m.suspendedByChange})</span> : <StatusBadge status={m.active ? 'Proposé' : 'Désactivé'} />}
