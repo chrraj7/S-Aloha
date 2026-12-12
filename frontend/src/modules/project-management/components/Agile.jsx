@@ -89,8 +89,8 @@ export function Board({ project, onChanged }) {
 
   return (
     <div className="card">
-      <h3 style={{ marginBottom: 4 }}>{sprints ? (active ? `Tableau — ${active.name}` : 'Tableau') : 'Tableau Kanban'}</h3>
-      <p className="muted small" style={{ marginBottom: 12 }}>
+      <h3 className="heading-tight">{sprints ? (active ? `Tableau — ${active.name}` : 'Tableau') : 'Tableau Kanban'}</h3>
+      <p className="muted small gap-below-md">
         {sprints && !active ? 'Aucun sprint actif : activez un sprint pour alimenter le tableau.'
           : 'Faites glisser une carte, ou changez son statut dans sa liste.'}</p>
       {error && <Notice tone="error">{error}</Notice>}
@@ -147,7 +147,7 @@ export function Sprints({ project, onChanged }) {
         ]} />
       {selected && burn && (
         <div className="card">
-          <h3 style={{ marginBottom: 10 }}>Burndown — {selected.name}</h3>
+          <h3 className="burndown-title">Burndown — {selected.name}</h3>
           <BurndownChart data={burn} sprintName={selected.name} />
         </div>
       )}

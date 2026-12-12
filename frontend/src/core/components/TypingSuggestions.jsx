@@ -19,8 +19,8 @@ export default function TypingSuggestions({ text, delay = 400 }) {
   }, [query, delay])
   if (hits.length === 0) return null
   return (
-    <div className="card suggestions" style={{ margin: '0 0 14px' }} aria-label="Cas similaires">
-      <p className="small" style={{ marginBottom: 6 }}><b>Déjà vu ?</b> Des cas proches existent : une solution y figure peut-être.</p>
+    <div className="card suggestions typing-card" aria-label="Cas similaires">
+      <p className="small typing-lead"><b>Déjà vu ?</b> Des cas proches existent : une solution y figure peut-être.</p>
       <SearchHits hits={hits} />
     </div>
   )

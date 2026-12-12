@@ -131,8 +131,8 @@ function Field({ fd, form, onChange, disabled, record }) {
     case 'number': input = <input {...a11y} type="number" step="any" value={v} onChange={set} disabled={disabled} />; break
     case 'checkbox':
       input = (
-        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 400 }}>
-          <input {...a11y} type="checkbox" checked={v} onChange={set} disabled={disabled} style={{ width: 'auto' }} /> {fd.checkboxLabel}
+        <label className="check-field">
+          <input {...a11y} type="checkbox" checked={v} onChange={set} disabled={disabled} /> {fd.checkboxLabel}
         </label>)
       break
     case 'person': input = <PersonInput fd={fd} form={form} onChange={onChange} disabled={disabled} id={id} />; break

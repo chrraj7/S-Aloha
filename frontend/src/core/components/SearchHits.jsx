@@ -38,7 +38,7 @@ export default function SearchHits({ hits, empty = 'Aucun résultat.', linkFrom 
             <span className="muted small">· {h.status} · </span><How hit={h} />
             {linkFrom && ['article', 'problem'].includes(h.type) && <> <LinkButton from={linkFrom} hit={h} /></>}
           </div>
-          <p className="small" style={{ whiteSpace: 'pre-line', margin: '4px 0 0' }}>{h.snippet}</p>
+          <p className="small hit-snippet">{h.snippet}</p>
         </li>
       ))}
     </ul>

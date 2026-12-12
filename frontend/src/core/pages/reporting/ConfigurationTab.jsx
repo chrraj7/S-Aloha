@@ -88,7 +88,7 @@ export default function ConfigurationTab({ data }) {
         {staging && (
           <div className="card">
             <h3 className="card-title">Actifs inconnus (Shadow IT)</h3>
-            <p className="muted small" style={{ marginBottom: 8 }}>Vus sur le réseau, absents de l’annuaire et sans CI rapproché.</p>
+            <p className="muted small gap-below-sm">Vus sur le réseau, absents de l’annuaire et sans CI rapproché.</p>
             {staging.unknownAssets.length === 0 ? <p className="muted small">Aucun.</p> : (
               <DataTable compact rows={staging.unknownAssets} columns={[
                 { h: 'Équipement', v: a => <><Link to={'/configuration/staging/' + a.id}>{a.hostname ?? a.ipAddress}</Link>{a.hostname && <span className="muted small"> {a.ipAddress}</span>}</> },

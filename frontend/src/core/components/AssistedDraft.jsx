@@ -164,7 +164,7 @@ export default function AssistedDraft({ task, record, config, reload, invite }) 
   const { draft, request: last, offered, usual } = state
   if (!draft && !offered && !ACTIVE.includes(last?.status)) return null
   return (
-    <section className="card" style={{ marginTop: 16 }} aria-label={TASKS[task].title}>
+    <section className="card gap-above" aria-label={TASKS[task].title}>
       <h3 className="card-title tight">{task === 'article' ? 'Connaissance' : TASKS[task].title} <Assisted /></h3>
       {error && <Notice tone="error">{error}</Notice>}
       {draft
@@ -197,7 +197,7 @@ export function IncidentKnowledge({ incident, config, reload }) {
   if (!['Résolu', 'Clos'].includes(incident.status) || !(incident.resolution ?? '').trim() || articles === null) return null
   return <>
     {articles.length > 0 && (
-      <ul className="small" aria-label="Articles reliés" style={{ marginTop: 16 }}>
+      <ul className="small gap-above" aria-label="Articles reliés">
         {articles.map(a => <li key={a.id}><Link to={'/knowledge/' + a.id}><b>{a.reference}</b></Link> — {a.title} ({a.status})</li>)}
       </ul>)}
     <AssistedDraft task="article" record={incident} config={config} reload={reload}

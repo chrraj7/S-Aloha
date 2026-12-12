@@ -69,7 +69,7 @@ function Private({ children }) {
     if (state !== 'checking') return
     api.me().then(user => { setUser(user); setState('ok') }).catch(() => setState('none'))
   }, [])
-  if (state === 'checking') return <div style={{ padding: 24 }}><Loading page /></div>
+  if (state === 'checking') return <div className="app-checking"><Loading page /></div>
   return state === 'ok' ? children : <Navigate to={loginUrl(here.pathname + here.search + here.hash)} replace />
 }
 

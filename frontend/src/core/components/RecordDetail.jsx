@@ -118,7 +118,7 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
   const context = aside?.(r, load, ui)
   return (
     <>
-      <p style={{ marginBottom: 8 }}><Link to={config.basePath}>← {config.title}</Link></p>
+      <p className="page-back"><Link to={config.basePath}>← {config.title}</Link></p>
       <h1 className="page-title">{r.reference} — {r.title}</h1>
       {/* Les éléments de l'en-tête se suivent sur toute la largeur, séparés par un espace et non par un « · » qui
           restait seul en fin de ligne ; ce qui presse (`tone`) sort du gris en badge. */}

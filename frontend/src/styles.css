@@ -1562,6 +1562,7 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 .gap-above-md { margin-top: 12px; }
 .gap-below-md { margin-bottom: 12px; }
 .gap-below-lg { margin-bottom: 20px; }
+.align-end { align-items: end; }
 /* Lien de retour au-dessus du titre d'une page. */
 .page-back { margin-bottom: 8px; }
 /* Paragraphe d'aide sous un intertitre de carte, avant son action. */
@@ -1789,3 +1790,26 @@ label.choice-option > input { width: auto; margin-top: 3px; }
 .row3.freeze-form { margin-top: 8px; align-items: end; }
 /* Version envoyée d'une déclaration réglementaire, sous son résumé. */
 .sent-version { margin: 6px 0 10px; }
+
+/* ---- Composants communs, emblème, projets agiles (lot 8, douzième passe) ---- */
+/* Écran d'attente pendant la vérification de la session. */
+.app-checking { padding: 24px; }
+/* Emblème : dégradé et filet aux couleurs de la marque (variables redéfinies sur la page de connexion claire). */
+.mark-stop-from { stop-color: var(--mark-from); }
+.mark-stop-to { stop-color: var(--mark-to); }
+.mark-frame { stroke: var(--mark-from); }
+.mark-dot { fill: var(--mark-to); }
+.burndown-title { margin-bottom: 10px; }
+/* « Déjà vu ? » pendant la saisie d'un titre. */
+.typing-card { margin: 0 0 14px; }
+.typing-lead { margin-bottom: 6px; }
+/* Propositions du tri assisté sur une fiche. */
+.proposal-item { margin-bottom: 10px; }
+.form-grid.proposal-form { margin-top: 6px; }
+/* Case à cocher d'un champ de formulaire, son libellé à côté. */
+label.check-field { display: flex; gap: 8px; align-items: center; font-weight: 400; }
+label.check-field > input { width: auto; }
+.field-perimeter { max-width: 320px; }
+/* Extrait d'un résultat de recherche : ses retours à la ligne comptent. */
+.hit-snippet { white-space: pre-line; margin: 4px 0 0; }
+.attachment-item { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
