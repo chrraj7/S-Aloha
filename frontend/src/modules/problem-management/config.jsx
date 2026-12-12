@@ -59,8 +59,8 @@ export const problemConfig = {
   keep: r => ({ affectedService: r.affectedService }),
   columns: [
     { h: 'Priorité', v: r => <span className={'badge ' + r.priority}>{r.priority}</span> },
-    { h: 'Catégorie', v: r => r.category || '—' },
-    { h: 'Gestionnaire', v: r => r.ownerDisplayName || '—' },
+    { h: 'Catégorie', fold: true, v: r => r.category || '—' },
+    { h: 'Gestionnaire', fold: true, v: r => r.ownerDisplayName || '—' },
     // Constat 19 : le nombre d'actions dit combien sont en retard.
     { h: 'Actions', v: r => <ActionsCount total={r.actionsCount} overdue={r.overdueActionsCount} /> },
   ],

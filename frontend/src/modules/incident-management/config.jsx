@@ -77,9 +77,9 @@ export const incidentConfig = {
   keep: r => ({ occurredAt: r.occurredAt }),
   columns: [
     { h: 'Priorité', v: r => <span className={'badge ' + r.priority}>{r.priority}</span> },
-    { h: 'Service', v: r => r.affectedService || '—' },
+    { h: 'Service', fold: true, v: r => r.affectedService || '—' },
     { h: 'SLA', v: r => <SlaBadge state={r.slaState} /> },
-    { h: 'Assigné à', v: r => r.ownerDisplayName || '—' },
+    { h: 'Assigné à', fold: true, v: r => r.ownerDisplayName || '—' },
   ],
   badges: r => <>
     <span className={'badge ' + r.priority}>{r.priority}</span>{' '}

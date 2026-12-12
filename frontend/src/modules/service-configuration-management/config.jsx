@@ -81,8 +81,8 @@ export const ciConfig = {
   ],
   columns: [
     { h: 'Type', v: r => r.ciType },
-    { h: 'Environnement', v: r => r.environment },
-    { h: 'Propriétaire', v: r => r.ownerDisplayName || '—' },
+    { h: 'Environnement', fold: true, v: r => r.environment },
+    { h: 'Propriétaire', fold: true, v: r => r.ownerDisplayName || '—' },
   ],
   help: 'Un CI en service a un propriétaire. Deux CI non retirés ne portent pas le même nom dans un même environnement, ni le même code applicatif ou numéro de série.',
   linkHint: 'Services rendus, incidents et changements qui touchent ce CI…',

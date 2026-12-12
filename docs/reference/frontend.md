@@ -769,6 +769,14 @@ La page elle-même ne défile jamais de côté : un cadre qui défile en largeur
 positionnés (le `.sr-only` d'un en-tête de colonne) ; une grille `auto-fit` borne sa colonne par
 `min(<largeur>, 100%)`. Vérifié le 2026-12-11 sur 51 pages et formulaires, à 390 px et à 820 px de large.
 
+**Colonnes repliées** (décision du mainteneur du 2026-12-12, issue 591) : une colonne déclarée `fold` dans la
+configuration d'un registre est secondaire. Quand le cadre du tableau fait 860 px ou moins (fenêtre de 1 024 px avec le
+panneau ouvert : 664 px), elle quitte les colonnes et se lit sous le titre de la ligne, en ligne grise : rien n'est
+masqué, et le statut reste à l'écran. Restent en colonnes ce qui dit l'urgence (priorité, SLA, échéance, revue) ; se
+replient ce qui dit qui et quoi (service, assigné, catégorie, propriétaire, méthode…). La mesure est celle du cadre
+(requête de conteneur), pas de la fenêtre : panneau replié, les colonnes reviennent. Sous 640 px, la carte par ligne
+reprend chaque valeur à sa place.
+
 **Carte par ligne** (audit de design du 2026-12-11, décision du mainteneur) : sous 640 px, un tableau `table.cards`
 montre chaque ligne en carte au lieu de défiler de côté. `data-label="<colonne>"` sur une cellule écrit le nom de la
 colonne au-dessus de sa valeur ; `data-cell` la place : `ref` et `status` sur la première ligne de la carte, `title`,

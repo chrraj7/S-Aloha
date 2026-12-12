@@ -88,9 +88,9 @@ export const declarationConfig = {
       placeholder: 'Obligatoire pour « Non requise ».', requiredIn: ['Non requise'] },
   ],
   columns: [
-    { h: 'Régime', v: r => r.regime },
-    { h: 'Incident', v: r => r.incidentReference },
-    { h: 'Autorité', v: r => r.authority },
+    { h: 'Régime', fold: true, v: r => r.regime },
+    { h: 'Incident', fold: true, v: r => r.incidentReference },
+    { h: 'Autorité', fold: true, v: r => r.authority },
     { h: 'Prochaine échéance', v: nextDue },
   ],
   meta: r => [`${r.regime} · ${r.authority}`, `Prise de connaissance le ${dateTimeFr(r.awareAt)}`],

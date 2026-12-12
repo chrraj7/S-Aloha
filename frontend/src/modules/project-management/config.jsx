@@ -58,8 +58,8 @@ export const projectConfig = {
     toleranceCostPercent: r.toleranceCostPercent, toleranceScope: r.toleranceScope, toleranceQuality: r.toleranceQuality,
   }),
   columns: [
-    { h: 'Méthode', v: r => r.method },
-    { h: 'Chef de projet', v: r => r.ownerDisplayName || '—' },
+    { h: 'Méthode', fold: true, v: r => r.method },
+    { h: 'Chef de projet', fold: true, v: r => r.ownerDisplayName || '—' },
     { h: 'Fin cible', v: r => calendarFr(r.targetEndDate) },
   ],
   meta: r => [r.method, r.validatedAt && `Validé par ${r.validatedBy} le ${dateTimeFr(r.validatedAt)}`,

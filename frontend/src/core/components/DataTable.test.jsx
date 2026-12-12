@@ -60,3 +60,23 @@ it('nomme la ligne par un en-tête de ligne et prend la classe de cadre qu’on 
   expect(header.getAttribute('scope')).toBe('row')
   expect(header.dataset.cell).toBe('title')
 })
+
+it('une colonne secondaire garde sa colonne et se répète sous le titre, pour le cadre étroit', () => {
+  render(<DataTable rows={rows} columns={[
+    { h: 'Nom', v: r => r.name },
+    { h: 'Responsable', fold: true, v: r => r.owner },
+    { h: 'État', cell: 'status', v: r => r.state },
+  ]} />)
+  const [head] = screen.getAllByRole('columnheader').filter(h => h.textContent === 'Responsable')
+  expect(head.className).toBe('col-fold')
+  const line = screen.getByText('Bêta').closest('tr')
+  expect(line.children[1].className).toBe('col-fold')
+  expect(line.children[1].textContent).toBe('Hery')
+  expect(line.children[0].querySelector('.row-folded').textContent).toBe('Responsable : Hery')
+  // Une valeur vide se lit « — » dans la ligne repliée aussi.
+  expect(screen.getByText('Alpha').closest('td').querySelector('.row-folded').textContent).toBe('Responsable : —')
+  // Sans colonne secondaire, pas de ligne repliée.
+  cleanup()
+  const { container } = render(<DataTable rows={rows} columns={[{ h: 'Nom', v: r => r.name }]} />)
+  expect(container.querySelector('.row-folded')).toBeNull()
+})

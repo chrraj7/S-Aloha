@@ -13,6 +13,8 @@ const PLACED = ['ref', 'title', 'status', 'actions']
  *   (colonne d'actions), `rowHeader` la cellule qui nomme la ligne (`<th scope="row">`), `cell` la place de la cellule dans la carte d'un téléphone (`ref`, `title`, `status`,
  *   `wide`, `actions` ; la première colonne est le titre si aucune ne l'est), `label` le nom écrit dans la
  *   carte quand il diffère de l'en-tête ;
+ *   `fold` une colonne secondaire : quand le cadre du tableau est étroit, elle quitte les colonnes et se lit sous
+ *   le titre de la ligne, en ligne grise (rien n'est masqué) ;
  * - `rows`, `rowKey(row, index)` (par défaut `row.id`), `rowClass(row)`, `rowStyle(row)` ;
  * - `caption` : légende lue par les lecteurs d'écran (`label` : le nom du tableau, sans légende) ; `empty` : phrase d'une liste vide (sans elle, rien) ;
  * - `compact` : lignes serrées ; `cards` (vrai par défaut) : une carte par ligne sous 640 px ;
@@ -25,12 +27,14 @@ export default function DataTable({ columns, rows, rowKey = r => r.id, rowClass,
   const cols = columns.filter(Boolean)
   const titled = cols.some(c => c.cell === 'title' || c.cell === 'ref')
   const place = (c, i) => c.cell ?? (!titled && i === 0 ? 'title' : undefined)
+  const folded = cols.filter(c => c.fold)
+  const cls = c => [c.className, c.fold && 'col-fold'].filter(Boolean).join(' ') || undefined
   const table = (
     <table className={[compact && 'compact', cards && 'cards', className].filter(Boolean).join(' ') || undefined} style={wrap ? undefined : style}
       aria-label={label} aria-busy={busy || undefined}>
       {caption && <caption className="sr-only">{caption}</caption>}
       <thead><tr>{cols.map((c, i) => (
-        <th key={c.key ?? c.h ?? i} scope="col" className={c.className} style={c.style}>{c.hidden ? <span className="sr-only">{c.h}</span> : c.h}</th>))}</tr></thead>
+        <th key={c.key ?? c.h ?? i} scope="col" className={cls(c)} style={c.style}>{c.hidden ? <span className="sr-only">{c.h}</span> : c.h}</th>))}</tr></thead>
       <tbody>
         {busy && Array.from({ length: skeleton }, (_, n) => (
           <tr key={'attente-' + n} aria-hidden="true" className="skeleton-row">
@@ -43,7 +47,14 @@ export default function DataTable({ columns, rows, rowKey = r => r.id, rowClass,
               const Cell = c.rowHeader ? 'th' : 'td'
               return (
                 <Cell key={c.key ?? c.h ?? i} scope={c.rowHeader ? 'row' : undefined} data-cell={cell}
-                  data-label={PLACED.includes(cell) ? c.label : c.label ?? c.h} className={c.className} style={c.style}>{EMPTY(value) ? '—' : value}</Cell>)
+                  data-label={PLACED.includes(cell) ? c.label : c.label ?? c.h} className={cls(c)} style={c.style}>
+                  {EMPTY(value) ? '—' : value}
+                  {cell === 'title' && folded.length > 0 && (
+                    <span className="row-folded">{folded.map((f, k) => {
+                      const v = f.v(r, n)
+                      return <span key={f.key ?? f.h ?? k}>{k > 0 && ' · '}{f.h} : {EMPTY(v) ? '—' : v}</span>
+                    })}</span>)}
+                </Cell>)
             })}
           </tr>))}
         {!busy && rows.length === 0 && empty && <tr><td colSpan={cols.length} className="muted">{empty}</td></tr>}
