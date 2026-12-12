@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { HBars, Kpi, Tolerance } from './charts'
 import { dateTime, fmt, zoned } from './exportCsv'
 import { calendarDayMonthFr, dateTimeFr, shiftDay, startOfDay, todayIso } from '../../fields'
+import DataTable from '../../components/DataTable'
 
 const DAY = 86400000
 const RISK_TONE = (score) => score >= 15 ? 't-bad' : score >= 8 ? 't-wait' : 't-done'
@@ -81,25 +82,19 @@ export function RiskMatrix({ cells }) {
  * un écran étroit) et colonne du statut.
  */
 export function ProjectsProgress({ projects, portfolio = false }) {
-  const tolerances = (p) => <><td><Tolerance value={p.tolerance.time} /></td><td><Tolerance value={p.tolerance.cost} /></td></>
+  const tolerances = [{ h: 'Délai', v: p => <Tolerance value={p.tolerance.time} /> }, { h: 'Coût', v: p => <Tolerance value={p.tolerance.cost} /> }]
+  const method = { h: 'Méthode', v: p => p.method }
   return (
     <div className="card">
       <h3 className="card-title">Avancement des projets</h3>
       {projects.length === 0 ? <p className="muted small">Aucun projet en cours.</p> : (
-        <div className="table-scroll">
-          <table className="compact">
-            <thead><tr><th>Projet</th>{portfolio && <><th>Délai</th><th>Coût</th></>}{!portfolio && <th>Méthode</th>}<th>Avancement</th>
-              {portfolio ? <><th>Méthode</th><th>Statut</th></> : <><th>Délai</th><th>Coût</th></>}</tr></thead>
-            <tbody>{projects.map(p => (
-              <tr key={p.id}>
-                <td><Link to={`/projects/${p.id}`}>{p.reference}</Link> {p.title}</td>
-                {portfolio ? tolerances(p) : <td>{p.method}</td>}
-                <td>{p.progress == null ? '—' : (
-                  <span className="progress"><span className="bar-track"><span className="bar" style={{ width: `${p.progress}%` }} /></span>{p.progress} %</span>)}</td>
-                {portfolio ? <><td>{p.method}</td><td>{p.status}</td></> : tolerances(p)}
-              </tr>))}</tbody>
-          </table>
-        </div>
+        <DataTable compact rows={projects} columns={[
+          { h: 'Projet', v: p => <><Link to={`/projects/${p.id}`}>{p.reference}</Link> {p.title}</> },
+          ...(portfolio ? tolerances : [method]),
+          { h: 'Avancement', v: p => p.progress != null && (
+            <span className="progress"><span className="bar-track"><span className="bar" style={{ width: `${p.progress}%` }} /></span>{p.progress} %</span>) },
+          ...(portfolio ? [method, { h: 'Statut', v: p => p.status }] : tolerances),
+        ]} />
       )}
     </div>
   )

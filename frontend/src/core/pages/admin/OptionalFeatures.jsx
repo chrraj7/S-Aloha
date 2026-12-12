@@ -10,6 +10,7 @@ import LanguageModelSettings from './LanguageModelSettings'
 import AccessTokens from '../AccessTokens'
 import Notice from '../../components/Notice'
 import { confirmAction } from '../../components/ConfirmDialog'
+import DataTable from '../../components/DataTable'
 
 const TONE = { Activée: 't-done', Coupée: 't-wait', Indisponible: 't-bad' }
 
@@ -102,21 +103,15 @@ export default function OptionalFeatures() {
       <p className="page-sub">Elles tournent hors de l’API, dans un conteneur à part : une panne de l’une d’elles n’atteint jamais le reste.
         Elles proposent ; une personne décide, et le journal d’audit garde l’origine de chaque modification.</p>
       {/* Constat 79 : les trois états en tête, chacun menant à sa carte. Le tableau porte son cadre : pas de carte autour. */}
-      <div className="table-wrap feature-summary"><table className="table">
-          <caption className="sr-only">État des fonctionnalités optionnelles</caption>
-          <thead><tr><th>Fonctionnalité</th><th>État</th><th>À faire</th></tr></thead>
-          <tbody>{list.map(f => (
-            <tr key={f.key}>
-              <td><a href={'#' + f.key}>{f.name}</a></td>
-              <td><span className={'badge ' + TONE[f.state]}>{f.state}</span></td>
-              <td className="small">{f.state === 'Activée' ? 'Rien'
-                : !f.available ? `Conteneur « ${f.container} » : ${f.containerState.message}`
-                  : missing(f).length ? <>Prérequis : {missing(f).map(d => d.key === LANGUAGE_MODEL
-                    ? <a key={d.key} href={'#' + LANGUAGE_MODEL}>{d.name.toLowerCase()} à régler</a> : <span key={d.key}>{d.name}</span>)}</>
-                    : 'Prête à activer'}</td>
-            </tr>))}
-          </tbody>
-      </table></div>
+      <div className="feature-summary"><DataTable caption="État des fonctionnalités optionnelles" rows={list} rowKey={f => f.key} columns={[
+        { h: 'Fonctionnalité', v: f => <a href={'#' + f.key}>{f.name}</a> },
+        { h: 'État', cell: 'status', v: f => <span className={'badge ' + TONE[f.state]}>{f.state}</span> },
+        { h: 'À faire', className: 'small', cell: 'wide', v: f => f.state === 'Activée' ? 'Rien'
+          : !f.available ? `Conteneur « ${f.container} » : ${f.containerState.message}`
+            : missing(f).length ? <>Prérequis : {missing(f).map(d => d.key === LANGUAGE_MODEL
+              ? <a key={d.key} href={'#' + LANGUAGE_MODEL}>{d.name.toLowerCase()} à régler</a> : <span key={d.key}>{d.name}</span>)}</>
+              : 'Prête à activer' },
+      ]} /></div>
       {/* Constat 78 : le prérequis avant les cartes. OPT-20 à OPT-27 : réglé et essayé avant d’activer la CMDB assistée, qui en dépend (OPT-03). */}
       <section id={LANGUAGE_MODEL} className="feature-prerequisite" aria-label="Prérequis">
         <LanguageModelSettings />

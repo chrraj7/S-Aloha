@@ -781,7 +781,10 @@ de colonne (`scope="col"`), un en-tête d'actions réservé aux lecteurs d'écra
 la phrase d'une liste vide (`empty`), le cadre qui défile en largeur et la carte par ligne sous 640 px (la première
 colonne est le titre de la carte si aucune ne l'est). Premier lot migré le 2026-12-11 : les tableaux du reporting,
 les onglets Liens et Historique des fiches, l'inventaire, la résilience, les modèles de changement standard, les
-périmètres, les utilisateurs, la santé, le journal d'audit, l'index de recherche, les jetons d'accès. Un tableau
+périmètres, les utilisateurs, la santé, le journal d'audit, l'index de recherche, les jetons d'accès ; deuxième lot
+le même jour : les mesures des fonctionnalités assistées, l'état des fonctionnalités optionnelles, le calendrier des
+changements, les écarts d'une évaluation, les composants d'un projet, le plan de reconstruction d'un service, le
+respect mensuel d'un accord, les déclarations d'un incident. Un tableau
 nouveau passe par lui ; les tableaux à structure propre (questionnaire, comparaison d'évaluations, calendrier,
 lignes modifiables sur place) restent écrits à la main tant qu'ils ne sont pas repris.
 

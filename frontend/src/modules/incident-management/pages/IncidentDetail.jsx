@@ -15,6 +15,7 @@ import { DRAFTING, IncidentKnowledge } from '../../../core/components/AssistedDr
 import { toForm, toPayload } from '../../../core/components/RecordForm'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
+import DataTable from '../../../core/components/DataTable'
 
 const TRIAGE = 'assisted-ticket-triage'
 /** TRI-01 : le tri suggère tant que l'incident est Nouveau ou En cours. */
@@ -185,16 +186,12 @@ export function Regulatory({ incident, config, reload }) {
         <p className="small"><button className="btn small" onClick={declareMajor}>Déclarer incident majeur</button>{' '}
           <span className="muted">Important au sens de NIS 2.</span></p>)}
       {declarations?.length > 0 && (
-        <div className="table-scroll" style={{ marginTop: 12 }}>
-          <table className="compact">
-            <thead><tr><th>Déclaration</th><th>Régime</th><th>Statut</th><th>Prochaine échéance</th></tr></thead>
-            <tbody>{declarations.map(d => (
-              <tr key={d.id}>
-                <td><Link to={'/regulatory-notifications/' + d.id}><b>{d.reference}</b></Link></td>
-                <td>{d.regime} · {d.authority}</td><td>{d.status}</td><td>{nextDue(d)}</td>
-              </tr>))}</tbody>
-          </table>
-        </div>)}
+        <DataTable compact style={{ marginTop: 12 }} rows={declarations} columns={[
+          { h: 'Déclaration', v: d => <Link to={'/regulatory-notifications/' + d.id}><b>{d.reference}</b></Link> },
+          { h: 'Régime', v: d => <>{d.regime} · {d.authority}</> },
+          { h: 'Statut', v: d => d.status },
+          { h: 'Prochaine échéance', v: d => nextDue(d) },
+        ]} />)}
     </section>
   )
 }

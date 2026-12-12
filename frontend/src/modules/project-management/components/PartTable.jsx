@@ -4,6 +4,7 @@ import RecordForm, { toForm, toPayload } from '../../../core/components/RecordFo
 import Notice from '../../../core/components/Notice'
 import { confirmAction } from '../../../core/components/ConfirmDialog'
 import Loading from '../../../core/components/Loading'
+import DataTable from '../../../core/components/DataTable'
 
 /**
  * Registre d'éléments d'un projet (phases, jalons, livrables, risques,
@@ -51,19 +52,13 @@ export default function PartTable({ project, segment, title, hint, fields, colum
       )}
       {rows === null ? <Loading lines={1} />
         : rows.length === 0 ? <p className="muted small">{empty}</p>
-        : <table>
-          <thead><tr>{columns.map(c => <th key={c.h}>{c.h}</th>)}<th /></tr></thead>
-          <tbody>{rows.map(r => (
-            <tr key={r.id}>
-              {columns.map(c => <td key={c.h}>{c.v(r)}</td>)}
-              <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                {actions?.(r, load, rows)}
-                {canWrite && !frozen && <button className="btn ghost small" onClick={() => open(r)}>Modifier</button>}{' '}
-                {canDelete && !frozen && <button className="btn ghost small" onClick={() => remove(r)} aria-label="Supprimer">×</button>}
-              </td>
-            </tr>))}
-          </tbody>
-        </table>}
+        : <DataTable wrap={false} rows={rows} columns={[
+          ...columns,
+          { h: 'Actions', hidden: true, cell: 'actions', style: { textAlign: 'right', whiteSpace: 'nowrap' }, v: r => (actions || (canWrite || canDelete) && !frozen) && <>
+            {actions?.(r, load, rows)}
+            {canWrite && !frozen && <button className="btn ghost small" onClick={() => open(r)}>Modifier</button>}{' '}
+            {canDelete && !frozen && <button className="btn ghost small" onClick={() => remove(r)} aria-label="Supprimer">×</button>}</> },
+        ]} />}
     </div>
   )
 }

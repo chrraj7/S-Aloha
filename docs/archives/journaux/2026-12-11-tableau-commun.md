@@ -19,3 +19,12 @@
 - **Reste** : une quarantaine de tableaux (découverte du réseau, sas de staging, fiches de CI, de
   service, d'accord et de demande, réglages, console, projets, évaluations), dont ceux à
   structure propre.
+- **Deuxième lot, le même jour** : onze tableaux de plus (mesures du tri assisté, de la CMDB
+  assistée et de la rédaction assistée, état des fonctionnalités optionnelles, calendrier des
+  changements, écarts d'une évaluation, composants d'un projet, plan de reconstruction d'un
+  service, respect mensuel d'un accord, déclarations d'un incident, avancement des projets).
+  Dans la carte d'un téléphone, le titre vient sous la référence et le statut quelle que soit
+  la place de sa colonne. Vérifié sur le laboratoire sur neuf vues aux deux largeurs ; l'onglet
+  de suivi d'un accord et le plan de reconstruction, sans données dans le laboratoire, n'ont
+  pas été vus remplis.
+

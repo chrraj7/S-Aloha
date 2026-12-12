@@ -4,6 +4,7 @@ import { api } from '../../../api'
 import { downloadCsv, date } from '../../../core/pages/reporting/exportCsv'
 import Notice from '../../../core/components/Notice'
 import Loading from '../../../core/components/Loading'
+import DataTable from '../../../core/components/DataTable'
 
 /**
  * NIS-17 : export pour les auditeurs — une ligne par exigence évaluée (score, justification,
@@ -98,26 +99,23 @@ export default function Synthesis({ assessment, onChanged }) {
           Exigences notées sous 3, de l'écart le plus fort au plus faible. Chacune peut ouvrir une action au registre d'amélioration continue ; la colonne Action suit le plan de traitement.</p>
         {s.gaps.length === 0
           ? <p className="muted small">Aucun écart sur les exigences notées.</p>
-          : <table>
-            <thead><tr><th>Exigence</th><th>Thématique</th><th>Score</th><th>Écart</th><th style={{ textAlign: 'right' }}>Action</th></tr></thead>
-            <tbody>{s.gaps.map(g => {
+          : <DataTable wrap={false} rows={s.gaps} rowKey={g => g.code} columns={[
+            { h: 'Exigence', v: g => <b>{g.code}</b> },
+            { h: 'Thématique', v: g => g.theme },
+            { h: 'Score', v: g => `${g.score}/3` },
+            { h: 'Écart', v: g => g.gap },
+            { h: 'Action', cell: 'actions', style: { textAlign: 'right' }, v: g => {
               // NIS-14 : l'action liée et son statut ; celle qu'on vient de créer en attendant le rechargement.
               const c = g.action ?? created[g.code]
-              return (
-                <tr key={g.code}>
-                  <td><b>{g.code}</b></td><td>{g.theme}</td><td>{g.score}/3</td><td>{g.gap}</td>
-                  <td style={{ textAlign: 'right' }}>
-                    {/* PER-08 : l'écart est traité par une action d'un autre périmètre, signalée sans lien. */}
-                    {c?.hidden
-                      ? <span className="muted small" style={{ fontStyle: 'italic' }}>Action d'un autre périmètre</span>
-                      : c?.reference
-                      ? <Link to={'/improvements/' + c.id}>{c.reference}{c.status ? ` — ${c.status}` : ''} →</Link>
-                      : <button className="btn ghost small" onClick={() => act(g.code)}>Créer une action d'amélioration</button>}
-                    {c?.error && <div className="error small" role="alert" style={{ margin: '6px 0 0' }}>{c.error}</div>}
-                  </td>
-                </tr>)
-            })}</tbody>
-          </table>}
+              // PER-08 : l'écart est traité par une action d'un autre périmètre, signalée sans lien.
+              return <>{c?.hidden
+                ? <span className="muted small" style={{ fontStyle: 'italic' }}>Action d'un autre périmètre</span>
+                : c?.reference
+                  ? <Link to={'/improvements/' + c.id}>{c.reference}{c.status ? ` — ${c.status}` : ''} →</Link>
+                  : <button className="btn ghost small" onClick={() => act(g.code)}>Créer une action d'amélioration</button>}
+              {c?.error && <div className="error small" role="alert" style={{ margin: '6px 0 0' }}>{c.error}</div>}</>
+            } },
+          ]} />}
       </div>
     </>
   )

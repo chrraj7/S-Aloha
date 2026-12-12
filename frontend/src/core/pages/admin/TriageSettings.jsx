@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../../../api'
 import Notice from '../../components/Notice'
+import DataTable from '../../components/DataTable'
 
 const KEY = 'assisted-ticket-triage'
 
@@ -66,21 +67,16 @@ export default function TriageSettings() {
           {[30, 90].map(d => <button key={d} type="button" aria-pressed={days === d} className={days === d ? 'btn small' : 'btn ghost small'}
             onClick={() => setDays(d)}>{d} jours</button>)}
         </div>
-        <div className="table-scroll">
-          <table className="compact">
-            <thead><tr><th>Champ</th><th>Décidées</th><th>Acceptées</th><th>Corrigées</th><th>Rejetées</th><th>Laissées</th><th>En attente</th></tr></thead>
-            <tbody>{shown.fields.map(f => {
-              const mostlyCorrected = f.decided > 0 && f.correctedShare >= 50
-              return (
-                <tr key={f.field}>
-                  <td>{f.label}{mostlyCorrected && settings[SWITCH_OF[f.field]] &&
-                    <div className="small" role="note">Surtout corrigée : envisager de couper cette suggestion.</div>}</td>
-                  <td>{f.decided}</td><td>{f.acceptedShare} %</td><td>{f.correctedShare} %</td><td>{f.rejectedShare} %</td><td>{f.leftShare} %</td>
-                  <td>{f.pending}</td>
-                </tr>)
-            })}</tbody>
-          </table>
-        </div>
+        <DataTable compact rows={shown.fields} rowKey={f => f.field} columns={[
+          { h: 'Champ', v: f => <>{f.label}{f.decided > 0 && f.correctedShare >= 50 && settings[SWITCH_OF[f.field]] &&
+            <div className="small" role="note">Surtout corrigée : envisager de couper cette suggestion.</div>}</> },
+          { h: 'Décidées', v: f => f.decided },
+          { h: 'Acceptées', v: f => `${f.acceptedShare} %` },
+          { h: 'Corrigées', v: f => `${f.correctedShare} %` },
+          { h: 'Rejetées', v: f => `${f.rejectedShare} %` },
+          { h: 'Laissées', v: f => `${f.leftShare} %` },
+          { h: 'En attente', v: f => f.pending },
+        ]} />
         <p className="muted small">Laissée : sans décision quand l’incident a quitté « Nouveau », ou expirée. En attente : incident encore Nouveau.</p>
       </>}
     </section>

@@ -1238,7 +1238,8 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
   table.cards td[data-cell="ref"] { grid-column: 1; grid-row: 1; }
   table.cards td[data-cell="status"] { grid-column: 2; grid-row: 1; justify-self: end; text-align: right; }
   table.cards td[data-cell="title"], table.cards td[data-cell="wide"], table.cards td[data-cell="actions"], table.cards td[colspan] { grid-column: 1 / -1; }
-  table.cards td[data-cell="title"] { font-size: var(--fs-md); font-weight: 500; }
+  /* Le titre vient juste sous la référence et le statut, où que sa colonne soit dans le tableau. */
+  table.cards td[data-cell="title"] { grid-row: 2; font-size: var(--fs-md); font-weight: 500; }
   table.cards td[data-cell="actions"] { padding-top: 8px; border-top: 1px solid var(--border-subtle); }
   /* Le menu « Plus » d'une fiche s'ouvre sur la largeur de la barre d'actions, et non à partir de son bouton :
      il sortait de l'écran par la droite. */
