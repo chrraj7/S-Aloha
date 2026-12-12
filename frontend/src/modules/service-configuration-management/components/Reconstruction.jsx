@@ -84,11 +84,11 @@ export default function Reconstruction({ ci }) {
         </>}
       </div>
 
-      <div className="card" style={{ marginTop: 16 }}>
+      <div className="card gap-above">
         <h3 className="card-title">Tests de restauration ({sheet.tests.length})</h3>
         <p className="muted small">Dernier test réussi : {sheet.lastSuccessfulTest ? calendarFr(sheet.lastSuccessfulTest) : 'aucun'}.</p>
         {sheet.tests.length > 0 && (
-          <DataTable wrap={false} style={{ marginBottom: 12 }} rows={sheet.tests} columns={[
+          <DataTable wrap={false} className="gap-below-md" rows={sheet.tests} columns={[
             { h: 'Date du test', v: t => calendarFr(t.testedOn) },
             { h: 'Résultat', cell: 'status', v: t => t.result },
             { h: 'Commentaire', cell: 'wide', v: t => t.comment },

@@ -19,7 +19,7 @@ export default function Ishikawa({ data, onChange }) {
 
   return (
     <div>
-      <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--fs-sm)', marginBottom: 14 }}>
+      <p className="analysis-intro">
         Diagramme d'Ishikawa (6M) : répartissez les causes possibles par famille, puis dégagez la cause racine.
       </p>
       <div className="fishbone">
@@ -31,7 +31,7 @@ export default function Ishikawa({ data, onChange }) {
                 <li key={i}>{c}<button onClick={() => removeCause(cat, i)} title="Retirer">×</button></li>
               ))}
             </ul>
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div className="fish-add">
               <input value={drafts[cat] || ''} placeholder="Ajouter une cause…"
                 onChange={e => setDrafts({ ...drafts, [cat]: e.target.value })}
                 onKeyDown={e => e.key === 'Enter' && addCause(cat)} />
@@ -42,7 +42,7 @@ export default function Ishikawa({ data, onChange }) {
       </div>
       <div className="why-root">
         <b>Cause racine identifiée</b>
-        <textarea rows={2} style={{ marginTop: 8 }} value={data.rootCause || ''}
+        <textarea rows={2} className="gap-above-sm" value={data.rootCause || ''}
           onChange={e => set({ rootCause: e.target.value })}
           placeholder="Synthèse : la ou les causes fondamentales retenues." />
       </div>

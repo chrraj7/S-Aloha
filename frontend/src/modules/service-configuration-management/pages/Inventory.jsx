@@ -136,7 +136,7 @@ export default function Inventory() {
           </select>
         </FilterField>
         <label className="check registry-mine"><input type="checkbox" checked={retired} onChange={e => setRetired(e.target.checked)} /> Inclure les retirés</label>
-        <span className="registry-create" style={{ display: 'flex', gap: 8 }}>
+        <span className="registry-create with-actions">
           <button className="btn ghost small" onClick={exportCsv} disabled={!data}>Exporter (CSV / Excel)</button>
           <button className="btn small" onClick={() => window.print()} disabled={!data}>Imprimer</button>
         </span>
@@ -144,7 +144,7 @@ export default function Inventory() {
       {!data && !error && <Loading />}
       {data && (tab.id === 'applications' ? <Applications rows={apps} /> : <Hardware rows={hardware} />)}
       </div>
-      <p className="muted small" style={{ marginTop: 12 }}>
+      <p className="muted small gap-above-md">
         Fins de support : date de la fiche du CI, ou celle du référentiel <Link to="/settings/discovery?tab=eol">Fins de support</Link> dont
         le produit figure dans le système, le constructeur ou le modèle ; la plus proche l’emporte.
       </p>

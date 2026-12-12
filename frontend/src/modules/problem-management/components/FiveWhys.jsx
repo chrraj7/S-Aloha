@@ -29,13 +29,13 @@ export default function FiveWhys({ data, onChange }) {
           </React.Fragment>
         ))}
       </div>
-      <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+      <div className="whys-actions">
         {whys.length < 7 && <button className="btn ghost small" onClick={() => set({ whys: [...whys, ''] })}>+ Ajouter un pourquoi</button>}
         {whys.length > 1 && <button className="btn ghost small" onClick={() => set({ whys: whys.slice(0, -1) })}>− Retirer le dernier</button>}
       </div>
       <div className="why-root">
         <b>Cause racine identifiée</b>
-        <textarea rows={2} style={{ marginTop: 8 }} value={data.rootCause || ''}
+        <textarea rows={2} className="gap-above-sm" value={data.rootCause || ''}
           onChange={e => set({ rootCause: e.target.value })}
           placeholder="La cause fondamentale, une fois la chaîne des pourquoi épuisée." />
       </div>

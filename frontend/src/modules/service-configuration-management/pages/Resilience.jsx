@@ -14,7 +14,7 @@ import { CRITICALITIES } from '../config'
 const SHORT = [[/^durée/, 'Durée'], [/^procédure/, 'Procédure'], [/^test/, 'Test']]
 function Missing({ items }) {
   return <span>Il manque : {items.map(m => (
-    <span key={m} className="badge t-wait" title={m} style={{ marginRight: 4 }}>{SHORT.find(([re]) => re.test(m))?.[1] ?? m}<span className="sr-only"> ({m})</span></span>))}</span>
+    <span key={m} className="badge t-wait missing-item" title={m}>{SHORT.find(([re]) => re.test(m))?.[1] ?? m}<span className="sr-only"> ({m})</span></span>))}</span>
 }
 
 /** Criticité en badge, au même ton que dans l'inventaire. */
@@ -60,7 +60,7 @@ function Services({ rows }) {
       { h: 'RTO / RPO cibles', v: s => <>{hours(s.rtoHours)} / {hours(s.rpoHours)}</> },
       { h: 'Durée estimée', cell: 'wide',
         v: s => s.cycle ? 'Cycle : aucun ordre' : s.estimatedHours == null ? `Incomplète (${s.missingDurations} CI sans durée)` : hours(s.estimatedHours) },
-      { h: 'Écarts', cell: 'wide', v: s => s.issues.length > 0 && <ul style={{ margin: 0, paddingLeft: 16 }}>{s.issues.map((i, k) => <li key={k}>{i.message}</li>)}</ul> },
+      { h: 'Écarts', cell: 'wide', v: s => s.issues.length > 0 && <ul className="issue-list">{s.issues.map((i, k) => <li key={k}>{i.message}</li>)}</ul> },
     ]} />
   )
 }

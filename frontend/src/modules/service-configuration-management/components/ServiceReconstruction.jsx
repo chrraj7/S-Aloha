@@ -22,7 +22,7 @@ export default function ServiceReconstruction({ service }) {
       {plan.count === 0 && <p className="muted">Aucun CI ne supporte ce service : relier ses CI (onglet Liens) pour en tirer un plan.</p>}
       {plan.cycle.length > 0 && <Notice tone="error">Cycle de dépendances : aucun ordre de reconstruction n’est possible. CI en cause : {plan.cycle.join(', ')}.</Notice>}
       {plan.count > 0 && plan.cycle.length === 0 && <>
-        <p style={{ marginBottom: 8 }}>
+        <p className="gap-below-sm">
           Durée estimée : <b>{plan.estimatedHours == null ? 'incomplète' : hours(plan.estimatedHours)}</b>
           {plan.rtoHours != null && <> · RTO cible du service : <b>{hours(plan.rtoHours)}</b></>}
         </p>
@@ -41,7 +41,7 @@ export default function ServiceReconstruction({ service }) {
               : <Link to={'/knowledge/' + c.procedure.id}>{c.procedure.reference}</Link>) },
             { h: 'Site de secours', v: c => c.recoverySite },
           ]} />
-        <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
+        <div className="reconstruction-actions">
           <button className="btn ghost small" onClick={exportCsv}>Exporter (CSV / Excel)</button>
           <button className="btn ghost small" onClick={() => window.print()}>Imprimer</button>
         </div>

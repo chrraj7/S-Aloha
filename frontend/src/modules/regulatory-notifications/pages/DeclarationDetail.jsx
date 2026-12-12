@@ -80,7 +80,7 @@ function Timeline({ r, ui }) {
         {r.sentVersions.map(v => (
           <details key={v.step + v.sentAt}>
             <summary>{v.step} — {dateTimeFr(v.sentAt)}</summary>
-            <dl className="small" style={{ margin: '6px 0 10px' }}>
+            <dl className="small sent-version">
               <dt>Résumé</dt><dd>{v.summary ?? '—'}</dd>
               <dt>Impact</dt><dd>{v.impact ?? '—'}</dd>
               <dt>Mesures prises</dt><dd>{v.measuresTaken ?? '—'}</dd>

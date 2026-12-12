@@ -18,7 +18,7 @@ export function FollowUp({ improvement, onDone }) {
   const isManager = useManagerOn(i.perimeterId)
   if (i.status !== 'Réalisée' || !i.followUpDate) return null
   if (i.followUpDoneAt) return (
-    <div className="card" style={{ marginTop: 16 }}>
+    <div className="card gap-above">
       <h3 className="card-title">Durabilité</h3>
       <p className="small">Contrôlée le {dateFr(i.followUpDoneAt)} par {i.followUpDoneBy} : {i.followUpHolds ? 'le résultat tient.' : `le résultat ne tient pas — ${i.followUpNote}`}</p>
     </div>)
@@ -28,7 +28,7 @@ export function FollowUp({ improvement, onDone }) {
   const send = holds => api.improvements.followUp(i.id, { holds, note: note || null })
     .then(r => { setMsg({ ok: true, created: r.created }); onDone() }).catch(e => setMsg({ ok: false, text: e.message }))
   return (
-    <div className="card" style={{ marginTop: 16 }} aria-label="Durabilité">
+    <div className="card gap-above" aria-label="Durabilité">
       <h3 className="card-title">Durabilité</h3>
       <p className="small">Contrôle prévu le {calendarFr(i.followUpDate)} : le résultat constaté tient-il dans la durée ?</p>
       {msg && <div className={msg.ok ? 'notice ok' : 'error'} role={msg.ok ? 'status' : 'alert'}>{msg.ok

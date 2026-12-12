@@ -13,7 +13,7 @@ const DONE = ['Résolu', 'Clos']
 /** Nombre d'actions correctives d'un problème, et combien sont en retard, en toutes lettres. */
 export function ActionsCount({ total, overdue }) {
   if (!total) return '—'
-  return <>{total}{overdue > 0 && <span className="badge t-bad" style={{ marginLeft: 6 }}>dont {overdue} en retard</span>}</>
+  return <>{total}{overdue > 0 && <span className="badge t-bad trailing">dont {overdue} en retard</span>}</>
 }
 
 /**

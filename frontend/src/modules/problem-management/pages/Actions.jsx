@@ -53,7 +53,7 @@ export default function Actions() {
         { h: 'Statut', v: a => <StatusBadge status={a.status} /> },
         { h: 'Échéance', v: a => <span style={overdue(a) ? { color: 'var(--accent-red)', fontWeight: 700 } : undefined}>
           {calendarFr(a.dueDate)}
-          {overdue(a) && <span className="badge t-bad" style={{ marginLeft: 6 }}>en retard</span>}</span> },
+          {overdue(a) && <span className="badge t-bad trailing">en retard</span>}</span> },
         { h: 'RACI', cell: 'wide', v: a => a.raci.length > 0 && a.raci.map(r => (
           <span className="chip" key={r.id}>
             <span className={'badge ' + r.role}>{r.role}</span>{r.assigneeDisplayName}
