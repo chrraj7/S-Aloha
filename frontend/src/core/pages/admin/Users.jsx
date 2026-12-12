@@ -24,18 +24,18 @@ export default function Users() {
       <p className="page-sub">Les membres des groupes AD de rôle, lus dans l'annuaire : la plateforme ne stocke aucun compte, seulement la date de dernière connexion (13 mois).</p>
       {error && <div className="error" role="alert">{error}</div>}
       {data && (
-        <div className="card" style={{ marginBottom: 16 }}>
+        <div className="card gap-below">
           <h3 className="card-title">Groupes AD → rôles</h3>
           <ul className="plain-list">{data.mapping.map(m => (
             <li key={m.role}><span className={'badge ' + ROLE_TONE[m.role]}>{roleLabel(m.role)}</span> <span className="mono">{m.group ?? '—'}</span></li>))}
           </ul>
-          <p className="muted small" style={{ marginTop: 8 }}>Réglé dans la configuration de l'API (<code>Ldap:Groups</code>) ; les affectations aux périmètres se font dans <Link to="/admin/perimeters">Périmètres</Link>.</p>
+          <p className="muted small gap-above-sm">Réglé dans la configuration de l'API (<code>Ldap:Groups</code>) ; les affectations aux périmètres se font dans <Link to="/admin/perimeters">Périmètres</Link>.</p>
         </div>
       )}
       {data?.withoutAccess.length > 0 && (
         <div className="notice warn" role="status">
           <b>{data.withoutAccess.length} affectation(s) « sans accès »</b> : ces comptes ne sont dans aucun groupe de rôle et ne peuvent pas se connecter.
-          <ul className="plain-list" style={{ marginTop: 6 }}>{data.withoutAccess.map(o => (
+          <ul className="plain-list access-missing">{data.withoutAccess.map(o => (
             <li key={o.id}>{o.principalDisplayName} <span className="muted mono">{o.principalId}</span> — {roleLabel(o.role)} sur {o.perimeter}</li>))}</ul>
         </div>
       )}

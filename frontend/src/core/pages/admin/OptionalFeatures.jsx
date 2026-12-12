@@ -48,7 +48,7 @@ function FeatureCard({ f, onSwitched, open }) {
       .finally(() => setBusy(false))
   })
   return (
-    <div className="card" id={f.key} style={{ marginBottom: 16, scrollMarginTop: 16 }}>
+    <div className="card gap-below feature-card" id={f.key}>
       <h2 className="card-title">{f.name} <StateBadge state={f.state} /></h2>
       <p className="muted small">{WHAT[f.key]}</p>
       {error && <div className="error" role="alert">{error}</div>}

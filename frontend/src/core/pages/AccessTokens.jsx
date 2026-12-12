@@ -74,7 +74,7 @@ export default function AccessTokens({ admin = false }) {
     ]} />))
 
   if (admin) return (
-    <div className="card" style={{ marginTop: 16 }}>
+    <div className="card gap-above">
       <h2 className="card-title">Jetons d’accès actifs</h2>
       {message}
       {table}

@@ -41,7 +41,7 @@ export default function AssistedCmdbSettings() {
     .catch(e => setMsg({ ok: false, text: e.message }))
   const shown = metrics?.windows?.find(w => w.days === days)
   return (
-    <section style={{ marginTop: 14 }} aria-label="CMDB assistée : réglages et mesure">
+    <section className="feature-tuning" aria-label="CMDB assistée : réglages et mesure">
       <h3 className="card-title">Réglages</h3>
       <Notice msg={msg} />
       <fieldset className="field"><legend>Tâches proposées aux gestionnaires</legend>
@@ -63,7 +63,7 @@ export default function AssistedCmdbSettings() {
       </div>
       <button className="btn" onClick={save}>Enregistrer les réglages</button>
 
-      <h3 className="card-title" style={{ marginTop: 18 }}>Mesure</h3>
+      <h3 className="card-title measure-title">Mesure</h3>
       {!shown ? <p className="muted small">Mesure indisponible.</p> : <>
         {/* Constat 90 : un choix de période, pas des onglets. */}
         <div className="toolbar" role="group" aria-label="Période de la mesure">

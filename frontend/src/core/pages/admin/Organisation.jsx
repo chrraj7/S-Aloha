@@ -42,7 +42,7 @@ function TimeCard({ ref, onDirty }) {
   }).then(s => { setF(s); setError(''); onDirty(false); setOrganisationTimeZone(s.timeZone); loadOrganisation() })
     .catch(e => { setError(e.message); throw e })
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
+    <div className="card gap-below">
       <h2 className="card-title">Heure</h2>
       <p className="muted small">Le fuseau de l’organisation fait l’heure de tous les utilisateurs, où que soit leur poste : « aujourd’hui »,
         les retards, le reporting, l’affichage et la saisie des heures, les SLA des services sans fuseau, la découverte et le résumé quotidien.</p>
@@ -117,7 +117,7 @@ function IdentityCard({ ref, onDirty }) {
     .then(logos => { setF(prev => ({ ...prev, logos })); setError(''); loadOrganisation() }).catch(e => setError(e.message))
   const org = previewOf(f)
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
+    <div className="card gap-below">
       <h2 className="card-title">Identité</h2>
       <p className="muted small">Le nom et le logo de l’organisation passent en premier, S-Aloha reste nommé : panneau de navigation, page de
         connexion, titre de l’onglet, objet et pied des courriels, pages d’erreur. Sans nom ni logo, l’interface reste celle de S-Aloha.</p>
@@ -153,7 +153,7 @@ function IdentityCard({ ref, onDirty }) {
         {LOGOS.map(([theme, label]) => (
           <div className="field" key={theme}>
             <label htmlFor={'org-logo-' + theme}>{label}</label>
-            <div className={'org-preview ' + (theme === 'sombre' ? 'nav' : 'light')} style={{ minHeight: 72 }}>
+            <div className={'org-preview logo-preview ' + (theme === 'sombre' ? 'nav' : 'light')}>
               {f.logos[theme] ? <OrganisationLogo org={{ logos: { [theme]: f.logos[theme] } }} background={theme} size={40} />
                 : <span className="small">Aucun logo.</span>}
             </div>

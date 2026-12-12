@@ -32,12 +32,12 @@ export default function Preferences() {
       {!p.mailEnabled && <div className="notice warn" role="status">L’envoi de courriels n’est pas encore activé par l’administrateur : votre choix sera appliqué dès son activation.</div>}
       <Notice msg={msg} />
       <div className="card">
-        <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+        <fieldset className="bare-fieldset">
           <legend className="card-title">Notifications par courriel</legend>
           <p className="muted small">Les mêmes que la cloche, jamais au-delà de ce que vous pouvez consulter.</p>
           {MODES.map(m => (
-            <label key={m.value} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: 8 }}>
-              <input type="radio" name="mail-mode" style={{ width: 'auto', marginTop: 3 }} checked={p.mode === m.value} onChange={() => setP({ ...p, mode: m.value })} />
+            <label key={m.value} className="choice-option">
+              <input type="radio" name="mail-mode" checked={p.mode === m.value} onChange={() => setP({ ...p, mode: m.value })} />
               <span><b>{m.label}</b><br /><span className="muted small">{m.hint}</span></span>
             </label>))}
         </fieldset>
@@ -46,7 +46,7 @@ export default function Preferences() {
         <button className="btn" onClick={save} disabled={p.mode !== 'Aucun' && !p.address?.trim()}>Enregistrer</button>
       </div>
       {/* MCP-03 : les jetons ont leur page (Réglages › Mon compte), la fonctionnalité activée seulement (OPT-04). */}
-      {mcp && <div className="card" style={{ marginTop: 16 }}>
+      {mcp && <div className="card gap-above">
         <h2 className="card-title">Interroger S-Aloha depuis votre assistant</h2>
         <p className="muted small">Un assistant compatible MCP lit vos tickets, la connaissance ou l’impact d’un CI, avec vos droits,
           sans rien écrire. La mise en route tient en trois étapes : un jeton, la configuration, une vérification.</p>
