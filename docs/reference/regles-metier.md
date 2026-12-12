@@ -2,16 +2,16 @@
 
 > Le référentiel fonctionnel de S-Aloha : ce que la plateforme fait, et ce qu'elle doit
 > faire. Ce document porte le **socle commun** ; chaque pratique ITIL a son document dans
-> [`processus/`](processus/readme.md), sur le même gabarit. À lire avant toute
+> [`processus/`](processus/readme.md), sur le même gabarit. <!-- site:hors -->À lire avant toute
 > modification de logique ; à mettre à jour **dans le même commit** que le code
-> ([ADR-0002](../decisions/adr-0002-documentation-dans-le-depot.md)).
+> ([ADR-0002](../decisions/adr-0002-documentation-dans-le-depot.md)).<!-- /site:hors -->
 
 <sub>[← Documentation](../readme.md) · [Produit](produit.md) · [Règles métier](regles-metier.md) · [Architecture](architecture.md) · [Base de données](base-de-donnees.md) · [Frontend](frontend.md) · [Exploitation](exploitation.md) · [Sécurité](securite.md) · [Glossaire](glossaire.md)</sub>
 
-**Pour implémenter une règle** (contributeur ou agent de code) : lire d'abord le § 3 (conventions), puis le document de la
+<!-- site:hors -->**Pour implémenter une règle** (contributeur ou agent de code) : lire d'abord le § 3 (conventions), puis le document de la
 pratique concernée. Une règle **🔜 à implémenter** s'implémente avec son test, et passe en
 **✅** dans la même pull request ; une règle **✅** décrit le comportement actuel : ne pas
-le « corriger » sans modifier d'abord la règle.
+le « corriger » sans modifier d'abord la règle.<!-- /site:hors -->
 
 ## 1. Rôles et droits
 
@@ -144,8 +144,8 @@ Les règles 🔜 sont rangées par **lot**, qui donne l'ordre d'implémentation 
 | **2** | Pratique ITIL complète : délais et SLA mesurés, escalade, revues, catalogue | Ce qui donne à chaque pratique sa profondeur ITIL ; le cœur en est fait (2026-10-16) |
 | **3** | Confort et industrialisation : automatismes, import, enquêtes, tableaux avancés | Utile, non bloquant |
 
-Le [plan d'action](../plan-action.md) reste la liste des chantiers ; il renvoie aux
-identifiants de règles.
+<!-- site:hors -->Le [plan d'action](../plan-action.md) reste la liste des chantiers ; il renvoie aux
+identifiants de règles.<!-- /site:hors -->
 
 ### Gabarit d'un document de pratique
 

@@ -341,6 +341,10 @@ Détails (registre des modules, thème, design) : [frontend.md](frontend.md).
 
 ### Intégration continue
 
+Chaque pull request rejoue ces contrôles : tests de l'API et de l'interface, documentation,
+construction des images, analyse de sécurité du code et des dépendances.
+
+<!-- site:hors -->
 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) rejoue ces contrôles à chaque
 push sur `main` et sur chaque pull request, en douze jobs : **API** (formatage du code C#, tests ci-dessus, agent d'inventaire compris, et
 `dotnet list package --vulnerable`), **Couverture** (les mêmes tests instrumentés, en parallèle,
@@ -419,3 +423,5 @@ exécution échoue au démarrage (constaté du 2026-12-05 au 2026-12-07). Une te
 fusionne par rebase : ses commits arrivent tels quels, avec leur auteur et leur
 `Signed-off-by`, que le job DCO de `main` contrôle. Voir
 [sécurité § Contrôles du dépôt](securite.md#contrôles-du-dépôt).
+
+<!-- /site:hors -->

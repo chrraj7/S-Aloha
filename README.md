@@ -419,7 +419,7 @@ S-Aloha est un logiciel libre sous **AGPLv3**, sans version propriétaire ni fon
 | 🤝 [Contribuer](CONTRIBUTING.md) | Issues, pull requests, contrôles avant envoi |
 | 🚨 [Signaler une faille](SECURITY.md) | En privé, jamais dans une issue publique |
 | 📚 [Tout le reste](docs/readme.md) | Base de données, frontend, décisions, plan d'action |
-| 🌐 [Site de documentation](https://chrraj7.github.io/S-Aloha/) | La même documentation, à parcourir et à chercher en ligne |
+| 🌐 [Site de S-Aloha](https://chrraj7.github.io/S-Aloha/) | Le produit en images et sa documentation d'usage, à parcourir et à chercher en ligne |
 
 ## English
 

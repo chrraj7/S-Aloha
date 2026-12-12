@@ -4,14 +4,14 @@
 
 > Droits **scopés par périmètre** : un périmètre est une partie de l'organisation (direction,
 > site, entité) ; un gestionnaire ou un intervenant n'agit que sur les enregistrements de ses
-> périmètres, l'administrateur sur tous. Règles préfixées **PER**. Statut : **implémenté**
+> périmètres, l'administrateur sur tous. Règles préfixées **PER**. <!-- site:hors -->Statut : **implémenté**
 > (étape 6 du [plan du lot 1](processus/readme.md#plan-dimplémentation-conseillé--lot-1)) ;
 > les choix structurants sont tranchés dans l'[ADR-0014](../decisions/adr-0014-perimetres-droits-scopes.md) (accepté).
 > **Avancement** : modèle, reprise des données et API d'administration (PER-01, PER-02,
 > PER-10 à PER-12) ; rôle effectif, création, visibilité, décisions et déplacement par
 > périmètre (PER-03 à PER-07) ; liens, console, reporting et recherche limités au périmètre
 > (PER-08, PER-09) ; référentiels sans périmètre tenus par les gestionnaires (PER-13) ; écran
-> Administration › Périmètres. Étape 6 terminée le 2026-10-13.
+> Administration › Périmètres. Étape 6 terminée le 2026-10-13.<!-- /site:hors -->
 
 ## 1. Pourquoi
 

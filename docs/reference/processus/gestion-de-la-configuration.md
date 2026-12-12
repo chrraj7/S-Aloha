@@ -6,7 +6,7 @@
 > Socle commun et conventions (✅ / 🔜, lots) : [règles métier](../regles-metier.md).
 > Fonctionnalité optionnelle qui s'y greffe : [CMDB assistée](../cmdb-assistee.md)
 > (propositions de renommage, normalisation, type, fusion et relations, aide au sas ; règles CMA).
-> Chantier qui la dessine et la prépare à la reconstruction (à venir, F19) :
+> Elle se dessine et se prépare à la reconstruction par la
 > [cartographie et résilience](../cartographie-et-resilience.md) (règles CAR).
 
 <sub>[← Règles métier](../regles-metier.md) · [Toutes les pratiques](readme.md)</sub>
