@@ -779,14 +779,17 @@ vont dans la cellule `actions`.
 (`{ h, v, cell?, label?, hidden? }`) et ses lignes, plus par un `<table>` à la main. Le composant écrit les en-têtes
 de colonne (`scope="col"`), un en-tête d'actions réservé aux lecteurs d'écran (`hidden`), « — » pour une valeur vide,
 la phrase d'une liste vide (`empty`), le cadre qui défile en largeur et la carte par ligne sous 640 px (la première
-colonne est le titre de la carte si aucune ne l'est). Premier lot migré le 2026-12-11 : les tableaux du reporting,
+colonne est le titre de la carte si aucune ne l'est). Il porte aussi le chargement (`busy` : `aria-busy` et des lignes
+d'attente), la cellule qui nomme la ligne (`rowHeader`) et un cadre propre (`wrap="c-table"`). Dans la carte, le
+titre ouvre la carte, ou vient sous la référence et le statut quand la ligne en porte. Premier lot migré le 2026-12-11 : les tableaux du reporting,
 les onglets Liens et Historique des fiches, l'inventaire, la résilience, les modèles de changement standard, les
 périmètres, les utilisateurs, la santé, le journal d'audit, l'index de recherche, les jetons d'accès ; deuxième lot
 le même jour : les mesures des fonctionnalités assistées, l'état des fonctionnalités optionnelles, le calendrier des
 changements, les écarts d'une évaluation, les composants d'un projet, le plan de reconstruction d'un service, le
 respect mensuel d'un accord, les déclarations d'un incident ; troisième lot le 2026-12-12 : la carte de la CMDB en
 tableau, le catalogue de demandes, les tâches d'une demande, les accords d'un service, les tests de restauration d'un
-CI, les affectations d'un périmètre. Un tableau
+CI, les affectations d'un périmètre ; puis le registre commun (les onze registres) et les relances de la console.
+Un tableau
 nouveau passe par lui ; les tableaux à structure propre (questionnaire, comparaison d'évaluations, calendrier,
 lignes modifiables sur place) restent écrits à la main tant qu'ils ne sont pas repris.
 

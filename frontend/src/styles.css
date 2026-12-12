@@ -788,7 +788,16 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 }
 .c-more:hover { text-decoration: underline; }
 .c-table { position: relative; overflow-x: auto; margin-bottom: 16px; }
+/* Le motif nomme la ligne : il se lit comme une cellule, pas comme un en-tête de colonne (au-dessus de 640 px ;
+   dessous, il est le titre de la carte). */
 .c-table th[scope="row"] { font-weight: 500; text-align: left; }
+@media (min-width: 641px) {
+  .c-table th[scope="row"] {
+    font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--text-primary);
+    padding: 12px 16px; background: none; border-bottom: 1px solid var(--border-subtle);
+  }
+  .c-table tr:last-child th[scope="row"] { border-bottom: none; }
+}
 .c-table .c-num { font-variant-numeric: tabular-nums; font-weight: 600; }
 .c-table tr.is-open { background: var(--accent-amber-soft); }
 .c-subhead { margin: 18px 0 8px; font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
@@ -1230,17 +1239,21 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
     background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md);
   }
   table.cards tr.is-selected { border-color: var(--accent-blue); }
-  table.cards td { display: block; min-width: 0; padding: 0; border: 0; background: none; overflow-wrap: anywhere; }
-  table.cards td[data-label]::before {
+  table.cards :is(td, tbody th) { display: block; min-width: 0; padding: 0; border: 0; background: none; overflow-wrap: anywhere; }
+  table.cards :is(td, tbody th)[data-label]::before {
     content: attr(data-label); display: block; margin-bottom: 2px; font-size: var(--fs-2xs); font-weight: 600;
     text-transform: uppercase; letter-spacing: .06em; color: var(--text-tertiary);
   }
-  table.cards td[data-cell="ref"] { grid-column: 1; grid-row: 1; }
-  table.cards td[data-cell="status"] { grid-column: 2; grid-row: 1; justify-self: end; text-align: right; }
-  table.cards td[data-cell="title"], table.cards td[data-cell="wide"], table.cards td[data-cell="actions"], table.cards td[colspan] { grid-column: 1 / -1; }
-  /* Le titre vient juste sous la référence et le statut, où que sa colonne soit dans le tableau. */
-  table.cards td[data-cell="title"] { grid-row: 2; font-size: var(--fs-md); font-weight: 500; }
-  table.cards td[data-cell="actions"] { padding-top: 8px; border-top: 1px solid var(--border-subtle); }
+  table.cards :is(td, tbody th)[data-cell="ref"] { grid-column: 1; grid-row: 1; }
+  table.cards :is(td, tbody th)[data-cell="status"] { grid-column: 2; grid-row: 1; justify-self: end; text-align: right; }
+  table.cards :is(td, tbody th)[data-cell="title"], table.cards :is(td, tbody th)[data-cell="wide"], table.cards :is(td, tbody th)[data-cell="actions"], table.cards :is(td, tbody th)[colspan] { grid-column: 1 / -1; }
+  /* Le titre ouvre la carte ; s'il y a une référence ou un statut, il vient juste dessous, où que sa colonne soit. */
+  table.cards :is(td, tbody th)[data-cell="title"] { grid-row: 1; font-size: var(--fs-md); font-weight: 500; }
+  table.cards tr:has([data-cell="ref"], [data-cell="status"]) > [data-cell="title"] { grid-row: 2; }
+  /* Une suite de références passe à la ligne dans la carte au lieu d'être coupée. */
+  table.cards .row-ref { white-space: normal; }
+  table.cards tbody th { text-align: left; text-transform: none; letter-spacing: 0; color: inherit; }
+  table.cards :is(td, tbody th)[data-cell="actions"] { padding-top: 8px; border-top: 1px solid var(--border-subtle); }
   /* Le menu « Plus » d'une fiche s'ouvre sur la largeur de la barre d'actions, et non à partir de son bouton :
      il sortait de l'écran par la droite. */
   .record-actions { position: relative; }

@@ -6,6 +6,7 @@ import PerimeterSelect from './PerimeterSelect'
 import usePerimeters from '../usePerimeters'
 import useManagesPerimeter from '../useManagesPerimeter'
 import TypingSuggestions from './TypingSuggestions'
+import DataTable from './DataTable'
 
 /** Formulaire de création : champs de la configuration, statut initial si le module le permet. */
 function NewRecord({ config, onCreated, initial }) {
@@ -190,32 +191,14 @@ export default function RecordList({ config, intro }) {
 
       {showForm && <NewRecord config={config} initial={initial} onCreated={r => nav(href(r))} />}
 
-      <div className="table-wrap">
-        {/* `cards` : sur téléphone, une carte par ligne (styles.css) ; `data-label` nomme la valeur dans la carte. */}
-        <table className="cards" aria-busy={data === null || undefined}>
-          <caption className="sr-only">{config.title}{data && ` : ${total} enregistrement(s)`}</caption>
-          <thead><tr>
-            <th scope="col">Référence</th><th scope="col">{config.titleLabel ?? 'Titre'}</th>
-            {config.columns.map(c => <th key={c.h} scope="col">{c.h}</th>)}<th scope="col">Statut</th>
-          </tr></thead>
-          <tbody>
-            {data === null && [0, 1, 2].map(i => (
-              <tr key={i} aria-hidden="true" className="skeleton-row">
-                {Array.from({ length: config.columns.length + 3 }, (_, j) => <td key={j}><span className="skeleton" /></td>)}
-              </tr>))}
-            {data?.items.map(r => (
-              <tr key={r.id}>
-                <td className="row-ref" data-cell="ref"><Link to={href(r)}><b>{r.reference}</b></Link></td>
-                <td data-cell="title"><Link to={href(r)} className="row-link">{r.title}</Link></td>
-                {config.columns.map(c => <td key={c.h} data-label={c.h}>{c.v(r)}</td>)}
-                <td data-cell="status"><StatusBadge statuses={config.statuses} status={r.status} /></td>
-              </tr>
-            ))}
-            {data?.items.length === 0 && <tr><td colSpan={config.columns.length + 3} style={{ color: 'var(--muted)' }}>
-              {config.empty}</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      {/* Tableau commun : une carte par ligne sur téléphone, trois lignes d'attente pendant le chargement. */}
+      <DataTable busy={data === null} rows={data?.items ?? []} empty={config.empty}
+        caption={`${config.title}${data ? ` : ${total} enregistrement(s)` : ''}`} columns={[
+          { h: 'Référence', cell: 'ref', className: 'row-ref', v: r => <Link to={href(r)}><b>{r.reference}</b></Link> },
+          { h: config.titleLabel ?? 'Titre', cell: 'title', v: r => <Link to={href(r)} className="row-link">{r.title}</Link> },
+          ...config.columns,
+          { h: 'Statut', cell: 'status', v: r => <StatusBadge statuses={config.statuses} status={r.status} /> },
+        ]} />
       {data && !data.whole && total > SIZE && (
         <nav className="pager" aria-label="Pages du registre">
           <span>{first}–{last} sur {total}</span>
