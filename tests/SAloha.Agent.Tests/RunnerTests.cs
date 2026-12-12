@@ -134,7 +134,7 @@ public sealed class RunnerTests : IDisposable
         // Refusé tel quel (413, 400) : inutile d'insister avant l'intervalle.
         api.Report = _ => (HttpStatusCode.RequestEntityTooLarge, "");
         Assert.Equal(TimeSpan.FromHours(24), (await runner.RunAsync(CancellationToken.None)).Next);
-        api.Report = _ => (HttpStatusCode.BadRequest, """{ "message": "Rapport sans nom d'hôte." }""");
+        api.Report = _ => (HttpStatusCode.BadRequest, """{ "message": "Report without a host name." }""");
         Assert.Equal(TimeSpan.FromHours(24), (await runner.RunAsync(CancellationToken.None)).Next);
         Assert.Contains(log.Lines, l => l.Contains("Report without a host name."));
         Assert.Equal(5, Store.Load()!.AgentId); // l'identité reste
