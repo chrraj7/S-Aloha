@@ -117,7 +117,7 @@ export function Family({ incident, reload }) {
         <div className="toolbar">
           {/* Libellé visible, et un exemple qui ne ressemble pas à une valeur déjà saisie. */}
           <label className="inline-field">Reference of the parent incident
-            <input value={reference} onChange={e => setReference(e.target.value)} placeholder="Ex.: INC-2026-0042" /></label>
+            <input value={reference} onChange={e => setReference(e.target.value)} placeholder="E.g.: INC-2026-0042" /></label>
           <button className="btn ghost" onClick={() => attach(reference.trim())} disabled={!reference.trim()}>Attach to this parent incident</button>
         </div>)}
     </section>

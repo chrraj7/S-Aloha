@@ -21,7 +21,7 @@ it('INC-16 : rattache un incident à son parent par la référence', async () =>
   const field = await screen.findByLabelText('Reference of the parent incident')
   // Le libellé est écrit à l'écran (plus seulement lu), et l'exemple ne ressemble pas à une valeur saisie.
   expect(field.closest('label').textContent).toBe('Reference of the parent incident')
-  expect(field.getAttribute('placeholder')).toBe('Ex.: INC-2026-0042')
+  expect(field.getAttribute('placeholder')).toBe('E.g.: INC-2026-0042')
   fireEvent.change(field, { target: { value: ' INC-2026-0042 ' } })
   fireEvent.click(screen.getByText('Attach to this parent incident'))
   await waitFor(() => expect(reload).toHaveBeenCalled())

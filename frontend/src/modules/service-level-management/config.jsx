@@ -17,7 +17,7 @@ export const serviceConfig = {
   fields: [
     titleField('Service name', 'E.g.: Mail'),
     { key: 'criticality', label: 'Criticality', type: 'select', options: ['Low', 'Medium', 'High'], required: true, default: 'Medium' },
-    { key: 'serviceHours', label: 'Service hours (label)', placeholder: 'Ex.: Lun–Ven 7h–19h' },
+    { key: 'serviceHours', label: 'Service hours (label)', placeholder: 'E.g.: Mon–Fri 7am–7pm' },
     // SLM-14 : heures de service structurées ; tout vide = 24 h/24, 7 j/7. Les délais SLA s'y comptent.
     { key: 'workingDays', label: 'Working days', placeholder: '1,2,3,4,5 (1 = Monday … 7 = Sunday); empty: all' },
     { key: 'openingTime', label: 'Opening', type: 'time' },

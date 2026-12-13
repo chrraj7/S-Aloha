@@ -60,7 +60,7 @@ function StructureImport({ onSaved }) {
       </p>
       <div className="import-row">
         <label className="small">Version label
-          <input value={version} maxLength={100} placeholder="Ex.: ReCyF 2.6" onChange={e => { setVersion(e.target.value); reset() }} />
+          <input value={version} maxLength={100} placeholder="E.g.: ReCyF 2.6" onChange={e => { setVersion(e.target.value); reset() }} />
         </label>
         <span className="file-choice" key={picker}>
           <FileButton label={file ? 'Change file' : 'Choose a file'} inputLabel="File"
