@@ -3,9 +3,9 @@ using System.Text.Json;
 namespace SAloha.Features.LanguageModel;
 
 /// <summary>
-/// OPT-26 : l'essai de la page « Modèle de langage », une requête courte qui passe par le même chemin qu'une tâche :
-/// pseudonymisation, appel, schéma, jetons. Le modèle doit recopier le jeton du nom d'hôte reçu ; rétabli, il redonne
-/// le nom d'origine. Tracé par l'API sous <c>language-model</c> / <c>essai</c> (OPT-27).
+/// OPT-26: the trial of the "Language model" page, a short request that takes the same path as a task:
+/// pseudonymisation, call, schema, tokens. The model must copy the token of the host name it received; restored, it gives back
+/// the original name. Traced by the API under <c>language-model</c> / <c>test</c> (OPT-27).
 /// </summary>
 public static class LanguageModelEssay
 {

@@ -2,17 +2,17 @@ using SAloha.Features.Host;
 
 namespace SAloha.Features.TicketTriage;
 
-/// <summary>Réglages de la corrélation (TRI-05 à TRI-07) ; réglables par l'Admin avec TRI-13.</summary>
+/// <summary>Correlation settings (TRI-05 to TRI-07); adjustable by the Admin with TRI-13.</summary>
 public record CorrelationSettings(int WindowMinutes = 60, int OutageThreshold = 3, double MinSimilarity = 0.60);
 
-/// <summary>Un incident ouvert de l'index propre du tri (TRI-06) : de quoi le corréler, rien de plus.</summary>
+/// <summary>An open incident of triage's own index (TRI-06): what is needed to correlate it, nothing more.</summary>
 public sealed record OpenEntry(int Id, int PerimeterId, int? ServiceId, IReadOnlyList<int> CiIds, DateTime CreatedAt, string Status,
     string Impact, string Text, float[]? Vector)
 {
     public static OpenEntry From(IncidentRead read, float[]? vector) => new(read.Incident.Id, read.Incident.PerimeterId, read.Incident.ServiceId,
         read.ConfigurationItemIds, read.Incident.CreatedAt, read.Incident.Status ?? "", read.Incident.Impact ?? "", TextOf(read.Incident), vector);
 
-    /// <summary>TRI-06 : titre et description, 2 000 caractères au plus.</summary>
+    /// <summary>TRI-06: title and description, 2,000 characters at most.</summary>
     public static string TextOf(IncidentData i)
     {
         var text = $"{i.Title}\n{i.Description}".Trim();
@@ -20,17 +20,17 @@ public sealed record OpenEntry(int Id, int PerimeterId, int? ServiceId, IReadOnl
     }
 }
 
-/// <summary>Panne probable : incidents liés d'un même périmètre, du plus ancien au plus récent, et ce qui les lie.</summary>
+/// <summary>Probable outage: linked incidents of the same perimeter, from the oldest to the most recent, and what links them.</summary>
 public sealed record OutageGroup(int PerimeterId, IReadOnlyList<int> Members, string Basis, int? ServiceId, string Reasons);
 
 /// <summary>
-/// Index propre des incidents ouverts (TRI-06) : en mémoire seulement (TRI-14), reconstruit au démarrage depuis
-/// l'API et tenu à jour par le fil d'événements ; un incident résolu, clos ou supprimé en sort. Il ne sert
-/// jamais la recherche ni les cas similaires (RAG-01) : il ne quitte pas le conteneur.
+/// Own index of the open incidents (TRI-06): in memory only (TRI-14), rebuilt at start-up from
+/// the API and kept up to date by the event feed; a resolved, closed or deleted incident leaves it. It never
+/// serves the search or the similar cases (RAG-01): it does not leave the container.
 /// </summary>
 public class OpenIncidents
 {
-    /// <summary>TRI-05 : ouverts au sens de la corrélation.</summary>
+    /// <summary>TRI-05: open in the sense of the correlation.</summary>
     public static readonly string[] Open = ["New", "In progress", "On hold"];
 
     private readonly Dictionary<int, OpenEntry> entries = [];
@@ -53,8 +53,8 @@ public class OpenIncidents
     }
 
     /// <summary>
-    /// TRI-05, TRI-06 : deux incidents ouverts d'un même périmètre, créés à moins de la fenêtre d'intervalle, sont
-    /// liés probables s'ils portent le même service, sont reliés au même CI, ou si leur similarité atteint le seuil.
+    /// TRI-05, TRI-06: two open incidents of the same perimeter, created within the interval window, are
+    /// probably linked if they carry the same service, are linked to the same CI, or if their similarity reaches the threshold.
     /// </summary>
     public static (bool Service, bool Ci, bool Sens) Links(OpenEntry a, OpenEntry b, CorrelationSettings s)
     {
@@ -69,8 +69,8 @@ public class OpenIncidents
     public static bool Linked(OpenEntry a, OpenEntry b, CorrelationSettings s) => Links(a, b, s) is var l && (l.Service || l.Ci || l.Sens);
 
     /// <summary>
-    /// TRI-07 : les incidents liés de proche en proche forment un groupe ; un groupe d'au moins <c>OutageThreshold</c>
-    /// incidents est une panne probable. Jamais deux périmètres (TRI-11) : on ne corrèle que dans un périmètre.
+    /// TRI-07: incidents linked step by step form a group; a group of at least <c>OutageThreshold</c>
+    /// incidents is a probable outage. Never two perimeters (TRI-11): correlation happens only within a perimeter.
     /// </summary>
     public static List<OutageGroup> Outages(IReadOnlyList<OpenEntry> perimeter, CorrelationSettings s, IReadOnlyDictionary<int, string> serviceTitles)
     {

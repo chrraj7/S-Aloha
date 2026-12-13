@@ -4,18 +4,18 @@ using System.Text.Json.Nodes;
 namespace SAloha.Agent;
 
 /// <summary>
-/// Configuration de l'agent (CFG-63), écrite à l'installation : adresse de S-Aloha (HTTPS
-/// seulement), jeton d'enrôlement (effacé du fichier dès l'enrôlement réussi) et, au besoin,
-/// l'autorité de certification de l'organisation.
+/// Agent configuration (CFG-63), written at installation: S-Aloha address (HTTPS
+/// only), enrolment token (cleared from the file as soon as enrolment succeeds) and, if needed,
+/// the organisation's certificate authority.
 /// </summary>
 public sealed record AgentConfig(Uri Server, string? EnrollmentToken, string? CaFile)
 {
-    /// <summary>Emplacements par défaut ; <c>SALOHA_AGENT_CONFIG</c> ou <c>--config</c> les remplacent.</summary>
+    /// <summary>Default locations; <c>SALOHA_AGENT_CONFIG</c> or <c>--config</c> replace them.</summary>
     public static string DefaultPath => OperatingSystem.IsWindows()
         ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "S-Aloha", "Agent", "agent.json")
         : "/etc/saloha-agent/agent.json";
 
-    /// <summary>Lit et valide le fichier ; une adresse <c>http://</c> est refusée.</summary>
+    /// <summary>Reads and validates the file; an <c>http://</c> address is refused.</summary>
     public static AgentConfig Load(string path)
     {
         if (!File.Exists(path)) throw new AgentConfigException($"Configuration missing: {path}.");
@@ -37,7 +37,7 @@ public sealed record AgentConfig(Uri Server, string? EnrollmentToken, string? Ca
         return new AgentConfig(new Uri(uri.GetLeftPart(UriPartial.Path).TrimEnd('/') + "/"), token, caFile);
     }
 
-    /// <summary>Retire le jeton d'enrôlement du fichier, sans toucher au reste (CFG-63).</summary>
+    /// <summary>Removes the enrolment token from the file, without touching the rest (CFG-63).</summary>
     public static void EraseToken(string path)
     {
         var json = JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? new JsonObject();

@@ -1,15 +1,15 @@
 <#
 .SYNOPSIS
-  Installe l'agent d'inventaire S-Aloha sous Windows x64 (CFG-63).
+  Installs the S-Aloha inventory agent on Windows x64 (CFG-63).
 .DESCRIPTION
-  À lancer dans PowerShell en administrateur, depuis le dossier qui contient saloha-agent.exe :
-    .\install.ps1 -Server https://saloha.exemple.org -Token sae_... [-CaFile C:\chemin\ca.pem]
-  Le service « SAlohaAgent » tourne sous LocalService. Sa configuration et son identité
-  (chiffrée par DPAPI de la machine) sont dans %ProgramData%\S-Aloha\Agent, lisibles des seuls
-  administrateurs, de SYSTEM et de LocalService ; le jeton d'enrôlement est effacé de la
-  configuration dès l'enrôlement réussi.
-  Désinstaller : sc.exe stop SAlohaAgent ; sc.exe delete SAlohaAgent, puis supprimer
-  %ProgramFiles%\S-Aloha\Agent et %ProgramData%\S-Aloha\Agent.
+  To run in PowerShell as administrator, from the folder that contains saloha-agent.exe:
+    .\install.ps1 -Server https://saloha.example.org -Token sae_... [-CaFile C:\path\ca.pem]
+  The "SAlohaAgent" service runs under LocalService. Its configuration and its identity
+  (encrypted by the machine's DPAPI) are in %ProgramData%\S-Aloha\Agent, readable only by
+  administrators, SYSTEM and LocalService; the enrolment token is cleared from the
+  configuration as soon as enrolment succeeds.
+  To uninstall: sc.exe stop SAlohaAgent; sc.exe delete SAlohaAgent, then delete
+  %ProgramFiles%\S-Aloha\Agent and %ProgramData%\S-Aloha\Agent.
 #>
 param(
   [Parameter(Mandatory)][string]$Server,
@@ -37,7 +37,7 @@ if (Get-Service $name -ErrorAction SilentlyContinue) {
 New-Item -ItemType Directory -Force -Path $bin, $data | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'saloha-agent.exe') $exe -Force
 
-# Données : héritage coupé ; Administrateurs et SYSTEM en contrôle total, LocalService en modification.
+# Data: inheritance cut; Administrators and SYSTEM with full control, LocalService with modify.
 icacls $data /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-19:(OI)(CI)M' | Out-Null
 
 $config = [ordered]@{ server = $Server; enrollmentToken = $Token }
@@ -48,7 +48,7 @@ if ($CaFile) {
 }
 $config | ConvertTo-Json | Set-Content -Encoding UTF8 -Path (Join-Path $data 'agent.json')
 
-# Source du journal des événements (Application), créée ici : LocalService ne le peut pas.
+# Event log source (Application), created here: LocalService cannot do it.
 if (-not [Diagnostics.EventLog]::SourceExists('saloha-agent')) { [Diagnostics.EventLog]::CreateEventSource('saloha-agent', 'Application') }
 
 sc.exe create $name binPath= "`"$exe`" run" start= delayed-auto obj= 'NT AUTHORITY\LocalService' DisplayName= "S-Aloha inventory agent" | Out-Null

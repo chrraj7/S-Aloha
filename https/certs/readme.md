@@ -1,5 +1,5 @@
-Déposez ici le certificat et la clé du serveur (`serveur.pem`, `cle.pem`) si vous ne
-voulez ni l'autorité interne de Caddy ni Let's Encrypt, puis lancez avec
-`S_ALOHA_TLS="/certs/serveur.pem /certs/cle.pem"`. Voir
-[exploitation § HTTPS](../../docs/reference/operations.md#https).
-Les fichiers `*.pem` et `*.key` de ce dossier ne sont jamais versionnés.
+Put the server's certificate and key here (`server.pem`, `key.pem`) if you want
+neither Caddy's internal authority nor Let's Encrypt, then start with
+`S_ALOHA_TLS="/certs/server.pem /certs/key.pem"`. See
+[operations § HTTPS](../../docs/reference/operations.md#https).
+The `*.pem` and `*.key` files of this folder are never committed.

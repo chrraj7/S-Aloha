@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <!-- Conteneur « mcp » (ADR-0024) : le serveur MCP de S-Aloha, en lecture seule, pour le compte de chaque
-       utilisateur. Ni base, ni secret, ni route interne : il appelle les routes publiques de l'API avec le jeton
-       personnel de l'utilisateur (MCP-02). -->
+  <!-- "mcp" container (ADR-0024): the S-Aloha MCP server, read-only, on behalf of each
+       user. No database, no secret, no internal route: it calls the public routes of the API with the user's
+       personal token (MCP-02). -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -10,7 +10,7 @@
     <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
   </PropertyGroup>
   <ItemGroup>
-    <!-- SDK C# officiel du protocole (Apache-2.0), transport « Streamable HTTP » ; protocole 2026-07-28 (MCP-01). -->
+    <!-- Official C# SDK of the protocol (Apache-2.0), "Streamable HTTP" transport; protocol 2026-07-28 (MCP-01). -->
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
   </ItemGroup>
 </Project>

@@ -15,7 +15,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <!-- Référence directe : Npgsql EF 11.0.0 n'amène que la 11.0.0, en conflit avec EF Core 11.0.1 (MSB3277). -->
+    <!-- Direct reference: Npgsql EF 11.0.0 brings only 11.0.0, in conflict with EF Core 11.0.1 (MSB3277). -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageReference Include="Novell.Directory.Ldap.NETStandard" Version="4.1.0" />
@@ -27,15 +27,15 @@
     <PackageReference Include="PdfPig" Version="0.1.16" />
     <PackageReference Include="SSH.NET" Version="2026.0.1" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
-    <!-- Dépendance de Microsoft.IdentityModel.Tokens (JwtBearer), relevée au-delà des 10.0.15 et 11.0.0 vulnérables (CVE-2026-128145, GHSA-jhxf-6qff-p2jg). -->
+    <!-- Dependency of Microsoft.IdentityModel.Tokens (JwtBearer), raised beyond the vulnerable 10.0.15 and 11.0.0 (CVE-2026-128145, GHSA-jhxf-6qff-p2jg). -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Structure du référentiel NIS 2 (ReCyF), sans le texte des exigences : ADR-0012. -->
+    <!-- Structure of the NIS 2 referential (ReCyF), without the text of the requirements: ADR-0012. -->
     <EmbeddedResource Include="Modules/ComplianceAssessment/Referential/*.csv" />
   </ItemGroup>
   <ItemGroup>
-    <!-- CFG-57 : NTLM géré par .NET pour WinRM, sans bibliothèque GSSAPI dans l'image. -->
+    <!-- CFG-57: NTLM managed by .NET for WinRM, without a GSSAPI library in the image. -->
     <RuntimeHostConfigurationOption Include="System.Net.Security.UseManagedNtlm" Value="true" />
   </ItemGroup>
 </Project>

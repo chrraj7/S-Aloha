@@ -5,14 +5,14 @@ using System.Text.Json;
 
 namespace SAloha.Features.Host;
 
-// Vues de l'API publique lues sur le port interne (OPT-13, ADR-0016) : seuls les champs dont le
-// conteneur se sert ; les autres sont ignorés à la lecture.
+// Views of the public API read on the internal port (OPT-13, ADR-0016): only the fields the
+// container uses; the others are ignored on reading.
 public record IncidentData(int Id, int PerimeterId, string? Reference, string? Title, string? Description, string? Status,
     string? Category, int? ServiceId, string? Impact, string? OwnerType, string? OwnerId, string? OwnerDisplayName,
     DateTime CreatedAt = default);
 public record IncidentRead(IncidentData Incident, List<int> ConfigurationItemIds);
 public record OpenPage(List<IncidentRead> Items, int? Next);
-/// <summary>TRI-07 : groupe signalé à l'API ; <c>Closed</c> : il s'est défait.</summary>
+/// <summary>TRI-07: group reported to the API; <c>Closed</c>: it has broken up.</summary>
 public record OutageSignal(string Feature, IReadOnlyList<int> Members, string? Basis, int? ServiceId, string? Reasons, bool Closed = false);
 public record Neighbour(double Score, bool Lexical, bool Semantic, IncidentData Incident);
 public record SimilarResult(bool Semantic, List<Neighbour> Neighbours);
@@ -23,40 +23,40 @@ public record CategoryData(string Name, bool Active);
 public record FeatureEvent(long Id, string Type, string EntityType, int EntityId, int? PerimeterId, DateTime At);
 public record EventsPage(List<FeatureEvent> Events, long Next, bool Gap);
 public record CitedRef(string Type, int Id);
-/// <summary>TRI-13 : réglages du tri, tels que l'Admin les a fixés.</summary>
+/// <summary>TRI-13: triage settings, as the Admin set them.</summary>
 public record TriageSettingsData(int Neighbours, int MinVoters, int MinSharePercent, int CorrelationWindowMinutes, int OutageThreshold,
     double CorrelationMinSimilarity, bool SuggestCategory, bool SuggestService, bool SuggestGroup, bool SuggestImpact, bool SuggestOutage);
-/// <param name="RequestId">Brouillon de la rédaction assistée : la demande à laquelle il répond (RED-04).</param>
+/// <param name="RequestId">Assisted drafting draft: the request it answers (RED-04).</param>
 public record ProposalInput(string Feature, string TargetType, int TargetId, string Field, string After, string Reasons,
     IReadOnlyList<CitedRef> Cited, double? Confidence, int? RequestId = null);
-/// <summary>CMA-01 : une analyse de la CMDB assistée, telle que l'API la remet ; <c>ConfigurationItemIds</c> null : tout le périmètre.</summary>
+/// <summary>CMA-01: an Assisted CMDB analysis, as the API hands it over; <c>ConfigurationItemIds</c> null: the whole perimeter.</summary>
 public record AnalysisData(int Id, int PerimeterId, List<string> Tasks, List<int>? ConfigurationItemIds, string Status, int ItemCount);
 public record AnalysisReport(string Status, string? Reason = null, int? ProposalCount = null, int? RejectedCount = null);
 public record CiRelationRead(int SourceId, int TargetId, string? Type);
-/// <summary>Un CI dans la vue publique, champs utiles à la CMDB assistée (CMA-07) et ceux qu'elle déclare au pseudonymiseur.</summary>
+/// <summary>A CI in the public view, fields useful to the Assisted CMDB (CMA-07) and those it declares to the pseudonymiser.</summary>
 public record CiRecord(int Id, int PerimeterId, string? Reference, string? Title, string? Description, string? Status, string? CiType,
     string? Environment, string? OperatingSystem, string? Vendor, string? Model, string? SerialNumber, string? IpAddress, string? MacAddress,
     string? OwnerId, List<CiRelationRead>? Outgoing, List<CiRelationRead>? Incoming, string? Criticality = null);
-/// <summary>CMA-12 : réglages de la CMDB assistée : tâches proposées, paires au plus par requête, aide au sas.</summary>
+/// <summary>CMA-12: Assisted CMDB settings: tasks offered, pairs at most per request, staging area assistance.</summary>
 public record CmdbSettingsData(List<string>? Tasks, int PairsPerRequest, bool StagingHelp);
-/// <summary>CMA-04 : convention de nommage d'un type de CI, tenue par les gestionnaires.</summary>
+/// <summary>CMA-04: naming convention of a CI type, maintained by the managers.</summary>
 public record NamingRule(string CiType, string Description, List<string>? Examples);
 
-/// <summary>RED-05, RED-13 : bornes des commentaires envoyés.</summary>
+/// <summary>RED-05, RED-13: bounds of the comments sent.</summary>
 public record DraftingLimits(int Comments = 20, int CommentChars = 1000, int CommentsChars = 8000);
-/// <summary>RED-04 : une demande de brouillon ouverte, telle que l'API la remet, avec le fuseau de l'organisation (RED-05).</summary>
+/// <summary>RED-04: an open draft request, as the API hands it over, with the organisation's time zone (RED-05).</summary>
 public record DraftingRequestData(int Id, string Task, string TargetType, int TargetId, int PerimeterId, string? PerimeterName, string Status,
     DateTime RequestedAt, string? TimeZone, DraftingLimits? Limits);
 public record DraftingReport(string Status, string? Reason = null, int? DiscardedSchema = null, int? DiscardedFacts = null);
-/// <summary>RED-13 : tâches que l'Admin propose.</summary>
+/// <summary>RED-13: tasks the Admin offers.</summary>
 public record DraftingSettingsData(List<string>? Tasks);
-/// <summary>Un incident dans la vue publique, champs utiles à la rédaction assistée (RED-05).</summary>
+/// <summary>An incident in the public view, fields useful to assisted drafting (RED-05).</summary>
 public record DraftIncident(int Id, int PerimeterId, string? Reference, string? Title, string? Description, string? Status, string? Impact,
     string? Category, string? AffectedService, bool IsMajor, string? Resolution, string? ResolutionCode, int? ParentId, string? OwnerId,
     string? OwnerDisplayName, string? CallerId, string? CallerDisplayName, string? CreatedBy, string? CreatedByDisplayName, DateTime CreatedAt);
 public record DraftProblem(int Id, int PerimeterId, string? Reference, string? Title, string? Description, string? Status);
 public record DraftLink(string Type, int Id, string? Reference, string? Title, string? Status);
-/// <summary>Une fiche source lue avec les droits du demandeur (RED-03) : un incident et ses enfants visibles, ou un problème ; leurs liens.</summary>
+/// <summary>A source record read with the requester's rights (RED-03): an incident and its visible children, or a problem; their links.</summary>
 public record DraftRecord(DraftIncident? Incident, DraftProblem? Problem, List<int>? ChildIds, List<DraftLink>? Links);
 public record DraftComment(int Id, string Visibility, string Body, string? Author, string? AuthorDisplayName, DateTime CreatedAt);
 public record DraftComments(List<DraftComment> Comments);
@@ -65,9 +65,9 @@ public record DraftHistoryEntry(long Id, string Action, string? Field, string? O
     DateTime At);
 
 /// <summary>
-/// Client du port interne de l'API (<c>Api:Url</c>, <c>http://api:8081</c>), avec le jeton du conteneur
-/// (OPT-10). Le jeton n'est jamais journalisé. Une réponse inattendue lève une exception, que la boucle
-/// d'événements journalise avant de réessayer.
+/// Client of the API's internal port (<c>Api:Url</c>, <c>http://api:8081</c>), with the container's token
+/// (OPT-10). The token is never logged. An unexpected response throws an exception, which the event
+/// loop logs before retrying.
 /// </summary>
 public class ApiClient
 {
@@ -84,10 +84,10 @@ public class ApiClient
         if (!string.IsNullOrEmpty(token)) http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
     }
 
-    /// <summary><c>Api:Url</c> donnée : sans elle, le conteneur ne lit rien et ne propose rien.</summary>
+    /// <summary><c>Api:Url</c> given: without it, the container reads nothing and proposes nothing.</summary>
     public bool Configured { get; }
 
-    /// <summary>OPT-12 : une page du fil ; null si l'API le refuse (403 : aucune fonctionnalité activée ne le lit).</summary>
+    /// <summary>OPT-12: a page of the feed; null if the API refuses it (403: no enabled feature reads it).</summary>
     public async Task<EventsPage?> EventsAsync(long after, int limit, CancellationToken ct)
     {
         using var res = await http.GetAsync($"internal/events?after={after}&limit={limit}", ct);
@@ -96,7 +96,7 @@ public class ApiClient
         return await res.Content.ReadFromJsonAsync<EventsPage>(Json, ct);
     }
 
-    /// <summary>Un incident et ses CI reliés ; null s'il n'existe plus.</summary>
+    /// <summary>An incident and its linked CIs; null if it no longer exists.</summary>
     public async Task<IncidentRead?> IncidentAsync(int id, CancellationToken ct)
     {
         using var res = await http.GetAsync($"internal/incidents/{id}", ct);
@@ -121,7 +121,7 @@ public class ApiClient
     public async Task<List<CategoryData>> CategoriesAsync(string practice, CancellationToken ct) =>
         (await http.GetFromJsonAsync<List<CategoryData>>($"internal/categories?practice={practice}", Json, ct))!;
 
-    /// <summary>TRI-13 : réglages d'une fonctionnalité ; null si l'API n'en sert pas (ancienne version, 403, 404).</summary>
+    /// <summary>TRI-13: settings of a feature; null if the API serves none (older version, 403, 404).</summary>
     public async Task<TriageSettingsData?> TriageSettingsAsync(CancellationToken ct)
     {
         using var res = await http.GetAsync("internal/features/assisted-ticket-triage/settings", ct);
@@ -129,7 +129,7 @@ public class ApiClient
         return await res.Content.ReadFromJsonAsync<TriageSettingsData>(Json, ct);
     }
 
-    /// <summary>CMA-12 : réglages de la CMDB assistée ; null si l'API n'en sert pas (ancienne version, 403, 404).</summary>
+    /// <summary>CMA-12: Assisted CMDB settings; null if the API serves none (older version, 403, 404).</summary>
     public async Task<CmdbSettingsData?> CmdbSettingsAsync(CancellationToken ct)
     {
         using var res = await http.GetAsync("internal/features/assisted-cmdb/settings", ct);
@@ -138,8 +138,8 @@ public class ApiClient
     }
 
     /// <summary>
-    /// OPT-23 : réglages du modèle de langage, clé comprise ; null si l'API les refuse (403 : aucune fonctionnalité qui
-    /// s'en sert n'est activée). Relus à chaque appel du modèle, jamais écrits.
+    /// OPT-23: language model settings, key included; null if the API refuses them (403: no feature that
+    /// uses them is enabled). Read again on each call to the model, never written.
     /// </summary>
     public async Task<LanguageModel.LanguageModelSettingsData?> LanguageModelSettingsAsync(CancellationToken ct)
     {
@@ -149,14 +149,14 @@ public class ApiClient
         return await res.Content.ReadFromJsonAsync<LanguageModel.LanguageModelSettingsData>(Json, ct);
     }
 
-    /// <summary>OPT-27 : trace d'un appel au modèle ; faux si l'API la refuse (fonctionnalité coupée, champ hors bornes).</summary>
+    /// <summary>OPT-27: trace of a call to the model; false if the API refuses it (feature switched off, field out of bounds).</summary>
     public async Task<bool> TraceLanguageModelCallAsync(LanguageModel.LanguageModelCall call, CancellationToken ct)
     {
         using var res = await http.PostAsJsonAsync("internal/language-model/calls", call, Json, ct);
         return res.IsSuccessStatusCode;
     }
 
-    /// <summary>CMA-01 : une analyse annoncée par le fil ; null si elle n'existe plus.</summary>
+    /// <summary>CMA-01: an analysis announced by the feed; null if it no longer exists.</summary>
     public async Task<AnalysisData?> AnalysisAsync(int id, CancellationToken ct)
     {
         using var res = await http.GetAsync($"internal/assisted-cmdb/analyses/{id}", ct);
@@ -165,22 +165,22 @@ public class ApiClient
         return await res.Content.ReadFromJsonAsync<AnalysisData>(Json, ct);
     }
 
-    /// <summary>CMA-01 : compte rendu d'une analyse ; faux si l'API le refuse (analyse finie entre-temps).</summary>
+    /// <summary>CMA-01: report of an analysis; false if the API refuses it (analysis finished in the meantime).</summary>
     public async Task<bool> ReportAnalysisAsync(int id, AnalysisReport report, CancellationToken ct)
     {
         using var res = await http.PutAsJsonAsync($"internal/assisted-cmdb/analyses/{id}", report, Json, ct);
         return res.IsSuccessStatusCode;
     }
 
-    /// <summary>CMA-01 : une page des CI d'un périmètre (hors retirés), après l'identifiant donné.</summary>
+    /// <summary>CMA-01: a page of the CIs of a perimeter (retired ones excluded), after the given identifier.</summary>
     public async Task<List<CiRecord>> PerimeterItemsAsync(int perimeter, int after, CancellationToken ct) =>
         (await http.GetFromJsonAsync<List<CiRecord>>($"internal/configuration-items?perimeter={perimeter}&after={after}", Json, ct))!;
 
-    /// <summary>Des CI désignés, dans la vue complète (50 par appel au plus).</summary>
+    /// <summary>Designated CIs, in the full view (50 per call at most).</summary>
     public async Task<List<CiRecord>> CiRecordsAsync(IReadOnlyCollection<int> ids, CancellationToken ct) =>
         ids.Count == 0 ? [] : (await http.GetFromJsonAsync<List<CiRecord>>($"internal/configuration-items?ids={string.Join(',', ids)}", Json, ct))!;
 
-    /// <summary>CMA-04 : conventions de nommage ; aucune si l'API n'en sert pas (404).</summary>
+    /// <summary>CMA-04: naming conventions; none if the API serves none (404).</summary>
     public async Task<List<NamingRule>> NamingAsync(CancellationToken ct)
     {
         using var res = await http.GetAsync("internal/assisted-cmdb/naming", ct);
@@ -190,14 +190,14 @@ public class ApiClient
     }
 
     /// <summary>
-    /// CMA-06 : paires du périmètre dont la fusion a été rejetée, identifiants dans l'ordre croissant. Sans elles, l'analyse
-    /// échoue : une paire rejetée n'est plus jamais soumise au modèle.
+    /// CMA-06: pairs of the perimeter whose merge was rejected, identifiers in ascending order. Without them, the analysis
+    /// fails: a rejected pair is never submitted to the model again.
     /// </summary>
     public async Task<HashSet<(int, int)>> DeclinedPairsAsync(int perimeter, CancellationToken ct) =>
         ((await http.GetFromJsonAsync<List<int[]>>($"internal/assisted-cmdb/declined-pairs?perimeter={perimeter}", Json, ct)) ?? [])
             .Where(p => p.Length == 2).Select(p => (Math.Min(p[0], p[1]), Math.Max(p[0], p[1]))).ToHashSet();
 
-    /// <summary>CMA-08 : une tâche de découverte finie et les actifs qu'elle laisse au sas sans rapprochement ; null si elle a disparu.</summary>
+    /// <summary>CMA-08: a finished discovery task and the assets it leaves unreconciled in the staging area; null if it has disappeared.</summary>
     public async Task<AssistedCmdb.StagingRead?> StagingAsync(int job, CancellationToken ct)
     {
         using var res = await http.GetAsync($"internal/discovery/staging?job={job}", ct);
@@ -206,18 +206,18 @@ public class ApiClient
         return await res.Content.ReadFromJsonAsync<AssistedCmdb.StagingRead>(Json, ct);
     }
 
-    /// <summary>TRI-06 : une page des incidents ouverts, avec leurs CI reliés.</summary>
+    /// <summary>TRI-06: a page of the open incidents, with their linked CIs.</summary>
     public async Task<OpenPage> OpenIncidentsAsync(int after, CancellationToken ct) =>
         (await http.GetFromJsonAsync<OpenPage>($"internal/incidents/open?after={after}&limit=500", Json, ct))!;
 
-    /// <summary>TRI-07 : signalement d'une panne probable, formée, changée ou défaite.</summary>
+    /// <summary>TRI-07: report of a probable outage, formed, changed or broken up.</summary>
     public async Task<bool> SignalOutageAsync(OutageSignal signal, CancellationToken ct)
     {
         using var res = await http.PostAsJsonAsync("internal/outages", signal, Json, ct);
         return res.IsSuccessStatusCode;
     }
 
-    /// <summary>RED-04 : une demande de brouillon annoncée par le fil ; null si elle n'existe plus ou n'est plus ouverte (404, 409).</summary>
+    /// <summary>RED-04: a draft request announced by the feed; null if it no longer exists or is no longer open (404, 409).</summary>
     public async Task<DraftingRequestData?> DraftingRequestAsync(int id, CancellationToken ct)
     {
         using var res = await http.GetAsync($"internal/assisted-drafting/requests/{id}", ct);
@@ -226,14 +226,14 @@ public class ApiClient
         return await res.Content.ReadFromJsonAsync<DraftingRequestData>(Json, ct);
     }
 
-    /// <summary>RED-04 : compte rendu d'une demande ; faux si l'API le refuse (demande finie entre-temps).</summary>
+    /// <summary>RED-04: report of a request; false if the API refuses it (request finished in the meantime).</summary>
     public async Task<bool> ReportDraftingAsync(int id, DraftingReport report, CancellationToken ct)
     {
         using var res = await http.PostAsJsonAsync($"internal/assisted-drafting/requests/{id}", report, Json, ct);
         return res.IsSuccessStatusCode;
     }
 
-    /// <summary>RED-13 : réglages de la rédaction assistée ; null si l'API n'en sert pas.</summary>
+    /// <summary>RED-13: assisted drafting settings; null if the API serves none.</summary>
     public async Task<DraftingSettingsData?> DraftingSettingsAsync(CancellationToken ct)
     {
         using var res = await http.GetAsync("internal/features/assisted-drafting/settings", ct);
@@ -242,8 +242,8 @@ public class ApiClient
     }
 
     /// <summary>
-    /// RED-03 : une source de la demande, lue avec les droits du demandeur ; null si elle lui est invisible ou a disparu (404).
-    /// <paramref name="part"/> : vide (la fiche), <c>comments</c> ou <c>history</c>.
+    /// RED-03: a source of the request, read with the requester's rights; null if it is invisible to them or has disappeared (404).
+    /// <paramref name="part"/>: empty (the record), <c>comments</c> or <c>history</c>.
     /// </summary>
     private async Task<T?> SourceAsync<T>(int request, string type, int id, string part, CancellationToken ct) where T : class
     {
@@ -263,8 +263,8 @@ public class ApiClient
         await SourceAsync<List<DraftHistoryEntry>>(request, type, id, "history", ct) ?? [];
 
     /// <summary>
-    /// RED-08 : parmi ces noms de forme <c>prenom.nom</c>, ceux qui sont des comptes de l'annuaire ; null si l'API ne peut pas
-    /// le dire (annuaire injoignable, 503 ; demande finie, 409).
+    /// RED-08: among these <c>firstname.lastname</c> names, those that are directory accounts; null if the API cannot
+    /// tell (directory unreachable, 503; request finished, 409).
     /// </summary>
     public async Task<List<string>?> DraftAccountsAsync(int request, IReadOnlyCollection<string> names, CancellationToken ct)
     {
@@ -273,7 +273,7 @@ public class ApiClient
         return (await res.Content.ReadFromJsonAsync<DraftAccounts>(Json, ct))?.Accounts ?? [];
     }
 
-    /// <summary>OPT-14 : dépôt d'une proposition ; faux si l'API la refuse (champ, valeur, cible, fonctionnalité coupée).</summary>
+    /// <summary>OPT-14: delivery of a proposal; false if the API refuses it (field, value, target, feature switched off).</summary>
     public async Task<bool> ProposeAsync(ProposalInput proposal, CancellationToken ct)
     {
         using var res = await http.PostAsJsonAsync("internal/proposals", proposal, Json, ct);

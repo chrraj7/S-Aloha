@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Provisionne le domaine au premier démarrage (volume /data vide), puis crée
-# les groupes S-Aloha, le compte de service et les comptes de démo s'ils
-# manquent. Idempotent : un redémarrage ne touche à rien d'existant.
+# Provisions the domain on first start (empty /data volume), then creates
+# the S-Aloha groups, the service account and the demo accounts if they are
+# missing. Idempotent: a restart touches nothing that exists.
 #
-# Variables : AD_REALM, AD_DOMAIN, AD_ADMIN_PASSWORD, SVC_PASSWORD,
-#             DEMO_ADMIN_PASSWORD, DEMO_MANAGER_PASSWORD, DEMO_USER_PASSWORD
+# Variables: AD_REALM, AD_DOMAIN, AD_ADMIN_PASSWORD, SVC_PASSWORD,
+#            DEMO_ADMIN_PASSWORD, DEMO_MANAGER_PASSWORD, DEMO_USER_PASSWORD
 set -euo pipefail
 
 CONF=/data/etc/smb.conf
@@ -18,11 +18,11 @@ if [ ! -f /data/private/sam.ldb ]; then
     --adminpass="$AD_ADMIN_PASSWORD"
 fi
 
-# Liaison simple sans TLS autorisée : la configuration d'évaluation de S-Aloha
-# interroge l'annuaire en LDAP 389 (voir docs/reference/security.md). Le
-# provisionnement n'écrit pas cette option : on la pose dans [global].
-# Les mises à jour DNS dynamiques sont coupées : le DNS interne du DC contient
-# déjà ses enregistrements, et personne d'autre ne l'interroge.
+# Simple bind without TLS allowed: S-Aloha's evaluation configuration
+# queries the directory over LDAP 389 (see docs/reference/security.md). The
+# provisioning does not write this option: it is set in [global].
+# Dynamic DNS updates are switched off: the DC's internal DNS already holds
+# its records, and nobody else queries it.
 grep -q 'ldap server require strong auth' "$CONF" || sed -i '/^\[global\]/a\
 \tldap server require strong auth = no\
 \tdns update command = /bin/true' "$CONF"
@@ -33,10 +33,10 @@ ensure_group() {
   st group show "$1" >/dev/null 2>&1 || st group add "$1"
 }
 
-# ensure_user <compte> <prénom> <nom> <mot de passe> [groupe]
+# ensure_user <account> <first name> <last name> <password> [group]
 ensure_user() {
   if ! st user show "$1" >/dev/null 2>&1; then
-    # CN = nom de compte, pour un DN prévisible (CN=svc-saloha,CN=Users,…).
+    # CN = account name, for a predictable DN (CN=svc-saloha,CN=Users,…).
     st user create "$1" "$4" --given-name="$2" --surname="$3" --use-username-as-cn
     st user setexpiry "$1" --noexpiry
   fi

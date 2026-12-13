@@ -4,26 +4,26 @@ using SAloha.Features.LanguageModel;
 
 namespace SAloha.Features.AssistedCmdb;
 
-/// <summary>Un CI source et les CI de l'analyse que sa description cite : les cibles possibles de ses relations.</summary>
+/// <summary>A source CI and the CIs of the analysis its description cites: the possible targets of its relationships.</summary>
 public record RelationSubject(CiRecord Source, IReadOnlyList<CiRecord> Targets);
 
-/// <summary>Une relation tirée d'une réponse du modèle : source, cible, type, motif.</summary>
+/// <summary>A relationship drawn from a model answer: source, target, type, reason.</summary>
 public record RelationProposal(int Source, int Target, string Type, string Reasons);
 
 /// <summary>
-/// CMA-02 : la tâche Relier, en fonctions pures. Les dépendances que la CMDB n'a pas sont souvent écrites dans les
-/// descriptions (« dépend de la base BDD-PAIE ») : le conteneur ne soumet que les CI dont la description cite le nom ou la
-/// référence d'un autre CI de l'analyse, avec ces seules cibles ; le modèle ne voit jamais toute la CMDB. Une réponse qui
-/// relie un CI hors de l'analyse, un CI à lui-même, ou reprend une relation existante est écartée et comptée (CMA-09).
+/// CMA-02: the Link task, as pure functions. The dependencies the CMDB lacks are often written in the
+/// descriptions ("depends on the DB-PAY database"): the container submits only the CIs whose description cites the name or the
+/// reference of another CI of the analysis, with those targets alone; the model never sees the whole CMDB. An answer that
+/// links a CI outside the analysis, a CI to itself, or repeats an existing relationship is discarded and counted (CMA-09).
 /// </summary>
 public static class Relations
 {
     public const string Task = "relate";
-    /// <summary>CI sources par requête, comme les lots des autres tâches.</summary>
+    /// <summary>Source CIs per request, like the batches of the other tasks.</summary>
     public const int SourcesPerRequest = 20;
     public static readonly string[] Types = ["Depends on", "Hosts", "Part of", "Connects to"];
 
-    /// <summary>Un nom cité : son nom normalisé (quatre caractères au moins), entier dans la description normalisée, ou sa référence.</summary>
+    /// <summary>A cited name: its normalised name (four characters at least), whole in the normalised description, or its reference.</summary>
     private static bool Cites(string description, string normalized, CiRecord target)
     {
         var name = Duplicates.Normalize(target.Title);
@@ -31,7 +31,7 @@ public static class Relations
             || (target.Reference is { Length: > 0 } reference && description.Contains(reference, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>Les CI de l'analyse dont la description cite au moins un autre CI de l'analyse, avec ces cibles.</summary>
+    /// <summary>The CIs of the analysis whose description cites at least one other CI of the analysis, with those targets.</summary>
     public static List<RelationSubject> Subjects(IReadOnlyList<CiRecord> items) =>
         items.Where(c => !string.IsNullOrWhiteSpace(c.Description)).OrderBy(c => c.Id).Select(source =>
         {
@@ -52,7 +52,7 @@ public static class Relations
         + "target), “Connects to” (the source exchanges with the target). Propose neither a relation already listed in “relations” "
         + "nor a relation that is merely possible." + CmdbTasks.Common;
 
-    /// <summary>CMA-07 : chaque source décrite par ses champs utiles, pseudonymisés ; ses cibles par leur nom et leur type.</summary>
+    /// <summary>CMA-07: each source described by its useful fields, pseudonymised; its targets by their name and type.</summary>
     public static string Input(IReadOnlyList<RelationSubject> subjects, IReadOnlyDictionary<int, string> titles, Pseudonymizer pseudo) =>
         CmdbTasks.Serialize(subjects.Select(s => new
         {
@@ -61,8 +61,8 @@ public static class Relations
         }));
 
     /// <summary>
-    /// CMA-09 : les relations d'une réponse valide. Écartée et comptée : une source hors de la requête, une cible hors de
-    /// l'analyse, une relation d'un CI vers lui-même ou qui existe déjà. Ignorée sans compter : la même relation proposée deux fois.
+    /// CMA-09: the relationships of a valid answer. Discarded and counted: a source outside the request, a target outside
+    /// the analysis, a relationship from a CI to itself or one that already exists. Ignored without counting: the same relationship proposed twice.
     /// </summary>
     public static (List<RelationProposal> Kept, int Rejected) Read(JsonElement output, IReadOnlyList<RelationSubject> subjects,
         IReadOnlySet<int> analysis)

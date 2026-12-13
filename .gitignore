@@ -4,11 +4,11 @@ bin/
 obj/
 *.user
 
-# Caches Python (scripts/)
+# Python caches (scripts/)
 __pycache__/
 *.pyc
 
-# Certificats et clés du serveur HTTPS (S2)
+# Certificates and keys of the HTTPS server (S2)
 https/certs/*.pem
 https/certs/*.key
 

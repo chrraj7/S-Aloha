@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <!-- Conteneur « features » (ADR-0023) : le tri assisté des tickets, la CMDB assistée et les
-       fonctionnalités optionnelles à venir, hors de l'API. Une fonctionnalité de plus = un dossier
-       de plus ici, sans image ni profil du compose de plus. -->
+  <!-- "features" container (ADR-0023): assisted ticket triage, the Assisted CMDB and the
+       optional features to come, outside the API. One more feature = one more folder
+       here, without one more image or compose profile. -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>

@@ -5,10 +5,10 @@ using System.Net.Sockets;
 namespace SAloha.Agent.Inventory;
 
 /// <summary>
-/// Inventaire du poste (CFG-63, ADR-0026 point 2) : celui que lisent déjà les collecteurs SSH et
-/// WinRM de l'API — nom, système, constructeur, modèle, numéro de série, interfaces, logiciels
-/// installés, services actifs. Rien de ce qui touche un utilisateur : ni compte connecté, ni
-/// profil, ni fichiers, ni navigation.
+/// Inventory of the workstation (CFG-63, ADR-0026 point 2): the one the API's SSH and WinRM
+/// collectors already read — name, system, manufacturer, model, serial number, interfaces, installed
+/// software, active services. Nothing that concerns a user: no signed-in account, no
+/// profile, no files, no browsing.
 /// </summary>
 public static class PostInventory
 {
@@ -17,7 +17,7 @@ public static class PostInventory
         : OperatingSystem.IsLinux() ? LinuxInventory.Collect()
         : throw new PlatformNotSupportedException("Agent built for Windows x64 and Linux x64.");
 
-    /// <summary>Nom court, nom complet et domaine du poste ; un nom DNS introuvable n'empêche rien.</summary>
+    /// <summary>Short name, full name and domain of the workstation; a DNS name that cannot be found prevents nothing.</summary>
     public static (string Hostname, string? Fqdn, string? Domain) Names(string? domainHint = null)
     {
         var host = Dns.GetHostName().Trim().TrimEnd('.');
@@ -41,7 +41,7 @@ public static class PostInventory
         return (host.ToLowerInvariant(), fqdn?.ToLowerInvariant(), domain?.ToLowerInvariant());
     }
 
-    /// <summary>Interfaces réseau actives, hors boucle locale : nom, MAC, adresses.</summary>
+    /// <summary>Active network interfaces, loopback excluded: name, MAC, addresses.</summary>
     public static List<NetworkInterfaceInfo> Interfaces() =>
         NetworkInterface.GetAllNetworkInterfaces()
             .Where(n => n.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel)
@@ -49,12 +49,12 @@ public static class PostInventory
             .Select(n => new NetworkInterfaceInfo(Clean(n.Name), Mac(n.GetPhysicalAddress()),
                 n.GetIPProperties().UnicastAddresses.Select(a => a.Address)
                     .Where(a => a.AddressFamily is AddressFamily.InterNetwork or AddressFamily.InterNetworkV6 && !IPAddress.IsLoopback(a))
-                    // Sans la zone d'une adresse de lien local (« fe80::1%2 ») : l'API attend une adresse seule.
+                    // Without the zone of a link-local address ("fe80::1%2"): the API expects an address alone.
                     .Select(a => a.ToString().Split('%')[0]).Take(16).ToList()))
             .Where(i => i.Mac is not null || i.Addresses.Count > 0)
             .Take(AgentInfo.MaxInterfaces).ToList();
 
-    /// <summary>MAC au format 00:1A:2B:3C:4D:5E ; vide ou nulle, rien.</summary>
+    /// <summary>MAC in the 00:1A:2B:3C:4D:5E format; empty or null, nothing.</summary>
     public static string? Mac(PhysicalAddress address)
     {
         var bytes = address.GetAddressBytes();
@@ -65,7 +65,7 @@ public static class PostInventory
         ["", "0", "none", "default string", "to be filled by o.e.m.", "not specified", "not applicable", "system serial number",
          "system product name", "system manufacturer", "o.e.m.", "123456789"];
 
-    /// <summary>Valeur utile d'un champ du micrologiciel : les valeurs de remplissage des constructeurs sont écartées.</summary>
+    /// <summary>Useful value of a firmware field: the manufacturers' filler values are discarded.</summary>
     public static string? Useful(string? value) => Clean(value) is { } v && !Placeholders.Contains(v.ToLowerInvariant()) ? v : null;
 
     public static string? Clean(string? value, int max = 200)
@@ -74,18 +74,18 @@ public static class PostInventory
         return string.IsNullOrEmpty(value) ? null : value.Length <= max ? value : value[..max];
     }
 
-    /// <summary>Logiciels sans doublon, dans la limite de l'API.</summary>
+    /// <summary>Software without duplicates, within the API's limit.</summary>
     public static List<SoftwareInfo> Distinct(IEnumerable<SoftwareInfo> software) =>
         software.DistinctBy(s => (s.Name.ToLowerInvariant(), s.Version)).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
             .Take(AgentInfo.MaxSoftware).ToList();
 
-    /// <summary>Services sans doublon, triés, dans la limite de l'API.</summary>
+    /// <summary>Services without duplicates, sorted, within the API's limit.</summary>
     public static List<string> Distinct(IEnumerable<string> services) =>
         services.Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).Take(AgentInfo.MaxServices).ToList();
 
     /// <summary>
-    /// Type SMBIOS du châssis (DMI) → « workstation » (bureau, portable, tablette…) ou « server »
-    /// (serveur, lame, baie) ; sinon rien.
+    /// SMBIOS chassis type (DMI) → "workstation" (desktop, laptop, tablet…) or "server"
+    /// (server, blade, rack); otherwise nothing.
     /// </summary>
     public static string? KindOfChassis(int? chassis) => chassis switch
     {

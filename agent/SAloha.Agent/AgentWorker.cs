@@ -7,8 +7,8 @@ namespace SAloha.Agent;
 public sealed record AgentPaths(string Config, string Identity);
 
 /// <summary>
-/// Service de l'agent (service Windows sous <c>LocalService</c>, unité systemd sous un compte
-/// système dédié) : un cycle au démarrage, puis au rythme de <see cref="Schedule"/> (CFG-61).
+/// Agent service (Windows service under <c>LocalService</c>, systemd unit under a dedicated
+/// system account): one cycle at start-up, then at the pace of <see cref="Schedule"/> (CFG-61).
 /// </summary>
 public sealed class AgentWorker(AgentPaths paths, ILogger<AgentWorker> logger) : BackgroundService
 {

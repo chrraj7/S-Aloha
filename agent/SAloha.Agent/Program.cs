@@ -5,13 +5,13 @@ using Microsoft.Extensions.Logging;
 using SAloha.Agent;
 using SAloha.Agent.Inventory;
 
-// Agent d'inventaire de S-Aloha (CFG-63, ADR-0026).
-//   saloha-agent [run]      service : un rapport au démarrage, puis à l'intervalle du périmètre
-//   saloha-agent once       un cycle (enrôlement au besoin, un rapport), pour vérifier l'installation
-//   saloha-agent inventory  affiche le rapport qui serait envoyé, sans rien envoyer
+// S-Aloha inventory agent (CFG-63, ADR-0026).
+//   saloha-agent [run]      service: a report at start-up, then at the perimeter's interval
+//   saloha-agent once       one cycle (enrolment if needed, one report), to check the installation
+//   saloha-agent inventory  shows the report that would be sent, without sending anything
 //   saloha-agent version
-// Options : --config <fichier> (sinon SALOHA_AGENT_CONFIG, sinon l'emplacement par défaut),
-//           --identity <fichier> (sinon SALOHA_AGENT_IDENTITY).
+// Options: --config <file> (otherwise SALOHA_AGENT_CONFIG, otherwise the default location),
+//          --identity <file> (otherwise SALOHA_AGENT_IDENTITY).
 
 var command = args.FirstOrDefault(a => !a.StartsWith("--")) ?? "run";
 string Option(string name, string? environment, string fallback)

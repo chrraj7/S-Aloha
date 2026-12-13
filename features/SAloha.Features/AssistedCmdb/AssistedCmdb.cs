@@ -4,19 +4,19 @@ using SAloha.Features.LanguageModel;
 namespace SAloha.Features.AssistedCmdb;
 
 /// <summary>
-/// CMDB assistée (clé <c>assisted-cmdb</c>, docs/reference/assisted-cmdb.md). Une analyse lancée par un gestionnaire
-/// arrive par le fil (<c>analysis.requested</c>, CMA-01) ; le conteneur lit ses CI (la sélection, ou le périmètre page
-/// après page), les soumet au modèle de langage par lots, une requête par tâche et par lot, et dépose les propositions
-/// retenues (OPT-14), qu'un gestionnaire décide (CMA-03). Il rend compte après chaque lot ; un modèle en panne met
-/// l'analyse en échec, motif donné (OPT-28). Renommer, Normaliser, Reclasser et Criticité vont par lots de CI (CMA-02) ;
-/// Relier ne soumet que les CI dont la description cite un autre CI de l'analyse ; Fusionner, les paires candidates de toute
-/// l'analyse, présélectionnées ici, par requêtes de 50 au plus (CMA-06). Les réglages de l'Admin (CMA-12) sont relus à
-/// chaque analyse.
+/// Assisted CMDB (key <c>assisted-cmdb</c>, docs/reference/assisted-cmdb.md). An analysis run by a manager
+/// arrives through the feed (<c>analysis.requested</c>, CMA-01); the container reads its CIs (the selection, or the perimeter page
+/// after page), submits them to the language model in batches, one request per task and per batch, and delivers the proposals
+/// kept (OPT-14), which a manager decides (CMA-03). It reports after each batch; a failing model puts
+/// the analysis in failure, with the reason given (OPT-28). Rename, Normalise, Reclassify and Criticality go by batches of CIs (CMA-02);
+/// Link submits only the CIs whose description cites another CI of the analysis; Merge, the candidate pairs of the whole
+/// analysis, preselected here, by requests of 50 at most (CMA-06). The Admin's settings (CMA-12) are read again for
+/// each analysis.
 /// </summary>
 public class AssistedCmdb(ApiClient api, LanguageModelClient model, ILogger<AssistedCmdb> log) : IContainerFeature, IEventHandler
 {
     public const string FeatureKey = "assisted-cmdb";
-    /// <summary>CI par requête au modèle : assez pour comparer, assez peu pour une réponse courte et un délai borné.</summary>
+    /// <summary>CIs per request to the model: enough to compare, few enough for a short answer and a bounded delay.</summary>
     public const int BatchSize = 20;
     public static readonly string[] Supported =
         [CmdbTasks.Rename, CmdbTasks.Normalize, CmdbTasks.Reclassify, CmdbTasks.Criticality, Relations.Task, Duplicates.Task];
@@ -34,13 +34,13 @@ public class AssistedCmdb(ApiClient api, LanguageModelClient model, ILogger<Assi
         }
         if (e.EntityType != "cmdb-analysis") return;
         var analysis = await api.AnalysisAsync(e.EntityId, ct);
-        // Rejoué après un redémarrage, ou déjà prise : une analyse qui n'est plus en file ne se refait pas.
+        // Replayed after a restart, or already taken: an analysis that is no longer queued is not redone.
         if (analysis is null || analysis.Status != "Queued") return;
         if (!await api.ReportAnalysisAsync(analysis.Id, new AnalysisReport("In progress"), ct)) return;
 
         int proposals = 0, rejected = 0;
-        // Une requête au modèle : la sortie validée, ou null (non conforme deux fois : comptée, on continue) ; un modèle en
-        // panne ou trop lent arrête l'analyse (OPT-28).
+        // One request to the model: the validated output, or null (non-compliant twice: counted, we go on); a failing
+        // or too slow model stops the analysis (OPT-28).
         async Task<System.Text.Json.JsonElement?> AskAsync(string task, string instructions, string input, System.Text.Json.JsonElement schema,
             Pseudonymizer pseudo)
         {
@@ -59,8 +59,8 @@ public class AssistedCmdb(ApiClient api, LanguageModelClient model, ILogger<Assi
 
         try
         {
-            // CMA-12 : une tâche que l'Admin a retirée depuis le lancement n'est pas traitée ; les paires vont par requêtes de
-            // la taille réglée, 50 au plus (CMA-06). Sans réglages lisibles, ceux par défaut.
+            // CMA-12: a task the Admin has withdrawn since the run is not handled; the pairs go by requests of
+            // the set size, 50 at most (CMA-06). Without readable settings, the default ones.
             var settings = await api.CmdbSettingsAsync(ct);
             var tasks = analysis.Tasks.Where(t => Supported.Contains(t) && (settings?.Tasks is not { } offered || offered.Contains(t))).ToList();
             var pairsPerRequest = Math.Clamp(settings?.PairsPerRequest ?? Duplicates.PairsPerRequest, 1, Duplicates.PairsPerRequest);
@@ -73,7 +73,7 @@ public class AssistedCmdb(ApiClient api, LanguageModelClient model, ILogger<Assi
             {
                 foreach (var task in perBatch)
                 {
-                    // CMA-04 : sans convention pour un type, Renommer ne s'y applique pas ; Criticité ne vise que les applications sans criticité.
+                    // CMA-04: without a convention for a type, Rename does not apply to it; Criticality targets only the applications without a criticality.
                     var subject = task switch
                     {
                         CmdbTasks.Rename => batch.Where(c => named.Contains(c.CiType ?? "")).ToList(),
@@ -89,12 +89,12 @@ public class AssistedCmdb(ApiClient api, LanguageModelClient model, ILogger<Assi
                     rejected += refused;
                     foreach (var p in kept) await ProposeAsync(p.Ci, p.Field, p.Value, p.Reasons);
                 }
-                // Le compte rendu de chaque lot garde l'analyse vivante côté API.
+                // The report of each batch keeps the analysis alive on the API side.
                 await KeepAliveAsync();
             }
             if (tasks.Contains(Relations.Task))
             {
-                // CMA-02 : seuls les CI dont la description cite un autre CI de l'analyse, avec ces seules cibles.
+                // CMA-02: only the CIs whose description cites another CI of the analysis, with those targets alone.
                 var analysed = items.Select(c => c.Id).ToHashSet();
                 foreach (var chunk in Relations.Subjects(items).Chunk(Relations.SourcesPerRequest))
                 {
@@ -110,7 +110,7 @@ public class AssistedCmdb(ApiClient api, LanguageModelClient model, ILogger<Assi
             }
             if (tasks.Contains(Duplicates.Task))
             {
-                // CMA-06 : le modèle ne juge que les paires présélectionnées, jamais une paire rejetée.
+                // CMA-06: the model judges only the preselected pairs, never a rejected pair.
                 var declined = await api.DeclinedPairsAsync(analysis.PerimeterId, ct);
                 var byId = items.ToDictionary(c => c.Id);
                 foreach (var chunk in Duplicates.Candidates(items, declined).Chunk(pairsPerRequest))
@@ -139,13 +139,13 @@ public class AssistedCmdb(ApiClient api, LanguageModelClient model, ILogger<Assi
         }
     }
 
-    /// <summary>Le modèle en panne ou trop lent : l'analyse s'arrête, en échec, avec ce motif (OPT-28).</summary>
+    /// <summary>The model failing or too slow: the analysis stops, in failure, with this reason (OPT-28).</summary>
     private sealed class ModelFailed(string reason) : Exception(reason);
 
     /// <summary>
-    /// CMA-08 : à la fin d'une tâche de découverte dont l'option est cochée, un CI candidat ou un type pour chaque actif qu'elle
-    /// laisse au sas, par requêtes de 20 actifs. Rien ne se refait : le prochain passage de la tâche rafraîchit les propositions.
-    /// Un modèle en panne arrête l'aide, journalisée, sans autre effet.
+    /// CMA-08: at the end of a discovery task whose option is ticked, a candidate CI or a type for each asset it
+    /// leaves in the staging area, by requests of 20 assets. Nothing is redone: the task's next run refreshes the proposals.
+    /// A failing model stops the assistance, logged, with no other effect.
     /// </summary>
     private async Task StagingAsync(int jobId, CancellationToken ct)
     {
@@ -175,14 +175,14 @@ public class AssistedCmdb(ApiClient api, LanguageModelClient model, ILogger<Assi
         }
     }
 
-    /// <summary>Les CI de l'analyse : la sélection (par 50), ou le périmètre page après page.</summary>
+    /// <summary>The CIs of the analysis: the selection (by 50), or the perimeter page after page.</summary>
     private async Task<List<CiRecord>> ItemsAsync(AnalysisData analysis, CancellationToken ct)
     {
         var items = new List<CiRecord>();
         if (analysis.ConfigurationItemIds is { } ids)
         {
             foreach (var chunk in ids.Chunk(50)) items.AddRange(await api.CiRecordsAsync(chunk, ct));
-            // Une sélection ne sort jamais du périmètre de l'analyse (CMA-07).
+            // A selection never leaves the perimeter of the analysis (CMA-07).
             return items.Where(c => c.PerimeterId == analysis.PerimeterId && c.Status != "Retired").ToList();
         }
         for (var after = 0; ;)

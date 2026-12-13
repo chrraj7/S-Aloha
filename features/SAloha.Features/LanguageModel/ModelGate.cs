@@ -1,9 +1,9 @@
 namespace SAloha.Features.LanguageModel;
 
 /// <summary>
-/// OPT-28 : une requête au modèle à la fois. Quand il est pris, les suivantes attendent dans l'ordre d'arrivée, sauf
-/// celles qu'un utilisateur attend (rédaction assistée, RED-04) : elles passent avant les lots suivants d'une analyse de
-/// fond. Une attente annulée quitte la file sans prendre le modèle.
+/// OPT-28: one request to the model at a time. When it is busy, the next ones wait in order of arrival, except
+/// those a user waits for (assisted drafting, RED-04): they go before the next batches of a background
+/// analysis. A cancelled wait leaves the queue without taking the model.
 /// </summary>
 public sealed class ModelGate
 {
@@ -11,13 +11,13 @@ public sealed class ModelGate
     private bool busy;
     private readonly LinkedList<TaskCompletionSource> urgent = new(), normal = new();
 
-    /// <summary>Requêtes en attente du modèle (prioritaires, puis de fond).</summary>
+    /// <summary>Requests waiting for the model (priority ones, then background ones).</summary>
     public (int Urgent, int Normal) Waiting
     {
         get { lock (sync) return (urgent.Count, normal.Count); }
     }
 
-    /// <summary>Prend le modèle ; le rendre en libérant le résultat.</summary>
+    /// <summary>Takes the model; release it by disposing of the result.</summary>
     public async Task<IDisposable> EnterAsync(bool priority, CancellationToken ct)
     {
         TaskCompletionSource waiter;

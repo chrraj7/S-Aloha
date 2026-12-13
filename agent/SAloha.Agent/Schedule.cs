@@ -1,10 +1,10 @@
 namespace SAloha.Agent;
 
 /// <summary>
-/// Rythme d'envoi (CFG-61) : un rapport au démarrage, puis à l'intervalle rendu par l'API
-/// (24 heures par défaut, de 1 à 168) avec un aléa de 10 % ; sans réseau, de nouvelles
-/// tentatives à délai croissant — 5 minutes, doublé jusqu'à 1 heure. Aucun relevé n'est mis en
-/// file : chaque tentative envoie un relevé du moment, le seul gardé.
+/// Sending pace (CFG-61): a report at start-up, then at the interval returned by the API
+/// (24 hours by default, from 1 to 168) with 10 % jitter; without a network, new
+/// attempts with an increasing delay — 5 minutes, doubled up to 1 hour. No reading is
+/// queued: each attempt sends a reading of the moment, the only one kept.
 /// </summary>
 public sealed class Schedule(Random? random = null)
 {
@@ -17,7 +17,7 @@ public sealed class Schedule(Random? random = null)
 
     public int IntervalHours { get; private set; } = DefaultIntervalHours;
 
-    /// <summary>Après un rapport accepté : l'intervalle de l'API, à 10 % près.</summary>
+    /// <summary>After an accepted report: the API's interval, within 10 %.</summary>
     public TimeSpan AfterSuccess(int? intervalHours)
     {
         failures = 0;
@@ -26,7 +26,7 @@ public sealed class Schedule(Random? random = null)
         return interval * (1 + Jitter * (2 * random.NextDouble() - 1));
     }
 
-    /// <summary>Après un échec réseau ou serveur : 5, 10, 20, 40 minutes, puis 1 heure.</summary>
+    /// <summary>After a network or server failure: 5, 10, 20, 40 minutes, then 1 hour.</summary>
     public TimeSpan AfterFailure()
     {
         var delay = FirstRetry * Math.Pow(2, Math.Min(failures, 10));
@@ -35,8 +35,8 @@ public sealed class Schedule(Random? random = null)
     }
 
     /// <summary>
-    /// 429 : le délai indiqué par l'API (<c>Retry-After</c>), une minute au moins ; sans
-    /// indication, comme un échec.
+    /// 429: the delay given by the API (<c>Retry-After</c>), one minute at least; without
+    /// an indication, like a failure.
     /// </summary>
     public TimeSpan AfterTooMany(TimeSpan? retryAfter) =>
         retryAfter is { } r ? (r < TimeSpan.FromMinutes(1) ? TimeSpan.FromMinutes(1) : r) : AfterFailure();

@@ -1,16 +1,16 @@
-# Mode démonstration : essayer S-Aloha sans Active Directory d'entreprise.
+# Demonstration mode: try S-Aloha without a corporate Active Directory.
 #
 #   docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
 #
-# Ajoute un contrôleur de domaine Samba AD (domaine SALOHA.LAN) et y branche l'API.
-# Comptes de démonstration, un par rôle : demo.admin, demo.manager, demo.user
-# (mots de passe ci-dessous), et données d'exemple fictives chargées par l'API au
-# premier démarrage. Mots de passe PUBLICS : jamais en production —
-# docs/reference/operations.md § Mode démonstration.
+# Adds a Samba AD domain controller (domain SALOHA.LAN) and connects the API to it.
+# Demonstration accounts, one per role: demo.admin, demo.manager, demo.user
+# (passwords below), and fictitious sample data loaded by the API on
+# first start. PUBLIC passwords: never in production —
+# docs/reference/operations.md § Demonstration mode.
 
 services:
-  # S1 : les secrets d'exemple ne vivent qu'ici ; ils remplacent les valeurs vides de
-  # docker-compose.yml après la fusion des deux fichiers.
+  # S1: the sample secrets live only here; they replace the empty values of
+  # docker-compose.yml once the two files are merged.
   db:
     environment:
       POSTGRES_PASSWORD: "ChangeMe_Str0ng!"
@@ -18,9 +18,9 @@ services:
   annuaire:
     image: ghcr.io/chrraj7/s-aloha-annuaire-demo:${S_ALOHA_VERSION:-latest}
     build: ./demo/annuaire
-    # Nom NetBIOS du contrôleur, figé au provisionnement.
+    # NetBIOS name of the controller, fixed at provisioning.
     hostname: dc01
-    # Samba AD a besoin des attributs étendus du système de fichiers.
+    # Samba AD needs the extended attributes of the file system.
     privileged: true
     environment:
       AD_REALM: SALOHA.LAN
@@ -49,22 +49,22 @@ services:
       ConnectionStrings__Default: "Host=db;Database=saloha;Username=saloha;Password=ChangeMe_Str0ng!"
       Jwt__Key: "CHANGEZ-CETTE-CLE-SECRETE-DE-64-CARACTERES-MINIMUM-0123456789ab"
       Discovery__VaultKey: "CHANGEZ-CETTE-CLE-DU-COFFRE-DE-32-CARACTERES-MINIMUM-0123456789"
-      # Conteneur « features » (OPT-10) : démarré d'office en démonstration, le tri assisté activé par
-      # les données d'exemple (demo/donnees/charger.py) ; la CMDB assistée et le serveur MCP restent coupés.
+      # "features" container (OPT-10): started automatically in demonstration, assisted triage enabled by
+      # the sample data (demo/donnees/charger.py); the Assisted CMDB and the MCP server stay switched off.
       Features__Url: "http://features:8080"
       Features__Token: "CHANGEZ-CE-JETON-DU-CONTENEUR-FEATURES-DE-32-CARACTERES-MINIMUM"
-      # S7 : clé JWT et mot de passe de base d'exemple acceptés ici, et seulement ici (démonstration).
+      # S7: sample JWT key and database password accepted here, and only here (demonstration).
       Security__AllowSampleSecrets: "true"
 
-  # Même jeton d'exemple qu'à l'API, accepté ici seulement (S7). En démonstration, le conteneur démarre sans
-  # le profil « fonctionnalites » (« !reset » : Docker Compose 2.24 ou plus).
+  # Same sample token as the API's, accepted here only (S7). In demonstration, the container starts without
+  # the "fonctionnalites" profile ("!reset": Docker Compose 2.24 or later).
   features:
     profiles: !reset []
     environment:
       Features__Token: "CHANGEZ-CE-JETON-DU-CONTENEUR-FEATURES-DE-32-CARACTERES-MINIMUM"
       Security__AllowSampleSecrets: "true"
 
-  # Charge une seule fois des données d'exemple fictives, par l'API (demo/donnees/).
+  # Loads fictitious sample data once, through the API (demo/donnees/).
   donnees:
     image: python:3.15-alpine
     depends_on:

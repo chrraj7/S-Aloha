@@ -1,8 +1,8 @@
-# HTTPS devant S-Aloha (S2) : à empiler sur docker-compose.yml.
+# HTTPS in front of S-Aloha (S2): to stack on docker-compose.yml.
 #   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
-# Réglage (variables d'environnement ou fichier .env) : S_ALOHA_HOST, S_ALOHA_TLS.
-# Seuls les ports 80 (redirection vers HTTPS) et 443 sont publiés : le port 8080 de l'API et le
-# port 80 du service web ne le sont plus. Mode d'emploi : docs/reference/operations.md § HTTPS.
+# Settings (environment variables or .env file): S_ALOHA_HOST, S_ALOHA_TLS.
+# Only ports 80 (redirect to HTTPS) and 443 are published: the API's port 8080 and the
+# web service's port 80 no longer are. How-to: docs/reference/operations.md § HTTPS.
 services:
   caddy:
     image: caddy:2.11.9

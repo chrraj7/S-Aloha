@@ -2,27 +2,27 @@ using SAloha.Features.Host;
 
 namespace SAloha.Features.TicketTriage;
 
-/// <summary>TRI-02 : un incident en cours de saisie, et les périmètres visibles de l'agent (TRI-11), que l'API fournit.</summary>
+/// <summary>TRI-02: an incident being entered, and the agent's visible perimeters (TRI-11), which the API supplies.</summary>
 public record DraftInput(string? Title, string? Description, int? ServiceId, int[]? ConfigurationItemIds, string? Category, string? Impact,
     string? OwnerType, string? OwnerId, int[]? Perimeters);
 
-/// <summary>Suggestions pour un brouillon, et incidents ouverts proches (identifiants), que l'API filtre par visibilité.</summary>
+/// <summary>Suggestions for a draft, and close open incidents (identifiers), which the API filters by visibility.</summary>
 public record DraftSuggestions(IReadOnlyList<Suggestion> Suggestions, IReadOnlyList<int> Related)
 {
     public static readonly DraftSuggestions Empty = new([], []);
 }
 
 /// <summary>
-/// Tri assisté des tickets (clé <c>assisted-ticket-triage</c>, docs/reference/assisted-ticket-triage.md).
-/// Après chaque enregistrement d'un incident (fil d'événements, TRI-02), il tient à jour son index des incidents
-/// ouverts (TRI-06), en tire les pannes probables du périmètre (TRI-05 à TRI-07), qu'il signale à l'API, puis lit
-/// l'incident, ses CI reliés et ses voisins résolus dans le seul périmètre de l'incident (TRI-11) et dépose ses
-/// suggestions en propositions (OPT-14), que l'agent décide. Rien n'est jamais appliqué seul.
+/// Assisted ticket triage (key <c>assisted-ticket-triage</c>, docs/reference/assisted-ticket-triage.md).
+/// After each save of an incident (event feed, TRI-02), it keeps its index of open incidents
+/// up to date (TRI-06), draws from it the probable outages of the perimeter (TRI-05 to TRI-07), which it reports to the API, then reads
+/// the incident, its linked CIs and its resolved neighbours within the incident's perimeter only (TRI-11) and delivers its
+/// suggestions as proposals (OPT-14), which the agent decides. Nothing is ever applied on its own.
 /// </summary>
 public class TicketTriage(ApiClient api, EmbeddingClient embeddings, ILogger<TicketTriage> log) : IContainerFeature, IEventHandler, IEndpointFeature,
     IStatusFeature
 {
-    /// <summary>Incidents ouverts proches montrés à la saisie : 5 au plus, les plus récents.</summary>
+    /// <summary>Close open incidents shown while typing: 5 at most, the most recent.</summary>
     public const int MaxRelated = 5;
     public const string FeatureKey = "assisted-ticket-triage";
     public const int EmbedBatch = 32;
@@ -30,19 +30,19 @@ public class TicketTriage(ApiClient api, EmbeddingClient embeddings, ILogger<Tic
     public string Feature => FeatureKey;
     public IReadOnlyCollection<string> Types { get; } = ["incident.created", "incident.updated", "incident.resolved", "incident.deleted"];
 
-    /// <summary>Catalogue des services et catégories : référentiels relus une fois par minute au plus.</summary>
+    /// <summary>Service catalogue and categories: reference data read again at most once a minute.</summary>
     private static readonly TimeSpan ReferenceAge = TimeSpan.FromMinutes(1);
     private (DateTime At, List<ServiceData> Services, List<CategoryData> Categories)? reference;
 
-    /// <summary>Pannes probables signalées à l'API, par périmètre : les membres de chaque groupe ouvert.</summary>
+    /// <summary>Probable outages reported to the API, by perimeter: the members of each open group.</summary>
     private readonly Dictionary<int, List<IReadOnlyList<int>>> signaled = [];
 
-    /// <summary>TRI-13 : réglés par l'Admin, relus avec les référentiels (une fois par minute au plus).</summary>
+    /// <summary>TRI-13: set by the Admin, read again with the reference data (at most once a minute).</summary>
     public TriageSettings Settings { get; private set; } = new();
     public CorrelationSettings Correlation { get; private set; } = new();
     public OpenIncidents Index { get; } = new();
 
-    /// <summary>OPT-06 : des événements ont été purgés depuis le curseur ; l'index repart d'un état complet.</summary>
+    /// <summary>OPT-06: events have been purged since the cursor; the index starts again from a complete state.</summary>
     public async Task ResetAsync(CancellationToken ct)
     {
         await RebuildAsync(ct);
@@ -52,8 +52,8 @@ public class TicketTriage(ApiClient api, EmbeddingClient embeddings, ILogger<Tic
     public async Task HandleAsync(FeatureEvent e, CancellationToken ct)
     {
         if (e.EntityType != "incident") return;
-        // Premier événement depuis le démarrage : l'index se reconstruit depuis l'API (TRI-06), puis les pannes
-        // de tous les périmètres se recalculent ; l'API ne renotifie pas un groupe qu'elle connaît.
+        // First event since start-up: the index is rebuilt from the API (TRI-06), then the outages
+        // of all perimeters are recomputed; the API does not notify again a group it knows.
         if (!Index.Built) await ResetAsync(ct);
         var read = e.Type == "incident.deleted" ? null : await api.IncidentAsync(e.EntityId, ct);
         var before = Index.Get(e.EntityId)?.PerimeterId;
@@ -63,10 +63,10 @@ public class TicketTriage(ApiClient api, EmbeddingClient embeddings, ILogger<Tic
         if (before is int moved && moved != perimeter) await CorrelateAsync(moved, ct);
 
         var incident = read?.Incident;
-        // TRI-01 : un incident supprimé entre-temps, ou qui n'est plus Nouveau ni En cours, n'est pas trié.
+        // TRI-01: an incident deleted in the meantime, or no longer New or In progress, is not triaged.
         if (read is null || incident is null || !TriageRules.InScope.Contains(incident.Status) || string.IsNullOrWhiteSpace(incident.Title)) return;
 
-        var (services, categories) = await ReferenceAsync(ct);   // réglages compris, avant le nombre de voisins
+        var (services, categories) = await ReferenceAsync(ct);   // settings included, before the number of neighbours
         var similar = await api.SimilarAsync(new SimilarQuery(incident.Title, incident.Description, [incident.PerimeterId], incident.Id,
             Settings.Neighbours), ct);
         var cis = await api.ConfigurationItemsAsync(read.ConfigurationItemIds, ct);
@@ -75,17 +75,17 @@ public class TicketTriage(ApiClient api, EmbeddingClient embeddings, ILogger<Tic
             await ProposeAsync(incident.Id, s, ct);
     }
 
-    /// <summary>État de l'index des incidents ouverts (TRI-06), pour la page d'administration : construit ou non, taille, rattrapage.</summary>
+    /// <summary>State of the open incidents index (TRI-06), for the administration page: built or not, size, catch-up.</summary>
     public object Status() => new { indexBuilt = Index.Built, openIncidents = Index.Count, rebuiltAt = Index.RebuiltAt };
 
-    /// <summary>OPT-16 : l'API relaie ici les suggestions à la saisie (TRI-02), dans les 2 secondes.</summary>
+    /// <summary>OPT-16: the API relays here the suggestions while typing (TRI-02), within 2 seconds.</summary>
     public void MapEndpoints(IEndpointRouteBuilder app) =>
         app.MapPost("/triage/suggest", async (DraftInput draft, CancellationToken ct) => Results.Json(await SuggestDraftAsync(draft, ct)));
 
     /// <summary>
-    /// TRI-02, TRI-11 : à la saisie, les voisins se cherchent dans les périmètres visibles de l'agent ; les
-    /// incidents ouverts proches viennent de l'index (TRI-05, TRI-06), dans ces mêmes périmètres. Si, avec le
-    /// brouillon, ils atteignent le seuil d'une panne probable, l'impact Élevé est suggéré (TRI-04).
+    /// TRI-02, TRI-11: while typing, the neighbours are searched in the agent's visible perimeters; the
+    /// close open incidents come from the index (TRI-05, TRI-06), in those same perimeters. If, with the
+    /// draft, they reach the threshold of a probable outage, the High impact is suggested (TRI-04).
     /// </summary>
     public async Task<DraftSuggestions> SuggestDraftAsync(DraftInput draft, CancellationToken ct)
     {
@@ -93,11 +93,11 @@ public class TicketTriage(ApiClient api, EmbeddingClient embeddings, ILogger<Tic
         if (title.Length < 4 || draft.Perimeters is not { Length: > 0 } perimeters) return DraftSuggestions.Empty;
         var incident = new IncidentData(0, perimeters[0], null, title, draft.Description, "New", draft.Category, draft.ServiceId,
             draft.Impact, draft.OwnerType, draft.OwnerId, null, DateTime.UtcNow);
-        var (services, categories) = await ReferenceAsync(ct);   // réglages compris, avant le nombre de voisins
+        var (services, categories) = await ReferenceAsync(ct);   // settings included, before the number of neighbours
         var similar = await api.SimilarAsync(new SimilarQuery(title, draft.Description, perimeters, null, Settings.Neighbours), ct);
         var cis = await api.ConfigurationItemsAsync(draft.ConfigurationItemIds ?? [], ct);
 
-        // Incidents ouverts proches : liés au brouillon par le service, un CI ou le sens, dans la fenêtre.
+        // Close open incidents: linked to the draft by the service, a CI or the meaning, within the window.
         var related = new List<OpenEntry>();
         if (Index.Built)
         {
@@ -120,7 +120,7 @@ public class TicketTriage(ApiClient api, EmbeddingClient embeddings, ILogger<Tic
         if (!accepted) log.LogInformation("Assisted triage: proposal {Field} refused by the API for incident {Id}.", s.Field, incidentId);
     }
 
-    /// <summary>TRI-06 : un incident ouvert entre ou reste dans l'index (son vecteur recalculé si son texte change) ; sinon il en sort.</summary>
+    /// <summary>TRI-06: an open incident enters or stays in the index (its vector recomputed if its text changes); otherwise it leaves.</summary>
     private async Task UpdateIndexAsync(int id, IncidentRead? read, CancellationToken ct)
     {
         if (read is null || !OpenIncidents.Open.Contains(read.Incident.Status))
@@ -134,7 +134,7 @@ public class TicketTriage(ApiClient api, EmbeddingClient embeddings, ILogger<Tic
         Index.Upsert(OpenEntry.From(read, vector));
     }
 
-    /// <summary>TRI-06 : l'index se reconstruit depuis l'API, page après page, les vecteurs par lots.</summary>
+    /// <summary>TRI-06: the index is rebuilt from the API, page after page, the vectors in batches.</summary>
     private async Task RebuildAsync(CancellationToken ct)
     {
         var reads = new List<IncidentRead>();
@@ -157,9 +157,9 @@ public class TicketTriage(ApiClient api, EmbeddingClient embeddings, ILogger<Tic
     }
 
     /// <summary>
-    /// TRI-05 à TRI-07 : les pannes probables d'un périmètre, comparées à celles déjà signalées. Un groupe nouveau ou
-    /// changé est signalé à l'API, et ses incidents reçoivent l'impact Élevé proposé (TRI-04) ; un groupe défait est
-    /// signalé fermé.
+    /// TRI-05 to TRI-07: the probable outages of a perimeter, compared with those already reported. A new or
+    /// changed group is reported to the API, and its incidents receive the proposed High impact (TRI-04); a broken-up group is
+    /// reported closed.
     /// </summary>
     private async Task<List<OutageGroup>> CorrelateAsync(int perimeter, CancellationToken ct)
     {

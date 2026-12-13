@@ -4,12 +4,12 @@ using System.Text.Json.Nodes;
 namespace SAloha.Mcp;
 
 /// <summary>
-/// Mise en forme d'une réponse de l'API pour le client MCP. MCP-07 : dans chaque objet, les valeurs texte saisies
-/// par des utilisateurs (titres, descriptions, commentaires, motifs, noms) passent sous la clé <c>userEntered</c>,
-/// que les consignes du serveur désignent comme des données ; seuls les champs de structure (référence, statut, type,
-/// dates, identifiants, valeurs d'une liste fixe) restent à côté. Un champ inconnu est traité comme saisi.
-/// MCP-08 : listes coupées à <see cref="McpLimits.MaxResults"/> éléments, textes à <see cref="McpLimits.MaxTextLength"/>
-/// caractères ; <see cref="Truncated"/> le dit.
+/// Shaping of an API response for the MCP client. MCP-07: in each object, the text values entered
+/// by users (titles, descriptions, comments, reasons, names) go under the <c>userEntered</c> key,
+/// which the server's instructions designate as data; only the structure fields (reference, status, type,
+/// dates, identifiers, values of a fixed list) stay alongside. An unknown field is treated as entered.
+/// MCP-08: lists cut at <see cref="McpLimits.MaxResults"/> items, texts at <see cref="McpLimits.MaxTextLength"/>
+/// characters; <see cref="Truncated"/> says so.
 /// </summary>
 public sealed class Shaper(McpLimits limits)
 {
@@ -20,11 +20,11 @@ public sealed class Shaper(McpLimits limits)
         "reference", "status", "type", "targetType", "ownerType", "visibility", "priority", "impact", "urgency",
         "criticality", "environment", "ciType", "role", "channel", "relation", "field", "feature", "basis", "state",
         "username", "author", "createdBy", "updatedBy", "category", "changeType", "risk",
-        // CAR-21 : clés et nature calculées de la cartographie (nœuds, arêtes, écarts).
+        // CAR-21: computed keys and nature of the map (nodes, edges, gaps).
         "kind", "key", "source", "target",
     };
 
-    /// <summary>Vrai dès qu'une liste ou un texte a été coupé.</summary>
+    /// <summary>True as soon as a list or a text has been cut.</summary>
     public bool Truncated { get; private set; }
 
     public JsonNode? Shape(JsonNode? node) => node switch
@@ -36,7 +36,7 @@ public sealed class Shaper(McpLimits limits)
         _ => node.DeepClone(),
     };
 
-    /// <summary>Champ de structure : jamais saisi librement (dates, identifiants, valeurs d'une liste fixe).</summary>
+    /// <summary>Structure field: never entered freely (dates, identifiers, values of a fixed list).</summary>
     public static bool IsStructural(string key) =>
         Structural.Contains(key) || key.EndsWith("At", StringComparison.Ordinal) || key.EndsWith("Date", StringComparison.Ordinal)
         || key.EndsWith("Id", StringComparison.Ordinal);
@@ -67,7 +67,7 @@ public sealed class Shaper(McpLimits limits)
         var max = Math.Max(1, limits.MaxTextLength);
         if (text.Length <= max) return text;
         Truncated = true;
-        // Une paire de substitution ne se coupe pas en deux.
+        // A surrogate pair is not cut in two.
         if (char.IsHighSurrogate(text[max - 1])) max--;
         return text[..max] + "…";
     }

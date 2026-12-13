@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Calibrage du tri assisté des tickets (TRI-12), sur une pile de démonstration chargée.
+"""Calibration of assisted ticket triage (TRI-12), on a loaded demonstration stack.
 
     python3 demo/donnees/calibrer-tri.py http://localhost:8080 [--embeddings http://localhost:11434]
 
-Le jeu d'essai (tri-assiste.json) est fictif. Deux mesures :
+The test set (tri-assiste.json) is fictitious. Two measurements:
 
-- **vote** (TRI-03) : les 30 essais, formulés autrement que les incidents résolus chargés,
-  passent par la saisie (POST /api/triage/suggest) pour 5, 10 et 15 voisins. Pour chaque
-  champ, la précision (suggestions justes parmi les suggestions) et la couverture (essais qui
-  reçoivent une suggestion) ;
-- **corrélation par le sens** (TRI-06) : les similarités cosinus bge-m3 entre incidents
-  ouverts d'une même panne, et entre incidents sans rapport (ouverts isolés, résolus de thèmes
-  différents), pour situer le seuil.
+- **vote** (TRI-03): the 30 trials, worded differently from the loaded resolved incidents,
+  go through the entry (POST /api/triage/suggest) for 5, 10 and 15 neighbours. For each
+  field, the precision (right suggestions among the suggestions) and the coverage (trials that
+  receive a suggestion);
+- **correlation by meaning** (TRI-06): the bge-m3 cosine similarities between open incidents
+  of the same outage, and between unrelated incidents (isolated open ones, resolved ones on different
+  themes), to place the threshold.
 
-Le script remet les réglages du tri à leurs valeurs d'avant. Sortie en Markdown.
+The script puts the triage settings back to their previous values. Output in Markdown.
 """
 import argparse
 import itertools
@@ -57,7 +57,7 @@ def cosinus(a, b):
 def mesure_vote(base, admin, agent, jeu, voisins):
     reglages = appel(base, 'GET', '/api/admin/features/assisted-ticket-triage/settings', admin)
     appel(base, 'PUT', '/api/admin/features/assisted-ticket-triage/settings', admin, {**reglages, 'neighbours': voisins})
-    time.sleep(65)   # le conteneur relit ses réglages une fois par minute au plus
+    time.sleep(65)   # the container reads its settings again at most once a minute
     champs = {'category': 'category', 'serviceId': 'service', 'owner': 'group'}
     compte = {c: {'suggested': 0, 'right': 0} for c in champs}
     for essai in jeu['trials']:

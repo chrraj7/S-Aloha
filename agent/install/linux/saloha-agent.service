@@ -1,6 +1,6 @@
-# Agent d'inventaire S-Aloha (CFG-63) : un rapport au démarrage, puis à l'intervalle du
-# périmètre. Compte système dédié, sans privilège ; lecture seule partout sauf sa
-# configuration et son identité ; aucun accès aux répertoires personnels.
+# S-Aloha inventory agent (CFG-63): a report at start-up, then at the perimeter's
+# interval. Dedicated system account, without privileges; read-only everywhere except its
+# configuration and its identity; no access to home directories.
 [Unit]
 Description=S-Aloha inventory agent
 Documentation=https://github.com/chrraj7/S-Aloha/blob/pub/en/docs/reference/operations.md

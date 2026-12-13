@@ -1,25 +1,25 @@
-"""Crochets MkDocs du site de documentation (déclarés dans `mkdocs.yml`, `hooks`).
+"""MkDocs hooks of the documentation site (declared in `mkdocs.yml`, `hooks`).
 
-Le site se construit depuis `docs/` sans y renommer un fichier ni y réécrire un lien :
-GitHub reste le premier lecteur de ces pages. Ce que le site demande en plus se fait ici.
+The site is built from `docs/` without renaming a file or rewriting a link there:
+GitHub stays the first reader of these pages. What the site needs on top is done here.
 
-1. Un `readme.md` est la page d'accueil de son dossier. MkDocs ne traite ainsi que
-   `index.md` et `README.md` (en majuscules) : sans ce crochet, `docs/readme.md` est publié
-   sous `/readme/` et la racine du site répond 404.
-2. Une entrée de navigation `dossier/*` se déplie en toutes les pages du dossier, son
-   `readme.md` en tête : une nouvelle page entre au menu sans toucher `mkdocs.yml`.
-3. Un lien vers un fichier du dépôt hors de `docs/` (README, licence, code) pointe vers
-   le dépôt sur GitHub au lieu de répondre 404. Un lien vers une page de `docs/` qui n'est
-   pas publiée (décisions, plan d'action, archives : `exclude_docs`) devient du texte : le
-   site présente le produit, ces pages restent dans le dépôt pour qui contribue.
-   Les notes de suivi des contributeurs (codes de chantier, étapes, dates de décision,
-   numéros de PR, colonne « Lot ») ne paraissent pas non plus sur le site.
-4. La page d'accueil du site est la vitrine (`docs/assets/site/accueil.html`) ; l'index
-   de `docs/readme.md` reste celui du dépôt.
-5. Chaque page a sa propre description (son premier paragraphe, si l'en-tête n'en donne
-   pas), ses balises de partage (Open Graph) et, pour l'accueil, ses données structurées.
-6. La feuille de style du site est appelée avec l'empreinte de son contenu, pour qu'un
-   navigateur ne garde pas l'ancienne en cache.
+1. A `readme.md` is the home page of its folder. MkDocs only treats `index.md` and
+   `README.md` (upper case) that way: without this hook, `docs/readme.md` is published
+   under `/readme/` and the root of the site answers 404.
+2. A `folder/*` navigation entry expands into all the pages of the folder, its
+   `readme.md` first: a new page joins the menu without touching `mkdocs.yml`.
+3. A link to a file of the repository outside `docs/` (README, licence, code) points to
+   the repository on GitHub instead of answering 404. A link to a page of `docs/` that is
+   not published (decisions, action plan, archives: `exclude_docs`) becomes text: the
+   site presents the product, those pages stay in the repository for contributors.
+   The contributors' tracking notes (work codes, steps, decision dates,
+   PR numbers, "Batch" column) do not appear on the site either.
+4. The home page of the site is the showcase (`docs/assets/site/accueil.html`); the index
+   of `docs/readme.md` stays that of the repository.
+5. Each page has its own description (its first paragraph, if the front matter gives
+   none), its sharing tags (Open Graph) and, for the home page, its structured data.
+6. The style sheet of the site is called with the hash of its content, so that a
+   browser does not keep the old one in cache.
 """
 import hashlib
 import html
@@ -32,15 +32,15 @@ VITRINE = 'assets/site/accueil.html'
 IMAGE_PARTAGE = 'screenshots/partage-1280x640.png'
 STYLE = 'assets/site/site.css'
 BRANCHE = 'pub/en'  # links leaving the site point to the English edition's files
-SANS_LIEN = object()  # cible non publiée : le lien devient du texte
+SANS_LIEN = object()  # unpublished target: the link becomes text
 
-# --- Notes internes -------------------------------------------------------------------
-# La référence sert aussi de suivi aux contributeurs : codes de chantier, étapes, dates de
-# décision, numéros de PR, renvois aux décisions. Le site ne les montre pas ; les fichiers
-# du dépôt les gardent. Le nettoyage ne retire que des formes sûres : une parenthèse faite
-# de ces seules notes, une note dans une parenthèse, une phrase « Décision : … », la colonne
-# « Lot » d'un tableau, et ce qu'un auteur encadre de `<!-- site:hors -->` … `<!-- /site:hors -->`.
-MARQUE_O, MARQUE_F = '\x02', '\x03'   # texte d'un lien vers une page non publiée
+# --- Internal notes -------------------------------------------------------------------
+# The reference also serves contributors as tracking: work codes, steps, decision
+# dates, PR numbers, references to decisions. The site does not show them; the files
+# of the repository keep them. The clean-up removes only safe forms: a parenthesis made
+# of these notes alone, a note in a parenthesis, a "Decision: …" sentence, the
+# "Batch" (or "Lot") column of a table, and what an author wraps in `<!-- site:hors -->` … `<!-- /site:hors -->`.
+MARQUE_O, MARQUE_F = '\x02', '\x03'   # text of a link to an unpublished page
 HORS = re.compile(r'<!--\s*site:hors\s*-->.*?<!--\s*/site:hors\s*-->[ \t]*', re.S)
 CODE_EN_LIGNE = re.compile(r'`[^`\n]+`')
 LIEN_OU_IMAGE = re.compile(r'!?\[(?:[^\]\[]|\[[^\]]*\])*\]\([^)\s]+(?:\s+"[^"]*")?\)')
@@ -58,7 +58,7 @@ NOTE = re.compile(
     r'|\bdécisions?\s+du\s+mainteneur(?:\s+du\s+' + DATE + r')?'
     r'|\bdécisions?\s+du\s+' + DATE + r'(?:\s+et\s+du\s+' + DATE + r')?'
     r'|\bdécidée?s?\s+le\s+' + DATE +
-    # Édition anglaise : les mêmes notes, écrites en anglais.
+    # English edition: the same notes, written in English.
     r'|\b(?:(?:the|of)\s+)?work\s+streams?\s+[A-Z]\d{1,2}\b'
     r'|\bbatch(?:es)?\s+\d\b'
     r'|\bfindings?\s+C?\d+(?:\s+and\s+C?\d+)?\b'
@@ -70,7 +70,7 @@ SUITE_DE_NOTE = re.compile(
     r'\b(?:étapes?|steps?|phases?|parties?|parts?)\s+\d+[a-z]?(?:-\d)?(?:\s+(?:à|to)\s+\d+[a-z]?)?|' + DATE, re.I)
 PARENTHESE = re.compile(r'(✅|🔜)?([ \t]*)\(([^()]{0,900})\)')
 LIEN_DE_CHANTIER = re.compile(r'\[F\d{1,2}\](?=\()')
-# Hors parenthèse, les seules notes qui se retirent sans casser la phrase.
+# Outside a parenthesis, the only notes that can be removed without breaking the sentence.
 NOTE_NUE = re.compile(
     r'\s*[,;—–]?\s*(?<![\w&/])#\d{2,4}\b'
     r'|\s*[,;·—–]?\s*\bADR-\d{4}\b(?:\s+D\d+\b)?'
@@ -99,7 +99,7 @@ def _parenthese(m, gardes):
     statut, espace, corps = m.group(1) or '', m.group(2), m.group(3)
     if '\n\n' in corps:
         return m.group(0)
-    if NOTE.search(corps) or (statut and re.search(DATE, corps)):   # une date seule ne gêne que dans un statut
+    if NOTE.search(corps) or (statut and re.search(DATE, corps)):   # a date alone only gets in the way in a status
         reste = SUITE_DE_NOTE.sub('', NOTE.sub('', corps))
         reste = re.sub(r'[ \t]+', ' ', reste)
         reste = re.sub(r'\s*([,;:])(?:\s*[,;:])+', r'\1', reste)    # « a, , b » → « a, b »
@@ -108,15 +108,15 @@ def _parenthese(m, gardes):
         mots = [x for x in re.findall(r'[^\W\d_]{2,}|[\x04\x06\x08]', reste)
                 if x.lower() not in MOT_VIDE]
         if not mots:
-            return statut                                            # rien d'autre que des notes
+            return statut                                            # nothing but notes
         corps = reste
-    # Mise de côté : la parenthèse qui l'entoure devient la plus intérieure au tour suivant.
+    # Set aside: the parenthesis around it becomes the innermost one on the next round.
     gardes.append(f'({corps})')
     return f'{statut}{espace}\x08{len(gardes) - 1}\x09'
 
 
 def _colonne_lot(texte):
-    """Retire la colonne « Lot » (la dernière) des tableaux de règles."""
+    """Removes the "Batch" (or "Lot") column (the last one) from the rule tables."""
     def cellules(ligne):
         return re.split(r'(?<!\\)\|', ligne.strip().strip('|'))
 
@@ -149,20 +149,20 @@ def _sans_notes_internes(texte):
         gardes.append(m.group(0))
         return f'{marque}{len(gardes) - 1}{chr(ord(marque) + 1)}'
 
-    texte = CODE_EN_LIGNE.sub(lambda m: garder(m, '\x06'), texte)     # le code n'est pas relu
-    texte = LIEN_OU_IMAGE.sub(lambda m: garder(m, '\x04'), texte)     # ni la cible d'un lien
+    texte = CODE_EN_LIGNE.sub(lambda m: garder(m, '\x06'), texte)     # code is not read again
+    texte = LIEN_OU_IMAGE.sub(lambda m: garder(m, '\x04'), texte)     # nor the target of a link
     texte = AVIS_D_ADR.sub('\x03', texte)
     texte = DECISION.sub('', texte)
     texte = RENVOI_SEUL.sub('', texte)
-    for _ in range(4):                                                # de l'intérieur vers l'extérieur
+    for _ in range(4):                                                # from the inside out
         texte = PARENTHESE.sub(lambda m: _parenthese(m, gardes), texte)
     texte = DU_CHANTIER.sub('', texte)
     texte = texte.replace(MARQUE_O, '').replace(MARQUE_F, '')
     texte = NOTE_NUE.sub('', texte)
     texte = _colonne_lot(texte)
-    for _ in range(6):                                                # mises de côté imbriquées
+    for _ in range(6):                                                # nested set-asides
         texte = re.sub(r'[\x04\x06\x08](\d+)[\x05\x07\x09]', lambda m: gardes[int(m.group(1))], texte)
-    texte = re.sub(r'[ \t]*\(\s*[,;:·]?\s*\)', '', texte)             # parenthèse vidée
+    texte = re.sub(r'[ \t]*\(\s*[,;:·]?\s*\)', '', texte)             # emptied parenthesis
     return re.sub(r'\(\s*[,;:]\s*', '(', texte)
 
 
@@ -181,7 +181,7 @@ def on_config(config):
                 exclus = config.get('exclude_docs')
                 pages = sorted(p.name for p in (docs / dossier).glob('*.md')
                                if not (exclus and exclus.match_file(f'{dossier}/{p.name}')))
-                pages.sort(key=lambda nom: nom != 'readme.md')  # l'accueil du dossier en tête
+                pages.sort(key=lambda nom: nom != 'readme.md')  # the folder's home page first
                 resultat += [f'{dossier}/{nom}' for nom in pages]
             elif isinstance(entree, dict):
                 resultat.append({titre: deplier(valeur) if isinstance(valeur, list) else valeur
@@ -208,13 +208,13 @@ def on_files(files, config):
 
 
 def _vers_depot(cible, page, config):
-    """Adresse GitHub d'une cible relative qui n'existe pas dans le site, sinon None."""
+    """GitHub address of a relative target that does not exist in the site, otherwise None."""
     if re.match(r'[a-z][a-z0-9+.-]*:|#|/', cible, re.I):
         return None
     chemin, _, ancre = cible.partition('#')
     if not chemin:
         return None
-    exclus = config.get('exclude_docs')  # dans docs/ sans être publié
+    exclus = config.get('exclude_docs')  # in docs/ without being published
     resolu = posixpath.normpath(posixpath.join(posixpath.dirname(page.file.src_uri), chemin))
     if resolu.startswith('../'):
         dans_depot = resolu[3:]
@@ -223,7 +223,7 @@ def _vers_depot(cible, page, config):
     elif exclus and (exclus.match_file(resolu) or exclus.match_file(resolu + '/')):
         return SANS_LIEN
     elif pathlib.Path(config['docs_dir'], resolu).is_dir():
-        # Un dossier de docs/ : sa page d'accueil s'il en a une, sinon le dépôt.
+        # A folder of docs/: its home page if it has one, otherwise the repository.
         if pathlib.Path(config['docs_dir'], resolu, 'readme.md').is_file():
             return posixpath.join(chemin, 'readme.md') + (f'#{ancre}' if ancre else '')
         dans_depot = posixpath.join('docs', resolu)
@@ -236,7 +236,7 @@ def _vers_depot(cible, page, config):
 
 
 def _description(markdown):
-    """Le premier paragraphe de la page, en texte nu, 160 caractères au plus."""
+    """The first paragraph of the page, as plain text, 160 characters at most."""
     for bloc in re.split(r'\n\s*\n', BLOC_CODE.sub('', markdown)):
         bloc = bloc.strip()
         if not bloc or bloc[0] in '#|<!-`' or bloc.startswith(('---', '===')):
@@ -261,7 +261,7 @@ def on_page_markdown(markdown, page, config, files):
             return f'{MARQUE_O}{m.group(1)}{MARQUE_F}'
         return f'[{m.group(1)}]({adresse}{m.group(3)})' if adresse else m.group(0)
 
-    markdown = HORS.sub('', markdown)        # ce qu'un auteur réserve au dépôt
+    markdown = HORS.sub('', markdown)        # what an author reserves for the repository
     morceaux = BLOC_CODE.split(markdown)
     markdown = ''.join(m if i % 2 else _sans_notes_internes(LIEN.sub(reecrire, m))
                        for i, m in enumerate(morceaux))
@@ -274,7 +274,7 @@ def on_page_markdown(markdown, page, config, files):
     if page.is_homepage:
         vitrine = pathlib.Path(config['docs_dir'], VITRINE)
         if vitrine.is_file():
-            # Pleine largeur, sans menu latéral ni sommaire : la vitrine fait toute la page.
+            # Full width, without a side menu or a table of contents: the showcase takes the whole page.
             page.meta.setdefault('hide', ['navigation', 'toc'])
             markdown = vitrine.read_text(encoding='utf-8')
     return markdown
@@ -289,7 +289,7 @@ def on_post_page(output, page, config):
     adresse = page.canonical_url or site
     image = site + IMAGE_PARTAGE
 
-    if page.is_homepage:  # « Titre - S-Aloha » : le nom y est déjà
+    if page.is_homepage:  # "Title - S-Aloha": the name is already there
         output = output.replace(f'<title>{html.escape(titre)} - {html.escape(nom)}</title>',
                                 f'<title>{html.escape(titre)}</title>', 1)
 
@@ -329,8 +329,8 @@ def on_post_page(output, page, config):
         tete += ('<script type="application/ld+json">'
                  + json.dumps(donnees, ensure_ascii=False).replace('</', '<\\/')
                  + '</script>\n')
-    # La feuille de style porte l'empreinte de son contenu : un navigateur qui a gardé
-    # l'ancienne en cache charge la nouvelle dès qu'elle change.
+    # The style sheet carries the hash of its content: a browser that kept
+    # the old one in cache loads the new one as soon as it changes.
     style = pathlib.Path(config['docs_dir'], STYLE)
     if style.is_file():
         empreinte = hashlib.sha256(style.read_bytes()).hexdigest()[:10]

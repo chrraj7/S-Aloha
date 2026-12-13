@@ -1,17 +1,17 @@
 namespace SAloha.Agent.Inventory;
 
 /// <summary>
-/// Lecture de la table SMBIOS brute (Windows : <c>GetSystemFirmwareTable('RSMB')</c>) — sans WMI :
-/// constructeur, modèle et numéro de série (structure 1), type de châssis (structure 3).
+/// Reading of the raw SMBIOS table (Windows: <c>GetSystemFirmwareTable('RSMB')</c>) — without WMI:
+/// manufacturer, model and serial number (structure 1), chassis type (structure 3).
 /// </summary>
 public static class Smbios
 {
     public sealed record Info(string? Manufacturer, string? Product, string? Serial, int? Chassis);
 
     /// <summary>
-    /// <paramref name="raw"/> : en-tête RawSMBIOSData (8 octets, longueur de la table en 4..7),
-    /// puis les structures — type, longueur de la partie formatée, poignée, champs, chaînes
-    /// terminées par un double zéro.
+    /// <paramref name="raw"/>: RawSMBIOSData header (8 bytes, table length in 4..7),
+    /// then the structures — type, length of the formatted part, handle, fields, strings
+    /// terminated by a double zero.
     /// </summary>
     public static Info Parse(ReadOnlySpan<byte> raw)
     {
@@ -35,15 +35,15 @@ public static class Smbios
             }
             else if (type == 3 && formatted >= 6 && chassis is null)
             {
-                chassis = table[at + 5] & 0x7F; // le bit 7 signale un verrou de châssis
+                chassis = table[at + 5] & 0x7F; // bit 7 signals a chassis lock
             }
-            else if (type == 127) break; // fin de table
+            else if (type == 127) break; // end of table
             at = next;
         }
         return new Info(manufacturer, product, serial, chassis);
     }
 
-    /// <summary>Chaînes d'une structure, de <paramref name="start"/> au double zéro ; <paramref name="next"/> pointe la suivante.</summary>
+    /// <summary>Strings of a structure, from <paramref name="start"/> to the double zero; <paramref name="next"/> points to the next one.</summary>
     private static List<string> Strings(ReadOnlySpan<byte> table, int start, out int next)
     {
         var list = new List<string>();

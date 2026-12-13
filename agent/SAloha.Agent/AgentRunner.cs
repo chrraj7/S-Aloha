@@ -2,13 +2,13 @@ using Microsoft.Extensions.Logging;
 
 namespace SAloha.Agent;
 
-/// <summary>Issue d'un cycle : rapport déposé, ou pas, et délai avant le suivant.</summary>
+/// <summary>Outcome of a cycle: report delivered or not, and delay before the next one.</summary>
 public sealed record Cycle(bool Reported, TimeSpan Next);
 
 /// <summary>
-/// Un cycle de l'agent (CFG-59 à CFG-61, CFG-63) : lire la configuration, s'enrôler avec le jeton
-/// s'il n'a pas encore d'identité (puis effacer le jeton du fichier), relever l'inventaire et le
-/// déposer. Le journal ne contient jamais ni le jeton ni le secret.
+/// One agent cycle (CFG-59 to CFG-61, CFG-63): read the configuration, enrol with the token
+/// if it has no identity yet (then clear the token from the file), collect the inventory and
+/// deliver it. The log never contains the token or the secret.
 /// </summary>
 public sealed class AgentRunner(string configPath, IdentityStore identities, Func<Report> collect, Schedule schedule, ILogger logger,
     Func<AgentConfig, HttpClient>? clientFactory = null) : IDisposable
@@ -103,7 +103,7 @@ public sealed class AgentRunner(string configPath, IdentityStore identities, Fun
         }
     }
 
-    /// <summary>Un client par adresse et autorité : recréé si la configuration change.</summary>
+    /// <summary>One client per address and authority: recreated if the configuration changes.</summary>
     private HttpClient Client(AgentConfig config)
     {
         var key = (config.Server, config.CaFile);

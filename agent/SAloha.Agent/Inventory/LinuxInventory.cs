@@ -4,9 +4,9 @@ using System.Runtime.Versioning;
 namespace SAloha.Agent.Inventory;
 
 /// <summary>
-/// Inventaire sous Linux, lu comme le fait le collecteur SSH de l'API (CFG-52) : os-release,
-/// DMI (<c>/sys/class/dmi/id</c> ; le numéro de série, réservé à root, est rendu lisible au
-/// groupe de l'agent par l'installation), paquets dpkg, rpm ou apk, services systemd actifs.
+/// Inventory on Linux, read as the API's SSH collector does (CFG-52): os-release,
+/// DMI (<c>/sys/class/dmi/id</c>; the serial number, reserved for root, is made readable to the
+/// agent's group by the installation), dpkg, rpm or apk packages, active systemd services.
 /// </summary>
 public static class LinuxInventory
 {
@@ -31,7 +31,7 @@ public static class LinuxInventory
         : Run("rpm", "-qa", "--qf", "%{NAME}\t%{VERSION}-%{RELEASE}\n") is { Length: > 0 } rpm ? Packages(rpm)
         : Packages(Run("apk", "info", "-v"));
 
-    /// <summary>Nom du système : <c>PRETTY_NAME</c> d'os-release, sinon <c>NAME</c> et <c>VERSION_ID</c>.</summary>
+    /// <summary>System name: <c>PRETTY_NAME</c> from os-release, otherwise <c>NAME</c> and <c>VERSION_ID</c>.</summary>
     public static string? OsName(string? osRelease)
     {
         var values = (osRelease ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -42,7 +42,7 @@ public static class LinuxInventory
         return PostInventory.Clean(name, 150);
     }
 
-    /// <summary>Paquets : « nom⇥version » (dpkg, rpm) ou « nom-version-rN » (apk).</summary>
+    /// <summary>Packages: "name⇥version" (dpkg, rpm) or "name-version-rN" (apk).</summary>
     public static IEnumerable<SoftwareInfo> Packages(string? text)
     {
         foreach (var raw in (text ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -55,7 +55,7 @@ public static class LinuxInventory
             }
             else
             {
-                // apk : « musl-1.2.5-r1 » → musl, 1.2.5-r1 (la version commence au premier segment chiffré).
+                // apk: "musl-1.2.5-r1" → musl, 1.2.5-r1 (the version starts at the first numeric segment).
                 var segments = raw.Split('-');
                 var at = Array.FindIndex(segments, 1, s => s.Length > 0 && char.IsDigit(s[0]));
                 if (at < 1) continue;
@@ -65,7 +65,7 @@ public static class LinuxInventory
         }
     }
 
-    /// <summary>Services systemd en cours : « ssh.service loaded active running … » → « ssh ».</summary>
+    /// <summary>Running systemd services: "ssh.service loaded active running …" → "ssh".</summary>
     public static IEnumerable<string> Services(string? text) =>
         (text ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(l => l.Split(' ', 2)[0])
@@ -78,7 +78,7 @@ public static class LinuxInventory
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { return null; }
     }
 
-    /// <summary>Lance une commande de lecture, sans interpréteur ; absente ou en échec, rien.</summary>
+    /// <summary>Runs a read command, without a shell; missing or failing, nothing.</summary>
     private static string? Run(string command, params string[] args)
     {
         try
