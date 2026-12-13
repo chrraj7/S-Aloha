@@ -60,7 +60,7 @@ it('constat 65 : le temps restant avant l’échéance, en ambre sous 6 h, en ro
   expect(container.textContent).toContain('deadline passed by 2 h 00')
   expect(container.firstChild.className).toBe('countdown is-late')
   rerender(<Countdown r={{ ...r, nextDueAt: hours(50) }} />)
-  expect(container.textContent).toContain('remaining 2 j 2 h')
+  expect(container.textContent).toContain('remaining 2 d 2 h')
 })
 
 it('constats 64, 66 : la frise sous l’en-tête ; seule l’étape permise propose « Marquer comme envoyée… »', async () => {

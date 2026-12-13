@@ -79,6 +79,15 @@ public class ConsoleF15Tests(ApiFixture api) : IAsyncLifetime
     private static int Count(JsonElement list) => list.GetArrayLength();
 
     [Fact]
+    public void A_duration_of_the_console_reads_in_English()
+    {
+        // English edition: days are written "d", like the console's other units ("h", "min").
+        Assert.Equal("2 d 3 h", SAloha.Api.Core.Pilotage.ConsoleController.Elapsed(TimeSpan.FromHours(51)));
+        Assert.Equal("5 h 20", SAloha.Api.Core.Pilotage.ConsoleController.Elapsed(TimeSpan.FromMinutes(320)));
+        Assert.Equal("35 min", SAloha.Api.Core.Pilotage.ConsoleController.Elapsed(TimeSpan.FromMinutes(35)));
+    }
+
+    [Fact]
     public async Task F15_limit_plafonne_chaque_liste_et_rend_son_total_sans_changer_la_reponse_entiere()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
