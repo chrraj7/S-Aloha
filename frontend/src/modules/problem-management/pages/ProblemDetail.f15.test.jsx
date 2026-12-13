@@ -3,8 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
-// Chantier F15, étape 6e (audit du contenu des pages, constat 53) : la fiche d'un problème rejoint la
-// fiche commune — onglets communs, pièces jointes comprises, étapes nommées, blocs en lecture.
+// F15 work, step 6e (page content audit, finding 53): the problem record joins the shared
+// record page — shared tabs, attachments included, named steps, blocks in reading mode.
 let role = 'Manager'
 const problem = {
   id: 1, reference: 'PRB-2026-0001', title: 'Fuite mémoire', description: 'Le service redémarre chaque nuit', status: 'Under analysis',
@@ -35,7 +35,7 @@ const page = () => render(<MemoryRouter initialEntries={['/problems/1']}>
   <Routes><Route path="/problems/:id" element={<ProblemDetail />} /></Routes>
 </MemoryRouter>)
 
-it('constat 53 : les onglets communs, pièces jointes comprises, et les onglets propres au problème', async () => {
+it("finding 53: the shared tabs, attachments included, and the problem's own tabs", async () => {
   page()
   await screen.findByRole('heading', { name: 'PRB-2026-0001 — Fuite mémoire' })
   expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Information', 'Root-cause analysis', 'Corrective actions',
@@ -45,7 +45,7 @@ it('constat 53 : les onglets communs, pièces jointes comprises, et les onglets 
   expect(screen.getByRole('complementary', { name: 'Context' })).toBeTruthy()
 })
 
-it('constat 53 : « Résoudre… » demande la cause racine ; l’ancien service saisi en texte repart tel quel', async () => {
+it('finding 53: "Resolve…" asks for the root cause; the old service entered as text is sent back as it is', async () => {
   page()
   fireEvent.click(await screen.findByRole('button', { name: 'Resolve…' }))
   const box = await screen.findByRole('dialog', { name: 'Resolve: PRB-2026-0001' })
@@ -56,7 +56,7 @@ it('constat 53 : « Résoudre… » demande la cause racine ; l’ancien service
   expect(update.mock.calls[0][1]).toMatchObject({ status: 'Resolved', rootCause: 'Fuite du pilote réseau', affectedService: 'Messagerie', source: 'Reactive' })
 })
 
-it('PER-06 : un utilisateur lit le problème sans le modifier ni le faire avancer', async () => {
+it('PER-06: a user reads the problem without editing it or moving it forward', async () => {
   role = 'User'
   page()
   await screen.findByRole('heading', { name: 'Description' })

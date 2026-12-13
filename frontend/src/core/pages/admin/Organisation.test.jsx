@@ -24,8 +24,8 @@ vi.mock('../../components/OrganisationBrand', () => ({
 const { default: Organisation } = await import('./Organisation')
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
-// Audit de design, A53 : une page, un seul « Enregistrer » ; il n'envoie que ce qui a changé.
-it('A53 : un seul bouton, inactif sans modification, qui enregistre l’identité et l’heure modifiées', async () => {
+// Design audit, A53: one page, a single "Save"; it sends only what has changed.
+it('A53: a single button, inactive without changes, which saves the changed identity and time', async () => {
   render(<Organisation />)
   const name = await screen.findByLabelText('Organisation name')
   const save = screen.getByRole('button', { name: 'Save' })
@@ -37,7 +37,7 @@ it('A53 : un seul bouton, inactif sans modification, qui enregistre l’identit�
   expect(screen.getByText('Changed: identity.')).toBeTruthy()
   fireEvent.click(save)
   await waitFor(() => expect(saveOrganisation).toHaveBeenCalledTimes(1))
-  // Seule l'identité part : l'heure, intacte, n'est pas renvoyée.
+  // Only the identity goes: the time, untouched, is not sent back.
   expect(saveOrganisation.mock.calls[0][0]).toMatchObject({ name: 'Mairie de Papeete' })
   expect(saveOrganisation.mock.calls[0][0]).not.toHaveProperty('timeZone')
   expect(await screen.findByText('Settings saved: identity.')).toBeTruthy()
@@ -52,7 +52,7 @@ it('A53 : un seul bouton, inactif sans modification, qui enregistre l’identit�
   expect(await screen.findByText('Settings saved: identity, time.')).toBeTruthy()
 })
 
-it('A53 : un refus de l’API laisse la carte modifiée et le dit', async () => {
+it('A53: an API refusal leaves the changed card and says so', async () => {
   saveOrganisation.mockImplementationOnce(() => Promise.reject(new Error('Fuseau inconnu.')))
   render(<Organisation />)
   fireEvent.change(await screen.findByLabelText('Time zone'), { target: { value: 'Mars/Olympus' } })
@@ -62,8 +62,8 @@ it('A53 : un refus de l’API laisse la carte modifiée et le dit', async () => 
   expect(screen.getByRole('button', { name: 'Save' }).disabled).toBe(false)
 })
 
-// A50 : un logo se dépose par un bouton, appliqué aussitôt (et la page le dit).
-it('A50 : le logo se choisit par un bouton ; le dépôt s’applique sans « Enregistrer »', async () => {
+// A50: a logo is uploaded through a button, applied at once (and the page says so).
+it('A50: the logo is chosen through a button; the upload applies without "Save"', async () => {
   render(<Organisation />)
   const input = await screen.findByLabelText('Logo for a light background')
   expect(input.hidden).toBe(true)

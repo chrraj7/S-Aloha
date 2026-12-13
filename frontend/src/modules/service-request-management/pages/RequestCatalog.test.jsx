@@ -20,11 +20,11 @@ vi.mock('../../../api', () => ({
 }))
 
 afterEach(() => { cleanup(); create.mockClear(); role = 'Manager' })
-// F15, constats 34, 35 : le catalogue est fait de cartes « Demander » ; son tableau de gestion est derrière « Gérer le catalogue ».
+// F15, findings 34, 35: the catalogue is made of "Request" cards; its management table is behind "Manage the catalogue".
 const renderCatalog = () => render(<MemoryRouter><RequestCatalog /></MemoryRouter>)
 
-describe('Catalogue de demandes (REQ-20)', () => {
-  it('liste les modèles et en crée un', async () => {
+describe('Request catalogue (REQ-20)', () => {
+  it('lists the templates and creates one', async () => {
     renderCatalog()
     fireEvent.click(await screen.findByRole('button', { name: 'Manage the catalogue' }))
     const table = screen.getByRole('table')
@@ -39,7 +39,7 @@ describe('Catalogue de demandes (REQ-20)', () => {
     expect(create.mock.calls[0][0]).toMatchObject({ name: 'Access VPN', targetHours: 8, serviceId: null, requiresApproval: true })
   })
 
-  it('un utilisateur consulte sans modifier', async () => {
+  it('a user consults without editing', async () => {
     role = 'User'
     renderCatalog()
     expect(await screen.findByText('Clavier')).toBeTruthy()

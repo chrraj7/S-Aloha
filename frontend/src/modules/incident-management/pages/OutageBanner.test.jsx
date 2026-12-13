@@ -35,19 +35,19 @@ const group = (extra = {}) => ({
   parent: { id: 4, reference: 'INC-2026-0004', title: 'Messagerie coupée', isMajor: false }, canDeclareMajor: false, ...extra,
 })
 
-it('TRI-07 : bandeau « 4 incidents ouverts sur Messagerie depuis… », membres, rattacher au parent (INC-16)', async () => {
+it('TRI-07: "4 open incidents on Messagerie since…" banner, members, attach to the parent (INC-16)', async () => {
   outage = group()
   const reload = vi.fn()
   page(undefined, reload)
   expect(await screen.findByText(/4 open incidents on Messagerie since \d\d:\d\d/)).toBeTruthy()
   expect(screen.getByText('INC-2026-0004').closest('a').getAttribute('href')).toBe('/incidents/4')
-  expect(screen.queryByText(/major incident/)).toBeNull()   // pas gestionnaire
+  expect(screen.queryByText(/major incident/)).toBeNull()   // not a manager
   fireEvent.click(screen.getByText('Attach to INC-2026-0004'))
   await waitFor(() => expect(reload).toHaveBeenCalled())
   expect(setParent).toHaveBeenCalledWith(7, 'INC-2026-0004')
 })
 
-it('TRI-07 : un gestionnaire déclare le parent majeur (INC-13) ; le parent lui-même ne se rattache pas', async () => {
+it('TRI-07: a manager declares the parent major (INC-13); the parent itself is not attached', async () => {
   outage = group({ canDeclareMajor: true })
   page({ id: 4, parentId: null, updatedAt: 'x' })
   fireEvent.click(await screen.findByText('Declare INC-2026-0004 major incident'))
@@ -57,7 +57,7 @@ it('TRI-07 : un gestionnaire déclare le parent majeur (INC-13) ; le parent lui-
   expect(screen.queryByText(/Attach to/)).toBeNull()
 })
 
-it('TRI-07 : sans panne probable, pas de bandeau ; lien par le sens dit autrement', async () => {
+it('TRI-07: without a probable outage, no banner; a link by meaning is worded differently', async () => {
   page()
   await waitFor(() => expect(screen.queryByLabelText('Probable outage')).toBeNull())
   cleanup()
@@ -66,13 +66,13 @@ it('TRI-07 : sans panne probable, pas de bandeau ; lien par le sens dit autremen
   expect(await screen.findByText(/3 open incidents with close descriptions since/)).toBeTruthy()
 })
 
-it('le bandeau porte un ton d’alerte : rouge tant que le parent n’est pas majeur, ambre ensuite ; les statuts sont des badges', async () => {
+it('the banner carries an alert tone: red as long as the parent is not major, amber afterwards; the statuses are badges', async () => {
   outage = group()
   page()
   const banner = await screen.findByLabelText('Probable outage')
-  // Le ton se lit dans la classe (la marge au-dessus passe par `gap-above`).
+  // The tone reads in the class (the margin above goes through `gap-above`).
   expect([...banner.classList].sort()).toEqual(['bad', 'card', 'gap-above', 'notice'])
-  // Un statut inconnu de la configuration garde un ton (StatusBadge), plus un badge nu.
+  // A status unknown to the configuration keeps a tone (StatusBadge), no more bare badge.
   expect(within(banner).getByText('In progress').className).toMatch(/^badge t-/)
   cleanup()
   outage = group({ parent: { id: 4, reference: 'INC-2026-0004', title: 'Messagerie coupée', isMajor: true } })

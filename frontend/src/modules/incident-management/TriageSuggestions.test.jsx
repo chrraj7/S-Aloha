@@ -15,7 +15,7 @@ vi.mock('../../api', () => ({
 beforeEach(() => resetFeatures())
 afterEach(() => { cleanup(); vi.clearAllMocks(); enabled = ['assisted-ticket-triage']; answer = { suggestions: [], related: [] } })
 
-/** Formulaire minimal : le titre se tape, les champs reçoivent ce qu'on applique. */
+/** Minimal form: the title is typed, the fields receive what is applied. */
 function Form({ initial = {} }) {
   const [form, setForm] = useState({ title: '', description: '', impact: 'Medium', category: '', serviceId: '', ownerId: '', ownerType: '', ...initial })
   const merge = patch => setForm(f => ({ ...f, ...patch }))
@@ -27,7 +27,7 @@ function Form({ initial = {} }) {
 }
 const form = () => JSON.parse(screen.getByLabelText('Formulaire').textContent)
 
-it('TRI-02 : dès 4 caractères, une ligne par champ avec son motif ; appliquer remplit le champ (TRI-09)', async () => {
+it('TRI-02: from 4 characters, one line per field with its reason; applying fills in the field (TRI-09)', async () => {
   answer = {
     suggestions: [
       { field: 'category', value: 'Messagerie', label: 'Messagerie', reasons: '7 des 10 incidents resolved les plus proches portent la catégorie Messagerie', cited: [] },
@@ -39,24 +39,24 @@ it('TRI-02 : dès 4 caractères, une ligne par champ avec son motif ; appliquer 
   render(<Form />)
   fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Out' } })
   await act(() => new Promise(r => setTimeout(r, 10)))
-  expect(suggest).not.toHaveBeenCalled()   // moins de 4 caractères
+  expect(suggest).not.toHaveBeenCalled()   // fewer than 4 characters
   fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Outlook ne reçoit plus' } })
   expect(await screen.findByText('Category: Messagerie')).toBeTruthy()
   expect(suggest).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Outlook ne reçoit plus', impact: 'Medium' }))
   expect(screen.getByText(/7 des 10 incidents resolved/)).toBeTruthy()
   expect(screen.getByText('Service: Messagerie Exchange')).toBeTruthy()
-  // Incidents ouverts proches, en liens.
+  // Close open incidents, as links.
   expect(screen.getByText('INC-2026-0021').closest('a').getAttribute('href')).toBe('/incidents/21')
 
-  // Rien ne s'applique seul ; « Appliquer » remplit le champ, et la ligne disparaît.
+  // Nothing applies on its own; "Apply" fills in the field, and the line disappears.
   expect(form().category).toBe('')
   fireEvent.click(screen.getAllByText('Apply')[0])
   await waitFor(() => expect(form().category).toBe('Messagerie'))
   await waitFor(() => expect(screen.queryByText('Category: Messagerie')).toBeNull())
-  // Un groupe s'applique en responsable de type groupe.
+  // A group applies as an owner of the group type.
   fireEvent.click(screen.getAllByText('Apply').at(-1))
   await waitFor(() => expect(form()).toMatchObject({ ownerId: 'GRP-MESSAGERIE', ownerType: 'Group', ownerDisplayName: 'GRP-MESSAGERIE' }))
-  // TRI-09 : les suggestions appliquées sont retenues, et partent avec la création dans l'en-tête X-S-Aloha-Suggestions.
+  // TRI-09: the applied suggestions are kept, and go with the creation in the X-S-Aloha-Suggestions header.
   expect(form()._triage).toEqual([
     { feature: 'assisted-ticket-triage', field: 'category', value: 'Messagerie' },
     { feature: 'assisted-ticket-triage', field: 'owner', value: 'GRP-MESSAGERIE' },
@@ -66,7 +66,7 @@ it('TRI-02 : dès 4 caractères, une ligne par champ avec son motif ; appliquer 
   expect(incidentConfig.createOptions({ title: 'Sans suggestion' })).toBeUndefined()
 })
 
-it('OPT-04, OPT-16 : tri coupé, ou réponse vide ou en échec, l’encadré ne s’affiche pas', async () => {
+it('OPT-04, OPT-16: triage switched off, or an empty or failed answer, the panel is not shown', async () => {
   enabled = []
   render(<Form initial={{ title: 'Outlook ne reçoit plus' }} />)
   await act(() => new Promise(r => setTimeout(r, 10)))

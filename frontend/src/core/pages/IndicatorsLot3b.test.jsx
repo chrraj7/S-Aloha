@@ -18,7 +18,7 @@ const data = {
     topUsed: [{ id: 3, reference: 'KB-2026-0003', title: 'Spouleur', uses: 4 }] },
 }
 
-it('NIS-30/31, SLM-31, CSI-31/32, DRG-21/22, KB-30 à 32 : indicateurs de l’onglet Conformité', () => {
+it('NIS-30/31, SLM-31, CSI-31/32, DRG-21/22, KB-30 to 32: indicators of the Compliance tab', () => {
   render(<MemoryRouter><ComplianceTab data={data} /></MemoryRouter>)
   expect(screen.getByText('Gaps handled')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'EVA-2025-0001' })).toBeTruthy()

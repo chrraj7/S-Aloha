@@ -5,13 +5,13 @@ import Pager from './Pager'
 
 afterEach(cleanup)
 
-// Audit de design, A21 : une seule pagination pour les registres, le sas et le journal d'audit.
-it('ne montre rien quand tout tient sur une page', () => {
+// Design audit, A21: a single pagination for the registers, the staging area and the audit log.
+it('shows nothing when everything fits on one page', () => {
   const { container } = render(<Pager page={1} size={25} total={25} onPage={() => {}} />)
   expect(container.firstChild).toBeNull()
 })
 
-it('écrit l’étendue, nomme la navigation et borne les deux boutons', () => {
+it('writes the range, names the navigation and bounds both buttons', () => {
   const onPage = vi.fn()
   const { rerender } = render(<Pager page={1} size={25} total={1241} onPage={onPage} label="Register pages" />)
   const nav = screen.getByRole('navigation', { name: 'Register pages' })

@@ -2,7 +2,7 @@ import React from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
-// React Flow ne se dessine pas dans jsdom : on garde ses propriétés et ce qu'il contient.
+// React Flow does not draw in jsdom: we keep its properties and what it contains.
 const fitView = vi.fn()
 let flowProps
 vi.mock('@xyflow/react', () => ({
@@ -28,13 +28,13 @@ const map = {
   edges: [{ source: 'ci:7', target: 'service:3', relation: 'Supports' }],
 }
 
-// Audit de design, A41 : la carte s'ouvre lisible, pas ajustée à la fenêtre quoi qu'il en coûte.
-it('A41 : l’ouverture a une échelle plancher ; « Tout voir » ajuste à la fenêtre, « Vue lisible » y revient', () => {
+// Design audit, A41: the map opens readable, not fitted to the window at any cost.
+it('A41: the opening has a minimum scale; "Show all" fits to the window, "Readable view" goes back to it', () => {
   render(<CmdbFlow map={map} onOpen={() => {}} />)
   expect(OPENING.minZoom).toBeGreaterThanOrEqual(0.6)
   expect(flowProps.fitView).toBe(true)
   expect(flowProps.fitViewOptions).toEqual(OPENING)
-  // L'utilisateur peut toujours dézoomer plus bas que l'échelle d'ouverture.
+  // The user can always zoom out below the opening scale.
   expect(flowProps.minZoom).toBeLessThan(OPENING.minZoom)
   fireEvent.click(screen.getByRole('button', { name: 'Show all' }))
   expect(fitView).toHaveBeenLastCalledWith({ duration: 300 })
@@ -42,8 +42,8 @@ it('A41 : l’ouverture a une échelle plancher ; « Tout voir » ajuste à la f
   expect(fitView).toHaveBeenLastCalledWith({ ...OPENING, duration: 300 })
 })
 
-// Demande du mainteneur (2026-12-12) : une icône expressive par type sur chaque brique, plutôt qu'un rectangle muet.
-it('chaque brique porte l’icône de son type : service, serveur, réseau, stockage… et « Autre » à défaut', async () => {
+// Maintainer's request (2026-12-12): an expressive icon per type on each building block, rather than a mute rectangle.
+it('each building block carries the icon of its type: service, server, network, storage… and "Other" failing that', async () => {
   const { CmdbNode } = await import('./CmdbFlow')
   const { ciIconFor, IconCiService, IconCiServer, IconCiNetwork, IconCiStorage, IconCiOther } = await import('../../../core/components/icons')
   expect(ciIconFor('service', undefined)).toBe(IconCiService)
@@ -55,6 +55,6 @@ it('chaque brique porte l’icône de son type : service, serveur, réseau, stoc
   const icon = container.querySelector('.cmdb-icon svg')
   expect(icon).toBeTruthy()
   expect(icon.getAttribute('aria-hidden')).not.toBeNull()
-  // Le type reste écrit : l'icône ne le remplace pas.
+  // The type stays written: the icon does not replace it.
   expect(container.querySelector('.cmdb-type').textContent).toBe('Application')
 })

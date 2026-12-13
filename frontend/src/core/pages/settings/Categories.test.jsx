@@ -14,7 +14,7 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
-it('ADM-50 : ajouter une catégorie à la pratique affichée', async () => {
+it('ADM-50: add a category to the displayed practice', async () => {
   render(<MemoryRouter><Categories /></MemoryRouter>)
   expect(await screen.findByText('1 active category(ies): the category is chosen from the list.')).toBeTruthy()
   fireEvent.change(screen.getByLabelText('New category'), { target: { value: 'Server' } })
@@ -22,15 +22,15 @@ it('ADM-50 : ajouter une catégorie à la pratique affichée', async () => {
   await waitFor(() => expect(create).toHaveBeenCalledWith({ practice: 'incident', name: 'Server' }))
 })
 
-it('ADM-53 : une catégorie utilisée se désactive mais ne se supprime pas', async () => {
+it('ADM-53: a used category is disabled but not deleted', async () => {
   render(<MemoryRouter><Categories /></MemoryRouter>)
   await screen.findByLabelText('Category name Network')
-  expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(1)   // seule « Imprimantes », inutilisée
+  expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(1)   // only "Imprimantes", unused
   fireEvent.click(screen.getByRole('button', { name: 'Switch off' }))
   await waitFor(() => expect(update).toHaveBeenCalledWith(1, { practice: 'incident', name: 'Network', active: false }))
 })
 
-it('ADM-51 : sans catégorie active, la saisie est libre', async () => {
+it('ADM-51: without an active category, entry is free', async () => {
   render(<MemoryRouter initialEntries={['/settings/categories?practice=problem']}><Categories /></MemoryRouter>)
   expect(await screen.findByText('No active category: the category is entered freely.')).toBeTruthy()
   expect(list).toHaveBeenCalledWith('problem')

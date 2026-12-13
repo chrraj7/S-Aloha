@@ -17,14 +17,14 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
-it('REQ-24, REQ-25 : tâches ouvertes signalées, statut modifiable', async () => {
+it('REQ-24, REQ-25: open tasks flagged, status editable', async () => {
   render(<MemoryRouter><RequestTasks request={{ id: 5, status: 'In progress' }} /></MemoryRouter>)
   expect(await screen.findByText(/1 task\(s\) still open/)).toBeTruthy()
   fireEvent.change(screen.getByLabelText('Status of “Livrer et former”'), { target: { value: 'Done' } })
   await waitFor(() => expect(update).toHaveBeenCalledWith(5, 2, expect.objectContaining({ status: 'Done' })))
 })
 
-it('REQ-32 : le demandeur note la demande close ; rien pour une demande ouverte', async () => {
+it('REQ-32: the requester rates the closed request; nothing for an open request', async () => {
   const { container } = render(<MemoryRouter><Satisfaction request={{ id: 5, status: 'Fulfilled', createdBy: 'demandeur' }} /></MemoryRouter>)
   expect(container.textContent).toBe('')
   cleanup()

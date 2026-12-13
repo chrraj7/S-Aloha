@@ -47,8 +47,8 @@ const agreement = {
 
 afterEach(() => { cleanup(); review.mockClear(); state.role = 'Manager' })
 
-describe('Revues du SLA (SLM-22)', () => {
-  it('affiche l\'historique et enregistre une revue', async () => {
+describe('SLA reviews (SLM-22)', () => {
+  it('shows the history and saves a review', async () => {
     const onSaved = vi.fn()
     render(<AgreementReviews agreement={agreement} onSaved={onSaved} />)
     expect(screen.getByText(/Schedules P3 tenus à 92 %/)).toBeTruthy()
@@ -58,7 +58,7 @@ describe('Revues du SLA (SLM-22)', () => {
     expect(review).toHaveBeenCalledWith(4, { findings: '', decisions: 'Renforcer l\'astreinte', nextReviewDate: null })
   })
 
-  it('un utilisateur voit les revues sans pouvoir en enregistrer', () => {
+  it('a user sees the reviews without being able to save one', () => {
     state.role = 'User'
     render(<AgreementReviews agreement={agreement} onSaved={() => {}} />)
     expect(screen.getByText(/Schedules P3 tenus à 92 %/)).toBeTruthy()
@@ -66,8 +66,8 @@ describe('Revues du SLA (SLM-22)', () => {
   })
 })
 
-describe('Respect du SLA (SLM-20, #501)', () => {
-  it('écrit « sous la cible » pour le respect et la disponibilité manqués, sans ⚠', async () => {
+describe('SLA compliance (SLM-20, #501)', () => {
+  it('writes "below target" for missed compliance and availability, without ⚠', async () => {
     render(<AgreementCompliance agreement={agreement} />)
     expect(await screen.findByText(/target: 90 %/)).toBeTruthy()
 
@@ -78,19 +78,19 @@ describe('Respect du SLA (SLM-20, #501)', () => {
     expect(screen.getByText('P4: 1/3')).toBeTruthy()
   })
 
-  it('un mois tenu n\'affiche pas le badge d\'échec', async () => {
+  it('a month on target does not show the failure badge', async () => {
     render(<AgreementCompliance agreement={agreement} />)
     const ok = (await screen.findByText(/100 %/)).closest('tr')
     expect(within(ok).queryByText('below target')).toBeNull()
     expect(ok.textContent).not.toContain('⚠')
   })
 
-  it('une valeur manquante reste un tiret, sans badge', async () => {
+  it('a missing value stays a dash, without a badge', async () => {
     render(<AgreementCompliance agreement={agreement} />)
     await screen.findByText(/target: 90 %/)
     const unknown = screen.getByText('P4: 1/3').closest('tbody')
       .querySelectorAll('tr')[0]
-    // Le tableau est inversé : octobre (valeurs nulles) est en tête.
+    // The table is reversed: October (null values) comes first.
     expect(within(unknown).getAllByText('—').length).toBeGreaterThanOrEqual(2)
     expect(within(unknown).queryByText('below target')).toBeNull()
   })

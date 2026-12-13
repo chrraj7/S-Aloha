@@ -3,9 +3,9 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
-// Chantier F15, étape 5a (audit du contenu des pages, constats 72 à 74) : mise en route du serveur
-// MCP en trois étapes, configuration préremplie, vérification par la dernière utilisation ;
-// préférences présentées.
+// F15 work, step 5a (page content audit, findings 72 to 74): MCP server setup
+// in three steps, prefilled configuration, check through the last use;
+// preferences presented.
 const token = (extra = {}) => ({ id: 7, name: 'Éditeur', createdAt: '2026-11-24T10:00:00Z', expiresAt: '2026-12-24T10:00:00Z', lastUsedAt: null, ...extra })
 const api = vi.hoisted(() => ({ tokens: {}, preferences: {}, features: () => Promise.resolve([]) }))
 vi.mock('../../api', () => ({ api }))
@@ -16,7 +16,7 @@ const { default: Preferences } = await import('./Preferences')
 const { resetFeatures } = await import('../features')
 const server = `${window.location.origin}/mcp`
 
-it('constat 72 : trois étapes ; la configuration porte l’adresse et un jeton à remplacer', async () => {
+it('finding 72: three steps; the configuration carries the address and a token to replace', async () => {
   api.tokens = { mine: vi.fn(() => Promise.resolve([])) }
   render(<AccessTokens />)
   expect(await screen.findByRole('heading', { name: /Create your token/ })).toBeTruthy()
@@ -30,7 +30,7 @@ it('constat 72 : trois étapes ; la configuration porte l’adresse et un jeton 
   expect(screen.getByRole('button', { name: 'Copy the configuration' })).toBeTruthy()
 })
 
-it('constat 72 : le jeton créé remplit la configuration tant qu’il est affiché, et n’y reste pas ensuite', async () => {
+it('finding 72: the created token fills in the configuration while it is shown, and does not stay there afterwards', async () => {
   let list = []
   api.tokens = {
     mine: vi.fn(() => Promise.resolve(list)),
@@ -48,7 +48,7 @@ it('constat 72 : le jeton créé remplit la configuration tant qu’il est affic
   expect(mcpConfig('u', 't')).toContain('"Authorization": "Bearer t"')
 })
 
-it('constat 72 : « Vérifier » relit la liste et dit si un appel est arrivé', async () => {
+it('finding 72: "Check" reads the list again and says whether a call has arrived', async () => {
   let list = []
   api.tokens = { mine: vi.fn(() => Promise.resolve(list)) }
   render(<AccessTokens />)
@@ -64,13 +64,13 @@ it('constat 72 : « Vérifier » relit la liste et dit si un appel est arrivé',
   expect(api.tokens.mine).toHaveBeenCalledTimes(4)
 })
 
-it('constat 74 : une erreur est annoncée (role="alert")', async () => {
+it('finding 74: an error is announced (role="alert")', async () => {
   api.tokens = { mine: vi.fn(() => Promise.reject(new Error('Le serveur MCP n’est pas activé.'))) }
   render(<AccessTokens />)
   expect((await screen.findByRole('alert')).textContent).toBe('Le serveur MCP n’est pas activé.')
 })
 
-it('constat 74 : les préférences présentent l’accès de l’assistant, la fonctionnalité activée seulement', async () => {
+it("finding 74: the preferences present the assistant's access, with the feature enabled only", async () => {
   api.preferences = { mail: () => Promise.resolve({ mode: 'None', address: null, mailEnabled: true }) }
   resetFeatures()
   api.features = () => Promise.resolve(['mcp-server'])

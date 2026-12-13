@@ -19,26 +19,26 @@ vi.mock('../../api', () => ({
 }))
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
-it('RAG-11 : cas similaires dès la saisie du titre, après une pause de frappe', async () => {
+it('RAG-11: similar cases as soon as the title is typed, after a typing pause', async () => {
   const { rerender } = render(<MemoryRouter><TypingSuggestions text="VP" delay={10} /></MemoryRouter>)
   rerender(<MemoryRouter><TypingSuggestions text="VPN bloqué" delay={10} /></MemoryRouter>)
   expect(await screen.findByText(/Seen before/)).toBeTruthy()
   expect(query).toHaveBeenCalledWith('VPN bloqué')
-  expect(query).toHaveBeenCalledTimes(1)   // « VP » : trop court pour chercher
+  expect(query).toHaveBeenCalledTimes(1)   // "VP": too short to search
 })
 
-it('RAG-09 : relier en un clic l’article retenu à l’incident', async () => {
+it('RAG-09: link in one click the chosen article to the incident', async () => {
   render(<MemoryRouter><SearchHits linkFrom={{ type: 'incident', id: 7 }}
     hits={[{ type: 'article', id: 3, reference: 'KB-2026-0003', title: 'VPN', status: 'Published', snippet: '', lexical: true },
       { type: 'incident', id: 4, reference: 'INC-2026-0004', title: 'VPN', status: 'Resolved', snippet: '', semantic: true }]} /></MemoryRouter>)
   const buttons = screen.getAllByRole('button', { name: 'Link' })
-  expect(buttons).toHaveLength(1)   // un incident résolu se consulte, il ne se relie pas d'ici
+  expect(buttons).toHaveLength(1)   // a resolved incident is consulted, it is not linked from here
   fireEvent.click(buttons[0])
   await waitFor(() => expect(link).toHaveBeenCalledWith({ fromType: 'incident', fromId: 7, toReference: 'KB-2026-0003' }))
   expect(await screen.findByText('Linked')).toBeTruthy()
 })
 
-it('RAG-09 : un lien qui existe déjà (409 de l’API, en anglais) se montre relié, sans erreur', async () => {
+it('RAG-09: a link that already exists (API 409, in English) shows as linked, without an error', async () => {
   link.mockImplementationOnce(() => Promise.reject(new Error('This link already exists.')))
   render(<MemoryRouter><SearchHits linkFrom={{ type: 'incident', id: 7 }}
     hits={[{ type: 'article', id: 3, reference: 'KB-2026-0003', title: 'VPN', status: 'Published', snippet: '', lexical: true }]} /></MemoryRouter>)
@@ -47,7 +47,7 @@ it('RAG-09 : un lien qui existe déjà (409 de l’API, en anglais) se montre re
   expect(screen.queryByText('This link already exists.')).toBeNull()
 })
 
-it('CFG-18, CAR-09 : un service dégradé l’affiche, avec le CI hors service et le chemin qui l’y relie', async () => {
+it('CFG-18, CAR-09: a degraded service shows it, with the out-of-service CI and the path that links it there', async () => {
   render(<MemoryRouter><Degradation service={{ id: 2, status: 'In service' }} /></MemoryRouter>)
   const text = (await screen.findByRole('alert')).textContent
   expect(text).toContain('a CI it depends on is out of service')

@@ -14,7 +14,7 @@ const item = (key, id, reference, title, ciType, rebuildHours, earliestFinish, c
   ({ key, id, reference, title, ciType, hidden: false, rebuildHours, recoverySite: null, procedure: null, earliestFinish, critical, ...extra })
 const show = () => render(<MemoryRouter><ServiceReconstruction service={{ id: 3 }} /></MemoryRouter>)
 
-it('CAR-16, CAR-18 : vagues, chemin critique et durée estimée au-delà du RTO cible', async () => {
+it('CAR-16, CAR-18: waves, critical path and estimated duration beyond the target RTO', async () => {
   plan = {
     count: 3, cycle: [], missingDurations: [], estimatedHours: 6, rtoHours: 4, exceedsRto: true, criticalPath: ['ci:1', 'ci:2'],
     waves: [
@@ -35,7 +35,7 @@ it('CAR-16, CAR-18 : vagues, chemin critique et durée estimée au-delà du RTO 
   expect(csv).toHaveBeenCalledWith(3)
 })
 
-it('CAR-16 : un cycle empêche tout ordre', async () => {
+it('CAR-16: a cycle prevents any order', async () => {
   plan = { count: 2, cycle: ['CI-2026-0001 a', 'CI-2026-0002 b'], missingDurations: [], estimatedHours: null, rtoHours: null, exceedsRto: false, criticalPath: [], waves: [] }
   show()
   expect(await screen.findByText(/Dependency cycle: no rebuild order is possible/)).toBeTruthy()

@@ -28,7 +28,7 @@ afterEach(() => { cleanup(); decide.mockClear(); createModel.mockClear(); user =
 const change = { id: 9, perimeterId: 1, requiresCab: true, status: 'Assessed', createdBy: 'demandeur', updatedAt: 'x' }
 
 describe('CAB (CHG-20)', () => {
-  it('montre les décisions et laisse un autre gestionnaire décider ; rejet motivé', async () => {
+  it('shows the decisions and lets another manager decide; reasoned rejection', async () => {
     const onDecided = vi.fn()
     render(<CabCard change={change} onDecided={onDecided} />)
     expect(await screen.findByText('Chef A')).toBeTruthy()
@@ -38,7 +38,7 @@ describe('CAB (CHG-20)', () => {
     expect(decide).toHaveBeenCalledWith(9, { approve: true, comment: '' })
   })
 
-  it('le demandeur ne décide pas', async () => {
+  it('the requester does not decide', async () => {
     user = { username: 'demandeur', role: 'Manager' }
     render(<CabCard change={change} onDecided={() => {}} />)
     expect(await screen.findByText('Chef A')).toBeTruthy()
@@ -46,8 +46,8 @@ describe('CAB (CHG-20)', () => {
   })
 })
 
-describe('Modèles standard (CHG-26)', () => {
-  it('liste et crée un modèle avec ses plans', async () => {
+describe('Standard models (CHG-26)', () => {
+  it('lists and creates a model with its plans', async () => {
     render(<MemoryRouter><StandardChanges /></MemoryRouter>)
     expect(await screen.findByText('Redémarrage serveur')).toBeTruthy()
     fireEvent.click(screen.getByText('+ New model'))

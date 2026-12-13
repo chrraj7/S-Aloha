@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-// Audit de design du 2026-12-11, A15 : les nombres s'écrivent à la française.
-it('numberFr : espace des milliers, virgule décimale, décimales fixées sur demande', async () => {
+// Design audit of 2026-12-11, A15: numbers are written in the interface's style (en-GB).
+it('numberFr: thousands separator, decimal point, decimals fixed on request', async () => {
   const { numberFr } = await import('./fields')
   const plain = s => s.replace(/[  ]/g, ' ')
   expect(plain(numberFr(250000))).toBe('250,000')

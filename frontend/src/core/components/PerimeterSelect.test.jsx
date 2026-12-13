@@ -8,13 +8,13 @@ afterEach(cleanup)
 
 const two = [{ id: 2, name: 'Siège', role: 'Manager' }, { id: 3, name: 'Usine', role: 'User' }]
 
-describe('Choix du périmètre (PER-04, PER-07)', () => {
-  it("masqué quand l'utilisateur n'a qu'un périmètre", () => {
+describe('Perimeter choice (PER-04, PER-07)', () => {
+  it('hidden when the user has only one perimeter', () => {
     const { container } = render(<PerimeterSelect perimeters={[two[0]]} value={null} onChange={() => {}} required />)
     expect(container.innerHTML).toBe('')
   })
 
-  it('obligatoire avec plusieurs périmètres, et renvoie un identifiant numérique', () => {
+  it('mandatory with several perimeters, and returns a numeric identifier', () => {
     const onChange = vi.fn()
     render(<PerimeterSelect perimeters={two} value={null} onChange={onChange} required />)
     expect(screen.getByText('— Choose —')).toBeTruthy()
@@ -22,7 +22,7 @@ describe('Choix du périmètre (PER-04, PER-07)', () => {
     expect(onChange).toHaveBeenCalledWith(3)
   })
 
-  it('nomme un périmètre, ou à défaut son numéro', () => {
+  it('names a perimeter, or failing that its number', () => {
     expect(perimeterName(two, 3)).toBe('Usine')
     expect(perimeterName(two, 9)).toBe('Perimeter no. 9')
   })

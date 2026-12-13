@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
-// Transitions et forçage (SOC-05). Le choix du statut dans une liste (`StatusField`) a laissé place,
-// avec la fiche cible (F15, étape 6), aux étapes en boutons et à « ⋯ Plus » (`RecordActions`) : les
-// mêmes règles s'y vérifient.
+// Transitions and forcing (SOC-05). The choice of the status in a list (`StatusField`) gave way,
+// with the target record (F15, step 6), to steps as buttons and "⋯ More" (`RecordActions`): the
+// same rules are checked there.
 let role = 'Manager'
 vi.mock('../../api', () => ({ getUser: () => ({ username: 'u', role }) }))
 vi.mock('../usePerimeters', () => ({ default: () => [] }))
@@ -21,7 +21,7 @@ let rerender = () => {}
 
 afterEach(() => { cleanup(); role = 'Manager'; dialogState.value = null; vi.clearAllMocks() })
 
-/** Rend la barre d'action avec sa boîte tenue ici, comme la fiche la tient. */
+/** Renders the action bar with its dialog held here, as the record holds it. */
 function mount() {
   const bar = () => <MemoryRouter><RecordActions config={config} record={record} graph={graph} onChanged={() => {}}
     dialog={dialogState.value} setDialog={d => { dialogState.value = d; rerender() }} /></MemoryRouter>
@@ -30,14 +30,14 @@ function mount() {
   return view
 }
 
-describe('Transitions et forçage (SOC-05)', () => {
-  it('un non-Admin ne voit que les successeurs du statut courant, sans transition forcée', () => {
+describe('Transitions and forcing (SOC-05)', () => {
+  it('a non-Admin sees only the successors of the current status, without a forced transition', () => {
     mount()
     expect(within(screen.getByRole('group', { name: 'Record actions' })).getAllByRole('button').map(b => b.textContent)).toEqual(['Take on…'])
     expect(nextSteps(config, graph, record, true)).toEqual(['In progress'])
     expect(screen.queryByText('⋯ More')).toBeNull()
   })
-  it('un Admin force une transition hors du graphe depuis « ⋯ Plus », et doit la motiver', async () => {
+  it('an Admin forces a transition outside the graph from "⋯ More", and must give a reason', async () => {
     role = 'Admin'
     mount()
     fireEvent.click(screen.getByText('⋯ More'))
@@ -48,7 +48,7 @@ describe('Transitions et forçage (SOC-05)', () => {
     expect(within(box).getByText('Reason for the forced transition *')).toBeTruthy()
     expect(within(box).getByRole('button', { name: 'Force the transition' }).disabled).toBe(true)
   })
-  it('le forçage ne part qu’en dehors du graphe : une étape permise s’enregistre sans lui', async () => {
+  it('forcing is sent only outside the graph: an allowed step is saved without it', async () => {
     role = 'Admin'
     mount()
     fireEvent.click(screen.getByRole('button', { name: 'Take on…' }))

@@ -15,7 +15,7 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
-it('PRB-30, PER-04 : l’article d’erreur connue naît en brouillon dans le périmètre du problème, puis lui est relié', async () => {
+it("PRB-30, PER-04: the known error article is created as a draft in the problem's perimeter, then linked to it", async () => {
   const p = {
     id: 7, reference: 'PRB-2026-0007', title: 'Saturation du stockage', status: 'Known error',
     description: 'Volume plein chaque nuit', knownErrorWorkaround: 'Purger les daynaux', perimeterId: 2

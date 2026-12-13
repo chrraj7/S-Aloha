@@ -9,11 +9,11 @@ vi.mock('../../api', () => ({ api: {}, getUser: () => ({ username: 'u', displayN
 
 const Boom = () => { throw new Error('api.me.mailPreferences is not a function') }
 
-// React journalise l'erreur attrapée : sans intérêt dans la sortie des tests.
+// React logs the caught error: of no interest in the test output.
 beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => {}))
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
-it('une page qui plante affiche un message, la navigation reste là, et changer de page réarme la garde', () => {
+it('a page that crashes shows a message, the navigation stays, and changing page rearms the guard', () => {
   render(
     <MemoryRouter initialEntries={['/preferences']}>
       <Routes>
@@ -28,7 +28,7 @@ it('une page qui plante affiche un message, la navigation reste là, et changer 
   expect(within(alert).getByText('This page could not be displayed')).toBeTruthy()
   expect(within(alert).getByText('api.me.mailPreferences is not a function')).toBeTruthy()
 
-  // La page ouverte est dans l'espace Réglages : on passe à Pilotage pour atteindre Reporting (ADR-0027).
+  // The open page is in the Settings space: we switch to Steering to reach Reporting (ADR-0027).
   const sidebar = document.querySelector('.sidebar')
   fireEvent.click(within(sidebar).getByRole('button', { name: 'Steering' }))
   fireEvent.click(within(sidebar).getByRole('link', { name: 'Reporting' }))
@@ -36,7 +36,7 @@ it('une page qui plante affiche un message, la navigation reste là, et changer 
   expect(screen.getByText('Tableau de bord')).toBeTruthy()
 })
 
-it('la garde racine remplace la page blanche', () => {
+it('the root guard replaces the blank page', () => {
   render(<ErrorBoundary level="app"><Boom /></ErrorBoundary>)
   expect(screen.getByText('S-Aloha could not be displayed')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Reload the page' })).toBeTruthy()

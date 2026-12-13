@@ -56,10 +56,10 @@ vi.mock('../../../api', () => ({
 afterEach(() => { cleanup(); vi.clearAllMocks(); settings = { tasks: ALL, maxItems: 500, stagingHelp: true } })
 
 const page = () => render(<MemoryRouter><AssistedCmdb /></MemoryRouter>)
-// F15, étape 4a : la file d'abord ; le lancement s'ouvre à la demande.
+// F15, step 4a: the queue first; running opens on demand.
 const openLaunch = async () => fireEvent.click(await screen.findByRole('button', { name: 'Start an analysis…' }))
 
-it('CMA-12 : seules les tâches que l’Admin propose se lancent, dans la limite qu’il a réglée', async () => {
+it('CMA-12: only the tasks the Admin offers can be run, within the limit they set', async () => {
   settings = { tasks: ['rename', 'reclassify'], maxItems: 120, stagingHelp: true }
   page()
   await openLaunch()
@@ -71,7 +71,7 @@ it('CMA-12 : seules les tâches que l’Admin propose se lancent, dans la limite
   expect(launch.mock.calls[0][0]).toEqual({ perimeterId: undefined, tasks: ['rename', 'reclassify'] })
 })
 
-it('CMA-01 : un gestionnaire lance une analyse avec ses tâches et suit les analyses, motif d’un échec compris', async () => {
+it('CMA-01: a manager runs an analysis with its tasks and follows the analyses, reason for a failure included', async () => {
   page()
   expect((await screen.findByText('Failed')).closest('tr').textContent).toContain('Pas de réponse du modèle en 120 s.')
   await openLaunch()
@@ -81,28 +81,28 @@ it('CMA-01 : un gestionnaire lance une analyse avec ses tâches et suit les anal
   expect(launch.mock.calls[0][0]).toEqual({ perimeterId: undefined, tasks: ['rename', 'normalize', 'criticality', 'relate', 'merge'] })
 })
 
-it('CMA-03 : la file se décide par sélection ; un refus des règles du CI reste affiché, la proposition reste à décider', async () => {
+it("CMA-03: the queue is decided by selection; a refusal by the CI's rules stays displayed, the proposal stays to be decided", async () => {
   page()
   expect(await screen.findByText('SRV-PAIE-01')).toBeTruthy()
-  // Une proposition périmée ne se choisit pas.
+  // An outdated proposal cannot be chosen.
   expect(screen.getByLabelText('Choose CI-2026-0014 Type').disabled).toBe(true)
   fireEvent.click(screen.getByLabelText('Choose CI-2026-0012 Name'))
   fireEvent.click(screen.getByLabelText('Choose CI-2026-0012 Operating system'))
   fireEvent.click(screen.getByText('Apply the selection'))
   await waitFor(() => expect(apply).toHaveBeenCalledTimes(2))
-  // Accepter passe par la modification du CI : la valeur proposée, l'en-tête de la proposition (OPT-15).
+  // Accepting goes through the CI update: the proposed value, the proposal header (OPT-15).
   expect(apply.mock.calls[1][0]).toBe(12)
   expect(apply.mock.calls[1][1]).toBe(2)
   expect(apply.mock.calls[1][2]).toMatchObject({ operatingSystem: 'Windows Server 2019 Standard', title: 'srvpaie1', status: 'In service' })
   expect((await screen.findByRole('alert')).textContent).toContain('Ce nom existe déjà en Production (CFG-17).')
-  // Filtre de tâche en pastilles comptées, sur la file déjà chargée.
+  // Task filter as counted chips, on the queue already loaded.
   fireEvent.click(screen.getByRole('button', { name: 'Rename 1' }))
   await waitFor(() => expect(screen.getByRole('button', { name: 'Rename 1' }).getAttribute('aria-pressed')).toBe('true'))
   fireEvent.click((await screen.findAllByText('Reject'))[0])
   await waitFor(() => expect(reject).toHaveBeenCalledWith(12, 1))
 })
 
-it('CMA-05 : une fusion garde le CI suggéré ou l’autre, au choix du gestionnaire, et ne passe pas par la modification du CI', async () => {
+it('CMA-05: a merge keeps the suggested CI or the other one, as the manager chooses, and does not go through the CI update', async () => {
   page()
   const row = (await screen.findByText('Même serveur de paie.')).closest('tr')
   expect(row.textContent).toContain('CI-2026-0015 retired')
@@ -111,7 +111,7 @@ it('CMA-05 : une fusion garde le CI suggéré ou l’autre, au choix du gestionn
   await waitFor(() => expect(merge).toHaveBeenCalledWith(4, 16))
   fireEvent.click(await screen.findByText('Keep CI-2026-0015'))
   await waitFor(() => expect(merge).toHaveBeenLastCalledWith(4, 15))
-  // Par sélection, la fusion garde le CI suggéré.
+  // By selection, the merge keeps the suggested CI.
   fireEvent.click(screen.getByLabelText('Choose CI-2026-0015 Merge'))
   fireEvent.click(screen.getByText('Apply the selection'))
   await waitFor(() => expect(merge).toHaveBeenCalledTimes(3))
@@ -119,7 +119,7 @@ it('CMA-05 : une fusion garde le CI suggéré ou l’autre, au choix du gestionn
   expect(apply).not.toHaveBeenCalled()
 })
 
-it('CMA-02 : une relation proposée montre son type et sa cible, et s’accepte par sa route', async () => {
+it('CMA-02: a proposed relationship shows its type and its target, and is accepted through its route', async () => {
   page()
   const row = (await screen.findByText('La description cite la base.')).closest('tr')
   expect(row.textContent).toContain('Depends on CI-2026-0018 BDD-PAIE')
@@ -128,17 +128,17 @@ it('CMA-02 : une relation proposée montre son type et sa cible, et s’accepte 
   expect(apply).not.toHaveBeenCalled()
 })
 
-it('CMA-04 : la convention de nommage se tient par type ; une description vide la retire', async () => {
+it('CMA-04: the naming convention is maintained per type; an empty description removes it', async () => {
   render(<MemoryRouter><NamingConventions /></MemoryRouter>)
   const server = await screen.findByLabelText('Description (Server)')
   expect(server.value).toBe('SRV-<RÔLE>-<NN>')
-  // Constat 76 : un seul « Enregistrer », qui dit ce qui reste à enregistrer.
+  // Finding 76: a single "Save", which says what is left to save.
   expect(screen.getAllByRole('button', { name: /^Save/ })).toHaveLength(1)
   expect(screen.getByRole('button', { name: 'Save' }).disabled).toBe(true)
   fireEvent.change(screen.getByLabelText('Examples (Server), one per line'), { target: { value: 'SRV-PAIE-01\nSRV-MAIL-02' } })
   expect(screen.getByText('Changed, not saved').closest('.card').textContent).toContain('Server')
   expect(screen.getByText('Changed: Server.')).toBeTruthy()
-  // Audit de design, A48 : la zone grandit avec ses lignes ; l'enregistrement est en bas, collé à l'écran, après les types.
+  // Design audit, A48: the area grows with its lines; saving is at the bottom, stuck to the screen, after the types.
   expect(screen.getByLabelText('Examples (Server), one per line').rows).toBe(2)
   fireEvent.change(screen.getByLabelText('Examples (Server), one per line'), { target: { value: 'SRV-PAIE-01\nSRV-MAIL-02\nSRV-WEB-03\nSRV-BDD-04' } })
   expect(screen.getByLabelText('Examples (Server), one per line').rows).toBe(4)

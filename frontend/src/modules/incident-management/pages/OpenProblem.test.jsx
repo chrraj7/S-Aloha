@@ -12,7 +12,7 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
-it('INC-14, PER-04 : le problème lié est créé dans le périmètre de l’incident, puis relié', async () => {
+it("INC-14, PER-04: the linked problem is created in the incident's perimeter, then linked", async () => {
   const incident = { id: 9, title: 'ERP lent', description: 'Fin de mois', impact: 'Medium', urgency: 'Haute',
     category: 'Applications', affectedService: 'ERP', serviceId: 4, perimeterId: 2 }
   render(<MemoryRouter><OpenProblem incident={incident} /></MemoryRouter>)

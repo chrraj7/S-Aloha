@@ -23,7 +23,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); role = 'Manager'; mine = [] })
 const incident = { id: 7, isSecurity: true, qualifiedAt: null }
 const page = (i = incident) => render(<MemoryRouter><Regulatory incident={i} reload={() => {}} /></MemoryRouter>)
 
-it('INC-41, INC-44 : un gestionnaire qualifie l’incident de sécurité, majeur proposé si important', async () => {
+it('INC-41, INC-44: a manager qualifies the security incident, major proposed if significant', async () => {
   page()
   const button = await screen.findByRole('button', { name: 'Qualify' })
   expect(button.disabled).toBe(true)
@@ -37,7 +37,7 @@ it('INC-41, INC-44 : un gestionnaire qualifie l’incident de sécurité, majeur
   expect(screen.getByRole('status').textContent).toContain('major incident')
 })
 
-it('INC-40 : rien pour un incident ordinaire ; un User ne qualifie pas', async () => {
+it('INC-40: nothing for an ordinary incident; a User does not qualify', async () => {
   const { container } = page({ id: 8, isSecurity: false })
   expect(container.textContent).toBe('')
   cleanup()
@@ -47,8 +47,8 @@ it('INC-40 : rien pour un incident ordinaire ; un User ne qualifie pas', async (
   expect(screen.queryByRole('button', { name: 'Qualify' })).toBeNull()
 })
 
-it('PER-06 : le rôle sur le périmètre de l’incident prime sur le rôle AD', async () => {
-  // usePerimeters garde sa liste pour la session de page : un module neuf la relit.
+it("PER-06: the role on the incident's perimeter takes precedence over the AD role", async () => {
+  // usePerimeters keeps its list for the page session: a fresh module reads it again.
   vi.resetModules()
   const { Regulatory: Fresh } = await import('./IncidentDetail')
   role = 'User'
@@ -62,7 +62,7 @@ it('PER-06 : le rôle sur le périmètre de l’incident prime sur le rôle AD',
   expect(screen.queryByRole('button', { name: 'Qualify' })).toBeNull()
 })
 
-it('F15, constat 52 : un incident important au sens de NIS 2 se déclare majeur d’un bouton, sans passer par le formulaire', async () => {
+it('F15, finding 52: an incident significant in the NIS 2 sense is declared major with a button, without going through the form', async () => {
   const { incidentConfig } = await import('../config')
   const reload = vi.fn()
   const qualified = { id: 7, isSecurity: true, isMajor: false, qualifiedAt: '2026-12-01T08:00:00Z', qualifiedBy: 'Chef', nis2Important: true,
@@ -74,7 +74,7 @@ it('F15, constat 52 : un incident important au sens de NIS 2 se déclare majeur 
   expect(await screen.findByText('Incident declared major.')).toBeTruthy()
   expect(reload).toHaveBeenCalled()
   cleanup()
-  // Déjà majeur, ou pour un utilisateur : pas de bouton.
+  // Already major, or for a user: no button.
   render(<MemoryRouter><Regulatory incident={{ ...qualified, isMajor: true }} config={incidentConfig} reload={reload} /></MemoryRouter>)
   await screen.findByText(/Qualified by Chef/)
   expect(screen.queryByRole('button', { name: 'Declare a major incident' })).toBeNull()

@@ -5,8 +5,8 @@ import FilterField from './FilterField'
 
 afterEach(cleanup)
 
-// Audit de design, A21 : un filtre garde son libellé à l'écran, même réglé.
-it('pose un libellé visible, lié au champ, et borne sa largeur', () => {
+// Design audit, A21: a filter keeps its label on screen, even when set.
+it('sets a visible label, tied to the field, and bounds its width', () => {
   render(<FilterField label="Practice" width={180}><select defaultValue="incident"><option value="incident">Incidents</option></select></FilterField>)
   const field = screen.getByLabelText('Practice')
   expect(field.tagName).toBe('SELECT')
@@ -16,7 +16,7 @@ it('pose un libellé visible, lié au champ, et borne sa largeur', () => {
   expect(field.closest('.field').style.getPropertyValue('--w')).toBe('180px')
 })
 
-it('sans largeur, laisse le champ à sa taille', () => {
+it('without a width, leaves the field at its size', () => {
   render(<FilterField label="Du"><input type="date" /></FilterField>)
   expect(screen.getByLabelText('Du').closest('.field').classList.contains('sized')).toBe(false)
 })

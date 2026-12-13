@@ -13,7 +13,7 @@ const columns = [
   { h: 'Actions', hidden: true, cell: 'actions', v: r => <button>Open {r.name}</button> },
 ]
 
-it('écrit des en-têtes de colonne, une légende, et « — » pour une valeur vide', () => {
+it('writes column headers, a caption, and "—" for an empty value', () => {
   render(<DataTable caption="Items" columns={columns} rows={rows} compact />)
   const table = screen.getByRole('table', { name: 'Items' })
   expect(table.className).toBe('compact cards')
@@ -25,14 +25,14 @@ it('écrit des en-têtes de colonne, une légende, et « — » pour une valeur 
   expect(cells).toEqual([['Alpha', '—', 'Active', 'Open Alpha'], ['Bêta', 'Hery', '—', 'Open Bêta']])
 })
 
-it('prépare la carte d’un téléphone : la première colonne est le titre, les autres portent leur nom', () => {
+it('prepares the card of a phone: the first column is the title, the others carry their name', () => {
   render(<DataTable columns={columns} rows={rows} />)
   const line = screen.getByText('Alpha').closest('tr')
   expect([...line.children].map(td => [td.dataset.cell, td.dataset.label])).toEqual(
     [['title', undefined], [undefined, 'Owner'], ['status', undefined], ['actions', undefined]])
 })
 
-it('dit la liste vide quand on lui donne la phrase, ignore une colonne absente, se passe de cadre sur demande', () => {
+it('states the empty list when given the sentence, ignores a missing column, does without a frame on request', () => {
   const { container } = render(<DataTable columns={[...columns, false && { h: 'Secret', v: () => 'x' }]} rows={[]} empty="No item." wrap={false} cards={false} />)
   expect(screen.getByText('No item.').getAttribute('colspan')).toBe('4')
   expect(container.firstChild.tagName).toBe('TABLE')
@@ -40,7 +40,7 @@ it('dit la liste vide quand on lui donne la phrase, ignore une colonne absente, 
   expect(screen.queryByText('Secret')).toBeNull()
 })
 
-it('pendant le chargement : `aria-busy`, des lignes d’attente, ni ligne ni phrase de liste vide', () => {
+it('while loading: `aria-busy`, placeholder rows, neither row nor empty-list sentence', () => {
   const { container, rerender } = render(<DataTable busy columns={columns} rows={[]} empty="No item." />)
   expect(container.querySelector('table').getAttribute('aria-busy')).toBe('true')
   expect(container.querySelectorAll('tr.skeleton-row')).toHaveLength(3)
@@ -51,7 +51,7 @@ it('pendant le chargement : `aria-busy`, des lignes d’attente, ni ligne ni phr
   expect(container.querySelectorAll('tr.skeleton-row')).toHaveLength(0)
 })
 
-it('nomme la ligne par un en-tête de ligne et prend la classe de cadre qu’on lui donne', () => {
+it('names the row by a row header and takes the frame class it is given', () => {
   const { container } = render(<DataTable wrap="c-table" rows={rows}
     columns={[{ h: 'Name', rowHeader: true, v: r => r.name }, { h: 'State', v: r => r.state }]} />)
   expect(container.firstChild.className).toBe('c-table')
@@ -61,7 +61,7 @@ it('nomme la ligne par un en-tête de ligne et prend la classe de cadre qu’on 
   expect(header.dataset.cell).toBe('title')
 })
 
-it('une colonne secondaire garde sa colonne et se répète sous le titre, pour le cadre étroit', () => {
+it('a secondary column keeps its column and repeats below the title, for the narrow frame', () => {
   render(<DataTable rows={rows} columns={[
     { h: 'Name', v: r => r.name },
     { h: 'Owner', fold: true, v: r => r.owner },
@@ -73,15 +73,15 @@ it('une colonne secondaire garde sa colonne et se répète sous le titre, pour l
   expect(line.children[1].className).toBe('col-fold')
   expect(line.children[1].textContent).toBe('Hery')
   expect(line.children[0].querySelector('.row-folded').textContent).toBe('Owner: Hery')
-  // Une valeur vide se lit « — » dans la ligne repliée aussi.
+  // An empty value reads "—" in the folded line too.
   expect(screen.getByText('Alpha').closest('td').querySelector('.row-folded').textContent).toBe('Owner: —')
-  // Sans colonne secondaire, pas de ligne repliée.
+  // Without a secondary column, no folded line.
   cleanup()
   const { container } = render(<DataTable rows={rows} columns={[{ h: 'Name', v: r => r.name }]} />)
   expect(container.querySelector('.row-folded')).toBeNull()
 })
 
-it('accepte un contenu d’en-tête (case « tout sélectionner ») et des en-têtes réservés aux lecteurs d’écran', () => {
+it('accepts header content ("select all" checkbox) and headers reserved for screen readers', () => {
   const { container } = render(<DataTable headless rows={rows} columns={[
     { h: 'Choose', cell: 'ref', head: <input type="checkbox" aria-label="Tout sélectionner" />, v: r => <input type="checkbox" aria-label={`Choose ${r.name}`} /> },
     { h: 'Name', cell: 'title', v: r => r.name },

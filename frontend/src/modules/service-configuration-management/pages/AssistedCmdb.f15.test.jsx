@@ -3,9 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
-// Chantier F15, étape 4a (audit du contenu des pages, constats 22 à 24, 26) : la file d'abord,
-// filtres par tâche (pastilles comptées), périmètre et CI ; tout sélectionner ; une décision par
-// lot verrouille les boutons et montre sa progression ; la mesure de l'Admin en une ligne.
+// F15 work, step 4a (page content audit, findings 22 to 24, 26): the queue first,
+// filters by task (counted chips), perimeter and CI; select all; a batch decision
+// locks the buttons and shows its progress; the Admin's measurement in one line.
 const proposal = (id, ciId, ref, title, task, field, extra = {}) => ({
   id, ciId, ciReference: ref, ciTitle: title, perimeterId: 7, task, field, before: 'avant', after: 'après',
   reasons: `Motif ${id}`, createdAt: '2026-11-24T09:00:00Z', stale: false, ...extra,
@@ -46,7 +46,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks() })
 const page = () => render(<MemoryRouter><AssistedCmdb /></MemoryRouter>)
 const chip = name => screen.getByRole('button', { name })
 
-it('constats 22, 23 : la file vient d’abord, le lancement s’ouvre à la demande, l’historique est replié', async () => {
+it('findings 22, 23: the queue comes first, running opens on demand, the history is collapsed', async () => {
   const { container } = page()
   expect(await screen.findByRole('heading', { name: /Proposals to decide/ })).toBeTruthy()
   expect(screen.queryByRole('heading', { name: 'Start an analysis' })).toBeNull()
@@ -59,7 +59,7 @@ it('constats 22, 23 : la file vient d’abord, le lancement s’ouvre à la dema
   expect(container.querySelector('details').open).toBe(false)
 })
 
-it('constat 24 : pastilles comptées par tâche ; le filtre de CI recompte, le filtre de tâche ne garde que ses lignes', async () => {
+it('finding 24: chips counted per task; the CI filter recounts, the task filter keeps only its rows', async () => {
   page()
   expect(await screen.findByRole('button', { name: 'All 4' })).toBeTruthy()
   expect(chip('Rename 2')).toBeTruthy()
@@ -75,11 +75,11 @@ it('constat 24 : pastilles comptées par tâche ; le filtre de CI recompte, le f
   expect(screen.getByText('Motif 1')).toBeTruthy()
   expect(screen.getByText('Motif 3')).toBeTruthy()
   expect(screen.queryByText('Motif 2')).toBeNull()
-  // Le filtre de tâche ne relit pas l'API.
+  // The task filter does not read the API again.
   expect(proposals).toHaveBeenCalledTimes(1)
 })
 
-it('constat 24 : le filtre de périmètre paraît pour qui en gère plusieurs, et relit la file', async () => {
+it('finding 24: the perimeter filter appears for someone who manages several, and reads the queue again', async () => {
   perimeters = [{ id: 7, name: 'Siège', role: 'Manager' }, { id: 8, name: 'Usine', role: 'Manager' }]
   page()
   const select = await screen.findByLabelText('Perimeter')
@@ -88,11 +88,11 @@ it('constat 24 : le filtre de périmètre paraît pour qui en gère plusieurs, e
   await waitFor(() => expect(proposals).toHaveBeenLastCalledWith({ perimeter: '8' }))
 })
 
-it('constats 24, 26 : tout sélectionner prend les propositions décidables de la liste filtrée, et se met en état mixte', async () => {
+it('findings 24, 26: select all takes the decidable proposals of the filtered list, and goes into a mixed state', async () => {
   page()
   const all = await screen.findByLabelText('Select all (filtered list)')
   fireEvent.click(all)
-  // Trois décidables : la proposition périmée ne se choisit pas.
+  // Three decidable ones: the outdated proposal cannot be chosen.
   expect(screen.getByText('3 selecteds')).toBeTruthy()
   expect(screen.getByLabelText('Choose CI-2026-0021 Type').checked).toBe(false)
   fireEvent.click(screen.getByLabelText('Choose CI-2026-0020 Name'))
@@ -105,7 +105,7 @@ it('constats 24, 26 : tout sélectionner prend les propositions décidables de l
   expect(screen.queryByRole('region', { name: 'Batch decision' })).toBeNull()
 })
 
-it('constat 26 : une décision par lot verrouille les boutons et montre sa progression, puis relit la file', async () => {
+it('finding 26: a batch decision locks the buttons and shows its progress, then reads the queue again', async () => {
   page()
   fireEvent.click(await screen.findByLabelText('Choose CI-2026-0012 Name'))
   fireEvent.click(screen.getByLabelText('Choose CI-2026-0020 Name'))
@@ -125,7 +125,7 @@ it('constat 26 : une décision par lot verrouille les boutons et montre sa progr
   expect(proposals).toHaveBeenCalledTimes(2)
 })
 
-it('CMA-10, constat 26 : l’Admin lit la part acceptée en une ligne ; un gestionnaire ne la demande pas', async () => {
+it('CMA-10, finding 26: the Admin reads the accepted share in one line; a manager does not request it', async () => {
   role = 'Admin'
   page()
   expect(await screen.findByText(/Over 30 days: 70 % accepted/)).toBeTruthy()

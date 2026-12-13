@@ -5,8 +5,8 @@ import EmptyState from './EmptyState'
 
 afterEach(cleanup)
 
-// Audit de design, A16 : un état vide dit ce qui manque, l'explique et mène quelque part.
-it('montre le titre, l’explication et l’action, dans une carte', () => {
+// Design audit, A16: an empty state says what is missing, explains it and leads somewhere.
+it('shows the title, the explanation and the action, in a card', () => {
   const { container } = render(<EmptyState title="No scan job" action={<button className="btn">Create a first job</button>}>
     Commencez par un balayage IP.</EmptyState>)
   expect(screen.getByRole('heading', { name: 'No scan job' })).toBeTruthy()
@@ -15,7 +15,7 @@ it('montre le titre, l’explication et l’action, dans une carte', () => {
   expect(container.firstChild.className).toBe('card empty-state')
 })
 
-it('sans explication ni action, ne rend que le titre ; `plain` ôte le cadre', () => {
+it('without explanation or action, renders only the title; `plain` removes the frame', () => {
   const { container } = render(<EmptyState plain title="No probable duplicate" />)
   expect(container.querySelector('p')).toBeNull()
   expect(container.querySelector('.empty-state-actions')).toBeNull()

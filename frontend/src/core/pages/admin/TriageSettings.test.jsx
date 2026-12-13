@@ -22,7 +22,7 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
-it('TRI-13 : les réglages se lisent, se modifient et s’enregistrent, chaque suggestion activable à part', async () => {
+it('TRI-13: the settings are read, edited and saved, each suggestion enabled separately', async () => {
   render(<TriageSettings />)
   const neighbours = await screen.findByLabelText('Voting neighbours')
   expect(neighbours.value).toBe('10')
@@ -30,7 +30,7 @@ it('TRI-13 : les réglages se lisent, se modifient et s’enregistrent, chaque s
   expect(neighbours.getAttribute('max')).toBe('20')
   fireEvent.change(neighbours, { target: { value: '15' } })
   const switches = within(screen.getByRole('group', { name: 'Suggestions proposed' })).getAllByRole('checkbox')
-  // Case et libellé sur une ligne (.check) : un libellé ordinaire met la case en pleine largeur, au-dessus du texte.
+  // Box and label on one line (.check): an ordinary label puts the box at full width, above the text.
   expect(switches.length > 0 && switches.every(c => c.closest('label').className === 'check')).toBe(true)
   fireEvent.click(screen.getByLabelText('Assignment group'))
   fireEvent.click(screen.getByText('Save the settings'))
@@ -39,22 +39,22 @@ it('TRI-13 : les réglages se lisent, se modifient et s’enregistrent, chaque s
   expect(await screen.findByText('Settings saved.')).toBeTruthy()
 })
 
-it('TRI-13 : un réglage hors de ses bornes est refusé par l’API, le message s’affiche', async () => {
+it('TRI-13: a setting out of its bounds is refused by the API, the message shows', async () => {
   save.mockImplementationOnce(() => Promise.reject(new Error('Voisins: de 5 à 20.')))
   render(<TriageSettings />)
   fireEvent.click(await screen.findByText('Save the settings'))
   expect((await screen.findByRole('alert')).textContent).toBe('Voisins: de 5 à 20.')
 })
 
-it('TRI-10 : la mesure par champ sur 30 et 90 jours ; un champ surtout corrigé est signalé', async () => {
+it('TRI-10: the measurement per field over 30 and 90 days; a mostly corrected field is flagged', async () => {
   render(<TriageSettings />)
-  expect(await screen.findAllByText('33 %', { selector: 'td' })).toHaveLength(2)   // acceptées et laissées
+  expect(await screen.findAllByText('33 %', { selector: 'td' })).toHaveLength(2)   // accepted and left
   const rows = screen.getAllByRole('row')
   expect(rows[1].textContent).toContain('Category')
   expect(rows[1].textContent).toContain('6')
-  // Groupe responsable : 75 % de corrigées sur 30 jours, à couper peut-être (TRI-13).
+  // Owner group: 75 % corrected over 30 days, perhaps to switch off (TRI-13).
   expect(screen.getByText('Mostly corrected: consider switching this suggestion off.').closest('tr').textContent).toContain('Assignment group')
-  // Constat 90 : un choix de période (boutons à bascule), pas des onglets.
+  // Finding 90: a period choice (toggle buttons), not tabs.
   expect(screen.getByRole('group', { name: 'Measurement period' })).toBeTruthy()
   expect(screen.getByRole('button', { name: '30 days' }).getAttribute('aria-pressed')).toBe('true')
   expect(screen.queryByRole('tab', { name: '90 days' })).toBeNull()

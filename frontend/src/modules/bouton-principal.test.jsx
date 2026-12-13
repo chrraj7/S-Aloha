@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 
-// Bouton principal d'une fiche (décision du mainteneur du 2026-12-12) : le premier pas qui avance. Le graphe de
-// chaque pratique est celui que sert l'API (`…/transitions`) ; le classement des étapes est celui validé.
+// Main button of a record (maintainer's decision of 2026-12-12): the first step that moves forward. The graph of
+// each practice is the one the API serves (`…/transitions`); the ranking of the steps is the validated one.
 vi.mock('../api', () => ({ api: new Proxy({}, { get: () => new Proxy({}, { get: () => () => Promise.resolve([]) }) }), getUser: () => ({ username: 'u', role: 'Manager' }) }))
 
 const { mainStep, stepLabel } = await import('../core/components/RecordActions')
@@ -17,7 +17,7 @@ const { projectConfig } = await import('./project-management/config')
 const { assessmentConfig } = await import('./compliance-assessment/config')
 const { declarationConfig } = await import('./regulatory-notifications/config')
 
-/** Libellé du bouton plein au statut donné, ou `null` s'il n'y en a pas. */
+/** Label of the filled button at the given status, or `null` if there is none. */
 const main = (config, from, steps) => { const s = mainStep(config, from, steps); return s ? stepLabel(config, from, s) : null }
 
 it.each([
@@ -49,7 +49,7 @@ it.each([
   expect(main(config, from, steps)).toBe(expected)
 })
 
-it('une pratique sans intention déclarée garde la première étape en bouton plein', () => {
+it('a practice without a declared intent keeps the first step as the filled button', () => {
   expect(mainStep({}, 'A', ['B', 'C'])).toBe('B')
   expect(mainStep({}, 'A', [])).toBeUndefined()
 })

@@ -10,7 +10,7 @@ const audit = vi.fn(() => Promise.resolve({ total: 1, page: 1, pageSize: 100, it
 vi.mock('../../../api', () => ({ api: { admin: { audit: (...a) => audit(...a), auditExport: () => Promise.resolve() } } }))
 afterEach(() => { cleanup(); audit.mockClear() })
 
-it('Journal d’audit : origine affichée et filtre envoyé à l’API (OPT-08)', async () => {
+it('Audit log: origin shown and filter sent to the API (OPT-08)', async () => {
   render(<MemoryRouter><AuditLog /></MemoryRouter>)
   expect(await screen.findByText('Assisted ticket triage', { selector: '.badge' })).toBeTruthy()
   fireEvent.change(screen.getByLabelText('Origin'), { target: { value: 'Assisted CMDB' } })
@@ -18,8 +18,8 @@ it('Journal d’audit : origine affichée et filtre envoyé à l’API (OPT-08)'
   await waitFor(() => expect(audit).toHaveBeenLastCalledWith(expect.objectContaining({ origin: 'Assisted CMDB', page: 1 })))
 })
 
-// Audit de design du 2026-12-11, A51 : le journal nomme un champ comme la fiche, et écrit une date lisiblement.
-it('Journal d’audit : libellé du champ et dates lisibles, nom technique gardé pour un champ inconnu', async () => {
+// Design audit of 2026-12-11, A51: the log names a field as the record does, and writes a date readably.
+it('Audit log: field label and readable dates, technical name kept for an unknown field', async () => {
   audit.mockImplementationOnce(() => Promise.resolve({ total: 2, page: 1, pageSize: 100, items: [
     { id: 1, at: '2026-12-01T08:00:00Z', authorDisplayName: 'Hery', entityType: 'incident', entityId: 4, reference: 'INC-2026-0004',
       action: 'Modification', field: 'category', oldValue: '', newValue: 'Messagerie', reason: null, origin: 'Manual' },

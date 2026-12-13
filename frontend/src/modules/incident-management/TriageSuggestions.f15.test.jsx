@@ -6,8 +6,8 @@ import TriageSuggestions from './TriageSuggestions'
 import { incidentConfig } from './config'
 import { resetFeatures } from '../../core/features'
 
-// Chantier F15, étape 3c (constat 51) : à la déclaration, rattacher à un incident ouvert proche
-// plutôt que créer un doublon ; l'incident créé est rattaché à son parent (INC-16).
+// F15 work, step 3c (finding 51): when reporting, attach to a close open incident
+// rather than create a duplicate; the created incident is attached to its parent (INC-16).
 let answer = { suggestions: [], related: [] }
 const setParent = vi.fn(() => Promise.resolve())
 vi.mock('../../api', () => ({
@@ -29,7 +29,7 @@ function Form() {
   </MemoryRouter>
 }
 
-it('constat 51 : « C’est la même panne » retient le parent, et se défait ; l’encadré est annoncé', async () => {
+it('finding 51: "It is the same outage" keeps the parent, and can be undone; the panel is announced', async () => {
   answer = { suggestions: [], related: [{ id: 21, reference: 'INC-2026-0021', title: 'Le VPN ne répond plus', status: 'In progress' }] }
   render(<Form />)
   const attach = await screen.findByRole('button', { name: 'It is the same outage: attach to INC-2026-0021' })
@@ -43,7 +43,7 @@ it('constat 51 : « C’est la même panne » retient le parent, et se défait ;
   expect(screen.getByLabelText('Parent').textContent).toBe('')
 })
 
-it('constat 51, INC-16 : l’incident créé est rattaché au parent choisi, et à rien sinon', async () => {
+it('finding 51, INC-16: the created incident is attached to the chosen parent, and to nothing otherwise', async () => {
   await incidentConfig.afterCreate({ id: 42 }, { _parent: 'INC-2026-0021' })
   expect(setParent).toHaveBeenCalledWith(42, 'INC-2026-0021')
   setParent.mockClear()

@@ -11,7 +11,7 @@ const base = {
   byType: [], byEnvironment: [], byStatus: [], byCriticality: [], support: [], obsolete: [], topIncidentCis: [], orphanCis: [], staging: null,
 }
 
-it('CAR-20 : les indicateurs de la résilience, pour les gestionnaires, et leur export', () => {
+it('CAR-20: the resilience indicators, for the managers, and their export', () => {
   const data = { ...base, resilience: { services: 2, mapped: 50, withTargets: 100, exceedingRto: 1, critical: 3, criticalComplete: 33.3, components: 4, testsUpToDate: 25 } }
   render(<MemoryRouter><ConfigurationTab data={data} /></MemoryRouter>)
   expect(screen.getByText('Resilience')).toBeTruthy()
@@ -22,7 +22,7 @@ it('CAR-20 : les indicateurs de la résilience, pour les gestionnaires, et leur 
   expect(rows).toContain('Up-to-date restoration tests (%)')
 })
 
-it('CAR-20 : sans gestion d’un périmètre, pas de section Résilience', () => {
+it('CAR-20: without managing a perimeter, no Resilience section', () => {
   render(<MemoryRouter><ConfigurationTab data={{ ...base, resilience: null }} /></MemoryRouter>)
   expect(screen.queryByText('Resilience')).toBeNull()
   expect(configurationCsv({ ...base, resilience: null })[0].rows.map(r => r[0])).not.toContain('Critical components')

@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { resetFeatures } from '../features'
 import { noteVisit, resetNavMemory } from '../navMemory'
 
-// NAV-03 : palette « Aller à » (Ctrl K) ; NAV-05 : « + Nouveau » ; NAV-06 : épinglés et récents.
+// NAV-03: "Go to" palette (Ctrl K); NAV-05: "+ New"; NAV-06: pinned and recent items.
 let role = 'User'
 let features = []
 const resolve = vi.fn()
@@ -37,7 +37,7 @@ const sidebar = () => document.querySelector('.sidebar')
 beforeEach(() => { localStorage.clear(); resetFeatures(); resetNavMemory(); features = []; role = 'User'; resolve.mockReset() })
 afterEach(cleanup)
 
-it('Ctrl K ouvre la palette ; elle trouve une page sans accents et l’ouvre avec Entrée', () => {
+it('Ctrl K opens the palette; it finds a page without accents and opens it with Enter', () => {
   renderAt('/')
   fireEvent.keyDown(document, { key: 'k', ctrlKey: true })
   expect(document.activeElement).toBe(input())
@@ -48,7 +48,7 @@ it('Ctrl K ouvre la palette ; elle trouve une page sans accents et l’ouvre ave
   expect(where()).toBe('/changes/schedule')
 })
 
-it('les flèches choisissent ; Échap ferme sans naviguer', () => {
+it('the arrows choose; Escape closes without navigating', () => {
   renderAt('/')
   fireEvent.click(within(sidebar()).getByRole('button', { name: 'Go to (Ctrl K)' }))
   fireEvent.change(input(), { target: { value: 'register' } })
@@ -60,7 +60,7 @@ it('les flèches choisissent ; Échap ferme sans naviguer', () => {
   expect(where()).toBe('/')
 })
 
-it('une page réservée n’est pas proposée à qui ne la voit pas', () => {
+it('a restricted page is not offered to someone who cannot see it', () => {
   renderAt('/')
   fireEvent.keyDown(document, { key: 'K', metaKey: true })
   fireEvent.change(input(), { target: { value: 'health' } })
@@ -73,7 +73,7 @@ it('une page réservée n’est pas proposée à qui ne la voit pas', () => {
   expect(options()).toContain('Health')
 })
 
-it('une référence ouvre sa fiche ; hors de ses périmètres, la palette le dit', async () => {
+it("a reference opens its record; outside one's perimeters, the palette says so", async () => {
   resolve.mockResolvedValueOnce({ type: 'ci', id: 11, reference: 'CI-2026-0011', title: 'srvpaie1' })
   renderAt('/')
   fireEvent.keyDown(document, { key: 'k', ctrlKey: true })
@@ -91,27 +91,27 @@ it('une référence ouvre sa fiche ; hors de ses périmètres, la palette le dit
   expect(where()).toBe('/configuration/11')
 })
 
-it('sans saisie, la palette propose d’abord les fiches récentes', () => {
+it('without input, the palette first offers the recent records', () => {
   noteVisit({ href: '/incidents/7', reference: 'INC-2026-0007', title: 'Lenteurs ERP' })
   renderAt('/')
   fireEvent.keyDown(document, { key: 'k', ctrlKey: true })
   expect(options()[0]).toBe('Lenteurs ERP')
 })
 
-it('« + Nouveau » liste les créations permises et ouvre le formulaire du registre', async () => {
+it('"+ New" lists the allowed creations and opens the register\'s form', async () => {
   features = ['assisted-ticket-triage']
   renderAt('/')
   fireEvent.click(within(sidebar()).getByRole('button', { name: 'New' }))
   const menu = document.getElementById('new-menu')
   expect(within(menu).queryByRole('link', { name: /NIS 2 assessment/ })).toBeNull()
-  // Le tri assisté activé : la création d'un incident porte la pastille.
+  // Assisted triage enabled: the creation of an incident carries the chip.
   await waitFor(() => expect(within(menu).getByRole('link', { name: /^Incident/ }).textContent).toBe('IncidentAssisted'))
   fireEvent.click(within(menu).getByRole('link', { name: /^Incident/ }))
   expect(where()).toBe('/incidents?new=1')
   expect(document.getElementById('new-menu')).toBeNull()
 })
 
-it('épingler la page ouverte, la retrouver dans Pilotage, la retirer', () => {
+it('pin the open page, find it again in Steering, unpin it', () => {
   noteVisit({ href: '/problems/12', reference: 'PRB-2026-0012', title: 'Coupures VPN' })
   renderAt('/problems/12')
   fireEvent.click(within(sidebar()).getByRole('button', { name: 'Steering' }))

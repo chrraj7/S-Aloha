@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import RecordList from './RecordList'
 
-// NAV-05 : « + Nouveau » et l'Assistance ouvrent le formulaire du registre par l'adresse.
+// NAV-05: "+ New" and Assistance open the register's form through the address.
 let role = 'User'
 vi.mock('../../api', () => ({ api: {}, getUser: () => ({ username: 'u', displayName: 'U', role }) }))
 afterEach(cleanup)
@@ -16,13 +16,13 @@ const config = (extra = {}) => ({
 })
 const renderAt = (url, c) => render(<MemoryRouter initialEntries={[url]}><RecordList config={c} /></MemoryRouter>)
 
-it('`?new=1` ouvre le formulaire de création', async () => {
+it('`?new=1` opens the creation form', async () => {
   renderAt('/incidents?new=1', config())
   expect(await screen.findByRole('heading', { name: 'Report an incident' })).toBeTruthy()
   expect(screen.getByRole('button', { name: '← Back to the register' })).toBeTruthy()
 })
 
-it('pendant la saisie, le formulaire prend la place de la liste et de ses filtres', async () => {
+it('while typing, the form takes the place of the list and its filters', async () => {
   renderAt('/incidents?new=1', config())
   await screen.findByRole('heading', { name: 'Report an incident' })
   expect(screen.queryByRole('table')).toBeNull()
@@ -30,36 +30,36 @@ it('pendant la saisie, le formulaire prend la place de la liste et de ses filtre
   expect(screen.getByRole('heading', { level: 1, name: 'Incidents' })).toBeTruthy()
 })
 
-it('sans le paramètre, le formulaire reste fermé', () => {
+it('without the parameter, the form stays closed', () => {
   renderAt('/incidents', config())
   expect(screen.queryByRole('heading', { name: 'Report an incident' })).toBeNull()
 })
 
-it('un registre réservé ne s’ouvre pas pour qui ne gère aucun périmètre', () => {
+it('a restricted register does not open for someone who manages no perimeter', () => {
   role = 'User'
   renderAt('/assessments?new=1', config({ managerOnly: true, createTitle: 'New NIS 2 assessment' }))
   expect(screen.queryByRole('heading', { name: 'New NIS 2 assessment' })).toBeNull()
 })
 
-// Le formulaire suit l'adresse : il ne reste pas ouvert au-dessus de la liste quand on revient au registre.
+// The form follows the address: it does not stay open above the list when going back to the register.
 function Nav() { const go = useNavigate(); const l = useLocation(); return <><button onClick={() => go('/incidents')}>Register</button><output data-testid="where">{l.pathname + l.search}</output></> }
 const renderWithNav = (url) => render(<MemoryRouter initialEntries={[url]}><Nav /><RecordList config={config()} /></MemoryRouter>)
 
-it('revenir au registre par le menu referme le formulaire', async () => {
+it('going back to the register through the menu closes the form', async () => {
   renderWithNav('/incidents?new=1')
   expect(await screen.findByRole('heading', { name: 'Report an incident' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Register' }))
   await waitFor(() => expect(screen.queryByRole('heading', { name: 'Report an incident' })).toBeNull())
 })
 
-it('« Retour au registre » retire la demande de l’adresse : la liste revient, le formulaire ne revient pas au rechargement', async () => {
+it('"Back to the register" removes the request from the address: the list comes back, the form does not come back on reload', async () => {
   renderWithNav('/incidents?new=1')
   fireEvent.click(await screen.findByRole('button', { name: '← Back to the register' }))
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/incidents'))
   expect(screen.queryByRole('heading', { name: 'Report an incident' })).toBeNull()
-  // Le registre de ce test est vide : la liste revient sous la forme de son état vide.
+  // This test's register is empty: the list comes back in the form of its empty state.
   expect(await screen.findByRole('heading', { name: 'Aucun incident' })).toBeTruthy()
-  // Le bouton du registre ouvre le formulaire sans toucher à l'adresse ; le retour le referme.
+  // The register's button opens the form without touching the address; going back closes it.
   fireEvent.click(screen.getByRole('button', { name: '+ Report an incident' }))
   expect(screen.getByRole('heading', { name: 'Report an incident' })).toBeTruthy()
   expect(screen.queryByRole('heading', { name: 'Aucun incident' })).toBeNull()

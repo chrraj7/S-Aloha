@@ -11,17 +11,17 @@ import { ciConfig } from './service-configuration-management/config'
 import { serviceConfig, agreementConfig } from './service-level-management/config'
 import { knowledgeConfig } from './knowledge-management/config'
 
-// Audit de design, A26 : le sous-titre d'un registre dit ce qu'on y fait, sans réciter le référentiel ;
-// le titre de la page est le libellé de son entrée de menu.
+// Design audit, A26: the subtitle of a register says what is done there, without reciting the framework;
+// the title of the page is the label of its menu entry.
 const configs = [incidentConfig, requestConfig, problemConfig, changeConfig, ciConfig, serviceConfig, agreementConfig([]), knowledgeConfig]
 const menu = MODULES.flatMap(m => m.pages ?? [])
 const labelOf = href => menu.find(e => e.href === href)?.label
 
-describe('Registres : titres et sous-titres', () => {
-  it('aucun sous-titre ne finit par « (ITIL) »', () => {
+describe('Registers: titles and subtitles', () => {
+  it('no subtitle ends with "(ITIL)"', () => {
     for (const c of configs) expect(c.sub, c.title).not.toMatch(/\(ITIL\)/)
   })
-  it('le registre des CI et les accords portent le titre de leur entrée de menu', () => {
+  it('the CI register and the agreements carry the title of their menu entry', () => {
     expect(ciConfig.title).toBe('CI register')
     expect(labelOf(ciConfig.basePath)).toBe(ciConfig.title)
     const agreements = agreementConfig([])

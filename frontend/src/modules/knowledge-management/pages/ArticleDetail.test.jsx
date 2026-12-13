@@ -25,21 +25,21 @@ afterEach(() => { cleanup(); submit.mockClear(); create.mockClear(); link.mockCl
 
 const draft = { id: 5, status: 'Draft', ownerId: null, ownerType: null }
 
-describe("Cycle de l'article", () => {
-  it('KB-21 : un rédacteur soumet son brouillon ; KB-14 : utilisation affichée', async () => {
+describe('Lifecycle of the article', () => {
+  it('KB-21: a writer submits their draft; KB-14: usage shown', async () => {
     render(<Lifecycle article={draft} onSaved={() => {}} />)
     expect(await screen.findByText(/3 incident\(s\) and 1 request\(s\)/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Submit for publication' }))
     await waitFor(() => expect(submit).toHaveBeenCalledWith(5))
   })
 
-  it("KB-21 : un gestionnaire publie directement, sans bouton de soumission", () => {
+  it('KB-21: a manager publishes directly, without a submission button', () => {
     role = 'Manager'
     render(<Lifecycle article={draft} onSaved={() => {}} />)
     expect(screen.queryByRole('button', { name: 'Submit for publication' })).toBeNull()
   })
 
-  it('KB-17 : seul le responsable (ou un gestionnaire) voit la revue', () => {
+  it('KB-17: only the owner (or a manager) sees the review', () => {
     const published = { id: 6, status: 'Published', reviewDate: '2020-01-01T00:00:00Z' }
     render(<Lifecycle article={{ ...published, ownerType: 'User', ownerId: 'autre.personne' }} onSaved={() => {}} />)
     expect(screen.queryByRole('button', { name: "Confirm the article" })).toBeNull()
@@ -54,7 +54,7 @@ describe("Article d'erreur connue (PRB-30, KB-12)", () => {
   const problem = { id: 9, reference: 'PRB-2026-0009', title: 'VPN instable', status: 'Known error',
     description: 'Coupures', knownErrorWorkaround: 'Relancer le client', category: 'Network', affectedService: 'VPN' }
 
-  it("crée l'article depuis le problème et le relie", async () => {
+  it('creates the article from the problem and links it', async () => {
     render(<MemoryRouter><KnownErrorArticle p={problem} /></MemoryRouter>)
     fireEvent.click(await screen.findByRole('button', { name: "Create the known error article" }))
     await waitFor(() => expect(link).toHaveBeenCalledWith({ fromType: 'problem', fromId: 9, toReference: 'KB-2026-0042' }))
@@ -63,7 +63,7 @@ describe("Article d'erreur connue (PRB-30, KB-12)", () => {
     expect(dto.content).toContain('Relancer le client')
   })
 
-  it("renvoie à l'article quand il existe déjà", async () => {
+  it('points to the article when it already exists', async () => {
     links = [{ type: 'article', id: 3, reference: 'KB-2026-0003', title: 'VPN instable', status: 'Published' }]
     render(<MemoryRouter><KnownErrorArticle p={problem} /></MemoryRouter>)
     expect(await screen.findByText('KB-2026-0003')).toBeTruthy()

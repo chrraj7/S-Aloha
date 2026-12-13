@@ -8,8 +8,8 @@ let impact
 vi.mock('../../../api', () => ({ api: { configurationItems: { impactOf: () => Promise.resolve(impact) } } }))
 afterEach(cleanup)
 
-describe("Impact d'un changement (CFG-20)", () => {
-  it('liste les CI modifiés, ceux touchés en aval et les services', async () => {
+describe('Impact of a change (CFG-20)', () => {
+  it('lists the changed CIs, those affected downstream and the services', async () => {
     impact = {
       cis: [{ id: 1, reference: 'CI-2026-0001', title: 'srv-erp', ciType: 'Server', status: 'In service' }],
       downstream: [
@@ -23,7 +23,7 @@ describe("Impact d'un changement (CFG-20)", () => {
     expect(screen.getByText('SVC-2026-0005')).toBeTruthy()
   })
 
-  it('sans CI relié, invite à relier les CI', async () => {
+  it('without a linked CI, invites to link the CIs', async () => {
     impact = { cis: [], downstream: [], services: [] }
     render(<MemoryRouter><ChangeImpact change={{ id: 9 }} /></MemoryRouter>)
     expect(await screen.findByText(/No linked CI/)).toBeTruthy()

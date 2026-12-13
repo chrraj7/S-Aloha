@@ -31,15 +31,15 @@ vi.mock('./usePerimeters', () => ({ default: () => perimeters, perimeterName: ()
 
 afterEach(() => { cleanup(); role = 'User'; perimeters = [] })
 
-// PER-13 (ADR-0014 D4) : comme la politique « Manager » de l'API, les référentiels sans
-// périmètre suivent le rôle de gestionnaire d'au moins un périmètre, pas le rôle AD.
+// PER-13 (ADR-0014 D4): like the API's "Manager" policy, the reference data without a
+// perimeter follow the manager role on at least one perimeter, not the AD role.
 const MANAGER_SIEGE = { role: 'User', perimeters: [{ id: 1, name: 'Siège', role: 'Manager' }] }
 const USER_PARTOUT = { role: 'Manager', perimeters: [{ id: 1, name: 'Siège', role: 'User' }] }
 const as = ({ role: r, perimeters: p }) => { role = r; perimeters = p }
 
 const sections = () => [...document.querySelectorAll('.sidebar .nav-section')].map((p) => p.textContent)
 
-describe('Référentiels sans périmètre (PER-13)', () => {
+describe('Reference data without a perimeter (PER-13)', () => {
   it.each([
     ['User AD, Manager du Siège', MANAGER_SIEGE, true],
     ['Manager AD, User partout', USER_PARTOUT, false],
@@ -52,7 +52,7 @@ describe('Référentiels sans périmètre (PER-13)', () => {
 
     render(<MemoryRouter><RequestCatalog /></MemoryRouter>)
     await screen.findByRole('heading', { level: 1 })
-    // F15, constat 35 : la gestion du catalogue s'ouvre par « Gérer le catalogue », réservé aux gestionnaires.
+    // F15, finding 35: catalogue management opens through "Manage the catalogue", reserved for managers.
     const manage = screen.queryByRole('button', { name: 'Manage the catalogue' })
     expect(!!manage).toBe(shown)
     if (manage) fireEvent.click(manage)
@@ -72,17 +72,17 @@ describe('Référentiels sans périmètre (PER-13)', () => {
     ['Manager AD, User partout', USER_PARTOUT, false],
   ])('%s: section Settings du menu', (_, who, shown) => {
     as(who)
-    // Espace Réglages (ADR-0027) : Mon compte pour tous, Paramétrage pour qui gère un périmètre.
+    // Settings space (ADR-0027): My account for everyone, Settings for whoever manages a perimeter.
     render(<MemoryRouter initialEntries={['/preferences']}><Routes><Route path="*" element={<Layout />} /></Routes></MemoryRouter>)
     expect(sections().includes('My account')).toBe(true)
     expect(sections().includes('Settings')).toBe(shown)
     expect(!!document.querySelector('.sidebar a[href="/settings/categories"]')).toBe(shown)
-    // Le référentiel NIS 2 reste à l'Admin.
+    // The NIS 2 referential stays with the Admin.
     expect(document.querySelector('.sidebar a[href="/settings/nis2"]')).toBeNull()
   })
 
-  // L'API tranche sur le périmètre choisi à la création (`ActOn`, puis `CanCreate`) ; le sas
-  // de découverte se filtre sur les périmètres gérés (#268).
+  // The API decides on the perimeter chosen at creation (`ActOn`, then `CanCreate`); the discovery
+  // staging area is filtered on the managed perimeters (#268).
   it.each([
     ['User AD, Manager du Siège', MANAGER_SIEGE, true],
     ['Manager AD, User partout', USER_PARTOUT, false],
@@ -101,7 +101,7 @@ describe('Référentiels sans périmètre (PER-13)', () => {
     }
   })
 
-  it('liste non chargée : le rôle AD en repli', () => {
+  it('list not loaded: the AD role as a fallback', () => {
     as({ role: 'Manager', perimeters: [] })
     render(<Freezes />)
     expect(screen.getByLabelText('Start')).toBeTruthy()

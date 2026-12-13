@@ -13,7 +13,7 @@ const data = {
   topProblems: [{ id: 4, reference: 'PRB-2026-0004', title: 'Certificat expiré', status: 'Resolved', incidents: 6 }],
 }
 
-it('PRB-33 à PRB-35 : cause racine, récurrences en alerte, problèmes aux incidents les plus nombreux', () => {
+it('PRB-33 to PRB-35: root cause, recurrences on alert, problems with the most incidents', () => {
   render(<MemoryRouter><ProblemsTab data={data} /></MemoryRouter>)
   expect(screen.getByText('Problems closed with a root cause')).toBeTruthy()
   expect(screen.getByText('To review: the fix does not hold')).toBeTruthy()

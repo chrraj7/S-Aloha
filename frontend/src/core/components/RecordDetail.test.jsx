@@ -19,8 +19,8 @@ const config = {
 
 afterEach(cleanup)
 
-// docs/reference/frontend.md § Navigation cible — onglets communs des fiches.
-it('ordonne les onglets : Informations, propre à la pratique, Liens, Commentaires, Pièces jointes, Historique', async () => {
+// docs/reference/frontend.md § Target navigation — shared tabs of the records.
+it('orders the tabs: Information, practice-specific, Links, Comments, Attachments, History', async () => {
   render(
     <MemoryRouter initialEntries={['/changes/7']}>
       <Routes><Route path="/changes/:id" element={
@@ -32,8 +32,8 @@ it('ordonne les onglets : Informations, propre à la pratique, Liens, Commentair
 })
 
 
-// Issue #478 : le lien de retour d'une évaluation porte le titre « Évaluations ».
-it('affiche « Évaluations » dans le lien de retour des évaluations', async () => {
+// Issue #478: the back link of an assessment carries the title "Assessments".
+it('shows "Assessments" in the back link of the assessments', async () => {
   const config = {
     ...assessmentConfig,
     fields: [],
@@ -60,7 +60,7 @@ it('affiche « Évaluations » dans le lien de retour des évaluations', async (
   expect(await screen.findByRole('link', { name: '← Assessments' })).toBeTruthy()
 })
 
-// Audit de design du 2026-12-11, A24 : l'onglet ouvert d'une fiche vit dans l'adresse.
+// Design audit of 2026-12-11, A24: the open tab of a record lives in the address.
 function Where() { const l = useLocation(); return <output data-testid="where">{l.pathname + l.search}</output> }
 const open = (url, extra = {}) => render(
   <MemoryRouter initialEntries={[url]}>
@@ -68,13 +68,13 @@ const open = (url, extra = {}) => render(
       <RecordDetail config={{ ...config, ...extra }} tab={{ label: 'Pièces à part', render: () => <p>contenu propre</p> }} /><Where /></>} /></Routes>
   </MemoryRouter>)
 
-it('ouvre l’onglet nommé dans l’adresse, et écrit dans l’adresse l’onglet qu’on choisit', async () => {
+it('opens the tab named in the address, and writes into the address the tab one chooses', async () => {
   open('/changes/7?tab=pieces-a-part')
   expect((await screen.findByRole('tab', { name: 'Pièces à part' })).getAttribute('aria-selected')).toBe('true')
   expect(screen.getByText('contenu propre')).toBeTruthy()
   fireEvent.click(screen.getByRole('tab', { name: 'Links' }))
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/changes/7?tab=links'))
-  // L'onglet par défaut ne s'écrit pas ; un nom inconnu ramène à lui.
+  // The default tab is not written; an unknown name brings back to it.
   fireEvent.click(screen.getByRole('tab', { name: 'Information' }))
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/changes/7'))
   cleanup()
@@ -83,8 +83,8 @@ it('ouvre l’onglet nommé dans l’adresse, et écrit dans l’adresse l’ong
   expect(tabSlug('Attachments')).toBe('attachments')
 })
 
-// A14 : une mention qui presse sort du gris de l'en-tête ; les autres restent des mentions simples.
-it('met en badge une mention d’en-tête qui porte un ton', async () => {
+// A14: a pressing mention leaves the grey of the header; the others stay plain mentions.
+it('turns a header mention that carries a tone into a badge', async () => {
   open('/changes/7', { meta: () => ['Authorised by U', { text: 'Late: échéance passed', tone: 'bad' }] })
   const late = await screen.findByText('Late: échéance passed')
   expect(late.className).toBe('badge t-bad')

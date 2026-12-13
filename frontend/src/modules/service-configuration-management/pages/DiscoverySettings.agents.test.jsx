@@ -35,7 +35,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 const page = () => render(<MemoryRouter initialEntries={['/settings/discovery?tab=agents']}><DiscoverySettings /></MemoryRouter>)
 
-it('CFG-58 : le gestionnaire crée un jeton, affiché une seule fois', async () => {
+it('CFG-58: the manager creates a token, shown only once', async () => {
   page()
   expect(await screen.findByText('Workstations du siège')).toBeTruthy()
   fireEvent.change(screen.getByLabelText('Token name'), { target: { value: 'Portables' } })
@@ -46,7 +46,7 @@ it('CFG-58 : le gestionnaire crée un jeton, affiché une seule fois', async () 
   expect(screen.queryByTestId('agent-token')).toBeNull()
 })
 
-it('CFG-62 : un agent silencieux est signalé et se révoque après confirmation', async () => {
+it('CFG-62: a silent agent is flagged and is revoked after confirmation', async () => {
   page()
   const row = (await screen.findByText('pc-compta.corp.local', { selector: 'b' })).closest('tr')
   expect(within(row).getByText('Silencieux since 65 days')).toBeTruthy()
@@ -55,7 +55,7 @@ it('CFG-62 : un agent silencieux est signalé et se révoque après confirmation
   await waitFor(() => expect(revoke).toHaveBeenCalledWith(9))
 })
 
-it('CFG-61 : la fréquence d’envoi se règle par périmètre', async () => {
+it('CFG-61: the sending frequency is set per perimeter', async () => {
   page()
   const field = await screen.findByLabelText('Interval (hours)')
   fireEvent.change(field, { target: { value: '12' } })

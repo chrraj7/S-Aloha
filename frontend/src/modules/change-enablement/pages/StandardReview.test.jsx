@@ -13,7 +13,7 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(() => { cleanup(); review.mockClear() })
 
-it('CHG-27 : un modèle suspendu se revoit, conclusion obligatoire, puis remise en service', async () => {
+it('CHG-27: a suspended model is reviewed, conclusion mandatory, then back into service', async () => {
   render(<MemoryRouter><StandardChanges /></MemoryRouter>)
   expect(await screen.findByText('Suspended (CHG-2026-0012)')).toBeTruthy()
   fireEvent.click(screen.getByText('Review'))

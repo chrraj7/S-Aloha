@@ -3,9 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
-// Chantier F15, étape 3 (audit du contenu des pages, constats 11 à 17 et 51) : registre commun aux
-// filtres dans l'adresse, lignes en liens, pages et squelette ; formulaire de création en deux
-// colonnes qui dit ce qui manque.
+// F15 work, step 3 (page content audit, findings 11 to 17 and 51): shared register with
+// filters in the address, rows as links, pages and skeleton; two-column creation
+// form that says what is missing.
 vi.mock('../../api', () => ({ api: {}, getUser: () => ({ username: 'u', displayName: 'U', role: 'Manager' }) }))
 vi.mock('../usePerimeters', () => ({ default: () => [] }))
 vi.mock('../useManagesPerimeter', () => ({ default: () => true }))
@@ -35,7 +35,7 @@ const renderAt = (url, c = config()) => render(
   </MemoryRouter>)
 const where = () => screen.getByTestId('where').textContent
 
-it('constats 12, 15 : les filtres, la recherche, la page et une vue prédéfinie se lisent dans l’adresse et partent à l’API', async () => {
+it('findings 12, 15: the filters, the search, the page and a predefined view are read from the address and sent to the API', async () => {
   renderAt('/incidents?status=In+progress&q=vpn&mine=1&page=2&major=1')
   await screen.findByText('Incident 5')
   expect(page).toHaveBeenCalledWith({ status: 'In progress', q: 'vpn', major: '1', owner: 'me', page: 2, size: 25 })
@@ -45,7 +45,7 @@ it('constats 12, 15 : les filtres, la recherche, la page et une vue prédéfinie
   expect(screen.getByText('26–50 of 60')).toBeTruthy()
 })
 
-it('constat 12 : changer de page garde les filtres ; changer de filtre ramène à la première page', async () => {
+it('finding 12: changing page keeps the filters; changing filter brings back the first page', async () => {
   renderAt('/incidents?status=New&page=2')
   await screen.findByText('Incident 5')
   fireEvent.click(screen.getByRole('button', { name: 'Next ›' }))
@@ -59,7 +59,7 @@ it('constat 12 : changer de page garde les filtres ; changer de filtre ramène �
   await waitFor(() => expect(where()).toBe('/incidents?status=In+progress&q=imprimante'))
 })
 
-it('constats 11, 14 : un squelette pendant le chargement, puis des lignes qui sont de vrais liens', async () => {
+it('findings 11, 14: a skeleton while loading, then rows that are real links', async () => {
   let resolve
   page = vi.fn(() => new Promise(r => { resolve = r }))
   const { container } = renderAt('/incidents')
@@ -71,13 +71,13 @@ it('constats 11, 14 : un squelette pendant le chargement, puis des lignes qui so
   expect(screen.getByRole('link', { name: 'Incident 5' }).getAttribute('href')).toBe('/incidents/5')
   expect(container.querySelector('table').getAttribute('aria-busy')).toBeNull()
   expect(container.querySelectorAll('tr.skeleton-row')).toHaveLength(0)
-  // Une seule page : pas de pagination.
+  // A single page: no pagination.
   expect(screen.queryByRole('navigation', { name: 'Register pages' })).toBeNull()
   fireEvent.click(link)
   expect(await screen.findByText('Fiche')).toBeTruthy()
 })
 
-it('un registre sans pagination côté API lit la liste entière, sans pages', async () => {
+it('a register without pagination on the API side reads the whole list, without pages', async () => {
   const list = vi.fn(() => Promise.resolve(Array.from({ length: 30 }, (_, i) => row(i + 1))))
   renderAt('/incidents?status=New', config({ api: { list, create: vi.fn() } }))
   await screen.findByText('Incident 30')
@@ -85,7 +85,7 @@ it('un registre sans pagination côté API lit la liste entière, sans pages', a
   expect(screen.queryByRole('navigation', { name: 'Register pages' })).toBeNull()
 })
 
-it('constats 16, 51 : la création en deux colonnes dit ce qui manque, et la suite propre à la pratique suit la création', async () => {
+it('findings 16, 51: the two-column creation says what is missing, and the practice-specific follow-up follows the creation', async () => {
   const create = vi.fn(dto => Promise.resolve({ id: 42, ...dto }))
   const afterCreate = vi.fn(() => Promise.resolve())
   renderAt('/incidents?new=1', config({
@@ -100,7 +100,7 @@ it('constats 16, 51 : la création en deux colonnes dit ce qui manque, et la sui
   fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'VPN injoignable' } })
   fireEvent.change(screen.getByLabelText(/^Impact/), { target: { value: 'High' } })
   expect(within(aside).getByText('Similar cases à “VPN injoignable”')).toBeTruthy()
-  // Ce qui remplit les champs (suggestions du tri, « même panne ») en tête : les cas similaires, parfois longs, suivent.
+  // What fills in the fields (triage suggestions, "same outage") first: the similar cases, sometimes long, follow.
   expect([...aside.children].map(e => e.textContent)).toEqual(['Same outage', 'Similar cases à “VPN injoignable”'])
   expect(screen.queryByText(/À renseigner/)).toBeNull()
   fireEvent.click(within(aside).getByRole('button', { name: 'Same outage' }))
@@ -112,29 +112,29 @@ it('constats 16, 51 : la création en deux colonnes dit ce qui manque, et la sui
   expect(where()).toBe('/incidents/42')
 })
 
-it('constat 34 : un champ de la fiche dans l’adresse préremplit le formulaire, sans filtrer le registre', async () => {
+it('finding 34: a record field in the address prefills the form, without filtering the register', async () => {
   renderAt('/incidents?new=1&impact=Faible')
   expect(await screen.findByRole('heading', { name: 'Report an incident' })).toBeTruthy()
   expect(screen.getByLabelText(/^Impact/).value).toBe('Low')
   await waitFor(() => expect(page).toHaveBeenCalledWith({ page: 1, size: 25 }))
-  // Le retour au registre : le préremplissage et `nouveau` quittent l'adresse, la liste revient.
+  // Back to the register: the prefill and `nouveau` leave the address, the list comes back.
   fireEvent.click(screen.getByRole('button', { name: '← Back to the register' }))
   await waitFor(() => expect(where()).toBe('/incidents'))
   expect(await screen.findByText('Incident 5')).toBeTruthy()
 })
 
-it('carte par ligne sur téléphone : chaque valeur porte le nom de sa colonne, référence, titre et statut ont leur place', async () => {
+it('one card per row on a phone: each value carries the name of its column, reference, title and status have their place', async () => {
   renderAt('/incidents', config({ columns: [{ h: 'Priority', v: () => 'P2' }, { h: 'Service', v: () => 'Messagerie' }] }))
   const line = (await screen.findByText('Incident 5')).closest('tr')
   expect(line.closest('table').className).toContain('cards')
   expect([...line.children].map(c => c.dataset.cell ?? c.dataset.label)).toEqual(['ref', 'title', 'Priority', 'Service', 'status'])
 })
 
-// Audit de design du 2026-12-11, A16 : un filtre sans résultat ne dit pas que le registre est vide.
-it('distingue un registre vide d’un filtre sans résultat, et propose d’effacer les filtres', async () => {
+// Design audit of 2026-12-11, A16: a filter without a result does not say that the register is empty.
+it('tells an empty register from a filter without a result, and offers to clear the filters', async () => {
   page = vi.fn(() => Promise.resolve({ items: [], total: 0 }))
   renderAt('/incidents')
-  // Registre vide : l'état vide porte le seul bouton de création (la barre n'en montre pas un second), et pas d'ordre.
+  // Empty register: the empty state carries the only creation button (the bar does not show a second one), and no order.
   expect(await screen.findByRole('heading', { name: 'Aucun incident' })).toBeTruthy()
   expect(screen.getAllByRole('button', { name: '+ Report an incident' })).toHaveLength(1)
   expect(screen.getByRole('button', { name: '+ Report an incident' }).closest('.empty-state')).toBeTruthy()
@@ -145,14 +145,14 @@ it('distingue un registre vide d’un filtre sans résultat, et propose d’effa
   renderAt('/incidents?q=vpn&status=In+progress')
   expect(await screen.findByRole('heading', { name: 'Nothing matches these filters' })).toBeTruthy()
   expect(screen.queryByRole('heading', { name: 'Aucun incident' })).toBeNull()
-  // Filtré : le bouton de création reste dans la barre.
+  // Filtered: the creation button stays in the bar.
   expect(screen.getByRole('button', { name: '+ Report an incident' }).closest('.registry-toolbar')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Clear the filters' }))
   await waitFor(() => expect(where()).toBe('/incidents'))
   expect(await screen.findByRole('heading', { name: 'Aucun incident' })).toBeTruthy()
 })
 
-it('A16 : un registre vide sans droit de création ne montre aucun bouton ; un état vide décrit peut s’expliquer', async () => {
+it('A16: an empty register without the right to create shows no button; a described empty state can explain itself', async () => {
   page = vi.fn(() => Promise.resolve({ items: [], total: 0 }))
   renderAt('/incidents', config({ noCreate: true, empty: { title: 'No notification', text: 'Elle naît de la qualification d’un incident.' } }))
   expect(await screen.findByRole('heading', { name: 'No notification' })).toBeTruthy()
@@ -160,7 +160,7 @@ it('A16 : un registre vide sans droit de création ne montre aucun bouton ; un �
   expect(screen.queryByRole('button', { name: '+ Report an incident' })).toBeNull()
 })
 
-it('audit de design, A33 : un registre peut nommer son champ et son bouton (« Filtrer les articles »)', async () => {
+it('design audit, A33: a register can name its field and its button ("Filter the articles")', async () => {
   renderAt('/incidents', config({ searchLabel: 'Filter the articles', searchSubmit: 'Filter' }))
   await screen.findByText('Incident 5')
   expect(screen.getByLabelText('Filter the articles')).toBeTruthy()
@@ -168,27 +168,27 @@ it('audit de design, A33 : un registre peut nommer son champ et son bouton (« F
   expect(screen.queryByRole('button', { name: 'Search' })).toBeNull()
 })
 
-it('audit de design, A21 : la pagination commune disparaît quand tout tient sur une page', async () => {
+it('design audit, A21: the shared pagination disappears when everything fits on one page', async () => {
   page = vi.fn(() => Promise.resolve({ items: [row(5)], total: 1 }))
   renderAt('/incidents')
   await screen.findByText('Incident 5')
   expect(screen.queryByRole('navigation', { name: 'Register pages' })).toBeNull()
 })
 
-// Audit de design, A25 : le registre dit son ordre et se trie par ses en-têtes ; le tri vit dans l'adresse.
-it('A25 : l’ordre par défaut est écrit ; un en-tête triable fait le tour croissant, décroissant, par défaut', async () => {
+// Design audit, A25: the register states its order and sorts by its headers; the sort lives in the address.
+it('A25: the default order is written; a sortable header cycles ascending, descending, default', async () => {
   const c = config({ columns: [{ h: 'Priority', sort: 'priority', v: () => 'P3' }, { h: 'Service', v: () => '—' }] })
   renderAt('/incidents?status=New&page=2', c)
   await screen.findByText('Incident 5')
   expect(screen.getByText('Most recent first.')).toBeTruthy()
   const header = name => screen.getByRole('columnheader', { name: new RegExp('^' + name) })
   expect(header('Priority').getAttribute('aria-sort')).toBe('none')
-  // Une colonne sans clé de tri reste un en-tête inerte.
+  // A column without a sort key stays an inert header.
   expect(within(header('Service')).queryByRole('button')).toBeNull()
   expect(header('Service').hasAttribute('aria-sort')).toBe(false)
 
   fireEvent.click(within(header('Priority')).getByRole('button'))
-  // Trier ramène à la première page et garde les filtres.
+  // Sorting brings back the first page and keeps the filters.
   await waitFor(() => expect(where()).toBe('/incidents?status=New&sort=priority'))
   await waitFor(() => expect(page).toHaveBeenLastCalledWith({ status: 'New', sort: 'priority', page: 1, size: 25 }))
   expect(header('Priority').getAttribute('aria-sort')).toBe('ascending')
@@ -204,7 +204,7 @@ it('A25 : l’ordre par défaut est écrit ; un en-tête triable fait le tour cr
   expect(screen.getByText('Most recent first.')).toBeTruthy()
 })
 
-it('A25 : Référence et Statut se trient dans tout registre ; « Revenir aux plus récents » retire le tri', async () => {
+it('A25: Reference and Status sort in every register; "Back to most recent" removes the sort', async () => {
   renderAt('/incidents?sort=-status')
   await screen.findByText('Incident 5')
   expect(page).toHaveBeenLastCalledWith({ sort: '-status', page: 1, size: 25 })
@@ -214,15 +214,15 @@ it('A25 : Référence et Statut se trient dans tout registre ; « Revenir aux pl
   await waitFor(() => expect(where()).toBe('/incidents'))
 })
 
-it('A25 : un tri seul n’est pas un filtre — le registre vide garde son message', async () => {
+it('A25: a sort alone is not a filter — the empty register keeps its message', async () => {
   page = vi.fn(() => Promise.resolve({ items: [], total: 0 }))
   renderAt('/incidents?sort=reference')
   expect(await screen.findByRole('heading', { name: 'Aucun incident' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Clear the filters' })).toBeNull()
 })
 
-// Revue de #633 (ANDRANA) : une configuration sans `empty`, ou sans titre, ne fait pas échouer l'état vide.
-it('A16 : sans texte d’état vide, le registre vide dit « Aucun enregistrement »', async () => {
+// Review of #633 (ANDRANA): a configuration without `empty`, or without a title, does not make the empty state fail.
+it('A16: without empty-state text, the empty register says "No record"', async () => {
   page = vi.fn(() => Promise.resolve({ items: [], total: 0 }))
   renderAt('/incidents', config({ empty: undefined }))
   expect(await screen.findByRole('heading', { name: 'No record' })).toBeTruthy()

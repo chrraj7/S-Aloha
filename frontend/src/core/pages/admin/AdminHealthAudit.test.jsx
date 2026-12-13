@@ -20,14 +20,14 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(() => { cleanup(); audit.mockClear() })
 
-it('Santé : état global, version et chaque composant', async () => {
+it('Health: global state, version and each component', async () => {
   render(<MemoryRouter><Health /></MemoryRouter>)
   expect(await screen.findByText('Database')).toBeTruthy()
   expect(screen.getByText(/Version 0.3.0/).textContent).toContain('abc123')
   expect(screen.getAllByText('Degraded').length).toBe(2)
 })
 
-it('Journal d\'audit : lignes liées à la fiche, filtres envoyés à l\'API, export', async () => {
+it('Audit log: rows linked to the record, filters sent to the API, export', async () => {
   render(<MemoryRouter><AuditLog /></MemoryRouter>)
   expect((await screen.findByText('INC-2026-0004')).closest('a').getAttribute('href')).toBe('/incidents/4')
   fireEvent.change(screen.getByLabelText('Author'), { target: { value: 'hery' } })
@@ -37,7 +37,7 @@ it('Journal d\'audit : lignes liées à la fiche, filtres envoyés à l\'API, ex
   expect(auditExport).toHaveBeenCalledWith(expect.objectContaining({ author: 'hery' }))
 })
 
-it('constat 82 : un conteneur renvoie à Fonctionnalités optionnelles, les autres composants non', async () => {
+it('finding 82: a container points to Optional features, the other components do not', async () => {
   render(<MemoryRouter><Health /></MemoryRouter>)
   const row = (await screen.findByText('Container “features”')).closest('tr')
   expect(row.querySelector('a').getAttribute('href')).toBe('/admin/features')

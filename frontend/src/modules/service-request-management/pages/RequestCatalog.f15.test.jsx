@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom'
 import RequestCatalog from './RequestCatalog'
 
-// Chantier F15, étape 5f (audit du contenu des pages, constats 34 et 35) : le catalogue, porte
-// d'entrée du libre-service, en cartes « Demander » ; la gestion réservée aux gestionnaires.
+// F15 work, step 5f (page content audit, findings 34 and 35): the catalogue, front
+// door of self-service, as "Request" cards; management reserved for managers.
 let role = 'User'
 let items
 vi.mock('../../../api', () => ({
@@ -20,7 +20,7 @@ const model = (id, name, extra = {}) => ({ id, name, description: '', serviceId:
 afterEach(() => { cleanup(); role = 'User' })
 const renderCatalog = () => render(<MemoryRouter><RequestCatalog /></MemoryRouter>)
 
-it('constat 34 : une carte par modèle proposé, avec ses conditions et « Demander » qui ouvre la demande préremplie', async () => {
+it('finding 34: one card per offered template, with its conditions and "Request" which opens the prefilled request', async () => {
   items = [model(3, 'Clavier', { description: 'Clavier filaire ou sans fil.', serviceId: 1, requiresApproval: false, targetHours: 24 }),
     model(5, 'Access VPN'), model(4, 'Fax', { active: false })]
   renderCatalog()
@@ -31,12 +31,12 @@ it('constat 34 : une carte par modèle proposé, avec ses conditions et « Deman
   expect(within(card).getByText('Target time: 24 h')).toBeTruthy()
   expect(within(card).getByRole('link', { name: 'Request: Clavier' }).getAttribute('href')).toBe('/requests?new=1&catalogItemId=3')
   expect(within(screen.getByRole('heading', { name: 'Access VPN' }).closest('li')).getByText('Approval required')).toBeTruthy()
-  // Constat 35 : ni modèle désactivé ni groupe d'exécution pour l'utilisateur.
+  // Finding 35: neither disabled template nor fulfilment group for the user.
   expect(screen.queryByText('Fax')).toBeNull()
   expect(screen.queryByText('GRP-SUPPORT')).toBeNull()
 })
 
-it('constat 34 : la recherche filtre les cartes ; sans résultat, une demande libre reste possible', async () => {
+it('finding 34: the search filters the cards; without a result, a free request stays possible', async () => {
   items = [model(3, 'Clavier'), model(5, 'Access VPN', { description: 'Pour le télétravail.' })]
   renderCatalog()
   await screen.findByRole('heading', { name: 'Clavier' })
@@ -48,7 +48,7 @@ it('constat 34 : la recherche filtre les cartes ; sans résultat, une demande li
   expect(screen.getByRole('link', { name: 'Make a free request' }).getAttribute('href')).toBe('/requests?new=1')
 })
 
-it('constat 35 : le gestionnaire passe au tableau de gestion et en revient', async () => {
+it('finding 35: the manager switches to the management table and back', async () => {
   role = 'Manager'
   items = [model(3, 'Clavier'), model(4, 'Fax', { active: false })]
   renderCatalog()
@@ -62,8 +62,8 @@ it('constat 35 : le gestionnaire passe au tableau de gestion et en revient', asy
   expect(screen.queryByRole('table')).toBeNull()
 })
 
-// Audit de design, A16 : un catalogue vide mène le gestionnaire à sa gestion ; les autres, à une demande libre.
-it('A16 : catalogue vide — « Gérer le catalogue » pour le gestionnaire, une demande libre pour tous', async () => {
+// Design audit, A16: an empty catalogue leads the manager to its management; the others, to a free request.
+it('A16: empty catalogue — "Manage the catalogue" for the manager, a free request for everyone', async () => {
   items = [model(4, 'Fax', { active: false })]
   renderCatalog()
   expect(await screen.findByRole('heading', { name: 'No template offered yet' })).toBeTruthy()
@@ -73,7 +73,7 @@ it('A16 : catalogue vide — « Gérer le catalogue » pour le gestionnaire, une
   role = 'Manager'
   renderCatalog()
   await screen.findByRole('heading', { name: 'No template offered yet' })
-  // Un seul « Gérer le catalogue », celui de l'état vide, en bouton plein ; la demande libre en contour.
+  // A single "Manage the catalogue", the empty state's, as a filled button; the free request outlined.
   const manage = screen.getAllByRole('button', { name: 'Manage the catalogue' })
   expect(manage).toHaveLength(1)
   expect(manage[0].className).toBe('btn')

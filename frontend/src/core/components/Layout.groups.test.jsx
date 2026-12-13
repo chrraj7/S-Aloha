@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import Layout from './Layout'
 
-// Groupes de modules (ADR-0027) : chaque groupe du registre a son espace dans le rail —
-// Pratiques, Projets, Conformité — et le panneau ne montre que l'espace affiché.
+// Module groups (ADR-0027): each group of the registry has its space in the rail —
+// Practices, Projects, Compliance — and the panel shows only the displayed space.
 vi.mock('../../api', () => ({ api: {}, getUser: () => ({ username: 'u', displayName: 'U', role: 'User' }) }))
 
 beforeEach(() => localStorage.clear())
@@ -18,7 +18,7 @@ const sidebar = () => document.querySelector('.sidebar')
 const panel = () => document.getElementById('nav-panel')
 const show = (space) => fireEvent.click(within(sidebar()).getByRole('button', { name: space }))
 
-it('Évaluations est rangé dans l’espace Conformité, pas dans les pratiques ITIL', () => {
+it('Assessments is filed in the Compliance space, not in the ITIL practices', () => {
   renderAt('/')
   show('Compliance')
   expect(panel().querySelector('.panel-title').textContent).toBe('Compliance')
@@ -29,7 +29,7 @@ it('Évaluations est rangé dans l’espace Conformité, pas dans les pratiques 
   expect(within(panel()).getByRole('link', { name: 'Incidents' })).toBeTruthy()
 })
 
-it('Projets a son propre espace, hors des pratiques', () => {
+it('Projects has its own space, outside the practices', () => {
   renderAt('/')
   show('Projects')
   expect(within(panel()).getByRole('link', { name: 'Projects' })).toBeTruthy()
@@ -37,7 +37,7 @@ it('Projets a son propre espace, hors des pratiques', () => {
   expect(within(panel()).queryByRole('link', { name: 'Projects' })).toBeNull()
 })
 
-it('la page ouverte affiche son espace et y reste marquée, même après un autre choix', () => {
+it('the open page shows its space and stays marked there, even after another choice', () => {
   renderAt('/assessments/3')
   expect(panel().querySelector('.panel-title').textContent).toBe('Compliance')
   expect(within(panel()).getByRole('link', { name: 'Assessments' }).getAttribute('aria-current')).toBe('page')
@@ -45,7 +45,7 @@ it('la page ouverte affiche son espace et y reste marquée, même après un autr
   expect(within(sidebar()).getByRole('button', { name: 'Compliance' }).getAttribute('aria-current')).toBe('true')
 })
 
-it('reste utilisable sans stockage local (navigation privée)', () => {
+it('stays usable without local storage (private browsing)', () => {
   const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('bloqué') })
   const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('bloqué') })
   try {

@@ -49,15 +49,15 @@ const renderActions = async () => {
 afterEach(() => { cleanup(); role = 'User'; removeAction.mockClear() })
 
 describe('Actions correctives', () => {
-  it('PRB-25 : le R demande l\'approbation de l\'action en cours', async () => {
+  it('PRB-25: the R requests the approval of the action in progress', async () => {
     await renderActions()
     fireEvent.click(screen.getByText("Ask for approval"))
     await waitFor(() => expect(requestApproval).toHaveBeenCalledWith(7))
   })
 
-  it('PRB-27, PER-04 : créer un changement depuis l\'action, dans le périmètre du problème, rattaché puis ouvert', async () => {
+  it("PRB-27, PER-04: create a change from the action, in the problem's perimeter, attached then opened", async () => {
     await renderActions()
-    // L'onglet Informations reste monté (saisie protégée) : le bouton de l'action se cherche dans sa carte.
+    // The Information tab stays mounted (protected input): the action's button is searched in its card.
     const action = screen.getByText('Correct la fuite').closest('.card')
     fireEvent.click(within(action).getByText('Create a change'))
     expect(await screen.findByText('Fiche du changement')).toBeTruthy()
@@ -67,13 +67,13 @@ describe('Actions correctives', () => {
   })
 })
 
-// SOC-14 : supprimer une action corrective revient au gestionnaire, après confirmation.
-describe('Suppression d\'une action (SOC-14)', () => {
-  it('un utilisateur ne voit pas le bouton', async () => {
+// SOC-14: deleting a corrective action falls to the manager, after confirmation.
+describe('Deletion of an action (SOC-14)', () => {
+  it('a user does not see the button', async () => {
     await renderActions()
     expect(screen.queryByRole('button', { name: 'Delete l\'action Correct la fuite' })).toBeNull()
   })
-  it('un gestionnaire supprime après confirmation, RACI annoncé', async () => {
+  it('a manager deletes after confirmation, RACI announced', async () => {
     role = 'Manager'
     await renderActions()
     fireEvent.click(await screen.findByRole('button', { name: 'Delete the action Correct la fuite' }))
@@ -83,7 +83,7 @@ describe('Suppression d\'une action (SOC-14)', () => {
   })
 })
 
-it('F15, constat 20 : une action désignée par l’adresse ouvre l’onglet des actions, centrée et sous le focus', async () => {
+it('F15, finding 20: an action designated by the address opens the actions tab, centred and focused', async () => {
   render(
     <MemoryRouter initialEntries={['/problems/1#action-7']}>
       <Routes><Route path="/problems/:id" element={<ProblemDetail />} /></Routes>
@@ -91,14 +91,14 @@ it('F15, constat 20 : une action désignée par l’adresse ouvre l’onglet des
   )
   const tab = await screen.findByRole('tab', { name: /^Corrective actions/ })
   expect(tab.getAttribute('aria-selected')).toBe('true')
-  // Le compte vient de la pastille commune des onglets, plus du libellé.
+  // The count comes from the shared tab badge, no longer from the label.
   expect(tab.querySelector('.tab-badge').textContent).toBe('1')
   await waitFor(() => expect(document.activeElement.id).toBe('action-7'))
 })
 
 
-// Audit de design du 2026-12-11, A36 : le retard d'une action se dit dans la fiche comme dans la liste des actions.
-it('signale une action en retard dans la fiche du problème, et nomme sa liste de statut', async () => {
+// Design audit of 2026-12-11, A36: the delay of an action is stated in the record as in the list of actions.
+it('flags an overdue action in the problem record, and names its status list', async () => {
   action.dueDate = '2026-01-10'
   try {
     render(
@@ -109,7 +109,7 @@ it('signale une action en retard dans la fiche du problème, et nomme sa liste d
     const card = (await screen.findByText('Correct la fuite')).closest('.card')
     expect(within(card).getByText('late').className).toBe('badge t-bad')
     expect(within(card).getByLabelText('Status of the action Correct la fuite').value).toBe('In progress')
-    // Terminée, elle n'est plus en retard, même échéance passée.
+    // Completed, it is no longer overdue, even with the due date passed.
     cleanup()
     action.status = 'Done'
     render(

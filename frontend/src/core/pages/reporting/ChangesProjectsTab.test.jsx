@@ -13,7 +13,7 @@ const projects = [
 const heads = () => screen.getAllByRole('columnheader').map(h => h.textContent)
 const show = (props) => render(<MemoryRouter><ProjectsProgress projects={projects} {...props} /></MemoryRouter>)
 
-it('reporting : méthode, avancement, puis les deux tolérances ; un projet sans mesure s’écrit « — »', () => {
+it('reporting: method, progress, then both tolerances; a project without a measurement is written "—"', () => {
   show()
   expect(heads()).toEqual(['Project', 'Method', 'Progress', 'Schedule', 'Cost'])
   expect(screen.getAllByRole('columnheader').every(h => h.getAttribute('scope') === 'col')).toBe(true)
@@ -22,7 +22,7 @@ it('reporting : méthode, avancement, puis les deux tolérances ; un projet sans
   expect(screen.getByText('PRJ-2026-0001').getAttribute('href')).toBe('/projects/1')
 })
 
-it('portefeuille : les tolérances suivent le projet, le statut ferme la ligne ; la carte d’un téléphone nomme chaque valeur', () => {
+it("portfolio: the tolerances follow the project, the status closes the row; a phone's card names each value", () => {
   show({ portfolio: true })
   expect(heads()).toEqual(['Project', 'Schedule', 'Cost', 'Progress', 'Method', 'Status'])
   const line = screen.getByText('PRJ-2026-0001').closest('tr')
@@ -31,7 +31,7 @@ it('portefeuille : les tolérances suivent le projet, le statut ferme la ligne ;
   expect(line.lastChild.textContent).toBe('In progress')
 })
 
-it('sans projet, la phrase remplace le tableau', () => {
+it('without a project, the sentence replaces the table', () => {
   render(<MemoryRouter><ProjectsProgress projects={[]} /></MemoryRouter>)
   expect(screen.getByText('No project in progress.')).toBeTruthy()
   expect(screen.queryByRole('table')).toBeNull()

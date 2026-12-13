@@ -16,8 +16,8 @@ vi.mock('../../api', () => ({
 
 afterEach(() => { cleanup(); read.mockClear() })
 
-describe('Cloche des notifications (SOC-21)', () => {
-  it('affiche le compteur, et une notification ouverte est lue puis mène à la fiche', async () => {
+describe('Notification bell (SOC-21)', () => {
+  it('shows the counter, and an opened notification is read then leads to the record', async () => {
     render(<MemoryRouter initialEntries={['/']}><Routes>
       <Route path="/" element={<NotificationBell />} />
       <Route path="/incidents/12" element={<p>Fiche INC</p>} />

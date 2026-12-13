@@ -24,7 +24,7 @@ vi.mock('../../api', () => ({
     discovery: {
       staging: {
         summary: () => Promise.resolve({ toReconcile: 2, conflicts: 1, unknown: 1, reconciled: 4, ignored: 0 }),
-        // F15, étape 4b : le sas lit une page et son total.
+        // F15, step 4b: the staging area reads a page and its total.
         page: (...a) => list(...a).then(items => ({ items, total: items.length })),
         get: () => Promise.resolve(asset), reconcile: (...a) => reconcile(...a),
         ignore: vi.fn(), restore: vi.fn(), remove: vi.fn(),
@@ -44,9 +44,9 @@ afterEach(() => { cleanup(); list.mockClear(); reconcile.mockClear(); createCred
 
 const at = (path, route, el) => render(<MemoryRouter initialEntries={[path]}><Routes><Route path={route} element={el} /></Routes></MemoryRouter>)
 
-describe('Fiche CI : champs selon le type (CFG-43, CFG-44)', () => {
+describe('CI record: fields according to the type (CFG-43, CFG-44)', () => {
   const labels = () => [...document.querySelectorAll('.field > label, .form-heading')].map(l => l.firstChild.textContent)
-  it('une application montre son portefeuille, un équipement son identification matérielle', () => {
+  it('an application shows its portfolio, an equipment its hardware identification', () => {
     const { rerender } = render(<RecordForm fields={ciConfig.fields} form={{ ...toForm(ciConfig.fields), ciType: 'Application' }} onChange={() => {}} />)
     expect(labels()).toContain('Application code')
     expect(labels()).toContain('Application portfolio')
@@ -56,15 +56,15 @@ describe('Fiche CI : champs selon le type (CFG-43, CFG-44)', () => {
     expect(labels()).not.toContain('Application code')
     expect(screen.getAllByText('Required for a CI in service or out of service.').length).toBeGreaterThan(0)
   })
-  it('les intertitres ne partent pas dans la requête', () => {
+  it('the subheadings are not sent in the request', () => {
     const payload = toPayload(ciConfig.fields, toForm(ciConfig.fields, { ciType: 'Server', serialNumber: 'SN-1' }))
     expect(payload.serialNumber).toBe('SN-1')
     expect(Object.keys(payload).some(k => k.startsWith('_'))).toBe(false)
   })
 })
 
-describe('Sas de staging (CFG-40)', () => {
-  it('les tuiles comptent et filtrent ; la ligne montre score et CI proposé', async () => {
+describe('Staging area (CFG-40)', () => {
+  it('the tiles count and filter; the row shows score and proposed CI', async () => {
     at('/configuration/staging', '/configuration/staging', <Staging />)
     expect(await screen.findByText('srv-a')).toBeTruthy()
     expect(screen.getByRole('tab', { name: /To handle/ }).textContent).toContain('3')
@@ -73,7 +73,7 @@ describe('Sas de staging (CFG-40)', () => {
     await waitFor(() => expect(list).toHaveBeenLastCalledWith({ status: 'In conflict', page: 1, size: 25 }))
   })
 
-  it('fiche : l’action principale suit la suggestion, et rapproche du CI proposé', async () => {
+  it('record: the main action follows the suggestion, and reconciles with the proposed CI', async () => {
     asset = {
       asset: { id: 7, status: 'To reconcile', hostname: 'srv-a', ipAddress: '10.0.0.7', detectedType: 'Server', sources: 'IpSweep',
         confidenceScore: 80, matchRule: 'Hostname', perimeterId: 1, inDirectory: true, unknown: false },
@@ -85,16 +85,16 @@ describe('Sas de staging (CFG-40)', () => {
     const primary = await screen.findByRole('button', { name: 'Reconcile with CI-2026-0003' })
     expect(primary.className).toBe('btn')
     expect(screen.getByRole('button', { name: 'Create the CI' }).className).toBe('btn ghost')
-    // L'écart d'adresse IP est signalé dans la comparaison.
+    // The IP address mismatch is flagged in the comparison.
     expect(document.querySelector('tr.diff')).toBeTruthy()
     fireEvent.click(primary)
-    // F15, constat 92 : la boîte de confirmation commune nomme l'action.
+    // F15, finding 92: the shared confirmation dialog names the action.
     const dialog = await screen.findByRole('alertdialog', { name: 'Reconcile this asset with CI-2026-0003 ?' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reconcile' }))
     await waitFor(() => expect(reconcile).toHaveBeenCalledWith(7, { action: 'update', targetCiId: 3 }))
   })
 
-  it('fiche : sans rapprochement, « Créer le CI » devient l’action principale', async () => {
+  it('record: without reconciliation, "Create the CI" becomes the main action', async () => {
     asset = { ...asset, suggestion: { score: 0, rule: 'None', action: 'CreateNew', conflict: null }, targetCi: null }
     at('/configuration/staging/7', '/configuration/staging/:id', <StagingAsset />)
     expect((await screen.findByRole('button', { name: 'Create the CI' })).className).toBe('btn')
@@ -102,20 +102,20 @@ describe('Sas de staging (CFG-40)', () => {
   })
 })
 
-describe('Paramétrage › Découverte du réseau (CFG-45, CFG-46)', () => {
-  it('un gestionnaire n’a pas l’onglet du coffre', async () => {
+describe('Settings › Network discovery (CFG-45, CFG-46)', () => {
+  it('a manager does not have the vault tab', async () => {
     role = 'Manager'
     at('/settings/discovery', '/settings/discovery', <DiscoverySettings />)
     expect(await screen.findByText('No scan job')).toBeTruthy()
     expect(screen.queryByRole('tab', { name: 'Credentials (vault)' })).toBeNull()
   })
 
-  it('l’Admin enregistre une communauté SNMP ; le secret n’est jamais réaffiché', async () => {
+  it('the Admin saves an SNMP community; the secret is never shown again', async () => {
     role = 'Admin'
     at('/settings/discovery?tab=credentials', '/settings/discovery', <DiscoverySettings />)
     expect(await screen.findByText('Community du siège')).toBeTruthy()
     expect(screen.getByText(/Saved, encrypted/)).toBeTruthy()
-    // Utilisé par des tâches : la suppression est bloquée.
+    // Used by tasks: deletion is blocked.
     expect(screen.getByRole('button', { name: 'Delete' }).disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: '+ New credential' }))
     fireEvent.change(screen.getByPlaceholderText('E.g.: Head office SNMP community'), { target: { value: 'Agences' } })

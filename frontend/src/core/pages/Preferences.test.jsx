@@ -9,7 +9,7 @@ vi.mock('../../api', () => ({
 }))
 afterEach(() => { cleanup(); save.mockClear() })
 
-it('SOC-22 : un envoi exige une adresse ; l’avertissement dit si l’administrateur n’a pas activé les courriels', async () => {
+it('SOC-22: a delivery requires an address; the warning says whether the administrator has not enabled emails', async () => {
   render(<Preferences />)
   expect(await screen.findByText(/not switched on by the administrator yet/)).toBeTruthy()
   fireEvent.click(screen.getByLabelText(/Daily digest/))

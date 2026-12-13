@@ -5,8 +5,8 @@ import CopyButton, { copyText } from './CopyButton'
 import Notice from './Notice'
 import { confirmAction } from './ConfirmDialog'
 
-// Chantier F15, étapes 5a et 5b (audit du contenu des pages, constats 73, 88, 92) : « Copier »
-// qui confirme, message de retour commun, boîte de confirmation commune.
+// F15 work, steps 5a and 5b (page content audit, findings 73, 88, 92): "Copy"
+// that confirms, shared feedback message, shared confirmation dialog.
 const clipboard = navigator.clipboard
 afterEach(() => {
   cleanup()
@@ -16,7 +16,7 @@ afterEach(() => {
 })
 const withClipboard = writeText => Object.defineProperty(navigator, 'clipboard', { value: writeText && { writeText }, configurable: true })
 
-it('constat 73 : « Copier » dit « Copié », l’annonce, puis revient à son libellé', async () => {
+it('finding 73: "Copy" says "Copied", announces it, then goes back to its label', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   const writeText = vi.fn(() => Promise.resolve())
   withClipboard(writeText)
@@ -30,12 +30,12 @@ it('constat 73 : « Copier » dit « Copié », l’annonce, puis revient à son
   expect(screen.getByRole('status').textContent).toBe('')
 })
 
-it('constat 73 : sans presse-papiers (adresse en http), la copie passe par une sélection ; sinon un message le dit', async () => {
+it('finding 73: without a clipboard (http address), copying goes through a selection; otherwise a message says so', async () => {
   withClipboard(null)
   document.execCommand = vi.fn(() => true)
   expect(await copyText('abc')).toBe(true)
   expect(document.execCommand).toHaveBeenCalledWith('copy')
-  // La zone de texte de secours ne reste pas dans la page.
+  // The fallback text area does not stay in the page.
   expect(document.querySelector('textarea')).toBeNull()
 
   document.execCommand = vi.fn(() => false)
@@ -45,13 +45,13 @@ it('constat 73 : sans presse-papiers (adresse en http), la copie passe par une s
   expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy()
 })
 
-it('constat 73 : un refus du presse-papiers passe aussi par la sélection', async () => {
+it('finding 73: a clipboard refusal also goes through the selection', async () => {
   withClipboard(vi.fn(() => Promise.reject(new Error('refusé'))))
   document.execCommand = vi.fn(() => true)
   expect(await copyText('abc')).toBe(true)
 })
 
-it('constat 88 : une erreur est annoncée tout de suite, le reste sans couper la lecture ; rien sans texte', () => {
+it('finding 88: an error is announced at once, the rest without interrupting reading; nothing without text', () => {
   const { container, rerender } = render(<Notice tone="error">Échec</Notice>)
   expect(screen.getByRole('alert').className).toBe('error')
   rerender(<Notice tone="ok">Saved.</Notice>)
@@ -70,7 +70,7 @@ it('constat 88 : une erreur est annoncée tout de suite, le reste sans couper la
   expect(container.innerHTML).toBe('')
 })
 
-it('constat 92 : la boîte nomme l’action, met le focus sur « Annuler », se ferme par Échap sans agir et rend le focus', async () => {
+it('finding 92: the dialog names the action, puts the focus on "Cancel", closes with Escape without acting and gives the focus back', async () => {
   render(<button type="button">Delete…</button>)
   const opener = screen.getByRole('button', { name: 'Delete…' })
   opener.focus()
@@ -78,7 +78,7 @@ it('constat 92 : la boîte nomme l’action, met le focus sur « Annuler », se 
   act(() => { confirmAction({ title: 'Delete “Agences” from the vault?', body: 'Les tâches perdent leur accès.', confirmLabel: 'Delete', danger: true }).then(a => { answer = a }) })
   const dialog = await screen.findByRole('alertdialog', { name: 'Delete “Agences” from the vault?' })
   expect(dialog.getAttribute('aria-modal')).toBe('true')
-  // L'identifiant vient de useId (A27) : on vérifie ce qu'il désigne, pas sa valeur.
+  // The identifier comes from useId (A27): we check what it designates, not its value.
   expect(document.getElementById(dialog.getAttribute('aria-describedby')).textContent).toBe('Les tâches perdent leur accès.')
   expect(dialog.className).toBe('modal')
   expect(within(dialog).getByRole('button', { name: 'Delete' }).className).toBe('btn danger')
@@ -89,7 +89,7 @@ it('constat 92 : la boîte nomme l’action, met le focus sur « Annuler », se 
   expect(document.activeElement).toBe(opener)
 })
 
-it('constat 92 : confirmer rend vrai ; un clic hors de la boîte l’annule ; sans danger, la boîte est neutre', async () => {
+it('finding 92: confirming returns true; a click outside the dialog cancels it; without danger, the dialog is neutral', async () => {
   let answer
   act(() => { confirmAction({ title: 'Switch on “MCP server” ?', confirmLabel: 'Switch on' }).then(a => { answer = a }) })
   let dialog = await screen.findByRole('alertdialog', { name: 'Switch on “MCP server” ?' })

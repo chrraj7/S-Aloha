@@ -27,12 +27,12 @@ afterEach(() => { cleanup(); restore.mockClear(); assign.mockClear() })
 const at = (path, el) => render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/admin/perimeters/:id" element={el} />
   <Route path="/admin/perimeters" element={el} /></Routes></MemoryRouter>)
 
-describe('Administration › Périmètres', () => {
-  it('liste les périmètres, un supprimé se restaure (PER-01)', async () => {
+describe('Administration › Perimeters', () => {
+  it('lists the perimeters, a deleted one is restored (PER-01)', async () => {
     at('/admin/perimeters', <Perimeters />)
     expect(await screen.findByText('Ancien site')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Restore' }))
-    // Audit de design, A52 : la ligne supprimée se grise par une classe, sans opacité qui éteindrait aussi « Restaurer ».
+    // Design audit, A52: the deleted row is greyed out by a class, without an opacity that would also dim "Restore".
     const removed = screen.getByText('Ancien site').closest('tr')
     expect(removed.className).toBe('is-removed')
     expect(removed.style.opacity).toBe('')
@@ -41,7 +41,7 @@ describe('Administration › Périmètres', () => {
     expect(screen.getByRole('button', { name: 'Create' }).disabled).toBe(true)
   })
 
-  it('fiche : suppression définitive bloquée tant que des enregistrements y sont rattachés (PER-01, PER-12)', async () => {
+  it('record: permanent deletion blocked as long as records are attached to it (PER-01, PER-12)', async () => {
     detail = { id: 5, name: 'Usine', description: '', createdAt: '2026-10-12T00:00:00Z', deletedAt: '2026-10-13T00:00:00Z',
       deletedBy: 'demo.admin', isDefault: false, counts: [{ practice: 'Incidents', count: 2 }], assignments: [] }
     at('/admin/perimeters/5', <PerimeterDetail />)
@@ -49,7 +49,7 @@ describe('Administration › Périmètres', () => {
     expect(screen.getByText('Attached records (2)')).toBeTruthy()
   })
 
-  it('affecte un groupe AD avec le rôle choisi (PER-02)', async () => {
+  it('assigns an AD group with the chosen role (PER-02)', async () => {
     detail = { id: 6, name: 'Siège', description: '', createdAt: '2026-10-12T00:00:00Z', deletedAt: null,
       isDefault: false, counts: [], assignments: [] }
     at('/admin/perimeters/6', <PerimeterDetail />)
@@ -60,7 +60,7 @@ describe('Administration › Périmètres', () => {
       { principalType: 'Group', principalId: 'GRP-USINE', principalDisplayName: 'Équipe usine', role: 'Manager' }))
   })
 
-  it('A52 : le champ d’affectation de la fiche a un nom', async () => {
+  it('A52: the assignment field of the record has a name', async () => {
     detail = { id: 5, name: 'Usine', description: '', createdAt: '2026-10-12T00:00:00Z', deletedAt: null, isDefault: false, counts: [], assignments: [] }
     at('/admin/perimeters/5', <PerimeterDetail />)
     expect(await screen.findByLabelText('Assign a user or a group from the directory')).toBeTruthy()

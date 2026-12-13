@@ -22,7 +22,7 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(() => { cleanup(); accept.mockClear() })
 
-it('CFG-55 : relations proposées, acceptables une fois les deux actifs rapprochés', async () => {
+it('CFG-55: proposed relationships, acceptable once both assets are reconciled', async () => {
   render(<MemoryRouter initialEntries={['/configuration/staging?view=relations']}><Staging /></MemoryRouter>)
   const ready = (await screen.findByText('Proxmox VE: VM 101 sur le nœud pve1')).closest('tr')
   const waiting = screen.getByText('Proxmox VE: conteneur 200 sur le nœud pve1').closest('tr')

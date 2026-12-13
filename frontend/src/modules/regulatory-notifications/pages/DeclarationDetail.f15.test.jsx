@@ -3,9 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
-// Chantier F15, étape 6c (audit du contenu des pages, constats 63 à 66) : fiche d'une déclaration —
-// temps restant dans l'en-tête, frise des étapes légales, « Marquer comme envoyée » avec la date
-// proposée et l'aperçu du contenu figé, rubriques à compléter qui mènent à leur champ.
+// F15 work, step 6c (page content audit, findings 63 to 66): record of a notification —
+// time remaining in the header, timeline of the legal steps, "Mark as sent" with the offered
+// date and the preview of the frozen content, sections to complete that lead to their field.
 const NOW = new Date('2026-12-01T09:00:00Z')
 const hours = h => new Date(NOW.getTime() + h * 3600e3).toISOString()
 let record
@@ -49,7 +49,7 @@ const page = () => render(<MemoryRouter initialEntries={['/regulatory-notificati
   <Routes><Route path="/regulatory-notifications/:id" element={<DeclarationDetail />} /></Routes>
 </MemoryRouter>)
 
-it('constat 65 : le temps restant avant l’échéance, en ambre sous 6 h, en rouge une fois dépassée', () => {
+it('finding 65: the time remaining before the deadline, in amber under 6 h, in red once passed', () => {
   const r = { nextStep: 'Notification', authority: 'ANSSI' }
   const { container, rerender } = render(<Countdown r={{ ...r, nextDueAt: hours(21 + 14 / 60) }} />)
   expect(container.textContent).toContain('Notification to ANSSI: remaining 21 h 14')
@@ -63,7 +63,7 @@ it('constat 65 : le temps restant avant l’échéance, en ambre sous 6 h, en ro
   expect(container.textContent).toContain('remaining 2 d 2 h')
 })
 
-it('constats 64, 66 : la frise sous l’en-tête ; seule l’étape permise propose « Marquer comme envoyée… »', async () => {
+it('findings 64, 66: the timeline below the header; only the allowed step offers "Mark as sent…"', async () => {
   page()
   const steps = (await screen.findByRole('heading', { name: 'Legal steps' })).closest('section')
   const items = within(steps).getAllByRole('listitem')
@@ -72,13 +72,13 @@ it('constats 64, 66 : la frise sous l’en-tête ; seule l’étape permise prop
   expect(items[0].textContent).toContain('remaining 14 h 00')
   expect(within(steps).getAllByRole('button', { name: 'Mark as sent…' })).toHaveLength(1)
   expect(within(items[0]).getByRole('button', { name: 'Mark as sent…' })).toBeTruthy()
-  // Le temps restant, dans l'en-tête de la fiche.
+  // The time remaining, in the record's header.
   expect(document.querySelector('.countdown').textContent).toContain('Early warning to ANSSI: remaining 14 h 00')
-  // Constat 63 : plus de renvoi à un « onglet Détails » qui n'existe pas.
+  // Finding 63: no more pointer to a "Details tab" that does not exist.
   expect(document.body.textContent).not.toContain('onglet Detailss')
 })
 
-it('édition anglaise : l’étape « Final report » de l’API propose aussi « Marquer comme envoyée… »', async () => {
+it('English edition: the API\'s "Final report" step also offers "Mark as sent…"', async () => {
   record = { ...nis2(), status: 'Notification sent', nextStep: 'Final report', nextDueAt: hours(62 + 720),
     steps: [
       { step: 'Early warning', dueAt: hours(-4), sentAt: hours(-6), late: false },
@@ -91,14 +91,14 @@ it('édition anglaise : l’étape « Final report » de l’API propose aussi �
   expect(within(items[2]).getByRole('button', { name: 'Mark as sent…' })).toBeTruthy()
 })
 
-it('constat 66 : « Marquer comme envoyée » propose la date, montre le contenu figé et ce qui manque encore', async () => {
+it('finding 66: "Mark as sent" offers the date, shows the frozen content and what is still missing', async () => {
   page()
   fireEvent.click(await screen.findByRole('button', { name: 'Mark as sent…' }))
   const box = await screen.findByRole('dialog', { name: 'Mark the early warning sent: DRG-2026-0003' })
   const sent = within(box).getByLabelText(/^Early warning sent on/)
   const d = new Date(NOW)
   expect(sent.value).toBe(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)
-  // Une seule saisie : la date ; le contenu se lit, figé à l'envoi.
+  // A single input: the date; the content reads, frozen on sending.
   expect(within(box).queryByLabelText(/^Summary/)).toBeNull()
   expect(within(box).getByText(/Content that will be frozen at this submission/)).toBeTruthy()
   expect(within(box).getByText('Encryption de serveurs')).toBeTruthy()
@@ -106,7 +106,7 @@ it('constat 66 : « Marquer comme envoyée » propose la date, montre le contenu
   expect(within(box).getByRole('button', { name: 'Mark the early warning sent' }).disabled).toBe(true)
 })
 
-it('constat 66 : le contenu complet, l’envoi se marque avec sa date et fait passer l’étape', async () => {
+it('finding 66: with the content complete, the submission is marked with its date and moves the step forward', async () => {
   record = { ...nis2(), suspectedMalicious: true, crossBorderImpact: false }
   page()
   fireEvent.click(await screen.findByRole('button', { name: 'Mark as sent…' }))
@@ -119,7 +119,7 @@ it('constat 66 : le contenu complet, l’envoi se marque avec sa date et fait pa
   expect(dto).toMatchObject({ incidentId: 40, regime: 'NIS 2', summary: 'Encryption de serveurs', suspectedMalicious: true })
 })
 
-it('constat 63 : chaque rubrique manquante ouvre le bloc Contenu sur son champ', async () => {
+it('finding 63: each missing section opens the Content block on its field', async () => {
   page()
   const rubrics = (await screen.findByText(/Expected content \(NIS 2\)/)).closest('section')
   fireEvent.click(within(rubrics).getByRole('button', { name: 'Severity' }))

@@ -11,9 +11,9 @@ afterEach(cleanup)
 const titles = () => [...document.querySelectorAll('#nav-panel .nav-section')].map((p) => p.textContent)
 const spaces = () => [...document.querySelectorAll('.space-rail .rail-btn[aria-pressed]')].map((b) => b.getAttribute('aria-label'))
 
-// Registre réel (ADR-0027). L'espace Réglages réunit Mon compte (tous), Paramétrage (gestionnaires,
-// avec « Découverte du réseau », CFG-46) et Administration (Admin). Une section sans entrée visible
-// pour le rôle ne s'affiche pas (ni titre ni filet).
+// Real registry (ADR-0027). The Settings space brings together My account (everyone), Settings (managers,
+// with "Network discovery", CFG-46) and Administration (Admin). A section without a visible entry
+// for the role is not shown (neither title nor rule).
 it.each([
   ['Admin', ['My account', 'Settings', 'Administration']],
   ['Manager', ['My account', 'Settings']],
@@ -22,6 +22,6 @@ it.each([
   role = r
   render(<MemoryRouter initialEntries={['/preferences']}><Routes><Route path="*" element={<Layout />} /></Routes></MemoryRouter>)
   expect(titles()).toEqual(expected)
-  // Le rail garde les mêmes espaces pour tous ; l'Assistance attend une fonctionnalité activée.
+  // The rail keeps the same spaces for everyone; Assistance waits for an enabled feature.
   expect(spaces()).toEqual(['Steering', 'Practices', 'Projects', 'Compliance', 'Settings'])
 })

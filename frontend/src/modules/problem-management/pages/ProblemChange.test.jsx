@@ -12,7 +12,7 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
-it('CHG-23, PER-04 : le changement créé depuis le problème en reprend titre et description, dans son périmètre, puis lui est relié', async () => {
+it('CHG-23, PER-04: the change created from the problem takes up its title and description, in its perimeter, then is linked to it', async () => {
   const p = { id: 7, reference: 'PRB-2026-0007', title: 'Saturation du stockage', description: 'Volume plein chaque nuit', perimeterId: 2 }
   render(<MemoryRouter><ProblemChange p={p} /></MemoryRouter>)
   fireEvent.click(screen.getByText('Create a change'))
@@ -23,7 +23,7 @@ it('CHG-23, PER-04 : le changement créé depuis le problème en reprend titre e
   expect(dto.description).toContain('PRB-2026-0007')
 })
 
-it('CHG-23 : un refus de l’API s’affiche et aucun lien n’est créé', async () => {
+it('CHG-23: an API refusal shows and no link is created', async () => {
   create.mockImplementationOnce(() => Promise.reject(new Error('Perimeter requis')))
   render(<MemoryRouter><ProblemChange p={{ id: 7, reference: 'PRB-2026-0007', title: 'T', perimeterId: 2 }} /></MemoryRouter>)
   fireEvent.click(screen.getByText('Create a change'))

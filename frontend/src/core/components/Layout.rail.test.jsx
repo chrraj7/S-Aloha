@@ -17,7 +17,7 @@ const renderAt = (url) => render(
 )
 const sidebar = () => document.querySelector('.sidebar')
 
-it('chaque entrée de la navigation a sa propre icône, sans doublon', () => {
+it('each navigation entry has its own icon, without duplicates', () => {
   const icons = [
     ...PILOTAGE.map((e) => NAV_ICONS[e.icon]),
     ...MODULES.map((m) => NAV_ICONS[m.id]),
@@ -27,7 +27,7 @@ it('chaque entrée de la navigation a sa propre icône, sans doublon', () => {
   expect(new Set(icons).size).toBe(icons.length)
 })
 
-it('le panneau se replie, le rail reste, et ce choix est mémorisé', () => {
+it('the panel collapses, the rail stays, and this choice is remembered', () => {
   renderAt('/')
   expect(document.getElementById('nav-panel')).toBeTruthy()
   fireEvent.click(within(sidebar()).getByRole('button', { name: 'Collapse the panel' }))
@@ -37,19 +37,19 @@ it('le panneau se replie, le rail reste, et ce choix est mémorisé', () => {
   cleanup()
   renderAt('/')
   expect(document.getElementById('nav-panel')).toBeNull()
-  // Un espace du rail rouvre le panneau sur cet espace.
+  // A space of the rail reopens the panel on that space.
   fireEvent.click(within(sidebar()).getByRole('button', { name: 'Compliance' }))
   expect(document.querySelector('#nav-panel .panel-title').textContent).toBe('Compliance')
   expect(localStorage.getItem('s-aloha-nav-rail')).toBe('0')
 })
 
-it('un clic sur l’espace déjà affiché replie le panneau', () => {
+it('a click on the space already displayed collapses the panel', () => {
   renderAt('/incidents')
   fireEvent.click(within(sidebar()).getByRole('button', { name: 'Practices' }))
   expect(document.getElementById('nav-panel')).toBeNull()
 })
 
-it('rail seul : les entrées d’un espace passent dans un menu volant au survol', () => {
+it('rail alone: the entries of a space go into a flyout menu on hover', () => {
   localStorage.setItem('s-aloha-nav-rail', '1')
   renderAt('/problems/3')
   const button = within(sidebar()).getByRole('button', { name: 'Practices' })
@@ -61,19 +61,19 @@ it('rail seul : les entrées d’un espace passent dans un menu volant au survol
   expect(sidebar().querySelector('.rail-flyout')).toBeNull()
 })
 
-it('le tiroir mobile montre les espaces en boutons et le panneau dessous, puis se ferme en naviguant', () => {
+it('the mobile drawer shows the spaces as buttons and the panel below, then closes when navigating', () => {
   localStorage.setItem('s-aloha-nav-rail', '1')
   renderAt('/')
   fireEvent.click(screen.getByRole('button', { name: 'Open the navigation' }))
   const drawer = screen.getByRole('dialog', { name: 'Navigation' })
-  // Même avec le rail seul sur le bureau, le tiroir reste déployé.
+  // Even with the rail alone on the desktop, the drawer stays expanded.
   expect(within(drawer).getByRole('group', { name: 'Workspaces' })).toBeTruthy()
   fireEvent.click(within(drawer).getByRole('button', { name: 'Practices' }))
   fireEvent.click(within(drawer).getByRole('link', { name: 'Problems' }))
   expect(screen.queryByRole('dialog', { name: 'Navigation' })).toBeNull()
 })
 
-it('le menu du compte donne les préférences, le thème, la déconnexion et le code source', () => {
+it('the account menu gives the preferences, the theme, sign-out and the source code', () => {
   renderAt('/')
   fireEvent.click(within(sidebar()).getByRole('button', { name: /^Your account/ }))
   const menu = document.getElementById('account-menu')
@@ -83,6 +83,6 @@ it('le menu du compte donne les préférences, le thème, la déconnexion et le 
   expect(within(menu).getByRole('link', { name: /Source code/ })).toBeTruthy()
   fireEvent.keyDown(document, { key: 'Escape' })
   expect(document.getElementById('account-menu')).toBeNull()
-  // Le lien vers le code source reste aussi au pied du panneau (AGPLv3, section 13).
+  // The link to the source code also stays at the foot of the panel (AGPLv3, section 13).
   expect(within(document.getElementById('nav-panel')).getByRole('link', { name: /Source code/ })).toBeTruthy()
 })
