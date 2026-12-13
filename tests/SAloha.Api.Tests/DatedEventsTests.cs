@@ -112,11 +112,15 @@ public class DatedEventsTests(ApiFixture api)
     [Fact]
     public async Task ORG_13_la_date_d_un_instant_est_celle_de_l_organisation()
     {
-        // #529 : un changement prévu à 20:00 UTC est mis en œuvre le lendemain à Nouméa (UTC+11).
+        // #529: a change planned in the evening (UTC) is implemented the next day in Nouméa (UTC+11, no daylight saving).
+        // The start stays within the 24 h that the CHG-24 follow-up looks at: 20:00 UTC today or, after 19:55,
+        // 13:30 UTC tomorrow (00:30 in Nouméa), 13 h 30 to 17 h 35 later. The next day at 20:00, taken before,
+        // fell more than 24 h ahead between 19:55 and 20:00 UTC: the follow-up did not come and the test failed.
         var admin = api.Client();
         var before = (await Json(await admin.GetAsync("/api/admin/settings/organisation"))).GetProperty("timeZone").GetString();
-        var start = DateTime.UtcNow.Date.AddHours(20);
-        if (start <= DateTime.UtcNow.AddMinutes(5)) start = start.AddDays(1);
+        var now = DateTime.UtcNow;
+        var start = now.Date.AddHours(20);
+        if (start <= now.AddMinutes(5)) start = now.Date.AddDays(1).AddHours(13).AddMinutes(30);
         try
         {
             await Json(await admin.PutAsJsonAsync("/api/admin/settings/organisation", new { timeZone = "Pacific/Noumea" }));
