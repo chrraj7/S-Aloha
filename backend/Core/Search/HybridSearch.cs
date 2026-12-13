@@ -96,7 +96,7 @@ public partial class HybridSearch(AppDbContext db, IEmbeddingClient embeddings, 
         if (terms.Count == 0) return [];
         var tsquery = string.Join(" | ", terms);
         var passages = db.SearchPassages.AsNoTracking()
-            .Where(p => types.Contains(p.SourceType) && p.SearchVector.Matches(EF.Functions.ToTsQuery("french", tsquery)));
+            .Where(p => types.Contains(p.SourceType) && p.SearchVector.Matches(EF.Functions.ToTsQuery("english", tsquery)));
         // Même règle que la requête vectorielle ; « Publié » : article partagé (ItemLinks, PER-09).
         if (perimeters is not null)
             passages = passages.Where(p =>
@@ -104,7 +104,7 @@ public partial class HybridSearch(AppDbContext db, IEmbeddingClient embeddings, 
                 || (p.SourceType == "problem" && db.Problems.Any(x => x.Id == p.SourceId && perimeters.Contains(x.PerimeterId)))
                 || (p.SourceType == "incident" && db.Incidents.Any(x => x.Id == p.SourceId && perimeters.Contains(x.PerimeterId))));
         return (await passages
-            .OrderByDescending(p => p.SearchVector.RankCoverDensity(EF.Functions.ToTsQuery("french", tsquery)))
+            .OrderByDescending(p => p.SearchVector.RankCoverDensity(EF.Functions.ToTsQuery("english", tsquery)))
             .Take(Candidates).Select(p => new { p.SourceType, p.SourceId, p.Id }).ToListAsync())
             .Select(p => (p.SourceType, p.SourceId, p.Id)).ToList();
     }

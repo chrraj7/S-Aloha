@@ -244,7 +244,7 @@ erDiagram
   `SourceId`, `Reference`, `Title`, `Status`, `Ordinal`, `Text` (passage of 800 characters
   at most), `Embedding` (`real[]`, normalised vector of 1024 dimensions, null without the embeddings
   service), `EmbeddingModel`, `SearchVector` (column **generated** by PostgreSQL:
-  `to_tsvector('french', …)` on title and text, GIN index), `IndexedAt`; outside the EF model,
+  `to_tsvector('english', …)` on title and text, GIN index), `IndexedAt`; outside the EF model,
   `EmbeddingVector` (`vector(1024)`, column **generated** from `Embedding`, `NULL` for another
   dimension, HNSW index `vector_cosine_ops`; `vector` extension, `Pgvector` migration)
   ([search](search.md), [ADR-0013](../decisions/adr-0013-hybrid-search-separate-embeddings-service.md),
