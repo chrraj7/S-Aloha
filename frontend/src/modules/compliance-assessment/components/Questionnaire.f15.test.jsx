@@ -3,8 +3,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
-// Chantier F15, étape 5h (audit du contenu des pages, constat 61) : le questionnaire aide à finir —
-// plusieurs objectifs ouverts, « Sans réponse seulement », « Exigence suivante sans réponse ».
+// F15 work, step 5h (page content audit, finding 61): the questionnaire helps to finish —
+// several objectives open, "Unanswered only", "Next unanswered requirement".
 const req = (id, code, extra = {}) => ({ id, code, isoControls: null, text: `Statement ${code}`, score: null, notApplicable: false,
   justification: '', evidence: [], ...extra })
 const questionnaire = () => ({
@@ -29,7 +29,7 @@ const assessment = { id: 5, status: 'In progress', entityCategory: 'Essential en
 const page = () => render(<MemoryRouter><Questionnaire assessment={assessment} onChanged={() => {}} /></MemoryRouter>)
 const toggle = name => screen.getByRole('button', { name: new RegExp(name) })
 
-it('constat 61 : plusieurs objectifs s’ouvrent à la fois ; tout déplier, tout replier ; la progression se lit', async () => {
+it('finding 61: several objectives open at once; expand all, collapse all; the progress can be read', async () => {
   page()
   await screen.findByText(/2 answer\(s\) out of 4 requirements/)
   expect(screen.getByRole('progressbar', { name: '2 answers out of 4' })).toBeTruthy()
@@ -44,7 +44,7 @@ it('constat 61 : plusieurs objectifs s’ouvrent à la fois ; tout déplier, tou
   expect(screen.getByLabelText('Answer 2.2')).toBeTruthy()
 })
 
-it('constat 61 : « Exigence suivante sans réponse » ouvre son objectif, y place le curseur, puis passe à la suivante', async () => {
+it('finding 61: "Next unanswered requirement" opens its objective, puts the cursor there, then moves to the next one', async () => {
   page()
   const next = await screen.findByRole('button', { name: 'Next unanswered requirement (2)' })
   fireEvent.click(next)
@@ -52,10 +52,10 @@ it('constat 61 : « Exigence suivante sans réponse » ouvre son objectif, y pla
   expect(toggle('Recensement').getAttribute('aria-expanded')).toBe('true')
   fireEvent.click(next)
   await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Answer 2.2')))
-  // Après la dernière, on reprend au début.
+  // After the last one, we start again from the beginning.
   fireEvent.click(next)
   await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Answer 1.2')))
-  // Répondre décompte ; à zéro, le bouton le dit et se désactive.
+  // Answering counts down; at zero, the button says so and is disabled.
   fireEvent.change(screen.getByLabelText('Answer 1.2'), { target: { value: '1' } })
   await screen.findByRole('button', { name: 'Next unanswered requirement (1)' })
   fireEvent.change(screen.getByLabelText('Answer 2.2'), { target: { value: 'na' } })
@@ -64,7 +64,7 @@ it('constat 61 : « Exigence suivante sans réponse » ouvre son objectif, y pla
   expect((await screen.findByRole('button', { name: 'Every requirement has an answer' })).disabled).toBe(true)
 })
 
-it('constat 61 : « Sans réponse seulement » ne montre que les exigences à faire, et garde à l’écran celle qu’on vient de répondre', async () => {
+it('finding 61: "Unanswered only" shows only the requirements to do, and keeps on screen the one just answered', async () => {
   page()
   await screen.findByText(/2 answer\(s\) out of 4 requirements/)
   fireEvent.click(screen.getByLabelText('Unanswered only'))
@@ -74,7 +74,7 @@ it('constat 61 : « Sans réponse seulement » ne montre que les exigences à fa
   expect(screen.getByLabelText('Answer 1.2')).toBeTruthy()
   fireEvent.change(screen.getByLabelText('Answer 1.2'), { target: { value: '3' } })
   await waitFor(() => expect(answer).toHaveBeenCalledWith(5, 12, expect.objectContaining({ score: 3 })))
-  // Répondue, elle reste le temps de sa justification.
+  // Answered, it stays while it is justified.
   expect(screen.getByLabelText('Answer 1.2')).toBeTruthy()
   fireEvent.click(screen.getByLabelText('Unanswered only'))
   expect(screen.getByLabelText('Answer 1.1')).toBeTruthy()

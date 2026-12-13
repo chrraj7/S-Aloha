@@ -16,7 +16,7 @@ vi.mock('../../api', () => ({
 }))
 afterEach(() => { cleanup(); vi.clearAllMocks(); enabled = true })
 
-it('SOC-25 : liste, téléchargement, retrait par l’auteur seulement, dépôt borné en taille', async () => {
+it('SOC-25: list, download, removal by the author only, upload bounded in size', async () => {
   render(<Attachments type="incident" id={7} />)
   expect((await screen.findByText('rapport.pdf')).closest('a').getAttribute('href')).toBe('/api/attachments/1/content')
   expect(screen.getAllByText('Remove')).toHaveLength(1)
@@ -31,7 +31,7 @@ it('SOC-25 : liste, téléchargement, retrait par l’auteur seulement, dépôt 
   await waitFor(() => expect(upload).toHaveBeenCalledWith('incident', 7, ok))
 })
 
-it('SOC-25 : sans stockage activé, l’onglet le dit et ne propose pas de dépôt', async () => {
+it('SOC-25: without storage enabled, the tab says so and does not offer an upload', async () => {
   enabled = false
   render(<Attachments type="incident" id={7} />)
   expect(await screen.findByText(/not switched on/)).toBeTruthy()

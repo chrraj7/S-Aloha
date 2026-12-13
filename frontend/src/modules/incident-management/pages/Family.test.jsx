@@ -15,11 +15,11 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); family = { parent: null, childr
 const page = (i = { id: 5, status: 'New' }, reload = () => {}) =>
   render(<MemoryRouter><Family incident={i} reload={reload} /></MemoryRouter>)
 
-it('INC-16 : rattache un incident à son parent par la référence', async () => {
+it('INC-16: attaches an incident to its parent by the reference', async () => {
   const reload = vi.fn()
   page(undefined, reload)
   const field = await screen.findByLabelText('Reference of the parent incident')
-  // Le libellé est écrit à l'écran (plus seulement lu), et l'exemple ne ressemble pas à une valeur saisie.
+  // The label is written on screen (no longer only read), and the example does not look like an entered value.
   expect(field.closest('label').textContent).toBe('Reference of the parent incident')
   expect(field.getAttribute('placeholder')).toBe('E.g.: INC-2026-0042')
   fireEvent.change(field, { target: { value: ' INC-2026-0042 ' } })
@@ -28,7 +28,7 @@ it('INC-16 : rattache un incident à son parent par la référence', async () =>
   expect(setParent).toHaveBeenCalledWith(5, 'INC-2026-0042')
 })
 
-it('INC-16 : un parent liste ses enfants ; un enfant se détache', async () => {
+it('INC-16: a parent lists its children; a child is detached', async () => {
   family = { parent: null, children: [{ id: 6, reference: 'INC-2026-0006', title: 'Messagerie', status: 'In progress', priority: 'P3' }] }
   page()
   expect(await screen.findByText('INC-2026-0006')).toBeTruthy()

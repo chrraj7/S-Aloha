@@ -16,7 +16,7 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
-it('CFG-16 : les attributs du type s’affichent et s’enregistrent avec la fiche', async () => {
+it("CFG-16: the type's attributes show and are saved with the record", async () => {
   const ci = { id: 9, title: 'srv-1', ciType: 'Server', attributes: { cpu: '8' } }
   render(<Attributes ci={ci} onSaved={() => {}} />)
   expect(await screen.findByText('8')).toBeTruthy()
@@ -26,12 +26,12 @@ it('CFG-16 : les attributs du type s’affichent et s’enregistrent avec la fic
   await waitFor(() => expect(update).toHaveBeenCalledWith(9, { ...ci, attributes: { cpu: '8', memoryGb: '32' } }))
 })
 
-it('CFG-16 : rien pour un type sans attributs', async () => {
+it('CFG-16: nothing for a type without attributes', async () => {
   const { container } = render(<Attributes ci={{ id: 1, ciType: 'Other', attributes: {} }} onSaved={() => {}} />)
   await waitFor(() => expect(container.textContent).toBe(''))
 })
 
-it('CFG-30 : le contrôle liste les lignes refusées, l’import confirme', async () => {
+it('CFG-30: the check lists the refused rows, the import confirms', async () => {
   render(<CiImport />)
   fireEvent.change(screen.getByLabelText('CSV content'), { target: { value: 'name;type\nsrv-a;Server' } })
   fireEvent.click(screen.getByText('Check'))

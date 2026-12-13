@@ -3,8 +3,8 @@ import { afterEach, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import Tabs, { useTabs } from './Tabs'
 
-// Constat 90 (audit du 2026-11-30) : le motif ARIA « Tabs » — panneau relié à son onglet, un seul
-// onglet dans l'ordre de tabulation, flèches gauche et droite en boucle, Début et Fin.
+// Finding 90 (2026-11-30 audit): the ARIA "Tabs" pattern — panel tied to its tab, a single
+// tab in the tab order, left and right arrows wrapping around, Home and End.
 function Demo() {
   const ids = useTabs()
   const [current, setCurrent] = useState('a')
@@ -16,7 +16,7 @@ function Demo() {
 }
 afterEach(cleanup)
 
-it('relie l’onglet choisi à son panneau et ne laisse qu’un onglet dans l’ordre de tabulation', () => {
+it('ties the chosen tab to its panel and leaves only one tab in the tab order', () => {
   render(<Demo />)
   expect(screen.getByRole('tablist', { name: 'Inventory' })).toBeTruthy()
   const tab = screen.getByRole('tab', { name: 'Applications' })
@@ -25,7 +25,7 @@ it('relie l’onglet choisi à son panneau et ne laisse qu’un onglet dans l’
   expect(screen.getAllByRole('tab').map(t => t.tabIndex)).toEqual([0, -1, -1])
 })
 
-it('se parcourt aux flèches, en boucle, et par Début et Fin', () => {
+it('is browsed with the arrows, wrapping around, and with Home and End', () => {
   render(<Demo />)
   const tab = name => screen.getByRole('tab', { name })
   fireEvent.keyDown(tab('Applications'), { key: 'ArrowRight' })

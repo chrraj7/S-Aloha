@@ -31,20 +31,20 @@ const page = () => render(<MemoryRouter initialEntries={['/configuration/staging
   <Routes><Route path="/configuration/staging/:id" element={<StagingAsset />} /><Route path="/configuration/:id" element={<p>Fiche CI</p>} /></Routes>
 </MemoryRouter>)
 
-it('CMA-08 : la fiche de l’actif montre le CI candidat de la Assisted CMDB ; le suivre rapproche, selon CFG-40', async () => {
+it("CMA-08: the asset record shows the Assisted CMDB's candidate CI; following it reconciles, according to CFG-40", async () => {
   proposals = [{ id: 5, field: 'matchedCiId', after: '41', reasons: 'Même nom d’hôte et même système.', stale: false,
     candidate: { id: 41, reference: 'CI-2026-0041', title: 'srvweb1' } }]
   page()
   const help = await screen.findByLabelText('Assisted CMDB')
   expect(help.textContent).toContain('Même nom d’hôte et même système.')
   fireEvent.click(within(help).getByText('Reconcile with CI-2026-0041'))
-  // F15, constat 92 : la boîte commune confirme le rapprochement.
+  // F15, finding 92: the shared dialog confirms the reconciliation.
   const dialog = await screen.findByRole('alertdialog', { name: 'Reconcile this asset with CI-2026-0041 ?' })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Reconcile' }))
   await waitFor(() => expect(reconcile).toHaveBeenCalledWith(71, { action: 'update', targetCiId: 41 }))
 })
 
-it('CMA-08 : un type proposé préremplit la création ; une proposition se rejette sans décider de l’actif', async () => {
+it('CMA-08: a proposed type prefills the creation; a proposal is rejected without deciding on the asset', async () => {
   proposals = [{ id: 6, field: 'ciType', after: 'Workstation', reasons: 'Ports d’impression ouverts.', stale: false, candidate: null }]
   page()
   const help = await screen.findByLabelText('Assisted CMDB')

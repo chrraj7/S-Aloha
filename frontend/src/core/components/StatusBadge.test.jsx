@@ -5,9 +5,9 @@ import StatusBadge from './StatusBadge'
 
 afterEach(cleanup)
 
-// Édition anglaise : les statuts communs portent leur valeur anglaise, y compris ceux des modèles
-// (catalogue de demandes, changements standard) : « Proposed » et « Switched off ».
-it('les statuts communs prennent leur tonalité sans la configuration du module', () => {
+// English edition: the shared statuses carry their English value, including those of the templates
+// (request catalogue, standard changes): "Proposed" and "Switched off".
+it('the shared statuses take their tone without the module configuration', () => {
   render(<>
     <StatusBadge status="Proposed" />
     <StatusBadge status="Switched off" />

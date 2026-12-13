@@ -5,8 +5,8 @@ import { MemoryRouter } from 'react-router-dom'
 import OptionalFeatures from './OptionalFeatures'
 import { api } from '../../../api'
 
-// Chantier F15, étape 5c (audit du contenu des pages, constats 78 et 79) : les états et les
-// prérequis en tête, le modèle de langage avant les cartes, les réglages repliés.
+// F15 work, step 5c (page content audit, findings 78 and 79): the states and the
+// prerequisites at the top, the language model before the cards, the settings collapsed.
 vi.mock('../../../api', () => ({
   api: { features: vi.fn(() => Promise.resolve([])), admin: { features: vi.fn(), switchFeature: vi.fn() } },
 }))
@@ -26,47 +26,47 @@ beforeEach(() => { api.admin.features.mockResolvedValue(list) })
 afterEach(cleanup)
 const at = url => render(<MemoryRouter initialEntries={[url]}><OptionalFeatures /></MemoryRouter>)
 
-it('constat 79 : un tableau d’état en tête, chaque ligne menant à sa carte, avec ce qu’il reste à faire', async () => {
+it('finding 79: a state table at the top, each row leading to its card, with what is left to do', async () => {
   at('/admin/features')
   const table = await screen.findByRole('table', { name: 'State of the optional features' })
   const row = name => within(table).getByRole('link', { name }).closest('tr')
-  // Le tableau porte son cadre : pas de carte autour (cadre dans un cadre, collé à la carte suivante).
+  // The table carries its own frame: no card around it (frame in a frame, stuck to the next card).
   expect(table.closest('.card')).toBeNull()
   expect(table.closest('.feature-summary')).toBeTruthy()
   expect(within(table).getByRole('link', { name: 'Assisted ticket triage' }).getAttribute('href')).toBe('#assisted-ticket-triage')
   expect(row('Assisted ticket triage').textContent).toContain('Nothing')
-  // Coupée mais prérequis manquant : le lien mène au réglage du modèle de langage.
+  // Switched off but with a missing prerequisite: the link leads to the language model setting.
   const prerequisite = within(row('Assisted CMDB')).getByRole('link', { name: 'language model to set' })
   expect(prerequisite.getAttribute('href')).toBe('#language-model')
   expect(row('MCP server').textContent).toContain('Container “mcp”: injoignable (délai dépassé)')
 })
 
-it('constat 79 : une fonctionnalité coupée sans prérequis manquant est « Prête à activer »', async () => {
+it('finding 79: a switched-off feature without a missing prerequisite is "Ready to switch on"', async () => {
   api.admin.features.mockResolvedValue([feature('assisted-cmdb', 'Assisted CMDB', 'Off')])
   at('/admin/features')
   const table = await screen.findByRole('table', { name: 'State of the optional features' })
   expect(within(table).getByText('Ready to switch on')).toBeTruthy()
 })
 
-it('constat 78 : le modèle de langage, prérequis de la Assisted CMDB, vient avant les cartes ; la carte y renvoie', async () => {
+it('finding 78: the language model, prerequisite of the Assisted CMDB, comes before the cards; the card points to it', async () => {
   const { container: page } = at('/admin/features')
   await screen.findByRole('table', { name: 'State of the optional features' })
   const prerequisite = page.querySelector('#language-model')
   const firstCard = page.querySelector('#assisted-ticket-triage')
   expect(prerequisite.getAttribute('aria-label')).toBe('Prerequisites')
-  // Le prérequis précède la première carte dans la page.
+  // The prerequisite comes before the first card in the page.
   expect(prerequisite.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   const cmdb = page.querySelector('#assisted-cmdb')
   expect(within(cmdb).getByRole('link', { name: 'Set up the language model' }).getAttribute('href')).toBe('#language-model')
 })
 
-it('constat 79 : les réglages d’une fonctionnalité activée sont repliés, et ouverts quand l’adresse vise sa carte', async () => {
+it('finding 79: the settings of an enabled feature are collapsed, and open when the address targets its card', async () => {
   const { container: page, unmount } = at('/admin/features')
   await screen.findByRole('table', { name: 'State of the optional features' })
   const folded = page.querySelector('#assisted-ticket-triage details.feature-settings')
   expect(folded.querySelector('summary').textContent).toBe('Settings and measurement')
   expect(folded.open).toBe(false)
-  // Coupée : pas de réglages (OPT-04).
+  // Switched off: no settings (OPT-04).
   expect(page.querySelector('#assisted-cmdb details.feature-settings')).toBeNull()
   unmount()
   const { container: aimed } = at('/admin/features#assisted-ticket-triage')

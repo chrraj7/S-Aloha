@@ -14,7 +14,7 @@ afterEach(() => { cleanup(); followUp.mockClear() })
 
 const improvement = { id: 3, status: 'Completed', followUpDate: '2026-01-01T00:00:00Z', followUpDoneAt: null, ownerType: 'User', ownerId: 'porteur' }
 
-it('CSI-15 : le porteur conclut le contrôle ; « ne tient pas » exige un constat et ouvre une amélioration', async () => {
+it('CSI-15: the owner concludes the check; "does not hold" requires a finding and opens an improvement', async () => {
   const onDone = vi.fn()
   render(<MemoryRouter><FollowUp improvement={improvement} onDone={onDone} /></MemoryRouter>)
   const fails = screen.getByText('Does not hold: open an improvement')
@@ -25,8 +25,8 @@ it('CSI-15 : le porteur conclut le contrôle ; « ne tient pas » exige un const
   expect(await screen.findByText('AMI-2026-0042')).toBeTruthy()
 })
 
-it('DRG-08 : les rubriques attendues encore vides sont signalées', () => {
+it('DRG-08: the expected sections still empty are flagged', () => {
   render(<Rubrics r={{ regime: 'NIS 2', authority: 'ANSSI', missingRubrics: ['Severity', 'Indicators of compromise'] }} />)
-  // F15, constat 63 : une liste à cocher, une rubrique par ligne.
+  // F15, finding 63: a checklist, one section per line.
   expect(screen.getAllByRole('listitem').map(li => li.textContent.trim())).toEqual(['Severity', 'Indicators of compromise'])
 })

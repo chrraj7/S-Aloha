@@ -42,7 +42,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); current = referential() })
 
 const pick = (file) => fireEvent.change(screen.getByLabelText('File'), { target: { files: [file] } })
 
-describe('Référentiel NIS 2 configurable (NIS-26 à NIS-28)', () => {
+describe('Configurable NIS 2 referential (NIS-26 to NIS-28)', () => {
   it('NIS-21, NIS-26: the import help names the English columns, and says the French ones are read too', async () => {
     render(<ReferentialSettings />)
     expect(await screen.findByText('imported')).toBeTruthy()
@@ -54,7 +54,7 @@ describe('Référentiel NIS 2 configurable (NIS-26 à NIS-28)', () => {
     expect(screen.getByText(/a column “Reference” \(or “Code”\) and a column “Content” \(or “Text”\)/)).toBeTruthy()
   })
 
-  it('NIS-26 : vérifie un classeur (aperçu), puis enregistre la version', async () => {
+  it('NIS-26: checks a workbook (preview), then saves the version', async () => {
     importStructure.mockResolvedValueOnce({
       preview: true, version: 'ReCyF 2.7', objectives: 1, requirements: 2, added: 1, updated: 1, retired: 0,
       withText: 1, withLevel: 1, hasText: true, hasLevel: true,
@@ -74,7 +74,7 @@ describe('Référentiel NIS 2 configurable (NIS-26 à NIS-28)', () => {
     await waitFor(() => expect(importStructure).toHaveBeenLastCalledWith(expect.objectContaining({ preview: false })))
   })
 
-  it('NIS-26 : un fichier refusé liste chaque ligne fautive', async () => {
+  it('NIS-26: a refused file lists each faulty row', async () => {
     importStructure.mockRejectedValueOnce(Object.assign(new Error('1 line(s) refusée(s): rien n\'est enregistré.'),
       { body: { errors: [{ line: 3, message: 'pilier “Détection” inconnu' }] } }))
     render(<ReferentialSettings />)
@@ -86,21 +86,21 @@ describe('Référentiel NIS 2 configurable (NIS-26 à NIS-28)', () => {
     expect(screen.queryByRole('button', { name: /Save la version/ })).toBeNull()
   })
 
-  it('NIS-22 : une structure embarquée plus récente est signalée', async () => {
+  it('NIS-22: a more recent built-in structure is flagged', async () => {
     current = referential({ newerEmbedded: true })
     render(<ReferentialSettings />)
     expect(await screen.findByText(/more recent built-in structure/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Back to the built-in structure' })).toBeTruthy()
   })
 
-  it('NIS-27 : l\'Admin règle le niveau d\'une exigence', async () => {
+  it('NIS-27: the Admin sets the level of a requirement', async () => {
     render(<ReferentialSettings />)
     fireEvent.click(await screen.findByRole('button', { name: /Recensement/ }))
     fireEvent.change(screen.getByLabelText('Level of 1.2-EI/EE'), { target: { value: '3' } })
     await waitFor(() => expect(setLevel).toHaveBeenCalledWith(12, 3))
   })
 
-  it('NIS-28 : la synthèse dit la règle de la maturité et les exigences sans niveau', async () => {
+  it('NIS-28: the summary states the maturity rule and the requirements without a level', async () => {
     render(<Synthesis assessment={{ id: 5 }} onChanged={() => {}} />)
     expect(await screen.findByText('by score thresholds')).toBeTruthy()
     expect(screen.getByText(/3 requirement\(s\) assessed without a level/)).toBeTruthy()

@@ -27,7 +27,7 @@ vi.mock('../../../api', () => ({
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 const show = () => render(<MemoryRouter><Reconstruction ci={{ id: 9 }} /></MemoryRouter>)
 
-it('CAR-15 : dit ce qui manque, puis enregistre la fiche avec la procédure désignée par sa référence', async () => {
+it('CAR-15: says what is missing, then saves the sheet with the procedure designated by its reference', async () => {
   show()
   expect(await screen.findByText(/Incomplete sheet: missing durée de reconstruction, procédure/)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Edit the sheet' }))
@@ -40,7 +40,7 @@ it('CAR-15 : dit ce qui manque, puis enregistre la fiche avec la procédure dés
   expect(await screen.findByRole('link', { name: 'KB-2026-0012 Reconstruire la VM' })).toBeTruthy()
 })
 
-it('CAR-17 : enregistre un test de restauration', async () => {
+it('CAR-17: saves a restoration test', async () => {
   show()
   fireEvent.change(await screen.findByLabelText('Test date'), { target: { value: '2026-12-02' } })
   fireEvent.click(screen.getByRole('button', { name: 'Record the test' }))
@@ -48,8 +48,8 @@ it('CAR-17 : enregistre un test de restauration', async () => {
   expect(await screen.findByText('Restoration tests (1)')).toBeTruthy()
 })
 
-// Audit de design, A43 : la fiche se lit dans le gabarit des fiches, le test se saisit sous des libellés visibles.
-it('A43 : lecture en liste de champs, saisie d’un test sous des libellés visibles', async () => {
+// Design audit, A43: the sheet reads in the record template, the test is entered under visible labels.
+it('A43: reading as a list of fields, entry of a test under visible labels', async () => {
   show()
   const term = await screen.findByText('Rebuild duration')
   expect(term.tagName).toBe('DT')

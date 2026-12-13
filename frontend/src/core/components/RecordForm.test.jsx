@@ -12,7 +12,7 @@ const fields = [
 ]
 
 describe('RecordForm — conversions API ↔ formulaire', () => {
-  it('un enregistrement fait l\'aller-retour sans perte', () => {
+  it('a record makes the round trip without loss', () => {
     const record = {
       title: 'T', dueDate: '2026-10-12T00:00:00Z', serviceId: 3, risk: 'Low', availabilityTarget: 99.5,
       isMajor: true, ownerId: 'fara.rasoa', ownerDisplayName: 'Fara Rasoa', ownerType: 'User'
@@ -27,7 +27,7 @@ describe('RecordForm — conversions API ↔ formulaire', () => {
     expect(p.dueDate.slice(0, 10)).toBe('2026-10-12')
   })
 
-  it('les champs vides partent à null, pas en chaîne vide', () => {
+  it('empty fields are sent as null, not as an empty string', () => {
     const p = toPayload(fields, toForm(fields, { title: 'T' }))
     expect(p).toMatchObject({ dueDate: null, risk: null, availabilityTarget: null, ownerId: null, isMajor: false })
   })

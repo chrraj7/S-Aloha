@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import ProblemDetail from './ProblemDetail'
 
-// Un problème sans analyse ni action : c'est le cas où démarrer la PREMIÈRE
-// analyse faisait planter l'onglet (B1, revue du 2026-10-06).
+// A problem without analysis or action: the case where starting the FIRST
+// analysis crashed the tab (B1, review of 2026-10-06).
 vi.mock('../../../api', () => ({
   getUser: () => ({ username: 'hery.rakoto', displayName: 'Hery Rakoto', role: 'Admin' }),
   api: {
@@ -31,7 +31,7 @@ const renderDetail = () => render(
 
 afterEach(cleanup)
 
-describe('Analyse de cause racine — démarrer une analyse (B1)', () => {
+describe('Root cause analysis — starting an analysis (B1)', () => {
   it.each([
     ['+ 5 Whys', 'Problem statement'],
     ['+ Ishikawa (6M)', 'Method'],
@@ -45,16 +45,16 @@ describe('Analyse de cause racine — démarrer une analyse (B1)', () => {
   })
 })
 
-// Audit de design, A16 : sans action corrective, l'onglet montre un état vide qui porte le seul bouton de création.
-describe('Actions correctives — état vide (A16)', () => {
-  it('dit ce qui manque et propose de créer la première action, sans second bouton au-dessus', async () => {
+// Design audit, A16: without a corrective action, the tab shows an empty state that carries the only creation button.
+describe('Corrective actions — empty state (A16)', () => {
+  it('says what is missing and offers to create the first action, without a second button above', async () => {
     renderDetail()
     fireEvent.click(await screen.findByRole('tab', { name: /^Corrective actions/ }))
     const empty = (await screen.findByRole('heading', { name: 'No corrective action yet' })).closest('.empty-state')
     expect(empty.className).toBe('empty-state plain')
     expect(screen.getAllByRole('button', { name: '+ New corrective action' })).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: '+ New corrective action' }))
-    // Le formulaire ouvert, l'état vide s'efface et le bouton du haut sert à refermer.
+    // With the form open, the empty state disappears and the top button closes it.
     expect(screen.queryByRole('heading', { name: 'No corrective action yet' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
   })

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import Cartography from './Cartography'
 
-// Le panneau de la carte est éprouvé à part (CmdbMapPanel.test.jsx) : ici, seuls les filtres au-dessus.
+// The map panel is tested separately (CmdbMapPanel.test.jsx): here, only the filters above it.
 vi.mock('../map/CmdbMapPanel', () => ({ default: ({ children }) => <div>{children}</div> }))
 vi.mock('../../../core/usePerimeters', () => ({ default: () => [] }))
 vi.mock('../../../core/useServices', () => ({ default: () => [], serviceLabel: s => s.title }))
@@ -13,7 +13,7 @@ afterEach(cleanup)
 
 const at = path => render(<MemoryRouter initialEntries={[path]}><Cartography /></MemoryRouter>)
 
-it('lot 10 : un bouton replie les filtres et dit combien sont réglés', () => {
+it('batch 10: a button collapses the filters and says how many are set', () => {
   at('/configuration/map?tier=2&criticality=%C3%89lev%C3%A9e')
   const toggle = screen.getByRole('button', { name: 'Filters (2)' })
   const bar = screen.getByRole('search', { name: 'Filter the service map' })
@@ -26,7 +26,7 @@ it('lot 10 : un bouton replie les filtres et dit combien sont réglés', () => {
   expect(bar.parentElement.classList.contains('is-open')).toBe(true)
 })
 
-it('lot 10 : sans filtre réglé, le bouton dit seulement « Filtres » ; la carte d’un CI n’en a pas', () => {
+it('batch 10: without a filter set, the button only says "Filters"; the map of a CI has none', () => {
   at('/configuration/map')
   expect(screen.getByRole('button', { name: 'Filters' })).toBeTruthy()
   cleanup()

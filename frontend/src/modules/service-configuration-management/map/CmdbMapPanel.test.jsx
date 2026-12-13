@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom'
 import CmdbMapPanel from './CmdbMapPanel'
 
-// La carte React Flow ne se dessine pas dans jsdom : elle est remplacée par une liste de ses nœuds.
+// The React Flow map does not draw in jsdom: it is replaced by a list of its nodes.
 vi.mock('./CmdbFlow', () => ({
   default: ({ map, found }) => <ul aria-label="CMDB map">{map.nodes.map(n =>
     <li key={n.key} data-found={n.key === found ? 'oui' : 'non'}>{n.hidden ? n.title : n.reference}</li>)}</ul>,
@@ -25,7 +25,7 @@ const map = {
 }
 const show = (m = map) => render(<MemoryRouter><CmdbMapPanel reloadKey={1} csvName="carte.csv" load={() => Promise.resolve(m)} /></MemoryRouter>)
 
-it('CAR-05, CAR-10 : dessine la carte, dit qu’elle est tronquée, et trouve un élément', async () => {
+it('CAR-05, CAR-10: draws the map, says it is truncated, and finds an item', async () => {
   show()
   const carte = await screen.findByRole('list', { name: 'CMDB map' })
   expect(within(carte).getAllByRole('listitem')).toHaveLength(3)
@@ -36,7 +36,7 @@ it('CAR-05, CAR-10 : dessine la carte, dit qu’elle est tronquée, et trouve un
   expect(within(carte).getByText('CI-2026-0007').getAttribute('data-found')).toBe('oui')
 })
 
-it('CAR-08, CAR-11 : la vue en tableau ne décrit pas un CI d’un autre périmètre', async () => {
+it('CAR-08, CAR-11: the table view does not describe a CI from another perimeter', async () => {
   show()
   fireEvent.click(await screen.findByRole('button', { name: 'Table' }))
   const table = screen.getByRole('table', { name: 'Map as a table' })
@@ -45,20 +45,20 @@ it('CAR-08, CAR-11 : la vue en tableau ne décrit pas un CI d’un autre périm�
   expect(rows[0]).toContain('Supports')
   expect(rows[1]).toContain('CI in another perimeter')
   expect(within(table).queryByRole('link', { name: /autre périmètre/ })).toBeNull()
-  // Tableau commun : en-têtes de colonne, et dans la carte d'un téléphone le tier en tête, l'élément en titre.
+  // Shared table: column headers, and in a phone's card the tier first, the item as the title.
   expect(within(table).getAllByRole('columnheader').map(h => [h.textContent, h.getAttribute('scope')])).toEqual(
     [['Tier', 'col'], ['Item', 'col'], ['Relation', 'col'], ['Linked item', 'col'], ['Distance', 'col']])
   const first = within(table).getAllByRole('row')[1]
   expect([...first.children].map(c => c.dataset.cell ?? c.dataset.label)).toEqual(['status', 'title', 'Relation', 'Linked item', 'Distance'])
 })
 
-it('CAR-07 : au-delà de 500 éléments, demande un filtre au lieu de dessiner', async () => {
+it('CAR-07: beyond 500 items, asks for a filter instead of drawing', async () => {
   show({ nodes: [], edges: [], truncated: false, omitted: 0, tooMany: true, count: 812 })
   expect(await screen.findByText(/The map has 812 items/)).toBeTruthy()
   expect(screen.queryByRole('list', { name: 'CMDB map' })).toBeNull()
 })
 
-it('CAR-12 : simule la panne d’un élément sans rien modifier, et dit ce qu’elle touche', async () => {
+it('CAR-12: simulates the failure of an item without changing anything, and says what it affects', async () => {
   show()
   fireEvent.change(await screen.findByLabelText('Simulate the failure of an item'), { target: { value: 'ci:7' } })
   const notice = screen.getByText(/Si/, { selector: 'div.notice' })
@@ -68,14 +68,14 @@ it('CAR-12 : simule la panne d’un élément sans rien modifier, et dit ce qu�
   expect(screen.queryByText(/Simulation seulement/)).toBeNull()
 })
 
-it('CAR-13 : affiche les écarts de continuité du service', async () => {
+it('CAR-13: shows the continuity gaps of the service', async () => {
   show({ ...map, truncated: false, coherence: [{ kind: 'rto', key: 'ci:7', message: 'CI-2026-0007 Portail sinistre: RTO de 8 h, au-delà du RTO cible du service (4 h).' }] })
   expect(await screen.findByText('Service continuity: 1 gap')).toBeTruthy()
   expect(screen.getByText(/RTO de 8 h, au-delà du RTO cible/)).toBeTruthy()
 })
 
-// Audit de design, A41 : sur téléphone la carte est illisible ; la vue en tableau s'ouvre d'abord.
-it('A41 : à 640 px et moins, la vue en tableau s’ouvre par défaut, la carte reste à un clic', async () => {
+// Design audit, A41: on a phone the map is unreadable; the table view opens first.
+it('A41: at 640 px and below, the table view opens by default, the map stays one click away', async () => {
   const before = window.matchMedia
   window.matchMedia = q => ({ matches: q === '(max-width: 640px)', media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })
   try {

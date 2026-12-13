@@ -3,8 +3,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
-// Chantier F15, étape 5g (audit du contenu des pages, constats 32 et 33) : calendrier navigable
-// par semaines, gels posés sur les semaines qu'ils couvrent, changement dans un gel signalé.
+// F15 work, step 5g (page content audit, findings 32 and 33): schedule navigable
+// by weeks, freezes placed on the weeks they cover, change in a freeze flagged.
 let manager = false
 let changes = []
 let freezes = []
@@ -24,7 +24,7 @@ const change = (id, start, extra = {}) => ({ id, reference: `CHG-2026-${String(i
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(local(2026, 12, 2, 10))   // mercredi 2 December : la semaine en cours commence le lundi 30 November
+  vi.setSystemTime(local(2026, 12, 2, 10))   // Wednesday 2 December: the current week starts on Monday 30 November
   manager = false
   changes = []
   freezes = []
@@ -37,7 +37,7 @@ const at = url => render(<MemoryRouter initialEntries={[url]}><Routes>
 </Routes></MemoryRouter>)
 const week = label => screen.getByRole('heading', { name: new RegExp('^Week of ' + label) }).closest('section')
 
-it('constat 32 : cinq semaines depuis la semaine dernière, lues par fenêtre ; la semaine en cours est marquée', async () => {
+it('finding 32: five weeks from last week, read by window; the current week is marked', async () => {
   at('/changes/schedule')
   await screen.findByRole('heading', { name: /^Week of 23 November 2026/ })
   expect(screen.getAllByRole('heading', { name: /^Week of / })).toHaveLength(5)
@@ -48,7 +48,7 @@ it('constat 32 : cinq semaines depuis la semaine dernière, lues par fenêtre ; 
   expect(within(week('7 December 2026')).getByText('No change scheduled.')).toBeTruthy()
 })
 
-it('constat 32 : on avance et on recule de cinq semaines ; « Semaine en cours » revient au départ', async () => {
+it('finding 32: moving forward and back by five weeks; "Current week" goes back to the start', async () => {
   at('/changes/schedule')
   fireEvent.click(await screen.findByRole('button', { name: '5 weeks later →' }))
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('?du=2026-12-28'))
@@ -61,13 +61,13 @@ it('constat 32 : on avance et on recule de cinq semaines ; « Semaine en cours �
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe(''))
 })
 
-it('constat 33 : un gel se pose sur les semaines qu’il couvre ; un changement non urgent qui y tombe est signalé, l’urgent non', async () => {
+it('finding 33: a freeze is placed on the weeks it covers; a non-emergency change that falls in it is flagged, the emergency one is not', async () => {
   freezes = [{ id: 1, reason: 'Closure comptable', start: local(2026, 12, 1).toISOString(), end: local(2026, 12, 3).toISOString() }]
   changes = [
     change(1, local(2026, 12, 2, 9)),
     change(2, local(2026, 12, 2, 14), { changeType: 'Emergency' }),
     change(3, local(2026, 12, 9, 9)),
-    // Commencé avant la fenêtre, fini dedans : rangé dans la première semaine.
+    // Started before the window, finished within it: filed in the first week.
     change(4, local(2026, 11, 20, 9), { plannedEnd: local(2026, 11, 24, 9).toISOString() }),
   ]
   at('/changes/schedule')
@@ -82,7 +82,7 @@ it('constat 33 : un gel se pose sur les semaines qu’il couvre ; un changement 
   expect(within(week('23 November 2026')).getByRole('link', { name: 'CHG-2026-0004' })).toBeTruthy()
 })
 
-it('constat 33 : la gestion des gels est repliée, pour les gestionnaires seulement', async () => {
+it('finding 33: freeze management is collapsed, for the managers only', async () => {
   at('/changes/schedule')
   await screen.findByRole('heading', { name: /^Week of 23 November 2026/ })
   expect(screen.queryByText('Manage freeze periods')).toBeNull()
@@ -95,13 +95,13 @@ it('constat 33 : la gestion des gels est repliée, pour les gestionnaires seulem
   expect(details.open).toBe(false)
 })
 
-it('ORG-12 : les semaines sont celles de l’organisation, le poste étant ailleurs (Nouméa, UTC+11)', async () => {
+it("ORG-12: the weeks are the organisation's, with the workstation elsewhere (Nouméa, UTC+11)", async () => {
   const { setOrganisationTimeZone } = await import('../../../core/fields')
   setOrganisationTimeZone('Pacific/Noumea')
   try {
-    // Lundi 30 November, 23 h 30 à Nouméa : encore dimanche 29 en UTC.
+    // Monday 30 November, 23:30 in Nouméa: still Sunday 29 in UTC.
     vi.setSystemTime(new Date('2026-11-30T12:30:00Z'))
-    changes = [change(9, new Date('2026-11-29T22:00:00Z'))]   // lundi 30 November, 09:00 à Nouméa
+    changes = [change(9, new Date('2026-11-29T22:00:00Z'))]   // Monday 30 November, 09:00 in Nouméa
     at('/changes/schedule')
     await screen.findByRole('heading', { name: /^Week of 23 November 2026/ })
     expect(schedule).toHaveBeenCalledWith('2026-11-22T13:00:00.000Z', '2026-12-27T13:00:00.000Z')

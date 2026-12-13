@@ -3,8 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
-// F15, constat 56 (audit du 2026-11-30) : la vérification et la découverte d'un CI sont dans la
-// colonne de contexte de sa fiche, comme les cas similaires des autres fiches.
+// F15, finding 56 (2026-11-30 audit): the verification and the discovery of a CI are in the
+// context column of its record, like the similar cases of the other records.
 const ci = { id: 3, reference: 'CI-2026-0003', title: 'srv-web-01', status: 'In service', ciType: 'Server', environment: 'Production',
   ownerType: 'User', ownerId: 'gest', ownerDisplayName: 'Manager', perimeterId: 1, createdByDisplayName: 'U',
   createdAt: '2026-11-30T08:00:00Z', lastVerifiedAt: null, attributes: {} }
@@ -29,7 +29,7 @@ vi.mock('../../../core/useManagerOn', () => ({ default: () => true }))
 const { default: ConfigurationItemDetail } = await import('./ConfigurationItemDetail')
 afterEach(cleanup)
 
-it('constat 56 : Vérification et Découverte dans la colonne de contexte de la fiche', async () => {
+it("finding 56: Verification and Discovery in the record's context column", async () => {
   render(<MemoryRouter initialEntries={['/configuration/3']}>
     <Routes><Route path="/configuration/:id" element={<ConfigurationItemDetail />} /></Routes></MemoryRouter>)
   const aside = await screen.findByRole('complementary', { name: 'Context' })

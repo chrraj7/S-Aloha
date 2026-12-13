@@ -15,7 +15,7 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(cleanup)
 
-it('ADM-10 à ADM-12 : rôle par périmètre et sa source, portée globale, connexion, comptes sans accès', async () => {
+it('ADM-10 to ADM-12: role per perimeter and its source, global scope, sign-in, accounts without access', async () => {
   render(<MemoryRouter><Users /></MemoryRouter>)
   expect(await screen.findByText('Tiana')).toBeTruthy()
   expect(screen.getByText(/groupe Équipe usine/)).toBeTruthy()

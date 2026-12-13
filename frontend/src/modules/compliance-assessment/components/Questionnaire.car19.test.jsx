@@ -3,8 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
-// CAR-19 : sur une exigence de cartographie, de continuité et reprise d'activité ou d'exercices et de tests,
-// « Joindre l'état de la résilience » ajoute une preuve figée à sa date, à côté de celle de la découverte.
+// CAR-19: on a mapping, business continuity and recovery, or exercises and tests requirement,
+// "Attach the state of resilience" adds evidence frozen at its date, next to that of discovery.
 const req = (id, code, extra = {}) => ({ id, code, isoControls: null, text: `Statement ${code}`, score: null, notApplicable: false,
   justification: '', evidence: [], discoveryEvidence: false, resilienceEvidence: false, ...extra })
 const questionnaire = () => ({
@@ -26,7 +26,7 @@ vi.mock('../../../api', () => ({
 const { default: Questionnaire } = await import('./Questionnaire')
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
-it('CAR-19 : l’état de la résilience se joint aux seules exigences visées', async () => {
+it('CAR-19: the resilience state is attached only to the targeted requirements', async () => {
   render(<MemoryRouter><Questionnaire assessment={{ id: 9, status: 'In progress', entityCategory: 'Important entity' }} onChanged={() => {}} /></MemoryRouter>)
   fireEvent.click(await screen.findByRole('button', { name: /Identification/ }))
   expect(screen.queryByRole('button', { name: "Attach the state of resilience" })).toBeNull()

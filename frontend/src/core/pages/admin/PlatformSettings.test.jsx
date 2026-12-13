@@ -17,7 +17,7 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
-it('SMTP : un mot de passe enregistré n’est pas renvoyé tant qu’il n’est pas ressaisi ; essai expliqué', async () => {
+it('SMTP: a saved password is not sent back as long as it is not entered again; trial explained', async () => {
   render(<PlatformSettings />)
   expect((await screen.findByLabelText('Password')).getAttribute('placeholder')).toContain('Saved')
   fireEvent.click(screen.getAllByText('Save')[0])
@@ -29,7 +29,7 @@ it('SMTP : un mot de passe enregistré n’est pas renvoyé tant qu’il n’est
   expect(testMail).toHaveBeenCalledWith('moi@corp.local')
 })
 
-it('Stockage : la clé secrète saisie part avec les réglages', async () => {
+it('Storage: the entered secret key goes with the settings', async () => {
   render(<PlatformSettings />)
   fireEvent.change(await screen.findByLabelText('Secret key'), { target: { value: 'secret' } })
   fireEvent.click(screen.getAllByText('Save')[1])
@@ -39,7 +39,7 @@ it('Stockage : la clé secrète saisie part avec les réglages', async () => {
   expect(await screen.findByText('Objet d’essai déposé')).toBeTruthy()
 })
 
-it('constat 81 : l’introduction parle à l’utilisateur, sans nom de réglage d’exploitation', async () => {
+it('finding 81: the introduction speaks to the user, without an operations setting name', async () => {
   render(<PlatformSettings />)
   const intro = (await screen.findByRole('heading', { name: 'Mail and storage' })).nextElementSibling
   expect(intro.textContent).toContain('encrypted as soon as they are saved')

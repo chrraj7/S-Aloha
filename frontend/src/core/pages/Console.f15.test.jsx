@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom'
 import { resetFeatures } from '../features'
 
-// Chantier F15, étape 2b : la console de l'audit du contenu des pages (constats 1 à 6).
+// F15 work, step 2b: the console from the page content audit (findings 1 to 6).
 const item = (type, id, reference, title, status) => ({ type, id, reference, title, status })
 const empty = {
   role: 'User', username: 'u', myProblems: [], myActions: [], mySlaIncidents: [], myAssignments: [], management: null,
@@ -37,7 +37,7 @@ afterEach(cleanup)
 const renderConsole = () => render(<MemoryRouter><Console /></MemoryRouter>)
 const tile = label => screen.getByText(label, { selector: '.c-tile-l' }).parentElement.querySelector('.c-tile-n').textContent
 
-it('constat 2 : la console demande cinq lignes par liste, compte les totaux, et « Voir les N » charge tout', async () => {
+it('finding 2: the console requests five rows per list, counts the totals, and "See the N" loads everything', async () => {
   get.mockResolvedValue(manager)
   renderConsole()
   await screen.findByText('Follow-ups', { selector: 'h2' })
@@ -45,7 +45,7 @@ it('constat 2 : la console demande cinq lignes par liste, compte les totaux, et 
   expect(tile('Follow-ups')).toBe('214')
   const row = screen.getByText('CIs to verify', { selector: 'th' }).closest('tr')
   expect(within(row).getByText('214')).toBeTruthy()
-  // Les plus anciens, sans déplier.
+  // The oldest, without expanding.
   expect(within(row).getByText('CI-2026-0001 · CI-2026-0002 · CI-2026-0003')).toBeTruthy()
   get.mockResolvedValue({ ...manager, totals: undefined, management: { ...manager.management, cisToVerify: many(214) } })
   fireEvent.click(within(row).getByRole('button', { name: 'See the 214' }))
@@ -53,7 +53,7 @@ it('constat 2 : la console demande cinq lignes par liste, compte les totaux, et 
   expect(await screen.findByText('srv-214')).toBeTruthy()
 })
 
-it('constat 1 : pannes probables dans Urgent, propositions de la Assisted CMDB dans Décisions', async () => {
+it('finding 1: probable outages in Urgent, Assisted CMDB proposals in Decisions', async () => {
   get.mockResolvedValue(manager)
   renderConsole()
   const pannes = (await screen.findByText('Probable outages')).closest('section')
@@ -62,12 +62,12 @@ it('constat 1 : pannes probables dans Urgent, propositions de la Assisted CMDB d
   const cmdb = screen.getByText('Assisted CMDB: proposals to decide').closest('section')
   expect(within(cmdb).getByText('10')).toBeTruthy()
   expect(within(cmdb).getByText('Rename 7 · Link 3')).toBeTruthy()
-  // Urgent : la panne ; Décisions : les dix propositions.
+  // Urgent: the outage; Decisions: the ten proposals.
   expect(tile('Urgent')).toBe('1')
   expect(tile('Decisions')).toBe('10')
 })
 
-it('constat 5 : une console vide propose de déclarer, de demander, de chercher — et le serveur MCP s’il est activé', async () => {
+it('finding 5: an empty console offers to report, to request, to search — and the MCP server if it is enabled', async () => {
   features = ['assisted-ticket-triage', 'mcp-server']
   get.mockResolvedValue(empty)
   renderConsole()
@@ -80,7 +80,7 @@ it('constat 5 : une console vide propose de déclarer, de demander, de chercher 
   expect(screen.getByRole('link', { name: /Query from your assistant/ }).getAttribute('href')).toBe('/preferences/tokens')
 })
 
-it('constat 6 : la date se calcule à l’affichage', async () => {
+it('finding 6: the date is computed at display', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   try {
     vi.setSystemTime(new Date('2026-12-01T09:00:00'))
@@ -90,7 +90,7 @@ it('constat 6 : la date se calcule à l’affichage', async () => {
   } finally { vi.useRealTimers() }
 })
 
-it('constat 75 : une clé d’hôte ou un certificat changé paraît dans Urgent, compté, et mène à l’onglet des clés', async () => {
+it('finding 75: a changed host key or certificate appears in Urgent, counted, and leads to the keys tab', async () => {
   const { hrefOf } = await import('../itemTypes')
   get.mockResolvedValue({ ...manager, totals: undefined, management: { ...manager.management, probableOutages: [],
     hostKeyChanges: [item('host-key', 12, 'srv-paie:22', 'Clé d’hôte SSH changée', 'Connexion refusée since 2 h 05')] } })
@@ -99,7 +99,7 @@ it('constat 75 : une clé d’hôte ou un certificat changé paraît dans Urgent
   expect(within(list).getByText('Clé d’hôte SSH changée')).toBeTruthy()
   expect(within(list).getByText('Connexion refusée since 2 h 05')).toBeTruthy()
   expect(tile('Urgent')).toBe('1')
-  // Pas de fiche : la ligne, comme la notification, mène à l'onglet des clés de la découverte.
+  // No record: the row, like the notification, leads to the keys tab of discovery.
   expect(hrefOf('host-key', 12)).toBe('/settings/discovery?tab=ssh')
   expect(hrefOf('incident', 12)).toBe('/incidents/12')
 })

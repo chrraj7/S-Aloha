@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import RecordDetail from './RecordDetail'
 
-// Lova : User dans l'AD, Manager du périmètre n° 1 seulement (scénario de PER-06).
+// Lova: User in the AD, Manager of perimeter no. 1 only (PER-06 scenario).
 let adRole = 'User'
 vi.mock('../../api', () => ({
   getUser: () => ({ username: 'lova', displayName: 'Lova', role: adRole }),
@@ -24,22 +24,22 @@ const show = perimeterId => render(
   </MemoryRouter>)
 
 afterEach(() => { cleanup(); adRole = 'User' })
-// Fiche cible (F15, étape 6) : le champ se lit dans son bloc ; « Modifier » ouvre le formulaire du bloc.
+// Target record (F15, step 6): the field is read in its block; "Edit" opens the block's form.
 const ouvrir = async () => {
   expect(await screen.findByText('Major incident: no')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Edit: Information' }))
 }
 
-// INC-13, PER-06 : un champ réservé aux gestionnaires suit le rôle sur le périmètre de
-// l'enregistrement (ADR-0014 D4), comme l'API, et non le rôle AD.
-it('active « Incident majeur » pour le Manager du périmètre de l\'incident, User dans l\'AD', async () => {
+// INC-13, PER-06: a field reserved for managers follows the role on the perimeter of
+// the record (ADR-0014 D4), like the API, and not the AD role.
+it('enables "Major incident" for the Manager of the incident\'s perimeter, User in the AD', async () => {
   show(1)
   await ouvrir()
   const box = await screen.findByRole('checkbox', { name: /Major incident/ })
   await waitFor(() => expect(box.disabled).toBe(false))
 })
 
-it('grise « Incident majeur » sur un périmètre où l\'on est User', async () => {
+it('greys out "Major incident" on a perimeter where one is User', async () => {
   show(2)
   await ouvrir()
   const box = await screen.findByRole('checkbox', { name: /Major incident/ })
@@ -47,7 +47,7 @@ it('grise « Incident majeur » sur un périmètre où l\'on est User', async ()
   expect(box.disabled).toBe(true)
 })
 
-it('grise « Incident majeur » pour un Manager AD qui n\'est que User du périmètre', async () => {
+it('greys out "Major incident" for an AD Manager who is only User of the perimeter', async () => {
   adRole = 'Manager'
   show(2)
   await ouvrir()

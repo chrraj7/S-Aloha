@@ -4,7 +4,7 @@ import { printInLightTheme } from './printTheme'
 let stop
 afterEach(() => { stop?.(); document.documentElement.className = '' })
 
-it('imprime en thème clair et rend ensuite le thème sombre choisi', () => {
+it('prints in the light theme and then gives back the chosen dark theme', () => {
   document.documentElement.classList.add('dark')
   stop = printInLightTheme()
   window.dispatchEvent(new Event('beforeprint'))
@@ -13,7 +13,7 @@ it('imprime en thème clair et rend ensuite le thème sombre choisi', () => {
   expect(document.documentElement.classList.contains('dark')).toBe(true)
 })
 
-it('laisse le thème clair tel quel', () => {
+it('leaves the light theme as it is', () => {
   stop = printInLightTheme()
   window.dispatchEvent(new Event('beforeprint'))
   window.dispatchEvent(new Event('afterprint'))

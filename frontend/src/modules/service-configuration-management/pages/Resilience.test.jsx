@@ -20,10 +20,10 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(cleanup)
 
-it('CAR-13, CAR-14, CAR-17 : composants critiques, tests à refaire, continuité des services', async () => {
+it('CAR-13, CAR-14, CAR-17: critical components, tests to redo, service continuity', async () => {
   render(<MemoryRouter initialEntries={['/configuration/resilience']}><Resilience /></MemoryRouter>)
   const critical = await screen.findByRole('table', { name: 'Critical components' })
-  // Ce qui manque, en mots courts : l'API le dit en anglais (« rebuild duration », « procedure », « restoration test … »).
+  // What is missing, in short words: the API says it in English ("rebuild duration", "procedure", "restoration test …").
   const missing = [...within(critical).getAllByRole('row')[1].querySelectorAll('.missing-item')].map(b => b.firstChild.textContent)
   expect(missing).toEqual(['Duration', 'Procedure', 'Test'])
   fireEvent.click(screen.getByRole('tab', { name: 'Restoration tests to redo' }))

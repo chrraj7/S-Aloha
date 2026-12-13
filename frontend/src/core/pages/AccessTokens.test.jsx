@@ -8,7 +8,7 @@ const api = vi.hoisted(() => ({ tokens: {} }))
 vi.mock('../../api', () => ({ api }))
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
-it('MCP-03 : le jeton créé ne s’affiche qu’une fois ; la liste ne le montre jamais ; révocation', async () => {
+it('MCP-03: the created token is shown only once; the list never shows it; revocation', async () => {
   let list = []
   api.tokens = {
     mine: vi.fn(() => Promise.resolve(list)),
@@ -23,12 +23,12 @@ it('MCP-03 : le jeton créé ne s’affiche qu’une fois ; la liste ne le montr
   fireEvent.click(screen.getByText('Create a token'))
   await waitFor(() => expect(api.tokens.create).toHaveBeenCalledWith({ name: 'Éditeur', days: 90 }))
   expect((await screen.findByTestId('token-secret')).textContent).toBe('sat_secret-une-time(s)')
-  expect(await screen.findByText('never')).toBeTruthy()   // dernière utilisation
+  expect(await screen.findByText('never')).toBeTruthy()   // last use
   fireEvent.click(screen.getByText('I have copied the token'))
   expect(screen.queryByTestId('token-secret')).toBeNull()
   expect(document.body.textContent).not.toContain('sat_secret-une-time(s)')
 
-  // F15, constat 92 : la révocation se confirme dans la boîte commune.
+  // F15, finding 92: the revocation is confirmed in the shared dialog.
   fireEvent.click(screen.getByRole('button', { name: 'Revoke the token “Éditeur”' }))
   const dialog = await screen.findByRole('alertdialog', { name: 'Revoke the token “Éditeur”?' })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Revoke' }))
@@ -36,7 +36,7 @@ it('MCP-03 : le jeton créé ne s’affiche qu’une fois ; la liste ne le montr
   expect(await screen.findByText('No active token.')).toBeTruthy()
 })
 
-it('MCP-03 : l’Admin voit les jetons de tous les comptes et les révoque, sans en créer', async () => {
+it('MCP-03: the Admin sees the tokens of all accounts and revokes them, without creating any', async () => {
   api.tokens = { all: vi.fn(() => Promise.resolve([token])), revokeAny: vi.fn(() => Promise.resolve()) }
   render(<AccessTokens admin />)
   expect(await screen.findByText('Tech MCP')).toBeTruthy()

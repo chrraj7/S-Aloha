@@ -48,7 +48,7 @@ const article = { id: 90, feature: 'assisted-drafting', field: 'article', before
   reasons: 'Ce brouillon cite 1 nom d’hôte du périmètre Siège; publié, l’article sera lu par toute l’organisation.\nCe brouillon s’appuie sur des notes de travail; publié, l’article sera lu par toute l’organisation.',
   after: JSON.stringify({ type: 'Solution', title: 'Impression bloquée', summary: 'L’utilisateur ne pouvait plus imprimer.', content: '1. Redémarrer le spouleur.', keywords: ['impression'] }) }
 
-it('RED-02 : un incident résolu sans article invite à préparer un brouillon, sans appel au modèle avant le clic', async () => {
+it('RED-02: a resolved incident without an article invites to prepare a draft, without calling the model before the click', async () => {
   setup()
   const config = configOf([])
   renderAt(<IncidentKnowledge incident={incident} config={config} />)
@@ -61,11 +61,11 @@ it('RED-02 : un incident résolu sans article invite à préparer un brouillon, 
   expect(screen.getByText(/Being prepared…/)).toBeTruthy()
 })
 
-it('RED-02 : un incident ouvert, ou déjà relié à un article, ne montre pas l’invite', async () => {
+it('RED-02: an open incident, or one already linked to an article, does not show the invitation', async () => {
   setup({ articles: [{ type: 'article', id: 12, reference: 'KB-2026-0012', title: 'Spouleur', status: 'Published' }] })
   const { unmount } = renderAt(<IncidentKnowledge incident={incident} config={configOf([])} />)
   expect(await screen.findByText('KB-2026-0012')).toBeTruthy()
-  // L'encadré charge ses propositions, demandes et réglages après la liste des articles : attendre son bouton.
+  // The panel loads its proposals, requests and settings after the list of articles: wait for its button.
   expect(await screen.findByText('Prepare a draft')).toBeTruthy()
   expect(screen.queryByText(/n’a pas d’article/)).toBeNull()
   unmount()
@@ -74,7 +74,7 @@ it('RED-02 : un incident ouvert, ou déjà relié à un article, ne montre pas l
   expect(screen.queryByText('Prepare a draft')).toBeNull()
 })
 
-it('RED-04 : une demande en échec dit son motif et propose de réessayer ; une tâche retirée ne se propose plus', async () => {
+it('RED-04: a failed request states its reason and offers to retry; a withdrawn task is no longer offered', async () => {
   setup({ requests: [{ id: 50, status: 'Failed', reason: 'Pas de réponse du modèle en 120 s.' }] })
   const { unmount } = renderAt(<IncidentKnowledge incident={incident} config={configOf([])} />)
   expect(await screen.findByText('The preparation failed: Pas de réponse du modèle en 120 s.')).toBeTruthy()
@@ -88,7 +88,7 @@ it('RED-04 : une demande en échec dit son motif et propose de réessayer ; une 
   expect(screen.queryByText('Prepare a draft')).toBeNull()
 })
 
-it('RED-08, RED-09 : relecture côte à côte, avertissements et fiche changée ; le brouillon modifié crée l’article', async () => {
+it('RED-08, RED-09: side-by-side review, warnings and changed record; the edited draft creates the article', async () => {
   setup()
   drafting.acceptArticle.mockResolvedValue({ id: 31 })
   renderAt(<IncidentKnowledge incident={incident} config={configOf([article])} />)
@@ -107,7 +107,7 @@ it('RED-08, RED-09 : relecture côte à côte, avertissements et fiche changée 
   expect(await screen.findByText('Article ouvert')).toBeTruthy()
 })
 
-it('RED-09 : « Écarter » rejette le brouillon ; « Refaire » le rejette et redemande', async () => {
+it('RED-09: "Discard" rejects the draft; "Redo" rejects it and requests again', async () => {
   setup()
   const config = configOf([article])
   renderAt(<IncidentKnowledge incident={incident} config={config} />)
@@ -117,7 +117,7 @@ it('RED-09 : « Écarter » rejette le brouillon ; « Refaire » le rejette et r
   await waitFor(() => expect(drafting.request).toHaveBeenCalledWith('article', 'incident', 7))
 })
 
-it('RED-01, RED-09 : la revue remplit la description, ajoutée sous son intertitre quand elle existe déjà', async () => {
+it('RED-01, RED-09: the review fills in the description, added under its subheading when it already exists', async () => {
   setup()
   links.list.mockResolvedValue([{ type: 'incident', id: 41, reference: 'INC-2026-0041' }, { type: 'incident', id: 42, reference: 'INC-2026-0042' }])
   incidents.get.mockImplementation(id => Promise.resolve({ id, isMajor: id === 41 }))
@@ -137,7 +137,7 @@ it('RED-01, RED-09 : la revue remplit la description, ajoutée sous son intertit
   expect(combine('', review)).toBe(review)
 })
 
-it('RED-01 : sans incident majeur relié, pas de revue', async () => {
+it('RED-01: without a linked major incident, no review', async () => {
   setup()
   links.list.mockResolvedValue([{ type: 'incident', id: 42 }])
   incidents.get.mockResolvedValue({ id: 42, isMajor: false })
@@ -146,7 +146,7 @@ it('RED-01 : sans incident majeur relié, pas de revue', async () => {
   expect(screen.queryByText('Prepare the major incident review')).toBeNull()
 })
 
-it('RED-13 : les réglages de l’Admin se lisent, se modifient et s’enregistrent', async () => {
+it("RED-13: the Admin's settings are read, edited and saved", async () => {
   const admin = { featureSettings: vi.fn(), saveFeatureSettings: vi.fn() }
   const { api } = await import('../../api')
   api.admin = admin
@@ -161,7 +161,7 @@ it('RED-13 : les réglages de l’Admin se lisent, se modifient et s’enregistr
   expect(await screen.findByText('Settings saved.')).toBeTruthy()
 })
 
-it('RED-11 : la durée habituelle s’affiche pendant la préparation ; la mesure se lit dans les réglages', async () => {
+it('RED-11: the usual duration shows during preparation; the measurement is read in the settings', async () => {
   setup({ requests: [{ id: 52, status: 'In progress' }] })
   drafting.settings.mockResolvedValue({ tasks: ['article'], usualSeconds: { article: 42, review: null } })
   const { unmount } = renderAt(<IncidentKnowledge incident={incident} config={configOf([])} />)

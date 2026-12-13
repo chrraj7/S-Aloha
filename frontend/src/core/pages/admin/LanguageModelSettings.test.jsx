@@ -25,7 +25,7 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(() => { cleanup(); vi.clearAllMocks(); current.value = stored })
 
-it('OPT-20, OPT-23 : les réglages s’enregistrent, la clé n’est jamais réaffichée et reste inchangée sans saisie', async () => {
+it('OPT-20, OPT-23: the settings are saved, the key is never shown again and stays unchanged without input', async () => {
   render(<LanguageModelSettings />)
   const url = await screen.findByLabelText('Address of the model\'s API')
   expect(url.value).toBe('http://modele.interne:11434/v1')
@@ -40,7 +40,7 @@ it('OPT-20, OPT-23 : les réglages s’enregistrent, la clé n’est jamais réa
   expect(await screen.findByText('Settings saved.')).toBeTruthy()
 })
 
-it('OPT-22 : passer à « hébergé » demande une confirmation, puis l’avertissement reste affiché', async () => {
+it('OPT-22: switching to "hosted" asks for a confirmation, then the warning stays displayed', async () => {
   render(<LanguageModelSettings />)
   fireEvent.change(await screen.findByLabelText('Location'), { target: { value: 'Hosted outside' } })
   expect(screen.getByText('Save').disabled).toBe(true)
@@ -50,11 +50,11 @@ it('OPT-22 : passer à « hébergé » demande une confirmation, puis l’averti
   expect(save.mock.calls[0][0].confirmHosted).toBe(true)
   expect((await screen.findByText('The data sent to the model leaves the IT estate.')).closest('[role=status]').textContent)
     .toContain('register of processing activities')
-  // Déjà hébergé : plus de confirmation à redemander.
+  // Already hosted: no confirmation to ask again.
   expect(screen.queryByLabelText(/Je confirme/)).toBeNull()
 })
 
-it('OPT-26, OPT-27 : l’essai affiche son résultat, puis les compteurs des appels se relisent', async () => {
+it('OPT-26, OPT-27: the trial shows its result, then the call counters are read again', async () => {
   render(<LanguageModelSettings />)
   expect((await screen.findByText('Assisted CMDB')).closest('tr').textContent).toContain('non-conforming')
   fireEvent.click(screen.getByText('Try the model'))

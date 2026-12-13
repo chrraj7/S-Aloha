@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import RecordDetail from './RecordDetail'
 
-// Chantier F15, étape 1b, sur la fiche cible (étape 6) : saisie protégée dans un bloc (constat 39)
-// et encadrés urgents sous l'en-tête, avant les informations (constats 40, 49, 57, 64).
+// F15 work, step 1b, on the target record (step 6): protected input in a block (finding 39)
+// and urgent panels below the header, before the information (findings 40, 49, 57, 64).
 vi.mock('../../api', () => ({
   getUser: () => ({ username: 'u', displayName: 'U', role: 'Manager' }),
   api: { links: { list: () => Promise.resolve([]) } },
@@ -43,28 +43,28 @@ const renderDetail = () => render(
   </MemoryRouter>
 )
 const titre = () => screen.getByLabelText('Title *')
-/** Ouvre le bloc des informations et y change le titre. */
+/** Opens the information block and changes the title there. */
 const saisir = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Edit: Information' }))
   fireEvent.change(titre(), { target: { value: 'Messagerie indisponible' } })
 }
 
-it('constat 39 : la saisie d’un bloc survit au rechargement de la fiche par un encadré ; les autres champs suivent', async () => {
+it('finding 39: the input of a block survives the record being reloaded by a panel; the other fields follow', async () => {
   renderDetail()
   await saisir()
-  record = { ...base, impact: 'High' }   // l'action de l'encadré a changé l'impact
+  record = { ...base, impact: 'High' }   // the panel's action has changed the impact
   fireEvent.click(screen.getByRole('button', { name: 'Rattacher' }))
   await waitFor(() => expect(screen.getByLabelText('Impact *').value).toBe('High'))
   expect(titre().value).toBe('Messagerie indisponible')
   expect(screen.getByText('Unsaved changes.')).toBeTruthy()
-  // Enregistrer part de l'enregistrement rechargé : l'impact de l'encadré n'est pas écrasé.
+  // Saving starts from the reloaded record: the panel's impact is not overwritten.
   update.mockImplementation((id, dto) => Promise.resolve({ ...record, ...dto }))
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(update).toHaveBeenCalled())
   expect(update.mock.calls[0][1]).toMatchObject({ title: 'Messagerie indisponible', impact: 'High', status: 'New' })
 })
 
-it('constat 39 : changer d’onglet ne perd pas la saisie du bloc', async () => {
+it("finding 39: changing tab does not lose the block's input", async () => {
   renderDetail()
   await saisir()
   fireEvent.click(screen.getByRole('tab', { name: 'Links' }))
@@ -73,7 +73,7 @@ it('constat 39 : changer d’onglet ne perd pas la saisie du bloc', async () => 
   expect(screen.getByText('Unsaved changes.')).toBeTruthy()
 })
 
-it('constats 40, 49 : l’encadré urgent vient sous l’en-tête, avant les onglets et les informations', async () => {
+it('findings 40, 49: the urgent panel comes below the header, before the tabs and the information', async () => {
   renderDetail()
   const encadre = await screen.findByText('Probable outage')
   const modifier = await screen.findByRole('button', { name: 'Edit: Information' })
@@ -82,13 +82,13 @@ it('constats 40, 49 : l’encadré urgent vient sous l’en-tête, avant les ong
   expect(encadre.compareDocumentPosition(onglets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
 
-it('constat 39 : quitter une fiche dont un bloc est modifié demande confirmation ; plus après l’enregistrement', async () => {
+it('finding 39: leaving a record with a changed block asks for confirmation; no longer after saving', async () => {
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
   renderDetail()
   await saisir()
   fireEvent.click(screen.getByRole('link', { name: '← Incidents' }))
   expect(confirm).toHaveBeenCalledTimes(1)
-  expect(titre().value).toBe('Messagerie indisponible')   // on reste sur la fiche
+  expect(titre().value).toBe('Messagerie indisponible')   // we stay on the record
 
   update.mockImplementation((id, dto) => { record = { ...record, ...dto }; return Promise.resolve({ ...record }) })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))

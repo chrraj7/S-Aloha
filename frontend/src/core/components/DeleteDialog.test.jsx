@@ -24,7 +24,7 @@ const config = {
 }
 
 afterEach(() => { cleanup(); remove.mockClear() })
-// Fiche cible (F15, étape 6) : la suppression de l'Admin est dans « ⋯ Plus ».
+// Target record (F15, step 6): the Admin's deletion is in "⋯ More".
 const supprimer = async () => {
   fireEvent.click(await screen.findByText('⋯ More'))
   const item = screen.getByRole('button', { name: 'Delete…' })
@@ -40,26 +40,26 @@ const open = () => render(
     </Routes>
   </MemoryRouter>)
 
-// SOC-14 : la confirmation rappelle la référence et compte ce qui part avec la suppression.
-it('la suppression demande confirmation, liste ce qui part avec et revient au registre', async () => {
+// SOC-14: the confirmation recalls the reference and counts what goes with the deletion.
+it('deletion asks for confirmation, lists what goes with it and comes back to the register', async () => {
   open()
   await supprimer()
   const dialog = await screen.findByRole('alertdialog')
   expect(dialog.textContent).toContain('CHG-2026-0007')
   expect(dialog.textContent).toContain('2 liens vers d\'autres enregistrements')
   expect(dialog.textContent).toContain('1 décisions du CAB')
-  // Le focus est posé par un effet, après le rendu : on l'attend.
+  // The focus is set by an effect, after the render: we wait for it.
   await waitFor(() => expect(document.activeElement.textContent).toBe('Cancel'))
   fireEvent.click(screen.getByRole('button', { name: 'Delete permanently' }))
   await waitFor(() => expect(remove).toHaveBeenCalledWith(7))
   expect(await screen.findByText('Register')).toBeTruthy()
 })
 
-it('Annuler ou Échap ferme sans rien supprimer', async () => {
+it('Cancel or Escape closes without deleting anything', async () => {
   open()
   await supprimer()
   await screen.findByRole('alertdialog')
-  // L'écoute d'Échap est posée par le même effet que le focus : l'attendre avant d'appuyer.
+  // The Escape listener is set by the same effect as the focus: wait for it before pressing.
   await waitFor(() => expect(document.activeElement.textContent).toBe('Cancel'))
   fireEvent.keyDown(window, { key: 'Escape' })
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())

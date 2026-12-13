@@ -55,11 +55,11 @@ afterEach(() => { cleanup(); answer.mockClear() })
 const assessment = (status = 'In progress') => ({ id: 5, status, entityCategory: 'Important entity' })
 
 describe('Questionnaire NIS 2', () => {
-  it('enregistre un score, puis « non applicable »', async () => {
+  it('saves a score, then "not applicable"', async () => {
     render(<Questionnaire assessment={assessment()} onChanged={() => {}} />)
     fireEvent.click(await screen.findByText(/Recensement des systèmes/))
     const select = screen.getByLabelText('Answer 1.1-EI/EE')
-    // Sans texte importé, l'utilisateur sait où l'obtenir.
+    // Without imported text, the user knows where to get it.
     expect(screen.getByText(/Requirement text not imported/)).toBeTruthy()
 
     fireEvent.change(select, { target: { value: '2' } })
@@ -68,7 +68,7 @@ describe('Questionnaire NIS 2', () => {
     await waitFor(() => expect(answer).toHaveBeenLastCalledWith(5, 11, { score: null, notApplicable: true, justification: '' }))
   })
 
-  it('est en lecture seule une fois l\'évaluation validée', async () => {
+  it('is read-only once the assessment is validated', async () => {
     render(<Questionnaire assessment={assessment('Validated')} onChanged={() => {}} />)
     fireEvent.click(await screen.findByText(/Recensement des systèmes/))
     expect(screen.getByLabelText('Answer 1.1-EI/EE').disabled).toBe(true)
@@ -76,8 +76,8 @@ describe('Questionnaire NIS 2', () => {
   })
 })
 
-describe('Synthèse NIS 2', () => {
-  it('affiche score et maturité, et transforme un écart en action d\'amélioration', async () => {
+describe('NIS 2 summary', () => {
+  it('shows score and maturity, and turns a gap into an improvement action', async () => {
     render(<MemoryRouter><Synthesis assessment={assessment()} onChanged={() => {}} /></MemoryRouter>)
     expect(await screen.findByText('2/5')).toBeTruthy()
     fireEvent.click(screen.getByText('Create an improvement action'))
@@ -86,8 +86,8 @@ describe('Synthèse NIS 2', () => {
   })
 })
 
-describe('Synthèse NIS 2 — action d\'un autre périmètre', () => {
-  it('PER-08 : l\'écart traité ailleurs est signalé, sans lien ni bouton de création', async () => {
+describe('NIS 2 summary — action from another perimeter', () => {
+  it('PER-08: the gap handled elsewhere is flagged, without a link or a creation button', async () => {
     render(<MemoryRouter><Synthesis assessment={assessment()} onChanged={() => {}} /></MemoryRouter>)
     const row = (await screen.findByText('1.2-EI/EE')).closest('tr')
     expect(row.textContent).toContain('Action in another perimeter')
@@ -97,8 +97,8 @@ describe('Synthèse NIS 2 — action d\'un autre périmètre', () => {
   })
 })
 
-describe('Synthèse NIS 2 — plan de traitement et export', () => {
-  it('NIS-17 : l\'export produit une ligne par exigence, action liée comprise', async () => {
+describe('NIS 2 summary — treatment plan and export', () => {
+  it('NIS-17: the export produces one row per requirement, linked action included', async () => {
     const { exportAssessment } = await import('./Synthesis')
     let csv = ''
     const OriginalBlob = global.Blob
@@ -110,8 +110,8 @@ describe('Synthèse NIS 2 — plan de traitement et export', () => {
   })
 })
 
-describe('NIS-08 et NIS-09', () => {
-  it('NIS-08 : ajoute une preuve par sa référence', async () => {
+describe('NIS-08 and NIS-09', () => {
+  it('NIS-08: adds evidence by its reference', async () => {
     render(<MemoryRouter><Questionnaire assessment={assessment()} onChanged={() => {}} /></MemoryRouter>)
     fireEvent.click(await screen.findByText(/Recensement des systèmes/))
     fireEvent.change(screen.getByLabelText('Evidence 1.1-EI/EE'), { target: { value: 'chg-2026-0007' } })
@@ -120,7 +120,7 @@ describe('NIS-08 et NIS-09', () => {
     expect(addEvidence).toHaveBeenCalledWith(5, 11, 'chg-2026-0007')
   })
 
-  it('PER-08 : une preuve d\'un autre périmètre est signalée, sans lien ni bouton pour la retirer', async () => {
+  it('PER-08: evidence from another perimeter is flagged, without a link or a button to remove it', async () => {
     render(<MemoryRouter><Questionnaire assessment={assessment()} onChanged={() => {}} /></MemoryRouter>)
     fireEvent.click(await screen.findByText(/Recensement des systèmes/))
     const chip = screen.getByText('Record in another perimeter')
@@ -129,7 +129,7 @@ describe('NIS-08 et NIS-09', () => {
     expect(screen.queryByLabelText(/Remove the evidence/)).toBeNull()
   })
 
-  it('NIS-09 : compare par défaut avec la dernière validée du même périmètre', async () => {
+  it('NIS-09: compares by default with the latest validated one of the same perimeter', async () => {
     render(<MemoryRouter><Comparison assessment={{ id: 5, perimeterId: 1 }} /></MemoryRouter>)
     expect(await screen.findByText('Requirements whose answer has changed (1)')).toBeTruthy()
     expect(compare).toHaveBeenCalledWith(5, '3')
@@ -138,7 +138,7 @@ describe('NIS-08 et NIS-09', () => {
   })
 })
 
-it('F15, constat 62 : un pilier sans réponse dit « Pas encore évalué », sans amorce de barre ni valeur', async () => {
+it('F15, finding 62: a pillar without an answer says "Not assessed yet", without a bar stub or a value', async () => {
   render(<MemoryRouter><Synthesis assessment={assessment()} onChanged={() => {}} /></MemoryRouter>)
   const row = (await screen.findByTitle('Defence')).closest('.bar-row')
   expect(row.textContent).toContain('Not assessed yet')
@@ -147,8 +147,8 @@ it('F15, constat 62 : un pilier sans réponse dit « Pas encore évalué », san
 })
 
 
-// Audit de design, A45 : la comparaison ne montre d'abord que ce qui a bougé ; un objectif déplie ses thématiques.
-it('A45 : « Écarts seulement » par défaut masque les scores sans évolution, un objectif se déplie', async () => {
+// Design audit, A45: the comparison first shows only what has moved; an objective expands its themes.
+it('A45: "Gaps only" by default hides the scores that did not change, an objective expands', async () => {
   const same = { current: 50, other: 50, delta: 0 }
   const up = { current: 66.7, other: 33.3, delta: 33.4 }
   compare.mockImplementationOnce(() => Promise.resolve({
@@ -163,14 +163,14 @@ it('A45 : « Écarts seulement » par défaut masque les scores sans évolution,
     requirements: [] }))
   render(<MemoryRouter><Comparison assessment={{ id: 5, perimeterId: 1 }} /></MemoryRouter>)
   const table = await screen.findByRole('table', { name: 'Scores of both assessments and their trend' })
-  // La première colonne a un nom.
+  // The first column has a name.
   expect(within(table).getByRole('columnheader', { name: 'Score' })).toBeTruthy()
   expect(screen.getByLabelText('Gaps only').checked).toBe(true)
   expect(within(table).getByText('Pillar Governance')).toBeTruthy()
   expect(within(table).queryByText('Pillar Defence')).toBeNull()
   expect(within(table).queryByText('2. Protection')).toBeNull()
   expect(screen.getByText(/2 scores without change hiddens\./)).toBeTruthy()
-  // Les thématiques sont repliées ; dépliées, seules celles qui ont bougé paraissent.
+  // The themes are collapsed; expanded, only those that have moved appear.
   expect(within(table).queryByText('Inventory')).toBeNull()
   const toggle = within(table).getByRole('button', { name: /1\. Recensement/ })
   expect(toggle.getAttribute('aria-expanded')).toBe('false')
@@ -178,14 +178,14 @@ it('A45 : « Écarts seulement » par défaut masque les scores sans évolution,
   expect(toggle.getAttribute('aria-expanded')).toBe('true')
   expect(within(table).getByText('Inventory')).toBeTruthy()
   expect(within(table).queryByText('Service mapping')).toBeNull()
-  // « Tout afficher » rend les lignes sans évolution.
+  // "Show all" gives back the rows without change.
   fireEvent.click(screen.getByRole('button', { name: 'Show all' }))
   expect(within(table).getByText('Pillar Defence')).toBeTruthy()
   expect(within(table).getByText('2. Protection')).toBeTruthy()
   expect(within(table).getByText('Service mapping')).toBeTruthy()
 })
 
-it('A46 : la synthèse range les piliers au-dessus des objectifs, chacun dans sa carte', async () => {
+it('A46: the summary places the pillars above the objectives, each in its card', async () => {
   render(<MemoryRouter><Synthesis assessment={assessment()} onChanged={() => {}} /></MemoryRouter>)
   const pillars = (await screen.findByRole('heading', { name: 'By pillar' })).closest('.card')
   const objectives = screen.getByRole('heading', { name: 'By security objective' }).closest('.card')

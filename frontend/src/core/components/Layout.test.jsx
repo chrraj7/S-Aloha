@@ -6,7 +6,7 @@ import { resetFeatures } from '../features'
 import { resetNavCounters } from '../useNavCounters'
 import { resetNavMemory } from '../navMemory'
 
-// Navigation en espaces (ADR-0027) : rail, panneau contextuel, compteurs, Assistance.
+// Navigation in spaces (ADR-0027): rail, context panel, counters, Assistance.
 let role = 'User'
 let features = []
 let counters = { staging: 0, assistedCmdb: 0 }
@@ -46,7 +46,7 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-describe('NAV-01 : le rail d’espaces', () => {
+describe('NAV-01: the space rail', () => {
   it.each([
     ['User', ['Steering', 'Practices', 'Projects', 'Compliance', 'Settings']],
     ['Admin', ['Steering', 'Practices', 'Projects', 'Compliance', 'Settings']],
@@ -56,7 +56,7 @@ describe('NAV-01 : le rail d’espaces', () => {
     expect(railButtons()).toEqual(expected)
   })
 
-  it('l’Assistance apparaît dès qu’une fonctionnalité assistée est activée', async () => {
+  it('Assistance appears as soon as an assisted feature is enabled', async () => {
     role = 'User'
     features = ['mcp-server']
     renderAt('/')
@@ -68,8 +68,8 @@ describe('NAV-01 : le rail d’espaces', () => {
   })
 })
 
-describe('NAV-02 : le panneau suit la page ouverte', () => {
-  it('l’espace de la page ouverte est affiché et marqué dans le rail', () => {
+describe('NAV-02: the panel follows the open page', () => {
+  it('the space of the open page is shown and marked in the rail', () => {
     role = 'User'
     renderAt('/assessments/3')
     expect(panelTitle()).toBe('Compliance')
@@ -79,14 +79,14 @@ describe('NAV-02 : le panneau suit la page ouverte', () => {
     expect(within(panel()).getByRole('link', { name: 'Assessments' }).getAttribute('aria-current')).toBe('page')
   })
 
-  it('choisir un espace dans le rail montre son arbre sans changer de page ; une page d’ailleurs le fait suivre', () => {
+  it('choosing a space in the rail shows its tree without changing page; a page from elsewhere makes it follow', () => {
     role = 'User'
     renderAt('/incidents')
     expect(panelTitle()).toBe('Practices')
     fireEvent.click(within(sidebar()).getByRole('button', { name: 'Projects' }))
     expect(panelTitle()).toBe('Projects')
     expect(screen.getByTestId('where').textContent).toBe('/incidents')
-    // Le rail garde la marque de l'espace de la page.
+    // The rail keeps the mark of the page's space.
     expect(within(sidebar()).getByRole('button', { name: 'Practices' }).getAttribute('aria-current')).toBe('true')
     fireEvent.click(within(panel()).getByRole('link', { name: 'Projects' }))
     expect(panelTitle()).toBe('Projects')
@@ -96,18 +96,18 @@ describe('NAV-02 : le panneau suit la page ouverte', () => {
     expect(panelTitle()).toBe('Steering')
   })
 
-  it('les sous-entrées sont toujours visibles ; une seule est la page ouverte', () => {
+  it('the sub-entries are always visible; only one is the open page', () => {
     role = 'User'
     renderAt('/problems?' + new URLSearchParams({ status: 'Known error' }))
     expect(currentChips()).toEqual(['Known errors'])
-    // Sous-entrées d'un autre module, visibles sans l'ouvrir.
+    // Sub-entries of another module, visible without opening it.
     expect(within(panel()).getByRole('link', { name: 'Change schedule' })).toBeTruthy()
     cleanup()
     renderAt('/problems/12')
     expect(currentChips()).toEqual(['Problem register'])
   })
 
-  it('les sous-entrées réservées suivent le rôle', () => {
+  it('the restricted sub-entries follow the role', () => {
     role = 'User'
     renderAt('/configuration')
     expect(within(panel()).queryByRole('link', { name: 'Staging area' })).toBeNull()
@@ -117,7 +117,7 @@ describe('NAV-02 : le panneau suit la page ouverte', () => {
     expect(within(panel()).getByRole('link', { name: 'Staging area' })).toBeTruthy()
   })
 
-  it('Réglages : Mon compte, Paramétrage et Administration en sous-groupes pour l’Admin', () => {
+  it('Settings: My account, Settings and Administration as sub-groups for the Admin', () => {
     role = 'Admin'
     renderAt('/admin/health')
     expect(panelTitle()).toBe('Settings')
@@ -131,8 +131,8 @@ describe('NAV-02 : le panneau suit la page ouverte', () => {
   })
 })
 
-describe('NAV-04 : compteurs des files', () => {
-  it('un gestionnaire voit le nombre d’actifs du sas et de propositions à décider', async () => {
+describe('NAV-04: queue counters', () => {
+  it('a manager sees the number of staging area assets and of proposals to decide', async () => {
     role = 'Manager'
     features = ['assisted-cmdb']
     counters = { staging: 12, assistedCmdb: 6 }
@@ -142,7 +142,7 @@ describe('NAV-04 : compteurs des files', () => {
     await waitFor(() => expect(within(panel()).getByRole('link', { name: /Assisted CMDB/ }).textContent).toBe('Assisted CMDB6 to handle'))
   })
 
-  it('un compteur à zéro ne s’affiche pas', async () => {
+  it('a counter at zero is not shown', async () => {
     role = 'Manager'
     renderAt('/configuration')
     await waitFor(() => expect(within(panel()).getByRole('link', { name: 'Staging area' }).textContent).toBe('Staging area'))

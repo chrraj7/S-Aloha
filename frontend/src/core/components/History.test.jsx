@@ -21,13 +21,13 @@ vi.mock('../../api', () => ({
 
 afterEach(cleanup)
 
-it('affiche les entrées du journal avec libellés, valeurs et motif (SOC-20)', async () => {
+it('shows the log entries with labels, values and reason (SOC-20)', async () => {
   render(<History type="incident" id={1} labels={{ impact: 'Impact' }} />)
   expect(await screen.findByText('Reason: Closure par erreur')).toBeTruthy()
   expect(screen.getByText(/Impact:/)).toBeTruthy()
   expect(screen.getByText('High')).toBeTruthy()
   expect(screen.getByText('Forced transition')).toBeTruthy()
   expect(screen.getByText(/Initial status/)).toBeTruthy()
-  // ADM-41, CMA-05 : une fusion se lit d'une phrase, sans « champ : — → ».
+  // ADM-41, CMA-05: a merge reads as a sentence, without "field: — →".
   expect(screen.getByText('CI-2026-0015 “Server paie prod” fusionné ici: 1 lien(s), 1 relation(s), 0 actif(s) du sas reportés.')).toBeTruthy()
 })

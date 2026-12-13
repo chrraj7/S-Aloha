@@ -3,8 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
-// Chantier F15, étape 5e (audit du contenu des pages, constats 83 et 84) : après la connexion,
-// retour à la page demandée, chemin interne seulement ; échec de connexion annoncé.
+// F15 work, step 5e (page content audit, findings 83 and 84): after sign-in,
+// back to the requested page, internal path only; sign-in failure announced.
 const login = vi.fn()
 vi.mock('../../api', async () => {
   const actual = await vi.importActual('../../api')
@@ -27,7 +27,7 @@ const signIn = () => {
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 }
 
-it('constat 83 : seul un chemin interne est suivi ; une autre origine ou la connexion elle-même ramènent à la console', () => {
+it('finding 83: only an internal path is followed; another origin or the sign-in page itself lead back to the console', () => {
   expect(safeNext('/incidents/12?onglet=liens')).toBe('/incidents/12?onglet=liens')
   for (const bad of ['//exemple.org', '/\\exemple.org', 'https://exemple.org', 'javascript:alert(1)', '/login', '/login?next=/x', '/login#a', '', null, undefined])
     expect(safeNext(bad)).toBe('/')
@@ -36,7 +36,7 @@ it('constat 83 : seul un chemin interne est suivi ; une autre origine ou la conn
   expect(loginUrl('/login')).toBe('/login')
 })
 
-it('constat 83 : après la connexion, la page demandée s’ouvre', async () => {
+it('finding 83: after sign-in, the requested page opens', async () => {
   login.mockResolvedValue({ username: 'hery.rakoto', role: 'User' })
   at('/login?next=%2Fincidents%2F12')
   signIn()
@@ -44,14 +44,14 @@ it('constat 83 : après la connexion, la page demandée s’ouvre', async () => 
   expect(login).toHaveBeenCalledWith('hery.rakoto', 'secret')
 })
 
-it('constat 83 : une adresse de retour d’une autre origine mène à la console', async () => {
+it('finding 83: a return address from another origin leads to the console', async () => {
   login.mockResolvedValue({ username: 'hery.rakoto', role: 'User' })
   at('/login?next=%2F%2Fexemple.org')
   signIn()
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/'))
 })
 
-it('constat 84 : l’échec de connexion est annoncé', async () => {
+it('finding 84: the sign-in failure is announced', async () => {
   login.mockRejectedValue(new Error('Username ou mot de passe incorrect.'))
   at('/login')
   signIn()

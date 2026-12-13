@@ -8,7 +8,7 @@ import RecordForm from './RecordForm'
 import Attachments from './Attachments'
 import LinkedItems from './LinkedItems'
 
-// Chantier F15, étape 1a : libellés et clavier (constats 44, 45 et 46 de l'audit du contenu des pages).
+// F15 work, step 1a: labels and keyboard (findings 44, 45 and 46 of the page content audit).
 vi.mock('../../api', () => ({
   getUser: () => ({ username: 'agent', role: 'Manager' }),
   api: {
@@ -24,7 +24,7 @@ vi.mock('../../api', () => ({
 }))
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
-// Vitest se lance depuis frontend/ : le code de l'interface est dans src/.
+// Vitest runs from frontend/: the interface code is in src/.
 const SRC = join(process.cwd(), 'src')
 const sources = (dir) => readdirSync(dir).flatMap((n) => {
   const p = join(dir, n)
@@ -32,7 +32,7 @@ const sources = (dir) => readdirSync(dir).flatMap((n) => {
   return /\.jsx$/.test(n) && !/\.test\.jsx$/.test(n) ? [p] : []
 })
 
-it('constat 46 : aucun libellé orphelin dans le code (<label>Texte</label> sans htmlFor ni contrôle à l’intérieur)', () => {
+it('finding 46: no orphan label in the code (<label>Text</label> without htmlFor or a control inside)', () => {
   const orphelins = sources(SRC).flatMap((p) => {
     const lignes = readFileSync(p, 'utf8').split('\n')
     return lignes.flatMap((l, i) => (/<label>[^<]*<\/label>/.test(l) ? [`${relative(SRC, p)}:${i + 1}`] : []))
@@ -40,7 +40,7 @@ it('constat 46 : aucun libellé orphelin dans le code (<label>Texte</label> sans
   expect(orphelins).toEqual([])
 })
 
-it('constat 46 : chaque champ du formulaire commun porte son libellé, son obligation et son aide', () => {
+it('finding 46: each field of the shared form carries its label, its requirement and its help', () => {
   const fields = [
     { key: 'title', label: 'Title', required: true, hint: 'Une phrase courte' },
     { key: 'impact', label: 'Impact', type: 'select', options: ['Low', 'High'] },
@@ -54,11 +54,11 @@ it('constat 46 : chaque champ du formulaire commun porte son libellé, son oblig
   expect(document.getElementById(titre.getAttribute('aria-describedby')).textContent).toBe('Une phrase courte')
   expect(screen.getByLabelText('Impact').tagName).toBe('SELECT')
   expect(screen.getByLabelText(/Major incident/).type).toBe('checkbox')
-  // Le champ de l'annuaire (DirectoryPicker) reçoit l'identifiant du libellé.
+  // The directory field (DirectoryPicker) receives the identifier of the label.
   expect(screen.getByLabelText('Owner').tagName).toBe('INPUT')
 })
 
-it('constat 44 : « Joindre un fichier » est un bouton, au clavier, qui ouvre le sélecteur', async () => {
+it('finding 44: "Attach a file" is a button, usable with the keyboard, that opens the picker', async () => {
   const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
   render(<Attachments type="incident" id={7} />)
   const bouton = await screen.findByRole('button', { name: '+ Attach a file' })
@@ -68,7 +68,7 @@ it('constat 44 : « Joindre un fichier » est un bouton, au clavier, qui ouvre l
   expect(click).toHaveBeenCalledTimes(1)
 })
 
-it('constat 45 : le champ de liaison a un libellé ; « × » dit ce qu’il retire', async () => {
+it('finding 45: the link field has a label; "×" says what it removes', async () => {
   render(<MemoryRouter><LinkedItems type="incident" id={7} /></MemoryRouter>)
   expect(await screen.findByRole('button', { name: 'Remove the link to PRB-2026-0012' })).toBeTruthy()
   expect(screen.getByLabelText("Reference of the record to link").tagName).toBe('INPUT')

@@ -8,7 +8,7 @@ afterEach(cleanup)
 
 const categories = [{ name: 'Network', active: true }, { name: 'Ancienne', active: false }]
 
-it('ADM-51 : liste des catégories actives, la valeur hors liste reste affichée', () => {
+it('ADM-51: list of the active categories, the value outside the list stays displayed', () => {
   render(<CategoryInput categories={categories} value="Ancienne" onChange={() => {}} />)
   const select = screen.getByLabelText('Category')
   expect(select.tagName).toBe('SELECT')
@@ -16,12 +16,12 @@ it('ADM-51 : liste des catégories actives, la valeur hors liste reste affichée
   expect(select.value).toBe('Ancienne')
 })
 
-it('ADM-51 : sans liste, saisie libre', () => {
+it('ADM-51: without a list, free entry', () => {
   render(<CategoryInput categories={[]} value="Libre" onChange={() => {}} />)
   expect(screen.getByLabelText('Category').tagName).toBe('INPUT')
 })
 
-it('ADM-51 : le champ de formulaire devient une liste dès qu’une catégorie est active', () => {
+it('ADM-51: the form field becomes a list as soon as a category is active', () => {
   const config = { fields: [{ key: 'title' }, { key: 'category', label: 'Category', placeholder: 'x' }] }
   expect(withCategories(config, [])).toBe(config)
   const field = withCategories(config, categories).fields[1]

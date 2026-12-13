@@ -4,17 +4,17 @@ vi.mock('../../api', () => ({ api: {} }))
 import { incidentConfig } from './config'
 import { toForm, toPayload } from '../../core/components/RecordForm'
 
-// Corps envoyé par RecordDetail à l'enregistrement de la fiche (keep, puis champs du formulaire).
+// Body sent by RecordDetail when the record is saved (keep, then the form fields).
 const saved = (record) => ({ ...(incidentConfig.keep?.(record) ?? {}), ...toPayload(incidentConfig.fields, toForm(incidentConfig.fields, record)) })
 
-describe('Fiche incident enregistrée (INC-27)', () => {
-  it('renvoie le début constaté, absent du formulaire, sans l’effacer', () => {
+describe('Saved incident record (INC-27)', () => {
+  it('sends back the observed start, absent from the form, without clearing it', () => {
     const record = { id: 3, title: 'Supervision: lien WAN coupé', impact: 'Medium', urgency: 'Medium', channel: 'Monitoring',
       occurredAt: '2026-11-03T06:12:00Z', status: 'New' }
     expect(saved(record).occurredAt).toBe('2026-11-03T06:12:00Z')
   })
 
-  it('renvoie un début constaté absent tel quel (null)', () => {
+  it('sends back a missing observed start as it is (null)', () => {
     expect(saved({ id: 4, title: 'Sans début', impact: 'Low', urgency: 'Low', occurredAt: null, status: 'New' }).occurredAt).toBeNull()
   })
 })

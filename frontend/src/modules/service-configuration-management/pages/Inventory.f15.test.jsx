@@ -3,8 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
-// F15, constats 30 et 31 (audit du 2026-11-30) et la colonne RTO / RPO : la gouvernance incomplète
-// écrite, les tuiles qui filtrent, la valeur RTO / RPO d'un seul tenant.
+// F15, findings 30 and 31 (2026-11-30 audit) and the RTO / RPO column: incomplete governance
+// written, the tiles that filter, the RTO / RPO value in one piece.
 const data = {
   summary: { applications: 2, governed: 1, hardware: 2, missingSerial: 0, supportPassed: 1, supportNear: 0, warrantyExpired: 1 },
   applications: [
@@ -26,7 +26,7 @@ afterEach(cleanup)
 const page = () => render(<MemoryRouter initialEntries={['/configuration/inventory']}>
   <Routes><Route path="/configuration/inventory" element={<Inventory />} /></Routes></MemoryRouter>)
 
-it('constat 30 : la gouvernance incomplète est écrite dans la ligne ; RTO / RPO ne se coupe pas', async () => {
+it('finding 30: incomplete governance is written in the row; RTO / RPO does not break', async () => {
   page()
   const row = (await screen.findByText('Intranet')).closest('tr')
   expect(within(row).getByText('Incomplete governance')).toBeTruthy()
@@ -35,7 +35,7 @@ it('constat 30 : la gouvernance incomplète est écrite dans la ligne ; RTO / RP
   expect(within(paie).getByText('4 h / 1 h').className).toContain('nowrap')
 })
 
-it('constat 31 : une tuile filtre la liste qu’elle compte, et se défait au second clic', async () => {
+it('finding 31: a tile filters the list it counts, and is undone on the second click', async () => {
   page()
   const tile = await screen.findByRole('button', { name: /End of support passed/ })
   expect(tile.getAttribute('aria-pressed')).toBe('false')
@@ -46,14 +46,14 @@ it('constat 31 : une tuile filtre la liste qu’elle compte, et se défait au se
   expect(screen.getByRole('button', { name: /End of support passed/ }).getAttribute('aria-pressed')).toBe('true')
   fireEvent.click(screen.getByRole('button', { name: /End of support passed/ }))
   expect(screen.getByText('srv-neuf')).toBeTruthy()
-  // « Applications » ouvre celles à compléter.
+  // "Applications" opens those to complete.
   fireEvent.click(screen.getByRole('button', { name: /^Applications/ }))
   expect(screen.getByText('Intranet')).toBeTruthy()
   expect(screen.queryByText('Paie')).toBeNull()
 })
 
-// Audit de design, A40 : aucune tuile enfoncée à l'ouverture ; « Non renseigné » n'est pas un badge.
-it('A40 : à l’ouverture aucune tuile n’est enfoncée, et une tuile sans filtre ne le devient jamais', async () => {
+// Design audit, A40: no tile pressed on opening; "Not specified" is not a badge.
+it('A40: on opening no tile is pressed, and a tile without a filter never becomes so', async () => {
   page()
   await screen.findByText('Intranet')
   for (const tile of screen.getAllByRole('button', { pressed: false })) expect(tile.getAttribute('aria-pressed')).toBe('false')
@@ -63,7 +63,7 @@ it('A40 : à l’ouverture aucune tuile n’est enfoncée, et une tuile sans fil
   expect(screen.getByRole('button', { name: /^Hardware assets/ }).getAttribute('aria-pressed')).toBe('false')
 })
 
-it('A40 : une garantie ou un support non renseigné s’écrit en gris, sans badge', async () => {
+it('A40: a warranty or a support not filled in is written in grey, without a badge', async () => {
   data.hardware.push({ id: 5, reference: 'CI-2026-0005', title: 'sw-etage', ciType: 'Network', status: 'In service',
     supportState: 'Not specified', warranty: 'Not specified', supportSource: 'CI record' })
   try {
@@ -73,7 +73,7 @@ it('A40 : une garantie ou un support non renseigné s’écrit en gris, sans bad
     const marks = within(row).getAllByText('Not specified')
     expect(marks).toHaveLength(2)
     for (const m of marks) expect(m.className).not.toContain('badge')
-    // Un état qui demande une action garde son badge.
+    // A state that requires an action keeps its badge.
     expect(within(screen.getByText('srv-ancien').closest('tr')).getByText('Expired').className).toContain('badge')
   } finally { data.hardware.pop() }
 })

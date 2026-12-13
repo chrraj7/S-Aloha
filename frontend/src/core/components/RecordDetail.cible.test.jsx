@@ -6,10 +6,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { setOrganisationTimeZone } from '../fields'
 
-// Chantier F15, étape 6 (audit du contenu des pages, constats 38, 41, 47, 48, 50, 58, 60, 70) : fiche
-// cible — étapes en boutons nommés dont la boîte ne demande que leurs champs, « ⋯ Plus », informations
-// en lecture par blocs avec « Modifier », colonne de contexte, onglet ouvert d'abord. Configuration
-// réelle des incidents.
+// F15 work, step 6 (page content audit, findings 38, 41, 47, 48, 50, 58, 60, 70): target
+// record — steps as named buttons whose dialog asks only for their fields, "⋯ More", information
+// in reading mode by blocks with "Edit", context column, tab opened first. Real configuration
+// of the incidents.
 let record
 let role = 'Manager'
 let perimeters = []
@@ -47,12 +47,12 @@ const renderAt = (config = incidentConfig, props = {}) => render(<MemoryRouter i
 </MemoryRouter>)
 const dialog = name => screen.findByRole('dialog', { name })
 
-it('constats 38, 47 : « Résoudre… » ne demande que la résolution et son code, et bloque tant qu’ils manquent', async () => {
+it('findings 38, 47: "Resolve…" asks only for the resolution and its code, and blocks as long as they are missing', async () => {
   renderAt()
   const actions = await screen.findByRole('group', { name: 'Record actions' })
   expect(within(actions).getAllByRole('button').map(b => b.textContent)).toEqual(['Resolve…', 'Put on hold…', 'Escalate…'])
-  // Le premier pas qui avance est l'action principale, placée en tête ; la mise en attente, qui arrête, reste en
-  // contour ; rien de plus pour le gestionnaire d'un seul périmètre.
+  // The first step that moves forward is the main action, placed first; putting on hold, which stops, stays
+  // outlined; nothing more for the manager of a single perimeter.
   expect(within(actions).getByRole('button', { name: 'Resolve…' }).className).toBe('btn small')
   expect(within(actions).getByRole('button', { name: 'Put on hold…' }).className).toBe('btn small ghost')
   expect(within(actions).queryByText('⋯ More')).toBeNull()
@@ -74,7 +74,7 @@ it('constats 38, 47 : « Résoudre… » ne demande que la résolution et son co
   expect(await screen.findByText('Status: Resolved.')).toBeTruthy()
 })
 
-it('constat 38 : « Prendre en charge » exige un responsable ; « Rouvrir » exige son motif', async () => {
+it('finding 38: "Take on" requires an owner; "Reopen" requires its reason', async () => {
   record = { ...base, status: 'New', ownerId: null, ownerType: null, ownerDisplayName: null }
   renderAt()
   fireEvent.click(await screen.findByRole('button', { name: 'Take on…' }))
@@ -91,18 +91,18 @@ it('constat 38 : « Prendre en charge » exige un responsable ; « Rouvrir » ex
   expect(within(reopen).queryByLabelText(/^Resolution/)).toBeNull()
 })
 
-it('constat 41 : les informations se lisent par blocs ; « Modifier » n’envoie que le bloc, sur l’enregistrement le plus récent', async () => {
+it('finding 41: the information reads by blocks; "Edit" sends only the block, onto the most recent record', async () => {
   renderAt()
   const description = (await screen.findByRole('heading', { name: 'Description' })).closest('section')
   expect(within(description).getByText('Nothing ne passe')).toBeTruthy()
-  // Le titre est celui de la page : il ne se répète pas dans le bloc.
+  // The title is the page's: it is not repeated in the block.
   expect(within(description).queryByText('VPN injoignable')).toBeNull()
   expect(screen.queryByRole('heading', { name: 'Resolution' })).toBeNull()
   expect(screen.queryByLabelText(/^Impact/)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Edit: Classification' }))
   fireEvent.change(screen.getByLabelText(/^Category/), { target: { value: 'Network' } })
   expect(screen.getByText('Unsaved changes.')).toBeTruthy()
-  // Un seul bloc à la fois : les autres n'offrent plus « Modifier » qu'après confirmation.
+  // One block at a time: the others offer "Edit" again only after confirmation.
   record = { ...record, description: 'Nothing ne passe since 9 h' }
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(update).toHaveBeenCalled())
@@ -110,7 +110,7 @@ it('constat 41 : les informations se lisent par blocs ; « Modifier » n’envoi
   expect(await screen.findByText('Changes saved.')).toBeTruthy()
 })
 
-it('constat 39 : quitter un bloc modifié demande confirmation ; annuler garde la saisie', async () => {
+it('finding 39: leaving a changed block asks for confirmation; cancelling keeps the input', async () => {
   renderAt()
   fireEvent.click(await screen.findByRole('button', { name: 'Edit: Classification' }))
   fireEvent.change(screen.getByLabelText(/^Category/), { target: { value: 'Network' } })
@@ -126,7 +126,7 @@ it('constat 39 : quitter un bloc modifié demande confirmation ; annuler garde l
   expect(update).not.toHaveBeenCalled()
 })
 
-it('constat 48 : la transition forcée est dans « ⋯ Plus », pour l’Admin, avec un motif obligatoire', async () => {
+it('finding 48: the forced transition is in "⋯ More", for the Admin, with a mandatory reason', async () => {
   role = 'Admin'
   renderAt()
   fireEvent.click(await screen.findByText('⋯ More'))
@@ -144,7 +144,7 @@ it('constat 48 : la transition forcée est dans « ⋯ Plus », pour l’Admin, 
   expect(update.mock.calls[0][2]).toEqual({ force: true, reason: 'Erreur de saisie' })
 })
 
-it('constat 48 : un gestionnaire n’a ni transition forcée ni suppression ; celui de plusieurs périmètres change le périmètre', async () => {
+it('finding 48: a manager has neither forced transition nor deletion; one with several perimeters changes the perimeter', async () => {
   perimeters = [{ id: 1, name: 'Siège', role: 'Manager' }, { id: 2, name: 'Usine', role: 'Manager' }]
   renderAt()
   fireEvent.click(await screen.findByText('⋯ More'))
@@ -157,7 +157,7 @@ it('constat 48 : un gestionnaire n’a ni transition forcée ni suppression ; ce
   await waitFor(() => expect(update.mock.calls[0][1]).toMatchObject({ perimeterId: 2, status: 'In progress' }))
 })
 
-it('SOC-14 : l’Admin supprime depuis « ⋯ Plus », après la boîte de suppression', async () => {
+it('SOC-14: the Admin deletes from "⋯ More", after the deletion dialog', async () => {
   role = 'Admin'
   renderAt()
   fireEvent.click(await screen.findByText('⋯ More'))
@@ -167,7 +167,7 @@ it('SOC-14 : l’Admin supprime depuis « ⋯ Plus », après la boîte de suppr
   expect(await screen.findByText('Register')).toBeTruthy()
 })
 
-it('SOC-15 : un utilisateur lit un incident clos sans pouvoir le modifier', async () => {
+it('SOC-15: a user reads a closed incident without being able to edit it', async () => {
   role = 'User'
   record = { ...base, status: 'Closed', resolution: 'Redémarrage', resolutionCode: 'Fix applied' }
   renderAt()
@@ -176,28 +176,28 @@ it('SOC-15 : un utilisateur lit un incident clos sans pouvoir le modifier', asyn
   expect(screen.getByText('Redémarrage')).toBeTruthy()
 })
 
-it('constat 50 : la colonne de contexte accompagne les informations', async () => {
+it('finding 50: the context column goes with the information', async () => {
   renderAt(incidentConfig, { aside: r => <p>Similar cases à {r.reference}</p> })
   const aside = await screen.findByRole('complementary', { name: 'Context' })
   expect(within(aside).getByText('Similar cases à INC-2026-0009')).toBeTruthy()
   expect(aside.parentElement.className).toBe('record-layout has-aside')
 })
 
-it('constat 50 : avec la colonne de contexte, les informations se masquent sur un autre onglet', async () => {
+it('finding 50: with the context column, the information is hidden on another tab', async () => {
   renderAt(incidentConfig, { aside: () => <p>Similar cases</p>, tab: { label: 'Analyse', render: () => <p>L’analyse</p> } })
   const layout = (await screen.findByRole('complementary', { name: 'Context' })).parentElement
   expect(layout.hidden).toBe(false)
   fireEvent.click(screen.getByRole('tab', { name: 'Analyse' }))
   expect(await screen.findByText('L’analyse')).toBeTruthy()
   expect(layout.hidden).toBe(true)
-  // Dans un navigateur, la grille de .record-layout.has-aside l'emportait sur hidden : les informations restaient
-  // affichées au-dessus de l'onglet. jsdom masque tout élément hidden quel que soit le CSS : la feuille doit donc
-  // porter la règle qui rend hidden prioritaire.
+  // In a browser, the grid of .record-layout.has-aside won over hidden: the information stayed
+  // displayed above the tab. jsdom hides any hidden element whatever the CSS: the sheet must therefore
+  // carry the rule that makes hidden take precedence.
   const css = readFileSync(resolve(process.cwd(), 'src/styles.css'), 'utf8')
   expect(css).toMatch(/^\[hidden\] \{ display: none !important; \}$/m)
 })
 
-it('constats 58, 60, 70 : la fiche s’ouvre sur l’onglet utile, le premier présent de la liste des préférences', async () => {
+it('findings 58, 60, 70: the record opens on the useful tab, the first present in the list of preferences', async () => {
   const tabs = [{ label: 'Backlog', render: () => <p>Le backlog</p> }, { label: 'Risks', render: () => <p>Les risques</p> }]
   renderAt({ ...incidentConfig, defaultTab: ['Tableau', 'Backlog'] }, { tab: tabs })
   expect(await screen.findByText('Le backlog')).toBeTruthy()
@@ -205,14 +205,14 @@ it('constats 58, 60, 70 : la fiche s’ouvre sur l’onglet utile, le premier pr
   fireEvent.click(screen.getByRole('tab', { name: 'Information' }))
   expect(screen.queryByText('Le backlog')).toBeNull()
   cleanup()
-  // Sans onglet préféré présent : Informations.
+  // Without a preferred tab present: Information.
   renderAt({ ...incidentConfig, defaultTab: 'Tableau' }, { tab: tabs })
   await screen.findByRole('tab', { name: 'Information' })
   expect(screen.getByRole('tab', { name: 'Information' }).getAttribute('aria-selected')).toBe('true')
 })
 
-it('constat 59 : chaque élément de l’en-tête reste d’un seul tenant', async () => {
-  // Fuseau de l'organisation réglé : sans lui, le jour de création suivrait celui de la machine (#530).
+it('finding 59: each header item stays in one piece', async () => {
+  // Organisation time zone set: without it, the creation day would follow the machine's (#530).
   setOrganisationTimeZone('Europe/Paris')
   try {
     renderAt({ ...incidentConfig, meta: () => ['Validated by Chef on 01/12/2026 10:00', 'Budget 60,000 €'] })
@@ -224,7 +224,7 @@ it('constat 59 : chaque élément de l’en-tête reste d’un seul tenant', asy
   }
 })
 
-it('constat 90 : les onglets de la fiche suivent le motif ARIA, panneau relié, flèches du clavier', async () => {
+it("finding 90: the record's tabs follow the ARIA pattern, linked panel, arrow keys", async () => {
   renderAt()
   const infos = await screen.findByRole('tab', { name: 'Information' })
   expect(screen.getByRole('tabpanel', { name: 'Information' }).id).toBe(infos.getAttribute('aria-controls'))

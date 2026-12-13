@@ -3,8 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
-// NIS-25 : sur une exigence de recensement, de cartographie ou de maintien en condition,
-// « Joindre l'état de la découverte » ajoute une preuve figée à sa date ; la joindre de nouveau la remplace.
+// NIS-25: on an inventory, mapping or operational maintenance requirement,
+// "Attach the state of discovery" adds evidence frozen at its date; attaching it again replaces it.
 const req = (id, code, extra = {}) => ({ id, code, isoControls: null, text: `Statement ${code}`, score: null, notApplicable: false,
   justification: '', evidence: [], discoveryEvidence: false, ...extra })
 const questionnaire = () => ({
@@ -33,7 +33,7 @@ const page = (status = 'In progress') => render(<MemoryRouter>
   <Questionnaire assessment={{ id: 9, status, entityCategory: 'Important entity' }} onChanged={() => {}} /></MemoryRouter>)
 const open = async name => fireEvent.click(await screen.findByRole('button', { name: new RegExp(name) }))
 
-it('NIS-25 : l’état de la découverte se joint aux seules exigences visées, et le joindre de nouveau le remplace', async () => {
+it('NIS-25: the discovery state is attached only to the targeted requirements, and attaching it again replaces it', async () => {
   page()
   await open('Identification')
   expect(screen.queryByRole('button', { name: "Attach the state of discovery" })).toBeNull()
@@ -42,7 +42,7 @@ it('NIS-25 : l’état de la découverte se joint aux seules exigences visées, 
   fireEvent.click(screen.getByRole('button', { name: "Attach the state of discovery" }))
   await screen.findByText(/2 unknown asset\(s\)/)
   expect(addDiscoveryEvidence).toHaveBeenCalledWith(9, 52)
-  // Le détail figé se lit sous la preuve.
+  // The frozen detail reads below the evidence.
   expect(screen.getByText(/périmètre “Siège”/).textContent).toContain('Unknown assets (ni compte in l\'annuaire, ni Reconciled CI): 2')
 
   fireEvent.click(screen.getByRole('button', { name: "Attach the state of discovery" }))
@@ -50,7 +50,7 @@ it('NIS-25 : l’état de la découverte se joint aux seules exigences visées, 
   await waitFor(() => expect(screen.queryByText(/2 unknown asset\(s\)/)).toBeNull())
 })
 
-it('NIS-25 : une évaluation validée montre la preuve jointe, sans bouton pour la joindre ni la retirer', async () => {
+it('NIS-25: a validated assessment shows the attached evidence, without a button to attach or remove it', async () => {
   const frozen = questionnaire()
   frozen.objectives[0].themes[0].requirements[0].evidence = [snapshot(77, 4)]
   current = () => frozen

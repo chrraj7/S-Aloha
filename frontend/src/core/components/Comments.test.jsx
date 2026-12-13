@@ -18,14 +18,14 @@ vi.mock('../../api', () => ({
 afterEach(() => { cleanup(); create.mockClear(); canWriteNotes = true })
 
 describe('Commentaires (SOC-24)', () => {
-  it('marque les notes de travail ; seul son auteur retire un commentaire', async () => {
+  it('marks the work notes; only its author removes a comment', async () => {
     render(<Comments type="incident" id={7} />)
     expect(await screen.findByText('Piste: DNS')).toBeTruthy()
     expect(screen.getByText('Work note')).toBeTruthy()
     expect(screen.getAllByTitle('Remove the comment')).toHaveLength(1)
   })
 
-  it('publie une note de travail quand on y a droit', async () => {
+  it('publishes a work note when allowed to', async () => {
     render(<Comments type="incident" id={7} />)
     fireEvent.click(await screen.findByLabelText('Work note (team)'))
     fireEvent.change(screen.getByLabelText('Add a comment'), { target: { value: 'Licence commandée' } })
@@ -33,7 +33,7 @@ describe('Commentaires (SOC-24)', () => {
     await waitFor(() => expect(create).toHaveBeenCalledWith({ type: 'incident', id: 7, visibility: 'Note', body: 'Licence commandée' }))
   })
 
-  it("sans droit aux notes, pas d'option note de travail", async () => {
+  it('without the right to notes, no work note option', async () => {
     canWriteNotes = false
     render(<Comments type="request" id={3} />)
     await screen.findByText('Bonday')

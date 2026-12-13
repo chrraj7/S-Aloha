@@ -15,7 +15,7 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(() => { cleanup(); merge.mockClear() })
 
-it('ADM-41, ADM-43 : la fusion se confirme et annonce ce qui est reporté', async () => {
+it('ADM-41, ADM-43: the merge is confirmed and announces what is carried over', async () => {
   render(<MemoryRouter><Duplicates /></MemoryRouter>)
   fireEvent.click(await screen.findByRole('button', { name: 'Keep INC-2026-0001' }))
   const dialog = await screen.findByRole('alertdialog')
@@ -25,7 +25,7 @@ it('ADM-41, ADM-43 : la fusion se confirme et annonce ce qui est reporté', asyn
   await waitFor(() => expect(merge).toHaveBeenCalledWith({ type: 'incident', keepId: 1, removeId: 2 }))
 })
 
-it('ADM-42 : « Pas un doublon » écarte la paire', async () => {
+it('ADM-42: "Not a duplicate" discards the pair', async () => {
   render(<MemoryRouter><Duplicates /></MemoryRouter>)
   fireEvent.click(await screen.findByRole('button', { name: 'Not a duplicate' }))
   await waitFor(() => expect(dismiss).toHaveBeenCalledWith({ type: 'incident', firstId: 1, secondId: 2 }))

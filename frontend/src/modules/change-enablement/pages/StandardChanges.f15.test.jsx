@@ -3,8 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
-// F15, constats 36 et 37 (audit du 2026-11-30) : un modèle proposé crée son changement Standard ;
-// un modèle suspendu est signalé en tête de page.
+// F15, findings 36 and 37 (2026-11-30 audit): an offered model creates its Standard change;
+// a suspended model is flagged at the top of the page.
 let role = 'User'
 let models = [
   { id: 2, name: 'Redémarrage serveur', description: '', risk: 'Low', active: true },
@@ -27,14 +27,14 @@ const { default: StandardChanges } = await import('./StandardChanges')
 const { default: Changes } = await import('./Changes')
 afterEach(() => { cleanup(); role = 'User'; page.mockClear() })
 
-it('constat 36 : chaque modèle proposé crée son changement Standard, pas un modèle suspendu ni désactivé', async () => {
+it('finding 36: each offered model creates its Standard change, not a suspended or disabled model', async () => {
   render(<MemoryRouter><StandardChanges /></MemoryRouter>)
   const link = await screen.findByRole('link', { name: 'Create a change from “Redémarrage serveur”' })
   expect(link.getAttribute('href')).toBe('/changes?new=1&changeType=Standard&standardModelId=2')
   expect(screen.getAllByRole('link', { name: /^Create a change/ })).toHaveLength(1)
 })
 
-it('constat 37 : un modèle suspendu est signalé en tête de page, avec sa revue pour un gestionnaire', async () => {
+it('finding 37: a suspended model is flagged at the top of the page, with its review for a manager', async () => {
   render(<MemoryRouter><StandardChanges /></MemoryRouter>)
   const notice = (await screen.findByText(/A model is suspended/)).closest('.notice')
   expect(notice.textContent).toContain('“Fixs mensuels”')
@@ -46,17 +46,17 @@ it('constat 37 : un modèle suspendu est signalé en tête de page, avec sa revu
   expect(within(managed).getByRole('button', { name: 'Review “Fixs mensuels”' })).toBeTruthy()
 })
 
-it('constat 36 : la déclaration s’ouvre en Standard, le modèle choisi', async () => {
+it('finding 36: the creation opens as Standard, with the chosen model', async () => {
   render(<MemoryRouter initialEntries={['/changes?new=1&changeType=Standard&standardModelId=2']}>
     <Routes><Route path="/changes" element={<Changes />} /></Routes></MemoryRouter>)
   await waitFor(() => expect(screen.getByLabelText(/^Type/).value).toBe('Standard'))
   expect(screen.getByLabelText(/^Standard model/).value).toBe('2')
-  // Les champs préremplis ne filtrent pas le registre.
+  // The prefilled fields do not filter the register.
   expect(page).toHaveBeenCalledWith(expect.not.objectContaining({ changeType: 'Standard' }))
 })
 
-// Audit de design, A16 : sans modèle, un état vide explique et propose au gestionnaire le premier modèle.
-it('A16 : sans modèle, l’état vide porte le seul « + Nouveau modèle » (gestionnaire), aucun bouton sinon', async () => {
+// Design audit, A16: without a model, an empty state explains and offers the manager the first model.
+it('A16: without a model, the empty state carries the only "+ New model" (manager), no button otherwise', async () => {
   const before = models
   models = []
   try {

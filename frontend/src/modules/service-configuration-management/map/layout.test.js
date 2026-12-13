@@ -4,7 +4,7 @@ import { layout, propagation, tableRows, touchedBy, handlesFor, PER_ROW, tierLab
 const node = (key, tier, extra = {}) => ({ key, tier, kind: key.startsWith('service') ? 'service' : 'ci', id: 1, reference: key.toUpperCase(), title: key, distance: 0, ...extra })
 
 describe('cartographie — mise en page en trois tiers (CAR-01)', () => {
-  it('range le Tier 2 en haut, le Tier 1 au milieu, le Tier 0 en bas', () => {
+  it('places Tier 2 at the top, Tier 1 in the middle, Tier 0 at the bottom', () => {
     const nodes = [node('db', 0), node('service:1', 2), node('app', 1)]
     const { positions, bands } = layout(nodes, [])
     expect(positions['service:1'].y).toBeLessThan(positions.app.y)
@@ -12,9 +12,9 @@ describe('cartographie — mise en page en trois tiers (CAR-01)', () => {
     expect(bands.map(b => b.label)).toEqual([tierLabel(2), tierLabel(1), tierLabel(0)])
   })
 
-  it('place un nœud sous ses voisins (barycentre) et étale un tier trop large sur plusieurs lignes', () => {
+  it('places a node below its neighbours (barycentre) and spreads a tier that is too wide over several rows', () => {
     const nodes = [node('a', 1), node('b', 1), node('x', 0), node('y', 0)]
-    // x sert b, y sert a : après les passes, x est sous b et y sous a.
+    // x serves b, y serves a: after the passes, x is below b and y below a.
     const { positions } = layout(nodes, [{ source: 'b', target: 'x', relation: 'Depends on' }, { source: 'a', target: 'y', relation: 'Depends on' }])
     expect(Math.sign(positions.x.x - positions.y.x)).toBe(Math.sign(positions.b.x - positions.a.x))
     const many = Array.from({ length: PER_ROW + 1 }, (_, i) => node('n' + i, 0))
@@ -23,8 +23,8 @@ describe('cartographie — mise en page en trois tiers (CAR-01)', () => {
   })
 })
 
-describe('cartographie — niveaux dans un tier', () => {
-  it('place les données sous l’application qui les lit, l’hôte sous la machine qu’il héberge', () => {
+describe('map — levels within a tier', () => {
+  it('places the data below the application that reads it, the host below the machine it hosts', () => {
     const nodes = [node('app', 1), node('data', 1), node('vm', 0), node('host', 0)]
     const { positions } = layout(nodes, [
       { source: 'app', target: 'data', relation: 'Reads' }, { source: 'host', target: 'vm', relation: 'Hosts' },
@@ -33,15 +33,15 @@ describe('cartographie — niveaux dans un tier', () => {
     expect(positions.host.y).toBeGreaterThan(positions.vm.y)
   })
 
-  it('ne boucle pas sur un cycle', () => {
+  it('does not loop on a cycle', () => {
     const nodes = [node('a', 0), node('b', 0)]
     const { positions } = layout(nodes, [{ source: 'a', target: 'b', relation: 'Depends on' }, { source: 'b', target: 'a', relation: 'Depends on' }])
     expect(Object.keys(positions)).toHaveLength(2)
   })
 })
 
-describe('cartographie — sens de la propagation (CFG-05, CAR-03, CAR-10)', () => {
-  it('va de ce qui tombe vers ce qui est touché', () => {
+describe('map — direction of the spread (CFG-05, CAR-03, CAR-10)', () => {
+  it('goes from what fails to what is affected', () => {
     expect(propagation({ source: 'app', target: 'db', relation: 'Depends on' })).toEqual({ from: 'db', to: 'app' })
     expect(propagation({ source: 'app', target: 'data', relation: 'Reads' })).toEqual({ from: 'data', to: 'app' })
     expect(propagation({ source: 'vm', target: 'app', relation: 'Hosts' })).toEqual({ from: 'vm', to: 'app' })
@@ -50,7 +50,7 @@ describe('cartographie — sens de la propagation (CFG-05, CAR-03, CAR-10)', () 
 })
 
 describe('cartographie — vue en tableau (CAR-11)', () => {
-  it('donne une ligne par relation, puis les nœuds sans relation, du Tier 2 au Tier 0', () => {
+  it('gives one row per relationship, then the nodes without a relationship, from Tier 2 to Tier 0', () => {
     const map = {
       nodes: [node('service:1', 2), node('app', 1, { distance: 1 }), node('seul', 0, { distance: 2 })],
       edges: [{ source: 'app', target: 'service:1', relation: 'Supports' }],
@@ -60,8 +60,8 @@ describe('cartographie — vue en tableau (CAR-11)', () => {
   })
 })
 
-describe('cartographie — simulation d’une panne (CAR-12)', () => {
-  it('suit la propagation de proche en proche, jusqu’au service', () => {
+describe('map — simulation of a failure (CAR-12)', () => {
+  it('follows the spread step by step, up to the service', () => {
     const map = {
       nodes: [node('service:1', 2), node('app', 1), node('data', 1), node('vm', 0), node('autre', 0)],
       edges: [
@@ -70,14 +70,14 @@ describe('cartographie — simulation d’une panne (CAR-12)', () => {
       ],
     }
     const { nodes, edges } = touchedBy(map, 'vm')
-    expect([...nodes].sort()).toEqual(['app', 'autre', 'service:1'])   // « autre » dépend de la VM
+    expect([...nodes].sort()).toEqual(['app', 'autre', 'service:1'])   // "other" depends on the VM
     expect([...edges].sort()).toEqual([0, 2, 3])
     expect(touchedBy(map, 'service:1').nodes.size).toBe(0)
   })
 })
 
-describe('cartographie — points d’attache des arêtes (CAR-10)', () => {
-  it('relie deux lignes voisines par le haut et le bas, et fait passer par le côté une arête qui saute une ligne', () => {
+describe('map — attachment points of the edges (CAR-10)', () => {
+  it('links two neighbouring rows through the top and the bottom, and routes an edge that skips a row along the side', () => {
     const nodes = [node('service:1', 2), node('app', 1), node('vm', 0), node('host', 0)]
     const edges = [{ source: 'app', target: 'service:1', relation: 'Supports' }, { source: 'vm', target: 'app', relation: 'Hosts' },
       { source: 'host', target: 'vm', relation: 'Hosts' }, { source: 'host', target: 'service:1', relation: 'Supports' }]

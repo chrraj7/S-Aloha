@@ -26,12 +26,12 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
-it('CMA-12 : les tâches proposées, les limites et l’aide au sas se règlent et s’enregistrent', async () => {
+it('CMA-12: the offered tasks, the limits and the staging area assistance are set and saved', async () => {
   render(<AssistedCmdbSettings />)
   const items = await screen.findByLabelText('CIs at most per analysis')
   expect([items.value, items.getAttribute('min'), items.getAttribute('max')]).toEqual(['500', '20', '500'])
   const tasks = within(screen.getByRole('group', { name: 'Tasks proposed to managers' }))
-  // Case et libellé sur une ligne (.check) : un libellé ordinaire met la case en pleine largeur, au-dessus du texte.
+  // Box and label on one line (.check): an ordinary label puts the box at full width, above the text.
   expect(tasks.getAllByRole('checkbox').every(c => c.closest('label').className === 'check')).toBe(true)
   fireEvent.click(tasks.getByLabelText('Merge'))
   fireEvent.change(screen.getByLabelText('Pairs at most per request (Merge)'), { target: { value: '20' } })
@@ -43,14 +43,14 @@ it('CMA-12 : les tâches proposées, les limites et l’aide au sas se règlent 
   expect(await screen.findByText('Settings saved.')).toBeTruthy()
 })
 
-it('CMA-12 : un réglage hors de ses bornes est refusé par l’API, le message s’affiche', async () => {
+it('CMA-12: a setting out of its bounds is refused by the API, the message shows', async () => {
   save.mockImplementationOnce(() => Promise.reject(new Error('CIs at most per analysis: de 20 à 500.')))
   render(<AssistedCmdbSettings />)
   fireEvent.click(await screen.findByText('Save the settings'))
   expect((await screen.findByRole('alert')).textContent).toBe('CIs at most per analysis: de 20 à 500.')
 })
 
-it('CMA-10 : la mesure par tâche sur 30 et 90 jours, réponses non conformes et durée des analyses ; une tâche surtout rejetée est signalée', async () => {
+it('CMA-10: the measurement per task over 30 and 90 days, non-compliant answers and duration of the analyses; a mostly rejected task is flagged', async () => {
   render(<AssistedCmdbSettings />)
   const rename = (await screen.findByText('Rename', { selector: 'td' })).closest('tr')
   expect(rename.textContent).toContain('60 % (3/5)')
@@ -59,7 +59,7 @@ it('CMA-10 : la mesure par tâche sur 30 et 90 jours, réponses non conformes et
   expect(screen.getByText('Aide au sas', { selector: 'td' })).toBeTruthy()
   expect(screen.getByText(/average duration 3 min 00 s, longest 4 min 00 s/)).toBeTruthy()
   expect(screen.getByText('Mostly rejected: consider removing this task.').closest('tr').textContent).toContain('Merge')
-  // Constat 90 : un choix de période (boutons à bascule), pas des onglets.
+  // Finding 90: a period choice (toggle buttons), not tabs.
   expect(screen.getByRole('group', { name: 'Measurement period' })).toBeTruthy()
   expect(screen.getByRole('button', { name: '30 days' }).getAttribute('aria-pressed')).toBe('true')
   expect(screen.queryByRole('tab', { name: '90 days' })).toBeNull()

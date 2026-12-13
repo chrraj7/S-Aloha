@@ -17,7 +17,7 @@ vi.mock('../../api', () => ({
 
 afterEach(cleanup)
 
-it('marque l’origine d’une proposition appliquée et filtre par origine (OPT-08)', async () => {
+it('marks the origin of an applied proposal and filters by origin (OPT-08)', async () => {
   render(<History type="incident" id={1} />)
   expect(await screen.findByText('Assisted ticket triage', { selector: '.badge' })).toBeTruthy()
   expect(screen.queryByText('Manual', { selector: '.badge' })).toBeNull()

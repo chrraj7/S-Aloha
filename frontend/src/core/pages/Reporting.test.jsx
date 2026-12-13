@@ -53,11 +53,11 @@ afterEach(() => { cleanup(); dashboard.mockClear(); dashboard.mockImplementation
 
 const renderAt = (url) => render(<MemoryRouter initialEntries={[url]}><Reporting /></MemoryRouter>)
 
-it('ouvre sur la synthèse : score de santé, alerte des incidents majeurs, badges des onglets', async () => {
+it('opens on the summary: health score, major incidents alert, tab badges', async () => {
   renderAt('/reports')
   expect(await screen.findByText('75')).toBeTruthy()
   expect(screen.getByText('Alert: to handle first')).toBeTruthy()
-  // Libellé court à l'écran, nom complet pour les lecteurs d'écran (les deux dans le texte).
+  // Short label on screen, full name for screen readers (both in the text).
   const tabs = screen.getAllByRole('tab').map(t => t.textContent)
   expect(tabs).toEqual(['SummaryOverall summary', 'Incidents3', 'Requests', 'Problems', 'Changes & projects',
     'ComplianceCompliance & metrics1', 'ConfigurationConfiguration & inventory'])
@@ -66,7 +66,7 @@ it('ouvre sur la synthèse : score de santé, alerte des incidents majeurs, badg
   expect(screen.getByLabelText('3 alert(s)').className).toContain('bad')
 })
 
-it('passe la période et le service à l\'API, et filtre les incidents à suivre', async () => {
+it('passes the period and the service to the API, and filters the incidents to follow', async () => {
   renderAt('/reports?tab=incidents&period=7&service=Paie')
   expect(await screen.findByText('Paie arrêtée')).toBeTruthy()
   const [tab, params] = dashboard.mock.calls.find(c => c[0] === 'incidents')
@@ -80,7 +80,7 @@ it('passe la période et le service à l\'API, et filtre les incidents à suivre
   expect(within(table).getByText('Messagerie lente')).toBeTruthy()
 })
 
-it('change d\'onglet sans passer à la vue les données de l\'onglet précédent', async () => {
+it("changes tab without passing the previous tab's data to the view", async () => {
   dashboard.mockImplementation((tab) => Promise.resolve(tab === 'overview' ? overview : tab === 'incidents' ? incidents
     : { kpis: { open: 4, knownErrors: 1, incidentsPerProblem: 2, rcaPending: 0 }, topServices: [],
         funnel: [{ stage: 'Identifié', count: 4 }], actions: { open: 0, overdue: 0, done: 0, overdueList: [] } }))
@@ -90,17 +90,17 @@ it('change d\'onglet sans passer à la vue les données de l\'onglet précédent
   expect(await screen.findByText('Resolution funnel')).toBeTruthy()
 })
 
-it('période personnalisée : bornes conservées ; sinon, N jours jusqu\'à aujourd\'hui inclus', () => {
+it('custom period: bounds kept; otherwise, N days up to today included', () => {
   expect(periodBounds('custom', '2026-01-01', '2026-03-31')).toEqual({ from: '2026-01-01', to: '2026-03-31' })
   expect(periodBounds('30', null, null, new Date(2026, 9, 12))).toEqual({ from: '2026-09-13', to: '2026-10-12' })
 })
 
-it('CSV pour Excel : séparateur « ; », décimales à la française, champs protégés', () => {
+it('CSV for Excel: ";" separator, decimals as displayed, protected fields', () => {
   const csv = toCsv([{ title: 'Indicators', header: ['Indicator', 'Value'], rows: [['MTTR; times', 5.5], ['Vide', null]] }])
   expect(csv).toBe('Indicators\r\nIndicator;Value\r\n"MTTR; times";5.5\r\nVide;')
 })
 
-it('REP-70, constat 10 : les gestionnaires lisent la qualité des fonctionnalités assistées activées', async () => {
+it('REP-70, finding 10: the managers read the quality of the enabled assisted features', async () => {
   role = 'Manager'
   enabled = ['assisted-ticket-triage']
   renderAt('/reports?tab=assisted')
@@ -108,13 +108,13 @@ it('REP-70, constat 10 : les gestionnaires lisent la qualité des fonctionnalit�
   const panel = screen.getByRole('tabpanel', { name: 'Assisted features' })
   expect(dashboard).toHaveBeenCalledWith('assisted', expect.objectContaining({ from: expect.any(String) }))
   expect([...row.querySelectorAll('td')].map(c => c.textContent)).toEqual(['Category', '4', '50 %', '25 %', '25 %', '0 %', '1'])
-  // Rien de décidé : pas de part qui ressemble à une valeur.
+  // Nothing decided: no share that looks like a value.
   expect([...within(panel).getByText('Impact').closest('tr').querySelectorAll('td')].map(c => c.textContent).slice(2, 6)).toEqual(['—', '—', '—', '—'])
-  // La CMDB assistée coupée n'a pas sa partie.
+  // The switched-off Assisted CMDB does not get its part.
   expect(within(panel).queryByText('Assisted CMDB')).toBeNull()
 })
 
-it('REP-70, RED-11 : la rédaction assistée seule ouvre l’onglet, avec les décisions de ses brouillons par tâche', async () => {
+it('REP-70, RED-11: assisted drafting alone opens the tab, with the decisions on its drafts per task', async () => {
   role = 'Manager'
   enabled = ['assisted-drafting']
   dashboard.mockImplementation(tab => (tab === 'assisted'
@@ -130,7 +130,7 @@ it('REP-70, RED-11 : la rédaction assistée seule ouvre l’onglet, avec les d�
   dashboard.mockImplementation(answer)
 })
 
-it('REP-70 : ni l’agent, ni une installation sans fonctionnalité assistée ne voient l’onglet', async () => {
+it('REP-70: neither the agent nor an installation without an assisted feature see the tab', async () => {
   enabled = ['assisted-ticket-triage']
   renderAt('/reports')
   await screen.findByText('75')
@@ -142,13 +142,13 @@ it('REP-70 : ni l’agent, ni une installation sans fonctionnalité assistée ne
   expect(screen.queryByRole('tab', { name: 'Assisted features' })).toBeNull()
 })
 
-it('constats 7 à 9 : indicateurs de l’instant signalés, carte des priorités nommée, périmètre à l’impression', async () => {
+it('findings 7 to 9: indicators of the moment flagged, priority map named, perimeter when printing', async () => {
   renderAt('/reports')
   expect(await screen.findByText('75')).toBeTruthy()
   const kpi = label => screen.getByText(label).closest('.kpi')
   expect(kpi('Major incidents in progress').textContent).toContain('Right now, outside the period')
   expect(kpi('Changes scheduled this week').textContent).toContain('Current week, outside the period')
-  // La période règle la résolution dans le SLA : pas de mention.
+  // The period sets the resolution within the SLA: no mention.
   expect(kpi('Resolution within SLA').textContent).not.toContain('hors période')
   expect(screen.getByRole('heading', { name: 'Open incidents and problems by priority' })).toBeTruthy()
   expect(screen.queryByText(/Matrice d'impact/)).toBeNull()

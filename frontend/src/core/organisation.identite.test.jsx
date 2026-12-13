@@ -8,7 +8,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import Login from './pages/Login'
 import Organisation from './pages/admin/Organisation'
 
-// F16, étape 1b (ADR-0029) : l'identité de l'organisation, en co-marquage avec S-Aloha (ORG-02 à ORG-07).
+// F16, step 1b (ADR-0029): the organisation's identity, co-branded with S-Aloha (ORG-02 to ORG-07).
 
 const PAPEETE = {
   timeZone: 'Pacific/Tahiti', name: 'Mairie de Papeete', shortName: 'Papeete', loginMessage: 'Accounts de la mairie seulement.',
@@ -41,7 +41,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); setOrganisation({}) })
 
 const Boom = () => { throw new Error('panne') }
 
-it('ORG-02 : sans réglage, rien ne change — « S-Aloha », « Gestion des services IT », l’emblème, l’onglet', () => {
+it('ORG-02: without settings, nothing changes — "S-Aloha", "IT service management", the emblem, the tab', () => {
   const { container } = render(<PanelBrand org={getOrganisation()} subtitle="IT service management" />)
   expect(screen.getByText('S-Aloha')).toBeTruthy()
   expect(screen.getByText('IT service management')).toBeTruthy()
@@ -53,7 +53,7 @@ it('ORG-02 : sans réglage, rien ne change — « S-Aloha », « Gestion des ser
   expect(document.querySelector('.support-contact')).toBeNull()
 })
 
-it('ORG-03 : le nom court (à défaut, le nom) dans l’onglet ; le nom de l’organisation en tête du panneau, S-Aloha dessous', () => {
+it("ORG-03: the short name (failing that, the name) in the tab; the organisation's name at the top of the panel, S-Aloha below", () => {
   setOrganisation(PAPEETE)
   expect(document.title).toBe('Papeete · S-Aloha')
   setOrganisation({ ...PAPEETE, shortName: '' })
@@ -65,7 +65,7 @@ it('ORG-03 : le nom court (à défaut, le nom) dans l’onglet ; le nom de l’o
   expect(screen.queryByText('IT service management')).toBeNull()
 })
 
-it('ORG-04, ORG-06 : la page de connexion porte l’organisation, « avec S-Aloha », le message et le support, et garde le lien du code source', () => {
+it('ORG-04, ORG-06: the sign-in page carries the organisation, "with S-Aloha", the message and the support, and keeps the source code link', () => {
   setOrganisation(PAPEETE)
   render(<MemoryRouter><Login /></MemoryRouter>)
   const card = document.querySelector('.login-card')
@@ -75,11 +75,11 @@ it('ORG-04, ORG-06 : la page de connexion porte l’organisation, « avec S-Aloh
   expect(within(card).getByRole('link', { name: 'support@papeete.example' }).getAttribute('href')).toBe('mailto:support@papeete.example')
   expect(within(card).getByRole('link', { name: '+689 40 00 00 00' }).getAttribute('href')).toBe('tel:+68940000000')
   expect(within(card).getByRole('link', { name: /Source code · AGPLv3/ })).toBeTruthy()
-  // Le panneau de marque et ses quatre blocs restent.
+  // The brand panel and its four blocks stay.
   expect(screen.getAllByRole('listitem')).toHaveLength(4)
 })
 
-it('ORG-05 : le logo par sa version ; le sombre se replie sur le clair ; sous le thème, la version de chacun', () => {
+it("ORG-05: the logo by its version; the dark one falls back on the light one; under the theme, each one's version", () => {
   expect(logoUrl(PAPEETE, 'dark')).toBe('/api/organisation/logo?theme=light&v=a1b2c3d4e5f60718')
   const both = { ...PAPEETE, logos: { light: 'aaaa', dark: 'bbbb' } }
   expect(logoUrl(both, 'dark')).toBe('/api/organisation/logo?theme=dark&v=bbbb')
@@ -89,7 +89,7 @@ it('ORG-05 : le logo par sa version ; le sombre se replie sur le clair ; sous le
   expect(imgs.every(i => i.getAttribute('alt') === '')).toBe(true)
 })
 
-it('ORG-06 : un lien du support autre que http(s) n’est pas rendu ; une page en erreur donne le contact du support', () => {
+it('ORG-06: a support link other than http(s) is not rendered; a page in error gives the support contact', () => {
   render(<SupportContact org={{ support: { email: '', phone: '', url: 'javascript:alert(1)' } }} />)
   expect(screen.queryByRole('link')).toBeNull()
   cleanup()
@@ -99,14 +99,14 @@ it('ORG-06 : un lien du support autre que http(s) n’est pas rendu ; une page e
   expect(screen.getByRole('link', { name: 'support.papeete.example' }).getAttribute('href')).toBe('https://support.papeete.example')
 })
 
-it('ORG-07 : l’identité lue sans connexion avant le premier affichage', async () => {
+it('ORG-07: the identity read without sign-in before the first display', async () => {
   read.mockResolvedValueOnce(PAPEETE)
   await loadOrganisation()
   expect(getOrganisation()).toMatchObject({ name: 'Mairie de Papeete', shortName: 'Papeete', logos: { light: 'a1b2c3d4e5f60718', dark: null } })
   expect(document.title).toBe('Papeete · S-Aloha')
 })
 
-it('Administration › Organisation : l’identité s’enregistre seule, les logos se déposent et se retirent, l’aperçu suit la saisie', async () => {
+it('Administration › Organisation: the identity is saved alone, the logos are uploaded and removed, the preview follows the input', async () => {
   save.mockResolvedValue(settings)
   read.mockResolvedValue(PAPEETE)
   saveLogo.mockResolvedValue({ light: 'cafe0123cafe0123', dark: null })
@@ -114,7 +114,7 @@ it('Administration › Organisation : l’identité s’enregistre seule, les lo
   render(<Organisation />)
   const name = await screen.findByLabelText('Organisation name')
   fireEvent.change(name, { target: { value: 'Mairie de Papeete' } })
-  // L'aperçu suit la saisie : panneau, connexion claire et sombre.
+  // The preview follows the input: panel, light and dark sign-in.
   expect(screen.getAllByText('Mairie de Papeete')).toHaveLength(3)
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'support@papeete.example' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))

@@ -28,7 +28,7 @@ afterEach(() => { cleanup(); dashboard.mockClear(); perimeters = [] })
 const renderAt = (url = '/projects/portfolio') => render(<MemoryRouter initialEntries={[url]}><Portfolio /></MemoryRouter>)
 const tile = (label) => screen.getByText(label).closest('.kpi')
 
-it('résume le portefeuille : projets, avancement, hors tolérance, risques critiques (PRJ-35)', async () => {
+it('summarises the portfolio: projects, progress, out of tolerance, critical risks (PRJ-35)', async () => {
   renderAt()
   expect(await screen.findByText('Projects in progress or suspended')).toBeTruthy()
   expect(dashboard).toHaveBeenCalledWith('changes-projects', {})
@@ -41,7 +41,7 @@ it('résume le portefeuille : projets, avancement, hors tolérance, risques crit
   expect(within(tile('Open risks')).getByText('2 critiques')).toBeTruthy()
 })
 
-it('classe les projets hors tolérance d\'abord, puis à surveiller, et compte par méthode', async () => {
+it('ranks the projects out of tolerance first, then to watch, and counts by method', async () => {
   renderAt()
   const rows = (await screen.findAllByRole('row')).filter(r => r.querySelector('td a'))
   expect(rows.map(r => r.querySelector('a').textContent)).toEqual(['PRJ-2026-0003', 'PRJ-2026-0002', 'PRJ-2026-0001'])
@@ -51,7 +51,7 @@ it('classe les projets hors tolérance d\'abord, puis à surveiller, et compte p
   expect([...methods.querySelectorAll('.bar-row')].map(r => r.textContent)).toEqual(['Kanban1', 'Scrum2'])
 })
 
-it('ne propose le périmètre que si l\'on en a plusieurs, et le passe à l\'API', async () => {
+it('offers the perimeter only if one has several, and passes it to the API', async () => {
   renderAt()
   await screen.findByText('Projects by method')
   expect(screen.queryByLabelText('Perimeter')).toBeNull()
@@ -63,7 +63,7 @@ it('ne propose le périmètre que si l\'on en a plusieurs, et le passe à l\'API
   expect(dashboard).toHaveBeenLastCalledWith('changes-projects', { perimeter: '2' })
 })
 
-it('dit quand aucun projet n\'est en cours', async () => {
+it('says when no project is in progress', async () => {
   dashboard.mockImplementationOnce(() => Promise.resolve({ kpis: { projectsProgress: null, activeProjects: 0 }, projects: [], riskMatrix: [] }))
   renderAt()
   expect(await screen.findByText('No project in progress')).toBeTruthy()

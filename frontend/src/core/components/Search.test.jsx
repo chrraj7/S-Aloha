@@ -23,30 +23,30 @@ vi.mock('../../api', () => ({ api: { search: {
 
 afterEach(cleanup)
 
-it('« Chercher d\'abord » affiche les résultats et comment ils ont été trouvés', async () => {
+it('"Search first" shows the results and how they were found', async () => {
   render(<MemoryRouter><KnowledgeSearch /></MemoryRouter>)
   fireEvent.change(screen.getByLabelText('Describe the symptom'), { target: { value: 'courriel lent' } })
-  // Audit de design, A33 : cette recherche ne s'appelle plus comme le filtre du registre, placé dessous.
+  // Design audit, A33: this search is no longer named like the register's filter, placed below it.
   expect(screen.queryByRole('button', { name: 'Search' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Find' }))
   expect(query).toHaveBeenCalledWith('courriel lent')
   expect((await screen.findByText('KB-2026-0003')).closest('a').getAttribute('href')).toBe('/knowledge/3')
-  expect(screen.getByText('same topic')).toBeTruthy()          // trouvé par le vecteur seul
+  expect(screen.getByText('same topic')).toBeTruthy()          // found by the vector alone
   expect(screen.getByText('same words, same topic')).toBeTruthy()
 })
 
-it('« Cas similaires » le dit quand il n\'y en a pas', async () => {
+it('"Similar cases" says so when there are none', async () => {
   render(<MemoryRouter><SimilarCases type="incident" id={4} /></MemoryRouter>)
   expect(await screen.findByText(/No similar case/)).toBeTruthy()
 })
 
-it('l\'administration signale un service d\'embeddings injoignable', async () => {
+it('the administration flags an unreachable embedding service', async () => {
   render(<MemoryRouter><SearchIndexAdmin /></MemoryRouter>)
   expect(await screen.findByText('Embeddings service unreachable')).toBeTruthy()
   expect(screen.getByText(/by keywords only/)).toBeTruthy()
 })
 
-it('l\'administration dit que les vecteurs sont comparés dans PostgreSQL (ADR-0022)', async () => {
+it('the administration says that the vectors are compared in PostgreSQL (ADR-0022)', async () => {
   status.mockResolvedValueOnce({ embeddings: { enabled: true, model: 'bge-m3', reachable: true }, vectors: 3,
     sources: [{ type: 'article', records: 2, passages: 3, withVector: 3 }], lastIndexedAt: null })
   render(<MemoryRouter><SearchIndexAdmin /></MemoryRouter>)

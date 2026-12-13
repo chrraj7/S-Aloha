@@ -13,10 +13,10 @@ const data = {
   watch: [{ id: 7, reference: 'REQ-2026-0007', title: 'Workstation portable', status: 'In progress', ownerDisplayName: 'Hery', dueDate: '2026-10-20T00:00:00Z', item: 'Workstation' }],
 }
 
-it('affiche les indicateurs REQ-40 à REQ-43, le détail par modèle et les demandes en retard', () => {
+it('shows the REQ-40 to REQ-43 indicators, the detail per template and the overdue requests', () => {
   render(<MemoryRouter><RequestsTab data={data} /></MemoryRouter>)
   expect(screen.getByText('Average handling time')).toBeTruthy()
-  // Chiffre et unité dans la même tuile (l'unité en plus petit).
+  // Figure and unit in the same tile (the unit smaller).
   expect([...document.querySelectorAll('.kpi .n')].map(n => n.textContent)).toContain('4.2 / 5')
   expect(screen.getByText('Access VPN')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'REQ-2026-0007' }).getAttribute('href')).toBe('/requests/7')

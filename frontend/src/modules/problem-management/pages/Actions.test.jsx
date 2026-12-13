@@ -13,12 +13,12 @@ vi.mock('../../../api', () => ({ getUser: () => ({ username: 'gest' }), api: { a
 const { default: Actions } = await import('./Actions')
 afterEach(() => { cleanup(); all.mockClear() })
 
-it('F15, constats 20 et 21 : chaque action mène à sa fiche, le retard est écrit, le filtre libellé', async () => {
+it('F15, findings 20 and 21: each action leads to its record, the delay is written, the filter labelled', async () => {
   render(<MemoryRouter><Actions /></MemoryRouter>)
   const link = await screen.findByRole('link', { name: 'Remplacer le disque' })
   expect(link.getAttribute('href')).toBe('/problems/4#action-12')
   expect(within(link.closest('tr')).getByText('late')).toBeTruthy()
-  // Une action terminée n'est pas en retard, même échue.
+  // A completed action is not overdue, even past its due date.
   expect(within(screen.getByRole('link', { name: 'Documenter' }).closest('tr')).queryByText('late')).toBeNull()
   expect(screen.getByLabelText('Status')).toBeTruthy()
 })

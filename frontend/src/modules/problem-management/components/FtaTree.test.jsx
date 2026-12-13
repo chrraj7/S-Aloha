@@ -10,10 +10,10 @@ function Harness() {
   return <FtaTree data={data} onChange={setData} />
 }
 
-// M1, revue du 2026-10-06 : le champ était démonté et recréé à chaque frappe,
-// la saisie s'arrêtait au premier caractère. On vérifie que l'élément édité
-// est TOUJOURS le même nœud du DOM après la frappe.
-it('la saisie dans une cause ne démonte pas le champ', () => {
+// M1, review of 2026-10-06: the field was unmounted and recreated on every keystroke,
+// typing stopped at the first character. We check that the edited element
+// is ALWAYS the same DOM node after typing.
+it('typing in a cause does not unmount the field', () => {
   render(<Harness />)
   fireEvent.click(screen.getByText('+ cause'))
   const field = screen.getByPlaceholderText('Cause or intermediate event')

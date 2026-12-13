@@ -5,8 +5,8 @@ import FileButton from './FileButton'
 
 afterEach(cleanup)
 
-// Audit de design, A50 : un fichier se choisit par un vrai bouton ; le champ natif reste caché.
-it('ouvre le champ fichier caché par un bouton et rend le fichier choisi', () => {
+// Design audit, A50: a file is chosen through a real button; the native field stays hidden.
+it('opens the hidden file field through a button and returns the chosen file', () => {
   const onFile = vi.fn()
   render(<FileButton label="Choose a file" inputLabel="CSV file" accept=".csv" onFile={onFile} />)
   const input = screen.getByLabelText('CSV file')
@@ -20,7 +20,7 @@ it('ouvre le champ fichier caché par un bouton et rend le fichier choisi', () =
   expect(onFile).toHaveBeenCalledWith(file)
 })
 
-it('désactivé ou occupé, le bouton ne s’actionne pas', () => {
+it('disabled or busy, the button does not trigger', () => {
   render(<FileButton label="Importer" busy onFile={() => {}} />)
   const button = screen.getByRole('button', { name: 'Importer' })
   expect(button.disabled).toBe(true)

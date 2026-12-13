@@ -36,7 +36,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); role = 'Admin'; stagingHelp = t
 
 const page = () => render(<MemoryRouter initialEntries={['/settings/discovery?tab=oui']}><DiscoverySettings /></MemoryRouter>)
 
-it('CFG-50 : l’Admin importe le registre OUI de l’IEEE', async () => {
+it('CFG-50: the Admin imports the IEEE OUI registry', async () => {
   page()
   expect(await screen.findByText(/No prefix imported/)).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Import oui.csv' })).toBeTruthy()
@@ -46,14 +46,14 @@ it('CFG-50 : l’Admin importe le registre OUI de l’IEEE', async () => {
   expect(await screen.findByRole('status')).toHaveProperty('textContent', expect.stringContaining('2 prefix(es), 1 line(s) discarded'))
 })
 
-it('CFG-50 : le gestionnaire voit l’état de la base sans pouvoir importer', async () => {
+it('CFG-50: the manager sees the state of the database without being able to import', async () => {
   role = 'Manager'
   page()
   expect(await screen.findByText('Import is reserved for administrators.')).toBeTruthy()
   expect(screen.queryByLabelText('oui.csv file')).toBeNull()
 })
 
-it('CFG-51 : un utilisateur SNMP v3 porte ses protocoles et ses deux phrases', async () => {
+it('CFG-51: an SNMP v3 user carries its protocols and its two passphrases', async () => {
   render(<MemoryRouter initialEntries={['/settings/discovery?tab=credentials']}><DiscoverySettings /></MemoryRouter>)
   fireEvent.click(await screen.findByRole('button', { name: '+ New credential' }))
   fireEvent.change(screen.getByPlaceholderText('E.g.: Head office SNMP community'), { target: { value: 'User v3' } })
@@ -68,7 +68,7 @@ it('CFG-51 : un utilisateur SNMP v3 porte ses protocoles et ses deux phrases', a
     credentialType: 'SnmpV3', username: 'svc-snmp', authProtocol: 'SHA256', privProtocol: 'AES', secret: 'phrase-auth', privacySecret: 'phrase-priv' })))
 })
 
-it('CFG-52 : un compte SSH par clé privée n’envoie pas de mot de passe', async () => {
+it('CFG-52: an SSH account with a private key does not send a password', async () => {
   render(<MemoryRouter initialEntries={['/settings/discovery?tab=credentials']}><DiscoverySettings /></MemoryRouter>)
   fireEvent.click(await screen.findByRole('button', { name: '+ New credential' }))
   fireEvent.change(screen.getByPlaceholderText('E.g.: Head office SNMP community'), { target: { value: 'Inventory' } })
@@ -81,18 +81,18 @@ it('CFG-52 : un compte SSH par clé privée n’envoie pas de mot de passe', asy
     credentialType: 'Ssh', username: 'svc-inventory', secret: null, privateKey: expect.stringContaining('OPENSSH') })))
 })
 
-it('CFG-53 : l’Admin accepte une clé d’hôte changée', async () => {
+it('CFG-53: the Admin accepts a changed host key', async () => {
   render(<MemoryRouter initialEntries={['/settings/discovery?tab=ssh']}><DiscoverySettings /></MemoryRouter>)
   expect(await screen.findByText('Key changed')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Accept the new key' }))
-  // F15, constat 92 : la boîte commune rappelle de vérifier l'empreinte avant d'accepter.
+  // F15, finding 92: the shared dialog reminds to check the fingerprint before accepting.
   const dialog = await screen.findByRole('alertdialog', { name: /^Accept the new key of / })
   expect(dialog.textContent).toContain('First check its fingerprint on the server (ssh-keygen -lf).')
   fireEvent.click(within(dialog).getByRole('button', { name: 'Accept' }))
   await waitFor(() => expect(acceptKey).toHaveBeenCalledWith(7))
 })
 
-it('CMA-08 : une tâche de scan porte l’option « Analyser avec la Assisted CMDB » quand elle est activée', async () => {
+it('CMA-08: a scan task carries the "Analyse with the Assisted CMDB" option when it is enabled', async () => {
   resetFeatures()
   render(<MemoryRouter initialEntries={['/settings/discovery']}><DiscoverySettings /></MemoryRouter>)
   fireEvent.click(await screen.findByText('Create a first job'))
@@ -103,18 +103,18 @@ it('CMA-08 : une tâche de scan porte l’option « Analyser avec la Assisted CM
   expect(createJob.mock.calls[0][0]).toMatchObject({ name: 'Réseau du siège', assistedCmdb: true })
 })
 
-it('CMA-12 : l’aide au sas coupée par l’Admin, l’option n’est plus offerte', async () => {
+it('CMA-12: with the staging area assistance switched off by the Admin, the option is no longer offered', async () => {
   resetFeatures()
   stagingHelp = false
   render(<MemoryRouter initialEntries={['/settings/discovery']}><DiscoverySettings /></MemoryRouter>)
   fireEvent.click(await screen.findByText('+ New scan job'))
   await waitFor(() => expect(screen.queryByLabelText('Analyse with the Assisted CMDB')).toBeNull())
-  // Le temps que les réglages arrivent : l'option ne revient pas.
+  // While the settings arrive: the option does not come back.
   await new Promise(r => setTimeout(r, 50))
   expect(screen.queryByLabelText('Analyse with the Assisted CMDB')).toBeNull()
 })
 
-it('CFG-46 : le gestionnaire ne crée que des scans sans identifiant du coffre', async () => {
+it('CFG-46: the manager creates only scans without a vault credential', async () => {
   role = 'Manager'
   credentialItems = [{ id: 3, name: 'SSH du siège', credentialType: 'Ssh', perimeterId: 1 }]
   render(<MemoryRouter initialEntries={['/settings/discovery']}><DiscoverySettings /></MemoryRouter>)
@@ -123,11 +123,11 @@ it('CFG-46 : le gestionnaire ne crée que des scans sans identifiant du coffre',
   expect(types).toEqual(['IpSweep', 'ActiveDirectory'])
   expect(screen.getByText(/are created by the Admin/)).toBeTruthy()
   fireEvent.change(screen.getByLabelText('Scan type *'), { target: { value: 'ActiveDirectory' } })
-  // L'annuaire passe par le compte de service de l'API : pas de choix d'identifiant.
+  // The directory goes through the API's service account: no choice of credential.
   expect(screen.queryByLabelText(/Vault credential/)).toBeNull()
 })
 
-it('CFG-46 : une tâche avec identifiant du coffre garde sa cible, son port et son identifiant pour le gestionnaire', async () => {
+it('CFG-46: a task with a vault credential keeps its target, its port and its credential for the manager', async () => {
   role = 'Manager'
   credentialItems = [{ id: 3, name: 'SSH du siège', credentialType: 'Ssh', perimeterId: 1 }]
   jobs = [{ id: 9, perimeterId: 1, name: 'Inventory SSH', scanType: 'Ssh', targetRange: '10.0.0.0/24', portList: '', credentialId: 3,
@@ -145,8 +145,8 @@ it('CFG-46 : une tâche avec identifiant du coffre garde sa cible, son port et s
   expect(updateJob.mock.calls[0]).toEqual([9, expect.objectContaining({ targetRange: '10.0.0.0/24', credentialId: 3, frequencyHours: 0 })])
 })
 
-// Audit de design, A49 : liste vide, un seul bouton plein pour créer — celui de l'état vide.
-it('A49 : sans tâche, seul l’état vide propose de créer ; avec des tâches, le bouton de la barre revient', async () => {
+// Design audit, A49: empty list, a single filled button to create — the empty state's.
+it("A49: without a task, only the empty state offers to create; with tasks, the bar's button comes back", async () => {
   jobs = []
   const { unmount } = render(<MemoryRouter initialEntries={['/settings/discovery']}><DiscoverySettings /></MemoryRouter>)
   expect(await screen.findByRole('button', { name: 'Create a first job' })).toBeTruthy()

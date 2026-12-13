@@ -3,9 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
-// Chantier F15, étape 1c, sur la fiche cible (étape 6) : fiche allégée — champs d'étape selon le
-// statut (constat 47), règles repliées (42), onglets comptés (43), étapes en boutons (38).
-// Configuration réelle des incidents.
+// F15 work, step 1c, on the target record (step 6): lightened record — step fields according to the
+// status (finding 47), rules collapsed (42), tabs counted (43), steps as buttons (38).
+// Real configuration of the incidents.
 let record
 vi.mock('../../api', () => ({
   getUser: () => ({ username: 'gest', displayName: 'Manager', role: 'Manager' }),
@@ -40,17 +40,17 @@ const champ = (nom) => screen.queryByLabelText(new RegExp('^' + nom))
 const lu = (nom) => screen.queryByText(nom, { selector: 'dt' })
 const boite = (nom) => screen.findByRole('dialog', { name: nom })
 
-it('constat 47 : un incident en cours ne montre pas les champs des autres étapes', async () => {
+it('finding 47: an incident in progress does not show the fields of the other steps', async () => {
   renderDetail()
   await screen.findByRole('heading', { name: 'Classification' })
   for (const nom of ['Resolution', 'Resolution code', 'Hold reason', 'Reopening reason', 'Escalation reason']) {
     expect(lu(nom) ?? champ(nom), nom).toBeNull()
   }
-  // Le bloc de la résolution, vide à ce stade, ne paraît pas.
+  // The resolution block, empty at this stage, does not appear.
   expect(screen.queryByRole('heading', { name: 'Resolution' })).toBeNull()
 })
 
-it('constat 38 : « Résoudre… » fait paraître les champs de l’étape, obligatoires, et dit ce qu’il faut renseigner', async () => {
+it('finding 38: "Resolve…" reveals the fields of the step, mandatory, and says what must be filled in', async () => {
   renderDetail()
   const etapes = await screen.findByRole('group', { name: 'Record actions' })
   await waitFor(() => expect(within(etapes).getByRole('button', { name: 'Resolve…' })).toBeTruthy())
@@ -61,13 +61,13 @@ it('constat 38 : « Résoudre… » fait paraître les champs de l’étape, obl
   fireEvent.change(within(box).getByLabelText(/^Resolution(?! code)/), { target: { value: 'Concentrateur VPN redémarré.' } })
   fireEvent.change(within(box).getByLabelText(/^Resolution code/), { target: { value: 'Fix applied' } })
   expect(within(box).queryByText(/À renseigner/)).toBeNull()
-  // Annuler : le statut ne change pas.
+  // Cancel: the status does not change.
   fireEvent.click(within(box).getByRole('button', { name: 'Cancel' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(screen.getByText('In progress', { selector: '.badge' })).toBeTruthy()
 })
 
-it('constat 47 : rouvrir un incident résolu fait paraître le motif de réouverture', async () => {
+it('finding 47: reopening a resolved incident reveals the reopening reason', async () => {
   record = { ...base, status: 'Resolved', resolution: 'Redémarré', resolutionCode: 'Fix applied' }
   renderDetail()
   await screen.findByRole('heading', { name: 'Resolution' })
@@ -75,16 +75,16 @@ it('constat 47 : rouvrir un incident résolu fait paraître le motif de réouver
   fireEvent.click(await screen.findByRole('button', { name: 'Reopen…' }))
   const box = await boite('Reopen: INC-2026-0009')
   expect(within(box).getByLabelText(/^Reopening reason/)).toBeTruthy()
-  // La résolution saisie reste lisible.
+  // The entered resolution stays readable.
   expect(screen.getByText('Redémarré')).toBeTruthy()
 })
 
-it('constats 42 et 43 : règles repliées, onglets comptés', async () => {
+it('findings 42 and 43: rules collapsed, tabs counted', async () => {
   renderDetail()
   const regles = (await screen.findByText('Practice rules')).closest('details')
   expect(regles.open).toBe(false)
   await waitFor(() => expect(screen.getByRole('tab', { name: 'Links 2' })).toBeTruthy())
   expect(screen.getByRole('tab', { name: 'Comments 1' })).toBeTruthy()
-  // Rien à compter : pas de pastille.
+  // Nothing to count: no badge.
   expect(screen.getByRole('tab', { name: 'Attachments' })).toBeTruthy()
 })

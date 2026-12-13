@@ -8,7 +8,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 const days = (n) => Array.from({ length: n }, (_, i) =>
   ({ date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString(), a: 1, b: i % 2 }))
 
-it('regroupe les comptes par semaine au-delà de 45 jours, sans rien perdre', () => {
+it('groups the counts by week beyond 45 days, without losing anything', () => {
   expect(bucketDays(days(30), ['a', 'b']).unit).toBe('day')
   const { rows, unit } = bucketDays(days(90), ['a', 'b'])
   expect(unit).toBe('week')
@@ -17,17 +17,17 @@ it('regroupe les comptes par semaine au-delà de 45 jours, sans rien perdre', ()
   expect(rows.reduce((n, r) => n + r.a, 0)).toBe(90)
 })
 
-it('trace des colonnes, totalise chaque série dans la légende, bascule en tableau', () => {
+it('draws columns, totals each series in the legend, switches to a table', () => {
   render(<ColumnChart title="Volumétrie" days={days(10)} series={[
     { key: 'a', label: 'Incidents created', slot: 1 }, { key: 'b', label: 'Requests created', slot: 2 }]} />)
   expect(document.querySelectorAll('rect.col.c1')).toHaveLength(10)
-  expect(document.querySelectorAll('rect.col.c2')).toHaveLength(5)   // pas de colonne pour un zéro
+  expect(document.querySelectorAll('rect.col.c2')).toHaveLength(5)   // no column for a zero
   expect([...document.querySelectorAll('.chart-legend span')].map(l => l.textContent)).toEqual(['Incidents created 10', 'Requests created 5'])
   fireEvent.click(screen.getByRole('button', { name: 'See the data' }))
   expect(screen.getByRole('table')).toBeTruthy()
 })
 
-// ResizeObserver simulé : chaque nœud observé mesure 1 000 px.
+// Mocked ResizeObserver: each observed node measures 1,000 px.
 function stubResizeObserver() {
   const observed = new Set()
   vi.stubGlobal('ResizeObserver', class {
@@ -39,14 +39,14 @@ function stubResizeObserver() {
 }
 const series = [{ key: 'a', label: 'Incidents created', slot: 1 }]
 
-it('suit la largeur de la carte quand les données arrivent après le montage', () => {
+it('follows the width of the card when the data arrive after mounting', () => {
   stubResizeObserver()
   const { rerender } = render(<ColumnChart title="Volumétrie" days={[]} series={series} />)
   rerender(<ColumnChart title="Volumétrie" days={days(10)} series={series} />)
   expect(document.querySelector('.chart-wrap svg').getAttribute('width')).toBe('1000')
 })
 
-it('observe le graphique réaffiché après « Voir les données »', () => {
+it('observes the chart shown again after "See the data"', () => {
   const observed = stubResizeObserver()
   render(<ColumnChart title="Volumétrie" days={days(10)} series={series} />)
   fireEvent.click(screen.getByRole('button', { name: 'See the data' }))
@@ -55,7 +55,7 @@ it('observe le graphique réaffiché après « Voir les données »', () => {
   expect(observed.has(document.querySelector('.chart-wrap'))).toBe(true)
 })
 
-it('la jauge de santé affiche le score', () => {
+it('the health gauge shows the score', () => {
   render(<ScoreRing score={35} tone="t-bad" />)
   expect(screen.getByText('35')).toBeTruthy()
   expect(document.querySelector('.score-ring').className).toContain('t-bad')

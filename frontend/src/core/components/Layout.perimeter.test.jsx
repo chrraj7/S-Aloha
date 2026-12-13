@@ -3,10 +3,10 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
-// ADR-0014 D4, PER-03 : le sas (CFG-40) et la CMDB assistée (CMA-01, CMA-03) suivent le rôle
-// de gestionnaire d'un périmètre, comme l'API (StagingController, AssistedCmdb), pas le rôle
-// AD. Registre réel ; `usePerimeters` et `features` gardent leur liste en cache de module :
-// chaque cas recharge les modules (developpement.md, #206).
+// ADR-0014 D4, PER-03: the staging area (CFG-40) and the Assisted CMDB (CMA-01, CMA-03) follow the manager
+// role on a perimeter, like the API (StagingController, AssistedCmdb), not the AD
+// role. Real registry; `usePerimeters` and `features` keep their list in a module cache:
+// each case reloads the modules (development guide, #206).
 let role = 'User'
 let mine = []
 vi.mock('../../api', () => ({
@@ -19,7 +19,7 @@ vi.mock('../../api', () => ({
 
 afterEach(cleanup)
 
-// Sous-entrées du panneau (ADR-0027) : un libellé court garde son libellé complet comme nom accessible.
+// Panel sub-entries (ADR-0027): a short label keeps its full label as the accessible name.
 const sublinks = () => [...document.querySelectorAll('#nav-panel .nav-chip')].map((a) => a.getAttribute('aria-label') ?? a.textContent)
 const MANAGERS = ['Staging area', 'Assisted CMDB']
 
@@ -31,23 +31,23 @@ const renderAs = async (adRole, perimeterRole) => {
   render(<MemoryRouter initialEntries={['/configuration']}>
     <Routes><Route path="*" element={<Layout />} /></Routes>
   </MemoryRouter>)
-  // Témoin : la liste des fonctionnalités est revenue (« CMDB assistée » en dépend).
+  // Control: the list of features has come back ("Assisted CMDB" depends on it).
   await waitFor(() => expect(sublinks()).toContain('Inventory'))
 }
 
-it('un User AD gestionnaire d\'un périmètre voit le sas et la Assisted CMDB', async () => {
+it('an AD User who manages a perimeter sees the staging area and the Assisted CMDB', async () => {
   await renderAs('User', 'Manager')
   await waitFor(() => expect(sublinks()).toEqual(expect.arrayContaining(MANAGERS)))
 })
 
-it('un Manager AD simple utilisateur de ses périmètres ne les voit pas', async () => {
+it('an AD Manager who is a plain user of their perimeters does not see them', async () => {
   await renderAs('Manager', 'User')
   await waitFor(() => expect(sublinks()).not.toContain('Staging area'))
   expect(sublinks()).not.toContain('Assisted CMDB')
   expect(sublinks()).toEqual(expect.arrayContaining(['CI register', 'Inventory']))
 })
 
-it('témoins : Manager partout et Admin AD les voient, User partout non', async () => {
+it('controls: Manager everywhere and AD Admin see them, User everywhere does not', async () => {
   await renderAs('Manager', 'Manager')
   await waitFor(() => expect(sublinks()).toEqual(expect.arrayContaining(MANAGERS)))
   cleanup()

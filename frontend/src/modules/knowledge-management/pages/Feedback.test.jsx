@@ -14,7 +14,7 @@ vi.mock('../../../api', () => ({
 }))
 afterEach(() => { cleanup(); feedback.mockClear() })
 
-it('KB-13 : le lecteur vote sur un article publié ; rien sur un brouillon', async () => {
+it('KB-13: the reader votes on a published article; nothing on a draft', async () => {
   render(<Feedback article={{ id: 4, status: 'Published', version: 1, helpfulCount: 2, notHelpfulCount: 1 }} />)
   fireEvent.click(screen.getByText('Useful (2)'))
   await waitFor(() => expect(feedback).toHaveBeenCalledWith(4, true))
@@ -24,7 +24,7 @@ it('KB-13 : le lecteur vote sur un article publié ; rien sur un brouillon', asy
   expect(container.textContent).toBe('')
 })
 
-it('KB-15 : les versions publiées se relisent', async () => {
+it('KB-15: the published versions can be read again', async () => {
   render(<Versions article={{ id: 4, version: 2 }} />)
   fireEvent.click(await screen.findByText('Version 1'))
   expect(await screen.findByText('Ancienne procédure')).toBeTruthy()

@@ -22,9 +22,9 @@ beforeEach(() => {
   api.admin.switchFeature.mockReset()
   api.admin.features.mockResolvedValue([triage(), cmdb])
 })
-// F15, constat 79 : chaque nom paraît dans le tableau d'état et sur sa carte ; la carte se cherche par son titre.
+// F15, finding 79: each name appears in the state table and on its card; the card is searched by its title.
 const card = name => screen.getByRole('heading', { name: new RegExp(name) }).closest('.card')
-// F15, constats 80, 92 : activer ou couper passe par la boîte commune.
+// F15, findings 80, 92: enabling or switching off goes through the shared dialog.
 const answer = async (label) => {
   const dialog = await screen.findByRole('alertdialog')
   fireEvent.click(within(dialog).getByRole('button', { name: label }))
@@ -32,19 +32,19 @@ const answer = async (label) => {
 }
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
-it('montre l’état, le conteneur et les dépendances de chaque fonctionnalité (OPT-01, OPT-02)', async () => {
+it('shows the state, the container and the dependencies of each feature (OPT-01, OPT-02)', async () => {
   render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
   expect(await screen.findByRole('heading', { name: /Assisted ticket triage/ })).toBeTruthy()
   expect(screen.getAllByText('Switched off')).toHaveLength(2)
   expect(screen.getAllByText('Unavailable')).toHaveLength(2)
   expect(within(card('Assisted CMDB')).getByText(/Language model/)).toBeTruthy()
   expect(screen.getAllByText(/\((required|optional)\)/)).toHaveLength(2)
-  // Indisponible : pas d'activation possible depuis la page.
+  // Unavailable: no activation possible from the page.
   const buttons = screen.getAllByRole('button', { name: 'Switch on' })
   expect(buttons[1].disabled).toBe(true)
 })
 
-it('active après confirmation et affiche les avertissements (OPT-03)', async () => {
+it('enables after confirmation and shows the warnings (OPT-03)', async () => {
   api.admin.switchFeature.mockResolvedValue({ feature: triage('On'), warnings: ["Service d'embeddings: Non configuré."] })
   render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
   fireEvent.click((await screen.findAllByRole('button', { name: 'Switch on' }))[0])
@@ -56,7 +56,7 @@ it('active après confirmation et affiche les avertissements (OPT-03)', async ()
   expect(screen.getByRole('button', { name: 'Switch off' })).toBeTruthy()
 })
 
-it('affiche le motif d’un refus et ne change rien sans confirmation (OPT-03)', async () => {
+it('shows the reason for a refusal and changes nothing without confirmation (OPT-03)', async () => {
   api.admin.switchFeature.mockRejectedValue(new Error('Container “features” injoignable.'))
   render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
   fireEvent.click((await screen.findAllByRole('button', { name: 'Switch on' }))[0])
@@ -64,15 +64,15 @@ it('affiche le motif d’un refus et ne change rien sans confirmation (OPT-03)',
   expect(api.admin.switchFeature).not.toHaveBeenCalled()
   fireEvent.click(screen.getAllByRole('button', { name: 'Switch on' })[0])
   await answer('Switch on')
-  // L'alerte de la carte du tri : la carte « Modèle de langage », en bas de page, peut afficher la sienne
-  // (sa lecture des réglages échoue ici), dans un ordre qui varie d'une exécution à l'autre.
+  // The alert of the triage card: the "Language model" card, at the bottom of the page, may show its own
+  // (its reading of the settings fails here), in an order that varies from one run to another.
   const triageCard = card('Assisted ticket triage')
   expect((await within(triageCard).findByRole('alert')).textContent).toBe('Container “features” injoignable.')
-  // Le refus ne change rien : la fonctionnalité reste coupée.
+  // The refusal changes nothing: the feature stays switched off.
   expect(within(triageCard).getByText('Switched off')).toBeTruthy()
 })
 
-it('TRI-06 : l’état de l’index des incidents ouverts du tri s’affiche, construit ou non', async () => {
+it("TRI-06: the state of triage's open incidents index shows, built or not", async () => {
   const built = { ...triage(), containerState: container({ status: { 'assisted-ticket-triage': { indexBuilt: true, openIncidents: 12, rebuiltAt: '2026-11-23T08:00:00Z' } } }) }
   api.admin.features.mockResolvedValue([built, cmdb])
   render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
@@ -83,7 +83,7 @@ it('TRI-06 : l’état de l’index des incidents ouverts du tri s’affiche, co
   expect(await screen.findByText(/not built yet/)).toBeTruthy()
 })
 
-it('constat 82 : chaque carte renvoie à la page Santé', async () => {
+it('finding 82: each card points to the Health page', async () => {
   render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
   await screen.findByRole('heading', { name: /Assisted ticket triage/ })
   const link = within(card('Assisted ticket triage')).getByRole('link', { name: 'See the health' })
@@ -91,7 +91,7 @@ it('constat 82 : chaque carte renvoie à la page Santé', async () => {
 })
 
 
-it('audit de design, A54 : le détail du conteneur est replié, ouvert seulement quand la fonctionnalité est indisponible', async () => {
+it('design audit, A54: the container detail is collapsed, open only when the feature is unavailable', async () => {
   render(<MemoryRouter><OptionalFeatures /></MemoryRouter>)
   await screen.findByRole('heading', { name: /Assisted ticket triage/ })
   const detail = name => card(name).querySelector('details.feature-technical')
@@ -99,6 +99,6 @@ it('audit de design, A54 : le détail du conteneur est replié, ouvert seulement
   expect(detail('Assisted ticket triage').textContent).toContain('Container “features”')
   expect(detail('Assisted ticket triage').open).toBe(false)
   expect(detail('Assisted CMDB').open).toBe(true)
-  // L'API dit « Coupée » ; l'écran ne le dit plus.
+  // The API says "Off"; the screen no longer says so.
   expect(screen.queryByText('Off')).toBeNull()
 })
