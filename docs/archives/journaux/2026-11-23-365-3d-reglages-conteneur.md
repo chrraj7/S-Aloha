@@ -1,26 +1,26 @@
-# 2026-11-23 — Réglages du tri appliqués par le conteneur (F14 étape 3d, TRI-13)
+# 2026-11-23 — Triage settings applied by the container (F14 step 3d, TRI-13)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : le conteneur `features` lit les réglages du tri assisté
-  (`GET /internal/features/assisted-ticket-triage/settings`, #386) avec les référentiels, une
-  fois par minute au plus, avant toute recherche de voisins.
-  - **Ce qui s'applique** : le nombre de voisins, les votants minimaux et la part minimale du
-    vote (TRI-03), la fenêtre de corrélation, le seuil de panne probable et le seuil de
-    similarité (TRI-05 à TRI-07).
-  - **Suggestions coupées** : la catégorie, le service, le groupe ou l'impact coupés ne sont
-    plus proposés, à la saisie comme en tâche de fond. La panne probable coupée : plus aucun
-    groupe n'est signalé, ceux déjà signalés se ferment, et l'impact ne vient plus que de la
-    criticité.
-  - **Sans réglages** servis (ancienne API, 404) : valeurs par défaut.
-- **Pourquoi** : sous-partie 3d de l'étape 3 du chantier F14 (#365), après les réglages côté
-  API (#386). La page d'administration suit, avec la mesure (TRI-10).
-- **Preuve** : `TriageRulesTests` (un test de plus : catégorie ou impact coupés, part minimale
-  de 80 %, cinq voisins, panne probable coupée) et `TicketTriageTests` (un test de plus : l'hôte
-  réel contre un port interne factice qui sert des réglages, recherche à cinq voisins,
-  catégorie absente, aucun signalement de panne, impact par le CI). Ils ne compilent pas sur
-  la base (Preuve, conteneur).
-- **Fichiers** : `features/SAloha.Features/TicketTriage/` (`TicketTriage`, `TriageRules`),
+- **What**: the `features` container reads the assisted triage settings
+  (`GET /internal/features/assisted-ticket-triage/settings`, #386) with the reference data, at most
+  once a minute, before any search for neighbours.
+  - **What applies**: the number of neighbours, the minimum voters and the minimum share of the
+    vote (TRI-03), the correlation window, the probable outage threshold and the similarity
+    threshold (TRI-05 to TRI-07).
+  - **Suggestions switched off**: the category, the service, the group or the impact switched off are no
+    longer proposed, while typing as in the background task. The probable outage switched off: no
+    group is reported any more, those already reported close, and the impact comes only from the
+    criticality.
+  - **Without settings** served (older API, 404): default values.
+- **Why**: sub-part 3d of step 3 of workstream F14 (#365), after the settings on the
+  API side (#386). The administration page follows, with the measurement (TRI-10).
+- **Proof**: `TriageRulesTests` (one more test: category or impact switched off, minimum share
+  of 80 %, five neighbours, probable outage switched off) and `TicketTriageTests` (one more test: the
+  real host against a fake internal port that serves settings, search with five neighbours,
+  category absent, no outage reported, impact through the CI). They do not compile on
+  the base (Preuve, container).
+- **Files**: `features/SAloha.Features/TicketTriage/` (`TicketTriage`, `TriageRules`),
   `features/SAloha.Features/Host/ApiClient.cs`, `tests/SAloha.Features.Tests/`
-- **Documentation** : tri assisté (TRI-13 en cours), fonctionnalités optionnelles (§ 7)
-- **Commit** : #365
+- **Documentation**: assisted triage (TRI-13 in progress), optional features (§ 7)
+- **Commit**: #365

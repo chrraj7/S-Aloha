@@ -1,22 +1,22 @@
-# 2026-11-09 — S1 : aucun secret d'exemple dans docker-compose.yml
+# 2026-11-09 — S1: no sample secret in docker-compose.yml
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : `docker-compose.yml` lit le mot de passe PostgreSQL (`POSTGRES_PASSWORD`, aussi
-  dans la chaîne de connexion de l'API), la clé JWT (`JWT_KEY`) et la clé du coffre
-  (`DISCOVERY_VAULT_KEY`) dans l'environnement, vides à défaut ; `docker-compose.demo.yml`
-  porte les valeurs d'exemple, qui remplacent les valeurs vides à la fusion des deux fichiers.
-- **Pourquoi** : premier geste de la part *code* de S1 (plan d'action § 5), décidé le
-  2026-11-09 : `${VAR:?}` aurait fait échouer la fusion avec le fichier de démonstration
-  (Compose interpole chaque fichier avant de les fusionner), donc le job « Recette » et la
-  démonstration en une commande.
-- **Vérifié** : `docker compose config` sur le fichier seul (valeurs vides), avec
-  `docker-compose.demo.yml` (valeurs d'exemple), avec les variables fournies (leurs valeurs) ;
-  l'API, lancée hors développement avec ces valeurs vides, refuse de démarrer faute de clé JWT
-  (S7) ; avec une vraie clé JWT et un coffre vide, elle démarre et le coffre se déclare non
-  configuré (il refuse d'enregistrer). La valeur vide l'emporte sur `appsettings.json`.
-- **Fichiers** : `docker-compose.yml`, `docker-compose.demo.yml`,
-  `backend/Core/Auth/SampleSecrets.cs` (commentaire), `tests/SAloha.Api.Tests/ComposeSecretsTests.cs`
-- **Documentation** : exploitation (§ Secrets, démarrage rapide, configuration), sécurité
-  (points de durcissement), plan d'action (S1), README
-- **Commit** : S1, secrets hors de docker-compose.yml
+- **What**: `docker-compose.yml` reads the PostgreSQL password (`POSTGRES_PASSWORD`, also
+  in the API's connection string), the JWT key (`JWT_KEY`) and the vault key
+  (`DISCOVERY_VAULT_KEY`) from the environment, empty by default; `docker-compose.demo.yml`
+  carries the sample values, which replace the empty values when the two files are merged.
+- **Why**: first step of the *code* part of S1 (action plan § 5), decided on
+  2026-11-09: `${VAR:?}` would have made the merge with the demo file fail
+  (Compose interpolates each file before merging them), and so the “Recette” job and the
+  one-command demo.
+- **Checked**: `docker compose config` on the file alone (empty values), with
+  `docker-compose.demo.yml` (sample values), with the variables provided (their values);
+  the API, started outside development with these empty values, refuses to start for lack of a JWT key
+  (S7); with a real JWT key and an empty vault, it starts and the vault declares itself not
+  configured (it refuses to save). The empty value prevails over `appsettings.json`.
+- **Files**: `docker-compose.yml`, `docker-compose.demo.yml`,
+  `backend/Core/Auth/SampleSecrets.cs` (comment), `tests/SAloha.Api.Tests/ComposeSecretsTests.cs`
+- **Documentation**: operations (§ Secrets, quick start, configuration), security
+  (hardening points), action plan (S1), README
+- **Commit**: S1, secrets outside docker-compose.yml

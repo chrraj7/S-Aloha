@@ -1,13 +1,13 @@
-# 2026-11-03 — Garde-fous : la classe de risque n'est plus annulée par une étiquette
+# 2026-11-03 — Garde-fous: the risk class is no longer cancelled by a label
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : la concurrence du workflow Garde-fous passe du workflow à chaque job. Une
-  étiquette posée juste après l'ouverture d'une PR annulait toute l'exécution née de
-  l'ouverture, job « Classe de risque » compris ; ce job ne tournant pas sur `labeled`, la
-  PR restait sans étiquette `risque-*`.
-- **Pourquoi** : constaté sur #243 ; une PR sans classe de risque échappe au classement
-  dont dépendent les règles de fusion.
-- **Fichiers** : `.github/workflows/garde-fous.yml`
-- **Documentation** : aucune autre (comportement attendu inchangé)
-- **Commit** : classe de risque non annulée
+- **What**: the concurrency of the Garde-fous workflow moves from the workflow to each job. A
+  label set just after a PR was opened cancelled the whole run born from the
+  opening, the “Classe de risque” job included; since that job does not run on `labeled`, the
+  PR stayed without a `risque-*` label.
+- **Why**: observed on #243; a PR without a risk class escapes the classification
+  on which the merge rules depend.
+- **Files**: `.github/workflows/garde-fous.yml`
+- **Documentation**: no other (expected behaviour unchanged)
+- **Commit**: risk class not cancelled

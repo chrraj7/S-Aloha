@@ -1,21 +1,21 @@
-# 2026-11-10 — REQ-13 : une demande ne passe En cours qu'avec un responsable (#227)
+# 2026-11-10 — REQ-13: a request moves to In progress only with an owner (#227)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : `PUT /api/requests/{id}` refuse (400 « Désigner le responsable… ») de passer En
-  cours une demande approuvée sans responsable. Nouvelle règle REQ-13, comptée dans la
-  synthèse des pratiques. Le reliquat documentaire de l'issue est soldé : la ligne
-  « Réalisée → … » des transitions de l'amélioration continue passe à ✅ CSI-11 (statut
-  final tenu par le graphe de transitions) ; la ligne « En cours → Réalisée » l'était déjà.
-- **Pourquoi** : décision tacite du 2026-11-09 (palier 6, option A du dossier du
-  2026-11-04) : une demande en cours a quelqu'un pour la satisfaire. Une demande du
-  catalogue reçoit déjà le groupe d'exécution de son modèle à l'approbation (REQ-23) : le
-  geste de plus ne vaut que pour une demande libre ou un modèle sans groupe. Le chargeur de
-  démonstration ne passe aucune demande En cours.
-- **Fichiers** : `backend/Modules/ServiceRequestManagement/Controllers/ServiceRequestsController.cs`,
-  `tests/SAloha.Api.Tests/ItilModulesTests.cs` ; `RequestTasksTests.cs` et `DashboardTests.cs`
-  renvoient désormais le responsable (groupe d'exécution) avec la fiche, qu'un envoi sans
-  responsable effaçait avant de passer En cours
-- **Documentation** : spécification des demandes (§ 4, REQ-13), de l'amélioration continue
-  (§ 4), synthèse des pratiques
-- **Commit** : correction de #227
+- **What**: `PUT /api/requests/{id}` refuses (400 “Appoint the owner…”) to move an approved request
+  to In progress without an owner. New rule REQ-13, counted in the
+  summary of the practices. The documentation remainder of the issue is settled: the row
+  “Completed → …” of the continual improvement transitions moves to ✅ CSI-11 (final
+  status enforced by the transition graph); the row “In progress → Completed” already was.
+- **Why**: tacit decision of 2026-11-09 (tier 6, option A of the file of
+  2026-11-04): a request in progress has someone to fulfil it. A catalogue request
+  already receives the fulfilment group of its model at approval (REQ-23): the
+  extra step only matters for a free request or a model without a group. The demo
+  loader moves no request to In progress.
+- **Files**: `backend/Modules/ServiceRequestManagement/Controllers/ServiceRequestsController.cs`,
+  `tests/SAloha.Api.Tests/ItilModulesTests.cs`; `RequestTasksTests.cs` and `DashboardTests.cs`
+  now send back the owner (fulfilment group) with the record, which a submission without an
+  owner used to clear before moving to In progress
+- **Documentation**: request specification (§ 4, REQ-13), continual improvement
+  specification (§ 4), summary of the practices
+- **Commit**: fix for #227

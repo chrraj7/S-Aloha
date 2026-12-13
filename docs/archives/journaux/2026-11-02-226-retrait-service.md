@@ -1,20 +1,20 @@
-# 2026-11-02 — Retrait d'un service sous condition (SLM-16)
+# 2026-11-02 — Retiring a service under conditions (SLM-16)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : le passage d'un service à Retiré est refusé (400, références en cause citées)
-  tant qu'il porte un SLA En vigueur, un incident ouvert (ni Résolu ni Clos) ou une demande
-  ouverte (ni Satisfaite, Close, Rejetée ni Annulée). Le contrôle se fait au retrait
-  seulement. Un test d'API (refus pour le SLA, puis l'incident, puis la demande, puis
-  acceptation), qui échoue sans la correction ; le test SLM-15 résout son incident avant de
-  retirer le service.
-- **Pourquoi** : la condition figurait au tableau des transitions (§ 4) sous l'identifiant
-  SLM-15, qui dit autre chose ; elle n'était pas tenue, et un SLA resté En vigueur sur un
-  service retiré continuait d'alerter et de proposer des améliorations (#226). Elle reçoit
-  l'identifiant SLM-16 ; les états « ouverts » reprennent ceux de CFG-13 (`Done` de chaque
-  pratique).
-- **Fichiers** : `backend/Modules/ServiceLevelManagement/Controllers/ServicesController.cs`,
+- **What**: moving a service to Retired is refused (400, references concerned cited)
+  as long as it carries an Active SLA, an open incident (neither Resolved nor Closed) or an open
+  request (neither Fulfilled, Closed, Rejected nor Cancelled). The check is done at retirement
+  only. An API test (refusal for the SLA, then the incident, then the request, then
+  acceptance), which fails without the fix; the SLM-15 test resolves its incident before
+  retiring the service.
+- **Why**: the condition appeared in the transitions table (§ 4) under the identifier
+  SLM-15, which says something else; it was not enforced, and an SLA left Active on a
+  retired service kept alerting and proposing improvements (#226). It receives
+  the identifier SLM-16; the “open” states take up those of CFG-13 (`Done` of each
+  practice).
+- **Files**: `backend/Modules/ServiceLevelManagement/Controllers/ServicesController.cs`,
   `tests/SAloha.Api.Tests/ServiceLevelExitMvpTests.cs`
-- **Documentation** : gestion des niveaux de service (transitions, SLM-16, scénario),
-  synthèse des pratiques, CHANGELOG (§ Corrigé)
-- **Commit** : correction de #226
+- **Documentation**: service level management (transitions, SLM-16, scenario),
+  summary of the practices, CHANGELOG (§ Fixed)
+- **Commit**: fix for #226

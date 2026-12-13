@@ -1,13 +1,13 @@
-# 2026-11-03 — #239 : CORS, une origine configurée avec une barre oblique finale est admise
+# 2026-11-03 — #239: CORS, an origin configured with a trailing slash is accepted
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : les valeurs de `Cors:AllowedOrigins` perdent leurs espaces et leur barre oblique
-  finale à la lecture ; `https://frontend.example/` admet désormais l'origine
+- **What**: the values of `Cors:AllowedOrigins` lose their spaces and their trailing slash
+  when read; `https://frontend.example/` now allows the origin
   `https://frontend.example`.
-- **Pourquoi** : l'en-tête `Origin` n'a jamais de barre finale et `WithOrigins` compare la
-  valeur telle quelle : l'origine était refusée sans message alors que l'exploitant la croyait
-  ouverte.
-- **Fichiers** : `backend/Program.cs`, `tests/SAloha.Api.Tests/CorsTests.cs`
-- **Documentation** : exploitation § configuration (`Cors:AllowedOrigins`)
-- **Commit** : correction de #239
+- **Why**: the `Origin` header never has a trailing slash and `WithOrigins` compares the
+  value as it is: the origin was refused without a message while the operator believed it
+  open.
+- **Files**: `backend/Program.cs`, `tests/SAloha.Api.Tests/CorsTests.cs`
+- **Documentation**: operations § configuration (`Cors:AllowedOrigins`)
+- **Commit**: fix for #239

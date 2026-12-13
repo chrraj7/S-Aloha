@@ -1,27 +1,27 @@
-# 2026-11-24 — F12 spécifié : évaluations sur référentiels importés (REF-01 à REF-15, ADR-0025)
+# 2026-11-24 — F12 specified: assessments against imported frameworks (REF-01 to REF-15, ADR-0025)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : spécification de la pratique « Évaluations sur référentiels importés », au
-  gabarit des pratiques, 15 règles en lot 3 : import CSV par l'Admin avec association des
-  colonnes et aperçu (REF-01), contrôles tout ou rien (REF-02), fiche et attestation du droit
-  d'usage (REF-03), échelle pondérée de 2 à 6 valeurs (REF-04), statuts Brouillon, Publié,
-  Retiré (REF-05), versions rapprochées par identifiant (REF-06), évaluations dans le registre
-  et le cycle de vie de NIS 2, version figée (REF-07, REF-08), score (REF-09), niveau atteint
-  par la règle cumulative des modèles de maturité et progression du niveau suivant (REF-10),
-  écarts et actions d'amélioration (REF-11), comparaison (REF-12), export (REF-13),
-  consultation (REF-14), reporting (REF-15). ADR-0025, **proposé** : rien du référentiel
-  dans le dépôt, format, échelle et niveaux réglés à l'import.
-- **Pourquoi** : F12 était « à spécifier d'abord (format d'import, échelle, calcul des
-  niveaux) » ; spécification demandée par le mainteneur le 2026-11-24.
-- **Preuve** : exemples chiffrés des scénarios recalculés (REF-09 : 50,0 % ; REF-10 :
-  niveau 1, progression 50 %, score 87,5 %) ; `scripts/check-docs.py` sans problème.
-- **Fichiers** : —
-- **Documentation** : `docs/reference/practices/imported-framework-assessments.md` (nouveau),
-  `docs/decisions/adr-0025-imported-compliance-frameworks.md` (nouveau),
-  `docs/decisions/readme.md`, `docs/reference/business-rules.md` (préfixe REF),
-  `docs/reference/practices/readme.md` (synthèse : 15 🔜 en lot 3), `docs/action-plan.md`
-  (F12 spécifié, prochaine séance)
-- **Soldé du plan d'action** : la spécification de F12 ; restent la confirmation des points de
-  l'ADR-0025 par le mainteneur, puis l'implémentation.
-- **Commit** : F12
+- **What**: specification of the practice “Assessments against imported frameworks”, on
+  the practices' template, 15 rules in batch 3: CSV import by the Admin with mapping of the
+  columns and preview (REF-01), all-or-nothing checks (REF-02), record and attestation of the right
+  of use (REF-03), weighted scale of 2 to 6 values (REF-04), statuses Draft, Published,
+  Withdrawn (REF-05), versions matched by identifier (REF-06), assessments in the register
+  and the life cycle of NIS 2, frozen version (REF-07, REF-08), score (REF-09), level reached
+  by the cumulative rule of maturity models and progress towards the next level (REF-10),
+  gaps and improvement actions (REF-11), comparison (REF-12), export (REF-13),
+  consultation (REF-14), reporting (REF-15). ADR-0025, **proposed**: nothing of the framework
+  in the repository, format, scale and levels set at import.
+- **Why**: F12 was “to be specified first (import format, scale, computation of the
+  levels)”; specification requested by the maintainer on 2026-11-24.
+- **Proof**: figures of the scenarios recomputed (REF-09: 50.0 %; REF-10:
+  level 1, progress 50 %, score 87.5 %); `scripts/check-docs.py` without problems.
+- **Files**: —
+- **Documentation**: `docs/reference/practices/imported-framework-assessments.md` (new),
+  `docs/decisions/adr-0025-imported-compliance-frameworks.md` (new),
+  `docs/decisions/readme.md`, `docs/reference/business-rules.md` (REF prefix),
+  `docs/reference/practices/readme.md` (summary: 15 🔜 in batch 3), `docs/action-plan.md`
+  (F12 specified, next session)
+- **Settled from the action plan**: the specification of F12; the confirmation of the points of
+  ADR-0025 by the maintainer remains, then the implementation.
+- **Commit**: F12

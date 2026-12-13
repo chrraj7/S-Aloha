@@ -1,22 +1,22 @@
-# 2026-11-16 — SLM-10 : la fiche d'un incident enregistrée telle quelle garde un service hors catalogue (#310)
+# 2026-11-16 — SLM-10: an incident's record saved as it is keeps a service outside the catalogue (#310)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : `PUT /api/incidents/{id}` garde le libellé de service enregistré quand le corps ne
-  porte ni `serviceId` ni `affectedService` et que l'incident n'a pas de service du catalogue.
-  Un libellé envoyé (même vide) le remplace toujours ; un service du catalogue retiré
-  (`serviceId` absent) emporte toujours son nom recopié.
-- **Pourquoi** : la fiche d'un incident n'envoie que `serviceId`. Sur un incident au service
-  hors catalogue (SLM-10 : « simple libellé » — client de l'API, données antérieures, demande
-  requalifiée par REQ-12), l'API effaçait le libellé à chaque enregistrement : il disparaissait
-  de la fiche, de la liste et du reporting (revue du 2026-11-14). Même défaut que #307 pour les
-  demandes, même garde.
-- **Vérifié** : `ServiceLevelExitMvpTests.SLM_10_INC_20_la_fiche_d_un_incident_enregistree_telle_quelle_garde_un_service_hors_catalogue`
-  (corps de la fiche : libellé gardé ; service du catalogue choisi puis retiré : l'ancien
-  libellé ne revient pas ; libellé vidé exprès : retiré), rouge sans la correction.
-- **Reste** : la fiche n'affiche pas le libellé d'un service hors catalogue ; il ne se lit que
-  dans la liste et ne se retire que par l'API.
-- **Fichiers** : `backend/Modules/IncidentManagement/Controllers/IncidentsController.cs`,
+- **What**: `PUT /api/incidents/{id}` keeps the saved service label when the body
+  carries neither `serviceId` nor `affectedService` and the incident has no catalogue service.
+  A label sent (even empty) always replaces it; a catalogue service removed
+  (`serviceId` absent) still takes its copied name with it.
+- **Why**: an incident's record sends only `serviceId`. On an incident whose service is
+  outside the catalogue (SLM-10: “a mere label” — API client, earlier data, request
+  requalified through REQ-12), the API erased the label at each save: it disappeared
+  from the record, the list and reporting (review of 2026-11-14). Same defect as #307 for
+  requests, same guard.
+- **Checked**: `ServiceLevelExitMvpTests.SLM_10_INC_20_la_fiche_d_un_incident_enregistree_telle_quelle_garde_un_service_hors_catalogue`
+  (record body: label kept; catalogue service chosen then removed: the old
+  label does not come back; label emptied on purpose: removed), red without the fix.
+- **Left**: the record does not show the label of a service outside the catalogue; it is read only
+  in the list and removed only through the API.
+- **Files**: `backend/Modules/IncidentManagement/Controllers/IncidentsController.cs`,
   `tests/SAloha.Api.Tests/ServiceLevelExitMvpTests.cs`
-- **Documentation** : aucune règle ne change (SLM-10, INC-20 tenues comme écrites)
-- **Commit** : correction de #310
+- **Documentation**: no rule changes (SLM-10, INC-20 enforced as written)
+- **Commit**: fix for #310

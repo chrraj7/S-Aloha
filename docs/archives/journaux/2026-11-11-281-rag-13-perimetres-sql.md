@@ -1,22 +1,22 @@
-# 2026-11-11 — RAG-13 : les périmètres filtrés dans la requête de recherche (#281)
+# 2026-11-11 — RAG-13: perimeters filtered in the search query (#281)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : la recherche et les cas similaires filtrent les périmètres de l'utilisateur dans
-  les requêtes lexicale (EF) et vectorielle (SQL pgvector), par sous-requête sur
-  l'enregistrement vivant (article publié ou de ses périmètres, problème ou incident de ses
-  périmètres). `SearchController.VisibleAsync` et les « trois fois plus de candidats »
-  disparaissent ; l'Admin n'a pas de filtre.
-- **Pourquoi** : filtré après le classement, un utilisateur aux périmètres étroits recevait une
-  liste courte, voire vide, alors que des résultats visibles existaient plus loin ; accord du
-  mainteneur du 2026-11-09 (#281), possible depuis l'ADR-0022. Préalable d'un serveur MCP.
-- **Vérifié** : `RAG_13_le_filtre_des_perimetres_precede_le_classement` (quatre incidents du
-  Siège en tête, un de l'Usine après ; l'utilisateur de l'Usine, limite 1, le trouve ; un
-  incident déplacé se trouve depuis le nouveau périmètre aussitôt) échoue sur `main` et passe ;
-  `SearchTests` et `PER_09` verts. Plan d'exécution (essai jetable, 3 000 passages) : `Index
-  Scan using "IX_SearchPassages_EmbeddingVector"` avec le filtre, les sous-requêtes en
-  ensembles hachés calculés une fois.
-- **Fichiers** : `backend/Core/Search/HybridSearch.cs`, `backend/Core/Search/SearchController.cs`,
+- **What**: search and similar cases filter the user's perimeters in
+  the lexical (EF) and vector (SQL pgvector) queries, by a subquery on
+  the live record (article published or of their perimeters, problem or incident of their
+  perimeters). `SearchController.VisibleAsync` and the “three times as many candidates”
+  disappear; the Admin has no filter.
+- **Why**: filtered after ranking, a user with narrow perimeters received a
+  short list, even an empty one, whereas visible results existed further down; the
+  maintainer's agreement of 2026-11-09 (#281), possible since ADR-0022. Prerequisite for an MCP server.
+- **Checked**: `RAG_13_le_filtre_des_perimetres_precede_le_classement` (four incidents of the
+  head office at the top, one of the factory after; the factory's user, limit 1, finds it; an
+  incident moved is found from the new perimeter at once) fails on `main` and passes;
+  `SearchTests` and `PER_09` green. Execution plan (disposable trial, 3,000 passages): `Index
+  Scan using "IX_SearchPassages_EmbeddingVector"` with the filter, the subqueries as
+  hashed sets computed once.
+- **Files**: `backend/Core/Search/HybridSearch.cs`, `backend/Core/Search/SearchController.cs`,
   `tests/SAloha.Api.Tests/PerimeterViewsTests.cs`
-- **Documentation** : recherche (RAG-13), ADR-0022 (suite faite)
-- **Commit** : #281, RAG-13
+- **Documentation**: search (RAG-13), ADR-0022 (follow-up done)
+- **Commit**: #281, RAG-13

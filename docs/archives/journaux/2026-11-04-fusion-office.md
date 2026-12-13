@@ -1,13 +1,13 @@
-# 2026-11-04 — L'étiquette `fusion-office` n'est plus perdue
+# 2026-11-04 — The `fusion-office` label is no longer lost
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : le workflow `fusion-office.yml` repose l'étiquette `fusion-office` sur une PR
-  fusionnée qui ne la porte pas, dès que le compte du mainteneur y commente « Fusion
-  d'office ». Il ne lit que l'API et n'exécute rien du dépôt.
-- **Pourquoi** : #254 a été fusionnée le 2026-11-04 avec ce commentaire mais sans
-  l'étiquette, alors que #252 et #253, fusionnées dans la même passe, la portent. Le suivi des
-  fusions d'office s'appuie sur cette étiquette.
-- **Fichiers** : `.github/workflows/fusion-office.yml`
-- **Documentation** : architecture § Intégration continue
-- **Commit** : étiquette `fusion-office` reposée d'office
+- **What**: the `fusion-office.yml` workflow sets the `fusion-office` label again on a merged
+  PR that does not carry it, as soon as the maintainer's account comments “Fusion
+  d'office” on it. It only reads the API and runs nothing from the repository.
+- **Why**: #254 was merged on 2026-11-04 with that comment but without
+  the label, whereas #252 and #253, merged in the same pass, carry it. The tracking of
+  automatic merges relies on this label.
+- **Files**: `.github/workflows/fusion-office.yml`
+- **Documentation**: architecture § Continuous integration
+- **Commit**: `fusion-office` label set again automatically

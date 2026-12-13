@@ -1,25 +1,25 @@
-# 2026-11-30 — F15 étape 1b : saisie protégée, ce qui presse au-dessus du formulaire
+# 2026-11-30 — F15 step 1b: protected input, what is pressing above the form
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : étape 1b du chantier F15 (#449). Le formulaire d'une fiche (`RecordDetail`) n'est
-  plus recréé à chaque rechargement mais seulement en changeant d'enregistrement ; les champs
-  modifiés gardent la valeur saisie, les autres suivent l'enregistrement rechargé ; il reste
-  monté sur les autres onglets. Une garde (`core/unsavedGuard.js`) demande confirmation avant de
-  quitter une fiche modifiée : lien de l'application, palette « Aller à », déconnexion,
-  fermeture ou rechargement de l'onglet. Nouveau rendu `urgent` au-dessus du formulaire : panne
-  probable, suggestions du tri et déclarations réglementaires (incident), propositions de la CMDB
-  assistée (CI), échéances légales et rubriques (déclaration).
-- **Pourquoi** : constats 39, 40, 49 (haute), 55, 57 (moyenne) et 64 (haute) de
-  l'[audit du contenu des pages](../audit-contenus-2026-11-30.md) : appliquer une suggestion
-  ou enregistrer les attributs d'un CI effaçait la saisie sans avertir, et l'urgent venait sous
-  le formulaire.
-- **Preuve** : `RecordDetail.saisie.test.jsx` (saisie gardée au rechargement par un encadré et
-  au changement d'onglet, encadré urgent avant le formulaire, confirmation avant de quitter puis
-  plus après l'enregistrement) ; suite Vitest complète verte.
-- **Fichiers** : `frontend/src/core/components/RecordDetail.jsx`,
-  `frontend/src/core/unsavedGuard.js`, `CommandPalette.jsx`, `Layout.jsx`, fiches incident, CI
-  et déclaration
-- **Documentation** : `docs/reference/frontend.md` (§ Onglets communs des fiches), plan
-  d'action (étape 1b)
-- **Commit** : F15 étape 1b
+- **What**: step 1b of workstream F15 (#449). A record's form (`RecordDetail`) is
+  no longer recreated at each reload but only when changing record; the
+  modified fields keep the value entered, the others follow the reloaded record; it stays
+  mounted on the other tabs. A guard (`core/unsavedGuard.js`) asks for confirmation before
+  leaving a modified record: link of the application, “Go to” palette, sign-out,
+  closing or reloading the tab. New `urgent` render above the form: probable
+  outage, triage suggestions and regulatory notifications (incident), Assisted CMDB
+  proposals (CI), legal deadlines and sections (notification).
+- **Why**: findings 39, 40, 49 (high), 55, 57 (medium) and 64 (high) of
+  the [audit of the pages' content](../audit-contenus-2026-11-30.md): applying a suggestion
+  or saving a CI's attributes erased the input without warning, and what was urgent came below
+  the form.
+- **Proof**: `RecordDetail.saisie.test.jsx` (input kept on a reload by a panel and
+  when changing tab, urgent panel before the form, confirmation before leaving then
+  no longer after saving); complete Vitest suite green.
+- **Files**: `frontend/src/core/components/RecordDetail.jsx`,
+  `frontend/src/core/unsavedGuard.js`, `CommandPalette.jsx`, `Layout.jsx`, incident, CI
+  and notification records
+- **Documentation**: `docs/reference/frontend.md` (§ Common tabs of records), action
+  plan (step 1b)
+- **Commit**: F15 step 1b

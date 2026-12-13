@@ -1,16 +1,16 @@
-# 2026-11-09 — KB-03, KB-16 : le seul rédacteur ne republie pas seul sa retouche
+# 2026-11-09 — KB-03, KB-16: the only author does not republish their rework alone
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : `KnowledgeController` surcharge `StatusAfterManagerEditAsync`. La retouche du
-  titre, du résumé, du contenu ou du type d'un article publié par un gestionnaire non Admin
-  qui en serait le seul rédacteur (KB-16, d'après le journal d'audit) le ramène en Brouillon,
-  sans nouvelle version. Les autres gestionnaires gardent l'exception de KB-03 (la retouche
-  vaut publication).
-- **Pourquoi** : KB-16 n'était vérifié qu'à l'entrée dans Publié ; le seul rédacteur
-  réécrivait l'article publié et le republiait sans relecture (#215). Décision tacite du
-  2026-11-09 (option A), comme pour les changements (#210, #214).
-- **Fichiers** : `backend/Modules/KnowledgeManagement/Controllers/KnowledgeController.cs`,
+- **What**: `KnowledgeController` overrides `StatusAfterManagerEditAsync`. Reworking the
+  title, summary, content or type of a published article by a non-Admin manager
+  who would be its only author (KB-16, according to the audit log) brings it back to Draft,
+  without a new version. The other managers keep the KB-03 exception (the rework
+  counts as publication).
+- **Why**: KB-16 was checked only on entering Published; the only author
+  rewrote the published article and republished it without review (#215). Tacit decision of
+  2026-11-09 (option A), as for changes (#210, #214).
+- **Files**: `backend/Modules/KnowledgeManagement/Controllers/KnowledgeController.cs`,
   `tests/SAloha.Api.Tests/KnowledgeLot3Tests.cs`
-- **Documentation** : spécification des connaissances (KB-03, KB-16, transitions, scénarios)
-- **Commit** : correction de #215
+- **Documentation**: knowledge specification (KB-03, KB-16, transitions, scenarios)
+- **Commit**: fix for #215

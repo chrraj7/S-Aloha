@@ -1,21 +1,21 @@
-# 2026-11-10 — REQ-04 : une demande modifiée après l'approbation repart à l'approbation (#257)
+# 2026-11-10 — REQ-04: a request modified after approval goes back to approval (#257)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : modifier l'objet demandé, le service ou le bénéficiaire d'une demande Approuvée
-  ou En cours la ramène à Soumise : l'approbation est effacée et les approbateurs sont
-  notifiés. Sur une demande Satisfaite ou Close, ces champs ne se modifient plus (400). Le
-  bénéficiaire ne change que par le demandeur ou un gestionnaire (400 sinon). Le titre et la
-  description restent libres. Nouveau point d'extension `StatusAfterValidation` du
-  contrôleur commun : il décide du statut après la recopie et la validation, sur les valeurs
-  normalisées (objet repris du modèle, service résolu), et il ne change rien pour les autres
-  pratiques.
-- **Pourquoi** : décision tacite du 2026-11-09 (palier 6, option D du dossier du
-  2026-11-04). Une approbation doit couvrir ce qui a été approuvé, et un tiers ne doit pas
-  pouvoir se faire bénéficiaire pour contester (REQ-10) ou noter (REQ-32). Le changement
-  suit déjà la même règle (#209, #214).
-- **Fichiers** : `backend/Core/Records/RecordController.cs`,
+- **What**: changing the requested item, the service or the beneficiary of an Approved
+  or In progress request brings it back to Submitted: the approval is cleared and the approvers are
+  notified. On a Fulfilled or Closed request, these fields can no longer be changed (400). The
+  beneficiary changes only by the requester or a manager (400 otherwise). The title and the
+  description stay free. New extension point `StatusAfterValidation` of the
+  common controller: it decides the status after copying and validation, on the
+  normalised values (item taken from the model, service resolved), and it changes nothing for the other
+  practices.
+- **Why**: tacit decision of 2026-11-09 (tier 6, option D of the file of
+  2026-11-04). An approval must cover what was approved, and a third party must not
+  be able to make themselves beneficiary to dispute (REQ-10) or rate (REQ-32). The change
+  already follows the same rule (#209, #214).
+- **Files**: `backend/Core/Records/RecordController.cs`,
   `backend/Modules/ServiceRequestManagement/Controllers/ServiceRequestsController.cs`,
   `tests/SAloha.Api.Tests/RequestReworkTests.cs`
-- **Documentation** : spécification des demandes (§ 2, § 4, REQ-04, REQ-07)
-- **Commit** : correction de #257
+- **Documentation**: request specification (§ 2, § 4, REQ-04, REQ-07)
+- **Commit**: fix for #257

@@ -1,18 +1,18 @@
-# 2026-10-30 — Résolution en cascade : les enfants majeurs sans problème restent ouverts (INC-15, INC-16)
+# 2026-10-30 — Cascading resolution: major children without a problem stay open (INC-15, INC-16)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : à la résolution d'un parent, un enfant majeur sans problème relié n'est plus
-  résolu avec lui ; la réponse de la résolution porte un champ ajouté à la vue de l'incident,
-  `unresolvedChildren: [{ reference, reason }]`, absent sinon. Les autres enfants ouverts
-  passent Résolu comme avant ; le rattachement d'un majeur comme enfant reste permis. Un test
-  d'API (trois enfants : majeur sans problème, majeur relié, ordinaire), qui échoue sans la
-  correction ; instantané OpenAPI mis à jour (`unresolvedChildren`, `UnresolvedChildView`).
-- **Pourquoi** : #200, partie (b) ; décisions du mainteneur du 2026-10-26 (INC-15 sans
-  exception, cascade qui saute les majeurs sans problème) et du 2026-10-29 (découpage en trois
-  PR, forme de la liste).
-- **Fichiers** : `backend/Modules/IncidentManagement/Controllers/IncidentsController.cs`,
+- **What**: when a parent is resolved, a major child without a linked problem is no longer
+  resolved with it; the response of the resolution carries a field added to the incident's view,
+  `unresolvedChildren: [{ reference, reason }]`, absent otherwise. The other open children
+  move to Resolved as before; attaching a major one as a child remains allowed. An API test
+  (three children: major without a problem, major linked, ordinary), which fails without the
+  fix; OpenAPI snapshot updated (`unresolvedChildren`, `UnresolvedChildView`).
+- **Why**: #200, part (b); the maintainer's decisions of 2026-10-26 (INC-15 without
+  exception, a cascade that skips the major ones without a problem) and of 2026-10-29 (split into three
+  PRs, form of the list).
+- **Files**: `backend/Modules/IncidentManagement/Controllers/IncidentsController.cs`,
   `backend/Modules/IncidentManagement/Models/Views.cs`,
   `tests/SAloha.Api.Tests/IncidentLot3Tests.cs`, `tests/SAloha.Api.Tests/openapi-reponses.json`
-- **Documentation** : gestion des incidents (INC-16, § 9, § 10), CHANGELOG (§ Corrigé)
-- **Commit** : correction de #200, partie (b)
+- **Documentation**: incident management (INC-16, § 9, § 10), CHANGELOG (§ Fixed)
+- **Commit**: fix for #200, part (b)

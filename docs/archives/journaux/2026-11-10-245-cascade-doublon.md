@@ -1,16 +1,16 @@
-# 2026-11-10 — INC-16 : la cascade ne recopie pas le code Doublon (#245)
+# 2026-11-10 — INC-16: the cascade does not copy the Duplicate code (#245)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : résoudre un incident parent avec le code *Doublon* ne résout plus ses enfants
-  ouverts : ils restent ouverts, sans code, et la réponse les liste dans
-  `unresolvedChildren` avec la raison (« Parent résolu en doublon (INC-08)… »). Les autres
-  codes cascadent comme avant.
-- **Pourquoi** : décision tacite du 2026-11-09 (palier 6, option B du dossier du
-  2026-11-04) : la cascade ne fait jamais ce que l'API refuserait en direct ; INC-08 exige
-  qu'un doublon soit relié à l'incident conservé, ce que la cascade ne sait pas faire. Même
-  traitement que les enfants majeurs sans problème relié (INC-15, décision du 2026-10-26).
-- **Fichiers** : `backend/Modules/IncidentManagement/Controllers/IncidentsController.cs`,
+- **What**: resolving a parent incident with the *Duplicate* code no longer resolves its
+  open children: they stay open, without a code, and the response lists them in
+  `unresolvedChildren` with the reason (“Parent resolved as a duplicate (INC-08)…”). The other
+  codes cascade as before.
+- **Why**: tacit decision of 2026-11-09 (tier 6, option B of the file of
+  2026-11-04): the cascade never does what the API would refuse directly; INC-08 requires
+  a duplicate to be linked to the kept incident, which the cascade cannot do. Same
+  treatment as the major children without a linked problem (INC-15, decision of 2026-10-26).
+- **Files**: `backend/Modules/IncidentManagement/Controllers/IncidentsController.cs`,
   `tests/SAloha.Api.Tests/IncidentLot3Tests.cs`
-- **Documentation** : spécification des incidents (INC-16 et son scénario)
-- **Commit** : correction de #245
+- **Documentation**: incident specification (INC-16 and its scenario)
+- **Commit**: fix for #245

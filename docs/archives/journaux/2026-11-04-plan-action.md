@@ -1,13 +1,13 @@
-# 2026-11-04 — Plan d'action remis à l'état des issues
+# 2026-11-04 — Action plan brought back to the state of the issues
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : le plan d'action ne cite plus comme ouvertes les issues de la communauté #120
-  à #125, fermées ; S3 et O1 y sont notés faits ; la date de la prochaine séance est mise à
-  jour.
-- **Pourquoi** : l'en-tête datait du 2026-11-02 alors que #121, #122, #123 et #125 ont été
-  fermées depuis, et #124 dès le 2026-10-23.
-- **Soldé du plan d'action** : F5 (import en masse, attributs par type, exactitude de la
-  CMDB CFG-32 par #124, CI à vérifier par #125).
-- **Fichiers** : `docs/action-plan.md`
-- **Commit** : plan d'action remis à l'état des issues
+- **What**: the action plan no longer cites as open the community issues #120
+  to #125, which are closed; S3 and O1 are noted as done there; the date of the next session is
+  updated.
+- **Why**: the header dated from 2026-11-02 whereas #121, #122, #123 and #125 have been
+  closed since, and #124 as early as 2026-10-23.
+- **Settled from the action plan**: F5 (bulk import, attributes per type, CMDB accuracy
+  CFG-32 by #124, CIs to verify by #125).
+- **Files**: `docs/action-plan.md`
+- **Commit**: action plan brought back to the state of the issues

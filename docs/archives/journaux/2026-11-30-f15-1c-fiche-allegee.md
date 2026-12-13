@@ -1,26 +1,26 @@
-# 2026-11-30 — F15 étape 1c : fiche allégée, étapes suivantes en boutons
+# 2026-11-30 — F15 step 1c: lighter record, next steps as buttons
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : étape 1c du chantier F15 (#449), qui clôt l'étape 1. `RecordForm` passe
-  l'enregistrement aux conditions d'affichage (`when(form, record)`) et accepte `requiredIn`
-  (statuts qui rendent un champ obligatoire). Sur un incident, résolution et code ne paraissent
-  qu'au statut Résolu ou Clos, le motif d'attente qu'En attente, le motif de réouverture qu'en
-  rouvrant, le motif d'escalade qu'en changeant de responsable. `RecordDetail` offre les étapes
-  suivantes en boutons, d'après le graphe des transitions, et annonce les champs à renseigner ;
-  replie les règles de la pratique ; compte les liens, commentaires et pièces jointes dans les
-  onglets. Au passage, la mise à jour de la fiche (étape 1b) lit les champs saisis par une
-  référence et ne s'exécute plus au montage : une frappe juste après l'affichage était écrasée
-  (vu une fois sur la CI de #457).
-- **Pourquoi** : constats 38 (en partie), 42, 43 et 47 de
-  l'[audit du contenu des pages](../audit-contenus-2026-11-30.md) : l'action principale se
-  cachait dans une liste, et un incident Nouveau montrait les champs de toutes les étapes.
-- **Preuve** : `RecordDetail.allegee.test.jsx` (configuration réelle des incidents : champs
-  d'étape absents, bouton « Résolu » qui fait paraître et exige résolution et code, motif de
-  réouverture en rouvrant, règles repliées, onglets comptés) ; suite Vitest complète, cinq
-  passages stables ; construction de l'interface.
-- **Fichiers** : `frontend/src/core/components/RecordDetail.jsx`, `RecordForm.jsx`,
+- **What**: step 1c of workstream F15 (#449), which closes step 1. `RecordForm` passes
+  the record to the display conditions (`when(form, record)`) and accepts `requiredIn`
+  (statuses that make a field mandatory). On an incident, resolution and code appear
+  only in the Resolved or Closed status, the reason for waiting only in On hold, the reopening reason only when
+  reopening, the escalation reason only when changing owner. `RecordDetail` offers the next
+  steps as buttons, according to the transition graph, and announces the fields to fill in;
+  collapses the rules of the practice; counts the links, comments and attachments in the
+  tabs. Along the way, the update of the record (step 1b) reads the fields entered through a
+  reference and no longer runs at mount: a keystroke right after display was overwritten
+  (seen once on the CI of #457).
+- **Why**: findings 38 (in part), 42, 43 and 47 of
+  the [audit of the pages' content](../audit-contenus-2026-11-30.md): the main action
+  hid in a list, and a New incident showed the fields of every step.
+- **Proof**: `RecordDetail.allegee.test.jsx` (real configuration of incidents: step
+  fields absent, “Resolved” button that brings up and requires resolution and code, reopening
+  reason when reopening, rules collapsed, tabs counted); complete Vitest suite, five
+  stable runs; build of the interface.
+- **Files**: `frontend/src/core/components/RecordDetail.jsx`, `RecordForm.jsx`,
   `frontend/src/modules/incident-management/config.jsx`, `frontend/src/styles.css`
-- **Documentation** : `docs/reference/frontend.md` (§ Modules décrits par configuration,
-  § Onglets communs des fiches), plan d'action (étape 1 faite)
-- **Commit** : F15 étape 1c
+- **Documentation**: `docs/reference/frontend.md` (§ Modules described by configuration,
+  § Common tabs of records), action plan (step 1 done)
+- **Commit**: F15 step 1c

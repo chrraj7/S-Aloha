@@ -1,24 +1,24 @@
-# 2026-11-30 — F15 étape 2a : console plafonnée, pannes probables, propositions de la CMDB assistée
+# 2026-11-30 — F15 step 2a: console capped, probable outages, Assisted CMDB proposals
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : étape 2a du chantier F15 (#450), côté API. `GET /api/console` accepte `limit` (1 à
-  50) : chaque liste, personnelle ou de pilotage, garde ses premières lignes et son total part
-  dans `totals` (« mes actions » en retard et en cours séparément) ; sans `limit`, la réponse est
-  entière. Nouveaux blocs de pilotage, fonctionnalités activées : `probableOutages` (« Urgent »,
-  une ligne par panne probable ouverte, qui mène au parent proposé) et `assistedCmdb`
-  (« Décisions », propositions ouvertes par tâche). Un incident de « mes incidents » n'est plus
-  recompté dans ceux des périmètres gérés.
-- **Pourquoi** : constats 1 (haute), 2 (haute) et 4 de
-  l'[audit du contenu des pages](../audit-contenus-2026-11-30.md) : les fonctionnalités
-  assistées manquaient à la console, des listes sans plafond la noyaient, et la tuile Urgent
-  comptait deux fois un même incident. Le plafond est facultatif parce que le serveur MCP (outil
-  `my_work`) et l'application mobile lisent la console entière.
-- **Preuve** : `ConsoleF15Tests` (liste plafonnée à 5 avec son total de 7, réponse entière sans
-  `limit` ; incident compté une seule fois ; pannes probables et propositions absentes puis
-  présentes selon les fonctionnalités) ; suite des tests d'API.
-- **Fichiers** : `backend/Core/Pilotage/ConsoleController.cs`,
+- **What**: step 2a of workstream F15 (#450), API side. `GET /api/console` accepts `limit` (1 to
+  50): each list, personal or steering, keeps its first rows and its total goes
+  into `totals` (“my actions” overdue and in progress separately); without `limit`, the response is
+  whole. New steering blocks, with the features enabled: `probableOutages` (“Urgent”,
+  one row per open probable outage, which leads to the proposed parent) and `assistedCmdb`
+  (“Decisions”, open proposals per task). An incident of “my incidents” is no longer
+  counted again among those of the managed perimeters.
+- **Why**: findings 1 (high), 2 (high) and 4 of
+  the [audit of the pages' content](../audit-contenus-2026-11-30.md): the assisted
+  features were missing from the console, lists without a cap drowned it, and the Urgent tile
+  counted the same incident twice. The cap is optional because the MCP server (tool
+  `my_work`) and the mobile app read the whole console.
+- **Proof**: `ConsoleF15Tests` (list capped at 5 with its total of 7, whole response without
+  `limit`; incident counted only once; probable outages and proposals absent then
+  present according to the features); API test suite.
+- **Files**: `backend/Core/Pilotage/ConsoleController.cs`,
   `tests/SAloha.Api.Tests/ConsoleF15Tests.cs`
-- **Documentation** : `docs/reference/business-rules.md` (§ 2), `docs/reference/architecture.md`
-  (route), plan d'action (étape 1 faite, 2a)
-- **Commit** : F15 étape 2a
+- **Documentation**: `docs/reference/business-rules.md` (§ 2), `docs/reference/architecture.md`
+  (route), action plan (step 1 done, 2a)
+- **Commit**: F15 step 2a
