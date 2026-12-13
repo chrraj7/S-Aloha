@@ -148,7 +148,7 @@ cible ce mois (Urgent, gestionnaires).
 |---|---|---|
 | Volumétrie (services, SLA par statut) | | ✅ |
 | Respect des SLA | SLM-20, par SLA et par mois | ✅ (fiche du SLA) / 🔜 SLM-30 (reporting, lot 2) |
-| Disponibilité mesurée | SLM-21 | ✅ (fiche du SLA ; tableau de bord, SLM-31, [REP-45](../reporting.md#7-conformité-et-métriques)) |
+| Disponibilité mesurée | SLM-21 | ✅ (fiche du SLA ; tableau de bord, SLM-31, [REP-45](../reporting.md#7-compliance-and-metrics)) |
 | SLA à revoir, expirant | SLM-05, SLM-24 | ✅ (console, Relances) |
 
 ## 9. API

@@ -40,8 +40,8 @@
 | **Agent identity** | An identifier and a `saa_…` secret specific to one workstation, returned at enrolment: they only serve to submit its reports and are revoked one by one (CFG-59, CFG-62). |
 | **Service catalogue** | The list of services delivered to the business, with their criticality and their service hours. |
 | **Mapping** | Drawing of the CMDB in three tiers (Tier 2 Business, Tier 1 Applications and data, Tier 0 Infrastructure and technical components), at the scale of a service, a CI or the filtered CMDB ([mapping and resilience](mapping-and-resilience.md)). |
-| **RTO, RPO** | Maximum tolerable downtime (*Recovery Time Objective*) and tolerable data loss (*Recovery Point Objective*), in hours; carried by the applications, the data and, as a target, by the services ([CAR-04](mapping-and-resilience.md#31-modèle-et-carte)). |
-| **Critical path** | The longest chain of rebuild durations in a service's dependency graph: it gives the service's estimated rebuild duration ([CAR-18](mapping-and-resilience.md#33-reconstruction)). |
+| **RTO, RPO** | Maximum tolerable downtime (*Recovery Time Objective*) and tolerable data loss (*Recovery Point Objective*), in hours; carried by the applications, the data and, as a target, by the services ([CAR-04](mapping-and-resilience.md#31-model-and-map)). |
+| **Critical path** | The longest chain of rebuild durations in a service's dependency graph: it gives the service's estimated rebuild duration ([CAR-18](mapping-and-resilience.md#33-rebuild)). |
 | **SLA** | *Service Level Agreement*: an agreement between the provider and a customer, with targets (availability, resolution times). |
 | **Knowledge article** | A solution, procedure, documented known error or FAQ, published after validation and reviewed periodically. |
 | **CSI** | *Continual Service Improvement*: continual improvement of the services (ITIL *continual improvement* practice). |

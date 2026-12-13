@@ -170,7 +170,7 @@ et de l'équipe (Relances, gestionnaires), avec une notification au responsable 
 | Taux de changements réussis | Réussi / résultats renseignés | ✅ |
 | Volumétrie par statut | | ✅ |
 | Part des changements urgents | Urgent / changements créés, sur la période et par mois (reporting, onglet Changements & projets) | ✅ CHG-32 (lot 2) |
-| Changements ayant causé un incident | Changements reliés à un incident créé dans les 7 jours suivant leur mise en œuvre | ✅ CHG-33 ([REP-35](../reporting.md#6-changements-et-projets)) |
+| Changements ayant causé un incident | Changements reliés à un incident créé dans les 7 jours suivant leur mise en œuvre | ✅ CHG-33 ([REP-35](../reporting.md#6-changes-and-projects)) |
 | Délai moyen d'autorisation | `AuthorizedAt − CreatedAt`, Normal et Urgent | ✅ CHG-34 (REP-35) |
 | Respect des créneaux | Changements mis en œuvre dans leur créneau planifié | ✅ CHG-35 (REP-35) |
 

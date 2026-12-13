@@ -27,7 +27,7 @@ la résilience de l'organisation et qui prépare dès maintenant la reconstructi
 ## Décision
 
 1. **Une carte en trois tiers de la CMDB**, à trois portées : un service, un CI, la CMDB filtrée
-   ([CAR-05 à CAR-07](../reference/mapping-and-resilience.md#31-modèle-et-carte)). Les tiers
+   ([CAR-05 à CAR-07](../reference/mapping-and-resilience.md#31-model-and-map)). Les tiers
    sont ceux de la proposition, gardés tels quels (décision du mainteneur du 2026-12-09) :
    Tier 2 — Métier, Tier 1 — Applications et données, Tier 0 — Infrastructure et composants
    techniques. Le tier se déduit du type du CI ; il ne se saisit pas. Le modèle à trois couches

@@ -435,8 +435,8 @@ Espace visible dès qu'une fonctionnalité assistée est activée (OPT-04), rep�
 | Section | Entrées | Visible par | Règle | Statut |
 |---|---|---|---|---|
 | Tri assisté des tickets | Déclarer un incident (`/incidents?nouveau=1`, suggestions à la saisie) ; Réglages et mesure (`/admin/features#assisted-ticket-triage`, Admin) | Tous ; Admin | [TRI-01 à TRI-14](assisted-ticket-triage.md) | ✅ |
-| CMDB assistée | Propositions à décider (`/configuration/assisted`, avec compteur) ; Convention de nommage ; Réglages et mesure (Admin) | Gestionnaires ; Admin | [CMA-01 à CMA-12](assisted-cmdb.md#3-règles) | ✅ |
-| Rédaction assistée | Réglages (`/admin/features#assisted-drafting`, Admin) ; les brouillons se demandent depuis les fiches (incident résolu : encadré « Connaissance » ; problème relié à un incident majeur : revue), `core/components/AssistedDraft.jsx` | Admin ; demandeur | [RED-02, RED-09, RED-13](assisted-drafting.md#3-règles) | ✅ |
+| CMDB assistée | Propositions à décider (`/configuration/assisted`, avec compteur) ; Convention de nommage ; Réglages et mesure (Admin) | Gestionnaires ; Admin | [CMA-01 à CMA-12](assisted-cmdb.md#3-rules) | ✅ |
+| Rédaction assistée | Réglages (`/admin/features#assisted-drafting`, Admin) ; les brouillons se demandent depuis les fiches (incident résolu : encadré « Connaissance » ; problème relié à un incident majeur : revue), `core/components/AssistedDraft.jsx` | Admin ; demandeur | [RED-02, RED-09, RED-13](assisted-drafting.md#3-rules) | ✅ |
 | Serveur MCP | Mes jetons d'accès (`/preferences/tokens`) ; Jetons de tous les comptes (`/admin/features#mcp-server`, Admin) | Tous ; Admin | [MCP-03, MCP-09](mcp-server.md) | ✅ |
 
 ### Mon compte
@@ -464,7 +464,7 @@ tableau).
 | Import des CI (CSV) : carte « Importer des CI (CSV) » du registre des CI | Admin | [CFG-30](practices/service-configuration-management.md) | ✅ |
 | Découverte du réseau (`/settings/discovery`) : tâches de scan (balayage IP, SNMP, Active Directory, SSH, Proxmox VE, vCenter, WinRM ; cible, port, identifiant, fréquence, fenêtre, lancement, dernier passage ; le gestionnaire ne crée que le balayage IP et l'annuaire sans identifiant, et voit grisés le type, la cible, le port et l'identifiant d'une tâche qui en utilise un, CFG-46), identifiants du coffre (Admin : communautés SNMP v2c, utilisateurs SNMP v3, comptes SSH par mot de passe ou clé, jetons Proxmox, comptes vCenter et Windows ; secret jamais réaffiché), fins de support, clés d'hôte et certificats retenus (acceptation : Admin), constructeurs par préfixe MAC (import OUI : Admin) | Manager, Admin | [CFG-45 à CFG-57](practices/service-configuration-management.md) | ✅ |
 | Heures de service (calendriers) : champs d'ouverture et de fermeture de la fiche du service | Manager, Admin | [SLM-14](practices/service-level-management.md) | ✅ |
-| Convention de nommage (`/settings/naming`), la CMDB assistée activée ; pastille « Assisté » | Manager, Admin | [CMA-04](assisted-cmdb.md#3-règles) | ✅ |
+| Convention de nommage (`/settings/naming`), la CMDB assistée activée ; pastille « Assisté » | Manager, Admin | [CMA-04](assisted-cmdb.md#3-rules) | ✅ |
 | Référentiel NIS 2 (`/settings/nis2`) : version en vigueur (embarquée ou importée), import du texte des exigences, import de la structure en CSV ou XLSX (vérifier, puis enregistrer ; lignes refusées listées), export, retour à la structure embarquée, niveau de chaque exigence | Admin | [NIS-20, NIS-21, NIS-26, NIS-27](practices/nis2-compliance.md#5-règles-de-gestion) | ✅ |
 
 Le **catalogue des services** reste dans la pratique Niveaux de service : c'est un objet de

@@ -65,7 +65,7 @@ Chaque rôle dispose de sa propre console (page d'accueil « Ma console »), **o
 | | Clés d'hôte SSH et certificats changés ([CFG-53](practices/service-configuration-management.md)) des périmètres gérés : la découverte refuse la connexion tant que l'Admin n'a pas vérifié l'empreinte ; une ligne par hôte, depuis quand ; elle mène à l'onglet des clés de la découverte | Manager, Admin |
 | **Décisions** | Décisions en attente : changements Demandé/Évalué, demandes Soumise, améliorations Proposée | Manager, Admin |
 | | Problèmes à qualifier (statut Nouveau) | Manager, Admin |
-| | Propositions de la CMDB assistée à décider ([CMA-03](assisted-cmdb.md#3-règles)), par tâche (renommer, normaliser, relier…), des périmètres gérés ; la fonctionnalité activée | Manager, Admin |
+| | Propositions de la CMDB assistée à décider ([CMA-03](assisted-cmdb.md#3-rules)), par tâche (renommer, normaliser, relier…), des périmètres gérés ; la fonctionnalité activée | Manager, Admin |
 | **Relances** | Actions en retard toutes équipes, changements à relancer (CHG-30, CHG-31), demandes et projets en retard (à relancer) | Manager, Admin |
 | | Erreurs connues sans action corrective | Manager, Admin |
 | | Demandes en retard (REQ-30) | Manager, Admin |

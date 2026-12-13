@@ -1,36 +1,36 @@
-# 🔀 Tri assisté des tickets
+# 🔀 Assisted ticket triage
 
-> [Fonctionnalité optionnelle](optional-features.md) (clé `assisted-ticket-triage`,
-> conteneur commun `features`). À la saisie et à chaque enregistrement d'un incident,
-> S-Aloha suggère sa catégorie, son service, son groupe responsable et son impact, avec
-> leurs motifs, et signale les incidents ouverts qui semblent relever de la même panne.
-> Aucune suggestion n'est appliquée seule : l'agent décide. Sans modèle de langage :
-> le tri s'appuie sur la [recherche](search.md) et sur des règles. Préfixe des règles :
-> **TRI**. Décision : [ADR-0023](../decisions/adr-0023-optional-features-and-language-model.md).
+> [Optional feature](optional-features.md) (key `assisted-ticket-triage`,
+> shared `features` container). When an incident is entered and each time it is saved,
+> S-Aloha suggests its category, its service, its owner group and its impact, with
+> their reasons, and reports the open incidents that seem to belong to the same outage.
+> No suggestion is applied by itself: the agent decides. Without a language model:
+> triage relies on [search](search.md) and on rules. Rule prefix:
+> **TRI**. Decision: [ADR-0023](../decisions/adr-0023-optional-features-and-language-model.md).
 
-<sub>[← Fonctionnalités optionnelles](optional-features.md) · [Gestion des incidents](practices/incident-management.md) · [Recherche](search.md) · [Règles métier](business-rules.md)</sub>
+<sub>[← Optional features](optional-features.md) · [Incident management](practices/incident-management.md) · [Search](search.md) · [Business rules](business-rules.md)</sub>
 
-## 1. Objectif
+## 1. Purpose
 
-Réduire le temps passé à qualifier et aiguiller un incident (catégorisation, priorisation,
-affectation, ITIL *Incident management*), et repérer tôt une panne qui touche plusieurs
-utilisateurs. Le tri **propose** ; la décision, et la responsabilité, restent à l'agent.
+Reduce the time spent qualifying and routing an incident (categorisation, prioritisation,
+assignment, ITIL *Incident management*), and spot early an outage that affects several
+users. Triage **proposes**; the decision, and the responsibility, stay with the agent.
 
-Ce qui existe déjà, et que le tri ne refait pas :
+What already exists, and that triage does not redo:
 
-| Existant | Règle |
+| Existing | Rule |
 |---|---|
-| Priorité calculée par la matrice impact × urgence | [SOC-16](business-rules.md#6-priorité), [INC-02](practices/incident-management.md) |
-| Cas similaires, dès la saisie | [RAG-06, RAG-11](search.md) |
-| Doublons probables, fusion par l'Admin | [ADM-40, ADM-41](administration.md#5-nettoyage-des-doublons) |
-| Incident parent et incidents enfants | [INC-16](practices/incident-management.md) |
-| Incident majeur, déclaré par un Manager | [INC-13](practices/incident-management.md) |
-| SLA en risque | [INC-24](practices/incident-management.md) |
-| Escalade vers un autre groupe, avec motif | [INC-17](practices/incident-management.md) |
+| Priority computed by the impact × urgency matrix | [SOC-16](business-rules.md#6-priorité), [INC-02](practices/incident-management.md) |
+| Similar cases, while typing | [RAG-06, RAG-11](search.md) |
+| Probable duplicates, merged by the Admin | [ADM-40, ADM-41](administration.md#5-nettoyage-des-doublons) |
+| Parent incident and child incidents | [INC-16](practices/incident-management.md) |
+| Major incident, declared by a Manager | [INC-13](practices/incident-management.md) |
+| SLA at risk | [INC-24](practices/incident-management.md) |
+| Escalation to another group, with a reason | [INC-17](practices/incident-management.md) |
 
-Le tri suggère l'**impact**, jamais la priorité : celle-ci reste calculée par la matrice.
+Triage suggests the **impact**, never the priority: the priority stays computed by the matrix.
 
-## 2. Fonctionnement
+## 2. How it works
 
 ```mermaid
 sequenceDiagram
@@ -38,82 +38,82 @@ sequenceDiagram
     participant A as API
     participant T as features
     participant E as embeddings
-    Agent->>A: saisit le titre d'un incident
-    A->>T: brouillon + périmètres de l'agent (délai 2 s)
-    T->>A: cas similaires (port interne, dans ces périmètres)
-    T->>E: vecteur du brouillon
-    T-->>A: suggestions, motifs, incidents ouverts proches
-    A-->>Agent: encadré « Suggestions »
-    Agent->>A: enregistre l'incident
-    A-)T: événement « incident créé » (lu par le conteneur)
-    T->>A: propositions (catégorie, service, groupe, impact, panne probable)
-    Agent->>A: accepte, corrige ou rejette
+    Agent->>A: types an incident's title
+    A->>T: draft + the agent's perimeters (2 s timeout)
+    T->>A: similar cases (internal port, in these perimeters)
+    T->>E: vector of the draft
+    T-->>A: suggestions, reasons, close open incidents
+    A-->>Agent: “Suggestions” box
+    Agent->>A: saves the incident
+    A-)T: “incident created” event (read by the container)
+    T->>A: proposals (category, service, group, impact, probable outage)
+    Agent->>A: accepts, corrects or rejects
 ```
 
-## 3. Règles
+## 3. Rules
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| TRI-01 | **Portée** : les incidents, à la création et tant qu'ils sont Nouveau ou En cours. Les demandes de service n'entrent pas dans cette version (§ 7) | ✅ | |
-| TRI-02 | **Deux moments** : à la **saisie**, dans le formulaire de création, dès 4 caractères de titre après une courte pause de frappe (comme [RAG-11](search.md)), par un appel de l'API au conteneur borné à 2 secondes ([OPT-16](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)) ; après chaque **enregistrement**, par le fil d'événements ([OPT-12](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)), en propositions sur la fiche. Une panne du conteneur ne bloque jamais la saisie ni l'enregistrement | ✅ | |
-| TRI-03 | **Catégorie, service et groupe par vote des voisins** : les 10 incidents résolus ou clos les plus proches ([RAG-06](search.md), au-dessus du plancher de [RAG-10](search.md)) votent, chacun pour sa catégorie (active, [ADM-51](administration.md#6-catégories-paramétrage)), son service (en service au catalogue) et son groupe responsable (un responsable de type Groupe AD ; un voisin confié à une personne ne vote pas pour le groupe). Une valeur n'est suggérée que si elle réunit au moins 3 votants et la moitié des votants au moins, et si elle diffère de la valeur saisie ; deux valeurs à égalité en tête ne départagent rien, aucune suggestion. Sans service d'embeddings, les voisins viennent des mots seuls ([RAG-02](search.md)), et le motif le dit | ✅ | |
-| TRI-04 | **Impact** : la plus haute des deux valeurs suivantes est suggérée, si elle diffère de la valeur saisie. Criticité du **service** : Élevée → Élevé, Moyenne → Moyen, Faible → Faible. Criticité d'un **CI relié** ([CFG-43](practices/service-configuration-management.md)) : Vitale ou Majeure → Élevé, Standard → Moyen, Mineure → Faible. Une **panne probable** (TRI-07) suggère Élevé. La priorité suit la matrice, si l'agent accepte. Le motif nomme le service, partagé par toute l'organisation ; un CI y est cité sans être nommé (« CI relié de criticité Vitale », TRI-11) | ✅ | |
-| TRI-05 | **Corrélation par règles** : deux incidents ouverts (Nouveau, En cours, En attente) d'un même périmètre sont **liés probables** s'ils portent le même service ou sont reliés au même CI, et ont été créés à moins de 60 minutes d'intervalle (`Triage:CorrelationWindowMinutes`) | ✅ | |
-| TRI-06 | **Corrélation par le sens** : le conteneur `features` tient, pour le tri, un **index propre des incidents ouverts** (titre et description, 2 000 caractères au plus, vecteurs du service d'embeddings), en mémoire, reconstruit à son démarrage depuis l'API et tenu à jour par le fil d'événements ; un incident résolu, clos ou supprimé en sort. Deux incidents ouverts d'un même périmètre, créés dans la même fenêtre que TRI-05, sont liés probables si leur similarité cosinus atteint le seuil (`Triage:CorrelationMinSimilarity`, 0,60, calibré : TRI-12). Cet index ne sert **jamais** la recherche ni les cas similaires : l'index de la recherche ne contient toujours que du contenu validé ([RAG-01](search.md)). Sans service d'embeddings, seule TRI-05 joue | ✅ | |
-| TRI-07 | **Panne probable** : au moins 3 incidents liés probables (`Triage:OutageThreshold`), par TRI-05 ou TRI-06, forment une panne probable : des incidents liés de proche en proche, du plus ancien au plus récent. Chaque fiche du groupe affiche un bandeau (« 4 incidents ouverts sur Messagerie depuis 09:12 ») qui propose de les **rattacher à un parent** (le plus ancien du groupe, ou son parent s'il en a un, [INC-16](practices/incident-management.md)) ; aux Managers du périmètre, il propose aussi de **déclarer le parent majeur** ([INC-13](practices/incident-management.md)). Les gestionnaires du périmètre reçoivent une notification ([SOC-21](business-rules.md#8-notifications)) à la formation du groupe, une seule fois par groupe. Le conteneur, qui calcule le groupe, le signale à l'API (`POST /internal/outages`, § 5) ; l'API le garde, en vérifie les règles, notifie et sert le bandeau, même conteneur arrêté (décision du 2026-11-23) | ✅ | |
-| TRI-08 | **Motifs** : chaque suggestion dit pourquoi, en clair, et cite ses sources visibles : « 7 of the 10 closest resolved incidents have the category Mail », « service Mail, criticality High », « 4 open incidents on the service Mail », « by words only » | ✅ | |
-| TRI-09 | **Décision** ([OPT-15](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)) : l'agent accepte, corrige ou rejette. À la saisie, accepter remplit le champ du formulaire ; l'enregistrement porte alors les suggestions retenues, pour l'origine du journal d'audit ([OPT-08](optional-features.md#2-activation)) et la mesure (TRI-10). Sur une fiche, accepter un **groupe** change le responsable : c'est une escalade ([INC-17](practices/incident-management.md)), dont le motif est prérempli (« Tri assisté : 7 des 10 incidents proches traités par GRP-RESEAU »), modifiable. Rattacher à un parent et déclarer majeur suivent leurs propres règles | ✅ | |
-| TRI-10 | **Mesure** : pour chaque champ, sur 30 et 90 jours, la part des suggestions acceptées, corrigées (autre valeur retenue), rejetées et laissées (aucune décision avant que l'incident quitte « Nouveau ») ; affichée dans Administration › Fonctionnalités optionnelles › Tri assisté. Un champ dont les suggestions sont surtout corrigées se coupe (TRI-13) | ✅ | |
-| TRI-11 | **Visibilité** : à la saisie, les voisins et les incidents proches sont cherchés dans les périmètres visibles de l'agent ; en tâche de fond, dans le périmètre de l'incident ([OPT-13](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)). Une panne probable ne regroupe jamais deux périmètres. Un utilisateur ne voit les suggestions que d'un incident qu'il voit, et les motifs ne citent que ce qu'il voit | ✅ | |
-| TRI-12 | **Calibrage** : avant la version stable, un jeu d'essai fictif d'au moins 30 incidents, dont des pannes à plusieurs incidents et des incidents isolés, mesure la précision du vote (TRI-03) et de la corrélation (TRI-06) ; le seuil de similarité et le nombre de voisins sont fixés d'après la mesure, consignée ici (même démarche que [RAG-10](search.md)). **Mesure du 2026-11-23** (pile de démonstration, bge-m3 ; jeu fictif `demo/donnees/tri-assiste.json` : 32 incidents résolus, 30 essais formulés autrement, 8 incidents ouverts dont une panne de 4 ; script `demo/donnees/calibrer-tri.py`) : vote juste à 87 % pour 5 voisins (couverture 77 %), **95 à 96 % pour 10** (couverture 73 à 77 %), 100 % pour 15 (couverture 53 à 57 %) : **10 voisins**. Similarité entre incidents d'une même panne de 0,56 à 0,74, entre incidents sans rapport jusqu'à 0,56 (ouverts) et 0,67 (résolus de thèmes différents) ; à 0,60, 4 paires de la panne sur 6, aucune paire d'ouverts sans rapport, 5 paires de résolus sur 384 ; à 0,55, les 6 paires mais 22 fausses liaisons : **0,60 maintenu**, les liens de proche en proche, la fenêtre et les règles rattrapant les paires manquées. Données synthétiques : à remesurer sur des données réelles après la première version stable | ✅ | |
-| TRI-13 | **Réglages** (Admin) : nombre de voisins (5 à 20, 10), votants minimaux (2 à 10, 3), part minimale (50 à 100 %, 50), fenêtre de corrélation (15 à 240 minutes, 60), seuil de panne probable (2 à 20, 3), seuil de similarité (0,40 à 0,95), et chaque suggestion (catégorie, service, groupe, impact, panne probable) activable à part | ✅ | |
-| TRI-15 | **Mesure lue par les gestionnaires** (décidé le 2026-12-05) : la mesure de TRI-10, sur la période choisie et dans les périmètres qu'ils gèrent, dans le reporting ([REP-70](reporting.md#10-fonctionnalités-assistées)) ; l'Admin garde en Administration la mesure de toute l'installation sur 30 et 90 jours | ✅ | |
-| TRI-14 | **Conservation** : celle des propositions ([OPT-17](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)) ; l'index des incidents ouverts n'existe que dans la mémoire du conteneur | ✅ (une panne probable fermée se purge comme une proposition décidée, à 13 mois) | |
+| TRI-01 | **Scope**: incidents, at creation and as long as they are New or In progress. Service requests are not part of this version (§ 7) | ✅ | |
+| TRI-02 | **Two moments**: while **typing**, in the creation form, from 4 characters of title after a short typing pause (like [RAG-11](search.md)), through a call from the API to the container limited to 2 seconds ([OPT-16](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)); after each **save**, through the event feed ([OPT-12](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)), as proposals on the record. A container outage never blocks typing or saving | ✅ | |
+| TRI-03 | **Category, service and group by neighbours' vote**: the 10 closest resolved or closed incidents ([RAG-06](search.md), above the [RAG-10](search.md) floor) vote, each for its category (active, [ADM-51](administration.md#6-catégories-paramétrage)), its service (in service in the catalogue) and its owner group (an owner of type AD Group; a neighbour assigned to a person does not vote for the group). A value is suggested only if it gathers at least 3 voters and at least half of the voters, and if it differs from the value entered; two values tied at the top settle nothing, no suggestion. Without the embeddings service, the neighbours come from words alone ([RAG-02](search.md)), and the reason says so | ✅ | |
+| TRI-04 | **Impact**: the higher of the two following values is suggested, if it differs from the value entered. Criticality of the **service**: High → High, Medium → Medium, Low → Low. Criticality of a **linked CI** ([CFG-43](practices/service-configuration-management.md)): Vital or Major → High, Standard → Medium, Minor → Low. A **probable outage** (TRI-07) suggests High. The priority follows the matrix, if the agent accepts. The reason names the service, shared by the whole organisation; a CI is cited without being named (“linked CI with criticality Vital”, TRI-11) | ✅ | |
+| TRI-05 | **Correlation by rules**: two open incidents (New, In progress, On hold) of one perimeter are **probably linked** if they carry the same service or are linked to the same CI, and were created less than 60 minutes apart (`Triage:CorrelationWindowMinutes`) | ✅ | |
+| TRI-06 | **Correlation by meaning**: for triage, the `features` container keeps its **own index of open incidents** (title and description, 2,000 characters at most, vectors from the embeddings service), in memory, rebuilt at its startup from the API and kept up to date by the event feed; a resolved, closed or deleted incident leaves it. Two open incidents of one perimeter, created within the same window as TRI-05, are probably linked if their cosine similarity reaches the threshold (`Triage:CorrelationMinSimilarity`, 0.60, calibrated: TRI-12). This index **never** serves search or similar cases: the search index still only contains validated content ([RAG-01](search.md)). Without the embeddings service, only TRI-05 applies | ✅ | |
+| TRI-07 | **Probable outage**: at least 3 probably linked incidents (`Triage:OutageThreshold`), through TRI-05 or TRI-06, form a probable outage: incidents linked step by step, from the oldest to the most recent. Each record of the group shows a banner (“4 open incidents on Email since 09:12”) that proposes to **attach them to a parent** (the oldest of the group, or its parent if it has one, [INC-16](practices/incident-management.md)); to the perimeter's Managers, it also proposes to **declare the parent major** ([INC-13](practices/incident-management.md)). The perimeter's managers receive a notification ([SOC-21](business-rules.md#8-notifications)) when the group forms, only once per group. The container, which computes the group, reports it to the API (`POST /internal/outages`, § 5); the API keeps it, checks its rules, notifies and serves the banner, even with the container stopped (decision of 2026-11-23) | ✅ | |
+| TRI-08 | **Reasons**: each suggestion says why, in plain words, and cites its visible sources: “7 of the 10 closest resolved incidents have the category Mail”, “service Mail, criticality High”, “4 open incidents on the service Mail”, “by words only” | ✅ | |
+| TRI-09 | **Decision** ([OPT-15](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)): the agent accepts, corrects or rejects. While typing, accepting fills in the form's field; the save then carries the suggestions kept, for the audit log's origin ([OPT-08](optional-features.md#2-activation)) and the measure (TRI-10). On a record, accepting a **group** changes the owner: it is an escalation ([INC-17](practices/incident-management.md)), whose reason is prefilled (“Assisted triage: 7 of the 10 closest resolved incidents were handled by GRP-NETWORK”), editable. Attaching to a parent and declaring major follow their own rules | ✅ | |
+| TRI-10 | **Measure**: for each field, over 30 and 90 days, the share of suggestions accepted, corrected (another value kept), rejected and left (no decision before the incident leaves “New”); shown in Administration › Optional features › Assisted triage. A field whose suggestions are mostly corrected is turned off (TRI-13) | ✅ | |
+| TRI-11 | **Visibility**: while typing, the neighbours and the close incidents are searched in the agent's visible perimeters; in the background, in the incident's perimeter ([OPT-13](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)). A probable outage never groups two perimeters. A user only sees the suggestions of an incident they see, and the reasons only cite what they see | ✅ | |
+| TRI-12 | **Calibration**: before the stable version, a fictitious test set of at least 30 incidents, including multi-incident outages and isolated incidents, measures the precision of the vote (TRI-03) and of the correlation (TRI-06); the similarity threshold and the number of neighbours are set from the measure, recorded here (same approach as [RAG-10](search.md)). **Measure of 2026-11-23** (demo stack, bge-m3; fictitious set `demo/donnees/tri-assiste.json`: 32 resolved incidents, 30 trials worded differently, 8 open incidents including an outage of 4; script `demo/donnees/calibrer-tri.py`): vote right at 87% for 5 neighbours (coverage 77%), **95 to 96% for 10** (coverage 73 to 77%), 100% for 15 (coverage 53 to 57%): **10 neighbours**. Similarity between incidents of the same outage from 0.56 to 0.74, between unrelated incidents up to 0.56 (open) and 0.67 (resolved, different themes); at 0.60, 4 outage pairs out of 6, no pair of unrelated open incidents, 5 resolved pairs out of 384; at 0.55, the 6 pairs but 22 false links: **0.60 kept**, the step-by-step links, the window and the rules catching the missed pairs. Synthetic data, measured on the French set: to be measured again on the English set and on real data after the first stable version | ✅ | |
+| TRI-13 | **Settings** (Admin): number of neighbours (5 to 20, 10), minimum voters (2 to 10, 3), minimum share (50 to 100%, 50), correlation window (15 to 240 minutes, 60), probable outage threshold (2 to 20, 3), similarity threshold (0.40 to 0.95), and each suggestion (category, service, group, impact, probable outage) can be turned on separately | ✅ | |
+| TRI-15 | **Measure read by the managers** (decided on 2026-12-05): the TRI-10 measure, over the chosen period and in the perimeters they manage, in reporting ([REP-70](reporting.md#10-assisted-features)); the Admin keeps in Administration the measure of the whole installation over 30 and 90 days | ✅ | |
+| TRI-14 | **Retention**: that of the proposals ([OPT-17](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)); the index of open incidents only exists in the container's memory | ✅ (a closed probable outage is purged like a decided proposal, at 13 months) | |
 
 ## 4. Interface
 
-| Endroit | Contenu | Statut |
+| Place | Content | Status |
 |---|---|---|
-| Formulaire de création d'un incident | Encadré « **Suggestions** » sous les cas similaires : une ligne par champ (« Catégorie : Messagerie — 7 des 10 incidents proches »), bouton « Appliquer », qui remplit le champ du formulaire (un groupe en responsable de type groupe) ; une suggestion déjà portée par le formulaire n'est plus proposée ; incidents ouverts proches, s'il y en a, en liens. Rien ne s'affiche tri coupé, conteneur arrêté ou lent (`modules/incident-management/TriageSuggestions.jsx`, point d'extension `createExtras` du formulaire de création) | ✅ |
-| Fiche incident, onglet Informations | Même encadré tant que l'incident est Nouveau ou En cours : une ligne par champ, valeur lisible, motif et sources ; accepter, corriger (autre valeur), rejeter ; un groupe accepté s'enregistre en escalade au motif prérempli (TRI-09) ; une proposition périmée ne s'applique plus. Bandeau « **Panne probable** » (TRI-07) : « 4 incidents ouverts sur Messagerie depuis 09:12 », membres, « Rattacher à INC-… » (le parent proposé, INC-16), « Déclarer INC-… incident majeur » pour un gestionnaire (INC-13) | ✅ |
-| Reporting › Fonctionnalités assistées (gestionnaires) | Mesure par champ sur la période et les périmètres gérés (TRI-15, REP-70) | ✅ |
-| Onglet Historique | Origine « Tri assisté des tickets » des modifications acceptées ([OPT-08](optional-features.md#2-activation)) | ✅ |
-| Administration › Fonctionnalités optionnelles › Tri assisté | Réglages (TRI-13) : chaque nombre dans ses bornes, chaque suggestion activable, enregistrés et tracés ; mesure (TRI-10) par champ sur 30 et 90 jours, un champ surtout corrigé signalé ; tri activé seulement (`core/pages/admin/TriageSettings.jsx`). État de l'index des incidents ouverts (nombre, dernier rattrapage), rendu par le contrôle de santé du conteneur (`status`) | ✅ |
+| Incident creation form | “**Suggestions**” box under the similar cases: one line per field (“Category: Email — 7 of the 10 closest incidents”), an “Apply” button, which fills in the form's field (a group as an owner of type group); a suggestion already carried by the form is no longer offered; close open incidents, if any, as links. Nothing is shown with triage turned off, the container stopped or slow (`modules/incident-management/TriageSuggestions.jsx`, `createExtras` extension point of the creation form) | ✅ |
+| Incident record, Information tab | The same box as long as the incident is New or In progress: one line per field, readable value, reason and sources; accept, correct (another value), reject; an accepted group is saved as an escalation with the prefilled reason (TRI-09); an outdated proposal no longer applies. “**Probable outage**” banner (TRI-07): “4 open incidents on Email since 09:12”, members, “Attach to INC-…” (the proposed parent, INC-16), “Declare INC-… major” for a manager (INC-13) | ✅ |
+| Reporting › Assisted features (managers) | Measure per field over the period and the managed perimeters (TRI-15, REP-70) | ✅ |
+| History tab | Origin “Assisted ticket triage” of the accepted changes ([OPT-08](optional-features.md#2-activation)) | ✅ |
+| Administration › Optional features › Assisted triage | Settings (TRI-13): each number within its bounds, each suggestion can be turned on, saved and traced; measure (TRI-10) per field over 30 and 90 days, a mostly corrected field flagged; triage turned on only (`core/pages/admin/TriageSettings.jsx`). State of the index of open incidents (number, last catch-up), returned by the container's health check (`status`) | ✅ |
 
 ## 5. API
 
-| Route | Policy | Rôle |
+| Route | Policy | Role |
 |---|---|---|
-| `POST /api/triage/suggest` (titre, description, service, CI reliés, catégorie, impact, responsable saisis) | User, tri activé (404 sinon) | Suggestions à la saisie (TRI-02), relayées au conteneur dans les 2 secondes (OPT-16) avec les périmètres visibles de l'agent (tous pour l'Admin, TRI-11) : `{ "suggestions": [{ "field", "value", "label", "reasons", "cited" }], "related": [{ "id", "reference", "title", "status" }] }` ; `label` : le nom d'un service plutôt que son identifiant ; `cited` et `related` (incidents ouverts proches) ne gardent que ce que l'agent voit. Titre de moins de 4 caractères, échec, délai ou conteneur absent : réponse vide, jamais une erreur |
-| `GET /api/incidents/{id}/triage` | User, incident visible (404 sinon), tri activé (404 sinon, OPT-04) | Panne probable de l'incident, pour le bandeau de sa fiche (TRI-07) : `{ "outage": { "id", "since", "count", "basis", "service", "reasons", "members", "parent", "canDeclareMajor" } }` ou `{ "outage": null }` ; `since` : création du plus ancien incident ouvert du groupe ; `members` : ceux que l'utilisateur voit ; `parent` : le plus ancien, ou son parent (INC-16) ; `canDeclareMajor` : gestionnaire du périmètre et parent pas encore majeur (INC-13). Les propositions : `GET /api/incidents/{id}/proposals` (OPT-15) |
-| Décision | — | Routes communes des propositions ([OPT-15](optional-features.md#6-api)) |
-| `GET`, `PUT /api/admin/features/assisted-ticket-triage/settings` | Admin | Réglages (TRI-13) : `neighbours`, `minVoters`, `minSharePercent`, `correlationWindowMinutes`, `outageThreshold`, `correlationMinSimilarity`, et `suggestCategory`, `suggestService`, `suggestGroup`, `suggestImpact`, `suggestOutage` ; valeurs par défaut tant que l'Admin n'a rien réglé ; hors des bornes : 400 ; chaque réglage changé tracé au journal d'audit (OPT-07) |
-| `GET /api/admin/triage/metrics` | Admin, tri activé (404 sinon) | Mesure (TRI-10) : `{ "windows": [{ "days": 30 | 90, "fields": [{ "field", "label", "decided", "accepted", "corrected", "rejected", "left", "pending", "acceptedShare", "correctedShare", "rejectedShare", "leftShare" }] }] }` ; laissée : expirée, ou sans décision quand l'incident a quitté « Nouveau » ; en attente (`pending`) : incident encore Nouveau, hors des parts ; les suggestions appliquées à la saisie comptent acceptées |
-| `POST /api/incidents` avec l'en-tête `X-S-Aloha-Suggestions` | User | Suggestions appliquées à la saisie (TRI-09) : `[{ "feature", "field", "value" }]` en JSON encodé pour l'URL, 10 au plus ; chacune encore portée par l'incident devient une proposition acceptée et une ligne du journal d'audit d'origine « Tri assisté des tickets » (OPT-08) ; valeur changée, tri coupé ou en-tête illisible : ignorés |
-| `GET /internal/features/assisted-ticket-triage/settings` | Jeton du conteneur `features`, port interne, tri activé (403 sinon) | Réglages du tri, lus par le conteneur (TRI-13) |
-| `GET /internal/incidents/{id}` | Jeton du conteneur `features`, port interne, tri activé (403 sinon) | Un incident dans sa vue publique, et les identifiants des CI qui lui sont reliés, dans un sens ou dans l'autre (OPT-13, TRI-04) : `{ "incident", "configurationItemIds" }` ; 404 s'il n'existe pas |
-| `POST /internal/search/similar` (titre, description, périmètres, incident exclu, nombre : 10 par défaut, 20 au plus) | Jeton du conteneur `features`, port interne, tri activé | Voisins du vote (TRI-03) : les incidents résolus ou clos les plus proches, par la recherche des cas similaires (RAG-06, plancher de RAG-10), dans les seuls périmètres donnés, ceux de l'agent à la saisie et celui de l'incident en tâche de fond (TRI-11) ; `{ "semantic", "neighbours": [{ "score", "lexical", "semantic", "incident" }] }`, où `semantic` faux signale les mots seuls (RAG-02). Titre et périmètres requis (400) |
-| `GET /internal/configuration-items?ids=<50 au plus>`, `GET /internal/services` | Jeton du conteneur `features`, port interne, tri ou CMDB assistée activés | CI et services dans leur vue publique : criticité (TRI-04), statut d'un service voté (TRI-03) |
-| `GET /internal/categories?practice=incident` | Jeton du conteneur `features`, port interne, tri activé | Catégories dans leur vue publique : un voisin ne vote que pour une catégorie active (TRI-03, ADM-51) |
-| `GET /internal/incidents/open?after=<identifiant>&limit=<500 au plus>` | Jeton du conteneur `features`, port interne, tri activé | Incidents ouverts (Nouveau, En cours, En attente) par identifiant croissant, avec leurs CI reliés, pour reconstruire l'index propre du conteneur (TRI-06) : `{ "items": [{ "incident", "configurationItemIds" }], "next" }`, `next` nul à la dernière page |
-| `POST /internal/outages` (fonctionnalité, membres, lien : `service`, `ci` ou `sens`, service, motif, `closed`) | Jeton du conteneur `features`, port interne, tri activé (403 sinon) | Signalement d'une panne probable (TRI-07) : un groupe qui partage un incident avec un groupe ouvert le met à jour (200), deux groupes qui se rejoignent n'en font qu'un, sinon il se forme (201) et les gestionnaires du périmètre sont notifiés, une fois. Incidents non ouverts écartés ; sous deux ouverts, ou sur `closed`, le groupe se ferme. Deux périmètres : 400 (TRI-11) |
-| `POST /triage/suggest` (brouillon et périmètres de l'agent), `GET /health` (conteneur `features`) | Jeton du conteneur | Appelées par l'API (OPT-16, OPT-01) : suggestions du brouillon (vote dans les périmètres donnés, impact, panne probable si les incidents ouverts proches l'atteignent avec lui) et incidents ouverts proches de l'index (TRI-05, TRI-06), 5 au plus |
+| `POST /api/triage/suggest` (title, description, service, linked CIs, category, impact, owner entered) | User, triage turned on (404 otherwise) | Suggestions while typing (TRI-02), forwarded to the container within 2 seconds (OPT-16) with the agent's visible perimeters (all for the Admin, TRI-11): `{ "suggestions": [{ "field", "value", "label", "reasons", "cited" }], "related": [{ "id", "reference", "title", "status" }] }`; `label`: a service's name rather than its identifier; `cited` and `related` (close open incidents) only keep what the agent sees. Title under 4 characters, failure, timeout or container absent: empty response, never an error |
+| `GET /api/incidents/{id}/triage` | User, incident visible (404 otherwise), triage turned on (404 otherwise, OPT-04) | The incident's probable outage, for the banner of its record (TRI-07): `{ "outage": { "id", "since", "count", "basis", "service", "reasons", "members", "parent", "canDeclareMajor" } }` or `{ "outage": null }`; `since`: creation of the oldest open incident of the group; `members`: those the user sees; `parent`: the oldest, or its parent (INC-16); `canDeclareMajor`: manager of the perimeter and parent not yet major (INC-13). The proposals: `GET /api/incidents/{id}/proposals` (OPT-15) |
+| Decision | — | Shared proposal routes ([OPT-15](optional-features.md#6-api)) |
+| `GET`, `PUT /api/admin/features/assisted-ticket-triage/settings` | Admin | Settings (TRI-13): `neighbours`, `minVoters`, `minSharePercent`, `correlationWindowMinutes`, `outageThreshold`, `correlationMinSimilarity`, and `suggestCategory`, `suggestService`, `suggestGroup`, `suggestImpact`, `suggestOutage`; default values as long as the Admin has set nothing; out of bounds: 400; each changed setting traced in the audit log (OPT-07) |
+| `GET /api/admin/triage/metrics` | Admin, triage turned on (404 otherwise) | Measure (TRI-10): `{ "windows": [{ "days": 30 | 90, "fields": [{ "field", "label", "decided", "accepted", "corrected", "rejected", "left", "pending", "acceptedShare", "correctedShare", "rejectedShare", "leftShare" }] }] }`; left: expired, or without a decision when the incident has left “New”; pending (`pending`): incident still New, outside the shares; the suggestions applied while typing count as accepted |
+| `POST /api/incidents` with the `X-S-Aloha-Suggestions` header | User | Suggestions applied while typing (TRI-09): `[{ "feature", "field", "value" }]` as URL-encoded JSON, 10 at most; each one still carried by the incident becomes an accepted proposal and an audit log line of origin “Assisted ticket triage” (OPT-08); changed value, triage turned off or unreadable header: ignored |
+| `GET /internal/features/assisted-ticket-triage/settings` | `features` container token, internal port, triage turned on (403 otherwise) | Triage settings, read by the container (TRI-13) |
+| `GET /internal/incidents/{id}` | `features` container token, internal port, triage turned on (403 otherwise) | An incident in its public view, and the identifiers of the CIs linked to it, in either direction (OPT-13, TRI-04): `{ "incident", "configurationItemIds" }`; 404 if it does not exist |
+| `POST /internal/search/similar` (title, description, perimeters, excluded incident, number: 10 by default, 20 at most) | `features` container token, internal port, triage turned on | Neighbours of the vote (TRI-03): the closest resolved or closed incidents, through the similar cases search (RAG-06, RAG-10 floor), in the given perimeters only, those of the agent while typing and that of the incident in the background (TRI-11); `{ "semantic", "neighbours": [{ "score", "lexical", "semantic", "incident" }] }`, where `semantic` false signals words alone (RAG-02). Title and perimeters required (400) |
+| `GET /internal/configuration-items?ids=<50 at most>`, `GET /internal/services` | `features` container token, internal port, triage or assisted CMDB turned on | CIs and services in their public view: criticality (TRI-04), status of a voted service (TRI-03) |
+| `GET /internal/categories?practice=incident` | `features` container token, internal port, triage turned on | Categories in their public view: a neighbour only votes for an active category (TRI-03, ADM-51) |
+| `GET /internal/incidents/open?after=<identifier>&limit=<500 at most>` | `features` container token, internal port, triage turned on | Open incidents (New, In progress, On hold) by increasing identifier, with their linked CIs, to rebuild the container's own index (TRI-06): `{ "items": [{ "incident", "configurationItemIds" }], "next" }`, `next` null on the last page |
+| `POST /internal/outages` (feature, members, link: `service`, `ci` or `meaning`, service, reason, `closed`) | `features` container token, internal port, triage turned on (403 otherwise) | Report of a probable outage (TRI-07): a group that shares an incident with an open group updates it (200), two groups that join become one, otherwise it forms (201) and the perimeter's managers are notified, once. Incidents that are not open are left out; below two open ones, or on `closed`, the group closes. Two perimeters: 400 (TRI-11) |
+| `POST /triage/suggest` (draft and the agent's perimeters), `GET /health` (`features` container) | Container token | Called by the API (OPT-16, OPT-01): suggestions for the draft (vote in the given perimeters, impact, probable outage if the close open incidents reach it with the draft) and close open incidents from the index (TRI-05, TRI-06), 5 at most |
 
-## 6. Scénarios d'acceptation
+## 6. Acceptance scenarios
 
-- **TRI-02** — *Étant donné* le conteneur `features` arrêté, *quand* un agent crée un incident, *alors* le formulaire n'affiche aucune suggestion, l'incident s'enregistre, et au redémarrage du conteneur ses propositions apparaissent sur la fiche.
-- **TRI-03** — *Étant donné* 10 incidents résolus proches, dont 7 en catégorie Messagerie et 3 en Réseau, *quand* un agent saisit « Outlook ne reçoit plus les courriels », *alors* le tri suggère « Messagerie — 7 des 10 incidents proches » ; avec 2 votants seulement, il ne suggère rien.
-- **TRI-05** — *Étant donné* trois incidents ouverts sur le service Messagerie créés en 20 minutes dans le périmètre Siège, *alors* chacun affiche le bandeau « Panne probable » et les gestionnaires du Siège reçoivent une notification, une seule ; un quatrième incident du même service dans le périmètre Usine n'entre pas dans le groupe.
-- **TRI-06** — *Étant donné* deux incidents ouverts « VPN injoignable depuis le site de Lyon » et « impossible de me connecter au VPN », sans service commun, *quand* leur similarité dépasse le seuil, *alors* ils sont liés probables ; *quand* l'un est résolu, *alors* il sort de l'index du conteneur, et la recherche ne l'a jamais servi tant qu'il était ouvert.
-- **TRI-09** — *Étant donné* une suggestion de groupe GRP-RESEAU sur un incident confié à GRP-SUPPORT, *quand* l'agent l'accepte, *alors* l'escalade est tracée avec le motif prérempli et l'origine « Tri assisté des tickets ».
-- **TRI-11** — *Étant donné* un agent du seul périmètre Usine, *quand* il saisit un incident, *alors* aucun voisin ni motif ne cite un incident du Siège.
+- **TRI-02** — *Given* the `features` container stopped, *when* an agent creates an incident, *then* the form shows no suggestion, the incident is saved, and when the container restarts its proposals appear on the record.
+- **TRI-03** — *Given* 10 close resolved incidents, 7 of them in the Email category and 3 in Network, *when* an agent types “Outlook no longer receives emails”, *then* triage suggests “Email — 7 of the 10 closest incidents”; with only 2 voters, it suggests nothing.
+- **TRI-05** — *Given* three open incidents on the Email service created within 20 minutes in the Headquarters perimeter, *then* each shows the “Probable outage” banner and the Headquarters managers receive a notification, only one; a fourth incident of the same service in the Factory perimeter does not join the group.
+- **TRI-06** — *Given* two open incidents “VPN unreachable from the Lyon site” and “cannot connect to the VPN”, with no service in common, *when* their similarity goes above the threshold, *then* they are probably linked; *when* one is resolved, *then* it leaves the container's index, and search never served it while it was open.
+- **TRI-09** — *Given* a suggestion of group GRP-NETWORK on an incident assigned to GRP-SUPPORT, *when* the agent accepts it, *then* the escalation is traced with the prefilled reason and the origin “Assisted ticket triage”.
+- **TRI-11** — *Given* an agent of the Factory perimeter only, *when* they enter an incident, *then* no neighbour or reason cites an incident of Headquarters.
 
-## 7. Hors de cette version
+## 7. Outside this version
 
-- **Demandes de service** : suggérer le modèle du catalogue et le groupe d'une demande
-  demande d'indexer les demandes réalisées, ce que la recherche ne fait pas
-  ([recherche § 2](search.md#2-contenu-indexé)) ; à spécifier.
-- **Modèle de langage** (extraire d'un texte libre le service ou le CI concernés) :
-  envisagé seulement si la mesure de TRI-10 montre un manque que les voisins ne comblent
-  pas ; nouvelle décision.
-- **Application sans décision humaine** : jamais ([ADR-0023](../decisions/adr-0023-optional-features-and-language-model.md)).
+- **Service requests**: suggesting the catalogue template and the group of a request
+  requires indexing the fulfilled requests, which search does not do
+  ([search § 2](search.md#2-indexed-content)); to be specified.
+- **Language model** (extracting the service or the CI concerned from free text):
+  considered only if the TRI-10 measure shows a gap that the neighbours do not fill;
+  a new decision.
+- **Applying without a human decision**: never ([ADR-0023](../decisions/adr-0023-optional-features-and-language-model.md)).
