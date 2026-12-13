@@ -1,29 +1,28 @@
-# Analyse CodeQL en configuration avancée : actions et JavaScript/TypeScript sans construction
-# (build-mode none), C# compilé pour de bon (build-mode manual), suite de requêtes par défaut.
-# Sans construction, l'analyse du C# devinait une part des types et des appels : 78 % des appels
-# et 81 % des expressions résolus, sous le seuil de 85 % de CodeQL (alerte « Low C# analysis
-# quality », 2026-12-07). La configuration par défaut
-# de GitHub n'analysait pas les pull requests venues d'un fork, que la règle « résultats de
-# code scanning » de `main` bloquait alors sans fin (#346). Celle-ci analyse chaque pull
-# request vers `main`, fork compris (code scanning accepte les résultats d'une exécution
-# déclenchée par `pull_request`), chaque poussée sur `main` et `main` chaque semaine.
-# La configuration par défaut doit être désactivée : elle bloque le dépôt des résultats de
-# tout workflow CodeQL.
+# CodeQL analysis in advanced configuration: actions and JavaScript/TypeScript without a build
+# (build-mode none), C# really compiled (build-mode manual), default query suite.
+# Without a build, the C# analysis guessed part of the types and calls: 78 % of the calls
+# and 81 % of the expressions resolved, below the 85 % threshold of CodeQL ("Low C# analysis
+# quality" alert, 2026-12-07). GitHub's default configuration did not analyse the pull requests
+# coming from a fork, which the "code scanning results" rule of `main` then blocked forever (#346).
+# This one analyses every pull request to `main` and to `pub/en` (the English edition), forks
+# included (code scanning accepts the results of a run triggered by `pull_request`), every push to
+# these two branches, and `main` every week. The default configuration must stay disabled: it
+# blocks the upload of the results of any CodeQL workflow.
 name: CodeQL
 
 on:
   push:
-    branches: [main]
+    branches: [main, pub/en]
   pull_request:
-    branches: [main]
+    branches: [main, pub/en]
   schedule:
     - cron: '41 6 * * 4'
 
 permissions:
   contents: read
 
-# Sur une pull request, une nouvelle poussée annule l'analyse en cours ; sur `main`, chaque
-# commit garde la sienne.
+# On a pull request, a new push cancels the analysis in progress; on a branch, each commit keeps
+# its own.
 concurrency:
   group: codeql-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -57,16 +56,15 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
-      # Les trois projets de tests référencent les sept projets C# : API, conteneurs features et mcp,
-      # agent d'inventaire. Une seule construction, par une solution de circonstance : MSBuild mène les
-      # projets indépendants en parallèle (trois constructions successives : 95 s, une seule : 80 s, en
-      # local). Sans serveur de compilation partagé, pour que CodeQL voie chaque appel au compilateur ;
-      # sans les analyseurs Roslyn, que CodeQL n'utilise pas et que le job API de la CI fait tourner
-      # (74 s → 64 s en local).
-      - name: Construction du C#
+      # The three test projects reference the seven C# projects: API, features and mcp containers,
+      # inventory agent. A single build, through an ad hoc solution: MSBuild runs the independent
+      # projects in parallel (three successive builds: 95 s, a single one: 80 s, locally). Without a
+      # shared compilation server, so that CodeQL sees each call to the compiler; without the Roslyn
+      # analysers, which CodeQL does not use and which the API job of the CI runs (74 s → 64 s locally).
+      - name: C# build
         if: matrix.build-mode == 'manual'
-        # La solution est écrite telle quelle : `dotnet sln add` varie selon le SDK (il ajoute aussi les
-        # projets référencés, puis refuse l'agent en double). Les références se construisent d'elles-mêmes.
+        # The solution is written as it is: `dotnet sln add` varies with the SDK (it also adds the
+        # referenced projects, then refuses the agent as a duplicate). The references build themselves.
         run: |
           cat > codeql.slnx <<'XML'
           <Solution>

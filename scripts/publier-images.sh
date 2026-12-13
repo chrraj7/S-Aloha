@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Construit et pousse les images sur ghcr.io (registre déjà connecté).
+# Builds and pushes the images to ghcr.io (registry already signed in).
 #   VERSION=… COMMIT=… bash scripts/publier-images.sh <tag> [<tag>…]
-# VERSION : affichée par Administration › Santé (ADM-21) et portée en étiquette OCI.
-# Appelé par .github/workflows/publication.yml (version : vX.Y.Z et latest) et par
-# ci.yml à chaque push sur main (développement : edge).
+# VERSION: shown by Administration › Health (ADM-21) and carried as an OCI label.
+# Called by .github/workflows/publication.yml (version: vX.Y.Z and latest) and by
+# ci.yml at each push to main (development: edge) and to pub/en (English edition: edge-en).
 set -euo pipefail
-: "${VERSION:?VERSION manquante}" "${COMMIT:?COMMIT manquant}"
-[ $# -gt 0 ] || { echo "Usage : $0 <tag> [<tag>…]" >&2; exit 2; }
+: "${VERSION:?VERSION missing}" "${COMMIT:?COMMIT missing}"
+[ $# -gt 0 ] || { echo "Usage: $0 <tag> [<tag>…]" >&2; exit 2; }
 prefixe=ghcr.io/chrraj7/s-aloha
 source=https://github.com/chrraj7/S-Aloha
 for image in api:backend web:frontend annuaire-demo:demo/annuaire features:features/SAloha.Features mcp:features/SAloha.Mcp; do

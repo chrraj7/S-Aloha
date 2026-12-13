@@ -10,7 +10,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # pub/en: the English edition, which publishes its own development images (edge-en).
+    branches: [main, pub/en]
   pull_request:
   # Lancée sur main par « Suivi Dependabot » quand sa tête n'a pas de CI : une fusion
   # automatique faite par GITHUB_TOKEN ne déclenche pas l'événement push (#325).
@@ -252,44 +253,46 @@ jobs:
           zizmor-whl/zizmor-1.31.1.data/scripts/zizmor --offline --format github .github/workflows/
 
   edge:
-    # Images de développement : l'état de main, à chaque fusion. « latest » et les
-    # versions restent l'affaire de publication.yml (tag vX.Y.Z).
+    # Development images, at each merge: the state of main (edge) and that of the English edition,
+    # pub/en (edge-en). "latest" and the versions stay the business of publication.yml (vX.Y.Z tag).
     name: Images edge (ghcr.io)
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/pub/en')
     needs: [api, web, docs, images, recette]
     runs-on: ubuntu-latest
-    # Une publication à la fois ; un commit dépassé par main ne republie pas edge.
+    # One publication at a time per branch; a commit overtaken on its branch does not republish.
     concurrency:
-      group: edge
+      group: edge-${{ github.ref_name }}
       cancel-in-progress: false
     permissions:
       contents: read
       packages: write
     steps:
-      - name: Toujours la tête de main ?
+      - name: Still the head of the branch?
         id: tete
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ github.ref_name }}
         run: |
-          tete=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          tete=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH" --jq .object.sha)
           if [ "$tete" = "$GITHUB_SHA" ]; then echo "publier=oui" >> "$GITHUB_OUTPUT"
-          else echo "main est à ${tete:0:7} : edge sera publié par son exécution."; echo "publier=non" >> "$GITHUB_OUTPUT"; fi
+          else echo "$BRANCH is at ${tete:0:7}: its own run will publish."; echo "publier=non" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.tete.outputs.publier == 'oui'
         with:
           persist-credentials: false
-      - name: Connexion au registre
+      - name: Registry sign-in
         if: steps.tete.outputs.publier == 'oui'
         env:
           JETON: ${{ secrets.GITHUB_TOKEN }}
           ACTEUR: ${{ github.actor }}
         run: echo "$JETON" | docker login ghcr.io -u "$ACTEUR" --password-stdin
-      - name: Construction et envoi
+      - name: Build and push
         if: steps.tete.outputs.publier == 'oui'
         env:
-          VERSION: 0.0.0-edge
+          # edge for main, edge-en for the English edition.
+          TAG: ${{ github.ref == 'refs/heads/pub/en' && 'edge-en' || 'edge' }}
           COMMIT: ${{ github.sha }}
-        run: bash scripts/publier-images.sh edge
+        run: VERSION="0.0.0-$TAG" bash scripts/publier-images.sh "$TAG"
 
   dco:
     # Sur une pull request : les commits de la branche. Sur main : les commits arrivés par la

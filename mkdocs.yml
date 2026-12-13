@@ -1,5 +1,5 @@
 site_name: S-Aloha
-site_url: https://chrraj7.github.io/S-Aloha/
+site_url: https://chrraj7.github.io/S-Aloha/en/
 site_description: >-
   Free, sovereign, on-premises ITSM and ITIL platform: assisted ticket triage,
   CMDB with network discovery, 3-tier mapping, rebuild plan and
@@ -98,6 +98,14 @@ extra_css:
 
 extra:
   generator: false
+  # Both editions on one site: French at the root (main), English under /en/ (pub/en).
+  alternate:
+    - name: English
+      link: /S-Aloha/en/
+      lang: en
+    - name: Français
+      link: /S-Aloha/
+      lang: fr
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/chrraj7/S-Aloha

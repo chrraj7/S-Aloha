@@ -9,7 +9,7 @@ description: >-
 # 📚 S-Aloha documentation
 
 > Everything you need to understand, install and develop S-Aloha.
-> To discover the product and its user documentation, the [S-Aloha website](https://chrraj7.github.io/S-Aloha/)
+> To discover the product and its user documentation, the [S-Aloha website](https://chrraj7.github.io/S-Aloha/en/)
 > is the best starting point; this page is the complete index, for contributors.
 > First visit? Start with the [README](../README.md), then the [Product](reference/product.md).
 > The mobile app, [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) (iOS, Android), has its own repository and
@@ -78,9 +78,10 @@ Code and documentation are under the [AGPLv3](../LICENSE)
 - **One document, one nature**: finding, plan, decision or reference, never a mix.
 - Diagrams in **Mermaid**, displayed directly by GitHub.
 - Screenshots in [`screenshots/`](screenshots/), to be regenerated when the interface changes.
-- The [S-Aloha website](https://chrraj7.github.io/S-Aloha/) presents the product and publishes the
+- The [S-Aloha website](https://chrraj7.github.io/S-Aloha/en/) presents the product and publishes the
   user documentation (reference, practices, installation), rebuilt at every merge
-  (`mkdocs.yml`). The decisions, the action plan, the archives and the protocol are not
+  (`mkdocs.yml`): this English edition under `/en/`, the French edition at the root, each with a
+  link to the other. The decisions, the action plan, the archives and the protocol are not
   there: they stay here, in the repository, for contributors. Nothing is renamed or
   rewritten for the site: `scripts/mkdocs-accueil.py` turns the `readme.md` files into home
   pages, sends links to a file outside `docs/` to the repository, turns links to an
