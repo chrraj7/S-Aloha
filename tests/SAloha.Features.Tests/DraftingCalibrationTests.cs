@@ -39,33 +39,33 @@ public class DraftingCalibrationTests(ITestOutputHelper output)
     private static DateTime Utc(string s) => DateTime.Parse(s, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal);
 
     private static DraftIncident Incident(JsonElement i, bool major = false, int? parent = null) => new(i.GetProperty("id").GetInt32(), 7, S(i, "reference"),
-        S(i, "titre"), i.TryGetProperty("description", out var d) ? d.GetString() : null, "Resolved", i.TryGetProperty("impact", out var imp) ? imp.GetString() : "Medium",
-        i.TryGetProperty("categorie", out var c) ? c.GetString() : null, S(i, "service"), major, i.TryGetProperty("resolution", out var r) ? r.GetString() : null,
+        S(i, "title"), i.TryGetProperty("description", out var d) ? d.GetString() : null, "Resolved", i.TryGetProperty("impact", out var imp) ? imp.GetString() : "Medium",
+        i.TryGetProperty("category", out var c) ? c.GetString() : null, S(i, "service"), major, i.TryGetProperty("resolution", out var r) ? r.GetString() : null,
         "Fix applied", parent, null, null, null, null, null, null, new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc));
 
-    private static List<DraftComment> Comments(JsonElement i) => i.TryGetProperty("commentaires", out var list)
-        ? list.EnumerateArray().Select((c, n) => new DraftComment(n + 1, S(c, "visibilite"), S(c, "texte"), null, null,
+    private static List<DraftComment> Comments(JsonElement i) => i.TryGetProperty("comments", out var list)
+        ? list.EnumerateArray().Select((c, n) => new DraftComment(n + 1, S(c, "visibility"), S(c, "text"), null, null,
             new DateTime(2026, 11, 1, 9, n, 0, DateTimeKind.Utc))).ToList()
         : [];
 
-    private static List<DraftHistoryEntry> History(JsonElement m) => m.GetProperty("chronologie").EnumerateArray().Select((h, n) => new DraftHistoryEntry(n + 1,
-        S(h, "action"), h.GetProperty("champ").GetString(), h.GetProperty("avant").GetString(), h.GetProperty("apres").GetString(), "u", "U", Utc(S(h, "le")))).ToList();
+    private static List<DraftHistoryEntry> History(JsonElement m) => m.GetProperty("timeline").EnumerateArray().Select((h, n) => new DraftHistoryEntry(n + 1,
+        S(h, "action"), h.GetProperty("field").GetString(), h.GetProperty("before").GetString(), h.GetProperty("after").GetString(), "u", "U", Utc(S(h, "at")))).ToList();
 
     private static DraftingSources.Major Major(JsonElement m)
     {
         var id = m.GetProperty("id").GetInt32();
-        var children = m.GetProperty("enfants").EnumerateArray().ToList();
+        var children = m.GetProperty("children").EnumerateArray().ToList();
         return new DraftingSources.Major(Incident(m, major: true), History(m), children.Select(c => Incident(c, parent: id)).ToList(),
-            children.ToDictionary(c => c.GetProperty("id").GetInt32(), c => Utc(S(c, "rattache"))), Comments(m));
+            children.ToDictionary(c => c.GetProperty("id").GetInt32(), c => Utc(S(c, "attached"))), Comments(m));
     }
 
     private static DraftProblem Problem(JsonElement m)
     {
-        var p = m.GetProperty("probleme");
-        return new DraftProblem(p.GetProperty("id").GetInt32(), 7, S(p, "reference"), S(p, "titre"), "", "To do");
+        var p = m.GetProperty("problem");
+        return new DraftProblem(p.GetProperty("id").GetInt32(), 7, S(p, "reference"), S(p, "title"), "", "To do");
     }
 
-    private static IEnumerable<string> Facts(JsonElement e) => e.GetProperty("faits").EnumerateArray().Select(f => f.GetString()!);
+    private static IEnumerable<string> Facts(JsonElement e) => e.GetProperty("facts").EnumerateArray().Select(f => f.GetString()!);
 
     /// <summary>
     /// Le texte où chercher les faits attendus. Le brouillon d'un article est un objet JSON, dont les accents et les
@@ -106,9 +106,9 @@ public class DraftingCalibrationTests(ITestOutputHelper output)
     public void RED_12_le_jeu_compte_30_incidents_et_6_majeurs_dont_chaque_fait_attendu_figure_dans_les_sources()
     {
         var data = Data();
-        var zone = DraftingSources.Zone(S(data, "fuseau"));
+        var zone = DraftingSources.Zone(S(data, "timeZone"));
         var incidents = data.GetProperty("incidents").EnumerateArray().ToList();
-        var majors = data.GetProperty("majeurs").EnumerateArray().ToList();
+        var majors = data.GetProperty("majors").EnumerateArray().ToList();
         Assert.Equal(30, incidents.Count);
         Assert.Equal(6, majors.Count);
         foreach (var i in incidents)
@@ -161,7 +161,7 @@ public class DraftingCalibrationTests(ITestOutputHelper output)
             api.Requests[id] = new()
             {
                 ["id"] = id, ["task"] = task, ["targetType"] = type, ["targetId"] = target, ["perimeterId"] = 7, ["perimeterName"] = "Siège",
-                ["status"] = "Requested", ["requestedAt"] = DateTime.UtcNow, ["timeZone"] = S(data, "fuseau"),
+                ["status"] = "Requested", ["requestedAt"] = DateTime.UtcNow, ["timeZone"] = S(data, "timeZone"),
                 ["limits"] = new { comments = 20, commentChars = 1000, commentsChars = 8000 },
             };
             api.Events.Enqueue(new { id = (long)id, type = "drafting.requested", entityType = "drafting-request", entityId = id, perimeterId = 7, at = DateTime.UtcNow });
@@ -173,7 +173,7 @@ public class DraftingCalibrationTests(ITestOutputHelper output)
             api.Comments[$"incident/{incident.Id}"] = Comments(i);
             Ask(DraftingTasks.Article, "incident", incident.Id, [.. Facts(i)]);
         }
-        foreach (var m in data.GetProperty("majeurs").EnumerateArray())
+        foreach (var m in data.GetProperty("majors").EnumerateArray())
         {
             var major = Major(m);
             var problem = Problem(m);

@@ -518,7 +518,7 @@ premier identifiant et à ne plus changer), `IntervalMinutes` (relevé des tâch
 ## 10. Scénarios d'acceptation
 
 - **CFG-03** — *Quand* on relie un CI à lui-même, *alors* 400 ; une relation identique déjà présente, 409.
-- **CFG-05** — *Étant donné* `SRV-MAIL-01` *dépend de* `FW-SIEGE-01`, *alors* la vue aval de `FW-SIEGE-01` contient `SRV-MAIL-01`, et la vue amont de `SRV-MAIL-01` contient `FW-SIEGE-01`.
+- **CFG-05** — *Étant donné* `SRV-MAIL-01` *dépend de* `FW-HQ-01`, *alors* la vue aval de `FW-HQ-01` contient `SRV-MAIL-01`, et la vue amont de `SRV-MAIL-01` contient `FW-HQ-01`.
 - **CFG-06** — *Étant donné* A dépend de B et B dépend de A, *alors* la vue d'impact de A se termine et liste B une seule fois.
 - **CFG-13** — *Étant donné* un CI relié à un incident En cours, *quand* un Manager le retire, *alors* 400 qui cite l'incident.
 - **CFG-14** — *Étant donné* un CI Retiré, *quand* on le relie à un nouveau changement, *alors* 400.
