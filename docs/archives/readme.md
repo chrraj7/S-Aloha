@@ -19,7 +19,7 @@
 
 Depuis le 2026-11-03, **un fichier par sujet** dans [`journaux/`](journaux/), nommé
 `AAAA-MM-JJ-identifiant.md` : le dossier, trié par nom, se lit dans l'ordre chronologique
-([format](../documentation-protocol.md#3-journaliser-les-sujets-traités)). Cet index n'est
+([format](../documentation-protocol.md#3-log-the-subjects-handled)). Cet index n'est
 plus complété.
 
 Jusqu'au 2026-11-02, un fichier par jour :

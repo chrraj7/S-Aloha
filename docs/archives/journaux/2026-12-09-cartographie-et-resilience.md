@@ -5,7 +5,7 @@
 - **Quoi** : spécification du chantier **F19**, la cartographie de la CMDB et résilience
   ([document de référence](../../reference/mapping-and-resilience.md), 21 règles CAR en lot 3,
   [ADR-0031](../../decisions/adr-0031-mapping-and-resilience.md) proposé, chantier
-  [F19](../../action-plan.md#cartographie-de-la-cmdb-et-résilience-f19)). La CMDB se dessine en
+  [F19](../../action-plan.md#cmdb-mapping-and-resilience-f19)). La CMDB se dessine en
   quatre couches (services du catalogue, applications et données, infrastructure technique,
   matériel), à l'échelle d'un service, d'un CI ou de la CMDB filtrée, par React Flow. Les données
   deviennent un type de CI, avec les relations *Possède*, *Lit* et *Écrit*. Les services gagnent

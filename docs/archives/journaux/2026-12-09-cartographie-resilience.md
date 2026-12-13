@@ -2,7 +2,7 @@
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : étape 3 du chantier [F19](../../action-plan.md#cartographie-de-la-cmdb-et-résilience-f19) ([référence](../../reference/mapping-and-resilience.md)).
+- **Quoi** : étape 3 du chantier [F19](../../action-plan.md#cmdb-mapping-and-resilience-f19) ([référence](../../reference/mapping-and-resilience.md)).
   - **Simulation d'une panne** sur la carte (CAR-12). Le calcul se fait dans l'interface, sur les
     arêtes de la carte (`touchedBy`). La panne se choisit aussi au clavier, par une liste.
   - **Écarts de continuité** d'un service (CAR-13) : dans la carte du service (`coherence`), avec

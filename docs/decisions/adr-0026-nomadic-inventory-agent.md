@@ -14,7 +14,7 @@ the directory, the IP sweep, SNMP, SSH, WinRM and the hypervisors
 It therefore only sees what can be reached from the network where the API runs. **Nomadic
 workstations** — laptops working from home, travelling, at a site without a permanent link —
 escape the inventory, although they are often the most exposed. Phase 4 of workstream
-F13 ([action plan](../action-plan.md#découverte-automatique-et-cmdb-augmentée-f13)) plans
+F13 ([action plan](../action-plan.md#automatic-discovery-and-augmented-cmdb-f13)) plans
 for them a **light agent** that sends its inventory, and leaves its form, its
 language, the signing of the binary, the enrolment and the reporting frequency to be decided.
 

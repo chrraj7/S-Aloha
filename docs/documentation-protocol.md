@@ -1,120 +1,120 @@
-# 🔄 Protocole de mise à jour documentaire
+# 🔄 Documentation update protocol
 
 <sub>[← Documentation](readme.md)</sub>
 
-> La routine qui garde la documentation alignée sur le code et archive les sujets traités.
-> Elle s'exécute à intervalle régulier pendant le travail, et au plus tard avant chaque
+> The routine that keeps the documentation aligned with the code and archives the subjects handled.
+> It runs at regular intervals during the work, and at the latest before each
 > commit ([ADR-0002](decisions/adr-0002-documentation-in-the-repository.md)).
 
-## En bref
+## In short
 
 ```mermaid
 flowchart LR
-    A["1. Détecter<br/>ce qui a changé"] --> B{"Changement ?"}
-    B -- non --> Z["Rien à faire"]
-    B -- oui --> C["2. Mettre à jour<br/>la référence"]
-    C --> D["3. Journaliser<br/>les sujets traités"]
-    D --> E["4. Solder<br/>le plan d'action"]
-    E --> F["5. Contrôler"]
+    A["1. Detect<br/>what has changed"] --> B{"Change?"}
+    B -- no --> Z["Nothing to do"]
+    B -- yes --> C["2. Update<br/>the reference"]
+    C --> D["3. Log<br/>the subjects handled"]
+    D --> E["4. Settle<br/>the action plan"]
+    E --> F["5. Check"]
 ```
 
-## 1. Détecter
+## 1. Detect
 
-Point de comparaison : le dernier passage de la routine (commit et état de l'arbre de
-travail). Sources :
+Point of comparison: the routine's last run (commit and state of the working
+tree). Sources:
 
-- `git log` depuis le dernier passage, `git status`, `git diff HEAD` ;
-- les décisions prises en séance (validées par le décideur) ;
-- les défauts ouverts ou fermés dans [GitHub Issues](https://github.com/chrraj7/S-Aloha/issues).
+- `git log` since the last run, `git status`, `git diff HEAD`;
+- the decisions made in session (validated by the decision-maker);
+- the defects opened or closed in [GitHub Issues](https://github.com/chrraj7/S-Aloha/issues).
 
-Si rien n'a changé, la routine s'arrête là.
+If nothing has changed, the routine stops there.
 
-## 2. Mettre à jour la référence
+## 2. Update the reference
 
-Chaque changement est replié dans le document de [`reference/`](reference/) concerné,
-**sur place**. Correspondance :
+Each change is folded into the [`reference/`](reference/) document concerned,
+**in place**. Mapping:
 
-| Ce qui a changé | Document à mettre à jour |
+| What has changed | Document to update |
 |---|---|
-| `backend/Modules/*/Controllers`, routes, policies | [architecture](reference/architecture.md) § API, document de la pratique dans [`practices/`](reference/practices/readme.md) (§ 2 et § 9) |
-| Règle de gestion d'une pratique (statuts, transitions, délais) | document de la pratique dans [`practices/`](reference/practices/readme.md) : marque 🔜 → ✅ quand la règle est implémentée |
-| Règle commune (rôles, console, références, priorité) | [règles métier](reference/business-rules.md) |
-| `Models/Entities.cs`, `AppDbContext` | [base de données](reference/database.md) |
-| `backend/Core/Auth`, `Program.cs` (auth, CORS, JWT) | [architecture](reference/architecture.md), [sécurité](reference/security.md) |
-| `appsettings.json`, `docker-compose.yml`, Dockerfiles | [exploitation](reference/operations.md) |
-| `frontend/src/modules/registry.js` | [produit](reference/product.md) (cartographie), [frontend](reference/frontend.md) |
-| `App.jsx`, `core/`, `modules/*/pages` | [frontend](reference/frontend.md) § Routes et Structure |
-| `styles.css`, thème, composants visuels | [frontend](reference/frontend.md) § Design ; captures d'écran |
-| Nouveau terme métier ou technique | [glossaire](reference/glossary.md) |
-| Fonctionnalité visible par l'utilisateur | [README](../README.md), et une note dans [`changelog.d/`](../changelog.d/readme.md) pour le [journal des versions](../CHANGELOG.md) |
-| Décision structurante actée | nouvel ADR dans [`decisions/`](decisions/readme.md) |
+| `backend/Modules/*/Controllers`, routes, policies | [architecture](reference/architecture.md) § API, the practice's document in [`practices/`](reference/practices/readme.md) (§ 2 and § 9) |
+| Business rule of a practice (statuses, transitions, deadlines) | the practice's document in [`practices/`](reference/practices/readme.md): mark 🔜 → ✅ when the rule is implemented |
+| Shared rule (roles, console, references, priority) | [business rules](reference/business-rules.md) |
+| `Models/Entities.cs`, `AppDbContext` | [database](reference/database.md) |
+| `backend/Core/Auth`, `Program.cs` (auth, CORS, JWT) | [architecture](reference/architecture.md), [security](reference/security.md) |
+| `appsettings.json`, `docker-compose.yml`, Dockerfiles | [operations](reference/operations.md) |
+| `frontend/src/modules/registry.js` | [product](reference/product.md) (map), [frontend](reference/frontend.md) |
+| `App.jsx`, `core/`, `modules/*/pages` | [frontend](reference/frontend.md) § Routes and Structure |
+| `styles.css`, theme, visual components | [frontend](reference/frontend.md) § Design; screenshots |
+| New business or technical term | [glossary](reference/glossary.md) |
+| Feature visible to the user | [README](../README.md), and a note in [`changelog.d/`](../changelog.d/readme.md) for the [changelog](../CHANGELOG.md) |
+| Structuring decision made | new ADR in [`decisions/`](decisions/readme.md) |
 
-Une interface modifiée rend les **captures d'écran** obsolètes : les régénérer
-(`docs/screenshots/`, mêmes noms de fichiers) depuis une instance chargée avec les données
-du mode démonstration, sans enregistrement de test, trou de numérotation ni adresse interne
+A changed interface makes the **screenshots** obsolete: regenerate them
+(`docs/screenshots/`, same file names) from an instance loaded with the data
+of the demo mode, without a test record, numbering gap or internal address
 visible.
 
-L'**image de partage** (`docs/screenshots/partage-1280x640.png`, 1280 × 640) reprend la
-marque, les trois fonctionnalités assistées et la capture de la panne probable du tri assisté
-(`27-tri-assiste-panne-probable.png`, depuis le 2026-11-24) : elle se refait avec elles. C'est aussi l'**aperçu
-social** du dépôt, affiché quand un lien vers GitHub est partagé. GitHub n'offre aucune API
-pour le changer : le mainteneur la téléverse à nouveau dans *Settings → General → Social
+The **sharing image** (`docs/screenshots/partage-1280x640.png`, 1280 × 640) takes up the
+brand, the three assisted features and the screenshot of assisted triage's probable outage
+(`27-tri-assiste-panne-probable.png`, since 2026-11-24): it is redone with them. It is also the repository's
+**social preview**, shown when a link to GitHub is shared. GitHub offers no API
+to change it: the maintainer uploads it again in *Settings → General → Social
 preview → Edit → Upload an image*.
 
-## 3. Journaliser les sujets traités
+## 3. Log the subjects handled
 
-Chaque sujet traité a **son propre fichier** : `archives/journaux/AAAA-MM-JJ-identifiant.md`,
-où l'identifiant est l'issue ou la règle traitée (`2026-11-03-125.md`, `2026-11-03-per-07.md`),
-en minuscules, chiffres et tirets. Deux PR ouvertes le même jour n'écrivent ainsi jamais
-dans le même fichier, et aucun index n'est à tenir : le dossier, trié par nom, se lit dans
-l'ordre chronologique. Une entrée est **figée** dès sa fusion, comme toute archive. Les
-journaux d'un fichier par jour (`archives/journal-AAAA-MM-JJ.md`, jusqu'au 2026-11-02)
-restent tels quels.
+Each subject handled has **its own file**: `archives/journaux/YYYY-MM-DD-identifier.md`,
+where the identifier is the issue or the rule handled (`2026-11-03-125.md`, `2026-11-03-per-07.md`),
+in lowercase letters, digits and hyphens. Two PRs opened on the same day thus never write
+in the same file, and there is no index to maintain: the folder, sorted by name, reads in
+chronological order. An entry is **frozen** as soon as it is merged, like any archive. The
+one-file-per-day journals (`archives/journal-YYYY-MM-DD.md`, until 2026-11-02)
+stay as they are.
 
-Format d'une entrée :
+Format of an entry:
 
 ```markdown
-# AAAA-MM-JJ — Titre du sujet
+# YYYY-MM-DD — Title of the subject
 
-- **Quoi** : ce qui a été fait, en une ou deux phrases
-- **Pourquoi** : le besoin, le défaut ou la décision d'origine
-- **Fichiers** : les principaux fichiers touchés
-- **Documentation** : les documents mis à jour, ADR créé le cas échéant
-- **Commit** : l'issue ou l'identifiant traité (le hash n'existe qu'après la fusion)
+- **What**: what was done, in one or two sentences
+- **Why**: the original need, defect or decision
+- **Files**: the main files touched
+- **Documentation**: the documents updated, ADR created where relevant
+- **Commit**: the issue or identifier handled (the hash only exists after the merge)
 ```
 
-Un journal n'est pas un changelog de fichiers : il raconte des **sujets** (une
-fonctionnalité, un correctif, une décision), pour retrouver plus tard ce qui a été fait,
-quand et pourquoi.
+A journal is not a changelog of files: it tells **subjects** (a
+feature, a fix, a decision), to find out later what was done,
+when and why.
 
-La note du **journal des versions** suit la même règle : une note par fichier dans
-[`changelog.d/`](../changelog.d/readme.md), jamais dans `CHANGELOG.md` directement.
-`python3 scripts/changelog.py` vérifie les notes (contrôle « Documentation » de la CI) ;
-`--assembler` les verse dans la section « Non publié », à la passe de publication du lundi.
-Une PR ouverte avant ce changement convertit son entrée et sa note à la prochaine mise à
-jour de sa branche.
+The **changelog** note follows the same rule: one note per file in
+[`changelog.d/`](../changelog.d/readme.md), never in `CHANGELOG.md` directly.
+`python3 scripts/changelog.py` checks the notes (the CI's "Documentation" check);
+`--assembler` pours them into the unreleased section (still headed "Non publié", the heading the tool reads), at Monday's publication pass.
+A PR opened before this change converts its entry and its note at the next update
+of its branch.
 
-## 4. Solder le plan d'action
+## 4. Settle the action plan
 
-Un chantier terminé **quitte** [`action-plan.md`](action-plan.md) et rejoint l'entrée du
-journal du jour (« Soldé du plan d'action : … »). Le plan ne garde que ce qui reste à
-faire. Un chantier nouveau, découvert en cours de route, y entre.
+A finished workstream **leaves** [`action-plan.md`](action-plan.md) and joins the day's journal
+entry ("Settled from the action plan: …"). The plan keeps only what remains to
+be done. A new workstream, discovered along the way, enters it.
 
-## 5. Contrôler
+## 5. Check
 
 ```bash
-python3 scripts/check-docs.py     # liens, ancres et chemins cités
+python3 scripts/check-docs.py     # links, anchors and cited paths
 ```
 
-Puis vérifier qu'aucun document ne cite de projet tiers privé, de secret réel ou d'outil
-d'assistance, le dépôt étant public.
+Then check that no document cites a private third-party project, a real secret or an assistance
+tool, as the repository is public.
 
-La routine **ne committe pas** : le commit reste une décision du mainteneur, qui y joint
-la documentation mise à jour.
+The routine **does not commit**: the commit remains a decision of the maintainer, who adds
+the updated documentation to it.
 
-## 6. Wiki : retiré
+## 6. Wiki: withdrawn
 
-Le wiki GitHub, miroir généré de `docs/`, est **désactivé depuis le 2026-12-11** : la
-documentation se lit dans le dépôt, qui fait foi
-([ADR-0002](decisions/adr-0002-documentation-in-the-repository.md)). Le workflow qui le publiait
-et son générateur ont été retirés le même jour.
+The GitHub wiki, a generated mirror of `docs/`, has been **switched off since 2026-12-11**: the
+documentation is read in the repository, which is authoritative
+([ADR-0002](decisions/adr-0002-documentation-in-the-repository.md)). The workflow that published it
+and its generator were removed the same day.

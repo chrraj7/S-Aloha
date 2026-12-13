@@ -189,7 +189,7 @@ Steps 4 to 6 finished (2026-10-11 to 2026-10-13), NIS-18 too (2026-10-13); batch
 finished; [RAG-10](../search.md) (search calibration) was finished on 2026-11-09, floor
 0.47. The core of batch 2 followed:
 every practice left the MVP stage on 2026-10-16
-([action plan](../../action-plan.md#sortie-du-mvp)). **Batch 2 was finished** on 2026-10-21,
+([action plan](../../action-plan.md#leaving-the-mvp)). **Batch 2 was finished** on 2026-10-21,
 [regulatory notifications](regulatory-notifications.md) included; the 🔜 rules
 of batch 3 in the table above remain.
 

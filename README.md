@@ -348,7 +348,7 @@ drafting, under way. The next projects:
   mode, tests on iOS and Android.
 - 🌐 **English edition**: the translation of this branch, screen by screen.
 
-Details and order: [action plan](docs/action-plan.md#7-feuille-de-route-fonctionnelle).
+Details and order: [action plan](docs/action-plan.md#7-functional-roadmap).
 An organisation can **sponsor** a project to speed it up: the result is published for
 everyone ([Support S-Aloha](docs/sponsoring.md)).
 

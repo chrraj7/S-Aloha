@@ -2,7 +2,7 @@
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : étape 4 du chantier [F19](../../action-plan.md#cartographie-de-la-cmdb-et-résilience-f19) ([référence](../../reference/mapping-and-resilience.md)) ; avec elle, **les 21 règles CAR sont faites**.
+- **Quoi** : étape 4 du chantier [F19](../../action-plan.md#cmdb-mapping-and-resilience-f19) ([référence](../../reference/mapping-and-resilience.md)) ; avec elle, **les 21 règles CAR sont faites**.
   - **Preuve calculée de la résilience** (CAR-19, `ResilienceEvidence.cs`), sur le modèle de NIS-25 :
     - thématiques « Cartographie des systèmes d'information », « Continuité et reprise d'activité » et « Exercices, tests et entraînements » ;
     - calcul dans le seul périmètre de l'évaluation ;

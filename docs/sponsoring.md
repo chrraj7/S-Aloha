@@ -4,7 +4,7 @@
 
 S-Aloha is free software under the [AGPLv3](../LICENSE): it stays so, with no paid
 edition and no reserved feature. Financial support makes it possible to move faster on
-the [roadmap](action-plan.md#7-feuille-de-route-fonctionnelle) and to maintain the
+the [roadmap](action-plan.md#7-functional-roadmap) and to maintain the
 project over time ([ADR-0011](decisions/adr-0011-funding-sponsoring-and-services.md)).
 
 ## How to support
@@ -21,7 +21,7 @@ maintainer from their GitHub profile.
 
 ## Work streams to sponsor
 
-Work streams of the [roadmap](action-plan.md#7-feuille-de-route-fonctionnelle)
+Work streams of the [roadmap](action-plan.md#7-functional-roadmap)
 that feature sponsoring can speed up:
 
 | Work stream | What the organisation gains |

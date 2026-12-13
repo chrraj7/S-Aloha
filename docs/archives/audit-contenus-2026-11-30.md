@@ -7,7 +7,7 @@ de `docs/screenshots`, le 2026-11-30. Seul le **contenu** des pages est jugé : 
 fait l'objet d'une refonte à part (navigation en espaces,
 [#446](https://github.com/chrraj7/S-Aloha/pull/446)). Les chemins sont relatifs à
 `frontend/src/`, sauf ceux de `backend/`. Les suites sont reportées au
-[plan d'action](../action-plan.md#contenu-des-pages-f15) (chantier F15).
+[plan d'action](../action-plan.md#content-of-the-pages-f15) (chantier F15).
 
 **Gravité.**
 - **Haute** : bloque une tâche, barrière d'accessibilité (niveau A), perte de saisie

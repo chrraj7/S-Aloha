@@ -79,9 +79,9 @@ its interface exists ([ADR-0003](../decisions/adr-0003-modular-platform-by-itil-
 Framework: the **ITIL practices** published by PeopleCert/Axelos
 ([ADR-0007](../decisions/adr-0007-itil-practices-and-common-core.md)). Each
 practice covers its full lifecycle; all left the MVP stage on 2026-10-16,
-according to verifiable criteria, rule by rule ([action plan § MVP exit](../action-plan.md#sortie-du-mvp)).
+according to verifiable criteria, rule by rule ([action plan § MVP exit](../action-plan.md#leaving-the-mvp)).
 <!-- site:hors -->The remaining changes are specified in [`practices/`](practices/readme.md) and
-ordered in the [action plan](../action-plan.md#7-feuille-de-route-fonctionnelle).<!-- /site:hors -->
+ordered in the [action plan](../action-plan.md#7-functional-roadmap).<!-- /site:hors -->
 
 ## Cross-cutting core (Steering)
 
