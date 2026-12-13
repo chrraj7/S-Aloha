@@ -138,7 +138,7 @@ pas en heures de service (contrairement aux SLA, SLM-14).
 
 Menu : le registre des déclarations est une entrée de la section **Conformité &
 réglementation**, à côté de NIS 2 (module `group: 'compliance'`,
-[frontend § Navigation cible](../frontend.md#navigation-cible)). ✅
+[frontend § Navigation cible](../frontend.md#target-navigation)). ✅
 
 Console : incidents cyber à qualifier et déclarations à échéance proche ou dépassée
 (Urgent, gestionnaires, avec le temps restant ou le retard) ✅ ; déclarations en cours (Mon

@@ -194,7 +194,7 @@ Brouillon ou En cours) ✅. Texte du référentiel incomplet (Relances, Admin, N
 ### Interface
 
 - **Registre** des évaluations : espace **Conformité › Évaluations** (hors des
-  pratiques ITIL, [frontend § Navigation cible](../frontend.md#navigation-cible)) ; la page
+  pratiques ITIL, [frontend § Navigation cible](../frontend.md#target-navigation)) ; la page
   porte le titre du menu, « Évaluations ».
 - **Fiche** : Informations · **Questionnaire** · **Synthèse** · Liens.
   - *Questionnaire* : exigences applicables regroupées par objectif (blocs repliables, plusieurs

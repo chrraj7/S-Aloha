@@ -14,7 +14,7 @@
 |---|---|---|---|---|---|
 | [Socle commun](../business-rules.md) | SOC | 27 | 0 | 0 | 0 |
 | [Administration](../administration.md) | ADM | 20 | 0 | 0 | 0 |
-| [Navigation](../frontend.md#règles-de-la-navigation) | NAV | 9 | 0 | 0 | 0 |
+| [Navigation](../frontend.md#navigation-rules) | NAV | 9 | 0 | 0 | 0 |
 | [Gestion des problèmes](problem-management.md) | PRB | 30 | 0 | 0 | 0 |
 | [Gestion des incidents](incident-management.md) | INC | 32 | 0 | 0 | 0 |
 | [Gestion des demandes de service](service-request-management.md) | REQ | 22 | 0 | 0 | 0 |
@@ -82,8 +82,8 @@ sont faites.*
 
 La navigation de l'application (menus, sous-entrées, pages réservées aux gestionnaires,
 onglets des fiches, boutons de transition) dérive de ce référentiel :
-[frontend § Navigation cible](../frontend.md#navigation-cible), dont les règles NAV
-([§ Règles de la navigation](../frontend.md#règles-de-la-navigation)). Une règle implémentée qui
+[frontend § Navigation cible](../frontend.md#target-navigation), dont les règles NAV
+([§ Règles de la navigation](../frontend.md#navigation-rules)). Une règle implémentée qui
 ajoute une page ou un onglet met cette section à jour dans la même PR.
 
 <!-- site:hors -->

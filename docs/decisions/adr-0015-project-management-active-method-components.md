@@ -24,7 +24,7 @@ Spécification : [gestion de projet](../reference/practices/project-management.m
 ## Décision
 
 1. Un module **Projets**, dans une section de menu **Projets** entre Pratiques et
-   Conformité & réglementation ([frontend § Navigation cible](../reference/frontend.md#navigation-cible)).
+   Conformité & réglementation ([frontend § Navigation cible](../reference/frontend.md#target-navigation)).
 2. Tout utilisateur **crée** un projet et en devient le **chef de projet** ; un
    **gestionnaire valide** le projet pour le faire passer du cadrage à l'exécution.
 3. Le projet porte une **méthode** — Scrum, Kanban, Cycle en V, PRINCE2 ou Hybride —
