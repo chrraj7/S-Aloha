@@ -13,6 +13,7 @@ const asset = (id, extra = {}) => ({
 let items
 let total
 let pending = []
+let held = null // asset whose record is slow to arrive (the page still shows the previous one)
 const page = vi.fn(() => Promise.resolve({ items, total }))
 const reconcile = vi.fn(() => new Promise(resolve => pending.push(resolve)))
 const ignore = vi.fn(() => Promise.resolve())
@@ -27,7 +28,7 @@ vi.mock('../../../api', () => ({
       page: (...a) => page(...a),
       reconcile: (...a) => reconcile(...a),
       ignore: (...a) => ignore(...a),
-      get: id => Promise.resolve({ asset: asset(Number(id), { perimeterId: 7, inDirectory: true, firstSeenAt: '2026-11-30T08:00:00Z' }),
+      get: id => Number(id) === held ? new Promise(() => {}) : Promise.resolve({ asset: asset(Number(id), { perimeterId: 7, inDirectory: true, firstSeenAt: '2026-11-30T08:00:00Z' }),
         suggestion: null, targetCi: null, proposal: { title: `srv-${id}`, ciType: 'Server' }, software: [] }),
       proposals: () => Promise.resolve([]),
     } },
@@ -38,6 +39,7 @@ const { default: Staging } = await import('./Staging')
 const { default: StagingAsset } = await import('./StagingAsset')
 beforeEach(() => {
   pending = []
+  held = null
   items = [
     asset(1, { confidenceScore: 100, matchedCi: { id: 31, reference: 'CI-2026-0031', title: 'srv-1' } }),
     asset(2, { confidenceScore: 100, matchedCi: { id: 32, reference: 'CI-2026-0032', title: 'srv-2' } }),
@@ -127,6 +129,17 @@ it('constat 67 : « Actif suivant → » ouvre le premier autre actif de la file
   // La file vide : retour au sas.
   items = [asset(2)]
   fireEvent.click(await screen.findByRole('button', { name: 'Next asset →' }))
+  await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/configuration/staging'))
+})
+
+it('finding 67: a second click while the next asset loads does not go back', async () => {
+  render_('/configuration/staging/1')
+  held = 2
+  fireEvent.click(await screen.findByRole('button', { name: 'Next asset →' }))
+  await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/configuration/staging/2'))
+  // The record of asset 2 has not arrived: the page still shows asset 1. The queue now holds only asset 2.
+  items = [asset(2)]
+  fireEvent.click(screen.getByRole('button', { name: 'Next asset →' }))
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/configuration/staging'))
 })
 

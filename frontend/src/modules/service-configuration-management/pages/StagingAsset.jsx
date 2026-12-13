@@ -240,8 +240,10 @@ export default function StagingAsset() {
   const remove = () => confirmAction({ title: 'Delete this asset from the staging area?', body: 'It will come back at the next scan if it is still present.', confirmLabel: 'Delete', danger: true })
     .then(ok => ok && api.discovery.staging.remove(asset.id).then(() => nav('/configuration/staging')).catch(e => setError(e.message)))
   // F15, constat 67 : enchaîner les décisions sans revenir à la liste — l'actif suivant de la file « À traiter ».
+  // Compared with the asset of the address, not the one displayed: while the next one loads, the page still shows the
+  // previous one, and a second click went back to it.
   const next = () => api.discovery.staging.page({ open: true, page: 1, size: 2 })
-    .then(({ items }) => { const n = items.find(a => a.id !== asset.id); nav(n ? '/configuration/staging/' + n.id : '/configuration/staging') })
+    .then(({ items }) => { const n = items.find(a => String(a.id) !== String(id)); nav(n ? '/configuration/staging/' + n.id : '/configuration/staging') })
     .catch(e => setError(e.message))
 
   return (
