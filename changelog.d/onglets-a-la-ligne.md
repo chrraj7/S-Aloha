@@ -1,3 +1,4 @@
 ### Corrigé
 
-- **Fiches et réglages** : une barre d'onglets plus large que l'écran passe à la ligne au lieu de défiler (huit fiches et la découverte du réseau à 1 024 px, toutes les fiches sur téléphone) ; le nom lu d'un onglet sépare le libellé de son compte (« Liens 6 ») ; sur téléphone, une mention longue de l'en-tête d'une fiche passe à la ligne au lieu d'élargir la page.
+- **Records and settings**: a tab bar wider than the screen wraps instead of
+  scrolling (eight records and network discovery at 1,024 px, all records on a phone); the read name of a tab separates the label from its count (“Links 6”); on a phone, a long mention in a record's header wraps instead of widening the page.

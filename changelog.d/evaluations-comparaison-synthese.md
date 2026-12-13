@@ -1,3 +1,3 @@
 ### Modifié
 
-- **Évaluations** : la comparaison de deux évaluations ne montre d'abord que les scores qui ont évolué (« Écarts seulement », avec « Tout afficher »), et un objectif déplie ses thématiques ; dans la synthèse, « Par pilier » passe au-dessus de « Par objectif de sécurité », sur toute la largeur.
+- **Assessments**: the comparison of two assessments first shows only the scores that changed (“Gaps only”, with “Show all”), and an objective expands its themes; in the summary, “By pillar” moves above “By security objective”, across the full width.

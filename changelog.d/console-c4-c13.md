@@ -1,3 +1,3 @@
 ### Corrigé
 
-- **Console** : une tuile à zéro n'est plus un lien inerte annoncé « désactivé », et son chiffre est lisible ; la légende d'Urgent de l'Utilisateur dit ce qu'il y trouve (ses retards et ses SLA en risque).
+- **Console**: a tile at zero is no longer an inert link announced as “disabled”, and its number is readable; the legend of Urgent for the User says what they find there (their overdue items and their SLAs at risk).

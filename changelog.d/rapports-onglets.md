@@ -1,3 +1,3 @@
 ### Corrigé
 
-- **Reporting** : la barre d'onglets ne défile plus horizontalement (libellés courts, passage à la ligne sur un écran étroit), les filtres et les exports sont sur la ligne du titre, une valeur nulle n'a plus de barre, et les cartes de graphiques ne dépassent plus de l'écran d'un téléphone. Ailleurs, une barre d'onglets trop large estompe le bord où il reste des onglets et garde l'onglet choisi visible.
+- **Reporting**: the tab bar no longer scrolls horizontally (short labels, wrapping on a narrow screen), the filters and exports are on the title's line, a zero value no longer has a bar, and chart cards no longer overflow a phone's screen. Elsewhere, a tab bar that is too wide fades the edge where tabs remain and keeps the chosen tab visible.

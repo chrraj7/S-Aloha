@@ -1,10 +1,10 @@
 ### Ajouté
 
-- **Agent d'inventaire** : un service léger pour les postes Windows x64 et Linux x64 que la
-  découverte sans agent n'interroge pas. Enrôlé par un jeton de périmètre (effacé ensuite), il
-  envoie l'inventaire du poste (système, constructeur, modèle, numéro de série, interfaces,
-  logiciels, services) au sas de staging, au démarrage puis à l'intervalle du périmètre, en
-  HTTPS seulement, sur le réseau de l'organisation ; aucune donnée d'utilisateur.
-  `saloha-agent inventory` montre ce qui serait envoyé. Scripts d'installation fournis
-  (service Windows sous `LocalService`, unité systemd durcie) ; documentation complète dans
-  la référence, page « Agent d'inventaire » (CFG-63).
+- **Inventory agent**: a light service for Windows x64 and Linux x64 workstations that
+  agentless discovery does not query. Enrolled with a perimeter token (erased afterwards), it
+  sends the workstation's inventory (system, vendor, model, serial number, interfaces,
+  software, services) to the staging area, at startup then at the perimeter's interval, over
+  HTTPS only, on the organisation's network; no user data.
+  `saloha-agent inventory` shows what would be sent. Installation scripts provided
+  (Windows service under `LocalService`, hardened systemd unit); full documentation in
+  the reference, “Inventory agent” page (CFG-63).

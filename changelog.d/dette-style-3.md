@@ -1,3 +1,3 @@
 ### Modifié
 
-- **Interface (interne)** : la fiche d'un CI et le référentiel NIS 2 n'ont plus de style en ligne, hors le retrait calculé de la vue d'impact (40 remplacés par des classes, au rendu identique, vérifié par captures) ; le plafond des styles en ligne passe à 295 au total et 17 par fichier.
+- **Interface (internal)**: a CI's record and the NIS 2 framework no longer have inline styles, apart from the computed indent of the impact view (40 replaced by classes, with identical rendering, checked by screenshots); the cap on inline styles moves to 295 in total and 17 per file.

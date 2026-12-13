@@ -1,3 +1,3 @@
 ### Modifié
 
-- **Fiches** : l'en-tête occupe toute la largeur (il passait à la ligne à mi-écran et laissait un « · » seul) ; une échéance dépassée — prise en charge ou résolution d'un incident, demande en retard — sort du gris en badge rouge ; l'onglet ouvert s'écrit dans l'adresse (`?tab=historique`), si bien qu'un lien y mène et que le retour d'une fiche liée le retrouve.
+- **Records**: the header takes the full width (it wrapped at mid-screen and left a lone “·”); a passed deadline — taking on or resolving an incident, an overdue request — leaves the grey as a red badge; the open tab is written into the address (`?tab=history`), so that a link leads to it and returning from a linked record finds it again.

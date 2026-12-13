@@ -1,6 +1,6 @@
 ### Corrigé
 
-- **Valeurs** : les nombres d'une fiche et des mesures s'écrivent à la française (« 250 000 », « 99,8 », « 29,0 s ») ; une case décochée répète sa question (« Incident majeur : non ») au lieu d'un « Non » isolé.
-- **Registres** : une recherche ou un filtre sans résultat dit « Rien ne correspond à ces filtres » et propose de les effacer, au lieu d'affirmer que le registre est vide.
-- **Statuts et chargements** : les statuts encore en texte nu (liens d'une fiche, déclarations d'un incident, modèles de changement, périmètres, criticités de la résilience) sont des badges ; quatre pages d'administration chargent par un squelette au lieu d'une phrase.
-- **Divers** : une fiche de reconstruction incomplète dit ce qui manque en mots courts ; « Motif d'abandon » ne s'affiche que pour un projet abandonné ; l'origine d'un résultat de recherche se lit « mêmes mots », « même sujet ».
+- **Values**: the numbers of a record and of the measurements are written with the edition's separators (“250,000”, “99.8”, “29.0 s”); an unticked checkbox repeats its question (“Major incident: no”) instead of a lone “No”.
+- **Registers**: a search or a filter without results says “Nothing matches these filters” and offers to clear them, instead of claiming that the register is empty.
+- **Statuses and loading**: the statuses still in plain text (a record's links, an incident's notifications, change models, perimeters, resilience criticalities) are badges; four administration pages load with a skeleton instead of a sentence.
+- **Miscellaneous**: an incomplete rebuild sheet says what is missing in short words; “Abandonment reason” is shown only for an abandoned project; the origin of a search result reads “same words”, “same topic”.

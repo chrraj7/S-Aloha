@@ -1,3 +1,3 @@
 ### Corrigé
 
-- **Tests** : le test « C3 » de la console attend le défilement vers le groupe de l'adresse au lieu de le lire aussitôt ; il échouait par intermittence (#607).
+- **Tests**: the console's “C3” test waits for the scroll to the group in the address instead of reading it at once; it failed intermittently (#607).

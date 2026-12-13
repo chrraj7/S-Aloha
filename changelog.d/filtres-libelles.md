@@ -1,3 +1,3 @@
 ### Modifié
 
-- **Filtres** : les barres de filtres des utilisateurs, du journal d'audit, de l'inventaire, de la cartographie et de l'historique d'une fiche montrent le libellé de chaque champ (« Pratique », « Environnement », « Criticité »…), qui disparaissait dès qu'un filtre était réglé.
+- **Filters**: the filter bars of users, the audit log, the inventory, service mapping and a record's history show the label of each field (“Practice”, “Environment”, “Criticality”…), which disappeared as soon as a filter was set.

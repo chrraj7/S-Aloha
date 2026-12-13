@@ -1,6 +1,6 @@
 ### Ajouté
 
-- **Agent d'inventaire publié avec chaque version** : la release porte ses archives Windows x64
-  (`saloha-agent.exe`, `install.ps1`) et Linux x64 (binaire, `install.sh`, unité systemd),
-  `SHA256SUMS` et une attestation de provenance de la CI, vérifiable par
-  `gh attestation verify` ; ni signature de code ni mise à jour automatique (CFG-64).
+- **Inventory agent published with each version**: the release carries its Windows x64
+  (`saloha-agent.exe`, `install.ps1`) and Linux x64 (binary, `install.sh`, systemd unit) archives,
+  `SHA256SUMS` and a provenance attestation from the CI, verifiable with
+  `gh attestation verify`; neither code signing nor automatic updates (CFG-64).

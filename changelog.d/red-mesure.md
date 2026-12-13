@@ -1,10 +1,10 @@
 ### Ajouté
 
-- **Rédaction assistée, mesure** (F17, étape 4 ; RED-11). Dans Administration › Fonctionnalités optionnelles › Rédaction assistée, la mesure par tâche sur 30 et 90 jours :
-  - brouillons acceptés tels quels, corrigés (avec la part moyenne du texte retouchée), rejetés, expirés ;
-  - brouillons écartés par la validation (forme, faits absents des sources) ;
-  - demandes terminées et en échec, et leur durée ;
-  - pour les articles, la part publiée dans les 30 jours.
+- **Assisted drafting, measurement** (F17, step 4; RED-11). In Administration › Optional features › Assisted drafting, the measurement per task over 30 and 90 days:
+  - drafts accepted as they are, corrected (with the average share of the text reworked), rejected, expired;
+  - drafts discarded by validation (form, facts absent from the sources);
+  - requests finished and failed, and their duration;
+  - for articles, the share published within 30 days.
 
-  Une tâche surtout rejetée est signalée. Les gestionnaires lisent les décisions dans le reporting, onglet Fonctionnalités assistées, pour leurs périmètres (REP-70). Pendant la préparation, l'écran donne la durée habituelle d'une demande.
-- **Jeu d'essai de la rédaction assistée** (RED-12) : `demo/donnees/redaction-assistee.json`, 30 incidents résolus et 6 incidents majeurs fictifs, avec les faits que chaque brouillon doit reprendre. La mesure sur un vrai modèle se lance par `RED_CALIBRATION_URL` (`tests/SAloha.Features.Tests/DraftingCalibrationTests.cs`).
+  A task mostly rejected is flagged. Managers read the decisions in reporting, Assisted features tab, for their perimeters (REP-70). During preparation, the screen gives the usual duration of a request.
+- **Assisted drafting test set** (RED-12): `demo/donnees/redaction-assistee.json`, 30 resolved incidents and 6 fictitious major incidents, with the facts each draft must take up. The measurement on a real model is launched with `RED_CALIBRATION_URL` (`tests/SAloha.Features.Tests/DraftingCalibrationTests.cs`).

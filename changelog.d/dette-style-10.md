@@ -1,3 +1,3 @@
 ### Modifié
 
-- **Interface (interne)** : les pages d'administration (utilisateurs, organisation, doublons, index de recherche, périmètres, fonctionnalités optionnelles et leurs réglages, santé, journal d'audit) et les préférences d'un compte (courriels, jetons d'accès) n'ont plus de style en ligne (27 remplacés par des classes, au rendu identique, vérifié par captures) ; le plafond des styles en ligne passe à 85 au total.
+- **Interface (internal)**: the administration pages (users, organisation, duplicates, search index, perimeters, optional features and their settings, health, audit log) and an account's preferences (emails, access tokens) no longer have inline styles (27 replaced by classes, with identical rendering, checked by screenshots); the cap on inline styles moves to 85 in total.

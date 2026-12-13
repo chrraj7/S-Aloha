@@ -1,3 +1,3 @@
 ### Modifié
 
-- **Administration et réglages** : la page Organisation n'a plus qu'un « Enregistrer » pour l'identité et l'heure (les logos restent appliqués dès le dépôt, et la page le dit) ; un fichier se choisit partout par un bouton (référentiel NIS 2, import de CI, logos) ; le champ d'affectation d'un périmètre a un nom ; un périmètre supprimé se lit en gris sans effacer son bouton « Restaurer ».
+- **Administration and settings**: the Organisation page now has a single “Save” for identity and time (logos are still applied as soon as they are uploaded, and the page says so); a file is chosen everywhere with a button (NIS 2 framework, CI import, logos); the assignment field of a perimeter has a name; a deleted perimeter reads in grey without fading its “Restore” button.

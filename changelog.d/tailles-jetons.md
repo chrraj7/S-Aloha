@@ -1,3 +1,3 @@
 ### Modifié
 
-- **Interface (interne)** : dans la feuille de style, les 27 tailles de texte écrites en pixels qui valaient déjà un jeton de l'échelle typographique passent par ce jeton (rendu identique) ; le test de cohérence l'exige désormais et empêche les tailles hors de l'échelle de se multiplier.
+- **Interface (internal)**: in the style sheet, the 27 text sizes written in pixels that already equalled a token of the type scale go through that token (identical rendering); the consistency test now requires it and prevents sizes outside the scale from multiplying.

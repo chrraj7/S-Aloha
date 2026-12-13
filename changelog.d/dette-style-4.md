@@ -1,3 +1,3 @@
 ### Modifié
 
-- **Interface (interne)** : le questionnaire d'une évaluation et la fiche d'un article n'ont plus de style en ligne (30 remplacés par des classes, au rendu identique, vérifié par captures) ; le message commun (`Notice`) accepte une classe ; le plafond des styles en ligne passe à 265 au total et 15 par fichier.
+- **Interface (internal)**: an assessment's questionnaire and an article's record no longer have inline styles (30 replaced by classes, with identical rendering, checked by screenshots); the common message (`Notice`) accepts a class; the cap on inline styles moves to 265 in total and 15 per file.

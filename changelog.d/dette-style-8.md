@@ -1,3 +1,3 @@
 ### Modifié
 
-- **Interface (interne)** : la fiche d'un actif du sas et celle d'un changement n'ont plus de style en ligne, hors le retrait calculé de la vue d'impact (26 remplacés par des classes, au rendu identique, vérifié par captures sur des données d'essai) ; le plafond des styles en ligne passe à 145 au total et 5 par fichier.
+- **Interface (internal)**: the record of a staging area asset and that of a change no longer have inline styles, apart from the computed indent of the impact view (26 replaced by classes, with identical rendering, checked by screenshots on test data); the cap on inline styles moves to 145 in total and 5 per file.
