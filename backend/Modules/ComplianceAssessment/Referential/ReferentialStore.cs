@@ -6,15 +6,19 @@ using SAloha.Api.Core.Data;
 namespace SAloha.Api.Modules.ComplianceAssessment;
 
 /// <summary>
-/// Structure du ReCyF embarquée (objectifs.csv, exigences.csv), import du texte des
-/// exigences, et structure complète importée par l'Admin, qui remplace l'embarquée comme
-/// version en vigueur (NIS-26, ADR-0028). Le dépôt ne contient pas le texte : sa
-/// réutilisation commerciale est soumise à l'autorisation de l'ANSSI (ADR-0012).
+/// Built-in ReCyF structure (objectives.csv, requirements.csv, translated into English in this
+/// edition; the requirement codes are those of ReCyF), import of the requirement text, and full
+/// structure imported by the Admin, which replaces the built-in one as the version in force
+/// (NIS-26, ADR-0028). The repository does not contain the text: its commercial reuse requires
+/// the authorisation of ANSSI (ADR-0012).
 /// </summary>
 public static class ReferentialStore
 {
-    /// <summary>Version du ReCyF dont la structure est embarquée.</summary>
-    public const string Version = "ReCyF v2.5 du 17/03/2026 (version de travail)";
+    /// <summary>Version of ReCyF whose structure is built in.</summary>
+    public const string Version = "ReCyF v2.5 of 17/03/2026 (working version)";
+
+    /// <summary>Label of the same version in the French edition, converted by the EnglishReferentialVersion migration.</summary>
+    public const string FrenchVersion = "ReCyF v2.5 du 17/03/2026 (version de travail)";
 
     /// <summary>Version du référentiel en vigueur : la structure importée, sinon l'embarquée (NIS-26).</summary>
     public static async Task<string> CurrentVersionAsync(AppDbContext db) =>
@@ -31,26 +35,26 @@ public static class ReferentialStore
     {
         if (db.ReferentialStates.AsNoTracking().FirstOrDefault() is { Imported: true }) return;
         var objectives = db.SecurityObjectives.ToDictionary(o => o.Id);
-        foreach (var row in Rows("objectifs.csv"))
+        foreach (var row in Rows("objectives.csv"))
         {
-            var id = int.Parse(row["Numero"]);
+            var id = int.Parse(row["Number"]);
             if (!objectives.TryGetValue(id, out var o))
                 db.SecurityObjectives.Add(o = objectives[id] = new SecurityObjective { Id = id });
-            o.Title = row["Titre"]; o.Pillar = row["Pilier"];
+            o.Title = row["Title"]; o.Pillar = row["Pillar"];
         }
         db.SaveChanges();
 
         var requirements = db.SecurityRequirements.ToDictionary(r => r.Code);
         var embedded = new HashSet<string>();
         var order = 0;
-        foreach (var row in Rows("exigences.csv"))
+        foreach (var row in Rows("requirements.csv"))
         {
             var code = row["Code"];
             if (!requirements.TryGetValue(code, out var r))
                 db.SecurityRequirements.Add(r = requirements[code] = new SecurityRequirement { Code = code });
-            var targets = row["Cibles"];
-            r.ObjectiveId = int.Parse(row["Objectif"]);
-            r.Theme = row["Thematique"];
+            var targets = row["Targets"];
+            r.ObjectiveId = int.Parse(row["Objective"]);
+            r.Theme = row["Theme"];
             r.ForImportant = targets.Split('/').Contains("EI");
             r.ForEssential = targets.Split('/').Contains("EE");
             r.IsoControls = row["Iso27002"];
@@ -166,10 +170,10 @@ public static class ReferentialStore
     public record ImportReport(int Updated, int Unchanged, List<string> Unknown, int WithoutText);
 
     /// <summary>
-    /// Importe le texte des exigences depuis un CSV (séparateur ; ou ,) dont
-    /// l'en-tête porte une colonne d'identifiant (« Référence » ou « Code ») et
-    /// une colonne de texte (« Contenu » ou « Texte »). Les autres colonnes sont
-    /// ignorées. Une exigence absente du fichier garde son texte.
+    /// Imports the requirement text from a CSV (separator ; or ,) whose header carries an
+    /// identifier column ("Reference" or "Code") and a text column ("Content" or "Text"); the
+    /// French headers of the ANSSI file ("Référence", "Contenu", "Texte") are read too. Other
+    /// columns are ignored. A requirement absent from the file keeps its text.
     /// </summary>
     public static async Task<ImportReport> ImportTextAsync(AppDbContext db, string csv)
     {
@@ -177,9 +181,9 @@ public static class ReferentialStore
         if (rows.Count < 2) throw new FormatException("The file is empty or contains only the header.");
         var header = rows[0].Select(h => h.Trim()).ToList();
         var codeCol = IndexOf(header, "Référence", "Reference", "Code");
-        var textCol = IndexOf(header, "Contenu", "Texte", "Text");
+        var textCol = IndexOf(header, "Contenu", "Content", "Texte", "Text");
         if (codeCol < 0 || textCol < 0)
-            throw new FormatException("En-tête attendu : une colonne « Référence » (ou « Code ») et une colonne « Contenu » (ou « Texte »).");
+            throw new FormatException("Expected header: a “Reference” (or “Code”) column and a “Content” (or “Text”) column.");
 
         var requirements = await db.SecurityRequirements.ToDictionaryAsync(r => r.Code);
         int updated = 0, unchanged = 0;

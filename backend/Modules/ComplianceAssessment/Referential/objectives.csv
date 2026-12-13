@@ -1,0 +1,21 @@
+Number;Title;Pillar
+1;Inventory of information systems;Governance
+2;Implementation of a digital security governance framework;Governance
+3;Control of the ecosystem;Governance
+4;Integration of digital security into human resources management;Governance
+5;Control of information systems;Protection
+6;Control of physical access to premises;Protection
+7;Securing the architecture of information systems;Protection
+8;Securing remote access to information systems;Protection
+9;Protection of information systems against malicious code;Protection
+10;Management of user identities and access to information systems;Protection
+11;Control of the administration of information systems;Protection
+12;Identification of and response to security incidents;Defence
+13;Business continuity and recovery;Resilience
+14;Response to crises of cyber origin;Resilience
+15;Exercises, tests and drills;Resilience
+16;Implementation of a risk-based approach;Governance
+17;Audit of information systems security;Governance
+18;Securing the configuration of information system resources;Protection
+19;Administration of information systems from dedicated resources;Protection
+20;Security monitoring of information systems;Defence
