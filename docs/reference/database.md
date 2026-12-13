@@ -81,7 +81,7 @@ historique) : au démarrage, si `__EFMigrationsHistory` n'existe pas mais que `P
 existe, l'API inscrit `Initial` comme appliquée — et `ItilModules` si `Incidents` existe
 aussi —, puis applique les migrations restantes. Les données sont conservées.
 
-Faire évoluer le modèle : [exploitation § Évolutions de schéma](operations.md#évolutions-de-schéma).
+Faire évoluer le modèle : [exploitation § Évolutions de schéma](operations.md#schema-changes).
 
 ## Entités — module Gestion des problèmes
 

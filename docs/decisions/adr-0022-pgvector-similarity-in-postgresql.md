@@ -59,7 +59,7 @@ ensuite il grandit à chaque insertion.
 - **Image** : Debian (glibc) au lieu d'Alpine (musl). Une base créée par l'ancienne image
   doit être **sauvegardée puis restaurée** (ou ses index reconstruits par `REINDEX
   DATABASE`) : le tri du texte diffère entre les deux bibliothèques C
-  ([exploitation § Recherche](../reference/operations.md#recherche)).
+  ([exploitation § Recherche](../reference/operations.md#search)).
 - **PostgreSQL géré** : l'extension `vector` doit y être disponible **en version 0.8.0 ou
   plus** (parcours itératif de l'index, `hnsw.iterative_scan`), ce qui est le cas chez la
   plupart des hébergeurs ; sans l'extension, la migration échoue au démarrage ; avec une

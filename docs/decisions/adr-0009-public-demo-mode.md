@@ -40,7 +40,7 @@ Les mots de passe de démonstration sont **publics**, écrits dans le fichier et
   du système de fichiers) : acceptable pour un poste d'évaluation, jamais en production.
 - Le mode démonstration n'est **jamais** une configuration de production : mots de passe
   publics, LDAP sans TLS. L'avertissement figure dans le compose, le README et
-  [exploitation § Mode démonstration](../reference/operations.md#mode-démonstration).
+  [exploitation § Mode démonstration](../reference/operations.md#demo-mode).
 - Les données d'exemple (problèmes, incidents…) restent à ajouter : l'application démarre
   vide.
 

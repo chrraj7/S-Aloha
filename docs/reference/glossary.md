@@ -83,7 +83,7 @@
 | **Settings** | Section of the menu reserved for managers and administrators: what sets **how the practices work** (catalogues, templates, freeze periods, frameworks). |
 | **Administration** | Section of the menu reserved for the administrator: the **platform** itself (users and roles, health, audit log, clean-up). |
 | **Optional feature** | A capability that the Admin turns on or off (assisted ticket triage, assisted CMDB, MCP server), run outside the API: in the shared `features` container or, for the MCP server, in its own; turned off, it is absent ([optional features](optional-features.md)). |
-| **Proposal** | A change suggested by an optional feature; it is applied only if a user who has the right accepts it, and the audit log keeps its origin ([OPT-14, OPT-15](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)). |
+| **Proposal** | A change suggested by an optional feature; it is applied only if a user who has the right accepts it, and the audit log keeps its origin ([OPT-14, OPT-15](optional-features.md#3-contract-between-the-api-and-the-features-container)). |
 | **Probable outage** | A group of at least three open incidents of one perimeter, linked by their service, their CI or their meaning, reported by assisted triage ([TRI-07](assisted-ticket-triage.md)). |
 | **My console** | Home page per role, action-oriented: Urgent, Decisions, Follow-ups, My work and To follow up groups. |
 | **✅ / 🔜 rule** | A functional rule implemented (✅) or to implement (🔜), identified by a stable code (`INC-06`); see the [conventions](business-rules.md#3-conventions-de-ce-référentiel). |
@@ -107,12 +107,12 @@
 | **SNMP v3 / USM** | The SNMP version that authenticates (SHA-2) and encrypts (AES) the exchanges, per user (*User-based Security Model*); v2c only has a community in clear text ([CFG-51](practices/service-configuration-management.md)). |
 | **WinRM / WS-Management** | Remote administration access to Windows, through SOAP messages over HTTPS (port 5986); discovery reads the inventory's WMI classes there ([CFG-57](practices/service-configuration-management.md)). |
 | **NTLM** | Windows challenge-response authentication protocol, without sending the password; used by the WinRM inventory. |
-| **Language model** | A model that produces text from a prompt; the assisted features query it through a single connector, in the `…/v1/chat/completions` format, and keep only validated proposals from it ([OPT-20 to OPT-28](optional-features.md#4-connecteur-de-modèle-de-langage)). |
-| **Pseudonymisation** | Replacing, before sending to the language model, the addresses, host names, serial numbers and accounts with stable tokens (`IP_1`, `HOST_3`), restored in the response ([OPT-24](optional-features.md#4-connecteur-de-modèle-de-langage)). |
+| **Language model** | A model that produces text from a prompt; the assisted features query it through a single connector, in the `…/v1/chat/completions` format, and keep only validated proposals from it ([OPT-20 to OPT-28](optional-features.md#4-language-model-connector)). |
+| **Pseudonymisation** | Replacing, before sending to the language model, the addresses, host names, serial numbers and accounts with stable tokens (`IP_1`, `HOST_3`), restored in the response ([OPT-24](optional-features.md#4-language-model-connector)). |
 | **Assisted drafting** | Optional feature ([assisted drafting](assisted-drafting.md)): on a user's request, a language model prepares the draft of a knowledge article or of a major incident review; its dates, references and numbers are checked by computation, and the draft is applied only if its requester accepts it. |
 | **MCP** | *Model Context Protocol*: the protocol through which an assistant (MCP client) calls the tools and reads the resources of a server; S-Aloha's MCP server is read-only ([MCP server](mcp-server.md)). |
 | **Personal access token** | A secret created by a user for an MCP client, shown once, limited in time, revocable, valid only on the read routes ([MCP-03](mcp-server.md)). |
-| **Internal port** | The API's second port, published nowhere, through which the `features` container of the optional features reads the events and submits its proposals ([OPT-11](optional-features.md#3-contrat-entre-lapi-et-le-conteneur-des-fonctionnalités)). |
+| **Internal port** | The API's second port, published nowhere, through which the `features` container of the optional features reads the events and submits its proposals ([OPT-11](optional-features.md#3-contract-between-the-api-and-the-features-container)). |
 | **ADR** | *Architecture Decision Record*: one structuring decision per file, in [`decisions/`](../decisions/). |
 
 ## Malagasy vocabulary

@@ -29,7 +29,7 @@ le code, le verdict et la suite donnée. Verdicts : **confirmé** (le constat ti
   `appsettings.json`, `docker-compose.yml`, `docker-compose.demo.yml` ; scan de secrets en CI.
 - **Code** : les valeurs de `appsettings.json` et `docker-compose.yml` sont des **exemples à
   remplacer** (`ChangeMe_Str0ng!`, `MotDePasseServiceAccount`, `CHANGEZ-CETTE-CLE…`), pas des
-  secrets réels ; le point est déjà au plan (S1) et dans [sécurité](../reference/security.md#points-de-durcissement-avant-production).
+  secrets réels ; le point est déjà au plan (S1) et dans [sécurité](../reference/security.md#hardening-points-before-production).
   Les mots de passe de `docker-compose.demo.yml` sont **publics par conception** (annuaire
   Samba de démonstration), et le fichier l'annonce en tête. GitHub analyse déjà les secrets du
   dépôt, avec **blocage à la poussée** (*secret scanning* et *push protection* actifs) : un

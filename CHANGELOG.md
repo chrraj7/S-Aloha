@@ -895,7 +895,7 @@ format` absent de la CI ; gouvernance formelle à venir avec le deuxième contri
 - **Image PostgreSQL** : `pgvector/pgvector:0.8.7-pg16` remplace `postgres:16-alpine`. Une
   base créée par l'ancienne image se sauvegarde puis se restaure (ou ses index se
   reconstruisent par `REINDEX DATABASE`) : le tri du texte diffère entre Alpine et Debian
-  ([exploitation § Recherche](docs/reference/operations.md#recherche)). Un PostgreSQL
+  ([exploitation § Recherche](docs/reference/operations.md#search)). Un PostgreSQL
   géré doit proposer l'extension `vector`.
 
 - **Dernière connexion (ADM-12)** : la migration `LastLogins` crée une table (compte, date) ;
@@ -1271,7 +1271,7 @@ section Mise à jour avant d'installer** : migrations de base, nouveaux secrets 
 - `docker compose up` démarre désormais le service `embeddings` et télécharge le modèle
   `bge-m3` (environ 1,2 Go) au premier démarrage ; pour s'en passer :
   `docker compose up -d db api web` et `Embeddings__Url` vide
-  ([exploitation § Recherche](docs/reference/operations.md#recherche)).
+  ([exploitation § Recherche](docs/reference/operations.md#search)).
 - **Découverte (CFG-45)** : définir `Discovery__VaultKey` (32 caractères au moins, hors du
   dépôt) **avant** d'enregistrer un premier identifiant, puis ne plus la changer : les
   secrets déjà chiffrés deviendraient illisibles. La migration `CmdbDiscovery` s'applique au
@@ -1312,5 +1312,5 @@ Première ouverture publique du dépôt.
   les migrations EF est reprise automatiquement
   ([ADR-0008](docs/decisions/adr-0008-ef-migrations.md)).
 - Configuration par défaut destinée à l'évaluation : suivre la
-  [liste de durcissement](docs/reference/security.md#points-de-durcissement-avant-production)
+  [liste de durcissement](docs/reference/security.md#hardening-points-before-production)
   avant toute mise en production.

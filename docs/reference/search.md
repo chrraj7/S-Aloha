@@ -73,7 +73,7 @@ attachment follows its record.
 ## 6. Operations
 
 The compose `embeddings` service, memory cap and model download, running without
-the service, rebuild: [operations § Search](operations.md#recherche).
+the service, rebuild: [operations § Search](operations.md#search).
 
 ## 7. Acceptance scenarios
 

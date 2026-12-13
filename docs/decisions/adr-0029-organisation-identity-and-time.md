@@ -28,7 +28,7 @@ heure qui dérive.
 ## Décision
 
 1. **Un réglage de l'Admin**, Administration › Organisation, une seule ligne en base comme la
-   messagerie ([ADM-60](../reference/administration.md#7-messagerie-et-stockage)), tracé au
+   messagerie ([ADM-60](../reference/administration.md#7-mail-and-storage)), tracé au
    journal d'audit. Deux blocs dans cette version : **Identité** et **Heure**. Préfixe des
    règles : **ORG**.
 2. **Sans réglage, rien ne change à l'écran** : sans nom, l'interface dit « S-Aloha » et

@@ -1,97 +1,97 @@
-# 🧭 Périmètres
+# 🧭 Perimeters
 
-<sub>[← Documentation](../readme.md) · [Règles métier](business-rules.md) · [Frontend](frontend.md) · [ADR-0014](../decisions/adr-0014-perimeters-rights-scopes.md)</sub>
+<sub>[← Documentation](../readme.md) · [Business rules](business-rules.md) · [Frontend](frontend.md) · [ADR-0014](../decisions/adr-0014-perimeters-rights-scopes.md)</sub>
 
-> Droits **scopés par périmètre** : un périmètre est une partie de l'organisation (direction,
-> site, entité) ; un gestionnaire ou un intervenant n'agit que sur les enregistrements de ses
-> périmètres, l'administrateur sur tous. Règles préfixées **PER**. <!-- site:hors -->Statut : **implémenté**
-> (étape 6 du [plan du lot 1](practices/readme.md#plan-dimplémentation-conseillé--lot-1)) ;
-> les choix structurants sont tranchés dans l'[ADR-0014](../decisions/adr-0014-perimeters-rights-scopes.md) (accepté).
-> **Avancement** : modèle, reprise des données et API d'administration (PER-01, PER-02,
-> PER-10 à PER-12) ; rôle effectif, création, visibilité, décisions et déplacement par
-> périmètre (PER-03 à PER-07) ; liens, console, reporting et recherche limités au périmètre
-> (PER-08, PER-09) ; référentiels sans périmètre tenus par les gestionnaires (PER-13) ; écran
-> Administration › Périmètres. Étape 6 terminée le 2026-10-13.<!-- /site:hors -->
+> Rights **scoped by perimeter**: a perimeter is a part of the organisation (department,
+> site, entity); a manager or a technician only acts on the records of their
+> perimeters, the administrator on all of them. Rules prefixed **PER**. <!-- site:hors -->Status: **implemented**
+> (step 6 of the [batch 1 plan](practices/readme.md#plan-dimplémentation-conseillé--lot-1));
+> the structuring choices are settled in [ADR-0014](../decisions/adr-0014-perimeters-rights-scopes.md) (accepted).
+> **Progress**: model, data migration and administration API (PER-01, PER-02,
+> PER-10 to PER-12); effective role, creation, visibility, decisions and move by
+> perimeter (PER-03 to PER-07); links, console, reporting and search limited to the perimeter
+> (PER-08, PER-09); catalogues without a perimeter kept by the managers (PER-13); the
+> Administration › Perimeters screen. Step 6 finished on 2026-10-13.<!-- /site:hors -->
 
-## 1. Pourquoi
+## 1. Why
 
-Aujourd'hui, le rôle d'un utilisateur vient de ses groupes Active Directory et vaut pour
-**toute** la plateforme : un Manager de la direction financière peut autoriser un changement
-du site de production, un intervenant voit les incidents de toutes les entités. Dès qu'une
-DSI sert plusieurs directions ou sites, il faut que les décisions de gestionnaire — et, selon
-le choix retenu, la visibilité — se limitent au périmètre de chacun.
+Without perimeters, a user's role comes from their Active Directory groups and applies to
+the **whole** platform: a Manager of the finance department could authorise a change
+of the production site, a technician would see the incidents of every entity. As soon as an
+IT department serves several departments or sites, the manager's decisions — and, depending on
+the choice made, visibility — must be limited to each person's perimeter.
 
-## 2. Modèle
+## 2. Model
 
 ```mermaid
 erDiagram
-    Perimeter ||--o{ PerimeterAssignment : "affecte"
-    Perimeter ||--o{ Record : "porte"
-    PerimeterAssignment }o--|| Principal : "utilisateur ou groupe AD"
+    Perimeter ||--o{ PerimeterAssignment : "assigns"
+    Perimeter ||--o{ Record : "carries"
+    PerimeterAssignment }o--|| Principal : "AD user or group"
 ```
 
-| Objet | Champs | Règle |
+| Object | Fields | Rule |
 |---|---|---|
-| **Périmètre** (`Perimeter`) | nom (unique), description, suppression douce (`DeletedAt`, `DeletedBy`) | PER-01 |
-| **Affectation** (`PerimeterAssignment`) | principal AD (`User` ou `Group`, identifiant, nom affiché), rôle (`Manager` ou `User`), périmètre ; unique (principal, rôle, périmètre) | PER-02 |
-| **Enregistrement** de pratique | `PerimeterId` (obligatoire) | PER-04 |
+| **Perimeter** (`Perimeter`) | name (unique), description, soft deletion (`DeletedAt`, `DeletedBy`) | PER-01 |
+| **Assignment** (`PerimeterAssignment`) | AD principal (`User` or `Group`, identifier, display name), role (`Manager` or `User`), perimeter; unique (principal, role, perimeter) | PER-02 |
+| Practice **record** | `PerimeterId` (mandatory) | PER-04 |
 
-- **Admin** : portée **globale**, jamais affecté à un périmètre (l'affectation d'un Admin à un
-  périmètre est refusée).
-- **Manager** et **User** : une ou plusieurs affectations ; un même compte peut être Manager
-  sur un périmètre et User sur un autre.
-- Le **groupe AD de rôle** (`Ldap:Groups`) continue de donner l'**accès** à la plateforme et
-  le statut d'Admin ; les **affectations** donnent la **portée** et le rôle par périmètre.
+- **Admin**: **global** scope, never assigned to a perimeter (assigning an Admin to a
+  perimeter is refused).
+- **Manager** and **User**: one or more assignments; the same account can be Manager
+  on one perimeter and User on another.
+- The **AD role group** (`Ldap:Groups`) still gives **access** to the platform and
+  the Admin status; the **assignments** give the **scope** and the role per perimeter.
 
-## 3. Règles
+## 3. Rules
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| PER-01 | **Périmètre** : nom unique (insensible à la casse) et description ; créé, renommé et supprimé par l'**Admin** seul. Suppression **douce** (restaurable) ; suppression définitive seulement si aucun enregistrement ni affectation n'y est rattaché (409 sinon, avec les compteurs). « Organisation » ne se supprime pas | ✅ | |
-| PER-02 | **Affectation** d'un utilisateur ou d'un **groupe AD** à un périmètre avec le rôle Manager ou User, par l'Admin ; plusieurs affectations par compte ; jamais d'Admin scopé | ✅ | |
-| PER-03 | **Rôle effectif** sur un enregistrement : le plus élevé des rôles que l'utilisateur tient sur le périmètre de l'enregistrement, directement ou par un de ses groupes (étape 5, SOC-10) ; Admin partout ; le rôle par périmètre prime sur le rôle AD (D4) | ✅ | |
-| PER-04 | Tout enregistrement de pratique **porte un périmètre**, obligatoire à la création ; proposé par défaut quand l'utilisateur n'a qu'un périmètre (sélecteur masqué) ; on ne crée que dans un périmètre où l'on est affecté (403), jamais dans un périmètre supprimé (400) | ✅ | |
-| PER-05 | **Visibilité** : un utilisateur voit les enregistrements de ses périmètres ; les **référentiels partagés** (catalogue des services, articles publiés) restent visibles de tous (ADR-0014, D2), en lecture seule hors de ses périmètres ; hors de ses périmètres, un enregistrement répond 404 (fiche et routes propres : historique, impact d'un CI, questionnaire NIS 2, éléments et synthèse d'un projet, analyses et actions d'un problème) | ✅ | |
-| PER-06 | Les **décisions de gestionnaire** (autoriser, approuver, publier, valider, qualifier un problème, transitions réservées) exigent le rôle **Manager sur le périmètre** de l'enregistrement ; chef de projet ou gestionnaire du périmètre pour un projet (PRJ-04) | ✅ | |
-| PER-07 | **Changer le périmètre** d'un enregistrement : Manager des deux périmètres, ou Admin ; tracé au journal d'audit (SOC-20, champ `perimeterId`). Un incident enfant rattaché à un parent (INC-16) ne change pas de périmètre, ni un parent tant qu'il a des enfants ouverts rattachés : les détacher d'abord (400 sinon) ; ses enfants résolus ou clos, qui ne se détachent plus, le suivent, sauf ceux d'un troisième périmètre (lien hérité), qui le retiennent (décisions du mainteneur du 2026-11-04, du 2026-11-09, du 2026-11-10 et du 2026-11-18) | ✅ | |
-| PER-08 | **Liens** entre enregistrements de périmètres différents : permis si l'utilisateur voit les deux ; un lien ne donne pas accès à l'enregistrement d'un autre périmètre : il est listé masqué (« Enregistrement d'un autre périmètre », sans référence ni lien), ne se retire pas ; relier vers un enregistrement invisible répond comme une référence inconnue (400) ; impact d'un CI, conflits de changements, action liée à un écart d'une évaluation NIS 2 (synthèse, export, refus NIS-15), preuve d'une réponse NIS 2 (questionnaire, export, NIS-08) et CI en cause d'un service dégradé (CFG-18) masquent de même | ✅ | |
-| PER-09 | **Console, reporting, recherche, cas similaires** : limités aux périmètres de l'utilisateur ; les blocs de pilotage de la console, aux périmètres dont il est **gestionnaire** (un User AD Manager d'un périmètre y a accès, D4) ; l'Admin voit tout ; filtre « Périmètre » (`?perimeter=`) dans la console et le reporting dès que l'on a plusieurs périmètres | ✅ | |
-| PER-10 | **Reprise des données** : à la mise à niveau, un périmètre « Organisation » est créé et reçoit tous les enregistrements ; un compte qu'**aucune affectation** ne désigne (ni directement ni par ses groupes) est réputé affecté à ce périmètre avec son rôle AD (comportement inchangé) (ADR-0014, D3). *Amendé le 2026-10-12 : la règle valait « tant qu'aucune affectation n'existe » ; la première affectation créée par l'Admin aurait alors coupé l'accès de tous les autres comptes* | ✅ (rattachement par la migration `Perimeters`) | |
-| PER-11 | Créations, modifications, suppressions de périmètres et d'affectations sont **tracées** au journal d'audit (SOC-20) | ✅ | |
-| PER-12 | Fiche d'un périmètre : compteurs des enregistrements rattachés par pratique et liste des affectations | ✅ | |
-| PER-13 | **Référentiels sans périmètre** (périodes de gel CHG-25, modèles de changement standard et leur revue CHG-26, CHG-27, catalogue de demandes REQ-20, fins de support CFG-47, catégories ADM-50) : tenus par l'**Admin** ou par un **gestionnaire d'au moins un périmètre**, directement ou par un groupe, quel que soit son rôle AD (D4) ; un compte du groupe AD Manager affecté User partout n'y écrit pas (403). Un compte sans affectation garde son rôle AD sur « Organisation » (PER-10). *Décision du mainteneur du 2026-10-26* | ✅ | |
+| PER-01 | **Perimeter**: unique name (case-insensitive) and description; created, renamed and deleted by the **Admin** alone. **Soft** deletion (restorable); permanent deletion only if no record or assignment is attached to it (409 otherwise, with the counters). “Organisation” cannot be deleted | ✅ | |
+| PER-02 | **Assignment** of a user or an **AD group** to a perimeter with the Manager or User role, by the Admin; several assignments per account; never a scoped Admin | ✅ | |
+| PER-03 | **Effective role** on a record: the highest of the roles the user holds on the record's perimeter, directly or through one of their groups (step 5, SOC-10); Admin everywhere; the role per perimeter prevails over the AD role (D4) | ✅ | |
+| PER-04 | Every practice record **carries a perimeter**, mandatory at creation; offered by default when the user has only one perimeter (selector hidden); one only creates in a perimeter one is assigned to (403), never in a deleted perimeter (400) | ✅ | |
+| PER-05 | **Visibility**: a user sees the records of their perimeters; the **shared catalogues** (service catalogue, published articles) stay visible to everyone (ADR-0014, D2), read-only outside their perimeters; outside their perimeters, a record answers 404 (record and its own routes: history, impact of a CI, NIS 2 questionnaire, items and summary of a project, analyses and actions of a problem) | ✅ | |
+| PER-06 | **Manager decisions** (authorise, approve, publish, validate, qualify a problem, reserved transitions) require the **Manager role on the record's perimeter**; project manager or perimeter manager for a project (PRJ-04) | ✅ | |
+| PER-07 | **Changing a record's perimeter**: Manager of both perimeters, or Admin; traced in the audit log (SOC-20, field `perimeterId`). A child incident attached to a parent (INC-16) does not change perimeter, nor does a parent as long as it has open attached children: detach them first (400 otherwise); its resolved or closed children, which can no longer be detached, follow it, except those of a third perimeter (inherited link), which hold it back (maintainer's decisions of 2026-11-04, of 2026-11-09, of 2026-11-10 and of 2026-11-18) | ✅ | |
+| PER-08 | **Links** between records of different perimeters: allowed if the user sees both; a link does not give access to the record of another perimeter: it is listed masked (“Record of another perimeter”, without a reference or a link), cannot be removed; linking to an invisible record answers like an unknown reference (400); impact of a CI, change conflicts, action linked to a gap of a NIS 2 assessment (summary, export, NIS-15 refusal), evidence of a NIS 2 answer (questionnaire, export, NIS-08) and CI at fault in a degraded service (CFG-18) mask in the same way | ✅ | |
+| PER-09 | **Console, reporting, search, similar cases**: limited to the user's perimeters; the console's steering blocks, to the perimeters they **manage** (an AD User who is Manager of a perimeter has access, D4); the Admin sees everything; “Perimeter” filter (`?perimeter=`) in the console and reporting as soon as one has several perimeters | ✅ | |
+| PER-10 | **Data migration**: at upgrade, an “Organisation” perimeter is created and receives every record; an account that **no assignment** designates (neither directly nor through its groups) is deemed assigned to this perimeter with its AD role (unchanged behaviour) (ADR-0014, D3). *Amended on 2026-10-12: the rule applied “as long as no assignment exists”; the first assignment created by the Admin would then have cut off every other account's access* | ✅ (attached by the `Perimeters` migration) | |
+| PER-11 | Creations, modifications and deletions of perimeters and assignments are **traced** in the audit log (SOC-20) | ✅ | |
+| PER-12 | Record of a perimeter: counters of the attached records per practice and list of the assignments | ✅ | |
+| PER-13 | **Catalogues without a perimeter** (freeze periods CHG-25, standard change templates and their review CHG-26, CHG-27, request catalogue REQ-20, ends of support CFG-47, categories ADM-50): kept by the **Admin** or by a **manager of at least one perimeter**, directly or through a group, whatever their AD role (D4); an account of the AD Manager group assigned User everywhere cannot write to them (403). An account without an assignment keeps its AD role on “Organisation” (PER-10). *Maintainer's decision of 2026-10-26* | ✅ | |
 
 ## 4. Administration
 
-Entrée **Administration › Périmètres** (Admin), voir [frontend § Administration](frontend.md#administration) :
+**Administration › Perimeters** entry (Admin), see [frontend § Administration](frontend.md#administration):
 
-- **Liste** des périmètres (dont supprimés, grisés, restaurables), création, renommage ;
-- **Fiche** : description, compteurs par pratique (PER-12), affectations (ajout par
-  recherche dans l'annuaire, utilisateur ou groupe, rôle Manager ou User ; retrait) ;
-- **Suppression** douce, restauration, suppression définitive si rien n'est rattaché (PER-01).
+- **List** of the perimeters (deleted ones included, greyed out, restorable), creation, renaming;
+- **Record**: description, counters per practice (PER-12), assignments (added by
+  searching the directory, user or group, Manager or User role; removal);
+- Soft **deletion**, restoration, permanent deletion if nothing is attached (PER-01).
 
-L'entrée **Utilisateurs et rôles** (SOC-26) affiche, pour chaque compte constaté, son rôle AD
-et ses affectations.
+The **Users and roles** entry (SOC-26) shows, for each account seen, its AD role
+and its assignments.
 
 ## 5. API
 
-| Route | Policy | Rôle |
+| Route | Policy | Role |
 |---|---|---|
-| GET `/api/perimeters` | User | Mes périmètres en service, avec mon rôle sur chacun (sélecteurs) ; tous pour l'Admin |
-| GET/POST/PUT `/api/admin/perimeters[/{id}]`, DELETE `…/{id}` (douce), POST `…/{id}/restore`, DELETE `…/{id}/purge` | Admin | Gestion des périmètres |
-| GET/POST `/api/admin/perimeters/{id}/assignments`, DELETE `/api/admin/assignments/{id}` | Admin | Affectations |
-| `perimeterId` sur chaque enregistrement et dans les DTO (création, déplacement) ; `?perimeter=` sur les listes | selon PER-04 à PER-07 | Portée |
+| GET `/api/perimeters` | User | My perimeters in service, with my role on each (selectors); all for the Admin |
+| GET/POST/PUT `/api/admin/perimeters[/{id}]`, DELETE `…/{id}` (soft), POST `…/{id}/restore`, DELETE `…/{id}/purge` | Admin | Perimeter management |
+| GET/POST `/api/admin/perimeters/{id}/assignments`, DELETE `/api/admin/assignments/{id}` | Admin | Assignments |
+| `perimeterId` on each record and in the DTOs (creation, move); `?perimeter=` on the lists | according to PER-04 to PER-07 | Scope |
 
-## 6. Scénarios d'acceptation
+## 6. Acceptance scenarios
 
-- **PER-06** — *Étant donné* Lova, Manager du périmètre « Siège » et User du périmètre
-  « Usine », *quand* elle autorise un changement de l'Usine, *alors* 403 ; un changement du
-  Siège, *alors* il est autorisé.
-- **PER-04** — *Étant donné* un utilisateur affecté au seul périmètre « Siège », *quand* il
-  déclare un incident, *alors* l'incident porte le Siège ; dans un périmètre où il n'est pas
-  affecté, 403.
-- **PER-01** — *Étant donné* un périmètre qui porte des incidents, *quand* l'Admin le purge,
-  *alors* 409 avec les compteurs ; supprimé en douceur, il disparaît des sélecteurs et se
-  restaure.
-- **PER-10** — *Étant donné* une installation existante sans affectation, *après* la mise à
-  niveau, *alors* tout est rattaché à « Organisation » et chacun garde ses droits actuels.
+- **PER-06** — *Given* Lova, Manager of the “Headquarters” perimeter and User of the
+  “Factory” perimeter, *when* she authorises a change of the Factory, *then* 403; a change of
+  Headquarters, *then* it is authorised.
+- **PER-04** — *Given* a user assigned to the “Headquarters” perimeter only, *when* they
+  report an incident, *then* the incident carries Headquarters; in a perimeter they are not
+  assigned to, 403.
+- **PER-01** — *Given* a perimeter that carries incidents, *when* the Admin purges it,
+  *then* 409 with the counters; soft-deleted, it disappears from the selectors and can be
+  restored.
+- **PER-10** — *Given* an existing installation without assignments, *after* the
+  upgrade, *then* everything is attached to “Organisation” and everyone keeps their current rights.

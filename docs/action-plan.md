@@ -127,7 +127,7 @@ le 2026-12-10 (README, produit, Soutenir).
 - **WinRM** ([CFG-57](reference/practices/service-configuration-management.md)) à valider sur un
   Windows réel : aucun au laboratoire. Confié à la communauté le 2026-12-07 par l'issue *help
   wanted* [#531](https://github.com/chrraj7/S-Aloha/issues/531), qui donne la
-  procédure ([exploitation § Découverte du réseau](reference/operations.md#découverte-du-réseau)) à un contributeur disposant
+  procédure ([exploitation § Découverte du réseau](reference/operations.md#network-discovery)) à un contributeur disposant
   d'un Windows Server (compte de « Remote Management Users », WinRM en HTTPS sur 5986) ;
   attendu : le scénario de CFG-57 vérifié, rapport de l'actif au sas.
 - **Avant la production** : S1 et S2 sont faits côté code (section 5) ; reste à l'exploitant
@@ -211,7 +211,7 @@ code qui doit s'y conformer.
 
 ## 5. Avant une mise en production
 
-Détail : [sécurité § Points de durcissement](reference/security.md#points-de-durcissement-avant-production).
+Détail : [sécurité § Points de durcissement](reference/security.md#hardening-points-before-production).
 
 | # | Chantier | Qui |
 |---|---|---|
