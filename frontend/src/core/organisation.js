@@ -3,9 +3,9 @@ import { api } from '../api'
 import { setOrganisationTimeZone } from './fields'
 
 /**
- * L'organisation qui emploie S-Aloha (ADR-0029), lue sans connexion (`GET /api/organisation`, ORG-07) avant le
- * premier affichage, puis relue après un réglage de l'Admin : son identité (ORG-01 à ORG-07) et son fuseau
- * (ORG-13). Sans réglage, rien ne change à l'écran (ORG-02).
+ * The organisation that uses S-Aloha (ADR-0029), read without sign-in (`GET /api/organisation`, ORG-07) before the
+ * first display, then read again after a setting by the Admin: its identity (ORG-01 to ORG-07) and its time zone
+ * (ORG-13). Without settings, nothing changes on screen (ORG-02).
  */
 const EMPTY = {
   timeZone: null, name: '', shortName: '', loginMessage: '',
@@ -23,13 +23,13 @@ const normalise = o => ({
   logos: { light: text(o?.logos?.light) || null, dark: text(o?.logos?.dark) || null },
 })
 
-/** ORG-03 : « <nom court> · S-Aloha » dans l'onglet ; sans nom, « S-Aloha ». */
+/** ORG-03: "<short name> · S-Aloha" in the tab; without a name, "S-Aloha". */
 export const documentTitle = o => (o.shortName ? `${o.shortName} · S-Aloha` : 'S-Aloha')
 
-// Titre de la page ouverte, placé devant : « INC-2026-0038 — VPN injoignable · Papeete · S-Aloha ».
+// Title of the open page, placed in front: "INC-2026-0038 — VPN unreachable · Papeete · S-Aloha".
 let page = ''
 const write = () => { if (typeof document !== 'undefined') document.title = (page ? `${page} · ` : '') + documentTitle(current) }
-/** Nomme la page ouverte dans l'onglet du navigateur (l'historique, les favoris, l'annonce d'un lecteur d'écran) ; vide : l'organisation seule. */
+/** Names the open page in the browser tab (history, bookmarks, screen reader announcement); empty: the organisation alone. */
 export function setPageTitle(title) {
   page = typeof title === 'string' ? title.replace(/\s+/g, ' ').trim().slice(0, 120) : ''
   write()
@@ -43,22 +43,22 @@ export function setOrganisation(o) {
   listeners.forEach(l => l())
 }
 const subscribe = l => { listeners.add(l); return () => listeners.delete(l) }
-/** L'organisation, rendue de nouveau quand l'Admin la règle. */
+/** The organisation, rendered again when the Admin sets it. */
 export const useOrganisation = () => useSyncExternalStore(subscribe, getOrganisation)
 
 /**
- * ORG-05 : adresse du logo pour un fond clair ou sombre ; le sombre, facultatif, se replie sur le clair. La
- * version (empreinte) dans l'adresse laisse le navigateur le garder en cache tant qu'il ne change pas.
+ * ORG-05: logo address for a light or dark background; the dark one, optional, falls back on the light one. The
+ * version (fingerprint) in the address lets the browser keep it in cache as long as it does not change.
  */
 export function logoUrl(o, background = 'light') {
   const theme = background === 'dark' && o.logos.dark ? 'dark' : o.logos.light ? 'light' : o.logos.dark ? 'dark' : null
   return theme ? `/api/organisation/logo?theme=${theme}&v=${o.logos[theme]}` : null
 }
 
-/** ORG-06 : le contact du support, ses seuls éléments renseignés. */
+/** ORG-06: the support contact, only its filled-in items. */
 export const supportOf = o => [o.support.email, o.support.phone, o.support.url].some(Boolean) ? o.support : null
 
-/** ORG-07, ORG-13 : lecture avant le premier affichage ; sans réponse dans le délai, l'heure du poste et l'identité de S-Aloha. */
+/** ORG-07, ORG-13: read before the first display; without an answer in time, the workstation's time and the S-Aloha identity. */
 export function loadOrganisation({ timeout = 3000 } = {}) {
   const late = new Promise(resolve => setTimeout(resolve, timeout))
   const read = Promise.resolve().then(() => api.organisation.get()).then(o => o && setOrganisation(o)).catch(() => {})

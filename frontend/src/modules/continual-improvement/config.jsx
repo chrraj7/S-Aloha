@@ -1,20 +1,20 @@
 import { api } from '../../api'
 import { titleField, descriptionField, ownerField, dateTimeFr, calendarFr } from '../../core/fields'
 
-/** Modèle d'amélioration continue ITIL, étapes 1 à 7. */
+/** ITIL continual improvement model, steps 1 to 7. */
 export const STEPS = [
   'What is the vision?', 'Where are we now?', 'Where do we want to be?', 'How do we get there?',
   'Take action', 'Did we get there?', 'How do we keep the momentum going?',
 ]
 
-// CSI-12 (#336) : une fois l'amélioration validée, sa note et sa priorité sont celles du gestionnaire.
+// CSI-12 (#336): once the improvement is validated, its score and priority are the manager's.
 const arbitrated = form => ['Validated', 'In progress'].includes(form.status)
 
-// Amélioration continue (ITIL) : aligner les services sur l'évolution des
-// besoins par l'amélioration continue des produits, services et pratiques.
+// Continual improvement (ITIL): align services with changing
+// needs through the continual improvement of products, services and practices.
 export const improvementConfig = {
-  // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
-  // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
+  // F15, step 6: target record (action header, information in reading mode by blocks).
+  // Intent of the step (main button of the record): a step that stops or goes back is never the filled button.
   stepIntent: (from, to) => ({ Abandoned: 'stop', Proposed: 'back' }[to]),
   stepLabel: (from, to) => ({ Validated: 'Validate', 'In progress': 'Start', Completed: 'Mark completed', Abandoned: 'Abandon', Proposed: 'Back to proposal' }[to]),
   title: 'Continual improvement',
@@ -42,7 +42,7 @@ export const improvementConfig = {
       options: STEPS.map((s, i) => ({ value: i + 1, label: `${i + 1}. ${s}` })) },
     ownerField('Owner'),
     { key: 'dueDate', label: 'Due date', type: 'date' },
-    // CSI-15 : date de contrôle de la durabilité (étape 7), une fois l'amélioration réalisée.
+    // CSI-15: durability check date (step 7), once the improvement is done.
     { key: 'followUpDate', label: 'Sustainability check on', type: 'date', create: false },
     descriptionField('Opportunity', 'Finding, pain point, business need…', 3),
     { key: 'benefit', label: 'Expected value', type: 'textarea', rows: 2 },

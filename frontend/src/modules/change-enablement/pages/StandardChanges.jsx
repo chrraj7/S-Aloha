@@ -8,9 +8,9 @@ import DataTable from '../../../core/components/DataTable'
 import StatusBadge from '../../../core/components/StatusBadge'
 import EmptyState from '../../../core/components/EmptyState'
 
-/** CHG-27 : revue d'un modèle suspendu — conclusion, puis remise en service ou désactivation. */
+/** CHG-27: review of a suspended template — conclusion, then back into service or deactivation. */
 export function Review({ model, onDone }) {
-  const uid = useId() // identifiants uniques : le composant peut être rendu deux fois
+  const uid = useId() // unique identifiers: the component can be rendered twice
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const send = keep => api.standardChanges.review(model.id, { note, keep }).then(onDone).catch(e => setError(e.message))
@@ -29,17 +29,17 @@ export function Review({ model, onDone }) {
 
 const EMPTY = { name: '', description: '', implementationPlan: '', backoutPlan: '', risk: 'Low', active: true }
 
-/** Adresse de la déclaration d'un changement Standard préremplie depuis un modèle (F15, constat 36). */
+/** Address of the creation of a Standard change prefilled from a template (F15, finding 36). */
 export const createFrom = m => '/changes?' + new URLSearchParams({ new: '1', changeType: 'Standard', standardModelId: String(m.id) })
 
 /**
- * CHG-26 : modèles de changement standard — plans types et risque, évalués une fois pour
- * toutes ; un changement Standard se crée depuis l'un d'eux et en est pré-autorisé.
- * Tenus par les gestionnaires ; désactivés plutôt que supprimés. F15, constats 36 et 37 : chaque
- * modèle proposé crée son changement ; un modèle suspendu est signalé en tête de page.
+ * CHG-26: standard change templates — typical plans and risk, assessed once and
+ * for all; a Standard change is created from one of them and is pre-authorised by it.
+ * Maintained by the managers; disabled rather than deleted. F15, findings 36 and 37: each
+ * proposed template creates its change; a suspended template is flagged at the top of the page.
  */
 export default function StandardChanges() {
-  const uid = useId() // identifiants uniques : le composant peut être rendu deux fois
+  const uid = useId() // unique identifiers: the component can be rendered twice
   const [items, setItems] = useState(null)
   const [f, setF] = useState(null)
   const [review, setReview] = useState(null)

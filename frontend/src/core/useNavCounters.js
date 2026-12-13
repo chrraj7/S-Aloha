@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 
-// NAV-04 : compteurs des files de travail (sas de staging, propositions de la CMDB
-// assistée), relus en changeant de page, au plus une fois par minute. Une erreur
-// (API ancienne, réseau) n'affiche simplement aucun compteur.
+// NAV-04: counters of the work queues (staging area, Assisted CMDB
+// proposals), read again when changing page, at most once a minute. An error
+// (older API, network) simply shows no counter.
 const MIN_INTERVAL_MS = 60_000
 let cache = { values: {}, at: 0 }
 
-/** `enabled` : l'utilisateur gère au moins un périmètre ; `key` : la page ouverte. */
+/** `enabled`: the user manages at least one perimeter; `key`: the open page. */
 export default function useNavCounters(enabled, key) {
   const [values, setValues] = useState(cache.values)
   useEffect(() => {
@@ -24,5 +24,5 @@ export default function useNavCounters(enabled, key) {
   return enabled ? values : {}
 }
 
-/** Pour les tests : oublie la dernière lecture. */
+/** For the tests: forgets the last read. */
 export const resetNavCounters = () => { cache = { values: {}, at: 0 } }

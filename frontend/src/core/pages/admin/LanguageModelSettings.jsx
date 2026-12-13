@@ -9,7 +9,7 @@ const IN_SI = 'On-premises'
 const HOSTED = 'Hosted outside'
 const FEATURE = { 'language-model': 'Trial', 'assisted-cmdb': 'Assisted CMDB' }
 
-/** OPT-27 : compteurs des appels des 30 derniers jours, tirés des traces. */
+/** OPT-27: counters of the calls of the last 30 days, taken from the traces. */
 function Usage({ version }) {
   const [usage, setUsage] = useState(null)
   useEffect(() => {
@@ -33,8 +33,8 @@ function Usage({ version }) {
 }
 
 /**
- * Administration → Fonctionnalités optionnelles → Modèle de langage (OPT-20, OPT-22, OPT-23, OPT-26, OPT-27) : réglages,
- * avertissement permanent d'un modèle hébergé, essai avec les réglages enregistrés et compteurs des appels.
+ * Administration → Optional features → Language model (OPT-20, OPT-22, OPT-23, OPT-26, OPT-27): settings,
+ * permanent warning for a hosted model, trial with the saved settings and call counters.
  */
 export default function LanguageModelSettings() {
   const [f, setF] = useState(null)
@@ -45,13 +45,13 @@ export default function LanguageModelSettings() {
   const [error, setError] = useState('')
   const [testing, setTesting] = useState(false)
   const [version, setVersion] = useState(0)
-  // Promise.resolve : une erreur de l'appel lui-même reste dans la promesse, affichée, jamais levée au rendu.
+  // Promise.resolve: an error of the call itself stays in the promise, displayed, never thrown at render.
   useEffect(() => {
     Promise.resolve().then(() => api.admin.languageModel()).then(s => { setF(s); setSaved(s) }).catch(e => setError(e.message))
   }, [])
   if (!f) return error ? <div className="error" role="alert">{error}</div> : <Loading />
   const set = k => e => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
-  // OPT-22 : passer à « hébergé » demande une confirmation explicite, à chaque passage.
+  // OPT-22: switching to "hosted" asks for an explicit confirmation, each time.
   const needsConfirm = f.location === HOSTED && saved.location !== HOSTED
   const save = () => {
     setResult(null)

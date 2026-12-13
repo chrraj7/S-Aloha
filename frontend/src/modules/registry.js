@@ -1,21 +1,21 @@
-// Registre des pratiques ITIL, des modules de conformité, des réglages et des
-// raccourcis des fonctionnalités assistées — source unique de la navigation
-// (ADR-0027) : un rail d'espaces (Pilotage, Pratiques, Projets, Conformité,
-// Assistance, Réglages) et un panneau qui montre l'arbre de l'espace choisi.
-// Un module passe de `soon` à `active` le jour où son interface existe : rien
-// d'autre à toucher côté navigation. Cartographie et état :
-// docs/reference/produit.md ; règles NAV : docs/reference/frontend.md.
+// Registry of the ITIL practices, the compliance modules, the settings and the
+// shortcuts of the assisted features — single source of the navigation
+// (ADR-0027): a rail of spaces (Steering, Practices, Projects, Compliance,
+// Assistance, Settings) and a panel that shows the tree of the chosen space.
+// A module moves from `soon` to `active` on the day its interface exists: nothing
+// else to touch on the navigation side. Map and state:
+// docs/reference/product.md; NAV rules: docs/reference/frontend.md.
 
 const MANAGERS = ['Manager', 'Admin']
 
 /**
- * Espaces du rail, dans l'ordre. Un espace n'apparaît que s'il a au moins une
- * entrée visible (NAV-01). `tone` : repère de couleur de son titre.
- * - Pratiques, Projets, Conformité : les modules qui déclarent ce `group` ;
- * - Assistance : raccourcis des fonctionnalités assistées activées, vers des
- *   pages qui vivent ailleurs ; ce n'est jamais l'espace « de rattachement »
- *   d'une page (NAV-07) ;
- * - Réglages : Mon compte, Paramétrage, Administration, au pied du rail.
+ * Spaces of the rail, in order. A space appears only if it has at least one
+ * visible entry (NAV-01). `tone`: colour cue of its title.
+ * - Practices, Projects, Compliance: the modules that declare this `group`;
+ * - Assistance: shortcuts of the enabled assisted features, to
+ *   pages that live elsewhere; it is never the "home" space
+ *   of a page (NAV-07);
+ * - Settings: My account, Settings, Administration, at the foot of the rail.
  */
 export const SPACES = [
   { id: 'pilotage', label: 'Steering', description: 'Console, reporting, pinned and recent' },
@@ -26,13 +26,13 @@ export const SPACES = [
   { id: 'settings', label: 'Settings', description: 'My account, settings, administration', bottom: true },
 ]
 
-/** Pilotage : transverse à toutes les pratiques. */
+/** Steering: cross-cutting to all practices. */
 export const PILOTAGE = [
   { href: '/', label: 'My console', description: 'What needs your attention', icon: 'console', end: true },
   { href: '/reports', label: 'Reporting', description: 'Process indicators', icon: 'report' },
 ]
 
-/** Groupes de modules (espaces Pratiques, Projets, Conformité). */
+/** Module groups (Practices, Projects, Compliance spaces). */
 export const GROUPS = [
   { id: 'practices', label: 'Practices' },
   { id: 'projects', label: 'Projects', tone: 'projects' },
@@ -40,26 +40,26 @@ export const GROUPS = [
 ]
 
 /**
- * Modules, dans l'ordre du cycle de vie du service pour les pratiques.
- * - `group`  : espace (GROUPS) ; absent, « practices » ;
- * - `href`   : point d'entrée du module ;
- * - `routes` : préfixes d'URL qui appartiennent au module (état actif) ;
- * - `pages`  : sous-entrées, toujours visibles dans le panneau ; un `href`
- *              peut porter un filtre (`/problems?status=…`) ; `short` : libellé
- *              court du panneau ; `counter` : clé d'un compteur de file (NAV-04) ;
- * - `roles`  : (module ou sous-entrée) rôles qui voient l'entrée — absent, tous ;
- *              rôle de gestionnaire d'un périmètre (ADR-0014 D4), pas le rôle AD ;
- * - `feature`: clé d'une fonctionnalité optionnelle ; l'entrée n'apparaît
- *              qu'activée (OPT-04).
+ * Modules, in the order of the service lifecycle for the practices.
+ * - `group`  : space (GROUPS); absent, "practices";
+ * - `href`   : entry point of the module;
+ * - `routes` : URL prefixes that belong to the module (active state);
+ * - `pages`  : sub-entries, always visible in the panel; an `href`
+ *              can carry a filter (`/problems?status=…`); `short`: short
+ *              label in the panel; `counter`: key of a queue counter (NAV-04);
+ * - `roles`  : (module or sub-entry) roles that see the entry — absent, all;
+ *              manager role on a perimeter (ADR-0014 D4), not the AD role;
+ * - `feature`: key of an optional feature; the entry appears
+ *              only when it is enabled (OPT-04).
  *
- * Une entrée n'apparaît que lorsque sa règle est implémentée : pas de page
- * vide (docs/reference/frontend.md § Navigation cible).
+ * An entry appears only when its rule is implemented: no empty
+ * page (docs/reference/frontend.md § Target navigation).
  */
 export const MODULES = [
   {
     id: 'incident', label: 'Incidents', description: 'Restore the service as fast as possible', status: 'active',
     href: '/incidents', routes: ['/incidents'], assisted: 'assisted-ticket-triage',
-    // F15, étape 3 : vues prédéfinies du registre (INC-06, INC-24, INC-12), lues dans l'adresse.
+    // F15, step 3: predefined views of the register (INC-06, INC-24, INC-12), read from the address.
     pages: [
       { href: '/incidents', label: 'Incident register', short: 'Register' },
       { href: '/incidents?mine=1', label: 'My incidents' },
@@ -100,13 +100,13 @@ export const MODULES = [
     pages: [
       { href: '/configuration', label: 'CI register', short: 'Register' },
       { href: '/configuration/inventory', label: 'Inventory' },
-      // F19, CAR-07 : la CMDB dessinée en trois tiers.
+      // F19, CAR-07: the CMDB drawn in three tiers.
       { href: '/configuration/map', label: 'Service mapping' },
-      // CAR-13, CAR-14, CAR-17 : composants critiques, tests à refaire, continuité des services.
+      // CAR-13, CAR-14, CAR-17: critical components, tests to redo, service continuity.
       { href: '/configuration/resilience', label: 'Resilience' },
-      // CFG-40 : file de travail des gestionnaires, pas un réglage (docs/reference/frontend.md).
+      // CFG-40: managers' work queue, not a setting (docs/reference/frontend.md).
       { href: '/configuration/staging', label: 'Staging area', roles: MANAGERS, counter: 'staging' },
-      // CMA-01, CMA-03 : analyses et file des propositions, la CMDB assistée activée (OPT-04).
+      // CMA-01, CMA-03: analyses and proposal queue, with the Assisted CMDB enabled (OPT-04).
       { href: '/configuration/assisted', label: 'Assisted CMDB', roles: MANAGERS, feature: 'assisted-cmdb', counter: 'assistedCmdb',
         assisted: 'assisted-cmdb' },
     ],
@@ -127,48 +127,48 @@ export const MODULES = [
     id: 'csi', label: 'Continual improvement', description: 'Continual service improvement', status: 'active',
     href: '/improvements', routes: ['/improvements'],
   },
-  // --- Projets ---
+  // --- Projects ---
   {
-    // Gestion de projet : la méthode choisie (Scrum, Kanban, cycle en V,
-    // PRINCE2, hybride) active les composants et les onglets du projet.
+    // Project management: the chosen method (Scrum, Kanban, V-model,
+    // PRINCE2, hybrid) enables the components and the tabs of the project.
     id: 'project', group: 'projects', label: 'Projects', description: 'Agile, V-model, PRINCE2', status: 'active',
     href: '/projects', routes: ['/projects'],
     pages: [
       { href: '/projects', label: 'Project register', short: 'Register' },
-      // Audit de design du 2026-12-11, lot 9 (A57, option A) : vues prédéfinies du registre, lues dans l'adresse.
+      // Design audit of 2026-12-11, batch 9 (A57, option A): predefined views of the register, read from the address.
       { href: '/projects?mine=1', label: 'My projects' },
       { href: '/projects?' + new URLSearchParams({ status: 'Scoping' }), label: 'Scoping' },
       { href: '/projects?' + new URLSearchParams({ status: 'In progress' }), label: 'In progress' },
-      // PRJ-35 : avancement, tolérances et risques des projets en cours.
+      // PRJ-35: progress, tolerances and risks of the projects in progress.
       { href: '/projects/portfolio', label: 'Portfolio' },
     ],
   },
-  // --- Conformité ---
+  // --- Compliance ---
   {
-    // Évaluations de conformité : NIS 2 au Référentiel Cyber France de l'ANSSI ;
-    // les référentiels importés rejoindront ce registre (F12, ADR-0025).
+    // Compliance assessments: NIS 2 against ANSSI's Référentiel Cyber France;
+    // imported frameworks will join this register (F12, ADR-0025).
     id: 'compliance', group: 'compliance', label: 'Assessments', description: 'NIS 2: French Cyber Framework (ANSSI)', status: 'active',
     href: '/assessments', routes: ['/assessments'],
   },
   {
-    // Déclarations réglementaires des incidents de sécurité (DRG) : NIS 2, RGPD.
+    // Regulatory notifications of security incidents (DRG): NIS 2, GDPR.
     id: 'regulatory-notifications', group: 'compliance', label: 'Notifications', description: 'Security incidents: ANSSI, CNIL',
     status: 'active', href: '/regulatory-notifications', routes: ['/regulatory-notifications'],
   },
 ]
 
-/** Groupe d'un module (GROUPS) : « practices » par défaut. */
+/** Group of a module (GROUPS): "practices" by default. */
 export const groupOf = (module) => module.group ?? 'practices'
 
 /**
- * Sections de l'espace Réglages, dans l'ordre. Une section n'apparaît que si
- * elle contient au moins une entrée visible pour le rôle (pas de section vide).
- * - Mon compte : préférences de l'utilisateur et ses jetons d'accès — tous ;
- * - Paramétrage : le fonctionnement des pratiques (catégories, découverte,
- *   référentiels) — délégable aux gestionnaires ;
- * - Administration : la plateforme elle-même — Admin seul ; `group` range ses
- *   entrées sous un surtitre (accès, plateforme, traçabilité et données).
- * Une entrée : { href, label, description, icon (clé de SECTION_ICONS), roles?, feature?, group? }.
+ * Sections of the Settings space, in order. A section appears only if
+ * it contains at least one entry visible for the role (no empty section).
+ * - My account: the user's preferences and access tokens — everyone;
+ * - Settings: how the practices work (categories, discovery,
+ *   frameworks) — can be delegated to managers;
+ * - Administration: the platform itself — Admin only; `group` files its
+ *   entries under an overline (access, platform, traceability and data).
+ * An entry: { href, label, description, icon (key of SECTION_ICONS), roles?, feature?, group? }.
  */
 export const SECTIONS = [
   {
@@ -208,9 +208,9 @@ export const SECTIONS = [
 ]
 
 /**
- * Espace Assistance (NAV-07) : une section par fonctionnalité assistée,
- * visible quand l'Admin l'a activée ; chaque entrée mène à une page qui existe
- * déjà ailleurs (formulaire d'incident, file des propositions, jetons…).
+ * Assistance space (NAV-07): one section per assisted feature,
+ * visible when the Admin has enabled it; each entry leads to a page that already exists
+ * elsewhere (incident form, proposal queue, tokens…).
  */
 export const ASSISTANCE = [
   {
@@ -231,7 +231,7 @@ export const ASSISTANCE = [
     ]
   },
   {
-    // RED-02, RED-13 : les brouillons se demandent depuis les fiches (incident résolu, problème relié à un incident majeur).
+    // RED-02, RED-13: drafts are requested from the records (resolved incident, problem linked to a major incident).
     id: 'drafting', label: 'Assisted drafting', feature: 'assisted-drafting', entries: [
       { href: '/admin/features#assisted-drafting', label: 'Settings', description: 'Tasks, sources sent, requests per hour', icon: 'features',
         roles: ['Admin'] },
@@ -246,9 +246,9 @@ export const ASSISTANCE = [
 ]
 
 /**
- * « + Nouveau » (NAV-05) : les créations courantes, vers le formulaire du
- * registre (`?new=1`). Mêmes conditions que le bouton du registre :
- * `roles` pour les registres réservés aux gestionnaires d'un périmètre.
+ * "+ New" (NAV-05): the common creations, to the register's
+ * form (`?new=1`). Same conditions as the register's button:
+ * `roles` for the registers reserved for managers of a perimeter.
  */
 export const CREATIONS = [
   { href: '/incidents?new=1', label: 'Incident', icon: 'incident', assisted: 'assisted-ticket-triage' },
@@ -263,9 +263,9 @@ export const CREATIONS = [
 ]
 
 /**
- * L'entrée (module, sous-entrée, section) est-elle visible pour ce rôle ? Une entrée
- * liée à une fonctionnalité optionnelle (`feature`) exige aussi qu'elle soit activée
- * (`features` : ensemble des clés activées, core/features.js).
+ * Is the entry (module, sub-entry, section) visible for this role? An entry
+ * tied to an optional feature (`feature`) also requires it to be enabled
+ * (`features`: set of enabled keys, core/features.js).
  */
 export const visibleFor = (entry, role, features) =>
   (!entry.roles || entry.roles.includes(role)) && (!entry.feature || !!features?.has(entry.feature))

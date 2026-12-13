@@ -58,9 +58,8 @@ import ReferentialSettings from './modules/compliance-assessment/pages/Referenti
 import Loading from './core/components/Loading'
 
 /**
- * Pages réservées : l'utilisateur affiché, ou la session reprise par le cookie HttpOnly
- * (nouvel onglet, rechargement : S5) ; sans session valide, la connexion, qui ramène ensuite
- * à la page demandée (constat 83).
+ * Restricted pages: the displayed user, or the session taken back from the HttpOnly cookie (new tab, reload: S5);
+ * without a valid session, the sign-in page, which then brings back to the requested page (finding 83).
  */
 function Private({ children }) {
   const [state, setState] = useState(getUser() ? 'ok' : 'checking')
@@ -78,7 +77,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<Private><Layout /></Private>}>
-        {/* Pilotage — transverse à tous les processus */}
+        {/* Steering — across all the practices */}
         <Route index element={<Console />} />
         <Route path="reports" element={<Reporting />} />
         {/* Administration */}
@@ -94,23 +93,23 @@ export default function App() {
         <Route path="preferences/tokens" element={<AccessTokensPage />} />
         <Route path="admin/audit" element={<AuditLog />} />
         <Route path="admin/duplicates" element={<Duplicates />} />
-        {/* Pratique — Gestion des incidents */}
+        {/* Practice — Incident management */}
         <Route path="incidents" element={<Incidents />} />
         <Route path="incidents/:id" element={<IncidentDetail />} />
-        {/* Pratique — Gestion des demandes de service */}
+        {/* Practice — Service request management */}
         <Route path="requests" element={<Requests />} />
         <Route path="requests/catalog" element={<RequestCatalog />} />
         <Route path="requests/:id" element={<RequestDetail />} />
-        {/* Pratique — Gestion des problèmes */}
+        {/* Practice — Problem management */}
         <Route path="problems" element={<Problems />} />
         <Route path="problems/:id" element={<ProblemDetail />} />
         <Route path="actions" element={<Actions />} />
-        {/* Pratique — Habilitation des changements */}
+        {/* Practice — Change enablement */}
         <Route path="changes" element={<Changes />} />
         <Route path="changes/schedule" element={<ChangeSchedule />} />
         <Route path="changes/models" element={<StandardChanges />} />
         <Route path="changes/:id" element={<ChangeDetail />} />
-        {/* Pratique — Gestion de la configuration des services */}
+        {/* Practice — Service configuration management */}
         <Route path="configuration" element={<ConfigurationItems />} />
         <Route path="configuration/inventory" element={<Inventory />} />
         <Route path="configuration/map" element={<Cartography />} />
@@ -119,27 +118,27 @@ export default function App() {
         <Route path="configuration/staging/:id" element={<StagingAsset />} />
         <Route path="configuration/assisted" element={<FeatureGate feature="assisted-cmdb" title="Assisted CMDB" name="The Assisted CMDB"><AssistedCmdb /></FeatureGate>} />
         <Route path="configuration/:id" element={<ConfigurationItemDetail />} />
-        {/* Pratique — Gestion des niveaux de service */}
+        {/* Practice — Service level management */}
         <Route path="services" element={<Services />} />
         <Route path="services/:id" element={<ServiceDetail />} />
         <Route path="agreements" element={<Agreements />} />
         <Route path="agreements/:id" element={<AgreementDetail />} />
-        {/* Pratique — Gestion des connaissances */}
+        {/* Practice — Knowledge management */}
         <Route path="knowledge" element={<Articles />} />
         <Route path="knowledge/:id" element={<ArticleDetail />} />
-        {/* Pratique — Amélioration continue */}
+        {/* Practice — Continual improvement */}
         <Route path="improvements" element={<Improvements />} />
         <Route path="improvements/:id" element={<ImprovementDetail />} />
-        {/* Projets — la méthode active les composants (Scrum, Kanban, cycle en V, PRINCE2, hybride) */}
+        {/* Projects — the method enables the components (Scrum, Kanban, V-model, PRINCE2, hybrid) */}
         <Route path="projects" element={<Projects />} />
         <Route path="projects/portfolio" element={<Portfolio />} />
         <Route path="projects/:id" element={<ProjectDetail />} />
-        {/* Conformité — évaluations NIS 2 (au ReCyF) et déclarations réglementaires */}
+        {/* Compliance — NIS 2 assessments (against ReCyF) and regulatory notifications */}
         <Route path="assessments" element={<Assessments />} />
         <Route path="assessments/:id" element={<AssessmentDetail />} />
         <Route path="regulatory-notifications" element={<Declarations />} />
         <Route path="regulatory-notifications/:id" element={<DeclarationDetail />} />
-        {/* Paramétrage */}
+        {/* Settings */}
         <Route path="settings/categories" element={<Categories />} />
         <Route path="settings/naming" element={<FeatureGate feature="assisted-cmdb" title="Naming convention" name="The Assisted CMDB, which uses it,"><NamingConventions /></FeatureGate>} />
         <Route path="settings/discovery" element={<DiscoverySettings />} />

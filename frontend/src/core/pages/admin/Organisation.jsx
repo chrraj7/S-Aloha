@@ -7,24 +7,24 @@ import { loadOrganisation } from '../../organisation'
 import { LoginIdentity, OrganisationLogo, PanelBrand, SupportContact } from '../../components/OrganisationBrand'
 import FileButton from '../../components/FileButton'
 
-/** Noms IANA que connaît le navigateur, pour chercher le fuseau ; le serveur fait foi (ORG-10 : un nom qu'il ne connaît pas est refusé). */
+/** IANA names known to the browser, to search for the time zone; the server is authoritative (ORG-10: a name it does not know is refused). */
 const ZONES = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
 const DAYS = [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], [5, 'Friday'], [6, 'Saturday'], [7, 'Sunday']]
 
-/** « 2026-12-07T15:04:12 », heure de l'organisation rendue par l'API sans fuseau → « 07/12/2026 15:04 ». */
+/** "2026-12-07T15:04:12", organisation time returned by the API without a time zone → "07/12/2026 15:04". */
 export const wallClock = s => (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s ?? '') ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)} ${s.slice(11, 16)}` : '—')
 
 const daysOf = s => new Set((s ?? '').split(',').map(x => Number(x.trim())).filter(n => n >= 1 && n <= 7))
 
 /**
- * Administration › Organisation (ADR-0029), carte « Heure » : fuseau de l'organisation (ORG-10),
- * calendrier ouvré proposé aux nouveaux services (ORG-16), heure du résumé quotidien (ORG-18).
+ * Administration › Organisation (ADR-0029), "Time" card: organisation time zone (ORG-10),
+ * working calendar offered to new services (ORG-16), time of the daily summary (ORG-18).
  */
 function TimeCard({ ref, onDirty }) {
   const [f, setF] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => { api.admin.organisation().then(setF).catch(e => setError(e.message)) }, [])
-  // L'enregistrement est celui de la page (un seul bouton) : la carte l'expose et dit quand elle a changé.
+  // Saving belongs to the page (a single button): the card exposes it and says when it has changed.
   useImperativeHandle(ref, () => ({ save: () => save() }))
   if (!f) return error ? <Notice tone="error">{error}</Notice> : <Loading />
   const set = k => e => { onDirty(true); setF({ ...f, [k]: e.target.value }) }
@@ -35,7 +35,7 @@ function TimeCard({ ref, onDirty }) {
     onDirty(true)
     setF({ ...f, defaultWorkingDays: [...next].sort().join(',') })
   }
-  // La carte n'envoie que l'heure : l'identité reste inchangée ; une valeur vide efface une plage horaire.
+  // The card sends only the time: the identity stays unchanged; an empty value clears a time slot.
   const save = () => api.admin.saveOrganisation({
     timeZone: f.timeZone, defaultWorkingDays: f.defaultWorkingDays, defaultOpeningTime: f.defaultOpeningTime ?? '',
     defaultClosingTime: f.defaultClosingTime ?? '', defaultHolidays: f.defaultHolidays, digestTime: f.digestTime,
@@ -82,17 +82,17 @@ function TimeCard({ ref, onDirty }) {
 
 const LOGOS = [['light', 'Logo for a light background'], ['dark', 'Logo for a dark background (optional: otherwise, the light one)']]
 
-/** L'organisation telle que l'interface la lit (ORG-07), d'après les réglages saisis : pour l'aperçu. */
+/** The organisation as the interface reads it (ORG-07), from the settings entered: for the preview. */
 const previewOf = f => ({
   timeZone: f.timeZone, name: f.name.trim(), shortName: f.shortName.trim() || f.name.trim(), loginMessage: f.loginMessage.trim(),
   support: { email: f.supportEmail.trim(), phone: f.supportPhone.trim(), url: f.supportUrl.trim() }, logos: f.logos,
 })
 
 /**
- * Administration › Organisation (ADR-0029), carte « Identité » : nom et nom court (ORG-03), message de la page de
- * connexion et contact du support (ORG-06), logos clair et sombre (ORG-05), avec l'aperçu de l'en-tête du panneau
- * et de la page de connexion dans les deux thèmes. Sans réglage, rien ne change (ORG-02) ; le lien « Code source »
- * reste, sans réglage pour l'ôter (ORG-04).
+ * Administration › Organisation (ADR-0029), "Identity" card: name and short name (ORG-03), sign-in page
+ * message and support contact (ORG-06), light and dark logos (ORG-05), with the preview of the panel header
+ * and of the sign-in page in both themes. Without settings, nothing changes (ORG-02); the "Source code" link
+ * stays, with no setting to remove it (ORG-04).
  */
 function IdentityCard({ ref, onDirty }) {
   const [f, setF] = useState(null)
@@ -106,7 +106,7 @@ function IdentityCard({ ref, onDirty }) {
   }, [])
   if (!f) return error ? <Notice tone="error">{error}</Notice> : <Loading />
   const set = k => e => { onDirty(true); setF({ ...f, [k]: e.target.value }) }
-  // La carte n'envoie que l'identité : l'heure reste inchangée.
+  // The card sends only the identity: the time stays unchanged.
   const save = () => api.admin.saveOrganisation({
     name: f.name, shortName: f.shortName, loginMessage: f.loginMessage, supportEmail: f.supportEmail, supportPhone: f.supportPhone, supportUrl: f.supportUrl,
   }).then(() => { setError(''); onDirty(false); loadOrganisation() }).catch(e => { setError(e.message); throw e })
@@ -175,9 +175,9 @@ function IdentityCard({ ref, onDirty }) {
   )
 }
 
-/** Administration › Organisation (ORG-01 à ORG-18, ADR-0029). */
+/** Administration › Organisation (ORG-01 to ORG-18, ADR-0029). */
 export default function Organisation() {
-  // Audit de design, A53 : un seul « Enregistrer » pour l'identité et l'heure ; il n'envoie que la carte modifiée.
+  // Design audit, A53: a single "Save" for identity and time; it sends only the changed card.
   const identity = useRef(null)
   const time = useRef(null)
   const [dirty, setDirty] = useState({ identity: false, time: false })
@@ -191,7 +191,7 @@ export default function Organisation() {
       if (dirty.time) { await time.current.save(); done.push('time') }
       setMessage({ ok: true, text: `Settings saved: ${done.join(', ')}.` })
     } catch {
-      // La carte en cause affiche l'erreur de l'API ; ce qui a pu être enregistré avant elle est dit.
+      // The card at fault shows the API error; what could be saved before it is stated.
       setMessage({ ok: false, text: done.length ? `Saved: ${done.join(', ')}. The rest was refused: see the card's message.` : 'Save refused: see the card\'s message.' })
     }
   }

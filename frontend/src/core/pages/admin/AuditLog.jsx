@@ -20,8 +20,8 @@ import { assessmentConfig } from '../../../modules/compliance-assessment/config'
 import { declarationConfig } from '../../../modules/regulatory-notifications/config'
 import { projectConfig } from '../../../modules/project-management/config'
 
-// Le journal nomme un champ comme la fiche le nomme (« Assigné à », pas `ownerId`) : mêmes libellés que l'historique
-// d'une fiche, pris dans la configuration de la pratique ; un champ inconnu garde son nom technique.
+// The log names a field as the record names it ("Assigned to", not `ownerId`): same labels as the history
+// of a record, taken from the practice's configuration; an unknown field keeps its technical name.
 const LABELS = Object.fromEntries(Object.entries({
   incident: incidentConfig, request: requestConfig, problem: problemConfig, change: changeConfig, ci: ciConfig,
   service: serviceConfig, agreement: agreementConfig([]), article: knowledgeConfig, improvement: improvementConfig,
@@ -31,12 +31,12 @@ const fieldLabel = a => (a.field === 'status' ? 'Status' : LABELS[a.entityType]?
 
 
 const ACTIONS = ['Creation', 'Modification', 'Transition', 'Forced transition', 'Deletion', 'Link added', 'Link removed']
-// OPT-08 : origine d'une modification (saisie, ou proposition appliquée d'une fonctionnalité optionnelle).
+// OPT-08: origin of a change (entry, or applied proposal of an optional feature).
 const ORIGINS = ['Manual', 'Assisted ticket triage', 'Assisted CMDB']
 
-/** Administration → Journal d'audit (ADM-30, ADM-31) : toutes pratiques, filtres, export CSV. */
+/** Administration → Audit log (ADM-30, ADM-31): all practices, filters, CSV export. */
 export default function AuditLog() {
-  // ORG-12 : les 30 derniers jours de l'organisation, bornes comprises.
+  // ORG-12: the organisation's last 30 days, bounds included.
   const today = todayIso()
   const [f, setF] = useState({ author: '', type: '', action: '', reference: '', origin: '',
     from: shiftDay(today, -29), to: today })

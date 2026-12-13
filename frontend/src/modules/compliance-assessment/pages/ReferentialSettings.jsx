@@ -9,7 +9,7 @@ import FileButton from '../../../core/components/FileButton'
 
 const ANSSI_URL = 'https://cyber.gouv.fr/'
 
-/** NIS-27 : niveaux d'une exigence, sur l'échelle de maturité (1 Initial est le plancher). */
+/** NIS-27: levels of a requirement, on the maturity scale (1 Initial is the floor). */
 export const LEVELS = [[2, 'Managed'], [3, 'Defined'], [4, 'Controlled and measured'], [5, 'Optimised']]
 
 const toBase64 = (file) => new Promise((resolve, reject) => {
@@ -28,8 +28,8 @@ function download(name, text) {
 }
 
 /**
- * NIS-26 : import d'une structure complète (CSV ou XLSX), en deux temps — vérifier (aperçu,
- * lignes refusées), puis enregistrer. Tout ou rien.
+ * NIS-26: import of a complete structure (CSV or XLSX), in two stages — check (preview,
+ * refused rows), then save. All or nothing.
  */
 function StructureImport({ onSaved }) {
   const [file, setFile] = useState(null)
@@ -106,11 +106,11 @@ function StructureImport({ onSaved }) {
 }
 
 /**
- * Paramétrage → Référentiel NIS 2 (Admin). La structure du ReCyF est fournie avec S-Aloha ;
- * le texte des exigences, dont la réutilisation commerciale est soumise à l'autorisation de
- * l'ANSSI, est importé ici (NIS-21, ADR-0012). L'Admin peut aussi importer une structure
- * complète qui remplace l'embarquée, l'exporter, y revenir (NIS-26), et régler le niveau de
- * chaque exigence (NIS-27, ADR-0028).
+ * Settings → NIS 2 referential (Admin). The ReCyF structure is supplied with S-Aloha;
+ * the text of the requirements, whose commercial reuse is subject to ANSSI's
+ * authorisation, is imported here (NIS-21, ADR-0012). The Admin can also import a complete
+ * structure that replaces the built-in one, export it, go back to it (NIS-26), and set the level of
+ * each requirement (NIS-27, ADR-0028).
  */
 export default function ReferentialSettings() {
   const [ref, setRef] = useState(null)

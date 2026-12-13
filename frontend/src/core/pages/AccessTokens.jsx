@@ -9,7 +9,7 @@ import DataTable from '../components/DataTable'
 const DURATIONS = [7, 30, 90]
 const PLACEHOLDER = '<your token>'
 
-/** Ce que l'assistant peut lire (MCP-05), en mots de l'utilisateur. */
+/** What the assistant can read (MCP-05), in the user's words. */
 const TOOLS = [
   ['Search', 'in records and knowledge, like the S-Aloha search.'],
   ['Open a record', 'by its reference (INC-2026-0042…), with its links and its comments.'],
@@ -21,17 +21,17 @@ const TOOLS = [
   ['Read the map', 'of a service or a CI, in three tiers; for a service, its continuity gaps and its rebuild order.'],
 ]
 
-/** Exemple de configuration d'un client MCP qui lit une liste `mcpServers` en JSON. */
+/** Example configuration of an MCP client that reads a `mcpServers` list in JSON. */
 export const mcpConfig = (server, token) => JSON.stringify({
   mcpServers: { 's-aloha': { type: 'http', url: server, headers: { Authorization: `Bearer ${token}` } } },
 }, null, 2)
 
 /**
- * MCP-03, MCP-09 : jetons d'accès personnels du serveur MCP. `admin` : tous les jetons actifs
- * (Administration › Fonctionnalités optionnelles) ; sinon, la mise en route de l'utilisateur
- * en trois étapes (constat 72 de l'audit du 2026-11-30) : créer un jeton, configurer
- * l'assistant avec un exemple prérempli, vérifier par la dernière utilisation. Le jeton n'est
- * montré qu'une fois, juste après sa création.
+ * MCP-03, MCP-09: personal access tokens of the MCP server. `admin`: all active tokens
+ * (Administration › Optional features); otherwise, the user's setup
+ * in three steps (finding 72 of the 2026-11-30 audit): create a token, configure
+ * the assistant with a prefilled example, check through the last use. The token is
+ * shown only once, right after its creation.
  */
 export default function AccessTokens({ admin = false }) {
   const [list, setList] = useState(null)
@@ -52,7 +52,7 @@ export default function AccessTokens({ admin = false }) {
     .then(ok => ok && (admin ? api.tokens.revokeAny(t.id) : api.tokens.revoke(t.id))
       .then(() => { setMsg({ ok: true, text: `Token “${t.name}” revoked.` }); load() })
       .catch(e => setMsg({ ok: false, text: e.message })))
-  // Étape 3 : relit la liste ; un jeton dont la dernière utilisation est renseignée a servi.
+  // Step 3: reads the list again; a token whose last use is filled in has been used.
   const verify = () => load().then(r => {
     if (!r) return
     const used = r.filter(t => t.lastUsedAt).sort((a, b) => b.lastUsedAt.localeCompare(a.lastUsedAt))[0]

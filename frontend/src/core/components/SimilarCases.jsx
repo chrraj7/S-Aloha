@@ -3,9 +3,9 @@ import { api } from '../../api'
 import SearchHits from './SearchHits'
 
 /**
- * Cas similaires (RAG-06) : articles publiés, problèmes et incidents résolus
- * proches de cet enregistrement — pour ne pas réinventer une solution déjà
- * trouvée. Échec silencieux : la fiche reste utilisable sans la recherche.
+ * Similar cases (RAG-06): published articles, resolved problems and incidents
+ * close to this record — so as not to reinvent a solution already
+ * found. Silent failure: the record stays usable without the search.
  */
 export default function SimilarCases({ type, id, refreshKey, linkable = type === 'incident' }) {
   const [hits, setHits] = useState(null)

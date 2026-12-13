@@ -1,5 +1,5 @@
-// Types d'enregistrements reliables entre processus : libellé et page de
-// détail. Miroir de ItemLinks.Kinds côté API (backend/Core/Links/ItemLink.cs).
+// Record types that can be linked across processes: label and detail
+// page. Mirror of ItemLinks.Kinds on the API side (backend/Core/Links/ItemLink.cs).
 export const ITEM_TYPES = {
   incident: { label: 'Incident', path: '/incidents' },
   request: { label: 'Request', path: '/requests' },
@@ -15,9 +15,9 @@ export const ITEM_TYPES = {
   project: { label: 'Project', path: '/projects' },
 }
 
-// Objets sans fiche propre : une notification ou une ligne de la console mène à leur page.
-// CFG-53, F15 constat 75 : une clé d'hôte ou un certificat changé (miroir de HostKeyChange côté API).
-// CFG-62 : un agent d'inventaire à relancer.
+// Objects without a record page of their own: a notification or a console line leads to their page.
+// CFG-53, F15 finding 75: a changed host key or certificate (mirror of HostKeyChange on the API side).
+// CFG-62: an inventory agent to follow up.
 const PAGES = { 'host-key': '/settings/discovery?tab=ssh', agent: '/settings/discovery?tab=agents' }
 
 export const hrefOf = (type, id) => PAGES[type] ?? `${ITEM_TYPES[type]?.path ?? ''}/${id}`

@@ -1,11 +1,11 @@
 import { api } from '../../api'
 import { titleField, descriptionField, ownerField, calendarFr } from '../../core/fields'
 
-// Gestion des niveaux de service (ITIL) : fixer des cibles claires et
-// orientées métier, et évaluer la prestation au regard de ces cibles.
+// Service level management (ITIL): set clear, business-based targets
+// for service levels, and assess delivery against these targets.
 export const serviceConfig = {
-  // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
-  // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
+  // F15, step 6: target record (action header, information in reading mode by blocks).
+  // Intent of the step (main button of the record): a step that stops or goes back is never the filled button.
   stepIntent: (from, to) => ({ Retired: 'stop', 'In design': 'back' }[to]),
   stepLabel: (from, to) => ({ 'In service': 'Put in service', Retired: 'Remove', 'In design': 'Back to design' }[to]),
   title: 'Service catalogue',
@@ -18,14 +18,14 @@ export const serviceConfig = {
     titleField('Service name', 'E.g.: Mail'),
     { key: 'criticality', label: 'Criticality', type: 'select', options: ['Low', 'Medium', 'High'], required: true, default: 'Medium' },
     { key: 'serviceHours', label: 'Service hours (label)', placeholder: 'E.g.: Mon–Fri 7am–7pm' },
-    // SLM-14 : heures de service structurées ; tout vide = 24 h/24, 7 j/7. Les délais SLA s'y comptent.
+    // SLM-14: structured service hours; all empty = 24/7. SLA times are counted within them.
     { key: 'workingDays', label: 'Working days', placeholder: '1,2,3,4,5 (1 = Monday … 7 = Sunday); empty: all' },
     { key: 'openingTime', label: 'Opening', type: 'time' },
     { key: 'closingTime', label: 'Closing', type: 'time' },
-    // ORG-15 : sans fuseau, le service suit celui de l'organisation.
+    // ORG-15: without a time zone, the service follows the organisation's.
     { key: 'timeZone', label: 'Time zone', placeholder: 'Europe/Paris, Indian/Antananarivo… (empty: the organisation\'s)' },
     { key: 'holidays', label: 'Public holidays', type: 'textarea', rows: 2, placeholder: 'YYYY-MM-DD, one per line or separated by spaces' },
-    // CAR-04 : cibles de continuité du service, comparées à celles de ses applications et données.
+    // CAR-04: continuity targets of the service, compared with those of its applications and data.
     { key: 'rtoHours', label: 'Target RTO (hours)', type: 'number', hint: 'Maximum acceptable downtime.' },
     { key: 'rpoHours', label: 'Target RPO (hours)', type: 'number', hint: 'Acceptable data loss.' },
     ownerField('Service owner'),
@@ -37,19 +37,19 @@ export const serviceConfig = {
     { h: 'Owner', fold: true, v: r => r.ownerDisplayName || '—' },
   ],
   linkHint: 'CIs that support the service, requests that concern it…',
-  // ORG-16 : le calendrier ouvré de l'organisation préremplit un nouveau service.
+  // ORG-16: the organisation's working calendar prefills a new service.
   createDefaults: () => api.organisation.calendar()
     .then(c => ({ workingDays: c.workingDays, openingTime: c.openingTime, closingTime: c.closingTime, holidays: c.holidays })),
 }
 
 const hours = (p) => ({ key: 'resolutionHours' + p, label: `Resolution ${p} (hours)`, type: 'number' })
-// SLM-13 : délais de prise en charge, facultatifs ; donnés, ils sont complets et ne dépassent pas la résolution.
+// SLM-13: response times, optional; when given, they are complete and do not exceed the resolution.
 const response = (p) => ({ key: 'responseHours' + p, label: `Response ${p} (hours)`, type: 'number' })
 
-/** Configuration des SLA : la liste des services du catalogue alimente le choix du service. */
+/** SLA configuration: the list of catalogue services feeds the choice of service. */
 export const agreementConfig = (services) => ({
-  // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
-  // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
+  // F15, step 6: target record (action header, information in reading mode by blocks).
+  // Intent of the step (main button of the record): a step that stops or goes back is never the filled button.
   stepIntent: (from, to) => ({ Expired: 'stop', Draft: 'back' }[to]),
   stepLabel: (from, to) => ({ 'Active': 'Put in force', Expired: 'Mark expired', Draft: 'Back to draft' }[to]),
   title: 'Agreements (SLA)',
@@ -64,7 +64,7 @@ export const agreementConfig = (services) => ({
       options: services.map(s => ({ value: s.id, label: `${s.title} (${s.reference})` })) },
     { key: 'customer', label: 'Customer', placeholder: 'Department, entity, business…' },
     { key: 'availabilityTarget', label: 'Target availability (%)', type: 'number' },
-    // SLM-20, SLM-23 : sans cible, le respect est mesuré mais aucune alerte n'est émise.
+    // SLM-20, SLM-23: without a target, compliance is measured but no alert is raised.
     { key: 'complianceTarget', label: 'Compliance target (% of incidents resolved on time)', type: 'number' },
     hours('P1'), hours('P2'), hours('P3'), hours('P4'),
     response('P1'), response('P2'), response('P3'), response('P4'),

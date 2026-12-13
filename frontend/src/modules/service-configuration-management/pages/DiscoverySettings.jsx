@@ -17,7 +17,7 @@ import EmptyState from '../../../core/components/EmptyState'
 
 const SSH_HELP = 'Read-only inventory, without sudo: operating system, vendor, installed software, active services, listening ports, established connections (proposed flows). '
   + 'The host key is kept at the first contact; if it changes, the host is refused until the Admin accepts it.'
-/** Types de scan : cible attendue et types d'identifiant du coffre utilisables. */
+/** Scan types: expected target and usable vault credential types. */
 const SCAN_TYPES = {
   IpSweep: { label: 'IP sweep', target: 'CIDR network (/24 at most) or address, e.g. 10.0.1.0/24', credentials: [],
     help: 'Ping and TCP probe of witness ports, name by reverse DNS, SSH and HTTP banners of open ports. No credential.' },
@@ -42,7 +42,7 @@ const CREDENTIAL_TYPES = {
   ProxmoxToken: { label: 'Proxmox VE API token', secret: 'Token secret' },
   VCenter: { label: 'vCenter account', secret: 'Password' },
 }
-// SNMP v3 (CFG-51) : MD5 et DES, cassés, ne sont pas proposés.
+// SNMP v3 (CFG-51): MD5 and DES, broken, are not offered.
 const V3_AUTH = [{ value: 'SHA256', label: 'SHA-256 (recommended)' }, { value: 'SHA384', label: 'SHA-384' },
   { value: 'SHA512', label: 'SHA-512' }, { value: 'SHA1', label: 'SHA-1 (older devices)' }]
 const V3_PRIV = [{ value: 'AES', label: 'AES-128 (recommended)' }, { value: 'AES192', label: 'AES-192' },
@@ -51,30 +51,30 @@ const BUSY = ['Queued', 'In progress']
 const blankJob = { name: '', scanType: 'IpSweep', targetRange: '', portList: '', credentialId: '', frequencyHours: 24,
   windowStart: '20:00', windowEnd: '06:00', isActive: true, assistedCmdb: false }
 
-/** Types de scan sans identifiant du coffre : les seuls qu'un gestionnaire crée lui-même (CFG-46). */
+/** Scan types without a vault credential: the only ones a manager creates themselves (CFG-46). */
 const OPEN_SCAN_TYPES = ['IpSweep', 'ActiveDirectory']
 
 function JobForm({ job, credentials, isAdmin, onSaved, onCancel }) {
-  const fid = useId() // libellés associés à leurs champs (accessibilité)
+  const fid = useId() // labels tied to their fields (accessibility)
   const perimeters = usePerimeters().filter(p => ['Admin', 'Manager'].includes(p.role))
   const [f, setF] = useState(() => job ? { ...blankJob, ...job, credentialId: job.credentialId ?? '', portList: job.portList ?? '',
     windowStart: job.windowStart ?? '', windowEnd: job.windowEnd ?? '' } : blankJob)
   const [perimeterId, setPerimeterId] = useState(job?.perimeterId ?? null)
   const [error, setError] = useState('')
   const cmdb = useFeatures().has('assisted-cmdb')
-  // CMA-12 : l'aide au sas coupée par l'Admin, l'option est masquée (sans effet) ; illisible, elle reste offerte.
+  // CMA-12: staging area assistance switched off by the Admin, the option is hidden (no effect); unreadable, it stays offered.
   const [stagingHelp, setStagingHelp] = useState(true)
   useEffect(() => {
     if (!cmdb) return
     Promise.resolve().then(() => api.assistedCmdb.settings()).then(s => setStagingHelp(s.stagingHelp !== false)).catch(() => setStagingHelp(true))
   }, [cmdb])
   const assisted = cmdb && stagingHelp
-  // Un seul périmètre géré (parmi d'autres consultés) : pas de choix à faire, il est retenu d'office.
+  // A single managed perimeter (among others viewed): no choice to make, it is picked automatically.
   useEffect(() => { if (!job && perimeterId === null && perimeters.length === 1) setPerimeterId(perimeters[0].id) }, [perimeters.length])
   const set = patch => setF(prev => ({ ...prev, ...patch }))
   const type = SCAN_TYPES[f.scanType]
-  // CFG-46 : une tâche qui utilise un identifiant du coffre est fixée par l'Admin (type, cible,
-  // port, identifiant) ; le gestionnaire la renomme, la planifie, l'active et la lance.
+  // CFG-46: a task that uses a vault credential is set by the Admin (type, target,
+  // port, credential); the manager renames it, schedules it, enables it and runs it.
   const locked = !isAdmin && !!job?.credentialId
   const scanTypes = Object.entries(SCAN_TYPES).filter(([k]) => isAdmin || locked || OPEN_SCAN_TYPES.includes(k))
   const usable = credentials.filter(c => type.credentials.includes(c.credentialType) && (!perimeterId || c.perimeterId === perimeterId))
@@ -126,7 +126,7 @@ function JobForm({ job, credentials, isAdmin, onSaved, onCancel }) {
           <small className="field-hint">Local time; preferably outside working hours. Empty: at any time.</small></div>
         <div className="field"><span className="field-label">State</span>
           <label className="check"><input type="checkbox" checked={f.isActive} onChange={e => set({ isActive: e.target.checked })} /> Active (scheduled runs)</label></div>
-        {/* CMA-08 : à la fin de la tâche, la Assisted CMDB propose un CI candidat ou un type pour les actifs laissés au sas. */}
+        {/* CMA-08: at the end of the task, the Assisted CMDB proposes a candidate CI or a type for the assets left in the staging area. */}
         {assisted && <div className="field"><span className="field-label">Assisted CMDB</span>
           <label className="check"><input type="checkbox" checked={!!f.assistedCmdb} onChange={e => set({ assistedCmdb: e.target.checked })} /> Analyse with the Assisted CMDB</label>
           <small className="field-hint">For assets left in the staging area: a candidate CI or a type, to decide on the asset's record.</small></div>}
@@ -139,11 +139,11 @@ function JobForm({ job, credentials, isAdmin, onSaved, onCancel }) {
   )
 }
 
-/** Tâches de scan (CFG-46) : planification, lancement immédiat, suivi du dernier passage. */
+/** Scan tasks (CFG-46): scheduling, immediate run, follow-up of the last run. */
 function Jobs({ isAdmin }) {
   const [jobs, setJobs] = useState(null)
   const [credentials, setCredentials] = useState([])
-  const [editing, setEditing] = useState(null)       // null, 'new' ou une tâche
+  const [editing, setEditing] = useState(null)       // null, 'new' or a task
   const [error, setError] = useState('')
   const perimeters = usePerimeters()
   const timer = useRef(null)
@@ -152,7 +152,7 @@ function Jobs({ isAdmin }) {
     load()
     api.discovery.credentials.list().then(r => setCredentials(r.items)).catch(() => setCredentials([]))
   }, [])
-  // Un scan en file ou en cours : l'écran se rafraîchit jusqu'à la fin.
+  // A queued or running scan: the screen refreshes until the end.
   useEffect(() => {
     clearTimeout(timer.current)
     if (jobs?.some(j => BUSY.includes(j.lastStatus))) timer.current = setTimeout(load, 3000)
@@ -169,7 +169,7 @@ function Jobs({ isAdmin }) {
       {error && <div className="error" role="alert">{error}</div>}
       {editing ? <JobForm job={editing === 'new' ? null : editing} credentials={credentials} isAdmin={isAdmin} onSaved={saved} onCancel={() => setEditing(null)} />
         : <div className="toolbar">
-            {/* Liste vide : l'état vide, dessous, porte déjà le bouton de création — un seul bouton plein pour une action. */}
+            {/* Empty list: the empty state, below, already carries the creation button — a single filled button for one action. */}
             {jobs?.length !== 0 && <button className="btn" onClick={() => setEditing('new')}>+ New scan job</button>}
             <Link className="btn ghost push-right" to="/configuration/staging">Open the staging area</Link></div>}
       {jobs?.length === 0 && !editing && (
@@ -198,7 +198,7 @@ function Jobs({ isAdmin }) {
 }
 
 function CredentialForm({ credential, onSaved, onCancel }) {
-  const fid = useId() // libellés associés à leurs champs (accessibilité)
+  const fid = useId() // labels tied to their fields (accessibility)
   const perimeters = usePerimeters()
   const [f, setF] = useState({ name: credential?.name ?? '', credentialType: credential?.credentialType ?? 'SnmpV2c',
     username: credential?.username ?? '', domain: credential?.domain ?? '', secret: '',
@@ -208,7 +208,7 @@ function CredentialForm({ credential, onSaved, onCancel }) {
   const [error, setError] = useState('')
   const set = patch => setF(prev => ({ ...prev, ...patch }))
   const kind = CREDENTIAL_TYPES[f.credentialType]
-  // SSH : seul le moyen choisi (mot de passe ou clé) part vers l'API.
+  // SSH: only the chosen method (password or key) is sent to the API.
   const payload = () => {
     const { sshMethod, ...dto } = f
     if (f.credentialType !== 'Ssh') return { ...dto, privateKey: null, keyPassphrase: null }
@@ -291,7 +291,7 @@ function CredentialForm({ credential, onSaved, onCancel }) {
   )
 }
 
-/** Coffre d'identifiants (CFG-45), Admin : communautés SNMP v2c, utilisateurs SNMP v3, comptes de domaine. */
+/** Credential vault (CFG-45), Admin: SNMP v2c communities, SNMP v3 users, domain accounts. */
 function Credentials() {
   const [data, setData] = useState(null)
   const [editing, setEditing] = useState(null)
@@ -324,7 +324,7 @@ function Credentials() {
   )
 }
 
-/** Fins de support (CFG-47) : produits et date de fin de support, rapprochés du système des CI. */
+/** Ends of support (CFG-47): products and end-of-support date, matched against the CIs' system. */
 function EndOfLife({ canEdit }) {
   const [rules, setRules] = useState(null)
   const [f, setF] = useState({ product: '', endOfSupport: '', notes: '' })
@@ -335,7 +335,7 @@ function EndOfLife({ canEdit }) {
     .then(() => { setF({ product: '', endOfSupport: '', notes: '' }); setError(''); load() }).catch(e => setError(e.message))
   const remove = r => confirmAction({ title: `Remove the end of support of “${r.product}”?`, confirmLabel: 'Remove' })
     .then(ok => ok && api.discovery.endOfLife.remove(r.id).then(load).catch(e => setError(e.message)))
-  const today = todayIso()   // ORG-12 : le jour de l'organisation
+  const today = todayIso()   // ORG-12: the organisation's day
   return (
     <>
       <p className="muted small tab-intro">
@@ -362,8 +362,8 @@ function EndOfLife({ canEdit }) {
 }
 
 /**
- * Clés d'hôte SSH (CFG-53) : retenues au premier contact. Une clé changée bloque l'inventaire de
- * l'hôte (usurpation possible) jusqu'à ce que l'Admin, après vérification, l'accepte.
+ * SSH host keys (CFG-53): kept on first contact. A changed key blocks the inventory of
+ * the host (possible spoofing) until the Admin, after checking, accepts it.
  */
 function SshHostKeys({ isAdmin }) {
   const [keys, setKeys] = useState(null)
@@ -401,9 +401,9 @@ function SshHostKeys({ isAdmin }) {
 const VALIDITY = [1, 7, 30, 90]
 
 /**
- * Agents d'inventaire (CFG-58 à CFG-62, ADR-0026) : jetons d'enrôlement, affichés une seule fois ;
- * agents des périmètres gérés, avec leur actif du sas et leur motif de relance ; fréquence
- * d'envoi de chaque périmètre. L'agent joint S-Aloha depuis le réseau de l'organisation.
+ * Inventory agents (CFG-58 to CFG-62, ADR-0026): enrolment tokens, shown only once;
+ * agents of the managed perimeters, with their staging area asset and their follow-up reason; sending
+ * frequency of each perimeter. The agent reaches S-Aloha from the organisation's network.
  */
 function Agents() {
   const fid = useId()
@@ -489,8 +489,8 @@ function Agents() {
 const IEEE_OUI_URL = 'https://standards-oui.ieee.org/oui/oui.csv'
 
 /**
- * Constructeurs par préfixe MAC (CFG-50) : la base n'est pas fournie avec S-Aloha ; l'Admin
- * importe le registre public de l'IEEE, et l'importe de nouveau pour la tenir à jour.
+ * Manufacturers by MAC prefix (CFG-50): the database is not supplied with S-Aloha; the Admin
+ * imports the public IEEE registry, and imports it again to keep it up to date.
  */
 function MacVendors({ isAdmin }) {
   const [status, setStatus] = useState(null)
@@ -522,7 +522,7 @@ function MacVendors({ isAdmin }) {
         </p>
       )}
       {isAdmin
-        // Constat 44 : un bouton, atteignable au clavier, ouvre le sélecteur ; le champ fichier reste caché.
+        // Finding 44: a button, reachable with the keyboard, opens the picker; the file field stays hidden.
         ? <>
             <button type="button" className="btn ghost" onClick={() => file.current?.click()} disabled={busy} aria-busy={busy || undefined}>
               {busy ? 'Import in progress…' : 'Import oui.csv'}
@@ -541,8 +541,8 @@ function MacVendors({ isAdmin }) {
 }
 
 /**
- * Paramétrage → Découverte du réseau (Manager, Admin) : tâches de scan, coffre
- * d'identifiants (Admin) et référentiel des fins de support.
+ * Settings → Network discovery (Manager, Admin): scan tasks, credential
+ * vault (Admin) and end-of-support reference data.
  */
 export default function DiscoverySettings() {
   const [params, setParams] = useSearchParams()

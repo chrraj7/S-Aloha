@@ -11,7 +11,7 @@ import Loading from '../../../core/components/Loading'
 export const STATUSES = ['To do', 'In progress', 'In review', 'Done']
 const TYPES = ['User story', 'Task', 'Bug']
 
-/** Corps complet d'un élément de travail, avec des changements (l'API remplace tout). */
+/** Full body of a work item, with changes (the API replaces everything). */
 const itemDto = (w, patch = {}) => ({
   type: w.type, title: w.title, description: w.description, acceptanceCriteria: w.acceptanceCriteria,
   points: w.points, rank: w.rank, sprintId: w.sprintId, status: w.status,
@@ -25,7 +25,7 @@ const useSprints = (project) => {
   return enabled ? sprints : null
 }
 
-/** Backlog (PRJ-14) : éléments priorisés, tout rôle les crée ; ↑ ↓ change la priorité. */
+/** Backlog (PRJ-14): prioritised items, any role creates them; ↑ ↓ changes the priority. */
 export function Backlog({ project, onChanged }) {
   const sprints = useSprints(project)
   const lead = useIsLead(project)
@@ -68,8 +68,8 @@ export function Backlog({ project, onChanged }) {
 }
 
 /**
- * Tableau (PRJ-14) : quatre colonnes, glisser-déposer, et une liste de statut
- * sur chaque carte pour le clavier. Scrum : le sprint actif ; Kanban : tout le flux.
+ * Board (PRJ-14): four columns, drag and drop, and a status list
+ * on each card for the keyboard. Scrum: the active sprint; Kanban: the whole flow.
  */
 export function Board({ project, onChanged }) {
   const sprints = useSprints(project)
@@ -115,7 +115,7 @@ export function Board({ project, onChanged }) {
   )
 }
 
-/** Sprints (PRJ-12) et burndown (PRJ-13). */
+/** Sprints (PRJ-12) and burndown (PRJ-13). */
 export function Sprints({ project, onChanged }) {
   const lead = useIsLead(project)
   const hasBurndown = componentsOf(project).includes('burndown')

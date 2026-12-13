@@ -1,13 +1,13 @@
 /* ==========================================================================
-   S-Aloha — langage visuel v2
-   Sombre par défaut, surfaces marine en couches, un bleu pour l'action, un
-   turquoise « lagon » pour la marque, angles adoucis, titres en Geologica
-   sur IBM Plex Sans — en CSS natif, sans framework CSS. ADR-0004, ADR-0005,
+   S-Aloha — visual language v2
+   Dark by default, layered navy surfaces, a blue for action, a
+   "lagoon" turquoise for the brand, softened corners, headings in Geologica
+   over IBM Plex Sans — in native CSS, without a CSS framework. ADR-0004, ADR-0005,
    ADR-0021, docs/reference/frontend.md § Design.
    ========================================================================== */
 
-/* ---- Polices — servies par l'application (OFL, src/assets/fonts) : une
-   installation sans accès Internet garde sa typographie. ---- */
+/* ---- Fonts — served by the application (OFL, src/assets/fonts): an
+   installation without Internet access keeps its typography. ---- */
 @font-face { font-family: 'Geologica'; src: url('./assets/fonts/Geologica-Variable.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: 'IBM Plex Sans'; src: url('./assets/fonts/IBMPlexSans-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'IBM Plex Sans'; src: url('./assets/fonts/IBMPlexSans-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
@@ -16,25 +16,25 @@
 @font-face { font-family: 'IBM Plex Mono'; src: url('./assets/fonts/IBMPlexMono-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'IBM Plex Mono'; src: url('./assets/fonts/IBMPlexMono-Medium.woff2') format('woff2'); font-weight: 500 700; font-display: swap; }
 
-/* ---- Jetons — clair ---- */
+/* ---- Tokens — light ---- */
 :root {
-  /* Surfaces en couches : 0 page, 1 cartes, 2 flottants, 3 survol et bandeaux. */
+  /* Layered surfaces: 0 page, 1 cards, 2 floating, 3 hover and banners. */
   --bg-app: #f3f5f9;
   --bg-surface: #ffffff;
   --bg-surface-raised: #ffffff;
   --bg-surface-hover: #eef2f8;
   --bg-overlay: rgb(7 13 26 / 0.5);
-  --bg-nav: #0a1428;              /* barre latérale : sombre dans les deux thèmes */
+  --bg-nav: #0a1428;              /* sidebar: dark in both themes */
 
   --text-primary: #0b1530;
   --text-secondary: #4a5672;
-  --text-tertiary: #5f6a83;       /* ≥ 4,5:1 sur toutes les surfaces */
+  --text-tertiary: #5f6a83;       /* ≥ 4.5:1 on every surface */
   --text-disabled: #a9b1c3;
   --text-on-nav: #e6ebf5;
 
   --border-subtle: #e8ecf3;
   --border-default: #d5dbe7;
-  --border-strong: #8290aa;       /* bord des champs : ≥ 3:1 sur la surface */
+  --border-strong: #8290aa;       /* field border: ≥ 3:1 on the surface */
   --focus-ring: #0b4fb3;
 
   --accent-blue: #1463d6;       --accent-blue-soft: #e7f0fd;
@@ -43,8 +43,8 @@
   --accent-red: #c62f1f;        --accent-red-soft: #fdeceb;
   --accent-amber: #a85800;      --accent-amber-soft: #fdf1e2;
   --accent-violet: #6b3fc4;     --accent-violet-soft: #f1ebfc;
-  --on-accent: #ffffff;           /* texte sur un aplat d'accent */
-  /* Graphiques : bande de luminosité et séparation pour les daltonismes vérifiées. */
+  --on-accent: #ffffff;           /* text on a solid accent fill */
+  /* Charts: lightness band and separation for colour blindness, checked. */
   --chart-series: #1463d6;
   --chart-reference: #5f6a83;
   --chart-1: #1463d6;
@@ -56,8 +56,8 @@
   --shadow-lg: 0 18px 48px rgb(11 21 48 / 0.16);
   --glow-focus: 0 0 0 3px rgb(20 99 214 / 0.18);
 
-  /* Marque — indépendante du thème. Le dégradé bleu → turquoise est réservé à
-     l'emblème, au liseré du lien actif et au soulignement de l'onglet actif. */
+  /* Brand — independent of the theme. The blue → turquoise gradient is reserved for
+     the emblem, the edge of the active link and the underline of the active tab. */
   --brand-navy: #070d1a;
   --brand-navy-deep: #050a14;
   --brand-blue: #4aa8ff;
@@ -65,7 +65,7 @@
   --brand-gradient: linear-gradient(180deg, var(--bg-nav), var(--brand-navy-deep));
   --brand-line: linear-gradient(180deg, var(--brand-blue), var(--brand-teal));
   --focus-line: linear-gradient(90deg, var(--accent-blue), var(--accent-teal));
-  /* Couleurs du trait de l'emblème (BrandMark) : marque sur fond sombre. */
+  /* Colours of the emblem stroke (BrandMark): mark on a dark background. */
   --mark-from: var(--brand-blue);
   --mark-to: var(--brand-teal);
 
@@ -73,26 +73,26 @@
   --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
-  /* Échelle typographique — une seule source pour toute l'application. */
-  --fs-2xs: 11.5px;   /* badges, en-têtes de colonnes, surtitres */
-  --fs-xs: 12px;      /* métadonnées, descriptions de navigation */
-  --fs-sm: 13px;      /* libellés, textes secondaires, aides */
-  --fs-base: 15px;    /* corps de texte, champs */
-  --fs-md: 16px;      /* titres de carte */
-  --fs-lg: 20px;      /* titres de section */
-  --fs-xl: 28px;      /* chiffres clés */
-  --fs-2xl: 32px;     /* titre de page */
+  /* Type scale — a single source for the whole application. */
+  --fs-2xs: 11.5px;   /* badges, column headers, overlines */
+  --fs-xs: 12px;      /* metadata, navigation descriptions */
+  --fs-sm: 13px;      /* labels, secondary text, help */
+  --fs-base: 15px;    /* body text, fields */
+  --fs-md: 16px;      /* card titles */
+  --fs-lg: 20px;      /* section titles */
+  --fs-xl: 28px;      /* key figures */
+  --fs-2xl: 32px;     /* page title */
 
-  /* Angles adoucis. */
-  --radius-xs: 3px;   /* badges, puces */
-  --radius-sm: 6px;   /* boutons, champs, liens de navigation */
-  --radius-md: 10px;  /* cartes, tableaux, tuiles */
-  --radius-lg: 14px;  /* fenêtres modales, panneaux flottants */
+  /* Softened corners. */
+  --radius-xs: 3px;   /* badges, chips */
+  --radius-sm: 6px;   /* buttons, fields, navigation links */
+  --radius-md: 10px;  /* cards, tables, tiles */
+  --radius-lg: 14px;  /* modal windows, floating panels */
 
   color-scheme: light;
 }
 
-/* ---- Jetons — sombre (thème par défaut, posé par index.html) ---- */
+/* ---- Tokens — dark (default theme, set by index.html) ---- */
 .dark {
   --bg-app: #070d1a;
   --bg-surface: #0d1729;
@@ -117,7 +117,7 @@
   --accent-red: #ff6b5f;        --accent-red-soft: #2e1215;
   --accent-amber: #ffad4a;      --accent-amber-soft: #2d1d0b;
   --accent-violet: #b794f6;     --accent-violet-soft: #221a3d;
-  --on-accent: #04101f;           /* les accents sombres sont clairs : texte quasi noir */
+  --on-accent: #04101f;           /* dark-theme accents are light: near-black text */
   --chart-series: #4aa8ff;
   --chart-reference: #8a95ad;
   --chart-1: #4aa8ff;
@@ -134,7 +134,7 @@
 
 /* ---- Base ---- */
 * { margin: 0; padding: 0; box-sizing: border-box; }
-/* L'attribut hidden l'emporte sur le display d'une classe (grille de la fiche avec colonne de contexte). */
+/* The hidden attribute wins over a class's display (record grid with a context column). */
 [hidden] { display: none !important; }
 html { font-size: var(--fs-md); scroll-behavior: smooth; }
 body {
@@ -152,8 +152,8 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 .muted { color: var(--text-tertiary); }
 .small { font-size: var(--fs-sm); }
 
-/* Canevas de contenu — grille fine de 24 px et lueur bleue en coin, pour
-   éviter un fond plat sur les pages peu denses. */
+/* Content canvas — fine 24 px grid and a blue glow in the corner, to
+   avoid a flat background on sparse pages. */
 .bg-canvas {
   background-color: var(--bg-app);
   background-image:
@@ -169,15 +169,15 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 @keyframes slide-up { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
 
 /* ==========================================================================
-   Coque applicative — navigation en espaces (ADR-0027)
+   Application shell — navigation in spaces (ADR-0027)
    ========================================================================== */
 .shell { display: flex; height: 100vh; overflow: hidden; background: var(--bg-app); }
-/* Rail de 64 px et panneau de 216 px ; panneau replié : le rail seul. */
+/* 64 px rail and 216 px panel; collapsed panel: the rail alone. */
 .sidebar { width: 280px; flex-shrink: 0; transition: width .2s ease; }
 .shell.rail .sidebar { width: 64px; }
 .content { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
-/* Constat C9 : `.main` est le cadre des éléments positionnés de la page (`.sr-only` compris) ;
-   sans lui, ils s'accrochent à la racine et font défiler tout le document. */
+/* Finding C9: `.main` is the frame of the page's positioned elements (`.sr-only` included);
+   without it, they attach to the root and scroll the whole document. */
 .main { position: relative; flex: 1; overflow-y: auto; padding: 40px; }
 .main-inner { max-width: 1280px; margin: 0 auto; animation: fade-in .2s ease-out both; }
 
@@ -202,7 +202,7 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 .brand-name.large { font-size: var(--fs-xl); }
 .brand-sub { margin-top: 6px; font-size: var(--fs-xs); font-weight: 500; color: rgb(255 255 255 / .6); }
 
-/* Rail d'espaces (NAV-01) : marque, recherche, « + », espaces ; Réglages, cloche et compte au pied. */
+/* Space rail (NAV-01): brand, search, "+", spaces; Settings, bell and account at the foot. */
 .space-rail {
   position: relative; z-index: 1; width: 64px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 4px;
   padding: 14px 0 12px; border-right: 1px solid rgb(255 255 255 / .06); overflow-y: auto; scrollbar-width: none;
@@ -215,7 +215,7 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 }
 .rail-btn:hover { background: rgb(230 235 245 / .06); color: var(--text-on-nav); }
 .rail-btn[aria-pressed="true"], .rail-btn[aria-expanded="true"] { background: rgb(74 168 255 / .16); color: #fff; }
-/* Espace de la page ouverte : liseré au dégradé de la marque, au bord de la barre. */
+/* Space of the open page: edge in the brand gradient, at the edge of the bar. */
 .rail-btn.current { color: var(--brand-blue); }
 .rail-btn.current::before {
   content: ''; position: absolute; left: -10px; top: 8px; bottom: 8px; width: 3px;
@@ -235,7 +235,7 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 }
 .space-rail .notif-btn { width: 44px; height: 40px; color: rgb(230 235 245 / .62); }
 
-/* Panneau contextuel (NAV-02) : l'arbre de l'espace affiché ; seule la liste défile. */
+/* Context panel (NAV-02): the tree of the displayed space; only the list scrolls. */
 .space-panel { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .panel-brand { flex-shrink: 0; padding: 20px 16px 4px; }
 .panel-head { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 12px 8px 4px 16px; }
@@ -257,13 +257,13 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
   font-size: var(--fs-2xs); font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: rgb(230 235 245 / .6);
 }
 .nav-block:first-child > .nav-section { margin-top: 4px; }
-/* Repère de section : un losange, le « premier point » de l'emblème. */
+/* Section marker: a diamond, the "first point" of the emblem. */
 .nav-section .dot { width: 6px; height: 6px; flex-shrink: 0; transform: rotate(45deg); background: var(--brand-blue); }
-/* Administration : portée globale, Admin seul — repère ambre. */
+/* Administration: global scope, Admin only — amber marker. */
 .nav-section.admin .dot { background: #ffad4a; }
-/* Paramétrage : un losange creux, « régler » n'est pas « faire ». */
+/* Settings: a hollow diamond, "setting" is not "doing". */
 .nav-section.settings .dot { background: transparent; box-shadow: inset 0 0 0 1.5px #aeb6c8; }
-/* Fonctionnalités assistées : turquoise cerclé. */
+/* Assisted features: circled turquoise. */
 .nav-section.assist .dot { background: var(--brand-teal); box-shadow: 0 0 0 2px rgb(47 224 181 / .2); }
 .nav-section-label { flex: 1; min-width: 0; line-height: 1.35; }
 .nav-subhead { margin: 8px 0 1px; padding: 0 10px 0 40px; font-size: var(--fs-2xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: rgb(230 235 245 / .6); }
@@ -286,7 +286,7 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 .nav-icon { flex-shrink: 0; display: flex; color: rgb(230 235 245 / .5); transition: color .15s; }
 .nav-link:hover .nav-icon { color: var(--text-on-nav); }
 .nav-link.active .nav-icon { color: var(--brand-blue); }
-/* Un libellé long (« Fonctionnalités optionnelles ») passe à la ligne plutôt que d'être tronqué. */
+/* A long label ("Optional features") wraps rather than being truncated. */
 .nav-label { flex: 1; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
 .nav-link.soon { cursor: not-allowed; color: rgb(255 255 255 / .35); background: none; }
 .nav-link.soon .nav-icon { color: rgb(255 255 255 / .25); }
@@ -295,7 +295,7 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
   border: 1px solid rgb(255 255 255 / .1); background: rgb(255 255 255 / .04); color: rgb(255 255 255 / .55);
 }
 
-/* Sous-entrées toujours visibles, en pastilles sous leur module. */
+/* Sub-entries always visible, as chips below their module. */
 .nav-chips { display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 0 0 6px 30px; padding: 0; list-style: none; }
 .nav-chip {
   display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: var(--radius-xs);
@@ -303,18 +303,18 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 }
 .nav-chip:hover { background: rgb(255 255 255 / .06); color: #fff; }
 .nav-chip.active { background: rgb(74 168 255 / .16); color: #fff; box-shadow: inset 0 -2px 0 var(--brand-blue); }
-/* NAV-04 : compteur d'une file de travail. */
+/* NAV-04: counter of a work queue. */
 .nav-count {
   flex-shrink: 0; min-width: 18px; padding: 0 5px; border-radius: var(--radius-xs); background: rgb(74 168 255 / .22);
   color: #d6eaff; font-size: var(--fs-2xs); font-weight: 700; line-height: 1.6; text-align: center; font-variant-numeric: tabular-nums;
 }
-/* Pastille d'une fonctionnalité assistée activée. */
+/* Chip of an enabled assisted feature. */
 .nav-pill {
   flex-shrink: 0; padding: 1px 5px; border-radius: var(--radius-xs); border: 1px solid rgb(47 224 181 / .4); background: rgb(47 224 181 / .08);
   color: #2fe0b5; font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1.5;
 }
 
-/* NAV-06 : épinglés et récents. */
+/* NAV-06: pinned and recent items. */
 .nav-memo-row { display: flex; align-items: center; gap: 2px; }
 .nav-memo {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: var(--radius-sm);
@@ -337,7 +337,7 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 .nav-pin[aria-pressed="true"] { border-style: solid; border-color: rgb(74 168 255 / .35); }
 .nav-empty { padding: 2px 10px 4px; font-size: var(--fs-xs); line-height: 1.45; color: rgb(255 255 255 / .6); }
 
-/* Lien vers le code source — exigé par l'AGPLv3 (section 13), voir core/about.js. */
+/* Link to the source code — required by the AGPLv3 (section 13), see core/about.js. */
 .source-link { display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: var(--fs-xs); color: rgb(255 255 255 / .6); white-space: nowrap; }
 .source-link svg { flex-shrink: 0; }
 .source-link:hover { color: rgb(255 255 255 / .85); }
@@ -351,7 +351,7 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 }
 .icon-btn:hover { background: rgb(255 255 255 / .1); color: #fff; }
 
-/* Menus du rail (« + Nouveau », compte) et menus volants du rail seul : position fixe, jamais rognés. */
+/* Rail menus ("+ New", account) and flyout menus of the rail alone: fixed position, never clipped. */
 .popover {
   position: fixed; z-index: 60; min-width: 220px; max-width: 300px; margin-left: 8px; padding: 8px 6px 6px;
   border-radius: var(--radius-md); background: var(--bg-nav); border: 1px solid rgb(74 168 255 / .2); box-shadow: 0 12px 32px rgb(0 0 0 / .45);
@@ -378,7 +378,7 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 .nav-sublink:hover { background: rgb(255 255 255 / .06); color: #fff; }
 .nav-sublink.active { background: rgb(74 168 255 / .16); color: #fff; }
 
-/* NAV-03 : palette « Aller à ». */
+/* NAV-03: "Go to" palette. */
 .palette-backdrop {
   position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-start; justify-content: center;
   padding: 12vh 16px 16px; background: var(--bg-overlay); backdrop-filter: blur(4px); animation: fade-in .12s both;
@@ -389,7 +389,7 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 }
 .palette-input { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid rgb(255 255 255 / .08); color: rgb(255 255 255 / .6); }
 .palette-input:focus-within { box-shadow: inset 0 -2px 0 var(--brand-blue); }
-/* Le champ se fond dans la palette : le liseré bleu du conteneur (:focus-within) marque le focus. */
+/* The field blends into the palette: the container's blue edge (:focus-within) marks the focus. */
 .palette-input input, .palette-input input:hover, .palette-input input:focus, .palette-input input:focus-visible {
   flex: 1; min-width: 0; width: auto; height: auto; padding: 0; border: 0; border-radius: 0; outline: none; box-shadow: none;
   background: none; color: #fff; font: inherit; font-size: var(--fs-md);
@@ -415,14 +415,14 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
   display: none; align-items: center; gap: 8px; padding: 4px 8px;
   background: var(--bg-nav); border-bottom: 1px solid rgb(74 168 255 / .14);
 }
-/* Cibles tactiles de 44 px (icône inchangée) : la déconnexion ne se déclenche plus en visant la cloche. */
+/* 44 px touch targets (icon unchanged): signing out no longer triggers when aiming at the bell. */
 .topbar-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; background: none; border: none; color: rgb(255 255 255 / .6); }
 .topbar .notif-btn { flex: none; width: 44px; height: 44px; }
 .topbar-btn:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
 .topbar-btn:hover { color: rgb(255 255 255 / .85); }
 .topbar-btn.push { margin-left: auto; }
 
-/* Tiroir mobile (NAV-09) : espaces en rangée de boutons, le panneau dessous. */
+/* Mobile drawer (NAV-09): spaces as a row of buttons, the panel below. */
 .drawer { position: fixed; inset: 0; z-index: 50; display: flex; }
 .drawer-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / .7); backdrop-filter: blur(4px); animation: fade-in .2s both; }
 .drawer-panel { position: relative; z-index: 51; width: min(320px, 100vw); animation: slide-up .2s both; }
@@ -447,11 +447,11 @@ h3 { font-size: var(--fs-md); font-weight: 500; }
 .drawer-me b { color: #fff; font-weight: 600; }
 
 /* ==========================================================================
-   Contenu
+   Content
    ========================================================================== */
 .page-title { font-size: var(--fs-2xl); line-height: 1.2; font-weight: 500; letter-spacing: -0.02em; color: var(--text-primary); margin-bottom: 8px; }
 .page-sub { color: var(--text-secondary); margin-bottom: 32px; font-size: var(--fs-md); max-width: 70ch; }
-/* En-tête d'une fiche : toute la largeur, éléments séparés par un espace régulier. */
+/* Header of a record: full width, items separated by a regular space. */
 .page-sub.record-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; max-width: none; margin-bottom: 20px; }
 .record-note { margin-bottom: 16px; }
 
@@ -471,8 +471,8 @@ tr:last-child td { border-bottom: none; }
 tr.clickable { cursor: pointer; transition: background .15s; }
 tr.clickable:hover td { background: var(--bg-surface-hover); }
 
-/* ---- Formulaires ---- */
-/* Titre d'un groupe de contrôles (fenêtre horaire, case à cocher déjà libellée) : même aspect qu'un libellé. */
+/* ---- Forms ---- */
+/* Title of a group of controls (time window, checkbox already labelled): same look as a label. */
 label, .field-label { display: block; font-weight: 500; font-size: var(--fs-sm); margin-bottom: 6px; color: var(--text-secondary); }
 input, select, textarea {
   width: 100%; padding: 9px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
@@ -480,40 +480,40 @@ input, select, textarea {
 }
 input::placeholder, textarea::placeholder { color: var(--text-tertiary); }
 input:hover, select:hover, textarea:hover { border-color: var(--text-tertiary); }
-/* En sombre, le champ se creuse dans la carte. */
+/* In dark mode, the field is recessed into the card. */
 .dark input, .dark select, .dark textarea { background: var(--bg-app); }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent-blue); box-shadow: var(--glow-focus); }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-/* Champ d'une rangée d'outils : son libellé au-dessus, aligné par le bas avec le bouton voisin. */
+/* Field in a toolbar row: its label above, aligned at the bottom with the neighbouring button. */
 .inline-field { display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .toolbar:has(.inline-field) { align-items: flex-end; }
 .field { margin-bottom: 14px; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-/* Barres d'une synthèse sur deux colonnes quand la largeur le permet (évaluation : piliers, objectifs). */
+/* Bars of a summary on two columns when the width allows (assessment: pillars, objectives). */
 .bars-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 32px; }
 .synthesis-objectives { margin-top: 16px; }
-/* Comparaison de deux évaluations : filtre « Écarts seulement », objectif qui déplie ses thématiques. */
+/* Comparison of two assessments: "Gaps only" filter, objective that expands its themes. */
 .compare-only { margin: 4px 0 10px; }
 .compare-sub { padding-left: 40px; }
 .compare-toggle { all: unset; cursor: pointer; display: inline-flex; gap: 6px; align-items: baseline; }
 .compare-toggle:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 3px; border-radius: var(--radius-xs); }
 .compare-hidden { margin-top: 8px; }
 .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
-/* Formulaires des modules (RecordForm) : grille fluide, champs longs pleine largeur. */
+/* Module forms (RecordForm): fluid grid, long fields full width. */
 .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 14px; }
 .form-grid .full { grid-column: 1 / -1; }
-/* Barre d'enregistrement d'une longue page de réglages : collée en bas de l'écran tant que la page défile. */
+/* Save bar of a long settings page: stuck to the bottom of the screen while the page scrolls. */
 .sticky-save {
   position: sticky; bottom: 0; z-index: 2; margin: 16px 0 0; padding: 12px 0;
   background: var(--bg-app); border-top: 1px solid var(--border-default);
 }
 .record-test { margin-top: 12px; max-width: 720px; }
-/* Ligne d'un élément supprimé : texte gris, sans opacité — le bouton « Restaurer » reste net et contrasté. */
+/* Row of a deleted item: grey text, without opacity — the "Restore" button stays sharp and contrasted. */
 tr.is-removed td { color: var(--text-tertiary); }
 tr.is-removed td a { color: inherit; }
-/* Bouton de choix d'un fichier et ce qui le suit (nom du fichier, retrait). */
+/* File picker button and what follows it (file name, removal). */
 .file-choice { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-/* Texte d'aide d'une carte de réglages : une ligne de lecture, pas toute la largeur de la carte. */
+/* Help text of a settings card: a reading line, not the full width of the card. */
 .card-help { max-width: 70ch; }
 
 .btn {
@@ -528,10 +528,10 @@ tr.is-removed td a { color: inherit; }
 .btn.ghost:hover:not(:disabled) { background: var(--accent-blue-soft); }
 .btn.small { padding: 5px 12px; font-size: var(--fs-sm); }
 .btn.danger { background: var(--accent-red); border-color: var(--accent-red); }
-/* Suppression ou retrait dans une rangée d'actions : en contour, au ton rouge (pas le bleu d'une action ordinaire). */
+/* Deletion or removal in an action row: outlined, in red (not the blue of an ordinary action). */
 .btn.ghost.danger { background: transparent; color: var(--accent-red); border-color: color-mix(in srgb, var(--accent-red) 50%, transparent); }
 .btn.ghost.danger:hover:not(:disabled) { background: var(--accent-red-soft); }
-/* Une liste de contenu garde son retrait : la remise à zéro générale laissait la puce hors de son cadre. */
+/* A content list keeps its indent: the general reset left the bullet outside its frame. */
 :where(ul, ol):where(:not([class]), .small) { padding-left: 20px; }
 .btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-red) 88%, var(--text-primary)); }
 .inline-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0; }
@@ -545,7 +545,7 @@ tr.is-removed td a { color: inherit; }
   padding: 12px 14px; font-size: var(--fs-base); margin-bottom: 16px;
 }
 
-/* ---- Badges — casse de phrase, fond doux + bord teinté, angles adoucis ---- */
+/* ---- Badges — sentence case, soft background + tinted border, softened corners ---- */
 .badge {
   display: inline-flex; align-items: center; padding: 2px 8px; font-size: var(--fs-2xs); font-weight: 600; line-height: 1.5;
   letter-spacing: .03em; border: 1px solid transparent; border-radius: var(--radius-xs); white-space: nowrap;
@@ -556,7 +556,7 @@ tr.is-removed td a { color: inherit; }
 .badge.Resolu { background: var(--accent-emerald-soft); color: var(--accent-emerald); border-color: color-mix(in srgb, var(--accent-emerald) 30%, transparent); }
 .badge.P1, .badge.R { background: var(--accent-red-soft); color: var(--accent-red); border-color: color-mix(in srgb, var(--accent-red) 30%, transparent); }
 .badge.Clos, .badge.P4, .badge.I { background: var(--bg-surface-hover); color: var(--text-tertiary); border-color: var(--border-default); }
-/* Tonalités des statuts des autres processus (config des modules : `tone`). */
+/* Status tones of the other processes (module config: `tone`). */
 .badge.t-new { background: var(--accent-violet-soft); color: var(--accent-violet); border-color: color-mix(in srgb, var(--accent-violet) 30%, transparent); }
 .badge.t-progress { background: var(--accent-blue-soft); color: var(--accent-blue); border-color: color-mix(in srgb, var(--accent-blue) 30%, transparent); }
 .badge.t-wait { background: var(--accent-amber-soft); color: var(--accent-amber); border-color: color-mix(in srgb, var(--accent-amber) 30%, transparent); }
@@ -565,7 +565,7 @@ tr.is-removed td a { color: inherit; }
 .badge.t-closed { background: var(--bg-surface-hover); color: var(--text-tertiary); border-color: var(--border-default); }
 
 /* ==========================================================================
-   Console — synthèse puis listes compactes, groupées par urgence
+   Console — summary then compact lists, grouped by urgency
    ========================================================================== */
 .c-head { margin-bottom: 8px; }
 .c-eyebrow {
@@ -574,9 +574,9 @@ tr.is-removed td a { color: inherit; }
 }
 .c-eyebrow::first-letter { text-transform: uppercase; }
 
-/* Tuiles de synthèse : un chiffre par temps de la console, lien vers le groupe. */
+/* Summary tiles: one figure per phase of the console, link to the group. */
 .c-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 48px; }
-/* « À suivre » n'a pas de tuile : un lien sous la rangée mène au groupe, en bas de page. */
+/* "To follow up" has no tile: a link below the row leads to the group, at the bottom of the page. */
 .c-tiles:has(+ .c-also) { margin-bottom: 12px; }
 .c-also { margin: 0 0 36px; font-size: var(--fs-sm); }
 .c-tile {
@@ -590,7 +590,7 @@ tr.is-removed td a { color: inherit; }
 .c-tile-n { font-family: var(--font-display); font-size: var(--fs-2xl); line-height: 1; font-weight: 500; letter-spacing: -0.03em; color: var(--tone); font-variant-numeric: tabular-nums; }
 .c-tile-l { margin-top: 12px; font-family: var(--font-display); font-size: var(--fs-md); font-weight: 500; }
 .c-tile-c { margin-top: 2px; font-size: var(--fs-sm); color: var(--text-secondary); }
-/* Constat C4 : une tuile à zéro est un résumé, pas un lien : ni ombre ni survol, chiffre lisible (≥ 4,5:1). */
+/* Finding C4: a tile at zero is a summary, not a link: neither shadow nor hover, readable figure (≥ 4.5:1). */
 .c-tile.is-zero, .c-tile.is-zero:hover { box-shadow: none; transform: none; border-color: var(--border-default); }
 .c-tile.is-zero::before { background: var(--border-default); }
 .c-tile.is-zero .c-tile-n { color: var(--text-tertiary); }
@@ -609,7 +609,7 @@ tr.is-removed td a { color: inherit; }
 .c-clear b { font-size: var(--fs-md); }
 .c-clear p { font-size: var(--fs-sm); color: var(--text-secondary); }
 
-/* Groupes : un titre de section, puis les listes du groupe. */
+/* Groups: a section title, then the group's lists. */
 .c-group { margin-bottom: 44px; scroll-margin-top: 24px; }
 .c-group > h2 {
   display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
@@ -617,21 +617,21 @@ tr.is-removed td a { color: inherit; }
 }
 .c-group > h2::after { content: ''; flex: 1; height: 1px; background: var(--border-default); }
 
-/* Le ton vient de la classe tone-* : ne pas redéclarer --tone ici, la règle
-   venant après dans la feuille l'emporterait et toutes les listes seraient bleues. */
+/* The tone comes from the tone-* class: do not redeclare --tone here, the rule
+   coming later in the sheet would win and all the lists would be blue. */
 .c-list {
   margin-bottom: 16px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md);
   overflow: hidden; box-shadow: var(--shadow-sm);
 }
 .c-list > header { padding: 18px 22px 14px; }
 .c-list h3 { display: flex; align-items: center; gap: 10px; }
-/* Repère de ton : le losange de l'emblème, devant le titre de la liste. */
+/* Tone marker: the emblem's diamond, in front of the list title. */
 .c-list h3::before { content: ''; width: 8px; height: 8px; flex-shrink: 0; transform: rotate(45deg); background: var(--tone, var(--accent-blue)); }
 .c-count {
   min-width: 24px; padding: 0 7px; border-radius: var(--radius-xs); font-family: var(--font-sans); font-size: var(--fs-xs); font-weight: 600; text-align: center; font-variant-numeric: tabular-nums;
   color: var(--tone); background: color-mix(in srgb, var(--tone) 8%, transparent);
 }
-/* Constat C10 : teinte de 8 % en clair (4,6:1 au moins sur fond blanc), 16 % en sombre comme avant. */
+/* Finding C10: 8 % tint in light mode (at least 4.6:1 on a white background), 16 % in dark mode as before. */
 .dark .c-count { background: color-mix(in srgb, var(--tone) 16%, transparent); }
 .c-list.tone-neutral .c-count { color: var(--text-secondary); background: var(--bg-surface-hover); }
 .c-list > header p { margin-top: 4px; font-size: var(--fs-sm); color: var(--text-secondary); }
@@ -653,23 +653,23 @@ tr.is-removed td a { color: inherit; }
 .row-date.is-late { color: var(--accent-red); font-weight: 600; }
 .row-chevron { flex-shrink: 0; color: var(--text-tertiary); transition: color .15s, transform .15s; }
 
-/* `min(380px, 100%)` : sur un écran plus étroit que 380 px utiles, la colonne suit la largeur au lieu de déborder. */
+/* `min(380px, 100%)`: on a screen narrower than 380 usable px, the column follows the width instead of overflowing. */
 .c-follow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 16px; align-items: start; }
 .c-follow .c-list { margin-bottom: 0; }
 .c-foot { margin-top: 8px; font-size: var(--fs-sm); color: var(--text-secondary); }
-/* Registre (F15, étape 3) : barre de filtres libellés, liens, pages, squelette ; création en deux colonnes. */
-/* Un cadre qui défile en largeur est aussi le cadre des éléments positionnés qu'il contient (le `.sr-only` d'un
-   en-tête de colonne) : sinon ils s'accrochent à `.main` et font défiler toute la page de côté sur un écran étroit. */
+/* Register (F15, step 3): bar of labelled filters, links, pages, skeleton; creation in two columns. */
+/* A frame that scrolls horizontally is also the frame of the positioned elements it contains (the `.sr-only` of a
+   column header): otherwise they attach to `.main` and scroll the whole page sideways on a narrow screen. */
 .table-wrap { position: relative; overflow-x: auto; }
 .registry-back { margin: 0 0 12px; }
-/* Colonnes secondaires (`fold`, DataTable) : quand le cadre est étroit (1 024 px de fenêtre avec le panneau ouvert),
-   elles quittent les colonnes et se lisent sous le titre, en ligne grise ; le statut reste à l'écran. */
+/* Secondary columns (`fold`, DataTable): when the frame is narrow (1,024 px window with the panel open),
+   they leave the columns and are read below the title, as a grey line; the status stays on screen. */
 .table-wrap { container-type: inline-size; }
 .row-folded { display: none; margin-top: 3px; font-size: var(--fs-xs); font-weight: 400; color: var(--text-tertiary); }
 @container (max-width: 860px) {
   .col-fold { display: none; }
   .row-folded { display: block; }
-  /* La place rendue par les colonnes repliées va au titre, pas aux colonnes courtes. */
+  /* The space freed by the folded columns goes to the title, not to the short columns. */
   [data-cell="title"] { width: 55%; }
 }
 .registry-toolbar { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; margin-bottom: 16px; }
@@ -678,12 +678,12 @@ tr.is-removed td a { color: inherit; }
 .registry-toolbar select { max-width: 220px; }
 .registry-mine { margin: 0 0 8px; }
 .registry-create { margin-left: auto; }
-/* Filtre libellé (`FilterField`) : largeur bornée sur grand écran, compteur calé sur la ligne des champs. */
+/* Labelled filter (`FilterField`): bounded width on a large screen, counter aligned with the line of fields. */
 .registry-toolbar .field.sized { width: var(--w); max-width: 100%; }
 .registry-toolbar .field.sized > input, .registry-toolbar .field.sized > select { width: 100%; max-width: none; }
 .registry-count { margin-bottom: 9px; }
-/* Sur téléphone, la barre est une grille : la recherche et son bouton sur une ligne, chaque filtre sur la sienne,
-   libellé collé à sa liste (audit de design, A32). */
+/* On a phone, the bar is a grid: the search and its button on one line, each filter on its own,
+   label close to its list (design audit, A32). */
 @media (max-width: 640px) {
   .registry-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
   .registry-toolbar > * { grid-column: 1 / -1; }
@@ -694,13 +694,13 @@ tr.is-removed td a { color: inherit; }
   .registry-mine { margin: 0; }
   .registry-create { margin-left: 0; justify-self: start; }
 }
-/* Cartographie (lot 10) : le bouton des filtres n'existe que sur téléphone ; il replie la barre, fermée par défaut. */
+/* Map (batch 10): the filters button exists only on a phone; it collapses the bar, closed by default. */
 .map-filters-toggle { display: none; }
 @media (max-width: 640px) {
   .map-filters-toggle { display: inline-flex; margin-bottom: 8px; }
   .map-filters:not(.is-open) > .registry-toolbar { display: none; }
 }
-/* Ordre du registre, écrit sous la barre ; en-tête triable : un bouton qui garde l'allure de l'en-tête. */
+/* Register order, written below the bar; sortable header: a button that keeps the look of the header. */
 .registry-order { margin: -6px 0 10px; }
 .th-sort { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
 .th-sort:hover { color: var(--text-primary); }
@@ -711,7 +711,7 @@ td.row-ref, .row-ref { white-space: nowrap; }
 .row-link { color: inherit; text-decoration: none; }
 .row-link:hover, .row-link:focus-visible { text-decoration: underline; color: var(--accent-blue); }
 .skeleton { display: block; height: 12px; width: 70%; border-radius: var(--radius-xs); background: linear-gradient(90deg, var(--bg-surface-hover), var(--border-subtle), var(--bg-surface-hover)); }
-/* Chargement commun (constat 89) : squelette d'une zone, d'une page ou d'une fiche. */
+/* Shared loading (finding 89): skeleton of an area, a page or a record. */
 .loading { display: flex; flex-direction: column; gap: 10px; padding: 8px 0; }
 .loading-page { padding: 4px 0 16px; gap: 12px; }
 .loading .skeleton-title { height: 24px; width: 40%; margin-bottom: 8px; }
@@ -721,7 +721,7 @@ td.row-ref, .row-ref { white-space: nowrap; }
 @media (max-width: 1100px) { .new-record-grid { grid-template-columns: minmax(0, 1fr); } }
 .new-record-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
 
-/* Files de décision (F15, étape 4) : en-tête de page avec action, filtres en pastilles, barre de décision par lot. */
+/* Decision queues (F15, step 4): page header with action, filters as chips, batch decision bar. */
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .chip-filter {
@@ -741,7 +741,7 @@ tr.is-selected td { background: color-mix(in srgb, var(--accent-blue-soft) 60%, 
 .decision-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .decision-evidence { display: flex; flex-direction: column; gap: 16px; }
 
-/* F15 5a : mise en route du serveur MCP en trois étapes ; « Copier » qui confirme. */
+/* F15 5a: MCP server setup in three steps; "Copy" that confirms. */
 .setup-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
 .setup-steps > li.card { margin: 0; }
 .setup-step-n { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 6px; border-radius: 50%;
@@ -752,12 +752,12 @@ tr.is-selected td { background: color-mix(in srgb, var(--accent-blue-soft) 60%, 
 .setup-details summary { cursor: pointer; font-weight: 500; }
 .setup-details ul { margin: 8px 0; padding-left: 20px; }
 .copy-failed { margin-left: 6px; color: var(--accent-red); }
-/* F15 5b : une confirmation sans danger porte le liseré bleu ; la suppression garde le rouge. */
+/* F15 5b: a harmless confirmation carries the blue edge; deletion keeps the red. */
 .modal.neutral { border-top-color: var(--accent-blue); }
 
-/* F15 5b : fonctionnalités optionnelles — états en tête, prérequis avant les cartes, réglages repliés. */
+/* F15 5b: optional features — states at the top, prerequisite before the cards, settings collapsed. */
 .feature-summary { margin-bottom: 16px; }
-/* Groupe de cases à cocher (réglages des fonctionnalités) : sans le cadre du navigateur, cases sur une ligne. */
+/* Group of checkboxes (feature settings): without the browser's frame, boxes on one line. */
 fieldset.field { border: 0; padding: 0; min-width: 0; }
 fieldset.field legend { padding: 0; font-weight: 500; font-size: var(--fs-sm); margin-bottom: 6px; color: var(--text-secondary); }
 fieldset.field .check { margin-right: 14px; }
@@ -769,17 +769,17 @@ fieldset.field .check { margin-right: 14px; }
 .feature-technical > p { margin-top: 6px; }
 .updated-note { margin-top: 10px; }
 label.updated-note { display: block; margin-top: 12px; }
-/* Icône au fil d'un texte (personne, groupe, gel, attente) : calée sur la ligne de base, couleur du texte. */
+/* Icon within a text (person, group, freeze, waiting): aligned on the baseline, text colour. */
 .inline-icon { vertical-align: -0.15em; flex-shrink: 0; }
 
-/* F15 5f : catalogue de demandes en cartes « Demander ». */
+/* F15 5f: request catalogue as "Request" cards. */
 .catalog-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .catalog-card { margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .catalog-card-title { margin: 0; font-size: var(--fs-md, 16px); }
 .catalog-card-facts { margin: 0; padding: 0; list-style: none; }
 .catalog-card-action { align-self: flex-start; margin-top: auto; }
 
-/* F15 5g : calendrier des changements navigable, gels posés sur les semaines. */
+/* F15 5g: navigable change schedule, freezes placed on the weeks. */
 .schedule-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
 .schedule-freezes { margin-bottom: 16px; }
 .schedule-freezes > summary { cursor: pointer; font-weight: 500; margin-bottom: 8px; }
@@ -791,13 +791,13 @@ label.updated-note { display: block; margin-top: 12px; }
 .schedule-warning { color: var(--accent-red); font-size: var(--fs-xs); font-weight: 600; }
 tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 
-/* F15 5h : questionnaire — progression, sans réponse seulement, exigence suivante sans réponse. */
+/* F15 5h: questionnaire — progress, unanswered only, next unanswered requirement. */
 .questionnaire-progress { width: 100%; height: 8px; margin-bottom: 12px; accent-color: var(--accent-blue); }
 .questionnaire-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
 .questionnaire-only { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); }
 .questionnaire-only input { width: auto; }
 
-/* F15 6 : fiche cible — en-tête d'action, « ⋯ Plus », blocs en lecture, colonne de contexte. */
+/* F15 6: target record — action header, "⋯ More", blocks in reading mode, context column. */
 .record-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 16px; }
 .more-menu { position: relative; }
 .more-menu > summary { list-style: none; cursor: pointer; }
@@ -810,11 +810,11 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .record-layout.has-aside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 16px; align-items: start; }
 @media (max-width: 1100px) { .record-layout.has-aside { grid-template-columns: minmax(0, 1fr); } }
 .record-aside { display: flex; flex-direction: column; gap: 16px; }
-/* En-tête d'une fiche : un élément (auteur et date, validation, budget…) ne se coupe pas (F15, constat 59). */
-/* Insécable sur un écran large (constat 59) ; sur un téléphone, une mention longue passe à la ligne au lieu de pousser la page. */
+/* Header of a record: an item (author and date, validation, budget…) does not break (F15, finding 59). */
+/* Unbreakable on a wide screen (finding 59); on a phone, a long mention wraps instead of pushing the page. */
 @media (min-width: 641px) { .page-sub .meta-item { white-space: nowrap; } }
 .page-sub .meta-item { overflow-wrap: anywhere; }
-/* Les encadrés gardent leur marge en ligne ailleurs ; ici, l'écart de la colonne suffit. */
+/* The panels keep their inline margin elsewhere; here, the column gap is enough. */
 .record-aside > .card, .record-aside > section { margin: 0 !important; }
 .record-blocks { display: flex; flex-direction: column; gap: 16px; margin-bottom: 16px; }
 .record-block { margin: 0; }
@@ -826,7 +826,7 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .record-fields dd { margin: 0; }
 .record-fields dd.is-text { white-space: pre-line; }
 
-/* F15 6c : déclaration — compte à rebours, frise des étapes légales, rubriques à compléter. */
+/* F15 6c: notification — countdown, timeline of the legal steps, sections to complete. */
 .countdown { margin: 0 0 8px; padding: 8px 12px; border-left: 3px solid var(--accent-blue); background: var(--accent-blue-soft); border-radius: var(--radius-sm); }
 .countdown.is-soon { border-left-color: var(--accent-amber); background: var(--accent-amber-soft); }
 .countdown.is-late { border-left-color: var(--accent-red); background: var(--accent-red-soft); }
@@ -843,7 +843,7 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .frozen-preview { margin: 8px 0; padding: 10px 12px; background: var(--bg-surface-hover); border-radius: var(--radius-sm); }
 @media (max-width: 1100px) { .decision-layout { grid-template-columns: minmax(0, 1fr); } }
 
-/* Console (F15, étape 2b) : listes plafonnées, pastille « Assisté », relances en tableau, gestes de départ. */
+/* Console (F15, step 2b): capped lists, "Assisted" chip, follow-ups as a table, first steps. */
 .c-clear-row { display: flex; align-items: center; gap: 16px; }
 .c-start { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
 .c-start-card {
@@ -863,8 +863,8 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 }
 .c-more:hover { text-decoration: underline; }
 .c-table { position: relative; overflow-x: auto; margin-bottom: 16px; }
-/* Le motif nomme la ligne : il se lit comme une cellule, pas comme un en-tête de colonne (au-dessus de 640 px ;
-   dessous, il est le titre de la carte). */
+/* The motif names the row: it reads as a cell, not as a column header (above 640 px;
+   below, it is the title of the card). */
 .c-table th[scope="row"] { font-weight: 500; text-align: left; }
 @media (min-width: 641px) {
   .c-table th[scope="row"] {
@@ -878,7 +878,7 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .c-subhead { margin: 18px 0 8px; font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
 
 /* ==========================================================================
-   Connexion — panneau de marque + carte
+   Sign-in — brand panel + card
    ========================================================================== */
 .login { display: flex; min-height: 100vh; }
 .login-hero {
@@ -890,9 +890,9 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .login-glow.a { left: -96px; top: -96px; opacity: .25; background: radial-gradient(circle, var(--brand-blue), transparent 70%); }
 .login-glow.b { right: 0; bottom: -128px; width: 320px; height: 320px; opacity: .2; background: radial-gradient(circle, var(--brand-teal), transparent 70%); }
 .login-hero h1 { font-size: clamp(26px, 3.7vh, 38px); text-wrap: balance; font-weight: 500; line-height: 1.15; letter-spacing: -0.02em; }
-/* Message et fonctionnalités forment UN bloc centré verticalement, à écart
-   fixe : ancrer les fonctionnalités en bas laissait un grand vide entre les
-   deux sur les écrans hauts. */
+/* Message and features form ONE vertically centred block, with a fixed
+   gap: anchoring the features at the bottom left a large void between the
+   two on tall screens. */
 .login-hero-body {
   flex: 1; display: flex; flex-direction: column; justify-content: center;
   gap: clamp(28px, 5vh, 48px); max-width: 540px; padding-top: clamp(24px, 4vh, 48px);
@@ -918,11 +918,11 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .login-card .error { margin-bottom: 0; }
 .login-compact-brand { display: none; align-items: center; gap: 12px; }
 .login-compact-brand .brand-name { color: var(--text-primary); }
-/* Emblème sur la carte claire : encres foncées de la marque. */
+/* Emblem on the light card: dark inks of the brand. */
 :root:not(.dark) .login-compact-brand { --mark-from: #1463d6; --mark-to: #00745c; }
 
-/* ---- Onglets ---- */
-/* Une barre d'onglets ne défile jamais en largeur : elle passe à la ligne (aucun onglet caché, anneau de focus entier). */
+/* ---- Tabs ---- */
+/* A tab bar never scrolls horizontally: it wraps (no hidden tab, full focus ring). */
 .tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--border-default); margin-bottom: 20px; }
 .tabs button {
   position: relative; background: none; border: none; padding: 10px 14px; font-weight: 500; color: var(--text-secondary);
@@ -930,10 +930,10 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 }
 .tabs button:hover { color: var(--text-primary); background: var(--bg-surface-hover); }
 .tabs button.on { color: var(--text-primary); }
-/* Onglet actif : soulignement au dégradé bleu → turquoise. */
+/* Active tab: underline in the blue → turquoise gradient. */
 .tabs button.on::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; border-radius: 2px; background: var(--focus-line); }
 
-/* ---- Analyse : 5 Pourquoi ---- */
+/* ---- Analysis: 5 Whys ---- */
 .why-chain { display: flex; flex-direction: column; }
 .why-step { display: flex; gap: 14px; align-items: flex-start; }
 .why-num { width: 34px; height: 34px; border-radius: var(--radius-sm); background: var(--accent-blue); color: var(--on-accent); display: grid; place-items: center; font-weight: 800; flex-shrink: 0; }
@@ -953,17 +953,17 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 }
 .fish-cat li button { border: none; background: none; color: var(--text-tertiary); }
 
-/* ---- Analyse : arbre des défaillances ---- */
+/* ---- Analysis: fault tree ---- */
 .fta-node { border-left: 2px solid var(--accent-blue); padding: 8px 0 8px 16px; margin-left: 8px; }
 .fta-node .fta-label { display: flex; align-items: center; gap: 8px; }
 .fta-gate { font-size: var(--fs-2xs); font-weight: 800; letter-spacing: .06em; padding: 2px 8px; background: var(--brand-navy); color: #fff; }
 .fta-gate.OR { background: var(--accent-blue); color: var(--on-accent); }
 .fta-base { border-left-color: var(--accent-amber); }
 
-/* ---- Indicateurs ---- */
+/* ---- Indicators ---- */
 .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
 .kpi { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 20px; box-shadow: var(--shadow-sm); }
-/* Tuile qui filtre la liste (inventaire, constat 31) : un bouton à bascule à l'allure d'une tuile. */
+/* Tile that filters the list (inventory, finding 31): a toggle button that looks like a tile. */
 .kpi-filter { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .kpi-filter > span { display: block; }
 .kpi-filter:hover { border-color: var(--border-strong); }
@@ -979,19 +979,19 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .bar-row.stacked { flex-wrap: wrap; row-gap: 4px; }
 .bar-row.stacked .lbl { width: 100%; }
 .bar-row .val { font-weight: 700; font-variant-numeric: tabular-nums; }
-/* Valeur nulle : pas de barre (la largeur minimale en dessinait une), chiffre en retrait. */
+/* Zero value: no bar (the minimum width drew one), figure set back. */
 .bar-row.is-zero .bar, .funnel .is-zero .bar { display: none; }
 .bar-row.is-zero .val, .funnel .is-zero .val { font-weight: 500; color: var(--text-tertiary); }
 
-/* ---- Objectif repliable (questionnaire et référentiel NIS 2) ---- */
+/* ---- Collapsible objective (questionnaire and NIS 2 referential) ---- */
 .obj-toggle {
   width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px;
   padding: 12px 0; background: none; border: none; text-align: left; color: var(--text-primary);
 }
 .obj-toggle:hover b { color: var(--accent-blue); }
 
-/* ---- Avis d'état (service joignable ou non) ---- */
-/* Sans ton déclaré, un avis prend celui d'une information : un oubli ne laisse plus un cadre nu. */
+/* ---- Status notice (service reachable or not) ---- */
+/* Without a declared tone, a notice takes that of information: an oversight no longer leaves a bare frame. */
 .notice {
   padding: 12px 16px; margin-bottom: 16px; border: 1px solid; border-radius: var(--radius-sm);
   background: var(--accent-blue-soft); border-color: color-mix(in srgb, var(--accent-blue) 35%, transparent);
@@ -1001,13 +1001,13 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .notice.warn { background: var(--accent-amber-soft); border-color: color-mix(in srgb, var(--accent-amber) 35%, transparent); }
 .notice.info { background: var(--accent-blue-soft); border-color: color-mix(in srgb, var(--accent-blue) 35%, transparent); }
 
-/* ---- Résultats de recherche (connaissances, cas similaires) ---- */
+/* ---- Search results (knowledge, similar cases) ---- */
 .search-hits { list-style: none; display: grid; gap: 12px; }
 .search-hits li { padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle); }
 .search-hits li:last-child { border-bottom: none; padding-bottom: 0; }
 
-/* ---- Graphique burndown (guide de visualisation : traits 2 px, grille fine, réticule) ---- */
-.burndown { margin: 0; max-width: 760px; }   /* au-delà, le texte du graphique grossirait avec lui */
+/* ---- Burndown chart (visualisation guide: 2 px strokes, fine grid, crosshair) ---- */
+.burndown { margin: 0; max-width: 760px; }   /* beyond that, the chart's text would grow with it */
 .chart-legend { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; font-size: var(--fs-sm); color: var(--text-secondary); }
 .chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .key { display: inline-block; width: 16px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
@@ -1029,14 +1029,14 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
   padding: 6px 10px; font-size: var(--fs-xs); color: var(--text-primary);
 }
 
-/* ---- Tableau de bord du reporting (REP-xx) ---- */
+/* ---- Reporting dashboard (REP-xx) ---- */
 .report-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin-bottom: 16px; }
 .report-toolbar label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); }
 .report-toolbar select, .report-toolbar input { min-width: 160px; }
 .report-export { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
 .report-tabs button { display: inline-flex; align-items: center; gap: 8px; }
-/* Fiche (F15, étape 1c) : règles de la pratique repliées. */
-/* Sous les boutons d'action, sans les toucher (la marge négative datait d'avant eux). */
+/* Record (F15, step 1c): the practice's rules collapsed. */
+/* Below the action buttons, without touching them (the negative margin dated from before them). */
 .record-help { margin: -4px 0 20px; font-size: var(--fs-sm); color: var(--text-secondary); }
 .record-help summary { cursor: pointer; color: var(--accent-blue); width: fit-content; }
 .record-help p { margin-top: 6px; max-width: 90ch; }
@@ -1050,14 +1050,14 @@ tr.is-flagged { box-shadow: inset 4px 0 0 var(--accent-red); }
 .report-grid.wide { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .report-grid > .card, .report-grid > figure { margin: 0; }
 .report-grid.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
-/* Nombre impair de widgets sur deux colonnes : le dernier prend toute la largeur, sans trou. */
+/* Odd number of widgets on two columns: the last one takes the full width, without a hole. */
 .report-grid:not(.wide):not(.split) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-/* Contenu d'un onglet : blocs empilés, espacement régulier. */
+/* Content of a tab: stacked blocks, regular spacing. */
 .report-body { display: grid; gap: 20px; }
 .report-body > * { margin: 0; min-width: 0; }
 .card-title, .chart-card h3 { font-size: var(--fs-md); font-weight: 600; color: var(--text-primary); }
 .card-title { margin-bottom: 12px; }
-/* Constat 91 : les intertitres des cartes par leurs classes, plus par des styles en ligne. */
+/* Finding 91: the subheadings of the cards through their classes, no longer through inline styles. */
 .card-title.tight { margin-bottom: 4px; }
 .subsection-title { font-size: var(--fs-sm); font-weight: 600; color: var(--text-primary); margin: 0 0 6px; }
 .subsection-title.spaced { margin-top: 12px; }
@@ -1144,7 +1144,7 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 
 .print-only { display: none; }
 
-/* Garde d'erreur (ErrorBoundary) : message à la place d'une page blanche. */
+/* Error guard (ErrorBoundary): message instead of a blank page. */
 .crash { max-width: 640px; margin: 48px auto; padding: 28px 32px; background: var(--bg-surface); border: 1px solid var(--border-default);
   border-left: 3px solid var(--accent-red); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
 .crash.app { margin-top: 15vh; }
@@ -1160,14 +1160,14 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 .report-section-title { font-size: var(--fs-lg); font-weight: 700; margin-bottom: 16px; }
 
 /* ==========================================================================
-   Tableau de bord — widgets denses : libellé au-dessus du chiffre, titres
-   discrets en petites capitales, intertitres à losange par thème. Les
-   graphiques sont dessinés à la largeur réelle de leur carte (charts.jsx).
+   Dashboard — dense widgets: label above the figure, discreet titles
+   in small capitals, diamond subheadings by theme. The
+   charts are drawn at the real width of their card (charts.jsx).
    ========================================================================== */
 .report-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 20px; }
 .report-head .page-title { margin-bottom: 4px; }
 .report-head .page-sub { margin-bottom: 0; font-size: var(--fs-base); }
-/* Filtres et exports sur la ligne du titre : le premier indicateur remonte d'autant. */
+/* Filters and exports on the title line: the first indicator moves up accordingly. */
 .report-head > :first-child { flex: 1 1 240px; min-width: 0; }
 .report-controls { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: 12px 16px; }
 .report-toolbar { align-items: flex-end; margin-bottom: 0; }
@@ -1187,18 +1187,18 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 .report-heading.violet .dot { background: var(--accent-violet); }
 .report-heading.amber .dot { background: var(--accent-amber); }
 
-/* Titres de widgets : discrets, l'œil va aux chiffres. */
+/* Widget titles: discreet, the eye goes to the figures. */
 .report-body .card-title, .report-body .chart-card h3 {
   font-family: var(--font-sans); font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary);
 }
 .report-body .card, .report-body .chart-card { padding: 16px 18px; }
 .report-body .card-title { margin-bottom: 10px; }
 
-/* Tuiles : rangées qui se remplissent sans trou (flex, pas une grille fixe). */
+/* Tiles: rows that fill without holes (flex, not a fixed grid). */
 .report-body .kpi-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
 .report-body .card .kpi-row { margin: 12px 0; }
 .report-body .kpi { flex: 1 1 180px; min-width: 0; padding: 14px 16px; border-left: 3px solid var(--border-strong); }
-/* Lignes équilibrées : 5 ou 6 tuiles → 3 par ligne, 7 ou 8 → 4 (jamais une tuile seule étirée). */
+/* Balanced rows: 5 or 6 tiles → 3 per row, 7 or 8 → 4 (never a single stretched tile). */
 .report-body .kpi-row:has(> :nth-child(5)) > .kpi { flex-basis: calc((100% - 24px) / 3); }
 .report-body .kpi-row:has(> :nth-child(7)) > .kpi { flex-basis: calc((100% - 36px) / 4); }
 @media (max-width: 640px) { .report-body .kpi-row > .kpi { flex-basis: calc((100% - 12px) / 2) !important; } }
@@ -1208,13 +1208,13 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 .report-body .kpi.alert { border-left-color: var(--accent-red); }
 .report-body .kpi-alert { display: inline-block; padding: 1px 6px; border-radius: var(--radius-xs); background: var(--accent-red-soft); text-transform: none; letter-spacing: 0; }
 
-/* Colonnes (ColumnChart). */
+/* Columns (ColumnChart). */
 .chart-wrap svg { max-width: 100%; }
 .chart-card .col.c1 { fill: var(--chart-1); } .chart-card .col.c2 { fill: var(--chart-2); } .chart-card .col.c3 { fill: var(--chart-3); }
 .chart-card .col-hover { fill: var(--bg-surface-hover); }
 .chart-card .baseline { stroke: var(--border-strong); stroke-width: 1; }
 
-/* Score de santé : jauge circulaire. */
+/* Health score: circular gauge. */
 .score-ring { position: relative; width: 84px; height: 84px; flex-shrink: 0; }
 .score-ring .track { fill: none; stroke: var(--border-subtle); stroke-width: 7; }
 .score-ring .value { fill: none; stroke: var(--accent-blue); stroke-width: 7; stroke-linecap: round; transition: stroke-dasharray .4s; }
@@ -1228,14 +1228,14 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 @media print {
   .sidebar, .topbar, .drawer, .palette-backdrop, .popover, .no-print, .chart-tip { display: none !important; }
   .print-only { display: block; }
-  /* À l'écran, la coque tient dans la fenêtre (100vh) et .main défile : à l'impression, tout
-     se déroule, sinon le navigateur n'imprime qu'une hauteur d'écran (un PDF d'une page). */
+  /* On screen, the shell fits in the window (100vh) and .main scrolls: when printing, everything
+     unfolds, otherwise the browser prints only one screen height (a one-page PDF). */
   html, body, #root, .shell, .content, .main, .main-inner {
     display: block; height: auto; overflow: visible; margin: 0; padding: 0; background: none; animation: none;
   }
-  /* Barres, pastilles et badges sont des fonds : sans cela, le réglage par défaut des
-     navigateurs (pas d'arrière-plans) les efface du PDF. Thème clair à l'impression
-     (core/printTheme.js) : les surfaces restent claires. */
+  /* Bars, chips and badges are backgrounds: without this, the browsers' default
+     setting (no backgrounds) removes them from the PDF. Light theme when printing
+     (core/printTheme.js): the surfaces stay light. */
   .main * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .card, .kpi, .health, figure, table { box-shadow: none; break-inside: avoid; }
   .report-section { break-before: page; }
@@ -1243,7 +1243,7 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
   .report-grid, .report-grid.wide, .report-grid.split { grid-template-columns: 1fr 1fr; }
 }
 
-/* ---- Tableau Kanban d'un projet ---- */
+/* ---- Kanban board of a project ---- */
 .board { display: grid; grid-template-columns: repeat(4, minmax(200px, 1fr)); gap: 12px; overflow-x: auto; }
 .board-col { background: var(--bg-surface-hover); border: 1px solid var(--border-default); padding: 10px; min-height: 160px; }
 .board-col.over { outline: 2px dashed var(--accent-blue); outline-offset: -4px; }
@@ -1257,7 +1257,7 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 .component-choice small { display: block; font-size: var(--fs-xs); }
 .part-form { border: 1px solid var(--border-default); padding: 12px; margin-bottom: 12px; background: var(--bg-surface-hover); }
 
-/* ---- Sélecteur RACI ---- */
+/* ---- RACI picker ---- */
 .raci-pick { position: relative; }
 .raci-results {
   position: absolute; z-index: 10; left: 0; right: 0; background: var(--bg-surface-raised);
@@ -1272,10 +1272,10 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 .chip button { border: none; background: none; color: var(--text-tertiary); font-weight: 800; }
 
 /* ==========================================================================
-   Responsive — en dessous de 1024 px, la sidebar devient un tiroir
+   Responsive — below 1024 px, the sidebar becomes a drawer
    ========================================================================== */
 @media (max-width: 1023px) {
-  /* minmax(0, …) : sans lui, un graphique ou un tableau large pousse la carte hors de l'écran. */
+  /* minmax(0, …): without it, a wide chart or table pushes the card off the screen. */
   .report-grid, .report-grid.wide, .report-grid.split { grid-template-columns: minmax(0, 1fr); }
   .report-export { margin-left: 0; }
   .sidebar { display: none; }
@@ -1305,12 +1305,12 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
   .row-chevron { display: none; }
   .main { padding: 16px; }
   .row2, .row3, .fishbone, .kpi-row { grid-template-columns: 1fr; }
-  /* Le tableau défile lui-même : il est le cadre de ses éléments positionnés (voir `.table-wrap`). */
+  /* The table scrolls itself: it is the frame of its positioned elements (see `.table-wrap`). */
   table { position: relative; display: block; overflow-x: auto; }
-  /* Une carte par ligne (`table.cards`) : plus rien à faire glisser de côté, les actions d'une ligne restent
-     sous le doigt. L'en-tête reste lu par les lecteurs d'écran ; dans la carte, `data-label` nomme chaque valeur.
-     `data-cell` place une cellule : `ref` et `status` sur la première ligne, `title`, `wide` et `actions` sur
-     toute la largeur ; les autres vont par deux. */
+  /* One card per row (`table.cards`): nothing left to swipe sideways, the actions of a row stay
+     under the finger. The header is still read by screen readers; in the card, `data-label` names each value.
+     `data-cell` places a cell: `ref` and `status` on the first line, `title`, `wide` and `actions` across
+     the full width; the others go in pairs. */
   table.cards { overflow: visible; border: 0; border-radius: 0; background: none; }
   table.cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   table.cards tbody { display: grid; gap: 10px; }
@@ -1327,27 +1327,27 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
   table.cards :is(td, tbody th)[data-cell="ref"] { grid-column: 1; grid-row: 1; }
   table.cards :is(td, tbody th)[data-cell="status"] { grid-column: 2; grid-row: 1; justify-self: end; text-align: right; }
   table.cards :is(td, tbody th)[data-cell="title"], table.cards :is(td, tbody th)[data-cell="wide"], table.cards :is(td, tbody th)[data-cell="actions"], table.cards :is(td, tbody th)[colspan] { grid-column: 1 / -1; }
-  /* Le titre ouvre la carte ; s'il y a une référence ou un statut, il vient juste dessous, où que sa colonne soit. */
+  /* The title opens the card; if there is a reference or a status, it comes right below, wherever its column is. */
   table.cards :is(td, tbody th)[data-cell="title"] { grid-row: 1; font-size: var(--fs-md); font-weight: 500; }
   table.cards tr:has([data-cell="ref"], [data-cell="status"]) > [data-cell="title"] { grid-row: 2; }
-  /* Une suite de références passe à la ligne dans la carte au lieu d'être coupée. */
+  /* A sequence of references wraps in the card instead of being cut off. */
   table.cards .row-ref { white-space: normal; }
-  /* Dans la carte, chaque valeur a sa place : les colonnes secondaires reviennent, la ligne grise s'efface. */
+  /* In the card, each value has its place: the secondary columns come back, the grey line disappears. */
   table.cards :is(td, tbody th).col-fold { display: block; }
   table.cards .row-folded { display: none; }
   table.cards [data-cell="title"] { width: auto; }
   table.cards tbody th { text-align: left; text-transform: none; letter-spacing: 0; color: inherit; }
   table.cards :is(td, tbody th)[data-cell="actions"] { padding-top: 8px; border-top: 1px solid var(--border-subtle); }
-  /* Le menu « Plus » d'une fiche s'ouvre sur la largeur de la barre d'actions, et non à partir de son bouton :
-     il sortait de l'écran par la droite. */
+  /* The "More" menu of a record opens across the width of the action bar, and not from its button:
+     it went off the screen on the right. */
   .record-actions { position: relative; }
   .more-menu { position: static; }
   .more-menu-list { left: 0; right: 0; min-width: 0; }
-  /* Un code en ligne long (en-tête d'un import CSV) se coupe plutôt que de pousser la page. */
+  /* A long inline code (header of a CSV import) breaks rather than pushing the page. */
   p code { overflow-wrap: anywhere; }
 }
 
-/* Contenu Markdown d'un article (KB-10) : jetons du thème, angles droits. */
+/* Markdown content of an article (KB-10): theme tokens, square corners. */
 .markdown { color: var(--text-primary); line-height: 1.6; font-size: var(--fs-base); }
 .markdown > * + * { margin-top: 12px; }
 .markdown h2, .markdown h3, .markdown h4, .markdown h5, .markdown h6 { color: var(--text-primary); margin-top: 20px; }
@@ -1363,18 +1363,18 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 .markdown blockquote { border-left: 3px solid var(--accent-blue); padding: 4px 12px; color: var(--text-secondary); }
 .markdown a { color: var(--accent-blue); }
 
-/* Console : filtre par périmètre (PER-09), sous la phrase d'accueil. */
+/* Console: filter by perimeter (PER-09), below the welcome sentence. */
 .c-perimeter { display: inline-flex; gap: 8px; align-items: center; font-size: var(--fs-sm); color: var(--text-secondary); margin-top: 8px; }
 .c-perimeter select { width: auto; }
 
-/* Commentaires (SOC-24) : fil chronologique ; une note de travail est marquée en ambre. */
+/* Comments (SOC-24): chronological thread; a work note is marked in amber. */
 .comments { list-style: none; padding: 0; margin: 0 0 14px; display: flex; flex-direction: column; gap: 10px; }
 .comments li { border: 1px solid var(--border-subtle); background: var(--bg-surface); padding: 10px 12px; }
 .comments li.is-note { border-left: 3px solid var(--accent-amber); background: var(--accent-amber-soft); }
 .comment-meta { display: flex; gap: 8px; align-items: center; font-size: var(--fs-sm); color: var(--text-secondary); }
 .comment-body { margin-top: 6px; white-space: pre-wrap; color: var(--text-primary); }
 
-/* Notifications (SOC-21) : cloche au pied de la barre latérale (bureau) ou dans la barre mobile. */
+/* Notifications (SOC-21): bell at the foot of the sidebar (desktop) or in the mobile bar. */
 .topbar .push { margin-left: auto; }
 .notif { position: relative; }
 .notif-btn { position: relative; display: grid; place-items: center; background: none; border: none; padding: 4px;
@@ -1385,7 +1385,7 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
   color: #04101f; font-size: var(--fs-2xs); font-weight: 600; line-height: 18px; text-align: center; }
 .notif-panel { position: fixed; z-index: 50; width: min(380px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto;
   background: var(--bg-surface-raised); border: 1px solid var(--border-default); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); color: var(--text-primary); }
-/* Cloche du rail : le panneau s’ouvre à droite du rail (64 px). */
+/* Rail bell: the panel opens to the right of the rail (64 px). */
 .notif.side .notif-panel { left: 76px; bottom: 16px; }
 .notif.top .notif-panel { right: 16px; top: 56px; }
 .notif-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); }
@@ -1401,7 +1401,7 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 .notif-meta { font-size: var(--fs-2xs); color: var(--text-tertiary); }
 
 /* ==========================================================================
-   Configuration : formulaires conditionnels, sas de staging, découverte, inventaire
+   Configuration: conditional forms, staging area, discovery, inventory
    ========================================================================== */
 .form-heading {
   grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px;
@@ -1415,22 +1415,22 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 .check { display: inline-flex; gap: 8px; align-items: center; font-weight: 400; font-size: var(--fs-sm); }
 .check input { width: auto; }
 
-/* Barre d'outils d'une page : recherche, filtres, actions. */
+/* Toolbar of a page: search, filters, actions. */
 .toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
 .row-actions { white-space: nowrap; text-align: right; }
 .row-actions .btn + .btn { margin-left: 6px; }
 
-/* État vide : explication et action qui le fait sortir. */
+/* Empty state: explanation and the action that gets out of it. */
 .empty-state { text-align: center; padding: 40px 24px; }
 .empty-state h3 { font-size: var(--fs-md); margin-bottom: 6px; }
 .empty-state p { max-width: 560px; margin: 0 auto 16px; }
 .empty-state p:last-child { margin-bottom: 0; }
 .empty-state-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-/* Dans une carte ou un onglet déjà encadré : même composition, sans second cadre. */
+/* In a card or a tab already framed: same composition, without a second frame. */
 .empty-state.plain { padding: 24px 16px; }
 
-/* Tuiles-filtres du sas de staging : nombre, libellé, aide ; la tuile active est soulignée. */
+/* Filter tiles of the staging area: number, label, help; the active tile is underlined. */
 .filter-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
 .filter-tile {
   border-radius: var(--radius-md); display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 14px 16px;
@@ -1449,7 +1449,7 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 .filter-tile.tone-emerald { --tile-tone: var(--accent-emerald); }
 .filter-tile.tone-neutral { --tile-tone: var(--border-strong); }
 
-/* Score de rapprochement (CFG-41) : jauge, valeur et critère écrits. */
+/* Reconciliation score (CFG-41): gauge, value and criterion written. */
 .score-meter { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
 .score-meter .bar-track { display: inline-block; width: 72px; height: 8px; background: var(--bg-surface-hover); border: 1px solid var(--border-subtle); }
 .score-meter .bar { display: block; height: 100%; background: var(--border-strong); }
@@ -1457,7 +1457,7 @@ table.compact td { padding: 9px 12px; font-size: var(--fs-sm); }
 .score-meter .bar.warn { background: var(--accent-amber); }
 .score-meter small { font-size: var(--fs-xs); }
 
-/* Fiche d'un actif découvert. */
+/* Record of a discovered asset. */
 .decision { border-left: 3px solid var(--accent-blue); }
 .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; font-size: var(--fs-sm); }
 .kv dt { color: var(--text-tertiary); }
@@ -1467,7 +1467,7 @@ table.compare tr.diff td { background: var(--accent-amber-soft); }
 .pick-list { list-style: none; display: grid; gap: 6px; margin-top: 10px; }
 .pick-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--border-subtle); background: var(--bg-surface); }
 
-/* Inventaire : application dont la gouvernance est incomplète ; criticité. */
+/* Inventory: application whose governance is incomplete; criticality. */
 tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 .badge.crit-0 { background: var(--accent-red-soft); color: var(--accent-red); border-color: color-mix(in srgb, var(--accent-red) 30%, transparent); }
 .badge.crit-1 { background: var(--accent-amber-soft); color: var(--accent-amber); border-color: color-mix(in srgb, var(--accent-amber) 30%, transparent); }
@@ -1483,7 +1483,7 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
   .row-actions { white-space: normal; }
 }
 
-/* Boîte de dialogue modale (confirmation de suppression, SOC-14). */
+/* Modal dialog (deletion confirmation, SOC-14). */
 .modal-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--bg-overlay); backdrop-filter: blur(6px); }
 .modal { width: min(520px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--bg-surface-raised); border: 1px solid var(--border-default); border-top: 3px solid var(--accent-red); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 24px; }
 .modal h2 { font-size: var(--fs-lg); font-weight: 500; margin-bottom: 8px; }
@@ -1495,18 +1495,18 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
   .modal { width: 100%; max-height: 90vh; }
 }
 
-/* Nettoyage des doublons (ADM-40) : les deux enregistrements côte à côte. */
+/* Duplicate clean-up (ADM-40): the two records side by side. */
 .dup-side { border: 1px solid var(--border-subtle); padding: 12px; background: var(--bg-surface-hover); }
 
 /* ==========================================================================
-   Angles adoucis des panneaux secondaires (ADR-0021)
+   Softened corners of the secondary panels (ADR-0021)
    ========================================================================== */
 .fish-cat, .fish-cat li, .board-col, .board-card, .part-form, .dup-side, .comments li, .pick-list li,
 .pm-cell, .raci-results, .chart-tip, .why-root, .markdown pre, .score-meter .bar-track, .progress .bar-track { border-radius: var(--radius-sm); }
 .tab-badge, .soon-badge, .markdown code, .fta-gate, .swatch { border-radius: var(--radius-xs); }
 
-/* ---- Organisation (ADR-0029) : co-marquage ---- */
-/* ORG-05 : logo de l'organisation, à sa taille, sans déformation ; la version du thème actif seulement. */
+/* ---- Organisation (ADR-0029): co-branding ---- */
+/* ORG-05: organisation logo, at its size, without distortion; only the version of the active theme. */
 .org-logo { display: block; width: auto; object-fit: contain; }
 .org-logo.for-dark { display: none; }
 .dark .org-logo.for-dark { display: block; }
@@ -1519,7 +1519,7 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 .login-org-name { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
 .login-org-message { white-space: pre-line; font-size: var(--fs-sm); color: var(--text-secondary); padding-left: 12px; border-left: 2px solid var(--border-default); }
 .support-contact a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
-/* Aperçu d'Administration › Organisation : un fond fixe, quel que soit le thème de la page. */
+/* Preview in Administration › Organisation: a fixed background, whatever the page's theme. */
 .org-preview { border-radius: var(--radius-md); padding: 16px; border: 1px solid var(--border-default); }
 .org-preview.nav { background: #0a1428; color: #e6ebf5; }
 .org-preview.light { background: #ffffff; color: #0b1220; }
@@ -1531,8 +1531,8 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 .org-previews figcaption { margin-top: 6px; font-size: var(--fs-xs); color: var(--text-secondary); }
 @media (max-width: 900px) { .org-previews { grid-template-columns: 1fr; } }
 
-/* RED-09 : relecture d'un brouillon de la rédaction assistée, côte à côte, dans un cadre à la hauteur de l'écran ;
-   les sources et le brouillon défilent chacun dans le sien. Sur un écran étroit, l'un sous l'autre. */
+/* RED-09: review of an assisted drafting draft, side by side, in a frame the height of the screen;
+   the sources and the draft each scroll in their own. On a narrow screen, one below the other. */
 .draft-review { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
 .draft-panes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; height: min(70vh, calc(100vh - 220px)); min-height: 320px; }
 .draft-pane { overflow: auto; border: 1px solid var(--border-default); border-radius: 8px; padding: 10px 12px; }
@@ -1544,14 +1544,14 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
   .draft-pane { max-height: 60vh; }
 }
 
-/* Mouvement réduit demandé par le système : ni animation ni transition. */
+/* Reduced motion requested by the system: neither animation nor transition. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
-/* ---- Utilitaires (audit de design, lot 8 : à la place des styles en ligne) ----
-   En fin de feuille, comme l'étaient les styles en ligne qu'ils remplacent : ils l'emportent sur les règles d'une seule
-   classe. Une valeur hors de cette courte liste passe par une classe de composant, plus bas, jamais par un style en ligne. */
+/* ---- Utilities (design audit, batch 8: instead of inline styles) ----
+   At the end of the sheet, as were the inline styles they replace: they win over single-class
+   rules. A value outside this short list goes through a component class, further down, never through an inline style. */
 .secondary { color: var(--text-secondary); }
 .push-right { margin-left: auto; }
 .gap-above { margin-top: 16px; }
@@ -1562,32 +1562,32 @@ tr.warn-row td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 .gap-below-md { margin-bottom: 12px; }
 .gap-below-lg { margin-bottom: 20px; }
 .align-end { align-items: end; }
-/* Lien de retour au-dessus du titre d'une page. */
+/* Back link above the title of a page. */
 .page-back { margin-bottom: 8px; }
-/* Paragraphe d'aide sous un intertitre de carte, avant son action. */
+/* Help paragraph below a card subheading, before its action. */
 .card-hint { color: var(--text-secondary); font-size: var(--fs-sm); margin-bottom: 10px; }
 .field-date { max-width: 220px; }
 .text-danger { color: var(--accent-red); }
-/* Paragraphe d'introduction d'un onglet de réglages, avant ses champs. */
+/* Introduction paragraph of a settings tab, before its fields. */
 .tab-intro { margin-bottom: 12px; }
-/* Paragraphe suivi d'un autre paragraphe ou d'une action. */
+/* Paragraph followed by another paragraph or an action. */
 .para-gap { margin-bottom: 10px; }
 .flush { margin: 0; }
 .field-grow { flex: 1; }
-/* Intertitre h3 nu (hors .card-title) : serré sur son texte, ou espacé de son contenu. */
+/* Bare h3 subheading (outside .card-title): tight on its text, or spaced from its content. */
 .heading-tight { margin-bottom: 4px; }
 .heading-spaced { margin-bottom: 12px; }
-/* Case à cocher et son libellé sur une ligne (le libellé reste un <label>, la case ne prend pas toute la largeur). */
+/* Checkbox and its label on one line (the label stays a <label>, the box does not take the full width). */
 label.inline-check { display: flex; gap: 6px; align-items: center; }
 label.inline-check > input { width: auto; }
 label.inline-check.regular { font-weight: 400; }
-/* Case à cocher hors libellé (colonne « Choisir » d'un tableau) : elle ne prend pas toute la largeur. */
+/* Checkbox outside a label ("Choose" column of a table): it does not take the full width. */
 .auto-width { width: auto; }
 .text-xs { font-size: var(--fs-xs); }
-/* Intertitre de formulaire en tête de son bloc : sans marge au-dessus. */
+/* Form subheading at the top of its block: no margin above. */
 .form-heading.flush-top { margin-top: 0; }
 
-/* ---- Fiche d'un problème : analyses de cause racine, actions correctives ---- */
+/* ---- Problem record: root cause analyses, corrective actions ---- */
 .rca-methods { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
 .rca-starts { margin-left: auto; display: flex; gap: 8px; }
 .action-form { margin-bottom: 20px; }
@@ -1602,7 +1602,7 @@ label.inline-check.regular { font-weight: 400; }
 .action-approval { font-size: var(--fs-sm); margin: 0 0 6px; }
 .action-foot { display: flex; gap: 8px; margin-top: 8px; align-items: center; flex-wrap: wrap; }
 
-/* ---- Découverte du réseau : tâches, fins de support, agents d'inventaire, constructeurs ---- */
+/* ---- Network discovery: tasks, ends of support, inventory agents, manufacturers ---- */
 .time-range { display: flex; gap: 8px; align-items: center; }
 .eol-product { max-width: 280px; }
 .eol-date { max-width: 170px; }
@@ -1615,7 +1615,7 @@ label.inline-check.regular { font-weight: 400; }
 .oui-status { margin-bottom: 12px; }
 .oui-report { margin-top: 12px; }
 
-/* ---- Fiche d'un CI : relations, impact, attributs ---- */
+/* ---- CI record: relationships, impact, attributes ---- */
 .ci-relations { margin-bottom: 12px; }
 .ci-relation-add { display: flex; gap: 10px; flex-wrap: wrap; }
 .ci-relation-type { max-width: 180px; }
@@ -1625,11 +1625,11 @@ label.inline-check.regular { font-weight: 400; }
 .impact-meta { color: var(--text-secondary); font-size: var(--fs-xs); }
 .impact-map-link { margin: 0 0 8px; }
 .services-touched { margin-top: 12px; }
-/* Paires libellé : valeur sur une ligne (attributs d'un CI). */
+/* Label: value pairs on one line (attributes of a CI). */
 .inline-pairs dt { display: inline; }
 .inline-pairs dd { display: inline; margin: 0; }
 
-/* ---- Référentiel NIS 2 : version, import, texte des exigences, objectifs ---- */
+/* ---- NIS 2 referential: version, import, requirement text, objectives ---- */
 .setting-title { margin-bottom: 6px; }
 .import-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
 .import-failure { margin-top: 12px; }
@@ -1642,7 +1642,7 @@ label.inline-check.regular { font-weight: 400; }
 .obj-card { margin-bottom: 8px; padding: 0; }
 .obj-card > .obj-toggle { padding: 12px 16px; }
 
-/* ---- Questionnaire d'une évaluation : exigences, réponses, preuves ---- */
+/* ---- Questionnaire of an assessment: requirements, answers, evidence ---- */
 .questionnaire-summary { margin-bottom: 8px; }
 .questionnaire-objective { border-top: 1px solid var(--border-default); }
 .questionnaire-theme { margin-bottom: 14px; }
@@ -1660,38 +1660,38 @@ label.inline-check.regular { font-weight: 400; }
 .evidence-add { display: flex; gap: 6px; margin-top: 4px; }
 .evidence-error { margin: 4px 0 0; }
 
-/* ---- Fiche d'un article : lecture, versions, cycle ---- */
+/* ---- Article record: reading, versions, lifecycle ---- */
 .article-version { margin-top: 12px; }
 .version-preview { margin-top: 8px; }
 .article-review { margin-bottom: 8px; }
 .article-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
 .article-actions.spaced { margin-top: 10px; }
 
-/* ---- Fiche d'un accord (SLA) : revues, respect mesuré ---- */
+/* ---- Agreement (SLA) record: reviews, measured compliance ---- */
 .sla-review { border-top: 1px solid var(--border-default); padding: 8px 0; font-size: var(--fs-sm); }
 .sla-review-text { margin: 4px 0; white-space: pre-line; }
 .sla-review-form { border-top: 1px solid var(--border-default); padding-top: 10px; }
 .sla-measure.is-below { color: var(--accent-red); font-weight: 700; }
 .sla-measure > .badge { margin-left: 6px; }
 
-/* ---- Fiche d'un périmètre : actions, affectations ---- */
+/* ---- Perimeter record: actions, assignments ---- */
 .perimeter-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .perimeter-assignments { margin-bottom: 12px; }
 .perimeter-assign { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
 .perimeter-role { width: auto; }
 .perimeter-picker { flex: 1; min-width: 240px; }
 
-/* ---- Synthèse d'une évaluation : barres, écarts ---- */
+/* ---- Assessment summary: bars, gaps ---- */
 .bar-sub { min-width: 60px; }
 .gaps-head { display: flex; align-items: center; gap: 8px; }
 .gaps-title { margin-bottom: 4px; flex: 1; }
 .other-perimeter { font-style: italic; }
 .gap-error { margin: 6px 0 0; }
 
-/* ---- Fiche d'un incident : déclarations réglementaires ---- */
+/* ---- Incident record: regulatory notifications ---- */
 .declarations-table { margin-top: 12px; }
 
-/* ---- Demandes : requalification, tâches, satisfaction, modèles du catalogue ---- */
+/* ---- Requests: requalification, tasks, satisfaction, catalogue templates ---- */
 .requalify-target { max-width: 200px; }
 .requalify-reason { flex: 1; min-width: 200px; }
 .tasks-add { margin-top: 8px; }
@@ -1699,10 +1699,10 @@ label.inline-check.regular { font-weight: 400; }
 .task-template { margin-bottom: 6px; }
 .task-template-title { flex: 2; }
 
-/* ---- CMDB assistée et convention de nommage ---- */
+/* ---- Assisted CMDB and naming convention ---- */
 .naming-card { margin-bottom: 12px; }
 
-/* ---- Panneau de la carte : écarts de continuité, outils, légende ---- */
+/* ---- Map panel: continuity gaps, tools, legend ---- */
 .coherence-list { margin: 4px 0 0; padding-left: 18px; }
 .map-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 8px 0 12px; }
 .map-search { display: flex; gap: 6px; }
@@ -1710,16 +1710,16 @@ label.inline-check.regular { font-weight: 400; }
 .map-simulate { max-width: 260px; }
 .map-legend { margin-top: 6px; }
 
-/* ---- Modèle de langage : usage ---- */
+/* ---- Language model: usage ---- */
 .usage-caption { margin: 8px 0 4px; }
 
-/* ---- « Chercher d'abord » (connaissances) ---- */
+/* ---- "Search first" (knowledge) ---- */
 .knowledge-search { margin-bottom: 20px; }
 .knowledge-search-row { display: flex; gap: 10px; }
 .knowledge-search-error { margin-top: 10px; margin-bottom: 0; }
 .knowledge-search-hits { margin-top: 14px; }
 
-/* ---- Actif du sas : rapprochement, formulaires, logiciels installés ---- */
+/* ---- Staging area asset: reconciliation, forms, installed software ---- */
 .software-filter { max-width: 280px; margin-bottom: 8px; }
 .software-list { max-height: 360px; }
 .match-note { margin-top: 8px; }
@@ -1728,13 +1728,13 @@ label.inline-check.regular { font-weight: 400; }
 .suggestions.assisted-help { margin-bottom: 12px; }
 .suggestion { margin-bottom: 8px; }
 
-/* ---- Fiche d'un changement : conflits, comité (CAB) ---- */
-/* Une liste à classe perd le retrait des listes de contenu (`:where(ul, ol):where(:not([class]), .small)`) : il est repris ici. */
+/* ---- Change record: conflicts, board (CAB) ---- */
+/* A list with a class loses the indent of content lists (`:where(ul, ol):where(:not([class]), .small)`): it is restored here. */
 .conflict-list { margin: 6px 0 0 18px; padding-left: 20px; }
 .cab-decision { margin: 4px 0; }
 .cab-form { margin-top: 8px; }
 
-/* ---- Tableaux d'un projet, tri assisté, comparaison, liens, commentaires ---- */
+/* ---- Project boards, assisted triage, comparison, links, comments ---- */
 .part-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
 .part-title { flex: 1; }
 .part-actions { display: flex; gap: 8px; }
@@ -1753,41 +1753,41 @@ label.inline-check.regular { font-weight: 400; }
 .links-ref { max-width: 260px; }
 .comment-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 
-/* ---- Administration et préférences (lot 8, dixième passe) ---- */
-/* Comptes affectés à un périmètre sans groupe de rôle, sous l'avertissement. */
+/* ---- Administration and preferences (batch 8, tenth pass) ---- */
+/* Accounts assigned to a perimeter without a role group, below the warning. */
 .access-missing { margin-top: 6px; }
-/* Aperçu d'un logo déposé : la case garde sa hauteur, logo ou non. */
+/* Preview of an uploaded logo: the box keeps its height, logo or not. */
 .org-preview.logo-preview { min-height: 72px; }
 .dup-title { margin: 4px 0; }
-/* Carte d'une fonctionnalité optionnelle, cible d'une ancre (#assisted-cmdb) : ne pas la coller au bord. */
+/* Card of an optional feature, target of an anchor (#assisted-cmdb): do not stick it to the edge. */
 .feature-card { scroll-margin-top: 16px; }
-/* Réglages et mesure d'une fonctionnalité assistée, dans son bloc repliable. */
+/* Settings and measurement of an assisted feature, in its collapsible block. */
 .feature-tuning { margin-top: 14px; }
 .measure-title { margin-top: 18px; }
 .bare-fieldset { border: 0; padding: 0; margin: 0; }
-/* Choix exclusif à texte long (mode des courriels) : le bouton radio en haut de son libellé. */
+/* Exclusive choice with long text (email mode): the radio button at the top of its label. */
 label.choice-option { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
 label.choice-option > input { width: auto; margin-top: 3px; }
 
-/* ---- Pratiques : services, configuration, problèmes, changements, déclarations (lot 8, onzième passe) ---- */
-/* Badge qui suit un texte ou un autre badge dans une cellule (« en retard », « Dépassement », « Inconnu »). */
+/* ---- Practices: services, configuration, problems, changes, notifications (batch 8, eleventh pass) ---- */
+/* Badge that follows a text or another badge in a cell ("late", "Overrun", "Unknown"). */
 .badge.trailing { margin-left: 6px; }
-/* Ce qui manque à un composant critique, en badges serrés. */
+/* What a critical component is missing, as tight badges. */
 .badge.missing-item { margin-right: 4px; }
-/* Écarts de continuité d'un service, dans sa cellule. */
+/* Continuity gaps of a service, in its cell. */
 .issue-list { margin: 0; padding-left: 16px; }
 .registry-create.with-actions { display: flex; gap: 8px; }
 .reconstruction-actions { margin-top: 12px; display: flex; gap: 8px; }
-/* Analyses de cause racine : consigne de la méthode, ajout d'une cause, saisie d'un nœud de l'arbre. */
+/* Root cause analyses: method instructions, adding a cause, entering a tree node. */
 .analysis-intro { color: var(--text-secondary); font-size: var(--fs-sm); margin-bottom: 14px; }
 .fish-add { display: flex; gap: 6px; }
 .fta-text { max-width: 420px; }
 .whys-actions { display: flex; gap: 8px; margin-top: 10px; }
-/* Périodes de gel du calendrier des changements : filet rouge à gauche. */
+/* Freeze periods of the change schedule: red rule on the left. */
 .card.freeze-card { margin-bottom: 14px; border-left: 4px solid var(--accent-red); }
 .freeze-item { font-size: var(--fs-sm); margin: 4px 0; }
 .row3.freeze-form { margin-top: 8px; align-items: end; }
-/* Version envoyée d'une déclaration réglementaire, sous son résumé. */
+/* Sent version of a regulatory notification, below its summary. */
 .sent-version { margin: 6px 0 10px; }
 
 /* ---- Common components, emblem, agile projects (batch 8, twelfth pass) ---- */

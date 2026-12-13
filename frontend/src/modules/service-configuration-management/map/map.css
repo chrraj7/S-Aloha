@@ -1,4 +1,4 @@
-/* Cartographie de la CMDB (F19, CAR-10) : React Flow aux couleurs des jetons du thème, clair et sombre (ADR-0005). */
+/* CMDB map (F19, CAR-10): React Flow in the colours of the theme tokens, light and dark (ADR-0005). */
 .cmdb-flow {
   height: min(70vh, 720px);
   border: 1px solid var(--border-default);
@@ -44,7 +44,7 @@
   line-height: 1.35;
   box-shadow: var(--shadow-sm);
 }
-/* L'icône du type à gauche, le texte à droite ; les poignées de React Flow, en position absolue, n'occupent pas de case. */
+/* The type icon on the left, the text on the right; React Flow's handles, absolutely positioned, take up no cell. */
 .cmdb-node { display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 8px; align-items: center; }
 .cmdb-node .cmdb-icon { display: grid; place-items: center; width: 26px; height: 26px; color: var(--accent-blue); }
 .cmdb-node .cmdb-text { min-width: 0; }
@@ -63,7 +63,7 @@
 .cmdb-flow .react-flow__minimap .mini-down { fill: var(--accent-red); }
 .cmdb-flow .react-flow__minimap .mini-hidden { fill: var(--border-strong); }
 .cmdb-flow .react-flow__minimap .mini-band { fill: transparent; }
-/* CAR-12 : simulation d'une panne ; CAR-13 : écart de continuité. */
+/* CAR-12: simulation of a failure; CAR-13: continuity gap. */
 .cmdb-node.is-failing { outline: 3px solid var(--accent-red); outline-offset: 2px; }
 .cmdb-node.is-touched { background: var(--accent-amber-soft); border-color: var(--accent-amber); }
 .cmdb-node.is-incoherent::after {

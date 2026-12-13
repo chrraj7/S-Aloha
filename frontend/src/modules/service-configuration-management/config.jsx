@@ -2,27 +2,27 @@ import { api } from '../../api'
 import { titleField, descriptionField, ownerField } from '../../core/fields'
 
 export const CI_TYPES = ['Application', 'Server', 'Database', 'Network', 'Storage', 'Workstation', 'Software', 'Other', 'Data']
-/** CFG-02 ; CAR-03 : « Possède », « Lit », « Écrit » vont d'une application vers des données. */
+/** CFG-02; CAR-03: "Owns", "Reads", "Writes" go from an application to data. */
 export const RELATION_TYPES = ['Depends on', 'Hosts', 'Part of', 'Connects to', 'Owns', 'Reads', 'Writes']
-/** Types qui portent une identification réseau et matérielle (§ 3.2, § 3.4 de la pratique). */
+/** Types that carry a network and hardware identification (§ 3.2, § 3.4 of the practice). */
 export const HARDWARE_TYPES = ['Server', 'Network', 'Storage', 'Workstation']
-/** CFG-44 : constructeur, numéro de série et emplacement exigés en service (un serveur peut être une VM). */
+/** CFG-44: manufacturer, serial number and location required in service (a server can be a VM). */
 export const PHYSICAL_TYPES = ['Network', 'Storage', 'Workstation']
 export const CRITICALITIES = ['Vital', 'Major', 'Standard', 'Minor']
 export const APP_LIFECYCLES = ['Study', 'Development', 'Accreditation', 'In production', 'Deprecated', 'Retired']
 
 const isApp = f => f.ciType === 'Application'
 const isData = f => f.ciType === 'Data'
-/** CAR-02 : une application et un jeu de données portent un RTO, un RPO et la sensibilité RGPD. */
+/** CAR-02: an application and a data set carry an RTO, an RPO and the GDPR sensitivity. */
 const hasContinuity = f => isApp(f) || isData(f)
 const isHardware = f => HARDWARE_TYPES.includes(f.ciType)
 const IN_SERVICE = 'Required for a CI in service or out of service.'
 
-// Gestion de la configuration des services (ITIL) : une information exacte
-// et fiable sur les services et les CI, quand et où elle est nécessaire.
+// Service configuration management (ITIL): accurate and reliable
+// information about services and CIs, when and where it is needed.
 export const ciConfig = {
-  // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
-  // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
+  // F15, step 6: target record (action header, information in reading mode by blocks).
+  // Intent of the step (main button of the record): a step that stops or goes back is never the filled button.
   stepIntent: (from, to) => ({ 'Out of service': 'stop', Retired: 'stop', Scheduled: 'back' }[to]),
   stepLabel: (from, to) => ({ 'In service': 'Put in service', 'Out of service': 'Put out of service', Retired: 'Remove', Scheduled: 'Back to scheduled' }[to]),
   title: 'CI register',
@@ -46,13 +46,13 @@ export const ciConfig = {
     ownerField('Owner'),
     descriptionField('Description', undefined, 3),
 
-    // Identification technique (§ 3.2) : critères de rapprochement de la découverte (CFG-41).
+    // Technical identification (§ 3.2): reconciliation criteria of the discovery (CFG-41).
     { key: '_tech', type: 'heading', label: 'Technical identification', when: isHardware },
     { key: 'ipAddress', label: 'IP address', placeholder: '10.0.0.12', when: isHardware },
     { key: 'macAddress', label: 'MAC address', placeholder: '00:1A:2B:3C:4D:5E', when: isHardware },
     { key: 'operatingSystem', label: 'Operating system / firmware', placeholder: 'Windows Server 2022, FortiOS 7.4…', when: isHardware },
 
-    // Portefeuille applicatif (§ 3.3, CFG-43, CFG-48).
+    // Application portfolio (§ 3.3, CFG-43, CFG-48).
     { key: '_app', type: 'heading', label: 'Application portfolio', hint: 'Application governance.', when: isApp },
     { key: 'appCode', label: 'Application code', placeholder: 'E.g.: FIN or APP-FIN-001', hint: IN_SERVICE, when: isApp },
     { key: 'businessUnit', label: 'User department', placeholder: 'E.g.: Finance department', hint: IN_SERVICE, when: isApp },
@@ -63,14 +63,14 @@ export const ciConfig = {
     { key: 'criticality', label: 'Criticality', type: 'select', options: CRITICALITIES, hint: IN_SERVICE, when: isApp },
     { key: 'appLifecycle', label: 'Application lifecycle', type: 'select', options: APP_LIFECYCLES,
       hint: 'Scheduled: study to accreditation; in service: in production or deprecated. Empty: derived from the status.', when: isApp },
-    // Données (CAR-02) : un jeu de données, distinct du moteur « Base de données ».
+    // Data (CAR-02): a data set, distinct from the "Database" engine.
     { key: '_data', type: 'heading', label: 'Data', hint: 'Continuity and sensitivity of the dataset.', when: isData },
     { key: 'rtoHours', label: 'RTO (hours)', type: 'number', when: hasContinuity },
     { key: 'rpoHours', label: 'RPO (hours)', type: 'number', when: hasContinuity },
     { key: 'gdprSensitive', label: 'GDPR', type: 'checkbox', checkboxLabel: 'Personal or sensitive data', when: hasContinuity },
     { key: 'nis2Scope', label: 'NIS 2', type: 'checkbox', checkboxLabel: 'Within the NIS 2 scope', when: isApp },
 
-    // Actifs matériels (§ 3.4, CFG-44, CFG-47).
+    // Hardware assets (§ 3.4, CFG-44, CFG-47).
     { key: '_hw', type: 'heading', label: 'Hardware asset', hint: 'Identification and lifecycle.', when: isHardware },
     { key: 'vendor', label: 'Vendor', placeholder: 'Cisco, Dell, HPE…', when: isHardware,
       hint: f => PHYSICAL_TYPES.includes(f.ciType) ? IN_SERVICE : null },
@@ -90,10 +90,10 @@ export const ciConfig = {
   linkHint: 'Services provided, incidents and changes affecting this CI…',
 }
 
-/** Libellés des sources de découverte et des types de scan. */
+/** Labels of the discovery sources and of the scan types. */
 export const SOURCE_LABELS = { IpSweep: 'IP sweep', Snmp: 'SNMP', ActiveDirectory: 'Active Directory', Ssh: 'SSH', Proxmox: 'Proxmox VE', VCenter: 'vCenter', WinRm: 'WinRM', Agent: 'Inventory agent' }
 export const RULE_LABELS = { SerialNumber: 'Serial number', MacAddress: 'MAC address', Hostname: 'Host name', IpAddress: 'IP address', None: 'None' }
-/** Ton des statuts du sas de staging (badges). */
+/** Tone of the staging area statuses (badges). */
 export const STAGING_TONES = { 'To reconcile': 't-progress', 'In conflict': 't-bad', 'Reconciled': 't-done', 'Ignored': 't-closed' }
 export const JOB_TONES = { 'Never run': 't-closed', 'Queued': 't-new', 'In progress': 't-progress', 'Succeeded': 't-done', 'Failed': 't-bad' }
 export const SUPPORT_TONES = { 'End of support passed': 't-bad', 'End of support near': 't-wait', 'Supported': 't-done', 'Not specified': 't-closed' }

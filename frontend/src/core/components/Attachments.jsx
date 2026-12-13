@@ -8,10 +8,9 @@ import Loading from './Loading'
 const size = n => n < 1024 ? `${n} o` : n < 1024 * 1024 ? `${(n / 1024).toFixed(0)} Ko` : `${(n / 1024 / 1024).toFixed(1)} Mo`
 
 /**
- * SOC-25 : pièces jointes de l'enregistrement — liste, téléchargement, dépôt (types
- * bureautiques, texte et images, taille réglée par l'Admin), retrait par l'auteur ou un
- * gestionnaire du périmètre de l'enregistrement (`perimeterId`, PER-06 ; sans lui, le rôle AD).
- * Le stockage n'est pas activé : l'onglet le dit.
+ * SOC-25: attachments of the record — list, download, upload (office, text and image types, size set by the Admin),
+ * removal by the author or a manager of the record's perimeter (`perimeterId`, PER-06; without it, the AD role). The
+ * storage is not enabled: the tab says so.
  */
 export default function Attachments({ type, id, perimeterId }) {
   const [data, setData] = useState(null)
@@ -47,7 +46,7 @@ export default function Attachments({ type, id, perimeterId }) {
             </li>))}
         </ul>)}
       {data.enabled && <div className="gap-above-md">
-        {/* Constat 44 : un bouton, atteignable au clavier, ouvre le sélecteur ; le champ fichier reste caché. */}
+        {/* Finding 44: a button, reachable by keyboard, opens the picker; the file field stays hidden. */}
         <button type="button" className="btn ghost" onClick={() => input.current?.click()} disabled={busy} aria-busy={busy || undefined}>
           {busy ? 'Sending…' : '+ Attach a file'}
         </button>

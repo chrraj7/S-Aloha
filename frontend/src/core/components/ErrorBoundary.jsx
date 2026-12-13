@@ -3,13 +3,12 @@ import { getOrganisation } from '../organisation'
 import { SupportContact } from './OrganisationBrand'
 
 /**
- * Garde d'erreur : une exception au rendu affiche un message au lieu de
- * démonter toute l'application (page blanche). Deux niveaux :
- * - `page` (Layout, autour de la page ouverte) : la navigation reste
- *   utilisable ; la garde se réarme au changement de page (`key` posée par
- *   l'appelant) ;
- * - `app` (main.jsx) : dernier recours, si la coque elle-même échoue.
- * Le détail technique reste dans un volet replié, pour le support.
+ * Error guard: an exception during rendering shows a message instead of unmounting the whole application (blank
+ * page). Two levels:
+ * - `page` (Layout, around the open page): the navigation stays usable; the guard is rearmed when the page changes
+ *   (`key` set by the caller);
+ * - `app` (main.jsx): last resort, if the shell itself fails.
+ * The technical detail stays in a collapsed panel, for the support.
  */
 export default class ErrorBoundary extends React.Component {
   state = { error: null }
@@ -31,10 +30,10 @@ export default class ErrorBoundary extends React.Component {
         </p>
         <div className="crash-actions">
           <button type="button" className="btn" onClick={() => window.location.reload()}>Reload the page</button>
-          {/* Lien simple, pas <Link> : la garde racine est hors du routeur. */}
+          {/* Plain link, not <Link>: the root guard is outside the router. */}
           <a className="btn ghost" href="/">Back to the console</a>
         </div>
-        {/* ORG-06 : le contact du support de l'organisation, s'il est réglé. */}
+        {/* ORG-06: the organisation's support contact, if it is set. */}
         <SupportContact org={getOrganisation()} className="crash-text" />
         <details className="crash-details">
           <summary>Technical details</summary>

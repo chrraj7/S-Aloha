@@ -7,9 +7,8 @@ import DataTable from './DataTable'
 import StatusBadge from './StatusBadge'
 
 /**
- * Enregistrements reliés à (type, id), tous processus confondus, et ajout
- * d'un lien par référence (INC-…, PRB-…, CHG-…). `hint` suggère les liens
- * attendus par le processus.
+ * Records linked to (type, id), all practices together, and adding a link by reference (INC-…, PRB-…, CHG-…). `hint`
+ * suggests the links the practice expects.
  */
 export default function LinkedItems({ type, id, hint, refreshKey }) {
   const [items, setItems] = useState([])
@@ -33,7 +32,7 @@ export default function LinkedItems({ type, id, hint, refreshKey }) {
       {items.length > 0 && (
         <DataTable wrap={false} className="links-table" rows={items} rowKey={l => l.linkId} columns={[
           { h: 'Type', v: l => ITEM_TYPES[l.type]?.label ?? l.type },
-          // PER-08 : un enregistrement d'un autre périmètre est signalé, ni ouvert ni délié.
+          // PER-08: a record of another perimeter is flagged, neither opened nor unlinked.
           { h: 'Reference', cell: 'ref', v: l => l.hidden ? null : <Link to={hrefOf(l.type, l.id)}><b>{l.reference}</b></Link> },
           { h: 'Title', cell: 'title', v: l => <span className={l.hidden ? 'secondary other-perimeter' : undefined}>{l.title}</span> },
           { h: 'Status', cell: 'status', v: l => l.status && <StatusBadge status={l.status} /> },

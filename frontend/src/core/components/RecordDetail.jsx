@@ -17,34 +17,34 @@ import useManagerOn from '../useManagerOn'
 import Tabs, { useTabs } from './Tabs'
 import Loading from './Loading'
 
-/** SOC-15 : statuts de clôture des pratiques (avec ceux sans transition sortante). */
-/** Nom d'un onglet dans l'adresse : « Pièces jointes » → `pieces-jointes`. */
+/** SOC-15: closing statuses of the practices (with those without an outgoing transition). */
+/** Name of a tab in the address: "Attachments" → `attachments`. */
 export const tabSlug = label => label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 const CLOSED = ['Closed', 'Closed', 'Rejected', 'Rejected', 'Cancelled', 'Completed', 'Abandoned', 'Retired']
 
 /**
- * Fiche d'un enregistrement : en-tête (référence, statut, badges du module),
- * puis les onglets communs, dans l'ordre de docs/reference/frontend.md
- * § Navigation cible : Informations → onglet propre à la pratique → Liens.
+ * Record page: header (reference, status, module badges),
+ * then the shared tabs, in the order of docs/reference/frontend.md
+ * § Target navigation: Information → practice-specific tab → Links.
  *
- * - `urgent(record, reload)` : ce qui presse, rendu au-dessus du formulaire de l'onglet
- *   Informations (panne probable et suggestions du tri, propositions de la CMDB assistée,
- *   échéances légales ; chantier F15, constats 40, 49, 57, 64) ;
- * - `children(record, reload)` : complément de l'onglet Informations, sous le formulaire
- *   (action liée à l'enregistrement, ex. « Ouvrir un problème lié ») ;
- * - `tab = { label, render(record, reload) }` : l'onglet propre à la pratique
- *   (relations et impact d'un CI, accords d'un service, conflits d'un changement) ;
- *   une liste `[{ label, render }, …]` quand la pratique en a plusieurs (évaluation
- *   NIS 2 : Questionnaire, Synthèse), dans l'ordre donné.
- * - `aside(record, reload)` : colonne de contexte de l'onglet Informations (suggestions du tri,
- *   même panne, cause sous-jacente, cas similaires ; F15, constat 50).
+ * - `urgent(record, reload)`: what is pressing, rendered above the form of the
+ *   Information tab (probable outage and triage suggestions, Assisted CMDB proposals,
+ *   legal deadlines; F15 work, findings 40, 49, 57, 64);
+ * - `children(record, reload)`: complement to the Information tab, below the form
+ *   (action tied to the record, e.g. "Open a related problem");
+ * - `tab = { label, render(record, reload) }`: the practice's own tab
+ *   (relationships and impact of a CI, agreements of a service, conflicts of a change);
+ *   a list `[{ label, render }, …]` when the practice has several (NIS 2
+ *   assessment: Questionnaire, Summary), in the given order.
+ * - `aside(record, reload)`: context column of the Information tab (triage suggestions,
+ *   same outage, underlying cause, similar cases; F15, finding 50).
  *
- * Fiche cible (F15, étape 6) : en-tête d'action (étapes en boutons nommés, « ⋯ Plus »), ce qui
- * presse sous l'en-tête, informations en lecture par blocs avec « Modifier » par bloc
- * (`config.blocks`), colonne de contexte. `config.defaultTab` : libellé (ou liste de libellés,
- * par préférence) de l'onglet propre ouvert d'abord
- * (Lecture d'un article, Questionnaire d'une évaluation, Tableau d'un projet ; constats 41, 58,
+ * Target record (F15, step 6): action header (steps as named buttons, "⋯ More"), what is
+ * pressing below the header, information in reading mode by blocks with "Edit" per block
+ * (`config.blocks`), context column. `config.defaultTab`: label (or list of labels,
+ * by preference) of the own tab opened first
+ * (Reading of an article, Questionnaire of an assessment, Board of a project; findings 41, 58,
  * 60, 70).
  */
 export default function RecordDetail({ config, children, tab, urgent, aside }) {
@@ -52,7 +52,7 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
   const [r, setR] = useState(null)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
-  // L'onglet ouvert vit dans l'adresse (`?tab=historique`, comme le reporting et la résilience) : un lien y mène, le retour d'une fiche liée le retrouve.
+  // The open tab lives in the address (`?tab=history`, like reporting and resilience): a link leads to it, coming back from a linked record finds it again.
   const [params, setParams] = useSearchParams()
   const asked = params.get('tab')
   const tabIds = useTabs()
@@ -63,7 +63,7 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
   const isManager = useManagerOn(r?.perimeterId)
   const perimeters = usePerimeters()
   const load = () => config.api.get(id).then(x => { setR(x); setVersion(v => v + 1) }).catch(e => setError(e.message))
-  // F15, constat 43 : les onglets communs disent ce qu'ils contiennent ; un compte manquant n'affiche rien.
+  // F15, finding 43: the shared tabs say what they contain; a missing count shows nothing.
   const [counts, setCounts] = useState({})
   useEffect(() => {
     if (!r || !config.linkType) return undefined
@@ -76,39 +76,39 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
     ]).then(([links, comments, attachments]) => { if (live) setCounts({ links, comments, attachments }) })
     return () => { live = false }
   }, [r?.id, version, asked])
-  // Une autre fiche (lien suivi depuis l'onglet Liens) s'ouvre sur son onglet par défaut.
+  // Another record (link followed from the Links tab) opens on its default tab.
   useEffect(() => { setNotice(null); setDialog(null); load() }, [id])
-  // NAV-06 : la fiche ouverte passe en tête des récents de l'espace Pilotage.
+  // NAV-06: the open record moves to the top of the Steering space's recent items.
   useEffect(() => { if (r) noteVisit({ href: `${config.basePath}/${r.id}`, reference: r.reference, title: r.title }) }, [r?.id])
   if (error) return <Notice tone="error">{error}</Notice>
   if (!r) return <Loading page />
 
-  // Une mention de l'en-tête est un texte, ou `{ text, tone }` quand elle presse (échéance dépassée : `bad`).
+  // A header mention is a text, or `{ text, tone }` when it is pressing (deadline passed: `bad`).
   const meta = [perimeters.length > 1 && `Perimeter: ${perimeterName(perimeters, r.perimeterId)}`,
     ...(config.meta?.(r) ?? [])].filter(Boolean).map(m => (typeof m === 'string' ? { text: m } : m))
-  // `tab` : objet, liste, ou fonction de l'enregistrement (onglets d'un projet selon ses composants).
+  // `tab`: object, list, or function of the record (tabs of a project according to its components).
   const practice = tab ? [].concat(typeof tab === 'function' ? tab(r) : tab) : []
   const tabs = [['infos', 'Information'], ...practice.map((t, i) => ['practice-' + i, t.label]),
     config.linkType && ['links', 'Links'], config.linkType && ['comments', 'Comments'], config.linkType && ['attachments', 'Attachments'],
     config.linkType && ['history', 'History']].filter(Boolean)
-  // Un onglet de la pratique dit son compte par la même pastille que les onglets communs (`count`).
+  // A practice tab gives its count with the same badge as the shared tabs (`count`).
   const tabCounts = { ...counts, ...Object.fromEntries(practice.map((t, i) => ['practice-' + i, t.count])) }
-  // Le premier des onglets préférés que la fiche a (un projet sans tableau s'ouvre sur son backlog).
+  // The first of the preferred tabs that the record has (a project without a board opens on its backlog).
   const defaultTab = [].concat(config.defaultTab ?? []).map(l => practice.findIndex(t => t.label === l)).find(i => i >= 0)
   const first = defaultTab !== undefined ? 'practice-' + defaultTab : 'infos'
   const current = tabs.find(([, l]) => tabSlug(l) === asked)?.[0] ?? first
-  // L'onglet par défaut ne s'écrit pas dans l'adresse ; les autres remplacent l'entrée d'historique en cours.
+  // The default tab is not written into the address; the others replace the current history entry.
   const setCurrent = (key) => setParams(prev => {
     const next = new URLSearchParams(prev)
     if (key === first) next.delete('tab'); else next.set('tab', tabSlug(tabs.find(([k]) => k === key)[1]))
     return next
   }, { replace: true })
-  // SOC-15 : un enregistrement terminé se modifie par un gestionnaire ; un User peut seulement le rouvrir.
+  // SOC-15: a finished record is edited by a manager; a User can only reopen it.
   const finished = !!graph && (CLOSED.includes(r.status) || (graph[r.status] ?? []).length === 0)
   const editable = !(config.managerOnly && !isManager) && !(finished && !isManager)
   const changed = (saved, text, failed) => { setNotice({ ok: !failed, text }); if (!failed) load() }
-  // Pour les encadrés de la fiche cible : ouvrir une étape (frise d'une déclaration), aller à un champ
-  // (rubrique manquante, constat 63).
+  // For the panels of the target record: open a step (timeline of a notification), go to a field
+  // (missing section, finding 63).
   const allowed = nextSteps(config, graph, r, isManager)
   const ui = {
     can: s => allowed.includes(s),
@@ -120,12 +120,12 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
     <>
       <p className="page-back"><Link to={config.basePath}>← {config.title}</Link></p>
       <h1 className="page-title">{r.reference} — {r.title}</h1>
-      {/* Les éléments de l'en-tête se suivent sur toute la largeur, séparés par un espace et non par un « · » qui
-          restait seul en fin de ligne ; ce qui presse (`tone`) sort du gris en badge. */}
+      {/* The header items follow one another across the full width, separated by a space and not by a "·" which
+          was left alone at the end of a line; what is pressing (`tone`) leaves the grey as a badge. */}
       <p className="page-sub record-sub">
         <StatusBadge statuses={config.statuses} status={r.status} />
         {config.badges?.(r)}
-        {/* F15, constat 59 : chaque élément de l'en-tête reste d'un seul tenant (jamais coupé dans une date). */}
+        {/* F15, finding 59: each header item stays in one piece (never broken inside a date). */}
         <span className="meta-item">Created by {r.createdByDisplayName} on {dateFr(r.createdAt)}</span>
         {meta.map(m => (m.tone
           ? <span key={m.text} className={'badge t-' + m.tone}>{m.text}</span>
@@ -134,19 +134,19 @@ export default function RecordDetail({ config, children, tab, urgent, aside }) {
       {config.headline?.(r)}
       <RecordActions config={config} record={r} graph={graph} onChanged={changed} dialog={dialog} setDialog={setDialog} />
       <Notice msg={notice} />
-      {/* F15, constat 42 : les règles de la pratique, repliées ; on les ouvre au besoin. */}
+      {/* F15, finding 42: the practice's rules, collapsed; they are opened when needed. */}
       {config.help && <details className="record-help"><summary>Practice rules</summary><p>{config.help}</p></details>}
-      {/* Fiche cible : ce qui presse sous l'en-tête, avant les onglets (constats 40, 49, 64). */}
+      {/* Target record: what is pressing below the header, before the tabs (findings 40, 49, 64). */}
       {urgent?.(r, load, ui)}
       {!editable && finished && <p className="muted small record-note">Record {r.status.toLowerCase()}: only a manager changes it.</p>}
 
-      {/* Constat 90 : motif ARIA « Tabs » (panneaux reliés, flèches du clavier). */}
+      {/* Finding 90: ARIA "Tabs" pattern (linked panels, arrow keys). */}
       <Tabs ids={tabIds} label="Record tabs" current={current} onSelect={setCurrent}
         tabs={tabs.map(([k, l]) => ({ id: k, label: l,
-          // L'espace sépare le libellé du compte dans le nom lu : « Liens 6 », pas « Liens6 ».
+          // The space separates the label from the count in the read name: "Links 6", not "Links6".
           content: <>{l}{tabCounts[k] > 0 && <>{' '}<span className="tab-badge">{tabCounts[k]}</span></>}</> }))} />
 
-      {/* Gardé monté sur les autres onglets : un bloc en cours de saisie n'est pas perdu en changeant d'onglet. */}
+      {/* Kept mounted on the other tabs: a block being edited is not lost when switching tabs. */}
       <div {...tabIds.panel('infos')} hidden={current !== 'infos'} className={context ? 'record-layout has-aside' : 'record-layout'}>
         <div className="record-main">
           <RecordBlocks key={r.id} config={config} record={r} editable={editable} isManager={isManager} onSaved={load} focus={focus} />

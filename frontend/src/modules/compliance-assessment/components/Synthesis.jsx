@@ -7,8 +7,8 @@ import Loading from '../../../core/components/Loading'
 import DataTable from '../../../core/components/DataTable'
 
 /**
- * NIS-17 : export pour les auditeurs — une ligne par exigence évaluée (score, justification,
- * écart, action liée), CSV « ; » et BOM UTF-8 comme les exports du reporting.
+ * NIS-17: export for auditors — one row per assessed requirement (score, justification,
+ * gap, linked action), ";" CSV and UTF-8 BOM like the reporting exports.
  */
 export async function exportAssessment(id) {
   const x = await api.assessments.export(id)
@@ -23,14 +23,14 @@ export async function exportAssessment(id) {
 
 const pct = (p) => (p === null || p === undefined ? '—' : `${p.toLocaleString('en-GB')} %`)
 
-/** NIS-28 : règle appliquée à la maturité. */
+/** NIS-28: rule applied to maturity. */
 export const maturityRule = (rule) => rule === 'Levels' ? 'by levels' : 'by score thresholds'
 
 function Bar({ label, percent, sub, stacked }) {
   return (
     <div className={'bar-row' + (stacked ? ' stacked' : '')}>
       <span className="lbl" title={label}>{label}</span>
-      {/* F15, constat 62 : sans réponse, ni amorce de barre ni « — » qui ressemble à une valeur. */}
+      {/* F15, finding 62: without an answer, neither a bar stub nor a "—" that looks like a value. */}
       {percent === null || percent === undefined
         ? <span className="bar-track muted small">Not assessed yet</span>
         : <><div className="bar-track"><div className="bar" style={{ width: percent + '%' }} /></div>
@@ -41,9 +41,9 @@ function Bar({ label, percent, sub, stacked }) {
 }
 
 /**
- * Synthèse d'une évaluation (NIS-10 à NIS-13) : score, maturité, couverture,
- * scores par pilier et par objectif, écarts — chacun pouvant devenir une
- * action d'amélioration reliée (NIS-15).
+ * Summary of an assessment (NIS-10 to NIS-13): score, maturity, coverage,
+ * scores by pillar and by objective, gaps — each of which can become a
+ * linked improvement action (NIS-15).
  */
 export default function Synthesis({ assessment, onChanged }) {
   const [s, setS] = useState(null)
@@ -70,15 +70,15 @@ export default function Synthesis({ assessment, onChanged }) {
         <div className="kpi"><div className="n">{s.gaps.length}</div><div className="l">Gaps</div></div>
       </div>
 
-      {/* NIS-28 : une partie seulement des exigences a un niveau ; la maturité reste par seuils. */}
+      {/* NIS-28: only some of the requirements have a level; maturity stays by thresholds. */}
       {s.withoutLevel > 0 && (
         <Notice tone="info">
           Maturity computed by score thresholds: {s.withoutLevel} requirement(s) assessed without a level. When all have one (Settings › NIS 2 framework), maturity is computed by levels.
         </Notice>
       )}
 
-      {/* Audit de design, A46 : les piliers (quatre lignes) au-dessus, sur toute la largeur, puis les objectifs
-          sur deux colonnes — plus de demi-écran vide à côté d'une longue liste. */}
+      {/* Design audit, A46: the pillars (four rows) above, across the full width, then the objectives
+          on two columns — no more half-empty screen next to a long list. */}
       <div className="card">
         <h3 className="card-title">By pillar</h3>
         <div className="bars-2">
@@ -108,9 +108,9 @@ export default function Synthesis({ assessment, onChanged }) {
             { h: 'Score', v: g => `${g.score}/3` },
             { h: 'Gap', v: g => g.gap },
             { h: 'Action', cell: 'actions', style: { textAlign: 'right' }, v: g => {
-              // NIS-14 : l'action liée et son statut ; celle qu'on vient de créer en attendant le rechargement.
+              // NIS-14: the linked action and its status; the one just created while waiting for the reload.
               const c = g.action ?? created[g.code]
-              // PER-08 : l'écart est traité par une action d'un autre périmètre, signalée sans lien.
+              // PER-08: the gap is handled by an action from another perimeter, flagged without a link.
               return <>{c?.hidden
                 ? <span className="muted small other-perimeter">Action in another perimeter</span>
                 : c?.reference

@@ -7,7 +7,7 @@ import DeleteDialog from '../../components/DeleteDialog'
 import Loading from '../../components/Loading'
 import EmptyState from '../../components/EmptyState'
 
-/** Un enregistrement d'une paire : référence, titre, statut, ce qu'il porte. */
+/** A record of a pair: reference, title, status, what it carries. */
 function SideCard({ type, side }) {
   return (
     <div className="dup-side">
@@ -19,8 +19,8 @@ function SideCard({ type, side }) {
 }
 
 /**
- * Administration → Nettoyage des doublons (ADM-40 à ADM-43) : paires probables, fusion dans
- * l'enregistrement conservé (liens et commentaires reportés), ou « pas un doublon ».
+ * Administration → Duplicate clean-up (ADM-40 to ADM-43): probable pairs, merge into
+ * the kept record (links and comments carried over), or "not a duplicate".
  */
 export default function Duplicates() {
   const [pairs, setPairs] = useState(null)

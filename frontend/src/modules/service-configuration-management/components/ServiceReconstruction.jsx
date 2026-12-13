@@ -1,5 +1,5 @@
-// CAR-16, CAR-18 : l'onglet « Reconstruction » d'un service — l'ordre de reconstruction en vagues, la durée estimée par
-// le chemin critique, comparée au RTO cible du service ; export CSV à joindre au plan de reprise.
+// CAR-16, CAR-18: the "Rebuild" tab of a service — the rebuild order in waves, the duration estimated through
+// the critical path, compared with the service's target RTO; CSV export to attach to the recovery plan.
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../../api'

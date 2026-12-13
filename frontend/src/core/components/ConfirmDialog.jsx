@@ -3,13 +3,12 @@ import { createRoot } from 'react-dom/client'
 import useFocusTrap, { closesBox } from '../useFocusTrap'
 
 /**
- * Boîte de confirmation commune (constat 92 de l'audit du 2026-11-30), à la place de
- * `window.confirm` : un titre qui nomme l'action, ce qu'elle entraîne, deux boutons nommés.
- * Le focus va d'abord sur « Annuler » et ne sort pas de la boîte, Échap ferme ; `danger` colore l'action en rouge.
- * Pour une suppression qui emporte d'autres éléments : `DeleteDialog`.
+ * Common confirmation dialog (finding 92 of the audit of 2026-11-30), instead of `window.confirm`: a title that names
+ * the action, what it entails, two named buttons. The focus goes to "Cancel" first and does not leave the dialog,
+ * Escape closes it; `danger` colours the action red. For a deletion that takes other elements with it: `DeleteDialog`.
  */
 export function ConfirmDialog({ title, body, confirmLabel = 'Confirm', cancelLabel = 'Cancel', danger = false, onConfirm, onCancel }) {
-  const uid = useId() // identifiants uniques : le composant peut être rendu deux fois
+  const uid = useId() // unique identifiers: the component may be rendered twice
   const cancel = useRef(null)
   const box = useRef(null)
   useFocusTrap(box)
@@ -34,9 +33,9 @@ export function ConfirmDialog({ title, body, confirmLabel = 'Confirm', cancelLab
 }
 
 /**
- * Ouvre la boîte et rend une promesse : vrai si l'utilisateur confirme. La boîte se monte
- * d'elle-même au bas de la page et rend le focus à l'élément qui l'a ouverte.
- *   confirmAction({ title: 'Révoquer le jeton « Éditeur » ?', body: '…', confirmLabel: 'Révoquer', danger: true })
+ * Opens the dialog and returns a promise: true if the user confirms. The dialog mounts itself at the bottom of the
+ * page and gives the focus back to the element that opened it.
+ *   confirmAction({ title: 'Revoke the token “Editor”?', body: '…', confirmLabel: 'Revoke', danger: true })
  *     .then(ok => ok && api.tokens.revoke(id))
  */
 export function confirmAction(options) {

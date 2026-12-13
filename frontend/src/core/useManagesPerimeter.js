@@ -2,10 +2,10 @@ import { getUser } from '../api'
 import usePerimeters from './usePerimeters'
 
 /**
- * PER-13 : les référentiels sans périmètre (gels, modèles standard, catalogue, fins de support,
- * catégories) se tiennent en Admin ou en gestionnaire d'au moins un périmètre, comme la
- * politique « Manager » de l'API. ADR-0014 D4 : le rôle par périmètre prime sur le rôle AD ;
- * tant que la liste n'est pas chargée, le rôle AD.
+ * PER-13: the reference data without a perimeter (freezes, standard templates, catalogue, ends of support,
+ * categories) are maintained by the Admin or by a manager of at least one perimeter, like the
+ * API's "Manager" policy. ADR-0014 D4: the per-perimeter role takes precedence over the AD role;
+ * as long as the list is not loaded, the AD role.
  */
 export default function useManagesPerimeter() {
   const role = getUser()?.role

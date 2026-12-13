@@ -2,8 +2,8 @@ import React from 'react'
 import { activeNames } from '../useCategories'
 
 /**
- * ADM-51 : catégorie choisie dans la liste de la pratique dès qu'elle en a une ; une valeur
- * déjà portée hors liste reste affichée. Sans liste (ou pendant le chargement), saisie libre.
+ * ADM-51: category chosen from the practice's list as soon as it has one; a value already carried outside the list
+ * stays displayed. Without a list (or while loading), free input.
  */
 export default function CategoryInput({ categories, value, onChange, disabled, placeholder, id }) {
   const names = activeNames(categories)

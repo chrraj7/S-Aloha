@@ -1,8 +1,8 @@
 import React, { useId } from 'react'
 
-// Jeu d'icônes maison — une seule grammaire : 24×24, trait 1,7, bouts
-// arrondis, couleur héritée (currentColor). Pas de bibliothèque d'icônes :
-// quelques dizaines de tracés ne justifient pas une dépendance.
+// Home-made icon set — a single grammar: 24×24, stroke 1.7, rounded
+// ends, inherited colour (currentColor). No icon library:
+// a few dozen paths do not justify a dependency.
 
 const Svg = ({ size = 18, children, ...rest }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -11,12 +11,12 @@ const Svg = ({ size = 18, children, ...rest }) => (
   </svg>
 )
 
-/** Emblème S-Aloha (ADR-0021) : un « S » hexagonal d'un seul trait dans un
- * hexagone en filet, et un losange au départ du trait — le « premier point » :
- * « Aloha », c'est ce qui passe avant (« Service alohan'ny zavatra rehetra »).
- * Trait en dégradé --mark-from → --mark-to (marque sur fond sombre par défaut). */
+/** S-Aloha emblem (ADR-0021): a hexagonal "S" in a single stroke inside an
+ * outlined hexagon, and a diamond at the start of the stroke — the "first point":
+ * "Aloha" is what comes first ("Service alohan'ny zavatra rehetra").
+ * Stroke in a gradient --mark-from → --mark-to (mark on a dark background by default). */
 export const BrandMark = ({ size = 32 }) => {
-  // Identifiant unique : l'emblème est rendu plusieurs fois (barre, tiroir, connexion).
+  // Unique identifier: the emblem is rendered several times (bar, drawer, sign-in).
   const gradient = useId()
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden>
@@ -55,11 +55,11 @@ export const IconMoon = (p) => <Svg size={15} {...p}><path d="M21 12.8A9 9 0 1 1
 export const IconPreferences = (p) => <Svg size={15} {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6" /></Svg>
 export const IconCode = (p) => <Svg size={15} {...p}><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16" /></Svg>
 
-// Entrées de Paramétrage et d'Administration : une icône par page, jamais
-// une icône commune à toute la section (on ne distinguerait plus les entrées
-// dans la barre réduite).
+// Settings and Administration entries: one icon per page, never
+// an icon shared by the whole section (the entries could no longer be told apart
+// in the collapsed bar).
 export const IconTag = (p) => <Svg {...p}><path d="M3.5 3.5h8l9 9-8 8-9-9v-8Z" /><circle cx="8" cy="8" r="1.4" /></Svg>
-// CMA-04 : convention de nommage des CI — une étiquette qui porte un nom.
+// CMA-04: CI naming convention — a tag that carries a name.
 export const IconNaming = (p) => <Svg {...p}><rect x="3" y="6" width="18" height="12" /><path d="M7 15l2-6 2 6M7.7 13h2.6M14 9v6M14 9h2.5a1.5 1.5 0 0 1 0 3H14M14 12h3a1.5 1.5 0 0 1 0 3h-3" /></Svg>
 export const IconRadar = (p) => <Svg {...p}><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><path d="m12 12 6-6" /></Svg>
 export const IconFramework = (p) => <Svg {...p}><path d="M9 6h11M9 12h11M9 18h11" /><path d="m3.5 6 1.3 1.3L7 5M3.5 12l1.3 1.3L7 11M3.5 18l1.3 1.3L7 17" /></Svg>
@@ -70,14 +70,14 @@ export const IconMail = (p) => <Svg {...p}><rect x="3" y="5" width="18" height="
 export const IconHealth = (p) => <Svg {...p}><path d="M2.5 12h4l2.5-6 4 12 2.5-6h6" /></Svg>
 export const IconAudit = (p) => <Svg {...p}><path d="M8 4H5v17h14V4h-3" /><rect x="8" y="2.5" width="8" height="3.5" /><path d="M8.5 11h7M8.5 15h7M8.5 19h4" /></Svg>
 export const IconFeatures = (p) => <Svg {...p}><rect x="3" y="5" width="18" height="6" /><circle cx="15" cy="8" r="1.5" /><rect x="3" y="13" width="18" height="6" /><circle cx="9" cy="16" r="1.5" /></Svg>
-// ADR-0029 : l'organisation, un immeuble.
+// ADR-0029: the organisation, a building.
 export const IconOrganisation = (p) => <Svg {...p}><path d="M4 21V4.5l8-2v18.5M12 8l8 2.5V21M2.5 21h19M7.5 8h1.5M7.5 12h1.5M7.5 16h1.5M15.5 13h1.5M15.5 17h1.5" /></Svg>
 export const IconDuplicates = (p) => <Svg {...p}><rect x="8.5" y="8.5" width="12" height="12" /><path d="M15.5 8.5v-5h-12v12h5" /></Svg>
 
-// Sections entières, dans le rail (une icône par section, menu volant des entrées).
+// Whole sections, in the rail (one icon per section, flyout menu of the entries).
 export const IconSettings = (p) => <Svg {...p}><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></Svg>
 
-// Navigation en espaces (ADR-0027) : rail, palette, épinglés et récents.
+// Navigation in spaces (ADR-0027): rail, palette, pinned and recent items.
 export const IconSearch = (p) => <Svg {...p}><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></Svg>
 export const IconPlus = (p) => <Svg {...p}><path d="M12 5v14M5 12h14" /></Svg>
 export const IconKey = (p) => <Svg {...p}><circle cx="8" cy="15" r="4" /><path d="m11 12 8.5-8.5M16.5 6.5l2.5 2.5M14.5 8.5l2 2" /></Svg>
@@ -87,7 +87,7 @@ export const IconLayers = (p) => <Svg {...p}><path d="M12 3 2.5 8 12 13l9.5-5L12
 export const IconAssist = (p) => <Svg {...p}><path d="M12 2.5 15.5 6 12 9.5 8.5 6Z" /><path d="M6 12.5 9.5 16 6 19.5 2.5 16Z" /><path d="M18 12.5 21.5 16 18 19.5 14.5 16Z" /></Svg>
 export const IconCollapse = (p) => <Svg size={15} {...p}><path d="m11 7-5 5 5 5M18 7l-5 5 5 5" /></Svg>
 
-// Types de CI et services, sur les briques de la cartographie (F19) : une silhouette par famille d'équipement.
+// CI types and services, on the map's building blocks (F19): one silhouette per equipment family.
 export const IconCiService = (p) => <Svg {...p}><path d="M7 18.5h10.5a4 4 0 0 0 .6-8 6 6 0 0 0-11.6-1.4A4.5 4.5 0 0 0 7 18.5Z" /></Svg>
 export const IconCiApplication = (p) => <Svg {...p}><rect x="3" y="4" width="18" height="16" /><path d="M3 8.5h18M6 6.3h.01M8.5 6.3h.01" /><rect x="6.5" y="11.5" width="4" height="5" /><path d="M13.5 12h4M13.5 14.5h4M13.5 17h2.5" /></Svg>
 export const IconCiServer = (p) => <Svg {...p}><rect x="4" y="3.5" width="16" height="7" /><rect x="4" y="13.5" width="16" height="7" /><path d="M7.5 7h.01M7.5 17h.01M11 7h5.5M11 17h5.5" /></Svg>
@@ -99,14 +99,14 @@ export const IconCiWorkstation = (p) => <Svg {...p}><rect x="3" y="4" width="18"
 export const IconCiSoftware = (p) => <Svg {...p}><path d="M12 2.8 20 7v10l-8 4.2L4 17V7l8-4.2Z" /><path d="m4 7 8 4.2L20 7M12 11.2v10" /></Svg>
 export const IconCiOther = (p) => <Svg {...p}><rect x="4" y="4" width="16" height="16" /><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" /></Svg>
 
-/** Icône d'un élément de la cartographie : un service, ou un CI selon son type (à défaut, « Autre »). */
+/** Icon of a map item: a service, or a CI according to its type (failing that, "Other"). */
 const CI_ICONS = {
   Application: IconCiApplication, Server: IconCiServer, 'Database': IconCiDatabase, Data: IconCiData,
   Network: IconCiNetwork, Storage: IconCiStorage, 'Workstation': IconCiWorkstation, Software: IconCiSoftware,
 }
 export const ciIconFor = (kind, ciType) => (kind === 'service' ? IconCiService : CI_ICONS[ciType] ?? IconCiOther)
 
-/** Icône de chaque entrée de section (Paramétrage, Administration) du registre. */
+/** Icon of each section entry (Settings, Administration) in the registry. */
 export const SECTION_ICONS = {
   preferences: IconPreferences,
   tokens: IconKey,
@@ -125,7 +125,7 @@ export const SECTION_ICONS = {
   duplicates: IconDuplicates,
 }
 
-/** Icône de chaque processus du registre (modules/registry.js). */
+/** Icon of each process in the registry (modules/registry.js). */
 export const MODULE_ICONS = {
   incident: IconIncident,
   request: IconRequest,
@@ -140,7 +140,7 @@ export const MODULE_ICONS = {
   project: IconProject,
 }
 
-/** Icône de chaque espace du rail (modules/registry.js, SPACES). */
+/** Icon of each space of the rail (modules/registry.js, SPACES). */
 export const SPACE_ICONS = {
   pilotage: IconConsole,
   practices: IconLayers,
@@ -150,15 +150,15 @@ export const SPACE_ICONS = {
   settings: IconSettings,
 }
 
-/** Toutes les icônes d'entrée, par clé : modules, sections, Pilotage. */
+/** All the entry icons, by key: modules, sections, Steering. */
 export const NAV_ICONS = { console: IconConsole, report: IconReport, ...SECTION_ICONS, ...MODULE_ICONS }
 
-// Icônes en ligne dans un texte (audit de design, A19) : à la place d'émojis dont le dessin dépend du système.
-// `.inline-icon` les cale sur la ligne de base.
+// Inline icons in a text (design audit, A19): instead of emojis whose drawing depends on the system.
+// `.inline-icon` aligns them on the baseline.
 export const IconFreeze = (p) => <Svg {...p}><path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8M9.5 4l2.5 2.5L14.5 4M9.5 20l2.5-2.5 2.5 2.5" /></Svg>
 export const IconBox = (p) => <Svg {...p}><rect x="4.5" y="4.5" width="15" height="15" /></Svg>
 
-/** Personne ou groupe d'annuaire devant un nom ; le groupe est aussi dit en toutes lettres aux lecteurs d'écran. */
+/** Directory person or group before a name; the group is also spelled out for screen readers. */
 export const AssigneeIcon = ({ type }) => (type === 'Group'
   ? <><IconUsers size={14} className="inline-icon" /><span className="sr-only">Group: </span></>
   : <IconPreferences size={14} className="inline-icon" />)

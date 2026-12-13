@@ -2,12 +2,10 @@ import React, { useEffect, useRef, useState } from 'react'
 import useFocusTrap, { closesBox } from '../useFocusTrap'
 
 /**
- * SOC-14 (M8) : confirmation d'une suppression définitive. Rappelle ce qui est supprimé
- * (`reference`, `title`) et ce qui part avec (`impacts` : [{ label, count }]) ; le focus
- * va d'abord sur « Annuler », Échap ferme. `onConfirm` renvoie une promesse : son erreur
- * s'affiche dans la boîte, qui reste ouverte. Pour une autre opération définitive (fusion des
- * doublons, ADM-43) : `heading`, `impactsLabel`, `confirmLabel` et `footnote` remplacent les textes
- * de la suppression.
+ * SOC-14 (M8): confirmation of a permanent deletion. Recalls what is deleted (`reference`, `title`) and what goes with
+ * it (`impacts`: [{ label, count }]); the focus goes to "Cancel" first, Escape closes. `onConfirm` returns a promise:
+ * its error is shown in the dialog, which stays open. For another permanent operation (merge of duplicates, ADM-43):
+ * `heading`, `impactsLabel`, `confirmLabel` and `footnote` replace the texts of the deletion.
  */
 export default function DeleteDialog({ title, reference, impacts = [], note, onConfirm, onClose,
   heading, impactsLabel = 'Also deleted with it:', confirmLabel = 'Delete permanently',

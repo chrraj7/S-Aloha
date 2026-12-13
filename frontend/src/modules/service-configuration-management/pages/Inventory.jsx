@@ -13,18 +13,18 @@ import FilterField from '../../../core/components/FilterField'
 
 const pct = (part, total) => (total ? Math.round((100 * part) / total) : null)
 const yes = v => (v ? 'Yes' : 'No')
-// Le badge est réservé à ce qui demande une action ou atteste un état ; une date non renseignée s'écrit en gris.
+// The badge is reserved for what requires an action or attests a state; a date not filled in is written in grey.
 const Tone = ({ map, value }) => (value === 'Not specified' || !value
   ? <span className="muted small">Not specified</span>
   : <span className={'badge ' + (map[value] ?? 't-closed')}>{value}</span>)
 const match = (text, q) => !q || text.some(t => (t ?? '').toLowerCase().includes(q.toLowerCase()))
 
-/** Portefeuille applicatif : gouvernance, criticité, cycle de vie, exigences RGPD et NIS 2 (CFG-43). */
+/** Application portfolio: governance, criticality, lifecycle, GDPR and NIS 2 requirements (CFG-43). */
 function Applications({ rows }) {
   return (
     <DataTable compact rows={rows} rowClass={a => (a.governed ? undefined : 'warn-row')} empty="No application." columns={[
       { h: 'Code', className: 'mono', cell: 'ref', v: a => a.appCode },
-      // Constat 30 : écrit, pas seulement la couleur de la ligne (WCAG 1.4.1).
+      // Finding 30: written, not only the colour of the row (WCAG 1.4.1).
       { h: 'Application', cell: 'title', v: a => <><Link to={'/configuration/' + a.id}><b>{a.reference}</b> {a.title}</Link><div className="muted small">{a.status} · {a.environment}</div>
         {!a.governed && <span className="badge t-wait">Incomplete governance</span>}</> },
       { h: 'Department', v: a => a.businessUnit },
@@ -39,7 +39,7 @@ function Applications({ rows }) {
   )
 }
 
-/** Actifs matériels : identification, garantie et fin de support (CFG-44, CFG-47). */
+/** Hardware assets: identification, warranty and end of support (CFG-44, CFG-47). */
 function Hardware({ rows }) {
   return (
     <DataTable compact rows={rows} empty="No hardware asset." columns={[
@@ -61,7 +61,7 @@ const TABS = [
   { id: 'hardware', label: 'Hardware assets' },
 ]
 
-/** Rapport d'inventaire (CFG-39) : portefeuille applicatif et actifs matériels, export CSV et impression. */
+/** Inventory report (CFG-39): application portfolio and hardware assets, CSV export and printing. */
 export default function Inventory() {
   const [params, setParams] = useSearchParams()
   const tabIds = useTabs()
@@ -91,9 +91,9 @@ export default function Inventory() {
           h.operatingSystem, day(h.purchaseDate), day(h.warrantyExpiry), h.warranty, day(h.supportDate), h.supportState, h.supportSource]) }])
 
   const s = data?.summary
-  // Constat 31 : une tuile ouvre la liste qu'elle compte, filtre posé ; recliquée, elle l'ôte.
+  // Finding 31: a tile opens the list it counts, with the filter set; clicked again, it removes it.
   const pick = (tabId, filter) => ({
-    // Une tuile sans filtre ne fait qu'ouvrir son onglet : elle n'est jamais « enfoncée », l'onglet dit déjà où l'on est.
+    // A tile without a filter only opens its tab: it is never "pressed", the tab already says where one is.
     pressed: filter !== '' && tab.id === tabId && only === filter,
     onSelect: () => {
       const again = tab.id === tabId && only === filter

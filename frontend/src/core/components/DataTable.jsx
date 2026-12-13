@@ -1,28 +1,29 @@
 import React from 'react'
 
 const EMPTY = v => v === null || v === undefined || v === '' || v === false
-// Cellules placées par la carte d'un téléphone : elles ne répètent pas le nom de leur colonne.
+// Cells placed by a phone card: they do not repeat the name of their column.
 const PLACED = ['ref', 'title', 'status', 'actions']
 
 /**
- * Tableau commun (audit de design du 2026-12-11, constat A22) : un seul gabarit pour les listes de
- * l'application, à la place des tableaux écrits à la main.
+ * Common table (design audit of 2026-12-11, finding A22): a single template for the lists of the application, instead
+ * of hand-written tables.
  *
- * - `columns` : `[{ h, v, cell?, label?, hidden?, rowHeader?, className?, style? }]` — `h` l'en-tête,
- *   `v(row, index)` la valeur (une valeur vide s'écrit « — »), `hidden` un en-tête réservé aux lecteurs d'écran
- *   (colonne d'actions), `ariaSort` l'état de tri annoncé (`ascending`, `descending`, `none`), `head` un contenu d'en-tête autre que du texte (case « tout sélectionner » ; `h` reste le
- *   nom de la colonne), `rowHeader` la cellule qui nomme la ligne (`<th scope="row">`), `cell` la place de la cellule dans la carte d'un téléphone (`ref`, `title`, `status`,
- *   `wide`, `actions` ; la première colonne est le titre si aucune ne l'est), `label` le nom écrit dans la
- *   carte quand il diffère de l'en-tête ;
- *   `fold` une colonne secondaire : quand le cadre du tableau est étroit, elle quitte les colonnes et se lit sous
- *   le titre de la ligne, en ligne grise (rien n'est masqué) ;
- * - `rows`, `rowKey(row, index)` (par défaut `row.id`), `rowClass(row)`, `rowStyle(row)` ;
- * - `caption` : légende lue par les lecteurs d'écran (`label` : le nom du tableau, sans légende) ; `empty` : phrase d'une liste vide (sans elle, rien) ;
- * - `headless` : en-têtes de colonne réservés aux lecteurs d'écran (liste à deux colonnes qui se lit seule) ;
- * - `compact` : lignes serrées ; `cards` (vrai par défaut) : une carte par ligne sous 640 px ;
- * - `wrap` (vrai par défaut) : cadre qui défile en largeur entre 640 px et la largeur du tableau ; une chaîne
- *   donne la classe du cadre à la place de `table-wrap` ;
- * - `busy` : chargement en cours — `aria-busy` et trois lignes d'attente à la place des lignes (`skeleton` : leur nombre).
+ * - `columns`: `[{ h, v, cell?, label?, hidden?, rowHeader?, className?, style? }]` — `h` the header,
+ *   `v(row, index)` the value (an empty value is written "—"), `hidden` a header reserved to screen readers
+ *   (actions column), `ariaSort` the announced sort state (`ascending`, `descending`, `none`), `head` header content
+ *   other than text ("select all" checkbox; `h` stays the name of the column), `rowHeader` the cell that names the row
+ *   (`<th scope="row">`), `cell` the place of the cell in a phone card (`ref`, `title`, `status`, `wide`, `actions`;
+ *   the first column is the title if none is), `label` the name written in the card when it differs from the header;
+ *   `fold` a secondary column: when the table's frame is narrow, it leaves the columns and is read under the row's
+ *   title, as a grey line (nothing is hidden);
+ * - `rows`, `rowKey(row, index)` (by default `row.id`), `rowClass(row)`, `rowStyle(row)`;
+ * - `caption`: caption read by screen readers (`label`: the name of the table, without a caption); `empty`: sentence
+ *   of an empty list (without it, nothing);
+ * - `headless`: column headers reserved to screen readers (two-column list that reads on its own);
+ * - `compact`: tight rows; `cards` (true by default): one card per row below 640 px;
+ * - `wrap` (true by default): frame that scrolls horizontally between 640 px and the table's width; a string gives the
+ *   class of the frame instead of `table-wrap`;
+ * - `busy`: loading in progress — `aria-busy` and three placeholder rows instead of the rows (`skeleton`: their number).
  */
 export default function DataTable({ columns, rows, rowKey = r => r.id, rowClass, rowStyle, caption, label, empty, compact = false, cards = true,
   wrap = true, busy = false, skeleton = 3, headless = false, className = '', style }) {

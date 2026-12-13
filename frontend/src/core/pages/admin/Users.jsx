@@ -9,7 +9,7 @@ import Loading from '../../components/Loading'
 
 const ROLE_TONE = { Admin: 't-bad', Manager: 't-progress', User: 't-closed' }
 
-/** Administration → Utilisateurs et rôles (ADM-10 à ADM-13) : membres des groupes AD de rôle. */
+/** Administration → Users and roles (ADM-10 to ADM-13): members of the AD role groups. */
 export default function Users() {
   const [data, setData] = useState(null)
   const [q, setQ] = useState('')

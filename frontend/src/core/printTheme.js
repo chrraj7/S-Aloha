@@ -1,7 +1,7 @@
-// Le papier est blanc : un rapport imprimé en thème sombre (le défaut) sort en
-// texte clair sur fond blanc dès que le navigateur n'imprime pas les fonds (son
-// réglage par défaut). On imprime donc toujours en thème clair, puis on rend à
-// l'écran le thème choisi — export PDF du reporting comme Ctrl+P.
+// Paper is white: a report printed in the dark theme (the default) comes out as
+// light text on a white background whenever the browser does not print backgrounds (its
+// default setting). So we always print in the light theme, then give back
+// the chosen theme on screen — reporting PDF export as well as Ctrl+P.
 export function printInLightTheme(root = document.documentElement, target = window) {
   let restore = false
   const before = () => { restore = root.classList.contains('dark'); root.classList.remove('dark') }

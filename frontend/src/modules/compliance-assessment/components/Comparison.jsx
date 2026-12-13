@@ -8,10 +8,10 @@ import DataTable from '../../../core/components/DataTable'
 
 const pct = p => (p === null || p === undefined ? '—' : `${p.toLocaleString('en-GB')} %`)
 const delta = d => (d === null || d === undefined ? '—' : `${d > 0 ? '+' : ''}${d.toLocaleString('en-GB')}`)
-// Évolution d'un score : la hausse en vert, la baisse en rouge (classes `.delta.is-up`, `.delta.is-down`).
+// Change in a score: a rise in green, a fall in red (classes `.delta.is-up`, `.delta.is-down`).
 const tone = d => (d > 0 ? 'delta is-up' : d < 0 ? 'delta is-down' : 'delta')
 
-/** Un score a bougé entre les deux évaluations (un score absent d'un côté ou identique ne compte pas). */
+/** A score has moved between the two assessments (a score missing on one side or identical does not count). */
 const moved = score => score.delta !== null && score.delta !== undefined && score.delta !== 0
 
 function ScoreRow({ label, score, sub, toggle }) {
@@ -29,16 +29,16 @@ function ScoreRow({ label, score, sub, toggle }) {
 }
 
 /**
- * NIS-09 : comparaison avec une autre évaluation du même périmètre — évolution des
- * scores par pilier, objectif et thématique, et exigences dont la réponse a changé.
+ * NIS-09: comparison with another assessment of the same perimeter — change in
+ * scores by pillar, objective and theme, and requirements whose answer has changed.
  */
 export default function Comparison({ assessment }) {
   const [others, setOthers] = useState(null)
   const [otherId, setOtherId] = useState('')
   const [c, setC] = useState(null)
   const [error, setError] = useState('')
-  // Audit de design, A45 : la plupart des lignes n'ont pas bougé ; on ne montre d'abord que les écarts, et les
-  // thématiques d'un objectif se déplient à la demande, comme au questionnaire.
+  // Design audit, A45: most rows have not moved; only the differences are shown first, and the
+  // themes of an objective expand on demand, as in the questionnaire.
   const [onlyMoved, setOnlyMoved] = useState(true)
   const [open, setOpen] = useState(() => new Set())
   const flip = id => setOpen(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
@@ -48,7 +48,7 @@ export default function Comparison({ assessment }) {
       const same = list.filter(a => a.id !== assessment.id && a.perimeterId === assessment.perimeterId)
         .sort((a, b) => (b.validatedAt ?? b.createdAt).localeCompare(a.validatedAt ?? a.createdAt))
       setOthers(same)
-      // Par défaut : la plus récente validée, sinon la plus récente.
+      // By default: the most recent validated one, otherwise the most recent.
       const first = same.find(a => a.status === 'Validated') ?? same[0]
       if (first) setOtherId(String(first.id))
     }).catch(e => setError(e.message))

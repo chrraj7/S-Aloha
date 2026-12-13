@@ -6,9 +6,8 @@ import { confirmAction } from './ConfirmDialog'
 import Loading from './Loading'
 
 /**
- * Fil de commentaires d'un enregistrement (SOC-24). Une note de travail ne se lit et ne
- * s'écrit que par ceux qui traitent l'enregistrement (l'API en décide : `canWriteNotes`) ;
- * elle est marquée et ne se montre jamais au demandeur.
+ * Comment thread of a record (SOC-24). A work note is only read and written by those who handle the record (the API
+ * decides: `canWriteNotes`); it is marked and never shown to the requester.
  */
 export default function Comments({ type, id }) {
   const [data, setData] = useState(null)

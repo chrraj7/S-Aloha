@@ -6,9 +6,9 @@ import { Backlog, Board, Sprints } from '../components/Agile'
 import { Phases, Milestones, Deliverables, Risks, Issues } from '../components/Registers'
 
 /**
- * Onglets d'un projet, selon ses composants (PRJ-03), dans un ordre stable :
- * structure (étapes, phases, jalons, livrables), travail Agile (backlog,
- * sprints, tableau), pilotage (business case et tolérances, risques, incidents).
+ * Tabs of a project, according to its components (PRJ-03), in a stable order:
+ * structure (stages, phases, milestones, deliverables), Agile work (backlog,
+ * sprints, board), steering (business case and tolerances, risks, issues).
  */
 export const tabsFor = (r) => {
   const c = componentsOf(r)

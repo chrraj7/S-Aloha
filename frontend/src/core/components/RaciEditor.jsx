@@ -9,9 +9,9 @@ const ROLES = [
   { code: 'I', label: 'Informed' }
 ]
 
-/** Sélecteur d'utilisateurs / groupes AD avec rôle RACI. */
+/** Picker of AD users / groups with a RACI role. */
 export default function RaciEditor({ value, onChange }) {
-  const fid = useId() // libellés associés à leurs champs (accessibilité)
+  const fid = useId() // labels tied to their fields (accessibility)
   const [role, setRole] = useState('R')
 
   const add = (entry) => {

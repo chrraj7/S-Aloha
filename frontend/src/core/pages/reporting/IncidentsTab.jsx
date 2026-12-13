@@ -7,7 +7,7 @@ import DataTable from '../../components/DataTable'
 
 const SLA_TONE = { 'SLA breached': 't-bad', 'SLA at risk': 't-wait', 'Within SLA': 't-done', 'No SLA': 't-closed' }
 
-/** Onglet Incidents (REP-10 à REP-15). */
+/** Incidents tab (REP-10 to REP-15). */
 export default function IncidentsTab({ data }) {
   const { kpis } = data
   const [filter, setFilter] = useState('')

@@ -1,5 +1,5 @@
-// CAR-10 : la carte dessinée par React Flow. Ce module est chargé à part (React.lazy) : le reste de
-// l'interface ne charge ni la bibliothèque ni sa feuille de style (ADR-0031).
+// CAR-10: the map drawn by React Flow. This module is loaded separately (React.lazy): the rest of
+// the interface loads neither the library nor its style sheet (ADR-0031).
 import React, { useEffect, useMemo } from 'react'
 import { ReactFlow, ReactFlowProvider, Background, Controls, MiniMap, Panel, Handle, Position, MarkerType, useReactFlow } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
@@ -7,7 +7,7 @@ import './map.css'
 import { layout, propagation, handlesFor, NODE_WIDTH, NODE_HEIGHT } from './layout'
 import { ciIconFor } from '../../../core/components/icons'
 
-// Libellés d'accessibilité de React Flow, en français.
+// Accessibility labels of React Flow, in the interface's language.
 const ARIA = {
   'node.a11yDescription.default': 'Enter or space to select; a double click opens the record.',
   'node.a11yDescription.keyboardDisabled': 'Enter or space to select; a double click opens the record.',
@@ -28,7 +28,7 @@ const handles = Object.entries(SIDES).flatMap(([side, position]) => [
   <Handle key={'t-' + side} id={'t-' + side} type="target" position={position} isConnectable={false} />,
 ])
 
-/** Brique d'un élément : l'icône de son type (serveur, réseau, stockage…), puis type, référence et titre, état. */
+/** Building block of an item: the icon of its type (server, network, storage…), then type, reference and title, state. */
 export function CmdbNode({ data }) {
   const n = data.node
   const Icon = ciIconFor(n.kind, n.ciType)
@@ -55,8 +55,8 @@ function Band({ data }) {
 const nodeTypes = { cmdb: CmdbNode, band: Band }
 
 /**
- * Échelle plancher à l'ouverture (audit de design, A41) : une grande carte ajustée à la fenêtre rendait ses
- * textes à moins de 5 px. Elle s'ouvre donc lisible, quitte à être partielle ; « Tout voir » donne la vue d'ensemble.
+ * Minimum scale on opening (design audit, A41): a large map fitted to the window rendered its
+ * text at less than 5 px. So it opens readable, even if partial; "Show all" gives the overview.
  */
 export const OPENING = { minZoom: 0.6, maxZoom: 1 }
 
@@ -76,14 +76,14 @@ function Flow({ map, found, onOpen, failing, touched, incoherent, onSelect }) {
     const byKey = new Map(map.nodes.map(n => [n.key, n]))
     const name = k => { const n = byKey.get(k); return n.hidden ? n.title : n.reference }
     const edges = map.edges.map((e, i) => {
-      // CAR-10 : la flèche suit la propagation d'une panne, de ce qui tombe vers ce qui est touché.
+      // CAR-10: the arrow follows the spread of a failure, from what fails to what is affected.
       const { from, to } = propagation(e)
       const attach = handlesFor(positions[from], positions[to])
       return {
         id: `e${i}`, source: from, target: to, label: e.relation,
         className: touched?.edges.has(i) ? 'is-touched' : undefined, animated: !!touched?.edges.has(i),
         sourceHandle: attach.source, targetHandle: attach.target,
-        // Une arête qui saute une ligne passe en équerre à droite de la colonne, même quand ses deux nœuds sont alignés.
+        // An edge that skips a row turns at right angles to the right of the column, even when its two nodes are aligned.
         ...(attach.source === 's-right' ? { type: 'smoothstep', pathOptions: { offset: 28, borderRadius: 10 } } : {}),
         markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
         ariaLabel: `${e.relation}; a failure of ${name(from)} affects ${name(to)}`,
@@ -117,7 +117,7 @@ function Flow({ map, found, onOpen, failing, touched, incoherent, onSelect }) {
   )
 }
 
-/** La carte : `map` est la réponse de l'API (nœuds, arêtes) ; `found`, la clé du nœud recherché ; `onOpen`, l'ouverture d'une fiche. */
+/** The map: `map` is the API response (nodes, edges); `found`, the key of the searched node; `onOpen`, opening a record. */
 export default function CmdbFlow(props) {
   return (
     <div className="cmdb-flow" role="region" aria-label="CMDB map">

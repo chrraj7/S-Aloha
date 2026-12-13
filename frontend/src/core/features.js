@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 
-// Fonctionnalités optionnelles activées par l'Admin (OPT-04) : l'interface ne montre
-// que ce qui existe. Lues à la connexion et à l'ouverture de la console, puis gardées
-// 30 secondes ; une erreur (API ancienne, réseau) vaut « aucune » : rien d'optionnel ne s'affiche.
+// Optional features enabled by the Admin (OPT-04): the interface shows only
+// what exists. Read at sign-in and when the console opens, then kept
+// 30 seconds; an error (older API, network) counts as "none": nothing optional is shown.
 const MAX_AGE_MS = 30_000
 let cache = { keys: new Set(), at: 0 }
 let pending = null
@@ -15,7 +15,7 @@ const publish = keys => {
   return keys
 }
 
-/** Relit la liste ; `force` ignore le cache (connexion, ouverture de la console, activation). */
+/** Reads the list again; `force` ignores the cache (sign-in, console opening, activation). */
 export function refreshFeatures(force = false) {
   if (!force && Date.now() - cache.at < MAX_AGE_MS) return Promise.resolve(cache.keys)
   if (!pending) {
@@ -29,7 +29,7 @@ export function refreshFeatures(force = false) {
   return pending
 }
 
-/** Ensemble des clés activées, à jour au rendu ; vide tant que la première lecture n'est pas revenue. */
+/** Set of enabled keys, up to date at render; empty until the first read has come back. */
 export function useFeatures() {
   const [keys, setKeys] = useState(cache.keys)
   useEffect(() => {
@@ -40,8 +40,8 @@ export function useFeatures() {
   return keys
 }
 
-/** La première lecture est-elle revenue ? Avant, l'ensemble vide ne dit pas encore « rien d'activé ». */
+/** Has the first read come back? Before that, the empty set does not yet mean "nothing enabled". */
 export const featuresKnown = () => cache.at > 0
 
-/** Pour les tests : repart d'un cache vide. */
+/** For the tests: starts again from an empty cache. */
 export const resetFeatures = () => { cache = { keys: new Set(), at: 0 }; pending = null }

@@ -9,7 +9,7 @@ import './styles.css'
 
 printInLightTheme()
 
-// ORG-13 : le fuseau de l'organisation avant le premier affichage ; sans réponse, celui du poste.
+// ORG-13: the organisation's time zone before the first display; without an answer, the workstation's.
 loadOrganisation().finally(() => createRoot(document.getElementById('root')).render(
   <ErrorBoundary level="app"><BrowserRouter><App /></BrowserRouter></ErrorBoundary>
 ))

@@ -3,7 +3,7 @@ import { api } from '../../api'
 import { withServices } from '../../core/useServices'
 import { requestConfig, catalogField } from './config'
 
-/** Configuration des demandes : modèle du catalogue (REQ-20) en tête, service du catalogue (SLM-10). */
+/** Request configuration: catalogue template (REQ-20) first, catalogue service (SLM-10). */
 export default function useRequestConfig() {
   const [data, setData] = useState(null)
   useEffect(() => {

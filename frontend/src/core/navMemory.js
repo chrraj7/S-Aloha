@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 
-// Épinglés et récents de l'espace Pilotage (NAV-06), gardés dans ce navigateur
-// (localStorage) : un confort, pas une donnée. Ils ne suivent pas l'utilisateur
-// d'un poste à l'autre, et tout échec du stockage (navigation privée) les laisse
-// en mémoire pour la session.
+// Pinned and recent items of the Steering space (NAV-06), kept in this browser
+// (localStorage): a convenience, not data. They do not follow the user
+// from one workstation to another, and any storage failure (private browsing) keeps them
+// in memory for the session.
 const KEYS = { pinned: 's-aloha-nav-pinned', recent: 's-aloha-nav-recent' }
 const LIMITS = { pinned: 8, recent: 5 }
 
-// Seules des adresses internes : une valeur du stockage n'est jamais une URL externe.
+// Internal addresses only: a stored value is never an external URL.
 const valid = (e) => e && typeof e.href === 'string' && e.href.startsWith('/') && !e.href.startsWith('//')
   && typeof e.label === 'string' && (e.reference == null || typeof e.reference === 'string')
 const clean = (e) => ({ href: e.href, label: e.label.slice(0, 200), ...(e.reference ? { reference: e.reference.slice(0, 40) } : {}) })
@@ -27,11 +27,11 @@ const current = () => (state ??= { pinned: read(KEYS.pinned), recent: read(KEYS.
 
 function update(kind, list) {
   state = { ...current(), [kind]: list.slice(0, LIMITS[kind]) }
-  try { localStorage.setItem(KEYS[kind], JSON.stringify(state[kind])) } catch { /* stockage indisponible : la liste reste en mémoire */ }
+  try { localStorage.setItem(KEYS[kind], JSON.stringify(state[kind])) } catch { /* storage unavailable: the list stays in memory */ }
   listeners.forEach((l) => l(state))
 }
 
-/** Une fiche vient d'être ouverte : elle passe en tête des récents (`label` = son titre). */
+/** A record has just been opened: it moves to the top of the recent items (`label` = its title). */
 export function noteVisit({ href, reference, title }) {
   const entry = { href, label: title ?? reference ?? href, reference }
   if (!valid(entry)) return
@@ -40,14 +40,14 @@ export function noteVisit({ href, reference, title }) {
 
 export const isPinned = (href) => current().pinned.some((e) => e.href === href)
 
-/** Épingle la page (`{ href, label, reference? }`), ou la retire si elle l'était. */
+/** Pins the page (`{ href, label, reference? }`), or unpins it if it was pinned. */
 export function togglePin(entry) {
   if (!valid(entry)) return
   const list = current().pinned
   update('pinned', isPinned(entry.href) ? list.filter((e) => e.href !== entry.href) : [...list, clean(entry)])
 }
 
-/** Épinglés et récents, à jour au rendu. */
+/** Pinned and recent items, up to date at render. */
 export function useNavMemory() {
   const [s, setS] = useState(current)
   useEffect(() => {
@@ -58,5 +58,5 @@ export function useNavMemory() {
   return s
 }
 
-/** Pour les tests : relit le stockage. */
+/** For the tests: reads the storage again. */
 export const resetNavMemory = () => { state = null }

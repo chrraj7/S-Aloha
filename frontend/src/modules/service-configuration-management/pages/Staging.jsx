@@ -11,7 +11,7 @@ import DataTable from '../../../core/components/DataTable'
 import Pager from '../../../core/components/Pager'
 import EmptyState from '../../../core/components/EmptyState'
 
-/** Vues du sas : chaque tuile filtre la liste ; « À traiter » réunit ce qui attend une décision. */
+/** Staging area views: each tile filters the list; "To handle" brings together what awaits a decision. */
 const VIEWS = [
   { id: 'open', label: 'To handle', count: s => s.toReconcile + s.conflicts, tone: 'blue', hint: 'To reconcile or in conflict' },
   { id: 'conflict', label: 'In conflict', count: s => s.conflicts, tone: 'red', hint: 'Contradictory criteria', status: 'In conflict' },
@@ -21,7 +21,7 @@ const VIEWS = [
   { id: 'relations', label: 'Proposed relationships', count: s => s.relations ?? 0, tone: 'violet', hint: 'Hosts, Connects to: to validate' },
 ]
 
-/** Un côté d'une relation proposée : l'actif du sas et le CI dont il est rapproché. */
+/** One side of a proposed relationship: the staging area asset and the CI it is reconciled with. */
 function Side({ asset }) {
   return (
     <>
@@ -34,8 +34,8 @@ function Side({ asset }) {
 }
 
 /**
- * CFG-55, CFG-56 : relations déduites par la découverte (hébergement, flux réseau), proposées au gestionnaire. Accepter crée la
- * relation dans la CMDB, une fois les deux actifs rapprochés ; écarter ne la repropose plus.
+ * CFG-55, CFG-56: relationships deduced by discovery (hosting, network flows), proposed to the manager. Accepting creates the
+ * relationship in the CMDB, once both assets are reconciled; dismissing it means it is not proposed again.
  */
 function Relations({ onChanged }) {
   const [rows, setRows] = useState(null)
@@ -62,17 +62,17 @@ function Relations({ onChanged }) {
 }
 const OPEN = ['To reconcile', 'In conflict']
 const SIZE = 25
-/** Correspondance sûre : rapprochement proposé à 100 %, rien à arbitrer. */
+/** Sure match: reconciliation proposed at 100 %, nothing to arbitrate. */
 const safe = a => a.status === 'To reconcile' && a.confidenceScore === 100 && a.matchedCi
 
 /**
- * Sas de staging (CFG-40) : les actifs découverts attendent ici d'être rapprochés d'un CI, créés en CI ou
- * ignorés. Gestionnaires, sur leurs périmètres. F15, étape 4b : vue filtrée et paginée par l'API, lignes en
- * liens, décisions par lot (rapprocher les correspondances sûres, ignorer la sélection), proposition de la
- * CMDB assistée dans la liste.
+ * Staging area (CFG-40): discovered assets wait here to be reconciled with a CI, created as a CI or
+ * ignored. Managers, on their perimeters. F15, step 4b: view filtered and paginated by the API, rows as
+ * links, batch decisions (reconcile the sure matches, ignore the selection), Assisted
+ * CMDB proposal in the list.
  */
 export default function Staging() {
-  const uid = useId() // identifiants uniques : le composant peut être rendu deux fois
+  const uid = useId() // unique identifiers: the component can be rendered twice
   const [params, setParams] = useSearchParams()
   const tabIds = useTabs()
   const view = VIEWS.find(v => v.id === params.get('view')) ?? VIEWS[0]
@@ -108,7 +108,7 @@ export default function Staging() {
   const chosen = open.filter(a => selected.includes(a.id))
   const sure = (chosen.length ? chosen : open).filter(safe)
   const all = open.length > 0 && chosen.length === open.length
-  // Décision par lot : une requête par actif, mêmes règles qu'une à une ; un refus reste affiché.
+  // Batch decision: one request per asset, same rules as one by one; a refusal stays displayed.
   const decide = async (items, label, act) => {
     if (busy || items.length === 0) return
     const failed = []
@@ -172,7 +172,7 @@ export default function Staging() {
               <div className="muted small">{a.detectedType}{a.detectedOs && ` · ${a.detectedOs}`}</div></> },
             { h: 'Address', className: 'mono small', v: a => <>{a.ipAddress ?? '—'}{a.macAddress && <div className="muted">{a.macAddress}</div>}</> },
             { h: 'Sources', className: 'small', v: a => <Sources value={a.sources} /> },
-            // CMA-08, F15 constat 23 : la proposition de la CMDB assistée, dans la liste.
+            // CMA-08, F15 finding 23: the Assisted CMDB proposal, in the list.
             { h: 'Reconciliation', cell: 'wide', v: a => <>
               <ScoreMeter score={a.confidenceScore} rule={a.matchRule} />
               {a.matchedCi && <div className="small">{a.status === 'Reconciled' ? '→ ' : 'proposed: '}<b>{a.matchedCi.reference}</b> {a.matchedCi.title}</div>}
@@ -181,7 +181,7 @@ export default function Staging() {
             { h: 'Seen on', className: 'small', v: a => dateTimeFr(a.lastSeenAt) },
           ]} />
         {data && <Pager page={page} size={SIZE} total={total} label="Staging area pages" onPage={n => goto({ page: String(n) })} />}
-        {/* F15, constat 22 : décider par lot, avec les mêmes règles qu'une à une. */}
+        {/* F15, finding 22: decide by batch, with the same rules as one by one. */}
         {open.length > 0 && (
           <div className="bulk-bar" role="region" aria-label="Batch decision">
             <span>{chosen.length ? `${chosen.length} selected` : 'No selection: the sure matches of the page'}</span>

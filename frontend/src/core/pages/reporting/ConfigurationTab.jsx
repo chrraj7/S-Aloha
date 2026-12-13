@@ -8,7 +8,7 @@ import DataTable from '../../components/DataTable'
 const SOURCES = { IpSweep: 'IP sweep', Snmp: 'SNMP', ActiveDirectory: 'Active Directory' }
 const SUPPORT_TONE = { 'End of support passed': 't-bad', 'End of support near': 't-wait' }
 
-/** Onglet Configuration et inventaire (REP-50 à REP-53) : état de la CMDB à date, découverte de la période. */
+/** Configuration & inventory tab (REP-50 to REP-53): state of the CMDB to date, discovery over the period. */
 export default function ConfigurationTab({ data }) {
   const { kpis, staging, resilience } = data
   return (
@@ -31,7 +31,7 @@ export default function ConfigurationTab({ data }) {
         <Kpi value={kpis.orphans} label="CIs without owner or relationship" />
       </div>
 
-      {/* CAR-20 : la résilience des périmètres gérés (gestionnaires). */}
+      {/* CAR-20: resilience of the managed perimeters (managers). */}
       {resilience && <>
         <ReportHeading tone="teal">Resilience</ReportHeading>
         <div className="kpi-row">

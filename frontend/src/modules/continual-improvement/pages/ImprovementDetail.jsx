@@ -7,14 +7,14 @@ import { dateFr, calendarFr, todayIso } from '../../../core/fields'
 import { improvementConfig } from '../config'
 
 /**
- * CSI-15 : à la date de contrôle, le porteur confirme que le résultat tient, ou décrit ce qui
- * ne tient pas : une nouvelle amélioration, reliée, reprend le sujet.
+ * CSI-15: on the check date, the owner confirms that the result holds, or describes what
+ * does not hold: a new, linked improvement takes up the subject.
  */
 export function FollowUp({ improvement, onDone }) {
   const [note, setNote] = useState('')
   const [msg, setMsg] = useState(null)
   const i = improvement
-  // PER-06 : gestionnaire du périmètre de l'amélioration ; avant tout retour (règle des hooks).
+  // PER-06: manager of the improvement's perimeter; before any return (rules of hooks).
   const isManager = useManagerOn(i.perimeterId)
   if (i.status !== 'Completed' || !i.followUpDate) return null
   if (i.followUpDoneAt) return (
@@ -24,7 +24,7 @@ export function FollowUp({ improvement, onDone }) {
     </div>)
   const user = getUser()
   const can = isManager || i.ownerType === 'Group' || (i.ownerId ?? '').toLowerCase() === (user?.username ?? '').toLowerCase()
-  const due = !!i.followUpDate && i.followUpDate.slice(0, 10) <= todayIso()   // ORG-11 : date du calendrier
+  const due = !!i.followUpDate && i.followUpDate.slice(0, 10) <= todayIso()   // ORG-11: calendar date
   const send = holds => api.improvements.followUp(i.id, { holds, note: note || null })
     .then(r => { setMsg({ ok: true, created: r.created }); onDone() }).catch(e => setMsg({ ok: false, text: e.message }))
   return (

@@ -5,7 +5,7 @@ import { dueDate, fmt } from './exportCsv'
 import { dueDateFr } from '../../fields'
 import DataTable from '../../components/DataTable'
 
-/** Onglet Demandes (REP-60 à REP-63 : indicateurs REQ-40 à REQ-43). */
+/** Requests tab (REP-60 to REP-63: indicators REQ-40 to REQ-43). */
 export default function RequestsTab({ data }) {
   const { kpis } = data
   return (

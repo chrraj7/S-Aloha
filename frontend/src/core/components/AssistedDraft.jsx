@@ -9,10 +9,10 @@ import useManagerOn from '../useManagerOn'
 export const DRAFTING = 'assisted-drafting'
 const ACTIVE = ['Requested', 'In progress']
 const ARTICLE_TYPES = ['Solution', 'Procedure', 'Known error', 'FAQ']
-/** RED-09 : l'intertitre sous lequel la revue s'ajoute à une description déjà remplie (même règle que l'API). */
+/** RED-09: the heading under which the review is added to a description already filled in (same rule as the API). */
 export const REVIEW_HEADING = '## Major incident review'
 
-/** RED-09 : la description qu'« Remplir la description » enregistre. */
+/** RED-09: the description that "Fill the description" saves. */
 export const combine = (current, review) =>
   (current ?? '').trim() === '' ? review : `${current.trimEnd()}\n\n${REVIEW_HEADING}\n\n${review}`
 
@@ -23,7 +23,7 @@ const TASKS = {
 
 const Assisted = () => <span className="c-pill" title="Assisted feature">Assisted</span>
 
-/** Un brouillon d'article (valeur de la proposition, JSON) sous la forme du formulaire de relecture. */
+/** An article draft (value of the proposal, JSON) in the shape of the review form. */
 const articleForm = after => {
   try {
     const a = JSON.parse(after)
@@ -32,9 +32,9 @@ const articleForm = after => {
 }
 
 /**
- * RED-09 : relecture côte à côte, dans un cadre à la hauteur de l'écran : les sources à gauche (lecture), le brouillon à
- * droite (modifiable, aperçu Markdown) ; au-dessus, les avertissements de RED-08 et « La fiche a changé depuis ce
- * brouillon ». Le brouillon se décide ici, par son seul demandeur : il est seul à le voir.
+ * RED-09: side-by-side review, in a frame of the screen's height: the sources on the left (reading), the draft on the
+ * right (editable, Markdown preview); above, the warnings of RED-08 and "The record has changed since this draft". The
+ * draft is decided here, by its requester alone: they are the only one to see it.
  */
 function Review({ task, draft, record, config, onDone, onRedo }) {
   const [form, setForm] = useState(() => (task === 'article' ? articleForm(draft.after) : { text: draft.after }))
@@ -120,10 +120,10 @@ function Review({ task, draft, record, config, onDone, onRedo }) {
 }
 
 /**
- * RED-02 à RED-04, RED-09 : la rédaction assistée sur une fiche. À la demande seulement : un brouillon naît d'un clic.
- * La demande suit son cours (« En préparation… ») ; on peut quitter la page, le brouillon attend sur la fiche ; en échec,
- * le motif et « Réessayer ». Le brouillon prêt s'ouvre en relecture. `invite` : le texte de l'invite calculée sans modèle
- * (RED-02), affiché tant qu'aucune demande ni aucun brouillon n'existe.
+ * RED-02 to RED-04, RED-09: assisted drafting on a record. On request only: a draft is born from a click. The request
+ * runs its course ("Preparing…"); the page can be left, the draft waits on the record; on failure, the reason and
+ * "Retry". The ready draft opens for review. `invite`: the text of the invitation computed without a model (RED-02),
+ * shown as long as there is neither a request nor a draft.
  */
 export default function AssistedDraft({ task, record, config, reload, invite }) {
   const { type, field, ask } = TASKS[task]
@@ -134,18 +134,18 @@ export default function AssistedDraft({ task, record, config, reload, invite }) 
   const load = useCallback(() => Promise.all([
     Promise.resolve().then(() => config.api.proposals(record.id)).catch(() => []),
     Promise.resolve().then(() => api.assistedDrafting.list(type, record.id)).catch(() => []),
-    // RED-13 : une tâche que l'Admin ne propose pas ne se demande pas ; un brouillon déjà là reste à décider.
+    // RED-13: a task the Admin does not offer cannot be requested; a draft already there stays to be decided.
     Promise.resolve().then(() => api.assistedDrafting.settings()).catch(() => null),
   ]).then(([proposals, requests, settings]) => setState({
     draft: (proposals ?? []).find(p => p.feature === DRAFTING && p.field === field) ?? null,
     request: (requests ?? [])[0] ?? null,
     offered: (settings?.tasks ?? []).includes(task),
-    // RED-11 : la durée habituelle d'une demande de cette tâche, sur 30 jours.
+    // RED-11: the usual length of a request of this task, over 30 days.
     usual: settings?.usualSeconds?.[task] ?? null,
   })), [config, record.id, type, field, task])
 
   useEffect(() => { load() }, [load, record.updatedAt])
-  // La demande en cours se relit toutes les 3 secondes : le brouillon arrive entier (RED-04).
+  // The current request is read again every 3 seconds: the draft arrives whole (RED-04).
   const waiting = ACTIVE.includes(state.request?.status) && !state.draft
   useEffect(() => {
     if (!waiting) return undefined
@@ -185,8 +185,8 @@ export default function AssistedDraft({ task, record, config, reload, invite }) 
 }
 
 /**
- * RED-02 : l'encadré « Connaissance » d'un incident Résolu ou Clos dont la résolution est renseignée : ses articles reliés,
- * ou l'invite à préparer un brouillon — calculée sans modèle.
+ * RED-02: the "Knowledge" box of a Resolved or Closed incident whose resolution is filled in: its linked articles, or
+ * the invitation to prepare a draft — computed without a model.
  */
 export function IncidentKnowledge({ incident, config, reload }) {
   const [articles, setArticles] = useState(null)
@@ -205,7 +205,7 @@ export function IncidentKnowledge({ incident, config, reload }) {
   </>
 }
 
-/** RED-01, RED-03 : la revue d'un problème relié à au moins un incident majeur, pour qui peut le modifier (gestionnaire). */
+/** RED-01, RED-03: the review of a problem linked to at least one major incident, for whoever can change it (manager). */
 export function ProblemReview({ problem, config, reload }) {
   const manager = useManagerOn(problem.perimeterId)
   const [major, setMajor] = useState(false)

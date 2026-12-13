@@ -12,7 +12,7 @@ import EmptyState from '../../../core/components/EmptyState'
 
 const EMPTY = { name: '', description: '', serviceId: '', requiresApproval: true, targetHours: '', fulfillmentGroup: '', active: true, tasks: [] }
 
-/** REQ-24 : tâches prédéfinies du modèle, recopiées sur la demande à l'approbation. */
+/** REQ-24: predefined tasks of the template, copied onto the request on approval. */
 export function TaskTemplates({ tasks, onChange }) {
   const set = (i, patch) => onChange(tasks.map((t, j) => (j === i ? { ...t, ...patch } : t)))
   return (
@@ -31,7 +31,7 @@ export function TaskTemplates({ tasks, onChange }) {
   )
 }
 
-/** Carte d'un modèle proposé : « Demander » ouvre la demande, le modèle déjà choisi (F15, constat 34). */
+/** Card of an offered template: "Request" opens the request, with the template already chosen (F15, finding 34). */
 function CatalogCard({ item, service }) {
   return (
     <li className="card catalog-card">
@@ -49,16 +49,16 @@ function CatalogCard({ item, service }) {
 }
 
 /**
- * REQ-20 : catalogue de demandes. Chaque modèle donne l'objet demandé, le service, l'approbation
- * requise (REQ-21), le délai cible en heures de service (REQ-22) et le groupe d'exécution
- * (REQ-23). Tenu par les gestionnaires ; un modèle se désactive plutôt que de se supprimer.
- * F15, constats 34 et 35 : la porte d'entrée du libre-service, en cartes « Demander » ; le
- * tableau de gestion (groupe d'exécution, modèles désactivés) est réservé aux gestionnaires.
+ * REQ-20: request catalogue. Each template gives the requested item, the service, the required
+ * approval (REQ-21), the target time in service hours (REQ-22) and the fulfilment group
+ * (REQ-23). Maintained by the managers; a template is disabled rather than deleted.
+ * F15, findings 34 and 35: the front door of self-service, as "Request" cards; the
+ * management table (fulfilment group, disabled templates) is reserved for managers.
  */
 export default function RequestCatalog() {
-  const fid = useId() // libellés associés à leurs champs (accessibilité)
+  const fid = useId() // labels tied to their fields (accessibility)
   const [items, setItems] = useState(null)
-  const [f, setF] = useState(null)   // modèle en édition (id absent : nouveau)
+  const [f, setF] = useState(null)   // template being edited (no id: new)
   const [error, setError] = useState('')
   const services = useServices() ?? []
   const manager = useManagesPerimeter()
@@ -100,7 +100,7 @@ export default function RequestCatalog() {
           <EmptyState title="No template matches" action={<Link className="btn ghost" to="/requests?new=1">Make a free request</Link>}>
             Try other words, or describe your need in a free request.</EmptyState>
         ) : (
-          // Catalogue vide : le gestionnaire qui peut le remplir y est mené ; les autres font une demande libre.
+          // Empty catalogue: the manager who can fill it is led to it; the others make a free request.
           <EmptyState title="No template offered yet" action={<>
             {manager && <button className="btn" onClick={() => setManage(true)}>Manage the catalogue</button>}
             <Link className={manager ? 'btn ghost' : 'btn'} to="/requests?new=1">Make a free request</Link></>}>

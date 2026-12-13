@@ -24,10 +24,10 @@ import EmptyState from '../../../core/components/EmptyState'
 const METHODS = { FIVE_WHYS: '5 Whys', ISHIKAWA: 'Ishikawa (6M)', FTA: 'Fault tree analysis (FTA)' }
 
 /**
- * PRB-30, KB-12 : une erreur connue se documente dans la base de connaissances.
- * L'article (type Erreur connue, brouillon) reprend le titre, les symptômes et le
- * contournement, et se relie au problème ; s'il existe déjà, la fiche y renvoie. Son brouillon
- * naît dans le périmètre du problème (PER-04), comme le changement de CHG-23.
+ * PRB-30, KB-12: a known error is documented in the knowledge base.
+ * The article (Known error type, draft) takes up the title, the symptoms and the
+ * workaround, and is linked to the problem; if it already exists, the record points to it. Its draft
+ * is created in the problem's perimeter (PER-04), like the change of CHG-23.
  */
 export function KnownErrorArticle({ p }) {
   const [article, setArticle] = useState(undefined)
@@ -67,9 +67,9 @@ export function KnownErrorArticle({ p }) {
 }
 
 /**
- * CHG-23 : le correctif d'un problème se met en œuvre par un changement. Créé depuis la fiche,
- * il reprend le titre et la description, et se relie au problème ; il naît dans le périmètre
- * du problème, sans quoi l'API refuse pour un utilisateur de plusieurs périmètres (PER-04).
+ * CHG-23: the fix of a problem is implemented through a change. Created from the record,
+ * it takes up the title and the description, and is linked to the problem; it is created in the
+ * problem's perimeter, otherwise the API refuses for a user with several perimeters (PER-04).
  */
 export function ProblemChange({ p }) {
   const [error, setError] = useState('')
@@ -96,22 +96,22 @@ export function ProblemChange({ p }) {
 }
 
 /**
- * Fiche d'un problème (F15, constat 53) : la fiche commune, avec ses onglets propres (analyse de
- * cause racine, actions correctives), l'article d'erreur connue et le correctif sous les
- * informations, les cas similaires dans la colonne de contexte.
+ * Problem record (F15, finding 53): the shared record page, with its own tabs (root cause
+ * analysis, corrective actions), the known error article and the fix below the
+ * information, the similar cases in the context column.
  */
 export default function ProblemDetail() {
   const config = useCategoryConfig(useServiceConfig(problemConfig), 'problem')
-  // F15, constat 20 : une action ouverte depuis « Actions correctives » (`#action-12`) ouvre l'onglet.
+  // F15, finding 20: an action opened from "Corrective actions" (`#action-12`) opens the tab.
   const toAction = useLocation().hash.startsWith('#action-')
-  // RED-01 : la revue d'un incident majeur, la rédaction assistée activée.
+  // RED-01: the review of a major incident, with assisted drafting enabled.
   const drafting = useFeatures().has(DRAFTING)
   if (!config) return <Loading page />
   return (
     <RecordDetail config={toAction ? { ...config, defaultTab: 'Corrective actions' } : config}
       tab={r => [
         { label: 'Root-cause analysis', render: (p, reload) => <Rca p={p} onSaved={reload} /> },
-        // Le compte par la pastille commune des onglets, plus dans le libellé.
+        // The count through the shared tab badge, no longer in the label.
         { label: 'Corrective actions', count: r.actions.length, render: (p, reload) => <ActionsTab p={p} onSaved={reload} /> },
       ]}
       aside={r => <SimilarCases type="problem" id={r.id} />}>
@@ -124,18 +124,18 @@ export default function ProblemDetail() {
 function Rca({ p, onSaved }) {
   const isManager = useManagerOn(p.perimeterId)
   const [current, setCurrent] = useState(p.analyses[p.analyses.length - 1] || null)
-  // Initialisation paresseuse : passée en valeur, l'expression était
-  // réévaluée à CHAQUE rendu, et une analyse qu'on démarre (sans dataJson)
-  // faisait planter l'onglet — aucune analyse ne pouvait être créée (B1).
+  // Lazy initialisation: passed as a value, the expression was
+  // re-evaluated on EVERY render, and an analysis being started (without dataJson)
+  // crashed the tab — no analysis could be created (B1).
   const [data, setData] = useState(() => (current ? JSON.parse(current.dataJson) : {}))
   const [msg, setMsg] = useState('')
   const [deleting, setDeleting] = useState(false)
 
   const start = (method) => { setCurrent({ method, id: null }); setData({}) }
-  // SOC-14 : un gestionnaire supprime une analyse (doublon, méthode abandonnée).
+  // SOC-14: a manager deletes an analysis (duplicate, abandoned method).
   const remove = () => api.analyses.remove(p.id, current.id).then(() => { setDeleting(false); setCurrent(null); setMsg(''); onSaved() })
   const open = (a) => { setCurrent(a); setData(JSON.parse(a.dataJson)) }
-  // PRB-07 : un gestionnaire retient la conclusion de l'analyse comme cause racine du problème.
+  // PRB-07: a manager keeps the analysis conclusion as the problem's root cause.
   const validate = () => api.analyses.validate(p.id, current.id)
     .then(a => { setCurrent(a); setMsg('Conclusion kept as the problem\'s root cause.'); onSaved() }).catch(e => setMsg(e.message))
 
@@ -191,13 +191,13 @@ function Rca({ p, onSaved }) {
 
 function ActionsTab({ p, onSaved }) {
   const isManager = useManagerOn(p.perimeterId)
-  // L'action désignée par l'adresse (`#action-12`) est amenée à l'écran et reçoit le focus.
+  // The action designated by the address (`#action-12`) is brought on screen and receives the focus.
   const { hash } = useLocation()
   useEffect(() => {
     const el = hash.startsWith('#action-') && document.getElementById(hash.slice(1))
     if (el) { el.scrollIntoView?.({ block: 'center' }); el.focus() }
   }, [hash])
-  const fid = useId() // libellés associés à leurs champs (accessibilité)
+  const fid = useId() // labels tied to their fields (accessibility)
   const nav = useNavigate()
   const [deleting, setDeleting] = useState(null)
   const [showForm, setShowForm] = useState(false)
@@ -212,10 +212,10 @@ function ActionsTab({ p, onSaved }) {
   const setStatus = (a, status) =>
     api.actions.update(a.id, { title: a.title, description: a.description, status, dueDate: a.dueDate, raci: a.raci })
       .then(onSaved).catch(e => setMsg(e.message))
-  // PRB-25 : le R demande à l'A d'approuver l'action ; seul l'A (ou un gestionnaire) la termine.
+  // PRB-25: the R asks the A to approve the action; only the A (or a manager) completes it.
   const askApproval = a => api.actions.requestApproval(a.id).then(onSaved).catch(e => setMsg(e.message))
-  // PRB-27 : le changement reprend le titre et la description de l'action, puis lui est rattaché (et relié au problème) ;
-  // il naît dans le périmètre du problème, sans quoi l'API refuse pour un utilisateur de plusieurs périmètres (PER-04).
+  // PRB-27: the change takes up the title and the description of the action, then is attached to it (and linked to the problem);
+  // it is created in the problem's perimeter, otherwise the API refuses for a user with several perimeters (PER-04).
   const createChange = async a => {
     try {
       const c = await api.changes.create({

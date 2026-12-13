@@ -1,7 +1,7 @@
-// Cartographie de la CMDB (F19) : mise en page en trois tiers, sans dépendance, pour la carte
-// (React Flow) comme pour la vue en tableau.
+// CMDB map (F19): layout in three tiers, without a dependency, for the map
+// (React Flow) as well as for the table view.
 
-/** CAR-01 : les trois tiers, du haut vers le bas. */
+/** CAR-01: the three tiers, from top to bottom. */
 export const TIERS = [
   { tier: 2, label: 'Tier 2 — Business' },
   { tier: 1, label: 'Tier 1 — Applications and data' },
@@ -10,13 +10,13 @@ export const TIERS = [
 export const tierLabel = t => TIERS.find(x => x.tier === t)?.label ?? ''
 
 /**
- * CFG-05, CAR-03 : la panne de la cible touche la source (« dépend de », « se connecte à », relations des données) ;
- * sinon celle de la source touche la cible (« héberge », « fait partie de », « supporte » un service).
+ * CFG-05, CAR-03: the failure of the target affects the source ("Depends on", "Connects to", data relationships);
+ * otherwise that of the source affects the target ("Hosts", "Part of", "supports" a service).
  */
 const FROM_TARGET = ['Depends on', 'Connects to', 'Owns', 'Reads', 'Writes']
 export const failureFlowsFromTarget = relation => FROM_TARGET.includes(relation)
 
-/** Arête dans le sens de la propagation d'une panne : de ce qui tombe vers ce qui est touché. */
+/** Edge in the direction of a failure's spread: from what fails to what is affected. */
 export const propagation = e => failureFlowsFromTarget(e.relation)
   ? { from: e.target, to: e.source } : { from: e.source, to: e.target }
 
@@ -25,13 +25,13 @@ export const NODE_HEIGHT = 64
 const GAP_X = 40
 const GAP_Y = 40
 const BAND_PADDING = 36
-/** Écart vertical au-delà duquel une arête saute au moins une ligne (deux lignes voisines, même de deux tiers, sont plus proches). */
+/** Vertical gap beyond which an edge skips at least one row (two neighbouring rows, even from two tiers, are closer). */
 const LONG_EDGE = NODE_HEIGHT + 2 * BAND_PADDING + 4
 
 /**
- * Points d'attache d'une arête (CAR-10), de ce qui tombe (`from`) vers ce qui est touché (`to`) : vers le haut ou le bas
- * entre deux lignes voisines ; par le côté droit quand elle saute une ligne, pour ne pas traverser les nœuds entre les deux ;
- * par le bas entre deux nœuds d'une même ligne.
+ * Attachment points of an edge (CAR-10), from what fails (`from`) to what is affected (`to`): up or down
+ * between two neighbouring rows; through the right side when it skips a row, so as not to cross the nodes in between;
+ * through the bottom between two nodes of the same row.
  */
 export function handlesFor(from, to) {
   const dy = to.y - from.y
@@ -40,19 +40,19 @@ export function handlesFor(from, to) {
   return dy < 0 ? { source: 's-top', target: 't-bottom' } : { source: 's-bottom', target: 't-top' }
 }
 
-/** Nœuds par ligne dans un tier : au-delà, le tier s'étend sur plusieurs lignes. */
+/** Nodes per row in a tier: beyond that, the tier spreads over several rows. */
 export const PER_ROW = 10
 
 const byText = (a, b) => (a.distance ?? 0) - (b.distance ?? 0) || (a.reference || a.title).localeCompare(b.reference || b.title, 'fr')
 
 /**
- * Niveau d'un nœud dans son tier : ce dont un autre nœud du même tier dépend se place en dessous de lui
- * (les données sous l'application qui les lit, l'hôte sous la machine qu'il héberge). 0 en haut ; un
- * cycle s'arrête au nombre de nœuds du tier.
+ * Level of a node in its tier: what another node of the same tier depends on is placed below it
+ * (the data below the application that reads it, the host below the machine it hosts). 0 at the top; a
+ * cycle stops at the number of nodes in the tier.
  */
 function levels(row, edges) {
   const keys = new Set(row.map(n => n.key))
-  const below = new Map(row.map(n => [n.key, []]))   // consommateur → fournisseurs du même tier
+  const below = new Map(row.map(n => [n.key, []]))   // consumer → suppliers of the same tier
   for (const e of edges) {
     const { from, to } = propagation(e)
     if (keys.has(from) && keys.has(to) && from !== to) below.get(to).push(from)
@@ -69,10 +69,10 @@ function levels(row, edges) {
 }
 
 /**
- * Positions des nœuds : un tier par bande, de haut en bas (CAR-01) ; dans un tier, une sous-ligne par
- * niveau (voir `levels`), et au-delà de PER_ROW nœuds, plusieurs lignes. Dans une ligne, les nœuds sont
- * rangés au barycentre de leurs voisins (deux passes), pour croiser moins d'arêtes.
- * Renvoie { positions: { clé: { x, y } }, bands: [{ tier, label, y, height }], width }.
+ * Node positions: one tier per band, from top to bottom (CAR-01); within a tier, one sub-row per
+ * level (see `levels`), and beyond PER_ROW nodes, several rows. Within a row, the nodes are
+ * placed at the barycentre of their neighbours (two passes), to cross fewer edges.
+ * Returns { positions: { key: { x, y } }, bands: [{ tier, label, y, height }], width }.
  */
 export function layout(nodes, edges) {
   const neighbours = new Map(nodes.map(n => [n.key, []]))
@@ -80,7 +80,7 @@ export function layout(nodes, edges) {
     neighbours.get(e.source)?.push(e.target)
     neighbours.get(e.target)?.push(e.source)
   }
-  // Lignes de chaque tier : par niveau, puis coupées à PER_ROW.
+  // Rows of each tier: by level, then cut at PER_ROW.
   const tiers = TIERS.map(({ tier, label }) => {
     const row = nodes.filter(n => n.tier === tier).sort(byText)
     const level = levels(row, edges)
@@ -127,8 +127,8 @@ export function layout(nodes, edges) {
 }
 
 /**
- * CAR-12 : ce que touche la panne d'un nœud, sur la carte — de proche en proche, dans le sens de la propagation.
- * Renvoie { nodes: Set des clés touchées (sans le nœud lui-même), edges: Set des indices d'arêtes parcourues }.
+ * CAR-12: what the failure of a node affects, on the map — step by step, in the direction of the spread.
+ * Returns { nodes: Set of the affected keys (without the node itself), edges: Set of the indices of the edges traversed }.
  */
 export function touchedBy(map, key) {
   const out = new Map()
@@ -148,7 +148,7 @@ export function touchedBy(map, key) {
   return { nodes, edges }
 }
 
-/** CAR-11 : lignes de la vue en tableau — une par relation, puis les nœuds sans relation. */
+/** CAR-11: rows of the table view — one per relationship, then the nodes without a relationship. */
 export function tableRows(map) {
   const byKey = new Map(map.nodes.map(n => [n.key, n]))
   const linked = new Set()
@@ -162,8 +162,8 @@ export function tableRows(map) {
     || (a.node?.reference || a.node?.title || '').localeCompare(b.node?.reference || b.node?.title || '', 'fr'))
 }
 
-/** Libellé d'un nœud : sa référence et son titre ; un CI d'un autre périmètre n'est pas décrit (CAR-08). */
+/** Label of a node: its reference and its title; a CI from another perimeter is not described (CAR-08). */
 export const nodeName = n => !n ? '' : n.hidden ? n.title : `${n.reference} ${n.title}`
 
-/** Lien vers la fiche d'un nœud, ou null pour un CI d'un autre périmètre. */
+/** Link to the record of a node, or null for a CI from another perimeter. */
 export const nodeHref = n => !n || n.hidden ? null : n.kind === 'service' ? `/services/${n.id}` : `/configuration/${n.id}`

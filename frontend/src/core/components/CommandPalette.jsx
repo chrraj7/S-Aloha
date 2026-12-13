@@ -8,7 +8,7 @@ import useFocusTrap from '../useFocusTrap'
 import { confirmLeave } from '../unsavedGuard'
 import { IconClock, IconConsole, IconPlus, IconSearch, NAV_ICONS } from './icons'
 
-/** Options de la palette, dans l'ordre : fiche par sa référence, récents, pages, créations. */
+/** Options of the palette, in order: record by its reference, recent ones, pages, creations. */
 function optionsFor(query, all, recent, creations, features) {
   const key = fold(query)
   const out = []
@@ -24,10 +24,9 @@ function optionsFor(query, all, recent, creations, features) {
 }
 
 /**
- * NAV-03 : palette « Aller à » (Ctrl K). Elle trouve une page du menu (rôle et
- * fonctionnalités compris), une fiche récente, une création permise, et ouvre une
- * fiche par sa référence (`GET /api/links/resolve`, bornée aux périmètres de
- * l'utilisateur). Fenêtre modale : Échap ou un clic à côté la ferment.
+ * NAV-03: "Go to" palette (Ctrl K). It finds a page of the menu (role and features included), a recent record, an
+ * allowed creation, and opens a record by its reference (`GET /api/links/resolve`, bounded to the user's perimeters).
+ * Modal window: Escape or a click beside it closes it.
  */
 export default function CommandPalette({ tree, creations, features, onClose }) {
   const nav = useNavigate()
@@ -46,7 +45,7 @@ export default function CommandPalette({ tree, creations, features, onClose }) {
 
   const choose = (o) => {
     if (!o || busy) return
-    // Saisie non enregistrée sur une fiche : confirmer avant de la quitter (F15, constat 39).
+    // Unsaved input on a record: confirm before leaving it (F15, finding 39).
     if (!confirmLeave()) return
     if (o.kind === 'reference') {
       setBusy(true)

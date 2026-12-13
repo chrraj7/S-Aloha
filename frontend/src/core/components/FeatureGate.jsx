@@ -5,9 +5,9 @@ import { featuresKnown, useFeatures } from '../features'
 import Loading from './Loading'
 
 /**
- * Page d'une fonctionnalité optionnelle (OPT-04) : sans elle, le menu ne la montre pas, mais une adresse
- * gardée ou un lien y mène encore. Coupée, la page dit pourquoi et où l'activer, au lieu d'appeler une API
- * qui répond 404. `title` : titre de la page ; `name` : la fonctionnalité, sujet de la phrase.
+ * Page of an optional feature (OPT-04): without it, the menu does not show it, but a kept address or a link still leads
+ * there. Switched off, the page says why and where to enable it, instead of calling an API that answers 404.
+ * `title`: title of the page; `name`: the feature, subject of the sentence.
  */
 export default function FeatureGate({ feature, title, name, children }) {
   const features = useFeatures()

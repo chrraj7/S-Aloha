@@ -4,17 +4,17 @@ import DataTable from '../../../core/components/DataTable'
 
 const W = 640, H = 240, M = { top: 16, right: 56, bottom: 28, left: 36 }
 const day = calendarDayMonthFr
-/** Graduations rondes de l'axe des points (0, 5, 10…). */
+/** Round ticks of the points axis (0, 5, 10…). */
 const ticks = (max) => {
   const step = max <= 10 ? 2 : max <= 25 ? 5 : max <= 50 ? 10 : Math.ceil(max / 5 / 10) * 10
   return Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step)
 }
 
 /**
- * Burndown d'un sprint (PRJ-13) : points restants (série) et ligne idéale
- * (référence en pointillé, identifiée aussi par son étiquette, pas par la seule
- * couleur). Réticule au survol, vue tableau, couleurs validées en clair et en
- * sombre (--chart-series, --chart-reference).
+ * Burndown of a sprint (PRJ-13): remaining points (series) and ideal line
+ * (dotted reference, also identified by its label, not by colour
+ * alone). Crosshair on hover, table view, colours validated in light and
+ * dark (--chart-series, --chart-reference).
  */
 export default function BurndownChart({ data, sprintName }) {
   const [hover, setHover] = useState(null)
@@ -24,7 +24,7 @@ export default function BurndownChart({ data, sprintName }) {
 
   const maxY = Math.max(data.total, 1)
   let yTicks = ticks(maxY)
-  // L'axe monte jusqu'à la graduation ronde suivante : le haut de la courbe garde un repère.
+  // The axis goes up to the next round tick: the top of the line keeps a reference mark.
   if (yTicks[yTicks.length - 1] < maxY) yTicks = [...yTicks, yTicks[yTicks.length - 1] + (yTicks[1] - yTicks[0])]
   const top = yTicks[yTicks.length - 1]
   const x = (i) => M.left + (i * (W - M.left - M.right)) / (days.length - 1)

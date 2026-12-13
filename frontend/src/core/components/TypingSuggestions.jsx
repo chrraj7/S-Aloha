@@ -3,9 +3,9 @@ import { api } from '../../api'
 import SearchHits from './SearchHits'
 
 /**
- * RAG-11 : cas similaires dès la saisie du titre d'un incident ou d'une demande — une
- * solution publiée ou un incident déjà résolu évite parfois de créer l'enregistrement.
- * Requête après une courte pause de frappe ; échec silencieux.
+ * RAG-11: similar cases as soon as the title of an incident or a request is typed — a
+ * published solution or an already resolved incident sometimes avoids creating the record.
+ * Request after a short typing pause; silent failure.
  */
 export default function TypingSuggestions({ text, delay = 400 }) {
   const [hits, setHits] = useState([])

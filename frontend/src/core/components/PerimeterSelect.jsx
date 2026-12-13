@@ -1,11 +1,11 @@
 import React, { useId } from 'react'
 
 /**
- * Choix du périmètre (PER-04 à la création, PER-07 au déplacement). Masqué quand
- * l'utilisateur n'a qu'un périmètre : l'API le retient d'office.
+ * Perimeter choice (PER-04 on creation, PER-07 on move). Hidden when
+ * the user has only one perimeter: the API picks it automatically.
  */
 export default function PerimeterSelect({ perimeters, value, onChange, disabled, required }) {
-  const fid = useId() // libellés associés à leurs champs (accessibilité)
+  const fid = useId() // labels tied to their fields (accessibility)
   if (perimeters.length < 2) return null
   return (
     <div className="field field-perimeter">

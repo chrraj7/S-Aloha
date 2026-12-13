@@ -9,13 +9,13 @@ import { ProjectsProgress, RiskMatrix } from '../../../core/pages/reporting/Chan
 import { fmt } from '../../../core/pages/reporting/exportCsv'
 
 const OUT = 'Out of tolerance'
-const CRITICAL = 15   // score probabilité × impact d'un risque critique (REP-34)
+const CRITICAL = 15   // probability × impact score of a critical risk (REP-34)
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`
 
 /**
- * Portefeuille des projets (PRJ-35) : les projets en cours ou suspendus d'un coup d'œil —
- * combien, où ils en sont, lesquels sortent de leurs tolérances, quels risques pèsent.
- * Mêmes données et mêmes calculs que l'onglet « Changements & projets » du reporting.
+ * Project portfolio (PRJ-35): the projects in progress or suspended at a glance —
+ * how many, where they stand, which ones leave their tolerances, which risks weigh on them.
+ * Same data and same calculations as the reporting's "Changes & projects" tab.
  */
 export default function Portfolio() {
   const [params, setParams] = useSearchParams()
@@ -39,7 +39,7 @@ export default function Portfolio() {
   const critical = cells.filter(c => c.probability * c.impact >= CRITICAL).reduce((n, c) => n + c.count, 0)
   const methods = [...new Set(projects.map(p => p.method))].sort((a, b) => a.localeCompare(b, 'fr'))
     .map(m => ({ label: m, count: count(p => p.method === m) }))
-  // Les projets qui demandent une décision d'abord : hors tolérance, puis à surveiller.
+  // The projects that require a decision first: out of tolerance, then to watch.
   const rank = (p) => [p.tolerance.time, p.tolerance.cost].includes(OUT) ? 0
     : [p.tolerance.time, p.tolerance.cost].includes('To watch') ? 1 : 2
   const ordered = [...projects].sort((a, b) => rank(a) - rank(b))

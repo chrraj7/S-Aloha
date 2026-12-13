@@ -8,9 +8,9 @@ import DataTable from '../../components/DataTable'
 const rateTone = (r) => r == null ? 't-closed' : r >= 95 ? 't-done' : r >= 80 ? 't-wait' : 't-bad'
 
 /**
- * Onglet Conformité & métriques (REP-40 à REP-43) : NIS 2, niveaux de service,
- * amélioration continue et connaissances. Les déclarations réglementaires y
- * prendront place avec leur module.
+ * Compliance & metrics tab (REP-40 to REP-43): NIS 2, service levels,
+ * continual improvement and knowledge. Regulatory notifications will
+ * take their place here with their module.
  */
 export default function ComplianceTab({ data }) {
   const { nis2, nis2Pending = [], sla, improvements, knowledge, regulatory = [], availability = [] } = data
@@ -47,7 +47,7 @@ export default function ComplianceTab({ data }) {
       </div>
 
       <div className="report-grid wide">
-        {/* REP-44, DRG-20 : déclarations réglementaires de la période et respect des délais légaux. */}
+        {/* REP-44, DRG-20: regulatory notifications of the period and compliance with legal deadlines. */}
         <div className="card">
           <h3 className="card-title">Regulatory notifications</h3>
           {regulatory.every(r => r.total === 0) ? <p className="muted small">No notification over the period.</p> : (
@@ -83,7 +83,7 @@ export default function ComplianceTab({ data }) {
               <li key={a.id}><Link to={`/agreements/${a.id}`}>{a.reference}</Link> {a.title} — {a.service}, review planned on {calendarFr(a.reviewDate)}</li>))}</ul>
           )}
         </div>
-        {/* SLM-31 : disponibilité mesurée des SLA dotés d'une cible, sur la période. */}
+        {/* SLM-31: measured availability of SLAs with a target, over the period. */}
         {availability.length > 0 && <div className="card">
           <h3 className="card-title">Availability of services under SLA</h3>
           <DataTable compact rows={availability} columns={[

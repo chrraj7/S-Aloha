@@ -3,21 +3,21 @@ import { titleField, descriptionField, ownerField, dateFr, dateTimeFr, calendarF
 
 export const ARTICLE_TYPES = ['Solution', 'Procedure', 'Known error', 'FAQ']
 
-// Gestion des connaissances (ITIL) : maintenir et améliorer l'usage
-// efficace, efficient et pratique de l'information et des connaissances.
+// Knowledge management (ITIL): maintain and improve the effective,
+// efficient and convenient use of information and knowledge.
 export const knowledgeConfig = {
-  // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
-  // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
+  // F15, step 6: target record (action header, information in reading mode by blocks).
+  // Intent of the step (main button of the record): a step that stops or goes back is never the filled button.
   stepIntent: (from, to) => ({ Archived: 'stop', Draft: 'back' }[to]),
   stepLabel: (from, to) => ({ Published: 'Publish', Archived: 'Archive', Draft: 'Back to draft' }[to]),
-  // F15, constat 70 : on vient lire un article : la fiche s'ouvre sur cet onglet.
+  // F15, finding 70: one comes to read an article: the record opens on that tab.
   defaultTab: 'Reading',
   title: 'Knowledge',
   sub: 'Solutions, procedures, known errors and FAQ: find an answer, or write the missing one.',
   api: api.knowledge, basePath: '/knowledge', linkType: 'article',
   createLabel: '+ Write an article', createTitle: 'New article',
   empty: 'No article in the knowledge base.', ownerLabel: 'That I own',
-  // La page porte déjà « Chercher d'abord » (par le sens) : le champ du registre filtre la liste, et le dit.
+  // The page already carries "Search first" (by meaning): the register's field filters the list, and says so.
   searchLabel: 'Filter the articles', searchSubmit: 'Filter', searchPlaceholder: 'Title, keywords, content',
   filter: { key: 'type', label: 'All types', options: ARTICLE_TYPES },
   statuses: [

@@ -8,9 +8,9 @@ import Notice from '../components/Notice'
 import { useOrganisation } from '../organisation'
 import { LoginIdentity, SupportContact } from '../components/OrganisationBrand'
 
-// Ce que l'outil permet de faire, pas la liste de ses menus. Chaque bloc
-// renvoie à une fonctionnalité existante (docs/reference/regles-metier.md) ;
-// les fonctionnalités assistées, que l'Admin active, viennent en tête (F14).
+// What the tool lets you do, not the list of its menus. Each block
+// points to an existing feature (docs/reference/business-rules.md);
+// the assisted features, which the Admin enables, come first (F14).
 const FEATURES = [
   { Icon: IconIncident, title: 'Tickets triaged as they are entered',
     text: 'Category, service, group and impact suggested from resolved incidents; probable outages flagged.' },
@@ -29,7 +29,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false)
   const nav = useNavigate()
   const [params] = useSearchParams()
-  // ORG-03 à ORG-06 : l'organisation sur la carte de connexion ; le panneau de marque et ses quatre blocs restent.
+  // ORG-03 to ORG-06: the organisation on the sign-in card; the brand panel and its four blocks stay.
   const org = useOrganisation()
 
   const submit = async (e) => {
@@ -37,8 +37,8 @@ export default function Login() {
     setError(''); setBusy(true)
     try {
       setUser(await api.login(username, password))
-      refreshFeatures(true)   // OPT-04 : fonctionnalités activées, lues à la connexion
-      nav(safeNext(params.get('next')), { replace: true })   // constat 83 : la page demandée
+      refreshFeatures(true)   // OPT-04: enabled features, read at sign-in
+      nav(safeNext(params.get('next')), { replace: true })   // finding 83: the requested page
     } catch (e) { setError(e.message) }
     finally { setBusy(false) }
   }
@@ -111,7 +111,7 @@ export default function Login() {
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
           <SupportContact org={org} />
-          {/* ORG-04 : ce lien reste, aucun réglage ne l'ôte (ADR-0006). */}
+          {/* ORG-04: this link stays, no setting removes it (ADR-0006). */}
           <a className="source-link muted" href={SOURCE_URL} target="_blank" rel="noreferrer">Source code · {LICENSE_LABEL}</a>
         </form>
       </div>

@@ -7,7 +7,7 @@ import useIsLead from '../rights'
 import Notice from '../../../core/components/Notice'
 import { calendarFr } from '../../../core/fields'
 
-/** Corps complet du projet, avec des changements : l'API remplace l'enregistrement. */
+/** Full body of the project, with changes: the API replaces the record. */
 export const projectDto = (r, patch = {}) => ({
   ...projectConfig.keep(r), ...toPayload(projectConfig.fields, toForm(projectConfig.fields, r)), status: r.status, ...patch,
 })
@@ -15,8 +15,8 @@ export const projectDto = (r, patch = {}) => ({
 const TOLERANCE_TONE = { 'On target': 'done', 'To watch': 'wait', 'Out of tolerance': 'bad', 'Not applicable': 'closed' }
 
 /**
- * Synthèse du projet (PRJ-30 à PRJ-33), sous ses informations, et choix des
- * composants d'un projet hybride (PRJ-03), par le chef de projet.
+ * Project summary (PRJ-30 to PRJ-33), below its information, and choice of the
+ * components of a hybrid project (PRJ-03), by the project manager.
  */
 export default function Overview({ project, onChanged }) {
   const [s, setS] = useState(null)
@@ -38,7 +38,7 @@ export default function Overview({ project, onChanged }) {
           <div className="kpi-row">
             <div className="kpi"><div className="l">Schedule</div><span className={'badge t-' + TOLERANCE_TONE[s.tolerances.time]}>{s.tolerances.time}</span></div>
             <div className="kpi"><div className="l">Cost</div><span className={'badge t-' + TOLERANCE_TONE[s.tolerances.cost]}>{s.tolerances.cost}</span></div>
-            {/* PRJ-22 : date de fin prévue et sa position par rapport à la tolérance de délai. */}
+            {/* PRJ-22: planned end date and its position relative to the schedule tolerance. */}
             {s.forecast && <div className="kpi" title={s.forecast.basis}>
               <div className="n">{calendarFr(s.forecast.date)}</div>
               <div className="l">Forecast end ({s.forecast.method.toLowerCase()}){' '}
@@ -90,7 +90,7 @@ const TOLERANCE_FIELDS = [
   { key: 'toleranceQuality', label: 'Quality tolerance', full: true },
 ]
 
-/** Business case (PRJ-06) et tolérances (PRJ-31, PRJ-32), modifiés par le chef de projet. */
+/** Business case (PRJ-06) and tolerances (PRJ-31, PRJ-32), edited by the project manager. */
 export function BusinessCase({ project, onChanged }) {
   const comps = componentsOf(project)
   const fields = [...(comps.includes('business-case') ? CASE_FIELDS : []), ...(comps.includes('tolerances') ? TOLERANCE_FIELDS : [])]

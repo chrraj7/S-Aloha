@@ -10,9 +10,9 @@ import Loading from '../../../core/components/Loading'
 import DataTable from '../../../core/components/DataTable'
 
 /**
- * REQ-12 : une demande qui révèle un besoin non standard se requalifie en changement (ou en
- * incident) relié ; la demande est annulée avec ce motif. Demandeur ou gestionnaire, avant
- * le traitement. Gestionnaire du périmètre de la demande, comme l'API (PER-06).
+ * REQ-12: a request that reveals a non-standard need is requalified as a linked change (or
+ * incident); the request is cancelled with that reason. Requester or manager, before
+ * fulfilment. Manager of the request's perimeter, like the API (PER-06).
  */
 export function Requalify({ request }) {
   const [target, setTarget] = useState('change')
@@ -48,7 +48,7 @@ export function Requalify({ request }) {
 
 const TASK_STATUSES = ['To do', 'In progress', 'Done', 'Cancelled']
 
-/** REQ-24, REQ-25 : tâches d'exécution de la demande ; elle n'est satisfaite que toutes terminées ou annulées. */
+/** REQ-24, REQ-25: fulfilment tasks of the request; it is fulfilled only once all are completed or cancelled. */
 export function RequestTasks({ request, reload }) {
   const [tasks, setTasks] = useState(null)
   const [title, setTitle] = useState('')
@@ -86,7 +86,7 @@ export function RequestTasks({ request, reload }) {
   )
 }
 
-/** REQ-32 : enquête de satisfaction, facultative, une fois la demande close (demandeur, bénéficiaire). */
+/** REQ-32: satisfaction survey, optional, once the request is closed (requester, beneficiary). */
 export function Satisfaction({ request, reload }) {
   const [score, setScore] = useState(request.satisfactionScore ?? 0)
   const [comment, setComment] = useState(request.satisfactionComment ?? '')

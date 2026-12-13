@@ -5,7 +5,7 @@ import DataTable from '../../components/DataTable'
 
 const KEY = 'assisted-ticket-triage'
 
-/** TRI-13 : réglages numériques, leurs bornes et leur pas. */
+/** TRI-13: numeric settings, their bounds and their step. */
 const NUMBERS = [
   { key: 'neighbours', label: 'Voting neighbours', min: 5, max: 20 },
   { key: 'minVoters', label: 'Minimum voters', min: 2, max: 10 },
@@ -18,12 +18,12 @@ const SWITCHES = [
   { key: 'suggestCategory', label: 'Category' }, { key: 'suggestService', label: 'Service' }, { key: 'suggestGroup', label: 'Assignment group' },
   { key: 'suggestImpact', label: 'Impact' }, { key: 'suggestOutage', label: 'Probable outage' },
 ]
-/** Champ mesuré → réglage qui le coupe (TRI-10 : un champ surtout corrigé se coupe, TRI-13). */
+/** Measured field → setting that switches it off (TRI-10: a field mostly corrected is switched off, TRI-13). */
 const SWITCH_OF = { category: 'suggestCategory', serviceId: 'suggestService', owner: 'suggestGroup', impact: 'suggestImpact' }
 
 /**
- * Administration › Fonctionnalités optionnelles › Tri assisté : réglages (TRI-13) et mesure (TRI-10). Visible le tri
- * activé seulement (OPT-04). Un champ dont les suggestions sont surtout corrigées est signalé : le couper se décide ici.
+ * Administration › Optional features › Assisted ticket triage: settings (TRI-13) and measurement (TRI-10). Visible only with triage
+ * enabled (OPT-04). A field whose suggestions are mostly corrected is flagged: switching it off is decided here.
  */
 export default function TriageSettings() {
   const [settings, setSettings] = useState(null)
@@ -31,7 +31,7 @@ export default function TriageSettings() {
   const [days, setDays] = useState(30)
   const [msg, setMsg] = useState(null)
   useEffect(() => {
-    // Une erreur, même à l'appel, se lit comme un refus : la page des fonctionnalités reste affichée.
+    // An error, even on the call, reads as a refusal: the features page stays displayed.
     Promise.resolve().then(() => api.admin.featureSettings(KEY)).then(setSettings).catch(e => setMsg({ ok: false, text: e.message }))
     Promise.resolve().then(() => api.admin.triageMetrics()).then(setMetrics).catch(() => setMetrics(null))
   }, [])
@@ -62,7 +62,7 @@ export default function TriageSettings() {
 
       <h3 className="card-title measure-title">Measurement</h3>
       {!metrics ? <p className="muted small">Measurement unavailable.</p> : <>
-        {/* Constat 90 : un choix de période, pas des onglets. */}
+        {/* Finding 90: a period choice, not tabs. */}
         <div className="toolbar" role="group" aria-label="Measurement period">
           {[30, 90].map(d => <button key={d} type="button" aria-pressed={days === d} className={days === d ? 'btn small' : 'btn ghost small'}
             onClick={() => setDays(d)}>{d} days</button>)}

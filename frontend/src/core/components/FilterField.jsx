@@ -1,8 +1,8 @@
 import React, { cloneElement, useId } from 'react'
 
 /**
- * Filtre d'une barre `.registry-toolbar` : le champ sous un libellé toujours visible (un texte d'invite disparaît
- * dès que le filtre a une valeur). `width` borne le champ sur grand écran ; sur téléphone il prend la ligne.
+ * Filter of a `.registry-toolbar` bar: the field under an always visible label (placeholder text disappears as soon as
+ * the filter has a value). `width` bounds the field on a large screen; on a phone it takes the whole line.
  */
 export default function FilterField({ label, width, children }) {
   const id = useId()

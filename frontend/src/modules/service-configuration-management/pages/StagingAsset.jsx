@@ -18,7 +18,7 @@ const COMPARED = [
   ['Serial number', 'serialNumber', 'serialNumber'], ['Location', 'location', 'location'],
 ]
 
-/** Ce que la découverte a vu de l'équipement. */
+/** What discovery has seen of the equipment. */
 function Seen({ asset }) {
   return (
     <section className="card">
@@ -40,7 +40,7 @@ function Seen({ asset }) {
   )
 }
 
-/** CFG-52 : logiciels installés relevés par SSH, filtrables. */
+/** CFG-52: installed software collected through SSH, filterable. */
 function Software({ items }) {
   const [q, setQ] = useState('')
   if (!items?.length) return null
@@ -58,7 +58,7 @@ function Software({ items }) {
   )
 }
 
-/** Rapprochement suggéré (CFG-41) : score, critère, et comparaison avec le CI de la CMDB. */
+/** Suggested reconciliation (CFG-41): score, criterion, and comparison with the CMDB CI. */
 function Match({ data }) {
   const { asset, suggestion, targetCi } = data
   const score = suggestion?.score ?? asset.confidenceScore
@@ -95,9 +95,9 @@ function Match({ data }) {
   )
 }
 
-/** Création du CI depuis l'actif : formulaire du registre pré-rempli, mêmes règles (CFG-40). */
+/** Creation of the CI from the asset: register form prefilled, same rules (CFG-40). */
 function CreateCi({ data, onDone, onCancel }) {
-  const fid = useId() // libellés associés à leurs champs (accessibilité)
+  const fid = useId() // labels tied to their fields (accessibility)
   const [f, setF] = useState(() => ({ ...toForm(ciConfig.fields, data.proposal), status: 'Scheduled' }))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -127,7 +127,7 @@ function CreateCi({ data, onDone, onCancel }) {
   )
 }
 
-/** Rapprochement vers un CI choisi : serveurs et équipements non retirés du même périmètre. */
+/** Reconciliation with a chosen CI: non-retired servers and equipment of the same perimeter. */
 function PickCi({ asset, onPick, onCancel }) {
   const [q, setQ] = useState(asset.hostname?.split('.')[0] ?? asset.ipAddress ?? '')
   const [found, setFound] = useState(null)
@@ -156,8 +156,8 @@ function PickCi({ asset, onPick, onCancel }) {
 }
 
 /**
- * CMA-08 : propositions de la CMDB assistée sur l'actif, un CI candidat ou un type pour la création, avec leur motif. La
- * décision reste celle du rapprochement (CFG-40) : la suivre, en décider autrement, ou la rejeter.
+ * CMA-08: Assisted CMDB proposals on the asset, a candidate CI or a type for the creation, with their reason. The
+ * decision stays that of the reconciliation (CFG-40): follow it, decide otherwise, or reject it.
  */
 function AssistedHelp({ asset, onUpdate, onCreate, onError }) {
   const enabled = useFeatures().has('assisted-cmdb')
@@ -185,7 +185,7 @@ function AssistedHelp({ asset, onUpdate, onCreate, onError }) {
   )
 }
 
-/** Décision du gestionnaire : l'action principale suit la suggestion ; les autres restent à portée. */
+/** Manager's decision: the main action follows the suggestion; the others stay within reach. */
 function Decision({ data, onChanged, onError }) {
   const [mode, setMode] = useState(null)
   const [type, setType] = useState(null)
@@ -239,7 +239,7 @@ export default function StagingAsset() {
   const { asset, targetCi } = data
   const remove = () => confirmAction({ title: 'Delete this asset from the staging area?', body: 'It will come back at the next scan if it is still present.', confirmLabel: 'Delete', danger: true })
     .then(ok => ok && api.discovery.staging.remove(asset.id).then(() => nav('/configuration/staging')).catch(e => setError(e.message)))
-  // F15, constat 67 : enchaîner les décisions sans revenir à la liste — l'actif suivant de la file « À traiter ».
+  // F15, finding 67: chain decisions without going back to the list — the next asset of the "To handle" queue.
   // Compared with the asset of the address, not the one displayed: while the next one loads, the page still shows the
   // previous one, and a second click went back to it.
   const next = () => api.discovery.staging.page({ open: true, page: 1, size: 2 })
@@ -267,7 +267,7 @@ export default function StagingAsset() {
         </div>
       )}
 
-      {/* F15, constat 68 : la décision à côté de ses preuves (rapprochement, ce que la découverte a vu). */}
+      {/* F15, finding 68: the decision next to its evidence (reconciliation, what discovery has seen). */}
       <div className="decision-layout">
         <Decision data={data} onChanged={load} onError={setError} />
         <div className="decision-evidence">

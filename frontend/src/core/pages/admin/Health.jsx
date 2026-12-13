@@ -8,7 +8,7 @@ import Loading from '../../components/Loading'
 
 const TONE = { OK: 't-done', 'Degraded': 't-wait', 'Out of service': 't-bad' }
 
-/** Administration → Santé (ADM-20, ADM-21) : état des composants et version déployée. */
+/** Administration → Health (ADM-20, ADM-21): state of the components and deployed version. */
 export default function Health() {
   const [h, setH] = useState(null)
   const [error, setError] = useState('')
@@ -27,7 +27,7 @@ export default function Health() {
       <DataTable rows={h.components} rowKey={c => c.name} columns={[
         { h: 'Component', v: c => <b>{c.name}</b> },
         { h: 'State', cell: 'status', v: c => <span className={'badge ' + TONE[c.state]}>{c.state}</span> },
-        // Constat 82 : un conteneur ou une fonctionnalité se règle dans Fonctionnalités optionnelles.
+        // Finding 82: a container or a feature is set in Optional features.
         { h: 'Details', className: 'small', cell: 'wide', v: c => <>{c.message}
           {/^(Container “|Feature: )/.test(c.name) && <> <Link to="/admin/features">Optional features</Link></>}</> },
         { h: 'Duration', className: 'small mono', v: c => c.durationMs ? `${Math.round(c.durationMs)} ms` : null },

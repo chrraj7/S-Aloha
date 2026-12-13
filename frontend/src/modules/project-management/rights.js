@@ -2,9 +2,9 @@ import { getUser } from '../../api'
 import useManagerOn from '../../core/useManagerOn'
 
 /**
- * PRJ-04 : chef de projet (responsable, compte utilisateur) ou gestionnaire du périmètre du
- * projet, comme `ProjectRights.IsLead` de l'API (PER-06 : le rôle par périmètre prime sur le
- * rôle AD).
+ * PRJ-04: project manager (owner, user account) or manager of the project's
+ * perimeter, like the API's `ProjectRights.IsLead` (PER-06: the per-perimeter role takes precedence over the
+ * AD role).
  */
 export default function useIsLead(project) {
   const manager = useManagerOn(project.perimeterId)

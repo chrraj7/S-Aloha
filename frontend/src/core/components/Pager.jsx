@@ -2,8 +2,8 @@ import React from 'react'
 import { numberFr } from '../fields'
 
 /**
- * Pagination commune des listes : « 1–25 sur 122 », Précédent, Suivant. Rien quand tout tient sur une page.
- * `page` commence à 1 ; `onPage(n)` reçoit la page demandée ; `label` nomme la navigation aux lecteurs d'écran.
+ * Shared list pagination: "1–25 of 122", Previous, Next. Nothing when everything fits on one page.
+ * `page` starts at 1; `onPage(n)` receives the requested page; `label` names the navigation for screen readers.
  */
 export default function Pager({ page, size, total, onPage, label = 'List pages' }) {
   if (!(total > size)) return null

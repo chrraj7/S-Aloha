@@ -8,9 +8,9 @@ import DataTable from '../../components/DataTable'
 const DAY = 86400000
 const RISK_TONE = (score) => score >= 15 ? 't-bad' : score >= 8 ? 't-wait' : 't-done'
 
-/** Calendrier simplifié des changements à venir (REP-33) : une barre par changement sur 30 jours. */
+/** Simplified calendar of upcoming changes (REP-33): one bar per change over 30 days. */
 function Gantt({ items }) {
-  // ORG-12 : l'échelle part de minuit, heure de l'organisation.
+  // ORG-12: the scale starts at midnight, organisation time.
   const today = todayIso()
   const start = startOfDay(today)
   const span = 30 * DAY
@@ -47,7 +47,7 @@ function Gantt({ items }) {
   )
 }
 
-/** Matrice 5 × 5 des risques projets ouverts (REP-34) : probabilité en lignes, impact en colonnes. */
+/** 5 × 5 matrix of open project risks (REP-34): probability in rows, impact in columns. */
 export function RiskMatrix({ cells }) {
   const at = (p, i) => cells.find(c => c.probability === p && c.impact === i)
   return (
@@ -77,9 +77,9 @@ export function RiskMatrix({ cells }) {
 }
 
 /**
- * Avancement et tolérances des projets en cours ou suspendus (REP-32, REP-05). `portfolio` : la
- * vue de l'espace Projets (PRJ-35), tolérances juste après le projet (elles restent lisibles sur
- * un écran étroit) et colonne du statut.
+ * Progress and tolerances of projects in progress or suspended (REP-32, REP-05). `portfolio`: the
+ * Projects space view (PRJ-35), tolerances right after the project (they stay readable on
+ * a narrow screen) and status column.
  */
 export function ProjectsProgress({ projects, portfolio = false }) {
   const tolerances = [{ h: 'Schedule', v: p => <Tolerance value={p.tolerance.time} /> }, { h: 'Cost', v: p => <Tolerance value={p.tolerance.cost} /> }]
@@ -100,7 +100,7 @@ export function ProjectsProgress({ projects, portfolio = false }) {
   )
 }
 
-/** Onglet Changements & projets (REP-30 à REP-34). */
+/** Changes & projects tab (REP-30 to REP-34). */
 export default function ChangesProjectsTab({ data }) {
   const { kpis } = data
   const type = (t) => kpis.byType.find(x => x.type === t)?.count ?? 0
@@ -116,7 +116,7 @@ export default function ChangesProjectsTab({ data }) {
         <Kpi value={data.projects.filter(p => p.tolerance.time === 'Out of tolerance' || p.tolerance.cost === 'Out of tolerance').length}
           label="Projects out of tolerance" />
       </div>
-      {/* CHG-33 à CHG-35 */}
+      {/* CHG-33 to CHG-35 */}
       <div className="kpi-row">
         <Kpi value={fmt(kpis.incidentAfterChange)} suffix=" %" label="Changes followed by an incident"
           sub={`${kpis.incidentAfterChangeCount ?? 0} linked to an incident within 7 days of their implementation`} />
@@ -129,7 +129,7 @@ export default function ChangesProjectsTab({ data }) {
         <RiskMatrix cells={data.riskMatrix} />
       </div>
 
-      {/* CHG-32 : part des changements urgents, mois par mois. */}
+      {/* CHG-32: share of emergency changes, month by month. */}
       <div className="report-grid">
         <HBars title="Share of emergency changes, by month" unit=" %" max={100}
           data={(kpis.urgentByMonth ?? []).map(m => ({ label: m.month, count: m.percent ?? 0 }))}

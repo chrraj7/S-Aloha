@@ -3,9 +3,9 @@ import React from 'react'
 let nextId = 1
 const newNode = (label = '') => ({ id: 'n' + (nextId++) + '-' + Date.now(), label, gate: 'OR', children: [] })
 
-/** Un nœud de l'arbre. Défini HORS de FtaTree : déclaré dans son rendu, il
- * était recréé à chaque frappe, React démontait le champ et la saisie
- * s'arrêtait au premier caractère (M1, revue du 2026-10-06). */
+/** A node of the tree. Defined OUTSIDE FtaTree: declared in its render, it
+ * was recreated on every keystroke, React unmounted the field and typing
+ * stopped at the first character (M1, review of 2026-10-06). */
 function FtaNode({ node, isRoot, onUpdate, onAdd, onRemove }) {
   return (
     <div className={'fta-node' + (node.children.length === 0 && !isRoot ? ' fta-base' : '')}>
@@ -27,7 +27,7 @@ function FtaNode({ node, isRoot, onUpdate, onAdd, onRemove }) {
   )
 }
 
-/** data = { root: { label, gate, children[] }, rootCause } — arbre de défaillances (FTA). */
+/** data = { root: { label, gate, children[] }, rootCause } — fault tree (FTA). */
 export default function FtaTree({ data, onChange }) {
   const root = data.root || newNode('Undesired event')
   const set = (patch) => onChange({ ...data, root, ...patch })

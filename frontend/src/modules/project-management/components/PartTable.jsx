@@ -7,19 +7,19 @@ import Loading from '../../../core/components/Loading'
 import DataTable from '../../../core/components/DataTable'
 
 /**
- * Registre d'éléments d'un projet (phases, jalons, livrables, risques,
- * incidents projet…) : tableau, ajout et modification dans un formulaire
- * décrit comme ceux des pratiques (RecordForm).
- * - `segment` : ressource de l'API (`/api/projects/{id}/{segment}`) ;
- * - `fields`, `columns` ; `canWrite` : droit d'ajouter et modifier ;
- *   `canDelete` : chef de projet ou gestionnaire ; `actions(row, reload)` :
- *   boutons propres (validation de fin d'étape…) ; `toForm(row)` : adapte une
- *   ligne au formulaire (date d'atteinte d'un jalon → case « Atteint »).
+ * Register of a project's items (phases, milestones, deliverables, risks,
+ * project issues…): table, adding and editing in a form
+ * described like those of the practices (RecordForm).
+ * - `segment`: API resource (`/api/projects/{id}/{segment}`);
+ * - `fields`, `columns`; `canWrite`: right to add and edit;
+ *   `canDelete`: project manager or manager; `actions(row, reload)`:
+ *   own buttons (end-of-stage validation…); `toForm(row)`: adapts a
+ *   row to the form (date a milestone was reached → "Reached" checkbox).
  */
 export default function PartTable({ project, segment, title, hint, fields, columns, canWrite, canDelete, actions, empty, onChanged, toForm: adapt }) {
   const client = api.projects.parts(project.id, segment)
   const [rows, setRows] = useState(null)
-  const [editing, setEditing] = useState(null)        // null, 'new' ou l'élément modifié
+  const [editing, setEditing] = useState(null)        // null, 'new' or the edited item
   const [form, setForm] = useState({})
   const [error, setError] = useState('')
   const frozen = ['Closed', 'Abandoned'].includes(project.status)

@@ -1,7 +1,7 @@
 const API = '/api'
 
-// S5 (ADR-0018) : le jeton de session vit dans un cookie HttpOnly posé par l'API, illisible
-// par les scripts de la page ; le navigateur ne garde ici que l'utilisateur affiché (non secret).
+// S5 (ADR-0018): the session token lives in an HttpOnly cookie set by the API, unreadable by the
+// page's scripts; the browser only keeps the displayed user here (not secret).
 export function getUser() {
   const raw = sessionStorage.getItem('user')
   return raw ? JSON.parse(raw) : null
@@ -10,9 +10,9 @@ export function setUser(user) { sessionStorage.setItem('user', JSON.stringify(us
 export function clearSession() { sessionStorage.clear() }
 
 /**
- * Constat 83 de l'audit du 2026-11-30 : après la connexion, retour à la page demandée. Seul un
- * chemin interne est suivi (« /incidents/12 »), jamais une autre origine (« //exemple »,
- * « https:… ») ni la connexion elle-même ; sinon la console.
+ * Finding 83 of the audit of 2026-11-30: after sign-in, back to the requested page. Only an internal path is
+ * followed ("/incidents/12"), never another origin ("//example", "https:…") or the sign-in page itself; otherwise
+ * the console.
  */
 export function safeNext(next) {
   if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/'
@@ -25,14 +25,14 @@ async function request(path, options = {}) {
     ...options,
     credentials: 'same-origin',
     headers: {
-      // Un formulaire de fichier (pièce jointe, SOC-25) laisse le navigateur poser son type multipart.
+      // A file form (attachment, SOC-25) lets the browser set its multipart type.
       ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-      // Protection CSRF : exigé par l'API sur toute modification authentifiée par le cookie.
+      // CSRF protection: required by the API on any change authenticated by the cookie.
       'X-S-Aloha': '1',
       ...options.headers
     }
   })
-  // Session expirée (sauf à la connexion et à la reprise de session, qui gèrent leur 401).
+  // Session expired (except at sign-in and at session restore, which handle their own 401).
   if (res.status === 401 && !options.quiet) {
     clearSession()
     window.location.href = loginUrl(window.location.pathname + window.location.search + window.location.hash)
@@ -41,17 +41,17 @@ async function request(path, options = {}) {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
     if (res.status === 413 && !body.message) throw new Error('File too large for the server (413): check the size allowed by the proxy.')
-    // Un refus d'accès ou une adresse inconnue sans message de l'API : le dire, pas « une erreur ».
+    // An access refusal or an unknown address without a message from the API: say so, not "an error".
     if (res.status === 403 && !body.message) throw Object.assign(new Error('Restricted access: your role does not allow you to open this page or take this action.'), { body })
     if (res.status === 404 && !body.message) throw Object.assign(new Error('Not found: this record or page does not exist, or no longer exists.'), { body })
-    // Le corps reste joint à l'erreur : un rapport détaillé (import CSV, CFG-30) s'y lit.
+    // The body stays attached to the error: a detailed report (CSV import, CFG-30) is read from it.
     throw Object.assign(new Error(body.message || 'An error occurred (' + res.status + ')'), { body })
   }
   if (options.raw) return res
   return res.status === 204 ? null : res.json()
 }
 
-/** Téléchargement d'un fichier servi par l'API (export CSV), sous le nom qu'elle propose. */
+/** Download of a file served by the API (CSV export), under the name it proposes. */
 async function download(path) {
   const res = await request(path, { raw: true })
   const name = /filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'export.csv'
@@ -62,25 +62,25 @@ async function download(path) {
   URL.revokeObjectURL(a.href)
 }
 
-/** Client CRUD d'un processus servi par le RecordController commun de l'API. */
-/** Transition forcée par un Admin (SOC-05) : motif transmis à l'API, tracé au journal. */
+/** CRUD client of a practice served by the API's common RecordController. */
+/** Transition forced by an Admin (SOC-05): reason passed to the API, traced in the log. */
 const forced = (opts) => (opts?.force ? `?force=true&reason=${encodeURIComponent(opts.reason ?? '')}` : '')
 
 const records = (path) => ({
   list: (params = {}) => request(path + '?' + new URLSearchParams(params)),
-  // F15, constat 12 : une page du registre et le total (en-tête X-Total-Count).
+  // F15, finding 12: one page of the register and the total (X-Total-Count header).
   page: (params = {}) => request(path + '?' + new URLSearchParams(params), { raw: true })
     .then(async res => ({ items: await res.json(), total: Number(res.headers.get('X-Total-Count') ?? 0) })),
   get: (id) => request(`${path}/${id}`),
-  // `opts.headers` : en-têtes propres à la création (suggestions appliquées à la saisie, TRI-09).
+  // `opts.headers`: headers specific to the creation (suggestions applied while typing, TRI-09).
   create: (dto, opts = {}) => request(path, { method: 'POST', body: JSON.stringify(dto), headers: opts.headers }),
   update: (id, dto, opts) => request(`${path}/${id}${forced(opts)}`, { method: 'PUT', body: JSON.stringify(dto) }),
   remove: (id) => request(`${path}/${id}`, { method: 'DELETE' }),
-  // SOC-14 : ce que la suppression emporterait (Admin).
+  // SOC-14: what the deletion would take with it (Admin).
   deletion: (id) => request(`${path}/${id}/deletion`),
   transitions: () => request(`${path}/transitions`),
-  // OPT-15 : propositions ouvertes des fonctionnalités optionnelles ; accepter passe par la modification,
-  // avec l'en-tête X-S-Aloha-Proposal (acceptée si la valeur retenue est la proposée, corrigée sinon).
+  // OPT-15: open proposals of the optional features; accepting goes through the update, with the
+  // X-S-Aloha-Proposal header (accepted if the value kept is the proposed one, corrected otherwise).
   proposals: (id) => request(`${path}/${id}/proposals`),
   applyProposal: (id, proposal, dto) => request(`${path}/${id}`, { method: 'PUT', body: JSON.stringify(dto), headers: { 'X-S-Aloha-Proposal': String(proposal) } }),
   rejectProposal: (id, proposal) => request(`${path}/${id}/proposals/${proposal}/reject`, { method: 'POST' })
@@ -88,17 +88,17 @@ const records = (path) => ({
 
 export const api = {
   audit: { list: (type, id) => request(`/audit?type=${type}&id=${id}`) },
-  // ORG-07 : lecture publique (le fuseau, à l'étape 1a) ; ORG-16 : calendrier ouvré proposé à un nouveau service.
+  // ORG-07: public read (the time zone, at step 1a); ORG-16: working calendar offered to a new service.
   organisation: {
     get: () => request('/organisation', { quiet: true }),
     calendar: () => request('/organisation/calendar')
   },
-  // OPT-04 : clés des fonctionnalités optionnelles activées.
+  // OPT-04: keys of the enabled optional features.
   features: () => request('/features'),
-  // TRI-02 : suggestions du tri assisté à la saisie d'un incident.
+  // TRI-02: assisted triage suggestions while an incident is typed.
   triage: { suggest: draft => request('/triage/suggest', { method: 'POST', body: JSON.stringify(draft) }) },
-  // RED-02 à RED-09 : rédaction assistée — tâches proposées, demandes de brouillon, acceptation d'un brouillon d'article
-  // (la revue s'accepte par la modification du problème, applyProposal).
+  // RED-02 to RED-09: assisted drafting — tasks offered, draft requests, acceptance of an article draft
+  // (the review is accepted through the change of the problem, applyProposal).
   assistedDrafting: {
     settings: () => request('/assisted-drafting/settings'),
     request: (task, targetType, targetId) => request('/assisted-drafting/requests', { method: 'POST', body: JSON.stringify({ task, targetType, targetId }) }),
@@ -106,22 +106,22 @@ export const api = {
     list: (targetType, targetId) => request(`/assisted-drafting/requests?targetType=${targetType}&targetId=${targetId}`),
     acceptArticle: (proposal, draft) => request(`/assisted-drafting/proposals/${proposal}/article`, { method: 'POST', body: JSON.stringify(draft) }),
   },
-  // CMA-01, CMA-03, CMA-04 : CMDB assistée — analyses, file des propositions, convention de nommage.
+  // CMA-01, CMA-03, CMA-04: assisted CMDB — analyses, proposal queue, naming convention.
   assistedCmdb: {
     analyses: (perimeter) => request('/assisted-cmdb/analyses' + (perimeter ? `?perimeter=${perimeter}` : '')),
     launch: (dto) => request('/assisted-cmdb/analyses', { method: 'POST', body: JSON.stringify(dto) }),
     proposals: (params = {}) => request('/assisted-cmdb/proposals?' + new URLSearchParams(params)),
-    // CMA-05 : fusion décidée, en gardant l'un des deux CI de la proposition.
+    // CMA-05: merge decided, keeping one of the two CIs of the proposal.
     merge: (id, keepId) => request(`/assisted-cmdb/proposals/${id}/merge`, { method: 'POST', body: JSON.stringify({ keepId }) }),
-    // CMA-02 : relation acceptée, au besoin avec un autre type.
+    // CMA-02: relationship accepted, with another type if needed.
     relate: (id, type) => request(`/assisted-cmdb/proposals/${id}/relate`, { method: 'POST', body: JSON.stringify({ type }) }),
-    // CMA-12 : tâches proposées, CI au plus par analyse, aide au sas, réglés par l'Admin.
+    // CMA-12: tasks offered, CIs at most per analysis, staging help, set by the Admin.
     settings: () => request('/assisted-cmdb/settings'),
     naming: () => request('/assisted-cmdb/naming'),
     saveNaming: (ciType, dto) => request(`/assisted-cmdb/naming/${encodeURIComponent(ciType)}`, { method: 'PUT', body: JSON.stringify(dto) })
   },
-  // Administration (ADM, Admin) : santé, journal d'audit global.
-  // SOC-25 : pièces jointes d'un enregistrement (le téléchargement est un simple lien).
+  // Administration (ADM, Admin): health, global audit log.
+  // SOC-25: attachments of a record (the download is a plain link).
   attachments: {
     list: (type, id) => request(`/attachments?type=${type}&id=${id}`),
     upload: (type, id, file) => {
@@ -132,13 +132,13 @@ export const api = {
     remove: (id) => request(`/attachments/${id}`, { method: 'DELETE' }),
     contentUrl: (id) => `${API}/attachments/${id}/content`
   },
-  // SOC-22 : mes courriels de notification. Pas sous `me` : `api.me()` (session
-  // courante, plus bas) écraserait la clé, et la page Mes préférences planterait.
+  // SOC-22: my email alerts. Not under `me`: `api.me()` (current session, further down) would overwrite the key,
+  // and the My preferences page would crash.
   preferences: {
     mail: () => request('/me/mail-preferences'),
     saveMail: (dto) => request('/me/mail-preferences', { method: 'PUT', body: JSON.stringify(dto) })
   },
-  // MCP-03 : jetons d'accès personnels du serveur MCP (les siens ; tous pour l'Admin).
+  // MCP-03: personal access tokens of the MCP server (one's own; all for the Admin).
   tokens: {
     mine: () => request('/me/tokens'),
     create: (dto) => request('/me/tokens', { method: 'POST', body: JSON.stringify(dto) }),
@@ -160,26 +160,26 @@ export const api = {
     storage: () => request('/admin/settings/storage'),
     saveStorage: (dto) => request('/admin/settings/storage', { method: 'PUT', body: JSON.stringify(dto) }),
     testStorage: () => request('/admin/settings/storage/test', { method: 'POST' }),
-    // OPT-01 à OPT-03 : fonctionnalités optionnelles, activation et coupure.
+    // OPT-01 to OPT-03: optional features, enabling and switching off.
     features: () => request('/admin/features'),
     switchFeature: (key, enabled) => request(`/admin/features/${key}`, { method: 'PUT', body: JSON.stringify({ enabled }) }),
-    // TRI-13 : réglages propres d'une fonctionnalité ; TRI-10 : mesure du tri assisté.
+    // TRI-13: settings specific to a feature; TRI-10: measurement of assisted triage.
     featureSettings: key => request(`/admin/features/${key}/settings`),
     saveFeatureSettings: (key, settings) => request(`/admin/features/${key}/settings`, { method: 'PUT', body: JSON.stringify(settings) }),
     triageMetrics: () => request('/admin/triage/metrics'),
-    // CMA-10 : mesure de la CMDB assistée.
+    // CMA-10: measurement of the assisted CMDB.
     assistedCmdbMetrics: () => request('/admin/assisted-cmdb/metrics'),
-    // RED-11 : mesure de la rédaction assistée.
+    // RED-11: measurement of assisted drafting.
     assistedDraftingMetrics: () => request('/admin/assisted-drafting/metrics'),
-    // OPT-20 à OPT-27 : modèle de langage, essai et compteurs des appels.
+    // OPT-20 to OPT-27: language model, test and call counters.
     languageModel: () => request('/admin/settings/language-model'),
     saveLanguageModel: (dto) => request('/admin/settings/language-model', { method: 'PUT', body: JSON.stringify(dto) }),
     testLanguageModel: () => request('/admin/settings/language-model/test', { method: 'POST' }),
     languageModelUsage: (days = 30) => request(`/admin/settings/language-model/usage?days=${days}`),
-    // ORG-10, ORG-16, ORG-18 : Administration › Organisation, carte « Heure ».
+    // ORG-10, ORG-16, ORG-18: Administration › Organisation, "Time" card.
     organisation: () => request('/admin/settings/organisation'),
     saveOrganisation: (dto) => request('/admin/settings/organisation', { method: 'PUT', body: JSON.stringify(dto) }),
-    // ORG-05 : logos de l'organisation, déposés par un formulaire de fichier, un par thème (clair, sombre).
+    // ORG-05: logos of the organisation, uploaded through a file form, one per theme (light, dark).
     saveOrganisationLogo: (theme, file) => {
       const form = new FormData()
       form.append('file', file)
@@ -191,13 +191,13 @@ export const api = {
     request('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }), quiet: true }),
   me: () => request('/auth/me', { quiet: true }),
   logout: () => request('/auth/logout', { method: 'POST', quiet: true }),
-  // F15, constat 18 : le registre des problèmes est le registre commun (page et total).
+  // F15, finding 18: the problem register is the common register (page and total).
   problems: { ...records('/problems') },
   analyses: {
     create: (pid, dto) => request(`/problems/${pid}/analyses`, { method: 'POST', body: JSON.stringify(dto) }),
     update: (pid, id, dto) => request(`/problems/${pid}/analyses/${id}`, { method: 'PUT', body: JSON.stringify(dto) }),
     remove: (pid, id) => request(`/problems/${pid}/analyses/${id}`, { method: 'DELETE' }),
-    // PRB-07 : conclusion validée comme cause racine (gestionnaire).
+    // PRB-07: conclusion validated as the root cause (manager).
     validate: (pid, id) => request(`/problems/${pid}/analyses/${id}/validate`, { method: 'POST' })
   },
   actions: {
@@ -210,20 +210,20 @@ export const api = {
   },
   incidents: {
     ...records('/incidents'),
-    // INC-41 : qualification réglementaire d'un incident de sécurité (gestionnaire).
+    // INC-41: regulatory qualification of a security incident (manager).
     qualify: (id, dto) => request(`/incidents/${id}/qualification`, { method: 'POST', body: JSON.stringify(dto) }),
-    // INC-16 : parent et enfants (même panne).
+    // INC-16: parent and children (same outage).
     family: id => request(`/incidents/${id}/family`),
     setParent: (id, parentReference) => request(`/incidents/${id}/parent`, { method: 'PUT', body: JSON.stringify({ parentReference }) }),
-    // TRI-07 : panne probable de l'incident (bandeau de la fiche).
+    // TRI-07: probable outage of the incident (banner of the record).
     triage: id => request(`/incidents/${id}/triage`)
   },
   regulatoryNotifications: records('/regulatory-notifications'),
   requests: {
     ...records('/requests'),
-    // REQ-12 : requalification en changement ou en incident (la demande est annulée).
+    // REQ-12: requalification into a change or an incident (the request is cancelled).
     requalify: (id, dto) => request(`/requests/${id}/requalify`, { method: 'POST', body: JSON.stringify(dto) }),
-    // REQ-24 : tâches d'exécution ; REQ-32 : enquête de satisfaction.
+    // REQ-24: fulfilment tasks; REQ-32: satisfaction survey.
     tasks: id => request(`/requests/${id}/tasks`),
     addTask: (id, dto) => request(`/requests/${id}/tasks`, { method: 'POST', body: JSON.stringify(dto) }),
     updateTask: (id, taskId, dto) => request(`/requests/${id}/tasks/${taskId}`, { method: 'PUT', body: JSON.stringify(dto) }),
@@ -234,55 +234,55 @@ export const api = {
     ...records('/changes'),
     schedule: (from, to) => request('/changes/schedule' + (from ? `?from=${encodeURIComponent(from)}${to ? `&to=${encodeURIComponent(to)}` : ''}` : '')),
     conflicts: (id) => request(`/changes/${id}/conflicts`),
-    // CHG-20 : décisions du CAB.
+    // CHG-20: CAB decisions.
     approvals: (id) => request(`/changes/${id}/approvals`),
     decide: (id, dto) => request(`/changes/${id}/approvals`, { method: 'POST', body: JSON.stringify(dto) })
   },
-  // CHG-25 : périodes de gel.
+  // CHG-25: freeze periods.
   changeFreezes: {
     list: (from, to) => request('/change-freezes' + (from ? `?from=${encodeURIComponent(from)}${to ? `&to=${encodeURIComponent(to)}` : ''}` : '')),
     create: dto => request('/change-freezes', { method: 'POST', body: JSON.stringify(dto) }),
     remove: id => request('/change-freezes/' + id, { method: 'DELETE' })
   },
-  // CHG-26 : modèles de changement standard.
+  // CHG-26: standard change models.
   standardChanges: {
     list: (all = false) => request('/standard-changes' + (all ? '?all=true' : '')),
     create: dto => request('/standard-changes', { method: 'POST', body: JSON.stringify(dto) }),
     update: (id, dto) => request('/standard-changes/' + id, { method: 'PUT', body: JSON.stringify(dto) }),
-    // CHG-27 : revue d'un modèle suspendu après un échec.
+    // CHG-27: review of a model suspended after a failure.
     review: (id, dto) => request(`/standard-changes/${id}/review`, { method: 'POST', body: JSON.stringify(dto) })
   },
   configurationItems: {
     impact: (id) => request(`/configuration-items/${id}/impact`),
     impactOf: (type, id) => request(`/configuration-items/impact-of?type=${type}&id=${id}`),
     verify: (id) => request(`/configuration-items/${id}/verify`, { method: 'POST' }),
-    // CFG-16 : attributs définis par type ; CFG-30 : import CSV (Admin), contrôle seul avec dryRun.
+    // CFG-16: attributes defined per type; CFG-30: CSV import (Admin), check only with dryRun.
     attributeTypes: () => request('/configuration-items/attribute-types'),
     importCsv: (csv, dryRun) => request('/configuration-items/import' + (dryRun ? '?dryRun=true' : ''), { method: 'POST', body: JSON.stringify({ csv }) }),
     ...records('/configuration-items'),
     addRelation: (id, dto) => request(`/configuration-items/${id}/relations`, { method: 'POST', body: JSON.stringify(dto) }),
     removeRelation: (relId) => request('/configuration-items/relations/' + relId, { method: 'DELETE' }),
-    // CFG-39 : rapport d'inventaire (portefeuille applicatif, actifs matériels).
+    // CFG-39: inventory report (application portfolio, hardware assets).
     inventory: (retired = false) => request('/configuration-items/inventory' + (retired ? '?retired=true' : '')),
-    // CAR-06, CAR-07 : carte d'un CI (profondeur 1 à 5), carte de la CMDB filtrée.
+    // CAR-06, CAR-07: map of a CI (depth 1 to 5), map of the filtered CMDB.
     map: (id, depth = 2) => request(`/configuration-items/${id}/map?depth=${depth}`),
     cmdbMap: (filters = {}) => {
       const q = new URLSearchParams(Object.entries(filters).filter(([, v]) => v !== '' && v != null))
       return request('/configuration-items/map' + (q.toString() ? '?' + q : ''))
     },
-    // CAR-15, CAR-17 : fiche de reconstruction et tests de restauration.
+    // CAR-15, CAR-17: rebuild record and restore tests.
     reconstruction: (id) => request(`/configuration-items/${id}/reconstruction`),
     saveReconstruction: (id, dto) => request(`/configuration-items/${id}/reconstruction`, { method: 'PUT', body: JSON.stringify(dto) }),
     addRestorationTest: (id, dto) => request(`/configuration-items/${id}/restoration-tests`, { method: 'POST', body: JSON.stringify(dto) }),
-    // CAR-14, CAR-17 : composants critiques, tests de restauration à refaire.
+    // CAR-14, CAR-17: critical components, restore tests to redo.
     critical: () => request('/configuration-items/critical'),
     restorationDue: () => request('/configuration-items/restoration-due')
   },
-  // Découverte automatique (CFG-40 à CFG-47) : sas de staging, tâches de scan, coffre, fins de support.
+  // Automatic discovery (CFG-40 to CFG-47): staging area, scan tasks, vault, end of support.
   discovery: {
-    // CFG-50 : base des constructeurs par préfixe MAC (registre OUI de l'IEEE, importé par l'Admin).
-    // CFG-53 : clés d'hôte SSH retenues au premier contact.
-    // CFG-55 : relations proposées par la découverte.
+    // CFG-50: manufacturer database by MAC prefix (IEEE OUI registry, imported by the Admin).
+    // CFG-53: SSH host keys kept at first contact.
+    // CFG-55: relationships proposed by discovery.
     relations: {
       list: (params = {}) => request('/discovery/relations?' + new URLSearchParams(params)),
       accept: id => request(`/discovery/relations/${id}/accept`, { method: 'POST' }),
@@ -299,7 +299,7 @@ export const api = {
     },
     staging: {
       list: (params = {}) => request('/discovery/staging?' + new URLSearchParams(params)),
-      // F15, constat 24 : une page du sas et le total (en-tête X-Total-Count).
+      // F15, finding 24: one page of the staging area and the total (X-Total-Count header).
       page: (params = {}) => request('/discovery/staging?' + new URLSearchParams(params), { raw: true })
         .then(async res => ({ items: await res.json(), total: Number(res.headers.get('X-Total-Count') ?? 0) })),
       summary: () => request('/discovery/staging/summary'),
@@ -308,7 +308,7 @@ export const api = {
       ignore: (id) => request(`/discovery/staging/${id}/ignore`, { method: 'POST' }),
       restore: (id) => request(`/discovery/staging/${id}/restore`, { method: 'POST' }),
       remove: (id) => request('/discovery/staging/' + id, { method: 'DELETE' }),
-      // CMA-08 : aide au sas de la CMDB assistée (CI candidat ou type pour la création).
+      // CMA-08: staging help of the assisted CMDB (candidate CI or type for the creation).
       proposals: (id) => request(`/discovery/staging/${id}/proposals`),
       rejectProposal: (id, proposal) => request(`/discovery/staging/${id}/proposals/${proposal}/reject`, { method: 'POST' })
     },
@@ -320,7 +320,7 @@ export const api = {
       remove: (id) => request('/discovery/jobs/' + id, { method: 'DELETE' }),
       run: (id) => request(`/discovery/jobs/${id}/run`, { method: 'POST' })
     },
-    // CFG-58 à CFG-62 : agents d'inventaire (jetons d'enrôlement, suivi, révocation, fréquence).
+    // CFG-58 to CFG-62: inventory agents (enrolment tokens, following, revocation, frequency).
     agents: {
       tokens: () => request('/discovery/agent-tokens'),
       createToken: (dto) => request('/discovery/agent-tokens', { method: 'POST', body: JSON.stringify(dto) }),
@@ -344,24 +344,24 @@ export const api = {
   },
   services: {
     ...records('/services'),
-    // CFG-18 : CI hors service qui dégradent le service.
+    // CFG-18: out of service CIs that degrade the service.
     degradation: id => request(`/services/${id}/degradation`),
-    // CAR-05, CAR-13 : carte d'un service et écarts de continuité.
+    // CAR-05, CAR-13: map of a service and continuity gaps.
     map: id => request(`/services/${id}/map`),
-    // CAR-16, CAR-18 : ordre et durée de reconstruction ; export CSV.
+    // CAR-16, CAR-18: rebuild order and duration; CSV export.
     reconstruction: id => request(`/services/${id}/reconstruction`),
     reconstructionCsv: id => download(`/services/${id}/reconstruction?format=csv`),
-    // CAR-13, CAR-18 : continuité des services en service (page Résilience).
+    // CAR-13, CAR-18: continuity of the in-service services (Resilience page).
     continuity: () => request('/services/continuity')
   },
-  // ADM-50 : catégories d'incident et de problème (lecture par tous, tenue par les gestionnaires).
+  // ADM-50: incident and problem categories (read by everyone, kept by the managers).
   categories: {
     list: practice => request('/categories?practice=' + practice),
     create: dto => request('/categories', { method: 'POST', body: JSON.stringify(dto) }),
     update: (id, dto) => request('/categories/' + id, { method: 'PUT', body: JSON.stringify(dto) }),
     remove: id => request('/categories/' + id, { method: 'DELETE' })
   },
-  // REQ-20 : catalogue de demandes (modèles).
+  // REQ-20: request catalogue (models).
   requestCatalog: {
     list: (all = false) => request('/request-catalog' + (all ? '?all=true' : '')),
     create: dto => request('/request-catalog', { method: 'POST', body: JSON.stringify(dto) }),
@@ -379,14 +379,14 @@ export const api = {
     review: (id, nextReviewDate) => request(`/knowledge/${id}/review`, { method: 'POST', body: JSON.stringify({ nextReviewDate }) }),
     requestArchive: (id, reason) => request(`/knowledge/${id}/archive-request`, { method: 'POST', body: JSON.stringify({ reason }) }),
     usage: (id) => request(`/knowledge/${id}/usage`),
-    // KB-15 : versions publiées ; KB-13 : retour des lecteurs.
+    // KB-15: published versions; KB-13: readers' feedback.
     versions: (id) => request(`/knowledge/${id}/versions`),
     myFeedback: (id) => request(`/knowledge/${id}/feedback`),
     feedback: (id, helpful) => request(`/knowledge/${id}/feedback`, { method: 'POST', body: JSON.stringify({ helpful }) })
   },
   improvements: {
     ...records('/improvements'),
-    // CSI-15 : conclusion du contrôle de durabilité.
+    // CSI-15: conclusion of the durability check.
     followUp: (id, dto) => request(`/improvements/${id}/follow-up`, { method: 'POST', body: JSON.stringify(dto) })
   },
   assessments: {
@@ -398,10 +398,10 @@ export const api = {
     export: (id) => request(`/assessments/${id}/export`),
     addEvidence: (id, requirementId, reference) =>
       request(`/assessments/${id}/responses/${requirementId}/evidence`, { method: 'POST', body: JSON.stringify({ reference }) }),
-    // NIS-25 : état de la découverte du périmètre, figé à sa date ; le joindre de nouveau le remplace.
+    // NIS-25: state of discovery of the perimeter, frozen at its date; attaching it again replaces it.
     addDiscoveryEvidence: (id, requirementId) =>
       request(`/assessments/${id}/responses/${requirementId}/discovery-evidence`, { method: 'POST' }),
-    // CAR-19 : état de la résilience du périmètre, figé à sa date.
+    // CAR-19: state of resilience of the perimeter, frozen at its date.
     addResilienceEvidence: (id, requirementId) =>
       request(`/assessments/${id}/responses/${requirementId}/resilience-evidence`, { method: 'POST' }),
     removeEvidence: (id, evidenceId) => request(`/assessments/${id}/evidence/${evidenceId}`, { method: 'DELETE' }),
@@ -412,7 +412,7 @@ export const api = {
   projects: {
     ...records('/projects'),
     summary: (id) => request(`/projects/${id}/summary`),
-    /** Éléments d'un projet : phases, milestones, deliverables, sprints, workitems, risks, issues. */
+    /** Elements of a project: phases, milestones, deliverables, sprints, workitems, risks, issues. */
     parts: (id, segment) => ({
       list: () => request(`/projects/${id}/${segment}`),
       create: (dto) => request(`/projects/${id}/${segment}`, { method: 'POST', body: JSON.stringify(dto) }),
@@ -425,16 +425,16 @@ export const api = {
   compliance: {
     referential: () => request('/compliance/referential'),
     importText: (csv) => request('/compliance/referential/import', { method: 'POST', body: JSON.stringify({ csv }) }),
-    // NIS-26 : structure complète en CSV ou XLSX (contenu en base64), aperçu ou enregistrement.
+    // NIS-26: full structure as CSV or XLSX (content in base64), preview or save.
     importStructure: (dto) => request('/compliance/referential/structure', { method: 'POST', body: JSON.stringify(dto) }),
     exportStructure: () => request('/compliance/referential/structure/export'),
     restoreEmbedded: () => request('/compliance/referential/structure/embedded', { method: 'POST' }),
-    // NIS-27 : niveau d'une exigence (2 à 5, ou null).
+    // NIS-27: level of a requirement (2 to 5, or null).
     setLevel: (id, level) => request(`/compliance/referential/requirements/${id}/level`, { method: 'PUT', body: JSON.stringify({ level }) })
   },
   perimeters: {
     mine: () => request('/perimeters'),
-    // Administration › Périmètres (Admin, PER-01, PER-02, PER-12)
+    // Administration › Perimeters (Admin, PER-01, PER-02, PER-12)
     list: () => request('/admin/perimeters'),
     get: (id) => request('/admin/perimeters/' + id),
     create: (dto) => request('/admin/perimeters', { method: 'POST', body: JSON.stringify(dto) }),
@@ -459,7 +459,7 @@ export const api = {
     list: (type, id) => request(`/links?type=${type}&id=${id}`),
     create: (dto) => request('/links', { method: 'POST', body: JSON.stringify(dto) }),
     remove: (id) => request('/links/' + id, { method: 'DELETE' }),
-    // NAV-03 : fiche désignée par sa référence (palette « Aller à »).
+    // NAV-03: record named by its reference ("Go to" palette).
     resolve: (reference) => request('/links/resolve?' + new URLSearchParams({ reference }))
   },
   search: {
@@ -469,12 +469,12 @@ export const api = {
     reindex: () => request('/search/reindex', { method: 'POST' })
   },
   console: {
-    // F15, constat 2 : `limit` plafonne chaque liste ; le total vient dans `totals`.
+    // F15, finding 2: `limit` caps each list; the total comes in `totals`.
     get: (perimeter, limit) => {
       const q = new URLSearchParams({ ...(perimeter ? { perimeter } : {}), ...(limit ? { limit } : {}) }).toString()
       return request('/console' + (q ? '?' + q : ''))
     },
-    // NAV-04 : compteurs des files de la navigation.
+    // NAV-04: counters of the navigation's queues.
     counters: () => request('/console/counters'),
   },
   directory: { search: (q) => request('/directory/search?q=' + encodeURIComponent(q)) },

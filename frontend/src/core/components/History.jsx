@@ -7,10 +7,10 @@ import FilterField from './FilterField'
 
 const SAISIE = 'Manual'
 const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)
-/** Valeur d'une trace : « — » si vide, une date technique à l'heure de l'organisation. */
+/** Value of a trace: "—" if empty, a technical date in the organisation's time. */
 export const show = v => (v == null || v === '' ? '—' : isDate(v) ? dateTimeFr(v) : v)
 
-/** Valeur abrégée dans le tableau, entière au survol. */
+/** Value shortened in the table, whole on hover. */
 function Value({ v }) {
   const text = show(v)
   return <span title={text.length > 120 ? text : undefined}>{text.length > 120 ? text.slice(0, 119) + '…' : text}</span>
@@ -27,7 +27,7 @@ function Detail({ e, labels }) {
       return <>{e.field && <>{e.field} </>}<b>{show(e.newValue)}</b></>
     case 'Link removed':
       return <>{e.field && <>{e.field} </>}<s>{show(e.oldValue)}</s></>
-    // ADM-41, CMA-05 : la fusion d'un doublon, décrite d'une phrase.
+    // ADM-41, CMA-05: the merge of a duplicate, described in one sentence.
     case 'Merge':
       return <>{show(e.newValue)}</>
     default:
@@ -41,16 +41,16 @@ function Detail({ e, labels }) {
 }
 
 /**
- * Historique d'un enregistrement (SOC-20) : journal d'audit, du plus récent au
- * plus ancien. `labels` traduit les noms de champs de l'API en libellés.
+ * History of a record (SOC-20): audit log, from newest to oldest. `labels` translates the API's field names into
+ * labels.
  */
 export default function History({ type, id, labels = {}, refreshKey }) {
   const [entries, setEntries] = useState(null)
   const [error, setError] = useState('')
   const [origin, setOrigin] = useState('')
   useEffect(() => { api.audit.list(type, id).then(setEntries).catch(e => setError(e.message)) }, [type, id, refreshKey])
-  // OPT-08 : une modification qui applique une proposition porte son origine ; le filtre
-  // n'apparaît que si l'historique en compte plusieurs.
+  // OPT-08: a change that applies a proposal carries its origin; the filter only appears if the history counts
+  // several.
   const origins = [...new Set((entries ?? []).map(e => e.origin ?? SAISIE))]
   const shown = (entries ?? []).filter(e => !origin || (e.origin ?? SAISIE) === origin)
   return (
@@ -81,6 +81,6 @@ export default function History({ type, id, labels = {}, refreshKey }) {
   )
 }
 
-/** Libellés des champs d'une configuration de module (`config.fields`). */
+/** Labels of the fields of a module configuration (`config.fields`). */
 export const labelsOf = fields => Object.fromEntries(fields.filter(f => f.type !== 'heading').flatMap(f =>
   [[f.key, f.label], ...(f.nameKey ? [[f.nameKey, f.label]] : [])]))
