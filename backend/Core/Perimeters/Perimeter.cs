@@ -4,13 +4,12 @@ using System.Text.Json.Serialization;
 namespace SAloha.Api.Core.Perimeters;
 
 /// <summary>
-/// Périmètre : une partie de l'organisation (direction, site, entité) à laquelle
-/// se rattachent les enregistrements et les droits des gestionnaires et des
-/// intervenants (docs/reference/perimeters.md, ADR-0014). Suppression douce (PER-01).
+/// Perimeter: a part of the organisation (department, site, entity) to which the records and the rights of the
+/// managers and the agents are attached (docs/reference/perimeters.md, ADR-0014). Soft deletion (PER-01).
 /// </summary>
 public class Perimeter
 {
-    /// <summary>Périmètre de reprise : il reçoit tous les enregistrements existants (PER-10).</summary>
+    /// <summary>Takeover perimeter: it receives all the existing records (PER-10).</summary>
     public const int DefaultId = 1;
     public const string DefaultName = "Organisation";
 
@@ -21,13 +20,13 @@ public class Perimeter
     [MaxLength(100)] public string CreatedBy { get; set; } = "";
     public DateTime? DeletedAt { get; set; }
     [MaxLength(100)] public string? DeletedBy { get; set; }
-    /// <summary>CFG-61 : intervalle d'envoi des agents d'inventaire du périmètre, 1 à 168 heures.</summary>
+    /// <summary>CFG-61: sending interval of the perimeter's inventory agents, 1 to 168 hours.</summary>
     public int AgentIntervalHours { get; set; } = 24;
 }
 
 /// <summary>
-/// Affectation d'un utilisateur ou d'un groupe AD à un périmètre, avec le rôle
-/// Manager ou User (PER-02). Jamais d'Admin : sa portée est globale.
+/// Assignment of a user or an AD group to a perimeter, with the role Manager or User (PER-02). Never Admin: its
+/// scope is global.
 /// </summary>
 public class PerimeterAssignment
 {
@@ -38,14 +37,14 @@ public class PerimeterAssignment
     public int PerimeterId { get; set; }
     [JsonIgnore] public Perimeter? Perimeter { get; set; }
     [MaxLength(10)] public string PrincipalType { get; set; } = "User";     // User | Group
-    [MaxLength(200)] public string PrincipalId { get; set; } = "";          // sAMAccountName ou CN du groupe
+    [MaxLength(200)] public string PrincipalId { get; set; } = "";          // sAMAccountName or CN of the group
     [MaxLength(250)] public string PrincipalDisplayName { get; set; } = "";
     [MaxLength(10)] public string Role { get; set; } = "User";              // Manager | User
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     [MaxLength(100)] public string CreatedBy { get; set; } = "";
 }
 
-/// <summary>Enregistrement rattaché à un périmètre (PER-04).</summary>
+/// <summary>Record attached to a perimeter (PER-04).</summary>
 public interface IHasPerimeter
 {
     int PerimeterId { get; set; }

@@ -15,7 +15,7 @@ namespace SAloha.Api.Core.Data.Migrations
                 table: "ConfigurationItems",
                 type: "jsonb",
                 nullable: false,
-                // Les CI existants n'ont aucun attribut (CFG-16) : objet JSON vide.
+                // Existing CIs have no attribute (CFG-16): empty JSON object.
                 defaultValue: "{}");
         }
 

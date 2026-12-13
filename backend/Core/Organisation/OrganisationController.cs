@@ -11,9 +11,9 @@ using SAloha.Api.Core.Itil;
 namespace SAloha.Api.Core.Organisation;
 
 /// <summary>
-/// Administration › Organisation (ADR-0029) : l'identité de l'organisation (ORG-01 à ORG-07) et son heure
-/// (ORG-10 à ORG-18). Lecture publique limitée (ORG-07), logos servis sans connexion (ORG-05), calendrier par
-/// défaut pour les formulaires (ORG-16), réglages de l'Admin tracés au journal d'audit (ORG-01).
+/// Administration › Organisation (ADR-0029): the organisation's identity (ORG-01 to ORG-07) and its time (ORG-10 to
+/// ORG-18). Limited public read (ORG-07), logos served without sign-in (ORG-05), default calendar for the forms
+/// (ORG-16), the Admin's settings traced in the audit log (ORG-01).
 /// </summary>
 [ApiController]
 public partial class OrganisationController(AppDbContext db, OrganisationClock clock) : ControllerBase
@@ -35,7 +35,7 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
     [GeneratedRegex(@"\p{Cc}")]
     private static partial Regex Control();
 
-    /// <summary>ORG-07 : ce que la page de connexion et l'application mobile lisent sans connexion.</summary>
+    /// <summary>ORG-07: what the sign-in page and the mobile application read without sign-in.</summary>
     [HttpGet("api/organisation")]
     [AllowAnonymous]
     public async Task<OrganisationPublicView> Get()
@@ -44,7 +44,7 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
         return new OrganisationPublicView(clock.ZoneId, s.Name, ShortOf(s), s.LoginMessage, Support(s), await LogosAsync());
     }
 
-    /// <summary>ORG-05 : un logo, servi avec son type et sans détection de contenu ; en cache tant que sa version ne change pas.</summary>
+    /// <summary>ORG-05: a logo, served with its type and without content sniffing; cached as long as its version does not change.</summary>
     [HttpGet("api/organisation/logo")]
     [AllowAnonymous]
     public async Task<IActionResult> Logo([FromQuery] string? theme, [FromQuery] string? v)
@@ -57,7 +57,7 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
         return File(logo.Content, logo.ContentType, lastModified: null, entityTag: new EntityTagHeaderValue($"\"{logo.Hash}\""));
     }
 
-    /// <summary>ORG-16 : calendrier ouvré proposé à un nouveau service.</summary>
+    /// <summary>ORG-16: working calendar offered to a new service.</summary>
     [HttpGet("api/organisation/calendar")]
     [Authorize]
     public async Task<OrganisationCalendarView> Calendar()
@@ -71,7 +71,7 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
     public async Task<OrganisationSettingsView> GetSettings() =>
         await ViewAsync(await db.OrganisationSettings.AsNoTracking().FirstOrDefaultAsync() ?? new OrganisationSettings { TimeZone = clock.ZoneId });
 
-    /// <summary>ORG-01 à ORG-18 : un champ absent (null) reste inchangé, chaque carte de la page s'enregistre à part.</summary>
+    /// <summary>ORG-01 to ORG-18: an absent field (null) stays unchanged, each card of the page is saved separately.</summary>
     [HttpPut("api/admin/settings/organisation")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> PutSettings(OrganisationSettingsDto dto)
@@ -80,7 +80,7 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
         if (s is null) db.OrganisationSettings.Add(s = new OrganisationSettings { TimeZone = clock.ZoneId });
 
         var zoneId = dto.TimeZone is null ? s.TimeZone : dto.TimeZone.Trim();
-        // ORG-10 : un nom IANA connu du système.
+        // ORG-10: an IANA name known to the system.
         if (dto.TimeZone is not null && (OrganisationClock.Find(zoneId) is null || !(zoneId.Contains('/') || zoneId == "UTC")))
             return BadRequest(new { message = $"Unknown time zone: “{zoneId}” (an IANA name, for example Europe/Paris, Indian/Antananarivo, Pacific/Tahiti)." });
         static string? Optional(string? v, string? current) => v is null ? current : string.IsNullOrWhiteSpace(v) ? null : v.Trim();
@@ -88,13 +88,13 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
         var open = Optional(dto.DefaultOpeningTime, s.DefaultOpeningTime);
         var close = Optional(dto.DefaultClosingTime, s.DefaultClosingTime);
         var holidays = dto.DefaultHolidays?.Trim() ?? s.DefaultHolidays;
-        // ORG-16 : mêmes règles que les heures d'un service (SLM-14).
+        // ORG-16: same rules as the hours of a service (SLM-14).
         var (_, invalid) = ServiceCalendar.Parse(days, open, close, holidays, zoneId);
         if (invalid is not null) return BadRequest(new { message = invalid });
         var digest = dto.DigestTime?.Trim() ?? s.DigestTime;
         if (!Time().IsMatch(digest)) return BadRequest(new { message = "Daily digest time in HH:mm format (e.g. 07:30)." });
 
-        // ORG-03, ORG-06 : identité, texte brut, longueurs bornées.
+        // ORG-03, ORG-06: identity, plain text, bounded lengths.
         var name = dto.Name?.Trim() ?? s.Name;
         var shortName = dto.ShortName?.Trim() ?? s.ShortName;
         var message = dto.LoginMessage?.Trim() ?? s.LoginMessage;
@@ -132,7 +132,7 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
         return Ok(await ViewAsync(s));
     }
 
-    /// <summary>ORG-05 : dépôt d'un logo (fichier d'un formulaire), vérifié sur son contenu ; tracé sans son contenu.</summary>
+    /// <summary>ORG-05: upload of a logo (file of a form), checked on its content; traced without its content.</summary>
     [HttpPut("api/admin/settings/organisation/logo")]
     [Authorize(Policy = "Admin")]
     [RequestSizeLimit(LogoImage.MaxBytes + 64 * 1024)]
@@ -159,7 +159,7 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
         return Ok(await LogosAsync());
     }
 
-    /// <summary>ORG-05 : retrait d'un logo.</summary>
+    /// <summary>ORG-05: removal of a logo.</summary>
     [HttpDelete("api/admin/settings/organisation/logo")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> DeleteLogo([FromQuery] string? theme)
@@ -175,17 +175,17 @@ public partial class OrganisationController(AppDbContext db, OrganisationClock c
         return Ok(await LogosAsync());
     }
 
-    /// <summary>ORG-03 : le nom court, à défaut le nom ; vide sans réglage.</summary>
+    /// <summary>ORG-03: the short name, failing that the name; empty without a setting.</summary>
     public static string ShortOf(OrganisationSettings s) => s.ShortName != "" ? s.ShortName : s.Name;
 
-    /// <summary>ORG-03 : préfixe de l'objet des courriels, « &lt;nom court&gt; » ou « S-Aloha » sans réglage.</summary>
+    /// <summary>ORG-03: prefix of the email subject, "&lt;short name&gt;" or "S-Aloha" without a setting.</summary>
     public static async Task<string> MailPrefixAsync(AppDbContext db)
     {
         var s = await db.OrganisationSettings.AsNoTracking().FirstOrDefaultAsync();
         return s is null || ShortOf(s) == "" ? "S-Aloha" : ShortOf(s);
     }
 
-    /// <summary>ORG-06 : la ligne « Support : … » du pied des courriels, ou null sans contact réglé.</summary>
+    /// <summary>ORG-06: the "Support: …" line of the email footer, or null without a contact set.</summary>
     public static string? SupportLine(OrganisationSettings? s)
     {
         if (s is null) return null;

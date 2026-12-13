@@ -9,9 +9,8 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 namespace SAloha.Api.Core.Platform;
 
 /// <summary>
-/// Envoi des courriels par le SMTP réglé dans la console (ADM-60) : sans chiffrement,
-/// STARTTLS ou TLS implicite ; authentification si un compte est saisi. Le certificat du
-/// serveur est toujours vérifié.
+/// Sending emails through the SMTP set in the console (ADM-60): without encryption, STARTTLS or implicit TLS;
+/// authentication if an account is entered. The server's certificate is always checked.
 /// </summary>
 public class MailSender(AppDbContext db, CredentialVault vault)
 {
@@ -19,10 +18,10 @@ public class MailSender(AppDbContext db, CredentialVault vault)
 
     public async Task<MailSettings?> SettingsAsync() => await db.MailSettings.AsNoTracking().FirstOrDefaultAsync();
 
-    /// <summary>SMTP activé et complet : les courriels partent.</summary>
+    /// <summary>SMTP enabled and complete: emails are sent.</summary>
     public static bool Ready(MailSettings? s) => s is { Enabled: true } && s.Host != "" && s.FromAddress != "";
 
-    /// <summary>Envoie un message texte ; lève une exception si le serveur le refuse ou est injoignable.</summary>
+    /// <summary>Sends a text message; raises an exception if the server refuses it or cannot be reached.</summary>
     public async Task SendAsync(MailSettings s, IEnumerable<string> to, string subject, string body, CancellationToken ct = default)
     {
         var message = new MimeMessage();

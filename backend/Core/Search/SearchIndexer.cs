@@ -4,14 +4,12 @@ using SAloha.Api.Core.Platform;
 
 namespace SAloha.Api.Core.Search;
 
-/// <summary>Met à jour les passages d'un enregistrement (ou de tous) et leurs vecteurs.</summary>
+/// <summary>Updates the passages of a record (or of all) and their vectors.</summary>
 public class SearchIndexer(AppDbContext db, IEmbeddingClient embeddings, ObjectStorage storage, ILogger<SearchIndexer> logger)
 {
     /// <summary>
-    /// Réindexe un enregistrement : ses anciens passages sont retirés, puis
-    /// recréés s'il est (encore) éligible. Sans service d'embeddings, les
-    /// passages sont créés sans vecteur : ils restent trouvables par la
-    /// recherche lexicale (RAG-02).
+    /// Indexes a record again: its old passages are removed, then created again if it is (still) eligible. Without an
+    /// embeddings service, the passages are created without a vector: they stay findable by the lexical search (RAG-02).
     /// </summary>
     public async Task ReindexAsync(string type, int id, CancellationToken ct = default)
     {
@@ -25,8 +23,8 @@ public class SearchIndexer(AppDbContext db, IEmbeddingClient embeddings, ObjectS
             var chunks = Chunker.Split(doc.Text);
             if (chunks.Count == 0) chunks.Add(doc.Title);
             chunks.AddRange(await AttachmentChunksAsync(type, id, ct));
-            // Le titre accompagne chaque passage dans le vecteur : un passage
-            // isolé (« Relancer le service ») n'a de sens qu'avec son sujet.
+            // The title goes with each passage into the vector: an isolated passage ("Restart the service") only makes
+            // sense with its subject.
             var vectors = await embeddings.EmbedAsync(chunks.Select(c => doc.Title + "\n" + c).ToList(), TimeSpan.FromSeconds(120), ct);
             passages = chunks.Select((c, i) => new SearchPassage
             {
@@ -40,9 +38,9 @@ public class SearchIndexer(AppDbContext db, IEmbeddingClient embeddings, ObjectS
     }
 
     /// <summary>
-    /// RAG-12 : passages du texte des pièces jointes de l'enregistrement, chacun préfixé du nom du
-    /// fichier ; ils suivent ses statuts (RAG-01) et ses droits (RAG-13). Stockage coupé ou fichier
-    /// illisible : la pièce est passée, l'enregistrement reste indexé (RAG-03).
+    /// RAG-12: passages of the text of the record's attachments, each prefixed with the file name; they follow its
+    /// statuses (RAG-01) and its rights (RAG-13). Storage switched off or unreadable file: the attachment is skipped, the
+    /// record stays indexed (RAG-03).
     /// </summary>
     private async Task<List<string>> AttachmentChunksAsync(string type, int id, CancellationToken ct)
     {
@@ -68,7 +66,7 @@ public class SearchIndexer(AppDbContext db, IEmbeddingClient embeddings, ObjectS
         return chunks;
     }
 
-    /// <summary>Reconstruit tout l'index (démarrage sur un index vide, demande d'un administrateur).</summary>
+    /// <summary>Rebuilds the whole index (start-up on an empty index, request from an administrator).</summary>
     public async Task ReindexAllAsync(CancellationToken ct = default)
     {
         await db.SearchPassages.ExecuteDeleteAsync(ct);

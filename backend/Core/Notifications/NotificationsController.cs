@@ -8,9 +8,8 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Core.Notifications;
 
 /// <summary>
-/// Mes notifications (SOC-21) : celles adressées à mon compte, à l'un de mes groupes AD, ou
-/// aux gestionnaires d'un périmètre que je gère ; jamais pour un enregistrement que je ne
-/// vois pas (SOC-23). Les 30 derniers jours, 50 au plus.
+/// My alerts (SOC-21): those addressed to my account, to one of my AD groups, or to the managers of a perimeter I
+/// manage; never for a record I do not see (SOC-23). The last 30 days, 50 at most.
 /// </summary>
 [ApiController]
 [Route("api/notifications")]
@@ -29,8 +28,8 @@ public class NotificationsController(AppDbContext db, PerimeterAccess access) : 
     }
 
     /// <summary>
-    /// Mes notifications, une par événement : reçue à plusieurs titres (comme A d'une action
-    /// et comme gestionnaire), elle ne s'affiche et ne se compte qu'une fois.
+    /// My alerts, one per event: received in several capacities (as A of an action and as manager), it is only shown
+    /// and counted once.
     /// </summary>
     private async Task<List<(Notification N, bool Read)>> DistinctAsync()
     {
@@ -63,7 +62,7 @@ public class NotificationsController(AppDbContext db, PerimeterAccess access) : 
         var mine = await (await MineAsync()).ToListAsync();
         var n = mine.FirstOrDefault(x => x.Id == id);
         if (n is null) return NotFound();
-        // Le même événement reçu à plusieurs titres se lit d'un coup.
+        // The same event received in several capacities is read in one go.
         await MarkReadAsync(me, mine.Where(x => x.TargetType == n.TargetType && x.TargetId == n.TargetId && x.Event == n.Event).Select(x => x.Id));
         return NoContent();
     }
@@ -76,7 +75,7 @@ public class NotificationsController(AppDbContext db, PerimeterAccess access) : 
         await db.SaveChangesAsync();
     }
 
-    /// <summary>Relève tout de suite les événements datés (Admin ; la tâche périodique le fait seule).</summary>
+    /// <summary>Picks up the dated events right away (Admin; the periodic task does it on its own).</summary>
     [HttpPost("run")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Run([FromServices] DatedEvents events) =>

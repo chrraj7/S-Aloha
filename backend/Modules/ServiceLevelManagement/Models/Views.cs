@@ -1,9 +1,9 @@
 namespace SAloha.Api.Modules.ServiceLevelManagement;
 
-// Réponses de l'API (A2, ADR-0016) : DTO explicites, noms de champs inchangés pour le frontend.
-// Un champ ajouté à une entité n'est exposé qu'en l'ajoutant ici.
+// API responses (A2, ADR-0016): explicit DTOs, field names unchanged for the frontend.
+// A field added to an entity is only exposed by adding it here.
 
-/// <summary>Service cité par un accord : de quoi l'afficher et y mener.</summary>
+/// <summary>Service cited by an agreement: what is needed to show it and lead to it.</summary>
 public record ServiceSummary(int Id, string Reference, string Title, string Status)
 {
     public static ServiceSummary? Of(ItService? e) => e is null ? null : new(e.Id, e.Reference, e.Title, e.Status);

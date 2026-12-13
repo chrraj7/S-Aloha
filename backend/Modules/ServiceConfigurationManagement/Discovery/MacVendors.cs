@@ -10,12 +10,12 @@ using SAloha.Api.Modules.ComplianceAssessment;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 /// <summary>
-/// CFG-50 : constructeur d'un préfixe MAC (OUI, 24 bits) du registre public de l'IEEE. La base
-/// n'est pas versionnée avec S-Aloha : l'Admin l'importe depuis le fichier <c>oui.csv</c>.
+/// CFG-50: manufacturer of a MAC prefix (OUI, 24 bits) from the IEEE public registry. The database
+/// is not versioned with S-Aloha: the Admin imports it from the <c>oui.csv</c> file.
 /// </summary>
 public class MacVendor
 {
-    /// <summary>Six chiffres hexadécimaux en majuscules (« 001A2B »).</summary>
+    /// <summary>Six upper-case hexadecimal digits ("001A2B").</summary>
     [Key][MaxLength(6)] public string Prefix { get; set; } = "";
     [MaxLength(100)] public string Organization { get; set; } = "";
     public DateTime ImportedAt { get; set; } = DateTime.UtcNow;
@@ -30,9 +30,9 @@ public static partial class MacVendors
     [GeneratedRegex("^[0-9A-F]{6}$")] private static partial Regex Hex6();
 
     /// <summary>
-    /// Préfixe OUI d'une adresse MAC normalisée, ou null pour une adresse administrée
-    /// localement (bit 0x02 du premier octet : adresses aléatoires des téléphones et des
-    /// machines virtuelles) ou de groupe (bit 0x01) — elles n'ont pas de constructeur.
+    /// OUI prefix of a normalised MAC address, or null for a locally administered address (bit
+    /// 0x02 of the first byte: random addresses of phones and virtual machines) or a group
+    /// address (bit 0x01) — they have no manufacturer.
     /// </summary>
     public static string? PrefixOf(string? mac)
     {
@@ -47,7 +47,7 @@ public static partial class MacVendors
         " co. ltd.", " co ltd", " ltd.", " ltd", " limited", " gmbh", " s.a.", " sa", " ag", " b.v.", " llc", " l.p.", " oy", " ab", ","
     ];
 
-    /// <summary>Nom d'organisation sans forme juridique (« Cisco Systems, Inc » → « Cisco Systems »).</summary>
+    /// <summary>Organisation name without its legal form ("Cisco Systems, Inc" → "Cisco Systems").</summary>
     public static string ShortName(string organization)
     {
         var name = Regex.Replace(organization.Trim(), @"\s+", " ");
@@ -65,9 +65,9 @@ public static partial class MacVendors
     }
 
     /// <summary>
-    /// Import du registre MA-L de l'IEEE (colonnes « Assignment » et « Organization Name ») :
-    /// remplace toute la base. Les lignes d'un autre registre (MA-M, MA-S, CID) ou mal formées
-    /// sont écartées et comptées.
+    /// Import of the IEEE MA-L registry ("Assignment" and "Organization Name" columns): replaces
+    /// the whole database. Lines of another registry (MA-M, MA-S, CID) or badly formed are set
+    /// aside and counted.
     /// </summary>
     public static async Task<MacVendorImportReport> ImportAsync(AppDbContext db, string csv)
     {
@@ -103,7 +103,7 @@ public static partial class MacVendors
     }
 }
 
-/// <summary>CFG-50 : état de la base des constructeurs (tous), import du registre de l'IEEE (Admin).</summary>
+/// <summary>CFG-50: state of the manufacturer database (everyone), import of the IEEE registry (Admin).</summary>
 [ApiController]
 [Route("api/discovery/mac-vendors")]
 [Authorize(Policy = "User")]

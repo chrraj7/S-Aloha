@@ -10,14 +10,14 @@ using SAloha.Api.Core.Data;
 
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
-/// <summary>Secret d'un compte SSH (CFG-52) : mot de passe, ou clé privée et sa phrase ; chiffré au coffre.</summary>
+/// <summary>Secret of an SSH account (CFG-52): password, or private key and its passphrase; encrypted in the vault.</summary>
 public record SshSecret(string? Password, string? PrivateKey, string? Passphrase)
 {
     public string Serialize() => JsonSerializer.Serialize(this);
     public static SshSecret Parse(string stored) =>
         JsonSerializer.Deserialize<SshSecret>(stored) ?? throw new InvalidOperationException("Unreadable SSH secret.");
 
-    /// <summary>Message d'erreur si la clé privée ne se lit pas (format, phrase), ou null.</summary>
+    /// <summary>Error message if the private key cannot be read (format, passphrase), or null.</summary>
     public static string? CheckKey(string privateKey, string? passphrase)
     {
         try
@@ -42,9 +42,9 @@ public record SshSecret(string? Password, string? PrivateKey, string? Passphrase
 }
 
 /// <summary>
-/// Collecteur SSH (Linux, Unix) : inventaire en lecture seule, sans élévation de droits —
-/// système, constructeur et modèle (DMI), logiciels installés, services actifs, ports en
-/// écoute (CFG-52). La clé d'hôte est vérifiée avant l'envoi de l'identifiant (CFG-53).
+/// SSH collector (Linux, Unix): read-only inventory, without privilege escalation — system,
+/// manufacturer and model (DMI), installed software, active services, listening ports (CFG-52).
+/// The host key is checked before the credential is sent (CFG-53).
 /// </summary>
 public class SshCollector(AppDbContext db, ILogger<SshCollector> logger) : IDiscoveryCollector
 {
@@ -53,8 +53,8 @@ public class SshCollector(AppDbContext db, ILogger<SshCollector> logger) : IDisc
     public const int MaxSoftware = 3000;
 
     /// <summary>
-    /// Script d'inventaire, envoyé tel quel : uniquement des lectures, chaque section marquée
-    /// (« ##os »…), une commande absente laisse sa section vide.
+    /// Inventory script, sent as it is: reads only, each section marked ("##os"…), a missing
+    /// command leaves its section empty.
     /// </summary>
     public const string Script = """
         echo '##os'; cat /etc/os-release 2>/dev/null
@@ -93,17 +93,17 @@ public class SshCollector(AppDbContext db, ILogger<SshCollector> logger) : IDisc
             finally { throttle.Release(); }
         }));
 
-        // Clés nouvelles ou changées : enregistrées après la collecte (le contexte n'est pas partagé entre tâches).
+        // New or changed keys: saved after the collection (the context is not shared between tasks).
         foreach (var key in known.Values.Where(k => k.Id == 0)) db.SshHostKeys.Add(key);
         await db.SaveChangesAsync(ct);
         return results;
     }
 
-    /// <summary>Port SSH de la tâche : le seul port de sa liste, sinon 22.</summary>
+    /// <summary>SSH port of the task: the only port of its list, otherwise 22.</summary>
     public static int SshPort(string? portList) =>
         IpRange.Ports(portList, out _) is [var single] ? single : 22;
 
-    /// <summary>Inventaire d'un hôte, ou null (clé d'hôte refusée, accès refusé, hôte muet).</summary>
+    /// <summary>Inventory of a host, or null (host key refused, access refused, silent host).</summary>
     public async Task<Observation?> ReadAsync(IPAddress ip, int port, string user, SshSecret secret,
         ConcurrentDictionary<string, SshHostKey> known, int perimeter, CancellationToken ct)
     {
@@ -132,9 +132,9 @@ public class SshCollector(AppDbContext db, ILogger<SshCollector> logger) : IDisc
     }
 
     /// <summary>
-    /// CFG-53 : confiance au premier contact. Clé inconnue : retenue ; même clé : acceptée ;
-    /// clé différente : refusée (la connexion s'arrête avant l'authentification) et notée en
-    /// attente de l'Admin.
+    /// CFG-53: trust on first contact. Unknown key: kept; same key: accepted; different key:
+    /// refused (the connection stops before authentication) and recorded as waiting for the
+    /// Admin.
     /// </summary>
     public static bool Trust(ConcurrentDictionary<string, SshHostKey> known, int perimeter, string host, int port, string algorithm, string fingerprint,
         string protocol = SshHostKey.Ssh)
@@ -166,7 +166,7 @@ public class SshCollector(AppDbContext db, ILogger<SshCollector> logger) : IDisc
     }
 }
 
-/// <summary>Lecture de la sortie du script d'inventaire SSH (CFG-52).</summary>
+/// <summary>Reading of the output of the SSH inventory script (CFG-52).</summary>
 public static class SshInventory
 {
     private static readonly string[] Placeholders = ["", "0", "none", "default string", "to be filled by o.e.m.", "not specified", "system serial number", "system product name"];
@@ -195,10 +195,10 @@ public static class SshInventory
     }
 
     /// <summary>
-    /// CFG-56 : connexions établies (ss ou netstat), réduites à un pair et un port de service.
-    /// Le port local en écoute désigne une connexion entrante, sinon elle est sortante. Sont
-    /// écartées les boucles locales et les connexions entrantes sur le port SSH de l'inventaire
-    /// (la session de la découverte elle-même, et l'administration). 200 au plus.
+    /// CFG-56: established connections (ss or netstat), reduced to a peer and a service port. A
+    /// listening local port means an incoming connection, otherwise it is outgoing. Loopbacks and
+    /// incoming connections on the inventory's SSH port (the discovery session itself, and
+    /// administration) are set aside. 200 at most.
     /// </summary>
     public static List<Flow> Flows(string? text, IReadOnlyCollection<int> listening, int sshPort)
     {
@@ -212,8 +212,8 @@ public static class SshInventory
     }
 
     /// <summary>
-    /// CFG-56 : connexions (extrémité locale, pair) en flux : entrante si le port local est en
-    /// écoute, sinon sortante ; boucle locale et entrées sur les ports d'administration écartées.
+    /// CFG-56: connections (local end, peer) as a stream: incoming if the local port is listening,
+    /// otherwise outgoing; loopback and entries on the administration ports set aside.
     /// </summary>
     public static List<Flow> Flows(IEnumerable<((IPAddress Ip, int Port) Local, (IPAddress Ip, int Port) Peer)> connections,
         IReadOnlyCollection<int> listening, IReadOnlyCollection<int> adminPorts)
@@ -261,7 +261,7 @@ public static class SshInventory
         return sections;
     }
 
-    /// <summary>Nom du système : <c>PRETTY_NAME</c> d'os-release, sinon <c>uname</c>.</summary>
+    /// <summary>Name of the system: <c>PRETTY_NAME</c> from os-release, otherwise <c>uname</c>.</summary>
     public static string? OsName(string? osRelease, string? uname)
     {
         var values = KeyValues(osRelease, '=');
@@ -270,7 +270,7 @@ public static class SshInventory
         return name is { Length: > 150 } ? name[..150] : name;
     }
 
-    /// <summary>Paquets : « nom⇥version » (dpkg, rpm) ou « nom-version-rN » (apk), 3 000 au plus.</summary>
+    /// <summary>Packages: "name⇥version" (dpkg, rpm) or "name-version-rN" (apk), 3,000 at most.</summary>
     public static List<SoftwareItem> Packages(string? text)
     {
         var list = new List<SoftwareItem>();
@@ -285,7 +285,7 @@ public static class SshInventory
             }
             else
             {
-                // apk : « musl-1.2.5-r1 » → musl, 1.2.5-r1 (la version commence au premier segment chiffré).
+                // apk: "musl-1.2.5-r1" → musl, 1.2.5-r1 (the version starts at the first numeric segment).
                 var segments = raw.Split('-');
                 var at = Array.FindIndex(segments, 1, s => s.Length > 0 && char.IsDigit(s[0]));
                 if (at < 1) continue;
@@ -297,7 +297,7 @@ public static class SshInventory
         return list;
     }
 
-    /// <summary>Services systemd en cours : « ssh.service loaded active running … » → « ssh ».</summary>
+    /// <summary>Running systemd services: "ssh.service loaded active running …" → "ssh".</summary>
     public static List<string> Services(string? text) =>
         (text ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(l => l.Split(' ', 2)[0])
@@ -305,7 +305,7 @@ public static class SshInventory
             .Select(u => u[..^".service".Length])
             .Distinct().Order().Take(300).ToList();
 
-    /// <summary>Ports TCP en écoute (ss ou netstat), hors adresses de boucle locale, triés.</summary>
+    /// <summary>Listening TCP ports (ss or netstat), loopback addresses excluded, sorted.</summary>
     public static List<int> ListeningPorts(string? text)
     {
         var ports = new SortedSet<int>();

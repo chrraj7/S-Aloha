@@ -2,12 +2,12 @@ using System.Globalization;
 
 namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 
-/// <summary>Attribut défini pour un type de CI (CFG-16) : clé de l'API, libellé, nature de la valeur.</summary>
+/// <summary>Attribute defined for a CI type (CFG-16): API key, label, kind of value.</summary>
 public record CiAttribute(string Key, string Label, string Kind = CiAttributes.Text);
 
 /// <summary>
-/// CFG-16 : attributs facultatifs propres à chaque type de CI. Les colonnes dédiées
-/// (identification, portefeuille applicatif, actifs matériels, § 3.2 à 3.4) n'y figurent pas.
+/// CFG-16: optional attributes specific to each CI type. The dedicated columns (identification,
+/// application portfolio, hardware assets, § 3.2 to 3.4) are not among them.
 /// </summary>
 public static class CiAttributes
 {
@@ -29,8 +29,8 @@ public static class CiAttributes
     };
 
     /// <summary>
-    /// Attributs saisis pour <paramref name="type"/> : clés connues du type, valeurs vides retirées,
-    /// nombres et adresses vérifiés. Renvoie l'erreur (400) ou les attributs retenus.
+    /// Attributes entered for <paramref name="type"/>: keys known for the type, empty values removed,
+    /// numbers and addresses checked. Returns the error (400) or the attributes kept.
     /// </summary>
     public static (string? Error, Dictionary<string, string> Values) Check(string type, IReadOnlyDictionary<string, string?> input)
     {
@@ -52,7 +52,7 @@ public static class CiAttributes
         return (null, values);
     }
 
-    /// <summary>Changement de type : seuls les attributs que le nouveau type définit restent.</summary>
+    /// <summary>Change of type: only the attributes the new type defines remain.</summary>
     public static Dictionary<string, string> Keep(string type, Dictionary<string, string> current)
     {
         var keys = ByType.GetValueOrDefault(type, []).Select(a => a.Key).ToHashSet();

@@ -15,9 +15,8 @@ using SAloha.Api.Modules.ServiceRequestManagement;
 namespace SAloha.Api.Core.Links;
 
 /// <summary>
-/// Lien entre deux enregistrements de processus (incident → problème,
-/// changement → CI…). Les modules ne se connaissent pas : le lien vit dans le
-/// socle et désigne chaque extrémité par son type et son identifiant.
+/// Link between two practice records (incident → problem, change → CI…). The modules do not know each other: the
+/// link lives in the base and names each end by its type and identifier.
 /// </summary>
 public class ItemLink
 {
@@ -30,22 +29,22 @@ public class ItemLink
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
-/// <summary>Extrémité d'un lien, telle qu'affichée.</summary>
+/// <summary>End of a link, as displayed.</summary>
 public class LinkTarget
 {
     public int Id { get; set; }
     public string Reference { get; set; } = "";
     public string Title { get; set; } = "";
     public string Status { get; set; } = "";
-    /// <summary>Périmètre de l'enregistrement (PER-05).</summary>
+    /// <summary>Perimeter of the record (PER-05).</summary>
     public int PerimeterId { get; set; }
-    /// <summary>Référentiel partagé, lisible de tous (ADR-0014 D2 : services, articles publiés).</summary>
+    /// <summary>Shared reference data, readable by everyone (ADR-0014 D2: services, published articles).</summary>
     public bool Shared { get; set; }
 }
 
 /// <summary>
-/// Registre des types reliables : code de référence et accès aux
-/// enregistrements. Avec Core/Pilotage, seul endroit du socle qui connaît les modules.
+/// Registry of the linkable types: reference code and access to the records. With Core/Pilotage, the only place of
+/// the base that knows the modules.
 /// </summary>
 public static class ItemLinks
 {
@@ -74,7 +73,7 @@ public static class ItemLinks
 
     public static Kind? ByType(string type) => Kinds.FirstOrDefault(k => k.Type == type);
 
-    /// <summary>Enregistrements du socle d'un type (commentaires, SOC-24) ; null pour un type inconnu.</summary>
+    /// <summary>Base records of a type (comments, SOC-24); null for an unknown type.</summary>
     public static IQueryable<Records.Record>? Records(AppDbContext db, string type) => type switch
     {
         "incident" => db.Incidents,
@@ -92,7 +91,7 @@ public static class ItemLinks
         _ => null
     };
 
-    /// <summary>Type désigné par une référence XXX-AAAA-NNNN.</summary>
+    /// <summary>Type named by a reference XXX-YYYY-NNNN.</summary>
     public static Kind? ByReference(string reference)
     {
         var code = reference.Split('-')[0];
@@ -100,16 +99,15 @@ public static class ItemLinks
     }
 
     /// <summary>
-    /// Vrai si (type, id) est relié, dans un sens ou dans l'autre, à un autre
-    /// enregistrement du type <paramref name="otherType"/> (ex. doublon relié à
-    /// l'incident conservé, INC-08, PRB-13).
+    /// True if (type, id) is linked, one way or the other, to another record of the type <paramref name="otherType"/>
+    /// (e.g. duplicate linked to the incident kept, INC-08, PRB-13).
     /// </summary>
     public static Task<bool> IsLinkedToAsync(AppDbContext db, string type, int id, string otherType) =>
         db.ItemLinks.AnyAsync(l =>
             (l.FromType == type && l.FromId == id && l.ToType == otherType && !(l.ToType == type && l.ToId == id)) ||
             (l.ToType == type && l.ToId == id && l.FromType == otherType && !(l.FromType == type && l.FromId == id)));
 
-    /// <summary>Retire les liens d'un enregistrement supprimé (à enregistrer par l'appelant).</summary>
+    /// <summary>Removes the links of a deleted record (to be saved by the caller).</summary>
     public static void RemoveFor(AppDbContext db, string type, int id) =>
         db.ItemLinks.RemoveRange(db.ItemLinks.Where(l =>
             (l.FromType == type && l.FromId == id) || (l.ToType == type && l.ToId == id)));

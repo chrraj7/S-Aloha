@@ -17,7 +17,7 @@ namespace SAloha.Api.Core.Data.Migrations
                 type: "character varying(10)",
                 maxLength: 10,
                 nullable: false,
-                // PRB-20 : les problèmes existants ne sont pas bloqués après coup ; les nouveaux sont réactifs par défaut.
+                // PRB-20: existing problems are not blocked after the fact; new ones are reactive by default.
                 defaultValue: "Proactif");
 
             migrationBuilder.AddColumn<string>(

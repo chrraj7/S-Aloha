@@ -8,7 +8,7 @@ using SAloha.Api.Core.Records;
 
 namespace SAloha.Api.Modules.ServiceLevelManagement;
 
-/// <summary>Catalogue des services : référentiel tenu par les gestionnaires.</summary>
+/// <summary>Service catalogue: reference data kept by the managers.</summary>
 [Route("api/services")]
 public class ServicesController(AppDbContext db) : RecordController<ItService, ItServiceDto, ItServiceView>(db)
 {
@@ -18,13 +18,13 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
     protected override string[] Statuses => ItService.Statuses;
     protected override IReadOnlyDictionary<string, string[]> Transitions => ItService.Transitions;
     protected override bool ManagerOnly => true;
-    // ADR-0014 D2 : le catalogue des services se consulte dans toute l'organisation.
+    // ADR-0014 D2: the service catalogue is readable across the whole organisation.
     protected override System.Linq.Expressions.Expression<Func<ItService, bool>> SharedWithAll => _ => true;
     protected override bool StatusChosenAtCreation => true;
 
-    // SLM-11 : un service en service a un propriétaire (responsable du service).
-    // SLM-16 : un service ne se retire pas tant qu'il porte un SLA En vigueur, un incident ou une
-    // demande ouverts ; contrôlé au retrait seulement, un service déjà retiré reste modifiable.
+    // SLM-11: an In service service has an owner (service owner).
+    // SLM-16: a service is not retired while it carries an Active SLA, an open incident or an open
+    // request; checked on retiring only, a service already retired stays editable.
     protected override async Task<string?> CheckStatusAsync(ItService e, string status)
     {
         if (status == "In service" && string.IsNullOrWhiteSpace(e.OwnerId))
@@ -49,12 +49,12 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
     {
         var error = Allowed.Check("Criticality", dto.Criticality, ItService.Criticalities);
         if (error is not null) return error;
-        // CAR-04 : RTO et RPO cibles du service, facultatifs, en heures positives.
+        // CAR-04: target RTO and RPO of the service, optional, in positive hours.
         if (dto.RtoHours < 0 || dto.RpoHours < 0) return "The target RTO and RPO are positive durations, in hours.";
         e.Criticality = dto.Criticality!;
         e.RtoHours = dto.RtoHours; e.RpoHours = dto.RpoHours;
         e.ServiceHours = dto.ServiceHours ?? "";
-        // SLM-14 : heures de service structurées, contrôlées avant d'être enregistrées.
+        // SLM-14: structured service hours, checked before they are saved.
         var (_, invalid) = SAloha.Api.Core.Itil.ServiceCalendar.Parse(dto.WorkingDays, dto.OpeningTime, dto.ClosingTime, dto.Holidays, dto.TimeZone);
         if (invalid is not null) return invalid;
         static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
@@ -66,9 +66,9 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
     protected override IQueryable<ItService> WithDetails(IQueryable<ItService> q) => q.Include(s => s.Agreements);
 
     /// <summary>
-    /// CFG-18, CAR-09 : un service En service est « dégradé » dès qu'un CI de sa carte (CAR-05) est Hors service, et non plus
-    /// seulement un CI relié directement ; chaque CI en cause vient avec le chemin qui le relie au service, depuis le CI
-    /// qui supporte le service. Un CI d'un autre périmètre compte, sans être décrit (PER-08, CAR-08).
+    /// CFG-18, CAR-09: an In service service is "degraded" as soon as a CI of its map (CAR-05) is Out of service, and no
+    /// longer only a directly linked CI; each CI involved comes with the path that links it to the service, from the CI
+    /// that supports the service. A CI of another perimeter counts, without being described (PER-08, CAR-08).
     /// </summary>
     [HttpGet("{id:int}/degradation")]
     public async Task<IActionResult> Degradation(int id)
@@ -84,7 +84,7 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
         DegradationStep Describe(int ciId) => scope.Sees(cis[ciId].PerimeterId)
             ? new(ciId, cis[ciId].Reference, cis[ciId].Title, false)
             : new(0, "", ServiceConfigurationManagement.CmdbMap.Hidden, true);
-        // Chemin : du CI qui supporte le service jusqu'au CI en cause, par les nœuds Via.
+        // Path: from the CI that supports the service to the CI involved, through the Via nodes.
         List<DegradationStep> PathTo(int ciId)
         {
             var chain = new List<int>();
@@ -105,12 +105,12 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
         });
     }
 
-    /// <summary>Étape d'un chemin de dégradation : un CI, ou un CI d'un autre périmètre non décrit.</summary>
+    /// <summary>Step of a degradation path: a CI, or a CI of another perimeter, not described.</summary>
     public record DegradationStep(int Id, string Reference, string Title, bool Hidden);
-    /// <summary>CI Hors service de la carte du service, à sa distance du service, avec son chemin.</summary>
+    /// <summary>Out of service CI of the service's map, at its distance from the service, with its path.</summary>
     public record DegradedCi(int Id, string Reference, string Title, bool Hidden, int Distance, List<DegradationStep> Path);
 
-    /// <summary>CAR-05 : carte d'un service — ses CI et, de proche en proche, tout ce dont ils dépendent.</summary>
+    /// <summary>CAR-05: map of a service — its CIs and, step by step, everything they depend on.</summary>
     [HttpGet("{id:int}/map")]
     public async Task<IActionResult> Map(int id)
     {
@@ -118,14 +118,14 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
         if (service is null || !await VisibleAsync(service)) return NotFound();
         var scope = await ScopeAsync();
         var map = await ServiceConfigurationManagement.CmdbMap.OfServiceAsync(Db, scope, id);
-        // CAR-13 : les écarts de continuité du service, signalés sur sa carte.
+        // CAR-13: the continuity gaps of the service, flagged on its map.
         return Ok(map with { Coherence = await ServiceConfigurationManagement.Resilience.CoherenceAsync(Db, scope, id, Clock.Today) });
     }
 
     /// <summary>
-    /// CAR-16, CAR-18 : ordre de reconstruction du service en vagues, durée estimée par le chemin critique, CI sans durée,
-    /// cycle éventuel ; <c>?format=csv</c> : le plan à imprimer ou à joindre au plan de reprise (vague, CI, durée,
-    /// procédure, site de secours), ouvert tel quel par Excel.
+    /// CAR-16, CAR-18: rebuild order of the service in waves, duration estimated through the critical path, CIs without a
+    /// duration, possible cycle; <c>?format=csv</c>: the plan to print or to attach to the recovery plan (wave, CI,
+    /// duration, procedure, recovery site), opened as it is by Excel.
     /// </summary>
     [HttpGet("{id:int}/reconstruction")]
     public async Task<IActionResult> Reconstruction(int id, [FromQuery] string? format)
@@ -134,14 +134,14 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
         if (service is null || !await VisibleAsync(service)) return NotFound();
         var plan = await ServiceConfigurationManagement.Resilience.PlanAsync(Db, await ScopeAsync(), id, Clock.Today);
         if (format != "csv") return Ok(plan);
-        // OWASP « CSV Injection » : un texte qui commence par = + - @ reste du texte (comme l'export du journal, ADM-31).
+        // OWASP "CSV Injection": a text that starts with = + - @ stays text (like the log export, ADM-31).
         static string Cell(string? v)
         {
             if (v is null) return "";
             if (v.Length > 0 && "=+-@\t\r".Contains(v[0]) && !Regex.IsMatch(v, @"^[+-]?\d+([.,]\d+)?$")) v = "'" + v;
             return v.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? $"\"{v.Replace("\"", "\"\"")}\"" : v;
         }
-        // Chaque valeur dans son propre champ : entourée de guillemets au milieu d'un texte, elle ne serait plus une cellule.
+        // Each value in its own field: quoted in the middle of a text, it would no longer be a cell.
         var csv = new StringBuilder("Rebuild plan;").Append(Cell(service.Reference)).Append(';').Append(Cell(service.Title)).Append("\r\n");
         if (plan.Cycle.Count > 0) csv.Append("Dependency cycle, no order;").Append(Cell(string.Join(", ", plan.Cycle))).Append("\r\n");
         csv.Append("Estimated duration (hours);").Append(plan.EstimatedHours?.ToString("0.#", CultureInfo.GetCultureInfo("en-GB")) ?? "incomplete")
@@ -162,15 +162,15 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
     }
 
     /// <summary>
-    /// CAR-13, CAR-18 : la continuité des services En service — durée estimée de reconstruction, RTO et RPO cibles, écarts ;
-    /// ceux qui ont un écart d'abord (Configuration › Résilience).
+    /// CAR-13, CAR-18: the continuity of In service services — estimated rebuild duration, target RTO and RPO, gaps;
+    /// those with a gap first (Configuration › Resilience).
     /// </summary>
     [HttpGet("continuity")]
     public async Task<IActionResult> Continuity()
     {
         var scope = await ScopeAsync();
         var services = await Db.Services.AsNoTracking().Where(s => s.Status == "In service").OrderBy(s => s.Title).ToListAsync();
-        // Une seule lecture de la CMDB pour tous les services (#565), plan et écarts calculés ensuite en mémoire.
+        // A single read of the CMDB for all the services (#565), plan and gaps then computed in memory.
         var continuity = await ServiceConfigurationManagement.Resilience.ContinuityAsync(Db, scope, services);
         var withIssues = services.Zip(continuity, (s, c) => (Issues: c.Issues.Count, s.Title, Row: (object)new
         {
@@ -181,7 +181,7 @@ public class ServicesController(AppDbContext db) : RecordController<ItService, I
     }
 }
 
-/// <summary>Accords de niveau de service (SLA), rattachés à un service du catalogue.</summary>
+/// <summary>Service level agreements (SLA), attached to a service of the catalogue.</summary>
 [Route("api/agreements")]
 public class AgreementsController(AppDbContext db) : RecordController<ServiceLevelAgreement, ServiceLevelAgreementDto, ServiceLevelAgreementView>(db)
 {
@@ -219,15 +219,15 @@ public class AgreementsController(AppDbContext db) : RecordController<ServiceLev
     {
         var status = await Db.Services.Where(s => s.Id == e.ServiceId).Select(s => s.Status).FirstOrDefaultAsync();
         if (status is null) return "Choose a service from the catalogue.";
-        // SLM-15 : un service retiré ne reçoit plus de nouvel accord.
+        // SLM-15: a retired service no longer receives a new agreement.
         var changed = e.Id == 0 || !Equals(Db.Entry(e).Property(x => x.ServiceId).OriginalValue, e.ServiceId);
         return changed && status == "Retired" ? "The service is retired: it no longer receives new agreements." : null;
     }
 
     /// <summary>
-    /// SLM-03 : un accord en vigueur a des cibles complètes et croissantes
-    /// (P1 ≤ P2 ≤ P3 ≤ P4), une date de début, un service en service, et il est
-    /// le seul en vigueur pour ce service et ce client.
+    /// SLM-03: an active agreement has complete and increasing targets
+    /// (P1 ≤ P2 ≤ P3 ≤ P4), a start date, an In service service, and it is
+    /// the only active one for this service and this customer.
     /// </summary>
     protected override async Task<string?> CheckStatusAsync(ServiceLevelAgreement e, string status)
     {
@@ -238,8 +238,8 @@ public class AgreementsController(AppDbContext db) : RecordController<ServiceLev
         for (var i = 1; i < hours.Length; i++)
             if (hours[i] < hours[i - 1])
                 return $"Resolution times must increase from P1 to P4 (P{i}: {hours[i - 1]} h, P{i + 1}: {hours[i]} h).";
-        // SLM-13 : délais de prise en charge facultatifs ; donnés, ils sont complets, croissants
-        // et ne dépassent pas le délai de résolution de la même priorité.
+        // SLM-13: response times optional; when given, they are complete, increasing
+        // and do not exceed the resolution time of the same priority.
         int?[] response = [e.ResponseHoursP1, e.ResponseHoursP2, e.ResponseHoursP3, e.ResponseHoursP4];
         if (response.Any(h => h is not null))
         {
@@ -270,8 +270,8 @@ public class AgreementsController(AppDbContext db) : RecordController<ServiceLev
         q.Include(a => a.Service).Include(a => a.Reviews.OrderByDescending(r => r.ReviewedAt));
 
     /// <summary>
-    /// SLM-20 : respect mesuré, mois par mois (format AAAA-MM, six derniers mois par défaut,
-    /// vingt-quatre au plus), avec le détail par priorité et la cible.
+    /// SLM-20: measured compliance, month by month (YYYY-MM format, last six months by default,
+    /// twenty-four at most), with the detail per priority and the target.
     /// </summary>
     [HttpGet("{id:int}/compliance")]
     public async Task<IActionResult> Compliance(int id, [FromQuery] string? from, [FromQuery] string? to)
@@ -293,8 +293,8 @@ public class AgreementsController(AppDbContext db) : RecordController<ServiceLev
     }
 
     /// <summary>
-    /// SLM-22 : le gestionnaire enregistre la revue du SLA (constats, décisions) ; la
-    /// prochaine revue est reportée de 12 mois, sauf date donnée.
+    /// SLM-22: the manager records the SLA review (findings, decisions); the next review is
+    /// postponed by 12 months, unless a date is given.
     /// </summary>
     [HttpPost("{id:int}/reviews")]
     public async Task<IActionResult> Review(int id, AgreementReviewDto dto)

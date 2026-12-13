@@ -1,7 +1,7 @@
 namespace SAloha.Api.Modules.IncidentManagement;
 
-// Réponses de l'API (A2, ADR-0016) : DTO explicites, noms de champs inchangés pour le frontend.
-// Un champ ajouté à une entité n'est exposé qu'en l'ajoutant ici.
+// API responses (A2, ADR-0016): explicit DTOs, field names unchanged for the frontend.
+// A field added to an entity is only exposed by adding it here.
 
 public record IncidentView(
     string? Impact,
@@ -107,5 +107,5 @@ public record IncidentView(
         e.UpdatedAt);
 }
 
-/// <summary>INC-16 : enfant laissé ouvert par la résolution de son parent, et pourquoi (réponse de cette résolution seulement).</summary>
+/// <summary>INC-16: child left open by its parent's resolution, and why (response of that resolution only).</summary>
 public record UnresolvedChildView(string Reference, string Reason);

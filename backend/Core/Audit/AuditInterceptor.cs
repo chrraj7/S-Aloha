@@ -19,20 +19,19 @@ using SAloha.Api.Modules.ServiceRequestManagement;
 namespace SAloha.Api.Core.Audit;
 
 /// <summary>
-/// Journal d'audit (SOC-20) tenu à chaque enregistrement EF : créations,
-/// champs modifiés (ancienne et nouvelle valeur), transitions, suppressions,
-/// liens et relations. Les lignes sont écrites une fois l'enregistrement réussi
-/// (l'identifiant d'une création n'est connu qu'après).
+/// Audit log (SOC-20) kept at each EF save: creations, fields changed (old and new value),
+/// transitions, deletions, links and relationships. The lines are written once the save has
+/// succeeded (the identifier of a creation is only known afterwards).
 /// </summary>
 public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditInterceptor> logger) : SaveChangesInterceptor
 {
-    /// <summary>Clé de HttpContext.Items : motif d'une transition forcée par un Admin.</summary>
+    /// <summary>HttpContext.Items key: reason of a transition forced by an Admin.</summary>
     public const string ForcedReasonKey = "audit.forced-reason";
-    /// <summary>Clé de HttpContext.Items : motif des transitions de la requête, sans forçage (fusion de CI, CMA-05).</summary>
+    /// <summary>HttpContext.Items key: reason of the request's transitions, without forcing (CI merge, CMA-05).</summary>
     public const string ReasonKey = "audit.reason";
     private const int MaxValue = 2000;
 
-    /// <summary>Ligne en attente ; <c>Entity</c> donne l'identifiant d'une création après l'enregistrement.</summary>
+    /// <summary>Pending line; <c>Entity</c> gives the identifier of a creation after the save.</summary>
     private sealed record Draft(string Type, object? Entity, int? Id, string? Reference, string Action, string? Field,
         string? Old, string? New, string? Reason, (string Type, int Id)? Other = null);
 
@@ -62,7 +61,7 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
         return base.SavedChanges(e, result);
     }
 
-    /// <summary>Type d'un enregistrement dans les liens et le journal (incident, change…), ou null.</summary>
+    /// <summary>Type of a record in links and the log (incident, change…), or null.</summary>
     private static string? TypeOf(object entity) => entity switch
     {
         Problem => "problem",
@@ -127,10 +126,10 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
     }
 
     /// <summary>
-    /// Affectations RACI d'une action (SOC-20, R5) : une seule ligne sur le problème, RACI avant
-    /// et après. La modification d'une action remplace toutes ses affectations : tracer chaque
-    /// ligne retirée puis recréée noierait l'historique, et une RACI renvoyée à l'identique n'est
-    /// pas une modification. La création et la suppression de l'action sont déjà tracées.
+    /// RACI assignments of an action (SOC-20, R5): a single line on the problem, RACI before and
+    /// after. Changing an action replaces all its assignments: tracing each line removed then
+    /// created again would drown the history, and a RACI sent back identical is not a change. The
+    /// creation and deletion of the action are already traced.
     /// </summary>
     private static IEnumerable<Draft> Raci(DbContext context)
     {
@@ -154,7 +153,7 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
         e.State == EntityState.Deleted ? (int)e.Property(x => x.CorrectiveActionId).OriginalValue
             : e.Entity.Action?.Id is int id and > 0 ? id : e.Entity.CorrectiveActionId;
 
-    /// <summary>« R Fara Rasoa, A Lova Rabe, I Support N2 (groupe) », dans l'ordre R, A, C, I.</summary>
+    /// <summary>"R Fara Rasoa, A Lova Rabe, I Support N2 (group)", in the order R, A, C, I.</summary>
     private static string? Describe(IEnumerable<RaciAssignment?> raci)
     {
         var text = string.Join(", ", raci.OfType<RaciAssignment>()
@@ -165,7 +164,7 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
         return text.Length == 0 ? null : Cut(text, MaxValue);
     }
 
-    /// <summary>Enregistrement d'une pratique : création, suppression, transition, champs modifiés.</summary>
+    /// <summary>Record of a practice: creation, deletion, transition, fields changed.</summary>
     private static IEnumerable<Draft> Own(EntityEntry entry, string type, string? forcedReason, string? motive)
     {
         var reference = entry.Property("Reference").CurrentValue as string;
@@ -190,8 +189,8 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
     }
 
     /// <summary>
-    /// Périmètre (PER-11) : création, renommage, description, suppression douce et
-    /// restauration, suppression définitive ; la « référence » est son nom.
+    /// Perimeter (PER-11): creation, renaming, description, soft deletion and restoration,
+    /// permanent deletion; the "reference" is its name.
     /// </summary>
     private static IEnumerable<Draft> OwnPerimeter(EntityEntry entry, Perimeter p)
     {
@@ -214,7 +213,7 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
             yield return new Draft("perimeter", null, p.Id, p.Name, AuditEntry.Modification, name, old, now, null);
     }
 
-    /// <summary>Élément rattaché à un enregistrement (action, analyse) : tracé sur l'enregistrement parent.</summary>
+    /// <summary>Element attached to a record (action, analysis): traced on the parent record.</summary>
     private static IEnumerable<Draft> Child(EntityEntry entry, string type, int parentId, string subject)
     {
         if (entry.State == EntityState.Added)
@@ -228,15 +227,15 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
     }
 
     /// <summary>
-    /// Champs réellement modifiés, hors champs techniques et effets automatiques
-    /// (horodatages *At, auteurs *By, identifiants *Id, propriétaire technique).
+    /// Fields actually changed, excluding technical fields and automatic effects (*At timestamps,
+    /// *By authors, *Id identifiers, technical owner).
     /// </summary>
     private static IEnumerable<(string Name, string? Old, string? New)> Changes(EntityEntry entry)
     {
         foreach (var p in entry.Properties.Where(p => p.IsModified))
         {
             var name = p.Metadata.Name;
-            // PER-07 : le changement de périmètre se trace, contrairement aux autres identifiants.
+            // PER-07: the change of perimeter is traced, unlike the other identifiers.
             if (name is "Reference" or "DataJson" or "OwnerType" || name.EndsWith("At") || name.EndsWith("By")
                 || (name.EndsWith("Id") && name != "PerimeterId") || name.EndsWith("ByDisplayName")) continue;
             var (old, now) = (Format(p.OriginalValue), Format(p.CurrentValue));
@@ -271,7 +270,7 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
                 Id = d.Id ?? (int?)context.Entry(d.Entity!).Property("Id").CurrentValue,
                 Reference = d.Reference ?? (d.Entity is null ? null : context.Entry(d.Entity).Property("Reference").CurrentValue as string)
             }).ToList();
-            // Références manquantes (parent d'une action, extrémités d'un lien) : lues dans la base.
+            // Missing references (parent of an action, ends of a link): read from the database.
             var wanted = resolved.Where(d => d.Reference is null).Select(d => (d.Type, d.Id!.Value))
                 .Concat(resolved.Where(d => d.Other is not null).Select(d => d.Other!.Value)).Distinct().ToList();
             var refs = new Dictionary<(string, int), string>();
@@ -301,7 +300,7 @@ public class AuditInterceptor(IHttpContextAccessor http, ILogger<AuditIntercepto
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // L'enregistrement métier est déjà fait : un échec du journal est signalé, pas propagé.
+            // The business save is already done: a failure of the log is reported, not propagated.
             logger.LogError(ex, "Audit log: write failed.");
         }
     }

@@ -1,8 +1,8 @@
 namespace SAloha.Api.Modules.RegulatoryNotifications;
 
-// Réponses de l'API (A2, ADR-0016) : DTO explicites.
+// API responses (A2, ADR-0016): explicit DTOs.
 
-/// <summary>Une étape de déclaration : échéance, envoi, et retard (DRG-11 : signalé même après l'envoi).</summary>
+/// <summary>A notification step: deadline, submission, and delay (DRG-11: flagged even after the submission).</summary>
 public record DeclarationStep(string Step, DateTime? DueAt, DateTime? SentAt, bool Late);
 
 public record RegulatoryNotificationView(

@@ -17,7 +17,7 @@ namespace SAloha.Api.Core.Data.Migrations
                 table: "Perimeters",
                 type: "integer",
                 nullable: false,
-                // CFG-61 : 24 heures pour les périmètres existants.
+                // CFG-61: 24 hours for the existing perimeters.
                 defaultValue: 24);
 
             migrationBuilder.CreateTable(

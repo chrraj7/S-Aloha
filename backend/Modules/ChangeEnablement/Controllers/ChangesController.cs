@@ -32,19 +32,19 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         e.ImplementationPlan = dto.ImplementationPlan ?? ""; e.BackoutPlan = dto.BackoutPlan ?? "";
         e.Outcome = string.IsNullOrEmpty(dto.Outcome) ? null : dto.Outcome;
         e.RejectionReason = string.IsNullOrWhiteSpace(dto.RejectionReason) ? null : dto.RejectionReason.Trim();
-        // CHG-14, CHG-15 : dates réelles et revue post-implémentation.
+        // CHG-14, CHG-15: actual dates and post-implementation review.
         if (dto.ActualStart is not null && dto.ActualEnd is not null && dto.ActualEnd < dto.ActualStart)
             return "The actual end comes before the actual start.";
         e.ActualStart = Dates.Utc(dto.ActualStart); e.ActualEnd = Dates.Utc(dto.ActualEnd);
         e.PirNotes = string.IsNullOrWhiteSpace(dto.PirNotes) ? null : dto.PirNotes.Trim();
         e.ConflictComment = string.IsNullOrWhiteSpace(dto.ConflictComment) ? null : dto.ConflictComment.Trim();
-        if (creating) e.StandardModelId = dto.StandardModelId;   // CHG-26 : choisi à la création
+        if (creating) e.StandardModelId = dto.StandardModelId;   // CHG-26: chosen at creation
         return null;
     }
 
     /// <summary>
-    /// CHG-26 : un changement Standard se crée depuis un modèle actif, dont il reprend les plans et
-    /// le risque (son autorisation vient du modèle). Vérifié à la création, ou quand le type devient Standard.
+    /// CHG-26: a Standard change is created from an active model, whose plans and risk it takes
+    /// over (its authorisation comes from the model). Checked at creation, or when the type becomes Standard.
     /// </summary>
     protected override async Task<string?> ValidateAsync(Change e)
     {
@@ -67,11 +67,11 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
 
     protected override async Task BeforeSaveAsync(Change e, bool creating)
     {
-        // CHG-26 : l'enregistrement réel reprend aussi les plans du modèle.
+        // CHG-26: the record actually written also takes over the model's plans.
         if (creating && e.ChangeType == "Standard" && e.StandardModelId is int id
             && await Db.StandardChangeModels.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id) is { } model)
             FromModel(e, model);
-        // CHG-27 : l'échec d'un changement standard suspend son modèle jusqu'à la revue d'un gestionnaire.
+        // CHG-27: the failure of a standard change suspends its model until a manager reviews it.
         if (!creating && e.Outcome == "Failed" && Db.Entry(e).Property(x => x.Outcome).OriginalValue != "Failed"
             && e.ChangeType == "Standard" && e.StandardModelId is int modelId
             && await Db.StandardChangeModels.FirstOrDefaultAsync(m => m.Id == modelId) is { SuspendedAt: null } failed)
@@ -79,14 +79,14 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
             (failed.SuspendedAt, failed.SuspendedByChangeId, failed.SuspendedByChange) = (DateTime.UtcNow, e.Id, e.Reference);
             Notify.ToManagers(e, LinkType, $"Standard model suspended: {failed.Name}");
         }
-        // CHG-20 : une nouvelle évaluation repart sans décision du CAB ; réécrire un changement
-        // Évalué aussi, car une approbation porte sur le contenu que l'approbateur a vu (#324).
+        // CHG-20: a new assessment starts again without a CAB decision; so does rewriting an
+        // Assessed change, since an approval covers the content the approver saw (#324).
         if (!creating && e.Status == "Assessed"
             && (Db.Entry(e).Property(x => x.Status).OriginalValue != "Assessed" || EvaluationChanged(e)))
             Db.ChangeApprovals.RemoveRange(await Db.ChangeApprovals.Where(a => a.ChangeId == e.Id).ToListAsync());
     }
 
-    /// <summary>Type, risque, plans ou créneau changés par cet envoi (les champs de CHG-07).</summary>
+    /// <summary>Type, risk, plans or slot changed by this submission (the fields of CHG-07).</summary>
     private bool EvaluationChanged(Change e)
     {
         var entry = Db.Entry(e);
@@ -96,10 +96,10 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
     }
 
     /// <summary>
-    /// L'autorisation porte sur un changement précis : en modifier le type, le
-    /// risque, les plans ou le créneau la retire (retour à Évalué, en attente
-    /// de l'autorité de changement). Un standard reste pré-autorisé quand on
-    /// ne fait que le replanifier : son autorisation vient du modèle, pas du créneau.
+    /// The authorisation covers a precise change: changing its type, risk,
+    /// plans or slot withdraws it (back to Assessed, waiting for the change
+    /// authority). A standard change stays pre-authorised when it is only
+    /// rescheduled: its authorisation comes from the model, not from the slot.
     /// </summary>
     protected override string? StatusAfterEdit(Change e, ChangeDto dto) => Modified(e, dto) ? "Assessed" : null;
 
@@ -114,10 +114,10 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
     }
 
     /// <summary>
-    /// CHG-07 : la modification d'un gestionnaire vaut autorisation, à son nom — sauf s'il est le
-    /// demandeur (CHG-21, hors Admin), si le changement relève du CAB (CHG-20, Normal à risque
-    /// Élevé) ou si le nouveau créneau crée un conflit sans commentaire de l'autorité (CHG-22) :
-    /// retour à Évalué, comme pour un User (décisions du 2026-10-29, #209 et #210).
+    /// CHG-07: a manager's edit counts as authorisation, in their name — unless they are the
+    /// requester (CHG-21, Admin excepted), the change falls to the CAB (CHG-20, Normal with High
+    /// risk) or the new slot creates a conflict without a comment from the authority (CHG-22):
+    /// back to Assessed, as for a User (decisions of 2026-10-29, #209 and #210).
     /// </summary>
     protected override async Task<string?> StatusAfterManagerEditAsync(Change e, ChangeDto dto)
     {
@@ -129,7 +129,7 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         return null;
     }
 
-    /// <summary>CHG-22 : le créneau demandé ajoute un conflit, et le commentaire de l'autorité n'a pas changé.</summary>
+    /// <summary>CHG-22: the requested slot adds a conflict, and the authority's comment has not changed.</summary>
     private async Task<bool> NewConflictAsync(Change e, ChangeDto dto)
     {
         var (start, end) = (Dates.Utc(dto.PlannedStart), Dates.Utc(dto.PlannedEnd));
@@ -140,70 +140,70 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         return (await ConflictsAsync((e.Id, start.Value, end))).GetValueOrDefault(e.Id, []).Any(c => !before.Contains(c.ChangeId));
     }
 
-    // Un changement standard suit un modèle déjà évalué : il est pré-autorisé.
+    // A standard change follows a model already assessed: it is pre-authorised.
     protected override string InitialStatus(Change e) => e.ChangeType == "Standard" ? "Authorised" : "Requested";
 
     protected override bool RequiresManager(string status) => status is "Authorised" or "Rejected";
 
-    // Un changement rejeté est terminé : il n'est ni planifié, ni mis en œuvre, ni clos.
+    // A rejected change is finished: it is neither scheduled, nor implemented, nor closed.
     protected override async Task<string?> CheckStatusAsync(Change e, string status)
     {
-        // Règles vérifiées à l'entrée du statut : un changement déjà dans ce statut avant elles reste modifiable.
+        // Rules checked on entering the status: a change already in that status before them stays editable.
         var entering = e.Status != status;
-        // Type d'avant l'envoi : les gardes qui dépendent du type ne se contournent pas en le changeant (#323).
+        // Type before the submission: the guards that depend on the type are not bypassed by changing it (#323).
         var leavesUrgent = e.Id != 0 && Db.Entry(e).Property(x => x.ChangeType).OriginalValue == "Emergency" && e.ChangeType != "Emergency";
-        // CHG-15 : mis en œuvre en urgence, il le reste ; sinon, le renvoyer Normal, en un envoi ou
-        // en deux, le clôt sans revue post-implémentation. De même dans l'envoi qui le met en œuvre :
-        // parti de Planifié, il échapperait aussi au gel (CHG-25), contrôlé sur Planifié seulement.
+        // CHG-15: implemented as an emergency, it stays one; otherwise, turning it back to Normal, in one
+        // submission or two, closes it without a post-implementation review. Likewise in the submission
+        // that implements it: coming from Scheduled, it would also escape the freeze (CHG-25), checked on Scheduled only.
         if (leavesUrgent && (e.Status is "Implemented" or "Closed" || status is "Implemented" or "Closed"))
             return "An Emergency change stays Emergency for its implementation and closure: its post-implementation review is required at closure.";
-        // § 4 : Planifié → Mis en œuvre et Mis en œuvre → Clos, par le responsable (membre du groupe
-        // responsable) ou un gestionnaire. Responsable d'avant la modification : se désigner et
-        // transiter d'un même envoi ne suffit pas (comme REQ-25, #249).
+        // § 4: Scheduled → Implemented and Implemented → Closed, by the owner (member of the owner
+        // group) or a manager. Owner before the update: naming oneself and moving on in the same
+        // submission is not enough (like REQ-25, #249).
         if (entering && status is ("Implemented" or "Closed") && e.Id != 0 && !IsManager)
         {
             var owner = Db.Entry(e);
             if (!User.Designates(owner.Property(x => x.OwnerType).OriginalValue, owner.Property(x => x.OwnerId).OriginalValue))
                 return "Only the change owner or a manager implements and closes it.";
         }
-        // CHG-07 : un changement autorisé, planifié ou mis en œuvre n'est réaffecté que par son
-        // responsable ou un gestionnaire (sans responsable, par un gestionnaire) ; sinon la règle
-        // ci-dessus se contournait en deux envois.
+        // CHG-07: an authorised, scheduled or implemented change is only reassigned by its owner
+        // or a manager (without an owner, by a manager); otherwise the rule above could be
+        // bypassed in two submissions.
         if (e.Status is "Authorised" or "Scheduled" or "Implemented" && ReassignedByThirdParty(e))
             return "Only the change owner or a manager reassigns it once the change is authorised; without an owner, a manager appoints one.";
-        // CHG-14 : dates réelles.
+        // CHG-14: actual dates.
         if (entering && status == "Implemented" && e.ActualStart is null)
             return "Fill in the actual start of the implementation.";
         if (entering && status == "Closed" && e.ActualEnd is null)
             return "Fill in the actual end of the implementation before closing the change.";
-        // CHG-15 : revue post-implémentation d'un changement urgent ou échoué.
+        // CHG-15: post-implementation review of an emergency or failed change.
         if (entering && status == "Closed" && (e.ChangeType == "Emergency" || e.Outcome == "Failed") && e.PirNotes is null)
             return "Write the post-implementation review (what happened, causes, lessons): it is required for an emergency or failed change.";
-        // CHG-16 : un changement normal ou urgent s'évalue sur les CI qu'il touche (analyse d'impact, CFG-20).
-        // À l'évaluation seulement (Demandé → Évalué) : le retour automatique à Évalué d'un
-        // changement autorisé puis modifié (StatusAfterEdit) n'est pas bloqué.
+        // CHG-16: a normal or emergency change is assessed on the CIs it touches (impact analysis, CFG-20).
+        // On assessment only (Requested → Assessed): the automatic return to Assessed of an
+        // authorised then edited change (StatusAfterEdit) is not blocked.
         if (entering && status == "Assessed" && e.Status == "Requested" && e.ChangeType != "Standard"
             && (e.Id == 0 || !await ItemLinks.IsLinkedToAsync(Db, LinkType, e.Id, "ci")))
             return "Link at least one CI to the change (Links tab) to assess it: the impact analysis starts from it.";
-        // CHG-20 : Normal à risque Élevé → le CAB autorise (deux gestionnaires, POST /approvals).
+        // CHG-20: Normal with High risk → the CAB authorises (two managers, POST /approvals).
         if (entering && status == "Authorised" && e.Id != 0 && e.RequiresCab)
             return "Normal change with high risk: it is authorised by the CAB, two different managers approve (CAB approvals).";
-        // CHG-25 : pas de créneau dans une période de gel, sauf changement Urgent.
+        // CHG-25: no slot in a freeze period, except an Emergency change.
         if (status == "Scheduled" && e.ChangeType != "Emergency" && e.PlannedStart is { } start && e.PlannedEnd is { } end)
         {
-            // Un changement qui quitte Urgent perd l'exception : son créneau est revérifié.
+            // A change that leaves Emergency loses the exception: its slot is checked again.
             var moved = entering || e.Id == 0 || leavesUrgent
                 || Db.Entry(e).Property(x => x.PlannedStart).OriginalValue != start || Db.Entry(e).Property(x => x.PlannedEnd).OriginalValue != end;
             var freeze = moved ? await Db.ChangeFreezes.AsNoTracking().Where(f => f.Start < end && f.End > start).OrderBy(f => f.Start).FirstOrDefaultAsync() : null;
             if (freeze is not null)
                 return $"Slot within a freeze period ({freeze.Reason}, from {freeze.Start:dd/MM/yyyy HH:mm} to {freeze.End:dd/MM/yyyy HH:mm} UTC): only an emergency change is scheduled there.";
         }
-        // CHG-22 : autoriser un changement en conflit de calendrier exige un commentaire de l'autorité.
+        // CHG-22: authorising a change in calendar conflict requires a comment from the authority.
         if (entering && status == "Authorised" && e.Id != 0 && e.ConflictComment is null
             && (await ConflictsAsync()).GetValueOrDefault(e.Id) is { Count: > 0 } conflicts)
             return $"Schedule conflict with {string.Join(", ", conflicts.Select(c => $"{c.ChangeReference} (CI {c.CiReference})").Distinct())} : "
                    + "comment on the authorisation (why the conflict is acceptable or how it will be handled).";
-        // CHG-21 : séparation des tâches — le demandeur n'autorise pas son propre changement (sauf Admin).
+        // CHG-21: separation of duties — the requester does not authorise their own change (except Admin).
         if (entering && status == "Authorised" && e.Id != 0 && !User.IsInRole("Admin")
             && string.Equals(e.CreatedBy, Me, StringComparison.OrdinalIgnoreCase))
             return "The requester of a change cannot authorise it themselves: another manager decides.";
@@ -214,14 +214,14 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
     {
         if (status is "Scheduled" or "Implemented" or "Closed" && e.AuthorizedAt is null)
             return "The change must first be authorised by a manager.";
-        // CHG-12 : un changement normal ou urgent s'évalue sur ses plans.
+        // CHG-12: a normal or emergency change is assessed on its plans.
         if (status == "Assessed" && e.ChangeType != "Standard"
             && (string.IsNullOrWhiteSpace(e.ImplementationPlan) || string.IsNullOrWhiteSpace(e.BackoutPlan)))
             return "Fill in the implementation plan and the backout plan to assess the change.";
-        // CHG-13 : un créneau complet pour le calendrier.
+        // CHG-13: a complete slot for the calendar.
         if (status == "Scheduled" && (e.PlannedStart is null || e.PlannedEnd is null))
             return "Fill in the planned start and end to put the change on the schedule.";
-        // CHG-17 : un rejet se motive, le motif est communiqué au demandeur.
+        // CHG-17: a rejection needs a reason, which is passed on to the requester.
         if (status == "Rejected" && e.RejectionReason is null)
             return "Give a reason for the rejection: the reason is passed on to the requester.";
         if (status == "Closed" && e.Outcome is null)
@@ -229,7 +229,7 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         return null;
     }
 
-    // CHG-24 : changement évalué → autorité (gestionnaires) ; autorisation ou rejet → demandeur et responsable.
+    // CHG-24: change assessed → authority (managers); authorisation or rejection → requester and owner.
     protected override void OnNotify(Change e, string? from, Notifier n)
     {
         if (from is null) return;
@@ -249,18 +249,18 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         }
         else if (e.Status is "Requested" or "Assessed" or "Rejected") { e.AuthorizedAt = null; e.AuthorizedBy = null; }
         e.ClosedAt = e.Status == "Closed" ? DateTime.UtcNow : null;
-        // CHG-31 : point de départ de la relance d'un changement mis en œuvre, non clos.
+        // CHG-31: starting point of the follow-up of an implemented change that is not closed.
         if (e.Status == "Implemented" && from != "Implemented") e.ImplementedAt = DateTime.UtcNow;
     }
 
-    // Le registre n'affiche pas les plans : ils restent dans la fiche.
+    // The register does not show the plans: they stay in the record.
     protected override async Task<IEnumerable<object>> ListItems(IQueryable<Change> q) =>
         (await q.Select(c => new
         {
             c.Id, c.Reference, c.Title, c.Status, c.ChangeType, c.Risk, c.PlannedStart, c.PlannedEnd,
             c.ActualEnd, c.OwnerId, c.OwnerDisplayName, c.CreatedAt
         }).ToListAsync())
-        // CHG-14 : dépassement de la fin planifiée, aussi au registre (calculé après lecture).
+        // CHG-14: planned end overrun, in the register too (computed after reading).
         .Select(c => new
         {
             c.Id, c.Reference, c.Title, c.Status, c.ChangeType, c.Risk, c.PlannedStart, c.PlannedEnd,
@@ -268,7 +268,7 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
             Overrun = new Change { PlannedEnd = c.PlannedEnd, ActualEnd = c.ActualEnd, Status = c.Status }.Overrun
         });
 
-    /// <summary>CHG-20 : décisions du CAB sur un changement (les plus récentes d'abord).</summary>
+    /// <summary>CHG-20: CAB decisions on a change (newest first).</summary>
     [HttpGet("{id:int}/approvals")]
     public async Task<IActionResult> Approvals(int id) =>
         await VisibleAsync(id)
@@ -276,9 +276,9 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
             : NotFound();
 
     /// <summary>
-    /// CHG-20 : un gestionnaire du périmètre, autre que le demandeur (CHG-21), approuve ou rejette
-    /// un changement Normal à risque Élevé Évalué. Deux approbations distinctes l'autorisent ; un
-    /// seul rejet, motivé, le rejette. Une décision par gestionnaire.
+    /// CHG-20: a manager of the perimeter, other than the requester (CHG-21), approves or rejects
+    /// an Assessed Normal change with High risk. Two distinct approvals authorise it; a single
+    /// rejection, with a reason, rejects it. One decision per manager.
     /// </summary>
     [HttpPost("{id:int}/approvals")]
     public async Task<IActionResult> Decide(int id, ApprovalDto dto)
@@ -293,7 +293,7 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
             return BadRequest(new { message = "The requester does not sit on the CAB for their own change." });
         var comment = dto.Comment?.Trim() ?? "";
         if (!dto.Approve && comment == "") return BadRequest(new { message = "Give a reason for the rejection: the reason is passed on to the requester." });
-        // CHG-22 : approuver un changement en conflit de calendrier se commente.
+        // CHG-22: approving a change in calendar conflict needs a comment.
         if (dto.Approve && comment == "" && (await ConflictsAsync()).GetValueOrDefault(id) is { Count: > 0 })
             return BadRequest(new { message = "Change in schedule conflict: comment on the approval (why the conflict is acceptable)." });
         if (await Db.ChangeApprovals.AnyAsync(a => a.ChangeId == id && a.Approver == Me))
@@ -333,8 +333,8 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         return Ok(new { e.Status, e.AuthorizedBy, Decision = ChangeApprovalView.From(decision) });
     }
 
-    /// <summary>Calendrier des changements : changements planifiés non rejetés, à partir d'une date.</summary>
-    /// <remarks>F15, constat 32 : <c>to</c> borne la fenêtre (calendrier navigable) ; sans lui, tout ce qui suit <c>from</c>.</remarks>
+    /// <summary>Change calendar: scheduled changes that are not rejected, from a date.</summary>
+    /// <remarks>F15, finding 32: <c>to</c> bounds the window (navigable calendar); without it, everything after <c>from</c>.</remarks>
     [HttpGet("schedule")]
     public async Task<IActionResult> Schedule([FromQuery] DateTime? from, [FromQuery] DateTime? to)
     {
@@ -359,14 +359,14 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         }));
     }
 
-    /// <summary>Conflits de calendrier d'un changement (vide s'il n'en a pas).</summary>
+    /// <summary>Calendar conflicts of a change (empty if it has none).</summary>
     [HttpGet("{id:int}/conflicts")]
     public async Task<IActionResult> Conflicts(int id) =>
         await VisibleAsync(id)
             ? Ok(Visible((await ConflictsAsync()).GetValueOrDefault(id, []), await VisibleChangeIdsAsync()))
             : NotFound();
 
-    /// <summary>PER-08 : un conflit avec un changement d'un autre périmètre est signalé sans le décrire.</summary>
+    /// <summary>PER-08: a conflict with a change of another perimeter is flagged without describing it.</summary>
     private async Task<HashSet<int>?> VisibleChangeIdsAsync() =>
         (await ScopeAsync()).Global ? null
             : (await (await InScopeAsync(Db.Changes.AsNoTracking())).Select(c => c.Id).ToListAsync()).ToHashSet();
@@ -375,13 +375,13 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
         visible is null ? list : list.Select(c => visible.Contains(c.ChangeId) ? c
             : c with { ChangeId = 0, ChangeReference = "Other perimeter", ChangeTitle = "Change in another perimeter" }).ToList();
 
-    /// <summary>Conflit : un autre changement planifié sur le même CI, sur un créneau qui chevauche.</summary>
+    /// <summary>Conflict: another change scheduled on the same CI, in an overlapping slot.</summary>
     public record Conflict(int CiId, string CiReference, string CiTitle, int ChangeId, string ChangeReference, string ChangeTitle);
 
     /// <summary>
-    /// Deux changements non rejetés sont en conflit s'ils sont liés à un même
-    /// CI (liens inter-processus) et que leurs créneaux se chevauchent. Sans
-    /// fin planifiée, un changement occupe une heure.
+    /// Two changes that are not rejected are in conflict if they are linked to the same
+    /// CI (links across practices) and their slots overlap. Without a planned end, a
+    /// change takes one hour.
     /// </summary>
     private async Task<Dictionary<int, List<Conflict>>> ConflictsAsync((int Id, DateTime Start, DateTime? End)? draft = null)
     {
@@ -391,10 +391,10 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
                 .ToListAsync())
             .ToDictionary(c => c.Id, c => (c.Reference, c.Title, Start: c.PlannedStart!.Value,
                                            End: c.PlannedEnd ?? c.PlannedStart!.Value.AddHours(1)));
-        // Créneau pas encore enregistré (modification en cours, CHG-22) à la place de celui en base.
+        // Slot not saved yet (update in progress, CHG-22) instead of the one in the database.
         if (draft is { } d && planned.TryGetValue(d.Id, out var current))
             planned[d.Id] = (current.Reference, current.Title, d.Start, d.End ?? d.Start.AddHours(1));
-        // Les liens se lisent dans les deux sens : changement → CI ou CI → changement.
+        // Links are read both ways: change → CI or CI → change.
         var touches = (await Db.ItemLinks.AsNoTracking()
                 .Where(l => (l.FromType == "change" && l.ToType == "ci") || (l.FromType == "ci" && l.ToType == "change"))
                 .ToListAsync())

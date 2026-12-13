@@ -15,7 +15,7 @@ using SAloha.Api.Modules.ServiceRequestManagement;
 
 namespace SAloha.Api.Core.Administration;
 
-/// <summary>ADM-42 : paire écartée par l'Admin (« pas un doublon »), identifiants dans l'ordre croissant.</summary>
+/// <summary>ADM-42: pair set aside by the Admin ("not a duplicate"), identifiers in increasing order.</summary>
 public class DuplicateDismissal
 {
     public int Id { get; set; }
@@ -27,14 +27,14 @@ public class DuplicateDismissal
 }
 
 /// <summary>
-/// ADM-40, ADM-41 : doublons probables (même pratique, même périmètre, titre normalisé
-/// identique, créés à 7 jours au plus) et fusion d'un doublon dans l'enregistrement conservé.
+/// ADM-40, ADM-41: probable duplicates (same practice, same perimeter, identical normalised title,
+/// created at most 7 days apart) and merge of a duplicate into the record kept.
 /// </summary>
 public class Duplicates(AppDbContext db)
 {
     public static readonly TimeSpan Window = TimeSpan.FromDays(7);
 
-    /// <summary>Pratiques examinées : les CI, services, accords, évaluations et projets en sont exclus (registres tenus à la main).</summary>
+    /// <summary>Practices examined: CIs, services, agreements, assessments and projects are excluded (registers kept by hand).</summary>
     private static readonly Dictionary<string, (Func<AppDbContext, IQueryable<Record>> Set, Func<AppDbContext, int, Task<List<Deletion.Impact>>> Cascade)> Practices = new()
     {
         ["incident"] = (d => d.Incidents, (d, id) => Deletion.CascadeAsync<Incident>(d, id)),
@@ -47,7 +47,7 @@ public class Duplicates(AppDbContext db)
 
     public static bool Supports(string type) => Practices.ContainsKey(type);
 
-    /// <summary>Titre comparé : minuscules, sans accents, lettres et chiffres séparés d'une seule espace.</summary>
+    /// <summary>Title compared: lower case, without accents, letters and digits separated by a single space.</summary>
     public static string Normalize(string title)
     {
         var decomposed = title.Normalize(NormalizationForm.FormD);
@@ -63,7 +63,7 @@ public class Duplicates(AppDbContext db)
     public record Side(int Id, string Reference, string Title, string Status, DateTime CreatedAt, int PerimeterId);
     public record Pair(string Type, Side First, Side Second);
 
-    /// <summary>Paires probables, toutes pratiques examinées, les plus récentes d'abord, 200 au plus.</summary>
+    /// <summary>Probable pairs, all practices examined, newest first, 200 at most.</summary>
     public async Task<List<Pair>> FindAsync()
     {
         var dismissed = (await db.DuplicateDismissals.AsNoTracking().Select(d => new { d.Type, d.FirstId, d.SecondId }).ToListAsync())
@@ -100,8 +100,8 @@ public class Duplicates(AppDbContext db)
     public record MergeResult(string? Error, int LinksMoved, int CommentsMoved);
 
     /// <summary>
-    /// ADM-41 : reporte les liens et commentaires du doublon sur l'enregistrement conservé, puis
-    /// supprime le doublon ; refusé si le doublon porte des éléments propres à sa pratique.
+    /// ADM-41: carries the duplicate's links and comments over to the record kept, then deletes the
+    /// duplicate; refused if the duplicate carries elements specific to its practice.
     /// </summary>
     public async Task<MergeResult> MergeAsync(string type, int keepId, int removeId, string author, string authorDisplay)
     {
@@ -124,16 +124,16 @@ public class Duplicates(AppDbContext db)
         {
             var fromRemoved = link.FromType == type && link.FromId == removeId;
             var other = fromRemoved ? (link.ToType, link.ToId) : (link.FromType, link.FromId);
-            // Sans lien vers lui-même ni lien en double (SOC-12).
+            // Without a link to itself or a duplicate link (SOC-12).
             if (other == (type, keepId) || !linked.Add(other)) { db.ItemLinks.Remove(link); continue; }
             if (fromRemoved) link.FromId = keepId; else link.ToId = keepId;
             moved++;
         }
         var comments = await db.Comments.Where(c => c.TargetType == type && c.TargetId == removeId).ToListAsync();
         foreach (var c in comments) c.TargetId = keepId;
-        // SOC-25 : les pièces jointes du doublon suivent ses commentaires (les objets du stockage restent en place).
+        // SOC-25: the duplicate's attachments follow its comments (the storage objects stay in place).
         foreach (var a in await db.Attachments.Where(a => a.TargetType == type && a.TargetId == removeId).ToListAsync()) a.TargetId = keepId;
-        // Notifications du doublon : elles mèneraient à une fiche disparue (comme SOC-14).
+        // Alerts of the duplicate: they would lead to a record that has gone (like SOC-14).
         var notifications = db.Notifications.Where(n => n.TargetType == type && n.TargetId == removeId);
         db.NotificationReads.RemoveRange(db.NotificationReads.Where(r => notifications.Any(n => n.Id == r.NotificationId)));
         db.Notifications.RemoveRange(notifications);

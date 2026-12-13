@@ -7,8 +7,8 @@ using SAloha.Api.Core.Features;
 namespace SAloha.Api.Core.Auth;
 
 /// <summary>
-/// MCP-03 : jetons d'accès personnels, créés et révoqués par leur titulaire (Préférences › Jetons
-/// d'accès), listés et révoqués par l'Admin. Serveur MCP coupé : ces routes n'existent pas (OPT-04).
+/// MCP-03: personal access tokens, created and revoked by their holder (Preferences › Access
+/// tokens), listed and revoked by the Admin. With the MCP server switched off, these routes do not exist (OPT-04).
 /// </summary>
 [ApiController]
 [RequiresFeature(FeatureCatalog.McpServer)]
@@ -25,10 +25,11 @@ public class PersonalTokensController(AppDbContext db, ILogger<PersonalTokensCon
         (await Active().Where(t => t.Username == Me).OrderByDescending(t => t.CreatedAt).ToListAsync()).Select(PersonalTokenView.From).ToList();
 
     /// <summary>
-    /// MCP-01, MCP-09 : le jeton personnel présenté, pour le conteneur <c>mcp</c>, qui n'a ni secret ni route interne (MCP-02).
-    /// Serveur MCP coupé : 404, comme toute route de la fonctionnalité, le conteneur répond alors 404 à <c>/mcp</c> ; jeton absent,
-    /// inconnu, expiré, révoqué ou compte retiré : 401 ; annuaire injoignable : 503. Ouverte sans authentification pour que la
-    /// fonctionnalité coupée se distingue d'un jeton refusé ; elle ne rend rien d'autre que le jeton présenté.
+    /// MCP-01, MCP-09: the personal token presented, for the <c>mcp</c> container, which has neither a secret nor an
+    /// internal route (MCP-02). MCP server switched off: 404, like every route of the feature, the container then answers
+    /// 404 to <c>/mcp</c>; token absent, unknown, expired, revoked or account removed: 401; directory unreachable: 503.
+    /// Open without authentication so that the feature switched off can be told apart from a refused token; it returns
+    /// nothing other than the token presented.
     /// </summary>
     [HttpGet("api/me/tokens/current")]
     [AllowAnonymous]
@@ -84,7 +85,7 @@ public class PersonalTokensController(AppDbContext db, ILogger<PersonalTokensCon
     private async Task<IActionResult> RevokeAsync(int id, bool mine)
     {
         var token = await db.PersonalTokens.FirstOrDefaultAsync(t => t.Id == id && t.RevokedAt == null);
-        // Le jeton d'un autre compte est « introuvable » pour son titulaire présumé.
+        // Another account's token is "not found" for its presumed holder.
         if (token is null || (mine && !string.Equals(token.Username, Me, StringComparison.OrdinalIgnoreCase))) return NotFound();
         (token.RevokedAt, token.RevokedBy) = (DateTime.UtcNow, Me);
         await db.SaveChangesAsync();

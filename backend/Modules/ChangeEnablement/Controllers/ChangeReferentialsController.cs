@@ -7,8 +7,8 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Modules.ChangeEnablement;
 
 /// <summary>
-/// CHG-25 : périodes de gel, communes à toute l'organisation. Consultées par tous (calendrier),
-/// tenues par les gestionnaires.
+/// CHG-25: freeze periods, common to the whole organisation. Read by everyone (calendar),
+/// kept by the managers.
 /// </summary>
 [ApiController]
 [Authorize(Policy = "User")]
@@ -55,8 +55,8 @@ public class ChangeFreezesController(AppDbContext db, SAloha.Api.Core.Organisati
 }
 
 /// <summary>
-/// CHG-26 : modèles de changement standard. Consultés par tous (création d'un Standard), tenus
-/// par les gestionnaires ; désactivés plutôt que supprimés tant qu'un changement en vient.
+/// CHG-26: standard change models. Read by everyone (creation of a Standard change), kept by
+/// the managers; deactivated rather than deleted as long as a change comes from them.
 /// </summary>
 [ApiController]
 [Authorize(Policy = "User")]
@@ -105,8 +105,8 @@ public class StandardChangeModelsController(AppDbContext db) : ControllerBase
     }
 
     /// <summary>
-    /// CHG-27 : revue d'un modèle suspendu par un gestionnaire, motivée : le modèle est remis en
-    /// service (« Keep ») ou désactivé ; la conclusion reste sur le modèle.
+    /// CHG-27: review of a suspended model by a manager, with a reason: the model is put back into
+    /// service ("Keep") or deactivated; the conclusion stays on the model.
     /// </summary>
     [HttpPost("{id:int}/review")]
     [Authorize(Policy = "Manager")]

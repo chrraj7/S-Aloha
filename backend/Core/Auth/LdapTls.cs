@@ -6,22 +6,22 @@ using System.Security.Cryptography.X509Certificates;
 namespace SAloha.Api.Core.Auth;
 
 /// <summary>
-/// Confiance en l'autorité de certification d'un annuaire interne pour LDAPS (S2).
-/// Une AD d'entreprise présente un certificat émis par sa propre autorité, absente du magasin
-/// du conteneur : sans ce réglage, LDAPS échoue. <c>Ldap:CaCertificatePath</c> désigne un fichier
-/// PEM (une ou plusieurs autorités) ; la chaîne du serveur doit alors y aboutir, et le certificat
-/// porter l'usage « authentification serveur », comme l'exige la validation du système.
-/// La validation n'est <b>jamais</b> désactivée : une erreur autre qu'une chaîne inconnue
-/// (nom du serveur différent de <c>Ldap:Host</c>, certificat absent) reste un refus.
+/// Trust in the certification authority of an internal directory for LDAPS (S2). A corporate AD
+/// presents a certificate issued by its own authority, absent from the container's store:
+/// without this setting, LDAPS fails. <c>Ldap:CaCertificatePath</c> names a PEM file (one or more
+/// authorities); the server's chain must then end in it, and the certificate must carry the
+/// "server authentication" usage, as the system's validation requires. Validation is <b>never</b>
+/// disabled: an error other than an unknown chain (server name different from <c>Ldap:Host</c>,
+/// missing certificate) stays a refusal.
 /// </summary>
 public static class LdapTls
 {
-    /// <summary>Usage étendu « authentification serveur » (RFC 5280, id-kp-serverAuth).</summary>
+    /// <summary>Extended "server authentication" usage (RFC 5280, id-kp-serverAuth).</summary>
     private const string ServerAuthentication = "1.3.6.1.5.5.7.3.1";
 
     /// <summary>
-    /// Validateur à brancher sur la connexion, ou <c>null</c> (validation par défaut du système)
-    /// quand aucune autorité n'est configurée.
+    /// Validator to plug into the connection, or <c>null</c> (the system's default validation)
+    /// when no authority is configured.
     /// </summary>
     public static System.Net.Security.RemoteCertificateValidationCallback? Validator(string? caCertificatePath)
     {
@@ -31,9 +31,9 @@ public static class LdapTls
     }
 
     /// <summary>
-    /// Branche l'autorité configurée sur une connexion LDAPS (sans effet hors LDAPS ou sans
-    /// <c>Ldap:CaCertificatePath</c>). Lève <see cref="InvalidOperationException"/> si le fichier est
-    /// introuvable ou invalide.
+    /// Plugs the configured authority into an LDAPS connection (no effect outside LDAPS or without
+    /// <c>Ldap:CaCertificatePath</c>). Raises <see cref="InvalidOperationException"/> if the file is
+    /// missing or invalid.
     /// </summary>
     public static void Apply(LdapConnection conn, IConfiguration config)
     {
@@ -42,7 +42,7 @@ public static class LdapTls
             conn.UserDefinedServerCertValidationDelegate += new Novell.Directory.Ldap.RemoteCertificateValidationCallback(validator.Invoke);
     }
 
-    /// <summary>Charge le fichier PEM ; une erreur claire plutôt qu'un échec LDAPS obscur.</summary>
+    /// <summary>Loads the PEM file; a clear error rather than an obscure LDAPS failure.</summary>
     public static X509Certificate2Collection Load(string path)
     {
         if (!File.Exists(path))
@@ -61,18 +61,18 @@ public static class LdapTls
     public static bool Accepts(X509Certificate? certificate, SslPolicyErrors errors, X509Certificate2Collection authorities)
     {
         if (errors == SslPolicyErrors.None) return true;
-        // Seule une chaîne non reconnue est rattrapée par l'autorité configurée ; le reste
-        // (nom différent, certificat absent) reste un refus.
+        // Only an unrecognised chain is caught by the configured authority; the rest (different
+        // name, missing certificate) stays a refusal.
         if (certificate is null || errors != SslPolicyErrors.RemoteCertificateChainErrors) return false;
 
         using var leaf = new X509Certificate2(certificate);
         using var chain = new X509Chain();
         chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
         chain.ChainPolicy.CustomTrustStore.AddRange(authorities);
-        // Pas de contrôle de révocation en ligne : un annuaire interne n'a souvent ni CRL ni OCSP joignable.
+        // No online revocation check: an internal directory often has neither a reachable CRL nor OCSP.
         chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
-        // Même exigence que la validation du système : un certificat émis par l'autorité pour un
-        // autre usage (authentification client seule) ne vaut pas certificat de serveur.
+        // Same requirement as the system's validation: a certificate issued by the authority for
+        // another usage (client authentication only) is not a server certificate.
         chain.ChainPolicy.ApplicationPolicy.Add(new Oid(ServerAuthentication));
         return chain.Build(leaf);
     }

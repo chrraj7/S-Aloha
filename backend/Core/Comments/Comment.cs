@@ -3,9 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace SAloha.Api.Core.Comments;
 
 /// <summary>
-/// Commentaire sur un enregistrement de pratique (SOC-24) : public, ou note de travail
-/// réservée à ceux qui traitent l'enregistrement. Désigne son enregistrement comme un
-/// lien : type et identifiant (les modules ne se connaissent pas).
+/// Comment on a practice record (SOC-24): public, or work note reserved to those who handle the
+/// record. Names its record like a link: type and identifier (the modules do not know each other).
 /// </summary>
 public class Comment
 {

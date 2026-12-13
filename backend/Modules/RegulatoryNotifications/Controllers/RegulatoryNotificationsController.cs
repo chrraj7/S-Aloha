@@ -7,9 +7,9 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Modules.RegulatoryNotifications;
 
 /// <summary>
-/// Déclarations réglementaires (DRG) : registre lu par tous ; qualifier, décider, enregistrer
-/// un envoi et clore sont des décisions de gestionnaire (DRG-02) ; le contenu se complète
-/// par tous tant que la déclaration n'est pas close (DRG-07).
+/// Regulatory notifications (DRG): register read by everyone; qualifying, deciding, recording
+/// a submission and closing are manager's decisions (DRG-02); the content is completed by
+/// everyone as long as the notification is not closed (DRG-07).
 /// </summary>
 [Route("api/regulatory-notifications")]
 public class RegulatoryNotificationsController(AppDbContext db)
@@ -21,7 +21,7 @@ public class RegulatoryNotificationsController(AppDbContext db)
     protected override string[] Statuses => RegulatoryNotification.Statuses;
     protected override IReadOnlyDictionary<string, string[]> Transitions => RegulatoryNotification.Transitions;
 
-    // DRG-02 : créer une déclaration et en changer le statut sont des décisions de gestionnaire.
+    // DRG-02: creating a notification and changing its status are manager's decisions.
     protected override bool CanCreate() => IsManager;
     protected override bool RequiresManager(string from, string to) => true;
 
@@ -45,7 +45,7 @@ public class RegulatoryNotificationsController(AppDbContext db)
         else if (dto.IncidentId != e.IncidentId || (dto.Regime is not null && dto.Regime != e.Regime))
             return "A notification changes neither incident nor regime: create another one.";
 
-        // DRG-07 : le contenu se complète tant que la déclaration n'est pas close.
+        // DRG-07: the content is completed as long as the notification is not closed.
         var content = (dto.Summary, dto.Impact, dto.MeasuresTaken, dto.SuspectedMalicious, dto.CrossBorderImpact,
             dto.PersonalDataCategories, dto.DataSubjectsCount, dto.LateReason);
         var before = (e.Summary, e.Impact, e.MeasuresTaken, e.SuspectedMalicious, e.CrossBorderImpact,
@@ -54,7 +54,7 @@ public class RegulatoryNotificationsController(AppDbContext db)
         if (!creating && RegulatoryNotification.Done.Contains(e.Status)
             && (Clean(content) != Clean(before) || rubrics != (e.Severity, e.CompromiseIndicators, e.BreachNature, e.LikelyConsequences)))
             return $"Notification {e.Status.ToLowerInvariant()}: its content can no longer be changed.";
-        // DRG-08 : rubriques du modèle de contenu, valeurs fermées pour la gravité et la nature.
+        // DRG-08: sections of the content template, closed values for the severity and the nature.
         if (Allowed.Check("Severity", rubrics.Item1, RegulatoryNotification.Severities, optional: true) is { } severityError) return severityError;
         if (Allowed.Check("Nature of the breach", rubrics.Item3, RegulatoryNotification.BreachNatures, optional: true) is { } natureError) return natureError;
         (e.Severity, e.CompromiseIndicators, e.BreachNature, e.LikelyConsequences) = rubrics;
@@ -64,7 +64,7 @@ public class RegulatoryNotificationsController(AppDbContext db)
         e.PersonalDataCategories = Text(dto.PersonalDataCategories); e.DataSubjectsCount = dto.DataSubjectsCount;
         e.LateReason = Text(dto.LateReason);
 
-        // DRG-02 : autorité, prise de connaissance, envois, motif de non-déclaration : gestionnaire.
+        // DRG-02: authority, awareness, submissions, reason for not notifying: manager.
         var authority = Text(dto.Authority) ?? (creating ? RegulatoryNotification.AuthorityOf(e.Regime) : e.Authority);
         var awareAt = Dates.Utc(dto.AwareAt) ?? (creating ? default : e.AwareAt);
         var sent = (Dates.Utc(dto.EarlyWarningSentAt), Dates.Utc(dto.NotificationSentAt), Dates.Utc(dto.FinalReportSentAt));
@@ -75,7 +75,7 @@ public class RegulatoryNotificationsController(AppDbContext db)
         if (!creating && awareAt != e.AwareAt && string.IsNullOrWhiteSpace(dto.AwareAtReason))
             return "Give a reason for changing the awareness time: it moves the legal deadlines.";
 
-        // DRG-05 : un envoi a sa date réelle, ni avant la prise de connaissance ni dans le futur.
+        // DRG-05: a submission has its real date, neither before the awareness nor in the future.
         var reference = awareAt == default ? (DateTime?)null : awareAt;
         foreach (var (label, at) in new[] { ("of the early warning", sent.Item1), ("of the notification", sent.Item2), ("of the final report", sent.Item3) })
         {
@@ -101,7 +101,7 @@ public class RegulatoryNotificationsController(AppDbContext db)
         (string?, string?, string?, bool?, bool?, string?, int?, string?) c) =>
         (Text(c.Item1), Text(c.Item2), Text(c.Item3), c.Item4, c.Item5, Text(c.Item6), c.Item7, Text(c.Item8));
 
-    /// <summary>DRG-01 : l'incident existe, l'utilisateur le voit, il est de nature cyber (INC-40), même périmètre.</summary>
+    /// <summary>DRG-01: the incident exists, the user sees it, it is of a cyber nature (INC-40), same perimeter.</summary>
     protected override async Task<string?> ValidateAsync(RegulatoryNotification e)
     {
         var incident = await Db.Incidents.AsNoTracking().FirstOrDefaultAsync(i => i.Id == e.IncidentId);
@@ -112,14 +112,14 @@ public class RegulatoryNotificationsController(AppDbContext db)
     }
 
     /// <summary>
-    /// DRG-01, PER-07 : une déclaration ne quitte pas seule le périmètre de son incident ; elle le
-    /// suit quand l'incident change de périmètre. (La validation ci-dessus lit le périmètre d'avant.)
+    /// DRG-01, PER-07: a notification does not leave the perimeter of its incident on its own; it
+    /// follows it when the incident changes perimeter. (The validation above reads the previous perimeter.)
     /// </summary>
     protected override async Task<string?> CheckMoveAsync(RegulatoryNotification e, int to) =>
         await Db.Incidents.AnyAsync(i => i.Id == e.IncidentId && i.PerimeterId != to)
             ? "A notification is in the perimeter of its incident: move the incident, its notifications follow it." : null;
 
-    /// <summary>DRG-03 : une déclaration par régime et par incident.</summary>
+    /// <summary>DRG-03: one notification per regime and per incident.</summary>
     protected override async Task<string?> ConflictAsync(RegulatoryNotification e) =>
         await Db.RegulatoryNotifications.AnyAsync(x => x.Id != e.Id && x.IncidentId == e.IncidentId && x.Regime == e.Regime)
             ? $"This incident already has a {e.Regime} notification." : null;
@@ -157,7 +157,7 @@ public class RegulatoryNotificationsController(AppDbContext db)
         return null;
     }
 
-    /// <summary>DRG-07 : le contenu est figé à chaque envoi (version conservée).</summary>
+    /// <summary>DRG-07: the content is frozen at each submission (version kept).</summary>
     protected override void OnStatusChanged(RegulatoryNotification e, string from)
     {
         switch (e.Status)
@@ -168,7 +168,7 @@ public class RegulatoryNotificationsController(AppDbContext db)
         }
     }
 
-    /// <summary>Prise de connaissance par défaut : la création de l'incident ; DRG-10 : échéances.</summary>
+    /// <summary>Default awareness: the creation of the incident; DRG-10: deadlines.</summary>
     protected override async Task BeforeSaveAsync(RegulatoryNotification e, bool creating)
     {
         if (e.AwareAt == default)
@@ -178,13 +178,13 @@ public class RegulatoryNotificationsController(AppDbContext db)
         e.ComputeDueDates();
     }
 
-    /// <summary>DRG-13 : déclaration créée → tous les gestionnaires.</summary>
+    /// <summary>DRG-13: notification created → all managers.</summary>
     protected override void OnNotify(RegulatoryNotification e, string? from, Notifier n)
     {
         if (from is null) n.ToManagers(e, LinkType, "Regulatory notification created");
     }
 
-    /// <summary>La déclaration est reliée à son incident (onglet Liens des deux fiches).</summary>
+    /// <summary>The notification is linked to its incident (Links tab of both records).</summary>
     protected override async Task OnCreatedAsync(RegulatoryNotification e)
     {
         Db.ItemLinks.Add(new Core.Links.ItemLink { FromType = LinkType, FromId = e.Id, ToType = "incident", ToId = e.IncidentId, CreatedBy = Me });

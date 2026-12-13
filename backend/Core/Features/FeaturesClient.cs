@@ -5,15 +5,15 @@ using System.Text.Json;
 namespace SAloha.Api.Core.Features;
 
 /// <summary>
-/// OPT-16 : appels de l'API vers le conteneur <c>features</c>, réservés aux réponses qu'un écran attend
-/// (suggestions à la saisie, TRI-02). Délai de 2 secondes au plus ; un échec, un délai dépassé ou un
-/// conteneur absent rendent une réponse vide (<c>null</c>), journalisée, jamais une erreur à l'écran.
-/// Le reste du travail du conteneur passe par le fil d'événements (OPT-12), jamais par ces appels.
+/// OPT-16: calls from the API to the <c>features</c> container, reserved to the responses a screen waits for
+/// (suggestions while typing, TRI-02). Timeout of 2 seconds at most; a failure, a timeout or a missing container
+/// give an empty response (<c>null</c>), logged, never an error on screen. The rest of the container's work goes
+/// through the event stream (OPT-12), never through these calls.
 /// </summary>
 public class FeaturesClient(HttpClient client, IConfiguration config, IFeatureGate gate, ILogger<FeaturesClient> logger)
 {
-    // Chaque appel borne son délai : 2 s pour un écran (OPT-16), celui du modèle pour l'essai (OPT-26). Le client
-    // HTTP, propre à chaque instance, ne borne plus rien lui-même (100 s par défaut).
+    // Each call bounds its timeout: 2 s for a screen (OPT-16), the model's for the test (OPT-26). The HTTP client,
+    // specific to each instance, no longer bounds anything itself (100 s by default).
     private readonly HttpClient http = Unbounded(client);
 
     private static HttpClient Unbounded(HttpClient c)
@@ -24,15 +24,15 @@ public class FeaturesClient(HttpClient client, IConfiguration config, IFeatureGa
 
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(2);
 
-    /// <summary>Taille maximale d'une réponse du conteneur (réglée sur le client HTTP).</summary>
+    /// <summary>Maximum size of a response from the container (set on the HTTP client).</summary>
     public const int MaxResponseBytes = 1 << 20;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>
-    /// <c>POST {Features:Url}{path}</c> pour la fonctionnalité <paramref name="feature"/>, avec le jeton du
-    /// conteneur. Fonctionnalité coupée ou d'un autre conteneur : aucun appel (OPT-04). Le corps et le jeton
-    /// ne sont jamais journalisés, seulement le chemin et la cause.
+    /// <c>POST {Features:Url}{path}</c> for the feature <paramref name="feature"/>, with the container's token. Feature
+    /// switched off or of another container: no call (OPT-04). The body and the token are never logged, only the path
+    /// and the cause.
     /// </summary>
     public async Task<T?> PostAsync<T>(string feature, string path, object body, CancellationToken ct = default) where T : class
     {
@@ -47,8 +47,8 @@ public class FeaturesClient(HttpClient client, IConfiguration config, IFeatureGa
     }
 
     /// <summary>
-    /// OPT-26 : l'essai du modèle de langage, qu'un écran attend aussi, mais sans fonctionnalité activée (l'Admin essaie
-    /// avant d'activer) et avec le délai du modèle. Rend la réponse, ou la cause de l'échec, sans secret.
+    /// OPT-26: the language model test, which a screen also waits for, but without an enabled feature (the Admin tests
+    /// before enabling) and with the model's timeout. Returns the response, or the cause of the failure, without a secret.
     /// </summary>
     public async Task<(T? Result, string? Failure)> EssayAsync<T>(string path, object body, TimeSpan timeout, CancellationToken ct) where T : class
     {
@@ -84,7 +84,7 @@ public class FeaturesClient(HttpClient client, IConfiguration config, IFeatureGa
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            // L'écran a renoncé (nouvelle frappe, page quittée) : rien à signaler.
+            // The screen gave up (new keystroke, page left): nothing to report.
             return (null, null, Elapsed());
         }
         catch (OperationCanceledException)

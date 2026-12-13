@@ -5,30 +5,30 @@ using System.Xml;
 
 namespace SAloha.Api.Modules.ComplianceAssessment;
 
-/// <summary>Ligne refusée d'un fichier de structure (NIS-26) : numéro de ligne (en-tête compris) et motif.</summary>
+/// <summary>Refused line of a structure file (NIS-26): line number (header included) and reason.</summary>
 public record StructureError(int Line, string Message);
 
-/// <summary>Fichier de structure refusé : rien n'est enregistré (tout ou rien, NIS-26).</summary>
+/// <summary>Refused structure file: nothing is saved (all or nothing, NIS-26).</summary>
 public class StructureFileException(string message, List<StructureError>? errors = null) : Exception(message)
 {
     public List<StructureError> Errors { get; } = errors ?? [];
 }
 
-/// <summary>Objectif lu dans un fichier de structure.</summary>
+/// <summary>Objective read from a structure file.</summary>
 public record ParsedObjective(int Number, string Title, string Pillar);
 
-/// <summary>Exigence lue dans un fichier de structure ; texte et niveau nuls si la colonne manque.</summary>
+/// <summary>Requirement read from a structure file; text and level null if the column is missing.</summary>
 public record ParsedRequirement(int Line, string Code, int Objective, string Theme, bool ForImportant, bool ForEssential,
     string IsoControls, string? Text, int? Level);
 
-/// <summary>Structure lue : objectifs, exigences dans l'ordre du fichier, colonnes facultatives présentes.</summary>
+/// <summary>Structure read: objectives, requirements in the order of the file, optional columns present.</summary>
 public record ParsedStructure(List<ParsedObjective> Objectives, List<ParsedRequirement> Requirements, bool HasText, bool HasLevel);
 
 /// <summary>
-/// NIS-26 : lecture d'une structure complète du référentiel NIS 2, en CSV (séparateur ; ou ,,
-/// UTF-8 avec ou sans BOM) ou en classeur XLSX (première feuille). Une ligne par exigence ;
-/// colonnes reconnues par leur nom, sans tenir compte des accents ni de la casse. Toute ligne
-/// fautive est rapportée, et le fichier est alors refusé en entier.
+/// NIS-26: reading of a full structure of the NIS 2 framework, as CSV (separator ; or ,,
+/// UTF-8 with or without BOM) or as an XLSX workbook (first sheet). One line per requirement;
+/// columns recognised by their name, ignoring accents and case. Every faulty line is reported,
+/// and the whole file is then refused.
 /// </summary>
 public static class StructureFile
 {
@@ -67,7 +67,7 @@ public static class StructureFile
         ("theme", "Theme"), ("targets", "Targets"),
     ];
 
-    /// <summary>Lignes du fichier, avec leur numéro (en-tête : ligne 1).</summary>
+    /// <summary>Lines of the file, with their number (header: line 1).</summary>
     public static List<(int Line, List<string> Cells)> Read(string? fileName, byte[] content)
     {
         if (content.Length == 0) throw new StructureFileException("The file is empty.");
@@ -75,7 +75,7 @@ public static class StructureFile
         var ext = Path.GetExtension(fileName ?? "").ToLowerInvariant();
         if (ext == ".xls")
             throw new StructureFileException(".xls format not read: save the workbook as .xlsx, or as UTF-8 CSV.");
-        // Signature d'une archive zip (PK\x03\x04) : un classeur, quel que soit son nom.
+        // Signature of a zip archive (PK\x03\x04): a workbook, whatever its name.
         var zip = content.Length > 4 && content[0] == 'P' && content[1] == 'K' && content[2] == 3 && content[3] == 4;
         if (ext == ".xlsx" || zip) return Xlsx.FirstSheet(content);
         string text;
@@ -157,13 +157,13 @@ public static class StructureFile
     }
 
     /// <summary>
-    /// Une cellule exportée qui commençait par = + - @ porte une apostrophe (protection contre
-    /// l'injection de formules) : elle est retirée à la relecture.
+    /// An exported cell that started with = + - @ carries an apostrophe (protection against
+    /// formula injection): it is removed when read back.
     /// </summary>
     private static string Unescape(string s) =>
         s.Length > 1 && s[0] == '\'' && "=+-@\t\r".Contains(s[1]) ? s[1..] : s;
 
-    /// <summary>En-tête ou valeur comparés sans accents, sans casse, apostrophes et espaces unifiés.</summary>
+    /// <summary>Header or value compared without accents, without case, apostrophes and spaces unified.</summary>
     public static string Norm(string s)
     {
         var d = s.Trim().Replace('’', '\'').Normalize(NormalizationForm.FormD);
@@ -173,7 +173,7 @@ public static class StructureFile
         return string.Join(' ', sb.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 
-    /// <summary>Cellule de l'export : apostrophe devant = + - @ (le tableur n'en fait pas une formule).</summary>
+    /// <summary>Cell of the export: apostrophe before = + - @ (the spreadsheet does not make it a formula).</summary>
     public static string Escape(string? s)
     {
         s ??= "";
@@ -183,9 +183,9 @@ public static class StructureFile
 }
 
 /// <summary>
-/// Lecture de la première feuille d'un classeur XLSX, sans bibliothèque : une archive zip de XML
-/// (comme l'indexation des pièces jointes, RAG-12). XML lu en flux, sans DTD ni entité externe.
-/// Cellules texte (partagées ou en ligne), nombres et booléens, rendues en texte.
+/// Reading of the first sheet of an XLSX workbook, without a library: a zip archive of XML
+/// (like attachment indexing, RAG-12). XML read as a stream, without DTD or external entity.
+/// Text cells (shared or inline), numbers and booleans, rendered as text.
 /// </summary>
 public static class Xlsx
 {
@@ -256,8 +256,8 @@ public static class Xlsx
     }
 
     /// <summary>
-    /// Texte d'un élément (chaîne partagée ou en ligne) : ses éléments t, hors lecture
-    /// phonétique (rPh). Avance à la main : lire un contenu avance déjà le lecteur.
+    /// Text of an element (shared or inline string): its t elements, excluding the phonetic
+    /// reading (rPh). Moves forward by hand: reading a content already moves the reader.
     /// </summary>
     private static string Text(XmlReader r)
     {
@@ -329,7 +329,7 @@ public static class Xlsx
         };
     }
 
-    /// <summary>Index de colonne (0 pour A) d'une référence de cellule comme « C12 ».</summary>
+    /// <summary>Column index (0 for A) of a cell reference such as "C12".</summary>
     private static int? Column(string? reference)
     {
         if (string.IsNullOrEmpty(reference)) return null;

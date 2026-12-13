@@ -6,9 +6,9 @@ using SAloha.Api.Core.Data;
 namespace SAloha.Api.Modules.ComplianceAssessment;
 
 /// <summary>
-/// Référentiel NIS 2 : consultation par tous, import du texte des exigences par un
-/// administrateur (NIS-20, NIS-21 ; ADR-0012) ; structure importée, exportée ou rétablie, et
-/// niveaux des exigences, par un administrateur (NIS-26, NIS-27 ; ADR-0028).
+/// NIS 2 framework: read by everyone, import of the requirement text by an administrator
+/// (NIS-20, NIS-21; ADR-0012); structure imported, exported or restored, and levels of the
+/// requirements, by an administrator (NIS-26, NIS-27; ADR-0028).
 /// </summary>
 [ApiController]
 [Route("api/compliance/referential")]
@@ -18,7 +18,7 @@ public class ReferentialController(AppDbContext db) : ControllerBase
     [HttpGet]
     public async Task<IActionResult> Get()
     {
-        // Exigences retirées de la structure en vigueur : gardées en base, plus montrées (NIS-22).
+        // Requirements retired from the structure in force: kept in the database, no longer shown (NIS-22).
         var objectives = (await db.SecurityObjectives.AsNoTracking().Include(o => o.Requirements)
             .OrderBy(o => o.Id).ToListAsync())
             .Select(o => (o, Active: o.Requirements.Where(r => !r.Retired).OrderBy(r => r.Order).ToList()))
@@ -33,7 +33,7 @@ public class ReferentialController(AppDbContext db) : ControllerBase
             ImportedBy = imported ? state!.ImportedBy : null,
             ImportedAt = imported ? state!.ImportedAt : null,
             EmbeddedVersion = ReferentialStore.Version,
-            // NIS-22 : une version embarquée plus récente que celle connue à l'import est signalée.
+            // NIS-22: a built-in version newer than the one known at the import is flagged.
             NewerEmbedded = imported && state!.EmbeddedVersion != ReferentialStore.Version,
             Requirements = all.Count,
             WithText = all.Count(r => !string.IsNullOrEmpty(r.Text)),
@@ -60,8 +60,8 @@ public class ReferentialController(AppDbContext db) : ControllerBase
     }
 
     /// <summary>
-    /// NIS-26 : import d'une structure complète, en CSV ou XLSX (contenu en base64), sous un
-    /// libellé de version nouveau. Aperçu (<c>preview</c>) ou enregistrement ; tout ou rien.
+    /// NIS-26: import of a full structure, as CSV or XLSX (content in base64), under a new version
+    /// label. Preview (<c>preview</c>) or save; all or nothing.
     /// </summary>
     [HttpPost("structure")]
     [Authorize(Policy = "Admin")]
@@ -88,13 +88,13 @@ public class ReferentialController(AppDbContext db) : ControllerBase
         }
     }
 
-    /// <summary>NIS-26 : structure en vigueur, en CSV relu par l'import (texte et niveaux compris).</summary>
+    /// <summary>NIS-26: structure in force, as a CSV read back by the import (text and levels included).</summary>
     [HttpGet("structure/export")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> ExportStructure() =>
         Ok(new { Version = await ReferentialStore.CurrentVersionAsync(db), Csv = await ReferentialStore.ExportStructureAsync(db) });
 
-    /// <summary>NIS-26 : revenir à la structure embarquée, réalignée aussitôt.</summary>
+    /// <summary>NIS-26: going back to the built-in structure, realigned at once.</summary>
     [HttpPost("structure/embedded")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> RestoreEmbedded()
@@ -103,7 +103,7 @@ public class ReferentialController(AppDbContext db) : ControllerBase
         return Ok(new { Version = ReferentialStore.Version });
     }
 
-    /// <summary>NIS-27 : niveau d'une exigence en vigueur, 2 à 5, ou vide.</summary>
+    /// <summary>NIS-27: level of a requirement in force, 2 to 5, or empty.</summary>
     [HttpPut("requirements/{id:int}/level")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> SetLevel(int id, LevelDto dto)

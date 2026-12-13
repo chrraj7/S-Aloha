@@ -1,9 +1,9 @@
 namespace SAloha.Api.Modules.ComplianceAssessment;
 
 /// <summary>
-/// Calcul du score de conformité (règles NIS-10 à NIS-14,
-/// docs/reference/practices/nis2-compliance.md). Fonctions pures : testées
-/// sans base.
+/// Computation of the compliance score (rules NIS-10 to NIS-14,
+/// docs/reference/practices/nis2-compliance.md). Pure functions: tested
+/// without a database.
 /// </summary>
 public static class Scoring
 {
@@ -16,7 +16,7 @@ public static class Scoring
         new(1, "Initial"), new(2, "Managed"), new(3, "Defined"), new(4, "Controlled and measured"), new(5, "Optimised")
     ];
 
-    /// <summary>NIS-12 : niveau de maturité selon le pourcentage.</summary>
+    /// <summary>NIS-12: maturity level according to the percentage.</summary>
     public static Maturity MaturityOf(double percent) => percent switch
     {
         >= 90 => Levels[4],
@@ -27,11 +27,10 @@ public static class Scoring
     };
 
     /// <summary>
-    /// NIS-10/11 : Σ scores / (3 × nombre de réponses notées), en % arrondi au
-    /// dixième ; null sans réponse notée (non applicable et sans réponse
-    /// exclus). Appliqué tel quel à une thématique, un objectif, un pilier ou
-    /// l'évaluation : c'est une moyenne pondérée par le nombre d'exigences
-    /// notées, chaque exigence pèse autant.
+    /// NIS-10/11: Σ scores / (3 × number of scored answers), as a % rounded to one decimal;
+    /// null without a scored answer (not applicable and unanswered excluded). Applied as it is
+    /// to a theme, an objective, a pillar or the assessment: it is an average weighted by the
+    /// number of scored requirements, each requirement weighs the same.
     /// </summary>
     public static double? Percent(IEnumerable<int?> scores)
     {
@@ -42,14 +41,14 @@ public static class Scoring
 
     public const string ByLevels = "Levels", ByThresholds = "Thresholds";
 
-    /// <summary>Maturité retenue, règle appliquée, et exigences sans niveau quand une partie seulement en a.</summary>
+    /// <summary>Maturity kept, rule applied, and requirements without a level when only some have one.</summary>
     public record MaturityResult(Maturity? Maturity, string Rule, int WithoutLevel);
 
     /// <summary>
-    /// NIS-28 : quand toutes les exigences applicables (hors « non applicable ») ont un niveau
-    /// (NIS-27), la maturité est le plus haut niveau N dont toutes les exigences de niveau ≤ N
-    /// sont notées 3 ; aucun niveau 2 tenu : 1 Initial. Sinon, les seuils de NIS-12 sur le
-    /// pourcentage. Vide sans réponse notée (NIS-11).
+    /// NIS-28: when every applicable requirement ("not applicable" excluded) has a level
+    /// (NIS-27), the maturity is the highest level N whose requirements of level ≤ N are all
+    /// scored 3; no level 2 met: 1 Initial. Otherwise, the thresholds of NIS-12 on the
+    /// percentage. Empty without a scored answer (NIS-11).
     /// </summary>
     public static MaturityResult MaturityFor(double? percent, IEnumerable<(int? Level, int? Score, bool NotApplicable)> items)
     {
@@ -70,6 +69,6 @@ public static class Scoring
             withoutLevel < evaluated.Count ? withoutLevel : 0);
     }
 
-    /// <summary>NIS-13 : écart à la cible (3) d'une exigence notée.</summary>
+    /// <summary>NIS-13: gap to the target (3) of a scored requirement.</summary>
     public static int Gap(int score) => Max - score;
 }

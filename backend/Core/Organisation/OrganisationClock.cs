@@ -4,8 +4,8 @@ using SAloha.Api.Core.Data;
 namespace SAloha.Api.Core.Organisation;
 
 /// <summary>
-/// L'instant présent, en UTC. Les tests en mettent une fixe à sa place ; l'horloge du cadre
-/// (<see cref="TimeProvider"/>, validité des jetons) n'en dépend pas.
+/// The present instant, in UTC. The tests put a fixed one in its place; the framework's clock
+/// (<see cref="TimeProvider"/>, validity of tokens) does not depend on it.
 /// </summary>
 public class UtcClock
 {
@@ -13,16 +13,16 @@ public class UtcClock
 }
 
 /// <summary>
-/// ORG-10, ORG-12 : l'heure de l'organisation (ADR-0029). Les instants restent en UTC ; « aujourd'hui »,
-/// le lendemain d'une échéance et les bornes d'un jour se calculent dans le fuseau de l'organisation.
-/// Une date du calendrier (échéance, date de revue) est rangée en base à minuit UTC de sa date :
-/// <see cref="Today"/> suit cette convention, pour se comparer à elle sans conversion (ORG-11).
+/// ORG-10, ORG-12: the organisation's time (ADR-0029). Instants stay in UTC; "today", the day after a due date and the
+/// bounds of a day are computed in the organisation's time zone. A calendar date (due date, review date) is stored in
+/// the database at midnight UTC of its date: <see cref="Today"/> follows this convention, to be compared with it
+/// without conversion (ORG-11).
 /// </summary>
 public sealed class OrganisationClock(UtcClock clock, IServiceScopeFactory scopes, IConfiguration config, ILogger<OrganisationClock> log)
 {
     public const string DefaultZone = "Europe/Paris";
 
-    /// <summary>Le fuseau relu en base au plus toutes les 30 secondes, et aussitôt après un réglage (<see cref="Invalidate"/>).</summary>
+    /// <summary>The time zone read from the database at most every 30 seconds, and right after a setting (<see cref="Invalidate"/>).</summary>
     private static readonly TimeSpan MaxAge = TimeSpan.FromSeconds(30);
 
     private readonly Lock gate = new();
@@ -30,11 +30,11 @@ public sealed class OrganisationClock(UtcClock clock, IServiceScopeFactory scope
 
     private sealed record Snapshot(TimeZoneInfo Zone, string Id, string? Problem, DateTime ReadAt);
 
-    /// <summary>ORG-10 : valeur initiale, à la mise à niveau : <c>Discovery:TimeZone</c> s'il est réglé, sinon Europe/Paris.</summary>
+    /// <summary>ORG-10: initial value, on upgrade: <c>Discovery:TimeZone</c> if it is set, otherwise Europe/Paris.</summary>
     public static string InitialZone(IConfiguration config) =>
         string.IsNullOrWhiteSpace(config["Discovery:TimeZone"]) ? DefaultZone : config["Discovery:TimeZone"]!.Trim();
 
-    /// <summary>Un fuseau connu du système, ou null.</summary>
+    /// <summary>A time zone known to the system, or null.</summary>
     public static TimeZoneInfo? Find(string? id)
     {
         if (string.IsNullOrWhiteSpace(id)) return null;
@@ -42,17 +42,17 @@ public sealed class OrganisationClock(UtcClock clock, IServiceScopeFactory scope
         catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException) { return null; }
     }
 
-    /// <summary>Date du jour dans <paramref name="zone"/>, à minuit UTC (convention des dates du calendrier).</summary>
+    /// <summary>Date of the day in <paramref name="zone"/>, at midnight UTC (convention of calendar dates).</summary>
     public static DateTime TodayIn(TimeZoneInfo zone, DateTime utcNow) =>
         DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc), zone).Date, DateTimeKind.Utc);
 
     /// <summary>
-    /// Instant UTC où commence le jour <paramref name="day"/> dans <paramref name="zone"/> : minuit, ou la première
-    /// demi-heure qui existe quand l'heure d'été saute minuit.
+    /// UTC instant when the day <paramref name="day"/> starts in <paramref name="zone"/>: midnight, or the first half
+    /// hour that exists when summer time skips midnight.
     /// </summary>
     public static DateTime StartOfDayIn(TimeZoneInfo zone, DateTime day) => AtIn(zone, day, TimeSpan.Zero);
 
-    /// <summary>Instant UTC de l'heure <paramref name="time"/> du jour <paramref name="day"/> dans <paramref name="zone"/> (heure sautée : la suivante qui existe).</summary>
+    /// <summary>UTC instant of the time <paramref name="time"/> of the day <paramref name="day"/> in <paramref name="zone"/> (skipped time: the next one that exists).</summary>
     public static DateTime AtIn(TimeZoneInfo zone, DateTime day, TimeSpan time)
     {
         var local = DateTime.SpecifyKind(day.Date + time, DateTimeKind.Unspecified);
@@ -60,7 +60,7 @@ public sealed class OrganisationClock(UtcClock clock, IServiceScopeFactory scope
         return TimeZoneInfo.ConvertTimeToUtc(local, zone);
     }
 
-    /// <summary>ORG-18 : dernier passage, au plus tard <paramref name="utcNow"/>, de l'heure <paramref name="time"/> dans <paramref name="zone"/>.</summary>
+    /// <summary>ORG-18: last occurrence, at the latest <paramref name="utcNow"/>, of the time <paramref name="time"/> in <paramref name="zone"/>.</summary>
     public static DateTime LastOccurrenceIn(TimeZoneInfo zone, TimeSpan time, DateTime utcNow)
     {
         var today = TodayIn(zone, utcNow);
@@ -68,28 +68,28 @@ public sealed class OrganisationClock(UtcClock clock, IServiceScopeFactory scope
         return at <= utcNow ? at : AtIn(zone, today.AddDays(-1), time);
     }
 
-    /// <summary>Le fuseau de l'organisation lu en base, pour le code qui n'a que la base (calcul des SLA, ORG-15) ; UTC s'il est introuvable.</summary>
+    /// <summary>The organisation's time zone read from the database, for code that only has the database (SLA computation, ORG-15); UTC if it cannot be found.</summary>
     public static async Task<TimeZoneInfo> ZoneAsync(AppDbContext db) =>
         Find(await db.OrganisationSettings.AsNoTracking().Select(s => s.TimeZone).FirstOrDefaultAsync() ?? DefaultZone) ?? TimeZoneInfo.Utc;
 
     public TimeZoneInfo Zone => Read().Zone;
     public string ZoneId => Read().Id;
-    /// <summary>ORG-10 : motif quand le fuseau réglé est introuvable sur ce système (Santé « Dégradé »), sinon null.</summary>
+    /// <summary>ORG-10: reason when the set time zone cannot be found on this system (Health "Degraded"), otherwise null.</summary>
     public string? Problem => Read().Problem;
 
     public DateTime UtcNow => DateTime.SpecifyKind(clock.UtcNow, DateTimeKind.Utc);
-    /// <summary>L'heure qu'il est pour l'organisation.</summary>
+    /// <summary>The time it is for the organisation.</summary>
     public DateTime LocalNow => Local(UtcNow);
-    /// <summary>ORG-12 : la date du jour de l'organisation, à minuit UTC.</summary>
+    /// <summary>ORG-12: the organisation's date of the day, at midnight UTC.</summary>
     public DateTime Today => TodayIn(Zone, UtcNow);
-    /// <summary>ORG-12 : l'année en cours pour l'organisation (année des références, SOC-01).</summary>
+    /// <summary>ORG-12: the current year for the organisation (year of the references, SOC-01).</summary>
     public int Year => LocalNow.Year;
 
     public DateTime Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone);
-    /// <summary>ORG-12 : début, en UTC, d'un jour du calendrier de l'organisation.</summary>
+    /// <summary>ORG-12: start, in UTC, of a day of the organisation's calendar.</summary>
     public DateTime StartOfDayUtc(DateTime day) => StartOfDayIn(Zone, day);
 
-    /// <summary>Après un réglage : relire le fuseau à la prochaine lecture.</summary>
+    /// <summary>After a setting: read the time zone again at the next read.</summary>
     public void Invalidate()
     {
         lock (gate) cache = null;
@@ -109,7 +109,7 @@ public sealed class OrganisationClock(UtcClock clock, IServiceScopeFactory scope
             }
             catch (Exception ex)
             {
-                // Base pas encore prête (démarrage) : la valeur initiale, relue bientôt.
+                // Database not ready yet (start-up): the initial value, read again soon.
                 log.LogDebug(ex, "Organisation's time zone not read from the database");
                 id = InitialZone(config);
             }

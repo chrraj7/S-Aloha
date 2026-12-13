@@ -5,9 +5,9 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Modules.RegulatoryNotifications;
 
 /// <summary>
-/// Déclaration réglementaire d'un incident de sécurité (DRG) : une par régime (NIS 2, RGPD)
-/// et par incident. S-Aloha ne déclare pas lui-même : il calcule les échéances légales, les
-/// rappelle et garde la trace de chaque envoi fait sur le portail de l'autorité.
+/// Regulatory notification of a security incident (DRG): one per regime (NIS 2, GDPR)
+/// and per incident. S-Aloha does not notify by itself: it computes the legal deadlines,
+/// recalls them and keeps the trace of each submission made on the authority's portal.
 /// </summary>
 public class RegulatoryNotification : Record
 {
@@ -20,7 +20,7 @@ public class RegulatoryNotification : Record
     public static readonly string[] Statuses = [ToQualify, ToDeclare, EarlyWarningSent, NotificationSent, FinalReportSent, Closed, NotRequired];
     public static readonly string[] Done = [Closed, NotRequired];
 
-    /// <summary>§ 4 : transitions permises ; celles propres à un régime sont contrôlées à part (DRG-06).</summary>
+    /// <summary>§ 4: allowed transitions; those specific to a regime are checked separately (DRG-06).</summary>
     public static readonly Dictionary<string, string[]> Transitions = new()
     {
         [ToQualify] = [ToDeclare, NotRequired],
@@ -32,14 +32,14 @@ public class RegulatoryNotification : Record
         [NotRequired] = [],
     };
 
-    /// <summary>Autorité par défaut du régime (France).</summary>
+    /// <summary>Default authority of the regime (France).</summary>
     public static string AuthorityOf(string regime) => regime == Nis2 ? "ANSSI" : "CNIL";
 
     public int IncidentId { get; set; }
     public IncidentManagement.Incident? Incident { get; set; }
     [MaxLength(20)] public string Regime { get; set; } = Nis2;
     [MaxLength(100)] public string Authority { get; set; } = "ANSSI";
-    /// <summary>Prise de connaissance de l'incident : point de départ des délais légaux.</summary>
+    /// <summary>Awareness of the incident: starting point of the legal deadlines.</summary>
     public DateTime AwareAt { get; set; }
     [MaxLength(300)] public string? AwareAtReason { get; set; }
 
@@ -58,7 +58,7 @@ public class RegulatoryNotification : Record
     public bool? CrossBorderImpact { get; set; }
     [MaxLength(300)] public string? PersonalDataCategories { get; set; }
     public int? DataSubjectsCount { get; set; }
-    // DRG-08 : rubriques propres au régime — NIS 2 : gravité, indicateurs de compromission ; RGPD : nature de la violation, conséquences probables.
+    // DRG-08: sections specific to the regime — NIS 2: severity, indicators of compromise; GDPR: nature of the breach, likely consequences.
     [MaxLength(20)] public string? Severity { get; set; }
     public string? CompromiseIndicators { get; set; }
     [MaxLength(100)] public string? BreachNature { get; set; }
@@ -68,10 +68,10 @@ public class RegulatoryNotification : Record
     public static readonly string[] BreachNatures = ["Confidentiality", "Integrity", "Availability"];
 
     /// <summary>
-    /// DRG-08 : rubriques attendues du régime (clé de l'API, libellé) et celles encore vides.
-    /// NIS 2 : malveillance supposée, effets transfrontières, gravité, impact, indicateurs de
-    /// compromission ; RGPD : nature de la violation, catégories et nombre de personnes,
-    /// conséquences probables, mesures.
+    /// DRG-08: sections expected for the regime (API key, label) and those still empty.
+    /// NIS 2: suspected malicious act, cross-border effects, severity, impact, indicators of
+    /// compromise; GDPR: nature of the breach, categories and number of people, likely
+    /// consequences, measures.
     /// </summary>
     public List<(string Key, string Label, bool Filled)> Rubrics() => Regime == Nis2
         ? [("suspectedMalicious", "Suspected malicious act", SuspectedMalicious is not null), ("crossBorderImpact", "Cross-border effects", CrossBorderImpact is not null),
@@ -81,15 +81,15 @@ public class RegulatoryNotification : Record
            ("dataSubjectsCount", "Number of people", DataSubjectsCount is not null), ("likelyConsequences", "Likely consequences", LikelyConsequences is not null),
            ("measuresTaken", "Measures taken", MeasuresTaken is not null)];
     public string? NotRequiredReason { get; set; }
-    /// <summary>DRG-12 : motifs du retard d'une notification RGPD envoyée après 72 h.</summary>
+    /// <summary>DRG-12: reasons for the delay of a GDPR notification sent after 72 h.</summary>
     public string? LateReason { get; set; }
-    /// <summary>DRG-07 : contenu tel qu'envoyé, une version par envoi (JSON).</summary>
+    /// <summary>DRG-07: content as sent, one version per submission (JSON).</summary>
     public string SentVersions { get; set; } = "[]";
 
     /// <summary>
-    /// DRG-10 : échéances en heures calendaires depuis la prise de connaissance. NIS 2 : alerte
-    /// précoce + 24 h, notification + 72 h, rapport final un mois après la notification (à
-    /// défaut, après son échéance) ; RGPD : notification + 72 h.
+    /// DRG-10: deadlines in calendar hours from the awareness. NIS 2: early warning + 24 h,
+    /// notification + 72 h, final report one month after the notification (failing that,
+    /// after its deadline); GDPR: notification + 72 h.
     /// </summary>
     public void ComputeDueDates()
     {
@@ -102,7 +102,7 @@ public class RegulatoryNotification : Record
         else (EarlyWarningDueAt, FinalReportDueAt) = (null, null);
     }
 
-    /// <summary>Prochaine échéance à tenir (étape, date), ou null : rien en attente d'envoi.</summary>
+    /// <summary>Next deadline to meet (step, date), or null: nothing waiting to be sent.</summary>
     public (string Step, DateTime Due)? NextDue()
     {
         if (Done.Contains(Status)) return null;

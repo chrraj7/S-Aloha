@@ -1,11 +1,11 @@
 namespace SAloha.Api.Core.Auth;
 
 /// <summary>
-/// S5 (ADR-0018) : cookie de session HttpOnly, SameSite=Strict, limité à /api, Secure dès que
-/// la requête arrive en HTTPS ; et protection CSRF : une requête qui modifie, authentifiée par
-/// le cookie, porte l'en-tête <c>X-S-Aloha: 1</c>, qu'un site tiers ne peut pas ajouter.
-/// L'en-tête Authorization (clients d'API) n'est pas concerné : un navigateur ne l'envoie
-/// jamais de lui-même.
+/// S5 (ADR-0018): HttpOnly session cookie, SameSite=Strict, limited to /api, Secure as soon as the
+/// request arrives over HTTPS; and CSRF protection: a request that changes something,
+/// authenticated by the cookie, carries the <c>X-S-Aloha: 1</c> header, which a third-party site
+/// cannot add. The Authorization header (API clients) is not concerned: a browser never sends it
+/// on its own.
 /// </summary>
 public static class SessionCookie
 {
@@ -19,7 +19,7 @@ public static class SessionCookie
         Expires = expires, IsEssential = true,
     };
 
-    /// <summary>JwtBearer : sans en-tête Authorization, le jeton vient du cookie (et la requête le retient).</summary>
+    /// <summary>JwtBearer: without an Authorization header, the token comes from the cookie (and the request keeps it).</summary>
     public static Task ReadToken(Microsoft.AspNetCore.Authentication.JwtBearer.MessageReceivedContext ctx)
     {
         if (string.IsNullOrEmpty(ctx.Request.Headers.Authorization) && ctx.Request.Cookies.TryGetValue(Name, out var token))
@@ -30,7 +30,7 @@ public static class SessionCookie
         return Task.CompletedTask;
     }
 
-    /// <summary>Après l'authentification : une modification portée par le cookie sans l'en-tête CSRF est refusée (403).</summary>
+    /// <summary>After authentication: a change carried by the cookie without the CSRF header is refused (403).</summary>
     public static async Task CsrfGuard(HttpContext ctx, Func<Task> next)
     {
         var method = ctx.Request.Method;

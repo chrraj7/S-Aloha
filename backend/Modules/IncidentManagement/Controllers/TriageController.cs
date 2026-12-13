@@ -8,18 +8,18 @@ using SAloha.Api.Core.Perimeters;
 
 namespace SAloha.Api.Modules.IncidentManagement;
 
-/// <summary>Incident en cours de saisie, tel que le formulaire le connaît (TRI-02).</summary>
+/// <summary>Incident being typed, as the form knows it (TRI-02).</summary>
 public record TriageDraft(string? Title, string? Description, int? ServiceId, int[]? ConfigurationItemIds, string? Category, string? Impact,
     string? OwnerType, string? OwnerId);
 
-/// <summary>Réponse du conteneur : suggestions et incidents ouverts proches, avant le filtre de visibilité.</summary>
+/// <summary>Response of the container: suggestions and close open incidents, before the visibility filter.</summary>
 public record ContainerSuggestion(string Field, string Value, string Reasons, List<CitedRef>? Cited, double? Confidence);
 public record ContainerDraftSuggestions(List<ContainerSuggestion>? Suggestions, List<int>? Related);
 
 /// <summary>
-/// TRI-02 : suggestions à la saisie d'un incident, relayées au conteneur <c>features</c> (OPT-16 : 2 secondes au
-/// plus ; échec, délai ou conteneur absent : réponse vide). TRI-11 : le conteneur cherche dans les périmètres
-/// visibles de l'agent, et la réponse ne cite que ce qu'il voit. Le tri coupé, la route n'existe pas (OPT-04).
+/// TRI-02: suggestions while an incident is typed, relayed to the <c>features</c> container (OPT-16: 2 seconds at
+/// most; failure, timeout or missing container: empty response). TRI-11: the container looks in the perimeters
+/// visible to the agent, and the response only cites what they see. With triage switched off, the route does not exist (OPT-04).
 /// </summary>
 [ApiController]
 [Route("api/triage")]
@@ -43,7 +43,7 @@ public class TriageController(AppDbContext db, PerimeterAccess access, FeaturesC
             }, HttpContext.RequestAborted);
         if (answer is null) return Ok(empty);
 
-        // Sources citées et incidents proches : seulement ce que l'agent voit (TRI-11, PER-05).
+        // Sources cited and close incidents: only what the agent sees (TRI-11, PER-05).
         var wanted = (answer.Suggestions ?? []).SelectMany(s => s.Cited ?? []).Concat((answer.Related ?? []).Select(id => new CitedRef("incident", id)))
             .Distinct().ToList();
         var seen = new Dictionary<(string, int), LinkTarget>();
@@ -61,7 +61,7 @@ public class TriageController(AppDbContext db, PerimeterAccess access, FeaturesC
             Suggestions = (answer.Suggestions ?? []).Select(s => new
             {
                 s.Field, s.Value,
-                // Libellé de la valeur : le nom du service plutôt que son identifiant.
+                // Label of the value: the name of the service rather than its identifier.
                 Label = s.Field == "serviceId" && int.TryParse(s.Value, out var sid) ? services.GetValueOrDefault(sid, s.Value) : s.Value,
                 s.Reasons,
                 Cited = (s.Cited ?? []).Where(c => seen.ContainsKey((c.Type, c.Id)))
@@ -73,11 +73,10 @@ public class TriageController(AppDbContext db, PerimeterAccess access, FeaturesC
     }
 
     /// <summary>
-    /// TRI-10 : pour chaque champ, sur 30 et 90 jours, la part des suggestions acceptées, corrigées (autre valeur
-    /// retenue), rejetées et laissées (expirées, ou sans décision quand l'incident a quitté « Nouveau ») ; celles d'un
-    /// incident encore Nouveau attendent leur décision et ne comptent pas encore. Les suggestions appliquées à la
-    /// saisie comptent acceptées (TRI-09). Toute l'installation : les gestionnaires lisent la leur dans le
-    /// reporting (TRI-15, REP-70).
+    /// TRI-10: for each field, over 30 and 90 days, the share of suggestions accepted, corrected (other value
+    /// kept), rejected and left (expired, or without a decision when the incident has left "New"); those of an
+    /// incident still New wait for their decision and do not count yet. Suggestions applied while typing count
+    /// as accepted (TRI-09). The whole installation: managers read theirs in reporting (TRI-15, REP-70).
     /// </summary>
     [HttpGet("~/api/admin/triage/metrics")]
     [Authorize(Policy = "Admin")]

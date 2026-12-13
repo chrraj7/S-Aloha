@@ -7,12 +7,12 @@ namespace SAloha.Api.Core.Auth;
 
 public class TokenService(IConfiguration config)
 {
-    /// <summary>Durée de validité du jeton (et du cookie de session).</summary>
+    /// <summary>Validity of the token (and of the session cookie).</summary>
     public TimeSpan Lifetime => TimeSpan.FromHours(double.Parse(config["Jwt:ExpiryHours"] ?? "8"));
 
     /// <summary>
-    /// Jeton de session : compte, nom affiché, rôle et groupes AD (SOC-10 : un
-    /// enregistrement confié à un groupe apparaît pour chacun de ses membres).
+    /// Session token: account, display name, role and AD groups (SOC-10: a record assigned to a
+    /// group appears for each of its members).
     /// </summary>
     public string Create(string username, string displayName, string role, IEnumerable<string>? groups = null)
     {

@@ -9,16 +9,16 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
     private int Port => int.Parse(config["Ldap:Port"] ?? "389");
     private bool UseSsl => bool.Parse(config["Ldap:UseSsl"] ?? "false");
     private string BaseDn => config["Ldap:BaseDn"]!;
-    /// <summary>R7 : délai maximal de connexion et de chaque opération (5 s par défaut).</summary>
+    /// <summary>R7: maximum time for connecting and for each operation (5 s by default).</summary>
     private int TimeoutMs => (int.TryParse(config["Ldap:TimeoutSeconds"], out var s) && s > 0 ? s : 5) * 1000;
 
-    // Novell.Directory.Ldap 4 : API asynchrone (connexion, liaison, recherche).
-    // R6 : serveur absent ou injoignable, ou compte de service refusé → DirectoryUnavailableException ;
-    // seule la liaison d'un utilisateur avec un mauvais mot de passe reste une LdapException.
+    // Novell.Directory.Ldap 4: asynchronous API (connection, bind, search).
+    // R6: server absent or unreachable, or service account refused → DirectoryUnavailableException;
+    // only the bind of a user with a wrong password stays an LdapException.
     private async Task<LdapConnection> ConnectAsync(string dn, string password, bool service = false)
     {
         var conn = new LdapConnection { SecureSocketLayer = UseSsl, ConnectionTimeout = TimeoutMs };
-        // LDAPS avec l'autorité de l'annuaire (S2) ; sans réglage, validation par défaut du système.
+        // LDAPS with the directory's authority (S2); without a setting, the system's default validation.
         try { LdapTls.Apply(conn, config); }
         catch (InvalidOperationException ex)
         {
@@ -27,7 +27,7 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
             throw new DirectoryUnavailableException(ex.Message, ex);
         }
         var constraints = conn.Constraints;
-        constraints.TimeLimit = TimeoutMs;   // liaison et recherches bornées (R7)
+        constraints.TimeLimit = TimeoutMs;   // bind and searches bounded (R7)
         conn.Constraints = constraints;
         try
         {
@@ -55,25 +55,25 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
         }
     }
 
-    /// <summary>Codes LDAP d'un serveur injoignable ou indisponible (et non d'un refus).</summary>
+    /// <summary>LDAP codes of an unreachable or unavailable server (and not of a refusal).</summary>
     private static bool Unavailable(LdapException ex) => ex.ResultCode is LdapException.ServerDown or LdapException.ConnectError
         or LdapException.Unavailable or LdapException.Busy or LdapException.LdapTimeout;
 
     private Task<LdapConnection> ServiceConnectAsync() =>
         ConnectAsync(config["Ldap:BindUser"]!, config["Ldap:BindPassword"]!, service: true);
 
-    /// <summary>ADM-20 : l'annuaire répond et accepte le compte de service ; lève <see cref="DirectoryUnavailableException"/> sinon.</summary>
+    /// <summary>ADM-20: the directory answers and accepts the service account; raises <see cref="DirectoryUnavailableException"/> otherwise.</summary>
     public async Task ProbeAsync()
     {
         using var _ = await ServiceConnectAsync();
     }
 
     /// <summary>
-    /// Entrées d'une recherche en sous-arbre, <paramref name="max"/> au plus. Les références
-    /// qu'un AD renvoie depuis la racine du domaine (Configuration, DomainDnsZones,
-    /// ForestDnsZones) sont sautées : la recherche paginée de Novell les lève en exception et
-    /// les suivre exigerait de résoudre le nom du domaine. La limite de taille du serveur
-    /// (MaxPageSize, 1 000 par défaut sur un AD) arrête la lecture sans perdre les entrées lues.
+    /// Entries of a subtree search, <paramref name="max"/> at most. The referrals an AD returns from
+    /// the root of the domain (Configuration, DomainDnsZones, ForestDnsZones) are skipped: Novell's
+    /// paged search raises them as exceptions and following them would require resolving the domain
+    /// name. The server's size limit (MaxPageSize, 1,000 by default on an AD) stops reading without
+    /// losing the entries read.
     /// </summary>
     public static async Task<List<LdapEntry>> SearchEntriesAsync(LdapConnection conn, string baseDn, string filter, string[] attributes,
         int max, CancellationToken ct = default)
@@ -93,7 +93,7 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
         return entries;
     }
 
-    /// <summary>Première entrée d'une recherche ; les référents d'un AD (Configuration, DomainDnsZones…) ne sont pas des comptes.</summary>
+    /// <summary>First entry of a search; the referrals of an AD (Configuration, DomainDnsZones…) are not accounts.</summary>
     private static async Task<LdapEntry?> FirstEntryAsync(ILdapSearchResults search)
     {
         while (await search.HasMoreAsync())
@@ -105,15 +105,14 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
     }
 
     /// <summary>
-    /// Authentifie l'utilisateur et retourne (sAMAccountName de l'annuaire,
-    /// displayName, rôle applicatif) ou null. L'identifiant renvoyé est celui
-    /// de l'AD, pas la saisie : l'AD ignore la casse, l'application compare
-    /// des chaînes (M2, revue du 2026-10-06). Les groupes AD directs de
-    /// l'utilisateur (CN) sont renvoyés pour le jeton (SOC-10).
+    /// Authenticates the user and returns (sAMAccountName from the directory, displayName,
+    /// application role) or null. The identifier returned is the AD's, not the input: the AD
+    /// ignores case, the application compares strings (M2, review of 2026-10-06). The user's
+    /// direct AD groups (CN) are returned for the token (SOC-10).
     /// </summary>
     public async Task<(string Username, string DisplayName, string Role, IReadOnlyCollection<string> Groups)?> AuthenticateAsync(string username, string password)
     {
-        // O2 : durée et résultat de la connexion (sans identifiant ni mot de passe dans la trace).
+        // O2: duration and result of the sign-in (without identifier or password in the trace).
         using var activity = Core.Observability.Telemetry.Source.StartActivity("Directory: sign-in");
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         var outcome = "unreachable";
@@ -142,7 +141,7 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
             var entry = await FirstEntryAsync(search);
             if (entry is null) return null;
 
-            // vérifie le mot de passe par un bind avec le DN de l'utilisateur
+            // checks the password through a bind with the user's DN
             using (var userConn = await ConnectAsync(entry.Dn, password)) { }
 
             var display = GetAttr(entry, "displayName") ?? username;
@@ -160,22 +159,22 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
         }
         catch (LdapException ex)
         {
-            // Saisie non authentifiée : sans retrait des sauts de ligne, un
-            // identifiant forgé injecterait de fausses lignes dans le journal.
+            // Unauthenticated input: without removing line breaks, a forged identifier would
+            // inject fake lines into the log.
             var logged = username.Replace("\r", "").Replace("\n", "");
             logger.LogWarning(ex, "LDAP authentication failed for {User}", logged);
             return null;
         }
     }
 
-    /// <summary>INC-13 : rôle et groupes d'un compte, lus par le compte de service (sans mot de passe de l'utilisateur).</summary>
+    /// <summary>INC-13: role and groups of an account, read through the service account (without the user's password).</summary>
     public async Task<DirectoryAccount?> FindAsync(string username)
     {
         using var svc = await ServiceConnectAsync();
         var filter = string.Format(config["Ldap:UserFilter"] ?? "(sAMAccountName={0})", EscapeFilter(username));
         var search = await svc.SearchAsync(BaseDn, LdapConnection.ScopeSub, filter, new[] { "memberOf" }, false);
-        // Un AD renvoie des référents (DomainDnsZones…) : ils sont ignorés. Sans cela, un compte
-        // inexistant levait une exception, prise pour un annuaire injoignable.
+        // An AD returns referrals (DomainDnsZones…): they are ignored. Without this, a nonexistent
+        // account raised an exception, taken for an unreachable directory.
         var entry = await FirstEntryAsync(search);
         if (entry is null) return null;
         var groups = GetAttrValues(entry, "memberOf")
@@ -186,8 +185,8 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
     }
 
     /// <summary>
-    /// RED-08 : les noms qui sont des comptes de l'annuaire (filtre <c>Ldap:UserFilter</c>), sur une seule liaison du compte
-    /// de service, une recherche bornée par nom ; l'appelant en limite le nombre.
+    /// RED-08: the names that are directory accounts (<c>Ldap:UserFilter</c> filter), on a single bind of the service
+    /// account, one search bounded per name; the caller limits their number.
     /// </summary>
     public async Task<IReadOnlyList<string>> ExistingAsync(IReadOnlyCollection<string> names)
     {
@@ -210,19 +209,19 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
 
     private string? ResolveRole(HashSet<string> groups)
     {
-        var map = config.GetSection("Ldap:Groups").GetChildren(); // Admin, Manager, User -> nom de groupe AD
+        var map = config.GetSection("Ldap:Groups").GetChildren(); // Admin, Manager, User -> AD group name
         foreach (var role in new[] { "Admin", "Manager", "User" })
         {
             var g = config[$"Ldap:Groups:{role}"];
             if (g != null && groups.Contains(g)) return role;
         }
-        return null; // utilisateur hors des groupes autorisés
+        return null; // user outside the allowed groups
     }
 
     /// <summary>
-    /// ADM-10 : membres directs des groupes de rôle (`Ldap:Groups`), par recherche paginée sur
-    /// `memberOf` ; un compte membre de plusieurs groupes n'apparaît qu'une fois, à son rôle le
-    /// plus élevé.
+    /// ADM-10: direct members of the role groups (`Ldap:Groups`), through a paged search on
+    /// `memberOf`; an account that is a member of several groups only appears once, with its
+    /// highest role.
     /// </summary>
     public async Task<List<RosterEntry>> RoleMembersAsync()
     {
@@ -258,7 +257,7 @@ public class LdapService(IConfiguration config, ILogger<LdapService> logger) : I
         }
     }
 
-    /// <summary>Recherche d'utilisateurs et de groupes pour l'affectation RACI.</summary>
+    /// <summary>Search for users and groups for RACI assignment.</summary>
     public async Task<List<DirectoryEntry>> SearchAsync(string query, int max = 15)
     {
         var results = new List<DirectoryEntry>();

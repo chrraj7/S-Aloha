@@ -8,14 +8,14 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 namespace SAloha.Api.Core.Platform;
 
 /// <summary>
-/// Stockage objet compatible S3 (Garage, ADR-0020) réglé dans la console (ADM-61) : dépôt,
-/// lecture et suppression d'objets dans le bucket configuré.
+/// S3-compatible object storage (Garage, ADR-0020) set in the console (ADM-61): upload, read and deletion of objects
+/// in the configured bucket.
 /// </summary>
 public class ObjectStorage(AppDbContext db, CredentialVault vault)
 {
     public async Task<StorageSettings?> SettingsAsync() => await db.StorageSettings.AsNoTracking().FirstOrDefaultAsync();
 
-    /// <summary>Stockage activé et complet : les pièces jointes sont acceptées.</summary>
+    /// <summary>Storage enabled and complete: attachments are accepted.</summary>
     public static bool Ready(StorageSettings? s) =>
         s is { Enabled: true } && s.Endpoint != "" && s.Bucket != "" && s.AccessKey != "" && s.EncryptedSecretKey is not null;
 
@@ -28,8 +28,8 @@ public class ObjectStorage(AppDbContext db, CredentialVault vault)
             ForcePathStyle = s.PathStyle,
             Timeout = TimeSpan.FromSeconds(30),
             MaxErrorRetry = 1,
-            // Garage et la plupart des stockages compatibles n'acceptent pas les sommes de contrôle
-            // ajoutées par défaut depuis la version 4 du SDK : seulement quand l'opération l'exige.
+            // Garage and most compatible storages do not accept the checksums added by default since version 4
+            // of the SDK: only when the operation requires them.
             RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
             ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,
         });
@@ -44,7 +44,7 @@ public class ObjectStorage(AppDbContext db, CredentialVault vault)
         }, ct);
     }
 
-    /// <summary>Le contenu de l'objet, à lire puis fermer par l'appelant.</summary>
+    /// <summary>The content of the object, to be read then closed by the caller.</summary>
     public async Task<Stream> GetAsync(StorageSettings s, string key, CancellationToken ct = default)
     {
         var client = Client(s);
@@ -58,7 +58,7 @@ public class ObjectStorage(AppDbContext db, CredentialVault vault)
         await client.DeleteObjectAsync(s.Bucket, key, ct);
     }
 
-    /// <summary>Flux qui libère la réponse et le client S3 à sa fermeture.</summary>
+    /// <summary>Stream that releases the response and the S3 client when it is closed.</summary>
     private sealed class OwnedStream(Stream inner, IDisposable response, IDisposable client) : Stream
     {
         public override bool CanRead => true;

@@ -11,9 +11,9 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 namespace SAloha.Api.Core.Platform;
 
 /// <summary>
-/// Administration → Messagerie et stockage (ADM-60 à ADM-63, ADR-0020) : SMTP des courriels
-/// et stockage objet des pièces jointes, chacun avec un essai. Les secrets sont chiffrés par
-/// le coffre et ne sont jamais renvoyés ; chaque modification est tracée au journal d'audit.
+/// Administration → Mail and storage (ADM-60 to ADM-63, ADR-0020): SMTP for emails and object storage for
+/// attachments, each with a test. The secrets are encrypted by the vault and never returned; each change is traced
+/// in the audit log.
 /// </summary>
 [ApiController]
 [Route("api/admin/settings")]
@@ -27,7 +27,7 @@ public partial class PlatformSettingsController(AppDbContext db, CredentialVault
 
     private static string FirstLine(Exception ex) => (ex.InnerException is { } inner && ex.Message.Length < 40 ? $"{ex.Message} {inner.Message}" : ex.Message).Split('\n')[0];
 
-    /// <summary>Champs modifiés, au journal d'audit ; un secret n'y figure jamais, seulement « modifié » ou « effacé ».</summary>
+    /// <summary>Fields changed, in the audit log; a secret never appears there, only "changed" or "cleared".</summary>
     private void Trace(string reference, int id, IEnumerable<(string Field, string? Old, string? New)> changes)
     {
         foreach (var (field, old, @new) in changes.Where(c => c.Old != c.New))
@@ -38,7 +38,7 @@ public partial class PlatformSettingsController(AppDbContext db, CredentialVault
             });
     }
 
-    /// <summary>Nouveau secret : null (inchangé), "" (effacé) ou chiffré ; lève si le coffre n'a pas de clé.</summary>
+    /// <summary>New secret: null (unchanged), "" (cleared) or encrypted; raises if the vault has no key.</summary>
     private string? Secret(string? current, string? input) =>
         input is null ? current : input == "" ? null : vault.Protect(input);
 
@@ -84,7 +84,7 @@ public partial class PlatformSettingsController(AppDbContext db, CredentialVault
         return Ok(MailSettingsView.From(s));
     }
 
-    /// <summary>ADM-62 : courriel d'essai avec les réglages enregistrés, même désactivés.</summary>
+    /// <summary>ADM-62: test email with the saved settings, even disabled.</summary>
     [HttpPost("mail/test")]
     public async Task<IActionResult> TestMail(MailTestDto dto)
     {
@@ -93,7 +93,7 @@ public partial class PlatformSettingsController(AppDbContext db, CredentialVault
         if (s is null || s.Host == "" || s.FromAddress == "") return BadRequest("Save the server and the sender address first.");
         try
         {
-            // ORG-03 : l'objet commence par le nom court de l'organisation.
+            // ORG-03: the subject starts with the organisation's short name.
             await mail.SendAsync(s, [to.Address], $"{await Organisation.OrganisationController.MailPrefixAsync(db)}: test email",
                 $"Test email sent from the administration console by {MyDisplay}.\n\nServer: {s.Host}:{s.Port} ({s.Security}).");
             return Ok(new ConnectionTest(true, $"Test email handed to the server {s.Host} for {to.Address}."));
@@ -104,7 +104,7 @@ public partial class PlatformSettingsController(AppDbContext db, CredentialVault
         }
     }
 
-    // --- Stockage objet (ADM-61, ADM-63) ---
+    // --- Object storage (ADM-61, ADM-63) ---
 
     [GeneratedRegex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$")]
     private static partial Regex BucketName();
@@ -144,7 +144,7 @@ public partial class PlatformSettingsController(AppDbContext db, CredentialVault
         return Ok(StorageSettingsView.From(s));
     }
 
-    /// <summary>ADM-63 : dépôt, relecture et suppression d'un objet d'essai avec les réglages enregistrés.</summary>
+    /// <summary>ADM-63: upload, read back and deletion of a test object with the saved settings.</summary>
     [HttpPost("storage/test")]
     public async Task<IActionResult> TestStorage()
     {

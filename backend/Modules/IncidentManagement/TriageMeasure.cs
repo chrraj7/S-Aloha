@@ -5,19 +5,19 @@ using SAloha.Api.Core.Features;
 namespace SAloha.Api.Modules.IncidentManagement;
 
 /// <summary>
-/// Mesure du tri assisté par champ (TRI-10), partagée par Administration › Fonctionnalités optionnelles (toute
-/// l'installation, 30 et 90 jours) et par le reporting des gestionnaires (période et périmètres gérés, TRI-15).
+/// Measurement of assisted triage per field (TRI-10), shared by Administration › Optional features (the whole
+/// installation, 30 and 90 days) and by the managers' reporting (period and managed perimeters, TRI-15).
 /// </summary>
 public static class TriageMeasure
 {
-    /// <summary>Une suggestion : son champ, son statut, l'incident visé, sa date.</summary>
+    /// <summary>A suggestion: its field, its status, the targeted incident, its date.</summary>
     public record Row(string Field, string Status, int TargetId, DateTime CreatedAt);
 
-    /// <summary>Champs mesurés, dans l'ordre de la page, et leur libellé.</summary>
+    /// <summary>Measured fields, in the order of the page, and their label.</summary>
     public static readonly (string Field, string Label)[] Measured =
         [("category", "Category"), ("serviceId", "Service"), ("owner", "Assignment group"), ("impact", "Impact")];
 
-    /// <summary>Incidents visés par une suggestion ouverte et encore « Nouveau » : leurs suggestions attendent.</summary>
+    /// <summary>Incidents targeted by an open suggestion and still "New": their suggestions are waiting.</summary>
     public static async Task<HashSet<int>> StillNewAsync(AppDbContext db, IEnumerable<Row> rows)
     {
         var open = rows.Where(r => r.Status == Proposal.Open).Select(r => r.TargetId).Distinct().ToList();
@@ -26,7 +26,7 @@ public static class TriageMeasure
 
     private static int Share(int n, int total) => total == 0 ? 0 : (int)Math.Round(n * 100.0 / total);
 
-    /// <summary>Par champ : décidées (acceptées, corrigées, rejetées, laissées), leurs parts, et celles en attente.</summary>
+    /// <summary>Per field: decided (accepted, corrected, rejected, left), their shares, and those waiting.</summary>
     public static List<object> Fields(IEnumerable<Row> rows, ISet<int> stillNew)
     {
         var list = rows.ToList();

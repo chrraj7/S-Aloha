@@ -7,9 +7,9 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Controllers;
 
 /// <summary>
-/// CFG-55 : relations proposées par la découverte. Le gestionnaire du périmètre les accepte —
-/// la relation entre alors dans la CMDB, aux règles des relations saisies (CFG-14) — ou les
-/// écarte ; rien n'entre dans la CMDB sans sa décision.
+/// CFG-55: relationships proposed by discovery. The manager of the perimeter accepts them —
+/// the relationship then enters the CMDB, under the rules of relationships entered by hand
+/// (CFG-14) — or sets them aside; nothing enters the CMDB without their decision.
 /// </summary>
 [ApiController]
 [Route("api/discovery/relations")]
@@ -24,8 +24,8 @@ public class RelationProposalsController(AppDbContext db, PerimeterAccess access
         return ids.Count == 0 ? null : db.RelationProposals.Where(r => ids.Contains(r.PerimeterId));
     }
 
-    // MatchedCiId n'est remis à zéro qu'au scan suivant : un CI déplacé entre-temps vers un
-    // périmètre que l'appelant ne voit pas ne doit pas être décrit (PER-05).
+    // MatchedCiId is only reset at the next scan: a CI moved in the meantime to a perimeter
+    // the caller does not see must not be described (PER-05).
     private static object Side(DiscoveredAsset a, PerimeterScope scope) => new
     {
         a.Id, a.Hostname, a.IpAddress, a.Status,
@@ -34,8 +34,8 @@ public class RelationProposalsController(AppDbContext db, PerimeterAccess access
     };
 
     /// <summary>
-    /// Les deux actifs rapprochés de CI non retirés du périmètre de la proposition : la relation
-    /// peut entrer dans la CMDB (PER-07 : un CI déplacé ne se relie plus depuis l'ancien périmètre).
+    /// Both assets reconciled with non-retired CIs of the proposal's perimeter: the relationship can
+    /// enter the CMDB (PER-07: a moved CI is no longer related from its former perimeter).
     /// </summary>
     private static bool Ready(RelationProposal r) =>
         r.SourceAsset?.MatchedCi is { Status: not "Retired" } s && r.TargetAsset?.MatchedCi is { Status: not "Retired" } t

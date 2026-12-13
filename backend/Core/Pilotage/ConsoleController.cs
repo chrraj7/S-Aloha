@@ -20,18 +20,17 @@ using SAloha.Api.Modules.ServiceRequestManagement;
 
 namespace SAloha.Api.Core.Pilotage;
 
-/// <summary>Console personnalisée par rôle.</summary>
+/// <summary>Console personalised by role.</summary>
 [ApiController]
 [Route("api/console")]
 [Authorize(Policy = "User")]
 public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.Api.Core.Organisation.OrganisationClock clock) : ControllerBase
 {
     /// <summary>
-    /// Console adaptée au rôle : User = mon activité, Manager/Admin = pilotage du processus.
-    /// PER-09 : mon activité se limite à mes périmètres, le pilotage aux périmètres dont je
-    /// suis gestionnaire ; l'Admin voit tout et peut filtrer par périmètre (<c>perimeter</c>).
-    /// F15, constat 2 : <c>limit</c> (1 à 50) réduit chaque liste à ses premières lignes et rend leur
-    /// total dans <c>totals</c> ; sans lui, la réponse est entière (serveur MCP, application mobile).
+    /// Console adapted to the role: User = my activity, Manager/Admin = steering of the practice.
+    /// PER-09: my activity is limited to my perimeters, steering to the perimeters I manage; the Admin sees everything
+    /// and can filter by perimeter (<c>perimeter</c>). F15, finding 2: <c>limit</c> (1 to 50) reduces each list to its
+    /// first rows and returns their total in <c>totals</c>; without it, the response is whole (MCP server, mobile application).
     /// </summary>
     [HttpGet]
     public async Task<IActionResult> Get([FromQuery] int? perimeter, [FromQuery] int? limit, [FromServices] IFeatureGate features)
@@ -41,20 +40,18 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
         var seen = (perimeter is { } only ? (scope.Sees(only) ? [only] : []) : scope.Ids).ToList();
         var managed = (perimeter is { } one ? (scope.ManagerOn(one) ? [one] : []) : scope.ManagedIds).ToList();
         var me = User.Identity?.Name ?? "";
-        // L'AD ignore la casse des identifiants : la comparaison aussi (M2,
-        // revue du 2026-10-06). Couvre les données enregistrées avant que le
-        // jeton ne porte le sAMAccountName de l'annuaire.
+        // The AD ignores the case of identifiers: so does the comparison (M2, review of 2026-10-06). Covers data
+        // saved before the token carried the directory's sAMAccountName.
         var meKey = me.ToLowerInvariant();
-        // SOC-10 : ce qui est confié à l'un de mes groupes AD est aussi à moi.
+        // SOC-10: what is assigned to one of my AD groups is mine too.
         var groups = User.GroupKeys();
         var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "User";
-        // L'échéance est une date (stockée à minuit UTC) : une action n'est en
-        // retard qu'à partir du LENDEMAIN de son échéance, pas dès le matin
-        // du jour même (M6, revue du 2026-10-06).
-        var today = clock.Today;   // ORG-12 : le jour de l'organisation (dates du calendrier, rangées à minuit UTC)
-        var startOfToday = clock.StartOfDayUtc(today);   // le même jour, pour comparer un instant (échéance d'une demande)
+        // The due date is a date (stored at midnight UTC): an action is only overdue from the DAY AFTER its due date,
+        // not from the morning of the day itself (M6, review of 2026-10-06).
+        var today = clock.Today;   // ORG-12: the organisation's day (calendar dates, stored at midnight UTC)
+        var startOfToday = clock.StartOfDayUtc(today);   // the same day, to compare an instant (due date of a request)
 
-        // --- Bloc personnel (tous les rôles) ---
+        // --- Personal block (all roles) ---
         var myProblems = await db.Problems.AsNoTracking()
             .Where(p => p.CreatedBy.ToLower() == meKey && p.Status != "Closed" && (all || seen.Contains(p.PerimeterId)))
             .OrderByDescending(p => p.CreatedAt)
@@ -76,20 +73,20 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 Overdue = a.DueDate != null && a.DueDate < today
             }).ToListAsync();
 
-        // Enregistrements des autres processus dont je suis responsable (assigné, propriétaire).
+        // Records of the other practices I own (assigned, owner).
         var myAssignments = new List<Item>();
-        // PRB-21 : les problèmes dont je suis le gestionnaire.
+        // PRB-21: the problems I manage.
         myAssignments.AddRange(await Mine(db.Problems, "problem", meKey, groups, ["Resolved", "Closed"], all, seen));
         myAssignments.AddRange(await Mine(db.Incidents, "incident", meKey, groups, Incident.Done, all, seen));
         myAssignments.AddRange(await Mine(db.ServiceRequests, "request", meKey, groups, ServiceRequest.Done, all, seen));
         myAssignments.AddRange(await Mine(db.Changes, "change", meKey, groups, Change.Done, all, seen));
         myAssignments.AddRange(await Mine(db.Improvements, "improvement", meKey, groups, Improvement.Done, all, seen));
-        // PRJ-34 : mes projets (chef de projet) dans Mon travail.
+        // PRJ-34: my projects (project manager) in My work.
         myAssignments.AddRange(await Mine(db.Projects, "project", meKey, groups, Project.Done, all, seen));
-        // Conformité NIS 2 : mes évaluations ouvertes (pilote), jusqu'à leur validation.
+        // NIS 2 compliance: my open assessments (lead), until they are validated.
         myAssignments.AddRange(await Mine(db.Assessments, "assessment", meKey, groups, ["Validated"], all, seen));
 
-        // PRJ-34 : projets hors tolérance (délai, coût, prévision de fin) ou à jalons en retard.
+        // PRJ-34: projects out of tolerance (schedule, cost, forecast end) or with overdue milestones.
         var todayDate = clock.Today;
         var openProjects = await db.Projects.AsNoTracking()
             .Where(p => !Project.Done.Contains(p.Status) && (all || seen.Contains(p.PerimeterId))).ToListAsync();
@@ -117,7 +114,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 ? groups.Contains(x.Project.OwnerId.ToLower()) : x.Project.OwnerId.ToLower() == meKey))
             .Select(AlertItem).ToList();
 
-        // INC-24 : incidents ouverts en risque ou hors délai — les miens (Urgent du responsable).
+        // INC-24: open incidents at risk or overdue — mine (the owner's Urgent).
         var now = DateTime.UtcNow;
         var slaOpen = (await db.Incidents.AsNoTracking()
                 .Where(i => !Incident.Done.Contains(i.Status) && i.Status != "On hold" && i.ResolutionDueAt != null
@@ -129,10 +126,10 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
         var mySla = slaOpen.Where(x => x.i.OwnerId != null && (x.i.OwnerType == "Group"
                 ? groups.Contains(x.i.OwnerId.ToLower()) : x.i.OwnerId.ToLower() == meKey))
             .Select(x => new Item("incident", x.i.Id, x.i.Reference, x.i.Title, x.State)).ToList();
-        // F15, constat 4 : un incident déjà dans « mes incidents » n'est pas recompté dans ceux des périmètres gérés.
+        // F15, finding 4: an incident already in "my incidents" is not counted again among those of the managed perimeters.
         var mySlaIds = mySla.Select(x => x.Id).ToHashSet();
 
-        // CHG-30, CHG-31 : changements à relancer — les miens (responsable).
+        // CHG-30, CHG-31: changes to follow up — mine (owner).
         var followUps = (await db.Changes.AsNoTracking()
                 .Where(c => (c.Status == "Scheduled" || c.Status == "Implemented") && (all || seen.Contains(c.PerimeterId)))
                 .ToListAsync())
@@ -141,7 +138,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 ? groups.Contains(x.c.OwnerId.ToLower()) : x.c.OwnerId.ToLower() == meKey))
             .Select(x => new Item("change", x.c.Id, x.c.Reference, x.c.Title, x.Reason!)).ToList();
 
-        // INC-26 : incidents En attente depuis plus de 5 jours ouvrés — les miens (responsable).
+        // INC-26: incidents On hold for more than 5 working days — mine (owner).
         var heldLong = (await db.Incidents.AsNoTracking()
                 .Where(i => i.Status == "On hold" && (all || seen.Contains(i.PerimeterId))).OrderBy(i => i.OnHoldSince).ToListAsync())
             .Select(i => (i, Reason: i.HoldFollowUp(now))).Where(x => x.Reason is not null).ToList();
@@ -149,7 +146,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 ? groups.Contains(x.i.OwnerId.ToLower()) : x.i.OwnerId.ToLower() == meKey))
             .Select(x => new Item("incident", x.i.Id, x.i.Reference, x.i.Title, x.Reason!)).ToList();
 
-        // KB-13 : articles publiés jugés peu utiles (3 « pas utile » de plus que d'« utile ») — les miens.
+        // KB-13: published articles judged not very helpful (3 more "not helpful" than "helpful") — mine.
         var margin = Modules.KnowledgeManagement.KnowledgeArticle.UnhelpfulMargin;
         var unhelpful = await db.KnowledgeArticles.AsNoTracking()
             .Where(a => a.Status == "Published" && a.NotHelpfulCount - a.HelpfulCount >= margin && (all || seen.Contains(a.PerimeterId)))
@@ -159,16 +156,15 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
         var myUnhelpful = unhelpful.Where(a => a.OwnerId != null && (a.OwnerType == "Group"
                 ? groups.Contains(a.OwnerId.ToLower()) : a.OwnerId.ToLower() == meKey)).Select(Unhelpful).ToList();
 
-        // CSI-15 : mes contrôles de durabilité arrivés à leur date.
+        // CSI-15: my durability checks that have reached their date.
         var myFollowUpChecks = (await db.Improvements.AsNoTracking()
                 .Where(x => x.Status == "Completed" && x.FollowUpDate != null && x.FollowUpDate <= today && x.FollowUpDoneAt == null
                             && (all || seen.Contains(x.PerimeterId))).OrderBy(x => x.FollowUpDate).ToListAsync())
             .Where(x => x.OwnerId != null && (x.OwnerType == "Group" ? groups.Contains(x.OwnerId.ToLower()) : x.OwnerId.ToLower() == meKey))
             .Select(x => new Item("improvement", x.Id, x.Reference, x.Title, $"Sustainability check of {x.FollowUpDate:dd/MM/yyyy}")).ToList();
 
-        // CFG-15 : CI En service non vérifiés depuis 12 mois — les miens (propriétaire), puis ceux des
-        // périmètres gérés. Même calcul que la relance par notification (DatedEvents) : les deux
-        // doivent rester alignés.
+        // CFG-15: In service CIs not checked for 12 months — mine (owner), then those of the managed perimeters. Same
+        // computation as the reminder by alert (DatedEvents): the two must stay aligned.
         var verifyLimit = today.AddMonths(-12);
         var toVerify = (await db.ConfigurationItems.AsNoTracking()
                 .Where(c => c.Status == "In service" && (c.LastVerifiedAt ?? c.CreatedAt) < verifyLimit
@@ -180,8 +176,8 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 ? groups.Contains(x.c.OwnerId.ToLower()) : x.c.OwnerId.ToLower() == meKey))
             .Select(x => x.Item).ToList();
 
-        // CAR-17 : CI de la carte d'un service En service sans test de restauration réussi depuis 12 mois — les miens
-        // (propriétaire), puis ceux des périmètres gérés.
+        // CAR-17: CIs of the map of an In service service without a successful restore test for 12 months — mine
+        // (owner), then those of the managed perimeters.
         var restorationDue = (await Modules.ServiceConfigurationManagement.Resilience.DueAsync(db, today))
             .Where(c => all || seen.Contains(c.PerimeterId))
             .Select(c => (c, Item: new Item("ci", c.Id, c.Reference, c.Title,
@@ -191,10 +187,10 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
             .Select(x => x.Item).ToList();
 
         object? management = null;
-        // ADR-0014 D4 : le pilotage revient à qui est gestionnaire d'au moins un périmètre.
+        // ADR-0014 D4: steering falls to whoever manages at least one perimeter.
         if (all || managed.Count > 0)
         {
-            // --- Bloc pilotage (Manager / Admin) ---
+            // --- Steering block (Manager / Admin) ---
             var toQualify = await db.Problems.AsNoTracking()
                 .Where(p => p.Status == "New" && (all || managed.Contains(p.PerimeterId))).OrderBy(p => p.CreatedAt)
                 .Select(p => new { p.Id, p.Reference, p.Title, p.Priority, p.CreatedAt, p.CreatedByDisplayName })
@@ -223,13 +219,13 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
 
             var majorIncidents = await db.Incidents.AsNoTracking()
                 .Where(i => i.IsMajor && !Incident.Done.Contains(i.Status) && (all || managed.Contains(i.PerimeterId)))
-                // INC-13 : un majeur sans responsable est signalé « Responsable à désigner ».
+                // INC-13: a major incident without an owner is flagged "Owner to appoint".
                 .Select(i => new Item("incident", i.Id, i.Reference, i.Title,
                     i.OwnerId == null || i.OwnerId == "" ? "Owner to appoint" : i.Status)).ToListAsync();
 
-            // Décisions de gestionnaire en attente : autoriser, approuver, valider.
+            // Manager decisions waiting: authorise, approve, validate.
             var decisions = new List<Item>();
-            // PRB-22 : incident majeur résolu sans problème relié — un problème est à ouvrir.
+            // PRB-22: major incident resolved without a linked problem — a problem is to be opened.
             var withProblem = db.ItemLinks.Where(l => l.FromType == "incident" && l.ToType == "problem").Select(l => l.FromId)
                 .Union(db.ItemLinks.Where(l => l.ToType == "incident" && l.FromType == "problem").Select(l => l.ToId));
             decisions.AddRange(await db.Incidents.AsNoTracking()
@@ -238,12 +234,12 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 .Select(i => new Item("incident", i.Id, i.Reference, i.Title, "Problem to open")).ToListAsync());
             decisions.AddRange(await InStatus(db.Changes, "change", all, managed, "Requested", "Assessed"));
             decisions.AddRange(await InStatus(db.ServiceRequests, "request", all, managed, "Submitted"));
-            // CSI-22 : revue du registre — une amélioration proposée depuis plus de 30 jours est signalée comme telle.
+            // CSI-22: register review — an improvement proposed more than 30 days ago is flagged as such.
             decisions.AddRange((await db.Improvements.AsNoTracking()
                     .Where(x => x.Status == "Proposed" && (all || managed.Contains(x.PerimeterId))).OrderBy(x => x.CreatedAt).ToListAsync())
                 .Select(x => new Item("improvement", x.Id, x.Reference, x.Title, (now - x.CreatedAt).TotalDays > 30
                     ? $"Proposed {(int)(now - x.CreatedAt).TotalDays} days ago: register review" : x.Status)));
-            // Connaissances : brouillons soumis à publication (KB-21), archivages demandés à la revue (KB-17).
+            // Knowledge: drafts submitted for publication (KB-21), archiving requested at the review (KB-17).
             decisions.AddRange(await db.KnowledgeArticles.AsNoTracking()
                 .Where(a => a.Status == "Draft" && a.SubmittedAt != null && (all || managed.Contains(a.PerimeterId))).OrderBy(a => a.SubmittedAt)
                 .Select(a => new Item("article", a.Id, a.Reference, a.Title, "To publish")).ToListAsync());
@@ -251,8 +247,8 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 .Where(a => a.Status == "Published" && a.ArchiveRequestedAt != null && (all || managed.Contains(a.PerimeterId))).OrderBy(a => a.ArchiveRequestedAt)
                 .Select(a => new Item("article", a.Id, a.Reference, a.Title, "Archiving requested")).ToListAsync());
 
-            // REQ-30 : demandes en retard (le lendemain de l'échéance).
-            // Un jour saisi se compare à la date du jour, un instant calculé à minuit de l'organisation (ORG-11, ORG-12).
+            // REQ-30: overdue requests (the day after the due date).
+            // A day entered is compared with the date of the day, a computed instant with the organisation's midnight (ORG-11, ORG-12).
             var latest = startOfToday > today ? startOfToday : today;
             var overdueRequests = (await db.ServiceRequests.AsNoTracking()
                     .Where(r => r.DueDate != null && r.DueDate < latest && !ServiceRequest.Done.Contains(r.Status) && (all || managed.Contains(r.PerimeterId)))
@@ -260,24 +256,24 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 .Where(r => r.IsOverdue(today, startOfToday))
                 .Select(r => new Item("request", r.Id, r.Reference, r.Title, r.Status)).ToList();
 
-            // CHG-27 : modèles standard suspendus après un échec, à revoir (le changement en échec y mène).
+            // CHG-27: standard models suspended after a failure, to review (the failed change leads there).
             var suspended = await db.StandardChangeModels.AsNoTracking().Where(m => m.SuspendedAt != null && m.SuspendedByChangeId != null)
                 .ToDictionaryAsync(m => m.SuspendedByChangeId!.Value, m => m.Name);
             decisions.AddRange((await db.Changes.AsNoTracking()
                     .Where(c => suspended.Keys.Contains(c.Id) && (all || managed.Contains(c.PerimeterId))).ToListAsync())
                 .Select(c => new Item("change", c.Id, c.Reference, c.Title, $"Standard model “{suspended[c.Id]}” suspended: review due")));
 
-            // PRJ-34 : projets en cadrage, à valider par un gestionnaire.
+            // PRJ-34: projects in scoping, to be validated by a manager.
             decisions.AddRange(await db.Projects.AsNoTracking()
                 .Where(p => p.Status == "Scoping" && (all || managed.Contains(p.PerimeterId))).OrderBy(p => p.CreatedAt)
                 .Select(p => new Item("project", p.Id, p.Reference, p.Title, "To validate")).ToListAsync());
 
-            // Revues échues : articles publiés et SLA en vigueur dont la date de revue est passée.
+            // Overdue reviews: published articles and Active SLAs whose review date has passed.
             var reviewsDue = new List<Item>();
             reviewsDue.AddRange(await db.KnowledgeArticles.AsNoTracking()
                 .Where(a => a.Status == "Published" && a.ReviewDate != null && a.ReviewDate < today && (all || managed.Contains(a.PerimeterId)))
                 .Select(a => new Item("article", a.Id, a.Reference, a.Title, a.Status)).ToListAsync());
-            // KB-12 : article d'erreur connue dont le problème est clos « Corrigé » : à archiver.
+            // KB-12: known error article whose problem is closed "Fixed": to archive.
             var fixedProblems = db.Problems.Where(p => p.Status == "Closed" && p.ClosureCode == "Fixed").Select(p => p.Id);
             reviewsDue.AddRange(await db.KnowledgeArticles.AsNoTracking()
                 .Where(a => a.Status == "Published" && a.ArticleType == "Known error" && (all || managed.Contains(a.PerimeterId))
@@ -287,19 +283,19 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
             reviewsDue.AddRange(await db.Agreements.AsNoTracking()
                 .Where(a => a.Status == "Active" && a.ReviewDate != null && a.ReviewDate < today && (all || managed.Contains(a.PerimeterId)))
                 .Select(a => new Item("agreement", a.Id, a.Reference, a.Title, a.Status)).ToListAsync());
-            // SLM-24 : SLA en vigueur expirant dans les 30 jours, à renouveler avant l'échéance (comme la notification).
+            // SLM-24: Active SLA expiring within 30 days, to renew before the deadline (like the alert).
             var expiringLimit = today.AddDays(30);
             var expiringAgreements = (await db.Agreements.AsNoTracking()
                     .Where(a => a.Status == "Active" && a.ValidTo != null && a.ValidTo >= today && a.ValidTo <= expiringLimit
                                 && (all || managed.Contains(a.PerimeterId)))
                     .OrderBy(a => a.ValidTo).ToListAsync())
                 .Select(a => new Item("agreement", a.Id, a.Reference, a.Title, $"Expires on {a.ValidTo:dd/MM/yyyy}")).ToList();
-            // NIS-16 : évaluation NIS 2 validée arrivée à la date de la prochaine évaluation.
+            // NIS-16: validated NIS 2 assessment that has reached the date of the next assessment.
             reviewsDue.AddRange(await db.Assessments.AsNoTracking()
                 .Where(a => a.Status == "Validated" && a.NextAssessmentDate != null && a.NextAssessmentDate <= today && (all || managed.Contains(a.PerimeterId)))
                 .Select(a => new Item("assessment", a.Id, a.Reference, a.Title, "To renew")).ToListAsync());
 
-            // INC-41 : incidents cyber pas encore qualifiés ; DRG-11 : échéances légales proches (moins de 6 h) ou dépassées.
+            // INC-41: cyber incidents not yet qualified; DRG-11: legal deadlines close (less than 6 h) or passed.
             var regulatory = (await db.Incidents.AsNoTracking()
                     .Where(i => i.IsSecurity && i.QualifiedAt == null && i.Status != "Closed" && (all || managed.Contains(i.PerimeterId)))
                     .OrderBy(i => i.CreatedAt).ToListAsync())
@@ -315,7 +311,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                     ? $"{x.Next.Value.Step}: deadline passed by {Elapsed(now - x.Next.Value.Due)}"
                     : $"{x.Next.Value.Step}: {Elapsed(x.Next.Value.Due - now)} remaining")));
 
-            // CFG-40 : sas de staging des périmètres gérés — actifs à rapprocher, en conflit, inconnus (CFG-42).
+            // CFG-40: staging area of the managed perimeters — assets to reconcile, in conflict, unknown (CFG-42).
             var staged = await db.DiscoveredAssets.AsNoTracking()
                 .Where(a => Modules.ServiceConfigurationManagement.DiscoveredAsset.Open.Contains(a.Status) && (all || managed.Contains(a.PerimeterId)))
                 .Select(a => new { a.Status, a.InDirectory, a.MatchedCiId }).ToListAsync();
@@ -326,15 +322,15 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 Unknown = staged.Count(a => !a.InDirectory && a.MatchedCiId == null),
             };
 
-            // CFG-53, F15 constat 75 : clés d'hôte et certificats changés des périmètres gérés (« Urgent ») : la
-            // découverte refuse la connexion tant que l'Admin n'a pas vérifié l'empreinte.
+            // CFG-53, F15 finding 75: changed host keys and certificates of the managed perimeters ("Urgent"): discovery
+            // refuses the connection as long as the Admin has not checked the fingerprint.
             var hostKeyChanges = (await db.SshHostKeys.AsNoTracking()
                     .Where(k => k.PendingFingerprint != null && (all || managed.Contains(k.PerimeterId))).OrderBy(k => k.PendingSeenAt).ToListAsync())
                 .Select(k => new Item(Modules.ServiceConfigurationManagement.HostKeyChange.Type, k.Id, Modules.ServiceConfigurationManagement.HostKeyChange.Reference(k),
                     Modules.ServiceConfigurationManagement.HostKeyChange.Title(k), $"Connection refused for {Elapsed(now - (k.PendingSeenAt ?? now))}")).ToList();
 
-            // TRI-07, F15 constat 1 : pannes probables ouvertes des périmètres gérés, le tri assisté activé (« Urgent ») ;
-            // une ligne mène au parent proposé (le plus ancien incident du groupe, ou son parent, INC-16).
+            // TRI-07, F15 finding 1: open probable outages of the managed perimeters, with assisted triage enabled ("Urgent");
+            // a row leads to the proposed parent (the oldest incident of the group, or its parent, INC-16).
             var outages = new List<Item>();
             if (await features.IsEnabledAsync(FeatureCatalog.AssistedTriage, HttpContext.RequestAborted))
             {
@@ -361,8 +357,8 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 }
             }
 
-            // CMA-03, F15 constat 1 : propositions de la CMDB assistée à décider, par tâche (« Décisions »), la
-            // fonctionnalité activée ; même file que GET /api/assisted-cmdb/proposals.
+            // CMA-03, F15 finding 1: assisted CMDB proposals to decide, per task ("Decisions"), with the feature enabled;
+            // same queue as GET /api/assisted-cmdb/proposals.
             object? assistedCmdb = null;
             if (await features.IsEnabledAsync(FeatureCatalog.AssistedCmdb, HttpContext.RequestAborted))
             {
@@ -377,7 +373,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 if (tasks.Count > 0) assistedCmdb = new { Total = tasks.Sum(t => t.Count), Tasks = tasks };
             }
 
-            // CFG-62 : agents d'inventaire silencieux depuis plus de 30 jours ou en retard de version (« Relances »).
+            // CFG-62: inventory agents silent for more than 30 days or behind in version ("Follow-ups").
             var agentsToFollow = (await db.DiscoveryAgents.AsNoTracking()
                     .Where(a => a.RevokedAt == null && (all || managed.Contains(a.PerimeterId))).OrderBy(a => a.Hostname).ToListAsync())
                 .Select(a => (Agent: a, Reason: Modules.ServiceConfigurationManagement.Discovery.AgentReports.FollowUp(a, now)))
@@ -390,28 +386,28 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
                 KnownErrorsNoAction = knownErrorsNoAction, OverdueActions = overdue,
                 MajorIncidents = majorIncidents, Decisions = decisions, ReviewsDue = reviewsDue,
                 OverdueRequests = overdueRequests, Regulatory = regulatory, ExpiringAgreements = expiringAgreements,
-                // NIS-23 : exigences du référentiel NIS 2 encore sans texte (Admin, qui l'importe).
+                // NIS-23: requirements of the NIS 2 framework still without text (Admin, who imports it).
                 ReferentialWithoutText = User.IsInRole("Admin")
                                    ? await db.SecurityRequirements.CountAsync(r => !r.Retired && (r.Text == null || r.Text == "")) : 0,
-                // CHG-30, CHG-31 : changements à relancer des périmètres gérés.
+                // CHG-30, CHG-31: changes to follow up of the managed perimeters.
                 ChangeFollowUps = followUps.Where(x => all || managed.Contains(x.c.PerimeterId))
                                    .Select(x => new Item("change", x.c.Id, x.c.Reference, x.c.Title, x.Reason!)).ToList(),
-                // KB-13 : articles jugés peu utiles des périmètres gérés.
+                // KB-13: articles judged not very helpful of the managed perimeters.
                 UnhelpfulArticles = unhelpful.Where(a => all || managed.Contains(a.PerimeterId)).Select(Unhelpful).ToList(),
-                // PRB-32 : problèmes ouverts sans activité depuis 30 jours.
+                // PRB-32: open problems without activity for 30 days.
                 IdleProblems = (await ProblemRules.IdleAsync(db, now, id => all || managed.Contains(id)))
                                    .Select(x => new Item("problem", x.Problem.Id, x.Problem.Reference, x.Problem.Title,
                                        $"No activity since {x.LastActivity:dd/MM/yyyy}")).ToList(),
-                // INC-26 : incidents En attente prolongée des périmètres gérés.
+                // INC-26: incidents with a long hold of the managed perimeters.
                 IncidentFollowUps = heldLong.Where(x => all || managed.Contains(x.i.PerimeterId))
                                    .Select(x => new Item("incident", x.i.Id, x.i.Reference, x.i.Title, x.Reason!)).ToList(),
-                // PRJ-34 : projets des périmètres gérés hors tolérance ou à jalons en retard.
+                // PRJ-34: projects of the managed perimeters out of tolerance or with overdue milestones.
                 ProjectAlerts = projectAlerts.Where(x => all || managed.Contains(x.Project.PerimeterId)).Select(AlertItem).ToList(),
-                // CFG-15 : CI à vérifier des périmètres gérés.
+                // CFG-15: CIs to check of the managed perimeters.
                 CisToVerify = toVerify.Where(x => all || managed.Contains(x.c.PerimeterId)).Select(x => x.Item).ToList(),
-                // CAR-17 : tests de restauration à refaire des périmètres gérés.
+                // CAR-17: restore tests to redo of the managed perimeters.
                 RestorationTestsDue = restorationDue.Where(x => all || managed.Contains(x.c.PerimeterId)).Select(x => x.Item).ToList(),
-                // INC-24 : incidents en risque ou hors délai des périmètres gérés.
+                // INC-24: incidents at risk or overdue of the managed perimeters.
                 SlaIncidents = slaOpen.Where(x => (all || managed.Contains(x.i.PerimeterId)) && !mySlaIds.Contains(x.i.Id))
                                    .Select(x => new Item("incident", x.i.Id, x.i.Reference, x.i.Title, x.State)).ToList()
             };
@@ -430,10 +426,9 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
     /// <summary>
-    /// F15, constat 2 : chaque liste (bloc personnel et pilotage) réduite à ses <paramref name="limit"/>
-    /// premières lignes, son total dans <c>totals</c> sous le même nom. « Mes actions » mêle les actions
-    /// en retard (« Urgent ») et les autres (« Mon travail ») : chaque part garde ses premières lignes et
-    /// son total (<c>myActionsOverdue</c>, <c>myActionsOpen</c>).
+    /// F15, finding 2: each list (personal block and steering) reduced to its first <paramref name="limit"/> rows, its
+    /// total in <c>totals</c> under the same name. "My actions" mixes the overdue actions ("Urgent") and the others ("My
+    /// work"): each part keeps its first rows and its total (<c>myActionsOverdue</c>, <c>myActionsOpen</c>).
     /// </summary>
     public static JsonObject Capped(object body, int limit)
     {
@@ -465,12 +460,10 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
     }
 
     /// <summary>
-    /// NAV-04 : compteurs des files de travail que la navigation affiche à côté de leur entrée —
-    /// actifs du sas de staging à traiter (à rapprocher ou en conflit, CFG-40) et propositions
-    /// ouvertes de la CMDB assistée (CMA-03, la fonctionnalité activée). Comme la console
-    /// (ADR-0014 D4), ils ne portent que sur les périmètres dont l'utilisateur est gestionnaire ;
-    /// zéro pour qui n'en gère aucun. Deux comptages, sans liste : l'interface les relit en
-    /// changeant de page, au plus une fois par minute.
+    /// NAV-04: counters of the work queues the navigation shows next to their entry — staging assets to handle (to
+    /// reconcile or in conflict, CFG-40) and open assisted CMDB proposals (CMA-03, with the feature enabled). Like the
+    /// console (ADR-0014 D4), they only cover the perimeters the user manages; zero for whoever manages none. Two
+    /// counts, without a list: the interface reads them again when changing page, at most once a minute.
     /// </summary>
     [HttpGet("counters")]
     public async Task<IActionResult> Counters([FromServices] IFeatureGate features)
@@ -481,7 +474,7 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
         var all = scope.Global;
         var staging = await db.DiscoveredAssets.AsNoTracking()
             .CountAsync(a => Modules.ServiceConfigurationManagement.DiscoveredAsset.Open.Contains(a.Status) && (all || managed.Contains(a.PerimeterId)));
-        // Même file que GET /api/assisted-cmdb/proposals : propositions ouvertes sur un CI qui existe encore.
+        // Same queue as GET /api/assisted-cmdb/proposals: open proposals on a CI that still exists.
         var assisted = await features.IsEnabledAsync(FeatureCatalog.AssistedCmdb, HttpContext.RequestAborted)
             ? await db.Proposals.AsNoTracking()
                 .CountAsync(x => x.Feature == FeatureCatalog.AssistedCmdb && x.TargetType == "ci" && x.Status == Proposal.Open
@@ -490,10 +483,10 @@ public class ConsoleController(AppDbContext db, PerimeterAccess access, SAloha.A
         return Ok(new { Staging = staging, AssistedCmdb = assisted });
     }
 
-    /// <summary>Ligne de console désignant un enregistrement d'un processus.</summary>
+    /// <summary>Console row naming a record of a practice.</summary>
     public record Item(string Type, int Id, string Reference, string Title, string Status);
 
-    /// <summary>Durée lisible : « 5 h 20 », « 2 j 3 h ».</summary>
+    /// <summary>Readable duration: "5 h 20", "2 d 3 h".</summary>
     public static string Elapsed(TimeSpan t) => t.TotalHours >= 48 ? $"{(int)t.TotalDays} d {t.Hours} h"
         : t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes:00}" : $"{Math.Max(0, t.Minutes)} min";
 

@@ -12,8 +12,8 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Controllers;
 
 /// <summary>
-/// Sas de staging (CFG-40, CFG-41, CFG-42) : actifs découverts à rapprocher d'un CI, à créer en
-/// CI ou à ignorer. Réservé aux gestionnaires, sur les périmètres qu'ils gèrent (PER-06).
+/// Staging area (CFG-40, CFG-41, CFG-42): discovered assets to reconcile with a CI, to create as a
+/// CI or to ignore. Reserved to managers, on the perimeters they manage (PER-06).
 /// </summary>
 [ApiController]
 [Route("api/discovery/staging")]
@@ -22,7 +22,7 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
 {
     private string Me => User.FindFirst("displayName")?.Value ?? User.Identity?.Name ?? "";
 
-    /// <summary>Actifs des périmètres gérés ; null si l'utilisateur n'en gère aucun.</summary>
+    /// <summary>Assets of the managed perimeters; null if the user manages none.</summary>
     private async Task<IQueryable<DiscoveredAsset>?> ManagedAsync()
     {
         var scope = await access.GetAsync();
@@ -32,9 +32,9 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
     }
 
     /// <summary>
-    /// Liste du sas. F15, étape 4b : <c>open</c> réunit côté serveur ce qui attend une décision (à rapprocher, en
-    /// conflit) ; avec <c>page</c> (et <c>size</c>, 25 par défaut), une page et le total dans <c>X-Total-Count</c> ;
-    /// la CMDB assistée activée, chaque actif porte sa proposition ouverte (<c>assisted</c>, CMA-08).
+    /// List of the staging area. F15, step 4b: <c>open</c> gathers on the server side what waits for a decision (to
+    /// reconcile, in conflict); with <c>page</c> (and <c>size</c>, 25 by default), one page and the total in
+    /// <c>X-Total-Count</c>; with the assisted CMDB enabled, each asset carries its open proposal (<c>assisted</c>, CMA-08).
     /// </summary>
     [HttpGet]
     public async Task<IActionResult> List([FromServices] IFeatureGate features, [FromQuery] string? status, [FromQuery] string? source,
@@ -42,7 +42,7 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
         [FromQuery] bool open = false, [FromQuery] int? page = null, [FromQuery] int? size = null)
     {
         if (await ManagedAsync() is not { } query) return Forbid();
-        // Un CI rapproché puis déplacé vers un périmètre invisible ne se décrit pas (PER-05).
+        // A CI reconciled then moved to an invisible perimeter is not described (PER-05).
         var scope = await access.GetAsync();
         var global = scope.Global;
         var visible = scope.Ids.ToList();
@@ -75,7 +75,7 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
             }).ToListAsync();
         if (!await features.IsEnabledAsync(FeatureCatalog.AssistedCmdb, HttpContext.RequestAborted)) return Ok(rows);
 
-        // CMA-08, F15 constat 23 : la proposition ouverte de la CMDB assistée, visible dans la liste.
+        // CMA-08, F15 finding 23: the open proposal of the assisted CMDB, visible in the list.
         var ids = rows.Select(r => r.Id).ToList();
         var proposals = await db.Proposals.AsNoTracking()
             .Where(p => p.Feature == FeatureCatalog.AssistedCmdb && p.TargetType == "asset" && p.Status == Proposal.Open && ids.Contains(p.TargetId))
@@ -100,7 +100,7 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
 
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
-    /// <summary>Compteurs du sas (en-tête de la page, console des gestionnaires).</summary>
+    /// <summary>Counters of the staging area (page header, managers' console).</summary>
     [HttpGet("summary")]
     public async Task<IActionResult> Summary()
     {
@@ -109,7 +109,7 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
         var perimeters = await query.Select(a => a.PerimeterId).Distinct().ToListAsync();
         return Ok(new
         {
-            // CFG-55 : relations proposées en attente de décision.
+            // CFG-55: proposed relationships waiting for a decision.
             Relations = await db.RelationProposals.CountAsync(r => r.Status == RelationProposal.Proposed && perimeters.Contains(r.PerimeterId)),
             ToReconcile = all.Count(a => a.Status == DiscoveredAsset.ToReconcile),
             Conflicts = all.Count(a => a.Status == DiscoveredAsset.InConflict),
@@ -119,7 +119,7 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
         });
     }
 
-    /// <summary>Fiche d'un actif : rapprochement recalculé, et CI pré-rempli pour une création.</summary>
+    /// <summary>Record of an asset: reconciliation computed again, and a CI prefilled for a creation.</summary>
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Get(int id)
     {
@@ -129,7 +129,7 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
         var match = DiscoveredAsset.Open.Contains(asset.Status) ? await matching.FindAsync(asset) : null;
         var target = match?.Ci ?? asset.MatchedCi;
         if (target is not null && !(await access.GetAsync()).Sees(target.PerimeterId)) target = null;   // PER-05
-        asset.MatchedCi = null;   // décrit par TargetCi
+        asset.MatchedCi = null;   // described by TargetCi
         var software = await db.DiscoveredSoftware.AsNoTracking().Where(s => s.AssetId == id).OrderBy(s => s.Name)
             .Select(s => new { s.Name, s.Version }).ToListAsync();
         return Ok(new
@@ -153,8 +153,8 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
     }
 
     /// <summary>
-    /// CFG-40 : rapproche l'actif d'un CI existant du même périmètre (<c>update</c>), ou crée le CI
-    /// (<c>create</c>) selon les règles du registre — propriétaire, unicité, portefeuille, matériel.
+    /// CFG-40: reconciles the asset with an existing CI of the same perimeter (<c>update</c>), or creates the CI
+    /// (<c>create</c>) according to the rules of the register — owner, uniqueness, portfolio, hardware.
     /// </summary>
     [HttpPost("{id:int}/reconcile")]
     public async Task<IActionResult> Reconcile(int id, ReconcileAssetDto dto)
@@ -203,7 +203,7 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
             if (error is not null) return BadRequest(new { message = error });
             if (await CiRules.ConflictAsync(db, probe) is { } twin) return Conflict(new { message = twin });
             ci = await References.CreateAsync(db, "CI", Build);
-            // SOC-21 : le propriétaire désigné est prévenu, comme à une création depuis le registre.
+            // SOC-21: the named owner is told, as on a creation from the register.
             var notify = HttpContext.RequestServices.GetRequiredService<Notifier>();
             if (ci.OwnerId is not null) notify.ToOwner(ci, "ci", ci.OwnerType == "Group" ? "Assigned to your group" : "Assigned to you");
             await notify.SaveAsync();
@@ -213,7 +213,7 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
         MatchingEngine.MarkReconciled(asset, ci, Me);
         asset.SuggestedAction = dto.Action == "create" ? "CreateNew" : "UpdateExisting";
         await db.SaveChangesAsync();
-        // CMA-08 : la décision du rapprochement décide aussi les propositions de la CMDB assistée sur l'actif.
+        // CMA-08: the reconciliation decision also decides the assisted CMDB proposals on the asset.
         await AssistedStaging.DecideAsync(db, asset, dto.Action, ci, Me);
         return Ok(new { asset.Id, asset.Status, ConfigurationItem = new { ci.Id, ci.Reference, ci.Title, ci.CiType, ci.Status } });
     }
@@ -221,7 +221,7 @@ public class StagingController(AppDbContext db, PerimeterAccess access, Matching
     [HttpPost("{id:int}/ignore")]
     public Task<IActionResult> Ignore(int id) => SetStatusAsync(id, DiscoveredAsset.Open, DiscoveredAsset.Ignored);
 
-    /// <summary>Un actif ignoré par erreur revient à rapprocher.</summary>
+    /// <summary>An asset ignored by mistake goes back to be reconciled.</summary>
     [HttpPost("{id:int}/restore")]
     public Task<IActionResult> Restore(int id) => SetStatusAsync(id, [DiscoveredAsset.Ignored], DiscoveredAsset.ToReconcile);
 

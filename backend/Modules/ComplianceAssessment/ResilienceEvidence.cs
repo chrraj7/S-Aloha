@@ -9,13 +9,13 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Modules.ComplianceAssessment;
 
 /// <summary>
-/// CAR-19 : preuve calculée de la résilience, jointe à une réponse sur une exigence de cartographie, de continuité et
-/// reprise d'activité, ou d'exercices et de tests — comme celle de la découverte (NIS-25). Calculée dans le périmètre de
-/// l'évaluation, puis figée à sa date.
+/// CAR-19: computed evidence of resilience, attached to an answer on a mapping, business continuity and recovery, or
+/// exercises and tests requirement — like that of discovery (NIS-25). Computed within the assessment's perimeter, then
+/// frozen at its date.
 /// </summary>
 public static class ResilienceEvidence
 {
-    /// <summary>Type de la preuve (<see cref="AssessmentEvidence.TargetType"/>) : aucun enregistrement visé.</summary>
+    /// <summary>Type of the evidence (<see cref="AssessmentEvidence.TargetType"/>): no record targeted.</summary>
     public const string Type = "resilience";
 
     // Theme names of the built-in structure, and those of the ANSSI structure in French (imported, NIS-26).
@@ -25,22 +25,22 @@ public static class ResilienceEvidence
 
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
 
-    /// <summary>Exigence d'une des thématiques visées (accents, casse et apostrophes ignorés).</summary>
+    /// <summary>Requirement of one of the targeted themes (accents, case and apostrophes ignored).</summary>
     public static bool Eligible(string theme) => Themes.Any(t => StructureFile.Norm(t) == StructureFile.Norm(theme));
 
-    /// <summary>Preuves calculées, sans enregistrement visé : elles se lisent par leur résumé daté.</summary>
+    /// <summary>Computed evidence, without a targeted record: it reads through its dated summary.</summary>
     public static bool Computed(string targetType) => targetType is DiscoveryEvidence.Type or Type;
 
     /// <summary>
-    /// État de la résilience du périmètre : services En service du périmètre ou supportés par l'un de ses CI, cartographiés,
-    /// avec RTO et RPO cibles, dont la durée estimée tient le RTO ; composants critiques du périmètre à fiche de reconstruction
-    /// complète ; tests de restauration de ses CI (à jour, échoués, jamais faits) ; services aux écarts de continuité.
+    /// State of resilience of the perimeter: In service services of the perimeter or supported by one of its CIs, mapped,
+    /// with target RTO and RPO, whose estimated duration meets the RTO; critical components of the perimeter with a complete
+    /// rebuild record; restore tests of its CIs (up to date, failed, never done); services with continuity gaps.
     /// </summary>
     public static async Task<DiscoveryEvidence.Snapshot> ComputeAsync(AppDbContext db, int perimeterId, DateTime now, TimeZoneInfo zone)
     {
         var today = OrganisationClock.TodayIn(zone, now);
         var perimeter = await db.Perimeters.AsNoTracking().Where(p => p.Id == perimeterId).Select(p => p.Name).FirstOrDefaultAsync() ?? "";
-        // Le périmètre de l'évaluation seul, en lecture : rien d'un autre périmètre n'est compté comme sien.
+        // The assessment's perimeter alone, read-only: nothing from another perimeter is counted as its own.
         var scope = new PerimeterScope(false, new Dictionary<int, string> { [perimeterId] = "User" });
         var graph = await ImpactGraph.LoadAsync(db);
         var perimeterCis = (await db.ConfigurationItems.AsNoTracking().Where(c => c.PerimeterId == perimeterId && c.Status != "Retired")
@@ -64,7 +64,7 @@ public static class ResilienceEvidence
         }
 
         var critical = await Resilience.CriticalAsync(db, scope, today);
-        // Les CI du périmètre sur la carte d'un service En service, et leurs tests de restauration.
+        // The CIs of the perimeter on the map of an In service service, and their restore tests.
         var onMaps = considered.SelectMany(c => c.Map).Select(n => n.Id).Where(perimeterCis.Contains).ToHashSet();
         var tests = await db.RestorationTests.AsNoTracking().Where(t => onMaps.Contains(t.ConfigurationItemId))
             .Select(t => new { t.ConfigurationItemId, t.TestedOn, t.Result, t.Id }).ToListAsync();

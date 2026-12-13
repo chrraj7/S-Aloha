@@ -8,10 +8,10 @@ using Lextm.SharpSnmpLib.Security;
 
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
-/// <summary>Une interface réseau lue dans l'<c>ifTable</c> (IF-MIB, CFG-51).</summary>
+/// <summary>A network interface read from the <c>ifTable</c> (IF-MIB, CFG-51).</summary>
 public record SnmpInterface(int Index, string Name, string Kind, bool Up, long? SpeedMbps, string? Mac)
 {
-    /// <summary>Une ligne lisible : « Gi0/1 · ethernet · active · 1000 Mb/s · 00:1A:2B:3C:4D:5E ».</summary>
+    /// <summary>A readable line: "Gi0/1 · ethernet · active · 1000 Mb/s · 00:1A:2B:3C:4D:5E".</summary>
     public override string ToString() => string.Join(" · ", new[]
     {
         Name, Kind, Up ? "active" : "inactive", SpeedMbps is { } s ? $"{s} Mb/s" : null, Mac
@@ -19,14 +19,14 @@ public record SnmpInterface(int Index, string Name, string Kind, bool Up, long? 
 }
 
 /// <summary>
-/// Accès SNMP d'une tâche : communauté (v2c) ou utilisateur USM (v3, RFC 3414) avec ses
-/// protocoles d'authentification et de chiffrement. La cryptographie USM est celle de la
-/// bibliothèque SharpSnmpLib (licence MIT), pas réécrite ici.
+/// SNMP access of a task: community (v2c) or USM user (v3, RFC 3414) with its authentication
+/// and privacy protocols. The USM cryptography is that of the SharpSnmpLib library (MIT
+/// licence), not rewritten here.
 /// </summary>
 public record SnmpAccess(VersionCode Version, OctetString Community, OctetString User, IPrivacyProvider Privacy)
 {
-    // MD5 et DES, cassés, ne sont pas proposés ; SHA-1 reste accepté (HMAC-SHA-1, encore seul
-    // proposé par bien des équipements anciens) mais n'est pas le défaut.
+    // MD5 and DES, broken, are not offered; SHA-1 stays accepted (HMAC-SHA-1, still the only one
+    // offered by many older devices) but is not the default.
     public static readonly string[] AuthProtocols = ["SHA256", "SHA384", "SHA512", "SHA1"];
     public static readonly string[] PrivProtocols = ["AES", "AES192", "AES256", "None"];
 
@@ -38,7 +38,7 @@ public record SnmpAccess(VersionCode Version, OctetString Community, OctetString
         var phrase = new OctetString(authPassphrase);
         IAuthenticationProvider auth = authProtocol switch
         {
-#pragma warning disable CS0618 // SHA-1 : voir AuthProtocols.
+#pragma warning disable CS0618 // SHA-1: see AuthProtocols.
             "SHA1" => new SHA1AuthenticationProvider(phrase),
 #pragma warning restore CS0618
             "SHA256" => new SHA256AuthenticationProvider(phrase),
@@ -58,7 +58,7 @@ public record SnmpAccess(VersionCode Version, OctetString Community, OctetString
         return new(VersionCode.V3, OctetString.Empty, new OctetString(user), privacy);
     }
 
-    /// <summary>Accès d'un identifiant du coffre, avec son secret déchiffré.</summary>
+    /// <summary>Access of a vault credential, with its decrypted secret.</summary>
     public static SnmpAccess From(DiscoveryCredential? credential, string? secret)
     {
         if (credential is null || string.IsNullOrEmpty(secret))
@@ -69,7 +69,7 @@ public record SnmpAccess(VersionCode Version, OctetString Community, OctetString
     }
 }
 
-/// <summary>Les deux phrases secrètes d'un utilisateur SNMP v3, chiffrées ensemble au coffre (CFG-45).</summary>
+/// <summary>The two passphrases of an SNMP v3 user, encrypted together in the vault (CFG-45).</summary>
 public record SnmpV3Secret(string Auth, string? Priv)
 {
     public string Serialize() => JsonSerializer.Serialize(this);
@@ -78,10 +78,10 @@ public record SnmpV3Secret(string Auth, string? Priv)
 }
 
 /// <summary>
-/// Collecteur SNMP v2c et v3 (commutateurs, routeurs, pare-feu, NAS, imprimantes), en lecture
-/// seule : MIB-II (sysDescr, sysName, sysLocation), ENTITY-MIB (numéro de série et modèle du
-/// châssis, quand l'équipement les publie) et table des interfaces (IF-MIB, CFG-51). Un hôte
-/// qui ne répond pas dans le délai est ignoré.
+/// SNMP v2c and v3 collector (switches, routers, firewalls, NAS, printers), read-only: MIB-II
+/// (sysDescr, sysName, sysLocation), ENTITY-MIB (serial number and model of the chassis, when
+/// the device publishes them) and table of interfaces (IF-MIB, CFG-51). A host that does not
+/// answer in time is ignored.
 /// </summary>
 public class SnmpCollector(ILogger<SnmpCollector> logger) : IDiscoveryCollector
 {
@@ -95,13 +95,13 @@ public class SnmpCollector(ILogger<SnmpCollector> logger) : IDiscoveryCollector
     public const string EntSerial = "1.3.6.1.2.1.47.1.1.1.1.11.1";
     public const string EntModel = "1.3.6.1.2.1.47.1.1.1.1.13.1";
     private static readonly string[] MibII = [SysDescr, SysName, SysLocation];
-    // Requête séparée : un agent qui ignore l'ENTITY-MIB peut refuser toute la requête.
+    // Separate request: an agent that ignores ENTITY-MIB may refuse the whole request.
     private static readonly string[] EntityMib = [EntSerial, EntModel];
     // ifTable : ifDescr, ifType, ifSpeed, ifPhysAddress, ifOperStatus.
     public const string IfDescr = "1.3.6.1.2.1.2.2.1.2", IfType = "1.3.6.1.2.1.2.2.1.3", IfSpeed = "1.3.6.1.2.1.2.2.1.5",
         IfPhysAddress = "1.3.6.1.2.1.2.2.1.6", IfOperStatus = "1.3.6.1.2.1.2.2.1.8";
 
-    /// <summary>Port de l'agent : 161, sauf pour les tests (agent sur un port non privilégié).</summary>
+    /// <summary>Port of the agent: 161, except for the tests (agent on an unprivileged port).</summary>
     public int AgentPort { get; init; } = Port;
 
     public async Task<List<Observation>> CollectAsync(CollectContext context, CancellationToken ct)
@@ -122,7 +122,7 @@ public class SnmpCollector(ILogger<SnmpCollector> logger) : IDiscoveryCollector
         return results;
     }
 
-    /// <summary>Ce qu'un agent publie de l'équipement, ou null sans réponse (ou accès refusé).</summary>
+    /// <summary>What an agent publishes about the device, or null without an answer (or with access refused).</summary>
     public async Task<Observation?> ReadAsync(IPEndPoint agent, SnmpAccess access, CancellationToken ct)
     {
         try
@@ -148,7 +148,7 @@ public class SnmpCollector(ILogger<SnmpCollector> logger) : IDiscoveryCollector
         }
     }
 
-    /// <summary>CFG-51 : interfaces de l'<c>ifTable</c>, boucle locale exclue, 128 au plus.</summary>
+    /// <summary>CFG-51: interfaces of the <c>ifTable</c>, loopback excluded, 128 at most.</summary>
     private static async Task<List<SnmpInterface>> InterfacesAsync(SnmpSession session, CancellationToken ct)
     {
         var names = await session.WalkAsync(IfDescr, MaxInterfaces, ct);
@@ -167,7 +167,7 @@ public class SnmpCollector(ILogger<SnmpCollector> logger) : IDiscoveryCollector
             .Where(i => i.Kind != "loopback").ToList();
     }
 
-    /// <summary>Nature d'une interface d'après son <c>ifType</c> (IANAifType-MIB).</summary>
+    /// <summary>Kind of an interface from its <c>ifType</c> (IANAifType-MIB).</summary>
     public static string Kind(string? ifType) => ifType switch
     {
         "6" or "62" or "117" => "ethernet",
@@ -180,7 +180,7 @@ public class SnmpCollector(ILogger<SnmpCollector> logger) : IDiscoveryCollector
         _ => "other"
     };
 
-    /// <summary><c>ifPhysAddress</c> (6 octets) en adresse MAC normalisée, ou null.</summary>
+    /// <summary><c>ifPhysAddress</c> (6 bytes) as a normalised MAC address, or null.</summary>
     public static string? Mac(ISnmpData? data)
     {
         if (data is not OctetString s) return null;
@@ -193,9 +193,9 @@ public class SnmpCollector(ILogger<SnmpCollector> logger) : IDiscoveryCollector
 }
 
 /// <summary>
-/// Échanges SNMP avec un agent : la bibliothèque code et décode les messages (et la sécurité
-/// USM), l'envoi et l'attente de la réponse se font ici, bornés par un délai et annulables.
-/// En v3, une découverte préalable obtient l'identifiant et l'horloge du moteur de l'agent.
+/// SNMP exchanges with an agent: the library encodes and decodes the messages (and the USM
+/// security), sending and waiting for the response happen here, bounded by a timeout and
+/// cancellable. In v3, a prior discovery obtains the identifier and clock of the agent's engine.
 /// </summary>
 public class SnmpSession
 {
@@ -219,7 +219,7 @@ public class SnmpSession
         return session;
     }
 
-    /// <summary>GET : valeurs texte des OID qui existent ; une erreur de l'agent lève <see cref="SnmpException"/>.</summary>
+    /// <summary>GET: text values of the OIDs that exist; an error from the agent raises <see cref="SnmpException"/>.</summary>
     public async Task<Dictionary<string, string>> GetAsync(IEnumerable<string> oids, CancellationToken ct)
     {
         var variables = oids.Select(o => new Variable(new ObjectIdentifier(o))).ToList();
@@ -233,14 +233,14 @@ public class SnmpSession
         return values;
     }
 
-    /// <summary>GET dont un refus de l'agent (OID inconnu d'un ancien agent v2c) donne une réponse vide.</summary>
+    /// <summary>GET for which a refusal from the agent (OID unknown to an old v2c agent) gives an empty response.</summary>
     public async Task<Dictionary<string, string>> TryGetAsync(IEnumerable<string> oids, CancellationToken ct)
     {
         try { return await GetAsync(oids, ct); }
         catch (SnmpException) { return []; }
     }
 
-    /// <summary>Parcours d'une colonne par GETBULK : index de ligne → valeur, <paramref name="max"/> lignes au plus.</summary>
+    /// <summary>Walk of a column through GETBULK: row index → value, <paramref name="max"/> rows at most.</summary>
     public async Task<Dictionary<int, ISnmpData>> WalkAsync(string column, int max, CancellationToken ct)
     {
         var root = new ObjectIdentifier(column);
@@ -263,7 +263,7 @@ public class SnmpSession
         return rows;
     }
 
-    /// <summary>Variables d'une réponse, sans les valeurs absentes (noSuchObject, endOfMibView…).</summary>
+    /// <summary>Variables of a response, without the absent values (noSuchObject, endOfMibView…).</summary>
     private static IEnumerable<Variable> Values(ISnmpMessage response)
     {
         if (response.TypeCode() == SnmpType.ReportPdu)
@@ -276,7 +276,7 @@ public class SnmpSession
     private Task<ISnmpMessage> ExchangeAsync(ISnmpMessage request, CancellationToken ct) =>
         ExchangeAsync(request.ToBytes(), request.RequestId(), _users, ct);
 
-    /// <summary>Envoi et réponse ; sans <paramref name="requestId"/> (découverte v3), la première réponse.</summary>
+    /// <summary>Send and response; without <paramref name="requestId"/> (v3 discovery), the first response.</summary>
     private async Task<ISnmpMessage> ExchangeAsync(byte[] request, int? requestId, UserRegistry users, CancellationToken ct)
     {
         using var udp = new UdpClient(_agent.AddressFamily);
@@ -287,7 +287,7 @@ public class SnmpSession
         {
             var reply = await udp.ReceiveAsync(timeout.Token);
             var message = MessageFactory.ParseMessages(reply.Buffer, users).FirstOrDefault();
-            // Une réponse tardive à une autre requête est ignorée.
+            // A late response to another request is ignored.
             if (message is not null && (requestId is null || message.RequestId() == requestId)) return message;
         }
     }

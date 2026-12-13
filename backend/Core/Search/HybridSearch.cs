@@ -5,11 +5,9 @@ using SAloha.Api.Core.Data;
 namespace SAloha.Api.Core.Search;
 
 /// <summary>
-/// Recherche hybride (ADR-0013, ADR-0022) : plein texte PostgreSQL (configuration
-/// « french ») et similarité des vecteurs bge-m3 calculée par pgvector dans
-/// PostgreSQL, fusionnés par rang réciproque (RRF, k = 60). Le lexical trouve les termes exacts (codes
-/// d'erreur, noms de serveurs) ; le vectoriel, les reformulations et les
-/// autres langues.
+/// Hybrid search (ADR-0013, ADR-0022): PostgreSQL full text ("english" configuration in this edition) and similarity of
+/// the bge-m3 vectors computed by pgvector in PostgreSQL, merged by reciprocal rank (RRF, k = 60). The lexical part finds
+/// the exact terms (error codes, server names); the vector part, rewordings and other languages.
 /// </summary>
 public partial class HybridSearch(AppDbContext db, IEmbeddingClient embeddings, IConfiguration config,
     ILogger<HybridSearch> log)
@@ -21,31 +19,28 @@ public partial class HybridSearch(AppDbContext db, IEmbeddingClient embeddings, 
         double Score, bool Lexical, bool Semantic);
 
     /// <summary>
-    /// Plancher de similarité cosinus (RAG-07) : sans lui, une recherche sans
-    /// rapport ramène quand même les passages « les moins éloignés », présentés
-    /// comme des réponses. 0,47 : valeur calibrée le 2026-11-09 (RAG-10), avec une marge sur
-    /// les requêtes sans réponse, qui sortent autour de 0,42 à 0,45 avec bge-m3.
+    /// Cosine similarity floor (RAG-07): without it, an unrelated search still brings back the "least distant" passages,
+    /// presented as answers. 0.47: value calibrated on 2026-11-09 (RAG-10), with a margin over the queries without an
+    /// answer, which come out around 0.42 to 0.45 with bge-m3.
     /// </summary>
     /// <summary>
-    /// La dernière recherche a pu interroger le sens (vecteur de la requête obtenu) ; faux quand le
-    /// service d'embeddings est absent, en panne ou que l'index n'a aucun vecteur (RAG-02). Lu par
-    /// le tri assisté, dont le motif dit « par les mots seuls » (TRI-03, TRI-08).
+    /// The last search could query the meaning (query vector obtained); false when the embeddings service is absent,
+    /// down, or when the index has no vector (RAG-02). Read by assisted triage, whose reason says "by words alone"
+    /// (TRI-03, TRI-08).
     /// </summary>
     public bool SemanticAvailable { get; private set; }
 
     private float MinSimilarity => float.TryParse(config["Search:MinSimilarity"], System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0.47f;
 
-    /// <param name="query">Requête du vectoriel, et du lexical si <paramref name="lexicalQuery"/> est absent.</param>
+    /// <param name="query">Query of the vector part, and of the lexical part if <paramref name="lexicalQuery"/> is absent.</param>
     /// <param name="perimeters">
-    /// RAG-13, PER-09 : périmètres visibles de l'utilisateur, ou <c>null</c> pour tous (Admin). Le
-    /// filtre est dans les requêtes, sur l'enregistrement vivant (son périmètre actuel, PER-07) :
-    /// filtrer après le classement laissait la liste courte, voire vide, quand les mieux classés
-    /// étaient d'autres périmètres. Un article publié est visible de tous.
+    /// RAG-13, PER-09: perimeters visible to the user, or <c>null</c> for all (Admin). The filter is in the queries, on
+    /// the live record (its current perimeter, PER-07): filtering after the ranking left the list short, even empty,
+    /// when the best ranked belonged to other perimeters. A published article is visible to everyone.
     /// </param>
     /// <param name="lexicalQuery">
-    /// Requête lexicale distincte : pour les cas similaires, le titre seul. Les
-    /// termes étant reliés par OU, une description entière ramène des passages
-    /// qui ne partagent que des mots secondaires (« mettre », « minutes »).
+    /// Separate lexical query: for similar cases, the title alone. As the terms are joined by OR, a whole description
+    /// brings back passages that only share secondary words ("put", "minutes").
     /// </param>
     public async Task<List<Hit>> SearchAsync(string query, IReadOnlyCollection<string> types, IReadOnlyCollection<int>? perimeters,
         (string Type, int Id)? exclude, int limit, string? lexicalQuery = null)
@@ -54,7 +49,7 @@ public partial class HybridSearch(AppDbContext db, IEmbeddingClient embeddings, 
         var lexical = await LexicalAsync(lexicalQuery ?? query, types, visible);
         var semantic = await SemanticAsync(query, types, visible);
 
-        // Rang d'un enregistrement dans chaque liste = rang de son meilleur passage.
+        // Rank of a record in each list = rank of its best passage.
         var fused = new Dictionary<(string, int), (double Score, int Passage, bool Lex, bool Sem)>();
         void Add(IEnumerable<(string Type, int Id, int Passage)> ranked, bool isLexical)
         {
@@ -86,9 +81,8 @@ public partial class HybridSearch(AppDbContext db, IEmbeddingClient embeddings, 
     }
 
     /// <summary>
-    /// Termes reliés par OU : une question longue (« cas similaires » à partir
-    /// d'une description) ne doit pas exiger que tous ses mots soient présents ;
-    /// le classement ts_rank_cd favorise les passages qui en contiennent le plus.
+    /// Terms joined by OR: a long question ("similar cases" from a description) must not require all its words to be
+    /// present; the ts_rank_cd ranking favours the passages that contain the most of them.
     /// </summary>
     private async Task<List<(string Type, int Id, int Passage)>> LexicalAsync(string query, IReadOnlyCollection<string> types, int[]? perimeters)
     {
@@ -97,7 +91,7 @@ public partial class HybridSearch(AppDbContext db, IEmbeddingClient embeddings, 
         var tsquery = string.Join(" | ", terms);
         var passages = db.SearchPassages.AsNoTracking()
             .Where(p => types.Contains(p.SourceType) && p.SearchVector.Matches(EF.Functions.ToTsQuery("english", tsquery)));
-        // Même règle que la requête vectorielle ; « Publié » : article partagé (ItemLinks, PER-09).
+        // Same rule as the vector query; "Published": shared article (ItemLinks, PER-09).
         if (perimeters is not null)
             passages = passages.Where(p =>
                 (p.SourceType == "article" && db.KnowledgeArticles.Any(a => a.Id == p.SourceId && (a.Status == "Published" || perimeters.Contains(a.PerimeterId))))
@@ -110,20 +104,18 @@ public partial class HybridSearch(AppDbContext db, IEmbeddingClient embeddings, 
     }
 
     /// <summary>
-    /// Plus proches voisins par distance cosinus (opérateur <c>&lt;=&gt;</c> de pgvector),
-    /// calculés dans PostgreSQL sur l'index HNSW de <c>EmbeddingVector</c> (ADR-0022) : les
-    /// vecteurs ne vivent plus dans la mémoire de l'API, et tout processus qui lit la base
-    /// voit le même index, sans rechargement. Le parcours itératif de l'index
-    /// (<c>hnsw.iterative_scan</c>) évite qu'un filtre (type, plancher) ne vide la liste.
-    /// Une requête d'une autre dimension que l'index (modèle changé) n'a pas de voisins.
-    /// Ce paramètre exige pgvector 0.8.0 ou plus : si la requête vectorielle échoue (extension
-    /// plus ancienne, base indisponible), la recherche reste lexicale, sans erreur (RAG-02).
+    /// Nearest neighbours by cosine distance (pgvector's <c>&lt;=&gt;</c> operator), computed in PostgreSQL on the HNSW
+    /// index of <c>EmbeddingVector</c> (ADR-0022): the vectors no longer live in the API's memory, and every process that
+    /// reads the database sees the same index, without reloading. The iterative scan of the index
+    /// (<c>hnsw.iterative_scan</c>) keeps a filter (type, floor) from emptying the list. A query of another dimension
+    /// than the index (model changed) has no neighbours. This parameter requires pgvector 0.8.0 or later: if the vector
+    /// query fails (older extension, database unavailable), the search stays lexical, without an error (RAG-02).
     /// </summary>
     private async Task<List<(string Type, int Id, int Passage)>> SemanticAsync(string query, IReadOnlyCollection<string> types, int[]? perimeters)
     {
         SemanticAvailable = false;
         if (!embeddings.Enabled || !await db.SearchPassages.AnyAsync(p => p.Embedding != null)) return [];
-        // Délai court : une recherche ne doit pas attendre un service lent ; le lexical répond seul.
+        // Short timeout: a search must not wait for a slow service; the lexical part answers alone.
         var vectors = await embeddings.EmbedAsync([query], TimeSpan.FromSeconds(5));
         if (vectors is null || vectors[0].Length != SearchPassage.Dimensions) return [];
         SemanticAvailable = true;
@@ -134,11 +126,10 @@ public partial class HybridSearch(AppDbContext db, IEmbeddingClient embeddings, 
             var maxDistance = 1.0 - MinSimilarity;
             await using var tx = await db.Database.BeginTransactionAsync();
             await db.Database.ExecuteSqlRawAsync("SET LOCAL hnsw.iterative_scan = relaxed_order");
-            // Les voisins d'abord (ORDER BY … LIMIT, que sert l'index), le plancher ensuite :
-            // un filtre de distance dans la même clause WHERE écarte l'index (pgvector).
-            // Le filtre des périmètres (RAG-13) reste dans la même clause : des EXISTS sous un OU
-            // ne deviennent pas des jointures, ils filtrent le parcours de l'index, que
-            // iterative_scan poursuit jusqu'à trouver assez de voisins visibles.
+            // The neighbours first (ORDER BY … LIMIT, which the index serves), the floor afterwards: a distance filter in
+            // the same WHERE clause sets the index aside (pgvector). The perimeter filter (RAG-13) stays in the same
+            // clause: EXISTS under an OR do not become joins, they filter the index scan, which iterative_scan continues
+            // until it finds enough visible neighbours.
             var all = perimeters is null;
             var ids = perimeters ?? [];
             var rows = await db.Database.SqlQuery<Neighbour>($"""
@@ -161,8 +152,8 @@ public partial class HybridSearch(AppDbContext db, IEmbeddingClient embeddings, 
                 ORDER BY "Distance"
                 """).ToListAsync();
             await tx.CommitAsync();
-            // Les 20 candidats sont reclassés par leur distance exacte : relaxed_order ne change
-            // que l'ordre dans lequel l'index les trouve.
+            // The 20 candidates are ranked again by their exact distance: relaxed_order only changes the order in which
+            // the index finds them.
             return rows.Select(r => (r.SourceType, r.SourceId, r.PassageId)).ToList();
         }
         catch (Exception e) when (e is not OperationCanceledException)

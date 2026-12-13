@@ -10,9 +10,9 @@ using SAloha.Api.Modules.ContinualImprovement;
 namespace SAloha.Api.Modules.ComplianceAssessment;
 
 /// <summary>
-/// Évaluations de conformité NIS 2 (docs/reference/practices/nis2-compliance.md).
-/// Créer, valider, rouvrir : gestionnaires (NIS-02, NIS-07). Répondre : tout
-/// rôle, tant que l'évaluation n'est pas validée (NIS-04, NIS-06).
+/// NIS 2 compliance assessments (docs/reference/practices/nis2-compliance.md).
+/// Create, validate, reopen: managers (NIS-02, NIS-07). Answer: any role, as long
+/// as the assessment is not validated (NIS-04, NIS-06).
 /// </summary>
 [Route("api/assessments")]
 public class AssessmentsController(AppDbContext db) : RecordController<Assessment, AssessmentDto, AssessmentView>(db)
@@ -29,23 +29,23 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         var error = Allowed.Check("Entity category", dto.EntityCategory, Assessment.Categories);
         if (error is not null) return error;
         e.EntityCategory = dto.EntityCategory!;
-        // NIS-16 : date de la prochaine évaluation, fixée par le gestionnaire (sinon à la validation).
+        // NIS-16: date of the next assessment, set by the manager (otherwise on validation).
         e.NextAssessmentDate = Dates.Utc(dto.NextAssessmentDate);
         return null;
     }
 
     protected override async Task<string?> CheckStatusAsync(Assessment e, string status)
     {
-        // NIS-07 : une évaluation validée est figée ; seul un gestionnaire la
-        // rouvre (ManagerOnly), en changeant son statut. La date de la prochaine évaluation
-        // reste modifiable : elle planifie la suite, sans toucher au résultat (NIS-16).
+        // NIS-07: a validated assessment is frozen; only a manager reopens it (ManagerOnly), by
+        // changing its status. The date of the next assessment stays editable: it plans what
+        // comes next, without touching the result (NIS-16).
         if (e.Status == "Validated" && status == "Validated" && e.Id != 0
             && Db.Entry(e).Properties.Any(p => p.IsModified && p.Metadata.Name is not (nameof(Record.UpdatedAt) or nameof(Assessment.NextAssessmentDate))))
             return "A validated assessment is frozen: reopen it (status “In progress”) to change it.";
         if (status != "Validated" || e.Status == "Validated") return null;
 
-        // NIS-05 : toutes les exigences applicables ont une réponse, et toute
-        // exigence déclarée non applicable est justifiée.
+        // NIS-05: every applicable requirement has an answer, and every requirement declared
+        // not applicable is justified.
         var (missing, unjustified) = await Completeness(e);
         if (missing > 0)
             return $"Validation impossible: {missing} applicable requirement(s) without an answer.";
@@ -54,10 +54,10 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         return null;
     }
 
-    // NIS-18 : version évaluée et exigences figées à la validation, libérées à la réouverture.
+    // NIS-18: version assessed and requirements frozen on validation, released on reopening.
     protected override Task BeforeSaveAsync(Assessment e, bool creating) => AssessmentReferential.AlignAsync(Db, e);
 
-    // NIS-24 : validation ou réouverture → responsable (la création lui est notifiée par le socle).
+    // NIS-24: validation or reopening → lead (the creation is notified to them by the base).
     protected override void OnNotify(Assessment e, string? from, Notifier n)
     {
         if (from == "Validated") n.ToOwner(e, LinkType, "Assessment reopened");
@@ -85,13 +85,13 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
             responses.Count(r => r.NotApplicable && string.IsNullOrWhiteSpace(r.Justification)));
     }
 
-    /// <summary>Questionnaire : exigences applicables, par objectif et thématique, avec leur réponse.</summary>
+    /// <summary>Questionnaire: applicable requirements, by objective and theme, with their answer.</summary>
     [HttpGet("{id:int}/questionnaire")]
     public async Task<IActionResult> Questionnaire(int id)
     {
         var e = await Db.Assessments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
-        // NIS-18 : les exigences évaluées (figées si validée) ; le texte vient du référentiel importé.
+        // NIS-18: the assessed requirements (frozen if validated); the text comes from the imported framework.
         var evaluated = await AssessmentReferential.RequirementsAsync(Db, e);
         var details = await Db.SecurityRequirements.AsNoTracking().ToDictionaryAsync(r => r.Id);
         var responses = await Db.AssessmentResponses.AsNoTracking()
@@ -119,7 +119,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
                             resp?.Score, NotApplicable = resp?.NotApplicable ?? false,
                             Justification = resp?.Justification ?? "", resp?.UpdatedBy, resp?.UpdatedAt,
                             Evidence = evidence.GetValueOrDefault(r.Id) ?? [],
-                            // NIS-25 : l'état de la découverte peut s'y joindre ; CAR-19 : celui de la résilience.
+                            // NIS-25: the state of discovery can be attached; CAR-19: that of resilience.
                             DiscoveryEvidence = DiscoveryEvidence.Eligible(r.Theme),
                             ResilienceEvidence = ResilienceEvidence.Eligible(r.Theme)
                         };
@@ -129,7 +129,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         });
     }
 
-    /// <summary>Réponse à une exigence (NIS-03, NIS-04) : score 0 à 3, ou non applicable.</summary>
+    /// <summary>Answer to a requirement (NIS-03, NIS-04): score 0 to 3, or not applicable.</summary>
     [HttpPut("{id:int}/responses/{requirementId:int}")]
     public async Task<IActionResult> Answer(int id, int requirementId, ResponseDto dto)
     {
@@ -152,14 +152,14 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         r.Score = dto.NotApplicable ? null : dto.Score;
         r.Justification = dto.Justification?.Trim() ?? "";
         r.UpdatedBy = MyDisplay; r.UpdatedAt = DateTime.UtcNow;
-        // Une première réponse engage l'évaluation (NIS-03).
+        // A first answer starts the assessment (NIS-03).
         if (e.Status == "Draft") e.Status = "In progress";
         e.UpdatedAt = DateTime.UtcNow;
         await Db.SaveChangesAsync();
         return Ok(new { r.RequirementId, r.Score, r.NotApplicable, r.Justification, r.UpdatedBy, r.UpdatedAt, AssessmentStatus = e.Status });
     }
 
-    /// <summary>Synthèse (NIS-10 à NIS-13) : scores, maturité, couverture et écarts.</summary>
+    /// <summary>Summary (NIS-10 to NIS-13): scores, maturity, coverage and gaps.</summary>
     [HttpGet("{id:int}/score")]
     public async Task<IActionResult> Score(int id)
     {
@@ -169,7 +169,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
 
         var actions = await GapActionsAsync(id);
         var global = Scoring.Percent(items.Select(i => i.Score));
-        // NIS-12, NIS-28 : maturité par niveaux quand toutes les exigences évaluées en ont un, sinon par seuils.
+        // NIS-12, NIS-28: maturity by levels when every assessed requirement has one, otherwise by thresholds.
         var maturity = Scoring.MaturityFor(global, items.Select(i => (i.Req.Level, i.Score, i.Na)));
         return Ok(new
         {
@@ -202,7 +202,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
                 {
                     RequirementId = i.Req.Id, i.Req.Code, i.Req.Theme, ObjectiveId = i.Req.ObjectiveId,
                     Score = i.Score!.Value, Gap = Scoring.Gap(i.Score!.Value),
-                    // NIS-14 : plan de traitement, l'action d'amélioration liée et son statut.
+                    // NIS-14: treatment plan, the linked improvement action and its status.
                     Action = actions.GetValueOrDefault(i.Req.Code)
                 })
         });
@@ -213,9 +213,9 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
     private const string HiddenAction = "Action in another perimeter";
 
     /// <summary>
-    /// NIS-14 : actions d'amélioration reliées à l'évaluation, par code d'exigence (titre
-    /// « NIS 2 {code} — … » posé par NIS-15). Une action d'un autre périmètre tient l'écart
-    /// pour traité sans être décrite, comme tout enregistrement lié (PER-08).
+    /// NIS-14: improvement actions linked to the assessment, by requirement code (title
+    /// "NIS 2 {code} — …" set by NIS-15). An action of another perimeter counts the gap as
+    /// handled without being described, like any linked record (PER-08).
     /// </summary>
     private async Task<Dictionary<string, GapAction>> GapActionsAsync(int id)
     {
@@ -237,8 +237,8 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
     }
 
     /// <summary>
-    /// NIS-17 : lignes de l'export pour les auditeurs — chaque exigence évaluée avec son
-    /// score, sa justification, son écart et l'action liée. L'interface en fait un CSV.
+    /// NIS-17: rows of the export for auditors — each assessed requirement with its score, its
+    /// justification, its gap and the linked action. The interface turns it into a CSV.
     /// </summary>
     [HttpGet("{id:int}/export")]
     public async Task<IActionResult> Export(int id)
@@ -255,7 +255,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         return Ok(new
         {
             e.Reference, e.Title, e.EntityCategory, e.Status, e.ReferentialVersion, e.ValidatedAt, e.NextAssessmentDate,
-            // NIS-17, NIS-28 : la maturité et la règle appliquée (niveaux ou seuils).
+            // NIS-17, NIS-28: the maturity and the rule applied (levels or thresholds).
             maturity.Maturity, MaturityRule = maturity.Rule,
             Rows = requirements.OrderBy(r => r.ObjectiveId).ThenBy(r => r.Order).Select(r =>
             {
@@ -268,7 +268,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
                     NotApplicable = resp?.NotApplicable ?? false, Justification = resp?.Justification ?? "",
                     Gap = score is { } s ? Scoring.Gap(s) : (int?)null,
                     Action = action is { Hidden: true } ? HiddenAction : action?.Reference, ActionStatus = action?.Status,
-                    // NIS-25 : une preuve calculée se lit par son résumé daté.
+                    // NIS-25: a computed piece of evidence reads through its dated summary.
                     Evidence = string.Join(" ", (evidence.GetValueOrDefault(r.Id) ?? []).Select(x => x.Hidden ? $"({HiddenEvidence})"
                         : ResilienceEvidence.Computed(x.TargetType) ? $"({x.Title})" : x.Reference))
                 };
@@ -277,15 +277,15 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
     }
 
     /// <summary>
-    /// NIS-15 : traite un écart par une action d'amélioration (registre
-    /// d'amélioration continue), reliée à l'évaluation. Une seule par exigence.
+    /// NIS-15: handles a gap through an improvement action (continual improvement register),
+    /// linked to the assessment. Only one per requirement.
     /// </summary>
     [HttpPost("{id:int}/improvements")]
     public async Task<IActionResult> CreateImprovement(int id, GapActionDto dto)
     {
         var e = await Db.Assessments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
-        // Décision de gestionnaire, sur le périmètre de l'évaluation (PER-06).
+        // Manager's decision, on the assessment's perimeter (PER-06).
         ActOn(e.PerimeterId);
         if (!IsManager) return Forbid();
         var requirement = await Db.SecurityRequirements.Include(r => r.Objective).FirstOrDefaultAsync(r => r.Code == dto.Code);
@@ -324,7 +324,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
 
     private record Item(EvaluatedRequirement Req, int? Score, bool Na);
 
-    /// <summary>Exigences évaluées (figées si l'évaluation est validée, NIS-18) et leur réponse.</summary>
+    /// <summary>Assessed requirements (frozen if the assessment is validated, NIS-18) and their answer.</summary>
     private async Task<List<Item>> ItemsAsync(Assessment e)
     {
         var requirements = await AssessmentReferential.RequirementsAsync(Db, e);
@@ -342,10 +342,10 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
     private const string HiddenEvidence = "Record in another perimeter";
 
     /// <summary>
-    /// NIS-08 : preuves par exigence. La copie (référence, titre) n'est servie que si le lecteur
-    /// voit la cible dans son périmètre actuel : vérifier l'auteur à l'ajout ne suffit pas, la cible
-    /// peut être d'un périmètre que le lecteur ne voit pas, ou y être déplacée ensuite (PER-07).
-    /// Masquée, la preuve compte toujours pour l'exigence, comme un lien masqué (PER-08).
+    /// NIS-08: evidence per requirement. The copy (reference, title) is only served if the reader
+    /// sees the target in their current perimeter: checking the author when adding is not enough, the
+    /// target may belong to a perimeter the reader does not see, or be moved there later (PER-07).
+    /// Hidden, the evidence still counts for the requirement, like a hidden link (PER-08).
     /// </summary>
     private async Task<Dictionary<int, List<Evidence>>> EvidenceAsync(int id)
     {
@@ -356,7 +356,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
             : new Evidence(x.Id, x.TargetType, x.TargetId, x.Reference, x.Title, Content: x.Content)).ToList());
     }
 
-    /// <summary>Cibles de preuves que le lecteur ne voit pas ; une cible disparue garde sa copie.</summary>
+    /// <summary>Evidence targets the reader does not see; a target that has gone keeps its copy.</summary>
     private async Task<HashSet<(string, int)>> HiddenTargetsAsync(IEnumerable<AssessmentEvidence> rows)
     {
         var scope = await ScopeAsync();
@@ -373,9 +373,9 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
     }
 
     /// <summary>
-    /// NIS-08 : preuve d'une réponse — un enregistrement désigné par sa référence (changement,
-    /// article, CI…), visible de l'utilisateur. Comme répondre : tout rôle, tant que l'évaluation
-    /// n'est pas validée (NIS-06).
+    /// NIS-08: evidence for an answer — a record named by its reference (change, article, CI…),
+    /// visible to the user. Like answering: any role, as long as the assessment is not
+    /// validated (NIS-06).
     /// </summary>
     [HttpPost("{id:int}/responses/{requirementId:int}/evidence")]
     public async Task<IActionResult> AddEvidence(int id, int requirementId, EvidenceDto dto)
@@ -413,10 +413,10 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
     }
 
     /// <summary>
-    /// NIS-25 : joint à la réponse l'état de la découverte du périmètre de l'évaluation, figé à sa
-    /// date ; une seule par réponse, la joindre de nouveau la remplace. Exigences de recensement, de
-    /// cartographie et de maintien en condition seulement (400 sinon), tant que l'évaluation n'est
-    /// pas validée (NIS-06).
+    /// NIS-25: attaches to the answer the state of discovery of the assessment's perimeter, frozen at
+    /// its date; only one per answer, attaching it again replaces it. Inventory, mapping and
+    /// operational maintenance requirements only (400 otherwise), as long as the assessment is not
+    /// validated (NIS-06).
     /// </summary>
     [HttpPost("{id:int}/responses/{requirementId:int}/discovery-evidence")]
     public async Task<IActionResult> AddDiscoveryEvidence(int id, int requirementId)
@@ -444,9 +444,9 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
     }
 
     /// <summary>
-    /// CAR-19 : joindre à une réponse l'état de la résilience du périmètre de l'évaluation, figé à sa date ; le joindre de
-    /// nouveau le remplace. Exigences de cartographie, de continuité et reprise d'activité, d'exercices et de tests seulement
-    /// (400 sinon), tant que l'évaluation n'est pas validée (NIS-06).
+    /// CAR-19: attaching to an answer the state of resilience of the assessment's perimeter, frozen at its date; attaching
+    /// it again replaces it. Mapping, business continuity and recovery, exercises and tests requirements only (400
+    /// otherwise), as long as the assessment is not validated (NIS-06).
     /// </summary>
     [HttpPost("{id:int}/responses/{requirementId:int}/resilience-evidence")]
     public async Task<IActionResult> AddResilienceEvidence(int id, int requirementId)
@@ -479,7 +479,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
         var e = await Db.Assessments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         var evidence = await Db.AssessmentEvidences.FirstOrDefaultAsync(x => x.Id == evidenceId && x.AssessmentId == id);
         if (e is null || evidence is null || !await VisibleAsync(e)) return NotFound();
-        // PER-08 : une preuve masquée ne se retire pas, comme un lien vers un autre périmètre.
+        // PER-08: hidden evidence is not removed, like a link to another perimeter.
         if ((await HiddenTargetsAsync([evidence])).Count > 0) return NotFound();
         if (e.Status == "Validated")
             return BadRequest(new { message = "A validated assessment is frozen: a manager must reopen it." });
@@ -489,8 +489,8 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
     }
 
     /// <summary>
-    /// NIS-09 : comparaison avec une autre évaluation du même périmètre — scores par pilier,
-    /// objectif et thématique, et exigences dont le score a changé (écart : actuel − autre).
+    /// NIS-09: comparison with another assessment of the same perimeter — scores per pillar,
+    /// objective and theme, and requirements whose score changed (gap: current − other).
     /// </summary>
     [HttpGet("{id:int}/compare/{otherId:int}")]
     public async Task<IActionResult> Compare(int id, int otherId)
@@ -537,7 +537,7 @@ public class AssessmentsController(AppDbContext db) : RecordController<Assessmen
                                         other.Where(i => i.Req.ObjectiveId == g.Key && i.Req.Theme == t))
                 })
             }),
-            // Exigences dont la réponse diffère (score, non-applicabilité, ou évaluée d'un seul côté).
+            // Requirements whose answer differs (score, not applicable, or assessed on one side only).
             Requirements = all.OrderBy(r => r.ObjectiveId).ThenBy(r => r.Order).Select(r =>
             {
                 var a = currentByCode.GetValueOrDefault(r.Code);

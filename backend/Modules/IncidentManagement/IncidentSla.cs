@@ -5,11 +5,11 @@ using SAloha.Api.Core.Itil;
 namespace SAloha.Api.Modules.IncidentManagement;
 
 /// <summary>
-/// INC-21 : échéance de résolution d'un incident (et de prise en charge, SLM-13) = déclaration + délai de
-/// résolution de sa priorité dans le SLA En vigueur de son service.
-/// Le service est celui du catalogue (INC-20, `ServiceId`) ; un libellé inconnu du
-/// catalogue n'a pas de SLA. Délais en heures
-/// de service du service (SLM-14), hors temps En attente (INC-22). Sans SLA applicable : pas d'échéance.
+/// INC-21: resolution due date of an incident (and response due date, SLM-13) = report + resolution time of
+/// its priority in the Active SLA of its service.
+/// The service is the one from the catalogue (INC-20, `ServiceId`); a label unknown to the catalogue has no
+/// SLA. Times in service hours of the service (SLM-14), excluding the time On hold (INC-22). Without an
+/// applicable SLA: no due date.
 /// </summary>
 public static class IncidentSla
 {
@@ -17,8 +17,8 @@ public static class IncidentSla
         Suspended = "SLA suspended", Met = "SLA met", Missed = "SLA missed";
 
     /// <summary>
-    /// INC-24 : état SLA d'un incident. Ouvert : dépassé, en risque (moins de 25 % du délai
-    /// restant), dans le délai, ou suspendu En attente (INC-22). Résolu : respecté ou non.
+    /// INC-24: SLA state of an incident. Open: breached, at risk (less than 25 % of the time
+    /// left), within the time, or suspended On hold (INC-22). Resolved: met or not.
     /// </summary>
     public static string State(Incident i, DateTime now)
     {
@@ -32,7 +32,7 @@ public static class IncidentSla
 
     public static Task<DateTime?> DueAsync(AppDbContext db, Incident e) => DeadlineAsync(db, e, response: false);
 
-    /// <summary>SLM-13 : échéance de prise en charge, selon les délais de prise en charge du même SLA.</summary>
+    /// <summary>SLM-13: response due date, according to the response times of the same SLA.</summary>
     public static Task<DateTime?> ResponseDueAsync(AppDbContext db, Incident e) => DeadlineAsync(db, e, response: true);
 
     private static async Task<DateTime?> DeadlineAsync(AppDbContext db, Incident e, bool response)
@@ -50,14 +50,14 @@ public static class IncidentSla
                        : e.Priority == "P3" ? a.ResolutionHoursP3 : a.ResolutionHoursP4)
                 .Where(h => h != null).MinAsync(h => (int?)h);
         if (hours is null) return null;
-        // INC-22 : délai compté en heures de service (SLM-14), prolongé du temps passé En attente.
+        // INC-22: time counted in service hours (SLM-14), extended by the time spent On hold.
         var calendar = await CalendarAsync(db, serviceId);
         return calendar.Add(at, TimeSpan.FromHours(hours.Value) + TimeSpan.FromMinutes(e.HeldMinutes));
     }
 
     /// <summary>
-    /// SLM-14 : heures de service du service ; 24 h/24 sans service ni calendrier. Un service sans fuseau compte
-    /// dans celui de l'organisation (ORG-15).
+    /// SLM-14: service hours of the service; 24 hours a day without a service or calendar. A service without a time
+    /// zone counts in the organisation's (ORG-15).
     /// </summary>
     public static async Task<ServiceCalendar> CalendarAsync(AppDbContext db, int? serviceId)
     {
@@ -67,13 +67,13 @@ public static class IncidentSla
         return service.Calendar(zone);
     }
 
-    /// <summary>Au démarrage : échéance des incidents antérieurs à INC-21 (ou dont le SLA est apparu depuis).</summary>
-    /// <summary>Échéances manquantes calculées ; renvoie le nombre d'incidents mis à jour.</summary>
+    /// <summary>At start-up: due date of incidents earlier than INC-21 (or whose SLA appeared since).</summary>
+    /// <summary>Missing due dates computed; returns the number of incidents updated.</summary>
     public static async Task<int> BackfillAsync(AppDbContext db)
     {
         var pending = await db.Incidents.Where(i => i.ResolutionDueAt == null && i.ServiceId != null).ToListAsync();
         foreach (var i in pending) { i.ResolutionDueAt = await DueAsync(db, i); i.ResponseDueAt = await ResponseDueAsync(db, i); }
-        // SLM-13 : incidents ouverts pas encore pris en charge, dont le SLA a reçu des délais de prise en charge.
+        // SLM-13: open incidents not yet taken, whose SLA has received response times.
         var waiting = await db.Incidents.Where(i => i.ResponseDueAt == null && i.FirstResponseAt == null
                                                     && i.ServiceId != null && !Incident.Done.Contains(i.Status)).ToListAsync();
         foreach (var i in waiting.Except(pending)) i.ResponseDueAt = await ResponseDueAsync(db, i);
@@ -83,9 +83,9 @@ public static class IncidentSla
 }
 
 /// <summary>
-/// O1 : rattrapage des échéances SLA (INC-21, SLM-13) une fois, en tâche de fond après le
-/// démarrage : une grosse base ne retarde plus l'écoute, et un échec n'empêche plus l'API de
-/// démarrer. Le résultat paraît dans Administration › Santé.
+/// O1: catching up the SLA due dates (INC-21, SLM-13) once, in the background after start-up: a
+/// large database no longer delays listening, and a failure no longer stops the API from
+/// starting. The result appears in Administration › Health.
 /// </summary>
 public class SlaBackfill(IServiceScopeFactory scopes, Core.Administration.Heartbeats heartbeats, ILogger<SlaBackfill> logger)
     : BackgroundService

@@ -4,33 +4,33 @@ using SAloha.Api.Core.Data;
 
 namespace SAloha.Api.Modules.ComplianceAssessment;
 
-/// <summary>Exigence telle qu'une évaluation l'a évaluée (NIS-18), niveau compris (NIS-27 ; absent des évaluations figées avant).</summary>
+/// <summary>Requirement as an assessment assessed it (NIS-18), level included (NIS-27; absent from assessments frozen before).</summary>
 public record EvaluatedRequirement(int Id, string Code, int ObjectiveId, string ObjectiveTitle, string Pillar, string Theme, int Order,
     int? Level = null);
 
 /// <summary>
-/// NIS-18 : une évaluation est rattachée à la version du référentiel évaluée. À la
-/// validation, la liste des exigences applicables (code, objectif, pilier, thématique)
-/// est figée : une nouvelle structure embarquée — exigence ajoutée, applicabilité ou
-/// objectif changés — ne modifie ni le score ni le questionnaire d'une évaluation
-/// validée. La rouvrir la réaligne sur le référentiel en vigueur, embarqué ou importé (NIS-26).
+/// NIS-18: an assessment is attached to the version of the framework it assessed. On
+/// validation, the list of applicable requirements (code, objective, pillar, theme) is
+/// frozen: a new built-in structure — requirement added, applicability or objective
+/// changed — changes neither the score nor the questionnaire of a validated assessment.
+/// Reopening it realigns it with the framework in force, built in or imported (NIS-26).
 /// </summary>
 public static class AssessmentReferential
 {
-    /// <summary>Exigences applicables selon le référentiel en vigueur (embarqué ou importé, NIS-26), hors exigences retirées.</summary>
+    /// <summary>Applicable requirements according to the framework in force (built in or imported, NIS-26), retired requirements excluded.</summary>
     public static async Task<List<EvaluatedRequirement>> CurrentAsync(AppDbContext db, Assessment e) =>
         (await db.SecurityRequirements.AsNoTracking().Include(r => r.Objective).Where(r => !r.Retired).ToListAsync())
             .Where(e.Applies).OrderBy(r => r.Order)
             .Select(r => new EvaluatedRequirement(r.Id, r.Code, r.ObjectiveId, r.Objective!.Title, r.Objective.Pillar, r.Theme, r.Order, r.Level))
             .ToList();
 
-    /// <summary>Exigences de l'évaluation : figées si elle est validée, sinon celles du référentiel en vigueur.</summary>
+    /// <summary>Requirements of the assessment: frozen if it is validated, otherwise those of the framework in force.</summary>
     public static async Task<List<EvaluatedRequirement>> RequirementsAsync(AppDbContext db, Assessment e) =>
         e.FrozenRequirementsJson is { } json
             ? JsonSerializer.Deserialize<List<EvaluatedRequirement>>(json) ?? []
             : await CurrentAsync(db, e);
 
-    /// <summary>Fige les exigences et la version à la validation ; les libère à la réouverture.</summary>
+    /// <summary>Freezes the requirements and the version on validation; releases them on reopening.</summary>
     public static async Task AlignAsync(AppDbContext db, Assessment e)
     {
         if (e.Status == "Validated")
@@ -43,9 +43,9 @@ public static class AssessmentReferential
     }
 
     /// <summary>
-    /// Au démarrage, AVANT l'alignement de la structure embarquée : fige les évaluations
-    /// validées qui ne le sont pas encore (antérieures à NIS-18), sur la structure qu'elles
-    /// ont évaluée.
+    /// At start-up, BEFORE the alignment of the built-in structure: freezes the validated
+    /// assessments that are not frozen yet (earlier than NIS-18), on the structure they
+    /// assessed.
     /// </summary>
     public static void FreezeValidated(AppDbContext db)
     {

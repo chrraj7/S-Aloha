@@ -22,7 +22,7 @@ namespace SAloha.Api.Core.Data.Migrations
                 type: "character varying(20)",
                 maxLength: 20,
                 nullable: false,
-                defaultValue: "Suggestion");   // CSI-10 : l'existant vient de suggestions
+                defaultValue: "Suggestion");   // CSI-10: the existing ones come from suggestions
 
             migrationBuilder.AddColumn<int>(
                 name: "Value",

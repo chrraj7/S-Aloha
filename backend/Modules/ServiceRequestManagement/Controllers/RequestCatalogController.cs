@@ -7,9 +7,9 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Modules.ServiceRequestManagement;
 
 /// <summary>
-/// REQ-20 : catalogue de demandes. Consulté par tous (modèles actifs par défaut), tenu par
-/// les gestionnaires ; un modèle se désactive au lieu de se supprimer, pour garder
-/// l'historique des demandes qui en viennent (suppression : Admin, sans demande liée).
+/// REQ-20: request catalogue. Read by everyone (active models by default), kept by the
+/// managers; a model is deactivated instead of being deleted, to keep the history of the
+/// requests that come from it (deletion: Admin, without a linked request).
 /// </summary>
 [ApiController]
 [Authorize(Policy = "User")]
@@ -31,7 +31,7 @@ public class RequestCatalogController(AppDbContext db) : ControllerBase
         if (dto.TargetHours is <= 0) return "The target time is a positive number of hours.";
         if (dto.ServiceId is int s && !await db.Services.AnyAsync(x => x.Id == s && x.Status != "Retired"))
             return "Choose a service from the catalogue that is not retired.";
-        // REQ-24 : tâches prédéfinies nommées, 30 au plus.
+        // REQ-24: named predefined tasks, 30 at most.
         if (dto.Tasks is { } tasks && (tasks.Count > 30 || tasks.Any(t => string.IsNullOrWhiteSpace(t.Title))))
             return "Predefined tasks have a title (30 at most).";
         return null;
@@ -43,7 +43,7 @@ public class RequestCatalogController(AppDbContext db) : ControllerBase
         x.RequiresApproval = dto.RequiresApproval; x.TargetHours = dto.TargetHours;
         x.FulfillmentGroup = string.IsNullOrWhiteSpace(dto.FulfillmentGroup) ? null : dto.FulfillmentGroup.Trim();
         x.Active = dto.Active; x.UpdatedAt = DateTime.UtcNow;
-        // REQ-24 : la liste fournie remplace les tâches prédéfinies ; absente, elle reste.
+        // REQ-24: the list given replaces the predefined tasks; when absent, they stay.
         if (dto.Tasks is { } tasks)
         {
             x.Tasks.Clear();

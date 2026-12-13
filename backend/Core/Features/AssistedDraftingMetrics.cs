@@ -7,24 +7,24 @@ using SAloha.Api.Core.Data;
 namespace SAloha.Api.Core.Features;
 
 /// <summary>
-/// RED-11 : mesure de la rédaction assistée, en fonctions pures. Tâche d'un brouillon d'après son champ ; part du texte
-/// modifiée à la relecture (distance d'édition sur les mots, rapportée au plus long des deux textes).
+/// RED-11: measurement of assisted drafting, as pure functions. Task of a draft from its field; share of the text changed
+/// on review (edit distance on words, relative to the longer of the two texts).
 /// </summary>
 public static class AssistedDraftingMeasure
 {
-    /// <summary>Tâches mesurées, dans l'ordre de RED-01.</summary>
+    /// <summary>Measured tasks, in the order of RED-01.</summary>
     public static readonly (string Task, string Label)[] Measured = [.. AssistedDraftingTasks.Labels.Select(t => (t.Key, t.Value))];
 
     public static string? TaskOf(string targetType, string field) =>
         AssistedDraftingTasks.Targets.FirstOrDefault(t => t.Value == (targetType, field)).Key;
 
-    /// <summary>Mots au plus comparés : la distance se calcule en temps borné.</summary>
+    /// <summary>Words compared at most: the distance is computed in bounded time.</summary>
     public const int MaxWords = 2000;
 
     private static string[] Words(string text) =>
         text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Take(MaxWords).ToArray();
 
-    /// <summary>Part (%) du texte modifiée entre le brouillon et le texte retenu.</summary>
+    /// <summary>Share (%) of the text changed between the draft and the text kept.</summary>
     public static int ModifiedPercent(string draft, string final)
     {
         var a = Words(draft);
@@ -42,17 +42,17 @@ public static class AssistedDraftingMeasure
         return (int)Math.Round(previous[b.Length] * 100.0 / Math.Max(a.Length, b.Length));
     }
 
-    /// <summary>Le texte d'un brouillon (ou de sa valeur retenue) : article, titre, résumé, contenu et mots-clés ; revue, la revue seule.</summary>
+    /// <summary>The text of a draft (or of its kept value): article, title, summary, content and keywords; review, the review alone.</summary>
     public static string TextOf(string task, string value)
     {
         if (task == AssistedDraftingTasks.Article)
             return ArticleDraft.Parse(value) is { } a ? string.Join("\n", a.Title, a.Summary, a.Content, a.KeywordsText) : value;
-        // La description retenue contient l'ancienne description, puis la revue sous son intertitre (RED-09).
+        // The kept description contains the old description, then the review under its heading (RED-09).
         var at = value.LastIndexOf(ReviewDraft.Heading, StringComparison.Ordinal);
         return at < 0 ? value : value[(at + ReviewDraft.Heading.Length)..];
     }
 
-    /// <summary>RED-09, RED-11 : identifiant de l'article créé, gardé dans la valeur retenue d'un brouillon d'article.</summary>
+    /// <summary>RED-09, RED-11: identifier of the created article, kept in the kept value of an article draft.</summary>
     public static int? ArticleIdOf(string? final)
     {
         try { return final is null ? null : JsonDocument.Parse(final).RootElement.TryGetProperty("articleId", out var id) ? id.GetInt32() : null; }
@@ -61,7 +61,7 @@ public static class AssistedDraftingMeasure
 
     public static int Share(int n, int total) => total == 0 ? 0 : (int)Math.Round(n * 100.0 / total);
 
-    /// <summary>REP-70 : par tâche, les décisions des brouillons (le reporting des gestionnaires, périmètres gérés).</summary>
+    /// <summary>REP-70: per task, the decisions on the drafts (the managers' reporting, managed perimeters).</summary>
     public static List<object> Tasks(IEnumerable<(string TargetType, string Field, string Status)> proposals)
     {
         var tasks = proposals.Select(p => (Task: TaskOf(p.TargetType, p.Field), p.Status)).ToList();
@@ -76,7 +76,7 @@ public static class AssistedDraftingMeasure
         }).ToList();
     }
 
-    /// <summary>Durée habituelle (médiane, en secondes) des demandes terminées d'une tâche sur 30 jours ; null sans demande.</summary>
+    /// <summary>Usual length (median, in seconds) of a task's requests finished over 30 days; null without a request.</summary>
     public static int? UsualSeconds(IEnumerable<double> seconds)
     {
         var sorted = seconds.Order().ToList();
@@ -86,11 +86,10 @@ public static class AssistedDraftingMeasure
 }
 
 /// <summary>
-/// RED-11 : mesure de la rédaction assistée, par tâche, sur 30 et 90 jours. Décisions des brouillons créés sur la période
-/// (acceptés tels quels, corrigés avec la part moyenne du texte modifiée, rejetés, expirés ; les ouverts attendent) ;
-/// brouillons écartés par la validation (forme, faits absents des sources) ; demandes terminées et en échec, et leur durée ;
-/// pour les articles, la part publiée dans les 30 jours après l'acceptation. Administration › Fonctionnalités optionnelles ›
-/// Rédaction assistée.
+/// RED-11: measurement of assisted drafting, per task, over 30 and 90 days. Decisions on the drafts created over the period
+/// (accepted as they are, corrected with the average share of the text changed, rejected, expired; open ones wait); drafts
+/// set aside by validation (form, facts absent from the sources); requests finished and failed, and their length; for
+/// articles, the share published within 30 days after acceptance. Administration › Optional features › Assisted drafting.
 /// </summary>
 [ApiController]
 [Route("api/admin/assisted-drafting/metrics")]
@@ -109,7 +108,7 @@ public class AssistedDraftingMetricsController(AppDbContext db) : ControllerBase
             .Select(p => (Task: AssistedDraftingMeasure.TaskOf(p.TargetType, p.Field), p.Status, p.CreatedAt, p.DecidedAt, p.After, p.FinalValue)).ToList();
         var requests = await db.AssistedDraftingRequests.AsNoTracking().Where(r => r.RequestedAt >= since)
             .Select(r => new { r.Task, r.Status, r.RequestedAt, r.FinishedAt, r.DiscardedSchema, r.DiscardedFacts }).ToListAsync(ct);
-        // RED-11 : un article accepté est publié dans les 30 jours si sa première version publiée (KB-15) l'est.
+        // RED-11: an accepted article is published within 30 days if its first published version (KB-15) is.
         var articleIds = proposals.Select(p => AssistedDraftingMeasure.ArticleIdOf(p.FinalValue)).OfType<int>().ToList();
         var firstPublished = await db.KnowledgeArticleVersions.AsNoTracking().Where(v => articleIds.Contains(v.ArticleId) && v.Version == 1)
             .ToDictionaryAsync(v => v.ArticleId, v => v.PublishedAt, ct);
@@ -142,7 +141,7 @@ public class AssistedDraftingMetricsController(AppDbContext db) : ControllerBase
                         Requests = asked.Count, Done = durations.Count, Failed = asked.Count(r => r.Status == AssistedDraftingRequest.Failed),
                         AverageSeconds = durations.Count == 0 ? 0 : (int)Math.Round(durations.Average()),
                         LongestSeconds = durations.Count == 0 ? 0 : (int)Math.Round(durations.Max()),
-                        // Articles seulement : la revue n'est pas publiée, elle remplit une description.
+                        // Articles only: the review is not published, it fills a description.
                         Published = m.Task == AssistedDraftingTasks.Article ? published : (int?)null,
                         PublishedShare = m.Task == AssistedDraftingTasks.Article ? AssistedDraftingMeasure.Share(published, kept.Count) : (int?)null,
                     };

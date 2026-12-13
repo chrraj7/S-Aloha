@@ -13,10 +13,9 @@ using System.Linq.Expressions;
 namespace SAloha.Api.Core.Records;
 
 /// <summary>
-/// API CRUD commune des processus : liste filtrée, détail, création avec
-/// référence, modification avec contrôle des statuts, suppression (Admin).
-/// Chaque module ne décrit que ce qui lui est propre (champs, statuts,
-/// statuts réservés aux gestionnaires, effets d'un changement de statut).
+/// Common CRUD API of the practices: filtered list, detail, creation with a reference, update with a status check,
+/// deletion (Admin). Each module only describes what is its own (fields, statuses, statuses reserved to managers,
+/// effects of a change of status).
 /// </summary>
 [ApiController]
 [Authorize(Policy = "User")]
@@ -24,17 +23,17 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
     where T : Record, new()
     where TDto : IRecordDto
 {
-    /// <summary>A2 (ADR-0016) : la réponse de l'API pour cet enregistrement — jamais l'entité EF elle-même.</summary>
+    /// <summary>A2 (ADR-0016): the API response for this record — never the EF entity itself.</summary>
     protected abstract TView View(T e);
 
     protected AppDbContext Db => db;
-    /// <summary>ORG-12 : l'heure de l'organisation (« aujourd'hui », bornes d'un jour).</summary>
+    /// <summary>ORG-12: the organisation's time ("today", bounds of a day).</summary>
     protected SAloha.Api.Core.Organisation.OrganisationClock Clock => HttpContext.RequestServices.GetRequiredService<SAloha.Api.Core.Organisation.OrganisationClock>();
     protected string Me => User.Identity?.Name ?? "";
     protected string MyDisplay => User.FindFirst("displayName")?.Value ?? Me;
     /// <summary>
-    /// Gestionnaire sur le périmètre de l'enregistrement traité (PER-06) : Manager
-    /// de ce périmètre, ou Admin. Hors d'une action sur un enregistrement, le rôle AD.
+    /// Manager on the perimeter of the record handled (PER-06): Manager of that perimeter, or Admin. Outside an action
+    /// on a record, the AD role.
     /// </summary>
     protected bool IsManager => _scope is not null && _perimeter is not null
         ? _scope.ManagerOn(_perimeter.Value)
@@ -42,31 +41,31 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
 
     private PerimeterScope? _scope;
     private int? _perimeter;
-    /// <summary>Portée de l'utilisateur (PER-03), chargée une fois par requête.</summary>
+    /// <summary>Scope of the user (PER-03), loaded once per request.</summary>
     protected async Task<PerimeterScope> ScopeAsync() => _scope ??= await Access.GetAsync();
     protected PerimeterAccess Access => HttpContext.RequestServices.GetRequiredService<PerimeterAccess>();
     private IFeatureGate Gate => HttpContext.RequestServices.GetRequiredService<IFeatureGate>();
     /// <summary>
-    /// Référentiel partagé (ADR-0014 D2) : enregistrements visibles de tous, quel que soit
-    /// leur périmètre (catalogue des services, articles publiés) ; null : aucun.
+    /// Shared reference data (ADR-0014 D2): records visible to everyone, whatever their perimeter (service catalogue,
+    /// published articles); null: none.
     /// </summary>
     protected virtual Expression<Func<T, bool>>? SharedWithAll => null;
-    /// <summary>Visible de l'utilisateur : dans ses périmètres, ou partagé (PER-05).</summary>
+    /// <summary>Visible to the user: within their perimeters, or shared (PER-05).</summary>
     protected async Task<bool> VisibleAsync(T e) =>
         (await ScopeAsync()).Sees(e.PerimeterId) || (SharedWithAll?.Compile()(e) ?? false);
-    /// <summary>Pour les routes propres d'un module (impact, questionnaire…) : l'enregistrement est-il visible ?</summary>
+    /// <summary>For a module's own routes (impact, questionnaire…): is the record visible?</summary>
     protected async Task<bool> VisibleAsync(int id)
     {
         var e = await db.Set<T>().AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         return e is not null && await VisibleAsync(e);
     }
-    /// <summary>Enregistrements visibles de l'utilisateur (PER-05).</summary>
+    /// <summary>Records visible to the user (PER-05).</summary>
     protected async Task<IQueryable<T>> InScopeAsync(IQueryable<T> q)
     {
         var scope = await ScopeAsync();
         if (scope.Global) return q;
         var ids = scope.Ids.ToList();
-        // Une seule instance : chaque lecture de SharedWithAll construit une nouvelle expression.
+        // A single instance: each read of SharedWithAll builds a new expression.
         var shared = SharedWithAll;
         if (shared is null) return q.Where(x => ids.Contains(x.PerimeterId));
         var p = shared.Parameters[0];
@@ -74,119 +73,109 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
             Expression.Constant(ids), Expression.Property(p, nameof(Record.PerimeterId)));
         return q.Where(Expression.Lambda<Func<T, bool>>(Expression.OrElse(inScope, shared.Body), p));
     }
-    /// <summary>Les règles de gestionnaire valent désormais sur ce périmètre (PER-06).</summary>
+    /// <summary>The manager rules now apply on this perimeter (PER-06).</summary>
     protected void ActOn(int perimeterId) => _perimeter = perimeterId;
 
-    /// <summary>Préfixe de référence (INC, CHG…).</summary>
+    /// <summary>Reference prefix (INC, CHG…).</summary>
     protected abstract string Code { get; }
-    /// <summary>Type de l'enregistrement dans les liens inter-processus.</summary>
+    /// <summary>Type of the record in the links across practices.</summary>
     protected abstract string LinkType { get; }
-    /// <summary>Statuts admis ; le premier est le statut de création par défaut.</summary>
+    /// <summary>Allowed statuses; the first one is the default creation status.</summary>
     protected abstract string[] Statuses { get; }
-    /// <summary>Référentiel : création et modification réservées aux gestionnaires.</summary>
+    /// <summary>Reference data: creation and update reserved to managers.</summary>
     protected virtual bool ManagerOnly => false;
-    /// <summary>Droit de créer : par défaut, tous les rôles, ou les gestionnaires si <see cref="ManagerOnly"/>.</summary>
+    /// <summary>Right to create: by default, every role, or the managers if <see cref="ManagerOnly"/>.</summary>
     protected virtual bool CanCreate() => !ManagerOnly || IsManager;
     /// <summary>
-    /// Droit de modifier cet enregistrement, évalué sur les valeurs enregistrées
-    /// (avant la recopie du DTO) : un projet se modifie par son chef de projet,
-    /// qui n'est pas forcément gestionnaire.
+    /// Right to change this record, evaluated on the saved values (before the DTO is copied): a project is changed by
+    /// its project manager, who is not necessarily a manager.
     /// </summary>
     protected virtual bool CanEdit(T e) => !ManagerOnly || IsManager;
 
-    /// <summary>Recopie les champs propres au processus : message d'erreur (400) ou null.</summary>
+    /// <summary>Copies the fields specific to the practice: error message (400) or null.</summary>
     protected abstract string? Apply(T e, TDto dto, bool creating);
-    /// <summary>Contrôles nécessitant la base (existence d'un parent…).</summary>
+    /// <summary>Checks that need the database (existence of a parent…).</summary>
     protected virtual Task<string?> ValidateAsync(T e) => Task.FromResult<string?>(null);
-    /// <summary>Statut de création : le premier statut, sauf règle propre au processus.</summary>
+    /// <summary>Creation status: the first status, unless a rule specific to the practice says otherwise.</summary>
     protected virtual string InitialStatus(T e) => Statuses[0];
     /// <summary>
-    /// Doublon interdit (ex. deux CI de même nom dans un environnement) : message
-    /// d'erreur, renvoyé en 409, ou null. Vérifié à la création et à chaque modification.
+    /// Forbidden duplicate (e.g. two CIs with the same name in an environment): error message, returned as 409, or
+    /// null. Checked at creation and at each update.
     /// </summary>
     protected virtual Task<string?> ConflictAsync(T e) => Task.FromResult<string?>(null);
-    /// <summary>Inventaires (CI, services) : le statut de création est choisi à la saisie.</summary>
+    /// <summary>Inventories (CIs, services): the creation status is chosen at input.</summary>
     protected virtual bool StatusChosenAtCreation => false;
     /// <summary>
-    /// Transitions permises (SOC-05), tableau § 4 de chaque pratique : pour chaque
-    /// statut, les statuts accessibles. Null : transitions libres (SOC-04). Les
-    /// retours décidés par l'API (StatusAfterEdit) ne passent pas par ce graphe.
+    /// Allowed transitions (SOC-05), table § 4 of each practice: for each status, the reachable statuses. Null: free
+    /// transitions (SOC-04). The returns decided by the API (StatusAfterEdit) do not go through this graph.
     /// </summary>
     protected virtual IReadOnlyDictionary<string, string[]>? Transitions => null;
 
     private static readonly string[] ClosedNames = ["Closed", "Closed", "Rejected", "Rejected", "Cancelled", "Completed", "Abandoned", "Retired"];
 
     /// <summary>
-    /// SOC-15 : statuts finaux de la pratique — sans transition sortante, ou de clôture (Clos,
-    /// Rejeté, Annulée…). Un enregistrement terminé ne se modifie que par un gestionnaire ; un
-    /// User le rouvre par une transition permise.
+    /// SOC-15: final statuses of the practice — without an outgoing transition, or closing ones (Closed, Rejected,
+    /// Cancelled…). A finished record is only changed by a manager; a User reopens it through an allowed transition.
     /// </summary>
     protected virtual IReadOnlyCollection<string> FinalStatuses => Transitions is null ? []
         : Statuses.Where(s => ClosedNames.Contains(s) || Transitions.TryGetValue(s, out var next) && next.Length == 0).ToList();
-    /// <summary>Statuts que seul un gestionnaire peut poser (autoriser, approuver, publier…).</summary>
+    /// <summary>Statuses only a manager can set (authorise, approve, publish…).</summary>
     protected virtual bool RequiresManager(string status) => false;
     /// <summary>
-    /// Variante selon le statut d'origine (réactiver un article archivé est une décision
-    /// de gestionnaire, le remettre en brouillon après une retouche ne l'est pas).
+    /// Variant according to the status of origin (reactivating an archived article is a manager's decision, putting it
+    /// back to draft after an edit is not).
     /// </summary>
     protected virtual bool RequiresManager(string from, string to) => RequiresManager(to);
     /// <summary>
-    /// Conditions du statut <paramref name="status"/> (résolution renseignée,
-    /// autorisation obtenue…) : message d'erreur (400) ou null. Vérifiées à
-    /// l'entrée dans le statut ET à chaque modification ultérieure : vider la
-    /// résolution d'un incident résolu est refusé comme le serait sa résolution
-    /// sans description. <c>e.Status</c> est encore le statut actuel.
+    /// Conditions of the status <paramref name="status"/> (resolution filled in, authorisation obtained…): error message
+    /// (400) or null. Checked on entering the status AND at each later update: emptying the resolution of a resolved
+    /// incident is refused as its resolution without a description would be. <c>e.Status</c> is still the current status.
     /// </summary>
     protected virtual string? CheckStatus(T e, string status) => null;
     /// <summary>
-    /// Variante de <see cref="CheckStatus"/> pour les conditions qui
-    /// interrogent la base (toutes les exigences d'une évaluation répondues…).
+    /// Variant of <see cref="CheckStatus"/> for the conditions that query the database (every requirement of an
+    /// assessment answered…).
     /// </summary>
     protected virtual Task<string?> CheckStatusAsync(T e, string status) => Task.FromResult(CheckStatus(e, status));
     /// <summary>
-    /// Statut auquel une modification faite par un non-gestionnaire ramène
-    /// l'enregistrement, ou null : un article publié retouché repasse en
-    /// brouillon, un changement autorisé modifié redemande une autorisation.
-    /// Appelé avant la recopie du DTO : <c>e</c> porte encore les valeurs
-    /// enregistrées. La modification d'un gestionnaire vaut validation, sauf ce que
-    /// <see cref="StatusAfterManagerEditAsync"/> décide.
+    /// Status to which a change made by a non-manager brings the record back, or null: an edited published article goes
+    /// back to draft, a changed authorised change asks for authorisation again. Called before the DTO is copied:
+    /// <c>e</c> still carries the saved values. A manager's change counts as validation, except what
+    /// <see cref="StatusAfterManagerEditAsync"/> decides.
     /// </summary>
     protected virtual string? StatusAfterEdit(T e, TDto dto) => null;
     /// <summary>
-    /// Variante pour un gestionnaire : les cas où sa modification ne vaut pas validation
-    /// (changement renvoyé au CAB, demandeur qui réécrit son propre changement…). Appelée,
-    /// comme <see cref="StatusAfterEdit"/>, avant la recopie du DTO.
+    /// Variant for a manager: the cases where their change does not count as validation (change sent back to the CAB,
+    /// requester who rewrites their own change…). Called, like <see cref="StatusAfterEdit"/>, before the DTO is copied.
     /// </summary>
     protected virtual Task<string?> StatusAfterManagerEditAsync(T e, TDto dto) => Task.FromResult<string?>(null);
     /// <summary>
-    /// Statut auquel la modification ramène l'enregistrement, décidé après la recopie du DTO et
-    /// <see cref="ValidateAsync"/>, sur les valeurs normalisées (service résolu, valeurs reprises
-    /// d'un modèle), pour tout rôle ; null : rien. Ne s'applique que si les deux précédents n'ont
-    /// rien décidé.
+    /// Status to which the change brings the record back, decided after the DTO is copied and after
+    /// <see cref="ValidateAsync"/>, on the normalised values (service resolved, values taken from a model), for every
+    /// role; null: nothing. Only applies if the two previous ones have decided nothing.
     /// </summary>
     protected virtual string? StatusAfterValidation(T e) => null;
-    /// <summary>Effets d'un changement de statut (horodatages) ; <c>from</c> vide à la création.</summary>
+    /// <summary>Effects of a change of status (timestamps); <c>from</c> empty at creation.</summary>
     protected virtual void OnStatusChanged(T e, string from) { }
     /// <summary>
-    /// Juste avant l'enregistrement (création et modification) : valeurs calculées
-    /// qui interrogent la base (échéance SLA d'un incident, INC-21).
+    /// Just before saving (creation and update): computed values that query the database (SLA due date of an incident,
+    /// INC-21).
     /// </summary>
     protected virtual Task BeforeSaveAsync(T e, bool creating) => Task.CompletedTask;
     /// <summary>
-    /// PER-07 : condition propre à la pratique pour changer de périmètre (droits déjà vérifiés),
-    /// avant toute modification ; un message refuse le déplacement (400).
+    /// PER-07: condition specific to the practice for changing perimeter (rights already checked), before any change; a
+    /// message refuses the move (400).
     /// </summary>
     protected virtual Task<string?> CheckMoveAsync(T e, int to) => Task.FromResult<string?>(null);
-    /// <summary>Notifications de l'enregistrement (SOC-21), envoyées après l'enregistrement.</summary>
+    /// <summary>Alerts of the record (SOC-21), sent after the save.</summary>
     protected Notifier Notify => HttpContext.RequestServices.GetRequiredService<Notifier>();
     /// <summary>
-    /// Événements propres à la pratique (§ 6 de son document) : <paramref name="from"/> est le
-    /// statut quitté (null s'il n'a pas changé, vide à la création). L'affectation au
-    /// responsable est notifiée par le socle.
+    /// Events specific to the practice (§ 6 of its document): <paramref name="from"/> is the status left (null if it
+    /// has not changed, empty at creation). The assignment to the owner is notified by the base.
     /// </summary>
     protected virtual void OnNotify(T e, string? from, Notifier n) { }
 
-    /// <summary>SOC-21 : affectation au nouveau responsable, puis événements de la pratique.</summary>
+    /// <summary>SOC-21: assignment to the new owner, then events of the practice.</summary>
     private async Task NotifyAsync(T e, string? from, (string? Type, string? Id) ownerBefore)
     {
         var n = Notify;
@@ -197,28 +186,26 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         await n.SaveAsync();
     }
 
-    /// <summary>Après la création (référence attribuée, enregistré) : éléments dépendants à créer.</summary>
+    /// <summary>After creation (reference given, saved): dependent elements to create.</summary>
     protected virtual Task OnCreatedAsync(T e) => Task.CompletedTask;
     protected virtual IQueryable<T> Filter(IQueryable<T> q) => q;
     /// <summary>
-    /// Filtre que la base ne sait pas calculer (état SLA d'un incident) : appliqué en mémoire, avant la
-    /// pagination ; null s'il n'y en a pas pour cette requête.
+    /// Filter the database cannot compute (SLA state of an incident): applied in memory, before pagination; null if
+    /// there is none for this request.
     /// </summary>
     protected virtual Func<T, bool>? MemoryFilter() => null;
     protected virtual IQueryable<T> Search(IQueryable<T> q, string key) =>
         q.Where(x => x.Title.ToLower().Contains(key) || x.Reference.ToLower().Contains(key));
     protected virtual IQueryable<T> WithDetails(IQueryable<T> q) => q;
     /// <summary>
-    /// Tri propre à la pratique (priorité, échéance) pour la clé <paramref name="key"/> du paramètre
-    /// <c>sort</c> ; null : clé inconnue de la pratique. Une date absente se range après les autres,
-    /// dans les deux sens.
+    /// Sort specific to the practice (priority, due date) for the key <paramref name="key"/> of the <c>sort</c>
+    /// parameter; null: key unknown to the practice. A missing date goes after the others, in both directions.
     /// </summary>
     protected virtual IOrderedQueryable<T>? SortBy(IQueryable<T> q, string key, bool descending) => null;
 
     /// <summary>
-    /// Ordre du registre : <c>reference</c>, <c>status</c> (dans l'ordre du cycle de vie, pas de
-    /// l'alphabet) ou une clé de la pratique, puis du plus récent au plus ancien ; sans clé connue,
-    /// du plus récent au plus ancien.
+    /// Order of the register: <c>reference</c>, <c>status</c> (in the order of the life cycle, not alphabetical) or a
+    /// key of the practice, then from newest to oldest; without a known key, from newest to oldest.
     /// </summary>
     private IOrderedQueryable<T> Order(IQueryable<T> q, string? sort)
     {
@@ -234,7 +221,7 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         return by is null ? q.OrderByDescending(x => x.CreatedAt) : by.ThenByDescending(x => x.CreatedAt);
     }
 
-    /// <summary>Rang d'un statut dans <see cref="Statuses"/>, calculé par la base (<c>CASE</c>).</summary>
+    /// <summary>Rank of a status in <see cref="Statuses"/>, computed by the database (<c>CASE</c>).</summary>
     private Expression<Func<T, int>> StatusRank()
     {
         var x = Expression.Parameter(typeof(T), "x");
@@ -245,15 +232,14 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         return Expression.Lambda<Func<T, int>>(rank, x);
     }
 
-    /// <summary>Lignes du registre : un module allège ici ses champs volumineux (contenu, plans).</summary>
+    /// <summary>Rows of the register: a module lightens its bulky fields here (content, plans).</summary>
     protected virtual async Task<IEnumerable<object>> ListItems(IQueryable<T> q) => (await q.ToListAsync()).Select(e => (object)View(e)!);
 
     /// <summary>
-    /// Registre de la pratique. F15, constat 12 : avec <c>page</c> (et <c>size</c>, 25 par défaut, 200 au
-    /// plus), une page seulement et le total dans l'en-tête <c>X-Total-Count</c> ; le corps reste un
-    /// tableau. Sans <c>page</c>, le registre entier, comme avant (serveur MCP, application mobile).
-    /// <c>sort</c> choisit l'ordre (<c>reference</c>, <c>status</c>, clés de la pratique ; préfixe <c>-</c> :
-    /// décroissant) ; absent ou inconnu, du plus récent au plus ancien.
+    /// Register of the practice. F15, finding 12: with <c>page</c> (and <c>size</c>, 25 by default, 200 at most), one
+    /// page only and the total in the <c>X-Total-Count</c> header; the body stays an array. Without <c>page</c>, the
+    /// whole register, as before (MCP server, mobile application). <c>sort</c> chooses the order (<c>reference</c>,
+    /// <c>status</c>, keys of the practice; prefix <c>-</c>: descending); absent or unknown, from newest to oldest.
     /// </summary>
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] string? status, [FromQuery] string? q, [FromQuery] string? owner,
@@ -262,13 +248,13 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         var query = Filter(await InScopeAsync(db.Set<T>().AsNoTracking()));
         if (perimeter is not null) query = query.Where(x => x.PerimeterId == perimeter);
         if (!string.IsNullOrEmpty(status)) query = query.Where(x => x.Status == status);
-        // Insensible à la casse, comme l'annuaire (M2, M5).
+        // Case-insensitive, like the directory (M2, M5).
         if (!string.IsNullOrWhiteSpace(q)) query = Search(query, q.Trim().ToLower());
         if (!string.IsNullOrEmpty(owner))
         {
             if (owner == "me")
             {
-                // SOC-10 : « les miens » comprend ce qui est confié à l'un de mes groupes AD.
+                // SOC-10: "mine" includes what is assigned to one of my AD groups.
                 var me = User.MeKey();
                 var groups = User.GroupKeys();
                 query = query.Where(x => x.OwnerId != null && (x.OwnerType == "Group"
@@ -295,7 +281,7 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         return Ok(await ListItems(ordered.Skip(skip).Take(take)));
     }
 
-    /// <summary>Graphe des transitions permises, pour proposer les seuls statuts accessibles.</summary>
+    /// <summary>Graph of the allowed transitions, to offer only the reachable statuses.</summary>
     [HttpGet("transitions")]
     public IActionResult GetTransitions() => Ok(Transitions ?? StatusGraph.Free(Statuses));
 
@@ -303,15 +289,15 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
     public async Task<ActionResult<TView>> Get(int id)
     {
         var e = await WithDetails(db.Set<T>().AsNoTracking()).FirstOrDefaultAsync(x => x.Id == id);
-        // Hors de ses périmètres, l'enregistrement n'existe pas pour l'utilisateur (PER-05).
+        // Outside their perimeters, the record does not exist for the user (PER-05).
         return e is null || !await VisibleAsync(e) ? NotFound() : Ok(View(e));
     }
 
     [HttpPost]
     public async Task<ActionResult<TView>> Create(TDto dto)
     {
-        // PER-04 : périmètre obligatoire, proposé quand l'utilisateur n'en a qu'un ; on ne
-        // crée que dans un périmètre où l'on est affecté.
+        // PER-04: perimeter required, proposed when the user only has one; records are only created in a perimeter
+        // one is assigned to.
         await ScopeAsync();
         var (perimeterId, refused, forbidden) = await Access.ChooseAsync(dto.PerimeterId);
         if (forbidden) return Forbid();
@@ -322,12 +308,12 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         var error = Fill(probe, dto, true) ?? await ValidateAsync(probe)
             ?? (StatusChosenAtCreation ? Allowed.Check("Status", dto.Status, Statuses, optional: true) : null);
         if (error is not null) return BadRequest(new { message = error });
-        // Les conditions du statut de création s'appliquent aussi (CI En service : propriétaire, CFG-11).
+        // The conditions of the creation status apply too (In service CI: owner, CFG-11).
         var chosen = StatusChosenAtCreation && !string.IsNullOrEmpty(dto.Status);
         var initial = chosen ? dto.Status! : InitialStatus(probe);
-        // Le statut choisi à la création n'ouvre pas ce que la transition réserve au gestionnaire
-        // (CI créé d'emblée Retiré, CFG-12). Le statut initial par défaut n'est pas concerné :
-        // certaines pratiques réservent toute transition (notifications réglementaires).
+        // The status chosen at creation does not open what the transition reserves to the manager (CI created as
+        // Retired straight away, CFG-12). The default initial status is not concerned: some practices reserve every
+        // transition (regulatory notifications).
         if (chosen && RequiresManager("", initial) && !IsManager) return Forbid();
         error = await CheckStatusAsync(probe, initial);
         if (error is not null) return BadRequest(new { message = error });
@@ -345,7 +331,7 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         });
         await BeforeSaveAsync(e, true);
         await db.SaveChangesAsync();
-        // TRI-09 : suggestions d'une fonctionnalité optionnelle appliquées à la saisie, pour l'origine et la mesure.
+        // TRI-09: suggestions of an optional feature applied while typing, for the origin and the measurement.
         await ProposalDecisions.RecordAppliedAsync(db, Gate, LinkType, e, Request.Headers[ProposalDecisions.SuggestionsHeader], Me, MyDisplay);
         await OnCreatedAsync(e);
         await NotifyAsync(e, "", (null, null));
@@ -358,38 +344,38 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         var e = await db.Set<T>().FindAsync(id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
         var scope = await ScopeAsync();
-        // Partagé mais hors de ses périmètres (article publié d'une autre entité) : lecture seule.
+        // Shared but outside their perimeters (published article of another entity): read-only.
         if (!scope.Sees(e.PerimeterId)) return Forbid();
         ActOn(e.PerimeterId);
         if (!CanEdit(e)) return Forbid();
-        // OPT-15 : cette modification applique une proposition d'une fonctionnalité optionnelle ;
-        // elle passe par toutes les règles de la pratique, et le journal d'audit en garde l'origine.
+        // OPT-15: this change applies a proposal of an optional feature; it goes through all the rules of the
+        // practice, and the audit log keeps its origin.
         Proposal? proposal = null;
         ProposalFields.Field? proposed = null;
         if (Request.Headers.TryGetValue(ProposalDecisions.Header, out var proposalHeader))
         {
             if (!int.TryParse(proposalHeader, out var proposalId)) return BadRequest(new { message = "Invalid proposal." });
             proposal = await db.Proposals.FirstOrDefaultAsync(p => p.Id == proposalId && p.TargetType == LinkType && p.TargetId == id && p.Status == Proposal.Open);
-            // RED-09 : un brouillon n'existe que pour son demandeur.
+            // RED-09: a draft only exists for its requester.
             if (proposal is null || !await Gate.IsEnabledAsync(proposal.Feature) || !ProposalDecisions.SeenBy(proposal, Me))
                 return NotFound(new { message = "Proposal not found or already decided." });
             proposed = ProposalFields.Of(proposal.TargetType, proposal.Field);
-            // Une proposition sur deux enregistrements (fusion, CMA-05) se décide par sa route propre.
+            // A proposal on two records (merge, CMA-05) is decided through its own route.
             if (proposed is { Pair: true })
                 return BadRequest(new { message = "This proposal concerns two records: it is decided through its own route." });
-            // RED-09 : un brouillon d'article s'accepte par la création de l'article.
+            // RED-09: an article draft is accepted by creating the article.
             if (proposed is { OwnRoute: true })
                 return BadRequest(new { message = "This draft is accepted through its own route: POST /api/assisted-drafting/proposals/{id}/article." });
-            // RED-09 : un brouillon n'est jamais périmé ; la relecture dit seulement que la fiche a changé.
+            // RED-09: a draft is never stale; the review only says that the record has changed.
             if (proposed is not { Draft: true } && e.UpdatedAt > proposal.CreatedAt)
                 return Conflict(new { message = $"Outdated proposal: {e.Reference} has been changed since; it will be recomputed." });
         }
-        // Valeur du champ proposé avant la saisie : un brouillon de revue complète la description existante (RED-09).
+        // Value of the proposed field before the input: a review draft completes the existing description (RED-09).
         var current = proposed?.Read(e);
-        // SOC-15 : un enregistrement terminé se modifie par un gestionnaire ; un User le rouvre.
+        // SOC-15: a finished record is changed by a manager; a User reopens it.
         if (!IsManager && FinalStatuses.Contains(e.Status) && (dto.Status is null || dto.Status == e.Status))
             return StatusCode(403, new { message = $"{e.Reference} is {e.Status.ToLowerInvariant()}: only a manager changes it; reopen it to take it up again, if the practice allows." });
-        // PER-07 : changer de périmètre exige d'être gestionnaire des deux (ou Admin).
+        // PER-07: changing perimeter requires being a manager of both (or Admin).
         var moveTo = dto.PerimeterId is { } wanted && wanted != e.PerimeterId ? wanted : (int?)null;
         if (moveTo is not null)
         {
@@ -436,12 +422,12 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
             await db.SaveChangesAsync();
         if (proposal is not null)
         {
-            // Valeur retenue : celle proposée (acceptée), ou une autre saisie par l'utilisateur (corrigée).
+            // Value kept: the proposed one (accepted), or another one entered by the user (corrected).
             var final = proposed?.Read(e);
             var expected = proposed?.Expected?.Invoke(current, proposal.After) ?? proposal.After;
             await ProposalDecisions.DecideAsync(db, proposal, final == expected ? Proposal.Accepted : Proposal.Corrected, final, MyDisplay);
         }
-        // SOC-23 : la lecture filtre sur le périmètre copié dans la notification ; il suit le déplacement.
+        // SOC-23: reading filters on the perimeter copied into the alert; it follows the move.
         if (moveTo is not null)
             await db.Notifications.Where(n => n.TargetType == LinkType && n.TargetId == id)
                 .ExecuteUpdateAsync(u => u.SetProperty(n => n.PerimeterId, moveTo.Value));
@@ -450,9 +436,8 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
     }
 
     /// <summary>
-    /// OPT-15 : propositions ouvertes des fonctionnalités activées sur cet enregistrement visible ;
-    /// un motif ne cite que ce que l'utilisateur voit. Une proposition périmée (enregistrement modifié
-    /// depuis) est signalée : elle ne s'accepte plus.
+    /// OPT-15: open proposals of the enabled features on this visible record; a reason only cites what the user sees.
+    /// A stale proposal (record changed since) is flagged: it can no longer be accepted.
     /// </summary>
     [HttpGet("{id:int}/proposals")]
     public async Task<IActionResult> ListProposals(int id)
@@ -460,13 +445,13 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         var e = await db.Set<T>().AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
         var enabled = (await Gate.EnabledAsync()).ToList();
-        // RED-09 : un brouillon de la rédaction assistée ne se montre qu'à son demandeur.
+        // RED-09: a draft of assisted drafting is only shown to its requester.
         var me = Me.ToLowerInvariant();
         var proposals = await db.Proposals.AsNoTracking()
             .Where(p => p.TargetType == LinkType && p.TargetId == id && p.Status == Proposal.Open && enabled.Contains(p.Feature)
                 && (p.RequestedBy == null || p.RequestedBy == me))
             .OrderBy(p => p.Id).ToListAsync();
-        // RED-09 : un brouillon n'est jamais périmé ; il dit si la fiche a changé depuis sa demande.
+        // RED-09: a draft is never stale; it says whether the record has changed since its request.
         var requestIds = proposals.Select(p => p.RequestId).OfType<int>().ToList();
         var askedAt = await db.AssistedDraftingRequests.AsNoTracking().Where(r => requestIds.Contains(r.Id))
             .ToDictionaryAsync(r => r.Id, r => r.RequestedAt);
@@ -487,7 +472,7 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
             Changed: p.RequestedBy is not null && e.UpdatedAt > (p.RequestId is { } r ? askedAt.GetValueOrDefault(r, p.CreatedAt) : p.CreatedAt))));
     }
 
-    /// <summary>OPT-15 : rejeter une proposition, avec le droit de modifier l'enregistrement.</summary>
+    /// <summary>OPT-15: rejecting a proposal, with the right to change the record.</summary>
     [HttpPost("{id:int}/proposals/{proposalId:int}/reject")]
     public async Task<IActionResult> RejectProposal(int id, int proposalId)
     {
@@ -498,7 +483,7 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         ActOn(e.PerimeterId);
         if (!CanEdit(e)) return Forbid();
         var proposal = await db.Proposals.FirstOrDefaultAsync(p => p.Id == proposalId && p.TargetType == LinkType && p.TargetId == id && p.Status == Proposal.Open);
-        // RED-09 : seul le demandeur écarte son brouillon.
+        // RED-09: only the requester sets their draft aside.
         if (proposal is null || !await Gate.IsEnabledAsync(proposal.Feature) || !ProposalDecisions.SeenBy(proposal, Me))
             return NotFound(new { message = "Proposal not found or already decided." });
         await ProposalDecisions.DecideAsync(db, proposal, Proposal.Rejected, null, MyDisplay);
@@ -506,8 +491,8 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
     }
 
     /// <summary>
-    /// SOC-14 : ce que la suppression emporterait — liens, commentaires, notifications et
-    /// dépendants supprimés en cascade (analyses, relations, accords…) — pour la confirmation.
+    /// SOC-14: what the deletion would take with it — links, comments, alerts and dependants deleted in cascade
+    /// (analyses, relationships, agreements…) — for the confirmation.
     /// </summary>
     [HttpGet("{id:int}/deletion")]
     [Authorize(Policy = "Admin")]
@@ -536,15 +521,15 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
         if (e is null) return NotFound();
         db.Set<T>().Remove(e);
         ItemLinks.RemoveFor(db, LinkType, id);
-        // OPT-17 : ses propositions aussi, et ses demandes de brouillon (RED-14).
+        // OPT-17: its proposals too, and its draft requests (RED-14).
         db.Proposals.RemoveRange(db.Proposals.Where(p => p.TargetType == LinkType && p.TargetId == id));
         db.AssistedDraftingRequests.RemoveRange(db.AssistedDraftingRequests.Where(r => r.TargetType == LinkType && r.TargetId == id));
-        // SOC-24 : ses commentaires partent avec lui.
+        // SOC-24: its comments go with it.
         db.Comments.RemoveRange(db.Comments.Where(c => c.TargetType == LinkType && c.TargetId == id));
-        // SOC-25 : ses pièces jointes aussi, base puis stockage.
+        // SOC-25: its attachments too, database then storage.
         var attachments = await db.Attachments.Where(a => a.TargetType == LinkType && a.TargetId == id).ToListAsync();
         db.Attachments.RemoveRange(attachments);
-        // SOC-21 : ses notifications aussi (elles mèneraient à une fiche disparue).
+        // SOC-21: its alerts too (they would lead to a record that has gone).
         var notifications = db.Notifications.Where(n => n.TargetType == LinkType && n.TargetId == id);
         db.NotificationReads.RemoveRange(db.NotificationReads.Where(r => notifications.Any(n => n.Id == r.NotificationId)));
         db.Notifications.RemoveRange(notifications);
@@ -556,12 +541,11 @@ public abstract class RecordController<T, TDto, TView>(AppDbContext db) : Contro
     }
 
     /// <summary>
-    /// Réaffectation d'un enregistrement engagé (décision du 2026-11-09) : seul son responsable
-    /// d'avant l'envoi (ou un membre du groupe responsable) ou un gestionnaire en change le
-    /// responsable. Sans cela, un tiers se désignait d'un premier envoi, puis faisait au second
-    /// la transition réservée au responsable. Sans responsable, la première désignation revient
-    /// au gestionnaire (décision du 2026-11-17) : sinon le même détour restait ouvert.
-    /// À appeler après <c>Fill</c>, depuis le contrôle de statut de la pratique.
+    /// Reassignment of a record under way (decision of 2026-11-09): only its owner before the submission (or a member of
+    /// the owner group) or a manager changes its owner. Without this, a third party named themselves in a first
+    /// submission, then made in the second the transition reserved to the owner. Without an owner, the first naming falls
+    /// to the manager (decision of 2026-11-17): otherwise the same detour stayed open. To be called after <c>Fill</c>,
+    /// from the practice's status check.
     /// </summary>
     protected bool ReassignedByThirdParty(T e)
     {

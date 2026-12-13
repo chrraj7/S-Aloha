@@ -10,10 +10,10 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 
 /// <summary>
-/// CMA-01 : une analyse de la CMDB assistée, lancée par un gestionnaire sur tout un périmètre ou sur une sélection de CI,
-/// avec ses tâches (CMA-02). Une seule à la fois par périmètre (index unique filtré sur les analyses actives) ; En file,
-/// puis En cours, Terminée ou En échec, motif gardé (OPT-28). Le conteneur <c>features</c> la reçoit par le fil
-/// d'événements et en rend compte par le port interne.
+/// CMA-01: an assisted CMDB analysis, launched by a manager on a whole perimeter or on a selection of CIs,
+/// with its tasks (CMA-02). Only one at a time per perimeter (unique index filtered on the active analyses); Queued,
+/// then In progress, Finished or Failed, reason kept (OPT-28). The <c>features</c> container receives it through the
+/// event stream and reports on it through the internal port.
 /// </summary>
 public class AssistedCmdbAnalysis : IHasPerimeter
 {
@@ -23,30 +23,30 @@ public class AssistedCmdbAnalysis : IHasPerimeter
 
     public int Id { get; set; }
     public int PerimeterId { get; set; }
-    /// <summary>Tâches choisies (clés de <see cref="AssistedCmdbTasks"/>), séparées par des virgules.</summary>
+    /// <summary>Chosen tasks (keys of <see cref="AssistedCmdbTasks"/>), separated by commas.</summary>
     [MaxLength(100)] public string Tasks { get; set; } = "";
-    /// <summary>CI choisis, séparés par des virgules ; null : tout le périmètre (hors CI retirés).</summary>
+    /// <summary>Chosen CIs, separated by commas; null: the whole perimeter (retired CIs excluded).</summary>
     public string? ItemIds { get; set; }
     [MaxLength(20)] public string Status { get; set; } = Queued;
     [MaxLength(500)] public string? Reason { get; set; }
-    /// <summary>CI analysés : la sélection, ou les CI du périmètre au lancement.</summary>
+    /// <summary>CIs analysed: the selection, or the CIs of the perimeter at launch.</summary>
     public int ItemCount { get; set; }
     public int ProposalCount { get; set; }
-    /// <summary>CMA-09 : propositions écartées (non conformes).</summary>
+    /// <summary>CMA-09: proposals set aside (non-compliant).</summary>
     public int RejectedCount { get; set; }
     [MaxLength(200)] public string RequestedBy { get; set; } = "";
     [MaxLength(200)] public string RequestedByDisplayName { get; set; } = "";
     public DateTime RequestedAt { get; set; } = DateTime.UtcNow;
     public DateTime? StartedAt { get; set; }
     public DateTime? FinishedAt { get; set; }
-    /// <summary>Dernier compte rendu du conteneur ; sans nouvelles depuis <c>AssistedCmdb:StaleMinutes</c>, l'analyse est interrompue.</summary>
+    /// <summary>Last report of the container; with no news for <c>AssistedCmdb:StaleMinutes</c>, the analysis is interrupted.</summary>
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public List<string> TaskList => Tasks.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
     public List<int>? ItemList => ItemIds?.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToList();
 }
 
-/// <summary>CMA-02 : les tâches d'une analyse, clé et libellé.</summary>
+/// <summary>CMA-02: the tasks of an analysis, key and label.</summary>
 public static class AssistedCmdbTasks
 {
     public const string Rename = "rename", Normalize = "normalize", Reclassify = "reclassify", Merge = "merge", Relate = "relate",
@@ -60,15 +60,15 @@ public static class AssistedCmdbTasks
 }
 
 /// <summary>
-/// CMA-12 : réglages de la CMDB assistée, par l'Admin (OPT-02) : tâches proposées aux gestionnaires, CI au plus par
-/// analyse (de 20 à 500 ; <c>AssistedCmdb:MaxItems</c> reste le plafond de l'exploitation), paires au plus par requête de
-/// Fusionner (de 10 à 50, CMA-06), aide au sas (CMA-08). Une tâche retirée n'est plus lancée, ni traitée par le conteneur.
+/// CMA-12: settings of the assisted CMDB, by the Admin (OPT-02): tasks offered to managers, CIs at most per
+/// analysis (from 20 to 500; <c>AssistedCmdb:MaxItems</c> stays the operator's ceiling), pairs at most per Merge
+/// request (from 10 to 50, CMA-06), staging help (CMA-08). A removed task is no longer launched, nor handled by the container.
 /// </summary>
 public record AssistedCmdbSettings : IFeatureSettings
 {
     public const int MinItems = 20, MaxItemsCeiling = 500, MinPairs = 10, MaxPairs = 50;
 
-    /// <summary>CMA-11 : par défaut, les tâches mesurées à 70 % de précision au moins (Normaliser, Fusionner, Relier coupées).</summary>
+    /// <summary>CMA-11: by default, the tasks measured at 70 % precision at least (Normalise, Merge, Relate switched off).</summary>
     public static readonly string[] DefaultTasks = [AssistedCmdbTasks.Rename, AssistedCmdbTasks.Reclassify, AssistedCmdbTasks.Criticality];
 
     public string[] Tasks { get; init; } = [.. DefaultTasks];
@@ -86,7 +86,7 @@ public record AssistedCmdbSettings : IFeatureSettings
         return null;
     }
 
-    /// <summary>Les tâches sans doublon, dans l'ordre de la liste (CMA-02).</summary>
+    /// <summary>The tasks without duplicates, in the order of the list (CMA-02).</summary>
     public AssistedCmdbSettings Normalized() => this with { Tasks = [.. AssistedCmdbTasks.Labels.Keys.Where(Tasks.Contains)] };
 
     public IEnumerable<(string Label, string Value)> Traced()
@@ -104,7 +104,7 @@ public record AssistedCmdbSettings : IFeatureSettings
         Of(await FeatureSettings.RowAsync(db, FeatureCatalog.AssistedCmdb, ct));
 }
 
-/// <summary>Lancement : périmètre, tâches, et CI choisis (absents : tout le périmètre).</summary>
+/// <summary>Launch: perimeter, tasks, and chosen CIs (absent: the whole perimeter).</summary>
 public record AnalysisInput(int? PerimeterId, string[]? Tasks, int[]? ConfigurationItemIds);
 
 public record AssistedCmdbAnalysisView(int Id, int PerimeterId, string PerimeterName, List<string> Tasks, bool WholePerimeter, int ItemCount,
@@ -117,8 +117,8 @@ public record AssistedCmdbAnalysisView(int Id, int PerimeterId, string Perimeter
 }
 
 /// <summary>
-/// Configuration › CMDB assistée : lancer et suivre les analyses (CMA-01), gestionnaires du périmètre. La CMDB assistée
-/// coupée, les routes n'existent pas (OPT-04).
+/// Configuration › Assisted CMDB: launching and following the analyses (CMA-01), managers of the perimeter. With the
+/// assisted CMDB switched off, the routes do not exist (OPT-04).
 /// </summary>
 [ApiController]
 [Route("api/assisted-cmdb/analyses")]
@@ -126,14 +126,14 @@ public record AssistedCmdbAnalysisView(int Id, int PerimeterId, string Perimeter
 [RequiresFeature(FeatureCatalog.AssistedCmdb)]
 public class AssistedCmdbAnalysesController(AppDbContext db, PerimeterAccess access, IConfiguration config) : ControllerBase
 {
-    /// <summary>CMA-01, CMA-12 : le réglage de l'Admin, sous le plafond de l'exploitation.</summary>
+    /// <summary>CMA-01, CMA-12: the Admin's setting, under the operator's ceiling.</summary>
     private int MaxItems(AssistedCmdbSettings settings) => Math.Max(1, Math.Min(config.GetValue("AssistedCmdb:MaxItems", 500), settings.MaxItems));
     private int StaleMinutes => Math.Max(1, config.GetValue("AssistedCmdb:StaleMinutes", 30));
 
     private async Task<Dictionary<int, string>> PerimeterNamesAsync() =>
         await db.Perimeters.AsNoTracking().ToDictionaryAsync(p => p.Id, p => p.Name);
 
-    /// <summary>CMA-12 : ce que l'Admin a réglé et dont l'interface a besoin : tâches proposées, CI au plus, aide au sas.</summary>
+    /// <summary>CMA-12: what the Admin has set and the interface needs: tasks offered, CIs at most, staging help.</summary>
     [HttpGet("~/api/assisted-cmdb/settings")]
     public async Task<IActionResult> Settings()
     {
@@ -154,7 +154,7 @@ public class AssistedCmdbAnalysesController(AppDbContext db, PerimeterAccess acc
         if (tasks.Count == 0) return BadRequest(new { message = "Choose at least one task." });
         if (tasks.FirstOrDefault(t => !AssistedCmdbTasks.Labels.ContainsKey(t)) is { } unknown)
             return BadRequest(new { message = $"Unknown task: “{unknown}”. Values: {string.Join(", ", AssistedCmdbTasks.Labels.Keys)}." });
-        // CMA-12 : une tâche que l'Admin ne propose pas ne se lance pas.
+        // CMA-12: a task the Admin does not offer is not launched.
         var settings = await AssistedCmdbSettings.ReadAsync(db);
         if (tasks.FirstOrDefault(t => !settings.Tasks.Contains(t)) is { } cut)
             return BadRequest(new { message = $"Task not proposed by the administrator: “{AssistedCmdbTasks.Labels[cut]}”." });
@@ -180,7 +180,7 @@ public class AssistedCmdbAnalysesController(AppDbContext db, PerimeterAccess acc
                 return BadRequest(new { message = $"The perimeter has {count} CIs: choose {maxItems} at most." });
         }
 
-        // Sans compte rendu du conteneur depuis trop longtemps, une analyse active est interrompue et ne bloque plus.
+        // Without a report from the container for too long, an active analysis is interrupted and no longer blocks.
         var stale = DateTime.UtcNow.AddMinutes(-StaleMinutes);
         foreach (var old in await db.AssistedCmdbAnalyses.Where(a => a.PerimeterId == perimeter
                      && AssistedCmdbAnalysis.ActiveStatuses.Contains(a.Status) && a.UpdatedAt < stale).ToListAsync())
@@ -203,14 +203,14 @@ public class AssistedCmdbAnalysesController(AppDbContext db, PerimeterAccess acc
         }
         catch (DbUpdateException)
         {
-            // Deux lancements simultanés : l'index unique des analyses actives n'en garde qu'un.
+            // Two simultaneous launches: the unique index of the active analyses keeps only one.
             return Conflict(new { message = "An analysis has just been started on this perimeter." });
         }
         var names = await PerimeterNamesAsync();
         return Accepted(AssistedCmdbAnalysisView.From(analysis, names.GetValueOrDefault(analysis.PerimeterId, "")));
     }
 
-    /// <summary>Analyses des périmètres dont l'utilisateur est gestionnaire, les plus récentes d'abord (50).</summary>
+    /// <summary>Analyses of the perimeters the user manages, newest first (50).</summary>
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] int? perimeter)
     {
@@ -238,13 +238,13 @@ public class AssistedCmdbAnalysesController(AppDbContext db, PerimeterAccess acc
     }
 }
 
-/// <summary>Compte rendu du conteneur : nouvel état, motif d'un échec, propositions faites et écartées jusque-là.</summary>
+/// <summary>Report of the container: new state, reason for a failure, proposals made and set aside so far.</summary>
 public record AnalysisReport(string? Status, string? Reason, int? ProposalCount, int? RejectedCount);
 
 /// <summary>
-/// CMA-01 : le conteneur lit l'analyse annoncée par le fil (<c>analysis.requested</c>) et en rend compte : En cours au
-/// démarrage puis après chaque lot (le dernier compte rendu la garde vivante), Terminée ou En échec à la fin. Une
-/// analyse finie ne change plus (409) ; un retour en arrière non plus.
+/// CMA-01: the container reads the analysis announced by the stream (<c>analysis.requested</c>) and reports on it: In
+/// progress at the start then after each batch (the last report keeps it alive), Finished or Failed at the end. A
+/// finished analysis no longer changes (409); nor does going backwards.
 /// </summary>
 [ApiController]
 [Route("internal/assisted-cmdb/analyses")]
@@ -293,8 +293,8 @@ public class InternalAssistedCmdbAnalysesController(AppDbContext db) : Controlle
 }
 
 /// <summary>
-/// CMA-04 : convention de nommage d'un type de CI, tenue par les gestionnaires dans Paramétrage : une description et
-/// des exemples, transmis au modèle. Sans convention pour un type, la tâche Renommer ne s'y applique pas.
+/// CMA-04: naming convention of a CI type, kept by the managers in Settings: a description and examples, passed to
+/// the model. Without a convention for a type, the Rename task does not apply to it.
 /// </summary>
 public class NamingConvention
 {
@@ -303,7 +303,7 @@ public class NamingConvention
     public int Id { get; set; }
     [MaxLength(30)] public string CiType { get; set; } = "";
     [MaxLength(500)] public string Description { get; set; } = "";
-    /// <summary>Exemples, un par ligne.</summary>
+    /// <summary>Examples, one per line.</summary>
     [MaxLength(600)] public string Examples { get; set; } = "";
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     [MaxLength(200)] public string UpdatedBy { get; set; } = "";
@@ -311,7 +311,7 @@ public class NamingConvention
     public List<string> ExampleList => Examples.Split('\n', StringSplitOptions.RemoveEmptyEntries).ToList();
 }
 
-/// <summary>Saisie d'une convention ; une description vide la retire.</summary>
+/// <summary>Input of a convention; an empty description removes it.</summary>
 public record NamingInput(string? Description, string[]? Examples);
 
 public record NamingConventionView(string CiType, string Description, List<string> Examples, DateTime UpdatedAt, string UpdatedBy)
@@ -320,8 +320,8 @@ public record NamingConventionView(string CiType, string Description, List<strin
 }
 
 /// <summary>
-/// Paramétrage › Convention de nommage (CMA-04) : lecture pour tous, écriture par un gestionnaire d'au moins un
-/// périmètre (PER-13, comme les autres référentiels sans périmètre). La CMDB assistée coupée, les routes n'existent pas.
+/// Settings › Naming convention (CMA-04): read by everyone, written by a manager of at least one perimeter (PER-13,
+/// like the other reference data without a perimeter). With the assisted CMDB switched off, the routes do not exist.
 /// </summary>
 [ApiController]
 [Route("api/assisted-cmdb/naming")]
@@ -351,7 +351,7 @@ public class AssistedCmdbNamingController(AppDbContext db) : ControllerBase
         var n = await db.NamingConventions.FirstOrDefaultAsync(x => x.CiType == ciType);
         if (description == "")
         {
-            // Sans description, plus de convention : Renommer ne s'applique plus à ce type.
+            // Without a description, no more convention: Rename no longer applies to this type.
             if (n is not null) db.NamingConventions.Remove(n);
             await db.SaveChangesAsync();
             return NoContent();
@@ -364,7 +364,7 @@ public class AssistedCmdbNamingController(AppDbContext db) : ControllerBase
     }
 }
 
-/// <summary>CMA-04 : le conteneur lit les conventions avant une analyse qui renomme.</summary>
+/// <summary>CMA-04: the container reads the conventions before an analysis that renames.</summary>
 [ApiController]
 [Route("internal/assisted-cmdb/naming")]
 [Authorize(Policy = ContainerTokenHandler.Policy)]
@@ -376,21 +376,21 @@ public class InternalAssistedCmdbNamingController(AppDbContext db) : ControllerB
         Ok((await AssistedCmdbNamingController.AllAsync(db)).Select(n => new { n.CiType, n.Description, Examples = n.ExampleList }));
 }
 
-/// <summary>Un CI cité par une proposition : le second d'une fusion (CMA-05), la cible d'une relation (CMA-02).</summary>
+/// <summary>A CI cited by a proposal: the second one of a merge (CMA-05), the target of a relationship (CMA-02).</summary>
 public record CmdbCiRef(int Id, string Reference, string Title);
 
 /// <summary>
-/// Une proposition ouverte de la file : son CI, sa tâche, l'avant et l'après, son motif ; périmée si le CI a changé depuis.
-/// Une fusion désigne en plus l'autre CI (<c>other</c>), que la proposition suggère de conserver, une relation son CI cible ;
-/// elles sont périmées si l'un des deux a changé.
+/// An open proposal of the queue: its CI, its task, the before and after, its reason; stale if the CI has changed since.
+/// A merge also names the other CI (<c>other</c>), which the proposal suggests keeping, a relationship its target CI;
+/// they are stale if one of the two has changed.
 /// </summary>
 public record CmdbProposalView(int Id, int CiId, string CiReference, string CiTitle, int PerimeterId, string Task, string Field, string? Before,
     string After, string Reasons, DateTime CreatedAt, bool Stale, CmdbCiRef? Other = null);
 
 /// <summary>
-/// Configuration › CMDB assistée, file des propositions (CMA-03) : les propositions ouvertes de la CMDB assistée sur les CI
-/// des périmètres dont l'utilisateur est gestionnaire, filtrées par périmètre et par tâche, les plus anciennes d'abord
-/// (200). La décision passe par les routes communes des propositions (OPT-15), toutes les règles des CI comprises.
+/// Configuration › Assisted CMDB, proposal queue (CMA-03): the open assisted CMDB proposals on the CIs of the
+/// perimeters the user manages, filtered by perimeter and by task, oldest first (200). The decision goes through
+/// the common proposal routes (OPT-15), all the CI rules included.
 /// </summary>
 [ApiController]
 [Route("api/assisted-cmdb/proposals")]
@@ -398,7 +398,7 @@ public record CmdbProposalView(int Id, int CiId, string CiReference, string CiTi
 [RequiresFeature(FeatureCatalog.AssistedCmdb)]
 public class AssistedCmdbProposalsController(AppDbContext db, PerimeterAccess access) : ControllerBase
 {
-    /// <summary>Tâche d'une proposition, d'après son champ (CMA-02).</summary>
+    /// <summary>Task of a proposal, from its field (CMA-02).</summary>
     public static readonly Dictionary<string, string> TaskOfField = new()
     {
         ["title"] = AssistedCmdbTasks.Rename, ["operatingSystem"] = AssistedCmdbTasks.Normalize, ["vendor"] = AssistedCmdbTasks.Normalize,
@@ -430,7 +430,7 @@ public class AssistedCmdbProposalsController(AppDbContext db, PerimeterAccess ac
         var ids = proposals.Select(x => x.TargetId).Concat(proposals.Select(OtherOf).OfType<int>()).Distinct().ToList();
         var cis = await db.ConfigurationItems.AsNoTracking().Where(c => ids.Contains(c.Id))
             .Select(c => new { c.Id, c.Reference, c.Title, c.UpdatedAt, c.PerimeterId }).ToDictionaryAsync(c => c.Id);
-        // L'autre CI d'une fusion ou d'une relation n'est décrit que s'il est visible (PER-08) : sinon, refusée, elle attend son rejet.
+        // The other CI of a merge or a relationship is only described if it is visible (PER-08): otherwise, refused, it waits for its rejection.
         var other = (Proposal x) => OtherOf(x) is { } o && cis.TryGetValue(o, out var c) && scope.Sees(c.PerimeterId) ? c : null;
         return Ok(proposals.Where(x => cis.ContainsKey(x.TargetId)).Select(x => new CmdbProposalView(x.Id, x.TargetId, cis[x.TargetId].Reference,
             cis[x.TargetId].Title, x.PerimeterId, TaskOfField.GetValueOrDefault(x.Field, ""), x.Field, x.Before, x.After, x.Reasons, x.CreatedAt,

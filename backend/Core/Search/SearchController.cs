@@ -8,8 +8,7 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Core.Search;
 
 /// <summary>
-/// Recherche hybride dans les contenus validés (RAG-xx,
-/// docs/reference/practices/search.md ; ADR-0013).
+/// Hybrid search in validated content (RAG-xx, docs/reference/practices/search.md; ADR-0013).
 /// </summary>
 [ApiController]
 [Route("api/search")]
@@ -18,8 +17,8 @@ public class SearchController(AppDbContext db, HybridSearch search, IEmbeddingCl
     PerimeterAccess access) : ControllerBase
 {
     /// <summary>
-    /// RAG-13, PER-09 : périmètres visibles de l'utilisateur (null : tous, Admin), filtrés dans les
-    /// requêtes de la recherche, avant le classement.
+    /// RAG-13, PER-09: perimeters visible to the user (null: all, Admin), filtered in the search queries, before the
+    /// ranking.
     /// </summary>
     private async Task<IReadOnlyCollection<int>?> PerimetersAsync()
     {
@@ -33,7 +32,7 @@ public class SearchController(AppDbContext db, HybridSearch search, IEmbeddingCl
             : types.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Where(SearchSources.Types.Contains).ToList();
 
-    /// <summary>Recherche libre (RAG-05) : articles publiés, erreurs connues et problèmes résolus, incidents résolus.</summary>
+    /// <summary>Free search (RAG-05): published articles, known errors and resolved problems, resolved incidents.</summary>
     [HttpGet]
     public async Task<IActionResult> Search([FromQuery] string? q, [FromQuery] string? types, [FromQuery] int limit = 10)
     {
@@ -43,8 +42,7 @@ public class SearchController(AppDbContext db, HybridSearch search, IEmbeddingCl
     }
 
     /// <summary>
-    /// Cas similaires à un enregistrement (RAG-06) : son titre et sa
-    /// description servent de requête ; il est exclu des résultats.
+    /// Similar cases to a record (RAG-06): its title and description serve as the query; it is excluded from the results.
     /// </summary>
     [HttpGet("similar")]
     public async Task<IActionResult> Similar([FromQuery] string type, [FromQuery] int id, [FromQuery] string? types, [FromQuery] int limit = 5)
@@ -58,7 +56,7 @@ public class SearchController(AppDbContext db, HybridSearch search, IEmbeddingCl
         return Ok(await search.SearchAsync(query, TypesOf(types), await PerimetersAsync(), (type, id), max, lexicalQuery: doc.Title));
     }
 
-    /// <summary>État de l'index et du service d'embeddings (RAG-08, Admin).</summary>
+    /// <summary>State of the index and of the embeddings service (RAG-08, Admin).</summary>
     [HttpGet("status")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Status()
@@ -79,7 +77,7 @@ public class SearchController(AppDbContext db, HybridSearch search, IEmbeddingCl
         });
     }
 
-    /// <summary>Reconstruction complète, en tâche de fond (RAG-08, Admin).</summary>
+    /// <summary>Full rebuild, in the background (RAG-08, Admin).</summary>
     [HttpPost("reindex")]
     [Authorize(Policy = "Admin")]
     public IActionResult Reindex()

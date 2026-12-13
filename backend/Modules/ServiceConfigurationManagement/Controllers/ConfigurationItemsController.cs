@@ -22,11 +22,11 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     protected override bool StatusChosenAtCreation => true;
     protected override string InitialStatus(ConfigurationItem e) => "In service";
 
-    // Champs propres au CI, portefeuille applicatif et actifs matériels : règles communes (CiRules).
+    // Fields specific to the CI, application portfolio and hardware assets: common rules (CiRules).
     protected override string? Apply(ConfigurationItem e, ConfigurationItemDto dto, bool creating) =>
         CiRules.Apply(e, dto, string.IsNullOrEmpty(dto.Status) ? (creating ? "In service" : e.Status) : dto.Status);
 
-    // CFG-22 : CI passé Hors service → propriétaire, et responsables des services touchés (CFG-21).
+    // CFG-22: CI moved to Out of service → owner, and owners of the services affected (CFG-21).
     protected override void OnNotify(ConfigurationItem e, string? from, Notifier n)
     {
         if (from is null || from == "" || e.Status != "Out of service") return;
@@ -36,7 +36,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
 
     private List<ServiceLevelManagement.ItService> _servicesTouched = [];
 
-    // Les services touchés se calculent avant l'envoi (OnNotify est synchrone).
+    // The services affected are computed before sending (OnNotify is synchronous).
     protected override async Task BeforeSaveAsync(ConfigurationItem e, bool creating)
     {
         if (creating || e.Status != "Out of service" || Db.Entry(e).Property(x => x.Status).OriginalValue == "Out of service") return;
@@ -44,7 +44,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         _servicesTouched = await ServicesOfAsync(ImpactGraph.Traverse(e.Id, graph.Down).Select(x => x.Id).Append(e.Id));
     }
 
-    /// <summary>CFG-16 : attributs définis pour chaque type de CI.</summary>
+    /// <summary>CFG-16: attributes defined for each CI type.</summary>
     [HttpGet("attribute-types")]
     public IActionResult AttributeTypes() => Ok(CiAttributes.ByType);
 
@@ -56,11 +56,11 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
             .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
 
     /// <summary>
-    /// CFG-30 : import en masse (CSV, séparateur « ; » ou « , », en-tête obligatoire : nom, type,
-    /// environnement, emplacement, propriétaire, statut ; les quatre dernières facultatives). Chaque
-    /// ligne passe les règles d'une création (types, statut, propriétaire, unicité, y compris entre
-    /// lignes du fichier). Une seule ligne refusée et rien n'est créé : le rapport liste les refus.
-    /// <c>dryRun</c> : contrôle seul.
+    /// CFG-30: bulk import (CSV, separator ";" or ",", header required: name, type, environment,
+    /// location, owner, status; the last four optional). Each line goes through the rules of a
+    /// creation (types, status, owner, uniqueness, including between lines of the file). A single
+    /// refused line and nothing is created: the report lists the refusals.
+    /// <c>dryRun</c>: check only.
     /// </summary>
     [HttpPost("import")]
     [Authorize(Policy = "Admin")]
@@ -100,7 +100,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
             var error = Fill(probe, line, true) ?? await ValidateAsync(probe)
                 ?? Allowed.Check("Status", line.Status, Statuses)
                 ?? await CheckStatusAsync(probe, line.Status!) ?? await ConflictAsync(probe);
-            // CFG-17 : un nom par environnement, aussi entre les lignes du fichier.
+            // CFG-17: one name per environment, also between the lines of the file.
             if (error is null && !seen.Add($"{probe.Title.ToLowerInvariant()}|{probe.Environment}"))
                 error = $"“{probe.Title}” appears twice for the {probe.Environment} environment in the file.";
             if (error is not null) errors.Add(new { Line = n + 1, Name = line.Title, Message = error });
@@ -128,7 +128,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         return Ok(new { message = $"{created.Count} CIs imported.", Created = created.Count, References = created, Errors = errors });
     }
 
-    /// <summary>CFG-15 : le propriétaire (ou un gestionnaire) atteste que la fiche est exacte.</summary>
+    /// <summary>CFG-15: the owner (or a manager) attests that the record is accurate.</summary>
     [HttpPost("{id:int}/verify")]
     public async Task<IActionResult> Verify(int id)
     {
@@ -141,11 +141,11 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         return Ok(View(e));
     }
 
-    // CFG-12 : retirer un CI est réservé aux gestionnaires.
+    // CFG-12: retiring a CI is reserved to managers.
     protected override bool RequiresManager(string status) => status == "Retired";
 
-    // CFG-11, CFG-43, CFG-44, CFG-48 : conditions communes (CiRules).
-    // CFG-13 : un CI relié à un incident ou changement ouvert ne peut pas être retiré.
+    // CFG-11, CFG-43, CFG-44, CFG-48: common conditions (CiRules).
+    // CFG-13: a CI linked to an open incident or change cannot be retired.
     protected override async Task<string?> CheckStatusAsync(ConfigurationItem e, string status)
     {
         if (CiRules.CheckStatus(e, status) is { } error) return error;
@@ -180,10 +180,10 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         return null;
     }
 
-    // CFG-17, CFG-43, CFG-44 : nom par environnement, code applicatif et numéro de série uniques.
+    // CFG-17, CFG-43, CFG-44: name per environment, application code and serial number unique.
     protected override Task<string?> ConflictAsync(ConfigurationItem e) => CiRules.ConflictAsync(Db, e);
 
-    // Recherche élargie aux identifiants : code applicatif, numéro de série, adresse IP.
+    // Search widened to identifiers: application code, serial number, IP address.
     protected override IQueryable<ConfigurationItem> Search(IQueryable<ConfigurationItem> q, string key) =>
         q.Where(x => x.Title.ToLower().Contains(key) || x.Reference.ToLower().Contains(key)
                      || (x.AppCode != null && x.AppCode.ToLower().Contains(key))
@@ -197,8 +197,8 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     }
 
     /// <summary>
-    /// CFG-39 : rapport d'inventaire — portefeuille applicatif (gouvernance, criticité, cycle) et
-    /// actifs matériels (identification, garantie, fin de support CFG-47), sur mes périmètres.
+    /// CFG-39: inventory report — application portfolio (governance, criticality, life cycle) and
+    /// hardware assets (identification, warranty, end of support CFG-47), on my perimeters.
     /// </summary>
     [HttpGet("inventory")]
     public async Task<IActionResult> Inventory([FromQuery] bool retired = false)
@@ -246,11 +246,10 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
          .Include(c => c.Incoming).ThenInclude(r => r.Source);
 
     /// <summary>
-    /// Vue d'impact transitive : en aval, ce qui est touché si ce CI tombe ;
-    /// en amont, ce dont il dépend. Parcours en largeur sur tout le graphe des
-    /// relations : chaque CI n'apparaît qu'une fois, à sa plus courte distance,
-    /// ce qui arrête aussi le parcours en cas de cycle. S'y ajoutent les incidents et
-    /// les changements ouverts reliés à ce CI, que l'utilisateur voit (MCP-05, <c>ci_impact</c>).
+    /// Transitive impact view: downstream, what is affected if this CI goes down; upstream, what it
+    /// depends on. Breadth-first walk over the whole graph of relationships: each CI appears only once,
+    /// at its shortest distance, which also stops the walk in case of a cycle. Added to it are the open
+    /// incidents and changes linked to this CI that the user sees (MCP-05, <c>ci_impact</c>).
     /// </summary>
     [HttpGet("{id:int}/impact")]
     public async Task<IActionResult> Impact(int id)
@@ -260,7 +259,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         var downstream = ImpactGraph.Traverse(id, graph.Down);
         var upstream = ImpactGraph.Traverse(id, graph.Up);
         var describe = await DescriberAsync(downstream.Concat(upstream).SelectMany(n => new[] { n.Id, n.Via }));
-        // CFG-21 : les services touchés si ce CI tombe (les siens et ceux des CI en aval).
+        // CFG-21: the services affected if this CI goes down (its own and those of the downstream CIs).
         var services = await ServicesTouchedAsync(downstream.Select(n => n.Id).Append(id));
         var (incidents, changes) = await OpenLinkedAsync(id);
         return Ok(new
@@ -270,7 +269,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         });
     }
 
-    /// <summary>MCP-05 : incidents et changements ouverts reliés à ce CI, dans les périmètres de l'utilisateur (PER-08), les plus anciens d'abord.</summary>
+    /// <summary>MCP-05: open incidents and changes linked to this CI, in the user's perimeters (PER-08), oldest first.</summary>
     private async Task<(List<object> Incidents, List<object> Changes)> OpenLinkedAsync(int id)
     {
         var links = await Db.ItemLinks.AsNoTracking()
@@ -294,8 +293,8 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     }
 
     /// <summary>
-    /// CFG-20 : impact d'un enregistrement relié à des CI (un changement) — ses CI visibles,
-    /// tout ce qui en dépend en aval (à la plus courte distance), et les services touchés.
+    /// CFG-20: impact of a record linked to CIs (a change) — its visible CIs, everything that depends on
+    /// them downstream (at the shortest distance), and the services affected.
     /// </summary>
     [HttpGet("impact-of")]
     public async Task<IActionResult> ImpactOf([FromQuery] string type, [FromQuery] int id)
@@ -322,7 +321,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         });
     }
 
-    /// <summary>Description d'un nœud d'impact ; un CI d'un autre périmètre n'est pas décrit (PER-08).</summary>
+    /// <summary>Description of an impact node; a CI of another perimeter is not described (PER-08).</summary>
     private async Task<Func<ImpactGraph.Node, object>> DescriberAsync(IEnumerable<int> idList)
     {
         var ids = idList.Distinct().ToList();
@@ -339,7 +338,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         };
     }
 
-    /// <summary>CFG-21 : services supportés par ces CI (liens CI ↔ service), du catalogue.</summary>
+    /// <summary>CFG-21: services supported by these CIs (CI ↔ service links), from the catalogue.</summary>
     private async Task<List<ServiceLevelManagement.ItService>> ServicesOfAsync(IEnumerable<int> ciIdList)
     {
         var ciIds = ciIdList.Distinct().ToList();
@@ -353,7 +352,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     private async Task<List<object>> ServicesTouchedAsync(IEnumerable<int> ciIds) =>
         (await ServicesOfAsync(ciIds)).Select(s => (object)new { s.Id, s.Reference, s.Title, s.Status, s.OwnerDisplayName }).ToList();
 
-    /// <summary>CAR-06 : carte d'un CI, son amont et son aval jusqu'à la profondeur choisie (1 à 5, 2 par défaut).</summary>
+    /// <summary>CAR-06: map of a CI, its upstream and downstream down to the chosen depth (1 to 5, 2 by default).</summary>
     [HttpGet("{id:int}/map")]
     public async Task<IActionResult> Map(int id, [FromQuery] int? depth)
     {
@@ -363,7 +362,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         return Ok(await CmdbMap.OfCiAsync(Db, await ScopeAsync(), id, d));
     }
 
-    /// <summary>CAR-07 : carte de la CMDB des périmètres de l'utilisateur, filtrée ; au-delà de 500 nœuds, le nombre seul.</summary>
+    /// <summary>CAR-07: CMDB map of the user's perimeters, filtered; beyond 500 nodes, the number only.</summary>
     [HttpGet("map")]
     public async Task<IActionResult> CmdbMapOf([FromQuery] int? perimeter, [FromQuery] string? environment, [FromQuery] int? tier,
         [FromQuery] string? type, [FromQuery] string? criticality, [FromQuery] int? service)
@@ -374,11 +373,11 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         return Ok(await CmdbMap.OfCmdbAsync(Db, scope, new CmdbMapFilter(perimeter, environment, tier, type, criticality, service)));
     }
 
-    /// <summary>CAR-14 : composants critiques des périmètres de l'utilisateur.</summary>
+    /// <summary>CAR-14: critical components of the user's perimeters.</summary>
     [HttpGet("critical")]
     public async Task<IActionResult> Critical() => Ok(await Resilience.CriticalAsync(Db, await ScopeAsync(), Clock.Today));
 
-    /// <summary>CAR-17 : CI de la carte d'un service, de mes périmètres, sans test de restauration réussi depuis 12 mois.</summary>
+    /// <summary>CAR-17: CIs of a service's map, of my perimeters, without a successful restore test for 12 months.</summary>
     [HttpGet("restoration-due")]
     public async Task<IActionResult> RestorationDue()
     {
@@ -388,9 +387,9 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
     }
 
     /// <summary>
-    /// CAR-15 : fiche de reconstruction d'un CI, avec sa procédure (un article de connaissance), ses derniers tests de
-    /// restauration (CAR-17) et son état : complète quand la durée, la procédure et un test réussi depuis moins de 12 mois
-    /// sont là.
+    /// CAR-15: rebuild record of a CI, with its procedure (a knowledge article), its last restore tests
+    /// (CAR-17) and its state: complete when the duration, the procedure and a successful test less than
+    /// 12 months old are there.
     /// </summary>
     [HttpGet("{id:int}/reconstruction")]
     public async Task<IActionResult> Reconstruction(int id)
@@ -400,7 +399,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         return Ok(await ReconstructionViewAsync(e));
     }
 
-    /// <summary>CAR-15 : modifier la fiche de reconstruction, pour qui peut modifier le CI.</summary>
+    /// <summary>CAR-15: changing the rebuild record, for whoever can change the CI.</summary>
     [HttpPut("{id:int}/reconstruction")]
     public async Task<IActionResult> UpdateReconstruction(int id, ReconstructionDto dto)
     {
@@ -415,7 +414,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         if (dto.RebuildHours is <= 0 or > 99999) return BadRequest(new { message = "The rebuild duration is a positive duration, in hours." });
         if (Blank(dto.RecoverySite)?.Length > 150) return BadRequest(new { message = "Recovery site: 150 characters at most." });
         if (Blank(dto.AutomationTool)?.Length > 100) return BadRequest(new { message = "Automation tool: 100 characters at most." });
-        // Une procédure déjà retenue reste, même si l'utilisateur ne la voit pas (article d'un autre périmètre) ; une nouvelle doit être visible.
+        // A procedure already chosen stays, even if the user does not see it (article of another perimeter); a new one must be visible.
         if (dto.ProcedureArticleId is { } articleId && articleId != e.ProcedureArticleId && await VisibleArticleAsync(articleId) is null)
             return BadRequest(new { message = "Procedure: no visible knowledge article has this identifier." });
         e.RebuildHours = dto.RebuildHours is { } h ? Math.Round(h, 1, MidpointRounding.AwayFromZero) : null;
@@ -429,7 +428,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         return Ok(await ReconstructionViewAsync(e));
     }
 
-    /// <summary>CAR-17 : enregistrer un test de restauration, par le propriétaire du CI ou un gestionnaire (comme CFG-15).</summary>
+    /// <summary>CAR-17: recording a restore test, by the CI's owner or a manager (like CFG-15).</summary>
     [HttpPost("{id:int}/restoration-tests")]
     public async Task<IActionResult> RecordRestorationTest(int id, RestorationTestDto dto)
     {
@@ -453,7 +452,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         return Ok(await ReconstructionViewAsync(e));
     }
 
-    /// <summary>Un article de connaissance visible : de mes périmètres, ou publié (PER-05) ; null sinon.</summary>
+    /// <summary>A visible knowledge article: of my perimeters, or published (PER-05); null otherwise.</summary>
     private async Task<KnowledgeManagement.KnowledgeArticle?> VisibleArticleAsync(int articleId)
     {
         var a = await Db.KnowledgeArticles.AsNoTracking().FirstOrDefaultAsync(x => x.Id == articleId);
@@ -489,7 +488,7 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         };
     }
 
-    /// <summary>Relie ce CI à un autre, désigné par sa référence.</summary>
+    /// <summary>Links this CI to another one, named by its reference.</summary>
     [HttpPost("{id:int}/relations")]
     public async Task<IActionResult> AddRelation(int id, CiRelationshipDto dto)
     {
@@ -499,15 +498,15 @@ public class ConfigurationItemsController(AppDbContext db) : RecordController<Co
         if (source is null || !await VisibleAsync(source)) return NotFound();
         var reference = dto.TargetReference.Trim().ToUpper();
         var target = await Db.ConfigurationItems.FirstOrDefaultAsync(c => c.Reference == reference);
-        // PER-08 : relier suppose de voir les deux CI.
+        // PER-08: relating requires seeing both CIs.
         if (target is null || !await VisibleAsync(target)) return BadRequest(new { message = $"No CI with reference “{dto.TargetReference}”." });
         if (target.Id == id) return BadRequest(new { message = "A CI cannot be linked to itself." });
-        // CFG-14 : un CI retiré ne peut plus être relié.
+        // CFG-14: a retired CI can no longer be related.
         if (source.Status == "Retired" || target.Status == "Retired")
             return BadRequest(new { message = "A retired CI can no longer be linked." });
         if (await Db.CiRelationships.AnyAsync(r => r.SourceId == id && r.TargetId == target.Id && r.Type == dto.Type))
             return Conflict(new { message = "This relationship already exists." });
-        // CAR-03 : une relation de données va d'une application vers des données, qui ont au plus un propriétaire.
+        // CAR-03: a data relationship goes from an application to data, which have at most one owner.
         if (await CiRelationship.DataRefusalAsync(Db, source, target, dto.Type) is { } refusal)
             return refusal.Status == 409 ? Conflict(new { message = refusal.Message }) : BadRequest(new { message = refusal.Message });
 

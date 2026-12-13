@@ -9,7 +9,7 @@ namespace SAloha.Api.Core.Directory;
 [Authorize(Policy = "User")]
 public class DirectoryController(LdapService ldap, ILogger<DirectoryController> logger) : ControllerBase
 {
-    /// <summary>Recherche utilisateurs et groupes AD (sélecteur RACI).</summary>
+    /// <summary>Search for AD users and groups (RACI picker).</summary>
     [HttpGet("search")]
     public async Task<ActionResult<List<DirectoryEntry>>> Search([FromQuery] string q)
     {
@@ -17,7 +17,7 @@ public class DirectoryController(LdapService ldap, ILogger<DirectoryController> 
         try { return await ldap.SearchAsync(q.Trim()); }
         catch (DirectoryUnavailableException ex)
         {
-            // R6 : 503 explicite plutôt qu'une erreur 500.
+            // R6: an explicit 503 rather than a 500 error.
             logger.LogError(ex, "Search impossible: directory unreachable");
             return StatusCode(503, new { message = "Directory unreachable: searching for people and groups is impossible for now." });
         }

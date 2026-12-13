@@ -11,17 +11,16 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Core.Attachments;
 
 /// <summary>
-/// SOC-25 : pièces jointes d'un enregistrement, dans le stockage objet réglé par l'Admin
-/// (ADM-61). Quiconque voit l'enregistrement les liste, les télécharge et en dépose ; son
-/// auteur, un gestionnaire du périmètre ou un Admin en retire. Chaque dépôt et retrait est
-/// tracé au journal d'audit de l'enregistrement.
+/// SOC-25: attachments of a record, in the object storage set by the Admin (ADM-61). Whoever sees
+/// the record lists them, downloads them and uploads some; their author, a manager of the
+/// perimeter or an Admin removes them. Each upload and removal is traced in the record's audit log.
 /// </summary>
 [ApiController]
 [Route("api/attachments")]
 [Authorize(Policy = "User")]
 public class AttachmentsController(AppDbContext db, PerimeterAccess access, ObjectStorage storage, ILogger<AttachmentsController> logger) : ControllerBase
 {
-    /// <summary>Plafond de la requête : 100 Mo, la plus grande taille réglable (ADM-61), plus l'enveloppe multipart.</summary>
+    /// <summary>Request ceiling: 100 MB, the largest settable size (ADM-61), plus the multipart envelope.</summary>
     private const long MaxRequest = 101L * 1024 * 1024;
 
     private string Me => User.Identity?.Name ?? "";
@@ -62,7 +61,7 @@ public class AttachmentsController(AppDbContext db, PerimeterAccess access, Obje
     {
         var (record, scope) = await ResolveAsync(type, id);
         if (record is null) return NotFound();
-        // Déposer suppose d'être dans le périmètre de l'enregistrement (PER-05, PER-06).
+        // Uploading requires being in the record's perimeter (PER-05, PER-06).
         if (!scope.Sees(record.PerimeterId)) return Forbid();
         var settings = await storage.SettingsAsync();
         if (!ObjectStorage.Ready(settings)) return BadRequest(new { message = "Attachments are not switched on: the administrator sets up storage (Administration › Mail and storage)." });
@@ -94,7 +93,7 @@ public class AttachmentsController(AppDbContext db, PerimeterAccess access, Obje
         return Ok(AttachmentView.From(a));
     }
 
-    /// <summary>Téléchargement : toujours en pièce jointe, type tiré de l'extension, sans interprétation par le navigateur.</summary>
+    /// <summary>Download: always as an attachment, type taken from the extension, without interpretation by the browser.</summary>
     [HttpGet("{attachmentId:int}/content")]
     public async Task<IActionResult> Content(int attachmentId)
     {
@@ -114,7 +113,7 @@ public class AttachmentsController(AppDbContext db, PerimeterAccess access, Obje
         return File(content, a.ContentType.Split(';')[0], a.FileName);
     }
 
-    /// <summary>Retirer : l'auteur du dépôt, un gestionnaire du périmètre ou un Admin.</summary>
+    /// <summary>Remove: the uploader, a manager of the perimeter or an Admin.</summary>
     [HttpDelete("{attachmentId:int}")]
     public async Task<IActionResult> Delete(int attachmentId)
     {
@@ -130,7 +129,7 @@ public class AttachmentsController(AppDbContext db, PerimeterAccess access, Obje
         return NoContent();
     }
 
-    /// <summary>Supprime des objets du stockage ; un échec est journalisé (l'objet orphelin ne se lit plus).</summary>
+    /// <summary>Deletes storage objects; a failure is logged (the orphan object can no longer be read).</summary>
     public static async Task RemoveObjectsAsync(ObjectStorage storage, IEnumerable<string> keys, ILogger logger)
     {
         var settings = await storage.SettingsAsync();

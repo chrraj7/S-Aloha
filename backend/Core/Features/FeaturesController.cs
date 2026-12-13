@@ -7,8 +7,8 @@ using SAloha.Api.Core.Data;
 namespace SAloha.Api.Core.Features;
 
 /// <summary>
-/// Fonctionnalités optionnelles (OPT-01 à OPT-08, ADR-0023) : la liste des fonctionnalités activées,
-/// que l'interface lit pour ne montrer que ce qui existe, et leur activation par l'Admin.
+/// Optional features (OPT-01 to OPT-08, ADR-0023): the list of enabled features, which the interface reads to show
+/// only what exists, and their enabling by the Admin.
 /// </summary>
 [ApiController]
 [Route("api")]
@@ -16,17 +16,17 @@ public class FeaturesController(AppDbContext db, FeatureStatus status, Container
 {
     public const string AuditType = "setting", AuditReference = "Features";
 
-    /// <summary>OPT-04 : les clés des fonctionnalités activées, et rien d'autre.</summary>
+    /// <summary>OPT-04: the keys of the enabled features, and nothing else.</summary>
     [HttpGet("features")]
     [Authorize(Policy = "User")]
     public async Task<IEnumerable<string>> Enabled() => (await gate.EnabledAsync(HttpContext.RequestAborted)).Order();
 
-    /// <summary>OPT-01, OPT-02 : chaque fonctionnalité, son conteneur, ses dépendances, le choix de l'Admin.</summary>
+    /// <summary>OPT-01, OPT-02: each feature, its container, its dependencies, the Admin's choice.</summary>
     [HttpGet("admin/features")]
     [Authorize(Policy = "Admin")]
     public async Task<List<FeatureView>> List() => await status.ViewsAsync(HttpContext.RequestAborted);
 
-    /// <summary>OPT-03, OPT-07 : activer (conteneur et dépendances vérifiés) ou couper, tracé au journal d'audit.</summary>
+    /// <summary>OPT-03, OPT-07: enabling (container and dependencies checked) or switching off, traced in the audit log.</summary>
     [HttpPut("admin/features/{key}")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Switch(string key, FeatureSwitchDto dto)
@@ -49,7 +49,7 @@ public class FeaturesController(AppDbContext db, FeatureStatus status, Container
             if (row is null) db.OptionalFeatures.Add(row = new OptionalFeature { Key = key });
             var me = User.Identity?.Name ?? "";
             var display = User.FindFirst("displayName")?.Value ?? me;
-            // OPT-07 : la référence d'audit tient en 20 caractères ; le champ nomme la fonctionnalité.
+            // OPT-07: the audit reference fits in 20 characters; the field names the feature.
             db.AuditEntries.Add(new AuditEntry
             {
                 EntityType = AuditType, EntityId = Array.IndexOf(FeatureCatalog.All, feature) + 1, Reference = AuditReference,

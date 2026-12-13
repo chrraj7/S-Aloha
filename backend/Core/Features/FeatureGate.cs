@@ -5,21 +5,21 @@ using SAloha.Api.Core.Data;
 
 namespace SAloha.Api.Core.Features;
 
-/// <summary>Fonctionnalités activées par l'Admin (OPT-04), lues en base et gardées 30 secondes au plus.</summary>
+/// <summary>Features enabled by the Admin (OPT-04), read from the database and kept 30 seconds at most.</summary>
 public interface IFeatureGate
 {
     Task<IReadOnlySet<string>> EnabledAsync(CancellationToken ct = default);
     Task<bool> IsEnabledAsync(string key, CancellationToken ct = default);
-    /// <summary>Après une activation ou une coupure : la prochaine lecture repart de la base.</summary>
+    /// <summary>After enabling or switching off: the next read starts again from the database.</summary>
     void Invalidate();
 }
 
 public class FeatureGate(IServiceScopeFactory scopes) : IFeatureGate
 {
-    /// <summary>OPT-04 : une coupure prend effet en moins de 30 secondes, même pour une autre instance de l'API.</summary>
+    /// <summary>OPT-04: switching off takes effect in less than 30 seconds, even for another instance of the API.</summary>
     public static readonly TimeSpan MaxAge = TimeSpan.FromSeconds(30);
     private sealed record Snapshot(IReadOnlySet<string> Keys, DateTime At);
-    // Une référence se lit et s'écrit d'un bloc : deux requêtes simultanées relisent au pire la base deux fois.
+    // A reference is read and written in one go: two simultaneous requests read the database twice at worst.
     private volatile Snapshot? cache;
 
     public async Task<IReadOnlySet<string>> EnabledAsync(CancellationToken ct = default)
@@ -40,8 +40,8 @@ public class FeatureGate(IServiceScopeFactory scopes) : IFeatureGate
 }
 
 /// <summary>
-/// OPT-04 : une route d'une fonctionnalité coupée n'existe pas (404), quel que soit le rôle.
-/// Posée sur le contrôleur ou l'action : <c>[RequiresFeature(FeatureCatalog.AssistedTriage)]</c>.
+/// OPT-04: a route of a feature switched off does not exist (404), whatever the role.
+/// Set on the controller or the action: <c>[RequiresFeature(FeatureCatalog.AssistedTriage)]</c>.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false)]
 public sealed class RequiresFeatureAttribute(string key) : Attribute, IAsyncActionFilter

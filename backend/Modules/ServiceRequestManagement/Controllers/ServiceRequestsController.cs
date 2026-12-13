@@ -16,7 +16,7 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
     protected override string Code => "REQ";
     protected override string LinkType => "request";
     protected override string[] Statuses => ServiceRequest.Statuses;
-    /// <summary>Tri du registre par échéance (<c>sort=dueDate</c>) ; une demande sans échéance vient après les autres.</summary>
+    /// <summary>Register sorted by due date (<c>sort=dueDate</c>); a request without a due date comes after the others.</summary>
     protected override IOrderedQueryable<ServiceRequest>? SortBy(IQueryable<ServiceRequest> q, string key, bool descending)
     {
         if (key != "dueDate") return null;
@@ -27,34 +27,34 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
 
     protected override string? Apply(ServiceRequest e, ServiceRequestDto dto, bool creating)
     {
-        // REQ-20 : le modèle se choisit à la création ; il donne l'objet demandé et le service.
+        // REQ-20: the model is chosen at creation; it gives the requested item and the service.
         if (creating) e.CatalogItemId = dto.CatalogItemId;
         if (string.IsNullOrWhiteSpace(dto.RequestedItem) && e.CatalogItemId is null) return "Specify the requested item, or choose a template from the catalogue.";
         e.RequestedItem = dto.RequestedItem?.Trim() ?? "";
-        // REQ-07 : le bénéficiaire vaut le demandeur par défaut ; une demande pour autrui garde les deux.
+        // REQ-07: the beneficiary is the requester by default; a request for someone else keeps both.
         if (!string.IsNullOrWhiteSpace(dto.RequestedFor))
             (e.RequestedFor, e.RequestedForDisplayName) = (dto.RequestedFor.Trim(), dto.RequestedForDisplayName ?? dto.RequestedFor.Trim());
         else if (creating) (e.RequestedFor, e.RequestedForDisplayName) = (Me, MyDisplay);
         e.ContestReason = string.IsNullOrWhiteSpace(dto.ContestReason) ? null : dto.ContestReason.Trim();
-        // REQ-22 : l'échéance d'une demande issue d'un modèle à délai cible est calculée ; seul un
-        // gestionnaire la modifie ensuite. Sans délai cible, l'échéance souhaitée reste libre.
+        // REQ-22: the due date of a request from a model with a target time is computed; only a
+        // manager changes it afterwards. Without a target time, the desired due date stays free.
         var due = Dates.Utc(dto.DueDate);
-        // Le formulaire ne montre que le jour et le renvoie à minuit UTC : le même jour n'est pas
-        // une modification, et l'heure calculée est gardée (REQ-41 compare à l'heure près).
+        // The form only shows the day and sends it back at midnight UTC: the same day is not a
+        // change, and the computed time is kept (REQ-41 compares to the hour).
         var sameDay = due is { TimeOfDay.Ticks: 0 } && due?.Date == e.DueDate?.Date;
-        // Le délai cible du modèle n'est connu qu'en lecture de la base : refus dans ValidateAsync.
+        // The model's target time is only known by reading the database: refusal in ValidateAsync.
         _dueChangedByUser = !creating && !IsManager && due != e.DueDate && !sameDay;
         if (creating || e.CatalogItemId is null || (due != e.DueDate && !sameDay)) e.DueDate = due;
         e.RejectionReason = string.IsNullOrWhiteSpace(dto.RejectionReason) ? null : dto.RejectionReason.Trim();
-        // La fiche n'envoie que le service du catalogue : sans lui ni libellé dans le corps, le
-        // libellé hors catalogue enregistré (SLM-10) est gardé, sinon REQ-04 y verrait une
-        // modification. Le libellé d'un service du catalogue qu'on retire, lui, part avec lui.
+        // The record only sends the catalogue service: without it or a label in the body, the
+        // recorded label outside the catalogue (SLM-10) is kept, otherwise REQ-04 would see a change
+        // in it. The label of a catalogue service that is removed goes with it.
         if (dto.AffectedService is not null || dto.ServiceId is not null || e.ServiceId is not null) e.AffectedService = dto.AffectedService ?? "";
         e.ServiceId = dto.ServiceId;
         return null;
     }
 
-    // SLM-10 : service du catalogue (vérifié ici, recopié sur l'enregistrement juste avant l'écriture).
+    // SLM-10: service of the catalogue (checked here, copied onto the record just before writing).
     protected override async Task<string?> ValidateAsync(ServiceRequest e)
     {
         var item = await ItemAsync(e);
@@ -69,11 +69,11 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
     }
 
     /// <summary>
-    /// Décision du 2026-11-09 (#257) : le bénéficiaire ne change que par le demandeur ou un
-    /// gestionnaire (REQ-10, REQ-32 lui donnent des droits) ; objet, service et bénéficiaire ne
-    /// changent plus sur une demande Satisfaite ou Close ; sur une demande Approuvée ou En cours,
-    /// les changer la ramène à Soumise, ce qui efface l'approbation (REQ-04). Comparé aux valeurs
-    /// enregistrées, après la reprise du modèle et la résolution du service.
+    /// Decision of 2026-11-09 (#257): the beneficiary only changes through the requester or a
+    /// manager (REQ-10, REQ-32 give them rights); item, service and beneficiary no longer change
+    /// on a Fulfilled or Closed request; on an Approved or In progress request, changing them
+    /// takes it back to Submitted, which clears the approval (REQ-04). Compared with the saved
+    /// values, after the model has been applied and the service resolved.
     /// </summary>
     private string? CheckReworded(ServiceRequest e)
     {
@@ -93,7 +93,7 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
 
     private bool _reworded;
 
-    // REQ-04 : objet, service ou bénéficiaire changés après l'approbation → Soumise (approbation effacée).
+    // REQ-04: item, service or beneficiary changed after the approval → Submitted (approval cleared).
     protected override string? StatusAfterValidation(ServiceRequest e) => _reworded ? "Submitted" : null;
 
     private bool _preApproved;
@@ -102,7 +102,7 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
     private async Task<RequestCatalogItem?> ItemAsync(ServiceRequest e) =>
         e.CatalogItemId is int id ? await Db.RequestCatalogItems.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id) : null;
 
-    /// <summary>REQ-20 : objet demandé et service repris du modèle quand la demande ne les précise pas.</summary>
+    /// <summary>REQ-20: requested item and service taken from the model when the request does not give them.</summary>
     private static void FromItem(ServiceRequest e, RequestCatalogItem? item)
     {
         if (item is null) return;
@@ -110,13 +110,13 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
         if (e.ServiceId is null && string.IsNullOrWhiteSpace(e.AffectedService)) e.ServiceId = item.ServiceId;
     }
 
-    // REQ-21 : un modèle sans approbation crée la demande directement Approuvée.
+    // REQ-21: a model without approval creates the request directly Approved.
     protected override string InitialStatus(ServiceRequest e) => _preApproved ? "Approved" : base.InitialStatus(e);
 
     /// <summary>
-    /// À l'approbation (ou à la création pré-approuvée) : échéance = maintenant + délai cible du
-    /// modèle, en heures de service de son service (REQ-22, SLM-14) ; le groupe d'exécution du
-    /// modèle devient responsable, s'il n'y en a pas (REQ-23).
+    /// On approval (or on a pre-approved creation): due date = now + the model's target time, in
+    /// the service hours of its service (REQ-22, SLM-14); the model's fulfilment group becomes the
+    /// owner, if there is none (REQ-23).
     /// </summary>
     protected override async Task BeforeSaveAsync(ServiceRequest e, bool creating)
     {
@@ -137,16 +137,16 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
             e.OwnerType = "Group"; e.OwnerId = group; e.OwnerDisplayName = group;
         }
         _tasksFrom = item.Id;
-        // Approbation d'une demande existante : tâches écrites avec elle ; à la création, après (OnCreatedAsync).
+        // Approval of an existing request: tasks written with it; at creation, afterwards (OnCreatedAsync).
         if (!creating) await CreateTasksAsync(e, save: false);
     }
 
-    /// <summary>REQ-24 : modèle dont les tâches prédéfinies sont à recopier après l'écriture.</summary>
+    /// <summary>REQ-24: model whose predefined tasks are to be copied after writing.</summary>
     private int? _tasksFrom;
 
     /// <summary>
-    /// REQ-24 : à l'approbation, les tâches prédéfinies du modèle sont créées sur la demande, une
-    /// fois, chacune avec son responsable (à défaut, celui de la demande).
+    /// REQ-24: on approval, the predefined tasks of the model are created on the request, once,
+    /// each with its owner (failing that, the request's).
     /// </summary>
     private async Task CreateTasksAsync(ServiceRequest e, bool save = true)
     {
@@ -166,20 +166,20 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
 
     protected override bool RequiresManager(string status) => status is "Approved" or "Rejected";
 
-    // Une demande rejetée est terminée : elle n'est ni traitée ni close.
+    // A rejected request is finished: it is neither handled nor closed.
     /// <summary>
-    /// REQ-25 : satisfaite, toutes ses tâches sont terminées ou annulées ; déclarée par le
-    /// responsable (membre du groupe responsable) ou un gestionnaire (§ 4).
+    /// REQ-25: fulfilled, all its tasks are done or cancelled; declared by the owner (member of
+    /// the owner group) or a manager (§ 4).
     /// </summary>
     protected override async Task<string?> CheckStatusAsync(ServiceRequest e, string status)
     {
-        // REQ-25 : une demande en cours n'est réaffectée que par son responsable ou un gestionnaire ;
-        // sinon la règle ci-dessous se contournait en deux envois.
+        // REQ-25: a request in progress is only reassigned by its owner or a manager;
+        // otherwise the rule below could be bypassed in two submissions.
         if (e.Status == "In progress" && ReassignedByThirdParty(e))
             return "Only the request owner or a manager reassigns it once the request is in progress.";
         if (status == "Fulfilled" && e.Status != "Fulfilled" && e.Id != 0)
         {
-            // Responsable d'avant la modification : se désigner et satisfaire d'un même envoi ne suffit pas.
+            // Owner before the update: naming oneself and fulfilling in the same submission is not enough.
             var owner = Db.Entry(e);
             if (!IsManager && !User.Designates(owner.Property(x => x.OwnerType).OriginalValue, owner.Property(x => x.OwnerId).OriginalValue))
                 return "Only the request owner or a manager declares it fulfilled.";
@@ -194,27 +194,27 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
     {
         if (e.ApprovedAt is null && status is "In progress" or "Fulfilled" or "Closed")
             return "The request must first be approved by a manager.";
-        // REQ-13 : une demande en cours a quelqu'un pour la satisfaire. Le groupe d'exécution du
-        // modèle est déjà responsable à l'approbation (REQ-23) : reste la demande libre. La règle
-        // tient sur le statut visé, pas sur une transition : mise en traitement, contestation
-        // (REQ-10), et responsable retiré d'une demande déjà En cours. Seule une demande En cours
-        // qui n'avait pas de responsable avant la règle reste modifiable telle quelle.
+        // REQ-13: a request in progress has someone to fulfil it. The model's fulfilment group is
+        // already the owner on approval (REQ-23): what remains is the free request. The rule holds
+        // on the target status, not on a transition: starting the handling, dispute (REQ-10), and
+        // owner removed from a request already In progress. Only an In progress request that had no
+        // owner before the rule stays editable as it is.
         if (status == "In progress" && string.IsNullOrWhiteSpace(e.OwnerId)
             && (e.Status != "In progress" || !string.IsNullOrWhiteSpace(Db.Entry(e).Property(x => x.OwnerId).OriginalValue)))
             return e.Status == "In progress"
                 ? "A request In progress keeps an owner: appoint another one rather than remove them."
                 : "Appoint the request owner before moving it to In progress.";
-        // REQ-06 : un rejet se motive, le motif est communiqué au demandeur.
+        // REQ-06: a rejection needs a reason, which is passed on to the requester.
         if (status == "Rejected" && e.RejectionReason is null)
             return "Give a reason for the rejection: the reason is passed on to the requester.";
-        // REQ-09 : annulation par le demandeur ou un gestionnaire.
+        // REQ-09: cancellation by the requester or a manager.
         if (status == "Cancelled" && !IsManager && !string.Equals(e.CreatedBy, Me, StringComparison.OrdinalIgnoreCase))
             return "Only the requester or a manager can cancel the request.";
-        // REQ-11 : la clôture est la confirmation du demandeur (ou d'un gestionnaire) ; sinon automatique.
+        // REQ-11: closure is the requester's (or a manager's) confirmation; otherwise automatic.
         if (status == "Closed" && e.Status != "Closed" && !IsManager && !string.Equals(e.CreatedBy, Me, StringComparison.OrdinalIgnoreCase))
             return "Only the requester or a manager confirms the closure; without a dispute, it is automatic 5 working days after fulfilment.";
-        // REQ-10 : contestation d'une demande satisfaite — demandeur, bénéficiaire ou gestionnaire,
-        // motivée, dans les 5 jours ouvrés.
+        // REQ-10: dispute of a fulfilled request — requester, beneficiary or manager,
+        // with a reason, within 5 working days.
         if (e.Status == "Fulfilled" && status == "In progress")
         {
             if (!IsManager && !string.Equals(e.CreatedBy, Me, StringComparison.OrdinalIgnoreCase)
@@ -227,15 +227,15 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
         return null;
     }
 
-    // REQ-31 : soumission → approbateurs ; approbation, rejet, satisfaction → demandeur et bénéficiaire.
+    // REQ-31: submission → approvers; approval, rejection, fulfilment → requester and beneficiary.
     protected override void OnNotify(ServiceRequest e, string? from, Notifier n)
     {
-        // REQ-21 : une demande pré-approuvée n'attend aucun approbateur.
+        // REQ-21: a pre-approved request waits for no approver.
         if (from == "") { if (e.Status == "Submitted") n.ToManagers(e, LinkType, "Request to approve"); return; }
         if (from is null) return;
-        // REQ-04 : renvoyée à Soumise par une modification après l'approbation → approbateurs.
+        // REQ-04: sent back to Submitted by an update after the approval → approvers.
         if (e.Status == "Submitted") { n.ToManagers(e, LinkType, "Request to approve"); return; }
-        // REQ-10 : une contestation → responsable.
+        // REQ-10: a dispute → owner.
         if (from == "Fulfilled" && e.Status == "In progress") { n.ToOwner(e, LinkType, "Request disputed"); return; }
         var ev = e.Status switch { "Approved" => "Request approved", "Rejected" => "Request rejected", "Fulfilled" => "Request fulfilled", _ => null };
         if (ev is null) return;
@@ -251,14 +251,14 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
             ? e.FulfilledAt ?? DateTime.UtcNow : null;
         e.ClosedAt = e.Status == "Closed" ? DateTime.UtcNow : null;
         e.CancelledAt = e.Status == "Cancelled" ? DateTime.UtcNow : null;
-        // REQ-10 : le motif d'une contestation vaut jusqu'à la satisfaction suivante (l'historique le garde).
+        // REQ-10: the reason for a dispute applies until the next fulfilment (the history keeps it).
         if (e.Status == "Fulfilled") e.ContestReason = null;
     }
 
     /// <summary>
-    /// REQ-12 : une demande qui révèle un besoin non standard se requalifie — un changement (ou
-    /// un incident) est créé, relié à la demande, puis la demande est annulée avec ce motif.
-    /// Mêmes droits et statuts que l'annulation (REQ-09) : demandeur ou gestionnaire, avant En cours.
+    /// REQ-12: a request that reveals a non-standard need is requalified — a change (or an
+    /// incident) is created, linked to the request, then the request is cancelled with this reason.
+    /// Same rights and statuses as cancellation (REQ-09): requester or manager, before In progress.
     /// </summary>
     [HttpPost("{id:int}/requalify")]
     public async Task<IActionResult> Requalify(int id, RequalifyDto dto)
@@ -286,7 +286,7 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
                 Status = "New", Impact = "Medium", Urgency = "Medium", Priority = Priority.Compute("Medium", "Medium"),
                 ServiceId = e.ServiceId, AffectedService = e.AffectedService, CreatedBy = Me, CreatedByDisplayName = MyDisplay
             });
-        // INC-21, SLM-13 : l'incident ne passe pas par IncidentsController ; ses échéances se posent ici, comme à sa création.
+        // INC-21, SLM-13: the incident does not go through IncidentsController; its deadlines are set here, as at its creation.
         if (target is IncidentManagement.Incident inc)
         {
             inc.ResolutionDueAt = await IncidentManagement.IncidentSla.DueAsync(Db, inc);
@@ -316,7 +316,7 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
         return (e, null);
     }
 
-    /// <summary>REQ-24 : tâches d'exécution de la demande, dans l'ordre.</summary>
+    /// <summary>REQ-24: fulfilment tasks of the request, in order.</summary>
     [HttpGet("{id:int}/tasks")]
     public async Task<IActionResult> Tasks(int id)
     {
@@ -330,7 +330,7 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
         string.IsNullOrWhiteSpace(dto.Title) ? "Name the task."
         : Allowed.Check("Task status", dto.Status, RequestTask.Statuses, optional: true);
 
-    /// <summary>REQ-24 : on ajoute une tâche à une demande en cours de traitement.</summary>
+    /// <summary>REQ-24: a task is added to a request being handled.</summary>
     [HttpPost("{id:int}/tasks")]
     public async Task<IActionResult> AddTask(int id, RequestTaskDto dto)
     {
@@ -352,7 +352,7 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
         return Ok(RequestTaskView.From(task));
     }
 
-    /// <summary>REQ-24 : avancement d'une tâche (statut, responsable, titre), tant que la demande n'est pas satisfaite.</summary>
+    /// <summary>REQ-24: progress of a task (status, owner, title), as long as the request is not fulfilled.</summary>
     [HttpPut("{id:int}/tasks/{taskId:int}")]
     public async Task<IActionResult> UpdateTask(int id, int taskId, RequestTaskDto dto)
     {
@@ -373,7 +373,7 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
         return Ok(RequestTaskView.From(task));
     }
 
-    /// <summary>Supprimer une tâche ajoutée par erreur : gestionnaire (les tâches du modèle s'annulent).</summary>
+    /// <summary>Deleting a task added by mistake: manager (the model's tasks are cancelled).</summary>
     [HttpDelete("{id:int}/tasks/{taskId:int}")]
     public async Task<IActionResult> DeleteTask(int id, int taskId)
     {
@@ -388,7 +388,7 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
         return NoContent();
     }
 
-    /// <summary>REQ-32 : le demandeur (ou le bénéficiaire) note la demande close, de 1 à 5, avec un commentaire facultatif.</summary>
+    /// <summary>REQ-32: the requester (or the beneficiary) rates the closed request, from 1 to 5, with an optional comment.</summary>
     [HttpPost("{id:int}/satisfaction")]
     public async Task<IActionResult> Satisfaction(int id, SatisfactionDto dto)
     {
@@ -406,8 +406,8 @@ public class ServiceRequestsController(AppDbContext db, SAloha.Api.Core.Organisa
 }
 
 /// <summary>
-/// REQ-11 : une demande satisfaite sans contestation depuis 5 jours ouvrés est close
-/// automatiquement ; le demandeur est prévenu (et invité à l'enquête, REQ-32).
+/// REQ-11: a request fulfilled without a dispute for 5 working days is closed
+/// automatically; the requester is told (and invited to the survey, REQ-32).
 /// </summary>
 public static class RequestAutoClose
 {

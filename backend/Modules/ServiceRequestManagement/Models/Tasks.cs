@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SAloha.Api.Modules.ServiceRequestManagement;
 
-/// <summary>REQ-24 : tâche prédéfinie d'un modèle du catalogue, recopiée sur la demande à l'approbation.</summary>
+/// <summary>REQ-24: predefined task of a catalogue model, copied onto the request on approval.</summary>
 public class RequestCatalogTask
 {
     public int Id { get; set; }
@@ -14,12 +14,12 @@ public class RequestCatalogTask
     public int Order { get; set; }
 }
 
-/// <summary>REQ-24 : tâche d'exécution d'une demande, avec son responsable.</summary>
+/// <summary>REQ-24: fulfilment task of a request, with its owner.</summary>
 public class RequestTask
 {
     public const string ToDo = "To do", InProgress = "In progress", Done = "Done", Cancelled = "Cancelled";
     public static readonly string[] Statuses = [ToDo, InProgress, Done, Cancelled];
-    /// <summary>REQ-25 : statuts qui n'empêchent pas la demande d'être satisfaite.</summary>
+    /// <summary>REQ-25: statuses that do not prevent the request from being fulfilled.</summary>
     public static readonly string[] Finished = [Done, Cancelled];
 
     public int Id { get; set; }
@@ -30,7 +30,7 @@ public class RequestTask
     [MaxLength(250)] public string? OwnerDisplayName { get; set; }
     [MaxLength(20)] public string Status { get; set; } = ToDo;
     public int Order { get; set; }
-    /// <summary>Recopiée du modèle (sinon ajoutée sur la demande).</summary>
+    /// <summary>Copied from the model (otherwise added on the request).</summary>
     public bool FromCatalog { get; set; }
     [MaxLength(200)] public string CreatedBy { get; set; } = "";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -40,7 +40,7 @@ public class RequestTask
 public record RequestCatalogTaskDto(string Title, string? OwnerType, string? OwnerId, string? OwnerDisplayName);
 public record RequestTaskDto(string Title, string? OwnerType, string? OwnerId, string? OwnerDisplayName, string? Status);
 
-/// <summary>REQ-32 : enquête de satisfaction à la clôture (facultative).</summary>
+/// <summary>REQ-32: satisfaction survey at closure (optional).</summary>
 public record SatisfactionDto(int Score, string? Comment);
 
 public record RequestTaskView(int Id, int RequestId, string Title, string? OwnerType, string? OwnerId, string? OwnerDisplayName,

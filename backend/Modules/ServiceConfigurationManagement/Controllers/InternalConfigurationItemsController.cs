@@ -7,10 +7,10 @@ using SAloha.Api.Core.Features;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 
 /// <summary>
-/// OPT-13 : des CI par leurs identifiants, dans la vue de l'API publique (ADR-0016), pour le conteneur
-/// <c>features</c> : la criticité des CI reliés à un incident (TRI-04). Les identifiants viennent de
-/// l'incident traité ou du formulaire de l'agent, qui les voit. Ou, pour une analyse de la CMDB assistée
-/// (CMA-01), les CI d'un périmètre, page après page (<c>?perimeter=&amp;after=</c>).
+/// OPT-13: CIs by their identifiers, in the view of the public API (ADR-0016), for the <c>features</c>
+/// container: the criticality of the CIs linked to an incident (TRI-04). The identifiers come from the
+/// incident handled or from the agent's form, who sees them. Or, for an assisted CMDB analysis
+/// (CMA-01), the CIs of a perimeter, page after page (<c>?perimeter=&amp;after=</c>).
 /// </summary>
 [ApiController]
 [Route("internal/configuration-items")]
@@ -20,7 +20,7 @@ public class InternalConfigurationItemsController(AppDbContext db, IFeatureGate 
 {
     public const int MaxIds = 50;
 
-    /// <summary>CMA-01 : une page des CI d'un périmètre, hors CI retirés, par identifiant croissant.</summary>
+    /// <summary>CMA-01: a page of the CIs of a perimeter, retired CIs excluded, by increasing identifier.</summary>
     public const int PageSize = 200;
 
     [HttpGet]
@@ -28,7 +28,7 @@ public class InternalConfigurationItemsController(AppDbContext db, IFeatureGate 
     {
         if (perimeter is { } p)
         {
-            // Parcourir un périmètre n'est permis qu'à la CMDB assistée, activée (OPT-04) : le tri ne lit que des CI désignés.
+            // Going through a perimeter is only allowed to the assisted CMDB, enabled (OPT-04): triage only reads named CIs.
             if (!await gate.IsEnabledAsync(FeatureCatalog.AssistedCmdb, HttpContext.RequestAborted)) return StatusCode(StatusCodes.Status403Forbidden);
             var page = await db.ConfigurationItems.AsNoTracking().AsSplitQuery()
                 .Include(c => c.Outgoing).ThenInclude(r => r.Target)

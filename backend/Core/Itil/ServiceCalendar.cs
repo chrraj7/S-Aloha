@@ -4,10 +4,9 @@ using System.Text.RegularExpressions;
 namespace SAloha.Api.Core.Itil;
 
 /// <summary>
-/// SLM-14 : heures de service structurées d'un service — jours ouvrés (1 = lundi … 7 =
-/// dimanche), plage horaire d'ouverture, jours fériés et fuseau horaire. Sans jours ni plage :
-/// 24 h/24 et 7 j/7. Tous les délais SLA se comptent dans ces heures (INC-22). Fonctions
-/// pures, testées sans base.
+/// SLM-14: structured service hours of a service — working days (1 = Monday … 7 = Sunday), opening hours,
+/// public holidays and time zone. Without days or hours: 24 hours a day and 7 days a week. All SLA times are counted
+/// in these hours (INC-22). Pure functions, tested without a database.
 /// </summary>
 public sealed partial class ServiceCalendar
 {
@@ -23,16 +22,15 @@ public sealed partial class ServiceCalendar
         _days = days; _open = open; _close = close; _holidays = holidays; _zone = zone;
     }
 
-    /// <summary>Ouvert en permanence : ni jours ouvrés, ni plage horaire, ni jours fériés.</summary>
+    /// <summary>Always open: neither working days, nor opening hours, nor public holidays.</summary>
     public bool IsAlwaysOpen => _days.Count == 0 && _open is null && _holidays.Count == 0;
 
     [GeneratedRegex(@"^([01]\d|2[0-3]):[0-5]\d$")] private static partial Regex Time();
 
     /// <summary>
-    /// Lit et contrôle la saisie : jours « 1,2,3,4,5 », heures « HH:mm » (ouverture avant
-    /// fermeture, les deux ou aucune), jours fériés « AAAA-MM-JJ » séparés par des espaces,
-    /// virgules ou retours à la ligne, fuseau IANA ; sans fuseau, <paramref name="fallback"/> (celui de l'organisation,
-    /// ORG-15), UTC à défaut.
+    /// Reads and checks the input: days "1,2,3,4,5", hours "HH:mm" (opening before closing, both or neither), public
+    /// holidays "YYYY-MM-DD" separated by spaces, commas or line breaks, IANA time zone; without a time zone,
+    /// <paramref name="fallback"/> (the organisation's, ORG-15), failing that UTC.
     /// </summary>
     public static (ServiceCalendar? Calendar, string? Error) Parse(string? days, string? open, string? close, string? holidays, string? zone,
         TimeZoneInfo? fallback = null)
@@ -65,7 +63,7 @@ public sealed partial class ServiceCalendar
         return (new ServiceCalendar(set, o, c, hol, tz), null);
     }
 
-    /// <summary>Plage ouverte d'un jour local, ou null si le service est fermé ce jour-là.</summary>
+    /// <summary>Open range of a local day, or null if the service is closed that day.</summary>
     private (DateTime From, DateTime To)? Window(DateTime localDay)
     {
         if (_holidays.Contains(DateOnly.FromDateTime(localDay))) return null;
@@ -77,18 +75,18 @@ public sealed partial class ServiceCalendar
     private DateTime Utc(DateTime local)
     {
         local = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
-        // Heure locale inexistante (passage à l'heure d'été) : l'instant qui suit.
+        // Nonexistent local time (move to summer time): the instant that follows.
         while (_zone.IsInvalidTime(local)) local = local.AddMinutes(30);
         return TimeZoneInfo.ConvertTimeToUtc(local, _zone);
     }
 
-    /// <summary>Instant UTC atteint après <paramref name="duration"/> d'heures de service depuis <paramref name="startUtc"/>.</summary>
+    /// <summary>UTC instant reached after <paramref name="duration"/> of service hours from <paramref name="startUtc"/>.</summary>
     public DateTime Add(DateTime startUtc, TimeSpan duration)
     {
         if (IsAlwaysOpen || duration <= TimeSpan.Zero) return startUtc + duration;
         var cur = Local(startUtc);
         var left = duration;
-        for (var i = 0; i < 3660; i++)   // dix ans de calendrier au plus : un calendrier sans jour ouvert ne boucle pas
+        for (var i = 0; i < 3660; i++)   // ten years of calendar at most: a calendar without an open day does not loop
         {
             if (Window(cur.Date) is { } w && cur < w.To)
             {
@@ -102,7 +100,7 @@ public sealed partial class ServiceCalendar
         return startUtc + duration;
     }
 
-    /// <summary>Heures de service écoulées entre deux instants UTC (temps passé En attente, INC-22).</summary>
+    /// <summary>Service hours elapsed between two UTC instants (time spent On hold, INC-22).</summary>
     public TimeSpan Between(DateTime fromUtc, DateTime toUtc)
     {
         if (toUtc <= fromUtc) return TimeSpan.Zero;

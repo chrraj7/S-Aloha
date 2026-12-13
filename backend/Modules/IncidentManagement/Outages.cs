@@ -10,14 +10,14 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Modules.IncidentManagement;
 
 /// <summary>
-/// TRI-07 : panne probable signalée par le tri assisté. Le groupe se calcule dans le conteneur
-/// <c>features</c> (TRI-05, TRI-06) ; l'API le garde, en vérifie les règles (un seul périmètre, incidents
-/// ouverts), notifie les gestionnaires à sa formation, une seule fois, et sert le bandeau des fiches.
+/// TRI-07: probable outage flagged by assisted triage. The group is computed in the <c>features</c>
+/// container (TRI-05, TRI-06); the API keeps it, checks its rules (a single perimeter, open
+/// incidents), notifies the managers when it forms, once, and serves the banner of the records.
 /// </summary>
 public class ProbableOutage : IHasPerimeter
 {
     public const int MinMembers = 2;
-    /// <summary>Lien des incidents du groupe : même service, même CI relié, ou sens proche.</summary>
+    /// <summary>Link between the incidents of the group: same service, same linked CI, or close meaning.</summary>
     public static readonly string[] Bases = ["service", "ci", "meaning"];
 
     public int Id { get; set; }
@@ -28,7 +28,7 @@ public class ProbableOutage : IHasPerimeter
     [MaxLength(500)] public string Reasons { get; set; } = "";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
-    /// <summary>Le groupe s'est défait (moins de deux incidents ouverts) ; null tant qu'il dure.</summary>
+    /// <summary>The group has broken up (fewer than two open incidents); null while it lasts.</summary>
     public DateTime? ClosedAt { get; set; }
     public List<ProbableOutageMember> Members { get; set; } = [];
 }
@@ -39,15 +39,15 @@ public class ProbableOutageMember
     public int IncidentId { get; set; }
 }
 
-/// <summary>Groupe tel que le conteneur le voit : ses membres, ce qui les lie ; <c>Closed</c> : il s'est défait.</summary>
+/// <summary>Group as the container sees it: its members, what links them; <c>Closed</c>: it has broken up.</summary>
 public record OutageInput(string? Feature, int[]? Members, string? Basis, int? ServiceId, string? Reasons, bool Closed = false);
 
 /// <summary>
-/// TRI-07 : seconde écriture permise au conteneur, après les propositions (OPT-14, décision du 2026-11-23).
-/// Le groupe s'identifie par ses membres : un signalement qui partage un incident avec un groupe ouvert
-/// le met à jour (deux groupes qui se rejoignent n'en font plus qu'un) ; sinon il en forme un, et seulement
-/// alors les gestionnaires du périmètre sont notifiés. Les incidents qui ne sont plus ouverts sont écartés ;
-/// sous deux incidents ouverts, ou sur <c>closed</c>, le groupe se ferme.
+/// TRI-07: second write allowed to the container, after the proposals (OPT-14, decision of 2026-11-23).
+/// The group is identified by its members: a report that shares an incident with an open group updates it
+/// (two groups that meet become one); otherwise it forms one, and only then are the managers of the
+/// perimeter notified. Incidents that are no longer open are set aside; below two open incidents, or on
+/// <c>closed</c>, the group closes.
 /// </summary>
 [ApiController]
 [Route("internal/outages")]
@@ -56,7 +56,7 @@ public record OutageInput(string? Feature, int[]? Members, string? Basis, int? S
 public class InternalOutagesController(AppDbContext db, Notifier notify) : ControllerBase
 {
     public const int MaxMembers = 200;
-    /// <summary>TRI-05 : ouverts au sens de la corrélation (Nouveau, En cours, En attente).</summary>
+    /// <summary>TRI-05: open in the sense of correlation (New, In progress, On hold).</summary>
     public static readonly string[] Open = ["New", "In progress", "On hold"];
 
     [HttpPost]
@@ -72,7 +72,7 @@ public class InternalOutagesController(AppDbContext db, Notifier notify) : Contr
 
         var incidents = await db.Incidents.AsNoTracking().Where(i => ids.Contains(i.Id))
             .Select(i => new { i.Id, i.PerimeterId, i.Status, i.CreatedAt, i.Reference, i.Title }).ToListAsync();
-        // TRI-11 : une panne probable ne regroupe jamais deux périmètres.
+        // TRI-11: a probable outage never groups two perimeters.
         if (incidents.Select(i => i.PerimeterId).Distinct().Count() > 1)
             return BadRequest(new { message = "A probable outage never spans two perimeters." });
         var open = incidents.Where(i => Open.Contains(i.Status)).OrderBy(i => i.CreatedAt).ThenBy(i => i.Id).ToList();
@@ -93,7 +93,7 @@ public class InternalOutagesController(AppDbContext db, Notifier notify) : Contr
             outage = new ProbableOutage { PerimeterId = open[0].PerimeterId };
             db.ProbableOutages.Add(outage);
         }
-        // Deux groupes qui se rejoignent : le plus ancien garde le groupe, les autres se ferment.
+        // Two groups that meet: the oldest keeps the group, the others close.
         foreach (var other in known.Skip(1)) other.ClosedAt = DateTime.UtcNow;
         outage.Basis = input.Basis!;
         outage.ServiceId = input.Basis == "service" ? input.ServiceId : null;
@@ -105,7 +105,7 @@ public class InternalOutagesController(AppDbContext db, Notifier notify) : Contr
 
         if (created)
         {
-            // TRI-07 : à la formation du groupe, une seule notification, sur le plus ancien incident.
+            // TRI-07: when the group forms, a single notification, on the oldest incident.
             var anchor = await db.Incidents.AsNoTracking().FirstAsync(i => i.Id == open[0].Id);
             notify.AsSystem = true;
             notify.ToManagers(anchor, "incident", $"Probable outage: {(reasons == "" ? $"{open.Count} open incidents" : reasons)}");

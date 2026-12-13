@@ -1,6 +1,6 @@
 namespace SAloha.Api.Core.Itil;
 
-/// <summary>Priorité ITIL P1–P4 dérivée de la matrice impact × urgence.</summary>
+/// <summary>ITIL priority P1–P4 derived from the impact × urgency matrix.</summary>
 public static class Priority
 {
     public static readonly string[] Impacts = ["Low", "Medium", "High"];

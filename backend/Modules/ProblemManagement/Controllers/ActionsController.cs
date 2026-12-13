@@ -14,7 +14,7 @@ namespace SAloha.Api.Modules.ProblemManagement;
 [Authorize(Policy = "User")]
 public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier notify) : ControllerBase
 {
-    /// <summary>PRB-31 : action affectée → son R et son A (nouvelles affectations seulement).</summary>
+    /// <summary>PRB-31: action assigned → its R and its A (new assignments only).</summary>
     private async Task NotifyAssigneesAsync(CorrectiveAction a, IEnumerable<RaciAssignment> before)
     {
         var problem = await db.Problems.AsNoTracking().FirstAsync(p => p.Id == a.ProblemId);
@@ -28,20 +28,20 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
 
     private Task<int?> VisiblePerimeterAsync(int problemId) => ProblemScope.VisiblePerimeterAsync(db, access, problemId);
 
-    /// <summary>Toutes les actions (suivi transverse), filtrables par responsable ou statut.</summary>
+    /// <summary>All actions (cross-cutting follow-up), filterable by owner or status.</summary>
     [HttpGet("api/actions")]
     public async Task<IActionResult> All([FromQuery] string? assignee, [FromQuery] string? status)
     {
         var q = db.Actions.AsNoTracking()
             .Include(a => a.Raci).Include(a => a.Problem).AsQueryable();
-        // PER-05 : les actions des problèmes de ses périmètres.
+        // PER-05: the actions of the problems of one's perimeters.
         var scope = await access.GetAsync();
         if (!scope.Global) { var ids = scope.Ids.ToList(); q = q.Where(a => ids.Contains(a.Problem!.PerimeterId)); }
         if (!string.IsNullOrEmpty(status)) q = q.Where(a => a.Status == status);
         if (!string.IsNullOrEmpty(assignee))
         {
-            var key = assignee.ToLowerInvariant(); // l'AD ignore la casse (M2)
-            // PRB-26 : mes actions comprennent celles confiées à l'un de mes groupes AD.
+            var key = assignee.ToLowerInvariant(); // the AD ignores case (M2)
+            // PRB-26: my actions include those assigned to one of my AD groups.
             var groups = key == User.MeKey() ? User.GroupKeys() : [];
             q = q.Where(a => a.Raci.Any(r => r.AssigneeType == "Group"
                 ? groups.Contains(r.AssigneeId.ToLower()) : r.AssigneeId.ToLower() == key));
@@ -52,7 +52,7 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
             Problem = new { a.Problem!.Id, a.Problem.Reference, a.Problem.Title },
             a.Raci
         }).ToListAsync();
-        // Les affectations RACI sortent en DTO (A2).
+        // RACI assignments go out as DTOs (A2).
         var view = items.Select(i => new { i.Id, i.Title, i.Status, i.DueDate, i.CompletedAt, i.Problem, Raci = i.Raci.Select(RaciAssignmentView.From) });
         return Ok(view);
     }
@@ -67,7 +67,7 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
         var action = new CorrectiveAction
         {
             ProblemId = problemId, Title = dto.Title, Description = dto.Description,
-            // Une date reçue sans fuseau (« 2026-10-20 ») est lue en UTC : Npgsql la refuserait (500).
+            // A date received without a time zone ("2026-10-20") is read as UTC: Npgsql would refuse it (500).
             DueDate = Dates.Utc(dto.DueDate), CreatedBy = User.Identity?.Name ?? "",
             Raci = dto.Raci.Select(r => new RaciAssignment
             {
@@ -90,28 +90,28 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
         var perimeter = a is null ? null : await VisiblePerimeterAsync(a.ProblemId);
         if (a is null || perimeter is null) return NotFound();
 
-        // PRB-24 : modifier une action (titre, description, échéance, RACI) est réservé
-        // à son R, son A ou un gestionnaire (M7) ; mettre à jour son statut reste ouvert à tous.
-        // Un membre du groupe AD désigné R ou A en a les droits (PRB-26).
+        // PRB-24: changing an action (title, description, due date, RACI) is reserved
+        // to its R, its A or a manager (M7); updating its status stays open to everyone.
+        // A member of the AD group named R or A has their rights (PRB-26).
         var isManager = (await access.GetAsync()).ManagerOn(perimeter.Value);   // PER-06
         var isRorA = a.Raci.Any(r => r.Role is "R" or "A" && User.Designates(r.AssigneeType, r.AssigneeId));
         if (!isManager && !isRorA && !StatusOnly(a, dto)) return Forbid();
 
-        // PRB-02 : statut fermé ; PRB-17 : les règles RACI valent aussi à la modification (#23).
+        // PRB-02: closed status; PRB-17: the RACI rules also apply on update (#23).
         var invalid = Allowed.Check("Action status", dto.Status, ProblemRules.ActionStatuses, optional: true)
                       ?? ProblemRules.CheckRaci(dto.Raci);
         if (invalid is not null) return BadRequest(new { message = invalid });
-        // PRB-25 : une action ne passe à Terminée qu'avec l'accord de son A (ou d'un gestionnaire) ;
-        // son R la passe En cours puis demande l'approbation.
+        // PRB-25: an action only moves to Done with the agreement of its A (or of a manager);
+        // its R moves it to In progress, then asks for approval.
         if (dto.Status == "Done" && a.Status != "Done" && !isManager && !IsAccountable(a))
             return StatusCode(403, new { message = "Only the approver (A) of the action or a manager declares it done: ask for approval." });
         a.Title = dto.Title; a.Description = dto.Description; a.DueDate = Dates.Utc(dto.DueDate);
         if (dto.Status != null && dto.Status != a.Status)
         {
-            // Toute décision sur le statut clôt la demande d'approbation en cours.
+            // Any decision on the status closes the approval request in progress.
             a.ApprovalRequestedAt = null; a.ApprovalRequestedBy = null;
-            // PRB-18 : CompletedAt posé au seul passage à Terminée, effacé à la sortie (#24) ;
-            // renommer une action terminée ne le change pas.
+            // PRB-18: CompletedAt set only on moving to Done, cleared on leaving it (#24);
+            // renaming a done action does not change it.
             a.CompletedAt = dto.Status == "Done" ? DateTime.UtcNow : null;
             a.Status = dto.Status;
         }
@@ -133,7 +133,7 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
         a.Raci.Any(r => r.Role == "A" && User.Designates(r.AssigneeType, r.AssigneeId));
 
     /// <summary>
-    /// PRB-25 : le R d'une action En cours demande à son A de l'approuver (notification à l'A).
+    /// PRB-25: the R of an In progress action asks its A to approve it (notification to the A).
     /// </summary>
     [HttpPost("api/actions/{id:int}/request-approval")]
     public async Task<IActionResult> RequestApproval(int id)
@@ -159,8 +159,8 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
     }
 
     /// <summary>
-    /// PRB-27, CHG-23 : rattache à l'action le changement qui met en œuvre son correctif
-    /// (créé depuis l'action par l'interface) et relie ce changement au problème.
+    /// PRB-27, CHG-23: attaches to the action the change that implements its fix
+    /// (created from the action by the interface) and links that change to the problem.
     /// </summary>
     [HttpPut("api/actions/{id:int}/change")]
     public async Task<IActionResult> SetChange(int id, ActionChangeDto dto)
@@ -186,7 +186,7 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
         return Ok(CorrectiveActionView.From(a));
     }
 
-    /// <summary>Vrai si la requête ne change que le statut de l'action.</summary>
+    /// <summary>True if the request only changes the status of the action.</summary>
     private static bool StatusOnly(CorrectiveAction a, ActionDto dto) =>
         dto.Title == a.Title && (dto.Description ?? "") == (a.Description ?? "")
         && Micro(Dates.Utc(dto.DueDate)) == Micro(Dates.Utc(a.DueDate))
@@ -194,7 +194,7 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
         && dto.Raci.All(r => a.Raci.Any(x => x.Role == r.Role && x.AssigneeType == r.AssigneeType
             && string.Equals(x.AssigneeId, r.AssigneeId, StringComparison.OrdinalIgnoreCase)));
 
-    // PostgreSQL garde la microseconde, un DateTime le dixième de microseconde.
+    // PostgreSQL keeps the microsecond, a DateTime the tenth of a microsecond.
     private static long? Micro(DateTime? d) => d?.Ticks / 10;
 
     private static string? LengthError(CorrectiveAction a) =>
@@ -206,7 +206,7 @@ public class ActionsController(AppDbContext db, PerimeterAccess access, Notifier
         var a = await db.Actions.FindAsync(id);
         var perimeter = a is null ? null : await VisiblePerimeterAsync(a.ProblemId);
         if (a is null || perimeter is null) return NotFound();
-        // Supprimer une action : gestionnaire du périmètre du problème (PER-06).
+        // Deleting an action: manager of the problem's perimeter (PER-06).
         if (!(await access.GetAsync()).ManagerOn(perimeter.Value)) return Forbid();
         db.Actions.Remove(a);
         await db.SaveChangesAsync();

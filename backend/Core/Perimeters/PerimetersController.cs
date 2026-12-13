@@ -7,9 +7,8 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Core.Perimeters;
 
 /// <summary>
-/// Périmètres et affectations (docs/reference/perimeters.md) : sélecteurs pour
-/// tous, gestion par l'Admin (PER-01, PER-02, PER-12). Les créations,
-/// modifications et suppressions sont tracées au journal d'audit (PER-11).
+/// Perimeters and assignments (docs/reference/perimeters.md): pickers for everyone, management by the Admin (PER-01,
+/// PER-02, PER-12). Creations, changes and deletions are traced in the audit log (PER-11).
 /// </summary>
 [ApiController]
 [Authorize(Policy = "User")]
@@ -18,8 +17,7 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
     private string Me => User.Identity?.Name ?? "";
 
     /// <summary>
-    /// Mes périmètres en service, avec mon rôle sur chacun (PER-03) : sélecteurs de
-    /// création et de déplacement. L'Admin les a tous.
+    /// My perimeters in service, with my role on each (PER-03): creation and move pickers. The Admin has them all.
     /// </summary>
     [HttpGet("api/perimeters")]
     public async Task<IActionResult> Visible()
@@ -36,7 +34,7 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
         }));
     }
 
-    /// <summary>Tous les périmètres, supprimés compris (grisés, restaurables).</summary>
+    /// <summary>All the perimeters, deleted ones included (greyed out, restorable).</summary>
     [HttpGet("api/admin/perimeters")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> List() =>
@@ -47,7 +45,7 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
                 Assignments = db.PerimeterAssignments.Count(a => a.PerimeterId == p.Id)
             }).ToListAsync());
 
-    /// <summary>Fiche : compteurs par pratique (PER-12) et affectations.</summary>
+    /// <summary>Record: counters per practice (PER-12) and assignments.</summary>
     [HttpGet("api/admin/perimeters/{id:int}")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Get(int id)
@@ -87,7 +85,7 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
         return Ok(PerimeterView.From(p));
     }
 
-    /// <summary>Suppression douce : le périmètre quitte les sélecteurs, se restaure (PER-01).</summary>
+    /// <summary>Soft deletion: the perimeter leaves the pickers, can be restored (PER-01).</summary>
     [HttpDelete("api/admin/perimeters/{id:int}")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Delete(int id)
@@ -110,7 +108,7 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
         return Ok(PerimeterView.From(p));
     }
 
-    /// <summary>Suppression définitive : seulement sans enregistrement ni affectation (409 avec les compteurs).</summary>
+    /// <summary>Permanent deletion: only without records or assignments (409 with the counters).</summary>
     [HttpDelete("api/admin/perimeters/{id:int}/purge")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Purge(int id)
@@ -142,7 +140,7 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
                 .OrderBy(a => a.Role).ThenBy(a => a.PrincipalDisplayName).Select(a => PerimeterAssignmentView.From(a)).ToListAsync())
             : NotFound();
 
-    /// <summary>Affecte un utilisateur ou un groupe AD avec le rôle Manager ou User (PER-02).</summary>
+    /// <summary>Assigns a user or an AD group with the role Manager or User (PER-02).</summary>
     [HttpPost("api/admin/perimeters/{id:int}/assignments")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Assign(int id, AssignmentDto dto)
@@ -184,7 +182,7 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
         return NoContent();
     }
 
-    /// <summary>Nom obligatoire et unique sans tenir compte de la casse, supprimés compris (PER-01).</summary>
+    /// <summary>Name required and unique ignoring case, deleted ones included (PER-01).</summary>
     private async Task<IActionResult?> FillAsync(Perimeter p, PerimeterDto dto)
     {
         var name = dto.Name?.Trim() ?? "";
@@ -205,7 +203,7 @@ public class PerimetersController(AppDbContext db, PerimeterAccess access) : Con
         return length is null ? null : BadRequest(new { message = length });
     }
 
-    /// <summary>Enregistrements rattachés au périmètre, par pratique (PER-12).</summary>
+    /// <summary>Records attached to the perimeter, per practice (PER-12).</summary>
     private async Task<List<PracticeCount>> CountsAsync(int id) =>
     [
         new("Incidents", await db.Incidents.CountAsync(x => x.PerimeterId == id)),

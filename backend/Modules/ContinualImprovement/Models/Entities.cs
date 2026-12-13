@@ -4,14 +4,14 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Modules.ContinualImprovement;
 
 /// <summary>
-/// Initiative d'amélioration (ITIL, amélioration continue), inscrite au
-/// registre d'amélioration continue (CIR) et suivie selon les sept étapes du
-/// modèle d'amélioration continue. La description porte l'opportunité.
+/// Improvement initiative (ITIL, continual improvement), recorded in the continual
+/// improvement register (CIR) and followed through the seven steps of the continual
+/// improvement model. The description carries the opportunity.
 /// </summary>
 public class Improvement : Record
 {
     public static readonly string[] Statuses = ["Proposed", "Validated", "In progress", "Completed", "Abandoned"];
-    /// <summary>Transitions permises (SOC-05, § 4 de la pratique) ; liste vide : statut final.</summary>
+    /// <summary>Allowed transitions (SOC-05, § 4 of the practice); empty list: final status.</summary>
     public static readonly Dictionary<string, string[]> Transitions = new()
     {
         ["Proposed"] = ["Validated", "Abandoned"],
@@ -22,13 +22,13 @@ public class Improvement : Record
     };
     public static readonly string[] Done = ["Completed", "Abandoned"];
     public static readonly string[] Priorities = ["Low", "Medium", "High"];
-    /// <summary>CSI-10 : origine de l'amélioration.</summary>
+    /// <summary>CSI-10: source of the improvement.</summary>
     public static readonly string[] Sources = ["Suggestion", "Incident", "Problem", "SLA", "Audit", "Customer feedback"];
 
-    /// <summary>CSI-12 : priorité tirée de la valeur et de l'effort (1 à 3).</summary>
+    /// <summary>CSI-12: priority derived from value and effort (1 to 3).</summary>
     public static string PriorityOf(int value, int effort) =>
         value == 3 && effort <= 2 ? "High" : value == 1 && effort >= 2 ? "Low" : "Medium";
-    /// <summary>Modèle d'amélioration continue ITIL, étapes 1 à 7.</summary>
+    /// <summary>ITIL continual improvement model, steps 1 to 7.</summary>
     public static readonly string[] Steps =
     [
         "What is the vision?", "Where are we now?", "Where do we want to be?",
@@ -38,19 +38,19 @@ public class Improvement : Record
 
     public int Step { get; set; } = 1;
     [MaxLength(10)] public string Priority { get; set; } = "Medium";
-    public string Benefit { get; set; } = "";              // valeur attendue
-    [MaxLength(300)] public string Baseline { get; set; } = "";   // mesure de départ
-    [MaxLength(300)] public string Target { get; set; } = "";     // mesure cible
-    public string? Outcome { get; set; }                   // résultat constaté
+    public string Benefit { get; set; } = "";              // expected value
+    [MaxLength(300)] public string Baseline { get; set; } = "";   // baseline measure
+    [MaxLength(300)] public string Target { get; set; } = "";     // target measure
+    public string? Outcome { get; set; }                   // result observed
     public string? AbandonReason { get; set; }             // motif d'abandon (CSI-13)
     [MaxLength(20)] public string Source { get; set; } = "Suggestion";   // CSI-10
-    public int? Value { get; set; }                        // CSI-12 : valeur métier, 1 à 3
-    public int? Effort { get; set; }                       // CSI-12 : effort estimé, 1 à 3
+    public int? Value { get; set; }                        // CSI-12: business value, 1 to 3
+    public int? Effort { get; set; }                       // CSI-12: estimated effort, 1 to 3
     public DateTime? DueDate { get; set; }
     [MaxLength(200)] public string? ValidatedBy { get; set; }
     public DateTime? ValidatedAt { get; set; }
     public DateTime? CompletedAt { get; set; }
-    /// <summary>CSI-15 : contrôle de la durabilité (étape 7) — date, puis conclusion du porteur.</summary>
+    /// <summary>CSI-15: durability check (step 7) — date, then the owner's conclusion.</summary>
     public DateTime? FollowUpDate { get; set; }
     public DateTime? FollowUpDoneAt { get; set; }
     [MaxLength(200)] public string? FollowUpDoneBy { get; set; }
@@ -65,5 +65,5 @@ public record ImprovementDto(string Title, string? Description, string? Status,
     string? Source = null, int? Value = null, int? Effort = null, string? OriginReference = null,
     DateTime? FollowUpDate = null) : IRecordDto;
 
-/// <summary>CSI-15 : conclusion du contrôle de durabilité ; si le résultat ne tient pas, une nouvelle amélioration est ouverte.</summary>
+/// <summary>CSI-15: conclusion of the durability check; if the result does not hold, a new improvement is opened.</summary>
 public record FollowUpDto(bool Holds, string? Note);

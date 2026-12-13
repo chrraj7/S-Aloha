@@ -13,8 +13,8 @@ using SAloha.Api.Core.Features;
 namespace SAloha.Api.Core.Auth;
 
 /// <summary>
-/// MCP-03 : jeton d'accès personnel, créé par l'utilisateur pour un client MCP. Seule son
-/// empreinte SHA-256 est gardée ; le jeton lui-même n'est affiché qu'une fois, à la création.
+/// MCP-03: personal access token, created by the user for an MCP client. Only its SHA-256 hash
+/// is kept; the token itself is shown only once, at creation.
 /// </summary>
 public class PersonalToken
 {
@@ -22,15 +22,15 @@ public class PersonalToken
     [MaxLength(200)] public string Username { get; set; } = "";
     [MaxLength(250)] public string DisplayName { get; set; } = "";
     [MaxLength(100)] public string Name { get; set; } = "";
-    /// <summary>Empreinte SHA-256 du jeton, en hexadécimal minuscule (index unique).</summary>
+    /// <summary>SHA-256 hash of the token, in lower-case hexadecimal (unique index).</summary>
     [MaxLength(64)] public string Hash { get; set; } = "";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime ExpiresAt { get; set; }
     public DateTime? RevokedAt { get; set; }
     [MaxLength(200)] public string? RevokedBy { get; set; }
-    /// <summary>MCP-09 : dernière utilisation, tenue à la minute près.</summary>
+    /// <summary>MCP-09: last use, kept to the minute.</summary>
     public DateTime? LastUsedAt { get; set; }
-    /// <summary>MCP-04 : rôle et groupes relus dans l'annuaire, et quand.</summary>
+    /// <summary>MCP-04: role and groups read again from the directory, and when.</summary>
     [MaxLength(20)] public string? Role { get; set; }
     public string? GroupsJson { get; set; }
     public DateTime? CheckedAt { get; set; }
@@ -45,26 +45,26 @@ public record PersonalTokenView(int Id, string Name, string Username, string Dis
     public static PersonalTokenView From(PersonalToken t) => new(t.Id, t.Name, t.Username, t.DisplayName, t.CreatedAt, t.ExpiresAt, t.LastUsedAt);
 }
 
-/// <summary>Le jeton en clair, rendu une seule fois à sa création.</summary>
+/// <summary>The token in clear text, returned only once at its creation.</summary>
 public record CreatedPersonalToken(PersonalTokenView Token, string Secret);
 
 public static class PersonalTokens
 {
-    /// <summary>Préfixe des jetons personnels : il les distingue d'un jeton de session à la lecture de l'en-tête.</summary>
+    /// <summary>Prefix of personal tokens: it tells them apart from a session token when the header is read.</summary>
     public const string Prefix = "sat_";
     public const int MaxActive = 5, MinDays = 1, MaxDays = 90, DefaultDays = 30;
-    /// <summary>MCP-04 : l'identité se relit dans l'annuaire au moins toutes les 5 minutes.</summary>
+    /// <summary>MCP-04: the identity is read again from the directory at least every 5 minutes.</summary>
     public static readonly TimeSpan Recheck = TimeSpan.FromMinutes(5);
-    /// <summary>MCP-09 : la dernière utilisation s'écrit une fois par minute au plus.</summary>
+    /// <summary>MCP-09: the last use is written at most once a minute.</summary>
     public static readonly TimeSpan UseResolution = TimeSpan.FromMinutes(1);
-    /// <summary>Claim de l'identifiant du jeton, pour la traçabilité (MCP-09).</summary>
+    /// <summary>Claim of the token's identifier, for traceability (MCP-09).</summary>
     public const string TokenClaim = "personal_token";
 
     public static string NewSecret() => Prefix + Base64Url(RandomNumberGenerator.GetBytes(32));
 
     public static string HashOf(string secret) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(secret)));
 
-    /// <summary>L'en-tête présente-t-il un jeton personnel ? Sert à choisir le schéma d'authentification.</summary>
+    /// <summary>Does the header present a personal token? Used to choose the authentication scheme.</summary>
     public static bool Presented(HttpRequest request) =>
         request.Headers.Authorization.ToString().StartsWith("Bearer " + Prefix, StringComparison.Ordinal);
 
@@ -72,16 +72,16 @@ public static class PersonalTokens
 }
 
 /// <summary>
-/// MCP-03, MCP-04 : authentifie un jeton personnel. Il n'ouvre que les routes <c>GET</c> et seulement
-/// quand le serveur MCP est activé ; l'identité est relue dans l'annuaire à la première requête puis
-/// toutes les 5 minutes (compte retiré des groupes de rôle : 401 ; annuaire injoignable : 503). Le
-/// rôle et les groupes sont ceux du moment, jamais ceux de la création. Le jeton n'est jamais journalisé.
+/// MCP-03, MCP-04: authenticates a personal token. It only opens <c>GET</c> routes and only when the
+/// MCP server is enabled; the identity is read again from the directory at the first request, then
+/// every 5 minutes (account removed from the role groups: 401; directory unreachable: 503). The
+/// role and groups are those of the moment, never those at creation. The token is never logged.
 /// </summary>
 public class PersonalTokenHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder,
     AppDbContext db, IUserDirectory directory, IFeatureGate features) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string SchemeName = "PersonalToken";
-    /// <summary>Marque de la requête : l'annuaire n'a pas répondu (503, et non 401, pour <c>GET /api/me/tokens/current</c> aussi).</summary>
+    /// <summary>Mark of the request: the directory did not answer (503, not 401, for <c>GET /api/me/tokens/current</c> too).</summary>
     public const string DirectoryDown = "personal-token-directory-down";
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -121,8 +121,8 @@ public class PersonalTokenHandler(IOptionsMonitor<AuthenticationSchemeOptions> o
             new Claim(ClaimTypes.Role, token.Role!),
             new Claim(PersonalTokens.TokenClaim, token.Id.ToString()),
         }.Concat(groups.Select(g => new Claim(Principals.GroupClaim, g))), SchemeName);
-        // MCP-09, côté API : compte et identifiant du jeton, jamais le jeton ni le contenu.
-        // Méthode et chemin viennent de la requête : sans saut de ligne, ils ne fabriquent pas de fausse ligne de journal.
+        // MCP-09, on the API side: account and identifier of the token, never the token or the content.
+        // Method and path come from the request: without a line break, they do not make up a fake log line.
         var method = Request.Method.Replace("\r", "").Replace("\n", "");
         var path = (Request.Path.Value ?? "").Replace("\r", "").Replace("\n", "");
         Logger.LogInformation("Personal token {TokenId} of {Username}: {Method} {Path}", token.Id, token.Username, method, path);

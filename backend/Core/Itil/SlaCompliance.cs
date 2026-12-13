@@ -8,21 +8,19 @@ using SAloha.Api.Modules.ServiceLevelManagement;
 namespace SAloha.Api.Core.Itil;
 
 /// <summary>
-/// SLM-20 : respect mesuré d'un SLA, par mois (UTC). Compte les incidents du service créés
-/// pendant la validité de l'accord et dotés d'une échéance (INC-21, en heures de service et
-/// hors attente, INC-22). Chacun compte une fois : dans le mois de sa résolution (à temps ou
-/// non) ; encore ouvert, dans le mois où son échéance est passée (en retard). Les incidents ne portent pas de
-/// client : un SLA mesure tout son service. SLM-23 : un mois achevé sous la cible
-/// (<see cref="ServiceLevelAgreement.ComplianceTarget"/>) alerte les gestionnaires et propose
-/// une amélioration reliée (CSI-20). Vit dans le socle : Niveaux de service, Incidents et
-/// Amélioration ne s'appellent pas.
+/// SLM-20: measured compliance of an SLA, per month (UTC). Counts the incidents of the service created during the
+/// validity of the agreement and given a due date (INC-21, in service hours and excluding holds, INC-22). Each one
+/// counts once: in the month of its resolution (on time or not); still open, in the month where its due date passed
+/// (late). Incidents do not carry a customer: an SLA measures its whole service. SLM-23: a finished month below the
+/// target (<see cref="ServiceLevelAgreement.ComplianceTarget"/>) alerts the managers and proposes a linked
+/// improvement (CSI-20). Lives in the base: Service levels, Incidents and Improvement do not call each other.
 /// </summary>
 public static class SlaCompliance
 {
     public record Measure(int Total, int OnTime, double? Percent);
     public record Month(string Period, int Total, int OnTime, double? Percent, decimal? Target, bool? Met,
         IReadOnlyList<PriorityMeasure> ByPriority, Availability? Availability = null);
-    /// <summary>SLM-21 : disponibilité mesurée du mois, en heures de service.</summary>
+    /// <summary>SLM-21: measured availability of the month, in service hours.</summary>
     public record Availability(double ServiceHours, double DowntimeHours, double? Percent, decimal? Target, bool? Met, int MajorIncidents);
     public record PriorityMeasure(string Priority, int Total, int OnTime, double? Percent);
 
@@ -52,10 +50,9 @@ public static class SlaCompliance
     }
 
     /// <summary>
-    /// SLM-21 : 100 % moins la durée cumulée des incidents majeurs du service (création →
-    /// résolution, ou jusqu'à maintenant s'ils sont ouverts), comptée dans les heures de service
-    /// et rapportée aux heures de service du mois (jusqu'à maintenant pour le mois en cours).
-    /// Des incidents majeurs simultanés ne comptent qu'une fois.
+    /// SLM-21: 100 % minus the cumulated duration of the service's major incidents (creation → resolution, or until now
+    /// if they are open), counted in service hours and related to the service hours of the month (until now for the
+    /// current month). Simultaneous major incidents only count once.
     /// </summary>
     public static async Task<Availability?> AvailabilityAsync(AppDbContext db, ServiceLevelAgreement sla, DateTime start, DateTime cutoff)
     {
@@ -79,9 +76,9 @@ public static class SlaCompliance
     }
 
     /// <summary>
-    /// SLM-23, CSI-20 : au relevé périodique, le mois précédent de chaque SLA En vigueur doté
-    /// d'une cible est évalué une fois ; sous la cible, gestionnaires alertés et amélioration
-    /// Proposée (source « SLA ») reliée au SLA. Retourne le nombre d'alertes.
+    /// SLM-23, CSI-20: at the periodic reading, the previous month of each Active SLA given a target is assessed once;
+    /// below the target, managers alerted and a Proposed improvement (source "SLA") linked to the SLA. Returns the
+    /// number of alerts.
     /// </summary>
     public static async Task<int> AlertAsync(AppDbContext db, Notifier notify, DateTime now, Func<string, int, string, bool> fresh)
     {
@@ -90,7 +87,7 @@ public static class SlaCompliance
         foreach (var sla in await db.Agreements.AsNoTracking()
                      .Where(a => a.Status == "Active" && (a.ComplianceTarget != null || a.AvailabilityTarget != null)).ToListAsync())
         {
-            if (sla.ValidFrom is { } vf && vf >= previous.AddMonths(1)) continue;   // accord pas encore en vigueur ce mois-là
+            if (sla.ValidFrom is { } vf && vf >= previous.AddMonths(1)) continue;   // agreement not yet active that month
             var m = await MonthAsync(db, sla, previous, now);
             if (m.Met is false)
                 count += await RaiseAsync(db, notify, fresh, sla, $"SLA below target ({m.Period}: {m.Percent:0.#}% for {sla.ComplianceTarget:0.#}%)",
@@ -98,7 +95,7 @@ public static class SlaCompliance
                     $"SLA {sla.Reference} met {m.OnTime} incident(s) out of {m.Total} on time in {m.Period} "
                     + $"({m.Percent:0.#}%), below its target of {sla.ComplianceTarget:0.#}%. Proposed automatically (SLM-23, CSI-20).",
                     $"{m.Percent:0.#}% on time ({m.Period})", $"{sla.ComplianceTarget:0.#}% on time");
-            // SLM-21, SLM-23 : disponibilité mesurée sous sa cible.
+            // SLM-21, SLM-23: measured availability below its target.
             if (m.Availability is { Met: false } a)
                 count += await RaiseAsync(db, notify, fresh, sla, $"Availability below target ({m.Period}: {a.Percent:0.##}% for {a.Target:0.##}%)",
                     $"{sla.Reference}: availability below target in {m.Period}: {sla.Title}",
@@ -109,7 +106,7 @@ public static class SlaCompliance
         return count;
     }
 
-    /// <summary>Alerte des gestionnaires et amélioration Proposée (source « SLA ») reliée au SLA, une fois par événement.</summary>
+    /// <summary>Alert to the managers and Proposed improvement (source "SLA") linked to the SLA, once per event.</summary>
     private static async Task<int> RaiseAsync(AppDbContext db, Notifier notify, Func<string, int, string, bool> fresh, ServiceLevelAgreement sla,
         string ev, string title, string description, string baseline, string target)
     {

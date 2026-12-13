@@ -75,9 +75,9 @@ namespace SAloha.Api.Core.Data.Migrations
                 principalColumn: "Id",
                 onDelete: ReferentialAction.SetNull);
 
-            // INC-20, SLM-10 : l'ancien texte libre est repris — un nom de service connu du
-            // catalogue (casse ignorée) rattache l'enregistrement à ce service, le plus
-            // ancien en cas d'homonymes, en préférant un service non retiré.
+            // INC-20, SLM-10: the old free text is taken over — a service name known to the
+            // catalogue (case ignored) attaches the record to that service, the oldest in case of
+            // namesakes, preferring a service that is not retired.
             foreach (var table in new[] { "Incidents", "Problems" })
                 migrationBuilder.Sql($"""
                     UPDATE "{table}" t SET "ServiceId" = (

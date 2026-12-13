@@ -9,13 +9,13 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 namespace SAloha.Api.Modules.ComplianceAssessment;
 
 /// <summary>
-/// NIS-25 : preuve calculée de la découverte, jointe à une réponse sur une exigence de recensement,
-/// de cartographie ou de maintien en condition (objectifs 1 et 5 du ReCyF). Calculée dans le
-/// périmètre de l'évaluation, puis figée à sa date : elle ne bouge plus quand l'inventaire change.
+/// NIS-25: computed evidence of discovery, attached to an answer on an inventory, mapping or
+/// operational maintenance requirement (objectives 1 and 5 of ReCyF). Computed within the
+/// assessment's perimeter, then frozen at its date: it no longer moves when the inventory changes.
 /// </summary>
 public static class DiscoveryEvidence
 {
-    /// <summary>Type de la preuve (<see cref="AssessmentEvidence.TargetType"/>) : aucun enregistrement visé.</summary>
+    /// <summary>Type of the evidence (<see cref="AssessmentEvidence.TargetType"/>): no record targeted.</summary>
     public const string Type = "discovery";
 
     // Theme names of the built-in structure, and those of the ANSSI structure in French (imported, NIS-26).
@@ -25,19 +25,19 @@ public static class DiscoveryEvidence
 
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
 
-    /// <summary>Exigence d'une des thématiques visées (accents, casse et apostrophes ignorés).</summary>
+    /// <summary>Requirement of one of the targeted themes (accents, case and apostrophes ignored).</summary>
     public static bool Eligible(string theme) => Themes.Any(t => StructureFile.Norm(t) == StructureFile.Norm(theme));
 
     public record Snapshot(string Reference, string Title, string Content);
 
     /// <summary>
-    /// État de la découverte du périmètre : CI par type, actifs du sas par statut, actifs inconnus
-    /// (CFG-42), fins de support dépassées ou proches (CFG-47), dernier scan réussi par type, agents
-    /// d'inventaire actifs et silencieux (CFG-62).
+    /// State of discovery of the perimeter: CIs by type, staging assets by status, unknown assets
+    /// (CFG-42), ends of support passed or near (CFG-47), last successful scan by type, active and
+    /// silent inventory agents (CFG-62).
     /// </summary>
     public static async Task<Snapshot> ComputeAsync(AppDbContext db, int perimeterId, DateTime now, TimeZoneInfo zone)
     {
-        var today = OrganisationClock.TodayIn(zone, now);   // ORG-12 : les fins de support se comparent au jour de l'organisation
+        var today = OrganisationClock.TodayIn(zone, now);   // ORG-12: ends of support are compared with the organisation's day
         var perimeter = await db.Perimeters.AsNoTracking().Where(p => p.Id == perimeterId).Select(p => p.Name).FirstOrDefaultAsync() ?? "";
         var cis = await db.ConfigurationItems.AsNoTracking().Where(c => c.PerimeterId == perimeterId && c.Status != "Retired").ToListAsync();
         var rules = await db.EndOfLifeRules.AsNoTracking().ToListAsync();

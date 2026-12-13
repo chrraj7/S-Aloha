@@ -6,9 +6,9 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Modules.ProjectManagement;
 
 /// <summary>
-/// Projets (docs/reference/practices/project-management.md). Tout rôle propose
-/// un projet et en devient chef de projet s'il n'en désigne pas un autre
-/// (PRJ-01) ; seuls le chef de projet et les gestionnaires le modifient (PRJ-04).
+/// Projects (docs/reference/practices/project-management.md). Any role proposes a project
+/// and becomes its project manager if they do not name another one (PRJ-01); only the
+/// project manager and the managers change it (PRJ-04).
 /// </summary>
 [Route("api/projects")]
 public class ProjectsController(AppDbContext db) : RecordController<Project, ProjectDto, ProjectView>(db)
@@ -18,29 +18,29 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
     protected override string LinkType => "project";
     protected override string[] Statuses => Project.Statuses;
 
-    // Statut enregistré, retenu par CanEdit (appelé avant RequiresManager) : la
-    // validation se juge sur le passage Cadrage → En cours, pas sur le statut visé seul.
+    // Saved status, kept by CanEdit (called before RequiresManager): the validation is
+    // judged on the move Scoping → In progress, not on the target status alone.
     private string? _savedStatus;
 
     protected override bool CanEdit(Project e)
     {
         _savedStatus = e.Status;
-        // PRJ-04 : chef de projet, ou gestionnaire du périmètre du projet (PER-06).
+        // PRJ-04: project manager, or manager of the project's perimeter (PER-06).
         return IsManager || ProjectRights.IsOwner(e, User);
     }
 
-    // PRJ-08 : le chef de projet propose, un gestionnaire valide le cadrage
-    // (403 pour le chef de projet, même sur son projet). Reprendre un projet
-    // suspendu ne demande pas de nouvelle validation.
+    // PRJ-08: the project manager proposes, a manager validates the scoping (403 for the
+    // project manager, even on their own project). Resuming a suspended project does not
+    // require a new validation.
     protected override bool RequiresManager(string status) => status == "In progress" && _savedStatus == "Scoping";
 
-    // PRJ-05 : cycle de vie du projet.
+    // PRJ-05: life cycle of the project.
     protected override IReadOnlyDictionary<string, string[]>? Transitions => new Dictionary<string, string[]>
     {
         ["Scoping"] = ["In progress", "Abandoned"],
         ["In progress"] = ["Suspended", "Closed", "Abandoned"],
         ["Suspended"] = ["In progress", "Abandoned"],
-        // Clôturé et Abandonné sont définitifs : un projet relancé est un nouveau projet.
+        // Closed and Abandoned are final: a relaunched project is a new project.
         ["Closed"] = [],
         ["Abandoned"] = [],
     };
@@ -55,8 +55,8 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
         if (dto.Budget is < 0 || dto.ActualCost is < 0) return "An amount cannot be negative.";
 
         e.Method = dto.Method!;
-        // PRJ-03 : la méthode fixe les composants ; l'hybride les choisit, au
-        // moins un (un projet sans composant n'aurait que ses informations).
+        // PRJ-03: the method sets the components; the hybrid chooses them, at least one
+        // (a project without a component would only have its information).
         var components = e.Method == Methods.Hybrid
             ? (dto.Components is { Length: > 0 } chosen ? chosen : Methods.DefaultComponents(Methods.Hybrid))
             : Methods.DefaultComponents(e.Method);
@@ -71,7 +71,7 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
         e.ToleranceDays = dto.ToleranceDays; e.ToleranceCostPercent = dto.ToleranceCostPercent;
         e.ToleranceScope = dto.ToleranceScope; e.ToleranceQuality = dto.ToleranceQuality;
         e.AbandonReason = string.IsNullOrWhiteSpace(dto.AbandonReason) ? null : dto.AbandonReason.Trim();
-        // PRJ-01 : sans chef de projet désigné, celui qui crée le projet l'est.
+        // PRJ-01: without a named project manager, the one who creates the project is it.
         if (creating && string.IsNullOrWhiteSpace(e.OwnerId))
         {
             e.OwnerType = "User"; e.OwnerId = Me; e.OwnerDisplayName = MyDisplay;
@@ -83,14 +83,14 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
     {
         if (status == "In progress")
         {
-            // PRJ-08 : un projet validé a un chef de projet et un calendrier ;
-            // PRJ-06 : en PRINCE2, une affaire justifiée.
+            // PRJ-08: a validated project has a project manager and a schedule;
+            // PRJ-06: in PRINCE2, a justified business case.
             if (string.IsNullOrWhiteSpace(e.OwnerId)) return "Appoint a project manager before starting the project.";
             if (e.StartDate is null || e.TargetEndDate is null) return "Fill in the start and target end dates before starting the project.";
             if (e.Has(Methods.BusinessCase) && string.IsNullOrWhiteSpace(e.Justification))
                 return "The business case must be justified before starting the project.";
         }
-        // PRJ-09 : un abandon se motive.
+        // PRJ-09: abandoning needs a reason.
         if (status == "Abandoned" && string.IsNullOrWhiteSpace(e.AbandonReason))
             return "Give the reason for abandoning it.";
         return null;
@@ -102,7 +102,7 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
         if (from == "Scoping" && e.Status == "In progress") { e.ValidatedAt = DateTime.UtcNow; e.ValidatedBy = MyDisplay; }
     }
 
-    /// <summary>PRJ-10, PRJ-20 : phases du V ou étapes PRINCE2 proposées à la création, modifiables ensuite.</summary>
+    /// <summary>PRJ-10, PRJ-20: V-model phases or PRINCE2 stages proposed at creation, editable afterwards.</summary>
     protected override async Task OnCreatedAsync(Project p)
     {
         var (kind, names) = p.Has(Methods.Stages) ? ("Step", Methods.Prince2Stages)
@@ -113,9 +113,9 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
     }
 
     /// <summary>
-    /// Synthèse (PRJ-22, PRJ-30 à PRJ-33) : avancement par composant, tolérances et prévision
-    /// (délai, coût) — « À surveiller » au-delà de la cible, « Hors tolérance »
-    /// au-delà de la tolérance.
+    /// Summary (PRJ-22, PRJ-30 to PRJ-33): progress per component, tolerances and forecast
+    /// (schedule, cost) — "To watch" beyond the target, "Out of tolerance" beyond the
+    /// tolerance.
     /// </summary>
     [HttpGet("{id:int}/summary")]
     public async Task<IActionResult> Summary(int id)
@@ -135,7 +135,7 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
         {
             Components = p.Components.Split(',', StringSplitOptions.RemoveEmptyEntries),
             Tolerances = new { Time = ProjectHealth.TimeTolerance(p, today), Cost = ProjectHealth.CostTolerance(p) },
-            // PRJ-22 : date de fin prévue, et sa position par rapport à la tolérance de délai.
+            // PRJ-22: forecast end date, and its position against the schedule tolerance.
             Forecast = ProjectHealth.ForecastEnd(p, items, sprints, phases, today),
             WorkItems = new
             {
@@ -159,14 +159,14 @@ public class ProjectsController(AppDbContext db) : RecordController<Project, Pro
     }
 }
 
-/// <summary>Droits communs au projet et à ses éléments.</summary>
+/// <summary>Rights common to the project and its elements.</summary>
 public static class ProjectRights
 {
-    /// <summary>PRJ-04 : chef de projet (responsable du projet) ou gestionnaire de son périmètre (PER-06).</summary>
+    /// <summary>PRJ-04: project manager (owner of the project) or manager of its perimeter (PER-06).</summary>
     public static bool IsLead(Project p, System.Security.Claims.ClaimsPrincipal user, Core.Perimeters.PerimeterScope scope) =>
         scope.ManagerOn(p.PerimeterId) || IsOwner(p, user);
 
-    /// <summary>Le chef de projet est une personne (pas un groupe).</summary>
+    /// <summary>The project manager is a person (not a group).</summary>
     public static bool IsOwner(Project p, System.Security.Claims.ClaimsPrincipal user) =>
         p.OwnerType != "Group" && p.OwnerId is not null
         && string.Equals(p.OwnerId, user.Identity?.Name, StringComparison.OrdinalIgnoreCase);

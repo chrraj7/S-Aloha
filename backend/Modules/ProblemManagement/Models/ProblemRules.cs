@@ -4,7 +4,7 @@ using SAloha.Api.Core.Records;
 
 namespace SAloha.Api.Modules.ProblemManagement;
 
-/// <summary>Valeurs fermées (PRB-02) et règles RACI (PRB-17) du module Problèmes.</summary>
+/// <summary>Closed values (PRB-02) and RACI rules (PRB-17) of the Problems module.</summary>
 public static class ProblemRules
 {
     public static readonly string[] ClosureCodes = ["Fixed", "Known error accepted", "Duplicate", "Not pursued"];
@@ -14,13 +14,13 @@ public static class ProblemRules
     public static readonly string[] RaciRoles = ["R", "A", "C", "I"];
     public static readonly string[] AssigneeTypes = ["User", "Group"];
 
-    /// <summary>PRB-32 : jours sans activité au-delà desquels un problème ouvert remonte aux gestionnaires.</summary>
+    /// <summary>PRB-32: days without activity after which an open problem comes up to the managers.</summary>
     public const int IdleDays = 30;
 
     /// <summary>
-    /// PRB-32 : dernière activité de chaque problème ouvert (ni Résolu ni Clos) — modification du
-    /// problème, analyse, action créée ou terminée, commentaire, ligne du journal d'audit —, pour
-    /// ceux qui n'en ont aucune depuis <see cref="IdleDays"/> jours.
+    /// PRB-32: last activity of each open problem (neither Resolved nor Closed) — update of the
+    /// problem, analysis, action created or done, comment, audit log line —, for those
+    /// without any for <see cref="IdleDays"/> days.
     /// </summary>
     public static async Task<List<(Problem Problem, DateTime LastActivity)>> IdleAsync(AppDbContext db, DateTime now, Func<int, bool> inScope)
     {
@@ -45,9 +45,9 @@ public static class ProblemRules
     }
 
     /// <summary>
-    /// Codes de clôture permis selon le statut d'origine (PRB-13) : Corrigé depuis
-    /// Résolu, Erreur connue acceptée depuis Erreur connue, Doublon ou Non retenu
-    /// depuis Nouveau. Une transition forcée d'ailleurs admet tous les codes.
+    /// Closure codes allowed according to the status of origin (PRB-13): Fixed from
+    /// Resolved, Known error accepted from Known error, Duplicate or Not pursued
+    /// from New. A forced transition from elsewhere accepts every code.
     /// </summary>
     public static string[] ClosureCodesFrom(string from) => from switch
     {
@@ -57,7 +57,7 @@ public static class ProblemRules
         _ => ClosureCodes
     };
 
-    /// <summary>Matrice RACI d'une action, à la création comme à la modification (PRB-17).</summary>
+    /// <summary>RACI matrix of an action, at creation as on update (PRB-17).</summary>
     public static string? CheckRaci(IReadOnlyCollection<RaciDto> raci)
     {
         foreach (var r in raci)

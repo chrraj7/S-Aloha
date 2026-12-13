@@ -15,7 +15,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 namespace SAloha.Api.Core.Administration;
 
-/// <summary>Administration (SOC-26, Admin) : santé de la plateforme et journal d'audit global.</summary>
+/// <summary>Administration (SOC-26, Admin): health of the platform and global audit log.</summary>
 [ApiController]
 [Route("api/admin")]
 [Authorize(Policy = "Admin")]
@@ -38,13 +38,13 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
         }
         catch (Exception ex)
         {
-            // Le message d'une exception d'infrastructure ne contient ni secret ni chaîne de connexion
-            // (Npgsql et le client LDAP les masquent) ; on n'en garde que la première ligne.
+            // The message of an infrastructure exception contains neither a secret nor a connection string
+            // (Npgsql and the LDAP client mask them); only its first line is kept.
             return new Component(name, Down, ex.Message.Split('\n')[0], Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         }
     }
 
-    /// <summary>ADM-20, ADM-21 : état des composants et version déployée.</summary>
+    /// <summary>ADM-20, ADM-21: state of the components and deployed version.</summary>
     [HttpGet("health")]
     public async Task<IActionResult> Health()
     {
@@ -72,7 +72,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
                 vault.Configured ? (Healthy, "Key configured.")
                 : await db.DiscoveryCredentials.AnyAsync() ? (Down, "Key missing while credentials are stored: they cannot be read.")
                 : (Degraded, "Key not configured: no credential can be stored.")),
-            // ADM-60, ADM-61 : réglés dans la console ; l'essai de connexion est sur la page Messagerie et stockage.
+            // ADM-60, ADM-61: set in the console; the connection test is on the Mail and storage page.
             await CheckAsync("Mail (SMTP)", async () => await db.MailSettings.AsNoTracking().FirstOrDefaultAsync() switch
             {
                 { Enabled: true, EncryptedPassword: not null } when !vault.Configured => (Down, "Vault key missing: the SMTP password cannot be read."),
@@ -85,7 +85,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
                 { Enabled: true } s when Platform.ObjectStorage.Ready(s) => (Healthy, $"On: {s.Endpoint}, bucket {s.Bucket}."),
                 _ => (Healthy, "Off: no attachments."),
             }),
-            // O1 : rattrapage des échéances SLA, une fois après le démarrage.
+            // O1: catching up the SLA due dates, once after start-up.
             heartbeats.Last(Modules.IncidentManagement.SlaBackfill.Task) switch
             {
                 null => new Component("SLA due date backfill", Healthy, "Running since startup.", 0),
@@ -118,8 +118,8 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
     }
 
     /// <summary>
-    /// OPT-05, OPT-07 : chaque conteneur configuré ou porteur d'une fonctionnalité activée, puis chaque
-    /// fonctionnalité activée. Un conteneur perdu rend ses fonctionnalités « Dégradé », sans les couper.
+    /// OPT-05, OPT-07: each container configured or carrying an enabled feature, then each enabled
+    /// feature. A lost container makes its features "Degraded", without switching them off.
     /// </summary>
     private async Task<List<Component>> FeatureComponentsAsync()
     {
@@ -150,7 +150,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
         return list;
     }
 
-    /// <summary>Tâche de fond : dernier passage récent, ou désactivée par la configuration.</summary>
+    /// <summary>Background task: last recent pass, or disabled by the configuration.</summary>
     private Component Background(string name, string task, TimeSpan late, bool disabled)
     {
         if (disabled) return new Component(name, Healthy, "Switched off by the configuration.", 0);
@@ -167,9 +167,9 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
     }
 
     /// <summary>
-    /// ADM-10, ADM-11 : membres des groupes AD de rôle, avec leur rôle effectif par périmètre
-    /// (même calcul que les droits, PER-03), leur dernière connexion (ADM-12), et les affectations
-    /// de comptes absents des groupes de rôle (« sans accès »).
+    /// ADM-10, ADM-11: members of the AD role groups, with their effective role per perimeter (same
+    /// computation as the rights, PER-03), their last sign-in (ADM-12), and the assignments of
+    /// accounts absent from the role groups ("no access").
     /// </summary>
     [HttpGet("users")]
     public async Task<IActionResult> Users([FromQuery] string? q, [FromQuery] string? role)
@@ -178,7 +178,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
         try { members = await roster.RoleMembersAsync(); }
         catch (DirectoryUnavailableException)
         {
-            // ADM-13 : pas de liste partielle.
+            // ADM-13: no partial list.
             return StatusCode(503, new { message = "Directory unreachable: the user list is unavailable for now." });
         }
         var perimeters = await db.Perimeters.AsNoTracking().Where(p => p.DeletedAt == null).ToDictionaryAsync(p => p.Id, p => p.Name);
@@ -197,7 +197,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
             users.Add(new
             {
                 m.Username, m.DisplayName, m.Role, m.RoleGroups,
-                // Admin : portée globale, jamais affecté (PER-03).
+                // Admin: global scope, never assigned (PER-03).
                 Perimeters = effective?.Where(p => perimeters.ContainsKey(p.Key)).Select(p => new
                 {
                     Id = p.Key, Name = perimeters[p.Key], Role = p.Value,
@@ -218,7 +218,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
         });
     }
 
-    /// <summary>ADM-40 : doublons probables, avec ce qui serait reporté (liens, commentaires).</summary>
+    /// <summary>ADM-40: probable duplicates, with what would be carried over (links, comments).</summary>
     [HttpGet("duplicates")]
     public async Task<IActionResult> Duplicates([FromServices] Duplicates duplicates)
     {
@@ -237,7 +237,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
     public record MergeDto(string Type, int KeepId, int RemoveId);
     public record DismissDto(string Type, int FirstId, int SecondId);
 
-    /// <summary>ADM-41 : fusion du doublon dans l'enregistrement conservé.</summary>
+    /// <summary>ADM-41: merge of the duplicate into the record kept.</summary>
     [HttpPost("duplicates/merge")]
     public async Task<IActionResult> Merge(MergeDto dto, [FromServices] Duplicates duplicates)
     {
@@ -247,7 +247,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
         return result.Error is not null ? BadRequest(new { message = result.Error }) : Ok(new { result.LinksMoved, result.CommentsMoved });
     }
 
-    /// <summary>ADM-42 : « pas un doublon », la paire n'est plus proposée.</summary>
+    /// <summary>ADM-42: "not a duplicate", the pair is no longer proposed.</summary>
     [HttpPost("duplicates/dismiss")]
     public async Task<IActionResult> Dismiss(DismissDto dto, [FromServices] Duplicates duplicates)
     {
@@ -260,7 +260,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
 
     private IQueryable<AuditEntry> Filter(AuditQuery f)
     {
-        // ORG-12 : des jours du calendrier, bornés à minuit heure de l'organisation.
+        // ORG-12: calendar days, bounded at midnight, organisation time.
         var last = (Records.Dates.Utc(f.To)?.Date ?? clock.Today).AddDays(1);
         var first = Records.Dates.Utc(f.From)?.Date ?? last.AddDays(-30);
         var (from, to) = (clock.StartOfDayUtc(first), clock.StartOfDayUtc(last));
@@ -275,7 +275,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
         if (!string.IsNullOrWhiteSpace(f.Origin)) q = q.Where(a => a.Origin == f.Origin);   // OPT-08
         if (!string.IsNullOrWhiteSpace(f.Reference))
         {
-            // Sans égard à la casse : « inc-2026 » comme « Organisation » (réglages, ORG-01).
+            // Ignoring case: "inc-2026" like "Organisation" (settings, ORG-01).
             var key = f.Reference.Trim().ToUpper();
             q = q.Where(a => a.Reference.ToUpper().Contains(key));
         }
@@ -284,7 +284,7 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
 
     public const int PageSize = 100, ExportLimit = 10_000;
 
-    /// <summary>ADM-30 : journal d'audit global, filtré, par pages de 100.</summary>
+    /// <summary>ADM-30: global audit log, filtered, in pages of 100.</summary>
     [HttpGet("audit")]
     public async Task<IActionResult> Audit([FromQuery] AuditQuery f, [FromQuery] int page = 1)
     {
@@ -297,20 +297,20 @@ public class AdminController(AppDbContext db, LdapService directory, IDirectoryR
         });
     }
 
-    /// <summary>ADM-31 : export CSV des lignes filtrées (10 000 au plus), ouvert tel quel par Excel.</summary>
+    /// <summary>ADM-31: CSV export of the filtered rows (10,000 at most), opened as it is by Excel.</summary>
     [HttpGet("audit/export")]
     public async Task<IActionResult> AuditExport([FromQuery] AuditQuery f)
     {
         var rows = await Filter(f).Take(ExportLimit).ToListAsync();
-        // Un texte qui commence par = + - @, tabulation ou retour chariot serait évalué comme une formule
-        // par le tableur (OWASP « CSV Injection ») : l'apostrophe le garde en texte. Un nombre (« -3,5 ») reste un nombre.
+        // A text that starts with = + - @, tab or carriage return would be evaluated as a formula by
+        // the spreadsheet (OWASP "CSV Injection"): the apostrophe keeps it as text. A number ("-3.5") stays a number.
         static string Cell(string? v)
         {
             if (v is null) return "";
             if (v.Length > 0 && "=+-@\t\r".Contains(v[0]) && !Regex.IsMatch(v, @"^[+-]?\d+([.,]\d+)?$")) v = "'" + v;
             return v.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? $"\"{v.Replace("\"", "\"\"")}\"" : v;
         }
-        // ORG-13 : l'heure de l'organisation, dont l'en-tête nomme le fuseau.
+        // ORG-13: the organisation's time, whose time zone the header names.
         var csv = new StringBuilder($"Date ({clock.ZoneId});Author;Type;Reference;Action;Field;Old value;New value;Reason;Origin\r\n");
         foreach (var a in rows)
             csv.Append(string.Join(';', new[]
