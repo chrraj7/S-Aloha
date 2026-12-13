@@ -1,531 +1,530 @@
-# Audit du contenu des pages du 2026-11-30
+# Audit of the pages' content of 2026-11-30
 
 <sub>[← Archives](readme.md)</sub>
 
-Revue de l'interface page par page, faite sur le code de `main` (`b6e1459`) et sur les captures
-de `docs/screenshots`, le 2026-11-30. Seul le **contenu** des pages est jugé : la navigation a
-fait l'objet d'une refonte à part (navigation en espaces,
-[#446](https://github.com/chrraj7/S-Aloha/pull/446)). Les chemins sont relatifs à
-`frontend/src/`, sauf ceux de `backend/`. Les suites sont reportées au
-[plan d'action](../action-plan.md#content-of-the-pages-f15) (chantier F15).
+Review of the interface page by page, made on the code of `main` (`b6e1459`) and on the screenshots
+of `docs/screenshots`, on 2026-11-30. Only the **content** of the pages is judged: the navigation
+was overhauled separately (navigation in spaces,
+[#446](https://github.com/chrraj7/S-Aloha/pull/446)). Paths are relative to
+`frontend/src/`, except those of `backend/`. The follow-ups are carried over to the
+[action plan](../action-plan.md#content-of-the-pages-f15) (workstream F15).
 
-**Gravité.**
-- **Haute** : bloque une tâche, barrière d'accessibilité (niveau A), perte de saisie
-  possible, échéance légale ou signal de sécurité mal placé, ou fonctionnalité mise en avant
-  invisible là où elle sert.
-- **Moyenne** : ralentit nettement, trompe, ou se comporte autrement qu'ailleurs.
-- **Basse** : finition, texte, cohérence.
+**Severity.**
+- **High**: blocks a task, accessibility barrier (level A), possible loss of
+  input, legal deadline or security signal badly placed, or a featured capability
+  invisible where it is useful.
+- **Medium**: slows down noticeably, misleads, or behaves differently from elsewhere.
+- **Low**: finish, text, consistency.
 
-Chaque constat porte un numéro unique, repris par le plan d'action.
-
----
-
-## Pilotage
-
-### Console : `core/pages/Console.jsx`
-
-1. **Haute. Les fonctionnalités assistées sont absentes de la console.**
-   - Le groupe Décisions (`Console.jsx:179-189`) liste le sas de staging mais pas les
-     propositions de la CMDB assistée à décider (CMA-03).
-   - Il ne liste pas non plus les pannes probables détectées par le tri (TRI-07) ;
-     `ConsoleController.cs` ne renvoie ni l'un ni l'autre.
-   - *Pourquoi :* la console est « ce qui requiert votre intervention » ; une proposition en
-     attente ou une panne probable en sont la définition même, et ce sont deux des trois
-     fonctionnalités mises en avant.
-2. **Haute. Les listes n'ont pas de plafond.**
-   - « CI à vérifier » rend *tous* les CI non vérifiés depuis 12 mois
-     (`backend/Core/Pilotage/ConsoleController.cs:163-169`, sans `Take`), et le compteur de la
-     tuile Relances les additionne.
-   - Seule « Mes problèmes déclarés » est bornée, à 10 (`ConsoleController.cs:55`).
-   - *Pourquoi :* un an après un import de 500 CI, la console affiche 500 lignes et noie
-     l'urgent.
-3. **Moyenne. Les Relances sont douze listes à plat, toutes ambre** (`Console.jsx:191-230`).
-   « Mon travail » mêle à ses listes vertes six listes ambre (`Console.jsx:239-255`).
-   *Pourquoi :* aucune hiérarchie ; le ton ne signifie plus rien et l'œil ne trouve pas la
-   liste qui compte.
-4. **Moyenne. Un même incident peut compter deux fois.** `urgent` additionne
-   `mySlaIncidents` et `slaIncidents` (`Console.jsx:105`). Un gestionnaire responsable d'un
-   incident en risque le voit dans deux listes, et la tuile Urgent le compte deux fois.
-5. **Moyenne. La console vide ne propose rien.** « Tout est à jour » (`Console.jsx:152-160`)
-   n'offre aucune suite : déclarer un incident, faire une demande, chercher une réponse.
-   *Pourquoi :* c'est la page d'accueil de tous les utilisateurs, et celle d'un utilisateur
-   est souvent vide.
-6. **Basse. Date figée, textes NIS 2.** La date du jour est calculée au chargement du module
-   (`Console.jsx:10`) : un onglet resté ouvert après minuit affiche la veille. Les libellés
-   « Référentiel NIS 2 » et « évaluations NIS 2 » (`Console.jsx:109, 201, 212`) sont à
-   renommer avec F12.
-
-### Reporting : `core/pages/Reporting.jsx`, `core/pages/reporting/*`
-
-La page est solide : filtres dans l'URL, bascule graphique / données, export CSV et PDF.
-
-7. **Basse. Les indicateurs de l'instant ne se distinguent pas de ceux de la période.**
-   « Incidents majeurs en cours » et « Changements planifiés cette semaine »
-   (`reporting/Overview.jsx:32-38`) ignorent la période choisie, alors que la barre de
-   filtres (`Reporting.jsx:116-139`) laisse croire que tout suit le filtre.
-8. **Basse. Le titre de la matrice est trompeur.** « Matrice d'impact des priorités »
-   (`reporting/Overview.jsx:48`) compte par priorité ; ce n'est pas une matrice impact ×
-   urgence.
-9. **Basse. Le rapport imprimé ne dit pas le périmètre** (`Reporting.jsx:154`), alors que le
-   CSV le précise (`Reporting.jsx:98-99`).
-10. **Basse. La mesure des fonctionnalités assistées n'est qu'en Administration.** La part de
-    suggestions acceptées du tri (TRI-10) et de la CMDB assistée (CMA-10) est absente du
-    reporting : les gestionnaires qui décident n'en voient jamais la qualité.
+Each finding carries a unique number, reused by the action plan.
 
 ---
 
-## Registres
+## Steering
 
-### Registre commun : `core/components/RecordList.jsx`
+### Console: `core/pages/Console.jsx`
 
-Il sert à Incidents, Demandes, Changements, CI, Services, Accords, Connaissances,
-Améliorations, Projets, Évaluations et Déclarations.
+1. **High. The assisted features are absent from the console.**
+   - The Decisions group (`Console.jsx:179-189`) lists the staging area but not the
+     Assisted CMDB proposals to decide (CMA-03).
+   - Nor does it list the probable outages detected by triage (TRI-07);
+     `ConsoleController.cs` returns neither.
+   - *Why:* the console is “what requires your intervention”; a pending proposal or a
+     probable outage are the very definition of it, and they are two of the three
+     featured capabilities.
+2. **High. The lists have no cap.**
+   - “CIs to verify” returns *all* the CIs not verified for 12 months
+     (`backend/Core/Pilotage/ConsoleController.cs:163-169`, without `Take`), and the counter of the
+     Follow-ups tile adds them up.
+   - Only “My declared problems” is bounded, at 10 (`ConsoleController.cs:55`).
+   - *Why:* a year after an import of 500 CIs, the console shows 500 rows and drowns
+     what is urgent.
+3. **Medium. The Follow-ups are twelve flat lists, all amber** (`Console.jsx:191-230`).
+   “My work” mixes six amber lists with its green lists (`Console.jsx:239-255`).
+   *Why:* no hierarchy; the tone no longer means anything and the eye does not find the
+   list that matters.
+4. **Medium. The same incident can count twice.** `urgent` adds up
+   `mySlaIncidents` and `slaIncidents` (`Console.jsx:105`). A manager who owns an
+   incident at risk sees it in two lists, and the Urgent tile counts it twice.
+5. **Medium. The empty console offers nothing.** “Everything is up to date” (`Console.jsx:152-160`)
+   offers no next step: report an incident, make a request, search for an answer.
+   *Why:* it is the home page of all users, and a user's is
+   often empty.
+6. **Low. Frozen date, NIS 2 texts.** Today's date is computed when the module loads
+   (`Console.jsx:10`): a tab left open after midnight shows the day before. The labels
+   “NIS 2 framework” and “NIS 2 assessments” (`Console.jsx:109, 201, 212`) are to be
+   renamed with F12.
 
-11. **Haute. Les lignes ne s'ouvrent pas au clavier.**
-    - `<tr className="clickable" onClick>` (`RecordList.jsx:112`) n'a ni lien ni bouton : au
-      clavier ou au lecteur d'écran, impossible d'ouvrir un enregistrement depuis onze
-      registres.
-    - Même défaut dans `Problems.jsx:59`, `Staging.jsx:140` et `ChangeSchedule.jsx:86`.
-    - L'Inventaire fait juste, avec un vrai lien (`Inventory.jsx:27`).
-    - Critère WCAG 2.1.1.
-12. **Haute. Il n'y a pas de pagination.**
-    - L'API rend le registre entier (`backend/Core/Records/RecordController.cs:232`) ; la
-      page affiche toutes les lignes, sans total.
-    - *Pourquoi :* un an d'incidents fait des milliers de lignes. Seul le journal d'audit est
-      paginé (`core/pages/admin/AuditLog.jsx:17-25`).
-13. **Moyenne. Les filtres vivent en état local** (`RecordList.jsx:51-54`).
-    - Ils sont perdus au retour depuis une fiche et ne se partagent pas.
-    - Ils empêchent les filtres prédéfinis (mes incidents, SLA en risque…) que le panneau de
-      la navigation en espaces doit montrer.
-    - `Problems.jsx:18-21` montre la voie : le filtre lu dans l'URL.
-14. **Moyenne. Le chargement passe pour un registre vide.** La liste commence vide
-    (`RecordList.jsx:50`) : pendant le chargement, le tableau affiche « Aucun incident
-    enregistré. » (`RecordList.jsx:119-120`).
-15. **Moyenne. La recherche n'a ni libellé ni bouton.** Le champ n'a qu'un texte indicatif et
-    ne cherche qu'à la touche Entrée (`RecordList.jsx:78-79`), alors que les listes de statut
-    rechargent aussitôt (`RecordList.jsx:80-89`) ; ces listes n'ont pas de libellé non plus.
-16. **Moyenne. La création est un panneau sans adresse.**
-    - Le formulaire s'ouvre en tête du registre (`RecordList.jsx:24-41`).
-    - « Enregistrer » reste grisé sans dire quel champ manque (`RecordList.jsx:21-22, 40`).
-17. **Basse. La référence est coupée sur deux lignes** (`RecordList.jsx:113`). Capture 26 :
-    « INC-2026- / 0041 », alors que c'est l'identifiant que l'on cite.
+### Reporting: `core/pages/Reporting.jsx`, `core/pages/reporting/*`
 
-### Problèmes : `modules/problem-management/pages/Problems.jsx`
+The page is solid: filters in the URL, chart / data toggle, CSV and PDF export.
 
-18. **Moyenne. Le registre est réimplémenté à part** (`Problems.jsx:26-75`).
-    - Il n'a ni « Assignés à moi » ni colonne du gestionnaire.
-    - Il a son propre formulaire de création (`Problems.jsx:77-120`), dont les libellés ne
-      sont pas associés aux champs (`Problems.jsx:91-115`).
-    - *Pourquoi :* deux comportements à apprendre et à maintenir ; un correctif de
-      `RecordList` ne s'y appliquera pas.
-19. **Basse. La colonne « Actions » est un nombre nu** (`Problems.jsx:66`), sans dire combien
-    sont en retard.
+7. **Low. The indicators of the moment are not distinguished from those of the period.**
+   “Major incidents in progress” and “Changes scheduled this week”
+   (`reporting/Overview.jsx:32-38`) ignore the chosen period, whereas the filter bar
+   (`Reporting.jsx:116-139`) suggests that everything follows the filter.
+8. **Low. The title of the matrix is misleading.** “Priority impact matrix”
+   (`reporting/Overview.jsx:48`) counts by priority; it is not an impact ×
+   urgency matrix.
+9. **Low. The printed report does not state the perimeter** (`Reporting.jsx:154`), whereas the
+   CSV does (`Reporting.jsx:98-99`).
+10. **Low. The measurement of the assisted features is only in Administration.** The share of
+    suggestions accepted by triage (TRI-10) and by the Assisted CMDB (CMA-10) is absent from
+    reporting: the managers who decide never see their quality.
 
-### Actions correctives : `modules/problem-management/pages/Actions.jsx`
+---
 
-20. **Moyenne. La ligne d'une action ne mène nulle part** (`Actions.jsx:43`). Seul le
-    problème est un lien : pour mettre à jour une action, il faut ouvrir le problème, puis
-    son onglet Actions.
-21. **Basse. Le retard n'est signalé que par la couleur et un « ⚠ »** (`Actions.jsx:46-48`),
-    sans texte « en retard » ; le filtre de statut n'a pas de libellé (`Actions.jsx:28`).
+## Registers
 
-### Sas de staging : `modules/service-configuration-management/pages/Staging.jsx`
+### Common register: `core/components/RecordList.jsx`
 
-22. **Haute. On ne peut pas décider par lot.**
-    - Chaque actif s'ouvre et se décide un par un (`Staging.jsx:133-155`).
-    - Après un balayage d'une grande plage d'adresses ou un import de l'annuaire, la file
-      compte des centaines d'actifs.
-    - La file de la CMDB assistée, que le sas alimente, sait décider par sélection ; le sas
-      ne le sait pas (« Ignorer la sélection », « Rapprocher les correspondances à 100 % »).
-23. **Moyenne. Les propositions de la CMDB assistée sont invisibles dans la liste.** Le CI
-    candidat ou le type proposé (CMA-08) n'apparaît que sur la fiche de l'actif
-    (`StagingAsset.jsx:162-187`), pas dans la colonne « Rapprochement »
+It serves Incidents, Requests, Changes, CIs, Services, Agreements, Knowledge,
+Improvements, Projects, Assessments and Notifications.
+
+11. **High. Rows do not open with the keyboard.**
+    - `<tr className="clickable" onClick>` (`RecordList.jsx:112`) has neither a link nor a button: with the
+      keyboard or a screen reader, impossible to open a record from eleven
+      registers.
+    - Same defect in `Problems.jsx:59`, `Staging.jsx:140` and `ChangeSchedule.jsx:86`.
+    - The Inventory does it right, with a real link (`Inventory.jsx:27`).
+    - WCAG criterion 2.1.1.
+12. **High. There is no pagination.**
+    - The API returns the whole register (`backend/Core/Records/RecordController.cs:232`); the
+      page shows all the rows, without a total.
+    - *Why:* a year of incidents makes thousands of rows. Only the audit log is
+      paginated (`core/pages/admin/AuditLog.jsx:17-25`).
+13. **Medium. The filters live in local state** (`RecordList.jsx:51-54`).
+    - They are lost on returning from a record and cannot be shared.
+    - They prevent the predefined filters (my incidents, SLA at risk…) that the panel of
+      the navigation in spaces must show.
+    - `Problems.jsx:18-21` shows the way: the filter read from the URL.
+14. **Medium. Loading passes for an empty register.** The list starts empty
+    (`RecordList.jsx:50`): while loading, the table shows “No incident
+    recorded.” (`RecordList.jsx:119-120`).
+15. **Medium. The search has neither a label nor a button.** The field has only a placeholder and
+    searches only on the Enter key (`RecordList.jsx:78-79`), whereas the status lists
+    reload at once (`RecordList.jsx:80-89`); these lists have no label either.
+16. **Medium. Creation is a panel without an address.**
+    - The form opens at the top of the register (`RecordList.jsx:24-41`).
+    - “Save” stays greyed out without saying which field is missing (`RecordList.jsx:21-22, 40`).
+17. **Low. The reference is split over two lines** (`RecordList.jsx:113`). Screenshot 26:
+    “INC-2026- / 0041”, whereas it is the identifier people quote.
+
+### Problems: `modules/problem-management/pages/Problems.jsx`
+
+18. **Medium. The register is reimplemented separately** (`Problems.jsx:26-75`).
+    - It has neither “Assigned to me” nor a manager column.
+    - It has its own creation form (`Problems.jsx:77-120`), whose labels are not
+      associated with the fields (`Problems.jsx:91-115`).
+    - *Why:* two behaviours to learn and maintain; a fix to
+      `RecordList` will not apply to it.
+19. **Low. The “Actions” column is a bare number** (`Problems.jsx:66`), without saying how many
+    are overdue.
+
+### Corrective actions: `modules/problem-management/pages/Actions.jsx`
+
+20. **Medium. An action's row leads nowhere** (`Actions.jsx:43`). Only the
+    problem is a link: to update an action, one has to open the problem, then
+    its Actions tab.
+21. **Low. Being overdue is flagged only by colour and a “⚠”** (`Actions.jsx:46-48`),
+    without the text “overdue”; the status filter has no label (`Actions.jsx:28`).
+
+### Staging area: `modules/service-configuration-management/pages/Staging.jsx`
+
+22. **High. One cannot decide in batches.**
+    - Each asset is opened and decided one by one (`Staging.jsx:133-155`).
+    - After a sweep of a large address range or an import from the directory, the queue
+      counts hundreds of assets.
+    - The Assisted CMDB queue, which the staging area feeds, can decide by selection; the staging area
+      cannot (“Ignore the selection”, “Reconcile the 100 % matches”).
+23. **Medium. The Assisted CMDB proposals are invisible in the list.** The candidate
+    CI or the proposed type (CMA-08) appears only on the asset's record
+    (`StagingAsset.jsx:162-187`), not in the “Reconciliation” column
     (`Staging.jsx:146-147`).
-24. **Moyenne. La vue « À traiter » est filtrée dans le navigateur, après chargement de tout
-    le sas** (`Staging.jsx:89`) : c'est lent à grande échelle, et il n'y a pas de pagination.
-25. **Basse. Le texte cite un identifiant de règle**, « (CFG-40) » (`Staging.jsx:99`) ; voir
-    le constat 94.
+24. **Medium. The “To handle” view is filtered in the browser, after loading the whole
+    staging area** (`Staging.jsx:89`): slow at scale, and there is no pagination.
+25. **Low. The text cites a rule identifier**, “(CFG-40)” (`Staging.jsx:99`); see
+    finding 94.
 
-### CMDB assistée : `modules/service-configuration-management/pages/AssistedCmdb.jsx`
+### Assisted CMDB: `modules/service-configuration-management/pages/AssistedCmdb.jsx`
 
-26. **Haute. La file des propositions, c'est-à-dire le travail, vient en dernier.** Elle est
-    sous le formulaire de lancement et sous l'historique des analyses
-    (`AssistedCmdb.jsx:193-198`). Capture 28 : la file commence sous la ligne de flottaison.
-    *Pourquoi :* un gestionnaire qui revient sur la page vient décider, pas relancer.
-27. **Moyenne. Ni « tout sélectionner », ni filtre par périmètre ou par CI.** L'en-tête du
-    tableau n'a pas de case de sélection (`AssistedCmdb.jsx:133`) ; le seul filtre porte sur
-    la tâche (`AssistedCmdb.jsx:121-126`).
-28. **Moyenne. Les décisions par lot partent sans progression ni verrou**
-    (`AssistedCmdb.jsx:103-114`). Les boutons restent actifs pendant le traitement : un double
-    clic décide deux fois, et l'on ne voit pas « 12 / 40 ».
-29. **Basse. Le gestionnaire ne voit ni sa mesure ni un texte court.** La mesure (CMA-10)
-    n'est qu'en Administration, et l'introduction fait quatre lignes
+26. **High. The queue of proposals, that is the work, comes last.** It is
+    below the launch form and below the history of analyses
+    (`AssistedCmdb.jsx:193-198`). Screenshot 28: the queue starts below the fold.
+    *Why:* a manager who comes back to the page comes to decide, not to relaunch.
+27. **Medium. Neither “select all” nor a filter by perimeter or by CI.** The table's header
+    has no selection checkbox (`AssistedCmdb.jsx:133`); the only filter is on
+    the task (`AssistedCmdb.jsx:121-126`).
+28. **Medium. Batch decisions go out without progress or lock**
+    (`AssistedCmdb.jsx:103-114`). The buttons stay active during processing: a double
+    click decides twice, and one does not see “12 / 40”.
+29. **Low. The manager sees neither their measurement nor a short text.** The measurement (CMA-10)
+    is only in Administration, and the introduction is four lines long
     (`AssistedCmdb.jsx:188-191`).
 
-### Inventaire : `modules/service-configuration-management/pages/Inventory.jsx`
+### Inventory: `modules/service-configuration-management/pages/Inventory.jsx`
 
-30. **Moyenne. « Gouvernance incomplète » n'est signalée que par la couleur de la ligne**
-    (`warn-row`, `Inventory.jsx:25`). Critère WCAG 1.4.1.
-31. **Basse. Les tuiles d'indicateurs ne filtrent pas.** « Fin de support dépassée : 3 »
-    (`Inventory.jsx:114-124`) ne filtre pas la liste, alors que le filtre existe
+30. **Medium. “Incomplete governance” is flagged only by the colour of the row**
+    (`warn-row`, `Inventory.jsx:25`). WCAG criterion 1.4.1.
+31. **Low. The indicator tiles do not filter.** “End of support passed: 3”
+    (`Inventory.jsx:114-124`) does not filter the list, whereas the filter exists
     (`Inventory.jsx:133-137`).
 
-### Calendrier des changements : `modules/change-enablement/pages/ChangeSchedule.jsx`
+### Change schedule: `modules/change-enablement/pages/ChangeSchedule.jsx`
 
-32. **Moyenne. Ce « calendrier » n'a pas de calendrier.** Ce sont des tableaux par semaine
-    (`ChangeSchedule.jsx:78-102`), sur une fenêtre fixe « de la semaine dernière à venir »
-    (`ChangeSchedule.jsx:75`), sans navigation dans le temps.
-33. **Moyenne. Les périodes de gel sont dans une carte à part** (`ChangeSchedule.jsx:34-50,
-    76`), pas placées sur les semaines. On ne voit pas qu'un changement tombe dans un gel ;
-    seuls les conflits de CI sont marqués (`ChangeSchedule.jsx:87-94`).
+32. **Medium. This “schedule” has no calendar.** It is tables per week
+    (`ChangeSchedule.jsx:78-102`), over a fixed window “from last week to the coming ones”
+    (`ChangeSchedule.jsx:75`), without navigation in time.
+33. **Medium. The freeze periods are in a separate card** (`ChangeSchedule.jsx:34-50,
+    76`), not placed on the weeks. One does not see that a change falls in a freeze;
+    only CI conflicts are marked (`ChangeSchedule.jsx:87-94`).
 
-### Catalogue de demandes : `modules/service-request-management/pages/RequestCatalog.jsx`
+### Request catalogue: `modules/service-request-management/pages/RequestCatalog.jsx`
 
-34. **Moyenne. Le catalogue est un tableau de gestion, même pour l'utilisateur**
-    (`RequestCatalog.jsx:84-98`). Aucun bouton « Demander » sur un modèle : l'utilisateur
-    passe par le registre et une liste « Modèle du catalogue »
-    (`service-request-management/config.jsx:48-50`). *Pourquoi :* en libre-service, le
-    catalogue est la porte d'entrée.
-35. **Basse. Les colonnes de gestion sont montrées à tous** (`RequestCatalog.jsx:85, 93-94`) :
-    groupe d'exécution AD, statut « Désactivé ».
+34. **Medium. The catalogue is a management table, even for the user**
+    (`RequestCatalog.jsx:84-98`). No “Request” button on a model: the user
+    goes through the register and a “Catalogue model” list
+    (`service-request-management/config.jsx:48-50`). *Why:* in self-service, the
+    catalogue is the entry point.
+35. **Low. The management columns are shown to everyone** (`RequestCatalog.jsx:85, 93-94`):
+    AD fulfilment group, “Disabled” status.
 
-### Modèles de changement standard : `modules/change-enablement/pages/StandardChanges.jsx`
+### Standard change models: `modules/change-enablement/pages/StandardChanges.jsx`
 
-36. **Basse. Rien ne lance un changement depuis un modèle.** La page dit qu'un changement
-    Standard « se crée depuis un modèle » (`StandardChanges.jsx:46`), mais aucune action
-    « Créer un changement » n'y figure (`StandardChanges.jsx:73-84`).
-37. **Basse. Les modèles suspendus ne se repèrent qu'à la ligne.** Le bouton « Revoir » est
-    dans la colonne d'actions (`StandardChanges.jsx:82`), sans signal en tête de page.
+36. **Low. Nothing launches a change from a model.** The page says that a Standard
+    change “is created from a model” (`StandardChanges.jsx:46`), but no
+    “Create a change” action appears there (`StandardChanges.jsx:73-84`).
+37. **Low. Suspended models can only be spotted in their row.** The “Review” button is
+    in the actions column (`StandardChanges.jsx:82`), without a signal at the top of the page.
 
 ---
 
-## Fiches
+## Records
 
-### Fiche commune : `core/components/RecordDetail.jsx`
+### Common record: `core/components/RecordDetail.jsx`
 
-Elle sert à toutes les fiches, sauf celles d'un problème et d'un actif du sas.
+It serves all records, except those of a problem and of a staging area asset.
 
-38. **Haute. Les transitions passent par une liste « Statut » et « Enregistrer ».**
-    - `StatusField.jsx:15-22`, `RecordDetail.jsx:68-70, 77` : il n'y a pas de bouton nommé
-      par l'étape (« Prendre en charge », « Résoudre », « Autoriser »), pourtant prévus
+38. **High. Transitions go through a “Status” list and “Save”.**
+    - `StatusField.jsx:15-22`, `RecordDetail.jsx:68-70, 77`: there is no button named
+      after the step (“Take on”, “Resolve”, “Authorise”), though they are planned
       (`docs/reference/frontend.md:352`, 🔜).
-    - L'action principale de la fiche est cachée dans une liste, mêlée à l'édition ; les
-      champs qu'exige la transition (résolution, motif) sont ailleurs dans le formulaire.
-39. **Haute. Une action d'encadré efface la saisie en cours.**
-    - Chaque action d'un encadré recharge la fiche : appliquer une suggestion, rattacher,
-      qualifier, enregistrer les attributs.
-    - Le formulaire est alors recréé par sa clé (`RecordDetail.jsx:105, 137`) : ce qui
-      n'était pas enregistré disparaît sans avertissement.
-    - Rien n'avertit non plus en changeant d'onglet ou de page.
-40. **Haute. Ce qui presse vient après le formulaire.** Les encadrés sont rendus sous le
-    formulaire d'édition entier (`RecordDetail.jsx:136-139`) : panne probable, suggestions,
-    échéances légales, propositions de la CMDB assistée. Voir les constats 49, 57 et 64.
-41. **Moyenne. Une fiche s'ouvre toujours sur le formulaire d'édition**
-    (`RecordDetail.jsx:103, 107`), même quand la page sert à autre chose : lire un article,
-    répondre à un questionnaire, suivre un tableau de projet. Il n'existe pas de vue de
-    lecture.
-42. **Moyenne. Un mur de règles s'affiche sous le titre.**
-    - `config.help` affiche 5 à 8 lignes de règles sur chaque fiche
-      (`RecordDetail.jsx:128` ; `incident-management/config.jsx:74`,
-      `service-request-management/config.jsx:43`, `regulatory-notifications/config.jsx:70` ;
-      capture 10).
-    - Elles sont toujours visibles, même pour un habitué, et loin du champ ou de la
-      transition qu'elles expliquent.
-43. **Basse. Les onglets ne disent pas ce qu'ils contiennent** (`RecordDetail.jsx:115-117`).
-    Seule la fiche d'un problème compte ses actions ; on ne sait pas qu'il y a des
-    commentaires ou des pièces jointes sans ouvrir l'onglet.
+    - The record's main action is hidden in a list, mixed with editing; the
+      fields the transition requires (resolution, reason) are elsewhere in the form.
+39. **High. An action of a panel erases the input in progress.**
+    - Each action of a panel reloads the record: applying a suggestion, attaching,
+      qualifying, saving the attributes.
+    - The form is then recreated through its key (`RecordDetail.jsx:105, 137`): what
+      was not saved disappears without warning.
+    - Nothing warns either when changing tab or page.
+40. **High. What is pressing comes after the form.** The panels are rendered below the
+    entire edit form (`RecordDetail.jsx:136-139`): probable outage, suggestions,
+    legal deadlines, Assisted CMDB proposals. See findings 49, 57 and 64.
+41. **Medium. A record always opens on the edit form**
+    (`RecordDetail.jsx:103, 107`), even when the page serves something else: reading an article,
+    answering a questionnaire, following a project board. There is no reading view.
+42. **Medium. A wall of rules is shown below the title.**
+    - `config.help` shows 5 to 8 lines of rules on each record
+      (`RecordDetail.jsx:128`; `incident-management/config.jsx:74`,
+      `service-request-management/config.jsx:43`, `regulatory-notifications/config.jsx:70`;
+      screenshot 10).
+    - They are always visible, even for a regular user, and far from the field or the
+      transition they explain.
+43. **Low. The tabs do not say what they contain** (`RecordDetail.jsx:115-117`).
+    Only a problem's record counts its actions; one does not know there are
+    comments or attachments without opening the tab.
 
-### Onglets communs : `core/components/Attachments.jsx`, `LinkedItems.jsx`, `Comments.jsx`
+### Common tabs: `core/components/Attachments.jsx`, `LinkedItems.jsx`, `Comments.jsx`
 
-44. **Haute. On ne peut pas joindre un fichier au clavier.**
-    - `<input type="file" hidden>` dans un `<label class="btn">` (`Attachments.jsx:48-50`) :
-      le libellé ne prend pas le focus, et le champ caché non plus.
-    - Même montage pour l'import des constructeurs (`DiscoverySettings.jsx:459`).
-    - Critère WCAG 2.1.1.
-45. **Moyenne. Lier exige de connaître la référence exacte.** `LinkedItems.jsx:48-50` : ni
-    recherche ni suggestion, champ sans libellé. Le bouton de retrait « × » n'a que « × »
-    comme nom accessible (`LinkedItems.jsx:41`, `Comments.jsx:38`).
+44. **High. A file cannot be attached with the keyboard.**
+    - `<input type="file" hidden>` inside a `<label class="btn">` (`Attachments.jsx:48-50`):
+      the label does not take focus, and neither does the hidden field.
+    - Same arrangement for the vendor import (`DiscoverySettings.jsx:459`).
+    - WCAG criterion 2.1.1.
+45. **Medium. Linking requires knowing the exact reference.** `LinkedItems.jsx:48-50`: neither
+    search nor suggestion, field without a label. The “×” remove button has only “×”
+    as its accessible name (`LinkedItems.jsx:41`, `Comments.jsx:38`).
 
-### Formulaire commun : `core/components/RecordForm.jsx`, `StatusField.jsx`
+### Common form: `core/components/RecordForm.jsx`, `StatusField.jsx`
 
-46. **Haute. Les libellés ne sont pas associés aux champs.**
-    - `<label>{fd.label}` n'a pas de `htmlFor` (`RecordForm.jsx:129`, `StatusField.jsx:16`) :
-      aucun champ de création ni de fiche n'a de nom accessible, et cliquer le libellé ne
-      donne pas le focus.
-    - Même défaut dans `Problems.jsx:91-115`, `ProblemDetail.jsx:187-228` et
+46. **High. The labels are not associated with the fields.**
+    - `<label>{fd.label}` has no `htmlFor` (`RecordForm.jsx:129`, `StatusField.jsx:16`):
+      no creation or record field has an accessible name, and clicking the label does not
+      give focus.
+    - Same defect in `Problems.jsx:91-115`, `ProblemDetail.jsx:187-228` and
       `admin/Perimeters.jsx:33-35`.
-    - Critères WCAG 1.3.1 et 4.1.2.
-47. **Moyenne. Les champs de toutes les étapes s'affichent à la fois.** Un incident Nouveau
-    montre « Motif d'escalade », « Résolution », « Code de résolution », « Motif d'attente »
-    et « Motif de réouverture » (`incident-management/config.jsx:35-48`, capture 10).
-    `create: false` ne les cache qu'à la création ; la condition `when`
-    (`RecordForm.jsx:25`) existe mais ne sert pas ici.
-48. **Moyenne. L'Admin peut forcer une transition d'un seul clic.** Il voit dans la même liste
-    tous les statuts « (transition forcée) » (`StatusField.jsx:12, 20`), juste à côté des
-    transitions normales.
+    - WCAG criteria 1.3.1 and 4.1.2.
+47. **Medium. The fields of all the steps are shown at once.** A New incident
+    shows “Escalation reason”, “Resolution”, “Resolution code”, “Reason for waiting”
+    and “Reopening reason” (`incident-management/config.jsx:35-48`, screenshot 10).
+    `create: false` hides them only at creation; the `when` condition
+    (`RecordForm.jsx:25`) exists but is not used here.
+48. **Medium. The Admin can force a transition in a single click.** They see in the same list
+    all the statuses “(forced transition)” (`StatusField.jsx:12, 20`), right next to the
+    normal transitions.
 
-### Fiche incident : `modules/incident-management/pages/IncidentDetail.jsx`
+### Incident record: `modules/incident-management/pages/IncidentDetail.jsx`
 
-49. **Haute. « Panne probable » et les suggestions du tri sont sous le formulaire**
-    (`IncidentDetail.jsx:200-204`). Le bandeau (TRI-07) et ses deux décisions (rattacher,
-    déclarer majeur) arrivent après une quinzaine de champs ; capture 10 : le formulaire
-    remplit l'écran. *Pourquoi :* c'est l'information la plus urgente de la fiche, et une
-    fonctionnalité mise en avant.
-50. **Moyenne. Sept blocs s'empilent dans « Informations »** (`IncidentDetail.jsx:200-204`) :
-    formulaire, panne probable, suggestions, déclarations réglementaires, même panne, cause
-    sous-jacente, cas similaires, sans hiérarchie.
-51. **Moyenne. À la saisie, le tri arrive loin des champs qu'il remplit.**
-    - Les suggestions s'affichent sous tout le formulaire (`RecordList.jsx:35-39`,
-      `TriageSuggestions.jsx:43`), sans annonce aux lecteurs d'écran (`aria-live`).
-    - « Incidents ouverts proches » n'offre pas « Rattacher à… » (`TriageSuggestions.jsx:53-58`).
-      Capture 26 : quatre incidents VPN ouverts, et l'utilisateur en crée un cinquième.
-52. **Basse. La qualification renvoie au formulaire au lieu d'agir.** Elle invite à cocher
-    « la case Incident majeur » du formulaire (`IncidentDetail.jsx:144`) au lieu d'offrir
-    l'action.
+49. **High. “Probable outage” and the triage suggestions are below the form**
+    (`IncidentDetail.jsx:200-204`). The banner (TRI-07) and its two decisions (attach,
+    declare major) come after some fifteen fields; screenshot 10: the form
+    fills the screen. *Why:* it is the most urgent information on the record, and a
+    featured capability.
+50. **Medium. Seven blocks pile up in “Information”** (`IncidentDetail.jsx:200-204`):
+    form, probable outage, suggestions, regulatory notifications, same outage, underlying
+    cause, similar cases, without hierarchy.
+51. **Medium. While typing, triage arrives far from the fields it fills.**
+    - The suggestions are shown below the whole form (`RecordList.jsx:35-39`,
+      `TriageSuggestions.jsx:43`), without an announcement to screen readers (`aria-live`).
+    - “Nearby open incidents” does not offer “Attach to…” (`TriageSuggestions.jsx:53-58`).
+      Screenshot 26: four open VPN incidents, and the user creates a fifth.
+52. **Low. Qualification refers to the form instead of acting.** It invites to tick
+    “the Major incident checkbox” of the form (`IncidentDetail.jsx:144`) instead of offering
+    the action.
 
-### Fiche problème : `modules/problem-management/pages/ProblemDetail.jsx`
+### Problem record: `modules/problem-management/pages/ProblemDetail.jsx`
 
-53. **Moyenne. La fiche est réimplémentée hors de `RecordDetail`**
-    (`ProblemDetail.jsx:110-158`, onglet Informations `ProblemDetail.jsx:160-246`). Il n'y a
-    pas d'onglet « Pièces jointes » (`ProblemDetail.jsx:143-144`), contrairement aux onglets
-    communs. Les correctifs de la fiche commune ne s'y appliqueront pas.
-54. **Basse. Le non-gestionnaire voit le formulaire entier désactivé**, avec une phrase en
-    bas (`ProblemDetail.jsx:236-238`), plutôt qu'une vue de lecture.
+53. **Medium. The record is reimplemented outside `RecordDetail`**
+    (`ProblemDetail.jsx:110-158`, Information tab `ProblemDetail.jsx:160-246`). There is
+    no “Attachments” tab (`ProblemDetail.jsx:143-144`), unlike the common
+    tabs. Fixes to the common record will not apply to it.
+54. **Low. The non-manager sees the whole form disabled**, with a sentence at the
+    bottom (`ProblemDetail.jsx:236-238`), rather than a reading view.
 
-### Fiche CI : `modules/service-configuration-management/pages/ConfigurationItemDetail.jsx`
+### CI record: `modules/service-configuration-management/pages/ConfigurationItemDetail.jsx`
 
-55. **Moyenne. Deux formulaires et deux « Enregistrer » sur le même onglet.** Le formulaire
-    commun est suivi de « Attributs » (`ConfigurationItemDetail.jsx:120-145`), dont
-    l'enregistrement recharge la fiche et efface la saisie du premier (constat 39).
-56. **Basse. Les informations sont rangées selon deux logiques.** « Relations et impact » est
-    un onglet, mais « Vérification » (CFG-15) et « Découverte » sont des cartes sous le
-    formulaire (`ConfigurationItemDetail.jsx:161, 185`).
-57. **Moyenne. Les propositions de la CMDB assistée sont sous le formulaire**
-    (`ConfigurationItemDetail.jsx:206`), là où le gestionnaire ne les voit pas en ouvrant la
-    fiche.
+55. **Medium. Two forms and two “Save” buttons on the same tab.** The common form
+    is followed by “Attributes” (`ConfigurationItemDetail.jsx:120-145`), whose
+    saving reloads the record and erases the input of the first (finding 39).
+56. **Low. The information is arranged according to two logics.** “Relations and impact” is
+    a tab, but “Verification” (CFG-15) and “Discovery” are cards below the
+    form (`ConfigurationItemDetail.jsx:161, 185`).
+57. **Medium. The Assisted CMDB proposals are below the form**
+    (`ConfigurationItemDetail.jsx:206`), where the manager does not see them on opening the
+    record.
 
-### Fiche projet : `modules/project-management/pages/ProjectDetail.jsx`
+### Project record: `modules/project-management/pages/ProjectDetail.jsx`
 
-Le tableau est bon : glisser-déposer, avec une liste de statut sur chaque carte comme
-alternative au clavier (capture 17).
+The board is good: drag and drop, with a status list on each card as a
+keyboard alternative (screenshot 17).
 
-58. **Basse. La fiche s'ouvre sur « Informations »**, alors que l'équipe vient pour le
-    tableau ou le backlog (constat 41).
-59. **Basse. L'en-tête est une seule phrase.** « Créé par… · Scrum · Validé par… le… ·
-    Budget 60 000 » passe à la ligne au milieu d'une date (capture 17).
+58. **Low. The record opens on “Information”**, whereas the team comes for the
+    board or the backlog (finding 41).
+59. **Low. The header is a single sentence.** “Created by… · Scrum · Validated by… on… ·
+    Budget 60,000” wraps in the middle of a date (screenshot 17).
 
-### Fiche évaluation : `modules/compliance-assessment/pages/AssessmentDetail.jsx`
+### Assessment record: `modules/compliance-assessment/pages/AssessmentDetail.jsx`
 
-Avec `components/Questionnaire.jsx` et `components/Synthesis.jsx`.
+With `components/Questionnaire.jsx` and `components/Synthesis.jsx`.
 
-60. **Moyenne. Le travail et le résultat sont cachés derrière les métadonnées.** La fiche
-    s'ouvre sur le formulaire ; le questionnaire est le 2e onglet et la synthèse le 3e
+60. **Medium. The work and the result are hidden behind the metadata.** The record
+    opens on the form; the questionnaire is the 2nd tab and the summary the 3rd
     (`AssessmentDetail.jsx:10-14`).
-61. **Moyenne. Le questionnaire n'aide pas à finir.** Un seul objectif s'ouvre à la fois
-    (`Questionnaire.jsx:124`), sans filtre « sans réponse » ni « suivante sans réponse ».
-    Capture 18 : 91 exigences répondues sur 152.
-62. **Basse. Un pilier sans réponse a l'air d'avoir une valeur.** Il est affiché avec une
-    amorce de barre et « — » (capture 18 : Défense, Résilience). Le libellé « Conformité
-    NIS 2 » du retour est à renommer avec F12.
+61. **Medium. The questionnaire does not help to finish.** Only one objective opens at a time
+    (`Questionnaire.jsx:124`), without an “unanswered” filter or a “next unanswered”.
+    Screenshot 18: 91 requirements answered out of 152.
+62. **Low. A pillar without an answer looks as if it had a value.** It is shown with a
+    bar stub and “—” (screenshot 18: Defence, Resilience). The label “NIS 2
+    compliance” of the back link is to be renamed with F12.
 
-### Fiche déclaration : `modules/regulatory-notifications/pages/DeclarationDetail.jsx`
+### Notification record: `modules/regulatory-notifications/pages/DeclarationDetail.jsx`
 
-63. **Moyenne. Le message des rubriques renvoie à un onglet qui n'existe pas.** Il cite
-    « l'onglet Détails » (`DeclarationDetail.jsx:50`), alors que les onglets sont
-    Informations, Liens, Commentaires…
-64. **Haute. Les échéances légales viennent après tout le formulaire**
-    (`DeclarationDetail.jsx:56`, `RecordDetail.jsx:136-138`). L'alerte à 24 h, la
-    notification à 72 h et le rapport final sont la dernière chose de la page.
-65. **Moyenne. Aucun temps restant n'est affiché.** On ne voit que des dates
-    (`DeclarationDetail.jsx:22`), et le badge de retard n'arrive qu'une fois l'échéance passée
-    (`DeclarationDetail.jsx:24`). Pour un délai de 24 h, l'information utile est « reste 5 h ».
-66. **Moyenne. Enregistrer un envoi, c'est saisir une date dans le formulaire**
-    (`regulatory-notifications/config.jsx:55-58`). Il n'y a pas d'action « Alerte précoce
-    envoyée » ; le contenu se fige à l'envoi (DRG-07) sans que la page le dise.
+63. **Medium. The sections message refers to a tab that does not exist.** It cites
+    “the Details tab” (`DeclarationDetail.jsx:50`), whereas the tabs are
+    Information, Links, Comments…
+64. **High. The legal deadlines come after the whole form**
+    (`DeclarationDetail.jsx:56`, `RecordDetail.jsx:136-138`). The 24 h warning, the
+    72 h notification and the final report are the last thing on the page.
+65. **Medium. No remaining time is shown.** One sees only dates
+    (`DeclarationDetail.jsx:22`), and the overdue badge arrives only once the deadline has passed
+    (`DeclarationDetail.jsx:24`). For a 24 h deadline, the useful information is “5 h left”.
+66. **Medium. Recording a submission means entering a date in the form**
+    (`regulatory-notifications/config.jsx:55-58`). There is no “Early warning
+    sent” action; the content freezes at submission (DRG-07) without the page saying so.
 
-### Fiche d'un actif du sas : `modules/service-configuration-management/pages/StagingAsset.jsx`
+### Record of a staging area asset: `modules/service-configuration-management/pages/StagingAsset.jsx`
 
-La CMDB assistée y est bien placée, dans le bloc de décision.
+The Assisted CMDB is well placed there, in the decision block.
 
-67. **Moyenne. Il n'y a pas d'« actif suivant ».** Après une décision, on revient à la liste
-    (`StagingAsset.jsx:225, 241`) : sur une file de centaines d'actifs, chaque décision coûte
-    trois clics et un rechargement.
-68. **Basse. La décision précède les preuves.** « Votre décision » (`StagingAsset.jsx:261`)
-    vient avant « Ce que la découverte a vu » et « Rapprochement »
+67. **Medium. There is no “next asset”.** After a decision, one goes back to the list
+    (`StagingAsset.jsx:225, 241`): on a queue of hundreds of assets, each decision costs
+    three clicks and a reload.
+68. **Low. The decision precedes the evidence.** “Your decision” (`StagingAsset.jsx:261`)
+    comes before “What discovery saw” and “Reconciliation”
     (`StagingAsset.jsx:262-265`).
-69. **Basse. Les confirmations sont celles du navigateur.** `window.confirm`
-    (`StagingAsset.jsx:195, 219, 240`), alors que l'application a sa propre boîte de
-    dialogue ; voir le constat 92.
+69. **Low. The confirmations are the browser's.** `window.confirm`
+    (`StagingAsset.jsx:195, 219, 240`), whereas the application has its own dialog;
+    see finding 92.
 
-### Fiche article : `modules/knowledge-management/pages/ArticleDetail.jsx`
+### Article record: `modules/knowledge-management/pages/ArticleDetail.jsx`
 
-70. **Moyenne. Un article s'ouvre sur sa source Markdown, pas sur « Lecture »**
-    (`ArticleDetail.jsx:119`, `RecordDetail.jsx:103`), alors que la plupart viennent le lire.
-71. **Basse. Le cycle de l'article et ses versions sont sous le formulaire**
+70. **Medium. An article opens on its Markdown source, not on “Reading”**
+    (`ArticleDetail.jsx:119`, `RecordDetail.jsx:103`), whereas most people come to read it.
+71. **Low. The article's life cycle and its versions are below the form**
     (`ArticleDetail.jsx:120`).
 
 ---
 
-## Réglages
+## Settings
 
-### Préférences et jetons d'accès : `core/pages/Preferences.jsx`, `core/pages/AccessTokens.jsx`
+### Preferences and access tokens: `core/pages/Preferences.jsx`, `core/pages/AccessTokens.jsx`
 
-72. **Haute. Le serveur MCP n'a pas de mode d'emploi.**
-    - La page ne donne que l'adresse (`AccessTokens.jsx:36-37`) : pas d'exemple de
-      configuration d'un client (en-tête `Authorization: Bearer …`), pas d'essai, rien sur ce
-      que l'assistant pourra lire.
-    - *Pourquoi :* c'est l'une des trois fonctionnalités mises en avant, et l'utilisateur ne
-      sait pas passer du jeton à l'usage.
-73. **Moyenne. « Copier » ne confirme rien** (`AccessTokens.jsx:31, 37, 41`).
-    - Pas de « Copié ».
-    - Sans presse-papiers (adresse en `http`), il ne se passe rien, sans un mot.
-    - C'est risqué pour un jeton qui ne s'affiche qu'une fois.
-74. **Basse. Erreurs mal annoncées, page mal présentée.**
-    - Les erreurs sont annoncées en `role="status"` (`AccessTokens.jsx:38`).
-    - « Mes préférences » ne parle que des courriels (`Preferences.jsx:21-22`), puis ajoute
-      les jetons sans introduction (`Preferences.jsx:41`).
+72. **High. The MCP server has no instructions.**
+    - The page gives only the address (`AccessTokens.jsx:36-37`): no example of
+      configuring a client (`Authorization: Bearer …` header), no trial, nothing about what
+      the assistant will be able to read.
+    - *Why:* it is one of the three featured capabilities, and the user does not
+      know how to go from the token to its use.
+73. **Medium. “Copy” confirms nothing** (`AccessTokens.jsx:31, 37, 41`).
+    - No “Copied”.
+    - Without a clipboard (address over `http`), nothing happens, without a word.
+    - It is risky for a token that is shown only once.
+74. **Low. Errors badly announced, page badly presented.**
+    - Errors are announced as `role="status"` (`AccessTokens.jsx:38`).
+    - “My preferences” speaks only of emails (`Preferences.jsx:21-22`), then adds
+      the tokens without an introduction (`Preferences.jsx:41`).
 
-### Paramétrage
+### Configuration
 
-Catégories, Convention de nommage, Découverte du réseau, Référentiel NIS 2.
+Categories, Naming convention, Network discovery, NIS 2 framework.
 
-75. **Moyenne. Un changement de clé SSH ou de certificat n'apparaît que dans le 4e onglet de
-    la découverte** (`DiscoverySettings.jsx:398-411`), ni sur la console ni en notification.
-    *Pourquoi :* c'est un signal de sécurité (interception possible), pas un réglage.
-76. **Basse. La convention de nommage a huit boutons « Enregistrer ».** Huit cartes ont
-    chacune le leur (`AssistedCmdb.jsx:229-244`) ; on ne sait pas ce qui reste à enregistrer.
-77. **Basse. « Référentiel NIS 2 » est à renommer avec F12** (`ReferentialSettings.jsx:34`) :
-    la page deviendra « Référentiels », avec les onglets NIS 2 et Importés.
+75. **Medium. A change of SSH key or certificate appears only in the 4th tab of
+    discovery** (`DiscoverySettings.jsx:398-411`), neither in the console nor in a notification.
+    *Why:* it is a security signal (possible interception), not a setting.
+76. **Low. The naming convention has eight “Save” buttons.** Eight cards each have
+    their own (`AssistedCmdb.jsx:229-244`); one does not know what remains to be saved.
+77. **Low. “NIS 2 framework” is to be renamed with F12** (`ReferentialSettings.jsx:34`):
+    the page will become “Frameworks”, with the NIS 2 and Imported tabs.
 
-### Fonctionnalités optionnelles : `core/pages/admin/OptionalFeatures.jsx`
+### Optional features: `core/pages/admin/OptionalFeatures.jsx`
 
-78. **Haute. Le prérequis de la CMDB assistée est réglé en bas de page.** Le modèle de
-    langage (OPT-03) vient après les trois cartes (`OptionalFeatures.jsx:80-82`). L'Admin
-    clique « Activer », se voit refuser, et doit chercher la carte plus bas.
-79. **Moyenne. Une page-fleuve.** Chaque carte embarque tous ses réglages et sa mesure
-    (`OptionalFeatures.jsx:59-63`), sans résumé des trois états en tête ni ancres.
-80. **Basse. Activer ou couper passe par une confirmation du navigateur**
+78. **High. The Assisted CMDB's prerequisite is set at the bottom of the page.** The language
+    model (OPT-03) comes after the three cards (`OptionalFeatures.jsx:80-82`). The Admin
+    clicks “Enable”, is refused, and has to look for the card further down.
+79. **Medium. A never-ending page.** Each card carries all its settings and its measurement
+    (`OptionalFeatures.jsx:59-63`), without a summary of the three states at the top or anchors.
+80. **Low. Enabling or switching off goes through a browser confirmation**
     (`OptionalFeatures.jsx:26`).
 
-### Autres pages d'administration
+### Other administration pages
 
-Utilisateurs, Périmètres, Index, Messagerie et stockage, Santé, Journal d'audit, Doublons.
+Users, Perimeters, Index, Mail and storage, Health, Audit log, Duplicates.
 
-81. **Basse. Du jargon d'exploitation dans les introductions.** « Fusionnés par rang »
-    (`SearchIndexAdmin.jsx:23`), « clé `Discovery:VaultKey` »
+81. **Low. Operations jargon in the introductions.** “Merged by rank”
+    (`SearchIndexAdmin.jsx:23`), “key `Discovery:VaultKey`”
     (`admin/PlatformSettings.jsx:119`).
-82. **Basse. L'état des conteneurs se lit à deux endroits sans lien.** « Santé » et
-    « Fonctionnalités optionnelles » le donnent chacune (`OptionalFeatures.jsx:39-41`), sans
-    renvoi de l'une à l'autre.
+82. **Low. The state of the containers is read in two places without a link.** “Health” and
+    “Optional features” each give it (`OptionalFeatures.jsx:39-41`), without
+    a cross-reference from one to the other.
 
 ---
 
-## Connexion : `core/pages/Login.jsx`
+## Sign-in: `core/pages/Login.jsx`
 
-83. **Moyenne. La page demandée est perdue.** Après la connexion, on arrive toujours sur la
-    console (`Login.jsx:35`, `App.jsx:65` : `Navigate` sans état). Un lien de notification
-    ou une fiche partagée mènent à la console.
-84. **Moyenne. L'échec de connexion n'est pas annoncé** : l'erreur n'a pas `role="alert"`
+83. **Medium. The requested page is lost.** After signing in, one always lands on the
+    console (`Login.jsx:35`, `App.jsx:65`: `Navigate` without state). A notification link
+    or a shared record leads to the console.
+84. **Medium. A sign-in failure is not announced**: the error has no `role="alert"`
     (`Login.jsx:92`).
-85. **Basse. Le libellé n'est pas aligné sur la décision D4.** « Plateforme ITIL de la DSI »
-    et « Plateforme ITIL » (`Login.jsx:53, 85`) doivent devenir « Gestion des services IT ».
-86. **Basse. La page promet les trois fonctionnalités assistées même coupées**
-    (`Login.jsx:11-20`). C'est défendable sur une page de présentation, à condition de
-    l'assumer.
+85. **Low. The label is not aligned with decision D4.** “ITIL platform of the IT department”
+    and “ITIL platform” (`Login.jsx:53, 85`) must become “IT service management”.
+86. **Low. The page promises the three assisted features even when switched off**
+    (`Login.jsx:11-20`). It is defensible on a presentation page, provided it is
+    assumed.
 
 ---
 
-## Constats transverses
+## Cross-cutting findings
 
-87. **Basse. Les statuts ne s'affichent pas partout de la même façon.**
-    - Badges du registre par `StatusBadge`, mais classe bricolée à partir du libellé
+87. **Low. Statuses are not shown the same way everywhere.**
+    - Register badges through `StatusBadge`, but a class cobbled together from the label
       (`Console.jsx:8`, `Problems.jsx:62`).
-    - Statut en texte nu (`Actions.jsx:45`, `RequestCatalog.jsx:94`).
-    - Le même statut change d'aspect d'une page à l'autre.
-88. **Moyenne. Les messages de retour ne suivent pas de règle.**
-    - Une réussite s'affiche dans un bloc `.error` recoloré (`RecordDetail.jsx:63`,
+    - Status as plain text (`Actions.jsx:45`, `RequestCatalog.jsx:94`).
+    - The same status changes appearance from one page to another.
+88. **Medium. Feedback messages follow no rule.**
+    - A success is shown in a recoloured `.error` block (`RecordDetail.jsx:63`,
       `admin/PerimeterDetail.jsx:41`).
-    - Des erreurs sont en `role="status"` (`admin/PlatformSettings.jsx:17`,
+    - Some errors are `role="status"` (`admin/PlatformSettings.jsx:17`,
       `AccessTokens.jsx:38`).
-    - Beaucoup d'erreurs n'ont aucun rôle (`Console.jsx:84`, `RecordList.jsx:74`,
+    - Many errors have no role (`Console.jsx:84`, `RecordList.jsx:74`,
       `Problems.jsx:36`, `Login.jsx:92`).
-89. **Moyenne. Les chargements ne ressemblent pas à des chargements.** Ce sont des
-    « Chargement… » en texte brut, ou rien du tout (constat 14) : aucun squelette, et des
-    pages qui sautent à l'arrivée des données.
-90. **Basse. Les onglets n'ont pas l'ARIA complète.**
-    - `role="tab"` sans `aria-controls` ni `tabpanel`, et sans flèches du clavier :
+89. **Medium. Loading does not look like loading.** It is “Loading…” as plain
+    text, or nothing at all (finding 14): no skeleton, and
+    pages that jump when the data arrive.
+90. **Low. The tabs do not have complete ARIA.**
+    - `role="tab"` without `aria-controls` or `tabpanel`, and without arrow keys:
       `RecordDetail.jsx:130-134`, `Reporting.jsx:141-151`, `Inventory.jsx:127-129`,
       `ProblemDetail.jsx:142-147`.
-91. **Basse. Les styles en ligne contournent les jetons.** Trente-quatre styles en ligne utilisent
-    `var(--navy)` (alias historique, `frontend.md:400-402`), par exemple
-    `RecordList.jsx:25`, `ChangeSchedule.jsx:34, 80` et `LinkedItems.jsx:26`.
-92. **Basse. Treize confirmations `window.confirm`** dans sept fichiers (découverte, sas,
-    commentaires, jetons, périmètres, fonctionnalités, projets), alors que `DeleteDialog`
-    existe.
-93. **Basse. Les dates sont formatées de trois façons**, `dateFr`, `toLocaleDateString` et
+91. **Low. Inline styles bypass the tokens.** Thirty-four inline styles use
+    `var(--navy)` (historical alias, `frontend.md:400-402`), for example
+    `RecordList.jsx:25`, `ChangeSchedule.jsx:34, 80` and `LinkedItems.jsx:26`.
+92. **Low. Thirteen `window.confirm` confirmations** in seven files (discovery, staging area,
+    comments, tokens, perimeters, features, projects), whereas `DeleteDialog`
+    exists.
+93. **Low. Dates are formatted in three ways**, `dateFr`, `toLocaleDateString` and
     `dateTimeFr` (`ProblemDetail.jsx:133-134`, `Actions.jsx:47`).
-94. **Basse. Des identifiants de règle apparaissent dans les textes affichés.**
-    « (CFG-40) » (`Staging.jsx:99`), « (SOC-22) » (`admin/PlatformSettings.jsx:38`),
-    « (OPT-25) » (`admin/AssistedCmdbSettings.jsx:92`), « (DRG-05) », « (DRG-07) »,
-    « (DRG-10) » (`regulatory-notifications/config.jsx:35-55`), « (CFG-43) »
-    (`service-configuration-management/config.jsx:48`). Ce sont des références internes
-    sans sens pour l'utilisateur.
+94. **Low. Rule identifiers appear in the displayed texts.**
+    “(CFG-40)” (`Staging.jsx:99`), “(SOC-22)” (`admin/PlatformSettings.jsx:38`),
+    “(OPT-25)” (`admin/AssistedCmdbSettings.jsx:92`), “(DRG-05)”, “(DRG-07)”,
+    “(DRG-10)” (`regulatory-notifications/config.jsx:35-55`), “(CFG-43)”
+    (`service-configuration-management/config.jsx:48`). These are internal references
+    without meaning for the user.
 
 ---
 
-## Synthèse par gravité
+## Summary by severity
 
-| Gravité | Nombre | Constats |
+| Severity | Count | Findings |
 |---|---|---|
-| **Haute** | 15 | 1, 2, 11, 12, 22, 26, 38, 39, 40, 44, 46, 49, 64, 72, 78 |
-| **Moyenne** | 41 | 3, 4, 5, 13, 14, 15, 16, 18, 20, 23, 24, 27, 28, 30, 32, 33, 34, 41, 42, 45, 47, 48, 50, 51, 53, 55, 57, 60, 61, 63, 65, 66, 67, 70, 73, 75, 79, 83, 84, 88, 89 |
-| **Basse** | 38 | 6, 7, 8, 9, 10, 17, 19, 21, 25, 29, 31, 35, 36, 37, 43, 52, 54, 56, 58, 59, 62, 68, 69, 71, 74, 76, 77, 80, 81, 82, 85, 86, 87, 90, 91, 92, 93, 94 |
+| **High** | 15 | 1, 2, 11, 12, 22, 26, 38, 39, 40, 44, 46, 49, 64, 72, 78 |
+| **Medium** | 41 | 3, 4, 5, 13, 14, 15, 16, 18, 20, 23, 24, 27, 28, 30, 32, 33, 34, 41, 42, 45, 47, 48, 50, 51, 53, 55, 57, 60, 61, 63, 65, 66, 67, 70, 73, 75, 79, 83, 84, 88, 89 |
+| **Low** | 38 | 6, 7, 8, 9, 10, 17, 19, 21, 25, 29, 31, 35, 36, 37, 43, 52, 54, 56, 58, 59, 62, 68, 69, 71, 74, 76, 77, 80, 81, 82, 85, 86, 87, 90, 91, 92, 93, 94 |
 
-### Par page
+### By page
 
-| Groupe | Page | Haute | Moyenne | Basse | Total |
+| Group | Page | High | Medium | Low | Total |
 |---|---|---|---|---|---|
-| Pilotage | Console | 2 | 3 | 1 | 6 |
-| Pilotage | Reporting | 0 | 0 | 4 | 4 |
-| Registres | Registre commun | 2 | 4 | 1 | 7 |
-| Registres | Problèmes | 0 | 1 | 1 | 2 |
-| Registres | Actions correctives | 0 | 1 | 1 | 2 |
-| Registres | Sas de staging | 1 | 2 | 1 | 4 |
-| Registres | CMDB assistée | 1 | 2 | 1 | 4 |
-| Registres | Inventaire | 0 | 1 | 1 | 2 |
-| Registres | Calendrier des changements | 0 | 2 | 0 | 2 |
-| Registres | Catalogue de demandes | 0 | 1 | 1 | 2 |
-| Registres | Modèles de changement standard | 0 | 0 | 2 | 2 |
-| Fiches | Fiche commune | 3 | 2 | 1 | 6 |
-| Fiches | Onglets communs | 1 | 1 | 0 | 2 |
-| Fiches | Formulaire commun | 1 | 2 | 0 | 3 |
-| Fiches | Fiche incident | 1 | 2 | 1 | 4 |
-| Fiches | Fiche problème | 0 | 1 | 1 | 2 |
-| Fiches | Fiche CI | 0 | 2 | 1 | 3 |
-| Fiches | Fiche projet | 0 | 0 | 2 | 2 |
-| Fiches | Fiche évaluation | 0 | 2 | 1 | 3 |
-| Fiches | Fiche déclaration | 1 | 3 | 0 | 4 |
-| Fiches | Fiche d'un actif du sas | 0 | 1 | 2 | 3 |
-| Fiches | Fiche article | 0 | 1 | 1 | 2 |
-| Réglages | Préférences et jetons d'accès | 1 | 1 | 1 | 3 |
-| Réglages | Paramétrage | 0 | 1 | 2 | 3 |
-| Réglages | Fonctionnalités optionnelles | 1 | 1 | 1 | 3 |
-| Réglages | Autres pages d'administration | 0 | 0 | 2 | 2 |
-| Connexion | Connexion | 0 | 2 | 2 | 4 |
-| — | Transverses | 0 | 2 | 6 | 8 |
+| Steering | Console | 2 | 3 | 1 | 6 |
+| Steering | Reporting | 0 | 0 | 4 | 4 |
+| Registers | Common register | 2 | 4 | 1 | 7 |
+| Registers | Problems | 0 | 1 | 1 | 2 |
+| Registers | Corrective actions | 0 | 1 | 1 | 2 |
+| Registers | Staging area | 1 | 2 | 1 | 4 |
+| Registers | Assisted CMDB | 1 | 2 | 1 | 4 |
+| Registers | Inventory | 0 | 1 | 1 | 2 |
+| Registers | Change schedule | 0 | 2 | 0 | 2 |
+| Registers | Request catalogue | 0 | 1 | 1 | 2 |
+| Registers | Standard change models | 0 | 0 | 2 | 2 |
+| Records | Common record | 3 | 2 | 1 | 6 |
+| Records | Common tabs | 1 | 1 | 0 | 2 |
+| Records | Common form | 1 | 2 | 0 | 3 |
+| Records | Incident record | 1 | 2 | 1 | 4 |
+| Records | Problem record | 0 | 1 | 1 | 2 |
+| Records | CI record | 0 | 2 | 1 | 3 |
+| Records | Project record | 0 | 0 | 2 | 2 |
+| Records | Assessment record | 0 | 2 | 1 | 3 |
+| Records | Notification record | 1 | 3 | 0 | 4 |
+| Records | Record of a staging area asset | 0 | 1 | 2 | 3 |
+| Records | Article record | 0 | 1 | 1 | 2 |
+| Settings | Preferences and access tokens | 1 | 1 | 1 | 3 |
+| Settings | Configuration | 0 | 1 | 2 | 3 |
+| Settings | Optional features | 1 | 1 | 1 | 3 |
+| Settings | Other administration pages | 0 | 0 | 2 | 2 |
+| Sign-in | Sign-in | 0 | 2 | 2 | 4 |
+| — | Cross-cutting | 0 | 2 | 6 | 8 |
 | | **Total** | **15** | **41** | **38** | **94** |
 
-**Lecture.** Les 15 constats graves se concentrent sur quatre zones, qui touchent presque
-toutes les pages :
-- la **fiche commune et son formulaire** : 38, 39, 40, 44, 46, cinq constats qui valent pour
-  toutes les fiches ;
-- le **registre commun** : 11, 12, pour onze registres ;
-- la **console** : 1, 2 ;
-- les **files de décision** : sas (22) et CMDB assistée (26).
+**Reading.** The 15 severe findings concentrate on four areas, which affect almost
+every page:
+- the **common record and its form**: 38, 39, 40, 44, 46, five findings that apply to
+  all records;
+- the **common register**: 11, 12, for eleven registers;
+- the **console**: 1, 2;
+- the **decision queues**: staging area (22) and Assisted CMDB (26).
 
-Viennent ensuite quatre constats graves propres à une page : la **fiche incident** (panne
-probable sous le formulaire, 49), la **fiche déclaration** (échéances légales en bas, 64), le
-**serveur MCP** (pas de mode d'emploi, 72) et les **fonctionnalités optionnelles** (prérequis
-en bas de page, 78).
+Then come four severe findings specific to a page: the **incident record** (probable
+outage below the form, 49), the **notification record** (legal deadlines at the bottom, 64), the
+**MCP server** (no instructions, 72) and the **optional features** (prerequisite
+at the bottom of the page, 78).
 
-Le chantier F15 du plan d'action traite ces pages en premier, la saisie protégée en tête.
+Workstream F15 of the action plan handles these pages first, protected input at the top.

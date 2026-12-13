@@ -1,169 +1,169 @@
-# Revue fonctionnelle — gestion des problèmes et console d'administration, 2026-10-06
+# Functional review — problem management and administration console, 2026-10-06
 
 <sub>[← Documentation](../readme.md)</sub>
 
-> **Document d'archive, figé.** Constat daté, établi sur le commit `1be5879`. Il n'est
-> pas mis à jour : les corrections iront dans le code, ce qui reste vrai dans
-> [`reference/`](../reference/), ce qui reste à faire dans
+> **Archive document, frozen.** Dated finding, established on commit `1be5879`. It is
+> not updated: the fixes will go into the code, what remains true into
+> [`reference/`](../reference/), what remains to be done into
 > [`action-plan.md`](../action-plan.md).
 
-## Périmètre et méthode
+## Scope and method
 
-- **Module Gestion des problèmes** : déclaration, qualification, cycle de vie, analyses
-  de cause racine (5 Pourquoi, Ishikawa, FTA), actions correctives et RACI, suivi
-  transverse, reporting.
-- **Console** : « Ma console » par rôle, et ce que l'application offre à un
-  Administrateur.
+- **Problem management module**: declaration, qualification, life cycle, root cause
+  analyses (5 Whys, Ishikawa, FTA), corrective actions and RACI, cross-cutting
+  follow-up, reporting.
+- **Console**: “My console” per role, and what the application offers an
+  Administrator.
 
-Deux temps :
+Two stages:
 
-1. **Lecture** du code backend (`backend/Modules/ProblemManagement/`, `backend/Core/`)
-   et frontend (`frontend/src/modules/problem-management/`, `frontend/src/core/`),
-   confrontée à [`business-rules.md`](../reference/business-rules.md).
-2. **Exécution** : API réelle sur une base PostgreSQL jetable, jetons signés pour les
-   trois rôles (l'AD n'est pas joignable sur le poste de revue), 15 scénarios scriptés
-   sur l'API et parcours dans un navigateur (Chromium headless).
+1. **Reading** of the backend code (`backend/Modules/ProblemManagement/`, `backend/Core/`)
+   and the frontend code (`frontend/src/modules/problem-management/`, `frontend/src/core/`),
+   compared with [`business-rules.md`](../reference/business-rules.md).
+2. **Execution**: real API on a disposable PostgreSQL database, signed tokens for the
+   three roles (AD is not reachable from the review workstation), 15 scripted scenarios
+   on the API and walkthroughs in a browser (headless Chromium).
 
-Chaque constat porte sa preuve : **[exécuté]** = reproduit, **[lecture]** = établi à la
-lecture du code seulement.
+Each finding carries its evidence: **[executed]** = reproduced, **[reading]** = established by
+reading the code only.
 
-## Synthèse
+## Summary
 
-| Gravité | Nombre | En une phrase |
+| Severity | Count | In one sentence |
 |---|---|---|
-| 🔴 Bloquant | 3 | On ne peut créer aucune analyse depuis l'interface, et la déclaration de problèmes se bloque définitivement après une suppression |
-| 🟠 Majeur | 8 | FTA inutilisable, « Mes actions » incomplet ou vide selon la casse ou les groupes, MTTR faux, pas d'édition ni de suppression dans l'interface |
-| 🟡 Règle non tenue | 6 | L'API accepte des statuts inventés, une RACI vide en modification, une clôture avec des actions ouvertes |
-| ⚪ Manque | 1 | **Il n'existe pas de console d'administration** |
+| 🔴 Blocker | 3 | No analysis can be created from the interface, and declaring problems is blocked for good after a deletion |
+| 🟠 Major | 8 | FTA unusable, “My actions” incomplete or empty depending on case or groups, wrong MTTR, no editing or deletion in the interface |
+| 🟡 Rule not met | 6 | The API accepts made-up statuses, an empty RACI on modification, a closure with open actions |
+| ⚪ Missing | 1 | **There is no administration console** |
 
-Ce qui fonctionne et a été vérifié : les droits par rôle sur l'API (User, Manager,
-Admin : 403 aux bons endroits), le calcul de priorité impact × urgence, la composition
-de la console côté serveur et l'ordre « À traiter » / « À suivre », la consultation et
-l'édition d'une analyse 5 Pourquoi existante, le reporting.
+What works and was checked: the rights per role on the API (User, Manager,
+Admin: 403 in the right places), the priority computation impact × urgency, the composition
+of the console on the server side and the order “To handle” / “To follow up”, viewing and
+editing an existing 5 Whys analysis, reporting.
 
-## 🔴 Bloquants
+## 🔴 Blockers
 
-### B1 — Impossible de créer une analyse depuis l'interface [exécuté]
+### B1 — Impossible to create an analysis from the interface [executed]
 
-Un clic sur « + 5 Pourquoi », « + Ishikawa » ou « + Arbre des défaillances » fait
-planter l'onglet : écran vide, `SyntaxError: "undefined" is not valid JSON`.
+A click on “+ 5 Whys”, “+ Ishikawa” or “+ Fault tree” crashes
+the tab: empty screen, `SyntaxError: "undefined" is not valid JSON`.
 
-Cause : `ProblemDetail.jsx`, composant `Rca`,
-`useState(current ? JSON.parse(current.dataJson) : {})`. L'argument est réévalué à
-**chaque rendu** ; une analyse qu'on démarre (`{ method, id: null }`) n'a pas de
-`dataJson`. Cela touche la première analyse d'un problème comme les suivantes.
-L'étape « Investigation et diagnostic » du processus est donc inaccessible ; les
-analyses visibles sur les captures avaient été créées par l'API.
+Cause: `ProblemDetail.jsx`, component `Rca`,
+`useState(current ? JSON.parse(current.dataJson) : {})`. The argument is evaluated again at
+**each render**; an analysis being started (`{ method, id: null }`) has no
+`dataJson`. This affects the first analysis of a problem as well as the following ones.
+The “Investigation and diagnosis” step of the process is therefore inaccessible; the
+analyses visible on the screenshots had been created through the API.
 
-### B2 — Après la suppression d'un problème, plus aucune déclaration possible [exécuté]
+### B2 — After a problem is deleted, no more declarations possible [executed]
 
-Référence = `PRB-AAAA-` + (nombre de problèmes de l'année + 1). Si l'on supprime
-PRB-2026-0002 sur trois, le calcul redonne 0003, qui existe déjà : l'index unique
-répond 500. **Toutes** les créations suivantes échouent, sans limite de temps
-(constaté : 500, 500, 500). Seul un Admin peut supprimer, et il n'a pas d'interface
-pour le faire (M8) : aujourd'hui, le blocage ne survient que par l'API.
+Reference = `PRB-YYYY-` + (number of problems of the year + 1). If PRB-2026-0002 is deleted
+out of three, the computation gives 0003 again, which already exists: the unique index
+answers 500. **All** the following creations fail, without a time limit
+(observed: 500, 500, 500). Only an Admin can delete, and they have no interface
+to do so (M8): today, the blocking only happens through the API.
 
-### B3 — Des déclarations simultanées échouent [exécuté]
+### B3 — Simultaneous declarations fail [executed]
 
-Sur une base propre, 5 déclarations simultanées : **1 réussit, 4 répondent 500**
-(même calcul de référence, même index unique). Probable dès que plusieurs personnes
-déclarent en même temps.
+On a clean database, 5 simultaneous declarations: **1 succeeds, 4 answer 500**
+(same reference computation, same unique index). Likely as soon as several people
+declare at the same time.
 
-## 🟠 Majeurs
+## 🟠 Major issues
 
-### M1 — Arbre des défaillances (FTA) : la saisie perd le focus à chaque caractère [exécuté]
+### M1 — Fault tree (FTA): typing loses focus at each character [executed]
 
-On tape « Disque plein » dans une cause, le champ ne garde que « D ». Le composant
-`Node` est défini **dans** le rendu de `FtaTree` ; à chaque frappe, React le recrée et
-démonte le champ. La méthode est inutilisable.
+Typing “Disk full” into a cause, the field keeps only “D”. The `Node`
+component is defined **inside** the render of `FtaTree`; at each keystroke, React recreates it and
+unmounts the field. The method is unusable.
 
-### M2 — « Mes actions » dépend de la casse de l'identifiant saisi [exécuté]
+### M2 — “My actions” depends on the case of the entered identifier [executed]
 
-Le jeton porte l'identifiant **tel que tapé** au login (`AuthController`), pas le
-`sAMAccountName` de l'annuaire, alors que l'AD ignore la casse. Connecté en
-`Tiana.Ravelo` au lieu de `tiana.ravelo` : « Mes actions » passe de 1 à **0**. Même
-effet sur « Mes problèmes déclarés », le filtre « Mes affectations » et le
-`CreatedBy` des nouveaux problèmes.
+The token carries the identifier **as typed** at sign-in (`AuthController`), not the
+directory's `sAMAccountName`, whereas AD ignores case. Signed in as
+`Tiana.Ravelo` instead of `tiana.ravelo`: “My actions” goes from 1 to **0**. Same
+effect on “My declared problems”, the “My assignments” filter and the
+`CreatedBy` of new problems.
 
-### M3 — Les actions confiées à un groupe AD n'apparaissent chez personne [exécuté]
+### M3 — Actions entrusted to an AD group appear for nobody [executed]
 
-« Mes actions » ne compare que `AssigneeId == identifiant`. Une action dont le R est
-un groupe (`GRP-RESEAU`) n'apparaît dans la console d'aucun membre : le jeton ne porte
-pas les groupes, la console n'a aucun moyen de le savoir. Or le sélecteur RACI propose
-explicitement les groupes.
+“My actions” only compares `AssigneeId == identifier`. An action whose R is
+a group (`GRP-RESEAU`) appears in no member's console: the token does not carry
+the groups, the console has no way of knowing it. Yet the RACI picker explicitly offers
+groups.
 
-### M4 — La réouverture d'un problème clos fausse le MTTR [exécuté]
+### M4 — Reopening a closed problem distorts the MTTR [executed]
 
-Passer de « Clos » à « En analyse » conserve `ClosedAt`. Le reporting calcule alors un
-MTTR (0 j) **alors qu'aucun problème n'est clos**, et un problème rouvert continue de
-compter comme résolu.
+Moving from “Closed” to “Under analysis” keeps `ClosedAt`. Reporting then computes an
+MTTR (0 d) **while no problem is closed**, and a reopened problem keeps
+counting as resolved.
 
-### M5 — Recherche sensible à la casse [exécuté]
+### M5 — Case-sensitive search [executed]
 
-`q=alpha` → 0 résultat, `q=Alpha` → 1 (`Contains` traduit en `LIKE` sous PostgreSQL).
+`q=alpha` → 0 results, `q=Alpha` → 1 (`Contains` translated into `LIKE` under PostgreSQL).
 
-### M6 — Une action à échéance du jour est « en retard » dès le matin [exécuté]
+### M6 — An action due today is “overdue” from the morning [executed]
 
-L'échéance saisie (date seule) est stockée à minuit UTC, puis comparée à « maintenant ».
-Une action due aujourd'hui est signalée en retard dès 3 h, heure de Madagascar, et
-remonte en tête de la console.
+The entered deadline (date only) is stored at midnight UTC, then compared with “now”.
+An action due today is flagged as overdue from 3 am, Madagascar time, and
+rises to the top of the console.
 
-### M7 — Pas d'édition d'une action existante [lecture]
+### M7 — No editing of an existing action [reading]
 
-Seul le statut se modifie dans l'interface : ni le titre, ni l'échéance, ni la RACI.
-Pour replanifier une action en retard (ce que la console demande), il faut la recréer.
+Only the status can be changed in the interface: neither the title, nor the deadline, nor the RACI.
+To reschedule an overdue action (which the console asks for), it has to be created again.
 
-### M8 — Aucune suppression dans l'interface [exécuté]
+### M8 — No deletion in the interface [executed]
 
-L'API autorise la suppression d'analyses et d'actions (Manager) et de problèmes (Admin),
-mais aucun bouton n'existe, y compris pour un Admin. Les doublons et erreurs de saisie
-ne peuvent pas être nettoyés.
+The API allows deleting analyses and actions (Manager) and problems (Admin),
+but no button exists, including for an Admin. Duplicates and entry errors
+cannot be cleaned up.
 
-## 🟡 Règles métier que l'API ne tient pas
+## 🟡 Business rules the API does not enforce
 
-| # | Constat | Preuve |
+| # | Finding | Evidence |
 |---|---|---|
-| R1 | Statut, impact, urgence, méthode d'analyse et rôle RACI sont des chaînes libres : `status: "Statut inventé"`, `impact: "Énorme"` → **200**, priorité silencieusement à P4 | [exécuté] |
-| R2 | Règles RACI (au moins un R, exactement un A) vérifiées **à la création seulement** : modification avec une RACI vide → **200** | [exécuté] |
-| R3 | La date d'achèvement d'une action terminée est réécrite à chaque enregistrement (simple renommage → nouvelle date) | [exécuté] |
-| R4 | Cycle de vie non contraint : clôture d'un problème qui a 3 actions ouvertes → **200** ; tout retour arrière est permis (Clos → Nouveau) | [exécuté] |
-| R5 | Tout User peut annuler ou réaffecter l'action d'un autre (→ 200), conformément aux règles actuelles, mais **sans aucun historique** : ni qui, ni quand, ni l'ancienne valeur | [exécuté] |
-| R6 | AD injoignable : la recherche dans l'annuaire répond 500 (sélecteur RACI vide sans message) ; au login, l'erreur de connexion est avalée et l'utilisateur lit « identifiants invalides » | 500 [exécuté] ; login [lecture] |
+| R1 | Status, impact, urgency, analysis method and RACI role are free strings: `status: "Made-up status"`, `impact: "Huge"` → **200**, priority silently at P4 | [executed] |
+| R2 | RACI rules (at least one R, exactly one A) checked **at creation only**: modification with an empty RACI → **200** | [executed] |
+| R3 | The completion date of a finished action is rewritten at each save (a simple rename → new date) | [executed] |
+| R4 | Unconstrained life cycle: closing a problem that has 3 open actions → **200**; any step back is allowed (Closed → New) | [executed] |
+| R5 | Any User can cancel or reassign someone else's action (→ 200), in line with the current rules, but **without any history**: neither who, nor when, nor the old value | [executed] |
+| R6 | AD unreachable: the directory search answers 500 (empty RACI picker without a message); at sign-in, the connection error is swallowed and the user reads “invalid credentials” | 500 [executed]; sign-in [reading] |
 
-## ⚪ Console d'administration
+## ⚪ Administration console
 
-**Elle n'existe pas.** La console d'un Admin est **identique** à celle d'un
-Gestionnaire : même requête côté serveur (`role is "Manager" or "Admin"`), mêmes
-blocs, et la navigation n'a aucune entrée d'administration. Être Admin ne donne que le
-droit de supprimer un problème par l'API (B2, M8).
+**It does not exist.** An Admin's console is **identical** to that of a
+Manager: same server-side query (`role is "Manager" or "Admin"`), same
+blocks, and the navigation has no administration entry. Being Admin only gives the
+right to delete a problem through the API (B2, M8).
 
-Ce qu'une console d'administration devrait couvrir, au vu des constats ci-dessus :
+What an administration console should cover, in view of the findings above:
 
-- **Accès** : qui a quel rôle, et contrôle du mapping groupes AD → rôles, aujourd'hui
-  modifiable seulement dans `appsettings.json` ou les variables d'environnement.
-- **Santé** : base, AD joignable ou non (R6), version déployée.
-- **Référentiels** : catégories et services affectés, aujourd'hui en texte libre. Le
-  reporting par catégorie se fragmente dès la première faute de frappe (« Réseau » /
-  « reseau »).
-- **Journal d'audit** : qui a changé quoi et quand (R5), suppressions comprises.
-- **Nettoyage** : suppression et fusion de doublons (M8).
+- **Access**: who has which role, and control of the AD groups → roles mapping, today
+  editable only in `appsettings.json` or the environment variables.
+- **Health**: database, AD reachable or not (R6), deployed version.
+- **Reference data**: categories and services assigned, today as free text. The
+  reporting per category fragments as soon as the first typo is made (“Réseau” /
+  “reseau”).
+- **Audit log**: who changed what and when (R5), deletions included.
+- **Clean-up**: deletion and merging of duplicates (M8).
 
-## Hygiène relevée en passant
+## Hygiene noted in passing
 
-- `puppeteer-core` figure dans les `dependencies` du frontend, ajouté au commit
-  `b4121bc` pour les captures, et n'est importé nulle part : il alourdit
-  `npm install` dans l'image Docker.
-- Aucun test automatisé, ni backend ni frontend : les quinze scénarios de cette revue
-  n'existent que dans un script jetable.
+- `puppeteer-core` is in the frontend's `dependencies`, added in commit
+  `b4121bc` for the screenshots, and is imported nowhere: it weighs down
+  `npm install` in the Docker image.
+- No automated test, neither backend nor frontend: the fifteen scenarios of this review
+  exist only in a disposable script.
 
-## Ordre de correction proposé
+## Proposed order of correction
 
-1. **B1, B2, B3** — le processus est bloqué. Correctifs courts : évaluation paresseuse
-   (ou initialisation dans `start`) côté `Rca` ; référence tirée d'une séquence
-   PostgreSQL (ou du maximum existant + 1, sous verrou). À fermer avec un test chacun.
-2. **M1, M2, M4, M5, M6** — correctifs locaux, sans décision à prendre.
-3. **R1 à R4** — validation côté API ; R4 demande de trancher les transitions permises
-   (règle métier à écrire avant le code).
-4. **M3, M7, M8, R5 et la console d'administration** — chantiers qui demandent une
-   décision : groupes dans le jeton ou résolution à la volée, historique des
-   modifications, périmètre de la console d'administration.
+1. **B1, B2, B3** — the process is blocked. Short fixes: lazy evaluation
+   (or initialisation in `start`) on the `Rca` side; reference drawn from a PostgreSQL
+   sequence (or from the existing maximum + 1, under a lock). To be closed with a test each.
+2. **M1, M2, M4, M5, M6** — local fixes, with no decision to take.
+3. **R1 to R4** — validation on the API side; R4 requires deciding the allowed transitions
+   (business rule to write before the code).
+4. **M3, M7, M8, R5 and the administration console** — workstreams that require a
+   decision: groups in the token or resolution on the fly, history of
+   changes, scope of the administration console.
