@@ -384,7 +384,7 @@ of an asset:
 | CFG-18 | A CI **Out of service** linked to a service In service, directly or step by step (its map, CAR-05), flags this service as "degraded" on the service's record, with the CIs at fault and their path (`GET /api/services/{id}/degradation`) | ✅ (extended on 2026-12-09 to the service's whole map, with the path: [CAR-09](../mapping-and-resilience.md#31-model-and-map)) | 2 |
 
 Rules of workstream F13 (automatic discovery and augmented CMDB, [action
-plan](../../action-plan.md#découverte-automatique-et-cmdb-augmentée-f13)):
+plan](../../action-plan.md#automatic-discovery-and-augmented-cmdb-f13)):
 
 | ID | Rule | Status | Batch |
 |---|---|---|---|

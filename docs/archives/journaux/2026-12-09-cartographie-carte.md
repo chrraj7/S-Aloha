@@ -2,7 +2,7 @@
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : étape 2 du chantier [F19](../../action-plan.md#cartographie-de-la-cmdb-et-résilience-f19) ([référence](../../reference/mapping-and-resilience.md)).
+- **Quoi** : étape 2 du chantier [F19](../../action-plan.md#cmdb-mapping-and-resilience-f19) ([référence](../../reference/mapping-and-resilience.md)).
   - Page Configuration › Cartographie (`/configuration/map`) : carte de la CMDB filtrée, ou d'un
     CI (`?ci=`), en trois tiers.
   - Onglets « Cartographie » de la fiche d'un service et « Reconstruction » de la fiche d'un CI ;

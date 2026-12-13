@@ -61,7 +61,7 @@ The cycle: a dated finding goes to the **archives**; what it reveals that lasts 
 | a bug, a vulnerability | [GitHub Issues](https://github.com/chrraj7/S-Aloha/issues) ([ADR-0001](decisions/adr-0001-github-issues-source-of-truth.md)) |
 | a work stream that needs an intention | [`action-plan.md`](action-plan.md) |
 | an audit, a state of play | `archives/`, dated in the file name |
-| a topic handled today | its journal entry, `archives/journaux/YYYY-MM-DD-identifier.md` ([protocol](documentation-protocol.md#3-journaliser-les-sujets-traités)) |
+| a topic handled today | its journal entry, `archives/journaux/YYYY-MM-DD-identifier.md` ([protocol](documentation-protocol.md#3-log-the-subjects-handled)) |
 | a notable change for those who install | a note in [`changelog.d/`](../changelog.d/readme.md) |
 | a settled, structuring decision | an ADR in [`decisions/`](decisions/readme.md) |
 | a lasting fact about how things work | the relevant reference document, **in the same commit as the code** ([ADR-0002](decisions/adr-0002-documentation-in-the-repository.md)) |

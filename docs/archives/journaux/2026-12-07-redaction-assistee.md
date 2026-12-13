@@ -5,7 +5,7 @@
 - **Quoi** : spécification d'une quatrième fonctionnalité assistée, la **rédaction assistée**
   ([document de référence](../../reference/assisted-drafting.md), 14 règles RED en lot 3,
   [ADR-0030](../../decisions/adr-0030-assisted-drafting.md) proposé, chantier
-  [F17](../../action-plan.md#rédaction-assistée-f17)). À la demande d'un utilisateur, un modèle de
+  [F17](../../action-plan.md#assisted-drafting-f17)). À la demande d'un utilisateur, un modèle de
   langage prépare le brouillon d'un article de connaissance tiré d'un incident résolu, ou de la
   revue d'un incident majeur dans la description du problème relié. Le brouillon est une
   proposition : son demandeur seul le voit, le relit côte à côte avec ses sources, le modifie,

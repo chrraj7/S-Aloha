@@ -2,7 +2,7 @@
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : étape 1 du chantier [F19](../../action-plan.md#cartographie-de-la-cmdb-et-résilience-f19)
+- **Quoi** : étape 1 du chantier [F19](../../action-plan.md#cmdb-mapping-and-resilience-f19)
   ([référence](../../reference/mapping-and-resilience.md)) :
   - type de CI « Données », avec un RTO, un RPO et la sensibilité RGPD (CAR-02) ;
   - relations *Possède*, *Lit* et *Écrit*, d'une application vers des données. Elles propagent

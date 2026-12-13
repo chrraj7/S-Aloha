@@ -8,7 +8,7 @@
 > Rule prefix: **REF**. Common core and conventions (✅ / 🔜, batches):
 > [business rules](../business-rules.md). Decision:
 > [ADR-0025](../../decisions/adr-0025-imported-compliance-frameworks.md) (rejected).
-> Workstream F12 of the [action plan](../../action-plan.md#7-feuille-de-route-fonctionnelle),
+> Workstream F12 of the [action plan](../../action-plan.md#7-functional-roadmap),
 > specified on 2026-11-24.
 
 > **Abandoned on 2026-12-05** (maintainer's decision): compliance stays centred on
