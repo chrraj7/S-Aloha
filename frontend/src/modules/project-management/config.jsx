@@ -7,7 +7,7 @@ export const METHODS = ['Scrum', 'Kanban', 'V-model', 'PRINCE2', 'Hybrid']
 export const COMPONENTS = [
   { id: 'backlog', label: 'Backlog', hint: 'Prioritised user stories, tasks and bugs' },
   { id: 'sprints', label: 'Sprints', hint: 'Goal-driven iterations, one active at a time' },
-  { id: 'board', label: 'Tableau', hint: 'Columns To do → Done' },
+  { id: 'board', label: 'Board', hint: 'Columns To do → Done' },
   { id: 'burndown', label: 'Burndown', hint: 'Remaining sprint points, day by day' },
   { id: 'phases', label: 'Phases', hint: 'Sequential phases (V-model)' },
   { id: 'milestones', label: 'Milestones', hint: 'Key dates' },
@@ -29,9 +29,9 @@ export const projectConfig = {
   // F15, étape 6 : fiche cible (en-tête d'action, informations en lecture par blocs).
   // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
   stepIntent: (from, to) => (['Suspended', 'Abandoned'].includes(to) || (to === 'Closed' && from === 'In progress') ? 'stop' : to === 'Scoping' ? 'back' : undefined),
-  stepLabel: (from, to) => (to === 'In progress' ? (from === 'Suspended' ? 'Take back' : 'Lancer') : { Suspended: 'Suspend', Closed: 'Close', Abandoned: 'Abandon', Scoping: 'Back to scoping' }[to]),
+  stepLabel: (from, to) => (to === 'In progress' ? (from === 'Suspended' ? 'Take back' : 'Launch') : { Suspended: 'Suspend', Closed: 'Close', Abandoned: 'Abandon', Scoping: 'Back to scoping' }[to]),
   // F15, constat 58 : l’équipe vient pour le tableau ou le backlog : la fiche s'ouvre sur cet onglet.
-  defaultTab: ['Tableau', 'Backlog'],
+  defaultTab: ['Board', 'Backlog'],
   title: 'Projects',
   sub: 'Project tracking according to their method: Scrum, Kanban, V-model, PRINCE2 or hybrid.',
   api: api.projects, basePath: '/projects', linkType: 'project',

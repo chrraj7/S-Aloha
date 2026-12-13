@@ -34,5 +34,6 @@ it('constat 71 : le cycle de l’article et ses versions dans la colonne de cont
   expect(within(aside).getByRole('heading', { name: 'Article lifecycle', hidden: true })).toBeTruthy()
   expect(await within(aside).findByRole('region', { name: 'Published versions', hidden: true })).toBeTruthy()
   // KB-10 : l'onglet de lecture porte son nom anglais.
-  expect(screen.getByRole('tab', { name: 'Reading', hidden: true })).toBeTruthy()
+  // La fiche s'ouvre sur cet onglet : le libellé préféré de la configuration doit être le même.
+  expect(screen.getByRole('tab', { name: 'Reading', hidden: true }).getAttribute('aria-selected')).toBe('true')
 })

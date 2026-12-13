@@ -207,7 +207,7 @@ export default function ConfigurationItemDetail() {
       render: (r, reload) => <><Relations ci={r} onChanged={reload} /><Impact ci={r} /></>
     }, {
       // CAR-15, CAR-17 : fiche de reconstruction et tests de restauration.
-      label: 'Reconstruction',
+      label: 'Rebuild',
       render: r => <Reconstruction ci={r} />
     }]}
     // F15, constat 56 : la vérification et la découverte accompagnent la fiche, dans sa colonne de contexte.

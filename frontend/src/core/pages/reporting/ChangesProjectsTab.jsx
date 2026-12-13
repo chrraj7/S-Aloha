@@ -150,7 +150,7 @@ export const changesProjectsCsv = (d) => [
     ['Changes followed by an incident (%)', d.kpis.incidentAfterChange ?? ''], ['Average authorisation time (hours)', d.kpis.authorizationHours ?? ''],
     ['Slot compliance (%)', d.kpis.slotRespect ?? ''],
     ['Average project progress (%)', d.kpis.projectsProgress], ['Projects in progress', d.kpis.activeProjects]] },
-  { title: 'Changes in the next 30 days', header: ['Reference', 'Title', 'Type', 'Risk', 'Status', zoned('Start'), zoned('Fin')],
+  { title: 'Changes in the next 30 days', header: ['Reference', 'Title', 'Type', 'Risk', 'Status', zoned('Start'), zoned('End')],
     rows: d.upcoming.map(c => [c.reference, c.title, c.changeType, c.risk, c.status, dateTime(c.plannedStart), dateTime(c.plannedEnd)]) },
   { title: 'Projects', header: ['Reference', 'Title', 'Method', 'Progress (%)', 'Schedule', 'Cost'],
     rows: d.projects.map(p => [p.reference, p.title, p.method, p.progress, p.tolerance.time, p.tolerance.cost]) },

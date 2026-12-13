@@ -41,13 +41,13 @@ export const ciConfig = {
     titleField('Name', 'Ex.: srv-erp-01'),
     { key: 'ciType', label: 'Type', type: 'select', options: CI_TYPES, required: true, default: 'Server' },
     { key: 'environment', label: 'Environment', type: 'select', options: ['Production', 'Acceptance', 'Development', 'Other'], required: true, default: 'Production' },
-    { key: 'location', label: 'Emplacement', placeholder: 'Site > Building > Room > Rack > U, or cloud',
+    { key: 'location', label: 'Location', placeholder: 'Site > Building > Room > Rack > U, or cloud',
       hint: f => PHYSICAL_TYPES.includes(f.ciType) ? IN_SERVICE : null },
     ownerField('Owner'),
     descriptionField('Description', undefined, 3),
 
     // Identification technique (§ 3.2) : critères de rapprochement de la découverte (CFG-41).
-    { key: '_tech', type: 'heading', label: 'Identification technique', when: isHardware },
+    { key: '_tech', type: 'heading', label: 'Technical identification', when: isHardware },
     { key: 'ipAddress', label: 'IP address', placeholder: '10.0.0.12', when: isHardware },
     { key: 'macAddress', label: 'MAC address', placeholder: '00:1A:2B:3C:4D:5E', when: isHardware },
     { key: 'operatingSystem', label: 'Operating system / firmware', placeholder: 'Windows Server 2022, FortiOS 7.4…', when: isHardware },

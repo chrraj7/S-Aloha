@@ -116,7 +116,7 @@ export const MODULES = [
     href: '/services', routes: ['/services', '/agreements'],
     pages: [
       { href: '/services', label: 'Service catalogue', short: 'Catalogue' },
-      { href: '/agreements', label: 'Accords (SLA)' },
+      { href: '/agreements', label: 'Agreements (SLA)' },
     ],
   },
   {
@@ -192,7 +192,7 @@ export const SECTIONS = [
   {
     id: 'administration', label: 'Administration', roles: ['Admin'], tone: 'admin', entries: [
       { href: '/admin/users', label: 'Users and roles', description: 'Directory, roles, sign-ins', icon: 'users', group: 'Access' },
-      { href: '/admin/perimeters', label: 'Perimeters', description: 'Directions, sites, affectations', icon: 'perimeters', group: 'Access' },
+      { href: '/admin/perimeters', label: 'Perimeters', description: 'Departments, sites, assignments', icon: 'perimeters', group: 'Access' },
       { href: '/admin/organisation', label: 'Organisation', description: 'Name, logo, support contact, time zone', icon: 'organisation',
         group: 'Platform' },
       { href: '/admin/features', label: 'Optional features', description: 'Assisted triage, Assisted CMDB, assisted drafting, MCP server', icon: 'features',
@@ -201,7 +201,7 @@ export const SECTIONS = [
         group: 'Platform' },
       { href: '/admin/search', label: 'Search index', description: 'State and rebuild', icon: 'search-index', group: 'Platform' },
       { href: '/admin/health', label: 'Health', description: 'Database, directory, services, version', icon: 'health', group: 'Platform' },
-      { href: '/admin/audit', label: "Journal d'audit", description: 'All practices, export', icon: 'audit', group: 'Traceability and data' },
+      { href: '/admin/audit', label: 'Audit log', description: 'All practices, export', icon: 'audit', group: 'Traceability and data' },
       { href: '/admin/duplicates', label: 'Duplicate clean-up', description: 'Detection and merge', icon: 'duplicates', group: 'Traceability and data' },
     ]
   },

@@ -12,7 +12,7 @@ import { IconClock, IconConsole, IconPlus, IconSearch, NAV_ICONS } from './icons
 function optionsFor(query, all, recent, creations, features) {
   const key = fold(query)
   const out = []
-  if (REFERENCE.test(query)) out.push({ group: 'Fiche', kind: 'reference', label: 'Open ' + query.toUpperCase(), hint: 'by its reference', icon: IconSearch })
+  if (REFERENCE.test(query)) out.push({ group: 'Record', kind: 'reference', label: 'Open ' + query.toUpperCase(), hint: 'by its reference', icon: IconSearch })
   if (!key) recent.forEach((r) => out.push({ group: 'Recent', href: r.href, label: r.label, hint: r.reference, icon: IconClock }))
   all.filter((d) => !key || fold(d.label + ' ' + d.path).includes(key)).slice(0, key ? 8 : 6)
     .forEach((d) => out.push({ group: 'Go to', href: d.href, label: d.label, hint: d.path, icon: NAV_ICONS[d.icon] ?? IconConsole,

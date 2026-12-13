@@ -135,7 +135,7 @@ public static class ProposalFields
         // la revue d'un incident majeur dans la description du problème, qu'elle remplit ou complète (RED-09).
         new("incident", "article", FeatureCatalog.AssistedDrafting, _ => null, ArticleDraft.ValidateAsync,
             MaxLength: ArticleDraft.MaxValue, Draft: true, OwnRoute: true),
-        new("problem", "description", FeatureCatalog.AssistedDrafting, e => ((Problem)e).Description, Text("Revue", ReviewDraft.MaxLength),
+        new("problem", "description", FeatureCatalog.AssistedDrafting, e => ((Problem)e).Description, Text("Review", ReviewDraft.MaxLength),
             MaxLength: ReviewDraft.MaxLength, Draft: true, Expected: ReviewDraft.Combine),
     ];
 

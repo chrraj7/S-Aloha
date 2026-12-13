@@ -76,7 +76,7 @@ export const problemConfig = {
   ],
   // Intention de l'étape (bouton principal de la fiche) : un pas qui arrête ou recule n'est jamais le bouton plein.
   stepIntent: (from, to) => (to === 'Closed' && from === 'New' ? 'stop' : to === 'Under analysis' && DONE.includes(from) ? 'back' : undefined),
-  stepLabel: (from, to) => (to === 'Under analysis' ? (DONE.includes(from) ? 'Reopen' : 'Analyser')
+  stepLabel: (from, to) => (to === 'Under analysis' ? (DONE.includes(from) ? 'Reopen' : 'Analyse')
     : { 'Known error': 'Declare known error', Resolved: 'Resolve', Closed: 'Close' }[to]),
   help: 'Reactive: linked to at least one incident before the analysis. Known error: a documented workaround. Resolved: the root cause validated, and the corrective actions completed or cancelled (for a known error, at least one completed). Closed: a closure code depending on the origin; a duplicate is linked to the problem kept. Reopening is justified.',
   linkHint: 'Originating incidents, fixing change, known error article…',

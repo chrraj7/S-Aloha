@@ -68,7 +68,7 @@ export default function TriageSettings() {
             onClick={() => setDays(d)}>{d} days</button>)}
         </div>
         <DataTable compact rows={shown.fields} rowKey={f => f.field} columns={[
-          { h: 'Champ', v: f => <>{f.label}{f.decided > 0 && f.correctedShare >= 50 && settings[SWITCH_OF[f.field]] &&
+          { h: 'Field', v: f => <>{f.label}{f.decided > 0 && f.correctedShare >= 50 && settings[SWITCH_OF[f.field]] &&
             <div className="small" role="note">Mostly corrected: consider switching this suggestion off.</div>}</> },
           { h: 'Decided', v: f => f.decided },
           { h: 'Accepted', v: f => `${f.acceptedShare} %` },

@@ -62,7 +62,7 @@ function Analyses({ list }) {
       { h: 'Tasks', cell: 'wide', v: a => a.tasks.map(t => TASKS[t] ?? t).join(', ') },
       { h: 'CI', v: a => a.wholePerimeter ? `${a.itemCount} (whole perimeter)` : a.itemCount },
       { h: 'Status', cell: 'status', v: a => <><span className={'badge ' + (TONE[a.status] ?? '')}>{a.status}</span>{a.reason && <div className="small">{a.reason}</div>}</> },
-      { h: 'Propositions', v: a => a.proposalCount },
+      { h: 'Proposals', v: a => a.proposalCount },
       { h: 'Discarded', v: a => a.rejectedCount },
       { h: 'Started', cell: 'wide', v: a => <>{dateTimeFr(a.requestedAt)} by {a.requestedBy}</> },
     ]} />

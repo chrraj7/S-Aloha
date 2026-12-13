@@ -84,7 +84,7 @@ export default function Comparison({ assessment }) {
           <caption className="sr-only">Scores of both assessments and their trend</caption>
           <thead><tr><th scope="col">Score</th><th scope="col">{c.other.reference}</th><th scope="col">{c.current.reference}</th><th scope="col">Trend</th></tr></thead>
           <tbody>
-            <ScoreRow label="Score global" score={c.global} />
+            <ScoreRow label="Overall score" score={c.global} />
             {pillars.map(p => <ScoreRow key={p.pillar} label={`Pillar ${p.pillar}`} score={p.score} />)}
             {objectives.map(o => {
               const themes = o.themes.length > 1 ? o.themes.filter(t => !onlyMoved || moved(t.score)) : []

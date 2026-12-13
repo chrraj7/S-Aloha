@@ -27,7 +27,7 @@ export async function copyText(text) {
  * secondes, annoncé aux lecteurs d'écran ; si la copie échoue, il le dit et invite à copier
  * à la main.
  */
-export default function CopyButton({ text, label = 'Copier', className = 'btn ghost small' }) {
+export default function CopyButton({ text, label = 'Copy', className = 'btn ghost small' }) {
   const [state, setState] = useState(null)   // null | 'ok' | 'ko'
   useEffect(() => {
     if (state !== 'ok') return undefined

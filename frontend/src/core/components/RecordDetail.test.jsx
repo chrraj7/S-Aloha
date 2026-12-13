@@ -28,7 +28,7 @@ it('ordonne les onglets : Informations, propre à la pratique, Liens, Commentair
     </MemoryRouter>
   )
   const tabs = (await screen.findAllByRole('tab')).map((t) => t.textContent)
-  expect(tabs).toEqual(['Information', 'Conflicts', 'Liens', 'Comments', 'Attachments', 'History'])
+  expect(tabs).toEqual(['Information', 'Conflicts', 'Links', 'Comments', 'Attachments', 'History'])
 })
 
 
@@ -72,8 +72,8 @@ it('ouvre l’onglet nommé dans l’adresse, et écrit dans l’adresse l’ong
   open('/changes/7?tab=pieces-a-part')
   expect((await screen.findByRole('tab', { name: 'Pièces à part' })).getAttribute('aria-selected')).toBe('true')
   expect(screen.getByText('contenu propre')).toBeTruthy()
-  fireEvent.click(screen.getByRole('tab', { name: 'Liens' }))
-  await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/changes/7?tab=liens'))
+  fireEvent.click(screen.getByRole('tab', { name: 'Links' }))
+  await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/changes/7?tab=links'))
   // L'onglet par défaut ne s'écrit pas ; un nom inconnu ramène à lui.
   fireEvent.click(screen.getByRole('tab', { name: 'Information' }))
   await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/changes/7'))

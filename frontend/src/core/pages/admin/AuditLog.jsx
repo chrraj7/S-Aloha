@@ -51,7 +51,7 @@ export default function AuditLog() {
 
   return (
     <>
-      <h1 className="page-title">Journal d'audit</h1>
+      <h1 className="page-title">Audit log</h1>
       <p className="page-sub">All creations, changes, transitions, deletions and links, across all practices.</p>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="registry-toolbar" role="search" aria-label="Log filters">

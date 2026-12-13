@@ -42,7 +42,7 @@ it('OPT-20, OPT-23 : les réglages s’enregistrent, la clé n’est jamais réa
 
 it('OPT-22 : passer à « hébergé » demande une confirmation, puis l’avertissement reste affiché', async () => {
   render(<LanguageModelSettings />)
-  fireEvent.change(await screen.findByLabelText('Emplacement'), { target: { value: 'Hosted outside' } })
+  fireEvent.change(await screen.findByLabelText('Location'), { target: { value: 'Hosted outside' } })
   expect(screen.getByText('Save').disabled).toBe(true)
   fireEvent.click(screen.getByLabelText(/I confirm that the data sent to the model leaves the IT estate/))
   fireEvent.click(screen.getByText('Save'))

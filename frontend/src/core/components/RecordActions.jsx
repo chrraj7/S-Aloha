@@ -207,7 +207,7 @@ export default function RecordActions({ config, record, graph, onChanged, dialog
             <button key={a.label} type="button" className="btn ghost small" onClick={() => open({ kind: 'action', action: a })}>{a.label}</button>))}
           {(forceable.length > 0 || canMove || isAdmin) && (
             <details className="more-menu" ref={more}>
-              <summary className="btn ghost small">⋯ Plus</summary>
+              <summary className="btn ghost small">⋯ More</summary>
               <div className="more-menu-list" role="group" aria-label="Other actions">
                 {forceable.length > 0 && <button type="button" className="more-menu-item" onClick={() => open({ kind: 'force' })}>Force a transition…</button>}
                 {canMove && <button type="button" className="more-menu-item" onClick={() => open({ kind: 'move' })}>Change perimeter…</button>}

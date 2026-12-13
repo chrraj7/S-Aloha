@@ -116,7 +116,7 @@ function RequirementRow({ assessmentId, req, readOnly, onSaved }) {
           onChange={e => { setValue(e.target.value); save(e.target.value) }}>
           <option value="">— No answer —</option>
           {SCORE_LABELS.map((l, i) => <option key={i} value={i}>{l}</option>)}
-          <option value={NA}>Non applicable</option>
+          <option value={NA}>Not applicable</option>
         </select>
         <textarea rows={2} className="req-justification" value={justification} disabled={readOnly}
           placeholder={value === NA ? 'Justification required' : 'Finding, evidence…'}

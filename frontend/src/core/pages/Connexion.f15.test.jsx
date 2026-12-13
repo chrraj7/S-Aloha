@@ -24,7 +24,7 @@ const at = url => render(<MemoryRouter initialEntries={[url]}><Routes>
 const signIn = () => {
   fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'hery.rakoto' } })
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 }
 
 it('constat 83 : seul un chemin interne est suivi ; une autre origine ou la connexion elle-même ramènent à la console', () => {

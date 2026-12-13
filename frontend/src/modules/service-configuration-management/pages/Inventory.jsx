@@ -27,11 +27,11 @@ function Applications({ rows }) {
       // Constat 30 : écrit, pas seulement la couleur de la ligne (WCAG 1.4.1).
       { h: 'Application', cell: 'title', v: a => <><Link to={'/configuration/' + a.id}><b>{a.reference}</b> {a.title}</Link><div className="muted small">{a.status} · {a.environment}</div>
         {!a.governed && <span className="badge t-wait">Incomplete governance</span>}</> },
-      { h: 'Direction', v: a => a.businessUnit },
+      { h: 'Department', v: a => a.businessUnit },
       { h: 'Business owner', v: a => a.businessOwnerDisplayName },
       { h: 'IT owner', v: a => a.technicalOwnerDisplayName },
       { h: 'Criticality', cell: 'status', v: a => a.criticality && <span className={'badge crit-' + CRITICALITIES.indexOf(a.criticality)}>{a.criticality}</span> },
-      { h: 'Cycle', v: a => a.appLifecycle },
+      { h: 'Life cycle', v: a => a.appLifecycle },
       { h: 'RTO / RPO', className: 'mono nowrap', v: a => <>{a.rtoHours ?? '—'} h / {a.rpoHours ?? '—'} h</> },
       { h: 'GDPR', v: a => yes(a.gdprSensitive) },
       { h: 'NIS 2', v: a => yes(a.nis2Scope) },
@@ -47,7 +47,7 @@ function Hardware({ rows }) {
       { h: 'Type', v: h => h.ciType },
       { h: 'Vendor / model', v: h => [h.vendor, h.model].filter(Boolean).join(' ') },
       { h: 'Serial no.', className: 'mono', v: h => h.serialNumber },
-      { h: 'Emplacement', v: h => h.location },
+      { h: 'Location', v: h => h.location },
       { h: 'Operating system', className: 'small', v: h => h.operatingSystem },
       { h: 'Warranty', v: h => <><Tone map={WARRANTY_TONES} value={h.warranty} />{h.warrantyExpiry && <div className="muted small">{calendarFr(h.warrantyExpiry)}</div>}</> },
       { h: 'End of support', v: h => <><Tone map={SUPPORT_TONES} value={h.supportState} />
@@ -81,7 +81,7 @@ export default function Inventory() {
     && (!only || h.supportState === only || h.warranty === only)), [data, q, only])
 
   const exportCsv = () => downloadCsv(`s-aloha-inventory-${tab.id}-${todayIso()}.csv`, tab.id === 'applications'
-    ? [{ title: 'Application portfolio', header: ['Code', 'Reference', 'Application', 'Status', 'Environment', 'Direction', 'Business owner',
+    ? [{ title: 'Application portfolio', header: ['Code', 'Reference', 'Application', 'Status', 'Environment', 'Department', 'Business owner',
         'IT owner', 'Criticality', 'Cycle', 'RTO (h)', 'RPO (h)', 'GDPR', 'NIS 2', 'Complete governance'],
         rows: apps.map(a => [a.appCode, a.reference, a.title, a.status, a.environment, a.businessUnit, a.businessOwnerDisplayName,
           a.technicalOwnerDisplayName, a.criticality, a.appLifecycle, a.rtoHours, a.rpoHours, yes(a.gdprSensitive), yes(a.nis2Scope), yes(a.governed)]) }]
@@ -129,7 +129,7 @@ export default function Inventory() {
         </FilterField>
         <FilterField label={tab.id === 'applications' ? 'Governance and criticality' : 'Support and warranty'} width={240}>
           <select value={only} onChange={e => setOnly(e.target.value)}>
-            <option value="">Tout</option>
+            <option value="">All</option>
             {tab.id === 'applications'
               ? <><option value="ungoverned">Incomplete governance</option>{CRITICALITIES.map(c => <option key={c} value={c}>Criticality {c.toLowerCase()}</option>)}</>
               : Object.keys(SUPPORT_TONES).concat('Expired', 'Expiring soon').map(v => <option key={v} value={v}>{v}</option>)}

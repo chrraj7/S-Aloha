@@ -89,7 +89,7 @@ export function Board({ project, onChanged }) {
 
   return (
     <div className="card">
-      <h3 style={{ marginBottom: 4 }}>{sprints ? (active ? `Tableau — ${active.name}` : 'Tableau') : 'Tableau Kanban'}</h3>
+      <h3 style={{ marginBottom: 4 }}>{sprints ? (active ? `Board — ${active.name}` : 'Board') : 'Kanban board'}</h3>
       <p className="muted small" style={{ marginBottom: 12 }}>
         {sprints && !active ? 'No active sprint: activate a sprint to feed the board.'
           : 'Drag a card, or change its status in its list.'}</p>
@@ -137,7 +137,7 @@ export function Sprints({ project, onChanged }) {
           { key: 'name', label: 'Name', required: true },
           { key: 'status', label: 'Status', type: 'select', options: ['Scheduled', 'Active', 'Closed'], default: 'Scheduled' },
           { key: 'startDate', label: 'Start', type: 'date' },
-          { key: 'endDate', label: 'Fin', type: 'date' },
+          { key: 'endDate', label: 'End', type: 'date' },
           { key: 'goal', label: 'Sprint goal', full: true },
         ]}
         columns={[

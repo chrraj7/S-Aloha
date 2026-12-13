@@ -90,7 +90,7 @@ it('constat 22 : « Rapprocher les correspondances sûres » ne prend que les ra
   // Sûres : à rapprocher, 100 %, CI proposé ; le conflit n'en est pas.
   const sure = within(bar).getByRole('button', { name: 'Reconcile the sure matches (2)' })
   fireEvent.click(sure)
-  await waitFor(() => expect(within(bar).getByRole('status').textContent).toBe('Rapprochement… 0 / 2'))
+  await waitFor(() => expect(within(bar).getByRole('status').textContent).toBe('Reconciliation… 0 / 2'))
   expect(sure.disabled).toBe(true)
   expect(screen.getByLabelText('Choose srv-4').disabled).toBe(true)
   pending[0]({})

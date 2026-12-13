@@ -43,7 +43,7 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
                     ?? Allowed.Check("Urgency", dto.Urgency, Priority.Urgencies)
                     ?? Allowed.Check("Resolution code", dto.ResolutionCode, Incident.ResolutionCodes, optional: true)
                     ?? Allowed.Check("Hold reason", dto.OnHoldReason, Incident.OnHoldReasons, optional: true)
-                    ?? Allowed.Check("Canal", dto.Channel, Incident.Channels, optional: true);
+                    ?? Allowed.Check("Channel", dto.Channel, Incident.Channels, optional: true);
         if (error is not null) return error;
 
         // INC-13 : seul un gestionnaire déclare ou retire le caractère majeur.

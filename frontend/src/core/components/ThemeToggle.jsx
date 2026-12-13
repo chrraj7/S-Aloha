@@ -29,7 +29,7 @@ export default function ThemeToggle({ labelled = false }) {
   return (
     <button type="button" className="icon-btn" onClick={toggle}
       aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-      title={dark ? 'Mode clair' : 'Mode sombre'}>
+      title={dark ? 'Light mode' : 'Dark mode'}>
       {dark ? <IconSun /> : <IconMoon />}
     </button>
   )

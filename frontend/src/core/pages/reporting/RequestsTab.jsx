@@ -30,7 +30,7 @@ export default function RequestsTab({ data }) {
             { h: 'Created', v: i => i.created },
             { h: 'Average time', v: i => i.fulfillmentHours == null ? null : `${fmt(i.fulfillmentHours)} h` },
             { h: 'Deadline compliance', v: i => i.onTime == null ? null : `${fmt(i.onTime)} %` },
-            { h: 'Approbation', v: i => i.approvalRate == null ? null : `${fmt(i.approvalRate)} %` },
+            { h: 'Approval', v: i => i.approvalRate == null ? null : `${fmt(i.approvalRate)} %` },
             { h: 'Satisfaction', v: i => i.satisfaction == null ? null : `${fmt(i.satisfaction)} / 5` },
           ]} />
         )}
@@ -57,9 +57,9 @@ export const requestsCsv = (d) => [
     ['Average handling time (hours)', d.kpis.fulfillmentHours], ['Fulfilled requests', d.kpis.fulfilled],
     ['Deadline compliance (%)', d.kpis.onTime], ['Requests with a due date', d.kpis.dated],
     ['Approval rate (%)', d.kpis.approvalRate], ['Decisions', d.kpis.decisions],
-    ['Average satisfaction (out of 5)', d.kpis.satisfaction], ['Avis', d.kpis.ratings],
+    ['Average satisfaction (out of 5)', d.kpis.satisfaction], ['Reviews', d.kpis.ratings],
     ['Open requests', d.kpis.open], ['Overdue requests', d.kpis.overdue]] },
-  { title: 'By catalogue template', header: ['Template', 'Created', 'Average time (hours)', 'Deadline compliance (%)', 'Approbation (%)', 'Satisfaction (out of 5)'],
+  { title: 'By catalogue template', header: ['Template', 'Created', 'Average time (hours)', 'Deadline compliance (%)', 'Approval (%)', 'Satisfaction (out of 5)'],
     rows: d.byItem.map(i => [i.item, i.created, i.fulfillmentHours, i.onTime, i.approvalRate, i.satisfaction]) },
   { title: 'Ratings by score', header: ['Score', 'Ratings'], rows: d.scores.map(s => [s.score, s.count]) },
   { title: 'Overdue requests', header: ['Reference', 'Title', 'Template', 'Status', 'Owner', 'Due date'],

@@ -287,7 +287,7 @@ function ActionsTab({ p, onSaved }) {
           action={<button className="btn" onClick={() => setShowForm(true)}>+ New corrective action</button>}>
           A corrective action removes the cause of the problem; a known error must carry at least one.</EmptyState>}
       {deleting && <DeleteDialog reference={`Action “${deleting.title}”`}
-        impacts={deleting.raci.length ? [{ label: 'affectations RACI', count: deleting.raci.length }] : []}
+        impacts={deleting.raci.length ? [{ label: 'RACI assignments', count: deleting.raci.length }] : []}
         note={deleting.changeReference ? `The change ${deleting.changeReference} is not deleted.` : undefined}
         onConfirm={() => api.actions.remove(deleting.id).then(() => { setDeleting(null); onSaved() })} onClose={() => setDeleting(null)} />}
     </>

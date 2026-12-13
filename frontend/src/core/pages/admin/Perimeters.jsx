@@ -45,7 +45,7 @@ export default function Perimeters() {
         <DataTable wrap={false} rows={list} rowClass={p => (p.deletedAt ? 'is-removed' : undefined)} columns={[
           { h: 'Perimeter', v: p => <Link to={'/admin/perimeters/' + p.id}><b>{p.name}</b></Link> },
           { h: 'Description', v: p => p.description },
-          { h: 'Affectations', v: p => p.assignments },
+          { h: 'Assignments', v: p => p.assignments },
           { h: 'State', cell: 'status', v: p => p.deletedAt
             ? <span className="badge t-closed">Deleted on {dateFr(p.deletedAt)}</span> : <span className="badge t-done">In service</span> },
           { h: 'Actions', hidden: true, cell: 'actions', style: { textAlign: 'right' },

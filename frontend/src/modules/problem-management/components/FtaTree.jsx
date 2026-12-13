@@ -45,7 +45,7 @@ export default function FtaTree({ data, onChange }) {
   return (
     <div>
       <p className="analysis-intro">
-        Fault tree analysis (FTA): start from the undesired event and break down the causes. The gates <b>OU/ET</b> show whether a single cause is enough or whether they must be combined. The leaves (orange edge) are the basic events.
+        Fault tree analysis (FTA): start from the undesired event and break down the causes. The gates <b>OR/AND</b> show whether a single cause is enough or whether they must be combined. The leaves (orange edge) are the basic events.
       </p>
       <FtaNode node={root} isRoot onUpdate={update} onAdd={addChild} onRemove={removeNode} />
       <div className="why-root">

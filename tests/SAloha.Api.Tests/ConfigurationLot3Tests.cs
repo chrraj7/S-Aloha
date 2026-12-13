@@ -23,6 +23,11 @@ public class ConfigurationLot3Tests(ApiFixture api)
     {
         var m = api.Client("Manager", "chef.cfg16");
         Assert.Contains("memoryGb", (await Json(await m.GetAsync("/api/configuration-items/attribute-types"))).GetProperty("Server").GetRawText());
+        // Libellés des attributs en anglais, unités comprises (édition anglaise).
+        var types = (await Json(await m.GetAsync("/api/configuration-items/attribute-types"))).GetRawText();
+        Assert.Contains("\"Hypervisor\"", types);
+        Assert.Contains("\"Firmware\"", types);
+        Assert.Contains("\"Volume (GB)\"", types);
         object Ci(string type, object? attributes) => new { title = $"srv-cfg16-{type.Length}", ciType = type, environment = "Acceptance", status = "Scheduled", attributes };
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/configuration-items", Ci("Server", new { couleur = "bleu" }))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/configuration-items", Ci("Server", new { memoryGb = "beaucoup" }))).StatusCode);

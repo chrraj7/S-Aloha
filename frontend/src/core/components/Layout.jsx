@@ -262,7 +262,7 @@ function AccountMenu({ user, role, onLogout }) {
 
 function SourceLink() {
   return (
-    <a className="source-link" href={SOURCE_URL} target="_blank" rel="noreferrer" title={'Code source · ' + LICENSE_LABEL}>
+    <a className="source-link" href={SOURCE_URL} target="_blank" rel="noreferrer" title={'Source code · ' + LICENSE_LABEL}>
       <IconCode /><span>Source code · {LICENSE_LABEL}</span>
     </a>
   )
@@ -354,7 +354,7 @@ export default function Layout() {
           <div className="sidebar-glow" aria-hidden />
           <div className="space-rail">
             {/* ORG-05 : le logo de l'organisation à la place de l'emblème, s'il est réglé. */}
-            <Link to="/" className="rail-brand" aria-label={(org.name || 'S-Aloha') + ', ma console'}
+            <Link to="/" className="rail-brand" aria-label={(org.name || 'S-Aloha') + ', my console'}
               title={org.name ? org.name + ' · S-Aloha' : 'S-Aloha · ' + SUBTITLE}><OrganisationLogo org={org} background="dark" size={30} /></Link>
             <button type="button" className="rail-btn" onClick={openPalette} aria-label="Go to (Ctrl K)" title="Go to… (Ctrl K)">
               <IconSearch size={20} />

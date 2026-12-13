@@ -38,6 +38,7 @@ public class PerimetersTests(ApiFixture api)
         Assert.True(org.GetProperty("isDefault").GetBoolean());
         Assert.True(org.GetProperty("counts").EnumerateArray().Single(c => c.GetProperty("practice").GetString() == "Incidents")
             .GetProperty("count").GetInt32() >= 1);                                                    // PER-12
+        Assert.Contains(org.GetProperty("counts").EnumerateArray(), c => c.GetProperty("practice").GetString() == "Agreements (SLA)");
         await Refused(await admin.DeleteAsync("/api/admin/perimeters/1"), HttpStatusCode.BadRequest);
     }
 

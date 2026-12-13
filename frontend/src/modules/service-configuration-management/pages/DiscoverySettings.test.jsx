@@ -136,7 +136,7 @@ it('CFG-46 : une tâche avec identifiant du coffre garde sa cible, son port et s
   fireEvent.click(await screen.findByRole('button', { name: /Edit/ }))
   expect(screen.getByLabelText('Scan type *').disabled).toBe(true)
   expect(screen.getByLabelText('Target *').disabled).toBe(true)
-  expect(screen.getByLabelText('Port SSH').disabled).toBe(true)
+  expect(screen.getByLabelText('SSH port').disabled).toBe(true)
   expect(screen.getByLabelText(/Vault credential/).disabled).toBe(true)
   expect(screen.getByText(/set by the Admin/)).toBeTruthy()
   fireEvent.change(screen.getByLabelText('Frequency (hours)'), { target: { value: '0' } })

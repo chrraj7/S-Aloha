@@ -20,7 +20,7 @@ export const tabsFor = (r) => {
     has('deliverables') && { id: 'deliverables', label: 'Deliverables', render: (p, reload) => <Deliverables project={p} onChanged={reload} /> },
     has('backlog') && { id: 'backlog', label: 'Backlog', render: (p, reload) => <Backlog project={p} onChanged={reload} /> },
     has('sprints') && { id: 'sprints', label: has('burndown') ? 'Sprints and burndown' : 'Sprints', render: (p, reload) => <Sprints project={p} onChanged={reload} /> },
-    has('board') && { id: 'board', label: 'Tableau', render: (p, reload) => <Board project={p} onChanged={reload} /> },
+    has('board') && { id: 'board', label: 'Board', render: (p, reload) => <Board project={p} onChanged={reload} /> },
     (has('business-case') || has('tolerances')) && { id: 'case', label: has('business-case') ? 'Business case' : 'Tolerances',
       render: (p, reload) => <BusinessCase key={p.updatedAt} project={p} onChanged={reload} /> },
     has('risks') && { id: 'risks', label: 'Risks', render: (p, reload) => <Risks project={p} onChanged={reload} /> },

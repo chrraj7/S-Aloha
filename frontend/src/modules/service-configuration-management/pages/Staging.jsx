@@ -173,7 +173,7 @@ export default function Staging() {
             { h: 'Address', className: 'mono small', v: a => <>{a.ipAddress ?? '—'}{a.macAddress && <div className="muted">{a.macAddress}</div>}</> },
             { h: 'Sources', className: 'small', v: a => <Sources value={a.sources} /> },
             // CMA-08, F15 constat 23 : la proposition de la CMDB assistée, dans la liste.
-            { h: 'Rapprochement', cell: 'wide', v: a => <>
+            { h: 'Reconciliation', cell: 'wide', v: a => <>
               <ScoreMeter score={a.confidenceScore} rule={a.matchRule} />
               {a.matchedCi && <div className="small">{a.status === 'Reconciled' ? '→ ' : 'proposed: '}<b>{a.matchedCi.reference}</b> {a.matchedCi.title}</div>}
               {a.assisted && <div className="small"><span className="c-pill">Assisted</span>{' '}
@@ -186,11 +186,11 @@ export default function Staging() {
           <div className="bulk-bar" role="region" aria-label="Batch decision">
             <span>{chosen.length ? `${chosen.length} selected` : 'No selection: the sure matches of the page'}</span>
             <button className="btn small" disabled={busy || sure.length === 0}
-              onClick={() => decide(sure, 'Rapprochement', a => api.discovery.staging.reconcile(a.id, { action: 'update', targetCiId: a.matchedCi.id }))}>
+              onClick={() => decide(sure, 'Reconciliation', a => api.discovery.staging.reconcile(a.id, { action: 'update', targetCiId: a.matchedCi.id }))}>
               Reconcile the sure matches ({sure.length})</button>
             <button className="btn ghost small" disabled={busy || chosen.length === 0}
               onClick={() => confirmAction({ title: `Ignore ${chosen.length} asset(s)?`, body: 'They leave the queue, and are restored from the Ignored view.', confirmLabel: 'Ignore' })
-                .then(ok => ok && decide(chosen, 'Exclusion', a => api.discovery.staging.ignore(a.id)))}>Ignore the selection</button>
+                .then(ok => ok && decide(chosen, 'Ignore', a => api.discovery.staging.ignore(a.id)))}>Ignore the selection</button>
             <span className="bulk-progress" role="status" aria-live="polite">{busy ? `${progress.label}… ${progress.done} / ${progress.total}` : ''}</span>
           </div>)}
         </>}

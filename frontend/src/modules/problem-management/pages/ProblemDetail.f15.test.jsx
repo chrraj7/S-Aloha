@@ -39,7 +39,7 @@ it('constat 53 : les onglets communs, pièces jointes comprises, et les onglets 
   page()
   await screen.findByRole('heading', { name: 'PRB-2026-0001 — Fuite mémoire' })
   expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Information', 'Root-cause analysis', 'Corrective actions',
-    'Liens', 'Comments', 'Attachments', 'History'])
+    'Links', 'Comments', 'Attachments', 'History'])
   const classification = screen.getByRole('heading', { name: 'Classification' }).closest('section')
   expect(within(classification).getByText('Reactive — from incidents')).toBeTruthy()
   expect(screen.getByRole('complementary', { name: 'Context' })).toBeTruthy()

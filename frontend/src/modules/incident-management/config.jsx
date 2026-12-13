@@ -34,7 +34,7 @@ export const incidentConfig = {
     { key: 'category', label: 'Category', placeholder: 'Network, Workstation, Application…' },
     { key: 'affectedService', label: 'Affected service', placeholder: 'E.g.: Mail' },
     // INC-04, INC-05 : canal de signalement et utilisateur affecté (déclarant métier).
-    { key: 'channel', label: 'Canal', type: 'select', options: ['Portal', 'Phone', 'Email', 'Monitoring', 'On site'] },
+    { key: 'channel', label: 'Channel', type: 'select', options: ['Portal', 'Phone', 'Email', 'Monitoring', 'On site'] },
     { key: 'callerId', nameKey: 'callerDisplayName', label: 'Affected user', type: 'person' },
     // INC-06 : la prise en charge (En cours) exige un responsable.
     { ...ownerField('Assigned to'), requiredIn: ['In progress'] },

@@ -27,7 +27,7 @@ export function CiImport({ onDone }) {
       <FileButton label="Choose a CSV file" inputLabel="CSV file" accept=".csv,text/csv" onFile={file} />
       <textarea rows={6} aria-label="CSV content" value={csv} onChange={e => { setCsv(e.target.value); setResult(null) }} className="gap-above-sm" />
       <button className="btn ghost" onClick={() => run(true)} disabled={busy || !csv.trim()}>Check</button>{' '}
-      <button className="btn" onClick={() => run(false)} disabled={busy || !csv.trim()}>Importer</button>
+      <button className="btn" onClick={() => run(false)} disabled={busy || !csv.trim()}>Import</button>
       {result && <div className={(result.ok ? 'notice ok' : 'error') + ' gap-above-md'} role={result.ok ? 'status' : 'alert'}>{result.message}
         {result.errors?.length > 0 && <ul className="small">{result.errors.map(e => <li key={e.line}>Line {e.line}{e.name && ` (${e.name})`}: {e.message}</li>)}</ul>}
       </div>}

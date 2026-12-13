@@ -41,7 +41,7 @@ public static class SearchSources
         "article" => await db.KnowledgeArticles.AsNoTracking().Where(a => a.Id == id).Select(a => new Document(type, a.Id, a.Reference, a.Title, a.Status,
             Join(a.Description, a.Content, a.Keywords.Length > 0 ? "Keywords: " + a.Keywords : null))).FirstOrDefaultAsync(),
         "problem" => await db.Problems.AsNoTracking().Where(p => p.Id == id).Select(p => new Document(type, p.Id, p.Reference, p.Title, p.Status,
-            Join(p.Description, p.RootCause != null ? "Cause racine : " + p.RootCause : null,
+            Join(p.Description, p.RootCause != null ? "Root cause: " + p.RootCause : null,
                 p.KnownErrorWorkaround != null ? "Workaround: " + p.KnownErrorWorkaround : null))).FirstOrDefaultAsync(),
         "incident" => await db.Incidents.AsNoTracking().Where(i => i.Id == id).Select(i => new Document(type, i.Id, i.Reference, i.Title, i.Status,
             Join(i.Description, i.Resolution != null ? "Resolution: " + i.Resolution : null))).FirstOrDefaultAsync(),

@@ -11,7 +11,7 @@ export const knowledgeConfig = {
   stepIntent: (from, to) => ({ Archived: 'stop', Draft: 'back' }[to]),
   stepLabel: (from, to) => ({ Published: 'Publish', Archived: 'Archive', Draft: 'Back to draft' }[to]),
   // F15, constat 70 : on vient lire un article : la fiche s'ouvre sur cet onglet.
-  defaultTab: 'Lecture',
+  defaultTab: 'Reading',
   title: 'Knowledge',
   sub: 'Solutions, procedures, known errors and FAQ: find an answer, or write the missing one.',
   api: api.knowledge, basePath: '/knowledge', linkType: 'article',
@@ -36,7 +36,7 @@ export const knowledgeConfig = {
   columns: [
     { h: 'Type', v: r => r.articleType },
     { h: 'Keywords', fold: true, v: r => r.keywords || '—' },
-    { h: 'Revue', v: r => calendarFr(r.reviewDate) },
+    { h: 'Review', v: r => calendarFr(r.reviewDate) },
   ],
   meta: r => [r.publishedAt && `Published by ${r.publishedBy} on ${dateTimeFr(r.publishedAt)}`,
     r.lastReviewedAt && `Reviewed by ${r.lastReviewedBy} on ${dateFr(r.lastReviewedAt)}`],
