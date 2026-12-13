@@ -19,7 +19,7 @@ if [ ! -f /data/private/sam.ldb ]; then
 fi
 
 # Liaison simple sans TLS autorisée : la configuration d'évaluation de S-Aloha
-# interroge l'annuaire en LDAP 389 (voir docs/reference/securite.md). Le
+# interroge l'annuaire en LDAP 389 (voir docs/reference/security.md). Le
 # provisionnement n'écrit pas cette option : on la pose dans [global].
 # Les mises à jour DNS dynamiques sont coupées : le DNS interne du DC contient
 # déjà ses enregistrements, et personne d'autre ne l'interroge.

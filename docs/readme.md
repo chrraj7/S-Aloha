@@ -11,7 +11,7 @@ description: >-
 > Tout ce qu'il faut pour comprendre, installer et faire évoluer S-Aloha.
 > Pour découvrir le produit et sa documentation d'usage, le [site de S-Aloha](https://chrraj7.github.io/S-Aloha/)
 > est le meilleur point d'entrée ; cette page est l'index complet, pour qui contribue.
-> Première visite ? Commencez par le [README](../README.md), puis le [Produit](reference/produit.md).
+> Première visite ? Commencez par le [README](../README.md), puis le [Produit](reference/product.md).
 > L'application mobile, [S-Aloha Mobile](https://github.com/chrraj7/S-Aloha-mobile) (iOS, Android), a son propre dépôt et sa
 > documentation, en anglais.
 
@@ -21,34 +21,34 @@ Ce qui est vrai en permanence, mis à jour avec le code.
 
 | | Document | Pour |
 |---|---|---|
-| 🧭 | [Produit](reference/produit.md) | Comprendre la vision, les publics visés et les pratiques couvertes |
-| 📐 | [Règles métier](reference/regles-metier.md) | Connaître les rôles, la console et les règles communes à toutes les pratiques |
-| 🗂️ | [Pratiques ITIL](reference/processus/readme.md) | **Spécifier ou implémenter** une pratique : une règle numérotée, un statut ✅ / 🔜, un lot ; choisir une règle à prendre |
+| 🧭 | [Produit](reference/product.md) | Comprendre la vision, les publics visés et les pratiques couvertes |
+| 📐 | [Règles métier](reference/business-rules.md) | Connaître les rôles, la console et les règles communes à toutes les pratiques |
+| 🗂️ | [Pratiques ITIL](reference/practices/readme.md) | **Spécifier ou implémenter** une pratique : une règle numérotée, un statut ✅ / 🔜, un lot ; choisir une règle à prendre |
 | 🏗️ | [Architecture](reference/architecture.md) | Voir comment tout s'assemble : containers, socle, modules, API |
-| 🗄️ | [Base de données](reference/base-de-donnees.md) | Lire le modèle de données et les formats d'analyse |
+| 🗄️ | [Base de données](reference/database.md) | Lire le modèle de données et les formats d'analyse |
 | 🖥️ | [Frontend](reference/frontend.md) | Ajouter un écran ou un module, respecter le design |
-| ⚙️ | [Exploitation](reference/exploitation.md) | Installer, brancher l'Active Directory, mettre à jour |
+| ⚙️ | [Exploitation](reference/operations.md) | Installer, brancher l'Active Directory, mettre à jour |
 | 📊 | [Reporting](reference/reporting.md) | Lire le tableau de bord : score de santé, indicateurs par onglet, filtres, exports |
-| 🔎 | [Recherche](reference/recherche.md) | Comprendre la recherche hybride : contenu indexé, cas similaires, service d'embeddings |
-| 🎛️ | [Fonctionnalités optionnelles](reference/fonctionnalites-optionnelles.md) | Activer ou couper le [tri assisté des tickets](reference/tri-assiste-des-tickets.md), la [CMDB assistée](reference/cmdb-assistee.md) et le [serveur MCP](reference/serveur-mcp.md), exécutés hors de l'API ; régler le modèle de langage |
-| 🛰️ | [Agent d'inventaire](reference/agent-d-inventaire.md) | Installer l'agent sur les postes, comprendre son architecture, ses flux, ce qu'il collecte et sa sécurité |
+| 🔎 | [Recherche](reference/search.md) | Comprendre la recherche hybride : contenu indexé, cas similaires, service d'embeddings |
+| 🎛️ | [Fonctionnalités optionnelles](reference/optional-features.md) | Activer ou couper le [tri assisté des tickets](reference/assisted-ticket-triage.md), la [CMDB assistée](reference/assisted-cmdb.md) et le [serveur MCP](reference/mcp-server.md), exécutés hors de l'API ; régler le modèle de langage |
+| 🛰️ | [Agent d'inventaire](reference/inventory-agent.md) | Installer l'agent sur les postes, comprendre son architecture, ses flux, ce qu'il collecte et sa sécurité |
 | 🏢 | [Organisation](reference/organisation.md) | Nom, logo, message, contact du support et fuseau de l'organisation, réglés par l'Admin, en co-marquage avec S-Aloha |
-| 🕸️ | [Cartographie et résilience](reference/cartographie-et-resilience.md) | Dessiner la CMDB en trois tiers, du métier à l'infrastructure ; composants critiques, ordre et durée de reconstruction, preuve NIS 2 |
-| ✍️ | [Rédaction assistée](reference/redaction-assistee.md) | Brouillons d'article de connaissance et de revue d'incident majeur, préparés à la demande, aux faits vérifiés (en cours, F17 : reste le calibrage) |
-| 🧭 | [Périmètres](reference/perimetres.md) | Droits scopés par direction, site ou entité (droits, visibilité, écran d'administration) |
+| 🕸️ | [Cartographie et résilience](reference/mapping-and-resilience.md) | Dessiner la CMDB en trois tiers, du métier à l'infrastructure ; composants critiques, ordre et durée de reconstruction, preuve NIS 2 |
+| ✍️ | [Rédaction assistée](reference/assisted-drafting.md) | Brouillons d'article de connaissance et de revue d'incident majeur, préparés à la demande, aux faits vérifiés (en cours, F17 : reste le calibrage) |
+| 🧭 | [Périmètres](reference/perimeters.md) | Droits scopés par direction, site ou entité (droits, visibilité, écran d'administration) |
 | 🛠️ | [Administration et référentiels](reference/administration.md) | Utilisateurs et rôles, santé, journal d'audit global, doublons, catégories (ADM) |
-| 🛡️ | [Sécurité](reference/securite.md) | Préparer une mise en production |
-| 📖 | [Glossaire](reference/glossaire.md) | Retrouver un terme ITIL, technique ou malgache |
+| 🛡️ | [Sécurité](reference/security.md) | Préparer une mise en production |
+| 📖 | [Glossaire](reference/glossary.md) | Retrouver un terme ITIL, technique ou malgache |
 
 ## Décisions, plan et historique
 
 | | | Durée de vie |
 |---|---|---|
 | ⚖️ [Décisions (ADR)](decisions/readme.md) | Les choix structurants et **pourquoi** | Définitif : remplacé, jamais réécrit |
-| 🗺️ [Plan d'action](plan-action.md) | Les chantiers ouverts et la feuille de route | Vivant : se vide en avançant |
+| 🗺️ [Plan d'action](action-plan.md) | Les chantiers ouverts et la feuille de route | Vivant : se vide en avançant |
 | 🗃️ [Archives](archives/readme.md) | Constats datés et journaux des sujets traités | Figé |
-| 🔄 [Protocole](protocole-documentation.md) | La routine qui tient tout cela à jour | Vivant |
-| 💛 [Soutenir S-Aloha](soutenir.md) | Financer la feuille de route : sponsoring, services | Vivant |
+| 🔄 [Protocole](documentation-protocol.md) | La routine qui tient tout cela à jour | Vivant |
+| 💛 [Soutenir S-Aloha](sponsoring.md) | Financer la feuille de route : sponsoring, services | Vivant |
 
 Le cycle : un constat daté part en **archives** ; ce qu'il révèle de durable rejoint la
 **référence** ; ce qu'il reste à faire va au **plan** ; ce qui est tranché devient une
@@ -58,18 +58,18 @@ Le cycle : un constat daté part en **archives** ; ce qu'il révèle de durable 
 
 | J'ai… | Je le mets dans… |
 |---|---|
-| un bug, une faille | [GitHub Issues](https://github.com/chrraj7/S-Aloha/issues) ([ADR-0001](decisions/adr-0001-github-issues-source-de-verite.md)) |
-| un chantier qui demande une intention | [`plan-action.md`](plan-action.md) |
+| un bug, une faille | [GitHub Issues](https://github.com/chrraj7/S-Aloha/issues) ([ADR-0001](decisions/adr-0001-github-issues-source-of-truth.md)) |
+| un chantier qui demande une intention | [`action-plan.md`](action-plan.md) |
 | un audit, un état des lieux | `archives/`, daté dans le nom du fichier |
-| un sujet traité aujourd'hui | son entrée de journal, `archives/journaux/AAAA-MM-JJ-identifiant.md` ([protocole](protocole-documentation.md#3-journaliser-les-sujets-traités)) |
+| un sujet traité aujourd'hui | son entrée de journal, `archives/journaux/AAAA-MM-JJ-identifiant.md` ([protocole](documentation-protocol.md#3-journaliser-les-sujets-traités)) |
 | un changement notable pour qui installe | une note dans [`changelog.d/`](../changelog.d/readme.md) |
 | une décision actée et structurante | un ADR dans [`decisions/`](decisions/readme.md) |
-| un fait durable sur le fonctionnement | le document de référence concerné, **dans le même commit que le code** ([ADR-0002](decisions/adr-0002-documentation-dans-le-depot.md)) |
+| un fait durable sur le fonctionnement | le document de référence concerné, **dans le même commit que le code** ([ADR-0002](decisions/adr-0002-documentation-in-the-repository.md)) |
 
 ## Licence
 
 Code et documentation sont sous [AGPLv3](../LICENSE)
-([ADR-0006](decisions/adr-0006-licence-agplv3.md)).
+([ADR-0006](decisions/adr-0006-agplv3-licence.md)).
 
 ## Conventions
 

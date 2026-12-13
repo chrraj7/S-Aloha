@@ -21,5 +21,5 @@
 - **Vérifié** : pile de démonstration neuve (images `edge`) avec le chargeur modifié, chargement sans
   erreur ; recette (`scripts/recette.py --fonctionnalites --mcp`) sans écart ; pages Résilience,
   évaluation, déclaration et projets relues dans l'interface.
-- **Documentation** : `docs/reference/exploitation.md` (mode démonstration), `README.md`
+- **Documentation** : `docs/reference/operations.md` (mode démonstration), `README.md`
 - **Commit** : Démonstration, les deux piliers chargés

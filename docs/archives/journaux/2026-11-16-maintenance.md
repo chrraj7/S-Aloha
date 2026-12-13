@@ -8,7 +8,7 @@
 
 ## Plan d'action recalé
 
-Issues citées par `docs/plan-action.md` : #2, #4, #8, #9, #31, #42, #172 (PR fusionnées ou fermées en octobre 2026), #120 (fermée le 2026-10-26), #121 (fermée le 2026-11-03), #122 (fermée le 2026-11-03), #123 (fermée le 2026-11-03), #124 (fermée le 2026-10-23), #125 (fermée le 2026-11-03), #126 (ouverte). Aucun passage à corriger : le plan présente déjà #126 comme ouverte et #120 à #125 comme faites. Aucun chantier à solder.
+Issues citées par `docs/action-plan.md` : #2, #4, #8, #9, #31, #42, #172 (PR fusionnées ou fermées en octobre 2026), #120 (fermée le 2026-10-26), #121 (fermée le 2026-11-03), #122 (fermée le 2026-11-03), #123 (fermée le 2026-11-03), #124 (fermée le 2026-10-23), #125 (fermée le 2026-11-03), #126 (ouverte). Aucun passage à corriger : le plan présente déjà #126 comme ouverte et #120 à #125 comme faites. Aucun chantier à solder.
 
 ## Écart signalé, non corrigé
 

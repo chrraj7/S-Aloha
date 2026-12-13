@@ -4,7 +4,7 @@ using SAloha.Features.LanguageModel;
 namespace SAloha.Features.AssistedCmdb;
 
 /// <summary>
-/// CMDB assistée (clé <c>assisted-cmdb</c>, docs/reference/cmdb-assistee.md). Une analyse lancée par un gestionnaire
+/// CMDB assistée (clé <c>assisted-cmdb</c>, docs/reference/assisted-cmdb.md). Une analyse lancée par un gestionnaire
 /// arrive par le fil (<c>analysis.requested</c>, CMA-01) ; le conteneur lit ses CI (la sélection, ou le périmètre page
 /// après page), les soumet au modèle de langage par lots, une requête par tâche et par lot, et dépose les propositions
 /// retenues (OPT-14), qu'un gestionnaire décide (CMA-03). Il rend compte après chaque lot ; un modèle en panne met

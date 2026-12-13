@@ -28,7 +28,7 @@
   `core/itemTypes.js`, `core/pages/Console.jsx`, `core/pages/Login.jsx`,
   `core/components/RecordList.jsx`, catalogue, calendrier, questionnaire, configurations)
 - **Documentation** : `docs/reference/frontend.md` (connexion, catalogue, calendrier),
-  `docs/reference/regles-metier.md` (console), `docs/reference/architecture.md` (calendrier,
-  gels), `processus/gestion-de-la-configuration.md` (CFG-53), `processus/conformite-nis2.md`
+  `docs/reference/business-rules.md` (console), `docs/reference/architecture.md` (calendrier,
+  gels), `practices/service-configuration-management.md` (CFG-53), `practices/nis2-compliance.md`
   (questionnaire), plan d'action (étape 5)
 - **Commit** : F15 étapes 5d à 5i

@@ -21,8 +21,8 @@
 - **Files**: `features/SAloha.Features/` (AssistedCmdb, AssistedDrafting, TicketTriage, LanguageModel, Host),
   `backend/Core/Features/LanguageModel.cs` (test task name), `backend/Core/Data/Migrations/`
   (`EnglishEssayTask`), `tests/SAloha.Features.Tests/` (keys, tokens, English draft and source samples).
-- **Documentation**: `docs/reference/redaction-assistee.md` (headings, forms, warnings),
-  `fonctionnalites-optionnelles.md` (tokens, test task), `tri-assiste-des-tickets.md` (reasons),
-  `glossaire.md` (tokens), `base-de-donnees.md` (migration); a note in `changelog.d/`.
+- **Documentation**: `docs/reference/assisted-drafting.md` (headings, forms, warnings),
+  `optional-features.md` (tokens, test task), `assisted-ticket-triage.md` (reasons),
+  `glossary.md` (tokens), `database.md` (migration); a note in `changelog.d/`.
 - **Tests**: features 99/99, API 569/569.
 - **Commit**: English edition, batch 4a.

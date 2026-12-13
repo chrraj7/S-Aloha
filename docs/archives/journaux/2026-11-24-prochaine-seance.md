@@ -13,6 +13,6 @@
   « feuille de route » a été remis d'accord le même jour (RAG-10 et S2 terminés, F14 clos).
 - **Preuve** : `scripts/check-docs.py` sans problème ; documentation seule.
 - **Fichiers** : —
-- **Documentation** : `docs/plan-action.md`, `CHANGELOG.md`
+- **Documentation** : `docs/action-plan.md`, `CHANGELOG.md`
 - **Soldé du plan d'action** : —
 - **Commit** : prochaine séance

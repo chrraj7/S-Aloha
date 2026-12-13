@@ -7,7 +7,7 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Core.Perimeters;
 
 /// <summary>
-/// Périmètres et affectations (docs/reference/perimetres.md) : sélecteurs pour
+/// Périmètres et affectations (docs/reference/perimeters.md) : sélecteurs pour
 /// tous, gestion par l'Admin (PER-01, PER-02, PER-12). Les créations,
 /// modifications et suppressions sont tracées au journal d'audit (PER-11).
 /// </summary>

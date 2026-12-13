@@ -3,7 +3,7 @@
 # configuration et son identité ; aucun accès aux répertoires personnels.
 [Unit]
 Description=S-Aloha inventory agent
-Documentation=https://github.com/chrraj7/S-Aloha/blob/main/docs/reference/exploitation.md
+Documentation=https://github.com/chrraj7/S-Aloha/blob/pub/en/docs/reference/operations.md
 Wants=network-online.target
 After=network-online.target
 

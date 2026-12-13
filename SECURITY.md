@@ -18,4 +18,4 @@ them when they are carried over from `main`.
 ## Before going to production
 
 The supplied configuration is meant for evaluation (sample secrets, neither LDAPS nor
-HTTPS). Follow the [hardening checklist](docs/reference/securite.md#points-de-durcissement-avant-production).
+HTTPS). Follow the [hardening checklist](docs/reference/security.md#points-de-durcissement-avant-production).

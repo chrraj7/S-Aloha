@@ -23,12 +23,12 @@
     WinRM ajoutées (la carte WinRM remplacée par l'issue #531), good first issues #527 à #530 ajoutées. Feuille de route de l'application mobile :
     organisation et essai de compatibilité ajoutés (S-Aloha Mobile, PR #9).
   - **Référence** : `architecture.md` (dossier `Core/Organisation`, routes de l'organisation, absents
-    depuis #523) ; `exploitation.md` (image `ollama/ollama:0.40.20`, montée par #514) ; README (organisation
+    depuis #523) ; `operations.md` (image `ollama/ollama:0.40.20`, montée par #514) ; README (organisation
     dans les fonctionnalités, feuille de route avec la rédaction assistée, partie anglaise) ; synthèse
     des règles datée du 2026-12-07.
 - **Vérifié** : 472 règles ✅ et 14 🔜 recomptées sur les tableaux de règles, conformes à la synthèse ;
   avis de sécurité et aperçu social lus sur GitHub ; dernières fusions de la Vigie et de la base de
   connaissance des agents à jour.
-- **Documentation** : `docs/plan-action.md`, `docs/reference/architecture.md`,
-  `docs/reference/exploitation.md`, `docs/reference/processus/readme.md`, `README.md`
+- **Documentation** : `docs/action-plan.md`, `docs/reference/architecture.md`,
+  `docs/reference/operations.md`, `docs/reference/practices/readme.md`, `README.md`
 - **Commit** : maintenance documentaire du 2026-12-07 (soir)

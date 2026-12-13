@@ -6,13 +6,13 @@
   par le mainteneur.
   - **F12 abandonné** : ADR-0025 rejeté, REF-01 à REF-15 retirées (le document reste pour
     l'historique). À la place, le **référentiel NIS 2 configurable**
-    ([ADR-0028](../../decisions/adr-0028-referentiel-nis2-configurable.md), accepté) : la
+    ([ADR-0028](../../decisions/adr-0028-configurable-nis2-framework.md), accepté) : la
     structure embarquée reste le défaut ; l'Admin importe une structure complète en CSV ou
     XLSX, qui la remplace comme version en vigueur (NIS-26) ; chaque exigence peut porter un
     niveau, réglé dans l'application ou par l'import (NIS-27) ; la maturité se calcule alors
     par niveaux, 3 exigé à chaque palier (NIS-28) ; NIS-22 complétée (l'alignement au
     démarrage ne touche plus une structure importée). ADR-0012 : points 3 et 4 complétés.
-  - **F13 phase 4** : [ADR-0026](../../decisions/adr-0026-agent-d-inventaire-nomade.md)
+  - **F13 phase 4** : [ADR-0026](../../decisions/adr-0026-nomadic-inventory-agent.md)
     accepté, sur le réseau de l'organisation seulement (sur site ou par son VPN) : aucune
     exposition hors du réseau, aucune signature de code ; .NET, aucune donnée d'utilisateur,
     24 heures par défaut, pas de mise à jour automatique, provenance et SHA-256, Windows x64
@@ -26,8 +26,8 @@
   [#478](https://github.com/chrraj7/S-Aloha/issues/478) ne dépend plus de F12 : la page garde
   le titre « Référentiel NIS 2 ».
 - **Documentation** : `docs/decisions/` (ADR-0012, ADR-0025, ADR-0026, ADR-0028, index),
-  `docs/reference/processus/conformite-nis2.md`, `evaluations-referentiels-importes.md`,
-  `gestion-de-la-configuration.md`, `processus/readme.md` (synthèse : 445 ✅, 11 🔜),
-  `docs/reference/regles-metier.md`, `docs/reference/frontend.md`, `docs/plan-action.md`,
-  `README.md`, `docs/soutenir.md`
+  `docs/reference/practices/nis2-compliance.md`, `imported-framework-assessments.md`,
+  `service-configuration-management.md`, `practices/readme.md` (synthèse : 445 ✅, 11 🔜),
+  `docs/reference/business-rules.md`, `docs/reference/frontend.md`, `docs/action-plan.md`,
+  `README.md`, `docs/sponsoring.md`
 - **Commit** : décisions F12 et F13 phase 4

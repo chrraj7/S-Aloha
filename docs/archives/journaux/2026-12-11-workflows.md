@@ -31,7 +31,7 @@
 - **Vérifié** : la nouvelle lecture Dependabot rejouée sur #511 à #514 (fusion acceptée), et sur
   une version majeure et un commit d'un autre auteur simulés (refusés) ; actionlint et zizmor ; les
   durées se relisent sur la CI de la PR.
-- **Documentation** : `docs/protocole-documentation.md` (§ 6), `docs/readme.md`,
-  `docs/reference/architecture.md`, `docs/reference/exploitation.md`,
-  `docs/reference/securite.md`, `docs/soutenir.md`
+- **Documentation** : `docs/documentation-protocol.md` (§ 6), `docs/readme.md`,
+  `docs/reference/architecture.md`, `docs/reference/operations.md`,
+  `docs/reference/security.md`, `docs/sponsoring.md`
 - **Commit** : Workflows revus

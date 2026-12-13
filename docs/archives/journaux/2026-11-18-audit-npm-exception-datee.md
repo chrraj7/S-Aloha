@@ -17,6 +17,6 @@
   cibler, et la seule correction proposée par npm est une rétrogradation majeure (vite 6.2,
   vitest 3.1). Analyse et preuve en #326.
 - **Fichiers** : `scripts/check-audit-npm.py`, `.github/workflows/ci.yml`
-- **Documentation** : `docs/reference/securite.md` (règle et table des exceptions),
+- **Documentation** : `docs/reference/security.md` (règle et table des exceptions),
   `docs/reference/architecture.md` (§ Intégration continue)
 - **Commit** : #326 à #330

@@ -6,7 +6,7 @@
 # Comptes de démonstration, un par rôle : demo.admin, demo.manager, demo.user
 # (mots de passe ci-dessous), et données d'exemple fictives chargées par l'API au
 # premier démarrage. Mots de passe PUBLICS : jamais en production —
-# docs/reference/exploitation.md § Mode démonstration.
+# docs/reference/operations.md § Mode démonstration.
 
 services:
   # S1 : les secrets d'exemple ne vivent qu'ici ; ils remplacent les valeurs vides de

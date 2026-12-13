@@ -18,8 +18,8 @@
   hors démonstration dans la CI (Recette sur le compose de démonstration).
 - **Fichiers** : `docker-compose.yml`, `backend/Core/Auth/SampleSecrets.cs`,
   `tests/SAloha.Api.Tests/ComposeSecretsTests.cs`
-- **Documentation** : `docs/reference/exploitation.md` (§ Secrets, configuration),
-  `docs/reference/securite.md` (secrets), `README.md` (intégration à l'entreprise),
-  `docs/plan-action.md` (S1 : part code faite) ; note `changelog.d/s1-mot-de-passe-ldap.md`
+- **Documentation** : `docs/reference/operations.md` (§ Secrets, configuration),
+  `docs/reference/security.md` (secrets), `README.md` (intégration à l'entreprise),
+  `docs/action-plan.md` (S1 : part code faite) ; note `changelog.d/s1-mot-de-passe-ldap.md`
 - **Soldé du plan d'action** : part code de S1 ; reste l'action de l'exploitant.
 - **Commit** : S1

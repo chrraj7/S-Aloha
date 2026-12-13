@@ -4,7 +4,7 @@ using SAloha.Features.LanguageModel;
 namespace SAloha.Features.AssistedDrafting;
 
 /// <summary>
-/// Rédaction assistée (clé <c>assisted-drafting</c>, docs/reference/redaction-assistee.md, ADR-0030). Une demande faite par
+/// Rédaction assistée (clé <c>assisted-drafting</c>, docs/reference/assisted-drafting.md, ADR-0030). Une demande faite par
 /// un utilisateur arrive par le fil (<c>drafting.requested</c>, RED-02) ; le conteneur la prend (En cours), lit ses sources
 /// avec les droits du demandeur (RED-03, RED-05), appelle le modèle en priorité sur les analyses de fond (RED-04), contrôle
 /// la sortie — schéma et forme (RED-06), faits (RED-07) — puis dépose le brouillon entier avec sa demande (OPT-14), qui la

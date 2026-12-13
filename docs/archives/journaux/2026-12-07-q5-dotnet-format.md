@@ -19,5 +19,5 @@
 - **Fichiers** : `.editorconfig`, `.github/workflows/ci.yml` (étiquette `outillage`), 46 fichiers C#
   (étiquette `preuve-non-requise` : aucun comportement changé)
 - **Documentation** : `docs/reference/architecture.md` (§ 9, intégration continue),
-  `CONTRIBUTING.md`, `docs/plan-action.md` (Q5 soldé)
+  `CONTRIBUTING.md`, `docs/action-plan.md` (Q5 soldé)
 - **Commit** : Q5, dotnet format

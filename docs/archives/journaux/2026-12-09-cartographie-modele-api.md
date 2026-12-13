@@ -2,8 +2,8 @@
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : étape 1 du chantier [F19](../../plan-action.md#cartographie-de-la-cmdb-et-résilience-f19)
-  ([référence](../../reference/cartographie-et-resilience.md)) :
+- **Quoi** : étape 1 du chantier [F19](../../action-plan.md#cartographie-de-la-cmdb-et-résilience-f19)
+  ([référence](../../reference/mapping-and-resilience.md)) :
   - type de CI « Données », avec un RTO, un RPO et la sensibilité RGPD (CAR-02) ;
   - relations *Possède*, *Lit* et *Écrit*, d'une application vers des données. Elles propagent
     la perte des données à l'application, et des données ont un seul propriétaire (CAR-03,
@@ -30,10 +30,10 @@
   - contrat des réponses : instantané mis à jour (`rtoHours`, `rpoHours` du service) ;
   - tests de l'interface : 444 au vert, avec le chemin de dégradation ;
   - `scripts/check-docs.py` et `scripts/changelog.py` sans erreur.
-- **Documentation** : `cartographie-et-resilience.md` (trois tiers ; CAR-01 à CAR-09 ✅ ;
-  CAR-15 et CAR-17, API faite), `adr-0031`, `processus/gestion-de-la-configuration.md` (droits,
-  socle du CI, CFG-02, CFG-05, CFG-18), `processus/gestion-des-niveaux-de-service.md`,
-  `processus/readme.md` (494 ✅, 13 🔜), `base-de-donnees.md`, `architecture.md`, `frontend.md`,
-  `glossaire.md`, `docs/readme.md`, `docs/plan-action.md`, note `changelog.d/car-modele-api.md`.
+- **Documentation** : `mapping-and-resilience.md` (trois tiers ; CAR-01 à CAR-09 ✅ ;
+  CAR-15 et CAR-17, API faite), `adr-0031`, `practices/service-configuration-management.md` (droits,
+  socle du CI, CFG-02, CFG-05, CFG-18), `practices/service-level-management.md`,
+  `practices/readme.md` (494 ✅, 13 🔜), `database.md`, `architecture.md`, `frontend.md`,
+  `glossary.md`, `docs/readme.md`, `docs/action-plan.md`, note `changelog.d/car-modele-api.md`.
 - **Suite** : étape 2, l'interface de la carte (React Flow) et l'onglet « Reconstruction ».
 - **Commit** : cartographie et résilience, étape 1 (CAR-01 à CAR-09 ; CAR-15, CAR-17 côté API)

@@ -6,7 +6,7 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Modules.ProjectManagement;
 
 /// <summary>
-/// Projets (docs/reference/processus/gestion-de-projet.md). Tout rôle propose
+/// Projets (docs/reference/practices/project-management.md). Tout rôle propose
 /// un projet et en devient chef de projet s'il n'en désigne pas un autre
 /// (PRJ-01) ; seuls le chef de projet et les gestionnaires le modifient (PRJ-04).
 /// </summary>

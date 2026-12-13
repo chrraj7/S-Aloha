@@ -5,7 +5,7 @@
 > **Document d'archive, figé.** Constat daté, établi sur le commit `1be5879`. Il n'est
 > pas mis à jour : les corrections iront dans le code, ce qui reste vrai dans
 > [`reference/`](../reference/), ce qui reste à faire dans
-> [`plan-action.md`](../plan-action.md).
+> [`action-plan.md`](../action-plan.md).
 
 ## Périmètre et méthode
 
@@ -19,7 +19,7 @@ Deux temps :
 
 1. **Lecture** du code backend (`backend/Modules/ProblemManagement/`, `backend/Core/`)
    et frontend (`frontend/src/modules/problem-management/`, `frontend/src/core/`),
-   confrontée à [`regles-metier.md`](../reference/regles-metier.md).
+   confrontée à [`business-rules.md`](../reference/business-rules.md).
 2. **Exécution** : API réelle sur une base PostgreSQL jetable, jetons signés pour les
    trois rôles (l'AD n'est pas joignable sur le poste de revue), 15 scénarios scriptés
    sur l'API et parcours dans un navigateur (Chromium headless).

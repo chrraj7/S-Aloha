@@ -14,7 +14,7 @@
 - **Files**: the value sets and comparisons in `backend/`, `features/` and `frontend/src/`, the API, feature and
   interface tests, the demo data (`demo/donnees/`), `backend/Core/Data/Migrations/` (`EnglishValues`), the
   language model instructions that name these values.
-- **Documentation**: `docs/reference/base-de-donnees.md` (the migration, logo themes); a note in `changelog.d/`.
+- **Documentation**: `docs/reference/database.md` (the migration, logo themes); a note in `changelog.d/`.
   The other pages still quote the French values until the documentation batch. Sentences of the interface and
   API messages that embed a value now mix both languages until their batches.
 - **Commit**: English edition, batch 1.

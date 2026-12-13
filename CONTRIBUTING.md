@@ -21,7 +21,7 @@ Changes flow one way, from `main` to `pub/en`:
 ## Where to start
 
 - The [S-Aloha roadmap](https://github.com/users/chrraj7/projects/3) board shows what is left
-  to do, taken from the [action plan](docs/plan-action.md).
+  to do, taken from the [action plan](docs/action-plan.md).
 - The [`good first issue`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
   issues are written for a first pass: context, files involved, definition of done.
   The [`help wanted`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22)
@@ -36,10 +36,10 @@ Changes flow one way, from `main` to `pub/en`:
   then sign in at http://localhost with `demo.admin` / `Demo-Admin-2026`
   (other accounts: [README](README.md#try-it-in-5-minutes)).
 - To know **what** to implement: each ITIL practice has its specification in
-  [`docs/reference/processus/`](docs/reference/processus/readme.md), whose summary table
+  [`docs/reference/practices/`](docs/reference/practices/readme.md), whose summary table
   counts the 🔜 "to implement" rules by practice and by batch. Each rule has an identifier
   (`INC-15`) to cite in your pull request and acceptance scenarios that serve as tests; the
-  [how-to](docs/reference/processus/readme.md#mode-demploi-pour-implémenter-une-règle)
+  [how-to](docs/reference/practices/readme.md#mode-demploi-pour-implémenter-une-règle)
   says what to update in the same pull request.
 - To understand the code: [architecture](docs/reference/architecture.md), and to add a
   screen or a module: [frontend](docs/reference/frontend.md).
@@ -51,7 +51,7 @@ Changes flow one way, from `main` to `pub/en`:
 ## Reporting a bug or proposing an improvement
 
 [Issues](https://github.com/chrraj7/S-Aloha/issues) are the project's source of truth
-([ADR-0001](docs/decisions/adr-0001-github-issues-source-de-verite.md)). Use the templates
+([ADR-0001](docs/decisions/adr-0001-github-issues-source-of-truth.md)). Use the templates
 provided, and say whether you are using the English edition. A security vulnerability
 **never** goes through a public issue: see [SECURITY.md](SECURITY.md).
 
@@ -70,8 +70,8 @@ provided, and say whether you are using the English edition. A security vulnerab
    ```
 
 3. The documentation is updated in the same pull request as the code
-   ([ADR-0002](docs/decisions/adr-0002-documentation-dans-le-depot.md)), following the
-   [documentation protocol](docs/protocole-documentation.md).
+   ([ADR-0002](docs/decisions/adr-0002-documentation-in-the-repository.md)), following the
+   [documentation protocol](docs/documentation-protocol.md).
 4. CI must be green for the pull request to be merged.
 
 Commit messages in the indicative mood, describing the change; in English on `pub/en`.
@@ -98,7 +98,7 @@ Every commit carries the line `Signed-off-by: First Last <address>`, added by
 contribution under the project's licence, according to the
 [Developer Certificate of Origin 1.1](https://developercertificate.org/). You keep your
 rights; no assignment is asked
-([ADR-0010](docs/decisions/adr-0010-certificat-d-origine-dco.md)).
+([ADR-0010](docs/decisions/adr-0010-developer-certificate-of-origin.md)).
 
 Forgot it on the last commit: `git commit --amend -s --no-edit`, then
 `git push --force-with-lease` to your branch.
@@ -132,4 +132,4 @@ A ⭐ on the [repository](https://github.com/chrraj7/S-Aloha) helps other teams 
 S-Aloha: it is the simplest support. Describing your use in a
 [discussion](https://github.com/chrraj7/S-Aloha/discussions), reporting a bug or talking
 about the project around you counts too. For financial support, see
-[Support S-Aloha](docs/soutenir.md).
+[Support S-Aloha](docs/sponsoring.md).

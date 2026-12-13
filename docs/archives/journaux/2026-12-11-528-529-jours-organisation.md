@@ -16,6 +16,6 @@
 - **Vérifié** : deux tests d'API ajoutés (une demande due le jour de sa satisfaction et une due la
   veille ; un changement prévu à 20:00 UTC avec l'organisation à Nouméa), qui échouent sur le code
   d'avant ; classes voisines au vert (32 tests).
-- **Documentation** : `docs/reference/processus/gestion-des-demandes.md` (REQ-41),
-  `docs/reference/reporting.md` (REP-60), `docs/reference/regles-metier.md` (SOC-21)
+- **Documentation** : `docs/reference/practices/service-request-management.md` (REQ-41),
+  `docs/reference/reporting.md` (REP-60), `docs/reference/business-rules.md` (SOC-21)
 - **Commit** : #528, #529

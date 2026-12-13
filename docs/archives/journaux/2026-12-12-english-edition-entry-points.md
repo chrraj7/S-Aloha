@@ -8,7 +8,7 @@
   a separate pull request, since the Garde-fous check treats `.github/` as verification tooling.
 - **Why**: maintainer's decision of 2026-12-12: a separate branch, 100% in English, for international users;
   interface and API, assisted features, documentation and website, code, commits and pull requests.
-- **Files**: `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`; `docs/reference/produit.md` (link
+- **Files**: `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`; `docs/reference/product.md` (link
   to the README's new anchor).
 - **Documentation**: the pages under `docs/` stay in French until their batch; the README says so.
 - **Commit**: English edition, batch 0.

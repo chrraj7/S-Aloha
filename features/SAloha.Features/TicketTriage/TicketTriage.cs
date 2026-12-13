@@ -13,7 +13,7 @@ public record DraftSuggestions(IReadOnlyList<Suggestion> Suggestions, IReadOnlyL
 }
 
 /// <summary>
-/// Tri assisté des tickets (clé <c>assisted-ticket-triage</c>, docs/reference/tri-assiste-des-tickets.md).
+/// Tri assisté des tickets (clé <c>assisted-ticket-triage</c>, docs/reference/assisted-ticket-triage.md).
 /// Après chaque enregistrement d'un incident (fil d'événements, TRI-02), il tient à jour son index des incidents
 /// ouverts (TRI-06), en tire les pannes probables du périmètre (TRI-05 à TRI-07), qu'il signale à l'API, puis lit
 /// l'incident, ses CI reliés et ses voisins résolus dans le seul périmètre de l'incident (TRI-11) et dépose ses

@@ -132,6 +132,6 @@ public static class ContainerHost
             return;
         }
         throw new InvalidOperationException(
-            "Startup refused: Features:Token is the sample token. Provide a real secret, the same as the API's — docs/reference/securite.md.");
+            "Startup refused: Features:Token is the sample token. Provide a real secret, the same as the API's — docs/reference/security.md.");
     }
 }

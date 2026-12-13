@@ -1,62 +1,62 @@
 site_name: S-Aloha
 site_url: https://chrraj7.github.io/S-Aloha/
 site_description: >-
-  Plateforme ITSM et ITIL libre, souveraine et on-premise : tri assisté des tickets,
-  CMDB avec découverte réseau, cartographie 3 tiers, plan de reconstruction et
-  conformité NIS 2 (référentiel ReCyF ANSSI).
+  Free, sovereign, on-premises ITSM and ITIL platform: assisted ticket triage,
+  CMDB with network discovery, 3-tier mapping, rebuild plan and
+  NIS 2 compliance (ANSSI ReCyF framework).
 site_author: Leipa
-copyright: Code et documentation sous licence AGPLv3
+copyright: Code and documentation under the AGPLv3 licence
 repo_url: https://github.com/chrraj7/S-Aloha
 repo_name: chrraj7/S-Aloha
 edit_uri: ''
 
 docs_dir: docs
-# Liens sortants réécrits, pages d'accueil, navigation dépliée, balises de partage.
+# Outgoing links rewritten, folder home pages, expanded navigation, sharing tags.
 hooks:
   - scripts/mkdocs-accueil.py
-# Dans docs/ sans être publié. Le site présente le produit et sa documentation d'usage ;
-# les décisions, le plan d'action, les archives et le protocole restent dans le dépôt, pour
-# qui contribue. Un lien vers ces pages devient du texte sur le site (crochet).
+# In docs/ but not published. The site presents the product and its user documentation;
+# the decisions, the action plan, the archives and the protocol stay in the repository, for
+# contributors. A link to these pages becomes plain text on the site (hook).
 exclude_docs: |
   archives/
   decisions/
-  plan-action.md
-  protocole-documentation.md
-  reference/processus/evaluations-referentiels-importes.md
+  action-plan.md
+  documentation-protocol.md
+  reference/practices/imported-framework-assessments.md
   assets/site/accueil.html
 
-# Une entrée « dossier/* » se déplie en toutes les pages du dossier (crochet).
+# A “folder/*” entry expands into every page of the folder (hook).
 nav:
-  - Accueil: readme.md
-  - Découvrir:
-      - Produit: reference/produit.md
-      - Tri assisté des tickets: reference/tri-assiste-des-tickets.md
-      - CMDB assistée: reference/cmdb-assistee.md
-      - Serveur MCP: reference/serveur-mcp.md
-      - Cartographie et résilience: reference/cartographie-et-resilience.md
-      - Rédaction assistée: reference/redaction-assistee.md
-      - Recherche: reference/recherche.md
+  - Home: readme.md
+  - Discover:
+      - Product: reference/product.md
+      - Assisted ticket triage: reference/assisted-ticket-triage.md
+      - Assisted CMDB: reference/assisted-cmdb.md
+      - MCP server: reference/mcp-server.md
+      - Mapping and resilience: reference/mapping-and-resilience.md
+      - Assisted drafting: reference/assisted-drafting.md
+      - Search: reference/search.md
       - Reporting: reference/reporting.md
-      - Glossaire: reference/glossaire.md
-  - Pratiques ITIL:
-      - reference/processus/*
-  - Installer et administrer:
-      - Exploitation: reference/exploitation.md
-      - Sécurité: reference/securite.md
-      - Fonctionnalités optionnelles: reference/fonctionnalites-optionnelles.md
-      - Agent d'inventaire: reference/agent-d-inventaire.md
-      - Administration et référentiels: reference/administration.md
+      - Glossary: reference/glossary.md
+  - ITIL practices:
+      - reference/practices/*
+  - Install and administer:
+      - Operations: reference/operations.md
+      - Security: reference/security.md
+      - Optional features: reference/optional-features.md
+      - Inventory agent: reference/inventory-agent.md
+      - Administration and frameworks: reference/administration.md
       - Organisation: reference/organisation.md
-      - Périmètres: reference/perimetres.md
-  - Technique:
+      - Perimeters: reference/perimeters.md
+  - Technical:
       - Architecture: reference/architecture.md
-      - Base de données: reference/base-de-donnees.md
+      - Database: reference/database.md
       - Frontend: reference/frontend.md
-      - Règles métier: reference/regles-metier.md
+      - Business rules: reference/business-rules.md
 
 theme:
   name: material
-  language: fr
+  language: en
   logo: assets/site/logo.svg
   favicon: assets/site/logo.svg
   font: false
@@ -69,14 +69,14 @@ theme:
       accent: custom
       toggle:
         icon: material/weather-night
-        name: Passer au thème sombre
+        name: Switch to the dark theme
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
       primary: custom
       accent: custom
       toggle:
         icon: material/weather-sunny
-        name: Passer au thème clair
+        name: Switch to the light theme
   features:
     - navigation.tabs
     - navigation.tabs.sticky
@@ -101,13 +101,13 @@ extra:
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/chrraj7/S-Aloha
-      name: S-Aloha sur GitHub
+      name: S-Aloha on GitHub
     - icon: material/cellphone
       link: https://github.com/chrraj7/S-Aloha-mobile
       name: S-Aloha Mobile
     - icon: material/heart
       link: https://github.com/sponsors/chrraj7
-      name: Soutenir S-Aloha
+      name: Sponsor S-Aloha
 
 markdown_extensions:
   - admonition
@@ -115,9 +115,9 @@ markdown_extensions:
   - md_in_html
   - tables
   - toc:
-      # Pas de signe « ¶ » à côté des titres : le sommaire donne déjà le lien de chaque section.
+      # No “¶” sign next to the headings: the table of contents already links each section.
       permalink: false
-      # Les ancres de GitHub (accents gardés), pour que les liens de docs/ valent ici aussi.
+      # GitHub anchors (accents kept), so that the links of docs/ work here too.
       slugify: !!python/object/apply:pymdownx.slugs.slugify
         kwds:
           case: lower
@@ -135,7 +135,7 @@ markdown_extensions:
 plugins:
   - meta
   - search:
-      lang: fr
+      lang: en
 
 validation:
   links:

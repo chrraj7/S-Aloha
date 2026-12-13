@@ -5,14 +5,14 @@
 > **Document d'archive, figé.** Relevé de l'état du dépôt au moment du passage à la
 > plateforme S-Aloha et de la mise en place de la base documentaire. Il n'est pas mis à
 > jour : ce qui reste vrai est replié dans [`reference/`](../reference/), ce qui reste à
-> faire dans [`plan-action.md`](../plan-action.md).
+> faire dans [`action-plan.md`](../action-plan.md).
 
 ## Périmètre
 
 Application de gestion des problèmes selon une ancienne édition d'ITIL (5 commits, du socle initial au design
 « fond neutre »), restructurée le 2026-10-06 en plateforme modulaire S-Aloha
-([ADR-0003](../decisions/adr-0003-plateforme-modulaire-par-processus-itil.md)) avec un
-nouveau langage visuel ([ADR-0005](../decisions/adr-0005-langage-visuel-a-jetons-en-css-natif.md)).
+([ADR-0003](../decisions/adr-0003-modular-platform-by-itil-practice.md)) avec un
+nouveau langage visuel ([ADR-0005](../decisions/adr-0005-token-based-visual-language-in-native-css.md)).
 
 ## Hérités de la première version
 
@@ -61,7 +61,7 @@ Relevés en vérifiant l'interface contre l'API réelle, corrigés le 2026-10-06
   l'arborescence plate `Controllers/`, `Services/`, `pages/` après la restructuration.
 - Captures d'écran antérieures au nouveau design.
 - Réorganisation par nature de document le 2026-10-06
-  ([ADR-0002](../decisions/adr-0002-documentation-dans-le-depot.md)) :
-  `rules.md` → `reference/regles-metier.md`, `architecture.md` → `reference/architecture.md`,
+  ([ADR-0002](../decisions/adr-0002-documentation-in-the-repository.md)) :
+  `rules.md` → `reference/business-rules.md`, `architecture.md` → `reference/architecture.md`,
   création de `produit`, `base-de-donnees`, `frontend`, `exploitation`, `securite`,
-  `glossaire`, des ADR 0001 à 0005 et de `plan-action.md` ; captures régénérées.
+  `glossaire`, des ADR 0001 à 0005 et de `action-plan.md` ; captures régénérées.

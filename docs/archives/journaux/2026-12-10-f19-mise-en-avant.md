@@ -23,9 +23,9 @@
   - la description du dépôt GitHub.
 - **Documentation** :
   - `README.md` ;
-  - `docs/reference/produit.md` ;
-  - `docs/soutenir.md` ;
-  - `docs/reference/cartographie-et-resilience.md` (en-tête) ;
-  - `docs/plan-action.md` (§ F19, étape 5 faite ; F19 soldé ; reprise des mentions « restent les captures »
+  - `docs/reference/product.md` ;
+  - `docs/sponsoring.md` ;
+  - `docs/reference/mapping-and-resilience.md` (en-tête) ;
+  - `docs/action-plan.md` (§ F19, étape 5 faite ; F19 soldé ; reprise des mentions « restent les captures »
     perdues au rebase de #550).
 - **Commit** : mise en avant de la cartographie et résilience (F19, étape 5)

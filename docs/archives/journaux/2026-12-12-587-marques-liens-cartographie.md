@@ -10,6 +10,6 @@
 - **Pourquoi** : une marque 🔜 fausse fait croire qu'une fonction manque. La synthèse des règles ne compte pas ces
   tableaux de liens : elle était juste et ne change pas.
 - **Test** : aucun, la documentation seule change ; preuves citées ci-dessus.
-- **Documentation** : `docs/reference/processus/gestion-de-la-configuration.md`,
-  `docs/reference/processus/gestion-des-niveaux-de-service.md`.
+- **Documentation** : `docs/reference/practices/service-configuration-management.md`,
+  `docs/reference/practices/service-level-management.md`.
 - **Commit** : #587, marques des liens de la cartographie

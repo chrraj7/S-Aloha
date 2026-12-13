@@ -10,5 +10,5 @@
 - **Pourquoi** : décision du mainteneur du 2026-12-07 : pas de nouvelle version, S-Aloha reste en
   v1.1.0 avec les nouveautés sur `main`.
 - **Fichiers** : `scripts/publier-agent.sh`, `agent/SAloha.Agent/SAloha.Agent.csproj` (commentaires)
-- **Documentation** : `docs/reference/agent-d-inventaire.md` (§ 6), `docs/plan-action.md` (Versions)
+- **Documentation** : `docs/reference/inventory-agent.md` (§ 6), `docs/action-plan.md` (Versions)
 - **Commit** : agent sans release

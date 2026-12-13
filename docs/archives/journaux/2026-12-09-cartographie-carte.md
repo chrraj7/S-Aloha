@@ -2,7 +2,7 @@
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : étape 2 du chantier [F19](../../plan-action.md#cartographie-de-la-cmdb-et-résilience-f19) ([référence](../../reference/cartographie-et-resilience.md)).
+- **Quoi** : étape 2 du chantier [F19](../../action-plan.md#cartographie-de-la-cmdb-et-résilience-f19) ([référence](../../reference/mapping-and-resilience.md)).
   - Page Configuration › Cartographie (`/configuration/map`) : carte de la CMDB filtrée, ou d'un
     CI (`?ci=`), en trois tiers.
   - Onglets « Cartographie » de la fiche d'un service et « Reconstruction » de la fiche d'un CI ;
@@ -25,9 +25,9 @@
   - carte réelle rendue sur un banc d'essai hors du dépôt, avec des données fictives, et regardée
     en capture sans interface ;
   - `scripts/check-docs.py` sans erreur.
-- **Documentation** : `cartographie-et-resilience.md` (CAR-05 à CAR-07, CAR-10, CAR-11, CAR-15 ✅ ;
+- **Documentation** : `mapping-and-resilience.md` (CAR-05 à CAR-07, CAR-10, CAR-11, CAR-15 ✅ ;
   CAR-17, saisie faite), `adr-0031` (licences, morceau à part), `frontend.md`, `architecture.md`,
-  `processus/readme.md` (497 ✅, 10 🔜), `docs/plan-action.md`, note `changelog.d/car-carte.md`.
+  `practices/readme.md` (497 ✅, 10 🔜), `docs/action-plan.md`, note `changelog.d/car-carte.md`.
 - **Suite** : étape 3, la résilience (simulation d'une panne, cohérence, composants critiques,
   ordre et durée de reconstruction, relances des tests).
 - **Commit** : cartographie et résilience, étape 2 (CAR-10, CAR-11, CAR-15)

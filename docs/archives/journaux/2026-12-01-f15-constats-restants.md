@@ -15,5 +15,5 @@
 - **Comment** : chaque constat relu dans le code (`fichier:ligne` à jour de `main`) avant
   l'ouverture de son issue ; chaque issue rappelle ce qu'une PR doit porter (test qui échoue
   sans la correction, documentation dans la même PR, numéros de constat).
-- **Documentation** : `docs/plan-action.md` (§ Contenu des pages, constats restants)
+- **Documentation** : `docs/action-plan.md` (§ Contenu des pages, constats restants)
 - **Commit** : F15, constats restants

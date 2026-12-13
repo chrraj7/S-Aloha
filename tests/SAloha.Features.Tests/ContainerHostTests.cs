@@ -96,6 +96,7 @@ public class ContainerHostTests
         var refused = Assert.Throws<InvalidOperationException>(() =>
             ContainerHost.CheckToken(Config(ContainerHost.SampleToken, false), Env("Production"), NullLogger.Instance));
         Assert.Contains("Startup refused", refused.Message);
+        Assert.Contains("docs/reference/security.md", refused.Message);   // la page de sécurité, sous son nom anglais
         Assert.DoesNotContain(ContainerHost.SampleToken, refused.Message);   // le message nomme le réglage, pas sa valeur
         ContainerHost.CheckToken(Config(ContainerHost.SampleToken, true), Env("Production"), NullLogger.Instance);   // démonstration
         ContainerHost.CheckToken(Config(ContainerHost.SampleToken, false), Env("Development"), NullLogger.Instance);   // poste de développement

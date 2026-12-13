@@ -14,7 +14,7 @@
   prompt on French data would measure nothing useful, and the demo shows the product.
 - **Files**: `demo/donnees/` (loader, calibration script, three sets), `demo/annuaire/entrypoint.sh` (user name,
   messages), `tests/SAloha.Features.Tests/` (calibration tests: keys and names),
-  `docs/reference/processus/gestion-de-la-configuration.md` (CI name in CFG-05).
+  `docs/reference/practices/service-configuration-management.md` (CI name in CFG-05).
 - **Not in this batch**: comments and docstrings of the scripts (batch 7); a measure on a real model, on request only.
 - **Tests**: features 99/99 (both offline calibration checks included).
 - **Commit**: English edition, batch 4b.

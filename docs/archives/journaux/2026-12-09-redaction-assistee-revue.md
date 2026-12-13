@@ -48,7 +48,7 @@
   `features/SAloha.Features/AssistedDrafting/` (`AssistedDrafting.cs`, `DraftingSources.cs`,
   `Facts.cs`), `features/SAloha.Features/LanguageModel/Pseudonymizer.cs`,
   `features/SAloha.Features/Host/ApiClient.cs`, leurs tests
-- **Documentation** : `docs/reference/redaction-assistee.md` (RED-05, RED-07, RED-08),
-  `docs/reference/fonctionnalites-optionnelles.md` (OPT-24),
-  `docs/reference/processus/gestion-des-incidents.md` (INC-16), note du journal des versions
+- **Documentation** : `docs/reference/assisted-drafting.md` (RED-05, RED-07, RED-08),
+  `docs/reference/optional-features.md` (OPT-24),
+  `docs/reference/practices/incident-management.md` (INC-16), note du journal des versions
 - **Commit** : revue de code de F17 (#543)
