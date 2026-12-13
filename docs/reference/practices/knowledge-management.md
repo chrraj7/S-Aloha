@@ -1,153 +1,151 @@
-# 📚 Gestion des connaissances
+# 📚 Knowledge management
 
-> Pratique ITIL *Knowledge management*. Code : `backend/Modules/KnowledgeManagement`,
-> `frontend/src/modules/knowledge-management`. Préfixe des règles : **KB**. Socle commun et
-> conventions (✅ / 🔜, lots) : [règles métier](../business-rules.md).
+> ITIL practice *Knowledge management*. Code: `backend/Modules/KnowledgeManagement`,
+> `frontend/src/modules/knowledge-management`. Rule prefix: **KB**. Common core and
+> conventions (✅ / 🔜, batches): [business rules](../business-rules.md).
 
-<sub>[← Règles métier](../business-rules.md) · [Toutes les pratiques](readme.md)</sub>
+<sub>[← Business rules](../business-rules.md) · [All practices](readme.md)</sub>
 
-## 1. Objectif et périmètre
+## 1. Purpose and scope
 
-*Objectif ITIL : maintenir et améliorer l'utilisation efficace, efficiente et pratique
-de l'information et des connaissances dans toute l'organisation.*
+*ITIL purpose: maintain and improve the effective, efficient and convenient use
+of information and knowledge across the organisation.*
 
-Un **article** capitalise une solution, une procédure, une erreur connue ou une réponse
-fréquente, pour qu'elle serve à nouveau (résolution d'incident plus rapide, exécution de
-demande homogène). La pratique couvre la rédaction, la validation, la publication, la
-revue périodique et le retrait. Hors périmètre : la documentation du projet S-Aloha
-lui-même.
+An **article** captures a solution, a procedure, a known error or a frequent
+answer, so that it can be used again (faster incident resolution, consistent request
+fulfilment). The practice covers writing, validation, publication,
+periodic review and withdrawal. Out of scope: the documentation of the S-Aloha project
+itself.
 
-## 2. Rôles et droits
+## 2. Roles and rights
 
-| Rôle ITIL | Rôle applicatif | Responsabilités |
+| ITIL role | Application role | Responsibilities |
 |---|---|---|
-| Rédacteur | User | Rédige et met à jour les brouillons |
-| Responsable d'article | Responsable AD | Garant de l'exactitude, conduit les revues |
-| Gestionnaire des connaissances | Manager | Valide et publie, archive |
+| Author | User | Writes and updates the drafts |
+| Article owner | AD owner | Accountable for accuracy, leads the reviews |
+| Knowledge manager | Manager | Validates and publishes, archives |
 
-| Action | User | Manager | Admin | Statut |
+| Action | User | Manager | Admin | Status |
 |---|---|---|---|---|
-| Créer, modifier un brouillon | ✔ | ✔ | ✔ | ✅ |
-| Publier | ✘ | ✔ | ✔ | ✅ |
-| Retoucher un article publié | ✔ (repasse en Brouillon) | ✔ (reste publié) | ✔ | ✅ |
-| Soumettre son brouillon à publication | ✔ | — | — | ✅ KB-21 |
-| Confirmer à la revue, demander l'archivage | Responsable | ✔ | ✔ | ✅ KB-17 |
-| Archiver, réactiver | ✘ | ✔ | ✔ | ✅ KB-18 |
-| Supprimer | ✘ | ✘ | ✔ | ✅ |
+| Create, change a draft | ✔ | ✔ | ✔ | ✅ |
+| Publish | ✘ | ✔ | ✔ | ✅ |
+| Edit a published article | ✔ (back to Draft) | ✔ (stays published) | ✔ | ✅ |
+| Submit one's draft for publication | ✔ | — | — | ✅ KB-21 |
+| Confirm at review, request archiving | Owner | ✔ | ✔ | ✅ KB-17 |
+| Archive, reactivate | ✘ | ✔ | ✔ | ✅ KB-18 |
+| Delete | ✘ | ✘ | ✔ | ✅ |
 
-## 3. Données
+## 3. Data
 
-Champs communs (référence `KB-AAAA-NNNN`, titre, résumé = description, statut,
-responsable AD, créateur, dates) : [socle](../business-rules.md#5-rules-shared-by-the-practices).
+Common fields (reference `KB-YYYY-NNNN`, title, summary = description, status,
+AD owner, creator, dates): [common core](../business-rules.md#5-rules-shared-by-the-practices).
 
-| Champ | Type | Oblig. | Valeurs / règle | Statut |
+| Field | Type | Mand. | Values / rule | Status |
 |---|---|---|---|---|
-| `ArticleType` | texte 20 | ✔ | Solution, Procédure, Erreur connue, FAQ | ✅ |
-| `Content` | texte | à la publication | Contenu en Markdown, rendu sans HTML brut (KB-10) | ✅ |
-| `Keywords` | texte 300 | | Mots-clés, séparés par des virgules | ✅ |
-| `ReviewDate` | date | | Prochaine revue ; publication + 12 mois si vide (KB-11) | ✅ |
-| `PublishedBy`, `PublishedAt` | texte, date | auto | Publication (SOC-08) | ✅ |
-| `SubmittedAt`, `SubmittedBy` | date, texte | auto | Brouillon soumis à publication, effacé à la publication ou à l'archivage (KB-21) | ✅ |
-| `LastReviewedAt`, `LastReviewedBy` | date, texte | auto | Dernière revue confirmée (KB-17) | ✅ |
-| `ArchiveRequestedAt`, `ArchiveRequestedBy`, `ArchiveRequestReason` | date, texte, texte 500 | à la demande | Archivage demandé à la revue, soldé par la décision du gestionnaire (KB-17) | ✅ |
-| `HelpfulCount`, `NotHelpfulCount` | entier | auto | Retours des lecteurs sur la version publiée, remis à zéro à chaque publication | ✅ KB-13 |
-| `Version` | entier | auto | Incrémentée à chaque publication | ✅ KB-15 |
-| Versions (`KnowledgeArticleVersions`) | liste | auto | Version, titre, résumé, type, contenu, rédacteurs, publication ; supprimées avec l'article | ✅ KB-15 |
-| Votes (`KnowledgeFeedbacks`) | liste | auto | Un vote par lecteur et par article (utile ou non), modifiable | ✅ KB-13 |
+| `ArticleType` | text 20 | ✔ | Solution, Procedure, Known error, FAQ | ✅ |
+| `Content` | text | on publication | Content in Markdown, rendered without raw HTML (KB-10) | ✅ |
+| `Keywords` | text 300 | | Keywords, separated by commas | ✅ |
+| `ReviewDate` | date | | Next review; publication + 12 months if empty (KB-11) | ✅ |
+| `PublishedBy`, `PublishedAt` | text, date | auto | Publication (SOC-08) | ✅ |
+| `SubmittedAt`, `SubmittedBy` | date, text | auto | Draft submitted for publication, cleared on publication or archiving (KB-21) | ✅ |
+| `LastReviewedAt`, `LastReviewedBy` | date, text | auto | Last confirmed review (KB-17) | ✅ |
+| `ArchiveRequestedAt`, `ArchiveRequestedBy`, `ArchiveRequestReason` | date, text, text 500 | on request | Archiving requested at review, settled by the manager's decision (KB-17) | ✅ |
+| `HelpfulCount`, `NotHelpfulCount` | integer | auto | Readers' feedback on the published version, reset at each publication | ✅ KB-13 |
+| `Version` | integer | auto | Incremented at each publication | ✅ KB-15 |
+| Versions (`KnowledgeArticleVersions`) | list | auto | Version, title, summary, type, content, authors, publication; deleted with the article | ✅ KB-15 |
+| Votes (`KnowledgeFeedbacks`) | list | auto | One vote per reader and per article (useful or not), changeable | ✅ KB-13 |
 
-## 4. Cycle de vie
+## 4. Life cycle
 
 ```mermaid
 stateDiagram-v2
     direction LR
-    [*] --> Brouillon
-    Brouillon --> Publie : Manager, contenu
-    Publie --> Brouillon : retouche par un User
-    Publie --> Archive : Manager
-    Archive --> Brouillon : réactivation
-    Publie : Publié
-    Archive : Archivé
+    [*] --> Draft
+    Draft --> Published : Manager, content
+    Published --> Draft : edited by a User
+    Published --> Archived : Manager
+    Archived --> Draft : reactivation
 ```
 
-| De → Vers | Qui | Conditions (400 sinon) | Effets | Statut |
+| From → To | Who | Conditions (400 otherwise) | Effects | Status |
 |---|---|---|---|---|
-| — → Brouillon | Tous | Titre, type | Référence | ✅ |
-| Brouillon → Publié | Manager | Contenu renseigné | `PublishedAt`, `PublishedBy` ; `ReviewDate` par défaut (KB-11) ; soumission soldée ; version + 1, conservée (KB-15) ; quatre yeux (KB-16) | ✅ |
-| Publié → Brouillon | Auto | Retouche du titre, résumé, contenu ou type par un User, ou par un gestionnaire non Admin qui en serait le seul rédacteur (KB-16) | Publication effacée | ✅ |
-| Publié → Archivé | Manager | | Demande d'archivage soldée ; retiré des suggestions et de la recherche par défaut | ✅ KB-18 |
-| Archivé → Brouillon | Manager | | | ✅ KB-18 |
-| Brouillon → Archivé | Manager | Abandon d'un brouillon | | ✅ KB-18 |
+| — → Draft | Everyone | Title, type | Reference | ✅ |
+| Draft → Published | Manager | Content filled in | `PublishedAt`, `PublishedBy`; default `ReviewDate` (KB-11); submission settled; version + 1, kept (KB-15); four eyes (KB-16) | ✅ |
+| Published → Draft | Auto | Edit of the title, summary, content or type by a User, or by a non-Admin manager who would be its only author (KB-16) | Publication cleared | ✅ |
+| Published → Archived | Manager | | Archiving request settled; removed from suggestions and from search by default | ✅ KB-18 |
+| Archived → Draft | Manager | | | ✅ KB-18 |
+| Draft → Archived | Manager | Abandoning a draft | | ✅ KB-18 |
 
-## 5. Règles de gestion
+## 5. Business rules
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| KB-01 | Types d'article : Solution, Procédure, Erreur connue, FAQ ; résumé, contenu, mots-clés, date de revue | ✅ | |
-| KB-02 | **Publié** : gestionnaire uniquement, contenu obligatoire ; horodate `PublishedAt` / `PublishedBy`, effacés au retour en Brouillon | ✅ | |
-| KB-03 | **Retoucher un article publié** (titre, résumé, contenu ou type) le ramène en **Brouillon** ; la retouche par un gestionnaire vaut publication, sauf s'il serait le seul rédacteur de la nouvelle version (KB-16, hors Admin) : l'article repasse alors en Brouillon (décision tacite du 2026-11-09, #215) ; mots-clés, date de revue et responsable se modifient librement | ✅ | |
-| KB-04 | La **recherche** du registre porte sur le titre, la référence, les mots-clés et le contenu, sans tenir compte de la casse ; le registre ne renvoie pas le contenu (SOC-13). En tête du registre, le bloc « **Chercher d'abord** » interroge la **recherche hybride** (mots et sens) sur les articles publiés, problèmes établis et incidents résolus ([RAG-05](../search.md)) | ✅ | |
-| KB-05 | **Revue échue** : un article Publié dont la date de revue est passée remonte dans « Relances » des gestionnaires | ✅ | |
-| KB-10 | Le contenu est rendu en **Markdown** (titres, listes, code, citations, gras, italique, liens http(s) et mailto), sans interpréter de HTML brut ; onglet **Lecture** de la fiche | ✅ | |
-| KB-11 | À la publication, une date de revue vide est fixée à **publication + 12 mois** | ✅ | |
-| KB-12 | **Article d'erreur connue** créé depuis un problème (PRB-30) : type *Erreur connue*, titre, symptômes (description du problème) et contournement repris, relié au problème ; quand le problème est Clos *Corrigé*, l'article est proposé à l'archivage (Relances des gestionnaires) | ✅ ; brouillon d'article depuis un incident résolu, à la demande : [rédaction assistée](../assisted-drafting.md) (RED-01, 🔜) | |
-| KB-13 | **Retour des lecteurs** : « utile / pas utile » sur un article publié, un vote par utilisateur ; 3 « pas utile » de plus que d'« utile » le signalent en relance à son responsable | ✅ (vote modifiable ; signalé : notification au responsable au franchissement du seuil, console du responsable, Mon travail, et des gestionnaires, Relances ; une nouvelle publication repart sans votes) | 3 |
-| KB-14 | **Utilisation** : nombre d'incidents et de demandes reliés à l'article (INC-19), affiché sur la fiche | ✅ | |
-| KB-15 | **Versions** : chaque publication conserve la version précédente (contenu, auteur, date), consultable sur la fiche | ✅ (chaque publication est gardée : numéro, contenu, rédacteurs, publieur, date ; la retouche d'un article publié par un gestionnaire le republie en nouvelle version ; encadré « Versions publiées » de la fiche) | 3 |
-| KB-16 | **Quatre yeux** : un gestionnaire ne publie pas un article dont il est le seul rédacteur, sauf Admin | ✅ (rédacteurs : le créateur et quiconque a modifié le titre, le résumé, le type ou le contenu, d'après le journal d'audit ; 400 sinon ; vaut aussi à chaque republication : la retouche d'un article publié par son seul rédacteur le ramène en Brouillon, KB-03) ; un brouillon de la [rédaction assistée](../assisted-drafting.md) n'y change rien : l'assistance n'est pas un rédacteur (RED-10, 🔜) | 3 |
-| KB-17 | **Revue** : à la date de revue, le responsable (en personne ou par son groupe AD) ou un gestionnaire confirme l'article (nouvelle date de revue, un an par défaut, sans repasser en Brouillon) ou demande son archivage, motivé ; la demande remonte dans « Décisions » des gestionnaires | ✅ | |
-| KB-18 | **Archiver** et réactiver : gestionnaire uniquement ; transitions selon le § 4 (SOC-05) | ✅ | |
+| KB-01 | Article types: Solution, Procedure, Known error, FAQ; summary, content, keywords, review date | ✅ | |
+| KB-02 | **Published**: manager only, content mandatory; timestamps `PublishedAt` / `PublishedBy`, cleared on going back to Draft | ✅ | |
+| KB-03 | **Editing a published article** (title, summary, content or type) sends it back to **Draft**; an edit by a manager counts as publication, unless they would be the only author of the new version (KB-16, except Admin): the article then goes back to Draft (tacit decision of 2026-11-09, #215); keywords, review date and owner can be changed freely | ✅ | |
+| KB-04 | The register's **search** covers the title, the reference, the keywords and the content, case-insensitive; the register does not return the content (SOC-13). At the top of the register, the "**Search first**" block queries **hybrid search** (words and meaning) over published articles, established problems and resolved incidents ([RAG-05](../search.md)) | ✅ | |
+| KB-05 | **Review due**: a Published article whose review date has passed comes up in the managers' "Follow-ups" | ✅ | |
+| KB-10 | The content is rendered as **Markdown** (headings, lists, code, quotes, bold, italics, http(s) and mailto links), without interpreting raw HTML; **Reading** tab of the record | ✅ | |
+| KB-11 | On publication, an empty review date is set to **publication + 12 months** | ✅ | |
+| KB-12 | **Known error article** created from a problem (PRB-30): type *Known error*, title, symptoms (description of the problem) and workaround carried over, linked to the problem; when the problem is Closed *Fixed*, the article is suggested for archiving (managers' Follow-ups) | ✅; article draft from a resolved incident, on request: [assisted drafting](../assisted-drafting.md) (RED-01, 🔜) | |
+| KB-13 | **Readers' feedback**: "useful / not useful" on a published article, one vote per user; 3 more "not useful" than "useful" flag it as a follow-up to its owner | ✅ (changeable vote; flagged: notification to the owner when the threshold is crossed, console of the owner, My work, and of the managers, Follow-ups; a new publication starts again without votes) | 3 |
+| KB-14 | **Usage**: number of incidents and requests linked to the article (INC-19), shown on the record | ✅ | |
+| KB-15 | **Versions**: each publication keeps the previous version (content, author, date), viewable on the record | ✅ (each publication is kept: number, content, authors, publisher, date; an edit of a published article by a manager republishes it as a new version; "Published versions" box on the record) | 3 |
+| KB-16 | **Four eyes**: a manager does not publish an article of which they are the only author, except Admin | ✅ (authors: the creator and anyone who changed the title, summary, type or content, according to the audit log; 400 otherwise; also applies at each republication: an edit of a published article by its only author sends it back to Draft, KB-03); a draft from [assisted drafting](../assisted-drafting.md) changes nothing: the assistance is not an author (RED-10, 🔜) | 3 |
+| KB-17 | **Review**: at the review date, the owner (in person or through their AD group) or a manager confirms the article (new review date, one year by default, without going back to Draft) or requests its archiving, with a reason; the request comes up in the managers' "Decisions" | ✅ | |
+| KB-18 | **Archive** and reactivate: manager only; transitions per § 4 (SOC-05) | ✅ | |
 
-## 6. Délais, calculs et alertes
+## 6. Deadlines, calculations and alerts
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| KB-20 | Notifications (SOC-21) : brouillon soumis à publication → gestionnaires ; publication → rédacteur ; revue échue → responsable | ✅ | |
-| KB-21 | **Soumettre à publication** : un User marque son brouillon « prêt » (contenu exigé) ; il remonte dans « Décisions » des gestionnaires | ✅ | |
+| KB-20 | Notifications (SOC-21): draft submitted for publication → managers; publication → author; review due → owner | ✅ | |
+| KB-21 | **Submit for publication**: a User marks their draft "ready" (content required); it comes up in the managers' "Decisions" | ✅ | |
 
-## 7. Liens avec les autres pratiques
+## 7. Links with other practices
 
-| Lien | Sens | Règle | Statut |
+| Link | Direction | Rule | Status |
 |---|---|---|---|
-| Problème → Article | Erreur connue | KB-12, PRB-30 | ✅ |
-| Incident → Article | Solution utilisée (lien, compté par KB-14) ; suggestion | INC-19, KB-14 | ✅ (lien, utilisation ; suggestion par les cas similaires, [RAG-06, RAG-09](../search.md)) |
-| Demande → Article | Procédure d'exécution | Lien manuel | ✅ |
-| Changement → Article | Procédure de mise en œuvre | Lien manuel | ✅ |
+| Problem → Article | Known error | KB-12, PRB-30 | ✅ |
+| Incident → Article | Solution used (link, counted by KB-14); suggestion | INC-19, KB-14 | ✅ (link, usage; suggestion through the similar cases, [RAG-06, RAG-09](../search.md)) |
+| Request → Article | Fulfilment procedure | Manual link | ✅ |
+| Change → Article | Implementation procedure | Manual link | ✅ |
 
-## 8. Console et indicateurs
+## 8. Console and indicators
 
-Console ✅ : articles à revoir et articles d'erreur connue à archiver (Relances,
-gestionnaires, KB-12) ; brouillons soumis à publication et archivages demandés (Décisions,
-KB-21, KB-17) ; articles jugés peu utiles (Relances des gestionnaires, Mon travail du
-responsable, KB-13) ; mes articles (Mon travail).
+Console ✅: articles to review and known error articles to archive (Follow-ups,
+managers, KB-12); drafts submitted for publication and archiving requests (Decisions,
+KB-21, KB-17); articles judged not very useful (managers' Follow-ups, My work of the
+owner, KB-13); my articles (My work).
 
-| Indicateur | Calcul | Statut |
+| Indicator | Calculation | Status |
 |---|---|---|
-| Volumétrie par statut et par type | | ✅ (statut) / 🔜 |
-| Articles les plus utilisés | KB-14, top 10 | ✅ KB-30 ([REP-45](../reporting.md#7-compliance-and-metrics)) |
-| Part des articles à jour | Publiés dont la revue n'est pas échue | ✅ KB-31 (REP-45) |
-| Incidents résolus avec un article | Incidents résolus reliés à un article / incidents résolus | ✅ KB-32 (REP-45) |
+| Volume by status and by type | | ✅ (status) / 🔜 |
+| Most used articles | KB-14, top 10 | ✅ KB-30 ([REP-45](../reporting.md#7-compliance-and-metrics)) |
+| Share of up-to-date articles | Published ones whose review is not due | ✅ KB-31 (REP-45) |
+| Incidents resolved with an article | Resolved incidents linked to an article / resolved incidents | ✅ KB-32 (REP-45) |
 
 ## 9. API
 
-| Route | Policy | Rôle |
+| Route | Policy | Role |
 |---|---|---|
-| `GET /api/knowledge` (filtres `status`, `q`, `owner`), `GET /api/knowledge/{id}` | User | Registre (sans contenu), fiche |
-| `POST /api/knowledge`, `PUT /api/knowledge/{id}` | User (Publié : Manager) | Rédaction, transitions |
-| `DELETE /api/knowledge/{id}` | Admin | Suppression |
-| `POST /api/knowledge/{id}/submit` | User | Soumettre un brouillon à publication (KB-21) |
-| `POST /api/knowledge/{id}/review` (`{ nextReviewDate }`), `POST /api/knowledge/{id}/archive-request` (`{ reason }`) | Responsable de l'article, Manager | Revue confirmée, archivage demandé (KB-17) |
-| `GET /api/knowledge/{id}/usage` | User | Incidents et demandes reliés (KB-14) |
-| `GET /api/search/similar?type=incident&id=` | User | Suggestions pour un incident : cas similaires (INC-19, [RAG-06](../search.md)) |
-| `GET/POST /api/knowledge/{id}/feedback` (`helpful`) | User | Mon vote ; retour utile / pas utile sur un article publié (KB-13) |
-| `GET /api/knowledge/{id}/versions` | User | Versions publiées (KB-15) |
+| `GET /api/knowledge` (filters `status`, `q`, `owner`), `GET /api/knowledge/{id}` | User | Register (without content), record |
+| `POST /api/knowledge`, `PUT /api/knowledge/{id}` | User (Published: Manager) | Writing, transitions |
+| `DELETE /api/knowledge/{id}` | Admin | Deletion |
+| `POST /api/knowledge/{id}/submit` | User | Submit a draft for publication (KB-21) |
+| `POST /api/knowledge/{id}/review` (`{ nextReviewDate }`), `POST /api/knowledge/{id}/archive-request` (`{ reason }`) | Owner of the article, Manager | Review confirmed, archiving requested (KB-17) |
+| `GET /api/knowledge/{id}/usage` | User | Linked incidents and requests (KB-14) |
+| `GET /api/search/similar?type=incident&id=` | User | Suggestions for an incident: similar cases (INC-19, [RAG-06](../search.md)) |
+| `GET/POST /api/knowledge/{id}/feedback` (`helpful`) | User | My vote; useful / not useful feedback on a published article (KB-13) |
+| `GET /api/knowledge/{id}/versions` | User | Published versions (KB-15) |
 
-## 10. Scénarios d'acceptation
+## 10. Acceptance scenarios
 
-- **KB-02** — *Étant donné* un brouillon sans contenu, *quand* un Manager le publie, *alors* 400 ; un User qui publie, 403.
-- **KB-03** — *Étant donné* un article Publié, *quand* un User modifie son contenu, *alors* il repasse Brouillon, `PublishedAt` vide ; s'il ne modifie que les mots-clés, il reste Publié. *Étant donné* un article Publié dont un gestionnaire non Admin est le seul rédacteur, *quand* il en réécrit le contenu, *alors* il repasse Brouillon sans nouvelle version ; retouché par un autre gestionnaire, il reste Publié avec une version de plus.
-- **KB-10** — *Étant donné* un contenu « `# Étapes` » et « `<script>` », *alors* la fiche affiche un titre et le texte `<script>` échappé.
-- **KB-11** — *Quand* un Manager publie un article sans date de revue le 7 octobre 2026, *alors* sa date de revue est le 7 octobre 2027.
-- **KB-17** — *Étant donné* un article Publié dont Fara est responsable, *quand* Fara confirme l'article sans date, *alors* il reste Publié et sa revue passe à dans un an ; un autre User, 403.
-- **KB-18** — *Quand* un User archive un article, *alors* 403 ; un Manager, l'article passe Archivé.
-- **KB-21** — *Quand* un User soumet un brouillon avec contenu, *alors* il apparaît dans « Décisions » des gestionnaires jusqu'à sa publication.
-- **KB-12** — *Étant donné* un problème passé Erreur connue, *quand* on accepte la proposition, *alors* un brouillon *Erreur connue* reprend le contournement et est relié au problème.
+- **KB-02** — *Given* a draft without content, *when* a Manager publishes it, *then* 400; a User who publishes, 403.
+- **KB-03** — *Given* a Published article, *when* a User changes its content, *then* it goes back to Draft, `PublishedAt` empty; if they change only the keywords, it stays Published. *Given* a Published article whose only author is a non-Admin manager, *when* they rewrite its content, *then* it goes back to Draft without a new version; edited by another manager, it stays Published with one more version.
+- **KB-10** — *Given* a content "`# Steps`" and "`<script>`", *then* the record shows a heading and the text `<script>` escaped.
+- **KB-11** — *When* a Manager publishes an article without a review date on 7 October 2026, *then* its review date is 7 October 2027.
+- **KB-17** — *Given* a Published article owned by Fara, *when* Fara confirms the article without a date, *then* it stays Published and its review moves to one year later; another User, 403.
+- **KB-18** — *When* a User archives an article, *then* 403; a Manager, the article becomes Archived.
+- **KB-21** — *When* a User submits a draft with content, *then* it appears in the managers' "Decisions" until it is published.
+- **KB-12** — *Given* a problem moved to Known error, *when* the suggestion is accepted, *then* a *Known error* draft carries over the workaround and is linked to the problem.

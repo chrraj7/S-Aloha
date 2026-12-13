@@ -5,7 +5,7 @@
 > S-Aloha, which stores it in the **staging area** like any discovered asset. It **calls, it does
 > not listen**, collects **no user data** and only talks **HTTPS**, on
 > the organisation's network (on site or through its VPN). Rules: [CFG-58 to
-> CFG-64](practices/service-configuration-management.md#5-règles-de-gestion); decision:
+> CFG-64](practices/service-configuration-management.md#5-business-rules); decision:
 > [ADR-0026](../decisions/adr-0026-nomadic-inventory-agent.md).
 
 <sub>[← Service configuration management](practices/service-configuration-management.md) · [Operations](operations.md) · [Security](security.md) · [Architecture](architecture.md)</sub>
@@ -16,11 +16,11 @@
 |---|---|
 | **What for** | Inventorying the workstations (laptops, workstations of a site, closed servers) that the sweep, SNMP, the directory, SSH or WinRM do not fully see |
 | **What it sends** | Name, system, type, vendor, model, serial number, network interfaces, installed software, running services ([§ 4](#4-data-collected)) |
-| **Where it goes** | To the staging area of its token's perimeter, source “Agent”; matched, flagged as Shadow IT or end of support like the rest; **nothing enters the CMDB** without validation ([CFG-40, CFG-41](practices/service-configuration-management.md#5-règles-de-gestion)) |
-| **When** | When the service starts, then at the perimeter's interval: 24 hours by default, from 1 to 168, with a 10% jitter ([CFG-61](practices/service-configuration-management.md#5-règles-de-gestion)) |
+| **Where it goes** | To the staging area of its token's perimeter, source “Agent”; matched, flagged as Shadow IT or end of support like the rest; **nothing enters the CMDB** without validation ([CFG-40, CFG-41](practices/service-configuration-management.md#5-business-rules)) |
+| **When** | When the service starts, then at the perimeter's interval: 24 hours by default, from 1 to 168, with a 10% jitter ([CFG-61](practices/service-configuration-management.md#5-business-rules)) |
 | **Platforms** | Windows x64 (service under `LocalService`) and Linux x64 (systemd unit under a dedicated account); standalone single-file executable, no runtime to install |
-| **On the S-Aloha side** | A manager creates the enrolment tokens, follows the agents and sets the frequency (Configuration › Discovery, “Inventory agents” tab, [CFG-58 to CFG-62](practices/service-configuration-management.md#5-règles-de-gestion)); the console flags silent agents or agents behind in version |
-| **NIS 2 evidence** | The state of discovery (active and silent agents included) is attached to the inventory and maintenance requirements ([NIS-25](practices/nis2-compliance.md#5-règles-de-gestion)) |
+| **On the S-Aloha side** | A manager creates the enrolment tokens, follows the agents and sets the frequency (Configuration › Discovery, “Inventory agents” tab, [CFG-58 to CFG-62](practices/service-configuration-management.md#5-business-rules)); the console flags silent agents or agents behind in version |
+| **NIS 2 evidence** | The state of discovery (active and silent agents included) is attached to the inventory and maintenance requirements ([NIS-25](practices/nis2-compliance.md#5-business-rules)) |
 
 ## 2. Architecture
 
@@ -101,7 +101,7 @@ sequenceDiagram
 The enrolment token never submits a report; the agent identity only serves to submit
 those of one workstation, in one perimeter. Enrolled again in the same perimeter (new token, same
 name), the workstation replaces its previous identity, which is revoked, and keeps its staging asset
-([CFG-59](practices/service-configuration-management.md#5-règles-de-gestion)).
+([CFG-59](practices/service-configuration-management.md#5-business-rules)).
 
 ### 3.2 Cycle and API responses
 
@@ -128,7 +128,7 @@ stateDiagram-v2
 
 ### 3.3 Follow-up, revocation, update
 
-- **Follow-up** ([CFG-62](practices/service-configuration-management.md#5-règles-de-gestion)): the “Inventory agents” tab lists the agents of the managed perimeters with their staging asset; the console chases an agent **silent for more than 30 days** or of a **version older than the API's**.
+- **Follow-up** ([CFG-62](practices/service-configuration-management.md#5-business-rules)): the “Inventory agents” tab lists the agents of the managed perimeters with their staging asset; the console chases an agent **silent for more than 30 days** or of a **version older than the API's**.
 - **Revocation**: by the manager, agent by agent; the next report gets 401 and the agent erases its identity. A revoked token no longer enrols, without affecting the agents already enrolled.
 - **Update**: no automatic update (ADR-0026); the organisation deploys the new binary with its own tools (GPO, Intune, package manager, script): replace the file, then restart the service. The identity and the configuration are kept; running the installation script again asks for a new token and enrols the workstation again.
 
@@ -161,7 +161,7 @@ without sending anything: the organisation checks for itself what goes out.
 | Agent identity (`saa_…`) | Windows: encrypted by **DPAPI at machine scope**, in `%ProgramData%\S-Aloha\Agent` whose inheritance is cut (Administrators, SYSTEM, LocalService); Linux: `/var/lib/saloha-agent/identity.json`, **created as 0600** in a 0700 folder of the agent's account. It only serves to submit this workstation's reports |
 | Service account | Windows: `LocalService`; Linux: `saloha-agent` system account without a shell or home directory, without capabilities, read-only file system except its configuration and identity (`ProtectSystem=strict`), restricted address families |
 | Log | Never the token or the secret (the identity is written “agent 42”); failure reasons without request content; journald on Linux, event log (Application, source `saloha-agent`) on Windows |
-| Code | No automatic update and no signature provided: binaries published with their SHA-256 sums and a CI provenance attestation ([CFG-64](practices/service-configuration-management.md#5-règles-de-gestion)); the organisation signs if it wishes |
+| Code | No automatic update and no signature provided: binaries published with their SHA-256 sums and a CI provenance attestation ([CFG-64](practices/service-configuration-management.md#5-business-rules)); the organisation signs if it wishes |
 
 ## 6. Installation and commands
 
@@ -176,7 +176,7 @@ manager of the perimeter) and S-Aloha's HTTPS address reachable from the worksta
 > v1.1.1 does not have the `/api/agent/…` routes. Ready-to-download archives will come with the next
 > release.
 
-**Download and verify** ([CFG-64](practices/service-configuration-management.md#5-règles-de-gestion)):
+**Download and verify** ([CFG-64](practices/service-configuration-management.md#5-business-rules)):
 each [release](https://github.com/chrraj7/S-Aloha/releases) published since CFG-64 carries
 `saloha-agent-<version>-linux-x64.tar.gz` (binary, `install.sh`, systemd unit, tmpfiles
 rule), `saloha-agent-<version>-win-x64.zip` (`saloha-agent.exe`, `install.ps1`), each
@@ -273,7 +273,7 @@ With a runtime identifier, the project is published standalone, as a compressed 
 (about 40 MB, 33 MB as an archive); without one, it builds and is tested like a library.
 The version comes from `-p:Version` (that of the release, like the images).
 
-**Distribution** ([CFG-64](practices/service-configuration-management.md#5-règles-de-gestion)):
+**Distribution** ([CFG-64](practices/service-configuration-management.md#5-business-rules)):
 the [`agent.yml`](../../.github/workflows/agent.yml) workflow is triggered when the maintainer
 **publishes a release**: `scripts/publier-agent.sh` builds both archives and
 `SHA256SUMS`, `actions/attest-build-provenance` attests the archives, then they are

@@ -1,213 +1,212 @@
-# 🚨 Gestion des incidents
+# 🚨 Incident management
 
-> Pratique ITIL *Incident management*. Code : `backend/Modules/IncidentManagement`,
-> `frontend/src/modules/incident-management`. Préfixe des règles : **INC**. Socle commun et
-> conventions (✅ / 🔜, lots) : [règles métier](../business-rules.md).
-> Fonctionnalité optionnelle qui s'y greffe : [tri assisté des tickets](../assisted-ticket-triage.md)
-> (suggestions de catégorie, service, groupe et impact, panne probable ; règles TRI).
+> ITIL practice *Incident management*. Code: `backend/Modules/IncidentManagement`,
+> `frontend/src/modules/incident-management`. Rule prefix: **INC**. Common core and
+> conventions (✅ / 🔜, batches): [business rules](../business-rules.md).
+> Optional feature that plugs into it: [assisted ticket triage](../assisted-ticket-triage.md)
+> (suggestions of category, service, group and impact, probable outage; TRI rules).
 
-<sub>[← Règles métier](../business-rules.md) · [Toutes les pratiques](readme.md)</sub>
+<sub>[← Business rules](../business-rules.md) · [All practices](readme.md)</sub>
 
-## 1. Objectif et périmètre
+## 1. Purpose and scope
 
-*Objectif ITIL : minimiser l'impact négatif des incidents en rétablissant le
-fonctionnement normal du service le plus rapidement possible.*
+*ITIL purpose: minimise the negative impact of incidents by restoring normal
+service operation as quickly as possible.*
 
-Un **incident** est une interruption non planifiée d'un service, ou une baisse de sa
-qualité. La pratique couvre l'enregistrement, la priorisation, la prise en charge,
-l'escalade, la résolution et la clôture, ainsi que le traitement particulier de
-l'**incident majeur**. Hors périmètre : chercher la cause (→ [problèmes](problem-management.md)),
-traiter une demande prédéfinie (→ [demandes](service-request-management.md)).
+An **incident** is an unplanned interruption of a service, or a reduction in its
+quality. The practice covers recording, prioritisation, taking ownership,
+escalation, resolution and closure, as well as the particular handling of the
+**major incident**. Out of scope: looking for the cause (→ [problems](problem-management.md)),
+handling a predefined request (→ [requests](service-request-management.md)).
 
-## 2. Rôles et droits
+## 2. Roles and rights
 
-| Rôle ITIL | Rôle applicatif | Responsabilités |
+| ITIL role | Application role | Responsibilities |
 |---|---|---|
-| Gestionnaire des incidents | Manager | Supervise la file, déclare et pilote l'incident majeur, clôt |
-| Agent de support (niveaux 1 à 3) | User | Enregistre, prend en charge, diagnostique, résout |
-| Groupe de support | Groupe AD | Responsable d'un incident en attente d'un agent |
-| Administrateur | Admin | Droits du Manager, suppression |
+| Incident manager | Manager | Supervises the queue, declares and drives the major incident, closes |
+| Support agent (levels 1 to 3) | User | Records, takes ownership, diagnoses, resolves |
+| Support group | AD group | Owner of an incident waiting for an agent |
+| Administrator | Admin | Manager rights, deletion |
 
-| Action | User | Manager | Admin | Statut |
+| Action | User | Manager | Admin | Status |
 |---|---|---|---|---|
-| Créer, modifier, prendre en charge, résoudre | ✔ | ✔ | ✔ | ✅ |
-| Déclarer / retirer le caractère **majeur** | ✘ | ✔ | ✔ | ✅ INC-13 |
-| Clore | ✘ | ✔ | ✔ | ✅ INC-10 (manuelle ; automatique au terme de la fenêtre de réouverture) |
-| Rouvrir un incident résolu | ✔ | ✔ | ✔ | ✅ (motif et délais INC-11) |
-| Supprimer | ✘ | ✘ | ✔ | ✅ |
+| Create, change, take ownership, resolve | ✔ | ✔ | ✔ | ✅ |
+| Declare / withdraw **major** status | ✘ | ✔ | ✔ | ✅ INC-13 |
+| Close | ✘ | ✔ | ✔ | ✅ INC-10 (manual; automatic at the end of the reopening window) |
+| Reopen a resolved incident | ✔ | ✔ | ✔ | ✅ (reason and time limits INC-11) |
+| Delete | ✘ | ✘ | ✔ | ✅ |
 
-## 3. Données
+## 3. Data
 
-Champs communs (référence `INC-AAAA-NNNN`, titre, description, statut, responsable AD,
-créateur, dates) : [socle](../business-rules.md#5-rules-shared-by-the-practices).
+Common fields (reference `INC-YYYY-NNNN`, title, description, status, AD owner,
+creator, dates): [common core](../business-rules.md#5-rules-shared-by-the-practices).
 
-| Champ | Type | Oblig. | Valeurs / règle | Statut |
+| Field | Type | Mand. | Values / rule | Status |
 |---|---|---|---|---|
-| `Impact` / `Urgency` | texte 10 | ✔ | Faible, Moyen, Élevé / Faible, Moyenne, Élevée | ✅ |
-| `Priority` | texte 10 | calculé | P1–P4 ([matrice](../business-rules.md#6-priority)) | ✅ |
-| `Category` | texte 100 | | Catégorie active de la pratique, tirée du référentiel ([SOC-27](../business-rules.md), [ADM-50 à ADM-52](../administration.md)) ; saisie libre tant que la pratique n'a aucune catégorie active | ✅ |
-| `AffectedService` | texte 150 | | Nom du service, recopié du catalogue ; un libellé inconnu du catalogue reste un simple texte, sans SLA | ✅ |
-| `IsMajor` | booléen | | Incident majeur | ✅ |
-| `Resolution` | texte | à la résolution | Description de la résolution | ✅ |
-| `ResolvedAt`, `ClosedAt` | date UTC | auto | SOC-08 | ✅ |
-| `ServiceId` | lien | | Service du catalogue ([SLM-10](service-level-management.md)) ; un service retiré ne se choisit plus (SLM-15) | ✅ INC-20 |
-| `Channel` | texte 20 | | Portail, Téléphone, Courriel, Supervision, Sur place | ✅ INC-04 |
-| `CallerId`, `CallerDisplayName` | AD | | Utilisateur affecté (déclarant métier), notifié comme le déclarant | ✅ INC-05 |
-| `EscalationReason` | texte | à l'escalade | Motif de la dernière escalade vers un autre groupe ; l'historique garde chacun | ✅ INC-17 |
-| `OnHoldReason` | texte 30 | si En attente | Attente utilisateur, Attente fournisseur, Attente changement ; effacé à la sortie de l'attente | ✅ INC-07 |
-| `OnHoldSince`, `HeldMinutes` | date UTC, entier | auto | Début de l'attente en cours ; attente cumulée en minutes de service (INC-22) | ✅ |
-| `ResolutionCode` | texte 30 | à la résolution | Correctif appliqué, Contournement, Résolu sans action, Non reproductible, Doublon | ✅ |
-| `FirstResponseAt` | date UTC | auto | Première prise en charge (passage à En cours) | ✅ |
-| `ResolutionDueAt` | date UTC | calculé | Échéance de résolution tirée du SLA (§ 6) | ✅ INC-21 (partiel) |
-| `ResponseDueAt` | date UTC | calculé | Échéance de prise en charge (SLM-13) | ✅ INC-21 (partiel, comme `ResolutionDueAt`) |
-| `OccurredAt` | date UTC | | Début constaté de l'interruption, jamais postérieur à la déclaration (MTTD) ; saisi par l'API, pas encore dans le formulaire, qui le renvoie tel quel à l'enregistrement de la fiche | ✅ INC-27 |
-| `FirstContactResolution` | booléen | auto | Résolu au premier contact ; vide tant que non résolu | ✅ INC-23 |
-| `OwnerChanged` | booléen | auto | Le responsable a changé depuis la création (INC-23) | ✅ |
-| `ReopenCount` | entier | auto | Nombre de réouvertures | ✅ INC-11 |
-| `ReopenReason` | texte | à la réouverture | Motif de la dernière réouverture ; effacé à la résolution suivante (l'historique le garde) | ✅ INC-11 |
-| `ParentId` | lien | | Incident parent (même panne), un seul niveau, même périmètre ; supprimer le parent détache ses enfants | ✅ INC-16 |
-| `IsSecurity` | booléen | | Incident de nature sécurité (cyber) ; ne se retire plus après qualification | ✅ INC-40 |
-| `Nis2Important`, `PersonalDataBreach` | booléen + motif (`Nis2Reason`, `PersonalDataBreachReason`) | si cyber | Qualification réglementaire, avec `QualifiedAt`, `QualifiedBy` | ✅ INC-41 |
+| `Impact` / `Urgency` | text 10 | ✔ | Low, Medium, High | ✅ |
+| `Priority` | text 10 | calculated | P1–P4 ([matrix](../business-rules.md#6-priority)) | ✅ |
+| `Category` | text 100 | | Active category of the practice, taken from the reference data ([SOC-27](../business-rules.md), [ADM-50 to ADM-52](../administration.md)); free entry while the practice has no active category | ✅ |
+| `AffectedService` | text 150 | | Name of the service, copied from the catalogue; a label unknown to the catalogue stays plain text, without an SLA | ✅ |
+| `IsMajor` | boolean | | Major incident | ✅ |
+| `Resolution` | text | on resolution | Description of the resolution | ✅ |
+| `ResolvedAt`, `ClosedAt` | UTC date | auto | SOC-08 | ✅ |
+| `ServiceId` | link | | Catalogue service ([SLM-10](service-level-management.md)); a retired service can no longer be chosen (SLM-15) | ✅ INC-20 |
+| `Channel` | text 20 | | Portal, Phone, Email, Monitoring, On site | ✅ INC-04 |
+| `CallerId`, `CallerDisplayName` | AD | | Affected user (business declarer), notified like the declarer | ✅ INC-05 |
+| `EscalationReason` | text | on escalation | Reason for the last escalation to another group; the history keeps each one | ✅ INC-17 |
+| `OnHoldReason` | text 30 | if On hold | Awaiting user, Awaiting supplier, Awaiting change; cleared on leaving the hold | ✅ INC-07 |
+| `OnHoldSince`, `HeldMinutes` | UTC date, integer | auto | Start of the current hold; cumulative hold in service minutes (INC-22) | ✅ |
+| `ResolutionCode` | text 30 | on resolution | Fix applied, Workaround, Resolved without action, Not reproducible, Duplicate | ✅ |
+| `FirstResponseAt` | UTC date | auto | First taking of ownership (move to In progress) | ✅ |
+| `ResolutionDueAt` | UTC date | calculated | Resolution deadline taken from the SLA (§ 6) | ✅ INC-21 (partial) |
+| `ResponseDueAt` | UTC date | calculated | Response deadline (SLM-13) | ✅ INC-21 (partial, like `ResolutionDueAt`) |
+| `OccurredAt` | UTC date | | Observed start of the interruption, never later than the declaration (MTTD); entered through the API, not yet in the form, which sends it back unchanged when the record is saved | ✅ INC-27 |
+| `FirstContactResolution` | boolean | auto | Resolved at first contact; empty while unresolved | ✅ INC-23 |
+| `OwnerChanged` | boolean | auto | The owner has changed since creation (INC-23) | ✅ |
+| `ReopenCount` | integer | auto | Number of reopenings | ✅ INC-11 |
+| `ReopenReason` | text | on reopening | Reason for the last reopening; cleared at the next resolution (the history keeps it) | ✅ INC-11 |
+| `ParentId` | link | | Parent incident (same outage), a single level, same perimeter; deleting the parent detaches its children | ✅ INC-16 |
+| `IsSecurity` | boolean | | Security (cyber) incident; can no longer be withdrawn after qualification | ✅ INC-40 |
+| `Nis2Important`, `PersonalDataBreach` | boolean + reason (`Nis2Reason`, `PersonalDataBreachReason`) | if cyber | Regulatory qualification, with `QualifiedAt`, `QualifiedBy` | ✅ INC-41 |
 
-## 4. Cycle de vie
+## 4. Life cycle
 
 ```mermaid
 stateDiagram-v2
     direction LR
-    [*] --> Nouveau
-    Nouveau --> EnCours : prise en charge
-    Nouveau --> Resolu : résolution immédiate
-    EnCours --> EnAttente : motif
-    EnAttente --> EnCours : reprise
-    EnCours --> Resolu : résolution + code
-    Resolu --> EnCours : réouverture
-    Resolu --> Clos : gestionnaire ou 10 jours ouvrés
-    EnCours : En cours
-    EnAttente : En attente
-    Resolu : Résolu
+    [*] --> New
+    New --> InProgress : taking ownership
+    New --> Resolved : immediate resolution
+    InProgress --> OnHold : reason
+    OnHold --> InProgress : resumption
+    InProgress --> Resolved : resolution + code
+    Resolved --> InProgress : reopening
+    Resolved --> Closed : manager or 10 working days
+    InProgress : In progress
+    OnHold : On hold
 ```
 
-Seules les transitions ci-dessous sont permises (✅ INC-09, SOC-05) ; Résolu et Clos exigent
-une résolution.
+Only the transitions below are allowed (✅ INC-09, SOC-05); Resolved and Closed require
+a resolution.
 
-| De → Vers | Qui | Conditions (400 sinon) | Effets | Statut |
+| From → To | Who | Conditions (400 otherwise) | Effects | Status |
 |---|---|---|---|---|
-| — → Nouveau | Tous | Titre, impact, urgence | Référence, priorité | ✅ |
-| Nouveau → En cours | Tous | Responsable renseigné (utilisateur ou groupe) ; incident majeur : un gestionnaire pour responsable (INC-13) | `FirstResponseAt` | ✅ |
-| Nouveau → Résolu | Tous | Résolution et code ; incident majeur : un gestionnaire pour responsable (INC-13) | `ResolvedAt` ; résolu au premier contact (INC-23) | ✅ INC-23 |
-| En cours → En attente | Tous | `OnHoldReason` | Horloge SLA suspendue (INC-22) ; ni risque ni dépassement relevés pendant l'attente | ✅ INC-07 |
-| En attente → En cours | Tous | | `OnHoldReason` effacé, horloge reprise : l'attente, en heures de service, prolonge les échéances | ✅ INC-07, INC-22 |
-| En cours → Résolu | Tous | Résolution et `ResolutionCode` | `ResolvedAt` | ✅ |
-| Résolu → En cours | Tous | Motif ; dans les 10 jours ouvrés suivant la résolution | `ResolvedAt` effacé, `ReopenCount` + 1 | ✅ INC-11 |
-| Résolu → Clos | Manager, ou automatique après 10 jours ouvrés | | `ClosedAt` | ✅ INC-10 (Manager du périmètre ; automatique) |
-| Clos → … | — | Aucune : un nouvel incident est créé et relié | | ✅ INC-11 |
+| — → New | Everyone | Title, impact, urgency | Reference, priority | ✅ |
+| New → In progress | Everyone | Owner filled in (user or group); major incident: a manager as owner (INC-13) | `FirstResponseAt` | ✅ |
+| New → Resolved | Everyone | Resolution and code; major incident: a manager as owner (INC-13) | `ResolvedAt`; resolved at first contact (INC-23) | ✅ INC-23 |
+| In progress → On hold | Everyone | `OnHoldReason` | SLA clock paused (INC-22); neither risk nor breach recorded during the hold | ✅ INC-07 |
+| On hold → In progress | Everyone | | `OnHoldReason` cleared, clock resumed: the hold, in service hours, extends the deadlines | ✅ INC-07, INC-22 |
+| In progress → Resolved | Everyone | Resolution and `ResolutionCode` | `ResolvedAt` | ✅ |
+| Resolved → In progress | Everyone | Reason; within the 10 working days following the resolution | `ResolvedAt` cleared, `ReopenCount` + 1 | ✅ INC-11 |
+| Resolved → Closed | Manager, or automatic after 10 working days | | `ClosedAt` | ✅ INC-10 (Manager of the perimeter; automatic) |
+| Closed → … | — | None: a new incident is created and linked | | ✅ INC-11 |
 
-## 5. Règles de gestion
+## 5. Business rules
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| INC-01 | Incident créé au statut **Nouveau**, référence `INC-AAAA-NNNN` | ✅ | |
-| INC-02 | Priorité **P1–P4** calculée par la matrice impact × urgence ([socle § 6](../business-rules.md#6-priority)) | ✅ | |
-| INC-03 | **Résolu** ou **Clos** exige une résolution décrite, y compris aux modifications ultérieures (SOC-06) | ✅ | |
-| INC-04 | **Canal** de signalement enregistré (Portail, Téléphone, Courriel, Supervision, Sur place) | ✅ | 2 |
-| INC-05 | **Utilisateur affecté** (AD) distinct du créateur : un agent enregistre pour un utilisateur ; l'utilisateur affecté reçoit les notifications publiques (résolution) | ✅ | 2 |
-| INC-06 | **Prise en charge** : passer à En cours exige un responsable ; horodate `FirstResponseAt` (délai de prise en charge, INC-21) | ✅ | 1 |
-| INC-07 | **En attente** exige un motif fermé ; le temps passé En attente ne compte pas dans les délais SLA | ✅ (motif vérifié à l'entrée En attente : un incident déjà en attente avant la règle reste modifiable) | |
-| INC-08 | La résolution exige un **code de résolution** fermé ; *Doublon* exige un lien vers l'incident conservé | ✅ | 1 |
-| INC-09 | **Transitions contraintes** selon le § 4 (SOC-05) | ✅ | 1 |
-| INC-10 | **Clôture** par un Manager, ou **automatique** 10 jours ouvrés après la résolution sans réouverture, au terme de la fenêtre de réouverture d'INC-11 (décision du 2026-11-24, #335) ; la clôture automatique suit les conditions de la clôture manuelle (résolution décrite et codée, INC-08 ; déclarations réglementaires closes ou non requises, INC-43) et prévient le déclarant et l'utilisateur affecté (« Incident clos automatiquement ») | ✅ (manuelle : Manager du périmètre, un User est refusé en 403 ; automatique : relevé des événements datés, `IncidentAutoClose`) | 3 (auto) |
-| INC-11 | **Réouverture** d'un incident Résolu dans les 10 jours ouvrés, avec motif, `ReopenCount` + 1 ; au-delà, ou une fois Clos, un **nouvel** incident est créé et relié | ✅ | 1 |
-| INC-12 | **Incident majeur** : remonte dans la console des gestionnaires tant qu'il n'est ni Résolu ni Clos | ✅ | |
-| INC-13 | Seul un **Manager** déclare ou retire le caractère majeur ; un incident majeur a toujours priorité P1 ; il peut être déclaré sans responsable, mais ne sort de « Nouveau » qu'avec un Manager pour responsable | ✅ (sortie de « Nouveau » sans responsable : 400, et la résolution d'un parent le laisse ouvert, listé dans `unresolvedChildren` (INC-16) ; la console des gestionnaires le signale « Responsable à désigner » ; responsable nominatif, désigné par un Manager ; il est gestionnaire du périmètre de l'incident — rôle par périmètre, PER-03, lu dans l'annuaire — vérifié quand il est désigné ou que l'incident devient majeur ; annuaire injoignable : désignation acceptée et tracée au journal de l'API) | 1 |
-| INC-14 | **Ouvrir un problème lié** depuis l'incident : crée le problème avec les mêmes titre, description, impact, urgence, catégorie et service, dans le périmètre de l'incident (PER-04), puis relie les deux | ✅ | |
-| INC-15 | Un incident **majeur** ne passe à Résolu que relié à un **problème** (existant ou créé, INC-14) : la revue de l'incident majeur s'y conduit | ✅ | 2 |
-| INC-16 | **Incidents enfants** : un incident peut être rattaché à un incident parent (même panne) ; résoudre le parent résout ses enfants avec la même résolution, sauf un enfant **majeur sans problème relié** (INC-15, sans exception) ou **majeur Nouveau sans responsable** (INC-13), qui reste ouvert ; un parent résolu en **Doublon** laisse tous ses enfants ouverts (un doublon est relié à l'incident conservé, INC-08) : la réponse de la résolution liste les enfants laissés ouverts et la raison (`unresolvedChildren`) ; un majeur peut être rattaché comme enfant | ✅ (rattachement par la référence du parent, par tout rôle qui voit l'incident ; un seul niveau : le parent n'a pas de parent, l'enfant n'a pas d'enfants ; même périmètre ; ni soi-même ni un parent clos ; figé une fois l'incident résolu. Un enfant rattaché ne change pas de périmètre, ni un parent qui a des enfants **ouverts** rattachés (PER-07) : détacher d'abord (400 sinon) ; un enfant résolu ou clos, qui ne se détache plus, **suit le parent déplacé** dans le même enregistrement, avec ses déclarations et ses notifications, et son historique le montre (décision du 2026-11-10) ; un enfant terminé d'un troisième périmètre (lien hérité) retient encore le parent (400, décision du 2026-11-18). À la résolution du parent, ses enfants ouverts du même périmètre que lui (un lien hérité entre deux périmètres, d'avant cette règle, est gardé mais l'enfant ne suit pas), hors majeurs sans problème relié ou Nouveau sans responsable, et sauf si le parent est résolu en *Doublon*, passent Résolu avec sa résolution et son code, leur attente prend fin ; déclarant et utilisateur affecté notifiés ; encadré « Même panne » sur la fiche ; le rattachement et le détachement sont tracés dans l'historique de l'enfant, champ « incident parent », références de l'ancien et du nouveau parent, [SOC-20](../business-rules.md), #539) | 3 |
-| INC-17 | **Escalade fonctionnelle** : changer le responsable vers un autre groupe est tracé (SOC-20) avec un motif (`EscalationReason`, nouveau à chaque escalade) | ✅ | 2 |
-| INC-18 | **Escalade hiérarchique** : un P1, ou un incident dont l'échéance de résolution est dépassée, notifie les gestionnaires (SOC-21) | ✅ (notification des gestionnaires, relevé périodique) | |
-| INC-19 | **Suggestion de connaissance** : l'onglet Informations de la fiche présente les « **Cas similaires** » (articles publiés, problèmes établis, incidents résolus) par la recherche hybride ([RAG-06](../search.md)) ; relier en un clic l'élément retenu à l'incident : [RAG-09](../search.md) | ✅ (relier : ✅ RAG-09) ; brouillon d'article à la demande, sur un incident résolu sans article : [RED-01, RED-02](../assisted-drafting.md) (🔜, F17) | 2 |
+| INC-01 | Incident created with status **New**, reference `INC-YYYY-NNNN` | ✅ | |
+| INC-02 | Priority **P1–P4** calculated by the impact × urgency matrix ([common core § 6](../business-rules.md#6-priority)) | ✅ | |
+| INC-03 | **Resolved** or **Closed** requires a described resolution, including on later changes (SOC-06) | ✅ | |
+| INC-04 | Reporting **channel** recorded (Portal, Phone, Email, Monitoring, On site) | ✅ | 2 |
+| INC-05 | **Affected user** (AD) distinct from the creator: an agent records on behalf of a user; the affected user receives the public notifications (resolution) | ✅ | 2 |
+| INC-06 | **Taking ownership**: moving to In progress requires an owner; timestamps `FirstResponseAt` (response time, INC-21) | ✅ | 1 |
+| INC-07 | **On hold** requires a closed reason; the time spent On hold does not count in the SLA times | ✅ (reason checked on entering On hold: an incident already on hold before the rule stays editable) | |
+| INC-08 | Resolution requires a closed **resolution code**; *Duplicate* requires a link to the incident kept | ✅ | 1 |
+| INC-09 | **Constrained transitions** per § 4 (SOC-05) | ✅ | 1 |
+| INC-10 | **Closure** by a Manager, or **automatic** 10 working days after the resolution without reopening, at the end of INC-11's reopening window (decision of 2026-11-24, #335); the automatic closure follows the conditions of the manual closure (resolution described and coded, INC-08; regulatory notifications closed or not required, INC-43) and informs the declarer and the affected user ("Incident closed automatically") | ✅ (manual: Manager of the perimeter, a User is refused with 403; automatic: sweep of dated events, `IncidentAutoClose`) | 3 (auto) |
+| INC-11 | **Reopening** of a Resolved incident within 10 working days, with a reason, `ReopenCount` + 1; beyond that, or once Closed, a **new** incident is created and linked | ✅ | 1 |
+| INC-12 | **Major incident**: comes up in the managers' console as long as it is neither Resolved nor Closed | ✅ | |
+| INC-13 | Only a **Manager** declares or withdraws major status; a major incident always has priority P1; it can be declared without an owner, but leaves "New" only with a Manager as owner | ✅ (leaving "New" without an owner: 400, and the resolution of a parent leaves it open, listed in `unresolvedChildren` (INC-16); the managers' console flags it "Owner to appoint"; named owner, appointed by a Manager; they are a manager of the incident's perimeter — role per perimeter, PER-03, read from the directory — checked when they are appointed or when the incident becomes major; directory unreachable: appointment accepted and recorded in the API log) | 1 |
+| INC-14 | **Open a linked problem** from the incident: creates the problem with the same title, description, impact, urgency, category and service, in the incident's perimeter (PER-04), then links the two | ✅ | |
+| INC-15 | A **major** incident moves to Resolved only when linked to a **problem** (existing or created, INC-14): the major incident review is carried out there | ✅ | 2 |
+| INC-16 | **Child incidents**: an incident can be attached to a parent incident (same outage); resolving the parent resolves its children with the same resolution, except a **major child without a linked problem** (INC-15, without exception) or a **New major child without an owner** (INC-13), which stays open; a parent resolved as **Duplicate** leaves all its children open (a duplicate is linked to the incident kept, INC-08): the resolution's response lists the children left open and the reason (`unresolvedChildren`); a major incident can be attached as a child | ✅ (attached through the parent's reference, by any role that sees the incident; a single level: the parent has no parent, the child has no children; same perimeter; neither itself nor a closed parent; frozen once the incident is resolved. An attached child does not change perimeter, nor does a parent that has **open** attached children (PER-07): detach first (400 otherwise); a resolved or closed child, which can no longer be detached, **follows the moved parent** in the same save, with its notifications and its regulatory notifications, and its history shows it (decision of 2026-11-10); a finished child from a third perimeter (inherited link) still holds the parent back (400, decision of 2026-11-18). On the parent's resolution, its open children in the same perimeter as itself (an inherited link between two perimeters, from before this rule, is kept but the child does not follow), except major children without a linked problem or New without an owner, and unless the parent is resolved as *Duplicate*, move to Resolved with its resolution and code, their hold ends; declarer and affected user notified; "Same outage" box on the record; attaching and detaching are recorded in the child's history, field "parent incident", references of the former and new parent, [SOC-20](../business-rules.md), #539) | 3 |
+| INC-17 | **Functional escalation**: changing the owner to another group is recorded (SOC-20) with a reason (`EscalationReason`, new at each escalation) | ✅ | 2 |
+| INC-18 | **Hierarchical escalation**: a P1, or an incident whose resolution deadline has passed, notifies the managers (SOC-21) | ✅ (notification of the managers, periodic sweep) | |
+| INC-19 | **Knowledge suggestion**: the record's Information tab shows the "**Similar cases**" (published articles, established problems, resolved incidents) through hybrid search ([RAG-06](../search.md)); link the chosen item to the incident in one click: [RAG-09](../search.md) | ✅ (link: ✅ RAG-09); article draft on request, on a resolved incident without an article: [RED-01, RED-02](../assisted-drafting.md) (🔜, F17) | 2 |
 
-### Incidents de sécurité (cyber) et déclarations réglementaires
+### Security (cyber) incidents and regulatory notifications
 
-Un incident de nature cyber peut imposer des déclarations à délais légaux (NIS 2 :
-alerte précoce sous 24 h ; RGPD : notification sous 72 h) :
-[déclarations réglementaires](regulatory-notifications.md).
+A cyber incident may require notifications with legal deadlines (NIS 2:
+early warning within 24 h; GDPR: notification within 72 h):
+[regulatory notifications](regulatory-notifications.md).
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| INC-40 | **Nature sécurité (cyber)** : un incident est marqué « sécurité » (`IsSecurity`) à la création ou en cours de traitement, par tout rôle ; la fiche l'affiche en tête | ✅ | 2 |
-| INC-41 | **Qualification réglementaire** : un incident cyber est qualifié par un Manager du périmètre de l'incident (PER-06) — *incident important* au sens NIS 2 (oui / non, motif) et *violation de données personnelles* (oui / non, motif). Tant qu'il ne l'est pas, il figure dans le bloc « Urgent » des gestionnaires ; la qualification est attendue dans les 24 h suivant la prise de connaissance | ✅ | 2 |
-| INC-42 | **Déclarations associées** : la qualification crée, pour chaque régime retenu (NIS 2 si *important*, RGPD si *violation de données*), une **déclaration réglementaire** reliée à l'incident, au statut À déclarer ; une qualification « non » sur les deux régimes est tracée et ne crée rien | ✅ | 2 |
-| INC-43 | Un incident cyber ne passe pas à **Clos** tant qu'une de ses déclarations n'est ni Close ni Non requise (400, avec les références en cause) | ✅ | 2 |
-| INC-44 | Un incident cyber qualifié *important* au sens NIS 2 est proposé comme **incident majeur** (INC-13 : décision d'un Manager) | ✅ | 2 |
+| INC-40 | **Security (cyber) nature**: an incident is marked "security" (`IsSecurity`) at creation or during handling, by any role; the record shows it at the top | ✅ | 2 |
+| INC-41 | **Regulatory qualification**: a cyber incident is qualified by a Manager of the incident's perimeter (PER-06) — *significant incident* within the meaning of NIS 2 (yes / no, reason) and *personal data breach* (yes / no, reason). Until it is, it appears in the managers' "Urgent" block; the qualification is expected within 24 h of awareness | ✅ | 2 |
+| INC-42 | **Associated notifications**: the qualification creates, for each regime retained (NIS 2 if *significant*, GDPR if *data breach*), a **regulatory notification** linked to the incident, with status To declare; a "no" qualification on both regimes is recorded and creates nothing | ✅ | 2 |
+| INC-43 | A cyber incident does not move to **Closed** while one of its notifications is neither Closed nor Not required (400, with the references at fault) | ✅ | 2 |
+| INC-44 | A cyber incident qualified as *significant* within the meaning of NIS 2 is suggested as a **major incident** (INC-13: a Manager's decision) | ✅ | 2 |
 
-## 6. Délais, calculs et alertes
+## 6. Deadlines, calculations and alerts
 
-Les cibles viennent du **SLA en vigueur** du service affecté
-([niveaux de service](service-level-management.md)) : délais de prise en charge et de
-résolution par priorité, mesurés en échéances et en état SLA (INC-21, INC-22, INC-24).
+The targets come from the **Active SLA** of the affected service
+([service levels](service-level-management.md)): response and resolution
+times per priority, measured as deadlines and as an SLA state (INC-21, INC-22, INC-24).
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| INC-20 | Le service affecté est choisi dans le **catalogue** (`ServiceId`) ; l'ancien texte libre est repris à la migration | ✅ (liste du catalogue dans le formulaire ; un nom donné par l'API est retrouvé dans le catalogue, casse ignorée ; migration `ServiceCatalogLinks` : les noms connus rattachent l'incident au service) | |
-| INC-21 | **Échéances** calculées à la création et au changement de priorité : `ResolutionDueAt` = création + délai de résolution de la priorité (SLA du service) ; `ResponseDueAt` = création + délai de prise en charge (SLM-13). Sans SLA : pas d'échéance | ✅ (SLA En vigueur du service du catalogue, INC-20 ; recalculées quand la priorité ou le service change et à la sortie d'une attente, reprises au démarrage de l'API ; `ResponseDueAt` si le SLA a des délais de prise en charge) | |
-| INC-22 | Les délais se comptent en **heures de service** du service (SLM-14) et excluent le temps En attente | ✅ (échéance = création + délai + attente cumulée, comptés dans le calendrier du service ; 24 h/24 sans calendrier) | |
-| INC-23 | **Résolu au premier contact** : résolu sans passer par En cours, sans changement de responsable ni réouverture ; fixé à la première résolution, une réouverture le met à faux | ✅ | |
-| INC-24 | **SLA en risque** : moins de 25 % du délai de résolution restant ⇒ bloc « Urgent » de la console du responsable et des gestionnaires ; **SLA dépassé** ⇒ marqué sur la fiche et le registre | ✅ (état SLA calculé `slaState` : Dans le SLA, SLA en risque, SLA dépassé, SLA suspendu En attente, SLA respecté ou non une fois résolu, Sans SLA ; badge sur la fiche et colonne du registre ; console : Urgent du responsable et des gestionnaires) | |
-| INC-25 | Notifications (SOC-21) : affectation → responsable (ou membres du groupe) ; résolution → utilisateur affecté ; incident majeur déclaré → tous les gestionnaires ; SLA en risque → responsable | ✅ | |
-| INC-26 | Un incident **En attente** depuis plus de 5 jours ouvrés remonte en relance au responsable | ✅ (calcul `holdFollowUp` : console du responsable, Mon travail, et des gestionnaires, Relances ; notification au responsable, une fois par attente, par le relevé périodique) | 3 |
-| INC-27 | **Début constaté** (`OccurredAt`), facultatif, jamais postérieur à la déclaration (5 minutes de tolérance, 400 sinon) ; le MTTD en découle ([REP-11](../reporting.md)) | ✅ | |
+| INC-20 | The affected service is chosen from the **catalogue** (`ServiceId`); the former free text is carried over at migration | ✅ (catalogue list in the form; a name given through the API is found in the catalogue, case ignored; migration `ServiceCatalogLinks`: known names attach the incident to the service) | |
+| INC-21 | **Deadlines** calculated at creation and on a change of priority: `ResolutionDueAt` = creation + resolution time of the priority (the service's SLA); `ResponseDueAt` = creation + response time (SLM-13). Without an SLA: no deadline | ✅ (Active SLA of the catalogue service, INC-20; recalculated when the priority or the service changes and on leaving a hold, recomputed when the API starts; `ResponseDueAt` if the SLA has response times) | |
+| INC-22 | Times are counted in the service's **service hours** (SLM-14) and exclude the time On hold | ✅ (deadline = creation + time + cumulative hold, counted in the service's calendar; 24/7 without a calendar) | |
+| INC-23 | **Resolved at first contact**: resolved without going through In progress, without a change of owner or a reopening; set at the first resolution, a reopening sets it to false | ✅ | |
+| INC-24 | **SLA at risk**: less than 25 % of the resolution time remaining ⇒ "Urgent" block of the owner's and the managers' console; **SLA breached** ⇒ marked on the record and the register | ✅ (calculated SLA state `slaState`: Within SLA, SLA at risk, SLA breached, SLA suspended On hold, SLA met or missed once resolved, No SLA; badge on the record and register column; console: Urgent of the owner and the managers) | |
+| INC-25 | Notifications (SOC-21): assignment → owner (or members of the group); resolution → affected user; major incident declared → all managers; SLA at risk → owner | ✅ | |
+| INC-26 | An incident **On hold** for more than 5 working days comes up as a follow-up to the owner | ✅ (calculation `holdFollowUp`: console of the owner, My work, and of the managers, Follow-ups; notification to the owner, once per hold, by the periodic sweep) | 3 |
+| INC-27 | **Observed start** (`OccurredAt`), optional, never later than the declaration (5 minutes of tolerance, 400 otherwise); the MTTD follows from it ([REP-11](../reporting.md)) | ✅ | |
 
-## 7. Liens avec les autres pratiques
+## 7. Links with other practices
 
-| Lien | Sens | Règle | Statut |
+| Link | Direction | Rule | Status |
 |---|---|---|---|
-| Incident → Problème | Cause à rechercher | INC-14, INC-15 | ✅ |
-| Incident → CI | CI affecté | Lien manuel ; CI Retiré refusé (CFG-14) | ✅ |
-| Incident → Service / SLA | Service affecté, cibles | INC-20, INC-21 | ✅ |
-| Incident → Article | Solution utilisée, cas similaires | INC-19, RAG-06, RAG-09 | ✅ (suggestion, lien en un clic) |
-| Incident → Changement | Changement à l'origine de l'incident | Lien manuel ; indicateur CHG-33 | ✅ |
-| Incident → Déclaration réglementaire | Incident cyber à déclarer (NIS 2, RGPD) | INC-40 à INC-44, [DRG-01](regulatory-notifications.md) | ✅ |
+| Incident → Problem | Cause to look for | INC-14, INC-15 | ✅ |
+| Incident → CI | Affected CI | Manual link; Retired CI refused (CFG-14) | ✅ |
+| Incident → Service / SLA | Affected service, targets | INC-20, INC-21 | ✅ |
+| Incident → Article | Solution used, similar cases | INC-19, RAG-06, RAG-09 | ✅ (suggestion, link in one click) |
+| Incident → Change | Change that caused the incident | Manual link; indicator CHG-33 | ✅ |
+| Incident → Regulatory notification | Cyber incident to notify (NIS 2, GDPR) | INC-40 to INC-44, [DRG-01](regulatory-notifications.md) | ✅ |
 
-## 8. Console et indicateurs
+## 8. Console and indicators
 
-Console ✅ : incidents majeurs en cours (Urgent, gestionnaires ; « Responsable à désigner »
-tant qu'aucun responsable n'est désigné, INC-13) ; SLA en risque ou dépassé
-(Urgent : les miens, et ceux des périmètres gérés, INC-24) ; mes incidents ouverts (Mon
-travail) ; En attente depuis plus de 5 jours ouvrés (Mon travail du responsable, Relances des
-gestionnaires, INC-26). À venir : incidents non pris en charge depuis plus d'une heure
-(Décisions, gestionnaires, lot 2).
+Console ✅: ongoing major incidents (Urgent, managers; "Owner to appoint"
+as long as no owner is appointed, INC-13); SLA at risk or breached
+(Urgent: mine, and those of the managed perimeters, INC-24); my open incidents (My
+work); On hold for more than 5 working days (My work of the owner, Follow-ups of the
+managers, INC-26). To come: incidents not taken over for more than an hour
+(Decisions, managers, batch 2).
 
-| Indicateur | Calcul | Statut |
+| Indicator | Calculation | Status |
 |---|---|---|
-| MTTR incidents | Moyenne en heures (`ResolvedAt − CreatedAt`), incidents résolus ou clos | ✅ |
-| Incidents majeurs ouverts | Majeurs ni Résolu ni Clos | ✅ |
-| Volumétrie par statut | | ✅ |
-| Respect du SLA | Part des incidents résolus avant `ResolutionDueAt`, par service et priorité | ✅ global et par service ([REP-02, REP-41](../reporting.md)) / 🔜 INC-30 (par priorité) |
+| Incident MTTR | Average in hours (`ResolvedAt − CreatedAt`), resolved or closed incidents | ✅ |
+| Open major incidents | Major, neither Resolved nor Closed | ✅ |
+| Volume by status | | ✅ |
+| SLA compliance | Share of incidents resolved before `ResolutionDueAt`, by service and priority | ✅ overall and by service ([REP-02, REP-41](../reporting.md)) / 🔜 INC-30 (by priority) |
 | MTTD | `CreatedAt − OccurredAt` (INC-27) | ✅ [REP-11](../reporting.md) |
-| Délai moyen de prise en charge | `FirstResponseAt − CreatedAt` | ✅ INC-31 ([REP-16](../reporting.md#4-incidents)) |
-| Résolution au premier contact | Part INC-23 | ✅ [REP-12](../reporting.md) |
-| Taux de réouverture | Incidents avec `ReopenCount` > 0 / résolus | ✅ INC-33 (REP-16) |
-| Stock par ancienneté | Incidents ouverts par tranche d'âge (< 1 j, 1–3 j, 3–7 j, > 7 j) et priorité | ✅ trois tranches (< 24 h, 1 à 7 j, > 7 j, [REP-13](../reporting.md)) / 🔜 INC-34 (tranches cibles, priorité) |
+| Average response time | `FirstResponseAt − CreatedAt` | ✅ INC-31 ([REP-16](../reporting.md#4-incidents)) |
+| First contact resolution | Share INC-23 | ✅ [REP-12](../reporting.md) |
+| Reopening rate | Incidents with `ReopenCount` > 0 / resolved | ✅ INC-33 (REP-16) |
+| Backlog by age | Open incidents by age band (< 1 d, 1–3 d, 3–7 d, > 7 d) and priority | ✅ three bands (< 24 h, 1 to 7 d, > 7 d, [REP-13](../reporting.md)) / 🔜 INC-34 (target bands, priority) |
 
 ## 9. API
 
-| Route | Policy | Rôle |
+| Route | Policy | Role |
 |---|---|---|
-| `GET /api/incidents` (filtres `status`, `q`, `owner`), `GET /api/incidents/{id}` | User | Registre, fiche |
-| `POST /api/incidents`, `PUT /api/incidents/{id}` | User | Création, modification, transitions ; la résolution d'un parent renvoie `unresolvedChildren: [{ reference, reason }]` quand des enfants restent ouverts (INC-16) |
-| `DELETE /api/incidents/{id}` | Admin | Suppression (liens et déclarations réglementaires compris) |
-| `GET /api/incidents/{id}/family`, `PUT /api/incidents/{id}/parent` (`parentReference`, vide : détaché) | User | Parent et enfants d'un incident, rattachement (INC-16) |
-| `POST /api/incidents/{id}/qualification` (`nis2Important`, `nis2Reason`, `personalDataBreach`, `personalDataBreachReason`, `awareAt`) | Manager | Qualification réglementaire d'un incident cyber : crée les déclarations des régimes retenus, propose l'incident majeur (INC-41, INC-42, INC-44) |
-| `GET/POST /api/links`, `DELETE /api/links/{id}` | User | Liens (problème, CI, article…) |
+| `GET /api/incidents` (filters `status`, `q`, `owner`), `GET /api/incidents/{id}` | User | Register, record |
+| `POST /api/incidents`, `PUT /api/incidents/{id}` | User | Creation, change, transitions; the resolution of a parent returns `unresolvedChildren: [{ reference, reason }]` when children stay open (INC-16) |
+| `DELETE /api/incidents/{id}` | Admin | Deletion (links and regulatory notifications included) |
+| `GET /api/incidents/{id}/family`, `PUT /api/incidents/{id}/parent` (`parentReference`, empty: detached) | User | Parent and children of an incident, attachment (INC-16) |
+| `POST /api/incidents/{id}/qualification` (`nis2Important`, `nis2Reason`, `personalDataBreach`, `personalDataBreachReason`, `awareAt`) | Manager | Regulatory qualification of a cyber incident: creates the notifications of the regimes retained, suggests the major incident (INC-41, INC-42, INC-44) |
+| `GET/POST /api/links`, `DELETE /api/links/{id}` | User | Links (problem, CI, article…) |
 
-## 10. Scénarios d'acceptation
+## 10. Acceptance scenarios
 
-- **INC-03** — *Étant donné* un incident En cours sans résolution, *quand* on le passe à Résolu, *alors* 400 « Décrire la résolution… ».
-- **INC-06** — *Étant donné* un incident Nouveau sans responsable, *quand* on le passe à En cours, *alors* 400 ; avec un responsable, `FirstResponseAt` est posé.
-- **INC-07** — *Étant donné* un incident En cours, *quand* on le passe En attente sans motif, *alors* 400.
-- **INC-10** — *Étant donné* un incident résolu depuis plus de 10 jours ouvrés, *quand* le relevé des événements datés passe, *alors* il est Clos et l'utilisateur affecté est prévenu ; résolu depuis 8 jours, il reste Résolu ; un incident cyber avec une déclaration en cours reste Résolu.
-- **INC-11** — *Étant donné* un incident Clos, *quand* on le passe à En cours, *alors* 400 « créer un nouvel incident » ; Résolu depuis 2 jours, la réouverture passe et `ReopenCount` vaut 1.
-- **INC-13** — *Étant donné* un User, *quand* il coche « incident majeur », *alors* 403. *Étant donné* un incident majeur Nouveau sans responsable, *quand* on le passe à En cours ou Résolu, *alors* 400, et la console des gestionnaires l'affiche « Responsable à désigner » ; avec un gestionnaire pour responsable, la prise en charge passe.
-- **INC-15** — *Étant donné* un incident majeur sans problème relié, *quand* on le passe à Résolu, *alors* 400 qui demande de relier ou d'ouvrir un problème.
-- **INC-16** — *Étant donné* un parent avec trois enfants ouverts, dont un majeur sans problème relié et un majeur relié à un problème, *quand* on résout le parent, *alors* le majeur sans problème reste ouvert et figure dans `unresolvedChildren` avec la raison ; les deux autres passent Résolu. *Étant donné* un parent relié à l'incident conservé et un enfant non relié, *quand* on résout le parent en *Doublon*, *alors* l'enfant reste ouvert, sans code, et figure dans `unresolvedChildren`. *Étant donné* un enfant rattaché, *quand* on change son périmètre pour un autre que celui du parent, *alors* 400 et rien ne change ; détaché, il se déplace. *Étant donné* un parent avec un enfant ouvert rattaché, *quand* on change le périmètre du parent, *alors* 400 et rien ne change ; l'enfant détaché, le parent se déplace. *Étant donné* un parent avec un enfant résolu et un enfant ouvert, *quand* on change le périmètre du parent, *alors* 400 tant que l'enfant ouvert est rattaché ; celui-ci détaché, le parent se déplace et l'enfant résolu le suit, toujours rattaché, son changement de périmètre tracé dans son historique.
-- **INC-21** — *Étant donné* un service avec un SLA en vigueur (P2 = 8 h) et des heures de service 24/7, *quand* on crée un incident P2 à 10 h, *alors* `ResolutionDueAt` = 18 h le même jour.
+- **INC-03** — *Given* an In progress incident without a resolution, *when* it is moved to Resolved, *then* 400 "Describe the resolution…".
+- **INC-06** — *Given* a New incident without an owner, *when* it is moved to In progress, *then* 400; with an owner, `FirstResponseAt` is set.
+- **INC-07** — *Given* an In progress incident, *when* it is moved to On hold without a reason, *then* 400.
+- **INC-10** — *Given* an incident resolved more than 10 working days ago, *when* the sweep of dated events runs, *then* it is Closed and the affected user is informed; resolved 8 days ago, it stays Resolved; a cyber incident with an ongoing notification stays Resolved.
+- **INC-11** — *Given* a Closed incident, *when* it is moved to In progress, *then* 400: a new incident must be created; Resolved 2 days ago, the reopening goes through and `ReopenCount` is 1.
+- **INC-13** — *Given* a User, *when* they tick "major incident", *then* 403. *Given* a New major incident without an owner, *when* it is moved to In progress or Resolved, *then* 400, and the managers' console shows it as "Owner to appoint"; with a manager as owner, taking ownership goes through.
+- **INC-15** — *Given* a major incident without a linked problem, *when* it is moved to Resolved, *then* 400 asking to link or open a problem.
+- **INC-16** — *Given* a parent with three open children, one major without a linked problem and one major linked to a problem, *when* the parent is resolved, *then* the major child without a problem stays open and appears in `unresolvedChildren` with the reason; the other two move to Resolved. *Given* a parent linked to the incident kept and an unlinked child, *when* the parent is resolved as *Duplicate*, *then* the child stays open, without a code, and appears in `unresolvedChildren`. *Given* an attached child, *when* its perimeter is changed to one other than the parent's, *then* 400 and nothing changes; once detached, it moves. *Given* a parent with an attached open child, *when* the parent's perimeter is changed, *then* 400 and nothing changes; with the child detached, the parent moves. *Given* a parent with a resolved child and an open child, *when* the parent's perimeter is changed, *then* 400 as long as the open child is attached; once it is detached, the parent moves and the resolved child follows it, still attached, its change of perimeter recorded in its history.
+- **INC-21** — *Given* a service with an Active SLA (P2 = 8 h) and 24/7 service hours, *when* a P2 incident is created at 10:00, *then* `ResolutionDueAt` = 18:00 the same day.

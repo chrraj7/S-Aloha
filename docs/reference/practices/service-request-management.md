@@ -1,199 +1,196 @@
-# 🧾 Gestion des demandes de service
+# 🧾 Service request management
 
-> Pratique ITIL *Service request management*. Code :
+> ITIL practice *Service request management*. Code:
 > `backend/Modules/ServiceRequestManagement`, `frontend/src/modules/service-request-management`.
-> Préfixe des règles : **REQ**. Socle commun et conventions (✅ / 🔜, lots) :
-> [règles métier](../business-rules.md).
+> Rule prefix: **REQ**. Common core and conventions (✅ / 🔜, batches):
+> [business rules](../business-rules.md).
 
-<sub>[← Règles métier](../business-rules.md) · [Toutes les pratiques](readme.md)</sub>
+<sub>[← Business rules](../business-rules.md) · [All practices](readme.md)</sub>
 
-## 1. Objectif et périmètre
+## 1. Purpose and scope
 
-*Objectif ITIL : soutenir la qualité de service convenue en traitant, de manière
-efficace et conviviale, toutes les demandes de service prédéfinies initiées par les
-utilisateurs.*
+*ITIL purpose: support the agreed quality of a service by handling all
+pre-defined, user-initiated service requests in an effective and
+user-friendly manner.*
 
-Une **demande de service** est une sollicitation **prévue** : accès, matériel, logiciel,
-information. Elle suit un **modèle** connu à l'avance (catalogue de demandes), avec ou sans
-approbation. Hors périmètre : un dysfonctionnement (→ [incident](incident-management.md)),
-une modification non standard du SI (→ [changement](change-enablement.md)).
+A **service request** is a **planned** solicitation: access, hardware, software,
+information. It follows a **template** known in advance (request catalogue), with or without
+approval. Out of scope: a malfunction (→ [incident](incident-management.md)),
+a non-standard modification of the IT estate (→ [change](change-enablement.md)).
 
-## 2. Rôles et droits
+## 2. Roles and rights
 
-| Rôle ITIL | Rôle applicatif | Responsabilités |
+| ITIL role | Application role | Responsibilities |
 |---|---|---|
-| Demandeur | Tous (créateur) | Soumet, suit, annule, confirme la satisfaction |
-| Bénéficiaire | Utilisateur AD | Reçoit le service demandé (peut différer du demandeur) |
-| Approbateur | Manager | Approuve ou rejette |
-| Agent d'exécution | User (responsable) | Réalise la demande et ses tâches |
-| Gestionnaire du catalogue | Manager | Tient les modèles de demande |
+| Requester | Everyone (creator) | Submits, follows, cancels, confirms fulfilment |
+| Beneficiary | AD user | Receives the requested service (may differ from the requester) |
+| Approver | Manager | Approves or rejects |
+| Fulfilment agent | User (owner) | Fulfils the request and its tasks |
+| Catalogue manager | Manager | Maintains the request templates |
 
-| Action | User | Manager | Admin | Statut |
+| Action | User | Manager | Admin | Status |
 |---|---|---|---|---|
-| Soumettre, modifier, prendre en charge une demande approuvée | ✔ | ✔ | ✔ | ✅ |
-| Déclarer satisfaite une demande En cours | Responsable | ✔ | ✔ | ✅ REQ-25 |
-| Changer le responsable d'une demande En cours | Responsable | ✔ | ✔ | ✅ REQ-25 |
-| Approuver / rejeter | ✘ | ✔ | ✔ | ✅ |
-| Annuler sa propre demande avant traitement | Demandeur | ✔ | ✔ | ✅ REQ-09 |
-| Tenir le catalogue de demandes | ✘ | ✔ | ✔ | ✅ REQ-20, PER-13 |
-| Modifier l'échéance d'une demande issue d'un modèle à délai cible | ✘ | ✔ | ✔ | ✅ REQ-22 |
-| Changer le bénéficiaire | Demandeur | ✔ | ✔ | ✅ REQ-07 |
-| Changer l'objet demandé, le service ou le bénéficiaire d'une demande Satisfaite ou Close | ✘ | ✘ | ✘ | ✅ REQ-04 |
-| Supprimer | ✘ | ✘ | ✔ | ✅ |
+| Submit, change, take ownership of an approved request | ✔ | ✔ | ✔ | ✅ |
+| Declare an In progress request fulfilled | Owner | ✔ | ✔ | ✅ REQ-25 |
+| Change the owner of an In progress request | Owner | ✔ | ✔ | ✅ REQ-25 |
+| Approve / reject | ✘ | ✔ | ✔ | ✅ |
+| Cancel one's own request before handling | Requester | ✔ | ✔ | ✅ REQ-09 |
+| Maintain the request catalogue | ✘ | ✔ | ✔ | ✅ REQ-20, PER-13 |
+| Change the due date of a request from a template with a target time | ✘ | ✔ | ✔ | ✅ REQ-22 |
+| Change the beneficiary | Requester | ✔ | ✔ | ✅ REQ-07 |
+| Change the requested item, the service or the beneficiary of a Fulfilled or Closed request | ✘ | ✘ | ✘ | ✅ REQ-04 |
+| Delete | ✘ | ✘ | ✔ | ✅ |
 
-## 3. Données
+## 3. Data
 
-Champs communs (référence `REQ-AAAA-NNNN`, titre, description, statut, responsable AD,
-créateur = demandeur, dates) : [socle](../business-rules.md#5-rules-shared-by-the-practices).
+Common fields (reference `REQ-YYYY-NNNN`, title, description, status, AD owner,
+creator = requester, dates): [common core](../business-rules.md#5-rules-shared-by-the-practices).
 
-| Champ | Type | Oblig. | Valeurs / règle | Statut |
+| Field | Type | Mand. | Values / rule | Status |
 |---|---|---|---|---|
-| `RequestedItem` | texte 200 | ✔ | Objet demandé ; repris du modèle s'il est vide | ✅ |
-| `ServiceId`, `AffectedService` | lien, texte 150 | | Service du catalogue concerné et son nom recopié ([SLM-10](service-level-management.md)) | ✅ |
-| `RequestedFor`, `RequestedForDisplayName` | AD | | Bénéficiaire ; par défaut le demandeur (REQ-07) | ✅ |
-| `SatisfactionScore`, `SatisfactionComment`, `SatisfactionAt` | entier 1 à 5, texte, date | facultatif | Enquête de satisfaction du demandeur ou du bénéficiaire, une fois la demande close (REQ-32) | ✅ |
-| `AutoClosed` | booléen | auto | Close automatiquement 5 jours ouvrés après la satisfaction (REQ-11) | ✅ |
-| `ContestReason` | texte | à la contestation | Motif de la contestation d'une demande satisfaite, effacé à la satisfaction suivante (REQ-10) | ✅ |
-| `CancelReason` | texte | à la requalification | Motif d'annulation, avec la référence du changement ou de l'incident créé (REQ-12) | ✅ |
-| `DueDate` | date | | Échéance : calculée depuis le modèle à l'approbation (REQ-22) ; souhaitée, sans modèle à délai cible | ✅ |
-| `ApprovedBy`, `ApprovedAt` | texte, date | auto | Approbation (SOC-08) | ✅ |
-| `FulfilledAt`, `ClosedAt` | date UTC | auto | Satisfaction, clôture | ✅ |
-| `CatalogItemId` | lien | | Modèle du catalogue de demandes, choisi à la création ; sans modèle, demande libre (objet demandé obligatoire) | ✅ REQ-20 |
-| `RejectionReason` | texte | au rejet | Motif communiqué au demandeur | ✅ |
-| `CancelledAt` | date UTC | auto | Annulation | ✅ REQ-09 |
+| `RequestedItem` | text 200 | ✔ | Requested item; taken from the template if empty | ✅ |
+| `ServiceId`, `AffectedService` | link, text 150 | | Catalogue service concerned and its copied name ([SLM-10](service-level-management.md)) | ✅ |
+| `RequestedFor`, `RequestedForDisplayName` | AD | | Beneficiary; by default the requester (REQ-07) | ✅ |
+| `SatisfactionScore`, `SatisfactionComment`, `SatisfactionAt` | integer 1 to 5, text, date | optional | Satisfaction survey of the requester or the beneficiary, once the request is closed (REQ-32) | ✅ |
+| `AutoClosed` | boolean | auto | Closed automatically 5 working days after fulfilment (REQ-11) | ✅ |
+| `ContestReason` | text | on contesting | Reason for contesting a fulfilled request, cleared at the next fulfilment (REQ-10) | ✅ |
+| `CancelReason` | text | on requalification | Reason for the cancellation, with the reference of the change or incident created (REQ-12) | ✅ |
+| `DueDate` | date | | Due date: calculated from the template on approval (REQ-22); wished, without a template with a target time | ✅ |
+| `ApprovedBy`, `ApprovedAt` | text, date | auto | Approval (SOC-08) | ✅ |
+| `FulfilledAt`, `ClosedAt` | UTC date | auto | Fulfilment, closure | ✅ |
+| `CatalogItemId` | link | | Template from the request catalogue, chosen at creation; without a template, a free request (requested item mandatory) | ✅ REQ-20 |
+| `RejectionReason` | text | on rejection | Reason given to the requester | ✅ |
+| `CancelledAt` | UTC date | auto | Cancellation | ✅ REQ-09 |
 
-**Modèle de demande** (`RequestCatalogItems`, ✅ REQ-20) : nom (objet demandé), description,
-service du catalogue, approbation requise (oui/non), délai cible (heures de service), groupe
-d'exécution (AD), actif/inactif ; tâches prédéfinies (titre, responsable facultatif, ordre) ✅ REQ-24. Un modèle se désactive plutôt
-que de se supprimer (suppression refusée tant qu'une demande en vient).
+**Request template** (`RequestCatalogItems`, ✅ REQ-20): name (requested item), description,
+catalogue service, approval required (yes/no), target time (service hours), fulfilment
+group (AD), active/inactive; predefined tasks (title, optional owner, order) ✅ REQ-24. A template is deactivated rather
+than deleted (deletion refused while a request comes from it).
 
-**Tâche d'exécution** (`RequestTasks`, ✅ REQ-24) : titre, responsable AD (à défaut, celui de la
-demande), statut (À faire, En cours, Terminée, Annulée), ordre, venue du modèle ou ajoutée.
-Les tâches du modèle sont recopiées une fois, à l'approbation (ou à la création d'une demande
-pré-approuvée) ; on en ajoute à une demande approuvée ou en cours ; elles ne changent plus
-une fois la demande satisfaite. Une tâche ajoutée se supprime (gestionnaire) ; une tâche du
-modèle s'annule.
+**Fulfilment task** (`RequestTasks`, ✅ REQ-24): title, AD owner (failing that, the request's
+owner), status (To do, In progress, Done, Cancelled), order, from the template or added.
+The template's tasks are copied once, on approval (or at the creation of a
+pre-approved request); more can be added to an approved or in-progress request; they no longer change
+once the request is fulfilled. An added task can be deleted (manager); a template
+task is cancelled.
 
-## 4. Cycle de vie
+## 4. Life cycle
 
 ```mermaid
 stateDiagram-v2
     direction LR
-    [*] --> Soumise
-    [*] --> Approuvee : modèle sans approbation
-    Soumise --> Approuvee : Manager
-    Soumise --> Rejetee : Manager + motif
-    Soumise --> Annulee : demandeur
-    Approuvee --> EnCours : prise en charge
-    Approuvee --> Annulee : demandeur
-    Approuvee --> Soumise : objet, service ou bénéficiaire modifié
-    EnCours --> Soumise : objet, service ou bénéficiaire modifié
-    EnCours --> Satisfaite : tâches terminées
-    Satisfaite --> EnCours : non conforme
-    Satisfaite --> Close : confirmation ou 5 jours ouvrés
-    Approuvee : Approuvée
-    Rejetee : Rejetée
-    Annulee : Annulée
-    EnCours : En cours
+    [*] --> Submitted
+    [*] --> Approved : template without approval
+    Submitted --> Approved : Manager
+    Submitted --> Rejected : Manager + reason
+    Submitted --> Cancelled : requester
+    Approved --> InProgress : taking ownership
+    Approved --> Cancelled : requester
+    Approved --> Submitted : item, service or beneficiary changed
+    InProgress --> Submitted : item, service or beneficiary changed
+    InProgress --> Fulfilled : tasks done
+    Fulfilled --> InProgress : non-conforming
+    Fulfilled --> Closed : confirmation or 5 working days
+    InProgress : In progress
 ```
 
-**Transitions (✅ REQ-08)** : statuts Soumise, Approuvée, Rejetée, Annulée, En cours,
-Satisfaite, Close ; approbation réservée aux gestionnaires ; traitement seulement après
-approbation ; seules les transitions ci-dessous sont permises (SOC-05).
+**Transitions (✅ REQ-08)**: statuses Submitted, Approved, Rejected, Cancelled, In progress,
+Fulfilled, Closed; approval reserved for managers; handling only after
+approval; only the transitions below are allowed (SOC-05).
 
-| De → Vers | Qui | Conditions (400 sinon) | Effets | Statut |
+| From → To | Who | Conditions (400 otherwise) | Effects | Status |
 |---|---|---|---|---|
-| — → Soumise | Tous | Titre, objet demandé | Référence | ✅ |
-| — → Approuvée | Auto | Modèle sans approbation | `ApprovedBy` = « Modèle pré-approuvé » | ✅ REQ-21 |
-| Soumise → Approuvée | Manager | | `ApprovedAt`, `ApprovedBy` | ✅ |
-| Approuvée, En cours → Soumise | Auto | Objet demandé, service ou bénéficiaire modifié (par tout rôle) | Approbation effacée ; approbateurs notifiés | ✅ REQ-04 |
-| Soumise → Rejetée | Manager | Motif de rejet | | ✅ (motif) |
-| Soumise, Approuvée → Annulée | Demandeur, Manager | Pas encore En cours | `CancelledAt` | ✅ REQ-09 |
-| Approuvée → En cours | Tous | Responsable renseigné | | ✅ REQ-03 (approbation exigée), REQ-13 (responsable) |
-| En cours → Satisfaite | Responsable, Manager | Toutes les tâches Terminée ou Annulée | `FulfilledAt` | ✅ REQ-25 (responsable avant la modification, ou membre du groupe responsable ; sinon 400) |
-| Satisfaite → En cours | Demandeur, bénéficiaire, Manager | Motif (`ContestReason`) ; dans les 5 jours ouvrés | `FulfilledAt` effacé ; responsable notifié | ✅ REQ-10 |
-| Satisfaite → Close | Demandeur, Manager, ou auto après 5 jours ouvrés | | `ClosedAt` ; `AutoClosed` si automatique, demandeur notifié | ✅ REQ-11 |
-| Rejetée, Annulée, Close → … | — | Statuts finaux | | ✅ REQ-08 |
+| — → Submitted | Everyone | Title, requested item | Reference | ✅ |
+| — → Approved | Auto | Template without approval | `ApprovedBy` = "Pre-approved template" | ✅ REQ-21 |
+| Submitted → Approved | Manager | | `ApprovedAt`, `ApprovedBy` | ✅ |
+| Approved, In progress → Submitted | Auto | Requested item, service or beneficiary changed (by any role) | Approval cleared; approvers notified | ✅ REQ-04 |
+| Submitted → Rejected | Manager | Rejection reason | | ✅ (reason) |
+| Submitted, Approved → Cancelled | Requester, Manager | Not yet In progress | `CancelledAt` | ✅ REQ-09 |
+| Approved → In progress | Everyone | Owner filled in | | ✅ REQ-03 (approval required), REQ-13 (owner) |
+| In progress → Fulfilled | Owner, Manager | All tasks Done or Cancelled | `FulfilledAt` | ✅ REQ-25 (owner before the change, or member of the owning group; otherwise 400) |
+| Fulfilled → In progress | Requester, beneficiary, Manager | Reason (`ContestReason`); within 5 working days | `FulfilledAt` cleared; owner notified | ✅ REQ-10 |
+| Fulfilled → Closed | Requester, Manager, or auto after 5 working days | | `ClosedAt`; `AutoClosed` if automatic, requester notified | ✅ REQ-11 |
+| Rejected, Cancelled, Closed → … | — | Final statuses | | ✅ REQ-08 |
 
-## 5. Règles de gestion
+## 5. Business rules
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| REQ-01 | Demande créée au statut **Soumise**, référence `REQ-AAAA-NNNN` ; l'objet demandé est obligatoire | ✅ | |
-| REQ-02 | **Approuvée** et **Rejetée** : gestionnaire uniquement ; l'approbation horodate `ApprovedAt` / `ApprovedBy` | ✅ | |
-| REQ-03 | **En cours**, **Satisfaite** et **Close** exigent une demande approuvée : une demande **rejetée est terminée** | ✅ | |
-| REQ-04 | Revenir à Soumise ou passer à Rejetée **efface l'approbation** ; modifier l'objet demandé, le service ou le bénéficiaire d'une demande Approuvée ou En cours la **ramène à Soumise** (à approuver de nouveau) ; sur une demande Satisfaite ou Close, ils ne se modifient plus (400) | ✅ (décision du 2026-11-09 ; le titre et la description restent libres ; une demande d'un modèle sans approbation repasse aussi par un gestionnaire) | |
-| REQ-05 | `FulfilledAt` posé à Satisfaite, `ClosedAt` à Close, effacés à la sortie (SOC-08) | ✅ | |
-| REQ-06 | Un **rejet** exige un motif, communiqué au demandeur | ✅ | 1 |
-| REQ-07 | Le **bénéficiaire** vaut le demandeur par défaut ; une demande pour autrui garde les deux ; seuls le demandeur et un gestionnaire changent le bénéficiaire (400 sinon : il reçoit les droits de REQ-10 et REQ-32) | ✅ | 2 |
-| REQ-08 | **Transitions contraintes** selon le § 4 (SOC-05) ; Rejetée, Annulée et Close sont finales | ✅ | 1 |
-| REQ-09 | Statut **Annulée** : le demandeur (ou un Manager) annule une demande Soumise ou Approuvée, tant qu'elle n'est pas En cours | ✅ | 1 |
-| REQ-10 | **Contestation** : dans les 5 jours ouvrés, le demandeur ou le bénéficiaire renvoie une demande Satisfaite En cours, avec motif | ✅ | 2 |
-| REQ-11 | **Clôture** à la confirmation du demandeur, ou automatique 5 jours ouvrés après Satisfaite | ✅ | 3 |
-| REQ-12 | Une demande qui révèle un **besoin non standard** se requalifie : créer un changement (ou un incident) relié, puis annuler la demande avec ce motif (`CancelReason`, qui cite la référence créée) ; demandeur ou gestionnaire, demande Soumise ou Approuvée (mêmes droits que REQ-09) | ✅ (l'incident créé reprend le service de la demande et reçoit dès sa création ses échéances de résolution et de prise en charge, INC-21, SLM-13) | 2 |
-| REQ-13 | **En cours** exige un **responsable** : une demande approuvée sans responsable ne passe pas En cours (400 « Désigner le responsable… ») ; une demande du catalogue reçoit à l'approbation le groupe d'exécution de son modèle (REQ-23), le geste ne vaut donc que pour une demande libre ou un modèle sans groupe. La règle tient sur le statut visé : une contestation (REQ-10) envoyée sans responsable est refusée de même, et le responsable d'une demande En cours se remplace mais ne se retire pas (400 « Une demande En cours garde un responsable… ») ; une demande En cours restée sans responsable avant la règle se modifie encore | ✅ | 1 |
+| REQ-01 | Request created with status **Submitted**, reference `REQ-YYYY-NNNN`; the requested item is mandatory | ✅ | |
+| REQ-02 | **Approved** and **Rejected**: manager only; approval timestamps `ApprovedAt` / `ApprovedBy` | ✅ | |
+| REQ-03 | **In progress**, **Fulfilled** and **Closed** require an approved request: a **rejected request is finished** | ✅ | |
+| REQ-04 | Going back to Submitted or moving to Rejected **clears the approval**; changing the requested item, the service or the beneficiary of an Approved or In progress request **sends it back to Submitted** (to be approved again); on a Fulfilled or Closed request, they can no longer be changed (400) | ✅ (decision of 2026-11-09; the title and description stay free; a request from a template without approval also goes back through a manager) | |
+| REQ-05 | `FulfilledAt` set on Fulfilled, `ClosedAt` on Closed, cleared on leaving (SOC-08) | ✅ | |
+| REQ-06 | A **rejection** requires a reason, given to the requester | ✅ | 1 |
+| REQ-07 | The **beneficiary** defaults to the requester; a request on behalf of someone else keeps both; only the requester and a manager change the beneficiary (400 otherwise: they receive the rights of REQ-10 and REQ-32) | ✅ | 2 |
+| REQ-08 | **Constrained transitions** per § 4 (SOC-05); Rejected, Cancelled and Closed are final | ✅ | 1 |
+| REQ-09 | **Cancelled** status: the requester (or a Manager) cancels a Submitted or Approved request, as long as it is not In progress | ✅ | 1 |
+| REQ-10 | **Contesting**: within 5 working days, the requester or the beneficiary sends a Fulfilled request back to In progress, with a reason | ✅ | 2 |
+| REQ-11 | **Closure** on the requester's confirmation, or automatic 5 working days after Fulfilled | ✅ | 3 |
+| REQ-12 | A request that reveals a **non-standard need** is requalified: create a linked change (or incident), then cancel the request with that reason (`CancelReason`, which cites the reference created); requester or manager, Submitted or Approved request (same rights as REQ-09) | ✅ (the incident created takes the request's service and receives its resolution and response deadlines as soon as it is created, INC-21, SLM-13) | 2 |
+| REQ-13 | **In progress** requires an **owner**: an approved request without an owner does not move to In progress (400 "Appoint the request owner…"); a catalogue request receives its template's fulfilment group on approval (REQ-23), so the step only applies to a free request or a template without a group. The rule holds on the target status: a contest (REQ-10) sent without an owner is refused likewise, and the owner of an In progress request can be replaced but not removed (400 "A request In progress keeps an owner…"); an In progress request left without an owner before the rule can still be changed | ✅ | 1 |
 
-### Catalogue de demandes
+### Request catalogue
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| REQ-20 | **Catalogue de demandes** tenu par les gestionnaires : chaque demande se crée depuis un **modèle actif** ; l'objet demandé et le service en sont repris | ✅ (page « Catalogue de demandes » ; modèle choisi à la création, objet et service repris ; sans modèle, demande libre) | |
-| REQ-21 | Un modèle **sans approbation** crée la demande directement **Approuvée** (« Modèle pré-approuvé »), comme un changement standard | ✅ | |
-| REQ-22 | **Échéance** = soumission (ou approbation si requise) + délai cible du modèle, en heures de service (SLM-14) ; celle d'une demande issue d'un modèle à délai cible n'est modifiable que par un Manager ; sans délai cible, l'échéance souhaitée reste libre (§ 3) | ✅ (calculée à l'approbation, ou à la création pré-approuvée, dans le calendrier du service du modèle ; la fiche renvoie le seul jour : le même jour garde l'heure calculée et n'est pas une modification) | |
-| REQ-23 | Le **groupe d'exécution** du modèle devient le responsable de la demande approuvée | ✅ (si la demande n'a pas encore de responsable) | |
-| REQ-24 | **Tâches d'exécution** : les tâches prédéfinies du modèle sont créées à l'approbation, chacune avec son responsable ; on peut en ajouter | ✅ | 3 |
-| REQ-25 | **Satisfaite** exige que toutes les tâches soient Terminée ou Annulée ; elle est déclarée par le responsable (ou un membre du groupe responsable) ou par un gestionnaire (§ 4). Le **responsable** d'une demande En cours n'est changé que par le responsable en place (ou un membre du groupe responsable) ou par un gestionnaire du périmètre (400 sinon) : un tiers ne se désigne pas pour satisfaire à l'envoi suivant | ✅ | 3 |
+| REQ-20 | **Request catalogue** maintained by the managers: each request is created from an **active template**; the requested item and the service are taken from it | ✅ ("Request catalogue" page; template chosen at creation, item and service taken from it; without a template, a free request) | |
+| REQ-21 | A template **without approval** creates the request directly **Approved** ("Pre-approved template"), like a standard change | ✅ | |
+| REQ-22 | **Due date** = submission (or approval if required) + the template's target time, in service hours (SLM-14); that of a request from a template with a target time can be changed only by a Manager; without a target time, the wished due date stays free (§ 3) | ✅ (calculated on approval, or at the pre-approved creation, in the calendar of the template's service; the record sends back only the day: the same day keeps the calculated time and is not a change) | |
+| REQ-23 | The template's **fulfilment group** becomes the owner of the approved request | ✅ (if the request does not yet have an owner) | |
+| REQ-24 | **Fulfilment tasks**: the template's predefined tasks are created on approval, each with its owner; more can be added | ✅ | 3 |
+| REQ-25 | **Fulfilled** requires all tasks to be Done or Cancelled; it is declared by the owner (or a member of the owning group) or by a manager (§ 4). The **owner** of an In progress request is changed only by the current owner (or a member of the owning group) or by a manager of the perimeter (400 otherwise): a third party cannot appoint themselves to fulfil on the next submission | ✅ | 3 |
 
-## 6. Délais, calculs et alertes
+## 6. Deadlines, calculations and alerts
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| REQ-30 | Une demande est **en retard** si son échéance est passée et qu'elle n'est ni Satisfaite, ni Close, ni Rejetée, ni Annulée ; même règle de date que PRB-19 (en retard le lendemain) | ✅ (`overdue` sur la fiche et le registre ; console, Relances des gestionnaires ; notification au responsable et aux gestionnaires, une fois ; une échéance saisie au jour court jusqu'à minuit, heure de l'organisation, une échéance calculée par le délai du modèle se compare à minuit du jour, [ORG-11, ORG-12](../organisation.md)) | |
-| REQ-31 | Notifications (SOC-21) : soumission → approbateurs ; approbation ou rejet → demandeur ; affectation → responsable ; satisfaction → demandeur et bénéficiaire | ✅ | |
-| REQ-32 | **Enquête de satisfaction** à la clôture (note 1 à 5, commentaire), facultative | ✅ | 3 |
+| REQ-30 | A request is **overdue** if its due date has passed and it is neither Fulfilled, Closed, Rejected nor Cancelled; same date rule as PRB-19 (overdue the next day) | ✅ (`overdue` on the record and the register; console, managers' Follow-ups; notification to the owner and the managers, once; a due date entered as a day runs until midnight, organisation time, a due date calculated by the template's time is compared with midnight of the day, [ORG-11, ORG-12](../organisation.md)) | |
+| REQ-31 | Notifications (SOC-21): submission → approvers; approval or rejection → requester; assignment → owner; fulfilment → requester and beneficiary | ✅ | |
+| REQ-32 | **Satisfaction survey** at closure (score 1 to 5, comment), optional | ✅ | 3 |
 
-## 7. Liens avec les autres pratiques
+## 7. Links with other practices
 
-| Lien | Sens | Règle | Statut |
+| Link | Direction | Rule | Status |
 |---|---|---|---|
-| Demande → Service | Service du catalogue concerné | REQ-20, SLM-10 | ✅ |
-| Demande → Changement | Besoin non standard | REQ-12 | ✅ (requalification ou lien manuel) |
-| Demande → CI | Matériel ou logiciel fourni | Lien manuel | ✅ |
-| Demande → Article | Procédure d'exécution | Lien manuel | ✅ |
+| Request → Service | Catalogue service concerned | REQ-20, SLM-10 | ✅ |
+| Request → Change | Non-standard need | REQ-12 | ✅ (requalification or manual link) |
+| Request → CI | Hardware or software supplied | Manual link | ✅ |
+| Request → Article | Fulfilment procedure | Manual link | ✅ |
 
-## 8. Console et indicateurs
+## 8. Console and indicators
 
-Console ✅ : demandes Soumise dans « Décisions » (gestionnaires) ; demandes en retard
-(Relances, gestionnaires, REQ-30) ; mes demandes ouvertes (Mon travail). À venir : demandes approuvées non
-prises en charge depuis plus d'un jour ouvré (Relances, lot 2).
+Console ✅: Submitted requests in "Decisions" (managers); overdue requests
+(Follow-ups, managers, REQ-30); my open requests (My work). To come: approved requests not
+taken over for more than one working day (Follow-ups, batch 2).
 
-| Indicateur | Calcul | Statut |
+| Indicator | Calculation | Status |
 |---|---|---|
-| Volumétrie par statut | | ✅ |
-| Délai moyen de traitement | `FulfilledAt − CreatedAt`, par modèle | ✅ REQ-40 ([REP-60](../reporting.md#9-requests)) |
-| Respect des délais | Part des demandes satisfaites au plus tard à l'échéance ; une échéance saisie est un jour, tenu jusqu'à sa fin pour l'organisation (ORG-11), une échéance calculée un instant | ✅ REQ-41 |
-| Taux d'approbation | Approuvées / (approuvées + rejetées), par modèle | ✅ REQ-42 |
-| Satisfaction moyenne | REQ-32, avec la répartition des notes | ✅ REQ-43 |
+| Volume by status | | ✅ |
+| Average fulfilment time | `FulfilledAt − CreatedAt`, per template | ✅ REQ-40 ([REP-60](../reporting.md#9-requests)) |
+| Time compliance | Share of requests fulfilled no later than the due date; an entered due date is a day, held until its end for the organisation (ORG-11), a calculated due date an instant | ✅ REQ-41 |
+| Approval rate | Approved / (approved + rejected), per template | ✅ REQ-42 |
+| Average satisfaction | REQ-32, with the distribution of scores | ✅ REQ-43 |
 
 ## 9. API
 
-| Route | Policy | Rôle |
+| Route | Policy | Role |
 |---|---|---|
-| `GET /api/requests` (filtres `status`, `q`, `owner`), `GET /api/requests/{id}` | User | Registre, fiche |
-| `POST /api/requests`, `PUT /api/requests/{id}` | User (Approuvée/Rejetée : Manager) | Création, modification, transitions |
-| `DELETE /api/requests/{id}` | Admin | Suppression |
-| `GET/POST /api/requests/{id}/tasks`, `PUT …/tasks/{taskId}`, `DELETE …/tasks/{taskId}` (Manager) | User | Tâches d'exécution (REQ-24, REQ-25) |
-| `POST /api/requests/{id}/satisfaction` (`score`, `comment`) | Demandeur, bénéficiaire | Enquête de satisfaction d'une demande close (REQ-32) |
-| `POST /api/requests/{id}/requalify` (`target` : `change` ou `incident`, `reason`) | Demandeur, Manager | Requalification d'un besoin non standard : changement ou incident créé et relié, demande annulée (REQ-12) |
-| `GET /api/request-catalog` (`?all=true` : désactivés compris), `GET /api/request-catalog/{id}` | User | Catalogue de demandes (REQ-20) |
-| `POST/PUT /api/request-catalog[/{id}]` | gestionnaire d'un périmètre ([PER-13](../perimeters.md)) | Tenue du catalogue |
-| `DELETE /api/request-catalog/{id}` | Admin | Suppression d'un modèle dont aucune demande ne vient |
+| `GET /api/requests` (filters `status`, `q`, `owner`), `GET /api/requests/{id}` | User | Register, record |
+| `POST /api/requests`, `PUT /api/requests/{id}` | User (Approved/Rejected: Manager) | Creation, change, transitions |
+| `DELETE /api/requests/{id}` | Admin | Deletion |
+| `GET/POST /api/requests/{id}/tasks`, `PUT …/tasks/{taskId}`, `DELETE …/tasks/{taskId}` (Manager) | User | Fulfilment tasks (REQ-24, REQ-25) |
+| `POST /api/requests/{id}/satisfaction` (`score`, `comment`) | Requester, beneficiary | Satisfaction survey of a closed request (REQ-32) |
+| `POST /api/requests/{id}/requalify` (`target`: `change` or `incident`, `reason`) | Requester, Manager | Requalification of a non-standard need: change or incident created and linked, request cancelled (REQ-12) |
+| `GET /api/request-catalog` (`?all=true`: deactivated included), `GET /api/request-catalog/{id}` | User | Request catalogue (REQ-20) |
+| `POST/PUT /api/request-catalog[/{id}]` | manager of a perimeter ([PER-13](../perimeters.md)) | Maintaining the catalogue |
+| `DELETE /api/request-catalog/{id}` | Admin | Deletion of a template from which no request comes |
 
-## 10. Scénarios d'acceptation
+## 10. Acceptance scenarios
 
-- **REQ-02** — *Étant donné* une demande Soumise, *quand* un User la passe à Approuvée, *alors* 403.
-- **REQ-03** — *Étant donné* une demande Rejetée, *quand* on la passe En cours, *alors* 400 « doit d'abord être approuvée ».
-- **REQ-06** — *Étant donné* une demande Soumise, *quand* un Manager la rejette sans motif, *alors* 400.
-- **REQ-09** — *Étant donné* une demande Approuvée créée par Ursula, *quand* Ursula l'annule, *alors* elle est Annulée ; En cours, l'annulation est refusée (400).
-- **REQ-21** — *Étant donné* un modèle « Compte VPN » sans approbation, *quand* on crée une demande depuis ce modèle, *alors* elle est Approuvée, `ApprovedBy` = « Modèle pré-approuvé ».
-- **REQ-30** — *Étant donné* une demande En cours due hier, *alors* elle figure dans les demandes en retard ; due aujourd'hui, non.
+- **REQ-02** — *Given* a Submitted request, *when* a User moves it to Approved, *then* 403.
+- **REQ-03** — *Given* a Rejected request, *when* it is moved to In progress, *then* 400 "must first be approved".
+- **REQ-06** — *Given* a Submitted request, *when* a Manager rejects it without a reason, *then* 400.
+- **REQ-09** — *Given* an Approved request created by Ursula, *when* Ursula cancels it, *then* it is Cancelled; In progress, the cancellation is refused (400).
+- **REQ-21** — *Given* a "VPN account" template without approval, *when* a request is created from this template, *then* it is Approved, `ApprovedBy` = "Pre-approved template".
+- **REQ-30** — *Given* an In progress request due yesterday, *then* it appears among the overdue requests; due today, it does not.

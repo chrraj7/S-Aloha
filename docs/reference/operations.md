@@ -445,7 +445,7 @@ exposure); the installation is described in the mobile repository.
 
 ## Network discovery
 
-Automatic discovery ([service configuration management § 4.2](practices/service-configuration-management.md#42-découverte-et-sas-de-staging))
+Automatic discovery ([service configuration management § 4.2](practices/service-configuration-management.md#42-discovery-and-staging-area))
 runs **in the API**, in the background: nothing else to deploy.
 
 - **Network access**: the API must reach the swept networks (ICMP, probe TCP ports, UDP 161
@@ -617,7 +617,7 @@ started without migrating refuses a database that is behind, with a message that
 data is kept. The API's log says so (“Database created without migrations”).
 
 After startup, in the background, the API also computes the **SLA deadline** of the incidents
-that do not have one yet and whose service has an In effect SLA
+that do not have one yet and whose service has an Active SLA
 ([INC-21](practices/incident-management.md)): incidents older than the computation, or whose
 SLA has appeared since. This catch-up no longer delays the API's listening, and a failure no longer
 prevents it from starting: it is reported in Administration › Health.

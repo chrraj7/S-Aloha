@@ -19,7 +19,7 @@ en découlent :
   travail » : une nouvelle version de l'ANSSI, ou une adaptation propre à l'organisation
   (exigences ajoutées, reformulées, cibles revues), attend une version du logiciel.
 - **La maturité se déduit d'un score moyen** (seuils de 25 à 90 %,
-  [NIS-12](../reference/practices/nis2-compliance.md#6-délais-calculs-et-alertes)). Une
+  [NIS-12](../reference/practices/nis2-compliance.md#6-deadlines-calculations-and-alerts)). Une
   moyenne élevée ne prouve pas qu'un palier est tenu : les modèles de maturité exigent
   toutes les pratiques d'un niveau, et celles des niveaux inférieurs.
 
@@ -43,9 +43,9 @@ Le chantier F12 proposait d'évaluer d'autres référentiels importés à côté
    inférieurs, sont notées au maximum (3). Sinon, les seuils de NIS-12 restent la règle.
 5. **Les évaluations gardent leurs règles** : une évaluation validée reste figée sur ses
    exigences, niveaux compris ; la rouvrir la réaligne sur la version en vigueur
-   ([NIS-18](../reference/practices/nis2-compliance.md#5-règles-de-gestion)).
+   ([NIS-18](../reference/practices/nis2-compliance.md#5-business-rules)).
 
-La spécification est dans [conformité NIS 2](../reference/practices/nis2-compliance.md#5-règles-de-gestion)
+La spécification est dans [conformité NIS 2](../reference/practices/nis2-compliance.md#5-business-rules)
 (NIS-22 complétée, NIS-26 à NIS-28).
 
 ## Conséquences

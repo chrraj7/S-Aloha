@@ -379,10 +379,10 @@ S-Aloha is an open project: code, documentation, feedback from real use, everyth
 
 - 📐 **A specification ready to code.** Each practice has its document: roles, data,
   lifecycle, numbered rules, acceptance scenarios. The remaining 🔜 rules (counted in the
-  [summary table](docs/reference/practices/readme.md#les-pratiques)) are waiting for their
+  [summary table](docs/reference/practices/readme.md#the-practices)) are waiting for their
   implementation; each is a well-scoped pull request, cited by its identifier (`INC-15`,
   `REQ-24`…). Start with the
-  [how-to](docs/reference/practices/readme.md#mode-demploi-pour-implémenter-une-règle).
+  [how-to](docs/reference/practices/readme.md#how-to-implement-a-rule).
 - 🧩 **First contribution?** The
   [`good first issue`](https://github.com/chrraj7/S-Aloha/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
   issues are ready to take: context, files involved, definition of done. Broader:

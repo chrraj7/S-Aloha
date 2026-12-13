@@ -31,7 +31,7 @@ Trois faits pèsent sur la conception :
   « implémenté, partiel, non », d'autres sur plus de valeurs ; les modèles de maturité
   rangent leurs points de contrôle par niveau, un niveau n'étant atteint que si tous ses
   points et ceux des niveaux inférieurs sont tenus. Le score à seuils de NIS 2
-  ([NIS-12](../reference/practices/nis2-compliance.md#6-délais-calculs-et-alertes)) ne
+  ([NIS-12](../reference/practices/nis2-compliance.md#6-deadlines-calculations-and-alerts)) ne
   rend pas cette règle.
 
 ## Décision

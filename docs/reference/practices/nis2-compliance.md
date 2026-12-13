@@ -1,250 +1,250 @@
-# 🛡️ Conformité NIS 2
+# 🛡️ NIS 2 compliance
 
-> Pratique ITIL *Information security management*, appliquée à l'évaluation de la
-> conformité à la directive NIS 2. Code : `backend/Modules/ComplianceAssessment`,
-> `frontend/src/modules/compliance-assessment`. Préfixe des règles : **NIS**. Socle commun et
-> conventions (✅ / 🔜, lots) : [règles métier](../business-rules.md).
+> ITIL practice *Information security management*, applied to assessing
+> compliance with the NIS 2 directive. Code: `backend/Modules/ComplianceAssessment`,
+> `frontend/src/modules/compliance-assessment`. Rule prefix: **NIS**. Common core and
+> conventions (✅ / 🔜, batches): [business rules](../business-rules.md).
 
-<sub>[← Règles métier](../business-rules.md) · [Toutes les pratiques](readme.md)</sub>
+<sub>[← Business rules](../business-rules.md) · [All practices](readme.md)</sub>
 
-## 1. Objectif et périmètre
+## 1. Purpose and scope
 
-*Objectif ITIL (gestion de la sécurité de l'information) : protéger l'information dont
-l'organisation a besoin pour conduire ses activités, en comprenant et en gérant les risques
-pour sa confidentialité, son intégrité et sa disponibilité.*
+*ITIL purpose (information security management): protect the information needed by
+the organisation to conduct its business, by understanding and managing risks
+to its confidentiality, integrity and availability.*
 
-La pratique mesure la **conformité d'un périmètre** (une organisation, une entité, un
-système) aux exigences de la directive **NIS 2**, telles que déclinées par l'ANSSI dans le
-**Référentiel Cyber France (ReCyF)** : 20 objectifs de sécurité répartis en quatre piliers
-(Gouvernance, Protection, Défense, Résilience), 152 exigences. Une **évaluation** note
-chaque exigence applicable, calcule les scores et la maturité, liste les écarts et
-alimente le registre d'**amélioration continue**.
+The practice measures the **compliance of a perimeter** (an organisation, an entity, a
+system) with the requirements of the **NIS 2** directive, as set out by ANSSI in the
+**French Cyber Framework (ReCyF)**: 20 security objectives spread over four pillars
+(Governance, Protection, Defence, Resilience), 152 requirements. An **assessment** scores
+each applicable requirement, calculates the scores and the maturity, lists the gaps and
+feeds the **continual improvement** register.
 
-**Référentiel** : ReCyF v2.5 du 17/03/2026, marqué « version de travail » par l'ANSSI. Le
-dépôt ne contient que sa **structure** (numéros, titres d'objectifs, piliers, codes
-d'exigences, thématiques, cibles, numéros de mesures ISO 27002) ; le **texte** des
-exigences est **importé par l'administrateur** depuis le document de l'ANSSI : sa
-réutilisation commerciale est soumise à autorisation, incompatible avec l'AGPLv3
+**Framework**: ReCyF v2.5 of 17/03/2026, marked "working version" by ANSSI. The
+repository contains only its **structure** (numbers, objective titles, pillars, requirement
+codes, themes, targets, ISO 27002 control numbers); the **text** of the
+requirements is **imported by the administrator** from ANSSI's document: its
+commercial reuse requires authorisation, which is incompatible with the AGPLv3
 ([ADR-0012](../../decisions/adr-0012-nis2-framework-versioned-structure-imported-text.md)).
-Les correspondances avec les mesures **ISO/IEC 27002:2022** sont celles de la **table de
-correspondance publiée par l'ANSSI** (ReCyF ↔ ISO/IEC 27001, 27002 et 27005, portail
-[MesServicesCyber](https://messervices.cyber.gouv.fr)) ; seuls les **numéros** des mesures
-figurent, sans leurs intitulés, protégés par le droit d'auteur de l'ISO.
+The mappings to the **ISO/IEC 27002:2022** controls are those of the **mapping
+table published by ANSSI** (ReCyF ↔ ISO/IEC 27001, 27002 and 27005, portal
+[MesServicesCyber](https://messervices.cyber.gouv.fr)); only the control **numbers**
+appear, without their titles, which are protected by ISO's copyright.
 
-**Référentiel configurable** (décision du 2026-12-05,
-[ADR-0028](../../decisions/adr-0028-configurable-nis2-framework.md)) : la structure
-embarquée reste le référentiel par défaut ; l'Admin peut importer une **structure complète**
-(CSV ou XLSX), qui la remplace comme version en vigueur, et donner à chaque exigence un
-**niveau** : la maturité se calcule alors par niveaux, et non plus par seuils de score
-(NIS-26 à NIS-28).
+**Configurable framework** (decision of 2026-12-05,
+[ADR-0028](../../decisions/adr-0028-configurable-nis2-framework.md)): the embedded structure
+remains the default framework; the Admin can import a **complete structure**
+(CSV or XLSX), which replaces it as the version in force, and give each requirement a
+**level**: the maturity is then calculated by levels, no longer by score thresholds
+(NIS-26 to NIS-28).
 
-Hors périmètre : la déclaration d'incidents aux autorités, l'analyse de risques
-détaillée, la certification.
+Out of scope: notifying incidents to the authorities, detailed risk
+analysis, certification.
 
-## 2. Rôles et droits
+## 2. Roles and rights
 
-| Rôle ITIL | Rôle applicatif | Responsabilités |
+| ITIL role | Application role | Responsibilities |
 |---|---|---|
-| Responsable de la sécurité / de la conformité | Manager | Crée et pilote les évaluations, les valide, les rouvre |
-| Contributeur | User | Répond aux exigences de son domaine |
-| Administrateur | Admin | Importe le texte ou la structure du référentiel, règle les niveaux des exigences, supprime |
+| Security / compliance officer | Manager | Creates and drives the assessments, validates them, reopens them |
+| Contributor | User | Answers the requirements of their area |
+| Administrator | Admin | Imports the text or the structure of the framework, sets the requirements' levels, deletes |
 
-| Action | User | Manager | Admin | Statut |
+| Action | User | Manager | Admin | Status |
 |---|---|---|---|---|
-| Consulter le référentiel et les évaluations | ✔ | ✔ | ✔ | ✅ NIS-20 |
-| Répondre à une exigence (score ou non applicable) | ✔ | ✔ | ✔ | ✅ NIS-04 |
-| Créer, modifier, valider, rouvrir une évaluation | ✘ | ✔ | ✔ | ✅ NIS-02 |
-| Créer une action d'amélioration depuis un écart | ✘ | ✔ | ✔ | ✅ NIS-15 |
-| Importer le texte des exigences | ✘ | ✘ | ✔ | ✅ NIS-21 |
-| Importer ou exporter la structure, revenir à la structure embarquée | ✘ | ✘ | ✔ | ✅ NIS-26 |
-| Régler le niveau d'une exigence | ✘ | ✘ | ✔ | ✅ NIS-27 |
-| Supprimer une évaluation | ✘ | ✘ | ✔ | ✅ NIS-02 |
+| View the framework and the assessments | ✔ | ✔ | ✔ | ✅ NIS-20 |
+| Answer a requirement (score or not applicable) | ✔ | ✔ | ✔ | ✅ NIS-04 |
+| Create, change, validate, reopen an assessment | ✘ | ✔ | ✔ | ✅ NIS-02 |
+| Create an improvement action from a gap | ✘ | ✔ | ✔ | ✅ NIS-15 |
+| Import the text of the requirements | ✘ | ✘ | ✔ | ✅ NIS-21 |
+| Import or export the structure, go back to the embedded structure | ✘ | ✘ | ✔ | ✅ NIS-26 |
+| Set the level of a requirement | ✘ | ✘ | ✔ | ✅ NIS-27 |
+| Delete an assessment | ✘ | ✘ | ✔ | ✅ NIS-02 |
 
-## 3. Données
+## 3. Data
 
-### Référentiel (structure embarquée)
+### Framework (embedded structure)
 
-Fichiers `backend/Modules/ComplianceAssessment/Referential/objectifs.csv` et
-`exigences.csv`, ressources embarquées dans l'API ; la base est **alignée sur eux à chaque
-démarrage**.
+Files `backend/Modules/ComplianceAssessment/Referential/objectifs.csv` and
+`exigences.csv`, resources embedded in the API; the database is **aligned with them at each
+start-up**.
 
-| Objet | Champs | Statut |
+| Object | Fields | Status |
 |---|---|---|
-| Objectif (`SecurityObjectives`) | Numéro (1 à 20), titre, pilier : Gouvernance (6), Protection (9), Défense (2), Résilience (3) | ✅ |
-| Exigence (`SecurityRequirements`) | Code (ex. `5.B.4-EI/EE`), objectif, thématique, cibles (`ForImportant`, `ForEssential`), numéros des mesures ISO 27002 correspondantes selon la table de l'ANSSI (séparés par des espaces), ordre, **texte importé** et date d'import | ✅ |
-| Exigence : `Level` | Niveau de l'exigence, 2 à 5, vide par défaut (NIS-27) | ✅ |
-| Exigence : `Retired` | Absente de la structure en vigueur : gardée en base (des réponses peuvent la viser), plus proposée aux évaluations non validées, plus répondue (400) (NIS-22, NIS-26) | ✅ |
-| Version en vigueur (`ReferentialStates`, une ligne) | Structure importée ou non, libellé de la version en vigueur, auteur et date de l'import, version embarquée connue à l'import (NIS-22, NIS-26) | ✅ |
+| Objective (`SecurityObjectives`) | Number (1 to 20), title, pillar: Governance (6), Protection (9), Defence (2), Resilience (3) | ✅ |
+| Requirement (`SecurityRequirements`) | Code (e.g. `5.B.4-EI/EE`), objective, theme, targets (`ForImportant`, `ForEssential`), numbers of the corresponding ISO 27002 controls according to ANSSI's table (separated by spaces), order, **imported text** and import date | ✅ |
+| Requirement: `Level` | Level of the requirement, 2 to 5, empty by default (NIS-27) | ✅ |
+| Requirement: `Retired` | Absent from the structure in force: kept in the database (answers may refer to it), no longer offered to non-validated assessments, no longer answered (400) (NIS-22, NIS-26) | ✅ |
+| Version in force (`ReferentialStates`, one row) | Structure imported or not, label of the version in force, author and date of the import, embedded version known at the import (NIS-22, NIS-26) | ✅ |
 
-Cibles : 76 exigences « EI/EE » (entités importantes et essentielles) et 76 exigences
-« EE » (entités essentielles seulement) ; 130 exigences portent au moins une mesure ISO.
+Targets: 76 "EI/EE" requirements (important and essential entities) and 76
+"EE" requirements (essential entities only); 130 requirements carry at least one ISO control.
+The objective titles and themes are those of the ReCyF, in French.
 
-### Évaluation (`Assessments`, `EVA-AAAA-NNNN`)
+### Assessment (`Assessments`, `EVA-YYYY-NNNN`)
 
-Champs communs (référence, titre, description = périmètre évalué, statut, responsable AD,
-créateur, dates) : [socle](../business-rules.md#5-rules-shared-by-the-practices).
+Common fields (reference, title, description = assessed perimeter, status, AD owner,
+creator, dates): [common core](../business-rules.md#5-rules-shared-by-the-practices).
 
-| Champ | Type | Oblig. | Valeurs / règle | Statut |
+| Field | Type | Mand. | Values / rule | Status |
 |---|---|---|---|---|
-| `EntityCategory` | texte 30 | ✔ | Entité importante, Entité essentielle | ✅ |
-| `Status` | texte 30 | auto | Brouillon, En cours, Validée | ✅ |
-| `ValidatedBy`, `ValidatedAt` | texte, date | auto | Validation (SOC-08) | ✅ |
-| `ReferentialVersion` | texte 100 | auto | Version du référentiel évaluée (celle en vigueur à la création, puis à chaque réouverture) | ✅ NIS-18 |
-| `FrozenRequirementsJson` | texte (JSON) | auto | Exigences applicables figées à la validation (code, objectif, pilier, thématique, niveau NIS-27) ; effacées à la réouverture ; non exposé par l'API | ✅ NIS-18 |
-| `NextAssessmentDate` | date | | Prochaine évaluation : 12 mois après la validation si vide ; reste modifiable sur une évaluation validée | ✅ NIS-16 |
+| `EntityCategory` | text 30 | ✔ | Important entity, Essential entity | ✅ |
+| `Status` | text 30 | auto | Draft, In progress, Validated | ✅ |
+| `ValidatedBy`, `ValidatedAt` | text, date | auto | Validation (SOC-08) | ✅ |
+| `ReferentialVersion` | text 100 | auto | Version of the framework assessed (the one in force at creation, then at each reopening) | ✅ NIS-18 |
+| `FrozenRequirementsJson` | text (JSON) | auto | Applicable requirements frozen at validation (code, objective, pillar, theme, level NIS-27); cleared on reopening; not exposed by the API | ✅ NIS-18 |
+| `NextAssessmentDate` | date | | Next assessment: 12 months after validation if empty; stays changeable on a validated assessment | ✅ NIS-16 |
 
-### Réponse (`AssessmentResponses`)
+### Answer (`AssessmentResponses`)
 
-| Champ | Type | Règle | Statut |
+| Field | Type | Rule | Status |
 |---|---|---|---|
-| `RequirementId` | lien | Exigence applicable à la catégorie | ✅ |
-| `Score` | entier | 0 (absent) à 3 (maîtrisé) ; vide si non applicable | ✅ |
-| `NotApplicable` | booléen | Exige une justification à la validation | ✅ |
-| `Justification` | texte | | ✅ |
-| `UpdatedBy`, `UpdatedAt` | | Dernier répondant | ✅ |
-| Preuves (`AssessmentEvidences`) | liens | Enregistrements désignés par leur référence (changement, article, CI…) : type, identifiant, référence et titre recopiés, auteur, date ; une même preuve une fois par exigence ; supprimées avec l'évaluation ; preuve calculée de la découverte (NIS-25) : type `discovery`, sans cible, contenu figé (`Content`), une par réponse ; preuve calculée de la résilience ([CAR-19](../mapping-and-resilience.md#34-nis-2-and-steering)) : type `resilience`, de même | ✅ NIS-08, NIS-25 (pièces jointes : sur l'évaluation, SOC-25 ; par réponse 🔜) |
+| `RequirementId` | link | Requirement applicable to the category | ✅ |
+| `Score` | integer | 0 (absent) to 3 (mastered); empty if not applicable | ✅ |
+| `NotApplicable` | boolean | Requires a justification at validation | ✅ |
+| `Justification` | text | | ✅ |
+| `UpdatedBy`, `UpdatedAt` | | Last respondent | ✅ |
+| Evidence (`AssessmentEvidences`) | links | Records designated by their reference (change, article, CI…): type, identifier, copied reference and title, author, date; the same evidence once per requirement; deleted with the assessment; calculated evidence of the discovery (NIS-25): type `discovery`, without a target, frozen content (`Content`), one per answer; calculated evidence of resilience ([CAR-19](../mapping-and-resilience.md#34-nis-2-and-steering)): type `resilience`, likewise | ✅ NIS-08, NIS-25 (attachments: on the assessment, SOC-25; per answer 🔜) |
 
-## 4. Cycle de vie
+## 4. Life cycle
 
 ```mermaid
 stateDiagram-v2
     direction LR
-    [*] --> Brouillon : Manager
-    Brouillon --> EnCours : 1re réponse (auto)
-    EnCours --> Validee : toutes les réponses, N/A justifiés
-    Validee --> EnCours : réouverture (Manager)
-    EnCours : En cours
-    Validee : Validée
+    [*] --> Draft : Manager
+    Draft --> InProgress : 1st answer (auto)
+    InProgress --> Validated : all answers, N/A justified
+    Validated --> InProgress : reopening (Manager)
+    InProgress : In progress
 ```
 
-| De → Vers | Qui | Conditions (400 sinon) | Effets | Statut |
+| From → To | Who | Conditions (400 otherwise) | Effects | Status |
 |---|---|---|---|---|
-| — → Brouillon | Manager | Titre, catégorie d'entité | Référence | ✅ |
-| Brouillon → En cours | Auto | Première réponse enregistrée | | ✅ NIS-03 |
-| En cours → Validée | Manager | Toutes les exigences applicables ont une réponse ; tout « non applicable » est justifié | `ValidatedAt`, `ValidatedBy` ; réponses et champs figés | ✅ NIS-05, NIS-06 |
-| Validée → En cours | Manager | | Validation effacée | ✅ NIS-07 |
+| — → Draft | Manager | Title, entity category | Reference | ✅ |
+| Draft → In progress | Auto | First answer recorded | | ✅ NIS-03 |
+| In progress → Validated | Manager | All applicable requirements have an answer; every "not applicable" is justified | `ValidatedAt`, `ValidatedBy`; answers and fields frozen | ✅ NIS-05, NIS-06 |
+| Validated → In progress | Manager | | Validation cleared | ✅ NIS-07 |
 
-## 5. Règles de gestion
+## 5. Business rules
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| NIS-01 | La **catégorie d'entité** filtre les exigences applicables : *Entité importante* → exigences « EI/EE » ; *Entité essentielle* → toutes | ✅ | |
-| NIS-02 | Créer, modifier, valider, rouvrir : Manager ou Admin ; supprimer : Admin. Référence `EVA-AAAA-NNNN`, statuts Brouillon → En cours → Validée | ✅ | |
-| NIS-03 | La **première réponse** fait passer l'évaluation de Brouillon à En cours | ✅ | |
-| NIS-04 | Tout rôle répond à une exigence **applicable** : score 0 à 3, ou « non applicable » avec justification ; une exigence non applicable à la catégorie ⇒ 400 | ✅ | |
-| NIS-05 | **Validation** seulement si toutes les exigences applicables ont une réponse et si tout « non applicable » est justifié (400 avec le nombre manquant) | ✅ | |
-| NIS-06 | Une évaluation **validée est figée** : ses réponses et ses champs ne se modifient plus (400) | ✅ | |
-| NIS-07 | Seul un gestionnaire la **rouvre** (statut En cours), ce qui efface la validation | ✅ | |
-| NIS-08 | **Preuves** : chaque réponse peut porter des liens vers des enregistrements (changement, article, CI) et des pièces jointes (SOC-25) | ✅ (liens : tout rôle, tant que l'évaluation n'est pas validée ; dans le questionnaire et l'export ; une preuve dont la cible est dans un périmètre que le lecteur ne voit pas compte, mais elle est servie masquée, « Enregistrement d'un autre périmètre », sans référence ni lien, et ne se retire pas, PER-08) / ✅ (pièces jointes de l'évaluation, onglet « Pièces jointes », SOC-25) / 🔜 (pièce jointe propre à une réponse) | |
-| NIS-09 | **Comparaison** de deux évaluations du même périmètre : évolution des scores par exigence, thématique, objectif et pilier | ✅ (onglet « Comparaison », par défaut avec la dernière évaluation validée du périmètre ; 400 entre deux périmètres) | |
-| NIS-16 | **Revue périodique** : une évaluation validée porte la date de la prochaine évaluation (12 mois par défaut) ; à l'échéance, relance au responsable (console, Relances) | ✅ (notification au pilote, relevé périodique ; console des gestionnaires, Revues échues « À renouveler ») | |
-| NIS-17 | **Export** de la synthèse (CSV : exigence, score, justification, écart, action liée) pour les auditeurs | ✅ (bouton « Exporter la synthèse (CSV) » ; une ligne par exigence évaluée, objectif, pilier, thématique, non-applicabilité et statut de l'action compris ; « ; » et BOM UTF-8) | |
-| NIS-18 | Une évaluation enregistre la **version du référentiel** évaluée ; une nouvelle version embarquée ne modifie pas une évaluation validée : à la validation, ses exigences applicables (code, objectif, pilier, thématique) sont figées, et son questionnaire, son score et la synthèse du reporting (REP-40) s'en servent ; la rouvrir la réaligne sur la version en vigueur. Les évaluations validées avant la règle sont figées au démarrage, avant l'alignement de la structure embarquée | ✅ | |
-| NIS-25 | **Preuve calculée de la découverte** : sur une exigence des thématiques « Recensement des SI », « Cartographie des systèmes d'information » ou « Maintien en condition opérationnelle et de sécurité » (objectifs 1 et 5), « Joindre l'état de la découverte » ajoute à la réponse une preuve **figée à sa date**, calculée dans le périmètre de l'évaluation : CI par type, actifs du sas rapprochés, à rapprocher et en conflit, actifs inconnus ([CFG-42](service-configuration-management.md#5-règles-de-gestion)), actifs en fin de support dépassée ou proche (CFG-47), dernier scan réussi par type de scan, agents nomades actifs et silencieux (CFG-62). Une seule par réponse : la joindre de nouveau la remplace. Comme les autres preuves (NIS-08), tant que l'évaluation n'est pas validée ; dans le questionnaire et l'export (NIS-17). Exigence d'une autre thématique : 400 | ✅ (2026-12-07 : contenu figé dans `AssessmentEvidences.Content`, résumé daté en titre, détail dépliable dans le questionnaire, titre daté dans l'export ; thématiques reconnues par leur nom, accents, casse et apostrophes ignorés) | 3 |
+| NIS-01 | The **entity category** filters the applicable requirements: *Important entity* → "EI/EE" requirements; *Essential entity* → all | ✅ | |
+| NIS-02 | Create, change, validate, reopen: Manager or Admin; delete: Admin. Reference `EVA-YYYY-NNNN`, statuses Draft → In progress → Validated | ✅ | |
+| NIS-03 | The **first answer** moves the assessment from Draft to In progress | ✅ | |
+| NIS-04 | Any role answers an **applicable** requirement: score 0 to 3, or "not applicable" with a justification; a requirement not applicable to the category ⇒ 400 | ✅ | |
+| NIS-05 | **Validation** only if all applicable requirements have an answer and every "not applicable" is justified (400 with the number missing) | ✅ | |
+| NIS-06 | A **validated assessment is frozen**: its answers and fields can no longer be changed (400) | ✅ | |
+| NIS-07 | Only a manager **reopens** it (status In progress), which clears the validation | ✅ | |
+| NIS-08 | **Evidence**: each answer can carry links to records (change, article, CI) and attachments (SOC-25) | ✅ (links: any role, as long as the assessment is not validated; in the questionnaire and the export; an evidence whose target is in a perimeter the reader does not see counts, but it is served masked, "Record in another perimeter", without reference or link, and cannot be removed, PER-08) / ✅ (attachments of the assessment, "Attachments" tab, SOC-25) / 🔜 (attachment specific to an answer) | |
+| NIS-09 | **Comparison** of two assessments of the same perimeter: change in the scores per requirement, theme, objective and pillar | ✅ ("Comparison" tab, by default with the perimeter's last validated assessment; 400 between two perimeters) | |
+| NIS-16 | **Periodic review**: a validated assessment carries the date of the next assessment (12 months by default); when it falls due, a follow-up to the owner (console, Follow-ups) | ✅ (notification to the owner, periodic sweep; managers' console, Overdue reviews "To renew") | |
+| NIS-17 | **Export** of the summary (CSV: requirement, score, justification, gap, linked action) for auditors | ✅ ("Export the summary (CSV)" button; one row per assessed requirement, objective, pillar, theme, non-applicability and action status included; ";" and UTF-8 BOM) | |
+| NIS-18 | An assessment records the **version of the framework** assessed; a new embedded version does not change a validated assessment: at validation, its applicable requirements (code, objective, pillar, theme) are frozen, and its questionnaire, its score and the reporting summary (REP-40) use them; reopening it realigns it with the version in force. Assessments validated before the rule are frozen at start-up, before the alignment of the embedded structure | ✅ | |
+| NIS-25 | **Calculated evidence of the discovery**: on a requirement of the themes « Recensement des SI » (IS inventory), « Cartographie des systèmes d'information » (IS mapping) or « Maintien en condition opérationnelle et de sécurité » (operational and security maintenance) (objectives 1 and 5), "Attach the state of discovery" adds to the answer an evidence **frozen at its date**, calculated within the assessment's perimeter: CIs by type, staging assets reconciled, to reconcile and in conflict, unknown assets ([CFG-42](service-configuration-management.md#5-business-rules)), assets past or near end of support (CFG-47), last successful scan per scan type, active and silent nomadic agents (CFG-62). Only one per answer: attaching it again replaces it. Like the other evidence (NIS-08), as long as the assessment is not validated; in the questionnaire and the export (NIS-17). Requirement of another theme: 400 | ✅ (2026-12-07: content frozen in `AssessmentEvidences.Content`, dated summary as title, expandable detail in the questionnaire, dated title in the export; themes recognised by their name, accents, case and apostrophes ignored) | 3 |
 
-### Référentiel
+### Framework
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| NIS-20 | Tout rôle consulte le référentiel (objectifs, exigences, structure et texte importé) | ✅ | |
-| NIS-21 | **Import du texte** réservé à l'Admin (section Paramétrage) : CSV séparé par `;` ou `,`, avec une colonne d'identifiant (« Référence » ou « Code ») et une colonne de texte (« Contenu » ou « Texte ») ; BOM et champs multilignes acceptés ; compte rendu : exigences mises à jour, inchangées, codes inconnus, exigences encore sans texte | ✅ | |
-| NIS-22 | L'**alignement au démarrage** ajoute ce qui manque, met à jour thématique, cibles et mesures ISO, **n'écrase jamais le texte importé**, et garde en base une exigence retirée de la structure (des réponses peuvent la viser), marquée retirée : elle n'est plus proposée aux évaluations non validées. Il ne touche pas aux niveaux (NIS-27). Une fois une structure importée en vigueur (NIS-26), il ne la modifie plus : une version embarquée plus récente que celle connue à l'import est seulement signalée à l'Admin (Paramétrage), qui peut y revenir | ✅ | |
-| NIS-26 | **Import de la structure** réservé à l'Admin (Paramétrage › Référentiel NIS 2) : CSV (séparateur `;` ou `,`, UTF-8 avec ou sans BOM, champs multilignes) ou classeur **XLSX** (première feuille), 5 Mio et 2 000 exigences au plus. Une ligne par exigence, colonnes reconnues par leur nom : code (« Code » ou « Référence », obligatoire, unique), numéro et titre de l'objectif, pilier (Gouvernance, Protection, Défense, Résilience), thématique, cibles (« EI/EE » ou « EE »), mesures ISO (numéros séparés par des espaces), texte (« Texte » ou « Contenu », facultatif), niveau (facultatif, NIS-27). L'Admin nomme la version (libellé nouveau, ex. « ReCyF 2.6 » : déjà en vigueur, embarqué ou évalué par une évaluation ⇒ 409) et voit un aperçu avant l'enregistrement (compte rendu et 20 premières exigences). **Tout ou rien** : une ligne fautive (code vide ou en double, objectif sans titre ou de titre différent d'une ligne à l'autre, pilier ou cible inconnus, niveau hors bornes) refuse le fichier, et le compte rendu désigne chaque ligne. L'enregistrement aligne la base comme NIS-22 (ajoute, met à jour, garde en base l'exigence absente du fichier, retirée de la structure en vigueur ; le texte n'est remplacé que si le fichier en porte un) et fait de la version importée la **version en vigueur** ; les évaluations suivent NIS-18. L'Admin **exporte** la structure en vigueur (CSV, mêmes colonnes, texte et niveaux compris) pour la modifier et la réimporter, et peut **revenir à la structure embarquée**, réalignée aussitôt. Sans colonne Niveau, les niveaux en place sont gardés ; une exigence retirée ne se répond plus (400). Le classeur se lit sans bibliothèque (première feuille, chaînes partagées ou en ligne, nombres ; XML sans DTD ni entité externe) ; une cellule exportée qui commence par = + - @ porte une apostrophe, retirée à la relecture | ✅ | 3 |
-| NIS-27 | **Niveau d'une exigence** : 2 *Géré*, 3 *Défini*, 4 *Maîtrisé et mesuré* ou 5 *Optimisé* (échelle de NIS-12 ; 1 *Initial* est le plancher, sans exigence), ou vide. L'Admin le règle exigence par exigence dans Paramétrage, ou par l'import (NIS-26) ; la structure embarquée n'en donne aucun, le ReCyF n'en définissant pas. Un niveau changé vaut pour les évaluations non validées ; une évaluation validée garde les niveaux figés avec ses exigences (NIS-18) | ✅ | 3 |
-| NIS-23 | Les exigences **encore sans texte** sont signalées à l'Admin (console, Relances : nombre d'exigences sans texte, lien vers l'import) tant que l'import n'est pas complet | ✅ | 2 |
+| NIS-20 | Any role views the framework (objectives, requirements, structure and imported text) | ✅ | |
+| NIS-21 | **Import of the text** reserved for the Admin (Settings section): CSV separated by `;` or `,`, with an identifier column ("Référence", "Reference" or "Code") and a text column ("Contenu", "Texte" or "Text"); BOM and multi-line fields accepted; report: requirements updated, unchanged, unknown codes, requirements still without text | ✅ | |
+| NIS-22 | The **alignment at start-up** adds what is missing, updates theme, targets and ISO controls, **never overwrites the imported text**, and keeps in the database a requirement removed from the structure (answers may refer to it), marked retired: it is no longer offered to non-validated assessments. It does not touch the levels (NIS-27). Once an imported structure is in force (NIS-26), it no longer changes it: an embedded version more recent than the one known at the import is only flagged to the Admin (Settings), who can go back to it | ✅ | |
+| NIS-26 | **Import of the structure** reserved for the Admin (Settings › NIS 2 framework): CSV (separator `;` or `,`, UTF-8 with or without BOM, multi-line fields) or **XLSX** workbook (first sheet), 5 MiB and 2,000 requirements at most. One row per requirement, columns recognised by their name — those of the export, from the French framework: code ("Code" or "Référence", mandatory, unique), number and title of the objective ("Objectif", "Titre de l'objectif"), pillar ("Pilier": Governance, Protection, Defence, Resilience), theme ("Thématique"), targets ("Cibles": "EI/EE" or "EE"), ISO controls ("Mesures ISO", numbers separated by spaces), text ("Texte" or "Contenu", optional), level ("Niveau", optional, NIS-27). The Admin names the version (new label, e.g. "ReCyF 2.6": already in force, embedded or assessed by an assessment ⇒ 409) and sees a preview before saving (report and first 20 requirements). **All or nothing**: a faulty row (empty or duplicate code, objective without a title or with a title that differs from one row to another, unknown pillar or target, level out of bounds) refuses the file, and the report points to each row. Saving aligns the database as in NIS-22 (adds, updates, keeps in the database the requirement absent from the file, retired from the structure in force; the text is replaced only if the file carries one) and makes the imported version the **version in force**; the assessments follow NIS-18. The Admin **exports** the structure in force (CSV, same columns, text and levels included) to change and re-import it, and can **go back to the embedded structure**, realigned at once. Without a Level column, the levels in place are kept; a retired requirement can no longer be answered (400). The workbook is read without a library (first sheet, shared or inline strings, numbers; XML without DTD or external entity); an exported cell that starts with = + - @ carries an apostrophe, removed on re-reading | ✅ | 3 |
+| NIS-27 | **Level of a requirement**: 2 *Managed*, 3 *Defined*, 4 *Controlled and measured* or 5 *Optimised* (scale of NIS-12; 1 *Initial* is the floor, without a requirement), or empty. The Admin sets it requirement by requirement in Settings, or through the import (NIS-26); the embedded structure gives none, as the ReCyF does not define any. A changed level applies to non-validated assessments; a validated assessment keeps the levels frozen with its requirements (NIS-18) | ✅ | 3 |
+| NIS-23 | The requirements **still without text** are flagged to the Admin (console, Follow-ups: number of requirements without text, link to the import) as long as the import is not complete | ✅ | 2 |
 
-## 6. Délais, calculs et alertes
+## 6. Deadlines, calculations and alerts
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| NIS-10 | **Score** (%) = Σ scores / (3 × nombre de réponses notées) × 100, arrondi au dixième ; « non applicable » et exigences sans réponse exclus. Même formule par thématique, objectif, pilier et global : chaque exigence pèse autant | ✅ | |
-| NIS-11 | Score **vide** (null) s'il n'y a aucune réponse notée | ✅ | |
-| NIS-12 | **Maturité** (échelle inspirée du CMMI) : 1 *Initial* < 25 % ; 2 *Géré* ≥ 25 % ; 3 *Défini* ≥ 50 % ; 4 *Maîtrisé et mesuré* ≥ 75 % ; 5 *Optimisé* ≥ 90 % ; par niveaux quand toutes les exigences applicables en ont un (NIS-28) | ✅ | |
-| NIS-28 | **Maturité par niveaux** : quand toutes les exigences applicables d'une évaluation ont un niveau (NIS-27), la maturité est le plus haut niveau N dont toutes les exigences applicables de niveau inférieur ou égal à N sont notées **3** (« non applicable » justifié exclu) ; aucun niveau 2 tenu : 1 *Initial*. Une seule exigence évaluée sans niveau : la maturité suit les seuils (NIS-12) ; si une partie des exigences a un niveau, la synthèse donne le nombre d'exigences sans niveau. La synthèse, l'export (NIS-17) et le reporting (REP-40) indiquent la règle appliquée | ✅ | 3 |
-| NIS-13 | **Écart** d'une exigence = 3 − score ; la liste des écarts est triée par écart décroissant | ✅ | |
-| NIS-14 | La synthèse montre, pour chaque écart, l'**action d'amélioration** liée et son statut (plan de traitement) | ✅ | |
-| NIS-15 | **Créer une action d'amélioration** depuis un écart : enregistrement AMI (étape 2, priorité Élevée si score ≤ 1, sinon Moyenne ; mesure de départ = score, cible 3/3) relié à l'évaluation ; un seul par exigence (409 sinon, avec la référence existante, tue si l'action est dans un périmètre que l'appelant ne voit pas : [PER-08](../perimeters.md)) ; refusé sans écart noté (400) | ✅ | |
-| NIS-24 | Notifications (SOC-21) : évaluation créée → responsable ; validation ou réouverture → responsable et contributeurs | ✅ | |
+| NIS-10 | **Score** (%) = Σ scores / (3 × number of scored answers) × 100, rounded to one decimal; "not applicable" and unanswered requirements excluded. Same formula per theme, objective, pillar and overall: each requirement weighs the same | ✅ | |
+| NIS-11 | **Empty** score (null) if there is no scored answer | ✅ | |
+| NIS-12 | **Maturity** (scale inspired by CMMI): 1 *Initial* < 25 %; 2 *Managed* ≥ 25 %; 3 *Defined* ≥ 50 %; 4 *Controlled and measured* ≥ 75 %; 5 *Optimised* ≥ 90 %; by levels when all applicable requirements have one (NIS-28) | ✅ | |
+| NIS-28 | **Maturity by levels**: when all applicable requirements of an assessment have a level (NIS-27), the maturity is the highest level N for which all applicable requirements of a level lower than or equal to N are scored **3** (justified "not applicable" excluded); no level 2 held: 1 *Initial*. A single assessed requirement without a level: the maturity follows the thresholds (NIS-12); if part of the requirements have a level, the summary gives the number of requirements without a level. The summary, the export (NIS-17) and the reporting (REP-40) state the rule applied | ✅ | 3 |
+| NIS-13 | **Gap** of a requirement = 3 − score; the list of gaps is sorted by decreasing gap | ✅ | |
+| NIS-14 | The summary shows, for each gap, the linked **improvement action** and its status (treatment plan) | ✅ | |
+| NIS-15 | **Create an improvement action** from a gap: AMI record (step 2, priority High if score ≤ 1, otherwise Medium; baseline = score, target 3/3) linked to the assessment; only one per requirement (409 otherwise, with the existing reference, withheld if the action is in a perimeter the caller does not see: [PER-08](../perimeters.md)); refused without a scored gap (400) | ✅ | |
+| NIS-24 | Notifications (SOC-21): assessment created → owner; validation or reopening → owner and contributors | ✅ | |
 
-## 7. Liens avec les autres pratiques
+## 7. Links with other practices
 
-| Lien | Sens | Règle | Statut |
+| Link | Direction | Rule | Status |
 |---|---|---|---|
-| Évaluation → Amélioration | Traitement d'un écart | NIS-15, [CSI-10](continual-improvement.md) | ✅ |
-| Évaluation → Changement, Article, CI | Preuves de mise en œuvre | NIS-08 | ✅ (preuve d'une réponse, ou lien manuel de l'évaluation) |
-| Découverte → Évaluation | État de la découverte joint en preuve (recensement, cartographie, maintien en condition) | NIS-25, [CFG-42, CFG-47, CFG-62](service-configuration-management.md#5-règles-de-gestion) | ✅ |
-| Cartographie → Évaluation | État de la résilience joint en preuve (cartographie, continuité et reprise d'activité, exercices et tests) : services cartographiés, cibles de continuité, composants critiques, tests de restauration | [CAR-19](../mapping-and-resilience.md#34-nis-2-and-steering) | ✅ |
-| Évaluation → Évaluation | Évaluation précédente du même périmètre | NIS-09 | ✅ (comparaison, sans lien à créer) |
-| Incident cyber → Déclaration réglementaire | Obligation de notification NIS 2 (art. 23) | [DRG-01](regulatory-notifications.md), [INC-41](incident-management.md) | ✅ (la qualification ouvre une déclaration reliée à l'incident) |
+| Assessment → Improvement | Treatment of a gap | NIS-15, [CSI-10](continual-improvement.md) | ✅ |
+| Assessment → Change, Article, CI | Evidence of implementation | NIS-08 | ✅ (evidence of an answer, or manual link of the assessment) |
+| Discovery → Assessment | State of discovery attached as evidence (inventory, mapping, operational maintenance) | NIS-25, [CFG-42, CFG-47, CFG-62](service-configuration-management.md#5-business-rules) | ✅ |
+| Mapping → Assessment | State of resilience attached as evidence (mapping, business continuity and recovery, exercises and tests): mapped services, continuity targets, critical components, restoration tests | [CAR-19](../mapping-and-resilience.md#34-nis-2-and-steering) | ✅ |
+| Assessment → Assessment | Previous assessment of the same perimeter | NIS-09 | ✅ (comparison, no link to create) |
+| Cyber incident → Regulatory notification | NIS 2 notification obligation (Art. 23) | [DRG-01](regulatory-notifications.md), [INC-41](incident-management.md) | ✅ (the qualification opens a notification linked to the incident) |
 
-## 8. Console et indicateurs
+## 8. Console and indicators
 
-Console : évaluations à renouveler (Revues échues, gestionnaires, NIS-16) ✅. Mes évaluations
-ouvertes (Mon travail : celles dont je suis le responsable, directement ou par un groupe, en
-Brouillon ou En cours) ✅. Texte du référentiel incomplet (Relances, Admin, NIS-23) ✅.
+Console: assessments to renew (Overdue reviews, managers, NIS-16) ✅. My open
+assessments (My work: those I own, directly or through a group, in
+Draft or In progress) ✅. Framework text incomplete (Follow-ups, Admin, NIS-23) ✅.
 
-| Indicateur | Calcul | Statut |
+| Indicator | Calculation | Status |
 |---|---|---|
-| Score global, par pilier, objectif, thématique | NIS-10 | ✅ (synthèse de l'évaluation) |
-| Niveau de maturité | NIS-12 ; par niveaux, NIS-28 | ✅ |
-| Écarts | NIS-13 | ✅ |
-| Évolution entre deux évaluations | NIS-09 | ✅ NIS-30 ([REP-45](../reporting.md#7-compliance-and-metrics)) |
-| Écarts traités | Écarts avec action d'amélioration / écarts | ✅ NIS-31 (REP-45) |
+| Overall score, per pillar, objective, theme | NIS-10 | ✅ (assessment summary) |
+| Maturity level | NIS-12; by levels, NIS-28 | ✅ |
+| Gaps | NIS-13 | ✅ |
+| Change between two assessments | NIS-09 | ✅ NIS-30 ([REP-45](../reporting.md#7-compliance-and-metrics)) |
+| Gaps treated | Gaps with an improvement action / gaps | ✅ NIS-31 (REP-45) |
 
 ### Interface
 
-- **Registre** des évaluations : espace **Conformité › Évaluations** (hors des
-  pratiques ITIL, [frontend § Navigation cible](../frontend.md#target-navigation)) ; la page
-  porte le titre du menu, « Évaluations ».
-- **Fiche** : Informations · **Questionnaire** · **Synthèse** · Liens.
-  - *Questionnaire* : exigences applicables regroupées par objectif (blocs repliables, plusieurs
-    ouverts à la fois, « Tout déplier ») ; progression ; « Sans réponse seulement » et « Exigence
-    suivante sans réponse », qui ouvre son objectif et y place le curseur ;
-    score ou « non applicable » enregistrés à la saisie, justification enregistrée à la
-    sortie du champ ; lecture seule si l'évaluation est validée. Tant que le texte d'une
-    exigence n'est pas importé, elle s'affiche par son identifiant et ses mesures ISO, avec
-    un message qui renvoie vers l'import (Paramétrage).
-  - *Synthèse* : score global, maturité (et sa règle, niveaux ou seuils, NIS-28 ; nombre d'exigences sans niveau quand une partie en a), couverture (réponses / exigences applicables),
-    scores par pilier et par objectif (un bloc par objectif ; sans réponse, « Pas encore
-    évalué », sans barre), écarts triés avec le bouton
-    « Créer une action d'amélioration », remplacé par le lien vers l'AMI une fois créée.
-- **Paramétrage › Référentiel NIS 2** (Admin) : structure embarquée et import du texte ;
-  version en vigueur, import (vérifier, puis enregistrer) et export de la structure, retour à
-  la structure embarquée, niveau de chaque exigence (NIS-26, NIS-27).
+- **Register** of assessments: **Compliance › Assessments** workspace (outside the
+  ITIL practices, [frontend § Target navigation](../frontend.md#target-navigation)); the page
+  carries the menu's title, "Assessments".
+- **Record**: Information · **Questionnaire** · **Summary** · Links.
+  - *Questionnaire*: applicable requirements grouped by objective (collapsible blocks, several
+    open at once, "Expand all"); progress; "Unanswered only" and "Next unanswered
+    requirement", which opens its objective and places the cursor there;
+    score or "not applicable" saved on entry, justification saved on
+    leaving the field; read-only if the assessment is validated. As long as the text of a
+    requirement is not imported, it is shown by its identifier and its ISO controls, with
+    a message that points to the import (Settings).
+  - *Summary*: overall score, maturity (and its rule, levels or thresholds, NIS-28; number of requirements without a level when part of them have one), coverage (answers / applicable requirements),
+    scores per pillar and per objective (one block per objective; without an answer, "Not assessed
+    yet", without a bar), sorted gaps with the button
+    "Create an improvement action", replaced by the link to the AMI once created.
+- **Settings › NIS 2 framework** (Admin): embedded structure and import of the text;
+  version in force, import (check, then save) and export of the structure, return to
+  the embedded structure, level of each requirement (NIS-26, NIS-27).
 
 ## 9. API
 
-| Route | Policy | Rôle |
+| Route | Policy | Role |
 |---|---|---|
-| `GET /api/assessments` (filtres `status`, `q`, `owner`), `GET /api/assessments/{id}` | User | Registre, fiche |
-| `POST /api/assessments`, `PUT /api/assessments/{id}` | Manager | Création, modification, validation, réouverture |
-| `DELETE /api/assessments/{id}` | Admin | Suppression |
-| `GET /api/assessments/{id}/questionnaire` | User | Exigences évaluées (figées si validée) et réponses ; `referentialVersion`, `currentReferentialVersion`, `frozen` (NIS-18) |
-| `PUT /api/assessments/{id}/responses/{requirementId}` | User | Réponse à une exigence |
-| `GET /api/assessments/{id}/score` | User | Scores, maturité et sa règle (`maturityRule` : Niveaux ou Seuils, `withoutLevel`, NIS-28), écarts et leur action d'amélioration (`action` : id, référence, statut — NIS-14 ; `hidden` sans référence pour une action d'un autre périmètre, PER-08) |
-| `POST /api/assessments/{id}/responses/{requirementId}/evidence` (`{ reference }`), `DELETE /api/assessments/{id}/evidence/{evidenceId}` | User | Preuves d'une réponse (NIS-08) ; 400 si l'évaluation est validée ; 404 pour retirer une preuve masquée (PER-08) |
-| `POST /api/assessments/{id}/responses/{requirementId}/discovery-evidence` | User | Preuve calculée de la découverte, figée à sa date (NIS-25) ; 400 hors des thématiques visées ou si l'évaluation est validée |
-| `POST /api/assessments/{id}/responses/{requirementId}/resilience-evidence` | User | Preuve calculée de la résilience, figée à sa date ([CAR-19](../mapping-and-resilience.md#34-nis-2-and-steering)) ; 400 hors des thématiques « Cartographie des systèmes d'information », « Continuité et reprise d'activité », « Exercices, tests et entraînements », ou si l'évaluation est validée |
-| `GET /api/assessments/{id}/compare/{otherId}` | User | Comparaison avec une évaluation du même périmètre (NIS-09) : global, piliers, objectifs, thématiques (actuel, autre, évolution) et exigences dont la réponse diffère |
-| `GET /api/assessments/{id}/export` | User | Lignes de l'export pour les auditeurs : une par exigence évaluée (NIS-17) ; l'interface en fait le CSV |
-| `POST /api/assessments/{id}/improvements` (`{ code }`) | Manager | Action d'amélioration depuis un écart |
-| `GET /api/compliance/referential` | User | Référentiel en vigueur (version, source, structure embarquée plus récente, objectifs et exigences non retirées, niveaux) |
-| `POST /api/compliance/referential/import` | Admin | Import du texte des exigences |
-| `POST /api/compliance/referential/structure` (`{ fileName, content }` en base64, `version`, `preview`), `GET …/structure/export`, `POST …/structure/embedded` | Admin | Import de la structure (CSV ou XLSX ; 400 avec les lignes refusées, 409 libellé déjà employé), export de la structure en vigueur (`{ version, csv }`), retour à la structure embarquée (NIS-26) |
-| `PUT /api/compliance/referential/requirements/{id}/level` (`{ level }`, 2 à 5 ou `null`) | Admin | Niveau d'une exigence en vigueur (NIS-27) |
+| `GET /api/assessments` (filters `status`, `q`, `owner`), `GET /api/assessments/{id}` | User | Register, record |
+| `POST /api/assessments`, `PUT /api/assessments/{id}` | Manager | Creation, change, validation, reopening |
+| `DELETE /api/assessments/{id}` | Admin | Deletion |
+| `GET /api/assessments/{id}/questionnaire` | User | Assessed requirements (frozen if validated) and answers; `referentialVersion`, `currentReferentialVersion`, `frozen` (NIS-18) |
+| `PUT /api/assessments/{id}/responses/{requirementId}` | User | Answer to a requirement |
+| `GET /api/assessments/{id}/score` | User | Scores, maturity and its rule (`maturityRule`: Levels or Thresholds, `withoutLevel`, NIS-28), gaps and their improvement action (`action`: id, reference, status — NIS-14; `hidden` without a reference for an action in another perimeter, PER-08) |
+| `POST /api/assessments/{id}/responses/{requirementId}/evidence` (`{ reference }`), `DELETE /api/assessments/{id}/evidence/{evidenceId}` | User | Evidence of an answer (NIS-08); 400 if the assessment is validated; 404 to remove a masked evidence (PER-08) |
+| `POST /api/assessments/{id}/responses/{requirementId}/discovery-evidence` | User | Calculated evidence of the discovery, frozen at its date (NIS-25); 400 outside the targeted themes or if the assessment is validated |
+| `POST /api/assessments/{id}/responses/{requirementId}/resilience-evidence` | User | Calculated evidence of resilience, frozen at its date ([CAR-19](../mapping-and-resilience.md#34-nis-2-and-steering)); 400 outside the themes « Cartographie des systèmes d'information » (IS mapping), « Continuité et reprise d'activité » (business continuity and recovery), « Exercices, tests et entraînements » (exercises, tests and drills), or if the assessment is validated |
+| `GET /api/assessments/{id}/compare/{otherId}` | User | Comparison with an assessment of the same perimeter (NIS-09): overall, pillars, objectives, themes (current, other, change) and requirements whose answer differs |
+| `GET /api/assessments/{id}/export` | User | Rows of the export for auditors: one per assessed requirement (NIS-17); the interface turns them into the CSV |
+| `POST /api/assessments/{id}/improvements` (`{ code }`) | Manager | Improvement action from a gap |
+| `GET /api/compliance/referential` | User | Framework in force (version, source, more recent embedded structure, objectives and non-retired requirements, levels) |
+| `POST /api/compliance/referential/import` | Admin | Import of the text of the requirements |
+| `POST /api/compliance/referential/structure` (`{ fileName, content }` in base64, `version`, `preview`), `GET …/structure/export`, `POST …/structure/embedded` | Admin | Import of the structure (CSV or XLSX; 400 with the refused rows, 409 label already used), export of the structure in force (`{ version, csv }`), return to the embedded structure (NIS-26) |
+| `PUT /api/compliance/referential/requirements/{id}/level` (`{ level }`, 2 to 5 or `null`) | Admin | Level of a requirement in force (NIS-27) |
 
-Type de lien inter-processus : `assessment` (préfixe `EVA`).
+Inter-practice link type: `assessment` (prefix `EVA`).
 
-## 10. Scénarios d'acceptation
+## 10. Acceptance scenarios
 
-- **NIS-01** — *Étant donné* une évaluation d'entité importante, *alors* le questionnaire contient les 76 exigences « EI/EE » ; d'entité essentielle, les 152.
-- **NIS-03** — *Étant donné* une évaluation Brouillon, *quand* un User note une exigence, *alors* elle passe En cours.
-- **NIS-04** — *Étant donné* une évaluation d'entité importante, *quand* on répond à une exigence « EE », *alors* 400.
-- **NIS-05** — *Étant donné* une évaluation avec une exigence sans réponse, *quand* un Manager la valide, *alors* 400 « 1 exigence(s) applicable(s) sans réponse » ; avec un « non applicable » sans justification, 400.
-- **NIS-06 / NIS-07** — *Étant donné* une évaluation Validée, *quand* on modifie une réponse, *alors* 400 ; un Manager la rouvre, elle repasse En cours et `ValidatedAt` est vide.
-- **NIS-10** — *Étant donné* trois réponses notées 3, 2 et 0 et une « non applicable », *alors* le score vaut 55,6 % (5 / 9) et la maturité 3 *Défini*.
-- **NIS-15** — *Étant donné* une exigence notée 1, *quand* un Manager crée l'action d'amélioration, *alors* un AMI à l'étape 2, priorité Élevée, est créé et relié ; une seconde demande pour la même exigence renvoie 409 avec la référence existante.
-- **NIS-21** — *Étant donné* un CSV avec les colonnes « Code » et « Texte », une ligne au code inconnu et un texte sur deux lignes, *quand* l'Admin l'importe, *alors* le compte rendu cite le code inconnu et le texte multiligne est conservé.
-- **NIS-26** — *Étant donné* un classeur XLSX dont une ligne porte le pilier « Détection », *quand* l'Admin l'importe, *alors* rien n'est enregistré et le compte rendu désigne la ligne ; corrigé et importé sous « ReCyF 2.6 », il devient la version en vigueur, une évaluation validée garde ses exigences figées, et un redémarrage ne le modifie pas.
-- **NIS-28** — *Étant donné* une évaluation dont toutes les exigences applicables ont un niveau, celles de niveau 2 notées 3 et une de niveau 3 notée 2, *alors* la maturité vaut 2 *Géré* ; une exigence applicable sans niveau, et la maturité suit les seuils (NIS-12), la synthèse le signalant.
-- **NIS-25** — *Étant donné* une évaluation En cours du périmètre « Siège » et l'exigence `5.B.2-EI/EE`, *quand* un User joint l'état de la découverte, *alors* une preuve datée du jour donne le nombre d'actifs inconnus et d'actifs en fin de support du seul périmètre « Siège » ; jointe de nouveau le lendemain, elle remplace la première ; sur l'exigence `10.A.1-EI/EE`, 400.
+- **NIS-01** — *Given* an assessment of an important entity, *then* the questionnaire contains the 76 "EI/EE" requirements; of an essential entity, all 152.
+- **NIS-03** — *Given* a Draft assessment, *when* a User scores a requirement, *then* it moves to In progress.
+- **NIS-04** — *Given* an assessment of an important entity, *when* an "EE" requirement is answered, *then* 400.
+- **NIS-05** — *Given* an assessment with one unanswered requirement, *when* a Manager validates it, *then* 400 "Validation impossible: 1 applicable requirement(s) without an answer."; with a "not applicable" without a justification, 400.
+- **NIS-06 / NIS-07** — *Given* a Validated assessment, *when* an answer is changed, *then* 400; a Manager reopens it, it goes back to In progress and `ValidatedAt` is empty.
+- **NIS-10** — *Given* three answers scored 3, 2 and 0 and one "not applicable", *then* the score is 55.6 % (5 / 9) and the maturity 3 *Defined*.
+- **NIS-15** — *Given* a requirement scored 1, *when* a Manager creates the improvement action, *then* an AMI at step 2, priority High, is created and linked; a second request for the same requirement returns 409 with the existing reference.
+- **NIS-21** — *Given* a CSV with the columns "Code" and "Texte", one row with an unknown code and a text over two lines, *when* the Admin imports it, *then* the report cites the unknown code and the multi-line text is kept.
+- **NIS-26** — *Given* an XLSX workbook one row of which carries the pillar "Detection", *when* the Admin imports it, *then* nothing is saved and the report points to the row; corrected and imported as "ReCyF 2.6", it becomes the version in force, a validated assessment keeps its frozen requirements, and a restart does not change it.
+- **NIS-28** — *Given* an assessment all of whose applicable requirements have a level, those of level 2 scored 3 and one of level 3 scored 2, *then* the maturity is 2 *Managed*; one applicable requirement without a level, and the maturity follows the thresholds (NIS-12), the summary flagging it.
+- **NIS-25** — *Given* an In progress assessment of the "Head office" perimeter and the requirement `5.B.2-EI/EE`, *when* a User attaches the state of discovery, *then* an evidence dated today gives the number of unknown assets and of assets at end of support of the "Head office" perimeter only; attached again the next day, it replaces the first; on the requirement `10.A.1-EI/EE`, 400.

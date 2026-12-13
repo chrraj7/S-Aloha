@@ -1,225 +1,225 @@
-# 🗂️ Pratiques ITIL — référentiel fonctionnel
+# 🗂️ ITIL practices — functional reference
 
-> Un document par pratique ITIL, sur le même gabarit. Socle commun (rôles, console,
-> conventions, règles `SOC`) : [règles métier](../business-rules.md). Ce référentiel sert
-> de **spécification** à qui implémente, contributeur ou agent de code : chaque règle a un
-> identifiant, un statut (✅ implémentée / 🔜 à implémenter), un lot et ses scénarios
-> d'acceptation.
+> One document per ITIL practice, all on the same template. Shared foundation (roles, console,
+> conventions, `SOC` rules): [business rules](../business-rules.md). This reference serves as
+> the **specification** for whoever implements, contributor or coding agent: each rule has an
+> identifier, a status (✅ implemented / 🔜 to implement), a batch and its acceptance
+> scenarios.
 
-<sub>[← Règles métier](../business-rules.md) · [← Documentation](../../readme.md)</sub>
+<sub>[← Business rules](../business-rules.md) · [← Documentation](../../readme.md)</sub>
 
-## Les pratiques
+## The practices
 
-| Pratique | Préfixe | ✅ | 🔜 lot 1 | 🔜 lot 2 | 🔜 lot 3 |
+| Practice | Prefix | ✅ | 🔜 batch 1 | 🔜 batch 2 | 🔜 batch 3 |
 |---|---|---|---|---|---|
-| [Socle commun](../business-rules.md) | SOC | 27 | 0 | 0 | 0 |
+| [Shared foundation](../business-rules.md) | SOC | 27 | 0 | 0 | 0 |
 | [Administration](../administration.md) | ADM | 20 | 0 | 0 | 0 |
 | [Navigation](../frontend.md#navigation-rules) | NAV | 9 | 0 | 0 | 0 |
-| [Gestion des problèmes](problem-management.md) | PRB | 30 | 0 | 0 | 0 |
-| [Gestion des incidents](incident-management.md) | INC | 32 | 0 | 0 | 0 |
-| [Gestion des demandes de service](service-request-management.md) | REQ | 22 | 0 | 0 | 0 |
-| [Habilitation des changements](change-enablement.md) | CHG | 27 | 0 | 0 | 0 |
-| [Gestion de la configuration](service-configuration-management.md) | CFG | 46 | 0 | 0 | 0 |
-| [Gestion des niveaux de service](service-level-management.md) | SLM | 17 | 0 | 0 | 0 |
-| [Gestion des connaissances](knowledge-management.md) | KB | 16 | 0 | 0 | 0 |
-| [Amélioration continue](continual-improvement.md) | CSI | 16 | 0 | 0 | 0 |
-| [Conformité NIS 2](nis2-compliance.md) | NIS | 27 | 0 | 0 | 0 |
-| [Évaluations sur référentiels importés](imported-framework-assessments.md) (abandonné, 15 règles retirées) | REF | 0 | 0 | 0 | 0 |
-| [Déclarations réglementaires](regulatory-notifications.md) | DRG | 12 | 0 | 0 | 0 |
-| [Gestion de projet](project-management.md) | PRJ | 23 | 0 | 0 | 0 |
-| [Périmètres](../perimeters.md) | PER | 13 | 0 | 0 | 0 |
-| [Recherche](../search.md) | RAG | 13 | 0 | 0 | 0 |
+| [Problem management](problem-management.md) | PRB | 30 | 0 | 0 | 0 |
+| [Incident management](incident-management.md) | INC | 32 | 0 | 0 | 0 |
+| [Service request management](service-request-management.md) | REQ | 22 | 0 | 0 | 0 |
+| [Change enablement](change-enablement.md) | CHG | 27 | 0 | 0 | 0 |
+| [Service configuration management](service-configuration-management.md) | CFG | 46 | 0 | 0 | 0 |
+| [Service level management](service-level-management.md) | SLM | 17 | 0 | 0 | 0 |
+| [Knowledge management](knowledge-management.md) | KB | 16 | 0 | 0 | 0 |
+| [Continual improvement](continual-improvement.md) | CSI | 16 | 0 | 0 | 0 |
+| [NIS 2 compliance](nis2-compliance.md) | NIS | 27 | 0 | 0 | 0 |
+| [Assessments against imported frameworks](imported-framework-assessments.md) (abandoned, 15 rules withdrawn) | REF | 0 | 0 | 0 | 0 |
+| [Regulatory notifications](regulatory-notifications.md) | DRG | 12 | 0 | 0 | 0 |
+| [Project management](project-management.md) | PRJ | 23 | 0 | 0 | 0 |
+| [Perimeters](../perimeters.md) | PER | 13 | 0 | 0 | 0 |
+| [Search](../search.md) | RAG | 13 | 0 | 0 | 0 |
 | [Reporting](../reporting.md) | REP | 44 | 0 | 0 | 0 |
-| [Fonctionnalités optionnelles](../optional-features.md) | OPT | 25 | 0 | 0 | 0 |
-| [Tri assisté des tickets](../assisted-ticket-triage.md) | TRI | 15 | 0 | 0 | 0 |
-| [CMDB assistée](../assisted-cmdb.md) | CMA | 13 | 0 | 0 | 0 |
-| [Serveur MCP](../mcp-server.md) | MCP | 9 | 0 | 0 | 0 |
+| [Optional features](../optional-features.md) | OPT | 25 | 0 | 0 | 0 |
+| [Assisted ticket triage](../assisted-ticket-triage.md) | TRI | 15 | 0 | 0 | 0 |
+| [Assisted CMDB](../assisted-cmdb.md) | CMA | 13 | 0 | 0 | 0 |
+| [MCP server](../mcp-server.md) | MCP | 9 | 0 | 0 | 0 |
 | [Organisation](../organisation.md) | ORG | 16 | 0 | 0 | 0 |
-| [Rédaction assistée](../assisted-drafting.md) | RED | 13 | 0 | 0 | 1 |
-| [Cartographie et résilience](../mapping-and-resilience.md) | CAR | 21 | 0 | 0 | 0 |
+| [Assisted drafting](../assisted-drafting.md) | RED | 13 | 0 | 0 | 1 |
+| [Mapping and resilience](../mapping-and-resilience.md) | CAR | 21 | 0 | 0 | 0 |
 | **Total** | | **506** | **0** | **0** | **1** |
 
 <!-- site:hors -->
-*Comptes au 2026-12-09 (main `eec57c0`), sur les tableaux de règles (hors indicateurs du § 8
-des pratiques ; les règles REP du [reporting](../reporting.md) qui les affichent sont comptées).
-Les règles de la console d'administration (ADM, 20) et de la navigation en espaces (NAV, 9,
-[ADR-0027](../../decisions/adr-0027-navigation-in-workspaces.md)) y sont comptées depuis le 2026-12-05 ; elles
-étaient déjà toutes faites. REP-70, TRI-15 et CMA-13 (la qualité des fonctionnalités assistées
-dans le reporting des gestionnaires) sont écrites et faites le même jour.
-Une règle faite en partie compte ✅ (7 règles, la part restante est décrite dans son statut).
-Dernière règle de lot 1, RAG-10 (calibrage de la recherche), faite le 2026-11-09 ; RAG-12
-(pièces jointes, lot 3) l'est le 2026-11-24. Les 60 règles des fonctionnalités optionnelles (OPT, TRI, CMA,
-MCP, chantier F14) ont été spécifiées le 2026-11-23, toutes en lot 3, à livrer avant la
-version stable ; OPT-01 à OPT-08 (étape 1, #363) OPT-10 à OPT-17 (#364, parties 2a à 2c ; OPT-13 avec les lectures du tri, #365) et TRI-01 à TRI-14 (#365, parties 3a à 3e, calibrage compris) sont faites le même jour ;
-OPT-20 à OPT-28 (étape 4, #366), CMA-01 à CMA-12 (étape 5, #367), MCP-03 et MCP-04
-(#368, partie 6a), puis MCP-01, MCP-02 et MCP-05 à MCP-09 (#368, partie 6b) le 2026-11-24 :
-les 60 règles sont faites. Les 15 règles des évaluations sur référentiels importés (REF,
-chantier F12) sont spécifiées le 2026-11-24, toutes en lot 3, comme les 8 de l'agent d'inventaire et des
-preuves NIS 2 de la découverte (CFG-58 à CFG-64, NIS-25 ; F13 phase 4). Le 2026-12-05, F12 est
-abandonné (ses 15 règles retirées, [ADR-0025](../../decisions/adr-0025-imported-compliance-frameworks.md)
-rejeté) au profit du référentiel NIS 2 configurable, NIS-26 à NIS-28 en lot 3
-([ADR-0028](../../decisions/adr-0028-configurable-nis2-framework.md)), faites le même jour (#507) ; l'agent est confirmé, sur le réseau
-de l'organisation seulement ([ADR-0026](../../decisions/adr-0026-nomadic-inventory-agent.md)), et son API (CFG-58 à CFG-62) faite le
-même jour (#509) ; NIS-25, l'exécutable de l'agent (CFG-63) et sa distribution (CFG-64) sont faits le 2026-12-07 : toutes les règles spécifiées sont faites. Le même jour, les 16 règles de
-l'[organisation](../organisation.md) (ORG, identité et heure réglées par l'Admin,
-[ADR-0029](../../decisions/adr-0029-organisation-identity-and-time.md), proposé) sont spécifiées, toutes en lot 3 ; ORG-10, ORG-12,
-ORG-15, ORG-17 et ORG-18 (l'heure de l'organisation côté API, étape 1a-1) sont faites le même jour, puis ORG-11, ORG-13,
-ORG-14 et ORG-16 (côté interface, étape 1a-2), et les sept règles de l'identité (ORG-01 à ORG-07, étape 1b) : toutes les
-règles spécifiées sont faites. Le même soir, les 14 règles de la [rédaction assistée](../assisted-drafting.md) (RED,
-[ADR-0030](../../decisions/adr-0030-assisted-drafting.md), proposé, chantier F17) sont spécifiées, toutes en lot 3 ; leur
-code commence le 2026-12-08 sans attendre le lancement (décision du mainteneur du 2026-12-07) : RED-10 est faite avec l'API
-(étape 1), puis RED-01, RED-03 à RED-07 et RED-14 avec le conteneur (étape 2) ; puis RED-02, RED-08, RED-09 et RED-13
-avec l'interface (étape 3), et RED-11 avec la mesure (étape 4) ; reste RED-12, le calibrage sur un modèle du SI. Le
-2026-12-09, les 21 règles de la [cartographie de la CMDB et résilience](../mapping-and-resilience.md) (CAR,
-[ADR-0031](../../decisions/adr-0031-mapping-and-resilience.md), proposé, chantier F19) sont spécifiées, toutes en lot 3 ; le même
-jour, la carte garde les trois tiers de la proposition, et l'étape 1 (modèle et API) fait CAR-01 à CAR-09, puis l'étape 2 (la carte par React Flow, la vue en
-tableau, l'onglet « Reconstruction ») CAR-10, CAR-11 et CAR-15, et l'étape 3 (la résilience) CAR-12 à CAR-14
-et CAR-16 à CAR-18, puis l'étape 4 (la preuve NIS 2, les indicateurs, l'outil MCP) CAR-19 à CAR-21 : les 21 règles
-sont faites.*
+*Counts as of 2026-12-09 (main `eec57c0`), from the rule tables (excluding the indicators in § 8
+of the practices; the REP rules of [reporting](../reporting.md) that display them are counted).
+The rules of the administration console (ADM, 20) and of navigation in workspaces (NAV, 9,
+[ADR-0027](../../decisions/adr-0027-navigation-in-workspaces.md)) have been counted since 2026-12-05; they
+were all already done. REP-70, TRI-15 and CMA-13 (the quality of the assisted features
+in the managers' reporting) were written and done the same day.
+A partly done rule counts as ✅ (7 rules; the remaining part is described in its status).
+The last batch 1 rule, RAG-10 (search calibration), was done on 2026-11-09; RAG-12
+(attachments, batch 3) on 2026-11-24. The 60 rules of the optional features (OPT, TRI, CMA,
+MCP, workstream F14) were specified on 2026-11-23, all in batch 3, to be delivered before the
+stable version; OPT-01 to OPT-08 (step 1, #363), OPT-10 to OPT-17 (#364, parts 2a to 2c; OPT-13 with the triage reads, #365) and TRI-01 to TRI-14 (#365, parts 3a to 3e, calibration included) were done the same day;
+OPT-20 to OPT-28 (step 4, #366), CMA-01 to CMA-12 (step 5, #367), MCP-03 and MCP-04
+(#368, part 6a), then MCP-01, MCP-02 and MCP-05 to MCP-09 (#368, part 6b) on 2026-11-24:
+all 60 rules are done. The 15 rules of the assessments against imported frameworks (REF,
+workstream F12) were specified on 2026-11-24, all in batch 3, as were the 8 of the inventory agent and of
+the NIS 2 evidence from discovery (CFG-58 to CFG-64, NIS-25; F13 phase 4). On 2026-12-05, F12 was
+abandoned (its 15 rules withdrawn, [ADR-0025](../../decisions/adr-0025-imported-compliance-frameworks.md)
+rejected) in favour of the configurable NIS 2 framework, NIS-26 to NIS-28 in batch 3
+([ADR-0028](../../decisions/adr-0028-configurable-nis2-framework.md)), done the same day (#507); the agent was confirmed, on the
+organisation's network only ([ADR-0026](../../decisions/adr-0026-nomadic-inventory-agent.md)), and its API (CFG-58 to CFG-62) done the
+same day (#509); NIS-25, the agent executable (CFG-63) and its distribution (CFG-64) were done on 2026-12-07: all the specified rules are done. The same day, the 16 rules of
+the [organisation](../organisation.md) (ORG, identity and time set by the Admin,
+[ADR-0029](../../decisions/adr-0029-organisation-identity-and-time.md), proposed) were specified, all in batch 3; ORG-10, ORG-12,
+ORG-15, ORG-17 and ORG-18 (the organisation's time on the API side, step 1a-1) were done the same day, then ORG-11, ORG-13,
+ORG-14 and ORG-16 (interface side, step 1a-2), and the seven identity rules (ORG-01 to ORG-07, step 1b): all the
+specified rules are done. The same evening, the 14 rules of [assisted drafting](../assisted-drafting.md) (RED,
+[ADR-0030](../../decisions/adr-0030-assisted-drafting.md), proposed, workstream F17) were specified, all in batch 3; their
+code began on 2026-12-08 without waiting for the launch (maintainer's decision of 2026-12-07): RED-10 was done with the API
+(step 1), then RED-01, RED-03 to RED-07 and RED-14 with the container (step 2); then RED-02, RED-08, RED-09 and RED-13
+with the interface (step 3), and RED-11 with the measurement (step 4); RED-12 remains, the calibration on a model of the information system. On
+2026-12-09, the 21 rules of [CMDB mapping and resilience](../mapping-and-resilience.md) (CAR,
+[ADR-0031](../../decisions/adr-0031-mapping-and-resilience.md), proposed, workstream F19) were specified, all in batch 3; the same
+day, the map kept the three tiers of the proposal, and step 1 (model and API) did CAR-01 to CAR-09, then step 2 (the map with React Flow, the table
+view, the "Rebuild" tab) CAR-10, CAR-11 and CAR-15, and step 3 (resilience) CAR-12 to CAR-14
+and CAR-16 to CAR-18, then step 4 (the NIS 2 evidence, the indicators, the MCP tool) CAR-19 to CAR-21: all 21 rules
+are done.*
 <!-- /site:hors -->
 
-## Interface et navigation
+## Interface and navigation
 
-La navigation de l'application (menus, sous-entrées, pages réservées aux gestionnaires,
-onglets des fiches, boutons de transition) dérive de ce référentiel :
-[frontend § Navigation cible](../frontend.md#target-navigation), dont les règles NAV
-([§ Règles de la navigation](../frontend.md#navigation-rules)). Une règle implémentée qui
-ajoute une page ou un onglet met cette section à jour dans la même PR.
+The application's navigation (menus, sub-entries, pages reserved for managers,
+record tabs, transition buttons) derives from this reference:
+[frontend § Target navigation](../frontend.md#target-navigation), including the NAV rules
+([§ Navigation rules](../frontend.md#navigation-rules)). An implemented rule that
+adds a page or a tab updates that section in the same PR.
 
 <!-- site:hors -->
 
-## Mode d'emploi pour implémenter une règle
+## How to implement a rule
 
-1. **Lire** le [socle](../business-rules.md) (§ 3 : conventions) puis le document de la
-   pratique visée.
-2. **Choisir** des règles 🔜 du lot le plus bas, de préférence une étape entière du plan
-   ci-dessous.
-3. **Implémenter** chaque règle avec ses **tests** : un test d'API par règle (cas nominal et
-   refus), en reprenant les scénarios du § 10 du document ; un test d'interface si la règle
-   est visible. Le message d'erreur d'un refus (400) dit pourquoi, en français.
-4. **Mettre à jour la documentation dans la même PR** : marque 🔜 → ✅, colonne « Lot »
-   vidée, tableau des transitions (§ 4) et données (§ 3) alignés sur le code ;
-   [base de données](../database.md) si le schéma change (migration EF) ;
-   [architecture](../architecture.md) si une route est ajoutée.
-5. **Citer les identifiants** dans le titre de la PR et les messages de commit
-   (« Implémente INC-06 et INC-08 »).
-6. **Ne jamais** modifier un comportement ✅ sans avoir d'abord modifié sa règle ; une
-   règle qui se révèle mauvaise s'amende dans la PR, avec sa justification.
+1. **Read** the [foundation](../business-rules.md) (§ 3: conventions) then the document of the
+   target practice.
+2. **Choose** 🔜 rules from the lowest batch, preferably a whole step of the plan
+   below.
+3. **Implement** each rule with its **tests**: one API test per rule (nominal case and
+   refusal), following the scenarios in § 10 of the document; an interface test if the rule
+   is visible. The error message of a refusal (400) says why, in English.
+4. **Update the documentation in the same PR**: mark 🔜 → ✅, "Batch" column
+   emptied, transition table (§ 4) and data (§ 3) aligned with the code;
+   [database](../database.md) if the schema changes (EF migration);
+   [architecture](../architecture.md) if a route is added.
+5. **Cite the identifiers** in the PR title and the commit messages
+   ("Implements INC-06 and INC-08").
+6. **Never** change a ✅ behaviour without first changing its rule; a
+   rule that turns out to be wrong is amended in the PR, with its justification.
 
-## Plan d'implémentation conseillé — lot 1
+## Recommended implementation plan — batch 1
 
-Ordre pensé pour ne construire chaque mécanisme qu'une fois.
+An order designed so that each mechanism is built only once.
 
-### Étape 1 — Mécanisme de transitions (socle)
+### Step 1 — Transition mechanism (foundation)
 
-Un tableau de transitions par pratique dans le code (`RecordController` et module
-Problèmes), refus 400 explicite, transition forcée par un Admin avec motif.
-**Fait le 2026-10-10**, sauf la transition forcée, reportée à l'étape 2 (elle s'appuie sur
-le journal d'audit pour tracer le motif).
+One transition table per practice in the code (`RecordController` and the Problems
+module), explicit 400 refusal, transition forced by an Admin with a reason.
+**Done on 2026-10-10**, except the forced transition, postponed to step 2 (it relies on
+the audit log to record the reason).
 
-| Règle | Objet |
+| Rule | Subject |
 |---|---|
-| [SOC-05](../business-rules.md#5-rules-shared-by-the-practices) | Mécanisme commun des transitions contraintes |
-| [PRB-10](problem-management.md), [INC-09](incident-management.md), [REQ-08](service-request-management.md), [CHG-11](change-enablement.md), [CFG-10](service-configuration-management.md), [SLM-12](service-level-management.md), [KB-18](knowledge-management.md), [CSI-11](continual-improvement.md) | Tableau des transitions de chaque pratique (§ 4) |
+| [SOC-05](../business-rules.md#5-rules-shared-by-the-practices) | Shared mechanism of constrained transitions |
+| [PRB-10](problem-management.md), [INC-09](incident-management.md), [REQ-08](service-request-management.md), [CHG-11](change-enablement.md), [CFG-10](service-configuration-management.md), [SLM-12](service-level-management.md), [KB-18](knowledge-management.md), [CSI-11](continual-improvement.md) | Transition table of each practice (§ 4) |
 
-### Étape 2 — Journal d'audit
+### Step 2 — Audit log
 
-| Règle | Objet |
+| Rule | Subject |
 |---|---|
-| [SOC-20](../business-rules.md#9-traceability-comments-administration) | Journal des créations, modifications, transitions, suppressions et liens ; onglet « Historique » |
+| [SOC-20](../business-rules.md#9-traceability-comments-administration) | Log of creations, changes, transitions, deletions and links; "History" tab |
 
-Prérequis des motifs (réouverture, rejet, abandon) et des transitions forcées.
-**Fait le 2026-10-10**, avec la transition forcée par un Admin (SOC-05).
+Prerequisite for the reasons (reopening, rejection, abandonment) and for forced transitions.
+**Done on 2026-10-10**, with the transition forced by an Admin (SOC-05).
 
-### Étape 3 — Validations et champs obligatoires
+### Step 3 — Validations and mandatory fields
 
-**Fait le 2026-10-10.**
+**Done on 2026-10-10.**
 
-| Règle | Objet |
+| Rule | Subject |
 |---|---|
-| [SOC-02](../business-rules.md#5-rules-shared-by-the-practices), [PRB-02](problem-management.md) | Valeurs fermées dans le module Problèmes ([#28](https://github.com/chrraj7/S-Aloha/issues/28)) |
-| [PRB-17](problem-management.md), [PRB-18](problem-management.md) | RACI à la modification ([#23](https://github.com/chrraj7/S-Aloha/issues/23)), date d'achèvement ([#24](https://github.com/chrraj7/S-Aloha/issues/24)) |
-| [PRB-11](problem-management.md), [PRB-12](problem-management.md), [PRB-13](problem-management.md), [PRB-14](problem-management.md) | Erreur connue, résolution, code de clôture, `ResolvedAt` |
-| [INC-06](incident-management.md), [INC-08](incident-management.md) | Prise en charge, code de résolution |
-| [CHG-12](change-enablement.md), [CHG-13](change-enablement.md) | Plans exigés à l'évaluation, fin planifiée |
-| [CFG-11](service-configuration-management.md), [CFG-17](service-configuration-management.md) | Propriétaire obligatoire, unicité du nom |
-| [SLM-03](service-level-management.md), [SLM-11](service-level-management.md) | SLA en vigueur cohérent, propriétaire de service |
-| [CSI-14](continual-improvement.md), [CSI-16](continual-improvement.md) | Validation mesurable, étape 6 avant réalisation |
-| [REQ-06](service-request-management.md), [CHG-17](change-enablement.md), [CSI-13](continual-improvement.md) | Motif obligatoire au rejet et à l'abandon |
+| [SOC-02](../business-rules.md#5-rules-shared-by-the-practices), [PRB-02](problem-management.md) | Closed values in the Problems module ([#28](https://github.com/chrraj7/S-Aloha/issues/28)) |
+| [PRB-17](problem-management.md), [PRB-18](problem-management.md) | RACI on update ([#23](https://github.com/chrraj7/S-Aloha/issues/23)), completion date ([#24](https://github.com/chrraj7/S-Aloha/issues/24)) |
+| [PRB-11](problem-management.md), [PRB-12](problem-management.md), [PRB-13](problem-management.md), [PRB-14](problem-management.md) | Known error, resolution, closure code, `ResolvedAt` |
+| [INC-06](incident-management.md), [INC-08](incident-management.md) | Taking ownership, resolution code |
+| [CHG-12](change-enablement.md), [CHG-13](change-enablement.md) | Plans required at assessment, planned end |
+| [CFG-11](service-configuration-management.md), [CFG-17](service-configuration-management.md) | Mandatory owner, unique name |
+| [SLM-03](service-level-management.md), [SLM-11](service-level-management.md) | Consistent SLA in force, service owner |
+| [CSI-14](continual-improvement.md), [CSI-16](continual-improvement.md) | Measurable validation, step 6 before delivery |
+| [REQ-06](service-request-management.md), [CHG-17](change-enablement.md), [CSI-13](continual-improvement.md) | Reason required on rejection and abandonment |
 
-### Étape 4 — Droits et statuts
+### Step 4 — Rights and statuses
 
-**Fait le 2026-10-11.**
+**Done on 2026-10-11.**
 
-| Règle | Objet |
+| Rule | Subject |
 |---|---|
-| [INC-11](incident-management.md) | Réouverture encadrée, compteur |
-| [INC-13](incident-management.md) | Incident majeur déclaré par un Manager |
-| [REQ-09](service-request-management.md) | Statut Annulée, annulation par le demandeur |
-| [CFG-12](service-configuration-management.md), [CFG-13](service-configuration-management.md), [CFG-14](service-configuration-management.md) | Retrait d'un CI : Manager, sans enregistrement ouvert ; CI retiré non reliable |
-| [PRB-24](problem-management.md) | Modifier une action : R, A ou Manager — résout M7 |
+| [INC-11](incident-management.md) | Controlled reopening, counter |
+| [INC-13](incident-management.md) | Major incident declared by a Manager |
+| [REQ-09](service-request-management.md) | Cancelled status, cancellation by the requester |
+| [CFG-12](service-configuration-management.md), [CFG-13](service-configuration-management.md), [CFG-14](service-configuration-management.md) | Retiring a CI: Manager, no open record; retired CI cannot be linked |
+| [PRB-24](problem-management.md) | Changing an action: R, A or Manager — resolves M7 |
 
-### Étape 5 — Groupes AD
+### Step 5 — AD groups
 
-**Fait le 2026-10-12.**
+**Done on 2026-10-12.**
 
-| Règle | Objet |
+| Rule | Subject |
 |---|---|
-| [SOC-10](../business-rules.md#5-rules-shared-by-the-practices), [PRB-26](problem-management.md) | Groupes de l'utilisateur dans le jeton ; « Mon travail » et actions des groupes |
+| [SOC-10](../business-rules.md#5-rules-shared-by-the-practices), [PRB-26](problem-management.md) | The user's groups in the token; "My work" and the groups' actions |
 
-### Étape 6 — Périmètres
+### Step 6 — Perimeters
 
-Droits scopés par périmètre (direction, site, entité) : affectations d'utilisateurs et de
-groupes AD, périmètre porté par chaque enregistrement, décisions de gestionnaire limitées au
-périmètre, entrée Administration › Périmètres. Suppose l'étape 5 (groupes dans le jeton).
+Rights scoped by perimeter (division, site, entity): assignments of users and
+AD groups, a perimeter carried by each record, manager decisions limited to the
+perimeter, Administration › Perimeters entry. Assumes step 5 (groups in the token).
 
-| Règle | Objet |
+| Rule | Subject |
 |---|---|
-| [PER-01 à PER-12](../perimeters.md) | Modèle, administration, droits et visibilité par périmètre, reprise des données |
+| [PER-01 to PER-12](../perimeters.md) | Model, administration, rights and visibility by perimeter, data migration |
 
-Décisions D1 à D4 acceptées le 2026-10-10 : [ADR-0014](../../decisions/adr-0014-perimeters-rights-scopes.md).
-Livraison en plusieurs PR : **modèle, reprise et API d'administration** (fait le 2026-10-12 :
-PER-01, PER-02, PER-10 à PER-12), **droits et visibilité des enregistrements** (PER-03 à
-PER-07, 2026-10-12), **liens, console, reporting et recherche** (PER-08, PER-09,
-2026-10-13) et **écran d'administration** (2026-10-13). **Étape 6 terminée le 2026-10-13.**
+Decisions D1 to D4 accepted on 2026-10-10: [ADR-0014](../../decisions/adr-0014-perimeters-rights-scopes.md).
+Delivered in several PRs: **model, migration and administration API** (done on 2026-10-12:
+PER-01, PER-02, PER-10 to PER-12), **rights and visibility of records** (PER-03 to
+PER-07, 2026-10-12), **links, console, reporting and search** (PER-08, PER-09,
+2026-10-13) and **administration screen** (2026-10-13). **Step 6 finished on 2026-10-13.**
 
-### Et après le lot 1
+### After batch 1
 
-Étapes 4 à 6 terminées (2026-10-11 à 2026-10-13), NIS-18 aussi (2026-10-13) ; le lot 1 est
-terminé ; [RAG-10](../search.md) (calibrage de la recherche) l'a été le 2026-11-09, plancher
-0,47. Le cœur du lot 2 a suivi :
-toutes les pratiques ont quitté le stade MVP le 2026-10-16
-([plan d'action](../../action-plan.md#sortie-du-mvp)). Le **lot 2 est terminé** le 2026-10-21,
-[déclarations réglementaires](regulatory-notifications.md) comprises ; restent les règles 🔜
-du lot 3 du tableau ci-dessus.
+Steps 4 to 6 finished (2026-10-11 to 2026-10-13), NIS-18 too (2026-10-13); batch 1 is
+finished; [RAG-10](../search.md) (search calibration) was finished on 2026-11-09, floor
+0.47. The core of batch 2 followed:
+every practice left the MVP stage on 2026-10-16
+([action plan](../../action-plan.md#sortie-du-mvp)). **Batch 2 was finished** on 2026-10-21,
+[regulatory notifications](regulatory-notifications.md) included; the 🔜 rules
+of batch 3 in the table above remain.
 
-### Hors étapes
+### Outside the steps
 
-| Règle | Objet |
+| Rule | Subject |
 |---|---|
-| [KB-10](knowledge-management.md) | Rendu Markdown des articles ([#25](https://github.com/chrraj7/S-Aloha/issues/25)) |
+| [KB-10](knowledge-management.md) | Markdown rendering of articles ([#25](https://github.com/chrraj7/S-Aloha/issues/25)) |
 
-## Gabarit d'un document de pratique
+## Template of a practice document
 
-Un nouveau document (nouvelle pratique) reprend ce plan, dans cet ordre :
+A new document (new practice) follows this outline, in this order:
 
 ```markdown
-# <icône> <Nom de la pratique>
+# <icon> <Practice name>
 
-> Pratique ITIL *<nom anglais>*. Code : `backend/Modules/<Module>`,
-> `frontend/src/modules/<module>`. Préfixe des règles : **XXX**. Socle et conventions :
-> [règles métier](../business-rules.md).
+> ITIL practice *<name>*. Code: `backend/Modules/<Module>`,
+> `frontend/src/modules/<module>`. Rule prefix: **XXX**. Foundation and conventions:
+> [business rules](../business-rules.md).
 
-## 1. Objectif et périmètre      objectif ITIL, définition, hors périmètre
-## 2. Rôles et droits            rôles ITIL ↔ rôles applicatifs ; matrice action × rôle, avec statut
-## 3. Données                    champ | type | obligatoire | valeurs / règle | statut
-## 4. Cycle de vie               diagramme Mermaid ; tableau De → Vers | Qui | Conditions | Effets | Statut
-## 5. Règles de gestion          ID | Règle | Statut | Lot
-## 6. Délais, calculs et alertes ID | Règle | Statut | Lot (notifications comprises)
-## 7. Liens avec les autres pratiques
-## 8. Console et indicateurs     blocs de console ; indicateur | calcul | statut
-## 9. API                        route | policy | rôle
-## 10. Scénarios d'acceptation   Étant donné / quand / alors, un par règle clé, cite l'ID
+## 1. Purpose and scope           ITIL purpose, definition, out of scope
+## 2. Roles and rights            ITIL roles ↔ application roles; action × role matrix, with status
+## 3. Data                        field | type | mandatory | values / rule | status
+## 4. Life cycle                  Mermaid diagram; table From → To | Who | Conditions | Effects | Status
+## 5. Business rules              ID | Rule | Status | Batch
+## 6. Deadlines, calculations and alerts  ID | Rule | Status | Batch (notifications included)
+## 7. Links with other practices
+## 8. Console and indicators      console blocks; indicator | calculation | status
+## 9. API                         route | policy | role
+## 10. Acceptance scenarios       Given / when / then, one per key rule, cites the ID
 ```
 
 <!-- /site:hors -->

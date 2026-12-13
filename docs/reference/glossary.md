@@ -87,7 +87,7 @@
 | **Probable outage** | A group of at least three open incidents of one perimeter, linked by their service, their CI or their meaning, reported by assisted triage ([TRI-07](assisted-ticket-triage.md)). |
 | **My console** | Home page per role, action-oriented: Urgent, Decisions, Follow-ups, My work and To follow up groups. |
 | **✅ / 🔜 rule** | A functional rule implemented (✅) or to implement (🔜), identified by a stable code (`INC-06`); see the [conventions](business-rules.md#3-conventions-of-this-reference). |
-| **Batch** | Implementation order of the 🔜 rules: 1 robustness, 2 complete ITIL practice, 3 comfort<!-- site:hors --> ([batch 1 plan](practices/readme.md#plan-dimplémentation-conseillé--lot-1))<!-- /site:hors -->. |
+| **Batch** | Implementation order of the 🔜 rules: 1 robustness, 2 complete ITIL practice, 3 comfort<!-- site:hors --> ([batch 1 plan](practices/readme.md#recommended-implementation-plan--batch-1))<!-- /site:hors -->. |
 
 ## Technical
 

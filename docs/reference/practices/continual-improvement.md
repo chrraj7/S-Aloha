@@ -1,157 +1,153 @@
-# 📈 Amélioration continue
+# 📈 Continual improvement
 
-> Pratique ITIL *Continual improvement*. Code : `backend/Modules/ContinualImprovement`,
-> `frontend/src/modules/continual-improvement`. Préfixe des règles : **CSI**. Socle commun
-> et conventions (✅ / 🔜, lots) : [règles métier](../business-rules.md).
+> ITIL practice *Continual improvement*. Code: `backend/Modules/ContinualImprovement`,
+> `frontend/src/modules/continual-improvement`. Rule prefix: **CSI**. Common core
+> and conventions (✅ / 🔜, batches): [business rules](../business-rules.md).
 
-<sub>[← Règles métier](../business-rules.md) · [Toutes les pratiques](readme.md)</sub>
+<sub>[← Business rules](../business-rules.md) · [All practices](readme.md)</sub>
 
-## 1. Objectif et périmètre
+## 1. Purpose and scope
 
-*Objectif ITIL : aligner les pratiques et les services de l'organisation sur l'évolution
-des besoins métier, par l'amélioration continue des produits, des services, des pratiques
-et de tout élément de leur gestion.*
+*ITIL purpose: align the organisation's practices and services with changing
+business needs through the ongoing improvement of products, services, practices,
+or any element involved in their management.*
 
-Le **registre d'amélioration continue** recense les opportunités d'amélioration, de la
-proposition à la mesure du résultat, selon le **modèle d'amélioration continue ITIL** en
-sept étapes. Toute pratique peut l'alimenter : un SLA non tenu, une tendance d'incidents,
-un problème systémique, une suggestion. Hors périmètre : la gestion de portefeuille de
-projets.
+The **continual improvement register** lists the improvement opportunities, from the
+proposal to the measurement of the result, following the seven-step **ITIL continual
+improvement model**. Any practice can feed it: a missed SLA, an incident trend,
+a systemic problem, a suggestion. Out of scope: project portfolio
+management.
 
-## 2. Rôles et droits
+## 2. Roles and rights
 
-| Rôle ITIL | Rôle applicatif | Responsabilités |
+| ITIL role | Application role | Responsibilities |
 |---|---|---|
-| Contributeur | Tous | Propose une amélioration |
-| Porteur | Responsable AD | Conduit l'amélioration, mesure le résultat |
-| Gestionnaire de l'amélioration continue | Manager | Valide, priorise, abandonne, revoit le registre |
+| Contributor | Everyone | Proposes an improvement |
+| Sponsor | AD owner | Leads the improvement, measures the result |
+| Continual improvement manager | Manager | Validates, prioritises, abandons, reviews the register |
 
-| Action | User | Manager | Admin | Statut |
+| Action | User | Manager | Admin | Status |
 |---|---|---|---|---|
-| Proposer, modifier | ✔ | ✔ | ✔ | ✅ |
-| Engager une amélioration validée, la déclarer réalisée | Porteur | ✔ | ✔ | ✅ CSI-11 (§ 4) |
-| Changer le porteur d'une amélioration Validée ou En cours | Porteur | ✔ | ✔ | ✅ CSI-11 |
-| Valider / abandonner | ✘ | ✔ | ✔ | ✅ |
-| Changer la valeur, l'effort ou la priorité d'une amélioration Validée ou En cours | ✘ | ✔ | ✔ | ✅ CSI-12 |
-| Supprimer | ✘ | ✘ | ✔ | ✅ |
+| Propose, change | ✔ | ✔ | ✔ | ✅ |
+| Start a validated improvement, declare it completed | Sponsor | ✔ | ✔ | ✅ CSI-11 (§ 4) |
+| Change the sponsor of a Validated or In progress improvement | Sponsor | ✔ | ✔ | ✅ CSI-11 |
+| Validate / abandon | ✘ | ✔ | ✔ | ✅ |
+| Change the value, effort or priority of a Validated or In progress improvement | ✘ | ✔ | ✔ | ✅ CSI-12 |
+| Delete | ✘ | ✘ | ✔ | ✅ |
 
-## 3. Données
+## 3. Data
 
-Champs communs (référence `AMI-AAAA-NNNN`, titre = opportunité, description, statut,
-porteur AD, créateur, dates) : [socle](../business-rules.md#5-rules-shared-by-the-practices).
+Common fields (reference `AMI-YYYY-NNNN`, title = opportunity, description, status,
+AD sponsor, creator, dates): [common core](../business-rules.md#5-rules-shared-by-the-practices).
 
-| Champ | Type | Oblig. | Valeurs / règle | Statut |
+| Field | Type | Mand. | Values / rule | Status |
 |---|---|---|---|---|
-| `Step` | entier | ✔ | 1 à 7 (modèle ITIL, ci-dessous) | ✅ |
-| `Priority` | texte 10 | ✔ | Faible, Moyenne, Élevée ; calculée dès que valeur et effort sont notés | ✅ CSI-12 |
-| `Benefit` | texte | | Valeur attendue | ✅ |
-| `Baseline`, `Target` | texte 300 | | Mesure de départ, mesure cible | ✅ |
-| `Outcome` | texte | à la réalisation | Résultat constaté | ✅ |
-| `DueDate` | date | | Échéance | ✅ |
-| `ValidatedBy`, `ValidatedAt`, `CompletedAt` | texte, date | auto | SOC-08 | ✅ |
-| `Source` | texte 20 | ✔ | Suggestion (défaut), Incident, Problème, SLA, Audit, Retour client ; l'enregistrement d'origine, s'il est donné à la proposition, est relié | ✅ CSI-10 |
-| `Value`, `Effort` | entier 1–3 | à la validation | Valeur métier, effort estimé ; la priorité en découle. Exigés à l'entrée dans Validée (une amélioration validée avant la règle reste modifiable) ; sur une amélioration Validée ou En cours, changés par un gestionnaire seulement | ✅ CSI-12 |
-| `AbandonReason` | texte | à l'abandon | Motif | ✅ |
-| `FollowUpDate` | date | | Date de contrôle de la durabilité (étape 7) ; ne change plus une fois le contrôle conclu | ✅ CSI-15 |
-| `FollowUpDoneAt`, `FollowUpDoneBy`, `FollowUpHolds`, `FollowUpNote` | date, texte, booléen, texte | auto | Conclusion du contrôle : le résultat tient ou non, constat | ✅ CSI-15 |
+| `Step` | integer | ✔ | 1 to 7 (ITIL model, below) | ✅ |
+| `Priority` | text 10 | ✔ | Low, Medium, High; calculated as soon as value and effort are scored | ✅ CSI-12 |
+| `Benefit` | text | | Expected value | ✅ |
+| `Baseline`, `Target` | text 300 | | Baseline measurement, target measurement | ✅ |
+| `Outcome` | text | on completion | Observed result | ✅ |
+| `DueDate` | date | | Due date | ✅ |
+| `ValidatedBy`, `ValidatedAt`, `CompletedAt` | text, date | auto | SOC-08 | ✅ |
+| `Source` | text 20 | ✔ | Suggestion (default), Incident, Problem, SLA, Audit, Customer feedback; the originating record, if given in the proposal, is linked | ✅ CSI-10 |
+| `Value`, `Effort` | integer 1–3 | on validation | Business value, estimated effort; the priority follows from them. Required on entering Validated (an improvement validated before the rule stays editable); on a Validated or In progress improvement, changed by a manager only | ✅ CSI-12 |
+| `AbandonReason` | text | on abandonment | Reason | ✅ |
+| `FollowUpDate` | date | | Date of the sustainability check (step 7); no longer changes once the check is concluded | ✅ CSI-15 |
+| `FollowUpDoneAt`, `FollowUpDoneBy`, `FollowUpHolds`, `FollowUpNote` | date, text, boolean, text | auto | Conclusion of the check: the result holds or not, finding | ✅ CSI-15 |
 
-**Modèle d'amélioration continue ITIL** : 1. *Quelle est la vision ?* — 2. *Où en
-sommes-nous ?* — 3. *Où voulons-nous être ?* — 4. *Comment y parvenir ?* — 5. *Passer à
-l'action* — 6. *Y sommes-nous parvenus ?* — 7. *Comment maintenir la dynamique ?*
+**ITIL continual improvement model**: 1. *What is the vision?* — 2. *Where are
+we now?* — 3. *Where do we want to be?* — 4. *How do we get there?* — 5. *Take
+action* — 6. *Did we get there?* — 7. *How do we keep the momentum going?*
 
-## 4. Cycle de vie
+## 4. Life cycle
 
 ```mermaid
 stateDiagram-v2
     direction LR
-    [*] --> Proposee
-    Proposee --> Validee : Manager
-    Proposee --> Abandonnee : Manager + motif
-    Validee --> EnCours
-    Validee --> Abandonnee : Manager + motif
-    EnCours --> Realisee : résultat constaté
-    EnCours --> Abandonnee : Manager + motif
-    Abandonnee --> Proposee : relance
-    Proposee : Proposée
-    Validee : Validée
-    EnCours : En cours
-    Realisee : Réalisée
-    Abandonnee : Abandonnée
+    [*] --> Proposed
+    Proposed --> Validated : Manager
+    Proposed --> Abandoned : Manager + reason
+    Validated --> InProgress
+    Validated --> Abandoned : Manager + reason
+    InProgress --> Completed : observed result
+    InProgress --> Abandoned : Manager + reason
+    Abandoned --> Proposed : revival
+    InProgress : In progress
 ```
 
-**Transitions (✅ CSI-11)** : seules les transitions ci-dessous sont permises (SOC-05), avec les conditions de statut.
+**Transitions (✅ CSI-11)**: only the transitions below are allowed (SOC-05), with the status conditions.
 
-| De → Vers | Qui | Conditions (400 sinon) | Effets | Statut |
+| From → To | Who | Conditions (400 otherwise) | Effects | Status |
 |---|---|---|---|---|
-| — → Proposée | Tous | Titre, étape | Référence | ✅ |
-| Proposée → Validée | Manager | Valeur attendue, mesure de départ et mesure cible renseignées | `ValidatedAt`, `ValidatedBy` | ✅ |
-| Validée → En cours | Porteur, Manager | Validée ; porteur renseigné | | ✅ (porteur d'avant la modification, membre du groupe porteur ou gestionnaire ; porteur exigé, #264) |
-| En cours → Réalisée | Porteur, Manager | Résultat constaté ; étape ≥ 6 | `CompletedAt` | ✅ (résultat ; étape : CSI-16 ; qui : comme l'engagement, #264) |
-| Proposée, Validée, En cours → Abandonnée | Manager | Motif | Validation retirée | ✅ |
-| Abandonnée → Proposée | Tous | | Nouvelle validation nécessaire | ✅ |
-| Réalisée → … | — | Statut final | | ✅ CSI-11 |
+| — → Proposed | Everyone | Title, step | Reference | ✅ |
+| Proposed → Validated | Manager | Expected value, baseline and target measurements filled in | `ValidatedAt`, `ValidatedBy` | ✅ |
+| Validated → In progress | Sponsor, Manager | Validated; sponsor filled in | | ✅ (sponsor before the change, member of the sponsoring group or manager; sponsor required, #264) |
+| In progress → Completed | Sponsor, Manager | Observed result; step ≥ 6 | `CompletedAt` | ✅ (result; step: CSI-16; who: as for starting, #264) |
+| Proposed, Validated, In progress → Abandoned | Manager | Reason | Validation withdrawn | ✅ |
+| Abandoned → Proposed | Everyone | | New validation needed | ✅ |
+| Completed → … | — | Final status | | ✅ CSI-11 |
 
-## 5. Règles de gestion
+## 5. Business rules
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| CSI-01 | Registre : opportunité, valeur attendue, mesure de départ et cible, priorité, porteur, échéance, résultat constaté | ✅ | |
-| CSI-02 | Avancement selon le **modèle ITIL**, étape 1 à 7 ; hors de 1 à 7 ⇒ 400 | ✅ | |
-| CSI-03 | **Validée** et **Abandonnée** : gestionnaire uniquement | ✅ | |
-| CSI-04 | **En cours** et **Réalisée** exigent une amélioration validée ; **Réalisée** exige le résultat constaté | ✅ | |
-| CSI-05 | **Abandonner**, comme revenir à Proposée, **retire la validation** : relancer demande une nouvelle validation | ✅ | |
-| CSI-10 | **Source** de l'amélioration et lien vers l'enregistrement d'origine (incident, problème, SLA) quand il existe | ✅ |  |
-| CSI-11 | **Transitions contraintes** selon le § 4 (SOC-05) ; Réalisée est finale. Le **porteur** d'une amélioration Validée ou En cours n'est changé que par le porteur en place (ou un membre du groupe porteur) ou par un gestionnaire du périmètre (400 sinon) : un tiers ne se désigne pas pour l'engager à l'envoi suivant. Une amélioration validée **sans porteur** est confiée par un gestionnaire (400 pour un User qui se désigne) ; proposée, son porteur se désigne librement | ✅ | 1 |
-| CSI-12 | **Priorisation** : à la validation, le gestionnaire note la valeur et l'effort (1 à 3) ; la priorité est calculée : valeur 3 et effort 1–2 → Élevée ; valeur 1 et effort 2–3 → Faible ; sinon Moyenne. Sur une amélioration **Validée ou En cours**, valeur, effort et priorité ne changent que par un gestionnaire du périmètre (400 « La priorisation est une décision de gestionnaire » pour un User ; la fiche les fige) ; avant la validation, ils restent libres | ✅ |  |
-| CSI-13 | **Abandon** motivé : le motif est obligatoire et visible sur la fiche | ✅ | 1 |
-| CSI-14 | **Validation** exige valeur attendue, mesure de départ et mesure cible (une amélioration se mesure) | ✅ | 1 |
-| CSI-15 | **Durabilité** (étape 7) : une amélioration Réalisée peut porter une date de contrôle ; à cette date, le porteur confirme que le résultat tient, ou ouvre une nouvelle amélioration reliée | ✅ (porteur ou gestionnaire, à partir de la date ; « ne tient pas » exige un constat et ouvre une amélioration Proposée « Reprise : … », même porteur, reliée ; notification au porteur et console, Mon travail, à la date ; encadré « Durabilité » de la fiche) | 3 |
-| CSI-16 | **Réalisée** exige l'étape 6 au moins (« Y sommes-nous parvenus ? ») : le résultat est comparé à la cible | ✅ | 1 |
+| CSI-01 | Register: opportunity, expected value, baseline and target measurements, priority, sponsor, due date, observed result | ✅ | |
+| CSI-02 | Progress following the **ITIL model**, step 1 to 7; outside 1 to 7 ⇒ 400 | ✅ | |
+| CSI-03 | **Validated** and **Abandoned**: manager only | ✅ | |
+| CSI-04 | **In progress** and **Completed** require a validated improvement; **Completed** requires the observed result | ✅ | |
+| CSI-05 | **Abandoning**, like going back to Proposed, **withdraws the validation**: reviving requires a new validation | ✅ | |
+| CSI-10 | **Source** of the improvement and link to the originating record (incident, problem, SLA) when there is one | ✅ |  |
+| CSI-11 | **Constrained transitions** per § 4 (SOC-05); Completed is final. The **sponsor** of a Validated or In progress improvement is changed only by the current sponsor (or a member of the sponsoring group) or by a manager of the perimeter (400 otherwise): a third party cannot appoint themselves to start it on the next submission. A validated improvement **without a sponsor** is assigned by a manager (400 for a User who appoints themselves); while proposed, its sponsor can be appointed freely | ✅ | 1 |
+| CSI-12 | **Prioritisation**: on validation, the manager scores the value and the effort (1 to 3); the priority is calculated: value 3 and effort 1–2 → High; value 1 and effort 2–3 → Low; otherwise Medium. On a **Validated or In progress** improvement, value, effort and priority are changed only by a manager of the perimeter (400 "Prioritisation is a manager's decision" for a User; the record freezes them); before validation, they stay free | ✅ |  |
+| CSI-13 | Reasoned **abandonment**: the reason is mandatory and visible on the record | ✅ | 1 |
+| CSI-14 | **Validation** requires the expected value, the baseline and the target measurements (an improvement is measured) | ✅ | 1 |
+| CSI-15 | **Sustainability** (step 7): a Completed improvement can carry a check date; at that date, the sponsor confirms that the result holds, or opens a new linked improvement | ✅ (sponsor or manager, from the date; "does not hold" requires a finding and opens a Proposed improvement "Rework: …", same sponsor, linked; notification to the sponsor and console, My work, at the date; "Sustainability" box on the record) | 3 |
+| CSI-16 | **Completed** requires step 6 at least ("Did we get there?"): the result is compared with the target | ✅ | 1 |
 
-## 6. Délais, calculs et alertes
+## 6. Deadlines, calculations and alerts
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| CSI-20 | **Amélioration proposée par le système** depuis un SLA sous la cible (SLM-23) ou un problème récurrent (PRB-23) : brouillon Proposée, source et lien renseignés, à valider par un gestionnaire | ✅ (problème récurrent, avec PRB-23 ; SLA sous la cible, avec SLM-20 et SLM-23) | |
-| CSI-21 | Une amélioration **En cours** dont l'échéance est passée remonte en relance à son porteur (même règle de date que PRB-19) | ✅ (notification au porteur, relevé périodique) |  |
-| CSI-22 | **Revue du registre** : les améliorations Proposée depuis plus de 30 jours remontent dans « Décisions » des gestionnaires, avec le nombre de jours (« revue du registre ») | ✅ | 2 |
-| CSI-23 | Notifications (SOC-21) : proposition → gestionnaires ; validation ou abandon → proposant et porteur | ✅ | |
+| CSI-20 | **Improvement proposed by the system** from an SLA below its target (SLM-23) or a recurring problem (PRB-23): Proposed draft, source and link filled in, to be validated by a manager | ✅ (recurring problem, with PRB-23; SLA below target, with SLM-20 and SLM-23) | |
+| CSI-21 | An **In progress** improvement whose due date has passed comes up as a follow-up to its sponsor (same date rule as PRB-19) | ✅ (notification to the sponsor, periodic sweep) |  |
+| CSI-22 | **Register review**: improvements Proposed for more than 30 days come up in the managers' "Decisions", with the number of days ("register review") | ✅ | 2 |
+| CSI-23 | Notifications (SOC-21): proposal → managers; validation or abandonment → proposer and sponsor | ✅ | |
 
-## 7. Liens avec les autres pratiques
+## 7. Links with other practices
 
-| Lien | Sens | Règle | Statut |
+| Link | Direction | Rule | Status |
 |---|---|---|---|
-| SLA → Amélioration | Cible non tenue | CSI-20, SLM-23 | ✅ |
-| Problème → Amélioration | Cause systémique, récurrence (amélioration proposée par le système) | CSI-20, PRB-23 | ✅ |
-| Incident → Amélioration | Tendance (source « Incident », origine reliée) | CSI-10 | ✅ |
-| Amélioration → Changement | Mise en œuvre | Lien manuel | ✅ |
+| SLA → Improvement | Target missed | CSI-20, SLM-23 | ✅ |
+| Problem → Improvement | Systemic cause, recurrence (improvement proposed by the system) | CSI-20, PRB-23 | ✅ |
+| Incident → Improvement | Trend (source "Incident", origin linked) | CSI-10 | ✅ |
+| Improvement → Change | Implementation | Manual link | ✅ |
 
-## 8. Console et indicateurs
+## 8. Console and indicators
 
-Console ✅ : améliorations Proposée dans « Décisions » (gestionnaires) ; mes améliorations
-ouvertes et contrôles de durabilité arrivés à leur date (Mon travail, CSI-15). À venir :
-échéances dépassées (Relances, CSI-21).
+Console ✅: Proposed improvements in "Decisions" (managers); my open
+improvements and sustainability checks that have reached their date (My work, CSI-15). To come:
+overdue improvements (Follow-ups, CSI-21).
 
-| Indicateur | Calcul | Statut |
+| Indicator | Calculation | Status |
 |---|---|---|
-| Volumétrie par statut | | ✅ |
-| Améliorations réalisées sur la période, par source | | ✅ CSI-30 ([REP-45](../reporting.md#7-compliance-and-metrics)) |
-| Délai moyen de réalisation | `CompletedAt − ValidatedAt` | ✅ CSI-31 (REP-45) |
-| Taux d'abandon | Abandonnées / (Réalisées + Abandonnées) | ✅ CSI-32 (REP-45) |
+| Volume by status | | ✅ |
+| Improvements completed over the period, by source | | ✅ CSI-30 ([REP-45](../reporting.md#7-compliance-and-metrics)) |
+| Average completion time | `CompletedAt − ValidatedAt` | ✅ CSI-31 (REP-45) |
+| Abandonment rate | Abandoned / (Completed + Abandoned) | ✅ CSI-32 (REP-45) |
 
 ## 9. API
 
-| Route | Policy | Rôle |
+| Route | Policy | Role |
 |---|---|---|
-| `GET /api/improvements` (filtres `status`, `q`, `owner`), `GET /api/improvements/{id}` | User | Registre, fiche |
-| `POST /api/improvements`, `PUT /api/improvements/{id}` | User (Validée/Abandonnée : Manager ; En cours/Réalisée : porteur ou Manager) | Proposition, avancement, transitions |
-| `DELETE /api/improvements/{id}` | Admin | Suppression |
-| `POST /api/improvements/{id}/follow-up` (`holds`, `note`) | Porteur, Manager | Contrôle de durabilité (CSI-15) |
+| `GET /api/improvements` (filters `status`, `q`, `owner`), `GET /api/improvements/{id}` | User | Register, record |
+| `POST /api/improvements`, `PUT /api/improvements/{id}` | User (Validated/Abandoned: Manager; In progress/Completed: sponsor or Manager) | Proposal, progress, transitions |
+| `DELETE /api/improvements/{id}` | Admin | Deletion |
+| `POST /api/improvements/{id}/follow-up` (`holds`, `note`) | Sponsor, Manager | Sustainability check (CSI-15) |
 
-## 10. Scénarios d'acceptation
+## 10. Acceptance scenarios
 
-- **CSI-02** — *Quand* on enregistre une étape 8, *alors* 400 « L'étape du modèle d'amélioration va de 1 à 7 ».
-- **CSI-04** — *Étant donné* une amélioration Proposée, *quand* on la passe En cours, *alors* 400 « doit d'abord être validée ».
-- **CSI-05** — *Étant donné* une amélioration Validée, *quand* un Manager l'abandonne puis qu'on la repasse Proposée, *alors* `ValidatedAt` est vide.
-- **CSI-12** — *Quand* un Manager valide avec valeur 3 et effort 1, *alors* la priorité devient Élevée. *Quand* un User renvoie ensuite valeur 1 et effort 3, ou une priorité choisie sans note, *alors* 400 ; le Manager, lui, revoit sa note.
-- **CSI-16** — *Étant donné* une amélioration En cours à l'étape 5 avec un résultat, *quand* on la passe Réalisée, *alors* 400 « étape 6 requise ».
+- **CSI-02** — *When* a step 8 is saved, *then* 400 "The step of the improvement model goes from 1 to 7."
+- **CSI-04** — *Given* a Proposed improvement, *when* it is moved to In progress, *then* 400 "must first be validated".
+- **CSI-05** — *Given* a Validated improvement, *when* a Manager abandons it and it is then moved back to Proposed, *then* `ValidatedAt` is empty.
+- **CSI-12** — *When* a Manager validates with value 3 and effort 1, *then* the priority becomes High. *When* a User then sends value 1 and effort 3, or a priority chosen without scores, *then* 400; the Manager, for their part, can revise their score.
+- **CSI-16** — *Given* an In progress improvement at step 5 with a result, *when* it is moved to Completed, *then* 400 "… at step 6 (“Did we get there?”) at the earliest".

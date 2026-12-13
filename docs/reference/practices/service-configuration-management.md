@@ -1,261 +1,259 @@
-# 🧩 Gestion de la configuration
+# 🧩 Service configuration management
 
-> Pratique ITIL *Service configuration management*. Code :
+> ITIL practice *Service configuration management*. Code:
 > `backend/Modules/ServiceConfigurationManagement`,
-> `frontend/src/modules/service-configuration-management`. Préfixe des règles : **CFG**.
-> Socle commun et conventions (✅ / 🔜, lots) : [règles métier](../business-rules.md).
-> Fonctionnalité optionnelle qui s'y greffe : [CMDB assistée](../assisted-cmdb.md)
-> (propositions de renommage, normalisation, type, fusion et relations, aide au sas ; règles CMA).
-> Elle se dessine et se prépare à la reconstruction par la
-> [cartographie et résilience](../mapping-and-resilience.md) (règles CAR).
+> `frontend/src/modules/service-configuration-management`. Rule prefix: **CFG**.
+> Common core and conventions (✅ / 🔜, batches): [business rules](../business-rules.md).
+> Optional feature that plugs into it: [assisted CMDB](../assisted-cmdb.md)
+> (renaming, normalisation, type, merge and relation suggestions, help with the staging area; CMA rules).
+> It is drawn and prepared for rebuilding by
+> [mapping and resilience](../mapping-and-resilience.md) (CAR rules).
 
-<sub>[← Règles métier](../business-rules.md) · [Toutes les pratiques](readme.md)</sub>
+<sub>[← Business rules](../business-rules.md) · [All practices](readme.md)</sub>
 
-## 1. Objectif et périmètre
+## 1. Purpose and scope
 
-*Objectif ITIL : s'assurer que des informations exactes et fiables sur la configuration
-des services, et sur les éléments de configuration qui les supportent, sont disponibles
-quand et où elles sont nécessaires.*
+*ITIL purpose: ensure that accurate and reliable information about the configuration
+of services, and the configuration items that support them, is available
+when and where it is needed.*
 
-Un **élément de configuration (CI)** est tout composant à gérer pour fournir un service :
-application, serveur, base de données, équipement réseau… La base des CI et de leurs
-**relations** (CMDB) sert l'analyse d'impact des incidents et des changements. Elle est
-alimentée de façon hybride : saisie manuelle et découverte automatique du réseau, qui passe
-par un sas de staging (§ 4.2, chantier F13 du [plan d'action](../../action-plan.md)).
+A **configuration item (CI)** is any component that needs to be managed to deliver a service:
+application, server, database, network device… The database of CIs and their
+**relationships** (CMDB) serves the impact analysis of incidents and changes. It is
+fed in a hybrid way: manual entry and automatic network discovery, which goes
+through a staging area (§ 4.2, workstream F13 of the [action plan](../../action-plan.md)).
 
-La plateforme y tient deux référentiels, qui reprennent le volet configuration de deux
-autres pratiques ITIL (§ 3.1) :
+The platform keeps two registers in it, which take on the configuration side of two
+other ITIL practices (§ 3.1):
 
-- le **portefeuille applicatif** (*application portfolio*, pratique ITIL *Portfolio
-  management*) : l'inventaire des applications, de leur gouvernance et de leur cycle de vie ;
-- les **actifs matériels** (pratique ITIL *IT asset management*) : l'inventaire du
-  matériel physique, de son identification et de son cycle de vie.
+- the **application portfolio** (ITIL practice *Portfolio
+  management*): the inventory of the applications, their governance and their life cycle;
+- the **hardware assets** (ITIL practice *IT asset management*): the inventory of the
+  physical hardware, its identification and its life cycle.
 
-Hors périmètre : le volet financier de la gestion des actifs (coûts, contrats, amortissements)
-et l'arbitrage du portefeuille (choix d'investissement entre applications ou projets).
+Out of scope: the financial side of asset management (costs, contracts, depreciation)
+and portfolio arbitration (investment choices between applications or projects).
 
-## 2. Rôles et droits
+## 2. Roles and rights
 
-| Rôle ITIL | Rôle applicatif | Responsabilités |
+| ITIL role | Application role | Responsibilities |
 |---|---|---|
-| Gestionnaire de la configuration | Manager | Garant de l'exactitude de la CMDB, vérifications, retraits, scans et réconciliation du staging, fins de support |
-| Propriétaire de CI | Responsable AD du CI | Tient la fiche à jour, la vérifie |
-| Contributeur | User | Crée et met à jour les CI et relations |
-| Administrateur | Admin | Droits du Manager, suppression, import, coffre d'identifiants |
+| Configuration manager | Manager | Accountable for the accuracy of the CMDB, verifications, retirements, scans and reconciliation of the staging area, end of support |
+| CI owner | AD owner of the CI | Keeps the record up to date, verifies it |
+| Contributor | User | Creates and updates the CIs and relationships |
+| Administrator | Admin | Manager rights, deletion, import, credential vault |
 
-| Action | User | Manager | Admin | Statut |
+| Action | User | Manager | Admin | Status |
 |---|---|---|---|---|
-| Créer, modifier un CI, gérer ses relations | ✔ | ✔ | ✔ | ✅ |
-| Passer un CI à **Retiré**, ou le créer à ce statut | ✘ | ✔ | ✔ | ✅ CFG-12 |
-| Enregistrer une vérification | Propriétaire | ✔ | ✔ | ✅ CFG-15 |
-| Modifier la fiche de reconstruction | ✔ | ✔ | ✔ | ✅ [CAR-15](../mapping-and-resilience.md#33-rebuild) |
-| Enregistrer un test de restauration | Propriétaire | ✔ | ✔ | ✅ [CAR-17](../mapping-and-resilience.md#33-rebuild) |
-| Consulter le rapport d'inventaire | ✔ | ✔ | ✔ | ✅ CFG-39 |
-| Consulter le sas de staging | ✘ | ✔ | ✔ | ✅ CFG-40 |
-| Rapprocher, créer en CI, ignorer, rétablir ou supprimer un actif du staging | ✘ | ✔ | ✔ | ✅ CFG-40 |
-| Créer, modifier, lancer une tâche de scan sans identifiant du coffre (balayage IP, annuaire par le compte de service de l'API) | ✘ | ✔ | ✔ | ✅ CFG-46 |
-| Créer une tâche qui utilise un identifiant du coffre, ou en changer le type, la cible, le port ou l'identifiant | ✘ | ✘ | ✔ | ✅ CFG-46 |
-| Renommer, planifier (fréquence, fenêtre), activer ou désactiver, lancer une tâche qui utilise un identifiant du coffre | ✘ | ✔ | ✔ | ✅ CFG-46 |
-| Supprimer une tâche de scan | ✘ | ✘ | ✔ | ✅ |
-| Lire la liste du coffre (noms et types, jamais les secrets) | ✘ | ✔ | ✔ | ✅ CFG-45 |
-| Créer, modifier, remplacer le secret, supprimer un identifiant du coffre | ✘ | ✘ | ✔ | ✅ CFG-45 |
-| Tenir le référentiel des fins de support | ✘ | ✔ | ✔ | ✅ CFG-47, PER-13 |
-| Importer la base des constructeurs (registre OUI de l'IEEE) | ✘ | ✘ | ✔ | ✅ CFG-50 |
-| Consulter les clés d'hôte SSH et certificats retenus | ✘ | ✔ | ✔ | ✅ CFG-53 |
-| Accepter une clé ou un certificat changé, oublier un hôte | ✘ | ✘ | ✔ | ✅ CFG-53 |
-| Accepter ou écarter une relation proposée par la découverte | ✘ | ✔ | ✔ | ✅ CFG-55 |
-| Créer, révoquer un jeton d'enrôlement d'agents d'inventaire | ✘ | ✔ | ✔ | ✅ CFG-58 |
-| Consulter, révoquer les agents d'inventaire ; régler leur fréquence d'envoi | ✘ | ✔ | ✔ | ✅ CFG-61, CFG-62 |
-| Importer en masse | ✘ | ✘ | ✔ | ✅ CFG-30 |
-| Supprimer un CI | ✘ | ✘ | ✔ | ✅ |
+| Create, change a CI, manage its relationships | ✔ | ✔ | ✔ | ✅ |
+| Move a CI to **Retired**, or create it with that status | ✘ | ✔ | ✔ | ✅ CFG-12 |
+| Record a verification | Owner | ✔ | ✔ | ✅ CFG-15 |
+| Change the rebuild sheet | ✔ | ✔ | ✔ | ✅ [CAR-15](../mapping-and-resilience.md#33-rebuild) |
+| Record a restoration test | Owner | ✔ | ✔ | ✅ [CAR-17](../mapping-and-resilience.md#33-rebuild) |
+| View the inventory report | ✔ | ✔ | ✔ | ✅ CFG-39 |
+| View the staging area | ✘ | ✔ | ✔ | ✅ CFG-40 |
+| Reconcile, create as a CI, ignore, restore or delete an asset of the staging area | ✘ | ✔ | ✔ | ✅ CFG-40 |
+| Create, change, run a scan job without a vault credential (IP sweep, directory through the API's service account) | ✘ | ✔ | ✔ | ✅ CFG-46 |
+| Create a job that uses a vault credential, or change its type, target, port or credential | ✘ | ✘ | ✔ | ✅ CFG-46 |
+| Rename, schedule (frequency, window), switch on or off, run a job that uses a vault credential | ✘ | ✔ | ✔ | ✅ CFG-46 |
+| Delete a scan job | ✘ | ✘ | ✔ | ✅ |
+| Read the vault list (names and types, never the secrets) | ✘ | ✔ | ✔ | ✅ CFG-45 |
+| Create, change, replace the secret of, delete a vault credential | ✘ | ✘ | ✔ | ✅ CFG-45 |
+| Maintain the end-of-support register | ✘ | ✔ | ✔ | ✅ CFG-47, PER-13 |
+| Import the vendor database (IEEE OUI register) | ✘ | ✘ | ✔ | ✅ CFG-50 |
+| View the retained SSH host keys and certificates | ✘ | ✔ | ✔ | ✅ CFG-53 |
+| Accept a changed key or certificate, forget a host | ✘ | ✘ | ✔ | ✅ CFG-53 |
+| Accept or dismiss a relationship suggested by the discovery | ✘ | ✔ | ✔ | ✅ CFG-55 |
+| Create, revoke an enrolment token for inventory agents | ✘ | ✔ | ✔ | ✅ CFG-58 |
+| View, revoke the inventory agents; set their reporting frequency | ✘ | ✔ | ✔ | ✅ CFG-61, CFG-62 |
+| Bulk import | ✘ | ✘ | ✔ | ✅ CFG-30 |
+| Delete a CI | ✘ | ✘ | ✔ | ✅ |
 
-Les actifs découverts, tâches de scan et identifiants portent un périmètre, comme les CI :
-un gestionnaire ne voit et ne traite que ceux des périmètres qu'il gère
-([périmètres](../perimeters.md), PER-06). Le référentiel des fins de support est partagé.
+Discovered assets, scan jobs and credentials carry a perimeter, like the CIs:
+a manager sees and handles only those of the perimeters they manage
+([perimeters](../perimeters.md), PER-06). The end-of-support register is shared.
 
-## 3. Données
+## 3. Data
 
-Champs communs (référence `CI-AAAA-NNNN`, nom = titre, description, statut, propriétaire
-AD, créateur, dates) : [socle](../business-rules.md#5-rules-shared-by-the-practices).
+Common fields (reference `CI-YYYY-NNNN`, name = title, description, status, AD
+owner, creator, dates): [common core](../business-rules.md#5-rules-shared-by-the-practices).
 
-### 3.1. Modèle à trois couches
+### 3.1. Three-layer model
 
-Pour qu'une CMDB reste lisible à grande échelle (portefeuille de plus de 1 000
-applications), les CI se rangent en trois couches, reliées par les relations du § 3.2 :
+For a CMDB to stay readable at scale (a portfolio of more than 1,000
+applications), the CIs are arranged in three layers, connected by the relationships of § 3.2:
 
-1. **Applications (portefeuille applicatif, § 3.3)** : applications logiques, code
-   applicatif, direction utilisatrice, duo de gouvernance, criticité, RTO / RPO, NIS 2.
-2. **Infrastructure technique** : serveurs, VM, conteneurs, bases de données, middleware et
-   API, reliés aux applications par *Héberge*, *Dépend de* et *Se connecte à*.
-3. **Matériel (actifs matériels, § 3.4)** : châssis, serveurs physiques, commutateurs,
-   baies, postes ; constructeur, numéro de série, garantie, emplacement.
+1. **Applications (application portfolio, § 3.3)**: logical applications, application
+   code, user department, governance pair, criticality, RTO / RPO, NIS 2.
+2. **Technical infrastructure**: servers, VMs, containers, databases, middleware and
+   APIs, connected to the applications by *Hosts*, *Depends on* and *Connects to*.
+3. **Hardware (hardware assets, § 3.4)**: chassis, physical servers, switches,
+   racks, workstations; vendor, serial number, warranty, location.
 
 ```mermaid
 flowchart TD
-    subgraph Layer1 ["1. Applications (portefeuille applicatif)"]
-        APP["Application<br/>Code, direction, propriétaire métier, RTO / RPO, criticité"]
+    subgraph Layer1 ["1. Applications (application portfolio)"]
+        APP["Application<br/>Code, department, business owner, RTO / RPO, criticality"]
     end
 
-    subgraph Layer2 ["2. Infrastructure technique"]
-        SRV["Serveurs / VM / conteneurs"]
-        DB["Bases de données"]
-        MW["Middleware / API / certificats"]
+    subgraph Layer2 ["2. Technical infrastructure"]
+        SRV["Servers / VMs / containers"]
+        DB["Databases"]
+        MW["Middleware / APIs / certificates"]
     end
 
-    subgraph Layer3 ["3. Matériel (actifs matériels)"]
-        HW["Châssis / hyperviseurs / baies / postes"]
+    subgraph Layer3 ["3. Hardware (hardware assets)"]
+        HW["Chassis / hypervisors / racks / workstations"]
     end
 
-    SRV -->|"Héberge"| APP
-    APP -->|"Dépend de"| DB
-    APP -->|"Se connecte à"| MW
-    HW -->|"Héberge"| SRV
+    SRV -->|"Hosts"| APP
+    APP -->|"Depends on"| DB
+    APP -->|"Connects to"| MW
+    HW -->|"Hosts"| SRV
 ```
 
-Les flèches suivent le sens des relations (source → cible) ; la propagation d'une panne
-suit CFG-05.
+The arrows follow the direction of the relationships (source → target); the propagation of an outage
+follows CFG-05.
 
-La [cartographie](../mapping-and-resilience.md) (✅, F19) dessine la CMDB en trois tiers, sans
-changer ce modèle : Tier 2 Métier (les services du catalogue), Tier 1 Applications et données,
-Tier 0 Infrastructure et composants techniques, qui réunit les couches 2 et 3 (CAR-01).
+The [map](../mapping-and-resilience.md) (✅, F19) draws the CMDB in three tiers, without
+changing this model: Tier 2 Business (the catalogue's services), Tier 1 Applications and data,
+Tier 0 Infrastructure and technical components, which brings together layers 2 and 3 (CAR-01).
 
-### 3.2. Socle commun du CI (`ConfigurationItem`)
+### 3.2. Common core of the CI (`ConfigurationItem`)
 
-| Champ | Type | Oblig. | Valeurs / règle | Statut |
+| Field | Type | Mand. | Values / rule | Status |
 |---|---|---|---|---|
-| `CiType` | texte 30 | ✔ | Application, Serveur, Base de données, Réseau, Stockage, Poste de travail, Logiciel, Autre ; Données (jeu de données, [CAR-02](../mapping-and-resilience.md#31-model-and-map)) | ✅ |
-| `Environment` | texte 20 | ✔ | Production, Recette, Développement, Autre | ✅ |
-| `Location` | texte 150 | | Emplacement ; pour le matériel physique : Site > Bâtiment > Salle > Baie > U (CFG-44) | ✅ |
-| `Status` | texte 30 | ✔ | Planifié, En service, Hors service, Retiré ; choisi à la création (défaut En service) | ✅ |
-| `Owner…` | AD | En service | Propriétaire du CI (CFG-11) | ✅ |
-| `IpAddress`, `MacAddress` | texte 45, 17 | | Types Serveur, Réseau, Stockage, Poste de travail. IPv4 ou IPv6 valide ; MAC normalisée `00:1A:2B:3C:4D:5E` (saisie avec tirets, points ou sans séparateur acceptée) ; 400 sinon. Critères de rapprochement (CFG-41) | ✅ |
-| `OperatingSystem` | texte 150 | | Système ou micrologiciel ; mis à jour par la découverte ; comparé aux fins de support (CFG-47) | ✅ |
-| `Attributes` | clé/valeur (jsonb) | | Autres attributs propres au type (version, éditeur, CPU, mémoire…) ; clés définies par type, nombres et adresses vérifiés | ✅ CFG-16 |
-| `LastVerifiedAt`, `LastVerifiedBy` | date, AD | auto | Dernière vérification | ✅ CFG-15 |
-| Services supportés | liens CI ↔ service | | Les services du catalogue reliés au CI (onglet Liens) | ✅ CFG-21 |
-| `RebuildHours`, `RecoverySite`, `ProcedureArticleId`, `RebuildAutomation`, `AutomationTool`, `RebuildConfidence` | décimal, textes, lien | | Fiche de reconstruction : durée (heures, une décimale), site de secours, procédure (un article de connaissance), automatisation et son outil, niveau de confiance ; tests de restauration à part (`RestorationTests`) | ✅ API et onglet « Reconstruction » de la fiche du CI ([CAR-15, CAR-17](../mapping-and-resilience.md#33-rebuild)) |
+| `CiType` | text 30 | ✔ | Application, Server, Database, Network, Storage, Workstation, Software, Other; Data (dataset, [CAR-02](../mapping-and-resilience.md#31-model-and-map)) | ✅ |
+| `Environment` | text 20 | ✔ | Production, Acceptance, Development, Other | ✅ |
+| `Location` | text 150 | | Location; for physical hardware: Site > Building > Room > Rack > U (CFG-44) | ✅ |
+| `Status` | text 30 | ✔ | Scheduled, In service, Out of service, Retired; chosen at creation (default In service) | ✅ |
+| `Owner…` | AD | In service | Owner of the CI (CFG-11) | ✅ |
+| `IpAddress`, `MacAddress` | text 45, 17 | | Types Server, Network, Storage, Workstation. Valid IPv4 or IPv6; MAC normalised `00:1A:2B:3C:4D:5E` (entry with hyphens, dots or no separator accepted); 400 otherwise. Reconciliation criteria (CFG-41) | ✅ |
+| `OperatingSystem` | text 150 | | System or firmware; updated by the discovery; compared with the end-of-support register (CFG-47) | ✅ |
+| `Attributes` | key/value (jsonb) | | Other type-specific attributes (version, publisher, CPU, memory…); keys defined per type, numbers and addresses checked | ✅ CFG-16 |
+| `LastVerifiedAt`, `LastVerifiedBy` | date, AD | auto | Last verification | ✅ CFG-15 |
+| Services supported | CI ↔ service links | | The catalogue services linked to the CI (Links tab) | ✅ CFG-21 |
+| `RebuildHours`, `RecoverySite`, `ProcedureArticleId`, `RebuildAutomation`, `AutomationTool`, `RebuildConfidence` | decimal, texts, link | | Rebuild sheet: duration (hours, one decimal), recovery site, procedure (a knowledge article), automation and its tool, confidence level; restoration tests separately (`RestorationTests`) | ✅ API and "Rebuild" tab of the CI record ([CAR-15, CAR-17](../mapping-and-resilience.md#33-rebuild)) |
 
-**Relation** (`CiRelationships`) : source, cible, type orienté — *Dépend de*, *Héberge*,
-*Fait partie de*, *Se connecte à*. ✅ *Possède*, *Lit*, *Écrit*, d'une application vers des données
+**Relationship** (`CiRelationships`): source, target, directed type — *Depends on*, *Hosts*,
+*Part of*, *Connects to*. ✅ *Owns*, *Reads*, *Writes*, from an application to data
 ([CAR-03](../mapping-and-resilience.md#31-model-and-map)). ✅
 
-La recherche du registre porte aussi sur le code applicatif, le numéro de série et
-l'adresse IP. ✅
+The register's search also covers the application code, the serial number and
+the IP address. ✅
 
-### 3.3. Portefeuille applicatif (`CiType` = Application)
+### 3.3. Application portfolio (`CiType` = Application)
 
-Champs de gouvernance des applications, en colonnes dédiées (CFG-43, CFG-48), propres au
-type Application (ignorés pour un autre type). « En service » : obligatoires pour un CI En
-service ou Hors service, comme le propriétaire (CFG-11) ; un CI Planifié peut s'en passer.
+Governance fields of the applications, in dedicated columns (CFG-43, CFG-48), specific to the
+Application type (ignored for another type). "In service": mandatory for a CI In
+service or Out of service, like the owner (CFG-11); a Scheduled CI can do without them.
 
-| Champ | Type | Oblig. | Valeurs / règle | Statut |
+| Field | Type | Mand. | Values / rule | Status |
 |---|---|---|---|---|
-| `AppCode` | texte 20 | En service | Code applicatif, en majuscules, unique parmi les CI non retirés (ex. `FIN` ou `APP-FIN-001`) | ✅ CFG-43 |
-| `BusinessUnit` | texte 100 | En service | Direction métier utilisatrice (ex. Direction financière, RH) | ✅ CFG-43 |
-| `BusinessOwner…` | AD | En service | Propriétaire métier (Product Owner / MOA), utilisateur ou groupe | ✅ CFG-43 |
-| `TechnicalOwner…` | AD | En service | Responsable technique DSI (Tech Lead / TMA / exploitation) ; peut être le propriétaire du CI | ✅ CFG-43 |
-| `Criticality` | texte 10 | En service | Vitale, Majeure, Standard, Mineure | ✅ CFG-43 |
-| `RtoHours`, `RpoHours` | entier | | RTO (durée maximale d'interruption) et RPO (perte de données admissible), en heures, positifs | ✅ |
-| `GdprSensitive` | booléen | | Traitement de données personnelles ou sensibles au sens du RGPD | ✅ |
-| `Nis2Scope` | booléen | | Application du périmètre NIS 2 de l'organisation ; la catégorie d'entité (essentielle, importante) relève de l'[évaluation de conformité](nis2-compliance.md) (NIS-01) | ✅ |
-| `AppLifecycle` | texte 30 | auto | Étude, Développement, Homologation, En production, Dépréciée, Retirée ; vide, déduit du statut ; cohérent avec `Status` (§ 4.3, CFG-48) | ✅ CFG-48 |
+| `AppCode` | text 20 | In service | Application code, in capitals, unique among non-retired CIs (e.g. `FIN` or `APP-FIN-001`) | ✅ CFG-43 |
+| `BusinessUnit` | text 100 | In service | User business department (e.g. Finance department, HR) | ✅ CFG-43 |
+| `BusinessOwner…` | AD | In service | Business owner (Product Owner / business sponsor), user or group | ✅ CFG-43 |
+| `TechnicalOwner…` | AD | In service | IT technical lead (Tech Lead / application maintenance / operations); may be the owner of the CI | ✅ CFG-43 |
+| `Criticality` | text 10 | In service | Vital, Major, Standard, Minor | ✅ CFG-43 |
+| `RtoHours`, `RpoHours` | integer | | RTO (maximum tolerable interruption) and RPO (acceptable data loss), in hours, positive | ✅ |
+| `GdprSensitive` | boolean | | Processing of personal or sensitive data within the meaning of the GDPR | ✅ |
+| `Nis2Scope` | boolean | | Application within the organisation's NIS 2 scope; the entity category (essential, important) belongs to the [compliance assessment](nis2-compliance.md) (NIS-01) | ✅ |
+| `AppLifecycle` | text 30 | auto | Study, Development, Accreditation, In production, Deprecated, Retired; empty, deduced from the status; consistent with `Status` (§ 4.3, CFG-48) | ✅ CFG-48 |
 
-### 3.4. Actifs matériels (types Serveur, Réseau, Stockage, Poste de travail)
+### 3.4. Hardware assets (types Server, Network, Storage, Workstation)
 
-Champs d'identification et de cycle de vie du matériel, en colonnes dédiées (CFG-44),
-propres à ces types (ignorés pour un autre type). Ils ne sont exigés que pour les types
-Réseau, Stockage et Poste de travail : un CI Serveur peut être une VM.
+Identification and life cycle fields of the hardware, in dedicated columns (CFG-44),
+specific to these types (ignored for another type). They are required only for the types
+Network, Storage and Workstation: a Server CI may be a VM.
 
-| Champ | Type | Oblig. | Valeurs / règle | Statut |
+| Field | Type | Mand. | Values / rule | Status |
 |---|---|---|---|---|
-| `Vendor` | texte 100 | En service | Constructeur (ex. Cisco, Dell, HP, Fortinet, Synology) | ✅ CFG-44 |
-| `Model` | texte 100 | | Modèle commercial et référence constructeur | ✅ |
-| `SerialNumber` | texte 100 | En service | Numéro de série ou étiquette d'inventaire, unique parmi les CI non retirés (sans tenir compte de la casse) ; premier critère de rapprochement (CFG-41) | ✅ CFG-44 |
-| `PurchaseDate` | date | | Date d'acquisition | ✅ |
-| `WarrantyExpiry` | date | | Fin de garantie constructeur | ✅ CFG-39 |
-| `EndOfSupport` | date | | Fin de support constructeur (EOL / EOS, CFG-47) | ✅ |
+| `Vendor` | text 100 | In service | Vendor (e.g. Cisco, Dell, HP, Fortinet, Synology) | ✅ CFG-44 |
+| `Model` | text 100 | | Commercial model and vendor part number | ✅ |
+| `SerialNumber` | text 100 | In service | Serial number or asset tag, unique among non-retired CIs (case-insensitive); first reconciliation criterion (CFG-41) | ✅ CFG-44 |
+| `PurchaseDate` | date | | Acquisition date | ✅ |
+| `WarrantyExpiry` | date | | End of the vendor warranty | ✅ CFG-39 |
+| `EndOfSupport` | date | | Vendor end of support (EOL / EOS, CFG-47) | ✅ |
 
-L'emplacement physique précis se saisit dans `Location` (§ 3.2).
+The precise physical location is entered in `Location` (§ 3.2).
 
-### 3.5. Découverte et sas de staging
+### 3.5. Discovery and staging area
 
-| Objet | Champs principaux | Usage | Statut |
+| Object | Main fields | Use | Status |
 |---|---|---|---|
-| Actif découvert (`DiscoveredAssets`) | `IpAddress`, `MacAddress`, `Hostname`, `SerialNumber`, `Vendor`, `Model`, `DetectedOs`, `DetectedType` (valeurs de `CiType`), `Location`, `OpenPorts`, `Banners` (bannières SSH et HTTP, CFG-49), `Interfaces` (interfaces lues par SNMP, CFG-51), `Services` et `ListeningPorts` (relevés par SSH, CFG-52), `Sources` (IpSweep, Snmp, ActiveDirectory : liste des sources qui l'ont vu), `InDirectory`, `Status` (À rapprocher, En conflit, Rapproché, Ignoré), `ConfidenceScore` (0 à 100), `MatchRule`, `SuggestedAction` (UpdateExisting, Conflict, CreateNew), `ConflictReason`, `MatchedCiId`, `JobId`, `FirstSeenAt`, `LastSeenAt`, `ReconciledAt`, `ReconciledBy`, périmètre | Sas de staging avant réconciliation (CFG-40) | ✅ |
-| Tâche de scan (`DiscoveryJobs`) | `Name`, `ScanType` (IpSweep, Snmp, ActiveDirectory, Ssh, Proxmox, VCenter, WinRm), `TargetRange` (CIDR ou IP ; BaseDN facultatif pour l'annuaire ; URL https de l'API d'un hyperviseur), `PortList` (balayage ; port SSH, 22 par défaut ; port WinRM, 5986 par défaut), `CredentialId`, `FrequencyHours` (0 : manuelle), `WindowStart`, `WindowEnd`, `IsActive`, `LastRunAt`, `LastStatus` (Jamais lancée, En file, En cours, Réussie, En échec), `LastError`, `LastFoundCount`, périmètre | Planification et suivi des scans (CFG-46) | ✅ |
-| Identifiant du coffre (`DiscoveryCredentials`) | `Name`, `CredentialType` (SnmpV2c, SnmpV3, WindowsDomain, Ssh, ProxmoxToken, VCenter), `Username` (compte de domaine, utilisateur SNMP v3, compte SSH, identifiant du jeton Proxmox, compte vCenter), `Domain`, `AuthProtocol` et `PrivProtocol` (SNMP v3, CFG-51), `EncryptedSecret`, `SecretChangedAt`, périmètre | Secrets chiffrés au repos, jamais renvoyés (CFG-45) | ✅ |
-| Fin de support (`EndOfLifeRules`) | `Product` (unique, sans tenir compte de la casse), `EndOfSupport`, `Notes` | Référentiel partagé de l'obsolescence (CFG-47) | ✅ |
-| Relation proposée (`RelationProposals`) | `SourceAssetId`, `TargetAssetId` (actifs du sas, suppression en cascade), `Type` (« Héberge », « Se connecte à »), `Reason`, `Status` (Proposée, Acceptée, Écartée), `LastSeenAt`, `DecidedAt`, `DecidedBy`, `RelationId`, périmètre | Relation déduite, validée par le gestionnaire (CFG-55, CFG-56) | ✅ |
-| Logiciel découvert (`DiscoveredSoftware`) | `AssetId` (actif du sas, suppression en cascade), `Name`, `Version` | Logiciels installés relevés par SSH, remplacés à chaque relevé (CFG-52) | ✅ |
-| Clé d'hôte SSH ou certificat TLS (`SshHostKeys`) | `Protocol` (ssh, tls), `Host`, `Port` (uniques par périmètre et protocole), `Algorithm`, `Fingerprint` (SHA-256), `FirstSeenAt`, `LastSeenAt`, `PendingAlgorithm`, `PendingFingerprint`, `PendingSeenAt`, `AcceptedAt`, `AcceptedBy`, périmètre | Confiance au premier contact (CFG-53) | ✅ |
-| Jeton d'enrôlement (`AgentEnrollmentTokens`) | `Name`, `Hash` (jeton haché, jamais conservé en clair), `ExpiresAt`, `MaxUses`, `Uses`, `RevokedAt`, `CreatedBy`, périmètre | Enrôlement des agents d'inventaire (CFG-58) | ✅ |
-| Agent d'inventaire (`DiscoveryAgents`) | `Hostname`, `OperatingSystem`, `AgentVersion`, `SecretHash`, `TokenId`, `EnrolledAt`, `LastReportAt`, `AssetId` (actif du sas), `RevokedAt`, `RevokedBy`, périmètre ; réglage du périmètre `AgentIntervalHours` (colonne de `Perimeters`, 24 par défaut) | Identité, rapports et suivi des agents (CFG-59 à CFG-62) ; leurs actifs portent la source « Agent » | ✅ |
-| Constructeur par préfixe MAC (`MacVendors`) | `Prefix` (OUI, 6 chiffres hexadécimaux, clé), `Organization` (sans forme juridique), `ImportedAt` | Constructeur d'un actif découvert sans SNMP (CFG-50) ; base importée, non fournie | ✅ |
+| Discovered asset (`DiscoveredAssets`) | `IpAddress`, `MacAddress`, `Hostname`, `SerialNumber`, `Vendor`, `Model`, `DetectedOs`, `DetectedType` (values of `CiType`), `Location`, `OpenPorts`, `Banners` (SSH and HTTP banners, CFG-49), `Interfaces` (interfaces read through SNMP, CFG-51), `Services` and `ListeningPorts` (collected through SSH, CFG-52), `Sources` (IpSweep, Snmp, ActiveDirectory: list of the sources that saw it), `InDirectory`, `Status` (To reconcile, In conflict, Reconciled, Ignored), `ConfidenceScore` (0 to 100), `MatchRule`, `SuggestedAction` (UpdateExisting, Conflict, CreateNew), `ConflictReason`, `MatchedCiId`, `JobId`, `FirstSeenAt`, `LastSeenAt`, `ReconciledAt`, `ReconciledBy`, perimeter | Staging area before reconciliation (CFG-40) | ✅ |
+| Scan job (`DiscoveryJobs`) | `Name`, `ScanType` (IpSweep, Snmp, ActiveDirectory, Ssh, Proxmox, VCenter, WinRm), `TargetRange` (CIDR or IP; optional BaseDN for the directory; https URL of a hypervisor's API), `PortList` (sweep; SSH port, 22 by default; WinRM port, 5986 by default), `CredentialId`, `FrequencyHours` (0: manual), `WindowStart`, `WindowEnd`, `IsActive`, `LastRunAt`, `LastStatus` (Never run, Queued, In progress, Succeeded, Failed), `LastError`, `LastFoundCount`, perimeter | Scheduling and monitoring of the scans (CFG-46) | ✅ |
+| Vault credential (`DiscoveryCredentials`) | `Name`, `CredentialType` (SnmpV2c, SnmpV3, WindowsDomain, Ssh, ProxmoxToken, VCenter), `Username` (domain account, SNMP v3 user, SSH account, Proxmox token identifier, vCenter account), `Domain`, `AuthProtocol` and `PrivProtocol` (SNMP v3, CFG-51), `EncryptedSecret`, `SecretChangedAt`, perimeter | Secrets encrypted at rest, never returned (CFG-45) | ✅ |
+| End of support (`EndOfLifeRules`) | `Product` (unique, case-insensitive), `EndOfSupport`, `Notes` | Shared obsolescence register (CFG-47) | ✅ |
+| Suggested relationship (`RelationProposals`) | `SourceAssetId`, `TargetAssetId` (staging assets, cascade delete), `Type` ("Hosts", "Connects to"), `Reason`, `Status` (Proposed, Accepted, Dismissed), `LastSeenAt`, `DecidedAt`, `DecidedBy`, `RelationId`, perimeter | Deduced relationship, validated by the manager (CFG-55, CFG-56) | ✅ |
+| Discovered software (`DiscoveredSoftware`) | `AssetId` (staging asset, cascade delete), `Name`, `Version` | Installed software collected through SSH, replaced at each collection (CFG-52) | ✅ |
+| SSH host key or TLS certificate (`SshHostKeys`) | `Protocol` (ssh, tls), `Host`, `Port` (unique per perimeter and protocol), `Algorithm`, `Fingerprint` (SHA-256), `FirstSeenAt`, `LastSeenAt`, `PendingAlgorithm`, `PendingFingerprint`, `PendingSeenAt`, `AcceptedAt`, `AcceptedBy`, perimeter | Trust on first use (CFG-53) | ✅ |
+| Enrolment token (`AgentEnrollmentTokens`) | `Name`, `Hash` (hashed token, never kept in clear), `ExpiresAt`, `MaxUses`, `Uses`, `RevokedAt`, `CreatedBy`, perimeter | Enrolment of the inventory agents (CFG-58) | ✅ |
+| Inventory agent (`DiscoveryAgents`) | `Hostname`, `OperatingSystem`, `AgentVersion`, `SecretHash`, `TokenId`, `EnrolledAt`, `LastReportAt`, `AssetId` (staging asset), `RevokedAt`, `RevokedBy`, perimeter; perimeter setting `AgentIntervalHours` (column of `Perimeters`, 24 by default) | Identity, reports and monitoring of the agents (CFG-59 to CFG-62); their assets carry the source "Agent" | ✅ |
+| Vendor by MAC prefix (`MacVendors`) | `Prefix` (OUI, 6 hexadecimal digits, key), `Organization` (without legal form), `ImportedAt` | Vendor of a discovered asset without SNMP (CFG-50); imported database, not supplied | ✅ |
 
-Types de scan et d'identifiant à venir avec leurs collecteurs : API cloud 🔜. L'agent d'inventaire
-(phase 4 du chantier F13) n'est pas une tâche de scan : il dépose lui-même ses rapports,
-depuis le réseau de l'organisation (CFG-58 à CFG-64, [ADR-0026](../../decisions/adr-0026-nomadic-inventory-agent.md)). Côté API ✅
-(CFG-58 à CFG-62) ; l'exécutable ✅ (CFG-63 : architecture, flux, données collectées,
-installation et dépannage dans [Agent d'inventaire](../inventory-agent.md)) ; sa distribution ✅ (CFG-64).
+Scan and credential types to come with their collectors: cloud APIs 🔜. The inventory agent
+(phase 4 of workstream F13) is not a scan job: it submits its reports itself,
+from the organisation's network (CFG-58 to CFG-64, [ADR-0026](../../decisions/adr-0026-nomadic-inventory-agent.md)). API side ✅
+(CFG-58 to CFG-62); the executable ✅ (CFG-63: architecture, flows, data collected,
+installation and troubleshooting in [Inventory agent](../inventory-agent.md)); its distribution ✅ (CFG-64).
 
-## 4. Cycle de vie
+## 4. Life cycle
 
 ### 4.1. CI
 
 ```mermaid
 stateDiagram-v2
     direction LR
-    [*] --> Planifie
-    [*] --> EnService
-    Planifie --> EnService : mise en service
-    EnService --> HorsService : panne, maintenance
-    HorsService --> EnService : remise en service
-    EnService --> Retire : Manager
-    HorsService --> Retire : Manager
-    Planifie --> Retire : abandon
-    Planifie : Planifié
-    EnService : En service
-    HorsService : Hors service
-    Retire : Retiré
+    [*] --> Scheduled
+    [*] --> InService
+    Scheduled --> InService : commissioning
+    InService --> OutOfService : outage, maintenance
+    OutOfService --> InService : back into service
+    InService --> Retired : Manager
+    OutOfService --> Retired : Manager
+    Scheduled --> Retired : abandonment
+    InService : In service
+    OutOfService : Out of service
 ```
 
-Statut choisi à la création ; seules les transitions ci-dessous sont permises (CFG-10,
-SOC-05). Les cycles du portefeuille applicatif et des actifs matériels (§ 4.3, § 4.4) se lisent sur
-ces mêmes statuts.
+Status chosen at creation; only the transitions below are allowed (CFG-10,
+SOC-05). The life cycles of the application portfolio and of the hardware assets (§ 4.3, § 4.4) are read from
+these same statuses.
 
-| De → Vers | Qui | Conditions (400 sinon) | Effets | Statut |
+| From → To | Who | Conditions (400 otherwise) | Effects | Status |
 |---|---|---|---|---|
-| — → Planifié ou En service | Tous | Nom, type, environnement ; En service : propriétaire (CFG-11) et champs « En service » des § 3.3 et 3.4 | Référence | ✅ |
-| — → Retiré | Manager | Comme le retrait : un User qui crée un CI au statut Retiré reçoit 403 | Référence | ✅ CFG-12 |
-| Planifié → En service | Tous | Propriétaire renseigné (CFG-11) ; champs « En service » des § 3.3 et 3.4 (CFG-43, CFG-44) | Cycle applicatif aligné (CFG-48) | ✅ |
-| En service ⇄ Hors service | Tous | Champs « En service » des § 3.3 et 3.4 | | ✅ |
-| En service, Hors service, Planifié → Retiré | Manager | Aucun incident ni changement ouvert relié (CFG-13) | Relations conservées (historique), CI exclu des nouveaux liens (CFG-14) ; cycle applicatif « Retirée » | ✅ CFG-12 |
-| Retiré → … | — | Statut final | | ✅ CFG-10 |
+| — → Scheduled or In service | Everyone | Name, type, environment; In service: owner (CFG-11) and "In service" fields of § 3.3 and 3.4 | Reference | ✅ |
+| — → Retired | Manager | As for retirement: a User who creates a CI with status Retired receives 403 | Reference | ✅ CFG-12 |
+| Scheduled → In service | Everyone | Owner filled in (CFG-11); "In service" fields of § 3.3 and 3.4 (CFG-43, CFG-44) | Application life cycle aligned (CFG-48) | ✅ |
+| In service ⇄ Out of service | Everyone | "In service" fields of § 3.3 and 3.4 | | ✅ |
+| In service, Out of service, Scheduled → Retired | Manager | No open incident or change linked (CFG-13) | Relationships kept (history), CI excluded from new links (CFG-14); application life cycle "Retired" | ✅ CFG-12 |
+| Retired → … | — | Final status | | ✅ CFG-10 |
 
-### 4.2. Découverte et sas de staging
+### 4.2. Discovery and staging area
 
-Le moteur de découverte est un service d'arrière-plan de l'API, asynchrone et non intrusif
-(une tâche à la fois, concurrence limitée, CFG-46), qui puise ses secrets dans le coffre
-d'identifiants (CFG-45). Aucune donnée découverte n'entre directement dans la CMDB : chaque
-actif transite par le sas de **staging** (`DiscoveredAssets`), où le moteur de
-réconciliation le rapproche des CI existants (CFG-41). La [CMDB assistée](../assisted-cmdb.md),
-optionnelle, y ajoute des propositions pour les actifs que les règles exactes n'ont pas
-rapprochés ([CMA-08](../assisted-cmdb.md)) ; la décision reste celle de CFG-40.
+The discovery engine is a background service of the API, asynchronous and non-intrusive
+(one job at a time, limited concurrency, CFG-46), which draws its secrets from the credential
+vault (CFG-45). No discovered data enters the CMDB directly: each
+asset passes through the **staging** area (`DiscoveredAssets`), where the
+reconciliation engine matches it with existing CIs (CFG-41). The optional [assisted CMDB](../assisted-cmdb.md)
+adds suggestions there for the assets that the exact rules did not
+match ([CMA-08](../assisted-cmdb.md)); the decision remains that of CFG-40.
 
 ```mermaid
 flowchart TD
-    subgraph Sources ["Sources de découverte"]
+    subgraph Sources ["Discovery sources"]
         AD["Active Directory (LDAP / LDAPS)"]
-        NET["Réseau local (ICMP / TCP / SNMP v2c et v3)"]
-        SYS["Systèmes distants (SSH / WinRM)"]
-        VIRT["Hyperviseurs (Proxmox VE / vCenter)"]
-        AGT["Agent d'inventaire (HTTPS, réseau interne), à venir"]
+        NET["Local network (ICMP / TCP / SNMP v2c and v3)"]
+        SYS["Remote systems (SSH / WinRM)"]
+        VIRT["Hypervisors (Proxmox VE / vCenter)"]
+        AGT["Inventory agent (HTTPS, internal network)"]
     end
 
-    subgraph Engine ["Moteur de découverte (service d'arrière-plan)"]
-        SCHED["Planificateur et fenêtres de scan"]
-        VAULT["Coffre d'identifiants (chiffré)"]
-        WORKER["Collecteurs asynchrones (concurrence limitée)"]
+    subgraph Engine ["Discovery engine (background service)"]
+        SCHED["Scheduler and scan windows"]
+        VAULT["Credential vault (encrypted)"]
+        WORKER["Asynchronous collectors (limited concurrency)"]
         SCHED --> WORKER
         VAULT --> WORKER
     end
@@ -266,280 +264,274 @@ flowchart TD
     VIRT --> WORKER
     AGT -.-> WORKER
 
-    subgraph StagingZone ["Sas de staging"]
-        RAW[("Actifs découverts (DiscoveredAssets)")]
-        MATCH["Réconciliation (rapprochement et déduplication)"]
+    subgraph StagingZone ["Staging area"]
+        RAW[("Discovered assets (DiscoveredAssets)")]
+        MATCH["Reconciliation (matching and deduplication)"]
         WORKER --> RAW
         RAW --> MATCH
     end
 
-    subgraph CMDB ["CMDB et pratiques ITIL"]
-        CI[("CI (ConfigurationItems)")]
-        REL[("Relations (CiRelationships)")]
-        NIS["NIS 2 / ReCyF (Shadow IT, obsolescence)"]
-        ITIL["Incidents / changements / problèmes"]
-        MATCH -->|"Règle automatique ou validation du Manager"| CI
-        MATCH -.->|"Relations proposées, validées par le gestionnaire"| REL
-        MATCH -->|"Écart détecté"| NIS
+    subgraph CMDB ["CMDB and ITIL practices"]
+        CI[("CIs (ConfigurationItems)")]
+        REL[("Relationships (CiRelationships)")]
+        NIS["NIS 2 / ReCyF (shadow IT, obsolescence)"]
+        ITIL["Incidents / changes / problems"]
+        MATCH -->|"Automatic rule or Manager's validation"| CI
+        MATCH -.->|"Suggested relationships, validated by the manager"| REL
+        MATCH -->|"Gap detected"| NIS
         CI --> ITIL
     end
 ```
 
-Collecteurs, par phase du chantier F13 : annuaire AD et balayage IP (ping, ports TCP
-témoins, DNS inverse, table ARP locale) ✅ ; SNMP v2c en lecture seule (MIB-II, numéro de
-série et modèle de l'ENTITY-MIB) ✅ ; bannières SSH et HTTP (CFG-49) et constructeur par
-préfixe MAC (CFG-50) ✅ ; SNMP v3 et table des interfaces (CFG-51) ✅ ;
-inventaire SSH (CFG-52, CFG-53) ✅ ; hyperviseurs Proxmox VE et vCenter, relation « Héberge »
-proposée (CFG-54, CFG-55) ✅ ; flux réseau proposés en « Se connecte à » (CFG-56) ✅ ; inventaire WinRM (CFG-57) ✅, à valider sur
-un Windows réel (phase 3) ; agent d'inventaire : API ✅ (CFG-58 à CFG-62), exécutable 🔜
+Collectors, by phase of workstream F13: AD directory and IP sweep (ping, sentinel TCP
+ports, reverse DNS, local ARP table) ✅; read-only SNMP v2c (MIB-II, serial
+number and model from the ENTITY-MIB) ✅; SSH and HTTP banners (CFG-49) and vendor by
+MAC prefix (CFG-50) ✅; SNMP v3 and interface table (CFG-51) ✅;
+SSH inventory (CFG-52, CFG-53) ✅; Proxmox VE and vCenter hypervisors, "Hosts" relationship
+suggested (CFG-54, CFG-55) ✅; network flows suggested as "Connects to" (CFG-56) ✅; WinRM inventory (CFG-57) ✅, to be validated on
+a real Windows host (phase 3); inventory agent: API ✅ (CFG-58 to CFG-62), executable ✅ (CFG-63)
 (phase 4).
 
 ```mermaid
 stateDiagram-v2
     direction LR
-    [*] --> ARapprocher : découverte
-    ARapprocher --> Rapproche : rapprochement sûr ou décision du Manager
-    ARapprocher --> Ignore : exclusion
-    ARapprocher --> EnConflit : discordance
-    EnConflit --> Rapproche : arbitrage du Manager
-    EnConflit --> Ignore : exclusion
-    Ignore --> ARapprocher : rétablissement
-    Rapproche --> [*]
-    ARapprocher : À rapprocher
-    Rapproche : Rapproché
-    Ignore : Ignoré
-    EnConflit : En conflit
+    [*] --> ToReconcile : discovery
+    ToReconcile --> Reconciled : safe match or Manager's decision
+    ToReconcile --> Ignored : exclusion
+    ToReconcile --> InConflict : mismatch
+    InConflict --> Reconciled : Manager's arbitration
+    InConflict --> Ignored : exclusion
+    Ignored --> ToReconcile : restoration
+    Reconciled --> [*]
+    ToReconcile : To reconcile
+    InConflict : In conflict
 ```
 
-| De → Vers | Qui | Conditions | Effets | Statut |
+| From → To | Who | Conditions | Effects | Status |
 |---|---|---|---|---|
-| — → À rapprocher | Système | Équipement vu par une tâche (IP, MAC, nom d'hôte ou numéro de série connu) | Actif créé avec son score (CFG-41). Un équipement déjà présent dans le périmètre (même série, même MAC, même nom d'hôte, ou même IP sans indice contraire) est mis à jour, pas dupliqué : sources fusionnées, `LastSeenAt`, IP, ports ; le système le plus précis l'emporte (annuaire et SNMP avant le balayage), un FQDN remplace un nom court | ✅ CFG-40 |
-| À rapprocher → Rapproché | Système | Score ≥ 80 et action UpdateExisting (série, MAC ou nom d'hôte), `Discovery:AutoReconcile` actif (défaut) | Identification technique du CI mise à jour ; jamais de création automatique | ✅ CFG-41 |
-| À rapprocher → Rapproché | Manager | Décision sur la fiche de l'actif : CI proposé, autre CI ou création | Mise à jour du CI choisi (même périmètre, non retiré, serveur ou équipement), ou création d'un CI soumise aux règles du registre (CFG-11, CFG-17, CFG-43, CFG-44) dans le périmètre de l'actif ; `ReconciledBy`, `ReconciledAt` | ✅ CFG-40 |
-| — → En conflit | Système | Rapprochement par la seule IP (score 50), critères contradictoires (même nom ou même MAC, autre numéro de série), ou numéro de série déjà porté par un autre CI | Motif (`ConflictReason`) affiché sur la fiche ; rien n'est modifié dans la CMDB | ✅ CFG-41 |
-| En conflit → Rapproché | Manager | Arbitrage sur le CI cible | Mise à jour ou création du CI, comme ci-dessus | ✅ CFG-40 |
-| À rapprocher, En conflit → Ignoré | Manager | Équipement personnel, invité ou hors CMDB | Actif conservé (un nouveau scan ne le recrée pas), plus proposé à la réconciliation | ✅ CFG-40 |
-| Ignoré → À rapprocher | Manager | Exclusion faite par erreur | Le prochain scan recalcule son rapprochement | ✅ CFG-40 |
-| Rapproché (scan suivant) | Système | Le CI rapproché existe, n'est pas retiré et reste au périmètre de l'actif | Identification technique du CI tenue à jour ; un CI supprimé, ou déplacé vers un autre périmètre (PER-07), rend l'actif au rapprochement dans son seul périmètre ; le sas ne décrit pas un CI que le gestionnaire ne voit pas (PER-05) | ✅ CFG-41 |
+| — → To reconcile | System | Device seen by a job (known IP, MAC, hostname or serial number) | Asset created with its score (CFG-41). A device already present in the perimeter (same serial, same MAC, same hostname, or same IP without contrary evidence) is updated, not duplicated: sources merged, `LastSeenAt`, IP, ports; the most precise system wins (directory and SNMP before the sweep), an FQDN replaces a short name | ✅ CFG-40 |
+| To reconcile → Reconciled | System | Score ≥ 80 and action UpdateExisting (serial, MAC or hostname), `Discovery:AutoReconcile` on (default) | Technical identification of the CI updated; never an automatic creation | ✅ CFG-41 |
+| To reconcile → Reconciled | Manager | Decision on the asset's record: suggested CI, other CI or creation | Update of the chosen CI (same perimeter, not retired, server or device), or creation of a CI subject to the register's rules (CFG-11, CFG-17, CFG-43, CFG-44) in the asset's perimeter; `ReconciledBy`, `ReconciledAt` | ✅ CFG-40 |
+| — → In conflict | System | Match on the IP alone (score 50), contradictory criteria (same name or same MAC, another serial number), or serial number already carried by another CI | Reason (`ConflictReason`) shown on the record; nothing is changed in the CMDB | ✅ CFG-41 |
+| In conflict → Reconciled | Manager | Arbitration on the target CI | Update or creation of the CI, as above | ✅ CFG-40 |
+| To reconcile, In conflict → Ignored | Manager | Personal or guest device, or outside the CMDB | Asset kept (a new scan does not recreate it), no longer offered for reconciliation | ✅ CFG-40 |
+| Ignored → To reconcile | Manager | Exclusion made by mistake | The next scan recalculates its match | ✅ CFG-40 |
+| Reconciled (next scan) | System | The reconciled CI exists, is not retired and stays in the asset's perimeter | Technical identification of the CI kept up to date; a deleted CI, or one moved to another perimeter (PER-07), returns the asset to reconciliation in its own perimeter only; the staging area does not describe a CI that the manager does not see (PER-05) | ✅ CFG-41 |
 
-Un actif se supprime du sas (gestionnaire) ; il reviendra au prochain scan s'il est toujours
-présent.
+An asset can be deleted from the staging area (manager); it will come back at the next scan if it is still
+present.
 
-### 4.3. Portefeuille applicatif
+### 4.3. Application portfolio
 
-Une application traverse un cycle de gouvernance plus long qu'une machine. Il est porté
-par `AppLifecycle`, qui reste cohérent avec le statut du CI (CFG-48) :
+An application goes through a longer governance cycle than a machine. It is carried
+by `AppLifecycle`, which stays consistent with the CI's status (CFG-48):
 
 ```mermaid
 stateDiagram-v2
     direction LR
-    [*] --> Etude : cadrage
-    Etude --> Developpement : projet validé
-    Developpement --> Homologation : recette métier
-    Homologation --> EnProduction : mise en production
-    EnProduction --> Depreciee : remplacement planifié
-    Depreciee --> Retiree : décommissionnement
-    Retiree --> [*]
-    Etude : Étude
-    Developpement : Développement
-    EnProduction : En production
-    Depreciee : Dépréciée
-    Retiree : Retirée
+    [*] --> Study : scoping
+    Study --> Development : project validated
+    Development --> Accreditation : business acceptance
+    Accreditation --> InProduction : go-live
+    InProduction --> Deprecated : replacement planned
+    Deprecated --> Retired : decommissioning
+    Retired --> [*]
+    InProduction : In production
 ```
 
-| `AppLifecycle` | Statut du CI | Rôle dans la DSI | Usage attendu |
+| `AppLifecycle` | CI status | Role in the IT department | Expected use |
 |---|---|---|---|
-| **Étude** | Planifié | Projet en cadrage, rattachement budgétaire | Relié aux projets |
-| **Développement** | Planifié | Application en construction | Relié aux projets |
-| **Homologation** | Planifié | Recette fonctionnelle, tests d'acceptation | Changements de pré-production |
-| **En production** | En service ou Hors service | Application active | Incidents, changements, problèmes, SLA |
-| **Dépréciée** | En service ou Hors service | Maintenue, appelée à être remplacée | Incidents ; pas de nouveau projet |
-| **Retirée** | Retiré | Arrêtée et archivée | Aucun nouveau lien (CFG-14) |
+| **Study** | Scheduled | Project in scoping, budget allocation | Linked to projects |
+| **Development** | Scheduled | Application under construction | Linked to projects |
+| **Accreditation** | Scheduled | Functional acceptance, acceptance tests | Pre-production changes |
+| **In production** | In service or Out of service | Active application | Incidents, changes, problems, SLAs |
+| **Deprecated** | In service or Out of service | Maintained, due to be replaced | Incidents; no new project |
+| **Retired** | Retired | Stopped and archived | No new link (CFG-14) |
 
-Seul le dernier usage est contrôlé (CFG-14) ; les autres sont indicatifs.
+Only the last use is enforced (CFG-14); the others are indicative.
 
-### 4.4. Actifs matériels
+### 4.4. Hardware assets
 
-Les équipements physiques suivent le cycle du CI (§ 4.1), lu en étapes du cycle de vie
-d'un actif :
+Physical devices follow the CI's cycle (§ 4.1), read as stages of the life cycle
+of an asset:
 
-| Étape de l'actif | Statut du CI |
+| Asset stage | CI status |
 |---|---|
-| Réception, en stock | Planifié |
-| Déployé, brassé | En service |
-| En panne, en maintenance | Hors service |
-| Réformé (DEEE, obsolescence, panne irréversible) | Retiré |
+| Received, in stock | Scheduled |
+| Deployed, cabled | In service |
+| Faulty, under maintenance | Out of service |
+| Decommissioned (WEEE, obsolescence, irreparable failure) | Retired |
 
-## 5. Règles de gestion
+## 5. Business rules
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| CFG-01 | Un CI porte un nom, un type, un environnement, un emplacement et un propriétaire ; statut choisi à la création (« En service » par défaut) | ✅ | |
-| CFG-02 | **Relations** orientées entre CI (*Dépend de*, *Héberge*, *Fait partie de*, *Se connecte à*) ; la fiche montre les relations sortantes et entrantes | ✅ (*Possède*, *Lit*, *Écrit* : [CAR-03](../mapping-and-resilience.md#31-model-and-map), 2026-12-09) | |
-| CFG-03 | Pas de relation d'un CI vers lui-même (400), ni de doublon même source, cible et type (409) | ✅ | |
-| CFG-04 | **Vue d'impact** transitive : **en aval**, les CI touchés si ce CI tombe ; **en amont**, ceux dont il dépend | ✅ | |
-| CFG-05 | **Sens de propagation** d'une panne : « A *dépend de* / *se connecte à* B » — la panne de B touche A ; « A *héberge* / *fait partie de* B » — la panne de A touche B | ✅ ; « A *possède* / *lit* / *écrit* B » — la panne de B touche A ([CAR-03](../mapping-and-resilience.md#31-model-and-map), 2026-12-09) | |
-| CFG-06 | Dans la vue d'impact, chaque CI n'apparaît qu'une fois, à sa plus courte distance, avec la relation par laquelle il est atteint ; un cycle ne boucle pas | ✅ | |
-| CFG-07 | Registre filtrable par type (`type`), statut et texte ; le texte cherche aussi le code applicatif, le numéro de série et l'adresse IP | ✅ | |
-| CFG-10 | **Transitions contraintes** selon le § 4.1 (SOC-05) ; Retiré est final | ✅ | 1 |
-| CFG-11 | Le **propriétaire** est obligatoire pour un CI En service | ✅ | 1 |
-| CFG-12 | **Retirer** un CI, ou le créer au statut Retiré : Manager uniquement | ✅ | 1 |
-| CFG-13 | Un CI relié à un **incident ou changement ouvert** ne peut pas être retiré (400, avec les références en cause) | ✅ | 1 |
-| CFG-14 | Un CI **Retiré** ne peut plus être relié à un nouvel incident, changement ou CI (400) ; ses liens existants restent visibles | ✅ | 1 |
-| CFG-15 | **Vérification** : le propriétaire ou un Manager atteste que la fiche est exacte (`LastVerifiedAt`) ; un CI En service non vérifié depuis **12 mois** remonte en relance au propriétaire. Vérification par `POST /api/configuration-items/{id}/verify` ; relance par notification (relevé périodique). | ✅ | |
-| CFG-16 | **Attributs par type** : chaque type de CI définit des attributs facultatifs (Serveur : CPU, mémoire ; Application : version, éditeur, URL ; Poste de travail : utilisateur…). L'identification technique, le portefeuille applicatif et les actifs matériels (§ 3.2 à 3.4) sont des colonnes dédiées, hors de ces attributs | ✅ (catalogue `GET /api/configuration-items/attribute-types` : Serveur — processeurs, mémoire, disque, hyperviseur, rôle ; Application — version, éditeur, adresse, licence ; Base de données — moteur, version, taille, instance ; Réseau — micrologiciel, ports, rôle ; Stockage — capacité, protocole, RAID ; Poste de travail — utilisateur, processeurs, mémoire ; Logiciel — version, éditeur, licence, installations ; Autre — aucun. Clé inconnue, nombre ou adresse invalide : 400 ; valeur vide retirée ; saisie sans attributs : gardés ; changement de type : seuls ceux du nouveau type restent. Encadré « Attributs » de la fiche) | 3 |
-| CFG-17 | **Unicité** : deux CI non retirés ne peuvent pas avoir le même nom dans le même environnement (409) | ✅ | 1 |
-| CFG-18 | Un CI **Hors service** relié à un service En service, directement ou de proche en proche (sa carte, CAR-05), signale ce service « dégradé » sur la fiche du service, avec les CI en cause et leur chemin (`GET /api/services/{id}/degradation`) | ✅ (étendu le 2026-12-09 à toute la carte du service, avec le chemin : [CAR-09](../mapping-and-resilience.md#31-model-and-map)) | 2 |
+| CFG-01 | A CI carries a name, a type, an environment, a location and an owner; status chosen at creation ("In service" by default) | ✅ | |
+| CFG-02 | Directed **relationships** between CIs (*Depends on*, *Hosts*, *Part of*, *Connects to*); the record shows the outgoing and incoming relationships | ✅ (*Owns*, *Reads*, *Writes*: [CAR-03](../mapping-and-resilience.md#31-model-and-map), 2026-12-09) | |
+| CFG-03 | No relationship from a CI to itself (400), nor a duplicate with the same source, target and type (409) | ✅ | |
+| CFG-04 | Transitive **impact view**: **downstream**, the CIs affected if this CI goes down; **upstream**, those it depends on | ✅ | |
+| CFG-05 | **Direction of propagation** of an outage: "A *depends on* / *connects to* B" — the outage of B affects A; "A *hosts* / *is part of* B" — the outage of A affects B | ✅; "A *owns* / *reads* / *writes* B" — the outage of B affects A ([CAR-03](../mapping-and-resilience.md#31-model-and-map), 2026-12-09) | |
+| CFG-06 | In the impact view, each CI appears only once, at its shortest distance, with the relationship through which it is reached; a cycle does not loop | ✅ | |
+| CFG-07 | Register filterable by type (`type`), status and text; the text also searches the application code, the serial number and the IP address | ✅ | |
+| CFG-10 | **Constrained transitions** per § 4.1 (SOC-05); Retired is final | ✅ | 1 |
+| CFG-11 | The **owner** is mandatory for a CI In service | ✅ | 1 |
+| CFG-12 | **Retiring** a CI, or creating it with status Retired: Manager only | ✅ | 1 |
+| CFG-13 | A CI linked to an **open incident or change** cannot be retired (400, with the references at fault) | ✅ | 1 |
+| CFG-14 | A **Retired** CI can no longer be linked to a new incident, change or CI (400); its existing links stay visible | ✅ | 1 |
+| CFG-15 | **Verification**: the owner or a Manager attests that the record is accurate (`LastVerifiedAt`); a CI In service not verified for **12 months** comes up as a follow-up to the owner. Verification through `POST /api/configuration-items/{id}/verify`; follow-up by notification (periodic sweep). | ✅ | |
+| CFG-16 | **Attributes per type**: each CI type defines optional attributes (Server: CPU, memory; Application: version, publisher, URL; Workstation: user…). The technical identification, the application portfolio and the hardware assets (§ 3.2 to 3.4) are dedicated columns, outside these attributes | ✅ (catalogue `GET /api/configuration-items/attribute-types`: Server — processors, memory, disk, hypervisor, role; Application — version, publisher, address, licence; Database — engine, version, size, instance; Network — firmware, ports, role; Storage — capacity, protocol, RAID; Workstation — user, processors, memory; Software — version, publisher, licence, installations; Other — none. Unknown key, invalid number or address: 400; empty value removed; entry without attributes: kept; change of type: only those of the new type remain. "Attributes" box on the record) | 3 |
+| CFG-17 | **Uniqueness**: two non-retired CIs cannot have the same name in the same environment (409) | ✅ | 1 |
+| CFG-18 | A CI **Out of service** linked to a service In service, directly or step by step (its map, CAR-05), flags this service as "degraded" on the service's record, with the CIs at fault and their path (`GET /api/services/{id}/degradation`) | ✅ (extended on 2026-12-09 to the service's whole map, with the path: [CAR-09](../mapping-and-resilience.md#31-model-and-map)) | 2 |
 
-Règles du chantier F13 (découverte automatique et CMDB augmentée, [plan
-d'action](../../action-plan.md#découverte-automatique-et-cmdb-augmentée-f13)) :
+Rules of workstream F13 (automatic discovery and augmented CMDB, [action
+plan](../../action-plan.md#découverte-automatique-et-cmdb-augmentée-f13)):
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| CFG-39 | **Rapport d'inventaire** : portefeuille applicatif (code, direction, duo de gouvernance, criticité, cycle, RTO / RPO, RGPD, NIS 2, gouvernance complète ou non) et actifs matériels (constructeur, modèle, série, emplacement, IP, système, garantie, fin de support), sur les périmètres de l'utilisateur, CI retirés exclus par défaut ; synthèse (applications gouvernées, actifs sans numéro de série, fins de support dépassées ou proches, garanties expirées), export CSV et impression. État de garantie : Expirée, Expire bientôt (moins de 6 mois), Sous garantie, Non renseigné | ✅ | 3 |
-| CFG-40 | **Sas de staging obligatoire** : tout actif découvert entre dans `DiscoveredAssets` au statut À rapprocher ; aucun CI n'est créé ni modifié par la découverte sans réconciliation (§ 4.2). Un CI créé depuis le staging respecte les règles du registre (CFG-11, CFG-17, CFG-43, CFG-44) et prévient son propriétaire (SOC-21) | ✅ | 3 |
-| CFG-41 | **Rapprochement et déduplication** : un actif est comparé aux CI non retirés de son périmètre et de type Serveur, Réseau, Stockage ou Poste de travail (une application homonyme d'un hôte n'est jamais rapprochée), dans l'ordre : 1. numéro de série (score 100), 2. adresse MAC (90), 3. nom d'hôte, court ou FQDN, comparé au nom du CI (80), 4. adresse IP (50) ; le premier critère qui aboutit l'emporte. Action suggérée : *UpdateExisting* (score ≥ 80), *Conflict* (IP seule, ou numéro de série contradictoire), *CreateNew* (aucun rapprochement, décision du Manager requise). Rapprocher met à jour l'IP, la MAC et le système du CI ; constructeur, modèle et numéro de série seulement s'ils manquent (une saisie n'est pas écrasée) ; un numéro de série déjà porté par un autre CI est un conflit (409 en réconciliation manuelle) | ✅ | 3 |
-| CFG-42 | **Détection du Shadow IT** : un actif vu sur le réseau, sans compte d'ordinateur dans l'annuaire et sans CI rapproché, à rapprocher ou en conflit, est signalé « actif inconnu » (sas, tableau de bord, console) | ✅ | 3 |
-| CFG-43 | **Portefeuille applicatif** : un CI Application En service ou Hors service porte un code applicatif unique (`AppCode`, 409 si doublon), une direction utilisatrice, une criticité et un duo de gouvernance (propriétaire métier et responsable DSI) ; 400 qui liste les manques sinon | ✅ | 3 |
-| CFG-44 | **Actifs matériels** : un CI Réseau, Stockage ou Poste de travail En service ou Hors service porte un constructeur, un numéro de série unique (409 si doublon, quel que soit le type) et un emplacement physique (`Location`) ; 400 qui liste les manques sinon | ✅ | 3 |
-| CFG-45 | **Coffre d'identifiants** : les secrets de scan (`DiscoveryCredentials`) sont chiffrés au repos en AES-256-GCM, avec une clé tenue hors de la base (`Discovery:VaultKey`, 32 caractères au moins) ; un secret altéré en base est refusé au déchiffrement. L'API ne renvoie jamais un secret, seulement sa présence et sa date de changement ; un secret fourni à la modification le remplace (rotation), vide il est conservé. Coffre non configuré : 503 à l'enregistrement. Un identifiant utilisé par une tâche ne se supprime pas (409) et ne change pas de type | ✅ | 3 |
-| CFG-46 | **Sobriété et fenêtres de scan** : les scans s'exécutent en tâche de fond, une tâche à la fois, avec une concurrence limitée (`Discovery:MaxConcurrency`, 10 hôtes à la fois par défaut), une plage de /24 au plus large, 50 ports au plus, une durée bornée (`Discovery:JobTimeoutMinutes`, 30 min) ; une tâche planifiée part toutes les `FrequencyHours` heures, dans sa fenêtre en heure locale (`Discovery:TimeZone`, une fenêtre peut passer minuit, 20:00–06:00 par défaut). Lancement manuel hors fenêtre (202) ; une tâche déjà en file ou en cours ⇒ 400. Un scan SNMP exige une communauté SNMP v2c, l'annuaire accepte un compte de domaine, le balayage aucun identifiant ; l'identifiant est du même périmètre que la tâche. Une tâche qui utilise un identifiant du coffre est créée par l'Admin, seul à en changer le type, la cible, le port ou l'identifiant (403 pour le gestionnaire, depuis le 2026-12-05) : le gestionnaire, qui ne lit jamais les secrets (CFG-45), ne peut pas les faire envoyer à un hôte de son choix ; il la renomme, la planifie, l'active ou la désactive et la lance. Un échec note son motif, jamais le secret ; un scan interrompu par un arrêt de l'API est noté en échec au redémarrage ; avec la CMDB assistée activée, une tâche peut porter l'option « Analyser avec la CMDB assistée » ([CMA-08](../assisted-cmdb.md#3-rules)) : à sa fin, un CI candidat ou un type est proposé pour les actifs laissés au sas, décidés au rapprochement | ✅ | 3 |
-| CFG-47 | **Détection d'obsolescence (NIS 2)** : la fin de support d'un actif matériel est la date de sa fiche ou celle du référentiel des fins de support dont le produit figure dans son système, son constructeur ou son modèle — la plus proche l'emporte. État : Fin de support dépassée, Fin de support proche (moins de 6 mois), Supporté, Non renseigné ; affiché dans l'inventaire et le tableau de bord. Preuve dans l'évaluation NIS 2 : [NIS-25](nis2-compliance.md#5-règles-de-gestion) | ✅ | 3 |
-| CFG-48 | **Cycle applicatif cohérent** : `AppLifecycle` Étude, Développement, Homologation ⇔ CI Planifié ; En production, Dépréciée ⇔ En service ou Hors service ; Retirée ⇔ Retiré (400 sinon, § 4.3). Sans cycle saisi, celui du statut (Étude, En production, Retirée) ; quand seul le statut change, un cycle devenu incompatible s'aligne de même | ✅ | 3 |
-| CFG-49 | **Bannières (empreinte passive)** : sur les ports ouverts d'un balayage IP, la découverte lit la ligne d'identification d'un serveur SSH (port 22, envoyée dès la connexion) et l'en-tête `Server` d'une réponse à `HEAD /` sur les ports HTTP en clair (80, 8000, 8008, 8080), en 1,5 s au plus, sans authentification. Bannière réduite à 120 caractères imprimables, gardée sur l'actif ; elle précise le système (Ubuntu, Debian, Windows…), le constructeur et le type quand elle les nomme. HTTPS (certificat) : phase 3 | ✅ | 3 |
-| CFG-50 | **Constructeur par préfixe MAC (OUI)** : un actif sans constructeur connu par SNMP reçoit celui du préfixe de son adresse MAC dans la base `MacVendors`. La base n'est pas fournie : l'Admin importe le registre MA-L public de l'IEEE (`oui.csv`), qui la remplace ; lignes d'un autre registre ou mal formées écartées et comptées. Adresse administrée localement (aléatoire) ou de groupe : pas de constructeur | ✅ | 3 |
-| CFG-51 | **SNMP v3 et interfaces** : un scan SNMP utilise une communauté v2c ou un utilisateur v3 du coffre (sécurité USM, RFC 3414 : authentification SHA-256 par défaut, SHA-384, SHA-512 ou SHA-1 ; chiffrement AES-128 par défaut, AES-192, AES-256, ou aucun). MD5 et DES, cassés, sont refusés (400). Les deux phrases secrètes (8 caractères au moins) sont chiffrées ensemble au coffre (CFG-45) ; en remplacer une conserve l'autre. Un agent qui refuse l'accès (utilisateur, phrase ou protocole) est traité comme muet. Le scan lit aussi la table des interfaces (`ifTable` : nom, nature, état, débit, adresse MAC ; boucle locale exclue, 128 au plus), gardée sur l'actif ; la première interface Ethernet à adresse attribuée par un constructeur donne l'adresse MAC de l'actif qui n'en a pas | ✅ | 3 |
-| CFG-52 | **Inventaire SSH (Linux, Unix)** : un scan SSH se connecte, avec un compte SSH du coffre (mot de passe, ou clé privée OpenSSH ou PEM et sa phrase), aux hôtes de la plage qui ouvrent le port de la tâche (22 par défaut, un seul port), et exécute un script de lecture seule, sans sudo : système (`os-release`, sinon `uname`), nom d'hôte, constructeur, modèle et numéro de série du DMI quand ils sont lisibles, logiciels installés (dpkg, rpm ou apk ; 3 000 au plus), services systemd actifs, ports TCP en écoute hors boucle locale, connexions TCP établies (CFG-56). Le relevé entre dans le sas comme les autres sources (CFG-40) ; la liste des logiciels est remplacée à chaque relevé. Compte refusé ou hôte muet : aucun actif | ✅ | 3 |
-| CFG-53 | **Clé d'hôte SSH : confiance au premier contact** : la clé d'un hôte (algorithme, empreinte SHA-256) — ou le certificat TLS d'une API d'hyperviseur que l'autorité de certification ne garantit pas (CFG-54) — est retenue au premier inventaire, par périmètre, adresse et port. Une clé différente ensuite arrête la connexion avant l'envoi de l'identifiant ; l'hôte n'est plus inventorié et apparaît « Clé changée » (nouvelle empreinte affichée) jusqu'à ce que l'Admin accepte la nouvelle clé ; il peut aussi oublier l'hôte (la clé suivante est alors retenue). Les gestionnaires consultent les clés de leurs périmètres. Signal de sécurité (interception possible), une clé ou un certificat changé paraît dans « Urgent » de la console des gestionnaires du périmètre et leur est notifié, une fois par empreinte nouvelle, courriel compris (lien vers l'onglet des clés) | ✅ (console et notification : F15, 2026-12-01) | 3 |
-| CFG-54 | **Hyperviseurs** : un scan Proxmox VE (jeton d'API, rôle PVEAuditor) ou VMware vCenter (compte en lecture seule, API vSphere Automation, vCenter 7 et suivants) vise l'URL https de l'API et relève les nœuds ou hôtes ESXi, et les machines virtuelles et conteneurs (1 000 au plus) avec leur adresse MAC, leur système et, pour vCenter avec VMware Tools, leur nom et adresse IP ; chaque machine porte son hôte. Le certificat est vérifié par l'autorité de certification ; à défaut (autosigné), il est retenu au premier contact (CFG-53). Accès refusé : la tâche échoue avec son motif, sans le secret ; la session vCenter est fermée en fin de scan | ✅ | 3 |
-| CFG-55 | **Relations proposées** : la découverte propose « hôte Héberge machine » pour chaque machine dont l'hôte est vu par la même tâche ; rien n'entre dans la CMDB sans décision. Le gestionnaire du périmètre accepte la proposition une fois les deux actifs rapprochés de CI non retirés du périmètre de la proposition (un CI déplacé vers un autre périmètre, PER-07, ne se relie plus et n'est plus décrit à qui ne le voit pas, PER-05) — la relation est alors créée (ou reconnue si elle existe) — ou l'écarte ; une proposition acceptée ou écartée n'est pas reproposée par les scans suivants | ✅ | 3 |
-| CFG-56 | **Flux réseau** : l'inventaire SSH relève les connexions TCP établies de l'hôte (hors boucle locale, 200 au plus). Une connexion depuis un port local en écoute est entrante (« pair Se connecte à hôte », sur ce port), sinon sortante (« hôte Se connecte à pair », sur le port du pair). Les connexions entrantes sur le port SSH de l'inventaire (la session de la découverte, l'administration) sont écartées. Seul un pair qui est un actif du sas du même périmètre (même adresse IP) donne une relation proposée, validée comme en CFG-55 ; le motif réunit les ports vus | ✅ | 3 |
-| CFG-57 | **Inventaire WinRM (Windows)** : un scan WinRM interroge, en WS-Management sur HTTPS (port 5986 par défaut, un seul port ; HTTP non pris en charge), les hôtes de la plage qui ouvrent ce port, avec un compte Windows du coffre (de domaine ou local, membre de « Remote Management Users ») authentifié par NTLM — Basic n'est jamais proposé. Classes CIM lues : système (`Win32_OperatingSystem` : nom, version, serveur ou poste de travail), nom DNS et domaine, constructeur et modèle (`Win32_ComputerSystem`), numéro de série (`Win32_BIOS`), adresse MAC de la carte qui porte l'adresse scannée, logiciels (`Win32_InstalledWin32Program`), services actifs (`Win32_Service`), ports en écoute et connexions établies (`MSFT_NetTCPConnection`, flux de CFG-56 ; entrées sur les ports WinRM et bureau à distance écartées). Une classe absente (ancien Windows) est ignorée. Certificat retenu au premier contact (CFG-53). Tous les hôtes refusent le compte : la tâche échoue avec son motif. **À valider sur un Windows réel** : testé contre un serveur WS-Management factice (échange NTLM, Enumerate et Pull) | ✅ (à valider sur Windows réel) | 3 |
-| CFG-58 | **Jeton d'enrôlement** des agents d'inventaire : un gestionnaire du périmètre le crée (nom, périmètre, validité de 1 à 90 jours, 7 par défaut, nombre d'enrôlements permis de 1 à 10 000, 100 par défaut) ; le jeton, préfixé `sae_`, s'affiche une seule fois et n'est conservé que haché (SHA-256) ; il se révoque. La liste donne nom, périmètre, auteur, expiration, enrôlements faits et permis, état (actif, expiré, épuisé, révoqué), jamais le jeton ni son empreinte. Un jeton d'enrôlement ne dépose jamais de rapport | ✅ | 3 |
-| CFG-59 | **Enrôlement** : l'agent échange une fois le jeton contre une **identité d'agent** propre (`POST /api/agent/enroll`, sans session, avec le jeton, le nom d'hôte, le système et la version de l'agent) : 201 avec l'identifiant et le secret de l'agent, rendus une seule fois, le secret conservé haché ; jeton inconnu, expiré, épuisé ou révoqué : 401 sans détail ; au-delà de 10 essais refusés dans la minute par adresse, 429 jusqu'à la fin de la minute (les enrôlements réussis ne comptent pas : un déploiement en masse passe ; derrière un proxy, l'adresse vue est la sienne). Un même nom d'hôte réenrôlé dans le même périmètre remplace l'identité précédente, révoquée, et garde son actif du sas | ✅ | 3 |
-| CFG-60 | **Rapport** (`POST /api/agent/report`, en-tête `Authorization: Agent <identifiant>.<secret>`, sans session ; identité inconnue, fausse ou révoquée : 401 sans détail) : JSON de 1 Mio au plus (413 au-delà, 400 s'il est mal formé ou sans nom d'hôte) — nom d'hôte, FQDN et domaine, système et version, type (`server` ou `workstation`), constructeur, modèle, numéro de série, interfaces (nom, MAC, adresses ; l'adresse de l'actif est la première IPv4 hors boucle locale et hors lien local), logiciels installés (nom, version ; 5 000 au plus), services actifs (300 au plus), version de l'agent. Il crée ou met à jour l'actif du sas du périmètre de l'agent, source « Agent », rapproché comme les autres (CFG-41, CFG-42, CFG-47) ; ses logiciels remplacent les précédents ; rien n'est écrit dans la CMDB. Un rapport moins de 30 minutes après le précédent : 429 avec `Retry-After` | ✅ | 3 |
-| CFG-61 | **Fréquence** : la réponse au rapport donne l'intervalle du périmètre (24 heures par défaut, de 1 à 168, réglé par un gestionnaire) ; l'agent envoie au démarrage du service, puis à cet intervalle avec un aléa de 10 % ; sans réseau, il réessaie à délai croissant (5 minutes, doublé jusqu'à 1 heure) et ne garde que son dernier relevé | ✅ (intervalle réglé et rendu par l'API ; envoi au démarrage, aléa et nouvelles tentatives par l'agent, `Schedule.cs` ; un 429 est attendu selon `Retry-After`) | 3 |
-| CFG-62 | **Suivi et révocation** : liste des agents du périmètre (nom d'hôte, système, version, enrôlement, dernier rapport, actif du sas) ; un agent **silencieux** depuis plus de 30 jours, ou d'une version antérieure à celle de l'API, est signalé (liste, console Relances des gestionnaires) ; un gestionnaire le révoque : 401 à son rapport suivant, l'actif reste au sas. Écran : Découverte du réseau, onglet « Agents d'inventaire » (jetons, agents, fréquence) | ✅ | 3 |
-| CFG-63 | **L'agent** : exécutable .NET autonome en fichier unique, Windows x64 et Linux x64, installé en service (service Windows sous `LocalService`, unité systemd sous un utilisateur système dédié ; l'installation rend lisibles à son seul groupe les fichiers DMI réservés à root, pour le numéro de série). Configuration : adresse de S-Aloha et jeton d'enrôlement, effacé après l'enrôlement ; secret de l'agent protégé (DPAPI de la machine sous Windows, fichier lisible du seul compte de l'agent sous Linux). **HTTPS seulement** : certificat validé par le magasin du système ou par l'autorité fournie à l'installation ; une adresse `http://` est refusée. **Réseau de l'organisation seulement** (décision du 2026-12-05) : l'agent joint l'API sur site ou par le VPN de l'organisation ; S-Aloha n'expose pas ses routes sur Internet, et un poste qui ne revient jamais sur le réseau n'est pas inventorié. Il ne collecte **aucune donnée d'utilisateur** (ni compte connecté, ni fichiers, ni navigation) ; son journal local ne contient aucun secret | ✅ (2026-12-07 : `agent/SAloha.Agent`, commandes `run`, `once`, `inventory`, `version` ; inventaire Windows par le registre et la table SMBIOS, sans WMI, Linux par os-release, DMI, dpkg, rpm ou apk et systemctl ; installation par `agent/install/` ; voir [Agent d'inventaire](../inventory-agent.md)) | 3 |
-| CFG-64 | **Distribution** : à chaque version, les binaires de l'agent (Windows x64 avec script d'installation, Linux x64 en archive avec l'unité systemd) sont publiés avec leurs sommes SHA-256 et une **attestation de provenance** de la CI, vérifiable par l'organisation ; ni signature Authenticode fournie, ni mise à jour automatique : l'organisation signe si elle le souhaite et déploie par ses outils ([ADR-0026](../../decisions/adr-0026-nomadic-inventory-agent.md)) | ✅ (2026-12-07 : workflow `agent.yml` à la publication d'une release, `scripts/publier-agent.sh`, `actions/attest-build-provenance` ; archives `saloha-agent-<version>-linux-x64.tar.gz` et `-win-x64.zip`, `SHA256SUMS` ; première publication avec la prochaine release ; voir [Agent d'inventaire](../inventory-agent.md#6-installation-and-commands)) | 3 |
+| CFG-39 | **Inventory report**: application portfolio (code, department, governance pair, criticality, life cycle, RTO / RPO, GDPR, NIS 2, governance complete or not) and hardware assets (vendor, model, serial, location, IP, system, warranty, end of support), over the user's perimeters, retired CIs excluded by default; summary (governed applications, assets without a serial number, end of support passed or near, expired warranties), CSV export and printing. Warranty state: Expired, Expiring soon (less than 6 months), Under warranty, Not specified | ✅ | 3 |
+| CFG-40 | **Mandatory staging area**: every discovered asset enters `DiscoveredAssets` with status To reconcile; no CI is created or changed by the discovery without reconciliation (§ 4.2). A CI created from the staging area follows the register's rules (CFG-11, CFG-17, CFG-43, CFG-44) and informs its owner (SOC-21) | ✅ | 3 |
+| CFG-41 | **Matching and deduplication**: an asset is compared with the non-retired CIs of its perimeter of type Server, Network, Storage or Workstation (an application with the same name as a host is never matched), in this order: 1. serial number (score 100), 2. MAC address (90), 3. hostname, short or FQDN, compared with the CI's name (80), 4. IP address (50); the first criterion that succeeds wins. Suggested action: *UpdateExisting* (score ≥ 80), *Conflict* (IP alone, or contradictory serial number), *CreateNew* (no match, Manager's decision required). Reconciling updates the CI's IP, MAC and system; vendor, model and serial number only if they are missing (an entry is not overwritten); a serial number already carried by another CI is a conflict (409 in manual reconciliation) | ✅ | 3 |
+| CFG-42 | **Shadow IT detection**: an asset seen on the network, without a computer account in the directory and without a reconciled CI, to reconcile or in conflict, is flagged "unknown asset" (staging area, dashboard, console) | ✅ | 3 |
+| CFG-43 | **Application portfolio**: an Application CI In service or Out of service carries a unique application code (`AppCode`, 409 if duplicate), a user department, a criticality and a governance pair (business owner and IT lead); 400 listing what is missing otherwise | ✅ | 3 |
+| CFG-44 | **Hardware assets**: a Network, Storage or Workstation CI In service or Out of service carries a vendor, a unique serial number (409 if duplicate, whatever the type) and a physical location (`Location`); 400 listing what is missing otherwise | ✅ | 3 |
+| CFG-45 | **Credential vault**: the scan secrets (`DiscoveryCredentials`) are encrypted at rest with AES-256-GCM, with a key kept outside the database (`Discovery:VaultKey`, at least 32 characters); a secret altered in the database is refused at decryption. The API never returns a secret, only its presence and its change date; a secret supplied on change replaces it (rotation), empty it is kept. Vault not configured: 503 on saving. A credential used by a job cannot be deleted (409) and does not change type | ✅ | 3 |
+| CFG-46 | **Restraint and scan windows**: the scans run in the background, one job at a time, with limited concurrency (`Discovery:MaxConcurrency`, 10 hosts at a time by default), a range of /24 at the widest, 50 ports at most, a bounded duration (`Discovery:JobTimeoutMinutes`, 30 min); a scheduled job starts every `FrequencyHours` hours, within its window in local time (`Discovery:TimeZone`, a window may cross midnight, 20:00–06:00 by default). Manual run outside the window (202); a job already queued or running ⇒ 400. An SNMP scan requires an SNMP v2c community, the directory accepts a domain account, the sweep no credential; the credential is in the same perimeter as the job. A job that uses a vault credential is created by the Admin, who alone changes its type, target, port or credential (403 for the manager, since 2026-12-05): the manager, who never reads the secrets (CFG-45), cannot have them sent to a host of their choice; they rename it, schedule it, switch it on or off and run it. A failure records its reason, never the secret; a scan interrupted by a stop of the API is recorded as failed at restart; with the assisted CMDB switched on, a job can carry the option "Analyse with the Assisted CMDB" ([CMA-08](../assisted-cmdb.md#3-rules)): at its end, a candidate CI or a type is suggested for the assets left in the staging area, decided at reconciliation | ✅ | 3 |
+| CFG-47 | **Obsolescence detection (NIS 2)**: the end of support of a hardware asset is the date on its record or that of the end-of-support register whose product appears in its system, vendor or model — the nearest wins. State: End of support passed, End of support near (less than 6 months), Supported, Not specified; shown in the inventory and the dashboard. Evidence in the NIS 2 assessment: [NIS-25](nis2-compliance.md#5-business-rules) | ✅ | 3 |
+| CFG-48 | **Consistent application life cycle**: `AppLifecycle` Study, Development, Accreditation ⇔ CI Scheduled; In production, Deprecated ⇔ In service or Out of service; Retired ⇔ Retired (400 otherwise, § 4.3). With no life cycle entered, that of the status (Study, In production, Retired); when only the status changes, a life cycle that has become incompatible is aligned likewise | ✅ | 3 |
+| CFG-49 | **Banners (passive fingerprint)**: on the open ports of an IP sweep, the discovery reads the identification line of an SSH server (port 22, sent on connection) and the `Server` header of a response to `HEAD /` on the plain HTTP ports (80, 8000, 8008, 8080), within 1.5 s at most, without authentication. Banner reduced to 120 printable characters, kept on the asset; it specifies the system (Ubuntu, Debian, Windows…), the vendor and the type when it names them. HTTPS (certificate): phase 3 | ✅ | 3 |
+| CFG-50 | **Vendor by MAC prefix (OUI)**: an asset without a vendor known through SNMP receives the one of its MAC address prefix in the `MacVendors` database. The database is not supplied: the Admin imports the IEEE's public MA-L register (`oui.csv`), which replaces it; rows of another register or malformed ones discarded and counted. Locally administered (random) or group address: no vendor | ✅ | 3 |
+| CFG-51 | **SNMP v3 and interfaces**: an SNMP scan uses a v2c community or a v3 user from the vault (USM security, RFC 3414: SHA-256 authentication by default, SHA-384, SHA-512 or SHA-1; AES-128 encryption by default, AES-192, AES-256, or none). MD5 and DES, broken, are refused (400). The two passphrases (at least 8 characters) are encrypted together in the vault (CFG-45); replacing one keeps the other. An agent that refuses access (user, passphrase or protocol) is treated as silent. The scan also reads the interface table (`ifTable`: name, kind, state, speed, MAC address; loopback excluded, 128 at most), kept on the asset; the first Ethernet interface with a vendor-assigned address gives the MAC address of the asset that has none | ✅ | 3 |
+| CFG-52 | **SSH inventory (Linux, Unix)**: an SSH scan connects, with an SSH account from the vault (password, or OpenSSH or PEM private key and its passphrase), to the hosts of the range that open the job's port (22 by default, a single port), and runs a read-only script, without sudo: system (`os-release`, otherwise `uname`), hostname, vendor, model and serial number from the DMI when readable, installed software (dpkg, rpm or apk; 3,000 at most), active systemd services, TCP ports listening outside loopback, established TCP connections (CFG-56). The collection enters the staging area like the other sources (CFG-40); the software list is replaced at each collection. Account refused or silent host: no asset | ✅ | 3 |
+| CFG-53 | **SSH host key: trust on first use**: the key of a host (algorithm, SHA-256 fingerprint) — or the TLS certificate of a hypervisor's API that the certificate authority does not vouch for (CFG-54) — is retained at the first inventory, per perimeter, address and port. A different key afterwards stops the connection before the credential is sent; the host is no longer inventoried and appears as "Key changed" (new fingerprint shown) until the Admin accepts the new key; they can also forget the host (the next key is then retained). The managers view the keys of their perimeters. As a security signal (possible interception), a changed key or certificate appears in "Urgent" of the console of the perimeter's managers and is notified to them, once per new fingerprint, email included (link to the keys tab) | ✅ (console and notification: F15, 2026-12-01) | 3 |
+| CFG-54 | **Hypervisors**: a Proxmox VE scan (API token, PVEAuditor role) or a VMware vCenter scan (read-only account, vSphere Automation API, vCenter 7 and later) targets the https URL of the API and collects the nodes or ESXi hosts, and the virtual machines and containers (1,000 at most) with their MAC address, their system and, for vCenter with VMware Tools, their name and IP address; each machine carries its host. The certificate is checked by the certificate authority; failing that (self-signed), it is retained on first use (CFG-53). Access refused: the job fails with its reason, without the secret; the vCenter session is closed at the end of the scan | ✅ | 3 |
+| CFG-55 | **Suggested relationships**: the discovery suggests "host Hosts machine" for each machine whose host is seen by the same job; nothing enters the CMDB without a decision. The perimeter's manager accepts the suggestion once both assets are reconciled with non-retired CIs of the suggestion's perimeter (a CI moved to another perimeter, PER-07, can no longer be linked and is no longer described to whoever does not see it, PER-05) — the relationship is then created (or recognised if it exists) — or dismisses it; an accepted or dismissed suggestion is not suggested again by later scans | ✅ | 3 |
+| CFG-56 | **Network flows**: the SSH inventory collects the host's established TCP connections (outside loopback, 200 at most). A connection from a local listening port is inbound ("peer Connects to host", on that port), otherwise outbound ("host Connects to peer", on the peer's port). Inbound connections on the inventory's SSH port (the discovery's session, administration) are discarded. Only a peer that is a staging asset of the same perimeter (same IP address) gives a suggested relationship, validated as in CFG-55; the reason brings together the ports seen | ✅ | 3 |
+| CFG-57 | **WinRM inventory (Windows)**: a WinRM scan queries, in WS-Management over HTTPS (port 5986 by default, a single port; HTTP not supported), the hosts of the range that open this port, with a Windows account from the vault (domain or local, member of "Remote Management Users") authenticated by NTLM — Basic is never offered. CIM classes read: system (`Win32_OperatingSystem`: name, version, server or workstation), DNS name and domain, vendor and model (`Win32_ComputerSystem`), serial number (`Win32_BIOS`), MAC address of the adapter that carries the scanned address, software (`Win32_InstalledWin32Program`), active services (`Win32_Service`), listening ports and established connections (`MSFT_NetTCPConnection`, flows of CFG-56; inbound on the WinRM and remote desktop ports discarded). An absent class (older Windows) is ignored. Certificate retained on first use (CFG-53). All hosts refuse the account: the job fails with its reason. **To be validated on a real Windows host**: tested against a fake WS-Management server (NTLM exchange, Enumerate and Pull) | ✅ (to be validated on real Windows) | 3 |
+| CFG-58 | **Enrolment token** for inventory agents: a manager of the perimeter creates it (name, perimeter, validity from 1 to 90 days, 7 by default, number of enrolments allowed from 1 to 10,000, 100 by default); the token, prefixed `sae_`, is shown only once and is kept only hashed (SHA-256); it can be revoked. The list gives name, perimeter, author, expiry, enrolments made and allowed, state (active, expired, exhausted, revoked), never the token or its fingerprint. An enrolment token never submits a report | ✅ | 3 |
+| CFG-59 | **Enrolment**: the agent exchanges the token once for its own **agent identity** (`POST /api/agent/enroll`, without a session, with the token, the hostname, the system and the agent's version): 201 with the agent's identifier and secret, returned only once, the secret kept hashed; unknown, expired, exhausted or revoked token: 401 without detail; beyond 10 refused attempts within the minute per address, 429 until the end of the minute (successful enrolments do not count: a mass deployment goes through; behind a proxy, the address seen is the proxy's). The same hostname re-enrolled in the same perimeter replaces the previous identity, revoked, and keeps its staging asset | ✅ | 3 |
+| CFG-60 | **Report** (`POST /api/agent/report`, header `Authorization: Agent <identifier>.<secret>`, without a session; unknown, wrong or revoked identity: 401 without detail): JSON of 1 MiB at most (413 beyond, 400 if malformed or without a hostname) — hostname, FQDN and domain, system and version, type (`server` or `workstation`), vendor, model, serial number, interfaces (name, MAC, addresses; the asset's address is the first IPv4 outside loopback and link-local), installed software (name, version; 5,000 at most), active services (300 at most), agent version. It creates or updates the staging asset of the agent's perimeter, source "Agent", matched like the others (CFG-41, CFG-42, CFG-47); its software replaces the previous list; nothing is written to the CMDB. A report less than 30 minutes after the previous one: 429 with `Retry-After` | ✅ | 3 |
+| CFG-61 | **Frequency**: the response to the report gives the perimeter's interval (24 hours by default, from 1 to 168, set by a manager); the agent sends when the service starts, then at this interval with 10 % jitter; without a network, it retries with an increasing delay (5 minutes, doubled up to 1 hour) and keeps only its last collection | ✅ (interval set and returned by the API; sending at start-up, jitter and retries by the agent, `Schedule.cs`; a 429 is waited out according to `Retry-After`) | 3 |
+| CFG-62 | **Monitoring and revocation**: list of the perimeter's agents (hostname, system, version, enrolment, last report, staging asset); an agent **silent** for more than 30 days, or of a version older than the API's, is flagged (list, managers' Follow-ups console); a manager revokes it: 401 at its next report, the asset stays in the staging area. Screen: Network discovery, "Inventory agents" tab (tokens, agents, frequency) | ✅ | 3 |
+| CFG-63 | **The agent**: self-contained single-file .NET executable, Windows x64 and Linux x64, installed as a service (Windows service under `LocalService`, systemd unit under a dedicated system user; the installation makes the root-only DMI files readable by its group alone, for the serial number). Configuration: S-Aloha's address and enrolment token, erased after enrolment; agent secret protected (machine DPAPI under Windows, file readable only by the agent's account under Linux). **HTTPS only**: certificate validated by the system store or by the authority supplied at installation; an `http://` address is refused. **Organisation's network only** (decision of 2026-12-05): the agent reaches the API on site or through the organisation's VPN; S-Aloha does not expose its routes on the Internet, and a workstation that never comes back to the network is not inventoried. It collects **no user data** (no logged-in account, files or browsing); its local log contains no secret | ✅ (2026-12-07: `agent/SAloha.Agent`, commands `run`, `once`, `inventory`, `version`; Windows inventory through the registry and the SMBIOS table, without WMI, Linux through os-release, DMI, dpkg, rpm or apk and systemctl; installation through `agent/install/`; see [Inventory agent](../inventory-agent.md)) | 3 |
+| CFG-64 | **Distribution**: at each version, the agent's binaries (Windows x64 with an installation script, Linux x64 as an archive with the systemd unit) are published with their SHA-256 sums and a **provenance attestation** from the CI, verifiable by the organisation; neither Authenticode signature supplied nor automatic update: the organisation signs if it wishes and deploys through its own tools ([ADR-0026](../../decisions/adr-0026-nomadic-inventory-agent.md)) | ✅ (2026-12-07: workflow `agent.yml` on publication of a release, `scripts/publier-agent.sh`, `actions/attest-build-provenance`; archives `saloha-agent-<version>-linux-x64.tar.gz` and `-win-x64.zip`, `SHA256SUMS`; first publication with the next release; see [Inventory agent](../inventory-agent.md#6-installation-and-commands)) | 3 |
 
-## 6. Délais, calculs et alertes
+## 6. Deadlines, calculations and alerts
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| CFG-20 | **Analyse d'impact d'un changement** : la fiche d'un changement montre, pour ses CI, la vue d'impact aval et les services touchés (CFG-21). Onglet « Impact » de la fiche d'un changement : CI reliés, CI touchés en aval, services. | ✅ | |
-| CFG-21 | **Rattachement CI ↔ service** (F5) : un CI supporte un ou plusieurs services du catalogue ; la vue d'impact aval d'un CI liste les services touchés. Un CI supporte les services auxquels il est relié ; la vue d'impact liste les services du CI et des CI en aval. | ✅ | |
-| CFG-22 | Notifications (SOC-21) : CI passé Hors service → propriétaire et responsables des services touchés | ✅ | |
+| CFG-20 | **Impact analysis of a change**: the record of a change shows, for its CIs, the downstream impact view and the services affected (CFG-21). "Impact" tab of a change's record: linked CIs, CIs affected downstream, services. | ✅ | |
+| CFG-21 | **CI ↔ service attachment** (F5): a CI supports one or more catalogue services; the downstream impact view of a CI lists the services affected. A CI supports the services it is linked to; the impact view lists the services of the CI and of the CIs downstream. | ✅ | |
+| CFG-22 | Notifications (SOC-21): CI moved to Out of service → owner and owners of the services affected | ✅ | |
 
-## 7. Liens avec les autres pratiques
+## 7. Links with other practices
 
-| Lien | Sens | Règle | Statut |
+| Link | Direction | Rule | Status |
 |---|---|---|---|
-| CI → CI | Dépendances entre applications, infrastructure et matériel (un serveur physique *héberge* une VM, qui *héberge* une application) | CFG-02 à CFG-06 | ✅ |
-| CI → Service | Services supportés (lien CI ↔ service) | CFG-21 | ✅ |
-| CI → [Cartographie](../mapping-and-resilience.md) | Carte d'un service, d'un CI ou de la CMDB ; composants critiques ; fiche, ordre et durée de reconstruction | CAR-01 à CAR-21 | ✅ |
-| Incident → CI | CI affecté (application ou serveur) | CFG-14 | ✅ |
-| Changement → CI | CI modifié ; conflits au calendrier ; analyse d'impact amont et aval | CHG-09, CFG-20 | ✅ |
-| Problème → CI | CI en cause | Lien manuel | ✅ |
-| Découverte → [Conformité NIS 2](nis2-compliance.md) | Preuves d'inventaire du ReCyF (objectifs 1 et 5 : recensement, cartographie, maintien en condition opérationnelle et de sécurité) : état de la découverte joint à une réponse — CI, sas, Shadow IT, obsolescence, agents | CFG-42, CFG-47, CFG-62, [NIS-25](nis2-compliance.md#5-règles-de-gestion) | ✅ |
-| Découverte → [Amélioration continue](continual-improvement.md) | Proposition d'action corrective sur un actif obsolète ou non sécurisé | CFG-47 | 🔜 |
+| CI → CI | Dependencies between applications, infrastructure and hardware (a physical server *hosts* a VM, which *hosts* an application) | CFG-02 to CFG-06 | ✅ |
+| CI → Service | Services supported (CI ↔ service link) | CFG-21 | ✅ |
+| CI → [Mapping](../mapping-and-resilience.md) | Map of a service, a CI or the CMDB; critical components; rebuild sheet, order and duration | CAR-01 to CAR-21 | ✅ |
+| Incident → CI | Affected CI (application or server) | CFG-14 | ✅ |
+| Change → CI | CI changed; schedule conflicts; upstream and downstream impact analysis | CHG-09, CFG-20 | ✅ |
+| Problem → CI | CI at fault | Manual link | ✅ |
+| Discovery → [NIS 2 compliance](nis2-compliance.md) | ReCyF inventory evidence (objectives 1 and 5: inventory, mapping, operational and security maintenance): state of discovery attached to an answer — CIs, staging area, shadow IT, obsolescence, agents | CFG-42, CFG-47, CFG-62, [NIS-25](nis2-compliance.md#5-business-rules) | ✅ |
+| Discovery → [Continual improvement](continual-improvement.md) | Suggestion of a corrective action on an obsolete or unsecured asset | CFG-47 | 🔜 |
 
-## 8. Console et indicateurs
+## 8. Console and indicators
 
-Console : mes CI (Mon travail) ✅ ; actifs du sas de staging en conflit ou à rapprocher,
-dont les actifs inconnus (Décisions, gestionnaires, CFG-40) ✅ ; CI à vérifier — CI En service
-non vérifiés depuis 12 mois, même calcul que la relance : ceux dont je suis propriétaire,
-groupes compris (Mon travail), et ceux des périmètres gérés (Relances, gestionnaires), avec la
-date de la dernière vérification (CFG-15) ✅ ; agents d'inventaire à suivre, silencieux depuis plus
-de 30 jours ou d'une version antérieure à l'API (Relances, gestionnaires, CFG-62) ✅ ; tests de restauration à refaire —
-CI de la carte d'un service En service sans test réussi depuis 12 mois : ceux dont je suis propriétaire (Mon travail) et
-ceux des périmètres gérés (Relances, gestionnaires), avec la date du dernier test réussi ([CAR-17](../mapping-and-resilience.md#33-rebuild)) ✅. À venir : CI Hors service depuis plus de 7 jours
-(Relances, gestionnaires, lot 2).
+Console: my CIs (My work) ✅; staging assets in conflict or to reconcile,
+including unknown assets (Decisions, managers, CFG-40) ✅; CIs to verify — CIs In service
+not verified for 12 months, same calculation as the follow-up: those I own,
+groups included (My work), and those of the managed perimeters (Follow-ups, managers), with the
+date of the last verification (CFG-15) ✅; inventory agents to follow up, silent for more
+than 30 days or of a version older than the API (Follow-ups, managers, CFG-62) ✅; restoration tests to redo —
+CIs on the map of a service In service without a successful test for 12 months: those I own (My work) and
+those of the managed perimeters (Follow-ups, managers), with the date of the last successful test ([CAR-17](../mapping-and-resilience.md#33-rebuild)) ✅. To come: CIs Out of service for more than 7 days
+(Follow-ups, managers, batch 2).
 
-Pages de la pratique : registre des CI ✅, inventaire (CFG-39) ✅, sas de staging et fiche
-d'un actif (gestionnaires, CFG-40) ✅ ; paramétrage de la découverte (tâches, coffre, fins
-de support) ✅ ; « Vérification » et « Découverte » (actifs rapprochés, gestionnaires) dans la colonne de contexte de la fiche d’un CI ✅.
-Indicateurs du tableau de bord : onglet [Configuration & inventaire](../reporting.md#8-configuration-and-inventory)
-(REP-50 à REP-53).
+Pages of the practice: CI register ✅, inventory (CFG-39) ✅, staging area and record
+of an asset (managers, CFG-40) ✅; discovery settings (jobs, vault, end of
+support) ✅; "Verification" and "Discovery" (reconciled assets, managers) in the context column of a CI's record ✅.
+Dashboard indicators: [Configuration & inventory](../reporting.md#8-configuration-and-inventory) tab
+(REP-50 to REP-53).
 
-| Indicateur | Calcul | Statut |
+| Indicator | Calculation | Status |
 |---|---|---|
-| Volumétrie par statut | Nombre de CI par statut | ✅ |
-| CI par type et environnement | Répartition par `CiType` et `Environment` (REP-50) | ✅ CFG-31 |
-| Exactitude de la CMDB | Part des CI En service vérifiés depuis moins de 12 mois | ✅ CFG-32 ([REP-54](../reporting.md#8-configuration-and-inventory)) |
-| CI les plus impliqués | CI reliés au plus d'incidents sur la période | ✅ CFG-33 (REP-54) |
-| CI sans propriétaire ni relation | Qualité des données | ✅ CFG-34 (REP-54) |
-| Couverture du portefeuille applicatif | Part des applications non retirées avec leur gouvernance complète (CFG-43, REP-51) | ✅ CFG-35 |
-| Actifs en staging | Nombre d'actifs à rapprocher et en conflit (gestionnaires, REP-53) | ✅ CFG-36 |
-| Shadow IT | Nombre d'actifs inconnus (CFG-42, REP-53) | ✅ CFG-37 |
-| Obsolescence des actifs | Nombre d'actifs matériels en fin de support dépassée ou proche (CFG-47, REP-52) | ✅ CFG-38 |
+| Volume by status | Number of CIs per status | ✅ |
+| CIs by type and environment | Distribution by `CiType` and `Environment` (REP-50) | ✅ CFG-31 |
+| CMDB accuracy | Share of CIs In service verified less than 12 months ago | ✅ CFG-32 ([REP-54](../reporting.md#8-configuration-and-inventory)) |
+| Most involved CIs | CIs linked to the most incidents over the period | ✅ CFG-33 (REP-54) |
+| CIs without an owner or a relationship | Data quality | ✅ CFG-34 (REP-54) |
+| Application portfolio coverage | Share of non-retired applications with their governance complete (CFG-43, REP-51) | ✅ CFG-35 |
+| Assets in staging | Number of assets to reconcile and in conflict (managers, REP-53) | ✅ CFG-36 |
+| Shadow IT | Number of unknown assets (CFG-42, REP-53) | ✅ CFG-37 |
+| Asset obsolescence | Number of hardware assets past or near end of support (CFG-47, REP-52) | ✅ CFG-38 |
 
 ## 9. API
 
-| Route | Policy | Rôle |
+| Route | Policy | Role |
 |---|---|---|
-| `GET /api/configuration-items` (filtres `status`, `q`, `owner`, `type`, `perimeter`), `GET /api/configuration-items/{id}` | User | Registre, fiche (relations) |
-| `GET /api/configuration-items/{id}/impact` | User | Vue d'impact amont et aval, services touchés (CFG-21) ; incidents et changements ouverts reliés au CI et visibles de l'utilisateur, les plus anciens d'abord (`openIncidents`, `openChanges`, outil `ci_impact` du [serveur MCP](../mcp-server.md)) |
-| `GET /api/configuration-items/impact-of?type=&id=` | User | Impact d'un enregistrement (changement) : CI reliés, CI en aval, services (CFG-20) |
-| `GET /api/configuration-items/inventory` (`retired=true` : retirés compris) | User | Rapport d'inventaire (CFG-39) |
-| `POST /api/configuration-items/{id}/verify` | User (propriétaire) ou Manager | Marque la fiche vérifiée (CFG-15) |
-| `POST /api/configuration-items`, `PUT /api/configuration-items/{id}` | User | Création, modification |
-| `POST /api/configuration-items/{id}/relations`, `DELETE /api/configuration-items/relations/{id}` | User | Relations |
-| `DELETE /api/configuration-items/{id}` | Admin | Suppression |
-| `POST /api/configuration-items/import` (`csv`, `perimeterId` ; `?dryRun=true` : contrôle seul) | Admin | Import CSV : tout ou rien, rapport des lignes refusées (CFG-30) |
-| `GET /api/configuration-items/attribute-types` | User | Attributs définis par type de CI (CFG-16) |
-| `GET /api/discovery/staging` (filtres `status`, `source`, `q`, `unknown`, `ci`, `perimeter`), `GET …/staging/summary`, `GET …/staging/{id}` | User, gestionnaire du périmètre | Actifs du sas, compteurs ; la fiche donne le rapprochement recalculé et le CI pré-rempli (CFG-40, CFG-41) |
-| `POST …/staging/{id}/reconcile` (`action` : `update` + `targetCiId`, ou `create` + `ci`), `POST …/staging/{id}/ignore`, `POST …/staging/{id}/restore`, `DELETE …/staging/{id}` | User, gestionnaire du périmètre | Réconciliation, exclusion, rétablissement, suppression (CFG-40) |
-| `GET /api/discovery/jobs`, `GET …/jobs/{id}`, `POST …/jobs`, `PUT …/jobs/{id}`, `POST …/jobs/{id}/run` | User, gestionnaire du périmètre | Tâches de scan, lancement immédiat (202, CFG-46) |
-| `DELETE /api/discovery/jobs/{id}` | Admin | Suppression d'une tâche (refusée pendant son exécution) |
-| `GET /api/discovery/credentials` | User, gestionnaire d'un périmètre | Liste du coffre de ses périmètres, sans secret (CFG-45) |
-| `POST /api/discovery/credentials`, `PUT …/credentials/{id}`, `DELETE …/credentials/{id}` | Admin | Coffre : création, modification et rotation du secret, suppression (CFG-45) |
-| `GET /api/discovery/end-of-life` | User | Référentiel des fins de support (CFG-47) |
-| `POST /api/discovery/end-of-life`, `PUT …/end-of-life/{id}`, `DELETE …/end-of-life/{id}` | gestionnaire d'un périmètre ([PER-13](../perimeters.md)) | Tenue du référentiel (CFG-47) |
-| `GET /api/discovery/agent-tokens`, `POST …/agent-tokens`, `DELETE …/agent-tokens/{id}` | gestionnaire du périmètre | Jetons d'enrôlement des agents : liste, création (jeton rendu une fois), révocation (CFG-58) |
-| `GET /api/discovery/agents`, `DELETE …/agents/{id}`, `PUT …/agents/settings` (`perimeterId`, `intervalHours`) | gestionnaire du périmètre | Agents d'inventaire : suivi, révocation, fréquence d'envoi (CFG-61, CFG-62) |
-| `POST /api/agent/enroll`, `POST /api/agent/report` | jeton d'enrôlement, puis identité de l'agent ; sans session | Enrôlement et rapport des agents (CFG-59 à CFG-61), joints depuis le réseau de l'organisation seulement ([ADR-0026](../../decisions/adr-0026-nomadic-inventory-agent.md)) |
-| `GET /api/discovery/mac-vendors` | User | État de la base des constructeurs : nombre de préfixes, dernier import (CFG-50) |
-| `GET /api/discovery/ssh-host-keys` | User, gestionnaire d'un périmètre | Clés d'hôte SSH retenues, clés changées en tête (CFG-53) |
-| `POST /api/discovery/ssh-host-keys/{id}/accept`, `DELETE …/ssh-host-keys/{id}` | Admin | Acceptation d'une clé changée, oubli d'un hôte (CFG-53) |
-| `GET /api/discovery/relations` (filtres `status`, `asset`) | User, gestionnaire du périmètre | Relations proposées, avec les CI rapprochés de chaque côté et `ready` (CFG-55) |
-| `POST /api/discovery/relations/{id}/accept`, `POST …/relations/{id}/dismiss` | User, gestionnaire du périmètre | Acceptation (relation créée dans la CMDB) ou rejet d'une proposition (CFG-55) |
-| `POST /api/discovery/mac-vendors/import` (`csv` : contenu de `oui.csv`, 12 Mo au plus ; nginx admet 16 Mo sur `/api/`) | Admin | Import du registre OUI de l'IEEE, remplace la base (CFG-50) |
+| `GET /api/configuration-items` (filters `status`, `q`, `owner`, `type`, `perimeter`), `GET /api/configuration-items/{id}` | User | Register, record (relationships) |
+| `GET /api/configuration-items/{id}/impact` | User | Upstream and downstream impact view, services affected (CFG-21); open incidents and changes linked to the CI and visible to the user, oldest first (`openIncidents`, `openChanges`, tool `ci_impact` of the [MCP server](../mcp-server.md)) |
+| `GET /api/configuration-items/impact-of?type=&id=` | User | Impact of a record (change): linked CIs, CIs downstream, services (CFG-20) |
+| `GET /api/configuration-items/inventory` (`retired=true`: retired included) | User | Inventory report (CFG-39) |
+| `POST /api/configuration-items/{id}/verify` | User (owner) or Manager | Marks the record verified (CFG-15) |
+| `POST /api/configuration-items`, `PUT /api/configuration-items/{id}` | User | Creation, change |
+| `POST /api/configuration-items/{id}/relations`, `DELETE /api/configuration-items/relations/{id}` | User | Relationships |
+| `DELETE /api/configuration-items/{id}` | Admin | Deletion |
+| `POST /api/configuration-items/import` (`csv`, `perimeterId`; `?dryRun=true`: check only) | Admin | CSV import: all or nothing, report of the refused rows (CFG-30) |
+| `GET /api/configuration-items/attribute-types` | User | Attributes defined per CI type (CFG-16) |
+| `GET /api/discovery/staging` (filters `status`, `source`, `q`, `unknown`, `ci`, `perimeter`), `GET …/staging/summary`, `GET …/staging/{id}` | User, manager of the perimeter | Staging assets, counters; the record gives the recalculated match and the prefilled CI (CFG-40, CFG-41) |
+| `POST …/staging/{id}/reconcile` (`action`: `update` + `targetCiId`, or `create` + `ci`), `POST …/staging/{id}/ignore`, `POST …/staging/{id}/restore`, `DELETE …/staging/{id}` | User, manager of the perimeter | Reconciliation, exclusion, restoration, deletion (CFG-40) |
+| `GET /api/discovery/jobs`, `GET …/jobs/{id}`, `POST …/jobs`, `PUT …/jobs/{id}`, `POST …/jobs/{id}/run` | User, manager of the perimeter | Scan jobs, immediate run (202, CFG-46) |
+| `DELETE /api/discovery/jobs/{id}` | Admin | Deletion of a job (refused while it runs) |
+| `GET /api/discovery/credentials` | User, manager of a perimeter | List of the vault of their perimeters, without secrets (CFG-45) |
+| `POST /api/discovery/credentials`, `PUT …/credentials/{id}`, `DELETE …/credentials/{id}` | Admin | Vault: creation, change and rotation of the secret, deletion (CFG-45) |
+| `GET /api/discovery/end-of-life` | User | End-of-support register (CFG-47) |
+| `POST /api/discovery/end-of-life`, `PUT …/end-of-life/{id}`, `DELETE …/end-of-life/{id}` | manager of a perimeter ([PER-13](../perimeters.md)) | Maintaining the register (CFG-47) |
+| `GET /api/discovery/agent-tokens`, `POST …/agent-tokens`, `DELETE …/agent-tokens/{id}` | manager of the perimeter | Agent enrolment tokens: list, creation (token returned once), revocation (CFG-58) |
+| `GET /api/discovery/agents`, `DELETE …/agents/{id}`, `PUT …/agents/settings` (`perimeterId`, `intervalHours`) | manager of the perimeter | Inventory agents: monitoring, revocation, reporting frequency (CFG-61, CFG-62) |
+| `POST /api/agent/enroll`, `POST /api/agent/report` | enrolment token, then the agent's identity; without a session | Enrolment and reports of the agents (CFG-59 to CFG-61), reached from the organisation's network only ([ADR-0026](../../decisions/adr-0026-nomadic-inventory-agent.md)) |
+| `GET /api/discovery/mac-vendors` | User | State of the vendor database: number of prefixes, last import (CFG-50) |
+| `GET /api/discovery/ssh-host-keys` | User, manager of a perimeter | Retained SSH host keys, changed keys first (CFG-53) |
+| `POST /api/discovery/ssh-host-keys/{id}/accept`, `DELETE …/ssh-host-keys/{id}` | Admin | Acceptance of a changed key, forgetting a host (CFG-53) |
+| `GET /api/discovery/relations` (filters `status`, `asset`) | User, manager of the perimeter | Suggested relationships, with the CIs reconciled on each side and `ready` (CFG-55) |
+| `POST /api/discovery/relations/{id}/accept`, `POST …/relations/{id}/dismiss` | User, manager of the perimeter | Acceptance (relationship created in the CMDB) or rejection of a suggestion (CFG-55) |
+| `POST /api/discovery/mac-vendors/import` (`csv`: content of `oui.csv`, 12 MB at most; nginx allows 16 MB on `/api/`) | Admin | Import of the IEEE OUI register, replaces the database (CFG-50) |
 
-Configuration de l'API (section `Discovery`) : `VaultKey` (clé du coffre, à fixer avant le
-premier identifiant et à ne plus changer), `IntervalMinutes` (relevé des tâches échues,
-5 ; 0 : aucun lancement planifié), `MaxConcurrency` (10), `JobTimeoutMinutes` (30),
-`TimeZone` (Europe/Paris), `AutoReconcile` (vrai).
+API configuration (`Discovery` section): `VaultKey` (vault key, to be set before the
+first credential and never changed afterwards), `IntervalMinutes` (sweep of due jobs,
+5; 0: no scheduled run), `MaxConcurrency` (10), `JobTimeoutMinutes` (30),
+`TimeZone` (Europe/Paris), `AutoReconcile` (true).
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| CFG-30 | **Import en masse** (CSV : nom, type, environnement, emplacement, propriétaire, statut) : validation ligne à ligne, rapport des lignes refusées, aucun enregistrement partiel en cas d'erreur de format | ✅ (Admin ; séparateur « ; » ou « , », BOM accepté, en-tête obligatoire, nom et type exigés, statut Planifié et environnement Production par défaut, propriétaire = compte AD ; chaque ligne passe les règles d'une création, dont l'unicité du nom par environnement, aussi entre lignes du fichier ; une seule ligne refusée et rien n'est créé ; contrôle seul possible ; 5 000 lignes au plus ; créations tracées au journal d'audit. Carte « Importer des CI » du registre) | 3 |
+| CFG-30 | **Bulk import** (CSV: name, type, environment, location, owner, status): row-by-row validation, report of the refused rows, no partial save in case of a format error | ✅ (Admin; separator ";" or ",", BOM accepted, header mandatory, name and type required, status Scheduled and environment Production by default, owner = AD account; each row goes through the rules of a creation, including the uniqueness of the name per environment, also between rows of the file; a single refused row and nothing is created; check only possible; 5,000 rows at most; creations recorded in the audit log. "Import CIs" card of the register) | 3 |
 
-## 10. Scénarios d'acceptation
+## 10. Acceptance scenarios
 
-- **CFG-03** — *Quand* on relie un CI à lui-même, *alors* 400 ; une relation identique déjà présente, 409.
-- **CFG-05** — *Étant donné* `SRV-MAIL-01` *dépend de* `FW-HQ-01`, *alors* la vue aval de `FW-HQ-01` contient `SRV-MAIL-01`, et la vue amont de `SRV-MAIL-01` contient `FW-HQ-01`.
-- **CFG-06** — *Étant donné* A dépend de B et B dépend de A, *alors* la vue d'impact de A se termine et liste B une seule fois.
-- **CFG-13** — *Étant donné* un CI relié à un incident En cours, *quand* un Manager le retire, *alors* 400 qui cite l'incident.
-- **CFG-14** — *Étant donné* un CI Retiré, *quand* on le relie à un nouveau changement, *alors* 400.
-- **CFG-17** — *Étant donné* un CI `SRV-MAIL-01` en Production, *quand* on en crée un second du même nom en Production, *alors* 409 ; en Recette, accepté.
-- **CFG-39** — *Étant donné* un serveur dont le système contient « Windows Server 2008 » et une fin de support de ce produit passée, *quand* on ouvre l'inventaire, *alors* il est « Fin de support dépassée », source « Windows Server 2008 » ; un serveur dont la fiche porte une fin de support dans 2 mois est « Fin de support proche », source « Fiche du CI ».
-- **CFG-40** — *Étant donné* un actif découvert par un scan réseau sans CI correspondant, *quand* le scan se termine, *alors* l'actif est À rapprocher dans `DiscoveredAssets` et aucun CI n'a été créé ; un second scan qui le retrouve met à jour `LastSeenAt` sans le dupliquer. *Quand* le gestionnaire le crée en CI Poste de travail En service sans numéro de série, *alors* 400 (CFG-44).
-- **CFG-41** — *Étant donné* un actif en staging de numéro de série `SN-48291`, égal à celui d'un CI existant, *quand* le rapprochement est calculé, *alors* le score vaut 100, l'actif est Rapproché et le CI reçoit son adresse IP ; rapproché par sa seule IP, score 50 et En conflit ; même nom d'hôte qu'un CI mais autre numéro de série, En conflit avec le motif.
-- **CFG-42** — *Étant donné* une machine qui répond au ping et a des ports ouverts, absente d'Active Directory et sans CI rapproché, *alors* elle est signalée en actif inconnu ; *quand* la synchronisation de l'annuaire trouve son compte d'ordinateur, *alors* elle ne l'est plus.
-- **CFG-43** — *Quand* on crée un CI Application En service sans code applicatif ou sans propriétaire métier, *alors* 400 qui liste les manques ; Planifié, accepté ; un second CI non retiré au même code, 409.
-- **CFG-45** — *Étant donné* un identifiant enregistré dans le coffre, *quand* un gestionnaire liste le coffre, *alors* la réponse ne contient pas le secret, seulement son existence ; il ne peut pas en créer (403) ; la valeur stockée en base est chiffrée (« v1: »…), et le scan reçoit le secret déchiffré.
-- **CFG-46** — *Quand* on crée une tâche sur un réseau de /16, *alors* 400 ; *étant donné* une tâche en cours, *quand* on la relance, *alors* 400.
-- **CFG-48** — *Étant donné* une application En service « En production », *quand* on la retire sans changer son cycle, *alors* il passe à « Retirée » ; *quand* on lui donne le cycle « Étude » sans changer de statut, *alors* 400.
-- **CFG-49** — *Étant donné* un hôte qui annonce « SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5 » sur le port 22, *quand* le balayage le trouve, *alors* l'actif porte cette bannière et le système « Linux Ubuntu ».
-- **CFG-50** — *Étant donné* la base OUI importée avec le préfixe `0C5050`, *quand* un actif d'adresse `0c:50:50:00:00:10` est découvert sans SNMP, *alors* il reçoit le constructeur de ce préfixe ; une adresse administrée localement n'en reçoit pas ; un gestionnaire ne peut pas importer (403).
-- **CFG-51** — *Étant donné* un agent avec un utilisateur v3 (SHA-256, AES), *quand* un scan utilise cet utilisateur du coffre, *alors* l'actif porte le nom, l'emplacement et les interfaces de l'agent ; avec une mauvaise phrase, aucun actif ; un identifiant MD5 ou DES est refusé (400).
-- **CFG-52** — *Étant donné* un serveur Linux et un compte SSH sans droits d'administration au coffre, *quand* le scan SSH s'exécute, *alors* l'actif porte le système, les logiciels installés (avec leur version), les services actifs et les ports en écoute ; avec un mauvais mot de passe, aucun actif.
-- **CFG-53** — *Étant donné* un hôte déjà inventorié, *quand* il présente une autre clé d'hôte, *alors* aucun identifiant n'est envoyé, aucun actif n'est relevé et l'hôte est « Clé changée » ; un gestionnaire ne peut pas accepter la clé (403) ; après acceptation par l'Admin, l'inventaire reprend.
-- **CFG-54** — *Étant donné* un Proxmox VE au certificat autosigné et un jeton du coffre, *quand* le scan s'exécute, *alors* le nœud, la VM et le conteneur entrent dans le sas, chaque machine avec son adresse MAC et son nœud, et le certificat est retenu ; avec un mauvais jeton, la tâche échoue (« Accès refusé ») ; si le certificat change, la connexion est refusée.
-- **CFG-55** — *Étant donné* un nœud et une VM vus par un même scan, *alors* « nœud Héberge VM » est proposé et aucune relation n'est créée ; accepter avant que la VM soit rapprochée d'un CI : 400 ; après, la relation existe dans la CMDB ; une proposition écartée n'est pas reproposée. *Étant donné* un des deux CI déplacé vers un périmètre que le gestionnaire ne voit pas, *alors* la proposition ne décrit plus ce CI, n'est plus prête, et l'accepter renvoie 400.
-- **CFG-56** — *Étant donné* un serveur d'application connecté à sa base sur les ports 5432 et 6379, et un proxy connecté à son port 443, *quand* l'inventaire SSH s'exécute, *alors* « application Se connecte à base » (motif : ports 5432, 6379) et « proxy Se connecte à application » sont proposées ; une adresse hors du sas ne donne rien.
-- **CFG-57** — *Étant donné* un serveur Windows qui accepte WinRM en HTTPS et un compte du coffre, *quand* le scan WinRM s'exécute, *alors* l'actif porte le système et sa version, le constructeur, le modèle, le numéro de série, les logiciels (sur plusieurs pages d'énumération), les services actifs et les ports en écoute ; une connexion entrante sur le port WinRM n'est pas un flux ; un compte refusé fait échouer la tâche sans citer le secret.
-- **CFG-58 / CFG-59** — *Étant donné* un jeton d'enrôlement permis pour 2 enrôlements, *quand* trois postes s'enrôlent, *alors* les deux premiers reçoivent leur identité (201) et le troisième 401 ; le jeton révoqué, un nouvel enrôlement renvoie 401 sans détail.
-- **CFG-60** — *Étant donné* un agent enrôlé dans le périmètre « Siège » et un CI de numéro de série `SN-48291` dans ce périmètre, *quand* l'agent envoie un rapport avec ce numéro, *alors* l'actif du sas, de source « Agent », est rapproché du CI (score 100) et ses logiciels sont enregistrés ; un second rapport dix minutes plus tard renvoie 429 avec `Retry-After`.
-- **CFG-62** — *Étant donné* un agent révoqué par un gestionnaire, *quand* il envoie un rapport, *alors* 401 et son actif reste au sas ; un agent sans rapport depuis 31 jours apparaît dans les Relances du gestionnaire.
+- **CFG-03** — *When* a CI is linked to itself, *then* 400; an identical relationship already present, 409.
+- **CFG-05** — *Given* `SRV-MAIL-01` *depends on* `FW-HQ-01`, *then* the downstream view of `FW-HQ-01` contains `SRV-MAIL-01`, and the upstream view of `SRV-MAIL-01` contains `FW-HQ-01`.
+- **CFG-06** — *Given* A depends on B and B depends on A, *then* the impact view of A ends and lists B only once.
+- **CFG-13** — *Given* a CI linked to an In progress incident, *when* a Manager retires it, *then* 400 citing the incident.
+- **CFG-14** — *Given* a Retired CI, *when* it is linked to a new change, *then* 400.
+- **CFG-17** — *Given* a CI `SRV-MAIL-01` in Production, *when* a second one with the same name is created in Production, *then* 409; in Acceptance, accepted.
+- **CFG-39** — *Given* a server whose system contains "Windows Server 2008" and an end of support of that product that has passed, *when* the inventory is opened, *then* it is "End of support passed", source "Windows Server 2008"; a server whose record carries an end of support in 2 months is "End of support near", source "CI record".
+- **CFG-40** — *Given* an asset discovered by a network scan without a matching CI, *when* the scan ends, *then* the asset is To reconcile in `DiscoveredAssets` and no CI has been created; a second scan that finds it again updates `LastSeenAt` without duplicating it. *When* the manager creates it as a Workstation CI In service without a serial number, *then* 400 (CFG-44).
+- **CFG-41** — *Given* a staging asset with serial number `SN-48291`, equal to that of an existing CI, *when* the match is calculated, *then* the score is 100, the asset is Reconciled and the CI receives its IP address; matched by its IP alone, score 50 and In conflict; same hostname as a CI but another serial number, In conflict with the reason.
+- **CFG-42** — *Given* a machine that answers ping and has open ports, absent from Active Directory and without a reconciled CI, *then* it is flagged as an unknown asset; *when* the next directory scan finds its computer account, *then* it no longer is.
+- **CFG-43** — *When* an Application CI In service is created without an application code or without a business owner, *then* 400 listing what is missing; Scheduled, accepted; a second non-retired CI with the same code, 409.
+- **CFG-45** — *Given* a credential saved in the vault, *when* a manager lists the vault, *then* the response does not contain the secret, only its existence; they cannot create one (403); the value stored in the database is encrypted ("v1:"…), and the scan receives the decrypted secret.
+- **CFG-46** — *When* a job is created on a /16 network, *then* 400; *given* a running job, *when* it is run again, *then* 400.
+- **CFG-48** — *Given* an application In service "In production", *when* it is retired without changing its life cycle, *then* it moves to "Retired"; *when* it is given the life cycle "Study" without changing status, *then* 400.
+- **CFG-49** — *Given* a host that announces "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.5" on port 22, *when* the sweep finds it, *then* the asset carries this banner and the system "Linux Ubuntu".
+- **CFG-50** — *Given* the OUI database imported with the prefix `0C5050`, *when* an asset with address `0c:50:50:00:00:10` is discovered without SNMP, *then* it receives the vendor of this prefix; a locally administered address receives none; a manager cannot import (403).
+- **CFG-51** — *Given* an agent with a v3 user (SHA-256, AES), *when* a scan uses this user from the vault, *then* the asset carries the agent's name, location and interfaces; with a wrong passphrase, no asset; an MD5 or DES credential is refused (400).
+- **CFG-52** — *Given* a Linux server and an SSH account without administrative rights in the vault, *when* the SSH scan runs, *then* the asset carries the system, the installed software (with its version), the active services and the listening ports; with a wrong password, no asset.
+- **CFG-53** — *Given* a host already inventoried, *when* it presents another host key, *then* no credential is sent, no asset is collected and the host is "Key changed"; a manager cannot accept the key (403); after acceptance by the Admin, the inventory resumes.
+- **CFG-54** — *Given* a Proxmox VE with a self-signed certificate and a token in the vault, *when* the scan runs, *then* the node, the VM and the container enter the staging area, each machine with its MAC address and its node, and the certificate is retained; with a wrong token, the job fails ("Access refused…"); if the certificate changes, the connection is refused.
+- **CFG-55** — *Given* a node and a VM seen by the same scan, *then* "node Hosts VM" is suggested and no relationship is created; accepting before the VM is reconciled with a CI: 400; afterwards, the relationship exists in the CMDB; a dismissed suggestion is not suggested again. *Given* one of the two CIs moved to a perimeter the manager does not see, *then* the suggestion no longer describes that CI, is no longer ready, and accepting it returns 400.
+- **CFG-56** — *Given* an application server connected to its database on ports 5432 and 6379, and a proxy connected to its port 443, *when* the SSH inventory runs, *then* "application Connects to database" (reason: ports 5432, 6379) and "proxy Connects to application" are suggested; an address outside the staging area gives nothing.
+- **CFG-57** — *Given* a Windows server that accepts WinRM over HTTPS and an account in the vault, *when* the WinRM scan runs, *then* the asset carries the system and its version, the vendor, the model, the serial number, the software (over several enumeration pages), the active services and the listening ports; an inbound connection on the WinRM port is not a flow; a refused account makes the job fail without citing the secret.
+- **CFG-58 / CFG-59** — *Given* an enrolment token allowed for 2 enrolments, *when* three workstations enrol, *then* the first two receive their identity (201) and the third 401; with the token revoked, a new enrolment returns 401 without detail.
+- **CFG-60** — *Given* an agent enrolled in the "Head office" perimeter and a CI with serial number `SN-48291` in this perimeter, *when* the agent sends a report with this number, *then* the staging asset, with source "Agent", is matched with the CI (score 100) and its software is saved; a second report ten minutes later returns 429 with `Retry-After`.
+- **CFG-62** — *Given* an agent revoked by a manager, *when* it sends a report, *then* 401 and its asset stays in the staging area; an agent without a report for 31 days appears in the manager's Follow-ups.

@@ -69,7 +69,7 @@ Each role has its own console (“My console” home page), **action-oriented**:
 | | Known errors without a corrective action | Manager, Admin |
 | | Overdue requests (REQ-30) | Manager, Admin |
 | | Projects out of tolerance (schedule, cost, forecast end) or with overdue milestones (PRJ-34) | Manager, Admin; the project manager for their own |
-| | Reviews due: Published articles and In effect SLAs whose review date has passed, validated NIS 2 assessments to renew (NIS-16) | Manager, Admin |
+| | Reviews due: Published articles and Active SLAs whose review date has passed, validated NIS 2 assessments to renew (NIS-16) | Manager, Admin |
 | **My work** | My actions in progress (not overdue) | Everyone |
 | | My open incidents, requests, changes and improvements (of which I am the owner) | Everyone |
 | **To follow up** | My reported problems still open | Everyone |
