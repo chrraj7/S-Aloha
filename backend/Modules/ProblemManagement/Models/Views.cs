@@ -1,7 +1,7 @@
 namespace SAloha.Api.Modules.ProblemManagement;
 
-// Réponses de l'API (A2, ADR-0016) : DTO explicites, noms de champs inchangés pour le frontend.
-// Un champ ajouté à une entité n'est exposé qu'en l'ajoutant ici.
+// API responses (A2, ADR-0016): explicit DTOs, field names unchanged for the frontend.
+// A field added to an entity is only exposed by adding it here.
 
 public record ProblemView(
     string? Impact,

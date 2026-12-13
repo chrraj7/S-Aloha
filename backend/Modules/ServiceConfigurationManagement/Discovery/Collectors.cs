@@ -3,7 +3,7 @@ using System.Net.Sockets;
 
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
-/// <summary>Ce qu'un collecteur a vu d'un équipement, avant son entrée dans le sas de staging.</summary>
+/// <summary>What a collector saw of a device, before it enters the staging area.</summary>
 public record Observation(
     string Source,
     string? IpAddress = null, string? MacAddress = null, string? Hostname = null,
@@ -14,18 +14,18 @@ public record Observation(
     string? HostedBy = null, string? HostedReason = null, IReadOnlyList<Flow>? Flows = null);
 
 /// <summary>
-/// CFG-56 : connexion TCP établie relevée sur un hôte. Sortante : l'hôte se connecte au port
-/// <see cref="Port"/> du pair ; entrante : le pair se connecte au port <see cref="Port"/> de l'hôte.
+/// CFG-56: established TCP connection observed on a host. Outgoing: the host connects to the
+/// peer's <see cref="Port"/> port; incoming: the peer connects to the host's <see cref="Port"/> port.
 /// </summary>
 public record Flow(bool Outbound, string PeerIp, int Port);
 
-/// <summary>Logiciel installé relevé par un collecteur (CFG-52).</summary>
+/// <summary>Installed software observed by a collector (CFG-52).</summary>
 public record SoftwareItem(string Name, string? Version);
 
-/// <summary>Tâche à exécuter, avec le secret déchiffré de son identifiant (jamais journalisé).</summary>
+/// <summary>Task to run, with the decrypted secret of its credential (never logged).</summary>
 public record CollectContext(DiscoveryJob Job, DiscoveryCredential? Credential, string? Secret, int MaxConcurrency);
 
-/// <summary>Collecteur d'un type de scan (<see cref="DiscoveryJob.ScanTypes"/>).</summary>
+/// <summary>Collector of a scan type (<see cref="DiscoveryJob.ScanTypes"/>).</summary>
 public interface IDiscoveryCollector
 {
     string ScanType { get; }
@@ -33,8 +33,8 @@ public interface IDiscoveryCollector
 }
 
 /// <summary>
-/// Plage d'un scan réseau : une adresse IPv4, ou un réseau CIDR de /24 au plus large
-/// (CFG-46 : 254 hôtes au plus par tâche, pour ne pas saturer le réseau).
+/// Range of a network scan: an IPv4 address, or a CIDR network of /24 at the widest
+/// (CFG-46: 254 hosts at most per task, so as not to saturate the network).
 /// </summary>
 public static class IpRange
 {
@@ -67,7 +67,7 @@ public static class IpRange
         var mask = prefix == 0 ? 0u : uint.MaxValue << (32 - prefix);
         var network = ((uint)b[0] << 24 | (uint)b[1] << 16 | (uint)b[2] << 8 | b[3]) & mask;
         var size = 1u << (32 - prefix);
-        // Adresse de réseau et de diffusion exclues, sauf pour /31 et /32.
+        // Network and broadcast addresses excluded, except for /31 and /32.
         var (first, last) = size <= 2 ? (0u, size - 1) : (1u, size - 2);
         var list = new List<IPAddress>();
         for (var i = first; i <= last; i++)
@@ -78,7 +78,7 @@ public static class IpRange
         return list;
     }
 
-    /// <summary>Ports TCP sondés : liste « 22,80,443 » ; message d'erreur ou null.</summary>
+    /// <summary>TCP ports probed: list "22,80,443"; error message or null.</summary>
     public static int[]? Ports(string? list, out string? error)
     {
         error = null;
@@ -98,7 +98,7 @@ public static class IpRange
     }
 }
 
-/// <summary>CFG-49 : lecture des bannières, réduites à une ligne de texte imprimable et bornée.</summary>
+/// <summary>CFG-49: reading of banners, reduced to a bounded line of printable text.</summary>
 public static class Banner
 {
     public const int MaxLength = 120;
@@ -110,14 +110,14 @@ public static class Banner
         return printable.Length == 0 ? null : printable.Length > MaxLength ? printable[..MaxLength] : printable;
     }
 
-    /// <summary>Ligne d'identification d'un serveur SSH (RFC 4253 § 4.2), ou null.</summary>
+    /// <summary>Identification line of an SSH server (RFC 4253 § 4.2), or null.</summary>
     public static string? Ssh(string received)
     {
         var line = received.Split('\n').Select(l => l.TrimEnd('\r')).FirstOrDefault(l => l.StartsWith("SSH-", StringComparison.Ordinal));
         return Clean(line);
     }
 
-    /// <summary>Valeur de l'en-tête <c>Server</c> d'une réponse HTTP, ou null.</summary>
+    /// <summary>Value of the <c>Server</c> header of an HTTP response, or null.</summary>
     public static string? HttpServer(string received)
     {
         var lines = received.Split('\n').Select(l => l.TrimEnd('\r')).ToList();
@@ -128,7 +128,7 @@ public static class Banner
     }
 }
 
-/// <summary>Déduction prudente du type d'équipement et du système, d'après les ports ouverts et le TTL.</summary>
+/// <summary>Cautious deduction of the device type and the system, from the open ports and the TTL.</summary>
 public static class Fingerprint
 {
     public static (string Type, string? Os) FromPorts(IReadOnlyCollection<int> open, int? ttl)
@@ -143,8 +143,8 @@ public static class Fingerprint
     }
 
     /// <summary>
-    /// CFG-49 : précisions tirées des bannières (port, texte) ; chaque valeur est null quand
-    /// aucune bannière ne la donne, et les ports gardent alors le dernier mot.
+    /// CFG-49: details taken from the banners (port, text); each value is null when no banner gives
+    /// it, and the ports then have the last word.
     /// </summary>
     public static (string? Vendor, string? Os, string? Type) FromBanners(IEnumerable<(int Port, string Text)> banners)
     {
@@ -177,7 +177,7 @@ public static class Fingerprint
         return (vendor, os, type);
     }
 
-    /// <summary>Constructeur, modèle, système et type d'après la chaîne <c>sysDescr</c> (MIB-II).</summary>
+    /// <summary>Manufacturer, model, system and type from the <c>sysDescr</c> string (MIB-II).</summary>
     public static (string? Vendor, string? Model, string? Os, string Type) FromSysDescr(string? sysDescr)
     {
         if (string.IsNullOrWhiteSpace(sysDescr)) return (null, null, null, "Network");

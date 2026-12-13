@@ -4,10 +4,10 @@ using SAloha.Api.Core.Perimeters;
 
 namespace SAloha.Api.Modules.ProblemManagement;
 
-/// <summary>Analyses et actions suivent le périmètre de leur problème (PER-05, PER-06).</summary>
+/// <summary>Analyses and actions follow the perimeter of their problem (PER-05, PER-06).</summary>
 public static class ProblemScope
 {
-    /// <summary>Périmètre du problème s'il est visible de l'utilisateur, sinon null (404).</summary>
+    /// <summary>Perimeter of the problem if the user can see it, otherwise null (404).</summary>
     public static async Task<int?> VisiblePerimeterAsync(AppDbContext db, PerimeterAccess access, int problemId)
     {
         var perimeter = await db.Problems.Where(p => p.Id == problemId).Select(p => (int?)p.PerimeterId).FirstOrDefaultAsync();

@@ -5,8 +5,8 @@ using SAloha.Api.Core.Search;
 namespace SAloha.Api.Core.Features;
 
 /// <summary>
-/// État des fonctionnalités optionnelles (OPT-01 à OPT-03, OPT-05) : conteneur contrôlé, dépendances,
-/// choix de l'Admin. Partagé par la page d'administration et la page Santé (OPT-07).
+/// State of the optional features (OPT-01 to OPT-03, OPT-05): container checked, dependencies, the Admin's choice.
+/// Shared by the administration page and the Health page (OPT-07).
 /// </summary>
 public class FeatureStatus(AppDbContext db, ContainerProbe probe, IEmbeddingClient embeddings)
 {
@@ -29,7 +29,7 @@ public class FeatureStatus(AppDbContext db, ContainerProbe probe, IEmbeddingClie
                 return new(key, "Embeddings service", required, ok, ok ? $"Model {embeddings.Model} reachable."
                     : $"Model {embeddings.Model} unreachable: neighbours by keywords only, no correlation by meaning.");
             case FeatureCatalog.LanguageModel:
-                // OPT-20 : réglé et activé par l'Admin ; l'essai (OPT-26) dit s'il répond.
+                // OPT-20: set and enabled by the Admin; the test (OPT-26) says whether it answers.
                 var lm = await db.LanguageModelSettings.AsNoTracking().FirstOrDefaultAsync(ct);
                 return lm is { Ready: true }
                     ? new(key, "Language model", required, true, $"Model {lm.Model} set ({lm.Location.ToLowerInvariant()}).")
@@ -57,7 +57,7 @@ public class FeatureStatus(AppDbContext db, ContainerProbe probe, IEmbeddingClie
             var container = containers[feature.Container];
             var row = rows.GetValueOrDefault(feature.Key);
             var available = container.Declares(feature.Key);
-            // OPT-05 : activée reste activée, même si le conteneur ne répond plus.
+            // OPT-05: enabled stays enabled, even if the container no longer answers.
             var state = row?.Enabled == true ? FeatureView.On : available ? FeatureView.Off : FeatureView.Unavailable;
             views.Add(new FeatureView(feature.Key, feature.Name, feature.Container, state, available, container,
                 await DependenciesAsync(feature, ct), row?.UpdatedAt, row?.UpdatedBy));
@@ -65,7 +65,7 @@ public class FeatureStatus(AppDbContext db, ContainerProbe probe, IEmbeddingClie
         return views;
     }
 
-    /// <summary>OPT-03 : motif du refus d'activer, ou null si l'activation est permise.</summary>
+    /// <summary>OPT-03: reason for refusing to enable, or null if enabling is allowed.</summary>
     public static string? ActivationRefusal(FeatureDefinition feature, ContainerState container, List<DependencyState> dependencies)
     {
         var name = $"Container “{feature.Container}”";

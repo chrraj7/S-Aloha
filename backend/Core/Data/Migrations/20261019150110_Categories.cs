@@ -35,8 +35,8 @@ namespace SAloha.Api.Core.Data.Migrations
                 columns: new[] { "Practice", "Name" },
                 unique: true);
 
-            // ADM-52 : les catégories déjà saisies deviennent la liste initiale
-            // de chaque pratique (une par libellé, sans tenir compte de la casse).
+            // ADM-52: the categories already entered become the initial list of each practice
+            // (one per label, ignoring case).
             foreach (var (practice, table) in new[] { ("incident", "Incidents"), ("problem", "Problems") })
                 migrationBuilder.Sql($$"""
                     INSERT INTO "Categories" ("Practice", "Name", "Active", "CreatedAt", "CreatedBy")

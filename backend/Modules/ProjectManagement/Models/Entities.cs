@@ -5,23 +5,23 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Modules.ProjectManagement;
 
 /// <summary>
-/// Méthodes de gestion de projet et composants qu'elles activent (PRJ-02,
-/// ADR-0015). Le composant, pas la méthode, décide d'un onglet et de ses
-/// règles : un projet hybride combine librement les composants.
+/// Project management methods and the components they enable (PRJ-02, ADR-0015).
+/// The component, not the method, decides on a tab and its rules: a hybrid project
+/// combines the components freely.
 /// </summary>
 public static class Methods
 {
     public const string Scrum = "Scrum", Kanban = "Kanban", VModel = "V-model", Prince2 = "PRINCE2", Hybrid = "Hybrid";
     public static readonly string[] All = [Scrum, Kanban, VModel, Prince2, Hybrid];
 
-    // Composants
+    // Components
     public const string Backlog = "backlog", Sprints = "sprints", Board = "board", Burndown = "burndown",
         Phases = "phases", Milestones = "milestones", Deliverables = "deliverables",
         Stages = "stages", BusinessCase = "business-case", Risks = "risks", Issues = "issues", Tolerances = "tolerances";
     public static readonly string[] Components =
         [Backlog, Sprints, Board, Burndown, Phases, Milestones, Deliverables, Stages, BusinessCase, Risks, Issues, Tolerances];
 
-    /// <summary>Composants d'une méthode (PRJ-03) ; pour l'hybride, la proposition par défaut.</summary>
+    /// <summary>Components of a method (PRJ-03); for the hybrid, the default proposal.</summary>
     public static string[] DefaultComponents(string method) => method switch
     {
         Scrum => [Backlog, Sprints, Board, Burndown],
@@ -31,20 +31,20 @@ public static class Methods
         _ => [Phases, Milestones, Deliverables, Backlog, Sprints, Board, Burndown, Risks]
     };
 
-    /// <summary>Phases proposées à la création d'un projet en V (PRJ-10), modifiables ensuite.</summary>
+    /// <summary>Phases proposed when a V-model project is created (PRJ-10), editable afterwards.</summary>
     public static readonly string[] VPhases =
     [
         "Specifications", "High-level design", "Detailed design", "Development",
         "Unit testing", "Integration testing", "Acceptance", "Go-live"
     ];
 
-    /// <summary>Étapes de gestion PRINCE2 proposées (PRJ-20).</summary>
+    /// <summary>PRINCE2 management stages proposed (PRJ-20).</summary>
     public static readonly string[] Prince2Stages = ["Starting up", "Initiation", "Delivery 1", "Closing"];
 }
 
 /// <summary>
-/// Projet (PRJ-AAAA-NNNN) : le responsable (Owner) est le chef de projet.
-/// Business case et tolérances : PRINCE2, ou hybride si activés.
+/// Project (PRJ-YYYY-NNNN): the owner is the project manager.
+/// Business case and tolerances: PRINCE2, or hybrid if enabled.
 /// </summary>
 public class Project : Record
 {
@@ -52,7 +52,7 @@ public class Project : Record
     public static readonly string[] Done = ["Closed", "Abandoned"];
 
     [MaxLength(20)] public string Method { get; set; } = Methods.Scrum;
-    /// <summary>Composants activés, séparés par des virgules (voir <see cref="Methods.Components"/>).</summary>
+    /// <summary>Enabled components, separated by commas (see <see cref="Methods.Components"/>).</summary>
     [MaxLength(200)] public string Components { get; set; } = "";
     public DateTime? StartDate { get; set; }
     public DateTime? TargetEndDate { get; set; }
@@ -63,16 +63,16 @@ public class Project : Record
     public string? ExpectedBenefits { get; set; }
     public string? ExpectedCosts { get; set; }
     public string? MajorRisks { get; set; }
-    // Tolérances (PRINCE2) : au-delà, le chef de projet remonte une exception.
+    // Tolerances (PRINCE2): beyond them, the project manager raises an exception.
     public int? ToleranceDays { get; set; }
     public decimal? ToleranceCostPercent { get; set; }
     [MaxLength(500)] public string? ToleranceScope { get; set; }
     [MaxLength(500)] public string? ToleranceQuality { get; set; }
     public DateTime? ClosedAt { get; set; }
-    /// <summary>Validation du cadrage par un gestionnaire (PRJ-08).</summary>
+    /// <summary>Validation of the scoping by a manager (PRJ-08).</summary>
     [MaxLength(200)] public string? ValidatedBy { get; set; }
     public DateTime? ValidatedAt { get; set; }
-    /// <summary>Motif d'abandon, obligatoire pour abandonner (PRJ-09).</summary>
+    /// <summary>Abandonment reason, required to abandon (PRJ-09).</summary>
     public string? AbandonReason { get; set; }
 
     public bool Has(string component) => Components.Split(',').Contains(component);
@@ -86,7 +86,7 @@ public record ProjectDto(string Title, string? Description, string? Status,
     int? ToleranceDays, decimal? ToleranceCostPercent, string? ToleranceScope, string? ToleranceQuality,
     string? AbandonReason = null, int? PerimeterId = null) : IRecordDto;
 
-/// <summary>Élément rattaché à un projet (phase, sprint, élément de travail…).</summary>
+/// <summary>Element attached to a project (phase, sprint, work item…).</summary>
 public abstract class ProjectPart
 {
     public int Id { get; set; }
@@ -96,7 +96,7 @@ public abstract class ProjectPart
     [MaxLength(200)] public string CreatedBy { get; set; } = "";
 }
 
-/// <summary>Phase (cycle en V) ou étape de gestion (PRINCE2), séquentielles.</summary>
+/// <summary>Phase (V-model) or management stage (PRINCE2), sequential.</summary>
 public class ProjectPhase : ProjectPart
 {
     public static readonly string[] Kinds = ["Phase", "Step"];
@@ -107,7 +107,7 @@ public class ProjectPhase : ProjectPart
     public DateTime? PlannedStart { get; set; }
     public DateTime? PlannedEnd { get; set; }
     [MaxLength(20)] public string Status { get; set; } = "Upcoming";
-    /// <summary>Validation de fin d'étape (PRINCE2, PRJ-21).</summary>
+    /// <summary>End-of-stage validation (PRINCE2, PRJ-21).</summary>
     [MaxLength(200)] public string? ApprovedBy { get; set; }
     public DateTime? ApprovedAt { get; set; }
 }
@@ -142,7 +142,7 @@ public class Sprint : ProjectPart
     [MaxLength(20)] public string Status { get; set; } = "Scheduled";
 }
 
-/// <summary>User story, tâche ou bogue : backlog, sprint, tableau.</summary>
+/// <summary>User story, task or bug: backlog, sprint, board.</summary>
 public class WorkItem : ProjectPart
 {
     public static readonly string[] Types = ["User story", "Task", "Bug"];
@@ -152,7 +152,7 @@ public class WorkItem : ProjectPart
     public string Description { get; set; } = "";
     public string AcceptanceCriteria { get; set; } = "";
     public int? Points { get; set; }
-    /// <summary>Ordre de priorité au backlog : le plus petit en tête.</summary>
+    /// <summary>Priority order in the backlog: the smallest first.</summary>
     public int Rank { get; set; }
     public int? SprintId { get; set; }
     [MaxLength(20)] public string Status { get; set; } = "To do";
@@ -167,15 +167,15 @@ public class ProjectRisk : ProjectPart
     public static readonly string[] Statuses = ["Open", "Closed"];
     [MaxLength(200)] public string Title { get; set; } = "";
     public string Description { get; set; } = "";
-    public int Probability { get; set; } = 3;   // 1 à 5
-    public int Impact { get; set; } = 3;        // 1 à 5
+    public int Probability { get; set; } = 3;   // 1 to 5
+    public int Impact { get; set; } = 3;        // 1 to 5
     public int Score => Probability * Impact;
     [MaxLength(20)] public string Response { get; set; } = "Reduce";
     [MaxLength(250)] public string? OwnerDisplayName { get; set; }
     [MaxLength(20)] public string Status { get; set; } = "Open";
 }
 
-/// <summary>Incident projet (PRINCE2 « issue ») : distinct d'un incident ITIL.</summary>
+/// <summary>Project issue (PRINCE2 "issue"): distinct from an ITIL incident.</summary>
 public class ProjectIssue : ProjectPart
 {
     public static readonly string[] Types = ["Request for change", "Off-specification", "Problem or concern"];

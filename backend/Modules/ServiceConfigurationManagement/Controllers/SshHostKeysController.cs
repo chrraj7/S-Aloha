@@ -7,9 +7,9 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Controllers;
 
 /// <summary>
-/// CFG-53 : clés d'hôte SSH retenues au premier contact. Les gestionnaires voient celles de
-/// leurs périmètres, dont les clés changées ; seul l'Admin accepte une nouvelle clé ou oublie
-/// un hôte (la clé suivante sera alors retenue comme au premier contact).
+/// CFG-53: SSH host keys kept at first contact. Managers see those of their perimeters,
+/// changed keys included; only the Admin accepts a new key or forgets a host (the next key
+/// will then be kept as at first contact).
 /// </summary>
 [ApiController]
 [Route("api/discovery/ssh-host-keys")]
@@ -34,7 +34,7 @@ public class SshHostKeysController(AppDbContext db, PerimeterAccess access) : Co
         return Ok(keys.Select(View));
     }
 
-    /// <summary>Accepte la clé changée : elle devient la clé de confiance de l'hôte.</summary>
+    /// <summary>Accepts the changed key: it becomes the trusted key of the host.</summary>
     [HttpPost("{id:int}/accept")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Accept(int id)
@@ -49,7 +49,7 @@ public class SshHostKeysController(AppDbContext db, PerimeterAccess access) : Co
         return Ok(View(key));
     }
 
-    /// <summary>Oublie l'hôte : sa prochaine clé sera retenue comme au premier contact.</summary>
+    /// <summary>Forgets the host: its next key will be kept as at first contact.</summary>
     [HttpDelete("{id:int}")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Forget(int id)

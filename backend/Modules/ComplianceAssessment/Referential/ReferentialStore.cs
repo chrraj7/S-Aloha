@@ -20,16 +20,15 @@ public static class ReferentialStore
     /// <summary>Label of the same version in the French edition, converted by the EnglishReferentialVersion migration.</summary>
     public const string FrenchVersion = "ReCyF v2.5 du 17/03/2026 (version de travail)";
 
-    /// <summary>Version du référentiel en vigueur : la structure importée, sinon l'embarquée (NIS-26).</summary>
+    /// <summary>Version of the framework in force: the imported structure, otherwise the built-in one (NIS-26).</summary>
     public static async Task<string> CurrentVersionAsync(AppDbContext db) =>
         await db.ReferentialStates.AsNoTracking().FirstOrDefaultAsync() is { Imported: true } s ? s.Version : Version;
 
     /// <summary>
-    /// NIS-22 : aligne la base sur la structure embarquée, au démarrage : ajoute ce qui
-    /// manque, met à jour thématique, cibles et mesures ISO. Ne touche jamais au texte
-    /// importé ni aux niveaux ; une exigence retirée de la structure reste en base (des
-    /// réponses peuvent la viser), marquée retirée. Une structure importée en vigueur
-    /// (NIS-26) n'est plus touchée.
+    /// NIS-22: aligns the database with the built-in structure, at start-up: adds what is missing,
+    /// updates theme, targets and ISO controls. Never touches the imported text or the levels; a
+    /// requirement retired from the structure stays in the database (answers may target it),
+    /// marked retired. An imported structure in force (NIS-26) is no longer touched.
     /// </summary>
     public static void EnsureStructure(AppDbContext db)
     {
@@ -66,24 +65,24 @@ public static class ReferentialStore
         db.SaveChanges();
     }
 
-    /// <summary>Compte rendu d'un import de structure (NIS-26), aperçu ou enregistrement.</summary>
+    /// <summary>Report of a structure import (NIS-26), preview or save.</summary>
     public record StructureReport(bool Preview, string Version, int Objectives, int Requirements, int Added, int Updated,
         int Retired, int WithText, int WithLevel, bool HasText, bool HasLevel, List<StructureSample> Sample);
 
     public record StructureSample(string Code, int Objective, string Pillar, string Theme, string Targets, int? Level);
 
-    /// <summary>Libellé de version déjà employé : en vigueur, embarqué, ou évalué par une évaluation (NIS-18).</summary>
+    /// <summary>Version label already used: in force, built in, or assessed by an assessment (NIS-18).</summary>
     public static async Task<bool> VersionUsedAsync(AppDbContext db, string version) =>
         string.Equals(version, Version, StringComparison.OrdinalIgnoreCase)
         || string.Equals(version, await CurrentVersionAsync(db), StringComparison.OrdinalIgnoreCase)
         || await db.Assessments.AnyAsync(a => a.ReferentialVersion.ToLower() == version.ToLower());
 
     /// <summary>
-    /// NIS-26 : importe une structure complète (déjà lue et validée, tout ou rien). En aperçu,
-    /// rien n'est écrit. Sinon, la base est alignée comme au démarrage (ajouts, mises à jour,
-    /// exigences absentes du fichier retirées mais gardées), le texte n'est remplacé que si le
-    /// fichier en porte un, les niveaux seulement si la colonne existe ; la version importée
-    /// devient la version en vigueur.
+    /// NIS-26: imports a full structure (already read and validated, all or nothing). In preview,
+    /// nothing is written. Otherwise, the database is aligned as at start-up (additions, updates,
+    /// requirements absent from the file retired but kept), the text is only replaced if the file
+    /// carries one, the levels only if the column exists; the imported version becomes the version
+    /// in force.
     /// </summary>
     public static async Task<StructureReport> ImportStructureAsync(AppDbContext db, ParsedStructure parsed, string version,
         bool preview, string importedBy)
@@ -94,7 +93,7 @@ public static class ReferentialStore
             Added: parsed.Requirements.Count(r => !requirements.ContainsKey(r.Code)),
             Updated: parsed.Requirements.Count(r => requirements.ContainsKey(r.Code)),
             Retired: requirements.Values.Count(r => !r.Retired && !codes.Contains(r.Code)),
-            // Le texte du fichier, sinon celui déjà importé, qu'un texte vide ne remplace pas.
+            // The text of the file, otherwise the one already imported, which an empty text does not replace.
             WithText: parsed.Requirements.Count(r => !string.IsNullOrEmpty(r.Text)
                 || requirements.TryGetValue(r.Code, out var x) && !string.IsNullOrEmpty(x.Text)),
             WithLevel: parsed.HasLevel ? parsed.Requirements.Count(r => r.Level is not null)
@@ -138,8 +137,8 @@ public static class ReferentialStore
     }
 
     /// <summary>
-    /// NIS-26 : structure en vigueur en CSV (séparateur ; et BOM UTF-8, mêmes colonnes que
-    /// l'import, texte et niveaux compris), pour la modifier et la réimporter.
+    /// NIS-26: structure in force as CSV (separator ; and UTF-8 BOM, same columns as the import,
+    /// text and levels included), to change it and import it again.
     /// </summary>
     public static async Task<string> ExportStructureAsync(AppDbContext db)
     {
@@ -156,7 +155,7 @@ public static class ReferentialStore
         return sb.ToString();
     }
 
-    /// <summary>NIS-26 : revenir à la structure embarquée, réalignée aussitôt (NIS-22).</summary>
+    /// <summary>NIS-26: going back to the built-in structure, realigned at once (NIS-22).</summary>
     public static async Task RestoreEmbeddedAsync(AppDbContext db)
     {
         var state = await db.ReferentialStates.FirstOrDefaultAsync();
@@ -218,18 +217,17 @@ public static class ReferentialStore
 }
 
 /// <summary>
-/// Lecture CSV (RFC 4180) : guillemets, guillemets doublés, retours à la ligne
-/// dans un champ — le texte des exigences en contient. Séparateur deviné sur
-/// la première ligne (; ou ,).
+/// CSV reading (RFC 4180): quotes, doubled quotes, line breaks in a field — the
+/// requirement text contains some. Separator guessed on the first line (; or ,).
 /// </summary>
 public static class Csv
 {
     public static List<List<string>> Parse(string text) => ParseRows(text).Select(r => r.Cells).ToList();
 
-    /// <summary>Lignes et numéro de la ligne du fichier où chacune commence (un champ peut en couvrir plusieurs).</summary>
+    /// <summary>Rows and the number of the file line where each one starts (a field may span several).</summary>
     public static List<(int Line, List<string> Cells)> ParseRows(string text)
     {
-        // Le BOM d'un export Excel précède le guillemet du premier champ.
+        // The BOM of an Excel export comes before the quote of the first field.
         text = text.TrimStart('\uFEFF');
         var firstLine = text.Split('\n')[0];
         var sep = firstLine.Count(c => c == ';') >= firstLine.Count(c => c == ',') ? ';' : ',';

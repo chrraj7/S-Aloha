@@ -14,11 +14,9 @@ using SAloha.Api.Modules.ServiceRequestManagement;
 namespace SAloha.Api.Core.Pilotage;
 
 /// <summary>
-/// Tableau de bord du reporting, un point d'entrée par onglet (règles REP-xx,
-/// docs/reference/reporting.md). Filtres globaux, communs aux onglets :
-/// période (<c>from</c>, <c>to</c> ; 30 derniers jours par défaut) et service
-/// affecté (<c>service</c>, incidents et problèmes : les autres flux n'ont pas
-/// de service).
+/// Reporting dashboard, one entry point per tab (REP-xx rules, docs/reference/reporting.md). Global filters, common
+/// to the tabs: period (<c>from</c>, <c>to</c>; last 30 days by default) and affected service (<c>service</c>,
+/// incidents and problems: the other flows have no service).
 /// </summary>
 [ApiController]
 [Route("api/reports/dashboard")]
@@ -30,7 +28,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
 
     public record Filters(DateTime From, DateTime To, string? Service);
 
-    /// <summary>Période du filtre : des jours du calendrier, bornés à minuit heure de l'organisation (ORG-12).</summary>
+    /// <summary>Period of the filter: calendar days, bounded at midnight, organisation time (ORG-12).</summary>
     private Filters Read(DateTime? from, DateTime? to, string? service)
     {
         var last = (to?.Date ?? clock.Today).AddDays(1);                       // borne exclusive
@@ -47,7 +45,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
     private async Task<List<Incident>> Incidents(Filters f) =>
         (await In(db.Incidents.AsNoTracking()).ToListAsync()).Where(i => InService(i.AffectedService, f)).ToList();
 
-    /// <summary>REP-05 : état des tolérances d'un projet (même calcul que sa synthèse, PRJ-31/32).</summary>
+    /// <summary>REP-05: state of a project's tolerances (same computation as its summary, PRJ-31/32).</summary>
     private (string Time, string Cost) Tolerance(Project p)
     {
         var today = clock.Today;
@@ -60,7 +58,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         return (time, cost);
     }
 
-    /// <summary>Onglet Synthèse globale (REP-01 à REP-06) et badges des onglets (REP-07).</summary>
+    /// <summary>Overall Summary tab (REP-01 to REP-06) and badges of the tabs (REP-07).</summary>
     [HttpGet("overview")]
     public async Task<IActionResult> Overview([FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] string? service,
         [FromQuery] int? perimeter)
@@ -76,7 +74,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         var requests = await In(db.ServiceRequests.AsNoTracking()).Where(r => r.CreatedAt >= f.From && r.CreatedAt < f.To).ToListAsync();
         var projects = await In(db.Projects.AsNoTracking()).Where(p => OpenProjects.Contains(p.Status)).ToListAsync();
 
-        // REP-01 : score de santé composé, formule affichée.
+        // REP-01: composite health score, formula shown.
         var majorOpen = open.Count(i => i.IsMajor);
         var p1Open = open.Count(i => i.Priority == "P1" && !i.IsMajor);
         var breached = open.Count(i => i.ResolutionDueAt < now);
@@ -92,9 +90,9 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         };
         var score = Math.Max(0, 100 - factors.Sum(x => x.Penalty));
 
-        // REP-02 : taux de résolution dans le SLA (INC-21), sur la période.
+        // REP-02: rate of resolution within the SLA (INC-21), over the period.
         var resolvedWithDue = incidents.Where(i => i.ResolvedAt >= f.From && i.ResolvedAt < f.To && i.ResolutionDueAt != null).ToList();
-        // Semaine calendaire courante de l'organisation, du lundi au dimanche (ORG-12).
+        // Current calendar week of the organisation, from Monday to Sunday (ORG-12).
         var monday = clock.Today.AddDays(-(((int)clock.Today.DayOfWeek + 6) % 7));
         var (weekStart, weekEnd) = (clock.StartOfDayUtc(monday), clock.StartOfDayUtc(monday.AddDays(7)));
         var thisWeek = changes.Count(c => c.PlannedStart >= weekStart && c.PlannedStart < weekEnd && c.Status != "Rejected");
@@ -102,18 +100,18 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             .Where(x => x.t.Time != "On target" && x.t.Time != "Not applicable" || x.t.Cost != "On target" && x.t.Cost != "Not applicable")
             .Select(x => new { x.p.Id, x.p.Reference, x.p.Title, x.t.Time, x.t.Cost }).ToList();
 
-        // REP-03 : volumétrie croisée, par jour.
+        // REP-03: cross-flow volume, per day.
         var days = Enumerable.Range(0, (int)(f.To - f.From).TotalDays).Select(n => f.From.AddDays(n)).ToList();
         var volume = days.Select(d => new
         {
             Date = d,
             Incidents = incidents.Count(i => i.CreatedAt >= d && i.CreatedAt < d.AddDays(1)),
             Requests = requests.Count(r => r.CreatedAt >= d && r.CreatedAt < d.AddDays(1)),
-            // Mise en œuvre (début planifié) des changements autorisés : c'est elle qui peut provoquer des incidents.
+            // Implementation (planned start) of the authorised changes: that is what can cause incidents.
             Changes = changes.Count(c => c.PlannedStart >= d && c.PlannedStart < d.AddDays(1) && c.Status is "Scheduled" or "Implemented" or "Closed"),
         });
 
-        // REP-04 : matrice des priorités des flux ouverts.
+        // REP-04: priority matrix of the open flows.
         string Level(string p) => p switch { "P1" => "Critical", "P2" => "High", "P3" => "Medium", _ => "Low" };
         var openProblems = problems.Where(p => p.Status is not ("Resolved" or "Closed")).ToList();
         var matrix = new[] { "Critical", "High", "Medium", "Low" }.Select(level => new
@@ -141,7 +139,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             ProjectsAtRisk = atRisk,
             Volume = volume,
             PriorityMatrix = matrix,
-            // REP-07 : alertes portées par les onglets.
+            // REP-07: alerts carried by the tabs.
             Badges = new
             {
                 Incidents = new { Count = majorOpen + breached, Tone = majorOpen > 0 ? "bad" : "wait" },
@@ -154,7 +152,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         });
     }
 
-    /// <summary>REP-22 : problèmes en analyse dont une analyse conclut, sans cause racine validée.</summary>
+    /// <summary>REP-22: problems under analysis with an analysis that concludes, without a validated root cause.</summary>
     private async Task<int> RcaPendingCount(List<Modules.ProblemManagement.Problem> problems)
     {
         var ids = problems.Where(p => p.Status == "Under analysis" && string.IsNullOrWhiteSpace(p.RootCause)).Select(p => p.Id).ToList();
@@ -162,7 +160,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             .Select(a => a.ProblemId).Distinct().CountAsync();
     }
 
-    /// <summary>Onglet Incidents (REP-10 à REP-15).</summary>
+    /// <summary>Incidents tab (REP-10 to REP-15).</summary>
     [HttpGet("incidents")]
     public async Task<IActionResult> IncidentsTab([FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] string? service,
         [FromQuery] int? perimeter)
@@ -186,20 +184,20 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                 Fcr = Pct(resolved.Count(i => i.FirstContactResolution == true), resolved.Count(i => i.FirstContactResolution != null)), // REP-12, INC-23
                 Resolved = resolved.Count,
                 Open = open.Count,
-                // INC-31 : délai moyen de prise en charge des incidents pris en charge sur la période.
+                // INC-31: average response time of the incidents taken over the period.
                 ResponseHours = Avg(all.Where(i => i.FirstResponseAt >= f.From && i.FirstResponseAt < f.To)
                     .Select(i => (i.FirstResponseAt!.Value - i.CreatedAt).TotalHours)),
-                // INC-33 : part des incidents résolus sur la période qui ont été rouverts au moins une fois.
+                // INC-33: share of the incidents resolved over the period that were reopened at least once.
                 ReopenRate = Pct(resolved.Count(i => i.ReopenCount > 0), resolved.Count),
             },
-            // REP-13 : ancienneté du backlog ouvert.
+            // REP-13: age of the open backlog.
             Backlog = new[]
             {
                 new { Bucket = "< 24 h", Count = open.Count(i => now - i.CreatedAt < TimeSpan.FromHours(24)) },
                 new { Bucket = "1 to 7 d", Count = open.Count(i => now - i.CreatedAt >= TimeSpan.FromHours(24) && now - i.CreatedAt < TimeSpan.FromDays(7)) },
                 new { Bucket = "> 7 j", Count = open.Count(i => now - i.CreatedAt >= TimeSpan.FromDays(7)) },
             },
-            // REP-14 : burn-up — cumul des créés et des résolus depuis le début de la période.
+            // REP-14: burn-up — cumulative created and resolved since the start of the period.
             BurnUp = days.Select(d => new
             {
                 Date = d,
@@ -210,7 +208,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                 .Select(g => new { Label = g.Key, Count = g.Count() }).OrderByDescending(x => x.Count),
             ByService = created.GroupBy(i => i.AffectedService == "" ? "Not specified" : i.AffectedService)
                 .Select(g => new { Label = g.Key, Count = g.Count() }).OrderByDescending(x => x.Count),
-            // REP-15 : incidents à suivre — majeurs, et SLA en risque ou dépassé.
+            // REP-15: incidents to follow — major ones, and SLA at risk or breached.
             Watch = open.Select(i => new { i, sla = Sla(i) }).Where(x => x.i.IsMajor || x.sla is "SLA at risk" or "SLA breached")
                 .OrderByDescending(x => x.i.IsMajor).ThenBy(x => x.i.ResolutionDueAt)
                 .Select(x => new
@@ -221,7 +219,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         });
     }
 
-    /// <summary>Onglet Demandes (REP-60 à REP-64, indicateurs REQ-40 à REQ-43).</summary>
+    /// <summary>Requests tab (REP-60 to REP-64, indicators REQ-40 to REQ-43).</summary>
     [HttpGet("requests")]
     public async Task<IActionResult> RequestsTab([FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] string? service,
         [FromQuery] int? perimeter)
@@ -234,12 +232,12 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         string Item(ServiceRequest r) => r.CatalogItemId is { } id && items.TryGetValue(id, out var n) ? n : "Off catalogue";
         var fulfilled = all.Where(r => Period(r.FulfilledAt)).ToList();
         var dated = fulfilled.Where(r => r.DueDate != null).ToList();
-        // REQ-41 : une échéance saisie est un jour (ORG-11), tenu jusqu'à la fin de ce jour pour l'organisation ;
-        // une échéance calculée reste un instant (#528).
+        // REQ-41: a due date entered is a day (ORG-11), held until the end of that day for the organisation;
+        // a computed due date stays an instant (#528).
         bool OnTime(ServiceRequest r) => ServiceRequest.IsDay(r.DueDate!.Value)
             ? r.FulfilledAt < clock.StartOfDayUtc(r.DueDate.Value.Date.AddDays(1))
             : r.FulfilledAt <= r.DueDate;
-        // REQ-42 : décisions de la période ; un modèle pré-approuvé ne compte pas. Rejetée est définitive : sa date est la dernière modification.
+        // REQ-42: decisions of the period; a pre-approved model does not count. Rejected is final: its date is the last change.
         var approved = all.Where(r => Period(r.ApprovedAt) && r.ApprovedBy != "Pre-approved template").ToList();
         var rejected = all.Where(r => r.Status == "Rejected" && Period(r.UpdatedAt)).ToList();
         var rated = all.Where(r => Period(r.SatisfactionAt) && r.SatisfactionScore != null).ToList();
@@ -259,7 +257,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                 Open = all.Count(r => !ServiceRequest.Done.Contains(r.Status)),
                 Overdue = overdue.Count,
             },
-            // REP-61 : par modèle du catalogue.
+            // REP-61: per catalogue model.
             ByItem = all.Where(r => Period(r.CreatedAt) || Period(r.FulfilledAt) || approved.Contains(r) || rejected.Contains(r) || rated.Contains(r))
                 .GroupBy(Item).OrderBy(g => g.Key).Select(g => new
                 {
@@ -270,15 +268,15 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                     ApprovalRate = Pct(g.Count(approved.Contains), g.Count(r => approved.Contains(r) || rejected.Contains(r))),
                     Satisfaction = Avg(g.Where(rated.Contains).Select(r => (double)r.SatisfactionScore!.Value)),
                 }),
-            // REP-62 : répartition des notes.
+            // REP-62: distribution of the scores.
             Scores = Enumerable.Range(1, 5).Select(n => new { Score = n, Count = rated.Count(r => r.SatisfactionScore == n) }),
-            // REP-63 : demandes en retard (REQ-30), de la plus ancienne échéance à la plus récente.
+            // REP-63: overdue requests (REQ-30), from the oldest due date to the newest.
             Watch = overdue.OrderBy(r => r.DueDate).Take(25)
                 .Select(r => new { r.Id, r.Reference, r.Title, r.Status, r.OwnerDisplayName, r.DueDate, Item = Item(r) }),
         });
     }
 
-    /// <summary>Onglet Problèmes (REP-20 à REP-25).</summary>
+    /// <summary>Problems tab (REP-20 to REP-25).</summary>
     [HttpGet("problems")]
     public async Task<IActionResult> ProblemsTab([FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] string? service,
         [FromQuery] int? perimeter)
@@ -308,22 +306,22 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                 KnownErrors = problems.Count(p => p.Status == "Known error"),                                     // REP-20
                 IncidentsPerProblem = problems.Count == 0 ? (double?)null : Math.Round(problems.Average(p => (double)IncidentsOf(p.Id)), 1), // REP-21
                 RcaPending = await RcaPendingCount(problems),                                                       // REP-22
-                // PRB-33 : problèmes Résolu ou Clos dont la cause racine est renseignée.
+                // PRB-33: Resolved or Closed problems whose root cause is filled in.
                 RootCauseRate = Pct(problems.Count(p => p.Status is "Resolved" or "Closed" && !string.IsNullOrWhiteSpace(p.RootCause)),
                     problems.Count(p => p.Status is "Resolved" or "Closed")),
-                // PRB-35 : problèmes résolus ou clos qui ont reçu un nouvel incident sur la période (PRB-23).
+                // PRB-35: resolved or closed problems that received a new incident over the period (PRB-23).
                 Recurrences = (await db.Notifications.AsNoTracking()
                         .Where(n => n.TargetType == "problem" && n.Event.StartsWith("Recurrence after fix") && n.CreatedAt >= f.From && n.CreatedAt < f.To)
                         .Select(n => n.TargetId).Distinct().ToListAsync()).Count(ids.Contains),
             },
-            // PRB-34 : problèmes qui regroupent le plus d'incidents.
+            // PRB-34: problems that group the most incidents.
             TopProblems = problems.Select(p => new { p.Id, p.Reference, p.Title, p.Status, Incidents = IncidentsOf(p.Id) })
                 .Where(x => x.Incidents > 0).OrderByDescending(x => x.Incidents).Take(5),
-            // REP-23 : services qui génèrent le plus de problèmes, et les incidents qui leur sont liés.
+            // REP-23: services that generate the most problems, and the incidents linked to them.
             TopServices = problems.Where(p => p.AffectedService != "").GroupBy(p => p.AffectedService)
                 .Select(g => new { Label = g.Key, Count = g.Count(), Incidents = g.Sum(p => IncidentsOf(p.Id)) })
                 .OrderByDescending(x => x.Count).ThenByDescending(x => x.Incidents).Take(5),
-            // REP-24 : entonnoir — où en sont les problèmes (statut courant, correctif planifié = action ou changement).
+            // REP-24: funnel — where the problems stand (current status, planned fix = action or change).
             Funnel = new[]
             {
                 new { Stage = "Identified", Count = problems.Count(p => p.Status == "New") },
@@ -347,7 +345,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         });
     }
 
-    /// <summary>Onglet Changements & projets (REP-30 à REP-34).</summary>
+    /// <summary>Changes & projects tab (REP-30 to REP-34).</summary>
     [HttpGet("changes-projects")]
     public async Task<IActionResult> ChangesProjects([FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] int? perimeter)
     {
@@ -357,7 +355,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         var changes = await In(db.Changes.AsNoTracking()).ToListAsync();
         var period = changes.Where(c => c.CreatedAt >= f.From && c.CreatedAt < f.To).ToList();
         var outcomes = changes.Where(c => c.Outcome != null && c.ClosedAt >= f.From && c.ClosedAt < f.To).ToList();
-        // CHG-33 : changements mis en œuvre sur la période suivis, dans les 7 jours, d'un incident qui leur est relié.
+        // CHG-33: changes implemented over the period followed, within 7 days, by an incident linked to them.
         var implemented = changes.Where(c => c.ImplementedAt >= f.From && c.ImplementedAt < f.To).ToList();
         var implementedIds = implemented.Select(c => c.Id).ToList();
         var incidentLinks = await db.ItemLinks.AsNoTracking()
@@ -368,7 +366,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         var incidentDates = await db.Incidents.AsNoTracking().Where(i => incidentIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.CreatedAt);
         var causedIncident = implemented.Where(c => incidentLinks.Any(l => l.Change == c.Id && incidentDates.TryGetValue(l.Incident, out var at)
             && at >= c.ImplementedAt && at < c.ImplementedAt!.Value.AddDays(7))).ToList();
-        // CHG-35 : mis en œuvre dans le créneau planifié (dates réelles comprises entre les dates planifiées).
+        // CHG-35: implemented within the planned slot (actual dates between the planned dates).
         var slotted = implemented.Where(c => c.PlannedStart != null && c.PlannedEnd != null && c.ActualStart != null && c.ActualEnd != null).ToList();
         var projects = await In(db.Projects.AsNoTracking()).Where(p => OpenProjects.Contains(p.Status)).ToListAsync();
         var pids = projects.Select(p => p.Id).ToList();
@@ -377,8 +375,8 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         var deliverables = await db.Deliverables.AsNoTracking().Where(w => pids.Contains(w.ProjectId)).ToListAsync();
         var risks = await db.ProjectRisks.AsNoTracking().Where(r => pids.Contains(r.ProjectId) && r.Status == "Open").ToListAsync();
 
-        // REP-32 : avancement d'un projet, selon ses composants — points terminés,
-        // sinon phases ou étapes terminées, sinon livrables validés.
+        // REP-32: progress of a project, according to its components — points done, otherwise phases or stages
+        // finished, otherwise deliverables validated.
         double? Progress(Project p)
         {
             var pts = items.Where(w => w.ProjectId == p.Id).Sum(w => w.Points ?? 0);
@@ -391,7 +389,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         var progress = projects.Select(p => new
         {
             p.Id, p.Reference, p.Title, p.Method, p.Status, Progress = Progress(p) is { } v ? Math.Round(v) : (double?)null,
-            // Objet nommé : un tuple se sérialise vide en JSON.
+            // Named object: a tuple serialises empty in JSON.
             Tolerance = Tolerance(p) is var t ? new { t.Time, t.Cost } : null
         }).ToList();
 
@@ -402,7 +400,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                 SuccessRate = Pct(outcomes.Count(c => c.Outcome == "Successful"), outcomes.Count),                       // REP-30
                 Implemented = outcomes.Count,
                 ByType = Change.Types.Select(t => new { Type = t, Count = period.Count(c => c.ChangeType == t) }),     // REP-31
-                // CHG-32 : part des changements urgents, sur la période et mois par mois.
+                // CHG-32: share of emergency changes, over the period and month by month.
                 UrgentShare = Pct(period.Count(c => c.ChangeType == "Emergency"), period.Count),
                 UrgentByMonth = period.GroupBy(c => clock.Local(c.CreatedAt) is var l ? new DateTime(l.Year, l.Month, 1) : default).OrderBy(g => g.Key)
                     .Select(g => new
@@ -412,7 +410,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                     }),
                 IncidentAfterChange = Pct(causedIncident.Count, implemented.Count),                                   // CHG-33
                 IncidentAfterChangeCount = causedIncident.Count,
-                // CHG-34 : délai moyen d'autorisation des changements Normal et Urgent autorisés sur la période.
+                // CHG-34: average authorisation time of the Normal and Emergency changes authorised over the period.
                 AuthorizationHours = Avg(changes.Where(c => c.ChangeType != "Standard" && c.AuthorizedAt >= f.From && c.AuthorizedAt < f.To)
                     .Select(c => (c.AuthorizedAt!.Value - c.CreatedAt).TotalHours)),
                 SlotRespect = Pct(slotted.Count(c => c.ActualStart >= c.PlannedStart && c.ActualEnd <= c.PlannedEnd), slotted.Count),  // CHG-35
@@ -421,12 +419,12 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                 ActiveProjects = projects.Count,
             },
             Projects = progress,
-            // REP-33 : calendrier des 30 prochains jours.
+            // REP-33: calendar of the next 30 days.
             Upcoming = changes.Where(c => c.PlannedStart >= today && c.PlannedStart < today.AddDays(30)
                                           && c.Status is not ("Rejected" or "Closed"))
                 .OrderBy(c => c.PlannedStart)
                 .Select(c => new { c.Id, c.Reference, c.Title, c.ChangeType, c.Risk, c.Status, c.PlannedStart, c.PlannedEnd }),
-            // REP-34 : matrice des risques projets ouverts (probabilité × impact).
+            // REP-34: risk matrix of the open projects (probability × impact).
             RiskMatrix = risks.GroupBy(r => new { r.Probability, r.Impact })
                 .Select(g => new
                 {
@@ -436,7 +434,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         });
     }
 
-    /// <summary>Onglet Conformité & métriques (REP-40 à REP-43).</summary>
+    /// <summary>Compliance & metrics tab (REP-40 to REP-43).</summary>
     [HttpGet("compliance")]
     public async Task<IActionResult> Compliance([FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] string? service,
         [FromQuery] int? perimeter)
@@ -445,13 +443,13 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         var f = Read(from, to, service);
         var today = clock.Today;
 
-        // REP-40 : dernière évaluation NIS 2 validée — score, maturité, piliers (NIS-10 à NIS-12).
+        // REP-40: last validated NIS 2 assessment — score, maturity, pillars (NIS-10 to NIS-12).
         var last = await In(db.Assessments.AsNoTracking()).Where(a => a.Status == "Validated")
             .OrderByDescending(a => a.ValidatedAt).FirstOrDefaultAsync();
         object? nis2 = null;
         if (last is not null)
         {
-            // NIS-18 : les exigences figées à la validation, pas celles du référentiel en vigueur.
+            // NIS-18: the requirements frozen on validation, not those of the framework in force.
             var reqs = await AssessmentReferential.RequirementsAsync(db, last);
             var resp = await db.AssessmentResponses.AsNoTracking().Where(r => r.AssessmentId == last.Id).ToDictionaryAsync(r => r.RequirementId);
             int? ScoreOf(EvaluatedRequirement r) => resp.TryGetValue(r.Id, out var x) && !x.NotApplicable ? x.Score : null;
@@ -459,11 +457,11 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             var maturity = Scoring.MaturityFor(percent, reqs.Select(r => (r.Level, ScoreOf(r), resp.TryGetValue(r.Id, out var x) && x.NotApplicable)));
             var linkedIds = await db.ItemLinks.Where(l => l.FromType == "assessment" && l.FromId == last.Id && l.ToType == "improvement").Select(l => l.ToId).ToListAsync();
             var improvements = linkedIds.Count;
-            // NIS-31 : écarts traités — exigences en écart dotées d'une amélioration reliée (titre « NIS 2 code — », NIS-12).
+            // NIS-31: gaps handled — requirements in gap given a linked improvement (title "NIS 2 code —", NIS-12).
             var titles = await db.Improvements.AsNoTracking().Where(i => linkedIds.Contains(i.Id)).Select(i => i.Title).ToListAsync();
             var gaps = reqs.Where(r => ScoreOf(r) is < Scoring.Max).ToList();
             var treated = gaps.Count(r => titles.Any(t => t.StartsWith($"NIS 2 {r.Code} — ")));
-            // NIS-30 : évolution depuis l'évaluation validée précédente du même périmètre.
+            // NIS-30: change since the previous validated assessment of the same perimeter.
             var previous = await In(db.Assessments.AsNoTracking())
                 .Where(a => a.Status == "Validated" && a.PerimeterId == last.PerimeterId && a.Id != last.Id && a.ValidatedAt < last.ValidatedAt)
                 .OrderByDescending(a => a.ValidatedAt).FirstOrDefaultAsync();
@@ -477,7 +475,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             nis2 = new
             {
                 last.Id, last.Reference, last.Title, last.ValidatedAt, Percent = percent,
-                // NIS-28 : par niveaux si toutes les exigences évaluées en ont un (figés à la validation), sinon par seuils.
+                // NIS-28: by levels if every assessed requirement has one (frozen on validation), otherwise by thresholds.
                 maturity.Maturity, MaturityRule = maturity.Rule,
                 Pillars = reqs.GroupBy(r => r.Pillar).Select(g => new { Pillar = g.Key, Percent = Scoring.Percent(g.Select(ScoreOf)) }),
                 Gaps = gaps.Count,
@@ -489,7 +487,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             };
         }
 
-        // REP-41 : respect des SLA par service (incidents résolus sur la période, INC-21).
+        // REP-41: SLA compliance per service (incidents resolved over the period, INC-21).
         var incidents = (await Incidents(f)).Where(i => i.ResolvedAt >= f.From && i.ResolvedAt < f.To && i.ResolutionDueAt != null).ToList();
         var sla = incidents.GroupBy(i => i.AffectedService).Select(g => new
         {
@@ -500,11 +498,11 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             .Where(a => a.Status == "Active" && a.ReviewDate < today)
             .Select(a => new { a.Id, a.Reference, a.Title, Service = a.Service!.Title, a.ReviewDate }).ToListAsync();
 
-        // REP-42 : amélioration continue ; REP-43 : connaissances.
+        // REP-42: continual improvement; REP-43: knowledge.
         var improvementsAll = await In(db.Improvements.AsNoTracking()).ToListAsync();
         var articles = await In(db.KnowledgeArticles.AsNoTracking()).ToListAsync();
-        // REP-44, DRG-20 : déclarations des incidents dont la prise de connaissance tombe dans la
-        // période — en cours, et respect des délais : envois faits avant leur échéance / envois, par étape.
+        // REP-44, DRG-20: notifications of the incidents whose awareness falls in the period — in progress, and
+        // compliance with the deadlines: submissions made before their deadline / submissions, per step.
         var declarations = await In(db.RegulatoryNotifications.AsNoTracking()).Where(d => d.AwareAt >= f.From && d.AwareAt < f.To).ToListAsync();
         var regulatory = Modules.RegulatoryNotifications.RegulatoryNotification.Regimes.Select(regime =>
         {
@@ -531,14 +529,14 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             };
         }).ToList();
 
-        // DRG-21 : délai moyen entre la prise de connaissance et la qualification de l'incident (INC-41).
+        // DRG-21: average time between the awareness and the qualification of the incident (INC-41).
         var declaredIncidents = declarations.Select(d => d.IncidentId).Distinct().ToList();
         var qualified = await db.Incidents.AsNoTracking().Where(i => declaredIncidents.Contains(i.Id) && i.QualifiedAt != null)
             .ToDictionaryAsync(i => i.Id, i => i.QualifiedAt!.Value);
         var qualificationHours = Avg(declarations.GroupBy(d => d.IncidentId).Where(g => qualified.ContainsKey(g.Key))
             .Select(g => Math.Max(0, (qualified[g.Key] - g.Min(d => d.AwareAt)).TotalHours)));
 
-        // SLM-31 : disponibilité mesurée de la période, SLA En vigueur dotés d'une cible (SLM-21).
+        // SLM-31: measured availability of the period, Active SLAs given a target (SLM-21).
         var now = DateTime.UtcNow;
         var availability = new List<object>();
         foreach (var a in await In(db.Agreements.AsNoTracking()).Include(x => x.Service)
@@ -549,7 +547,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                 availability.Add(new { a.Id, a.Reference, a.Title, Service = a.Service?.Title, m.Percent, m.Target, m.Met, m.DowntimeHours, m.MajorIncidents });
         }
 
-        // KB-30 à KB-32 : articles les plus utilisés, à jour, incidents résolus avec un article.
+        // KB-30 to KB-32: most used articles, up to date, incidents resolved with an article.
         var articleIds = articles.Select(a => a.Id).ToHashSet();
         var usage = (await db.ItemLinks.AsNoTracking()
                 .Where(l => (l.FromType == "article" && (l.ToType == "incident" || l.ToType == "request")) || (l.ToType == "article" && (l.FromType == "incident" || l.FromType == "request")))
@@ -566,7 +564,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             Regulatory = regulatory,
             QualificationHours = qualificationHours,
             Availability = availability,
-            // Évaluations non validées : signalées, sans score (seul un score validé engage).
+            // Assessments not validated: flagged, without a score (only a validated score commits).
             Nis2Pending = await In(db.Assessments.AsNoTracking()).Where(a => a.Status != "Validated")
                 .OrderByDescending(a => a.CreatedAt).Select(a => new { a.Id, a.Reference, a.Title, a.Status }).ToListAsync(),
             Sla = new { ByService = sla, ToReview = toReview },
@@ -574,7 +572,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             {
                 ByStatus = Modules.ContinualImprovement.Improvement.Statuses.Select(s => new { Status = s, Count = improvementsAll.Count(i => i.Status == s) }),
                 Completed = improvementsAll.Count(i => i.CompletedAt >= f.From && i.CompletedAt < f.To),
-                // CSI-30 : réalisées sur la période, par source ; CSI-31 : délai moyen de réalisation (jours) ; CSI-32 : taux d'abandon.
+                // CSI-30: completed over the period, per source; CSI-31: average completion time (days); CSI-32: abandonment rate.
                 CompletedBySource = improvementsAll.Where(i => i.CompletedAt >= f.From && i.CompletedAt < f.To).GroupBy(i => i.Source)
                     .Select(g => new { Label = g.Key, Count = g.Count() }).OrderByDescending(x => x.Count),
                 CompletionDays = Avg(improvementsAll.Where(i => i.CompletedAt >= f.From && i.CompletedAt < f.To && i.ValidatedAt != null)
@@ -596,10 +594,10 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
     }
 
     /// <summary>
-    /// REP-70 : onglet Fonctionnalités assistées, pour les gestionnaires (403 sinon) — la qualité des suggestions du tri
-    /// assisté par champ (TRI-15), des propositions de la CMDB assistée par tâche (CMA-13) et des brouillons de la rédaction
-    /// assistée par tâche (RED-11), créés sur la période,
-    /// dans les périmètres gérés (tous pour l'Admin ; <c>perimeter</c> en retient un). Une fonctionnalité coupée : null.
+    /// REP-70: Assisted features tab, for managers (403 otherwise) — the quality of the assisted triage suggestions per
+    /// field (TRI-15), of the assisted CMDB proposals per task (CMA-13) and of the assisted drafting drafts per task
+    /// (RED-11), created over the period, in the managed perimeters (all for the Admin; <c>perimeter</c> keeps one). A
+    /// feature switched off: null.
     /// </summary>
     [HttpGet("assisted")]
     public async Task<IActionResult> AssistedTab([FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] int? perimeter)
@@ -626,14 +624,14 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         }
         if (enabled.Contains(FeatureCatalog.AssistedDrafting))
         {
-            // RED-11 : les décisions des brouillons de la période, dans les périmètres gérés (comme CMA-13).
+            // RED-11: the decisions on the drafts of the period, in the managed perimeters (like CMA-13).
             var rows = await Of(FeatureCatalog.AssistedDrafting).Select(p => new { p.TargetType, p.Field, p.Status }).ToListAsync(ct);
             drafting = new { Tasks = AssistedDraftingMeasure.Tasks(rows.Select(p => (p.TargetType, p.Field, p.Status))) };
         }
         return Ok(new { Triage = triage, Cmdb = cmdb, Drafting = drafting });
     }
 
-    /// <summary>Périmètres dont l'utilisateur est gestionnaire (sas de staging, PER-06) : null = tous.</summary>
+    /// <summary>Perimeters the user manages (staging area, PER-06): null = all.</summary>
     private async Task<List<int>?> ManagedAsync(int? perimeter)
     {
         var scope = await access.GetAsync();
@@ -644,7 +642,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
     private IQueryable<DiscoveredAsset> Staged(List<int>? managed) =>
         managed is null ? db.DiscoveredAssets.AsNoTracking() : db.DiscoveredAssets.AsNoTracking().Where(a => managed.Contains(a.PerimeterId));
 
-    /// <summary>REP-07 : badge de l'onglet Configuration — CI en fin de support dépassée, actifs du sas à traiter (gestionnaires).</summary>
+    /// <summary>REP-07: badge of the Configuration tab — CIs past their end of support, staging assets to handle (managers).</summary>
     private async Task<(int Obsolete, int Staging)> ConfigurationBadgeAsync(int? perimeter)
     {
         var today = clock.Today;
@@ -658,8 +656,8 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
     }
 
     /// <summary>
-    /// Onglet Configuration et inventaire (REP-50 à REP-53) : état de la CMDB à date ; les
-    /// découvertes de la période et le sas de staging pour les gestionnaires.
+    /// Configuration and inventory tab (REP-50 to REP-53): state of the CMDB to date; the discoveries of the period and
+    /// the staging area for managers.
     /// </summary>
     [HttpGet("configuration")]
     public async Task<IActionResult> ConfigurationTab([FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] string? service,
@@ -673,16 +671,16 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
         static IEnumerable<object> Bars(IEnumerable<string> keys, IEnumerable<string> order) =>
             keys.GroupBy(k => k).OrderBy(g => order.ToList().IndexOf(g.Key)).Select(g => new { Label = g.Key, Count = g.Count() });
 
-        // REP-51 : couverture du portefeuille applicatif (CFG-35).
+        // REP-51: coverage of the application portfolio (CFG-35).
         var apps = cis.Where(c => c.CiType == "Application").ToList();
         var governed = apps.Count(a => a.AppCode != null && a.BusinessUnit != null && a.BusinessOwnerId != null && a.TechnicalOwnerId != null && a.Criticality != null);
-        // REP-52 : obsolescence des actifs matériels (CFG-38, CFG-47).
+        // REP-52: obsolescence of the hardware assets (CFG-38, CFG-47).
         var hardware = cis.Where(c => ConfigurationItem.HardwareTypes.Contains(c.CiType))
             .Select(c => new { Ci = c, Support = Obsolescence.Of(c, rules, today) }).ToList();
         var obsolete = hardware.Where(h => h.Support.State is Obsolescence.Passed or Obsolescence.Near).OrderBy(h => h.Support.Date).Take(25)
             .Select(h => new { h.Ci.Id, h.Ci.Reference, h.Ci.Title, h.Ci.CiType, h.Support.State, h.Support.Date, h.Support.Source }).ToList();
 
-        // REP-53 : sas de staging et découvertes de la période (CFG-36, CFG-37), gestionnaires seulement.
+        // REP-53: staging area and discoveries of the period (CFG-36, CFG-37), managers only.
         object? staging = null;
         var managed = await ManagedAsync(perimeter);
         if (managed is not { Count: 0 })
@@ -708,7 +706,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             };
         }
 
-        // CAR-20 : indicateurs de la résilience des périmètres gérés (gestionnaires seulement, comme la découverte).
+        // CAR-20: resilience indicators of the managed perimeters (managers only, like discovery).
         object? resilience = null;
         if (managed is not { Count: 0 })
         {
@@ -722,13 +720,13 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
             };
         }
 
-        // CFG-32 : CI En service vérifiés depuis moins de 12 mois (CFG-15) ; CFG-34 : CI sans propriétaire ni relation.
+        // CFG-32: In service CIs checked less than 12 months ago (CFG-15); CFG-34: CIs without an owner or a relationship.
         var inService = cis.Where(c => c.Status == "In service").ToList();
         var ciIds = cis.Select(c => c.Id).ToList();
         var related = (await db.CiRelationships.AsNoTracking().Where(r => ciIds.Contains(r.SourceId) || ciIds.Contains(r.TargetId))
             .Select(r => new { r.SourceId, r.TargetId }).ToListAsync()).SelectMany(r => new[] { r.SourceId, r.TargetId }).ToHashSet();
         var orphans = cis.Where(c => string.IsNullOrEmpty(c.OwnerId) && !related.Contains(c.Id)).ToList();
-        // CFG-33 : CI reliés au plus d'incidents créés sur la période.
+        // CFG-33: CIs linked to the most incidents created over the period.
         var periodIncidents = await In(db.Incidents.AsNoTracking()).Where(i => i.CreatedAt >= f.From && i.CreatedAt < f.To).Select(i => i.Id).ToListAsync();
         var ciIncidents = (await db.ItemLinks.AsNoTracking()
                 .Where(l => (l.FromType == "ci" && l.ToType == "incident" && periodIncidents.Contains(l.ToId)) || (l.ToType == "ci" && l.FromType == "incident" && periodIncidents.Contains(l.FromId)))
@@ -749,7 +747,7 @@ public class DashboardController(AppDbContext db, PerimeterAccess access, IFeatu
                 SupportPassed = hardware.Count(h => h.Support.State == Obsolescence.Passed),
                 SupportNear = hardware.Count(h => h.Support.State == Obsolescence.Near),
             },
-            // REP-50 : répartitions de la CMDB (CFG-31).
+            // REP-50: distributions of the CMDB (CFG-31).
             ByType = Bars(cis.Select(c => c.CiType), ConfigurationItem.Types),
             ByEnvironment = Bars(cis.Select(c => c.Environment), ConfigurationItem.Environments),
             ByStatus = Bars(cis.Select(c => c.Status), ConfigurationItem.Statuses),

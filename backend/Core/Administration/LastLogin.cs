@@ -5,15 +5,15 @@ using SAloha.Api.Core.Data;
 namespace SAloha.Api.Core.Administration;
 
 /// <summary>
-/// ADM-12 : date de la dernière connexion d'un compte — rien d'autre (donnée personnelle
-/// minimale). Clé : le compte de l'annuaire, en minuscules.
+/// ADM-12: date of the last sign-in of an account — nothing else (minimal personal data). Key:
+/// the directory account, in lower case.
 /// </summary>
 public class LastLogin
 {
     [Key, MaxLength(200)] public string Username { get; set; } = "";
     public DateTime At { get; set; }
 
-    /// <summary>Connexion réussie : la date du compte est mise à jour (ou créée).</summary>
+    /// <summary>Successful sign-in: the account's date is updated (or created).</summary>
     public static async Task RecordAsync(AppDbContext db, string username)
     {
         var key = username.ToLowerInvariant();
@@ -24,7 +24,7 @@ public class LastLogin
     }
 }
 
-/// <summary>ADM-12 : purge quotidienne des comptes sans connexion depuis <c>Admin:LastLoginRetentionMonths</c> (13 mois).</summary>
+/// <summary>ADM-12: daily purge of the accounts without a sign-in for <c>Admin:LastLoginRetentionMonths</c> (13 months).</summary>
 public class LastLoginRetention(IServiceScopeFactory scopes, IConfiguration config, ILogger<LastLoginRetention> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken ct)

@@ -11,8 +11,8 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Core.Features;
 
 /// <summary>
-/// Proposition d'une fonctionnalité optionnelle (OPT-14) : la seule écriture permise au conteneur.
-/// Elle n'est appliquée que si un utilisateur qui a le droit de modifier sa cible l'accepte (OPT-15).
+/// Proposal of an optional feature (OPT-14): the only write allowed to the container. It is only applied if a user
+/// who has the right to change its target accepts it (OPT-15).
 /// </summary>
 public class Proposal
 {
@@ -25,12 +25,12 @@ public class Proposal
     public int PerimeterId { get; set; }
     [MaxLength(40)] public string Field { get; set; } = "";
     public string? Before { get; set; }
-    /// <summary>Valeur proposée : 2 000 caractères au plus, un brouillon de la rédaction assistée davantage (champ, OPT-14).</summary>
+    /// <summary>Proposed value: 2,000 characters at most, a draft of assisted drafting more (field, OPT-14).</summary>
     public string After { get; set; } = "";
     [MaxLength(1000)] public string Reasons { get; set; } = "";
-    /// <summary>Enregistrements cités par les motifs, en JSON : <c>[{"type":"incident","id":12}]</c>.</summary>
+    /// <summary>Records cited by the reasons, as JSON: <c>[{"type":"incident","id":12}]</c>.</summary>
     public string CitedJson { get; set; } = "[]";
-    /// <summary>Indicative, jamais utilisée pour appliquer (OPT-14).</summary>
+    /// <summary>Indicative, never used to apply (OPT-14).</summary>
     public double? Confidence { get; set; }
     [MaxLength(20)] public string Status { get; set; } = Open;
     public string? FinalValue { get; set; }
@@ -38,14 +38,14 @@ public class Proposal
     public DateTime? DecidedAt { get; set; }
     [MaxLength(200)] public string? DecidedBy { get; set; }
     /// <summary>
-    /// RED-09 : brouillon de la rédaction assistée — compte de son demandeur (minuscules), seul à le voir et à le décider,
-    /// et sa demande. Null pour les autres fonctionnalités, dont les propositions se voient de tous.
+    /// RED-09: draft of assisted drafting — account of its requester (lower case), the only one to see and decide it,
+    /// and its request. Null for the other features, whose proposals are seen by everyone.
     /// </summary>
     [MaxLength(100)] public string? RequestedBy { get; set; }
     public int? RequestId { get; set; }
 }
 
-/// <summary>OPT-17 : comptes mensuels gardés après la purge des propositions.</summary>
+/// <summary>OPT-17: monthly counts kept after the purge of the proposals.</summary>
 public class ProposalCount
 {
     [MaxLength(7)] public string Month { get; set; } = "";   // AAAA-MM
@@ -58,41 +58,41 @@ public class ProposalCount
 }
 
 public record CitedRef(string Type, int Id);
-/// <param name="RequestId">Brouillon de la rédaction assistée : la demande à laquelle il répond (RED-04).</param>
+/// <param name="RequestId">Draft of assisted drafting: the request it answers (RED-04).</param>
 public record ProposalInput(string Feature, string TargetType, int TargetId, string Field, string After, string? Reasons,
     List<CitedRef>? Cited, double? Confidence, int? RequestId = null);
 public record CitedView(string Type, int Id, string Reference, string Title);
-/// <param name="Stale">Périmée : la cible a changé depuis, elle ne s'accepte plus (OPT-15).</param>
-/// <param name="Changed">Brouillon (jamais périmé) dont la fiche a changé depuis la demande (RED-09).</param>
+/// <param name="Stale">Stale: the target has changed since, it can no longer be accepted (OPT-15).</param>
+/// <param name="Changed">Draft (never stale) whose record has changed since the request (RED-09).</param>
 public record ProposalView(int Id, string Feature, string Field, string? Before, string After, string Reasons, List<CitedView> Cited,
     double? Confidence, DateTime CreatedAt, bool Stale, bool Changed);
 
 /// <summary>
-/// Champs qu'une fonctionnalité peut proposer, avec leur lecture et leur liste fermée (OPT-14).
-/// Un champ absent d'ici ne se propose pas. Le nom est celui de l'API (camelCase).
+/// Fields a feature can propose, with how they are read and their closed list (OPT-14). A field absent from here is
+/// not proposed. The name is the API's (camelCase).
 /// </summary>
 public static class ProposalFields
 {
-    /// <param name="Validate">Contrôle de la valeur proposée, l'enregistrement visé en main : message (400) ou null.</param>
+    /// <param name="Validate">Check of the proposed value, with the targeted record in hand: message (400) or null.</param>
     /// <param name="Other">
-    /// La valeur désigne un second enregistrement du même type (fusion, CMA-05 ; relation, CMA-02) : son identifiant, lu
-    /// dans la valeur. La proposition porte alors sur la paire ; elle se décide par sa route propre, jamais par la
-    /// modification de la pratique, et plusieurs restent ouvertes sur un même enregistrement.
+    /// The value names a second record of the same type (merge, CMA-05; relationship, CMA-02): its identifier, read from
+    /// the value. The proposal then covers the pair; it is decided through its own route, never through the change of
+    /// the practice, and several stay open on the same record.
     /// </param>
-    /// <param name="Mirror">Pour une paire sans sens (fusion) : la même proposition vue de l'autre enregistrement.</param>
-    /// <param name="MaxLength">Longueur maximale de la valeur proposée.</param>
+    /// <param name="Mirror">For a pair without direction (merge): the same proposal seen from the other record.</param>
+    /// <param name="MaxLength">Maximum length of the proposed value.</param>
     /// <param name="Draft">
-    /// Brouillon de la rédaction assistée (RED-09) : déposé pour une demande, visible et décidé par son seul demandeur,
-    /// jamais périmé ni recalculé ; plusieurs restent ouverts sur une fiche, un par demandeur.
+    /// Draft of assisted drafting (RED-09): submitted for a request, seen and decided by its requester alone, never
+    /// stale or computed again; several stay open on a record, one per requester.
     /// </param>
-    /// <param name="OwnRoute">S'accepte par sa route propre (article créé, RED-09), jamais par la modification de la pratique.</param>
-    /// <param name="Expected">Valeur du champ qu'accepter tel quel donne, d'après la valeur actuelle et la valeur proposée.</param>
+    /// <param name="OwnRoute">Accepted through its own route (article created, RED-09), never through the change of the practice.</param>
+    /// <param name="Expected">Value of the field that accepting as it is gives, from the current value and the proposed value.</param>
     public record Field(string TargetType, string Name, string Feature, Func<object, string?> Read,
         Func<AppDbContext, object, string, Task<string?>> Validate, Func<string, int?>? Other = null, Func<int, string>? Mirror = null,
         int MaxLength = 2000, bool Draft = false, bool OwnRoute = false, Func<string?, string, string>? Expected = null)
     {
         public bool Pair => Other is not null;
-        /// <summary>Se décide par sa route propre : une paire (fusion, relation), ou un brouillon d'article.</summary>
+        /// <summary>Decided through its own route: a pair (merge, relationship), or an article draft.</summary>
         public bool DecidedByOwnRoute => Pair || OwnRoute;
     }
 
@@ -108,7 +108,7 @@ public static class ProposalFields
 
     public static readonly Field[] All =
     [
-        // Tri assisté des tickets (TRI-03, TRI-04).
+        // Assisted ticket triage (TRI-03, TRI-04).
         new("incident", "impact", FeatureCatalog.AssistedTriage, e => ((Incident)e).Impact, OneOf("Impact", Priority.Impacts)),
         new("incident", "category", FeatureCatalog.AssistedTriage, e => ((Incident)e).Category,
             async (db, _, v) => (await Category.CheckAsync(db, "incident", v, null)).Error ?? (string.IsNullOrWhiteSpace(v) ? "Empty category." : null)),
@@ -117,22 +117,22 @@ public static class ProposalFields
                 ? null : $"Unknown or retired service: “{v}”."),
         new("incident", "owner", FeatureCatalog.AssistedTriage, e => ((Incident)e) is { OwnerType: "Group" } i ? i.OwnerId : null,
             Text("Assignment group", 200)),
-        // CMDB assistée (CMA-02).
+        // Assisted CMDB (CMA-02).
         new("ci", "title", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).Title, Text("Name", 200)),
         new("ci", "ciType", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).CiType, OneOf("CI type", ConfigurationItem.Types)),
         new("ci", "criticality", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).Criticality, OneOf("Criticality", ConfigurationItem.Criticalities)),
         new("ci", "operatingSystem", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).OperatingSystem, Text("Operating system", 150)),
         new("ci", "vendor", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).Vendor, Text("Vendor", 100)),
         new("ci", "model", FeatureCatalog.AssistedCmdb, e => ((ConfigurationItem)e).Model, Text("Model", 100)),
-        // CMA-05 : fusionner le CI visé dans l'autre (son identifiant), que la proposition suggère de conserver.
+        // CMA-05: merge the targeted CI into the other one (its identifier), which the proposal suggests keeping.
         new("ci", Merge, FeatureCatalog.AssistedCmdb, _ => null, CiMerge.ValidateAsync, Id, target => target.ToString()),
-        // CMA-02 : relier le CI visé à un autre, « <identifiant>|<type de relation> » ; le sens compte.
+        // CMA-02: relate the targeted CI to another one, "<identifier>|<relationship type>"; the direction counts.
         new("ci", Relation, FeatureCatalog.AssistedCmdb, _ => null, CiRelate.ValidateAsync, v => CiRelate.Parse(v)?.Target),
-        // CMA-08 : aide au sas, un CI candidat pour l'actif, ou un type pour la création ; décidée au rapprochement (CFG-40).
+        // CMA-08: staging help, a candidate CI for the asset, or a type for the creation; decided on reconciliation (CFG-40).
         new("asset", "matchedCiId", FeatureCatalog.AssistedCmdb, e => ((DiscoveredAsset)e).MatchedCiId?.ToString(), AssistedStaging.ValidateCandidateAsync),
         new("asset", "ciType", FeatureCatalog.AssistedCmdb, e => ((DiscoveredAsset)e).DetectedType, OneOf("CI type", ConfigurationItem.Types)),
-        // Rédaction assistée (RED-01, RED-06) : un brouillon d'article sur un incident résolu, accepté par sa création ;
-        // la revue d'un incident majeur dans la description du problème, qu'elle remplit ou complète (RED-09).
+        // Assisted drafting (RED-01, RED-06): an article draft on a resolved incident, accepted by its creation;
+        // the review of a major incident in the problem's description, which it fills or completes (RED-09).
         new("incident", "article", FeatureCatalog.AssistedDrafting, _ => null, ArticleDraft.ValidateAsync,
             MaxLength: ArticleDraft.MaxValue, Draft: true, OwnRoute: true),
         new("problem", "description", FeatureCatalog.AssistedDrafting, e => ((Problem)e).Description, Text("Review", ReviewDraft.MaxLength),
@@ -150,10 +150,10 @@ public static class ProposalFields
         _ => null
     };
 
-    /// <summary>Ce qu'une proposition retient de sa cible : identifiant, périmètre, dernière modification (péremption, OPT-15).</summary>
+    /// <summary>What a proposal keeps of its target: identifier, perimeter, last change (staleness, OPT-15).</summary>
     public record Stamped(int Id, int PerimeterId, DateTime UpdatedAt);
 
-    /// <summary>Un enregistrement d'une pratique, ou un actif du sas (vu pour la dernière fois : sa dernière modification).</summary>
+    /// <summary>A record of a practice, or a staging asset (last seen: its last change).</summary>
     public static Stamped? Stamp(object? target) => target switch
     {
         Records.Record r => new(r.Id, r.PerimeterId, r.UpdatedAt),
@@ -161,7 +161,7 @@ public static class ProposalFields
         _ => null
     };
 
-    /// <summary>Origine du journal d'audit quand une proposition est appliquée (OPT-08).</summary>
+    /// <summary>Origin in the audit log when a proposal is applied (OPT-08).</summary>
     public static string OriginOf(string feature) => feature switch
     {
         FeatureCatalog.AssistedTriage => AuditEntry.AssistedTriage,
@@ -173,25 +173,25 @@ public static class ProposalFields
 
 public static class ProposalDecisions
 {
-    /// <summary>En-tête d'une modification qui applique une proposition (OPT-15).</summary>
+    /// <summary>Header of a change that applies a proposal (OPT-15).</summary>
     public const string Header = "X-S-Aloha-Proposal";
 
     /// <summary>
-    /// TRI-09 : en-tête d'une création qui porte des suggestions appliquées à la saisie : JSON encodé pour l'URL,
-    /// <c>[{ "feature", "field", "value" }]</c>, 10 au plus.
+    /// TRI-09: header of a creation that carries suggestions applied while typing: JSON encoded for the URL,
+    /// <c>[{ "feature", "field", "value" }]</c>, 10 at most.
     /// </summary>
     public const string SuggestionsHeader = "X-S-Aloha-Suggestions";
 
     public record AppliedSuggestion(string? Feature, string? Field, string? Value);
 
-    /// <summary>Champ du journal d'audit où une modification de ce champ s'écrit (les identifiants n'y figurent pas).</summary>
+    /// <summary>Field of the audit log where a change of this field is written (identifiers do not appear there).</summary>
     private static readonly Dictionary<string, string> AuditField = new() { ["serviceId"] = "affectedService", ["owner"] = "ownerDisplayName" };
 
     /// <summary>
-    /// TRI-09, TRI-10, OPT-08 : à la création, chaque suggestion appliquée à la saisie et encore portée par
-    /// l'enregistrement devient une proposition acceptée (comptée dans le mois) et une ligne du journal d'audit
-    /// d'origine « Tri assisté des tickets ». Une fonctionnalité coupée, un champ qu'elle ne propose pas, une
-    /// valeur que l'agent a changée ensuite, ou un en-tête illisible : ignorés, sans erreur.
+    /// TRI-09, TRI-10, OPT-08: at creation, each suggestion applied while typing and still carried by the record becomes
+    /// an accepted proposal (counted in the month) and an audit log line with the origin "Assisted ticket triage". A
+    /// feature switched off, a field it does not propose, a value the agent changed afterwards, or an unreadable header:
+    /// ignored, without an error.
     /// </summary>
     public static async Task RecordAppliedAsync(AppDbContext db, IFeatureGate gate, string targetType, Records.Record e, string? header,
         string by, string byDisplay)
@@ -232,10 +232,10 @@ public static class ProposalDecisions
         await db.SaveChangesAsync();
     }
 
-    /// <summary>RED-09 : une proposition se voit de tous ceux qui voient sa cible, sauf un brouillon : de son seul demandeur.</summary>
+    /// <summary>RED-09: a proposal is seen by everyone who sees its target, except a draft: by its requester alone.</summary>
     public static bool SeenBy(Proposal p, string user) => p.RequestedBy is null || p.RequestedBy == user.ToLowerInvariant();
 
-    /// <summary>OPT-15, OPT-17 : décision enregistrée, et comptée dans le mois.</summary>
+    /// <summary>OPT-15, OPT-17: decision recorded, and counted in the month.</summary>
     public static async Task DecideAsync(AppDbContext db, Proposal p, string status, string? finalValue, string by)
     {
         (p.Status, p.FinalValue, p.DecidedAt, p.DecidedBy) = (status, finalValue, DateTime.UtcNow, by);
@@ -265,8 +265,8 @@ public static class ProposalDecisions
 }
 
 /// <summary>
-/// OPT-17 : une proposition ouverte expire à 30 jours ; une proposition décidée est purgée à
-/// 13 mois ; les comptes mensuels restent. Passe quotidienne.
+/// OPT-17: an open proposal expires at 30 days; a decided proposal is purged at 13 months; the monthly counts stay.
+/// Daily pass.
 /// </summary>
 public class ProposalsRetention(IServiceScopeFactory scopes, ILogger<ProposalsRetention> logger) : BackgroundService
 {
@@ -284,7 +284,7 @@ public class ProposalsRetention(IServiceScopeFactory scopes, ILogger<ProposalsRe
         }
         var limit = now.AddMonths(-KeepMonths);
         var purged = await db.Proposals.Where(p => p.Status != Proposal.Open && p.DecidedAt < limit).ExecuteDeleteAsync();
-        // TRI-14 : une panne probable fermée se garde comme une proposition décidée, 13 mois ; ses membres partent avec.
+        // TRI-14: a closed probable outage is kept like a decided proposal, 13 months; its members go with it.
         purged += await db.ProbableOutages.Where(o => o.ClosedAt != null && o.ClosedAt < limit).ExecuteDeleteAsync();
         return (stale.Count, purged);
     }

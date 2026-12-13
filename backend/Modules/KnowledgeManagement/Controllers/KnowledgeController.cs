@@ -18,7 +18,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
     protected override string LinkType => "article";
     protected override string[] Statuses => KnowledgeArticle.Statuses;
     protected override IReadOnlyDictionary<string, string[]> Transitions => KnowledgeArticle.Transitions;
-    // ADR-0014 D2 : un article publié se lit dans toute l'organisation.
+    // ADR-0014 D2: a published article is readable across the whole organisation.
     protected override System.Linq.Expressions.Expression<Func<KnowledgeArticle, bool>> SharedWithAll => a => a.Status == "Published";
 
     protected override string? Apply(KnowledgeArticle e, KnowledgeArticleDto dto, bool creating)
@@ -32,7 +32,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         return null;
     }
 
-    // Publier engage l'organisation ; archiver un article ou le réactiver aussi (KB-18).
+    // Publishing commits the organisation; so do archiving an article or reactivating it (KB-18).
     protected override bool RequiresManager(string from, string to) =>
         to is "Published" or "Archived" || from == "Archived";
 
@@ -41,7 +41,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
 
     private static readonly string[] ContentFields = ["title", "description", "content", "articleType"];
 
-    /// <summary>KB-15, KB-16 : rédacteurs d'un article — son créateur et quiconque en a modifié le contenu (journal d'audit).</summary>
+    /// <summary>KB-15, KB-16: authors of an article — its creator and anyone who changed its content (audit log).</summary>
     private async Task<List<string>> WritersAsync(KnowledgeArticle e)
     {
         var writers = new List<string> { (e.Id == 0 ? Me : e.CreatedBy).ToLowerInvariant() };
@@ -54,7 +54,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
 
     private List<string>? _authors;
 
-    /// <summary>KB-16 : quatre yeux — un gestionnaire ne publie pas un article dont il est le seul rédacteur, sauf Admin.</summary>
+    /// <summary>KB-16: four eyes — a manager does not publish an article of which they are the only author, except an Admin.</summary>
     protected override async Task<string?> CheckStatusAsync(KnowledgeArticle e, string status)
     {
         var error = CheckStatus(e, status);
@@ -68,13 +68,13 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
     private bool _published;
 
     /// <summary>
-    /// KB-15 : la version publiée est conservée (un article naît brouillon : seule une mise à jour
-    /// le publie) ; KB-13 : les votes portaient sur la version précédente, ils sont remis à zéro.
+    /// KB-15: the published version is kept (an article is born a draft: only an update publishes
+    /// it); KB-13: the votes were about the previous version, they are reset.
     /// </summary>
     protected override async Task BeforeSaveAsync(KnowledgeArticle e, bool creating)
     {
         if (creating) return;
-        // Un gestionnaire qui retouche un article publié le republie : nouvelle version.
+        // A manager who edits a published article republishes it: new version.
         var entry = Db.Entry(e);
         if (!_published && e.Status == "Published" && entry.Property(x => x.Status).OriginalValue == "Published"
             && (entry.Property(x => x.Title).IsModified || entry.Property(x => x.Description).IsModified
@@ -93,17 +93,17 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         (e.HelpfulCount, e.NotHelpfulCount) = (0, 0);
     }
 
-    // Un article publié retouché par un non-gestionnaire repasse en brouillon :
-    // la nouvelle version attend une nouvelle publication.
+    // A published article edited by a non-manager goes back to draft:
+    // the new version waits for a new publication.
     protected override string? StatusAfterEdit(KnowledgeArticle e, KnowledgeArticleDto dto) =>
         e.Status == "Published" && (dto.Title.Trim() != e.Title || (dto.Description ?? "") != e.Description
                                  || (dto.Content ?? "") != e.Content || dto.ArticleType != e.ArticleType)
             ? "Draft" : null;
 
     /// <summary>
-    /// KB-03, KB-16 (décision tacite du 2026-11-09, #215) : la retouche d'un gestionnaire vaut
-    /// publication, sauf s'il serait le seul rédacteur de la nouvelle version (hors Admin) :
-    /// l'article repasse en brouillon, un autre gestionnaire le republie.
+    /// KB-03, KB-16 (tacit decision of 2026-11-09, #215): a manager's edit counts as publication,
+    /// unless they would be the only author of the new version (Admin excepted): the article goes
+    /// back to draft, and another manager republishes it.
     /// </summary>
     protected override async Task<string?> StatusAfterManagerEditAsync(KnowledgeArticle e, KnowledgeArticleDto dto)
     {
@@ -111,7 +111,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         return (await WritersAsync(e)).All(w => w == Me.ToLowerInvariant()) ? "Draft" : null;
     }
 
-    // KB-20 : publication → rédacteur (la soumission est notifiée par Submit).
+    // KB-20: publication → author (the submission is notified by Submit).
     protected override void OnNotify(KnowledgeArticle e, string? from, Notifier n)
     {
         if (from is not null && e.Status == "Published") n.ToCreator(e, LinkType, "Article published");
@@ -123,21 +123,21 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         {
             e.PublishedAt = DateTime.UtcNow; e.PublishedBy = MyDisplay;
             e.Version++; _published = true;   // KB-15
-            // KB-11 : sans date de revue, l'article se revoit un an après sa publication.
+            // KB-11: without a review date, the article is reviewed one year after its publication.
             e.ReviewDate ??= Clock.Today.AddMonths(12);
         }
         else if (e.Status == "Draft") { e.PublishedAt = null; e.PublishedBy = null; }
-        // Une décision est prise : la soumission (KB-21) et la demande d'archivage (KB-17) sont soldées.
+        // A decision is taken: the submission (KB-21) and the archive request (KB-17) are settled.
         if (e.Status != "Draft") { e.SubmittedAt = null; e.SubmittedBy = null; }
         if (e.Status != "Published") { e.ArchiveRequestedAt = null; e.ArchiveRequestedBy = null; e.ArchiveRequestReason = null; }
     }
 
     /// <summary>
-    /// RED-09, RED-10 : accepter un brouillon d'article de la rédaction assistée, tel que le demandeur l'a relu — seul lui
-    /// le voit. L'article naît au statut Brouillon, dans le périmètre de l'incident, par les règles de toute création (son
-    /// créateur est celui qui accepte : KB-16 s'applique sans exception), relié à l'incident ; le journal porte l'origine
-    /// « Rédaction assistée » (OPT-08). Texte gardé tel quel : acceptée ; modifié : corrigée. Un brouillon n'est jamais
-    /// périmé (la fiche a pu changer depuis). La rédaction assistée coupée, la route n'existe pas (OPT-04).
+    /// RED-09, RED-10: accepting an article draft from assisted drafting, as the requester reviewed it — only they
+    /// see it. The article is born with the Draft status, in the incident's perimeter, through the rules of any creation
+    /// (its creator is the one who accepts: KB-16 applies without exception), linked to the incident; the log carries the
+    /// origin "Assisted drafting" (OPT-08). Text kept as it is: accepted; changed: corrected. A draft is never stale (the
+    /// record may have changed since). With assisted drafting switched off, the route does not exist (OPT-04).
     /// </summary>
     [HttpPost("~/api/assisted-drafting/proposals/{proposalId:int}/article")]
     [RequiresFeature(FeatureCatalog.AssistedDrafting)]
@@ -159,12 +159,12 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
             var created = await Create(dto);
             if (created.Result is not CreatedAtActionResult { Value: KnowledgeArticleView view }) return created.Result!;
             article = view;
-            // SOC-12, RAG-09 : l'article est relié à l'incident dont il vient.
+            // SOC-12, RAG-09: the article is linked to the incident it comes from.
             Db.ItemLinks.Add(new ItemLink { FromType = "incident", FromId = incident.Id, ToType = LinkType, ToId = article.Id, CreatedBy = Me });
             await Db.SaveChangesAsync();
         }
         var same = ArticleDraft.Parse(p.After)?.Normalized().Json() == accepted.Json();
-        // RED-11 : la valeur retenue garde l'article créé, pour mesurer sa publication dans les 30 jours.
+        // RED-11: the value kept holds the created article, to measure its publication within 30 days.
         var final = System.Text.Json.JsonSerializer.SerializeToNode(accepted, System.Text.Json.JsonSerializerOptions.Web)!.AsObject();
         final["articleId"] = article.Id;
         await ProposalDecisions.DecideAsync(Db, p, same ? Proposal.Accepted : Proposal.Corrected,
@@ -172,35 +172,35 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         return CreatedAtAction(nameof(Get), new { id = article.Id }, article);
     }
 
-    /// <summary>Responsable de l'article (en personne ou par un groupe AD) ou gestionnaire.</summary>
+    /// <summary>Owner of the article (in person or through an AD group) or manager.</summary>
     private bool OwnsOrManages(KnowledgeArticle e) => IsManager || User.Designates(e.OwnerType, e.OwnerId);
 
-    /// <summary>KB-21 : un brouillon est déclaré prêt ; il remonte dans « Décisions » des gestionnaires.</summary>
+    /// <summary>KB-21: a draft is declared ready; it comes up in the managers' "Decisions".</summary>
     [HttpPost("{id:int}/submit")]
     public async Task<IActionResult> Submit(int id)
     {
         var e = await Db.KnowledgeArticles.FindAsync(id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
-        // Agir sur l'article suppose d'être dans son périmètre (PER-05, PER-06).
+        // Acting on the article requires being in its perimeter (PER-05, PER-06).
         if (!(await ScopeAsync()).Sees(e.PerimeterId)) return Forbid();
         ActOn(e.PerimeterId);
         if (e.Status != "Draft") return BadRequest(new { message = "Only a draft is submitted for publication." });
         if (string.IsNullOrWhiteSpace(e.Content)) return BadRequest(new { message = "Write the content before submitting the article." });
         e.SubmittedAt = DateTime.UtcNow; e.SubmittedBy = MyDisplay;
         await Db.SaveChangesAsync();
-        // KB-20 : brouillon soumis → gestionnaires.
+        // KB-20: draft submitted → managers.
         Notify.ToManagers(e, LinkType, "Article submitted for publication");
         await Notify.SaveAsync();
         return Ok(View(e));
     }
 
-    /// <summary>KB-17 : le responsable confirme l'article à sa revue ; il reste publié.</summary>
+    /// <summary>KB-17: the owner confirms the article at its review; it stays published.</summary>
     [HttpPost("{id:int}/review")]
     public async Task<IActionResult> Review(int id, ReviewDto dto)
     {
         var e = await Db.KnowledgeArticles.FindAsync(id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
-        // Agir sur l'article suppose d'être dans son périmètre (PER-05, PER-06).
+        // Acting on the article requires being in its perimeter (PER-05, PER-06).
         if (!(await ScopeAsync()).Sees(e.PerimeterId)) return Forbid();
         ActOn(e.PerimeterId);
         if (e.Status != "Published") return BadRequest(new { message = "Only a published article is reviewed." });
@@ -214,13 +214,13 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         return Ok(View(e));
     }
 
-    /// <summary>KB-17 : à la revue, le responsable demande l'archivage ; un gestionnaire décide.</summary>
+    /// <summary>KB-17: at the review, the owner asks for archiving; a manager decides.</summary>
     [HttpPost("{id:int}/archive-request")]
     public async Task<IActionResult> RequestArchive(int id, ArchiveRequestDto dto)
     {
         var e = await Db.KnowledgeArticles.FindAsync(id);
         if (e is null || !await VisibleAsync(e)) return NotFound();
-        // Agir sur l'article suppose d'être dans son périmètre (PER-05, PER-06).
+        // Acting on the article requires being in its perimeter (PER-05, PER-06).
         if (!(await ScopeAsync()).Sees(e.PerimeterId)) return Forbid();
         ActOn(e.PerimeterId);
         if (e.Status != "Published") return BadRequest(new { message = "Only a published article is proposed for archiving." });
@@ -234,7 +234,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         return Ok(View(e));
     }
 
-    /// <summary>KB-15 : versions publiées, de la plus récente à la plus ancienne.</summary>
+    /// <summary>KB-15: published versions, from the newest to the oldest.</summary>
     [HttpGet("{id:int}/versions")]
     public async Task<IActionResult> Versions(int id)
     {
@@ -244,8 +244,8 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
     }
 
     /// <summary>
-    /// KB-13 : « utile » ou « pas utile » sur un article publié, un vote par lecteur (modifiable).
-    /// Trois « pas utile » de plus que d'« utile » signalent l'article à son responsable (notifié une fois).
+    /// KB-13: "helpful" or "not helpful" on a published article, one vote per reader (changeable).
+    /// Three more "not helpful" than "helpful" flag the article to its owner (notified once).
     /// </summary>
     [HttpPost("{id:int}/feedback")]
     public async Task<IActionResult> Feedback(int id, FeedbackDto dto)
@@ -269,7 +269,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         return Ok(new { View = View(e), MyVote = dto.Helpful });
     }
 
-    /// <summary>KB-13 : mon vote sur l'article, ou null.</summary>
+    /// <summary>KB-13: my vote on the article, or null.</summary>
     [HttpGet("{id:int}/feedback")]
     public async Task<IActionResult> MyFeedback(int id)
     {
@@ -278,7 +278,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         return Ok(new { MyVote = await Db.KnowledgeFeedbacks.AsNoTracking().Where(f => f.ArticleId == id && f.Username == me).Select(f => (bool?)f.Helpful).FirstOrDefaultAsync() });
     }
 
-    /// <summary>KB-14 : incidents et demandes reliés à l'article (résolus ou traités grâce à lui).</summary>
+    /// <summary>KB-14: incidents and requests linked to the article (resolved or handled thanks to it).</summary>
     [HttpGet("{id:int}/usage")]
     public async Task<IActionResult> Usage(int id)
     {
@@ -289,7 +289,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
         return Ok(new { Incidents = others.Count(t => t == "incident"), Requests = others.Count(t => t == "request") });
     }
 
-    // Le registre n'affiche pas le contenu, potentiellement long : il reste dans la fiche.
+    // The register does not show the content, possibly long: it stays in the record.
     protected override async Task<IEnumerable<object>> ListItems(IQueryable<KnowledgeArticle> q) =>
         await q.Select(a => new
         {
@@ -297,7 +297,7 @@ public class KnowledgeController(AppDbContext db) : RecordController<KnowledgeAr
             a.OwnerId, a.OwnerDisplayName, a.CreatedAt, a.SubmittedAt, a.ArchiveRequestedAt
         }).ToListAsync();
 
-    // La recherche porte aussi sur les mots-clés et le contenu.
+    // The search also covers the keywords and the content.
     protected override IQueryable<KnowledgeArticle> Search(IQueryable<KnowledgeArticle> q, string key) =>
         q.Where(a => a.Title.ToLower().Contains(key) || a.Reference.ToLower().Contains(key)
                      || a.Keywords.ToLower().Contains(key) || a.Content.ToLower().Contains(key));

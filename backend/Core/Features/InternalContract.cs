@@ -13,9 +13,9 @@ using SAloha.Api.Core.Data;
 namespace SAloha.Api.Core.Features;
 
 /// <summary>
-/// OPT-11 : les routes internes (<c>/internal/…</c>) n'existent que sur le port interne
-/// (<c>Features:InternalPort</c>, 8081), publié nulle part et que nginx ne relaie pas ; ce port ne
-/// sert rien d'autre. Le port est celui de la connexion, jamais l'en-tête Host, qu'un client choisit.
+/// OPT-11: the internal routes (<c>/internal/…</c>) only exist on the internal port (<c>Features:InternalPort</c>,
+/// 8081), published nowhere and not relayed by nginx; this port serves nothing else. The port is that of the
+/// connection, never the Host header, which a client chooses.
 /// </summary>
 public static class InternalPort
 {
@@ -39,9 +39,8 @@ public static class InternalPort
 }
 
 /// <summary>
-/// OPT-10 : le conteneur <c>features</c> s'authentifie par son jeton (<c>Features:Token</c>),
-/// comparé en temps constant ; un jeton absent ou de moins de 32 caractères n'ouvre rien.
-/// Le jeton n'est jamais journalisé.
+/// OPT-10: the <c>features</c> container authenticates with its token (<c>Features:Token</c>), compared in
+/// constant time; a token that is absent or shorter than 32 characters opens nothing. The token is never logged.
 /// </summary>
 public class ContainerTokenHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder,
     IConfiguration config) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
@@ -64,8 +63,8 @@ public class ContainerTokenHandler(IOptionsMonitor<AuthenticationSchemeOptions> 
 }
 
 /// <summary>
-/// OPT-04, OPT-13 : une lecture interne n'est servie au conteneur que si l'une des fonctionnalités qui
-/// s'en servent est activée ; sinon 403. Posée sur un contrôleur ou une action de <c>/internal/…</c>.
+/// OPT-04, OPT-13: an internal read is only served to the container if one of the features that use it is
+/// enabled; otherwise 403. Set on a controller or an action of <c>/internal/…</c>.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false)]
 public sealed class InternalFeatureAttribute(params string[] keys) : Attribute, IAsyncActionFilter
@@ -85,8 +84,8 @@ public sealed class InternalFeatureAttribute(params string[] keys) : Attribute, 
 }
 
 /// <summary>
-/// OPT-12 : fil d'événements lu par le conteneur <c>features</c>, avec un curseur. Seuls les types
-/// lus par une fonctionnalité activée sont servis ; aucune fonctionnalité activée : 403 (OPT-04).
+/// OPT-12: event stream read by the <c>features</c> container, with a cursor. Only the types read by an enabled
+/// feature are served; no enabled feature: 403 (OPT-04).
 /// </summary>
 [ApiController]
 [Route("internal/events")]
@@ -109,7 +108,7 @@ public class InternalEventsController(AppDbContext db, IFeatureGate gate) : Cont
         {
             Events = events,
             Next = events.Count > 0 ? events[^1].Id : after,
-            // Le conteneur a manqué des événements purgés (plus de 7 jours de retard) : il repart d'un état complet.
+            // The container missed purged events (more than 7 days behind): it starts again from a complete state.
             Gap = after > 0 && oldest > after + 1,
         });
     }

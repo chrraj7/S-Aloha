@@ -8,9 +8,9 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Core.Audit;
 
 /// <summary>
-/// Historique d'un enregistrement (SOC-20), du plus récent au plus ancien. Il suit la
-/// visibilité de la fiche (PER-05) : hors de ses périmètres, 404. Les types qui ne sont pas
-/// des enregistrements (périmètres, paramètres) relèvent de l'Admin.
+/// History of a record (SOC-20), from newest to oldest. It follows the visibility of the record
+/// (PER-05): outside one's perimeters, 404. Types that are not records (perimeters, settings)
+/// fall to the Admin.
 /// </summary>
 [ApiController]
 [Route("api/audit")]
@@ -34,7 +34,7 @@ public class AuditController(AppDbContext db, PerimeterAccess access) : Controll
     }
 }
 
-/// <summary>Conservation du journal : 3 ans par défaut (Audit:RetentionYears), purge quotidienne.</summary>
+/// <summary>Retention of the log: 3 years by default (Audit:RetentionYears), daily purge.</summary>
 public class AuditRetention(IServiceScopeFactory scopes, IConfiguration config, ILogger<AuditRetention> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken ct)

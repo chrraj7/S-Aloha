@@ -4,9 +4,9 @@ using System.Text.Json.Serialization;
 namespace SAloha.Api.Core.Data;
 
 /// <summary>
-/// A2 (ADR-0016) : une entité EF n'est jamais sérialisée par l'API. Ce convertisseur, branché
-/// sur le JSON de MVC, refuse tout type du modèle (les <c>DbSet</c> d'<see cref="AppDbContext"/>) :
-/// une réponse qui en renverrait une échoue dès le premier test qui l'appelle.
+/// A2 (ADR-0016): an EF entity is never serialised by the API. This converter, plugged into
+/// MVC's JSON, refuses any type of the model (the <c>DbSet</c>s of <see cref="AppDbContext"/>):
+/// a response that would return one fails from the first test that calls it.
 /// </summary>
 public sealed class EntityGuard : JsonConverterFactory
 {

@@ -4,10 +4,9 @@ using System.Text.RegularExpressions;
 namespace SAloha.Api.Core.Search;
 
 /// <summary>
-/// Découpe un texte en passages d'au plus <c>max</c> caractères : par
-/// paragraphes regroupés, et un paragraphe trop long est coupé « dur » avec un
-/// recouvrement de <c>overlap</c> caractères, pour qu'une phrase à cheval sur
-/// deux passages reste trouvable (RAG-04).
+/// Splits a text into passages of at most <c>max</c> characters: by grouped paragraphs, and a paragraph that is too
+/// long is cut "hard" with an overlap of <c>overlap</c> characters, so that a sentence across two passages stays
+/// findable (RAG-04).
 /// </summary>
 public static partial class Chunker
 {

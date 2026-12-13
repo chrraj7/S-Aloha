@@ -7,11 +7,9 @@ using SAloha.Api.Modules.ProblemManagement;
 namespace SAloha.Api.Core.Search;
 
 /// <summary>
-/// Ce qui entre dans l'index (RAG-01) : uniquement du contenu validé par le
-/// processus — un article publié, un problème dont la cause ou le contournement
-/// est établi, un incident résolu ou clos avec sa résolution. Un brouillon ou
-/// un incident en cours n'y entre pas : la recherche citerait des pistes non
-/// vérifiées comme des solutions.
+/// What enters the index (RAG-01): only content validated by the practice — a published article, a problem whose cause
+/// or workaround is established, an incident resolved or closed with its resolution. A draft or an incident in progress
+/// does not enter it: the search would cite unverified leads as solutions.
 /// </summary>
 public static class SearchSources
 {
@@ -28,14 +26,14 @@ public static class SearchSources
         _ => null
     };
 
-    /// <summary>Document à indexer, ou null si l'enregistrement n'existe plus ou n'est pas éligible.</summary>
+    /// <summary>Document to index, or null if the record no longer exists or is not eligible.</summary>
     public static async Task<Document?> IndexableAsync(AppDbContext db, string type, int id)
     {
         var d = await LoadAsync(db, type, id);
         return d is not null && Eligible(d) ? d : null;
     }
 
-    /// <summary>Texte d'un enregistrement, éligible ou non (requête « cas similaires »).</summary>
+    /// <summary>Text of a record, eligible or not ("similar cases" query).</summary>
     public static async Task<Document?> LoadAsync(AppDbContext db, string type, int id) => type switch
     {
         "article" => await db.KnowledgeArticles.AsNoTracking().Where(a => a.Id == id).Select(a => new Document(type, a.Id, a.Reference, a.Title, a.Status,
@@ -56,7 +54,7 @@ public static class SearchSources
         _ => false
     };
 
-    /// <summary>Identifiants candidats d'un type (réindexation complète).</summary>
+    /// <summary>Candidate identifiers of a type (full reindexing).</summary>
     public static Task<List<int>> IdsAsync(AppDbContext db, string type) => type switch
     {
         "article" => db.KnowledgeArticles.Where(a => a.Status == "Published").Select(a => a.Id).ToListAsync(),

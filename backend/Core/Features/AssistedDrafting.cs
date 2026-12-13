@@ -18,14 +18,14 @@ using SAloha.Api.Modules.ProblemManagement;
 
 namespace SAloha.Api.Core.Features;
 
-/// <summary>RED-01 : les tâches de la rédaction assistée, leur libellé, l'enregistrement visé et le champ proposé.</summary>
+/// <summary>RED-01: the tasks of assisted drafting, their label, the targeted record and the proposed field.</summary>
 public static class AssistedDraftingTasks
 {
     public const string Article = "article", Review = "review";
 
     public static readonly Dictionary<string, string> Labels = new() { [Article] = "Article", [Review] = "Major incident review" };
 
-    /// <summary>Article : un incident, champ <c>article</c> ; revue : un problème, sa description.</summary>
+    /// <summary>Article: an incident, <c>article</c> field; review: a problem, its description.</summary>
     public static readonly Dictionary<string, (string TargetType, string Field)> Targets = new()
     {
         [Article] = ("incident", "article"), [Review] = ("problem", "description"),
@@ -33,9 +33,9 @@ public static class AssistedDraftingTasks
 }
 
 /// <summary>
-/// RED-04 : une demande de brouillon, née d'un clic (RED-02). Demandée, puis En cours, Terminée (brouillon déposé) ou En
-/// échec (motif) ; une seule ouverte par tâche et par fiche (index unique filtré). Elle garde les droits du demandeur au
-/// moment de la demande (RED-03) : le conteneur lit les sources avec eux, et le brouillon n'est visible que de lui.
+/// RED-04: a draft request, born from a click (RED-02). Requested, then In progress, Finished (draft submitted) or Failed
+/// (reason); a single open one per task and per record (filtered unique index). It keeps the requester's rights at the
+/// time of the request (RED-03): the container reads the sources with them, and the draft is only visible to them.
 /// </summary>
 public class AssistedDraftingRequest : IHasPerimeter
 {
@@ -47,27 +47,27 @@ public class AssistedDraftingRequest : IHasPerimeter
     [MaxLength(20)] public string Task { get; set; } = "";
     [MaxLength(20)] public string TargetType { get; set; } = "";
     public int TargetId { get; set; }
-    /// <summary>Périmètre de la fiche visée (fil d'événements, OPT-12).</summary>
+    /// <summary>Perimeter of the targeted record (event stream, OPT-12).</summary>
     public int PerimeterId { get; set; }
     [MaxLength(20)] public string Status { get; set; } = Requested;
     [MaxLength(500)] public string? Reason { get; set; }
-    /// <summary>Brouillon déposé (proposition), une fois Terminée.</summary>
+    /// <summary>Draft submitted (proposal), once Finished.</summary>
     public int? ProposalId { get; set; }
-    /// <summary>RED-06, RED-07, RED-11 : brouillons écartés par la validation (schéma, fait absent des sources).</summary>
+    /// <summary>RED-06, RED-07, RED-11: drafts set aside by validation (schema, fact absent from the sources).</summary>
     public int DiscardedSchema { get; set; }
     public int DiscardedFacts { get; set; }
-    /// <summary>Compte du demandeur, en minuscules (M2).</summary>
+    /// <summary>Account of the requester, in lower case (M2).</summary>
     [MaxLength(100)] public string RequestedBy { get; set; } = "";
     [MaxLength(200)] public string RequestedByDisplayName { get; set; } = "";
-    /// <summary>RED-03 : portée du demandeur à la demande — globale (Admin), sinon son rôle par périmètre, en JSON.</summary>
+    /// <summary>RED-03: scope of the requester at the time of the request — global (Admin), otherwise their role per perimeter, as JSON.</summary>
     public bool RequesterGlobal { get; set; }
     public string RequesterRolesJson { get; set; } = "{}";
-    /// <summary>Ses groupes AD, en minuscules, en JSON : notes de travail (SOC-24).</summary>
+    /// <summary>Their AD groups, in lower case, as JSON: work notes (SOC-24).</summary>
     public string RequesterGroupsJson { get; set; } = "[]";
     public DateTime RequestedAt { get; set; } = DateTime.UtcNow;
     public DateTime? StartedAt { get; set; }
     public DateTime? FinishedAt { get; set; }
-    /// <summary>Dernier compte rendu du conteneur ; sans nouvelles dans le délai réglé, la demande passe En échec.</summary>
+    /// <summary>Last report of the container; with no news within the set time, the request becomes Failed.</summary>
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public PerimeterScope RequesterScope() => new(RequesterGlobal,
@@ -84,8 +84,8 @@ public record AssistedDraftingRequestView(int Id, string Task, string TargetType
 }
 
 /// <summary>
-/// RED-13 : réglages de la rédaction assistée, par l'Admin (OPT-02) : tâches proposées, bornes des sources, demandes par
-/// utilisateur et par heure, délai d'une demande. Une tâche retirée ne se demande plus.
+/// RED-13: settings of assisted drafting, by the Admin (OPT-02): tasks offered, bounds of the sources, requests per
+/// user and per hour, time allowed for a request. A removed task can no longer be requested.
 /// </summary>
 public record AssistedDraftingSettings : IFeatureSettings
 {
@@ -95,7 +95,7 @@ public record AssistedDraftingSettings : IFeatureSettings
     public static readonly string[] DefaultTasks = [AssistedDraftingTasks.Article, AssistedDraftingTasks.Review];
 
     public string[] Tasks { get; init; } = [.. DefaultTasks];
-    /// <summary>RED-05 : les derniers commentaires envoyés (20), leurs caractères chacun (1 000) et en tout (8 000).</summary>
+    /// <summary>RED-05: the last comments sent (20), their characters each (1,000) and in all (8,000).</summary>
     public int Comments { get; init; } = 20;
     public int CommentChars { get; init; } = 1000;
     public int CommentsChars { get; init; } = 8000;
@@ -116,7 +116,7 @@ public record AssistedDraftingSettings : IFeatureSettings
             ?? Range("Request time limit (min)", TimeoutMinutes, MinTimeout, MaxTimeout);
     }
 
-    /// <summary>Les tâches sans doublon, dans l'ordre de RED-01.</summary>
+    /// <summary>The tasks without duplicates, in the order of RED-01.</summary>
     public AssistedDraftingSettings Normalized() => this with { Tasks = [.. AssistedDraftingTasks.Labels.Keys.Where(Tasks.Contains)] };
 
     public IEnumerable<(string Label, string Value)> Traced()
@@ -138,13 +138,13 @@ public record AssistedDraftingSettings : IFeatureSettings
 }
 
 /// <summary>
-/// RED-06 : un brouillon d'article, valeur de la proposition (JSON) et saisie de son acceptation : type (KB-01), titre
-/// (200), résumé (500), contenu Markdown (8 000), mots-clés (10 au plus).
+/// RED-06: an article draft, value of the proposal (JSON) and input of its acceptance: type (KB-01), title (200),
+/// summary (500), Markdown content (8,000), keywords (10 at most).
 /// </summary>
 public record ArticleDraft(string? Type, string? Title, string? Summary, string? Content, string[]? Keywords)
 {
     public const int MaxTitle = 200, MaxSummary = 500, MaxContent = 8000, MaxKeywords = 10, MaxKeywordsText = 300;
-    /// <summary>Le JSON du brouillon : son texte (contenu, titre, résumé, mots-clés) et l'écriture JSON.</summary>
+    /// <summary>The JSON of the draft: its text (content, title, summary, keywords) and the JSON writing.</summary>
     public const int MaxValue = 12000;
 
     public static ArticleDraft? Parse(string? json)
@@ -153,7 +153,7 @@ public record ArticleDraft(string? Type, string? Title, string? Summary, string?
         catch (JsonException) { return null; }
     }
 
-    /// <summary>Textes rognés, mots-clés sans vide ni doublon.</summary>
+    /// <summary>Texts trimmed, keywords without empty ones or duplicates.</summary>
     public ArticleDraft Normalized() => new(Type?.Trim(), Title?.Trim(), Summary?.Trim() ?? "", Content?.Trim(),
         (Keywords ?? []).Select(k => k?.Trim() ?? "").Where(k => k.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
 
@@ -175,25 +175,25 @@ public record ArticleDraft(string? Type, string? Title, string? Summary, string?
 
     public string Json() => JsonSerializer.Serialize(this, JsonSerializerOptions.Web);
 
-    /// <summary>OPT-14 : contrôle de la valeur déposée par le conteneur.</summary>
+    /// <summary>OPT-14: check of the value submitted by the container.</summary>
     public static Task<string?> ValidateAsync(AppDbContext _, object __, string value) =>
         Task.FromResult(Parse(value)?.Normalized().Error() ?? (Parse(value) is null ? "Unreadable article draft: JSON expected." : null));
 }
 
-/// <summary>RED-01, RED-09 : la revue d'un incident majeur remplit la description du problème, ou s'y ajoute.</summary>
+/// <summary>RED-01, RED-09: the review of a major incident fills the description of the problem, or is added to it.</summary>
 public static class ReviewDraft
 {
     public const int MaxLength = 8000;
     public const string Heading = "## Major incident review";
 
-    /// <summary>La description qu'« Remplir la description » propose : la revue seule, ou la description puis la revue sous son intertitre.</summary>
+    /// <summary>The description that "Fill the description" proposes: the review alone, or the description then the review under its heading.</summary>
     public static string Combine(string? current, string review) =>
         string.IsNullOrWhiteSpace(current) ? review : $"{current.TrimEnd()}\n\n{Heading}\n\n{review}";
 }
 
 public static class AssistedDrafting
 {
-    /// <summary>RED-04 : sans compte rendu du conteneur dans le délai réglé, une demande ouverte passe En échec.</summary>
+    /// <summary>RED-04: without a report from the container within the set time, an open request becomes Failed.</summary>
     public static async Task ExpireStaleAsync(AppDbContext db, AssistedDraftingSettings settings, CancellationToken ct = default)
     {
         var now = DateTime.UtcNow;
@@ -204,14 +204,14 @@ public static class AssistedDrafting
                 .SetProperty(r => r.FinishedAt, now).SetProperty(r => r.UpdatedAt, now), ct);
     }
 
-    /// <summary>Identifiants des incidents reliés à un problème, dans un sens ou dans l'autre.</summary>
+    /// <summary>Identifiers of the incidents linked to a problem, one way or the other.</summary>
     public static async Task<List<int>> IncidentsOfProblemAsync(AppDbContext db, int problem) =>
         await db.ItemLinks.AsNoTracking()
             .Where(l => (l.FromType == "problem" && l.FromId == problem && l.ToType == "incident")
                      || (l.ToType == "problem" && l.ToId == problem && l.FromType == "incident"))
             .Select(l => l.FromType == "incident" ? l.FromId : l.ToId).Distinct().ToListAsync();
 
-    /// <summary>RED-03 : le compte et les droits que la demande garde, lus sur l'utilisateur connecté.</summary>
+    /// <summary>RED-03: the account and the rights the request keeps, read from the signed-in user.</summary>
     public static void Stamp(AssistedDraftingRequest r, System.Security.Claims.ClaimsPrincipal user, PerimeterScope scope)
     {
         r.RequestedBy = user.MeKey();
@@ -222,12 +222,12 @@ public static class AssistedDrafting
     }
 }
 
-/// <summary>Demande d'un brouillon (RED-02) : tâche, et la fiche visée (type et identifiant).</summary>
+/// <summary>Request for a draft (RED-02): task, and the targeted record (type and identifier).</summary>
 public record DraftingRequestInput(string? Task, string? TargetType, int TargetId);
 
 /// <summary>
-/// RED-02 à RED-04 : demander un brouillon et suivre sa demande, pour le seul demandeur. La rédaction assistée coupée, les
-/// routes n'existent pas (OPT-04).
+/// RED-02 to RED-04: requesting a draft and following the request, for the requester alone. With assisted drafting
+/// switched off, the routes do not exist (OPT-04).
 /// </summary>
 [ApiController]
 [Route("api/assisted-drafting")]
@@ -238,8 +238,8 @@ public class AssistedDraftingController(AppDbContext db, PerimeterAccess access)
     private string MeKey => User.MeKey();
 
     /// <summary>
-    /// RED-13 : ce que l'interface doit savoir des réglages : les tâches proposées ; RED-11 : la durée habituelle d'une demande
-    /// de chaque tâche (médiane des demandes terminées sur 30 jours, en secondes), affichée pendant la préparation.
+    /// RED-13: what the interface needs to know of the settings: the tasks offered; RED-11: the usual length of a request
+    /// of each task (median of the requests finished over 30 days, in seconds), shown during the preparation.
     /// </summary>
     [HttpGet("settings")]
     public async Task<IActionResult> Settings()
@@ -269,14 +269,14 @@ public class AssistedDraftingController(AppDbContext db, PerimeterAccess access)
         if ((input.TargetType ?? target.TargetType) != target.TargetType)
             return BadRequest(new { message = $"The task “{AssistedDraftingTasks.Labels[task]}” targets a record of type “{target.TargetType}”." });
 
-        // RED-03 : article, quiconque voit l'incident ; revue, qui peut modifier le problème (gestionnaire, PER-06).
+        // RED-03: article, whoever sees the incident; review, whoever can change the problem (manager, PER-06).
         var scope = await access.GetAsync();
         int perimeter;
         if (task == AssistedDraftingTasks.Article)
         {
             var incident = await db.Incidents.AsNoTracking().FirstOrDefaultAsync(i => i.Id == input.TargetId);
             if (incident is null || !scope.Sees(incident.PerimeterId)) return NotFound();
-            // RED-01 : un incident Résolu ou Clos dont la résolution est renseignée.
+            // RED-01: a Resolved or Closed incident whose resolution is filled in.
             if (!Incident.Done.Contains(incident.Status))
                 return BadRequest(new { message = "An article draft is prepared from a resolved or closed incident." });
             if (string.IsNullOrWhiteSpace(incident.Resolution))
@@ -288,7 +288,7 @@ public class AssistedDraftingController(AppDbContext db, PerimeterAccess access)
             var problem = await db.Problems.AsNoTracking().FirstOrDefaultAsync(p => p.Id == input.TargetId);
             if (problem is null || !scope.Sees(problem.PerimeterId)) return NotFound();
             if (!scope.ManagerOn(problem.PerimeterId)) return Forbid();
-            // RED-01 : un problème relié à au moins un incident majeur que le demandeur voit (les autres n'entrent pas, RED-03).
+            // RED-01: a problem linked to at least one major incident the requester sees (the others do not come in, RED-03).
             var linked = await AssistedDrafting.IncidentsOfProblemAsync(db, problem.Id);
             var majors = await db.Incidents.AsNoTracking().Where(i => linked.Contains(i.Id) && i.IsMajor).Select(i => i.PerimeterId).ToListAsync();
             if (!majors.Any(scope.Sees))
@@ -314,13 +314,13 @@ public class AssistedDraftingController(AppDbContext db, PerimeterAccess access)
         }
         catch (DbUpdateException)
         {
-            // Deux demandes simultanées : l'index unique des demandes ouvertes n'en garde qu'une.
+            // Two simultaneous requests: the unique index of the open requests keeps only one.
             return Conflict(new { message = "A draft has just been requested for this record." });
         }
         return Accepted(AssistedDraftingRequestView.From(request));
     }
 
-    /// <summary>RED-04 : état d'une demande, pour son seul demandeur ; une autre n'existe pas.</summary>
+    /// <summary>RED-04: state of a request, for its requester alone; for anyone else it does not exist.</summary>
     [HttpGet("requests/{id:int}")]
     public async Task<IActionResult> Get(int id)
     {
@@ -330,8 +330,8 @@ public class AssistedDraftingController(AppDbContext db, PerimeterAccess access)
     }
 
     /// <summary>
-    /// Les demandes de l'utilisateur sur une fiche, les plus récentes d'abord (10) : l'état « En préparation… » se retrouve
-    /// en revenant sur la fiche.
+    /// The user's requests on a record, newest first (10): the "Preparing…" state is found again on coming back to
+    /// the record.
     /// </summary>
     [HttpGet("requests")]
     public async Task<IActionResult> List([FromQuery] string targetType, [FromQuery] int targetId)
@@ -344,19 +344,19 @@ public class AssistedDraftingController(AppDbContext db, PerimeterAccess access)
     }
 }
 
-/// <summary>Compte rendu du conteneur : nouvel état, motif d'un échec, brouillons écartés par la validation.</summary>
+/// <summary>Report of the container: new state, reason for a failure, drafts set aside by validation.</summary>
 public record DraftingReport(string? Status, string? Reason, int? DiscardedSchema, int? DiscardedFacts);
 
-/// <summary>RED-08 : noms de forme <c>prenom.nom</c> relevés dans les sources, à vérifier dans l'annuaire.</summary>
+/// <summary>RED-08: names of the <c>firstname.lastname</c> form found in the sources, to be checked in the directory.</summary>
 public record DraftingAccountsInput(List<string?>? Names);
 
-/// <summary>Un enregistrement lié, tel que le demandeur le voit.</summary>
+/// <summary>A linked record, as the requester sees it.</summary>
 public record DraftingLinkView(string Type, int Id, string Reference, string Title, string Status);
 
 /// <summary>
-/// RED-03, RED-04, RED-05, OPT-13 : le conteneur lit la demande annoncée par le fil (<c>drafting.requested</c>), en rend
-/// compte, et lit ses sources — la fiche, ses liens, ses commentaires et sa chronologie — avec les droits du demandeur,
-/// dans les vues de l'API publique. Une demande finie ne se lit plus, ni ses sources (409).
+/// RED-03, RED-04, RED-05, OPT-13: the container reads the request announced by the stream (<c>drafting.requested</c>),
+/// reports on it, and reads its sources — the record, its links, its comments and its timeline — with the requester's
+/// rights, in the views of the public API. A finished request can no longer be read, nor its sources (409).
 /// </summary>
 [ApiController]
 [Route("internal/assisted-drafting/requests")]
@@ -365,12 +365,12 @@ public record DraftingLinkView(string Type, int Id, string Reference, string Tit
 public partial class InternalAssistedDraftingController(AppDbContext db, OrganisationClock clock) : ControllerBase
 {
     private static readonly string[] SourceTypes = ["incident", "problem"];
-    /// <summary>Noms soumis à l'annuaire par demande, au plus (RED-08).</summary>
+    /// <summary>Names submitted to the directory per request, at most (RED-08).</summary>
     public const int MaxAccountNames = 50;
 
     [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9-]{0,40}\.[A-Za-z][A-Za-z0-9-]{0,40}$")] private static partial Regex AccountName();
 
-    /// <summary>La demande ouverte, après expiration des demandes muettes ; sinon la réponse à rendre.</summary>
+    /// <summary>The open request, after the silent requests have expired; otherwise the response to return.</summary>
     private async Task<(AssistedDraftingRequest? Request, IActionResult? Refusal)> ActiveAsync(int id, bool tracked = false)
     {
         await AssistedDrafting.ExpireStaleAsync(db, await AssistedDraftingSettings.ReadAsync(db));
@@ -387,20 +387,20 @@ public partial class InternalAssistedDraftingController(AppDbContext db, Organis
         var (r, refusal) = await ActiveAsync(id);
         if (refusal is not null) return refusal;
         var settings = await AssistedDraftingSettings.ReadAsync(db);
-        // RED-08 : le périmètre de la fiche, nommé dans les avertissements d'un brouillon d'article.
+        // RED-08: the perimeter of the record, named in the warnings of an article draft.
         var perimeterName = await db.Perimeters.AsNoTracking().Where(p => p.Id == r!.PerimeterId).Select(p => p.Name).FirstOrDefaultAsync();
         return Ok(new
         {
             r!.Id, r.Task, r.TargetType, r.TargetId, r.PerimeterId, PerimeterName = perimeterName, r.Status, r.RequestedAt,
-            // RED-05, ORG-12 : les dates des sources s'écrivent dans le fuseau de l'organisation, nommé.
+            // RED-05, ORG-12: the dates of the sources are written in the organisation's time zone, named.
             TimeZone = clock.ZoneId,
             Limits = new { settings.Comments, settings.CommentChars, settings.CommentsChars },
         });
     }
 
     /// <summary>
-    /// RED-04 : Demandée → En cours ou En échec ; En cours → En cours (la garde vivante), En échec, ou Terminée si son
-    /// brouillon est déposé. Le dépôt du brouillon la termine déjà ; une demande finie ne change plus (409).
+    /// RED-04: Requested → In progress or Failed; In progress → In progress (keeps it alive), Failed, or Finished if its
+    /// draft is submitted. Submitting the draft already finishes it; a finished request no longer changes (409).
     /// </summary>
     [HttpPost("{id:int}")]
     public async Task<IActionResult> Report(int id, DraftingReport report)
@@ -412,7 +412,7 @@ public partial class InternalAssistedDraftingController(AppDbContext db, Organis
             return BadRequest(new { message = $"Unknown status: “{next}”. Values: {string.Join(", ", AssistedDraftingRequest.Statuses)}." });
         if ((report.Reason?.Length ?? 0) > 500 || report.DiscardedSchema < 0 || report.DiscardedFacts < 0)
             return BadRequest(new { message = "Reason of 500 characters at most; positive counts." });
-        // Le brouillon déposé a terminé la demande : le compte rendu qui suit n'apporte plus que ses comptes.
+        // The submitted draft has finished the request: the report that follows only brings its counts.
         var finishedByDraft = r.Status == AssistedDraftingRequest.Done && next == AssistedDraftingRequest.Done;
         if (refusal is not null && !finishedByDraft) return refusal;
         var allowed = r.Status switch
@@ -437,7 +437,7 @@ public partial class InternalAssistedDraftingController(AppDbContext db, Organis
         return Ok(new { r.Id, r.Status });
     }
 
-    /// <summary>Une fiche source, si le demandeur la voit ; sinon 404, comme pour lui.</summary>
+    /// <summary>A source record, if the requester sees it; otherwise 404, as for them.</summary>
     private async Task<(AssistedDraftingRequest? Request, LinkTarget? Target, IActionResult? Refusal)> SourceAsync(int id, string type, int recordId)
     {
         var (r, refusal) = await ActiveAsync(id);
@@ -448,8 +448,8 @@ public partial class InternalAssistedDraftingController(AppDbContext db, Organis
     }
 
     /// <summary>
-    /// RED-05 : un incident (vue publique, ses incidents enfants visibles) ou un problème (vue publique), et leurs liens
-    /// visibles du demandeur (PER-08).
+    /// RED-05: an incident (public view, its visible child incidents) or a problem (public view), and their links
+    /// visible to the requester (PER-08).
     /// </summary>
     [HttpGet("{id:int}/records/{type}/{recordId:int}")]
     public async Task<IActionResult> Record(int id, string type, int recordId)
@@ -481,7 +481,7 @@ public partial class InternalAssistedDraftingController(AppDbContext db, Organis
         return Ok(new { Problem = ProblemView.From(problem), Links = links });
     }
 
-    /// <summary>RED-05, SOC-24 : les commentaires que le demandeur lit — publics, et notes de travail s'il y a droit.</summary>
+    /// <summary>RED-05, SOC-24: the comments the requester reads — public ones, and work notes if they have the right.</summary>
     [HttpGet("{id:int}/records/{type}/{recordId:int}/comments")]
     public async Task<IActionResult> Comments(int id, string type, int recordId)
     {
@@ -495,7 +495,7 @@ public partial class InternalAssistedDraftingController(AppDbContext db, Organis
         return Ok(new { Comments = comments });
     }
 
-    /// <summary>RED-05 : la chronologie, tirée du journal d'audit de la fiche, dans la vue de l'historique.</summary>
+    /// <summary>RED-05: the timeline, taken from the record's audit log, in the view of the history.</summary>
     [HttpGet("{id:int}/records/{type}/{recordId:int}/history")]
     public async Task<IActionResult> History(int id, string type, int recordId)
     {
@@ -506,9 +506,9 @@ public partial class InternalAssistedDraftingController(AppDbContext db, Organis
     }
 
     /// <summary>
-    /// RED-08, OPT-24 : parmi les noms de forme <c>prenom.nom</c> relevés dans les sources, ceux qui sont des comptes de
-    /// l'annuaire ; le conteneur les déclare comme comptes, jamais rétablis dans un article, au lieu de les prendre pour des
-    /// noms d'hôte. 50 noms au plus ; un nom d'une autre forme est ignoré ; annuaire injoignable : 503.
+    /// RED-08, OPT-24: among the names of the <c>firstname.lastname</c> form found in the sources, those that are directory
+    /// accounts; the container declares them as accounts, never restored in an article, instead of taking them for host
+    /// names. 50 names at most; a name of another form is ignored; directory unreachable: 503.
     /// </summary>
     [HttpPost("{id:int}/accounts")]
     public async Task<IActionResult> Accounts(int id, DraftingAccountsInput input, [FromServices] IAccountDirectory directory,

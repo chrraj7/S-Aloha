@@ -9,10 +9,10 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Controllers;
 
 /// <summary>
-/// Tâches de scan (CFG-46) : paramétrage par les gestionnaires de leurs périmètres,
-/// lancement manuel, suppression par l'Admin. Une tâche qui utilise un identifiant du coffre
-/// est fixée par l'Admin (type, cible, port, identifiant) : un gestionnaire, qui ne lit jamais
-/// les secrets (CFG-45), ne peut pas les faire envoyer à un hôte de son choix.
+/// Scan tasks (CFG-46): set up by the managers of their perimeters, manual launch, deletion by
+/// the Admin. A task that uses a credential of the vault is fixed by the Admin (type, target,
+/// port, credential): a manager, who never reads the secrets (CFG-45), cannot have them sent to a
+/// host of their choice.
 /// </summary>
 [ApiController]
 [Route("api/discovery/jobs")]
@@ -85,7 +85,7 @@ public class DiscoveryJobsController(AppDbContext db, PerimeterAccess access, Di
         return NoContent();
     }
 
-    /// <summary>Lancement immédiat, hors fenêtre : la tâche rejoint la file d'exécution (202).</summary>
+    /// <summary>Immediate launch, outside the window: the task joins the run queue (202).</summary>
     [HttpPost("{id:int}/run")]
     public async Task<IActionResult> Run(int id)
     {
@@ -99,7 +99,7 @@ public class DiscoveryJobsController(AppDbContext db, PerimeterAccess access, Di
         return Accepted(new { job.Id, job.LastStatus });
     }
 
-    /// <summary>Refus d'un gestionnaire sur une tâche avec identifiant du coffre (CFG-46).</summary>
+    /// <summary>Refusal for a manager on a task with a credential of the vault (CFG-46).</summary>
     public const string CredentialReserved =
         "A job that uses a credential from the vault is created, and its type, target, port or credential changed, by the Admin only.";
 
@@ -117,7 +117,7 @@ public class DiscoveryJobsController(AppDbContext db, PerimeterAccess access, Di
         else if (dto.ScanType != "ActiveDirectory" && IpRange.Validate(target) is { } rangeError) return Bad(rangeError);
         var ports = dto.ScanType == "IpSweep" ? (string.IsNullOrWhiteSpace(dto.PortList) ? DiscoveryJob.DefaultPorts : dto.PortList) : "";
         if (dto.ScanType == "IpSweep" && IpRange.Ports(ports, out var portError) is null) return Bad(portError ?? "Invalid TCP ports.");
-        // SSH, WinRM : un seul port, 22 ou 5986 par défaut (CFG-52, CFG-57).
+        // SSH, WinRM: a single port, 22 or 5986 by default (CFG-52, CFG-57).
         if (dto.ScanType is "Ssh" or "WinRm" && !string.IsNullOrWhiteSpace(dto.PortList))
         {
             if (IpRange.Ports(dto.PortList, out var sshError) is not [_])
@@ -159,8 +159,8 @@ public class DiscoveryJobsController(AppDbContext db, PerimeterAccess access, Di
             return Bad(expected.Length == 0 ? "An IP sweep uses no credential."
                 : $"A {dto.ScanType} scan expects a credential {string.Join(" ou ", expected)}, not {credential.CredentialType}.");
 
-        // Une tâche qui utilise un identifiant du coffre : l'Admin seul la crée et en fixe le type, la
-        // cible, le port et l'identifiant ; le gestionnaire la lance, la planifie, l'active (CFG-46).
+        // A task that uses a credential of the vault: only the Admin creates it and sets its type, target,
+        // port and credential; the manager launches, schedules and enables it (CFG-46).
         if (!User.IsInRole("Admin") && (credential is not null || job.CredentialId is not null)
             && (job.Id == 0 || credential?.Id != job.CredentialId || dto.ScanType != job.ScanType
                 || target != job.TargetRange || ports != job.PortList))

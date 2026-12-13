@@ -7,10 +7,10 @@ using SAloha.Api.Core.Features;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 
 /// <summary>
-/// CMA-10 : mesure de la CMDB assistée, par tâche, sur 30 et 90 jours : la part des propositions acceptées, corrigées,
-/// rejetées et expirées (les ouvertes attendent leur décision et ne comptent pas encore), la part des réponses non
-/// conformes du modèle et la durée moyenne de ses appels (traces OPT-27), et la durée des analyses terminées.
-/// Administration › Fonctionnalités optionnelles › CMDB assistée.
+/// CMA-10: measurement of the assisted CMDB, per task, over 30 and 90 days: the share of proposals accepted, corrected,
+/// rejected and expired (open ones wait for their decision and do not count yet), the share of non-compliant answers
+/// of the model and the average length of its calls (OPT-27 traces), and the length of finished analyses.
+/// Administration › Optional features › Assisted CMDB.
 /// </summary>
 [ApiController]
 [Route("api/admin/assisted-cmdb/metrics")]
@@ -18,14 +18,14 @@ namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 [RequiresFeature(FeatureCatalog.AssistedCmdb)]
 public class AssistedCmdbMetricsController(AppDbContext db) : ControllerBase
 {
-    /// <summary>L'aide au sas (CMA-08) : tâche des traces du conteneur, et des propositions sur les actifs.</summary>
+    /// <summary>The staging help (CMA-08): task of the container's traces, and of the proposals on assets.</summary>
     public const string Staging = "staging";
 
-    /// <summary>Tâches mesurées, dans l'ordre de la page, et leur libellé.</summary>
+    /// <summary>Measured tasks, in the order of the page, and their label.</summary>
     private static readonly (string Task, string Label)[] Measured =
         [.. AssistedCmdbTasks.Labels.Select(t => (t.Key, t.Value)), (Staging, "Staging area help")];
 
-    /// <summary>Tâche d'une proposition : d'après son champ sur un CI (CMA-02), l'aide au sas sur un actif.</summary>
+    /// <summary>Task of a proposal: from its field on a CI (CMA-02), the staging help on an asset.</summary>
     public static string? TaskOf(string targetType, string field) => targetType switch
     {
         "ci" => AssistedCmdbProposalsController.TaskOfField.GetValueOrDefault(field),
@@ -33,13 +33,13 @@ public class AssistedCmdbMetricsController(AppDbContext db) : ControllerBase
         _ => null,
     };
 
-    /// <summary>Décisions d'une tâche : décidées (acceptées, corrigées, rejetées, expirées), en attente, et leurs parts.</summary>
+    /// <summary>Decisions of a task: decided (accepted, corrected, rejected, expired), waiting, and their shares.</summary>
     public record Decided(int Total, int Accepted, int Corrected, int Rejected, int Expired, int Pending,
         int AcceptedShare, int CorrectedShare, int RejectedShare, int ExpiredShare);
 
     private static int Share(int n, int total) => total == 0 ? 0 : (int)Math.Round(n * 100.0 / total);
 
-    /// <summary>Décisions des propositions d'une tâche (statuts) ; les ouvertes attendent et ne comptent pas encore.</summary>
+    /// <summary>Decisions on the proposals of a task (statuses); open ones wait and do not count yet.</summary>
     public static Decided DecisionsOf(IEnumerable<string> statuses)
     {
         var l = statuses.ToList();
@@ -51,8 +51,8 @@ public class AssistedCmdbMetricsController(AppDbContext db) : ControllerBase
     }
 
     /// <summary>
-    /// CMA-13 : par tâche, les décisions des propositions (sans les réponses du modèle ni les durées, qui restent à
-    /// l'Admin) : le reporting des gestionnaires, sur la période et les périmètres gérés (REP-70).
+    /// CMA-13: per task, the decisions on the proposals (without the model's answers or the durations, which stay with
+    /// the Admin): the managers' reporting, over the period and the managed perimeters (REP-70).
     /// </summary>
     public static List<object> Tasks(IEnumerable<(string TargetType, string Field, string Status)> proposals)
     {
@@ -93,7 +93,7 @@ public class AssistedCmdbMetricsController(AppDbContext db) : ControllerBase
                 Tasks = Measured.Select(m =>
                 {
                     var d = DecisionsOf(proposals.Where(p => p.Task == m.Task && p.CreatedAt >= from).Select(p => p.Status));
-                    // OPT-25 : chaque appel valide rend une réponse conforme ; ses réponses écartées sont comptées à part.
+                    // OPT-25: each valid call gives a compliant answer; its answers set aside are counted separately.
                     var traced = calls.Where(c => c.Task == m.Task && c.At >= from).ToList();
                     var nonConforming = traced.Sum(c => c.Rejected);
                     var responses = nonConforming + traced.Count(c => c.Outcome == LanguageModelCall.Valid);

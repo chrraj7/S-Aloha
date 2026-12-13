@@ -12,10 +12,10 @@ using SAloha.Api.Core.Data;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 /// <summary>
-/// Client HTTPS d'une API d'hyperviseur (CFG-54). Le certificat est vérifié par l'autorité de
-/// certification ; s'il ne l'est pas (certificat autosigné, courant sur Proxmox VE et vCenter),
-/// son empreinte est retenue au premier contact, comme une clé d'hôte SSH (CFG-53) : un
-/// certificat différent ensuite coupe la connexion avant l'envoi de l'identifiant.
+/// HTTPS client of a hypervisor API (CFG-54). The certificate is checked against the certification
+/// authority; if it is not trusted (self-signed certificate, common on Proxmox VE and vCenter), its
+/// fingerprint is kept at first contact, like an SSH host key (CFG-53): a different certificate
+/// afterwards cuts the connection before the credential is sent.
 /// </summary>
 public sealed class HypervisorApi : IDisposable
 {
@@ -23,7 +23,7 @@ public sealed class HypervisorApi : IDisposable
     private readonly HttpClient _http;
     private readonly ConcurrentDictionary<string, SshHostKey> _known;
     public Uri BaseUri { get; }
-    /// <summary>Certificat changé : la connexion a été refusée.</summary>
+    /// <summary>Certificate changed: the connection was refused.</summary>
     public bool CertificateRefused { get; private set; }
 
     private HypervisorApi(Uri baseUri, int perimeter, ConcurrentDictionary<string, SshHostKey> known, ICredentials? credentials)
@@ -44,7 +44,7 @@ public sealed class HypervisorApi : IDisposable
         _http = new HttpClient(handler) { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(TimeoutSeconds) };
     }
 
-    /// <summary>Empreinte SHA-256 (base64) d'un certificat.</summary>
+    /// <summary>SHA-256 fingerprint (base64) of a certificate.</summary>
     public static string Fingerprint(X509Certificate certificate) => Convert.ToBase64String(SHA256.HashData(certificate.GetRawCertData()));
 
     private bool TrustUnverified(int perimeter, X509Certificate certificate)
@@ -54,7 +54,7 @@ public sealed class HypervisorApi : IDisposable
         return trusted;
     }
 
-    /// <summary>URL d'API valide (https, hôte, port facultatif) ou message d'erreur.</summary>
+    /// <summary>Valid API URL (https, host, optional port) or error message.</summary>
     public static string? Validate(string? target) =>
         Uri.TryCreate(target?.Trim(), UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.Host.Length > 0
             && uri.AbsolutePath is "/" or "" && string.IsNullOrEmpty(uri.Query)
@@ -71,21 +71,21 @@ public sealed class HypervisorApi : IDisposable
     }
 
     /// <summary>
-    /// Client d'un hôte parmi d'autres (WinRM, CFG-57) : les certificats retenus du périmètre sont
-    /// chargés une fois par la tâche et partagés entre hôtes ; <paramref name="credentials"/>
-    /// porte l'authentification négociée par HTTP (NTLM).
+    /// Client of one host among others (WinRM, CFG-57): the certificates kept for the perimeter are
+    /// loaded once by the task and shared between hosts; <paramref name="credentials"/> carries the
+    /// authentication negotiated over HTTP (NTLM).
     /// </summary>
     public static HypervisorApi ForHost(Uri baseUri, int perimeter, ConcurrentDictionary<string, SshHostKey> known, ICredentials? credentials) =>
         new(baseUri, perimeter, known, credentials);
 
-    /// <summary>Certificats nouveaux ou changés : enregistrés après la collecte.</summary>
+    /// <summary>New or changed certificates: saved after the collection.</summary>
     public async Task SaveTrustAsync(AppDbContext db, CancellationToken ct)
     {
         foreach (var key in _known.Values.Where(k => k.Id == 0)) db.SshHostKeys.Add(key);
         await db.SaveChangesAsync(ct);
     }
 
-    /// <summary>Envoi d'un corps brut (SOAP de WS-Management) ; réponse texte, ou exception avec le motif.</summary>
+    /// <summary>Sending of a raw body (WS-Management SOAP); text response, or exception with the reason.</summary>
     public async Task<string> PostRawAsync(string path, string body, string contentType, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, path.TrimStart('/'))
@@ -104,7 +104,7 @@ public sealed class HypervisorApi : IDisposable
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
                 throw new UnauthorizedAccessException($"Access refused by {BaseUri.Host} ({(int)response.StatusCode}).");
             var text = await response.Content.ReadAsStringAsync(ct);
-            // WS-Management signale ses fautes en 500 avec un corps SOAP : l'appelant le lit.
+            // WS-Management reports its faults as 500 with a SOAP body: the caller reads it.
             if (!response.IsSuccessStatusCode && (int)response.StatusCode != 500)
                 throw new InvalidOperationException($"{BaseUri.Host}: POST {path} answered {(int)response.StatusCode}.");
             return text;
@@ -149,9 +149,9 @@ public sealed class HypervisorApi : IDisposable
 }
 
 /// <summary>
-/// Collecteur Proxmox VE (CFG-54) : nœuds de la grappe et machines virtuelles (QEMU) et
-/// conteneurs (LXC), en lecture seule avec un jeton d'API (rôle PVEAuditor suffisant). Chaque
-/// machine porte son nœud : la relation « Héberge » est proposée au gestionnaire (CFG-55).
+/// Proxmox VE collector (CFG-54): nodes of the cluster and virtual machines (QEMU) and containers
+/// (LXC), read-only with an API token (PVEAuditor role is enough). Each machine carries its node:
+/// the "Hosts" relationship is proposed to the manager (CFG-55).
 /// </summary>
 public class ProxmoxCollector(AppDbContext db) : IDiscoveryCollector
 {
@@ -190,7 +190,7 @@ public class ProxmoxCollector(AppDbContext db) : IDiscoveryCollector
 
     private static JsonElement Data(JsonElement e) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty("data", out var d) ? d : default;
 
-    /// <summary>Adresse MAC de la première carte (QEMU « virtio=BC:24:11:…,bridge=… », LXC « hwaddr=… »).</summary>
+    /// <summary>MAC address of the first card (QEMU "virtio=BC:24:11:…,bridge=…", LXC "hwaddr=…").</summary>
     public static string? MacOf(JsonElement config)
     {
         for (var i = 0; i < 8; i++)
@@ -205,7 +205,7 @@ public class ProxmoxCollector(AppDbContext db) : IDiscoveryCollector
         return null;
     }
 
-    /// <summary>Système d'après <c>ostype</c> (l26, win11, w2k22… ; debian, ubuntu… pour LXC).</summary>
+    /// <summary>System from <c>ostype</c> (l26, win11, w2k22…; debian, ubuntu… for LXC).</summary>
     public static string? OsType(string? ostype) => ostype switch
     {
         null or "" => null,
@@ -222,9 +222,9 @@ public class ProxmoxCollector(AppDbContext db) : IDiscoveryCollector
 }
 
 /// <summary>
-/// Collecteur VMware vCenter (CFG-54), par l'API vSphere Automation (vCenter 7 et suivants) :
-/// hôtes ESXi et machines virtuelles de chaque hôte, en lecture seule (rôle Lecture seule
-/// suffisant). Chaque VM porte son hôte : la relation « Héberge » est proposée (CFG-55).
+/// VMware vCenter collector (CFG-54), through the vSphere Automation API (vCenter 7 and later):
+/// ESXi hosts and the virtual machines of each host, read-only (Read-only role is enough). Each VM
+/// carries its host: the "Hosts" relationship is proposed (CFG-55).
 /// </summary>
 public class VCenterCollector(AppDbContext db) : IDiscoveryCollector
 {
@@ -272,7 +272,7 @@ public class VCenterCollector(AppDbContext db) : IDiscoveryCollector
         }
     }
 
-    /// <summary>MAC de la première carte : <c>nics</c> est un objet (clé → carte) dans l'API /api.</summary>
+    /// <summary>MAC of the first card: <c>nics</c> is an object (key → card) in the /api API.</summary>
     public static string? MacOf(JsonElement detail)
     {
         if (detail.ValueKind != JsonValueKind.Object || !detail.TryGetProperty("nics", out var nics)) return null;
@@ -281,7 +281,7 @@ public class VCenterCollector(AppDbContext db) : IDiscoveryCollector
         return cards.Select(c => CiRules.NormalizeMac(HypervisorApi.Str(c, "mac_address"))).FirstOrDefault(m => m is not null);
     }
 
-    /// <summary>Système déclaré par les VMware Tools, sinon le type d'invité de la VM (« UBUNTU_64 »).</summary>
+    /// <summary>System declared by the VMware Tools, otherwise the guest type of the VM ("UBUNTU_64").</summary>
     public static string? GuestOs(JsonElement identity, string? guestType)
     {
         if (identity.ValueKind == JsonValueKind.Object && identity.TryGetProperty("full_name", out var full)

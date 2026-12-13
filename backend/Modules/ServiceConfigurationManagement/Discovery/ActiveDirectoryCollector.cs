@@ -3,15 +3,15 @@ using Novell.Directory.Ldap;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 /// <summary>
-/// Comptes d'ordinateur actifs de l'annuaire (LDAP / LDAPS) : nom DNS, système et version.
-/// Recherche paginée (un AD limite une page à 1 000 résultats). Liaison avec le compte de
-/// domaine choisi dans le coffre, sinon avec le compte de service de l'API ; base de la
-/// recherche : la cible de la tâche, sinon <c>Ldap:BaseDn</c>.
+/// Active computer accounts of the directory (LDAP / LDAPS): DNS name, system and version.
+/// Paged search (an AD limits a page to 1,000 results). Bind with the domain account chosen
+/// in the vault, otherwise with the API's service account; base of the search: the task's
+/// target, otherwise <c>Ldap:BaseDn</c>.
 /// </summary>
 public class ActiveDirectoryCollector(IConfiguration config) : IDiscoveryCollector
 {
     public string ScanType => "ActiveDirectory";
-    // Comptes d'ordinateur non désactivés (bit 2 de userAccountControl).
+    // Computer accounts not disabled (bit 2 of userAccountControl).
     private const string Filter = "(&(objectCategory=computer)(!(userAccountControl:1.2.840.113556.1.4.803:=2)))";
     private static readonly string[] Attributes = ["name", "dNSHostName", "operatingSystem", "operatingSystemVersion", "distinguishedName"];
 
@@ -19,7 +19,7 @@ public class ActiveDirectoryCollector(IConfiguration config) : IDiscoveryCollect
     {
         var timeoutMs = (int.TryParse(config["Ldap:TimeoutSeconds"], out var s) && s > 0 ? s : 5) * 1000;
         using var conn = new LdapConnection { SecureSocketLayer = bool.Parse(config["Ldap:UseSsl"] ?? "false"), ConnectionTimeout = timeoutMs };
-        Core.Auth.LdapTls.Apply(conn, config);   // LDAPS : autorité de l'annuaire (S2)
+        Core.Auth.LdapTls.Apply(conn, config);   // LDAPS: the directory's authority (S2)
         var constraints = conn.Constraints;
         constraints.TimeLimit = timeoutMs * 6;
         conn.Constraints = constraints;
@@ -30,7 +30,7 @@ public class ActiveDirectoryCollector(IConfiguration config) : IDiscoveryCollect
         await conn.BindAsync(dn, password);
 
         var baseDn = string.IsNullOrWhiteSpace(context.Job.TargetRange) ? config["Ldap:BaseDn"]! : context.Job.TargetRange.Trim();
-        // Références d'un AD (Configuration, zones DNS) sautées : voir LdapService.SearchEntriesAsync.
+        // Referrals of an AD (Configuration, DNS zones) skipped: see LdapService.SearchEntriesAsync.
         var entries = await Core.Auth.LdapService.SearchEntriesAsync(conn, baseDn, Filter, Attributes, 1000, ct);
         return entries.Select(e =>
         {
@@ -44,7 +44,7 @@ public class ActiveDirectoryCollector(IConfiguration config) : IDiscoveryCollect
         }).Where(o => o.Hostname is not null).ToList();
     }
 
-    /// <summary>Nom de liaison d'un compte de domaine : UPN ou DOMAINE\compte tels quels, sinon préfixé du domaine.</summary>
+    /// <summary>Bind name of a domain account: UPN or DOMAIN\account as they are, otherwise prefixed with the domain.</summary>
     private static string BindName(DiscoveryCredential c)
     {
         var user = c.Username ?? "";

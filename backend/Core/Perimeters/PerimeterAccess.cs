@@ -5,25 +5,23 @@ using SAloha.Api.Core.Data;
 namespace SAloha.Api.Core.Perimeters;
 
 /// <summary>
-/// Portée de l'utilisateur connecté : son rôle effectif sur chaque périmètre
-/// (PER-03). Admin : portée globale. Sinon, le plus élevé des rôles que lui
-/// donnent ses affectations directes et celles de ses groupes AD (SOC-10), sur
-/// les périmètres non supprimés. Un compte qu'aucune affectation ne désigne (ni
-/// directement ni par ses groupes) est réputé affecté à « Organisation » avec son
-/// rôle AD (PER-10, ADR-0014 D3) : la première affectation créée par l'Admin ne
-/// coupe pas l'accès des autres.
+/// Scope of the signed-in user: their effective role on each perimeter (PER-03). Admin: global scope. Otherwise, the
+/// highest of the roles their direct assignments and those of their AD groups give them (SOC-10), on the perimeters that
+/// are not deleted. An account that no assignment names (neither directly nor through its groups) is deemed assigned to
+/// "Organisation" with its AD role (PER-10, ADR-0014 D3): the first assignment created by the Admin does not cut off
+/// the others' access.
 /// </summary>
 public sealed class PerimeterScope(bool global, IReadOnlyDictionary<int, string> roles)
 {
     public bool Global => global;
-    /// <summary>Périmètres où l'utilisateur a un rôle (vide pour l'Admin : il les a tous).</summary>
+    /// <summary>Perimeters where the user has a role (empty for the Admin: they have them all).</summary>
     public IReadOnlyCollection<int> Ids => roles.Keys.ToList();
     public IReadOnlyDictionary<int, string> Roles => roles;
     public bool Sees(int perimeterId) => global || roles.ContainsKey(perimeterId);
     public bool ManagerOn(int perimeterId) => global || roles.GetValueOrDefault(perimeterId) == "Manager";
-    /// <summary>Périmètres où l'utilisateur est gestionnaire (blocs de décision de la console, PER-09).</summary>
+    /// <summary>Perimeters where the user is a manager (decision blocks of the console, PER-09).</summary>
     public IReadOnlyCollection<int> ManagedIds => roles.Where(r => r.Value == "Manager").Select(r => r.Key).ToList();
-    /// <summary>Extrémité de lien ou résultat de recherche visible : dans ses périmètres, ou partagé (PER-05, PER-08).</summary>
+    /// <summary>Visible end of a link or search result: within one's perimeters, or shared (PER-05, PER-08).</summary>
     public bool Sees(Links.LinkTarget t) => t.Shared || Sees(t.PerimeterId);
 }
 
@@ -42,8 +40,8 @@ public class PerimeterAccess(AppDbContext db, IHttpContextAccessor http)
     }
 
     /// <summary>
-    /// Rôle par périmètre d'un compte, d'après ses affectations directes ou par groupe ; sans
-    /// aucune affectation, son rôle AD vaut sur « Organisation » (PER-10).
+    /// Role per perimeter of an account, from its direct or group assignments; without any assignment, its AD role
+    /// applies on "Organisation" (PER-10).
     /// </summary>
     public static async Task<Dictionary<int, string>> RolesAsync(AppDbContext db, string me, IReadOnlyCollection<string> groups, string adRole)
     {
@@ -51,16 +49,16 @@ public class PerimeterAccess(AppDbContext db, IHttpContextAccessor http)
             .Where(a => a.Perimeter!.DeletedAt == null
                         && (a.PrincipalType == "Group" ? groups.Contains(a.PrincipalId.ToLower()) : a.PrincipalId.ToLower() == me))
             .Select(a => new { a.PerimeterId, a.Role }).ToListAsync();
-        // ADR-0014 D4 : le rôle par périmètre prime sur le rôle AD (un User AD peut être Manager d'un périmètre).
+        // ADR-0014 D4: the role per perimeter prevails over the AD role (an AD User can be Manager of a perimeter).
         return mine.Count == 0
             ? new Dictionary<int, string> { [Perimeter.DefaultId] = adRole }
             : mine.GroupBy(a => a.PerimeterId).ToDictionary(g => g.Key, g => g.Any(a => a.Role == "Manager") ? "Manager" : "User");
     }
 
     /// <summary>
-    /// INC-13 : un autre compte est-il gestionnaire de ce périmètre ? Admin partout ; sinon
-    /// rôle par périmètre (PER-03). Null si le compte est inconnu de l'annuaire ou hors des
-    /// groupes autorisés ; l'annuaire injoignable lève une exception.
+    /// INC-13: is another account a manager of this perimeter? Admin everywhere; otherwise role per perimeter (PER-03).
+    /// Null if the account is unknown to the directory or outside the allowed groups; an unreachable directory raises an
+    /// exception.
     /// </summary>
     public static async Task<bool?> IsManagerAsync(AppDbContext db, IUserDirectory directory, string username, int perimeterId)
     {
@@ -73,9 +71,8 @@ public class PerimeterAccess(AppDbContext db, IHttpContextAccessor http)
     }
 
     /// <summary>
-    /// PER-04 : périmètre d'un nouvel enregistrement — celui demandé, ou l'unique périmètre
-    /// de l'utilisateur (« Organisation » pour l'Admin). Refus : périmètre à choisir (400),
-    /// hors de ses périmètres (403), supprimé (400).
+    /// PER-04: perimeter of a new record — the one requested, or the user's only perimeter ("Organisation" for the
+    /// Admin). Refusal: perimeter to choose (400), outside one's perimeters (403), deleted (400).
     /// </summary>
     public async Task<(int? Id, string? Error, bool Forbidden)> ChooseAsync(int? requested)
     {
@@ -89,7 +86,7 @@ public class PerimeterAccess(AppDbContext db, IHttpContextAccessor http)
         return (id, null, false);
     }
 
-    /// <summary>PER-07 : déplacer un enregistrement exige d'être gestionnaire des deux périmètres (ou Admin).</summary>
+    /// <summary>PER-07: moving a record requires being a manager of both perimeters (or Admin).</summary>
     public async Task<(string? Error, bool Forbidden)> CheckMoveAsync(int from, int to)
     {
         var scope = await GetAsync();

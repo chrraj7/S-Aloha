@@ -5,7 +5,7 @@ using SAloha.Api.Core.Records;
 
 namespace SAloha.Api.Modules.ProjectManagement;
 
-/// <summary>Phases (cycle en V) et étapes de gestion (PRINCE2) — PRJ-10, PRJ-20, PRJ-21.</summary>
+/// <summary>Phases (V-model) and management stages (PRINCE2) — PRJ-10, PRJ-20, PRJ-21.</summary>
 [Route("api/projects/{projectId:int}/phases")]
 public class PhasesController(AppDbContext db) : ProjectPartController<ProjectPhase, PhaseDto, ProjectPhaseView>(db)
 {
@@ -25,7 +25,7 @@ public class PhasesController(AppDbContext db) : ProjectPartController<ProjectPh
         e.PlannedStart = Dates.Utc(dto.PlannedStart); e.PlannedEnd = Dates.Utc(dto.PlannedEnd);
         if (e.PlannedStart is not null && e.PlannedEnd is not null && e.PlannedEnd < e.PlannedStart)
             return "The planned end comes before the planned start.";
-        // PRJ-21 : une étape PRINCE2 ne se termine que par la validation de fin d'étape.
+        // PRJ-21: a PRINCE2 stage only ends through the end-of-stage validation.
         if (dto.Status == "Done" && e.Kind == "Step" && e.ApprovedAt is null)
             return "A step ends with its end-of-step approval.";
         e.Status = dto.Status ?? e.Status;
@@ -34,27 +34,27 @@ public class PhasesController(AppDbContext db) : ProjectPartController<ProjectPh
 
     protected override async Task OnSavingAsync(ProjectPhase e, ProjectPhase? before)
     {
-        // Sans ordre fourni, la phase vient en dernier.
+        // Without an order given, the phase comes last.
         if (before is null && e.Order == 0)
             e.Order = (await Db.ProjectPhases.Where(x => x.ProjectId == e.ProjectId).MaxAsync(x => (int?)x.Order) ?? 0) + 1;
     }
 
-    /// <summary>PRJ-21 : validation de fin d'étape, par le chef de projet ou un gestionnaire.</summary>
+    /// <summary>PRJ-21: end-of-stage validation, by the project manager or a manager.</summary>
     [HttpPost("{id:int}/approve")]
     public async Task<IActionResult> Approve(int projectId, int id)
     {
-        // Une écriture comme les autres : projet figé (PRJ-07), composant (PRJ-03), chef de projet.
+        // A write like the others: project frozen (PRJ-07), component (PRJ-03), project manager.
         var (_, error) = await Load(projectId, true);
         if (error is not null) return error;
         var e = await Db.ProjectPhases.FirstOrDefaultAsync(x => x.Id == id && x.ProjectId == projectId);
         if (e is null) return NotFound();
         if (e.Status == "Done") return BadRequest(new { message = "This step is already done." });
-        // On n'engage qu'une étape à la fois : les précédentes doivent être terminées.
+        // Only one stage is started at a time: the previous ones must be finished.
         var pending = await Db.ProjectPhases.Where(x => x.ProjectId == projectId && x.Order < e.Order && x.Status != "Done")
             .OrderBy(x => x.Order).Select(x => x.Name).FirstOrDefaultAsync();
         if (pending is not null) return BadRequest(new { message = $"First approve the step “{pending}”." });
         e.Status = "Done"; e.ApprovedAt = DateTime.UtcNow; e.ApprovedBy = MyDisplay;
-        // L'étape suivante démarre (PRINCE2 : on n'engage qu'une étape à la fois).
+        // The next stage starts (PRINCE2: only one stage is started at a time).
         var next = await Db.ProjectPhases.Where(x => x.ProjectId == projectId && x.Order > e.Order && x.Status == "Upcoming")
             .OrderBy(x => x.Order).FirstOrDefaultAsync();
         if (next is not null) next.Status = "In progress";
@@ -81,7 +81,7 @@ public class MilestonesController(AppDbContext db) : ProjectPartController<Miles
     }
 }
 
-/// <summary>Livrables (PRJ-11) : seul le chef de projet ou un gestionnaire valide.</summary>
+/// <summary>Deliverables (PRJ-11): only the project manager or a manager validates.</summary>
 [Route("api/projects/{projectId:int}/deliverables")]
 public class DeliverablesController(AppDbContext db) : ProjectPartController<Deliverable, DeliverableDto, DeliverableView>(db)
 {
@@ -105,7 +105,7 @@ public class DeliverablesController(AppDbContext db) : ProjectPartController<Del
     }
 }
 
-/// <summary>Sprints (PRJ-12) : un seul actif ; un sprint clos ne se rouvre pas.</summary>
+/// <summary>Sprints (PRJ-12): a single active one; a closed sprint is not reopened.</summary>
 [Route("api/projects/{projectId:int}/sprints")]
 public class SprintsController(AppDbContext db) : ProjectPartController<Sprint, SprintDto, SprintView>(db)
 {
@@ -136,15 +136,15 @@ public class SprintsController(AppDbContext db) : ProjectPartController<Sprint, 
 
     protected override async Task OnSavingAsync(Sprint e, Sprint? before)
     {
-        // À la clôture, ce qui n'est pas terminé retourne au backlog.
+        // On closing, what is not done goes back to the backlog.
         if (e.Status == "Closed" && before?.Status != "Closed")
             await Db.WorkItems.Where(w => w.SprintId == e.Id && w.Status != "Done")
                 .ExecuteUpdateAsync(s => s.SetProperty(w => w.SprintId, (int?)null));
     }
 
     /// <summary>
-    /// PRJ-13 : burndown d'un sprint — points restants à la fin de chaque jour
-    /// (points du sprint − points terminés à cette date), et ligne idéale.
+    /// PRJ-13: burndown of a sprint — points left at the end of each day (points of the sprint
+    /// − points done at that date), and ideal line.
     /// </summary>
     [HttpGet("{id:int}/burndown")]
     public async Task<IActionResult> Burndown(int projectId, int id)
@@ -170,7 +170,7 @@ public class SprintsController(AppDbContext db) : ProjectPartController<Sprint, 
                 {
                     Date = day,
                     Ideal = days == 0 ? 0 : Math.Round(total - total * (double)i / days, 1),
-                    // Les jours à venir n'ont pas encore de valeur réelle.
+                    // Days to come have no actual value yet.
                     Remaining = day <= today ? total - done : (int?)null
                 };
             })
@@ -178,7 +178,7 @@ public class SprintsController(AppDbContext db) : ProjectPartController<Sprint, 
     }
 }
 
-/// <summary>Éléments de travail (PRJ-14) : tous les rôles les créent et les déplacent.</summary>
+/// <summary>Work items (PRJ-14): every role creates and moves them.</summary>
 [Route("api/projects/{projectId:int}/workitems")]
 public class WorkItemsController(AppDbContext db) : ProjectPartController<WorkItem, WorkItemDto, WorkItemView>(db)
 {
@@ -197,8 +197,8 @@ public class WorkItemsController(AppDbContext db) : ProjectPartController<WorkIt
         e.AcceptanceCriteria = dto.AcceptanceCriteria ?? ""; e.Points = dto.Points; e.SprintId = dto.SprintId;
         if (dto.Rank is not null) e.Rank = dto.Rank.Value;
         var status = dto.Status ?? e.Status;
-        // La date d'achèvement nourrit le burndown : posée à l'entrée dans
-        // « Terminé », effacée si l'élément en ressort.
+        // The completion date feeds the burndown: set on entering
+        // "Done", cleared if the item leaves it.
         if (status == "Done" && e.Status != "Done") e.CompletedAt = DateTime.UtcNow;
         else if (status != "Done") e.CompletedAt = null;
         e.Status = status;
@@ -218,13 +218,13 @@ public class WorkItemsController(AppDbContext db) : ProjectPartController<WorkIt
 
     protected override async Task OnSavingAsync(WorkItem e, WorkItem? before)
     {
-        // Un nouvel élément se range en fin de backlog.
+        // A new item goes at the end of the backlog.
         if (before is null && e.Rank == 0)
             e.Rank = (await Db.WorkItems.Where(x => x.ProjectId == e.ProjectId).MaxAsync(x => (int?)x.Rank) ?? 0) + 1;
     }
 }
 
-/// <summary>Registre des risques (PRJ-15) : score = probabilité × impact.</summary>
+/// <summary>Risk register (PRJ-15): score = probability × impact.</summary>
 [Route("api/projects/{projectId:int}/risks")]
 public class ProjectRisksController(AppDbContext db) : ProjectPartController<ProjectRisk, RiskDto, ProjectRiskView>(db)
 {
@@ -246,7 +246,7 @@ public class ProjectRisksController(AppDbContext db) : ProjectPartController<Pro
     }
 }
 
-/// <summary>Registre des incidents projet (PRJ-15) : clos seulement avec une résolution.</summary>
+/// <summary>Project issue register (PRJ-15): closed only with a resolution.</summary>
 [Route("api/projects/{projectId:int}/issues")]
 public class ProjectIssuesController(AppDbContext db) : ProjectPartController<ProjectIssue, IssueDto, ProjectIssueView>(db)
 {

@@ -4,10 +4,10 @@ using SAloha.Api.Core.Data;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 /// <summary>
-/// Sas de staging (CFG-40) et rapprochement (CFG-41) : fusionne les observations des
-/// collecteurs en actifs découverts, les compare aux CI d'équipement du même périmètre,
-/// rapproche seul un actif sûr (score ≥ 80) et laisse les autres à la décision du
-/// gestionnaire. Rien n'entre dans la CMDB sans passer par ici.
+/// Staging area (CFG-40) and reconciliation (CFG-41): merges the collectors' observations into
+/// discovered assets, compares them with the device CIs of the same perimeter, reconciles a sure
+/// asset by itself (score ≥ 80) and leaves the others to the manager's decision. Nothing enters
+/// the CMDB without going through here.
 /// </summary>
 public class MatchingEngine(AppDbContext db, IConfiguration config)
 {
@@ -17,16 +17,16 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
     public record Match(ConfigurationItem? Ci, int Score, string Rule, string Action, string? Conflict);
     public record IngestResult(int Seen, int Added, int AutoReconciled, int Conflicts)
     {
-        /// <summary>Actifs du sas créés ou mis à jour (l'agent d'inventaire retient le sien, CFG-60).</summary>
+        /// <summary>Staging assets created or updated (the inventory agent keeps its own, CFG-60).</summary>
         public IReadOnlyList<DiscoveredAsset> Assets { get; init; } = [];
     }
 
     private bool AutoReconcile => config.GetValue("Discovery:AutoReconcile", true);
 
-    /// <summary>Meilleur rapprochement : numéro de série (100), MAC (90), nom d'hôte (80), IP seule (50).</summary>
+    /// <summary>Best reconciliation: serial number (100), MAC (90), host name (80), IP alone (50).</summary>
     public async Task<Match> FindAsync(DiscoveredAsset a)
     {
-        // Seuls les CI d'équipement : un hôte « erp » ne se rapproche pas de l'application « ERP ».
+        // Device CIs only: an "erp" host is not reconciled with the "ERP" application.
         var types = ConfigurationItem.HardwareTypes;
         var candidates = db.ConfigurationItems.AsNoTracking()
             .Where(c => c.Status != "Retired" && c.PerimeterId == a.PerimeterId && types.Contains(c.CiType));
@@ -58,7 +58,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
                     $"Reconciled with {ci.Reference} by IP address alone: check that it is the same device (the address may have been reassigned).");
         }
         if (ci is null) return new Match(null, 0, "None", "CreateNew", null);
-        // Critères contradictoires : même nom ou même MAC, mais un autre numéro de série.
+        // Contradictory criteria: same name or same MAC, but another serial number.
         if (rule != "SerialNumber" && a.SerialNumber is { } s && ci.SerialNumber is { } other
             && !string.Equals(s, other, StringComparison.OrdinalIgnoreCase))
             return new Match(ci, score, rule, "Conflict",
@@ -75,15 +75,15 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
     };
 
     /// <summary>
-    /// Entrée des observations d'une tâche dans le sas : un équipement déjà présent (même série,
-    /// même MAC, même nom, ou même IP sans indice contraire) est mis à jour, pas dupliqué.
+    /// Entry of a task's observations into the staging area: a device already present (same serial,
+    /// same MAC, same name, or same IP without a contrary sign) is updated, not duplicated.
     /// </summary>
     public Task<IngestResult> IngestAsync(DiscoveryJob job, IEnumerable<Observation> observations, CancellationToken ct = default) =>
         IngestAsync(job.PerimeterId, job.Id, observations, ct);
 
     /// <summary>
-    /// Fait entrer des observations au sas d'un périmètre : celles d'une tâche de scan, ou le
-    /// rapport d'un agent d'inventaire, sans tâche (CFG-60).
+    /// Brings observations into the staging area of a perimeter: those of a scan task, or the report
+    /// of an inventory agent, without a task (CFG-60).
     /// </summary>
     public async Task<IngestResult> IngestAsync(int perimeterId, int? jobId, IEnumerable<Observation> observations, CancellationToken ct = default)
     {
@@ -123,9 +123,9 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
         {
             ct.ThrowIfCancellationRequested();
             if (asset.Status == DiscoveredAsset.Ignored) continue;
-            // Déjà rapproché : la découverte rafraîchit l'identification technique de son CI, tant
-            // qu'il reste au périmètre de l'actif (PER-06) ; déplacé ailleurs (PER-07), l'actif
-            // repasse par FindAsync, limité à son périmètre.
+            // Already reconciled: discovery refreshes the technical identification of its CI, as long
+            // as it stays in the asset's perimeter (PER-06); moved elsewhere (PER-07), the asset goes
+            // through FindAsync again, limited to its perimeter.
             if (asset.Status == DiscoveredAsset.Reconciled && asset.MatchedCiId is { } ciId
                 && await db.ConfigurationItems.FirstOrDefaultAsync(
                     c => c.Id == ciId && c.Status != "Retired" && c.PerimeterId == asset.PerimeterId, ct) is { } current)
@@ -154,9 +154,9 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
     }
 
     /// <summary>
-    /// CFG-55 : « hôte Héberge machine » proposé pour chaque machine dont l'hôte a été vu par la
-    /// même tâche (nom d'hôte ou adresse IP). Une proposition existante est seulement revue ;
-    /// écartée, elle n'est pas reproposée.
+    /// CFG-55: "host Hosts machine" proposed for each machine whose host was seen by the same task
+    /// (host name or IP address). An existing proposal is only reviewed; set aside, it is not
+    /// proposed again.
     /// </summary>
     private async Task ProposeHostingAsync(int perimeterId, HashSet<DiscoveredAsset> touched,
         List<(DiscoveredAsset Asset, string Host, string? Reason)> hosted, CancellationToken ct)
@@ -182,8 +182,8 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
     }
 
     /// <summary>
-    /// CFG-56 : « client Se connecte à serveur » pour chaque connexion établie vers (ou depuis)
-    /// une adresse IP d'un autre actif du sas du même périmètre. Le motif réunit les ports vus.
+    /// CFG-56: "client Connects to server" for each connection established to (or from) an IP
+    /// address of another staging asset of the same perimeter. The reason gathers the ports seen.
     /// </summary>
     private async Task ProposeFlowsAsync(int perimeterId, List<(DiscoveredAsset Asset, IReadOnlyList<Flow> Flows, string Source)> seen,
         CancellationToken ct)
@@ -220,7 +220,7 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
 
     private static string Truncated(string v, int max) => v.Length <= max ? v : v[..max];
 
-    /// <summary>CFG-52 : le dernier relevé des logiciels remplace le précédent.</summary>
+    /// <summary>CFG-52: the last software inventory replaces the previous one.</summary>
     private async Task ReplaceSoftwareAsync(DiscoveredAsset asset, IReadOnlyList<SoftwareItem> software, CancellationToken ct)
     {
         if (asset.Id != 0) await db.Entry(asset).Collection(a => a.Software).LoadAsync(ct);
@@ -229,8 +229,8 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
     }
 
     /// <summary>
-    /// CFG-50 : sans constructeur connu par une source plus précise (SNMP), celui du préfixe
-    /// MAC dans la base OUI importée ; rien si la base est vide ou l'adresse aléatoire.
+    /// CFG-50: without a manufacturer known from a more precise source (SNMP), that of the MAC prefix
+    /// in the imported OUI database; nothing if the database is empty or the address random.
     /// </summary>
     private async Task VendorsFromMacAsync(IEnumerable<DiscoveredAsset> assets, CancellationToken ct)
     {
@@ -256,15 +256,15 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
                    && (x.SerialNumber is null || o.SerialNumber is null)) : null);
     }
 
-    /// <summary>Fusion d'une observation : la plus précise l'emporte (annuaire et SNMP avant le balayage pour le système).</summary>
+    /// <summary>Merge of an observation: the most precise wins (directory and SNMP before the sweep for the system).</summary>
     private static void Merge(DiscoveredAsset a, Observation o, int? jobId)
     {
         a.IpAddress = o.IpAddress ?? a.IpAddress;
         a.MacAddress = o.MacAddress ?? a.MacAddress;
-        // Un nom complet (FQDN) remplace un nom court, pas l'inverse.
+        // A full name (FQDN) replaces a short name, not the reverse.
         if (o.Hostname is not null && (a.Hostname is null || o.Hostname.Contains('.') || !a.Hostname.Contains('.'))) a.Hostname = o.Hostname;
         a.SerialNumber ??= o.SerialNumber;
-        // Le balayage (bannières) ne remplace pas un constructeur déjà connu par SNMP ou l'OUI.
+        // The sweep (banners) does not replace a manufacturer already known from SNMP or the OUI.
         if (o.Vendor is not null && (a.Vendor is null || o.Source != "IpSweep")) a.Vendor = o.Vendor;
         a.Model = o.Model ?? a.Model;
         if (o.Os is not null && (a.DetectedOs is null || o.Source != "IpSweep")) a.DetectedOs = o.Os;
@@ -280,13 +280,13 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
         var sources = a.Sources.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
         if (!sources.Contains(o.Source)) sources.Add(o.Source);
         a.Sources = string.Join(",", sources);
-        // Un rapport d'agent, sans tâche, garde la dernière tâche qui a vu l'actif.
+        // An agent report, without a task, keeps the last task that saw the asset.
         a.JobId = jobId ?? a.JobId;
         a.LastSeenAt = DateTime.UtcNow;
         Truncate(a);
     }
 
-    /// <summary>Les collecteurs lisent des valeurs arbitraires : bornées aux tailles des colonnes.</summary>
+    /// <summary>Collectors read arbitrary values: bounded to the sizes of the columns.</summary>
     private static void Truncate(DiscoveredAsset a)
     {
         static string? Cut(string? v, int max) => v is null || v.Length <= max ? v : v[..max];
@@ -296,10 +296,10 @@ public class MatchingEngine(AppDbContext db, IConfiguration config)
     }
 
     /// <summary>
-    /// Reporte l'identification technique d'un actif sur son CI : IP, MAC et système à jour ;
-    /// constructeur, modèle et numéro de série seulement s'ils manquent (une saisie n'est pas
-    /// écrasée). Un numéro de série déjà porté par un autre CI est un conflit (CFG-44) : rien
-    /// n'est modifié et le motif est renvoyé.
+    /// Carries the technical identification of an asset over to its CI: IP, MAC and system up to
+    /// date; manufacturer, model and serial number only if they are missing (an entry is not
+    /// overwritten). A serial number already carried by another CI is a conflict (CFG-44): nothing
+    /// is changed and the reason is returned.
     /// </summary>
     public async Task<string?> ApplyAsync(ConfigurationItem ci, DiscoveredAsset a)
     {

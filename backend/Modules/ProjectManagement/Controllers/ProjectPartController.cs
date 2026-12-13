@@ -8,41 +8,41 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Modules.ProjectManagement;
 
 /// <summary>
-/// CRUD d'un élément de projet, sous /api/projects/{projectId}/… : portée au
-/// projet, composant activé (PRJ-03, 400 sinon), droits (PRJ-04), projet
-/// clôturé ou abandonné figé (PRJ-07).
+/// CRUD of a project element, under /api/projects/{projectId}/…: scoped to the project,
+/// component enabled (PRJ-03, 400 otherwise), rights (PRJ-04), closed or abandoned project
+/// frozen (PRJ-07).
 /// </summary>
 [ApiController]
 [Authorize(Policy = "User")]
 public abstract class ProjectPartController<T, TDto, TView>(AppDbContext db) : ControllerBase where T : ProjectPart, new()
 {
-    /// <summary>A2 (ADR-0016) : la réponse de l'API pour ce composant — jamais l'entité EF.</summary>
+    /// <summary>A2 (ADR-0016): the API response for this component — never the EF entity.</summary>
     protected abstract TView View(T e);
 
     protected AppDbContext Db => db;
-    /// <summary>ORG-12 : l'heure de l'organisation.</summary>
+    /// <summary>ORG-12: the organisation's time.</summary>
     protected SAloha.Api.Core.Organisation.OrganisationClock Clock => HttpContext.RequestServices.GetRequiredService<SAloha.Api.Core.Organisation.OrganisationClock>();
     protected string Me => User.Identity?.Name ?? "";
     protected string MyDisplay => User.FindFirst("displayName")?.Value ?? Me;
 
-    /// <summary>Composants dont l'un doit être activé pour accéder à cet élément.</summary>
+    /// <summary>Components one of which must be enabled to access this element.</summary>
     protected abstract string[] Components { get; }
-    /// <summary>Structure du projet (phases, sprints, jalons) : chef de projet ou gestionnaire.</summary>
+    /// <summary>Structure of the project (phases, sprints, milestones): project manager or manager.</summary>
     protected virtual bool LeadOnly => false;
     protected abstract string? Apply(T e, TDto dto, Project project, bool creating);
     protected virtual IQueryable<T> Order(IQueryable<T> q) => q.OrderBy(x => x.Id);
-    /// <summary>Contrôles nécessitant la base (un seul sprint actif…).</summary>
+    /// <summary>Checks that need the database (a single active sprint…).</summary>
     protected virtual Task<string?> ValidateAsync(T e, T? before) => Task.FromResult<string?>(null);
     protected virtual Task OnSavingAsync(T e, T? before) => Task.CompletedTask;
 
     private PerimeterScope? _scope;
-    /// <summary>Portée de l'utilisateur (PER-03), chargée une fois par requête.</summary>
+    /// <summary>Scope of the user (PER-03), loaded once per request.</summary>
     protected async Task<PerimeterScope> ScopeAsync() =>
         _scope ??= await HttpContext.RequestServices.GetRequiredService<PerimeterAccess>().GetAsync();
-    /// <summary>Chef de projet ou gestionnaire du périmètre du projet ; la portée est chargée par <see cref="ProjectAsync"/>.</summary>
+    /// <summary>Project manager or manager of the project's perimeter; the scope is loaded by <see cref="ProjectAsync"/>.</summary>
     protected bool IsLead(Project p) => ProjectRights.IsLead(p, User, _scope!);
 
-    /// <summary>Le projet, s'il est visible de l'utilisateur (PER-05) ; null sinon.</summary>
+    /// <summary>The project, if the user can see it (PER-05); null otherwise.</summary>
     protected async Task<Project?> ProjectAsync(int projectId)
     {
         var p = await db.Projects.AsNoTracking().FirstOrDefaultAsync(x => x.Id == projectId);
@@ -50,9 +50,9 @@ public abstract class ProjectPartController<T, TDto, TView>(AppDbContext db) : C
     }
 
     /// <summary>
-    /// Garde commune de toute route du registre : projet visible, composant activé (PRJ-03) et,
-    /// en écriture, projet non figé (PRJ-07) puis droit du chef de projet. Une route d'action
-    /// propre à un registre (validation de fin d'étape…) passe par elle aussi.
+    /// Common guard of every route of the register: project visible, component enabled (PRJ-03) and,
+    /// when writing, project not frozen (PRJ-07), then the project manager's right. An action route
+    /// specific to a register (end-of-stage validation…) goes through it too.
     /// </summary>
     protected async Task<(Project? Project, IActionResult? Error)> Load(int projectId, bool writing)
     {
@@ -108,7 +108,7 @@ public abstract class ProjectPartController<T, TDto, TView>(AppDbContext db) : C
     {
         var (p, error) = await Load(projectId, true);
         if (error is not null) return error;
-        // Supprimer reste un geste de chef de projet, même pour un élément ouvert à tous.
+        // Deleting stays a project manager's act, even for an element open to everyone.
         if (!IsLead(p!)) return Forbid();
         var e = await db.Set<T>().FirstOrDefaultAsync(x => x.Id == id && x.ProjectId == projectId);
         if (e is null) return NotFound();

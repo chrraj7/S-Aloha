@@ -11,9 +11,9 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Core.Features;
 
 /// <summary>
-/// Un événement du fil lu par le conteneur des fonctionnalités (OPT-12) : quoi, sur quel
-/// enregistrement, dans quel périmètre. Le conteneur relit ensuite l'enregistrement par les
-/// routes internes ; le fil ne porte aucun contenu.
+/// An event of the stream read by the features container (OPT-12): what, on which record, in
+/// which perimeter. The container then reads the record again through the internal routes; the
+/// stream carries no content.
 /// </summary>
 public class FeatureEvent
 {
@@ -30,7 +30,7 @@ public record FeatureEventView(long Id, string Type, string EntityType, int Enti
     public static FeatureEventView From(FeatureEvent e) => new(e.Id, e.Type, e.EntityType, e.EntityId, e.PerimeterId, e.At);
 }
 
-/// <summary>Ce qui devient un événement, et quelle fonctionnalité le lit (OPT-12).</summary>
+/// <summary>What becomes an event, and which feature reads it (OPT-12).</summary>
 public static class FeatureEventSources
 {
     public const string IncidentCreated = "incident.created", IncidentUpdated = "incident.updated",
@@ -42,7 +42,7 @@ public static class FeatureEventSources
     public static readonly string[] AllTypes = [IncidentCreated, IncidentUpdated, IncidentResolved, IncidentDeleted,
         CiCreated, CiUpdated, CiRetired, CiDeleted, StagingCreated, DiscoveryFinished, AnalysisRequested, DraftRequested];
 
-    /// <summary>Préfixes lus par chaque fonctionnalité ; le serveur MCP n'en lit aucun (ADR-0024).</summary>
+    /// <summary>Prefixes read by each feature; the MCP server reads none (ADR-0024).</summary>
     public static readonly Dictionary<string, string[]> Consumers = new()
     {
         [FeatureCatalog.AssistedTriage] = ["incident."],
@@ -53,7 +53,7 @@ public static class FeatureEventSources
     public static bool ConsumedBy(string type, IEnumerable<string> features) =>
         features.Any(f => Consumers.TryGetValue(f, out var prefixes) && prefixes.Any(type.StartsWith));
 
-    /// <summary>Type d'événement d'un changement suivi, ou null.</summary>
+    /// <summary>Event type of a tracked change, or null.</summary>
     public static (string Type, string EntityType)? Classify(EntityEntry entry)
     {
         static bool Became(EntityEntry e, string property, params string[] values) =>
@@ -69,9 +69,9 @@ public static class FeatureEventSources
             (ConfigurationItem, EntityState.Deleted) => (CiDeleted, "ci"),
             (ConfigurationItem, EntityState.Modified) => (Became(entry, "Status", "Retired") ? CiRetired : CiUpdated, "ci"),
             (DiscoveredAsset, EntityState.Added) => (StagingCreated, "staging"),
-            // CMA-01 : une analyse lancée par un gestionnaire.
+            // CMA-01: an analysis launched by a manager.
             (AssistedCmdbAnalysis, EntityState.Added) => (AnalysisRequested, "cmdb-analysis"),
-            // RED-02 : un brouillon demandé par un utilisateur.
+            // RED-02: a draft requested by a user.
             (AssistedDraftingRequest, EntityState.Added) => (DraftRequested, "drafting-request"),
             (DiscoveryJob, EntityState.Modified) when Became(entry, "LastStatus", DiscoveryJob.Succeeded, DiscoveryJob.Failed)
                 => (DiscoveryFinished, "discovery-job"),
@@ -81,10 +81,10 @@ public static class FeatureEventSources
 }
 
 /// <summary>
-/// OPT-12 : inscrit au fil, après chaque enregistrement réussi, les événements qu'une
-/// fonctionnalité activée lit. Sans fonctionnalité qui le lit, rien n'est écrit : le fil ne
-/// grossit pas pour rien, et le conteneur repart d'un état complet à l'activation (OPT-06).
-/// Un échec d'écriture du fil ne fait jamais échouer l'enregistrement de la fiche.
+/// OPT-12: writes to the stream, after each successful save, the events that an enabled feature
+/// reads. Without a feature that reads it, nothing is written: the stream does not grow for
+/// nothing, and the container starts again from a complete state when enabled (OPT-06). A failure
+/// to write the stream never makes the record's save fail.
 /// </summary>
 public class FeatureEventsInterceptor(IFeatureGate gate, ILogger<FeatureEventsInterceptor> logger) : SaveChangesInterceptor
 {
@@ -121,7 +121,7 @@ public class FeatureEventsInterceptor(IFeatureGate gate, ILogger<FeatureEventsIn
         var found = new List<Pending>();
         foreach (var entry in context.ChangeTracker.Entries())
             if (FeatureEventSources.Classify(entry) is { } kind)
-                // Un ajout n'a son identifiant qu'après l'enregistrement : relu au FlushAsync.
+                // An addition only has its identifier after the save: read again at FlushAsync.
                 found.Add(new Pending(entry.Entity, kind.Type, kind.EntityType,
                     entry.State == EntityState.Added ? null : (int)entry.Property("Id").CurrentValue!,
                     (entry.Entity as IHasPerimeter)?.PerimeterId));
@@ -152,8 +152,8 @@ public class FeatureEventsInterceptor(IFeatureGate gate, ILogger<FeatureEventsIn
 }
 
 /// <summary>
-/// OPT-12 : le fil garde 7 jours (Features:EventRetentionDays) ; OPT-27 : les traces des appels au modèle de langage,
-/// 90 jours (Features:LanguageModelCallRetentionDays) ; RED-14 : les demandes de brouillon, 90 jours. Purge quotidienne.
+/// OPT-12: the stream keeps 7 days (Features:EventRetentionDays); OPT-27: the traces of the calls to the language model,
+/// 90 days (Features:LanguageModelCallRetentionDays); RED-14: the draft requests, 90 days. Daily purge.
 /// </summary>
 public class FeatureEventsRetention(IServiceScopeFactory scopes, IConfiguration config, ILogger<FeatureEventsRetention> logger) : BackgroundService
 {
@@ -169,7 +169,7 @@ public class FeatureEventsRetention(IServiceScopeFactory scopes, IConfiguration 
         return db.LanguageModelCalls.Where(c => c.At < limit).ExecuteDeleteAsync(ct);
     }
 
-    /// <summary>RED-14 : une demande de brouillon est gardée 90 jours ; son brouillon, comme une proposition (OPT-17).</summary>
+    /// <summary>RED-14: a draft request is kept 90 days; its draft, like a proposal (OPT-17).</summary>
     public const int DraftingRequestDays = 90;
 
     public static Task<int> PurgeDraftingRequestsAsync(AppDbContext db, DateTime now, CancellationToken ct = default)

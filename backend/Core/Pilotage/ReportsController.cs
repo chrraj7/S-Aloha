@@ -17,7 +17,7 @@ public class ReportsController(AppDbContext db, PerimeterAccess access, SAloha.A
     public async Task<IActionResult> Summary([FromQuery] int? perimeter)
     {
         var scope = await ReportScope.ForAsync(access, perimeter);   // PER-09
-        var today = clock.Today; // en retard à partir du lendemain de l'échéance (M6), jour de l'organisation (ORG-12)
+        var today = clock.Today; // overdue from the day after the due date (M6), organisation's day (ORG-12)
         var problems = await scope.In(db.Problems.AsNoTracking()).ToListAsync();
         var problemIds = problems.Select(p => p.Id).ToList();
         var actions = await db.Actions.AsNoTracking().Include(a => a.Raci).Where(a => problemIds.Contains(a.ProblemId)).ToListAsync();
@@ -38,7 +38,7 @@ public class ReportsController(AppDbContext db, PerimeterAccess access, SAloha.A
             ? Math.Round(100.0 * outcomes.Count(o => o == "Successful") / outcomes.Count)
             : null;
 
-        // Volumétrie par processus, dans l'ordre du cycle de vie du service.
+        // Volume per practice, in the order of the service life cycle.
         var processes = new[]
         {
             await Breakdown(scope.In(db.Incidents.AsNoTracking()), "Incidents"),

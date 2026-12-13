@@ -1,6 +1,6 @@
 namespace SAloha.Api.Core.Audit;
 
-/// <summary>Ligne du journal d'audit renvoyée par l'API (A2, ADR-0016).</summary>
+/// <summary>Line of the audit log returned by the API (A2, ADR-0016).</summary>
 public record AuditEntryView(long Id, string EntityType, int EntityId, string? Reference, string Action, string? Field,
     string? OldValue, string? NewValue, string? Reason, string Author, string AuthorDisplayName, DateTime At, string Origin)
 {

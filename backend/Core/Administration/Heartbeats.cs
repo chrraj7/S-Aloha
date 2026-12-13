@@ -3,9 +3,9 @@ using System.Collections.Concurrent;
 namespace SAloha.Api.Core.Administration;
 
 /// <summary>
-/// ADM-20 : dernier passage de chaque tâche de fond (relevé des notifications, planificateur de
-/// la découverte, purge du journal d'audit), pour la page Santé. En mémoire : un redémarrage
-/// repart de zéro, ce que la page indique (« pas encore passée depuis le démarrage »).
+/// ADM-20: last pass of each background task (alert reading, discovery scheduler, audit log purge),
+/// for the Health page. In memory: a restart starts from zero, which the page says ("not run yet
+/// since start-up").
 /// </summary>
 public class Heartbeats
 {

@@ -5,14 +5,14 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 
 /// <summary>
-/// Graphe de propagation des pannes (CFG-05, CAR-03) : un arc « From → To » dit que la panne de From
-/// touche To. <see cref="Down"/> mène à ce qu'un CI touche (aval), <see cref="Up"/> à ce dont il dépend
-/// (amont). Partagé par la vue d'impact (CFG-04), la cartographie (CAR-05 à CAR-07) et la dégradation
-/// d'un service (CAR-09).
+/// Outage propagation graph (CFG-05, CAR-03): an edge "From → To" says that the outage of From
+/// affects To. <see cref="Down"/> leads to what a CI affects (downstream), <see cref="Up"/> to what it depends on
+/// (upstream). Shared by the impact view (CFG-04), service mapping (CAR-05 to CAR-07) and the degradation
+/// of a service (CAR-09).
 /// </summary>
 public record ImpactGraph(ILookup<int, (int Next, string Type)> Down, ILookup<int, (int Next, string Type)> Up)
 {
-    /// <summary>Nœud atteint : à sa plus courte distance, par le nœud <c>Via</c> et la relation qui les lie.</summary>
+    /// <summary>Node reached: at its shortest distance, through the <c>Via</c> node and the relationship that links them.</summary>
     public record Node(int Id, int Depth, int Via, string Relation);
 
     public static async Task<ImpactGraph> LoadAsync(AppDbContext db)
@@ -25,9 +25,9 @@ public record ImpactGraph(ILookup<int, (int Next, string Type)> Down, ILookup<in
     }
 
     /// <summary>
-    /// Parcours en largeur depuis un ou plusieurs départs (distance 0, non rendus) : chaque nœud une fois, à sa plus
-    /// courte distance, ce qui arrête aussi un cycle (CFG-06). <paramref name="include"/> écarte des nœuds, sans les
-    /// traverser (CI retirés de la cartographie) ; <paramref name="maxDepth"/> borne la distance.
+    /// Breadth-first walk from one or more starts (distance 0, not returned): each node once, at its shortest
+    /// distance, which also stops a cycle (CFG-06). <paramref name="include"/> sets nodes aside, without going
+    /// through them (CIs removed from the map); <paramref name="maxDepth"/> bounds the distance.
     /// </summary>
     public static List<Node> Traverse(IEnumerable<int> starts, ILookup<int, (int Next, string Type)> edges,
         int maxDepth = int.MaxValue, Func<int, bool>? include = null)
@@ -54,7 +54,7 @@ public record ImpactGraph(ILookup<int, (int Next, string Type)> Down, ILookup<in
     public static List<Node> Traverse(int start, ILookup<int, (int Next, string Type)> edges) => Traverse([start], edges);
 }
 
-/// <summary>CAR-01 : les trois tiers de la carte, déduits du type du CI ; le catalogue des services forme le Tier 2.</summary>
+/// <summary>CAR-01: the three tiers of the map, deduced from the CI type; the service catalogue forms Tier 2.</summary>
 public static class Tiers
 {
     public const int Business = 2, ApplicationsAndData = 1, Infrastructure = 0;
@@ -68,24 +68,24 @@ public static class Tiers
     };
 }
 
-/// <summary>Nœud d'une carte : un CI ou un service. Un CI d'un autre périmètre n'est pas décrit (CAR-08) : clé opaque, identifiant 0.</summary>
+/// <summary>Node of a map: a CI or a service. A CI of another perimeter is not described (CAR-08): opaque key, identifier 0.</summary>
 public record MapNode(string Key, string Kind, int Id, int Tier, string Reference, string Title, string? CiType, string Status,
     string? Criticality, bool Hidden, int Distance);
 
-/// <summary>Arête d'une carte, dans le sens de la relation (source → cible) ; « Supporte » va d'un CI à un service.</summary>
+/// <summary>Edge of a map, in the direction of the relationship (source → target); "Supports" goes from a CI to a service.</summary>
 public record MapEdge(string Source, string Target, string Relation);
 
 /// <summary>
-/// Une carte (CAR-05 à CAR-07). <c>Truncated</c> : bornée à <see cref="CmdbMap.MaxNodes"/> nœuds, <c>Omitted</c> en moins ;
-/// <c>TooMany</c> (carte de la CMDB seulement) : trop de nœuds pour dessiner, <c>Count</c> les donne, la page demande un filtre.
+/// A map (CAR-05 to CAR-07). <c>Truncated</c>: bounded to <see cref="CmdbMap.MaxNodes"/> nodes, <c>Omitted</c> left out;
+/// <c>TooMany</c> (CMDB map only): too many nodes to draw, <c>Count</c> gives them, the page asks for a filter.
 /// </summary>
 public record CmdbMapView(IReadOnlyList<MapNode> Nodes, IReadOnlyList<MapEdge> Edges, bool Truncated, int Omitted, bool TooMany, int Count,
     IReadOnlyList<ContinuityIssue>? Coherence = null);
 
-/// <summary>Filtres de la carte de la CMDB (CAR-07).</summary>
+/// <summary>Filters of the CMDB map (CAR-07).</summary>
 public record CmdbMapFilter(int? Perimeter, string? Environment, int? Tier, string? Type, string? Criticality, int? Service);
 
-/// <summary>Cartes de la CMDB : d'un service (CAR-05), d'un CI (CAR-06), de la CMDB filtrée (CAR-07), aux périmètres appliqués (CAR-08).</summary>
+/// <summary>CMDB maps: of a service (CAR-05), of a CI (CAR-06), of the filtered CMDB (CAR-07), with perimeters applied (CAR-08).</summary>
 public static class CmdbMap
 {
     public const int MaxNodes = 500;
@@ -93,7 +93,7 @@ public static class CmdbMap
 
     private record Ci(int Id, string Reference, string Title, string CiType, string Status, string? Criticality, int PerimeterId);
 
-    /// <summary>CI non retirés reliés directement à ces services (CFG-21), par service.</summary>
+    /// <summary>Non-retired CIs linked directly to these services (CFG-21), per service.</summary>
     public static async Task<List<(int ServiceId, int CiId)>> SupportsAsync(AppDbContext db, IEnumerable<int> serviceIdList)
     {
         var serviceIds = serviceIdList.Distinct().ToList();
@@ -109,8 +109,8 @@ public static class CmdbMap
         (await db.ConfigurationItems.AsNoTracking().Where(c => c.Status == "Retired").Select(c => c.Id).ToListAsync()).ToHashSet();
 
     /// <summary>
-    /// Ce dont un service dépend (CAR-05) : ses CI directs (distance 1, <c>Via</c> = 0), puis leur amont au sens de
-    /// CFG-05, CI retirés exclus et non traversés. Sert aussi la dégradation de proche en proche (CAR-09).
+    /// What a service depends on (CAR-05): its direct CIs (distance 1, <c>Via</c> = 0), then their upstream in the sense
+    /// of CFG-05, retired CIs excluded and not gone through. Also serves the step-by-step degradation (CAR-09).
     /// </summary>
     public static async Task<List<ImpactGraph.Node>> UpstreamOfServiceAsync(AppDbContext db, int serviceId, ImpactGraph? graph = null)
     {
@@ -120,8 +120,8 @@ public static class CmdbMap
     }
 
     /// <summary>
-    /// <see cref="UpstreamOfServiceAsync"/> sans lecture : à partir des CI reliés au service, des CI retirés et du graphe
-    /// déjà lus, pour calculer la carte de plusieurs services sur une seule lecture de la CMDB (#565).
+    /// <see cref="UpstreamOfServiceAsync"/> without reading: from the CIs linked to the service, the retired CIs and the
+    /// graph already read, to compute the map of several services on a single read of the CMDB (#565).
     /// </summary>
     public static List<ImpactGraph.Node> UpstreamOfService(IEnumerable<int> supporting, IReadOnlySet<int> retired, ImpactGraph graph)
     {
@@ -131,7 +131,7 @@ public static class CmdbMap
             .Concat(further.Select(n => n with { Depth = n.Depth + 1 })).ToList();
     }
 
-    /// <summary>CAR-05 : carte d'un service.</summary>
+    /// <summary>CAR-05: map of a service.</summary>
     public static async Task<CmdbMapView> OfServiceAsync(AppDbContext db, PerimeterScope scope, int serviceId)
     {
         var nodes = await UpstreamOfServiceAsync(db, serviceId);
@@ -139,7 +139,7 @@ public static class CmdbMap
         return await BuildAsync(db, scope, distances, [serviceId], limit: true);
     }
 
-    /// <summary>CAR-06 : carte d'un CI, son amont et son aval jusqu'à <paramref name="depth"/>, et les services touchés (CFG-21).</summary>
+    /// <summary>CAR-06: map of a CI, its upstream and downstream down to <paramref name="depth"/>, and the services affected (CFG-21).</summary>
     public static async Task<CmdbMapView> OfCiAsync(AppDbContext db, PerimeterScope scope, int ciId, int depth)
     {
         var retired = await RetiredAsync(db);
@@ -148,13 +148,13 @@ public static class CmdbMap
         var down = ImpactGraph.Traverse([ciId], graph.Down, depth, id => !retired.Contains(id));
         var distances = new Dictionary<int, int> { [ciId] = 0 };
         foreach (var n in up.Concat(down).OrderBy(n => n.Depth)) distances.TryAdd(n.Id, n.Depth);
-        // CFG-21 : les services touchés si ce CI tombe, les siens et ceux de son aval sur la carte.
+        // CFG-21: the services affected if this CI goes down, its own and those of its downstream on the map.
         var touching = down.Select(n => n.Id).Append(ciId).ToHashSet();
         var serviceIds = (await ServicesOfAsync(db, touching)).Select(s => s.ServiceId).Distinct().ToList();
         return await BuildAsync(db, scope, distances, serviceIds, limit: true, serviceEdgesFrom: touching);
     }
 
-    /// <summary>CAR-07 : la CMDB des périmètres de l'utilisateur, filtrée ; au-delà de la borne, le nombre seul.</summary>
+    /// <summary>CAR-07: the CMDB of the user's perimeters, filtered; beyond the bound, the number only.</summary>
     public static async Task<CmdbMapView> OfCmdbAsync(AppDbContext db, PerimeterScope scope, CmdbMapFilter f)
     {
         var q = db.ConfigurationItems.AsNoTracking().Where(c => c.Status != "Retired");
@@ -172,7 +172,7 @@ public static class CmdbMap
         var withCis = f.Tier is null or Tiers.ApplicationsAndData or Tiers.Infrastructure;
         if (f.Tier is { } tier) cis = cis.Where(c => tier != Tiers.Business && Tiers.Of(c.CiType) == tier).ToList();
         var allIds = cis.Select(c => c.Id).ToHashSet();
-        // Le Tier 2 : les services reliés à ces CI ; avec le filtre Tier 2 seul, ceux reliés à un CI des périmètres.
+        // Tier 2: the services linked to these CIs; with the Tier 2 filter alone, those linked to a CI of the perimeters.
         var withServices = f.Tier is null or Tiers.Business;
         var serviceIds = new List<int>();
         if (withServices)
@@ -206,9 +206,9 @@ public static class CmdbMap
     }
 
     /// <summary>
-    /// Nœuds et arêtes : les CI donnés (avec leur distance), les services donnés, les relations entre ces CI et les liens
-    /// « Supporte » d'un CI de la carte vers un service de la carte (depuis <paramref name="serviceEdgesFrom"/> seulement,
-    /// s'il est donné). <paramref name="limit"/> : au plus <see cref="MaxNodes"/> nœuds, les plus proches d'abord.
+    /// Nodes and edges: the given CIs (with their distance), the given services, the relationships between these CIs and
+    /// the "Supports" links from a CI of the map to a service of the map (from <paramref name="serviceEdgesFrom"/> only,
+    /// if given). <paramref name="limit"/>: at most <see cref="MaxNodes"/> nodes, the closest first.
     /// </summary>
     private static async Task<CmdbMapView> BuildAsync(AppDbContext db, PerimeterScope scope, Dictionary<int, int> distances,
         List<int> serviceIds, bool limit, HashSet<int>? serviceEdgesFrom = null)

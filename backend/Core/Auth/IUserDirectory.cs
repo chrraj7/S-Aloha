@@ -1,41 +1,41 @@
 namespace SAloha.Api.Core.Auth;
 
-/// <summary>Rôle applicatif et groupes AD directs d'un compte de l'annuaire.</summary>
+/// <summary>Application role and direct AD groups of a directory account.</summary>
 public record DirectoryAccount(string Role, IReadOnlyCollection<string> Groups);
 
-/// <summary>R6 : annuaire injoignable (serveur absent, connexion ou compte de service refusés).</summary>
+/// <summary>R6: unreachable directory (server absent, connection or service account refused).</summary>
 public class DirectoryUnavailableException(string message, Exception? inner = null) : Exception(message, inner);
 
-/// <summary>Vérification d'un mot de passe dans l'annuaire, pour la connexion.</summary>
+/// <summary>Checking a password in the directory, for sign-in.</summary>
 public interface IAuthenticator
 {
-    /// <summary>Le compte authentifié, ou null (identifiants invalides, compte hors des groupes) ; lève <see cref="DirectoryUnavailableException"/> si l'annuaire est injoignable.</summary>
+    /// <summary>The authenticated account, or null (invalid credentials, account outside the groups); raises <see cref="DirectoryUnavailableException"/> if the directory is unreachable.</summary>
     Task<(string Username, string DisplayName, string Role, IReadOnlyCollection<string> Groups)?> AuthenticateAsync(string username, string password);
 }
 
-/// <summary>Membre d'un groupe AD de rôle (ADM-10) : compte, nom, rôle le plus élevé, groupes AD directs.</summary>
+/// <summary>Member of an AD role group (ADM-10): account, name, highest role, direct AD groups.</summary>
 public record RosterEntry(string Username, string DisplayName, string Role, IReadOnlyList<string> RoleGroups, IReadOnlyList<string> Groups);
 
-/// <summary>ADM-10 : les membres des groupes AD de rôle, lus en direct dans l'annuaire.</summary>
+/// <summary>ADM-10: the members of the AD role groups, read live from the directory.</summary>
 public interface IDirectoryRoster
 {
-    /// <summary>Lève <see cref="DirectoryUnavailableException"/> si l'annuaire est injoignable.</summary>
+    /// <summary>Raises <see cref="DirectoryUnavailableException"/> if the directory is unreachable.</summary>
     Task<List<RosterEntry>> RoleMembersAsync();
 }
 
-/// <summary>Annuaire des comptes, pour connaître le rôle d'un autre utilisateur que soi (INC-13).</summary>
+/// <summary>Directory of accounts, to know the role of another user than oneself (INC-13).</summary>
 public interface IUserDirectory
 {
-    /// <summary>Le compte, ou null s'il n'existe pas ou n'est dans aucun groupe autorisé ; lève une exception si l'annuaire est injoignable.</summary>
+    /// <summary>The account, or null if it does not exist or is in no allowed group; raises an exception if the directory is unreachable.</summary>
     Task<DirectoryAccount?> FindAsync(string username);
 }
 
 /// <summary>
-/// RED-08, OPT-24 : les comptes de l'annuaire parmi des noms relevés dans un texte (forme <c>prenom.nom</c>), pour qu'un
-/// compte ne soit pas pris pour un nom d'hôte. Tout compte de l'annuaire compte, qu'il ait un rôle dans l'application ou non.
+/// RED-08, OPT-24: the directory accounts among names found in a text (<c>firstname.lastname</c> form), so that an
+/// account is not taken for a host name. Every directory account counts, whether it has a role in the application or not.
 /// </summary>
 public interface IAccountDirectory
 {
-    /// <summary>Les noms qui sont des comptes, dans la graphie reçue ; lève <see cref="DirectoryUnavailableException"/> si l'annuaire est injoignable.</summary>
+    /// <summary>The names that are accounts, in the spelling received; raises <see cref="DirectoryUnavailableException"/> if the directory is unreachable.</summary>
     Task<IReadOnlyList<string>> ExistingAsync(IReadOnlyCollection<string> names);
 }

@@ -20,7 +20,7 @@ namespace SAloha.Api.Core.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
-    // Socle
+    // Base
     public DbSet<ItemLink> ItemLinks => Set<ItemLink>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<Comment> Comments => Set<Comment>();
@@ -40,9 +40,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Notifications.MailPreference> MailPreferences => Set<Notifications.MailPreference>();
     public DbSet<Attachments.Attachment> Attachments => Set<Attachments.Attachment>();
     public DbSet<Platform.StorageSettings> StorageSettings => Set<Platform.StorageSettings>();
-    // ORG-01, ORG-10 à ORG-18 : réglages de l'organisation, une seule ligne (ADR-0029).
+    // ORG-01, ORG-10 to ORG-18: settings of the organisation, a single row (ADR-0029).
     public DbSet<Organisation.OrganisationSettings> OrganisationSettings => Set<Organisation.OrganisationSettings>();
-    // ORG-05 : logos de l'organisation, un par thème.
+    // ORG-05: logos of the organisation, one per theme.
     public DbSet<Organisation.OrganisationLogo> OrganisationLogos => Set<Organisation.OrganisationLogo>();
     public DbSet<Features.OptionalFeature> OptionalFeatures => Set<Features.OptionalFeature>();
     public DbSet<Auth.PersonalToken> PersonalTokens => Set<Auth.PersonalToken>();
@@ -51,20 +51,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Modules.IncidentManagement.ProbableOutage> ProbableOutages => Set<Modules.IncidentManagement.ProbableOutage>();
     public DbSet<Features.ProposalCount> ProposalCounts => Set<Features.ProposalCount>();
     public DbSet<Itil.Category> Categories => Set<Itil.Category>();
-    // Gestion des problèmes
+    // Problem management
     public DbSet<Problem> Problems => Set<Problem>();
     public DbSet<RcaAnalysis> Analyses => Set<RcaAnalysis>();
     public DbSet<CorrectiveAction> Actions => Set<CorrectiveAction>();
     public DbSet<RaciAssignment> RaciAssignments => Set<RaciAssignment>();
-    // Gestion des incidents, des demandes, habilitation des changements
+    // Incident management, service request management, change enablement
     public DbSet<Incident> Incidents => Set<Incident>();
     public DbSet<ServiceRequest> ServiceRequests => Set<ServiceRequest>();
     public DbSet<Change> Changes => Set<Change>();
-    // Configuration des services
+    // Service configuration
     public DbSet<ConfigurationItem> ConfigurationItems => Set<ConfigurationItem>();
     public DbSet<CiRelationship> CiRelationships => Set<CiRelationship>();
     public DbSet<RestorationTest> RestorationTests => Set<RestorationTest>();
-    // Découverte automatique et sas de staging (CFG-40 à CFG-47)
+    // Automatic discovery and staging area (CFG-40 to CFG-47)
     public DbSet<DiscoveredAsset> DiscoveredAssets => Set<DiscoveredAsset>();
     public DbSet<DiscoveryJob> DiscoveryJobs => Set<DiscoveryJob>();
     public DbSet<DiscoveryCredential> DiscoveryCredentials => Set<DiscoveryCredential>();
@@ -75,16 +75,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<DiscoveryAgent> DiscoveryAgents => Set<DiscoveryAgent>();
     public DbSet<RelationProposal> RelationProposals => Set<RelationProposal>();
     public DbSet<Modules.ServiceConfigurationManagement.Discovery.MacVendor> MacVendors => Set<Modules.ServiceConfigurationManagement.Discovery.MacVendor>();
-    // Niveaux de service
+    // Service levels
     public DbSet<ItService> Services => Set<ItService>();
     public DbSet<ServiceLevelAgreement> Agreements => Set<ServiceLevelAgreement>();
-    // Connaissances, amélioration continue
+    // Knowledge, continual improvement
     public DbSet<KnowledgeArticle> KnowledgeArticles => Set<KnowledgeArticle>();
     public DbSet<KnowledgeArticleVersion> KnowledgeArticleVersions => Set<KnowledgeArticleVersion>();
     public DbSet<KnowledgeFeedback> KnowledgeFeedbacks => Set<KnowledgeFeedback>();
     public DbSet<Improvement> Improvements => Set<Improvement>();
     public DbSet<Modules.RegulatoryNotifications.RegulatoryNotification> RegulatoryNotifications => Set<Modules.RegulatoryNotifications.RegulatoryNotification>();
-    // Conformité NIS 2
+    // NIS 2 compliance
     public DbSet<SecurityObjective> SecurityObjectives => Set<SecurityObjective>();
     public DbSet<SecurityRequirement> SecurityRequirements => Set<SecurityRequirement>();
     public DbSet<ReferentialState> ReferentialStates => Set<ReferentialState>();
@@ -98,7 +98,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ChangeApproval> ChangeApprovals => Set<ChangeApproval>();
     public DbSet<ChangeFreeze> ChangeFreezes => Set<ChangeFreeze>();
     public DbSet<StandardChangeModel> StandardChangeModels => Set<StandardChangeModel>();
-    // Gestion de projet
+    // Project management
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<ProjectPhase> ProjectPhases => Set<ProjectPhase>();
     public DbSet<Milestone> Milestones => Set<Milestone>();
@@ -111,7 +111,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<Problem>().HasIndex(p => p.Reference).IsUnique();
-        b.Entity<Auth.PersonalToken>().HasIndex(t => t.Hash).IsUnique();   // MCP-03 : un jeton se retrouve par son empreinte
+        b.Entity<Auth.PersonalToken>().HasIndex(t => t.Hash).IsUnique();   // MCP-03: a token is found by its hash
         b.Entity<Auth.PersonalToken>().HasIndex(t => t.Username);
         b.Entity<Problem>().HasMany(p => p.Analyses).WithOne(a => a.Problem!)
             .HasForeignKey(a => a.ProblemId).OnDelete(DeleteBehavior.Cascade);
@@ -120,12 +120,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<CorrectiveAction>().HasMany(a => a.Raci).WithOne(r => r.Action!)
             .HasForeignKey(r => r.CorrectiveActionId).OnDelete(DeleteBehavior.Cascade);
 
-        // Référence unique : c'est l'index qui départage deux créations simultanées.
+        // Unique reference: the index settles two simultaneous creations.
         b.Entity<Incident>().HasIndex(x => x.Reference).IsUnique();
         b.Entity<ServiceRequest>().HasIndex(x => x.Reference).IsUnique();
         b.Entity<Change>().HasIndex(x => x.Reference).IsUnique();
         b.Entity<ConfigurationItem>().HasIndex(x => x.Reference).IsUnique();
-        // CFG-16 : attributs par type, une colonne jsonb.
+        // CFG-16: attributes per type, one jsonb column.
         b.Entity<ConfigurationItem>().Property(x => x.Attributes).HasColumnType("jsonb")
             .HasConversion(
                 v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
@@ -138,7 +138,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<ServiceLevelAgreement>().HasIndex(x => x.Reference).IsUnique();
         b.Entity<KnowledgeArticle>().HasIndex(x => x.Reference).IsUnique();
         b.Entity<Improvement>().HasIndex(x => x.Reference).IsUnique();
-        // DRG-03 : une déclaration par régime et par incident ; supprimer l'incident emporte ses déclarations.
+        // DRG-03: one notification per regime and per incident; deleting the incident takes its notifications with it.
         b.Entity<Modules.RegulatoryNotifications.RegulatoryNotification>().HasIndex(x => x.Reference).IsUnique();
         b.Entity<Modules.RegulatoryNotifications.RegulatoryNotification>().HasIndex(x => new { x.IncidentId, x.Regime }).IsUnique();
         b.Entity<Modules.RegulatoryNotifications.RegulatoryNotification>().HasOne(x => x.Incident).WithMany()
@@ -148,13 +148,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Project>().Property(x => x.Budget).HasPrecision(14, 2);
         b.Entity<Project>().Property(x => x.ActualCost).HasPrecision(14, 2);
         b.Entity<Project>().Property(x => x.ToleranceCostPercent).HasPrecision(6, 2);
-        // Éléments d'un projet : supprimés avec lui ; le score d'un risque est calculé.
+        // Elements of a project: deleted with it; the score of a risk is computed.
         ConfigurePart<ProjectPhase>(b); ConfigurePart<Milestone>(b); ConfigurePart<Deliverable>(b);
         ConfigurePart<Sprint>(b); ConfigurePart<WorkItem>(b); ConfigurePart<ProjectRisk>(b); ConfigurePart<ProjectIssue>(b);
         b.Entity<ProjectRisk>().Ignore(r => r.Score);
         b.Entity<WorkItem>().HasIndex(w => w.SprintId);
 
-        // Le numéro de l'objectif (1 à 20) est son identifiant : pas de séquence.
+        // The number of the objective (1 to 20) is its identifier: no sequence.
         b.Entity<SecurityObjective>().Property(o => o.Id).ValueGeneratedNever();
         b.Entity<SecurityObjective>().HasMany(o => o.Requirements).WithOne(r => r.Objective!)
             .HasForeignKey(r => r.ObjectiveId).OnDelete(DeleteBehavior.Restrict);
@@ -165,7 +165,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<AssessmentResponse>().HasOne(r => r.Requirement).WithMany()
             .HasForeignKey(r => r.RequirementId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<AssessmentResponse>().HasIndex(r => new { r.AssessmentId, r.RequirementId }).IsUnique();
-        // NIS-08 : preuves supprimées avec l'évaluation ; une même preuve une fois par exigence.
+        // NIS-08: evidence deleted with the assessment; the same evidence once per requirement.
         b.Entity<AssessmentEvidence>().HasOne(x => x.Assessment).WithMany()
             .HasForeignKey(x => x.AssessmentId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<AssessmentEvidence>().HasIndex(x => new { x.AssessmentId, x.RequirementId, x.TargetType, x.TargetId }).IsUnique();
@@ -174,16 +174,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .HasForeignKey(r => r.SourceId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<ConfigurationItem>().HasMany(c => c.Incoming).WithOne(r => r.Target!)
             .HasForeignKey(r => r.TargetId).OnDelete(DeleteBehavior.Cascade);
-        // Identifiants de rapprochement (CFG-41) et unicités contrôlées par l'API (CFG-43, CFG-44).
+        // Reconciliation identifiers (CFG-41) and uniqueness checked by the API (CFG-43, CFG-44).
         b.Entity<ConfigurationItem>().HasIndex(c => c.SerialNumber);
         b.Entity<ConfigurationItem>().HasIndex(c => c.MacAddress);
         b.Entity<ConfigurationItem>().HasIndex(c => c.AppCode);
-        // CAR-15, CAR-17 : fiche de reconstruction et tests de restauration.
+        // CAR-15, CAR-17: rebuild record and restore tests.
         b.Entity<ConfigurationItem>().Property(c => c.RebuildHours).HasPrecision(7, 1);
         b.Entity<RestorationTest>().HasOne(t => t.ConfigurationItem).WithMany().HasForeignKey(t => t.ConfigurationItemId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<RestorationTest>().HasIndex(t => new { t.ConfigurationItemId, t.TestedOn });
-        // Sas de staging : un CI supprimé rend ses actifs au rapprochement ; un identifiant
-        // utilisé par une tâche ne se supprime pas (l'API le refuse avant, 409).
+        // Staging area: a deleted CI gives its assets back to reconciliation; a credential used by
+        // a task is not deleted (the API refuses it before, 409).
         b.Entity<DiscoveredAsset>().HasOne(a => a.MatchedCi).WithMany().HasForeignKey(a => a.MatchedCiId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<DiscoveredAsset>().HasOne<DiscoveryJob>().WithMany().HasForeignKey(a => a.JobId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<DiscoveredAsset>().HasIndex(a => new { a.PerimeterId, a.Status });
@@ -191,7 +191,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<DiscoveryJob>().HasOne(j => j.Credential).WithMany().HasForeignKey(j => j.CredentialId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<EndOfLifeRule>().HasIndex(r => r.Product).IsUnique();
         b.Entity<DiscoveredAsset>().HasMany(a => a.Software).WithOne().HasForeignKey(s => s.AssetId).OnDelete(DeleteBehavior.Cascade);
-        // REQ-24 : tâches du modèle et de la demande, supprimées avec eux.
+        // REQ-24: tasks of the model and of the request, deleted with them.
         b.Entity<RequestCatalogItem>().HasMany(x => x.Tasks).WithOne().HasForeignKey(t => t.CatalogItemId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<RequestTask>().HasOne<ServiceRequest>().WithMany().HasForeignKey(t => t.RequestId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<SshHostKey>().HasIndex(k => new { k.PerimeterId, k.Protocol, k.Host, k.Port }).IsUnique();
@@ -204,37 +204,37 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .HasForeignKey(a => a.ServiceId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<ServiceLevelAgreement>().Property(a => a.AvailabilityTarget).HasPrecision(5, 2);
         b.Entity<ServiceLevelAgreement>().Property(a => a.ComplianceTarget).HasPrecision(5, 2);
-        // SLM-10 : service du catalogue ; supprimer un service garde le libellé recopié.
+        // SLM-10: service of the catalogue; deleting a service keeps the copied label.
         b.Entity<Incident>().HasOne<ItService>().WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.SetNull);
-        // KB-15, KB-13 : versions publiées et votes, supprimés avec l'article ; un vote par lecteur.
+        // KB-15, KB-13: published versions and votes, deleted with the article; one vote per reader.
         b.Entity<KnowledgeArticleVersion>().HasOne<KnowledgeArticle>().WithMany().HasForeignKey(v => v.ArticleId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<KnowledgeArticleVersion>().HasIndex(v => new { v.ArticleId, v.Version }).IsUnique();
         b.Entity<KnowledgeFeedback>().HasOne<KnowledgeArticle>().WithMany().HasForeignKey(f => f.ArticleId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<KnowledgeFeedback>().HasIndex(f => new { f.ArticleId, f.Username }).IsUnique();
-        // INC-16 : incident parent ; supprimer le parent détache ses enfants.
+        // INC-16: parent incident; deleting the parent detaches its children.
         b.Entity<Incident>().HasOne<Incident>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<Problem>().HasOne<ItService>().WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<ServiceRequest>().HasOne<ItService>().WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.SetNull);
-        // REQ-20 : modèle de la demande ; un service supprimé ne supprime pas le modèle.
+        // REQ-20: model of the request; a deleted service does not delete the model.
         b.Entity<ServiceRequest>().HasOne<RequestCatalogItem>().WithMany().HasForeignKey(x => x.CatalogItemId).OnDelete(DeleteBehavior.Restrict);
-        // CHG-20, CHG-26 : décisions du CAB supprimées avec le changement ; un modèle utilisé ne se supprime pas.
+        // CHG-20, CHG-26: CAB decisions deleted with the change; a model in use is not deleted.
         b.Entity<ChangeApproval>().HasOne<Change>().WithMany().HasForeignKey(x => x.ChangeId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<ChangeApproval>().HasIndex(x => new { x.ChangeId, x.Approver }).IsUnique();
         b.Entity<Change>().HasOne<StandardChangeModel>().WithMany().HasForeignKey(x => x.StandardModelId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<RequestCatalogItem>().HasOne<ItService>().WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.SetNull);
 
-        // Index de recherche (ADR-0013) : plein texte « french » généré par
-        // PostgreSQL sur le titre et le passage, index GIN.
-        // pgvector (ADR-0022) : la similarité des vecteurs est calculée dans PostgreSQL.
+        // Search index (ADR-0013): "english" full text generated by PostgreSQL on the title and
+        // the passage, GIN index (RAG-05; "french" in the French edition).
+        // pgvector (ADR-0022): the similarity of the vectors is computed in PostgreSQL.
         b.HasPostgresExtension("vector");
         b.Entity<SearchPassage>()
             .HasGeneratedTsVectorColumn(p => p.SearchVector, "english", p => new { p.Title, p.Text })
             .HasIndex(p => p.SearchVector).HasMethod("GIN");
         b.Entity<SearchPassage>().HasIndex(p => new { p.SourceType, p.SourceId });
 
-        // Périmètres (PER-01, PER-02, PER-10) : « Organisation » existe toujours et reçoit
-        // les enregistrements antérieurs ; chaque enregistrement le référence (suppression
-        // d'un périmètre rattaché refusée).
+        // Perimeters (PER-01, PER-02, PER-10): "Organisation" always exists and receives the
+        // earlier records; each record references it (deletion of a perimeter that has records
+        // attached refused).
         b.Entity<Perimeter>().HasIndex(p => p.Name).IsUnique();
         b.Entity<Perimeter>().HasData(new Perimeter
         {
@@ -254,31 +254,31 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         }
 
         b.Entity<Administration.DuplicateDismissal>().HasIndex(d => new { d.Type, d.FirstId, d.SecondId }).IsUnique();
-        // SOC-25 : pièces jointes d'un enregistrement.
+        // SOC-25: attachments of a record.
         b.Entity<Attachments.Attachment>().HasIndex(a => new { a.TargetType, a.TargetId });
-        // ADM-60, ADM-61 : une seule ligne de réglages chacun, saisie par l'Admin.
+        // ADM-60, ADM-61: a single settings row each, entered by the Admin.
         b.Entity<Platform.MailSettings>().Property(s => s.Id).ValueGeneratedNever();
-        // OPT-20 : une seule ligne de réglages du modèle de langage.
+        // OPT-20: a single settings row for the language model.
         b.Entity<Features.LanguageModelSettings>().Property(s => s.Id).ValueGeneratedNever();
-        // OPT-27 : purge par date, compteurs par fonctionnalité sur une période.
+        // OPT-27: purge by date, counters per feature over a period.
         b.Entity<Features.LanguageModelCall>().HasIndex(c => c.At);
         b.Entity<Features.LanguageModelCall>().HasIndex(c => new { c.Feature, c.At });
-        // CMA-01 : une seule analyse active (en file ou en cours) par périmètre, même sous deux lancements simultanés.
+        // CMA-01: a single active analysis (queued or in progress) per perimeter, even with two simultaneous launches.
         b.Entity<AssistedCmdbAnalysis>().HasIndex(a => a.PerimeterId).IsUnique().HasFilter("\"Status\" IN ('Queued', 'In progress')");
         b.Entity<AssistedCmdbAnalysis>().HasIndex(a => new { a.PerimeterId, a.Id });
-        // RED-04 : une seule demande de brouillon ouverte par tâche et par fiche ; les demandes d'un utilisateur (limite par heure).
+        // RED-04: a single open draft request per task and per record; the requests of a user (limit per hour).
         b.Entity<Features.AssistedDraftingRequest>().HasIndex(r => new { r.Task, r.TargetType, r.TargetId }).IsUnique()
             .HasFilter("\"Status\" IN ('Requested', 'In progress')");
         b.Entity<Features.AssistedDraftingRequest>().HasIndex(r => new { r.RequestedBy, r.RequestedAt });
-        // CMA-04 : une convention par type de CI.
+        // CMA-04: one convention per CI type.
         b.Entity<NamingConvention>().HasIndex(n => n.CiType).IsUnique();
         b.Entity<Platform.StorageSettings>().Property(s => s.Id).ValueGeneratedNever();
         b.Entity<Organisation.OrganisationSettings>().Property(s => s.Id).ValueGeneratedNever();
         b.Entity<Organisation.OrganisationLogo>().HasKey(l => l.Theme);
-        b.Entity<Features.FeatureEvent>().HasIndex(e => e.At);   // OPT-12 : purge par date
+        b.Entity<Features.FeatureEvent>().HasIndex(e => e.At);   // OPT-12: purge by date
         b.Entity<Features.Proposal>().HasIndex(p => new { p.TargetType, p.TargetId, p.Status });
         b.Entity<Features.ProposalCount>().HasKey(c => new { c.Month, c.Feature, c.Field });
-        // TRI-07 : membres d'une panne probable ; supprimés avec leur incident ou leur groupe.
+        // TRI-07: members of a probable outage; deleted with their incident or their group.
         b.Entity<Modules.IncidentManagement.ProbableOutageMember>().ToTable("ProbableOutageMembers").HasKey(m => new { m.OutageId, m.IncidentId });
         b.Entity<Modules.IncidentManagement.ProbableOutageMember>().HasIndex(m => m.IncidentId);
         b.Entity<Modules.IncidentManagement.ProbableOutage>().HasMany(o => o.Members).WithOne().HasForeignKey(m => m.OutageId).OnDelete(DeleteBehavior.Cascade);

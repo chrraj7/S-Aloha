@@ -7,17 +7,17 @@ using SAloha.Api.Core.Search;
 
 namespace SAloha.Api.Modules.IncidentManagement;
 
-/// <summary>Brouillon ou incident dont le conteneur cherche les voisins, et périmètres où chercher (OPT-13).</summary>
+/// <summary>Draft or incident whose neighbours the container looks for, and perimeters to look in (OPT-13).</summary>
 public record InternalSimilarInput(string? Title, string? Description, int[]? Perimeters, int? ExcludeId, int Limit = 10);
 
-/// <summary>Voisin résolu ou clos : son classement et la vue publique de l'incident (ADR-0016).</summary>
+/// <summary>Resolved or closed neighbour: its ranking and the public view of the incident (ADR-0016).</summary>
 public record InternalNeighbour(double Score, bool Lexical, bool Semantic, IncidentView Incident);
 
 /// <summary>
-/// OPT-13 : lectures du tri assisté des tickets sur le port interne, dans les vues de l'API publique.
-/// Un incident traité en tâche de fond se lit en entier, avec ses CI reliés ; ses voisins se cherchent
-/// dans les périmètres que le conteneur donne : ceux de l'agent à la saisie, celui de l'incident en
-/// tâche de fond (TRI-11).
+/// OPT-13: reads of assisted ticket triage on the internal port, in the views of the public API. An
+/// incident handled in the background is read whole, with its linked CIs; its neighbours are looked for
+/// in the perimeters the container gives: those of the agent while typing, that of the incident in the
+/// background (TRI-11).
 /// </summary>
 [ApiController]
 [Route("internal")]
@@ -29,7 +29,7 @@ public class InternalIncidentsController(AppDbContext db, HybridSearch search) :
 
     public const int MaxPage = 500;
 
-    /// <summary>Identifiants des CI reliés à chaque incident, dans un sens ou dans l'autre.</summary>
+    /// <summary>Identifiers of the CIs linked to each incident, one way or the other.</summary>
     private async Task<Dictionary<int, List<int>>> CisOfAsync(IReadOnlyCollection<int> incidents) =>
         (await db.ItemLinks.AsNoTracking()
             .Where(l => (l.FromType == "incident" && incidents.Contains(l.FromId) && l.ToType == "ci")
@@ -39,8 +39,8 @@ public class InternalIncidentsController(AppDbContext db, HybridSearch search) :
         .GroupBy(x => x.Incident).ToDictionary(g => g.Key, g => g.Select(x => x.Ci).Distinct().Order().ToList());
 
     /// <summary>
-    /// TRI-05, TRI-06 : les incidents ouverts (Nouveau, En cours, En attente), page après page par identifiant
-    /// croissant, avec leurs CI reliés : de quoi reconstruire l'index propre du conteneur à son démarrage.
+    /// TRI-05, TRI-06: the open incidents (New, In progress, On hold), page after page by increasing
+    /// identifier, with their linked CIs: what is needed to rebuild the container's own index at its start-up.
     /// </summary>
     [HttpGet("incidents/open")]
     public async Task<IActionResult> Open([FromQuery] int after = 0, [FromQuery] int limit = MaxPage)
@@ -56,7 +56,7 @@ public class InternalIncidentsController(AppDbContext db, HybridSearch search) :
         });
     }
 
-    /// <summary>L'incident et les identifiants des CI qui lui sont reliés, dans un sens ou dans l'autre (TRI-04).</summary>
+    /// <summary>The incident and the identifiers of the CIs linked to it, one way or the other (TRI-04).</summary>
     [HttpGet("incidents/{id:int}")]
     public async Task<IActionResult> Get(int id)
     {
@@ -67,9 +67,9 @@ public class InternalIncidentsController(AppDbContext db, HybridSearch search) :
     }
 
     /// <summary>
-    /// TRI-03 : les incidents résolus ou clos les plus proches d'un texte. Même recherche que les cas
-    /// similaires (RAG-06 : le sens sur le titre et la description, les mots sur le titre ; plancher de
-    /// RAG-10). L'index ne contient que du contenu validé (RAG-01) : aucun incident ouvert n'en sort.
+    /// TRI-03: the resolved or closed incidents closest to a text. Same search as similar cases (RAG-06:
+    /// meaning on the title and the description, words on the title; floor of RAG-10). The index only
+    /// contains validated content (RAG-01): no open incident comes out of it.
     /// </summary>
     [HttpPost("search/similar")]
     public async Task<IActionResult> Similar(InternalSimilarInput input)
@@ -88,7 +88,7 @@ public class InternalIncidentsController(AppDbContext db, HybridSearch search) :
             .ToDictionaryAsync(i => i.Id);
         return Ok(new
         {
-            // Faux : voisins trouvés par les mots seuls (service d'embeddings absent ou en panne, RAG-02).
+            // False: neighbours found by words alone (embeddings service absent or down, RAG-02).
             Semantic = search.SemanticAvailable,
             Neighbours = hits.Where(h => incidents.ContainsKey(h.Id))
                 .Select(h => new InternalNeighbour(h.Score, h.Lexical, h.Semantic, IncidentView.From(incidents[h.Id]))).ToList(),

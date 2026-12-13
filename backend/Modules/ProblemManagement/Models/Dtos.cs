@@ -13,7 +13,7 @@ public record ProblemDto(string Title, string? Description, string? Status, stri
     string? OwnerType = null, string? OwnerId = null, string? OwnerDisplayName = null,
     string? ReopenReason = null, int? ServiceId = null, string? Source = null) : IRecordDto;
 
-/// <summary>Changement qui met en œuvre le correctif d'une action (PRB-27).</summary>
+/// <summary>Change that implements the fix of an action (PRB-27).</summary>
 public record ActionChangeDto(string Reference);
 
 public record AnalysisDto(string Method, string DataJson, string? Conclusion);

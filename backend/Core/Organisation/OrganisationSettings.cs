@@ -3,39 +3,39 @@ using System.ComponentModel.DataAnnotations;
 namespace SAloha.Api.Core.Organisation;
 
 /// <summary>
-/// ORG-01 à ORG-18 : réglages de l'organisation, tenus par l'Admin dans Administration ›
-/// Organisation (ADR-0029). Une seule ligne (<c>Id</c> = 1), comme la messagerie (ADM-60) :
-/// l'identité (nom, message, contact ; les logos à part, <see cref="OrganisationLogo"/>) et l'heure.
+/// ORG-01 to ORG-18: settings of the organisation, kept by the Admin in Administration › Organisation (ADR-0029). A
+/// single row (<c>Id</c> = 1), like mail (ADM-60): the identity (name, message, contact; the logos separately,
+/// <see cref="OrganisationLogo"/>) and the time.
 /// </summary>
 public class OrganisationSettings
 {
     public int Id { get; set; } = 1;
-    /// <summary>ORG-03 : nom de l'organisation ; vide, l'interface dit « S-Aloha » (ORG-02).</summary>
+    /// <summary>ORG-03: name of the organisation; empty, the interface says "S-Aloha" (ORG-02).</summary>
     [MaxLength(100)] public string Name { get; set; } = "";
-    /// <summary>ORG-03 : nom court (titre de l'onglet, objet des courriels) ; vide, le nom.</summary>
+    /// <summary>ORG-03: short name (tab title, email subject); empty, the name.</summary>
     [MaxLength(20)] public string ShortName { get; set; } = "";
-    /// <summary>ORG-06 : message de la page de connexion, texte brut.</summary>
+    /// <summary>ORG-06: message of the sign-in page, plain text.</summary>
     [MaxLength(300)] public string LoginMessage { get; set; } = "";
-    /// <summary>ORG-06 : contact du support (courriel, téléphone, lien http(s)), chacun facultatif.</summary>
+    /// <summary>ORG-06: support contact (email, phone, http(s) link), each optional.</summary>
     [MaxLength(200)] public string SupportEmail { get; set; } = "";
     [MaxLength(40)] public string SupportPhone { get; set; } = "";
     [MaxLength(300)] public string SupportUrl { get; set; } = "";
-    /// <summary>ORG-10 : fuseau de l'organisation, nom IANA (« Europe/Paris »).</summary>
+    /// <summary>ORG-10: time zone of the organisation, IANA name ("Europe/Paris").</summary>
     [MaxLength(64)] public string TimeZone { get; set; } = OrganisationClock.DefaultZone;
-    /// <summary>ORG-16 : calendrier ouvré proposé à un nouveau service (mêmes formats que SLM-14).</summary>
+    /// <summary>ORG-16: working calendar offered to a new service (same formats as SLM-14).</summary>
     [MaxLength(20)] public string DefaultWorkingDays { get; set; } = "";
     [MaxLength(5)] public string? DefaultOpeningTime { get; set; }
     [MaxLength(5)] public string? DefaultClosingTime { get; set; }
     [MaxLength(2000)] public string DefaultHolidays { get; set; } = "";
-    /// <summary>ORG-18 : heure d'envoi du résumé quotidien des courriels, « HH:mm », heure de l'organisation.</summary>
+    /// <summary>ORG-18: sending time of the daily email summary, "HH:mm", organisation time.</summary>
     [MaxLength(5)] public string DigestTime { get; set; } = "07:30";
     public DateTime? UpdatedAt { get; set; }
     [MaxLength(200)] public string? UpdatedBy { get; set; }
 }
 
 /// <summary>
-/// ORG-05 : un logo de l'organisation, pour le thème clair ou le sombre (<see cref="Theme"/>). Gardé en base, pas
-/// dans le stockage S3, qui est facultatif ; servi par l'API avec son type, vérifié sur la signature du fichier.
+/// ORG-05: a logo of the organisation, for the light or the dark theme (<see cref="Theme"/>). Kept in the database, not
+/// in the S3 storage, which is optional; served by the API with its type, checked on the file's signature.
 /// </summary>
 public class OrganisationLogo
 {
@@ -44,9 +44,9 @@ public class OrganisationLogo
 
     [MaxLength(6)] public string Theme { get; set; } = Light;
     public byte[] Content { get; set; } = [];
-    /// <summary><c>image/png</c> ou <c>image/webp</c>, lu sur la signature, jamais sur le nom du fichier.</summary>
+    /// <summary><c>image/png</c> or <c>image/webp</c>, read from the signature, never from the file name.</summary>
     [MaxLength(20)] public string ContentType { get; set; } = "";
-    /// <summary>Empreinte (SHA-256, 16 caractères) : la version du logo, pour le cache du navigateur.</summary>
+    /// <summary>Hash (SHA-256, 16 characters): the version of the logo, for the browser's cache.</summary>
     [MaxLength(16)] public string Hash { get; set; } = "";
     public int Width { get; set; }
     public int Height { get; set; }
@@ -55,32 +55,32 @@ public class OrganisationLogo
 }
 
 /// <summary>
-/// Saisie de l'Admin (Administration › Organisation). Un champ absent (null) reste inchangé : la carte
-/// « Identité » et la carte « Heure » s'enregistrent chacune à part ; une valeur vide efface un champ facultatif.
+/// Input of the Admin (Administration › Organisation). An absent field (null) stays unchanged: the "Identity" card
+/// and the "Time" card are each saved separately; an empty value clears an optional field.
 /// </summary>
 public record OrganisationSettingsDto(string? TimeZone, string? DefaultWorkingDays, string? DefaultOpeningTime,
     string? DefaultClosingTime, string? DefaultHolidays, string? DigestTime,
     string? Name = null, string? ShortName = null, string? LoginMessage = null,
     string? SupportEmail = null, string? SupportPhone = null, string? SupportUrl = null);
 
-/// <summary>Présence et version (empreinte) des deux logos ; null : pas de logo.</summary>
+/// <summary>Presence and version (hash) of the two logos; null: no logo.</summary>
 public record OrganisationLogosView(string? Light, string? Dark);
 
-/// <summary>ORG-06 : contact du support ; une valeur vide n'est pas affichée.</summary>
+/// <summary>ORG-06: support contact; an empty value is not shown.</summary>
 public record OrganisationSupportView(string Email, string Phone, string Url);
 
-/// <summary>Les réglages tels que l'Admin les voit, avec l'heure de l'organisation au moment de la lecture.</summary>
+/// <summary>The settings as the Admin sees them, with the organisation's time at the moment of reading.</summary>
 public record OrganisationSettingsView(string TimeZone, string DefaultWorkingDays, string? DefaultOpeningTime,
     string? DefaultClosingTime, string DefaultHolidays, string DigestTime, DateTime LocalNow, string? Problem,
     DateTime? UpdatedAt, string? UpdatedBy, string Name = "", string ShortName = "", string LoginMessage = "",
     OrganisationSupportView? Support = null, OrganisationLogosView? Logos = null);
 
 /// <summary>
-/// ORG-07 : ce qui se lit sans connexion (page de connexion, application mobile) — le nom, le nom court (à défaut,
-/// le nom), le message, le contact du support, la présence et la version des logos, et le fuseau ; rien d'autre.
+/// ORG-07: what can be read without sign-in (sign-in page, mobile application) — the name, the short name (failing
+/// that, the name), the message, the support contact, the presence and version of the logos, and the time zone; nothing else.
 /// </summary>
 public record OrganisationPublicView(string TimeZone, string Name, string ShortName, string LoginMessage,
     OrganisationSupportView Support, OrganisationLogosView Logos);
 
-/// <summary>ORG-16 : calendrier ouvré par défaut, lu par le formulaire d'un nouveau service.</summary>
+/// <summary>ORG-16: default working calendar, read by the form of a new service.</summary>
 public record OrganisationCalendarView(string TimeZone, string WorkingDays, string? OpeningTime, string? ClosingTime, string Holidays);

@@ -12,7 +12,7 @@ namespace SAloha.Api.Core.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // PER-10 : chaque enregistrement existant est rattaché à « Organisation » (Id 1).
+            // PER-10: each existing record is attached to "Organisation" (Id 1).
             migrationBuilder.AddColumn<int>(
                 name: "PerimeterId",
                 table: "Services",
@@ -138,7 +138,7 @@ namespace SAloha.Api.Core.Data.Migrations
                 columns: new[] { "Id", "CreatedAt", "CreatedBy", "DeletedAt", "DeletedBy", "Description", "Name" },
                 values: new object[] { 1, new DateTime(2026, 10, 12, 0, 0, 0, 0, DateTimeKind.Utc), "système", null, null, "Périmètre par défaut : toute l'organisation.", "Organisation" });
 
-            // L'identifiant 1 est imposé : la séquence doit repartir après lui.
+            // Identifier 1 is imposed: the sequence must restart after it.
             migrationBuilder.Sql("SELECT setval(pg_get_serial_sequence('\"Perimeters\"', 'Id'), (SELECT MAX(\"Id\") FROM \"Perimeters\"));");
 
             migrationBuilder.CreateIndex(

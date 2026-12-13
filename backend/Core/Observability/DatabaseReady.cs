@@ -4,8 +4,8 @@ using SAloha.Api.Core.Data;
 namespace SAloha.Api.Core.Observability;
 
 /// <summary>
-/// O1 : disponibilité (`/health/ready`) = la base répond. Sans paquet de contrôle EF : une
-/// connexion suffit, et l'échec ne renvoie aucun détail (ni hôte ni message du pilote).
+/// O1: readiness (`/health/ready`) = the database answers. Without an EF check package: a connection is enough, and
+/// the failure returns no detail (neither host nor driver message).
 /// </summary>
 public sealed class DatabaseReady(AppDbContext db) : IHealthCheck
 {

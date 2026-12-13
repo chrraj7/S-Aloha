@@ -6,10 +6,10 @@ using System.Text.Json;
 namespace SAloha.Api.Core.Features;
 
 /// <summary>
-/// Contrôle de santé des conteneurs des fonctionnalités optionnelles (OPT-01) :
-/// <c>GET {adresse}/health</c>, qui répond <c>{ "version": "…", "features": ["…"] }</c>.
-/// Le conteneur <c>features</c> exige son jeton (<c>Features:Token</c>, OPT-10) ; le conteneur
-/// <c>mcp</c> n'en a pas (ADR-0024). Le dernier résultat est gardé pour la page d'administration.
+/// Health check of the containers of the optional features (OPT-01): <c>GET {address}/health</c>,
+/// which answers <c>{ "version": "…", "features": ["…"] }</c>. The <c>features</c> container
+/// requires its token (<c>Features:Token</c>, OPT-10); the <c>mcp</c> container has none
+/// (ADR-0024). The last result is kept for the administration page.
 /// </summary>
 public class ContainerProbe(HttpClient http, IConfiguration config)
 {
@@ -20,7 +20,7 @@ public class ContainerProbe(HttpClient http, IConfiguration config)
 
     public bool Configured(string container) => !string.IsNullOrEmpty(UrlOf(container));
 
-    /// <summary>Dernier contrôle connu, sans appel réseau ; null s'il n'y en a pas encore.</summary>
+    /// <summary>Last known check, without a network call; null if there is none yet.</summary>
     public static ContainerState? Last(string container) => last.GetValueOrDefault(container);
 
     public async Task<ContainerState> ProbeAsync(string container, CancellationToken ct = default)

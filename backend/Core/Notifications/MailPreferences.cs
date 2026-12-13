@@ -10,10 +10,9 @@ using SAloha.Api.Core.Data;
 namespace SAloha.Api.Core.Notifications;
 
 /// <summary>
-/// SOC-22 : choix d'un utilisateur pour ses notifications par courriel. Le rôle et les groupes
-/// du compte sont relevés à l'enregistrement du choix puis à chaque connexion : l'envoi, fait
-/// hors session, en déduit ce que le compte voit (SOC-23). Rien n'est retenu pour un compte
-/// qui n'a pas fait de choix (donnée personnelle minimale, ADM-12).
+/// SOC-22: a user's choice for their email alerts. The role and groups of the account are recorded when the choice is
+/// saved, then at each sign-in: the sending, done outside a session, deduces from them what the account sees (SOC-23).
+/// Nothing is kept for an account that has made no choice (minimal personal data, ADM-12).
 /// </summary>
 public class MailPreference
 {
@@ -25,22 +24,22 @@ public class MailPreference
     [MaxLength(255)] public string? Address { get; set; }
     [MaxLength(250)] public string DisplayName { get; set; } = "";
     [MaxLength(10)] public string Role { get; set; } = "User";
-    /// <summary>Groupes AD du compte (CN, minuscules), en JSON.</summary>
+    /// <summary>AD groups of the account (CN, lower case), as JSON.</summary>
     public string Groups { get; set; } = "[]";
-    /// <summary>Notifications envoyées jusqu'à cette date ; point de départ du prochain envoi.</summary>
+    /// <summary>Alerts sent up to this date; starting point of the next sending.</summary>
     public DateTime SentUntil { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public List<string> GroupList() => JsonSerializer.Deserialize<List<string>>(Groups) ?? [];
 
-    /// <summary>Relève le rôle et les groupes du compte connecté.</summary>
+    /// <summary>Records the role and groups of the signed-in account.</summary>
     public void Snapshot(string displayName, string role, IEnumerable<string> groups)
     {
         (DisplayName, Role) = (displayName, role);
         Groups = JsonSerializer.Serialize(groups.Select(g => g.ToLowerInvariant()).Distinct().OrderBy(g => g).ToList());
     }
 
-    /// <summary>À la connexion : un compte qui a fait un choix voit son rôle et ses groupes rafraîchis.</summary>
+    /// <summary>At sign-in: an account that has made a choice has its role and groups refreshed.</summary>
     public static async Task RefreshAsync(AppDbContext db, string username, string displayName, string role, IEnumerable<string> groups)
     {
         var p = await db.MailPreferences.FindAsync(username.ToLowerInvariant());
@@ -53,7 +52,7 @@ public class MailPreference
 public record MailPreferenceDto(string? Mode, string? Address);
 public record MailPreferenceView(string Mode, string? Address, bool MailEnabled);
 
-/// <summary>SOC-22 : mon choix de courriel (aucun, immédiat, résumé quotidien) et mon adresse.</summary>
+/// <summary>SOC-22: my email choice (none, immediate, daily summary) and my address.</summary>
 [ApiController]
 [Route("api/me/mail-preferences")]
 [Authorize(Policy = "User")]
@@ -86,12 +85,12 @@ public class MailPreferencesController(AppDbContext db) : ControllerBase
             if (mode == MailPreference.None) return Ok(new MailPreferenceView(mode, null, await MailEnabledAsync()));
             db.MailPreferences.Add(p = new MailPreference { Username = me, SentUntil = DateTime.UtcNow });
         }
-        // Passer à un envoi : on part de maintenant, sans rattraper l'historique.
+        // Moving to a sending: start from now, without catching up on the history.
         if (p.Mode == MailPreference.None && mode != MailPreference.None) p.SentUntil = DateTime.UtcNow;
         (p.Mode, p.Address, p.UpdatedAt) = (mode, address, DateTime.UtcNow);
         var role = User.IsInRole("Admin") ? "Admin" : User.IsInRole("Manager") ? "Manager" : "User";
         p.Snapshot(User.FindFirst("displayName")?.Value ?? me, role, User.GroupKeys());
-        // « Aucun » sans adresse : rien à garder.
+        // "None" without an address: nothing to keep.
         if (mode == MailPreference.None && address is null) db.MailPreferences.Remove(p);
         await db.SaveChangesAsync();
         return Ok(new MailPreferenceView(mode, address, await MailEnabledAsync()));

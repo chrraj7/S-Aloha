@@ -11,23 +11,22 @@ using SAloha.Api.Modules.ServiceRequestManagement;
 namespace SAloha.Api.Core.Notifications;
 
 /// <summary>
-/// Événements datés (SOC-21) : ceux qu'aucune action ne déclenche, relevés par une tâche
-/// périodique. Chaque événement n'est notifié qu'une fois par enregistrement (son libellé
-/// porte l'échéance quand elle peut changer).
+/// Dated events (SOC-21): those that no action triggers, picked up by a periodic task. Each event is only notified
+/// once per record (its label carries the deadline when it can change).
 /// </summary>
 public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, OrganisationClock clock)
 {
     private static string Day(DateTime d) => d.ToString("dd/MM/yyyy");
-    /// <summary>ORG-13 : la date d'un instant est celle de l'organisation ; une date du calendrier s'écrit par <see cref="Day"/> (#529).</summary>
+    /// <summary>ORG-13: the date of an instant is the organisation's; a calendar date is written through <see cref="Day"/> (#529).</summary>
     private string DayOf(DateTime instant) => Day(clock.Local(instant));
 
     public async Task<int> RunAsync(DateTime now)
     {
         notify.AsSystem = true;
-        // ORG-12 : la date du jour de l'organisation, à minuit UTC comme les dates du calendrier.
+        // ORG-12: the organisation's date of the day, at midnight UTC like calendar dates.
         var today = OrganisationClock.TodayIn(clock.Zone, now);
         var startOfToday = OrganisationClock.StartOfDayIn(clock.Zone, today);
-        // Déjà notifiés (événements de la tâche, auteur « système ») : un même événement ne se répète pas.
+        // Already notified (events of the task, author "system"): the same event is not repeated.
         var since = now.AddDays(-400);
         var done = (await db.Notifications.AsNoTracking().Where(n => n.Actor == "system" && n.CreatedAt >= since)
                 .Select(n => new { n.TargetType, n.TargetId, n.Event }).Distinct().ToListAsync())
@@ -40,11 +39,11 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
             return true;
         }
 
-        // INC-24, INC-25 : SLA en risque (moins de 25 % du délai) → responsable ;
-        // INC-18 : SLA dépassé, ou incident P1 ouvert → responsable et gestionnaires.
+        // INC-24, INC-25: SLA at risk (less than 25 % of the time) → owner;
+        // INC-18: SLA breached, or open P1 incident → owner and managers.
         foreach (var i in await db.Incidents.AsNoTracking().Where(i => !Incident.Done.Contains(i.Status)).ToListAsync())
         {
-            // INC-22 : horloge arrêtée En attente : ni risque ni dépassement relevés pendant l'attente.
+            // INC-22: clock stopped On hold: neither risk nor breach picked up during the hold.
             if (i.Status != "On hold" && i.ResolutionDueAt is { } due)
             {
                 if (now > due && Fresh("incident", i.Id, "SLA breached"))
@@ -58,13 +57,13 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
             }
             if (i.Priority == "P1" && Fresh("incident", i.Id, "P1 incident open"))
                 notify.ToManagers(i, "incident", "P1 incident open");
-            // INC-26 : En attente depuis plus de 5 jours ouvrés → responsable, une fois par attente.
+            // INC-26: On hold for more than 5 working days → owner, once per hold.
             if (i.HoldFollowUp(now) is { } held && Fresh("incident", i.Id, held))
                 notify.ToOwner(i, "incident", held);
         }
 
-        // DRG-13 : échéance légale à moins de 6 h → responsable et gestionnaires ; dépassée → idem,
-        // chaque heure jusqu'à l'envoi (le libellé porte l'heure de la relance).
+        // DRG-13: legal deadline less than 6 h away → owner and managers; passed → the same,
+        // every hour until the submission (the label carries the time of the reminder).
         foreach (var d in await db.RegulatoryNotifications.AsNoTracking()
                      .Where(d => !Modules.RegulatoryNotifications.RegulatoryNotification.Done.Contains(d.Status)).ToListAsync())
         {
@@ -77,12 +76,12 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
             notify.ToManagers(d, "notification", ev);
         }
 
-        // CHG-30, CHG-31 : changement à relancer → responsable (une fois par motif).
+        // CHG-30, CHG-31: change to follow up → owner (once per reason).
         foreach (var c in await db.Changes.AsNoTracking().Where(c => c.Status == "Scheduled" || c.Status == "Implemented").ToListAsync())
             if (c.FollowUp(now) is { } reason && Fresh("change", c.Id, reason))
                 notify.ToOwner(c, "change", reason);
 
-        // CHG-24 : la veille de la mise en œuvre → responsable.
+        // CHG-24: the day before the implementation → owner.
         foreach (var c in await db.Changes.AsNoTracking()
                      .Where(c => (c.Status == "Authorised" || c.Status == "Scheduled") && c.PlannedStart > now && c.PlannedStart <= now.AddDays(1))
                      .ToListAsync())
@@ -91,7 +90,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
             if (Fresh("change", c.Id, ev)) notify.ToOwner(c, "change", ev);
         }
 
-        // CSI-15 : contrôle de durabilité arrivé à sa date → porteur, une fois.
+        // CSI-15: durability check reached its date → owner, once.
         foreach (var x in await db.Improvements.AsNoTracking()
                      .Where(x => x.Status == "Completed" && x.FollowUpDate != null && x.FollowUpDate <= today && x.FollowUpDoneAt == null).ToListAsync())
         {
@@ -99,14 +98,14 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
             if (Fresh("improvement", x.Id, ev)) notify.ToOwner(x, "improvement", ev);
         }
 
-        // PRB-32 : problème ouvert sans activité depuis 30 jours → gestionnaires, une fois par période d'inactivité.
+        // PRB-32: open problem without activity for 30 days → managers, once per period of inactivity.
         foreach (var (p, last) in await ProblemRules.IdleAsync(db, now, _ => true))
         {
             var ev = $"No activity since {DayOf(last)}";
             if (Fresh("problem", p.Id, ev)) notify.ToManagers(p, "problem", ev);
         }
 
-        // PRB-31 : action en retard → R, A et gestionnaires du problème.
+        // PRB-31: overdue action → R, A and managers of the problem.
         foreach (var a in await db.Actions.AsNoTracking().Include(a => a.Raci).Include(a => a.Problem)
                      .Where(a => a.Status != "Done" && a.Status != "Cancelled" && a.DueDate != null && a.DueDate < today)
                      .ToListAsync())
@@ -119,7 +118,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
             notify.ToManagers(a.Problem!, "problem", ev);
         }
 
-        // KB-20 : revue échue → responsable de l'article (à défaut, son rédacteur).
+        // KB-20: review due → owner of the article (failing that, its author).
         foreach (var k in await db.KnowledgeArticles.AsNoTracking()
                      .Where(k => k.Status == "Published" && k.ReviewDate != null && k.ReviewDate < today).ToListAsync())
         {
@@ -129,7 +128,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
             else notify.ToCreator(k, "article", ev);
         }
 
-        // CSI-21 : amélioration En cours dont l'échéance est passée → porteur (à défaut, proposant).
+        // CSI-21: In progress improvement whose due date has passed → owner (failing that, proposer).
         foreach (var i in await db.Improvements.AsNoTracking()
                      .Where(i => i.Status == "In progress" && i.DueDate != null && i.DueDate < today).ToListAsync())
         {
@@ -139,7 +138,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
             else notify.ToCreator(i, "improvement", ev);
         }
 
-        // CFG-15 : CI En service non vérifié depuis 12 mois → propriétaire.
+        // CFG-15: In service CI not checked for 12 months → owner.
         var limit = today.AddMonths(-12);
         foreach (var c in await db.ConfigurationItems.AsNoTracking()
                      .Where(c => c.Status == "In service" && (c.LastVerifiedAt ?? c.CreatedAt) < limit).ToListAsync())
@@ -148,9 +147,9 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
             if (Fresh("ci", c.Id, ev)) notify.ToOwner(c, "ci", ev);
         }
 
-        // CFG-53, F15 constat 75 : clé d'hôte SSH ou certificat d'hyperviseur changé, la connexion refusée
-        // en attendant l'Admin. Un signal de sécurité (interception possible), pas un réglage :
-        // gestionnaires du périmètre et Admin, une fois par empreinte nouvelle.
+        // CFG-53, F15 finding 75: SSH host key or hypervisor certificate changed, the connection refused
+        // while waiting for the Admin. A security signal (possible interception), not a setting:
+        // managers of the perimeter and Admin, once per new fingerprint.
         foreach (var k in await db.SshHostKeys.AsNoTracking().Where(k => k.PendingFingerprint != null).ToListAsync())
         {
             var ev = HostKeyChange.Event(k);
@@ -158,7 +157,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
                 notify.ToManagers(k.PerimeterId, HostKeyChange.Type, k.Id, HostKeyChange.Reference(k), HostKeyChange.Title(k), ev);
         }
 
-        // NIS-16 : évaluation validée arrivée à la date de la prochaine évaluation → responsable.
+        // NIS-16: validated assessment reached the date of the next assessment → lead.
         foreach (var a in await db.Assessments.AsNoTracking()
                      .Where(a => a.Status == "Validated" && a.NextAssessmentDate != null && a.NextAssessmentDate <= today).ToListAsync())
         {
@@ -166,7 +165,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
             if (Fresh("assessment", a.Id, ev)) notify.ToOwner(a, "assessment", ev);
         }
 
-        // REQ-30 : demande en retard (le lendemain de l'échéance) → responsable et gestionnaires.
+        // REQ-30: overdue request (the day after the due date) → owner and managers.
         var latest = startOfToday > today ? startOfToday : today;
         foreach (var r in (await db.ServiceRequests.AsNoTracking()
                      .Where(r => r.DueDate != null && r.DueDate < latest && !ServiceRequest.Done.Contains(r.Status)).ToListAsync())
@@ -178,8 +177,8 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
             notify.ToManagers(r, "request", ev);
         }
 
-        // SLM-04 : un SLA En vigueur passe Expiré le lendemain de sa fin de validité → gestionnaires.
-        // Le journal d'audit trace le changement de statut (auteur : système, ou l'Admin qui lance le relevé).
+        // SLM-04: an Active SLA becomes Expired the day after the end of its validity → managers.
+        // The audit log traces the change of status (author: system, or the Admin who runs the reading).
         var expired = await db.Agreements.Where(s => s.Status == "Active" && s.ValidTo != null && s.ValidTo < today).ToListAsync();
         foreach (var s in expired)
         {
@@ -189,7 +188,7 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
         }
         if (expired.Count > 0) await db.SaveChangesAsync();
 
-        // SLM-24 : SLA expirant dans 30 jours → gestionnaires ; revue échue → propriétaire du service.
+        // SLM-24: SLA expiring within 30 days → managers; review due → owner of the service.
         foreach (var s in await db.Agreements.AsNoTracking().Include(s => s.Service).Where(s => s.Status == "Active").ToListAsync())
         {
             if (s.ValidTo is { } end && end >= today && end <= today.AddDays(30))
@@ -204,23 +203,23 @@ public class DatedEvents(AppDbContext db, Notifier notify, MailDispatch mail, Or
             }
         }
 
-        // REQ-11 : clôture automatique des demandes satisfaites sans contestation depuis 5 jours ouvrés.
+        // REQ-11: automatic closure of the requests fulfilled without a dispute for 5 working days.
         count += await Modules.ServiceRequestManagement.RequestAutoClose.RunAsync(db, notify, now);
 
-        // INC-10 : clôture automatique des incidents résolus au terme de la fenêtre de réouverture (INC-11).
+        // INC-10: automatic closure of the resolved incidents at the end of the reopening window (INC-11).
         count += await Modules.IncidentManagement.IncidentAutoClose.RunAsync(db, notify, now);
 
-        // SLM-23, CSI-20 : mois précédent sous la cible → gestionnaires, amélioration proposée.
+        // SLM-23, CSI-20: previous month below the target → managers, improvement proposed.
         count += await SAloha.Api.Core.Itil.SlaCompliance.AlertAsync(db, notify, now, (t, id, ev) => done.Add((t, id, ev)));
 
         await notify.SaveAsync();
-        // SOC-22 : les notifications du relevé, et celles des actions depuis le précédent, partent par courriel.
+        // SOC-22: the alerts of the reading, and those of the actions since the previous one, are sent by email.
         await mail.RunAsync(now);
         return count;
     }
 }
 
-/// <summary>Relève les événements datés à intervalle régulier (Notifications:IntervalMinutes, 15 par défaut ; 0 : jamais).</summary>
+/// <summary>Picks up the dated events at a regular interval (Notifications:IntervalMinutes, 15 by default; 0: never).</summary>
 public class DatedEventsWorker(IServiceScopeFactory scopes, IConfiguration config, Administration.Heartbeats heartbeats, ILogger<DatedEventsWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken ct)

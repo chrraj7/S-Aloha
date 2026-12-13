@@ -5,18 +5,17 @@ using System.Net.Sockets;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 /// <summary>
-/// Balayage IP non intrusif (CFG-46) : ping, puis connexion TCP brève sur les ports témoins
-/// de la tâche, nom par DNS inverse, adresse MAC par la table ARP locale quand l'hôte est sur
-/// le même segment. Un hôte qui ne répond pas au ping mais ouvre un port est retenu (ICMP
-/// filtré, ou interdit au conteneur de l'API). Sur les ports SSH et HTTP ouverts, la bannière
-/// que le service annonce de lui-même est lue (CFG-49) : aucune authentification, aucune
-/// requête au-delà d'un <c>HEAD /</c>.
+/// Non-intrusive IP sweep (CFG-46): ping, then a brief TCP connection on the task's sample ports,
+/// name by reverse DNS, MAC address from the local ARP table when the host is on the same segment.
+/// A host that does not answer the ping but opens a port is kept (ICMP filtered, or forbidden to
+/// the API container). On the open SSH and HTTP ports, the banner the service announces by itself
+/// is read (CFG-49): no authentication, no request beyond a <c>HEAD /</c>.
 /// </summary>
 public class NetworkScanner(ILogger<NetworkScanner> logger) : IDiscoveryCollector
 {
     public string ScanType => "IpSweep";
     private const int PingTimeoutMs = 600, PortTimeoutMs = 400, DnsTimeoutMs = 1500, BannerTimeoutMs = 1500;
-    /// <summary>Ports HTTP en clair dont on lit l'en-tête <c>Server</c> (HTTPS : phase 3, avec le certificat).</summary>
+    /// <summary>Clear-text HTTP ports whose <c>Server</c> header is read (HTTPS: phase 3, with the certificate).</summary>
     public static readonly int[] HttpPorts = [80, 8000, 8008, 8080];
 
     public async Task<List<Observation>> CollectAsync(CollectContext context, CancellationToken ct)
@@ -73,8 +72,8 @@ public class NetworkScanner(ILogger<NetworkScanner> logger) : IDiscoveryCollecto
     }
 
     /// <summary>
-    /// CFG-49 : ligne d'identification SSH (« SSH-2.0-… », envoyée par le serveur dès la
-    /// connexion) ou en-tête <c>Server</c> d'une réponse à <c>HEAD /</c> ; null sinon.
+    /// CFG-49: SSH identification line ("SSH-2.0-…", sent by the server as soon as it connects) or
+    /// <c>Server</c> header of a response to <c>HEAD /</c>; null otherwise.
     /// </summary>
     public static async Task<string?> ReadBannerAsync(IPAddress ip, int port, bool ssh, CancellationToken ct)
     {
@@ -105,7 +104,7 @@ public class NetworkScanner(ILogger<NetworkScanner> logger) : IDiscoveryCollecto
         }
         catch (Exception ex) when (ex is SocketException or IOException or OperationCanceledException && !ct.IsCancellationRequested)
         {
-            return null;   // service muet ou lent : pas de bannière
+            return null;   // silent or slow service: no banner
         }
     }
 
@@ -139,9 +138,9 @@ public class NetworkScanner(ILogger<NetworkScanner> logger) : IDiscoveryCollecto
     }
 
     /// <summary>
-    /// Nom réel d'un hôte, ou null pour un nom fabriqué : l'adresse elle-même, ou le nom
-    /// synthétique que le DNS d'un cluster Kubernetes donne à toute adresse
-    /// (« 192-168-1-11.kubernetes.default.svc.cluster.local ») — il fausserait le rapprochement.
+    /// Real name of a host, or null for a made-up name: the address itself, or the synthetic
+    /// name that the DNS of a Kubernetes cluster gives to any address
+    /// ("192-168-1-11.kubernetes.default.svc.cluster.local") — it would distort reconciliation.
     /// </summary>
     public static string? UsefulHostname(string? name, IPAddress ip)
     {
@@ -152,7 +151,7 @@ public class NetworkScanner(ILogger<NetworkScanner> logger) : IDiscoveryCollecto
         return host;
     }
 
-    /// <summary>Table ARP du système (Linux) : adresse IP → adresse MAC, pour les hôtes du même segment.</summary>
+    /// <summary>ARP table of the system (Linux): IP address → MAC address, for the hosts of the same segment.</summary>
     private static Dictionary<string, string> ReadArpTable()
     {
         const string path = "/proc/net/arp";

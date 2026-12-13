@@ -9,10 +9,9 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Controllers;
 
 /// <summary>
-/// Coffre d'identifiants (CFG-45), tenu par l'Admin : le secret s'écrit (création, rotation), ne
-/// se relit jamais ; l'API indique seulement s'il est présent et quand il a changé. Les
-/// gestionnaires lisent la liste de leurs périmètres (noms, types) pour choisir l'identifiant
-/// d'une tâche de scan (PER-06).
+/// Credential vault (CFG-45), kept by the Admin: the secret is written (creation, rotation), never
+/// read back; the API only says whether it is present and when it changed. Managers read the list
+/// of their perimeters (names, types) to choose the credential of a scan task (PER-06).
 /// </summary>
 [ApiController]
 [Route("api/discovery/credentials")]
@@ -59,7 +58,7 @@ public class DiscoveryCredentialsController(AppDbContext db, PerimeterAccess acc
         return Ok(View(c, 0));
     }
 
-    /// <summary>Modification ; un secret fourni remplace l'ancien (rotation), vide il est conservé.</summary>
+    /// <summary>Update; a secret given replaces the old one (rotation), empty it is kept.</summary>
     [HttpPut("{id:int}")]
     [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Update(int id, DiscoveryCredentialDto dto)
@@ -71,7 +70,7 @@ public class DiscoveryCredentialsController(AppDbContext db, PerimeterAccess acc
         var typeBefore = c.CredentialType;
         var hadPrivacy = typeBefore == "SnmpV3" && c.PrivProtocol != "None";
         if (Apply(c, dto) is { } error) return BadRequest(new { message = error });
-        // SNMP v3 : une phrase fournie remplace la sienne ; l'autre est conservée.
+        // SNMP v3: a passphrase given replaces its own; the other one is kept.
         if (!string.IsNullOrEmpty(dto.Secret) || !string.IsNullOrEmpty(dto.PrivacySecret) || !string.IsNullOrEmpty(dto.PrivateKey)
             || NeedsPrivacy(c, hadPrivacy))
         {
@@ -108,20 +107,20 @@ public class DiscoveryCredentialsController(AppDbContext db, PerimeterAccess acc
         _ => "The password"
     };
 
-    /// <summary>Passage au chiffrement SNMP v3 sans phrase de chiffrement connue : il faut la fournir.</summary>
+    /// <summary>Move to SNMP v3 encryption without a known privacy passphrase: it must be given.</summary>
     private static bool NeedsPrivacy(DiscoveryCredential c, bool hadPrivacy) =>
         c.CredentialType == "SnmpV3" && c.PrivProtocol != "None" && !hadPrivacy;
 
     /// <summary>
-    /// Secret à chiffrer : tel quel (communauté, mot de passe) ou, en SNMP v3, les deux phrases
-    /// (8 caractères au moins, RFC 3414), celles absentes reprises de <paramref name="current"/>.
+    /// Secret to encrypt: as it is (community, password) or, in SNMP v3, both passphrases
+    /// (8 characters at least, RFC 3414), the missing ones taken from <paramref name="current"/>.
     /// </summary>
     private static string? SecretOf(DiscoveryCredential c, DiscoveryCredentialDto dto, SnmpV3Secret? current, out string? plain)
     {
         plain = null;
         if (c.CredentialType == "Ssh")
         {
-            // CFG-52 : mot de passe ou clé privée ; le moyen fourni remplace l'autre.
+            // CFG-52: password or private key; the means given replaces the other.
             if (!string.IsNullOrWhiteSpace(dto.PrivateKey))
             {
                 if (SshSecret.CheckKey(dto.PrivateKey, dto.KeyPassphrase) is { } keyError) return keyError;
@@ -156,7 +155,7 @@ public class DiscoveryCredentialsController(AppDbContext db, PerimeterAccess acc
         var v3 = dto.CredentialType == "SnmpV3";
         if (v3 && string.IsNullOrWhiteSpace(dto.Username)) return "An SNMP v3 user carries its name (securityName).";
         if (dto.CredentialType == "Ssh" && string.IsNullOrWhiteSpace(dto.Username)) return "An SSH account carries its account name.";
-        // CFG-54 : jeton Proxmox « utilisateur@royaume!nom » ; compte vCenter « utilisateur@domaine ».
+        // CFG-54: Proxmox token "user@realm!name"; vCenter account "user@domain".
         if (dto.CredentialType == "ProxmoxToken" && (dto.Username is not { } tokenId || !tokenId.Contains('@') || !tokenId.Contains('!')))
             return "A Proxmox VE token carries its full identifier, e.g. “inventory@pve!saloha”.";
         if (dto.CredentialType == "VCenter" && string.IsNullOrWhiteSpace(dto.Username)) return "A vCenter account carries its name, e.g. “inventory@vsphere.local”.";
@@ -173,8 +172,8 @@ public class DiscoveryCredentialsController(AppDbContext db, PerimeterAccess acc
 }
 
 /// <summary>
-/// Fins de support (CFG-47) : référentiel partagé des produits et de leur date de fin de
-/// support, lu par tous (inventaire, tableau de bord), tenu par les gestionnaires.
+/// End of support (CFG-47): shared reference data of the products and their end of support
+/// date, read by everyone (inventory, dashboard), kept by the managers.
 /// </summary>
 [ApiController]
 [Route("api/discovery/end-of-life")]

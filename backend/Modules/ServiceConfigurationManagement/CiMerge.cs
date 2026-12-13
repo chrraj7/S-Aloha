@@ -10,18 +10,18 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 
 /// <summary>
-/// CMA-05 : fusion de deux CI d'un même périmètre et d'un même environnement. Les liens, les relations et les actifs du
-/// sas rapprochés du doublon sont reportés sur le CI conservé, sans lien ni relation vers lui-même ni en double ; le
-/// doublon passe Retiré, motif « Fusionné dans &lt;référence&gt; » ; une ligne « Fusion » s'écrit au journal des deux, comme
-/// pour la fusion des doublons de l'Administration (ADM-41), qui ne traite pas les CI.
+/// CMA-05: merge of two CIs of the same perimeter and the same environment. The links, the relationships and the
+/// staging assets reconciled with the duplicate are carried over to the CI kept, without a link or relationship to
+/// itself or twice; the duplicate becomes Retired, reason "Merged into &lt;reference&gt;"; a "Merge" line is written in
+/// the log of both, as for the merge of duplicates in Administration (ADM-41), which does not handle CIs.
 /// </summary>
 public static class CiMerge
 {
     private const string Retired = "Retired";
-    /// <summary>Action du journal d'audit, celle de la fusion des doublons de l'Administration (ADM-41).</summary>
+    /// <summary>Audit log action, that of the merge of duplicates in Administration (ADM-41).</summary>
     public const string Fusion = "Merge";
 
-    /// <summary>Pourquoi deux CI ne se fusionnent pas : message (400), ou null.</summary>
+    /// <summary>Why two CIs cannot be merged: message (400), or null.</summary>
     public static string? Refusal(ConfigurationItem a, ConfigurationItem? b) => b switch
     {
         null => "Merge: the other CI cannot be found.",
@@ -32,7 +32,7 @@ public static class CiMerge
         _ => null,
     };
 
-    /// <summary>OPT-14 : une proposition de fusion désigne, par son identifiant, un autre CI fusionnable avec le CI visé.</summary>
+    /// <summary>OPT-14: a merge proposal names, by its identifier, another CI that can be merged with the targeted CI.</summary>
     public static async Task<string?> ValidateAsync(AppDbContext db, object target, string value) =>
         int.TryParse(value, out var id)
             ? Refusal((ConfigurationItem)target, await db.ConfigurationItems.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id))
@@ -41,16 +41,16 @@ public static class CiMerge
     public record Outcome(int Links, int Relations, int Assets, int Expired);
 
     /// <summary>
-    /// Reporte sur <paramref name="keep"/> ce qui désigne <paramref name="duplicate"/>, puis retire le doublon. Un lien ou
-    /// une relation qui deviendrait un lien du CI vers lui-même, ou qui existe déjà sur le CI conservé, disparaît avec
-    /// le doublon. Les propositions encore ouvertes sur le doublon expirent : il n'est plus à décider. Le journal trace
-    /// chaque lien et chaque relation retirés et ajoutés, la transition du doublon et la fusion sur les deux CI.
+    /// Carries over to <paramref name="keep"/> what names <paramref name="duplicate"/>, then retires the duplicate. A link
+    /// or a relationship that would become a link of the CI to itself, or that already exists on the CI kept, disappears
+    /// with the duplicate. The proposals still open on the duplicate expire: there is nothing left to decide. The log
+    /// traces each link and each relationship removed and added, the duplicate's transition and the merge on both CIs.
     /// </summary>
-    /// <param name="decided">La proposition décidée par cette fusion, qui n'expire pas.</param>
+    /// <param name="decided">The proposal decided by this merge, which does not expire.</param>
     public static async Task<Outcome> RunAsync(AppDbContext db, ConfigurationItem keep, ConfigurationItem duplicate, int decided, string by,
         string byDisplay)
     {
-        // Liens vers les autres pratiques (incidents, changements, services…), dans leur sens d'origine.
+        // Links to the other practices (incidents, changes, services…), in their original direction.
         var links = await db.ItemLinks.Where(l => (l.FromType == "ci" && l.FromId == duplicate.Id) || (l.ToType == "ci" && l.ToId == duplicate.Id))
             .ToListAsync();
         var linked = (await db.ItemLinks.AsNoTracking()
@@ -71,7 +71,7 @@ public static class CiMerge
             movedLinks++;
         }
 
-        // Relations entre CI (CFG-03 : ni vers soi, ni en double même source, cible et type).
+        // Relationships between CIs (CFG-03: neither to itself, nor twice with the same source, target and type).
         var relations = await db.CiRelationships.Where(r => r.SourceId == duplicate.Id || r.TargetId == duplicate.Id).ToListAsync();
         var related = (await db.CiRelationships.AsNoTracking().Where(r => r.SourceId == keep.Id || r.TargetId == keep.Id).ToListAsync())
             .Select(r => (r.SourceId, r.TargetId, r.Type)).ToHashSet();
@@ -85,13 +85,13 @@ public static class CiMerge
             movedRelations++;
         }
 
-        // Actifs du sas rapprochés du doublon, ou qui le proposaient (CFG-41).
+        // Staging assets reconciled with the duplicate, or that proposed it (CFG-41).
         var assets = await db.DiscoveredAssets.Where(a => a.MatchedCiId == duplicate.Id).ToListAsync();
         foreach (var a in assets) a.MatchedCiId = keep.Id;
 
         var now = DateTime.UtcNow;
         duplicate.Status = Retired;
-        // CFG-48 : une application retirée a le cycle « Retirée ».
+        // CFG-48: a retired application has the "Retired" life cycle.
         if (duplicate.AppLifecycle is not null) duplicate.AppLifecycle = CiRules.LifecycleByStatus[Retired][0];
         (duplicate.UpdatedAt, keep.UpdatedAt) = (now, now);
         await db.SaveChangesAsync();
@@ -104,7 +104,7 @@ public static class CiMerge
             (p.Status, p.DecidedAt, p.DecidedBy) = (Proposal.Expired, now, "Operating system");
             await ProposalDecisions.CountAsync(db, p, Proposal.Expired);
         }
-        // Comme la fusion des doublons de l'Administration (ADM-41) : une ligne « Fusion » sur chacun des deux.
+        // Like the merge of duplicates in Administration (ADM-41): a "Merge" line on each of the two.
         AuditEntry Trace(ConfigurationItem ci, string text) => new()
         {
             EntityType = "ci", EntityId = ci.Id, Reference = ci.Reference, Action = Fusion, NewValue = text, Author = by,
@@ -118,15 +118,15 @@ public static class CiMerge
     }
 }
 
-/// <summary>Décision d'une fusion : le CI conservé, l'un des deux de la proposition.</summary>
+/// <summary>Decision on a merge: the CI kept, one of the two of the proposal.</summary>
 public record MergeInput(int? KeepId);
 
 /// <summary>
-/// CMA-05 : accepter une proposition de fusion, en choisissant le CI conservé (la proposition suggère le second, celui
-/// qu'elle désigne). Réservé au gestionnaire du périmètre : la fusion retire un CI (CFG-12). Refusée entre deux
-/// périmètres ou deux environnements, ou si l'un des CI est retiré (400) ; périmée si l'un d'eux a changé depuis (409).
-/// Conserver le CI suggéré accepte la proposition ; conserver l'autre la corrige. Le rejet passe par la route commune
-/// des propositions (OPT-15). La CMDB assistée coupée, la route n'existe pas (OPT-04).
+/// CMA-05: accepting a merge proposal, by choosing the CI kept (the proposal suggests the second one, the one it
+/// names). Reserved to the manager of the perimeter: the merge retires a CI (CFG-12). Refused between two perimeters
+/// or two environments, or if one of the CIs is retired (400); stale if one of them has changed since (409). Keeping
+/// the suggested CI accepts the proposal; keeping the other corrects it. Rejection goes through the common proposal
+/// route (OPT-15). With the assisted CMDB switched off, the route does not exist (OPT-04).
 /// </summary>
 [ApiController]
 [Route("api/assisted-cmdb/proposals")]
@@ -155,7 +155,7 @@ public class AssistedCmdbMergeController(AppDbContext db, PerimeterAccess access
         var (keep, duplicate) = input.KeepId == target.Id ? (target, other) : (other, target);
         var me = User.Identity?.Name ?? "";
         var display = User.FindFirst("displayName")?.Value ?? me;
-        // Le motif accompagne la transition du doublon au journal (CMA-05) ; l'origine, toutes ses lignes (OPT-08).
+        // The reason comes with the duplicate's transition in the log (CMA-05); the origin, with all its lines (OPT-08).
         HttpContext.Items[AuditInterceptor.ReasonKey] = $"Merged into {keep.Reference}";
         await using var tx = await db.Database.BeginTransactionAsync();
         CiMerge.Outcome outcome;
@@ -172,8 +172,8 @@ public class AssistedCmdbMergeController(AppDbContext db, PerimeterAccess access
 }
 
 /// <summary>
-/// CMA-06 : paires d'un périmètre dont la fusion a été rejetée, que le conteneur ne soumet plus au modèle : <c>[[a, b]]</c>,
-/// <c>a &lt; b</c>, tant que la décision est conservée (13 mois, OPT-17).
+/// CMA-06: pairs of a perimeter whose merge was rejected, which the container no longer submits to the model:
+/// <c>[[a, b]]</c>, <c>a &lt; b</c>, as long as the decision is kept (13 months, OPT-17).
 /// </summary>
 [ApiController]
 [Route("internal/assisted-cmdb/declined-pairs")]

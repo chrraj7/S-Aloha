@@ -8,11 +8,10 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Core.Notifications;
 
 /// <summary>
-/// SOC-22 : envoi par courriel des notifications, au relevé périodique. « Immédiat » : les
-/// nouvelles notifications depuis le dernier envoi, à chaque relevé ; « Résumé quotidien » :
-/// une fois par jour, au premier relevé après l'heure réglée par l'Admin, heure de l'organisation (ORG-18). Mêmes notifications que la cloche (SOC-21, SOC-23), une par
-/// événement, 24 heures au plus en arrière. SMTP non activé : rien ne part, rien n'est perdu.
-/// Un envoi en échec est réessayé au relevé suivant.
+/// SOC-22: sending the alerts by email, at the periodic reading. "Immediate": the new alerts since the last sending,
+/// at each reading; "Daily summary": once a day, at the first reading after the time set by the Admin, organisation
+/// time (ORG-18). Same alerts as the bell (SOC-21, SOC-23), one per event, 24 hours back at most. SMTP not enabled:
+/// nothing is sent, nothing is lost. A failed sending is retried at the next reading.
 /// </summary>
 public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch> logger, Organisation.OrganisationClock clock)
 {
@@ -23,11 +22,11 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
         var settings = await mail.SettingsAsync();
         if (!MailSender.Ready(settings)) return 0;
         var sent = 0;
-        // ORG-18 : le résumé du jour part au premier relevé qui suit l'heure réglée, dans le fuseau de l'organisation.
+        // ORG-18: the day's summary goes at the first reading after the set time, in the organisation's time zone.
         var digestTime = await db.OrganisationSettings.AsNoTracking().Select(s => s.DigestTime).FirstOrDefaultAsync();
         var at = TimeSpan.TryParseExact(digestTime, @"hh\:mm", System.Globalization.CultureInfo.InvariantCulture, out var t) ? t : new TimeSpan(7, 30, 0);
         var lastDigest = Organisation.OrganisationClock.LastOccurrenceIn(clock.Zone, at, now);
-        // ORG-03, ORG-06 : l'objet commence par le nom court de l'organisation ; le pied nomme S-Aloha et le support.
+        // ORG-03, ORG-06: the subject starts with the organisation's short name; the footer names S-Aloha and the support.
         var organisation = await db.OrganisationSettings.AsNoTracking().FirstOrDefaultAsync();
         var prefix = organisation is null || Organisation.OrganisationController.ShortOf(organisation) == "" ? "S-Aloha"
             : Organisation.OrganisationController.ShortOf(organisation);
@@ -52,7 +51,7 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                // Le message d'erreur de MailKit ne porte pas le mot de passe ; l'adresse du destinataire n'est pas journalisée.
+                // MailKit's error message does not carry the password; the recipient's address is not logged.
                 logger.LogWarning("Notification email not sent ({Mode}): {Error}", p.Mode, ex.Message.Split('\n')[0]);
             }
         }
@@ -72,8 +71,8 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
     };
 
     /// <summary>
-    /// Lien d'une notification dans le courriel : la fiche de l'enregistrement, ou la page d'un objet
-    /// sans fiche (clé d'hôte changée, CFG-53) ; aucun sans adresse publique ni page connue.
+    /// Link of an alert in the email: the record, or the page of an object without a record (changed host key,
+    /// CFG-53); none without a public address or a known page.
     /// </summary>
     public static string? LinkOf(string? publicUrl, Notification n) =>
         string.IsNullOrEmpty(publicUrl) ? null
@@ -87,7 +86,7 @@ public class MailDispatch(AppDbContext db, MailSender mail, ILogger<MailDispatch
         b.AppendLine(p.Mode == MailPreference.Daily ? "Your notifications of the last 24 hours:" : "Your new notifications:").AppendLine();
         foreach (var n in items.Take(MaxItems))
         {
-            // ORG-13 : l'heure de l'organisation, son fuseau nommé.
+            // ORG-13: the organisation's time, its time zone named.
             b.AppendLine($"- {n.Reference} “{n.Title}”: {n.Event} ({n.ActorDisplayName}, {clock.Local(n.CreatedAt):dd/MM/yyyy HH:mm} {clock.ZoneId})");
             if (LinkOf(s.PublicUrl, n) is { } link) b.AppendLine($"  {link}");
         }

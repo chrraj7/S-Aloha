@@ -1,14 +1,14 @@
 namespace SAloha.Api.Core.Audit;
 
 /// <summary>
-/// Transition forcée (SOC-05) : un Admin peut passer outre le graphe des
-/// transitions avec <c>?force=true&amp;reason=…</c> ; le motif est obligatoire et
-/// tracé au journal d'audit. Les conditions du statut visé restent exigées.
+/// Forced transition (SOC-05): an Admin can override the transition graph with
+/// <c>?force=true&amp;reason=…</c>; the reason is required and traced in the audit log. The
+/// conditions of the target status are still required.
 /// </summary>
 public static class ForcedTransition
 {
-    /// <param name="refusal">Refus du graphe, ou null si la transition est permise.</param>
-    /// <returns>Erreur à renvoyer (400), ou Forbidden (403) pour un non-Admin qui force.</returns>
+    /// <param name="refusal">Refusal from the graph, or null if the transition is allowed.</param>
+    /// <returns>Error to return (400), or Forbidden (403) for a non-Admin who forces.</returns>
     public static (string? Error, bool Forbidden) Apply(HttpContext http, string? refusal)
     {
         if (refusal is null) return (null, false);

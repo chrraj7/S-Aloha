@@ -5,28 +5,28 @@ using SAloha.Api.Core.Perimeters;
 
 namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 
-/// <summary>Procédure de reconstruction citée : un article de connaissance, ou « Article d'un autre périmètre ».</summary>
+/// <summary>Rebuild procedure cited: a knowledge article, or "Article of another perimeter".</summary>
 public record ProcedureRef(int Id, string Reference, string Title, bool Hidden);
 
-/// <summary>Un CI d'une vague de reconstruction (CAR-16), avec sa fin au plus tôt quand les durées sont connues (CAR-18).</summary>
+/// <summary>A CI of a rebuild wave (CAR-16), with its earliest finish when the durations are known (CAR-18).</summary>
 public record WaveItem(string Key, int Id, string Reference, string Title, string CiType, bool Hidden, decimal? RebuildHours,
     string? RecoverySite, ProcedureRef? Procedure, decimal? EarliestFinish, bool Critical);
 
 public record Wave(int Number, IReadOnlyList<WaveItem> Items);
 
-/// <summary>Écart de continuité d'un service (CAR-13) : nature, CI en cause (clé de la carte), message.</summary>
+/// <summary>Continuity gap of a service (CAR-13): kind, CI involved (key on the map), message.</summary>
 public record ContinuityIssue(string Kind, string? Key, string Message);
 
 /// <summary>
-/// Plan de reconstruction d'un service (CAR-16, CAR-18) : vagues, durée estimée par le chemin critique (null si une durée
-/// manque), CI sans durée, chemin critique, cycle éventuel (alors aucune vague), RTO cible et dépassement.
+/// Rebuild plan of a service (CAR-16, CAR-18): waves, duration estimated through the critical path (null if a duration
+/// is missing), CIs without a duration, critical path, possible cycle (then no wave), target RTO and overrun.
 /// </summary>
 public record ReconstructionPlan(IReadOnlyList<Wave> Waves, decimal? EstimatedHours, IReadOnlyList<string> MissingDurations,
     IReadOnlyList<string> CriticalPath, IReadOnlyList<string> Cycle, int? RtoHours, bool ExceedsRto, int Count);
 
 /// <summary>
-/// Résilience (F19, étape 3) : ordre et durée de reconstruction d'un service (CAR-16, CAR-18), cohérence de sa continuité
-/// (CAR-13), composants critiques (CAR-14), tests de restauration à refaire (CAR-17). Tout se calcule sur la CMDB.
+/// Resilience (F19, step 3): rebuild order and duration of a service (CAR-16, CAR-18), consistency of its continuity
+/// (CAR-13), critical components (CAR-14), restore tests to redo (CAR-17). Everything is computed on the CMDB.
 /// </summary>
 public static class Resilience
 {
@@ -35,15 +35,15 @@ public static class Resilience
     private record Ci(int Id, string Reference, string Title, string CiType, int PerimeterId, string? Criticality, int? RtoHours, int? RpoHours,
         decimal? RebuildHours, string? RecoverySite, int? ProcedureArticleId, string? OwnerType, string? OwnerId);
 
-    /// <summary>CI filtrés puis projetés : le filtre passe avant la projection, pour que la base le traduise.</summary>
+    /// <summary>CIs filtered then projected: the filter comes before the projection, so that the database translates it.</summary>
     private static IQueryable<Ci> Cis(AppDbContext db, Expression<Func<ConfigurationItem, bool>> where) => db.ConfigurationItems.AsNoTracking()
         .Where(where).Select(c => new Ci(c.Id, c.Reference, c.Title, c.CiType, c.PerimeterId, c.Criticality, c.RtoHours, c.RpoHours,
             c.RebuildHours, c.RecoverySite, c.ProcedureArticleId, c.OwnerType, c.OwnerId));
 
-    /// <summary>Nom d'un CI pour l'utilisateur : sa référence et son titre, ou « CI d'un autre périmètre » (CAR-08).</summary>
+    /// <summary>Name of a CI for the user: its reference and title, or "CI of another perimeter" (CAR-08).</summary>
     private static string Name(Ci c, PerimeterScope scope) => scope.Sees(c.PerimeterId) ? $"{c.Reference} {c.Title}" : CmdbMap.Hidden;
 
-    /// <summary>Clés des nœuds, numérotées comme celles de la carte (CmdbMap) : par distance, puis identifiant.</summary>
+    /// <summary>Keys of the nodes, numbered like those of the map (CmdbMap): by distance, then identifier.</summary>
     private static Dictionary<int, string> Keys(IEnumerable<ImpactGraph.Node> nodes, IReadOnlyDictionary<int, int> perimeters, PerimeterScope scope)
     {
         var keys = new Dictionary<int, string>();
@@ -53,7 +53,7 @@ public static class Resilience
         return keys;
     }
 
-    /// <summary>Dernier test de restauration réussi de chaque CI donné.</summary>
+    /// <summary>Last successful restore test of each given CI.</summary>
     public static async Task<Dictionary<int, DateTime>> LastSuccessAsync(AppDbContext db, IEnumerable<int> ciIdList)
     {
         var ids = ciIdList.Distinct().ToList();
@@ -62,16 +62,16 @@ public static class Resilience
             .ToDictionary(x => x.Id, x => x.Last);
     }
 
-    /// <summary>CAR-15 : fiche complète — durée, procédure et test réussi depuis moins de 12 mois.</summary>
+    /// <summary>CAR-15: complete record — duration, procedure and a successful test less than 12 months old.</summary>
     public static bool Complete(decimal? rebuildHours, int? procedure, DateTime? lastSuccess, DateTime today) =>
         rebuildHours is not null && procedure is not null && lastSuccess is { } s && s > today.AddMonths(-12);
 
     private record Article(int Id, string Reference, string Title, string Status, int PerimeterId);
 
     /// <summary>
-    /// La CMDB lue une fois pour un ou plusieurs services : graphe, carte de chaque service, fiches des CI de ces cartes et
-    /// procédures qu'elles citent. Plan et cohérence se calculent ensuite en mémoire : un nombre de requêtes fixe, quel que
-    /// soit le nombre de services (#565 : la liste de continuité relisait la carte par service, ≈ 23 ms chacun).
+    /// The CMDB read once for one or more services: graph, map of each service, records of the CIs of these maps and the
+    /// procedures they cite. Plan and consistency are then computed in memory: a fixed number of queries, whatever the
+    /// number of services (#565: the continuity list read the map again for each service, ≈ 23 ms each).
     /// </summary>
     private sealed record Snapshot(ImpactGraph Graph, Dictionary<int, List<ImpactGraph.Node>> Maps, Dictionary<int, Ci> Cis,
         Dictionary<int, Article> Articles);
@@ -90,7 +90,7 @@ public static class Resilience
         return new Snapshot(graph, maps, cis, articles);
     }
 
-    /// <summary>CAR-13, CAR-16, CAR-18 pour plusieurs services sur une seule lecture de la CMDB : plan et écarts de chacun.</summary>
+    /// <summary>CAR-13, CAR-16, CAR-18 for several services on a single read of the CMDB: plan and gaps of each.</summary>
     public static async Task<List<(ReconstructionPlan Plan, List<ContinuityIssue> Issues)>> ContinuityAsync(AppDbContext db,
         PerimeterScope scope, IReadOnlyList<ServiceLevelManagement.ItService> services)
     {
@@ -103,8 +103,8 @@ public static class Resilience
     }
 
     /// <summary>
-    /// CAR-16, CAR-18 : les CI de la carte du service, en vagues (un CI après tout ce dont il dépend, CFG-05) ; la durée
-    /// estimée est la plus longue chaîne de durées, une vague se reconstruisant en parallèle. Un cycle : aucun ordre.
+    /// CAR-16, CAR-18: the CIs of the service's map, in waves (a CI after everything it depends on, CFG-05); the estimated
+    /// duration is the longest chain of durations, a wave being rebuilt in parallel. A cycle: no order.
     /// </summary>
     public static async Task<ReconstructionPlan> PlanAsync(AppDbContext db, PerimeterScope scope, int serviceId, DateTime today)
     {
@@ -118,13 +118,13 @@ public static class Resilience
         var nodes = cmdb.Maps[serviceId];
         var ids = nodes.Select(n => n.Id).ToHashSet();
         var cis = ids.Where(cmdb.Cis.ContainsKey).ToDictionary(id => id, id => cmdb.Cis[id]);
-        // Prérequis : la panne de « from » touche « to », donc « from » se reconstruit avant « to ».
+        // Prerequisite: the outage of "from" affects "to", so "from" is rebuilt before "to".
         var prereqs = ids.ToDictionary(id => id, _ => new HashSet<int>());
         foreach (var id in ids)
             foreach (var (next, _) in graph.Down[id])
                 if (ids.Contains(next) && next != id) prereqs[next].Add(id);
 
-        // Vagues (Kahn) : la vague 1 n'a pas de prérequis.
+        // Waves (Kahn): wave 1 has no prerequisite.
         var remaining = prereqs.ToDictionary(p => p.Key, p => new HashSet<int>(p.Value));
         var waves = new List<List<int>>();
         while (remaining.Count > 0)
@@ -138,7 +138,7 @@ public static class Resilience
         var keys = Keys(nodes, cis.ToDictionary(c => c.Key, c => c.Value.PerimeterId), scope);
         if (remaining.Count > 0)
         {
-            // Kahn laisse aussi l'aval du cycle (ce qui en dépend) : CAR-16 ne nomme que les CI qui reviennent sur eux-mêmes.
+            // Kahn also leaves the downstream of the cycle (what depends on it): CAR-16 only names the CIs that come back on themselves.
             var next = remaining.SelectMany(r => r.Value.Select(p => (From: p, To: r.Key))).ToLookup(e => e.From, e => e.To);
             bool OnCycle(int start)
             {
@@ -156,7 +156,7 @@ public static class Resilience
                 rto, false, ids.Count);
         }
 
-        // CAR-18 : fin au plus tôt de chaque CI ; sans durée, l'estimation est incomplète.
+        // CAR-18: earliest finish of each CI; without a duration, the estimate is incomplete.
         var missing = cis.Values.Where(c => c.RebuildHours is null).Select(c => Name(c, scope)).OrderBy(x => x).ToList();
         var finish = new Dictionary<int, decimal>();
         if (missing.Count == 0)
@@ -194,8 +194,8 @@ public static class Resilience
     }
 
     /// <summary>
-    /// CAR-13 : écarts de continuité d'un service, sans blocage — une application ou des données de sa carte au RTO plus long
-    /// que le RTO cible, ou sans RTO ; des données au RPO plus long que le RPO cible ; une durée estimée au-delà du RTO cible.
+    /// CAR-13: continuity gaps of a service, without blocking — an application or data of its map with an RTO longer than
+    /// the target RTO, or without an RTO; data with an RPO longer than the target RPO; an estimated duration beyond the target RTO.
     /// </summary>
     public static async Task<List<ContinuityIssue>> CoherenceAsync(AppDbContext db, PerimeterScope scope, int serviceId, DateTime today,
         ReconstructionPlan? plan = null)
@@ -233,7 +233,7 @@ public static class Resilience
         return issues;
     }
 
-    /// <summary>Pour chaque CI, les services (non retirés) dont il est sur la carte (CAR-05) : ce qu'il touche s'il tombe.</summary>
+    /// <summary>For each CI, the (non-retired) services whose map it is on (CAR-05): what it affects if it goes down.</summary>
     private static async Task<Dictionary<int, List<int>>> ServicesByCiAsync(AppDbContext db, ImpactGraph graph, IEnumerable<int> serviceIdList)
     {
         var result = new Dictionary<int, List<int>>();
@@ -249,8 +249,8 @@ public static class Resilience
     private static readonly string[] Ranks = ["Low", "Medium", "High", "Vital"];
 
     /// <summary>
-    /// CAR-14 : CI critiques des périmètres de l'utilisateur — ceux dont la perte touche un service de criticité Élevée ou une
-    /// application Vitale ; par nombre de services touchés, criticité la plus haute, RTO cible le plus court.
+    /// CAR-14: critical CIs of the user's perimeters — those whose loss affects a service of High criticality or a Vital
+    /// application; by number of services affected, highest criticality, shortest target RTO.
     /// </summary>
     public static async Task<List<CriticalComponent>> CriticalAsync(AppDbContext db, PerimeterScope scope, DateTime today)
     {
@@ -261,7 +261,7 @@ public static class Resilience
         var retired = (await db.ConfigurationItems.AsNoTracking().Where(c => c.Status == "Retired").Select(c => c.Id).ToListAsync()).ToHashSet();
         var vital = await db.ConfigurationItems.AsNoTracking().Where(c => c.CiType == "Application" && c.Criticality == "Vital" && c.Status != "Retired")
             .Select(c => new { c.Id, c.Reference, c.Title, c.PerimeterId }).ToListAsync();
-        // Toutes les applications Vitales comptent (CAR-08) ; celles d'un périmètre que l'utilisateur ne voit pas restent anonymes.
+        // All the Vital applications count (CAR-08); those of a perimeter the user does not see stay anonymous.
         var vitalByCi = new Dictionary<int, List<string>>();
         foreach (var app in vital)
             foreach (var id in ImpactGraph.Traverse([app.Id], graph.Up, include: id => !retired.Contains(id)).Select(n => n.Id).Append(app.Id))
@@ -294,8 +294,8 @@ public static class Resilience
     public record RestorationDue(int Id, string Reference, string Title, int PerimeterId, string? OwnerType, string? OwnerId, DateTime? LastSuccess);
 
     /// <summary>
-    /// CAR-17 : CI non retirés de la carte d'un service En service, sans test de restauration réussi depuis 12 mois (jamais
-    /// testés compris), les plus anciens d'abord ; tous périmètres, la console filtre.
+    /// CAR-17: non-retired CIs of the map of an In service service, without a successful restore test for 12 months (never
+    /// tested included), oldest first; all perimeters, the console filters.
     /// </summary>
     public static async Task<List<RestorationDue>> DueAsync(AppDbContext db, DateTime today)
     {
@@ -314,14 +314,14 @@ public static class Resilience
             .OrderBy(c => c.LastSuccess ?? DateTime.MinValue).ThenBy(c => c.Reference).ToList();
     }
 
-    /// <summary>Indicateurs de la résilience (CAR-20), sur des périmètres : services, composants critiques, tests de restauration.</summary>
+    /// <summary>Resilience indicators (CAR-20), on perimeters: services, critical components, restore tests.</summary>
     public record Indicators(int Services, int Mapped, int WithTargets, int ExceedingRto, int Critical, int CriticalComplete,
         int Components, int TestsUpToDate);
 
     /// <summary>
-    /// CAR-20 : services En service des périmètres (le leur, ou l'un de leurs CI sur la carte) — cartographiés, avec RTO et
-    /// RPO cibles, dont la durée estimée dépasse le RTO ; composants critiques à fiche complète ; CI des périmètres sur la carte
-    /// d'un de ces services, et ceux dont le dernier test réussi a moins de 12 mois.
+    /// CAR-20: In service services of the perimeters (their own, or one of their CIs on the map) — mapped, with target RTO and
+    /// RPO, whose estimated duration exceeds the RTO; critical components with a complete record; CIs of the perimeters on the
+    /// map of one of these services, and those whose last successful test is less than 12 months old.
     /// </summary>
     public static async Task<Indicators> IndicatorsAsync(AppDbContext db, PerimeterScope scope, DateTime today)
     {

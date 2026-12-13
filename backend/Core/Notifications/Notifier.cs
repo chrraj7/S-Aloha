@@ -5,15 +5,14 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Core.Notifications;
 
 /// <summary>
-/// Émission des notifications (SOC-21). Les événements s'accumulent pendant la requête et
-/// s'enregistrent avec <see cref="SaveAsync"/> ; l'auteur de l'événement n'est jamais
-/// notifié, et deux notifications identiques pour un même destinataire n'en font qu'une.
+/// Issuing alerts (SOC-21). The events pile up during the request and are saved with <see cref="SaveAsync"/>; the
+/// author of the event is never notified, and two identical alerts for the same recipient make only one.
 /// </summary>
 public class Notifier(AppDbContext db, IHttpContextAccessor http)
 {
     private readonly List<Notification> _pending = [];
     private ClaimsPrincipal? User => http.HttpContext?.User;
-    /// <summary>Événements de la tâche périodique : l'auteur est « système », même déclenchés par un Admin.</summary>
+    /// <summary>Events of the periodic task: the author is "system", even when triggered by an Admin.</summary>
     public bool AsSystem { get; set; }
     private string Actor => AsSystem ? "system" : (User?.Identity?.Name ?? "system").ToLowerInvariant();
 
@@ -31,32 +30,31 @@ public class Notifier(AppDbContext db, IHttpContextAccessor http)
         });
     }
 
-    /// <summary>Un compte (sAMAccountName).</summary>
+    /// <summary>An account (sAMAccountName).</summary>
     public void ToUser(Record r, string type, string? account, string ev)
     {
         if (!string.IsNullOrWhiteSpace(account)) Add(Notification.ToUser, account, r.PerimeterId, type, r.Id, r.Reference, r.Title, ev);
     }
 
-    /// <summary>Un utilisateur ou un groupe AD désigné (responsable, RACI).</summary>
+    /// <summary>A named user or AD group (owner, RACI).</summary>
     public void ToPrincipal(Record r, string type, string? principalType, string? principalId, string ev)
     {
         if (string.IsNullOrWhiteSpace(principalId)) return;
         Add(principalType == "Group" ? Notification.ToGroup : Notification.ToUser, principalId, r.PerimeterId, type, r.Id, r.Reference, r.Title, ev);
     }
 
-    /// <summary>Le responsable de l'enregistrement (utilisateur ou groupe).</summary>
+    /// <summary>The owner of the record (user or group).</summary>
     public void ToOwner(Record r, string type, string ev) => ToPrincipal(r, type, r.OwnerType, r.OwnerId, ev);
 
-    /// <summary>Le déclarant (créateur) de l'enregistrement.</summary>
+    /// <summary>The reporter (creator) of the record.</summary>
     public void ToCreator(Record r, string type, string ev) => ToUser(r, type, r.CreatedBy, ev);
 
-    /// <summary>Les gestionnaires du périmètre de l'enregistrement (et les Admin).</summary>
+    /// <summary>The managers of the record's perimeter (and the Admins).</summary>
     public void ToManagers(Record r, string type, string ev) =>
         Add(Notification.ToManagers, "", r.PerimeterId, type, r.Id, r.Reference, r.Title, ev);
 
     /// <summary>
-    /// Les gestionnaires d'un périmètre (et les Admin), pour un objet qui n'est pas un
-    /// enregistrement : une clé d'hôte changée (CFG-53).
+    /// The managers of a perimeter (and the Admins), for an object that is not a record: a changed host key (CFG-53).
     /// </summary>
     public void ToManagers(int perimeterId, string type, int id, string reference, string title, string ev) =>
         Add(Notification.ToManagers, "", perimeterId, type, id, reference, title, ev);

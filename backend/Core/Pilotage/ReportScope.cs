@@ -4,8 +4,8 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Core.Pilotage;
 
 /// <summary>
-/// PER-09 : les indicateurs portent sur les périmètres de l'utilisateur ; l'Admin voit
-/// tout, et chacun peut restreindre à l'un de ses périmètres (<c>perimeter</c>).
+/// PER-09: the indicators cover the user's perimeters; the Admin sees everything, and everyone can restrict to one of
+/// their perimeters (<c>perimeter</c>).
 /// </summary>
 public sealed class ReportScope
 {

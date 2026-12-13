@@ -22,7 +22,7 @@ namespace SAloha.Api.Core.Data.Migrations
                 type: "character varying(10)",
                 maxLength: 10,
                 nullable: false,
-                // Les clés déjà retenues sont toutes des clés d'hôte SSH (CFG-53).
+                // The keys already kept are all SSH host keys (CFG-53).
                 defaultValue: "ssh");
 
             migrationBuilder.CreateTable(

@@ -1,9 +1,9 @@
 namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 
-// Réponses de l'API (A2, ADR-0016) : DTO explicites, noms de champs inchangés pour le frontend.
-// Un champ ajouté à une entité n'est exposé qu'en l'ajoutant ici.
+// API responses (A2, ADR-0016): explicit DTOs, field names unchanged for the frontend.
+// A field added to an entity is only exposed by adding it here.
 
-/// <summary>CI cité par un autre objet (relation, actif découvert) : de quoi l'afficher et y mener.</summary>
+/// <summary>CI cited by another object (relationship, discovered asset): what is needed to show it and lead to it.</summary>
 public record CiSummary(int Id, string Reference, string Title, string CiType, string Status)
 {
     public static CiSummary? Of(ConfigurationItem? e) => e is null ? null : new(e.Id, e.Reference, e.Title, e.CiType, e.Status);

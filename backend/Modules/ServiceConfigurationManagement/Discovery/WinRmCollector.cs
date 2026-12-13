@@ -9,9 +9,9 @@ using SAloha.Api.Core.Data;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 /// <summary>
-/// Client WS-Management minimal (DSP0226) : énumération d'une classe CIM (Enumerate puis Pull)
-/// sur <c>/wsman</c>, en lecture seule. Chaque instance est rendue en dictionnaire propriété →
-/// valeurs (une propriété tableau, comme <c>IPAddress</c>, a plusieurs valeurs).
+/// Minimal WS-Management client (DSP0226): enumeration of a CIM class (Enumerate then Pull) on
+/// <c>/wsman</c>, read-only. Each instance is returned as a property → values dictionary (an
+/// array property, like <c>IPAddress</c>, has several values).
 /// </summary>
 public class WsManClient(HypervisorApi http)
 {
@@ -21,7 +21,7 @@ public class WsManClient(HypervisorApi http)
     private const string Pull = "http://schemas.xmlsoap.org/ws/2004/09/enumeration/Pull";
     private const int MaxElements = 200, MaxPages = 50;
 
-    /// <summary>Instances de la classe ; une classe absente (ancien Windows) donne une liste vide.</summary>
+    /// <summary>Instances of the class; a missing class (old Windows) gives an empty list.</summary>
     public async Task<List<Dictionary<string, List<string>>>> EnumerateAsync(string resourceUri, CancellationToken ct, int max = 5000)
     {
         var items = new List<Dictionary<string, List<string>>>();
@@ -39,7 +39,7 @@ public class WsManClient(HypervisorApi http)
         return items;
     }
 
-    /// <summary>Instances d'une réponse : enfants de <c>Items</c>, chaque propriété par son nom local.</summary>
+    /// <summary>Instances of a response: children of <c>Items</c>, each property by its local name.</summary>
     public static IEnumerable<Dictionary<string, List<string>>> Instances(XDocument reply) =>
         reply.Descendants().Where(e => e.Name.LocalName == "Items").SelectMany(i => i.Elements())
             .Select(instance =>
@@ -55,8 +55,8 @@ public class WsManClient(HypervisorApi http)
             });
 
     /// <summary>
-    /// Requête SOAP ; une faute « classe inconnue » (ancien Windows, espace WMI absent) donne
-    /// null ; une autre faute est levée avec son motif.
+    /// SOAP request; an "unknown class" fault (old Windows, missing WMI namespace) gives null;
+    /// another fault is raised with its reason.
     /// </summary>
     private async Task<XDocument?> SendAsync(string resourceUri, string action, string body, CancellationToken ct)
     {
@@ -82,7 +82,7 @@ public class WsManClient(HypervisorApi http)
         if (reply.Descendants().FirstOrDefault(e => e.Name.LocalName == "Fault") is not { } fault) return reply;
         var reason = fault.Descendants().FirstOrDefault(e => e.Name.LocalName == "Text")?.Value ?? "SOAP fault";
         var detail = string.Join(" ", fault.Descendants().Where(e => e.Name.LocalName is "Value" or "Message").Select(e => e.Value));
-        // Classe ou espace de noms WMI absents : pas une erreur de l'inventaire.
+        // WMI class or namespace missing: not an inventory error.
         if (detail.Contains("InvalidSelectors") || detail.Contains("DestinationUnreachable") || reason.Contains("not found", StringComparison.OrdinalIgnoreCase)
             || detail.Contains("2150858752") || detail.Contains("0x80041010")) return null;
         throw new InvalidOperationException($"{http.BaseUri.Host} : {reason.Trim()}");
@@ -90,23 +90,23 @@ public class WsManClient(HypervisorApi http)
 }
 
 /// <summary>
-/// Collecteur WinRM (Windows, CFG-57) : inventaire en lecture seule par WS-Management sur HTTPS
-/// (port 5986), avec un compte de domaine ou local du coffre (authentification NTLM). Système,
-/// constructeur, modèle et numéro de série, adresses, logiciels, services actifs, ports en
-/// écoute et connexions établies (flux, CFG-56). Le certificat est retenu au premier contact
-/// (CFG-53). À valider sur un Windows réel : testé contre un serveur WS-Management factice.
+/// WinRM collector (Windows, CFG-57): read-only inventory through WS-Management over HTTPS
+/// (port 5986), with a domain or local account from the vault (NTLM authentication). System,
+/// manufacturer, model and serial number, addresses, software, active services, listening ports
+/// and established connections (flows, CFG-56). The certificate is kept at first contact
+/// (CFG-53). To be validated on a real Windows: tested against a fake WS-Management server.
 /// </summary>
 public class WinRmCollector(AppDbContext db, ILogger<WinRmCollector> logger) : IDiscoveryCollector
 {
     public string ScanType => "WinRm";
     public const int DefaultPort = 5986;
     private const int ProbeTimeoutMs = 400;
-    /// <summary>Ports d'administration écartés des flux entrants : WinRM lui-même, et le bureau à distance.</summary>
+    /// <summary>Administration ports set aside from incoming flows: WinRM itself, and remote desktop.</summary>
     private static readonly int[] AdminPorts = [5985, 5986, 3389];
 
     /// <summary>
-    /// Tests seulement : accepte aussi l'authentification Basic du serveur factice. En service,
-    /// seul NTLM est proposé, pour qu'un serveur qui réclamerait Basic n'obtienne pas le mot de passe.
+    /// Tests only: also accepts the Basic authentication of the fake server. In service, only NTLM
+    /// is offered, so that a server that would ask for Basic does not obtain the password.
     /// </summary>
     public bool AllowBasic { get; init; }
 
@@ -153,7 +153,7 @@ public class WinRmCollector(AppDbContext db, ILogger<WinRmCollector> logger) : I
         return results;
     }
 
-    /// <summary>Inventaire d'un hôte ; null si l'hôte ne publie pas même son système.</summary>
+    /// <summary>Inventory of a host; null if the host does not even publish its system.</summary>
     public static async Task<Observation?> ReadAsync(WsManClient wsman, string ip, int port, CancellationToken ct)
     {
         var os = (await wsman.EnumerateAsync(WsManClient.Cimv2 + "Win32_OperatingSystem", ct)).FirstOrDefault();
@@ -177,7 +177,7 @@ public class WinRmCollector(AppDbContext db, ILogger<WinRmCollector> logger) : I
         var caption = One(os, "Caption");
         var version = One(os, "Version");
         var osName = caption is null ? null : version is null ? caption : $"{caption} ({version})";
-        // ProductType : 1 poste de travail, 2 contrôleur de domaine, 3 serveur.
+        // ProductType: 1 workstation, 2 domain controller, 3 server.
         var type = One(os, "ProductType") == "1" ? "Workstation" : "Server";
         var host = One(system, "DNSHostName") ?? One(os, "CSName");
         var domain = One(system, "PartOfDomain") == "true" ? One(system, "Domain") : null;

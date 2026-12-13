@@ -6,22 +6,21 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Core.Records;
 
 /// <summary>
-/// Socle commun des enregistrements de processus (incident, demande,
-/// changement, CI…) : référence, titre, statut, responsable AD et traçabilité.
-/// Classe non mappée : chaque processus a sa propre table.
+/// Common base of the practice records (incident, request, change, CI…): reference, title, status, AD owner and
+/// traceability. Unmapped class: each practice has its own table.
 /// </summary>
 public abstract class Record : IHasReference, IHasPerimeter
 {
     public int Id { get; set; }
-    /// <summary>Périmètre de l'enregistrement (PER-04) ; « Organisation » par défaut (PER-10).</summary>
+    /// <summary>Perimeter of the record (PER-04); "Organisation" by default (PER-10).</summary>
     public int PerimeterId { get; set; } = Perimeter.DefaultId;
     [MaxLength(20)] public string Reference { get; set; } = "";
     [MaxLength(200)] public string Title { get; set; } = "";
     public string Description { get; set; } = "";
     [MaxLength(30)] public string Status { get; set; } = "";
-    // Responsable (assigné, propriétaire…) : utilisateur ou groupe AD.
+    // Owner (assignee, owner…): user or AD group.
     [MaxLength(10)] public string? OwnerType { get; set; }          // User | Group
-    [MaxLength(200)] public string? OwnerId { get; set; }           // sAMAccountName ou nom du groupe
+    [MaxLength(200)] public string? OwnerId { get; set; }           // sAMAccountName or name of the group
     [MaxLength(250)] public string? OwnerDisplayName { get; set; }
     [MaxLength(100)] public string CreatedBy { get; set; } = "";
     [MaxLength(200)] public string CreatedByDisplayName { get; set; } = "";
@@ -29,7 +28,7 @@ public abstract class Record : IHasReference, IHasPerimeter
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
 
-/// <summary>Champs communs des DTO de création et de modification.</summary>
+/// <summary>Common fields of the creation and update DTOs.</summary>
 public interface IRecordDto
 {
     string Title { get; }
@@ -38,11 +37,11 @@ public interface IRecordDto
     string? OwnerType { get; }
     string? OwnerId { get; }
     string? OwnerDisplayName { get; }
-    /// <summary>Périmètre choisi (PER-04) ; null : celui de l'utilisateur s'il n'en a qu'un, ou inchangé.</summary>
+    /// <summary>Chosen perimeter (PER-04); null: the user's if they only have one, or unchanged.</summary>
     int? PerimeterId { get; }
 }
 
-/// <summary>Contrôle des valeurs fermées (statuts, types…) : message d'erreur ou null.</summary>
+/// <summary>Check of the closed values (statuses, types…): error message or null.</summary>
 public static class Allowed
 {
     public static string? Check(string label, string? value, IReadOnlyCollection<string> allowed, bool optional = false) =>
@@ -52,8 +51,8 @@ public static class Allowed
 }
 
 /// <summary>
-/// Les colonnes de date sont en <c>timestamptz</c> : Npgsql refuse une date
-/// sans fuseau. Une date reçue sans fuseau (« 2026-10-12 ») est lue en UTC.
+/// The date columns are <c>timestamptz</c>: Npgsql refuses a date without a time zone. A date received without a time
+/// zone ("2026-10-12") is read as UTC.
 /// </summary>
 public static class Dates
 {
@@ -65,7 +64,7 @@ public static class Dates
         _ => DateTime.SpecifyKind(d.Value, DateTimeKind.Utc)
     };
 
-    /// <summary>Date décalée de <paramref name="businessDays"/> jours ouvrés (samedi et dimanche exclus).</summary>
+    /// <summary>Date shifted by <paramref name="businessDays"/> working days (Saturday and Sunday excluded).</summary>
     public static DateTime AddBusinessDays(DateTime start, int businessDays)
     {
         var cur = start;
@@ -80,8 +79,8 @@ public static class Dates
 }
 
 /// <summary>
-/// Longueurs maximales ([MaxLength]) contrôlées avant l'enregistrement : sans
-/// cela, PostgreSQL refuse la ligne et le client reçoit une 500 sans motif.
+/// Maximum lengths ([MaxLength]) checked before saving: without this, PostgreSQL refuses the row and the client
+/// receives a 500 without a reason.
 /// </summary>
 public static class Lengths
 {
@@ -99,8 +98,8 @@ public static class Lengths
 }
 
 /// <summary>
-/// Transitions contraintes (SOC-05) : le graphe d'une pratique liste, pour
-/// chaque statut, les statuts accessibles ; un statut sans successeur est final.
+/// Constrained transitions (SOC-05): the graph of a practice lists, for each status, the statuses reachable; a status
+/// without a successor is final.
 /// </summary>
 public static class StatusGraph
 {
@@ -113,7 +112,7 @@ public static class StatusGraph
             : $"From “{from}”: {string.Join(", ", allowed.Select(s => $"“{s}”"))}.");
     }
 
-    /// <summary>Graphe sans contrainte : chaque statut mène à tous les autres (SOC-04).</summary>
+    /// <summary>Unconstrained graph: each status leads to all the others (SOC-04).</summary>
     public static Dictionary<string, string[]> Free(string[] statuses) =>
         statuses.ToDictionary(s => s, s => statuses.Where(o => o != s).ToArray());
 }

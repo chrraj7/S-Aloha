@@ -18,18 +18,18 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
     protected override string LinkType => "incident";
     protected override string[] Statuses => Incident.Statuses;
     protected override IReadOnlyDictionary<string, string[]> Transitions => Incident.Transitions;
-    // INC-10 : la clôture d'un incident résolu est une décision du gestionnaire du périmètre.
+    // INC-10: closing a resolved incident is a decision of the manager of the perimeter.
     protected override bool RequiresManager(string status) => status == "Closed";
 
-    /// <summary>F15, étape 3 : vue « Majeurs » du registre (<c>major=1</c>).</summary>
+    /// <summary>F15, step 3: "Major" view of the register (<c>major=1</c>).</summary>
     protected override IQueryable<Incident> Filter(IQueryable<Incident> q) =>
         Request.Query["major"] == "1" ? q.Where(i => i.IsMajor) : q;
 
-    /// <summary>Tri du registre par priorité (<c>sort=priority</c> : P1 d'abord).</summary>
+    /// <summary>Register sorted by priority (<c>sort=priority</c>: P1 first).</summary>
     protected override IOrderedQueryable<Incident>? SortBy(IQueryable<Incident> q, string key, bool descending) =>
         key != "priority" ? null : descending ? q.OrderByDescending(i => i.Priority) : q.OrderBy(i => i.Priority);
 
-    /// <summary>F15, étape 3 : vue « SLA en risque » (<c>sla=risque</c>) : en risque ou dépassé (INC-24).</summary>
+    /// <summary>F15, step 3: "SLA at risk" view (<c>sla=at-risk</c>): at risk or breached (INC-24).</summary>
     protected override Func<Incident, bool>? MemoryFilter()
     {
         if (Request.Query["sla"] != "at-risk") return null;
@@ -46,7 +46,7 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
                     ?? Allowed.Check("Channel", dto.Channel, Incident.Channels, optional: true);
         if (error is not null) return error;
 
-        // INC-13 : seul un gestionnaire déclare ou retire le caractère majeur.
+        // INC-13: only a manager declares or withdraws the major status.
         if (creating && dto.IsMajor && !IsManager)
             return "Only a manager can declare a major incident.";
         if (!creating && dto.IsMajor != e.IsMajor && !IsManager)
@@ -55,17 +55,17 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         e.Impact = dto.Impact!; e.Urgency = dto.Urgency!;
         _becameMajor = dto.IsMajor && (creating || !e.IsMajor);
         e.IsMajor = dto.IsMajor;
-        // INC-13 : un incident majeur a toujours priorité P1.
+        // INC-13: a major incident always has priority P1.
         e.Priority = e.IsMajor ? "P1" : Priority.Compute(e.Impact, e.Urgency);
 
-        // INC-13 : un incident majeur a une personne pour responsable (pas un groupe),
-        // désignée par un gestionnaire ; les autres champs restent modifiables par tous.
+        // INC-13: a major incident has a person as owner (not a group), named by a manager;
+        // the other fields stay editable by everyone.
         if (e.IsMajor && e.OwnerType == "Group")
             return "A major incident must have a manager as owner (not a group).";
         if (e.IsMajor && !IsManager && e.OwnerId != OriginalOwner(e, creating))
             return "Only a manager appoints the owner of a major incident.";
 
-        // INC-40 : tout rôle marque un incident de sécurité ; non précisé, la marque reste.
+        // INC-40: any role marks a security incident; when not given, the mark stays.
         if (dto.IsSecurity is { } security)
         {
             if (!security && e.IsSecurity && e.QualifiedAt is not null)
@@ -73,22 +73,22 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
             e.IsSecurity = security;
         }
         e.Category = dto.Category ?? "";
-        // La fiche n'envoie que le service du catalogue : sans lui ni libellé dans le corps, le
-        // libellé hors catalogue enregistré (SLM-10) est gardé. Le libellé d'un service du
-        // catalogue qu'on retire, lui, part avec lui.
+        // The record only sends the catalogue service: without it or a label in the body, the
+        // recorded label outside the catalogue (SLM-10) is kept. The label of a catalogue service
+        // that is removed goes with it.
         if (dto.AffectedService is not null || dto.ServiceId is not null || e.ServiceId is not null) e.AffectedService = dto.AffectedService ?? "";
         e.ServiceId = dto.ServiceId;
         e.Resolution = dto.Resolution;
         e.ResolutionCode = string.IsNullOrEmpty(dto.ResolutionCode) ? null : dto.ResolutionCode;
         e.ReopenReason = string.IsNullOrWhiteSpace(dto.ReopenReason) ? null : dto.ReopenReason.Trim();
         e.OnHoldReason = string.IsNullOrEmpty(dto.OnHoldReason) ? null : dto.OnHoldReason;
-        // INC-27 : début constaté, jamais postérieur à la déclaration.
+        // INC-27: observed start, never later than the report.
         e.OccurredAt = Dates.Utc(dto.OccurredAt);
         if (e.OccurredAt > (creating ? DateTime.UtcNow : e.CreatedAt).AddMinutes(5))
             return "The observed start cannot be later than the incident's report.";
-        // INC-23 : un changement de responsable exclut la résolution au premier contact.
+        // INC-23: a change of owner rules out resolution at first contact.
         if (!creating && e.OwnerId != OriginalOwner(e, creating)) e.OwnerChanged = true;
-        // INC-04, INC-05 : canal et utilisateur affecté ; INC-17 : escalade vers un autre groupe motivée.
+        // INC-04, INC-05: channel and affected user; INC-17: escalation to another group with a reason.
         e.Channel = string.IsNullOrEmpty(dto.Channel) ? null : dto.Channel;
         var caller = string.IsNullOrWhiteSpace(dto.CallerId) ? null : dto.CallerId.Trim();
         (e.CallerId, e.CallerDisplayName) = (caller, caller is null ? null : dto.CallerDisplayName ?? caller);
@@ -102,8 +102,8 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         return null;
     }
 
-    // SLM-10, INC-20 : service du catalogue (vérifié ici, recopié avant l'écriture).
-    // ADM-51 : catégorie tirée de la liste de la pratique ; SLM-10 : service du catalogue.
+    // SLM-10, INC-20: service of the catalogue (checked here, copied before writing).
+    // ADM-51: category taken from the practice's list; SLM-10: service of the catalogue.
     protected override async Task<string?> ValidateAsync(Incident e)
     {
         var before = Db.Entry(e).State is Microsoft.EntityFrameworkCore.EntityState.Detached or Microsoft.EntityFrameworkCore.EntityState.Added ? null : Db.Entry(e).Property(x => x.Category).OriginalValue;
@@ -113,10 +113,10 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
     }
 
     /// <summary>
-    /// INC-13 : le responsable d'un incident majeur est gestionnaire du périmètre de l'incident
-    /// (rôle par périmètre, PER-03 ; Admin partout). Vérifié quand il est désigné ou que
-    /// l'incident devient majeur. Annuaire injoignable : la désignation passe (tracée au
-    /// journal) pour ne pas bloquer la gestion d'une crise.
+    /// INC-13: the owner of a major incident is a manager of the incident's perimeter (role per
+    /// perimeter, PER-03; Admin everywhere). Checked when they are named or when the incident
+    /// becomes major. Directory unreachable: the naming goes through (traced in the log) so as
+    /// not to block the handling of a crisis.
     /// </summary>
     private async Task<string?> MajorOwnerAsync(Incident e)
     {
@@ -137,27 +137,27 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
             : $"The owner of a major incident must be a manager of the incident's perimeter: {e.OwnerDisplayName ?? e.OwnerId} is not.";
     }
 
-    /// <summary>Responsable avant la modification (aucun à la création).</summary>
+    /// <summary>Owner before the update (none at creation).</summary>
     private string? OriginalOwner(Incident e, bool creating) =>
         creating ? null : Db.Entry(e).Property(x => x.OwnerId).OriginalValue;
 
     protected override async Task<string?> CheckStatusAsync(Incident e, string status)
     {
-        // INC-07 : l'attente est motivée (motif fermé) ; vérifié à l'entrée En attente, pour qu'un
-        // incident déjà en attente avant la règle reste modifiable.
+        // INC-07: putting on hold needs a reason (closed reason); checked on entering On hold, so that
+        // an incident already on hold before the rule stays editable.
         if (status == "On hold" && e.Status != "On hold" && e.OnHoldReason is null)
             return $"Choose the reason for the hold: {string.Join(", ", Incident.OnHoldReasons)}.";
 
-        // INC-13 (décision du 2026-10-26) : un majeur se déclare sans responsable, mais ne quitte
-        // « Nouveau » qu'avec un gestionnaire pour responsable (vérifié à sa désignation).
+        // INC-13 (decision of 2026-10-26): a major incident is declared without an owner, but only
+        // leaves "New" with a manager as owner (checked when they are named).
         if (e.IsMajor && e.Status == "New" && status != "New" && string.IsNullOrWhiteSpace(e.OwnerId))
             return "Major incident: appoint a manager as owner before moving it out of “New”.";
 
-        // INC-06 : la prise en charge suppose un responsable, utilisateur ou groupe.
+        // INC-06: taking ownership requires an owner, user or group.
         if (status == "In progress" && string.IsNullOrWhiteSpace(e.OwnerId))
             return "Appoint an owner (user or group) to take the incident on.";
 
-        // INC-11 : réouverture d'un incident Résolu dans les 10 jours ouvrés, avec motif.
+        // INC-11: reopening a Resolved incident within 10 working days, with a reason.
         if (e.Status == "Resolved" && status == "In progress")
         {
             if (e.ResolvedAt is not null && DateTime.UtcNow > Dates.AddBusinessDays(e.ResolvedAt.Value, Incident.ReopenBusinessDays))
@@ -167,7 +167,7 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         }
 
         if (!Incident.Done.Contains(status)) return null;
-        // INC-43 : un incident cyber ne se clôt qu'avec des déclarations closes ou non requises.
+        // INC-43: a cyber incident is only closed with notifications closed or not required.
         if (status == "Closed" && e.IsSecurity)
         {
             var open = await Db.RegulatoryNotifications.AsNoTracking()
@@ -178,10 +178,10 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         }
         if (string.IsNullOrWhiteSpace(e.Resolution))
             return "Describe the resolution before resolving or closing the incident.";
-        // INC-15 : un incident majeur se résout relié à un problème (la revue s'y conduit).
+        // INC-15: a major incident is resolved linked to a problem (the review is conducted there).
         if (status == "Resolved" && e.Status != "Resolved" && e.IsMajor && !await ItemLinks.IsLinkedToAsync(Db, "incident", e.Id, "problem"))
             return "Major incident: link it to a problem (existing, or “Open a linked problem”) before resolving it: the major incident review is conducted there.";
-        // INC-08 : code de résolution ; un doublon est relié à l'incident conservé.
+        // INC-08: resolution code; a duplicate is linked to the incident kept.
         if (e.ResolutionCode is null)
             return $"Choose a resolution code: {string.Join(", ", Incident.ResolutionCodes)}.";
         if (e.ResolutionCode == "Duplicate" && !await ItemLinks.IsLinkedToAsync(Db, "incident", e.Id, "incident"))
@@ -189,14 +189,14 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         return null;
     }
 
-    /// <summary>INC-21 : échéance recalculée à la création et quand la priorité ou le service change.</summary>
+    /// <summary>INC-21: due date computed again at creation and when the priority or the service changes.</summary>
     protected override async Task BeforeSaveAsync(Incident e, bool creating)
     {
         await ServiceCatalog.ResolveAsync(Db, e);   // SLM-10, INC-20
         if (creating) e.Category = (await Core.Itil.Category.CheckAsync(Db, "incident", e.Category, null)).Value;   // ADM-51
         var entry = Db.Entry(e);
-        // INC-22 : l'horloge SLA s'arrête En attente ; à la reprise, l'attente (en heures de
-        // service) prolonge les échéances. Le motif ne vaut que pendant l'attente (INC-07).
+        // INC-22: the SLA clock stops On hold; on resuming, the time on hold (in service hours)
+        // extends the deadlines. The reason only applies during the hold (INC-07).
         var from = creating ? null : entry.Property(x => x.Status).OriginalValue;
         var resumed = false;
         if (e.Status == "On hold" && from != "On hold") e.OnHoldSince = DateTime.UtcNow;
@@ -213,23 +213,23 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
         if (!creating && e.Status == "Resolved" && from is not null && !Incident.Done.Contains(from)) await ResolveChildrenAsync(e);
         if (!creating && entry.Property(x => x.PerimeterId).IsModified)
         {
-            // INC-16 (décision du 2026-11-10) : un enfant résolu ou clos ne se détache plus ; il suit
-            // le parent déplacé, dans le même enregistrement. Chargé suivi : le journal d'audit trace
-            // son changement de périmètre. Un lien hérité vers un troisième périmètre retient le parent
-            // (CheckMoveAsync) : ce cas n'arrive pas ici.
+            // INC-16 (decision of 2026-11-10): a resolved or closed child no longer detaches; it follows
+            // the moved parent, in the same save. Loaded and tracked: the audit log traces its change of
+            // perimeter. A link inherited towards a third perimeter holds the parent back
+            // (CheckMoveAsync): that case does not happen here.
             var from0 = entry.Property(x => x.PerimeterId).OriginalValue;
             var followers = await Db.Incidents.Where(c => c.ParentId == e.Id && c.PerimeterId == from0 && Incident.Done.Contains(c.Status)).ToListAsync();
             foreach (var child in followers) child.PerimeterId = e.PerimeterId;
             var children = followers.Select(c => c.Id).ToList();
-            // SOC-23 : celles de l'incident lui-même suivent dans le socle ; ici, celles des enfants.
+            // SOC-23: those of the incident itself follow in the base; here, those of the children.
             foreach (var n in await Db.Notifications.Where(n => n.TargetType == LinkType && children.Contains(n.TargetId)).ToListAsync())
                 n.PerimeterId = e.PerimeterId;
-            // PER-07, DRG-01 : la lecture des déclarations filtre sur le périmètre copié dans chacune ;
-            // il suit l'incident déplacé (et ses enfants terminés), dans le même enregistrement.
+            // PER-07, DRG-01: reading notifications filters on the perimeter copied into each one;
+            // it follows the moved incident (and its finished children), in the same save.
             var declarations = await Db.RegulatoryNotifications.Where(d => d.IncidentId == e.Id || children.Contains(d.IncidentId)).ToListAsync();
             foreach (var declaration in declarations) declaration.PerimeterId = e.PerimeterId;
-            // SOC-23 : leurs notifications (création, relances DRG-13) portent aussi une copie du
-            // périmètre, lue par la cloche et les courriels ; elles suivent comme celles de l'incident.
+            // SOC-23: their alerts (creation, DRG-13 reminders) also carry a copy of the perimeter,
+            // read by the bell and the emails; they follow like those of the incident.
             var ids = declarations.Select(d => d.Id).ToList();
             foreach (var n in await Db.Notifications.Where(n => n.TargetType == "notification" && ids.Contains(n.TargetId)).ToListAsync())
                 n.PerimeterId = e.PerimeterId;
@@ -243,15 +243,14 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
     }
 
     /// <summary>
-    /// INC-16 : résoudre le parent résout ses enfants ouverts avec la même résolution et le même
-    /// code ; l'attente d'un enfant prend fin (son temps compte comme à une reprise, INC-22).
-    /// Le journal d'audit trace chaque enfant ; déclarant et utilisateur affecté sont notifiés.
-    /// Un enfant majeur sans problème relié reste ouvert (INC-15 sans exception, décision du
-    /// 2026-10-26) ; la réponse le liste avec la raison. De même, un parent résolu en *Doublon*
-    /// laisse ses enfants ouverts : un doublon est relié à l'incident conservé (INC-08), ce que
-    /// la cascade ne sait pas faire (décision du 2026-11-09, #245).
-    /// Seuls les enfants du périmètre du parent suivent : le rattachement exige le même
-    /// périmètre, mais un changement de périmètre (PER-07) conserve le lien (PER-05, PER-06).
+    /// INC-16: resolving the parent resolves its open children with the same resolution and the same
+    /// code; a child's hold ends (its time counts as on a resume, INC-22). The audit log traces each
+    /// child; reporter and affected user are notified. A major child without a linked problem stays
+    /// open (INC-15 without exception, decision of 2026-10-26); the response lists it with the reason.
+    /// Likewise, a parent resolved as *Duplicate* leaves its children open: a duplicate is linked to
+    /// the incident kept (INC-08), which the cascade cannot do (decision of 2026-11-09, #245).
+    /// Only the children of the parent's perimeter follow: attaching requires the same perimeter, but
+    /// a change of perimeter (PER-07) keeps the link (PER-05, PER-06).
     /// </summary>
     private async Task ResolveChildrenAsync(Incident parent)
     {
@@ -269,7 +268,7 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
                 _unresolvedChildren.Add(new(child.Reference, "Major incident without a linked problem (INC-15): link it to a problem, then resolve it."));
                 continue;
             }
-            // INC-13 : la cascade ne sort pas de « Nouveau » un majeur sans responsable.
+            // INC-13: the cascade does not take out of "New" a major incident without an owner.
             if (child.IsMajor && child.Status == "New" && string.IsNullOrWhiteSpace(child.OwnerId))
             {
                 _unresolvedChildren.Add(new(child.Reference, "Major incident without an owner (INC-13): appoint a manager as owner, then resolve it."));
@@ -288,44 +287,44 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
 
     private bool _becameMajor;
 
-    /// <summary>INC-16 : enfants que la résolution du parent a laissés ouverts.</summary>
+    /// <summary>INC-16: children that the parent's resolution left open.</summary>
     private readonly List<UnresolvedChildView> _unresolvedChildren = [];
 
-    // INC-25 : incident majeur déclaré → gestionnaires ; résolution → déclarant.
+    // INC-25: major incident declared → managers; resolution → reporter.
     protected override void OnNotify(Incident e, string? from, Notifier n)
     {
         if (_becameMajor) n.ToManagers(e, LinkType, "Major incident declared");
-        // INC-05 : l'utilisateur affecté reçoit les notifications publiques, comme le déclarant.
+        // INC-05: the affected user receives the public notifications, like the reporter.
         if (from is not null && e.Status == "Resolved") { n.ToCreator(e, LinkType, "Incident resolved"); n.ToUser(e, LinkType, e.CallerId, "Incident resolved"); }
     }
 
     protected override void OnStatusChanged(Incident e, string from)
     {
-        // INC-23 : fixé à la première résolution ; une réouverture l'annule.
+        // INC-23: set at the first resolution; a reopening cancels it.
         if (Incident.Done.Contains(e.Status) && !Incident.Done.Contains(from))
             e.FirstContactResolution = e.FirstContactResolution ?? (e.FirstResponseAt is null && !e.OwnerChanged && e.ReopenCount == 0);
         if (from == "Resolved" && e.Status == "In progress") e.FirstContactResolution = false;
-        // INC-11 : réouverture d'un incident résolu incrémente ReopenCount ; le motif
-        // est effacé à la résolution suivante (l'historique le garde), pour qu'une
-        // nouvelle réouverture en exige un nouveau.
+        // INC-11: reopening a resolved incident increments ReopenCount; the reason is cleared at
+        // the next resolution (the history keeps it), so that a new reopening requires a new
+        // one.
         if (from == "Resolved" && e.Status == "In progress")
             e.ReopenCount++;
         if (e.Status == "Resolved") e.ReopenReason = null;
 
-        // Rouvert, un incident n'est plus résolu : ses dates sont effacées
-        // pour ne pas fausser le MTTR (même règle que les problèmes, M4).
+        // Reopened, an incident is no longer resolved: its dates are cleared so as not to
+        // distort the MTTR (same rule as problems, M4).
         e.ResolvedAt = Incident.Done.Contains(e.Status) ? e.ResolvedAt ?? DateTime.UtcNow : null;
-        // Première prise en charge : posée une fois, jamais effacée (délai de prise en charge, INC-21).
+        // First response: set once, never cleared (response time, INC-21).
         if (e.Status == "In progress") e.FirstResponseAt ??= DateTime.UtcNow;
         e.ClosedAt = e.Status == "Closed" ? DateTime.UtcNow : null;
     }
 
-    /// <summary>INC-16 : parent et enfants d'un incident (enfants visibles seulement).</summary>
+    /// <summary>INC-16: parent and children of an incident (visible children only).</summary>
     /// <summary>
-    /// TRI-07 : la panne probable de cet incident, pour le bandeau de sa fiche : nombre d'incidents ouverts du
-    /// groupe, depuis quand, ce qui les lie, ceux que l'utilisateur voit, le parent proposé (le plus ancien, ou
-    /// son parent s'il en a un, INC-16) et si l'utilisateur peut le déclarer majeur (gestionnaire, INC-13).
-    /// Le tri coupé, la route n'existe pas (OPT-04) ; un incident invisible répond 404.
+    /// TRI-07: the probable outage of this incident, for the banner of its record: number of open incidents of the
+    /// group, since when, what links them, those the user sees, the proposed parent (the oldest, or its parent if it
+    /// has one, INC-16) and whether the user can declare it major (manager, INC-13).
+    /// With triage switched off, the route does not exist (OPT-04); an invisible incident answers 404.
     /// </summary>
     [HttpGet("{id:int}/triage")]
     [Core.Features.RequiresFeature(Core.Features.FeatureCatalog.AssistedTriage)]
@@ -375,11 +374,11 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
     }
 
     /// <summary>
-    /// PER-07, INC-16 (décisions du mainteneur du 2026-11-04, du 2026-11-09 et du 2026-11-10) : un
-    /// enfant ne quitte pas le périmètre de son parent, ni un parent celui de ses enfants ouverts ;
-    /// on détache d'abord (un enfant rattaché ne se déplace pas seul). Un enfant résolu ou clos ne
-    /// se détache plus : il ne retient pas le parent, il le suit (<see cref="BeforeSaveAsync"/>) ;
-    /// celui d'un troisième périmètre (lien hérité) le retient (décision du 2026-11-18).
+    /// PER-07, INC-16 (maintainer's decisions of 2026-11-04, 2026-11-09 and 2026-11-10): a child does
+    /// not leave its parent's perimeter, nor a parent that of its open children; detach first (an
+    /// attached child does not move on its own). A resolved or closed child no longer detaches: it does
+    /// not hold the parent back, it follows it (<see cref="BeforeSaveAsync"/>); one from a third
+    /// perimeter (inherited link) holds it back (decision of 2026-11-18).
     /// </summary>
     protected override async Task<string?> CheckMoveAsync(Incident e, int to)
     {
@@ -389,21 +388,21 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
             if (parent is not null && parent.PerimeterId != to)
                 return $"Attached to {parent.Reference}, in another perimeter: first detach the incident from its parent to move it.";
         }
-        // Le nombre seul : les références des enfants d'un autre périmètre ne sont pas forcément visibles (PER-05).
+        // The number only: the references of children of another perimeter are not necessarily visible (PER-05).
         var children = await Db.Incidents.CountAsync(x => x.ParentId == e.Id && x.PerimeterId != to && !Incident.Done.Contains(x.Status));
         if (children > 0)
             return $"{e.Reference} has {children} open child incident(s) that would stay in another perimeter: detach them first to move the parent (resolved or closed children follow it).";
-        // Décision du mainteneur du 2026-11-18 (PR #308) : un enfant terminé d'un troisième périmètre
-        // (lien hérité d'avant PER-07) ne se détache plus et ne suit pas ; il retient le parent, comme avant.
+        // Maintainer's decision of 2026-11-18 (PR #308): a finished child of a third perimeter
+        // (link inherited from before PER-07) no longer detaches and does not follow; it holds the parent back, as before.
         var legacy = await Db.Incidents.CountAsync(x => x.ParentId == e.Id && x.PerimeterId != to && x.PerimeterId != e.PerimeterId);
         return legacy == 0 ? null
             : $"{e.Reference} has {legacy} resolved or closed child incident(s) in another perimeter, attached before rule PER-07: the parent cannot change perimeter.";
     }
 
     /// <summary>
-    /// INC-16 : rattacher un incident à un parent (même panne), par sa référence, ou l'en détacher.
-    /// Un seul niveau : le parent n'a pas de parent, l'enfant n'a pas d'enfants ; même périmètre ;
-    /// ni soi-même ni un incident clos ; un incident résolu ou clos ne change plus de parent.
+    /// INC-16: attaching an incident to a parent (same outage), through its reference, or detaching it.
+    /// One level only: the parent has no parent, the child has no children; same perimeter; neither
+    /// itself nor a closed incident; a resolved or closed incident no longer changes parent.
     /// </summary>
     [HttpPut("{id:int}/parent")]
     public async Task<IActionResult> SetParent(int id, IncidentParentDto dto)
@@ -431,7 +430,7 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
             e.ParentId = parent!.Id;
             now = parent.Reference;
         }
-        // SOC-20 : l'audit automatique ignore les identifiants ; le rattachement se trace ici, par les références (RED-05 y lit sa date).
+        // SOC-20: the automatic audit ignores identifiers; the attachment is traced here, through the references (RED-05 reads its date there).
         if (e.ParentId != before)
             Db.AuditEntries.Add(new AuditEntry
             {
@@ -445,10 +444,10 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
     }
 
     /// <summary>
-    /// INC-41, INC-42 : qualification réglementaire d'un incident cyber par un gestionnaire.
-    /// Chaque régime retenu (NIS 2 si important, RGPD si violation de données) reçoit une
-    /// déclaration À déclarer reliée à l'incident ; « non » sur un régime exige un motif.
-    /// INC-44 : un incident important au sens NIS 2 est proposé comme incident majeur.
+    /// INC-41, INC-42: regulatory qualification of a cyber incident by a manager. Each regime
+    /// kept (NIS 2 if significant, GDPR if a data breach) receives a notification To declare
+    /// linked to the incident; "no" on a regime requires a reason.
+    /// INC-44: a significant incident under NIS 2 is proposed as a major incident.
     /// </summary>
     [HttpPost("{id:int}/qualification")]
     public async Task<IActionResult> Qualify(int id, IncidentQualificationDto dto)
@@ -501,10 +500,10 @@ public class IncidentsController(AppDbContext db) : RecordController<Incident, I
 }
 
 /// <summary>
-/// INC-10 (décision du 2026-11-24, #335) : un incident résolu sans réouverture est clos automatiquement au
-/// terme de la fenêtre de réouverture d'INC-11, pour ne jamais la couper ; le déclarant et l'utilisateur
-/// affecté sont prévenus. Les conditions d'une clôture manuelle tiennent : résolution décrite et codée
-/// (INC-08), et, pour un incident cyber, aucune déclaration réglementaire en cours (INC-43).
+/// INC-10 (decision of 2026-11-24, #335): a resolved incident without a reopening is closed automatically at
+/// the end of the reopening window of INC-11, so as never to cut it short; the reporter and the affected user
+/// are told. The conditions of a manual closure hold: resolution described and coded (INC-08) and, for a cyber
+/// incident, no regulatory notification in progress (INC-43).
 /// </summary>
 public static class IncidentAutoClose
 {

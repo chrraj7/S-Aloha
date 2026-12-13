@@ -7,7 +7,7 @@ using SAloha.Api.Core.Records;
 
 namespace SAloha.Api.Core.Itil;
 
-/// <summary>ADM-50 : catégorie d'incident ou de problème, tenue par les gestionnaires (SOC-27).</summary>
+/// <summary>ADM-50: incident or problem category, kept by the managers (SOC-27).</summary>
 public class Category
 {
     public static readonly string[] Practices = ["incident", "problem"];
@@ -20,9 +20,9 @@ public class Category
     [MaxLength(100)] public string CreatedBy { get; set; } = "";
 
     /// <summary>
-    /// ADM-51 : une catégorie saisie ou changée doit être une catégorie active de la pratique —
-    /// dès que la pratique en a au moins une ; avant, la saisie reste libre (installation neuve).
-    /// Message (400) ou null ; la valeur est ramenée au nom exact de la liste.
+    /// ADM-51: a category entered or changed must be an active category of the practice — as soon as the practice has
+    /// at least one; before that, the input stays free (new installation). Message (400) or null; the value is brought
+    /// back to the exact name from the list.
     /// </summary>
     public static async Task<(string? Error, string Value)> CheckAsync(AppDbContext db, string practice, string? value, string? before)
     {
@@ -39,7 +39,7 @@ public class Category
 public record CategoryView(int Id, string Practice, string Name, bool Active, int Usage);
 public record CategoryDto(string Practice, string Name, bool Active = true);
 
-/// <summary>ADM-50 à ADM-52 : lecture par tous (formulaires), tenue par les gestionnaires (Paramétrage).</summary>
+/// <summary>ADM-50 to ADM-52: read by everyone (forms), kept by the managers (Settings).</summary>
 [ApiController]
 [Route("api/categories")]
 [Authorize(Policy = "User")]
@@ -69,7 +69,7 @@ public class CategoriesController(AppDbContext db) : ControllerBase
         return Ok(new CategoryView(c.Id, c.Practice, c.Name, c.Active, 0));
     }
 
-    /// <summary>Renommer ou (dés)activer. Renommer ne réécrit pas les enregistrements existants.</summary>
+    /// <summary>Rename or (de)activate. Renaming does not rewrite the existing records.</summary>
     [HttpPut("{id:int}")]
     [Authorize(Policy = "Manager")]
     public async Task<IActionResult> Update(int id, CategoryDto dto)
@@ -82,7 +82,7 @@ public class CategoriesController(AppDbContext db) : ControllerBase
         return Ok(new CategoryView(c.Id, c.Practice, c.Name, c.Active, (await UsageAsync(db, c.Practice)).GetValueOrDefault(c.Name.ToLower())));
     }
 
-    /// <summary>Une catégorie utilisée ne se supprime pas : elle se désactive (409).</summary>
+    /// <summary>A category in use is not deleted: it is deactivated (409).</summary>
     [HttpDelete("{id:int}")]
     [Authorize(Policy = "Manager")]
     public async Task<IActionResult> Delete(int id)
@@ -110,8 +110,8 @@ public class CategoriesController(AppDbContext db) : ControllerBase
 }
 
 /// <summary>
-/// OPT-13 : les catégories d'une pratique, dans la vue de l'API publique, pour le conteneur
-/// <c>features</c> : un voisin ne vote que pour une catégorie active (TRI-03, ADM-51).
+/// OPT-13: the categories of a practice, in the view of the public API, for the <c>features</c> container: a
+/// neighbour only votes for an active category (TRI-03, ADM-51).
 /// </summary>
 [ApiController]
 [Route("internal/categories")]

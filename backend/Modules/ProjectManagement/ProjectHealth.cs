@@ -1,18 +1,18 @@
 namespace SAloha.Api.Modules.ProjectManagement;
 
 /// <summary>
-/// Santé d'un projet : tolérances de délai et de coût (PRJ-31, PRJ-32) et prévision de la date
-/// de fin (PRJ-22). Fonctions pures, partagées par la synthèse et la console (PRJ-34).
+/// Health of a project: schedule and cost tolerances (PRJ-31, PRJ-32) and forecast of the end
+/// date (PRJ-22). Pure functions, shared by the summary and the console (PRJ-34).
 /// </summary>
 public static class ProjectHealth
 {
     public const string Within = "On target", Watch = "To watch", Out = "Out of tolerance", NotApplicable = "Not applicable";
 
-    /// <summary>PRJ-31 : tolérance de délai à la date du jour.</summary>
+    /// <summary>PRJ-31: schedule tolerance at today's date.</summary>
     public static string TimeTolerance(Project p, DateTime today) =>
         p.TargetEndDate is null || Project.Done.Contains(p.Status) ? NotApplicable : Against(p, today);
 
-    /// <summary>PRJ-32 : tolérance de coût.</summary>
+    /// <summary>PRJ-32: cost tolerance.</summary>
     public static string CostTolerance(Project p)
     {
         if (p.Budget is not { } b || p.ActualCost is not { } c) return NotApplicable;
@@ -20,7 +20,7 @@ public static class ProjectHealth
         return p.ToleranceCostPercent is { } t && c <= b * (1 + t / 100) ? Watch : Out;
     }
 
-    /// <summary>Une date comparée à la fin cible et à la tolérance de délai du projet.</summary>
+    /// <summary>A date compared with the project's target end and schedule tolerance.</summary>
     private static string Against(Project p, DateTime date)
     {
         var target = p.TargetEndDate!.Value.Date;
@@ -31,10 +31,10 @@ public static class ProjectHealth
     public record Forecast(DateTime? Date, string Method, string Basis, string Tolerance);
 
     /// <summary>
-    /// PRJ-22 : prévision de la date de fin, comparée à la tolérance de délai.
-    /// Vélocité (sprints clos : points terminés par sprint, durée moyenne d'un sprint) ; sinon
-    /// phases ou étapes (fin planifiée de la dernière non terminée, décalée du retard de la phase
-    /// en cours) ; sinon avancement (part des points, ou des éléments, terminés depuis le début).
+    /// PRJ-22: forecast of the end date, compared with the schedule tolerance.
+    /// Velocity (closed sprints: points done per sprint, average length of a sprint); otherwise
+    /// phases or stages (planned end of the last unfinished one, shifted by the delay of the current
+    /// phase); otherwise progress (share of the points, or of the items, done since the start).
     /// </summary>
     public static Forecast ForecastEnd(Project p, IReadOnlyCollection<WorkItem> items, IReadOnlyCollection<Sprint> sprints,
         IReadOnlyCollection<ProjectPhase> phases, DateTime today)

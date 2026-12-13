@@ -8,8 +8,8 @@ using System.Text;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 /// <summary>
-/// Agent d'inventaire (CFG-58 à CFG-62, ADR-0026) : secrets, version de l'API, et traduction
-/// d'un rapport en observation du sas, comme celles des collecteurs SSH et WinRM.
+/// Inventory agent (CFG-58 to CFG-62, ADR-0026): secrets, API version, and translation of a
+/// report into a staging observation, like those of the SSH and WinRM collectors.
 /// </summary>
 public static class AgentReports
 {
@@ -20,22 +20,22 @@ public static class AgentReports
     public static readonly TimeSpan MinReportGap = TimeSpan.FromMinutes(30);
     public static readonly TimeSpan SilentAfter = TimeSpan.FromDays(30);
 
-    /// <summary>Nouveau secret : préfixe et 32 octets aléatoires en base64url.</summary>
+    /// <summary>New secret: prefix and 32 random bytes in base64url.</summary>
     public static string NewSecret(string prefix) =>
         prefix + Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     public static string HashOf(string secret) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(secret)));
 
-    /// <summary>Comparaison en temps constant de deux empreintes hexadécimales.</summary>
+    /// <summary>Constant-time comparison of two hexadecimal hashes.</summary>
     public static bool SameHash(string a, string b) =>
         CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(a), Encoding.ASCII.GetBytes(b));
 
-    /// <summary>Version de l'API (sans le commit), celle que les agents doivent rattraper.</summary>
+    /// <summary>Version of the API (without the commit), the one agents must catch up with.</summary>
     public static readonly string ApiVersion =
         (Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "")
         .Split('+')[0];
 
-    /// <summary>CFG-62 : agent d'une version antérieure à celle de l'API (versions lisibles seulement).</summary>
+    /// <summary>CFG-62: agent of a version older than the API's (readable versions only).</summary>
     public static bool Outdated(string? agentVersion, string apiVersion)
     {
         static Version? Parse(string? v) => Version.TryParse((v ?? "").Split('-', '+')[0].TrimStart('v'), out var x) ? x : null;
@@ -43,8 +43,8 @@ public static class AgentReports
     }
 
     /// <summary>
-    /// CFG-62 : motif de relance d'un agent non révoqué — silencieux depuis plus de 30 jours
-    /// (depuis son enrôlement s'il n'a jamais rapporté), ou d'une version antérieure à l'API.
+    /// CFG-62: follow-up reason for a non-revoked agent — silent for more than 30 days (since its
+    /// enrolment if it has never reported), or of a version older than the API.
     /// </summary>
     public static string? FollowUp(DiscoveryAgent a, DateTime now)
     {
@@ -57,9 +57,9 @@ public static class AgentReports
     }
 
     /// <summary>
-    /// CFG-60 : observation du sas tirée du rapport — nom complet, adresse et MAC de la première
-    /// interface qui porte une IPv4 hors boucle locale, système, type, constructeur, modèle,
-    /// numéro de série, interfaces, logiciels (5 000 au plus) et services actifs.
+    /// CFG-60: staging observation taken from the report — full name, address and MAC of the first
+    /// interface that carries an IPv4 outside the loopback, system, type, manufacturer, model,
+    /// serial number, interfaces, software (5,000 at most) and active services.
     /// </summary>
     public static Observation ToObservation(AgentReportDto r)
     {
@@ -107,9 +107,9 @@ public static class AgentReports
 }
 
 /// <summary>
-/// CFG-59 : au plus 10 enrôlements refusés par minute et par adresse ; au-delà, 429 jusqu'à la
-/// fin de la minute. Les enrôlements réussis ne comptent pas : un déploiement en masse passe.
-/// Derrière un proxy, l'adresse vue est celle du proxy.
+/// CFG-59: at most 10 refused enrolments per minute and per address; beyond that, 429 until the
+/// end of the minute. Successful enrolments do not count: a mass deployment goes through.
+/// Behind a proxy, the address seen is the proxy's.
 /// </summary>
 public static class AgentEnrollGuard
 {
@@ -123,12 +123,12 @@ public static class AgentEnrollGuard
 
     public static void Failed(string address, DateTime now)
     {
-        // Les fenêtres passées ne servent plus : la table ne grossit pas sans fin.
+        // Past windows are no longer used: the table does not grow forever.
         if (Seen.Count > 10_000)
             foreach (var old in Seen.Where(x => x.Value.Window < Minute(now)).Select(x => x.Key).ToList()) Seen.TryRemove(old, out _);
         Seen.AddOrUpdate(address, (Minute(now), 1), (_, s) => s.Window == Minute(now) ? (s.Window, s.Failures + 1) : (Minute(now), 1));
     }
 
-    /// <summary>Efface les compteurs (tests).</summary>
+    /// <summary>Clears the counters (tests).</summary>
     public static void Reset() => Seen.Clear();
 }

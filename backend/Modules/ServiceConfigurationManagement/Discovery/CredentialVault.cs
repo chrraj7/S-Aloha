@@ -4,11 +4,11 @@ using System.Text;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 /// <summary>
-/// Coffre d'identifiants (CFG-45) : AES-256-GCM, clé dérivée (SHA-256) de
-/// <c>Discovery:VaultKey</c>, tenue hors de la base comme <c>Jwt:Key</c>. Un secret chiffré
-/// est « v1: » suivi du nonce, de l'étiquette d'authentification et du chiffré, en base64 :
-/// une valeur altérée en base est refusée au déchiffrement. Sans clé configurée, le coffre
-/// refuse d'enregistrer (le secret ne doit jamais être stocké en clair).
+/// Credential vault (CFG-45): AES-256-GCM, key derived (SHA-256) from <c>Discovery:VaultKey</c>,
+/// kept outside the database like <c>Jwt:Key</c>. An encrypted secret is "v1:" followed by the
+/// nonce, the authentication tag and the ciphertext, in base64: a value tampered with in the
+/// database is refused on decryption. Without a configured key, the vault refuses to save (the
+/// secret must never be stored in clear text).
 /// </summary>
 public class CredentialVault(IConfiguration config)
 {
@@ -24,7 +24,7 @@ public class CredentialVault(IConfiguration config)
         }
     }
 
-    /// <summary>Clé configurée (au moins 32 caractères) : le coffre peut chiffrer et déchiffrer.</summary>
+    /// <summary>Key configured (at least 32 characters): the vault can encrypt and decrypt.</summary>
     public bool Configured => Key is not null;
 
     public const string NotConfigured =

@@ -10,8 +10,8 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Core.Features;
 
 /// <summary>
-/// OPT-02 : réglages propres d'une fonctionnalité, gardés en JSON sur sa ligne : leurs bornes (400 hors d'elles) et
-/// les champs tracés au journal d'audit, libellé et valeur lisible (OPT-07).
+/// OPT-02: settings specific to a feature, kept as JSON on its row: their bounds (400 outside them) and the fields
+/// traced in the audit log, label and readable value (OPT-07).
 /// </summary>
 public interface IFeatureSettings
 {
@@ -20,8 +20,8 @@ public interface IFeatureSettings
 }
 
 /// <summary>
-/// TRI-13 : réglages du tri assisté des tickets, par l'Admin. Les bornes sont celles de la règle ; une suggestion
-/// coupée (catégorie, service, groupe, impact, panne probable) n'est plus proposée, ni à la saisie ni en tâche de fond.
+/// TRI-13: settings of assisted ticket triage, by the Admin. The bounds are those of the rule; a suggestion switched
+/// off (category, service, group, impact, probable outage) is no longer proposed, neither while typing nor in the background.
 /// </summary>
 public record TriageSettings(int Neighbours = 10, int MinVoters = 3, int MinSharePercent = 50, int CorrelationWindowMinutes = 60,
     int OutageThreshold = 3, double CorrelationMinSimilarity = 0.60, bool SuggestCategory = true, bool SuggestService = true,
@@ -30,7 +30,7 @@ public record TriageSettings(int Neighbours = 10, int MinVoters = 3, int MinShar
     private static string N(int v) => v.ToString(CultureInfo.InvariantCulture);
     private static string Yes(bool v) => v ? "yes" : "no";
 
-    /// <summary>Champs tracés au journal d'audit (OPT-07) : libellé et valeur lisible.</summary>
+    /// <summary>Fields traced in the audit log (OPT-07): label and readable value.</summary>
     public static readonly (string Label, Func<TriageSettings, string> Read)[] Fields =
     [
         ("Neighbours", s => N(s.Neighbours)), ("Minimum voters", s => N(s.MinVoters)), ("Minimum share (%)", s => N(s.MinSharePercent)),
@@ -41,7 +41,7 @@ public record TriageSettings(int Neighbours = 10, int MinVoters = 3, int MinShar
         ("Flag probable outages", s => Yes(s.SuggestOutage)),
     ];
 
-    /// <summary>TRI-13 : message (400) si un réglage sort de ses bornes, null sinon.</summary>
+    /// <summary>TRI-13: message (400) if a setting goes outside its bounds, null otherwise.</summary>
     public string? Error()
     {
         static string? Range(string label, double v, double min, double max) =>
@@ -57,7 +57,7 @@ public record TriageSettings(int Neighbours = 10, int MinVoters = 3, int MinShar
     public static TriageSettings Of(OptionalFeature? row) => FeatureSettings.Read(row, () => new TriageSettings());
 }
 
-/// <summary>Les fonctionnalités qui ont des réglages propres : leur type et leur lecture sur la ligne de la fonctionnalité.</summary>
+/// <summary>The features that have their own settings: their type and how they are read from the feature's row.</summary>
 public static class FeatureSettings
 {
     private static readonly Dictionary<string, (Type Type, Func<OptionalFeature?, IFeatureSettings> Of)> Known = new()
@@ -71,14 +71,14 @@ public static class FeatureSettings
 
     public static IFeatureSettings Of(string key, OptionalFeature? row) => Known[key].Of(row);
 
-    /// <summary>Une saisie lue selon le type des réglages de la fonctionnalité ; null si elle n'en est pas un.</summary>
+    /// <summary>An input read according to the type of the feature's settings; null if it is not one.</summary>
     public static IFeatureSettings? Parse(string key, JsonElement body)
     {
         try { return body.Deserialize(Known[key].Type, JsonSerializerOptions.Web) as IFeatureSettings; }
         catch (JsonException) { return null; }
     }
 
-    /// <summary>Réglages enregistrés ; absents ou illisibles : ceux par défaut.</summary>
+    /// <summary>Saved settings; absent or unreadable: the default ones.</summary>
     public static T Read<T>(OptionalFeature? row, Func<T> defaults) where T : class
     {
         if (string.IsNullOrEmpty(row?.SettingsJson)) return defaults();
@@ -91,9 +91,9 @@ public static class FeatureSettings
 }
 
 /// <summary>
-/// TRI-13, CMA-12, RED-13, OPT-02, OPT-07 : réglages propres d'une fonctionnalité, lus et modifiés par l'Admin ; chaque
-/// réglage changé est tracé au journal d'audit, une demande qui ne change rien n'écrit rien. Le tri assisté, la CMDB assistée
-/// et la rédaction assistée en ont ; une autre clé : 404.
+/// TRI-13, CMA-12, RED-13, OPT-02, OPT-07: settings specific to a feature, read and changed by the Admin; each setting
+/// changed is traced in the audit log, a request that changes nothing writes nothing. Assisted triage, the assisted CMDB
+/// and assisted drafting have some; another key: 404.
 /// </summary>
 [ApiController]
 [Route("api/admin/features/{key}/settings")]
@@ -136,7 +136,7 @@ public class FeatureSettingsController(AppDbContext db) : ControllerBase
     }
 }
 
-/// <summary>TRI-13, CMA-12 : le conteneur lit les réglages d'une fonctionnalité activée (403 sinon, OPT-04) sur le port interne.</summary>
+/// <summary>TRI-13, CMA-12: the container reads the settings of an enabled feature (403 otherwise, OPT-04) on the internal port.</summary>
 [ApiController]
 [Route("internal/features/{key}/settings")]
 [Authorize(Policy = ContainerTokenHandler.Policy)]

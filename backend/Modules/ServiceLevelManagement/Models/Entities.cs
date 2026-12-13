@@ -3,11 +3,11 @@ using SAloha.Api.Core.Records;
 
 namespace SAloha.Api.Modules.ServiceLevelManagement;
 
-/// <summary>Service du catalogue (ITIL, gestion des niveaux de service). Le titre porte le nom du service.</summary>
+/// <summary>Service of the catalogue (ITIL, service level management). The title carries the name of the service.</summary>
 public class ItService : Record
 {
     public static readonly string[] Statuses = ["In design", "In service", "Retired"];
-    /// <summary>Transitions permises (SOC-05, § 4 de la pratique) ; liste vide : statut final.</summary>
+    /// <summary>Allowed transitions (SOC-05, § 4 of the practice); empty list: final status.</summary>
     public static readonly Dictionary<string, string[]> Transitions = new()
     {
         ["In design"] = ["In service"],
@@ -17,18 +17,18 @@ public class ItService : Record
     public static readonly string[] Criticalities = ["Low", "Medium", "High"];
 
     [MaxLength(10)] public string Criticality { get; set; } = "Medium";
-    [MaxLength(150)] public string ServiceHours { get; set; } = "";    // ex. Lun–Ven 8h–18h (libellé)
-    // SLM-14 : heures de service structurées (ServiceCalendar) ; toutes vides : 24 h/24, 7 j/7.
-    [MaxLength(20)] public string WorkingDays { get; set; } = "";      // « 1,2,3,4,5 » (1 = lundi)
+    [MaxLength(150)] public string ServiceHours { get; set; } = "";    // e.g. Mon–Fri 8am–6pm (label)
+    // SLM-14: structured service hours (ServiceCalendar); all empty: 24 hours a day, 7 days a week.
+    [MaxLength(20)] public string WorkingDays { get; set; } = "";      // "1,2,3,4,5" (1 = Monday)
     [MaxLength(5)] public string? OpeningTime { get; set; }           // « 08:00 »
     [MaxLength(5)] public string? ClosingTime { get; set; }           // « 18:00 »
     [MaxLength(2000)] public string Holidays { get; set; } = "";      // « 2026-12-25 2027-01-01 »
-    [MaxLength(64)] public string? TimeZone { get; set; }             // IANA ; vide : le fuseau de l'organisation (ORG-15)
-    /// <summary>CAR-04 : RTO et RPO cibles du service, en heures.</summary>
+    [MaxLength(64)] public string? TimeZone { get; set; }             // IANA; empty: the organisation's time zone (ORG-15)
+    /// <summary>CAR-04: target RTO and RPO of the service, in hours.</summary>
     public int? RtoHours { get; set; }
     public int? RpoHours { get; set; }
 
-    /// <summary>SLM-14 : heures de service ; un service sans fuseau suit celui de l'organisation (ORG-15).</summary>
+    /// <summary>SLM-14: service hours; a service without a time zone follows the organisation's (ORG-15).</summary>
     public SAloha.Api.Core.Itil.ServiceCalendar Calendar(TimeZoneInfo organisationZone) =>
         SAloha.Api.Core.Itil.ServiceCalendar.Parse(WorkingDays, OpeningTime, ClosingTime, Holidays, TimeZone, organisationZone).Calendar
         ?? SAloha.Api.Core.Itil.ServiceCalendar.AlwaysOpen;
@@ -36,31 +36,31 @@ public class ItService : Record
 }
 
 /// <summary>
-/// Accord de niveau de service : cibles convenues avec un client pour un
-/// service (disponibilité, délais de résolution des incidents par priorité).
+/// Service level agreement: targets agreed with a customer for a service
+/// (availability, incident resolution times per priority).
 /// </summary>
 public class ServiceLevelAgreement : Record
 {
     public static readonly string[] Statuses = ["Draft", "Active", "Expired"];
-    /// <summary>Transitions permises (SOC-05, § 4 de la pratique) ; liste vide : statut final.</summary>
+    /// <summary>Allowed transitions (SOC-05, § 4 of the practice); empty list: final status.</summary>
     public static readonly Dictionary<string, string[]> Transitions = new()
     {
         ["Draft"] = ["Active"],
         ["Active"] = ["Expired", "Draft"],
-        ["Expired"] = [],   // un nouvel accord se crée
+        ["Expired"] = [],   // a new agreement is created
     };
 
     public int ServiceId { get; set; }
     public ItService? Service { get; set; }
     [MaxLength(200)] public string Customer { get; set; } = "";
     public decimal? AvailabilityTarget { get; set; }                  // en %, ex. 99.5
-    /// <summary>SLM-20, SLM-23 : part cible des incidents résolus dans le délai, en % ; sans cible, pas d'alerte.</summary>
+    /// <summary>SLM-20, SLM-23: target share of incidents resolved on time, in %; without a target, no alert.</summary>
     public decimal? ComplianceTarget { get; set; }
     public int? ResolutionHoursP1 { get; set; }
     public int? ResolutionHoursP2 { get; set; }
     public int? ResolutionHoursP3 { get; set; }
     public int? ResolutionHoursP4 { get; set; }
-    /// <summary>SLM-13 : délais de prise en charge par priorité (heures), mesurés sur FirstResponseAt.</summary>
+    /// <summary>SLM-13: response times per priority (hours), measured on FirstResponseAt.</summary>
     public int? ResponseHoursP1 { get; set; }
     public int? ResponseHoursP2 { get; set; }
     public int? ResponseHoursP3 { get; set; }
@@ -71,7 +71,7 @@ public class ServiceLevelAgreement : Record
     public List<AgreementReview> Reviews { get; set; } = new();
 }
 
-/// <summary>SLM-22 : revue d'un SLA — constats et décisions ; reporte la prochaine revue.</summary>
+/// <summary>SLM-22: review of an SLA — findings and decisions; postpones the next review.</summary>
 public class AgreementReview
 {
     public int Id { get; set; }

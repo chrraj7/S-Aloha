@@ -8,9 +8,8 @@ using SAloha.Api.Core.Data;
 namespace SAloha.Api.Core.Search;
 
 /// <summary>
-/// File d'indexation : l'enregistrement d'un article, d'un problème ou d'un
-/// incident n'attend pas le calcul des vecteurs (plusieurs secondes) ; il est
-/// réindexé en tâche de fond, un à la fois (RAG-03).
+/// Indexing queue: saving an article, a problem or an incident does not wait for the computation of the vectors
+/// (several seconds); it is indexed again in the background, one at a time (RAG-03).
 /// </summary>
 public class IndexQueue
 {
@@ -21,7 +20,7 @@ public class IndexQueue
     public ChannelReader<(string Type, int Id)> Reader => _channel.Reader;
 }
 
-/// <summary>Consommateur de la file ; au démarrage, construit l'index s'il est vide ou sans vecteurs.</summary>
+/// <summary>Consumer of the queue; at start-up, builds the index if it is empty or without vectors.</summary>
 public class IndexWorker(IServiceScopeFactory scopes, IndexQueue queue, ILogger<IndexWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
@@ -31,8 +30,7 @@ public class IndexWorker(IServiceScopeFactory scopes, IndexQueue queue, ILogger<
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var embeddings = scope.ServiceProvider.GetRequiredService<IEmbeddingClient>();
             var empty = !await db.SearchPassages.AnyAsync(ct);
-            // Vecteurs manquants alors que le service est configuré : il était
-            // absent lors d'une indexation précédente, on rattrape.
+            // Vectors missing although the service is configured: it was absent during an earlier indexing, catch up.
             var missing = embeddings.Enabled && await db.SearchPassages.AnyAsync(p => p.Embedding == null, ct);
             if (empty || missing) queue.EnqueueAll();
         }
@@ -48,7 +46,7 @@ public class IndexWorker(IServiceScopeFactory scopes, IndexQueue queue, ILogger<
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                // L'index est dérivé : un échec ne doit jamais bloquer le processus métier.
+                // The index is derived: a failure must never block the business process.
                 logger.LogError(ex, "Indexing of {Type} {Id} failed.", type, id);
             }
         }
@@ -56,10 +54,9 @@ public class IndexWorker(IServiceScopeFactory scopes, IndexQueue queue, ILogger<
 }
 
 /// <summary>
-/// Repère, à chaque enregistrement EF, les articles, problèmes et incidents
-/// ajoutés, modifiés ou supprimés, et les met en file une fois l'enregistrement
-/// réussi (l'identifiant d'un ajout n'est connu qu'après). Une pièce jointe
-/// déposée ou retirée remet en file son enregistrement (RAG-12).
+/// Spots, at each EF save, the articles, problems and incidents added, changed or deleted, and queues them once the
+/// save has succeeded (the identifier of an addition is only known afterwards). An attachment uploaded or removed puts
+/// its record back in the queue (RAG-12).
 /// </summary>
 public class SearchIndexInterceptor(IndexQueue queue) : SaveChangesInterceptor
 {

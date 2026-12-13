@@ -7,20 +7,19 @@ using UglyToad.PdfPig;
 namespace SAloha.Api.Core.Search;
 
 /// <summary>
-/// RAG-12 (décision du 2026-11-09, précisée le 2026-11-24) : texte d'une pièce jointe pour l'index.
-/// Texte brut (txt, log, csv, json, eml), PDF à couche texte (PdfPig), Office Open XML (docx, xlsx,
-/// pptx) et OpenDocument (odt, ods, odp), ces deux derniers lus comme archives zip de XML, sans
-/// bibliothèque. Ni OCR des images ou des PDF numérisés, ni doc, xls, ppt, msg ou zip.
+/// RAG-12 (decision of 2026-11-09, refined on 2026-11-24): text of an attachment for the index. Plain text (txt, log,
+/// csv, json, eml), PDF with a text layer (PdfPig), Office Open XML (docx, xlsx, pptx) and OpenDocument (odt, ods, odp),
+/// these last two read as zip archives of XML, without a library. Neither OCR of images or scanned PDFs, nor doc, xls,
+/// ppt, msg or zip.
 /// </summary>
 public static partial class AttachmentText
 {
-    /// <summary>Plafond par fichier : au-delà, le texte est tronqué.</summary>
+    /// <summary>Ceiling per file: beyond it, the text is truncated.</summary>
     public const int MaxChars = 100_000;
 
-    // Une archive piégée (bombe de décompression, XML démesuré) ne coûte que ces plafonds :
-    // le XML se lit en flux, sans DTD ni résolution d'entité, et s'arrête à MaxXmlChars pour le
-    // fichier entier — le budget se compte en octets décompressés, toutes parties confondues
-    // (un octet par caractère au moins : jamais plus de MaxXmlChars caractères lus).
+    // A booby-trapped archive (decompression bomb, oversized XML) only costs these ceilings: the XML is read as a
+    // stream, without DTD or entity resolution, and stops at MaxXmlChars for the whole file — the budget is counted in
+    // decompressed bytes, all parts together (at least one byte per character: never more than MaxXmlChars characters read).
     private const long MaxXmlChars = 20_000_000;
     private const int MaxParts = 500;
 
@@ -32,7 +31,7 @@ public static partial class AttachmentText
 
     private static readonly HashSet<string> Plain = new(StringComparer.OrdinalIgnoreCase) { ".txt", ".log", ".csv", ".json", ".eml" };
 
-    /// <summary>Parties lues d'une archive OOXML : le texte est dans les éléments <c>t</c>, un paragraphe se clôt par <c>p</c> (ou <c>si</c>).</summary>
+    /// <summary>Parts read from an OOXML archive: the text is in the <c>t</c> elements, a paragraph closes with <c>p</c> (or <c>si</c>).</summary>
     private record Ooxml(Func<string, bool> Part, string Ns, string Paragraph);
 
     private static readonly Dictionary<string, Ooxml> OfficeOpen = new(StringComparer.OrdinalIgnoreCase)
@@ -44,7 +43,7 @@ public static partial class AttachmentText
 
     private static readonly HashSet<string> OpenDocument = new(StringComparer.OrdinalIgnoreCase) { ".odt", ".ods", ".odp" };
 
-    /// <summary>Le format de ce fichier est-il lu ?</summary>
+    /// <summary>Is the format of this file read?</summary>
     public static bool Supported(string fileName)
     {
         var ext = Path.GetExtension(fileName);
@@ -53,15 +52,15 @@ public static partial class AttachmentText
     }
 
     /// <summary>
-    /// Texte du fichier, au plus <see cref="MaxChars"/> caractères, ou null si le format n'est pas lu.
-    /// Un fichier illisible lève une exception : l'appelant la journalise et passe (RAG-03).
+    /// Text of the file, at most <see cref="MaxChars"/> characters, or null if the format is not read. An unreadable file
+    /// raises an exception: the caller logs it and moves on (RAG-03).
     /// </summary>
     public static async Task<string?> ExtractAsync(string fileName, Stream content, CancellationToken ct = default)
     {
         if (!Supported(fileName)) return null;
         var ext = Path.GetExtension(fileName);
         if (Plain.Contains(ext)) return await ReadPlainAsync(content);
-        // PdfPig et ZipArchive lisent en accès direct ; le flux du stockage objet ne le permet pas.
+        // PdfPig and ZipArchive read with random access; the object storage stream does not allow it.
         await using var buffer = new MemoryStream();
         await content.CopyToAsync(buffer, ct);
         buffer.Position = 0;
@@ -115,7 +114,7 @@ public static partial class AttachmentText
         }
         catch (BudgetExhaustedException)
         {
-            // Budget de lecture du fichier épuisé : le texte déjà extrait est gardé, le reste n'est pas lu.
+            // Reading budget of the file used up: the text already extracted is kept, the rest is not read.
         }
         return sb.ToString();
     }
@@ -157,7 +156,7 @@ public static partial class AttachmentText
         IgnoreComments = true, IgnoreProcessingInstructions = true
     };
 
-    /// <summary>Octets de XML décompressé qu'il reste à lire pour un fichier, toutes parties confondues.</summary>
+    /// <summary>Bytes of decompressed XML left to read for a file, all parts together.</summary>
     private sealed class Budget(long remaining)
     {
         public long Remaining { get; set; } = remaining;
@@ -165,7 +164,7 @@ public static partial class AttachmentText
 
     private sealed class BudgetExhaustedException : Exception;
 
-    /// <summary>Lecture d'une partie de l'archive, décomptée du budget du fichier ; budget épuisé : la lecture s'arrête.</summary>
+    /// <summary>Reading of a part of the archive, counted against the file's budget; budget used up: reading stops.</summary>
     private sealed class BudgetedStream(Stream inner, Budget budget) : Stream
     {
         public override bool CanRead => true;
@@ -194,7 +193,7 @@ public static partial class AttachmentText
         }
     }
 
-    /// <summary>Les diapositives et les feuilles dans leur ordre : slide2 avant slide10.</summary>
+    /// <summary>The slides and sheets in their order: slide2 before slide10.</summary>
     private static int PartNumber(string name) => Digits().Match(Path.GetFileName(name)) is { Success: true } m ? int.Parse(m.Value) : 0;
 
     private static string Clip(string text) => text.Length <= MaxChars ? text : text[..MaxChars];

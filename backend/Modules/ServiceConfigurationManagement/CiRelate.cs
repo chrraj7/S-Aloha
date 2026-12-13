@@ -9,8 +9,8 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 
 /// <summary>
-/// CMA-02, CMA-09 : relation proposée par la CMDB assistée entre deux CI existants, « &lt;cible&gt;|&lt;type&gt; » sur le CI
-/// source. Ni vers soi, ni hors liste, ni déjà existante (CFG-03), ni avec un CI retiré (CFG-14), ni entre deux périmètres.
+/// CMA-02, CMA-09: relationship proposed by the assisted CMDB between two existing CIs, "&lt;target&gt;|&lt;type&gt;" on the
+/// source CI. Neither to itself, nor outside the list, nor already existing (CFG-03), nor with a retired CI (CFG-14), nor between two perimeters.
 /// </summary>
 public static class CiRelate
 {
@@ -21,7 +21,7 @@ public static class CiRelate
 
     public static string Format(int target, string type) => $"{target}|{type}";
 
-    /// <summary>Pourquoi cette relation ne se propose ou ne se crée pas : message, ou null.</summary>
+    /// <summary>Why this relationship cannot be proposed or created: message, or null.</summary>
     public static async Task<string?> RefusalAsync(AppDbContext db, ConfigurationItem source, ConfigurationItem? target, string type)
     {
         if (!CiRelationship.Types.Contains(type))
@@ -32,26 +32,27 @@ public static class CiRelate
         if (source.Status == "Retired" || target.Status == "Retired") return "A retired CI can no longer be linked.";
         if (await db.CiRelationships.AnyAsync(r => r.SourceId == source.Id && r.TargetId == target.Id && r.Type == type))
             return "This relationship already exists.";
-        // CAR-03 : une relation de données va d'une application vers des données, qui ont au plus un propriétaire.
+        // CAR-03: a data relationship goes from an application to data, which have at most one owner.
         if (await CiRelationship.DataRefusalAsync(db, source, target, type) is { } refusal) return refusal.Message;
         return null;
     }
 
-    /// <summary>OPT-14 : à son dépôt, la relation proposée doit pouvoir se créer.</summary>
+    /// <summary>OPT-14: when submitted, the proposed relationship must be possible to create.</summary>
     public static async Task<string?> ValidateAsync(AppDbContext db, object source, string value) =>
         Parse(value) is { } v
             ? await RefusalAsync(db, (ConfigurationItem)source, await db.ConfigurationItems.AsNoTracking().FirstOrDefaultAsync(c => c.Id == v.Target), v.Type)
             : $"Relationship: expected value “<target CI identifier>|<type>”, received “{value}”.";
 }
 
-/// <summary>Décision d'une relation : son type, au besoin corrigé ; absent, celui proposé.</summary>
+/// <summary>Decision on a relationship: its type, corrected if needed; absent, the one proposed.</summary>
 public record RelateInput(string? Type);
 
 /// <summary>
-/// CMA-02, CMA-03 : accepter une relation proposée, en gardant ou en corrigeant son type. Par un utilisateur qui voit les deux
-/// CI (PER-08), comme pour relier à la main ; la relation se crée avec les règles de la CMDB (CFG-03, CFG-14) et son journal
-/// porte l'origine « CMDB assistée » (OPT-08). Le type proposé accepte la proposition, un autre la corrige. Périmée si l'un des
-/// deux CI a changé depuis (409) ; le rejet passe par la route commune (OPT-15). La CMDB assistée coupée, la route n'existe pas.
+/// CMA-02, CMA-03: accepting a proposed relationship, keeping or correcting its type. By a user who sees both CIs
+/// (PER-08), as for relating by hand; the relationship is created with the CMDB rules (CFG-03, CFG-14) and its log
+/// carries the origin "Assisted CMDB" (OPT-08). The proposed type accepts the proposal, another one corrects it. Stale
+/// if one of the two CIs has changed since (409); rejection goes through the common route (OPT-15). With the assisted
+/// CMDB switched off, the route does not exist.
 /// </summary>
 [ApiController]
 [Route("api/assisted-cmdb/proposals")]
@@ -72,7 +73,7 @@ public class AssistedCmdbRelateController(AppDbContext db, PerimeterAccess acces
         var scope = await access.GetAsync();
         if (p is null || proposed is null || source is null || !scope.Sees(source.PerimeterId))
             return NotFound(new { message = "Proposal not found or already decided." });
-        // PER-08 : relier suppose de voir les deux CI.
+        // PER-08: relating requires seeing both CIs.
         if (target is not null && !scope.Sees(target.PerimeterId)) return BadRequest(new { message = "Relationship: the target CI cannot be found." });
         var type = string.IsNullOrWhiteSpace(input.Type) ? proposed.Type : input.Type.Trim();
         if (await CiRelate.RefusalAsync(db, source, target, type) is { } refusal)

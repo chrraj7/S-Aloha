@@ -1,7 +1,7 @@
 namespace SAloha.Api.Modules.KnowledgeManagement;
 
-// Réponses de l'API (A2, ADR-0016) : DTO explicites, noms de champs inchangés pour le frontend.
-// Un champ ajouté à une entité n'est exposé qu'en l'ajoutant ici.
+// API responses (A2, ADR-0016): explicit DTOs, field names unchanged for the frontend.
+// A field added to an entity is only exposed by adding it here.
 
 public record KnowledgeArticleView(
     string? ArticleType,
@@ -68,7 +68,7 @@ public record KnowledgeArticleView(
         e.UpdatedAt);
 }
 
-/// <summary>KB-15 : version publiée, telle que la fiche la liste.</summary>
+/// <summary>KB-15: published version, as the record lists it.</summary>
 public record KnowledgeArticleVersionView(int Version, string Title, string Description, string ArticleType, string Content,
     string Authors, string PublishedBy, DateTime PublishedAt)
 {

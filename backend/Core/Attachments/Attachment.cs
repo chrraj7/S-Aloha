@@ -4,8 +4,8 @@ using System.Text;
 namespace SAloha.Api.Core.Attachments;
 
 /// <summary>
-/// SOC-25 : pièce jointe d'un enregistrement. Le fichier est dans le stockage objet (ADR-0020,
-/// ADM-61) sous <see cref="StorageKey"/> ; la base n'en garde que la description.
+/// SOC-25: attachment of a record. The file is in the object storage (ADR-0020, ADM-61) under
+/// <see cref="StorageKey"/>; the database only keeps its description.
 /// </summary>
 public class Attachment
 {
@@ -28,9 +28,9 @@ public record AttachmentView(int Id, string FileName, string ContentType, long S
 }
 
 /// <summary>
-/// SOC-25 : types admis — documents bureautiques, texte et images matricielles. Le type servi
-/// vient de l'extension, jamais du navigateur ; la signature du contenu est vérifiée. HTML, SVG,
-/// scripts et exécutables sont refusés (ils s'exécuteraient dans le navigateur ou sur le poste).
+/// SOC-25: allowed types — office documents, text and raster images. The type served comes from
+/// the extension, never from the browser; the signature of the content is checked. HTML, SVG,
+/// scripts and executables are refused (they would run in the browser or on the workstation).
 /// </summary>
 public static class AttachmentTypes
 {
@@ -64,7 +64,7 @@ public static class AttachmentTypes
 
     public static IEnumerable<string> Extensions => ByExtension.Keys.Order();
 
-    /// <summary>Type servi pour ce nom de fichier et ce début de contenu, ou l'erreur (400).</summary>
+    /// <summary>Type served for this file name and this start of content, or the error (400).</summary>
     public static (string? Type, string? Error) Check(string fileName, byte[] head)
     {
         var ext = Path.GetExtension(fileName);
@@ -80,12 +80,12 @@ public static class AttachmentTypes
             Sig.Jpeg => Starts(0xFF, 0xD8, 0xFF),
             Sig.Gif => Starts("GIF87a"u8.ToArray()) || Starts("GIF89a"u8.ToArray()),
             Sig.Webp => head.Length >= 12 && Starts("RIFF"u8.ToArray()) && head.AsSpan(8, 4).SequenceEqual("WEBP"u8),
-            _ => !head.Contains((byte)0),   // texte : pas d'octet nul
+            _ => !head.Contains((byte)0),   // text: no null byte
         };
         return ok ? (t.Type, null) : (null, $"The content does not match a {ext} file: refused.");
     }
 
-    /// <summary>Nom de fichier assaini : sans chemin ni caractère de contrôle, 255 caractères au plus.</summary>
+    /// <summary>Sanitised file name: without a path or control character, 255 characters at most.</summary>
     public static string SafeName(string name)
     {
         var file = Path.GetFileName(name.Replace('\\', '/'));

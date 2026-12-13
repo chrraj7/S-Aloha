@@ -8,16 +8,17 @@ using SAloha.Api.Core.Perimeters;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 
 /// <summary>
-/// CMA-08 : aide au sas. Pour un actif À rapprocher que CFG-41 n'a rapproché d'aucun CI, ou En conflit, la CMDB assistée
-/// propose un CI candidat (<c>matchedCiId</c>) ou un type pour la création (<c>ciType</c>), avec son motif ; la proposition
-/// s'affiche sur la fiche de l'actif, et la décision reste celle du rapprochement (CFG-40) : rapprocher, créer ou ignorer
-/// décide les propositions ouvertes de l'actif (acceptée si la décision les suit, corrigée sinon, rejetée si l'actif est ignoré).
+/// CMA-08: staging help. For a To reconcile asset that CFG-41 has not reconciled with any CI, or In conflict, the assisted
+/// CMDB proposes a candidate CI (<c>matchedCiId</c>) or a type for the creation (<c>ciType</c>), with its reason; the
+/// proposal is shown on the asset's record, and the decision stays that of the reconciliation (CFG-40): reconciling,
+/// creating or ignoring decides the open proposals of the asset (accepted if the decision follows them, corrected
+/// otherwise, rejected if the asset is ignored).
 /// </summary>
 public static class AssistedStaging
 {
     public const string Candidate = "matchedCiId", Type = "ciType";
 
-    /// <summary>OPT-14 : un CI candidat existe, du périmètre de l'actif, se rapproche d'un actif (serveur ou équipement), et n'est pas retiré.</summary>
+    /// <summary>OPT-14: a candidate CI exists, from the asset's perimeter, can be reconciled with an asset (server or device), and is not retired.</summary>
     public static async Task<string?> ValidateCandidateAsync(AppDbContext db, object target, string value)
     {
         var asset = (DiscoveredAsset)target;
@@ -29,9 +30,10 @@ public static class AssistedStaging
     }
 
     /// <summary>
-    /// CFG-40 : la décision du gestionnaire sur l'actif décide ses propositions ouvertes. Rapproché d'un CI existant : le CI
-    /// candidat proposé est accepté s'il est celui-là, corrigé sinon ; un type proposé est corrigé (pas de création). Créé :
-    /// le type proposé est accepté s'il est celui du CI créé, corrigé sinon ; un CI candidat est corrigé. Ignoré : rejetées.
+    /// CFG-40: the manager's decision on the asset decides its open proposals. Reconciled with an existing CI: the proposed
+    /// candidate CI is accepted if it is that one, corrected otherwise; a proposed type is corrected (no creation).
+    /// Created: the proposed type is accepted if it is that of the created CI, corrected otherwise; a candidate CI is
+    /// corrected. Ignored: rejected.
     /// </summary>
     public static async Task DecideAsync(AppDbContext db, DiscoveredAsset asset, string action, ConfigurationItem? ci, string by)
     {
@@ -50,9 +52,9 @@ public record StagingProposalView(int Id, string Field, string? Before, string A
     CmdbCiRef? Candidate);
 
 /// <summary>
-/// CMA-08 : propositions ouvertes de la CMDB assistée sur un actif du sas, pour la fiche de l'actif (gestionnaires du
-/// périmètre, comme le sas) ; un CI candidat y est décrit. Rejeter sans décider de l'actif : route propre. La CMDB assistée
-/// coupée, les routes n'existent pas (OPT-04).
+/// CMA-08: open assisted CMDB proposals on a staging asset, for the asset's record (managers of the perimeter, like
+/// the staging area); a candidate CI is described there. Rejecting without deciding on the asset: its own route. With
+/// the assisted CMDB switched off, the routes do not exist (OPT-04).
 /// </summary>
 [ApiController]
 [Route("api/discovery/staging/{id:int}/proposals")]
@@ -92,9 +94,9 @@ public class AssistedStagingController(AppDbContext db, PerimeterAccess access) 
 }
 
 /// <summary>
-/// CMA-08, OPT-13 : à la fin d'une tâche de découverte (<c>discovery.finished</c>), le conteneur lit la tâche et les actifs
-/// qu'elle laisse au sas sans rapprochement : À rapprocher sans CI, ou En conflit. Sans l'option « Analyser avec la CMDB
-/// assistée », ou l'aide au sas coupée par l'Admin (CMA-12), la liste est vide.
+/// CMA-08, OPT-13: at the end of a discovery task (<c>discovery.finished</c>), the container reads the task and the
+/// assets it leaves in the staging area without reconciliation: To reconcile without a CI, or In conflict. Without the
+/// "Analyse with the assisted CMDB" option, or with the staging help switched off by the Admin (CMA-12), the list is empty.
 /// </summary>
 [ApiController]
 [Route("internal/discovery/staging")]

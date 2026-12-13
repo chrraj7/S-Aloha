@@ -11,11 +11,10 @@ using SAloha.Api.Modules.ServiceRequestManagement;
 namespace SAloha.Api.Core.Comments;
 
 /// <summary>
-/// Fil de commentaires d'un enregistrement (SOC-24). Un commentaire **public** se lit par
-/// quiconque voit l'enregistrement ; une **note de travail** par ceux qui le traitent :
-/// quiconque le voit dans ses périmètres, sauf le côté demandeur (déclarant, bénéficiaire
-/// d'une demande) quand il n'est ni responsable (en personne ou par son groupe) ni
-/// gestionnaire du périmètre.
+/// Comment thread of a record (SOC-24). A **public** comment is read by whoever sees the record; a
+/// **work note** by those who handle it: whoever sees it in their perimeters, except the requesting
+/// side (reporter, beneficiary of a request) when they are neither owner (in person or through
+/// their group) nor manager of the perimeter.
 /// </summary>
 [ApiController]
 [Route("api/comments")]
@@ -24,7 +23,7 @@ public class CommentsController(AppDbContext db, PerimeterAccess access) : Contr
 {
     private string Me => User.Identity?.Name ?? "";
 
-    /// <summary>L'enregistrement s'il est visible, et le droit de lire et d'écrire des notes de travail.</summary>
+    /// <summary>The record if it is visible, and the right to read and write work notes.</summary>
     private async Task<(Record? Record, bool Notes)> ResolveAsync(string type, int id)
     {
         var kind = ItemLinks.ByType(type);
@@ -38,8 +37,8 @@ public class CommentsController(AppDbContext db, PerimeterAccess access) : Contr
     }
 
     /// <summary>
-    /// SOC-24 : lire et écrire les notes de travail d'un enregistrement visible. Partagé avec les lectures de la rédaction
-    /// assistée, qui l'appliquent aux droits du demandeur (RED-03, RED-05).
+    /// SOC-24: reading and writing the work notes of a visible record. Shared with the reads of assisted drafting,
+    /// which apply it to the requester's rights (RED-03, RED-05).
     /// </summary>
     public static bool NotesAllowed(PerimeterScope scope, string me, IReadOnlyCollection<string> groups, Record r)
     {
@@ -82,7 +81,7 @@ public class CommentsController(AppDbContext db, PerimeterAccess access) : Contr
         return Ok(CommentView.From(c));
     }
 
-    /// <summary>Retirer un commentaire : son auteur ou un Admin.</summary>
+    /// <summary>Removing a comment: its author or an Admin.</summary>
     [HttpDelete("{commentId:int}")]
     public async Task<IActionResult> Delete(int commentId)
     {

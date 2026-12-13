@@ -13,11 +13,11 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// O2 (ADR-0017) : journal JSON, traces et métriques OpenTelemetry (export OTLP si configuré).
+// O2 (ADR-0017): JSON log, OpenTelemetry traces and metrics (OTLP export if configured).
 builder.AddObservability();
 
-// Recherche hybride (ADR-0013) : index dérivé, tenu à jour en tâche de fond à
-// chaque enregistrement d'un article, d'un problème ou d'un incident.
+// Hybrid search (ADR-0013): derived index, kept up to date in the background at each
+// save of an article, a problem or an incident.
 builder.Services.AddSingleton<IndexQueue>();
 builder.Services.AddSingleton<SearchIndexInterceptor>();
 builder.Services.AddHttpClient<IEmbeddingClient, OllamaEmbeddingClient>();
@@ -29,12 +29,12 @@ builder.Services.AddScoped<SAloha.Api.Core.Notifications.DatedEvents>();
 builder.Services.AddHostedService<SAloha.Api.Core.Notifications.DatedEventsWorker>();
 builder.Services.AddHostedService<IndexWorker>();
 
-// Découverte automatique (CFG-40 à CFG-47) : collecteurs, coffre, rapprochement, file d'exécution.
+// Automatic discovery (CFG-40 to CFG-47): collectors, vault, reconciliation, run queue.
 builder.Services.AddSingleton<SAloha.Api.Core.Administration.Heartbeats>();
-// Fonctionnalités optionnelles (ADR-0023) : choix de l'Admin, contrôle de santé des conteneurs.
+// Optional features (ADR-0023): the Admin's choice, health check of the containers.
 builder.Services.AddSingleton<SAloha.Api.Core.Features.IFeatureGate, SAloha.Api.Core.Features.FeatureGate>();
 builder.Services.AddHttpClient<SAloha.Api.Core.Features.ContainerProbe>();
-// OPT-16 : appels vers le conteneur features, bornés à 2 s et à 1 Mio de réponse.
+// OPT-16: calls to the features container, bounded to 2 s and to 1 MiB of response.
 builder.Services.AddHttpClient<SAloha.Api.Core.Features.FeaturesClient>(c =>
     c.MaxResponseContentBufferSize = SAloha.Api.Core.Features.FeaturesClient.MaxResponseBytes);
 builder.Services.AddScoped<SAloha.Api.Core.Features.FeatureStatus>();
@@ -43,7 +43,7 @@ builder.Services.AddHostedService<SAloha.Api.Core.Features.FeatureEventsRetentio
 builder.Services.AddHostedService<SAloha.Api.Core.Features.ProposalsRetention>();
 builder.Services.AddScoped<SAloha.Api.Core.Administration.Duplicates>();
 builder.Services.AddSingleton<CredentialVault>();
-// ORG-10, ORG-12 : l'heure de l'organisation ; l'instant présent est remplaçable dans les tests.
+// ORG-10, ORG-12: the organisation's time; the present instant can be replaced in the tests.
 builder.Services.AddSingleton<SAloha.Api.Core.Organisation.UtcClock>();
 builder.Services.AddSingleton<SAloha.Api.Core.Organisation.OrganisationClock>();
 builder.Services.AddScoped<SAloha.Api.Core.Platform.MailSender>();
@@ -64,11 +64,11 @@ builder.Services.AddHostedService<DiscoveryWorker>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<AuditInterceptor>();
 builder.Services.AddHostedService<AuditRetention>();
-// O1 : rattrapage des échéances SLA en tâche de fond, sans retarder le démarrage (INC-21).
+// O1: catching up the SLA due dates in the background, without delaying start-up (INC-21).
 builder.Services.AddHostedService<SAloha.Api.Modules.IncidentManagement.SlaBackfill>();
 
-// Npgsql 10 tente GSSAPI (absent de l'image) et écrit hors du journal JSON : désactivé
-// sauf choix explicite dans la chaîne de connexion.
+// Npgsql 10 tries GSSAPI (absent from the image) and writes outside the JSON log: disabled
+// unless explicitly chosen in the connection string.
 var connection = new Npgsql.NpgsqlConnectionStringBuilder(builder.Configuration.GetConnectionString("Default"));
 if (!(builder.Configuration.GetConnectionString("Default") ?? "").Contains("GSS Encryption Mode", StringComparison.OrdinalIgnoreCase))
     connection.GssEncryptionMode = Npgsql.GssEncryptionMode.Disable;
@@ -85,7 +85,7 @@ builder.Services.AddSingleton<IAccountDirectory>(sp => sp.GetRequiredService<Lda
 builder.Services.AddHostedService<SAloha.Api.Core.Administration.LastLoginRetention>();
 builder.Services.AddSingleton<TokenService>();
 
-// MCP-03 : un jeton personnel (« Bearer sat_… ») passe par son schéma ; tout le reste, par le JWT de session.
+// MCP-03: a personal token ("Bearer sat_…") goes through its own scheme; everything else, through the session JWT.
 const string SessionOrToken = "SessionOrPersonalToken";
 builder.Services.AddAuthentication(SessionOrToken)
     .AddPolicyScheme(SessionOrToken, null, o => o.ForwardDefaultSelector = ctx =>
@@ -97,20 +97,20 @@ builder.Services.AddAuthentication(SessionOrToken)
         {
             ValidateIssuer = true,
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
-            // S8 : jeton émis pour S-Aloha seulement (Jwt:Audience, l'émetteur par défaut).
+            // S8: token issued for S-Aloha only (Jwt:Audience, the issuer by default).
             ValidateAudience = true,
             ValidAudience = builder.Configuration["Jwt:Audience"] ?? builder.Configuration["Jwt:Issuer"],
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!))
         };
-        // S5 (ADR-0018) : le navigateur présente le jeton par le cookie HttpOnly de session.
+        // S5 (ADR-0018): the browser presents the token through the HttpOnly session cookie.
         o.Events = new JwtBearerEvents { OnMessageReceived = SessionCookie.ReadToken };
     })
-    // OPT-10 : le conteneur des fonctionnalités optionnelles, sur le port interne seulement (OPT-11).
+    // OPT-10: the container of the optional features, on the internal port only (OPT-11).
     .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, SAloha.Api.Core.Features.ContainerTokenHandler>(
         SAloha.Api.Core.Features.ContainerTokenHandler.SchemeName, null);
-// Derrière nginx : HTTPS se lit dans X-Forwarded-Proto (cookie Secure) ; seul ce schéma est repris.
+// Behind nginx: HTTPS is read from X-Forwarded-Proto (Secure cookie); only this scheme is taken over.
 builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
 {
     o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
@@ -120,8 +120,8 @@ builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>
 
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy("Admin", p => p.RequireRole("Admin"))
-    // PER-13 : les référentiels sans périmètre (gels, modèles standard, catalogue, fins de vie,
-    // catégories) se gèrent en gestionnaire d'au moins un périmètre, pas par le rôle AD (D4).
+    // PER-13: reference data without a perimeter (freezes, standard models, catalogue, end of life,
+    // categories) is managed as a manager of at least one perimeter, not through the AD role (D4).
     .AddPolicy("Manager", p => p.RequireAssertion(async ctx =>
     {
         if (ctx.Resource is not HttpContext http) return false;
@@ -133,24 +133,23 @@ builder.Services.AddAuthorizationBuilder()
         .AddAuthenticationSchemes(SAloha.Api.Core.Features.ContainerTokenHandler.SchemeName)
         .RequireRole(SAloha.Api.Core.Features.ContainerTokenHandler.Role));
 
-// Les entités EF portent leurs navigations dans les deux sens (Problem ↔
-// Analyses/Actions, Action ↔ RACI). Sans IgnoreCycles, renvoyer une entité
-// juste ajoutée au contexte levait une JsonException APRÈS l'enregistrement :
-// la première analyse d'un problème était créée en base mais répondait 500.
+// EF entities carry their navigations both ways (Problem ↔ Analyses/Actions, Action ↔ RACI).
+// Without IgnoreCycles, returning an entity just added to the context raised a JsonException
+// AFTER saving: the first analysis of a problem was created in the database but answered 500.
 builder.Services.AddControllers().AddJsonOptions(o =>
 {
     o.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
-    // A2 (ADR-0016) : aucune entité EF dans une réponse ni une requête.
+    // A2 (ADR-0016): no EF entity in a response or a request.
     o.JsonSerializerOptions.Converters.Add(new EntityGuard());
 });
-// O1 : sondes de l'orchestrateur ; seule la disponibilité interroge la base.
+// O1: probes of the orchestrator; only readiness queries the database.
 builder.Services.AddHealthChecks().AddCheck<DatabaseReady>("database", tags: ["ready"]);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-// S3 : origines externes admises, aucune par défaut — le frontend passe par nginx (même
-// origine) et Vite proxifie /api en développement. Sans cookie : le jeton porte l'appel.
-// #239 : l'en-tête Origin n'a jamais de barre finale et WithOrigins compare tel quel : une
-// valeur « https://portail/ » refuserait sans message l'origine que l'exploitant croit ouvrir.
+// S3: external origins allowed, none by default — the frontend goes through nginx (same origin)
+// and Vite proxies /api in development. Without a cookie: the token carries the call.
+// #239: the Origin header never has a trailing slash and WithOrigins compares as it is: a value
+// "https://portal/" would silently refuse the origin the operator thinks they are opening.
 var corsOrigins = (builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
     .Select(o => o.Trim().TrimEnd('/')).ToArray();
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
@@ -158,12 +157,12 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 
 var app = builder.Build();
 
-// S7 : pas de démarrage hors développement avec les secrets d'exemple.
+// S7: no start outside development with the sample secrets.
 SampleSecrets.Check(app.Configuration, app.Environment, app.Logger);
 
-// Schéma par migrations EF ; une base créée par l'ancien EnsureCreated est reprise telle quelle.
-// Puis structure du référentiel NIS 2 embarquée (ADR-0012), alignée à chaque démarrage.
-// O1 : « --migrate » prépare la base et s'arrête (étape de déploiement : Job, conteneur d'init).
+// Schema through EF migrations; a database created by the old EnsureCreated is taken over as it is.
+// Then the built-in structure of the NIS 2 framework (ADR-0012), aligned at each start-up.
+// O1: "--migrate" prepares the database and stops (deployment step: Job, init container).
 var migrateOnly = args.Contains("--migrate");
 using (var scope = app.Services.CreateScope())
     DatabaseSchema.Prepare(scope.ServiceProvider.GetRequiredService<AppDbContext>(), app.Configuration, app.Logger, migrateOnly);
@@ -176,7 +175,7 @@ if (migrateOnly)
 app.UseSwagger();
 app.UseSwaggerUI();
 app.Use(Telemetry.TraceparentHeader);
-// OPT-11 : routes internes sur le port interne seulement, et rien d'autre sur ce port.
+// OPT-11: internal routes on the internal port only, and nothing else on this port.
 app.Use(SAloha.Api.Core.Features.InternalPort.Guard(app.Configuration));
 app.UseForwardedHeaders();
 app.UseCors();
@@ -184,11 +183,11 @@ app.UseAuthentication();
 app.Use(SessionCookie.CsrfGuard);
 app.UseAuthorization();
 app.MapControllers();
-// O1 : vie = le processus répond ; disponibilité = la base aussi (503 sinon). Sans jeton,
-// réponse réduite à l'état (« Healthy », « Unhealthy »).
+// O1: liveness = the process answers; readiness = the database too (503 otherwise). Without a token,
+// response reduced to the state ("Healthy", "Unhealthy").
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") }).AllowAnonymous();
 app.Run();
 
-// Exposé aux tests d'intégration (WebApplicationFactory<Program>).
+// Exposed to the integration tests (WebApplicationFactory<Program>).
 public partial class Program;

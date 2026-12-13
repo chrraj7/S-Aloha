@@ -8,12 +8,11 @@ using SAloha.Api.Core.Records;
 namespace SAloha.Api.Core.Features;
 
 /// <summary>
-/// OPT-14 : le conteneur dépose une proposition. L'API vérifie la fonctionnalité (activée), la cible
-/// (elle existe), le champ (proposable par cette fonctionnalité) et la valeur (liste fermée du champ) ;
-/// une proposition identique à une proposition ouverte n'est pas recréée. La valeur « avant » est lue
-/// par l'API sur l'enregistrement, pas reprise du conteneur. Une proposition ouverte devenue périmée est
-/// recalculée en place, comme celle dont la valeur change ; une valeur rejetée ou corrigée n'est pas reproposée.
-/// Une proposition sur une paire (fusion) suit ses propres règles (<see cref="PairAsync"/>).
+/// OPT-14: the container submits a proposal. The API checks the feature (enabled), the target (it exists), the field
+/// (proposable by this feature) and the value (closed list of the field); a proposal identical to an open proposal is
+/// not created again. The "before" value is read by the API from the record, not taken from the container. An open
+/// proposal that has become stale is computed again in place, like one whose value changes; a rejected or corrected
+/// value is not proposed again. A proposal on a pair (merge) follows its own rules (<see cref="PairAsync"/>).
 /// </summary>
 [ApiController]
 [Route("internal/proposals")]
@@ -44,19 +43,19 @@ public class InternalProposalsController(AppDbContext db, IFeatureGate gate) : C
 
         var same = db.Proposals.Where(p => p.Feature == feature.Key && p.TargetType == field.TargetType && p.TargetId == record.Id
             && p.Field == field.Name && p.After == after);
-        // OPT-14 : une valeur que l'agent a écartée (rejetée, ou corrigée par une autre valeur) ne revient pas
-        // quand le conteneur recalcule après une modification de l'enregistrement.
+        // OPT-14: a value the agent set aside (rejected, or corrected by another value) does not come back when the
+        // container computes again after a change of the record.
         if (await same.AsNoTracking().FirstOrDefaultAsync(p => p.Status == Proposal.Rejected || p.Status == Proposal.Corrected) is { } declined)
             return Ok(new { declined.Id, Created = false });
-        // OPT-14 : une seule proposition ouverte par fonctionnalité, enregistrement et champ (une ligne par champ dans
-        // l'encadré) : une valeur nouvelle remplace la proposition ouverte du champ, sur place.
+        // OPT-14: a single open proposal per feature, record and field (one line per field in the box): a new value
+        // replaces the open proposal of the field, in place.
         var existing = await db.Proposals.Where(p => p.Status == Proposal.Open && p.Feature == feature.Key && p.TargetType == field.TargetType
             && p.TargetId == record.Id && p.Field == field.Name).OrderBy(p => p.Id).FirstOrDefaultAsync();
         if (existing is not null)
         {
-            // OPT-15 : périmée (enregistrement modifié depuis), elle est recalculée à l'identique : valeur avant,
-            // motifs, sources et confiance repris, et datée de ce calcul ; elle redevient acceptable. Une valeur ou un
-            // motif qui changent (panne probable qui grossit) la rafraîchissent de même.
+            // OPT-15: stale (record changed since), it is computed again identically: before value, reasons, sources and
+            // confidence taken over, and dated from this computation; it becomes acceptable again. A value or a reason that
+            // changes (probable outage that grows) refreshes it likewise.
             if (record.UpdatedAt > existing.CreatedAt || existing.After != after || existing.Reasons != reasons)
             {
                 existing.After = after;
@@ -83,9 +82,9 @@ public class InternalProposalsController(AppDbContext db, IFeatureGate gate) : C
     }
 
     /// <summary>
-    /// RED-04, RED-09 : un brouillon de la rédaction assistée répond à une demande ouverte, de la même tâche et sur la même
-    /// fiche. Il se crée toujours (plusieurs demandeurs, plusieurs brouillons), porte le demandeur de la demande, seul à le
-    /// voir et à le décider, et termine la demande. Un brouillon d'article se garde normalisé.
+    /// RED-04, RED-09: a draft of assisted drafting answers an open request, of the same task and on the same record.
+    /// It is always created (several requesters, several drafts), carries the requester of the request, the only one
+    /// to see and decide it, and finishes the request. An article draft is kept normalised.
     /// </summary>
     private async Task<IActionResult> DraftAsync(ProposalFields.Field field, object target, ProposalFields.Stamped record, string after, ProposalInput input)
     {
@@ -118,10 +117,10 @@ public class InternalProposalsController(AppDbContext db, IFeatureGate gate) : C
     }
 
     /// <summary>
-    /// Proposition sur une paire (fusion, CMA-05 et CMA-06 ; relation, CMA-02) : une fusion compte dans les deux sens, une
-    /// relation dans le sien. Rejetée ou corrigée, elle ne revient pas ; ouverte, elle se rafraîchit sur place (motif, date) ;
-    /// sinon elle se crée, l'autre enregistrement cité. Plusieurs paires restent ouvertes sur un même enregistrement : un CI
-    /// peut avoir plusieurs doublons candidats, plusieurs relations à créer.
+    /// Proposal on a pair (merge, CMA-05 and CMA-06; relationship, CMA-02): a merge counts both ways, a relationship in
+    /// its own direction. Rejected or corrected, it does not come back; open, it refreshes in place (reason, date);
+    /// otherwise it is created, the other record cited. Several pairs stay open on the same record: a CI can have
+    /// several candidate duplicates, several relationships to create.
     /// </summary>
     private async Task<IActionResult> PairAsync(string feature, ProposalFields.Field field, ProposalFields.Stamped record, string after, ProposalInput input)
     {
@@ -135,7 +134,7 @@ public class InternalProposalsController(AppDbContext db, IFeatureGate gate) : C
             return Ok(new { declined.Id, Created = false });
         if (pair.FirstOrDefault(p => p.Status == Proposal.Open) is { } open)
         {
-            // Périmée (l'un des deux modifié depuis), elle redevient acceptable : le conteneur vient de la juger à nouveau.
+            // Stale (one of the two changed since), it becomes acceptable again: the container has just judged it again.
             var changed = ProposalFields.Stamp(await ProposalFields.LoadAsync(db, field.TargetType, other))?.UpdatedAt;
             if (open.Reasons != reasons || record.UpdatedAt > open.CreatedAt || changed > open.CreatedAt)
             {

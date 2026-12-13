@@ -4,13 +4,12 @@ using SAloha.Api.Core.Data;
 namespace SAloha.Api.Core.Records;
 
 /// <summary>
-/// SOC-14 : ce qu'une suppression emporte, lu dans le modèle EF (dépendants supprimés en
-/// cascade) plutôt que tenu à la main par pratique ; les liens, commentaires et notifications,
-/// sans clé étrangère, sont comptés à part par le socle.
+/// SOC-14: what a deletion takes with it, read from the EF model (dependants deleted in cascade) rather than kept by
+/// hand per practice; links, comments and alerts, without a foreign key, are counted separately by the base.
 /// </summary>
 public static class Deletion
 {
-    /// <summary>Libellé d'un type de dépendant, au pluriel.</summary>
+    /// <summary>Label of a type of dependant, in the plural.</summary>
     private static readonly Dictionary<string, string> Labels = new()
     {
         ["RcaAnalysis"] = "root-cause analyses", ["CorrectiveAction"] = "corrective actions",
@@ -24,7 +23,7 @@ public static class Deletion
 
     public record Impact(string Label, int Count);
 
-    /// <summary>Dépendants supprimés en cascade avec l'enregistrement <paramref name="id"/> de type <typeparamref name="T"/>.</summary>
+    /// <summary>Dependants deleted in cascade with the record <paramref name="id"/> of type <typeparamref name="T"/>.</summary>
     public static async Task<List<Impact>> CascadeAsync<T>(AppDbContext db, int id) where T : class
     {
         var counts = new Dictionary<string, int>();

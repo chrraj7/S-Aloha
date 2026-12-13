@@ -7,11 +7,10 @@ using SAloha.Api.Modules.ProblemManagement;
 namespace SAloha.Api.Core.Links;
 
 /// <summary>
-/// PRB-23 et CSI-20 : un problème Résolu ou Clos qui reçoit un nouvel incident relié est
-/// une **récurrence après correctif**. Les gestionnaires du périmètre sont alertés, et une
-/// amélioration est proposée (source « Problème », reliée au problème), sauf si une
-/// amélioration ouverte lui est déjà reliée. Vit dans le socle des liens : les modules
-/// Problèmes et Amélioration ne s'appellent pas.
+/// PRB-23 and CSI-20: a Resolved or Closed problem that receives a new linked incident is a **recurrence after a
+/// fix**. The managers of the perimeter are alerted, and an improvement is proposed (source "Problem", linked to the
+/// problem), unless an open improvement is already linked to it. Lives in the base of links: the Problems and
+/// Improvement modules do not call each other.
 /// </summary>
 public static class Recurrence
 {
@@ -30,7 +29,7 @@ public static class Recurrence
 
         notify.ToManagers(problem, "problem", $"Recurrence after fix: {incident}");
 
-        // Une amélioration ouverte déjà reliée au problème suffit.
+        // An open improvement already linked to the problem is enough.
         var linked = await db.ItemLinks.Where(l => (l.FromType == "problem" && l.FromId == problemId && l.ToType == "improvement")
                                                    || (l.ToType == "problem" && l.ToId == problemId && l.FromType == "improvement"))
             .Select(l => l.FromType == "improvement" ? l.FromId : l.ToId).ToListAsync();

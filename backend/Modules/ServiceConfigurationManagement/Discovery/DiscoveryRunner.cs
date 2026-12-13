@@ -4,7 +4,7 @@ using SAloha.Api.Core.Data;
 
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 
-/// <summary>File des tâches de scan à exécuter : une seule à la fois, dans l'ordre d'arrivée (CFG-46).</summary>
+/// <summary>Queue of scan tasks to run: one at a time, in order of arrival (CFG-46).</summary>
 public class DiscoveryQueue
 {
     private readonly Channel<int> _channel = Channel.CreateUnbounded<int>();
@@ -12,17 +12,17 @@ public class DiscoveryQueue
     public ChannelReader<int> Reader => _channel.Reader;
 }
 
-/// <summary>Fenêtre et fréquence d'une tâche (CFG-46), en heure locale de l'organisation.</summary>
+/// <summary>Window and frequency of a task (CFG-46), in the organisation's local time.</summary>
 public static class ScanWindow
 {
-    /// <summary>L'instant <paramref name="local"/> est-il dans la fenêtre ? Une fenêtre peut passer minuit (20:00–06:00).</summary>
+    /// <summary>Is the instant <paramref name="local"/> within the window? A window can cross midnight (20:00–06:00).</summary>
     public static bool Contains(TimeOnly? start, TimeOnly? end, TimeOnly local)
     {
         if (start is not { } s || end is not { } e || s == e) return true;
         return s < e ? local >= s && local < e : local >= s || local < e;
     }
 
-    /// <summary>Tâche planifiée à lancer : active, pas déjà en file ou en cours, dans sa fenêtre, échue.</summary>
+    /// <summary>Scheduled task to launch: active, not already queued or running, within its window, due.</summary>
     public static bool IsDue(DiscoveryJob job, DateTime utcNow, TimeZoneInfo zone) =>
         job.IsActive && job.FrequencyHours > 0
         && job.LastStatus is not (DiscoveryJob.Queued or DiscoveryJob.Running)
@@ -31,9 +31,9 @@ public static class ScanWindow
 }
 
 /// <summary>
-/// Exécution d'une tâche : déchiffre son identifiant, lance le collecteur de son type dans une
-/// durée bornée, fait entrer les observations dans le sas (CFG-40) et note le résultat. Le
-/// message d'échec ne reprend jamais le secret.
+/// Running a task: decrypts its credential, launches the collector of its type within a bounded
+/// time, brings the observations into the staging area (CFG-40) and records the result. The
+/// failure message never repeats the secret.
 /// </summary>
 public class DiscoveryRunner(AppDbContext db, IEnumerable<IDiscoveryCollector> collectors, CredentialVault vault,
     MatchingEngine matching, IConfiguration config, ILogger<DiscoveryRunner> logger)
@@ -42,7 +42,7 @@ public class DiscoveryRunner(AppDbContext db, IEnumerable<IDiscoveryCollector> c
     {
         var job = await db.Set<DiscoveryJob>().Include(j => j.Credential).FirstOrDefaultAsync(j => j.Id == jobId, ct);
         if (job is null) return;
-        // O2 : une trace par exécution (type de scan, résultat, nombre d'équipements vus).
+        // O2: one trace per run (scan type, result, number of devices seen).
         using var activity = Core.Observability.Telemetry.Source.StartActivity("Discovery: " + job.ScanType);
         activity?.SetTag("saloha.discovery.scan_type", job.ScanType);
         job.LastStatus = DiscoveryJob.Running;
@@ -82,10 +82,9 @@ public class DiscoveryRunner(AppDbContext db, IEnumerable<IDiscoveryCollector> c
 }
 
 /// <summary>
-/// Service d'arrière-plan de la découverte : exécute la file, et toutes les
-/// <c>Discovery:IntervalMinutes</c> (5 par défaut ; 0 : pas de lancement planifié) y place les
-/// tâches échues. Au démarrage, une tâche interrompue par un arrêt est notée en échec et une
-/// tâche en file y est remise.
+/// Background service of discovery: runs the queue and, every <c>Discovery:IntervalMinutes</c>
+/// (5 by default; 0: no scheduled launch), puts the due tasks into it. At start-up, a task
+/// interrupted by a shutdown is recorded as failed and a queued task is put back.
 /// </summary>
 public class DiscoveryWorker(IServiceScopeFactory scopes, DiscoveryQueue queue, IConfiguration config,
     Core.Administration.Heartbeats heartbeats, ILogger<DiscoveryWorker> logger, Core.Organisation.OrganisationClock clock)
@@ -141,7 +140,7 @@ public class DiscoveryWorker(IServiceScopeFactory scopes, DiscoveryQueue queue, 
         {
             try
             {
-                // ORG-17 : les fenêtres de scan suivent le fuseau de l'organisation, relu à chaque passage.
+                // ORG-17: the scan windows follow the organisation's time zone, read again at each pass.
                 var zone = clock.Zone;
                 await using var scope = scopes.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

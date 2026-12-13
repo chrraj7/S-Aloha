@@ -1,9 +1,9 @@
 namespace SAloha.Api.Modules.ServiceConfigurationManagement;
 
 /// <summary>
-/// CFG-47 : fin de support d'un actif — la date de sa fiche, ou celle du référentiel des fins
-/// de support dont le produit apparaît dans son système, son constructeur ou son modèle ; la
-/// plus proche l'emporte. État de garantie de la même façon. « Proche » : moins de 6 mois.
+/// CFG-47: end of support of an asset — the date of its record, or that of the end of support
+/// reference data whose product appears in its system, manufacturer or model; the nearest wins.
+/// Warranty state in the same way. "Near": less than 6 months.
 /// </summary>
 public static class Obsolescence
 {

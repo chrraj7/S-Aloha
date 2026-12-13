@@ -5,24 +5,23 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace SAloha.Api.Core.Data;
 
 /// <summary>
-/// Schéma tenu par les migrations EF (Core/Data/Migrations), appliquées au démarrage ou par
-/// une étape de déploiement (O1).
+/// Schema kept by the EF migrations (Core/Data/Migrations), applied at start-up or by a
+/// deployment step (O1).
 /// </summary>
 public static class DatabaseSchema
 {
     /// <summary>
-    /// Met la base au niveau du modèle. Une base créée avant les migrations
-    /// par <c>EnsureCreated</c> n'a pas d'historique : on y inscrit les
-    /// migrations dont les tables existent déjà (Initial : problèmes ;
-    /// ItilModules : incidents et autres processus), puis on applique le reste.
-    /// Sans cela, Migrate recréerait des tables existantes et échouerait.
+    /// Brings the database up to the model. A database created before the migrations by
+    /// <c>EnsureCreated</c> has no history: the migrations whose tables already exist are recorded
+    /// in it (Initial: problems; ItilModules: incidents and other practices), then the rest is
+    /// applied. Without this, Migrate would create existing tables again and fail.
     /// </summary>
     public static void Migrate(AppDbContext db, ILogger logger)
     {
         var history = db.GetService<IHistoryRepository>();
-        // Table d'historique vérifiée en SQL : avec EF Core 10, IHistoryRepository.Exists() répond
-        // vrai même quand elle manque. Une base sans migration inscrite mais dont les tables
-        // existent est une base créée par EnsureCreated (qui peut laisser un historique vide).
+        // History table checked in SQL: with EF Core 10, IHistoryRepository.Exists() answers true
+        // even when it is missing. A database without a recorded migration but whose tables exist
+        // is a database created by EnsureCreated (which may leave an empty history).
         var exists = TableExists(db, "__EFMigrationsHistory");
         if ((!exists || !history.GetAppliedMigrations().Any()) && TableExists(db, "Problems"))
         {
@@ -39,10 +38,10 @@ public static class DatabaseSchema
     }
 
     /// <summary>
-    /// O1 : préparation de la base au démarrage, ou seule (option <c>--migrate</c> : étape de
-    /// déploiement, puis arrêt). <c>Database:MigrateOnStartup</c> (vrai par défaut) faux : l'API
-    /// n'applique pas les migrations et refuse de démarrer s'il en reste, plutôt que de servir
-    /// un schéma périmé. Puis alignement des données de référence embarquées (NIS 2).
+    /// O1: preparing the database at start-up, or alone (<c>--migrate</c> option: deployment step,
+    /// then stop). <c>Database:MigrateOnStartup</c> (true by default) false: the API does not apply
+    /// the migrations and refuses to start if some remain, rather than serve an outdated schema.
+    /// Then alignment of the built-in reference data (NIS 2).
     /// </summary>
     public static void Prepare(AppDbContext db, IConfiguration config, ILogger logger, bool migrateOnly)
     {
@@ -51,10 +50,10 @@ public static class DatabaseSchema
             throw new InvalidOperationException(
                 $"{pending.Count} pending migration(s) (latest: {pending[^1]}) and Database:MigrateOnStartup switched off: " +
                 "apply the migrations first (dotnet SAloha.Api.dll --migrate).");
-        // NIS-18 : figer les évaluations validées avant d'aligner la structure embarquée (ADR-0012).
+        // NIS-18: freeze the validated assessments before aligning the built-in structure (ADR-0012).
         Modules.ComplianceAssessment.AssessmentReferential.FreezeValidated(db);
         Modules.ComplianceAssessment.ReferentialStore.EnsureStructure(db);
-        // ORG-10 : à la mise à niveau, le fuseau de l'organisation prend la valeur de Discovery:TimeZone, sinon Europe/Paris.
+        // ORG-10: on upgrade, the organisation's time zone takes the value of Discovery:TimeZone, otherwise Europe/Paris.
         if (!db.OrganisationSettings.Any())
         {
             db.OrganisationSettings.Add(new Organisation.OrganisationSettings { TimeZone = Organisation.OrganisationClock.InitialZone(config) });

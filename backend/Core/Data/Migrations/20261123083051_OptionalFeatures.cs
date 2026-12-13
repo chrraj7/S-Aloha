@@ -17,7 +17,7 @@ namespace SAloha.Api.Core.Data.Migrations
                 type: "character varying(30)",
                 maxLength: 30,
                 nullable: false,
-                // OPT-08 : les lignes antérieures viennent toutes d'une saisie.
+                // OPT-08: the earlier lines all come from manual input.
                 defaultValue: "Saisie");
 
             migrationBuilder.CreateTable(

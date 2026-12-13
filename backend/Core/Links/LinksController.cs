@@ -9,13 +9,13 @@ namespace SAloha.Api.Core.Links;
 
 public record LinkDto(string FromType, int FromId, string ToReference);
 
-/// <summary>Liens inter-processus, lus dans les deux sens.</summary>
+/// <summary>Links across practices, read both ways.</summary>
 [ApiController]
 [Route("api/links")]
 [Authorize(Policy = "User")]
 public class LinksController(AppDbContext db, PerimeterAccess access, Notifier notify) : ControllerBase
 {
-    /// <summary>Enregistrements reliés à (type, id), quel que soit le sens du lien.</summary>
+    /// <summary>Records linked to (type, id), whatever the direction of the link.</summary>
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] string type, [FromQuery] int id)
     {
@@ -35,11 +35,11 @@ public class LinksController(AppDbContext db, PerimeterAccess access, Notifier n
             if (kind is null) continue;
             var ids = group.Select(o => o.Id).ToList();
             var targets = await kind.Query(db).Where(t => ids.Contains(t.Id)).ToDictionaryAsync(t => t.Id);
-            // Un lien vers un enregistrement disparu est ignoré.
+            // A link to a record that has gone is ignored.
             result.AddRange(group.Where(o => targets.ContainsKey(o.Id)).Select(o =>
             {
                 var t = targets[o.Id];
-                // PER-08 : le lien se voit, l'enregistrement d'un autre périmètre non.
+                // PER-08: the link is seen, the record of another perimeter is not.
                 return scope.Sees(t)
                     ? new { o.LinkId, o.Type, t.Id, t.Reference, t.Title, t.Status, Hidden = false }
                     : new { o.LinkId, o.Type, Id = 0, Reference = "", Title = "Record in another perimeter", Status = "", Hidden = true };
@@ -49,9 +49,8 @@ public class LinksController(AppDbContext db, PerimeterAccess access, Notifier n
     }
 
     /// <summary>
-    /// NAV-03 : enregistrement désigné par sa référence (« INC-2026-0007 », casse indifférente),
-    /// pour l'ouvrir depuis la palette « Aller à ». Hors de ses périmètres, la référence
-    /// n'existe pas (PER-08) : 404, comme une référence inconnue.
+    /// NAV-03: record named by its reference ("INC-2026-0007", case does not matter), to open it from the "Go to"
+    /// palette. Outside one's perimeters, the reference does not exist (PER-08): 404, like an unknown reference.
     /// </summary>
     [HttpGet("resolve")]
     public async Task<IActionResult> Resolve([FromQuery] string? reference)
@@ -63,7 +62,7 @@ public class LinksController(AppDbContext db, PerimeterAccess access, Notifier n
         return Ok(new { kind.Type, target.Id, target.Reference, target.Title, target.Status });
     }
 
-    /// <summary>Relie (type, id) à l'enregistrement désigné par sa référence.</summary>
+    /// <summary>Links (type, id) to the record named by its reference.</summary>
     [HttpPost]
     public async Task<IActionResult> Create(LinkDto dto)
     {
@@ -76,12 +75,12 @@ public class LinksController(AppDbContext db, PerimeterAccess access, Notifier n
         var reference = dto.ToReference.Trim().ToUpper();
         var to = ItemLinks.ByReference(reference);
         var target = to is null ? null : await to.Query(db).FirstOrDefaultAsync(t => t.Reference == reference);
-        // PER-08 : relier suppose de voir les deux ; hors de ses périmètres, la référence n'existe pas.
+        // PER-08: linking requires seeing both; outside one's perimeters, the reference does not exist.
         if (to is null || target is null || !scope.Sees(target))
             return BadRequest(new { message = $"No record with reference “{dto.ToReference}”." });
         if (to.Type == from.Type && target.Id == dto.FromId)
             return BadRequest(new { message = "A record cannot be linked to itself." });
-        // CFG-14 : un CI retiré ne peut plus être relié.
+        // CFG-14: a retired CI can no longer be linked.
         if (from.Type == "ci" && await db.ConfigurationItems.AnyAsync(c => c.Id == dto.FromId && c.Status == "Retired"))
             return BadRequest(new { message = "A retired CI can no longer be linked." });
         if (to.Type == "ci" && target.Status == "Retired")
@@ -98,12 +97,12 @@ public class LinksController(AppDbContext db, PerimeterAccess access, Notifier n
         };
         db.ItemLinks.Add(link);
         await db.SaveChangesAsync();
-        // PRB-23, CSI-20 : nouvel incident relié à un problème résolu ou clos.
+        // PRB-23, CSI-20: new incident linked to a resolved or closed problem.
         await Recurrence.OnLinkAsync(db, notify, link, User.Identity?.Name ?? "", User.FindFirst("displayName")?.Value ?? User.Identity?.Name ?? "");
         return Ok(new { LinkId = link.Id, to.Type, target.Id, target.Reference, target.Title, target.Status });
     }
 
-    /// <summary>L'enregistrement (type, id) existe et l'utilisateur le voit.</summary>
+    /// <summary>The record (type, id) exists and the user sees it.</summary>
     private async Task<bool> SeesAsync(PerimeterScope scope, string type, int id)
     {
         var kind = ItemLinks.ByType(type);

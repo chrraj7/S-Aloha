@@ -9,9 +9,9 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 namespace SAloha.Api.Modules.ServiceConfigurationManagement.Controllers;
 
 /// <summary>
-/// Agents d'inventaire, côté gestionnaires (ADR-0026) : jetons d'enrôlement (CFG-58), suivi et
-/// révocation des agents (CFG-62), fréquence d'envoi du périmètre (CFG-61). Un gestionnaire ne
-/// voit et ne gère que les périmètres qu'il gère (PER-06).
+/// Inventory agents, on the managers' side (ADR-0026): enrolment tokens (CFG-58), following and
+/// revoking agents (CFG-62), sending frequency of the perimeter (CFG-61). A manager only sees and
+/// manages the perimeters they manage (PER-06).
 /// </summary>
 [ApiController]
 [Route("api/discovery")]
@@ -44,7 +44,7 @@ public class AgentsController(AppDbContext db, PerimeterAccess access) : Control
         return Ok(tokens.Select(t => TokenView(t, now)));
     }
 
-    /// <summary>CFG-58 : le jeton n'est rendu qu'ici, une seule fois ; seule son empreinte est gardée.</summary>
+    /// <summary>CFG-58: the token is only returned here, once; only its hash is kept.</summary>
     [HttpPost("agent-tokens")]
     public async Task<IActionResult> CreateToken(AgentTokenDto dto)
     {
@@ -81,9 +81,9 @@ public class AgentsController(AppDbContext db, PerimeterAccess access) : Control
     }
 
     /// <summary>
-    /// CFG-62 : agents des périmètres gérés, avec leur actif du sas ; un agent silencieux depuis
-    /// plus de 30 jours, ou d'une version antérieure à celle de l'API, est signalé. Fréquence
-    /// d'envoi de chaque périmètre géré (CFG-61).
+    /// CFG-62: agents of the managed perimeters, with their staging asset; an agent silent for more
+    /// than 30 days, or of a version older than the API's, is flagged. Sending frequency of each
+    /// managed perimeter (CFG-61).
     /// </summary>
     [HttpGet("agents")]
     public async Task<IActionResult> Agents()
@@ -122,7 +122,7 @@ public class AgentsController(AppDbContext db, PerimeterAccess access) : Control
         return NoContent();
     }
 
-    /// <summary>CFG-61 : intervalle d'envoi des agents du périmètre, de 1 à 168 heures.</summary>
+    /// <summary>CFG-61: sending interval of the perimeter's agents, from 1 to 168 hours.</summary>
     [HttpPut("agents/settings")]
     public async Task<IActionResult> Settings(AgentIntervalDto dto)
     {
@@ -137,10 +137,10 @@ public class AgentsController(AppDbContext db, PerimeterAccess access) : Control
 }
 
 /// <summary>
-/// Routes de l'agent d'inventaire lui-même, sans session (ADR-0026) : enrôlement par jeton
-/// (CFG-59), puis dépôt de rapports par l'identité d'agent (CFG-60, CFG-61), en-tête
-/// <c>Authorization: Agent &lt;identifiant&gt;.&lt;secret&gt;</c>. Elles ne s'exposent pas hors du
-/// réseau de l'organisation.
+/// Routes of the inventory agent itself, without a session (ADR-0026): enrolment by token (CFG-59),
+/// then submission of reports through the agent identity (CFG-60, CFG-61), header
+/// <c>Authorization: Agent &lt;identifier&gt;.&lt;secret&gt;</c>. They are not exposed outside the
+/// organisation's network.
 /// </summary>
 [ApiController]
 [Route("api/agent")]
@@ -168,7 +168,7 @@ public class AgentController(AppDbContext db, MatchingEngine matching) : Control
         var hostname = (dto.Hostname ?? "").Trim().TrimEnd('.').ToLowerInvariant();
         if (hostname.Length is 0 or > 200) return BadRequest(new { message = "Host name required (200 characters at most)." });
 
-        // Réenrôlé dans le même périmètre : l'identité précédente est révoquée, son actif gardé.
+        // Re-enrolled in the same perimeter: the previous identity is revoked, its asset kept.
         var previous = await db.DiscoveryAgents.Where(a => a.PerimeterId == token.PerimeterId && a.Hostname == hostname && a.RevokedAt == null)
             .OrderByDescending(a => a.EnrolledAt).ToListAsync();
         foreach (var p in previous) (p.RevokedAt, p.RevokedBy) = (now, "Re-enrolment");
@@ -188,8 +188,8 @@ public class AgentController(AppDbContext db, MatchingEngine matching) : Control
     }
 
     /// <summary>
-    /// CFG-60 : le rapport entre au sas du périmètre de l'agent, source « Agent », rapproché comme
-    /// les autres ; rien n'est écrit dans la CMDB. La réponse donne l'intervalle d'envoi (CFG-61).
+    /// CFG-60: the report enters the staging area of the agent's perimeter, source "Agent", reconciled like
+    /// the others; nothing is written into the CMDB. The response gives the sending interval (CFG-61).
     /// </summary>
     [HttpPost("report")]
     public async Task<IActionResult> Report(CancellationToken ct)
@@ -233,7 +233,7 @@ public class AgentController(AppDbContext db, MatchingEngine matching) : Control
         await db.Perimeters.Where(p => p.Id == perimeterId).Select(p => (int?)p.AgentIntervalHours).FirstOrDefaultAsync()
         ?? AgentReports.DefaultIntervalHours;
 
-    /// <summary>Identité d'agent de l'en-tête, non révoquée ; null sinon (401 sans détail).</summary>
+    /// <summary>Agent identity of the header, not revoked; null otherwise (401 without detail).</summary>
     private async Task<DiscoveryAgent?> AuthenticateAsync()
     {
         const string scheme = "Agent ";

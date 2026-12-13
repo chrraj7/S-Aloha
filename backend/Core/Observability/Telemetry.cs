@@ -8,10 +8,9 @@ using OpenTelemetry.Trace;
 namespace SAloha.Api.Core.Observability;
 
 /// <summary>
-/// O2 (ADR-0017) : journal JSON hors développement, identifiant de trace sur chaque ligne et
-/// dans l'en-tête <c>traceparent</c> des réponses, traces et métriques OpenTelemetry exportées
-/// en OTLP seulement si <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> est défini. Jamais de secret ni de
-/// contenu de fiche dans le journal ou les traces.
+/// O2 (ADR-0017): JSON log outside development, trace identifier on each line and in the <c>traceparent</c> header of
+/// the responses, OpenTelemetry traces and metrics exported over OTLP only if <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> is
+/// set. Never a secret or record content in the log or the traces.
 /// </summary>
 public static class Telemetry
 {
@@ -19,10 +18,10 @@ public static class Telemetry
     public static readonly ActivitySource Source = new(Name);
     public static readonly Meter Meter = new(Name);
 
-    /// <summary>Connexions à l'annuaire, par résultat (ok, refus, injoignable).</summary>
+    /// <summary>Connections to the directory, by result (ok, refused, unreachable).</summary>
     public static readonly Histogram<double> DirectoryLogin =
         Meter.CreateHistogram<double>("saloha.directory.login.duration", "s", "Duration of a sign-in through the directory");
-    /// <summary>Exécutions des tâches de découverte, par type de scan et résultat.</summary>
+    /// <summary>Runs of the discovery tasks, by scan type and result.</summary>
     public static readonly Counter<long> DiscoveryRuns =
         Meter.CreateCounter<long>("saloha.discovery.runs", description: "Discovery jobs run");
     public static readonly Counter<long> DiscoveredAssets =
@@ -30,7 +29,7 @@ public static class Telemetry
     public static readonly Counter<long> Notifications =
         Meter.CreateCounter<long>("saloha.notifications", description: "Notifications recorded");
 
-    /// <summary><c>Logging:Format</c> : <c>json</c> ou <c>text</c> ; sans réglage, JSON hors développement.</summary>
+    /// <summary><c>Logging:Format</c>: <c>json</c> or <c>text</c>; without a setting, JSON outside development.</summary>
     public static bool JsonLogs(IConfiguration config, IHostEnvironment env) => config["Logging:Format"]?.ToLowerInvariant() switch
     {
         "json" => true,
@@ -50,15 +49,15 @@ public static class Telemetry
             });
         else
             builder.Logging.AddSimpleConsole(o => { o.SingleLine = true; o.TimestampFormat = "HH:mm:ss "; });
-        // Chaque ligne porte la trace de la requête (portée TraceId, SpanId).
+        // Each line carries the request's trace (TraceId, SpanId scope).
         builder.Logging.Configure(o => o.ActivityTrackingOptions = ActivityTrackingOptions.TraceId | ActivityTrackingOptions.SpanId);
 
         var export = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
         var otel = builder.Services.AddOpenTelemetry().ConfigureResource(r => r.AddService(
             builder.Configuration["OTEL_SERVICE_NAME"] ?? "s-aloha-api",
             serviceVersion: typeof(Telemetry).Assembly.GetName().Version?.ToString()));
-        // Les traces sont toujours suivies (identifiant de trace du journal et de traceparent) ;
-        // elles ne quittent le processus que vers un collecteur configuré.
+        // Traces are always followed (trace identifier of the log and of traceparent);
+        // they only leave the process towards a configured collector.
         otel.WithTracing(t =>
         {
             t.AddSource(Name)
@@ -71,7 +70,7 @@ public static class Telemetry
             otel.WithMetrics(m => m.AddMeter(Name).AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddOtlpExporter());
     }
 
-    /// <summary>L'identifiant de trace de la requête est renvoyé au client (<c>traceparent</c>) : un incident signalé se retrouve dans le journal.</summary>
+    /// <summary>The request's trace identifier is returned to the client (<c>traceparent</c>): a reported incident can be found in the log.</summary>
     public static Task TraceparentHeader(HttpContext ctx, Func<Task> next)
     {
         ctx.Response.OnStarting(() =>

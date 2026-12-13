@@ -2,33 +2,31 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Core.Data;
 
-/// <summary>Enregistrement porteur d'une référence unique XXX-AAAA-NNNN.</summary>
+/// <summary>Record carrying a unique reference XXX-YYYY-NNNN.</summary>
 public interface IHasReference
 {
     string Reference { get; set; }
 }
 
 /// <summary>
-/// Références annuelles XXX-AAAA-NNNN, communes à tous les processus.
+/// Yearly references XXX-YYYY-NNNN, common to all the practices.
 /// </summary>
 public static class References
 {
     private const int MaxAttempts = 10;
 
     /// <summary>
-    /// Ajoute <paramref name="build"/>() avec la prochaine référence et enregistre.
-    /// La référence part du plus grand numéro de l'année, pas du nombre
-    /// d'enregistrements : compter redonnait un numéro existant dès qu'un
-    /// enregistrement avait été supprimé, et l'index unique bloquait alors
-    /// toutes les créations suivantes (B2, revue du 2026-10-06). Deux créations
-    /// simultanées lisent le même maximum : l'index unique tranche, la perdante
-    /// relit et réessaie (B3).
+    /// Adds <paramref name="build"/>() with the next reference and saves. The reference starts from
+    /// the highest number of the year, not from the number of records: counting gave back an existing
+    /// number as soon as a record had been deleted, and the unique index then blocked every following
+    /// creation (B2, review of 2026-10-06). Two simultaneous creations read the same maximum: the
+    /// unique index settles it, the loser reads again and retries (B3).
     /// </summary>
     public static async Task<T> CreateAsync<T>(AppDbContext db, string code, Func<T> build)
         where T : class, IHasReference
     {
         var set = db.Set<T>();
-        // ORG-12 : l'année des références est celle de l'organisation (SOC-01).
+        // ORG-12: the year of the references is the organisation's (SOC-01).
         var year = Organisation.OrganisationClock.TodayIn(await Organisation.OrganisationClock.ZoneAsync(db), DateTime.UtcNow).Year;
         for (var attempt = 1; ; attempt++)
         {
@@ -43,8 +41,8 @@ public static class References
             catch (DbUpdateException) when (attempt < MaxAttempts)
             {
                 db.Entry(entity).State = EntityState.Detached;
-                // Toute autre erreur d'enregistrement que la collision de
-                // référence remonte telle quelle.
+                // Any save error other than a reference collision goes up
+                // as it is.
                 if (!await set.AnyAsync(x => x.Reference == entity.Reference)) throw;
                 await Task.Delay(Random.Shared.Next(5, 25 * attempt));
             }
@@ -54,8 +52,8 @@ public static class References
     private static async Task<string> NextAsync<T>(DbSet<T> set, string code, int year) where T : class, IHasReference
     {
         var prefix = $"{code}-{year}-";
-        // Numéro sur 4 chiffres complétés de zéros : l'ordre alphabétique est
-        // l'ordre numérique jusqu'à 9999 enregistrements dans l'année.
+        // Number on 4 digits padded with zeros: alphabetical order is numerical
+        // order up to 9,999 records in the year.
         var last = await set.Where(x => x.Reference.StartsWith(prefix))
             .OrderByDescending(x => x.Reference).Select(x => x.Reference).FirstOrDefaultAsync();
         var n = last is null ? 0 : int.Parse(last[prefix.Length..]);

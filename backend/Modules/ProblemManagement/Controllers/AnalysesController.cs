@@ -35,8 +35,8 @@ public class AnalysesController(AppDbContext db, PerimeterAccess access) : Contr
         var error = Lengths.Check(a);
         if (error is not null) return BadRequest(new { message = error });
         db.Analyses.Add(a);
-        // un problème avec analyse en cours passe "Under analysis" s'il était Nouveau — sauf un
-        // problème réactif encore sans incident relié (PRB-20), qui reste Nouveau.
+        // a problem with an analysis in progress moves to "Under analysis" if it was New — except a
+        // reactive problem still without a linked incident (PRB-20), which stays New.
         var p = await db.Problems.FindAsync(problemId);
         if (p!.Status == "New" && (p.Source != "Reactive" || await Core.Links.ItemLinks.IsLinkedToAsync(db, "problem", p.Id, "incident")))
         { p.Status = "Under analysis"; p.UpdatedAt = DateTime.UtcNow; }
@@ -55,7 +55,7 @@ public class AnalysesController(AppDbContext db, PerimeterAccess access) : Contr
         return Ok(RcaAnalysisView.From(a));
     }
 
-    /// <summary>PRB-07 : un gestionnaire valide la conclusion d'une analyse comme cause racine du problème.</summary>
+    /// <summary>PRB-07: a manager validates the conclusion of an analysis as the root cause of the problem.</summary>
     [HttpPost("{id:int}/validate")]
     public async Task<IActionResult> Validate(int problemId, int id)
     {
@@ -79,7 +79,7 @@ public class AnalysesController(AppDbContext db, PerimeterAccess access) : Contr
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int problemId, int id)
     {
-        // Supprimer une analyse : gestionnaire du périmètre du problème (PER-06).
+        // Deleting an analysis: manager of the problem's perimeter (PER-06).
         var perimeter = await VisiblePerimeterAsync(problemId);
         if (perimeter is null) return NotFound();
         if (!(await access.GetAsync()).ManagerOn(perimeter.Value)) return Forbid();
