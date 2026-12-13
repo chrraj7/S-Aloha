@@ -123,8 +123,15 @@ rules, enforced by the server. Since 2026-12-12, it gives the incident register 
 combinable views, status filter, by person or by team, sorting), their record, their comments, their links and
 their history, and lets you report, edit, assign, take, put on hold, resolve, reopen and close them, declare
 them major (manager), link them and attach them to a parent incident; it submits service requests from the
-catalogue, for yourself or for someone else, and handles them (approval, taking, fulfilment, tasks, dispute,
-satisfaction); it reads and links problems and changes. Times are shown in the organisation's time zone. The
+catalogue, for yourself or for someone else, and handles them (approval, taking, fulfilment, tasks, dispute, requalification,
+satisfaction); a manager moves a problem forward there, and a change is assessed, authorised, scheduled,
+implemented and closed there; it reads knowledge articles, configuration items and services, searches by
+reference or by words, shows the notifications that S-Aloha keeps for the user and the indicators of the last
+30 days, and connects to the chosen server. Times are read and entered in the organisation's time zone; its
+filters, its pinned records and the last ones viewed are found again from one session to the next; its data is
+reread on returning to the foreground; it takes up the lists of the web console and leads from a name in the
+directory to their incidents; it adapts to tablets and follows the system's light or dark appearance, or the
+one chosen on its account screen. The
 mobile app sticks to the existing API (decision of 2026-12-12): push notifications, which would require
 registering the device with the server, are not planned; offline mode and on-device testing are on
 [its roadmap](https://github.com/chrraj7/S-Aloha-mobile/blob/main/docs/ROADMAP.md).
