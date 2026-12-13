@@ -1,28 +1,28 @@
 # 🗃️ Archives
 
-<sub>[← Documentation](../readme.md) · [Protocole](../documentation-protocol.md)</sub>
+<sub>[← Documentation](../readme.md) · [Protocol](../documentation-protocol.md)</sub>
 
-> Constats datés et journaux. **Figés** : on n'y corrige jamais rien. Ce qu'ils révèlent
-> de durable est replié dans [`reference/`](../reference/), ce qu'il reste à faire dans le
-> [plan d'action](../action-plan.md).
+> Dated findings and journals. **Frozen**: nothing is ever corrected in them. What they reveal
+> that lasts is folded into [`reference/`](../reference/), what remains to be done into the
+> [action plan](../action-plan.md).
 
-## Constats
+## Findings
 
-| Date | Document | Objet |
+| Date | Document | Subject |
 |---|---|---|
-| 2026-11-30 | [Audit du contenu des pages](audit-contenus-2026-11-30.md) | Revue de l'interface page par page : 94 constats (15 de gravité haute), suites reportées au chantier F15 du plan d'action |
-| 2026-10-16 | [Audit de code](audit-code-2026-10-16.md) | Rapport d'audit reçu, analysé point par point : secrets, JWT, LDAP, démarrage, surface de l'API, observabilité ; suites reportées au plan d'action |
-| 2026-10-06 | [Revue fonctionnelle](revue-fonctionnelle-2026-10-06.md) | Module Gestion des problèmes et console : 3 bloquants, 8 majeurs, 6 règles non tenues, console d'administration absente |
-| 2026-10-06 | [État initial](etat-initial-2026-10-06.md) | État du dépôt au passage à S-Aloha : sécurité, données, qualité, documentation |
+| 2026-11-30 | [Audit of the pages' content](audit-contenus-2026-11-30.md) | Review of the interface page by page: 94 findings (15 of high severity), follow-ups carried over to workstream F15 of the action plan |
+| 2026-10-16 | [Code audit](audit-code-2026-10-16.md) | Audit report received, analysed point by point: secrets, JWT, LDAP, startup, API surface, observability; follow-ups carried over to the action plan |
+| 2026-10-06 | [Functional review](revue-fonctionnelle-2026-10-06.md) | Problem management module and console: 3 blockers, 8 major issues, 6 rules not met, administration console missing |
+| 2026-10-06 | [Initial state](etat-initial-2026-10-06.md) | State of the repository at the move to S-Aloha: security, data, quality, documentation |
 
-## Journaux
+## Journals
 
-Depuis le 2026-11-03, **un fichier par sujet** dans [`journaux/`](journaux/), nommé
-`AAAA-MM-JJ-identifiant.md` : le dossier, trié par nom, se lit dans l'ordre chronologique
-([format](../documentation-protocol.md#3-log-the-subjects-handled)). Cet index n'est
-plus complété.
+Since 2026-11-03, **one file per subject** in [`journaux/`](journaux/), named
+`YYYY-MM-DD-identifier.md`: the folder, sorted by name, reads in chronological order
+([format](../documentation-protocol.md#3-log-the-subjects-handled)). This index is
+no longer completed.
 
-Jusqu'au 2026-11-02, un fichier par jour :
+Until 2026-11-02, one file per day:
 
 | Date | Journal |
 |---|---|

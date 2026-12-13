@@ -1,67 +1,67 @@
-# Constat — état initial au 2026-10-06
+# Finding — initial state at 2026-10-06
 
 <sub>[← Documentation](../readme.md)</sub>
 
-> **Document d'archive, figé.** Relevé de l'état du dépôt au moment du passage à la
-> plateforme S-Aloha et de la mise en place de la base documentaire. Il n'est pas mis à
-> jour : ce qui reste vrai est replié dans [`reference/`](../reference/), ce qui reste à
-> faire dans [`action-plan.md`](../action-plan.md).
+> **Archive document, frozen.** Survey of the state of the repository at the time of the move to the
+> S-Aloha platform and the setting up of the documentation base. It is not
+> updated: what remains true is folded into [`reference/`](../reference/), what remains to be
+> done into [`action-plan.md`](../action-plan.md).
 
-## Périmètre
+## Scope
 
-Application de gestion des problèmes selon une ancienne édition d'ITIL (5 commits, du socle initial au design
-« fond neutre »), restructurée le 2026-10-06 en plateforme modulaire S-Aloha
-([ADR-0003](../decisions/adr-0003-modular-platform-by-itil-practice.md)) avec un
-nouveau langage visuel ([ADR-0005](../decisions/adr-0005-token-based-visual-language-in-native-css.md)).
+Problem management application following an old edition of ITIL (5 commits, from the initial base to the
+“neutral background” design), restructured on 2026-10-06 into the modular S-Aloha platform
+([ADR-0003](../decisions/adr-0003-modular-platform-by-itil-practice.md)) with a
+new visual language ([ADR-0005](../decisions/adr-0005-token-based-visual-language-in-native-css.md)).
 
-## Hérités de la première version
+## Inherited from the first version
 
-### Données
+### Data
 
-- **Pas de migrations EF** : schéma créé par `EnsureCreated()` au démarrage. Toute
-  évolution du modèle est ignorée sur une base existante.
-- Identités stockées en chaînes AD (`sAMAccountName`, nom d'affichage) sans référentiel :
-  un renommage AD n'est pas répercuté.
+- **No EF migrations**: schema created by `EnsureCreated()` at startup. Any
+  change of the model is ignored on an existing database.
+- Identities stored as AD strings (`sAMAccountName`, display name) without a reference table:
+  an AD rename is not carried over.
 
-### Sécurité
+### Security
 
-- **Secrets par défaut versionnés** : `Jwt:Key`, mot de passe PostgreSQL et mot de passe
-  du compte de service LDAP en clair dans `backend/appsettings.json` et
+- **Default secrets under version control**: `Jwt:Key`, PostgreSQL password and password
+  of the LDAP service account in clear in `backend/appsettings.json` and
   `docker-compose.yml`.
-- **LDAP sans SSL** par défaut (port 389) : mots de passe utilisateurs en clair sur le
-  réseau.
+- **LDAP without SSL** by default (port 389): user passwords in clear on the
+  network.
 - **CORS `AllowAnyOrigin`**.
-- **JWT en `sessionStorage`**, exposé à un éventuel XSS ; pas de révocation avant
-  expiration (8 h).
-- API et **Swagger publiés** directement sur le port 8080, en HTTP.
-- Pas de limitation du nombre de tentatives de connexion.
+- **JWT in `sessionStorage`**, exposed to a possible XSS; no revocation before
+  expiry (8 h).
+- API and **Swagger published** directly on port 8080, over HTTP.
+- No limit on the number of sign-in attempts.
 
-### Qualité
+### Quality
 
-- **Aucun test** automatisé (backend ou frontend), aucune CI.
-- Statuts et méthodes stockés en chaînes libres (`"En analyse"`, `"FIVE_WHYS"`), sans
-  énumération ni contrainte en base.
+- **No automated test** (backend or frontend), no CI.
+- Statuses and methods stored as free strings (`"En analyse"`, `"FIVE_WHYS"`), without
+  an enumeration or a constraint in the database.
 
-### Défauts corrigés pendant la restructuration
+### Defects fixed during the restructuring
 
-Relevés en vérifiant l'interface contre l'API réelle, corrigés le 2026-10-06 :
+Found while checking the interface against the real API, fixed on 2026-10-06:
 
-- **Création de la première analyse d'un problème** : l'analyse était enregistrée mais
-  l'API répondait **500** (cycle de sérialisation `Analysis → Problem → Analyses`).
-  Corrigé par `ReferenceHandler.IgnoreCycles` dans `backend/Program.cs`.
-- **Badges « En analyse » et « Erreur connue » jamais colorés** : la classe générée
-  (`Enanalyse`, `Erreurconnue`) ne correspondait pas aux classes CSS (`EnAnalyse`,
+- **Creating the first analysis of a problem**: the analysis was saved but
+  the API answered **500** (serialisation cycle `Analysis → Problem → Analyses`).
+  Fixed by `ReferenceHandler.IgnoreCycles` in `backend/Program.cs`.
+- **“En analyse” and “Erreur connue” badges never coloured**: the generated class
+  (`Enanalyse`, `Erreurconnue`) did not match the CSS classes (`EnAnalyse`,
   `ErreurConnue`).
-- **Reporting** : un libellé long réduisait la barre associée ; barres désormais alignées
-  dans une piste commune.
+- **Reporting**: a long label shrank the associated bar; bars now aligned
+  in a common track.
 
 ## Documentation
 
-- Trois documents (`README.md`, `docs/rules.md`, `docs/architecture.md`) décrivant encore
-  l'arborescence plate `Controllers/`, `Services/`, `pages/` après la restructuration.
-- Captures d'écran antérieures au nouveau design.
-- Réorganisation par nature de document le 2026-10-06
-  ([ADR-0002](../decisions/adr-0002-documentation-in-the-repository.md)) :
+- Three documents (`README.md`, `docs/rules.md`, `docs/architecture.md`) still describing
+  the flat tree `Controllers/`, `Services/`, `pages/` after the restructuring.
+- Screenshots older than the new design.
+- Reorganisation by kind of document on 2026-10-06
+  ([ADR-0002](../decisions/adr-0002-documentation-in-the-repository.md)):
   `rules.md` → `reference/business-rules.md`, `architecture.md` → `reference/architecture.md`,
-  création de `produit`, `base-de-donnees`, `frontend`, `exploitation`, `securite`,
-  `glossaire`, des ADR 0001 à 0005 et de `action-plan.md` ; captures régénérées.
+  creation of `produit`, `base-de-donnees`, `frontend`, `exploitation`, `securite`,
+  `glossaire`, of ADRs 0001 to 0005 and of `action-plan.md`; screenshots regenerated.
