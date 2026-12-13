@@ -125,6 +125,12 @@ public class LanguageModelEssayTests(ApiFixture api, FakeEssayContainer containe
             Assert.Equal([LanguageModelCall.Valid, LanguageModelCall.Failed], await db.LanguageModelCalls.AsNoTracking()
                 .Where(c => c.Feature == LanguageModelCall.EssayFeature && c.Task == LanguageModelCall.EssayTask).OrderBy(c => c.Id).Select(c => c.Outcome).ToListAsync());
 
+        // Réponse hors contrat (issue inconnue) : le motif est dit en anglais.
+        container.Outcome = "Bogus";
+        var bogus = await Json(await admin.PostAsync($"{Path}/test", null));
+        Assert.Equal("Features container unreachable or out of contract: unreadable response.", bogus.GetProperty("message").GetString());
+        container.Outcome = LanguageModelCall.Valid;
+
         // Conteneur absent : le message le dit ; l'essai reste à l'Admin.
         using var without = Factory(null);
         var down = await Json(await Admin(without).PostAsync($"{Path}/test", null));

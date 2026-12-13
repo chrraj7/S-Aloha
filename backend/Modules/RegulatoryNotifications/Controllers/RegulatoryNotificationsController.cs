@@ -164,7 +164,7 @@ public class RegulatoryNotificationsController(AppDbContext db)
         {
             case RegulatoryNotification.EarlyWarningSent: e.Freeze("Early warning", e.EarlyWarningSentAt!.Value); break;
             case RegulatoryNotification.NotificationSent: e.Freeze("Notification", e.NotificationSentAt!.Value); break;
-            case RegulatoryNotification.FinalReportSent: e.Freeze("Rapport final", e.FinalReportSentAt!.Value); break;
+            case RegulatoryNotification.FinalReportSent: e.Freeze("Final report", e.FinalReportSentAt!.Value); break;
         }
     }
 

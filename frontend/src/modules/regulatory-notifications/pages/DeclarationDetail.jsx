@@ -6,11 +6,11 @@ import { IconBox } from '../../../core/components/icons'
 import { declarationConfig, remaining } from '../config'
 
 /** Statut atteint par l'envoi de chaque étape légale (DRG-05). */
-const STEP_STATUS = { 'Early warning': 'Early warning sent', Notification: 'Notification sent', 'Rapport final': 'Final report sent' }
+const STEP_STATUS = { 'Early warning': 'Early warning sent', Notification: 'Notification sent', 'Final report': 'Final report sent' }
 const SIX_HOURS = 6 * 3600 * 1000
 /** Rubriques de l'API (RegulatoryNotification.Rubrics) et leur champ. */
 const RUBRIC_KEYS = {
-  'Suspected malicious act': 'suspectedMalicious', 'Cross-border effects': 'crossBorderImpact', Gravité: 'severity', Impact: 'impact',
+  'Suspected malicious act': 'suspectedMalicious', 'Cross-border effects': 'crossBorderImpact', Severity: 'severity', Impact: 'impact',
   'Indicators of compromise': 'compromiseIndicators', 'Nature of the breach': 'breachNature', 'Categories of data': 'personalDataCategories',
   'Number of people': 'dataSubjectsCount', 'Likely consequences': 'likelyConsequences', 'Measures taken': 'measuresTaken',
 }

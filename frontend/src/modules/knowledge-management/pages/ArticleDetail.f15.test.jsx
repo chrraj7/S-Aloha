@@ -33,4 +33,6 @@ it('constat 71 : le cycle de l’article et ses versions dans la colonne de cont
   const aside = screen.getByRole('complementary', { name: 'Context', hidden: true })
   expect(within(aside).getByRole('heading', { name: 'Article lifecycle', hidden: true })).toBeTruthy()
   expect(await within(aside).findByRole('region', { name: 'Published versions', hidden: true })).toBeTruthy()
+  // KB-10 : l'onglet de lecture porte son nom anglais.
+  expect(screen.getByRole('tab', { name: 'Reading', hidden: true })).toBeTruthy()
 })

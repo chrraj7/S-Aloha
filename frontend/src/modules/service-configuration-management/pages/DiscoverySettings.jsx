@@ -525,7 +525,7 @@ function MacVendors({ isAdmin }) {
         // Constat 44 : un bouton, atteignable au clavier, ouvre le sélecteur ; le champ fichier reste caché.
         ? <>
             <button type="button" className="btn ghost" onClick={() => file.current?.click()} disabled={busy} aria-busy={busy || undefined}>
-              {busy ? 'Import in progress…' : 'Importer oui.csv'}
+              {busy ? 'Import in progress…' : 'Import oui.csv'}
             </button>
             <input ref={file} type="file" accept=".csv,text/csv" hidden tabIndex={-1} disabled={busy} aria-label="oui.csv file"
               onChange={e => { importFile(e.target.files[0]); e.target.value = '' }} />

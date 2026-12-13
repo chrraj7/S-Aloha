@@ -317,7 +317,7 @@ public class ChangesController(AppDbContext db) : RecordController<Change, Chang
             if (approvers.Distinct().Count() >= 2)
             {
                 e.Status = "Authorised"; e.AuthorizedAt = DateTime.UtcNow;
-                var by = $"CAB : {string.Join(", ", approvers.Distinct())}";
+                var by = $"CAB: {string.Join(", ", approvers.Distinct())}";
                 e.AuthorizedBy = by.Length > 200 ? by[..200] : by;
                 ev = "Change authorised";
             }

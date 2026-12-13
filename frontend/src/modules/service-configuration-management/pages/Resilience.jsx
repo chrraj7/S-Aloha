@@ -11,7 +11,7 @@ import DataTable from '../../../core/components/DataTable'
 import { CRITICALITIES } from '../config'
 
 /** Ce qui manque à une fiche de reconstruction, en mots courts ; le détail au survol et pour les lecteurs d'écran. */
-const SHORT = [[/^durée/, 'Duration'], [/^procédure/, 'Procedure'], [/^test/, 'Test']]
+const SHORT = [[/duration/, 'Duration'], [/^procedure/, 'Procedure'], [/test/, 'Test']]
 function Missing({ items }) {
   return <span>Missing: {items.map(m => (
     <span key={m} className="badge t-wait missing-item" title={m}>{SHORT.find(([re]) => re.test(m))?.[1] ?? m}<span className="sr-only"> ({m})</span></span>))}</span>

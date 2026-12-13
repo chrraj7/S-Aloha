@@ -97,6 +97,7 @@ public class Lot3FinTests(ApiFixture api)
         await using var db = api.Database();
         var next = await db.Improvements.SingleAsync(i => i.Reference == created);
         Assert.Equal(("Proposed", "porteur.csi15"), (next.Status, next.OwnerId));
+        Assert.Equal("Rework: Moins de tickets en double", next.Title);   // édition anglaise : plus de « Reprise : »
         Assert.True(await db.ItemLinks.AnyAsync(l => l.FromType == "improvement" && l.FromId == next.Id && l.ToType == "improvement" && l.ToId == Id(due)));
 
         await Json(await api.Client().PostAsync("/api/notifications/run", null));

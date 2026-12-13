@@ -45,7 +45,7 @@ public class ChangeGovernanceTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Conflict, (await a.PostAsJsonAsync($"{url}/approvals", new { approve = true })).StatusCode);
         var second = await Json(await b.PostAsJsonAsync($"{url}/approvals", new { approve = true }));
         Assert.Equal("Authorised", second.GetProperty("status").GetString());
-        Assert.StartsWith("CAB : ", second.GetProperty("authorizedBy").GetString());
+        Assert.StartsWith("CAB: ", second.GetProperty("authorizedBy").GetString());
         Assert.Equal(2, (await Json(await requester.GetAsync($"{url}/approvals"))).GetArrayLength());
 
         // Un seul rejet, motivé, suffit.

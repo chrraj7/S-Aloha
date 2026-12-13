@@ -171,7 +171,7 @@ public class ImprovementsController(AppDbContext db) : RecordController<Improvem
         Improvement? next = null;
         if (!dto.Holds)
         {
-            var title = $"Reprise : {e.Title}";
+            var title = $"Rework: {e.Title}";
             next = await References.CreateAsync(Db, Code, () => new Improvement
             {
                 Title = title.Length > 200 ? title[..200] : title,

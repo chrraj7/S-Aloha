@@ -60,7 +60,7 @@ public record RegulatoryNotificationView(
         var steps = new List<DeclarationStep>();
         if (e.Regime == RegulatoryNotification.Nis2) steps.Add(Step("Early warning", e.EarlyWarningDueAt, e.EarlyWarningSentAt, now));
         steps.Add(Step("Notification", e.NotificationDueAt, e.NotificationSentAt, now));
-        if (e.Regime == RegulatoryNotification.Nis2) steps.Add(Step("Rapport final", e.FinalReportDueAt, e.FinalReportSentAt, now));
+        if (e.Regime == RegulatoryNotification.Nis2) steps.Add(Step("Final report", e.FinalReportDueAt, e.FinalReportSentAt, now));
         var next = e.NextDue();
         return new(e.IncidentId, e.Incident?.Reference, e.Incident?.Title, e.Regime, e.Authority, e.AwareAt, e.AwareAtReason,
             e.EarlyWarningDueAt, e.NotificationDueAt, e.FinalReportDueAt, e.EarlyWarningSentAt, e.NotificationSentAt, e.FinalReportSentAt,

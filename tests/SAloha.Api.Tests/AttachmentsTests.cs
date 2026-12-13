@@ -35,6 +35,14 @@ public class AttachmentsTests(ApiFixture api, FakeS3Server s3) : IClassFixture<F
     }
 
     [Fact]
+    public void SOC_25_un_fichier_sans_extension_est_refuse_avec_un_motif_en_anglais()
+    {
+        var (type, error) = SAloha.Api.Core.Attachments.AttachmentTypes.Check("rapport", Encoding.ASCII.GetBytes("%PDF-1.7"));
+        Assert.Null(type);
+        Assert.StartsWith("File type not allowed (no extension). Allowed: ", error);
+    }
+
+    [Fact]
     public async Task SOC_25_pieces_jointes_deposees_verifiees_telechargees_et_retirees()
     {
         var agent = api.Client("User", "agent.soc25");
