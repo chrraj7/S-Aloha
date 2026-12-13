@@ -1,48 +1,48 @@
-# ADR-0020 — Pièces jointes sur un stockage compatible S3, courriels par un SMTP configurable
+# ADR-0020 — Attachments on S3-compatible storage, emails through a configurable SMTP
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-10-23
-- **Statut** : accepté le 2026-10-23
-- **Décideur** : Leipa
+- **Date**: 2026-10-23
+- **Status**: accepted on 2026-10-23
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-Le chantier F7 réunit les pièces jointes ([SOC-25](../reference/business-rules.md#8-notifications))
-et les notifications par courriel ([SOC-22](../reference/business-rules.md#8-notifications)).
-Deux questions restaient ouvertes : où ranger les fichiers (base, volume monté, stockage
-objet) et comment joindre le serveur de messagerie de l'organisation.
+Workstream F7 brings together attachments ([SOC-25](../reference/business-rules.md#8-notifications))
+and email notifications ([SOC-22](../reference/business-rules.md#8-notifications)).
+Two questions remained open: where to store the files (database, mounted volume, object
+storage) and how to reach the organisation's mail server.
 
-## Décision
+## Decision
 
-1. **Pièces jointes** dans un **stockage objet compatible S3**, Garage en référence
-   (auto-hébergeable, léger, réplicable) ; tout service qui parle S3 convient (MinIO, Ceph,
-   offre d'un hébergeur). La base ne garde que la description du fichier.
-2. **Courriels** par un **serveur SMTP configurable** : celui de l'organisation ou un relais,
-   sans chiffrement, en STARTTLS ou en TLS, avec ou sans authentification.
-3. Les deux se règlent dans la **console d'administration** (Administration › Messagerie et
-   stockage), pas dans les fichiers de configuration : adresse, compte, expéditeur, bucket,
-   taille maximale, avec un **essai** de chacun. Les secrets (mot de passe SMTP, clé
-   secrète S3) sont chiffrés par le coffre existant (`Discovery:VaultKey`), jamais renvoyés
-   par l'API ; chaque modification est tracée au journal d'audit.
-4. Désactivés par défaut : sans réglage, la plateforme fonctionne comme avant (notifications
-   dans l'application, pas de pièce jointe).
+1. **Attachments** in **S3-compatible object storage**, Garage as the reference
+   (self-hostable, light, replicable); any service that speaks S3 will do (MinIO, Ceph,
+   a hosting provider's offer). The database keeps only the description of the file.
+2. **Emails** through a **configurable SMTP server**: the organisation's or a relay,
+   unencrypted, with STARTTLS or TLS, with or without authentication.
+3. Both are set in the **administration console** (Administration › Mail and
+   storage), not in the configuration files: address, account, sender, bucket,
+   maximum size, with a **test** of each. The secrets (SMTP password, S3 secret
+   key) are encrypted by the existing vault (`Discovery:VaultKey`), never returned
+   by the API; each change is recorded in the audit log.
+4. Switched off by default: without settings, the platform works as before (notifications
+   in the application, no attachment).
 
-## Conséquences
+## Consequences
 
-- Deux dépendances : MailKit (SMTP) et le SDK AWS pour S3, réglé pour les stockages
-  compatibles (adressage par chemin, sommes de contrôle seulement quand l'opération les exige).
-- Deux tables de réglages d'une ligne chacune ; la clé du coffre protège désormais aussi ces
-  secrets : la perdre oblige à les ressaisir.
-- L'exploitant fournit le stockage (un service Garage à côté de l'API, son bucket et sa
-  clé) et un accès SMTP ; la page Santé dit si chacun est activé.
-- La sauvegarde comprend désormais le bucket, en plus de la base.
+- Two dependencies: MailKit (SMTP) and the AWS SDK for S3, set up for compatible
+  storage (path-style addressing, checksums only when the operation requires them).
+- Two settings tables of one row each; the vault key now also protects these
+  secrets: losing it means entering them again.
+- The operator supplies the storage (a Garage service next to the API, its bucket and its
+  key) and an SMTP access; the Health page says whether each is switched on.
+- The backup now includes the bucket, in addition to the database.
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **Fichiers en base** (colonne binaire) — écarté : sauvegardes et base gonflées, lecture
-  plus lente, pas de réplication indépendante.
-- **Volume monté** — écarté : lie l'API à un disque, gêne plusieurs instances et
-  l'orchestrateur ; S3 fonctionne aussi bien en compose qu'en Kubernetes.
-- **Réglages dans `appsettings.json` ou l'environnement** — écarté : chaque changement
-  demanderait un redéploiement ; l'Admin doit pouvoir régler et tester lui-même.
+- **Files in the database** (binary column) — set aside: bloated backups and database, slower
+  reads, no independent replication.
+- **Mounted volume** — set aside: ties the API to a disk, hinders several instances and
+  the orchestrator; S3 works as well in compose as in Kubernetes.
+- **Settings in `appsettings.json` or the environment** — set aside: each change
+  would require a redeployment; the Admin must be able to set and test them themselves.

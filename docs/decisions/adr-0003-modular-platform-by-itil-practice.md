@@ -1,72 +1,72 @@
-# ADR-0003 — Plateforme modulaire par processus ITIL : socle, modules et registre
+# ADR-0003 — Modular platform by ITIL practice: core, modules and registry
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-10-06
-- **Statut** : accepté — amendé le 2026-10-06 (voir l'addendum)
-- **Décideur** : Leipa
+- **Date**: 2026-10-06
+- **Status**: accepted — amended on 2026-10-06 (see the addendum)
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-L'application est née comme un outil de **gestion des problèmes** selon une ancienne édition d'ITIL
-(`ProblemManagement.Api`), avec une arborescence plate : `Controllers/`, `Services/`,
-`Models/`, `Data/` côté backend, `pages/` et `components/` côté frontend. L'ambition est
-désormais plus large : **S-Aloha**, une plateforme couvrant l'ensemble des processus ITIL
-(incidents, demandes, changements, configuration, niveaux de service, connaissances,
-amélioration continue — voir [`product.md`](../reference/product.md)).
+The application was born as a **problem management** tool following an older ITIL edition
+(`ProblemManagement.Api`), with a flat tree: `Controllers/`, `Services/`,
+`Models/`, `Data/` on the backend side, `pages/` and `components/` on the frontend side. The ambition is
+now broader: **S-Aloha**, a platform covering all the ITIL practices
+(incidents, requests, changes, configuration, service levels, knowledge,
+continual improvement — see [`product.md`](../reference/product.md)).
 
-Dans l'arborescence plate, rien ne distinguait ce qui est transverse (authentification
-AD, annuaire, console, reporting) de ce qui est propre aux problèmes (RCA, actions RACI).
-Ajouter un deuxième processus aurait mélangé les deux.
+In the flat tree, nothing distinguished what is cross-cutting (AD
+authentication, directory, console, reporting) from what is specific to problems (RCA, RACI actions).
+Adding a second practice would have mixed the two.
 
-## Décision
+## Decision
 
-Organiser le code en **un socle et un module par processus ITIL** :
+Organise the code into **a core and one module per ITIL practice**:
 
-- **Backend** (projet `SAloha.Api`) : `Core/` (Auth, Directory, Data, Pilotage) et
-  `Modules/<Processus>/` (Controllers, Models). Namespaces `SAloha.Api.Core.*` et
-  `SAloha.Api.Modules.<Processus>`.
-- **Frontend** : `src/core/` (Layout, Login, Console, Reporting, composants partagés) et
-  `src/modules/<processus>/` (pages et composants propres).
-- **Registre** `frontend/src/modules/registry.js` : **source unique** de la navigation et
-  de la page de connexion. Chaque processus y est déclaré avec son pilier S-A-L-O-H-A ; il
-  passe de `soon` (« Bientôt ») à `active` le jour où son interface existe, sans autre
-  modification de la navigation.
-- Les routes d'API existantes sont conservées à l'identique.
-- Renommage de la configuration par défaut : groupes AD `GRP-SALOHA-*`, compte
-  `svc-saloha`, base et utilisateur PostgreSQL `saloha`, issuer JWT `S-Aloha`, projet
-  compose `s-aloha`.
+- **Backend** (project `SAloha.Api`): `Core/` (Auth, Directory, Data, Pilotage) and
+  `Modules/<Practice>/` (Controllers, Models). Namespaces `SAloha.Api.Core.*` and
+  `SAloha.Api.Modules.<Practice>`.
+- **Frontend**: `src/core/` (Layout, Login, Console, Reporting, shared components) and
+  `src/modules/<practice>/` (its own pages and components).
+- **Registry** `frontend/src/modules/registry.js`: **single source** of the navigation and
+  of the sign-in page. Each practice is declared there with its S-A-L-O-H-A pillar; it
+  moves from `soon` ("Coming soon") to `active` on the day its interface exists, with no other
+  change to the navigation.
+- The existing API routes are kept identical.
+- Renaming of the default configuration: AD groups `GRP-SALOHA-*`, account
+  `svc-saloha`, PostgreSQL database and user `saloha`, JWT issuer `S-Aloha`, compose project
+  `s-aloha`.
 
-## Conséquences
+## Consequences
 
-- Premier module : `ProblemManagement` / `problem-management`. Les sept autres processus
-  sont visibles dans la navigation, marqués « Bientôt ».
-- `Core/Data/AppDbContext` reste **unique** et déclare les entités de tous les modules ;
-  `Core/Pilotage` agrège les données des modules pour la console et le reporting. Ce sont
-  les deux seules dépendances du socle vers les modules.
-- Le changement de nom de base (`problemdb` → `saloha`) **casse une installation
-  existante** : un déploiement antérieur doit soit conserver l'ancienne chaîne de
-  connexion par variables d'environnement, soit migrer ses données (voir
-  [`operations.md`](../reference/operations.md)). De même, les groupes AD
-  `GRP-PROBLEM-*` doivent être renommés ou remappés.
-- Procédure d'ajout d'un module : [`architecture.md`](../reference/architecture.md) et
+- First module: `ProblemManagement` / `problem-management`. The seven other practices
+  are visible in the navigation, marked "Coming soon".
+- `Core/Data/AppDbContext` remains **single** and declares the entities of all the modules;
+  `Core/Pilotage` aggregates the modules' data for the console and the reporting. These are
+  the only two dependencies of the core on the modules.
+- The change of database name (`problemdb` → `saloha`) **breaks an existing
+  installation**: an earlier deployment must either keep the old connection
+  string through environment variables, or migrate its data (see
+  [`operations.md`](../reference/operations.md)). Likewise, the AD groups
+  `GRP-PROBLEM-*` must be renamed or remapped.
+- Procedure for adding a module: [`architecture.md`](../reference/architecture.md) and
   [`frontend.md`](../reference/frontend.md).
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **Une application par processus** (dépôts ou déploiements séparés) — écarté : les
-  processus ITIL partagent les utilisateurs, l'annuaire, la console et sont liés entre eux
-  (un incident ouvre un problème, un problème déclenche un changement). Des applications
-  séparées dupliqueraient le socle et rendraient ces liens coûteux.
-- **Microservices par processus** — écarté : complexité d'exploitation disproportionnée
-  pour un déploiement on-prem en Docker Compose.
-- **Garder l'arborescence plate et préfixer les fichiers** — écarté : ne rend pas visible
-  la frontière socle / processus, qui est précisément ce qu'on veut protéger.
+- **One application per practice** (separate repositories or deployments) — set aside: the
+  ITIL practices share the users, the directory, the console and are linked to each other
+  (an incident opens a problem, a problem triggers a change). Separate applications
+  would duplicate the core and make these links costly.
+- **Microservices per practice** — set aside: disproportionate operating complexity
+  for an on-premises deployment with Docker Compose.
+- **Keep the flat tree and prefix the files** — set aside: does not make the
+  core / practice boundary visible, which is precisely what we want to protect.
 
 ## Addendum — 2026-10-06
 
-La notion de **piliers S-A-L-O-H-A** est retirée de la plateforme : le registre ne déclare
-plus de pilier par processus (`PILLARS`, champ `pillar` et `pillarOf` supprimés), la barre
-latérale n'affiche plus la lettre du pilier, et la page de connexion ne les présente plus.
-Le registre `frontend/src/modules/registry.js` reste la **source unique de la navigation** ;
-le reste de la décision est inchangé.
+The notion of **S-A-L-O-H-A pillars** is removed from the platform: the registry no longer declares
+a pillar per practice (`PILLARS`, field `pillar` and `pillarOf` removed), the sidebar
+no longer shows the pillar's letter, and the sign-in page no longer presents them.
+The registry `frontend/src/modules/registry.js` remains the **single source of the navigation**;
+the rest of the decision is unchanged.

@@ -1,95 +1,95 @@
-# ADR-0024 — Serveur MCP : conteneur séparé, lecture seule, jetons personnels
+# ADR-0024 — MCP server: separate container, read-only, personal tokens
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-11-23
-- **Statut** : accepté
-- **Décideur** : Leipa
+- **Date**: 2026-11-23
+- **Status**: accepted
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-Le *Model Context Protocol* (MCP) permet à un assistant (le client MCP) d'appeler des
-outils et de lire des ressources qu'un serveur lui expose. Un serveur MCP de S-Aloha
-laisserait un technicien interroger ses tickets, la connaissance ou l'impact d'un CI
-depuis l'assistant qu'il emploie déjà, sans copier-coller.
+The *Model Context Protocol* (MCP) lets an assistant (the MCP client) call
+tools and read resources that a server exposes to it. An S-Aloha MCP server
+would let a technician query their tickets, the knowledge or the impact of a CI
+from the assistant they already use, without copy-pasting.
 
-L'[ADR-0022](adr-0022-pgvector-similarity-in-postgresql.md) le prévoyait après la
-v1.0.0 ; décision du 2026-11-23 : il est livré **avant** la version stable, comme
-fonctionnalité optionnelle ([ADR-0023](adr-0023-optional-features-and-language-model.md)).
+[ADR-0022](adr-0022-pgvector-similarity-in-postgresql.md) planned it after
+v1.0.0; decision of 2026-11-23: it is delivered **before** the stable version, as an
+optional feature ([ADR-0023](adr-0023-optional-features-and-language-model.md)).
 
-Trois contraintes :
+Three constraints:
 
-- **Le texte des tickets est écrit par n'importe quel utilisateur** et lu par
-  l'assistant. Une consigne glissée dans une description peut détourner l'assistant d'un
-  gestionnaire : avec des outils d'écriture, un simple utilisateur agirait avec les droits
-  d'un autre (injection indirecte).
-- **L'identité vient de l'AD** et la session est un jeton en cookie HttpOnly
-  ([ADR-0018](adr-0018-token-in-httponly-cookie-and-csp.md)) : un client MCP ne peut pas
-  s'en servir, et S-Aloha n'a pas de serveur d'autorisation OAuth, que la spécification
-  MCP prévoit pour le transport HTTP.
-- **Les droits par périmètre** ([ADR-0014](adr-0014-perimeters-rights-scopes.md)) sont
-  appliqués par l'API, route par route : les refaire ailleurs les ferait diverger.
+- **The text of the tickets is written by any user** and read by
+  the assistant. An instruction slipped into a description can divert a
+  manager's assistant: with write tools, a simple user would act with the rights
+  of another (indirect injection).
+- **The identity comes from AD** and the session is a token in an HttpOnly cookie
+  ([ADR-0018](adr-0018-token-in-httponly-cookie-and-csp.md)): an MCP client cannot
+  use it, and S-Aloha has no OAuth authorisation server, which the MCP
+  specification provides for the HTTP transport.
+- **The rights per perimeter** ([ADR-0014](adr-0014-perimeters-rights-scopes.md)) are
+  applied by the API, route by route: redoing them elsewhere would make them diverge.
 
-## Décision
+## Decision
 
-1. **Un conteneur dédié**, `mcp`, à part du conteneur commun des fonctionnalités
-   optionnelles ([ADR-0023](adr-0023-optional-features-and-language-model.md)) :
-   construit depuis le dépôt, rangé dans son profil du compose, démarré ou non par
-   l'exploitant. nginx lui transmet `/mcp`. À la différence du conteneur commun, il agit
-   toujours **pour un utilisateur** : il n'a ni jeton de conteneur, ni route interne, ni
-   accès à la base, ni secret. Il appelle les routes publiques de l'API (`http://api:8080/api/…`)
-   avec le jeton personnel de l'utilisateur, si bien que les périmètres, les vues en DTO
-   ([ADR-0016](adr-0016-api-responses-as-dtos.md)) et la recherche sont ceux de l'API.
-   Une donnée qui manque à un outil s'ajoute à l'API, jamais au conteneur.
-2. **Lecture seule** : aucun outil n'écrit, même par proposition. Une écriture demandera
-   une nouvelle décision.
-3. **Jetons d'accès personnels** : créés par l'utilisateur, affichés une seule fois,
-   conservés sous forme d'empreinte, à durée limitée et révocables par lui et par l'Admin.
-   L'API les accepte sur ses seules routes de **lecture** (`GET`) ; le rôle et les
-   périmètres sont relus dans l'annuaire à l'usage, pas figés à la création du jeton.
-4. **Fonctionnalité optionnelle** `mcp-server` : coupée, l'API refuse les jetons
-   personnels et le conteneur ne sert rien.
-5. **Contenu signalé comme donnée** : les textes saisis par les utilisateurs sont rendus
-   dans des champs marqués comme tels, et le serveur annonce au client qu'ils ne sont pas
-   des consignes. La vraie protection reste la lecture seule.
-6. **SDK** : le SDK C# officiel du protocole, qualifié à son ajout (version stable,
-   licence compatible avec l'[AGPLv3](adr-0006-agplv3-licence.md)) par le contrôle des
-   dépendances ajoutées.
+1. **A dedicated container**, `mcp`, separate from the shared container of the optional
+   features ([ADR-0023](adr-0023-optional-features-and-language-model.md)):
+   built from the repository, placed in its own compose profile, started or not by
+   the operator. nginx forwards `/mcp` to it. Unlike the shared container, it always acts
+   **on behalf of a user**: it has no container token, no internal route, no
+   database access, no secret. It calls the API's public routes (`http://api:8080/api/…`)
+   with the user's personal token, so that the perimeters, the DTO views
+   ([ADR-0016](adr-0016-api-responses-as-dtos.md)) and the search are those of the API.
+   A piece of data a tool lacks is added to the API, never to the container.
+2. **Read-only**: no tool writes, not even through a suggestion. Writing will require
+   a new decision.
+3. **Personal access tokens**: created by the user, shown only once,
+   kept as a fingerprint, with a limited lifetime and revocable by the user and by the Admin.
+   The API accepts them on its **read** routes only (`GET`); the role and the
+   perimeters are re-read from the directory on use, not frozen at the token's creation.
+4. **Optional feature** `mcp-server`: switched off, the API refuses personal
+   tokens and the container serves nothing.
+5. **Content flagged as data**: the texts entered by users are returned
+   in fields marked as such, and the server tells the client that they are not
+   instructions. The real protection remains the read-only design.
+6. **SDK**: the protocol's official C# SDK, qualified when added (stable version,
+   licence compatible with the [AGPLv3](adr-0006-agplv3-licence.md)) by the check of
+   added dependencies.
 
-Spécification : [serveur MCP](../reference/mcp-server.md).
+Specification: [MCP server](../reference/mcp-server.md).
 
-## Conséquences
+## Consequences
 
-- Une image et un projet de tests de plus, avec le conteneur commun de
-  l'[ADR-0023](adr-0023-optional-features-and-language-model.md) : la CI
-  change (workflows), ce qui demande l'accord du mainteneur (étiquette `outillage`).
-- Une table des jetons personnels et un schéma d'authentification de plus dans l'API
-  (chemins sensibles) ; le serveur MCP ne porte aucune donnée à sauvegarder.
-- Chaque appel d'outil fait au moins un aller-retour vers l'API : quelques millisecondes
-  sur le réseau du compose, sans effet pour un assistant.
-- La [sécurité](../reference/security.md) (surface exposée) et l'[exploitation](../reference/operations.md)
-  décriront le conteneur à sa livraison.
+- One more image and one more test project, with the shared container of
+  [ADR-0023](adr-0023-optional-features-and-language-model.md): the CI
+  changes (workflows), which requires the maintainer's agreement (`outillage` label).
+- A personal tokens table and one more authentication scheme in the API
+  (sensitive paths); the MCP server carries no data to back up.
+- Each tool call makes at least one round trip to the API: a few milliseconds
+  on the compose network, with no effect for an assistant.
+- [Security](../reference/security.md) (exposed surface) and [operations](../reference/operations.md)
+  will describe the container at its delivery.
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **Serveur MCP dans le processus de l'API** (`/mcp`) — écarté par le mainteneur : les
-  fonctionnalités optionnelles tournent hors de l'API
-  ([ADR-0023](adr-0023-optional-features-and-language-model.md)) ; un SDK de
-  plus dans le processus web serait une surface de plus dans l'API elle-même.
-- **Serveur MCP dans le conteneur commun des fonctionnalités** — écarté : voir
-  l'[ADR-0023](adr-0023-optional-features-and-language-model.md) (le
-  processus exposé détiendrait le jeton du conteneur commun).
-- **Jeton de conteneur et routes internes**, comme les autres fonctionnalités — écarté :
-  le conteneur verrait alors tous les périmètres, et devrait refaire le filtrage de chaque
-  utilisateur.
-- **Conteneur avec accès direct à la base** — écarté : il devrait refaire les périmètres
-  et les vues de l'API.
-- **OAuth 2.1** — écarté pour cette version : il faudrait un serveur d'autorisation devant
-  l'AD. À reconsidérer si des clients MCP distants le demandent.
-- **Serveur local par utilisateur** (transport stdio, binaire installé sur le poste) —
-  écarté : un binaire à distribuer et signer pour chaque système, comme l'agent nomade de
-  la découverte, encore à arbitrer.
-- **Outils d'écriture avec confirmation** — écartés pour cette version : l'injection
-  indirecte vise justement l'utilisateur qui confirme.
-- **Réutiliser le jeton de session** (`returnToken`) — écarté : non révocable un par un,
-  il porte tous les droits de l'utilisateur, écriture comprise.
+- **MCP server inside the API's process** (`/mcp`) — set aside by the maintainer: the
+  optional features run outside the API
+  ([ADR-0023](adr-0023-optional-features-and-language-model.md)); one more SDK
+  in the web process would be one more surface in the API itself.
+- **MCP server in the shared features container** — set aside: see
+  [ADR-0023](adr-0023-optional-features-and-language-model.md) (the
+  exposed process would hold the shared container's token).
+- **Container token and internal routes**, like the other features — set aside:
+  the container would then see all perimeters, and would have to redo the filtering for each
+  user.
+- **Container with direct database access** — set aside: it would have to redo the perimeters
+  and the API's views.
+- **OAuth 2.1** — set aside for this version: an authorisation server in front of
+  AD would be needed. To be reconsidered if remote MCP clients ask for it.
+- **Local server per user** (stdio transport, binary installed on the workstation) —
+  set aside: a binary to distribute and sign for each system, like the discovery's nomadic agent,
+  still to be decided.
+- **Write tools with confirmation** — set aside for this version: indirect
+  injection targets precisely the user who confirms.
+- **Reusing the session token** (`returnToken`) — set aside: not revocable one by one,
+  it carries all the user's rights, writing included.

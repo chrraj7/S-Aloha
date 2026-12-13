@@ -1,86 +1,86 @@
-# ADR-0007 — Pratiques ITIL comme référentiel, socle commun des processus et liens dans le socle
+# ADR-0007 — ITIL practices as the reference, a common core for the practices and links in the core
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-10-06
-- **Statut** : accepté
-- **Décideur** : Leipa
-- **Révision** : 2026-11-27, numéros d'édition d'ITIL retirés à la demande du décideur :
-  S-Aloha suit les pratiques publiées, sans se lier à une édition
+- **Date**: 2026-10-06
+- **Status**: accepted
+- **Decision-maker**: Leipa
+- **Revision**: 2026-11-27, ITIL edition numbers removed at the decision-maker's request:
+  S-Aloha follows the published practices, without tying itself to an edition
 
-## Contexte
+## Context
 
-Sept des huit processus du registre étaient « Bientôt » : incidents, demandes,
-changements, configuration, niveaux de service, connaissances, amélioration continue.
-L'objectif est de les livrer en **MVP** (enregistrer, suivre un cycle de vie, porter les
-décisions des gestionnaires, relier les processus), l'enrichissement venant ensuite.
+Seven of the registry's eight practices were "Coming soon": incidents, requests,
+changes, configuration, service levels, knowledge, continual improvement.
+The goal is to deliver them as an **MVP** (record, follow a life cycle, carry the
+managers' decisions, link the practices), the enrichment coming afterwards.
 
-Trois questions se posaient :
+Three questions arose:
 
-1. **Quel référentiel ?** Le module Problèmes a été construit sur une ancienne édition
-   d'ITIL, organisée en processus du cycle de vie des services. Le site officiel
-   (PeopleCert, propriétaire d'Axelos) publie les **pratiques ITIL**, avec un guide par
-   pratique, et introduit progressivement une nouvelle édition, dont le contenu public est
-   encore partiel.
-2. **Comment livrer sept modules sans dupliquer sept fois le même code** (référence
-   annuelle, contrôle des statuts, responsable AD, recherche, droits) ?
-3. **Comment relier les processus** (incident → problème, changement → CI) alors qu'un
-   module ne doit pas appeler un autre module ([ADR-0003](adr-0003-modular-platform-by-itil-practice.md)) ?
+1. **Which reference?** The Problems module was built on an older edition
+   of ITIL, organised in processes of the service life cycle. The official site
+   (PeopleCert, owner of Axelos) publishes the **ITIL practices**, with a guide per
+   practice, and is gradually introducing a new edition, whose public content is
+   still partial.
+2. **How to deliver seven modules without duplicating the same code seven times** (yearly
+   reference, status control, AD owner, search, rights)?
+3. **How to link the practices** (incident → problem, change → CI) when a
+   module must not call another module ([ADR-0003](adr-0003-modular-platform-by-itil-practice.md))?
 
-## Décision
+## Decision
 
-1. **Référentiel : les pratiques ITIL.** Chaque module reprend l'objectif officiel de la
-   pratique correspondante (gestion des incidents, gestion des demandes de service,
-   habilitation des changements, gestion de la configuration des services, gestion des
-   niveaux de service, gestion des connaissances, amélioration continue) et son
-   vocabulaire (changement standard pré-autorisé, calendrier des changements, CI,
-   registre et modèle d'amélioration continue en sept étapes). La nouvelle édition conserve
-   ces pratiques : l'alignement reste valable, et la documentation ne cite aucun numéro
-   d'édition.
-2. **Socle commun des processus** dans `backend/Core/Records` : une entité de base `Record`
-   (non mappée, une table par processus) et un contrôleur générique
-   `RecordController<T, TDto>`. Chaque module ne déclare que son préfixe de référence, ses
-   statuts, ses champs et ses règles (statuts réservés aux gestionnaires, pré-conditions,
-   horodatages). La génération de référence devient `Core/Data/References`, utilisée aussi
-   par les problèmes ; la matrice de priorité devient `Core/Itil/Priority`. Côté interface,
-   les composants `RecordList` / `RecordDetail` / `RecordForm` sont pilotés par un
-   `config.jsx` par module.
-3. **Liens dans le socle** : une table `ItemLinks` (type et identifiant de chaque
-   extrémité) et un registre `ItemLinks.Kinds` dans `Core/Links`. Le socle connaît les
-   types reliables, comme `Core/Pilotage` connaît les données des modules ; les modules
-   ne se connaissent toujours pas.
+1. **Reference: the ITIL practices.** Each module takes up the official purpose of the
+   corresponding practice (incident management, service request management,
+   change enablement, service configuration management, service level
+   management, knowledge management, continual improvement) and its
+   vocabulary (pre-authorised standard change, change schedule, CI,
+   continual improvement register and seven-step model). The new edition keeps
+   these practices: the alignment remains valid, and the documentation cites no edition
+   number.
+2. **Common core of the practices** in `backend/Core/Records`: a base entity `Record`
+   (not mapped, one table per practice) and a generic controller
+   `RecordController<T, TDto>`. Each module declares only its reference prefix, its
+   statuses, its fields and its rules (statuses reserved for managers, preconditions,
+   timestamps). The generation of references becomes `Core/Data/References`, also used
+   by the problems; the priority matrix becomes `Core/Itil/Priority`. On the interface side,
+   the `RecordList` / `RecordDetail` / `RecordForm` components are driven by one
+   `config.jsx` per module.
+3. **Links in the core**: an `ItemLinks` table (type and identifier of each
+   end) and a registry `ItemLinks.Kinds` in `Core/Links`. The core knows the
+   linkable types, as `Core/Pilotage` knows the modules' data; the modules
+   still do not know each other.
 
-Le module Problèmes garde son code propre (analyses RCA, actions RACI) : il n'est pas
-migré sur `Record`.
+The Problems module keeps its own code (RCA analyses, RACI actions): it is not
+migrated onto `Record`.
 
-## Conséquences
+## Consequences
 
-- Un nouveau processus coûte une entité, un DTO, un contrôleur de quelques dizaines de
-  lignes et un fichier de configuration côté interface.
-- Les nouveaux modules valident leurs valeurs fermées dès le départ (400 avec les valeurs
-  admises) et effacent les dates de transition à la réouverture : les défauts R1 et M4 du
-  module Problèmes ne s'y reproduisent pas.
-- `Core/Links` devient la troisième exception à la règle « le socle ne connaît pas les
-  modules », documentée dans [`architecture.md`](../reference/architecture.md#3-code-organisation-core-and-modules).
-- Les liens n'ont pas de clé étrangère : leur intégrité est tenue par l'API (suppression
-  avec l'enregistrement, lien orphelin ignoré à la lecture).
-- Onze tables nouvelles : `EnsureCreated` ne les crée pas sur une base existante. La
-  procédure est dans [`operations.md`](../reference/operations.md#schema-changes) ;
-  les migrations EF (S4) deviennent prioritaires.
-- Le comportement propre à un processus qui ne rentre pas dans les points d'extension du
-  contrôleur générique devra être ajouté au module (comme le calendrier des changements
-  ou les relations entre CI), ou faire évoluer le socle.
+- A new practice costs an entity, a DTO, a controller of a few dozen
+  lines and a configuration file on the interface side.
+- The new modules validate their closed values from the start (400 with the accepted
+  values) and clear the transition dates on reopening: defects R1 and M4 of the
+  Problems module do not recur there.
+- `Core/Links` becomes the third exception to the rule "the core does not know the
+  modules", documented in [`architecture.md`](../reference/architecture.md#3-code-organisation-core-and-modules).
+- The links have no foreign key: their integrity is kept by the API (deletion
+  with the record, orphan link ignored on reading).
+- Eleven new tables: `EnsureCreated` does not create them on an existing database. The
+  procedure is in [`operations.md`](../reference/operations.md#schema-changes);
+  the EF migrations (S4) become a priority.
+- Practice-specific behaviour that does not fit the extension points of the
+  generic controller will have to be added to the module (like the change schedule
+  or the relationships between CIs), or make the core evolve.
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **Rester sur l'ancienne édition d'ITIL** — écarté : ce n'est plus le référentiel publié ;
-  les pratiques apportent notamment l'habilitation des changements (changements standard
-  pré-autorisés) et le modèle d'amélioration continue.
-- **Viser d'emblée la nouvelle édition** — écarté pour le MVP : publication encore
-  progressive ; les pratiques visées sont communes aux deux éditions.
-- **Un contrôleur et une page écrits à la main par module** — écarté : sept fois les mêmes
-  règles (référence, statuts, droits, recherche), avec le risque d'y reproduire les défauts
-  relevés sur le module Problèmes.
-- **Clés étrangères directes entre modules** (`Incident.ProblemId`…) — écarté : couple les
-  modules entre eux et ne couvre qu'un lien prévu à l'avance ; la table de liens couvre
-  toute paire de processus.
+- **Stay on the older edition of ITIL** — set aside: it is no longer the published reference;
+  the practices bring in particular change enablement (pre-authorised standard
+  changes) and the continual improvement model.
+- **Aim straight away for the new edition** — set aside for the MVP: publication still
+  gradual; the targeted practices are common to both editions.
+- **A controller and a page written by hand per module** — set aside: seven times the same
+  rules (reference, statuses, rights, search), with the risk of reproducing the defects
+  found in the Problems module.
+- **Direct foreign keys between modules** (`Incident.ProblemId`…) — set aside: couples the
+  modules to each other and covers only a link planned in advance; the links table covers
+  any pair of practices.

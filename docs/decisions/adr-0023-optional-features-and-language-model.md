@@ -1,165 +1,165 @@
-# ADR-0023 — Fonctionnalités optionnelles : un conteneur commun, à part des fonctions de base, activé par l'Admin ; modèle de langage par un connecteur unique
+# ADR-0023 — Optional features: a shared container, separate from the core functions, switched on by the Admin; language model through a single connector
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-11-23
-- **Statut** : accepté — revient sur le principe de l'[ADR-0013](adr-0013-hybrid-search-separate-embeddings-service.md) qui écartait l'envoi de données hors du SI (alternative « service hébergé chez un tiers »), pour le seul modèle de langage
-- **Décideur** : Leipa
+- **Date**: 2026-11-23
+- **Status**: accepted — revisits the principle of [ADR-0013](adr-0013-hybrid-search-separate-embeddings-service.md), which set aside sending data outside the IT estate (alternative "service hosted by a third party"), for the language model only
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-Trois fonctionnalités doivent rejoindre S-Aloha avant la première version stable
-(décision du 2026-11-23) : le **tri assisté des tickets**, la **CMDB assistée** et le
-**serveur MCP**. Elles ne servent pas toutes les organisations. Certaines demandent des
-ressources (modèle de langage, service d'embeddings) ou ouvrent une surface nouvelle :
-chacune doit pouvoir être activée ou coupée par l'Admin, dans la console, sans
-réinstaller. Le mainteneur a fixé un principe : **les fonctionnalités optionnelles, présentes et
-futures, sont hébergées et exécutées dans un conteneur commun, séparé des fonctions de
-base** ; seul le serveur MCP a le sien. Une panne, une charge ou une faille d'une
-fonctionnalité optionnelle ne doit pas atteindre l'API.
+Three features must join S-Aloha before the first stable version
+(decision of 2026-11-23): **assisted ticket triage**, the **assisted CMDB** and the
+**MCP server**. They do not serve every organisation. Some require
+resources (language model, embeddings service) or open a new surface:
+each must be able to be switched on or off by the Admin, in the console, without
+reinstalling. The maintainer set a principle: **the optional features, present and
+future, are hosted and run in a shared container, separate from the core
+functions**; only the MCP server has its own. An outage, a load or a flaw in an
+optional feature must not reach the API.
 
-Aujourd'hui, un composant facultatif se règle de deux façons : par la configuration de
-l'API (`Embeddings:Url`, [ADR-0013](adr-0013-hybrid-search-separate-embeddings-service.md)),
-ou dans la console (SMTP et stockage, [ADR-0020](adr-0020-configurable-s3-attachments-and-smtp.md)).
-Rien ne dit à l'interface qu'une capacité est absente, et rien n'empêche l'API de servir
-une route d'une capacité coupée.
+Today, an optional component is set in two ways: through the API's configuration
+(`Embeddings:Url`, [ADR-0013](adr-0013-hybrid-search-separate-embeddings-service.md)),
+or in the console (SMTP and storage, [ADR-0020](adr-0020-configurable-s3-attachments-and-smtp.md)).
+Nothing tells the interface that a capability is absent, and nothing prevents the API from serving
+a route of a switched-off capability.
 
-Les premiers brouillons envisageaient des greffons chargés à chaud dans l'API et un
-connecteur par fournisseur de modèle. Les pratiques ITIL restent un monolithe modulaire
-compilé ([ADR-0003](adr-0003-modular-platform-by-itil-practice.md)), et cette
-décision n'y change rien : les fonctionnalités optionnelles ne sont pas des pratiques.
-Ce sont des **satellites** de l'API.
+The first drafts considered plug-ins loaded on the fly into the API and one
+connector per model provider. The ITIL practices remain a compiled modular
+monolith ([ADR-0003](adr-0003-modular-platform-by-itil-practice.md)), and this
+decision changes nothing there: the optional features are not practices.
+They are **satellites** of the API.
 
-L'[ADR-0013](adr-0013-hybrid-search-separate-embeddings-service.md) a écarté un service
-hébergé chez un tiers, car les données des incidents et des problèmes quitteraient le SI.
-Une organisation sans serveur de calcul adapté ne pourrait alors pas utiliser la CMDB
-assistée ; d'autres ont déjà retenu un fournisseur de modèle hébergé et l'ont inscrit à
-leur registre des traitements. Le mainteneur a tranché le 2026-11-23 : le modèle hébergé
-est **permis**, et c'est à l'Admin de choisir, selon la politique de son organisation.
+[ADR-0013](adr-0013-hybrid-search-separate-embeddings-service.md) set aside a service
+hosted by a third party, because the data of the incidents and problems would leave the IT estate.
+An organisation without a suitable compute server could then not use the assisted
+CMDB; others have already chosen a hosted model provider and entered it in
+their record of processing activities. The maintainer decided on 2026-11-23: the hosted model
+is **allowed**, and it is up to the Admin to choose, according to their organisation's policy.
 
-## Décision
+## Decision
 
-1. **Un conteneur commun, `features`**, pour toutes les fonctionnalités optionnelles,
-   celles d'aujourd'hui (tri assisté des tickets, CMDB assistée) comme celles à venir :
-   un projet .NET à part de l'API ([ADR-0004](adr-0004-keep-the-dotnet-react-stack.md)),
-   une image, un profil du compose que l'exploitant démarre ou non. Chaque fonctionnalité
-   y est un module que l'Admin active à part ; une fonctionnalité coupée n'y tourne pas.
-   Le conteneur ne touche pas à la base : il ne parle qu'à l'API, et aux services dont
-   ses fonctionnalités ont besoin (service d'embeddings, modèle de langage). Le **serveur
-   MCP** a son propre conteneur, `mcp` ([ADR-0024](adr-0024-mcp-server-separate-read-only-container.md)).
-2. **L'API garde le socle, et lui seul** : la liste des fonctionnalités et leur état,
-   l'activation par l'Admin, le stockage (propositions, analyses demandées, réglages) et
-   la décision des propositions, le journal d'audit, et les routes minces qui exposent une
-   fonctionnalité aux utilisateurs (relais vers le conteneur, lectures). Le **calcul** d'une
-   fonctionnalité (vote, corrélation, appels au modèle, outils MCP) s'exécute dans son
-   conteneur, jamais dans l'API.
-3. **Un contrat unique entre l'API et le conteneur `features`** :
-   - des **routes internes** sur un port de l'API que nginx ne relaie pas, chaque appel
-     authentifié par le jeton du conteneur, qui n'ouvre que les routes des
-     fonctionnalités activées ;
-   - un **fil d'événements** (incident créé, CI modifié, tâche de découverte terminée…)
-     que le conteneur lit à son rythme avec un curseur : arrêté, il rattrape son retard,
-     et l'API n'attend jamais ;
-   - des **lectures** qui rendent les mêmes vues que l'API publique
-     ([ADR-0016](adr-0016-api-responses-as-dtos.md)), dans les périmètres de
-     l'utilisateur quand l'appel est fait pour lui ([ADR-0014](adr-0014-perimeters-rights-scopes.md)) ;
-   - des **propositions** : seule écriture permise au conteneur ;
-   - de rares appels de l'API vers le conteneur (suggestions à la saisie), bornés par un
-     délai court et jamais bloquants.
+1. **A shared container, `features`**, for all the optional features,
+   today's (assisted ticket triage, assisted CMDB) as well as those to come:
+   a .NET project separate from the API ([ADR-0004](adr-0004-keep-the-dotnet-react-stack.md)),
+   an image, a compose profile that the operator starts or not. Each feature
+   is a module in it that the Admin switches on separately; a switched-off feature does not run there.
+   The container does not touch the database: it talks only to the API, and to the services that
+   its features need (embeddings service, language model). The **MCP
+   server** has its own container, `mcp` ([ADR-0024](adr-0024-mcp-server-separate-read-only-container.md)).
+2. **The API keeps the core, and the core alone**: the list of features and their state,
+   the activation by the Admin, the storage (suggestions, requested analyses, settings) and
+   the decision on suggestions, the audit log, and the thin routes that expose a
+   feature to users (relays to the container, reads). The **calculation** of a
+   feature (vote, correlation, calls to the model, MCP tools) runs in its
+   container, never in the API.
+3. **A single contract between the API and the `features` container**:
+   - **internal routes** on a port of the API that nginx does not relay, each call
+     authenticated by the container's token, which opens only the routes of the
+     switched-on features;
+   - an **event feed** (incident created, CI changed, discovery job finished…)
+     that the container reads at its own pace with a cursor: stopped, it catches up,
+     and the API never waits;
+   - **reads** that return the same views as the public API
+     ([ADR-0016](adr-0016-api-responses-as-dtos.md)), within the user's perimeters
+     when the call is made on their behalf ([ADR-0014](adr-0014-perimeters-rights-scopes.md));
+   - **suggestions**: the only write allowed to the container;
+   - rare calls from the API to the container (suggestions while typing), bounded by a
+     short timeout and never blocking.
 
-   Le serveur MCP n'utilise pas ce contrat : il agit pour un utilisateur, avec le jeton
-   personnel de celui-ci, sur les routes publiques de lecture
+   The MCP server does not use this contract: it acts on behalf of a user, with the user's personal
+   token, on the public read routes
    ([ADR-0024](adr-0024-mcp-server-separate-read-only-container.md)).
-4. **L'Admin active ou coupe**, dans Administration › Fonctionnalités optionnelles. Une
-   fonctionnalité ne s'active que si son conteneur répond, reconnaît le jeton et la
-   déclare parmi les siennes (sa version la contient). Chaque changement est tracé au
-   journal d'audit.
-5. **Coupée, une fonctionnalité est absente** : l'API répond 404 sur ses routes, refuse
-   au conteneur les routes et les événements de cette fonctionnalité ; l'interface ne
-   l'affiche pas (elle lit la liste des fonctionnalités actives, `GET /api/features`). Les
-   propositions déjà produites restent en base et reparaissent à la réactivation.
-6. **Une proposition n'est jamais appliquée seule** : elle est décidée par un utilisateur
-   qui a le droit de modifier l'enregistrement visé. L'application passe par le chemin
-   normal de la pratique : toutes ses règles s'appliquent. Le journal d'audit garde
-   l'**origine** de chaque modification (saisie, tri assisté des tickets, CMDB assistée).
-7. **Un seul connecteur de modèle de langage**, dans le conteneur `features`, partagé
-   par les fonctionnalités qui en ont besoin : le format de complétion de conversation `POST …/v1/chat/completions`,
-   que parlent les serveurs d'inférence courants (Ollama, vLLM, LocalAI, llama.cpp) et la
-   plupart des offres hébergées. Adresse, modèle et clé (chiffrée par le coffre) se règlent
-   dans la console, comme le SMTP ([ADR-0020](adr-0020-configurable-s3-attachments-and-smtp.md)) ;
-   le conteneur les reçoit par une route interne. La réponse est validée contre un schéma
-   JSON ; une réponse non conforme est écartée.
-8. **Modèle dans le SI ou hébergé : au choix de l'Admin**. L'Admin déclare l'emplacement
-   du modèle. Une adresse qui se résout hors des plages privées n'est acceptée que si
-   l'Admin a déclaré le modèle « hébergé hors du SI » et confirmé ce choix. La console
-   l'affiche alors en permanence, et le journal d'audit trace la déclaration. Dans tous
-   les cas, seules les données utiles à la tâche partent, **pseudonymisées** (adresses,
-   noms d'hôte, numéros de série, comptes remplacés par des jetons stables et rétablis au
-   retour) ; aucun secret du coffre n'est jamais envoyé.
-9. **Le service d'embeddings ne change pas** : il reste local
-   ([ADR-0013](adr-0013-hybrid-search-separate-embeddings-service.md)), et l'index de la
-   recherche ne contient toujours que du contenu validé. Le tri assisté des tickets tient
-   son propre index des incidents ouverts, dans le conteneur `features`. Le service
-   d'embeddings garde son conteneur : la recherche, fonction de base, en dépend.
+4. **The Admin switches on or off**, in Administration › Optional features. A
+   feature is switched on only if its container answers, recognises the token and
+   declares it among its own (its version contains it). Each change is recorded in the
+   audit log.
+5. **Switched off, a feature is absent**: the API answers 404 on its routes, refuses
+   the container the routes and events of that feature; the interface does not
+   show it (it reads the list of active features, `GET /api/features`). The
+   suggestions already produced stay in the database and reappear on reactivation.
+6. **A suggestion is never applied on its own**: it is decided by a user
+   who has the right to change the target record. The application goes through the practice's
+   normal path: all its rules apply. The audit log keeps the
+   **origin** of each change (manual entry, assisted ticket triage, assisted CMDB).
+7. **A single language model connector**, in the `features` container, shared
+   by the features that need it: the chat completion format `POST …/v1/chat/completions`,
+   spoken by the common inference servers (Ollama, vLLM, LocalAI, llama.cpp) and
+   most hosted offers. Address, model and key (encrypted by the vault) are set
+   in the console, like the SMTP ([ADR-0020](adr-0020-configurable-s3-attachments-and-smtp.md));
+   the container receives them through an internal route. The response is validated against a JSON
+   schema; a non-conforming response is discarded.
+8. **Model on-premises or hosted: at the Admin's choice**. The Admin declares the location
+   of the model. An address that resolves outside the private ranges is accepted only if
+   the Admin has declared the model "hosted outside the IT estate" and confirmed this choice. The console
+   then shows it permanently, and the audit log records the declaration. In all
+   cases, only the data useful to the task leave, **pseudonymised** (addresses,
+   hostnames, serial numbers, accounts replaced by stable tokens and restored on
+   return); no vault secret is ever sent.
+9. **The embeddings service does not change**: it stays local
+   ([ADR-0013](adr-0013-hybrid-search-separate-embeddings-service.md)), and the search
+   index still contains only validated content. Assisted ticket triage keeps
+   its own index of open incidents, in the `features` container. The embeddings
+   service keeps its container: the search, a core function, depends on it.
 
-Spécification : [fonctionnalités optionnelles](../reference/optional-features.md),
-[tri assisté des tickets](../reference/assisted-ticket-triage.md),
-[CMDB assistée](../reference/assisted-cmdb.md).
+Specification: [optional features](../reference/optional-features.md),
+[assisted ticket triage](../reference/assisted-ticket-triage.md),
+[assisted CMDB](../reference/assisted-cmdb.md).
 
-## Conséquences
+## Consequences
 
-- Deux images de plus à construire et publier (`features`, `mcp`), et leurs projets de
-  tests : la CI change (workflows), ce qui demande l'accord du mainteneur (étiquette
-  `outillage`). Une fonctionnalité future ne demande ni image ni profil de plus.
-- Le conteneur commun est un point de panne commun : arrêté, il suspend toutes les
-  fonctionnalités optionnelles, jamais les fonctions de base. À l'intérieur, chaque
-  fonctionnalité a sa file de travail, pour qu'une analyse longue n'en retarde pas une
-  autre.
-- Dans l'API : la liste des fonctionnalités, la table des propositions, le fil
-  d'événements, une colonne `Origin` au journal d'audit (migration ; les lignes
-  existantes valent « Saisie »), les réglages du modèle de langage, un second port
-  d'écoute pour les routes internes et un schéma d'authentification du conteneur
-  (chemins sensibles).
-- Un secret pour le conteneur `features`, fourni par l'environnement à l'API et au
-  conteneur ; une valeur d'exemple est refusée hors du mode démonstration, comme les
-  autres secrets.
-- Chaque fonctionnalité se teste **activée et coupée** (404 quand elle est coupée).
-  Les conteneurs se testent contre une API simulée, et le connecteur contre un faux
-  serveur de modèle : aucun modèle réel dans la CI.
-- Une organisation qui choisit un modèle hébergé l'inscrit à son registre des
-  traitements (RGPD) ; la console le lui rappelle. S-Aloha ne promet pas plus que la
-  pseudonymisation et la minimisation qu'il applique.
-- La documentation ne nomme aucune offre hébergée ; les exemples utilisent des serveurs
-  locaux.
-- Le chantier F14 du [plan d'action](../action-plan.md) précède la version stable, qui
-  attend sa livraison.
+- Two more images to build and publish (`features`, `mcp`), and their test
+  projects: the CI changes (workflows), which requires the maintainer's agreement (`outillage`
+  label). A future feature requires neither an image nor an additional profile.
+- The shared container is a shared point of failure: stopped, it suspends all the
+  optional features, never the core functions. Inside, each
+  feature has its work queue, so that a long analysis does not delay
+  another.
+- In the API: the list of features, the suggestions table, the event
+  feed, an `Origin` column in the audit log (migration; the existing rows
+  are "Manual"), the language model settings, a second listening
+  port for the internal routes and a container authentication scheme
+  (sensitive paths).
+- A secret for the `features` container, supplied by the environment to the API and the
+  container; a sample value is refused outside the demo mode, like the
+  other secrets.
+- Each feature is tested **switched on and off** (404 when it is switched off).
+  The containers are tested against a simulated API, and the connector against a fake
+  model server: no real model in the CI.
+- An organisation that chooses a hosted model enters it in its record of processing
+  activities (GDPR); the console reminds it. S-Aloha promises no more than the
+  pseudonymisation and minimisation it applies.
+- The documentation names no hosted offer; the examples use local
+  servers.
+- Workstream F14 of the [action plan](../action-plan.md) precedes the stable version, which
+  waits for its delivery.
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **Fonctionnalités dans le processus de l'API**, activées par un interrupteur — écarté
-  par le mainteneur : une panne ou une charge d'une fonctionnalité optionnelle
-  atteindrait les fonctions de base.
-- **Un conteneur par fonctionnalité** — écarté par le mainteneur : autant d'images, de
-  secrets et de profils que de fonctionnalités ; l'activation par l'Admin suffit à
-  n'exécuter que les fonctionnalités voulues.
-- **Le serveur MCP dans le conteneur commun** — écarté : il est exposé aux clients par
-  nginx et agit pour des utilisateurs, alors que le conteneur commun agit pour lui-même
-  sur le port interne ; réunis, le processus exposé détiendrait le jeton du conteneur.
-- **Le service d'embeddings dans le conteneur commun** — écarté : la recherche, fonction
-  de base, en dépend même quand aucune fonctionnalité optionnelle n'est activée ; la base
-  dépendrait d'un conteneur optionnel, et un même conteneur porterait deux processus aux
-  cycles de mise à jour et aux plafonds de mémoire différents (serveur de modèle et
-  application .NET).
-- **Greffons chargés à chaud** (assemblies déposées dans un dossier) — écarté : exécution
-  de code tiers dans le processus de l'API, contraire à l'[ADR-0003](adr-0003-modular-platform-by-itil-practice.md).
-- **Conteneurs avec accès direct à la base** — écarté : ils devraient refaire les
-  périmètres, les vues et les règles de l'API, qui divergeraient.
-- **Événements poussés par l'API** (appel du conteneur à chaque enregistrement) —
-  écarté : un conteneur arrêté perdrait des événements, et l'API attendrait ses réponses.
-- **Un connecteur par fournisseur** — écarté : autant de clients à maintenir, alors qu'un
-  format commun couvre les serveurs locaux et la plupart des offres.
-- **Plafond fixé par l'exploitant dans la configuration** (interdire un modèle hébergé
-  quel que soit le choix de l'Admin) — écarté par le mainteneur : le choix appartient à
-  l'organisation, qui l'exprime par son Admin.
-- **Modèle hébergé interdit sans exception** (ADR-0013 tel quel) — écarté : il fermerait
-  la CMDB assistée aux organisations sans serveur de calcul.
+- **Features inside the API's process**, switched on by a toggle — set aside
+  by the maintainer: an outage or a load of an optional feature
+  would reach the core functions.
+- **One container per feature** — set aside by the maintainer: as many images,
+  secrets and profiles as features; activation by the Admin is enough to
+  run only the wanted features.
+- **The MCP server in the shared container** — set aside: it is exposed to clients by
+  nginx and acts on behalf of users, whereas the shared container acts on its own behalf
+  on the internal port; together, the exposed process would hold the container's token.
+- **The embeddings service in the shared container** — set aside: the search, a core
+  function, depends on it even when no optional feature is switched on; the core
+  would depend on an optional container, and one container would carry two processes with
+  different update cycles and memory caps (model server and
+  .NET application).
+- **Plug-ins loaded on the fly** (assemblies dropped into a folder) — set aside: running
+  third-party code inside the API's process, contrary to [ADR-0003](adr-0003-modular-platform-by-itil-practice.md).
+- **Containers with direct database access** — set aside: they would have to redo the
+  perimeters, the views and the rules of the API, which would diverge.
+- **Events pushed by the API** (call to the container at each save) —
+  set aside: a stopped container would lose events, and the API would wait for its responses.
+- **One connector per provider** — set aside: as many clients to maintain, while a
+  common format covers the local servers and most offers.
+- **Cap set by the operator in the configuration** (forbidding a hosted model
+  whatever the Admin's choice) — set aside by the maintainer: the choice belongs to
+  the organisation, which expresses it through its Admin.
+- **Hosted model forbidden without exception** (ADR-0013 as it was) — set aside: it would close
+  the assisted CMDB to organisations without a compute server.

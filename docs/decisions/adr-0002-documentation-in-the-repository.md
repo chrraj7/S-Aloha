@@ -1,48 +1,48 @@
-# ADR-0002 — La documentation vit dans le dépôt ; un correctif et sa documentation tiennent dans un seul commit
+# ADR-0002 — The documentation lives in the repository; a fix and its documentation fit in a single commit
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-10-06
-- **Statut** : accepté
-- **Décideur** : Leipa
+- **Date**: 2026-10-06
+- **Status**: accepted
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-La première version de la documentation (`README.md`, `docs/rules.md`,
-`docs/architecture.md`) a été écrite au fil des commits. Lors de la restructuration en
-plateforme modulaire ([ADR-0003](adr-0003-modular-platform-by-itil-practice.md)),
-elle décrivait encore l'arborescence plate `Controllers/`, `Services/`, `pages/` alors que
-le code avait déjà basculé vers `Core/` et `Modules/` : la dérive commence dès que code et
-documentation sont mis à jour séparément.
+The first version of the documentation (`README.md`, `docs/rules.md`,
+`docs/architecture.md`) was written commit by commit. During the restructuring into a
+modular platform ([ADR-0003](adr-0003-modular-platform-by-itil-practice.md)),
+it still described the flat `Controllers/`, `Services/`, `pages/` tree while
+the code had already moved to `Core/` and `Modules/`: the drift begins as soon as code and
+documentation are updated separately.
 
-Une documentation tenue ailleurs que dans le dépôt du code (wiki, dépôt séparé) aggrave
-ce phénomène : deux commits dans deux dépôts, sans lien entre eux, dont un seul est
-souvent fait.
+Documentation kept elsewhere than in the code repository (wiki, separate repository) makes
+this worse: two commits in two repositories, with no link between them, only one of which is
+often made.
 
-## Décision
+## Decision
 
-- Toute la documentation vit sous **`docs/`**, dans ce dépôt, rangée par nature de
-  document (voir [`docs/readme.md`](../readme.md)) : `reference/` (socle vivant),
-  `decisions/` (ADR), `archives/` (constats datés figés), `action-plan.md` (chantiers).
-- **Un correctif et sa mise à jour documentaire tiennent dans un seul commit**, revu
-  ensemble. Un changement de règle métier, de route d'API, de configuration ou de
-  structure qui ne met pas à jour le document de référence concerné est incomplet.
-- La santé de la base documentaire (liens, ancres, chemins du dépôt cités) se contrôle par
+- All the documentation lives under **`docs/`**, in this repository, arranged by kind of
+  document (see [`docs/readme.md`](../readme.md)): `reference/` (living foundation),
+  `decisions/` (ADRs), `archives/` (dated, frozen findings), `action-plan.md` (workstreams).
+- **A fix and its documentation update fit in a single commit**, reviewed
+  together. A change of business rule, API route, configuration or
+  structure that does not update the reference document concerned is incomplete.
+- The health of the documentation (links, anchors, cited repository paths) is checked by
   `python3 scripts/check-docs.py`.
 
-## Conséquences
+## Consequences
 
-- Les commentaires de code peuvent citer la documentation (`docs/reference/frontend.md
-  § Design`, numéro d'ADR) ; renommer un document ou un titre impose de mettre à jour ces
-  renvois.
-- Les captures d'écran (`docs/screenshots/`) font partie de la documentation : une
-  évolution visible de l'interface les rend obsolètes et doit les régénérer.
-- Contrainte acceptée : un commit de code est un peu plus long à produire.
+- Code comments may cite the documentation (`docs/reference/frontend.md
+  § Design`, ADR number); renaming a document or a heading requires updating these
+  references.
+- The screenshots (`docs/screenshots/`) are part of the documentation: a
+  visible change of the interface makes them obsolete and must regenerate them.
+- Accepted constraint: a code commit takes a little longer to produce.
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **Wiki GitHub ou dépôt de documentation séparé** — écarté : deux dépôts, deux commits,
-  donc exactement la dérive que cette décision veut empêcher.
-- **Documentation générée depuis le code uniquement** (Swagger, commentaires XML) —
-  insuffisant : Swagger décrit les routes, pas les règles métier ni le *pourquoi*. Swagger
-  reste exposé en complément.
+- **GitHub wiki or separate documentation repository** — set aside: two repositories, two commits,
+  hence exactly the drift this decision aims to prevent.
+- **Documentation generated from the code only** (Swagger, XML comments) —
+  insufficient: Swagger describes the routes, not the business rules nor the *why*. Swagger
+  remains exposed as a complement.

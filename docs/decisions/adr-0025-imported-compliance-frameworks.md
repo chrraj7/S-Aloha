@@ -1,99 +1,99 @@
-# ADR-0025 — Référentiels de conformité importés par l'organisation : rien dans le dépôt, colonnes, échelle et niveaux réglés à l'import
+# ADR-0025 — Compliance frameworks imported by the organisation: nothing in the repository, columns, scale and levels set at import
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-11-24
-- **Statut** : rejeté le 2026-12-05 — la conformité reste centrée sur NIS 2, rendu configurable ([ADR-0028](adr-0028-configurable-nis2-framework.md))
-- **Décideur** : Leipa
+- **Date**: 2026-11-24
+- **Status**: rejected on 2026-12-05 — compliance stays centred on NIS 2, made configurable ([ADR-0028](adr-0028-configurable-nis2-framework.md))
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-La pratique [Conformité NIS 2](../reference/practices/nis2-compliance.md) évalue un
-périmètre sur un seul référentiel, le ReCyF de l'ANSSI, dont la structure est embarquée
-dans l'API et le texte importé par l'administrateur
-([ADR-0012](adr-0012-nis2-framework-versioned-structure-imported-text.md)). Les
-organisations ont d'autres référentiels à suivre : les mesures d'ISO/IEC 27002, un modèle
-de maturité comme CR-CMM, une politique interne, un référentiel sectoriel. Le chantier F12
-du [plan d'action](../action-plan.md) prévoit de les évaluer avec le même outillage :
-questionnaire, preuves, scores, écarts, actions d'amélioration, comparaison, export.
+The [NIS 2 compliance](../reference/practices/nis2-compliance.md) practice assesses a
+perimeter against a single framework, ANSSI's ReCyF, whose structure is embedded
+in the API and whose text is imported by the administrator
+([ADR-0012](adr-0012-nis2-framework-versioned-structure-imported-text.md)).
+Organisations have other frameworks to follow: the ISO/IEC 27002 controls, a maturity
+model such as CR-CMM, an internal policy, a sector-specific framework. Workstream F12
+of the [action plan](../action-plan.md) plans to assess them with the same tooling:
+questionnaire, evidence, scores, gaps, improvement actions, comparison, export.
 
-Trois faits pèsent sur la conception :
+Three facts weigh on the design:
 
-- **Les contenus ne sont pas libres.** Les intitulés d'ISO/IEC 27002 sont protégés par le
-  droit d'auteur de l'ISO ; CR-CMM est sous licence CC BY-NC 4.0 (usage interne libre,
-  œuvre dérivée ou revente soumises à l'accord écrit de ses auteurs, vérifié le
-  2026-10-12). Aucun ne peut entrer dans un dépôt sous AGPLv3
-  ([ADR-0006](adr-0006-agplv3-licence.md)), pas même leur structure.
-- **Les formats diffèrent.** Chaque référentiel arrive en tableur avec ses propres
-  colonnes : domaine ou pratique, identifiant, question, niveau, preuve attendue, dans un
-  ordre et sous des noms variables.
-- **Les échelles et les niveaux diffèrent.** Certains référentiels se notent en
-  « implémenté, partiel, non », d'autres sur plus de valeurs ; les modèles de maturité
-  rangent leurs points de contrôle par niveau, un niveau n'étant atteint que si tous ses
-  points et ceux des niveaux inférieurs sont tenus. Le score à seuils de NIS 2
-  ([NIS-12](../reference/practices/nis2-compliance.md#6-deadlines-calculations-and-alerts)) ne
-  rend pas cette règle.
+- **The contents are not free.** The titles of ISO/IEC 27002 are protected by
+  ISO's copyright; CR-CMM is under the CC BY-NC 4.0 licence (free internal use,
+  derivative work or resale subject to the written agreement of its authors, checked on
+  2026-10-12). None can enter a repository under the AGPLv3
+  ([ADR-0006](adr-0006-agplv3-licence.md)), not even their structure.
+- **The formats differ.** Each framework arrives as a spreadsheet with its own
+  columns: domain or practice, identifier, question, level, expected evidence, in a
+  variable order and under variable names.
+- **The scales and levels differ.** Some frameworks are scored as
+  "implemented, partial, no", others on more values; maturity models
+  arrange their controls by level, a level being reached only if all its
+  controls and those of the lower levels are held. The NIS 2 threshold score
+  ([NIS-12](../reference/practices/nis2-compliance.md#6-deadlines-calculations-and-alerts)) does not
+  render this rule.
 
-## Décision
+## Decision
 
-1. **Rien du référentiel n'entre dans le dépôt**, ni texte ni structure : l'administrateur
-   importe le référentiel entier, sous la responsabilité de l'organisation, et atteste à
-   l'import qu'elle peut en faire usage. Le dépôt ne livre que l'outillage.
-2. **Le format se règle à l'import, pas dans le code** : un CSV quelconque, dont
-   l'administrateur associe les colonnes aux rôles attendus (domaine, identifiant,
-   question, et s'il y en a, niveau et preuve attendue), avec un aperçu avant
-   l'enregistrement. Un import est **tout ou rien** : une ligne fautive refuse le fichier
-   entier et le compte rendu la désigne.
-3. **L'échelle de réponse appartient au référentiel** : 2 à 6 valeurs, chacune avec un
-   poids de 0 à 1 ; « non applicable », justifié, s'y ajoute toujours. Le score est la
-   moyenne des poids, comme celui de NIS 2 est la moyenne des notes.
-4. **Le niveau atteint suit la règle cumulative des modèles de maturité** : le plus haut
-   niveau dont tous les points applicables, et ceux des niveaux inférieurs, sont notés à
-   une valeur de poids 1. Un référentiel sans niveau n'a qu'un score.
-5. **Les évaluations partagent le registre et le cycle de vie de NIS 2** (`EVA-AAAA-NNNN`,
-   brouillon, en cours, validée, réouverture, preuves, revue périodique, périmètres) : un
-   seul registre des évaluations de conformité, le référentiel en plus. Une évaluation
-   garde la version importée qu'elle évalue ; une version nouvelle se traite par une
-   évaluation nouvelle, comparée à la précédente par les identifiants des points.
+1. **Nothing of the framework enters the repository**, neither text nor structure: the administrator
+   imports the whole framework, under the organisation's responsibility, and attests at
+   import that it may use it. The repository delivers only the tooling.
+2. **The format is set at import, not in the code**: any CSV, whose
+   columns the administrator maps to the expected roles (domain, identifier,
+   question, and if there are any, level and expected evidence), with a preview before
+   saving. An import is **all or nothing**: a faulty row refuses the whole file
+   and the report points to it.
+3. **The answer scale belongs to the framework**: 2 to 6 values, each with a
+   weight from 0 to 1; "not applicable", justified, is always added. The score is the
+   average of the weights, as that of NIS 2 is the average of the scores.
+4. **The level reached follows the cumulative rule of maturity models**: the highest
+   level all of whose applicable controls, and those of the lower levels, are scored at
+   a value of weight 1. A framework without levels only has a score.
+5. **The assessments share the register and life cycle of NIS 2** (`EVA-YYYY-NNNN`,
+   draft, in progress, validated, reopening, evidence, periodic review, perimeters): a
+   single register of compliance assessments, with the framework in addition. An assessment
+   keeps the imported version it assesses; a new version is handled through a new
+   assessment, compared with the previous one by the controls' identifiers.
 
-La spécification est [Évaluations sur référentiels importés](../reference/practices/imported-framework-assessments.md)
-(règles REF).
+The specification is [Assessments against imported frameworks](../reference/practices/imported-framework-assessments.md)
+(REF rules).
 
-## Conséquences
+## Consequences
 
-- Le dépôt reste entièrement sous AGPLv3 ; une organisation n'y trouve aucun référentiel
-  prêt à l'emploi : elle importe le sien, comme le texte du ReCyF.
-- L'association des colonnes rend l'import accessible sans retraiter le tableur, au prix
-  d'un assistant en trois étapes et d'un compte rendu ligne à ligne.
-- Le référentiel NIS 2 garde son fonctionnement (structure embarquée, catégorie d'entité,
-  score sur 3, maturité à seuils) : les deux familles cohabitent dans le même registre.
-- Les réponses portent le libellé et le poids de la valeur choisie : l'échelle ne change
-  plus dès qu'une évaluation vise la version.
+- The repository stays entirely under the AGPLv3; an organisation finds no ready-to-use framework
+  there: it imports its own, like the text of the ReCyF.
+- The column mapping makes the import accessible without reprocessing the spreadsheet, at the cost
+  of a three-step wizard and a row-by-row report.
+- The NIS 2 framework keeps its way of working (embedded structure, entity category,
+  score out of 3, threshold maturity): the two families coexist in the same register.
+- The answers carry the label and the weight of the chosen value: the scale no longer
+  changes once an assessment targets the version.
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **Embarquer des référentiels** comme la structure du ReCyF — écarté : aucun des
-  référentiels visés n'est réutilisable sous AGPLv3.
-- **Imposer un format CSV** (noms de colonnes fixes) — écarté : chaque organisation
-  devrait retraiter son tableur ; l'association des colonnes coûte un écran.
-- **Importer aussi les classeurs XLSX** — reporté : un tableur exporte en CSV, et lire
-  XLSX ajoute une dépendance ; à revoir si les retours le demandent.
-- **Niveau par seuil de score**, comme la maturité de NIS 2 — écarté : un modèle de
-  maturité exige toutes les pratiques d'un niveau, une moyenne élevée ne le prouve pas.
-- **Un registre séparé** pour ces évaluations — écarté : il dupliquerait cycle de vie,
-  preuves, revue périodique, périmètres et console, déjà tenus pour NIS 2.
+- **Embed frameworks** like the ReCyF structure — set aside: none of the
+  targeted frameworks can be reused under the AGPLv3.
+- **Impose a CSV format** (fixed column names) — set aside: each organisation
+  would have to reprocess its spreadsheet; the column mapping costs one screen.
+- **Also import XLSX workbooks** — postponed: a spreadsheet exports to CSV, and reading
+  XLSX adds a dependency; to be revisited if feedback asks for it.
+- **Level by score threshold**, like the NIS 2 maturity — set aside: a maturity
+  model requires all the practices of a level, a high average does not prove it.
+- **A separate register** for these assessments — set aside: it would duplicate the life cycle,
+  evidence, periodic review, perimeters and console, already kept for NIS 2.
 
-## Points soumis au mainteneur
+## Points submitted to the maintainer
 
-Proposés ici, à confirmer avec la spécification : import tout ou rien (point 2) ; règle
-stricte des niveaux, poids 1 exigé (point 4) ; registre commun avec NIS 2 et version figée à
-la réouverture, contrairement à NIS-18 (point 5) ; CSV seul ; plafonds de la spécification
-(5 Mio, 2 000 points, 6 valeurs d'échelle, niveaux 1 à 9).
+Proposed here, to be confirmed with the specification: all-or-nothing import (point 2);
+strict level rule, weight 1 required (point 4); register shared with NIS 2 and version frozen at
+reopening, unlike NIS-18 (point 5); CSV only; caps of the specification
+(5 MiB, 2,000 controls, 6 scale values, levels 1 to 9).
 
-## Décision du mainteneur — 2026-12-05
+## Maintainer's decision — 2026-12-05
 
-**Rejeté** : le chantier F12 est abandonné. La conformité reste centrée sur NIS 2, rendu
-configurable : structure importable en CSV ou XLSX, niveaux par exigence réglés par l'Admin,
-maturité par niveaux ([ADR-0028](adr-0028-configurable-nis2-framework.md)). Deux idées
-d'ici y passent : la règle stricte des niveaux (poids maximal exigé) et la lecture des
-classeurs XLSX. Les règles REF-01 à REF-15 sont retirées.
+**Rejected**: workstream F12 is abandoned. Compliance stays centred on NIS 2, made
+configurable: structure importable as CSV or XLSX, levels per requirement set by the Admin,
+maturity by levels ([ADR-0028](adr-0028-configurable-nis2-framework.md)). Two ideas
+from here carry over: the strict level rule (maximum weight required) and the reading of
+XLSX workbooks. Rules REF-01 to REF-15 are withdrawn.

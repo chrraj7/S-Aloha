@@ -1,53 +1,53 @@
-# ADR-0005 — Nouveau langage visuel à jetons clair/sombre, réalisé en CSS natif
+# ADR-0005 — New token-based light/dark visual language, built in native CSS
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-10-06
-- **Statut** : accepté — supersédé en partie par [ADR-0021](adr-0021-visual-language-v2-dark-and-new-emblem.md) (thème sombre par défaut, couleurs, angles, polices, emblème) ; l'architecture à jetons en CSS natif reste en vigueur
-- **Décideur** : Leipa
+- **Date**: 2026-10-06
+- **Status**: accepted — partly superseded by [ADR-0021](adr-0021-visual-language-v2-dark-and-new-emblem.md) (dark theme by default, colours, corners, fonts, emblem); the token architecture in native CSS remains in force
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-La première interface (fond neutre `#f7f8f9`, accents bleus, police Manrope, coins
-arrondis) était fonctionnelle mais sans identité. Le passage à S-Aloha, plateforme
-multi-processus ([ADR-0003](adr-0003-modular-platform-by-itil-practice.md)), demande
-une navigation capable d'accueillir huit processus, une identité de marque et un mode
-sombre.
+The first interface (neutral background `#f7f8f9`, blue accents, Manrope font, rounded
+corners) was functional but without identity. The move to S-Aloha, a
+multi-practice platform ([ADR-0003](adr-0003-modular-platform-by-itil-practice.md)), calls for
+a navigation able to host eight practices, a brand identity and a dark
+mode.
 
-## Décision
+## Decision
 
-Adopter un langage visuel à **jetons**, réalisé en **CSS natif** dans
-`frontend/src/styles.css`, sans framework CSS
-([ADR-0004](adr-0004-keep-the-dotnet-react-stack.md)) :
+Adopt a **token-based** visual language, built in **native CSS** in
+`frontend/src/styles.css`, without a CSS framework
+([ADR-0004](adr-0004-keep-the-dotnet-react-stack.md)):
 
-- **jetons** en variables CSS sur `:root` (clair, par défaut) et `.dark` (sombre) :
-  fonds, textes, bordures, accents, ombres ;
-- **angles droits** (aucun arrondi) ;
-- police **Jost** ;
-- **sidebar marine** en dégradé (272 px, toujours sombre quel que soit le thème), en
-  sections *Pilotage* / *Processus ITIL* ;
-- **canevas à points** en fond de contenu, avec lueurs de marque en coin ;
-- **bascule clair / sombre**, mémorisée dans le navigateur.
+- **tokens** as CSS variables on `:root` (light, by default) and `.dark` (dark):
+  backgrounds, texts, borders, accents, shadows;
+- **square corners** (no rounding);
+- **Jost** font;
+- **navy sidebar** with a gradient (272 px, always dark whatever the theme), in
+  *Steering* / *ITIL processes* sections;
+- **dotted canvas** as the content background, with brand glows in a corner;
+- **light / dark switch**, remembered in the browser.
 
-Les anciennes variables (`--navy`, `--muted`, `--line`…) sont conservées comme **alias**
-vers les jetons : les pages qui les utilisent en style en ligne suivent le thème sans
-être réécrites.
+The old variables (`--navy`, `--muted`, `--line`…) are kept as **aliases**
+to the tokens: the pages that use them in inline styles follow the theme without
+being rewritten.
 
-Détail des jetons et des composants : [`frontend.md`](../reference/frontend.md#design).
+Detail of the tokens and components: [`frontend.md`](../reference/frontend.md#design).
 
-## Conséquences
+## Consequences
 
-- Toute nouvelle couleur passe par un jeton défini dans les **deux** thèmes ; une couleur
-  en dur dans une page ne suit pas le mode sombre.
-- Les captures d'écran de la documentation antérieures au 2026-10-06 sont obsolètes et
-  doivent être régénérées.
-- La police est chargée depuis Google Fonts : un poste sans accès Internet retombe sur la
-  police système (`system-ui`).
+- Any new colour goes through a token defined in **both** themes; a colour
+  hard-coded in a page does not follow the dark mode.
+- The documentation screenshots earlier than 2026-10-06 are obsolete and
+  must be regenerated.
+- The font is loaded from Google Fonts: a workstation without Internet access falls back on the
+  system font (`system-ui`).
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **Conserver le design précédent** — écarté : pas de structure de navigation pour
-  plusieurs processus, pas de mode sombre, pas d'identité de marque.
-- **Tailwind** — écarté par [ADR-0004](adr-0004-keep-the-dotnet-react-stack.md).
-- **Bibliothèque de composants** (MUI, Ant Design) — écarté : identité visuelle imposée,
-  poids du bundle, et contraire au choix initial d'un frontend sans dépendance UI lourde.
+- **Keep the previous design** — set aside: no navigation structure for
+  several practices, no dark mode, no brand identity.
+- **Tailwind** — set aside by [ADR-0004](adr-0004-keep-the-dotnet-react-stack.md).
+- **Component library** (MUI, Ant Design) — set aside: imposed visual identity,
+  bundle weight, and contrary to the initial choice of a frontend without a heavy UI dependency.

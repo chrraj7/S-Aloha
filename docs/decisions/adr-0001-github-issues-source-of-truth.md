@@ -1,42 +1,42 @@
-# ADR-0001 — GitHub Issues comme source de vérité pour les bugs, la sécurité et le backlog
+# ADR-0001 — GitHub Issues as the source of truth for bugs, security and the backlog
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-10-06
-- **Statut** : accepté
-- **Décideur** : Leipa
+- **Date**: 2026-10-06
+- **Status**: accepted
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-Jusqu'ici, les points à durcir et les défauts connus vivaient dans le `README.md`
-(section « Points de durcissement avant production ») et dans les messages de commit.
-Ce mode a deux défauts :
+Until now, the points to harden and the known defects lived in the `README.md`
+("Hardening points before production" section) and in the commit messages.
+This approach has two flaws:
 
-- pas de statut interrogeable (ouvert/fermé, label) sans relire le fichier ;
-- un tableau markdown dérive inévitablement par rapport à l'état réel du code.
+- no queryable status (open/closed, label) without rereading the file;
+- a markdown table inevitably drifts from the actual state of the code.
 
-## Décision
+## Decision
 
-[GitHub Issues](https://github.com/chrraj7/S-Aloha/issues) est la source de vérité
-pour les bugs, les items de sécurité et le backlog. Chaque item ouvert a une issue, avec
-un label (`bug`, `security`, `enhancement`, `documentation`).
+[GitHub Issues](https://github.com/chrraj7/S-Aloha/issues) is the source of truth
+for bugs, security items and the backlog. Each open item has an issue, with
+a label (`bug`, `security`, `enhancement`, `documentation`).
 
-[`action-plan.md`](../action-plan.md) ne duplique pas les issues : il porte les
-**chantiers** — ce qui demande une intention (un nouveau processus ITIL, le passage aux
-migrations EF), et renvoie vers les issues qui les découpent.
+[`action-plan.md`](../action-plan.md) does not duplicate the issues: it carries the
+**workstreams** — what calls for an intention (a new ITIL practice, the move to
+EF migrations), and points to the issues that break them down.
 
-## Conséquences
+## Consequences
 
-- Un défaut constaté → `gh issue create --label …` ; un défaut corrigé → l'issue est
-  fermée avec la référence du commit.
-- Les constats d'audit restent rédigés dans [`archives/`](../archives/) ; l'issue porte le
-  lien vers ce détail plutôt que de le recopier.
-- Risque accepté : l'historique des issues dépend de GitHub. Atténué par les constats
-  datés conservés dans le dépôt.
+- A defect found → `gh issue create --label …`; a defect fixed → the issue is
+  closed with the commit reference.
+- The audit findings remain written up in [`archives/`](../archives/); the issue carries the
+  link to that detail rather than copying it.
+- Accepted risk: the history of the issues depends on GitHub. Mitigated by the dated
+  findings kept in the repository.
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **Suivi 100 % local** (liste dans un fichier markdown) — écarté : c'est l'état de départ,
-  et il ne permet ni filtrage ni statut.
-- **Outil de ticketing dédié** (Jira, Linear) — écarté : coût d'outillage injustifié pour
-  un projet à un seul décideur ; GitHub Issues est déjà là où vit le code.
+- **100 % local tracking** (list in a markdown file) — set aside: it is the starting state,
+  and it allows neither filtering nor status.
+- **Dedicated ticketing tool** (Jira, Linear) — set aside: unjustified tooling cost for
+  a project with a single decision-maker; GitHub Issues is already where the code lives.

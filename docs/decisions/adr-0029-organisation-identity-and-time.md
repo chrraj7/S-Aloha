@@ -1,89 +1,88 @@
-# ADR-0029 — Identité et heure de l'organisation, réglées par l'Admin
+# ADR-0029 — Identity and time of the organisation, set by the Admin
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-12-07
-- **Statut** : proposé
-- **Décideur** : Leipa
+- **Date**: 2026-12-07
+- **Status**: proposed
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-S-Aloha n'a pas de notion d'organisation. Son nom est écrit en dur dans l'interface et dans
-les courriels ; aucun logo ne se règle. Le temps vient de quatre sources qui ne s'accordent
-pas :
+S-Aloha has no notion of an organisation. Its name is hard-coded in the interface and in
+the emails; no logo can be set. Time comes from four sources that do not agree:
 
-- le serveur calcule « aujourd'hui » en UTC (`DateTime.UtcNow.Date`, une vingtaine
-  d'endroits : console, reporting, retard « à partir du lendemain », date de revue d'un
-  article, année des références) ;
-- l'interface affiche les heures au fuseau du navigateur, et convertit aussi les dates sans
-  heure, stockées à minuit UTC : à l'ouest de Greenwich, une échéance s'affiche la veille ;
-- un service sans fuseau compte ses SLA en UTC ([SLM-14](../reference/practices/service-level-management.md)) ;
-- les fenêtres de la découverte suivent une variable d'environnement (`Discovery:TimeZone`).
+- the server calculates "today" in UTC (`DateTime.UtcNow.Date`, about twenty
+  places: console, reporting, overdue "from the next day", review date of an
+  article, year of the references);
+- the interface shows the times in the browser's time zone, and also converts dates without
+  a time, stored at midnight UTC: west of Greenwich, a due date shows as the day before;
+- a service without a time zone counts its SLAs in UTC ([SLM-14](../reference/practices/service-level-management.md));
+- the discovery's windows follow an environment variable (`Discovery:TimeZone`).
 
-À Papeete (UTC−10), une action passe ainsi « en retard » à 14 h le jour même de son échéance ;
-dans une équipe entre Paris et Mahajanga, une même heure affichée ne désigne pas le même
-instant pour tous. Le résumé quotidien des courriels part 24 heures après le précédent, à une
-heure qui dérive.
+In Papeete (UTC−10), an action thus becomes "overdue" at 14:00 on the very day of its due date;
+in a team spread between Paris and Mahajanga, the same displayed time does not designate the same
+instant for everyone. The daily email digest leaves 24 hours after the previous one, at a
+time that drifts.
 
-## Décision
+## Decision
 
-1. **Un réglage de l'Admin**, Administration › Organisation, une seule ligne en base comme la
-   messagerie ([ADM-60](../reference/administration.md#7-mail-and-storage)), tracé au
-   journal d'audit. Deux blocs dans cette version : **Identité** et **Heure**. Préfixe des
-   règles : **ORG**.
-2. **Sans réglage, rien ne change à l'écran** : sans nom, l'interface dit « S-Aloha » et
-   « Gestion des services IT » ; sans logo, elle montre l'emblème. Le fuseau, lui, prend une
-   valeur dès la mise à niveau (point 4).
-3. **Co-marquage, pas de marque blanche.** Le nom et le logo de l'organisation passent en
-   premier (panneau de navigation, page de connexion, titre de l'onglet, objet des courriels) ;
-   « S-Aloha » reste nommé ; le lien « Code source · AGPLv3 » ne se règle pas
-   ([ADR-0006](adr-0006-agplv3-licence.md) : section 13, et mentions légales de toute
-   interface interactive, section 5 d).
-4. **Une heure de référence : celle de l'organisation.** Les instants restent stockés en UTC.
-   « Aujourd'hui », les retards, les bornes du reporting, l'année des références, le résumé
-   quotidien et les fenêtres de la découverte se calculent dans le fuseau de l'organisation ;
-   toutes les heures s'affichent dans ce fuseau, **pour tous les utilisateurs**, avec le
-   décalage quand le poste est ailleurs. Une **date du calendrier** (échéance, date de revue,
-   jour férié) n'a pas de fuseau : elle n'est jamais convertie. À la mise à niveau, le fuseau
-   vaut `Discovery:TimeZone` s'il est réglé, sinon `Europe/Paris`.
-5. **Un service sans fuseau suit celui de l'organisation**, et non plus UTC ; le journal des
-   versions l'annonce.
-6. **Logo sans risque** : PNG ou WebP (jamais SVG, qui peut porter du script), 512 Ko au plus,
-   type vérifié sur le contenu ; gardé en base, pas dans le stockage S3 qui est optionnel ;
-   servi par l'application, sans changement de la CSP ([ADR-0018](adr-0018-token-in-httponly-cookie-and-csp.md)).
-7. **Lisible sans connexion** : la page de connexion et l'application mobile lisent le nom, le
-   logo, le message et le contact par une route publique, qui ne rend rien d'autre.
+1. **An Admin setting**, Administration › Organisation, a single row in the database like the
+   mail settings ([ADM-60](../reference/administration.md#7-mail-and-storage)), recorded in the
+   audit log. Two blocks in this version: **Identity** and **Time**. Rule
+   prefix: **ORG**.
+2. **Without a setting, nothing changes on screen**: without a name, the interface says "S-Aloha" and
+   "IT service management"; without a logo, it shows the emblem. The time zone, however, takes a
+   value as soon as the upgrade is made (point 4).
+3. **Co-branding, not white-labelling.** The organisation's name and logo come
+   first (navigation panel, sign-in page, tab title, email subject);
+   "S-Aloha" remains named; the "Source code · AGPLv3" link cannot be set
+   ([ADR-0006](adr-0006-agplv3-licence.md): section 13, and the legal notices of any
+   interactive interface, section 5 d).
+4. **One reference time: the organisation's.** Instants remain stored in UTC.
+   "Today", overdue items, the reporting's bounds, the year of the references, the daily
+   digest and the discovery's windows are calculated in the organisation's time zone;
+   all times are shown in this time zone, **for all users**, with the
+   offset when the workstation is elsewhere. A **calendar date** (due date, review date,
+   public holiday) has no time zone: it is never converted. At the upgrade, the time zone
+   is `Discovery:TimeZone` if it is set, otherwise `Europe/Paris`.
+5. **A service without a time zone follows the organisation's**, and no longer UTC; the
+   changelog announces it.
+6. **Risk-free logo**: PNG or WebP (never SVG, which can carry script), 512 KB at most,
+   type checked on the content; kept in the database, not in the S3 storage, which is optional;
+   served by the application, without changing the CSP ([ADR-0018](adr-0018-token-in-httponly-cookie-and-csp.md)).
+7. **Readable without signing in**: the sign-in page and the mobile application read the name, the
+   logo, the message and the contact through a public route, which returns nothing else.
 
-## Conséquences
+## Consequences
 
-- Une vingtaine d'appels à `DateTime.UtcNow.Date` passent par une horloge de l'organisation ;
-  les tests couvrent un fuseau à l'ouest (UTC−10) et un à l'est (UTC+11).
-- Toute date affichée passe déjà par `frontend/src/core/fields.js` (constat 93 de F15) : le
-  fuseau s'y applique en un seul endroit ; les dates du calendrier y ont leur propre fonction.
-- Les champs « date et heure » se saisissent dans le fuseau de l'organisation, quel que soit
-  le poste.
-- L'image de l'API doit porter la base des fuseaux (tzdata) ; un fuseau introuvable met la
-  page Santé en « Dégradé », jamais un repli silencieux sur UTC.
-- `Discovery:TimeZone` ne sert plus qu'à la valeur initiale ; il sort de la documentation
-  d'exploitation à la version suivante.
-- Les SLA d'un service sans fuseau se comptent désormais aux heures de l'organisation.
+- About twenty calls to `DateTime.UtcNow.Date` go through an organisation clock;
+  the tests cover a time zone to the west (UTC−10) and one to the east (UTC+11).
+- Every displayed date already goes through `frontend/src/core/fields.js` (finding 93 of F15): the
+  time zone is applied there in a single place; calendar dates have their own function there.
+- "Date and time" fields are entered in the organisation's time zone, whatever
+  the workstation.
+- The API's image must carry the time zone database (tzdata); a time zone that cannot be found puts the
+  Health page in "Degraded", never a silent fallback on UTC.
+- `Discovery:TimeZone` is now used only for the initial value; it leaves the operations
+  documentation at the next version.
+- The SLAs of a service without a time zone are now counted in the organisation's hours.
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **Marque blanche complète** (S-Aloha jamais nommé) — écartée par le mainteneur : la licence
-  impose de toute façon les mentions légales et l'accès au code ; un fork peut toujours tout
-  changer, le réglage n'a pas à le faciliter.
-- **Heures au fuseau du poste** (comportement actuel) — écarté : dans une équipe répartie, la
-  même heure affichée ne désigne pas le même instant ; les échanges (« rétabli à 09:12 »)
-  deviennent ambigus.
-- **Une préférence de fuseau par utilisateur** — reportée : à ajouter si un besoin réel
-  apparaît ; le décalage affiché suffit à lever l'ambiguïté.
-- **Un fuseau par périmètre** (un site, un fuseau) — reporté : les services portent déjà le
-  leur pour les SLA ; un second niveau compliquerait chaque calcul de jour.
-- **Logo dans le stockage S3** — écarté : le stockage est optionnel, la page de connexion ne
-  doit pas en dépendre.
-- **SVG accepté après nettoyage** — écarté pour cette version : un nettoyeur de SVG est une
-  surface de plus, pour un gain faible.
-- **Identité réglementaire** (raison sociale, identifiant légal, catégorie NIS 2 par défaut,
-  contacts RSSI et DPO) — reportée à un second lot, avec un besoin réel des évaluations NIS 2
-  ou des déclarations.
+- **Complete white-labelling** (S-Aloha never named) — set aside by the maintainer: the licence
+  requires the legal notices and access to the code anyway; a fork can always change
+  everything, the setting does not have to make it easier.
+- **Times in the workstation's time zone** (current behaviour) — set aside: in a distributed team, the
+  same displayed time does not designate the same instant; exchanges ("restored at 09:12")
+  become ambiguous.
+- **A time zone preference per user** — postponed: to be added if a real need
+  appears; the displayed offset is enough to remove the ambiguity.
+- **One time zone per perimeter** (one site, one time zone) — postponed: the services already carry
+  theirs for the SLAs; a second level would complicate every day calculation.
+- **Logo in the S3 storage** — set aside: the storage is optional, the sign-in page must not
+  depend on it.
+- **SVG accepted after sanitising** — set aside for this version: an SVG sanitiser is one more
+  surface, for a small gain.
+- **Regulatory identity** (company name, legal identifier, default NIS 2 category,
+  CISO and DPO contacts) — postponed to a second batch, with a real need from the NIS 2 assessments
+  or the notifications.

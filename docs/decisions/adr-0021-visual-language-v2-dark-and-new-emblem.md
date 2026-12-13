@@ -1,66 +1,66 @@
-# ADR-0021 — Langage visuel v2 : sombre par défaut, nouvel emblème, polices servies par l'application
+# ADR-0021 — Visual language v2: dark by default, new emblem, fonts served by the application
 
-<sub>[← Documentation](../readme.md) · [Toutes les décisions](readme.md)</sub>
+<sub>[← Documentation](../readme.md) · [All decisions](readme.md)</sub>
 
-- **Date** : 2026-10-23
-- **Statut** : accepté — supersède en partie [ADR-0005](adr-0005-token-based-visual-language-in-native-css.md)
-- **Décideur** : Leipa
+- **Date**: 2026-10-23
+- **Status**: accepted — partly supersedes [ADR-0005](adr-0005-token-based-visual-language-in-native-css.md)
+- **Decision-maker**: Leipa
 
-## Contexte
+## Context
 
-Le langage visuel d'[ADR-0005](adr-0005-token-based-visual-language-in-native-css.md) (Jost,
-angles droits, thème clair par défaut, marque « S » sur un carré en dégradé) a donné une
-identité à S-Aloha, mais il paraît daté à côté des plateformes que ses utilisateurs
-fréquentent, en particulier les outils de sécurité comme OpenCTI, pris comme inspiration.
-Trois limites concrètes s'y ajoutent :
+The visual language of [ADR-0005](adr-0005-token-based-visual-language-in-native-css.md) (Jost,
+square corners, light theme by default, "S" mark on a gradient square) gave S-Aloha an
+identity, but it looks dated next to the platforms its users
+work with, in particular security tools such as OpenCTI, taken as inspiration.
+Three concrete limits add to this:
 
-- la police est chargée depuis Google Fonts : une installation sans accès Internet perd sa
-  typographie, et la CSP doit autoriser deux domaines externes ;
-- `--text-tertiary` et, en clair, les textes émeraude et ambre restaient sous 4,5:1 ;
-- la marque, un « S » manuscrit sur un carré, se lit mal en petit et ne se décline pas.
+- the font is loaded from Google Fonts: an installation without Internet access loses its
+  typography, and the CSP must allow two external domains;
+- `--text-tertiary` and, in light mode, the emerald and amber texts stayed below 4.5:1;
+- the mark, a handwritten "S" on a square, reads poorly when small and has no variants.
 
-## Décision
+## Decision
 
-Garder l'architecture d'ADR-0005 (jetons en CSS natif dans `frontend/src/styles.css`,
-classes `:root` / `.dark`, alias historiques, mêmes noms de classes) et en changer le
-langage :
+Keep the architecture of ADR-0005 (tokens in native CSS in `frontend/src/styles.css`,
+`:root` / `.dark` classes, historical aliases, same class names) and change its
+language:
 
-- **Sombre par défaut** : le script de thème d'`index.html` pose `.dark` sauf si
-  l'utilisateur a choisi le mode clair (bascule mémorisée). Les deux thèmes restent complets.
-- **Surfaces en couches** bleu nuit (`--bg-app` → `--bg-surface` → `--bg-surface-raised` →
-  `--bg-surface-hover`) ; barre latérale sur `--bg-nav`, sombre dans les deux thèmes.
-- **Couleurs** : un bleu pour l'action (`--accent-blue`), un turquoise « lagon » pour la
-  marque (`--accent-teal`, `--brand-teal`), statuts inchangés dans leur sens ; tous les
-  textes à 4,5:1 au moins sur toutes les surfaces, dans les deux thèmes ; texte sur aplat
-  d'accent par `--on-accent` ; anneau de focus `--focus-ring`.
-- **Angles adoucis** : `--radius-xs` 3 px à `--radius-lg` 14 px, à la place des angles droits.
-- **Polices** : Geologica pour les titres et les chiffres, IBM Plex Sans pour le texte,
-  IBM Plex Mono pour les références. Licence OFL, fichiers **servis par l'application**
-  (`frontend/src/assets/fonts`), plus d'appel à Google Fonts ; la CSP se resserre
+- **Dark by default**: the theme script of `index.html` sets `.dark` unless
+  the user has chosen light mode (switch remembered). Both themes remain complete.
+- **Layered surfaces** in midnight blue (`--bg-app` → `--bg-surface` → `--bg-surface-raised` →
+  `--bg-surface-hover`); sidebar on `--bg-nav`, dark in both themes.
+- **Colours**: a blue for action (`--accent-blue`), a "lagoon" turquoise for the
+  brand (`--accent-teal`, `--brand-teal`), statuses unchanged in meaning; all
+  texts at 4.5:1 at least on all surfaces, in both themes; text on a solid
+  accent through `--on-accent`; focus ring `--focus-ring`.
+- **Softened corners**: `--radius-xs` 3 px to `--radius-lg` 14 px, instead of square corners.
+- **Fonts**: Geologica for headings and figures, IBM Plex Sans for text,
+  IBM Plex Mono for references. OFL licence, files **served by the application**
+  (`frontend/src/assets/fonts`), no more call to Google Fonts; the CSP tightens
   (`style-src 'self'`, `font-src 'self'`).
-- **Emblème** : un « S » hexagonal d'un seul trait dans un hexagone en filet, avec un
-  losange au départ du trait — le « premier point » d'*Aloha*. Trait en dégradé bleu →
-  turquoise sur fond sombre, encres foncées sur fond clair. Il remplace la marque dans la
-  barre latérale, la barre mobile, la page de connexion et le favicon (`public/favicon.svg`,
-  l'emblème sur une tuile marine arrondie). Le losange devient le repère des sections de
-  navigation et des listes de la console.
+- **Emblem**: a hexagonal "S" drawn in a single stroke inside an outlined hexagon, with a
+  diamond at the start of the stroke — the "first point" of *Aloha*. Stroke with a blue →
+  turquoise gradient on a dark background, dark inks on a light background. It replaces the mark in the
+  sidebar, the mobile bar, the sign-in page and the favicon (`public/favicon.svg`,
+  the emblem on a rounded navy tile). The diamond becomes the marker of the navigation
+  sections and of the console's lists.
 
-Détail des jetons et des composants : [`frontend.md`](../reference/frontend.md#design).
+Detail of the tokens and components: [`frontend.md`](../reference/frontend.md#design).
 
-## Conséquences
+## Consequences
 
-- Les captures d'écran de `docs/screenshots/` sont obsolètes et doivent être régénérées.
-- Environ 480 Ko de polices sont livrés avec l'interface (mis en cache par le navigateur).
-- Un utilisateur qui n'avait jamais touché la bascule passe en sombre, même si son système
-  est en clair ; un clic sur la bascule le ramène en clair durablement.
-- Le dégradé de la marque est réservé à l'emblème, au liseré du lien actif et au
-  soulignement de l'onglet actif : il n'habille ni boutons ni fonds.
+- The screenshots in `docs/screenshots/` are obsolete and must be regenerated.
+- About 480 KB of fonts are delivered with the interface (cached by the browser).
+- A user who had never touched the switch moves to dark, even if their system
+  is in light mode; one click on the switch brings them back to light for good.
+- The brand gradient is reserved for the emblem, the edge of the active link and the
+  underline of the active tab: it dresses neither buttons nor backgrounds.
 
-## Alternatives envisagées
+## Alternatives considered
 
-- **Garder le clair par défaut, en suivant la préférence du système** — écarté : le
-  sombre est l'identité visée ; la bascule reste disponible.
-- **Continuer à charger les polices depuis Google Fonts** — écarté : contraire à
-  l'installation sur site sans Internet et à une CSP sans domaine externe.
-- **Reprendre l'identité d'OpenCTI** (couleurs exactes, emblème) — écarté : inspiration
-  seulement ; S-Aloha garde sa propre marque.
+- **Keep light by default, following the system preference** — set aside:
+  dark is the intended identity; the switch remains available.
+- **Keep loading the fonts from Google Fonts** — set aside: contrary to
+  on-site installation without Internet and to a CSP without an external domain.
+- **Take up OpenCTI's identity** (exact colours, emblem) — set aside: inspiration
+  only; S-Aloha keeps its own brand.
