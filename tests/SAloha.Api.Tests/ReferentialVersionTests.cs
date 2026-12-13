@@ -97,4 +97,22 @@ public class ReferentialVersionTests(ApiFixture api)
         var frozen = await db.Assessments.AsNoTracking().FirstAsync(x => x.Id == id);
         Assert.NotNull(frozen.FrozenRequirementsJson);
     }
+
+    [Fact]
+    public async Task NIS_18_an_assessment_under_the_French_label_names_the_built_in_version_after_the_migration()
+    {
+        var m = api.Client("Manager", "lova.nis18c");
+        var id = (await Json(await m.PostAsJsonAsync("/api/assessments",
+            new { title = "NIS-18 French label", description = "SI", status = (string?)null, entityCategory = Assessment.Important })))
+            .GetProperty("id").GetInt32();
+        await using (var db = api.Database())
+        {
+            // As an assessment created by the French edition, before the EnglishReferentialVersion migration.
+            await db.Assessments.Where(x => x.Id == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.ReferentialVersion, ReferentialStore.FrenchVersion));
+            foreach (var op in new SAloha.Api.Core.Data.Migrations.EnglishReferentialVersion().UpOperations
+                .OfType<Microsoft.EntityFrameworkCore.Migrations.Operations.SqlOperation>())
+                await db.Database.ExecuteSqlRawAsync(op.Sql);
+        }
+        Assert.Equal(ReferentialStore.Version, (await Json(await m.GetAsync($"/api/assessments/{id}"))).GetProperty("referentialVersion").GetString());
+    }
 }

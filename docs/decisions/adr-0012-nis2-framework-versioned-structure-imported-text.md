@@ -33,9 +33,9 @@ mappings do not come from ANSSI.
 
 1. The repository contains only the **factual structure** of the framework, in two CSV
    files embedded in the API (`backend/Modules/ComplianceAssessment/Referential/`):
-   - `objectifs.csv`: number, title and pillar of the 20 objectives, according to the mapping
-     tables published by ANSSI;
-   - `exigences.csv`: code of each requirement (e.g. `5.B.4-EI/EE`), objective, theme,
+   - `objectives.csv` (`objectifs.csv` in the French edition): number, title and pillar of the 20 objectives,
+     according to the mapping tables published by ANSSI, translated into English in this edition;
+   - `requirements.csv` (`exigences.csv` in the French edition): code of each requirement (e.g. `5.B.4-EI/EE`), objective, theme,
      targets (EI/EE or EE) and **numbers** of the ISO 27002:2022 controls, **without titles**,
      presented as **indicative**.
 2. The **text of the requirements is not in the repository**: each organisation imports it

@@ -37,27 +37,34 @@ public static class StructureFile
     public const int MinLevel = 2, MaxLevel = 5;
     public static readonly string[] Pillars = ["Governance", "Protection", "Defence", "Resilience"];
 
-    /// <summary>En-têtes de l'export (NIS-26), relus tels quels par l'import.</summary>
-    public static readonly string[] Header =
-        ["Code", "Objectif", "Titre de l'objectif", "Pilier", "Thématique", "Cibles", "Mesures ISO", "Texte", "Niveau"];
+    /// <summary>Pillar names of a French file (the ANSSI structure), read as the English pillar.</summary>
+    private static readonly Dictionary<string, string> FrenchPillars = new()
+    {
+        ["gouvernance"] = "Governance", ["defense"] = "Defence", ["resilience"] = "Resilience", ["protection"] = "Protection",
+    };
 
+    /// <summary>Headers of the export (NIS-26), read back as they are by the import.</summary>
+    public static readonly string[] Header =
+        ["Code", "Objective", "Objective title", "Pillar", "Theme", "Targets", "ISO controls", "Text", "Level"];
+
+    // English headers, and the French ones of a file prepared for the French edition or from the ANSSI structure.
     private static readonly Dictionary<string, string[]> Aliases = new()
     {
         ["code"] = ["code", "reference", "ref"],
-        ["objective"] = ["objectif", "numero objectif", "numero de l'objectif", "n° objectif", "no objectif"],
-        ["title"] = ["titre de l'objectif", "titre objectif", "intitule de l'objectif"],
-        ["pillar"] = ["pilier"],
-        ["theme"] = ["thematique", "theme"],
-        ["targets"] = ["cibles", "cible"],
-        ["iso"] = ["mesures iso", "mesures iso 27002", "iso 27002", "iso27002"],
-        ["text"] = ["texte", "contenu", "text"],
-        ["level"] = ["niveau"],
+        ["objective"] = ["objective", "objective number", "objective no", "objectif", "numero objectif", "numero de l'objectif", "n° objectif", "no objectif"],
+        ["title"] = ["objective title", "title of the objective", "titre de l'objectif", "titre objectif", "intitule de l'objectif"],
+        ["pillar"] = ["pillar", "pilier"],
+        ["theme"] = ["theme", "thematique"],
+        ["targets"] = ["targets", "target", "cibles", "cible"],
+        ["iso"] = ["iso controls", "iso 27002 controls", "mesures iso", "mesures iso 27002", "iso 27002", "iso27002"],
+        ["text"] = ["text", "content", "texte", "contenu"],
+        ["level"] = ["level", "niveau"],
     };
 
     private static readonly (string Key, string Label)[] Required =
     [
-        ("code", "Code"), ("objective", "Objectif"), ("title", "Titre de l'objectif"), ("pillar", "Pilier"),
-        ("theme", "Thématique"), ("targets", "Cibles"),
+        ("code", "Code"), ("objective", "Objective"), ("title", "Objective title"), ("pillar", "Pillar"),
+        ("theme", "Theme"), ("targets", "Targets"),
     ];
 
     /// <summary>Lignes du fichier, avec leur numéro (en-tête : ligne 1).</summary>
@@ -85,8 +92,8 @@ public static class StructureFile
         var col = Aliases.ToDictionary(a => a.Key, a => header.FindIndex(h => a.Value.Contains(h)));
         var missing = Required.Where(r => col[r.Key] < 0).Select(r => $"“{r.Label}”").ToList();
         if (missing.Count > 0)
-            throw new StructureFileException($"Missing column(s): {string.Join(", ", missing)}. En-tête attendu : "
-                + string.Join(" ; ", Header) + " (Mesures ISO, Texte et Niveau facultatifs).");
+            throw new StructureFileException($"Missing column(s): {string.Join(", ", missing)}. Expected header: "
+                + string.Join("; ", Header) + " (ISO controls, Text and Level optional).");
         if (rows.Count - 1 > MaxRequirements)
             throw new StructureFileException($"{rows.Count - 1} requirements: {MaxRequirements} at most.");
 
@@ -113,14 +120,15 @@ public static class StructureFile
             var title = Cell("title");
             if (title.Length == 0) Error("objective without a title");
             else if (title.Length > 200) Error("objective title longer than 200 characters");
-            var pillar = Pillars.FirstOrDefault(p => Norm(p) == Norm(Cell("pillar")));
+            var pillar = Pillars.FirstOrDefault(p => Norm(p) == Norm(Cell("pillar")))
+                ?? FrenchPillars.GetValueOrDefault(Norm(Cell("pillar")));
             if (pillar is null) Error($"pillar “{Cell("pillar")}” unknown ({string.Join(", ", Pillars)})");
 
             var theme = Cell("theme");
             if (theme.Length == 0) Error("empty theme");
             else if (theme.Length > 150) Error("theme longer than 150 characters");
             var targets = Cell("targets").Replace(" ", "").ToUpperInvariant();
-            if (targets is not ("EI/EE" or "EE")) Error($"cibles « {Cell("targets")} » inconnues (« EI/EE » ou « EE »)");
+            if (targets is not ("EI/EE" or "EE")) Error($"targets “{Cell("targets")}” unknown (“EI/EE” or “EE”)");
             var iso = string.Join(' ', Cell("iso").Split((char[])[' ', '\n', '\r', '\t'], StringSplitOptions.RemoveEmptyEntries));
             if (iso.Length > 300) Error("ISO controls longer than 300 characters");
 
@@ -316,7 +324,7 @@ public static class Xlsx
         {
             "s" => int.TryParse(v, out var i) && i >= 0 && i < shared.Count ? shared[i] : "",
             "inlineStr" => inline ?? "",
-            "b" => v == "1" ? "VRAI" : "FAUX",
+            "b" => v == "1" ? "TRUE" : "FALSE",
             _ => v ?? "",
         };
     }

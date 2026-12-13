@@ -29,13 +29,13 @@ public class ReferentialStructureTests(ApiFixture api)
     private static object Upload(string fileName, byte[] content, string version, bool preview = false) =>
         new { fileName, content = Convert.ToBase64String(content), version, preview };
 
-    private static readonly string[] Header = ["Code", "Objectif", "Titre de l'objectif", "Pilier", "Thématique", "Cibles", "Mesures ISO", "Texte", "Niveau"];
+    private static readonly string[] Header = ["Code", "Objective", "Objective title", "Pillar", "Theme", "Targets", "ISO controls", "Text", "Level"];
 
     /// <summary>Trois exigences : une du ReCyF (niveau 2), deux d'un objectif ajouté, dont une sans niveau.</summary>
     private static string[][] Structure(string pillar = "Protection") =>
     [
         Header,
-        ["1.1-EI/EE", "1", "Recensement des systèmes d’information", "Governance", "Recensement des SI", "EI/EE", "27002:2022-5.9", "Texte de l'organisation", "2"],
+        ["1.1-EI/EE", "1", "Inventory of information systems", "Governance", "IS inventory", "EI/EE", "27002:2022-5.9", "Texte de l'organisation", "2"],
         ["T.1-EI/EE", "30", "Objectif de l'organisation", pillar, "Thème interne", "EI/EE", "", "Mesure interne", "3"],
         ["T.2-EE", "30", "Objectif de l'organisation", pillar, "Thème interne", "EE", "", "", ""],
     ];
@@ -59,8 +59,8 @@ public class ReferentialStructureTests(ApiFixture api)
                 + "<sheets><sheet name=\"Exigences\" sheetId=\"1\" r:id=\"rId7\"/></sheets></workbook>");
             Part("xl/_rels/workbook.xml.rels", "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
                 + "<Relationship Id=\"rId7\" Type=\"worksheet\" Target=\"worksheets/exigences.xml\"/></Relationships>");
-            var shared = rows[0].Select(h => h == "Pilier"
-                ? "<si><r><t>Pi</t></r><r><t>lier</t></r><rPh sb=\"0\" eb=\"1\"><t>ピ</t></rPh></si>"
+            var shared = rows[0].Select(h => h == "Pillar"
+                ? "<si><r><t>Pil</t></r><r><t>lar</t></r><rPh sb=\"0\" eb=\"1\"><t>ピ</t></rPh></si>"
                 : $"<si><t>{SecurityElement.Escape(h)}</t></si>");
             Part("xl/sharedStrings.xml", $"<sst xmlns=\"{main}\">{string.Concat(shared)}</sst>");
             var sheet = new StringBuilder($"<worksheet xmlns=\"{main}\"><sheetData>");
@@ -113,13 +113,13 @@ public class ReferentialStructureTests(ApiFixture api)
         Assert.Equal([3, 4, 5, 6], ex.Errors.Select(e => e.Line));
         Assert.Contains("duplicate", ex.Errors[0].Message);
         Assert.Contains("described differently", ex.Errors[1].Message);
-        Assert.Contains("cibles", ex.Errors[2].Message);
+        Assert.Contains("targets", ex.Errors[2].Message);
         Assert.Contains("level", ex.Errors[3].Message);
 
-        // Une colonne obligatoire manque : le message nomme la colonne.
+        // A required column is missing: the message names the column (French headers are read too).
         var missing = Assert.Throws<StructureFileException>(() =>
             StructureFile.Parse(StructureFile.Read("s.csv", Encoding.UTF8.GetBytes("Code;Objectif\nA;1"))));
-        Assert.Contains("Pilier", missing.Message);
+        Assert.Contains("Pillar", missing.Message);
 
         // Texte multiligne : le numéro de ligne d'une erreur suit le fichier ; apostrophe de l'export retirée.
         var csv = Encoding.UTF8.GetBytes("Code;Objectif;Titre de l'objectif;Pilier;Thématique;Cibles;Texte\n"
@@ -132,6 +132,14 @@ public class ReferentialStructureTests(ApiFixture api)
             "code;OBJECTIF;Titre de l’objectif;pilier;Thematique;cibles;Contenu\nB.3;1;Obj;defence;Thème;EE;'-tiret")));
         Assert.Equal("-tiret", ok.Requirements[0].Text);
         Assert.Equal("Defence", ok.Objectives[0].Pillar);
+
+        // A file of the French edition or from the ANSSI structure: French headers and pillar names, read in English.
+        var french = StructureFile.Parse(StructureFile.Read("s.csv", Encoding.UTF8.GetBytes(
+            "Code;Objectif;Titre de l'objectif;Pilier;Thématique;Cibles;Mesures ISO;Texte;Niveau\n"
+            + "C.1;1;Recensement;Gouvernance;Recensement des SI;EI/EE;;;2\nC.2;12;Incidents;Défense;Gestion des incidents;EE;;;\n"
+            + "C.3;13;Continuité;Résilience;Continuité et reprise d'activité;EE;;;")));
+        Assert.Equal(["Governance", "Defence", "Resilience"], french.Objectives.Select(o => o.Pillar));
+        Assert.True(french.HasLevel);
     }
 
     [Fact]
@@ -219,7 +227,7 @@ public class ReferentialStructureTests(ApiFixture api)
             // Export relu par l'import, sous un autre libellé : mêmes exigences, texte et niveaux compris.
             var export = await Json(await admin.GetAsync($"{Url}/structure/export"));
             var csv = export.GetProperty("csv").GetString()!;
-            Assert.StartsWith("﻿Code;Objectif;Titre de l'objectif;", csv);
+            Assert.StartsWith("﻿Code;Objective;Objective title;Pillar;Theme;Targets;", csv);
             var again = await Json(await admin.PostAsJsonAsync($"{Url}/structure",
                 Upload("export.csv", Encoding.UTF8.GetBytes(csv), "ReCyF test 2.6 bis", preview: true)));
             Assert.Equal(3, again.GetProperty("requirements").GetInt32());
@@ -236,6 +244,29 @@ public class ReferentialStructureTests(ApiFixture api)
         Assert.Equal("Built in", restored.GetProperty("source").GetString());
         Assert.Equal(152, restored.GetProperty("requirements").GetInt32());
         Assert.Equal(20, restored.GetProperty("objectives").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task NIS_22_NIS_26_the_built_in_structure_is_in_English_and_its_export_reads_back()
+    {
+        var admin = api.Client();
+        var current = await Json(await admin.GetAsync(Url));
+        Assert.Equal("Built in", current.GetProperty("source").GetString());
+        var objectives = current.GetProperty("objectives").EnumerateArray().ToList();
+        Assert.Equal(("Inventory of information systems", "Governance"),
+            (objectives[0].GetProperty("title").GetString(), objectives[0].GetProperty("pillar").GetString()));
+        // The pillars of the built-in structure are those the import knows (NIS-26), never the French names.
+        Assert.All(objectives, o => Assert.Contains(o.GetProperty("pillar").GetString(), StructureFile.Pillars));
+        Assert.Equal("IS inventory", objectives[0].GetProperty("requirements")[0].GetProperty("theme").GetString());
+
+        // The export of the built-in structure is read back by the import, unchanged (preview: nothing is saved).
+        var csv = (await Json(await admin.GetAsync($"{Url}/structure/export"))).GetProperty("csv").GetString()!;
+        var again = await Json(await admin.PostAsJsonAsync($"{Url}/structure",
+            Upload("export.csv", Encoding.UTF8.GetBytes(csv), "ReCyF built-in export", preview: true)));
+        Assert.Equal(152, again.GetProperty("requirements").GetInt32());
+        Assert.Equal(0, again.GetProperty("added").GetInt32());
+        Assert.Equal(0, again.GetProperty("retired").GetInt32());
+        Assert.Equal(ReferentialStore.Version, (await Json(await admin.GetAsync(Url))).GetProperty("version").GetString());
     }
 
     [Fact]

@@ -12,7 +12,7 @@ public class SecurityObjective
 {
     public int Id { get; set; }                                   // numéro 1 à 20
     [MaxLength(200)] public string Title { get; set; } = "";
-    [MaxLength(20)] public string Pillar { get; set; } = "";      // Gouvernance, Protection, Défense, Résilience
+    [MaxLength(20)] public string Pillar { get; set; } = "";      // Governance, Protection, Defence, Resilience
     public List<SecurityRequirement> Requirements { get; set; } = new();
 }
 

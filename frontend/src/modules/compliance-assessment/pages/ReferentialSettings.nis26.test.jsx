@@ -6,7 +6,7 @@ import Synthesis from '../components/Synthesis'
 
 const referential = (over = {}) => ({
   version: 'ReCyF 2.6', source: 'Imported', importedBy: 'Hery', importedAt: '2026-12-05T10:00:00Z',
-  embeddedVersion: 'ReCyF v2.5 du 17/03/2026 (version de travail)', newerEmbedded: false,
+  embeddedVersion: 'ReCyF v2.5 of 17/03/2026 (working version)', newerEmbedded: false,
   requirements: 2, withText: 1, withLevel: 1, lastImport: null,
   objectives: [{ id: 1, title: 'Recensement', pillar: 'Governance', requirements: [
     { id: 11, code: '1.1-EI/EE', theme: 'Recensement des SI', forImportant: true, forEssential: true, isoControls: '', text: 'Text', level: 2 },

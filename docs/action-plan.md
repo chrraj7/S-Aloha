@@ -612,7 +612,7 @@ Maintainer's decisions (2026-12-09), on the review of the proposal:
 
 Maintainer's decision of 2026-12-09: after F19, two complements, to be specified in due course.
 - **Tracking of exercises**: the organisation's recovery and crisis exercises, their
-  programme and their results (NIS 2 theme « Exercices, tests et entraînements », exercises, tests and drills).
+  programme and their results (NIS 2 theme “Exercises, tests and drills”).
 - **Steering of the organisation's rebuild capability**: overall view and change
   over time.
 

@@ -18,8 +18,10 @@ public static class ResilienceEvidence
     /// <summary>Type de la preuve (<see cref="AssessmentEvidence.TargetType"/>) : aucun enregistrement visé.</summary>
     public const string Type = "resilience";
 
+    // Theme names of the built-in structure, and those of the ANSSI structure in French (imported, NIS-26).
     private static readonly string[] Themes =
-        ["Cartographie des systèmes d'information", "Continuité et reprise d'activité", "Exercices, tests et entraînements"];
+        ["Information systems mapping", "Business continuity and recovery", "Exercises, tests and drills",
+         "Cartographie des systèmes d'information", "Continuité et reprise d'activité", "Exercices, tests et entraînements"];
 
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
 

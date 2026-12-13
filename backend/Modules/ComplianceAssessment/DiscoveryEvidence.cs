@@ -18,8 +18,10 @@ public static class DiscoveryEvidence
     /// <summary>Type de la preuve (<see cref="AssessmentEvidence.TargetType"/>) : aucun enregistrement visé.</summary>
     public const string Type = "discovery";
 
+    // Theme names of the built-in structure, and those of the ANSSI structure in French (imported, NIS-26).
     private static readonly string[] Themes =
-        ["Recensement des SI", "Cartographie des systèmes d'information", "Maintien en condition opérationnelle et de sécurité"];
+        ["IS inventory", "Information systems mapping", "Operational and security maintenance",
+         "Recensement des SI", "Cartographie des systèmes d'information", "Maintien en condition opérationnelle et de sécurité"];
 
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
 

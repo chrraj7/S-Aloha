@@ -54,9 +54,9 @@ function StructureImport({ onSaved }) {
     <div className="card gap-below">
       <h3 className="setting-title">Import a structure</h3>
       <p className="muted small card-help para-gap">
-        To follow a new version of the ReCyF or adapt it to the organisation: a CSV file (UTF-8, separator “;” or “,”) or an XLSX workbook (first sheet), one line per requirement, with the columns <b>Code</b>, <b>Objectif</b> (number),
-        <b> Titre de l'objectif</b>, <b>Pilier</b> (Governance, Protection, Defence or Resilience), <b>Thématique</b>,
-        <b> Cibles</b> (“EI/EE” or “EE”) and, optional, <b>Mesures ISO</b>, <b>Texte</b> and <b>Niveau</b> (2 to 5). The export above gives this format. A single faulty line refuses the whole file. The imported structure becomes the version in force; validated assessments keep the requirements they assessed.
+        To follow a new version of the ReCyF or adapt it to the organisation: a CSV file (UTF-8, separator “;” or “,”) or an XLSX workbook (first sheet), one line per requirement, with the columns <b>Code</b>, <b>Objective</b> (number),
+        <b> Objective title</b>, <b>Pillar</b> (Governance, Protection, Defence or Resilience), <b>Theme</b>,
+        <b> Targets</b> (“EI/EE” or “EE”) and, optional, <b>ISO controls</b>, <b>Text</b> and <b>Level</b> (2 to 5). The export above gives this format; the French headers and pillar names of the ANSSI structure are read too. A single faulty line refuses the whole file. The imported structure becomes the version in force; validated assessments keep the requirements they assessed.
       </p>
       <div className="import-row">
         <label className="small">Version label
@@ -88,7 +88,7 @@ function StructureImport({ onSaved }) {
         <div className={`banner ${report.preview ? '' : 'ok '}card report-banner`}>
           <b>{report.preview ? 'File checked, nothing is saved yet' : `Version “${report.version}” in force`}</b>:
           {' '}{report.objectives} objective(s), {report.requirements} requirement(s) — {report.added} new,
-          {' '}{report.updated} already known, {report.retired} removed from the structure in force; {report.withText} with text, {report.withLevel} with a level{!report.hasLevel && ' (Niveau column absent: current levels kept)'}.
+          {' '}{report.updated} already known, {report.retired} removed from the structure in force; {report.withText} with text, {report.withLevel} with a level{!report.hasLevel && ' (Level column absent: current levels kept)'}.
           {report.preview && report.sample?.length > 0 && (
             <DataTable wrap={false} className="report-sample" rows={report.sample} rowKey={r => r.code} columns={[
               { h: 'Requirement', v: r => <b>{r.code}</b> },
@@ -185,7 +185,7 @@ export default function ReferentialSettings() {
           {ref.lastImport && <> · last import on {dateTimeFr(ref.lastImport)}</>}.
         </p>
         <p className="muted small card-help tab-intro">
-          S-Aloha provides the structure of the framework (objectives, identifiers, targets, and the numbers of the corresponding ISO 27002 controls according to the ANSSI mapping table, without their titles). The text of the requirements is published by<a href={ANSSI_URL} target="_blank" rel="noreferrer">ANSSI</a>, whose commercial reuse requires authorisation: import it from a CSV file (separator “;” or “,”) with a column “Référence” (or “Code”) and a column “Contenu” (or “Texte”). A later import updates the changed texts without touching the assessments' answers.
+          S-Aloha provides the structure of the framework (objectives, identifiers, targets, and the numbers of the corresponding ISO 27002 controls according to the ANSSI mapping table, without their titles). The text of the requirements is published by<a href={ANSSI_URL} target="_blank" rel="noreferrer">ANSSI</a>, whose commercial reuse requires authorisation: import it from a CSV file (separator “;” or “,”) with a column “Reference” (or “Code”) and a column “Content” (or “Text”); the French headers of the ANSSI file are read too. A later import updates the changed texts without touching the assessments' answers.
         </p>
         {isAdmin
           ? <label className={'btn ghost file-pick' + (busy ? ' is-busy' : '')}>
