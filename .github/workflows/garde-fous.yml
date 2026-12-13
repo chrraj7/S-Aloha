@@ -1,9 +1,9 @@
-# Garde-fous de chaque pull request (scripts/garde-fous.py) : aucun test supprimé, réduit
-# ou désactivé ; outillage de vérification modifié seulement avec l'étiquette `outillage`
-# du mainteneur. Rejoué quand une étiquette change. Classe de risque posée en étiquette
-# d'après les chemins touchés : `risque-doc`, `risque-code` ou `risque-sensible`.
-# Le script qui juge est celui de la BASE (lu par `git show`), jamais celui de la PR : une PR
-# qui modifie scripts/garde-fous.py est jugée par la version déjà fusionnée.
+# Guard rails of each pull request (scripts/garde-fous.py): no test deleted, reduced
+# or disabled; verification tooling changed only with the maintainer's `outillage`
+# label. Run again when a label changes. Risk class set as a label
+# according to the paths touched: `risque-doc`, `risque-code` or `risque-sensible`.
+# The script that judges is the one of the BASE (read with `git show`), never the PR's: a PR
+# that changes scripts/garde-fous.py is judged by the version already merged.
 name: Garde-fous
 
 on:
@@ -13,14 +13,14 @@ on:
 permissions:
   contents: read
 
-# Concurrence par job : une étiquette posée juste après l'ouverture ne doit annuler que
-# l'ancien contrôle Garde-fous, jamais la classe de risque (#243, 2026-11-03). Depuis le
-# 2026-11-11, la classe se recalcule aussi sur `labeled` et `unlabeled` : une écriture qui
-# REMPLACE la liste des étiquettes (pose d'`a-verifier` par l'API « set labels ») avait
-# effacé `risque-sensible` de #298 et `risque-code` de #299 à la seconde où le workflow les
-# avait posées ; sans classe, ANDRANA ne fusionne pas. Le dépôt est public : ces
-# exécutions ne coûtent rien. Reposer une étiquette déjà présente n'émet pas d'événement,
-# le recalcul converge.
+# Concurrency per job: a label set right after opening must cancel only
+# the old Garde-fous check, never the risk class (#243, 2026-11-03). Since
+# 2026-11-11, the class is also recomputed on `labeled` and `unlabeled`: a write that
+# REPLACES the list of labels (setting `a-verifier` through the "set labels" API) had
+# erased `risque-sensible` from #298 and `risque-code` from #299 the second the workflow had
+# set them; without a class, ANDRANA does not merge. The repository is public: these
+# runs cost nothing. Setting a label already present emits no event,
+# the recomputation converges.
 jobs:
   garde-fous:
     name: Garde-fous
@@ -46,9 +46,9 @@ jobs:
 
   risque:
     name: Classe de risque
-    # Ni fork ni Dependabot : leur jeton est en lecture seule (la classe d'une PR de fork est
-    # posée par contributions.yml). Tous les événements, y compris
-    # `labeled` et `unlabeled` : la classe doit survivre à une étiquette posée par-dessus.
+    # Neither fork nor Dependabot: their token is read-only (the class of a fork PR is
+    # set by contributions.yml). All events, including
+    # `labeled` and `unlabeled`: the class must survive a label set on top.
     if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
     concurrency:
       group: risque-${{ github.event.pull_request.number }}
@@ -73,7 +73,7 @@ jobs:
           git show "$BASE:scripts/garde-fous.py" > "$RUNNER_TEMP/garde-fous.py"
           classe=$(python3 "$RUNNER_TEMP/garde-fous.py" "$BASE" "$HEAD" --risque)
           echo "Classe : $classe"
-          # API REST : `gh pr edit` échoue sur la dépréciation des Projects classiques.
+          # REST API: `gh pr edit` fails on the deprecation of Projects (classic).
           actuelles=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '[.[].name] | join(",")')
           for e in risque-doc risque-code risque-sensible; do
             if [ "$e" != "$classe" ] && printf '%s' ",$actuelles," | grep -q ",$e,"; then

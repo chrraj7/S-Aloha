@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Garde-fous d'une pull request : ce qu'elle ne doit pas affaiblir.
+"""Guard rails of a pull request: what it must not weaken.
 
-Trois contrôles sur le diff BASE...HEAD :
+Three checks on the BASE...HEAD diff:
 
-  1. tests      un fichier de test supprimé, moins de tests ou d'assertions dans un
-                fichier modifié, un test désactivé (Skip, .skip, .only, xit) ;
-  2. outillage  un fichier qui vérifie les autres (workflows, scripts de contrôle,
-                configuration des tests) modifié sans l'étiquette `outillage` ;
-  3. risque     la classe de la PR d'après ses chemins : `risque-doc`, `risque-code`
-                ou `risque-sensible` (affichée, et posée en étiquette par le workflow).
+  1. tests      a deleted test file, fewer tests or assertions in a
+                changed file, a disabled test (Skip, .skip, .only, xit);
+  2. tooling    a file that checks the others (workflows, check scripts,
+                test configuration) changed without the `outillage` label;
+  3. risk       the class of the PR according to its paths: `risque-doc`, `risque-code`
+                or `risque-sensible` (shown, and set as a label by the workflow).
 
     python3 scripts/garde-fous.py BASE HEAD [--etiquettes a,b] [--auteur LOGIN]
-    python3 scripts/garde-fous.py BASE HEAD --risque     # n'affiche que la classe
+    python3 scripts/garde-fous.py BASE HEAD --risque     # shows only the class
 
-Sortie non nulle si un garde-fou est franchi.
+Non-zero exit if a guard rail is crossed.
 """
 import argparse
 import fnmatch
@@ -24,14 +24,14 @@ import sys
 TESTS = ('tests/*.cs', 'tests/**/*.cs', 'frontend/src/**/*.test.js', 'frontend/src/**/*.test.jsx',
          'frontend/src/*.test.js', 'frontend/src/*.test.jsx')
 
-# Ce qui vérifie le reste : le modifier demande l'accord du mainteneur (`outillage`).
+# What checks the rest: changing it requires the maintainer's agreement (`outillage`).
 OUTILLAGE = ('.github/*', '.github/**', 'scripts/check-*.py', 'scripts/recette.py',
              'scripts/garde-fous.py', 'scripts/preuve.py', 'scripts/changelog.py',
              'tests/SAloha.Api.Tests/ApiFixture.cs', 'tests/SAloha.Api.Tests/*.csproj',
              'frontend/vite.config.js', 'frontend/package.json')
 
-# Chemins dont une erreur coûte cher : authentification, données, coffre, exposition,
-# dépendances, chaîne de construction. Une PR qui en touche un reste au mainteneur.
+# Paths where a mistake is costly: authentication, data, vault, exposure,
+# dependencies, build chain. A PR that touches one stays with the maintainer.
 SENSIBLE = ('backend/Core/Auth/**', 'backend/Program.cs', 'backend/Core/Data/Migrations/**',
             'backend/Core/Data/AppDbContext.cs', 'backend/Core/Perimeters/**',
             'backend/Modules/ServiceConfigurationManagement/Discovery/CredentialVault.cs',
@@ -39,8 +39,8 @@ SENSIBLE = ('backend/Core/Auth/**', 'backend/Program.cs', 'backend/Core/Data/Mig
             'backend/Dockerfile', 'frontend/Dockerfile', 'frontend/nginx.conf',
             'frontend/package.json', 'frontend/package-lock.json', 'docker-compose*.yml',
             '.github/**', 'scripts/publier-images.sh', 'garage/**', 'demo/annuaire/**') + OUTILLAGE
-# L'outillage de vérification est sensible lui aussi : le modifier passe par la double clé,
-# jamais par une fusion d'office de classe `risque-doc` ou `risque-code`.
+# The verification tooling is sensitive too: changing it goes through the double key,
+# never through an automatic merge of class `risque-doc` or `risque-code`.
 
 DOC = ('docs/**', 'changelog.d/*', '*.md', 'docs/*')
 
@@ -131,7 +131,7 @@ def main(argv):
         if apres[2] > avant[2]:
             problemes.append(f'{p}  test désactivé ou isolé (Skip, .skip, .only, xit…)')
 
-    # 2. Outillage (les mises à jour Dependabot ne changent que des versions épinglées)
+    # 2. Tooling (the Dependabot updates change only pinned versions)
     if 'outillage' not in etiquettes and a.auteur != 'dependabot[bot]':
         for p in chemins:
             if match(p, OUTILLAGE):

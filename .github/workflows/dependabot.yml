@@ -1,11 +1,11 @@
-# Fusion automatique des mises à jour Dependabot, à des conditions explicites, toutes exigées :
-#   1. la PR est ouverte par Dependabot, depuis une branche dependabot/* de ce dépôt ;
-#   2. ses commits sont tous de Dependabot (une PR retouchée par quelqu'un d'autre reste à la main) ;
-#   3. chaque dépendance mise à jour l'est en version corrective ou mineure, d'après le type
-#      que Dependabot écrit lui-même dans ses commits (« update-type: version-update:semver-… ») :
-#      une version majeure (ADR-0004), un type absent ou inconnu laissent la PR à la main.
-# La fusion (squash) est alors programmée, et n'a lieu qu'une fois les contrôles exigés sur main
-# au vert. Le détail de la décision est écrit dans le résumé de l'exécution. Pas d'action tierce.
+# Automatic merge of the Dependabot updates, under explicit conditions, all required:
+#   1. the PR is opened by Dependabot, from a dependabot/* branch of this repository;
+#   2. its commits are all from Dependabot (a PR touched up by someone else stays manual);
+#   3. each updated dependency is updated to a patch or minor version, according to the type
+#      that Dependabot itself writes in its commits ("update-type: version-update:semver-…"):
+#      a major version (ADR-0004), a missing or unknown type leave the PR manual.
+# The merge (squash) is then scheduled, and happens only once the checks required on main
+# are green. The detail of the decision is written in the run summary. No third-party action.
 name: Dependabot
 
 on:
@@ -32,7 +32,7 @@ jobs:
     steps:
       - name: Commits de Dependabot seul, versions corrective ou mineure seulement
         run: |
-          # github.actor se falsifie (zizmor, bot-conditions) : on lit les auteurs des commits.
+          # github.actor can be spoofed (zizmor, bot-conditions): we read the authors of the commits.
           gh pr view "$PR" --json commits > commits.json
           python3 - <<'PY'
           import json, os, re, sys
@@ -44,7 +44,7 @@ jobs:
           autres = sorted({a["login"] for c in commits for a in c["authors"]} - {"dependabot[bot]"})
           if autres:
               refus(f"PR modifiée par {', '.join(autres)}.")
-          # Bloc de métadonnées des commits de Dependabot :
+          # Metadata block of Dependabot's commits:
           #   - dependency-name: …
           #     update-type: version-update:semver-patch
           majs = []
@@ -53,7 +53,7 @@ jobs:
                   nom = bloc.split("\n", 1)[0].strip().strip('"')
                   t = re.search(r"^\s+update-type: (\S+)", bloc, flags=re.M)
                   majs.append((nom, t.group(1) if t else "absent"))
-          majs = list(dict.fromkeys(majs))  # une même dépendance, mise à jour dans plusieurs dossiers
+          majs = list(dict.fromkeys(majs))  # the same dependency, updated in several folders
           if not majs:
               refus("aucune métadonnée de mise à jour dans les commits.")
           admis = {"version-update:semver-patch", "version-update:semver-minor"}

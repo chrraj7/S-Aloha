@@ -1,15 +1,15 @@
-# Circuit des pull requests venues d'un fork (contributions externes). Leur jeton est en
-# lecture seule : ni la classe de risque (garde-fous.yml) ni les étiquettes du circuit ne
-# peuvent être posées depuis leurs propres workflows. Ce workflow les pose depuis la branche
-# par défaut : `contribution-externe`, la classe de risque, `a-verifier` (reposée à chaque
-# poussée : le verdict précédent ne vaut plus pour la nouvelle tête). À la fusion, il
-# remercie l'auteur. Aucun code de la PR n'est exécuté : ses commits sont récupérés comme
-# objets git et seulement comparés (`git diff`, scripts/garde-fous.py --risque).
+# Circuit of the pull requests coming from a fork (external contributions). Their token is
+# read-only: neither the risk class (garde-fous.yml) nor the circuit's labels can
+# be set from their own workflows. This workflow sets them from the default branch:
+# `contribution-externe`, the risk class, `a-verifier` (set again on each
+# push: the previous verdict no longer holds for the new head). On merge, it
+# thanks the author. No code of the PR is run: its commits are fetched as
+# git objects and only compared (`git diff`, scripts/garde-fous.py --risque).
 name: Contributions
 
 on:
-  # Déclencheur sûr ici : seul le script de la branche par défaut s'exécute, jamais le code
-  # de la PR ; aucun champ texte de l'événement n'est interpolé dans une commande.
+  # Safe trigger here: only the script of the default branch runs, never the code
+  # of the PR; no text field of the event is interpolated into a command.
   pull_request_target:  # zizmor: ignore[dangerous-triggers]
     types: [opened, reopened, ready_for_review, synchronize, closed]
 
@@ -54,7 +54,7 @@ jobs:
         run: |
           classe=$(python3 scripts/garde-fous.py "$BASE" "$HEAD" --risque)
           echo "Classe : $classe"
-          # API REST : `gh pr edit` échoue sur la dépréciation des Projects classiques.
+          # REST API: `gh pr edit` fails on the deprecation of Projects (classic).
           actuelles=",$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '[.[].name] | join(",")'),"
           porte() { case "$actuelles" in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
           retirer() {
@@ -68,7 +68,7 @@ jobs:
           done
           poser=(contribution-externe "$classe")
           if [ "$ACTION" = synchronize ]; then
-            # Nouvelle tête : le verdict et la seconde clé portaient sur l'ancienne.
+            # New head: the verdict and the second key concerned the old one.
             for e in verifiee contre-verifiee a-corriger; do retirer "$e"; done
             poser+=(a-verifier)
           elif ! porte verifiee && ! porte a-corriger; then

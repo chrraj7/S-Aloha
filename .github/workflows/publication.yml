@@ -1,12 +1,12 @@
-# Publication d'une version : à chaque tag de version vX.Y.Z poussé par le mainteneur, construit
-# et pousse les images sur le registre GitHub (ghcr.io), étiquetées avec la version, et avec
-# « latest » si c'est la plus haute version publiée.
-# Aucune action tierce hormis checkout (épinglée par SHA, comme dans ci.yml).
+# Release publication: on each vX.Y.Z version tag pushed by the maintainer, builds
+# and pushes the images to the GitHub registry (ghcr.io), tagged with the version, and with
+# "latest" if it is the highest published version.
+# No third-party action except checkout (pinned by SHA, as in ci.yml).
 name: Publication
 
 on:
   push:
-    # Versions seulement : trois nombres, sans suffixe ni préversion (pas de v1.2.3-rc, ni de vX).
+    # Versions only: three numbers, without suffix or pre-release (no v1.2.3-rc, no vX).
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
@@ -15,8 +15,8 @@ permissions:
 jobs:
   images:
     name: Images ghcr.io
-    # Le mainteneur seul publie : un tag poussé par un autre compte ne publie rien. La création
-    # des tags v* est en plus réservée aux administrateurs par une règle du dépôt.
+    # The maintainer alone publishes: a tag pushed by another account publishes nothing. Creating
+    # v* tags is moreover reserved for administrators by a repository rule.
     if: github.actor == github.repository_owner
     runs-on: ubuntu-latest
     permissions:
@@ -32,11 +32,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          # Le filtre du déclencheur laisse passer des zéros en tête (v01.2.3) : refusés ici.
+          # The trigger's filter lets leading zeros through (v01.2.3): refused here.
           motif='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
           [[ "$TAG" =~ $motif ]] || { echo "::error::« $TAG » n'est pas un tag de version vX.Y.Z."; exit 1; }
-          # « latest » suit la plus haute version : une corrective d'une série plus ancienne
-          # (v1.0.4 après v1.1.0) publie son tag sans faire reculer « latest ».
+          # "latest" follows the highest version: a patch release of an older series
+          # (v1.0.4 after v1.1.0) publishes its tag without moving "latest" back.
           plus_haute=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/")' \
             | grep -E "$motif" | sort -V | tail -1)
           if [ "$plus_haute" = "$TAG" ]; then

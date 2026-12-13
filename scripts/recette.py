@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Recette de la pile de démonstration, une fois les données d'exemple chargées.
+"""Acceptance run of the demonstration stack, once the sample data are loaded.
 
     python3 scripts/recette.py http://localhost [--fonctionnalites] [--mcp]
 
-Passe par l'interface (nginx, port 80) comme un navigateur : page d'accueil servie,
-connexion de chaque rôle de démonstration, jeu de données complet lu par l'API, santé
-de la plateforme vue par l'Admin. Avec --fonctionnalites (pile lancée avec le profil
-« fonctionnalites ») : le conteneur « features » doit être joignable par l'API, jeton
-reconnu. Avec --mcp (profil « mcp ») : /mcp répond 404 tant que l'Admin n'a pas activé le
-serveur MCP ; activé, un jeton personnel liste par nginx les sept outils de lecture et en
-appelle un ; coupé de nouveau, 404. Code 1 au premier écart. Lancé par le job Recette de
-la CI (docs/reference/architecture.md § Intégration continue).
+Goes through the interface (nginx, port 80) like a browser: home page served,
+sign-in of each demonstration role, complete data set read through the API, health
+of the platform as seen by the Admin. With --fonctionnalites (stack started with the
+"fonctionnalites" profile): the "features" container must be reachable by the API, token
+recognised. With --mcp ("mcp" profile): /mcp answers 404 as long as the Admin has not enabled the
+MCP server; enabled, a personal token lists the seven read tools through nginx and calls
+one of them; switched off again, 404. Exit code 1 at the first mismatch. Run by the Recette job of
+the CI (docs/reference/architecture.md § Continuous integration).
 """
 import json
 import sys
@@ -25,18 +25,18 @@ COMPTES = {
     'manager': ('demo.manager', 'Demo-Manager-2026'),
     'user': ('demo.user', 'Demo-User-2026'),
 }
-# Au moins ce que charge demo/donnees/charger.py (docs/reference/exploitation.md § Mode démonstration).
+# At least what demo/donnees/charger.py loads (docs/reference/operations.md § Demonstration mode).
 ATTENDU = {
     '/api/services': 5, '/api/agreements': 4, '/api/configuration-items': 9, '/api/incidents': 7,
     '/api/problems': 4, '/api/changes': 4, '/api/requests': 3, '/api/knowledge': 4,
     '/api/improvements': 3,
 }
-# Composants qui doivent être « OK » sur une pile neuve ; les autres peuvent être dégradés
-# (pas de service d'embeddings dans la recette, tâches de fond pas encore passées).
+# Components that must be "OK" on a fresh stack; the others may be degraded
+# (no embedding service in the acceptance run, background tasks not run yet).
 ESSENTIELS = ('Database', 'Directory')
 CONTENEUR = 'Container “features”'
 CONTENEUR_MCP = 'Container “mcp”'
-# MCP-05 ; CAR-21 : la carte d'un service ou d'un CI (cartographie, F19).
+# MCP-05; CAR-21: the map of a service or of a CI (map, F19).
 OUTILS_MCP = {'search', 'get_record', 'similar_cases', 'my_work', 'ci_impact', 'triage_suggestions', 'service_map'}
 ecarts = []
 
@@ -55,7 +55,7 @@ def appel(chemin, jeton=None, corps=None, methode=None, entetes=None):
 
 
 def mcp(jeton, methode, params=None):
-    """Une requête du protocole MCP sur /mcp, par nginx ; la réponse (JSON ou flux SSE) décodée."""
+    """A request of the MCP protocol on /mcp, through nginx; the answer (JSON or SSE stream) decoded."""
     corps = {'jsonrpc': '2.0', 'id': 1, 'method': methode, 'params': params or {}}
     texte = appel('/mcp', jeton, corps, entetes={'Accept': 'application/json, text/event-stream'})
     if isinstance(texte, dict):
@@ -73,7 +73,7 @@ def code_mcp(jeton=None):
 
 
 def recette_mcp(jetons):
-    """MCP-01, MCP-03, MCP-05 : coupé, 404 ; activé, les sept outils par un jeton personnel ; recoupé, 404."""
+    """MCP-01, MCP-03, MCP-05: switched off, 404; enabled, the seven tools through a personal token; switched off again, 404."""
     controle('/mcp absent tant que le serveur MCP est coupé', code_mcp() == 404)
     try:
         appel('/api/admin/features/mcp-server', jetons['admin'], {'enabled': True}, methode='PUT')
@@ -104,7 +104,7 @@ def controle(libelle, ok, detail=''):
 def main():
     accueil = appel('/')
     controle('Interface servie', '<div id="root"' in accueil)
-    # OPT-11 : les routes internes n'existent que sur le port interne de l'API, jamais par nginx.
+    # OPT-11: the internal routes exist only on the API's internal port, never through nginx.
     try:
         appel('/internal/events')
         controle('Routes internes absentes de l\'interface', False, '/internal/events répond 200')

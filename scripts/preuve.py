@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""Preuve d'une pull request : ses tests échouent-ils sans son changement ?
+"""Proof of a pull request: do its tests fail without its change?
 
-Pour chaque côté dont la PR modifie le code (API : `backend/**/*.cs`, tests dans
-`tests/SAloha.Api.Tests` ; conteneur des fonctionnalités optionnelles : `features/**/*.cs`,
-tests dans `tests/SAloha.Features.Tests` ; interface : `frontend/src/**/*.js(x)` hors tests),
-les tests ajoutés ou modifiés par la PR sont rejoués sur le code de la base (copie de travail
-jetable, tests de la PR posés dessus). Au moins un doit échouer (ou ne pas compiler : il
-dépend du code ajouté) ; qu'ils passent à la tête de la PR, les jobs « API » et
-« Interface » le prouvent déjà.
+For each side whose code the PR changes (API: `backend/**/*.cs`, tests in
+`tests/SAloha.Api.Tests`; optional features container: `features/**/*.cs`,
+tests in `tests/SAloha.Features.Tests`; interface: `frontend/src/**/*.js(x)` outside tests),
+the tests added or changed by the PR are run again on the code of the base (throwaway working
+copy, the PR's tests put on top). At least one must fail (or not compile: it
+depends on the added code); that they pass at the head of the PR, the "API" and
+"Interface" jobs already prove.
 
-  - aucun code modifié               → rien à prouver ;
-  - code modifié sans test modifié   → échec ;
-  - tests qui passent déjà sur la base → échec : ils ne prouvent pas le changement.
+  - no code changed                   → nothing to prove;
+  - code changed without a test changed → failure;
+  - tests that already pass on the base → failure: they do not prove the change.
 
-Un changement sans effet observable (refactorisation, renommage) passe par l'étiquette
-`preuve-non-requise`, posée par le mainteneur, puis en relançant le job.
+A change without an observable effect (refactoring, renaming) goes through the
+`preuve-non-requise` label, set by the maintainer, then by running the job again.
 
     python3 scripts/preuve.py BASE HEAD [--etiquettes a,b]
 
-Sortie non nulle si la preuve manque.
+Non-zero exit if the proof is missing.
 """
 import argparse
 import fnmatch
@@ -31,7 +31,7 @@ import sys
 import tempfile
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
-# Projets de tests .NET, par côté : l'API et le conteneur des fonctionnalités optionnelles (ADR-0023).
+# .NET test projects, per side: the API and the optional features container (ADR-0023).
 PROJETS = {'api': 'tests/SAloha.Api.Tests', 'features': 'tests/SAloha.Features.Tests'}
 COTES = ('api', 'features', 'web')
 NOMS = {'api': 'API', 'features': 'Conteneur features', 'web': 'Interface'}
@@ -52,7 +52,7 @@ def est_test_front(p):
 
 
 def cote(p):
-    """('code', côté) pour un fichier de code, ('test', côté) pour un test, (None, None) sinon."""
+    """('code', side) for a code file, ('test', side) for a test, (None, None) otherwise."""
     if p.startswith(PROJETS['features'] + '/') and p.endswith('.cs'):
         return 'test', 'features'
     if p.startswith('tests/') and p.endswith('.cs'):
@@ -69,7 +69,7 @@ def cote(p):
 
 
 def filtre_dotnet(head, fichiers):
-    """Filtre `dotnet test` : les classes des fichiers *Tests.cs touchés."""
+    """`dotnet test` filter: the classes of the touched *Tests.cs files."""
     classes = []
     for p in fichiers:
         texte = git('show', f'{head}:{p}')
@@ -126,7 +126,7 @@ def main(argv):
                     print(f'::error::{NOMS[c]} : aucun fichier *Tests.cs touché, seulement des aides de test.')
                     echecs.append(c)
                     continue
-                # Projet de tests absent de la base (il arrive avec la PR) : dotnet test échoue, ce qui prouve.
+                # Test project missing from the base (it comes with the PR): dotnet test fails, which proves it.
                 code_retour = lancer(['dotnet', 'test', PROJETS[c], '--filter', filtre_dotnet(a.head, classes)], copie)
             else:
                 if lancer(['npm', 'ci', '--no-audit', '--no-fund'], copie / 'frontend'):

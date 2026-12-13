@@ -1,7 +1,7 @@
-# Mises à jour de version, regroupées et hebdomadaires. Les correctifs de
-# sécurité, eux, arrivent dès l'alerte (Dependabot security updates).
-# Les versions majeures sont ignorées : changer de React, de Vite, de .NET ou
-# d'image de base est une décision (ADR-0004), pas une mise à jour de routine.
+# Version updates, grouped and weekly. Security fixes, on the other hand,
+# arrive as soon as the alert is raised (Dependabot security updates).
+# Major versions are ignored: changing React, Vite, .NET or the base
+# image is a decision (ADR-0004), not a routine update.
 version: 2
 updates:
   - package-ecosystem: npm
