@@ -5,7 +5,7 @@ using SAloha.Api.Core.Administration;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Administration › Nettoyage des doublons (ADM-40 à ADM-42).</summary>
+/// <summary>Administration › Duplicate clean-up (ADM-40 to ADM-42).</summary>
 [Collection("api")]
 public class AdminDuplicatesTests(ApiFixture api)
 {
@@ -29,14 +29,14 @@ public class AdminDuplicatesTests(ApiFixture api)
             .Where(p => Id(p.GetProperty("first")) == id || Id(p.GetProperty("second")) == id).ToList();
 
     [Fact]
-    public void ADM_40_titre_normalise()
+    public void ADM_40_normalised_title()
     {
         Assert.Equal("messagerie lente au siege", Duplicates.Normalize("  Messagerie LENTE — au siège !"));
         Assert.Equal(Duplicates.Normalize("Imprimante HS (2e étage)"), Duplicates.Normalize("imprimante hs 2e etage"));
     }
 
     [Fact]
-    public async Task ADM_40_ADM_41_doublon_detecte_puis_fusionne_liens_et_commentaires_reportes()
+    public async Task ADM_40_ADM_41_duplicate_detected_then_merged_links_and_comments_carried_over()
     {
         var admin = api.Client("Admin", "admin.adm41");
         var keep = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident("Messagerie lente adm41")));
@@ -50,7 +50,7 @@ public class AdminDuplicatesTests(ApiFixture api)
         {
             title = "Problème adm41", description = "d", impact = "Medium", urgency = "Medium", category = "Test", affectedService = "Test"
         }));
-        // Le doublon est relié à un changement (reporté) et au même problème que l'incident conservé (pas de lien en double).
+        // The duplicate is linked to a change (carried over) and to the same problem as the kept incident (no duplicated link).
         await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(dup), toReference = Ref(change) }));
         await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(dup), toReference = Ref(problem) }));
         await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(keep), toReference = Ref(problem) }));
@@ -74,7 +74,7 @@ public class AdminDuplicatesTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task ADM_41_ADM_42_fusion_refusee_si_elements_propres_et_paire_ecartee()
+    public async Task ADM_41_ADM_42_merge_refused_if_own_items_and_pair_dismissed()
     {
         var admin = api.Client("Admin", "admin.adm42");
         object Problem() => new { title = "Fuite mémoire adm42", description = "d", impact = "Medium", urgency = "Medium", category = "Test", affectedService = "Test" };

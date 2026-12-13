@@ -15,10 +15,10 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Serveur WS-Management factice en HTTPS local (certificat autosigné), sur le modèle de
-/// WinRM : échange NTLM (défi, puis lecture du message d'authentification du client, sans
-/// vérifier la réponse cryptographique, faute du condensat du mot de passe), puis
-/// Enumerate et Pull sur les classes CIM de l'inventaire. Ne remplace pas un Windows réel.
+/// Fake WS-Management server over local HTTPS (self-signed certificate), modelled on
+/// WinRM: NTLM exchange (challenge, then reading of the client's authentication message, without
+/// checking the cryptographic response, for lack of the password hash), then
+/// Enumerate and Pull on the CIM classes of the inventory. Does not replace a real Windows.
 /// </summary>
 public sealed class FakeWinRmFixture : IAsyncLifetime
 {
@@ -42,7 +42,7 @@ public sealed class FakeWinRmFixture : IAsyncLifetime
         "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:n=\"http://schemas.xmlsoap.org/ws/2004/09/enumeration\" "
         + $"xmlns:w=\"http://schemas.dmtf.org/wbem/wsman/1/wsman.xsd\"><s:Header/><s:Body>{body}</s:Body></s:Envelope>";
 
-    /// <summary>Réponse à une requête : classe désignée par ResourceURI ; les programmes en deux pages (Pull).</summary>
+    /// <summary>Answer to a request: class designated by ResourceURI; the programs in two pages (Pull).</summary>
     private static (int Status, string Body) Answer(XDocument request)
     {
         var uri = request.Descendants().First(e => e.Name.LocalName == "ResourceURI").Value;
@@ -81,11 +81,11 @@ public sealed class FakeWinRmFixture : IAsyncLifetime
         return (200, Envelope($"<{tag}>{context}<{wrapper}>{items}</{wrapper}>{(pull ? end.Replace("w:", "n:") : end)}</{tag}>"));
     }
 
-    /// <summary>Message NTLM de défi (type 2) : drapeaux du client, informations de cible avec horodatage.</summary>
+    /// <summary>NTLM challenge message (type 2): client flags, target information with a timestamp.</summary>
     private static byte[] Challenge(byte[] negotiate)
     {
         var flags = BitConverter.ToUInt32(negotiate, 12) | 0x00800000u | 0x00010000u;   // TARGET_INFO, TARGET_TYPE_DOMAIN
-        flags &= ~0x00000002u;                                                          // pas d'OEM
+        flags &= ~0x00000002u;                                                          // no OEM
         var target = Encoding.Unicode.GetBytes(Domain);
         var info = new List<byte>();
         void Av(ushort id, byte[] value) { info.AddRange(BitConverter.GetBytes(id)); info.AddRange(BitConverter.GetBytes((ushort)value.Length)); info.AddRange(value); }
@@ -103,13 +103,13 @@ public sealed class FakeWinRmFixture : IAsyncLifetime
         message.AddRange(new byte[8]);
         message.AddRange(BitConverter.GetBytes((ushort)info.Count)); message.AddRange(BitConverter.GetBytes((ushort)info.Count));
         message.AddRange(BitConverter.GetBytes(header + target.Length));
-        message.AddRange([10, 0, 0x7C, 0x4F, 0, 0, 0, 15]);   // version 10.0.20348, révision NTLM 15
+        message.AddRange([10, 0, 0x7C, 0x4F, 0, 0, 0, 15]);   // version 10.0.20348, NTLM revision 15
         message.AddRange(target);
         message.AddRange(info);
         return [.. message];
     }
 
-    /// <summary>Domaine et compte d'un message d'authentification NTLM (type 3).</summary>
+    /// <summary>Domain and account of an NTLM authentication message (type 3).</summary>
     private static (string Domain, string User) Account(byte[] authenticate)
     {
         string Field(int at) => Encoding.Unicode.GetString(authenticate, BitConverter.ToInt32(authenticate, at + 4), BitConverter.ToUInt16(authenticate, at));
@@ -152,7 +152,7 @@ public sealed class FakeWinRmFixture : IAsyncLifetime
     public async Task DisposeAsync() => await _app.DisposeAsync();
 }
 
-/// <summary>Collecteur WinRM (CFG-57) contre le serveur WS-Management factice.</summary>
+/// <summary>WinRM collector (CFG-57) against the fake WS-Management server.</summary>
 [Collection("api-cmdb")]
 public class WinRmTests(ApiFixture api, FakeWinRmFixture winrm) : IClassFixture<FakeWinRmFixture>
 {
@@ -172,23 +172,23 @@ public class WinRmTests(ApiFixture api, FakeWinRmFixture winrm) : IClassFixture<
     }
 
     [Fact]
-    public async Task CFG_57_inventaire_Windows_par_NTLM_et_WS_Management()
+    public async Task CFG_57_Windows_inventory_through_NTLM_and_WS_Management()
     {
         var seen = Assert.Single(await Collect(await NewPerimeter("cfg57a")));
         Assert.Contains($"{FakeWinRmFixture.Domain}\\{FakeWinRmFixture.User}", winrm.Authenticated, StringComparer.OrdinalIgnoreCase);
         Assert.Equal(("WinRm", "Server", "srv-win-57.corp.local"), (seen.Source, seen.Type, seen.Hostname));
         Assert.Equal("Microsoft Windows Server 2022 Standard (10.0.20348)", seen.Os);
         Assert.Equal(("Dell", "PowerEdge R650", "SN-WIN-57", "00:15:5D:57:00:01"), (seen.Vendor, seen.Model, seen.SerialNumber, seen.MacAddress));
-        // Programmes sur deux pages (Enumerate puis Pull) ; services actifs seulement.
+        // Programs on two pages (Enumerate then Pull); active services only.
         Assert.Equal(["7-Zip 23.01 (x64)", "Microsoft SQL Server 2019"], seen.Software!.Select(s => s.Name));
         Assert.Equal("MSSQLSERVER", seen.Services);
         Assert.Equal("1433,5986", seen.ListeningPorts);
-        // Connexion entrante sur SQL Server gardée ; celle sur le port WinRM écartée.
+        // Incoming connection on SQL Server kept; the one on the WinRM port discarded.
         Assert.Equal([new Flow(false, "10.57.0.20", 1433)], seen.Flows);
     }
 
     [Fact]
-    public async Task CFG_57_compte_refuse_la_tache_echoue_avec_son_motif()
+    public async Task CFG_57_account_refused_the_task_fails_with_its_reason()
     {
         var error = await Assert.ThrowsAsync<InvalidOperationException>(async () => await Collect(await NewPerimeter("cfg57b"), "other"));
         Assert.Contains("Access refused", error.Message);
@@ -196,7 +196,7 @@ public class WinRmTests(ApiFixture api, FakeWinRmFixture winrm) : IClassFixture<
     }
 
     [Fact]
-    public void CFG_57_un_poste_de_travail_et_les_valeurs_par_defaut_du_constructeur()
+    public void CFG_57_a_workstation_and_the_manufacturer_default_values()
     {
         var seen = WinRmCollector.Build("10.0.0.7", 5986,
             new() { ["Caption"] = ["Microsoft Windows 11 Pro"], ["ProductType"] = ["1"], ["CSName"] = ["PC-07"] },

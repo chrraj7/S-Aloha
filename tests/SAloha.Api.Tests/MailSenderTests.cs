@@ -5,11 +5,11 @@ using SAloha.Api.Core.Platform;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Envoi SMTP réel (ADM-60) contre un serveur factice, sans base ni chiffrement : l'enveloppe et le message.</summary>
+/// <summary>Real SMTP sending (ADM-60) against a fake server, without a database or encryption: the envelope and the message.</summary>
 public class MailSenderTests
 {
     [Fact]
-    public async Task ADM_60_le_message_part_avec_son_enveloppe_et_son_contenu()
+    public async Task ADM_60_the_message_goes_with_its_envelope_and_its_content()
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
@@ -20,7 +20,7 @@ public class MailSenderTests
             Security = MailSettings.NoTls, FromAddress = "support@exemple.test", FromName = "Support",
         };
 
-        // Ni base ni coffre : sans compte SMTP, l'envoi ne lit que les réglages reçus.
+        // Neither database nor vault: without an SMTP account, sending reads only the settings received.
         await new MailSender(null!, null!).SendAsync(settings, ["alice@exemple.test", "bob@exemple.test"], "Incident INC-1", "Bonjour.");
 
         var (commands, data) = await server.WaitAsync(TimeSpan.FromSeconds(10));
@@ -31,7 +31,7 @@ public class MailSenderTests
         Assert.Contains("Bonjour.", data);
     }
 
-    /// <summary>Une session SMTP minimale : rend les commandes reçues et le contenu du message.</summary>
+    /// <summary>A minimal SMTP session: returns the commands received and the content of the message.</summary>
     private static async Task<(List<string> Commands, string Data)> ServeOnce(TcpListener listener)
     {
         using var client = await listener.AcceptTcpClientAsync();

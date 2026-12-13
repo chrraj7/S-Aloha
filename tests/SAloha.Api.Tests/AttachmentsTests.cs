@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Pièces jointes (SOC-25) dans le stockage compatible S3 factice.</summary>
+/// <summary>Attachments (SOC-25) in the fake S3-compatible storage.</summary>
 [Collection("api")]
 public class AttachmentsTests(ApiFixture api, FakeS3Server s3) : IClassFixture<FakeS3Server>
 {
@@ -29,13 +29,13 @@ public class AttachmentsTests(ApiFixture api, FakeS3Server s3) : IClassFixture<F
     {
         var form = new MultipartFormDataContent { { new StringContent("incident"), "type" }, { new StringContent(incident.ToString()), "id" } };
         var file = new ByteArrayContent(bytes);
-        file.Headers.ContentType = new MediaTypeHeaderValue("text/html");   // le type du navigateur est ignoré
+        file.Headers.ContentType = new MediaTypeHeaderValue("text/html");   // the browser's type is ignored
         form.Add(file, "file", name);
         return c.PostAsync("/api/attachments", form);
     }
 
     [Fact]
-    public void SOC_25_un_fichier_sans_extension_est_refuse_avec_un_motif_en_anglais()
+    public void SOC_25_a_file_without_an_extension_is_refused_with_a_reason_in_English()
     {
         var (type, error) = SAloha.Api.Core.Attachments.AttachmentTypes.Check("rapport", Encoding.ASCII.GetBytes("%PDF-1.7"));
         Assert.Null(type);
@@ -43,18 +43,18 @@ public class AttachmentsTests(ApiFixture api, FakeS3Server s3) : IClassFixture<F
     }
 
     [Fact]
-    public async Task SOC_25_pieces_jointes_deposees_verifiees_telechargees_et_retirees()
+    public async Task SOC_25_attachments_uploaded_checked_downloaded_and_removed()
     {
         var agent = api.Client("User", "agent.soc25");
         var inc = await Json(await agent.PostAsJsonAsync("/api/incidents", new { title = "Écran bleu au démarrage", impact = "Low", urgency = "Low" }));
         var pdf = Encoding.ASCII.GetBytes("%PDF-1.7\n% rapport de plantage\n");
-        Assert.Equal(HttpStatusCode.BadRequest, (await Upload(agent, Id(inc), "rapport.pdf", pdf)).StatusCode);   // stockage non activé
+        Assert.Equal(HttpStatusCode.BadRequest, (await Upload(agent, Id(inc), "rapport.pdf", pdf)).StatusCode);   // storage not enabled
         await Json(await Storage(true));
         try
         {
             Assert.Equal(HttpStatusCode.BadRequest, (await Upload(agent, Id(inc), "page.html", Encoding.UTF8.GetBytes("<script>alert(1)</script>"))).StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, (await Upload(agent, Id(inc), "faux.pdf", Encoding.UTF8.GetBytes("MZ exécutable"))).StatusCode);
-            Assert.Equal(HttpStatusCode.BadRequest, (await Upload(agent, Id(inc), "gros.txt", new byte[2 * 1024 * 1024].Select(_ => (byte)'a').ToArray())).StatusCode);   // 1 Mo au plus
+            Assert.Equal(HttpStatusCode.BadRequest, (await Upload(agent, Id(inc), "gros.txt", new byte[2 * 1024 * 1024].Select(_ => (byte)'a').ToArray())).StatusCode);   // 1 MB at most
             Assert.Equal(HttpStatusCode.NotFound, (await Upload(agent, 999999, "rapport.pdf", pdf)).StatusCode);
 
             var a = await Json(await Upload(agent, Id(inc), "../../Rapport de plantage.pdf", pdf));
@@ -69,14 +69,14 @@ public class AttachmentsTests(ApiFixture api, FakeS3Server s3) : IClassFixture<F
             Assert.Equal("attachment", download.Content.Headers.ContentDisposition?.DispositionType);
             Assert.Equal("nosniff", download.Headers.GetValues("X-Content-Type-Options").Single());
 
-            // Retrait : ni un autre utilisateur, mais l'auteur ; l'objet quitte le stockage ; le journal garde la trace.
+            // Removal: not another user, but the author; the object leaves the storage; the log keeps the trace.
             Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", "lecteur.soc25").DeleteAsync($"/api/attachments/{Id(a)}")).StatusCode);
             Assert.Equal(HttpStatusCode.NoContent, (await agent.DeleteAsync($"/api/attachments/{Id(a)}")).StatusCode);
             Assert.DoesNotContain(s3.Objects.Keys, k => k.Contains($"/incident/{Id(inc)}/"));
             await using (var db = api.Database())
                 Assert.Equal(2, await db.AuditEntries.CountAsync(x => x.EntityType == "incident" && x.EntityId == Id(inc) && x.Field == "attachment"));
 
-            // Supprimer l'enregistrement emporte ses pièces jointes, en base et dans le stockage.
+            // Deleting the record takes its attachments with it, in the database and in the storage.
             await Json(await Upload(agent, Id(inc), "capture.png", [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3]));
             var admin = api.Client("Admin", "admin.soc25");
             var preview = await Json(await admin.GetAsync($"/api/incidents/{Id(inc)}/deletion"));

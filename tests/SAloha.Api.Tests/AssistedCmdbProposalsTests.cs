@@ -10,7 +10,7 @@ using SAloha.Api.Core.Perimeters;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>CMDB assistée : file des propositions et décision par les règles des CI (CMA-03).</summary>
+/// <summary>Assisted CMDB: proposal queue and decision through the CI rules (CMA-03).</summary>
 [Collection("api-fonctionnalites")]
 public class AssistedCmdbProposalsTests(ApiFixture api) : IAsyncLifetime
 {
@@ -18,7 +18,7 @@ public class AssistedCmdbProposalsTests(ApiFixture api) : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await using var db = api.Database();
         await db.OptionalFeatures.ExecuteDeleteAsync();
@@ -74,7 +74,7 @@ public class AssistedCmdbProposalsTests(ApiFixture api) : IAsyncLifetime
     };
 
     [Fact]
-    public async Task CMA_03_la_file_montre_les_propositions_du_gestionnaire_et_un_renommage_contraire_a_l_unicite_est_refuse_et_reste_ouvert()
+    public async Task CMA_03_the_queue_shows_the_manager_s_proposals_and_a_renaming_against_uniqueness_is_refused_and_stays_open()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var admin = api.Client();
@@ -94,11 +94,11 @@ public class AssistedCmdbProposalsTests(ApiFixture api) : IAsyncLifetime
         var target = (await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci($"srvpaie-{tag}", perimeter)))).GetProperty("id").GetInt32();
 
         using var host = Factory();
-        await Propose(host, target, "title", existing);                                      // Renommer
-        await Propose(host, target, "operatingSystem", "Windows Server 2019 Standard");      // Normaliser
+        await Propose(host, target, "title", existing);                                      // Rename
+        await Propose(host, target, "operatingSystem", "Windows Server 2019 Standard");      // Normalise
         var gest = As(host, manager, "User");
 
-        // La file du gestionnaire : par tâche, avant et après.
+        // The manager's queue: per task, before and after.
         var all = await Json(await gest.GetAsync($"{Queue}?perimeter={perimeter}"));
         Assert.Equal([("rename", "title"), ("normalize", "operatingSystem")], all.EnumerateArray().Select(p => (p.GetProperty("task").GetString(), p.GetProperty("field").GetString())));
         Assert.Equal(("Win2019 std", false), (all[1].GetProperty("before").GetString(), all[1].GetProperty("stale").GetBoolean()));
@@ -107,14 +107,14 @@ public class AssistedCmdbProposalsTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, (await As(host, "gest.ailleurs", "User").GetAsync($"{Queue}?perimeter={perimeter}")).StatusCode);
         Assert.Equal(0, (await Json(await As(host, "gest.ailleurs", "User").GetAsync(Queue))).GetArrayLength());
 
-        // CMA-03 : accepter passe par les règles des CI ; un nom déjà pris dans l'environnement est refusé (409, CFG-17), la proposition reste.
+        // CMA-03: accepting goes through the CI rules; a name already taken in the environment is refused (409, CFG-17), the proposal stays.
         var rename = all[0].GetProperty("id").GetInt32();
         var request = new HttpRequestMessage(HttpMethod.Put, $"/api/configuration-items/{target}") { Content = JsonContent.Create(Ci(existing, perimeter)) };
         request.Headers.Add("X-S-Aloha-Proposal", rename.ToString());
         Assert.Equal(HttpStatusCode.Conflict, (await gest.SendAsync(request)).StatusCode);
         Assert.Contains((await Json(await gest.GetAsync(Queue))).EnumerateArray(), p => p.GetProperty("id").GetInt32() == rename);
 
-        // Accepter la normalisation : la proposition sort de la file ; la renommer restante, rejetée, en sort aussi.
+        // Accepting the normalisation: the proposal leaves the queue; the remaining rename, rejected, leaves it too.
         var normalize = all[1].GetProperty("id").GetInt32();
         request = new HttpRequestMessage(HttpMethod.Put, $"/api/configuration-items/{target}")
         { Content = JsonContent.Create(Ci($"srvpaie-{tag}", perimeter, "Windows Server 2019 Standard")) };
@@ -126,7 +126,7 @@ public class AssistedCmdbProposalsTests(ApiFixture api) : IAsyncLifetime
             Assert.Equal(("Accepted", "Rejected"), (await db.Proposals.Where(p => p.Id == normalize).Select(p => p.Status).SingleAsync(),
                 await db.Proposals.Where(p => p.Id == rename).Select(p => p.Status).SingleAsync()));
 
-        // La CMDB assistée coupée, la file n'existe pas (OPT-04).
+        // With the Assisted CMDB switched off, the queue does not exist (OPT-04).
         await using (var db = api.Database()) await db.OptionalFeatures.ExecuteDeleteAsync();
         using var off = Factory();
         Assert.Equal(HttpStatusCode.NotFound, (await As(off, manager, "User").GetAsync(Queue)).StatusCode);

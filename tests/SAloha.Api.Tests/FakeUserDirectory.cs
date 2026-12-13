@@ -3,10 +3,10 @@ using SAloha.Api.Core.Auth;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Annuaire de test (INC-13), sans LDAP : le rôle se lit dans l'identifiant — « admin » →
-/// Admin, « manager » ou « chef » → Manager, « inconnu » → absent de l'annuaire,
-/// « annuaire.hs » → annuaire injoignable, sinon User. Les groupes suivent « @groupe ». Comptes
-/// des autres tests : hery.rakoto Admin, lova.rabe Manager.
+/// Test directory (INC-13), without LDAP: the role is read from the identifier — "admin" →
+/// Admin, "manager" or "chef" → Manager, "inconnu" → absent from the directory,
+/// "annuaire.hs" → directory unreachable, otherwise User. The groups follow "@groupe". Accounts
+/// of the other tests: hery.rakoto Admin, lova.rabe Manager.
 /// </summary>
 public sealed class FakeUserDirectory : IUserDirectory
 {
@@ -26,8 +26,8 @@ public sealed class FakeUserDirectory : IUserDirectory
 }
 
 /// <summary>
-/// RED-08 : comptes de l'annuaire de test, sans LDAP — <c>lova.rabe</c>, <c>hery.rakoto</c>, <c>fara.rasoa</c> (casse
-/// ignorée) ; un nom qui contient « annuaire.hs » rend l'annuaire injoignable.
+/// RED-08: accounts of the test directory, without LDAP — <c>lova.rabe</c>, <c>hery.rakoto</c>, <c>fara.rasoa</c> (case
+/// ignored); a name that contains "annuaire.hs" makes the directory unreachable.
 /// </summary>
 public sealed class FakeAccountDirectory : IAccountDirectory
 {

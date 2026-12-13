@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Problèmes et changements, lot 3 : problème sans activité (PRB-32), modèle standard suspendu (CHG-27).</summary>
+/// <summary>Problems and changes, batch 3: problem without activity (PRB-32), suspended standard model (CHG-27).</summary>
 [Collection("api-pratiques")]
 public class ProblemChangeLot3Tests(ApiFixture api)
 {
@@ -19,7 +19,7 @@ public class ProblemChangeLot3Tests(ApiFixture api)
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
 
     [Fact]
-    public async Task PRB_32_probleme_sans_activite_depuis_30_jours_remonte_aux_gestionnaires()
+    public async Task PRB_32_problem_without_activity_for_30_days_goes_up_to_the_managers()
     {
         var m = api.Client("Manager", "chef.prb32");
         object Problem(string title) => new { title, description = "d", impact = "Medium", urgency = "Medium", category = "", affectedService = "", source = "Proactive" };
@@ -35,7 +35,7 @@ public class ProblemChangeLot3Tests(ApiFixture api)
             }
             await db.SaveChangesAsync();
         }
-        // Un commentaire récent est une activité.
+        // A recent comment is activity.
         await Json(await m.PostAsJsonAsync("/api/comments", new { type = "problem", id = Id(active), body = "Relevé des bornes en cours" }));
 
         var console = await Json(await m.GetAsync("/api/console"));
@@ -51,7 +51,7 @@ public class ProblemChangeLot3Tests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CHG_27_l_echec_d_un_changement_standard_suspend_son_modele_jusqu_a_la_revue()
+    public async Task CHG_27_the_failure_of_a_standard_change_suspends_its_model_until_the_review()
     {
         var m = api.Client("Manager", "chef.chg27");
         var u = api.Client("User", "agent.chg27");
@@ -79,14 +79,14 @@ public class ProblemChangeLot3Tests(ApiFixture api)
         await using (var db = api.Database())
             Assert.True(await db.Notifications.AnyAsync(n => n.TargetType == "change" && n.TargetId == Id(c) && n.Event.StartsWith("Standard model suspended")));
 
-        // Revue : gestionnaire, motivée ; le modèle est remis en service.
+        // Review: manager, reasoned; the model is put back into service.
         var review = $"/api/standard-changes/{Id(model)}/review";
         Assert.Equal(HttpStatusCode.Forbidden, (await u.PostAsJsonAsync(review, new { note = "ok" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync(review, new { note = " " })).StatusCode);
         var reviewed = await Json(await m.PostAsJsonAsync(review, new { note = "Instantané absent : étape ajoutée au plan" }));
         Assert.Equal(JsonValueKind.Null, reviewed.GetProperty("suspendedAt").ValueKind);
         Assert.True(reviewed.GetProperty("active").GetBoolean());
-        Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync(review, new { note = "encore" })).StatusCode);   // plus suspendu
+        Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync(review, new { note = "encore" })).StatusCode);   // no longer suspended
         await Json(await u.PostAsJsonAsync("/api/changes", Change()));
     }
 }

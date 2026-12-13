@@ -11,7 +11,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>CMDB assistée : aide au sas (CMA-08), propositions sur les actifs décidées au rapprochement (CFG-40).</summary>
+/// <summary>Assisted CMDB: staging area assistance (CMA-08), proposals on the assets decided at reconciliation (CFG-40).</summary>
 [Collection("api-fonctionnalites")]
 public class AssistedCmdbStagingTests(ApiFixture api) : IAsyncLifetime
 {
@@ -19,7 +19,7 @@ public class AssistedCmdbStagingTests(ApiFixture api) : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await using var db = api.Database();
         await db.OptionalFeatures.ExecuteDeleteAsync();
@@ -55,7 +55,7 @@ public class AssistedCmdbStagingTests(ApiFixture api) : IAsyncLifetime
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
     private static string Ref(JsonElement e) => e.GetProperty("reference").GetString()!;
 
-    /// <summary>Dépôt par le conteneur, sur le port interne (OPT-14) : statut HTTP et corps.</summary>
+    /// <summary>Delivery by the container, on the internal port (OPT-14): HTTP status and body.</summary>
     private static async Task<(int Status, string Body)> Propose(WebApplicationFactory<Program> host, int ci, string field, string after,
         string reasons = "Même rôle, même système : probable doublon.")
     {
@@ -90,7 +90,7 @@ public class AssistedCmdbStagingTests(ApiFixture api) : IAsyncLifetime
         ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
     };
 
-    /// <summary>Un périmètre avec son gestionnaire et un agent (<c>agent.&lt;tag&gt;</c>), la CMDB assistée activée.</summary>
+    /// <summary>A perimeter with its manager and an agent (<c>agent.&lt;tag&gt;</c>), the Assisted CMDB enabled.</summary>
     private async Task<(int Perimeter, string Manager)> SiteAsync(string tag)
     {
         var perimeter = Id(await Json(await api.Client().PostAsJsonAsync("/api/admin/perimeters", new { name = $"Site {tag}" })));
@@ -111,7 +111,7 @@ public class AssistedCmdbStagingTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CMA_08_les_actifs_laisses_au_sas_recoivent_un_CI_candidat_ou_un_type_decides_au_rapprochement()
+    public async Task CMA_08_assets_left_in_the_staging_area_receive_a_candidate_CI_or_a_type_decided_at_reconciliation()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var (perimeter, manager) = await SiteAsync(tag);
@@ -124,7 +124,7 @@ public class AssistedCmdbStagingTests(ApiFixture api) : IAsyncLifetime
         }));
         var usine = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci($"srv-usine-{tag}", elsewhere)));
 
-        // La tâche porte l'option « Analyser avec la CMDB assistée ».
+        // The task carries the "Analyse with the Assisted CMDB" option.
         var job = await Json(await admin.PostAsJsonAsync("/api/discovery/jobs", new
         {
             name = $"Balayage {tag}", scanType = "IpSweep", targetRange = "10.61.0.0/28", frequencyHours = 0, perimeterId = perimeter, assistedCmdb = true,
@@ -146,11 +146,11 @@ public class AssistedCmdbStagingTests(ApiFixture api) : IAsyncLifetime
         }
 
         using var factory = Factory();
-        // OPT-13 : seuls les actifs laissés sans rapprochement par CFG-41 sont remis au conteneur.
+        // OPT-13: only the assets left unreconciled by CFG-41 are handed to the container.
         var read = JsonDocument.Parse(await Internal(factory, $"/internal/discovery/staging?job={Id(job)}")).RootElement;
         Assert.Equal([a1, a2], read.GetProperty("assets").EnumerateArray().Select(a => a.GetProperty("id").GetInt32()));
 
-        // OPT-14 : un CI candidat du périmètre, serveur ou équipement, non retiré ; un type de la liste.
+        // OPT-14: a candidate CI of the perimeter, server or equipment, not retired; a type from the list.
         Assert.Equal(400, (await PropositionActif(factory, a1, "matchedCiId", Id(app).ToString())).Status);
         Assert.Equal(400, (await PropositionActif(factory, a1, "matchedCiId", Id(usine).ToString())).Status);
         Assert.Equal(400, (await PropositionActif(factory, a2, "ciType", "Imprimante")).Status);
@@ -158,16 +158,16 @@ public class AssistedCmdbStagingTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(201, (await PropositionActif(factory, a1, "ciType", "Network")).Status);
         Assert.Equal(201, (await PropositionActif(factory, a2, "ciType", "Workstation", "Ports d'impression ouverts.")).Status);
 
-        // La fiche de l'actif, pour le gestionnaire du périmètre seulement.
+        // The asset record, for the perimeter's manager only.
         var gest = As(factory, manager, "User");
         var shown = (await Json(await gest.GetAsync($"/api/discovery/staging/{a1}/proposals"))).EnumerateArray().ToList();
         Assert.Equal((Ref(server), "Même nom d'hôte que le CI."), (shown[0].GetProperty("candidate").GetProperty("reference").GetString(),
             shown[0].GetProperty("reasons").GetString()));
         Assert.Equal(HttpStatusCode.NotFound, (await As(factory, "gest.ailleurs", "User").GetAsync($"/api/discovery/staging/{a1}/proposals")).StatusCode);
 
-        // CFG-40 décide : rapprocher du candidat l'accepte, et corrige le type proposé.
+        // CFG-40 decides: reconciling with the candidate accepts it, and corrects the proposed type.
         await Json(await gest.PostAsJsonAsync($"/api/discovery/staging/{a1}/reconcile", new { action = "update", targetCiId = Id(server) }));
-        // Ignorer l'actif rejette ses propositions.
+        // Ignoring the asset rejects its proposals.
         await Json(await gest.PostAsync($"/api/discovery/staging/{a2}/ignore", null));
         await using (var db = api.Database())
         {
@@ -177,20 +177,20 @@ public class AssistedCmdbStagingTests(ApiFixture api) : IAsyncLifetime
                 decided.Select(p => (p.Field, p.Status, p.FinalValue)));
         }
 
-        // Une tâche sans l'option : rien n'est remis au conteneur.
+        // A task without the option: nothing is handed to the container.
         await Json(await admin.PutAsJsonAsync($"/api/discovery/jobs/{Id(job)}", new
         {
             name = $"Balayage {tag}", scanType = "IpSweep", targetRange = "10.61.0.0/28", frequencyHours = 0, perimeterId = perimeter, assistedCmdb = false,
         }));
         Assert.Equal(0, JsonDocument.Parse(await Internal(factory, $"/internal/discovery/staging?job={Id(job)}")).RootElement.GetProperty("assets").GetArrayLength());
 
-        // La CMDB assistée coupée, la fiche n'a plus de propositions (OPT-04).
+        // With the Assisted CMDB switched off, the record no longer has proposals (OPT-04).
         await using (var db = api.Database()) await db.OptionalFeatures.ExecuteDeleteAsync();
         using var off = Factory();
         Assert.Equal(HttpStatusCode.NotFound, (await As(off, manager, "User").GetAsync($"/api/discovery/staging/{other}/proposals")).StatusCode);
     }
 
-    /// <summary>Dépôt d'une proposition sur un actif du sas, par le conteneur (OPT-14).</summary>
+    /// <summary>Delivery of a proposal on a staging area asset, by the container (OPT-14).</summary>
     private static async Task<(int Status, string Body)> PropositionActif(WebApplicationFactory<Program> host, int asset, string field, string after,
         string reasons = "Aide au sas.")
     {

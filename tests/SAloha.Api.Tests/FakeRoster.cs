@@ -2,7 +2,7 @@ using SAloha.Api.Core.Auth;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Membres des groupes de rôle pour les tests (ADM-10) ; <see cref="Unavailable"/> simule un annuaire injoignable.</summary>
+/// <summary>Members of the role groups for the tests (ADM-10); <see cref="Unavailable"/> simulates an unreachable directory.</summary>
 public sealed class FakeRoster : IDirectoryRoster
 {
     public static List<RosterEntry> Members { get; } = [];

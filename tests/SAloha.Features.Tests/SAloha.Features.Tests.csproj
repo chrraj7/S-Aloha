@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Tests des conteneurs « features » et « mcp » (dossier Mcp/), sans base ni API : l'hôte seul, par WebApplicationFactory. -->
+  <!-- Tests of the "features" and "mcp" containers (Mcp/ folder), without a database or the API: the host alone, through WebApplicationFactory. -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>

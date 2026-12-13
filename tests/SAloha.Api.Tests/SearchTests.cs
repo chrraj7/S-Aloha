@@ -6,7 +6,7 @@ using SAloha.Api.Core.Search;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Recherche hybride — règles RAG-xx de docs/reference/practices/search.md.</summary>
+/// <summary>Hybrid search — RAG-xx rules of docs/reference/practices/search.md.</summary>
 [Collection("api-seul")]
 public class SearchTests(ApiFixture api)
 {
@@ -17,7 +17,7 @@ public class SearchTests(ApiFixture api)
         return JsonDocument.Parse(body).RootElement;
     }
 
-    /// <summary>L'indexation se fait en tâche de fond : on attend que la recherche voie la cible.</summary>
+    /// <summary>Indexing happens in the background: we wait for the search to see the target.</summary>
     private async Task<JsonElement> WaitFor(string query, string reference, string? types = null)
     {
         var client = api.Client("User", "tiana.ravelo");
@@ -40,7 +40,7 @@ public class SearchTests(ApiFixture api)
     private async Task<string> PublishedArticle(string title, string content)
     {
         var manager = api.Client("Manager", "lova.rabe");
-        // KB-16 : un autre compte rédige, le gestionnaire publie.
+        // KB-16: another account writes, the manager publishes.
         var a = await Json(await api.Client("User", "redacteur.search").PostAsJsonAsync("/api/knowledge", new { title, description = "", articleType = "Solution", content, keywords = "" }));
         await Json(await manager.PutAsJsonAsync($"/api/knowledge/{a.GetProperty("id").GetInt32()}",
             new { title, description = "", status = "Published", articleType = "Solution", content, keywords = "" }));
@@ -48,7 +48,7 @@ public class SearchTests(ApiFixture api)
     }
 
     [Fact]
-    public void Decoupage_en_passages_avec_recouvrement()
+    public void Splitting_into_overlapping_passages()
     {
         Assert.Empty(Chunker.Split("  "));
         Assert.Single(Chunker.Split("Un.\n\nDeux.\n\nTrois."));
@@ -56,29 +56,29 @@ public class SearchTests(ApiFixture api)
         var chunks = Chunker.Split(longText, 800, 100);
         Assert.Equal(2, chunks.Count);
         Assert.Equal(800, chunks[0].Length);
-        // Le second passage reprend les 100 derniers caractères du premier.
+        // The second passage takes up the last 100 characters of the first one.
         Assert.Equal(1500 - 700, chunks[1].Length);
     }
 
     [Fact]
-    public async Task Seul_le_contenu_valide_est_indexe()
+    public async Task Only_validated_content_is_indexed()
     {
         var reference = await PublishedArticle("Redémarrer le connecteur SAP-RFC9 bloqué",
             "Arrêter le service SAP-RFC9, vider la file, puis redémarrer.");
         await WaitFor("SAP-RFC9", reference);
-        // Le lexical est cherché avant le vectoriel : la première réponse qui voit l'article peut
-        // tomber pendant l'écriture de l'index et ne le trouver que par le second. Une nouvelle
-        // recherche lit l'index écrit, comme dans les autres tests de ce fichier.
+        // The lexical search runs before the vector one: the first response that sees the article may
+        // come while the index is being written and find it only through the second. A new
+        // search reads the written index, as in the other tests of this file.
         var hit = await WaitFor("SAP-RFC9", reference);
         Assert.True(hit.GetProperty("lexical").GetBoolean());
 
-        // Un brouillon n'est pas indexé (RAG-01).
+        // A draft is not indexed (RAG-01).
         var manager = api.Client("Manager", "lova.rabe");
         var draft = await Json(await manager.PostAsJsonAsync("/api/knowledge", new { title = "Brouillon ZK47Q", description = "", articleType = "FAQ", content = "ZK47Q", keywords = "" }));
-        await WaitFor("SAP-RFC9", reference);    // la file a traité les enregistrements suivants
+        await WaitFor("SAP-RFC9", reference);    // the queue has processed the following records
         Assert.False(await Finds("ZK47Q", draft.GetProperty("reference").GetString()!));
 
-        // Un incident n'entre dans l'index qu'une fois résolu, avec sa résolution.
+        // An incident enters the index only once resolved, with its resolution.
         var user = api.Client("User", "tiana.ravelo");
         object Incident(string status, string? resolution) => new
         {
@@ -106,7 +106,7 @@ public class SearchTests(ApiFixture api)
         Assert.True(hit.GetProperty("lexical").GetBoolean());
     }
 
-    /// <summary>Attend que la recherche NE voie PLUS la cible (retrait traité en tâche de fond).</summary>
+    /// <summary>Waits for the search to NO LONGER see the target (removal processed in the background).</summary>
     private async Task WaitGone(string query, string reference)
     {
         for (var i = 0; i < 50; i++)
@@ -118,10 +118,10 @@ public class SearchTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Un_enregistrement_qui_quitte_un_statut_indexe_sort_de_l_index()
+    public async Task A_record_that_leaves_an_indexed_status_leaves_the_index()
     {
         var manager = api.Client("Manager", "lova.rabe");
-        // Article publié puis archivé (RAG-01).
+        // Article published then archived (RAG-01).
         var reference = await PublishedArticle("Procédure XJ-ARCHIVE", "Contenu XJ-ARCHIVE");
         await WaitFor("XJ-ARCHIVE", reference);
         var article = await Json(await manager.GetAsync("/api/knowledge?q=XJ-ARCHIVE"));
@@ -130,7 +130,7 @@ public class SearchTests(ApiFixture api)
             new { title = "Procédure XJ-ARCHIVE", description = "", status = "Archived", articleType = "Solution", content = "Contenu XJ-ARCHIVE", keywords = "" }));
         await WaitGone("XJ-ARCHIVE", reference);
 
-        // Problème établi puis rouvert.
+        // Problem established then reopened.
         var p = await Json(await manager.PostAsJsonAsync("/api/problems", new
         {
             title = "Problème QW-ROUVERT", description = "d", impact = "Medium", urgency = "Medium", category = "Test", affectedService = "Test", source = "Proactive"
@@ -145,8 +145,8 @@ public class SearchTests(ApiFixture api)
         await Json(await manager.PutAsJsonAsync($"/api/problems/{pid}", Problem("Under analysis")));
         await Json(await manager.PutAsJsonAsync($"/api/problems/{pid}", Problem("Known error")));
         await WaitFor("QW-ROUVERT", pref);
-        // Réouverture permise depuis Résolu (PRB-10) : Erreur connue → Résolu → En analyse.
-        // Une erreur connue se résout par une action corrective terminée (PRB-12).
+        // Reopening allowed from Resolved (PRB-10): Known error → Resolved → Under analysis.
+        // A known error is resolved through a completed corrective action (PRB-12).
         var raci = new[]
         {
             new { role = "R", assigneeType = "User", assigneeId = "lova.rabe", assigneeDisplayName = "Lova" },
@@ -160,7 +160,7 @@ public class SearchTests(ApiFixture api)
         await Json(await manager.PutAsJsonAsync($"/api/problems/{pid}", Problem("Under analysis")));
         await WaitGone("QW-ROUVERT", pref);
 
-        // Incident résolu puis supprimé (Admin).
+        // Incident resolved then deleted (Admin).
         var user = api.Client("User", "tiana.ravelo");
         var inc = await Json(await user.PostAsJsonAsync("/api/incidents", new
         {
@@ -180,44 +180,44 @@ public class SearchTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task La_recherche_vectorielle_trouve_les_reformulations()
+    public async Task Vector_search_finds_rewordings()
     {
         var reference = await PublishedArticle("Lenteurs de la messagerie le lundi matin",
             "La purge hebdomadaire fragmente l'index de la base Exchange. Replanifier la purge la nuit.");
         await WaitFor("messagerie", reference);
-        // « courriel lent » ne partage aucune racine avec le texte : seul le vecteur le rapproche (RAG-05).
+        // "courriel lent" shares no root with the text: only the vector brings it closer (RAG-05).
         var hit = await WaitFor("courriel lent", reference);
         Assert.True(hit.GetProperty("semantic").GetBoolean());
         Assert.False(hit.GetProperty("lexical").GetBoolean());
     }
 
     [Fact]
-    public async Task Un_vecteur_ecrit_en_base_par_un_autre_processus_est_vu_sans_rechargement()
+    public async Task A_vector_written_to_the_database_by_another_process_is_seen_without_reloading()
     {
-        // ADR-0022 : la similarité est calculée dans PostgreSQL (pgvector). Un vecteur écrit
-        // par un autre processus (autre instance de l'API, restauration, futur serveur MCP)
-        // compte dès son écriture, sans recharger de copie en mémoire.
+        // ADR-0022: the similarity is computed in PostgreSQL (pgvector). A vector written
+        // by another process (another API instance, a restore, a future MCP server)
+        // counts as soon as it is written, without reloading a copy in memory.
         var reference = await PublishedArticle("Badge refusé au portique ZB-NORD", "Réenrôler le badge au poste de garde ZB-NORD.");
         await WaitFor("ZB-NORD", reference);
         var vecteur = (await new FakeEmbeddingClient().EmbedAsync(["imprimante"], TimeSpan.FromSeconds(1)))![0];
         await using (var db = api.Database())
             await db.SearchPassages.Where(p => p.Reference == reference)
                 .ExecuteUpdateAsync(s => s.SetProperty(p => p.Embedding, vecteur));
-        // « impression » ne partage aucun mot avec l'article : seul le vecteur écrit en base le rapproche.
+        // "impression" shares no word with the article: only the vector written in the database brings it closer.
         var hit = await WaitFor("impression", reference);
         Assert.True(hit.GetProperty("semantic").GetBoolean());
         Assert.False(hit.GetProperty("lexical").GetBoolean());
     }
 
     [Fact]
-    public async Task Sans_service_d_embeddings_la_recherche_reste_lexicale()
+    public async Task Without_an_embedding_service_search_stays_lexical()
     {
         var reference = await PublishedArticle("Certificat expiré sur le portail QX-PORTAIL", "Renouveler le certificat du portail QX-PORTAIL.");
         await WaitFor("QX-PORTAIL", reference);
         FakeEmbeddingClient.Available = false;
         try
         {
-            // RAG-02 : pas d'erreur, le lexical répond seul.
+            // RAG-02: no error, the lexical search answers alone.
             var hit = await WaitFor("certificat QX-PORTAIL", reference);
             Assert.False(hit.GetProperty("semantic").GetBoolean());
         }
@@ -225,7 +225,7 @@ public class SearchTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Cas_similaires_a_un_incident()
+    public async Task Similar_cases_of_an_incident()
     {
         var reference = await PublishedArticle("VPN: disconnections of mobile staff",
             "Update the VPN client; increase the idle timeout of the gateway.");
@@ -248,7 +248,7 @@ public class SearchTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Etat_et_reconstruction_reserves_a_l_admin()
+    public async Task State_and_rebuild_reserved_for_the_admin()
     {
         var user = api.Client("User", "tiana.ravelo");
         Assert.Equal(HttpStatusCode.Forbidden, (await user.GetAsync("/api/search/status")).StatusCode);
@@ -259,12 +259,12 @@ public class SearchTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Plancher_de_similarite_calibre_a_0_47()
+    public async Task Similarity_floor_calibrated_at_0_47()
     {
-        // RAG-07, RAG-10 : vecteur du passage = 3 (imprimer) + 3 (messagerie) + 3 (lenteur) + 3 (vpn)
-        // + 1 (bureau, haché) ; requête « impression » = le seul groupe « imprimer ». Similarité :
-        // 3 / √37 ≈ 0,493, sous l'ancien plancher (0,5), au-dessus du plancher calibré (0,47).
-        // Aucun mot commun (« impress » contre « imprim ») : seul le sens peut le trouver.
+        // RAG-07, RAG-10: passage vector = 3 (imprimer) + 3 (messagerie) + 3 (lenteur) + 3 (vpn)
+        // + 1 (bureau, hashed); query "impression" = the "imprimer" group alone. Similarity:
+        // 3 / √37 ≈ 0.493, below the old floor (0.5), above the calibrated floor (0.47).
+        // No common word ("impress" against "imprim"): only the meaning can find it.
         var reference = await PublishedArticle("Imprimer", "messagerie lenteur vpn bureau");
         await WaitFor("bureau", reference);
         var hit = await WaitFor("impression", reference);
@@ -273,15 +273,15 @@ public class SearchTests(ApiFixture api)
     }
 
     /// <summary>
-    /// Le simulacre d'embeddings place un mot à la même dimension d'une exécution à l'autre.
-    /// Haché par <c>string.GetHashCode()</c>, aléatoire par processus, un mot d'un autre test
-    /// tombait parfois sur la dimension du mot cherché et ajoutait un résultat (RAG-13 instable).
+    /// The embedding fake puts a word on the same dimension from one run to another.
+    /// Hashed by <c>string.GetHashCode()</c>, random per process, a word from another test
+    /// sometimes fell on the dimension of the searched word and added a result (RAG-13 flaky).
     /// </summary>
     [Fact]
-    public async Task Le_simulacre_d_embeddings_est_le_meme_d_une_execution_a_l_autre()
+    public async Task The_embedding_fake_is_the_same_from_one_run_to_another()
     {
         var vecteur = (await new FakeEmbeddingClient().EmbedAsync(["kq77"], TimeSpan.FromSeconds(1)))![0];
-        // FNV-1a 32 bits de « kq77 », modulo les 1020 dimensions hors synonymes, après les 4 des synonymes.
+        // FNV-1a 32 bits of "kq77", modulo the 1020 dimensions outside the synonyms, after the 4 of the synonyms.
         Assert.Equal(447, Array.FindIndex(vecteur, x => x != 0));
         Assert.Equal(1, vecteur.Count(x => x != 0));
     }

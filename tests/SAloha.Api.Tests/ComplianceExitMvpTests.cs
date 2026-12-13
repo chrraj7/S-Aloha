@@ -5,7 +5,7 @@ using SAloha.Api.Modules.ComplianceAssessment;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Conformité NIS 2 : preuves (NIS-08), comparaison (NIS-09), plan de traitement des écarts (NIS-14), revue périodique (NIS-16), export (NIS-17), Mon travail du pilote.</summary>
+/// <summary>NIS 2 compliance: evidence (NIS-08), comparison (NIS-09), gap treatment plan (NIS-14), periodic review (NIS-16), export (NIS-17), the lead's My work.</summary>
 [Collection("api-pratiques")]
 public class ComplianceExitMvpTests(ApiFixture api)
 {
@@ -22,7 +22,7 @@ public class ComplianceExitMvpTests(ApiFixture api)
         ownerType = "User", ownerId = owner, ownerDisplayName = owner, nextAssessmentDate = next, perimeterId
     };
 
-    /// <summary>Évaluation entièrement répondue : 3 partout sauf la première exigence (1, « Inventaire partiel »).</summary>
+    /// <summary>Assessment fully answered: 3 everywhere except the first requirement (1, "Inventaire partiel").</summary>
     private async Task<(int Id, string Reference, string GapCode)> Answered(HttpClient manager, string title, int firstScore = 1, int? perimeterId = null)
     {
         var created = await Json(await manager.PostAsJsonAsync("/api/assessments", Dto(title, null, perimeterId: perimeterId)));
@@ -37,7 +37,7 @@ public class ComplianceExitMvpTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task NIS_14_17_ecart_avec_son_action_et_export()
+    public async Task NIS_14_17_gap_with_its_action_and_export()
     {
         var m = api.Client("Manager", "nis14.manager");
         var (id, _, code) = await Answered(m, "NIS-14");
@@ -51,7 +51,7 @@ public class ComplianceExitMvpTests(ApiFixture api)
         Assert.Equal(improvement.GetProperty("reference").GetString(), gap.GetProperty("action").GetProperty("reference").GetString());
         Assert.Equal("Proposed", gap.GetProperty("action").GetProperty("status").GetString());
 
-        // NIS-17 : une ligne par exigence évaluée, écart et action liée compris ; lisible de tous.
+        // NIS-17: one row per assessed requirement, gap and linked action included; readable by everyone.
         var export = await Json(await api.Client("User", "nis14.auditeur").GetAsync($"/api/assessments/{id}/export"));
         var rows = export.GetProperty("rows").EnumerateArray().ToList();
         var row = rows.Single(r => r.GetProperty("code").GetString() == code);
@@ -64,35 +64,35 @@ public class ComplianceExitMvpTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task NIS_16_prochaine_evaluation_et_relance()
+    public async Task NIS_16_next_assessment_and_follow_up()
     {
         var m = api.Client("Manager", "nis16.manager");
         var (id, reference, _) = await Answered(m, "NIS-16");
         var url = $"/api/assessments/{id}";
 
-        // Validée sans date : 12 mois après la validation.
+        // Validated without a date: 12 months after validation.
         var validated = await Json(await m.PutAsJsonAsync(url, Dto("NIS-16", "Validated")));
         var next = validated.GetProperty("nextAssessmentDate").GetDateTime();
         Assert.Equal(DateTime.UtcNow.Date.AddMonths(12), next.Date);
 
-        // Figée, l'évaluation garde sa date modifiable ; le reste ne l'est pas.
+        // Frozen, the assessment keeps its date editable; the rest is not.
         var yesterday = DateTime.UtcNow.Date.AddDays(-1);
         await Json(await m.PutAsJsonAsync(url, Dto("NIS-16", "Validated", yesterday)));
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Dto("NIS-16 renommée", "Validated", yesterday))).StatusCode);
 
-        // Échéance atteinte : relance au pilote, une seule fois.
+        // Due date reached: reminder to the lead, only once.
         await Json(await api.Client().PostAsync("/api/notifications/run", null));
         await Json(await api.Client().PostAsync("/api/notifications/run", null));
         var events = (await Json(await api.Client("User", "nis.pilote").GetAsync("/api/notifications"))).GetProperty("items").EnumerateArray()
             .Where(n => n.GetProperty("reference").GetString() == reference).Select(n => n.GetProperty("event").GetString()).ToList();
         Assert.Single(events, e => e!.StartsWith("Assessment to renew"));
-        // Console du gestionnaire : relance « À renouveler » (Revues échues).
+        // Manager's console: "To renew" follow-up (Overdue reviews).
         var due = (await Json(await m.GetAsync("/api/console"))).GetProperty("management").GetProperty("reviewsDue").EnumerateArray();
         Assert.Contains(due, d => d.GetProperty("reference").GetString() == reference && d.GetProperty("status").GetString() == "To renew");
     }
 
     [Fact]
-    public async Task NIS_08_preuves_reliees_a_une_reponse()
+    public async Task NIS_08_evidence_linked_to_an_answer()
     {
         var m = api.Client("Manager", "nis08.manager");
         var u = api.Client("User", "nis08.user");
@@ -109,14 +109,14 @@ public class ComplianceExitMvpTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.BadRequest, (await u.PostAsJsonAsync(url, new { reference = "CHG-1999-9999" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await u.PostAsJsonAsync(url, new { reference = "n'importe quoi" })).StatusCode);
 
-        // Le questionnaire et l'export portent la preuve.
+        // The questionnaire and the export carry the evidence.
         requirement = Requirement(await Json(await u.GetAsync($"/api/assessments/{id}/questionnaire")), code);
         Assert.Equal(reference, requirement.GetProperty("evidence")[0].GetProperty("reference").GetString());
         var row = (await Json(await u.GetAsync($"/api/assessments/{id}/export"))).GetProperty("rows").EnumerateArray()
             .Single(r => r.GetProperty("code").GetString() == code);
         Assert.Equal(reference, row.GetProperty("evidence").GetString());
 
-        // Validée, l'évaluation est figée : ni ajout ni retrait (NIS-06).
+        // Validated, the assessment is frozen: neither adding nor removing (NIS-06).
         var evidenceId = evidence.GetProperty("id").GetInt32();
         await Json(await m.PutAsJsonAsync($"/api/assessments/{id}", Dto("NIS-08", "Validated")));
         Assert.Equal(HttpStatusCode.BadRequest, (await u.DeleteAsync($"/api/assessments/{id}/evidence/{evidenceId}")).StatusCode);
@@ -133,7 +133,7 @@ public class ComplianceExitMvpTests(ApiFixture api)
             .Single(r => r.GetProperty("code").GetString() == code);
 
     [Fact]
-    public async Task NIS_09_comparaison_de_deux_evaluations_du_meme_perimetre()
+    public async Task NIS_09_comparison_of_two_assessments_of_the_same_perimeter()
     {
         var admin = api.Client();
         var (before, _, code) = await Answered(admin, "NIS-09 avant", firstScore: 1);
@@ -149,7 +149,7 @@ public class ComplianceExitMvpTests(ApiFixture api)
         Assert.Equal(2, only.GetProperty("delta").GetInt32());
         Assert.Contains(c.GetProperty("objectives").EnumerateArray(), o => o.GetProperty("score").GetProperty("delta").GetDouble() > 0);
 
-        // Autre périmètre, ou elle-même : refusé.
+        // Another perimeter, or itself: refused.
         var usine = (await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Usine NIS-09" }))).GetProperty("id").GetInt32();
         var (elsewhere, _, _) = await Answered(admin, "NIS-09 usine", perimeterId: usine);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync($"/api/assessments/{after}/compare/{elsewhere}")).StatusCode);
@@ -157,20 +157,20 @@ public class ComplianceExitMvpTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task NIS_mes_evaluations_ouvertes_dans_mon_travail()
+    public async Task NIS_my_open_assessments_in_my_work()
     {
         var m = api.Client("Manager", "nismt.manager");
         var open = await Json(await m.PostAsJsonAsync("/api/assessments", Dto("Mon travail ouverte", null, owner: "nismt.pilote")));
         var (validatedId, _, _) = await Answered(m, "Mon travail validée");
         await Json(await m.PutAsJsonAsync($"/api/assessments/{validatedId}", Dto("Mon travail validée", "Validated", owner: "nismt.pilote")));
 
-        // Le pilote voit son évaluation ouverte dans Mon travail ; une évaluation validée n'y est plus.
+        // The lead sees their open assessment in My work; a validated assessment is no longer there.
         var mine = (await Json(await api.Client("User", "nismt.pilote").GetAsync("/api/console"))).GetProperty("myAssignments").EnumerateArray().ToList();
         Assert.Contains(mine, a => a.GetProperty("type").GetString() == "assessment" && a.GetProperty("id").GetInt32() == open.GetProperty("id").GetInt32()
                                    && a.GetProperty("status").GetString() == "Draft");
         Assert.DoesNotContain(mine, a => a.GetProperty("type").GetString() == "assessment" && a.GetProperty("id").GetInt32() == validatedId);
 
-        // Un autre compte ne la voit pas dans son Mon travail.
+        // Another account does not see it in their My work.
         var other = (await Json(await api.Client("User", "nismt.autre").GetAsync("/api/console"))).GetProperty("myAssignments").EnumerateArray();
         Assert.DoesNotContain(other, a => a.GetProperty("type").GetString() == "assessment");
     }

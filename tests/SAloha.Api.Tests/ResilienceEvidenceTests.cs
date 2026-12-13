@@ -8,8 +8,8 @@ using SAloha.Api.Modules.ComplianceAssessment;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Cartographie et résilience, étape 4 (F19) : preuve calculée de la résilience pour NIS 2 (CAR-19) et indicateurs du
-/// reporting de la configuration (CAR-20), dans le périmètre de l'évaluation ou les périmètres gérés.
+/// Map and resilience, step 4 (F19): computed resilience evidence for NIS 2 (CAR-19) and indicators of the
+/// configuration reporting (CAR-20), within the assessment's perimeter or the managed perimeters.
 /// </summary>
 [Collection("api-cmdb")]
 public class ResilienceEvidenceTests(ApiFixture api)
@@ -36,7 +36,7 @@ public class ResilienceEvidenceTests(ApiFixture api)
         ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
     };
 
-    /// <summary>Au siège : une VM qui héberge un serveur d'application, lui-même relié à un service Élevée, au RTO et RPO cibles.</summary>
+    /// <summary>At headquarters: a VM that hosts an application server, itself linked to a High service, with target RTO and RPO.</summary>
     private async Task<(HttpClient Admin, int Siege, JsonElement Vm, JsonElement App, JsonElement Svc)> Setup(string tag)
     {
         var admin = api.Client("Admin", $"admin.{tag}");
@@ -61,11 +61,11 @@ public class ResilienceEvidenceTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CAR_19_etat_de_la_resilience_fige_dans_le_perimetre_de_l_evaluation()
+    public async Task CAR_19_state_of_resilience_frozen_within_the_assessment_s_perimeter()
     {
         const string tag = "car19";
         var (admin, siege, vm, app, svc) = await Setup(tag);
-        // La VM : durée 1 h et un test réussi la semaine dernière ; le serveur d'application : 2 h, dernier test échoué.
+        // The VM: duration 1 h and a successful test last week; the application server: 2 h, last test failed.
         await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(vm)}/reconstruction", new { rebuildHours = 1 }));
         await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(app)}/reconstruction", new { rebuildHours = 2 }));
         await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(vm)}/restoration-tests", new { testedOn = DateTime.UtcNow.Date.AddDays(-7), result = "Successful" }));
@@ -93,12 +93,12 @@ public class ResilienceEvidenceTests(ApiFixture api)
         Assert.Equal($"Resilience of {date}", evidence.GetProperty("reference").GetString());
         var content = evidence.GetProperty("content").GetString()!;
         Assert.Contains($"perimeter “Siège {tag}”", content);
-        // 3 h estimées (la VM 1 h, puis le serveur 2 h) : le RTO cible de 4 h est tenu.
+        // 3 h estimated (the VM 1 h, then the server 2 h): the target RTO of 4 h is held.
         Assert.Contains("Services in service: 1, of which 1 mapped (at least one CI), 1 with target RTO and RPO, 1 whose estimated rebuild duration meets the target RTO", content);
-        Assert.Contains("Critical components: 2, of which 0 with a complete rebuild sheet", content);   // aucune procédure
+        Assert.Contains("Critical components: 2, of which 0 with a complete rebuild sheet", content);   // no procedure
         Assert.Contains("Restoration tests of mapped CIs (2): 1 successful within the last 12 months, 1 whose last one failed, 0 never tested", content);
 
-        // Une seule par réponse, à côté de celle de la découverte ; l'export la cite par son titre daté.
+        // Only one per answer, next to the discovery one; the export cites it by its dated title.
         await Json(await user.PostAsync($"/api/assessments/{id}/responses/{Id(cartographie)}/discovery-evidence", null));
         await Json(await user.PostAsync($"/api/assessments/{id}/responses/{Id(cartographie)}/resilience-evidence", null));
         var again = await Json(await user.PostAsync($"/api/assessments/{id}/responses/{Id(cartographie)}/resilience-evidence", null));
@@ -112,7 +112,7 @@ public class ResilienceEvidenceTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CAR_20_indicateurs_de_la_resilience_dans_le_reporting_de_la_configuration()
+    public async Task CAR_20_resilience_indicators_in_the_configuration_reporting()
     {
         const string tag = "car20";
         var (admin, siege, vm, app, svc) = await Setup(tag);
@@ -125,7 +125,7 @@ public class ResilienceEvidenceTests(ApiFixture api)
         Assert.Equal(2, r.GetProperty("critical").GetInt32());
         Assert.Equal(0, r.GetProperty("criticalComplete").GetDouble());
         Assert.Equal(50, r.GetProperty("testsUpToDate").GetDouble());
-        // Un User ne gère rien : pas d'indicateurs de résilience.
+        // A User manages nothing: no resilience indicators.
         var user = await Json(await api.Client("User", $"user.{tag}").GetAsync($"/api/reports/dashboard/configuration?perimeter={siege}"));
         Assert.Equal(JsonValueKind.Null, user.GetProperty("resilience").ValueKind);
     }

@@ -12,8 +12,8 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Réglages de la CMDB assistée (CMA-12) : tâches proposées, CI au plus par analyse, paires au plus par requête, aide au
-/// sas ; bornes, journal d'audit (OPT-07), lecture par les gestionnaires et par le conteneur.
+/// Assisted CMDB settings (CMA-12): offered tasks, CIs at most per analysis, pairs at most per request, staging area
+/// assistance; bounds, audit log (OPT-07), reading by the managers and by the container.
 /// </summary>
 [Collection("api-fonctionnalites")]
 public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
@@ -22,7 +22,7 @@ public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await ResetAsync();
     }
@@ -43,7 +43,7 @@ public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
         await db.SaveChangesAsync();
     }
 
-    /// <summary>Un hôte neuf relit l'état des fonctionnalités (la garde le garde en mémoire) ; port interne du conteneur.</summary>
+    /// <summary>A fresh host reads the state of the features again (the guard keeps it in memory); internal port of the container.</summary>
     private WebApplicationFactory<Program> Factory() => new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
         .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
         .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "S-Aloha")
@@ -71,7 +71,7 @@ public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
         return JsonDocument.Parse(body).RootElement.GetProperty("message").GetString()!;
     }
 
-    /// <summary>Lecture du conteneur sur le port interne : statut HTTP et corps.</summary>
+    /// <summary>Reading by the container on the internal port: HTTP status and body.</summary>
     private static async Task<(int Status, string Body)> Internal(WebApplicationFactory<Program> host, string path)
     {
         var parts = path.Split('?');
@@ -89,7 +89,7 @@ public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
         tasks = tasks ?? ["rename", "normalize", "reclassify", "merge", "relate", "criticality"], maxItems, pairsPerRequest = pairs, stagingHelp = staging,
     };
 
-    /// <summary>Un périmètre neuf, son gestionnaire et un CI en service.</summary>
+    /// <summary>A fresh perimeter, its manager and a CI in service.</summary>
     private async Task<(int Perimeter, string Manager, int Ci)> SiteAsync()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
@@ -113,11 +113,11 @@ public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CMA_12_les_reglages_par_defaut_se_modifient_chaque_changement_est_trace_et_une_tache_retiree_ne_se_lance_plus()
+    public async Task CMA_12_the_default_settings_can_be_changed_each_change_is_traced_and_a_withdrawn_task_no_longer_runs()
     {
         var admin = api.Client();
         var defaults = await Json(await admin.GetAsync(Path));
-        // CMA-11 : Normaliser, Fusionner et Relier, sous 70 % de précision mesurée, sont coupées par défaut.
+        // CMA-11: Normalise, Merge and Link, below 70 % measured precision, are switched off by default.
         Assert.Equal(["rename", "reclassify", "criticality"], defaults.GetProperty("tasks").EnumerateArray().Select(t => t.GetString()));
         Assert.Equal((500, 50, true), (defaults.GetProperty("maxItems").GetInt32(), defaults.GetProperty("pairsPerRequest").GetInt32(),
             defaults.GetProperty("stagingHelp").GetBoolean()));
@@ -125,7 +125,7 @@ public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
         await EnableAsync();
         long last;
         await using (var db = api.Database()) last = await db.AuditEntries.MaxAsync(a => (long?)a.Id) ?? 0;
-        // Les tâches se rangent dans l'ordre de la liste, sans doublon.
+        // The tasks are ordered as in the list, without duplicates.
         var saved = await Json(await admin.PutAsJsonAsync(Path, Settings(["reclassify", "rename", "rename"], maxItems: 20, pairs: 10)));
         Assert.Equal(["rename", "reclassify"], saved.GetProperty("tasks").EnumerateArray().Select(t => t.GetString()));
         await using (var db = api.Database())
@@ -138,15 +138,15 @@ public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
             ], lines.Select(a => (a.Field, a.OldValue, a.NewValue)));
             Assert.All(lines, a => Assert.Equal(("setting", "Features"), (a.EntityType, a.Reference)));
             last = lines[^1].Id;
-            // La fonctionnalité reste activée : les réglages ne touchent qu'à leur colonne.
+            // The feature stays enabled: the settings only touch their column.
             Assert.True((await db.OptionalFeatures.AsNoTracking().SingleAsync(f => f.Key == FeatureCatalog.AssistedCmdb)).Enabled);
         }
-        // Une demande qui ne change rien n'écrit rien (OPT-07).
+        // A request that changes nothing writes nothing (OPT-07).
         await Json(await admin.PutAsJsonAsync(Path, Settings(["rename", "reclassify"], maxItems: 20, pairs: 10)));
         await using (var db = api.Database()) Assert.False(await db.AuditEntries.AnyAsync(a => a.Id > last));
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("Manager", "lova.rabe").PutAsJsonAsync(Path, Settings())).StatusCode);
 
-        // Les gestionnaires lisent ce qui les concerne ; une tâche retirée ne se lance pas, la limite réglée vaut.
+        // The managers read what concerns them; a withdrawn task does not run, the set limit applies.
         var (perimeter, manager, ci) = await SiteAsync();
         using var factory = Factory();
         var gest = As(factory, manager, "User");
@@ -160,7 +160,7 @@ public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Accepted, (await gest.PostAsJsonAsync("/api/assisted-cmdb/analyses",
             new { perimeterId = perimeter, tasks = new[] { "reclassify" } })).StatusCode);
 
-        // Le conteneur lit les mêmes réglages sur le port interne.
+        // The container reads the same settings on the internal port.
         var (status, body) = await Internal(factory, $"/internal/features/{FeatureCatalog.AssistedCmdb}/settings");
         Assert.Equal(200, status);
         Assert.Equal(10, JsonDocument.Parse(body).RootElement.GetProperty("pairsPerRequest").GetInt32());
@@ -172,7 +172,7 @@ public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
     [InlineData("rename", 501, 50, "CIs at most per analysis")]
     [InlineData("rename", 500, 9, "Pairs at most per request")]
     [InlineData("rename", 500, 51, "Pairs at most per request")]
-    public async Task CMA_12_un_reglage_hors_de_ses_bornes_est_refuse(string task, int maxItems, int pairs, string expected)
+    public async Task CMA_12_a_setting_out_of_its_bounds_is_refused(string task, int maxItems, int pairs, string expected)
     {
         var res = await api.Client().PutAsJsonAsync(Path, Settings([task], maxItems, pairs));
         Assert.Contains(expected, await Message(res, HttpStatusCode.BadRequest));
@@ -181,7 +181,7 @@ public class AssistedCmdbSettingsTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CMA_12_l_aide_au_sas_coupee_ne_remet_plus_d_actif_au_conteneur()
+    public async Task CMA_12_staging_assistance_switched_off_no_longer_hands_assets_to_the_container()
     {
         var (perimeter, _, _) = await SiteAsync();
         await EnableAsync();

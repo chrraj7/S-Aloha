@@ -6,9 +6,9 @@ using Microsoft.EntityFrameworkCore;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Cartographie de la CMDB et résilience, étape 1 (F19) : tiers (CAR-01), type Données et ses relations (CAR-02, CAR-03),
-/// cibles de continuité d'un service (CAR-04), cartes d'un service, d'un CI et de la CMDB (CAR-05 à CAR-08), dégradation de
-/// proche en proche (CAR-09), fiche de reconstruction et tests de restauration (CAR-15, CAR-17).
+/// CMDB map and resilience, step 1 (F19): tiers (CAR-01), Data type and its relationships (CAR-02, CAR-03),
+/// continuity targets of a service (CAR-04), maps of a service, a CI and the CMDB (CAR-05 to CAR-08), step-by-step
+/// degradation (CAR-09), rebuild sheet and restoration tests (CAR-15, CAR-17).
 /// </summary>
 [Collection("api-cmdb")]
 public class CartographyTests(ApiFixture api)
@@ -27,7 +27,7 @@ public class CartographyTests(ApiFixture api)
     {
         title = $"{title}-{tag}", ciType = type, environment = "Production", status,
         ownerType = "User", ownerId = $"owner.{tag}", ownerDisplayName = "Propriétaire",
-        // Une application en service porte sa gouvernance (CFG-43) ; un équipement physique son identification (CFG-44).
+        // An application in service carries its governance (CFG-43); a physical equipment its identification (CFG-44).
         appCode = type == "Application" ? $"APP-{tag}-{title}".ToUpperInvariant() : null,
         businessUnit = type == "Application" ? "Sinistres" : null,
         businessOwnerType = type == "Application" ? "User" : null, businessOwnerId = type == "Application" ? $"metier.{tag}" : null,
@@ -53,7 +53,7 @@ public class CartographyTests(ApiFixture api)
             ownerType = "User", ownerId = $"svc.{tag}", ownerDisplayName = "Responsable", rtoHours = rto, rpoHours = rpo,
         }));
 
-    /// <summary>Service ← portail (Supporte) ; portail Lit données ; VM Héberge portail ; hôte physique Héberge VM ; données Dépend de moteur.</summary>
+    /// <summary>Service ← portal (Supports); portal Reads data; VM Hosts portal; physical host Hosts VM; data Depends on engine.</summary>
     private async Task<(HttpClient M, JsonElement Svc, JsonElement App, JsonElement Data, JsonElement Engine, JsonElement Vm, JsonElement Host)> Setup(string tag)
     {
         var m = api.Client("Manager", $"chef.{tag}");
@@ -76,34 +76,34 @@ public class CartographyTests(ApiFixture api)
             .ToDictionary(n => n.GetProperty("reference").GetString()!);
 
     [Fact]
-    public async Task CAR_02_CAR_03_donnees_et_leurs_relations()
+    public async Task CAR_02_CAR_03_data_and_their_relationships()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
         var m = api.Client("Manager", $"chef.{tag}");
         var data = await Create(m, "base-client", "Data", tag);
-        Assert.Equal((8, 2), (data.GetProperty("rtoHours").GetInt32(), data.GetProperty("rpoHours").GetInt32()));   // RTO et RPO gardés
+        Assert.Equal((8, 2), (data.GetProperty("rtoHours").GetInt32(), data.GetProperty("rpoHours").GetInt32()));   // RTO and RPO kept
         var app = await Create(m, "crm", "Application", tag);
         var other = await Create(m, "erp", "Application", tag);
         var srv = await Create(m, "srv", "Server", tag);
 
-        // Une relation de données va d'une application vers des données.
+        // A data relationship goes from an application to data.
         var wrong = await m.PostAsJsonAsync($"/api/configuration-items/{Id(srv)}/relations", new { type = "Reads", targetReference = Ref(data) });
         Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync($"/api/configuration-items/{Id(app)}/relations", new { type = "Writes", targetReference = Ref(srv) })).StatusCode);
-        // Une seule application propriétaire.
+        // A single owner application.
         await Relate(m, app, "Owns", data);
         var second = await m.PostAsJsonAsync($"/api/configuration-items/{Id(other)}/relations", new { type = "Owns", targetReference = Ref(data) });
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
         await Relate(m, other, "Reads", data);
 
-        // CAR-03 : la perte des données touche les applications qui les possèdent ou les lisent.
+        // CAR-03: the loss of the data affects the applications that own or read them.
         var impact = await Json(await m.GetAsync($"/api/configuration-items/{Id(data)}/impact"));
         var downstream = impact.GetProperty("downstream").EnumerateArray().Select(Ref).OrderBy(x => x).ToList();
         Assert.Equal(new[] { Ref(app), Ref(other) }.OrderBy(x => x), downstream);
     }
 
     [Fact]
-    public async Task CAR_04_RTO_et_RPO_cibles_du_service()
+    public async Task CAR_04_target_RTO_and_RPO_of_the_service()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
         var m = api.Client("Manager", $"chef.{tag}");
@@ -117,7 +117,7 @@ public class CartographyTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CAR_01_CAR_05_carte_d_un_service_en_trois_tiers()
+    public async Task CAR_01_CAR_05_map_of_a_service_in_three_tiers()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
         var (m, svc, app, data, engine, vm, host) = await Setup(tag);
@@ -130,7 +130,7 @@ public class CartographyTests(ApiFixture api)
         Assert.Equal(2, nodes[Ref(svc)].GetProperty("tier").GetInt32());
         Assert.Equal((1, 1), (nodes[Ref(app)].GetProperty("tier").GetInt32(), nodes[Ref(data)].GetProperty("tier").GetInt32()));
         Assert.Equal(new[] { 0, 0, 0 }, new[] { engine, vm, host }.Select(x => nodes[Ref(x)].GetProperty("tier").GetInt32()));
-        Assert.False(nodes.ContainsKey(Ref(retired)));   // CI retiré exclu
+        Assert.False(nodes.ContainsKey(Ref(retired)));   // retired CI excluded
         Assert.Equal((1, 2, 3), (nodes[Ref(app)].GetProperty("distance").GetInt32(), nodes[Ref(vm)].GetProperty("distance").GetInt32(),
             nodes[Ref(host)].GetProperty("distance").GetInt32()));
         var edges = map.GetProperty("edges").EnumerateArray()
@@ -142,16 +142,16 @@ public class CartographyTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CAR_06_CAR_07_carte_d_un_CI_et_de_la_CMDB()
+    public async Task CAR_06_CAR_07_map_of_a_CI_and_of_the_CMDB()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
         var (m, svc, app, data, engine, vm, host) = await Setup(tag);
-        // Carte de la VM, profondeur 1 : l'hôte (amont), le portail (aval) et le service touché.
+        // Map of the VM, depth 1: the host (upstream), the portal (downstream) and the affected service.
         var map = Nodes(await Json(await m.GetAsync($"/api/configuration-items/{Id(vm)}/map?depth=1")));
         Assert.Equal(new[] { Ref(app), Ref(host), Ref(svc), Ref(vm) }.OrderBy(x => x), map.Keys.OrderBy(x => x));
         Assert.Equal(HttpStatusCode.BadRequest, (await m.GetAsync($"/api/configuration-items/{Id(vm)}/map?depth=6")).StatusCode);
 
-        // Carte de la CMDB, filtrée par service puis par tier.
+        // Map of the CMDB, filtered by service then by tier.
         var bySvc = Nodes(await Json(await m.GetAsync($"/api/configuration-items/map?service={Id(svc)}")));
         Assert.Equal(new[] { app, data, engine, vm, host, svc }.Select(Ref).OrderBy(x => x), bySvc.Keys.OrderBy(x => x));
         var tier1 = Nodes(await Json(await m.GetAsync($"/api/configuration-items/map?service={Id(svc)}&tier=1")));
@@ -160,14 +160,14 @@ public class CartographyTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CAR_08_CAR_09_perimetres_et_degradation_de_proche_en_proche()
+    public async Task CAR_08_CAR_09_perimeters_and_step_by_step_degradation()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
         var (m, svc, app, data, engine, vm, host) = await Setup(tag);
-        // Avant : rien n'est hors service.
+        // Before: nothing is out of service.
         Assert.False((await Json(await m.GetAsync($"/api/services/{Id(svc)}/degradation"))).GetProperty("degraded").GetBoolean());
 
-        // Le moteur, deux niveaux sous le service, passe hors service : le service est dégradé, avec le chemin.
+        // The engine, two levels below the service, goes out of service: the service is degraded, with the path.
         await Json(await m.PutAsJsonAsync($"/api/configuration-items/{Id(engine)}", Ci("pg", "Database", tag, "Out of service")));
         var degradation = await Json(await m.GetAsync($"/api/services/{Id(svc)}/degradation"));
         Assert.True(degradation.GetProperty("degraded").GetBoolean());
@@ -175,7 +175,7 @@ public class CartographyTests(ApiFixture api)
         Assert.Equal(Ref(engine), Ref(cause));
         Assert.Equal(new[] { Ref(app), Ref(data), Ref(engine) }, cause.GetProperty("path").EnumerateArray().Select(Ref));
 
-        // La VM passe dans un périmètre que le gestionnaire ne voit pas : elle figure sans être décrite, l'hôte reste sous elle.
+        // The VM moves to a perimeter the manager cannot see: it appears without being described, the host stays below it.
         var elsewhere = Id(await Json(await api.Client().PostAsJsonAsync("/api/admin/perimeters", new { name = $"Usine {tag}" })));
         await using (var db = api.Database())
         {
@@ -189,12 +189,12 @@ public class CartographyTests(ApiFixture api)
         Assert.True(Nodes(map).ContainsKey(Ref(host)));
         var key = hidden.GetProperty("key").GetString();
         Assert.Contains(map.GetProperty("edges").EnumerateArray(), e => e.GetProperty("source").GetString() == $"ci:{Id(host)}" && e.GetProperty("target").GetString() == key);
-        // L'Admin voit la VM.
+        // The Admin sees the VM.
         Assert.True(Nodes(await Json(await api.Client().GetAsync($"/api/services/{Id(svc)}/map"))).ContainsKey(Ref(vm)));
     }
 
     [Fact]
-    public async Task CAR_15_CAR_17_fiche_de_reconstruction_et_tests_de_restauration()
+    public async Task CAR_15_CAR_17_rebuild_sheet_and_restoration_tests()
     {
         var tag = Guid.NewGuid().ToString("N")[..6];
         var m = api.Client("Manager", $"chef.{tag}");
@@ -220,12 +220,12 @@ public class CartographyTests(ApiFixture api)
         Assert.Equal(Ref(article), sheet.GetProperty("procedure").GetProperty("reference").GetString());
         Assert.Equal(new[] { "restoration test successful within the last 12 months" }, sheet.GetProperty("missing").EnumerateArray().Select(x => x.GetString()));
 
-        // CAR-17 : le propriétaire ou un gestionnaire enregistre un test ; un autre utilisateur, non.
+        // CAR-17: the owner or a manager records a test; another user does not.
         var tests = $"/api/configuration-items/{Id(vm)}/restoration-tests";
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", $"autre.{tag}").PostAsJsonAsync(tests, new { testedOn = DateTime.UtcNow.Date, result = "Successful" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync(tests, new { testedOn = DateTime.UtcNow.Date.AddDays(3), result = "Successful" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync(tests, new { testedOn = DateTime.UtcNow.Date, result = "Bof" })).StatusCode);
-        // Un test réussi d'il y a 13 mois ne suffit pas ; celui de la semaine dernière, si.
+        // A successful test from 13 months ago is not enough; last week's is.
         var old = await Json(await m.PostAsJsonAsync(tests, new { testedOn = DateTime.UtcNow.Date.AddMonths(-13), result = "Successful" }));
         Assert.False(old.GetProperty("complete").GetBoolean());
         var owner = api.Client("User", $"owner.{tag}");
@@ -235,8 +235,8 @@ public class CartographyTests(ApiFixture api)
         await using (var db = api.Database())
             Assert.Equal(2, await db.RestorationTests.CountAsync(t => t.ConfigurationItemId == Id(vm)));
 
-        // La procédure passe dans un périmètre que le gestionnaire ne voit pas, en brouillon : la fiche ne la décrit plus,
-        // mais l'enregistrer de nouveau la garde ; en désigner une autre invisible est refusé.
+        // The procedure moves to a perimeter the manager cannot see, as a draft: the sheet no longer describes it,
+        // but saving it again keeps it; designating another invisible one is refused.
         var elsewhere = Id(await Json(await api.Client().PostAsJsonAsync("/api/admin/perimeters", new { name = $"Siège {tag}" })));
         var hiddenArticle = Id(await Json(await api.Client().PostAsJsonAsync("/api/knowledge", new
         {

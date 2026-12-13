@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Constats M2, M4, M5 et M6 de la revue du 2026-10-06.</summary>
+/// <summary>Findings M2, M4, M5 and M6 of the review of 2026-10-06.</summary>
 [Collection("api-pratiques")]
 public class ProblemLifecycleTests(ApiFixture api)
 {
@@ -35,14 +35,14 @@ public class ProblemLifecycleTests(ApiFixture api)
         (await Json(await client.GetAsync("/api/console"))).GetProperty("myActions").EnumerateArray().ToArray();
 
     [Fact]
-    public async Task M2_mes_actions_ne_dependent_pas_de_la_casse_de_l_identifiant()
+    public async Task M2_my_actions_do_not_depend_on_the_case_of_the_identifier()
     {
         var admin = api.Client();
         var id = await CreateProblem(admin, "M2 casse");
         await CreateAction(admin, id, "M2 pour Tiana", "tiana.ravelo", null);
 
-        // Données enregistrées en minuscules, utilisateur connecté avec une
-        // autre casse : avant correction, « Mes actions » était vide.
+        // Data saved in lower case, user signed in with a
+        // different case: before the fix, "My actions" was empty.
         var mine = await MyActions(api.Client("User", "Tiana.Ravelo"));
         Assert.Contains(mine, a => a.GetProperty("title").GetString() == "M2 pour Tiana");
 
@@ -51,7 +51,7 @@ public class ProblemLifecycleTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task M4_un_probleme_rouvert_n_est_plus_clos()
+    public async Task M4_a_reopened_problem_is_no_longer_closed()
     {
         var manager = api.Client("Manager", "lova.rabe");
         var id = await CreateProblem(manager, "M4 réouverture");
@@ -60,7 +60,7 @@ public class ProblemLifecycleTests(ApiFixture api)
         {
             title = "M4 réouverture", description = "d", status, impact = "Medium", urgency = "Medium",
             category = "Test", affectedService = "Test", knownErrorWorkaround = (string?)null, rootCause = (string?)null,
-            closureCode = "Not pursued",  // clôture depuis Nouveau (PRB-13)
+            closureCode = "Not pursued",  // closure from New (PRB-13)
             reopenReason = "Réouverture motivée (PRB-10)"
         };
 
@@ -72,7 +72,7 @@ public class ProblemLifecycleTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task M5_la_recherche_ignore_la_casse()
+    public async Task M5_search_ignores_case()
     {
         var client = api.Client();
         await CreateProblem(client, "M5 Déconnexions VPN récurrentes");
@@ -84,11 +84,11 @@ public class ProblemLifecycleTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task M6_une_action_n_est_en_retard_qu_apres_son_echeance()
+    public async Task M6_an_action_is_overdue_only_after_its_due_date()
     {
         var admin = api.Client();
         var id = await CreateProblem(admin, "M6 échéances");
-        var today = DateTime.SpecifyKind(DateTime.UtcNow.Date, DateTimeKind.Utc);  // comme l'interface : date seule, minuit UTC
+        var today = DateTime.SpecifyKind(DateTime.UtcNow.Date, DateTimeKind.Utc);  // like the interface: date only, midnight UTC
         await CreateAction(admin, id, "M6 due aujourd'hui", "rado.m6", today);
         await CreateAction(admin, id, "M6 due hier", "rado.m6", today.AddDays(-1));
 
@@ -99,7 +99,7 @@ public class ProblemLifecycleTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task F15_constat_19_le_registre_compte_les_actions_en_retard_de_chaque_probleme()
+    public async Task F15_finding_19_the_register_counts_the_overdue_actions_of_each_problem()
     {
         var admin = api.Client();
         var id = await CreateProblem(admin, "Constat 19 retards");
@@ -107,7 +107,7 @@ public class ProblemLifecycleTests(ApiFixture api)
         await CreateAction(admin, id, "19 due hier", "rado.c19", today.AddDays(-1));
         await CreateAction(admin, id, "19 due aujourd'hui", "rado.c19", today);
         await CreateAction(admin, id, "19 sans échéance", "rado.c19", null);
-        // Une action terminée n'est jamais en retard, même échue.
+        // A completed action is never overdue, even past its due date.
         await CreateAction(admin, id, "19 terminée hier", "rado.c19", today.AddDays(-1));
         var finished = (await Json(await admin.GetAsync($"/api/problems/{id}"))).GetProperty("actions").EnumerateArray()
             .Single(a => a.GetProperty("title").GetString() == "19 terminée hier");

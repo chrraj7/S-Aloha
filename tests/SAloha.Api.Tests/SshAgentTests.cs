@@ -12,8 +12,8 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Serveur SSH réel (OpenSSH dans un conteneur, en local) : un compte de service avec mot de
-/// passe et clé ed25519, sans droits d'administration.
+/// Real SSH server (OpenSSH in a container, locally): a service account with a
+/// password and an ed25519 key, without administration rights.
 /// </summary>
 public sealed class SshServerFixture : IAsyncLifetime
 {
@@ -47,7 +47,7 @@ public sealed class SshServerFixture : IAsyncLifetime
     public Task DisposeAsync() => _server.DisposeAsync().AsTask();
 }
 
-/// <summary>Collecteur SSH contre un serveur réel : inventaire (CFG-52), clé d'hôte (CFG-53).</summary>
+/// <summary>SSH collector against a real server: inventory (CFG-52), host key (CFG-53).</summary>
 [Collection("api-cmdb")]
 public class SshAgentTests(ApiFixture api, SshServerFixture ssh) : IClassFixture<SshServerFixture>
 {
@@ -69,7 +69,7 @@ public class SshAgentTests(ApiFixture api, SshServerFixture ssh) : IClassFixture
     }
 
     [Fact]
-    public async Task CFG_52_inventaire_par_mot_de_passe_sans_droits_d_administration()
+    public async Task CFG_52_inventory_by_password_without_administration_rights()
     {
         var seen = Assert.Single(await Collect(await NewPerimeter("cfg52a"), new SshSecret(SshServerFixture.Password, null, null)));
         Assert.Equal(("Ssh", "Server"), (seen.Source, seen.Type));
@@ -79,7 +79,7 @@ public class SshAgentTests(ApiFixture api, SshServerFixture ssh) : IClassFixture
     }
 
     [Fact]
-    public async Task CFG_52_inventaire_par_cle_privee()
+    public async Task CFG_52_inventory_by_private_key()
     {
         Assert.Null(SshSecret.CheckKey(_ssh.PrivateKey, null));
         Assert.NotNull(SshSecret.CheckKey("pas une clé", null));
@@ -87,11 +87,11 @@ public class SshAgentTests(ApiFixture api, SshServerFixture ssh) : IClassFixture
     }
 
     [Fact]
-    public async Task CFG_52_mauvais_mot_de_passe_aucun_inventaire() =>
+    public async Task CFG_52_wrong_password_no_inventory() =>
         Assert.Empty(await Collect(await NewPerimeter("cfg52c"), new SshSecret("mauvais", null, null)));
 
     [Fact]
-    public async Task CFG_53_cle_retenue_au_premier_contact_puis_cle_changee_refusee_jusqu_a_acceptation()
+    public async Task CFG_53_key_kept_on_first_contact_then_changed_key_refused_until_accepted()
     {
         var perimeter = await NewPerimeter("cfg53");
         var secret = new SshSecret(SshServerFixture.Password, null, null);
@@ -101,7 +101,7 @@ public class SshAgentTests(ApiFixture api, SshServerFixture ssh) : IClassFixture
         {
             var key = await db.SshHostKeys.SingleAsync(k => k.PerimeterId == perimeter);
             Assert.Equal(("127.0.0.1", _ssh.Port), (key.Host, key.Port));
-            // L'hôte présente désormais une autre clé que celle retenue (usurpation possible).
+            // The host now presents a key other than the one kept (possible spoofing).
             key.Fingerprint = "empreinte-retenue-differente";
             await db.SaveChangesAsync();
             keyId = key.Id;

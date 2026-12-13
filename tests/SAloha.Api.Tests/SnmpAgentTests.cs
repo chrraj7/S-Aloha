@@ -8,8 +8,8 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Agent SNMP réel (net-snmp dans un conteneur, en local) : une communauté v2c et un
-/// utilisateur v3 authentifié et chiffré (SHA-256, AES). Port non privilégié dans le conteneur.
+/// Real SNMP agent (net-snmp in a container, locally): a v2c community and an
+/// authenticated and encrypted v3 user (SHA-256, AES). Unprivileged port in the container.
 /// </summary>
 public sealed class SnmpAgentFixture : IAsyncLifetime
 {
@@ -44,7 +44,7 @@ public sealed class SnmpAgentFixture : IAsyncLifetime
     public Task DisposeAsync() => _agent.DisposeAsync().AsTask();
 }
 
-/// <summary>Collecteur SNMP contre l'agent réel : v2c, v3 (USM), ifTable (CFG-51).</summary>
+/// <summary>SNMP collector against the real agent: v2c, v3 (USM), ifTable (CFG-51).</summary>
 public class SnmpAgentTests(SnmpAgentFixture agent) : IClassFixture<SnmpAgentFixture>
 {
     private readonly SnmpCollector _collector = new(NullLogger<SnmpCollector>.Instance);
@@ -54,35 +54,35 @@ public class SnmpAgentTests(SnmpAgentFixture agent) : IClassFixture<SnmpAgentFix
         Assert.NotNull(seen);
         Assert.Equal(("agent-test", "Salle de test"), (seen.Hostname, seen.Location));
         Assert.StartsWith("Linux agent-test", seen.Os);
-        // ifTable : l'interface eth0 du conteneur, la boucle locale exclue.
+        // ifTable: the container's eth0 interface, loopback excluded.
         Assert.Contains("eth0 · ethernet · active", seen.Interfaces);
         Assert.DoesNotContain("lo ·", seen.Interfaces);
     }
 
     [Fact]
-    public async Task SNMP_v2c_lit_MIB_II_et_interfaces() =>
+    public async Task SNMP_v2c_reads_MIB_II_and_interfaces() =>
         AssertAgent(await _collector.ReadAsync(agent.Endpoint, SnmpAccess.V2c(SnmpAgentFixture.Community), CancellationToken.None));
 
     [Fact]
-    public async Task CFG_51_SNMP_v3_authentifie_et_chiffre() =>
+    public async Task CFG_51_SNMP_v3_authenticated_and_encrypted() =>
         AssertAgent(await _collector.ReadAsync(agent.Endpoint,
             SnmpAccess.V3(SnmpAgentFixture.User, "SHA256", SnmpAgentFixture.Auth, "AES", SnmpAgentFixture.Priv), CancellationToken.None));
 
     [Theory]
     [InlineData("saloha", "mauvaise-phrase", "priv-pass-123")]
     [InlineData("inconnu", "auth-pass-123", "priv-pass-123")]
-    public async Task CFG_51_SNMP_v3_refuse_sans_le_bon_secret(string user, string auth, string priv) =>
+    public async Task CFG_51_SNMP_v3_refused_without_the_right_secret(string user, string auth, string priv) =>
         Assert.Null(await _collector.ReadAsync(agent.Endpoint, SnmpAccess.V3(user, "SHA256", auth, "AES", priv), CancellationToken.None));
 
     [Fact]
-    public async Task SNMP_mauvaise_communaute_ou_agent_muet_sans_observation()
+    public async Task SNMP_wrong_community_or_silent_agent_without_observation()
     {
         Assert.Null(await _collector.ReadAsync(agent.Endpoint, SnmpAccess.V2c("other"), CancellationToken.None));
         Assert.Null(await _collector.ReadAsync(new IPEndPoint(IPAddress.Loopback, 9), SnmpAccess.V2c("x"), CancellationToken.None));
     }
 
     [Fact]
-    public async Task CFG_51_collecte_d_une_tache_avec_un_identifiant_v3_du_coffre()
+    public async Task CFG_51_collection_of_a_task_with_a_v3_credential_from_the_vault()
     {
         var collector = new SnmpCollector(NullLogger<SnmpCollector>.Instance) { AgentPort = agent.Endpoint.Port };
         var credential = new DiscoveryCredential { CredentialType = "SnmpV3", Username = SnmpAgentFixture.User, AuthProtocol = "SHA256", PrivProtocol = "AES" };
@@ -90,7 +90,7 @@ public class SnmpAgentTests(SnmpAgentFixture agent) : IClassFixture<SnmpAgentFix
         var seen = Assert.Single(await collector.CollectAsync(
             new CollectContext(job, credential, new SnmpV3Secret(SnmpAgentFixture.Auth, SnmpAgentFixture.Priv).Serialize(), 4), CancellationToken.None));
         Assert.Equal(("Snmp", "127.0.0.1", "agent-test"), (seen.Source, seen.IpAddress, seen.Hostname));
-        // L'interface du conteneur a une adresse administrée localement (Docker) : pas retenue comme MAC de l'actif.
+        // The container's interface has a locally administered address (Docker): not kept as the asset's MAC.
         Assert.Null(seen.MacAddress);
         Assert.Contains("eth0 · ethernet", seen.Interfaces);
     }

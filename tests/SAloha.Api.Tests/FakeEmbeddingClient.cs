@@ -4,10 +4,10 @@ using SAloha.Api.Core.Search;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Embeddings déterministes pour les tests : chaque groupe de synonymes occupe
-/// une dimension, les autres mots sont hachés. « courriel » et « messagerie »
-/// sont donc proches, sans partager de racine — ce que seule la recherche
-/// vectorielle peut rapprocher. <see cref="Available"/> simule une panne.
+/// Deterministic embeddings for the tests: each group of synonyms takes
+/// one dimension, the other words are hashed. "courriel" and "messagerie"
+/// are therefore close, without sharing a root — which only vector search
+/// can bring together. <see cref="Available"/> simulates a failure.
 /// </summary>
 public partial class FakeEmbeddingClient : IEmbeddingClient
 {
@@ -22,7 +22,7 @@ public partial class FakeEmbeddingClient : IEmbeddingClient
         ["vpn", "télétravail", "distant", "nomade"],
         ["imprimante", "impression", "imprimer"],
     ];
-    // Même dimension que bge-m3 : les tests passent par la colonne vector(1024) et son index HNSW (ADR-0022).
+    // Same dimension as bge-m3: the tests go through the vector(1024) column and its HNSW index (ADR-0022).
     private const int Dims = SearchPassage.Dimensions;
 
     public Task<float[][]?> EmbedAsync(IReadOnlyList<string> texts, TimeSpan timeout, CancellationToken ct = default) =>
@@ -41,9 +41,9 @@ public partial class FakeEmbeddingClient : IEmbeddingClient
     }
 
     /// <summary>
-    /// FNV-1a 32 bits. Pas <c>string.GetHashCode()</c> : il change à chaque processus, et deux
-    /// mots sans rapport tombaient sur la même dimension à certaines exécutions seulement — un
-    /// enregistrement d'un autre test devenait alors un voisin du mot cherché.
+    /// FNV-1a 32 bits. Not <c>string.GetHashCode()</c>: it changes with each process, and two
+    /// unrelated words fell on the same dimension in some runs only — a
+    /// record from another test then became a neighbour of the searched word.
     /// </summary>
     private static uint Hash(string word)
     {

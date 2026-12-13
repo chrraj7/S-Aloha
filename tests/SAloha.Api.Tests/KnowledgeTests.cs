@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Connaissances au-delà du MVP : KB-11, KB-12, KB-14, KB-17, KB-18, KB-21.</summary>
+/// <summary>Knowledge beyond the MVP: KB-11, KB-12, KB-14, KB-17, KB-18, KB-21.</summary>
 [Collection("api-pratiques")]
 public class KnowledgeTests(ApiFixture api)
 {
@@ -37,11 +37,11 @@ public class KnowledgeTests(ApiFixture api)
         console.GetProperty("management").GetProperty(group).EnumerateArray()
             .Select(x => (x.GetProperty("reference").GetString()!, x.GetProperty("status").GetString()!));
 
-    // KB-16 : un autre compte rédige, le gestionnaire publie (quatre yeux).
+    // KB-16: another account writes, the manager publishes (four eyes).
     private HttpClient Writer => api.Client("User", "redacteur.kb");
 
     [Fact]
-    public async Task KB_11_sans_date_de_revue_la_publication_la_fixe_a_un_an()
+    public async Task KB_11_without_a_review_date_publication_sets_it_to_one_year()
     {
         var m = api.Client("Manager");
         var a = await Json(await Writer.PostAsJsonAsync("/api/knowledge", Article("KB-11")));
@@ -55,7 +55,7 @@ public class KnowledgeTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task KB_18_archiver_et_reactiver_sont_des_decisions_de_gestionnaire()
+    public async Task KB_18_archiving_and_reactivating_are_manager_decisions()
     {
         var u = api.Client("User", "redacteur.kb18");
         var m = api.Client("Manager");
@@ -67,14 +67,14 @@ public class KnowledgeTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Forbidden, (await u.PutAsJsonAsync(url, Article("KB-18", "Draft"))).StatusCode);
         Assert.Equal("Draft", (await Json(await m.PutAsJsonAsync(url, Article("KB-18", "Draft")))).GetProperty("status").GetString());
 
-        // La retouche d'un article publié par un User le ramène toujours en brouillon (KB-03).
+        // An edit of a published article by a User always brings it back to draft (KB-03).
         await Json(await m.PutAsJsonAsync(url, Article("KB-18", "Published")));
         var demoted = await Json(await u.PutAsJsonAsync(url, Article("KB-18 retouché", "Published")));
         Assert.Equal("Draft", demoted.GetProperty("status").GetString());
     }
 
     [Fact]
-    public async Task KB_21_un_brouillon_soumis_remonte_dans_les_decisions()
+    public async Task KB_21_a_submitted_draft_goes_up_into_the_decisions()
     {
         var u = api.Client("User", "redacteur.kb21");
         var m = api.Client("Manager");
@@ -92,7 +92,7 @@ public class KnowledgeTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task KB_17_revue_confirmee_par_le_responsable_ou_archivage_demande()
+    public async Task KB_17_review_confirmed_by_the_owner_or_archiving_requested()
     {
         var owner = api.Client("User", "responsable.kb17");
         var other = api.Client("User", "autre.kb17");
@@ -118,20 +118,20 @@ public class KnowledgeTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task KB_14_et_KB_12_utilisation_et_article_d_erreur_connue_a_archiver()
+    public async Task KB_14_and_KB_12_usage_and_known_error_article_to_archive()
     {
         var m = api.Client("Manager");
         var a = await Json(await Writer.PostAsJsonAsync("/api/knowledge", Article("KB-12 erreur connue", type: "Known error")));
         await Json(await m.PutAsJsonAsync($"/api/knowledge/{Id(a)}", Article("KB-12 erreur connue", "Published", type: "Known error")));
 
-        // KB-14 : un incident résolu grâce à l'article.
+        // KB-14: an incident resolved thanks to the article.
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "KB-14", impact = "Low", urgency = "Low" }));
         await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(inc), toReference = Ref(a) }));
         var usage = await Json(await m.GetAsync($"/api/knowledge/{Id(a)}/usage"));
         Assert.Equal(1, usage.GetProperty("incidents").GetInt32());
         Assert.Equal(0, usage.GetProperty("requests").GetInt32());
 
-        // KB-12 : le problème relié est clos « Corrigé » → l'article est proposé à l'archivage.
+        // KB-12: the linked problem is closed "Fixed" → the article is proposed for archiving.
         object P(string? status, string? closure = null) => new
         {
             title = "KB-12", description = "d", status, impact = "Medium", urgency = "Medium", category = "c", affectedService = "s",

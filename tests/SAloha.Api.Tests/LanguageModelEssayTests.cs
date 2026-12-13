@@ -12,7 +12,7 @@ using SAloha.Api.Core.Features;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Conteneur factice qui répond à l'essai du modèle de langage (OPT-26) par une trace réglable.</summary>
+/// <summary>Fake container that answers the language model trial (OPT-26) with an adjustable trace.</summary>
 public sealed class FakeEssayContainer : IAsyncLifetime
 {
     private WebApplication app = null!;
@@ -45,7 +45,7 @@ public sealed class FakeEssayContainer : IAsyncLifetime
     public async Task DisposeAsync() => await app.DisposeAsync();
 }
 
-/// <summary>Essai du modèle de langage (OPT-26), traces des appels et compteurs (OPT-27).</summary>
+/// <summary>Language model trial (OPT-26), call traces and counters (OPT-27).</summary>
 [Collection("api-fonctionnalites")]
 public class LanguageModelEssayTests(ApiFixture api, FakeEssayContainer container) : IClassFixture<FakeEssayContainer>, IAsyncLifetime
 {
@@ -53,7 +53,7 @@ public class LanguageModelEssayTests(ApiFixture api, FakeEssayContainer containe
 
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await ResetAsync();
     }
@@ -97,14 +97,14 @@ public class LanguageModelEssayTests(ApiFixture api, FakeEssayContainer containe
     };
 
     [Fact]
-    public async Task OPT_26_l_essai_passe_par_le_conteneur_avec_les_reglages_enregistres_meme_desactives()
+    public async Task OPT_26_the_trial_goes_through_the_container_with_the_saved_settings_even_disabled()
     {
         using var factory = Factory(container.Url);
         var admin = Admin(factory);
-        // Rien d'enregistré : 400.
+        // Nothing saved: 400.
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync($"{Path}/test", null)).StatusCode);
 
-        // Réglages enregistrés mais désactivés, CMDB assistée coupée : l'essai passe quand même.
+        // Settings saved but disabled, Assisted CMDB switched off: the trial still goes through.
         await Json(await admin.PutAsJsonAsync(Path, Settings(enabled: false)));
         var ok = await Json(await admin.PostAsync($"{Path}/test", null));
         Assert.True(ok.GetProperty("ok").GetBoolean());
@@ -116,7 +116,7 @@ public class LanguageModelEssayTests(ApiFixture api, FakeEssayContainer containe
             body.GetProperty("timeoutSeconds").GetInt32()));
         Assert.DoesNotContain("cle-de-l-essai", ok.ToString());
 
-        // Échec du modèle : le motif, sans secret ; l'essai est tracé sous son nom (OPT-27).
+        // Failure of the model: the reason, without a secret; the trial is traced under its name (OPT-27).
         (container.Outcome, container.Error) = (LanguageModelCall.Failed, "Le modèle répond HTTP 500.");
         var failed = await Json(await admin.PostAsync($"{Path}/test", null));
         Assert.False(failed.GetProperty("ok").GetBoolean());
@@ -125,13 +125,13 @@ public class LanguageModelEssayTests(ApiFixture api, FakeEssayContainer containe
             Assert.Equal([LanguageModelCall.Valid, LanguageModelCall.Failed], await db.LanguageModelCalls.AsNoTracking()
                 .Where(c => c.Feature == LanguageModelCall.EssayFeature && c.Task == LanguageModelCall.EssayTask).OrderBy(c => c.Id).Select(c => c.Outcome).ToListAsync());
 
-        // Réponse hors contrat (issue inconnue) : le motif est dit en anglais.
+        // Out-of-contract answer (unknown outcome): the reason is stated in English.
         container.Outcome = "Bogus";
         var bogus = await Json(await admin.PostAsync($"{Path}/test", null));
         Assert.Equal("Features container unreachable or out of contract: unreadable response.", bogus.GetProperty("message").GetString());
         container.Outcome = LanguageModelCall.Valid;
 
-        // Conteneur absent : le message le dit ; l'essai reste à l'Admin.
+        // Container missing: the message says so; the trial stays with the Admin.
         using var without = Factory(null);
         var down = await Json(await Admin(without).PostAsync($"{Path}/test", null));
         Assert.False(down.GetProperty("ok").GetBoolean());
@@ -140,10 +140,10 @@ public class LanguageModelEssayTests(ApiFixture api, FakeEssayContainer containe
     }
 
     [Fact]
-    public async Task OPT_27_edition_anglaise_les_traces_de_l_essai_passent_sous_le_nom_test()
+    public async Task OPT_27_English_edition_the_traces_of_the_trial_go_under_the_name_test()
     {
-        // Migration EnglishEssayTask : une trace de l'essai rangée sous l'ancien nom « essai » prend le nom anglais ;
-        // une trace d'une fonctionnalité dont une tâche porterait ce nom ne bouge pas.
+        // EnglishEssayTask migration: a trace of the trial filed under the old name "essai" takes the English name;
+        // a trace of a feature one of whose tasks would bear that name does not move.
         LanguageModelCall Trace(string feature) => new()
         {
             At = DateTime.UtcNow, Feature = feature, Task = "essai", Model = "qwen2.5:7b", Location = "On-premises", PromptVersion = "1",
@@ -171,14 +171,14 @@ public class LanguageModelEssayTests(ApiFixture api, FakeEssayContainer containe
         }
         finally
         {
-            // Les autres tests de la classe comptent les traces : celles-ci ne leur restent pas.
+            // The other tests of the class count the traces: these do not stay for them.
             await using var db = api.Database();
             await db.LanguageModelCalls.Where(c => c.Id == essay.Id || c.Id == other.Id).ExecuteDeleteAsync();
         }
     }
 
     [Fact]
-    public async Task OPT_27_la_page_tire_ses_compteurs_des_traces_gardees_90_jours()
+    public async Task OPT_27_the_page_draws_its_counters_from_the_traces_kept_90_days()
     {
         await using (var db = api.Database())
         {
@@ -201,15 +201,15 @@ public class LanguageModelEssayTests(ApiFixture api, FakeEssayContainer containe
         Assert.Equal((FeatureCatalog.AssistedCmdb, 2, 2000), (valid.GetProperty("feature").GetString(), valid.GetProperty("count").GetInt32(),
             valid.GetProperty("averageMs").GetInt32()));
         Assert.Equal(2, rows[1].GetProperty("rejected").GetInt32());
-        // La période se borne à 90 jours ; la trace de 40 jours y entre.
+        // The period is bounded to 90 days; the 40-day trace falls within it.
         var wide = await Json(await Admin(factory).GetAsync($"{Path}/usage?days=365"));
         Assert.Equal(90, wide.GetProperty("days").GetInt32());
         Assert.Equal(3, wide.GetProperty("rows").EnumerateArray().Single(r => r.GetProperty("outcome").GetString() == LanguageModelCall.Valid)
             .GetProperty("count").GetInt32());
         Assert.Equal(HttpStatusCode.Forbidden, (await Admin(factory, "Manager").GetAsync($"{Path}/usage")).StatusCode);
 
-        // Purge quotidienne : plus de 90 jours, effacée ; les autres restent. Le service de purge de l'hôte a pu passer
-        // le premier, à son démarrage : seul l'état final compte.
+        // Daily purge: older than 90 days, deleted; the others stay. The host's purge service may have run
+        // first, at its start-up: only the final state counts.
         await using (var db = api.Database())
         {
             await FeatureEventsRetention.PurgeCallsAsync(db, 90);

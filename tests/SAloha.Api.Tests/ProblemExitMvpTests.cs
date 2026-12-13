@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Problèmes, sortie du MVP : motif de réouverture (PRB-10), approbation par l'A (PRB-25), changement depuis une action (PRB-27).</summary>
+/// <summary>Problems, MVP exit: reopening reason (PRB-10), approval by the A (PRB-25), change from an action (PRB-27).</summary>
 [Collection("api-pratiques")]
 public class ProblemExitMvpTests(ApiFixture api)
 {
@@ -39,7 +39,7 @@ public class ProblemExitMvpTests(ApiFixture api)
             .Select(n => n.GetProperty("event").GetString()!).ToList();
 
     [Fact]
-    public async Task PRB_10_rouvrir_exige_un_motif_efface_a_la_resolution_suivante()
+    public async Task PRB_10_reopening_requires_a_reason_cleared_at_the_next_resolution()
     {
         var m = api.Client("Manager", "prb10.manager");
         var p = await Json(await m.PostAsJsonAsync("/api/problems", Problem("PRB-10", "New")));
@@ -54,7 +54,7 @@ public class ProblemExitMvpTests(ApiFixture api)
         var reopened = await Json(await m.PutAsJsonAsync(url, Problem("PRB-10", "Under analysis", reopenReason: "Récidive constatée")));
         Assert.Equal("Récidive constatée", reopened.GetProperty("reopenReason").GetString());
 
-        // Résolu à nouveau : le motif est effacé, une nouvelle réouverture en exige un.
+        // Resolved again: the reason is cleared, a new reopening requires one.
         var resolved = await Json(await m.PutAsJsonAsync(url, Problem("PRB-10", "Resolved", reopenReason: "Récidive constatée")));
         Assert.Equal(JsonValueKind.Null, resolved.GetProperty("reopenReason").ValueKind);
         await Json(await m.PutAsJsonAsync(url, Problem("PRB-10", "Closed", "Fixed")));
@@ -63,7 +63,7 @@ public class ProblemExitMvpTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task PRB_25_seul_l_A_ou_un_gestionnaire_termine_une_action()
+    public async Task PRB_25_only_the_A_or_a_manager_completes_an_action()
     {
         var m = api.Client("Manager", "prb25.manager");
         var r = api.Client("User", "prb25.r");
@@ -72,12 +72,12 @@ public class ProblemExitMvpTests(ApiFixture api)
         var action = await Json(await m.PostAsJsonAsync($"/api/problems/{Id(p)}/actions", Action("PRB-25 corriger", null, "prb25.r", "prb25.a")));
         var url = $"/api/actions/{Id(action)}";
 
-        // Approbation demandée sur une action À faire : refusée.
+        // Approval requested on a To do action: refused.
         Assert.Equal(HttpStatusCode.BadRequest, (await r.PostAsync(url + "/request-approval", null)).StatusCode);
         await Json(await r.PutAsJsonAsync(url, Action("PRB-25 corriger", "In progress", "prb25.r", "prb25.a")));
-        // Le R ne termine pas lui-même.
+        // The R does not complete it themselves.
         Assert.Equal(HttpStatusCode.Forbidden, (await r.PutAsJsonAsync(url, Action("PRB-25 corriger", "Done", "prb25.r", "prb25.a"))).StatusCode);
-        // Seul le R (ou un gestionnaire) demande l'approbation.
+        // Only the R (or a manager) requests approval.
         Assert.Equal(HttpStatusCode.Forbidden, (await a.PostAsync(url + "/request-approval", null)).StatusCode);
         var asked = await Json(await r.PostAsync(url + "/request-approval", null));
         Assert.NotEqual(JsonValueKind.Null, asked.GetProperty("approvalRequestedAt").ValueKind);
@@ -89,7 +89,7 @@ public class ProblemExitMvpTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task PRB_27_changement_cree_depuis_une_action_relie_au_probleme()
+    public async Task PRB_27_change_created_from_an_action_linked_to_the_problem()
     {
         var m = api.Client("Manager", "prb27.manager");
         var r = api.Client("User", "prb27.r");
@@ -108,7 +108,7 @@ public class ProblemExitMvpTests(ApiFixture api)
 
         var links = await Json(await m.GetAsync($"/api/links?type=problem&id={Id(p)}"));
         Assert.Single(links.EnumerateArray(), l => l.GetProperty("reference").GetString() == reference);
-        // Rattacher à nouveau ne duplique pas le lien.
+        // Attaching again does not duplicate the link.
         await Json(await r.PutAsJsonAsync(url, new { reference }));
         links = await Json(await m.GetAsync($"/api/links?type=problem&id={Id(p)}"));
         Assert.Single(links.EnumerateArray(), l => l.GetProperty("reference").GetString() == reference);

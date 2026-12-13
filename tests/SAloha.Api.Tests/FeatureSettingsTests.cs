@@ -9,7 +9,7 @@ using SAloha.Api.Core.Features;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Réglages du tri assisté (TRI-13) : bornes, journal d'audit (OPT-07), lecture interne par le conteneur.</summary>
+/// <summary>Assisted triage settings (TRI-13): bounds, audit log (OPT-07), internal reading by the container.</summary>
 [Collection("api-fonctionnalites")]
 public class FeatureSettingsTests(ApiFixture api) : IAsyncLifetime
 {
@@ -17,7 +17,7 @@ public class FeatureSettingsTests(ApiFixture api) : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await ResetAsync();
     }
@@ -47,7 +47,7 @@ public class FeatureSettingsTests(ApiFixture api) : IAsyncLifetime
         };
 
     [Fact]
-    public async Task TRI_13_les_reglages_par_defaut_se_modifient_et_chaque_changement_est_trace()
+    public async Task TRI_13_the_default_settings_can_be_changed_and_each_change_is_traced()
     {
         var admin = api.Client();
         var defaults = await Json(await admin.GetAsync(Path));
@@ -71,11 +71,11 @@ public class FeatureSettingsTests(ApiFixture api) : IAsyncLifetime
         var saved = await Json(await admin.GetAsync(Path));
         Assert.Equal((15, false), (saved.GetProperty("neighbours").GetInt32(), saved.GetProperty("suggestGroup").GetBoolean()));
 
-        // Une demande qui ne change rien n'écrit rien (OPT-07).
+        // A request that changes nothing writes nothing (OPT-07).
         await Json(await admin.PutAsJsonAsync(Path, Settings(neighbours: 15, group: false)));
         await using (var db = api.Database()) Assert.False(await db.AuditEntries.AnyAsync(a => a.Id > last));
 
-        // Admin seul ; une fonctionnalité sans réglages, ou inconnue : 404.
+        // Admin only; a feature without settings, or an unknown one: 404.
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("Manager", "lova.rabe").GetAsync(Path)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/admin/features/{FeatureCatalog.McpServer}/settings")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsJsonAsync("/api/admin/features/inconnue/settings", Settings())).StatusCode);
@@ -90,7 +90,7 @@ public class FeatureSettingsTests(ApiFixture api) : IAsyncLifetime
     [InlineData(10, 3, 50, 60, 1, 0.60, "Probable outage threshold")]
     [InlineData(10, 3, 50, 60, 3, 0.96, "Similarity threshold")]
     [InlineData(5, 6, 50, 60, 3, 0.60, "no more than neighbours")]
-    public async Task TRI_13_un_reglage_hors_de_ses_bornes_est_refuse(int neighbours, int minVoters, int share, int window, int outage, double similarity,
+    public async Task TRI_13_a_setting_out_of_its_bounds_is_refused(int neighbours, int minVoters, int share, int window, int outage, double similarity,
         string expected)
     {
         var res = await api.Client().PutAsJsonAsync(Path, Settings(neighbours, minVoters, share, window, outage, similarity));
@@ -99,7 +99,7 @@ public class FeatureSettingsTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TRI_13_le_conteneur_lit_les_reglages_du_tri_active_sur_le_port_interne()
+    public async Task TRI_13_the_container_reads_the_enabled_triage_settings_on_the_internal_port()
     {
         await Json(await api.Client().PutAsJsonAsync(Path, Settings(window: 120)));
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
@@ -122,9 +122,9 @@ public class FeatureSettingsTests(ApiFixture api) : IAsyncLifetime
             return (context.Response.StatusCode, await new StreamReader(context.Response.Body).ReadToEndAsync());
         }
         Assert.Equal(401, (await Read(null)).Item1);
-        Assert.Equal(403, (await Read()).Item1);   // tri coupé (OPT-04)
+        Assert.Equal(403, (await Read()).Item1);   // triage switched off (OPT-04)
 
-        // Le tri activé (la porte relit la base après 30 s ; une fabrique neuve, tout de suite).
+        // Triage enabled (the gate reads the database again after 30 s; a fresh factory, at once).
         await using (var db = api.Database())
         {
             var row = await db.OptionalFeatures.SingleAsync(f => f.Key == FeatureCatalog.AssistedTriage);

@@ -10,13 +10,13 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>REP-70, TRI-15, CMA-13 : la qualité des fonctionnalités assistées dans le reporting des gestionnaires.</summary>
+/// <summary>REP-70, TRI-15, CMA-13: the quality of the assisted features in the managers' reporting.</summary>
 [Collection("api-fonctionnalites")]
 public class AssistedReportTests(ApiFixture api) : IAsyncLifetime
 {
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await SwitchAsync(FeatureCatalog.AssistedTriage, FeatureCatalog.AssistedCmdb);
         await using var db = api.Database();
@@ -56,7 +56,7 @@ public class AssistedReportTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task REP_70_la_mesure_des_fonctionnalites_assistees_porte_sur_les_perimetres_geres_et_la_periode()
+    public async Task REP_70_the_measurement_of_the_assisted_features_covers_the_managed_perimeters_and_the_period()
     {
         using var factory = Factory();
         var admin = As(factory, "admin.rep70", "Admin");
@@ -75,8 +75,8 @@ public class AssistedReportTests(ApiFixture api) : IAsyncLifetime
             db.Proposals.AddRange(
                 P(FeatureCatalog.AssistedTriage, "incident", "category", Proposal.Accepted, a),
                 P(FeatureCatalog.AssistedTriage, "incident", "category", Proposal.Corrected, a),
-                P(FeatureCatalog.AssistedTriage, "incident", "category", Proposal.Accepted, a, daysAgo: 45),  // hors des 30 jours
-                P(FeatureCatalog.AssistedTriage, "incident", "category", Proposal.Rejected, b),               // autre périmètre
+                P(FeatureCatalog.AssistedTriage, "incident", "category", Proposal.Accepted, a, daysAgo: 45),  // outside the 30 days
+                P(FeatureCatalog.AssistedTriage, "incident", "category", Proposal.Rejected, b),               // another perimeter
                 P(FeatureCatalog.AssistedCmdb, "ci", "title", Proposal.Accepted, a),
                 P(FeatureCatalog.AssistedCmdb, "ci", "title", Proposal.Rejected, b));
             await db.SaveChangesAsync();
@@ -84,7 +84,7 @@ public class AssistedReportTests(ApiFixture api) : IAsyncLifetime
         static JsonElement Of(JsonElement report, string part, string key, string value) =>
             report.GetProperty(part).GetProperty(key == "field" ? "fields" : "tasks").EnumerateArray().Single(x => x.GetProperty(key).GetString() == value);
 
-        // Le gestionnaire de A : ses seules propositions, sur les 30 derniers jours par défaut.
+        // A's manager: only their proposals, over the last 30 days by default.
         var chef = As(factory, "chef.rep70", "User");
         var mine = await Json(await chef.GetAsync("/api/reports/dashboard/assisted"));
         var category = Of(mine, "triage", "field", "category");
@@ -92,22 +92,22 @@ public class AssistedReportTests(ApiFixture api) : IAsyncLifetime
             category.GetProperty("corrected").GetInt32(), category.GetProperty("acceptedShare").GetInt32()));
         var rename = Of(mine, "cmdb", "task", AssistedCmdbTasks.Rename);
         Assert.Equal((1, 100), (rename.GetProperty("decided").GetInt32(), rename.GetProperty("acceptedShare").GetInt32()));
-        // Les réponses du modèle et les durées restent à l'Admin.
+        // The model's answers and the durations stay with the Admin.
         Assert.False(rename.TryGetProperty("averageCallMs", out _));
-        // La période choisie : 60 jours, une de plus.
+        // The chosen period: 60 days, one more.
         var from = now.AddDays(-60).ToString("yyyy-MM-dd");
         Assert.Equal(3, Of(await Json(await chef.GetAsync($"/api/reports/dashboard/assisted?from={from}")), "triage", "field", "category")
             .GetProperty("decided").GetInt32());
 
-        // L'Admin : tous les périmètres, ou celui qu'il choisit.
+        // The Admin: all perimeters, or the one they choose.
         Assert.Equal(3, Of(await Json(await admin.GetAsync("/api/reports/dashboard/assisted")), "triage", "field", "category").GetProperty("decided").GetInt32());
         Assert.Equal(1, Of(await Json(await admin.GetAsync($"/api/reports/dashboard/assisted?perimeter={b}")), "triage", "field", "category").GetProperty("decided").GetInt32());
 
-        // Qui ne gère rien, ou demande un périmètre qu'il ne gère pas : 403.
+        // Someone who manages nothing, or asks for a perimeter they do not manage: 403.
         Assert.Equal(HttpStatusCode.Forbidden, (await As(factory, "agent.rep70", "User").GetAsync("/api/reports/dashboard/assisted")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await chef.GetAsync($"/api/reports/dashboard/assisted?perimeter={b}")).StatusCode);
 
-        // Une fonctionnalité coupée n'a pas sa partie.
+        // A switched-off feature does not get its part.
         await SwitchAsync(FeatureCatalog.AssistedCmdb);
         using var triageOff = Factory();
         var report = await Json(await As(triageOff, "chef.rep70", "User").GetAsync("/api/reports/dashboard/assisted"));

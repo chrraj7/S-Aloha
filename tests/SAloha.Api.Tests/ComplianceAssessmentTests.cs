@@ -5,7 +5,7 @@ using SAloha.Api.Modules.ComplianceAssessment;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Conformité NIS 2 — règles NIS-xx de docs/reference/practices/nis2-compliance.md.</summary>
+/// <summary>NIS 2 compliance — NIS-xx rules of docs/reference/practices/nis2-compliance.md.</summary>
 [Collection("api-pratiques")]
 public class ComplianceAssessmentTests(ApiFixture api)
 {
@@ -27,13 +27,13 @@ public class ComplianceAssessmentTests(ApiFixture api)
             .SelectMany(t => t.GetProperty("requirements").EnumerateArray());
 
     [Fact]
-    public void Score_et_maturite_suivent_les_regles()
+    public void Score_and_maturity_follow_the_rules()
     {
-        // NIS-10 : Σ / (3 × notées), non notées exclues ; null sans réponse.
+        // NIS-10: Σ / (3 × scored), unscored excluded; null without an answer.
         Assert.Null(Scoring.Percent([null, null]));
         Assert.Equal(50.0, Scoring.Percent([3, 0, null]));
         Assert.Equal(66.7, Scoring.Percent([2, 2, 2]));
-        // NIS-12 : seuils 25 / 50 / 75 / 90.
+        // NIS-12: thresholds 25 / 50 / 75 / 90.
         Assert.Equal(1, Scoring.MaturityOf(24.9).Level);
         Assert.Equal(2, Scoring.MaturityOf(25).Level);
         Assert.Equal(3, Scoring.MaturityOf(50).Level);
@@ -43,21 +43,21 @@ public class ComplianceAssessmentTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task La_structure_du_referentiel_est_chargee_sans_texte()
+    public async Task The_referential_structure_is_loaded_without_text()
     {
         var r = await Json(await api.Client("User", "tiana.ravelo").GetAsync("/api/compliance/referential"));
         Assert.Equal(152, r.GetProperty("requirements").GetInt32());
         Assert.Equal(20, r.GetProperty("objectives").GetArrayLength());
-        // Corrections de la v2.5 sur les cibles.
+        // Corrections of v2.5 on the targets.
         var all = r.GetProperty("objectives").EnumerateArray().SelectMany(o => o.GetProperty("requirements").EnumerateArray()).ToList();
         Assert.Contains(all, x => x.GetProperty("code").GetString() == "13.5-EI/EE");
         Assert.Contains(all, x => x.GetProperty("code").GetString() == "14.5-EE");
-        // Aucun intitulé ISO, seulement des numéros (ADR-0012).
+        // No ISO title, only numbers (ADR-0012).
         Assert.All(all, x => Assert.DoesNotMatch(@"[A-Za-zÀ-ÿ]{4,}", x.GetProperty("isoControls").GetString()!.Replace("27002:2022", "")));
     }
 
     [Fact]
-    public async Task Import_du_texte_reserve_a_l_admin_et_compte_rendu()
+    public async Task Text_import_reserved_for_the_admin_and_report()
     {
         const string csv = "﻿\"Référence\";\"Contenu\";\"Objectif\"\n"
             + "\"1.1-EI/EE\";\"L'entité liste ses activités.\nSur deux lignes ; avec \"\"guillemets\"\".\";\"x\"\n"
@@ -78,12 +78,12 @@ public class ComplianceAssessmentTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Evaluation_de_bout_en_bout()
+    public async Task End_to_end_assessment()
     {
         var manager = api.Client("Manager", "lova.rabe");
         var user = api.Client("User", "tiana.ravelo");
 
-        // NIS-02 : création réservée aux gestionnaires.
+        // NIS-02: creation reserved for managers.
         var forbidden = await user.PostAsJsonAsync("/api/assessments", NewAssessment("NIS2 user", Assessment.Important));
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
         var created = await Json(await manager.PostAsJsonAsync("/api/assessments", NewAssessment("NIS2 EI", Assessment.Important)));
@@ -91,7 +91,7 @@ public class ComplianceAssessmentTests(ApiFixture api)
         Assert.StartsWith("EVA-", created.GetProperty("reference").GetString());
         Assert.Equal("Draft", created.GetProperty("status").GetString());
 
-        // NIS-01 : une entité importante ne voit pas les exigences réservées aux essentielles.
+        // NIS-01: an important entity does not see the requirements reserved for essential ones.
         var q = Requirements(await Json(await user.GetAsync($"/api/assessments/{id}/questionnaire"))).ToList();
         Assert.DoesNotContain(q, r => r.GetProperty("code").GetString()!.EndsWith("-EE") && !r.GetProperty("code").GetString()!.EndsWith("EI/EE"));
         var referential = await Json(await user.GetAsync("/api/compliance/referential"));
@@ -101,19 +101,19 @@ public class ComplianceAssessmentTests(ApiFixture api)
         Assert.Equal(forImportant, applicable);
         Assert.True(applicable < 152);
 
-        // NIS-03/04 : tout rôle répond ; la première réponse passe l'évaluation « En cours ».
+        // NIS-03/04: any role answers; the first answer moves the assessment to "In progress".
         var first = q[0].GetProperty("id").GetInt32();
         var answered = await Json(await user.PutAsJsonAsync($"/api/assessments/{id}/responses/{first}", new { score = 1, notApplicable = false, justification = "Inventaire partiel" }));
         Assert.Equal("In progress", answered.GetProperty("assessmentStatus").GetString());
         var outOfRange = await user.PutAsJsonAsync($"/api/assessments/{id}/responses/{first}", new { score = 4, notApplicable = false });
         Assert.Equal(HttpStatusCode.BadRequest, outOfRange.StatusCode);
 
-        // NIS-05 : validation refusée tant qu'il manque des réponses.
+        // NIS-05: validation refused as long as answers are missing.
         object Update(string status) => new { title = "NIS2 EI", description = "Périmètre : SI de production", status, entityCategory = Assessment.Important };
         var early = await manager.PutAsJsonAsync($"/api/assessments/{id}", Update("Validated"));
         Assert.Equal(HttpStatusCode.BadRequest, early.StatusCode);
 
-        // Tout répondre : 3 partout sauf la première (1) et une non applicable sans justification.
+        // Answer everything: 3 everywhere except the first one (1) and one not applicable without justification.
         var na = q[1].GetProperty("id").GetInt32();
         foreach (var r in q.Skip(1))
         {
@@ -125,21 +125,21 @@ public class ComplianceAssessmentTests(ApiFixture api)
         Assert.Contains("not applicable", await unjustified.Content.ReadAsStringAsync());
         await Json(await user.PutAsJsonAsync($"/api/assessments/{id}/responses/{na}", new { score = (int?)null, notApplicable = true, justification = "Pas d'accès distant" }));
 
-        // NIS-10/12 : un seul écart de 2 points sur (applicable − 1) notées.
+        // NIS-10/12: a single gap of 2 points over (applicable − 1) scored.
         var score = await Json(await user.GetAsync($"/api/assessments/{id}/score"));
         var rated = applicable - 1;
         Assert.Equal(Math.Round((3.0 * rated - 2) * 100 / (3 * rated), 1), score.GetProperty("percent").GetDouble());
         Assert.Equal(5, score.GetProperty("maturity").GetProperty("level").GetInt32());
-        // Un bloc par objectif de sécurité, pas un par exigence.
+        // One block per security objective, not one per requirement.
         var objectiveIds = score.GetProperty("objectives").EnumerateArray().Select(o => o.GetProperty("id").GetInt32()).ToList();
         Assert.Equal(objectiveIds.Distinct().Count(), objectiveIds.Count);
         Assert.True(objectiveIds.Count <= 20);
         var gap = score.GetProperty("gaps")[0];
         Assert.Equal(2, gap.GetProperty("gap").GetInt32());
 
-        // NIS-15 : l'écart devient une action d'amélioration reliée, une seule fois.
+        // NIS-15: the gap becomes a linked improvement action, only once.
         var code = gap.GetProperty("code").GetString();
-        // Décision de gestionnaire (NIS-15, tableau des droits) : un User est refusé.
+        // Manager decision (NIS-15, rights table): a User is refused.
         Assert.Equal(HttpStatusCode.Forbidden, (await user.PostAsJsonAsync($"/api/assessments/{id}/improvements", new { code })).StatusCode);
         var improvement = await Json(await manager.PostAsJsonAsync($"/api/assessments/{id}/improvements", new { code }));
         Assert.StartsWith("AMI-", improvement.GetProperty("reference").GetString());
@@ -148,7 +148,7 @@ public class ComplianceAssessmentTests(ApiFixture api)
         var links = await Json(await user.GetAsync($"/api/links?type=assessment&id={id}"));
         Assert.Contains(links.EnumerateArray(), l => l.GetProperty("reference").GetString() == improvement.GetProperty("reference").GetString());
 
-        // NIS-06/07 : validée, l'évaluation est figée ; un gestionnaire la rouvre.
+        // NIS-06/07: validated, the assessment is frozen; a manager reopens it.
         var validated = await Json(await manager.PutAsJsonAsync($"/api/assessments/{id}", Update("Validated")));
         Assert.Equal("Validated", validated.GetProperty("status").GetString());
         var frozen = await user.PutAsJsonAsync($"/api/assessments/{id}/responses/{first}", new { score = 2, notApplicable = false });

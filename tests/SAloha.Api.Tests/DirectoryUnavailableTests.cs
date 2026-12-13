@@ -6,9 +6,9 @@ using System.Text.Json;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// R6 : annuaire injoignable — l'environnement de test pointe sur un contrôleur de domaine
-/// introuvable (appsettings : dc01.mondomaine.local). La connexion répond 503, pas « identifiants
-/// invalides » ; la recherche dans l'annuaire répond 503, pas 500.
+/// R6: directory unreachable — the test environment points to a domain controller
+/// that cannot be found (appsettings: dc01.mondomaine.local). Sign-in answers 503, not "invalid
+/// credentials"; the directory search answers 503, not 500.
 /// </summary>
 [Collection("api")]
 public class DirectoryUnavailableTests(ApiFixture api)
@@ -21,7 +21,7 @@ public class DirectoryUnavailableTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task R6_connexion_et_recherche_repondent_503_quand_l_annuaire_est_injoignable()
+    public async Task R6_sign_in_and_search_answer_503_when_the_directory_is_unreachable()
     {
         var login = await api.Client().PostAsJsonAsync("/api/auth/login", new { username = "demo.user", password = "secret" });
         Assert.StartsWith("Directory unreachable", await Message(login, HttpStatusCode.ServiceUnavailable));
@@ -29,14 +29,14 @@ public class DirectoryUnavailableTests(ApiFixture api)
         var search = await api.Client("User", "r6.user").GetAsync("/api/directory/search?q=demo");
         Assert.StartsWith("Directory unreachable", await Message(search, HttpStatusCode.ServiceUnavailable));
 
-        // Saisie incomplète : refusée avant tout appel à l'annuaire.
+        // Incomplete entry: refused before any call to the directory.
         Assert.Equal(HttpStatusCode.BadRequest, (await api.Client().PostAsJsonAsync("/api/auth/login", new { username = "", password = "" })).StatusCode);
     }
 
     [Fact]
-    public async Task R7_un_controleur_qui_ne_repond_pas_est_abandonne_apres_le_delai()
+    public async Task R7_a_controller_that_does_not_answer_is_abandoned_after_the_timeout()
     {
-        // Adresse non routable : la connexion TCP n'aboutit jamais ; sans délai, le système attendrait bien plus.
+        // Non-routable address: the TCP connection never succeeds; without a timeout, the system would wait much longer.
         var config = new Microsoft.Extensions.Configuration.ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Ldap:Host"] = "10.255.255.1", ["Ldap:Port"] = "389", ["Ldap:BaseDn"] = "DC=test,DC=local",
@@ -49,9 +49,9 @@ public class DirectoryUnavailableTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task RED_08_R6_les_comptes_des_sources_ne_se_verifient_pas_sans_annuaire()
+    public async Task RED_08_R6_the_accounts_of_the_sources_are_not_checked_without_a_directory()
     {
-        // Contrôleur introuvable : DirectoryUnavailableException, que la route des comptes rend en 503 (le conteneur n'envoie pas l'article).
+        // Controller not found: DirectoryUnavailableException, which the accounts route returns as 503 (the container does not send the article).
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Ldap:Host"] = "dc01.mondomaine.local", ["Ldap:Port"] = "389", ["Ldap:BaseDn"] = "DC=mondomaine,DC=local",

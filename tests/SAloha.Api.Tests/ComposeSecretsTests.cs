@@ -6,18 +6,18 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// S1 : <c>docker-compose.yml</c> ne porte aucun secret d'exemple (valeurs vides, fournies par
-/// l'environnement) ; seul <c>docker-compose.demo.yml</c>, public par construction, les garde,
-/// et ce sont bien celles que S7 reconnaît pour les accepter en démonstration.
+/// S1: <c>docker-compose.yml</c> carries no sample secret (empty values, supplied by
+/// the environment); only <c>docker-compose.demo.yml</c>, public by design, keeps them,
+/// and they are indeed the ones S7 recognises to accept them in demonstration.
 /// </summary>
 public class ComposeSecretsTests
 {
-    // Valeur de SampleSecrets.SampleDbPassword, privée.
+    // Value of SampleSecrets.SampleDbPassword, private.
     private const string SampleDbPassword = "ChangeMe_Str0ng!";
 
     private static string Read(string name)
     {
-        // Les tests s'exécutent depuis bin/… : on remonte jusqu'à la racine du dépôt.
+        // The tests run from bin/…: we go up to the root of the repository.
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
             var path = Path.Combine(dir.FullName, name);
@@ -27,7 +27,7 @@ public class ComposeSecretsTests
     }
 
     [Fact]
-    public void S1_docker_compose_ne_porte_aucun_secret_d_exemple()
+    public void S1_docker_compose_carries_no_sample_secret()
     {
         var compose = Read("docker-compose.yml");
         Assert.DoesNotContain(SampleSecrets.SampleJwtKey, compose);
@@ -39,15 +39,15 @@ public class ComposeSecretsTests
     }
 
     [Fact]
-    public void S1_le_mot_de_passe_du_compte_de_service_vient_de_l_environnement_et_vide_il_est_refuse()
+    public void S1_the_service_account_password_comes_from_the_environment_and_empty_it_is_refused()
     {
         var compose = Read("docker-compose.yml");
         Assert.DoesNotContain("MotDePasseServiceAccount", compose);
         Assert.Contains("Ldap__BindPassword: \"${LDAP_BIND_PASSWORD:-}\"", compose);
-        // La démonstration garde son compte de service, celui de l'annuaire qu'elle démarre.
+        // The demonstration keeps its service account, the one of the directory it starts.
         Assert.Contains("Ldap__BindPassword: \"Demo-Service-2026\"", Read("docker-compose.demo.yml"));
-        // Ce que donne docker-compose.yml sans LDAP_BIND_PASSWORD : une valeur vide, qui l'emporte sur celle
-        // d'appsettings.json ; un bind sans mot de passe serait anonyme, l'API refuse de démarrer (S7).
+        // What docker-compose.yml gives without LDAP_BIND_PASSWORD: an empty value, which wins over the one
+        // from appsettings.json; a bind without a password would be anonymous, the API refuses to start (S7).
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Jwt:Key"] = new string('x', 64), ["Ldap:BindPassword"] = "", ["ConnectionStrings:Default"] = "Host=db;Password=autre"
@@ -56,9 +56,9 @@ public class ComposeSecretsTests
     }
 
     [Fact]
-    public void S7_le_refus_de_demarrer_renvoie_a_la_page_de_securite_qui_existe()
+    public void S7_the_refusal_to_start_points_to_the_security_page_which_exists()
     {
-        // Édition anglaise : la page se nomme security.md ; le message ne doit pas renvoyer à un fichier disparu.
+        // English edition: the page is named security.md; the message must not point to a file that is gone.
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Jwt:Key"] = SampleSecrets.SampleJwtKey, ["Ldap:BindPassword"] = "x", ["ConnectionStrings:Default"] = "Host=db;Password=autre"
@@ -72,7 +72,7 @@ public class ComposeSecretsTests
     }
 
     [Fact]
-    public void S1_la_demonstration_garde_les_valeurs_d_exemple_reconnues_par_S7()
+    public void S1_the_demonstration_keeps_the_sample_values_recognised_by_S7()
     {
         var demo = Read("docker-compose.demo.yml");
         Assert.Contains(SampleSecrets.SampleJwtKey, demo);
@@ -82,15 +82,15 @@ public class ComposeSecretsTests
     }
 
     [Fact]
-    public void OPT_10_le_jeton_d_exemple_du_conteneur_ne_vit_que_dans_la_demonstration_et_S7_le_refuse()
+    public void OPT_10_the_container_s_sample_token_lives_only_in_the_demonstration_and_S7_refuses_it()
     {
         var compose = Read("docker-compose.yml");
         Assert.DoesNotContain(SampleSecrets.SampleFeaturesToken, compose);
         Assert.Contains("Features__Token: \"${FEATURES_TOKEN:-}\"", compose);
         Assert.Contains("profiles: [\"fonctionnalites\"]", compose);
-        // OPT-11 : le port interne de l'API ne se publie jamais.
+        // OPT-11: the internal port of the API is never published.
         Assert.DoesNotContain("8081:", compose);
-        // En démonstration, l'API et le conteneur reçoivent le même jeton d'exemple.
+        // In demonstration, the API and the container receive the same sample token.
         var demo = Read("docker-compose.demo.yml");
         Assert.Equal(2, Regex.Matches(demo, Regex.Escape($"Features__Token: \"{SampleSecrets.SampleFeaturesToken}\"")).Count);
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -102,10 +102,10 @@ public class ComposeSecretsTests
     }
 
     [Fact]
-    public void S1_un_coffre_laisse_vide_par_le_compose_n_empeche_pas_le_demarrage_mais_refuse_d_enregistrer()
+    public void S1_a_vault_left_empty_by_the_compose_file_does_not_prevent_start_up_but_refuses_to_save()
     {
-        // Ce que donne docker-compose.yml sans DISCOVERY_VAULT_KEY : une valeur vide, qui
-        // l'emporte sur celle d'appsettings.json.
+        // What docker-compose.yml gives without DISCOVERY_VAULT_KEY: an empty value, which
+        // wins over the one from appsettings.json.
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Jwt:Key"] = new string('x', 64), ["Ldap:BindPassword"] = "vrai-secret", ["ConnectionStrings:Default"] = "Host=db;Password=autre",

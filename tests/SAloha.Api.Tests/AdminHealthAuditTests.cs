@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Administration : santé (ADM-20, ADM-21), journal d'audit global et export (ADM-30, ADM-31).</summary>
+/// <summary>Administration: health (ADM-20, ADM-21), global audit log and export (ADM-30, ADM-31).</summary>
 [Collection("api")]
 public class AdminHealthAuditTests(ApiFixture api)
 {
@@ -16,13 +16,13 @@ public class AdminHealthAuditTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task ADM_20_la_sante_liste_chaque_composant_sans_secret()
+    public async Task ADM_20_health_lists_each_component_without_a_secret()
     {
         var health = await Json(await api.Client("Admin", "admin.adm20").GetAsync("/api/admin/health"));
         var components = health.GetProperty("components").EnumerateArray()
             .ToDictionary(c => c.GetProperty("name").GetString()!, c => c.GetProperty("state").GetString()!);
         Assert.Equal("OK", components["Database"]);
-        // L'annuaire de la configuration de test n'existe pas : hors service, sans faire échouer la page.
+        // The directory of the test configuration does not exist: out of service, without making the page fail.
         Assert.Equal("Out of service", components["Directory"]);
         Assert.Equal("OK", components["Discovery vault"]);
         Assert.Contains("Dated notifications", components.Keys);
@@ -36,7 +36,7 @@ public class AdminHealthAuditTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task ADM_30_ADM_31_journal_global_filtre_pagine_et_exporte()
+    public async Task ADM_30_ADM_31_global_log_filtered_paginated_and_exported()
     {
         var author = api.Client("User", "auteur.adm30");
         var created = await Json(await author.PostAsJsonAsync("/api/incidents", new
@@ -52,13 +52,13 @@ public class AdminHealthAuditTests(ApiFixture api)
         Assert.Contains(page.GetProperty("items").EnumerateArray(), i => i.GetProperty("reference").GetString() == reference
             && i.GetProperty("action").GetString() == "Creation");
         Assert.Equal(0, (await Json(await admin.GetAsync("/api/admin/audit?author=auteur.adm30&type=change"))).GetProperty("total").GetInt32());
-        // Période passée : rien.
+        // Past period: nothing.
         Assert.Equal(0, (await Json(await admin.GetAsync("/api/admin/audit?author=auteur.adm30&from=2020-01-01&to=2020-01-31"))).GetProperty("total").GetInt32());
 
         var export = await admin.GetAsync($"/api/admin/audit/export?reference={reference}");
         Assert.Equal("text/csv", export.Content.Headers.ContentType!.MediaType);
         var csv = await export.Content.ReadAsStringAsync();
-        // ORG-13 : la date est à l'heure de l'organisation, l'en-tête nomme son fuseau.
+        // ORG-13: the date is in the organisation's time, the header names its time zone.
         Assert.Matches(@"^Date \([A-Za-z_]+(/[A-Za-z_+\-]+)*\);Author;Type;Reference;Action", csv.TrimStart('﻿'));
         Assert.Contains(reference, csv);
 
@@ -66,7 +66,7 @@ public class AdminHealthAuditTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task ADM_31_une_valeur_commencant_par_un_signe_de_formule_est_neutralisee()
+    public async Task ADM_31_a_value_starting_with_a_formula_sign_is_neutralised()
     {
         var author = api.Client("User", "auteur.adm31");
         var incident = new { description = "d", impact = "Low", urgency = "Low", category = "Test", affectedService = "Test" };
@@ -82,7 +82,7 @@ public class AdminHealthAuditTests(ApiFixture api)
         var csv = await (await api.Client("Admin", "admin.adm31")
             .GetAsync($"/api/admin/audit/export?reference={created.GetProperty("reference").GetString()}")).Content.ReadAsStringAsync();
         var line = csv.Split("\r\n").Single(l => l.Contains(";title;"));
-        // Motif vide, puis l'origine de la modification (OPT-08).
+        // Empty reason, then the origin of the change (OPT-08).
         Assert.EndsWith(";Formule adm31;'=1+1;;Manual", line);
     }
 }

@@ -10,9 +10,9 @@ using SAloha.Api.Modules.ComplianceAssessment;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Référentiel NIS 2 configurable (ADR-0028) : structure importée en CSV ou XLSX (NIS-26),
-/// niveaux des exigences (NIS-27), maturité par niveaux (NIS-28). Chaque test qui importe
-/// rend la structure embarquée à la fin : la base est commune aux tests.
+/// Configurable NIS 2 referential (ADR-0028): structure imported as CSV or XLSX (NIS-26),
+/// levels of the requirements (NIS-27), maturity by levels (NIS-28). Each test that imports
+/// gives back the built-in structure at the end: the database is shared by the tests.
 /// </summary>
 [Collection("api-pratiques")]
 public class ReferentialStructureTests(ApiFixture api)
@@ -31,7 +31,7 @@ public class ReferentialStructureTests(ApiFixture api)
 
     private static readonly string[] Header = ["Code", "Objective", "Objective title", "Pillar", "Theme", "Targets", "ISO controls", "Text", "Level"];
 
-    /// <summary>Trois exigences : une du ReCyF (niveau 2), deux d'un objectif ajouté, dont une sans niveau.</summary>
+    /// <summary>Three requirements: one from the ReCyF (level 2), two from an added objective, one of them without a level.</summary>
     private static string[][] Structure(string pillar = "Protection") =>
     [
         Header,
@@ -41,8 +41,8 @@ public class ReferentialStructureTests(ApiFixture api)
     ];
 
     /// <summary>
-    /// Classeur XLSX minimal : en-tête en chaînes partagées (dont une en texte enrichi avec
-    /// lecture phonétique), données en chaînes en ligne et nombres, feuille au nom non standard.
+    /// Minimal XLSX workbook: header in shared strings (one of them in rich text with
+    /// phonetic reading), data in inline strings and numbers, sheet with a non-standard name.
     /// </summary>
     private static byte[] Workbook(string[][] rows)
     {
@@ -98,7 +98,7 @@ public class ReferentialStructureTests(ApiFixture api)
             .SelectMany(t => t.GetProperty("requirements").EnumerateArray()).ToList();
 
     [Fact]
-    public void NIS_26_les_lignes_fautives_sont_designees_et_rien_n_est_lu()
+    public void NIS_26_the_faulty_rows_are_designated_and_nothing_is_read()
     {
         var rows = new[]
         {
@@ -121,7 +121,7 @@ public class ReferentialStructureTests(ApiFixture api)
             StructureFile.Parse(StructureFile.Read("s.csv", Encoding.UTF8.GetBytes("Code;Objectif\nA;1"))));
         Assert.Contains("Pillar", missing.Message);
 
-        // Texte multiligne : le numéro de ligne d'une erreur suit le fichier ; apostrophe de l'export retirée.
+        // Multi-line text: the row number of an error follows the file; apostrophe of the export removed.
         var csv = Encoding.UTF8.GetBytes("Code;Objectif;Titre de l'objectif;Pilier;Thématique;Cibles;Texte\n"
             + "B.1;1;Obj;Governance;Thème;EI/EE;\"Ligne un\nligne deux\"\n"
             + "B.2;1;Obj;Inconnu;Thème;EI/EE;x\n"
@@ -143,11 +143,11 @@ public class ReferentialStructureTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task NIS_26_NIS_28_une_structure_importee_devient_la_version_en_vigueur()
+    public async Task NIS_26_NIS_28_an_imported_structure_becomes_the_version_in_force()
     {
         var admin = api.Client();
         var m = api.Client("Manager", "lova.nis26");
-        // Une évaluation validée sur la structure embarquée (figée comme au démarrage, NIS-18).
+        // An assessment validated on the built-in structure (frozen as at start-up, NIS-18).
         var validated = (await Json(await m.PostAsJsonAsync("/api/assessments",
             new { title = "NIS-26 validée", description = "SI", entityCategory = Assessment.Important }))).GetProperty("id").GetInt32();
         await using (var db = api.Database())
@@ -160,18 +160,18 @@ public class ReferentialStructureTests(ApiFixture api)
         var applicableBefore = (await Json(await m.GetAsync($"/api/assessments/{validated}/score"))).GetProperty("applicable").GetInt32();
         try
         {
-            // Réservé à l'Admin.
+            // Reserved for the Admin.
             Assert.Equal(HttpStatusCode.Forbidden,
                 (await m.PostAsJsonAsync($"{Url}/structure", Upload("s.xlsx", Workbook(Structure()), "ReCyF test 2.6"))).StatusCode);
 
-            // Tout ou rien : un pilier inconnu ligne 3 refuse le classeur, rien n'est enregistré.
+            // All or nothing: an unknown pillar on row 3 refuses the workbook, nothing is saved.
             var bad = await admin.PostAsJsonAsync($"{Url}/structure", Upload("s.xlsx", Workbook(Structure("Détection")), "ReCyF test 2.6"));
             Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
             var refused = JsonDocument.Parse(await bad.Content.ReadAsStringAsync()).RootElement;
             Assert.Contains(refused.GetProperty("errors").EnumerateArray(), e => e.GetProperty("line").GetInt32() == 3);
             Assert.Equal(152, (await Json(await admin.GetAsync(Url))).GetProperty("requirements").GetInt32());
 
-            // Aperçu : compte rendu, rien d'écrit.
+            // Preview: report, nothing written.
             var preview = await Json(await admin.PostAsJsonAsync($"{Url}/structure", Upload("s.xlsx", Workbook(Structure()), "ReCyF test 2.6", preview: true)));
             Assert.True(preview.GetProperty("preview").GetBoolean());
             Assert.Equal(3, preview.GetProperty("requirements").GetInt32());
@@ -179,7 +179,7 @@ public class ReferentialStructureTests(ApiFixture api)
             Assert.Equal(151, preview.GetProperty("retired").GetInt32());
             Assert.Equal(ReferentialStore.Version, (await Json(await admin.GetAsync(Url))).GetProperty("version").GetString());
 
-            // Enregistrement : la version importée est en vigueur, les exigences absentes retirées.
+            // Saving: the imported version is in force, the missing requirements retired.
             await Json(await admin.PostAsJsonAsync($"{Url}/structure", Upload("s.xlsx", Workbook(Structure()), "ReCyF test 2.6")));
             var current = await Json(await admin.GetAsync(Url));
             Assert.Equal("ReCyF test 2.6", current.GetProperty("version").GetString());
@@ -190,7 +190,7 @@ public class ReferentialStructureTests(ApiFixture api)
             Assert.Equal(HttpStatusCode.Conflict,
                 (await admin.PostAsJsonAsync($"{Url}/structure", Upload("s.csv", Csv(Structure()), "recyf TEST 2.6"))).StatusCode);
 
-            // L'évaluation validée garde ses exigences figées ; une nouvelle évalue la structure importée.
+            // The validated assessment keeps its requirements frozen; a new one assesses the imported structure.
             Assert.Equal(applicableBefore, (await Json(await m.GetAsync($"/api/assessments/{validated}/score"))).GetProperty("applicable").GetInt32());
             var a = await Json(await m.PostAsJsonAsync("/api/assessments",
                 new { title = "NIS-28", description = "SI", entityCategory = Assessment.Important }));
@@ -199,32 +199,32 @@ public class ReferentialStructureTests(ApiFixture api)
             var q = Questionnaire(await Json(await m.GetAsync($"/api/assessments/{id}/questionnaire")));
             Assert.Equal(["1.1-EI/EE", "T.1-EI/EE"], q.Select(r => r.GetProperty("code").GetString()));
 
-            // NIS-28 : niveau 2 tenu (3), niveau 3 non (2) → 2 Géré, par niveaux.
+            // NIS-28: level 2 held (3), level 3 not (2) → 2 Managed, by levels.
             foreach (var (r, score) in q.Zip([3, 2]))
                 await Json(await m.PutAsJsonAsync($"/api/assessments/{id}/responses/{r.GetProperty("id").GetInt32()}",
                     new { score, notApplicable = false, justification = "" }));
             var s = await Json(await m.GetAsync($"/api/assessments/{id}/score"));
             Assert.Equal(2, s.GetProperty("maturity").GetProperty("level").GetInt32());
             Assert.Equal(Scoring.ByLevels, s.GetProperty("maturityRule").GetString());
-            // Une exigence évaluée perd son niveau (NIS-27) : seuils, et le nombre d'exigences sans niveau.
+            // An assessed requirement loses its level (NIS-27): thresholds, and the number of requirements without a level.
             await Json(await admin.PutAsJsonAsync($"{Url}/requirements/{q[1].GetProperty("id").GetInt32()}/level", new { level = (int?)null }));
             s = await Json(await m.GetAsync($"/api/assessments/{id}/score"));
             Assert.Equal(Scoring.ByThresholds, s.GetProperty("maturityRule").GetString());
             Assert.Equal(1, s.GetProperty("withoutLevel").GetInt32());
             Assert.Equal(Scoring.MaturityOf(s.GetProperty("percent").GetDouble()).Level, s.GetProperty("maturity").GetProperty("level").GetInt32());
 
-            // Une exigence retirée ne se répond plus.
+            // A retired requirement can no longer be answered.
             int retired;
             await using (var db = api.Database())
                 retired = (await db.SecurityRequirements.FirstAsync(r => r.Code == "1.2-EI/EE")).Id;
             Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync($"/api/assessments/{id}/responses/{retired}",
                 new { score = 3, notApplicable = false, justification = "" })).StatusCode);
 
-            // Un redémarrage ne touche pas la structure importée (NIS-22).
+            // A restart does not touch the imported structure (NIS-22).
             await using (var db = api.Database()) ReferentialStore.EnsureStructure(db);
             Assert.Equal(3, (await Json(await admin.GetAsync(Url))).GetProperty("requirements").GetInt32());
 
-            // Export relu par l'import, sous un autre libellé : mêmes exigences, texte et niveaux compris.
+            // Export read back by the import, under another label: same requirements, text and levels included.
             var export = await Json(await admin.GetAsync($"{Url}/structure/export"));
             var csv = export.GetProperty("csv").GetString()!;
             Assert.StartsWith("﻿Code;Objective;Objective title;Pillar;Theme;Targets;", csv);
@@ -238,7 +238,7 @@ public class ReferentialStructureTests(ApiFixture api)
         }
         finally { await RestoreAsync(); }
 
-        // Retour à la structure embarquée : le ReCyF entier, de nouveau en vigueur.
+        // Back to the built-in structure: the whole ReCyF, in force again.
         var restored = await Json(await admin.GetAsync(Url));
         Assert.Equal(ReferentialStore.Version, restored.GetProperty("version").GetString());
         Assert.Equal("Built in", restored.GetProperty("source").GetString());
@@ -270,7 +270,7 @@ public class ReferentialStructureTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task NIS_27_le_niveau_d_une_exigence_est_regle_par_l_admin()
+    public async Task NIS_27_the_level_of_a_requirement_is_set_by_the_admin()
     {
         var admin = api.Client();
         var r = (await Json(await admin.GetAsync(Url))).GetProperty("objectives")[0].GetProperty("requirements")[0];
@@ -292,20 +292,20 @@ public class ReferentialStructureTests(ApiFixture api)
     }
 
     [Fact]
-    public void NIS_28_la_maturite_par_niveaux_exige_3_a_chaque_palier()
+    public void NIS_28_maturity_by_levels_requires_3_at_each_tier()
     {
-        // Tous les niveaux tenus jusqu'au 3, pas le 4.
+        // All levels held up to 3, not 4.
         var r = Scoring.MaturityFor(80, [(2, 3, false), (3, 3, false), (4, 2, false), (5, 3, false)]);
         Assert.Equal((3, Scoring.ByLevels, 0), (r.Maturity!.Level, r.Rule, r.WithoutLevel));
-        // Aucun niveau 2 tenu : 1 Initial ; tout tenu : 5.
+        // No level 2 held: 1 Initial; everything held: 5.
         Assert.Equal(1, Scoring.MaturityFor(90, [(2, 2, false), (3, 3, false)]).Maturity!.Level);
         Assert.Equal(5, Scoring.MaturityFor(100, [(2, 3, false), (5, 3, false)]).Maturity!.Level);
-        // « Non applicable » exclu, même sans niveau ; une exigence sans réponse ne tient pas son palier.
+        // "Not applicable" excluded, even without a level; a requirement without an answer does not hold its tier.
         Assert.Equal(2, Scoring.MaturityFor(50, [(2, 3, false), (null, null, true), (3, null, false)]).Maturity!.Level);
-        // Une exigence évaluée sans niveau : seuils (NIS-12), et le nombre d'exigences sans niveau.
+        // An assessed requirement without a level: thresholds (NIS-12), and the number of requirements without a level.
         var partial = Scoring.MaturityFor(80, [(2, 3, false), (null, 3, false)]);
         Assert.Equal((4, Scoring.ByThresholds, 1), (partial.Maturity!.Level, partial.Rule, partial.WithoutLevel));
-        // Aucun niveau (ReCyF embarqué) : seuils, sans signalement ; sans réponse notée : pas de maturité.
+        // No level (built-in ReCyF): thresholds, without a flag; without a scored answer: no maturity.
         Assert.Equal((Scoring.ByThresholds, 0), (Scoring.MaturityFor(50, [(null, 2, false)]).Rule, Scoring.MaturityFor(50, [(null, 2, false)]).WithoutLevel));
         Assert.Null(Scoring.MaturityFor(null, [(2, null, false)]).Maturity);
     }

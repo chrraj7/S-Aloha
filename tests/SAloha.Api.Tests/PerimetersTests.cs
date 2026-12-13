@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Étape 6 du lot 1, modèle et administration des périmètres (PER-01, PER-02, PER-10 à PER-12).</summary>
+/// <summary>Step 6 of batch 1, model and administration of the perimeters (PER-01, PER-02, PER-10 to PER-12).</summary>
 [Collection("api")]
 public class PerimetersTests(ApiFixture api)
 {
@@ -25,7 +25,7 @@ public class PerimetersTests(ApiFixture api)
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
 
     [Fact]
-    public async Task PER_10_les_enregistrements_sont_dans_Organisation_par_defaut()
+    public async Task PER_10_the_records_are_in_Organisation_by_default()
     {
         var u = api.Client("User", "user.per10");
         var inc = await Json(await u.PostAsJsonAsync("/api/incidents", new { title = "PER-10", impact = "Low", urgency = "Low" }));
@@ -43,7 +43,7 @@ public class PerimetersTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task PER_01_gestion_des_perimetres_par_l_Admin()
+    public async Task PER_01_management_of_the_perimeters_by_the_Admin()
     {
         var admin = api.Client();
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("Manager").PostAsJsonAsync("/api/admin/perimeters", new { name = "Interdit" })).StatusCode);
@@ -54,7 +54,7 @@ public class PerimetersTests(ApiFixture api)
         var renamed = await Json(await admin.PutAsJsonAsync($"/api/admin/perimeters/{Id(siege)}", new { name = "Siège PER-01 (Antananarivo)", description = "DG" }));
         Assert.Equal("Siège PER-01 (Antananarivo)", renamed.GetProperty("name").GetString());
 
-        // Suppression douce : hors des sélecteurs, restaurable ; un homonyme est refusé.
+        // Soft deletion: out of the pickers, restorable; a namesake is refused.
         await Json(await admin.DeleteAsync($"/api/admin/perimeters/{Id(siege)}"));
         var visible = await Json(await api.Client("User").GetAsync("/api/perimeters"));
         Assert.DoesNotContain(visible.EnumerateArray(), p => Id(p) == Id(siege));
@@ -62,7 +62,7 @@ public class PerimetersTests(ApiFixture api)
         var restored = await Json(await admin.PostAsync($"/api/admin/perimeters/{Id(siege)}/restore", null));
         Assert.Equal(JsonValueKind.Null, restored.GetProperty("deletedAt").ValueKind);
 
-        // Suppression définitive : refusée tant qu'une affectation reste (409, compteurs).
+        // Permanent deletion: refused as long as an assignment remains (409, counters).
         var a = await Json(await admin.PostAsJsonAsync($"/api/admin/perimeters/{Id(siege)}/assignments",
             new { principalType = "User", principalId = "lova", principalDisplayName = "Lova", role = "Manager" }));
         var conflict = await admin.DeleteAsync($"/api/admin/perimeters/{Id(siege)}/purge");
@@ -74,7 +74,7 @@ public class PerimetersTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task PER_02_affectations_utilisateurs_et_groupes_jamais_d_Admin()
+    public async Task PER_02_user_and_group_assignments_never_Admin()
     {
         var admin = api.Client();
         var usine = await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Usine PER-02" }));
@@ -95,7 +95,7 @@ public class PerimetersTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task PER_11_perimetres_et_affectations_traces_au_journal()
+    public async Task PER_11_perimeters_and_assignments_traced_in_the_log()
     {
         var admin = api.Client();
         var p = await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Site PER-11" }));

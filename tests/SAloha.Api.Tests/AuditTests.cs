@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Journal d'audit (SOC-20) et transition forcée par un Admin (SOC-05).</summary>
+/// <summary>Audit log (SOC-20) and forced transition by an Admin (SOC-05).</summary>
 [Collection("api")]
 public class AuditTests(ApiFixture api)
 {
@@ -29,7 +29,7 @@ public class AuditTests(ApiFixture api)
     };
 
     [Fact]
-    public async Task Creation_champs_modifies_et_transition_sont_traces_avec_leur_auteur()
+    public async Task Creation_changed_fields_and_transition_are_traced_with_their_author()
     {
         var c = api.Client("User", "fara.rasoa");
         var i = await Json(await c.PostAsJsonAsync("/api/incidents", Incident("Audit avant")));
@@ -44,17 +44,17 @@ public class AuditTests(ApiFixture api)
         var title = h.Single(e => S(e, "field") == "title");
         Assert.Equal(("Modification", "Audit avant", "Audit après"), (S(title, "action"), S(title, "oldValue"), S(title, "newValue")));
         Assert.Contains(h, e => S(e, "field") == "impact" && S(e, "oldValue") == "Medium" && S(e, "newValue") == "High");
-        Assert.Contains(h, e => S(e, "field") == "priority");   // priorité recalculée : tracée (SOC-17)
+        Assert.Contains(h, e => S(e, "field") == "priority");   // priority recomputed: traced (SOC-17)
 
         var transition = h.First();
         Assert.Equal(("Transition", "status", "New", "Resolved"),
             (S(transition, "action"), S(transition, "field"), S(transition, "oldValue"), S(transition, "newValue")));
-        // Les effets automatiques (ResolvedAt, UpdatedAt) ne sont pas des modifications.
+        // The automatic effects (ResolvedAt, UpdatedAt) are not changes.
         Assert.DoesNotContain(h, e => S(e, "field") is "resolvedAt" or "updatedAt");
     }
 
     [Fact]
-    public async Task Un_lien_est_trace_des_deux_cotes_a_l_ajout_et_au_retrait()
+    public async Task A_link_is_traced_on_both_sides_when_added_and_removed()
     {
         var c = api.Client();
         var i = await Json(await c.PostAsJsonAsync("/api/incidents", Incident("Audit lien")));
@@ -72,7 +72,7 @@ public class AuditTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Une_suppression_reste_au_journal()
+    public async Task A_deletion_stays_in_the_log()
     {
         var c = api.Client();
         var i = await Json(await c.PostAsJsonAsync("/api/incidents", Incident("Audit suppression")));
@@ -83,7 +83,7 @@ public class AuditTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Action_corrective_tracee_sur_le_probleme()
+    public async Task Corrective_action_traced_on_the_problem()
     {
         var m = api.Client("Manager");
         var p = await Json(await m.PostAsJsonAsync("/api/problems", new
@@ -105,7 +105,7 @@ public class AuditTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task SOC_20_reaffectation_RACI_d_une_action_tracee_sur_le_probleme()
+    public async Task SOC_20_RACI_reassignment_of_an_action_traced_on_the_problem()
     {
         var m = api.Client("Manager");
         var p = await Json(await m.PostAsJsonAsync("/api/problems", new
@@ -124,7 +124,7 @@ public class AuditTests(ApiFixture api)
         var a = await Json(await m.PostAsJsonAsync($"/api/problems/{Id(p)}/actions", Action("lova.rabe", "Lova Rabe")));
         Assert.DoesNotContain(await History(m, "problem", Id(p)), e => S(e, "field")?.EndsWith("RACI") == true);
 
-        // R5 : la réaffectation garde qui, quand et l'ancienne valeur.
+        // R5: the reassignment keeps who, when and the old value.
         await Json(await m.PutAsJsonAsync($"/api/actions/{Id(a)}", Action("hery.rakoto", "Hery Rakoto")));
         var raci = (await History(m, "problem", Id(p))).Where(e => S(e, "field") == "action “Purger les journaux” · RACI").ToArray();
         var entry = Assert.Single(raci);
@@ -133,13 +133,13 @@ public class AuditTests(ApiFixture api)
         Assert.Equal("R Fara Rasoa, A Hery Rakoto", S(entry, "newValue"));
         Assert.False(string.IsNullOrEmpty(S(entry, "author")));
 
-        // Le formulaire renvoie la RACI entière à chaque enregistrement : inchangée, elle n'est pas tracée.
+        // The form sends back the whole RACI on each save: unchanged, it is not traced.
         await Json(await m.PutAsJsonAsync($"/api/actions/{Id(a)}", Action("hery.rakoto", "Hery Rakoto")));
         Assert.Single(await History(m, "problem", Id(p)), e => S(e, "field") == "action “Purger les journaux” · RACI");
     }
 
     [Fact]
-    public async Task Transition_forcee_par_un_Admin_avec_motif_trace()
+    public async Task Forced_transition_by_an_Admin_with_reason_traced()
     {
         var admin = api.Client("Admin");
         var i = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident("Audit forcé")));
@@ -148,7 +148,7 @@ public class AuditTests(ApiFixture api)
         var url = $"/api/incidents/{Id(i)}";
         var reopen = Incident("Audit forcé", status: "In progress");
 
-        // Clos est final : sans forçage, refus ; un Manager ne peut pas forcer ; un Admin doit motiver.
+        // Closed is final: without forcing, refused; a Manager cannot force; an Admin must give a reason.
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, reopen)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("Manager").PutAsJsonAsync(url + "?force=true&reason=x", reopen)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url + "?force=true&reason=", reopen)).StatusCode);
@@ -161,7 +161,7 @@ public class AuditTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Transition_forcee_aussi_pour_un_probleme()
+    public async Task Forced_transition_for_a_problem_too()
     {
         var admin = api.Client("Admin");
         object Dto(string? status) => new

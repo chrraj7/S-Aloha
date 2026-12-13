@@ -9,8 +9,8 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// NIS-25 : l'état de la découverte joint en preuve à une exigence de recensement, de cartographie
-/// ou de maintien en condition, calculé dans le périmètre de l'évaluation et figé à sa date.
+/// NIS-25: the state of discovery attached as evidence to an inventory, mapping
+/// or operational maintenance requirement, computed within the assessment's perimeter and frozen at its date.
 /// </summary>
 [Collection("api-cmdb")]
 public class DiscoveryEvidenceTests(ApiFixture api)
@@ -44,7 +44,7 @@ public class DiscoveryEvidenceTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task NIS_25_etat_de_la_decouverte_fige_dans_le_perimetre_de_l_evaluation()
+    public async Task NIS_25_state_of_discovery_frozen_within_the_assessment_s_perimeter()
     {
         const string tag = "nis25";
         var admin = api.Client("Admin", $"admin.{tag}");
@@ -59,7 +59,7 @@ public class DiscoveryEvidenceTests(ApiFixture api)
         }
         var today = DateTime.UtcNow.Date;
 
-        // Au siège : deux actifs inconnus, un actif connu de l'annuaire, une fin de support dépassée et une proche.
+        // At headquarters: two unknown assets, an asset known to the directory, an end of support passed and a close one.
         await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server($"srv-vieux-{tag}", siege, today.AddDays(-10))));
         await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server($"srv-bientot-{tag}", siege, today.AddMonths(2))));
         await Unknown(siege, $"pc1-{tag}");
@@ -69,7 +69,7 @@ public class DiscoveryEvidenceTests(ApiFixture api)
             db.DiscoveredAssets.Add(new DiscoveredAsset { PerimeterId = siege, Hostname = $"pc-ad-{tag}", InDirectory = true, Status = DiscoveredAsset.ToReconcile });
             await db.SaveChangesAsync();
         }
-        // Ailleurs : rien de cela ne compte.
+        // Elsewhere: none of that counts.
         await Json(await admin.PostAsJsonAsync("/api/configuration-items", Server($"srv-ailleurs-{tag}", autre, today.AddDays(-10))));
         await Unknown(autre, $"pc-ailleurs-{tag}");
 
@@ -88,7 +88,7 @@ public class DiscoveryEvidenceTests(ApiFixture api)
         Assert.False(identification.GetProperty("discoveryEvidence").GetBoolean());
         var url = $"/api/assessments/{id}/responses/{Id(maintien)}/discovery-evidence";
 
-        // Un User du périmètre la joint : datée du jour, chiffres du seul siège.
+        // A User of the perimeter attaches it: dated today, figures of headquarters only.
         var date = today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         var evidence = await Json(await user.PostAsync(url, null));
         Assert.Equal("discovery", evidence.GetProperty("targetType").GetString());
@@ -104,37 +104,37 @@ public class DiscoveryEvidenceTests(ApiFixture api)
         Assert.Contains("Last successful scan: none", content);
         Assert.Contains("Inventory agents: 0 active, 0 silent for more than 30 days", content);
 
-        // Figée : un nouvel actif inconnu ne la change pas.
+        // Frozen: a new unknown asset does not change it.
         await Unknown(siege, $"pc3-{tag}");
         var joined = Requirement(await Json(await user.GetAsync($"/api/assessments/{id}/questionnaire")), "5.B.2-EI/EE")
             .GetProperty("evidence").EnumerateArray().Single();
         Assert.Equal(content, joined.GetProperty("content").GetString());
 
-        // Jointe de nouveau, elle remplace la première (une seule par réponse).
+        // Attached again, it replaces the first one (only one per answer).
         var again = await Json(await user.PostAsync(url, null));
         Assert.Equal(Id(evidence), Id(again));
         Assert.Contains("Unknown assets (no account in the directory, no reconciled CI): 3", again.GetProperty("content").GetString());
         var list = Requirement(await Json(await user.GetAsync($"/api/assessments/{id}/questionnaire")), "5.B.2-EI/EE").GetProperty("evidence");
         Assert.Equal(1, list.GetArrayLength());
 
-        // L'export la cite par son titre daté (NIS-17).
+        // The export cites it by its dated title (NIS-17).
         var row = (await Json(await user.GetAsync($"/api/assessments/{id}/export"))).GetProperty("rows").EnumerateArray()
             .Single(r => r.GetProperty("code").GetString() == "5.B.2-EI/EE");
         Assert.Equal($"({again.GetProperty("title").GetString()})", row.GetProperty("evidence").GetString());
 
-        // Hors des thématiques visées : 400 ; évaluation validée : 400 ; inconnue : 404.
+        // Outside the targeted themes: 400; validated assessment: 400; unknown: 404.
         Assert.Equal(HttpStatusCode.BadRequest,
             (await user.PostAsync($"/api/assessments/{id}/responses/{Id(identification)}/discovery-evidence", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await user.PostAsync($"/api/assessments/999999/responses/{Id(maintien)}/discovery-evidence", null)).StatusCode);
         await using (var db = api.Database())
         {
-            // Validée (NIS-05 exige toutes les réponses : le statut est posé directement).
+            // Validated (NIS-05 requires all answers: the status is set directly).
             (await db.Assessments.FindAsync(id))!.Status = "Validated";
             await db.SaveChangesAsync();
         }
         Assert.Equal(HttpStatusCode.BadRequest, (await user.PostAsync(url, null)).StatusCode);
 
-        // Un User d'un autre périmètre ne voit pas l'évaluation.
+        // A User of another perimeter does not see the assessment.
         Assert.Equal(HttpStatusCode.NotFound, (await api.Client("User", $"ailleurs.{tag}").PostAsync(url, null)).StatusCode);
     }
 }

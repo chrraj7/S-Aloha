@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Niveaux de service : expiration (SLM-04), service du catalogue (SLM-10, SLM-15, INC-20), délais de prise en charge (SLM-13), heures de service et attente (SLM-14, INC-07, INC-22), respect mesuré et alerte (SLM-20, SLM-23, CSI-20), revue de SLA (SLM-22), SLA expirant dans la console (SLM-24).</summary>
+/// <summary>Service levels: expiry (SLM-04), catalogue service (SLM-10, SLM-15, INC-20), response times (SLM-13), service hours and hold (SLM-14, INC-07, INC-22), measured compliance and alert (SLM-20, SLM-23, CSI-20), SLA review (SLM-22), expiring SLA in the console (SLM-24).</summary>
 [Collection("api-pratiques")]
 public class ServiceLevelExitMvpTests(ApiFixture api)
 {
@@ -32,19 +32,19 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
     };
 
     [Fact]
-    public async Task SLM_13_delais_de_prise_en_charge_et_echeance_de_l_incident()
+    public async Task SLM_13_response_times_and_incident_due_date()
     {
         var m = api.Client("Manager", "slm13.manager");
         var svc = await Service(m, "Service SLM-13");
         var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(svc, "SLM-13", null)));
         var url = $"/api/agreements/{Id(sla)}";
-        // Incomplets, décroissants, ou au-delà du délai de résolution : refusés à la mise en vigueur.
+        // Incomplete, decreasing, or beyond the resolution time: refused when put into force.
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Sla(svc, "SLM-13", "Active", [1, null, null, null]))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Sla(svc, "SLM-13", "Active", [2, 1, 4, 8]))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Sla(svc, "SLM-13", "Active", [5, 6, 8, 8]))).StatusCode);
         await Json(await m.PutAsJsonAsync(url, Sla(svc, "SLM-13", "Active", [1, 2, 4, 8])));
 
-        // Incident P4 sur ce service : prise en charge sous 8 h, résolution sous 48 h.
+        // P4 incident on this service: response within 8 h, resolution within 48 h.
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "SLM-13", impact = "Low", urgency = "Low", affectedService = "service slm-13" }));
         var created = inc.GetProperty("createdAt").GetDateTime();
         Assert.Equal(created.AddHours(8), inc.GetProperty("responseDueAt").GetDateTime(), TimeSpan.FromSeconds(1));
@@ -52,13 +52,13 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task SLM_04_un_SLA_dont_la_validite_est_passee_expire()
+    public async Task SLM_04_an_SLA_whose_validity_has_passed_expires()
     {
         var m = api.Client("Manager", "slm04.manager");
         var svc = await Service(m, "Service SLM-04");
         var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(svc, "SLM-04", null)));
         await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, "SLM-04", "Active", validTo: DateTime.UtcNow.Date.AddDays(10))));
-        // Fin de validité hier : la règle de cohérence de l'API refuserait une date passée à la mise en vigueur.
+        // End of validity yesterday: the API's consistency rule would refuse a past date when put into force.
         await using (var db = api.Database())
         {
             var a = await db.Agreements.FirstAsync(x => x.Id == Id(sla));
@@ -72,13 +72,13 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
             .Where(n => n.GetProperty("reference").GetString() == sla.GetProperty("reference").GetString())
             .Select(n => n.GetProperty("event").GetString()).ToList();
         Assert.Contains(events, e => e!.StartsWith("SLA expired"));
-        // Le journal d'audit garde le passage à Expiré.
+        // The audit log keeps the move to Expired.
         var history = await Json(await m.GetAsync($"/api/audit?type=agreement&id={Id(sla)}"));
         Assert.Contains(history.EnumerateArray(), h => h.GetProperty("field").GetString() == "status" && h.GetProperty("newValue").GetString() == "Expired");
     }
 
     [Fact]
-    public async Task SLM_22_revue_du_SLA_reporte_la_prochaine_revue()
+    public async Task SLM_22_SLA_review_postpones_the_next_review()
     {
         var m = api.Client("Manager", "slm22.manager");
         var svc = await Service(m, "Service SLM-22");
@@ -97,11 +97,11 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         Assert.Equal(DateTime.UtcNow.Date.AddMonths(3), after.GetProperty("reviewDate").GetDateTime().Date);
         var reviews = after.GetProperty("reviews").EnumerateArray().ToList();
         Assert.Equal(2, reviews.Count);
-        Assert.Equal("Revue anticipée", reviews[0].GetProperty("decisions").GetString());   // la plus récente d'abord
+        Assert.Equal("Revue anticipée", reviews[0].GetProperty("decisions").GetString());   // the most recent first
     }
 
     [Fact]
-    public async Task SLM_10_service_du_catalogue_sur_incident_probleme_et_demande()
+    public async Task SLM_10_catalogue_service_on_incident_problem_and_request()
     {
         var m = api.Client("Manager", "slm10.manager");
         var u = api.Client("User", "slm10.user");
@@ -111,21 +111,21 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         object Inc(string title, int? serviceId = null, string? affectedService = null) =>
             new { title, impact = "Low", urgency = "Low", serviceId, affectedService };
 
-        // Choisi par son identifiant : le nom est recopié, l'échéance vient de son SLA.
+        // Chosen by its identifier: the name is copied, the due date comes from its SLA.
         var byId = await Json(await u.PostAsJsonAsync("/api/incidents", Inc("Par identifiant", svc)));
         Assert.Equal("Service SLM-10", byId.GetProperty("affectedService").GetString());
         Assert.NotEqual(JsonValueKind.Null, byId.GetProperty("resolutionDueAt").ValueKind);
-        // Donné par son nom (clients de l'API) : retrouvé dans le catalogue, casse ignorée.
+        // Given by its name (API clients): found in the catalogue, case ignored.
         var byName = await Json(await u.PostAsJsonAsync("/api/incidents", Inc("Par nom", affectedService: "  service slm-10 ")));
         Assert.Equal(svc, byName.GetProperty("serviceId").GetInt32());
         Assert.Equal("Service SLM-10", byName.GetProperty("affectedService").GetString());
-        // Inconnu du catalogue : simple libellé, sans SLA. Identifiant inconnu : 400.
+        // Unknown to the catalogue: plain label, without an SLA. Unknown identifier: 400.
         var label = await Json(await u.PostAsJsonAsync("/api/incidents", Inc("Libellé", affectedService: "Hors catalogue SLM-10")));
         Assert.Equal(JsonValueKind.Null, label.GetProperty("serviceId").ValueKind);
         Assert.Equal(JsonValueKind.Null, label.GetProperty("resolutionDueAt").ValueKind);
         Assert.Equal(HttpStatusCode.BadRequest, (await u.PostAsJsonAsync("/api/incidents", Inc("Inconnu", 999999))).StatusCode);
 
-        // Problème et demande portent aussi leur service.
+        // Problem and request carry their service too.
         var problem = await Json(await u.PostAsJsonAsync("/api/problems", new
         {
             title = "SLM-10", description = "d", impact = "Low", urgency = "Low", category = "c", affectedService = "", serviceId = svc
@@ -137,42 +137,42 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task SLM_10_INC_20_la_fiche_d_un_incident_enregistree_telle_quelle_garde_un_service_hors_catalogue()
+    public async Task SLM_10_INC_20_an_incident_record_saved_as_is_keeps_a_service_outside_the_catalogue()
     {
         const string label = "Outil maison slm-10";
         var m = api.Client("Manager", "slm10f.manager");
         var u = api.Client("User", "slm10f.user");
-        // Corps de la fiche : les champs du formulaire et `serviceId`, jamais `affectedService`.
+        // Body of the record: the form fields and `serviceId`, never `affectedService`.
         object Form(int? serviceId = null) => new { title = "Fiche", description = "d", impact = "Low", urgency = "Low", category = "", serviceId };
 
         var inc = await Json(await u.PostAsJsonAsync("/api/incidents", new { title = "Fiche", impact = "Low", urgency = "Low", affectedService = label }));
         var url = $"/api/incidents/{Id(inc)}";
-        // La fiche ouverte puis enregistrée sans rien toucher : le libellé hors catalogue reste.
+        // The record opened then saved without touching anything: the label outside the catalogue stays.
         var saved = await Json(await u.PutAsJsonAsync(url, Form()));
         Assert.Equal(label, saved.GetProperty("affectedService").GetString());
         Assert.Equal(JsonValueKind.Null, saved.GetProperty("serviceId").ValueKind);
-        // Un service du catalogue choisi dans la fiche remplace le libellé…
+        // A catalogue service chosen in the record replaces the label…
         var svc = await Service(m, "Service SLM-10 fiche");
         var chosen = await Json(await u.PutAsJsonAsync(url, Form(svc)));
         Assert.Equal("Service SLM-10 fiche", chosen.GetProperty("affectedService").GetString());
-        // … et « Aucun service » le retire avec son nom recopié : l'ancien libellé ne revient pas.
+        // … and "No service" removes it with its copied name: the old label does not come back.
         var removed = await Json(await u.PutAsJsonAsync(url, Form()));
         Assert.Equal(JsonValueKind.Null, removed.GetProperty("serviceId").ValueKind);
         Assert.Equal("", removed.GetProperty("affectedService").GetString());
 
-        // Cas voisin : un libellé vide envoyé exprès (client de l'API) retire le libellé hors catalogue.
+        // Neighbouring case: an empty label sent on purpose (API client) removes the label outside the catalogue.
         var other = await Json(await u.PostAsJsonAsync("/api/incidents", new { title = "Fiche", impact = "Low", urgency = "Low", affectedService = label }));
         var cleared = await Json(await u.PutAsJsonAsync($"/api/incidents/{Id(other)}", new { title = "Fiche", impact = "Low", urgency = "Low", affectedService = "" }));
         Assert.Equal("", cleared.GetProperty("affectedService").GetString());
     }
 
     [Fact]
-    public async Task SLM_15_un_service_retire_ne_se_choisit_plus()
+    public async Task SLM_15_a_retired_service_can_no_longer_be_chosen()
     {
         var m = api.Client("Manager", "slm15.manager");
         var svc = await Service(m, "Service SLM-15");
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "Avant retrait", impact = "Low", urgency = "Low", serviceId = svc }));
-        // SLM-16 : l'incident est résolu avant le retrait du service.
+        // SLM-16: the incident is resolved before the service is retired.
         await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new
         {
             title = "Avant retrait", impact = "Low", urgency = "Low", serviceId = svc,
@@ -185,7 +185,7 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
 
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/incidents", new { title = "Après", impact = "Low", urgency = "Low", serviceId = svc })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/agreements", Sla(svc, "SLM-15", null))).StatusCode);
-        // L'incident qui le portait déjà se modifie toujours.
+        // The incident that already carried it can still be edited.
         await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new
         {
             title = "Avant retrait (modifié)", impact = "Low", urgency = "Low", serviceId = svc,
@@ -194,7 +194,7 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task SLM_16_un_service_ne_se_retire_pas_sous_SLA_en_vigueur_ni_avec_un_enregistrement_ouvert()
+    public async Task SLM_16_a_service_is_not_retired_under_an_SLA_in_force_or_with_an_open_record()
     {
         var m = api.Client("Manager", "slm16.manager");
         var svc = await Service(m, "Service SLM-16");
@@ -231,7 +231,7 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task SLM_14_heures_de_service_controlees_et_appliquees_a_l_echeance()
+    public async Task SLM_14_service_hours_checked_and_applied_to_the_due_date()
     {
         var m = api.Client("Manager", "slm14.manager");
         object Svc(string days, string? open, string? close, string? zone = null) => new
@@ -252,10 +252,10 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task INC_07_22_attente_motivee_et_horloge_suspendue()
+    public async Task INC_07_22_reasoned_hold_and_clock_suspended()
     {
         var m = api.Client("Manager", "inc22.manager");
-        var svc = await Service(m, "Service INC-22");   // sans calendrier : 24 h/24
+        var svc = await Service(m, "Service INC-22");   // without a calendar: 24/7
         var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(svc, "INC-22", null)));
         await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla(svc, "INC-22", "Active")));
         object Inc(string? status, string? onHoldReason = null) => new
@@ -268,13 +268,13 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         var due = inc.GetProperty("resolutionDueAt").GetDateTime();
         await Json(await m.PutAsJsonAsync(url, Inc("In progress")));
 
-        // INC-07 : sans motif, ou hors liste : 400.
+        // INC-07: without a reason, or outside the list: 400.
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Inc("On hold"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync(url, Inc("On hold", "Pause café"))).StatusCode);
         var held = await Json(await m.PutAsJsonAsync(url, Inc("On hold", "Awaiting supplier")));
         Assert.Equal("Awaiting supplier", held.GetProperty("onHoldReason").GetString());
 
-        // Deux heures d'attente (horloge reculée en base) : à la reprise, l'échéance recule d'autant.
+        // Two hours on hold (clock moved back in the database): on resumption, the due date moves back by as much.
         await using (var db = api.Database())
         {
             var i = await db.Incidents.FirstAsync(x => x.Id == Id(inc));
@@ -288,7 +288,7 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task SLM_20_23_respect_mesure_alerte_et_amelioration_proposee()
+    public async Task SLM_20_23_measured_compliance_alert_and_proposed_improvement()
     {
         var m = api.Client("Manager", "slm20.manager");
         var svc = await Service(m, "Service SLM-20");
@@ -301,7 +301,7 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Target(null, 120))).StatusCode);
         await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Target("Active", 90)));
 
-        // Le mois dernier : un incident résolu à temps, un résolu en retard, un encore ouvert dont l'échéance est passée.
+        // Last month: an incident resolved on time, one resolved late, one still open whose due date has passed.
         var now = DateTime.UtcNow;
         var month = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-1);
         var ids = new List<int>();
@@ -325,7 +325,7 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         Assert.Equal("P4", measured.GetProperty("byPriority")[0].GetProperty("priority").GetString());
         Assert.Equal(HttpStatusCode.BadRequest, (await m.GetAsync($"/api/agreements/{Id(sla)}/compliance?from=2026-13")).StatusCode);
 
-        // SLM-23 : alerte aux gestionnaires et amélioration Proposée reliée au SLA, une seule fois.
+        // SLM-23: alert to the managers and Proposed improvement linked to the SLA, only once.
         await Json(await api.Client().PostAsync("/api/notifications/run", null));
         await Json(await api.Client().PostAsync("/api/notifications/run", null));
         var events = (await Json(await api.Client("Manager", "slm20.autre").GetAsync("/api/notifications"))).GetProperty("items").EnumerateArray()
@@ -340,7 +340,7 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task SLM_24_SLA_expirant_dans_30_jours_dans_les_relances()
+    public async Task SLM_24_SLA_expiring_within_30_days_in_the_follow_ups()
     {
         var m = api.Client("Manager", "slm24.manager");
         var svc = await Service(m, "Service SLM-24");
@@ -360,7 +360,7 @@ public class ServiceLevelExitMvpTests(ApiFixture api)
         Assert.Equal($"Expires on {DateTime.UtcNow.Date.AddDays(20):dd/MM/yyyy}", line.GetProperty("status").GetString());
         Assert.DoesNotContain(lines, l => Id(l) == Id(later) || Id(l) == Id(open));
 
-        // Un User n'a pas de bloc de pilotage (PER-09).
+        // A User has no steering block (PER-09).
         var user = await Json(await api.Client("User", "slm24.user").GetAsync("/api/console"));
         Assert.Equal(JsonValueKind.Null, user.GetProperty("management").ValueKind);
     }

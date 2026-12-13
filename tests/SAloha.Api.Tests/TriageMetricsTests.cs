@@ -11,16 +11,16 @@ using SAloha.Api.Modules.IncidentManagement;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Mesure du tri (TRI-10), suggestions appliquées à la saisie (TRI-09, OPT-08), conservation des pannes (TRI-14).</summary>
+/// <summary>Triage measurement (TRI-10), suggestions applied while typing (TRI-09, OPT-08), retention of the outages (TRI-14).</summary>
 [Collection("api-fonctionnalites")]
 public class TriageMetricsTests(ApiFixture api) : IAsyncLifetime
 {
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await SwitchAsync(FeatureCatalog.AssistedTriage);
-        // La mesure porte sur toutes les propositions du tri : chaque test part d'un compte nul.
+        // The measurement covers all the triage proposals: each test starts from a zero count.
         await using var db = api.Database();
         await db.Proposals.Where(p => p.Feature == FeatureCatalog.AssistedTriage).ExecuteDeleteAsync();
     }
@@ -70,7 +70,7 @@ public class TriageMetricsTests(ApiFixture api) : IAsyncLifetime
     private const string Applied = """[{"feature":"assisted-ticket-triage","field":"impact","value":"High"}]""";
 
     [Fact]
-    public async Task TRI_09_une_suggestion_appliquee_a_la_saisie_compte_acceptee_et_se_trace_avec_son_origine()
+    public async Task TRI_09_a_suggestion_applied_while_typing_counts_as_accepted_and_is_traced_with_its_origin()
     {
         using var factory = Factory();
         var admin = Admin(factory);
@@ -84,7 +84,7 @@ public class TriageMetricsTests(ApiFixture api) : IAsyncLifetime
             Assert.Equal((AuditEntry.AssistedTriage, "High"), (line.Origin, line.NewValue));
         }
 
-        // La valeur changée avant l'enregistrement, un en-tête illisible : rien n'est compté, la création passe.
+        // The value changed before saving, an unreadable header: nothing is counted, the creation goes through.
         var changed = await Json(await admin.SendAsync(Create("Messagerie lente (TRI-09)", "Low", Applied)));
         var broken = await Json(await admin.SendAsync(Create("Messagerie muette (TRI-09)", "High", "{pas du JSON")));
         await using (var db = api.Database())
@@ -93,7 +93,7 @@ public class TriageMetricsTests(ApiFixture api) : IAsyncLifetime
             Assert.False(await db.Proposals.AnyAsync(x => x.TargetType == "incident" && ids.Contains(x.TargetId)));
         }
 
-        // Tri coupé : l'en-tête est ignoré.
+        // Triage switched off: the header is ignored.
         await SwitchAsync();
         using var off = Factory();
         var ignored = await Json(await Admin(off).SendAsync(Create("Messagerie hors tri (TRI-09)", "High", Applied)));
@@ -102,7 +102,7 @@ public class TriageMetricsTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TRI_10_la_mesure_compte_par_champ_les_acceptees_corrigees_rejetees_et_laissees_sur_30_et_90_jours()
+    public async Task TRI_10_the_measurement_counts_per_field_the_accepted_corrected_rejected_and_left_over_30_and_90_days()
     {
         using var factory = Factory();
         var admin = Admin(factory);
@@ -128,11 +128,11 @@ public class TriageMetricsTests(ApiFixture api) : IAsyncLifetime
             db.Proposals.AddRange(
                 P("category", Proposal.Accepted, taken, 2), P("category", Proposal.Accepted, taken, 3), P("category", Proposal.Corrected, taken, 4),
                 P("category", Proposal.Rejected, taken, 5),
-                P("category", Proposal.Open, taken, 1),    // laissée : l'incident a quitté « Nouveau »
-                P("category", Proposal.Expired, taken, 6), // laissée : expirée
-                P("category", Proposal.Open, fresh, 1),    // en attente : l'incident est encore Nouveau
-                P("category", Proposal.Accepted, taken, 60),  // seulement sur 90 jours
-                P("category", Proposal.Accepted, taken, 120), // hors des deux fenêtres
+                P("category", Proposal.Open, taken, 1),    // left: the incident has left "New"
+                P("category", Proposal.Expired, taken, 6), // left: expired
+                P("category", Proposal.Open, fresh, 1),    // pending: the incident is still New
+                P("category", Proposal.Accepted, taken, 60),  // only over 90 days
+                P("category", Proposal.Accepted, taken, 120), // outside both windows
                 P("owner", Proposal.Corrected, taken, 2));
             await db.SaveChangesAsync();
         }
@@ -146,11 +146,11 @@ public class TriageMetricsTests(ApiFixture api) : IAsyncLifetime
             month.GetProperty("pending").GetInt32()));
         Assert.Equal((33, 17, 17, 33), (month.GetProperty("acceptedShare").GetInt32(), month.GetProperty("correctedShare").GetInt32(),
             month.GetProperty("rejectedShare").GetInt32(), month.GetProperty("leftShare").GetInt32()));
-        Assert.Equal(3, Field(1, "category").GetProperty("accepted").GetInt32());   // 90 jours : une de plus
+        Assert.Equal(3, Field(1, "category").GetProperty("accepted").GetInt32());   // 90 days: one more
         Assert.Equal(100, Field(0, "owner").GetProperty("correctedShare").GetInt32());
         Assert.Equal(0, Field(0, "impact").GetProperty("decided").GetInt32());
 
-        // Admin seul ; tri coupé, la route n'existe pas (OPT-04).
+        // Admin only; triage switched off, the route does not exist (OPT-04).
         var manager = factory.CreateClient();
         manager.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ApiFixture.Token("lova.rabe", "Manager"));
         Assert.Equal(HttpStatusCode.Forbidden, (await manager.GetAsync("/api/admin/triage/metrics")).StatusCode);
@@ -160,7 +160,7 @@ public class TriageMetricsTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TRI_14_une_panne_probable_fermee_se_purge_au_bout_de_13_mois()
+    public async Task TRI_14_a_closed_probable_outage_is_purged_after_13_months()
     {
         using var factory = Factory();
         var admin = Admin(factory);

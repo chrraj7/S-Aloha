@@ -7,9 +7,9 @@ using SAloha.Api.Modules.ComplianceAssessment;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Indicateurs de configuration, connaissances, amélioration, niveaux de service, NIS 2 et
-/// déclarations (CFG-32 à 34, KB-30 à 32, CSI-30 à 32, SLM-31, NIS-30, NIS-31, DRG-21, DRG-22),
-/// mesurés dans un périmètre propre au test.
+/// Indicators of configuration, knowledge, improvement, service levels, NIS 2 and
+/// notifications (CFG-32 to 34, KB-30 to 32, CSI-30 to 32, SLM-31, NIS-30, NIS-31, DRG-21, DRG-22),
+/// measured within a perimeter specific to the test.
 /// </summary>
 [Collection("api-pratiques")]
 public class IndicatorsLot3bTests(ApiFixture api)
@@ -26,7 +26,7 @@ public class IndicatorsLot3bTests(ApiFixture api)
     private async Task<int> Perimeter() => Id(await Json(await Admin.PostAsJsonAsync("/api/admin/perimeters", new { name = $"Indic2 {Guid.NewGuid():N}"[..20] })));
 
     [Fact]
-    public async Task CFG_32_34_exactitude_ci_impliques_et_ci_orphelins()
+    public async Task CFG_32_34_accuracy_cis_involved_and_orphan_cis()
     {
         var p = await Perimeter();
         object Ci(string t, string status, string? owner) => new
@@ -53,24 +53,24 @@ public class IndicatorsLot3bTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task KB_CSI_DRG_SLM_NIS_indicateurs_de_conformite()
+    public async Task KB_CSI_DRG_SLM_NIS_compliance_indicators()
     {
         var p = await Perimeter();
         var now = DateTime.UtcNow;
-        // KB-30 à KB-32 : un article publié, relié à l'un des deux incidents résolus.
+        // KB-30 to KB-32: a published article, linked to one of the two resolved incidents.
         var art = await Json(await api.Client("Admin", "redac.indic2").PostAsJsonAsync("/api/knowledge", new { title = "Redémarrer le spouleur", articleType = "Procedure", content = "c", perimeterId = p }));
         await Json(await Admin.PutAsJsonAsync($"/api/knowledge/{Id(art)}", new { title = "Redémarrer le spouleur", articleType = "Procedure", content = "c", status = "Published" }));
         var incs = new List<int>();
         foreach (var t in new[] { "avec article", "sans article" })
             incs.Add(Id(await Json(await Admin.PostAsJsonAsync("/api/incidents", new { title = $"Impression {t}", impact = "Low", urgency = "Low", perimeterId = p }))));
-        // CSI : une réalisée en 10 jours (source Incident), une abandonnée.
+        // CSI: one completed in 10 days (Incident source), one abandoned.
         var imps = new List<int>();
         foreach (var t in new[] { "réalisée", "abandonnée" })
             imps.Add(Id(await Json(await Admin.PostAsJsonAsync("/api/improvements", new { title = $"Amélioration {t}", step = 1, priority = "Medium", source = "Incident", perimeterId = p }))));
-        // DRG : incident cyber qualifié 3 h après la prise de connaissance, notification envoyée.
+        // DRG: cyber incident qualified 3 h after becoming aware, notification sent.
         var cyber = await Json(await Admin.PostAsJsonAsync("/api/incidents", new { title = "Hameçonnage", impact = "High", urgency = "High", isSecurity = true, perimeterId = p }));
         await Json(await Admin.PostAsJsonAsync($"/api/incidents/{Id(cyber)}/qualification", new { nis2Important = true, personalDataBreach = false, personalDataBreachReason = "Aucune donnée" }));
-        // SLM-31 : SLA du périmètre avec une cible de disponibilité, un incident majeur de 2 h.
+        // SLM-31: SLA of the perimeter with an availability target, a major incident of 2 h.
         var svc = Id(await Json(await Admin.PostAsJsonAsync("/api/services", new { title = $"Svc indic2 {p}", status = "In service", criticality = "Medium", perimeterId = p, ownerType = "User", ownerId = "o", ownerDisplayName = "O" })));
         object Sla(string? status) => new
         {
@@ -80,7 +80,7 @@ public class IndicatorsLot3bTests(ApiFixture api)
         var sla = await Json(await Admin.PostAsJsonAsync("/api/agreements", Sla(null)));
         await Json(await Admin.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla("Active")));
         var major = Id(await Json(await Admin.PostAsJsonAsync("/api/incidents", new { title = "Arrêt du service", impact = "Low", urgency = "Low", serviceId = svc, perimeterId = p })));
-        // NIS-30, NIS-31 : deux évaluations validées ; la seconde a deux écarts, dont un traité.
+        // NIS-30, NIS-31: two validated assessments; the second has two gaps, one of them handled.
         var prev = Id(await Json(await Admin.PostAsJsonAsync("/api/assessments", new { title = "NIS2 2025", description = "d", entityCategory = Assessment.Important, perimeterId = p })));
         var last = Id(await Json(await Admin.PostAsJsonAsync("/api/assessments", new { title = "NIS2 2026", description = "d", entityCategory = Assessment.Important, perimeterId = p })));
         string gapCode;
@@ -115,7 +115,7 @@ public class IndicatorsLot3bTests(ApiFixture api)
 
         var c = await Json(await Admin.GetAsync($"/api/reports/dashboard/compliance?perimeter={p}"));
         var kb = c.GetProperty("knowledge");
-        // Trois incidents résolus sur la période (dont le majeur de la disponibilité), un relié à l'article.
+        // Three incidents resolved over the period (including the availability's major one), one linked to the article.
         Assert.Equal((100.0, 33.3), (kb.GetProperty("upToDate").GetDouble(), kb.GetProperty("incidentsWithArticle").GetDouble()));
         Assert.Equal(Id(art), Id(Assert.Single(kb.GetProperty("topUsed").EnumerateArray())));
         var csi = c.GetProperty("improvements");

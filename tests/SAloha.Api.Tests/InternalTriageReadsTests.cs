@@ -14,20 +14,20 @@ using SAloha.Api.Core.Search;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Lectures internes du tri assisté (OPT-13) : vues de l'API publique, jeton, fonctionnalité activée, périmètres.</summary>
+/// <summary>Internal reads of assisted triage (OPT-13): views of the public API, token, enabled feature, perimeters.</summary>
 [Collection("api-seul")]
 public class InternalTriageReadsTests(ApiFixture api) : IAsyncLifetime
 {
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await SwitchAsync();
     }
 
     public Task DisposeAsync() => SwitchAsync();
 
-    /// <summary>Fonctionnalités activées en base (aucune par défaut) ; chaque fabrique relit la base.</summary>
+    /// <summary>Features enabled in the database (none by default); each factory reads the database again.</summary>
     private async Task SwitchAsync(params string[] enabled)
     {
         await using var db = api.Database();
@@ -51,7 +51,7 @@ public class InternalTriageReadsTests(ApiFixture api) : IAsyncLifetime
                 s.AddSingleton<IEmbeddingClient, FakeEmbeddingClient>();
             }));
 
-    /// <summary>Requête reçue sur le port interne (le serveur de test n'ouvre pas de socket : le port est posé sur la connexion).</summary>
+    /// <summary>Request received on the internal port (the test server opens no socket: the port is set on the connection).</summary>
     private static async Task<(int Status, JsonElement? Body)> Internal(WebApplicationFactory<Program> factory, string method, string path,
         object? body = null, string? bearer = FakeFeaturesContainer.Token)
     {
@@ -91,7 +91,7 @@ public class InternalTriageReadsTests(ApiFixture api) : IAsyncLifetime
         resolution = status == "Resolved" ? "Redémarrage du connecteur" : null, resolutionCode = status == "Resolved" ? "Fix applied" : null,
     };
 
-    /// <summary>Un incident résolu : créé, puis résolu (il n'entre dans l'index qu'à ce moment, RAG-03).</summary>
+    /// <summary>A resolved incident: created, then resolved (it enters the index only at that point, RAG-03).</summary>
     private async Task<JsonElement> ResolvedAsync(string title, int perimeter)
     {
         var admin = api.Client();
@@ -102,7 +102,7 @@ public class InternalTriageReadsTests(ApiFixture api) : IAsyncLifetime
     private static List<JsonElement> Neighbours(JsonElement body) => body.GetProperty("neighbours").EnumerateArray().ToList();
 
     [Fact]
-    public async Task OPT_13_les_lectures_du_tri_exigent_le_jeton_et_une_fonctionnalite_qui_s_en_sert()
+    public async Task OPT_13_the_triage_reads_require_the_token_and_a_feature_that_uses_them()
     {
         var similar = new { title = "Mail", perimeters = new[] { 1 } };
         (string Method, string Path, object? Body, bool Cmdb)[] routes =
@@ -118,10 +118,10 @@ public class InternalTriageReadsTests(ApiFixture api) : IAsyncLifetime
             {
                 Assert.Equal(401, (await Internal(off, method, path, body, bearer: null)).Status);
                 Assert.Equal(401, (await Internal(off, method, path, body, bearer: ApiFixture.Token("hery.rakoto", "Admin"))).Status);
-                Assert.Equal(403, (await Internal(off, method, path, body)).Status);   // aucune fonctionnalité activée
+                Assert.Equal(403, (await Internal(off, method, path, body)).Status);   // no feature enabled
             }
 
-        // CMDB assistée seule : les CI et les services lui servent aussi, pas les lectures des incidents.
+        // Assisted CMDB alone: the CIs and the services serve it too, not the incident reads.
         await SwitchAsync(FeatureCatalog.AssistedCmdb);
         using (var cmdb = Factory())
             foreach (var (method, path, body, shared) in routes)
@@ -132,12 +132,12 @@ public class InternalTriageReadsTests(ApiFixture api) : IAsyncLifetime
         foreach (var (method, path, body, _) in routes.Where(r => !r.Path.StartsWith("/internal/incidents/")))
             Assert.Equal(200, (await Internal(triage, method, path, body)).Status);
         Assert.Equal(404, (await Internal(triage, "GET", "/internal/incidents/999999")).Status);
-        // Sur le port public, les mêmes routes n'existent pas (OPT-11).
+        // On the public port, the same routes do not exist (OPT-11).
         Assert.Equal(HttpStatusCode.NotFound, (await triage.CreateClient().GetAsync("/internal/services")).StatusCode);
     }
 
     [Fact]
-    public async Task OPT_13_un_incident_se_lit_dans_sa_vue_publique_avec_ses_CI_relies_et_leur_criticite()
+    public async Task OPT_13_an_incident_is_read_in_its_public_view_with_its_linked_CIs_and_their_criticality()
     {
         var admin = api.Client();
         var perimeter = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Siège OPT-13 lecture" })));
@@ -178,7 +178,7 @@ public class InternalTriageReadsTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TRI_03_les_voisins_sont_les_incidents_resolus_les_plus_proches_dans_les_seuls_perimetres_donnes()
+    public async Task TRI_03_the_neighbours_are_the_closest_resolved_incidents_within_the_given_perimeters_only()
     {
         var admin = api.Client();
         var siege = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Siège TRI-03 voisins" })));
@@ -191,7 +191,7 @@ public class InternalTriageReadsTests(ApiFixture api) : IAsyncLifetime
         using var factory = Factory();
         var draft = new { title = "Messagerie ZV3A bloquée", description = "Plus aucun courriel", perimeters = new[] { siege } };
         JsonElement body = default;
-        for (var i = 0; i < 50; i++)   // indexation en tâche de fond (RAG-03)
+        for (var i = 0; i < 50; i++)   // indexing in the background (RAG-03)
         {
             body = (await Internal(factory, "POST", "/internal/search/similar", draft)).Body!.Value;
             if (Neighbours(body).Any(n => Id(n.GetProperty("incident")) == Id(near))) break;
@@ -199,14 +199,14 @@ public class InternalTriageReadsTests(ApiFixture api) : IAsyncLifetime
         }
         var ids = Neighbours(body).Select(n => Id(n.GetProperty("incident"))).ToList();
         Assert.Contains(Id(near), ids);
-        Assert.DoesNotContain(Id(other), ids);   // TRI-11 : un autre périmètre ne vote jamais
-        Assert.DoesNotContain(Id(open), ids);    // RAG-01 : un incident ouvert n'est pas dans l'index
+        Assert.DoesNotContain(Id(other), ids);   // TRI-11: another perimeter never votes
+        Assert.DoesNotContain(Id(open), ids);    // RAG-01: an open incident is not in the index
         Assert.True(body.GetProperty("semantic").GetBoolean());
         var neighbour = Neighbours(body).Single(n => Id(n.GetProperty("incident")) == Id(near));
         Assert.Equal("Resolved", neighbour.GetProperty("incident").GetProperty("status").GetString());
         Assert.True(neighbour.GetProperty("score").GetDouble() > 0);
 
-        // Sans service d'embeddings : les mots seuls, et la réponse le dit (motif « par les mots seuls », TRI-08).
+        // Without an embedding service: words alone, and the answer says so ("by words alone" reason, TRI-08).
         FakeEmbeddingClient.Available = false;
         try
         {
@@ -216,7 +216,7 @@ public class InternalTriageReadsTests(ApiFixture api) : IAsyncLifetime
         }
         finally { FakeEmbeddingClient.Available = true; }
 
-        // L'incident traité s'exclut ; sans périmètre ni titre, rien ne se cherche.
+        // The incident handled excludes itself; without a perimeter or a title, nothing is searched.
         var (_, excluded) = await Internal(factory, "POST", "/internal/search/similar", new { draft.title, draft.description, draft.perimeters, excludeId = Id(near) });
         Assert.DoesNotContain(Id(near), Neighbours(excluded!.Value).Select(n => Id(n.GetProperty("incident"))));
         Assert.Equal(400, (await Internal(factory, "POST", "/internal/search/similar", new { draft.title })).Status);

@@ -6,7 +6,7 @@ using SAloha.Api.Core.Data;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Étape 4 du lot 1 : droits et statuts (INC-11, INC-13, REQ-09, CFG-12 à 14, PRB-24).</summary>
+/// <summary>Step 4 of batch 1: rights and statuses (INC-11, INC-13, REQ-09, CFG-12 to 14, PRB-24).</summary>
 [Collection("api")]
 public class RightsAndStatusesTests(ApiFixture api)
 {
@@ -27,10 +27,10 @@ public class RightsAndStatusesTests(ApiFixture api)
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
     private static string Ref(JsonElement e) => e.GetProperty("reference").GetString()!;
 
-    // ---------- INC-11 : Réouverture encadrée d'un incident ----------
+    // ---------- INC-11: Controlled reopening of an incident ----------
 
     [Fact]
-    public async Task INC_11_reouverture_dans_les_10_jours_avec_motif_et_compteur()
+    public async Task INC_11_reopening_within_10_days_with_reason_and_counter()
     {
         var m = api.Client("Manager");
         var dto = new
@@ -43,11 +43,11 @@ public class RightsAndStatusesTests(ApiFixture api)
         await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", dto with { status = "In progress" }));
         await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", dto with { status = "Resolved" }));
 
-        // Réouverture sans motif refusée
+        // Reopening without a reason refused
         var err = await Refused(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", dto with { status = "In progress" }));
         Assert.Equal("Give a reason for reopening the incident.", err);
 
-        // Réouverture avec motif acceptée
+        // Reopening with a reason accepted
         object Reopen(string? reason) => new
         {
             dto.title, dto.impact, dto.urgency, status = "In progress", dto.resolution, dto.resolutionCode,
@@ -58,7 +58,7 @@ public class RightsAndStatusesTests(ApiFixture api)
         Assert.Equal(1, reopened.GetProperty("reopenCount").GetInt32());
         Assert.Equal(JsonValueKind.Null, reopened.GetProperty("resolvedAt").ValueKind);
 
-        // Le motif est effacé à la résolution suivante : une nouvelle réouverture en exige un nouveau.
+        // The reason is cleared at the next resolution: a new reopening requires a new one.
         var resolved = await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", dto with { status = "Resolved" }));
         Assert.Equal(JsonValueKind.Null, resolved.GetProperty("reopenReason").ValueKind);
         await Refused(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", Reopen(null)));
@@ -67,43 +67,43 @@ public class RightsAndStatusesTests(ApiFixture api)
     }
 
     [Fact]
-    public void INC_11_jours_ouvres_sautent_le_week_end()
+    public void INC_11_working_days_skip_the_weekend()
     {
         var friday = new DateTime(2026, 10, 9, 10, 0, 0, DateTimeKind.Utc);
         Assert.Equal(new DateTime(2026, 10, 12, 10, 0, 0, DateTimeKind.Utc), SAloha.Api.Core.Records.Dates.AddBusinessDays(friday, 1));
         Assert.Equal(new DateTime(2026, 10, 23, 10, 0, 0, DateTimeKind.Utc), SAloha.Api.Core.Records.Dates.AddBusinessDays(friday, 10));
     }
 
-    // ---------- INC-13 : Incident majeur ----------
+    // ---------- INC-13: Major incident ----------
 
     [Fact]
-    public async Task INC_13_seul_un_gestionnaire_declare_ou_retire_incident_majeur_et_priorite_P1()
+    public async Task INC_13_only_a_manager_declares_or_removes_major_incident_and_priority_P1()
     {
         var u = api.Client("User", "user.lambda");
         var m = api.Client("Manager", "manager.test");
 
-        // Utilisateur ne peut pas déclarer à la création
+        // A user cannot declare at creation
         var createErr = await Refused(await u.PostAsJsonAsync("/api/incidents", new
         {
             title = "Majeur par user", impact = "Low", urgency = "Low", isMajor = true
         }));
         Assert.Equal("Only a manager can declare a major incident.", createErr);
 
-        // Utilisateur crée incident normal
+        // A user creates a normal incident
         var inc = await Json(await u.PostAsJsonAsync("/api/incidents", new
         {
             title = "Incident normal", impact = "Low", urgency = "Low", isMajor = false
         }));
         Assert.Equal("P4", inc.GetProperty("priority").GetString());
 
-        // Utilisateur ne peut pas changer isMajor à la modification
+        // A user cannot change isMajor on update
         var modErr = await Refused(await u.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new
         {
             title = "Incident normal", impact = "Low", urgency = "Low", isMajor = true
         }));
         Assert.Equal("Only a manager can declare or withdraw the major status of an incident.", modErr);
 
-        // Gestionnaire déclare l'incident majeur : priorité forcée à P1
+        // A manager declares the incident major: priority forced to P1
         var major = await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new
         {
             title = "Incident normal", impact = "Low", urgency = "Low", isMajor = true
@@ -111,7 +111,7 @@ public class RightsAndStatusesTests(ApiFixture api)
         Assert.True(major.GetProperty("isMajor").GetBoolean());
         Assert.Equal("P1", major.GetProperty("priority").GetString());
 
-        // Un groupe ne peut pas être responsable d'un incident majeur
+        // A group cannot be the owner of a major incident
         var groupErr = await Refused(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new
         {
             title = "Incident normal", impact = "Low", urgency = "Low", isMajor = true,
@@ -119,7 +119,7 @@ public class RightsAndStatusesTests(ApiFixture api)
         }));
         Assert.Equal("A major incident must have a manager as owner (not a group).", groupErr);
 
-        // Le gestionnaire désigne le responsable ; un utilisateur ne le remplace pas…
+        // The manager designates the owner; a user does not replace them…
         var owned = new
         {
             title = "Incident normal", impact = "Low", urgency = "Low", isMajor = true,
@@ -129,7 +129,7 @@ public class RightsAndStatusesTests(ApiFixture api)
         var ownerErr = await Refused(await u.PutAsJsonAsync($"/api/incidents/{Id(inc)}", owned with { ownerId = "user.lambda" }));
         Assert.Equal("Only a manager appoints the owner of a major incident.", ownerErr);
 
-        // … mais complète la fiche et la fait avancer comme pour tout incident.
+        // … but completes the record and moves it forward as for any incident.
         var edited = await Json(await u.PutAsJsonAsync($"/api/incidents/{Id(inc)}", owned with { title = "Incident majeur documenté" }));
         Assert.Equal("Incident majeur documenté", edited.GetProperty("title").GetString());
         var taken = await Json(await u.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new
@@ -140,10 +140,10 @@ public class RightsAndStatusesTests(ApiFixture api)
         Assert.Equal("In progress", taken.GetProperty("status").GetString());
     }
 
-    // ---------- REQ-09 : Statut Annulée des demandes ----------
+    // ---------- REQ-09: Cancelled status of requests ----------
 
     [Fact]
-    public async Task REQ_09_demandeur_ou_gestionnaire_peut_annuler_demande()
+    public async Task REQ_09_requester_or_manager_can_cancel_request()
     {
         var demandeur = api.Client("User", "alice");
         var autre = api.Client("User", "bob");
@@ -152,26 +152,26 @@ public class RightsAndStatusesTests(ApiFixture api)
         var reqDto = new { title = "Accès VPN", requestedItem = "VPN", status = (string?)null };
         var r = await Json(await demandeur.PostAsJsonAsync("/api/requests", reqDto));
 
-        // Un autre utilisateur ne peut pas annuler
+        // Another user cannot cancel
         var err = await Refused(await autre.PutAsJsonAsync($"/api/requests/{Id(r)}", reqDto with { status = "Cancelled" }));
         Assert.Equal("Only the requester or a manager can cancel the request.", err);
 
-        // Le demandeur peut annuler
+        // The requester can cancel
         var cancelled = await Json(await demandeur.PutAsJsonAsync($"/api/requests/{Id(r)}", reqDto with { status = "Cancelled" }));
         Assert.Equal("Cancelled", cancelled.GetProperty("status").GetString());
         Assert.NotNull(cancelled.GetProperty("cancelledAt").GetString());
 
-        // Annulation par un manager sur une demande approuvée
+        // Cancellation by a manager on an approved request
         var r2 = await Json(await demandeur.PostAsJsonAsync("/api/requests", reqDto));
         await Json(await manager.PutAsJsonAsync($"/api/requests/{Id(r2)}", reqDto with { status = "Approved" }));
         var cancelledByMgr = await Json(await manager.PutAsJsonAsync($"/api/requests/{Id(r2)}", reqDto with { status = "Cancelled" }));
         Assert.Equal("Cancelled", cancelledByMgr.GetProperty("status").GetString());
     }
 
-    // ---------- CFG-12, CFG-13, CFG-14 : Retrait d'un CI ----------
+    // ---------- CFG-12, CFG-13, CFG-14: Retirement of a CI ----------
 
     [Fact]
-    public async Task CFG_12_retrait_ci_reserve_au_gestionnaire()
+    public async Task CFG_12_ci_retirement_reserved_for_the_manager()
     {
         var u = api.Client("User");
         var m = api.Client("Manager");
@@ -182,14 +182,14 @@ public class RightsAndStatusesTests(ApiFixture api)
             ownerType = "User", ownerId = "hery.rakoto"
         }));
 
-        // Non-gestionnaire refusé (403)
+        // Non-manager refused (403)
         var res = await u.PutAsJsonAsync($"/api/configuration-items/{Id(ci)}", new
         {
             title = "srv-cfg-12", ciType = "Server", environment = "Production", status = "Retired"
         });
         Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
 
-        // Gestionnaire accepté
+        // Manager accepted
         var retired = await Json(await m.PutAsJsonAsync($"/api/configuration-items/{Id(ci)}", new
         {
             title = "srv-cfg-12", ciType = "Server", environment = "Production", status = "Retired"
@@ -198,7 +198,7 @@ public class RightsAndStatusesTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_12_creation_au_statut_retire_reservee_au_gestionnaire()
+    public async Task CFG_12_creation_with_retired_status_reserved_for_the_manager()
     {
         var u = api.Client("User");
         var m = api.Client("Manager");
@@ -208,7 +208,7 @@ public class RightsAndStatusesTests(ApiFixture api)
             ownerType = "User", ownerId = "hery.rakoto", status = "Retired"
         };
 
-        // Le statut choisi à la création n'ouvre pas ce que la transition ferme (403).
+        // The status chosen at creation does not open what the transition closes (403).
         var res = await u.PostAsJsonAsync("/api/configuration-items", Dto("srv-cfg-12-creation-user"));
         Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
 
@@ -217,7 +217,7 @@ public class RightsAndStatusesTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_13_retrait_ci_refuse_si_incident_ou_changement_ouvert()
+    public async Task CFG_13_ci_retirement_refused_if_incident_or_change_open()
     {
         var m = api.Client("Manager");
 
@@ -232,24 +232,24 @@ public class RightsAndStatusesTests(ApiFixture api)
             title = "Panne sur srv-cfg-13", impact = "Medium", urgency = "Medium"
         }));
 
-        // Relie le CI à l'incident
+        // Links the CI to the incident
         await m.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(ci), toReference = Ref(inc) });
 
-        // Retrait refusé avec la référence de l'incident ouvert
+        // Retirement refused with the reference of the open incident
         var err = await Refused(await m.PutAsJsonAsync($"/api/configuration-items/{Id(ci)}", new
         {
             title = "srv-cfg-13", ciType = "Server", environment = "Production", status = "Retired"
         }));
         Assert.Contains(Ref(inc), err);
 
-        // Résolution de l'incident
+        // Resolution of the incident
         await Json(await m.PutAsJsonAsync($"/api/incidents/{Id(inc)}", new
         {
             title = "Panne sur srv-cfg-13", impact = "Medium", urgency = "Medium",
             status = "Resolved", resolution = "Fixed", resolutionCode = "Fix applied"
         }));
 
-        // Retrait désormais permis
+        // Retirement now allowed
         var retired = await Json(await m.PutAsJsonAsync($"/api/configuration-items/{Id(ci)}", new
         {
             title = "srv-cfg-13", ciType = "Server", environment = "Production", status = "Retired"
@@ -258,7 +258,7 @@ public class RightsAndStatusesTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_14_ci_retire_ne_peut_plus_etre_relie()
+    public async Task CFG_14_retired_ci_can_no_longer_be_linked()
     {
         var m = api.Client("Manager");
 
@@ -278,14 +278,14 @@ public class RightsAndStatusesTests(ApiFixture api)
             ownerType = "User", ownerId = "hery.rakoto"
         }));
 
-        // Liaison de CI à CI refusée
+        // CI-to-CI link refused
         var relErr = await Refused(await m.PostAsJsonAsync($"/api/configuration-items/{Id(autreCi)}/relations", new
         {
             type = "Depends on", targetReference = Ref(ci)
         }));
         Assert.Equal("A retired CI can no longer be linked.", relErr);
 
-        // Le type de relation reste contrôlé.
+        // The relationship type stays checked.
         var autre2 = await Json(await m.PostAsJsonAsync("/api/configuration-items", new
         {
             title = "srv-cfg-14-cible", ciType = "Server", environment = "Production",
@@ -297,7 +297,7 @@ public class RightsAndStatusesTests(ApiFixture api)
         }));
         Assert.StartsWith("Invalid value for Relationship type", typeErr);
 
-        // Liaison inter-processus via /api/links refusée
+        // Cross-process link through /api/links refused
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new
         {
             title = "Incident CFG-14", impact = "Medium", urgency = "Medium"
@@ -309,10 +309,10 @@ public class RightsAndStatusesTests(ApiFixture api)
         Assert.Equal("A retired CI can no longer be linked.", linkErr);
     }
 
-    // ---------- PRB-24 : Modification d'une action réservée à R, A ou Manager ----------
+    // ---------- PRB-24: Editing an action reserved for R, A or Manager ----------
 
     [Fact]
-    public async Task PRB_24_modification_action_permise_pour_R_A_ou_Manager_refusee_sinon()
+    public async Task PRB_24_action_edit_allowed_for_R_A_or_Manager_refused_otherwise()
     {
         var m = api.Client("Manager", "manager.it");
         var alice = api.Client("User", "alice.r");
@@ -337,23 +337,23 @@ public class RightsAndStatusesTests(ApiFixture api)
 
         var a = await Json(await m.PostAsJsonAsync($"/api/problems/{Id(p)}/actions", actDto));
 
-        // Charlie (ni R ni A ni Manager) se voit refuser la modification (403)
+        // Charlie (neither R nor A nor Manager) is refused the edit (403)
         var forbiddenRes = await charlie.PutAsJsonAsync($"/api/actions/{Id(a)}", actDto with { title = "Piraté" });
         Assert.Equal(HttpStatusCode.Forbidden, forbiddenRes.StatusCode);
 
-        // Alice (R) peut modifier
+        // Alice (R) can edit
         var rRes = await alice.PutAsJsonAsync($"/api/actions/{Id(a)}", actDto with { title = "Modifié par R" });
         Assert.Equal(HttpStatusCode.OK, rRes.StatusCode);
 
-        // Bob (A) peut modifier
+        // Bob (A) can edit
         var aRes = await bob.PutAsJsonAsync($"/api/actions/{Id(a)}", actDto with { title = "Modifié par A" });
         Assert.Equal(HttpStatusCode.OK, aRes.StatusCode);
 
-        // Le Manager peut modifier
+        // The Manager can edit
         var mRes = await m.PutAsJsonAsync($"/api/actions/{Id(a)}", actDto with { title = "Modifié par Manager" });
         Assert.Equal(HttpStatusCode.OK, mRes.StatusCode);
 
-        // Mettre à jour le seul statut reste ouvert à tous.
+        // Updating the status alone stays open to everyone.
         var current = await Json(mRes);
         var statusRes = await charlie.PutAsJsonAsync($"/api/actions/{Id(a)}", new
         {

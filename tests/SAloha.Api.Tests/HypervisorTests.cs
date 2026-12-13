@@ -13,8 +13,8 @@ using SAloha.Api.Modules.ServiceConfigurationManagement.Discovery;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Hyperviseur factice servi en HTTPS local, avec un certificat autosigné : les points d'API de
-/// Proxmox VE et de vCenter qu'utilisent les collecteurs, et leurs contrôles d'accès.
+/// Fake hypervisor served over local HTTPS, with a self-signed certificate: the API endpoints of
+/// Proxmox VE and vCenter that the collectors use, and their access checks.
 /// </summary>
 public sealed class FakeHypervisorFixture : IAsyncLifetime
 {
@@ -80,7 +80,7 @@ public sealed class FakeHypervisorFixture : IAsyncLifetime
     public async Task DisposeAsync() => await _app.DisposeAsync();
 }
 
-/// <summary>Collecteurs Proxmox VE et vCenter (CFG-54) contre l'hyperviseur factice.</summary>
+/// <summary>Proxmox VE and vCenter collectors (CFG-54) against the fake hypervisor.</summary>
 [Collection("api-cmdb")]
 public class HypervisorTests(ApiFixture api, FakeHypervisorFixture hypervisor) : IClassFixture<FakeHypervisorFixture>
 {
@@ -104,7 +104,7 @@ public class HypervisorTests(ApiFixture api, FakeHypervisorFixture hypervisor) :
     }
 
     [Fact]
-    public async Task CFG_54_Proxmox_noeuds_VM_et_conteneurs_avec_leur_hote()
+    public async Task CFG_54_Proxmox_nodes_VMs_and_containers_with_their_host()
     {
         var perimeter = await NewPerimeter("cfg54a");
         var seen = await Proxmox(perimeter);
@@ -114,15 +114,15 @@ public class HypervisorTests(ApiFixture api, FakeHypervisorFixture hypervisor) :
         Assert.Equal(("BC:24:11:54:01:01", "Linux", "pve1"), (vm.MacAddress, vm.Os, vm.HostedBy));
         var ct = seen.Single(o => o.Hostname == "ct-dns-54");
         Assert.Equal(("BC:24:11:54:02:00", "Debian"), (ct.MacAddress, ct.Os));
-        Assert.Equal(3, seen.Count);   // le stockage n'est pas une machine
-        // Certificat autosigné : retenu au premier contact.
+        Assert.Equal(3, seen.Count);   // the storage is not a machine
+        // Self-signed certificate: kept on first contact.
         await using var db = api.Database();
         var key = await db.SshHostKeys.SingleAsync(k => k.PerimeterId == perimeter);
         Assert.Equal((SshHostKey.Tls, "x509", "127.0.0.1"), (key.Protocol, key.Algorithm, key.Host));
     }
 
     [Fact]
-    public async Task CFG_54_jeton_refuse_la_tache_echoue_avec_son_motif()
+    public async Task CFG_54_token_refused_the_task_fails_with_its_reason()
     {
         var error = await Assert.ThrowsAsync<InvalidOperationException>(async () => await Proxmox(await NewPerimeter("cfg54b"), "mauvais-secret"));
         Assert.Contains("Access refused", error.Message);
@@ -130,7 +130,7 @@ public class HypervisorTests(ApiFixture api, FakeHypervisorFixture hypervisor) :
     }
 
     [Fact]
-    public async Task CFG_54_certificat_change_connexion_refusee_avant_l_identifiant()
+    public async Task CFG_54_certificate_changed_connection_refused_before_the_credential()
     {
         var perimeter = await NewPerimeter("cfg54c");
         await Proxmox(perimeter);
@@ -147,7 +147,7 @@ public class HypervisorTests(ApiFixture api, FakeHypervisorFixture hypervisor) :
     }
 
     [Fact]
-    public async Task CFG_54_vCenter_hotes_et_VM_session_fermee()
+    public async Task CFG_54_vCenter_hosts_and_VMs_session_closed()
     {
         var before = hypervisor.Logouts;
         await using var db = api.Database();
@@ -166,5 +166,5 @@ public class HypervisorTests(ApiFixture api, FakeHypervisorFixture hypervisor) :
     [InlineData("http://pve.corp.local:8006", false)]
     [InlineData("https://pve.corp.local:8006/api2/json", false)]
     [InlineData("10.0.0.0/24", false)]
-    public void CFG_54_cible_URL_https_de_l_API(string target, bool valid) => Assert.Equal(valid, HypervisorApi.Validate(target) is null);
+    public void CFG_54_target_https_URL_of_the_API(string target, bool valid) => Assert.Equal(valid, HypervisorApi.Validate(target) is null);
 }

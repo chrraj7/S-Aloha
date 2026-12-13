@@ -10,7 +10,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Mesure de la CMDB assistée (CMA-10) : par tâche, sur 30 et 90 jours ; réponses non conformes ; durée des analyses.</summary>
+/// <summary>Assisted CMDB measurement (CMA-10): per task, over 30 and 90 days; non-compliant answers; duration of the analyses.</summary>
 [Collection("api-fonctionnalites")]
 public class AssistedCmdbMetricsTests(ApiFixture api) : IAsyncLifetime
 {
@@ -18,14 +18,14 @@ public class AssistedCmdbMetricsTests(ApiFixture api) : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await ResetAsync();
     }
 
     public Task DisposeAsync() => ResetAsync();
 
-    /// <summary>La mesure porte sur toutes les propositions, traces et analyses de la CMDB assistée : chaque test part de zéro.</summary>
+    /// <summary>The measurement covers all the proposals, traces and analyses of the Assisted CMDB: each test starts from zero.</summary>
     private async Task ResetAsync()
     {
         await using var db = api.Database();
@@ -55,7 +55,7 @@ public class AssistedCmdbMetricsTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CMA_10_la_mesure_donne_par_tache_les_parts_decidees_les_reponses_non_conformes_et_la_duree_des_analyses()
+    public async Task CMA_10_the_measurement_gives_per_task_the_decided_shares_the_non_compliant_answers_and_the_duration_of_the_analyses()
     {
         var now = DateTime.UtcNow;
         var perimeter = (await Json(await api.Client().PostAsJsonAsync("/api/admin/perimeters", new { name = $"Site {Guid.NewGuid():N}"[..13] })))
@@ -71,9 +71,9 @@ public class AssistedCmdbMetricsTests(ApiFixture api) : IAsyncLifetime
                 P("ci", "title", Proposal.Accepted), P("ci", "title", Proposal.Accepted), P("ci", "title", Proposal.Corrected),
                 P("ci", "title", Proposal.Rejected), P("ci", "title", Proposal.Open), P("ci", "title", Proposal.Expired, daysAgo: 60),
                 P("ci", "merge", Proposal.Rejected),
-                // L'aide au sas : propositions sur un actif ; « ciType » d'un actif ne compte pas pour Reclasser.
+                // Staging area assistance: proposals on an asset; an asset's "ciType" does not count for Reclassify.
                 P("asset", "matchedCiId", Proposal.Accepted), P("asset", "ciType", Proposal.Corrected),
-                // Une autre fonctionnalité ne compte pas.
+                // Another feature does not count.
                 new Proposal
                 {
                     Feature = FeatureCatalog.AssistedTriage, TargetType = "incident", TargetId = 1, PerimeterId = perimeter, Field = "category",
@@ -108,13 +108,13 @@ public class AssistedCmdbMetricsTests(ApiFixture api) : IAsyncLifetime
             windows[0].GetProperty("tasks").EnumerateArray().Select(t => t.GetProperty("task").GetString()));
         int I(JsonElement e, string name) => e.GetProperty(name).GetInt32();
 
-        // Renommer, 30 jours : 4 décidées (2 acceptées, 1 corrigée, 1 rejetée), 1 en attente ; 90 jours : l'expirée en plus.
+        // Rename, 30 days: 4 decided (2 accepted, 1 corrected, 1 rejected), 1 pending; 90 days: the expired one as well.
         var rename = Task(0, "rename");
         Assert.Equal((4, 50, 25, 25, 0, 1), (I(rename, "decided"), I(rename, "acceptedShare"), I(rename, "correctedShare"), I(rename, "rejectedShare"),
             I(rename, "expiredShare"), I(rename, "pending")));
         var rename90 = Task(1, "rename");
         Assert.Equal((5, 40, 20), (I(rename90, "decided"), I(rename90, "acceptedShare"), I(rename90, "expiredShare")));
-        // OPT-25, OPT-27 : 5 réponses (2 conformes, 3 écartées), un délai ; l'essai de la page ne compte pas.
+        // OPT-25, OPT-27: 5 answers (2 compliant, 3 discarded), one timeout; the page's trial does not count.
         Assert.Equal((4, 5, 3, 60, 1, 3000), (I(rename, "calls"), I(rename, "responses"), I(rename, "nonConforming"), I(rename, "nonConformingShare"),
             I(rename, "failedCalls"), I(rename, "averageCallMs")));
         Assert.Equal((5, 6, 50), (I(rename90, "calls"), I(rename90, "responses"), I(rename90, "nonConformingShare")));
@@ -125,13 +125,13 @@ public class AssistedCmdbMetricsTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal((2, 50, 50, 1, 0), (I(staging, "decided"), I(staging, "acceptedShare"), I(staging, "correctedShare"), I(staging, "calls"),
             I(staging, "nonConformingShare")));
 
-        // Durée des analyses terminées : 30 jours, 120 s et 240 s ; 90 jours, celle de 600 s en plus. Une analyse en échec se compte à part.
+        // Duration of the completed analyses: 30 days, 120 s and 240 s; 90 days, the 600 s one as well. A failed analysis is counted separately.
         var analyses = windows[0].GetProperty("analyses");
         Assert.Equal((2, 1, 180, 240), (I(analyses, "done"), I(analyses, "failed"), I(analyses, "averageSeconds"), I(analyses, "longestSeconds")));
         var analyses90 = windows[1].GetProperty("analyses");
         Assert.Equal((3, 320, 600), (I(analyses90, "done"), I(analyses90, "averageSeconds"), I(analyses90, "longestSeconds")));
 
-        // Admin seul ; la CMDB assistée coupée, la route n'existe pas (OPT-04).
+        // Admin only; with the Assisted CMDB switched off, the route does not exist (OPT-04).
         Assert.Equal(HttpStatusCode.Forbidden, (await As(factory, "lova.rabe", "Manager").GetAsync(Path)).StatusCode);
         await using (var db = api.Database()) await db.OptionalFeatures.ExecuteDeleteAsync();
         using var off = Factory();

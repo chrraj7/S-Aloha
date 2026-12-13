@@ -11,7 +11,7 @@ using SAloha.Api.Core.Perimeters;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>CMDB assistée : convention de nommage par type de CI (CMA-04), tenue par les gestionnaires, lue par le conteneur.</summary>
+/// <summary>Assisted CMDB: naming convention per CI type (CMA-04), maintained by the managers, read by the container.</summary>
 [Collection("api-fonctionnalites")]
 public class AssistedCmdbNamingTests(ApiFixture api) : IAsyncLifetime
 {
@@ -19,7 +19,7 @@ public class AssistedCmdbNamingTests(ApiFixture api) : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await ResetAsync();
     }
@@ -61,14 +61,14 @@ public class AssistedCmdbNamingTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CMA_04_un_gestionnaire_tient_la_convention_par_type_lue_par_tous_et_par_le_conteneur()
+    public async Task CMA_04_a_manager_maintains_the_convention_per_type_read_by_everyone_and_by_the_container()
     {
-        // CMDB assistée coupée : la route n'existe pas (OPT-04).
+        // Assisted CMDB switched off: the route does not exist (OPT-04).
         using (var off = Factory()) Assert.Equal(HttpStatusCode.NotFound, (await As(off, "hery.rakoto", "Admin").GetAsync(Path)).StatusCode);
         await using (var db = api.Database())
         {
             db.OptionalFeatures.Add(new OptionalFeature { Key = FeatureCatalog.AssistedCmdb, Enabled = true, UpdatedAt = DateTime.UtcNow });
-            // Un gestionnaire d'au moins un périmètre tient les référentiels sans périmètre (PER-13).
+            // A manager of at least one perimeter maintains the reference data without a perimeter (PER-13).
             db.PerimeterAssignments.Add(new PerimeterAssignment
             {
                 PerimeterId = Perimeter.DefaultId, PrincipalType = "User", PrincipalId = "gest.nommage", PrincipalDisplayName = "Gestionnaire", Role = "Manager",
@@ -83,18 +83,18 @@ public class AssistedCmdbNamingTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(["SRV-PAIE-01", "SRV-MAIL-02"], saved.GetProperty("examples").EnumerateArray().Select(e => e.GetString()));
         await Json(await manager.PutAsJsonAsync($"{Path}/{Uri.EscapeDataString("Database")}", new { description = "BDD-<APPLI>-<ENV>", examples = new[] { "BDD-PAIE-PROD" } }));
 
-        // Lecture pour tous, dans l'ordre des types ; écriture refusée à un simple utilisateur.
+        // Read access for everyone, in the order of the types; writing refused to a plain user.
         var agent = As(factory, "agent.simple", "User");
         Assert.Equal(["Server", "Database"], (await Json(await agent.GetAsync(Path))).EnumerateArray().Select(n => n.GetProperty("ciType").GetString()));
         Assert.Equal(HttpStatusCode.Forbidden, (await agent.PutAsJsonAsync($"{Path}/Server", new { description = "x" })).StatusCode);
 
-        // Bornes : type inconnu, description trop longue, trop d'exemples.
+        // Bounds: unknown type, description too long, too many examples.
         Assert.Contains("Unknown CI type", await Refused(await manager.PutAsJsonAsync($"{Path}/Imprimante", new { description = "IMP-<NN>" })));
         Assert.Contains("500 characters", await Refused(await manager.PutAsJsonAsync($"{Path}/Server", new { description = new string('x', 501) })));
         Assert.Contains("5 examples", await Refused(await manager.PutAsJsonAsync($"{Path}/Server",
             new { description = "SRV", examples = Enumerable.Range(1, 6).Select(i => $"SRV-{i}").ToArray() })));
 
-        // Le conteneur lit les conventions sur le port interne (format attendu par la tâche Renommer).
+        // The container reads the conventions on the internal port (format expected by the Rename task).
         var context = await factory.Server.SendAsync(c =>
         {
             c.Request.Method = "GET"; c.Request.Path = "/internal/assisted-cmdb/naming"; c.Connection.LocalPort = 8081;
@@ -105,7 +105,7 @@ public class AssistedCmdbNamingTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(("Server", "SRV-<RÔLE>-<NN>, en majuscules", "SRV-MAIL-02"), (read[0].GetProperty("ciType").GetString(),
             read[0].GetProperty("description").GetString(), read[0].GetProperty("examples")[1].GetString()));
 
-        // Une description vide retire la convention : Renommer ne s'applique plus à ce type.
+        // An empty description removes the convention: Rename no longer applies to that type.
         Assert.Equal(HttpStatusCode.NoContent, (await manager.PutAsJsonAsync($"{Path}/Server", new { description = "" })).StatusCode);
         Assert.Equal(["Database"], (await Json(await agent.GetAsync(Path))).EnumerateArray().Select(n => n.GetProperty("ciType").GetString()));
     }

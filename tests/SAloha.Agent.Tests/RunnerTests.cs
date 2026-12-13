@@ -10,8 +10,8 @@ using SAloha.Agent;
 namespace SAloha.Agent.Tests;
 
 /// <summary>
-/// CFG-59, CFG-60, CFG-63 : enrôlement puis rapport, identité gardée et protégée, jeton effacé,
-/// identité révoquée, nouvelles tentatives, certificat de l'organisation ; jamais de secret au journal.
+/// CFG-59, CFG-60, CFG-63: enrolment then report, identity kept and protected, token cleared,
+/// revoked identity, new attempts, organisation's certificate; never a secret in the log.
 /// </summary>
 public sealed class RunnerTests : IDisposable
 {
@@ -38,7 +38,7 @@ public sealed class RunnerTests : IDisposable
         _ => new HttpClient(api) { BaseAddress = new Uri("https://saloha.exemple.org/") });
 
     [Fact]
-    public async Task CFG_59_63_enrolement_puis_rapport_identite_gardee_et_jeton_efface()
+    public async Task CFG_59_63_enrolment_then_report_identity_kept_and_token_cleared()
     {
         Config();
         api.Enroll = _ => (HttpStatusCode.Created, """{ "agentId": 42, "secret": "saa_secret-de-l-agent", "intervalHours": 12 }""");
@@ -49,7 +49,7 @@ public sealed class RunnerTests : IDisposable
         Assert.True(cycle.Reported);
         Assert.InRange(cycle.Next.TotalHours, 12 * 0.9, 12 * 1.1);
 
-        // Enrôlement : le jeton, le nom et le système ; puis le rapport, sous l'identité d'agent.
+        // Enrolment: the token, the name and the system; then the report, under the agent identity.
         var enroll = JsonNode.Parse(api.Requests[0].Body)!;
         Assert.Equal("api/agent/enroll", api.Requests[0].Path);
         Assert.Equal("sae_jeton-secret", (string?)enroll["token"]);
@@ -65,14 +65,14 @@ public sealed class RunnerTests : IDisposable
         if (!OperatingSystem.IsWindows())
             Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(Store.FilePath));
 
-        // Cycle suivant : plus d'enrôlement, un rapport.
+        // Next cycle: no more enrolment, one report.
         Assert.True((await runner.RunAsync(CancellationToken.None)).Reported);
         Assert.Equal(["api/agent/enroll", "api/agent/report", "api/agent/report"], api.Requests.Select(r => r.Path));
         Assert.DoesNotContain(log.Lines, l => l.Contains("sae_jeton-secret") || l.Contains("saa_secret"));
     }
 
     [Fact]
-    public async Task CFG_59_jeton_refuse_ou_absent_on_reessaie_dans_une_heure()
+    public async Task CFG_59_token_refused_or_missing_retry_in_an_hour()
     {
         Config();
         api.Enroll = _ => (HttpStatusCode.Unauthorized, "");
@@ -81,7 +81,7 @@ public sealed class RunnerTests : IDisposable
         Assert.False(cycle.Reported);
         Assert.Equal(TimeSpan.FromHours(1), cycle.Next);
         Assert.Null(Store.Load());
-        Assert.Contains("sae_jeton-secret", File.ReadAllText(ConfigPath)); // gardé : l'Admin peut le remplacer
+        Assert.Contains("sae_jeton-secret", File.ReadAllText(ConfigPath)); // kept: the Admin can replace it
         Assert.Contains(log.Lines, l => l.Contains("Enrolment token refused"));
 
         Config(token: null);
@@ -92,7 +92,7 @@ public sealed class RunnerTests : IDisposable
     }
 
     [Fact]
-    public async Task CFG_63_identite_revoquee_effacee_puis_reenrolement_si_un_jeton_est_fourni()
+    public async Task CFG_63_revoked_identity_cleared_then_re_enrolment_if_a_token_is_supplied()
     {
         Config(token: null);
         Store.Save(new AgentIdentity(7, "saa_ancien"));
@@ -104,7 +104,7 @@ public sealed class RunnerTests : IDisposable
         Assert.Null(Store.Load());
         Assert.Equal(TimeSpan.FromHours(1), cycle.Next);
 
-        // Avec un nouveau jeton : nouvel enrôlement sans attendre.
+        // With a new token: new enrolment without waiting.
         Store.Save(new AgentIdentity(7, "saa_ancien"));
         Config("sae_nouveau");
         cycle = await runner.RunAsync(CancellationToken.None);
@@ -116,7 +116,7 @@ public sealed class RunnerTests : IDisposable
     }
 
     [Fact]
-    public async Task CFG_61_reseau_absent_trop_tot_ou_rapport_refuse()
+    public async Task CFG_61_network_missing_too_early_or_report_refused()
     {
         Config(token: null);
         Store.Save(new AgentIdentity(5, "saa_x"));
@@ -131,17 +131,17 @@ public sealed class RunnerTests : IDisposable
         api.Report = _ => (HttpStatusCode.TooManyRequests, "retry:900");
         Assert.Equal(TimeSpan.FromSeconds(900), (await runner.RunAsync(CancellationToken.None)).Next);
 
-        // Refusé tel quel (413, 400) : inutile d'insister avant l'intervalle.
+        // Refused as is (413, 400): no point insisting before the interval.
         api.Report = _ => (HttpStatusCode.RequestEntityTooLarge, "");
         Assert.Equal(TimeSpan.FromHours(24), (await runner.RunAsync(CancellationToken.None)).Next);
         api.Report = _ => (HttpStatusCode.BadRequest, """{ "message": "Report without a host name." }""");
         Assert.Equal(TimeSpan.FromHours(24), (await runner.RunAsync(CancellationToken.None)).Next);
         Assert.Contains(log.Lines, l => l.Contains("Report without a host name."));
-        Assert.Equal(5, Store.Load()!.AgentId); // l'identité reste
+        Assert.Equal(5, Store.Load()!.AgentId); // the identity stays
     }
 
     [Fact]
-    public async Task CFG_63_adresse_http_refusee_sans_rien_envoyer()
+    public async Task CFG_63_http_address_refused_without_sending_anything()
     {
         Config(server: "http://saloha.exemple.org");
         using var runner = Runner();
@@ -153,7 +153,7 @@ public sealed class RunnerTests : IDisposable
     }
 
     [Fact]
-    public void CFG_63_identite_en_0600_et_secret_jamais_affiche()
+    public void CFG_63_identity_in_0600_and_secret_never_shown()
     {
         var identity = new AgentIdentity(3, "saa_tres-secret");
         Store.Save(identity);
@@ -168,7 +168,7 @@ public sealed class RunnerTests : IDisposable
     }
 
     [Fact]
-    public void CFG_63_certificat_valide_par_le_systeme_ou_par_l_autorite_fournie_jamais_un_autre_nom()
+    public void CFG_63_certificate_validated_by_the_system_or_by_the_supplied_authority_never_another_name()
     {
         using var caKey = RSA.Create(2048);
         var caRequest = new CertificateRequest("CN=Autorité de l'organisation", caKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
@@ -190,7 +190,7 @@ public sealed class RunnerTests : IDisposable
         Assert.False(AgentApi.TrustedBy([other], server, SslPolicyErrors.RemoteCertificateChainErrors));
     }
 
-    /// <summary>API simulée : réponses par route, requêtes gardées (chemin, en-tête, corps).</summary>
+    /// <summary>Mocked API: answers per route, requests kept (path, header, body).</summary>
     private sealed class FakeApi : HttpMessageHandler
     {
         public Func<string, (HttpStatusCode, string)> Enroll { get; set; } = _ => (HttpStatusCode.InternalServerError, "");

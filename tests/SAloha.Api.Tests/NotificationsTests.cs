@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>SOC-21 et SOC-23 : notifications dans l'application.</summary>
+/// <summary>SOC-21 and SOC-23: in-app notifications.</summary>
 [Collection("api")]
 public class NotificationsTests(ApiFixture api)
 {
@@ -18,14 +18,14 @@ public class NotificationsTests(ApiFixture api)
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
     private static string Ref(JsonElement e) => e.GetProperty("reference").GetString()!;
 
-    /// <summary>Événements reçus pour une référence.</summary>
+    /// <summary>Events received for a reference.</summary>
     private static async Task<List<string>> Events(HttpClient c, string reference) =>
         (await Json(await c.GetAsync("/api/notifications"))).GetProperty("items").EnumerateArray()
             .Where(n => n.GetProperty("reference").GetString() == reference)
             .Select(n => n.GetProperty("event").GetString()!).ToList();
 
     [Fact]
-    public async Task SOC_21_affectation_au_responsable_jamais_a_l_auteur()
+    public async Task SOC_21_assignment_to_the_owner_never_to_the_author()
     {
         var m = api.Client("Manager", "chef.n21");
         var tech = api.Client("User", "tech.n21");
@@ -36,7 +36,7 @@ public class NotificationsTests(ApiFixture api)
         Assert.Equal(["Assigned to you"], await Events(tech, Ref(inc)));
         Assert.Empty(await Events(m, Ref(inc)));
 
-        // Lu : le compteur baisse ; un autre compte ne peut pas lire cette notification.
+        // Read: the counter goes down; another account cannot read this notification.
         var list = await Json(await tech.GetAsync("/api/notifications"));
         var n = list.GetProperty("items").EnumerateArray().First(x => x.GetProperty("reference").GetString() == Ref(inc));
         var unread = list.GetProperty("unread").GetInt32();
@@ -44,7 +44,7 @@ public class NotificationsTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NoContent, (await tech.PostAsync($"/api/notifications/{n.GetProperty("id").GetInt64()}/read", null)).StatusCode);
         Assert.Equal(unread - 1, (await Json(await tech.GetAsync("/api/notifications"))).GetProperty("unread").GetInt32());
 
-        // Supprimer l'enregistrement retire ses notifications.
+        // Deleting the record removes its notifications.
         Assert.Equal(HttpStatusCode.NoContent, (await api.Client().DeleteAsync($"/api/incidents/{Id(inc)}")).StatusCode);
         Assert.Empty(await Events(tech, Ref(inc)));
         await using var db = api.Database();
@@ -52,7 +52,7 @@ public class NotificationsTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task SOC_21_groupe_et_tout_marquer_lu()
+    public async Task SOC_21_group_and_mark_all_as_read()
     {
         var m = api.Client("Manager", "chef.n21g");
         var membre = api.Client("User", "membre.n21g", "GRP-RESEAU-N21");
@@ -66,7 +66,7 @@ public class NotificationsTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task SOC_21_demande_soumise_aux_gestionnaires_decision_au_demandeur()
+    public async Task SOC_21_request_submitted_to_the_managers_decision_to_the_requester()
     {
         var demandeur = api.Client("User", "demandeur.n21");
         var m = api.Client("Manager", "approbateur.n21");
@@ -81,7 +81,7 @@ public class NotificationsTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task SOC_23_rien_pour_un_enregistrement_hors_de_ses_perimetres()
+    public async Task SOC_23_nothing_for_a_record_outside_one_s_perimeters()
     {
         var admin = api.Client();
         var usine = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Usine N21" })));
@@ -89,12 +89,12 @@ public class NotificationsTests(ApiFixture api)
             new { principalType = "User", principalId = "chef.usine.n21", principalDisplayName = "Chef usine", role = "Manager" }));
         var r = await Json(await admin.PostAsJsonAsync("/api/requests", new { title = "Badge usine", requestedItem = "Badge", perimeterId = usine }));
         Assert.Contains("Request to approve", await Events(api.Client("User", "chef.usine.n21"), Ref(r)));
-        // Gestionnaire AD sans affectation : « Organisation » seulement.
+        // AD manager without assignment: "Organisation" only.
         Assert.Empty(await Events(api.Client("Manager", "chef.siege.n21"), Ref(r)));
     }
 
     [Fact]
-    public async Task SOC_23_les_notifications_suivent_l_enregistrement_change_de_perimetre()
+    public async Task SOC_23_the_notifications_follow_the_record_that_changed_perimeter()
     {
         var admin = api.Client();
         var siege = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Siège N23" })));
@@ -115,7 +115,7 @@ public class NotificationsTests(ApiFixture api)
         Assert.Equal(["Assigned to you"], await Events(api.Client("User", "tiana.n23"), Ref(inc)));
         Assert.Contains("Request to approve", await Events(api.Client("User", "chef.siege.n23"), Ref(req)));
 
-        // PER-07 : l'Admin les déplace à l'Usine ; leurs notifications passent avec eux.
+        // PER-07: the Admin moves them to Usine; their notifications go with them.
         await Json(await admin.PutAsJsonAsync($"/api/incidents/{Id(inc)}", Incident(usine)));
         await Json(await admin.PutAsJsonAsync($"/api/requests/{Id(req)}", Request(usine)));
         Assert.Equal(HttpStatusCode.NotFound, (await api.Client("User", "tiana.n23").GetAsync($"/api/incidents/{Id(inc)}")).StatusCode);
@@ -125,7 +125,7 @@ public class NotificationsTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task SOC_23_DRG_13_les_notifications_d_une_declaration_suivent_l_incident_deplace()
+    public async Task SOC_23_DRG_13_the_notifications_of_a_regulatory_notification_follow_the_moved_incident()
     {
         var admin = api.Client();
         var siege = Id(await Json(await admin.PostAsJsonAsync("/api/admin/perimeters", new { name = "Siège N23D" })));
@@ -145,17 +145,17 @@ public class NotificationsTests(ApiFixture api)
         await Json(await admin.PostAsJsonAsync($"/api/incidents/{inc}/qualification",
             new { nis2Important = true, personalDataBreach = false, personalDataBreachReason = "Aucune donnée" }));
         var declaration = Ref((await Json(await admin.GetAsync($"/api/regulatory-notifications?incident={inc}"))).EnumerateArray().Single());
-        Assert.Contains("Regulatory notification created", await Events(chefSiege, declaration));   // témoin
+        Assert.Contains("Regulatory notification created", await Events(chefSiege, declaration));   // control
         Assert.Empty(await Events(chefUsine, declaration));
 
-        // PER-07 : l'incident déplacé emmène sa déclaration (DRG-01), et les notifications de celle-ci.
+        // PER-07: the moved incident takes its notification (DRG-01) along, and the latter's notifications.
         await Json(await admin.PutAsJsonAsync($"/api/incidents/{inc}", Incident(usine)));
         Assert.Empty(await Events(chefSiege, declaration));
         Assert.Contains("Regulatory notification created", await Events(chefUsine, declaration));
     }
 
     [Fact]
-    public async Task PRB_31_action_affectee_au_R_et_au_A()
+    public async Task PRB_31_action_assigned_to_the_R_and_to_the_A()
     {
         var m = api.Client("Manager", "chef.prb31");
         var p = await Json(await m.PostAsJsonAsync("/api/problems", new

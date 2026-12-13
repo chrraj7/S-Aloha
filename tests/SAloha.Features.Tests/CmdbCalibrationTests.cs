@@ -12,21 +12,21 @@ using Xunit.Abstractions;
 namespace SAloha.Features.Tests;
 
 /// <summary>
-/// CMA-11 : jeu d'essai de la CMDB assistée (<c>demo/donnees/cmdb-assistee.json</c>). Toujours : le jeu est cohérent avec la
-/// présélection du conteneur (doublons et pièges présélectionnés, relations citées, criticités à proposer). Sur demande, la
-/// mesure : le vrai conteneur, une fausse API qui sert le jeu, et un vrai modèle de langage, désigné par l'environnement :
+/// CMA-11: test set of the Assisted CMDB (<c>demo/donnees/cmdb-assistee.json</c>). Always: the set is consistent with the
+/// container's preselection (duplicates and traps preselected, cited relationships, criticalities to propose). On request, the
+/// measurement: the real container, a fake API that serves the set, and a real language model, designated by the environment:
 /// <code>
 /// CMA_CALIBRATION_URL=http://localhost:11434/v1 CMA_CALIBRATION_MODEL=qwen2.5:7b \
 ///   dotnet test tests/SAloha.Features.Tests --filter CmdbCalibration --logger "console;verbosity=detailed"
 /// </code>
-/// <c>CMA_CALIBRATION_TIMEOUT</c> (secondes par appel, 300), <c>CMA_CALIBRATION_REPORT</c> (fichier Markdown du compte rendu).
+/// <c>CMA_CALIBRATION_TIMEOUT</c> (seconds per call, 300), <c>CMA_CALIBRATION_REPORT</c> (Markdown file of the report).
 /// </summary>
 public class CmdbCalibrationTests(ITestOutputHelper output)
 {
     private static readonly string[] Tasks =
         [CmdbTasks.Rename, CmdbTasks.Normalize, CmdbTasks.Reclassify, Duplicates.Task, Relations.Task, CmdbTasks.Criticality];
 
-    /// <summary>Le jeu, cherché depuis le dossier du test jusqu'à la racine du dépôt.</summary>
+    /// <summary>The set, searched from the test's folder up to the root of the repository.</summary>
     private static JsonElement Data()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
@@ -50,7 +50,7 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
         list.EnumerateArray().Select(p => Pair(p[0].GetInt32(), p[1].GetInt32())).ToHashSet();
 
     [Fact]
-    public void CMA_11_le_jeu_d_essai_compte_50_CI_et_ses_reponses_attendues_suivent_la_preselection()
+    public void CMA_11_the_test_set_counts_50_CIs_and_its_expected_answers_follow_the_preselection()
     {
         var data = Data();
         var items = Items(data);
@@ -60,7 +60,7 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
         var expected = data.GetProperty("expected");
         var named = data.GetProperty("conventions").EnumerateArray().Select(n => n.GetProperty("ciType").GetString()).ToHashSet();
 
-        // Renommer ne vise que les types qui ont une convention ; Normaliser, ses trois champs ; Reclasser, un type de la liste.
+        // Rename targets only the types that have a convention; Normalise, its three fields; Reclassify, a type from the list.
         foreach (var r in expected.GetProperty("rename").EnumerateObject()) Assert.Contains(byId[int.Parse(r.Name)].CiType, named);
         foreach (var n in expected.GetProperty("normalize").EnumerateObject())
             foreach (var f in n.Value.EnumerateObject())
@@ -71,7 +71,7 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
         foreach (var r in expected.GetProperty("reclassify").EnumerateObject())
             Assert.All(r.Value.EnumerateArray(), t => Assert.Contains(t.GetString(), CmdbTasks.CiTypes));
 
-        // Fusionner : chaque doublon attendu, et chaque piège, est une paire que le conteneur soumet (CMA-06).
+        // Merge: each expected duplicate, and each trap, is a pair the container submits (CMA-06).
         var candidates = Duplicates.Candidates(items, new HashSet<(int, int)>()).Select(p => Pair(p.A, p.B)).ToHashSet();
         var merges = Pairs(expected.GetProperty("merge"));
         var traps = Pairs(expected.GetProperty("traps"));
@@ -79,7 +79,7 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
         Assert.Empty(traps.Where(p => !candidates.Contains(p)));
         Assert.Empty(merges.Intersect(traps));
 
-        // Relier : chaque relation attendue part d'un CI dont la description cite la cible.
+        // Link: each expected relationship starts from a CI whose description cites the target.
         var subjects = Relations.Subjects(items).ToDictionary(s => s.Source.Id, s => s.Targets.Select(t => t.Id).ToHashSet());
         foreach (var r in expected.GetProperty("relate").EnumerateArray())
         {
@@ -89,13 +89,13 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
             if (r.TryGetProperty("inverse", out var inverse)) Assert.All(inverse.EnumerateArray(), t => Assert.Contains(t.GetString(), Relations.Types));
         }
 
-        // Criticité : exactement les applications sans criticité, chacune avec ses réponses admises.
+        // Criticality: exactly the applications without a criticality, each with its accepted answers.
         var critical = expected.GetProperty("criticality").EnumerateObject().ToDictionary(c => int.Parse(c.Name), c => c.Value);
         Assert.Equal(items.Where(CmdbTasks.NeedsCriticality).Select(c => c.Id).Order(), critical.Keys.Order());
         Assert.All(critical.Values, v => Assert.All(v.EnumerateArray(), c => Assert.Contains(c.GetString(), CmdbTasks.Criticalities)));
     }
 
-    /// <summary>Une tâche mesurée : propositions faites et justes (précision), réponses attendues et trouvées (rappel).</summary>
+    /// <summary>A measured task: proposals made and right (precision), answers expected and found (recall).</summary>
     public record TaskScore(string Task, int Proposed, int Right, int Expected, int Found, int Calls, int NonConforming, double AverageSeconds,
         List<string>? Wrong = null)
     {
@@ -103,7 +103,7 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
         public double Recall => Expected == 0 ? 0 : (double)Found / Expected;
     }
 
-    /// <summary>Note les propositions déposées par le conteneur au regard des réponses attendues du jeu.</summary>
+    /// <summary>Scores the proposals delivered by the container against the set's expected answers.</summary>
     public static List<TaskScore> Score(JsonElement expected, IReadOnlyList<JsonElement> proposals, IReadOnlyList<JsonElement> calls)
     {
         static string Norm(string? v) => (v ?? "").Trim().ToLowerInvariant();
@@ -134,7 +134,7 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
                         if (Pairs(expected.GetProperty("merge")).Contains(pair)) key = $"{pair}";
                         break;
                     case Relations.Task:
-                        // La relation attendue, ou la même vue de la cible avec un type admis (« inverse »).
+                        // The expected relationship, or the same one seen from the target with an accepted type ("reverse").
                         var (target, type) = (int.Parse(after.Split('|')[0]), after.Split('|')[1]);
                         static bool Has(JsonElement r, string name, string type) =>
                             r.TryGetProperty(name, out var list) && list.EnumerateArray().Any(t => t.GetString() == type);
@@ -175,18 +175,18 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void CMA_11_la_notation_compte_juste_ce_qui_est_admis_et_faux_le_reste()
+    public void CMA_11_the_scoring_counts_right_what_is_accepted_and_wrong_the_rest()
     {
         JsonElement P(int ci, string field, string after) =>
             JsonSerializer.SerializeToElement(new { targetType = "ci", targetId = ci, field, after }, JsonSerializerOptions.Web);
         JsonElement C(string task, int rejected, int ms) => JsonSerializer.SerializeToElement(new { task, rejected, durationMs = ms }, JsonSerializerOptions.Web);
         var scores = Score(Data().GetProperty("expected"),
         [
-            P(2, "title", "srv-pay-01"), P(1, "title", "SRV-PAY-001"),                       // admise (casse ignorée) ; CI déjà conforme
+            P(2, "title", "srv-pay-01"), P(1, "title", "SRV-PAY-001"),                       // accepted (case ignored); CI already compliant
             P(2, "operatingSystem", "Windows Server 2019 Standard"), P(6, "vendor", "Dell Technologies"),
-            P(2, "merge", "1"), P(25, "merge", "19"),                                          // doublon ; piège
-            P(19, "relation", "15|Depends on"), P(12, "relation", "1|Depends on"),               // type admis ; type non admis
-            P(3, "relation", "22|Hosts"), P(15, "relation", "19|Depends on"),                 // même relation vue de la cible ; sens faux
+            P(2, "merge", "1"), P(25, "merge", "19"),                                          // duplicate; trap
+            P(19, "relation", "15|Depends on"), P(12, "relation", "1|Depends on"),               // accepted type; type not accepted
+            P(3, "relation", "22|Hosts"), P(15, "relation", "19|Depends on"),                 // same relationship seen from the target; wrong direction
             P(23, "criticality", "Minor"),
         ], [C("rename", 1, 2000), C("rename", 0, 4000)]);
         var by = scores.ToDictionary(s => s.Task);
@@ -199,7 +199,7 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task CMA_11_mesure_de_chaque_tache_sur_un_modele_reel()
+    public async Task CMA_11_measurement_of_each_task_on_a_real_model()
     {
         var url = Environment.GetEnvironmentVariable("CMA_CALIBRATION_URL");
         if (string.IsNullOrWhiteSpace(url))
@@ -250,7 +250,7 @@ public class CmdbCalibrationTests(ITestOutputHelper output)
         Assert.Equal("Done", report.GetProperty("status").GetString());
 
         var scores = Score(data.GetProperty("expected"), [.. api.Proposals], [.. api.Calls]);
-        // Mémoire du modèle chargé, quand le serveur est Ollama (GET /api/ps).
+        // Memory of the loaded model, when the server is Ollama (GET /api/ps).
         string memory = "non mesurée";
         try
         {

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Fin du lot 3 : disponibilité mesurée (SLM-21), durabilité (CSI-15), modèle de contenu des déclarations (DRG-08).</summary>
+/// <summary>End of batch 3: measured availability (SLM-21), durability (CSI-15), content template of the notifications (DRG-08).</summary>
 [Collection("api-pratiques")]
 public class Lot3FinTests(ApiFixture api)
 {
@@ -20,7 +20,7 @@ public class Lot3FinTests(ApiFixture api)
     private static string Str(JsonElement e, string p) => e.GetProperty(p).GetString()!;
 
     [Fact]
-    public async Task SLM_21_disponibilite_mesuree_sur_les_incidents_majeurs_et_alerte_sous_la_cible()
+    public async Task SLM_21_availability_measured_on_major_incidents_and_alert_below_the_target()
     {
         var m = api.Client("Manager", "slm21.manager");
         var svc = Id(await Json(await m.PostAsJsonAsync("/api/services", new
@@ -35,7 +35,7 @@ public class Lot3FinTests(ApiFixture api)
         var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(null)));
         await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla("Active")));
 
-        // Le mois dernier : deux incidents majeurs qui se chevauchent (10 h au total), un incident non majeur ignoré.
+        // Last month: two overlapping major incidents (10 h in total), a non-major incident ignored.
         var now = DateTime.UtcNow;
         var month = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-1);
         var ids = new List<int>();
@@ -66,7 +66,7 @@ public class Lot3FinTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CSI_15_controle_de_durabilite_confirme_ou_nouvelle_amelioration_reliee()
+    public async Task CSI_15_durability_check_confirmed_or_new_linked_improvement()
     {
         var m = api.Client("Manager", "chef.csi15");
         var owner = api.Client("User", "porteur.csi15");
@@ -82,30 +82,30 @@ public class Lot3FinTests(ApiFixture api)
             return x;
         }
         var later = await Done("Accueil plus rapide", DateTime.UtcNow.Date.AddDays(10));
-        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync($"/api/improvements/{Id(later)}/follow-up", new { holds = true })).StatusCode);   // pas encore la date
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync($"/api/improvements/{Id(later)}/follow-up", new { holds = true })).StatusCode);   // not the date yet
 
         var due = await Done("Moins de tickets en double", DateTime.UtcNow.Date);
         var url = $"/api/improvements/{Id(due)}/follow-up";
         var console = await Json(await owner.GetAsync("/api/console"));
         Assert.Contains(console.GetProperty("myFollowUpChecks").EnumerateArray(), x => Id(x) == Id(due));
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("User", "tiers.csi15").PostAsJsonAsync(url, new { holds = true })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(url, new { holds = false })).StatusCode);   // constat exigé
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(url, new { holds = false })).StatusCode);   // finding required
         var res = await Json(await owner.PostAsJsonAsync(url, new { holds = false, note = "Les doublons sont revenus depuis la migration" }));
         var created = Str(res, "created");
         Assert.False(res.GetProperty("improvement").GetProperty("followUpHolds").GetBoolean());
-        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(url, new { holds = true })).StatusCode);   // déjà conclu
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(url, new { holds = true })).StatusCode);   // already concluded
         await using var db = api.Database();
         var next = await db.Improvements.SingleAsync(i => i.Reference == created);
         Assert.Equal(("Proposed", "porteur.csi15"), (next.Status, next.OwnerId));
-        Assert.Equal("Rework: Moins de tickets en double", next.Title);   // édition anglaise : plus de « Reprise : »
+        Assert.Equal("Rework: Moins de tickets en double", next.Title);   // English edition: no more "Reprise:"
         Assert.True(await db.ItemLinks.AnyAsync(l => l.FromType == "improvement" && l.FromId == next.Id && l.ToType == "improvement" && l.ToId == Id(due)));
 
         await Json(await api.Client().PostAsync("/api/notifications/run", null));
-        Assert.False(await db.Notifications.AnyAsync(n => n.TargetType == "improvement" && n.TargetId == Id(due) && n.Event.StartsWith("Sustainability check")));   // conclu
+        Assert.False(await db.Notifications.AnyAsync(n => n.TargetType == "improvement" && n.TargetId == Id(due) && n.Event.StartsWith("Sustainability check")));   // concluded
     }
 
     [Fact]
-    public async Task DRG_08_rubriques_attendues_par_regime()
+    public async Task DRG_08_sections_expected_per_regime()
     {
         var m = api.Client("Manager", "rssi.drg08");
         var inc = await Json(await m.PostAsJsonAsync("/api/incidents", new

@@ -4,10 +4,10 @@ using System.Text.Json.Nodes;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Description OpenAPI servie par Swashbuckle, et contrat des réponses (A2, ADR-0016) : aucun
-/// schéma n'est une entité EF, et les champs des vues de réponse sont figés dans un instantané
-/// versionné. Un champ ajouté ou retiré fait échouer le test ; l'accepter : relancer avec
-/// <c>UPDATE_OPENAPI_SNAPSHOT=1</c> et relire la différence dans la PR.
+/// OpenAPI description served by Swashbuckle, and contract of the responses (A2, ADR-0016): no
+/// schema is an EF entity, and the fields of the response views are frozen in a versioned
+/// snapshot. An added or removed field makes the test fail; to accept it: run again with
+/// <c>UPDATE_OPENAPI_SNAPSHOT=1</c> and review the difference in the PR.
 /// </summary>
 [Collection("api")]
 public class OpenApiTests(ApiFixture api)
@@ -25,7 +25,7 @@ public class OpenApiTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task La_description_OpenAPI_est_servie_et_liste_les_routes()
+    public async Task The_OpenAPI_description_is_served_and_lists_the_routes()
     {
         var doc = await Document();
         Assert.StartsWith("3.", doc.GetProperty("openapi").GetString());
@@ -35,14 +35,14 @@ public class OpenApiTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task A2_les_reponses_sont_des_DTO_et_leur_contrat_est_fige()
+    public async Task A2_the_responses_are_DTOs_and_their_contract_is_frozen()
     {
         var schemas = (await Document()).GetProperty("components").GetProperty("schemas").EnumerateObject().ToList();
         var entities = typeof(SAloha.Api.Core.Data.AppDbContext).GetProperties()
             .Where(p => p.PropertyType.IsGenericType).Select(p => p.PropertyType.GetGenericArguments()[0].Name).ToHashSet();
         Assert.DoesNotContain(schemas, s => entities.Contains(s.Name));
 
-        // Vues de réponse : nom → champs (nom et type), triés pour une différence lisible.
+        // Response views: name → fields (name and type), sorted for a readable difference.
         var contract = new JsonObject();
         foreach (var s in schemas.Where(s => s.Name.EndsWith("View") || s.Name.EndsWith("Summary")).OrderBy(s => s.Name, StringComparer.Ordinal))
         {

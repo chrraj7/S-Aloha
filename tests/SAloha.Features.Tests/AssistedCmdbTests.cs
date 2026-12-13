@@ -11,7 +11,7 @@ using SAloha.Features.LanguageModel;
 
 namespace SAloha.Features.Tests;
 
-/// <summary>CMA-07, CMA-09 : l'entrée d'un lot et la lecture des propositions, en fonctions pures.</summary>
+/// <summary>CMA-07, CMA-09: the input of a batch and the reading of the proposals, as pure functions.</summary>
 public class CmdbTasksTests
 {
     private static CiRecord Ci(int id, string title, string type = "Server", string? os = null, string? description = null, string? ip = null,
@@ -20,7 +20,7 @@ public class CmdbTasksTests
             [new CiRelationRead(id, 3, "Hosts")], []);
 
     [Fact]
-    public void CMA_07_seuls_les_champs_utiles_partent_et_les_valeurs_sensibles_sont_masquees()
+    public void CMA_07_only_the_useful_fields_go_and_the_sensitive_values_are_masked()
     {
         var pseudo = new Pseudonymizer();
         var ci = Ci(1, "srvpaie1", os: "Win2019 std", description: "Paie, joignable en 10.1.2.3, série SN-7781-AX. " + new string('x', 1200),
@@ -35,7 +35,7 @@ public class CmdbTasksTests
     }
 
     [Fact]
-    public void CMA_09_une_proposition_hors_du_lot_vide_ou_sans_convention_est_ecartee_et_comptee()
+    public void CMA_09_a_proposal_outside_the_batch_empty_or_without_a_convention_is_discarded_and_counted()
     {
         var batch = new[] { Ci(1, "srvpaie1", os: "Win2019 std"), Ci(2, "base-paie", type: "Database") }.ToDictionary(c => c.Id);
         var normalize = JsonDocument.Parse("""
@@ -50,7 +50,7 @@ public class CmdbTasksTests
         Assert.Equal([new CmdbProposal(1, "operatingSystem", "Windows Server 2019 Standard", "Écriture normalisée.")], kept);
         Assert.Equal(3, rejected);
 
-        // Renommer un type sans convention : écarté ; garder le même nom : ignoré.
+        // Renaming a type without a convention: discarded; keeping the same name: ignored.
         var rename = JsonDocument.Parse("""
             { "proposals": [ { "ci": 1, "name": "SRV-PAIE-01", "reason": "Convention des serveurs." },
               { "ci": 2, "name": "BDD-PAIE-01", "reason": "Pas de convention : écarté." }, { "ci": 1, "name": "srvpaie1", "reason": "Inchangé." } ] }
@@ -58,31 +58,31 @@ public class CmdbTasksTests
         (kept, rejected) = CmdbTasks.Read(CmdbTasks.Rename, rename, batch, new HashSet<string> { "Server" });
         Assert.Equal([("title", "SRV-PAIE-01")], kept.Select(k => (k.Field, k.Value)));
         Assert.Equal(1, rejected);
-        // Le schéma borne les types et les champs (OPT-25) : un type hors liste n'atteint jamais la lecture.
+        // The schema bounds the types and the fields (OPT-25): a type outside the list never reaches the reading.
         Assert.NotNull(SchemaCheck.Error(JsonDocument.Parse("""{ "proposals": [ { "ci": 1, "type": "Imprimante", "reason": "-" } ] }""").RootElement,
             CmdbTasks.ReclassifySchema));
     }
 }
 
-/// <summary>CMA-06, CMA-09 : présélection des doublons candidats et lecture des fusions, en fonctions pures.</summary>
+/// <summary>CMA-06, CMA-09: preselection of the candidate duplicates and reading of the merges, as pure functions.</summary>
 public class DuplicatesTests
 {
     private static CiRecord Ci(int id, string title, string type = "Server", string environment = "Production") =>
         new(id, 7, $"CI-{id}", title, null, "In service", type, environment, null, null, null, null, null, null, null, [], []);
 
     [Fact]
-    public void CMA_06_noms_proches_une_fois_normalises_mais_pas_deux_numeros_differents()
+    public void CMA_06_names_close_once_normalised_but_not_two_different_numbers()
     {
-        Assert.True(Duplicates.Closeness("srvpaie1", "SRV-PAIE-01") >= Duplicates.MinSimilarity);   // casse, tirets, zéro de tête
-        Assert.Equal(0.6, Duplicates.Closeness("Serveur paie prod", "SRV-PAIE-01"));                // mot distinctif partagé
-        Assert.Equal(0, Duplicates.Closeness("SRV-PAIE-01", "SRV-PAIE-02"));                        // deux serveurs numérotés
-        Assert.Equal(0, Duplicates.Closeness("SRV-MAIL-01", "SRV-PAIE-01"));                        // seul le gabarit se ressemble
-        Assert.Equal(0, Duplicates.Closeness("Server prod", "Server staging"));                      // mots communs seulement
+        Assert.True(Duplicates.Closeness("srvpaie1", "SRV-PAIE-01") >= Duplicates.MinSimilarity);   // case, hyphens, leading zero
+        Assert.Equal(0.6, Duplicates.Closeness("Serveur paie prod", "SRV-PAIE-01"));                // shared distinctive word
+        Assert.Equal(0, Duplicates.Closeness("SRV-PAIE-01", "SRV-PAIE-02"));                        // two numbered servers
+        Assert.Equal(0, Duplicates.Closeness("SRV-MAIL-01", "SRV-PAIE-01"));                        // only the pattern looks alike
+        Assert.Equal(0, Duplicates.Closeness("Server prod", "Server staging"));                      // common words only
         Assert.Equal("serveur paie prod", Duplicates.Normalize("  Serveur PAIE — prod !"));
     }
 
     [Fact]
-    public void CMA_06_paires_du_meme_environnement_aux_types_compatibles_sans_les_paires_rejetees()
+    public void CMA_06_pairs_of_the_same_environment_with_compatible_types_without_the_rejected_pairs()
     {
         var items = new[]
         {
@@ -90,14 +90,14 @@ public class DuplicatesTests
             Ci(5, "SRV-PAIE-01", "Database"), Ci(6, "Gestion RH", "Application"), Ci(7, "gestion-rh", "Software"),
         };
         var pairs = Duplicates.Candidates(items, new HashSet<(int, int)> { (2, 3) });
-        // 6-7 (même nom, Application et Logiciel), 1-2 (proches), 1-3 et 3-5 (« paie », Autre compatible avec tout type) ; 2-3 rejetée ;
-        // 4 en Recette, 5 d'un type incompatible avec les serveurs.
+        // 6-7 (same name, Application and Software), 1-2 (close), 1-3 and 3-5 ("paie", Other compatible with any type); 2-3 rejected;
+        // 4 in Acceptance, 5 of a type incompatible with the servers.
         Assert.Equal([(6, 7), (1, 2), (1, 3), (3, 5)], pairs.Select(p => (p.A, p.B)));
         Assert.True(pairs[0].Score > pairs[^1].Score);
     }
 
     [Fact]
-    public void CMA_07_CMA_09_les_paires_partent_pseudonymisees_et_une_fusion_hors_des_paires_soumises_est_ecartee()
+    public void CMA_07_CMA_09_the_pairs_go_pseudonymised_and_a_merge_outside_the_submitted_pairs_is_discarded()
     {
         var a = Ci(1, "srvpaie1") with { IpAddress = "10.1.2.3", SerialNumber = "SN-7781-AX", Description = "Paie, en 10.1.2.3, série SN-7781-AX." };
         var b = Ci(2, "SRV-PAIE-01");
@@ -122,7 +122,7 @@ public class DuplicatesTests
     }
 }
 
-/// <summary>CMA-02, CMA-09 : Relier (CI cités par les descriptions) et Criticité (applications sans criticité), en fonctions pures.</summary>
+/// <summary>CMA-02, CMA-09: Link (CIs cited by the descriptions) and Criticality (applications without a criticality), as pure functions.</summary>
 public class RelationsTests
 {
     private static CiRecord Ci(int id, string title, string type = "Server", string? description = null, string? criticality = null,
@@ -131,7 +131,7 @@ public class RelationsTests
             criticality);
 
     [Fact]
-    public void CMA_02_seuls_les_CI_dont_la_description_cite_un_autre_CI_de_l_analyse_sont_soumis_avec_ces_cibles()
+    public void CMA_02_only_the_CIs_whose_description_cites_another_CI_of_the_analysis_are_submitted_with_those_targets()
     {
         var items = new[]
         {
@@ -139,7 +139,7 @@ public class RelationsTests
             Ci(12, "BDD-PAIE", "Database"),
             Ci(13, "VM-01"),
             Ci(14, "SRV-WEB", description: "Serveur web public, sans dépendance."),
-            Ci(15, "RH", "Application", "Interface avec la paie RH."),   // « RH » : nom trop court pour être reconnu
+            Ci(15, "RH", "Application", "Interface avec la paie RH."),   // "RH": name too short to be recognised
         };
         var subjects = Relations.Subjects(items);
         var subject = Assert.Single(subjects);
@@ -148,7 +148,7 @@ public class RelationsTests
     }
 
     [Fact]
-    public void CMA_09_une_relation_hors_analyse_vers_soi_ou_existante_est_ecartee_et_une_criticite_ne_vise_qu_une_application_sans_criticite()
+    public void CMA_09_a_relationship_outside_the_analysis_to_itself_or_existing_is_discarded_and_a_criticality_targets_only_an_application_without_criticality()
     {
         var app = Ci(11, "APP-PAIE", "Application", "Lit BDD-PAIE.", outgoing: [new CiRelationRead(11, 13, "Depends on")]);
         var subjects = new[] { new RelationSubject(app, [Ci(12, "BDD-PAIE", "Database")]) };
@@ -179,7 +179,7 @@ public class RelationsTests
     }
 }
 
-/// <summary>CMA-08 : aide au sas, candidats présélectionnés et lecture des réponses, en fonctions pures.</summary>
+/// <summary>CMA-08: staging area assistance, preselected candidates and reading of the answers, as pure functions.</summary>
 public class StagingTests
 {
     private static CiRecord Ci(int id, string title, string type = "Server", string status = "In service", int perimeter = 7) =>
@@ -189,7 +189,7 @@ public class StagingTests
         new(id, 7, "To reconcile", host, "10.9.0.4", "00:11:22:33:44:55", "SN-77-AX", null, null, "Linux", type, "22,443", "IpSweep", false, matched);
 
     [Fact]
-    public void CMA_08_candidats_serveurs_ou_equipements_du_perimetre_aux_noms_proches_et_le_CI_en_conflit()
+    public void CMA_08_candidate_servers_or_equipment_of_the_perimeter_with_close_names_and_the_CI_in_conflict()
     {
         var items = new[]
         {
@@ -197,18 +197,18 @@ public class StagingTests
             Ci(5, "SRV-MAIL-01"), Ci(6, "NAS-01", "Storage"),
         };
         var subjects = Staging.Subjects([Asset(10, "srvpaie1.siege.local"), Asset(11, "inconnu-77", matched: 6)], items);
-        Assert.Equal([1], subjects[0].Candidates.Select(c => c.Id));   // ni l'application, ni le retiré, ni l'autre périmètre
-        Assert.Equal([6], subjects[1].Candidates.Select(c => c.Id));   // le CI que CFG-41 a trouvé en conflit
+        Assert.Equal([1], subjects[0].Candidates.Select(c => c.Id));   // neither the application, nor the retired one, nor the other perimeter
+        Assert.Equal([6], subjects[1].Candidates.Select(c => c.Id));   // the CI that CFG-41 found in conflict
     }
 
     [Fact]
-    public void CMA_07_CMA_09_actif_pseudonymise_et_reponse_hors_candidats_ecartee()
+    public void CMA_07_CMA_09_asset_pseudonymised_and_answer_outside_the_candidates_discarded()
     {
         var subjects = Staging.Subjects([Asset(10, "srvpaie1.siege.local"), Asset(11, "imprimante-3")], [Ci(1, "srvpaie1")]);
         var pseudo = new Pseudonymizer();
         var input = pseudo.Apply(Staging.Input(subjects, pseudo));
         foreach (var secret in new[] { "srvpaie1", "10.9.0.4", "00:11:22:33:44:55", "SN-77-AX" }) Assert.DoesNotContain(secret, input);
-        // Le CI qui porte le nom d'hôte reçoit le même jeton que l'actif.
+        // The CI that carries the host name receives the same token as the asset.
         var first = JsonDocument.Parse(input).RootElement[0];
         Assert.Equal(first.GetProperty("candidates")[0].GetProperty("name").GetString(), first.GetProperty("name").GetString());
         Assert.StartsWith("HOST", first.GetProperty("name").GetString());
@@ -228,7 +228,7 @@ public class StagingTests
     }
 }
 
-/// <summary>Port interne factice de l'API et modèle factice : une analyse, ses CI, les conventions, les propositions et les comptes rendus.</summary>
+/// <summary>Fake internal port of the API and fake model: an analysis, its CIs, the conventions, the proposals and the reports.</summary>
 public sealed class FakeCmdbApi : IAsyncLifetime
 {
     private WebApplication app = null!;
@@ -240,19 +240,19 @@ public sealed class FakeCmdbApi : IAsyncLifetime
     public readonly ConcurrentQueue<JsonElement> ModelRequests = new();
     public volatile object[] Items = [];
     public volatile object[] Naming = [];
-    /// <summary>CMA-06 : paires rejetées servies au conteneur.</summary>
+    /// <summary>CMA-06: rejected pairs served to the container.</summary>
     public volatile int[][] Declined = [];
-    /// <summary>CMA-08 : la tâche de découverte et ses actifs laissés au sas.</summary>
+    /// <summary>CMA-08: the discovery task and its assets left in the staging area.</summary>
     public volatile object? StagingRead;
-    /// <summary>CMA-12 : réglages de la CMDB assistée ; absents : 404, le conteneur garde ceux par défaut.</summary>
+    /// <summary>CMA-12: Assisted CMDB settings; missing: 404, the container keeps the default ones.</summary>
     public volatile object? CmdbSettings;
-    /// <summary>Réponse du modèle selon la tâche (nom du schéma demandé) ; absente : panne (500).</summary>
+    /// <summary>Model answer according to the task (name of the requested schema); missing: failure (500).</summary>
     public readonly ConcurrentDictionary<string, string> Replies = new();
-    /// <summary>CMA-11 : un vrai modèle (adresse terminée par /v1, nom, délai) à la place du faux ; null : le faux.</summary>
+    /// <summary>CMA-11: a real model (address ending in /v1, name, timeout) instead of the fake one; null: the fake one.</summary>
     public volatile string? ModelUrl;
     public volatile string ModelName = "qwen2.5:7b";
     public volatile int ModelTimeoutSeconds = 30;
-    /// <summary>Traces des appels au modèle remises par le conteneur (OPT-27).</summary>
+    /// <summary>Traces of the calls to the model handed over by the container (OPT-27).</summary>
     public readonly ConcurrentQueue<JsonElement> Calls = new();
 
     public async Task InitializeAsync()
@@ -316,7 +316,7 @@ public sealed class FakeCmdbApi : IAsyncLifetime
     public async Task DisposeAsync() => await app.DisposeAsync();
 }
 
-/// <summary>CMDB assistée de bout en bout dans le conteneur : une analyse, Renommer, Normaliser, Reclasser (CMA-01, CMA-02, CMA-07, CMA-09).</summary>
+/// <summary>Assisted CMDB end to end in the container: an analysis, Rename, Normalise, Reclassify (CMA-01, CMA-02, CMA-07, CMA-09).</summary>
 public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
 {
     private static long eventId;
@@ -359,14 +359,14 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
     }
 
     [Fact]
-    public async Task CMA_02_CMA_07_CMA_09_une_analyse_propose_renommer_normaliser_reclasser_sans_rien_envoyer_de_sensible()
+    public async Task CMA_02_CMA_07_CMA_09_an_analysis_proposes_rename_normalise_reclassify_without_sending_anything_sensitive()
     {
         api.Items =
         [
             Item(1, "srvpaie1", "Server", os: "Win2019 std", description: "Paie, joignable en 10.1.2.3, série SN-7781-AX.", ip: "10.1.2.3", serial: "SN-7781-AX"),
             Item(2, "Serveur paie prod", "Other", os: "Windows Server 2019 Standard"),
             Item(3, "base-paie", "Database"),
-            Item(4, "srv-usine-07", "Server", perimeter: 8),   // d'un autre périmètre : jamais envoyé (CMA-07)
+            Item(4, "srv-usine-07", "Server", perimeter: 8),   // from another perimeter: never sent (CMA-07)
         ];
         api.Naming = [new { ciType = "Server", description = "SRV-<RÔLE>-<NN>, en majuscules", examples = new[] { "SRV-PAIE-01", "SRV-MAIL-02" } }];
         api.Replies["rename"] = """{ "proposals": [ { "ci": 1, "name": "SRV-PAIE-01", "reason": "Convention des serveurs." }, { "ci": 3, "name": "BDD-PAIE", "reason": "Hors du lot." } ] }""";
@@ -391,25 +391,25 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
             .ToList();
         Assert.Equal([("ci", 1, "title", "SRV-PAIE-01"), ("ci", 1, "operatingSystem", "Windows Server 2019 Standard"), ("ci", 2, "ciType", "Server")], proposals);
 
-        // CMA-07 : ni adresse ni numéro de série en clair, aucun CI d'un autre périmètre ; Renommer ne voit que les types qui ont une convention.
+        // CMA-07: neither address nor serial number in clear, no CI from another perimeter; Rename sees only the types that have a convention.
         var requests = api.ModelRequests.Select(r => (Task: r.GetProperty("response_format").GetProperty("json_schema").GetProperty("name").GetString(),
             User: r.GetProperty("messages")[1].GetProperty("content").GetString()!)).ToList();
         Assert.Equal(["rename", "normalize", "reclassify"], requests.Select(r => r.Task));
         foreach (var (_, user) in requests)
             foreach (var secret in new[] { "10.1.2.3", "SN-7781-AX", "hery.rakoto", "srv-usine-07" }) Assert.DoesNotContain(secret, user);
         Assert.DoesNotContain("base-paie", requests[0].User);
-        Assert.Contains("SRV-PAIE-01", api.ModelRequests.First().GetProperty("messages")[0].GetProperty("content").GetString());   // la convention
+        Assert.Contains("SRV-PAIE-01", api.ModelRequests.First().GetProperty("messages")[0].GetProperty("content").GetString());   // the convention
     }
 
     [Fact]
-    public async Task CMA_06_Fusionner_ne_soumet_que_les_paires_candidates_jamais_une_paire_rejetee_et_depose_la_fusion()
+    public async Task CMA_06_Merge_submits_only_the_candidate_pairs_never_a_rejected_pair_and_delivers_the_merge()
     {
         api.Items =
         [
             Item(21, "srvpaie1", "Server", ip: "10.1.2.3"),
             Item(22, "SRV-PAIE-01", "Server"),
             Item(23, "Serveur paie prod", "Server"),
-            Item(24, "SRV-MAIL-01", "Server"),   // sans paire candidate : jamais envoyé
+            Item(24, "SRV-MAIL-01", "Server"),   // without a candidate pair: never sent
         ];
         api.Declined = [[22, 23]];
         api.Replies["merge"] = """
@@ -427,7 +427,7 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
         var merge = Assert.Single(api.Proposals, p => p.GetProperty("field").GetString() == "merge");
         Assert.Equal((21, "22"), (merge.GetProperty("targetId").GetInt32(), merge.GetProperty("after").GetString()));
 
-        // Une seule requête : les paires 21-22 et 21-23 ; ni la paire rejetée 22-23, ni SRV-MAIL-01, ni l'adresse en clair.
+        // A single request: the pairs 21-22 and 21-23; neither the rejected pair 22-23, nor SRV-MAIL-01, nor the address in clear.
         var request = Assert.Single(api.ModelRequests, r => r.GetProperty("response_format").GetProperty("json_schema").GetProperty("name").GetString() == "merge");
         var pairs = JsonDocument.Parse(request.GetProperty("messages")[1].GetProperty("content").GetString()!).RootElement;
         Assert.Equal([(21, 22), (21, 23)], pairs.EnumerateArray()
@@ -436,7 +436,7 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
     }
 
     [Fact]
-    public async Task CMA_02_Relier_et_Criticite_deposent_une_relation_orientee_et_la_criticite_d_une_application()
+    public async Task CMA_02_Link_and_Criticality_deliver_an_oriented_relationship_and_the_criticality_of_an_application()
     {
         var app = Item(31, "APP-PAIE", "Application", description: "Lit ses données dans BDD-PAIE.");
         api.Items = [app, Item(32, "BDD-PAIE", "Database"), Item(33, "SRV-WEB", "Server", description: "Serveur web, sans dépendance.")];
@@ -453,7 +453,7 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
         var mine = api.Proposals.Where(p => p.GetProperty("targetId").GetInt32() == 31)
             .Select(p => (p.GetProperty("field").GetString(), p.GetProperty("after").GetString())).ToList();
         Assert.Equal([("criticality", "Vital"), ("relation", "32|Depends on")], mine);
-        // Relier ne soumet que la source qui cite un autre CI ; Criticité, que l'application sans criticité.
+        // Link submits only the source that cites another CI; Criticality, only the application without a criticality.
         var relate = Assert.Single(api.ModelRequests, r => r.GetProperty("response_format").GetProperty("json_schema").GetProperty("name").GetString() == "relate");
         Assert.DoesNotContain("SRV-WEB", relate.GetProperty("messages")[1].GetProperty("content").GetString());
         var critical = Assert.Single(api.ModelRequests, r => r.GetProperty("response_format").GetProperty("json_schema").GetProperty("name").GetString() == "criticality");
@@ -462,7 +462,7 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
     }
 
     [Fact]
-    public async Task CMA_08_a_la_fin_d_une_decouverte_les_actifs_laisses_au_sas_recoivent_un_CI_candidat_ou_un_type()
+    public async Task CMA_08_at_the_end_of_a_discovery_the_assets_left_in_the_staging_area_receive_a_candidate_CI_or_a_type()
     {
         api.Items = [Item(41, "srvweb1", "Server"), Item(42, "Paie", "Application")];
         api.StagingRead = new
@@ -496,15 +496,15 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
         Assert.Equal([(71, "matchedCiId", "41"), (72, "ciType", "Workstation")], assets);
         var request = Assert.Single(api.ModelRequests, r => r.GetProperty("response_format").GetProperty("json_schema").GetProperty("name").GetString() == "staging");
         var user = request.GetProperty("messages")[1].GetProperty("content").GetString()!;
-        foreach (var secret in new[] { "srvweb1", "10.9.0.7", "Paie" }) Assert.DoesNotContain(secret, user);   // ni l'application, jamais candidate
+        foreach (var secret in new[] { "srvweb1", "10.9.0.7", "Paie" }) Assert.DoesNotContain(secret, user);   // nor the application, never a candidate
         api.StagingRead = null;
     }
 
     [Fact]
-    public async Task OPT_28_un_modele_en_panne_met_l_analyse_en_echec_motif_donne_et_une_analyse_finie_ne_se_refait_pas()
+    public async Task OPT_28_a_failing_model_puts_the_analysis_in_failure_reason_given_and_a_finished_analysis_is_not_redone()
     {
         api.Items = [Item(11, "srvmail2", "Server", os: "W2k19")];
-        api.Replies.Clear();   // le modèle répond 500
+        api.Replies.Clear();   // the model answers 500
         Analysis(502, ["normalize"]);
         Analysis(503, ["normalize"], status: "Done");
         using var container = Container();
@@ -518,11 +518,11 @@ public class AssistedCmdbTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
     }
 }
 
-/// <summary>CMA-12 dans le conteneur : les réglages de l'Admin relus à chaque analyse (fixture à part : il compte les requêtes au modèle).</summary>
+/// <summary>CMA-12 in the container: the Admin's settings read again for each analysis (separate fixture: it counts the requests to the model).</summary>
 public class AssistedCmdbSettingsTests(FakeCmdbApi api) : IClassFixture<FakeCmdbApi>
 {
     [Fact]
-    public async Task CMA_12_une_tache_retiree_n_est_pas_traitee_et_les_paires_vont_par_requetes_de_la_taille_reglee()
+    public async Task CMA_12_a_withdrawn_task_is_not_handled_and_the_pairs_go_by_requests_of_the_set_size()
     {
         object Item(int id, string title) => new
         {
@@ -534,7 +534,7 @@ public class AssistedCmdbSettingsTests(FakeCmdbApi api) : IClassFixture<FakeCmdb
         api.Declined = [[22, 23]];
         api.Replies["normalize"] = """{ "proposals": [] }""";
         api.Replies["merge"] = """{ "proposals": [ { "keep": 22, "duplicate": 21, "reason": "Même serveur de paie." } ] }""";
-        // Normaliser retiré depuis le lancement ; une paire par requête.
+        // Normalise withdrawn since the run; one pair per request.
         api.CmdbSettings = new { tasks = new[] { "rename", "merge" }, maxItems = 500, pairsPerRequest = 1, stagingHelp = true };
         api.Analyses[601] = new { id = 601, perimeterId = 7, tasks = new[] { "normalize", "merge" }, configurationItemIds = (int[]?)null, status = "Queued", itemCount = 3 };
         api.Events.Enqueue(new { id = 1L, type = "analysis.requested", entityType = "cmdb-analysis", entityId = 601, perimeterId = 7, at = DateTime.UtcNow });
@@ -555,7 +555,7 @@ public class AssistedCmdbSettingsTests(FakeCmdbApi api) : IClassFixture<FakeCmdb
             await Task.Delay(50);
         }
         Assert.Equal("Done", report.GetProperty("status").GetString());
-        // Deux requêtes de Fusionner, une paire chacune (21-22, 21-23) ; aucune de Normaliser.
+        // Two Merge requests, one pair each (21-22, 21-23); none for Normalise.
         var requests = api.ModelRequests.Select(r => (Task: r.GetProperty("response_format").GetProperty("json_schema").GetProperty("name").GetString(),
             Pairs: JsonDocument.Parse(r.GetProperty("messages")[1].GetProperty("content").GetString()!).RootElement.GetArrayLength())).ToList();
         Assert.Equal([("merge", 1), ("merge", 1)], requests);

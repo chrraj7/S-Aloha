@@ -10,13 +10,13 @@ using SAloha.Api.Core.Features;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Propositions des fonctionnalités optionnelles : dépôt, décision, conservation (OPT-14, OPT-15, OPT-17).</summary>
+/// <summary>Proposals of the optional features: delivery, decision, retention (OPT-14, OPT-15, OPT-17).</summary>
 [Collection("api-fonctionnalites")]
 public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : IClassFixture<FakeFeaturesContainer>, IAsyncLifetime
 {
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await ResetAsync();
     }
@@ -55,7 +55,7 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
         return body.Length == 0 ? default : JsonDocument.Parse(body).RootElement;
     }
 
-    /// <summary>Dépôt par le conteneur, sur le port interne.</summary>
+    /// <summary>Delivery by the container, on the internal port.</summary>
     private static async Task<(int Status, JsonElement? Body)> Propose(WebApplicationFactory<Program> factory, object input)
     {
         var json = JsonSerializer.SerializeToUtf8Bytes(input, JsonSerializerOptions.Web);
@@ -104,7 +104,7 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
     }
 
     [Fact]
-    public async Task OPT_14_le_conteneur_depose_une_proposition_verifiee_sans_doublon()
+    public async Task OPT_14_the_container_delivers_a_checked_proposal_without_duplicates()
     {
         using var factory = await WithTriage(Factory);
         var admin = Admin(factory);
@@ -117,11 +117,11 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
         Assert.Equal(200, again);
         Assert.Equal(proposal, same!.Value.GetProperty("id").GetInt32());
 
-        Assert.Equal(400, (await Propose(factory, Triage(id, "impact", "Énorme"))).Status);       // hors liste fermée
-        Assert.Equal(400, (await Propose(factory, Triage(id, "impact", "Medium"))).Status);        // déjà la valeur
-        Assert.Equal(400, (await Propose(factory, Triage(id, "title", "Autre titre"))).Status);   // champ non proposable
+        Assert.Equal(400, (await Propose(factory, Triage(id, "impact", "Énorme"))).Status);       // outside the closed list
+        Assert.Equal(400, (await Propose(factory, Triage(id, "impact", "Medium"))).Status);        // already the value
+        Assert.Equal(400, (await Propose(factory, Triage(id, "title", "Autre titre"))).Status);   // field not proposable
         Assert.Equal(404, (await Propose(factory, Triage(999_999, "impact", "High"))).Status);
-        // Une fonctionnalité coupée (CMDB assistée) ne dépose rien.
+        // A switched-off feature (Assisted CMDB) delivers nothing.
         Assert.Equal(403, (await Propose(factory, new
         {
             feature = FeatureCatalog.AssistedCmdb, targetType = "ci", targetId = 1,
@@ -135,7 +135,7 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
     }
 
     [Fact]
-    public async Task OPT_15_accepter_par_la_route_de_la_pratique_ou_corriger_la_valeur()
+    public async Task OPT_15_accept_through_the_practice_s_route_or_correct_the_value()
     {
         using var factory = await WithTriage(Factory);
         var admin = Admin(factory);
@@ -146,12 +146,12 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
 
         var listed = (await Json(await admin.GetAsync($"/api/incidents/{id}/proposals"))).EnumerateArray().Single();
         Assert.False(listed.GetProperty("stale").GetBoolean());
-        // Un enregistrement cité qui n'existe pas n'est pas montré.
+        // A cited record that does not exist is not shown.
         Assert.Equal(neighbour, listed.GetProperty("cited").EnumerateArray().Single().GetProperty("id").GetInt32());
 
         var applied = await admin.SendAsync(Apply(id, proposal, Incident("Outlook ne reçoit plus (OPT-15)", "High")));
         Assert.Equal(HttpStatusCode.OK, applied.StatusCode);
-        Assert.Equal("P2", (await Json(applied)).GetProperty("priority").GetString());   // la matrice s'applique (SOC-16)
+        Assert.Equal("P2", (await Json(applied)).GetProperty("priority").GetString());   // the matrix applies (SOC-16)
 
         await using (var db = api.Database())
         {
@@ -161,7 +161,7 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
             Assert.Equal(AuditEntry.AssistedTriage, line.Origin);
         }
 
-        // Corrigée : l'utilisateur retient une autre valeur que celle proposée.
+        // Corrected: the user keeps a value other than the proposed one.
         var (_, second) = await Propose(factory, Triage(id, "category", "Mail"));
         var other = second!.Value.GetProperty("id").GetInt32();
         Assert.Equal(HttpStatusCode.OK, (await admin.SendAsync(Apply(id, other, Incident("Outlook ne reçoit plus (OPT-15)", "High", "Network")))).StatusCode);
@@ -172,12 +172,12 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
             var month = DateTime.UtcNow.ToString("yyyy-MM");
             Assert.True((await db.ProposalCounts.AsNoTracking().SingleAsync(c => c.Month == month && c.Feature == FeatureCatalog.AssistedTriage && c.Field == "category")).Corrected >= 1);
         }
-        // Déjà décidée : plus rien à appliquer.
+        // Already decided: nothing more to apply.
         Assert.Equal(HttpStatusCode.NotFound, (await admin.SendAsync(Apply(id, other, Incident("Outlook ne reçoit plus (OPT-15)", "High", "Network")))).StatusCode);
     }
 
     [Fact]
-    public async Task OPT_15_une_proposition_perimee_ne_s_accepte_plus()
+    public async Task OPT_15_an_outdated_proposal_can_no_longer_be_accepted()
     {
         using var factory = await WithTriage(Factory);
         var admin = Admin(factory);
@@ -193,7 +193,7 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
     }
 
     [Fact]
-    public async Task OPT_15_une_proposition_perimee_recalculee_a_l_identique_redevient_acceptable()
+    public async Task OPT_15_an_outdated_proposal_recomputed_identically_becomes_acceptable_again()
     {
         using var factory = await WithTriage(Factory);
         var admin = Admin(factory);
@@ -203,7 +203,7 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
         await Json(await admin.PutAsJsonAsync($"/api/incidents/{id}", Incident("Messagerie du siège (recalcul)")));
         Assert.True((await Json(await admin.GetAsync($"/api/incidents/{id}/proposals"))).EnumerateArray().Single().GetProperty("stale").GetBoolean());
 
-        // Le conteneur recalcule après la modification : même proposition, rafraîchie, et acceptable de nouveau.
+        // The container recomputes after the update: same proposal, refreshed, and acceptable again.
         var (status, again) = await Propose(factory, Triage(id, "impact", "High"));
         Assert.Equal(200, status);
         Assert.Equal(proposal, again!.Value.GetProperty("id").GetInt32());
@@ -215,7 +215,7 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
     }
 
     [Fact]
-    public async Task OPT_14_une_valeur_rejetee_ou_corrigee_n_est_pas_reproposee()
+    public async Task OPT_14_a_rejected_or_corrected_value_is_not_proposed_again()
     {
         using var factory = await WithTriage(Factory);
         var admin = Admin(factory);
@@ -225,30 +225,30 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"/api/incidents/{id}/proposals/{rejectedId}/reject", null)).StatusCode);
         await Json(await admin.PutAsJsonAsync($"/api/incidents/{id}", Incident("VPN du site de Lyon (écartée)")));
 
-        // Recalcul après la modification : la valeur rejetée ne revient pas.
+        // Recomputed after the update: the rejected value does not come back.
         var (status, again) = await Propose(factory, Triage(id, "impact", "Low"));
         Assert.Equal(200, status);
         Assert.Equal((rejectedId, false), (again!.Value.GetProperty("id").GetInt32(), again.Value.GetProperty("created").GetBoolean()));
         Assert.Empty((await Json(await admin.GetAsync($"/api/incidents/{id}/proposals"))).EnumerateArray());
 
-        // Corrigée : l'agent a retenu une autre valeur ; la valeur proposée ne revient pas non plus.
+        // Corrected: the agent kept another value; the proposed value does not come back either.
         var (_, corrected) = await Propose(factory, Triage(id, "impact", "High"));
         var correctedId = corrected!.Value.GetProperty("id").GetInt32();
         Assert.Equal(HttpStatusCode.OK, (await admin.SendAsync(Apply(id, correctedId, Incident("VPN du site de Lyon (écartée)", "Low")))).StatusCode);
         Assert.Equal(correctedId, (await Propose(factory, Triage(id, "impact", "High"))).Body!.Value.GetProperty("id").GetInt32());
         Assert.Empty((await Json(await admin.GetAsync($"/api/incidents/{id}/proposals"))).EnumerateArray());
 
-        // Une autre valeur du même champ reste proposable.
+        // Another value of the same field stays proposable.
         Assert.Equal(201, (await Propose(factory, Triage(id, "impact", "Medium"))).Status);
     }
 
     [Fact]
-    public async Task OPT_14_une_seule_proposition_ouverte_par_champ_la_nouvelle_valeur_remplace_l_ancienne()
+    public async Task OPT_14_a_single_open_proposal_per_field_the_new_value_replaces_the_old_one()
     {
         using var factory = await WithTriage(Factory);
         var admin = Admin(factory);
         var id = await CreateIncident(admin, "Impression (une par champ)");
-        // D'abord la criticité du service (Faible), puis une panne probable (Élevé) : une seule ligne pour l'impact.
+        // First the service's criticality (Low), then a probable outage (High): a single line for the impact.
         var (created, first) = await Propose(factory, Triage(id, "impact", "Low"));
         Assert.Equal(201, created);
         var (replaced, second) = await Propose(factory, new
@@ -261,7 +261,7 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
         var only = Assert.Single((await Json(await admin.GetAsync($"/api/incidents/{id}/proposals"))).EnumerateArray());
         Assert.Equal(("High", "Panne probable : 3 incidents ouverts sur le service Impression"),
             (only.GetProperty("after").GetString(), only.GetProperty("reasons").GetString()));
-        // La panne grossit : même valeur, motif à jour.
+        // The outage grows: same value, reason updated.
         await Propose(factory, new
         {
             feature = FeatureCatalog.AssistedTriage, targetType = "incident", targetId = id,
@@ -269,14 +269,14 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
         });
         Assert.Equal("Panne probable : 5 incidents ouverts sur le service Impression",
             Assert.Single((await Json(await admin.GetAsync($"/api/incidents/{id}/proposals"))).EnumerateArray()).GetProperty("reasons").GetString());
-        // Un autre champ a sa propre ligne.
+        // Another field has its own line.
         Assert.Equal(201, (await Propose(factory, Triage(id, "owner", "GRP-IMPRESSION"))).Status);
         await using var db = api.Database();
         Assert.Equal(2, await db.Proposals.CountAsync(p => p.TargetType == "incident" && p.TargetId == id && p.Status == Proposal.Open));
     }
 
     [Fact]
-    public async Task OPT_15_rejeter_et_OPT_04_coupee_la_proposition_disparait_sans_etre_effacee()
+    public async Task OPT_15_rejecting_and_OPT_04_switched_off_the_proposal_disappears_without_being_deleted()
     {
         using var factory = await WithTriage(Factory);
         var admin = Admin(factory);
@@ -286,12 +286,12 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"/api/incidents/{id}/proposals/{first!.Value.GetProperty("id").GetInt32()}/reject", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsync($"/api/incidents/{id}/proposals/{first.Value.GetProperty("id").GetInt32()}/reject", null)).StatusCode);
         Assert.Empty((await Json(await admin.GetAsync($"/api/incidents/{id}/proposals"))).EnumerateArray());
-        // Une autre valeur du même champ reste proposable après le rejet.
+        // Another value of the same field stays proposable after the rejection.
         var (status, second) = await Propose(factory, Triage(id, "impact", "High"));
         Assert.Equal(201, status);
         Assert.Single((await Json(await admin.GetAsync($"/api/incidents/{id}/proposals"))).EnumerateArray());
 
-        // Coupée : la proposition restante n'apparaît plus, ne se rejette plus, et reparaît à la réactivation.
+        // Switched off: the remaining proposal no longer appears, can no longer be rejected, and reappears on reactivation.
         await Json(await admin.PutAsJsonAsync($"/api/admin/features/{FeatureCatalog.AssistedTriage}", new { enabled = false }));
         Assert.Empty((await Json(await admin.GetAsync($"/api/incidents/{id}/proposals"))).EnumerateArray());
         Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsync($"/api/incidents/{id}/proposals/{second!.Value.GetProperty("id").GetInt32()}/reject", null)).StatusCode);
@@ -304,7 +304,7 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
     }
 
     [Fact]
-    public async Task OPT_17_expiration_a_30_jours_purge_a_13_mois_et_suppression_avec_la_cible()
+    public async Task OPT_17_expiry_at_30_days_purge_at_13_months_and_deletion_with_the_target()
     {
         using var factory = await WithTriage(Factory);
         var admin = Admin(factory);
@@ -328,7 +328,7 @@ public class ProposalsTests(ApiFixture api, FakeFeaturesContainer container) : I
         Assert.Equal(Proposal.Expired, (await db.Proposals.AsNoTracking().SingleAsync(p => p.Id == old.Id)).Status);
         Assert.False(await db.Proposals.AnyAsync(p => p.Id == decided.Id));
 
-        // La cible supprimée emporte ses propositions.
+        // The deleted target takes its proposals with it.
         await Propose(factory, Triage(id, "impact", "Low"));
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/incidents/{id}")).StatusCode);
         Assert.False(await db.Proposals.AnyAsync(p => p.TargetType == "incident" && p.TargetId == id));

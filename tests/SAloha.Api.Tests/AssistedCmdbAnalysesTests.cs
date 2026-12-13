@@ -11,7 +11,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>CMDB assistée : lancer et suivre une analyse (CMA-01), gestionnaires du périmètre, une à la fois.</summary>
+/// <summary>Assisted CMDB: running and following an analysis (CMA-01), managers of the perimeter, one at a time.</summary>
 [Collection("api-fonctionnalites")]
 public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
 {
@@ -19,7 +19,7 @@ public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await ResetAsync();
     }
@@ -39,13 +39,13 @@ public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
         db.OptionalFeatures.Add(new OptionalFeature
         {
             Key = FeatureCatalog.AssistedCmdb, Enabled = true, UpdatedAt = DateTime.UtcNow,
-            // Toutes les tâches proposées (CMA-12 : par défaut, celles mesurées sous 70 % sont coupées, CMA-11).
+            // All tasks offered (CMA-12: by default, those measured below 70 % are switched off, CMA-11).
             SettingsJson = """{"tasks":["rename","normalize","reclassify","merge","relate","criticality"]}""",
         });
         await db.SaveChangesAsync();
     }
 
-    /// <summary>Un hôte neuf relit l'état des fonctionnalités (la garde le garde en mémoire).</summary>
+    /// <summary>A fresh host reads the state of the features again (the guard keeps it in memory).</summary>
     private WebApplicationFactory<Program> Factory(int maxItems = 500) => new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
         .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
         .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "S-Aloha")
@@ -73,7 +73,7 @@ public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
         return JsonDocument.Parse(body).RootElement.GetProperty("message").GetString()!;
     }
 
-    /// <summary>Un périmètre neuf, son gestionnaire et deux CI (un en service, un retiré).</summary>
+    /// <summary>A fresh perimeter, its manager and two CIs (one in service, one retired).</summary>
     private async Task<(int Perimeter, string Manager, int[] Cis)> SiteAsync()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
@@ -99,28 +99,28 @@ public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CMA_01_un_gestionnaire_lance_une_analyse_du_perimetre_mise_en_file_une_seule_a_la_fois()
+    public async Task CMA_01_a_manager_runs_an_analysis_of_the_perimeter_queued_only_one_at_a_time()
     {
         var (perimeter, manager, cis) = await SiteAsync();
-        // CMDB assistée coupée : la route n'existe pas (OPT-04).
+        // Assisted CMDB switched off: the route does not exist (OPT-04).
         using (var off = Factory())
             Assert.Equal(HttpStatusCode.NotFound, (await As(off, manager, "User").PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = new[] { "rename" } })).StatusCode);
 
         await EnableAsync();
         using var factory = Factory();
-        var gest = As(factory, manager, "User");   // gestionnaire par son affectation au périmètre (PER-03)
+        var gest = As(factory, manager, "User");   // manager through their assignment to the perimeter (PER-03)
         var res = await gest.PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = new[] { "rename", "normalize", "rename" } });
         Assert.Equal(HttpStatusCode.Accepted, res.StatusCode);
         var a = await Json(res);
         Assert.Equal(("Queued", true, 1, manager), (a.GetProperty("status").GetString(), a.GetProperty("wholePerimeter").GetBoolean(),
-            a.GetProperty("itemCount").GetInt32(), a.GetProperty("requestedBy").GetString()));   // le CI retiré n'est pas compté
+            a.GetProperty("itemCount").GetInt32(), a.GetProperty("requestedBy").GetString()));   // the retired CI is not counted
         Assert.Equal(["rename", "normalize"], a.GetProperty("tasks").EnumerateArray().Select(t => t.GetString()));
 
-        // Une seule à la fois par périmètre.
+        // Only one at a time per perimeter.
         Assert.Contains("already queued", await Message(await gest.PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = new[] { "reclassify" } }),
             HttpStatusCode.Conflict));
 
-        // Suivi : la liste du périmètre et la fiche ; un autre gestionnaire ne la voit pas.
+        // Follow-up: the perimeter's list and the record; another manager does not see it.
         var id = a.GetProperty("id").GetInt32();
         Assert.Equal(id, (await Json(await gest.GetAsync($"{Path}?perimeter={perimeter}")))[0].GetProperty("id").GetInt32());
         Assert.Equal("Queued", (await Json(await gest.GetAsync($"{Path}/{id}"))).GetProperty("status").GetString());
@@ -128,7 +128,7 @@ public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"{Path}/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync($"{Path}?perimeter={perimeter}")).StatusCode);
 
-        // Sans compte rendu du conteneur depuis 30 minutes, l'analyse est interrompue et ne bloque plus.
+        // Without a report from the container for 30 minutes, the analysis is interrupted and no longer blocks.
         await using (var db = api.Database())
             await db.AssistedCmdbAnalyses.Where(x => x.Id == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.UpdatedAt, DateTime.UtcNow.AddMinutes(-31)));
         var next = await gest.PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = new[] { "reclassify" }, configurationItemIds = new[] { cis[0] } });
@@ -140,7 +140,7 @@ public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CMA_01_refus_hors_gestionnaire_tache_inconnue_selection_hors_perimetre_ou_trop_grande()
+    public async Task CMA_01_refused_outside_manager_unknown_task_selection_outside_perimeter_or_too_large()
     {
         var (perimeter, manager, cis) = await SiteAsync();
         var (otherPerimeter, _, otherCis) = await SiteAsync();
@@ -148,7 +148,7 @@ public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
         using var factory = Factory(maxItems: 1);
         var gest = As(factory, manager, "User");
 
-        // Un utilisateur du périmètre qui n'en est pas gestionnaire : 403 ; un périmètre qu'il ne voit pas : 403.
+        // A user of the perimeter who does not manage it: 403; a perimeter they cannot see: 403.
         await using (var db = api.Database())
         {
             db.PerimeterAssignments.Add(new PerimeterAssignment
@@ -165,7 +165,7 @@ public class AssistedCmdbAnalysesTests(ApiFixture api) : IAsyncLifetime
             HttpStatusCode.BadRequest));
         Assert.Contains("Unknown task", await Message(await gest.PostAsJsonAsync(Path, new { perimeterId = perimeter, tasks = new[] { "supprimer" } }),
             HttpStatusCode.BadRequest));
-        // Un CI d'un autre périmètre : refusé ; plus de CI que la limite (1 ici) : refusé.
+        // A CI from another perimeter: refused; more CIs than the limit (1 here): refused.
         Assert.Contains("outside the analysis perimeter", await Message(await gest.PostAsJsonAsync(Path,
             new { perimeterId = perimeter, tasks = new[] { "rename" }, configurationItemIds = new[] { otherCis[0] } }), HttpStatusCode.BadRequest));
         Assert.Contains("1 CIs at most", await Message(await gest.PostAsJsonAsync(Path,

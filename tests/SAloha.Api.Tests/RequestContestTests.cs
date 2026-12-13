@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Demandes, lot 2 : bénéficiaire (REQ-07), contestation (REQ-10), requalification (REQ-12).</summary>
+/// <summary>Requests, batch 2: beneficiary (REQ-07), dispute (REQ-10), requalification (REQ-12).</summary>
 [Collection("api-pratiques")]
 public class RequestContestTests(ApiFixture api)
 {
@@ -26,14 +26,14 @@ public class RequestContestTests(ApiFixture api)
     };
 
     [Fact]
-    public async Task REQ_07_le_beneficiaire_vaut_le_demandeur_par_defaut()
+    public async Task REQ_07_the_beneficiary_defaults_to_the_requester()
     {
         var user = api.Client("User", "req07.demandeur");
         var mine = await Json(await user.PostAsJsonAsync("/api/requests", Request("Pour moi")));
         Assert.Equal("req07.demandeur", Str(mine, "requestedFor"));
         var other = await Json(await user.PostAsJsonAsync("/api/requests", Request("Pour un collègue", requestedFor: "collegue.req07")));
         Assert.Equal(("collegue.req07", "req07.demandeur"), (Str(other, "requestedFor"), Str(other, "createdBy")));
-        // Modifiée sans bénéficiaire : celui-ci reste.
+        // Edited without a beneficiary: the beneficiary stays.
         var kept = await Json(await user.PutAsJsonAsync($"/api/requests/{Id(other)}", Request("Pour un collègue (précisé)")));
         Assert.Equal("collegue.req07", Str(kept, "requestedFor"));
     }
@@ -49,7 +49,7 @@ public class RequestContestTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task REQ_25_seuls_le_responsable_et_un_gestionnaire_satisfont_la_demande()
+    public async Task REQ_25_only_the_owner_and_a_manager_fulfil_the_request()
     {
         var manager = api.Client("Manager", "req25s.manager");
         var requester = api.Client("User", "req25s.demandeur");
@@ -66,28 +66,28 @@ public class RequestContestTests(ApiFixture api)
             return url;
         }
 
-        // Ni le tiers, ni le demandeur : la satisfaction est déclarée par qui exécute (§ 4).
+        // Neither the third party nor the requester: fulfilment is declared by whoever carries it out (§ 4).
         var url = await InProgress();
         Assert.Equal(HttpStatusCode.BadRequest, (await api.Client("User", "req25s.tiers").PutAsJsonAsync(url, Body("Fulfilled"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await requester.PutAsJsonAsync(url, Body("Fulfilled"))).StatusCode);
-        // Se désigner responsable dans la même modification ne suffit pas : le responsable d'avant compte.
+        // Designating oneself owner in the same update is not enough: the previous owner counts.
         Assert.Equal(HttpStatusCode.BadRequest,
             (await requester.PutAsJsonAsync(url, Body("Fulfilled", ownerId: "req25s.demandeur"))).StatusCode);
         Assert.Equal("In progress", Str(await Json(await requester.GetAsync(url)), "status"));
-        // Le responsable, oui.
+        // The owner does.
         Assert.Equal("Fulfilled", Str(await Json(await api.Client("User", "tech.req25s").PutAsJsonAsync(url, Body("Fulfilled"))), "status"));
 
-        // Responsable de type groupe : un membre du groupe satisfait la demande.
+        // Owner of the group type: a member of the group fulfils the request.
         var grp = await InProgress("Group", "GRP-REQ25S");
         Assert.Equal("Fulfilled", Str(await Json(await api.Client("User", "membre.req25s", "GRP-REQ25S").PutAsJsonAsync(grp, Body("Fulfilled", "Group", "GRP-REQ25S"))), "status"));
 
-        // Un gestionnaire, oui.
+        // A manager does.
         var m = await InProgress();
         Assert.Equal("Fulfilled", Str(await Json(await manager.PutAsJsonAsync(m, Body("Fulfilled"))), "status"));
     }
 
     [Fact]
-    public async Task REQ_13_aucun_envoi_ne_laisse_une_demande_en_cours_sans_responsable()
+    public async Task REQ_13_no_submission_leaves_a_request_in_progress_without_an_owner()
     {
         var manager = api.Client("Manager", "req13.manager");
         var requester = api.Client("User", "req13.demandeur");
@@ -107,20 +107,20 @@ public class RequestContestTests(ApiFixture api)
         await Json(await manager.PutAsJsonAsync(url, Body("Approved", null)));
         await Json(await requester.PutAsJsonAsync(url, Body("In progress", "req13.demandeur")));
 
-        // Déjà En cours : ni le responsable ni un gestionnaire ne retirent le responsable sans en désigner un autre.
+        // Already In progress: neither the owner nor a manager removes the owner without designating another one.
         Assert.Contains("keeps an owner", await Refused(await requester.PutAsJsonAsync(url, Body("In progress", null))));
         Assert.Contains("keeps an owner", await Refused(await manager.PutAsJsonAsync(url, Body("In progress", null))));
         Assert.Equal(("In progress", "req13.demandeur"), (Str(await Json(await requester.GetAsync(url)), "status"), Str(await Json(await requester.GetAsync(url)), "ownerId")));
-        // Changer de responsable reste permis.
+        // Changing owner stays allowed.
         Assert.Equal("tech.req13", Str(await Json(await manager.PutAsJsonAsync(url, Body("In progress", "tech.req13"))), "ownerId"));
 
-        // Contestation (Satisfaite → En cours, REQ-10) envoyée sans responsable : refusée, la demande reste Satisfaite.
+        // Dispute (Fulfilled → In progress, REQ-10) sent without an owner: refused, the request stays Fulfilled.
         await Json(await manager.PutAsJsonAsync(url, Body("Fulfilled", "tech.req13")));
         Assert.Contains("Appoint the request owner", await Refused(await requester.PutAsJsonAsync(url, Body("In progress", null, "Pas conforme"))));
         Assert.Equal("Fulfilled", Str(await Json(await requester.GetAsync(url)), "status"));
         Assert.Equal("In progress", Str(await Json(await requester.PutAsJsonAsync(url, Body("In progress", "tech.req13", "Pas conforme"))), "status"));
 
-        // Une demande En cours restée sans responsable avant la règle se modifie encore, et reçoit un responsable.
+        // A request In progress left without an owner before the rule can still be edited, and receives an owner.
         await using (var db = api.Database())
             await db.ServiceRequests.Where(x => x.Id == Id(r)).ExecuteUpdateAsync(u => u
                 .SetProperty(x => x.OwnerId, (string?)null).SetProperty(x => x.OwnerType, (string?)null).SetProperty(x => x.OwnerDisplayName, (string?)null));
@@ -129,12 +129,12 @@ public class RequestContestTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task REQ_10_contestation_motivee_par_le_demandeur_ou_le_beneficiaire_dans_les_5_jours_ouvres()
+    public async Task REQ_10_reasoned_dispute_by_the_requester_or_the_beneficiary_within_5_working_days()
     {
         var requester = api.Client("User", "req10.demandeur");
         var r = await Satisfied(requester, "Contestée", requestedFor: "req10.beneficiaire");
         var url = $"/api/requests/{Id(r)}";
-        // Un tiers ne conteste pas ; une contestation se motive.
+        // A third party does not dispute; a dispute requires a reason.
         Assert.Equal(HttpStatusCode.BadRequest, (await api.Client("User", "req10.tiers").PutAsJsonAsync(url,
             Request("Contestée", "In progress", "req10.beneficiaire", "Pas conforme"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await requester.PutAsJsonAsync(url, Request("Contestée", "In progress", "req10.beneficiaire"))).StatusCode);
@@ -145,7 +145,7 @@ public class RequestContestTests(ApiFixture api)
         await using (var db = api.Database())
             Assert.True(await db.Notifications.AnyAsync(n => n.TargetType == "request" && n.TargetId == Id(r) && n.Event == "Request disputed"));
 
-        // Au-delà de 5 jours ouvrés, la contestation est refusée.
+        // Beyond 5 working days, the dispute is refused.
         var old = await Satisfied(requester, "Trop tard");
         await using (var db = api.Database())
         {
@@ -159,7 +159,7 @@ public class RequestContestTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task REQ_12_requalification_en_changement_ou_en_incident()
+    public async Task REQ_12_requalification_as_a_change_or_an_incident()
     {
         var requester = api.Client("User", "req12.demandeur");
         var r = await Json(await requester.PostAsJsonAsync("/api/requests", Request("Nouveau lien réseau vers l'annexe")));
@@ -178,7 +178,7 @@ public class RequestContestTests(ApiFixture api)
         Assert.Equal(("Requested", "Normal"), (Str(created, "status"), Str(created, "changeType")));
         var links = (await Json(await requester.GetAsync($"/api/links?type=request&id={Id(r)}"))).EnumerateArray().Select(l => Str(l, "reference"));
         Assert.Contains(Str(change, "reference"), links);
-        // Annulée : elle ne se requalifie plus.
+        // Cancelled: it can no longer be requalified.
         Assert.Equal(HttpStatusCode.BadRequest, (await requester.PostAsJsonAsync(url, new { target = "incident", reason = "x" })).StatusCode);
 
         var panne = await Json(await requester.PostAsJsonAsync("/api/requests", Request("Imprimante qui ne répond plus")));
@@ -188,7 +188,7 @@ public class RequestContestTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task REQ_12_INC_21_l_incident_requalifie_a_son_echeance_SLA()
+    public async Task REQ_12_INC_21_the_requalified_incident_has_its_SLA_due_date()
     {
         var m = api.Client("Manager", "req12sla.manager");
         var svc = Id(await Json(await m.PostAsJsonAsync("/api/services", new
@@ -203,7 +203,7 @@ public class RequestContestTests(ApiFixture api)
         };
         var sla = await Json(await m.PostAsJsonAsync("/api/agreements", Sla(null)));
         await Json(await m.PutAsJsonAsync($"/api/agreements/{Id(sla)}", Sla("Active")));
-        // Témoin : un incident déclaré directement sur le service a son échéance.
+        // Control: an incident reported directly on the service has its due date.
         var direct = await Json(await m.PostAsJsonAsync("/api/incidents", new { title = "Témoin REQ-12", impact = "Medium", urgency = "Medium", serviceId = svc }));
         Assert.Equal(JsonValueKind.String, direct.GetProperty("resolutionDueAt").ValueKind);
         var requester = api.Client("User", "req12sla.demandeur");
@@ -215,7 +215,7 @@ public class RequestContestTests(ApiFixture api)
         var target = (await Json(await requester.PostAsJsonAsync($"/api/requests/{Id(r)}/requalify",
             new { target = "incident", reason = "C'est une panne, pas une demande" }))).GetProperty("target");
 
-        // Comme un incident déclaré directement sur le service : échéances posées dès la création.
+        // Like an incident reported directly on the service: due dates set from creation.
         var incident = await Json(await requester.GetAsync($"/api/incidents/{Id(target)}"));
         Assert.Equal(svc, incident.GetProperty("serviceId").GetInt32());
         Assert.Equal(JsonValueKind.String, incident.GetProperty("resolutionDueAt").ValueKind);

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Dernières règles du lot 2 : SOC-15, CSI-22, NIS-23, CFG-18.</summary>
+/// <summary>Last rules of batch 2: SOC-15, CSI-22, NIS-23, CFG-18.</summary>
 [Collection("api-pratiques")]
 public class Lot2LastRulesTests(ApiFixture api)
 {
@@ -25,25 +25,25 @@ public class Lot2LastRulesTests(ApiFixture api)
     };
 
     [Fact]
-    public async Task SOC_15_un_enregistrement_termine_se_modifie_par_un_gestionnaire_un_User_le_rouvre()
+    public async Task SOC_15_a_finished_record_is_edited_by_a_manager_a_User_reopens_it()
     {
         var user = api.Client("User", "agent.soc15");
         var manager = api.Client("Manager", "chef.soc15");
         var i = await Json(await user.PostAsJsonAsync("/api/improvements", Improvement("Réduire les ressaisies")));
         var url = $"/api/improvements/{Id(i)}";
         await Json(await manager.PutAsJsonAsync(url, Improvement("Réduire les ressaisies", "Abandoned", "Hors budget")));
-        // Terminée : un User ne la modifie pas…
+        // Finished: a User does not edit it…
         var refused = await user.PutAsJsonAsync(url, Improvement("Réduire les ressaisies (précisé)", "Abandoned", "Hors budget"));
         Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
         Assert.Contains("only a manager", await refused.Content.ReadAsStringAsync());
-        // … un gestionnaire, si ;
+        // … a manager does;
         await Json(await manager.PutAsJsonAsync(url, Improvement("Réduire les ressaisies (précisé)", "Abandoned", "Hors budget")));
-        // … et un User la reprend par la transition permise (Abandonnée → Proposée).
+        // … and a User takes it up again through the allowed transition (Abandoned → Proposed).
         Assert.Equal("Proposed", Str(await Json(await user.PutAsJsonAsync(url, Improvement("Réduire les ressaisies", "Proposed"))), "status"));
     }
 
     [Fact]
-    public async Task CSI_22_une_amelioration_proposee_depuis_plus_de_30_jours_appelle_une_revue()
+    public async Task CSI_22_an_improvement_proposed_for_more_than_30_days_calls_for_a_review()
     {
         var m = api.Client("Manager", "chef.csi22");
         var old = await Json(await m.PostAsJsonAsync("/api/improvements", Improvement("Proposition ancienne CSI-22")));
@@ -60,10 +60,10 @@ public class Lot2LastRulesTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task NIS_23_exigences_sans_texte_signalees_a_l_Admin()
+    public async Task NIS_23_requirements_without_text_flagged_to_the_Admin()
     {
         await using (var db = api.Database())
-            Assert.True(await db.SecurityRequirements.AnyAsync(r => r.Text == null || r.Text == ""));   // structure seule, sans import
+            Assert.True(await db.SecurityRequirements.AnyAsync(r => r.Text == null || r.Text == ""));   // structure alone, without import
         var admin = (await Json(await api.Client("Admin", "admin.nis23").GetAsync("/api/console"))).GetProperty("management");
         Assert.True(admin.GetProperty("referentialWithoutText").GetInt32() > 0);
         var manager = (await Json(await api.Client("Manager", "chef.nis23").GetAsync("/api/console"))).GetProperty("management");
@@ -71,7 +71,7 @@ public class Lot2LastRulesTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_18_un_CI_hors_service_signale_son_service_degrade()
+    public async Task CFG_18_an_out_of_service_CI_flags_its_degraded_service()
     {
         var m = api.Client("Manager", "chef.cfg18");
         object Ci(string title, string status) => new

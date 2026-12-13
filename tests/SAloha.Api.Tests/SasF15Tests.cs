@@ -11,17 +11,17 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Chantier F15, étape 4b (audit du contenu des pages, constats 27 et 28) : le sas de staging se
-/// lit filtré (`open` : à rapprocher et en conflit) et par pages, avec son total ; chaque actif
-/// porte la proposition ouverte de la CMDB assistée quand la fonctionnalité est activée, sans
-/// jamais décrire un CI candidat hors de portée.
+/// F15 work, step 4b (page content audit, findings 27 and 28): the staging area
+/// reads filtered (`open`: to reconcile and in conflict) and by pages, with its total; each asset
+/// carries the open Assisted CMDB proposal when the feature is enabled, without
+/// ever describing a candidate CI out of reach.
 /// </summary>
 [Collection("api")]
 public class SasF15Tests(ApiFixture api) : IAsyncLifetime
 {
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await using var db = api.Database();
         await db.OptionalFeatures.ExecuteDeleteAsync();
@@ -33,7 +33,7 @@ public class SasF15Tests(ApiFixture api) : IAsyncLifetime
         await db.OptionalFeatures.ExecuteDeleteAsync();
     }
 
-    // Hôte neuf : la liste des fonctionnalités activées est gardée 30 secondes par hôte (FeatureGate).
+    // Fresh host: the list of enabled features is kept 30 seconds per host (FeatureGate).
     private WebApplicationFactory<Program> Factory() => new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
         .UseSetting("ConnectionStrings:Default", api.Database().Database.GetConnectionString())
         .UseSetting("Jwt:Key", ApiFixture.JwtKey).UseSetting("Jwt:Issuer", "S-Aloha")
@@ -56,7 +56,7 @@ public class SasF15Tests(ApiFixture api) : IAsyncLifetime
 
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
 
-    /// <summary>Un périmètre neuf dont <paramref name="manager"/> est gestionnaire.</summary>
+    /// <summary>A fresh perimeter that <paramref name="manager"/> manages.</summary>
     private async Task<int> Site(string tag, string manager)
     {
         var perimeter = Id(await Json(await api.Client().PostAsJsonAsync("/api/admin/perimeters", new { name = $"Site {tag}" })));
@@ -91,7 +91,7 @@ public class SasF15Tests(ApiFixture api) : IAsyncLifetime
     private static List<int> Ids(JsonElement list) => list.EnumerateArray().Select(Id).ToList();
 
     [Fact]
-    public async Task F15_le_sas_se_lit_filtre_sur_les_actifs_a_traiter_et_par_pages_avec_son_total()
+    public async Task F15_the_staging_area_reads_filtered_on_the_assets_to_handle_and_by_pages_with_its_total()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var manager = $"gest.{tag}";
@@ -101,21 +101,21 @@ public class SasF15Tests(ApiFixture api) : IAsyncLifetime
         using var factory = Factory();
         var gest = As(factory, manager);
 
-        // `open` : à rapprocher et en conflit, le conflit d'abord ; l'actif ignoré n'y est pas.
+        // `open`: to reconcile and in conflict, the conflict first; the ignored asset is not there.
         var open = await gest.GetAsync($"/api/discovery/staging?q={tag}&open=true&page=1&size=2");
         Assert.Equal([ids[2], ids[0]], Ids(await Json(open)));
         Assert.Equal("3", Assert.Single(open.Headers.GetValues("X-Total-Count")));
         var next = await gest.GetAsync($"/api/discovery/staging?q={tag}&open=true&page=2&size=2");
         Assert.Equal([ids[1]], Ids(await Json(next)));
 
-        // Sans `page` : la liste entière, sans en-tête (compatibilité) ; sans `open`, l'actif ignoré aussi.
+        // Without `page`: the whole list, without a header (compatibility); without `open`, the ignored asset too.
         var whole = await gest.GetAsync($"/api/discovery/staging?q={tag}");
         Assert.Equal(4, (await Json(whole)).GetArrayLength());
         Assert.False(whole.Headers.Contains("X-Total-Count"));
     }
 
     [Fact]
-    public async Task F15_CMA_08_chaque_actif_porte_sa_proposition_la_fonctionnalite_activee_jamais_un_CI_hors_de_portee()
+    public async Task F15_CMA_08_each_asset_carries_its_proposal_with_the_feature_enabled_never_a_CI_out_of_reach()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var manager = $"gest.{tag}";
@@ -137,7 +137,7 @@ public class SasF15Tests(ApiFixture api) : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        // Fonctionnalité coupée : aucune proposition dans la liste (OPT-04).
+        // Feature switched off: no proposal in the list (OPT-04).
         using (var off = Factory())
         {
             var rows = (await Json(await As(off, manager).GetAsync($"/api/discovery/staging?q={tag}&open=true&page=1"))).EnumerateArray();
@@ -155,7 +155,7 @@ public class SasF15Tests(ApiFixture api) : IAsyncLifetime
         var candidate = byId[ids[0]].GetProperty("assisted");
         Assert.Equal(AssistedStaging.Candidate, candidate.GetProperty("field").GetString());
         Assert.Equal(visible, candidate.GetProperty("ci").GetProperty("id").GetInt32());
-        // Le CI candidat d'un autre périmètre ne se décrit pas (PER-05) : pas de proposition affichée.
+        // The candidate CI from another perimeter is not described (PER-05): no proposal shown.
         Assert.False(byId[ids[1]].TryGetProperty("assisted", out _));
         var type = byId[ids[2]].GetProperty("assisted");
         Assert.Equal(("ciType", "Workstation"), (type.GetProperty("field").GetString(), type.GetProperty("ciType").GetString()));

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Configuration : services touchés (CFG-21), impact d'un changement (CFG-20), notifications (CFG-22), vérification (CFG-15).</summary>
+/// <summary>Configuration: affected services (CFG-21), impact of a change (CFG-20), notifications (CFG-22), verification (CFG-15).</summary>
 [Collection("api-cmdb")]
 public class ConfigurationImpactTests(ApiFixture api)
 {
@@ -20,7 +20,7 @@ public class ConfigurationImpactTests(ApiFixture api)
     private static string Ref(JsonElement e) => e.GetProperty("reference").GetString()!;
     private static List<string> Refs(JsonElement list) => list.EnumerateArray().Select(Ref).ToList();
 
-    /// <summary>Serveur ← application (« Dépend de ») ; l'application supporte un service.</summary>
+    /// <summary>Server ← application ("Depends on"); the application supports a service.</summary>
     private async Task<(JsonElement Srv, JsonElement App, JsonElement Svc, HttpClient M)> Setup(string tag)
     {
         var m = api.Client("Manager", $"chef.{tag}");
@@ -42,7 +42,7 @@ public class ConfigurationImpactTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_21_CFG_20_services_touches_et_impact_d_un_changement()
+    public async Task CFG_21_CFG_20_affected_services_and_impact_of_a_change()
     {
         var (srv, app, svc, m) = await Setup("cfg21");
         var impact = await Json(await m.GetAsync($"/api/configuration-items/{Id(srv)}/impact"));
@@ -62,7 +62,7 @@ public class ConfigurationImpactTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task MCP_05_l_impact_d_un_CI_rend_ses_incidents_et_changements_ouverts_visibles()
+    public async Task MCP_05_the_impact_of_a_CI_makes_its_open_incidents_and_changes_visible()
     {
         var (srv, _, _, m) = await Setup("mcp05");
         async Task<JsonElement> Incident(string title)
@@ -77,7 +77,7 @@ public class ConfigurationImpactTests(ApiFixture api)
             {
                 title, changeType = "Normal", risk = "Low", implementationPlan = "Plan", backoutPlan = "Retour"
             }));
-            // Lien dans l'autre sens : du CI vers le changement.
+            // Link in the other direction: from the CI to the change.
             await Json(await m.PostAsJsonAsync("/api/links", new { fromType = "ci", fromId = Id(srv), toReference = Ref(e) }));
             return e;
         }
@@ -98,13 +98,13 @@ public class ConfigurationImpactTests(ApiFixture api)
         var impact = await Json(await m.GetAsync($"/api/configuration-items/{Id(srv)}/impact"));
         Assert.Equal([Ref(open)], Refs(impact.GetProperty("openIncidents")));
         Assert.Equal([Ref(planned)], Refs(impact.GetProperty("openChanges")));
-        // L'Admin voit tous les périmètres : l'incident déplacé y figure aussi.
+        // The Admin sees all perimeters: the moved incident appears there too.
         var all = await Json(await api.Client().GetAsync($"/api/configuration-items/{Id(srv)}/impact"));
         Assert.Equal([Ref(open), Ref(elsewhere)], Refs(all.GetProperty("openIncidents")));
     }
 
     [Fact]
-    public async Task CFG_22_CI_hors_service_les_responsables_des_services_touches_sont_notifies()
+    public async Task CFG_22_CI_out_of_service_the_owners_of_the_affected_services_are_notified()
     {
         var (srv, _, svc, m) = await Setup("cfg22");
         await Json(await m.PutAsJsonAsync($"/api/configuration-items/{Id(srv)}", new
@@ -118,7 +118,7 @@ public class ConfigurationImpactTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_15_verification_par_le_proprietaire_et_relance_a_12_mois()
+    public async Task CFG_15_verification_by_the_owner_and_reminder_at_12_months()
     {
         var (srv, _, _, m) = await Setup("cfg15");
         var owner = api.Client("User", "owner.cfg15");
@@ -138,7 +138,7 @@ public class ConfigurationImpactTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task CFG_15_console_CI_a_verifier_pour_le_proprietaire_et_le_gestionnaire()
+    public async Task CFG_15_console_CIs_to_verify_for_the_owner_and_the_manager()
     {
         var (srv, app, _, m) = await Setup("cfg15c");
         var owner = api.Client("User", "owner.cfg15c");
@@ -155,7 +155,7 @@ public class ConfigurationImpactTests(ApiFixture api)
             return (Refs(c.GetProperty("myCisToVerify")), managed);
         }
 
-        // Le serveur non vérifié depuis 13 mois apparaît ; l'application, créée à l'instant, non.
+        // The server not verified for 13 months appears; the application, created just now, does not.
         var (mine, _) = await Console(owner);
         Assert.Contains(Ref(srv), mine);
         Assert.DoesNotContain(Ref(app), mine);
@@ -164,7 +164,7 @@ public class ConfigurationImpactTests(ApiFixture api)
         Assert.DoesNotContain(Ref(app), managed);
         Assert.DoesNotContain(Ref(srv), (await Console(api.Client("User", "autre.cfg15c"))).Mine);
 
-        // Vérifié : il sort des deux listes.
+        // Verified: it leaves both lists.
         await Json(await owner.PostAsync($"/api/configuration-items/{Id(srv)}/verify", null));
         Assert.DoesNotContain(Ref(srv), (await Console(owner)).Mine);
         Assert.DoesNotContain(Ref(srv), (await Console(m)).Managed);

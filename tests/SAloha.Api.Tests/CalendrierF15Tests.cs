@@ -4,14 +4,14 @@ using System.Text.Json;
 namespace SAloha.Api.Tests;
 
 /// <summary>
-/// Chantier F15, étape 5g (audit du contenu des pages, constats 32 et 33) : le calendrier des
-/// changements se lit par fenêtre (`from`, `to` exclu) pour naviguer de semaine en semaine ; les
-/// périodes de gel de la fenêtre se lisent de même. Sans `to`, rien ne change.
+/// F15 work, step 5g (page content audit, findings 32 and 33): the change schedule
+/// reads by window (`from`, `to` excluded) to navigate from week to week; the freeze
+/// periods of the window read the same way. Without `to`, nothing changes.
 /// </summary>
 [Collection("api")]
 public class CalendrierF15Tests(ApiFixture api) : IAsyncLifetime
 {
-    // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+    // Starting the API applies the migrations: run alone, this test arrives before them.
     public async Task InitializeAsync() => await api.Client().GetAsync("/health/live");
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -27,11 +27,11 @@ public class CalendrierF15Tests(ApiFixture api) : IAsyncLifetime
     private static string Day(DateTime d) => d.ToString("yyyy-MM-dd");
 
     [Fact]
-    public async Task F15_le_calendrier_et_les_gels_se_lisent_par_fenetre()
+    public async Task F15_the_schedule_and_the_freezes_are_read_by_window()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var m = api.Client("Manager", $"chef.{tag}");
-        // Loin dans l'avenir, une semaine à part par jeu de test (aucun autre test n'y planifie).
+        // Far in the future, a separate week per test run (no other test schedules there).
         var monday = new DateTime(2031, 1, 6, 0, 0, 0, DateTimeKind.Utc).AddDays(7 * Random.Shared.Next(0, 40));
         async Task<int> Change(DateTime start) => Id(await Json(await m.PostAsJsonAsync("/api/changes", new
         {
@@ -46,7 +46,7 @@ public class CalendrierF15Tests(ApiFixture api) : IAsyncLifetime
         Assert.Contains(inside, week);
         Assert.DoesNotContain(before, week);
         Assert.DoesNotContain(after, week);
-        // Sans `to` : tout ce qui suit `from`, comme avant.
+        // Without `to`: everything after `from`, as before.
         var open = (await Json(await m.GetAsync($"/api/changes/schedule?from={Day(monday)}"))).EnumerateArray().Select(Id).ToList();
         Assert.Contains(after, open);
 

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Demandes, sortie du MVP : catalogue (REQ-20), pré-approbation (REQ-21), échéance (REQ-22), groupe d'exécution (REQ-23), retard (REQ-30).</summary>
+/// <summary>Requests, MVP exit: catalogue (REQ-20), pre-approval (REQ-21), due date (REQ-22), fulfilment group (REQ-23), delay (REQ-30).</summary>
 [Collection("api-pratiques")]
 public class RequestCatalogTests(ApiFixture api)
 {
@@ -22,7 +22,7 @@ public class RequestCatalogTests(ApiFixture api)
         new { name, description = "Modèle de test", serviceId, requiresApproval = approval, targetHours = hours, fulfillmentGroup = group, active };
 
     [Fact]
-    public async Task REQ_20_catalogue_tenu_par_les_gestionnaires()
+    public async Task REQ_20_catalogue_maintained_by_the_managers()
     {
         var m = api.Client("Manager", "req20.manager");
         var u = api.Client("User", "req20.user");
@@ -31,24 +31,24 @@ public class RequestCatalogTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.BadRequest, (await m.PostAsJsonAsync("/api/request-catalog", Item("Délai nul", true, hours: 0))).StatusCode);
         var item = await Json(await m.PostAsJsonAsync("/api/request-catalog", Item("REQ-20 Accès VPN", true)));
 
-        // Une demande depuis le modèle en reprend l'objet demandé.
+        // A request from the template takes its requested item.
         var req = await Json(await u.PostAsJsonAsync("/api/requests", new { title = "VPN pour le télétravail", catalogItemId = Id(item) }));
         Assert.Equal("REQ-20 Accès VPN", req.GetProperty("requestedItem").GetString());
         Assert.Equal("Submitted", req.GetProperty("status").GetString());
 
-        // Désactivé : plus proposé, plus choisi ; jamais supprimé tant qu'une demande en vient.
+        // Disabled: no longer offered, no longer chosen; never deleted as long as a request comes from it.
         await Json(await m.PutAsJsonAsync($"/api/request-catalog/{Id(item)}", Item("REQ-20 Accès VPN", true, active: false)));
         Assert.DoesNotContain((await Json(await u.GetAsync("/api/request-catalog"))).EnumerateArray(), x => Id(x) == Id(item));
         Assert.Contains((await Json(await u.GetAsync("/api/request-catalog?all=true"))).EnumerateArray(), x => Id(x) == Id(item));
         Assert.Equal(HttpStatusCode.BadRequest, (await u.PostAsJsonAsync("/api/requests", new { title = "Encore", catalogItemId = Id(item) })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await api.Client().DeleteAsync($"/api/request-catalog/{Id(item)}")).StatusCode);
-        // Sans modèle ni objet : 400 ; sans modèle mais avec objet : demande libre.
+        // Without a template or an item: 400; without a template but with an item: free request.
         Assert.Equal(HttpStatusCode.BadRequest, (await u.PostAsJsonAsync("/api/requests", new { title = "Rien" })).StatusCode);
         await Json(await u.PostAsJsonAsync("/api/requests", new { title = "Libre", requestedItem = "Écran" }));
     }
 
     [Fact]
-    public async Task REQ_21_22_23_pre_approuvee_echeance_et_groupe_d_execution()
+    public async Task REQ_21_22_23_pre_approved_due_date_and_fulfilment_group()
     {
         var m = api.Client("Manager", "req21.manager");
         var u = api.Client("User", "req21.user");
@@ -62,7 +62,7 @@ public class RequestCatalogTests(ApiFixture api)
         Assert.Equal("Group", req.GetProperty("ownerType").GetString());
         Assert.InRange(req.GetProperty("dueDate").GetDateTime().ToUniversalTime(), before.AddHours(24).AddSeconds(-5), DateTime.UtcNow.AddHours(24).AddSeconds(5));
 
-        // REQ-22 : seul un gestionnaire modifie l'échéance.
+        // REQ-22: only a manager edits the due date.
         object Dto(DateTime? due) => new
         {
             title = "Clavier cassé", requestedItem = "REQ-21 Clavier", dueDate = due, status = "Approved",
@@ -72,7 +72,7 @@ public class RequestCatalogTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.BadRequest, (await u.PutAsJsonAsync($"/api/requests/{Id(req)}", Dto(later))).StatusCode);
         Assert.Equal(later, (await Json(await m.PutAsJsonAsync($"/api/requests/{Id(req)}", Dto(later)))).GetProperty("dueDate").GetDateTime().Date);
 
-        // Avec approbation : pas d'échéance avant l'approbation, puis approbation + délai.
+        // With approval: no due date before approval, then approval + target time.
         var approval = await Json(await m.PostAsJsonAsync("/api/request-catalog", Item("REQ-22 Poste", true, hours: 48, group: "GRP-POSTES-REQ22")));
         var r2 = await Json(await u.PostAsJsonAsync("/api/requests", new { title = "Nouveau poste", catalogItemId = Id(approval) }));
         Assert.Equal(JsonValueKind.Null, r2.GetProperty("dueDate").ValueKind);
@@ -82,14 +82,14 @@ public class RequestCatalogTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task REQ_22_echeance_renvoyee_au_jour_pres_par_le_formulaire()
+    public async Task REQ_22_due_date_sent_back_to_the_day_by_the_form()
     {
-        // Le formulaire de la fiche ne montre que le jour de l'échéance et la renvoie à minuit UTC.
+        // The record's form shows only the day of the due date and sends it back at midnight UTC.
         var m = api.Client("Manager", "req22j.manager");
         var u = api.Client("User", "req22j.user");
         var item = await Json(await m.PostAsJsonAsync("/api/request-catalog", Item("REQ-22 Écran", false, hours: 24, group: "GRP-ECRANS-REQ22J")));
         var req = await Json(await u.PostAsJsonAsync("/api/requests", new { title = "Écran en panne", catalogItemId = Id(item) }));
-        // Valeur relue en base (précision de PostgreSQL), pour la comparer aux réponses suivantes.
+        // Value read back from the database (PostgreSQL precision), to compare it with the next responses.
         var due = (await Json(await u.GetAsync($"/api/requests/{Id(req)}"))).GetProperty("dueDate").GetDateTime().ToUniversalTime();
         object Dto(string status) => new
         {
@@ -98,19 +98,19 @@ public class RequestCatalogTests(ApiFixture api)
             ownerType = "Group", ownerId = "GRP-ECRANS-REQ22J", ownerDisplayName = "GRP-ECRANS-REQ22J"
         };
 
-        // Le User d'exécution prend la demande en charge : même jour, échéance inchangée, heure comprise.
+        // The fulfilment User takes on the request: same day, due date unchanged, time included.
         var taken = await Json(await u.PutAsJsonAsync($"/api/requests/{Id(req)}", Dto("In progress")));
         Assert.Equal("In progress", taken.GetProperty("status").GetString());
         Assert.Equal(due, taken.GetProperty("dueDate").GetDateTime().ToUniversalTime());
-        // Le gestionnaire qui enregistre la fiche sans toucher l'échéance ne la ramène pas à minuit.
+        // The manager who saves the record without touching the due date does not bring it back to midnight.
         var saved = await Json(await m.PutAsJsonAsync($"/api/requests/{Id(req)}", Dto("In progress")));
         Assert.Equal(due, saved.GetProperty("dueDate").GetDateTime().ToUniversalTime());
     }
 
     [Fact]
-    public async Task REQ_22_sans_delai_cible_l_echeance_souhaitee_reste_libre()
+    public async Task REQ_22_without_a_target_time_the_wished_due_date_stays_free()
     {
-        // Décision du 2026-10-29 (#204) : seule l'échéance calculée d'un modèle à délai cible est réservée.
+        // Decision of 2026-10-29 (#204): only the computed due date of a template with a target time is reserved.
         var m = api.Client("Manager", "req22l.manager");
         var u = api.Client("User", "req22l.user");
         var item = await Json(await m.PostAsJsonAsync("/api/request-catalog", Item("REQ-22 Badge", false)));
@@ -128,7 +128,7 @@ public class RequestCatalogTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task REQ_30_demande_en_retard_signalee()
+    public async Task REQ_30_overdue_request_flagged()
     {
         var m = api.Client("Manager", "req30.manager");
         var req = await Json(await m.PostAsJsonAsync("/api/requests", new

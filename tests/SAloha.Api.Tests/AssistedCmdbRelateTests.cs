@@ -11,7 +11,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>CMDB assistée : relations proposées entre deux CI (CMA-02, CMA-09) et criticité d'une application.</summary>
+/// <summary>Assisted CMDB: proposed relationships between two CIs (CMA-02, CMA-09) and criticality of an application.</summary>
 [Collection("api-fonctionnalites")]
 public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
 {
@@ -19,7 +19,7 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await using var db = api.Database();
         await db.OptionalFeatures.ExecuteDeleteAsync();
@@ -55,7 +55,7 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
     private static string Ref(JsonElement e) => e.GetProperty("reference").GetString()!;
 
-    /// <summary>Dépôt par le conteneur, sur le port interne (OPT-14) : statut HTTP et corps.</summary>
+    /// <summary>Delivery by the container, on the internal port (OPT-14): HTTP status and body.</summary>
     private static async Task<(int Status, string Body)> Propose(WebApplicationFactory<Program> host, int ci, string field, string after,
         string reasons = "Même rôle, même système : probable doublon.")
     {
@@ -90,7 +90,7 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
         ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
     };
 
-    /// <summary>Un périmètre avec son gestionnaire et un agent (<c>agent.&lt;tag&gt;</c>), la CMDB assistée activée.</summary>
+    /// <summary>A perimeter with its manager and an agent (<c>agent.&lt;tag&gt;</c>), the Assisted CMDB enabled.</summary>
     private async Task<(int Perimeter, string Manager)> SiteAsync(string tag)
     {
         var perimeter = Id(await Json(await api.Client().PostAsJsonAsync("/api/admin/perimeters", new { name = $"Site {tag}" })));
@@ -117,7 +117,7 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
     };
 
     [Fact]
-    public async Task CMA_02_CMA_09_une_relation_proposee_se_depose_valide_s_accepte_type_corrige_et_ne_revient_pas_rejetee()
+    public async Task CMA_02_CMA_09_a_proposed_relationship_is_delivered_valid_accepted_type_corrected_and_does_not_come_back_rejected()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var (perimeter, manager) = await SiteAsync(tag);
@@ -130,7 +130,7 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
         await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(vm)}/relations", new { targetReference = Ref(app), type = "Hosts" }));
 
         using var factory = Factory();
-        // OPT-14 : « <cible>|<type> » ; ni vers soi, ni hors liste, ni entre périmètres, ni déjà existante, ni mal formée.
+        // OPT-14: "<target>|<type>"; neither to itself, nor outside the list, nor across perimeters, nor already existing, nor malformed.
         Assert.Equal(400, (await Propose(factory, Id(app), "relation", $"{Id(app)}|Depends on")).Status);
         Assert.Equal(400, (await Propose(factory, Id(app), "relation", $"{Id(db1)}|Utilise")).Status);
         Assert.Equal(400, (await Propose(factory, Id(app), "relation", $"{Id(usine)}|Depends on")).Status);
@@ -139,7 +139,7 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
         var (status, body) = await Propose(factory, Id(app), "relation", $"{Id(db1)}|Connects to", "La description cite la base de paie.");
         Assert.Equal(201, status);
         var relate = JsonDocument.Parse(body).RootElement.GetProperty("id").GetInt32();
-        // Le sens compte : la même relation est la même proposition, l'inverse en est une autre ; plusieurs restent ouvertes.
+        // The direction counts: the same relationship is the same proposal, the reverse is another one; several stay open.
         Assert.Equal((200, relate), ((await Propose(factory, Id(app), "relation", $"{Id(db1)}|Connects to")) is var again ? again.Status : 0,
             JsonDocument.Parse(again.Body).RootElement.GetProperty("id").GetInt32()));
         var (reverseStatus, reverseBody) = await Propose(factory, Id(db1), "relation", $"{Id(app)}|Part of");
@@ -150,12 +150,12 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
         var queue = (await Json(await gest.GetAsync($"{Queue}?perimeter={perimeter}&task=relate"))).EnumerateArray().ToList();
         Assert.Equal(2, queue.Count);
         Assert.Equal((Id(db1), Ref(db1)), (queue[0].GetProperty("other").GetProperty("id").GetInt32(), queue[0].GetProperty("other").GetProperty("reference").GetString()));
-        // La modification du CI ne décide pas une relation (OPT-15).
+        // The CI update does not decide a relationship (OPT-15).
         var put = new HttpRequestMessage(HttpMethod.Put, $"/api/configuration-items/{Id(app)}") { Content = JsonContent.Create(Ci($"APP-PAIE-{tag}", perimeter)) };
         put.Headers.Add("X-S-Aloha-Proposal", relate.ToString());
         Assert.Equal(HttpStatusCode.BadRequest, (await gest.SendAsync(put)).StatusCode);
 
-        // Accepter en corrigeant le type : la relation se crée, la proposition est corrigée, le journal porte l'origine.
+        // Accepting while correcting the type: the relationship is created, the proposal is corrected, the log carries the origin.
         Assert.Equal(HttpStatusCode.BadRequest, (await gest.PostAsJsonAsync($"{Queue}/{relate}/relate", new { type = "Utilise" })).StatusCode);
         var created = await Json(await gest.PostAsJsonAsync($"{Queue}/{relate}/relate", new { type = "Depends on" }));
         Assert.Equal(("Depends on", Id(db1)), (created.GetProperty("type").GetString(), created.GetProperty("target").GetProperty("id").GetInt32()));
@@ -169,17 +169,17 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
         Assert.Contains(audit, a => a.GetProperty("action").GetString() == "Link added" && a.GetProperty("newValue").GetString() == Ref(db1)
             && a.GetProperty("origin").GetString() == "Assisted CMDB");
 
-        // Une relation créée depuis à la main : l'accepter est refusé (409, CFG-03), elle reste à rejeter.
+        // A relationship created by hand since: accepting it is refused (409, CFG-03), it stays to be rejected.
         await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(db1)}/relations", new { targetReference = Ref(app), type = "Part of" }));
         Assert.Equal(HttpStatusCode.Conflict, (await gest.PostAsJsonAsync($"{Queue}/{reverse}/relate", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await gest.PostAsync($"/api/configuration-items/{Id(db1)}/proposals/{reverse}/reject", null)).StatusCode);
 
-        // Rejetée, elle ne revient pas, même redéposée par le conteneur.
+        // Rejected, it does not come back, even delivered again by the container.
         await Json(await admin.DeleteAsync($"/api/configuration-items/relations/{(await RelationId(Id(db1), Id(app)))}"));
         Assert.Equal(200, (await Propose(factory, Id(db1), "relation", $"{Id(app)}|Part of")).Status);
         Assert.Equal(0, (await Json(await gest.GetAsync($"{Queue}?perimeter={perimeter}"))).GetArrayLength());
 
-        // La CMDB assistée coupée, la route n'existe pas (OPT-04).
+        // With the Assisted CMDB switched off, the route does not exist (OPT-04).
         await using (var db = api.Database()) await db.OptionalFeatures.ExecuteDeleteAsync();
         using var off = Factory();
         Assert.Equal(HttpStatusCode.NotFound, (await As(off, manager, "User").PostAsJsonAsync($"{Queue}/{relate}/relate", new { })).StatusCode);
@@ -192,7 +192,7 @@ public class AssistedCmdbRelateTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CMA_02_la_criticite_proposee_d_une_application_s_accepte_par_la_modification_du_CI()
+    public async Task CMA_02_the_proposed_criticality_of_an_application_is_accepted_through_the_CI_update()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var (perimeter, manager) = await SiteAsync(tag);

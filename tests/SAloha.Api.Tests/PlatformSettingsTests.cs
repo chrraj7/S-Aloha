@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>Serveur SMTP factice : accepte une authentification PLAIN et garde les messages reçus.</summary>
+/// <summary>Fake SMTP server: accepts a PLAIN authentication and keeps the messages received.</summary>
 public sealed class FakeSmtpServer : IAsyncLifetime
 {
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
@@ -67,7 +67,7 @@ public sealed class FakeSmtpServer : IAsyncLifetime
     public Task DisposeAsync() { _stop.Cancel(); _listener.Stop(); return Task.CompletedTask; }
 }
 
-/// <summary>Stockage S3 factice, adressage par chemin, comme Garage : objets en mémoire, clé d'accès vérifiée.</summary>
+/// <summary>Fake S3 storage, path-style addressing, like Garage: objects in memory, access key checked.</summary>
 public sealed class FakeS3Server : IAsyncLifetime
 {
     public const string AccessKey = "GKessai0123", Bucket = "pieces-jointes";
@@ -110,7 +110,7 @@ public sealed class FakeS3Server : IAsyncLifetime
     public async Task DisposeAsync() => await _app.DisposeAsync();
 }
 
-/// <summary>Messagerie et stockage, réglés dans la console d'administration (ADM-60 à ADM-63, ADR-0020).</summary>
+/// <summary>Mail and storage, set in the administration console (ADM-60 to ADM-63, ADR-0020).</summary>
 [Collection("api")]
 public class PlatformSettingsTests(ApiFixture api, FakeSmtpServer smtp, FakeS3Server s3) : IClassFixture<FakeSmtpServer>, IClassFixture<FakeS3Server>
 {
@@ -129,7 +129,7 @@ public class PlatformSettingsTests(ApiFixture api, FakeSmtpServer smtp, FakeS3Se
     };
 
     [Fact]
-    public async Task ORG_03_l_objet_du_courriel_commence_par_le_nom_court_de_l_organisation()
+    public async Task ORG_03_the_email_subject_starts_with_the_organisation_s_short_name()
     {
         await Json(await Admin.PutAsJsonAsync("/api/admin/settings/mail", Mail("x")));
         await Json(await Admin.PutAsJsonAsync("/api/admin/settings/organisation", new { name = "Mairie de Papeete", shortName = "Papeete" }));
@@ -143,7 +143,7 @@ public class PlatformSettingsTests(ApiFixture api, FakeSmtpServer smtp, FakeS3Se
     }
 
     [Fact]
-    public async Task ADM_60_62_smtp_regle_par_l_admin_mot_de_passe_chiffre_et_courriel_d_essai()
+    public async Task ADM_60_62_smtp_set_by_the_admin_password_encrypted_and_test_email()
     {
         Assert.Equal(HttpStatusCode.Forbidden, (await api.Client("Manager").GetAsync("/api/admin/settings/mail")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Admin.PutAsJsonAsync("/api/admin/settings/mail", Mail("x", security: "SSLv3"))).StatusCode);
@@ -161,14 +161,14 @@ public class PlatformSettingsTests(ApiFixture api, FakeSmtpServer smtp, FakeS3Se
             Assert.DoesNotContain(audit, a => (a.NewValue ?? "").Contains("mot-de-passe-smtp"));
         }
 
-        // Courriel d'essai : authentification avec le mot de passe déchiffré.
+        // Test email: authentication with the decrypted password.
         var test = await Json(await Admin.PostAsJsonAsync("/api/admin/settings/mail/test", new { to = "admin@corp.local" }));
         Assert.True(test.GetProperty("ok").GetBoolean(), test.GetProperty("message").GetString());
         Assert.Contains("relais:mot-de-passe-smtp", smtp.Logins);
         Assert.Contains(smtp.Messages, m => m.Contains("test email", StringComparison.OrdinalIgnoreCase) && m.Contains("admin@corp.local"));
         Assert.Equal(HttpStatusCode.BadRequest, (await Admin.PostAsJsonAsync("/api/admin/settings/mail/test", new { to = "pas-une-adresse" })).StatusCode);
 
-        // Mot de passe absent : inchangé ; vide : effacé. Serveur injoignable : échec expliqué, pas d'erreur 500.
+        // Password missing: unchanged; empty: cleared. Server unreachable: explained failure, no 500 error.
         Assert.True((await Json(await Admin.PutAsJsonAsync("/api/admin/settings/mail", Mail(null)))).GetProperty("hasPassword").GetBoolean());
         await Json(await Admin.PutAsJsonAsync("/api/admin/settings/mail", Mail("", security: "TLS")));
         var failed = await Json(await Admin.PostAsJsonAsync("/api/admin/settings/mail/test", new { to = "admin@corp.local" }));
@@ -182,12 +182,12 @@ public class PlatformSettingsTests(ApiFixture api, FakeSmtpServer smtp, FakeS3Se
     };
 
     [Fact]
-    public async Task ADM_61_63_stockage_s3_regle_par_l_admin_et_essai_de_depot()
+    public async Task ADM_61_63_s3_storage_set_by_the_admin_and_test_upload()
     {
         Assert.Equal(HttpStatusCode.BadRequest, (await Admin.PutAsJsonAsync("/api/admin/settings/storage", Storage("s", bucket: "Pièces"))).StatusCode);
-        // Base partagée : un autre test a pu laisser une clé secrète ; on part sans.
+        // Shared database: another test may have left a secret key; we start without one.
         await Json(await Admin.PutAsJsonAsync("/api/admin/settings/storage", Storage("", enabled: false)));
-        Assert.Equal(HttpStatusCode.BadRequest, (await Admin.PutAsJsonAsync("/api/admin/settings/storage", Storage(null))).StatusCode);   // pas de clé secrète
+        Assert.Equal(HttpStatusCode.BadRequest, (await Admin.PutAsJsonAsync("/api/admin/settings/storage", Storage(null))).StatusCode);   // no secret key
         Assert.Equal(HttpStatusCode.BadRequest, (await Admin.PutAsJsonAsync("/api/admin/settings/storage",
             new { enabled = false, endpoint = "file:///etc", bucket = "b-1", accessKey = "", maxFileMb = 10 })).StatusCode);
 
@@ -197,13 +197,13 @@ public class PlatformSettingsTests(ApiFixture api, FakeSmtpServer smtp, FakeS3Se
         var test = await Json(await Admin.PostAsync("/api/admin/settings/storage/test", null));
         Assert.True(test.GetProperty("ok").GetBoolean(), test.GetProperty("message").GetString());
         Assert.True(s3.Puts > 0);
-        Assert.Empty(s3.Objects);   // l'objet d'essai est supprimé
+        Assert.Empty(s3.Objects);   // the test object is deleted
 
         var health = await Json(await Admin.GetAsync("/api/admin/health"));
         Assert.Contains(health.GetProperty("components").EnumerateArray(), c =>
             c.GetProperty("name").GetString() == "Attachment storage (S3)" && c.GetProperty("message").GetString()!.Contains(FakeS3Server.Bucket));
 
-        // Clé d'accès refusée par le stockage : échec expliqué.
+        // Access key refused by the storage: explained failure.
         await Json(await Admin.PutAsJsonAsync("/api/admin/settings/storage", Storage(null, accessKey: "GKinconnue")));
         Assert.False((await Json(await Admin.PostAsync("/api/admin/settings/storage/test", null))).GetProperty("ok").GetBoolean());
         await Json(await Admin.PutAsJsonAsync("/api/admin/settings/storage", Storage(null, enabled: false)));

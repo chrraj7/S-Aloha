@@ -11,7 +11,7 @@ using SAloha.Api.Modules.ServiceConfigurationManagement;
 
 namespace SAloha.Api.Tests;
 
-/// <summary>CMDB assistée : fusion de deux CI (CMA-05) et paires rejetées (CMA-06, côté API).</summary>
+/// <summary>Assisted CMDB: merge of two CIs (CMA-05) and rejected pairs (CMA-06, API side).</summary>
 [Collection("api-fonctionnalites")]
 public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
 {
@@ -19,7 +19,7 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        // Le démarrage de l'API applique les migrations : lancé seul, ce test arrive avant elles.
+        // Starting the API applies the migrations: run alone, this test arrives before them.
         await api.Client().GetAsync("/health/live");
         await using var db = api.Database();
         await db.OptionalFeatures.ExecuteDeleteAsync();
@@ -55,7 +55,7 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
     private static int Id(JsonElement e) => e.GetProperty("id").GetInt32();
     private static string Ref(JsonElement e) => e.GetProperty("reference").GetString()!;
 
-    /// <summary>Dépôt par le conteneur, sur le port interne (OPT-14) : statut HTTP et corps.</summary>
+    /// <summary>Delivery by the container, on the internal port (OPT-14): HTTP status and body.</summary>
     private static async Task<(int Status, string Body)> Propose(WebApplicationFactory<Program> host, int ci, string field, string after,
         string reasons = "Même rôle, même système : probable doublon.")
     {
@@ -90,7 +90,7 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
         ownerType = "User", ownerId = "ci.owner", ownerDisplayName = "Owner",
     };
 
-    /// <summary>Un périmètre avec son gestionnaire et un agent (<c>agent.&lt;tag&gt;</c>), la CMDB assistée activée.</summary>
+    /// <summary>A perimeter with its manager and an agent (<c>agent.&lt;tag&gt;</c>), the Assisted CMDB enabled.</summary>
     private async Task<(int Perimeter, string Manager)> SiteAsync(string tag)
     {
         var perimeter = Id(await Json(await api.Client().PostAsJsonAsync("/api/admin/perimeters", new { name = $"Site {tag}" })));
@@ -111,7 +111,7 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CMA_05_la_fusion_reporte_liens_relations_et_actifs_du_sas_puis_retire_le_doublon_trace_sur_les_deux_CI()
+    public async Task CMA_05_the_merge_carries_over_links_relationships_and_staging_assets_then_retires_the_duplicate_traced_on_both_CIs()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var (perimeter, manager) = await SiteAsync(tag);
@@ -122,18 +122,18 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
         var db1 = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci($"BDD-PAIE-{tag}", perimeter)));
         async Task Relate(JsonElement from, JsonElement to, string type) =>
             await Json(await admin.PostAsJsonAsync($"/api/configuration-items/{Id(from)}/relations", new { targetReference = Ref(to), type }));
-        await Relate(host, dup, "Hosts");          // reportée : VM-HOTE Héberge SRV-PAIE-01
-        await Relate(dup, db1, "Depends on");         // déjà portée par le CI conservé : ne se double pas
+        await Relate(host, dup, "Hosts");          // carried over: VM-HOTE Hosts SRV-PAIE-01
+        await Relate(dup, db1, "Depends on");         // already carried by the kept CI: not duplicated
         await Relate(keep, db1, "Depends on");
-        await Relate(dup, keep, "Connects to");    // deviendrait une relation du CI vers lui-même : disparaît
+        await Relate(dup, keep, "Connects to");    // would become a relationship from the CI to itself: disappears
 
         object Incident(string title) => new { title, description = "d", impact = "Low", urgency = "Low", category = "Test", affectedService = "Test", perimeterId = perimeter };
         var open = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident($"Paie lente {tag}")));
         var shared = await Json(await admin.PostAsJsonAsync("/api/incidents", Incident($"Paie en erreur {tag}")));
         async Task Link(JsonElement incident, JsonElement ci) =>
             await Json(await admin.PostAsJsonAsync("/api/links", new { fromType = "incident", fromId = Id(incident), toReference = Ref(ci) }));
-        await Link(open, dup);       // incident ouvert : sans report, CFG-13 interdirait de retirer le doublon
-        await Link(shared, dup);     // déjà relié au CI conservé : pas de lien en double
+        await Link(open, dup);       // open incident: without carrying over, CFG-13 would forbid retiring the duplicate
+        await Link(shared, dup);     // already linked to the kept CI: no duplicated link
         await Link(shared, keep);
         int asset;
         await using (var db = api.Database())
@@ -148,15 +148,15 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
         var (status, body) = await Propose(factory, Id(dup), "merge", Id(keep).ToString());
         Assert.Equal(201, status);
         var merge = JsonDocument.Parse(body).RootElement.GetProperty("id").GetInt32();
-        Assert.Equal(201, (await Propose(factory, Id(dup), "title", $"SRV-PAIE-02-{tag}")).Status);   // ouverte sur le doublon : expirera
+        Assert.Equal(201, (await Propose(factory, Id(dup), "title", $"SRV-PAIE-02-{tag}")).Status);   // open on the duplicate: will expire
         var gest = As(factory, manager, "User");
 
-        // La file décrit la fusion : le doublon visé, et l'autre CI, que la proposition suggère de conserver.
+        // The queue describes the merge: the targeted duplicate, and the other CI, which the proposal suggests keeping.
         var item = Assert.Single((await Json(await gest.GetAsync($"{Queue}?perimeter={perimeter}&task=merge"))).EnumerateArray());
         Assert.Equal((Id(dup), Id(keep), Ref(keep), false), (item.GetProperty("ciId").GetInt32(), item.GetProperty("other").GetProperty("id").GetInt32(),
             item.GetProperty("other").GetProperty("reference").GetString(), item.GetProperty("stale").GetBoolean()));
 
-        // Le gestionnaire garde le CI suggéré : la proposition est acceptée.
+        // The manager keeps the suggested CI: the proposal is accepted.
         var done = await Json(await gest.PostAsJsonAsync($"{Queue}/{merge}/merge", new { keepId = Id(keep) }));
         Assert.Equal((1, 1, 1), (done.GetProperty("links").GetInt32(), done.GetProperty("relations").GetInt32(), done.GetProperty("assets").GetInt32()));
 
@@ -177,7 +177,7 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
             Assert.Equal([("Accepted", Id(keep).ToString()), ("Expired", null)], proposals.Select(p => (p.Status, p.FinalValue)));
         }
 
-        // Le journal des deux CI trace la fusion ; la transition du doublon porte son motif ; l'origine est la CMDB assistée.
+        // The log of both CIs traces the merge; the duplicate's transition carries its reason; the origin is the Assisted CMDB.
         var dupAudit = (await Json(await admin.GetAsync($"/api/audit?type=ci&id={Id(dup)}"))).EnumerateArray().ToList();
         var transition = Assert.Single(dupAudit, a => a.GetProperty("field").GetString() == "status");
         Assert.Equal(("Retired", $"Merged into {Ref(keep)}", "Assisted CMDB"), (transition.GetProperty("newValue").GetString(),
@@ -191,7 +191,7 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CMA_05_CMA_06_fusion_refusee_hors_paire_entre_environnements_ou_perimetres_et_paire_rejetee_jamais_reproposee()
+    public async Task CMA_05_CMA_06_merge_refused_outside_the_pair_across_environments_or_perimeters_and_rejected_pair_never_proposed_again()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var (perimeter, manager) = await SiteAsync(tag);
@@ -203,7 +203,7 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
         var usine = await Json(await admin.PostAsJsonAsync("/api/configuration-items", Ci($"SRV-PAIE-USINE-{tag}", elsewhere)));
 
         using var factory = Factory();
-        // À son dépôt (OPT-14) : ni entre deux environnements, ni entre deux périmètres, ni avec soi-même, ni vers un CI inconnu.
+        // On delivery (OPT-14): neither across two environments, nor across two perimeters, nor with itself, nor to an unknown CI.
         Assert.Equal(400, (await Propose(factory, Id(a), "merge", Id(recette).ToString())).Status);
         Assert.Equal(400, (await Propose(factory, Id(a), "merge", Id(usine).ToString())).Status);
         Assert.Equal(400, (await Propose(factory, Id(a), "merge", Id(a).ToString())).Status);
@@ -211,12 +211,12 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
         var (status, body) = await Propose(factory, Id(a), "merge", Id(b).ToString());
         Assert.Equal(201, status);
         var merge = JsonDocument.Parse(body).RootElement.GetProperty("id").GetInt32();
-        // La paire compte dans les deux sens : redéposée à l'envers, c'est la même proposition.
+        // The pair counts in both directions: delivered again the other way round, it is the same proposal.
         var again = await Propose(factory, Id(b), "merge", Id(a).ToString());
         Assert.Equal((200, merge), (again.Status, JsonDocument.Parse(again.Body).RootElement.GetProperty("id").GetInt32()));
 
         var gest = As(factory, manager, "User");
-        // Le CI conservé est l'un des deux ; seul le gestionnaire du périmètre fusionne ; la modification du CI ne décide pas une fusion.
+        // The kept CI is one of the two; only the perimeter's manager merges; the CI update does not decide a merge.
         Assert.Equal(HttpStatusCode.BadRequest, (await gest.PostAsJsonAsync($"{Queue}/{merge}/merge", new { keepId = Id(recette) })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await As(factory, "gest.ailleurs", "User").PostAsJsonAsync($"{Queue}/{merge}/merge", new { keepId = Id(b) })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await As(factory, $"agent.{tag}", "User").PostAsJsonAsync($"{Queue}/{merge}/merge", new { keepId = Id(b) })).StatusCode);
@@ -224,7 +224,7 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
         put.Headers.Add("X-S-Aloha-Proposal", merge.ToString());
         Assert.Equal(HttpStatusCode.BadRequest, (await gest.SendAsync(put)).StatusCode);
 
-        // Un CI passé dans un autre environnement depuis : refusée (400) ; revenu, la proposition est périmée (409).
+        // A CI moved to another environment since: refused (400); moved back, the proposal is outdated (409).
         await Json(await admin.PutAsJsonAsync($"/api/configuration-items/{Id(b)}", Ci($"SRV-PAIE-01-{tag}", perimeter, "Development")));
         var refused = await gest.PostAsJsonAsync($"{Queue}/{merge}/merge", new { keepId = Id(b) });
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
@@ -233,7 +233,7 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, (await gest.PostAsJsonAsync($"{Queue}/{merge}/merge", new { keepId = Id(b) })).StatusCode);
         Assert.True((await Json(await gest.GetAsync($"{Queue}?perimeter={perimeter}&task=merge")))[0].GetProperty("stale").GetBoolean());
 
-        // CMA-06 : rejetée, la paire n'est plus reproposée, dans aucun sens, et le conteneur la lit pour ne plus la soumettre.
+        // CMA-06: rejected, the pair is no longer proposed again, in either direction, and the container reads it so as not to submit it again.
         Assert.Equal(HttpStatusCode.NoContent, (await gest.PostAsync($"/api/configuration-items/{Id(a)}/proposals/{merge}/reject", null)).StatusCode);
         Assert.Equal(200, (await Propose(factory, Id(b), "merge", Id(a).ToString())).Status);
         Assert.Equal(0, (await Json(await gest.GetAsync($"{Queue}?perimeter={perimeter}"))).GetArrayLength());
@@ -241,7 +241,7 @@ public class AssistedCmdbMergeTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal([new[] { Math.Min(Id(a), Id(b)), Math.Max(Id(a), Id(b)) }], pairs.EnumerateArray().Select(p => p.EnumerateArray().Select(x => x.GetInt32()).ToArray()));
         Assert.Equal("[]", await Internal(factory, $"/internal/assisted-cmdb/declined-pairs?perimeter={elsewhere}"));
 
-        // La CMDB assistée coupée, la fusion n'existe pas (OPT-04).
+        // With the Assisted CMDB switched off, the merge does not exist (OPT-04).
         await using (var db = api.Database()) await db.OptionalFeatures.ExecuteDeleteAsync();
         using var off = Factory();
         Assert.Equal(HttpStatusCode.NotFound, (await As(off, manager, "User").PostAsJsonAsync($"{Queue}/{merge}/merge", new { keepId = Id(b) })).StatusCode);
