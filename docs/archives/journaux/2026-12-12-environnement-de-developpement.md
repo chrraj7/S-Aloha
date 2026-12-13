@@ -1,18 +1,18 @@
-# 2026-12-12 — Environnement de développement (Codespaces, Dev Containers)
+# 2026-12-12 — Development environment (Codespaces, Dev Containers)
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Constat** : une préconstruction Codespaces était réglée sur le dépôt depuis le matin,
-  à chaque push sur `main` et dans deux régions, alors que le dépôt n'avait aucun
-  `devcontainer.json`. Elle préconstruisait donc l'image générique par défaut, sans les
-  outils ni les dépendances du projet : onze passes d'environ vingt-deux minutes dans la
-  journée, pour un environnement où `dotnet test` ne tournait pas (pas de .NET 11).
-- **Ajout** : `.devcontainer/devcontainer.json`, aux versions de la CI (.NET 11, Node 26,
-  Python 3) avec Docker pour le mode démonstration et les tests d'API. Les dépendances
-  (`dotnet restore` des trois projets de tests, `npm ci` de l'interface) sont restaurées
-  à la préconstruction ; les ports 80 (mode démonstration) et 5173 (vite) sont relayés.
-- **Reste au mainteneur** (réglage du dépôt, hors du code) : ne déclencher la
-  préconstruction qu'au changement de configuration, ou la planifier, plutôt qu'à chaque push.
-- **Non vérifié ici** : la configuration n'a pas pu être construite avant fusion (pas de
-  Docker sur le nœud d'essai) ; la première préconstruction après fusion en fait la preuve.
-- `CONTRIBUTING.md` signale l'environnement.
+- **Finding**: a Codespaces prebuild had been configured on the repository since the morning,
+  on every push to `main` and in two regions, while the repository had no
+  `devcontainer.json`. It therefore prebuilt the generic default image, without the project's
+  tools or dependencies: eleven runs of about twenty-two minutes in the day, for an
+  environment where `dotnet test` did not run (no .NET 11).
+- **Added**: `.devcontainer/devcontainer.json`, at the CI versions (.NET 11, Node 26,
+  Python 3) with Docker for demonstration mode and the API tests. The dependencies
+  (`dotnet restore` of the three test projects, `npm ci` of the interface) are restored
+  during the prebuild; ports 80 (demonstration mode) and 5173 (vite) are forwarded.
+- **Left to the maintainer** (repository setting, outside the code): trigger the prebuild
+  only on a configuration change, or schedule it, rather than on every push.
+- **Not verified here**: the configuration could not be built before merging (no
+  Docker on the test node); the first prebuild after merging proves it.
+- `CONTRIBUTING.md` mentions the environment.

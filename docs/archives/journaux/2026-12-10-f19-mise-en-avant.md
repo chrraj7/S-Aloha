@@ -1,31 +1,31 @@
-# 2026-12-10 — Cartographie et résilience (F19, étape 5) : la mise en avant
+# 2026-12-10 — Service mapping and resilience (F19, step 5): the featuring
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : la cartographie de la CMDB et résilience rejoint les fonctionnalités en tête des présentations, comme
-  le pilier de S-Aloha pour NIS 2.
-  - **README** :
-    - accroche et sommaire ;
-    - une section « Cartographie et résilience, pilier NIS 2 » après les fonctionnalités assistées ;
-    - « Pour qui » ;
-    - la conformité NIS 2 (états de la découverte et de la résilience joints en preuve) ;
-    - l'aperçu, avec les captures 31 et 32 ;
-    - la feuille de route (suivi des exercices, pilotage de la capacité de reconstruction) ;
-    - le même contenu en anglais.
-  - **Page produit** : la cartographie dans « Pourquoi S-Aloha existe ».
-  - **Page Soutenir** : le chantier « Exercices et capacité de reconstruction » à sponsoriser ; la cartographie
-    parmi les livraisons.
-- **Pourquoi** : décision du mainteneur du 2026-12-09, pendant l'étape 3 : « on fera une mise en avant de cette
-  fonctionnalité qui est le pilier de NIS 2, en rajoutant plus tard le suivi des exercices et le pilotage de la
-  capacité de reconstruction de l'organisation ».
-- **Laissés tels quels, à décider** :
-  - la page de connexion et l'image de partage (aperçu social), qui présentent les fonctionnalités assistées ;
-  - la description du dépôt GitHub.
-- **Documentation** :
-  - `README.md` ;
-  - `docs/reference/product.md` ;
-  - `docs/sponsoring.md` ;
-  - `docs/reference/mapping-and-resilience.md` (en-tête) ;
-  - `docs/action-plan.md` (§ F19, étape 5 faite ; F19 soldé ; reprise des mentions « restent les captures »
-    perdues au rebase de #550).
-- **Commit** : mise en avant de la cartographie et résilience (F19, étape 5)
+- **What**: CMDB mapping and resilience joins the features at the top of the presentations, as
+  the pillar of S-Aloha for NIS 2.
+  - **README**:
+    - tagline and table of contents;
+    - a section “Service mapping and resilience, the NIS 2 pillar” after the assisted features;
+    - “Who it is for”;
+    - NIS 2 compliance (states of discovery and of resilience attached as evidence);
+    - the preview, with screenshots 31 and 32;
+    - the roadmap (follow-up of exercises, steering of the rebuild capacity);
+    - the same content in English.
+  - **Product page**: service mapping in “Why S-Aloha exists”.
+  - **Support page**: the workstream “Exercises and rebuild capacity” to sponsor; service mapping
+    among the deliveries.
+- **Why**: the maintainer's decision of 2026-12-09, during step 3: “we will feature this
+  capability, which is the pillar of NIS 2, adding later the follow-up of exercises and the steering of the
+  organisation's rebuild capacity”.
+- **Left as they are, to decide**:
+  - the sign-in page and the social image (social preview), which present the assisted features;
+  - the description of the GitHub repository.
+- **Documentation**:
+  - `README.md`;
+  - `docs/reference/product.md`;
+  - `docs/sponsoring.md`;
+  - `docs/reference/mapping-and-resilience.md` (header);
+  - `docs/action-plan.md` (§ F19, step 5 done; F19 settled; the mentions “the screenshots remain”
+    lost in the rebase of #550 restored).
+- **Commit**: featuring of service mapping and resilience (F19, step 5)

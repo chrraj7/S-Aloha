@@ -1,16 +1,16 @@
-# 2026-12-12 — Plan de reconstruction : l'export met chaque valeur de l'en-tête dans sa cellule
+# 2026-12-12 — Rebuild plan: the export puts each header value in its own cell
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : dans l'export CSV du plan de reconstruction d'un service (CAR-16, CAR-18), la référence et le titre du
-  service, puis la liste des CI d'un cycle, sont chacun un champ entier, comme les lignes du tableau. Les deux
-  premières lignes deviennent « Plan de reconstruction;référence;titre » et « Cycle de dépendances, aucun
-  ordre;liste ». Avant, ces valeurs étaient insérées au milieu d'un texte : un titre contenant « ; » était coupé en
-  plusieurs cellules par le tableur.
-- **Pourquoi** : une valeur protégée par `Cell()` ne reste une cellule de texte que si elle occupe un champ entier
-  (même règle que l'export du journal d'audit, ADM-31).
-- **Test** : `ResilienceTests.CAR_16_l_export_met_chaque_valeur_de_l_en_tete_dans_sa_cellule` — un CI dont le titre
-  porte des points-virgules, pris dans un cycle ; l'export relu comme un tableur a trois cellules en première ligne,
-  deux sur la ligne du cycle, et aucune cellule ne commence par `=`, `+` ou `@`.
-- **Documentation** : note du journal des versions.
-- **Commit** : export du plan de reconstruction, cellules de l'en-tête
+- **What**: in the CSV export of a service's rebuild plan (CAR-16, CAR-18), the reference and title of the
+  service, then the list of CIs in a cycle, are each a whole field, like the rows of the table. The first two
+  lines become "Rebuild plan;reference;title" and "Dependency cycle, no
+  order;list". Before, these values were inserted in the middle of a text: a title containing ";" was split into
+  several cells by the spreadsheet.
+- **Why**: a value protected by `Cell()` only stays a text cell if it occupies a whole field
+  (same rule as the audit log export, ADM-31).
+- **Test**: `ResilienceTests.CAR_16_l_export_met_chaque_valeur_de_l_en_tete_dans_sa_cellule` — a CI whose title
+  contains semicolons, caught in a cycle; the export reread as a spreadsheet has three cells on the first line,
+  two on the cycle line, and no cell starts with `=`, `+` or `@`.
+- **Documentation**: changelog note.
+- **Commit**: rebuild plan export, header cells

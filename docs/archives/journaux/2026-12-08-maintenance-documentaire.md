@@ -1,33 +1,33 @@
-# 2026-12-08 — Maintenance documentaire hebdomadaire
+# 2026-12-08 — Weekly documentation maintenance
 
 <sub>[← Archives](../readme.md)</sub>
 
-Passe unique, hors du créneau du lundi, demandée par le mainteneur le 2026-12-08.
+Single pass, outside the Monday slot, requested by the maintainer on 2026-12-08.
 
-## Mise en avant de la rédaction assistée : décision reportée
+## Featuring assisted drafting: decision postponed
 
-- **Quoi** : la ligne « 5. Mise en avant » du tableau des étapes de la rédaction assistée (F17) porte la décision du mainteneur du 2026-12-08 : pas de mise en avant. La rédaction assistée ne rejoint pas le tri assisté, la CMDB assistée et le serveur MCP en tête des présentations.
-- **Pourquoi** : la ligne disait « à décider à la livraison » ; la décision est prise.
-- **Fichiers** : `docs/action-plan.md`.
-- **Documentation** : aucune page d'entrée ne change : `README.md`, `docs/reference/product.md` et `docs/sponsoring.md` gardent les trois fonctionnalités en tête ; la rédaction assistée n'y figure qu'à la feuille de route du README, comme chantier en cours.
-- **Commit** : décision du mainteneur du 2026-12-08, étape 5 de F17.
+- **What**: the row “5. Featuring” of the table of steps of assisted drafting (F17) carries the maintainer's decision of 2026-12-08: no featuring. Assisted drafting does not join assisted triage, the Assisted CMDB and the MCP server at the top of the presentations.
+- **Why**: the row said “to decide at delivery”; the decision is taken.
+- **Files**: `docs/action-plan.md`.
+- **Documentation**: no entry page changes: `README.md`, `docs/reference/product.md` and `docs/sponsoring.md` keep the three features at the top; assisted drafting appears there only in the README's roadmap, as a workstream in progress.
+- **Commit**: the maintainer's decision of 2026-12-08, step 5 of F17.
 
-## Changements du 2026-12-08 relus contre le code
+## Changes of 2026-12-08 read again against the code
 
-- **Quoi** : les quatre étapes de la rédaction assistée fusionnées le 2026-12-08 (#534, #535, #537, #538) portaient déjà leur documentation et leur journal. Relevé : les routes de `docs/reference/assisted-drafting.md` § API existent (`backend/Core/Features/AssistedDrafting.cs`, `AssistedDraftingMetrics.cs`, `KnowledgeController.cs:142`), la ligne F17 du README et du plan disent la même chose (API, conteneur, interface et mesure faits, calibrage à faire). #533 (Évaluations) est ouverte, #536 (`main` rouge sur DCO après #534) est fermée le 2026-12-08 : rien à reporter.
-- **Pourquoi** : contrôle de la journée, sans correction nécessaire.
-- **Fichiers** : aucun.
-- **Documentation** : aucune.
-- **Commit** : #533 à #538.
+- **What**: the four steps of assisted drafting merged on 2026-12-08 (#534, #535, #537, #538) already carried their documentation and their journal. Found: the routes of `docs/reference/assisted-drafting.md` § API exist (`backend/Core/Features/AssistedDrafting.cs`, `AssistedDraftingMetrics.cs`, `KnowledgeController.cs:142`), the F17 row of the README and of the plan say the same thing (API, container, interface and measurement done, calibration to do). #533 (Assessments) is open, #536 (`main` red on DCO after #534) was closed on 2026-12-08: nothing to carry over.
+- **Why**: check of the day, without a fix needed.
+- **Files**: none.
+- **Documentation**: none.
+- **Commit**: #533 to #538.
 
-## Écarts relevés, laissés au mainteneur
+## Discrepancies found, left to the maintainer
 
-- **Quoi** : deux règles de la rédaction assistée sont marquées ✅ alors que des défauts ouverts le 2026-12-09 les contredisent : RED-05, le rattachement d'enfants n'est jamais tracé au journal d'audit ([#539](https://github.com/chrraj7/S-Aloha/issues/539)) ; RED-07, une date ou une heure fausse écrite à un chiffre passe le contrôle des faits ([#540](https://github.com/chrraj7/S-Aloha/issues/540)).
-- **Pourquoi** : une règle ✅ non retrouvée dans le code se signale, elle ne se corrige pas en silence ; les deux issues portent `a-corriger`, la marque se juge à leur correction.
-- **Fichiers** : aucun.
-- **Documentation** : aucune.
-- **Commit** : #539, #540.
+- **What**: two rules of assisted drafting are marked ✅ whereas defects opened on 2026-12-09 contradict them: RED-05, attaching children is never recorded in the audit log ([#539](https://github.com/chrraj7/S-Aloha/issues/539)); RED-07, a wrong date or time written with a single digit passes the facts check ([#540](https://github.com/chrraj7/S-Aloha/issues/540)).
+- **Why**: a ✅ rule not found in the code is reported, it is not fixed silently; both issues carry `a-corriger`, the mark is judged at their fix.
+- **Files**: none.
+- **Documentation**: none.
+- **Commit**: #539, #540.
 
-## Plan d'action recalé
+## Action plan realigned
 
-Issues citées par le plan et encore ouvertes, comme le plan les présente : #478, #502, #503, #504, #527 à #531, PR #519. Les autres issues citées sont fermées et présentées comme telles.
+Issues cited by the plan and still open, as the plan presents them: #478, #502, #503, #504, #527 to #531, PR #519. The other issues cited are closed and presented as such.

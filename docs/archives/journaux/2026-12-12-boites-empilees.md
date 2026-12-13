@@ -1,14 +1,14 @@
-# 2026-12-12 — Deux boîtes empilées : le clavier et Échap à celle du dessus
+# 2026-12-12 — Two stacked dialogs: the keyboard and Escape go to the top one
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : `useFocusTrap` tient la liste des boîtes ouvertes ; seul le piège de la dernière
-  ouverte agit. `closesBox(e, ref)` dit si un appui sur Échap ferme une boîte : elle doit être
-  celle du dessus, et la touche ne doit pas avoir déjà servi. Les boîtes de confirmation, de
-  suppression et d'étape passent par lui.
-- **Pourquoi** : cas signalé à la vérification de la PR des pièges de focus (deux pièges actifs
-  se disputeraient le clavier). En le rejouant sur le laboratoire, un second défaut du même cas
-  est apparu : Échap fermait à la fois la palette et la boîte d'étape qu'elle couvrait.
-- **Vérifié** sur le laboratoire, palette ouverte par Ctrl K sur une boîte d'étape : 20
-  tabulations sur 20 dans la palette ; Échap ferme la palette et laisse la boîte d'étape ; 20
-  tabulations sur 20 dans la boîte d'étape ensuite.
+- **What**: `useFocusTrap` keeps the list of open dialogs; only the trap of the last one opened
+  acts. `closesBox(e, ref)` says whether pressing Escape closes a dialog: it must be the top one,
+  and the key must not already have been used. The confirmation, deletion and step dialogs go
+  through it.
+- **Why**: case reported during the verification of the focus traps PR (two active traps would
+  fight over the keyboard). When replaying it on the laboratory, a second defect of the same case
+  appeared: Escape closed both the palette and the step dialog it covered.
+- **Verified** on the laboratory, palette opened by Ctrl K over a step dialog: 20 tabs out of 20
+  in the palette; Escape closes the palette and leaves the step dialog; 20 tabs out of 20 in the
+  step dialog afterwards.

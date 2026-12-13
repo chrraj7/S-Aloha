@@ -1,18 +1,18 @@
-# 2026-12-12 — Tableau commun, dernier lot
+# 2026-12-12 — Common table, last batch
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : vingt tableaux de plus passent par `DataTable` : actions correctives, sas de
-  staging (actifs, relations proposées), CMDB assistée (analyses, propositions), découverte du
-  réseau (six tableaux), réglages NIS 2 (deux), appels du modèle de langage, exigences d'une
-  comparaison, fiche d'un actif du sas (logiciels, comparaison avec la CMDB), burndown, données
-  d'un graphique, décomptes d'un périmètre, relations d'un CI. Le composant gagne `head` (un
-  contenu d'en-tête, pour la case « tout sélectionner ») et `headless` (en-têtes réservés aux
-  lecteurs d'écran, pour une liste qui se lit seule).
-- **Pourquoi** : fin de la migration demandée par le mainteneur (audit de design du 2026-12-11,
-  A22). Sur 61 tableaux écrits à la main, 58 passent par le composant.
-- **Restent écrits à la main** : le questionnaire d'une évaluation, les scores d'une comparaison
-  et les catégories — chaque ligne y est un composant qui porte son propre état de saisie.
-- **Vérifié** : suite de tests de l'interface ; sur le laboratoire, vingt-huit vues à 1 440 et
-  390 px sans erreur de page ni tableau plus large que l'écran. Le sas de staging, les fins de
-  support et les clés retenues n'y avaient pas de données : non vus remplis.
+- **What**: twenty more tables go through `DataTable`: corrective actions, staging area
+  (assets, proposed relationships), assisted CMDB (analyses, proposals), network discovery
+  (six tables), NIS 2 settings (two), language model calls, requirements of a comparison,
+  staging asset record (software, comparison with the CMDB), burndown, chart data, counts of
+  a perimeter, relationships of a CI. The component gains `head` (header content, for the
+  "select all" checkbox) and `headless` (headers reserved for screen readers, for a list that
+  reads on its own).
+- **Why**: end of the migration requested by the maintainer (design audit of 2026-12-11,
+  A22). Of 61 hand-written tables, 58 go through the component.
+- **Still hand-written**: an assessment's questionnaire, the scores of a comparison and the
+  categories — each row there is a component that carries its own input state.
+- **Verified**: interface test suite; on the laboratory, twenty-eight views at 1,440 and
+  390 px without a page error or a table wider than the screen. The staging area, the end of
+  support dates and the retained keys had no data there: not seen filled in.

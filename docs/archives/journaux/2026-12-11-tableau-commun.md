@@ -1,30 +1,27 @@
-# 2026-12-11 — Tableau commun, premier lot
+# 2026-12-11 — Common table, first batch
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : un composant `DataTable` (`core/components/DataTable.jsx`) décrit un tableau par
-  ses colonnes et ses lignes. Vingt-six tableaux écrits à la main y passent : reporting
-  (incidents, demandes, problèmes, conformité, configuration, fonctionnalités assistées,
-  synthèse), onglets Liens et Historique des fiches, inventaire, résilience, modèles de
-  changement standard, périmètres, utilisateurs, santé, journal d'audit, index de recherche,
-  jetons d'accès.
-- **Pourquoi** : audit de design du jour (A22). 61 tableaux écrits au fil des passes : 45
-  fichiers sans `scope` sur leurs en-têtes, des colonnes d'actions sans nom, la cellule vide
-  écrite « — » ici et rien là, des tableaux sans cadre. Le mainteneur a demandé le tableau
-  commun avant la suite du lot 2.
-- **Effet visible** : au-dessus de 640 px, rien ne change. Sur téléphone, ces tableaux prennent
-  la carte par ligne posée le même jour pour les registres.
-- **Vérifié** sur le laboratoire, sur dix-sept vues à 1 440 et 390 px : aucune erreur de page,
-  aucun tableau ni page plus large que l'écran, tous les en-têtes avec `scope`.
-- **Reste** : une quarantaine de tableaux (découverte du réseau, sas de staging, fiches de CI, de
-  service, d'accord et de demande, réglages, console, projets, évaluations), dont ceux à
-  structure propre.
-- **Deuxième lot, le même jour** : onze tableaux de plus (mesures du tri assisté, de la CMDB
-  assistée et de la rédaction assistée, état des fonctionnalités optionnelles, calendrier des
-  changements, écarts d'une évaluation, composants d'un projet, plan de reconstruction d'un
-  service, respect mensuel d'un accord, déclarations d'un incident, avancement des projets).
-  Dans la carte d'un téléphone, le titre vient sous la référence et le statut quelle que soit
-  la place de sa colonne. Vérifié sur le laboratoire sur neuf vues aux deux largeurs ; l'onglet
-  de suivi d'un accord et le plan de reconstruction, sans données dans le laboratoire, n'ont
-  pas été vus remplis.
-
+- **What**: a `DataTable` component (`core/components/DataTable.jsx`) describes a table by its
+  columns and rows. Twenty-six hand-written tables move to it: reporting (incidents, requests,
+  problems, compliance, configuration, assisted features, summary), the Links and History tabs of
+  records, inventory, resilience, standard change models, perimeters, users, health, audit log,
+  search index, access tokens.
+- **Why**: the day's design audit (A22). 61 tables written over the passes: 45 files without
+  `scope` on their headers, action columns without a name, the empty cell written "—" here and
+  nothing there, tables without a frame. The maintainer asked for the common table before the
+  rest of batch 2.
+- **Visible effect**: above 640 px, nothing changes. On a phone, these tables take the card per
+  row introduced the same day for the registers.
+- **Verified** on the laboratory, on seventeen views at 1,440 and 390 px: no page error, no table
+  or page wider than the screen, every header with `scope`.
+- **Remaining**: about forty tables (network discovery, staging area, CI, service, agreement and
+  request records, settings, console, projects, assessments), including those with their own
+  structure.
+- **Second batch, the same day**: eleven more tables (measurements of assisted triage, assisted
+  CMDB and assisted drafting, state of the optional features, change calendar, gaps of an
+  assessment, components of a project, rebuild plan of a service, monthly compliance of an
+  agreement, notifications of an incident, project progress). In a phone card, the title comes
+  under the reference and the status whatever the position of its column. Verified on the
+  laboratory on nine views at both widths; the tracking tab of an agreement and the rebuild plan,
+  with no data in the laboratory, were not seen filled in.

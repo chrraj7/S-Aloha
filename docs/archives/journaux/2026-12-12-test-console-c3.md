@@ -1,11 +1,11 @@
-# 2026-12-12 — Test « C3 » de la console : attendre le défilement
+# 2026-12-12 — Console "C3" test: waiting for the scroll
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : le test « au retour d'une fiche, la console rouvre sur le groupe de l'adresse »
-  attend le défilement (`waitFor`) au lieu de le lire juste après l'apparition du titre.
-- **Pourquoi** : le défilement part d'un effet, qui s'exécute après l'affichage ; sur une
-  machine chargée, le test lisait la liste avant lui. Il a échoué une fois en local le
-  2026-12-11, puis en CI sur `main` à la fusion de la PR 606 (issue 607), sans lien avec le
-  contenu de cette PR : le commit suivant de `main` est vert.
-- **Le code de la console n'est pas touché** : le comportement est bon, seul le test lisait trop tôt.
+- **What**: the test "on returning from a record, the console reopens on the group in the address"
+  waits for the scroll (`waitFor`) instead of reading it just after the title appears.
+- **Why**: the scroll starts from an effect, which runs after rendering; on a loaded
+  machine, the test read the list before it. It failed once locally on
+  2026-12-11, then in CI on `main` when PR 606 was merged (issue 607), unrelated to the
+  content of that PR: the next commit on `main` is green.
+- **The console code is not touched**: the behaviour is right, only the test read too early.

@@ -1,22 +1,20 @@
-# 2026-12-11 — Barres d'onglets à la ligne, en-tête de fiche sur téléphone
+# 2026-12-11 — Tab bars wrap, record header on a phone
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** :
-  1. toute barre d'onglets (`.tabs`) passe à la ligne au lieu de défiler en largeur ; le bord
-     estompé et le recentrage posés le jour même pour le reporting n'ont plus d'objet et sont
-     retirés de `Tabs.jsx` ;
-  2. le nom lu d'un onglet de fiche sépare le libellé de son compte (« Liens 6 », plus
-     « Liens6 ») ;
-  3. les mentions de l'en-tête d'une fiche (`.meta-item`) ne sont insécables qu'au-dessus de
-     640 px.
-- **Pourquoi** : audit de design du jour. À 1 024 px, huit barres d'onglets dépassaient de leur
-  place (fiche de projet 922 px pour 664 visibles, service 896, problème 872 à 893, découverte
-  du réseau 865…) et « Historique » ou « Pièces jointes » sortaient de l'écran ; sur téléphone,
-  toutes les fiches. L'anneau de focus d'un onglet était rogné par le cadre qui défilait. Sur
-  téléphone, la fiche d'un changement faisait 541 px de large pour 390 : une mention
-  d'autorisation insécable poussait toute la page.
-- **Choix** : passage à la ligne, comme pour le reporting, plutôt qu'un regroupement des onglets
-  communs sous un bouton (un clic de plus, motif d'accessibilité à étendre).
-- **Hors de ce changement** : les colonnes de la console, les cadres de tableaux et le menu
-  « Plus » sur écran étroit sont traités à part, le même jour.
+- **What**:
+  1. every tab bar (`.tabs`) wraps instead of scrolling horizontally; the faded edge and the
+     re-centring added the same day for reporting no longer serve a purpose and are removed from
+     `Tabs.jsx`;
+  2. the accessible name of a record tab separates the label from its count ("Links 6", no longer
+     "Links6");
+  3. the items in a record header (`.meta-item`) are non-breaking only above 640 px.
+- **Why**: the day's design audit. At 1,024 px, eight tab bars overflowed their space (project
+  record 922 px for 664 visible, service 896, problem 872 to 893, network discovery 865…) and
+  "History" or "Attachments" went off the screen; on a phone, every record. A tab's focus ring
+  was clipped by the scrolling frame. On a phone, a change record was 541 px wide for 390: a
+  non-breaking authorisation item pushed the whole page.
+- **Choice**: wrapping, as for reporting, rather than grouping the common tabs under a button
+  (one more click, an accessibility pattern to extend).
+- **Outside this change**: the console columns, the table frames and the "More" menu on a narrow
+  screen are handled separately, the same day.

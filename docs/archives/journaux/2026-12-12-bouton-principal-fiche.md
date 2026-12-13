@@ -1,22 +1,22 @@
-# 2026-12-12 — Fiches : le bouton principal est le premier pas qui avance
+# 2026-12-12 — Records: the main button is the first step that moves forward
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : chaque pratique déclare l'intention de ses étapes qui n'avancent pas
-  (`stepIntent` : `arrête` ou `recule`). Sur une fiche, le bouton plein est le premier pas qui
-  avance, placé en tête ; les autres sont en contour ; sans pas qui avance, aucun bouton plein.
-- **Pourquoi** : audit de design du 2026-12-11 (A12). Le bouton plein était la première étape
-  dans l'ordre du cycle : « Retirer » sur un service en service, « Suspendre » sur un projet en
-  cours, « Archiver » sur un article publié, « Mettre en attente » avant « Résoudre » sur un
-  incident en cours, « Repasser en brouillon » avant « Valider » sur une évaluation.
-- **Décision du mainteneur** (issue 591, classement validé le 2026-12-12) : arrêtent — rejeter,
-  annuler, abandonner, retirer, mettre hors service, mettre en attente, suspendre, marquer
-  expiré, archiver, déclarer non requise, clore un problème nouveau, clôturer un projet en
-  cours ; reculent — rouvrir, contester, repasser en brouillon, en proposition, en conception ou
-  en planifié, revenir au cadrage. Options écartées : aucun bouton plein nulle part ; l'ordre du
-  cycle gardé avec les arrêts en rouge.
-- **Ce qui change à l'écran** : incident en cours « Résoudre », incident résolu « Clore »,
-  demande satisfaite « Confirmer la clôture », évaluation en cours « Valider » ; plus de bouton
-  plein sur un CI ou un service en service, un accord en vigueur, un article publié, un projet
-  en cours, une évaluation validée, une amélioration abandonnée, un problème clos.
-- **Vérifié** : un test par pratique (25 statuts) sur le graphe servi par l'API.
+- **What**: each practice declares the intent of its steps that do not move forward
+  (`stepIntent`: `stop` or `back`). On a record, the filled button is the first step that moves
+  forward, placed first; the others are outlined; with no step that moves forward, no filled
+  button.
+- **Why**: design audit of 2026-12-11 (A12). The filled button was the first step in the order
+  of the life cycle: "Remove" on an in-service service, "Suspend" on a project in progress,
+  "Archive" on a published article, "Put on hold" before "Resolve" on an incident in progress,
+  "Back to draft" before "Validate" on an assessment.
+- **Maintainer's decision** (issue 591, classification approved on 2026-12-12): stop — reject,
+  cancel, abandon, remove, put out of service, put on hold, suspend, mark expired, archive,
+  declare not required, close a new problem, close a project in progress; go back — reopen,
+  dispute, back to draft, to proposal, to design or to scheduled, return to scoping. Options set
+  aside: no filled button anywhere; the life cycle order kept with the stops in red.
+- **What changes on screen**: incident in progress "Resolve", resolved incident "Close",
+  fulfilled request "Confirm the closure", assessment in progress "Validate"; no more filled
+  button on an in-service CI or service, an agreement in force, a published article, a project
+  in progress, a validated assessment, an abandoned improvement, a closed problem.
+- **Verified**: one test per practice (25 statuses) on the graph served by the API.

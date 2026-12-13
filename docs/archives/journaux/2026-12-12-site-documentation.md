@@ -1,32 +1,32 @@
-# 2026-12-12 — Site de documentation : liens réparés, vitrine, référencement
+# 2026-12-12 — Documentation site: links repaired, showcase, search indexing
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Constat** : le site publié (`https://chrraj7.github.io/S-Aloha/`) répondait, mais 39
-  adresses y étaient mortes : les liens vers les archives et le protocole (non publiés),
-  les quatre captures d'écran de la référence (dossier exclu), et tous les liens qui
-  sortent de `docs/` (`README.md`, `LICENSE`, workflows, scripts). L'accueil était l'index
-  de la documentation, sans menu organisé ; toutes les pages sans en-tête partageaient la
-  même description ; aucune balise de partage ; le titre de l'accueil répétait le nom du site.
-- **Liens** : `scripts/mkdocs-accueil.py` réécrit, à la construction, tout lien relatif qui
-  sort du site vers le dépôt sur GitHub (`blob/main/…`, `tree/main/…` pour un dossier), et
-  un lien vers un dossier de `docs/` vers sa page d'accueil. Les fichiers de `docs/` ne
-  changent pas : ils restent justes sur GitHub. Les captures d'écran sont publiées.
-- **Menu** : `nav` dans `mkdocs.yml`, en six onglets (Découvrir, Pratiques ITIL, Installer
-  et administrer, Technique, Décisions, Projet) ; une entrée `dossier/*` se déplie en
-  toutes les pages du dossier, pour qu'un nouvel ADR entre au menu sans y toucher.
-- **Accueil** : une vitrine (`docs/assets/site/accueil.html`) précède l'index : accroche,
-  capture de la console, six cartes (tri assisté, CMDB assistée, serveur MCP, cartographie
-  et résilience, pratiques ITIL, NIS 2), essai en deux commandes. Le site prend les
-  couleurs et l'emblème de la marque (ADR-0021), en thème clair ou sombre selon le système.
-- **Référencement** : une description par page (son premier paragraphe quand l'en-tête
-  n'en donne pas), balises Open Graph et image de partage sur toutes les pages, données
-  structurées `SoftwareApplication` sur l'accueil, un seul `<h1>` par page, nom de site
-  court (« Page - S-Aloha »). Le README renvoie au site.
-- **Diagrammes** : les blocs Mermaid sont dessinés (ils sortaient en code).
-- **Vérifié en local** : `mkdocs build` sans avertissement ; 69 pages, 9 453 liens
-  internes et ancres contrôlés, aucun mort ; chaque lien réécrit vers le dépôt désigne un
-  fichier qui existe ; accueil relu en clair, en sombre et en largeur de téléphone.
-- **Non traité** : l'adresse en minuscules (`/s-aloha`) répond 404, GitHub Pages
-  respectant la casse du nom du dépôt ; la déclaration du site auprès des moteurs de
-  recherche revient au mainteneur.
+- **Finding**: the published site (`https://chrraj7.github.io/S-Aloha/`) responded, but 39
+  addresses on it were dead: the links to the archives and the protocol (not published),
+  the four screenshots of the reference (excluded folder), and all the links that
+  leave `docs/` (`README.md`, `LICENSE`, workflows, scripts). The home page was the index
+  of the documentation, without an organised menu; all the pages without a header shared the
+  same description; no sharing tags; the home page title repeated the site name.
+- **Links**: `scripts/mkdocs-accueil.py` rewrites, at build time, every relative link that
+  leaves the site to the repository on GitHub (`blob/main/…`, `tree/main/…` for a folder), and
+  a link to a folder of `docs/` to its home page. The files in `docs/` do not
+  change: they stay correct on GitHub. The screenshots are published.
+- **Menu**: `nav` in `mkdocs.yml`, in six tabs (Discover, ITIL practices, Install and
+  administer, Technical, Decisions, Project); a `folder/*` entry expands into all the pages
+  of the folder, so that a new ADR enters the menu without touching it.
+- **Home page**: a showcase (`docs/assets/site/accueil.html`) precedes the index: tagline,
+  screenshot of the console, six cards (assisted triage, assisted CMDB, MCP server, service
+  mapping and resilience, ITIL practices, NIS 2), a trial in two commands. The site takes the
+  colours and the emblem of the brand (ADR-0021), in a light or dark theme according to the system.
+- **Search indexing**: one description per page (its first paragraph when the header does not
+  give one), Open Graph tags and a sharing image on every page, `SoftwareApplication`
+  structured data on the home page, a single `<h1>` per page, a short site name
+  ("Page - S-Aloha"). The README points to the site.
+- **Diagrams**: Mermaid blocks are drawn (they came out as code).
+- **Verified locally**: `mkdocs build` without warnings; 69 pages, 9,453 internal links
+  and anchors checked, none dead; each link rewritten to the repository designates a
+  file that exists; home page reread in light, in dark and at phone width.
+- **Not handled**: the lower-case address (`/s-aloha`) returns 404, GitHub Pages
+  respecting the case of the repository name; declaring the site to search engines is up to
+  the maintainer.

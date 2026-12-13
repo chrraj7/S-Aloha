@@ -1,15 +1,16 @@
-# 2026-12-12 — Évaluations : comparaison par les écarts, synthèse rééquilibrée
+# 2026-12-12 — Assessments: comparison by gaps, rebalanced summary
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** :
-  1. onglet Comparaison : « Écarts seulement » est coché par défaut — piliers et objectifs sans
-     évolution sont masqués, leur nombre est dit et « Tout afficher » les rend ; les thématiques
-     d'un objectif se déplient à la demande ; la première colonne s'appelle « Score » ; le
-     tableau a une légende pour les lecteurs d'écran ;
-  2. onglet Synthèse : « Par pilier » au-dessus, sur toute la largeur, puis « Par objectif de
-     sécurité » ; les barres se mettent sur deux colonnes quand la largeur le permet.
-- **Pourquoi** : audit de design du 2026-12-11, lot 11 (A45, A46). La comparaison faisait dix
-  écrans dont presque toutes les lignes portaient « — » ; la synthèse laissait un demi-écran
-  vide à côté de la liste des objectifs.
-- **Non changé** : le calcul des scores, l'API, la liste des exigences dont la réponse a changé.
+- **What**:
+  1. Comparison tab: "Gaps only" is checked by default — pillars and objectives with no change
+     are hidden, their number is stated and "Show all" brings them back; the themes of an
+     objective expand on demand; the first column is called "Score"; the table has a caption
+     for screen readers;
+  2. Summary tab: "By pillar" on top, across the full width, then "By security objective"; the
+     bars go into two columns when the width allows.
+- **Why**: design audit of 2026-12-11, batch 11 (A45, A46). The comparison took ten screens
+  where almost every row carried "—"; the summary left half a screen empty next to the list of
+  objectives.
+- **Not changed**: the score calculation, the API, the list of requirements whose answer has
+  changed.

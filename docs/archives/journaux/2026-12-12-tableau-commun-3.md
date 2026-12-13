@@ -1,17 +1,17 @@
-# 2026-12-12 — Tableau commun, troisième lot
+# 2026-12-12 — Common table, third batch
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : six tableaux de plus passent par `DataTable` : la carte de la CMDB en tableau, le
-  catalogue de demandes, les tâches d'une demande, les accords d'un service, les tests de
-  restauration d'un CI, les affectations d'un périmètre (dont le bouton de retrait reçoit un
-  nom lu par les lecteurs d'écran).
-- **Pourquoi** : suite de la migration demandée par le mainteneur (audit de design du
-  2026-12-11, constat A22). Au-dessus de 640 px, rien ne change ; sur téléphone, ces tableaux
-  prennent la carte par ligne.
-- **Vérifié** : suite de tests de l'interface, dont la carte en tableau (en-têtes et place des
-  cellules). Sur le laboratoire, aucune erreur de page sur les fiches et pages concernées à
-  1 440 et 390 px ; les enregistrements ouverts n'y portaient pas de données pour ces tableaux,
-  qui n'ont donc pas été vus remplis.
-- **Reste** : les tableaux à structure propre — découverte du réseau, sas de staging,
-  comparaisons, questionnaire, console, catégories, réglages NIS 2, listes sans en-tête.
+- **What**: six more tables go through `DataTable`: the CMDB map as a table, the request
+  catalogue, the tasks of a request, the agreements of a service, the restore tests of a CI,
+  the assignments of a perimeter (whose removal button receives a name read by screen
+  readers).
+- **Why**: continuation of the migration requested by the maintainer (design audit of
+  2026-12-11, finding A22). Above 640 px, nothing changes; on a phone, these tables take the
+  card per row.
+- **Verified**: interface test suite, including the map as a table (headers and position of
+  the cells). On the laboratory, no page error on the records and pages concerned at
+  1,440 and 390 px; the records opened there carried no data for these tables, which were
+  therefore not seen filled in.
+- **Remaining**: the tables with their own structure — network discovery, staging area,
+  comparisons, questionnaire, console, categories, NIS 2 settings, lists without headers.

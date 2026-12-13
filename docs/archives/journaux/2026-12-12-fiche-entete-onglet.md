@@ -1,23 +1,20 @@
-# 2026-12-12 — Fiches : en-tête sur toute la largeur, onglet dans l'adresse
+# 2026-12-12 — Records: header across the full width, tab in the address
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** :
-  1. l'en-tête d'une fiche n'est plus plafonné à 70 caractères de large ; ses éléments sont
-     séparés par un espace régulier, plus par un « · » ; « Règles de la pratique » ne touche plus
-     les boutons d'action ; la mention « seul un gestionnaire le modifie » n'est plus collée aux
-     onglets ;
-  2. une mention de l'en-tête peut porter un ton (`{ text, tone }`) : une échéance de prise en
-     charge ou de résolution dépassée d'un incident et une demande en retard deviennent des
-     badges rouges ;
-  3. l'onglet ouvert vit dans l'adresse (`?tab=…`), comme ceux de l'inventaire et de la
-     résilience.
-- **Pourquoi** : audit de design du 2026-12-11 (A14, A24). À 1 440 px, l'en-tête passait à la
-  ligne vers 560 px alors que 1 160 px étaient libres ; « Résolution attendue avant le
-  25/11/2026 », dépassée de seize jours, était en gris au rang de « Créé par » ; un lien vers
-  l'historique d'une fiche n'existait pas, et le retour d'une fiche liée retombait sur
-  Informations.
-- **Vérifié** sur le laboratoire : en-tête d'un incident et d'une demande en retard sur une
-  ligne de 1 080 px, échéances en rouge, 12 px entre les boutons et « Règles de la pratique » ;
-  `?tab=historique` ouvre l'historique, un clic sur Liens écrit `?tab=liens`, Informations
-  efface le paramètre ; pas de débordement à 390 px.
+- **What**:
+  1. a record's header is no longer capped at 70 characters wide; its items are separated by a
+     regular space, no longer by a "·"; "Practice rules" no longer touches the action buttons;
+     the mention "only a manager can modify it" is no longer stuck to the tabs;
+  2. an item in the header can carry a tone (`{ text, tone }`): an exceeded response or
+     resolution deadline of an incident and a late request become red badges;
+  3. the open tab lives in the address (`?tab=…`), like those of the inventory and of
+     resilience.
+- **Why**: design audit of 2026-12-11 (A14, A24). At 1,440 px, the header wrapped at around
+  560 px while 1,160 px were free; "Resolution expected before 25/11/2026", sixteen days
+  overdue, was in grey at the same level as "Created by"; a link to a record's history did not
+  exist, and returning from a linked record fell back on Information.
+- **Verified** on the laboratory: header of a late incident and of a late request on one
+  1,080 px line, deadlines in red, 12 px between the buttons and "Practice rules";
+  `?tab=historique` opens the history, a click on Links writes `?tab=liens`, Information
+  clears the parameter; no overflow at 390 px.

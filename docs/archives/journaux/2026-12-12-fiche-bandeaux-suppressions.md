@@ -1,23 +1,23 @@
-# 2026-12-12 — Fiches : bandeaux avec un ton, suppressions en rouge, listes dans leur cadre
+# 2026-12-12 — Records: banners with a tone, deletions in red, lists within their frame
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** :
-  1. un avis sans ton (`.notice` seule) prend celui d'une information ; le bandeau « Panne
-     probable » est rouge tant que l'incident parent n'est pas majeur, ambre ensuite, et ses
-     statuts passent par `StatusBadge` ; les avis des fonctionnalités optionnelles, du modèle de
-     langage, des jetons d'accès et du reporting déclarent leur ton ;
-  2. les suppressions et retraits d'une rangée d'actions sont en contour rouge (`btn ghost
-     danger`) : analyse et action d'un problème, lien, relation de CI, affectation d'un
-     périmètre, commentaire, objet d'un projet ;
-  3. une liste de contenu (sans classe, ou `.small`) garde un retrait de 20 px.
-- **Pourquoi** : audit de design du 2026-12-11 (A10, A11, A13). L'encadré le plus urgent de
-  l'application était le seul sans couleur d'alerte, cadre d'un pixel et statuts en gras nu ;
-  « Supprimer » avait le contour bleu de « Créer un changement » ; la remise à zéro générale des
-  marges laissait les puces hors de leur bloc.
-- **Vérifié** sur le laboratoire : bandeau au ton ambre avec ses quatre statuts en badges ;
-  suppressions en rouge sur trois onglets d'un problème ; sur dix pages, aucune liste à puces
-  sans retrait, aucune liste sans puce qui en ait pris un (la console en prenait un au premier
-  essai : la règle est limitée aux listes de contenu).
-- **Non fait** : pas de confirmation ajoutée aux retraits réversibles (lien, relation,
-  affectation), qui se refont d'un geste.
+- **What**:
+  1. a notice without a tone (`.notice` alone) takes that of an information notice; the
+     "Probable outage" banner is red as long as the parent incident is not major, amber
+     afterwards, and its statuses go through `StatusBadge`; the notices of the optional features,
+     the language model, the access tokens and reporting declare their tone;
+  2. deletions and removals in a row of actions are outlined in red (`btn ghost
+     danger`): analysis and action of a problem, link, CI relationship, perimeter assignment,
+     comment, project object;
+  3. a content list (without a class, or `.small`) keeps a 20 px indent.
+- **Why**: design audit of 2026-12-11 (A10, A11, A13). The most urgent box in the application was
+  the only one without an alert colour, with a one-pixel frame and statuses in bare bold;
+  "Delete" had the blue outline of "Create a change"; the general reset of margins left the
+  bullets outside their block.
+- **Verified** on the laboratory: amber-toned banner with its four statuses as badges; deletions
+  in red on three tabs of a problem; on ten pages, no bulleted list without an indent, no list
+  without bullets that had picked one up (the console picked one up on the first attempt: the
+  rule is limited to content lists).
+- **Not done**: no confirmation added to reversible removals (link, relationship, assignment),
+  which can be redone in one gesture.

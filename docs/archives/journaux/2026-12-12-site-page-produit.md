@@ -1,40 +1,40 @@
-# 2026-12-12 — Site : page produit, documentation d'usage seulement
+# 2026-12-12 — Site: product page, usage documentation only
 
 <sub>[← Archives](../readme.md)</sub>
 
-Demande du mainteneur : un site soigné, transparent sans tout exposer ; les décisions et
-le reste du fonctionnement interne n'ont pas à y figurer.
+Maintainer's request: a polished site, transparent without exposing everything; the decisions and
+the rest of the internal workings have no place on it.
 
-- **Périmètre du site** : il publie la documentation d'usage (référence, pratiques ITIL,
-  installation, sécurité, architecture) et la page de soutien. Les décisions (ADR) et le
-  plan d'action rejoignent les archives et le protocole parmi les pages non publiées
-  (`exclude_docs`). Elles restent dans le dépôt : rien n'est retiré ni déplacé.
-- **Liens** : sur le site, un lien vers une page non publiée devient du texte (« ADR-0031 »
-  sans lien) au lieu de mener au dépôt ; un lien vers un fichier hors de `docs/` (README,
-  licence) mène toujours au dépôt. Le bouton « modifier cette page » est retiré.
-- **Accueil** : la page d'accueil du site est une page produit, sans l'index de
-  `docs/readme.md` (qui reste celui du dépôt) : premier écran sombre avec la console, les
-  trois aides (tri assisté, CMDB assistée, serveur MCP) chacune avec sa capture, la
-  cartographie et la résilience, les pratiques, « chez vous et libre », l'essai en deux
-  commandes, les suites (installer, sécurité, contribuer, soutenir).
-- **Notes internes** (demande du mainteneur après relecture de l'aperçu) : la référence
-  sert aussi de suivi à qui contribue (codes de chantier, étapes, dates de décision,
-  numéros de PR, renvois aux décisions, colonne « Lot »). Le site ne les montre plus ; les
-  fichiers du dépôt les gardent, et aucun énoncé de règle n'est modifié. Le crochet les
-  retire à la construction, par formes sûres (une parenthèse faite de ces seules notes,
-  une note dans une parenthèse, une phrase « Décision : … ») ; les passages de prose
-  réservés au dépôt (avancement, mode d'emploi pour implémenter, détail de l'intégration
-  continue) sont encadrés de `<!-- site:hors -->` dans les sources. La pratique abandonnée
-  (évaluations sur référentiels importés) n'est plus publiée. Trois mentions périmées
-  (« à venir » pour la cartographie) sont corrigées dans les sources. Mesure sur les pages
-  construites : plus aucun code de chantier, numéro de PR, renvoi à une décision ni
-  décision datée ; restent le mot « mainteneur » dans six phrases publiques et l'en-tête
-  « lot » du tableau des pratiques.
-- **Documentation** : `docs/readme.md` et le README renvoient au site comme point d'entrée
-  pour découvrir le produit ; la mention « à venir » de la cartographie (faite) est retirée
-  de l'index.
-- **Vérifié sur le nœud d'essai** : construction sans erreur, 35 pages, liens internes et
-  ancres contrôlés, aucun mort ; aucune adresse de décision, de plan ou d'archive dans les
-  pages ni dans le plan du site ; accueil relu en clair, en sombre et en largeur de téléphone.
-- **Limite dite au mainteneur** : ces pages restent lisibles dans le dépôt public ; les en
-  retirer serait une autre décision (ADR-0002).
+- **Perimeter of the site**: it publishes the usage documentation (reference, ITIL practices,
+  installation, security, architecture) and the support page. The decisions (ADRs) and the
+  action plan join the archives and the protocol among the unpublished pages
+  (`exclude_docs`). They stay in the repository: nothing is removed or moved.
+- **Links**: on the site, a link to an unpublished page becomes text ("ADR-0031"
+  without a link) instead of leading to the repository; a link to a file outside `docs/` (README,
+  licence) still leads to the repository. The "edit this page" button is removed.
+- **Home page**: the site's home page is a product page, without the index of
+  `docs/readme.md` (which remains the repository's): a dark first screen with the console, the
+  three aids (assisted triage, assisted CMDB, MCP server) each with its screenshot, service
+  mapping and resilience, the practices, "on your premises and free", the trial in two
+  commands, the next steps (install, security, contribute, support).
+- **Internal notes** (maintainer's request after reviewing the preview): the reference
+  also serves as tracking for contributors (workstream codes, steps, decision dates,
+  PR numbers, references to decisions, "Lot" column). The site no longer shows them; the
+  repository files keep them, and no rule statement is modified. The hook
+  removes them at build time, by safe patterns (a parenthesis made only of these notes,
+  a note inside a parenthesis, a "Décision : …" sentence); the prose passages
+  reserved for the repository (progress, how-to for implementing, details of continuous
+  integration) are enclosed in `<!-- site:hors -->` in the sources. The abandoned practice
+  (assessments on imported frameworks) is no longer published. Three outdated mentions
+  ("coming soon" for service mapping) are corrected in the sources. Measurement on the built
+  pages: no more workstream codes, PR numbers, references to a decision or dated
+  decisions; what remains is the word "maintainer" in six public sentences and the "lot"
+  header of the practices table.
+- **Documentation**: `docs/readme.md` and the README point to the site as the entry point
+  for discovering the product; the "coming soon" mention of service mapping (done) is removed
+  from the index.
+- **Verified on the test node**: build without errors, 35 pages, internal links and
+  anchors checked, none dead; no address of a decision, the plan or an archive in the
+  pages or in the site map; home page reread in light, in dark and at phone width.
+- **Limit stated to the maintainer**: these pages remain readable in the public repository;
+  removing them from it would be another decision (ADR-0002).

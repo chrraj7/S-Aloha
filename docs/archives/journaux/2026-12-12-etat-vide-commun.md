@@ -1,22 +1,22 @@
-# 2026-12-12 — État vide commun
+# 2026-12-12 — Common empty state
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** :
-  1. `core/components/EmptyState.jsx` : titre, explication, action ; `plain` sans cadre de carte ;
-  2. registre commun : une liste vide n'est plus une ligne grise dans le tableau. Registre vide :
-     son titre (`empty`, chaîne ou `{ title, text }`) et le bouton de création si le rôle le
-     permet, la barre ne montrant alors ni second bouton ni ordre ; filtre sans résultat :
-     « Rien ne correspond à ces filtres » et « Effacer les filtres » ;
-  3. les trois cartes d'état vide écrites à la main (sas, découverte, doublons) passent par le
-     composant ;
-  4. catalogue de demandes vide : « Gérer le catalogue » pour le gestionnaire (bouton plein, celui
-     de l'en-tête masqué), « Faire une demande libre » pour tous ; recherche sans résultat :
-     un état vide avec la demande libre ;
-  5. modèles de changement standard et actions correctives d'un problème : un état vide qui
-     explique et porte le seul bouton de création ;
-  6. déclarations réglementaires : l'état vide dit qu'une déclaration se crée depuis l'incident.
-- **Pourquoi** : audit de design du 2026-12-11, lot 5 (A16), reliquat : l'état vide avait trois
-  formes (carte, ligne de tableau, phrase nue) et deux d'entre elles ne menaient nulle part.
-- **Non changé** : les tableaux secondaires des fiches et des réglages gardent leur ligne
-  « Aucun… » ; l'API.
+- **What**:
+  1. `core/components/EmptyState.jsx`: title, explanation, action; `plain` without a card frame;
+  2. common register: an empty list is no longer a grey row in the table. Empty register: its
+     title (`empty`, a string or `{ title, text }`) and the creation button if the role allows
+     it, the bar then showing neither a second button nor a sort order; filter with no result:
+     "Nothing matches these filters" and "Clear the filters";
+  3. the three hand-written empty state cards (staging area, discovery, duplicates) go through
+     the component;
+  4. empty request catalogue: "Manage the catalogue" for the manager (filled button, the one in
+     the header hidden), "Make a free request" for everyone; search with no result: an empty
+     state with the free request;
+  5. standard change models and corrective actions of a problem: an empty state that explains
+     and carries the only creation button;
+  6. regulatory notifications: the empty state says that a notification is created from the
+     incident.
+- **Why**: design audit of 2026-12-11, batch 5 (A16), remainder: the empty state had three forms
+  (card, table row, bare sentence) and two of them led nowhere.
+- **Not changed**: the secondary tables of records and settings keep their "No…" row; the API.

@@ -1,14 +1,14 @@
-# 2026-12-07 — Pas de nouvelle version : l'agent d'inventaire sur `main`
+# 2026-12-07 — No new version: the inventory agent on `main`
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : la page « Agent d'inventaire » dit où trouver l'agent tant qu'aucune release ne le
-  porte : l'agent et son API (CFG-58 à CFG-64) sont arrivés après la v1.1.0 ; l'API est dans les
-  images `edge`, l'agent se construit depuis les sources ; une installation en v1.1.0 n'a pas les
-  routes `/api/agent/…`. Les exemples de version passent de « 1.2.0 » à `X.Y.Z` (page de l'agent,
-  `scripts/publier-agent.sh`, projet de l'agent). Le plan d'action note la décision.
-- **Pourquoi** : décision du mainteneur du 2026-12-07 : pas de nouvelle version, S-Aloha reste en
-  v1.1.0 avec les nouveautés sur `main`.
-- **Fichiers** : `scripts/publier-agent.sh`, `agent/SAloha.Agent/SAloha.Agent.csproj` (commentaires)
-- **Documentation** : `docs/reference/inventory-agent.md` (§ 6), `docs/action-plan.md` (Versions)
-- **Commit** : agent sans release
+- **What**: the “Inventory agent” page says where to find the agent as long as no release
+  carries it: the agent and its API (CFG-58 to CFG-64) arrived after v1.1.0; the API is in the
+  `edge` images, the agent is built from the sources; an installation on v1.1.0 does not have the
+  `/api/agent/…` routes. The version examples move from “1.2.0” to `X.Y.Z` (agent page,
+  `scripts/publier-agent.sh`, agent project). The action plan notes the decision.
+- **Why**: the maintainer's decision of 2026-12-07: no new version, S-Aloha stays at
+  v1.1.0 with the new features on `main`.
+- **Files**: `scripts/publier-agent.sh`, `agent/SAloha.Agent/SAloha.Agent.csproj` (comments)
+- **Documentation**: `docs/reference/inventory-agent.md` (§ 6), `docs/action-plan.md` (Versions)
+- **Commit**: agent without a release

@@ -1,19 +1,18 @@
-# 2026-12-12 — Registres : l'ordre est écrit, les en-têtes se trient
+# 2026-12-12 — Registers: the order is written, the headers sort
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** :
-  1. API : la liste d'une pratique accepte `sort` (`RecordController.Order`) — `reference`,
-     `status` (rang dans le cycle de vie, calculé par la base), et une clé de la pratique par
-     `SortBy` : `priority` (incidents, problèmes), `dueDate` (demandes, améliorations, les
-     enregistrements sans échéance en dernier) ; préfixe `-` pour l'ordre décroissant ; sans
-     `sort`, ou avec une clé inconnue, l'ordre d'avant (du plus récent au plus ancien) ;
-  2. interface : le registre commun écrit son ordre sous la barre de filtres ; les en-têtes
-     triables sont des boutons (croissant, décroissant, retour à l'ordre par défaut), l'état
-     est annoncé par `aria-sort` et le tri vit dans l'adresse, comme les filtres.
-- **Pourquoi** : audit de design du 2026-12-11, lot 6 (A25), sur décision du mainteneur du
-  2026-12-12 (#591). La première page d'un registre ne disait pas ce qu'elle montrait, et ses
-  en-têtes étaient inertes.
-- **Non changé** : les enregistrements clos ne sont pas masqués par défaut (même décision) ;
-  sur téléphone, où les lignes sont des cartes sans en-tête, l'ordre est écrit mais ne se
-  change pas.
+- **What**:
+  1. API: a practice's list accepts `sort` (`RecordController.Order`) — `reference`,
+     `status` (rank in the life cycle, computed by the database), and a key of the practice
+     through `SortBy`: `priority` (incidents, problems), `dueDate` (requests, improvements,
+     records without a due date last); `-` prefix for descending order; without `sort`, or with
+     an unknown key, the previous order (from newest to oldest);
+  2. interface: the common register writes its order under the filter bar; the sortable headers
+     are buttons (ascending, descending, back to the default order), the state is announced by
+     `aria-sort` and the sort lives in the address, like the filters.
+- **Why**: design audit of 2026-12-11, batch 6 (A25), on the maintainer's decision of
+  2026-12-12 (#591). The first page of a register did not say what it showed, and its headers
+  were inert.
+- **Not changed**: closed records are not hidden by default (same decision); on a phone, where
+  the rows are cards without headers, the order is written but cannot be changed.

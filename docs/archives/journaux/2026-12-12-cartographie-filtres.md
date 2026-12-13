@@ -1,15 +1,15 @@
-# 2026-12-12 — Cartographie : filtres repliés sur téléphone
+# 2026-12-12 — Service mapping: filters collapsed on a phone
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : à 640 px et moins, la barre des filtres de la cartographie (périmètre, environnement,
-  tier, type, criticité, service) est fermée par défaut, sous un bouton « Filtres » qui donne le
-  nombre de filtres réglés (« Filtres (2) ») et devient « Masquer les filtres » une fois ouvert
-  (`aria-expanded`, `aria-controls`). Au-delà de 640 px, le bouton n'est pas affiché et la barre
-  reste ouverte, comme avant.
-- **Pourquoi** : audit de design du 2026-12-11, lot 10 (A41), dernier point du lot après #625 : à
-  390 px, les six listes, une par ligne, repoussaient la carte et le tableau sous le pli.
-- **Écart avec l'audit** : la maquette écrivait « Filtres (5) », le nombre de listes ; le bouton
-  donne le nombre de filtres réglés, la seule information utile une fois la barre repliée.
-- **Non changé** : les filtres eux-mêmes, leur ordre, leur reprise dans l'adresse ; la carte d'un
-  CI (`?ci=`), qui n'a que la profondeur.
+- **What**: at 640 px and below, the service mapping filter bar (perimeter, environment, tier,
+  type, criticality, service) is closed by default, under a "Filters" button that gives the
+  number of filters set ("Filters (2)") and becomes "Hide the filters" once open
+  (`aria-expanded`, `aria-controls`). Above 640 px, the button is not displayed and the bar
+  stays open, as before.
+- **Why**: design audit of 2026-12-11, batch 10 (A41), last point of the batch after #625: at
+  390 px, the six lists, one per line, pushed the map and the table below the fold.
+- **Difference from the audit**: the mock-up wrote "Filters (5)", the number of lists; the button
+  gives the number of filters set, the only useful information once the bar is collapsed.
+- **Not changed**: the filters themselves, their order, their inclusion in the address; the map
+  of a CI (`?ci=`), which only has the depth.

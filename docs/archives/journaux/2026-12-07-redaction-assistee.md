@@ -1,35 +1,35 @@
-# 2026-12-07 — Spécifie la rédaction assistée (F17) : RED-01 à RED-14, ADR-0030 proposé
+# 2026-12-07 — Specifies assisted drafting (F17): RED-01 to RED-14, ADR-0030 proposed
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : spécification d'une quatrième fonctionnalité assistée, la **rédaction assistée**
-  ([document de référence](../../reference/assisted-drafting.md), 14 règles RED en lot 3,
-  [ADR-0030](../../decisions/adr-0030-assisted-drafting.md) proposé, chantier
-  [F17](../../action-plan.md#assisted-drafting-f17)). À la demande d'un utilisateur, un modèle de
-  langage prépare le brouillon d'un article de connaissance tiré d'un incident résolu, ou de la
-  revue d'un incident majeur dans la description du problème relié. Le brouillon est une
-  proposition : son demandeur seul le voit, le relit côte à côte avec ses sources, le modifie,
-  l'accepte ou l'écarte, et reste l'auteur ; références, dates, heures et nombres sont vérifiés
-  dans les sources ; mesure et calibrage comme la CMDB assistée.
-- **Pourquoi** : l'article et la revue sont le texte qu'un centre de services n'écrit pas, et qui
-  manque ensuite à la recherche et au tri assisté. Un assistant de discussion intégré à la console a
-  été étudié et écarté le même jour : texte impossible à valider, conversations à conserver,
-  aucune mesure ; la discussion libre passe par le serveur MCP.
-- **Revue du mainteneur** (le même soir, « ok pour les recommandations ») : brouillon visible et
-  décidé par son seul demandeur (ses périmètres ont borné les sources) ; jamais recalculé, même
-  quand la fiche change, la clôture automatique d'un incident comprise ; dates et heures écrites
-  `JJ/MM/AAAA HH:mm`, heure de l'organisation, pour que le contrôle se calcule ; notes de travail
-  gardées et signalées ; limite de demandes par heure en réglage de l'Admin ; relecture dans un
-  cadre à la hauteur de l'écran ; amendements d'OPT-14, OPT-15 et OPT-28. Une demande passe avant
-  une analyse de fond ; la revue s'ajoute sous un intertitre quand la description est remplie ;
-  la règle des nombres se mesure au calibrage ; brouillons en français. Une entrée « Incidents
-  résolus sans article » dans l'espace Assistance, suggérée, n'est pas retenue.
-- **Documentation** : `docs/reference/assisted-drafting.md`, `docs/decisions/adr-0030-assisted-drafting.md`
-  et l'index des décisions, `optional-features.md` (§ 1, OPT-03, OPT-08, OPT-14,
+- **What**: specification of a fourth assisted feature, **assisted drafting**
+  ([reference document](../../reference/assisted-drafting.md), 14 RED rules in batch 3,
+  [ADR-0030](../../decisions/adr-0030-assisted-drafting.md) proposed, workstream
+  [F17](../../action-plan.md#assisted-drafting-f17)). At a user's request, a language
+  model prepares the draft of a knowledge article drawn from a resolved incident, or of the
+  review of a major incident in the description of the linked problem. The draft is a
+  proposal: only its requester sees it, reviews it side by side with its sources, edits it,
+  accepts or discards it, and stays the author; references, dates, times and numbers are checked
+  in the sources; measurement and calibration like the Assisted CMDB.
+- **Why**: the article and the review are the text that a service desk does not write, and that
+  is then missing for search and assisted triage. A chat assistant built into the console was
+  studied and set aside the same day: text impossible to validate, conversations to keep,
+  no measurement; free discussion goes through the MCP server.
+- **The maintainer's review** (the same evening, “ok for the recommendations”): draft visible and
+  decided only by its requester (their perimeters bounded the sources); never recomputed, even
+  when the record changes, automatic closure of an incident included; dates and times written
+  `JJ/MM/AAAA HH:mm`, organisation time, so that the check can be computed; work notes
+  kept and flagged; limit of requests per hour as an Admin setting; review in a
+  frame the height of the screen; amendments to OPT-14, OPT-15 and OPT-28. A request comes before
+  a background analysis; the review is added under a subheading when the description is filled in;
+  the rule on numbers is measured at calibration; drafts in French. An entry “Resolved incidents
+  without an article” in the Assistance space, suggested, is not retained.
+- **Documentation**: `docs/reference/assisted-drafting.md`, `docs/decisions/adr-0030-assisted-drafting.md`
+  and the index of decisions, `optional-features.md` (§ 1, OPT-03, OPT-08, OPT-14,
   OPT-15, OPT-28), `practices/knowledge-management.md` (KB-12, KB-16),
   `practices/incident-management.md` (INC-19), `practices/problem-management.md` (PRB-22),
   `reporting.md` (REP-70), `security.md`, `frontend.md`, `glossary.md`, `practices/readme.md`
-  (synthèse : 472 ✅, 14 🔜), `docs/readme.md` (l'organisation n'est plus « à venir »),
-  `docs/action-plan.md` (§ F17 ; la ligne d'après 1b soldée : issue S-Aloha Mobile#8 ouverte)
-- **Suite** : le code, en cinq étapes, après le lancement (après le 2027-01-26).
-- **Commit** : spécification de la rédaction assistée (RED-01 à RED-14, ADR-0030)
+  (summary: 472 ✅, 14 🔜), `docs/readme.md` (the organisation is no longer “to come”),
+  `docs/action-plan.md` (§ F17; the row after 1b settled: issue S-Aloha Mobile#8 opened)
+- **Next**: the code, in five steps, after the launch (after 2027-01-26).
+- **Commit**: specification of assisted drafting (RED-01 to RED-14, ADR-0030)

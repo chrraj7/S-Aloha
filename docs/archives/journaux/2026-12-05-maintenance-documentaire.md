@@ -1,36 +1,36 @@
-# 2026-12-05 — Maintenance documentaire après F15
+# 2026-12-05 — Documentation maintenance after F15
 
 <sub>[← Archives](../readme.md)</sub>
 
-- **Quoi** : passe de la routine documentaire sur les fusions du 2026-11-27 au 2026-12-01
-  (#436 à #483 : navigation en espaces, chantier F15, mises à jour de dépendances). La référence
-  est réalignée sur le code là où les PR ne l'avaient pas fait :
-  - versions citées : EF Core et JwtBearer 10.0.15, Npgsql EF 10.0.4, Testcontainers 4.17 et
-    image `pgvector/pgvector:0.8.7-pg18` des tests d'API (architecture) ; Ollama 0.40.18 et
-    Garage v2.6.0, montés par Dependabot (exploitation) ; le serveur MCP compté parmi les
-    services facultatifs du compose ;
-  - schéma de la découverte (Configuration § 4.2) : SNMP v3, SSH, WinRM, Proxmox VE et vCenter,
-    faits le 2026-10-19 (CFG-51 à CFG-57), n'y sont plus « à venir » ; seul l'agent nomade l'est ;
-  - arborescence du frontend de l'architecture (§ 7), restée à l'état d'avant les modules :
-    rail d'espaces, palette, fiche commune, une configuration par pratique ;
-  - synthèse des règles : la console d'administration (ADM, 20 règles) et la navigation en
-    espaces (NAV, 9 règles) n'y étaient pas comptées ; elles le sont, toutes faites : 442 ✅,
-    23 🔜 ;
-  - README : la navigation en espaces, la palette « Aller à » et « + Nouveau », en français et
-    en anglais ;
-  - journal des versions : les 17 notes en attente dans `changelog.d/` versées dans « Non
-    publié », rangées par rubrique.
-- **Pourquoi** : la passe du lundi 2026-11-30 n'a pas eu lieu, et les mises à jour de
-  Dependabot ne touchent pas la documentation. Les notes de plusieurs rubriques (`### Modifié`
-  puis `### Corrigé` dans un même fichier) ne se versent pas correctement par
-  `scripts/changelog.py --assembler`, qui ne lit que la première rubrique et recopie les
-  suivantes dans le corps : l'assemblage est fait à part, et le défaut du script signalé.
-- **Vérifié le 2026-12-05** : les notes de la release v1.0.0 ne citent plus d'édition d'ITIL ;
-  l'aperçu social du dépôt est encore l'image de partage du 2026-11-27, celle du 2026-12-01
-  ([#470](https://github.com/chrraj7/S-Aloha/pull/470)) reste à téléverser par le mainteneur.
-- **Soldé du plan d'action** : Q2 (CI), fait le 2026-10-06 et étendu depuis ; la mention des
-  issues #120 à #126, toutes faites.
-- **Documentation** : `README.md`, `CHANGELOG.md`, `docs/action-plan.md`,
+- **What**: pass of the documentation routine over the merges from 2026-11-27 to 2026-12-01
+  (#436 to #483: navigation in spaces, workstream F15, dependency updates). The reference
+  is realigned with the code where the PRs had not done so:
+  - versions cited: EF Core and JwtBearer 10.0.15, Npgsql EF 10.0.4, Testcontainers 4.17 and
+    image `pgvector/pgvector:0.8.7-pg18` of the API tests (architecture); Ollama 0.40.18 and
+    Garage v2.6.0, raised by Dependabot (operations); the MCP server counted among the
+    optional services of the compose file;
+  - discovery diagram (Configuration § 4.2): SNMP v3, SSH, WinRM, Proxmox VE and vCenter,
+    done on 2026-10-19 (CFG-51 to CFG-57), are no longer “to come” there; only the roaming agent is;
+  - frontend tree of the architecture (§ 7), left in the state from before the modules:
+    rail of spaces, palette, common record, one configuration per practice;
+  - summary of the rules: the administration console (ADM, 20 rules) and the navigation in
+    spaces (NAV, 9 rules) were not counted there; they now are, all done: 442 ✅,
+    23 🔜;
+  - README: the navigation in spaces, the “Go to” palette and “+ New”, in French and
+    in English;
+  - changelog: the 17 notes pending in `changelog.d/` poured into “Unreleased”,
+    sorted by section.
+- **Why**: the Monday pass of 2026-11-30 did not take place, and Dependabot's
+  updates do not touch the documentation. The notes with several sections (`### Modifié`
+  then `### Corrigé` in the same file) are not poured correctly by
+  `scripts/changelog.py --assembler`, which reads only the first section and copies the
+  following ones into the body: the assembly is done separately, and the script's defect reported.
+- **Checked on 2026-12-05**: the notes of the v1.0.0 release no longer cite an edition of ITIL;
+  the repository's social preview is still the social image of 2026-11-27, that of 2026-12-01
+  ([#470](https://github.com/chrraj7/S-Aloha/pull/470)) remains to be uploaded by the maintainer.
+- **Settled from the action plan**: Q2 (CI), done on 2026-10-06 and extended since; the mention of
+  issues #120 to #126, all done.
+- **Documentation**: `README.md`, `CHANGELOG.md`, `docs/action-plan.md`,
   `docs/reference/architecture.md`, `docs/reference/operations.md`,
   `docs/reference/practices/readme.md`, `docs/reference/practices/service-configuration-management.md`
-- **Commit** : maintenance documentaire du 2026-12-05
+- **Commit**: documentation maintenance of 2026-12-05
