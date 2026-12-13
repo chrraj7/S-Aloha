@@ -23,7 +23,7 @@ export default function DirectoryPicker({ onPick, placeholder = 'Type at least 2
         <div className="raci-results">
           {results.map(r => (
             <div key={r.type + r.id} onClick={() => pick(r)}>
-              <AssigneeIcon type={r.type} /> {r.displayName} <span style={{ color: 'var(--text-secondary)' }}>({r.id})</span>
+              <AssigneeIcon type={r.type} /> {r.displayName} <span className="secondary">({r.id})</span>
             </div>
           ))}
         </div>

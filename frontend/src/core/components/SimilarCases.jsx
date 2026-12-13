@@ -11,9 +11,9 @@ export default function SimilarCases({ type, id, refreshKey, linkable = type ===
   const [hits, setHits] = useState(null)
   useEffect(() => { api.search.similar(type, id).then(setHits).catch(() => setHits([])) }, [type, id, refreshKey])
   return (
-    <div className="card" style={{ marginTop: 16 }}>
-      <h3 style={{ marginBottom: 4 }}>Similar cases</h3>
-      <p className="muted small" style={{ marginBottom: 10 }}>Published solutions, known errors and resolved incidents close to this one.</p>
+    <div className="card gap-above">
+      <h3 className="heading-tight">Similar cases</h3>
+      <p className="muted small para-gap">Published solutions, known errors and resolved incidents close to this one.</p>
       {hits === null ? <p className="muted small">Searching…</p>
         : <SearchHits hits={hits} empty="No similar case in the knowledge base." linkFrom={linkable ? { type, id } : null} />}
     </div>

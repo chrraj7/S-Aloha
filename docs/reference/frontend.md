@@ -646,7 +646,7 @@ the number of inline styles is capped, in total and per file (`INLINE_TOTAL`, `I
 through a class. The utilities that replace the most common inline styles are at the end of
 `styles.css`, where they win as those styles did: `.secondary` (secondary text, distinct from
 `.muted`, tertiary), `.push-right`, `.gap-above`, `.gap-below` (16 px), `.card-hint` (help under a card heading),
-`.gap-below-sm` (8 px), `.gap-above-sm` (8 px), `.gap-above-md` and `.gap-below-md` (12 px), `.gap-below-lg` (20 px), `.page-back` (back link above a title), `.tab-intro` (introduction of a settings
+`.gap-below-sm` (8 px), `.gap-above-sm` (8 px), `.gap-above-md` and `.gap-below-md` (12 px), `.gap-below-lg` (20 px), `.align-end`, `.page-back` (back link above a title), `.tab-intro` (introduction of a settings
 tab), `.para-gap` (paragraph followed by another), `.flush` (without a margin), `.field-date`, `.field-grow`,
 `.text-danger`, `.heading-tight` and `.heading-spaced` (bare h3 heading), `label.inline-check` (checkbox and its
 label on one line), `.auto-width` (checkbox of a “Choose” column), `.text-xs`,
@@ -656,9 +656,10 @@ through a component class (record of a problem, network discovery, record of a C
 and summary of an assessment, records of an article, an agreement, a perimeter, an incident and a request,
 request catalogue, overview of a project, platform settings, assisted CMDB, map panel, language
 model, “Search first”, staging asset, record of a change, tables of a project, assisted triage, comparison
-of assessments, standard change templates, links and comments of a record, administration pages and preferences, detail of a service, staging area, CI import, resilience, inventory, rebuild, root cause analyses, change schedule, follow-up of an improvement), never through an
-inline style; only a computed value stays there (indent of a CI according to its distance in the impact view, length of a
-summary bar). Removing a style never removes another attribute: roles, labels and identifiers are compared before and
+of assessments, standard change templates, links and comments of a record, administration pages and preferences, detail of a service, staging area, CI import, resilience, inventory, rebuild, root cause analyses, change schedule, follow-up of an improvement, common components of records and registers, emblem, board and burndown of an agile project), never through an
+inline style; only a computed value stays there (indent of a CI according to its distance in the impact view, length of a bar,
+position of a chart tooltip, size of a logo or of a band of the map), and the consistency test refuses an
+inline style made only of literals. Removing a style never removes another attribute: roles, labels and identifiers are compared before and
 after. Each pass is
 checked by screenshots before and after on a test stack, identical to the pixel. `--navy` was removed on
 2026-12-05: card headings go through `.card-title` (`.tight` under a

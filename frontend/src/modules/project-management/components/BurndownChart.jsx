@@ -47,7 +47,7 @@ export default function BurndownChart({ data, sprintName }) {
       <div className="chart-legend" aria-hidden>
         <span><i className="key series" />Remaining points</span>
         <span><i className="key reference" />Ideal</span>
-        <button className="btn ghost small" style={{ marginLeft: 'auto' }} onClick={() => setTable(v => !v)}>
+        <button className="btn ghost small push-right" onClick={() => setTable(v => !v)}>
           {table ? 'See the chart' : 'See the data'}</button>
       </div>
       {table ? (
