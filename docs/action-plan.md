@@ -121,7 +121,7 @@ le 2026-12-10 (README, produit, Soutenir).
 **Actions en attente (hors dépôt)** :
 
 - **Recette** : automatisée depuis le 2026-10-26 par le job **Recette** de la CI, sur une pile
-  neuve à chaque PR ([architecture § Intégration continue](reference/architecture.md#intégration-continue)).
+  neuve à chaque PR ([architecture § Intégration continue](reference/architecture.md#continuous-integration)).
   L'AMD reste un laboratoire d'essais à la demande (déployé le 2026-10-23 avec main jusqu'à
   #172 ; S3 et SMTP essayés le 2026-10-24), hors du chemin de fusion.
 - **WinRM** ([CFG-57](reference/practices/service-configuration-management.md)) à valider sur un
@@ -226,8 +226,8 @@ Détail : [sécurité § Points de durcissement](reference/security.md#hardening
 
 | # | Chantier | Qui |
 |---|---|---|
-| ~~Q1~~ | ~~**Tests** : socle en place (API : xUnit + Testcontainers ; frontend : Vitest), B1–B3 et M1, M2, M4–M6 couverts ; étendre aux scénarios R1–R6~~ — soldé le 2026-11-21 : les scénarios R1 à R6 de la [revue du 2026-10-06](archives/revue-fonctionnelle-2026-10-06.md) ont leur test — R1 `ValidationRulesTests.PRB_02_valeurs_fermees_du_module_problemes`, R2 et R3 `ValidationRulesTests.PRB_17_18_RACI_a_la_modification_et_date_d_achevement`, R4 `ValidationRulesTests.PRB_11_12_13_14_conditions_du_cycle_de_vie` et `TransitionsTests`, R5 `AuditTests` (réaffectation RACI d'une action comprise, [SOC-20](reference/business-rules.md#9-traçabilité-commentaires-administration)), R6 `DirectoryUnavailableTests` | code |
-| ~~Q2~~ | ~~**CI** : build backend et frontend, `python3 scripts/check-docs.py`~~ — fait le 2026-10-06, étendu depuis : tests de l'API, du conteneur `features` et de l'interface, documentation, images, Recette sur une pile neuve et DCO à chaque PR ([architecture § Intégration continue](reference/architecture.md#intégration-continue)) | code |
+| ~~Q1~~ | ~~**Tests** : socle en place (API : xUnit + Testcontainers ; frontend : Vitest), B1–B3 et M1, M2, M4–M6 couverts ; étendre aux scénarios R1–R6~~ — soldé le 2026-11-21 : les scénarios R1 à R6 de la [revue du 2026-10-06](archives/revue-fonctionnelle-2026-10-06.md) ont leur test — R1 `ValidationRulesTests.PRB_02_valeurs_fermees_du_module_problemes`, R2 et R3 `ValidationRulesTests.PRB_17_18_RACI_a_la_modification_et_date_d_achevement`, R4 `ValidationRulesTests.PRB_11_12_13_14_conditions_du_cycle_de_vie` et `TransitionsTests`, R5 `AuditTests` (réaffectation RACI d'une action comprise, [SOC-20](reference/business-rules.md#9-traceability-comments-administration)), R6 `DirectoryUnavailableTests` | code |
+| ~~Q2~~ | ~~**CI** : build backend et frontend, `python3 scripts/check-docs.py`~~ — fait le 2026-10-06, étendu depuis : tests de l'API, du conteneur `features` et de l'interface, documentation, images, Recette sur une pile neuve et DCO à chaque PR ([architecture § Intégration continue](reference/architecture.md#continuous-integration)) | code |
 | Q4 | Créer les issues GitHub des sections 1 à 7 et les lier ici ; premières **good first issue** ouvertes le 2026-10-19 pour la communauté : [#120](https://github.com/chrraj7/S-Aloha/issues/120) à [#126](https://github.com/chrraj7/S-Aloha/issues/126), toutes faites ([#126](https://github.com/chrraj7/S-Aloha/issues/126) le 2026-11-24) | action |
 | ~~Q5~~ | ~~Mesure de la couverture de tests (coverlet) publiée en CI, sans seuil bloquant~~ — fait le 2026-11-03 ([#123](https://github.com/chrraj7/S-Aloha/issues/123), [architecture § 9](reference/architecture.md#9-tests))  ; `dotnet format` fait le 2026-12-07 (décision du mainteneur : reformater et imposer) : `.editorconfig` fidèle au style compact du code, code C# reformaté (blancs seulement), contrôle `dotnet format whitespace --folder --verify-no-changes` dans le job API ([architecture § 9](reference/architecture.md#9-tests)) — soldé | code |
 | ~~Q6~~ | ~~`.dockerignore` pour `backend` et `frontend`~~ — soldé le 2026-10-26 ([audit du 2026-10-16](archives/audit-code-2026-10-16.md) § 9, [#120](https://github.com/chrraj7/S-Aloha/issues/120)) : contexte de construction limité aux sources ([exploitation](reference/operations.md)) | code |
@@ -242,7 +242,7 @@ restantes sont spécifiées règle par règle dans [`reference/practices/`](refe
 
 | # | Processus | Enrichissement | Règles |
 |---|---|---|---|
-| ~~F2~~ | Incidents, Problèmes | ~~Service et catégorie tirés du catalogue et d'un référentiel~~ — soldé le 2026-10-19 | [SOC-27](reference/business-rules.md#9-traçabilité-commentaires-administration), [SLM-10](reference/practices/service-level-management.md) |
+| ~~F2~~ | Incidents, Problèmes | ~~Service et catégorie tirés du catalogue et d'un référentiel~~ — soldé le 2026-10-19 | [SOC-27](reference/business-rules.md#9-traceability-comments-administration), [SLM-10](reference/practices/service-level-management.md) |
 | ~~F3~~ | Demandes | ~~Tâches d'exécution créées depuis le modèle~~ — soldé le 2026-10-23 (REQ-24, REQ-25) | [REQ-24, REQ-25](reference/practices/service-request-management.md) |
 | ~~F5~~ | Configuration | ~~Import en masse, attributs par type de CI, exactitude de la CMDB~~ — soldé le 2026-11-04 : import et attributs faits le 2026-10-23, exactitude de la CMDB le 2026-10-23 ([#124](https://github.com/chrraj7/S-Aloha/issues/124), CFG-32), CI à vérifier dans la console le 2026-11-03 ([#125](https://github.com/chrraj7/S-Aloha/issues/125)) | [CFG-16, CFG-30](reference/practices/service-configuration-management.md) |
 | ~~F7~~ | Tous | ~~Pièces jointes, notifications par courriel~~ — soldé le 2026-10-23 (indexation des pièces jointes à arbitrer : RAG-12) | [SOC-22, SOC-25](reference/business-rules.md#8-notifications) |
@@ -465,7 +465,7 @@ ouverts en issues :
   MCP lisent les registres. La pagination de l'étape 3a garde le corps de la réponse (un
   tableau) et rend le total à part ; à confirmer dans la PR de l'étape.
 - **Règles nouvelles** écrites avant le code, dans la même PR : blocs de la console (étape 2,
-  [règles métier § 2](reference/business-rules.md#2-consoles-par-rôle)), décisions par lot du sas
+  [règles métier § 2](reference/business-rules.md#2-consoles-per-role)), décisions par lot du sas
   (étape 4b), alerte de changement de clé (étape 5).
 - Pour les agents cloud, les règles de découpage de F14 s'appliquent : 10 fichiers au plus par
   PR, documentation comprise.

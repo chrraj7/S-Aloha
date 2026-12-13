@@ -38,7 +38,7 @@ projets.
 ## 3. Données
 
 Champs communs (référence `AMI-AAAA-NNNN`, titre = opportunité, description, statut,
-porteur AD, créateur, dates) : [socle](../business-rules.md#5-règles-communes-aux-processus).
+porteur AD, créateur, dates) : [socle](../business-rules.md#5-rules-shared-by-the-practices).
 
 | Champ | Type | Oblig. | Valeurs / règle | Statut |
 |---|---|---|---|---|

@@ -61,7 +61,7 @@ migré sur `Record`.
   admises) et effacent les dates de transition à la réouverture : les défauts R1 et M4 du
   module Problèmes ne s'y reproduisent pas.
 - `Core/Links` devient la troisième exception à la règle « le socle ne connaît pas les
-  modules », documentée dans [`architecture.md`](../reference/architecture.md#3-organisation-du-code--socle-et-modules).
+  modules », documentée dans [`architecture.md`](../reference/architecture.md#3-code-organisation-core-and-modules).
 - Les liens n'ont pas de clé étrangère : leur intégrité est tenue par l'API (suppression
   avec l'enregistrement, lien orphelin ignoré à la lecture).
 - Onze tables nouvelles : `EnsureCreated` ne les crée pas sur une base existante. La

@@ -47,7 +47,7 @@ l'autorité** ; S-Aloha prépare le contenu, rappelle les échéances et enregis
 ## 3. Données
 
 Déclaration réglementaire (`RegulatoryNotifications`, `DRG-AAAA-NNNN`) ; champs communs :
-[socle](../business-rules.md#5-règles-communes-aux-processus).
+[socle](../business-rules.md#5-rules-shared-by-the-practices).
 
 | Champ | Type | Oblig. | Valeurs / règle | Statut |
 |---|---|---|---|---|

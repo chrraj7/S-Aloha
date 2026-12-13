@@ -1,274 +1,273 @@
-# 📐 Règles métier
+# 📐 Business rules
 
-> Le référentiel fonctionnel de S-Aloha : ce que la plateforme fait, et ce qu'elle doit
-> faire. Ce document porte le **socle commun** ; chaque pratique ITIL a son document dans
-> [`practices/`](practices/readme.md), sur le même gabarit. <!-- site:hors -->À lire avant toute
-> modification de logique ; à mettre à jour **dans le même commit** que le code
+> S-Aloha's functional reference: what the platform does, and what it must
+> do. This document covers the **shared core**; each ITIL practice has its document in
+> [`practices/`](practices/readme.md), on the same template. <!-- site:hors -->To read before any
+> change of logic; to update **in the same commit** as the code
 > ([ADR-0002](../decisions/adr-0002-documentation-in-the-repository.md)).<!-- /site:hors -->
 
-<sub>[← Documentation](../readme.md) · [Produit](product.md) · [Règles métier](business-rules.md) · [Architecture](architecture.md) · [Base de données](database.md) · [Frontend](frontend.md) · [Exploitation](operations.md) · [Sécurité](security.md) · [Glossaire](glossary.md)</sub>
+<sub>[← Documentation](../readme.md) · [Product](product.md) · [Business rules](business-rules.md) · [Architecture](architecture.md) · [Database](database.md) · [Frontend](frontend.md) · [Operations](operations.md) · [Security](security.md) · [Glossary](glossary.md)</sub>
 
-<!-- site:hors -->**Pour implémenter une règle** (contributeur ou agent de code) : lire d'abord le § 3 (conventions), puis le document de la
-pratique concernée. Une règle **🔜 à implémenter** s'implémente avec son test, et passe en
-**✅** dans la même pull request ; une règle **✅** décrit le comportement actuel : ne pas
-le « corriger » sans modifier d'abord la règle.<!-- /site:hors -->
+<!-- site:hors -->**To implement a rule** (contributor or coding agent): read § 3 (conventions) first, then the document of the
+practice concerned. A **🔜 to implement** rule is implemented with its test, and moves to
+**✅** in the same pull request; a **✅** rule describes the current behaviour: do not
+“correct” it without first changing the rule.<!-- /site:hors -->
 
-## 1. Rôles et droits
+## 1. Roles and rights
 
-Les rôles applicatifs sont dérivés de l'appartenance aux **groupes Active Directory** définis dans `backend/appsettings.json` (section `Ldap:Groups`). Un utilisateur hors de ces groupes ne peut pas se connecter.
+The application roles are derived from membership of the **Active Directory groups** defined in `backend/appsettings.json` (`Ldap:Groups` section). A user outside these groups cannot sign in.
 
-| Capacité | User | Manager | Admin |
+| Capability | User | Manager | Admin |
 |---|---|---|---|
-| Se connecter, consulter tous les enregistrements et le reporting | ✔ | ✔ | ✔ |
-| Créer et modifier problèmes (déclaration), analyses, actions, incidents, demandes, changements, CI, articles, améliorations | ✔ | ✔ | ✔ |
-| Qualifier un problème (statut, cause racine, contournement) | ✘ | ✔ | ✔ |
-| Décisions de gestionnaire : autoriser/rejeter un changement, approuver/rejeter une demande, publier un article, valider/abandonner une amélioration | ✘ | ✔ | ✔ |
-| Tenir le catalogue des services et les SLA | ✘ | ✔ | ✔ |
-| Relier deux enregistrements (et retirer un lien), relier deux CI | ✔ | ✔ | ✔ |
-| Supprimer une analyse ou une action corrective | ✘ | ✔ | ✔ |
-| Supprimer tout autre enregistrement | ✘ | ✘ | ✔ |
+| Sign in, view all the records and reporting | ✔ | ✔ | ✔ |
+| Create and modify problems (reporting), analyses, actions, incidents, requests, changes, CIs, articles, improvements | ✔ | ✔ | ✔ |
+| Qualify a problem (status, root cause, workaround) | ✘ | ✔ | ✔ |
+| Manager decisions: authorise/reject a change, approve/reject a request, publish an article, validate/abandon an improvement | ✘ | ✔ | ✔ |
+| Keep the service catalogue and the SLAs | ✘ | ✔ | ✔ |
+| Link two records (and remove a link), relate two CIs | ✔ | ✔ | ✔ |
+| Delete an analysis or a corrective action | ✘ | ✔ | ✔ |
+| Delete any other record | ✘ | ✘ | ✔ |
 
-Le détail par pratique (et les droits à venir) est au § 2 de chaque document de
+The detail per practice (and the rights to come) is in § 2 of each document of
 [`practices/`](practices/readme.md).
 
-Si un utilisateur appartient à plusieurs groupes, le rôle le plus élevé est retenu (ordre d'évaluation : Admin > Manager > User).
+If a user belongs to several groups, the highest role is kept (order of evaluation: Admin > Manager > User).
 
-**Périmètres** ([périmètres](perimeters.md), ADR-0014) : le rôle AD donne l'**accès** et le
-statut d'Admin ; Manager et User s'exercent **par périmètre**, selon les affectations
-(directes ou par groupe AD). « Consulter tous les enregistrements » se lit « ceux de ses
-périmètres », plus le catalogue des services et les articles publiés ; une décision de
-gestionnaire exige d'être Manager du périmètre de l'enregistrement. Un compte sans aucune
-affectation garde son rôle AD sur le périmètre « Organisation ».
+**Perimeters** ([perimeters](perimeters.md), ADR-0014): the AD role gives **access** and the
+Admin status; Manager and User apply **per perimeter**, according to the assignments
+(direct or through an AD group). “View all the records” reads “those of one's
+perimeters”, plus the service catalogue and the published articles; a manager
+decision requires being Manager of the record's perimeter. An account without any
+assignment keeps its AD role on the “Organisation” perimeter.
 
-Ces rôles valent aujourd'hui pour toute la plateforme. Leur limitation à des **périmètres**
-(direction, site, entité) est spécifiée dans [périmètres](perimeters.md) (PER-01 à PER-12, à
-implémenter).
+The rights are scoped by **perimeter** (department, site, entity) as specified in
+[perimeters](perimeters.md) (PER-01 to PER-13).
 
-L'identité retenue est le `sAMAccountName` renvoyé par l'annuaire, quelle que soit la casse saisie à la connexion ; les comparaisons d'identifiants (« Mes … » de la console, actions affectées) ignorent la casse.
+The identity kept is the `sAMAccountName` returned by the directory, whatever the case typed at sign-in; comparisons of identifiers (the console's “My …”, assigned actions) ignore case.
 
-**Rôles applicatifs et rôles ITIL.** ITIL définit des rôles par pratique (gestionnaire des
-incidents, autorité de changement, propriétaire de service…). S-Aloha les porte par les
-trois rôles applicatifs : **Manager** = gestionnaire de pratique et autorité de décision,
-**User** = intervenant (support, exploitation, études), **Admin** = administrateur de la
-plateforme. Chaque document de pratique précise la correspondance.
+**Application roles and ITIL roles.** ITIL defines roles per practice (incident
+manager, change authority, service owner…). S-Aloha carries them through the
+three application roles: **Manager** = practice manager and decision authority,
+**User** = technician (support, operations, development), **Admin** = platform
+administrator. Each practice document gives the correspondence.
 
-## 2. Consoles par rôle
+## 2. Consoles per role
 
-Chaque rôle dispose de sa propre console (page d'accueil « Ma console »), **orientée action** : le contenu est organisé en groupes, dans l'ordre où il faut les traiter ; un bloc n'apparaît que s'il contient des éléments.
+Each role has its own console (“My console” home page), **action-oriented**: the content is organised in groups, in the order in which they must be handled; a block only appears if it contains items.
 
-| Groupe | Bloc | Visible par |
+| Group | Block | Visible to |
 |---|---|---|
-| **Urgent** | Mes actions en retard (échéance dépassée) | Tous |
-| | Incidents majeurs en cours (ni Résolu ni Clos) | Manager, Admin |
-| | Incidents dont le SLA est en risque ou dépassé (INC-24) : les miens ; ceux des périmètres gérés, hors des miens (un incident n'est compté qu'une fois) | Tous ; Manager, Admin |
-| | Pannes probables du tri assisté ([TRI-07](assisted-ticket-triage.md)), ouvertes, des périmètres gérés : une ligne par panne (« 4 incidents ouverts sur Messagerie », depuis quand), qui mène au parent proposé ; le tri assisté activé | Manager, Admin |
-| | Clés d'hôte SSH et certificats changés ([CFG-53](practices/service-configuration-management.md)) des périmètres gérés : la découverte refuse la connexion tant que l'Admin n'a pas vérifié l'empreinte ; une ligne par hôte, depuis quand ; elle mène à l'onglet des clés de la découverte | Manager, Admin |
-| **Décisions** | Décisions en attente : changements Demandé/Évalué, demandes Soumise, améliorations Proposée | Manager, Admin |
-| | Problèmes à qualifier (statut Nouveau) | Manager, Admin |
-| | Propositions de la CMDB assistée à décider ([CMA-03](assisted-cmdb.md#3-rules)), par tâche (renommer, normaliser, relier…), des périmètres gérés ; la fonctionnalité activée | Manager, Admin |
-| **Relances** | Actions en retard toutes équipes, changements à relancer (CHG-30, CHG-31), demandes et projets en retard (à relancer) | Manager, Admin |
-| | Erreurs connues sans action corrective | Manager, Admin |
-| | Demandes en retard (REQ-30) | Manager, Admin |
-| | Projets hors tolérance (délai, coût, fin prévue) ou à jalons en retard (PRJ-34) | Manager, Admin ; le chef de projet pour les siens |
-| | Revues échues : articles Publié et SLA En vigueur dont la date de revue est passée, évaluations NIS 2 validées à renouveler (NIS-16) | Manager, Admin |
-| **Mon travail** | Mes actions en cours (non en retard) | Tous |
-| | Mes incidents, demandes, changements et améliorations ouverts (dont je suis le responsable) | Tous |
-| **À suivre** | Mes problèmes déclarés encore ouverts | Tous |
-| | Analyses en cours sans cause racine | Manager, Admin |
+| **Urgent** | My overdue actions (deadline passed) | Everyone |
+| | Major incidents in progress (neither Resolved nor Closed) | Manager, Admin |
+| | Incidents whose SLA is at risk or breached (INC-24): mine; those of the managed perimeters, other than mine (an incident is only counted once) | Everyone; Manager, Admin |
+| | Assisted triage's probable outages ([TRI-07](assisted-ticket-triage.md)), open, of the managed perimeters: one line per outage (“4 open incidents on Email”, since when), which leads to the proposed parent; with assisted triage turned on | Manager, Admin |
+| | Changed SSH host keys and certificates ([CFG-53](practices/service-configuration-management.md)) of the managed perimeters: discovery refuses the connection until the Admin has checked the fingerprint; one line per host, since when; it leads to discovery's keys tab | Manager, Admin |
+| **Decisions** | Pending decisions: changes Requested/Assessed, requests Submitted, improvements Proposed | Manager, Admin |
+| | Problems to qualify (New status) | Manager, Admin |
+| | Assisted CMDB proposals to decide ([CMA-03](assisted-cmdb.md#3-rules)), per task (rename, normalise, relate…), of the managed perimeters; with the feature turned on | Manager, Admin |
+| **Follow-ups** | Overdue actions of all teams, changes to chase (CHG-30, CHG-31), overdue requests and projects (to chase) | Manager, Admin |
+| | Known errors without a corrective action | Manager, Admin |
+| | Overdue requests (REQ-30) | Manager, Admin |
+| | Projects out of tolerance (schedule, cost, forecast end) or with overdue milestones (PRJ-34) | Manager, Admin; the project manager for their own |
+| | Reviews due: Published articles and In effect SLAs whose review date has passed, validated NIS 2 assessments to renew (NIS-16) | Manager, Admin |
+| **My work** | My actions in progress (not overdue) | Everyone |
+| | My open incidents, requests, changes and improvements (of which I am the owner) | Everyone |
+| **To follow up** | My reported problems still open | Everyone |
+| | Analyses in progress without a root cause | Manager, Admin |
 
-En tête de console, des **tuiles de synthèse** comptent les éléments de chaque groupe à
-traiter (Urgent, Décisions, Relances, Mon travail ; les deux du milieu pour Manager et
-Admin) et mènent au groupe, dont l'adresse garde l'ancre ; une tuile à zéro s'efface et n'est plus
-un lien (son groupe n'est pas affiché), son chiffre restant lisible. La légende d'Urgent dit ce que le
-rôle y trouve : retards, pannes et incidents majeurs pour Manager et Admin, ses retards et ses SLA
-en risque pour l'Utilisateur. Le sas de
-staging y compte pour ses actifs à traiter (une décision par actif). Sans rien à traiter :
-« Tout est à jour ».
+At the top of the console, **summary tiles** count the items of each group to
+handle (Urgent, Decisions, Follow-ups, My work; the two in the middle for Manager and
+Admin) and lead to the group, whose address keeps the anchor; a tile at zero fades and is no longer
+a link (its group is not shown), its figure staying readable. Urgent's caption says what the
+role finds there: delays, outages and major incidents for Manager and Admin, their delays and their SLAs
+at risk for the User. The staging
+area counts there for its assets to handle (one decision per asset). With nothing to handle:
+“All up to date”.
 
-La console d'un **Admin** est celle d'un Manager, avec le même contenu : une console
-d'administration propre reste à définir (A1, § 9).
+An **Admin**'s console is that of a Manager, with the same content: a dedicated
+administration console remains to be defined (A1, § 9).
 
-Les **indicateurs de volumétrie** (totaux problèmes/actions/analyses, déclarants distincts, dernière activité) ne relèvent pas de l'action : ils sont sur la page **Reporting**, accessible à tous les rôles.
+The **volume indicators** (totals of problems/actions/analyses, distinct reporters, last activity) are not about action: they are on the **Reporting** page, open to every role.
 
-La composition des blocs est décidée **côté serveur** (`GET /api/console`) à partir du rôle porté par le jeton : un client ne peut pas obtenir un bloc qui ne correspond pas à son rôle.
+The composition of the blocks is decided **on the server side** (`GET /api/console`) from the role carried by the token: a client cannot obtain a block that does not match its role.
 
-La page de la console demande des **listes plafonnées** (`limit`, 1 à 50) : chaque liste ne garde que ses premières lignes et son total est rendu à part (`totals`, sous le nom de la liste ; « mes actions » en retard et en cours séparément) ; les tuiles comptent les totaux. Sans `limit`, la réponse est entière : le serveur MCP et l'application mobile la lisent ainsi (chantier F15, constat 2).
+The console page asks for **capped lists** (`limit`, 1 to 50): each list only keeps its first lines and its total is returned separately (`totals`, under the list's name; “my actions” overdue and in progress separately); the tiles count the totals. Without `limit`, the response is whole: the MCP server and the mobile app read it that way (work stream F15, finding 2).
 
-Les blocs **à venir** propres à chaque pratique (SLA en risque, demandes en retard,
-changements sans revue post-implémentation…) sont décrits au § 8 de chaque document de
-pratique ; ils rejoignent le groupe indiqué.
+The **upcoming** blocks specific to each practice (SLA at risk, overdue requests,
+changes without a post-implementation review…) are described in § 8 of each practice
+document; they join the group indicated.
 
-## 3. Conventions de ce référentiel
+## 3. Conventions of this reference
 
-### Statut des règles
+### Status of the rules
 
-| Marque | Sens | Ce que fait le contributeur |
+| Mark | Meaning | What the contributor does |
 |---|---|---|
-| ✅ | **Implémentée** : comportement actuel de la plateforme | La respecter ; la modifier seulement si la règle elle-même change |
-| 🔜 | **À implémenter** : comportement cible | L'implémenter avec un test d'API (et d'interface si visible), puis passer la marque à ✅ dans la même PR |
+| ✅ | **Implemented**: the platform's current behaviour | Respect it; change it only if the rule itself changes |
+| 🔜 | **To implement**: target behaviour | Implement it with an API test (and an interface test if visible), then move the mark to ✅ in the same PR |
 
-### Identifiants
+### Identifiers
 
-Chaque règle porte un identifiant **stable** : `<PRÉFIXE>-<NN>` (`INC-07`, `CHG-12`). Un
-identifiant n'est jamais réattribué : une règle abandonnée reste listée avec la mention
-*retirée*. Les tests, commits et pull requests citent l'identifiant
-(« Implémente INC-12 »).
+Each rule carries a **stable** identifier: `<PREFIX>-<NN>` (`INC-07`, `CHG-12`). An
+identifier is never reassigned: an abandoned rule stays listed with the mention
+*withdrawn*. Tests, commits and pull requests cite the identifier
+(“Implements INC-12”).
 
-| Préfixe | Document |
+| Prefix | Document |
 |---|---|
-| `SOC` | Socle commun (ce document, § 5 à 9) |
-| `PRB` | [Gestion des problèmes](practices/problem-management.md) |
-| `INC` | [Gestion des incidents](practices/incident-management.md) |
-| `REQ` | [Gestion des demandes de service](practices/service-request-management.md) |
-| `CHG` | [Habilitation des changements](practices/change-enablement.md) |
-| `CFG` | [Gestion de la configuration](practices/service-configuration-management.md) |
-| `SLM` | [Gestion des niveaux de service](practices/service-level-management.md) |
-| `KB` | [Gestion des connaissances](practices/knowledge-management.md) |
-| `CSI` | [Amélioration continue](practices/continual-improvement.md) |
-| `NIS` | [Conformité NIS 2](practices/nis2-compliance.md) |
-| `DRG` | [Déclarations réglementaires](practices/regulatory-notifications.md) |
-| `REF` | [Évaluations sur référentiels importés](practices/imported-framework-assessments.md) : chantier abandonné le 2026-12-05, règles *retirées* |
-| `RAG` | [Recherche](search.md) (capacité transverse) |
-| `OPT` | [Fonctionnalités optionnelles](optional-features.md) : activation, contrat avec le conteneur des fonctionnalités, modèle de langage |
-| `TRI` | [Tri assisté des tickets](assisted-ticket-triage.md) (fonctionnalité optionnelle) |
-| `CMA` | [CMDB assistée](assisted-cmdb.md) (fonctionnalité optionnelle) |
-| `MCP` | [Serveur MCP](mcp-server.md) (fonctionnalité optionnelle) |
+| `SOC` | Shared core (this document, § 5 to 9) |
+| `PRB` | [Problem management](practices/problem-management.md) |
+| `INC` | [Incident management](practices/incident-management.md) |
+| `REQ` | [Service request management](practices/service-request-management.md) |
+| `CHG` | [Change enablement](practices/change-enablement.md) |
+| `CFG` | [Service configuration management](practices/service-configuration-management.md) |
+| `SLM` | [Service level management](practices/service-level-management.md) |
+| `KB` | [Knowledge management](practices/knowledge-management.md) |
+| `CSI` | [Continual improvement](practices/continual-improvement.md) |
+| `NIS` | [NIS 2 compliance](practices/nis2-compliance.md) |
+| `DRG` | [Regulatory notifications](practices/regulatory-notifications.md) |
+| `REF` | [Assessments on imported frameworks](practices/imported-framework-assessments.md): work stream abandoned on 2026-12-05, rules *withdrawn* |
+| `RAG` | [Search](search.md) (cross-cutting capability) |
+| `OPT` | [Optional features](optional-features.md): activation, contract with the features container, language model |
+| `TRI` | [Assisted ticket triage](assisted-ticket-triage.md) (optional feature) |
+| `CMA` | [Assisted CMDB](assisted-cmdb.md) (optional feature) |
+| `MCP` | [MCP server](mcp-server.md) (optional feature) |
 
-### Lots
+### Batches
 
-Les règles 🔜 sont rangées par **lot**, qui donne l'ordre d'implémentation :
+The 🔜 rules are sorted by **batch**, which gives the order of implementation:
 
-| Lot | Contenu | Pourquoi d'abord |
+| Batch | Content | Why first |
 |---|---|---|
-| **1** | Robustesse et cohérence : validations, transitions contraintes, écarts connus | Ce que la plateforme affiche doit être juste avant d'en faire plus |
-| **2** | Pratique ITIL complète : délais et SLA mesurés, escalade, revues, catalogue | Ce qui donne à chaque pratique sa profondeur ITIL ; le cœur en est fait (2026-10-16) |
-| **3** | Confort et industrialisation : automatismes, import, enquêtes, tableaux avancés | Utile, non bloquant |
+| **1** | Robustness and consistency: validations, constrained transitions, known gaps | What the platform shows must be right before doing more |
+| **2** | Complete ITIL practice: measured times and SLAs, escalation, reviews, catalogue | What gives each practice its ITIL depth; its core is done (2026-10-16) |
+| **3** | Comfort and industrialisation: automation, import, surveys, advanced tables | Useful, not blocking |
 
-<!-- site:hors -->Le [plan d'action](../action-plan.md) reste la liste des chantiers ; il renvoie aux
-identifiants de règles.<!-- /site:hors -->
+<!-- site:hors -->The [action plan](../action-plan.md) remains the list of work streams; it refers to the
+rule identifiers.<!-- /site:hors -->
 
-### Gabarit d'un document de pratique
+### Template of a practice document
 
-Tous les documents de [`practices/`](practices/readme.md) suivent le même plan : 1. Objectif
-et périmètre · 2. Rôles et droits · 3. Données · 4. Cycle de vie · 5. Règles de gestion ·
-6. Délais, calculs et alertes · 7. Liens avec les autres pratiques · 8. Console et
-indicateurs · 9. API · 10. Scénarios d'acceptation.
+All the documents of [`practices/`](practices/readme.md) follow the same outline: 1. Purpose
+and scope · 2. Roles and rights · 3. Data · 4. Lifecycle · 5. Management rules ·
+6. Times, computations and alerts · 7. Links with the other practices · 8. Console and
+indicators · 9. API · 10. Acceptance scenarios.
 
-## 4. Les pratiques
+## 4. The practices
 
-Référentiel : les **pratiques ITIL** ([ADR-0007](../decisions/adr-0007-itil-practices-and-common-core.md)).
+Framework: the **ITIL practices** ([ADR-0007](../decisions/adr-0007-itil-practices-and-common-core.md)).
 
-| Pratique | Document | Objet | Maturité |
+| Practice | Document | Purpose | Maturity |
 |---|---|---|---|
-| Gestion des incidents | [gestion-des-incidents](practices/incident-management.md) | Rétablir le service au plus vite | Complète |
-| Gestion des demandes de service | [gestion-des-demandes](practices/service-request-management.md) | Traiter les demandes prédéfinies des utilisateurs | Complète |
-| Gestion des problèmes | [gestion-des-problemes](practices/problem-management.md) | Supprimer les causes des incidents | Complète |
-| Habilitation des changements | [habilitation-des-changements](practices/change-enablement.md) | Faire réussir les changements | Complète |
-| Gestion de la configuration | [gestion-de-la-configuration](practices/service-configuration-management.md) | Connaître les CI et leurs dépendances | Complète |
-| Gestion des niveaux de service | [gestion-des-niveaux-de-service](practices/service-level-management.md) | Fixer et mesurer les engagements | Complète |
-| Gestion des connaissances | [gestion-des-connaissances](practices/knowledge-management.md) | Capitaliser et réutiliser | Complète |
-| Amélioration continue | [amelioration-continue](practices/continual-improvement.md) | Améliorer en continu | Complète |
-| Conformité NIS 2 (sécurité de l'information) | [conformite-nis2](practices/nis2-compliance.md) | Évaluer la conformité au Référentiel Cyber France | Complète |
-| Gestion de projet | [gestion-de-projet](practices/project-management.md) | Faire aboutir les projets de la DSI | Complète |
-| Déclarations réglementaires (sécurité de l'information) | [declarations-reglementaires](practices/regulatory-notifications.md) | Déclarer les incidents cyber aux autorités dans les délais (NIS 2, RGPD) | Spécifiée |
+| Incident management | [incident-management](practices/incident-management.md) | Restore the service as quickly as possible | Complete |
+| Service request management | [service-request-management](practices/service-request-management.md) | Handle the users' predefined requests | Complete |
+| Problem management | [problem-management](practices/problem-management.md) | Remove the causes of incidents | Complete |
+| Change enablement | [change-enablement](practices/change-enablement.md) | Make changes succeed | Complete |
+| Service configuration management | [service-configuration-management](practices/service-configuration-management.md) | Know the CIs and their dependencies | Complete |
+| Service level management | [service-level-management](practices/service-level-management.md) | Set and measure the commitments | Complete |
+| Knowledge management | [knowledge-management](practices/knowledge-management.md) | Capitalise and reuse | Complete |
+| Continual improvement | [continual-improvement](practices/continual-improvement.md) | Improve continually | Complete |
+| NIS 2 compliance (information security) | [nis2-compliance](practices/nis2-compliance.md) | Assess compliance with the French Cyber Framework | Complete |
+| Project management | [project-management](practices/project-management.md) | Deliver the IT department's projects | Complete |
+| Regulatory notifications (information security) | [regulatory-notifications](practices/regulatory-notifications.md) | Notify cyber incidents to the authorities on time (NIS 2, GDPR) | Specified |
 
 ```mermaid
 flowchart LR
-    INC[Incident] -- "cause inconnue, récurrence" --> PRB[Problème]
-    PRB -- "erreur connue" --> KB[Article]
-    PRB -- "correctif" --> CHG[Changement]
+    INC[Incident] -- "unknown cause, recurrence" --> PRB[Problem]
+    PRB -- "known error" --> KB[Article]
+    PRB -- "fix" --> CHG[Change]
     INC -- "solution" --> KB
-    REQ[Demande] -- "si modification" --> CHG
-    CHG -- "touche" --> CI[CI]
-    INC -- "affecte" --> CI
-    CI -- "supporte" --> SVC[Service]
-    SVC -- "engagements" --> SLA[SLA]
-    INC -- "mesuré contre" --> SLA
-    SLA -- "écart" --> CSI[Amélioration]
-    PRB -- "tendance" --> CSI
-    EVA[Évaluation NIS 2] -- "écart" --> CSI
-    PRJ[Projet] -- "mise en production" --> CHG
-    INC -- "cyber, à déclarer" --> DRG[Déclaration réglementaire]
+    REQ[Request] -- "if modification" --> CHG
+    CHG -- "touches" --> CI[CI]
+    INC -- "affects" --> CI
+    CI -- "supports" --> SVC[Service]
+    SVC -- "commitments" --> SLA[SLA]
+    INC -- "measured against" --> SLA
+    SLA -- "gap" --> CSI[Improvement]
+    PRB -- "trend" --> CSI
+    EVA[NIS 2 assessment] -- "gap" --> CSI
+    PRJ[Project] -- "release" --> CHG
+    INC -- "cyber, to notify" --> DRG[Regulatory notification]
 ```
 
-## 5. Règles communes aux processus
+## 5. Rules shared by the practices
 
-S'appliquent à toutes les pratiques : toutes reposent sur le socle `Core/Records` de l'API
-(`Record`, `RecordController`), problèmes compris depuis le 2026-10-12.
+Apply to every practice: all of them rest on the API's `Core/Records` core
+(`Record`, `RecordController`), problems included since 2026-10-12.
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| SOC-01 | **Référence** `XXX-AAAA-NNNN` par processus (PRB, INC, REQ, CHG, CI, SVC, SLA, KB, AMI) : plus grand numéro de l'année + 1 ; un numéro supprimé n'est pas réattribué, sauf s'il était le dernier de l'année ; en cas de création simultanée, nouvelle tentative (jusqu'à 10) | ✅ | |
-| SOC-02 | **Valeurs fermées** : statut, type, risque, impact… hors liste ⇒ 400 avec la liste des valeurs admises. Le titre est obligatoire | ✅ | 1 |
-| SOC-03 | **Statut de création** imposé par le processus (on ne crée pas un changement « Autorisé ») ; exceptions : CI et services, inventaires dont le statut est choisi à la saisie | ✅ | |
-| SOC-04 | **Transitions** : statuts réservés aux gestionnaires ⇒ 403 pour un User ; conditions propres à chaque processus ⇒ 400 avec le motif. Une pratique sans tableau § 4 garde des transitions libres | ✅ | |
-| SOC-05 | **Transitions contraintes** : seules les transitions du tableau § 4 de chaque pratique sont permises ; toute autre ⇒ 400 « Transition de *A* vers *B* non permise », avec les statuts accessibles depuis *A* (ou « statut final »), y compris pour un gestionnaire. Les retours décidés par l'API (article retouché, changement modifié, première analyse d'un problème) ne passent pas par ce contrôle. L'interface ne propose que le statut courant et ses successeurs (`GET …/transitions`). Un Admin peut forcer une transition avec un motif obligatoire, tracé au journal d'audit (SOC-20). Côté API : `PUT …?force=true&reason=…` ; un non-Admin qui force ⇒ 403, un motif vide ⇒ 400 ; les conditions du statut visé restent exigées | ✅ | 1 |
-| SOC-06 | Les **conditions d'un statut** sont vérifiées à l'entrée dans le statut **et à chaque modification ultérieure** (vider la résolution d'un incident résolu ⇒ 400) | ✅ | |
-| SOC-07 | **Longueurs** : un texte qui dépasse la taille de sa colonne ⇒ 400, champ et limite indiqués | ✅ | |
-| SOC-08 | **Dates de transition** (`ResolvedAt`, `ClosedAt`, `AuthorizedAt`…) posées à l'entrée du statut et **effacées à la sortie** (réouverture) | ✅ | |
-| SOC-09 | **Responsable** : un utilisateur ou groupe AD (assigné, propriétaire, porteur selon le processus) ; « Mes … » compare les identifiants sans tenir compte de la casse | ✅ | |
-| SOC-10 | **Responsable groupe** : un enregistrement dont le responsable est un **groupe AD** apparaît dans « Mon travail » de chaque membre du groupe (groupes de l'utilisateur portés par le jeton à la connexion) — résout M3. Groupes **directs** de l'utilisateur (`memberOf`), pas les groupes imbriqués ; un responsable de type Groupe ne désigne jamais un compte homonyme | ✅ | |
-| SOC-11 | **Recherche** (titre, référence) insensible à la casse ; filtres `status`, `q`, `owner` sur chaque registre | ✅ | |
-| SOC-12 | **Liens inter-processus** : tout enregistrement peut être relié à un autre par sa référence ; le lien se lit des deux côtés ; un doublon (dans un sens ou dans l'autre) ⇒ 409 ; supprimer un enregistrement supprime ses liens | ✅ | |
-| SOC-13 | Les **registres** du changement et des connaissances ne renvoient pas les champs longs (plans, contenu) : ils restent dans la fiche | ✅ | |
-| SOC-14 | **Suppression** réservée à l'Admin (sauf analyses et actions : Manager), avec **confirmation** dans l'interface qui rappelle la référence et compte ce qui part avec : liens, commentaires, notifications et dépendants supprimés en cascade (analyses, actions, relations, accords…), lus dans le modèle de données (`GET …/{id}/deletion`, Admin) — résout M8 | ✅ | 2 |
-| SOC-15 | **Enregistrement terminé** (statut final de la pratique) : modifiable seulement par un Manager ; un User qui doit le reprendre le rouvre (transition permise). Statuts finaux : sans transition sortante, ou de clôture (Clos, Close, Rejeté·e, Annulée, Réalisée, Abandonnée, Retiré) ; un User reçoit 403, la fiche lui est en lecture seule sauf le statut | ✅ | 2 |
+| SOC-01 | **Reference** `XXX-YYYY-NNNN` per practice (PRB, INC, REQ, CHG, CI, SVC, SLA, KB, AMI): highest number of the year + 1; a deleted number is not reassigned, unless it was the last one of the year; on simultaneous creation, new attempt (up to 10) | ✅ | |
+| SOC-02 | **Closed values**: status, type, risk, impact… outside the list ⇒ 400 with the list of the admitted values. The title is mandatory | ✅ | 1 |
+| SOC-03 | **Creation status** imposed by the practice (a change is not created “Authorised”); exceptions: CIs and services, inventories whose status is chosen at entry | ✅ | |
+| SOC-04 | **Transitions**: statuses reserved for managers ⇒ 403 for a User; conditions specific to each practice ⇒ 400 with the reason. A practice without a § 4 table keeps free transitions | ✅ | |
+| SOC-05 | **Constrained transitions**: only the transitions of each practice's § 4 table are allowed; any other ⇒ 400 “Transition from “*A*” to “*B*” not allowed”, with the statuses reachable from *A* (or “final status”), a manager included. The returns decided by the API (article edited, change modified, first analysis of a problem) do not go through this check. The interface only offers the current status and its successors (`GET …/transitions`). An Admin can force a transition with a mandatory reason, traced in the audit log (SOC-20). API side: `PUT …?force=true&reason=…`; a non-Admin who forces ⇒ 403, an empty reason ⇒ 400; the conditions of the target status are still required | ✅ | 1 |
+| SOC-06 | The **conditions of a status** are checked on entering the status **and at each later modification** (emptying the resolution of a resolved incident ⇒ 400) | ✅ | |
+| SOC-07 | **Lengths**: a text that exceeds the size of its column ⇒ 400, field and limit given | ✅ | |
+| SOC-08 | **Transition dates** (`ResolvedAt`, `ClosedAt`, `AuthorizedAt`…) set on entering the status and **cleared on leaving it** (reopening) | ✅ | |
+| SOC-09 | **Owner**: an AD user or group (assignee, owner, sponsor according to the practice); “My …” compares the identifiers ignoring case | ✅ | |
+| SOC-10 | **Group owner**: a record whose owner is an **AD group** appears in “My work” of each member of the group (the user's groups carried by the token at sign-in) — resolves M3. The user's **direct** groups (`memberOf`), not nested groups; an owner of type Group never designates an account of the same name | ✅ | |
+| SOC-11 | **Search** (title, reference) case-insensitive; `status`, `q`, `owner` filters on each register | ✅ | |
+| SOC-12 | **Links between practices**: any record can be linked to another by its reference; the link reads from both sides; a duplicate (in either direction) ⇒ 409; deleting a record deletes its links | ✅ | |
+| SOC-13 | The change and knowledge **registers** do not return the long fields (plans, content): they stay in the record | ✅ | |
+| SOC-14 | **Deletion** reserved for the Admin (except analyses and actions: Manager), with a **confirmation** in the interface that recalls the reference and counts what goes with it: links, comments, notifications and dependants deleted in cascade (analyses, actions, relations, agreements…), read from the data model (`GET …/{id}/deletion`, Admin) — resolves M8 | ✅ | 2 |
+| SOC-15 | **Finished record** (final status of the practice): modifiable only by a Manager; a User who must take it up again reopens it (allowed transition). Final statuses: without an outgoing transition, or of closure (Closed, Rejected, Cancelled, Completed, Abandoned, Retired); a User gets 403, the record is read-only for them except the status | ✅ | 2 |
 
-## 6. Priorité
+## 6. Priority
 
-Partagée par les incidents et les problèmes : la priorité est **calculée** (matrice impact
-× urgence, `Core/Itil/Priority.cs`), jamais saisie.
+Shared by incidents and problems: the priority is **computed** (impact
+× urgency matrix, `Core/Itil/Priority.cs`), never entered.
 
-| | Urgence Faible | Urgence Moyenne | Urgence Élevée |
+| | Urgency Low | Urgency Medium | Urgency High |
 |---|---|---|---|
-| **Impact Faible** | P4 | P4 | P3 |
-| **Impact Moyen** | P4 | P3 | P2 |
-| **Impact Élevé** | P3 | P2 | P1 |
+| **Impact Low** | P4 | P4 | P3 |
+| **Impact Medium** | P4 | P3 | P2 |
+| **Impact High** | P3 | P2 | P1 |
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| SOC-16 | Priorité recalculée à chaque modification de l'impact ou de l'urgence | ✅ | |
-| SOC-17 | Toute modification de priorité est tracée (ancienne et nouvelle valeur, auteur) au journal d'audit (SOC-20) | ✅ | 2 |
+| SOC-16 | Priority recomputed at each modification of the impact or the urgency | ✅ | |
+| SOC-17 | Any priority modification is traced (old and new value, author) in the audit log (SOC-20) | ✅ | 2 |
 
 ## 7. Reporting
 
-La page Reporting est un **tableau de bord à onglets** (synthèse, incidents, problèmes,
-changements et projets, conformité), filtrable par période et par service :
-[reporting](reporting.md) (règles REP). Les indicateurs propres à chaque pratique, actuels
-et à venir, sont au § 8 de son document. Indicateurs historiques, toujours servis par
-`GET /api/reports/summary` :
+The Reporting page is a **tabbed dashboard** (summary, incidents, problems,
+changes and projects, compliance), filterable by period and by service:
+[reporting](reporting.md) (REP rules). The indicators specific to each practice, current
+and to come, are in § 8 of its document. Historical indicators, still served by
+`GET /api/reports/summary`:
 
-- **MTTR problèmes** : moyenne en jours de (`ClosedAt − CreatedAt`) sur les problèmes actuellement clos. ✅
-- **MTTR incidents** : moyenne en heures de (`ResolvedAt − CreatedAt`) sur les incidents actuellement résolus ou clos. ✅
-- **Taux de changements réussis** : part des changements *Réussi* parmi ceux dont le résultat est renseigné. ✅
-- Répartitions des problèmes par statut, priorité, catégorie ; actions en retard et leurs responsables (R) ; incidents majeurs ouverts ; volumétrie par statut de chaque processus. ✅
+- **Problem MTTR**: average in days of (`ClosedAt − CreatedAt`) over the currently closed problems. ✅
+- **Incident MTTR**: average in hours of (`ResolvedAt − CreatedAt`) over the currently resolved or closed incidents. ✅
+- **Change success rate**: share of *Successful* changes among those whose outcome is filled in. ✅
+- Breakdowns of problems by status, priority, category; overdue actions and their owners (R); open major incidents; volumes by status of each practice. ✅
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| SOC-18 | **Période** : chaque indicateur se calcule sur une période choisie (30 jours par défaut, mois, trimestre, personnalisée) | ✅ (tableau de bord : 7, 30, 90 jours, 12 mois, personnalisée) | |
-| SOC-19 | **Export CSV** de chaque tableau du reporting | ✅ (CSV de l'onglet actif, [REP-08](reporting.md)) | |
+| SOC-18 | **Period**: each indicator is computed over a chosen period (30 days by default, month, quarter, custom) | ✅ (dashboard: 7, 30, 90 days, 12 months, custom) | |
+| SOC-19 | **CSV export** of each reporting table | ✅ (CSV of the active tab, [REP-08](reporting.md)) | |
 
 ## 8. Notifications
 
-Notifications **dans l'application** (cloche dans la barre latérale ou la barre mobile,
-compteur des non lues, ouverture de la fiche), et par courriel au choix de chacun (SOC-22). Le
-destinataire est un compte, un groupe AD ou « les gestionnaires du périmètre », résolu à la
-lecture ; l'auteur d'un événement n'est jamais notifié ; les 30 derniers jours, 50 au plus ; supprimer un
-enregistrement retire ses notifications ; un même événement reçu à plusieurs titres (A d'une
-action et gestionnaire) ne s'affiche et ne se compte qu'une fois.
+Notifications **in the application** (bell in the side bar or the mobile bar,
+counter of the unread ones, opening of the record), and by email as each user chooses (SOC-22). The
+recipient is an account, an AD group or “the perimeter's managers”, resolved at
+reading; the author of an event is never notified; the last 30 days, 50 at most; deleting a
+record removes its notifications; the same event received in several capacities (A of an
+action and manager) is only shown and counted once.
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| SOC-21 | Chaque événement listé au § 6 des documents de pratique notifie ses destinataires (responsable, groupe, demandeur, gestionnaires) dans l'application ; toute affectation notifie le nouveau responsable | ✅ (événements déclenchés par une action ; événements datés relevés par une tâche périodique : SLA en risque ou dépassé, P1 ouvert, J-1 d'un changement, action en retard, revues échues, SLA expirant ; la date d'un instant y est celle de l'organisation, ORG-13) | |
-| SOC-22 | Envoi par **courriel** des mêmes notifications, configurable par utilisateur (aucun, immédiat, résumé quotidien) | ✅ (page « Mes préférences » : choix et adresse de réception ; envoi au relevé périodique, par le SMTP de la console (ADM-60) : « immédiat » à chaque relevé (15 minutes par défaut), « résumé quotidien » une fois par jour à l'heure réglée par l'Admin ([ORG-18](organisation.md)) ; objet « <nom court de l'organisation> : … » (« S-Aloha : … » sans réglage), heures dans le fuseau de l'organisation, pied qui nomme S-Aloha et le support ([ORG-03, ORG-06, ORG-13](organisation.md)) ; mêmes notifications que la cloche, une par événement, 24 h au plus en arrière, 50 par courriel, lien vers la fiche si l'adresse de l'interface est réglée ; rôle et groupes du compte relevés au choix puis à chaque connexion ; SMTP non activé : rien ne part ; envoi en échec réessayé au relevé suivant) | 3 |
-| SOC-23 | Une notification porte la référence, le titre, l'événement et un lien vers la fiche ; jamais de donnée au-delà de ce que le destinataire peut consulter (filtrée par ses périmètres à la lecture) ; quand l'enregistrement change de périmètre ([PER-07](perimeters.md)), ses notifications le suivent | ✅ | |
+| SOC-21 | Each event listed in § 6 of the practice documents notifies its recipients (owner, group, requester, managers) in the application; any assignment notifies the new owner | ✅ (events triggered by an action; dated events picked up by a periodic job: SLA at risk or breached, open P1, D-1 of a change, overdue action, reviews due, SLA expiring; the date of an instant there is that of the organisation, ORG-13) | |
+| SOC-22 | Sending of the same notifications by **email**, configurable per user (none, immediate, daily digest) | ✅ (“My preferences” page: choice and receiving address; sending at the periodic run, through the console's SMTP (ADM-60): “immediate” at each run (15 minutes by default), “daily digest” once a day at the time set by the Admin ([ORG-18](organisation.md)); subject “<organisation's short name>: …” (“S-Aloha: …” without settings), times in the organisation's time zone, footer naming S-Aloha and the support ([ORG-03, ORG-06, ORG-13](organisation.md)); the same notifications as the bell, one per event, 24 h back at most, 50 per email, link to the record if the interface address is set; role and groups of the account read at the choice then at each sign-in; SMTP not turned on: nothing is sent; a failed sending is tried again at the next run) | 3 |
+| SOC-23 | A notification carries the reference, the title, the event and a link to the record; never any data beyond what the recipient can view (filtered by their perimeters at reading); when the record changes perimeter ([PER-07](perimeters.md)), its notifications follow it | ✅ | |
 
-## 9. Traçabilité, commentaires, administration
+## 9. Traceability, comments, administration
 
-| ID | Règle | Statut | Lot |
+| ID | Rule | Status | Batch |
 |---|---|---|---|
-| SOC-20 | **Journal d'audit** : toute création, modification (champ, ancienne et nouvelle valeur), transition, suppression et lien est tracé (auteur, date) ; consultable sur la fiche (onglet « Historique ») ; conservé 3 ans — résout R5. Les actions et analyses d'un problème sont tracées sur le problème, une relation entre CI sur le CI source ; les effets automatiques (horodatages, auteurs d'une décision) ne sont pas des modifications | ✅ (affectations RACI d'une action : une ligne sur le problème, RACI avant et après, `AuditTests.SOC_20_reaffectation_RACI_d_une_action_tracee_sur_le_probleme`) | 1 |
-| SOC-24 | **Commentaires** : fil de commentaires sur chaque enregistrement (onglet « Commentaires », 4 000 caractères au plus) ; un commentaire est soit **public** (lu par quiconque voit l'enregistrement, demandeur compris), soit **note de travail** : lue et écrite par quiconque voit l'enregistrement dans ses périmètres, sauf le côté demandeur (déclarant, bénéficiaire d'une demande) quand il n'est ni responsable (en personne ou par son groupe) ni gestionnaire du périmètre. Un commentaire se retire par son auteur ou un Admin ; il part avec son enregistrement | ✅ | |
-| SOC-25 | **Pièces jointes** sur chaque enregistrement (10 Mo par fichier, types bureautiques et images), stockées hors base | ✅ (onglet « Pièces jointes » de chaque fiche ; stockage compatible S3 réglé par l'Admin, ADM-61 ; taille maximale réglable, 10 Mo par défaut ; types admis : pdf, docx, xlsx, pptx, odt, ods, odp, doc, xls, ppt, msg, zip, png, jpg, gif, webp, txt, log, csv, json, eml — signature du contenu vérifiée, HTML, SVG, scripts et exécutables refusés ; dépôt et téléchargement par quiconque voit l'enregistrement, dépôt dans son périmètre ; retrait par l'auteur, un gestionnaire du périmètre ou un Admin ; dépôts et retraits au journal d'audit ; partent avec l'enregistrement, suivent la fusion d'un doublon) | 3 |
-| SOC-26 | **Administration** (Admin seul, section de menu dédiée) : utilisateurs et rôles (annuaire et dernière connexion), santé (base, annuaire, version), journal d'audit global, nettoyage des doublons (détection et fusion) — résout A1 ; règles [ADM-10 à ADM-43](administration.md) | ✅ | 2 |
-| SOC-27 | **Référentiels** (section Paramétrage, Manager et Admin) : catégories d'incident et de problème tirées d'une liste tenue par les gestionnaires, et service affecté tiré du catalogue (SLM-10), au lieu du texte libre ; règles [ADM-50 à ADM-53](administration.md) | ✅ | 2 |
+| SOC-20 | **Audit log**: every creation, modification (field, old and new value), transition, deletion and link is traced (author, date); viewable on the record (“History” tab); kept 3 years — resolves R5. The actions and analyses of a problem are traced on the problem, a relation between CIs on the source CI; the automatic effects (timestamps, authors of a decision) are not modifications | ✅ (RACI assignments of an action: one line on the problem, RACI before and after, `AuditTests.SOC_20_reaffectation_RACI_d_une_action_tracee_sur_le_probleme`) | 1 |
+| SOC-24 | **Comments**: a comment thread on each record (“Comments” tab, 4,000 characters at most); a comment is either **public** (read by whoever sees the record, the requester included), or a **work note**: read and written by whoever sees the record within their perimeters, except the requester's side (reporter, beneficiary of a request) when they are neither owner (in person or through their group) nor manager of the perimeter. A comment is removed by its author or an Admin; it goes with its record | ✅ | |
+| SOC-25 | **Attachments** on each record (10 MB per file, office document and image types), stored outside the database | ✅ (“Attachments” tab of each record; S3-compatible storage set by the Admin, ADM-61; maximum size settable, 10 MB by default; admitted types: pdf, docx, xlsx, pptx, odt, ods, odp, doc, xls, ppt, msg, zip, png, jpg, gif, webp, txt, log, csv, json, eml — content signature checked, HTML, SVG, scripts and executables refused; upload and download by whoever sees the record, upload within their perimeter; removal by the author, a manager of the perimeter or an Admin; uploads and removals in the audit log; go with the record, follow the merge of a duplicate) | 3 |
+| SOC-26 | **Administration** (Admin only, dedicated menu section): users and roles (directory and last sign-in), health (database, directory, version), global audit log, duplicate clean-up (detection and merge) — resolves A1; rules [ADM-10 to ADM-43](administration.md) | ✅ | 2 |
+| SOC-27 | **Catalogues** (Settings section, Manager and Admin): incident and problem categories taken from a list kept by the managers, and affected service taken from the catalogue (SLM-10), instead of free text; rules [ADM-50 to ADM-53](administration.md) | ✅ | 2 |

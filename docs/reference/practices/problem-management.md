@@ -51,7 +51,7 @@ proactive, depuis une tendance), **contrôle** (analyse, contournement, erreur c
 | `Description` | texte | | | ✅ |
 | `Status` | texte 30 | auto | Nouveau, En analyse, Erreur connue, Résolu, Clos | ✅ |
 | `Impact` / `Urgency` | texte 10 | ✔ | Faible, Moyen, Élevé / Faible, Moyenne, Élevée | ✅ (valeurs contrôlées ✅) |
-| `Priority` | texte 10 | calculé | P1–P4 ([matrice](../business-rules.md#6-priorité)) | ✅ |
+| `Priority` | texte 10 | calculé | P1–P4 ([matrice](../business-rules.md#6-priority)) | ✅ |
 | `Category` | texte 100 | | Catégorie active de la pratique, tirée du référentiel ([SOC-27](../business-rules.md), [ADM-50 à ADM-52](../administration.md)) ; saisie libre tant que la pratique n'a aucune catégorie active | ✅ |
 | `ServiceId`, `AffectedService` | lien, texte 150 | | Service du catalogue et son nom recopié ([SLM-10](service-level-management.md)) ; un libellé antérieur inconnu du catalogue reste affiché | ✅ |
 | `KnownErrorWorkaround` | texte | | Contournement | ✅ |
@@ -170,7 +170,7 @@ stateDiagram-v2
 Console : problèmes à qualifier, erreurs connues sans action, analyses sans cause racine,
 mes problèmes déclarés, mes actions (en retard, en cours), actions en retard toutes
 équipes, problèmes sans activité depuis 30 jours (Relances, PRB-32)
-([socle § 2](../business-rules.md#2-consoles-par-rôle)). ✅
+([socle § 2](../business-rules.md#2-consoles-per-role)). ✅
 
 | Indicateur | Calcul | Statut |
 |---|---|---|

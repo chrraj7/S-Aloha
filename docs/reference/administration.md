@@ -3,9 +3,9 @@
 <sub>[← Documentation](../readme.md) · [Business rules](business-rules.md) · [Frontend](frontend.md) · [ADR-0019](../decisions/adr-0019-administration-console.md)</sub>
 
 > The **Administration** section (Admin only) covers the platform itself: users and
-> roles, health, global audit log, duplicate clean-up ([SOC-26](business-rules.md#9-traçabilité-commentaires-administration)).
+> roles, health, global audit log, duplicate clean-up ([SOC-26](business-rules.md#9-traceability-comments-administration)).
 > The **Settings** section (Manager, Admin) covers how the practices work, including the
-> incident and problem **categories** ([SOC-27](business-rules.md#9-traçabilité-commentaires-administration)).
+> incident and problem **categories** ([SOC-27](business-rules.md#9-traceability-comments-administration)).
 > Rules prefixed **ADM**. <!-- site:hors -->Resolves work stream A1 of the [action plan](../action-plan.md); choices
 > settled in [ADR-0019](../decisions/adr-0019-administration-console.md).<!-- /site:hors -->
 
@@ -44,7 +44,7 @@
 
 | ID | Rule | Status |
 |---|---|---|
-| ADM-30 | **Global log** ([SOC-20](business-rules.md#9-traçabilité-commentaires-administration)): every practice, from the most recent to the oldest, filterable by author, record type (practice), action, reference and period (last 30 days by default); pages of 100 lines; each line leads to the record | ✅ |
+| ADM-30 | **Global log** ([SOC-20](business-rules.md#9-traceability-comments-administration)): every practice, from the most recent to the oldest, filterable by author, record type (practice), action, reference and period (last 30 days by default); pages of 100 lines; each line leads to the record | ✅ |
 | ADM-31 | **CSV export** of the filtered lines (“;” separator, UTF-8 BOM, like [REP-08](reporting.md)), 10,000 lines at most; a text value that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is preceded by an apostrophe, so that the spreadsheet reads it as text; the date is in the organisation's time, whose time zone the header names (“Date (Europe/Paris)”, [ORG-13](organisation.md)) | ✅ |
 
 ## 5. Duplicate clean-up
@@ -52,9 +52,9 @@
 | ID | Rule | Status |
 |---|---|---|
 | ADM-40 | **Probable duplicates**: two records of the same practice (incidents, requests, problems, changes, articles, improvements) and of the same perimeter, with an **identical normalised title** (case, accents, punctuation and spaces ignored), created at most **7 days** apart. CIs, services, agreements, assessments and projects are excluded (registers kept by hand, uniqueness already checked) | ✅ |
-| ADM-41 | **Merge**: the Admin chooses the record kept; the duplicate's links and comments are carried over to it (without a link to itself or a duplicate link), the duplicate is deleted, and the operation is traced in the audit log of both references. Refused (400) if the duplicate carries items specific to its practice (analyses, corrective actions, CAB decisions…, counted as for [SOC-14](business-rules.md#5-règles-communes-aux-processus)) or if it is not in the same perimeter: to be handled by hand. Its notifications are erased. Distinct from an incident's “Duplicate” resolution (INC-08), which keeps both records linked | ✅ |
+| ADM-41 | **Merge**: the Admin chooses the record kept; the duplicate's links and comments are carried over to it (without a link to itself or a duplicate link), the duplicate is deleted, and the operation is traced in the audit log of both references. Refused (400) if the duplicate carries items specific to its practice (analyses, corrective actions, CAB decisions…, counted as for [SOC-14](business-rules.md#5-rules-shared-by-the-practices)) or if it is not in the same perimeter: to be handled by hand. Its notifications are erased. Distinct from an incident's “Duplicate” resolution (INC-08), which keeps both records linked | ✅ |
 | ADM-42 | **“Not a duplicate”**: the pair is no longer offered | ✅ |
-| ADM-43 | Confirmation before the merge, which recalls both references and what is carried over ([SOC-14](business-rules.md#5-règles-communes-aux-processus)) | ✅ |
+| ADM-43 | Confirmation before the merge, which recalls both references and what is carried over ([SOC-14](business-rules.md#5-rules-shared-by-the-practices)) | ✅ |
 
 ## 6. Categories (Settings)
 

@@ -4,7 +4,7 @@
 > incidents, problems, changes and projects, compliance. A cross-cutting capability of the core
 > (`backend/Core/Pilotage/DashboardController.cs`, `frontend/src/core/pages/Reporting.jsx` and
 > `reporting/`), not an ITIL practice. Rule prefix: **REP**. Conventions (✅ / 🔜,
-> batches): [business rules](business-rules.md#3-conventions-de-ce-référentiel). Indicators
+> batches): [business rules](business-rules.md#3-conventions-of-this-reference). Indicators
 > specific to each practice: § 8 of its document.
 
 <sub>[← Documentation](../readme.md) · [Product](product.md) · [Business rules](business-rules.md) · [Architecture](architecture.md) · [Database](database.md) · [Frontend](frontend.md) · [Operations](operations.md) · [Security](security.md) · [Glossary](glossary.md)</sub>

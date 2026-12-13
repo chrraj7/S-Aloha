@@ -44,7 +44,7 @@ une modification non standard du SI (→ [changement](change-enablement.md)).
 ## 3. Données
 
 Champs communs (référence `REQ-AAAA-NNNN`, titre, description, statut, responsable AD,
-créateur = demandeur, dates) : [socle](../business-rules.md#5-règles-communes-aux-processus).
+créateur = demandeur, dates) : [socle](../business-rules.md#5-rules-shared-by-the-practices).
 
 | Champ | Type | Oblig. | Valeurs / règle | Statut |
 |---|---|---|---|---|

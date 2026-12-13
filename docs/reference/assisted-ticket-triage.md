@@ -20,7 +20,7 @@ What already exists, and that triage does not redo:
 
 | Existing | Rule |
 |---|---|
-| Priority computed by the impact × urgency matrix | [SOC-16](business-rules.md#6-priorité), [INC-02](practices/incident-management.md) |
+| Priority computed by the impact × urgency matrix | [SOC-16](business-rules.md#6-priority), [INC-02](practices/incident-management.md) |
 | Similar cases, while typing | [RAG-06, RAG-11](search.md) |
 | Probable duplicates, merged by the Admin | [ADM-40, ADM-41](administration.md#5-duplicate-clean-up) |
 | Parent incident and child incidents | [INC-16](practices/incident-management.md) |

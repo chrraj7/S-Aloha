@@ -54,7 +54,7 @@ The organisation's Active Directory is the prerequisite for the integration.
 | Platform administrator | **Admin** | All rights, deletion included |
 
 Roles are derived from the AD groups; the detail of the rights is in
-[`business-rules.md`](business-rules.md#1-rôles-et-droits).
+[`business-rules.md`](business-rules.md#1-roles-and-rights).
 
 ## Map of the ITIL practices and status
 
@@ -92,7 +92,7 @@ Independent of the practices, open to every role:
 - **Notifications** — a bell with a counter: assignments, decisions awaited and made,
   deadlines (SLA at risk or breached, reviews, overdue actions);
 - **My console** — an action-oriented home page, built on the server according to the role
-  (rules: [`business-rules.md`](business-rules.md#2-consoles-par-rôle));
+  (rules: [`business-rules.md`](business-rules.md#2-consoles-per-role));
 - **Search** — hybrid search (words and meaning) over validated content, similar
   cases on the records ([search](search.md));
 - **Perimeters** — rights and visibility limited to a department, a site or an entity,

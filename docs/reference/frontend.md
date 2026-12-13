@@ -295,7 +295,7 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 2. Déclarer ses routes dans `App.jsx`, sous le commentaire du processus.
 3. Dans `registry.js`, passer le module à `status: 'active'` et renseigner `href`, `routes`,
    `pages`. Rien d'autre à toucher dans la navigation.
-4. Côté backend : [`architecture.md`](architecture.md#3-organisation-du-code--socle-et-modules).
+4. Côté backend : [`architecture.md`](architecture.md#3-code-organisation-core-and-modules).
 5. Mettre à jour [`product.md`](product.md#map-of-the-itil-practices-and-status).
 
 ## Navigation cible
@@ -360,7 +360,7 @@ Un module `soon` apparaît grisé, non cliquable, avec le badge « Bientôt ».
 
 | Entrée | Visible par | Règle | Statut |
 |---|---|---|---|
-| Ma console (filtre « Périmètre » dès que l'on en a plusieurs, PER-09) | Tous | [socle § 2](business-rules.md#2-consoles-par-rôle) | ✅ |
+| Ma console (filtre « Périmètre » dès que l'on en a plusieurs, PER-09) | Tous | [socle § 2](business-rules.md#2-consoles-per-role) | ✅ |
 | Reporting : tableau de bord à onglets (synthèse, incidents, demandes, problèmes, changements et projets, conformité, configuration et inventaire ; fonctionnalités assistées pour les gestionnaires, une fonctionnalité activée), période, service, export CSV et PDF | Tous | [REP-01 à REP-70](reporting.md), [SOC-18, SOC-19](business-rules.md#7-reporting) | ✅ |
 | Épinglés et récents | Tous | NAV-06 | ✅ |
 | Notifications : **cloche** au pied du rail (barre supérieure en mobile) avec compteur, pas une entrée de menu ; `core/components/NotificationBell.jsx` | Tous | [SOC-21](business-rules.md#8-notifications) | ✅ |
@@ -562,7 +562,7 @@ obligatoire) s'affichent dans une boîte de dialogue avant l'envoi.
 
 Les blocs à venir de chaque pratique sont listés au § 8 de son document, avec leur groupe
 (Urgent, Décisions, Relances, Mon travail). La console garde ses groupes et son ordre
-([socle § 2](business-rules.md#2-consoles-par-rôle)) ; un nouveau bloc rejoint son groupe
+([socle § 2](business-rules.md#2-consoles-per-role)) ; un nouveau bloc rejoint son groupe
 sans en créer de nouveau.
 
 ## Design
@@ -781,7 +781,7 @@ l'en-tête d'une colonne d'heures nomme le fuseau (`zoned`).
 ### Console
 
 `core/pages/Console.jsx`, alimentée par `GET /api/console` (contenu par rôle :
-[règles métier § 2](business-rules.md#2-consoles-par-rôle)).
+[règles métier § 2](business-rules.md#2-consoles-per-role)).
 
 - En-tête : date du jour (calculée à l'affichage) et rôle, « Bonjour, <prénom> », phrase
   propre au rôle.

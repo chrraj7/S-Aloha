@@ -82,7 +82,7 @@ Cibles : 76 exigences « EI/EE » (entités importantes et essentielles) et 76 e
 ### Évaluation (`Assessments`, `EVA-AAAA-NNNN`)
 
 Champs communs (référence, titre, description = périmètre évalué, statut, responsable AD,
-créateur, dates) : [socle](../business-rules.md#5-règles-communes-aux-processus).
+créateur, dates) : [socle](../business-rules.md#5-rules-shared-by-the-practices).
 
 | Champ | Type | Oblig. | Valeurs / règle | Statut |
 |---|---|---|---|---|

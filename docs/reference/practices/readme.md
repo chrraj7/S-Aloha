@@ -119,14 +119,14 @@ le journal d'audit pour tracer le motif).
 
 | Règle | Objet |
 |---|---|
-| [SOC-05](../business-rules.md#5-règles-communes-aux-processus) | Mécanisme commun des transitions contraintes |
+| [SOC-05](../business-rules.md#5-rules-shared-by-the-practices) | Mécanisme commun des transitions contraintes |
 | [PRB-10](problem-management.md), [INC-09](incident-management.md), [REQ-08](service-request-management.md), [CHG-11](change-enablement.md), [CFG-10](service-configuration-management.md), [SLM-12](service-level-management.md), [KB-18](knowledge-management.md), [CSI-11](continual-improvement.md) | Tableau des transitions de chaque pratique (§ 4) |
 
 ### Étape 2 — Journal d'audit
 
 | Règle | Objet |
 |---|---|
-| [SOC-20](../business-rules.md#9-traçabilité-commentaires-administration) | Journal des créations, modifications, transitions, suppressions et liens ; onglet « Historique » |
+| [SOC-20](../business-rules.md#9-traceability-comments-administration) | Journal des créations, modifications, transitions, suppressions et liens ; onglet « Historique » |
 
 Prérequis des motifs (réouverture, rejet, abandon) et des transitions forcées.
 **Fait le 2026-10-10**, avec la transition forcée par un Admin (SOC-05).
@@ -137,7 +137,7 @@ Prérequis des motifs (réouverture, rejet, abandon) et des transitions forcées
 
 | Règle | Objet |
 |---|---|
-| [SOC-02](../business-rules.md#5-règles-communes-aux-processus), [PRB-02](problem-management.md) | Valeurs fermées dans le module Problèmes ([#28](https://github.com/chrraj7/S-Aloha/issues/28)) |
+| [SOC-02](../business-rules.md#5-rules-shared-by-the-practices), [PRB-02](problem-management.md) | Valeurs fermées dans le module Problèmes ([#28](https://github.com/chrraj7/S-Aloha/issues/28)) |
 | [PRB-17](problem-management.md), [PRB-18](problem-management.md) | RACI à la modification ([#23](https://github.com/chrraj7/S-Aloha/issues/23)), date d'achèvement ([#24](https://github.com/chrraj7/S-Aloha/issues/24)) |
 | [PRB-11](problem-management.md), [PRB-12](problem-management.md), [PRB-13](problem-management.md), [PRB-14](problem-management.md) | Erreur connue, résolution, code de clôture, `ResolvedAt` |
 | [INC-06](incident-management.md), [INC-08](incident-management.md) | Prise en charge, code de résolution |
@@ -165,7 +165,7 @@ Prérequis des motifs (réouverture, rejet, abandon) et des transitions forcées
 
 | Règle | Objet |
 |---|---|
-| [SOC-10](../business-rules.md#5-règles-communes-aux-processus), [PRB-26](problem-management.md) | Groupes de l'utilisateur dans le jeton ; « Mon travail » et actions des groupes |
+| [SOC-10](../business-rules.md#5-rules-shared-by-the-practices), [PRB-26](problem-management.md) | Groupes de l'utilisateur dans le jeton ; « Mon travail » et actions des groupes |
 
 ### Étape 6 — Périmètres
 
