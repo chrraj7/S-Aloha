@@ -70,7 +70,7 @@ describe('Console : CI à vérifier (CFG-15)', () => {
     // Relances : demandes, projets, changements, CI à vérifier et SLA expirant ; Mon travail : 1 dossier, 1 projet, 1 changement, 1 CI.
     const tile = label => screen.getByText(label, { selector: '.c-tile-l' }).parentElement.querySelector('.c-tile-n').textContent
     expect(tile('Follow-ups')).toBe('5')
-    expect(tile('Mon travail')).toBe('4')
+    expect(tile('My work')).toBe('4')
   })
 })
 

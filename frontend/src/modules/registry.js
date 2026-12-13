@@ -28,7 +28,7 @@ export const SPACES = [
 
 /** Pilotage : transverse à toutes les pratiques. */
 export const PILOTAGE = [
-  { href: '/', label: 'Ma console', description: 'What needs your attention', icon: 'console', end: true },
+  { href: '/', label: 'My console', description: 'What needs your attention', icon: 'console', end: true },
   { href: '/reports', label: 'Reporting', description: 'Process indicators', icon: 'report' },
 ]
 
@@ -62,7 +62,7 @@ export const MODULES = [
     // F15, étape 3 : vues prédéfinies du registre (INC-06, INC-24, INC-12), lues dans l'adresse.
     pages: [
       { href: '/incidents', label: 'Incident register', short: 'Register' },
-      { href: '/incidents?mine=1', label: 'Mes incidents' },
+      { href: '/incidents?mine=1', label: 'My incidents' },
       { href: '/incidents?' + new URLSearchParams({ status: 'New' }), label: 'Not taken on' },
       { href: '/incidents?sla=at-risk', label: 'SLA at risk' },
       { href: '/incidents?major=1', label: 'Major' },

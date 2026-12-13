@@ -90,7 +90,7 @@ describe('NAV-02 : une seule entrée active, d’après l’adresse ouverte', ()
   })
 
   it('la console ne couvre que « / » ; Préférences ne couvre pas ses jetons', () => {
-    expect(active(tree, 'pilotage', '/')).toEqual(['Ma console', null])
+    expect(active(tree, 'pilotage', '/')).toEqual(['My console', null])
     expect(active(tree, 'pilotage', '/incidents')).toBeNull()
     expect(active(tree, 'settings', '/preferences/tokens')).toEqual(['Access tokens', null])
     expect(active(tree, 'settings', '/admin/perimeters/4')).toEqual(['Perimeters', null])
@@ -138,7 +138,7 @@ describe('F15, étape 3b (constat 15) : vues prédéfinies du registre des incid
   it('le panneau propose mes incidents, non pris en charge, SLA at risk et majeurs', () => {
     const incidents = space(tree, 'practices').blocks.flatMap((b) => b.entries).find((e) => e.label === 'Incidents')
     expect(incidents.pages.map((p) => [p.label, p.href])).toEqual(expect.arrayContaining([
-      ['Mes incidents', '/incidents?mine=1'], ['Not taken on', '/incidents?status=New'],
+      ['My incidents', '/incidents?mine=1'], ['Not taken on', '/incidents?status=New'],
       ['SLA at risk', '/incidents?sla=at-risk'], ['Major', '/incidents?major=1'],
     ]))
   })
