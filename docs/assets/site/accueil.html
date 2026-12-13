@@ -165,11 +165,11 @@
 ## Try it in five minutes
 
 Only Docker is required: demo mode starts its own directory and loads fictitious
-sample data. The English edition is built from the sources of its branch.
+sample data, with the English edition's development images (<code>edge-en</code>).
 
 ```bash
 git clone -b pub/en https://github.com/chrraj7/S-Aloha.git && cd S-Aloha
-S_ALOHA_VERSION=en docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
+S_ALOHA_VERSION=edge-en docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
 ```
 
 Then open `http://localhost`; the demo accounts are in the

@@ -374,10 +374,10 @@ Preuve is enough) and **Dépendances ajoutées**
 (`actions/dependency-review-action`: high or critical vulnerability, licence incompatible
 with the AGPLv3); **Workflows**: actionlint and zizmor (expression injection, dangerous
 triggers, permissions) on `.github/workflows/`, tools pinned by version and hash;
-on a push to `main` only, once the first four and the Recette are green,
-**Images edge** publishes the state of `main` on ghcr.io under the `edge` tag
-([operations § Versions and images](operations.md#versions-and-images)), one publication at
-a time and only if the commit is still the head of `main`. On a pull request, a
+on a push to `main` or to `pub/en` (the English edition) only, once the first four and the Recette are green,
+**Images edge** publishes the state of the branch on ghcr.io, under the `edge` tag for `main` and `edge-en`
+for `pub/en` ([operations § Versions and images](operations.md#versions-and-images)), one publication at
+a time per branch and only if the commit is still the head of its branch. On a pull request, a
 new push cancels the current run; on `main`, each commit keeps its own
 to the end, so that merges close together are all checked. Actions pinned
 by SHA, read-only token (package write for the Images edge job only).
@@ -385,7 +385,7 @@ by SHA, read-only token (package write for the Images edge job only).
 (`scripts/publier-agent.sh`) on a pull request that touches the agent, without publishing anything; when
 the maintainer publishes a release, it attests them (`actions/attest-build-provenance`)
 and attaches them to the release with `SHA256SUMS` (CFG-64), the only job that writes to the releases. CodeQL ([`codeql.yml`](../../.github/workflows/codeql.yml): workflows, compiled C# and JavaScript, on
-each pull request, forks included, each push to `main` and each week) and Dependabot
+each pull request to `main` or `pub/en`, forks included, each push to these branches and each week) and Dependabot
 ([`.github/dependabot.yml`](../../.github/dependabot.yml)) complete them; minor or patch
 Dependabot updates merge by themselves once the CI is green
 ([`.github/workflows/dependabot.yml`](../../.github/workflows/dependabot.yml): Dependabot's PRs and commits

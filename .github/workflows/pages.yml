@@ -1,9 +1,13 @@
 name: Documentation & SEO (GitHub Pages)
 
+# One site for both editions: the French edition (main) at the root, the English edition
+# (pub/en) under /en/. Pages deploys from main only (github-pages environment): a push to
+# pub/en asks main to rebuild, and every build carries both editions.
 on:
   push:
     branches:
       - main
+      - pub/en
     paths:
       - 'docs/**'
       - 'mkdocs.yml'
@@ -14,23 +18,47 @@ on:
 permissions:
   contents: read
 
-# Un seul déploiement à la fois ; celui en cours va à son terme.
+# One deployment at a time; the one in progress runs to its end.
 concurrency:
-  group: pages
+  group: pages-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
+  dispatch:
+    name: Rebuild from main
+    if: github.ref == 'refs/heads/pub/en'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Ask main to rebuild the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
+
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
+      - name: English edition (pub/en)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: pub/en
+          path: en
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: '3.12'
       - run: pip install mkdocs-material==9.8.2
       - run: mkdocs build --clean
+      - name: English edition under /en/
+        # A failure of the English build is shown on the run but never blocks the French site.
+        continue-on-error: true
+        working-directory: en
+        run: mkdocs build --clean --site-dir ../site/en
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: site

@@ -31,7 +31,7 @@ import re
 VITRINE = 'assets/site/accueil.html'
 IMAGE_PARTAGE = 'screenshots/partage-1280x640.png'
 STYLE = 'assets/site/site.css'
-BRANCHE = 'main'
+BRANCHE = 'pub/en'  # links leaving the site point to the English edition's files
 SANS_LIEN = object()  # cible non publiée : le lien devient du texte
 
 # --- Notes internes -------------------------------------------------------------------

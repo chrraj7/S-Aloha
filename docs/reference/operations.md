@@ -130,14 +130,17 @@ the GitHub registry by `scripts/publier-images.sh`:
   of `.github/workflows/ci.yml`): version shown `0.0.0-edge`, commit in Administration ›
   Health and in the `org.opencontainers.image.revision` label; to try what is
   coming (`S_ALOHA_VERSION=edge`);
+- **`edge-en`** — the state of `pub/en`, the English edition, at each merge into that branch, once
+  its CI is green (same job): version shown `0.0.0-edge-en` (`S_ALOHA_VERSION=edge-en`);
 - **`vX.Y.Z` and `latest`** — at each `vX.Y.Z` tag pushed by the maintainer
   (`.github/workflows/publication.yml`; three numbers, without a suffix; creating `v*`
   tags is reserved for the repository's administrators); `latest`, the highest published version,
   is the **default of the compose files** since v1.0.0: a patch release of an older series
   publishes its tag without moving `latest` back.
 
-The English edition is built from the `pub/en` branch: it has no published images yet;
-build it from the sources (`--build`).
+The English edition has its development images, `edge-en`; `latest` and the versions are those of
+the French edition. To build the English edition from the sources of `pub/en` instead, add `--build`
+(for instance with `S_ALOHA_VERSION=en`).
 
 The **inventory agent**, installed on the workstations and not in the compose file, is published differently:
 when each release is published, `.github/workflows/agent.yml` attaches its

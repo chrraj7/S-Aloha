@@ -305,11 +305,12 @@ model, and the MCP server stay off, ready to be switched on by the Admin.
 
 ```bash
 git clone -b pub/en https://github.com/chrraj7/S-Aloha.git && cd S-Aloha
-S_ALOHA_VERSION=en docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
+S_ALOHA_VERSION=edge-en docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
 ```
 
-The English edition is built from the sources of this branch (`--build`): the published
-images (`latest`, `edge`) are those of the French edition
+`edge-en` is the English edition's development image, published at each merge into `pub/en`;
+`latest` and the versions are those of the French edition. To build from the sources of this
+branch instead: `S_ALOHA_VERSION=en … up -d --build`
 ([published images](docs/reference/operations.md)).
 
 Open **http://localhost** and sign in with one of the demo accounts:
@@ -436,7 +437,7 @@ The documentation is being translated: the pages below are still in French.
 | 🤝 [Contribute](CONTRIBUTING.md) | Issues, pull requests, checks before sending |
 | 🚨 [Report a vulnerability](SECURITY.md) | Privately, never in a public issue |
 | 📚 [Everything else](docs/readme.md) | Database, frontend, decisions, action plan |
-| 🌐 [S-Aloha website](https://chrraj7.github.io/S-Aloha/) | The product in pictures and its user documentation, to browse and search online (French edition) |
+| 🌐 [S-Aloha website](https://chrraj7.github.io/S-Aloha/en/) | The product in pictures and its user documentation, to browse and search online (English edition; French at the root of the site) |
 
 ## Licence
 
